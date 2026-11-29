@@ -2,7 +2,7 @@ import React from 'react';
 import { formatMarketTimestamp } from '../../../utils/marketSession.js';
 import { evaluateFxObservation } from './fxFreshness.js';
 import { SUPPORTED_CURRENCY_PAIRS, formatRateBenchmark } from './fxMath.js';
-import { useMacroStore } from './macroStore.js';
+import { formatFxReferenceSource, useMacroStore } from './macroStore.js';
 
 const CBO_URL = 'https://cbo.gov.om/Pages/DFESearch.aspx';
 const ECB_URL = 'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html';
@@ -30,7 +30,7 @@ export function MarketFxRates() {
                   {checkedAt && <span>Last checked {checkedAt}</span>}
                   {freshness?.freshness === 'EXPIRED' && <span>Historical only</span>}
                   {freshness?.freshness === 'DATED_WARNING' && <span>Dated reference</span>}
-                  <span>{rate.referenceProvider === 'ecb' ? 'ECB-derived cross via Frankfurter' : 'Frankfurter blended reference'}</span>
+                  <span>{formatFxReferenceSource(rate)}</span>
                 </small>
               </>
             )}

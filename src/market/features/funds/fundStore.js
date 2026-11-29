@@ -1,29 +1,34 @@
 /**
  * NWv7 Market Desk R2.1 - WP-05 Mutual Funds Store & Persistence
  * Manages saved funds watchlist, scheme historical series cache,
- * concurrency queue (max 3), same-day IST caching, and CSV/JSON portability.
+ * concurrency queue (max 3), and bounded local retention of successful MFapi NAVs.
  *
  * Conforms to storage keys:
  * - Legacy: nw7.market-saved-funds.v1 (Array of strings, max 12)
  * - R2.1: nw7.market-fund-history.v1 (Schema v1, max 12 schemes, max 4000 obs)
+ * - Latest NAV: nw7.market-fund-nav.v1 (Schema v1, max 12 schemes, up to seven days)
  */
 
 import { useSyncExternalStore } from 'react';
 import { MARKET_LEGACY_STORAGE_KEYS, MARKET_R21_STORAGE_KEYS } from '../../contracts/storagePolicy.js';
 import { canonicalFundCode, planLegacySavedFunds, MAX_SAVED_FUNDS } from '../../contracts/instrumentIdentity.js';
 import { fundClient } from './fundClient.js';
+import { isSourceClock, validateSourceReceipt } from '../../contracts/sourceReceipt.js';
 import { recordMarketSourceReceipt, recordMarketSourceFailure } from '../health/marketSourceRecorder.js';
 import { normalizeDateToIso, sanitizeAndSortNavHistory } from './fundMath.js';
 
 export const SAVED_FUNDS_STORAGE_KEY = MARKET_LEGACY_STORAGE_KEYS.funds; // 'nw7.market-saved-funds.v1'
 export const FUND_HISTORY_STORAGE_KEY = MARKET_R21_STORAGE_KEYS.selectedFundHistory; // 'nw7.market-fund-history.v1'
 
+export const FUND_NAV_STORAGE_KEY = 'nw7.market-fund-nav.v1'; // Data Health's NAV cache target
 export const MAX_CONCURRENT_REQUESTS = 3;
 export const MAX_HISTORY_SCHEMES = 12;
 export const MAX_OBSERVATIONS_PER_SCHEME = 4000;
 
 const IST_OFFSET_MS = 19800000; // +05:30
 const ONE_DAY_MS = 86400000;
+const NAV_RETENTION_MS = 7 * ONE_DAY_MS;
+const MAX_NAV_RECORD_LENGTH = 4096;
 
 // Formula injection regex
 const FORMULA_START_REGEX = /^[=+@\t\r|-]/;
@@ -35,6 +40,38 @@ const FORMULA_START_REGEX = /^[=+@\t\r|-]/;
  */
 export function getIstDayKey(ms = Date.now()) {
   return new Date(ms + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/**
+ * Verifies that the observation still belongs to the exact historical MFapi lookup.
+ * @param {object|null} value NAV observation as returned by the provider.
+ * @param {string} code Canonical scheme code.
+ * @param {number} now Evaluation clock in epoch milliseconds.
+ * @returns {boolean} Whether the record can be retained for future local reads.
+ */
+function isRetainableNav(value, code, now) {
+  const receipt = value?.receipt;
+  if (!value || canonicalFundCode(code) !== code || canonicalFundCode(value.schemeCode) !== code ||
+      typeof value.schemeName !== 'string' || !value.schemeName.trim() ||
+      !Number.isFinite(value.nav) || value.nav <= 0 ||
+      !isSourceClock(value.date, 'day') || value.date > getIstDayKey(now) ||
+      value.date < getIstDayKey(now - NAV_RETENTION_MS) ||
+      !Number.isFinite(value.checkedAt) || value.checkedAt > now || now - value.checkedAt >= NAV_RETENTION_MS ||
+      receipt?.sourceId !== 'mfapi' || receipt.state !== 'READY' ||
+      receipt.providerAsOf !== value.date || receipt.transportStatus !== 200 || !receipt.requestedAt ||
+      !receipt.checkedAt || Date.parse(receipt.checkedAt) > now ||
+      now - Date.parse(receipt.checkedAt) >= NAV_RETENTION_MS ||
+      !validateSourceReceipt(receipt).ok) return false;
+  const pathname = new URL(receipt.originalUrl).pathname;
+  return (pathname === '/mf/' + code || pathname === '/mf/' + code + '/latest') &&
+    JSON.stringify(value).length <= MAX_NAV_RECORD_LENGTH;
+}
+
+function limitRetainedNav(records, now) {
+  return Object.fromEntries(Object.entries(records)
+    .filter(([code, value]) => isRetainableNav(value, code, now))
+    .sort(([, a], [, b]) => b.checkedAt - a.checkedAt)
+    .slice(0, MAX_SAVED_FUNDS));
 }
 
 /**
@@ -83,15 +120,28 @@ class FundStore {
     this.state = null;
     this.cachedSnapshot = null;
 
-    // Concurrency queue & in-flight map
     this.inflightRequests = new Map();
-
+    this.cacheGeneration = 0;
+    this.navClearedAt = 0;
+    this.cacheChannel = null;
+    try {
+      if (typeof window !== 'undefined' && typeof window.BroadcastChannel === 'function') {
+        const channel = new window.BroadcastChannel('nw7.market-fund-cache');
+        channel.addEventListener('message', this.handleRemoteCacheCleared);
+        this.cacheChannel = channel;
+      }
+    } catch {
+      // Restricted browser contexts can still receive storage invalidation events.
+    }
     this.init();
   }
 
   init() {
     const savedFunds = this.loadSavedFundsFromStorage();
     const historyCache = this.loadHistoryCacheFromStorage();
+    this.cacheGeneration += 1;
+    this.inflightRequests.clear();
+    this.retainedNav = this.loadRetainedNav(Date.now());
 
     this.state = {
       savedCodes: savedFunds,
@@ -105,22 +155,93 @@ class FundStore {
 
     this.cachedSnapshot = Object.freeze({ ...this.state });
 
-    // Cross-tab synchronization
-    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-      window.addEventListener('storage', (event) => {
-        if (event.key === SAVED_FUNDS_STORAGE_KEY && event.newValue) {
-          try {
-            const externalCodes = JSON.parse(event.newValue);
-            const planned = planLegacySavedFunds(externalCodes);
-            if (JSON.stringify(planned.codes) !== JSON.stringify(this.state.savedCodes)) {
-              this.state.savedCodes = planned.codes;
-              this.updateSnapshot();
-            }
-          } catch {
-            // Ignore
-          }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', this.handleStorageEvent);
+      window.addEventListener('nw7:cache-cleared', this.handleCacheCleared);
+    }
+  }
+
+  handleStorageEvent = (event) => {
+    if (event.key === null || (!this.cacheChannel && event.newValue === null &&
+        [FUND_NAV_STORAGE_KEY, FUND_HISTORY_STORAGE_KEY].includes(event.key))) {
+      this.invalidateNavCache(this.navClearedAt);
+      return;
+    }
+    if (event.key === FUND_NAV_STORAGE_KEY && event.newValue !== null) {
+      this.retainedNav = this.loadRetainedNav(Date.now());
+      this.updateSnapshot();
+    }
+    if (event.key === SAVED_FUNDS_STORAGE_KEY && event.newValue) {
+      try {
+        const planned = planLegacySavedFunds(JSON.parse(event.newValue));
+        if (JSON.stringify(planned.codes) !== JSON.stringify(this.state.savedCodes)) {
+          this.state.savedCodes = planned.codes;
+          this.updateSnapshot();
         }
-      });
+      } catch {
+        // Keep the current watchlist if another tab wrote an unreadable record.
+      }
+    }
+  };
+
+  handleCacheCleared = (event) => {
+    if (!['nav', 'all'].includes(event.detail?.target)) return;
+    const purgedAt = Date.parse(event.detail?.purgedAt);
+    const clearedAt = Number.isFinite(purgedAt) ? purgedAt : Date.now();
+    this.invalidateNavCache(clearedAt);
+    this.cacheChannel?.postMessage(clearedAt);
+  };
+
+  handleRemoteCacheCleared = (event) => {
+    if (Number.isFinite(event.data) && event.data > this.navClearedAt && event.data <= Date.now()) {
+      this.invalidateNavCache(event.data);
+    }
+  };
+
+  invalidateNavCache(clearedAt) {
+    this.cacheGeneration += 1;
+    this.navClearedAt = Math.max(this.navClearedAt, clearedAt);
+    this.inflightRequests.clear();
+    this.retainedNav = this.loadRetainedNav(Date.now());
+    this.state.navByCode = {};
+    this.state.historyCache = {};
+    this.updateSnapshot();
+  }
+
+  loadRetainedNav(now) {
+    if (typeof window === 'undefined') return {};
+    try {
+      const raw = window.localStorage.getItem(FUND_NAV_STORAGE_KEY);
+      if (!raw || raw.length > MAX_SAVED_FUNDS * (MAX_NAV_RECORD_LENGTH + 32)) return {};
+      const parsed = JSON.parse(raw);
+      if (parsed?.schemaVersion !== 1 || !Array.isArray(parsed.entries)) return {};
+      const entries = Object.entries(limitRetainedNav(Object.fromEntries(parsed.entries), now));
+      const retained = entries.filter(([, value]) => Date.parse(value.receipt.requestedAt) >= this.navClearedAt);
+      // Another tab may have written a pre-clear lookup before receiving the notification.
+      if (retained.length < entries.length) this.saveRetainedNav(retained);
+      return Object.fromEntries(retained);
+    } catch {
+      // An unreadable temporary cache can be rebuilt from the next successful check.
+      return {};
+    }
+  }
+
+  retainSuccessfulNav(code, value, now) {
+    if (!isRetainableNav(value, code, now) || Date.parse(value.receipt.requestedAt) < this.navClearedAt) return;
+    const existing = { ...this.retainedNav, ...this.loadRetainedNav(now) };
+    if (existing[code]?.date > value.date ||
+        (existing[code]?.date === value.date && existing[code].checkedAt > value.checkedAt)) return;
+    this.retainedNav = limitRetainedNav({ ...existing, [code]: value }, now);
+    this.saveRetainedNav(Object.entries(this.retainedNav));
+  }
+
+  saveRetainedNav(entries) {
+    if (typeof window === 'undefined') return;
+    try {
+      if (entries.length === 0) window.localStorage.removeItem(FUND_NAV_STORAGE_KEY);
+      else window.localStorage.setItem(FUND_NAV_STORAGE_KEY, JSON.stringify({ schemaVersion: 1, entries }));
+    } catch (error) {
+      if (this.state) this.state.storageWarning = 'Unable to persist recent fund NAVs: ' + error.message;
     }
   }
 
@@ -268,17 +389,24 @@ class FundStore {
 
   // The provider date, independent of its retrieval clock, orders NAV values.
   newestKnownNav(code, now = Date.now()) {
-    const inMemory = this.state.navByCode[code]?.value;
+    const current = this.state.navByCode[code]?.value;
+    const inMemory = current?.delivery === 'cache' && current.receipt?.state === 'READY' &&
+      !isRetainableNav(current, code, now) ? null : current;
+    const retained = this.retainedNav[code];
+    const prior = isRetainableNav(retained, code, now) && (!inMemory || retained.date > inMemory.date)
+      ? { ...retained, delivery: 'cache' } : inMemory;
     const history = this.state.historyCache[code];
     const embeddedCode = history?.schemeCode;
     const historyDate = normalizeDateToIso(history?.latestDate);
     const nav = Number(history?.latestNav);
-    if ((embeddedCode != null && canonicalFundCode(embeddedCode) !== code) ||
+    if (history?.delivery === 'imported' ||
+        (history?.fullHistoryVerified === false && history?.cacheOrigin !== 'provider-fetch') ||
+        (embeddedCode != null && canonicalFundCode(embeddedCode) !== code) ||
         !historyDate || historyDate > getIstDayKey(now) ||
         !Number.isFinite(nav) || nav <= 0 || !Number.isFinite(history.checkedAt) ||
         history.checkedAt < 0 || history.checkedAt > now ||
-        (inMemory && inMemory.date >= historyDate)) {
-      return inMemory || null;
+        (prior && prior.date >= historyDate)) {
+      return prior || null;
     }
     return {
       schemeCode: code,
@@ -332,6 +460,9 @@ class FundStore {
       }
     }
 
+    const startedAt = Date.now();
+    const generation = this.cacheGeneration;
+
     // Mark loading and preserve the latest known observation.
     this.state.navByCode[canonical] = {
       value: this.newestKnownNav(canonical),
@@ -339,18 +470,20 @@ class FundStore {
     };
     this.updateSnapshot();
 
-    const startedAt = Date.now();
     const fetchPromise = (async () => {
       try {
         const item = await fundClient.fetchLatestNav(canonical, { signal });
+        if (generation !== this.cacheGeneration) throw new Error('NAV cache cleared during lookup');
         if (this.newestKnownNav(canonical)?.date > item.date) {
           throw new Error('MFapi returned an older NAV observation');
         }
         recordMarketSourceReceipt(item.receipt);
+        this.retainSuccessfulNav(canonical, item, Date.now());
         this.state.navByCode[canonical] = { status: 'ready', value: item };
         this.updateSnapshot();
         return item;
       } catch (err) {
+        if (generation !== this.cacheGeneration) throw err;
         recordMarketSourceFailure('mfapi', err, startedAt);
         const isCooldown = err.status === 429 || fundClient.isCoolingDown();
         const status = isCooldown ? 'cooldown' : 'error';
@@ -366,11 +499,11 @@ class FundStore {
         this.updateSnapshot();
         throw err;
       } finally {
-        this.inflightRequests.delete(canonical);
+        if (generation === this.cacheGeneration) this.inflightRequests.delete(canonical);
       }
     })();
 
-    this.inflightRequests.set(canonical, fetchPromise);
+    if (generation === this.cacheGeneration) this.inflightRequests.set(canonical, fetchPromise);
     return fetchPromise;
   }
 
@@ -394,17 +527,18 @@ class FundStore {
       }
     }
 
+    const generation = this.cacheGeneration;
     let history;
     try {
       history = await fundClient.fetchFundHistory(canonical, { signal, now });
+      if (generation !== this.cacheGeneration) throw new Error('NAV cache cleared during lookup');
       recordMarketSourceReceipt(history.receipt);
     } catch (err) {
-      recordMarketSourceFailure('mfapi', err, now);
+      if (generation === this.cacheGeneration) recordMarketSourceFailure('mfapi', err, now);
       throw err;
     }
 
-    // Store in history cache
-    const nextCache = { ...this.state.historyCache, [canonical]: history };
+    const nextCache = { ...this.state.historyCache, [canonical]: { ...history, cacheOrigin: 'provider-fetch' } };
     this.state.historyCache = nextCache;
     this.state.revision += 1;
     this.saveHistoryCacheToStorage(nextCache);
@@ -419,12 +553,13 @@ class FundStore {
     const list = planLegacySavedFunds(targetCodes).codes;
     if (list.length === 0) return { total: 0, completed: 0 };
 
+    const generation = this.cacheGeneration;
     let nextIdx = 0;
     let completed = 0;
     let hasCooldown = false;
 
     const worker = async () => {
-      while (nextIdx < list.length && !signal?.aborted && !hasCooldown) {
+      while (generation === this.cacheGeneration && nextIdx < list.length && !signal?.aborted && !hasCooldown) {
         const code = list[nextIdx++];
         try {
           await this.fetchSchemeNav(code, { force, signal });
@@ -495,7 +630,10 @@ class FundStore {
           schemeCode: c,
           observations: sortedObs.slice(-MAX_OBSERVATIONS_PER_SCHEME),
           truncated: sortedObs.length > MAX_OBSERVATIONS_PER_SCHEME || val.truncated === true,
-          fullHistoryVerified: false, // Imported historical data is never automatically assumed provider-verified
+          fullHistoryVerified: false,
+          delivery: 'imported',
+          cacheOrigin: 'imported-file',
+          receipt: null,
           checkedAt: val.checkedAt || Date.now()
         };
       }
@@ -524,7 +662,7 @@ class FundStore {
     ];
 
     for (const code of this.state.savedCodes) {
-      const navItem = this.state.navByCode[code]?.value || this.readCachedNav(code);
+      const navItem = this.newestKnownNav(code);
       const row = [
         sanitizeCsvCell(code),
         sanitizeCsvCell(navItem?.schemeName || `Scheme ${code}`),

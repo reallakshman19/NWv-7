@@ -6,7 +6,7 @@
  */
 
 import React, { useState, useMemo } from 'react';
-import { useMacroStore } from './macroStore.js';
+import { formatFxReferenceSource, useMacroStore } from './macroStore.js';
 import { evaluateFxObservation, canConvertFxRate } from './fxFreshness.js';
 import {
   SUPPORTED_CURRENCY_PAIRS,
@@ -134,7 +134,7 @@ export function FXQuickConverter({ onOpenMacroDesk = null }) {
                 {formatRateBenchmark(rateData.rate, pairConfig.base, pairConfig.quote)}
               </span>
               <span className="fx-date-badge text-muted">
-                (As of {rateData.date}) · {rateData.referenceProvider === 'ecb' ? 'ECB-derived cross' : 'Frankfurter blend'}
+                (As of {rateData.date}) · {formatFxReferenceSource(rateData)}
               </span>
               {effectiveFreshness?.freshness === 'DATED_WARNING' && (
                 <span className="portfolio-badge badge-warning" title={effectiveFreshness?.warning}>

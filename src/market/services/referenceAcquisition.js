@@ -39,6 +39,9 @@ export async function acquireQualifiedReference(request, acquire, { signal, proj
     }
   });
   if (result.state !== 'QUALIFIED_NATIVE') {
+    if (result.reasonCode === 'TIMEOUT' && !signal?.aborted) {
+      throw new DOMException('Market reference request timed out', 'TimeoutError');
+    }
     throw originalError ?? new Error('Reference acquisition rejected: ' + result.reasonCode);
   }
   return payload;
@@ -48,7 +51,8 @@ export function projectReferenceObservation(request, payload, value) {
   const instrumentId = request.instrument.instrumentId;
   const identityMatches = request.sourceId === 'mfapi'
     ? instrumentId === 'FUND:' + canonicalFundCode(payload?.schemeCode)
-    : request.sourceId === 'frankfurter' && instrumentId === 'FX:' + payload?.base + '/' + payload?.quote;
+    : ['frankfurter', 'ecb-fx-reference'].includes(request.sourceId) &&
+      instrumentId === 'FX:' + payload?.base + '/' + payload?.quote;
   if (!identityMatches) throw new Error('REFERENCE_IDENTITY_MISMATCH');
   const receipt = payload?.receipt;
   const id = JSON.stringify([request.sourceId,request.instrument.instrumentId,payload?.date]);

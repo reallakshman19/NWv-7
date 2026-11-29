@@ -4,6 +4,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { macroStore } from './macroStore.js';
 import { fxClient } from './fxClient.js';
+import * as ecbFxReference from './ecbFxReference.js';
 import { canConvertFxRate, evaluateFxObservation } from './fxFreshness.js';
 import { FXQuickConverter } from './FXQuickConverter.jsx';
 import { CurrencyMacroPanel } from './CurrencyMacroPanel.jsx';
@@ -29,6 +30,7 @@ describe('Market R3A — FX freshness, conversion and concurrency regressions', 
     localStorage.clear();
     macroStore.init();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('classifies based on the provider observation and rejects malformed/future dates', () => {
@@ -81,6 +83,7 @@ describe('Market R3A — FX freshness, conversion and concurrency regressions', 
     localStorage.setItem('nw7.usd-inr.frankfurter.v1', raw);
     macroStore.init();
     const fetch = vi.spyOn(fxClient, 'fetchLatestRate').mockRejectedValue(new Error('offline'));
+    vi.spyOn(ecbFxReference, 'fetchEcbUsdInr').mockRejectedValue(new Error('ECB unavailable'));
     await expect(macroStore.fetchRate('USD', 'INR')).rejects.toThrow('offline');
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(macroStore.getSnapshot().ratesByPair['USD/INR']).toMatchObject({ status: 'error' });
@@ -94,6 +97,7 @@ describe('Market R3A — FX freshness, conversion and concurrency regressions', 
     const unqualified = { base: 'USD', quote: 'INR', rate: 81, date: '2026-11-22' };
     macroStore.state.ratesByPair['USD/INR'] = { status: 'ready', value: unqualified };
     const fetch = vi.spyOn(fxClient, 'fetchLatestRate').mockRejectedValue(new Error('offline'));
+    vi.spyOn(ecbFxReference, 'fetchEcbUsdInr').mockRejectedValue(new Error('ECB unavailable'));
     await expect(macroStore.fetchRate('USD', 'INR')).rejects.toThrow('offline');
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(macroStore.getSnapshot().ratesByPair['USD/INR'].value).toBeUndefined();
@@ -104,9 +108,39 @@ describe('Market R3A — FX freshness, conversion and concurrency regressions', 
     delete result.referenceProvider;
     delete result.payload.referenceProvider;
     vi.spyOn(fxClient, 'fetchLatestRate').mockResolvedValue(result);
+    vi.spyOn(ecbFxReference, 'fetchEcbUsdInr').mockRejectedValue(new Error('ECB unavailable'));
     await expect(macroStore.fetchRate('USD', 'INR')).rejects.toThrow('ECB-derived reference');
     expect(macroStore.getSnapshot().ratesByPair['USD/INR'].value).toBeUndefined();
     expect(localStorage.getItem('nw7.usd-inr.frankfurter.v1')).toBeNull();
+  });
+
+  it('retains a dated ECB USD/INR cross when the primary transport times out', async () => {
+    // [SIMULATED] Frankfurter stalls. The newer ECB INR leg has no matching USD leg.
+    const csv = [
+      'KEY,FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE',
+      'EXR.D.INR.EUR.SP00.A,D,INR,EUR,SP00,A,2026-11-19,99',
+      'EXR.D.USD.EUR.SP00.A,D,USD,EUR,SP00,A,2026-11-19,1.1',
+      'EXR.D.INR.EUR.SP00.A,D,INR,EUR,SP00,A,2026-11-20,101'
+    ].join('\n');
+    const fetch = vi.fn(url => url.includes('frankfurter.dev')
+      ? new Promise(() => {}) : Promise.resolve(new Response(csv)));
+    vi.stubGlobal('fetch', fetch);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const pending = macroStore.fetchRate('USD', 'INR');
+      await vi.advanceTimersByTimeAsync(8000);
+      const result = await pending;
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(result).toMatchObject({ base: 'USD', quote: 'INR', date: '2026-11-19' });
+      expect(result.rate).toBeCloseTo(90);
+      expect(result.receipt.sourceId).toBe('ecb-fx-reference');
+      expect(result.receipt.providerAsOf).toBe('2026-11-19');
+      macroStore.init();
+      expect(macroStore.getSnapshot().ratesByPair['USD/INR'].value)
+        .toMatchObject({ deliverySource: 'ecb-fx-reference', date: '2026-11-19', rate: result.rate });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('settles both FX pairs when independent responses complete out of order', async () => {

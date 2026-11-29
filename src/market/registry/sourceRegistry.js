@@ -23,6 +23,8 @@ export const MARKET_SOURCES = Object.freeze({
     ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://www.mfapi.in/docs/','Scheme-specific browser request; original NAV date'),
   'frankfurter':entry('frankfurter','Frankfurter','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
     ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://frankfurter.dev/','Automatic USD/INR is ECB-derived; other pairs require a user request'),
+  'ecb-fx-reference':entry('ecb-fx-reference','European Central Bank','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
+    ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://data.ecb.europa.eu/methodology/exchange-rates','Attributed USD/INR cross from matched daily ECB USD/EUR and INR/EUR reference rates'),
   'world-bank':entry('world-bank','World Bank','LICENSED_OPEN_DATA','NO_PUBLICATION',
     ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://data.worldbank.org/','Indicator-specific license review pending'),
   'pib-economy-news':entry('pib-economy-news','Press Information Bureau','LICENSED_OPEN_DATA','OPEN_LICENSE_CONFIRMED',
@@ -52,6 +54,7 @@ export const MARKET_SOURCE_HOSTS = Object.freeze({
   'amfi-nfo':Object.freeze(['www.amfiindia.com']),
   'mfapi':Object.freeze(['www.mfapi.in','api.mfapi.in']),
   'frankfurter':Object.freeze(['frankfurter.dev','api.frankfurter.dev']),
+  'ecb-fx-reference':Object.freeze(['data.ecb.europa.eu','data-api.ecb.europa.eu']),
   'world-bank':Object.freeze(['data.worldbank.org','api.worldbank.org']),
   'pib-economy-news':Object.freeze(['www.pib.gov.in','pib.gov.in']),
   'nwv7-market-news':Object.freeze(['reallakshman19.github.io']),
@@ -67,4 +70,11 @@ export function isAllowedMarketSourceUrl(sourceId, rawUrl) {
   } catch {
     return false;
   }
+}
+
+/** The ECB native observation is limited to the two EUR legs of USD/INR. */
+export function isEcbUsdInrReferenceUrl(rawUrl) {
+  if (!isAllowedMarketSourceUrl('ecb-fx-reference', rawUrl)) return false;
+  const url = new URL(rawUrl);
+  return url.hostname === 'data-api.ecb.europa.eu' && url.pathname === '/service/data/EXR/D.USD+INR.EUR.SP00.A';
 }
