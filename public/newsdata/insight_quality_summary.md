@@ -3,40 +3,38 @@
 - Status: **WARN**
 - Schema: `3`
 - Collector: `insight-collector-json-v5`
-- Content hash: `79c64badfb9a15ba`
-- Stories: `782`
-- Usable 36h stories: `782`
-- Source groups: `14`
+- Content hash: `59d3aa7e32549614`
+- Stories: `583`
+- Usable 36h stories: `583`
+- Source groups: `15`
 - Angle hint coverage: `100%`
-- Non-base angle stories: `529`
+- Non-base angle stories: `376`
 - Event sketches: `12`
-- Multi-source sketches: `9`
+- Multi-source sketches: `5`
 
 ## Slot health
 
 | Slot | Story IDs | Linked | Sources | Thin |
 |---|---:|---:|---:|---|
-| now | 137 | 137 | 5 | False |
+| now | 130 | 130 | 5 | False |
 | minus4h | 119 | 119 | 4 | False |
-| minus12h | 161 | 161 | 7 | False |
-| minus24h | 99 | 99 | 3 | False |
+| minus12h | 167 | 167 | 8 | False |
+| minus24h | 80 | 80 | 4 | False |
 
 ## Warnings
 
-- feed 'economic_times' has returned zero items for 12 consecutive runs (last zero at 1795887633216)
-- feed 'indian_express' has returned zero items for 7 consecutive runs
-- feed 'dw' has returned zero items for 22 consecutive runs (last zero at 1795887633216)
+- feed 'economic_times' has returned zero items for 13 consecutive runs (last zero at 1795975227346)
+- feed 'dw' has returned zero items for 23 consecutive runs (last zero at 1795975227346)
 
 ## Top angles
 
-- base_report: 253
-- official_response: 198
-- fact_update: 100
-- market_reaction: 69
-- regional_followup: 65
-- investigative_detail: 27
-- reaction_public: 22
-- expert_analysis: 18
-- correction: 16
-- background_context: 11
-- opinion_editorial: 3
+- base_report: 207
+- official_response: 153
+- fact_update: 75
+- regional_followup: 49
+- market_reaction: 43
+- reaction_public: 16
+- investigative_detail: 12
+- expert_analysis: 11
+- background_context: 9
+- correction: 8
