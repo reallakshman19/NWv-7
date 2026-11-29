@@ -344,11 +344,11 @@ export function MarketDeskOverview({
             <div className="md3-benchmarks">
               <MarketPulse data={data} indices={pulseIndices} />
               {showProviderQuotes && <BseIndexCloses />}
+              {slots.providerBoard && (
+                <button type="button" className="md3-secondary md3-bse-jump"
+                  onClick={() => jumpToSection('md3-provider')}>More BSE closing prices</button>
+              )}
             </div>
-            {slots.providerBoard && (
-              <button type="button" className="md3-secondary md3-bse-jump"
-                onClick={() => jumpToSection('md3-provider')}>More BSE closing prices</button>
-            )}
           </DeskCard>
 
           <DeskCard id="md3-watchlist" layoutId="md3-watchlist" title="My Watchlist" action="Manage Watchlist"
