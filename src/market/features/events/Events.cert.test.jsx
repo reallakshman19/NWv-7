@@ -138,6 +138,8 @@ describe('Market Desk R2.1 WP-07 Events, IPO, NFO & Calendar Certification Suite
 
     it('renders classified active and historical NFOs when ingested into custody', () => {
       const fixedNow = Date.parse('2026-11-20T12:00:00Z');
+      // Snapshot publication classifies custody against the current clock.
+      vi.setSystemTime(fixedNow);
       eventsStore.ingestNfoRows([
         { id: 'nfo-1', name: 'Kotak Quant Active Fund', openDate: '2026-11-15', closeDate: '2026-11-28', fundHouse: 'Kotak Mutual Fund' },
         { id: 'nfo-2', name: 'ICICI Innovation Fund', openDate: '2026-10-01', closeDate: '2026-10-14' } // Expired

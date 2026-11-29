@@ -12,6 +12,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { formatMarketTimestamp } from '../../../utils/marketSession.js';
 import { useFundStore } from './fundStore.js';
 import { fundClient } from './fundClient.js';
 import { recordMarketSourceObservation, recordMarketSourceFailure } from '../health/marketSourceRecorder.js';
@@ -313,9 +314,8 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
                 <thead>
                   <tr>
                     <th>Scheme Code & Name</th>
-                    <th>Plan / Option</th>
-                    <th className="num">Latest NAV</th>
-                    <th>Source Date</th>
+                    <th className="num">Latest reported NAV</th>
+                    <th>NAV date</th>
                     <th>Status / Source</th>
                     <th className="actions">Actions</th>
                   </tr>
@@ -323,7 +323,8 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
                 <tbody>
                   {state.savedCodes.map((code) => {
                     const status = state.navByCode[code];
-                    const known = status?.value || actions.readCachedNav(code);
+                    const known = actions.newestKnownNav(code);
+                    const checkedAt = formatMarketTimestamp(known?.receipt?.checkedAt ?? known?.checkedAt);
                     const isLoading = status?.status === 'loading';
                     const isError = status?.status === 'error';
                     const isCooldown = status?.status === 'cooldown';
@@ -337,34 +338,27 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
                             <div className="text-muted"><small>{known?.category || 'Mutual Fund'}</small></div>
                           </div>
                         </td>
-                        <td>
-                          <div className="scheme-plan-tags">
-                            <span className="badge-tag tag-neutral">{known?.plan || 'Direct'}</span>
-                            <span className={`badge-tag ${known?.isIdcw ? 'tag-warning' : 'tag-success'}`}>
-                              {known?.option || 'Growth'}
-                            </span>
-                          </div>
-                        </td>
                         <td className="num font-mono">
                           {known?.nav ? `₹${Number(known.nav).toFixed(2)}` : '—'}
                         </td>
                         <td className="font-mono">
-                          {known?.date || 'Unavailable'}
+                          {known?.date ? <time dateTime={known.date}>{known.date}</time> : 'Unavailable'}
                         </td>
                         <td>
                           {isLoading ? (
                             <span className="portfolio-badge badge-warning">Loading…</span>
                           ) : isCooldown ? (
-                            <span className="portfolio-badge badge-warning">Cooldown</span>
+                            <span className="portfolio-badge badge-warning">{known ? 'Rate limited · retained NAV' : 'Rate limited'}</span>
                           ) : isError ? (
-                            <span className="portfolio-badge badge-error">Failed</span>
+                            <span className="portfolio-badge badge-error">{known ? 'Check failed · retained NAV' : 'Check failed'}</span>
                           ) : known?.delivery === 'cache' ? (
-                            <span className="portfolio-badge badge-neutral" title={`Checked on ${new Date(known.checkedAt).toLocaleDateString()}`}>Cache IST</span>
+                            <span className="portfolio-badge badge-neutral">Retained NAV</span>
                           ) : known?.delivery === 'provider' ? (
-                            <span className="portfolio-badge badge-success">Live Provider</span>
+                            <span className="portfolio-badge badge-success">Reported NAV</span>
                           ) : (
                             <span className="text-muted">—</span>
                           )}
+                          {known && <div><small>MFapi{checkedAt && ' · Last checked ' + checkedAt}</small></div>}
                         </td>
                         <td className="actions">
                           <div className="action-buttons-wrap">
@@ -427,10 +421,6 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
                 <div className="research-title-col">
                   <div className="scheme-tag-row">
                     <span className="instrument-key-badge font-mono">{currentHistory.schemeCode}</span>
-                    <span className="badge-tag tag-neutral">{currentHistory.plan}</span>
-                    <span className={`badge-tag ${currentHistory.isIdcw ? 'tag-warning' : 'tag-success'}`}>
-                      {currentHistory.option}
-                    </span>
                     {currentHistory.fundHouse && (
                       <span className="badge-tag tag-neutral">{currentHistory.fundHouse}</span>
                     )}

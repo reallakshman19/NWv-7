@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatMarketTimestamp } from '../../../utils/marketSession.js';
 import { evaluateFxObservation } from './fxFreshness.js';
 import { SUPPORTED_CURRENCY_PAIRS, formatRateBenchmark } from './fxMath.js';
 import { useMacroStore } from './macroStore.js';
@@ -6,6 +7,7 @@ import { useMacroStore } from './macroStore.js';
 const CBO_URL = 'https://cbo.gov.om/Pages/DFESearch.aspx';
 const ECB_URL = 'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html';
 
+/** Displays each provider reference date and the separate last successful check in IST. */
 export function MarketFxRates() {
   const { state, actions } = useMacroStore();
   return (
@@ -15,6 +17,7 @@ export function MarketFxRates() {
         const rate = item?.value;
         const isChecking = item?.status === 'loading';
         const freshness = evaluateFxObservation(rate?.date);
+        const checkedAt = formatMarketTimestamp(rate?.receipt?.checkedAt ?? rate?.checkedAt);
         const source = base === 'OMR' ? CBO_URL : ECB_URL;
         return (
           <li key={id} className="md3-source-observation">
@@ -23,7 +26,8 @@ export function MarketFxRates() {
               <>
                 <span className="md3-fx-value">{formatRateBenchmark(rate.rate, base, quote)}</span>
                 <small className="md3-fx-meta">
-                  <time dateTime={rate.date}>{rate.date}</time>
+                  <span>Reference date <time dateTime={rate.date}>{rate.date}</time></span>
+                  {checkedAt && <span>Last checked {checkedAt}</span>}
                   {freshness?.freshness === 'EXPIRED' && <span>Historical only</span>}
                   {freshness?.freshness === 'DATED_WARNING' && <span>Dated reference</span>}
                   <span>{rate.referenceProvider === 'ecb' ? 'ECB-derived cross via Frankfurter' : 'Frankfurter blended reference'}</span>

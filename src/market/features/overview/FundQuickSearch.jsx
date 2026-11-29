@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { formatMarketTimestamp } from '../../../utils/marketSession.js';
 import { canonicalFundCode } from '../../contracts/instrumentIdentity.js';
 import { fundClient } from '../funds/fundClient.js';
 import { useFundStore } from '../funds/fundStore.js';
@@ -54,6 +55,8 @@ export function FundQuickSearch() {
 
   const { status: navStatus, value: nav } = state.navByCode[selected?.code] || {};
   const navFailed = navStatus === 'error' || navStatus === 'cooldown';
+  const isRetained = navStatus !== 'ready' || nav?.delivery === 'cache';
+  const checkedAt = formatMarketTimestamp(nav?.receipt?.checkedAt ?? nav?.checkedAt);
   return (
     <div className="md3-fund-search">
       <form onSubmit={onSearch}>
@@ -85,7 +88,8 @@ export function FundQuickSearch() {
           <span>Scheme code {selected.code}</span>
           {navStatus === 'loading' && <span>Checking NAV…</span>}
           {nav && <span>₹{nav.nav.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}
-            {' · '}{navStatus === 'ready' ? 'Latest reported NAV' : 'Retained NAV'} · <time dateTime={nav.date}>{nav.date}</time> · MFapi</span>}
+            {' · '}{isRetained ? 'Retained NAV' : 'Latest reported NAV'} · NAV date <time dateTime={nav.date}>{nav.date}</time> · MFapi</span>}
+          {checkedAt && <small>Last checked {checkedAt}</small>}
           {navFailed && (
             <span>{navStatus === 'cooldown' ? 'MFapi is rate-limiting lookups.' : 'The NAV check failed.'}</span>
           )}
@@ -99,7 +103,7 @@ export function FundQuickSearch() {
       {state.savedCodes.length > 0 && (
         <ul className="md3-source-list" aria-label="Saved fund schemes">
           {state.savedCodes.map(code => {
-            const name = state.navByCode[code]?.value?.schemeName || state.historyCache[code]?.schemeName || 'Scheme ' + code;
+            const name = actions.newestKnownNav(code)?.schemeName || 'Scheme ' + code;
             return <li key={code}><button type="button" className="md3-secondary" onClick={() => load(code, name)}>
               {name}
             </button></li>;

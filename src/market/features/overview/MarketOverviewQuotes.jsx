@@ -1,20 +1,21 @@
 /**
- * Provider-hosted quotes for the public Markets Overview.
- * Maps fixed FX, gold and supported BSE instruments to TradingView views.
+ * Public quote views for fixed FX pairs, spot gold, and supported BSE
+ * instruments. Each fallback view carries its own provider attribution.
  */
 import React from 'react';
 import { fromCanonicalKey } from '../equity/equityModel.js';
 import { getWidgetSymbols } from '../providers/bseCoverage.js';
 import { canAttemptHeadlineEmbed } from '../indices/headlineIndexResolution.js';
+import { SpotGoldQuote } from '../macro/SpotGoldQuote.jsx';
 import { createTradingViewFrameUrl, TRADINGVIEW_FRAME_SANDBOX } from '../providers/tradingViewFrame.js';
 
 const WIDGET_SCRIPT_URL = 'https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js';
-const FX_AND_GOLD = [
+const FX_SYMBOLS = [
   { s: 'FX_IDC:USDINR', d: 'USD/INR' },
   { s: 'FX_IDC:EURINR', d: 'EUR/INR' },
   { s: 'FX_IDC:GBPINR', d: 'GBP/INR' },
-  { s: 'OANDA:XAUUSD', d: 'XAU/USD' },
 ];
+const OANDA_GOLD = [{ s: 'OANDA:XAUUSD', d: 'XAU/USD' }];
 const BSE_INDICES = getWidgetSymbols('indices').symbols
   .filter(({ name }) => canAttemptHeadlineEmbed(name))
   .map(({ name, displayName }) => ({ s: name, d: displayName }));
@@ -70,8 +71,18 @@ export function BseIndexCloses() {
 export function CurrencyAndGoldQuotes() {
   return (
     <div className="md3-quote-panel">
-      <p className="md3-compact-caption">FX in INR · Global spot gold in USD per troy ounce</p>
-      <QuoteWidget title="Currency and spot gold quotes" symbols={FX_AND_GOLD}
+      <SpotGoldQuote fallback={
+        <div className="md3-quote-panel">
+          <QuoteWidget title="OANDA spot gold" symbols={OANDA_GOLD}
+            sourceUrl="https://www.tradingview.com/symbols/XAUUSD/?exchange=OANDA" />
+          <div className="md3-link-grid" aria-label="Other spot gold sources">
+            <a href="https://goldbroker.com/charts/gold-price" target="_blank" rel="noopener noreferrer">GoldBroker ↗</a>
+            <a href="https://www.bullionvault.com/gold-price-chart.do" target="_blank" rel="noopener noreferrer">BullionVault ↗</a>
+          </div>
+        </div>
+      } />
+      <p className="md3-compact-caption">Provider FX quotes · INR per unit</p>
+      <QuoteWidget title="Currency quotes" symbols={FX_SYMBOLS}
         sourceUrl="https://www.tradingview.com/markets/currencies/" />
       <a className="md3-quote-source" href="https://ibjarates.com/" target="_blank" rel="noopener noreferrer">
         India Gold 999 reference · ₹ per 10 g ↗

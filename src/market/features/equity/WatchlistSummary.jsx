@@ -2,6 +2,7 @@
  * WatchlistSummary component (WP-03).
  * Compact overview widget designed to occupy the WP-01 'watchlist' slot.
  * Subscribes to the shared watchlistStore for instant same-tab synchronization.
+ * In compact mode, the surrounding card supplies the title and management action.
  */
 import React from 'react';
 import { useWatchlist, defaultWatchlistStore } from './watchlistStore.js';
@@ -31,7 +32,7 @@ export function WatchlistSummary({
     >
       <div className="market-watchlist-summary__header">
         <div className="market-watchlist-summary__title-row">
-          <h3 className="market-watchlist-summary__title">My Watchlist</h3>
+          {!compact && <h3 className="market-watchlist-summary__title">My Watchlist</h3>}
           <span className="market-watchlist-summary__count-badge" aria-label={`${keys.length} of ${maxLimit} saved`}>
             Saved: {keys.length}/{maxLimit}
           </span>
@@ -47,16 +48,16 @@ export function WatchlistSummary({
       {keys.length === 0 ? (
         <div className="market-watchlist-summary__empty">
           <p>Your watchlist is empty.</p>
-          <p className="market-watchlist-summary__empty-hint">
+          {!compact && <p className="market-watchlist-summary__empty-hint">
             Track up to {maxLimit} shares with official exchange quote shortcuts.
-          </p>
-          <button
+          </p>}
+          {!compact && <button
             type="button"
             className="market-equity-btn market-equity-btn--primary"
             onClick={handleManage}
           >
             Explore 16 Tracked Shares
-          </button>
+          </button>}
         </div>
       ) : (
         <ul className="market-watchlist-summary__list" aria-label="Saved Watchlist Items">
@@ -71,9 +72,9 @@ export function WatchlistSummary({
                   <span className="market-watchlist-summary__exchange">NSE</span>
                 </div>
 
-                <div className="market-watchlist-summary__item-price font-mono" style={{ margin: '0 8px', textAlign: 'right' }}>
+                {!compact && <div className="market-watchlist-summary__item-price font-mono" style={{ margin: '0 8px', textAlign: 'right' }}>
                   <span style={{ color: '#94a3b8' }}>Quote unavailable</span>
-                </div>
+                </div>}
 
                 <div className="market-watchlist-summary__item-actions">
                   {quoteUrl ? (
@@ -103,7 +104,7 @@ export function WatchlistSummary({
         </ul>
       )}
 
-      <div className="market-watchlist-summary__footer">
+      {!compact && <div className="market-watchlist-summary__footer">
         <button
           type="button"
           className="market-watchlist-summary__manage-btn"
@@ -111,7 +112,7 @@ export function WatchlistSummary({
         >
           Manage Watchlist & Research ↗
         </button>
-      </div>
+      </div>}
     </section>
   );
 }

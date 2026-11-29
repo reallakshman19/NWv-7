@@ -88,8 +88,9 @@ test('WP01-S05 overview stylesheet contains responsive intrinsic containment and
   assert.ok(fs.existsSync(cssPath), 'overview.css must exist');
   const content = fs.readFileSync(cssPath, 'utf8');
 
-  // Verify responsive breakpoints
-  assert.ok(content.includes('@media (max-width: 767px)'), 'Must contain mobile breakpoint');
+  // Compact navigation follows the workspace width, including the narrow tablet shell.
+  assert.match(content, /container:\s*market-nav\s*\/\s*inline-size/, 'Navigation must define an inline-size container');
+  assert.match(content, /@container market-nav \(max-width: \d+px\)/, 'Must contain a compact navigation breakpoint');
   assert.ok(content.includes(':focus-visible'), 'Must define high-contrast :focus-visible outlines');
   assert.ok(content.includes('minmax(0, 1fr)'), 'Must use intrinsic grid sizing to avoid clipping');
   // Verify we do NOT have blanket overflow-x: hidden on the main container

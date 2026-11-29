@@ -172,6 +172,7 @@
    Navigation (Desktop 9-tabs vs Mobile 3-direct + More)
    ========================================================================== */
 .market-nav {
+  container: market-nav / inline-size;
   position: relative;
   border-bottom: 1px solid var(--market-border-color);
   background-color: var(--market-bg-secondary);
@@ -217,7 +218,7 @@
   display: none;
 }
 
-@media (max-width: 767px) {
+@container market-nav (max-width: 660px) {
   .market-nav__desktop {
     display: none;
   }
@@ -278,7 +279,7 @@
   padding: 12px;
 }
 
-@media (max-width: 767px) {
+@container market-nav (max-width: 660px) {
   .market-nav__more-dialog {
     display: block;
     top: calc(100% + 4px);

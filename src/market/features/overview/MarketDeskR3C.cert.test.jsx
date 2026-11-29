@@ -48,18 +48,20 @@ describe('Market R3C — actual Overview route acceptance', () => {
     expect(document.querySelectorAll('script[src*="tradingview.com"]')).toHaveLength(0);
   });
 
-  it('puts indices and FX first, then personal tools and the provider board; section shortcuts focus targets', () => {
+  it('puts indices and the watchlist first and focuses headings from section shortcuts', () => {
     const { container } = render(<MarketDeskOverview hideNav showSessionHeader={false} />);
     const firstSections = Array.from(container.querySelectorAll('.md3-grid > section h2'))
       .slice(0, 4).map(heading => heading.textContent);
     expect(firstSections).toEqual([
-      'India Market Pulse', 'Currency Rates', 'My Watchlist', 'BSE Provider Board'
+      'India Market Pulse', 'My Watchlist', 'Currency Rates', 'Portfolio & Investment Lab'
     ]);
     expect(screen.queryByRole('heading', { name: 'India Market Desk' })).toBeNull();
     const shortcuts = container.querySelector('.md3-section-shortcuts');
     expect(shortcuts.open).toBe(false);
     shortcuts.open = true;
     const links = within(screen.getByRole('group', { name: 'Jump to a Market section' }));
+    fireEvent.click(links.getByRole('button', { name: 'Watchlist' }));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'My Watchlist' }));
     fireEvent.click(links.getByRole('button', { name: 'News' }));
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Market Briefing' }));
     fireEvent.click(links.getByRole('button', { name: 'Find fund' }));

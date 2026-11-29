@@ -268,7 +268,7 @@ function MarketDataStatus({ data, error, loading, sourceHealth, sessionState }) 
           <strong>Source health</strong>
           <p>
             Publication:{' '}
-            {data?.sourceMode === 'free-open-only' ? 'Free/open mode — no redistributed quotes' : time || 'Unavailable'}
+            {data?.sourceMode === 'free-open-only' ? 'Free/open mode — no redistributed quotes in the snapshot' : time || 'Unavailable'}
           </p>
           {quality && (
             <p title={quality.dimensions?.policyCompliance?.detail}>
@@ -363,7 +363,7 @@ export default function MarketPage() {
   // Overview Slots mapping
   const overviewSlots = useMemo(() => ({
     providerBoard: <MarketProviderBoard group="indices" onNavigate={changeView} />,
-    watchlist: <WatchlistSummary onNavigate={changeView} />,
+    watchlist: <WatchlistSummary compact onNavigate={changeView} />,
     portfolio: <PortfolioSummary onOpenPortfolio={() => changeView('portfolio')} />,
     fundSearch: <FundQuickSearch />,
     currency: <>
