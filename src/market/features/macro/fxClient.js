@@ -4,6 +4,7 @@
  * two-tier freshness enforcement (36h/72h), and immutable source receipts.
  */
 
+import { boundedMarketJson } from '../../../services/marketJsonRequest.js';
 import { acquireQualifiedReference, projectReferenceObservation } from '../../services/referenceAcquisition.js';
 import { isAllowedMarketSourceUrl } from '../../contracts/index.js';
 import { createSourceReceipt, isSourceClock } from '../../contracts/sourceReceipt.js';
@@ -11,6 +12,13 @@ import { evaluateFxObservation } from './fxFreshness.js';
 export { FRESHNESS_WINDOW_MS, EXPIRY_WINDOW_MS } from './fxFreshness.js';
 
 export const FRANKFURTER_SOURCE_ID = 'frankfurter';
+
+/** Uses the same ECB reference basis for USD/INR history and latest values. */
+export function frankfurterHistoryUrl(startDate, endDate, base, quote) {
+  const params = new URLSearchParams({ from: startDate, to: endDate, base: base.toLowerCase(), quotes: quote.toLowerCase() });
+  if (params.get('base') === 'usd' && params.get('quotes') === 'inr') params.set('providers', 'ecb');
+  return 'https://api.frankfurter.dev/v2/rates?' + params;
+}
 
 export class FxClient {
   /**
@@ -149,17 +157,12 @@ export class FxClient {
     if (!isSourceClock(startDate,'day') || !isSourceClock(endDate,'day') || startDate > endDate) {
       throw new Error('Invalid FX history date range');
     }
-    const url = `https://api.frankfurter.dev/v2/rates?from=${startDate}&to=${endDate}&base=${canonicalBase.toLowerCase()}&quotes=${canonicalQuote.toLowerCase()}`;
+    const url = frankfurterHistoryUrl(startDate, endDate, canonicalBase, canonicalQuote);
     if (!isAllowedMarketSourceUrl(FRANKFURTER_SOURCE_ID, url)) {
       throw new Error(`Disallowed source URL host for Frankfurter: ${url}`);
     }
 
-    const res = await fetchImpl(url, { signal });
-    if (!res.ok) {
-      throw new Error(`Frankfurter history transport failed with HTTP ${res.status}`);
-    }
-
-    const raw = await res.json();
+    const raw = await boundedMarketJson(url, { signal, fetchImpl });
     if (!Array.isArray(raw)) {
       throw new Error('Frankfurter v2 historical response is not a valid array');
     }

@@ -3,7 +3,7 @@
  * Central-bank benchmark exchange rates, reversible converter, and historical rate trajectories.
  *
  * Conforms to:
- * - Direct on-demand Frankfurter v2 benchmark rates (OMR/INR, USD/INR)
+ * - Frankfurter benchmark rates and the matching ECB fallback and history for USD/INR
  * - Single-rate reversible swap with zero duplicate network calls (MKT-021)
  * - Two-tier freshness cut-off (36h/72h) and removal of live/real-time language (MKT-022)
  * - Flat array historical rate series with weekend gaps preserved
@@ -11,7 +11,8 @@
  */
 
 import React, { useState, useMemo, useCallback } from 'react';
-import { useMacroStore } from './macroStore.js';
+import { formatFxReferenceSource, useMacroStore } from './macroStore.js';
+import { ECB_FX_SOURCE_ID } from './ecbFxReference.js';
 import { evaluateFxObservation, canConvertFxRate } from './fxFreshness.js';
 import { MarketFxRates } from './MarketFxRates.jsx';
 import {
@@ -47,6 +48,7 @@ export function CurrencyMacroPanel({ onNavigateWorkspace = null }) {
   const isRateError = currentRateItem?.status === 'error';
 
   const pairHistory = state.historyByPair[selectedPairId]?.[historyHorizonDays] || null;
+  const historySource = state.historySourcesByPair?.[selectedPairId]?.[historyHorizonDays];
 
   const handlePairChange = (newPairId) => {
     setSelectedPairId(newPairId);
@@ -107,7 +109,7 @@ export function CurrencyMacroPanel({ onNavigateWorkspace = null }) {
 
       {/* Regulatory / Reference Benchmark Notice */}
       <div className="macro-disclaimer-banner" role="note">
-        <strong>Central-Bank Benchmark Reference:</strong> Daily exchange benchmarks provided by Frankfurter v2 (open European Central Bank reference data). Reversible indicative conversion.
+        <strong>Central-Bank Benchmark Reference:</strong> Dated Frankfurter rates and the ECB-derived USD/INR reference. Reversible indicative conversion.
       </div>
 
       {/* SECTION 1: CURRENCY BENCHMARK DESK */}
@@ -191,7 +193,7 @@ export function CurrencyMacroPanel({ onNavigateWorkspace = null }) {
                     {formatRateBenchmark(rateData.rate, pairConfig.base, pairConfig.quote)}
                   </span>
                   <span className="fx-date-badge text-muted">
-                    (As of {rateData.date}) · {rateData.referenceProvider === 'ecb' ? 'ECB-derived cross' : 'Frankfurter blend'}
+                    (As of {rateData.date}) · {formatFxReferenceSource(rateData)}
                   </span>
                   {effectiveFreshness?.freshness === 'DATED_WARNING' && (
                     <span className="portfolio-badge badge-warning" title={effectiveFreshness?.warning}>
@@ -256,11 +258,16 @@ export function CurrencyMacroPanel({ onNavigateWorkspace = null }) {
                 {state.historyError}
               </div>
             ) : pairHistory ? (
-              <FxLineChart
-                data={pairHistory}
-                unit="₹"
-                title={`${pairConfig.label} Daily Benchmark`}
-              />
+              <>
+                <FxLineChart
+                  data={pairHistory}
+                  unit="₹"
+                  title={`${pairConfig.label} Daily Benchmark`}
+                />
+                <small>{selectedPairId === 'USD/INR'
+                  ? historySource === ECB_FX_SOURCE_ID ? 'ECB daily references · INR/EUR divided by USD/EUR' : 'ECB daily references via Frankfurter'
+                  : 'Frankfurter daily blended references'}</small>
+              </>
             ) : (
               <div className="macro-chart-prompt">
                 <p>Click 7D, 30D, or 90D to load historical daily rates.</p>

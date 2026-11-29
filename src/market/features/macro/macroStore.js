@@ -1,11 +1,14 @@
 /**
  * NWv7 Market Desk R2.1 - WP-06 Unified Currency and Macro Store
- * Manages shared state, exact legacy cache schemas, in-flight request coalescing,
- * race-condition protection, and zero-boot mounting.
+ * Manages dated currency references and their browser-local cache.
+ * Only USD/INR can fall back to the exact ECB cross from a second delivery path.
  */
 
 import { useSyncExternalStore } from 'react';
-import { fxClient } from './fxClient.js';
+import { FRANKFURTER_SOURCE_ID, frankfurterHistoryUrl, fxClient } from './fxClient.js';
+import {
+  ECB_FX_SOURCE_ID, ecbUsdInrHistoryUrl, fetchEcbUsdInr, fetchEcbUsdInrHistory
+} from './ecbFxReference.js';
 import { subtractCalendarDays } from './fxMath.js';
 import { evaluateFxObservation } from './fxFreshness.js';
 import { recordMarketSourceReceipt, recordMarketSourceFailure, recordMarketSourceObservation } from '../health/marketSourceRecorder.js';
@@ -14,6 +17,12 @@ export const OMR_INR_STORAGE_KEY = 'nw7.omr-inr.frankfurter.v1';
 export const USD_INR_STORAGE_KEY = 'nw7.usd-inr.frankfurter.v1';
 
 const RETAINED_RATE_MS = 7 * 86400000;
+
+/** Keeps the ECB reference basis and the provider that delivered it visible. */
+export function formatFxReferenceSource(rate) {
+  if (rate.deliverySource === ECB_FX_SOURCE_ID) return 'ECB-derived cross · ECB Data API';
+  return rate.referenceProvider === 'ecb' ? 'ECB-derived cross via Frankfurter' : 'Frankfurter blended reference';
+}
 
 // Only the ECB-derived USD/INR route is authorized for automatic display.
 // Legacy blended/unknown provenance is not a usable observation for that pair.
@@ -27,6 +36,63 @@ function getStorageKeyForPair(base, quote) {
   if (b === 'OMR' && q === 'INR') return OMR_INR_STORAGE_KEY;
   if (b === 'USD' && q === 'INR') return USD_INR_STORAGE_KEY;
   return `nw7.fx-${b.toLowerCase()}-${q.toLowerCase()}.frankfurter.v1`;
+}
+
+/** Keeps the original date and basis when changing the USD/INR delivery path. */
+async function fetchLatestReference(base, quote, signal, earliestDate) {
+  const storageKey = getStorageKeyForPair(base, quote);
+  const startedAt = Date.now();
+  let primary;
+  let primaryError;
+  try {
+    const result = await fxClient.fetchLatestRate(base, quote, { signal });
+    if (!hasAuthorizedReferenceProvider(storageKey, result) ||
+        !hasAuthorizedReferenceProvider(storageKey, result.payload)) {
+      throw new Error('USD/INR requires an ECB-derived reference');
+    }
+    if (earliestDate && result.date < earliestDate) throw new Error('The provider returned an older observation');
+    primary = result;
+  } catch (error) {
+    recordMarketSourceFailure(FRANKFURTER_SOURCE_ID, error, startedAt);
+    if (storageKey !== USD_INR_STORAGE_KEY || signal?.aborted || error?.name === 'AbortError') throw error;
+    primaryError = error;
+  }
+
+  if (storageKey !== USD_INR_STORAGE_KEY || (primary && primary.freshness !== 'EXPIRED')) return primary;
+
+  const fallbackStarted = Date.now();
+  try {
+    const backup = await fetchEcbUsdInr({ signal, fetchImpl: fetch, now: fallbackStarted });
+    if (earliestDate && backup.date < earliestDate) throw new Error('The ECB returned an older observation');
+    if (primary && backup.date <= primary.date) return primary;
+    return backup;
+  } catch (error) {
+    recordMarketSourceFailure(ECB_FX_SOURCE_ID, error, fallbackStarted);
+    if (signal?.aborted || error?.name === 'AbortError') throw error;
+    if (!primary) throw primaryError ?? error;
+    return primary;
+  }
+}
+
+/** Loads a daily series from the ECB or its Frankfurter distribution path. */
+async function fetchReferenceHistory(base, quote, startDate, endDate, signal, requestedAt) {
+  if (getStorageKeyForPair(base, quote) === USD_INR_STORAGE_KEY) {
+    try {
+      const series = await fetchEcbUsdInrHistory(startDate, endDate, { signal, fetchImpl: fetch, now: requestedAt });
+      return { series, sourceId: ECB_FX_SOURCE_ID, sourceUrl: ecbUsdInrHistoryUrl(startDate, endDate) };
+    } catch (error) {
+      recordMarketSourceFailure(ECB_FX_SOURCE_ID, error, requestedAt);
+      if (signal?.aborted || error?.name === 'AbortError') throw error;
+    }
+  }
+
+  try {
+    const series = await fxClient.fetchRateHistory(startDate, endDate, base, quote, { signal });
+    return { series, sourceId: FRANKFURTER_SOURCE_ID, sourceUrl: frankfurterHistoryUrl(startDate, endDate, base, quote) };
+  } catch (error) {
+    recordMarketSourceFailure(FRANKFURTER_SOURCE_ID, error, requestedAt);
+    throw error;
+  }
 }
 
 class MacroStore {
@@ -58,6 +124,7 @@ class MacroStore {
       ratesByPair: initialRates,
       // Historical series by pair: 'OMR/INR' -> { 7: [...], 30: [...], 90: [...] }
       historyByPair: {},
+      historySourcesByPair: {},
       historyLoading: false,
       historyError: null,
       activePair: 'OMR/INR',
@@ -96,6 +163,8 @@ class MacroStore {
           rate,
           date: payload.date,
           referenceProvider: payload.referenceProvider === 'ecb' && key === USD_INR_STORAGE_KEY ? 'ecb' : null,
+          ...(key === USD_INR_STORAGE_KEY && payload.deliverySource === ECB_FX_SOURCE_ID
+            ? { deliverySource: ECB_FX_SOURCE_ID } : {}),
           ...classification,
           checkedAt,
           payload
@@ -123,6 +192,7 @@ class MacroStore {
       ...this.state,
       ratesByPair: { ...this.state.ratesByPair },
       historyByPair: { ...this.state.historyByPair },
+      historySourcesByPair: { ...this.state.historySourcesByPair },
       macroByKey: { ...this.state.macroByKey }
     });
     for (const listener of this.listeners) {
@@ -183,18 +253,9 @@ class MacroStore {
     };
     this.updateSnapshot();
 
-    const startedAt = Date.now();
     const fetchPromise = (async () => {
       try {
-        const result = await fxClient.fetchLatestRate(base, quote, { signal });
-        if (!hasAuthorizedReferenceProvider(storageKey, result) ||
-            !hasAuthorizedReferenceProvider(storageKey, result.payload)) {
-          throw new Error('USD/INR requires an ECB-derived reference');
-        }
-        const existing = this.state.ratesByPair[pairKey]?.value;
-        if (existing?.date > result.date) {
-          throw new Error('The provider returned an older observation');
-        }
+        const result = await fetchLatestReference(base, quote, signal, qualifiedExisting?.value?.date);
         recordMarketSourceReceipt(result.receipt);
 
         // Race protection
@@ -210,7 +271,6 @@ class MacroStore {
         }
         return result;
       } catch (err) {
-        recordMarketSourceFailure('frankfurter', err, startedAt);
         if (currentReqId === this.latestRequestByPair.get(pairKey)) {
           // If we have an existing cached rate, retain it with a warning
           const existing = this.state.ratesByPair[pairKey]?.value;
@@ -259,15 +319,15 @@ class MacroStore {
     this.updateSnapshot();
 
     try {
-      const todayIso = new Date().toISOString().slice(0, 10);
+      const todayIso = new Date(historyRequestedAt).toISOString().slice(0, 10);
       const startIso = subtractCalendarDays(todayIso, days);
 
-      const series = await fxClient.fetchRateHistory(startIso, todayIso, base, quote, { signal });
+      const { series, sourceId, sourceUrl } = await fetchReferenceHistory(base, quote, startIso, todayIso, signal, historyRequestedAt);
       recordMarketSourceObservation({
-        sourceId: 'frankfurter',
+        sourceId,
         providerAsOf: series.at(-1)?.date,
         requestedAt: historyRequestedAt,
-        sourceUrl: `https://api.frankfurter.dev/v2/rates?from=${startIso}&to=${todayIso}&base=${base.toLowerCase()}&quotes=${quote.toLowerCase()}`,
+        sourceUrl,
         state: 'HISTORICAL'
       });
 
@@ -276,13 +336,16 @@ class MacroStore {
         ...currentPairHist,
         [days]: series
       };
+      this.state.historySourcesByPair[pairKey] = {
+        ...this.state.historySourcesByPair[pairKey],
+        [days]: sourceId
+      };
       this.state.historyLoading = false;
       this.state.revision += 1;
       this.updateSnapshot();
 
       return series;
     } catch (err) {
-      recordMarketSourceFailure('frankfurter', err, historyRequestedAt);
       this.state.historyLoading = false;
       this.state.historyError = err.message || 'Failed to load historical rate series';
       this.updateSnapshot();

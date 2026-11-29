@@ -241,7 +241,8 @@ function MarketDataStatus({ data, error, loading, sourceHealth, sessionState }) 
           indicesCount: data?.indices?.length || 0,
           moversCount: (data?.movers?.gainers?.length || 0) + (data?.movers?.losers?.length || 0),
           fundsCount: 0,
-          currenciesCount: snap.sourceStates?.frankfurter?.providerAsOf ? 1 : 0
+          currenciesCount: Number(Boolean(snap.sourceStates?.frankfurter?.providerAsOf ||
+            snap.sourceStates?.['ecb-fx-reference']?.providerAsOf))
         }
       });
     } catch {
