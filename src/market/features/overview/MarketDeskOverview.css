@@ -111,7 +111,7 @@
 
 .md3-jump-links {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 6px;
 }
 .market-workspace .md3-jump-links button {
@@ -288,7 +288,9 @@
   .md3-sector-tab.is-active { border-color: var(--md3-ink); color: var(--md3-ink); background: #e5e7eb; }
 }
 
-/* Market vNext: index-first DOM order on mobile; research and personal rails on wide screens. */
+/* Benchmarks and the watchlist lead the desk at every width. */
+.md3-benchmarks { display: grid; gap: 8px; align-items: start; }
+.md3-benchmarks > .md3-quote-panel { margin: 0; }
 .md3-pulse-list.md3-pulse-list--nse { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .md3-quote-panel, .md3-quote-widget { display: grid; gap: 6px; min-width: 0; }
 .md3-quote-panel { margin-block: 8px 12px; }
@@ -298,6 +300,7 @@
   display: block; width: 100%; border: 1px solid var(--md3-border); border-radius: 8px;
 }
 .md3-quote-source { color: var(--md3-accent); font-size: max(12px, .68rem); }
+.md3-spot-gold-price { font-variant-numeric: tabular-nums; font-size: 1.15em; }
 .md3-section-shortcuts { min-width: 0; color: var(--md3-muted); font-size: .8rem; }
 .md3-section-shortcuts summary { cursor: pointer; min-height: 44px; display: list-item; padding: 10px 0; }
 .md3-section-shortcuts[open] summary { margin-bottom: 4px; }
@@ -306,13 +309,9 @@
 .market-desk-r3c :is(.market-watchlist-summary__count-badge,.portfolio-summary-badge-wrap,.md3-stock-exchange) { flex-shrink: 0; white-space: nowrap; }
 @media screen and (min-width: 1101px) {
   .md3-grid {
-    grid-template-columns: minmax(0,2fr) minmax(0,1fr);
-    grid-template-areas: "pulse watchlist" "provider portfolio" "currency funds" "sectors briefing" "sectors events";
+    grid-template-columns: minmax(0,3fr) minmax(0,2fr);
+    grid-template-areas: "pulse watchlist" "currency portfolio" "currency funds" "sectors provider" "briefing events";
     align-items: start;
-  }
-  .md3-grid--provider-quotes {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: "pulse currency" "watchlist portfolio" "provider funds" "sectors briefing" "sectors events";
   }
   .md3-grid > .md3-card--wide { grid-column: auto; }
   .md3-grid > [data-layout="md3-pulse"] { grid-area: pulse; }
@@ -333,6 +332,18 @@
 
 /* The application can constrain a tablet workspace below viewport width. */
 @container market-overview (max-width: 700px) {
-  .md3-grid, .md3-grid--provider-quotes { grid-template-columns: minmax(0,1fr); grid-template-areas: none; }
+  .md3-grid { grid-template-columns: minmax(0,1fr); grid-template-areas: none; }
   .md3-grid > .md3-card { grid-area: auto; grid-column: auto; }
+}
+
+@media screen and (min-width: 768px) {
+  @container market-overview (420px <= width <= 700px) {
+    .md3-benchmarks:has(.md3-quote-panel) { grid-template-columns: minmax(0,1fr) minmax(0,1.4fr); }
+    .md3-pulse-list.md3-pulse-list--nse { grid-template-columns: minmax(0,1fr); }
+    .md3-pulse-list--nse .md3-pulse-row { min-height: 64px; gap: 4px; padding: 6px 8px; }
+  }
+}
+
+@container market-overview (min-width: 1000px) {
+  .md3-benchmarks:has(.md3-quote-panel) { grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); }
 }

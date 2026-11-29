@@ -1,9 +1,9 @@
 /**
  * Market R3C — compact, action-first landing page.
  *
- * Deliberately does not synthesize native exchange quotes. All actual figures
- * derive from qualified user-local state or explicit provider receipts.
- * Public quotes are rendered and attributed inside provider-hosted frames.
+ * Arranges benchmark sources, saved instruments, and market tools.
+ * Exchange widgets retain their own venue and attribution while native
+ * observations carry their provider dates.
  */
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { FiClock, FiExternalLink } from 'react-icons/fi';
@@ -21,8 +21,7 @@ import { useMacroStore } from '../macro/macroStore.js';
 import { evaluateFxObservation, canConvertFxRate } from '../macro/fxFreshness.js';
 import { healthStore } from '../health/healthStore.js';
 import { OPEN_SOURCE_REFERENCE_LINKS } from '../../../services/marketFreeOpenPolicy.js';
-import { safeGetJson } from '../../../data/safeStorage.js';
-import { MARKET_LEGACY_STORAGE_KEYS, MARKET_R21_STORAGE_KEYS, R21_MARKET_WORKSPACE_IDS } from '../../contracts/index.js';
+import { R21_MARKET_WORKSPACE_IDS } from '../../contracts/index.js';
 import equityUniverse from '../../../config/marketEquityUniverse.json' with { type: 'json' };
 import { selectHeadlineIndexBoard } from '../indices/headlineIndexResolution.js';
 import { BseIndexCloses, BseSectorStockCloses, BseStockCloses, CurrencyAndGoldQuotes } from './MarketOverviewQuotes.jsx';
@@ -290,7 +289,7 @@ export function MarketDeskOverview({
   const showProviderQuotes = data?.sourceMode === 'free-open-only' && Boolean(slots.providerBoard);
   const pulseIndices = showProviderQuotes ? PULSE.filter(index => index.source === 'NSE') : PULSE;
   const health = useSyncExternalStore(healthStore.subscribe, healthStore.getSnapshot);
-  const { keys: watchlistKeys } = useWatchlist();
+  const { keys: savedSymbols } = useWatchlist();
   const { state: portfolioState, actions: portfolioActions } = usePortfolioStore();
   const { state: fundState } = useFundStore();
   const { state: macroState } = useMacroStore();
@@ -298,15 +297,6 @@ export function MarketDeskOverview({
   const marketNav = id => {
     if (R21_MARKET_WORKSPACE_IDS.includes(id) && typeof onNavigate === 'function') onNavigate(id);
   };
-
-  const savedSymbols = useMemo(() => {
-    if (Array.isArray(watchlistKeys) && watchlistKeys.length) return watchlistKeys;
-    const v2 = safeGetJson(MARKET_R21_STORAGE_KEYS.watchlistV2, null);
-    if (Array.isArray(v2)) return v2;
-    if (Array.isArray(v2?.keys)) return v2.keys;
-    const legacy = safeGetJson(MARKET_LEGACY_STORAGE_KEYS.watchlist, []);
-    return Array.isArray(legacy) ? legacy : [];
-  }, [watchlistKeys]);
 
   const portfolio = useMemo(
     () => portfolioActions.getReplayedPortfolio(),
@@ -341,37 +331,28 @@ export function MarketDeskOverview({
       <div className="md3-body">
         <details className="md3-section-shortcuts"><summary>Section shortcuts</summary><div className="md3-jump-links" role="group" aria-label="Jump to a Market section">
           <button type="button" onClick={() => jumpToSection('md3-pulse')}>Indices</button>
+          <button type="button" onClick={() => jumpToSection('md3-watchlist')}>Watchlist</button>
           <button type="button" onClick={() => jumpToSection('md3-currency')}>Rates</button>
           <button type="button" onClick={() => jumpToSection('md3-funds')}>Find fund</button>
           <button type="button" onClick={() => jumpToSection('md3-briefing')}>News</button>
           <button type="button" onClick={() => jumpToSection('md3-sectors')}>Sectors</button>
         </div></details>
 
-        <div className={showProviderQuotes ? 'md3-grid md3-grid--provider-quotes' : 'md3-grid'}>
-          <DeskCard id="md3-pulse" layoutId="md3-pulse" title="India Market Pulse" wide
+        <div className="md3-grid">
+          <DeskCard id="md3-pulse" layoutId="md3-pulse" title="India Market Pulse"
             action="All indices" destination="indices" onNavigate={marketNav}>
-            {showProviderQuotes && <BseIndexCloses />}
-            <MarketPulse data={data} indices={pulseIndices} />
+            <div className="md3-benchmarks">
+              <MarketPulse data={data} indices={pulseIndices} />
+              {showProviderQuotes && <BseIndexCloses />}
+            </div>
             {slots.providerBoard && (
               <button type="button" className="md3-secondary md3-bse-jump"
                 onClick={() => jumpToSection('md3-provider')}>More BSE closing prices</button>
             )}
           </DeskCard>
 
-          <DeskCard id="md3-currency" layoutId="md3-currency" title={showProviderQuotes ? 'Currency & Gold' : 'Currency Rates'}
-            action="All rates" destination="currency-macro" onNavigate={marketNav}>
-            {showProviderQuotes && <CurrencyAndGoldQuotes />}
-            <QualifiedSlot title="Currency Tool" workspace="currency-macro" onNavigate={marketNav}
-              fallback={<button type="button" className="md3-primary" onClick={() => marketNav('currency-macro')}>
-                Check dated reference rate
-              </button>}>
-              {slots.currency}
-            </QualifiedSlot>
-          </DeskCard>
-
           <DeskCard id="md3-watchlist" layoutId="md3-watchlist" title="My Watchlist" action="Manage Watchlist"
             destination="equity" onNavigate={marketNav}>
-            <div className="md3-compact-caption">Saved: {savedSymbols.length}/12 · Tracked NSE Universe: {knownSymbols.length}</div>
             <QualifiedSlot title="My Watchlist" workspace="equity" onNavigate={marketNav}
               fallback={<div className="md3-symbols">
                 {(savedSymbols.length ? savedSymbols : knownSymbols.slice(0, 4)).map((item, i) => {
@@ -390,15 +371,15 @@ export function MarketDeskOverview({
             {showProviderQuotes && <BseStockCloses savedKeys={savedSymbols} />}
           </DeskCard>
 
-          <DeskCard id="md3-provider" layoutId="md3-provider" title="BSE Provider Board" wide
-            action="Provider choices" destination="indices" onNavigate={marketNav}>
-            <QualifiedSlot title="Provider Board" workspace="indices" onNavigate={marketNav}
-              fallback={<a className="md3-provider-link" href="https://www.tradingview.com/markets/stocks-india/"
-                target="_blank" rel="noopener noreferrer">
-                Open TradingView India market boards
-              </a>}>
-              {slots.providerBoard}
+          <DeskCard id="md3-currency" layoutId="md3-currency" title={showProviderQuotes ? 'Currency & Gold' : 'Currency Rates'}
+            action="All rates" destination="currency-macro" onNavigate={marketNav}>
+            <QualifiedSlot title="Currency Tool" workspace="currency-macro" onNavigate={marketNav}
+              fallback={<button type="button" className="md3-primary" onClick={() => marketNav('currency-macro')}>
+                Check dated reference rate
+              </button>}>
+              {slots.currency}
             </QualifiedSlot>
+            {showProviderQuotes && <CurrencyAndGoldQuotes />}
           </DeskCard>
 
           <DeskCard id="md3-portfolio" layoutId="md3-portfolio" title="Portfolio & Investment Lab"
@@ -425,16 +406,6 @@ export function MarketDeskOverview({
             </QualifiedSlot>
           </DeskCard>
 
-          <DeskCard id="md3-briefing" layoutId="md3-briefing" title="Market Briefing"
-            action="All Events & News" destination="ipo-events" onNavigate={marketNav}>
-            <QualifiedSlot title="Events" workspace="ipo-events" onNavigate={marketNav}
-              fallback={<button type="button" className="md3-primary" onClick={() => marketNav('ipo-events')}>
-                View dated events
-              </button>}>
-              {slots.marketBriefing}
-            </QualifiedSlot>
-          </DeskCard>
-
           <DeskCard id="md3-sectors" layoutId="md3-sectors" title="Movers & Sector References" wide
             action="Explore sectors" destination="indices" onNavigate={marketNav}>
             <SectorBreakdown data={data} onNavigate={marketNav} showBseCloses={showProviderQuotes} />
@@ -444,6 +415,27 @@ export function MarketDeskOverview({
               <button type="button" onClick={() => marketNav('indices')}>Compare index references</button>
             </div>
             <p className="md3-muted">Native gainers/losers unavailable under current source rights.</p>
+          </DeskCard>
+
+          <DeskCard id="md3-provider" layoutId="md3-provider" title="BSE Provider Board"
+            action="Provider choices" destination="indices" onNavigate={marketNav}>
+            <QualifiedSlot title="Provider Board" workspace="indices" onNavigate={marketNav}
+              fallback={<a className="md3-provider-link" href="https://www.tradingview.com/markets/stocks-india/"
+                target="_blank" rel="noopener noreferrer">
+                Open TradingView India market boards
+              </a>}>
+              {slots.providerBoard}
+            </QualifiedSlot>
+          </DeskCard>
+
+          <DeskCard id="md3-briefing" layoutId="md3-briefing" title="Market Briefing"
+            action="All Events & News" destination="ipo-events" onNavigate={marketNav}>
+            <QualifiedSlot title="Events" workspace="ipo-events" onNavigate={marketNav}
+              fallback={<button type="button" className="md3-primary" onClick={() => marketNav('ipo-events')}>
+                View dated events
+              </button>}>
+              {slots.marketBriefing}
+            </QualifiedSlot>
           </DeskCard>
 
           <DeskCard id="md3-events" layoutId="md3-events" title="IPO / NFO / Verified Events" wide

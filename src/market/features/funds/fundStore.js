@@ -270,9 +270,11 @@ class FundStore {
   newestKnownNav(code, now = Date.now()) {
     const inMemory = this.state.navByCode[code]?.value;
     const history = this.state.historyCache[code];
+    const embeddedCode = history?.schemeCode;
     const historyDate = normalizeDateToIso(history?.latestDate);
     const nav = Number(history?.latestNav);
-    if (!historyDate || historyDate > getIstDayKey(now) ||
+    if ((embeddedCode != null && canonicalFundCode(embeddedCode) !== code) ||
+        !historyDate || historyDate > getIstDayKey(now) ||
         !Number.isFinite(nav) || nav <= 0 || !Number.isFinite(history.checkedAt) ||
         history.checkedAt < 0 || history.checkedAt > now ||
         (inMemory && inMemory.date >= historyDate)) {
@@ -290,6 +292,7 @@ class FundStore {
       date: historyDate,
       rawDate: historyDate,
       delivery: 'cache',
+      receipt: history.receipt,
       checkedAt: history.checkedAt
     };
   }

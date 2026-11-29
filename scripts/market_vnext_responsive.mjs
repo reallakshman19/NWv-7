@@ -170,8 +170,10 @@ try{
       requireProof(await navigation.locator('button').count()===(mobile?4:9),'NAVIGATION_COUNT');
       requireProof(await page.locator('.md3-grid > section').count()===9,'OVERVIEW_CARD_COUNT');
       const order=await page.locator('.md3-grid > section').evaluateAll(nodes=>nodes.map(n=>n.dataset.layout));
-      requireProof(order.slice(0,4).join(',')==='md3-pulse,md3-currency,md3-watchlist,md3-provider','OVERVIEW_ORDER');
-      const inlineQuotes = page.locator('.md3-quote-widget iframe');
+      requireProof(order.slice(0,4).join(',')==='md3-pulse,md3-watchlist,md3-currency,md3-portfolio','OVERVIEW_ORDER');
+      const watchlistTop = await page.locator('#md3-watchlist').evaluate(node => node.getBoundingClientRect().top);
+      requireProof(watchlistTop < 900,'WATCHLIST_BELOW_FIRST_SCREEN:' + watchlistTop);
+      const inlineQuotes = page.locator('.md3-quote-widget iframe:not([title="OANDA spot gold from TradingView"])');
       requireProof(await inlineQuotes.count()===4,'OVERVIEW_QUOTE_FRAME_COUNT');
       requireProof((await inlineQuotes.first().getAttribute('src'))?.startsWith('data:text/html;charset=utf-8,'),'OVERVIEW_QUOTE_FRAME_ORIGIN');
       requireProof(await page.locator('.md3-section-shortcuts').getAttribute('open')===null,'SHORTCUTS_NOT_COLLAPSED');

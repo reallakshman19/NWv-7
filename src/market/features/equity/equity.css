@@ -498,8 +498,30 @@
 }
 
 .market-watchlist-summary--compact {
-  padding: 0.75rem;
+  padding: 0;
   gap: 0.5rem;
+  border: 0;
+  background: transparent;
+}
+
+.market-watchlist-summary--compact .market-watchlist-summary__empty p {
+  margin: 0;
+}
+
+.market-watchlist-summary--compact .market-watchlist-summary__item {
+  flex-wrap: wrap;
+  gap: 0.125rem 0.5rem;
+  padding: 0 0.5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.market-watchlist-summary--compact :is(.market-watchlist-summary__quote-link, .market-watchlist-summary__remove-btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .market-watchlist-summary__header {
