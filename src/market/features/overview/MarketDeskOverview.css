@@ -338,15 +338,6 @@
   .md3-grid > .md3-card { grid-area: auto; grid-column: auto; }
 }
 
-@media screen and (min-width: 768px) {
-  @container market-overview (420px <= width <= 700px) {
-    .md3-benchmarks:has(.md3-quote-panel) { grid-template-columns: minmax(0,1fr) minmax(0,1.4fr); }
-    .md3-benchmarks > .md3-quote-panel { grid-column: 2; grid-row: 1 / span 2; }
-    .md3-pulse-list.md3-pulse-list--nse { grid-template-columns: minmax(0,1fr); }
-    .md3-pulse-list--nse .md3-pulse-row { min-height: 64px; gap: 4px; padding: 6px 8px; }
-  }
-}
-
 @container market-overview (min-width: 1000px) {
   .md3-benchmarks:has(.md3-quote-panel) { grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); }
   .md3-benchmarks > .md3-quote-panel { grid-column: 2; grid-row: 1 / span 2; }

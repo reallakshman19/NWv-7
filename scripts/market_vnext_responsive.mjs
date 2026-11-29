@@ -164,7 +164,8 @@ try{
       const page=await context.newPage();
       await page.goto(base+'#/markets',{waitUntil:'domcontentloaded'});
       await page.locator('#market-overview-content').waitFor();
-      const mobile=width<768;
+      // The default tablet shell also has room for the compact market navigation.
+      const mobile=width<=768;
       const navigation=page.locator(mobile?'.market-nav__mobile':'.market-nav__desktop');
       requireProof(await navigation.isVisible(),'NAVIGATION_NOT_VISIBLE');
       requireProof(await navigation.locator('button').count()===(mobile?4:9),'NAVIGATION_COUNT');
@@ -195,7 +196,8 @@ try{
       });
       requireProof(layout.minimumCard>=layout.requiredCard-2,'COMPRESSED_CARDS:'+JSON.stringify(layout));
       requireProof(layout.clippedControls===0,'CLIPPED_CONTROLS:'+JSON.stringify(layout));
-      if(width===320||width===1280){
+      const checkRoutes=width===320||width===768||width===1280;
+      if(checkRoutes){
         const sectors = page.locator('section[aria-labelledby="md3-sectors"]');
         const sectorFrame = sectors.getByTitle('BSE sector stock closing prices from TradingView');
         requireProof(decodeURIComponent(await sectorFrame.getAttribute('src')).includes('BSE:HDFCBANK'),'BANKING_CLOSES_MISSING');
@@ -216,7 +218,7 @@ try{
           await page.locator('#market-'+id+'-content').waitFor();
         }
       }
-      results.push({width,status:'PASS',geometry,allRoutesChecked:width===320||width===1280});
+      results.push({width,status:'PASS',geometry,allRoutesChecked:checkRoutes});
     }catch(error){results.push({width,status:'FAIL',reason:String(error.message||error)});}
     finally{await context.close();}
   }
