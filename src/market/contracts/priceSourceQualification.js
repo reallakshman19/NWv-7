@@ -1,5 +1,8 @@
 import { validateInstrument } from './priceObservation.js';
-import { getMarketSource, mayPerformSourceAction, isAllowedMarketSourceUrl, isEcbUsdInrReferenceUrl } from '../registry/sourceRegistry.js';
+import {
+  ALL_RATES_TODAY_FX_SOURCE_ID, ECB_FX_SOURCE_ID, ECB_INR_REFERENCE_BASES,
+  getMarketSource, mayPerformSourceAction, isAllowedMarketSourceUrl, matchesEcbInrReferenceUrl
+} from '../registry/sourceRegistry.js';
 
 /**
  * MP03: preflight for vNext price-related requests only.
@@ -10,9 +13,16 @@ import { getMarketSource, mayPerformSourceAction, isAllowedMarketSourceUrl, isEc
 const CAPABILITIES = Object.freeze([
   Object.freeze({ sourceId:'mfapi', action:'BROWSER_FETCH', type:'FUND', kind:'NAV' }),
   Object.freeze({ sourceId:'frankfurter', action:'BROWSER_FETCH', type:'FX', kind:'FX_REFERENCE' }),
-  Object.freeze({ sourceId:'ecb-fx-reference', action:'BROWSER_FETCH', type:'FX', kind:'FX_REFERENCE', instrumentId:'FX:USD/INR' }),
+  ...[ECB_FX_SOURCE_ID, ALL_RATES_TODAY_FX_SOURCE_ID].flatMap(sourceId =>
+    ECB_INR_REFERENCE_BASES.map(base => Object.freeze({
+      sourceId, action:'BROWSER_FETCH', type:'FX', kind:'FX_REFERENCE', instrumentId:'FX:' + base + '/INR'
+    }))
+  ),
   Object.freeze({ sourceId:'personal-local', action:'LOCAL_CALCULATE', type:'EQUITY', kind:'MANUAL_MARK' }),
   Object.freeze({ sourceId:'tradingview-bse', action:'EMBED', type:'INDEX', kind:'HOSTED_VIEW', exchange:'BSE' }),
+  ...['INDEX:JP:NIKKEI225', 'INDEX:HK:HANGSENG'].map(instrumentId => Object.freeze({
+    sourceId:'tradingview-global-indices', action:'EMBED', type:'INDEX', kind:'HOSTED_VIEW', instrumentId
+  })),
 ]);
 
 export const MARKET_PRICE_CAPABILITIES = CAPABILITIES;
@@ -37,7 +47,8 @@ export function checkPriceSourceRequest(request) {
   if (action === 'LOCAL_CALCULATE') {
     if (url != null) return denied('LOCAL_REQUEST_HAS_NETWORK_URL');
   } else if (!isAllowedMarketSourceUrl(sourceId, url) ||
-    (sourceId === 'ecb-fx-reference' && !isEcbUsdInrReferenceUrl(url))) {
+    ([ECB_FX_SOURCE_ID, ALL_RATES_TODAY_FX_SOURCE_ID].includes(sourceId) &&
+      !matchesEcbInrReferenceUrl(sourceId, url, instrument.instrumentId))) {
     return denied('SOURCE_URL_NOT_PERMITTED');
   }
   return { allowed:true, state:'ALLOWED_TO_ATTEMPT', reasonCode:null };

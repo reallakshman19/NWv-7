@@ -1,22 +1,25 @@
 /**
  * NWv7 Market Desk R2.1 - WP-06 Frankfurter v2 Transport Client
  * Handles on-demand reference rates, historical series acquisition,
- * two-tier freshness enforcement (36h/72h), and immutable source receipts.
+ * source-specific freshness enforcement and immutable source receipts.
  */
 
 import { boundedMarketJson } from '../../../services/marketJsonRequest.js';
 import { acquireQualifiedReference, projectReferenceObservation } from '../../services/referenceAcquisition.js';
 import { isAllowedMarketSourceUrl } from '../../contracts/index.js';
 import { createSourceReceipt, isSourceClock } from '../../contracts/sourceReceipt.js';
-import { evaluateFxObservation } from './fxFreshness.js';
+import { ECB_INR_REFERENCE_BASES } from '../../registry/sourceRegistry.js';
+import { evaluateFxRateObservation, isEcbFixingDay } from './fxFreshness.js';
 export { FRESHNESS_WINDOW_MS, EXPIRY_WINDOW_MS } from './fxFreshness.js';
 
 export const FRANKFURTER_SOURCE_ID = 'frankfurter';
 
+const isEcbPair = (base, quote) => quote === 'INR' && ECB_INR_REFERENCE_BASES.includes(base);
+
 /** Uses the same ECB reference basis for USD/INR history and latest values. */
 export function frankfurterHistoryUrl(startDate, endDate, base, quote) {
   const params = new URLSearchParams({ from: startDate, to: endDate, base: base.toLowerCase(), quotes: quote.toLowerCase() });
-  if (params.get('base') === 'usd' && params.get('quotes') === 'inr') params.set('providers', 'ecb');
+  if (isEcbPair(base.toUpperCase(), quote.toUpperCase())) params.set('providers', 'ecb');
   return 'https://api.frankfurter.dev/v2/rates?' + params;
 }
 
@@ -36,7 +39,7 @@ export class FxClient {
     const request = {
       sourceId:FRANKFURTER_SOURCE_ID,action:'BROWSER_FETCH',kind:'FX_REFERENCE',
       instrument:{instrumentId:'FX:' + b + '/' + q,type:'FX',currency:q,displayName:b + '/' + q},
-      url:b === 'USD' && q === 'INR' ? endpoint + '?providers=ecb' : endpoint
+      url:isEcbPair(b, q) ? endpoint + '?providers=ecb' : endpoint
     };
     return acquireQualifiedReference(request, deadline => this.acquireLatestRate(b,q,{signal:deadline,fetchImpl,now}), {
       signal, project:item => projectReferenceObservation(request,item,item.rate)
@@ -53,14 +56,14 @@ export class FxClient {
     const requestStartedMs = now;
     const requestStartedIso = new Date(requestStartedMs).toISOString();
 
-    const referenceProvider = canonicalBase === 'USD' && canonicalQuote === 'INR' ? 'ecb' : null;
+    const referenceProvider = isEcbPair(canonicalBase, canonicalQuote) ? 'ecb' : null;
     const endpoint = `https://api.frankfurter.dev/v2/rate/${canonicalBase.toLowerCase()}/${canonicalQuote.toLowerCase()}`;
     const url = referenceProvider ? endpoint + '?providers=' + referenceProvider : endpoint;
     if (!isAllowedMarketSourceUrl(FRANKFURTER_SOURCE_ID, url)) {
       throw new Error(`Disallowed source URL host for Frankfurter: ${url}`);
     }
 
-    const res = await fetchImpl(url, { signal: signal ?? AbortSignal.timeout(8000) });
+    const res = await fetchImpl(url, { signal: signal ?? AbortSignal.timeout(8000), credentials: 'omit', redirect: 'error' });
     const transportStatus = res.status;
 
     if (!res.ok) {
@@ -85,7 +88,7 @@ export class FxClient {
       throw new Error(`Invalid non-positive exchange rate returned for ${canonicalBase}/${canonicalQuote}`);
     }
 
-    const classification = evaluateFxObservation(date, now);
+    const classification = evaluateFxRateObservation({ date, referenceProvider }, now);
     if (!classification) {
       const candidateAsOf = typeof date === 'string' ? Date.parse(`${date}T00:00:00Z`) : NaN;
       if (Number.isFinite(candidateAsOf) && candidateAsOf > now + 300000) {
@@ -93,7 +96,7 @@ export class FxClient {
       }
       throw new Error(`Invalid or malformed provider observation date: ${date}`);
     }
-    const { asOf, freshness, stale, isHistorical, warning, receiptState } = classification;
+    const { receiptState, ...freshness } = classification;
 
     const checkedAtIso = new Date().toISOString();
 
@@ -119,11 +122,7 @@ export class FxClient {
       rate,
       date,
       referenceProvider,
-      asOf,
-      freshness,
-      stale,
-      isHistorical,
-      warning,
+      ...freshness,
       receipt: receiptResult.ok ? receiptResult.receipt : null,
       checkedAt: requestStartedMs,
       payload: {
@@ -158,6 +157,7 @@ export class FxClient {
       throw new Error('Invalid FX history date range');
     }
     const url = frankfurterHistoryUrl(startDate, endDate, canonicalBase, canonicalQuote);
+    const isEcbHistory = isEcbPair(canonicalBase, canonicalQuote);
     if (!isAllowedMarketSourceUrl(FRANKFURTER_SOURCE_ID, url)) {
       throw new Error(`Disallowed source URL host for Frankfurter: ${url}`);
     }
@@ -176,6 +176,7 @@ export class FxClient {
 
       if (row.base !== canonicalBase || row.quote !== canonicalQuote) throw new Error('Historical currency pair mismatch');
       if (!isSourceClock(d,'day') || d < startDate || d > endDate) throw new Error('Historical rate outside qualified date range');
+      if (isEcbHistory && !isEcbFixingDay(d)) throw new Error('Historical ECB rate is outside the TARGET calendar');
       if (!Number.isFinite(r) || r <= 0) continue;
 
       // Deduplicate identical dates, reject conflicting duplicates

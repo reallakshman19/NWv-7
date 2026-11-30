@@ -5,15 +5,15 @@
  * Conforms to:
  * - Frankfurter benchmark rates and the matching ECB fallback and history for USD/INR
  * - Single-rate reversible swap with zero duplicate network calls (MKT-021)
- * - Two-tier freshness cut-off (36h/72h) and removal of live/real-time language (MKT-022)
+ * - Reference freshness based on ECB publication days or the legacy elapsed-time limits
  * - Flat array historical rate series with weekend gaps preserved
  * - Component-level error isolation (MKT-032)
  */
 
-import React, { useState, useMemo, useCallback } from 'react';
-import { formatFxReferenceSource, useMacroStore } from './macroStore.js';
-import { ECB_FX_SOURCE_ID } from './ecbFxReference.js';
-import { evaluateFxObservation, canConvertFxRate } from './fxFreshness.js';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { macroStore, useMacroStore } from './macroStore.js';
+import { FxReferenceCredit } from './FxReferenceCredit.jsx';
+import { evaluateFxRateObservation, canConvertFxRate } from './fxFreshness.js';
 import { MarketFxRates } from './MarketFxRates.jsx';
 import {
   SUPPORTED_CURRENCY_PAIRS,
@@ -25,14 +25,18 @@ import {
 import { FxLineChart } from './FxLineChart.jsx';
 import './macro.css';
 
-export function CurrencyMacroPanel({ onNavigateWorkspace = null }) {
+export function CurrencyMacroPanel({ onNavigateWorkspace = null, initialPair = 'OMR/INR', providerQuotes = null }) {
   const { state, actions } = useMacroStore();
 
   // FX Currency State
-  const [selectedPairId, setSelectedPairId] = useState('OMR/INR');
-  const [fromCurrency, setFromCurrency] = useState('OMR');
+  const [selectedPairId, setSelectedPairId] = useState(initialPair);
+  const [fromCurrency, setFromCurrency] = useState(initialPair === 'USD/INR' ? 'USD' : 'OMR');
   const [inputAmount, setInputAmount] = useState('100');
   const [historyHorizonDays, setHistoryHorizonDays] = useState(30);
+
+  useEffect(() => {
+    if (initialPair === 'USD/INR') void macroStore.fetchRateHistory('USD', 'INR', 30).catch(() => {});
+  }, [initialPair]);
 
   const pairConfig = useMemo(() => {
     return SUPPORTED_CURRENCY_PAIRS.find(p => p.id === selectedPairId) || SUPPORTED_CURRENCY_PAIRS[0];
@@ -42,7 +46,7 @@ export function CurrencyMacroPanel({ onNavigateWorkspace = null }) {
 
   const currentRateItem = state.ratesByPair[selectedPairId];
   const rateData = currentRateItem?.value;
-  const effectiveFreshness = evaluateFxObservation(rateData?.date);
+  const effectiveFreshness = evaluateFxRateObservation(rateData);
   const conversionAllowed = canConvertFxRate(rateData);
   const isRateLoading = currentRateItem?.status === 'loading';
   const isRateError = currentRateItem?.status === 'error';
@@ -109,8 +113,10 @@ export function CurrencyMacroPanel({ onNavigateWorkspace = null }) {
 
       {/* Regulatory / Reference Benchmark Notice */}
       <div className="macro-disclaimer-banner" role="note">
-        <strong>Central-Bank Benchmark Reference:</strong> Dated Frankfurter rates and the ECB-derived USD/INR reference. Reversible indicative conversion.
+        <strong>Central-Bank Benchmark Reference:</strong> Dated Frankfurter and ECB-based references. Reversible indicative conversion.
       </div>
+
+      {providerQuotes && <div className="macro-section">{providerQuotes}</div>}
 
       {/* SECTION 1: CURRENCY BENCHMARK DESK */}
       <section className="macro-section" aria-labelledby="multi-currency-heading">
@@ -193,16 +199,17 @@ export function CurrencyMacroPanel({ onNavigateWorkspace = null }) {
                     {formatRateBenchmark(rateData.rate, pairConfig.base, pairConfig.quote)}
                   </span>
                   <span className="fx-date-badge text-muted">
-                    (As of {rateData.date}) · {formatFxReferenceSource(rateData)}
+                    (As of {rateData.date}) · <FxReferenceCredit rate={rateData} />
                   </span>
-                  {effectiveFreshness?.freshness === 'DATED_WARNING' && (
+                  {effectiveFreshness?.freshness !== 'EXPIRED' &&
+                    (effectiveFreshness?.freshness === 'DATED_WARNING' || rateData.recovered) && (
                     <span className="portfolio-badge badge-warning" title={effectiveFreshness?.warning}>
-                      Dated Warning (36h+)
+                      {rateData.referenceProvider === 'ecb' ? 'Last verified' : 'Dated Warning (36h+)'}
                     </span>
                   )}
                   {effectiveFreshness?.freshness === 'EXPIRED' && (
                     <span className="portfolio-badge badge-error" title={effectiveFreshness?.warning}>
-                      Expired Rate (72h+)
+                      {rateData.referenceProvider === 'ecb' ? 'Historical only' : 'Expired Rate (72h+)'}
                     </span>
                   )}
                 </div>
@@ -264,9 +271,11 @@ export function CurrencyMacroPanel({ onNavigateWorkspace = null }) {
                   unit="₹"
                   title={`${pairConfig.label} Daily Benchmark`}
                 />
-                <small>{selectedPairId === 'USD/INR'
-                  ? historySource === ECB_FX_SOURCE_ID ? 'ECB daily references · INR/EUR divided by USD/EUR' : 'ECB daily references via Frankfurter'
-                  : 'Frankfurter daily blended references'}</small>
+                <small>
+                  {selectedPairId === 'USD/INR'
+                    ? <FxReferenceCredit rate={{ deliverySource: historySource }} history />
+                    : 'Frankfurter daily blended references'}
+                </small>
               </>
             ) : (
               <div className="macro-chart-prompt">
