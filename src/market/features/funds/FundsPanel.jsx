@@ -13,6 +13,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { formatMarketTimestamp } from '../../../utils/marketSession.js';
+import { OPEN_SOURCE_REFERENCE_LINKS } from '../../../services/marketFreeOpenPolicy.js';
 import { useFundStore } from './fundStore.js';
 import { fundClient } from './fundClient.js';
 import { recordMarketSourceObservation, recordMarketSourceFailure } from '../health/marketSourceRecorder.js';
@@ -233,7 +234,8 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
 
       {/* Regulatory / AMFI Source Notice */}
       <div className="funds-disclaimer-banner" role="note">
-        <strong>AMFI NAV Reference:</strong> Net Asset Values acquired on-demand directly via MFapi / AMFI registry. All metrics use true calendar dates and 365.25-day CAGR annualization.
+        Reported NAVs are published by AMFI and fetched on demand via MFapi.{' '}
+        <a href={OPEN_SOURCE_REFERENCE_LINKS.amfiNAV} target="_blank" rel="noopener noreferrer">Official AMFI NAVs</a>
       </div>
 
       {/* Cooldown or Storage Warnings */}
@@ -346,19 +348,19 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
                         </td>
                         <td>
                           {isLoading ? (
-                            <span className="portfolio-badge badge-warning">Loading…</span>
+                            <span className="portfolio-badge badge-warning">{known ? 'Checking · last verified NAV' : 'Checking…'}</span>
                           ) : isCooldown ? (
-                            <span className="portfolio-badge badge-warning">{known ? 'Rate limited · retained NAV' : 'Rate limited'}</span>
+                            <span className="portfolio-badge badge-warning">{known ? 'Rate limited · last verified NAV' : 'Rate limited'}</span>
                           ) : isError ? (
-                            <span className="portfolio-badge badge-error">{known ? 'Check failed · retained NAV' : 'Check failed'}</span>
+                            <span className="portfolio-badge badge-error">{known ? 'Check failed · last verified NAV' : 'Check failed'}</span>
                           ) : known?.delivery === 'cache' ? (
-                            <span className="portfolio-badge badge-neutral">Retained NAV</span>
+                            <span className="portfolio-badge badge-neutral">Last verified NAV</span>
                           ) : known?.delivery === 'provider' ? (
                             <span className="portfolio-badge badge-success">Reported NAV</span>
                           ) : (
                             <span className="text-muted">—</span>
                           )}
-                          {known && <div><small>MFapi{checkedAt && ' · Last checked ' + checkedAt}</small></div>}
+                          {known && <div><small>AMFI via MFapi{checkedAt && ' · Last checked ' + checkedAt}</small></div>}
                         </td>
                         <td className="actions">
                           <div className="action-buttons-wrap">

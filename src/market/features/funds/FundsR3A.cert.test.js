@@ -40,6 +40,55 @@ describe('Market R3A — MFapi cooldown and NAV recovery', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['mismatched scheme', 125498, { date: '23-11-2026', nav: '118' }],
+    ['older source date', 125497, { date: '19-11-2026', nav: '118' }],
+    ['malformed NAV', 125497, { date: '23-11-2026', nav: [118] }]
+  ])('[SIMULATED] recovers from a %s using the bounded MFapi endpoint', async (_, primaryCode, primaryRow) => {
+    const code = '125497';
+    const now = Date.UTC(2026, 10, 24, 12);
+    const navResponse = (schemeCode, data) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ status: 'SUCCESS', meta: { scheme_code: schemeCode, scheme_name: 'Test Fund' }, data })
+    });
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(navResponse(primaryCode, [primaryRow]))
+      .mockResolvedValueOnce(navResponse(125497, [
+        { date: '20-11-2026', nav: '120' }, { date: '23-11-2026', nav: '121' }
+      ]));
+
+    const result = await fundClient.fetchLatestNav(code, { fetchImpl, now, notBefore: '2026-11-20' });
+    expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual([
+      'https://api.mfapi.in/mf/125497/latest',
+      'https://api.mfapi.in/mf/125497?startDate=2026-11-10&endDate=2026-11-24'
+    ]);
+    expect(result).toMatchObject({
+      schemeCode: code, date: '2026-11-23', nav: 121,
+      receipt: { sourceId: 'mfapi', providerAsOf: '2026-11-23', originalUrl: fetchImpl.mock.calls[1][0] }
+    });
+  });
+
+  it('[SIMULATED] gives the bounded MFapi fallback time to finish after /latest stalls', async () => {
+    vi.useFakeTimers();
+    try {
+      const now = Date.UTC(2026, 10, 24, 12);
+      const fetchImpl = vi.fn()
+        .mockImplementationOnce(() => new Promise(() => {}))
+        .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({
+          status: 'SUCCESS', meta: { scheme_code: 125497, scheme_name: 'Test Fund' },
+          data: [{ date: '23-11-2026', nav: '121' }]
+        }) });
+      const pending = fundClient.fetchLatestNav('125497', { fetchImpl, now });
+      const check = expect(pending).resolves.toMatchObject({ date: '2026-11-23', nav: 121 });
+      await vi.advanceTimersByTimeAsync(4000);
+      await check;
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('retains the dated NAV when an explicit refresh fails', async () => {
     const verified = {
       schemeCode: '123456', schemeName: 'Test Fund', nav: 52.13,
@@ -118,6 +167,17 @@ describe('Market R3A — MFapi cooldown and NAV recovery', () => {
       status: 'error', value: { ...value, delivery: 'cache' }
     });
     expect(fundStore.newestKnownNav(code, Date.now() + 7 * 86400000)).toBeNull();
+  });
+
+  it('[SIMULATED] expires a formerly successful NAV kept in memory after a failed refresh', async () => {
+    const now = Date.now();
+    const code = '125497';
+    const value = await simulatedLatestNav(code, now);
+    vi.spyOn(fundClient, 'fetchLatestNav').mockResolvedValueOnce(value).mockRejectedValueOnce(new Error('offline'));
+    await fundStore.fetchSchemeNav(code, { force: true });
+    await expect(fundStore.fetchSchemeNav(code, { force: true })).rejects.toThrow('offline');
+    expect(fundStore.newestKnownNav(code)?.receipt).toEqual(value.receipt);
+    expect(fundStore.newestKnownNav(code, now + 7 * 86400000)).toBeNull();
   });
 
   it('[SIMULATED] bounds local NAV retention and rejects a stored receipt for another scheme', async () => {
