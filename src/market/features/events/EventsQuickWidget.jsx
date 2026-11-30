@@ -70,6 +70,7 @@ export function EventsQuickWidget({ onOpenEventsDesk = null, now = null }) {
         <div className="quick-portals-grid">
           <div className="portal-shortcut-box">
             <span className="portal-label">Primary Equity Issues</span>
+            <span className="portfolio-badge badge-tentative">Unverified</span>
             <div className="portal-links-row">
               {REGISTERED_ISSUE_SOURCES.filter(s => s.id !== 'amfi-nfo').map(s => (
                 <a
@@ -87,6 +88,7 @@ export function EventsQuickWidget({ onOpenEventsDesk = null, now = null }) {
 
           <div className="portal-shortcut-box">
             <span className="portal-label">Mutual Fund NFOs</span>
+            {!state.activeNfos.length && <span className="portfolio-badge badge-tentative">Unverified</span>}
             <div className="portal-links-row">
               <a
                 href="https://www.amfiindia.com/"

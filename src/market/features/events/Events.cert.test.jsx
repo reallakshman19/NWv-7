@@ -43,6 +43,7 @@ describe('Market Desk R2.1 WP-07 Events, IPO, NFO & Calendar Certification Suite
       // Must NOT contain fake counts like "3 open NFOs" or "5 active IPOs"
       expect(screen.queryByText(/\d+\s+open NFO/i)).toBeNull();
       expect(screen.queryByText(/\d+\s+active IPO/i)).toBeNull();
+      expect(screen.getAllByText('Unverified')).toHaveLength(2);
 
       // Must display honest action link to official announcements
       expect(screen.getByText(/View official AMFI NFO announcements/)).toBeTruthy();
@@ -121,6 +122,7 @@ describe('Market Desk R2.1 WP-07 Events, IPO, NFO & Calendar Certification Suite
       render(<IpoEventsPanel />);
 
       expect(screen.getByText('NSE Public Issues (IPO/FPO)')).toBeTruthy();
+      expect(screen.getByText('Unverified')).toBeTruthy();
       expect(screen.getByText('BSE IPO Issues Desk')).toBeTruthy();
       expect(screen.getByText('NSE Public Issue Advertisements')).toBeTruthy();
       expect(screen.getByText('SEBI Draft Red Herring Prospectus (DRHP)')).toBeTruthy();
@@ -133,6 +135,7 @@ describe('Market Desk R2.1 WP-07 Events, IPO, NFO & Calendar Certification Suite
       fireEvent.click(nfoTab);
 
       expect(screen.getByText(/No verified current NFO schedule in this feed/)).toBeTruthy();
+      expect(screen.getByText('Unverified')).toBeTruthy();
       expect(screen.getByRole('link', { name: /Check AMFI India New Fund Offers/ })).toBeTruthy();
     });
 
@@ -199,6 +202,7 @@ describe('Market Desk R2.1 WP-07 Events, IPO, NFO & Calendar Certification Suite
 
       expect(screen.getByRole('alert')).toBeTruthy();
       expect(screen.getByText(/Sections business feed network timeout/)).toBeTruthy();
+      expect(screen.getByRole('link', { name: 'PIB releases' })).toBeTruthy();
 
       // Switching back to IPO tab shows official issue desks intact
       const ipoTab = screen.getByRole('tab', { name: 'Official Public Issues (IPO/FPO)' });
