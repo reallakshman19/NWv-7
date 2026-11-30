@@ -470,6 +470,12 @@ export function EquityResearchPanel({
                   Corporate Filings / Announcements <span aria-hidden="true">↗</span>
                 </a>
               )}
+              {bseReference?.pageVerified && (
+                <a href={bseReference.providerUrl} target="_blank" rel="noopener noreferrer"
+                  className="market-equity-link-pill">
+                  {bseReference.key} close on TradingView ↗
+                </a>
+              )}
             </div>
 
             {bseReference?.group === 'equities' && bseReference.widgetVerified && (

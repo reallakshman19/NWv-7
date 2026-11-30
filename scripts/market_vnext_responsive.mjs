@@ -12,6 +12,8 @@ const results=[];
 let preview,browser;
 let controls = null;
 function requireProof(condition,reason){if(!condition)throw new Error(reason);}
+const corsHeaders = { 'access-control-allow-origin': '*' };
+
 async function checkWarmUsdCache(browser) {
   // Fully synthetic response: this is a cache/mount integration control, not live FX evidence.
   const cases = [
@@ -23,14 +25,15 @@ async function checkWarmUsdCache(browser) {
   for (const fixture of cases) {
     const context = await browser.newContext({ viewport: { width: 320, height: 900 }, serviceWorkers: 'block' });
     try {
-      const today = new Date().toISOString().slice(0, 10);
-      const date = new Date(Date.now() - fixture.ageDays * 86400000).toISOString().slice(0, 10);
-      await context.addInitScript(({ date, referenceProvider }) => {
+      const now = new Date('2026-11-23T18:00:00Z');
+      const today = now.toISOString().slice(0, 10);
+      const date = new Date(now.getTime() - fixture.ageDays * 86400000).toISOString().slice(0, 10);
+      await context.addInitScript(({ date, referenceProvider, checkedAt }) => {
         localStorage.setItem('nw7.usd-inr.frankfurter.v1', JSON.stringify({
           payload: { base: 'USD', quote: 'INR', rate: 81, date,
-            ...(referenceProvider ? { referenceProvider } : {}) }, checkedAt: Date.now()
+            ...(referenceProvider ? { referenceProvider } : {}) }, checkedAt
         }));
-      }, { date, referenceProvider: fixture.referenceProvider });
+      }, { date, referenceProvider: fixture.referenceProvider, checkedAt: now.getTime() });
       let requests = 0;
       const unexpected = [];
       await context.route('**/*', route => {
@@ -40,13 +43,20 @@ async function checkWarmUsdCache(browser) {
           if (url.pathname + url.search === '/v2/rate/usd/inr?providers=ecb') {
             requests++;
             return route.fulfill({ json: { base: 'USD', quote: 'INR', rate: 83, date: today },
-              headers: { 'access-control-allow-origin': '*' } });
+              headers: corsHeaders });
+          }
+          const ecbPair = /^\/v2\/rate\/(eur|gbp)\/inr\?providers=ecb$/.exec(url.pathname + url.search);
+          if (ecbPair) {
+            return route.fulfill({ headers: corsHeaders, json: {
+              base: ecbPair[1].toUpperCase(), quote: 'INR', rate: 100, date: today
+            } });
           }
           unexpected.push(url.pathname);
         }
         return route.abort();
       });
       const page = await context.newPage();
+      await page.clock.setFixedTime(now);
       await page.goto(base + '#/markets?view=overview', { waitUntil: 'domcontentloaded' });
       const row = page.getByRole('list', { name: 'Dated currency references' })
         .getByRole('listitem').filter({ has: page.getByText('USD / INR', { exact: true }) });
@@ -58,6 +68,70 @@ async function checkWarmUsdCache(browser) {
       requireProof(value.includes(fixture.calls ? '83' : '81'), 'USD_CACHE_WRONG_VALUE');
       requireProof(requests === fixture.calls && unexpected.length === 0, 'USD_CACHE_WRONG_REQUEST_COUNT');
       results.push({ case: fixture.name, expectedRequests: fixture.calls, requests, status: 'PASS' });
+    } finally { await context.close(); }
+  }
+  return results;
+}
+
+async function checkUsdRecovery(browser) {
+  const results = [];
+  for (const scenario of ['attributed fallback', 'expired reference', 'all deliveries failed']) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: 'block' });
+    try {
+      const success = scenario === 'attributed fallback';
+      const attempts = [];
+      await context.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (url.origin === new URL(base).origin) return route.continue();
+        if (url.hostname === 'api.frankfurter.dev') {
+          if (url.pathname === '/v2/rate/usd/inr') {
+            attempts.push('frankfurter');
+            return scenario === 'all deliveries failed'
+              ? route.fulfill({ headers: corsHeaders, status: 503 })
+              : route.fulfill({ headers: corsHeaders, json: { base: 'USD', quote: 'INR', rate: 81, date: '2026-11-26' } });
+          }
+          const ecbPair = /^\/v2\/rate\/(eur|gbp)\/inr$/.exec(url.pathname);
+          if (ecbPair) {
+            return route.fulfill({ headers: corsHeaders, json: {
+              base: ecbPair[1].toUpperCase(), quote: 'INR', rate: 100, date: '2026-11-30'
+            } });
+          }
+        }
+        if (url.hostname === 'data-api.ecb.europa.eu' && url.pathname.includes('D.USD+INR.')) {
+          attempts.push('ecb');
+          return route.fulfill({ headers: corsHeaders, contentType: 'text/csv', body: 'unexpected,data' });
+        }
+        if (url.hostname === 'allratestoday.com' && url.searchParams.get('to') === 'USD,INR') {
+          attempts.push('allratestoday');
+          return success ? route.fulfill({ headers: corsHeaders, json: {
+            amount: 1, base: 'EUR', date: '2026-11-30', rates: { USD: 1.2, INR: 108 },
+            source: 'European Central Bank reference rates, served by AllRatesToday'
+          } }) : route.fulfill({ status: 429, headers: corsHeaders });
+        }
+        return route.abort();
+      });
+      const page = await context.newPage();
+      await page.clock.setFixedTime(new Date('2026-11-30T17:00:00Z'));
+      await page.goto(base + '#/markets?view=overview', { waitUntil: 'domcontentloaded' });
+      const row = page.getByRole('list', { name: 'Dated currency references' })
+        .getByRole('listitem').filter({ has: page.getByText('USD / INR', { exact: true }) });
+      if (success) {
+        const credit = row.getByRole('link', { name: 'AllRatesToday', exact: true });
+        await credit.waitFor();
+        requireProof(await credit.getAttribute('href') === 'https://allratestoday.com/', 'USD_FALLBACK_CREDIT');
+        requireProof(await row.locator('time').getAttribute('datetime') === '2026-11-30', 'USD_RECOVERY_DATE');
+        requireProof((await row.locator('.md3-fx-value').textContent()).includes('90.00'), 'USD_RECOVERY_VALUE');
+      } else {
+        await row.getByText(scenario === 'expired reference' ? 'Historical only' : 'Rate unavailable.', { exact: true }).waitFor();
+        requireProof(await row.locator('.md3-fx-value').count() === 0, 'USD_EXPIRED_PRESENTED_AS_CURRENT');
+      }
+      requireProof(attempts.join() === 'frankfurter,ecb,allratestoday', 'USD_RECOVERY_ORDER:' + attempts.join());
+      results.push({ scenario, attempts: [...attempts], status: 'PASS' });
+      if (success) {
+        await row.getByRole('link', { name: 'USD/INR history' }).click();
+        await page.getByRole('heading', { name: 'USD / INR Rate Trajectory', exact: true }).waitFor();
+        requireProof(await page.getByTitle('Currency quotes from TradingView').isVisible(), 'CURRENCY_DESK_WIDGET_MISSING');
+      }
     } finally { await context.close(); }
   }
   return results;
@@ -174,9 +248,12 @@ try{
       requireProof(order.slice(0,4).join(',')==='md3-pulse,md3-watchlist,md3-currency,md3-portfolio','OVERVIEW_ORDER');
       const watchlistTop = await page.locator('#md3-watchlist').evaluate(node => node.getBoundingClientRect().top);
       requireProof(watchlistTop < 900,'WATCHLIST_BELOW_FIRST_SCREEN:' + watchlistTop);
-      const inlineQuotes = page.locator('.md3-quote-widget iframe:not([title="OANDA spot gold from TradingView"])');
+      const inlineQuotes = page.locator('.md3-quote-widget iframe[title$="from TradingView"]:not([title="OANDA spot gold from TradingView"])');
       requireProof(await inlineQuotes.count()===4,'OVERVIEW_QUOTE_FRAME_COUNT');
       requireProof((await inlineQuotes.first().getAttribute('src'))?.startsWith('data:text/html;charset=utf-8,'),'OVERVIEW_QUOTE_FRAME_ORIGIN');
+      const fxConfig = decodeURIComponent(await page.getByTitle('Currency quotes from TradingView').getAttribute('src'));
+      requireProof(fxConfig.includes('"s":"FX_IDC:OMRINR","d":"OMR/INR"'),'OVERVIEW_OMR_PAIR_MISSING');
+      requireProof(await page.getByRole('link',{name:/^OMR\/INR on TradingView/}).isVisible(),'OMR_PROVIDER_LINK_MISSING');
       requireProof(await page.locator('.md3-section-shortcuts').getAttribute('open')===null,'SHORTCUTS_NOT_COLLAPSED');
       const geometry=await page.evaluate(()=>({
         documentWidth:document.documentElement.scrollWidth,viewport:window.innerWidth,
@@ -223,13 +300,14 @@ try{
     finally{await context.close();}
   }
   // Preserve completed cache evidence even if the provider control fails later.
-  controls = { usdCache: await checkWarmUsdCache(browser), providerRecovery: null };
+  controls = { usdCache: await checkWarmUsdCache(browser), usdRecovery: null, providerRecovery: null };
+  controls.usdRecovery = await checkUsdRecovery(browser);
   controls.providerRecovery = await checkProviderRecovery(browser);
 }catch(error){results.push({status:'FAIL',reason:String(error.message||error)});}
 finally{
   await browser?.close().catch(()=>{});
   preview?.kill('SIGTERM');
-  const status=controls?.usdCache?.length===3&&controls?.providerRecovery?.length===2&&results.length===widths.length&&results.every(row=>row.status==='PASS')?'PASS':'HOLD';
+  const status=controls?.usdCache?.length===3&&controls?.usdRecovery?.length===3&&controls?.providerRecovery?.length===2&&results.length===widths.length&&results.every(row=>row.status==='PASS')?'PASS':'HOLD';
   await fs.mkdir(directory,{recursive:true});
   const report={status,checkedAt:new Date().toISOString(),verification:'built preview, external requests blocked or synthetic, fresh and seeded browser storage',results,controls};
   await fs.writeFile(directory+'/report.json',JSON.stringify(report,null,2)+'\n');

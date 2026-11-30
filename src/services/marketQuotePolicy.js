@@ -5,17 +5,26 @@ const MAX_INDEX_QUOTE_AGE_MS = 5 * 24 * 60 * 60 * 1000;
 const INDEX_ALIASES = new Map([
   ['^NSEI', 'NSE:NIFTY50'], ['NIFTY50', 'NSE:NIFTY50'], ['NIFTY', 'NSE:NIFTY50'],
   ['^BSESN', 'BSE:SENSEX'], ['SENSEX', 'BSE:SENSEX'],
+  ['^BSE500', 'BSE:BSE500'], ['BSE500', 'BSE:BSE500'], ['SPBSE500', 'BSE:BSE500'],
   ['^NSEBANK', 'NSE:BANKNIFTY'], ['BANKNIFTY', 'NSE:BANKNIFTY'], ['NIFTYBANK', 'NSE:BANKNIFTY'],
   ['^CNXIT', 'NSE:NIFTYIT'], ['NIFTYIT', 'NSE:NIFTYIT'],
   ['^CNXAUTO', 'NSE:NIFTYAUTO'], ['NIFTYAUTO', 'NSE:NIFTYAUTO'],
   ['^CNXPHARMA', 'NSE:NIFTYPHARMA'], ['NIFTYPHARMA', 'NSE:NIFTYPHARMA'],
+  ['^CNXFMCG', 'NSE:NIFTYFMCG'], ['NIFTYFMCG', 'NSE:NIFTYFMCG'],
+  ['^CNXENERGY', 'NSE:NIFTYENERGY'], ['NIFTYENERGY', 'NSE:NIFTYENERGY'],
+  ['^CNXMETAL', 'NSE:NIFTYMETAL'], ['NIFTYMETAL', 'NSE:NIFTYMETAL'],
   ['^GSPC', 'US:SP500'], ['SP500', 'US:SP500'], ['S&P500', 'US:SP500'],
   ['^IXIC', 'US:NASDAQCOMPOSITE'], ['NASDAQ', 'US:NASDAQCOMPOSITE'], ['NASDAQCOMPOSITE', 'US:NASDAQCOMPOSITE'],
   ['^N225', 'JP:NIKKEI225'], ['NIKKEI225', 'JP:NIKKEI225'],
   ['^HSI', 'HK:HANGSENG'], ['HANGSENG', 'HK:HANGSENG'],
+  ['^FTSE', 'GB:FTSE100'], ['FTSE100', 'GB:FTSE100'],
 ]);
-const SECTOR_IDS = new Set(['NSE:BANKNIFTY', 'NSE:NIFTYIT', 'NSE:NIFTYAUTO', 'NSE:NIFTYPHARMA']);
+const SECTOR_IDS = new Set([
+  'NSE:BANKNIFTY', 'NSE:NIFTYIT', 'NSE:NIFTYAUTO', 'NSE:NIFTYPHARMA',
+  'NSE:NIFTYFMCG', 'NSE:NIFTYENERGY', 'NSE:NIFTYMETAL'
+]);
 const GLOBAL_PREFIXES = ['US:', 'JP:', 'HK:', 'GB:'];
+const INDEX_NAMESPACES = new Set(['NSE', 'BSE', 'US', 'JP', 'HK', 'GB']);
 const INSTANT_WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/i;
 
 function normalizedIdentity(value) {
@@ -24,14 +33,31 @@ function normalizedIdentity(value) {
 
 export function canonicalIndexId(row) {
   if (!row || typeof row !== 'object') return null;
-  const symbol = normalizedIdentity(row.symbol);
+  const rawSymbol = typeof row.symbol === 'string' ? row.symbol.trim().toUpperCase() : '';
+  const qualified = /^(?:INDEX:)?(NSE|BSE|US|JP|HK|GB):([^:]+)$/.exec(rawSymbol);
+  const symbol = normalizedIdentity(qualified?.[2] ?? rawSymbol);
   const name = normalizedIdentity(row.name);
-  const match = INDEX_ALIASES.get(symbol) || INDEX_ALIASES.get(name);
-  if (match) return 'index:' + match;
+  const exchange = normalizedIdentity(row.exchange);
+  const explicitNamespace = INDEX_NAMESPACES.has(exchange) ? exchange : null;
+  const symbolMatch = INDEX_ALIASES.get(symbol);
+  const nameMatch = INDEX_ALIASES.get(name);
+  if (symbolMatch && nameMatch && symbolMatch !== nameMatch) return null;
+  const match = symbolMatch || (!symbol && nameMatch);
+  if (match) {
+    const [namespace] = match.split(':');
+    if ((explicitNamespace && explicitNamespace !== namespace) || (qualified && qualified[1] !== namespace)) return null;
+    return 'index:' + match;
+  }
   // Unknown names never acquire an exchange identity by guessing from their spelling.
-  const namespace = normalizedIdentity(row.exchange || row.region) || 'UNKNOWN';
+  if (qualified && explicitNamespace && qualified[1] !== explicitNamespace) return null;
+  const namespace = qualified?.[1] || exchange || normalizedIdentity(row.region) || 'UNKNOWN';
   const key = symbol || name;
   return key ? 'index:' + namespace + ':' + key : null;
+}
+
+export function isSectorIndex(row) {
+  const id = canonicalIndexId(row);
+  return id !== null && SECTOR_IDS.has(id.slice('index:'.length));
 }
 
 export function indexRegion(id) {
@@ -131,7 +157,7 @@ export function mergeQualifiedIndices(previous, incoming, nowMs = Date.now()) {
   return {
     indices: entries.map((entry) => entry.row),
     globalIndices: entries.filter((entry) => indexRegion(entry.id) === 'global').map((entry) => entry.row),
-    sectorals: entries.filter((entry) => SECTOR_IDS.has(entry.id.slice('index:'.length))).map((entry) => entry.row),
+    sectorals: entries.filter((entry) => isSectorIndex(entry.row)).map((entry) => entry.row),
     summary,
     changed: summary.added + summary.advanced > 0,
   };

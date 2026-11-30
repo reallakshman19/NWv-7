@@ -12,6 +12,7 @@ export const OPEN_SOURCE_REFERENCE_LINKS = Object.freeze({
   nseIndices: 'https://www.nseindia.com/market-data/live-market-indices',
   bseIndices: 'https://www.bseindia.com/indices/IndexArchiveData.html',
   nseEquities: 'https://www.nseindia.com/market-data/live-equity-market',
+  nseMovers: 'https://www.nseindia.com/market-data/top-gainers-losers',
   nseIPO: 'https://www.nseindia.com/market-data/all-upcoming-issues-ipo',
   bseIPO: 'https://www.bseindia.com/markets/PublicIssues/IPOIssues_new.aspx',
   amfiNAV: 'https://www.amfiindia.com/net-asset-value/nav-download',

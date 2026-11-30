@@ -116,15 +116,17 @@ describe('NWv7 Market Desk R2.1 - WP-10 MarketPage Certification', () => {
     expect(scripts.length).toBe(0);
   });
 
-  it('loads the allowed FX reference once and keeps fund lookups and widgets user-triggered', async () => {
+  it('loads each approved ECB pair once and keeps OMR and fund lookups user-triggered', async () => {
     setupViewModel();
-    const now = new Date();
-    const providerDate = new Date(now - 86400000).toISOString().slice(0, 10);
+    const now = new Date('2026-11-24T13:00:00Z');
+    const providerDate = '2026-11-23';
     const headline = 'Government publishes the latest fiscal release';
     const fxUrl = 'https://api.frankfurter.dev/v2/rate/usd/inr?providers=ecb';
     const fundUrl = 'https://api.mfapi.in/mf/125497/latest';
     const fetchMock = vi.fn(async url => {
       if (url === fxUrl) return response({ date: providerDate, base: 'USD', quote: 'INR', rate: 92.4 });
+      const additionalPair = /^https:\/\/api\.frankfurter\.dev\/v2\/rate\/(eur|gbp)\/inr\?providers=ecb$/.exec(url);
+      if (additionalPair) return response({ date: providerDate, base: additionalPair[1].toUpperCase(), quote: 'INR', rate: 100 });
       if (url.endsWith('market_economy_news.json')) return response({
         schemaVersion: 'market-economy-news-v1', checkedAt: now.toISOString(),
         items: [{
@@ -144,12 +146,16 @@ describe('NWv7 Market Desk R2.1 - WP-10 MarketPage Certification', () => {
       throw new Error('Unexpected provider call: ' + url);
     });
     const response = payload => ({ ok: true, status: 200, json: async () => payload });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(now);
     vi.stubGlobal('fetch', fetchMock);
     macroStore.init();
     try {
       const page = render(<React.StrictMode><MarketPage /></React.StrictMode>);
 
-      expect(await screen.findByText(/ECB-derived cross via Frankfurter/)).toBeTruthy();
+      const references = screen.getByRole('list', { name: 'Dated currency references' });
+      const usd = within(references).getByText('USD / INR', { exact: true }).closest('li');
+      expect(await within(usd).findByText(/ECB-derived cross via Frankfurter/)).toBeTruthy();
       expect((await screen.findByRole('link', { name: headline })).getAttribute('href'))
         .toBe('https://www.pib.gov.in/PressReleaseDetail.aspx?PRID=2331234&lang=1&reg=20');
       expect(screen.queryByRole('link', { name: 'Other official release 2331237' })).toBeNull();
@@ -158,6 +164,8 @@ describe('NWv7 Market Desk R2.1 - WP-10 MarketPage Certification', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Show fewer headlines' }));
       expect(screen.queryByRole('link', { name: 'Other official release 2331237' })).toBeNull();
       expect(fetchMock.mock.calls.filter(([url]) => url === fxUrl)).toHaveLength(1);
+      expect(fetchMock.mock.calls.filter(([url]) => /v2\/rate\/(eur|gbp)\/inr\?providers=ecb$/.test(url))).toHaveLength(2);
+      expect(decodeURIComponent(screen.getByTitle('Currency quotes from TradingView').src)).toContain('FX_IDC:OMRINR');
       expect(fetchMock.mock.calls.some(([url]) => /omr\/inr|mfapi|tradingview/.test(url))).toBe(false);
 
       fireEvent.change(screen.getByRole('textbox', { name: 'Scheme name or code' }), { target: { value: '125497' } });
@@ -171,12 +179,13 @@ describe('NWv7 Market Desk R2.1 - WP-10 MarketPage Certification', () => {
       render(<MarketPage />);
       expect(await screen.findByText('Showing retained official releases.')).toBeTruthy();
       expect(screen.getByRole('link', { name: headline })).toBeTruthy();
-      expect(screen.getByText(/ECB-derived cross via Frankfurter/)).toBeTruthy();
+      expect(screen.getAllByText(/ECB-derived cross via Frankfurter/).length).toBeGreaterThanOrEqual(1);
     } finally {
       cleanup();
       localStorage.clear();
       macroStore.init();
       vi.unstubAllGlobals();
+      vi.useRealTimers();
     }
   });
 

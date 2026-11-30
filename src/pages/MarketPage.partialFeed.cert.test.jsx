@@ -51,6 +51,7 @@ describe('Market four-workspace shell and R2.1 routing transition', () => {
     expect(screen.getByText(/No qualified India native observations/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Market region'), {target:{value:'global'}});
     expect(screen.getByText('S&P 500')).toBeTruthy();
+    expect(screen.getByText('Nasdaq Composite')).toBeTruthy();
     expect(screen.getByText('6,000')).toBeTruthy();
     expect(screen.queryByText('30,000')).toBeNull();
   });
@@ -60,7 +61,8 @@ describe('Market four-workspace shell and R2.1 routing transition', () => {
     setMarket({indices:[india,bank],sectorals:[bank]}); render(<MarketPage />);
     const list = document.querySelector('ul.market-workspace__list');
     expect(within(list).getAllByText('BANK NIFTY')).toHaveLength(1);
-    expect(screen.getByText(/1 up · 0 down · 1 flat/)).toBeTruthy();
+    expect(screen.getByText('Displayed indices · 2')).toBeTruthy();
+    expect(screen.queryByText(/1 up · 0 down · 1 flat/)).toBeNull();
   });
 
   it('never promotes seed prices or a missing quote timestamp', () => {

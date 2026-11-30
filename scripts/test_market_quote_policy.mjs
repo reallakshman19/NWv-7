@@ -10,6 +10,13 @@ test('canonical aliases do not create duplicate index rows', () => {
   assert.equal(canonicalIndexId(incoming.indices[0]), canonicalIndexId(incoming.sectorals[0]));
   assert.equal(mergeQualifiedIndices({}, incoming, now).indices.length, 1);
 });
+test('an explicit venue or known name cannot contradict the source symbol', () => {
+  assert.equal(canonicalIndexId({ symbol: '^NSEI', exchange: 'BSE' }), null);
+  assert.equal(canonicalIndexId({ symbol: 'BSE:^NSEI' }), null);
+  assert.equal(canonicalIndexId({ symbol: '^NSEBANK', name: 'NIFTY IT' }), null);
+  assert.equal(canonicalIndexId({ symbol: 'BSE:BSE500', name: 'BSE 500' }), 'index:BSE:BSE500');
+  assert.equal(canonicalIndexId({ symbol: '^FTSE', name: 'FTSE 100' }), 'index:GB:FTSE100');
+});
 test('newer US with older India only updates US', () => {
   const incoming = {indices: [row('NIFTY 50','^NSEI','26000',-3600000), row('S&P 500','^GSPC','6000',-1000)]};
   const merged = mergeQualifiedIndices(previous,incoming,now);

@@ -11,9 +11,9 @@ const index = (instrumentId, displayName, exchange, providerSymbol, referenceUrl
 // provider aliases are separate from the canonical index identity.
 export const HEADLINE_INDICES = Object.freeze([
   index('INDEX:NSE:NIFTY50','NIFTY 50','NSE',null,OPEN_SOURCE_REFERENCE_LINKS.nseIndices),
-  index('INDEX:BSE:SENSEX','SENSEX','BSE','BSE:SENSEX',OPEN_SOURCE_REFERENCE_LINKS.bseIndices),
+  index('INDEX:BSE:SENSEX','SENSEX','BSE','BSE:SENSEX','https://www.bseindices.com/indices-details/code/16'),
   index('INDEX:NSE:BANKNIFTY','NIFTY BANK','NSE',null,OPEN_SOURCE_REFERENCE_LINKS.nseIndices),
-  index('INDEX:BSE:BSE500','BSE 500','BSE','BSE:BSE500',OPEN_SOURCE_REFERENCE_LINKS.bseIndices)
+  index('INDEX:BSE:BSE500','BSE 500','BSE','BSE:BSE500','https://www.bseindices.com/indices-details/code/17/')
 ]);
 
 const byId = new Map(HEADLINE_INDICES.map(item => [item.instrumentId,item]));

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canonicalEquitySymbol, canonicalTrackedEquityId, TRACKED_EQUITY_SYMBOLS,
-  qualifyTrackedEquities, mergeQualifiedEquities, deriveTrackedMovers } from '../src/services/marketEquityPolicy.js';
+  qualifyTrackedEquities, mergeQualifiedEquities, deriveTrackedMovers, deriveQualifiedTrackedMovers } from '../src/services/marketEquityPolicy.js';
 const now = Date.parse('2026-11-19T13:00:00Z');
 const q = (symbol, value, quoteAt = '2026-11-19T10:00:00Z', changes = {}) => ({
   id: 'equity:NSE:' + symbol, symbol, name: symbol, value, quoteAt,
@@ -71,6 +71,25 @@ test('movers share genuine India quote date, unobserved changes remain unknown',
   assert.deepEqual(result.gainers.map(r=>r.symbol),['INFY']);
   assert.deepEqual(result.losers.map(r=>r.symbol),['TCS']);
   assert.equal(result.scope,'tracked-universe');
+});
+test('displayed movers require a previous close from the same listing, source, and eligible session', () => {
+  const current = '2026-11-25T09:00:00Z';
+  const close = '2026-11-23T10:00:00Z'; // 24 November was an NSE holiday.
+  const result = deriveQualifiedTrackedMovers([
+    q('INFY', 1100, current, { previousClose: q('INFY', 1000, close, { cadence: 'end-of-day' }) }),
+    q('TCS', 1850, current), q('TCS', 2000, close, { cadence: 'eod', exchange: 'BSE' }),
+    q('SBIN', 450, current), q('SBIN', 400, close, { cadence: 'eod', sourceProvider: 'Other vendor' }),
+    q('WIPRO', 120, current), q('WIPRO', 100, '2026-11-24T10:00:00Z', { cadence: 'eod' }),
+    q('ITC', 325, current), q('ITC', 350, close, { cadence: 'intraday' }),
+  ], Date.parse('2026-11-25T10:00:00Z'));
+
+  assert.equal(result.sessionDate, '2026-11-25');
+  assert.equal(result.universeSize, 16);
+  assert.equal(result.quotedCount, 5);
+  assert.equal(result.rankedCount, 1);
+  assert.equal(result.gainers[0].symbol, 'INFY');
+  assert.equal(result.gainers[0].changePercent.toFixed(2), '10.00');
+  assert.deepEqual(result.losers, []);
 });
 test('unavailable symbol is a coverage state, not a fabricated quote',()=>{
   const result=mergeQualifiedEquities(null,{equities:[q('TCS',2000)]},now);

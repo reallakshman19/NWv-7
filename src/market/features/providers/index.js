@@ -7,6 +7,7 @@
 
 export { MarketProviderBoard } from './MarketProviderBoard.jsx';
 export { IndexSectorPanel } from './IndexSectorPanel.jsx';
+export { GlobalIndexReferences } from './GlobalIndexReferences.jsx';
 export {
   BSE_GROUPS,
   BSE_CATALOG,
