@@ -70,3 +70,13 @@ Use source-specific polling and backoff. Merge by exact series identity and prov
 ## Resume here
 
 Fetch `origin/main` for each implementation branch. Start from the [Overview](../../src/market/features/overview/MarketDeskOverview.jsx), [FX store](../../src/market/features/macro/macroStore.js), [ECB adapter](../../src/market/features/macro/ecbFxReference.js), [fund store](../../src/market/features/funds/fundStore.js) and [source registry](../../src/market/registry/sourceRegistry.js). Update the qualification table when a provider proves a new capability in the deployed environment.
+
+## Approved free/open rollout
+
+30 November 2026. [Draft #228](https://github.com/reallakshman19/NWv-7/pull/228) carries the implementation. The first checkpoint is `2b8b3a76f7ed9294ce101056dd89b77ad9322725`, based on `e6b52425570c3d0baa7af846299e42ea882b98d9`. At draft creation, `main` had advanced to `a6697e950695d9f2f3d3f4b460f71db54ce68c4e` with a Weather snapshot change. The first code commit adds the OMR/INR provider row and an official GoldPrice.dev display option on spot-gold outage. [USD/INR pilot #227](https://github.com/reallakshman19/NWv-7/pull/227) supplies the browser-side ECB fallback implementation and tests. Its Worker and D1 archive are staged separately.
+
+- Pages-origin probes returned matching ECB fixings from Frankfurter, direct ECB and AllRatesToday for USD/INR, EUR/INR and GBP/INR. Assess newest expected fixing against the ECB publication calendar. Record those as separate deliveries of the same ECB data.
+- GoldPrice.dev returned timestamped XAU/USD spot with a 15-minute delay. The JSON response omitted the browser access header. Use its licensed attributed widget as display recovery. Keep the IBJA link for the India Gold 999 date and AM/PM prices.
+- TIGZIG and India API returned matching exact-code NAV, date, and usable browser access headers. Permission to display and retain their AMFI-derived observations is pending. MFapi remains user-triggered, with eligible browser retention.
+
+Continue integration and testing on the #228 branch. The acceptance checks cover rendered OMR/INR, ordered FX failover, source age, cache clearing, and responsive layout. Record the tested candidate and production Pages source SHA separately.
