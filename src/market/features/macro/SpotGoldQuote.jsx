@@ -124,8 +124,8 @@ export function SpotGoldQuote({ fallback }) {
         </>
       )}
       {status === 'checking' && <small role="status">Checking Gold API…</small>}
-      {status === 'retained' && <small role="status">Showing the last available provider price.</small>}
-      {status === 'unavailable' && <small role="status">Gold API price unavailable.</small>}
+      {status === 'retained' && <small role="status">Last verified · Gold API</small>}
+      {status === 'unavailable' && <small role="status">Gold API unavailable.</small>}
       <small>Indicative XAU/USD spot. Market session status is unverified.</small>
       <a className="md3-quote-source" href="https://gold-api.com/assets/gold" target="_blank" rel="noopener noreferrer">Gold API ↗</a>
       {needsFallback && fallback}
