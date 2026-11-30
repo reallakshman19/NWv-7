@@ -23,16 +23,17 @@ import {
   canonicalInstrumentKey,
   MAX_SAVED_EQUITIES
 } from '../../contracts/instrumentIdentity.js';
+import { FX_RATE_CACHE_KEYS } from '../macro/fxMath.js';
 
 export const MIGRATION_JOURNAL_KEY = 'nw7.market-migration-meta.v1';
 
-export const CACHE_KEYS_ALLOWLIST = Object.freeze([
-  'nw7.omr-inr.frankfurter.v1',
-  'nw7.usd-inr.frankfurter.v1',
-  'nw7.market-fund-nav.v1',
-  'nw7.market-fund-history.v1',
-  'nw7.market-source-receipts.v1'
-]);
+export const CACHE_KEYS_BY_TARGET = Object.freeze({
+  fx: FX_RATE_CACHE_KEYS,
+  nav: Object.freeze(['nw7.market-fund-nav.v1', MARKET_R21_STORAGE_KEYS.selectedFundHistory]),
+  receipts: Object.freeze([MARKET_R21_STORAGE_KEYS.receipts])
+});
+
+export const CACHE_KEYS_ALLOWLIST = Object.freeze(Object.values(CACHE_KEYS_BY_TARGET).flat());
 
 export const PROTECTED_KEYS_ALLOWLIST = Object.freeze([
   MARKET_LEGACY_STORAGE_KEYS.watchlist,

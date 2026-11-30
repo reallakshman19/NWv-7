@@ -120,10 +120,46 @@
   margin: 0.25rem 0 0;
 }
 
+.market-fallback-table {
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.market-fallback-table th,
+.market-fallback-table td {
+  border-bottom: 1px solid var(--border-color, #334155);
+  overflow-wrap: anywhere;
+  padding: 0.55rem 0.35rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.market-fallback-table th:first-child {
+  width: 27%;
+}
+
+.market-fallback-table th:nth-child(2) {
+  width: 23%;
+}
+
+.market-fallback-table small {
+  color: var(--text-secondary, #94a3b8);
+  display: block;
+  font-weight: normal;
+  margin-top: 0.2rem;
+}
+
+.market-fallback-count {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /* Source Grid */
 .source-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 1rem;
 }
 
@@ -571,6 +607,7 @@
 .target-keys {
   font-size: 0.75rem;
   color: #64748b;
+  overflow-wrap: anywhere;
 }
 
 /* Modal */

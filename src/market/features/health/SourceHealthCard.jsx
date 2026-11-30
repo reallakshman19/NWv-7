@@ -43,7 +43,7 @@ export function SourceHealthCard({ sourceStates = null }) {
         <div>
           <h3 className="health-section-title">Registered Market Sources ({sources.length} Total)</h3>
           <p className="health-section-desc">
-            Local request history and original provider dates. No automatic source polling or live-reachability assertion.
+            Request results and original provider dates recorded on this device.
           </p>
         </div>
       </div>
@@ -76,7 +76,9 @@ export function SourceHealthCard({ sourceStates = null }) {
               </div>
               <div className="detail-row">
                 <span className="detail-label">Last Checked:</span>
-                <span className="detail-value">{src.lastChecked ? new Date(src.lastChecked).toLocaleTimeString() : '—'}</span>
+                <span className="detail-value">
+                  {src.lastChecked ? <time dateTime={src.lastChecked}>{new Date(src.lastChecked).toLocaleString()}</time> : '—'}
+                </span>
               </div>
               <div className="detail-row">
                 <span className="detail-label">Live Reachability:</span>

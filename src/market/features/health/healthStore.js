@@ -20,7 +20,8 @@ import {
   checkRollbackEligibility,
   getStorageUsageSummary,
   getNormalizedSavedFunds,
-  CACHE_KEYS_ALLOWLIST
+  CACHE_KEYS_ALLOWLIST,
+  CACHE_KEYS_BY_TARGET
 } from './storageManager.js';
 import { evaluateMarketQuality } from './honestMarketGrading.js';
 import { PRIVACY_DISCLOSURE } from './privacyGuard.js';
@@ -147,22 +148,13 @@ class HealthStore {
   }
 
   purgeCaches(target = 'all') {
-    if (!this.storage || typeof this.storage.removeItem !== 'function') {
+    if (!this.storage || typeof this.storage.removeItem !== 'function' ||
+        (target !== 'all' && !Object.hasOwn(CACHE_KEYS_BY_TARGET, target))) {
       return { persistentDeleted: false, memoryInvalidated: false, keysPurged: [] };
     }
 
     this.currentEpoch += 1;
-    let targetKeys = [];
-
-    if (target === 'fx') {
-      targetKeys = ['nw7.omr-inr.frankfurter.v1', 'nw7.usd-inr.frankfurter.v1'];
-    } else if (target === 'nav') {
-      targetKeys = ['nw7.market-fund-nav.v1', 'nw7.market-fund-history.v1'];
-    } else if (target === 'receipts') {
-      targetKeys = ['nw7.market-source-receipts.v1'];
-    } else if (target === 'all') {
-      targetKeys = [...CACHE_KEYS_ALLOWLIST];
-    }
+    const targetKeys = target === 'all' ? CACHE_KEYS_ALLOWLIST : CACHE_KEYS_BY_TARGET[target];
 
     const deletedKeys = [];
     for (const k of targetKeys) {
@@ -195,7 +187,7 @@ class HealthStore {
     this.refresh();
 
     return {
-      persistentDeleted: true,
+      persistentDeleted: deletedKeys.length === targetKeys.length,
       memoryInvalidated: true,
       keysPurged: deletedKeys,
       epoch: this.currentEpoch,

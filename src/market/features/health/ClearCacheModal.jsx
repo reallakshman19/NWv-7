@@ -6,6 +6,7 @@
  */
 
 import React, { useState } from 'react';
+import { CACHE_KEYS_BY_TARGET } from './storageManager.js';
 
 export function ClearCacheModal({ onPurgeCaches }) {
   const [selectedTarget, setSelectedTarget] = useState(null);
@@ -16,25 +17,25 @@ export function ClearCacheModal({ onPurgeCaches }) {
     {
       id: 'fx',
       label: 'Foreign Exchange Rate Cache',
-      desc: 'Clears cached Frankfurter OMR/INR and USD/INR rates. Next fetch will acquire fresh ECB reference rates.',
-      keys: ['nw7.omr-inr.frankfurter.v1', 'nw7.usd-inr.frankfurter.v1']
+      desc: 'Clears saved OMR/INR, USD/INR, EUR/INR and GBP/INR reference rates.',
+      keys: CACHE_KEYS_BY_TARGET.fx
     },
     {
       id: 'nav',
       label: 'Mutual Fund NAV & History Cache',
       desc: 'Clears cached MFapi scheme NAVs and series histories. Saved fund watchlists remain 100% intact.',
-      keys: ['nw7.market-fund-nav.v1', 'nw7.market-fund-history.v1']
+      keys: CACHE_KEYS_BY_TARGET.nav
     },
     {
       id: 'receipts',
       label: 'Source Activity Receipts Log',
       desc: 'Clears the 100-record local source activity log. Next verifications will rebuild the log.',
-      keys: ['nw7.market-source-receipts.v1']
+      keys: CACHE_KEYS_BY_TARGET.receipts
     },
     {
       id: 'all',
-      label: 'Purge All Temporary Caches',
-      desc: 'Purges all temporary caches, resets memory snapshots, and increments the concurrency epoch.',
+      label: 'Purge All Listed Caches',
+      desc: 'Clears the listed rate, fund and activity records.',
       keys: ['All allowlisted cache keys']
     }
   ];
@@ -99,8 +100,7 @@ export function ClearCacheModal({ onPurgeCaches }) {
             <h4 id="modal-title" className="modal-title">Confirm Cache Invalidation</h4>
             <p className="modal-body">
               Are you sure you want to purge <strong>{selectedTarget.toUpperCase()}</strong> cache?
-              This will drop persistent entries, increment the store concurrency epoch, and broadcast
-              an invalidation event to all active views and browser tabs.
+              This clears the selected records and resets their active cache when applicable.
             </p>
             <div className="modal-footer">
               <button
@@ -123,17 +123,17 @@ export function ClearCacheModal({ onPurgeCaches }) {
       )}
 
       {purgeResult && (
-        <div className="status-alert alert-success mt-4">
+        <div className="status-alert mt-4" role="status">
           <div className="alert-header">
-            <strong>✓ Purge Completed Successfully</strong>
-            <span className="epoch-tag">Epoch: #{purgeResult.epoch}</span>
+            <strong>{purgeResult.persistentDeleted && purgeResult.memoryInvalidated
+              ? '✓ Purge Completed Successfully'
+              : 'Cache purge incomplete'}</strong>
+            {purgeResult.epoch && <span className="epoch-tag">Epoch: #{purgeResult.epoch}</span>}
           </div>
           <p>
             Deleted keys: <code>{(purgeResult.keysPurged || []).join(', ') || 'None'}</code>
           </p>
-          <small>
-            Persistent cache dropped, store memory invalidated, and cross-tab event broadcast at {purgeResult.purgedAt}.
-          </small>
+          {purgeResult.purgedAt && <small>Cleanup attempted at <time dateTime={purgeResult.purgedAt}>{new Date(purgeResult.purgedAt).toLocaleString()}</time>.</small>}
         </div>
       )}
     </div>

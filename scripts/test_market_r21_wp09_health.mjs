@@ -3,7 +3,7 @@
  *
  * Verifies WP09-T01 through WP09-T38 covering:
  * - Zero-boot network silence
- * - 12-source registry coverage & rights
+ * - Market source registry coverage and rights
  * - Genuine WP-00 error code validation
  * - Bounded 100-receipt local activity log (valid vs rejected classes)
  * - Versioned recoverable watchlist migration & conflict-aware rollback
@@ -96,24 +96,24 @@ test('WP09-T01 Passive health mounting executes exactly zero network fetches', (
   try {
     const states = buildInitialSourceStates();
     assert.equal(fetchCalled, false, 'No network fetch on initial states build');
-    assert.equal(Object.keys(states).length, 13);
+    assert.deepEqual(Object.keys(states), Object.keys(MARKET_SOURCES));
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
 test('WP09-T02 Covers all registered sources with exact rights and publishers', () => {
-  const expectedSources = [
+  const requiredSources = [
     'tradingview-bse', 'nse-indices', 'nse-equities', 'nse-ipo', 'bse-ipo',
     'amfi-nfo', 'mfapi', 'frankfurter', 'ecb-fx-reference', 'world-bank', 'pib-economy-news', 'nwv7-market-news', 'personal-local'
   ];
-  assert.equal(ALL_SOURCE_IDS.length, expectedSources.length);
-  for (const id of expectedSources) {
+  assert.deepEqual(ALL_SOURCE_IDS, Object.keys(MARKET_SOURCES));
+  for (const id of requiredSources) {
     const s = getMarketSource(id);
     assert.ok(s, `Source ${id} must exist in registry`);
   }
   const states = buildInitialSourceStates();
-  for (const id of expectedSources) {
+  for (const id of ALL_SOURCE_IDS) {
     assert.ok(states[id], `Source ${id} must exist in initial health states`);
     assert.equal(states[id].publisher, MARKET_SOURCES[id].publisher);
     assert.equal(states[id].rights, MARKET_SOURCES[id].rights);
@@ -292,7 +292,7 @@ test('WP09-T11 Diagnostic export uses strict allowlist schema; contains zero por
   assert.ok(assertPayloadHasNoPortfolioData(jsonStr), 'Must have no portfolio data');
   const parsed = JSON.parse(jsonStr);
   assert.equal(parsed.schemaVersion, 1);
-  assert.equal(parsed.sources.length, 13);
+  assert.deepEqual(parsed.sources.map(({ sourceId }) => sourceId), Object.keys(MARKET_SOURCES));
   assert.equal(parsed.storage.knownPayloadBytes, 2500);
   assert.equal(parsed.portfolio, undefined);
   assert.equal(parsed.lots, undefined);
