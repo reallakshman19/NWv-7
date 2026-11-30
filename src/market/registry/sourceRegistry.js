@@ -4,6 +4,13 @@
  * A provider becoming reachable must never change these policies.
  */
 export const MARKET_SOURCE_ACTIONS = Object.freeze(['LINK','EMBED','BROWSER_FETCH','LOCAL_CALCULATE','PUBLIC_SNAPSHOT']);
+export const ALL_RATES_TODAY_FX_SOURCE_ID = 'all-rates-today-ecb';
+export const ALL_RATES_TODAY_FX_CREDIT_URL = 'https://allratestoday.com/';
+export const ECB_ARCHIVE_SOURCE_ID = 'market-ecb-archive';
+const ECB_ARCHIVE_PATH = '/v1/fx/usd-inr';
+const ECB_ARCHIVE_HORIZONS = [7, 30, 90];
+const ALL_RATES_TODAY_PATH = '/api/compat/frankfurter/';
+const ALL_RATES_TODAY_QUERY = '?from=EUR&to=USD,INR';
 const entry = (id, publisher, accessMode, rights, actions, url, notes) =>
   Object.freeze({id,publisher,accessMode,rights,actions:Object.freeze(actions),url,notes});
 export const MARKET_SOURCES = Object.freeze({
@@ -25,6 +32,10 @@ export const MARKET_SOURCES = Object.freeze({
     ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://frankfurter.dev/','Automatic USD/INR is ECB-derived; other pairs require a user request'),
   'ecb-fx-reference':entry('ecb-fx-reference','European Central Bank','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
     ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://data.ecb.europa.eu/methodology/exchange-rates','Attributed USD/INR cross from matched daily ECB USD/EUR and INR/EUR reference rates'),
+  [ALL_RATES_TODAY_FX_SOURCE_ID]:entry(ALL_RATES_TODAY_FX_SOURCE_ID,'AllRatesToday','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
+    ['LINK','BROWSER_FETCH'],ALL_RATES_TODAY_FX_CREDIT_URL,'Browser display of the ECB cross requires visible linked AllRatesToday credit'),
+  [ECB_ARCHIVE_SOURCE_ID]:entry(ECB_ARCHIVE_SOURCE_ID,'NWv7 ECB reference archive','LICENSED_OPEN_DATA','OPEN_LICENSE_CONFIRMED',
+    ['BROWSER_FETCH'],null,'Opt-in archive of the direct ECB USD/EUR and INR/EUR rates'),
   'world-bank':entry('world-bank','World Bank','LICENSED_OPEN_DATA','NO_PUBLICATION',
     ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://data.worldbank.org/','Indicator-specific license review pending'),
   'pib-economy-news':entry('pib-economy-news','Press Information Bureau','LICENSED_OPEN_DATA','OPEN_LICENSE_CONFIRMED',
@@ -55,6 +66,7 @@ export const MARKET_SOURCE_HOSTS = Object.freeze({
   'mfapi':Object.freeze(['www.mfapi.in','api.mfapi.in']),
   'frankfurter':Object.freeze(['frankfurter.dev','api.frankfurter.dev']),
   'ecb-fx-reference':Object.freeze(['data.ecb.europa.eu','data-api.ecb.europa.eu']),
+  [ALL_RATES_TODAY_FX_SOURCE_ID]:Object.freeze(['allratestoday.com']),
   'world-bank':Object.freeze(['data.worldbank.org','api.worldbank.org']),
   'pib-economy-news':Object.freeze(['www.pib.gov.in','pib.gov.in']),
   'nwv7-market-news':Object.freeze(['reallakshman19.github.io']),
@@ -62,6 +74,7 @@ export const MARKET_SOURCE_HOSTS = Object.freeze({
 });
 export function isAllowedMarketSourceUrl(sourceId, rawUrl) {
   if (typeof rawUrl !== 'string' || !getMarketSource(sourceId)) return false;
+  if (sourceId === ECB_ARCHIVE_SOURCE_ID) return isEcbUsdInrArchiveUrl(rawUrl);
   try {
     const parsed=new URL(rawUrl);
     return parsed.protocol === 'https:' && !parsed.username && !parsed.password &&
@@ -77,4 +90,39 @@ export function isEcbUsdInrReferenceUrl(rawUrl) {
   if (!isAllowedMarketSourceUrl('ecb-fx-reference', rawUrl)) return false;
   const url = new URL(rawUrl);
   return url.hostname === 'data-api.ecb.europa.eu' && url.pathname === '/service/data/EXR/D.USD+INR.EUR.SP00.A';
+}
+
+export function allRatesTodayUsdInrUrl(range = 'latest') {
+  return ALL_RATES_TODAY_FX_CREDIT_URL.slice(0, -1) + ALL_RATES_TODAY_PATH + range + ALL_RATES_TODAY_QUERY;
+}
+
+export function isAllRatesTodayUsdInrUrl(rawUrl) {
+  if (!isAllowedMarketSourceUrl(ALL_RATES_TODAY_FX_SOURCE_ID, rawUrl)) return false;
+  const url = new URL(rawUrl);
+  const range = url.pathname.slice(ALL_RATES_TODAY_PATH.length);
+  return url.pathname.startsWith(ALL_RATES_TODAY_PATH) && !url.hash && url.search === ALL_RATES_TODAY_QUERY &&
+    (range === 'latest' || /^\d{4}-\d{2}-\d{2}\.\.\d{4}-\d{2}-\d{2}$/.test(range));
+}
+
+function configuredEcbArchiveOrigin() {
+  const configured = import.meta.env?.VITE_MARKET_REFERENCE_URL;
+  if (typeof configured !== 'string' || !configured || configured !== configured.trim()) return null;
+  try {
+    const url = new URL(configured);
+    if (configured !== url.origin && configured !== url.origin + '/') return null;
+    if (url.protocol === 'https:') return url.origin;
+    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    return import.meta.env.DEV && loopback && url.protocol === 'http:' ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+export function ecbUsdInrArchiveUrl(days) {
+  const origin = configuredEcbArchiveOrigin();
+  return origin && ECB_ARCHIVE_HORIZONS.includes(days) ? origin + ECB_ARCHIVE_PATH + '?days=' + days : null;
+}
+
+function isEcbUsdInrArchiveUrl(rawUrl) {
+  return ECB_ARCHIVE_HORIZONS.some(days => rawUrl === ecbUsdInrArchiveUrl(days));
 }

@@ -23,14 +23,15 @@ async function checkWarmUsdCache(browser) {
   for (const fixture of cases) {
     const context = await browser.newContext({ viewport: { width: 320, height: 900 }, serviceWorkers: 'block' });
     try {
-      const today = new Date().toISOString().slice(0, 10);
-      const date = new Date(Date.now() - fixture.ageDays * 86400000).toISOString().slice(0, 10);
-      await context.addInitScript(({ date, referenceProvider }) => {
+      const now = new Date('2026-11-23T18:00:00Z');
+      const today = now.toISOString().slice(0, 10);
+      const date = new Date(now.getTime() - fixture.ageDays * 86400000).toISOString().slice(0, 10);
+      await context.addInitScript(({ date, referenceProvider, checkedAt }) => {
         localStorage.setItem('nw7.usd-inr.frankfurter.v1', JSON.stringify({
           payload: { base: 'USD', quote: 'INR', rate: 81, date,
-            ...(referenceProvider ? { referenceProvider } : {}) }, checkedAt: Date.now()
+            ...(referenceProvider ? { referenceProvider } : {}) }, checkedAt
         }));
-      }, { date, referenceProvider: fixture.referenceProvider });
+      }, { date, referenceProvider: fixture.referenceProvider, checkedAt: now.getTime() });
       let requests = 0;
       const unexpected = [];
       await context.route('**/*', route => {
@@ -47,6 +48,7 @@ async function checkWarmUsdCache(browser) {
         return route.abort();
       });
       const page = await context.newPage();
+      await page.clock.setFixedTime(now);
       await page.goto(base + '#/markets?view=overview', { waitUntil: 'domcontentloaded' });
       const row = page.getByRole('list', { name: 'Dated currency references' })
         .getByRole('listitem').filter({ has: page.getByText('USD / INR', { exact: true }) });
@@ -58,6 +60,87 @@ async function checkWarmUsdCache(browser) {
       requireProof(value.includes(fixture.calls ? '83' : '81'), 'USD_CACHE_WRONG_VALUE');
       requireProof(requests === fixture.calls && unexpected.length === 0, 'USD_CACHE_WRONG_REQUEST_COUNT');
       results.push({ case: fixture.name, expectedRequests: fixture.calls, requests, status: 'PASS' });
+    } finally { await context.close(); }
+  }
+  return results;
+}
+async function checkUsdRecovery(browser) {
+  const archiveUrl = process.env.VITE_MARKET_REFERENCE_URL;
+  const cases = ['attributed fallback', 'all sources unavailable'];
+  if (archiveUrl) cases.push('retained archive');
+  const results = [];
+  for (const name of cases) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: 'block' });
+    try {
+      const attempts = [];
+      const success = name === 'attributed fallback';
+      const retained = name === 'retained archive';
+      const now = new Date('2026-11-30T17:00:00Z');
+      const dataHeaders = { 'access-control-allow-origin': '*' };
+      const retainedDays = Array.from({ length: 30 }, (_, index) => new Date(Date.UTC(2026, 10, index + 1)))
+        .filter(date => date.getUTCDay() > 0 && date.getUTCDay() < 6)
+        .map(date => ({ date: date.toISOString().slice(0, 10), usdPerEur: '1.2', inrPerEur: '108' }));
+      await context.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (archiveUrl && url.origin === new URL(archiveUrl).origin && url.pathname === '/v1/fx/usd-inr') {
+          const history = url.searchParams.get('days') === '30';
+          attempts.push(history ? 'archive history' : 'archive');
+          return retained ? route.fulfill({ headers: dataHeaders, json: {
+            schemaVersion: 1, instrument: 'FX:USD/INR', referenceProvider: 'ecb',
+            checkedAt: Date.parse('2026-11-30T16:30:00Z'),
+            observations: history ? retainedDays : retainedDays.slice(-1)
+          } }) : route.fulfill({ status: 503, headers: dataHeaders });
+        }
+        if (url.origin === new URL(base).origin) return route.continue();
+        if (url.hostname === 'api.frankfurter.dev') {
+          attempts.push('frankfurter');
+          return success ? route.fulfill({ headers: dataHeaders, json: {
+            base: 'USD', quote: 'INR', rate: 81, date: '2026-11-26'
+          } }) : route.fulfill({ status: 429, headers: dataHeaders });
+        }
+        if (url.hostname === 'data-api.ecb.europa.eu') {
+          attempts.push('ecb');
+          return route.fulfill({ headers: dataHeaders, contentType: 'text/csv', body: 'unexpected,data' });
+        }
+        if (url.hostname === 'allratestoday.com') {
+          attempts.push('allratestoday');
+          return success ? route.fulfill({ headers: dataHeaders, json: {
+            amount: 1, base: 'EUR', date: '2026-11-30', rates: { USD: 1.2, INR: 108 }
+          } }) : route.fulfill({ status: 503, headers: dataHeaders });
+        }
+        return route.abort();
+      });
+      const page = await context.newPage();
+      await page.clock.setFixedTime(now);
+      await page.goto(base + '#/markets?view=overview', { waitUntil: 'domcontentloaded' });
+      const row = page.getByRole('list', { name: 'Dated currency references' })
+        .getByRole('listitem').filter({ has: page.getByText('USD / INR', { exact: true }) });
+      if (success) {
+        const credit = row.getByRole('link', { name: 'AllRatesToday', exact: true });
+        await credit.waitFor();
+        requireProof(await credit.getAttribute('href') === 'https://allratestoday.com/', 'USD_FALLBACK_CREDIT');
+      } else if (retained) {
+        await row.getByRole('link', { name: 'ECB reference', exact: true }).waitFor();
+        requireProof((await row.locator('.md3-fx-meta').textContent()).includes('Last checked'), 'USD_ARCHIVE_CHECK_TIME');
+        requireProof(await row.getByText('Last verified', { exact: true }).isVisible(), 'USD_ARCHIVE_RETENTION_LABEL');
+      } else {
+        await row.getByText('Rate unavailable.', { exact: true }).waitFor();
+        requireProof(await row.locator('.md3-fx-value').count() === 0, 'USD_UNAVAILABLE_HAS_RATE');
+      }
+      if (success || retained) {
+        requireProof(await row.locator('time').getAttribute('datetime') === '2026-11-30', 'USD_RECOVERY_DATE');
+        requireProof((await row.locator('.md3-fx-value').textContent()).includes('90'), 'USD_RECOVERY_RATE');
+      }
+      const expected = ['frankfurter', 'ecb', 'allratestoday'];
+      if (!success && archiveUrl) expected.push('archive');
+      requireProof(attempts.join() === expected.join(), 'USD_RECOVERY_ORDER:' + attempts.join());
+      if (retained) {
+        await row.getByRole('link', { name: 'USD/INR history' }).click();
+        await page.getByRole('heading', { name: 'USD / INR Rate Trajectory', exact: true }).waitFor();
+        await page.getByRole('img', { name: /^USD \/ INR Daily Benchmark from/ }).waitFor();
+        requireProof(attempts.at(-1) === 'archive history', 'USD_LINK_IGNORED_ARCHIVE');
+      }
+      results.push({ name, attempts, status: 'PASS' });
     } finally { await context.close(); }
   }
   return results;
@@ -223,13 +306,15 @@ try{
     finally{await context.close();}
   }
   // Preserve completed cache evidence even if the provider control fails later.
-  controls = { usdCache: await checkWarmUsdCache(browser), providerRecovery: null };
+  controls = { usdCache: await checkWarmUsdCache(browser), usdRecovery: null, providerRecovery: null };
+  controls.usdRecovery = await checkUsdRecovery(browser);
   controls.providerRecovery = await checkProviderRecovery(browser);
 }catch(error){results.push({status:'FAIL',reason:String(error.message||error)});}
 finally{
   await browser?.close().catch(()=>{});
   preview?.kill('SIGTERM');
-  const status=controls?.usdCache?.length===3&&controls?.providerRecovery?.length===2&&results.length===widths.length&&results.every(row=>row.status==='PASS')?'PASS':'HOLD';
+  const expectedUsdCases = process.env.VITE_MARKET_REFERENCE_URL ? 3 : 2;
+  const status=controls?.usdCache?.length===3&&controls?.usdRecovery?.length===expectedUsdCases&&controls?.providerRecovery?.length===2&&results.length===widths.length&&results.every(row=>row.status==='PASS')?'PASS':'HOLD';
   await fs.mkdir(directory,{recursive:true});
   const report={status,checkedAt:new Date().toISOString(),verification:'built preview, external requests blocked or synthetic, fresh and seeded browser storage',results,controls};
   await fs.writeFile(directory+'/report.json',JSON.stringify(report,null,2)+'\n');

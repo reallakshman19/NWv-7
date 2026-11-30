@@ -1,14 +1,14 @@
 /**
  * NWv7 Market Desk R2.1 - WP-06 Frankfurter v2 Transport Client
  * Handles on-demand reference rates, historical series acquisition,
- * two-tier freshness enforcement (36h/72h), and immutable source receipts.
+ * source-specific freshness enforcement and immutable source receipts.
  */
 
 import { boundedMarketJson } from '../../../services/marketJsonRequest.js';
 import { acquireQualifiedReference, projectReferenceObservation } from '../../services/referenceAcquisition.js';
 import { isAllowedMarketSourceUrl } from '../../contracts/index.js';
 import { createSourceReceipt, isSourceClock } from '../../contracts/sourceReceipt.js';
-import { evaluateFxObservation } from './fxFreshness.js';
+import { evaluateFxRateObservation } from './fxFreshness.js';
 export { FRESHNESS_WINDOW_MS, EXPIRY_WINDOW_MS } from './fxFreshness.js';
 
 export const FRANKFURTER_SOURCE_ID = 'frankfurter';
@@ -85,7 +85,7 @@ export class FxClient {
       throw new Error(`Invalid non-positive exchange rate returned for ${canonicalBase}/${canonicalQuote}`);
     }
 
-    const classification = evaluateFxObservation(date, now);
+    const classification = evaluateFxRateObservation({ date, referenceProvider }, now);
     if (!classification) {
       const candidateAsOf = typeof date === 'string' ? Date.parse(`${date}T00:00:00Z`) : NaN;
       if (Number.isFinite(candidateAsOf) && candidateAsOf > now + 300000) {
@@ -93,7 +93,7 @@ export class FxClient {
       }
       throw new Error(`Invalid or malformed provider observation date: ${date}`);
     }
-    const { asOf, freshness, stale, isHistorical, warning, receiptState } = classification;
+    const { receiptState, ...freshness } = classification;
 
     const checkedAtIso = new Date().toISOString();
 
@@ -119,11 +119,7 @@ export class FxClient {
       rate,
       date,
       referenceProvider,
-      asOf,
-      freshness,
-      stale,
-      isHistorical,
-      warning,
+      ...freshness,
       receipt: receiptResult.ok ? receiptResult.receipt : null,
       checkedAt: requestStartedMs,
       payload: {

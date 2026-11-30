@@ -351,6 +351,8 @@ export default function MarketPage() {
   };
 
   const data = rawMarketData || marketData || null;
+  const fxPair = typeof window === 'undefined' ? null
+    : new URLSearchParams(window.location.hash.split('?')[1]).get('pair');
 
   // ECB-derived USD/INR is cleared for first-visit informational display.
   // OMR/INR retains explicit lookup while its automatic-use terms are unresolved.
@@ -368,7 +370,7 @@ export default function MarketPage() {
     portfolio: <PortfolioSummary onOpenPortfolio={() => changeView('portfolio')} />,
     fundSearch: <FundQuickSearch />,
     currency: <>
-      <MarketFxRates />
+      <MarketFxRates showHistoryLink />
       <details className="md3-converter">
         <summary>Currency calculator</summary>
         <FXQuickConverter onOpenMacroDesk={() => changeView('currency-macro')} />
@@ -480,6 +482,7 @@ export default function MarketPage() {
           ) : (
             <CurrencyMacroPanel
               onNavigateWorkspace={changeView}
+              initialPair={fxPair === 'USD/INR' ? 'USD/INR' : 'OMR/INR'}
             />
           )
         )}

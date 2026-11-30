@@ -1,5 +1,6 @@
 import { createPriceRefreshCoordinator } from './priceRefreshCoordinator.js';
 import { canonicalFundCode } from '../contracts/instrumentIdentity.js';
+import { ALL_RATES_TODAY_FX_SOURCE_ID, ECB_ARCHIVE_SOURCE_ID } from '../registry/sourceRegistry.js';
 
 async function acquireWithCancellation(acquire, signal) {
   signal.throwIfAborted();
@@ -51,7 +52,7 @@ export function projectReferenceObservation(request, payload, value) {
   const instrumentId = request.instrument.instrumentId;
   const identityMatches = request.sourceId === 'mfapi'
     ? instrumentId === 'FUND:' + canonicalFundCode(payload?.schemeCode)
-    : ['frankfurter', 'ecb-fx-reference'].includes(request.sourceId) &&
+    : ['frankfurter', 'ecb-fx-reference', ALL_RATES_TODAY_FX_SOURCE_ID, ECB_ARCHIVE_SOURCE_ID].includes(request.sourceId) &&
       instrumentId === 'FX:' + payload?.base + '/' + payload?.quote;
   if (!identityMatches) throw new Error('REFERENCE_IDENTITY_MISMATCH');
   const receipt = payload?.receipt;

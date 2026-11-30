@@ -10,7 +10,7 @@ import { FXQuickConverter } from './FXQuickConverter.jsx';
 import { CurrencyMacroPanel } from './CurrencyMacroPanel.jsx';
 
 const NOW = Date.UTC(2026, 10, 22, 12);
-const observation = (base, date = '2026-11-22') => ({
+const observation = (base, date = base === 'USD' ? '2026-11-20' : '2026-11-22') => ({
   base, quote: 'INR', rate: base === 'OMR' ? 220 : 88, date,
   ...(base === 'USD' ? { referenceProvider: 'ecb' } : {}),
   payload: { base, quote: 'INR', rate: base === 'OMR' ? 220 : 88, date,
@@ -21,6 +21,7 @@ const observation = (base, date = '2026-11-22') => ({
 describe('Market R3A — FX freshness, conversion and concurrency regressions', () => {
   beforeEach(() => {
     vi.spyOn(Date, 'now').mockReturnValue(NOW);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 503 })));
     localStorage.clear();
     macroStore.init();
   });
@@ -56,10 +57,10 @@ describe('Market R3A — FX freshness, conversion and concurrency regressions', 
 
   it.each([
     ['empty', null, 1],
-    ['fresh ECB', { referenceProvider: 'ecb', date: '2026-11-22' }, 0],
+    ['fresh ECB', { referenceProvider: 'ecb', date: '2026-11-20' }, 0],
     ['fresh legacy blend', { date: '2026-11-22' }, 1],
     ['fresh explicitly non-ECB', { referenceProvider: 'blend', date: '2026-11-22' }, 1],
-    ['expired ECB', { referenceProvider: 'ecb', date: '2026-11-18' }, 1]
+    ['expired ECB', { referenceProvider: 'ecb', date: '2026-11-17' }, 1]
   ])('qualifies automatic USD/INR lookup with %s cache', async (_label, cached, expectedCalls) => {
     if (cached) localStorage.setItem('nw7.usd-inr.frankfurter.v1', JSON.stringify({
       payload: { base: 'USD', quote: 'INR', rate: 81, ...cached }, checkedAt: NOW - 1000
@@ -122,15 +123,18 @@ describe('Market R3A — FX freshness, conversion and concurrency regressions', 
       'EXR.D.USD.EUR.SP00.A,D,USD,EUR,SP00,A,2026-11-19,1.1',
       'EXR.D.INR.EUR.SP00.A,D,INR,EUR,SP00,A,2026-11-20,101'
     ].join('\n');
-    const fetch = vi.fn(url => url.includes('frankfurter.dev')
-      ? new Promise(() => {}) : Promise.resolve(new Response(csv)));
+    const fetch = vi.fn(url => {
+      if (url.includes('frankfurter.dev')) return new Promise(() => {});
+      if (url.includes('allratestoday.com')) return Promise.resolve(new Response(null, { status: 503 }));
+      return Promise.resolve(new Response(csv));
+    });
     vi.stubGlobal('fetch', fetch);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       const pending = macroStore.fetchRate('USD', 'INR');
       await vi.advanceTimersByTimeAsync(8000);
       const result = await pending;
-      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(fetch).toHaveBeenCalledTimes(3);
       expect(result).toMatchObject({ base: 'USD', quote: 'INR', date: '2026-11-19' });
       expect(result.rate).toBeCloseTo(90);
       expect(result.receipt.sourceId).toBe('ecb-fx-reference');
