@@ -168,7 +168,9 @@ export function deriveQualifiedTrackedMovers(equities, nowMs = Date.now()) {
   }
   const comparable = currentSession.flatMap(row => {
     const close = closes.get(row.id + ':' + normalizedProvider(row));
-    return close && !close.conflict ? [{ ...row, changePercent: (row.value / close.value - 1) * 100 }] : [];
+    if (!close || close.conflict) return [];
+    const changePercent = (row.value / close.value - 1) * 100;
+    return Number.isFinite(changePercent) ? [{ ...row, changePercent }] : [];
   });
   return {
     ...deriveTrackedMovers(comparable, nowMs), sessionDate,

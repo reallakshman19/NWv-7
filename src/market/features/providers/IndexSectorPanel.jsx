@@ -6,6 +6,7 @@ import { HEADLINE_INDICES } from '../indices/headlineIndexResolution.js';
 import { SECTOR_RESEARCH_CATALOG, selectSectorResearch, selectMarketBreadth } from '../indices/sectorResearchResolution.js';
 
 const benchmarkReferences = new Map(HEADLINE_INDICES.map(index => [index.instrumentId, index.referenceUrl]));
+const NSE_MOVERS_URL = 'https://www.nseindia.com/market-data/top-gainers-losers';
 
 /**
  * IndexSectorPanel (WP-02)
@@ -196,7 +197,7 @@ export function IndexSectorPanel({
         {breadth.state === 'UNAVAILABLE' && <p role="status">Market breadth unavailable — no qualified exchange-wide dataset. Tracked shares are not exchange-wide advances or declines.</p>}
         <div className="movers-links-row">
           <a
-            href={OPEN_SOURCE_REFERENCE_LINKS.nseMovers}
+            href={NSE_MOVERS_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="movers-btn"
@@ -204,7 +205,7 @@ export function IndexSectorPanel({
             Official NSE Gainers ↗
           </a>
           <a
-            href={OPEN_SOURCE_REFERENCE_LINKS.nseMovers}
+            href={NSE_MOVERS_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="movers-btn"

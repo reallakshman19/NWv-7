@@ -473,7 +473,7 @@ export function EquityResearchPanel({
               {bseReference?.pageVerified && (
                 <a href={bseReference.providerUrl} target="_blank" rel="noopener noreferrer"
                   className="market-equity-link-pill">
-                  {bseReference.key} close on TradingView ↗
+                  {bseReference.key} on TradingView ↗
                 </a>
               )}
             </div>
