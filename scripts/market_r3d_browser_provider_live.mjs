@@ -3,7 +3,7 @@
  * The report contains only source IDs, status and dates.
  */
 import { chromium } from 'playwright';
-import { evaluateFxObservation } from '../src/market/features/macro/fxFreshness.js';
+import { evaluateEcbFxObservation, evaluateFxObservation } from '../src/market/features/macro/fxFreshness.js';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 
@@ -12,18 +12,64 @@ const REPORT = 'reports/market-r3d-browser-provider-live.json';
 const started = new Date().toISOString();
 const results = [];
 const sourceRequests = [];
+const DAILY_BASES = ['USD', 'EUR', 'GBP'];
+const OMR_LOOKUP = 'https://api.frankfurter.dev/v2/rate/omr/inr';
+const REFERENCE_HOSTS = new Set(['api.frankfurter.dev', 'data-api.ecb.europa.eu', 'allratestoday.com', 'api.mfapi.in']);
+const DELIVERY_HOST = {
+  Frankfurter: 'api.frankfurter.dev', 'ECB Data API': 'data-api.ecb.europa.eu', AllRatesToday: 'allratestoday.com'
+};
 
-async function captureRate(page, label, sourceId) {
-  const row = page.getByRole('list', { name: 'Dated currency references' })
+function referenceRow(page, label) {
+  return page.getByRole('list', { name: 'Dated currency references' })
     .getByRole('listitem').filter({ has: page.getByText(label, { exact: true }) });
-  await row.locator('time').waitFor({ timeout: 15000 });
+}
+
+function matchesAutomaticEcbRequest(url, base) {
+  const legs = base === 'EUR' ? 'INR' : base + ',INR';
+  return url.href === 'https://api.frankfurter.dev/v2/rate/' + base.toLowerCase() + '/inr?providers=ecb' ||
+    (url.origin === 'https://data-api.ecb.europa.eu' &&
+      url.pathname === '/service/data/EXR/D.' + legs.replace(',', '+') + '.EUR.SP00.A') ||
+    url.href === 'https://allratestoday.com/api/compat/frankfurter/latest?from=EUR&to=' + legs;
+}
+
+async function captureEcbRate(page, base) {
+  const row = referenceRow(page, base + ' / INR');
+  await row.locator('time').waitFor({ timeout: 30000 });
   const providerAsOf = await row.locator('time').getAttribute('datetime');
-  const classification = evaluateFxObservation(providerAsOf);
-  if (!classification) throw new Error('INVALID_FX_PROVIDER_DATE');
+  const classification = evaluateEcbFxObservation(providerAsOf);
+  const credit = await row.locator('.md3-fx-meta').textContent();
+  const delivery = credit.includes('AllRatesToday') ? 'AllRatesToday' :
+    credit.includes('ECB Data API') ? 'ECB Data API' : credit.includes('Frankfurter') ? 'Frankfurter' : null;
+  if (!classification || !delivery || !sourceRequests.some(url =>
+    url.hostname === DELIVERY_HOST[delivery] && matchesAutomaticEcbRequest(url, base))) {
+    throw new Error('INVALID_ECB_REFERENCE_EVIDENCE_' + base);
+  }
+  if (delivery === 'AllRatesToday' && await row.getByRole('link', { name: 'AllRatesToday' }).getAttribute('href') !== 'https://allratestoday.com/') {
+    throw new Error('MISSING_ALLRATESTODAY_CREDIT');
+  }
   results.push({
-    sourceId, ok: true, providerAsOf, freshness: classification.freshness,
-    conversionEligible: classification.freshness !== 'EXPIRED'
+    sourceId: 'ecb-' + base.toLowerCase() + '-inr', delivery, ok: true, providerAsOf, freshness: classification.freshness
   });
+}
+
+async function captureRequestedOmr(page) {
+  const row = referenceRow(page, 'OMR / INR');
+  const [reply] = await Promise.all([
+    page.waitForResponse(response => response.url() === OMR_LOOKUP && response.ok(), { timeout: 15000 }),
+    row.getByRole('button', { name: 'Check OMR / INR', exact: true }).click()
+  ]);
+  const { base, quote, date, rate } = await reply.json();
+  const classification = evaluateFxObservation(date);
+  if (base !== 'OMR' || quote !== 'INR' || !classification || !Number.isFinite(rate) || rate <= 0) {
+    throw new Error('INVALID_OMR_REFERENCE_EVIDENCE');
+  }
+  await row.getByRole('button', { name: 'Refresh OMR / INR', exact: true }).waitFor({ timeout: 15000 });
+  const pegSelected = await row.getByText('Peg-derived daily estimate', { exact: true }).isVisible();
+  const displayedDate = await row.locator('time').getAttribute('datetime');
+  if (!displayedDate || (pegSelected ? displayedDate < date : displayedDate !== date)) {
+    throw new Error('WRONG_OMR_DISPLAY_DATE');
+  }
+  results.push({ sourceId: 'frankfurter-omr-inr', ok: true, providerAsOf: date, freshness: classification.freshness, pegSelected });
 }
 
 async function captureNav(page) {
@@ -66,16 +112,15 @@ try {
   const page = await context.newPage();
   page.on('request', request => {
     const url = new URL(request.url());
-    if (['api.frankfurter.dev', 'api.mfapi.in'].includes(url.hostname)) sourceRequests.push(url);
+    if (REFERENCE_HOSTS.has(url.hostname)) sourceRequests.push(url);
   });
   await page.goto(BASE + '#/markets', { waitUntil: 'domcontentloaded', timeout: 30000 });
-  await captureRate(page, 'USD / INR', 'frankfurter-usd-inr');
-  const automaticallyRequested = sourceRequests.map(url => url.pathname + url.search);
-  if (automaticallyRequested.length !== 1 || automaticallyRequested[0] !== '/v2/rate/usd/inr?providers=ecb') {
+  for (const base of DAILY_BASES) await captureEcbRate(page, base);
+  if (!sourceRequests.every(url => DAILY_BASES.some(base => matchesAutomaticEcbRequest(url, base))) ||
+      !DAILY_BASES.every(base => sourceRequests.some(url => matchesAutomaticEcbRequest(url, base)))) {
     throw new Error('UNEXPECTED_AUTOMATIC_PROVIDER_REQUESTS');
   }
-  await page.getByRole('button', { name: 'Check OMR / INR', exact: true }).click();
-  await captureRate(page, 'OMR / INR', 'frankfurter-omr-inr');
+  await captureRequestedOmr(page);
   await captureNav(page);
   await context.close();
 } catch (error) {
@@ -84,7 +129,7 @@ try {
   await browser?.close().catch(() => {});
   preview?.kill('SIGTERM');
   await fs.mkdir('reports', { recursive: true });
-  const success = results.length === 3 && results.every(item => item.ok);
+  const success = results.length === DAILY_BASES.length + 2 && results.every(item => item.ok);
   const report = {
     verificationType: 'real-browser-cross-origin-acquisition',
     source: 'Playwright Chromium on built Market page',
