@@ -1,10 +1,13 @@
 /** Qualified, source-dated NSE tracked-share observations. Not an exchange-wide feed. */
 import equityUniverse from '../config/marketEquityUniverse.json' with { type: 'json' };
+import { MARKET_TRADING_HOLIDAY_CALENDAR, NSE_CAPITAL_MARKET_CALENDAR_AUTHORITY } from '../config/settings_market.js';
 import { indexQuoteTime } from './marketQuotePolicy.js';
 
 export const TRACKED_EQUITY_SYMBOLS = Object.freeze([...equityUniverse.symbols]);
 const SYMBOLS = new Set(TRACKED_EQUITY_SYMBOLS);
 const FIVE_DAYS = 5 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const CLOSE_CADENCES = new Set(['eod', 'end-of-day']);
 
 export function canonicalEquitySymbol(value) {
   if (typeof value !== 'string') return null;
@@ -117,5 +120,60 @@ export function deriveTrackedMovers(equities, nowMs = Date.now()) {
     gainers: withChanges.filter(({ change }) => change > 0).sort((a, b) => b.change - a.change).slice(0, 5).map(item => item.row),
     losers: withChanges.filter(({ change }) => change < 0).sort((a, b) => a.change - b.change).slice(0, 5).map(item => item.row),
     scope: 'tracked-universe', sessionDate,
+  };
+}
+
+function isNseSessionDate(date) {
+  const year = date.getUTCFullYear();
+  const authority = NSE_CAPITAL_MARKET_CALENDAR_AUTHORITY[year];
+  if (!authority) return false;
+  const key = date.toISOString().slice(0, 10);
+  if (authority.exceptionalSessionDates.includes(key)) return true;
+  const weekday = date.getUTCDay();
+  return weekday !== 0 && weekday !== 6 && !MARKET_TRADING_HOLIDAY_CALENDAR[year].includes(key);
+}
+
+function priorNseSessionDate(sessionDate) {
+  const date = Date.parse(sessionDate + 'T00:00:00Z');
+  if (!isNseSessionDate(new Date(date))) return null;
+  for (let offset = 1; offset <= 5; offset++) {
+    const previous = new Date(date - offset * DAY_MS);
+    if (!NSE_CAPITAL_MARKET_CALENDAR_AUTHORITY[previous.getUTCFullYear()]) return null;
+    if (isNseSessionDate(previous)) return previous.toISOString().slice(0, 10);
+  }
+  return null;
+}
+
+/** Rank a single session only where the same source supplied the exact listing's previous close. */
+export function deriveQualifiedTrackedMovers(equities, nowMs = Date.now()) {
+  const raw = Array.isArray(equities) ? equities : [];
+  const observations = qualifyTrackedEquities(raw, nowMs);
+  const newest = observations.reduce((time, row) => Math.max(time, Date.parse(row.quoteAt)), 0);
+  const sessionDate = newest ? istDay(newest) : null;
+  const previousSession = sessionDate ? priorNseSessionDate(sessionDate) : null;
+  const currentSession = observations.filter(row => istDay(Date.parse(row.quoteAt)) === sessionDate);
+  const closes = new Map();
+  if (previousSession) {
+    for (const row of raw.flatMap(row => [row, row?.previousClose])) {
+      if (!CLOSE_CADENCES.has(String(row?.cadence || '').trim().toLowerCase())) continue;
+      const close = acceptableQuote(row, nowMs);
+      if (!close || istDay(close.time) !== previousSession) continue;
+      const key = close.id + ':' + close.provider;
+      const existing = closes.get(key);
+      if (!existing || existing.time < close.time) closes.set(key, close);
+      else if (existing.time === close.time && existing.value !== close.value) {
+        closes.set(key, { ...existing, conflict: true });
+      }
+    }
+  }
+  const comparable = currentSession.flatMap(row => {
+    const close = closes.get(row.id + ':' + normalizedProvider(row));
+    if (!close || close.conflict) return [];
+    const changePercent = (row.value / close.value - 1) * 100;
+    return Number.isFinite(changePercent) ? [{ ...row, changePercent }] : [];
+  });
+  return {
+    ...deriveTrackedMovers(comparable, nowMs), sessionDate,
+    universeSize: TRACKED_EQUITY_SYMBOLS.length, quotedCount: currentSession.length, rankedCount: comparable.length,
   };
 }

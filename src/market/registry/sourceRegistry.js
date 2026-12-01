@@ -4,11 +4,18 @@
  * A provider becoming reachable must never change these policies.
  */
 export const MARKET_SOURCE_ACTIONS = Object.freeze(['LINK','EMBED','BROWSER_FETCH','LOCAL_CALCULATE','PUBLIC_SNAPSHOT']);
+export const ECB_FX_SOURCE_ID = 'ecb-fx-reference';
+export const ALL_RATES_TODAY_FX_SOURCE_ID = 'all-rates-today-ecb';
+export const ALL_RATES_TODAY_FX_CREDIT_URL = 'https://allratestoday.com/';
+export const ECB_INR_REFERENCE_BASES = Object.freeze(['USD', 'EUR', 'GBP']);
+export const CBO_OMR_PEG_SOURCE_URL = 'https://cbo.gov.om/Pages/FixedPeg.aspx';
 const entry = (id, publisher, accessMode, rights, actions, url, notes) =>
   Object.freeze({id,publisher,accessMode,rights,actions:Object.freeze(actions),url,notes});
 export const MARKET_SOURCES = Object.freeze({
   'tradingview-bse':entry('tradingview-bse','TradingView','PROVIDER_EMBED','DISPLAY_PROVIDER_ONLY',
     ['LINK','EMBED'],'https://www.tradingview.com/widget/','Opt-in BSE display; no extraction'),
+  'tradingview-global-indices':entry('tradingview-global-indices','TradingView','PROVIDER_EMBED','DISPLAY_PROVIDER_ONLY',
+    ['LINK','EMBED'],'https://www.tradingview.com/widget/','Opt-in Nikkei 225 and Hang Seng display; no extraction'),
   'nse-indices':entry('nse-indices','NSE','OFFICIAL_LINK','LINK_ONLY',
     ['LINK'],'https://www.nseindia.com/market-data/live-market-indices','No native price redistribution'),
   'nse-equities':entry('nse-equities','NSE','OFFICIAL_LINK','LINK_ONLY',
@@ -22,9 +29,13 @@ export const MARKET_SOURCES = Object.freeze({
   'mfapi':entry('mfapi','MFapi','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
     ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://www.mfapi.in/docs/','Scheme-specific browser request; original NAV date'),
   'frankfurter':entry('frankfurter','Frankfurter','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
-    ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://frankfurter.dev/','Automatic USD/INR is ECB-derived; other pairs require a user request'),
-  'ecb-fx-reference':entry('ecb-fx-reference','European Central Bank','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
-    ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://data.ecb.europa.eu/methodology/exchange-rates','Attributed USD/INR cross from matched daily ECB USD/EUR and INR/EUR reference rates'),
+    ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://frankfurter.dev/','Automatic USD/INR, EUR/INR and GBP/INR require the ECB dataset; OMR/INR requires a user request'),
+  [ECB_FX_SOURCE_ID]:entry(ECB_FX_SOURCE_ID,'European Central Bank','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
+    ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://data.ecb.europa.eu/methodology/exchange-rates','Attributed daily ECB INR reference and same-date USD or GBP crosses'),
+  [ALL_RATES_TODAY_FX_SOURCE_ID]:entry(ALL_RATES_TODAY_FX_SOURCE_ID,'AllRatesToday','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
+    ['LINK','BROWSER_FETCH'],ALL_RATES_TODAY_FX_CREDIT_URL,'Browser display of the latest ECB reference requires a visible AllRatesToday link'),
+  'cbo-omr-peg':entry('cbo-omr-peg','Central Bank of Oman','OFFICIAL_LINK','LINK_ONLY',
+    ['LINK'],CBO_OMR_PEG_SOURCE_URL,'Published USD peg used in a separately labeled app estimate'),
   'world-bank':entry('world-bank','World Bank','LICENSED_OPEN_DATA','NO_PUBLICATION',
     ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://data.worldbank.org/','Indicator-specific license review pending'),
   'pib-economy-news':entry('pib-economy-news','Press Information Bureau','LICENSED_OPEN_DATA','OPEN_LICENSE_CONFIRMED',
@@ -47,6 +58,7 @@ export function mayPerformSourceAction(id, action) {
 /** Exact allowed source hostnames, not arbitrary subdomains or proxy fallbacks. */
 export const MARKET_SOURCE_HOSTS = Object.freeze({
   'tradingview-bse':Object.freeze(['www.tradingview.com','s3.tradingview.com']),
+  'tradingview-global-indices':Object.freeze(['www.tradingview.com','s3.tradingview.com']),
   'nse-indices':Object.freeze(['www.nseindia.com']),
   'nse-equities':Object.freeze(['www.nseindia.com']),
   'nse-ipo':Object.freeze(['www.nseindia.com']),
@@ -54,7 +66,9 @@ export const MARKET_SOURCE_HOSTS = Object.freeze({
   'amfi-nfo':Object.freeze(['www.amfiindia.com']),
   'mfapi':Object.freeze(['www.mfapi.in','api.mfapi.in']),
   'frankfurter':Object.freeze(['frankfurter.dev','api.frankfurter.dev']),
-  'ecb-fx-reference':Object.freeze(['data.ecb.europa.eu','data-api.ecb.europa.eu']),
+  [ECB_FX_SOURCE_ID]:Object.freeze(['data.ecb.europa.eu','data-api.ecb.europa.eu']),
+  [ALL_RATES_TODAY_FX_SOURCE_ID]:Object.freeze(['allratestoday.com']),
+  'cbo-omr-peg':Object.freeze(['cbo.gov.om']),
   'world-bank':Object.freeze(['data.worldbank.org','api.worldbank.org']),
   'pib-economy-news':Object.freeze(['www.pib.gov.in','pib.gov.in']),
   'nwv7-market-news':Object.freeze(['reallakshman19.github.io']),
@@ -72,9 +86,30 @@ export function isAllowedMarketSourceUrl(sourceId, rawUrl) {
   }
 }
 
-/** The ECB native observation is limited to the two EUR legs of USD/INR. */
-export function isEcbUsdInrReferenceUrl(rawUrl) {
-  if (!isAllowedMarketSourceUrl('ecb-fx-reference', rawUrl)) return false;
+export function ecbInrReferenceLegs(base) {
+  if (!ECB_INR_REFERENCE_BASES.includes(base)) throw new Error('Unsupported ECB INR reference');
+  return base === 'EUR' ? ['INR'] : [base, 'INR'];
+}
+
+export function ecbInrReferenceUrl(base) {
+  return 'https://data-api.ecb.europa.eu/service/data/EXR/D.' + ecbInrReferenceLegs(base).join('+') + '.EUR.SP00.A';
+}
+
+export function allRatesTodayInrUrl(base) {
+  return ALL_RATES_TODAY_FX_CREDIT_URL + 'api/compat/frankfurter/latest?from=EUR&to=' + ecbInrReferenceLegs(base).join(',');
+}
+
+/** Bind the admitted source URL to the exact INR reference pair. */
+export function matchesEcbInrReferenceUrl(sourceId, rawUrl, instrumentId) {
+  if (!isAllowedMarketSourceUrl(sourceId, rawUrl)) return false;
+  const pair = /^FX:(USD|EUR|GBP)\/INR$/.exec(instrumentId ?? '');
+  if (!pair) return false;
+  const [, base] = pair;
+  if (sourceId === ALL_RATES_TODAY_FX_SOURCE_ID) return rawUrl === allRatesTodayInrUrl(base);
   const url = new URL(rawUrl);
-  return url.hostname === 'data-api.ecb.europa.eu' && url.pathname === '/service/data/EXR/D.USD+INR.EUR.SP00.A';
+  return sourceId === ECB_FX_SOURCE_ID && !url.hash && url.origin + url.pathname === ecbInrReferenceUrl(base);
+}
+
+export function isEcbUsdInrReferenceUrl(rawUrl) {
+  return matchesEcbInrReferenceUrl(ECB_FX_SOURCE_ID, rawUrl, 'FX:USD/INR');
 }

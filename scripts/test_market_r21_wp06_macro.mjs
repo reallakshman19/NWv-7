@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   FxClient,
+  fxClient,
   FRANKFURTER_SOURCE_ID,
   FRESHNESS_WINDOW_MS,
   EXPIRY_WINDOW_MS
@@ -411,13 +412,30 @@ test('WP06-T19 in-flight request coalescing: concurrent fetches reuse single pro
 });
 
 // WP06-T20: Async Race Condition Protection
-test('WP06-T20 async race condition protection: request sequence ID', () => {
-  const store = macroStore;
-  assert.equal(typeof store.requestId, 'number');
-  // Request ID increments monotonically
-  const id1 = ++store.requestId;
-  const id2 = ++store.requestId;
-  assert.ok(id2 > id1);
+test('WP06-T20 a pre-clear lookup cannot overwrite an observation fetched after clearing', async t => {
+  const date = new Date().toISOString().slice(0, 10);
+  const observation = rate => {
+    const payload = { base: 'OMR', quote: 'INR', rate, date };
+    return { ...payload, payload, checkedAt: Date.now() };
+  };
+  let resolveOld;
+  const oldResponse = new Promise(resolve => { resolveOld = resolve; });
+  const fetch = t.mock.method(fxClient, 'fetchLatestRate', () => Promise.resolve(observation(225)));
+  fetch.mock.mockImplementationOnce(() => oldResponse);
+
+  macroStore.init();
+  try {
+    const oldLookup = macroStore.fetchRate('OMR', 'INR', { force: true });
+    const blocked = assert.rejects(oldLookup, { name: 'AbortError' });
+    macroStore.invalidateFxCache();
+    await macroStore.fetchRate('OMR', 'INR', { force: true });
+    resolveOld(observation(220));
+    await blocked;
+    assert.equal(macroStore.getSnapshot().ratesByPair['OMR/INR'].value.rate, 225);
+    assert.equal(fetch.mock.callCount(), 2);
+  } finally {
+    macroStore.init();
+  }
 });
 
 // WP06-T21: Exact Storage Schema Preservation

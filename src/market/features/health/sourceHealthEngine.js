@@ -1,7 +1,7 @@
 /**
  * NWv7 Market Desk R2.1 - WP-09 Passive Source Health Engine
  *
- * Audits all 11 registered sources from sourceRegistry.js under zero-boot silence.
+ * Audits registered sources from sourceRegistry.js without boot-time requests.
  * Decouples registered rights, user request status, transport results,
  * observation freshness, and reachability.
  *
@@ -19,7 +19,7 @@ import { sanitizeSourceUrl } from './privacyGuard.js';
 export const ALL_SOURCE_IDS = Object.freeze(Object.keys(MARKET_SOURCES));
 
 /**
- * Builds the initial passive state for all 11 registered sources.
+ * Builds the initial passive state for all registered sources.
  * Executes zero network requests.
  */
 export function buildInitialSourceStates() {

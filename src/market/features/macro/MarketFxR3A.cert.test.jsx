@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { macroStore } from './macroStore.js';
 import { fxClient } from './fxClient.js';
 import * as ecbFxReference from './ecbFxReference.js';
 import { canConvertFxRate, evaluateFxObservation } from './fxFreshness.js';
 import { FXQuickConverter } from './FXQuickConverter.jsx';
 import { CurrencyMacroPanel } from './CurrencyMacroPanel.jsx';
+import { MarketFxRates } from './MarketFxRates.jsx';
+import { getFxRateCacheKey } from './fxMath.js';
 
 const NOW = Date.UTC(2026, 10, 22, 12);
-const observation = (base, date = '2026-11-22') => ({
+const observation = (base, date = base === 'USD' ? '2026-11-20' : '2026-11-22') => ({
   base, quote: 'INR', rate: base === 'OMR' ? 220 : 88, date,
   ...(base === 'USD' ? { referenceProvider: 'ecb' } : {}),
   payload: { base, quote: 'INR', rate: base === 'OMR' ? 220 : 88, date,
@@ -21,6 +23,7 @@ const observation = (base, date = '2026-11-22') => ({
 describe('Market R3A — FX freshness, conversion and concurrency regressions', () => {
   beforeEach(() => {
     vi.spyOn(Date, 'now').mockReturnValue(NOW);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 503 })));
     localStorage.clear();
     macroStore.init();
   });
@@ -56,10 +59,10 @@ describe('Market R3A — FX freshness, conversion and concurrency regressions', 
 
   it.each([
     ['empty', null, 1],
-    ['fresh ECB', { referenceProvider: 'ecb', date: '2026-11-22' }, 0],
+    ['fresh ECB', { referenceProvider: 'ecb', date: '2026-11-20' }, 0],
     ['fresh legacy blend', { date: '2026-11-22' }, 1],
     ['fresh explicitly non-ECB', { referenceProvider: 'blend', date: '2026-11-22' }, 1],
-    ['expired ECB', { referenceProvider: 'ecb', date: '2026-11-18' }, 1]
+    ['expired ECB', { referenceProvider: 'ecb', date: '2026-11-17' }, 1]
   ])('qualifies automatic USD/INR lookup with %s cache', async (_label, cached, expectedCalls) => {
     if (cached) localStorage.setItem('nw7.usd-inr.frankfurter.v1', JSON.stringify({
       payload: { base: 'USD', quote: 'INR', rate: 81, ...cached }, checkedAt: NOW - 1000
@@ -122,15 +125,18 @@ describe('Market R3A — FX freshness, conversion and concurrency regressions', 
       'EXR.D.USD.EUR.SP00.A,D,USD,EUR,SP00,A,2026-11-19,1.1',
       'EXR.D.INR.EUR.SP00.A,D,INR,EUR,SP00,A,2026-11-20,101'
     ].join('\n');
-    const fetch = vi.fn(url => url.includes('frankfurter.dev')
-      ? new Promise(() => {}) : Promise.resolve(new Response(csv)));
+    const fetch = vi.fn(url => {
+      if (url.includes('frankfurter.dev')) return new Promise(() => {});
+      if (url.includes('allratestoday.com')) return Promise.resolve(new Response(null, { status: 503 }));
+      return Promise.resolve(new Response(csv));
+    });
     vi.stubGlobal('fetch', fetch);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       const pending = macroStore.fetchRate('USD', 'INR');
       await vi.advanceTimersByTimeAsync(8000);
       const result = await pending;
-      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(fetch).toHaveBeenCalledTimes(3);
       expect(result).toMatchObject({ base: 'USD', quote: 'INR', date: '2026-11-19' });
       expect(result.rate).toBeCloseTo(90);
       expect(result.receipt.sourceId).toBe('ecb-fx-reference');
@@ -141,6 +147,82 @@ describe('Market R3A — FX freshness, conversion and concurrency regressions', 
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it.each([
+    ['USD', { USD: 1.1, INR: 99 }, 90],
+    ['EUR', { INR: 99 }, 99],
+    ['GBP', { GBP: 0.8, INR: 99 }, 123.75]
+  ])('uses attributed AllRatesToday for %s/INR after both earlier deliveries fail', async (base, rates, expectedRate) => {
+    const fetch = vi.fn(async url => url.includes('allratestoday.com')
+      ? Response.json({
+        amount: 1, base: 'EUR', date: '2026-11-20', rates,
+        source: 'European Central Bank reference rates, served by AllRatesToday'
+      })
+      : new Response(null, { status: 503 }));
+    vi.stubGlobal('fetch', fetch);
+    const result = await macroStore.fetchRate(base, 'INR');
+    expect(fetch.mock.calls.map(([url]) => new URL(url).hostname)).toEqual([
+      'api.frankfurter.dev', 'data-api.ecb.europa.eu', 'allratestoday.com'
+    ]);
+    expect(result).toMatchObject({
+      base, quote: 'INR', date: '2026-11-20', referenceProvider: 'ecb',
+      receipt: { sourceId: 'all-rates-today-ecb', providerAsOf: '2026-11-20' }
+    });
+    expect(result.rate).toBeCloseTo(expectedRate);
+    expect(localStorage.getItem(getFxRateCacheKey(base, 'INR'))).toBeNull();
+    const { container } = render(<MarketFxRates />);
+    const row = [...container.querySelectorAll('li')].find(item => item.textContent.includes(base + ' / INR'));
+    expect(within(row).getByRole('link', { name: 'AllRatesToday' }).getAttribute('href')).toBe('https://allratestoday.com/');
+  });
+
+  it('derives a dated OMR display on first visit without fetching or seeding the OMR converter', async () => {
+    vi.spyOn(fxClient, 'fetchLatestRate').mockResolvedValue(observation('USD'));
+    await macroStore.fetchRate('USD', 'INR');
+    const { container } = render(<MarketFxRates />);
+    const row = container.querySelector('li');
+    expect(row.textContent).toContain('1 OMR = 228.87 INR');
+    expect(row.textContent).toContain('2026-11-20');
+    expect(row.textContent).toContain('Peg-derived daily estimate');
+    expect(within(row).getByRole('link', { name: 'Central Bank of Oman peg' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Check OMR / INR' })).toBeTruthy();
+    expect(fxClient.fetchLatestRate).toHaveBeenCalledExactlyOnceWith('USD', 'INR', expect.any(Object));
+    expect(macroStore.getSnapshot().ratesByPair['OMR/INR']).toBeUndefined();
+    expect(localStorage.getItem(getFxRateCacheKey('OMR', 'INR'))).toBeNull();
+  });
+
+  it('hides an expired direct OMR quote while retaining its date and lookup action', () => {
+    localStorage.setItem(getFxRateCacheKey('OMR', 'INR'), JSON.stringify({
+      payload: observation('OMR', '2026-11-13').payload, checkedAt: NOW - 60_000
+    }));
+    macroStore.init();
+    const { container } = render(<MarketFxRates />);
+    const row = container.querySelector('li');
+    expect(row.querySelector('.md3-fx-value')).toBeNull();
+    expect(row.textContent).toContain('2026-11-13');
+    expect(within(row).getByRole('status').textContent).toBe('Rate unavailable.');
+    expect(within(row).getByRole('button', { name: 'Refresh OMR / INR' })).toBeTruthy();
+  });
+
+  it('rejects an ECB history response with a weekend row even when the newest row is a valid fixing', async () => {
+    const fetch = vi.fn(async () => Response.json(['2026-11-20', '2026-11-21', '2026-11-23'].map(date => ({
+      base: 'USD', quote: 'INR', date, rate: 90
+    }))));
+    await expect(fxClient.fetchRateHistory('2026-11-20', '2026-11-23', 'USD', 'INR', { fetchImpl: fetch }))
+      .rejects.toThrow('TARGET calendar');
+  });
+
+  it('reuses the USD history before the next fixing and refreshes after its publication cutoff', async () => {
+    const prior = [{ date: '2026-11-20', rate: 88 }];
+    const current = [...prior, { date: '2026-11-23', rate: 89 }];
+    const fetchHistory = vi.spyOn(ecbFxReference, 'fetchEcbUsdInrHistory')
+      .mockResolvedValueOnce(prior).mockResolvedValueOnce(current);
+    expect(await macroStore.fetchRateHistory('USD', 'INR', 30)).toBe(prior);
+    vi.mocked(Date.now).mockReturnValue(Date.parse('2026-11-23T15:14:59Z'));
+    expect(await macroStore.fetchRateHistory('USD', 'INR', 30)).toBe(prior);
+    vi.mocked(Date.now).mockReturnValue(Date.parse('2026-11-23T15:15:00Z'));
+    expect(await macroStore.fetchRateHistory('USD', 'INR', 30)).toBe(current);
+    expect(fetchHistory).toHaveBeenCalledTimes(2);
   });
 
   it('settles both FX pairs when independent responses complete out of order', async () => {

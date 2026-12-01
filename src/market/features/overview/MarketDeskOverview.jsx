@@ -7,14 +7,14 @@
  */
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { FiClock, FiExternalLink } from 'react-icons/fi';
-import { canonicalIndexId, getQualifiedIndexRows } from '../../../services/marketQuotePolicy.js';
-import { qualifyTrackedEquities } from '../../../services/marketEquityPolicy.js';
+import { canonicalIndexId, getQualifiedMarketIndexRows } from '../indices/marketIndexSelection.js';
+import { deriveQualifiedTrackedMovers, qualifyTrackedEquities } from '../../../services/marketEquityPolicy.js';
 import { TRACKED_NSE_METADATA, getNseQuoteUrl } from '../equity/equityMetadata.js';
 import { formatMarketTimestamp, isMarketSeedRow } from '../../../utils/marketSession.js';
 import { MarketNav } from './MarketNav.jsx';
 import { MarketSessionHeader } from './MarketSessionHeader.jsx';
 import { OverviewSlotErrorBoundary } from './OverviewSlotErrorBoundary.jsx';
-import { useWatchlist } from '../equity/index.js';
+import { useWatchlist, WatchlistSummary } from '../equity/index.js';
 import { usePortfolioStore } from '../portfolio/portfolioStore.js';
 import { useFundStore } from '../funds/fundStore.js';
 import { useMacroStore } from '../macro/macroStore.js';
@@ -22,17 +22,9 @@ import { evaluateFxObservation, canConvertFxRate } from '../macro/fxFreshness.js
 import { healthStore } from '../health/healthStore.js';
 import { OPEN_SOURCE_REFERENCE_LINKS } from '../../../services/marketFreeOpenPolicy.js';
 import { R21_MARKET_WORKSPACE_IDS } from '../../contracts/index.js';
-import equityUniverse from '../../../config/marketEquityUniverse.json' with { type: 'json' };
-import { selectHeadlineIndexBoard } from '../indices/headlineIndexResolution.js';
+import { HEADLINE_INDICES, selectHeadlineIndexBoard } from '../indices/headlineIndexResolution.js';
 import { BseIndexCloses, BseSectorStockCloses, BseStockCloses, CurrencyAndGoldQuotes } from './MarketOverviewQuotes.jsx';
 import './MarketDeskOverview.css';
-
-const PULSE = [
-  { id: 'nifty', instrumentId:'INDEX:NSE:NIFTY50', name: 'NIFTY 50', symbol: '^NSEI', url: OPEN_SOURCE_REFERENCE_LINKS.nseIndices, source: 'NSE' },
-  { id: 'sensex', instrumentId:'INDEX:BSE:SENSEX', name: 'SENSEX', symbol: '^BSESN', url: 'https://www.bseindices.com/indices-details/code/16', source: 'BSE Indices' },
-  { id: 'bank', instrumentId:'INDEX:NSE:BANKNIFTY', name: 'NIFTY Bank', symbol: '^NSEBANK', url: OPEN_SOURCE_REFERENCE_LINKS.nseIndices, source: 'NSE' },
-  { id: 'bse500', instrumentId:'INDEX:BSE:BSE500', name: 'BSE 500', symbol: '^BSE500', url: 'https://www.bseindices.com/indices-details/code/17/', source: 'BSE Indices' }
-];
 
 const DEFAULT_SLOTS = Object.freeze({
   providerBoard: null, watchlist: null, portfolio: null,
@@ -90,7 +82,7 @@ const DISPLAY_QUOTE_MODES = new Set(['live', 'snapshot', 'cache', 'stale-snapsho
 
 function getDatedIndexObservations(data) {
   if (!DISPLAY_QUOTE_MODES.has(data?.sourceMode)) return [];
-  return getQualifiedIndexRows(data)
+  return getQualifiedMarketIndexRows(data)
     .filter(({ row }) => row.quoteAt != null && (row.sourceProvider || row.source) && !isMarketSeedRow(row))
     .sort((a, b) => b.time - a.time);
 }
@@ -103,19 +95,17 @@ function MarketPulse({ data, indices }) {
   return (
     <div className={indices.length === 2 ? 'md3-pulse-list md3-pulse-list--nse' : 'md3-pulse-list'}>
       {indices.map(index => {
-        const indexId = canonicalIndexId(index);
+        const indexId = index.instrumentId.replace(/^INDEX:/, 'index:');
         const sourceState = sourceStates.get(index.instrumentId);
-        const observation = observations.find(({ id, row }) =>
-          id === indexId || row.symbol === index.symbol || (!row.symbol && row.name === index.name)
-        );
+        const observation = observations.find(({ id }) => id === indexId);
 
         return (
-          <a key={index.id} className="md3-pulse-row" href={index.url}
+          <a key={index.instrumentId} className="md3-pulse-row" href={index.referenceUrl}
             target="_blank" rel="noopener noreferrer">
             <span className="md3-pulse-identity">
-              <strong>{index.name}</strong>
+              <strong>{index.displayName === 'NIFTY BANK' ? 'NIFTY Bank' : index.displayName}</strong>
               <small className="md3-pulse-caption">
-                {index.source} <FiExternalLink aria-hidden="true" />
+                {index.exchange} <FiExternalLink aria-hidden="true" />
               </small>
             </span>
             <span className="md3-pulse-observation">
@@ -128,6 +118,7 @@ function MarketPulse({ data, indices }) {
                     </small>
                   )}
                   <small>
+                    {observation.row.sourceProvider || observation.row.source} ·{' '}
                     <time dateTime={new Date(observation.time).toISOString()}>
                       {formatMarketTimestamp(observation.time)}
                     </time>
@@ -199,6 +190,33 @@ function SectorQuote({ value, time, source, isLastAvailable, currency = '' }) {
       <strong>{currency}{value.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</strong>
       {isLastAvailable && <small className="md3-pulse-caption"><FiClock aria-hidden="true" /> Last available</small>}
       <small>{source} · <time dateTime={new Date(time).toISOString()}>{formatMarketTimestamp(time)}</time></small>
+    </div>
+  );
+}
+
+function NSEMovers({ data }) {
+  const { sessionDate, universeSize, quotedCount, rankedCount, gainers, losers } = deriveQualifiedTrackedMovers(
+    DISPLAY_QUOTE_MODES.has(data?.sourceMode) ? data.equities : []
+  );
+  return (
+    <div className="md3-sector-value">
+      <strong>Tracked NSE movers</strong>
+      <small>{quotedCount}/{universeSize} quoted · {rankedCount}/{universeSize} with a prior close</small>
+      {sessionDate && <small>Session <time dateTime={sessionDate}>{sessionDate}</time></small>}
+      {rankedCount === 0 && <small>Rankings unavailable. Open NSE gainers and losers for official results.</small>}
+      {[['Gainers', gainers], ['Losers', losers]].map(([label, rows]) => rows.length > 0 && (
+        <div key={label}>
+          <strong>{label}</strong>
+          <ul>
+            {rows.map(row => (
+              <li key={row.id}>
+                <a href={getNseQuoteUrl(row.symbol)} target="_blank" rel="noopener noreferrer">{row.symbol}</a>{' '}
+                {row.changePercent.toFixed(2)}%
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </div>
   );
 }
@@ -287,7 +305,7 @@ export function MarketDeskOverview({
 }) {
   const slots = { ...DEFAULT_SLOTS, ...customSlots };
   const showProviderQuotes = data?.sourceMode === 'free-open-only' && Boolean(slots.providerBoard);
-  const pulseIndices = showProviderQuotes ? PULSE.filter(index => index.source === 'NSE') : PULSE;
+  const pulseIndices = showProviderQuotes ? HEADLINE_INDICES.filter(index => index.exchange === 'NSE') : HEADLINE_INDICES;
   const health = useSyncExternalStore(healthStore.subscribe, healthStore.getSnapshot);
   const { keys: savedSymbols } = useWatchlist();
   const { state: portfolioState, actions: portfolioActions } = usePortfolioStore();
@@ -308,7 +326,6 @@ export function MarketDeskOverview({
   const recentReceipts = health.receiptsSummary?.totalRetained || 0;
   const datedSources = Object.values(health.sourceStates || {})
     .filter(item => item.providerAsOf);
-  const knownSymbols = Array.isArray(equityUniverse?.symbols) ? equityUniverse.symbols : [];
   const holdingsStatus = portfolio?.valuationStatus === 'COMPLETE'
     ? 'Complete manual marks'
     : portfolio?.valuationStatus === 'PARTIAL'
@@ -354,18 +371,7 @@ export function MarketDeskOverview({
           <DeskCard id="md3-watchlist" layoutId="md3-watchlist" title="My Watchlist" action="Manage Watchlist"
             destination="equity" onNavigate={marketNav}>
             <QualifiedSlot title="My Watchlist" workspace="equity" onNavigate={marketNav}
-              fallback={<div className="md3-symbols">
-                {(savedSymbols.length ? savedSymbols : knownSymbols.slice(0, 4)).map((item, i) => {
-                  const raw = String(item).replace(/^NSE:/i, '');
-                  return (
-                    <a key={String(item) + i}
-                      href={'https://www.nseindia.com/get-quotes/equity?symbol=' + encodeURIComponent(raw)}
-                      rel="noopener noreferrer" target="_blank">
-                      {'NSE:' + raw}
-                    </a>
-                  );
-                })}
-              </div>}>
+              fallback={<WatchlistSummary compact onNavigate={marketNav} />}>
               {slots.watchlist}
             </QualifiedSlot>
             {showProviderQuotes && <BseStockCloses savedKeys={savedSymbols} />}
@@ -410,11 +416,12 @@ export function MarketDeskOverview({
             action="Explore sectors" destination="indices" onNavigate={marketNav}>
             <SectorBreakdown data={data} onNavigate={marketNav} showBseCloses={showProviderQuotes} />
             <div className="md3-link-grid">
-              <a href={OPEN_SOURCE_REFERENCE_LINKS.nseIndices} target="_blank" rel="noopener noreferrer">NSE breadth & sectors</a>
+              <a href={OPEN_SOURCE_REFERENCE_LINKS.nseMovers} target="_blank" rel="noopener noreferrer">NSE gainers and losers</a>
+              <a href={OPEN_SOURCE_REFERENCE_LINKS.nseIndices} target="_blank" rel="noopener noreferrer">NSE sector indices</a>
               <a href={OPEN_SOURCE_REFERENCE_LINKS.bseIndices} target="_blank" rel="noopener noreferrer">BSE index boards</a>
               <button type="button" onClick={() => marketNav('indices')}>Compare index references</button>
             </div>
-            <p className="md3-muted">Native gainers/losers unavailable under current source rights.</p>
+            <NSEMovers data={data} />
           </DeskCard>
 
           <DeskCard id="md3-provider" layoutId="md3-provider" title="BSE Provider Board"

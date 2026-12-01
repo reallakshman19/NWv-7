@@ -389,8 +389,10 @@ class FundStore {
 
   // The provider date, independent of its retrieval clock, orders NAV values.
   newestKnownNav(code, now = Date.now()) {
-    const current = this.state.navByCode[code]?.value;
-    const inMemory = current?.delivery === 'cache' && current.receipt?.state === 'READY' &&
+    const item = this.state.navByCode[code];
+    const current = item?.value;
+    const retainedInMemory = current?.delivery === 'cache' || item?.status !== 'ready';
+    const inMemory = retainedInMemory && current?.receipt?.state === 'READY' &&
       !isRetainableNav(current, code, now) ? null : current;
     const retained = this.retainedNav[code];
     const prior = isRetainableNav(retained, code, now) && (!inMemory || retained.date > inMemory.date)
@@ -402,9 +404,9 @@ class FundStore {
     if (history?.delivery === 'imported' ||
         (history?.fullHistoryVerified === false && history?.cacheOrigin !== 'provider-fetch') ||
         (embeddedCode != null && canonicalFundCode(embeddedCode) !== code) ||
-        !historyDate || historyDate > getIstDayKey(now) ||
+        !historyDate || historyDate > getIstDayKey(now) || historyDate < getIstDayKey(now - NAV_RETENTION_MS) ||
         !Number.isFinite(nav) || nav <= 0 || !Number.isFinite(history.checkedAt) ||
-        history.checkedAt < 0 || history.checkedAt > now ||
+        history.checkedAt < 0 || history.checkedAt > now || now - history.checkedAt >= NAV_RETENTION_MS ||
         (prior && prior.date >= historyDate)) {
       return prior || null;
     }
@@ -462,17 +464,18 @@ class FundStore {
 
     const startedAt = Date.now();
     const generation = this.cacheGeneration;
+    const previous = this.newestKnownNav(canonical, startedAt);
 
     // Mark loading and preserve the latest known observation.
     this.state.navByCode[canonical] = {
-      value: this.newestKnownNav(canonical),
+      value: previous,
       status: 'loading'
     };
     this.updateSnapshot();
 
     const fetchPromise = (async () => {
       try {
-        const item = await fundClient.fetchLatestNav(canonical, { signal });
+        const item = await fundClient.fetchLatestNav(canonical, { signal, notBefore: previous?.date });
         if (generation !== this.cacheGeneration) throw new Error('NAV cache cleared during lookup');
         if (this.newestKnownNav(canonical)?.date > item.date) {
           throw new Error('MFapi returned an older NAV observation');

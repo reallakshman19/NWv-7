@@ -17,6 +17,7 @@ import {
   ADDITIONAL_OFFICIAL_LINKS
 } from './ipoData.js';
 import { EventTimeline } from './EventTimeline.jsx';
+import { EconomyNews } from '../overview/EconomyNews.jsx';
 import './events.css';
 
 export function IpoEventsPanel({ onNavigateWorkspace = null, now = null }) {
@@ -123,11 +124,11 @@ export function IpoEventsPanel({ onNavigateWorkspace = null, now = null }) {
                   Primary Market &amp; Exchange Issue Gateway
                 </h4>
                 <p style={{ fontSize: '0.825rem', color: 'var(--market-text-muted, #94a3b8)', margin: '4px 0 0 0' }}>
-                  Live bidding books, price band determinations, lot sizes, and subscription status are hosted under statutory registry. Access official exchange issue desks below:
+                  Open the official exchange desk for current issues, subscription status, and price bands.
                 </p>
               </div>
-              <span className="portfolio-badge badge-source" style={{ background: '#0f172a', border: '1px solid #334155', color: '#94a3b8', fontSize: '0.75rem', padding: '4px 8px', borderRadius: '4px' }}>
-                OFFICIAL REGISTERS
+              <span className="portfolio-badge badge-tentative">
+                Unverified
               </span>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px', marginTop: '16px' }}>
@@ -223,7 +224,7 @@ export function IpoEventsPanel({ onNavigateWorkspace = null, now = null }) {
           <div className="events-section-header">
             <div>
               <h3 id="view-heading-nfo" className="events-section-title">Mutual Fund New Fund Offers (NFO)</h3>
-              <span className="events-section-desc">Open subscriptions and upcoming fund launches verified against AMFI schedules</span>
+              <span className="events-section-desc">Open subscriptions and upcoming fund launches</span>
             </div>
             <div>
               <a
@@ -262,6 +263,7 @@ export function IpoEventsPanel({ onNavigateWorkspace = null, now = null }) {
             </div>
           ) : (
             <div className="events-empty-state">
+              <span className="portfolio-badge badge-tentative">Unverified</span>
               <p>No verified current NFO schedule in this feed. Check the official source for open and upcoming offers.</p>
               <a
                 href="https://www.amfiindia.com/new-fund-offer"
@@ -356,9 +358,7 @@ export function IpoEventsPanel({ onNavigateWorkspace = null, now = null }) {
               ))}
             </div>
           ) : (
-            <div className="events-empty-state">
-              <p>No editorial finance stories loaded in the current application session.</p>
-            </div>
+            <EconomyNews />
           )}
 
           {state.newsReceipt && (

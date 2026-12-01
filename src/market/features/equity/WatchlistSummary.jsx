@@ -7,7 +7,7 @@
 import React from 'react';
 import { useWatchlist, defaultWatchlistStore } from './watchlistStore.js';
 import { fromCanonicalKey } from './equityModel.js';
-import { getNseQuoteUrl } from './equityMetadata.js';
+import { selectEquityResearch } from './equityResearchResolution.js';
 import './equity.css';
 
 
@@ -63,13 +63,17 @@ export function WatchlistSummary({
         <ul className="market-watchlist-summary__list" aria-label="Saved Watchlist Items">
           {keys.map((key) => {
             const symbol = fromCanonicalKey(key) || key;
-            const quoteUrl = getNseQuoteUrl(symbol);
+            const research = selectEquityResearch(key);
+            const quoteUrl = research?.referenceUrl;
 
             return (
               <li key={key} className="market-watchlist-summary__item">
                 <div className="market-watchlist-summary__item-info">
                   <span className="market-watchlist-summary__symbol">{symbol}</span>
                   <span className="market-watchlist-summary__exchange">NSE</span>
+                  {research?.listingStatus === 'UNVERIFIED_LISTING' && (
+                    <span className="market-equity-muted">Unverified listing</span>
+                  )}
                 </div>
 
                 {!compact && <div className="market-watchlist-summary__item-price font-mono" style={{ margin: '0 8px', textAlign: 'right' }}>

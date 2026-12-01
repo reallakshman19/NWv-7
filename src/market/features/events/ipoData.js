@@ -87,9 +87,9 @@ export const MARKET_CALENDAR_EVENTS = Object.freeze([
     timeZone: 'Asia/Kolkata',
     verification: VERIFICATION_STATUSES.CONFIRMED_SCHEDULE,
     authority: 'National Stock Exchange of India',
-    sourceUrl: 'https://www.nseindia.com/resources/exchange-communication-trading-holidays',
-    description: 'Trading closed across Equities, Equity Derivatives, and Currency Derivatives segments.',
-    segments: ['EQUITIES', 'DERIVATIVES', 'CURRENCY']
+    sourceUrl: 'https://archives.nseindia.com/content/circulars/CMTR71775.pdf',
+    description: 'NSE Capital Market segment closed for trading.',
+    segments: ['EQUITIES']
   },
   {
     id: 'q3-fy27-earnings-window',

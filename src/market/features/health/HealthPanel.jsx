@@ -8,6 +8,7 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import { healthStore } from './healthStore.js';
 import { SourceHealthCard } from './SourceHealthCard.jsx';
+import { FallbackCoveragePanel } from './FallbackCoveragePanel.jsx';
 import { ReceiptsAuditPanel } from './ReceiptsAuditPanel.jsx';
 import { StoragePrivacyPanel } from './StoragePrivacyPanel.jsx';
 import { ClearCacheModal } from './ClearCacheModal.jsx';
@@ -36,7 +37,7 @@ export function HealthPanel() {
         <div className="header-titles">
           <h2 className="workspace-main-title">Data Health, Rights & Privacy Governance</h2>
           <p className="workspace-subtitle">
-            On-device source receipts and access rights. No automatic polling or claim of current market availability.
+            Source access, request history and fallback coverage for this device.
           </p>
         </div>
 
@@ -70,7 +71,16 @@ export function HealthPanel() {
           className={`health-tab-btn ${activeTab === 'sources' ? 'active' : ''}`}
           onClick={() => setActiveTab('sources')}
         >
-          Sources & Rights (11)
+          Sources & Rights ({Object.keys(sourceStates).length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'fallbacks'}
+          className={`health-tab-btn ${activeTab === 'fallbacks' ? 'active' : ''}`}
+          onClick={() => setActiveTab('fallbacks')}
+        >
+          Fallback Coverage
         </button>
         <button
           type="button"
@@ -106,6 +116,8 @@ export function HealthPanel() {
         {activeTab === 'sources' && (
           <SourceHealthCard sourceStates={sourceStates} />
         )}
+
+        {activeTab === 'fallbacks' && <FallbackCoveragePanel />}
 
         {activeTab === 'activity' && (
           <ReceiptsAuditPanel

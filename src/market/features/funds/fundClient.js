@@ -14,11 +14,14 @@ import { acquireQualifiedReference, projectReferenceObservation } from '../../se
 import { canonicalFundCode } from '../../contracts/instrumentIdentity.js';
 import { isAllowedMarketSourceUrl } from '../../registry/sourceRegistry.js';
 import { createSourceReceipt } from '../../contracts/sourceReceipt.js';
+import { boundedMarketJson } from '../../../services/marketJsonRequest.js';
 import { normalizeDateToIso, sanitizeAndSortNavHistory } from './fundMath.js';
 
 export const MFAPI_SOURCE_ID = 'mfapi';
 export const DEFAULT_COOLDOWN_MS = 15 * 60 * 1000; // 15 minutes local fallback
 export const MAX_HISTORY_OBSERVATIONS = 4000;
+const NAV_ATTEMPT_MS = 3500;
+const NAV_RESPONSE_MAX_BYTES = 128 * 1024;
 
 class FundClient {
   constructor() {
@@ -103,10 +106,10 @@ class FundClient {
    * Enforces strict scheme identity check: meta.scheme_code must equal requested code.
    *
    * @param {string} code 
-   * @param {{ signal?: AbortSignal, fetchImpl?: typeof fetch, now?: number }} options 
+   * @param {{ signal?: AbortSignal, fetchImpl?: typeof fetch, now?: number, notBefore?: string }} options
    * @returns {Promise<object>}
    */
-  async fetchLatestNav(code, { signal, fetchImpl = fetch, now = Date.now() } = {}) {
+  async fetchLatestNav(code, { signal, fetchImpl = fetch, now = Date.now(), notBefore } = {}) {
     const canonical = canonicalFundCode(code);
     if (!canonical) throw new Error(`Invalid fund scheme code format: ${code}`);
     const request = {
@@ -114,12 +117,14 @@ class FundClient {
       instrument:{instrumentId:'FUND:' + canonical,type:'FUND',currency:'INR',displayName:'Scheme ' + canonical},
       url:'https://api.mfapi.in/mf/' + canonical + '/latest'
     };
-    return acquireQualifiedReference(request, deadline => this.acquireLatestNav(canonical,{signal:deadline,fetchImpl,now}), {
+    return acquireQualifiedReference(request, deadline => this.acquireLatestNav(canonical, {
+      signal: deadline, fetchImpl, now, notBefore
+    }), {
       signal, project:item => projectReferenceObservation(request,item,item.nav)
     });
   }
 
-  async acquireLatestNav(code, { signal, fetchImpl = fetch, now = Date.now() } = {}) {
+  async acquireLatestNav(code, { signal, fetchImpl = fetch, now = Date.now(), notBefore } = {}) {
     const canonicalCode = canonicalFundCode(code);
     if (!canonicalCode) {
       throw new Error(`Invalid fund scheme code format: ${code}`);
@@ -134,42 +139,37 @@ class FundClient {
     }
 
     const schemeUrl = `https://api.mfapi.in/mf/${canonicalCode}`;
-    let url = schemeUrl + '/latest';
+    const options = { signal, fetchImpl, now, notBefore };
+    try {
+      return await this.fetchNavAttempt(schemeUrl + '/latest', canonicalCode, options);
+    } catch (error) {
+      // The bounded history endpoint can recover an exact scheme when /latest
+      // is slow, unavailable, or returns an invalid or superseded observation.
+      if (signal?.aborted || error?.name === 'AbortError' ||
+          (error?.status >= 400 && error.status < 500 && error.status !== 408)) throw error;
+    }
+
+    const windowStart = new Date(now - 14 * 86400000).toISOString().slice(0, 10);
+    const windowEnd = new Date(now).toISOString().slice(0, 10);
+    return this.fetchNavAttempt(schemeUrl + '?startDate=' + windowStart + '&endDate=' + windowEnd,
+      canonicalCode, { ...options, windowStart, windowEnd });
+  }
+
+  async fetchNavAttempt(url, canonicalCode, { signal, fetchImpl, now, notBefore, windowStart, windowEnd }) {
     if (!isAllowedMarketSourceUrl(MFAPI_SOURCE_ID, url)) {
       throw new Error(`Disallowed source URL host for scheme ${canonicalCode}`);
     }
 
-    const deadline = signal ?? AbortSignal.timeout(8000);
-    let windowStart;
-    let windowEnd;
-    let res;
-    try {
-      res = await fetchImpl(url, { signal: deadline });
-    } catch (error) {
-      // Some MFapi responses omit CORS on /latest. Use its documented
-      // scheme-history endpoint with a bounded date window on transport failure.
-      if (!(error instanceof TypeError) || deadline.aborted) throw error;
-      windowStart = new Date(now - 14 * 86400000).toISOString().slice(0, 10);
-      windowEnd = new Date(now).toISOString().slice(0, 10);
-      url = schemeUrl + '?startDate=' + windowStart + '&endDate=' + windowEnd;
-      res = await fetchImpl(url, { signal: deadline });
-    }
-    if (res.status === 429) {
-      const retryAfter = Number(res.headers?.get?.('Retry-After')) || null;
-      this.setCooldown(retryAfter, now);
-      const err = new Error('NAV provider rate-limited requests. Retry later.');
-      err.status = 429;
-      throw err;
-    }
-
-    if (!res.ok) {
-      throw new Error(`NAV transport request failed (HTTP ${res.status})`);
-    }
-
-    if (windowStart && Number(res.headers?.get?.('Content-Length')) > 128 * 1024) {
-      throw new Error('MFapi returned an oversized NAV window');
-    }
-    const payload = await res.json();
+    const payload = await boundedMarketJson(url, {
+      signal, timeoutMs: NAV_ATTEMPT_MS, maxBytes: NAV_RESPONSE_MAX_BYTES,
+      fetchImpl: async (requestUrl, options) => {
+        const response = await fetchImpl(requestUrl, options);
+        if (response?.status === 429) {
+          this.setCooldown(Number(response.headers?.get?.('Retry-After')) || null, now);
+        }
+        return response;
+      }
+    });
     if (payload?.status !== 'SUCCESS' || !payload?.meta) {
       throw new Error(`MFapi returned unsuccessful payload status for scheme ${canonicalCode}`);
     }
@@ -182,11 +182,11 @@ class FundClient {
       );
     }
 
-    let row = payload.data?.[0];
+    if (!Array.isArray(payload.data) || payload.data.length > (windowStart ? 30 : 1)) {
+      throw new Error('MFapi returned an unbounded NAV response');
+    }
+    let row = payload.data[0];
     if (windowStart) {
-      if (!Array.isArray(payload.data) || payload.data.length > 30) {
-        throw new Error('MFapi returned an unbounded NAV window');
-      }
       const datedRows = payload.data.map(entry => ({
         entry, date: normalizeDateToIso(entry?.date)
       }));
@@ -199,7 +199,7 @@ class FundClient {
       throw new Error(`No NAV data row returned for scheme ${canonicalCode}`);
     }
 
-    const nav = typeof row.nav === 'number' ? row.nav : Number(row.nav);
+    const nav = typeof row.nav === 'number' || typeof row.nav === 'string' ? Number(row.nav) : NaN;
     if (!Number.isFinite(nav) || nav <= 0) {
       throw new Error(`Invalid or non-positive NAV value (${row.nav}) for scheme ${canonicalCode}`);
     }
@@ -207,6 +207,9 @@ class FundClient {
     const isoDate = normalizeDateToIso(row.date);
     if (!isoDate) {
       throw new Error(`Invalid calendar date format (${row.date}) for scheme ${canonicalCode}`);
+    }
+    if (notBefore && isoDate < notBefore) {
+      throw new Error('MFapi returned an older NAV observation');
     }
 
     const [y, m, d] = isoDate.split('-').map(Number);

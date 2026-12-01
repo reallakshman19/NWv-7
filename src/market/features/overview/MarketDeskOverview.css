@@ -299,9 +299,9 @@
 .md3-quote-panel .md3-compact-caption { margin: 0; }
 .md3-quote-heading { margin: 0; font-size: .88rem; }
 .md3-quote-widget iframe {
-  display: block; width: 100%; border: 1px solid var(--md3-border); border-radius: 8px;
+  display: block; box-sizing: border-box; width: 100%; border: 1px solid var(--md3-border, var(--market-border-color, #334155)); border-radius: 8px;
 }
-.md3-quote-source { color: var(--md3-accent); font-size: max(12px, .68rem); }
+.md3-quote-source { color: var(--md3-accent, var(--market-accent-primary, #38bdf8)); font-size: max(12px, .68rem); }
 .md3-spot-gold-price { font-variant-numeric: tabular-nums; font-size: 1.15em; }
 .md3-section-shortcuts { min-width: 0; color: var(--md3-muted); font-size: .8rem; }
 .md3-section-shortcuts summary { cursor: pointer; min-height: 44px; display: list-item; padding: 10px 0; }

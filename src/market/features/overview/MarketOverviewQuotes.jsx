@@ -11,11 +11,13 @@ import { createTradingViewFrameUrl, TRADINGVIEW_FRAME_SANDBOX } from '../provide
 
 const WIDGET_SCRIPT_URL = 'https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js';
 const FX_SYMBOLS = [
+  { s: 'FX_IDC:OMRINR', d: 'OMR/INR' },
   { s: 'FX_IDC:USDINR', d: 'USD/INR' },
   { s: 'FX_IDC:EURINR', d: 'EUR/INR' },
   { s: 'FX_IDC:GBPINR', d: 'GBP/INR' },
 ];
 const OANDA_GOLD = [{ s: 'OANDA:XAUUSD', d: 'XAU/USD' }];
+const GOLDPRICE_WIDGET_URL = 'https://goldprice.dev/embed/xau?currency=USD&unit=oz&karat=24&theme=auto&locale=en';
 const BSE_INDICES = getWidgetSymbols('indices').symbols
   .filter(({ name }) => canAttemptHeadlineEmbed(name))
   .map(({ name, displayName }) => ({ s: name, d: displayName }));
@@ -62,9 +64,22 @@ export function BseIndexCloses() {
   return (
     <div className="md3-quote-panel">
       <h3 className="md3-quote-heading">BSE index closing prices</h3>
+      <p className="md3-compact-caption">Last close · Open TradingView for the session date.</p>
       <QuoteWidget title="BSE index closing prices" symbols={BSE_INDICES}
         sourceUrl="https://www.tradingview.com/markets/india/" />
     </div>
+  );
+}
+
+export function CurrencyQuoteBoard() {
+  return (
+    <section className="md3-quote-panel" aria-label="Provider currency quotes">
+      <p className="md3-compact-caption">Provider FX quotes · INR per unit</p>
+      <QuoteWidget title="Currency quotes" symbols={FX_SYMBOLS}
+        sourceUrl="https://www.tradingview.com/markets/currencies/" />
+      <a className="md3-quote-source" href="https://www.tradingview.com/symbols/OMRINR/?exchange=FX_IDC"
+        target="_blank" rel="noopener noreferrer">OMR/INR on TradingView ↗</a>
+    </section>
   );
 }
 
@@ -75,18 +90,29 @@ export function CurrencyAndGoldQuotes() {
         <div className="md3-quote-panel">
           <QuoteWidget title="OANDA spot gold" symbols={OANDA_GOLD}
             sourceUrl="https://www.tradingview.com/symbols/XAUUSD/?exchange=OANDA" />
+          <details>
+            <summary>Spot gold on GoldPrice.dev</summary>
+            <div className="md3-quote-widget">
+              <iframe title="XAU/USD spot gold from GoldPrice.dev" src={GOLDPRICE_WIDGET_URL}
+                loading="lazy" referrerPolicy="no-referrer" style={{ height: 175 }} />
+              <a className="md3-quote-source" href="https://goldprice.dev/widgets/gold-price"
+                target="_blank" rel="noopener noreferrer">GoldPrice.dev ↗</a>
+            </div>
+          </details>
           <div className="md3-link-grid" aria-label="Other spot gold sources">
             <a href="https://goldbroker.com/charts/gold-price" target="_blank" rel="noopener noreferrer">GoldBroker ↗</a>
             <a href="https://www.bullionvault.com/gold-price-chart.do" target="_blank" rel="noopener noreferrer">BullionVault ↗</a>
           </div>
         </div>
       } />
-      <p className="md3-compact-caption">Provider FX quotes · INR per unit</p>
-      <QuoteWidget title="Currency quotes" symbols={FX_SYMBOLS}
-        sourceUrl="https://www.tradingview.com/markets/currencies/" />
-      <a className="md3-quote-source" href="https://ibjarates.com/" target="_blank" rel="noopener noreferrer">
-        India Gold 999 reference · ₹ per 10 g ↗
-      </a>
+      <CurrencyQuoteBoard />
+      <section className="md3-source-observation" aria-label="India Gold 999 benchmark">
+        <strong>India Gold 999</strong>
+        <small>IBJA daily reference · INR per 10 g</small>
+        <a className="md3-quote-source" href="https://ibjarates.com/" target="_blank" rel="noopener noreferrer">
+          View publication date and AM/PM prices on IBJA ↗
+        </a>
+      </section>
     </div>
   );
 }
@@ -98,7 +124,7 @@ function BseStockQuotePanel({ title, symbols, caption }) {
   return (
     <div className="md3-quote-panel">
       <h3 className="md3-quote-heading">{title}</h3>
-      {caption && <p className="md3-compact-caption">{caption}</p>}
+      <p className="md3-compact-caption">{caption && `${caption} · `}Last close · Open TradingView for the session date.</p>
       <QuoteWidget title={title} symbols={symbols}
         sourceUrl="https://www.tradingview.com/markets/stocks-india/" />
     </div>

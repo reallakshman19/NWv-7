@@ -1,8 +1,12 @@
 import React from 'react';
 import { BSE_GROUPS } from './bseCoverage.js';
 import { OPEN_SOURCE_REFERENCE_LINKS } from '../../../services/marketFreeOpenPolicy.js';
+import { HEADLINE_INDICES } from '../indices/headlineIndexResolution.js';
 
 import { SECTOR_RESEARCH_CATALOG, selectSectorResearch, selectMarketBreadth } from '../indices/sectorResearchResolution.js';
+
+const benchmarkReferences = new Map(HEADLINE_INDICES.map(index => [index.instrumentId, index.referenceUrl]));
+const NSE_MOVERS_URL = 'https://www.nseindia.com/market-data/top-gainers-losers';
 
 /**
  * IndexSectorPanel (WP-02)
@@ -81,7 +85,7 @@ export function IndexSectorPanel({
           <div className="benchmark-card">
             <div className="benchmark-card__top">
               <strong>SENSEX</strong>
-              <span className="benchmark-card__badge benchmark-card__badge--bse">BSE Provider EOD</span>
+              <span className="benchmark-card__badge benchmark-card__badge--bse">BSE close · TradingView</span>
             </div>
             <p className="benchmark-card__desc">BSE 30-stock sensitive index</p>
             <button
@@ -92,6 +96,8 @@ export function IndexSectorPanel({
             >
               Select Provider Group
             </button>
+            <a className="benchmark-card__link" href={benchmarkReferences.get('INDEX:BSE:SENSEX')}
+              target="_blank" rel="noopener noreferrer">Official SENSEX index ↗</a>
           </div>
 
           <div className="benchmark-card">
@@ -113,7 +119,7 @@ export function IndexSectorPanel({
           <div className="benchmark-card">
             <div className="benchmark-card__top">
               <strong>BSE 500</strong>
-              <span className="benchmark-card__badge benchmark-card__badge--bse">BSE Provider EOD</span>
+              <span className="benchmark-card__badge benchmark-card__badge--bse">BSE close · TradingView</span>
             </div>
             <p className="benchmark-card__desc">Broad market index of top 500 BSE listings</p>
             <button
@@ -124,6 +130,8 @@ export function IndexSectorPanel({
             >
               Select Provider Group
             </button>
+            <a className="benchmark-card__link" href={benchmarkReferences.get('INDEX:BSE:BSE500')}
+              target="_blank" rel="noopener noreferrer">Official BSE 500 index ↗</a>
           </div>
         </div>
       </section>
@@ -189,7 +197,7 @@ export function IndexSectorPanel({
         {breadth.state === 'UNAVAILABLE' && <p role="status">Market breadth unavailable — no qualified exchange-wide dataset. Tracked shares are not exchange-wide advances or declines.</p>}
         <div className="movers-links-row">
           <a
-            href={OPEN_SOURCE_REFERENCE_LINKS?.nseEquities || 'https://www.nseindia.com/market-data/live-equity-market'}
+            href={NSE_MOVERS_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="movers-btn"
@@ -197,7 +205,7 @@ export function IndexSectorPanel({
             Official NSE Gainers ↗
           </a>
           <a
-            href={OPEN_SOURCE_REFERENCE_LINKS?.nseEquities || 'https://www.nseindia.com/market-data/live-equity-market'}
+            href={NSE_MOVERS_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="movers-btn"

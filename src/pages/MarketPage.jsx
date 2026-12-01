@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useMarketPageViewModel } from '../viewModels/useMarketPageViewModel.js';
-import { canonicalIndexId, mergeQualifiedIndices } from '../services/marketQuotePolicy.js';
+import { indexRegion } from '../services/marketQuotePolicy.js';
+import { canonicalIndexId, isSectorIndex, selectMarketIndexRows } from '../market/features/indices/marketIndexSelection.js';
 import { formatMarketTimestamp } from '../utils/marketSession.js';
 import { safeGetJson, safeSetJson } from '../data/safeStorage.js';
 import {
@@ -12,13 +13,15 @@ import { OPEN_SOURCE_REFERENCE_LINKS } from '../services/marketFreeOpenPolicy.js
 
 // R2.1 Feature Modules
 import { MarketNav, MarketDeskOverview } from '../market/features/overview/index.js';
-import { IndexSectorPanel, MarketProviderBoard } from '../market/features/providers/index.js';
+import { GlobalIndexReferences, IndexSectorPanel, MarketProviderBoard } from '../market/features/providers/index.js';
+import { CurrencyQuoteBoard } from '../market/features/overview/MarketOverviewQuotes.jsx';
 import { EquityResearchPanel, WatchlistSummary } from '../market/features/equity/index.js';
 import { PortfolioPanel, PortfolioSummary } from '../market/features/portfolio/index.js';
 import { FundsPanel } from '../market/features/funds/index.js';
 import { CurrencyMacroPanel, FXQuickConverter } from '../market/features/macro/index.js';
 import { MarketFxRates } from '../market/features/macro/MarketFxRates.jsx';
 import { macroStore } from '../market/features/macro/macroStore.js';
+import { AUTOMATIC_FX_REFERENCE_PAIRS } from '../market/features/macro/fxMath.js';
 import { EconomyNews } from '../market/features/overview/EconomyNews.jsx';
 import { FundQuickSearch } from '../market/features/overview/FundQuickSearch.jsx';
 import { IpoEventsPanel, EventsQuickWidget } from '../market/features/events/index.js';
@@ -107,13 +110,10 @@ function IndexWorkspace({ data, settings = {}, loading = false, onRefresh = null
   });
   const freeOnly = data?.sourceMode === 'free-open-only';
   // Use qualified application data only; never display bundled unlicensed quotes.
-  const activeIndexData = data;
-  const merged = useMemo(() => mergeQualifiedIndices(null, activeIndexData), [activeIndexData]);
-  const globalIds = new Set(merged.globalIndices.map(canonicalIndexId));
-  const rows = merged.indices.filter(row => {
-    const id = canonicalIndexId(row);
-    if ((globalIds.has(id) ? 'global' : 'india') !== region) return false;
-    const sector = ['^NSEBANK', '^CNXIT', '^CNXAUTO', '^CNXPHARMA'].includes(row.symbol);
+  const qualified = useMemo(() => selectMarketIndexRows(data), [data]);
+  const rows = qualified.filter(row => {
+    if (indexRegion(canonicalIndexId(row)) !== region) return false;
+    const sector = isSectorIndex(row);
     if (sector && settings.showSectorals === false) return false;
     if (scope === 'sector' && !sector) return false;
     if (scope === 'broad' && sector) return false;
@@ -125,12 +125,6 @@ function IndexWorkspace({ data, settings = {}, loading = false, onRefresh = null
     setPins(next);
     safeSetJson(INDEX_PINS_KEY, next);
   };
-  const breadth = rows.reduce((result, row) => {
-    const change = validChange(row.change);
-    result[change == null ? 'unknown' : change > 0 ? 'up' : change < 0 ? 'down' : 'flat']++;
-    return result;
-  }, { up: 0, down: 0, flat: 0, unknown: 0 });
-
   return (
     <section aria-labelledby="indices-heading" className="market-workspace__panel" id="market-indices">
       <div className="market-workspace__panel-header">
@@ -195,15 +189,13 @@ function IndexWorkspace({ data, settings = {}, loading = false, onRefresh = null
               return <QuoteRow key={id} row={row} pinned={pins.includes(id)} onPin={() => togglePin(id)} />;
             })}
           </ul>
-          <p className="market-workspace__muted">
-            Visible rows: {breadth.up} up · {breadth.down} down · {breadth.flat} flat · {breadth.unknown} change unavailable.
-          </p>
+          <p className="market-workspace__muted">Displayed indices · {rows.length}</p>
         </>
       ) : (
         <p role="status" className="market-workspace__index-status">
           No qualified {region === 'india' ? 'India' : 'Global'} native observations.
           {!freeOnly && ' Check the filters or refresh the source.'}
-          {freeOnly && (
+          {freeOnly && region === 'india' && (
             <span className="market-workspace__index-sources">
               <a href={OPEN_SOURCE_REFERENCE_LINKS.nseIndices} target="_blank" rel="noopener noreferrer">NSE indices</a>
               <a href={OPEN_SOURCE_REFERENCE_LINKS.bseIndices} target="_blank" rel="noopener noreferrer">BSE indices</a>
@@ -212,16 +204,13 @@ function IndexWorkspace({ data, settings = {}, loading = false, onRefresh = null
         </p>
       )}
 
-      <div className="market-workspace__indices-grid">
-        <IndexSectorPanel
-          activeGroup={providerGroup}
-          onSelectProviderGroup={setProviderGroup}
-        />
-        <MarketProviderBoard
-          group={providerGroup}
-          onGroupChange={setProviderGroup}
-        />
-      </div>
+      {regionAllowed && region === 'india' && (
+        <div className="market-workspace__indices-grid">
+          <IndexSectorPanel activeGroup={providerGroup} onSelectProviderGroup={setProviderGroup} />
+          <MarketProviderBoard group={providerGroup} onGroupChange={setProviderGroup} />
+        </div>
+      )}
+      {regionAllowed && region === 'global' && <GlobalIndexReferences omitIndexIds={rows.map(canonicalIndexId)} />}
     </section>
   );
 }
@@ -283,7 +272,7 @@ function MarketDataStatus({ data, error, loading, sourceHealth, sessionState }) 
           </p>
           {error && <p role="alert">{String(error)}</p>}
           <dl>
-            {Object.entries(sourceHealth || {}).map(([name, state]) => (
+            {Object.entries(sourceHealth).map(([name, state]) => (
               <React.Fragment key={name}>
                 <dt>{name}</dt>
                 <dd>{String(state?.status || state || 'unknown')}</dd>
@@ -309,13 +298,13 @@ export default function MarketPage() {
     refreshMarket
   } = viewModel;
 
-  const [view, setView] = useState(() =>
-    getMarketWorkspaceFromHash(typeof window === 'undefined' ? '' : window.location.hash)
-  );
+  const [marketHash, setMarketHash] = useState(() => typeof window === 'undefined' ? '#/markets' : window.location.hash);
+  const view = getMarketWorkspaceFromHash(marketHash);
+  const fxPair = new URLSearchParams(marketHash.split('?')[1]).get('pair') === 'USD/INR' ? 'USD/INR' : 'OMR/INR';
   const [refreshResult, setRefreshResult] = useState('');
 
   useEffect(() => {
-    const onLocation = () => setView(getMarketWorkspaceFromHash(window.location.hash));
+    const onLocation = () => setMarketHash(window.location.hash);
     window.addEventListener('hashchange', onLocation);
     window.addEventListener('popstate', onLocation);
     return () => {
@@ -324,14 +313,12 @@ export default function MarketPage() {
     };
   }, []);
 
-  const changeView = (next) => {
+  const changeView = useCallback((next) => {
     if (!WORKSPACE_IDS.includes(next)) return;
-    setView(next);
-    if (typeof window !== 'undefined') {
-      const nextHash = withMarketWorkspaceHash(window.location.hash, next);
-      if (window.location.hash !== nextHash) window.history.pushState(null, '', nextHash);
-    }
-  };
+    const nextHash = withMarketWorkspaceHash(window.location.hash, next);
+    if (window.location.hash !== nextHash) window.history.pushState(null, '', nextHash);
+    setMarketHash(nextHash);
+  }, []);
 
   const refresh = () => {
     if ((rawMarketData || marketData)?.sourceMode === 'free-open-only') {
@@ -352,13 +339,14 @@ export default function MarketPage() {
 
   const data = rawMarketData || marketData || null;
 
-  // ECB-derived USD/INR is cleared for first-visit informational display.
-  // OMR/INR retains explicit lookup while its automatic-use terms are unresolved.
+  // Automatically request only the reference pairs qualified for ECB reuse.
   const checkedInitialRate = useRef(false);
   useEffect(() => {
     if (checkedInitialRate.current) return;
     checkedInitialRate.current = true;
-    void macroStore.fetchRate('USD', 'INR').catch(() => {});
+    for (const [base, quote] of AUTOMATIC_FX_REFERENCE_PAIRS) {
+      void macroStore.fetchRate(base, quote).catch(() => {});
+    }
   }, []);
 
   // Overview Slots mapping
@@ -368,7 +356,7 @@ export default function MarketPage() {
     portfolio: <PortfolioSummary onOpenPortfolio={() => changeView('portfolio')} />,
     fundSearch: <FundQuickSearch />,
     currency: <>
-      <MarketFxRates />
+      <MarketFxRates showHistoryLink />
       <details className="md3-converter">
         <summary>Currency calculator</summary>
         <FXQuickConverter onOpenMacroDesk={() => changeView('currency-macro')} />
@@ -377,7 +365,7 @@ export default function MarketPage() {
     marketBriefing: <EconomyNews />,
     events: <EventsQuickWidget onOpenEventsDesk={() => changeView('ipo-events')} />,
     sourceHealth: <SourceHealthCard />
-  }), []);
+  }), [changeView]);
 
   // Backwards compatibility check for mocked tests
   const isFundsMocked = typeof FundsWorkspace === 'function' && FundsWorkspace.toString().includes('Funds ready');
@@ -393,7 +381,7 @@ export default function MarketPage() {
             data={data}
             error={error}
             loading={loading}
-            sourceHealth={sourceHealth}
+            sourceHealth={sourceHealth || {}}
             sessionState={sessionState}
           />
         </div>
@@ -479,7 +467,10 @@ export default function MarketPage() {
             />
           ) : (
             <CurrencyMacroPanel
+              key={fxPair}
+              initialPair={fxPair}
               onNavigateWorkspace={changeView}
+              providerQuotes={<CurrencyQuoteBoard />}
             />
           )
         )}

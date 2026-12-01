@@ -235,11 +235,12 @@ test('WP07-T13 tentative Budget and earnings dates cannot appear as confirmed', 
 });
 
 // WP07-T14: Trading Holidays Identify Applicable Exchange Segments
-test('WP07-T14 trading holidays identify applicable exchange segments', () => {
+test('WP07-T14 the Christmas closure follows the NSE Capital Market circular', () => {
   const holidayEvt = MARKET_CALENDAR_EVENTS.find(e => e.id === 'nse-holiday-christmas-2026');
   assert.ok(holidayEvt);
   assert.equal(holidayEvt.verification, VERIFICATION_STATUSES.CONFIRMED_SCHEDULE);
-  assert.deepEqual(holidayEvt.segments, ['EQUITIES', 'DERIVATIVES', 'CURRENCY']);
+  assert.equal(holidayEvt.sourceUrl, 'https://archives.nseindia.com/content/circulars/CMTR71775.pdf');
+  assert.deepEqual(holidayEvt.segments, ['EQUITIES']);
 });
 
 // WP07-T15: Countdown Works Across Midnight IST and Date Boundaries

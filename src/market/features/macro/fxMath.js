@@ -4,6 +4,24 @@
  * and presentation formatting without intermediate rounding drift.
  */
 
+import { ALL_RATES_TODAY_FX_SOURCE_ID, ECB_FX_SOURCE_ID, ECB_INR_REFERENCE_BASES } from '../../registry/sourceRegistry.js';
+
+export const AUTOMATIC_FX_REFERENCE_PAIRS = Object.freeze(
+  ECB_INR_REFERENCE_BASES.map(base => Object.freeze([base, 'INR']))
+);
+export const ECB_LATEST_DELIVERY_SOURCES = Object.freeze(['frankfurter', ECB_FX_SOURCE_ID, ALL_RATES_TODAY_FX_SOURCE_ID]);
+export const ECB_HISTORY_DELIVERY_SOURCES = Object.freeze([ECB_FX_SOURCE_ID, 'frankfurter']);
+
+export function getFxRateCacheKey(base, quote) {
+  const pair = base.toLowerCase() + '-' + quote.toLowerCase();
+  const prefix = quote === 'INR' && ['OMR', 'USD'].includes(base) ? '' : 'fx-';
+  return 'nw7.' + prefix + pair + '.frankfurter.v1';
+}
+
+export const FX_RATE_CACHE_KEYS = Object.freeze(
+  [['OMR', 'INR'], ...AUTOMATIC_FX_REFERENCE_PAIRS].map(([base, quote]) => getFxRateCacheKey(base, quote))
+);
+
 export const SUPPORTED_CURRENCY_PAIRS = Object.freeze([
   { id: 'OMR/INR', base: 'OMR', quote: 'INR', label: 'OMR / INR', defaultAmount: 100 },
   { id: 'USD/INR', base: 'USD', quote: 'INR', label: 'USD / INR', defaultAmount: 100 }

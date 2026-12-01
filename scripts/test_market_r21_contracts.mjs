@@ -189,7 +189,9 @@ test('WP00-021 source URL cannot spoof another registry publisher',()=>{
   assert.equal(isAllowedMarketSourceUrl('mfapi','https://api.mfapi.in.attacker.tld/mf/123456'),false);
   assert.equal(isAllowedMarketSourceUrl('mfapi','https://api.mfapi.in@attacker.tld/mf/123456'),false);
   assert.equal(isAllowedMarketSourceUrl('personal-local','https://api.mfapi.in/'),false);
-  assert.equal(Object.keys(MARKET_SOURCE_HOSTS).length,Object.keys(MARKET_SOURCES).length);
+  assert.deepEqual(Object.keys(MARKET_SOURCE_HOSTS).sort(),Object.keys(MARKET_SOURCES).sort());
+  assert.equal(isAllowedMarketSourceUrl('cbo-omr-peg','https://cbo.gov.om/Pages/FixedPeg.aspx'),true);
+  assert.equal(mayPerformSourceAction('cbo-omr-peg','BROWSER_FETCH'),false);
   assert.ok(createSourceReceipt(valid({originalUrl:'https://www.nseindia.com/market-data/live-market-indices'})).errors.includes('INVALID_SOURCE_URL'));
   assert.ok(createSourceReceipt(valid({originalUrl:'https://api.mfapi.in.attacker.tld/mf/123456'})).errors.includes('INVALID_SOURCE_URL'));
   assert.ok(createSourceReceipt(valid({originalUrl:null})).errors.includes('MISSING_SOURCE_URL'));
