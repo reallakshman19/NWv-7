@@ -42,7 +42,7 @@ describe('WP-09 Health & Privacy Workspace UI', () => {
     render(<HealthPanel />);
 
     // Default tab is Sources & Rights
-    expect(screen.getByText(/Registered Market Sources \(13 Total\)/i)).toBeTruthy();
+    expect(screen.getByText(/Registered Market Sources \(15 Total\)/i)).toBeTruthy();
 
     // Switch to Local Activity Log
     fireEvent.click(screen.getByRole('tab', { name: /Local Activity Log/i }));
@@ -61,12 +61,14 @@ describe('WP-09 Health & Privacy Workspace UI', () => {
     const states = buildInitialSourceStates();
     render(<SourceHealthCard sourceStates={states} />);
 
-    expect(screen.getByText(/Registered Market Sources \(13 Total\)/i)).toBeTruthy();
+    expect(screen.getByText(/Registered Market Sources \(15 Total\)/i)).toBeTruthy();
     expect(screen.getByText('TradingView')).toBeTruthy();
     expect(screen.getByText('AMFI')).toBeTruthy();
     expect(screen.getByText('MFapi')).toBeTruthy();
     expect(screen.getByText('Frankfurter')).toBeTruthy();
     expect(screen.getByText('European Central Bank')).toBeTruthy();
+    expect(screen.getByText('AllRatesToday')).toBeTruthy();
+    expect(screen.getByText('NWv7 ECB reference archive')).toBeTruthy();
     expect(screen.getByText('Press Information Bureau')).toBeTruthy();
     expect(screen.getByText('World Bank')).toBeTruthy();
 

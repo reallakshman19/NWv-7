@@ -1,6 +1,15 @@
 import { canonicalFundCode, parseInstrumentKey } from './instrumentIdentity.js';
 import { isSourceClock, qualifiedSourceResult } from './sourceReceipt.js';
-import { isEcbUsdInrReferenceUrl, mayPerformSourceAction } from '../registry/sourceRegistry.js';
+import {
+  ALL_RATES_TODAY_FX_SOURCE_ID, ECB_ARCHIVE_SOURCE_ID, isAllowedMarketSourceUrl,
+  isAllRatesTodayUsdInrUrl, isEcbUsdInrReferenceUrl, mayPerformSourceAction
+} from '../registry/sourceRegistry.js';
+
+const ECB_CROSS_URL_CHECKS = Object.freeze({
+  'ecb-fx-reference': isEcbUsdInrReferenceUrl,
+  [ALL_RATES_TODAY_FX_SOURCE_ID]: isAllRatesTodayUsdInrUrl,
+  [ECB_ARCHIVE_SOURCE_ID]: url => isAllowedMarketSourceUrl(ECB_ARCHIVE_SOURCE_ID, url)
+});
 
 /** vNext additive contracts. No acquisition, persistence or publication. */
 export const INSTRUMENT_VIEW_STATES = Object.freeze([
@@ -44,7 +53,7 @@ export function validateInstrument(instrument) {
  */
 const sourceSupports = (sourceId, type, kind) => {
   if (sourceId === 'mfapi') return type === 'FUND' && kind === 'NAV';
-  if (sourceId === 'frankfurter' || sourceId === 'ecb-fx-reference') return type === 'FX' && kind === 'FX_REFERENCE';
+  if (sourceId === 'frankfurter' || Object.hasOwn(ECB_CROSS_URL_CHECKS, sourceId)) return type === 'FX' && kind === 'FX_REFERENCE';
   if (sourceId === 'personal-local') return type === 'EQUITY' && kind === 'MANUAL_MARK';
   return false;
 };
@@ -52,8 +61,8 @@ const sourceSupports = (sourceId, type, kind) => {
 // Host approval alone cannot bind a receipt for one scheme/pair to another.
 const receiptMatchesInstrument = (receipt, instrument) => {
   if (receipt.sourceId === 'personal-local') return true;
-  if (receipt.sourceId === 'ecb-fx-reference') {
-    return instrument.instrumentId === 'FX:USD/INR' && isEcbUsdInrReferenceUrl(receipt.originalUrl);
+  if (Object.hasOwn(ECB_CROSS_URL_CHECKS, receipt.sourceId)) {
+    return instrument.instrumentId === 'FX:USD/INR' && ECB_CROSS_URL_CHECKS[receipt.sourceId](receipt.originalUrl);
   }
   try {
     const path = new URL(receipt.originalUrl).pathname;

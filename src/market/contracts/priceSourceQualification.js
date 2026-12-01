@@ -1,5 +1,8 @@
 import { validateInstrument } from './priceObservation.js';
-import { getMarketSource, mayPerformSourceAction, isAllowedMarketSourceUrl, isEcbUsdInrReferenceUrl } from '../registry/sourceRegistry.js';
+import {
+  ALL_RATES_TODAY_FX_SOURCE_ID, ECB_ARCHIVE_SOURCE_ID, getMarketSource, mayPerformSourceAction,
+  isAllowedMarketSourceUrl, isEcbUsdInrReferenceUrl, isAllRatesTodayUsdInrUrl
+} from '../registry/sourceRegistry.js';
 
 /**
  * MP03: preflight for vNext price-related requests only.
@@ -11,6 +14,8 @@ const CAPABILITIES = Object.freeze([
   Object.freeze({ sourceId:'mfapi', action:'BROWSER_FETCH', type:'FUND', kind:'NAV' }),
   Object.freeze({ sourceId:'frankfurter', action:'BROWSER_FETCH', type:'FX', kind:'FX_REFERENCE' }),
   Object.freeze({ sourceId:'ecb-fx-reference', action:'BROWSER_FETCH', type:'FX', kind:'FX_REFERENCE', instrumentId:'FX:USD/INR' }),
+  Object.freeze({ sourceId:ALL_RATES_TODAY_FX_SOURCE_ID, action:'BROWSER_FETCH', type:'FX', kind:'FX_REFERENCE', instrumentId:'FX:USD/INR' }),
+  Object.freeze({ sourceId:ECB_ARCHIVE_SOURCE_ID, action:'BROWSER_FETCH', type:'FX', kind:'FX_REFERENCE', instrumentId:'FX:USD/INR' }),
   Object.freeze({ sourceId:'personal-local', action:'LOCAL_CALCULATE', type:'EQUITY', kind:'MANUAL_MARK' }),
   Object.freeze({ sourceId:'tradingview-bse', action:'EMBED', type:'INDEX', kind:'HOSTED_VIEW', exchange:'BSE' }),
 ]);
@@ -37,7 +42,8 @@ export function checkPriceSourceRequest(request) {
   if (action === 'LOCAL_CALCULATE') {
     if (url != null) return denied('LOCAL_REQUEST_HAS_NETWORK_URL');
   } else if (!isAllowedMarketSourceUrl(sourceId, url) ||
-    (sourceId === 'ecb-fx-reference' && !isEcbUsdInrReferenceUrl(url))) {
+    (sourceId === 'ecb-fx-reference' && !isEcbUsdInrReferenceUrl(url)) ||
+    (sourceId === ALL_RATES_TODAY_FX_SOURCE_ID && !isAllRatesTodayUsdInrUrl(url))) {
     return denied('SOURCE_URL_NOT_PERMITTED');
   }
   return { allowed:true, state:'ALLOWED_TO_ATTEMPT', reasonCode:null };

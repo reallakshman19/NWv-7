@@ -6,8 +6,9 @@
  */
 
 import React, { useState, useMemo } from 'react';
-import { formatFxReferenceSource, useMacroStore } from './macroStore.js';
-import { evaluateFxObservation, canConvertFxRate } from './fxFreshness.js';
+import { useMacroStore } from './macroStore.js';
+import { FxReferenceCredit } from './FxReferenceCredit.jsx';
+import { evaluateFxRateObservation, canConvertFxRate } from './fxFreshness.js';
 import {
   SUPPORTED_CURRENCY_PAIRS,
   sanitizeCurrencyAmount,
@@ -31,7 +32,7 @@ export function FXQuickConverter({ onOpenMacroDesk = null }) {
 
   const currentRateItem = state.ratesByPair[selectedPairId];
   const rateData = currentRateItem?.value;
-  const effectiveFreshness = evaluateFxObservation(rateData?.date);
+  const effectiveFreshness = evaluateFxRateObservation(rateData);
   const conversionAllowed = canConvertFxRate(rateData);
   const isLoading = currentRateItem?.status === 'loading';
   const isError = currentRateItem?.status === 'error';
@@ -134,16 +135,17 @@ export function FXQuickConverter({ onOpenMacroDesk = null }) {
                 {formatRateBenchmark(rateData.rate, pairConfig.base, pairConfig.quote)}
               </span>
               <span className="fx-date-badge text-muted">
-                (As of {rateData.date}) · {formatFxReferenceSource(rateData)}
+                (As of {rateData.date}) · <FxReferenceCredit rate={rateData} />
               </span>
-              {effectiveFreshness?.freshness === 'DATED_WARNING' && (
+              {effectiveFreshness?.freshness !== 'EXPIRED' &&
+                (effectiveFreshness?.freshness === 'DATED_WARNING' || rateData.recovered) && (
                 <span className="portfolio-badge badge-warning" title={effectiveFreshness?.warning}>
-                  Dated Warning (36h+)
+                  {rateData.referenceProvider === 'ecb' ? 'Last verified' : 'Dated Warning (36h+)'}
                 </span>
               )}
               {effectiveFreshness?.freshness === 'EXPIRED' && (
                 <span className="portfolio-badge badge-error" title={effectiveFreshness?.warning}>
-                  Expired Rate (72h+)
+                  {rateData.referenceProvider === 'ecb' ? 'Historical only' : 'Expired Rate (72h+)'}
                 </span>
               )}
             </div>

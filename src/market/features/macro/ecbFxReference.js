@@ -1,6 +1,6 @@
 import { createSourceReceipt, isSourceClock } from '../../contracts/sourceReceipt.js';
 import { acquireQualifiedReference, projectReferenceObservation } from '../../services/referenceAcquisition.js';
-import { evaluateFxObservation } from './fxFreshness.js';
+import { evaluateEcbFxObservation } from './fxFreshness.js';
 
 export const ECB_FX_SOURCE_ID = 'ecb-fx-reference';
 const ECB_EXR_URL = 'https://data-api.ecb.europa.eu/service/data/EXR/D.USD+INR.EUR.SP00.A';
@@ -59,7 +59,7 @@ function parseEcbRates(csv, startDate, endDate, now) {
         denominator !== 'EUR' || type !== 'SP00' || suffix !== 'A') {
       throw new Error('Unexpected series in ECB USD/INR response');
     }
-    if (!evaluateFxObservation(date, now) || date < startDate || date > endDate) {
+    if (!evaluateEcbFxObservation(date, now) || date < startDate || date > endDate) {
       throw new Error('ECB FX observation outside the requested date range');
     }
     const rate = Number(value);
@@ -99,7 +99,7 @@ async function fetchEcbReference(url, startDate, endDate, { signal, fetchImpl, n
     }
     const observations = parseEcbRates(await readBoundedCsv(response), startDate, endDate, now);
     const { date, rate } = observations[observations.length - 1];
-    const { receiptState, ...classification } = evaluateFxObservation(date, now);
+    const { receiptState, ...classification } = evaluateEcbFxObservation(date, now);
     const receiptResult = createSourceReceipt({
       sourceId: ECB_FX_SOURCE_ID, publisher: 'European Central Bank',
       accessMode: 'DIRECT_ON_DEMAND', rights: 'BROWSER_DIRECT_CONDITIONAL',
