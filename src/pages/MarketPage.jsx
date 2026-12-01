@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useMarketPageViewModel } from '../viewModels/useMarketPageViewModel.js';
-import { canonicalIndexId, isSectorIndex, mergeQualifiedIndices } from '../services/marketQuotePolicy.js';
+import { indexRegion } from '../services/marketQuotePolicy.js';
+import { canonicalIndexId, isSectorIndex, selectMarketIndexRows } from '../market/features/indices/marketIndexSelection.js';
 import { formatMarketTimestamp } from '../utils/marketSession.js';
 import { safeGetJson, safeSetJson } from '../data/safeStorage.js';
 import {
@@ -109,12 +110,9 @@ function IndexWorkspace({ data, settings = {}, loading = false, onRefresh = null
   });
   const freeOnly = data?.sourceMode === 'free-open-only';
   // Use qualified application data only; never display bundled unlicensed quotes.
-  const activeIndexData = data;
-  const merged = useMemo(() => mergeQualifiedIndices(null, activeIndexData), [activeIndexData]);
-  const globalIds = new Set(merged.globalIndices.map(canonicalIndexId));
-  const rows = merged.indices.filter(row => {
-    const id = canonicalIndexId(row);
-    if ((globalIds.has(id) ? 'global' : 'india') !== region) return false;
+  const qualified = useMemo(() => selectMarketIndexRows(data), [data]);
+  const rows = qualified.filter(row => {
+    if (indexRegion(canonicalIndexId(row)) !== region) return false;
     const sector = isSectorIndex(row);
     if (sector && settings.showSectorals === false) return false;
     if (scope === 'sector' && !sector) return false;

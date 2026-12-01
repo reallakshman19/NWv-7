@@ -7,7 +7,7 @@
  */
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { FiClock, FiExternalLink } from 'react-icons/fi';
-import { canonicalIndexId, getQualifiedIndexRows } from '../../../services/marketQuotePolicy.js';
+import { canonicalIndexId, getQualifiedMarketIndexRows } from '../indices/marketIndexSelection.js';
 import { deriveQualifiedTrackedMovers, qualifyTrackedEquities } from '../../../services/marketEquityPolicy.js';
 import { TRACKED_NSE_METADATA, getNseQuoteUrl } from '../equity/equityMetadata.js';
 import { formatMarketTimestamp, isMarketSeedRow } from '../../../utils/marketSession.js';
@@ -82,7 +82,7 @@ const DISPLAY_QUOTE_MODES = new Set(['live', 'snapshot', 'cache', 'stale-snapsho
 
 function getDatedIndexObservations(data) {
   if (!DISPLAY_QUOTE_MODES.has(data?.sourceMode)) return [];
-  return getQualifiedIndexRows(data)
+  return getQualifiedMarketIndexRows(data)
     .filter(({ row }) => row.quoteAt != null && (row.sourceProvider || row.source) && !isMarketSeedRow(row))
     .sort((a, b) => b.time - a.time);
 }

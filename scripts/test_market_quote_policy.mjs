@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canonicalIndexId, indexQuoteTime, indexValue, mergeQualifiedIndices } from '../src/services/marketQuotePolicy.js';
+import { canonicalIndexId as marketIndexId, selectMarketIndexRows } from '../src/market/features/indices/marketIndexSelection.js';
 const now = Date.parse('2026-11-19T12:00:00Z');
 const row = (name, symbol, value, deltaMs, extra = {}) => ({ name, symbol, value, quoteAt: new Date(now + deltaMs).toISOString(), ...extra });
 const previous = { indices: [row('NIFTY 50','^NSEI','25,000',-180000), row('SENSEX','^BSESN','82000',-180000)] };
@@ -11,11 +12,15 @@ test('canonical aliases do not create duplicate index rows', () => {
   assert.equal(mergeQualifiedIndices({}, incoming, now).indices.length, 1);
 });
 test('an explicit venue or known name cannot contradict the source symbol', () => {
-  assert.equal(canonicalIndexId({ symbol: '^NSEI', exchange: 'BSE' }), null);
-  assert.equal(canonicalIndexId({ symbol: 'BSE:^NSEI' }), null);
-  assert.equal(canonicalIndexId({ symbol: '^NSEBANK', name: 'NIFTY IT' }), null);
-  assert.equal(canonicalIndexId({ symbol: 'BSE:BSE500', name: 'BSE 500' }), 'index:BSE:BSE500');
-  assert.equal(canonicalIndexId({ symbol: '^FTSE', name: 'FTSE 100' }), 'index:GB:FTSE100');
+  assert.equal(marketIndexId({ symbol: '^NSEI', exchange: 'BSE' }), null);
+  assert.equal(marketIndexId({ symbol: 'BSE:^NSEI' }), null);
+  assert.equal(marketIndexId({ symbol: '^NSEBANK', name: 'NIFTY IT' }), null);
+  assert.equal(marketIndexId({ symbol: 'BSE:BSE500', name: 'BSE 500' }), 'index:BSE:BSE500');
+  assert.equal(marketIndexId({ symbol: '^FTSE', name: 'FTSE 100' }), 'index:GB:FTSE100');
+  const close = { ...row('BSE 500', 'BSE:BSE500', 8500, -1000), provider: 'Provider A' };
+  const other = { ...row('BSE 500', 'BSE500', 9500, 0), provider: 'Provider B' };
+  const wrong = { ...row('Nifty 50', '^NSEI', 26000, 0), exchange: 'BSE' };
+  assert.deepEqual(selectMarketIndexRows({ indices: [wrong, close, other] }, now), [close]);
 });
 test('newer US with older India only updates US', () => {
   const incoming = {indices: [row('NIFTY 50','^NSEI','26000',-3600000), row('S&P 500','^GSPC','6000',-1000)]};
