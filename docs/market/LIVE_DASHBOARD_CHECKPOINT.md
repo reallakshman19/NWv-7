@@ -79,4 +79,23 @@ Fetch `origin/main` for each implementation branch. Start from the [Overview](..
 - GoldPrice.dev returned timestamped XAU/USD spot with a 15-minute delay. The JSON response omitted the browser access header. Use its licensed attributed widget as display recovery. Keep the IBJA link for the India Gold 999 date and AM/PM prices.
 - TIGZIG and India API returned matching exact-code NAV, date, and usable browser access headers. Permission to display and retain their AMFI-derived observations is pending. MFapi remains user-triggered, with eligible browser retention.
 
-Continue integration and testing on the #228 branch. The acceptance checks cover rendered OMR/INR, ordered FX failover, source age, cache clearing, and responsive layout. Record the tested candidate and production Pages source SHA separately.
+### Candidate and release sequence
+
+The current implementation is [draft #228 at `90f9384`](https://github.com/reallakshman19/NWv-7/commit/90f9384df29eee15f9be91511233a785f4aba144). It stacks the Overview quote, official PIB recovery, exact-scheme fund NAV recovery, the browser-side #227 FX work, Data Health coverage, and the remaining Market view integration. The verified preview showed the actual numeric TradingView OMR/INR quote and the dated peg-derived reference in Overview at 390 px and Currency & Macro at 1280 px. The public Pages manifest identified `a6697e950695d9f2f3d3f4b460f71db54ce68c4e` when it was checked on 30 November. [Public Pages manifest](https://reallakshman19.github.io/NWv-7/newsdata/pages_data_manifest.json)
+
+On 1 December, the exact candidate passed 362 Market and MarketPage Vitest tests, 284 Node Market checks, seven PIB collection tests, the Vite build, the quote-free asset guard, and the responsive suite from 320 to 1280 px. [Candidate CI](https://github.com/reallakshman19/NWv-7/actions?query=branch%3Amarket%2Flive-data-fallback-rollout)
+
+| Series or workspace | Qualified automatic fallbacks | Recovery available in the draft |
+| --- | --- | --- |
+| USD/INR, EUR/INR, GBP/INR daily | 2 of 3 each | Frankfurter, direct ECB and AllRatesToday deliver the same ECB fixing. The last verified browser value retains its original date. |
+| USD/INR history | 1 of 3 | Direct ECB and Frankfurter. The 30-day link checks for a new fixing at the next expected publication. |
+| OMR/INR | 0 of 3 | TradingView quote, separate peg-derived daily reference, user-requested Frankfurter lookup, and official CBO rates. |
+| NSE, BSE and selected global indices | 0 of 3 | Official NSE links, BSE closes, and optional exact TradingView displays for Nikkei 225 and Hang Seng. Tracked movers require verified same-venue comparisons. |
+| Global spot gold and India Gold 999 | 0 of 3 | Gold API spot with an eligible retained quote and attributed OANDA and GoldPrice.dev displays. IBJA supplies the separate dated AM/PM benchmark. |
+| Mutual-fund NAV | 0 of 3 | Latest and bounded-history routes from MFapi serve the exact scheme on request. A verified browser value is eligible for up to seven days. |
+| PIB economy releases | 1 of 3 | Official PIB HTML and RSS discovery with exact-ID confirmation. The last validated edition is retained if both fail. |
+| IPO, NFO and calendar | 0 of 3 | Official source links and event-specific evidence. Unreachable issue coverage is marked Unverified. |
+
+1. Review [draft #228](https://github.com/reallakshman19/NWv-7/pull/228) and verify its checks on the exact head. Review the recorded source rights and operational results before an authorized merge.
+2. After the GitHub Pages build completes, match the published manifest to the release SHA. Check the real OMR/INR row, source links, Data Health counts, and retained reference behavior on mobile and desktop. [Responsive proof workflow](https://github.com/reallakshman19/NWv-7/actions/workflows/market_vnext_responsive.yml)
+3. Keep testing additional free/open deliveries against each exact instrument, venue, value type and cadence. For the optional USD/INR archive, confirm storage ownership, budget, retention rights, scheduled refresh and Pages access using the pilot in #227. The three-fallback target remains open for the series above.
