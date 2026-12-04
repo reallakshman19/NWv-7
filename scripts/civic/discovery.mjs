@@ -6,7 +6,7 @@ const IMPACTS=/\b(?:marathon|triathlon|ironman|cycling|race|rally|procession|fes
 export function eventSources(city,events,now){
  return events.filter(e=>e.city===city.name&&time(e.eventStartAt)&&e.eventStartAt>=now-HOUR&&e.eventStartAt<=now+7*24*HOUR&&IMPACTS.test(e.title+' '+(e.summary||'')))
  .sort((a,b)=>a.eventStartAt-b.eventStartAt).slice(0,4).map(event=>{
-  const title=String(event.title||'').replace(/["()]/g,' ').trim().slice(0,110);
+  const title=String(event.title||'').replace(/["()]/g,' ').replace(/^(?:experience|discover|visit)\s+\S+\s+/i,'').trim().slice(0,110);
   const params=new URLSearchParams({q:'"'+city.name+'" "'+title+'" (traffic OR closure OR diversion OR restriction OR parking OR advisory OR disruption) when:7d',hl:'en',gl:city.country,ceid:city.country+':en'});
   return {id:'event-'+createHash('sha256').update(String(event.id||title)).digest('hex').slice(0,12),mode:'rss',url:'https://news.google.com/rss/search?'+params,refreshMinutes:30,eventId:event.id};
  });
@@ -24,7 +24,7 @@ export function joinDocuments(docs,city){
   const direct=x=>hostOf(x.url)!=='news.google.com';
   const preferred=direct(row)&&!direct(old)?row:direct(old)&&!direct(row)?old:String(row.body||row.summary||'').length>String(old.body||old.summary||'').length?row:old;
   const other=preferred===row?old:row;
-  groups.set(key,{...other,...preferred,publishedAt:preferred.publishedAt||other.publishedAt,firstSeenAt:Math.min(time(preferred.firstSeenAt)||Infinity,time(other.firstSeenAt)||Infinity),body:[preferred.body||preferred.summary||'',other.body||other.summary||''].sort((a,b)=>b.length-a.length)[0]});
+  groups.set(key,{...other,...preferred,publishedAt:preferred.publishedAt||other.publishedAt,firstSeenAt:Math.min(time(preferred.firstSeenAt)||Infinity,time(other.firstSeenAt)||Infinity)===Infinity?null:Math.min(time(preferred.firstSeenAt)||Infinity,time(other.firstSeenAt)||Infinity),body:[preferred.body||preferred.summary||'',other.body||other.summary||''].sort((a,b)=>b.length-a.length)[0]});
  }
  return [...result,...groups.values()];
 }

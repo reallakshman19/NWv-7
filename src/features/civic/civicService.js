@@ -63,7 +63,8 @@ export function civicUrls(city,{base='/',hostname=globalThis.location?.hostname}
 }
 export function civicPlannerItem(row){
  const windows=row.impactWindows||[],start=windows.length?Math.min(...windows.map(w=>w.startAt)):null,end=windows.length?Math.max(...windows.map(w=>w.endAt)):null;
- const dateKey=start?new Intl.DateTimeFormat('en-CA',{timeZone:row.timezone||'UTC',year:'numeric',month:'2-digit',day:'2-digit'}).format(start):null;
+ const dateKey=start?Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:row.timezone||'UTC',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(start).map(p=>[p.type,p.value])):null;
+ const key=dateKey?dateKey.year+'-'+dateKey.month+'-'+dateKey.day:null;
  const exact=windows.length>0&&windows.every(w=>w.precision==='time');
- return {...row,category:row.kind==='weather'?'weather_alerts':'civic',type:'civic',link:row.url,location:row.city,summary:row.description,eventStartAt:start,eventEndAt:end,eventDateKey:dateKey,datePrecision:exact?'time':start?'day':'unknown',dateConfidence:start?'exact':'unknown',expiryAt:row.expiresAt,plannerEligible:true,sourceMode:'snapshot'};
+ return {...row,category:row.kind==='weather'?'weather_alerts':'civic',type:'civic',link:row.url,location:row.city,summary:row.description,eventStartAt:start,eventEndAt:end,eventDateKey:key,datePrecision:exact?'time':start?'day':'unknown',dateConfidence:start?'exact':'unknown',expiryAt:row.expiresAt,plannerEligible:true,sourceMode:'snapshot'};
 }

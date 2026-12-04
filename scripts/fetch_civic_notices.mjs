@@ -10,7 +10,7 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const now=Date.now(), offline=process.argv.includes('--offline');
 const readJson=async file=>{try{return JSON.parse(await fs.readFile(file,'utf8'));}catch{return null;}};
 const read=reader(), config=await readJson(path.join(root,'src/config/civic/cities.json'));
-const data=path.join(root,'public/data'),output=path.join(data,'civic');
+const data=path.join(root,'public/data'),output=process.env.CIVIC_OUTPUT_DIR||path.join(data,'civic');
 const up=await readJson(path.join(data,'up_ahead.json'));
 const upRows=[...(up?.items||[]),...(up?.pendingItems||[])];
 const events=upRows.filter(r=>r.category==='events'||r.category==='sports');

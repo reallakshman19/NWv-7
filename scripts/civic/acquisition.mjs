@@ -1,7 +1,7 @@
 import {JSDOM,VirtualConsole} from 'jsdom';
 import {link,classify,time} from './core.mjs';
 import {structuredSource,documentText} from './adapters.mjs';
-const MAX_BYTES=3_000_000;
+const MAX_BYTES=12_000_000;
 const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
 const dom=(html,xml=false)=>new JSDOM(html,{contentType:xml?'text/xml':'text/html',virtualConsole:new VirtualConsole()});
 const allowed=(url,hosts)=>{const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password&&hosts.some(h=>u.hostname===h||u.hostname.endsWith('.'+h));};
@@ -13,7 +13,7 @@ export function reader(fetchImpl=fetch){
    let target=url;const signal=AbortSignal.timeout(15000);
    for(let i=0;i<4;i++){
     if(!allowed(target,hosts))throw Error('redirect outside configured source');
-    const r=await fetchImpl(target,{signal,redirect:'manual',headers:{'User-Agent':'NWv7-Civic/1.0 (public notices)','Accept':'text/html, application/rss+xml, application/atom+xml, application/xml, text/xml'}});
+    const r=await fetchImpl(target,{signal,redirect:'manual',headers:{'User-Agent':'NWv7-Civic/1.0 (public notices)','Accept':'text/html, application/rss+xml, application/atom+xml, application/xml, text/xml, application/pdf, image/*'}});
     if(r.status>=300&&r.status<400){const loc=r.headers.get('location');await r.body?.cancel();if(!loc)throw Error('missing redirect');target=new URL(loc,target).href;continue;}
     if(!r.ok){await r.body?.cancel();throw Error('HTTP '+r.status);}
     if(Number(r.headers.get('content-length'))>MAX_BYTES){await r.body?.cancel();throw Error('response too large');}
@@ -55,7 +55,8 @@ export function listingLinks(html,source){
   const pattern=new RegExp(source.linkPattern||'.*','i'),hosts=[new URL(source.url).hostname.replace(/^www\./,'')],out=[];
   for(const a of d.window.document.querySelectorAll('a[href]')){
    const url=absolute(a.getAttribute('href'),source.url),label=clean(a.textContent),title=label.length<12?clean(a.closest('tr,li,article')?.textContent||label):label;
-   if(!url||seen.has(url)||!allowed(url,hosts)||!pattern.test(new URL(url).pathname)||!title||(!classify(title).length&&!source.includeDocuments)||(/\.(?:pdf|png|jpe?g|webp)$/i.test(new URL(url).pathname)&&!source.includeDocuments))continue;
+   const document=/\.(?:pdf|png|jpe?g|webp)$/i.test(new URL(url||source.url).pathname);
+   if(!url||seen.has(url)||!allowed(url,hosts)||!pattern.test(new URL(url).pathname)||!title||(!classify(title).length&&!(source.includeDocuments&&document))||(document&&!source.includeDocuments))continue;
    seen.add(url);out.push({url,title});
    if(out.length>=12)break;
   }return out;
