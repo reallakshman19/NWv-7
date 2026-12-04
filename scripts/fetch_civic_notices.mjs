@@ -28,14 +28,17 @@ try{for(const city of config.cities){
   if(result.status==='fulfilled'){const rows=result.value;docs.push(...rows);health[s.id]={state:rows.length?'available':'empty',documents:rows.length,checkedAt:now};}
   else health[s.id]={state:'unavailable',documents:0,checkedAt:now,message:String(result.reason?.message||result.reason).slice(0,160)};
  }
- const observed=new Map((old?.items||[]).flatMap(r=>(r.sources||[]).map(s=>[s.url,r.firstSeenAt])));
- const retired=new Set(docs.filter(d=>d.retireOccurrenceId).map(d=>d.retireOccurrenceId));
+ const horizon=now-7*86400000;
+ const observed=new Map(Object.entries(old?.observations||{}).filter(([,v])=>v.lastSeenAt>=horizon));
+ const retired=new Map(Object.entries(old?.retired||{}).filter(([,v])=>v>=horizon));
+ for(const d of docs)if(d.retireOccurrenceId)retired.set(d.retireOccurrenceId,now);
  const incoming=docs.filter(d=>!d.retireOccurrenceId&&!d.suppressionReason).flatMap(doc=>{
-  if(!time(doc.publishedAt)&&observed.has(doc.url))doc={...doc,firstSeenAt:observed.get(doc.url)};
+  const key=doc.occurrenceId||String(doc.url||doc.link)+'|'+String(doc.title||'');
+  if(!time(doc.publishedAt)){const prior=observed.get(key);doc={...doc,firstSeenAt:prior?.firstSeenAt||doc.firstSeenAt||now};observed.set(key,{firstSeenAt:doc.firstSeenAt,lastSeenAt:now});}
   return occurrences(doc,city,now,events);
  });
  const items=merge((old?.items||[]).filter(r=>!retired.has(r.sourceOccurrenceId)),incoming.filter(r=>!retired.has(r.sourceOccurrenceId)),now);
- const snapshot={schemaVersion:1,cityId:city.id,city:city.name,fetchedAt:now,items,sourceStatus:health};
+ const snapshot={schemaVersion:1,cityId:city.id,city:city.name,fetchedAt:now,items,observations:Object.fromEntries([...observed].sort((a,b)=>b[1].lastSeenAt-a[1].lastSeenAt).slice(0,1000)),retired:Object.fromEntries(retired),sourceStatus:health};
  const file=path.join(output,city.id+'.json');await fs.writeFile(file+'.tmp',JSON.stringify(snapshot,null,2)+'\n');await fs.rename(file+'.tmp',file);
  counts[city.id]={documents:docs.length,items:items.length,sourceCount:sources.length};console.log(city.id,counts[city.id]);
 }
