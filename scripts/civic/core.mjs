@@ -43,6 +43,12 @@ export function impactWindows(text,keys,tz){
 function hasPlace(text,p){const v=normalize(p), t=normalize(text);return /[^\x00-\x7f]/.test(v)?t.includes(v):new RegExp('(^|[^a-z0-9])'+v.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g,'\\$&')+'(?=$|[^a-z0-9])','i').test(t);}
 function tokens(s){return new Set(normalize(s).match(/[\p{L}\p{N}]{3,}/gu)||[]);}
 function overlap(a,b){const x=tokens(a),y=tokens(b);return [...x].filter(w=>y.has(w)).length/Math.max(1,Math.min(x.size,y.size));}
+function eventMatch(eventTitle,noticeTitle,city){
+ const common=new Set(['experience','discover','annual','international','world','championship','festival','event','race','sports','competition','the',...tokens(city.name),...tokens(city.country==='OM'?'Oman':city.country==='IN'?'India':'')]);
+ const distinctive=[...tokens(eventTitle)].filter(w=>!common.has(w));
+ const notice=tokens(noticeTitle);
+ return distinctive.length>0&&distinctive.some(w=>w.length>=5&&notice.has(w))&&distinctive.filter(w=>notice.has(w)).length/distinctive.length>=0.5;
+}
 export function link(s){try{const u=new URL(s);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return null;u.hash='';return u.href;}catch{return null;}}
 export function occurrences(doc,city,now,events=[]){
  const title=String(doc.title||'').trim(), body=String(doc.body||doc.summary||doc.description||'').trim(), url=link(doc.url||doc.link);
@@ -52,7 +58,7 @@ export function occurrences(doc,city,now,events=[]){
  const text=title+' '+body, areas=city.aliases.filter(p=>hasPlace(text,p));if(!areas.length&&doc.scope!=='city')return [];
  const kinds=classify(title,body);if(!kinds.length)return [];
  const keys=dates(text,ref,city.timezone), windows=impactWindows(text,keys,city.timezone);
- const related=events.filter(e=>e.city===city.name&&time(e.eventStartAt)&&e.eventStartAt>=ref-86400000&&e.eventStartAt<=now+7*86400000&&overlap(e.title,title)>=0.45).sort((a,b)=>overlap(b.title,title)-overlap(a.title,title))[0];
+ const related=events.filter(e=>e.city===city.name&&time(e.eventStartAt)&&e.eventStartAt>=ref-86400000&&e.eventStartAt<=now+7*86400000&&eventMatch(e.title,title,city)).sort((a,b)=>overlap(b.title,title)-overlap(a.title,title))[0];
  const expiry=windows.length?Math.max(...windows.map(w=>w.endAt)):Math.max(ref+36*3600000,related?Math.min(time(related.eventEndAt)||related.eventStartAt+86400000,ref+7*86400000):0);
  if(expiry<=now)return [];
  return kinds.map(kind=>({id:'civic-'+createHash('sha256').update(city.id+'|'+kind+'|'+url).digest('hex').slice(0,24),city:city.name,cityId:city.id,kind,title,description:body.slice(0,1600),url,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub,firstSeenAt:seen,lastSeenAt:now,areas:[...new Set([...areas,...city.corridors.filter(p=>hasPlace(text,p))])],impactWindows:windows,relatedEventId:related?.id||null,relatedEventStartAt:related?.eventStartAt||null,expiresAt:expiry,priority:['road','weather','safety','health'].includes(kind)?2:1,sources:[{url,title,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub}]}));
