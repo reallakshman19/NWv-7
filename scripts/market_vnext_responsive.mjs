@@ -271,8 +271,11 @@ try{
       requireProof(await dashboard.locator('iframe').count()===0,'BENCHMARK_SELECTION_STARTED_EMBED');
       await benchmarkTrend.getByLabel('Import BSE 500 history (CSV)').setInputFiles({
         name: 'synthetic.csv', mimeType: 'text/csv',
-        buffer: Buffer.from('instrument_id,date,close\nINDEX:BSE:BSE500,2020-01-02,15123.45\nINDEX:BSE:BSE500,2020-01-03,15234.56')
+        buffer: Buffer.from('Trading day,Close\n2020-01-02,15123.45\n2020-01-03,15234.56')
       });
+      await benchmarkTrend.getByLabel('Date column').selectOption('0');
+      await benchmarkTrend.getByLabel('Close column').selectOption('1');
+      await benchmarkTrend.getByRole('button', { name: 'Import for BSE 500' }).click();
       await benchmarkTrend.getByRole('img', { name: /BSE 500: 2 imported closing levels/ }).waitFor();
       await benchmarkTrend.getByText('View exact closes', { exact: true }).click();
       requireProof(await benchmarkTrend.getByRole('cell', { name: '15234.56', exact: true }).isVisible(),'BENCHMARK_EXACT_CLOSE');

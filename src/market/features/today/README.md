@@ -52,16 +52,20 @@ requests, and return to the loaded FX series without fetching it again.
 
 ### Import index closes
 
-Market pulse → India indices → select a benchmark → import a CSV. Use a UTF-8
-comma-separated file up to 256 KB with the header `instrument_id,date,close`.
-The app shows the canonical ID for the selected index. Include at least two
-distinct observation dates as YYYY-MM-DD and positive decimal closes in index
-points (no currency symbol or thousands separators). The latest 30 *supplied*
-dates are charted; the app does not fill gaps or verify the source or exchange
-calendar. The exact imported decimal text is available under **View exact closes**.
+Market pulse → India indices → select a benchmark → import a UTF-8 CSV up to
+256 KB. Download the template with the selected index ID and fill in the date
+(YYYY-MM-DD) and close (decimal index points). Or use your own one-index CSV
+with a header row: choose the date and close columns and the explicit date
+format (YYYY-MM-DD or DD/MM/YYYY). If supplied, the canonical `instrument_id`
+column must match the selected benchmark on every row.
 
-An import replaces only that benchmark's history after the entire file validates.
-It does not become a live quote or update other Market pages. Files and parsed
-rows are never uploaded or persisted; switching benchmarks keeps them while
-Market Today stays open. Clear a benchmark explicitly, leave Today, or reload
-to discard the imported history.
+At least two distinct dates are required. Only the latest 30 supplied dates
+are charted; the app does not fill gaps or verify the exchange calendar.
+**View exact closes** preserves decimal text. A failed import does not replace
+the existing chart. A CSV file is never uploaded or saved as a file.
+
+By default the chart is discarded on reload or leaving Market Today. **Remember
+on this device** keeps only the plotted dates and closes per index in browser
+storage. Uncheck it to remove the saved copy without clearing the chart you
+are viewing. **Clear imported history** removes both. Nothing becomes a live
+quote or changes any other Market page.

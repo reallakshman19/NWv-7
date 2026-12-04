@@ -121,3 +121,11 @@
 .mt-index-quote .mt-quote-value { overflow-wrap: anywhere; white-space: normal; }
 .mt-index-trend td { overflow-wrap: anywhere; }
 .mt-index-import [role="alert"] { font-weight: 600; }
+.mt-index-import input[type="checkbox"] { width: 1.15rem; min-height: 0; height: 1.15rem; }
+.mt-index-save { margin-top: .9rem; }
+.mt-index-save label { display: flex; align-items: center; min-height: 44px; }
+.mt-index-save .mt-button, .mt-index-template { margin-top: .55rem; }
+.mt-index-template { text-decoration: none; }
+.mt-index-map { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; margin-top: .9rem; }
+.mt-index-map p { margin: 0; }
+.mt-index-map select { min-width: 0; max-width: 100%; min-height: 44px; font: inherit; color: inherit; background: var(--mt-panel); }
