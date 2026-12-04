@@ -7,41 +7,66 @@ import { createTradingViewFrameUrl, TRADINGVIEW_FRAME_SANDBOX } from '../provide
 
 const benchmarks = selectHeadlineIndexBoard();
 
-function indexChartUrl(index) {
-  if (index.exchange !== 'NSE') return index.referenceUrl;
-  return 'https://www.niftyindices.com/market-data/advanced-charting?Iname=' + encodeURIComponent(index.displayName);
+const NSE_CHART_PICKER = 'https://www.niftyindices.com/market-data/advanced-charting';
+const NSE_HISTORY = 'https://www.niftyindices.com/reports/historical-data';
+// Dated snapshots are reference documents, not feeds or substitutes for a last close.
+const BSE_FACTSHEETS = Object.freeze({
+  'INDEX:BSE:SENSEX': ['31 Jan 2025', 'https://www.bseindices.com/Downloads/Factsheet/Factsheet_BSESENSEX_Jan2025.pdf'],
+  'INDEX:BSE:BSE500': ['30 Sep 2025', 'https://www.bseindices.com/Downloads/Factsheet/Factsheet_BSE500_Sep2025.pdf']
+});
+
+function IndexChartLinks({ index }) {
+  const factsheet = BSE_FACTSHEETS[index.instrumentId];
+  const isNse = index.exchange === 'NSE';
+  const symbol = index.providerSymbol?.replace(':', '-');
+  const links = [
+    [isNse ? 'Open official NSE chart picker' : 'Open official BSE chart',
+      isNse ? NSE_CHART_PICKER : index.referenceUrl],
+    isNse ? ['Open official NSE quote board', index.referenceUrl]
+      : symbol && ['Open standalone TradingView chart', 'https://www.tradingview.com/symbols/' + symbol + '/'],
+    isNse ? ['View historical closes at NSE Indices', NSE_HISTORY]
+      : factsheet && ['View BSE factsheet (' + factsheet[0] + ', PDF)', factsheet[1]]
+  ];
+  return <div className="mt-index-fallbacks">
+    <h3>Chart and reference links</h3>
+    {isNse && <p className="mt-note">Select <strong>{index.displayName}</strong> on the NSE site. The quote board and historical closes are references, not in-app charts.</p>}
+    <ol aria-label={index.displayName + ' chart and reference links'}>
+      {links.filter(Boolean).map(([label, href]) => <li key={href}>
+        <a href={href} target="_blank" rel="noopener noreferrer">{label} ↗</a>
+      </li>)}
+    </ol>
+    {!isNse && <p className="mt-note">The dated factsheet is a historical reference, not a current quote.</p>}
+  </div>;
 }
 
 function IndexTrend({ index }) {
   const [showChart, setShowChart] = useState(false);
+  const [chartAttempt, setChartAttempt] = useState(0);
   const frameId = useId();
   const available = canAttemptHeadlineChart(index.providerSymbol);
   return <div className="mt-index-trend">
     <p className="mt-note">{available
       ? 'BSE end-of-day chart hosted by TradingView. Not a live quote.'
-      : 'View this index on the exchange’s chart. No in-app data feed is available.'}</p>
-    <div className="mt-pulse-links">
-      {available && <button type="button" className="mt-button" aria-expanded={showChart}
+      : 'No in-app chart or quote feed is available for this index.'}</p>
+    {available && <div className="mt-pulse-links">
+      <button type="button" className="mt-button" aria-expanded={showChart}
         aria-controls={frameId} onClick={() => setShowChart(value => !value)}>
         {showChart ? 'Hide TradingView chart' : 'Load TradingView chart'}
-      </button>}
-      <a className="mt-button" href={indexChartUrl(index)} target="_blank" rel="noopener noreferrer">
-        Open official {index.exchange} chart ↗
-      </a>
-    </div>
+      </button>
+      {showChart && <button type="button" className="mt-button" aria-controls={frameId}
+        onClick={() => setChartAttempt(attempt => attempt + 1)}>Retry TradingView chart</button>}
+    </div>}
+    <IndexChartLinks index={index} />
     {available && <div id={frameId}>
       {showChart ? <>
-        <iframe className="mt-index-provider-chart" title={index.displayName + ' end-of-day chart from TradingView'}
+        <p className="mt-note">If the chart stays blank, try the links above or retry. The app cannot confirm that TradingView rendered the chart.</p>
+        <iframe key={chartAttempt} className="mt-index-provider-chart" title={index.displayName + ' end-of-day chart from TradingView'}
           sandbox={TRADINGVIEW_FRAME_SANDBOX} referrerPolicy="no-referrer"
           src={createTradingViewFrameUrl(HEADLINE_INDEX_CHART_URL, {
             colorTheme: 'dark', dateRange: '1M', width: '100%', height: '100%', locale: 'en',
             showChart: true, showTabs: false, showSymbolLogo: false,
             tabs: [{ title: index.displayName, symbols: [{ s: index.providerSymbol, d: index.displayName }] }]
           })} />
-        <p className="mt-note">
-          Chart by <a href={'https://www.tradingview.com/symbols/' + index.providerSymbol.replace(':', '-') + '/'}
-            target="_blank" rel="noopener noreferrer">TradingView ↗</a>. If it doesn’t appear, use the official chart above.
-        </p>
       </> : <p className="mt-note">Loading connects to TradingView and shares your IP address with the provider.</p>}
     </div>}
   </div>;

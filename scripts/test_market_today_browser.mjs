@@ -95,24 +95,44 @@ try {
       if (compactPulse) await group.getByRole('button', { name: 'India indices', exact: true }).click();
       const benchmarks = [
         ['NIFTY 50', 'NSE', '/market-data/advanced-charting', null],
-        ['SENSEX', 'BSE', '/indices-details/code/16', 'BSE:SENSEX'],
+        ['SENSEX', 'BSE', '/indices-details/code/16', 'BSE:SENSEX', 'Factsheet_BSESENSEX_Jan2025.pdf', '31 Jan 2025'],
         ['NIFTY BANK', 'NSE', '/market-data/advanced-charting', null],
-        ['BSE 500', 'BSE', '/indices-details/code/17/', 'BSE:BSE500'],
+        ['BSE 500', 'BSE', '/indices-details/code/17/', 'BSE:BSE500', 'Factsheet_BSE500_Sep2025.pdf', '30 Sep 2025'],
       ];
-      for (const [name, exchange, path, symbol] of benchmarks) {
+      for (const [name, exchange, path, symbol, factsheet, asOf] of benchmarks) {
         const card = page.getByRole('button', { name: new RegExp('^' + name + '.*chart') });
+        const providerRequests = () => crossOrigin.filter(url => url.includes('tradingview.com')).length;
+        const requestsBeforeSelection = providerRequests();
         await card.click();
         const trend = page.getByRole('region', { name: name + ' trend', exact: true });
         assert.equal(await card.getAttribute('aria-pressed'), 'true');
         assert.equal(await trend.locator('iframe, input[type=file], a[download]').count(), 0);
-        const reference = trend.getByRole('link', { name: new RegExp('Open official ' + exchange + ' chart') });
-        const link = new URL(await reference.getAttribute('href'));
-        assert.equal(link.pathname, path);
+        const routes = trend.getByRole('list', { name: name + ' chart and reference links' }).getByRole('link');
+        assert.equal(await routes.count(), 3);
+        const expected = symbol ? [
+          ['www.bseindices.com', path],
+          ['www.tradingview.com', '/symbols/' + symbol.replace(':', '-') + '/'],
+          ['www.bseindices.com', '/Downloads/Factsheet/' + factsheet]
+        ] : [
+          ['www.niftyindices.com', path],
+          ['www.nseindia.com', '/market-data/live-market-indices'],
+          ['www.niftyindices.com', '/reports/historical-data']
+        ];
+        for (const [i, [host, pathname]] of expected.entries()) {
+          const route = routes.nth(i);
+          const href = new URL(await route.getAttribute('href'));
+          assert.ok(await route.isVisible());
+          assert.deepEqual([href.protocol, href.hostname, href.pathname, href.search], ['https:', host, pathname, '']);
+          assert.equal(await route.getAttribute('target'), '_blank');
+          assert.equal(await route.getAttribute('rel'), 'noopener noreferrer');
+        }
+        assert.equal(providerRequests(), requestsBeforeSelection, 'Link display alone must not load TradingView');
         if (!symbol) {
-          assert.equal(link.searchParams.get('Iname'), name);
+          assert.match(await trend.getByText('on the NSE site.', { exact: false }).innerText(), new RegExp('Select ' + name));
           assert.equal(await trend.getByRole('button', { name: 'Load TradingView chart' }).count(), 0);
           continue;
         }
+        assert.ok((await routes.nth(2).innerText()).includes(asOf));
         const request = page.waitForRequest('https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js');
         await trend.getByRole('button', { name: 'Load TradingView chart' }).click();
         await request;
@@ -123,7 +143,15 @@ try {
         assert.ok(html.includes('"s":"' + symbol + '"'));
         assert.ok(html.includes('"showChart":true'));
         assert.ok(!html.includes(symbol === 'BSE:SENSEX' ? 'BSE:BSE500' : 'BSE:SENSEX'));
-        assert.ok(await reference.isVisible(), 'Official chart stays visible with the provider blocked by the fixture');
+        await trend.getByText('If the chart stays blank', { exact: false }).waitFor();
+        for (const route of await routes.all()) assert.ok(await route.isVisible(), 'Fallback lost while the provider is blocked');
+        const priorFrame = await iframe.elementHandle();
+        const retryRequest = page.waitForRequest('https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js');
+        await trend.getByRole('button', { name: 'Retry TradingView chart' }).click();
+        await retryRequest;
+        assert.equal(await priorFrame.evaluate(node => node.isConnected), false);
+        assert.equal(await iframe.count(), 1);
+        assert.equal(await routes.count(), 3);
         await trend.getByRole('button', { name: 'Hide TradingView chart' }).click();
         assert.equal(await iframe.count(), 0);
       }

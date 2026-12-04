@@ -35,11 +35,16 @@ Real Windows Chrome and Android/Opera review are separate from this gate.
 
 ## India benchmarks in Market pulse
 
-Select NIFTY 50 or NIFTY BANK for a direct NSE Indices chart link. SENSEX and
-BSE 500 also offer a TradingView end-of-day chart within the existing trend
-panel. The provider frame is created only by the chart load button and removed
-when hidden or when switching indices. The official chart stays available if
-the provider is blocked. A frame load does not prove that price data rendered.
+Each index has three external links in order: an official chart or chart
+picker, a standalone chart or exchange quote board, and a historical
+reference. For NSE, select the exact index on the exchange site; the app does
+not assume URL preselection. For BSE, the dated factsheet is not a current quote.
+
+SENSEX and BSE 500 also offer a TradingView end-of-day chart within the trend
+panel. It loads only on explicit request, can be retried or hidden, and resets
+when switching indices. The links stay available regardless of what the
+provider frame displays. The app does not infer rendering success from a frame
+load event or automatically navigate to another site.
 The app does not copy provider values into native cards or store them. Market
 pulse no longer exposes CSV or reads or modifies legacy history keys. Switching
 back to currencies retains the selected USD/INR history.

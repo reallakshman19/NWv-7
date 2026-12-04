@@ -114,4 +114,9 @@
   .mt-return-fx { display: none; }
 }
 .mt-index-trend > .mt-pulse-links { margin-block: .65rem; }
+.mt-index-fallbacks { margin-block: .75rem; }
+.mt-index-fallbacks h3 { margin: 0 0 .35rem; font-size: .9rem; }
+.mt-index-fallbacks ol { margin: .35rem 0; padding-inline-start: 1.4rem; }
+.mt-index-fallbacks li + li { margin-top: .35rem; }
+.mt-index-fallbacks a { color: var(--mt-accent); overflow-wrap: anywhere; }
 .mt-index-provider-chart { display: block; width: 100%; height: clamp(320px, 55vh, 520px); margin-top: .75rem; border: 0; }

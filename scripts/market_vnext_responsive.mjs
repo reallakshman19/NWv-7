@@ -274,6 +274,9 @@ try{
       const providerFrame = benchmarkTrend.locator('iframe');
       requireProof((await providerFrame.getAttribute('title')).startsWith('BSE 500 end-of-day chart'),'WRONG_BENCHMARK_FRAME');
       requireProof(await benchmarkTrend.getByRole('link', { name: /Open official BSE chart/ }).isVisible(),'BSE_FALLBACK_MISSING');
+      const fallbackLinks = benchmarkTrend.getByRole('list', { name: 'BSE 500 chart and reference links' }).getByRole('link');
+      requireProof(await fallbackLinks.count()===3 && (await Promise.all((await fallbackLinks.all()).map(link => link.isVisible()))).every(Boolean),
+        'BENCHMARK_FALLBACK_CHAIN_MISSING');
       const benchmarkFits = await benchmarkTrend.evaluate(node => node.scrollWidth <= node.clientWidth + 1 &&
         document.documentElement.scrollWidth <= window.innerWidth + 1);
       requireProof(benchmarkFits,'BENCHMARK_LAYOUT_OVERFLOW');
