@@ -11,12 +11,13 @@
  * - Formula-injection protected JSON/CSV import/export
  */
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { describeFundNav } from '../../contracts/observationDisplay.js';
 import { formatMarketTimestamp } from '../../../utils/marketSession.js';
 import { OPEN_SOURCE_REFERENCE_LINKS } from '../../../services/marketFreeOpenPolicy.js';
 import { useFundStore } from './fundStore.js';
 import { fundClient } from './fundClient.js';
+import { searchLocalFundSuggestions } from './fundDirectory.js';
 import { recordMarketSourceObservation, recordMarketSourceFailure } from '../health/marketSourceRecorder.js';
 import {
   calculateTrailingReturns,
@@ -26,6 +27,11 @@ import {
 import { FundNavChart } from './FundNavChart.jsx';
 import { FundCompareModal } from './FundCompareModal.jsx';
 import { FundSipModal } from './FundSipModal.jsx';
+import { MultiTierDeck } from '../../components/MultiTierDeck.jsx';
+import { ObservationCadenceBadge } from '../../components/ObservationCadenceBadge.jsx';
+import { CADENCE_TYPES } from '../../services/fallbackChain.js';
+import { getPlenitudeWidgetUrl } from '../indices/headlineIndexResolution.js';
+import '../../components/marketBento.css';
 import './funds.css';
 
 // Curated identities and NAVs must come from verified on-demand MFapi results.
@@ -39,6 +45,8 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
   const [searchResults, setSearchResults] = useState([]);
   const [searchBusy, setSearchBusy] = useState(false);
   const [searchError, setSearchError] = useState(null);
+  const [searchAttempt, setSearchAttempt] = useState(0);
+  const immediateSearchRef = useRef(false);
 
   const [selectedResearchCode, setSelectedResearchCode] = useState(() => initialCode || state.selectedCode || state.savedCodes[0] || null);
   const [historyRange, setHistoryRange] = useState('1Y');
@@ -93,21 +101,55 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
     return { trailing, mdd, vol };
   }, [currentHistory]);
 
-  // Debounced search
+  const localSuggestions = useMemo(() => {
+    if (activeTab !== 'SEARCH') return [];
+    return searchLocalFundSuggestions(searchQuery, {
+      savedCodes: state.savedCodes,
+      historyCache: state.historyCache,
+      newestKnownNav: (code) => actions.newestKnownNav(code),
+      limit: 8,
+    });
+  }, [activeTab, searchQuery, state.savedCodes, state.historyCache, actions]);
+
+  const filteredLocalSuggestions = useMemo(() => {
+    if (searchResults.length === 0) return localSuggestions;
+    const liveCodes = new Set(searchResults.map((row) => String(row.schemeCode)));
+    return localSuggestions.filter((item) => !liveCodes.has(String(item.schemeCode)));
+  }, [localSuggestions, searchResults]);
+
+  const triggerImmediateSearch = useCallback(() => {
+    if (searchQuery.trim().length < 3) return;
+    immediateSearchRef.current = true;
+    setSearchAttempt((n) => n + 1);
+  }, [searchQuery]);
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    triggerImmediateSearch();
+  };
+
+  // Debounced / explicit MFapi scheme search
   useEffect(() => {
     if (activeTab !== 'SEARCH' || searchQuery.trim().length < 3) {
       setSearchResults([]);
       setSearchError(null);
+      setSearchBusy(false);
       return;
     }
 
     const controller = new AbortController();
+    const delayMs = immediateSearchRef.current ? 0 : 300;
+    immediateSearchRef.current = false;
+
     const timer = setTimeout(async () => {
       const requestedAt = Date.now();
       setSearchBusy(true);
       setSearchError(null);
       try {
-        const rows = await fundClient.searchFunds(searchQuery, { signal: controller.signal });
+        const rows = await fundClient.searchFunds(searchQuery, {
+          signal: controller.signal,
+          timeoutMs: 8000,
+        });
         if (!controller.signal.aborted) {
           recordMarketSourceObservation({
             sourceId: 'mfapi',
@@ -125,13 +167,13 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
       } finally {
         if (!controller.signal.aborted) setSearchBusy(false);
       }
-    }, 300);
+    }, delayMs);
 
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [searchQuery, activeTab]);
+  }, [searchQuery, activeTab, searchAttempt]);
 
   const handleSaveCode = (code) => {
     const res = actions.saveFund(code);
@@ -330,6 +372,11 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
                     const observation = describeFundNav(code, known, status?.status);
                     const checkedAt = formatMarketTimestamp(observation.checkedAt);
                     const isLoading = status?.status === 'loading';
+                    const cadence = observation.value === null
+                      ? CADENCE_TYPES.UNAVAILABLE
+                      : (known?.deliveryTier === 2 || observation.retained)
+                        ? CADENCE_TYPES.LAST_TRADED
+                        : CADENCE_TYPES.EOD;
 
                     return (
                       <tr key={code}>
@@ -373,6 +420,12 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
                             >
                               Refresh
                             </button>
+                            <ObservationCadenceBadge
+                              cadence={cadence}
+                              tier={known?.deliveryTier || (observation.retained ? 3 : 1)}
+                              totalTiers={4}
+                              compact
+                            />
                             <button
                               type="button"
                               className="portfolio-btn portfolio-btn-danger btn-xs"
@@ -390,12 +443,161 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
               </table>
             </div>
           )}
+
+          {state.savedCodes.length > 0 && (
+            <div className="nw-funds-deck-wrap">
+              <MultiTierDeck
+                key={`saved-fund-deck-${state.savedCodes[0]}`}
+                title="Mutual Fund Verified Sources"
+                subtitle="MFapi /latest EOD → MFapi 14-day window Last Traded → Plenitude Fund Widget → 7-day Cache & AMFI"
+                compact
+                tiers={[
+                  {
+                    id: `fund-mfapi-latest-${state.savedCodes[0]}`,
+                    label: 'MFapi /latest NAV',
+                    shortLabel: 'MFapi /latest',
+                    publisher: 'MFapi (AMFI Mirror)',
+                    kind: 'custom',
+                    cadence: (() => {
+                      const code = state.savedCodes[0];
+                      const known = actions.newestKnownNav(code);
+                      const obs = describeFundNav(code, known, state.navByCode[code]?.status);
+                      if (obs.value === null) return CADENCE_TYPES.UNAVAILABLE;
+                      return known?.deliveryTier === 2 || obs.retained ? CADENCE_TYPES.LAST_TRADED : CADENCE_TYPES.EOD;
+                    })(),
+                    render: ({ stepToNextFallback }) => {
+                      const code = state.savedCodes[0];
+                      const known = actions.newestKnownNav(code);
+                      const obs = describeFundNav(code, known, state.navByCode[code]?.status);
+                      return (
+                        <div className="nw-deck__links-panel">
+                          <p className="nw-deck__note">
+                            <strong>AMFI Code {code}:</strong>{' '}
+                            {obs.value !== null
+                              ? `₹${obs.value.toFixed(4)} (${obs.date || 'dated'} · ${known?.deliveryTier === 2 ? '14d window source' : 'Primary /latest'})`
+                              : 'Not fetched yet — click Fetch MFapi /latest or switch sources.'}
+                          </p>
+                          <div className="nw-link-pills">
+                            <button
+                              type="button"
+                              className="nw-btn nw-btn--primary"
+                              onClick={() => actions.fetchSchemeNav(code, { force: true }).catch(() => {})}
+                            >
+                              Fetch MFapi /latest
+                            </button>
+                            <button
+                              type="button"
+                              className="nw-btn nw-btn--secondary"
+                              onClick={() => actions.hydrateSavedFunds?.().catch(() => {})}
+                            >
+                              Hydrate All Saved ({state.savedCodes.length})
+                            </button>
+                            <button
+                              type="button"
+                              className="nw-btn nw-btn--ghost"
+                              onClick={stepToNextFallback}
+                            >
+                              Try Next Tier →
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    },
+                  },
+                  {
+                    id: `fund-mfapi-window-${state.savedCodes[0]}`,
+                    label: 'MFapi 14-Day History Window',
+                    shortLabel: '14d Window NAV',
+                    publisher: 'MFapi Windowed Series',
+                    kind: 'custom',
+                    cadence: CADENCE_TYPES.LAST_TRADED,
+                    render: () => {
+                      const code = state.savedCodes[0];
+                      const hist = state.historyCache[code];
+                      const latestObs = hist?.observations?.[hist.observations.length - 1] || null;
+                      return (
+                        <div className="nw-deck__links-panel">
+                          <p className="nw-deck__note">
+                            When `/latest` stalls, NWv7 queries a 14-day dated window on `api.mfapi.in`.
+                            {latestObs ? ` Latest window observation: ₹${latestObs.nav} (${latestObs.date}).` : ''}
+                          </p>
+                          <div className="nw-link-pills">
+                            <button
+                              type="button"
+                              className="nw-btn nw-btn--primary"
+                              onClick={() => actions.fetchSchemeHistory(code, true).catch(() => {})}
+                            >
+                              Fetch 14d Window History
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    },
+                  },
+                  {
+                    id: `fund-plenitude-${state.savedCodes[0]}`,
+                    label: `Plenitude Live Fund (${state.savedCodes[0]})`,
+                    shortLabel: 'Plenitude Live',
+                    publisher: 'Plenitude Connect',
+                    kind: 'plenitude',
+                    cadence: CADENCE_TYPES.LIVE,
+                    exchangeSessionSensitive: true,
+                    frameHeight: 340,
+                    frameTitle: `Mutual Fund ${state.savedCodes[0]} from Plenitude Connect`,
+                    disclaimer: 'Hosted AMFI fund summary widget (requires Live Feeds on)',
+                    buildUrl: (look) =>
+                      getPlenitudeWidgetUrl('fund', { code: state.savedCodes[0] }, look, {
+                        type: 'FUND',
+                        instrumentId: `FUND:${state.savedCodes[0]}`,
+                        currency: 'INR',
+                        displayName: actions.newestKnownNav(state.savedCodes[0])?.schemeName || `Scheme ${state.savedCodes[0]}`,
+                      }),
+                  },
+                  {
+                    id: `fund-official-amfi-${state.savedCodes[0]}`,
+                    label: '7-Day Local Cache & AMFI',
+                    shortLabel: 'Cache & AMFI',
+                    publisher: 'AMFI India',
+                    kind: 'links',
+                    cadence: CADENCE_TYPES.LAST_TRADED,
+                    description: 'Retains locally cached NAV observations up to 7 days and links to official AMFI NAV bulletins.',
+                    links: [
+                      { label: 'AMFI Daily NAV Portal', href: 'https://www.amfiindia.com/net-asset-value/nav-history' },
+                      { label: 'MFapi Raw JSON', href: `https://api.mfapi.in/mf/${encodeURIComponent(state.savedCodes[0])}/latest` },
+                    ],
+                  },
+                ]}
+              />
+            </div>
+          )}
         </div>
       )}
 
       {/* TAB 2: SCHEME RESEARCH & ANALYTICS */}
       {activeTab === 'RESEARCH' && selectedResearchCode && (
         <div className="funds-tab-content">
+          {!currentHistory && (
+            <div className="fund-research-header-card" data-testid="selected-scheme-banner">
+              <div className="research-title-col">
+                <div className="scheme-tag-row">
+                  <span className="instrument-key-badge font-mono">FUND:{selectedResearchCode}</span>
+                  <span className="badge-tag tag-neutral">Scheme {selectedResearchCode}</span>
+                </div>
+                <h3 className="research-scheme-name">
+                  {actions.newestKnownNav(selectedResearchCode)?.schemeName || `AMFI Scheme ${selectedResearchCode}`}
+                </h3>
+              </div>
+              <div className="research-actions-col">
+                <button
+                  type="button"
+                  className="portfolio-btn portfolio-btn-secondary btn-sm"
+                  onClick={() => loadActiveHistory(selectedResearchCode, true)}
+                >
+                  Retry History Load
+                </button>
+              </div>
+            </div>
+          )}
           {historyLoading && (
             <div className="fund-loading-status" role="status">
               Loading historical series for scheme {selectedResearchCode}…
@@ -420,7 +622,8 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
                   </div>
                   <h3 className="research-scheme-name">{currentHistory.schemeName}</h3>
                   <div className="research-subtext">
-                    Category: <strong>{currentHistory.category}</strong> · Type: {currentHistory.schemeType}
+                    Category: <strong>{currentHistory.category}</strong> · Type: {currentHistory.schemeType}{' '}
+                    <ObservationCadenceBadge cadence={CADENCE_TYPES.EOD} compact sourceLabel="MFapi AMFI EOD" />
                   </div>
                 </div>
 
@@ -455,6 +658,97 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
                 observations={currentHistory.observations}
                 activeRange={historyRange}
                 onRangeChange={(range) => setHistoryRange(range)}
+              />
+
+              <MultiTierDeck
+                key={`research-fund-deck-${selectedResearchCode}`}
+                title={`${currentHistory.schemeName} · Verified Sources`}
+                subtitle="MFapi /latest → 14d Window → Plenitude Live Fund Widget → Official AMFI"
+                compact
+                tiers={[
+                  {
+                    id: `research-mfapi-latest-${selectedResearchCode}`,
+                    label: 'MFapi /latest NAV',
+                    shortLabel: 'MFapi /latest',
+                    publisher: 'MFapi',
+                    kind: 'custom',
+                    cadence: CADENCE_TYPES.EOD,
+                    render: () => {
+                      const known = actions.newestKnownNav(selectedResearchCode);
+                      const obs = describeFundNav(selectedResearchCode, known, state.navByCode[selectedResearchCode]?.status);
+                      return (
+                        <div className="nw-deck__links-panel">
+                          <p className="nw-deck__note">
+                            Latest NAV: {obs.value !== null ? `₹${obs.value.toFixed(4)} as of ${obs.date || 'reported date'}` : 'Click to check latest AMFI EOD NAV.'}
+                          </p>
+                          <div className="nw-link-pills">
+                            <button
+                              type="button"
+                              className="nw-btn nw-btn--primary"
+                              onClick={() => actions.fetchSchemeNav(selectedResearchCode, { force: true }).catch(() => {})}
+                            >
+                              Check /latest NAV
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    },
+                  },
+                  {
+                    id: `research-mfapi-history-${selectedResearchCode}`,
+                    label: 'MFapi Full History Series',
+                    shortLabel: 'Historical Series',
+                    publisher: 'MFapi History',
+                    kind: 'custom',
+                    cadence: CADENCE_TYPES.LAST_TRADED,
+                    render: () => (
+                      <div className="nw-deck__links-panel">
+                        <p className="nw-deck__note">
+                          Loaded {currentHistory.observations?.length || 0} dated observations from AMFI history archive.
+                        </p>
+                        <div className="nw-link-pills">
+                          <button
+                            type="button"
+                            className="nw-btn nw-btn--secondary"
+                            onClick={() => loadActiveHistory(selectedResearchCode, true)}
+                          >
+                            Reload Series
+                          </button>
+                        </div>
+                      </div>
+                    ),
+                  },
+                  {
+                    id: `research-plenitude-fund-${selectedResearchCode}`,
+                    label: 'Plenitude Live Fund Card',
+                    shortLabel: 'Plenitude Fund',
+                    publisher: 'Plenitude Connect',
+                    kind: 'plenitude',
+                    cadence: CADENCE_TYPES.LIVE,
+                    exchangeSessionSensitive: true,
+                    frameHeight: 340,
+                    frameTitle: `${currentHistory.schemeName} from Plenitude Connect`,
+                    buildUrl: (look) =>
+                      getPlenitudeWidgetUrl('fund', { code: selectedResearchCode }, look, {
+                        type: 'FUND',
+                        instrumentId: `FUND:${selectedResearchCode}`,
+                        currency: 'INR',
+                        displayName: currentHistory.schemeName,
+                      }),
+                  },
+                  {
+                    id: `research-amfi-${selectedResearchCode}`,
+                    label: 'Official AMFI Portal',
+                    shortLabel: 'AMFI Official',
+                    publisher: 'AMFI India',
+                    kind: 'links',
+                    cadence: CADENCE_TYPES.LAST_TRADED,
+                    links: [
+                      { label: 'AMFI NAV History', href: 'https://www.amfiindia.com/net-asset-value/nav-history' },
+                      { label: 'MFapi Endpoint', href: `https://api.mfapi.in/mf/${encodeURIComponent(selectedResearchCode)}` },
+                    ],
+                  },
+                ]}
               />
 
               {/* Trailing Returns & Risk Metrics Grid */}
@@ -527,27 +821,57 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
       {/* TAB 3: SEARCH */}
       {activeTab === 'SEARCH' && (
         <div className="funds-tab-content">
-          <div className="fund-search-bar">
+          <form className="fund-search-bar" onSubmit={handleSearchSubmit}>
             <label htmlFor="fund-search-input" className="sr-only">Search Schemes</label>
-            <input
-              id="fund-search-input"
-              type="text"
-              className="portfolio-input fund-search-input"
-              placeholder="Search scheme name or fund house (e.g. Parag Parikh, HDFC Large Cap)…"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              autoFocus
-            />
-            {searchBusy && <span className="search-spinner">Searching…</span>}
-          </div>
+            <div className="fund-search-input-wrap">
+              <input
+                id="fund-search-input"
+                type="text"
+                className="portfolio-input fund-search-input"
+                placeholder="Search scheme name or fund house (e.g. Parag Parikh, HDFC Large Cap)…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                autoFocus
+              />
+              {searchBusy && <span className="search-spinner" role="status">Searching…</span>}
+            </div>
+            <button
+              type="submit"
+              className="portfolio-btn portfolio-btn-primary fund-search-submit-btn"
+              disabled={searchQuery.trim().length < 3 || searchBusy}
+            >
+              Search
+            </button>
+          </form>
 
           {searchError && (
             <div className="portfolio-alert portfolio-alert-error" role="alert">
-              {searchError}
+              <div className="fund-search-error-row">
+                <div>
+                  <strong>Live MFapi search unavailable:</strong> {searchError}
+                </div>
+                <div className="action-buttons-wrap">
+                  <button
+                    type="button"
+                    className="portfolio-btn portfolio-btn-secondary btn-xs"
+                    onClick={triggerImmediateSearch}
+                  >
+                    Retry Search
+                  </button>
+                  <a
+                    href={OPEN_SOURCE_REFERENCE_LINKS.amfiNAV}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="portfolio-btn portfolio-btn-secondary btn-xs"
+                  >
+                    Official AMFI NAVs ↗
+                  </a>
+                </div>
+              </div>
             </div>
           )}
 
-          {searchResults.length > 0 ? (
+          {searchResults.length > 0 && (
             <div className="portfolio-table-container">
               <table className="portfolio-table" aria-label="Search results table">
                 <thead>
@@ -589,12 +913,77 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
                 </tbody>
               </table>
             </div>
-          ) : (
-            searchQuery.trim().length >= 3 && !searchBusy && (
-              <div className="portfolio-empty-state">
-                <p>No mutual fund schemes match your query.</p>
+          )}
+
+          {searchQuery.trim().length >= 3 && !searchBusy && !searchError && searchResults.length === 0 && filteredLocalSuggestions.length === 0 && (
+            <div className="portfolio-empty-state">
+              <p>No mutual fund schemes match your query.</p>
+            </div>
+          )}
+
+          {filteredLocalSuggestions.length > 0 && (
+            <section className="fund-search-suggestions-panel" aria-label="Instant scheme suggestions">
+              <div className="fund-search-suggestions-header">
+                <strong>
+                  {searchQuery.trim()
+                    ? 'Instant matching scheme suggestions'
+                    : 'Saved, cached & popular AMFI scheme directory'}
+                </strong>
+                <span className="fund-search-suggestions-hint">
+                  Scheme identities only — NAVs fetch live from AMFI / MFapi when you Inspect or Save.
+                </span>
               </div>
-            )
+              <div className="portfolio-table-container">
+                <table className="portfolio-table" aria-label="Instant fund suggestions table">
+                  <thead>
+                    <tr>
+                      <th>Scheme Code</th>
+                      <th>Scheme Name</th>
+                      <th>Source</th>
+                      <th className="actions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredLocalSuggestions.map((item) => {
+                      const isSaved = state.savedCodes.includes(item.schemeCode);
+                      const isSavedOrigin = item.origin === 'Saved / Cached';
+                      return (
+                        <tr key={item.schemeCode}>
+                          <td className="font-mono">{item.schemeCode}</td>
+                          <td><strong>{item.schemeName}</strong></td>
+                          <td>
+                            <span
+                              className={`fund-origin-badge ${isSavedOrigin ? 'fund-origin-badge--saved' : ''}`}
+                            >
+                              {item.origin}
+                            </span>
+                          </td>
+                          <td className="actions">
+                            <div className="action-buttons-wrap">
+                              <button
+                                type="button"
+                                className="portfolio-btn portfolio-btn-secondary btn-xs"
+                                onClick={() => handleInspectScheme(item.schemeCode)}
+                              >
+                                Inspect
+                              </button>
+                              <button
+                                type="button"
+                                className="portfolio-btn portfolio-btn-primary btn-xs"
+                                onClick={() => handleSaveCode(item.schemeCode)}
+                                disabled={isSaved || state.savedCodes.length >= 12}
+                              >
+                                {isSaved ? 'Saved' : '+ Save'}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
           )}
         </div>
       )}

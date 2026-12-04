@@ -57,3 +57,15 @@ The intentionally unapproved RIGHTS_EVIDENCE_TEMPLATE.json requires a candidate 
 - AUTHORITY: no merge or deployment has been approved. A production scheduled refresh workflow on main may still exist; this preparation branch does not change it.
 
 Next human decision: obtain applicable written source licenses or select a licensed vendor, review all affected clauses, then prepare one fresh candidate from an authorized source and record exact bundle SHA-256 for a separate release authorization.
+
+## Browser-Direct Option B Addenda (4 Dec 2026 Owner Direction)
+
+While **public static/repository snapshot publication remains strictly closed (`HOLD`)**, third-party Option B integrations below are **`OWNER_ASSERTED_ONLY`** (Owner-directed browser-direct telemetry and sandboxed display widgets on `fix/market-pulse-no-csv`, without formal third-party written redistribution grants; `Live Feeds: On` default with single-toggle opt-out):
+
+| Provider / Transport | Role in Market Desk | Custody & Safeguard Conditions |
+| --- | --- | --- |
+| `plenitude.co.in` (`/embed/indices`, `/sectors`, `/stock`, `/fund`, `/commodities`, `/ipo`, `/results`, `/market`) | Sandboxed provider-hosted display (`DISPLAY_PROVIDER_ONLY`) | Strictly `sandbox="allow-scripts allow-same-origin allow-popups"`, `referrerPolicy="no-referrer"`, theme-synchronized query allowlist only (`isValidPlenitudeEmbedUrl`), zero DOM extraction or local caching, session-checked badges (`After Hours` / `Closed` / `OFFLINE` on error). |
+| `tradingview.com` (`s3.tradingview.com` widgets) & `goldprice.dev` | Sandboxed provider-hosted EOD / bullion fallback (`DISPLAY_PROVIDER_ONLY`) | Strict preflight via `checkPriceSourceRequest` (`CAPABILITIES` allowlist), `no-referrer` opaque/sandboxed frames, explicit error/timeout recovery links, zero extraction. |
+| `api.gold-api.com` (`XAU`, `XAG`) | Direct browser CORS spot quote (`BROWSER_DIRECT_CONDITIONAL`) | 4KB response bound, 120s `LIVE` freshness cap (`LAST_TRADED` up to 72h, expired `>72h` rejected), `healthStore` receipt recording, user-clearable via `ClearCacheModal` (`commodities` target). |
+| `@fawazahmed0/currency-api` (Cloudflare Pages & jsDelivr CDN) | MIT open-source daily FX fallback for `OMR/INR` (`BROWSER_DIRECT_CONDITIONAL`) | Attribution persisted across page reloads (`deliverySource`), never relabeled as ECB/Frankfurter when CDN/Pages served the rate. |
+| `api.mfapi.in` | Browser-direct AMFI-derived scheme NAV lookup (`BROWSER_DIRECT_CONDITIONAL`) | Saved user scheme codes only (`<=12`), bounded 7-day retention, explicit original NAV date vs check timestamp. |

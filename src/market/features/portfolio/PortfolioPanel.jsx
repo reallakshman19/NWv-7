@@ -16,17 +16,32 @@ import { buildPortfolioCashFlows } from './portfolioCashFlows.js';
 import { computePortfolioXirr } from './portfolioXirrAdapter.js';
 import { TransactionModal } from './TransactionModal.jsx';
 import { PriceMarkModal } from './PriceMarkModal.jsx';
+import { ObservationCadenceBadge } from '../../components/ObservationCadenceBadge.jsx';
+import { CADENCE_TYPES } from '../../services/fallbackChain.js';
+import '../../components/marketBento.css';
 import { PortfolioImportModal } from './PortfolioImportModal.jsx';
 import { CashFlowPlan } from './CashFlowPlan.jsx';
+import { useFundStore } from '../funds/fundStore.js';
+import {
+  DEMO_PORTFOLIO_ID,
+  DEMO_PORTFOLIO_NAME,
+  DEMO_INSTRUMENT_LABELS,
+  buildDemoSamplePortfolioPayload,
+  summarizePortfolioByAssetClass
+} from './demoSamplePortfolio.js';
 import './portfolio.css';
 
 export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }) {
   const { state, actions } = usePortfolioStore();
+  const { state: fundState, actions: fundActions } = useFundStore();
 
   const [activeTab, setActiveTab] = useState('HOLDINGS');
+  const [assetFilter, setAssetFilter] = useState('ALL');
   const [planOpened, setPlanOpened] = useState(false);
   const [filterSymbol, setFilterSymbol] = useState('');
   const [filterType, setFilterType] = useState('ALL');
+  const [demoNotice, setDemoNotice] = useState(null);
+  const [syncBusy, setSyncBusy] = useState(false);
 
   // Modals state
   const [isTxModalOpen, setIsTxModalOpen] = useState(() => Boolean(initialKey));
@@ -141,6 +156,110 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
     URL.revokeObjectURL(url);
   };
 
+  const assetSummary = useMemo(
+    () => summarizePortfolioByAssetClass(replayed.positions || []),
+    [replayed.positions]
+  );
+
+  const handleLoadDemoSample = () => {
+    setDemoNotice(null);
+    const payload = buildDemoSamplePortfolioPayload(marketDay);
+    const existingDemo = state.portfolios.find(
+      (p) => p.id === DEMO_PORTFOLIO_ID || p.name === DEMO_PORTFOLIO_NAME
+    );
+
+    if (existingDemo) {
+      actions.switchPortfolio(existingDemo.id);
+      const res = actions.importJson(JSON.stringify(payload), 'REPLACE_ACTIVE');
+      setDemoNotice(
+        res.ok
+          ? { ok: true, message: `Refreshed "${existingDemo.name}" with Stocks & Mutual Funds dated ${marketDay}.` }
+          : { ok: false, message: (res.errors || ['Unable to refresh demo sample']).join('; ') }
+      );
+      return;
+    }
+
+    const res = actions.importJson(JSON.stringify(payload), 'NEW_PORTFOLIO');
+    if (res.ok) {
+      setDemoNotice({
+        ok: true,
+        message: `Loaded "${DEMO_PORTFOLIO_NAME}" (3 active equities, 1 closed equity, 2 AMFI mutual funds with fractional units).`,
+      });
+    } else {
+      setDemoNotice({
+        ok: false,
+        message: (res.errors || ['Could not add demo portfolio']).join('; '),
+      });
+    }
+  };
+
+  const handleSyncFundNavs = async () => {
+    if (syncBusy) return;
+    const activeFunds = (replayed.positions || []).filter(
+      (p) => (p.assetType === 'FUND' || p.exchange === 'FUND') && p.currentQty > 0
+    );
+    if (activeFunds.length === 0) return;
+
+    setSyncBusy(true);
+    setDemoNotice(null);
+    let updatedCount = 0;
+    const failedCodes = [];
+    const navDates = new Set();
+
+    try {
+      for (const pos of activeFunds) {
+        try {
+          const obs = await fundActions.fetchSchemeNav(pos.symbol, { force: true });
+          if (obs?.nav && obs?.date && /^\d{4}-\d{2}-\d{2}$/.test(obs.date)) {
+            const saved = actions.setManualPriceMark(activePortfolio.id, pos.instrumentKey, obs.nav, obs.date);
+            if (saved?.ok) {
+              updatedCount += 1;
+              navDates.add(obs.date);
+            }
+          } else {
+            failedCodes.push(pos.symbol);
+          }
+        } catch {
+          failedCodes.push(pos.symbol);
+        }
+      }
+
+      if (updatedCount > 0) {
+        const datesNote = Array.from(navDates).join(', ');
+        const mixedWarn =
+          assetSummary.stocks.activeCount > 0 && !navDates.has(marketDay)
+            ? ` Note: AMFI EOD date (${datesNote}) differs from today (${marketDay}); align stock mark dates for combined XIRR.`
+            : '';
+        setDemoNotice({
+          ok: true,
+          message: `Synced latest AMFI NAV for ${updatedCount} mutual fund(s) (${datesNote}).${mixedWarn}`,
+        });
+      } else {
+        setDemoNotice({
+          ok: false,
+          message: `Unable to fetch live AMFI NAVs (${failedCodes.join(', ') || 'MFapi offline'}). Retained existing dated marks.`,
+        });
+      }
+    } finally {
+      setSyncBusy(false);
+    }
+  };
+
+  const formatUnits = (qty, isFund) => {
+    const num = Number(qty || 0);
+    if (!isFund) return String(num);
+    return num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  };
+
+  const filteredPositions = useMemo(() => {
+    const list = replayed.positions || [];
+    if (assetFilter === 'ALL') return list;
+    return list.filter((p) => {
+      const isFund = p.assetType === 'FUND' || p.exchange === 'FUND';
+      return assetFilter === 'FUND' ? isFund : !isFund;
+    });
+  }, [replayed.positions, assetFilter]);
+
   // Filter transactions for ledger table
   const filteredTransactions = useMemo(() => {
     return (replayed.sortedTransactions || []).filter(tx => {
@@ -185,6 +304,27 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
         </div>
 
         <div className="portfolio-header-actions">
+          <button
+            type="button"
+            className="portfolio-btn portfolio-btn-secondary"
+            onClick={handleLoadDemoSample}
+            title="Create or open a validated sample portfolio with NSE/BSE stocks and AMFI mutual funds"
+          >
+            Open Demo Portfolio
+          </button>
+
+          {assetSummary.funds.activeCount > 0 && (
+            <button
+              type="button"
+              className="portfolio-btn portfolio-btn-secondary"
+              disabled={syncBusy}
+              onClick={handleSyncFundNavs}
+              title="Pull latest AMFI EOD NAVs via MFapi into mutual fund price marks"
+            >
+              {syncBusy ? 'Syncing MF NAVs…' : 'Sync MF NAVs'}
+            </button>
+          )}
+
           <button
             type="button"
             className="portfolio-btn portfolio-btn-secondary"
@@ -267,6 +407,15 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
       {state.storageWarning && (
         <div className="portfolio-alert portfolio-alert-warning" role="alert">
           {state.storageWarning}
+        </div>
+      )}
+
+      {demoNotice && (
+        <div
+          className={`portfolio-alert ${demoNotice.ok ? 'portfolio-alert-info' : 'portfolio-alert-warning'}`}
+          role="status"
+        >
+          {demoNotice.message}
         </div>
       )}
 
@@ -363,6 +512,61 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
         </div>
       </div>}
 
+      {/* Stocks vs Mutual Funds Asset Breakdown */}
+      {activeTab !== 'PLAN' && replayed.positions.length > 0 && (
+        <div className="portfolio-allocation-strip" aria-label="Asset class breakdown">
+          <div className="portfolio-allocation-card">
+            <div className="portfolio-allocation-head">
+              <strong>Stocks (NSE / BSE)</strong>
+              <span className="portfolio-asset-pill portfolio-asset-pill--equity">
+                {assetSummary.stocks.activeCount} Active
+                {assetSummary.stocks.closedCount > 0 ? ` · ${assetSummary.stocks.closedCount} Closed` : ''}
+              </span>
+            </div>
+            <div className="portfolio-allocation-stats">
+              <span>Basis: {formatCurrency(assetSummary.stocks.costBasis)}</span>
+              <span>
+                Value:{' '}
+                {assetSummary.stocks.currentValue !== null
+                  ? formatCurrency(assetSummary.stocks.currentValue)
+                  : 'Marks needed'}
+              </span>
+              {assetSummary.stocks.realizedPnL !== 0 && (
+                <span>
+                  Realized: {assetSummary.stocks.realizedPnL >= 0 ? '+' : ''}
+                  {formatCurrency(assetSummary.stocks.realizedPnL)}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="portfolio-allocation-card">
+            <div className="portfolio-allocation-head">
+              <strong>Mutual Funds (AMFI)</strong>
+              <span className="portfolio-asset-pill portfolio-asset-pill--fund">
+                {assetSummary.funds.activeCount} Active
+                {assetSummary.funds.closedCount > 0 ? ` · ${assetSummary.funds.closedCount} Closed` : ''}
+              </span>
+            </div>
+            <div className="portfolio-allocation-stats">
+              <span>Basis: {formatCurrency(assetSummary.funds.costBasis)}</span>
+              <span>
+                Value:{' '}
+                {assetSummary.funds.currentValue !== null
+                  ? formatCurrency(assetSummary.funds.currentValue)
+                  : 'Marks needed'}
+              </span>
+              {assetSummary.funds.realizedPnL !== 0 && (
+                <span>
+                  Realized: {assetSummary.funds.realizedPnL >= 0 ? '+' : ''}
+                  {formatCurrency(assetSummary.funds.realizedPnL)}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Tabs Bar */}
       <div className="portfolio-tabs-bar">
         <button
@@ -399,25 +603,61 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
           {replayed.positions.length === 0 ? (
             <div className="portfolio-empty-state">
               <h4>No holdings yet</h4>
-              <p>Record your first BUY transaction to begin tracking your portfolio.</p>
-              <button
-                type="button"
-                className="portfolio-btn portfolio-btn-primary"
-                onClick={() => {
-                  setEditingTx(null);
-                  setIsTxModalOpen(true);
-                }}
-              >
-                + Record Transaction
-              </button>
+              <p>Record your first BUY transaction (stock or mutual fund) or load the demo sample portfolio.</p>
+              <div className="portfolio-empty-actions">
+                <button
+                  type="button"
+                  className="portfolio-btn portfolio-btn-primary"
+                  onClick={() => {
+                    setEditingTx(null);
+                    setIsTxModalOpen(true);
+                  }}
+                >
+                  + Record Transaction
+                </button>
+                <button
+                  type="button"
+                  className="portfolio-btn portfolio-btn-secondary"
+                  onClick={handleLoadDemoSample}
+                >
+                  Load Demo Sample (Stocks &amp; MF)
+                </button>
+              </div>
             </div>
           ) : (
-            <div className="portfolio-table-container">
+            <>
+              <div className="portfolio-filter-pills" role="group" aria-label="Filter holdings by asset type">
+                <button
+                  type="button"
+                  className={`portfolio-btn btn-xs ${assetFilter === 'ALL' ? 'portfolio-btn-primary' : 'portfolio-btn-secondary'}`}
+                  aria-pressed={assetFilter === 'ALL'}
+                  onClick={() => setAssetFilter('ALL')}
+                >
+                  All ({replayed.positions.length})
+                </button>
+                <button
+                  type="button"
+                  className={`portfolio-btn btn-xs ${assetFilter === 'EQUITY' ? 'portfolio-btn-primary' : 'portfolio-btn-secondary'}`}
+                  aria-pressed={assetFilter === 'EQUITY'}
+                  onClick={() => setAssetFilter('EQUITY')}
+                >
+                  Stocks ({assetSummary.stocks.activeCount + assetSummary.stocks.closedCount})
+                </button>
+                <button
+                  type="button"
+                  className={`portfolio-btn btn-xs ${assetFilter === 'FUND' ? 'portfolio-btn-primary' : 'portfolio-btn-secondary'}`}
+                  aria-pressed={assetFilter === 'FUND'}
+                  onClick={() => setAssetFilter('FUND')}
+                >
+                  Mutual Funds ({assetSummary.funds.activeCount + assetSummary.funds.closedCount})
+                </button>
+              </div>
+              <div className="portfolio-table-container">
               <table className="portfolio-table" aria-label="Holdings table">
                 <thead>
                   <tr>
                     <th>Instrument</th>
-                    <th className="num">Qty</th>
+                    <th className="num">Qty / Units</th>
                     <th className="num">Avg Cost</th>
                     <th className="num">Remaining Basis</th>
                     <th className="num">Manual Mark</th>
@@ -428,30 +668,58 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
                   </tr>
                 </thead>
                 <tbody>
-                  {replayed.positions.map((pos) => {
+                  {filteredPositions.map((pos) => {
                     const isClosed = pos.currentQty === 0;
+                    const isFund = pos.assetType === 'FUND' || pos.exchange === 'FUND';
+                    const displaySubtitle = isFund
+                      ? fundState?.navByCode?.[pos.symbol]?.value?.schemeName ||
+                        DEMO_INSTRUMENT_LABELS[pos.instrumentKey] ||
+                        'AMFI Mutual Fund'
+                      : DEMO_INSTRUMENT_LABELS[pos.instrumentKey] || pos.exchange;
                     return (
                       <tr key={pos.instrumentKey} className={isClosed ? 'row-closed' : ''}>
                         <td>
                           <div className="instrument-cell">
                             <span
-                              className="instrument-key-badge"
-                              onClick={() => onNavigateWorkspace && onNavigateWorkspace('equity', { key: pos.instrumentKey })}
-                              style={{ cursor: onNavigateWorkspace ? 'pointer' : 'default' }}
-                              title={onNavigateWorkspace ? `Open ${pos.instrumentKey} in Equity Research` : pos.instrumentKey}
+                              className={`portfolio-asset-pill ${isFund ? 'portfolio-asset-pill--fund' : 'portfolio-asset-pill--equity'}`}
                             >
-                              {pos.instrumentKey}
+                              {isFund ? 'MF' : 'STOCK'}
                             </span>
+                            {onNavigateWorkspace ? (
+                              <button
+                                type="button"
+                                className="instrument-key-badge instrument-key-badge--btn"
+                                onClick={() =>
+                                  onNavigateWorkspace(isFund ? 'funds' : 'equity', { key: pos.instrumentKey })
+                                }
+                                title={`Open ${pos.instrumentKey} in ${isFund ? 'Mutual Funds' : 'Equity Research'}`}
+                              >
+                                {pos.instrumentKey}
+                              </button>
+                            ) : (
+                              <span className="instrument-key-badge">{pos.instrumentKey}</span>
+                            )}
                             {isClosed && <span className="closed-badge">Closed</span>}
                           </div>
+                          {displaySubtitle && <div className="portfolio-instrument-sub">{displaySubtitle}</div>}
                         </td>
-                        <td className="num font-mono">{pos.currentQty}</td>
+                        <td className="num font-mono">{formatUnits(pos.currentQty, isFund)}</td>
                         <td className="num font-mono">{formatCurrency(pos.averageCost)}</td>
                         <td className="num font-mono">{formatCurrency(pos.remainingCostBasis)}</td>
                         <td className="num">
                           {!isClosed && pos.mark ? (
                             <div className="mark-cell">
                               <span className="font-mono">{formatCurrency(pos.mark.price)}</span>
+                              {['DATED', 'HISTORICAL'].includes(pos.markStatus) && (
+                                <ObservationCadenceBadge
+                                  cadence={
+                                    pos.markStatus === 'DATED' && pos.mark?.date === marketDay
+                                      ? CADENCE_TYPES.EOD
+                                      : CADENCE_TYPES.LAST_TRADED
+                                  }
+                                  compact
+                                />
+                              )}
                               {pos.mark.date && <time className="mark-date" dateTime={pos.mark.date}>{pos.mark.date}</time>}
                               {POSITION_MARK_LABELS[pos.markStatus] && <small>{POSITION_MARK_LABELS[pos.markStatus]}</small>}
                             </div>
@@ -513,6 +781,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       )}
@@ -584,7 +853,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
                         <td>
                           <span className="instrument-key-badge">{tx.instrumentKey}</span>
                         </td>
-                        <td className="num font-mono">{tx.quantity}</td>
+                        <td className="num font-mono">{tx.exchange === 'FUND' ? formatUnits(tx.quantity, true) : tx.quantity}</td>
                         <td className="num font-mono">{Number(tx.price).toFixed(2)}</td>
                         <td className="num font-mono">{Number(tx.fee || 0).toFixed(2)}</td>
                         <td className={`num font-mono ${flow >= 0 ? 'profit' : 'loss'}`}>

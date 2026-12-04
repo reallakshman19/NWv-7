@@ -98,10 +98,12 @@ export function normalizeMarketSettings(source = {}) {
     const custom = Array.isArray(raw.tradingHolidays) ? raw.tradingHolidays : DEFAULT_MARKET_SETTINGS.tradingHolidays;
     // The old built-in list persisted March 4 as Holi. Remove that obsolete
     // default while preserving other valid saved dates and the official calendar.
-    settings.tradingHolidays = [...new Set([
-        ...MARKET_TRADING_HOLIDAY_CALENDAR[2026],
-        ...custom.filter(date => date !== '2026-03-04' && validCalendarDate(date))
-    ])].slice(0, 512);
+    settings.tradingHolidays = Array.isArray(raw.tradingHolidays)
+        ? [...new Set([
+            ...MARKET_TRADING_HOLIDAY_CALENDAR[2026],
+            ...custom.filter(date => date !== '2026-03-04' && validCalendarDate(date))
+        ])].sort().slice(0, 512)
+        : [...DEFAULT_MARKET_SETTINGS.tradingHolidays];
     const customYears = Array.isArray(raw.tradingHolidayYears)
         ? raw.tradingHolidayYears.filter(year => Number.isInteger(year) && year >= 2020 && year <= 2100)
         : DEFAULT_MARKET_SETTINGS.tradingHolidayYears;

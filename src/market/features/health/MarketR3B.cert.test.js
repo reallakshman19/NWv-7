@@ -3,6 +3,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { createSourceReceipt } from '../../contracts/sourceReceipt.js';
 import { macroStore } from '../macro/macroStore.js';
 import { fxClient } from '../macro/fxClient.js';
+import * as currencyApiClient from '../macro/currencyApiClient.js';
 import { fundStore } from '../funds/fundStore.js';
 import { fundClient } from '../funds/fundClient.js';
 import { healthStore } from './healthStore.js';
@@ -64,6 +65,7 @@ describe('Market R3B local provenance integration', () => {
       payload: { base: 'OMR', quote: 'INR', rate: 220, date: observationDay },
       checkedAt: Date.now(), receipt: fxReceipt
     });
+    vi.spyOn(currencyApiClient, 'fetchCurrencyApiRate').mockRejectedValue(new Error('Fallback disabled in isolated test'));
     await macroStore.fetchRate('OMR', 'INR', { force: true });
     let snapshot = healthStore.getSnapshot();
     expect(snapshot.sourceStates.frankfurter.requestStatus).toBe('REQUESTED');
@@ -91,6 +93,7 @@ describe('Market R3B local provenance integration', () => {
         checkedAt: Date.now(), receipt: receiptFor('frankfurter', date)
       })
       .mockRejectedValueOnce(Object.assign(new Error('HTTP 429'), { status: 429 }));
+    vi.spyOn(currencyApiClient, 'fetchCurrencyApiRate').mockRejectedValue(new Error('Fallback disabled in isolated test'));
     await macroStore.fetchRate('OMR', 'INR', { force: true });
     await expect(macroStore.fetchRate('OMR', 'INR', { force: true })).rejects.toThrow();
     const snapshot = healthStore.getSnapshot();

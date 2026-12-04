@@ -2,12 +2,16 @@
  * Public quote views for fixed FX pairs, spot gold, and supported BSE
  * instruments. Each fallback view carries its own provider attribution.
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { fromCanonicalKey } from '../equity/equityModel.js';
 import { getWidgetSymbols } from '../providers/bseCoverage.js';
 import { canAttemptHeadlineEmbed } from '../indices/headlineIndexResolution.js';
 import { SpotGoldQuote } from '../macro/SpotGoldQuote.jsx';
 import { createTradingViewFrameUrl, TRADINGVIEW_FRAME_SANDBOX } from '../providers/tradingViewFrame.js';
+import { checkPriceSourceRequest } from '../../contracts/priceSourceQualification.js';
+import { GOLDPRICE_DEV_SOURCE_ID } from '../../registry/sourceRegistry.js';
+import { useLiveFeedsPreference } from '../../services/liveFeedsPreference.js';
+import { useEmbedFrameLifecycle } from '../../services/useEmbedFrameLifecycle.js';
 
 const WIDGET_SCRIPT_URL = 'https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js';
 const FX_SYMBOLS = [
@@ -33,30 +37,138 @@ const BSE_STOCKS = [
  */
 function QuoteWidget({ title, symbols, sourceUrl }) {
   const height = symbols.length * 60 + 12;
-  const src = createTradingViewFrameUrl(WIDGET_SCRIPT_URL, {
-    width: '100%',
-    height,
-    locale: 'en',
-    colorTheme: 'dark',
-    showChart: false,
-    showTabs: false,
-    showSymbolLogo: false,
-    tabs: [{ title, symbols }],
+  const { liveFeedsEnabled, setLiveFeedsEnabled } = useLiveFeedsPreference();
+  const [attempt, setAttempt] = useState(0);
+  const first = symbols[0];
+  const instrument = first
+    ? { type: first.s.startsWith('OANDA:') ? 'COMMODITY' : first.s.startsWith('FX_IDC:') ? 'FX' : 'INDEX', instrumentId: first.s, displayName: title }
+    : { type: 'INDEX', instrumentId: 'BSE:SENSEX', displayName: title };
+  const sourceId = first?.s.startsWith('OANDA:') ? 'tradingview-commodities' : 'tradingview-bse';
+  const preflight = checkPriceSourceRequest({
+    sourceId,
+    action: 'EMBED',
+    kind: 'HOSTED_VIEW',
+    url: WIDGET_SCRIPT_URL,
+    instrument,
+  });
+  const canRender = liveFeedsEnabled && preflight.allowed;
+  const src = canRender
+    ? createTradingViewFrameUrl(
+        WIDGET_SCRIPT_URL,
+        {
+          width: '100%',
+          height,
+          locale: 'en',
+          colorTheme: 'dark',
+          showChart: false,
+          showTabs: false,
+          showSymbolLogo: false,
+          tabs: [{ title, symbols }],
+        },
+        { reportScriptError: true }
+      )
+    : null;
+  const { frameRef, effectiveFailed, onFrameLoad, onFrameError } = useEmbedFrameLifecycle({
+    active: canRender,
+    embedSrc: src,
+    frameInstanceKey: `tv-quote-${title}-${attempt}`,
   });
 
   return (
     <div className="md3-quote-widget">
-      <iframe
-        title={title + ' from TradingView'}
-        src={src}
-        sandbox={TRADINGVIEW_FRAME_SANDBOX}
-        referrerPolicy="no-referrer"
-        style={{ height }}
-      />
+      {!liveFeedsEnabled ? (
+        <div role="status" className="md3-compact-caption">
+          <span>{title} embed paused (Live Feeds: Off). </span>
+          <button type="button" className="nw-inline-link-btn" onClick={() => setLiveFeedsEnabled(true)}>
+            Enable Live Feeds
+          </button>
+        </div>
+      ) : !preflight.allowed ? (
+        <p role="alert" className="md3-compact-caption">{title} blocked by source qualification.</p>
+      ) : effectiveFailed ? (
+        <div role="alert" className="md3-compact-caption">
+          <span>{title} could not load. </span>
+          <button type="button" className="nw-inline-link-btn" onClick={() => setAttempt((c) => c + 1)}>
+            Retry
+          </button>
+        </div>
+      ) : (
+        <iframe
+          key={attempt}
+          ref={frameRef}
+          title={title + ' from TradingView'}
+          src={src}
+          sandbox={TRADINGVIEW_FRAME_SANDBOX}
+          referrerPolicy="no-referrer"
+          style={{ height }}
+          onLoad={onFrameLoad}
+          onError={onFrameError}
+        />
+      )}
       <a className="md3-quote-source" href={sourceUrl} target="_blank" rel="noopener noreferrer">
         {title} on TradingView ↗
       </a>
     </div>
+  );
+}
+
+function GoldPriceEmbedCard() {
+  const [open, setOpen] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const { liveFeedsEnabled, setLiveFeedsEnabled } = useLiveFeedsPreference();
+  const preflight = checkPriceSourceRequest({
+    sourceId: GOLDPRICE_DEV_SOURCE_ID,
+    action: 'EMBED',
+    kind: 'HOSTED_VIEW',
+    url: GOLDPRICE_WIDGET_URL,
+    instrument: { type: 'COMMODITY', instrumentId: 'COMMODITY:XAU/USD', currency: 'USD', displayName: 'XAU/USD Spot' },
+  });
+  const canRender = open && liveFeedsEnabled && preflight.allowed;
+  const src = canRender ? GOLDPRICE_WIDGET_URL : null;
+  const { frameRef, effectiveFailed, onFrameLoad, onFrameError } = useEmbedFrameLifecycle({
+    active: canRender,
+    embedSrc: src,
+    frameInstanceKey: `goldprice-${attempt}`,
+  });
+
+  return (
+    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>Spot gold on GoldPrice.dev</summary>
+      <div className="md3-quote-widget">
+        {!open ? null : !liveFeedsEnabled ? (
+          <div role="status" className="md3-compact-caption">
+            <span>GoldPrice.dev widget paused (Live Feeds: Off). </span>
+            <button type="button" className="nw-inline-link-btn" onClick={() => setLiveFeedsEnabled(true)}>
+              Enable Live Feeds
+            </button>
+          </div>
+        ) : !preflight.allowed ? (
+          <p role="alert" className="md3-compact-caption">GoldPrice.dev embed blocked by source qualification.</p>
+        ) : effectiveFailed ? (
+          <div role="alert" className="md3-compact-caption">
+            <span>GoldPrice.dev widget could not load. </span>
+            <button type="button" className="nw-inline-link-btn" onClick={() => setAttempt((c) => c + 1)}>
+              Retry
+            </button>
+          </div>
+        ) : (
+          <iframe
+            key={attempt}
+            ref={frameRef}
+            title="XAU/USD spot gold from GoldPrice.dev"
+            src={src}
+            sandbox={TRADINGVIEW_FRAME_SANDBOX}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            style={{ height: 175 }}
+            onLoad={onFrameLoad}
+            onError={onFrameError}
+          />
+        )}
+        <a className="md3-quote-source" href="https://goldprice.dev/widgets/gold-price"
+          target="_blank" rel="noopener noreferrer">GoldPrice.dev ↗</a>
+      </div>
+    </details>
   );
 }
 
@@ -90,15 +202,7 @@ export function CurrencyAndGoldQuotes() {
         <div className="md3-quote-panel">
           <QuoteWidget title="OANDA spot gold" symbols={OANDA_GOLD}
             sourceUrl="https://www.tradingview.com/symbols/XAUUSD/?exchange=OANDA" />
-          <details>
-            <summary>Spot gold on GoldPrice.dev</summary>
-            <div className="md3-quote-widget">
-              <iframe title="XAU/USD spot gold from GoldPrice.dev" src={GOLDPRICE_WIDGET_URL}
-                loading="lazy" referrerPolicy="no-referrer" style={{ height: 175 }} />
-              <a className="md3-quote-source" href="https://goldprice.dev/widgets/gold-price"
-                target="_blank" rel="noopener noreferrer">GoldPrice.dev ↗</a>
-            </div>
-          </details>
+          <GoldPriceEmbedCard />
           <div className="md3-link-grid" aria-label="Other spot gold sources">
             <a href="https://goldbroker.com/charts/gold-price" target="_blank" rel="noopener noreferrer">GoldBroker ↗</a>
             <a href="https://www.bullionvault.com/gold-price-chart.do" target="_blank" rel="noopener noreferrer">BullionVault ↗</a>

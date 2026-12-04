@@ -104,22 +104,77 @@
 .fund-search-bar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
-  position: relative;
   margin-bottom: 1rem;
+}
+
+.fund-search-input-wrap {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
 }
 
 .fund-search-input {
   width: 100%;
   font-size: 1rem;
-  padding: 0.65rem 0.9rem;
+  padding: 0.65rem 5.5rem 0.65rem 0.9rem;
+}
+
+.fund-search-submit-btn {
+  flex-shrink: 0;
 }
 
 .search-spinner {
   position: absolute;
-  right: 1rem;
+  right: 0.85rem;
   font-size: 0.8rem;
   color: #58a6ff;
+  pointer-events: none;
+}
+
+.fund-search-error-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.fund-search-suggestions-panel {
+  margin-top: 1rem;
+}
+
+.fund-search-suggestions-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.fund-search-suggestions-hint {
+  font-size: 0.78rem;
+  color: #8b949e;
+}
+
+.fund-origin-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.72rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid #30363d;
+  color: #8b949e;
+  white-space: nowrap;
+}
+
+.fund-origin-badge--saved {
+  border-color: rgba(46, 160, 67, 0.45);
+  color: #3fb950;
 }
 
 /* Research Header Card */
@@ -571,5 +626,8 @@
   }
   .fund-featured {
     align-items: flex-start;
+  }
+  .fund-search-submit-btn {
+    width: 100%;
   }
 }

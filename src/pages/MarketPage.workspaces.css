@@ -1,4 +1,9 @@
 .market-workspace { padding: 0; min-width: 0; color: var(--text-primary); }
+@media (min-width: 768px) {
+  .app-shell:has(#market-workspace, .market-today) {
+    max-width: 100%;
+  }
+}
 .market-workspace__header { padding: 16px clamp(12px,2vw,28px) 0; background: var(--bg-secondary); }
 .market-workspace__title { display: flex; align-items: flex-start; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; }
 .market-workspace h1 { font-size: 1.55rem; margin: 0; }

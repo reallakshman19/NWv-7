@@ -17,21 +17,24 @@ describe('Market fallback coverage', () => {
   it('shows automatic delivery counts and identifies recovery paths without polling providers', () => {
     const fetch = vi.spyOn(globalThis, 'fetch');
     render(<HealthPanel />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Fallback Coverage' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Source Coverage' }));
 
-    const table = within(screen.getByRole('table', { name: 'Market fallback coverage' }));
+    const table = within(screen.getByRole('table', { name: 'Market source coverage' }));
     const row = (name) => within(table.getByRole('row', { name }));
     for (const pair of ['USD/INR', 'EUR/INR', 'GBP/INR']) {
-      const latest = row(new RegExp(`${pair}.*Daily reference.*2 / 3`));
-      expect(latest.getByText('Shared ECB fixing')).toBeTruthy();
-      expect(latest.getByText('Frankfurter → European Central Bank → AllRatesToday')).toBeTruthy();
+      const latest = row(new RegExp(`^${pair}Daily referenceEOD 2 / 3`));
+      expect(latest.getByText('Shared ECB reference fixing')).toBeTruthy();
+      expect(latest.getByText(/Frankfurter \/latest \(ECB\) → ECB SDMX Data API → AllRatesToday Mirror/)).toBeTruthy();
     }
     expect(row(/USD\/INR.*Daily reference history/).getByText('1 / 3')).toBeTruthy();
-    expect(row(/OMR\/INR.*Daily reference/).getByText('0 / 3')).toBeTruthy();
-    expect(row(/OMR\/INR.*Daily reference/).getByText('Frankfurter on request')).toBeTruthy();
-    expect(row(/BSE indices and equities/).getByText('0 / 3')).toBeTruthy();
-    expect(row(/XAU\/USD.*Indicative/).getByText(/OANDA and GoldPrice.dev/)).toBeTruthy();
-    expect(row(/Mutual fund NAV/).getByText('AMFI-published NAV')).toBeTruthy();
+    expect(row(/USD\/INR.*Daily reference history/).queryByText(/AllRatesToday Mirror history/)).toBeNull();
+    expect(row(/OMR\/INR.*Daily reference and history/).getByText('1 / 3')).toBeTruthy();
+    expect(row(/OMR\/INR.*Daily reference and history/).getByText(/Currency API \(Pages CDN primary \/ jsDelivr mirror\)/)).toBeTruthy();
+    expect(row(/NSE indices and equities/).getByText('0 / 3')).toBeTruthy();
+    expect(row(/Global indices/).getByText('0 / 3')).toBeTruthy();
+    expect(row(/Precious metals \(XAU \/ XAG\)/).getByText('0 / 3')).toBeTruthy();
+    expect(row(/Mutual fund NAV/).getByText('1 / 3')).toBeTruthy();
+    expect(row(/IPO, NFO and market calendar/).getByText('0 / 3')).toBeTruthy();
     const economy = row(/Economy news/);
     expect(economy.getByText('1 / 3')).toBeTruthy();
     expect(economy.getByText('Shared PIB release publisher')).toBeTruthy();

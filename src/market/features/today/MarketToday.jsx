@@ -1,17 +1,34 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { FiActivity, FiArrowRight, FiCalendar, FiLayers, FiList, FiX } from 'react-icons/fi';
+import {
+  FiActivity,
+  FiArrowRight,
+  FiCalendar,
+  FiLayers,
+  FiList,
+  FiRadio,
+  FiTrendingUp,
+  FiX,
+} from 'react-icons/fi';
 import { fromCanonicalKey } from '../equity/equityModel.js';
 import { useWatchlist } from '../equity/watchlistStore.js';
 import { useEventsStore } from '../events/eventsStore.js';
 import { FxReferenceCredit } from '../macro/FxReferenceCredit.jsx';
 import { useMacroStore } from '../macro/macroStore.js';
+import { SpotMetalsPanel } from '../macro/SpotMetalsPanel.jsx';
+import { useCommoditiesStore } from '../macro/commoditiesClient.js';
+import { useFundStore } from '../funds/fundStore.js';
+import { describeFundNav } from '../../contracts/observationDisplay.js';
 import { usePortfolioStore } from '../portfolio/portfolioStore.js';
 import { replayPortfolio } from '../portfolio/portfolioAccounting.js';
 import { selectTrackedQuoteDisplay } from '../../contracts/observationDisplay.js';
 import { formatMarketTimestamp } from '../../../utils/marketSession.js';
+import { CADENCE_TYPES } from '../../services/fallbackChain.js';
+import { useLiveFeedsPreference } from '../../services/liveFeedsPreference.js';
+import { ObservationCadenceBadge } from '../../components/ObservationCadenceBadge.jsx';
 import { selectTodayEvents, selectTodayFx, todayHistoryPoints } from './todayModel.js';
 import { MarketTrendChart } from './MarketTrendChart.jsx';
 import { MarketPulse } from './MarketPulse.jsx';
+import '../../components/marketBento.css';
 import './marketToday.css';
 
 const HISTORY_DAYS = 30;
@@ -19,15 +36,30 @@ const compactRate = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, m
 const formatRate = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
 function Action({ children, ...props }) {
-  return <button type="button" className="mt-action" {...props}>{children} <FiArrowRight aria-hidden="true" /></button>;
+  return (
+    <button type="button" className="mt-action" {...props}>
+      {children} <FiArrowRight aria-hidden="true" />
+    </button>
+  );
 }
 
-function Panel({ icon: Icon, title, action, children }) {
+function Panel({ icon: Icon, title, badge = null, action, children, className = '' }) {
   const id = useId();
-  return <section className="mt-panel" aria-labelledby={id}>
-    <div className="mt-panel-head"><h2 id={id}>{React.createElement(Icon, { 'aria-hidden': true })} {title}</h2>{action}</div>
-    {children}
-  </section>;
+
+  return (
+    <section className={`mt-panel ${className}`.trim()} aria-labelledby={id}>
+      <div className="mt-panel-head">
+        <div className="nw-deck__title-row">
+          <h2 id={id}>
+            {React.createElement(Icon, { 'aria-hidden': true })} {title}
+          </h2>
+          {badge}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
 }
 
 function Detail({ title, onClose, children }) {
@@ -37,27 +69,51 @@ function Detail({ title, onClose, children }) {
     const node = dialog.current;
     const opener = document.activeElement;
     node.showModal();
+
     return () => {
       if (node.open) node.close();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
     };
   }, []);
-  return <dialog ref={dialog} className="mt-detail" aria-labelledby={headingId}
-    onCancel={event => { event.preventDefault(); onClose(); }}>
-    <div className="mt-panel-head"><h2 id={headingId}>{title}</h2>
-      <button type="button" className="mt-close" aria-label="Close details" onClick={onClose}><FiX aria-hidden="true" /></button>
-    </div>
-    {children}
-  </dialog>;
+
+  return (
+    <dialog
+      ref={dialog}
+      className="mt-detail"
+      aria-labelledby={headingId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+    >
+      <div className="mt-panel-head">
+        <h2 id={headingId}>{title}</h2>
+        <button type="button" className="mt-close" aria-label="Close details" onClick={onClose}>
+          <FiX aria-hidden="true" />
+        </button>
+      </div>
+      {children}
+    </dialog>
+  );
 }
 
 function Quote({ quote, compact = false }) {
-  return <>
-    <strong className="mt-quote-value">{quote.rate ? (compact ? compactRate : formatRate).format(quote.rate.rate) : '—'}</strong>
-    <span className="mt-quote-meta">{quote.status}
-      {quote.date && <>{!quote.rate ? ' since ' : ' · '}<time dateTime={quote.date}>{quote.date}</time></>}
-    </span>
-  </>;
+  return (
+    <>
+      <strong className="mt-quote-value nw-num-mono">
+        {quote.rate ? (compact ? compactRate : formatRate).format(quote.rate.rate) : '—'}
+      </strong>
+      <span className="mt-quote-meta">
+        {quote.status}
+        {quote.date && (
+          <>
+            {!quote.rate ? ' since ' : ' · '}
+            <time dateTime={quote.date}>{quote.date}</time>
+          </>
+        )}
+      </span>
+    </>
+  );
 }
 
 function FxTrend({ state, actions }) {
@@ -79,116 +135,396 @@ function FxTrend({ state, actions }) {
       pending.current = false;
     }
   };
-  return <>
-    {canPlot ? <MarketTrendChart points={points.map(point => ({ date: point.date, value: point.rate }))}
-      label="USD to INR" seriesLabel="daily reference points" formatValue={value => formatRate.format(value)}
-      tableLabel="View exact rates" unit="INR per USD">
-      {points.length} daily reference points, not intraday prices. <FxReferenceCredit rate={{ deliverySource: source }} history />
-    </MarketTrendChart> :
-      <div className="mt-chart-empty">
-        <FiActivity aria-hidden="true" />
-        <p role="status">{{
-          idle: 'Load dated reference rates to see the last 30 days.',
-          loading: 'Loading USD/INR history…',
-          failed: 'USD/INR history could not be loaded.',
-          insufficient: 'Not enough dated observations to draw a chart.',
-          done: 'History has no verified source to display.'
-        }[load]}</p>
-        <button type="button" className="mt-button" disabled={load === 'loading'} onClick={requestHistory}>
-          {load === 'failed' || load === 'insufficient' ? 'Retry history' : 'Load 30-day history'}
-        </button>
-      </div>}
-  </>;
+
+  return (
+    <>
+      {canPlot ? (
+        <MarketTrendChart
+          points={points.map((point) => ({ date: point.date, value: point.rate }))}
+          label="USD to INR"
+          seriesLabel="daily reference points"
+          formatValue={(value) => formatRate.format(value)}
+          tableLabel="View exact rates"
+          unit="INR per USD"
+        >
+          {points.length} daily reference points, not intraday prices.{' '}
+          <FxReferenceCredit rate={{ deliverySource: source }} history />
+        </MarketTrendChart>
+      ) : (
+        <div className="mt-chart-empty">
+          <FiActivity aria-hidden="true" />
+          <p role="status">
+            {
+              {
+                idle: 'Load dated reference rates to see the last 30 days.',
+                loading: 'Loading USD/INR history…',
+                failed: 'USD/INR history could not be loaded.',
+                insufficient: 'Not enough dated observations to draw a chart.',
+                done: 'History has no verified source to display.',
+              }[load]
+            }
+          </p>
+          <button
+            type="button"
+            className="mt-button"
+            disabled={load === 'loading'}
+            onClick={requestHistory}
+          >
+            {load === 'failed' || load === 'insufficient' ? 'Retry history' : 'Load 30-day history'}
+          </button>
+        </div>
+      )}
+    </>
+  );
 }
 
 export default function MarketToday({ data, error, loading, onNavigate, navigation }) {
   const { state: macro, actions } = useMacroStore();
+  const { state: funds, actions: fundActions } = useFundStore();
   const { keys } = useWatchlist();
   const { state: events } = useEventsStore();
   const { state: portfolio } = usePortfolioStore();
+  const { state: metalsState } = useCommoditiesStore();
+  const { liveFeedsEnabled, toggleLiveFeeds } = useLiveFeedsPreference();
   const [detail, setDetail] = useState(null);
-  const firstHeading = useRef(null);
-  useEffect(() => firstHeading.current.focus({ preventScroll: true }), []);
+  const hydratedFundsRef = useRef(false);
+
+  useEffect(() => {
+    if (!liveFeedsEnabled || hydratedFundsRef.current) return;
+    hydratedFundsRef.current = true;
+    void fundActions.hydrateSavedFunds().catch(() => {});
+  }, [liveFeedsEnabled, fundActions]);
+
   const rates = selectTodayFx(macro.ratesByPair);
-  const quote = rates.find(item => item.id === detail);
+  const quote = rates.find((item) => item.id === detail);
   const marketEvents = selectTodayEvents(events.events);
-  const active = portfolio.portfolios.find(item => item.id === portfolio.activePortfolioId);
-  // Count positions without consulting marks: the dashboard does not vouch for their valuation.
+  const active = portfolio.portfolios.find((item) => item.id === portfolio.activePortfolioId);
   const ledger = replayPortfolio(active?.transactions || []);
   const quotes = selectTrackedQuoteDisplay(data);
   const saved = keys.map(fromCanonicalKey).filter(Boolean);
   const symbol = detail?.startsWith('equity:') ? detail.slice(7) : null;
   const equity = symbol ? quotes.get(symbol) : null;
+  const savedFunds = funds.savedCodes || [];
 
-  return <div className="page-container market-today" id="market-workspace">
-    <header className="mt-header">
-      <div><span className="mt-kicker">MARKET DESK</span>
-        <h1 ref={firstHeading} tabIndex={-1}>Market Today</h1>
-        <p>Daily market references, your watchlist, and what’s ahead.</p>
+  const fxCadence = (item) => {
+    if (!item?.rate) return CADENCE_TYPES.UNAVAILABLE;
+    if (item.retained || item.historical || item.rate.pegDerived || item.rate.stale) {
+      return CADENCE_TYPES.LAST_TRADED;
+    }
+    return CADENCE_TYPES.EOD;
+  };
+
+  const xauCadence = metalsState.quotes?.XAU?.cadence;
+  const xagCadence = metalsState.quotes?.XAG?.cadence;
+  const metalsHeaderCadence =
+    xauCadence === CADENCE_TYPES.LIVE || xagCadence === CADENCE_TYPES.LIVE
+      ? CADENCE_TYPES.LIVE
+      : xauCadence === CADENCE_TYPES.LAST_TRADED || xagCadence === CADENCE_TYPES.LAST_TRADED
+        ? CADENCE_TYPES.LAST_TRADED
+        : CADENCE_TYPES.UNAVAILABLE;
+
+  const fundCadences = savedFunds.map((code) => {
+    const navState = funds.navByCode[code];
+    const nav = fundActions.newestKnownNav(code);
+    const obs = describeFundNav(code, nav, navState?.status);
+    if (obs.value === null) return CADENCE_TYPES.UNAVAILABLE;
+    return obs.retained ? CADENCE_TYPES.LAST_TRADED : CADENCE_TYPES.EOD;
+  });
+  const fundsHeaderCadence = !savedFunds.length
+    ? null
+    : fundCadences.includes(CADENCE_TYPES.EOD)
+      ? CADENCE_TYPES.EOD
+      : fundCadences.includes(CADENCE_TYPES.LAST_TRADED)
+        ? CADENCE_TYPES.LAST_TRADED
+        : CADENCE_TYPES.UNAVAILABLE;
+
+  return (
+    <div className="page-container market-today" id="market-workspace">
+      <header className="mt-header">
+        <div>
+          <span className="mt-kicker">NWv7 MARKET DESK · MULTI-SOURCE TELEMETRY</span>
+          <h1 tabIndex={-1}>
+            Market Today
+          </h1>
+          <p>Live bullion &amp; FX references, saved funds, watchlist, and 3-tier market sources.</p>
+        </div>
+        <div className="mt-header-actions">
+          <button
+            type="button"
+            className="nw-live-toggle"
+            aria-pressed={liveFeedsEnabled}
+            onClick={toggleLiveFeeds}
+            title="Allow provider-hosted live widgets across Market subpages (saved locally)"
+          >
+            <FiRadio aria-hidden="true" />
+            <span>Live Feeds: {liveFeedsEnabled ? 'On' : 'Off'}</span>
+          </button>
+          <button type="button" className="mt-button" onClick={() => setDetail('status')}>
+            Data status
+          </button>
+        </div>
+      </header>
+
+      <div className="nw-telemetry-bar" role="region" aria-label="Telemetry legend">
+        <div className="nw-telemetry-bar__group">
+          <span className="nw-session-pill">IST Desk · Multi-Source Resilience</span>
+          <ObservationCadenceBadge cadence={CADENCE_TYPES.LIVE} compact pulse={false} />
+          <ObservationCadenceBadge cadence={CADENCE_TYPES.EOD} compact />
+          <ObservationCadenceBadge cadence={CADENCE_TYPES.LAST_TRADED} compact />
+        </div>
+        <div className="nw-telemetry-bar__group">
+          <button type="button" className="nw-inline-link-btn" onClick={() => onNavigate('health')}>
+            Source Coverage &amp; Health →
+          </button>
+        </div>
       </div>
-      <div className="mt-header-actions">
-        <button type="button" className="mt-button" onClick={() => setDetail('status')}>Data status</button>
-      </div>
-    </header>
-    {navigation}
-    <main id="market-overview-content" tabIndex={-1}>
-      <MarketPulse onNavigate={onNavigate} fxTrend={<FxTrend state={macro} actions={actions} />}
-        currencies={rates.map(item => <button type="button" className="mt-quote" key={item.id}
-          onClick={() => setDetail(item.id)}>
-          <span>{item.id}</span><Quote quote={item} compact />
-        </button>)} />
-      <div className="mt-split mt-equal">
-        <Panel title="Watchlist" icon={FiList} action={<Action onClick={() => onNavigate('equity')}>Manage</Action>}>
-          {saved.length ? <ul className="mt-rows">{saved.slice(0, 5).map(ticker => {
-            const row = quotes.get(ticker);
-            return <li key={ticker}><button type="button" className="mt-row" onClick={() => setDetail('equity:' + ticker)}>
-              <span><strong>{ticker}</strong><small>NSE</small></span>
-              <span>{row ? '₹' + formatRate.format(row.value) : 'Quote unavailable'}
-                {row && <small>{row.status} · <time dateTime={row.observedAt}>{formatMarketTimestamp(row.observedAt)}</time></small>}</span>
-            </button></li>;
-          })}</ul> : <p className="mt-empty">No saved stocks. Add symbols in Watchlist to see them here.</p>}
-          {saved.length > 5 && <p className="mt-note">Showing 5 of {saved.length} saved symbols.</p>}
+
+      {navigation}
+
+      <main id="market-overview-content" tabIndex={-1}>
+        <MarketPulse
+          onNavigate={onNavigate}
+          fxTrend={<FxTrend state={macro} actions={actions} />}
+          currencies={rates.map((item) => (
+            <button type="button" className="mt-quote" key={item.id} onClick={() => setDetail(item.id)}>
+              <div className="nw-metal-card__top">
+                <span>{item.id}</span>
+                <ObservationCadenceBadge cadence={fxCadence(item)} compact />
+              </div>
+              <Quote quote={item} compact />
+            </button>
+          ))}
+        />
+
+        {/* Precious Metals & Commodities (Auto-Loaded Gold API + 3 Fallbacks) */}
+        <Panel
+          title="Precious metals & commodities"
+          icon={FiTrendingUp}
+          badge={
+            <ObservationCadenceBadge
+              cadence={metalsHeaderCadence}
+              compact
+              sourceLabel={metalsHeaderCadence === CADENCE_TYPES.LIVE ? 'Gold API' : 'Gold API · Spot / Cached'}
+            />
+          }
+          action={<Action onClick={() => onNavigate('currency-macro')}>All metals &amp; FX</Action>}
+        >
+          <SpotMetalsPanel compact />
         </Panel>
-        <Panel title="Portfolio" icon={FiLayers} action={<Action onClick={() => onNavigate('portfolio')}>Open ledger</Action>}>
-          <p className="mt-empty">{ledger.hasInvalidLedger ? 'Some transactions need review before valuing this portfolio.'
-            : ledger.activeHoldingsCount ? `${ledger.activeHoldingsCount} open positions in your local ledger. No current valuation shown here.`
-              : 'No open positions in your local ledger.'}</p>
-        </Panel>
-      </div>
-      <Panel title="What’s ahead" icon={FiCalendar} action={<Action onClick={() => onNavigate('ipo-events')}>Calendar</Action>}>
-        {marketEvents.length ? <ul className="mt-rows">{marketEvents.map(event => <li className="mt-event" key={event.id}>
-          <span><time dateTime={event.startDate}>{event.startDate}</time>
-            {event.endDate && event.endDate !== event.startDate && <> to <time dateTime={event.endDate}>{event.endDate}</time></>}
-          </span><span><strong>{event.title}</strong><small>{event.authority} · IST</small></span>
-        </li>)}</ul> : <p className="mt-empty">No upcoming events with a confirmed date in this calendar.</p>}
-      </Panel>
-    </main>
-    {detail && <Detail title={quote?.id || (symbol ? `${symbol} · NSE` : 'Market data status')} onClose={() => setDetail(null)}>
-      {quote ? <div className="mt-detail-body">
-        <Quote quote={quote} />
-        {quote.observed && <p><FxReferenceCredit rate={quote.observed} />{quote.retained && ' · Retained reference'}</p>}
-        {quote.rate?.pegDerived && <p>Uses the USD/INR daily reference and the OMR/USD peg. Not a direct OMR/INR quote.</p>}
-        <button type="button" className="mt-button" disabled={macro.ratesByPair[quote.id]?.status === 'loading'}
-          onClick={() => actions.fetchRate(quote.base, 'INR', { force: true }).catch(() => {})}>
-          {macro.ratesByPair[quote.id]?.status === 'loading' ? 'Checking…' : 'Check this rate'}
-        </button>
-        {quote.error && <p role="status">{quote.usePeg
-          ? 'Direct reference check failed. The peg estimate retains its original date.'
-          : 'The last check failed. Any displayed rate retains its original date.'}</p>}
-      </div> : symbol ? <div className="mt-detail-body">
-        {equity ? <p>₹{formatRate.format(equity.value)} · {equity.source || 'Source not provided'}
-          <br />{equity.status} · As of <time dateTime={equity.observedAt}>{formatMarketTimestamp(equity.observedAt)}</time></p> : <p>No qualified NSE quote for this saved symbol.</p>}
-        <Action onClick={() => onNavigate('equity')}>Open Watchlist</Action>
-      </div> : <div className="mt-detail-body">
-        {loading && <p role="status">Checking the market publication…</p>}
-        {error && <p role="status">The market publication could not be checked. Currency references are dated separately.</p>}
-        <p>Currency cards show dates from their own sources, not a single dashboard timestamp.</p>
-        <ul className="mt-rows">{rates.map(item => <li className="mt-event" key={item.id}>
-          <strong>{item.id}</strong> <span>{item.status}{item.date ? ' · ' + item.date : ''}</span>
-        </li>)}</ul>
-        <Action onClick={() => onNavigate('health')}>Open full source health</Action>
-      </div>}
-    </Detail>}
-    <footer className="mt-note">Reference data only. Source times and availability differ by instrument.</footer>
-  </div>;
+
+        <div className="mt-split mt-equal">
+          <Panel title="Watchlist" icon={FiList} action={<Action onClick={() => onNavigate('equity')}>Manage</Action>}>
+            {saved.length ? (
+              <ul className="mt-rows">
+                {saved.slice(0, 5).map((ticker) => {
+                  const row = quotes.get(ticker);
+
+                  return (
+                    <li key={ticker}>
+                      <button type="button" className="mt-row" onClick={() => setDetail('equity:' + ticker)}>
+                        <span>
+                          <strong>{ticker}</strong>
+                          <small>NSE · Verified sources in Equity</small>
+                        </span>
+                        <span>
+                          {row ? '₹' + formatRate.format(row.value) : 'Quote unavailable'}
+                          {row && (
+                            <small>
+                              {row.status} · <time dateTime={row.observedAt}>{formatMarketTimestamp(row.observedAt)}</time>
+                            </small>
+                          )}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="mt-empty">No saved stocks. Add symbols in Watchlist to see them here.</p>
+            )}
+            {saved.length > 5 && <p className="mt-note">Showing 5 of {saved.length} saved symbols.</p>}
+          </Panel>
+
+          <Panel
+            title="Mutual funds"
+            icon={FiTrendingUp}
+            badge={
+              fundsHeaderCadence ? (
+                <ObservationCadenceBadge
+                  cadence={fundsHeaderCadence}
+                  compact
+                  sourceLabel={fundsHeaderCadence === CADENCE_TYPES.UNAVAILABLE ? undefined : 'MFapi'}
+                />
+              ) : null
+            }
+            action={<Action onClick={() => onNavigate('funds')}>Open funds</Action>}
+          >
+            {savedFunds.length ? (
+              <ul className="mt-rows">
+                {savedFunds.slice(0, 4).map((code) => {
+                  const navState = funds.navByCode[code];
+                  const nav = fundActions.newestKnownNav(code);
+                  const obs = describeFundNav(code, nav, navState?.status);
+                  const cadence = obs.value !== null
+                    ? (obs.retained ? CADENCE_TYPES.LAST_TRADED : CADENCE_TYPES.EOD)
+                    : CADENCE_TYPES.UNAVAILABLE;
+
+                  return (
+                    <li key={code}>
+                      <button type="button" className="mt-row" onClick={() => onNavigate('funds')}>
+                        <span>
+                          <strong>{nav?.schemeName || `Scheme ${code}`}</strong>
+                          <small>AMFI #{code}</small>
+                        </span>
+                        <span>
+                          {obs.value !== null
+                            ? '₹' + obs.value.toLocaleString('en-IN', { maximumFractionDigits: 4 })
+                            : !liveFeedsEnabled && navState?.status !== 'loading'
+                              ? 'Live Feeds Off'
+                              : 'Checking…'}
+                          <small>
+                            <ObservationCadenceBadge cadence={cadence} compact />
+                            {obs.date ? <> · <time dateTime={obs.date}>{obs.date}</time></> : null}
+                          </small>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="mt-empty">No saved mutual funds. Search AMFI schemes in Funds to track NAVs here.</p>
+            )}
+          </Panel>
+        </div>
+
+        <div className="mt-split mt-equal">
+          <Panel
+            title="Portfolio"
+            icon={FiLayers}
+            badge={
+              ledger.activeHoldingsCount > 0 && !ledger.hasInvalidLedger ? (
+                <ObservationCadenceBadge cadence={CADENCE_TYPES.LAST_TRADED} compact />
+              ) : null
+            }
+            action={<Action onClick={() => onNavigate('portfolio')}>Open ledger</Action>}
+          >
+            <p className="mt-empty">
+              {ledger.hasInvalidLedger
+                ? 'Some transactions need review before valuing this portfolio.'
+                : ledger.activeHoldingsCount
+                  ? `${ledger.activeHoldingsCount} open positions in your local ledger. No current valuation shown here.`
+                  : 'No open positions in your local ledger.'}
+            </p>
+          </Panel>
+
+          <Panel
+            title="What’s ahead"
+            icon={FiCalendar}
+            action={<Action onClick={() => onNavigate('ipo-events')}>IPO &amp; calendar</Action>}
+          >
+            {marketEvents.length ? (
+              <ul className="mt-rows">
+                {marketEvents.map((event) => (
+                  <li className="mt-event" key={event.id}>
+                    <span>
+                      <time dateTime={event.startDate}>{event.startDate}</time>
+                      {event.endDate && event.endDate !== event.startDate && (
+                        <>
+                          {' '}
+                          to <time dateTime={event.endDate}>{event.endDate}</time>
+                        </>
+                      )}
+                    </span>
+                    <span>
+                      <strong>{event.title}</strong>
+                      <small>{event.authority} · IST</small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-empty">No upcoming events with a confirmed date in this calendar.</p>
+            )}
+          </Panel>
+        </div>
+      </main>
+
+      {detail && (
+        <Detail
+          title={quote?.id || (symbol ? `${symbol} · NSE` : 'Market data status')}
+          onClose={() => setDetail(null)}
+        >
+          {quote ? (
+            <div className="mt-detail-body">
+              <ObservationCadenceBadge
+                cadence={fxCadence(quote)}
+                observedAt={quote.date}
+                sourceLabel={quote.observed?.deliverySource || 'ECB/Frankfurter'}
+              />
+              <Quote quote={quote} />
+              {quote.observed && (
+                <p>
+                  <FxReferenceCredit rate={quote.observed} />
+                  {quote.retained && ' · Retained reference'}
+                </p>
+              )}
+              {quote.rate?.pegDerived && (
+                <p>Uses the USD/INR daily reference and the OMR/USD peg. Not a direct OMR/INR quote.</p>
+              )}
+              <button
+                type="button"
+                className="mt-button"
+                disabled={macro.ratesByPair[quote.id]?.status === 'loading'}
+                onClick={() => actions.fetchRate(quote.base, 'INR', { force: true }).catch(() => {})}
+              >
+                {macro.ratesByPair[quote.id]?.status === 'loading' ? 'Checking…' : 'Check this rate'}
+              </button>
+              {quote.error && (
+                <p role="status">
+                  {quote.usePeg
+                    ? 'Direct reference check failed. The peg estimate retains its original date.'
+                    : 'The last check failed. Any displayed rate retains its original date.'}
+                </p>
+              )}
+            </div>
+          ) : symbol ? (
+            <div className="mt-detail-body">
+              {equity ? (
+                <p>
+                  ₹{formatRate.format(equity.value)} · {equity.source || 'Source not provided'}
+                  <br />
+                  {equity.status} · As of <time dateTime={equity.observedAt}>{formatMarketTimestamp(equity.observedAt)}</time>
+                </p>
+              ) : (
+                <p>No qualified NSE quote for this saved symbol.</p>
+              )}
+              <Action onClick={() => onNavigate('equity')}>Open Watchlist &amp; Sources</Action>
+            </div>
+          ) : (
+            <div className="mt-detail-body">
+              {loading && <p role="status">Checking the market publication…</p>}
+              {error && (
+                <p role="status">The market publication could not be checked. Currency references are dated separately.</p>
+              )}
+              <p>Currency cards show dates from their own sources, not a single dashboard timestamp.</p>
+              <ul className="mt-rows">
+                {rates.map((item) => (
+                  <li className="mt-event" key={item.id}>
+                    <strong>{item.id}</strong>{' '}
+                    <span>
+                      {item.status}
+                      {item.date ? ' · ' + item.date : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <Action onClick={() => onNavigate('health')}>Open full source health</Action>
+            </div>
+          )}
+        </Detail>
+      )}
+      <footer className="mt-note">Reference data only. Source times and availability differ by instrument.</footer>
+    </div>
+  );
 }

@@ -11,6 +11,8 @@ import {
   FundSipModal,
   fundStore
 } from './index.js';
+import { fundClient } from './fundClient.js';
+import { FundQuickSearch } from '../overview/FundQuickSearch.jsx';
 
 afterEach(() => {
   cleanup();
@@ -313,6 +315,128 @@ describe('WP-05 Funds Vitest Certification Suite', () => {
       fireEvent.click(exportCsvBtn);
 
       expect(window.URL.createObjectURL).toHaveBeenCalledTimes(2);
+    });
+
+    it('renders latest observation in the 14d Window NAV tier using historyCache.observations', async () => {
+      fundStore.saveFund('119551');
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+        if (String(url).includes('api.mfapi.in/mf/119551')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              meta: {
+                fund_house: 'Tata Mutual Fund',
+                scheme_type: 'Open Ended Schemes',
+                scheme_category: 'Sectoral/ Thematic',
+                scheme_code: 119551,
+                scheme_name: 'Tata Digital India Fund Direct Plan - Growth',
+              },
+              data: [
+                { date: '21-11-2024', nav: '45.5000' },
+                { date: '20-11-2024', nav: '45.1000' },
+              ],
+              status: 'SUCCESS',
+            }),
+          };
+        }
+        return { ok: false, status: 404 };
+      });
+
+      render(<FundsPanel initialCode="119551" />);
+      await waitFor(() => {
+        expect(screen.getByText('Tata Digital India Fund Direct Plan - Growth')).toBeTruthy();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /My Saved Funds/i }));
+      fireEvent.click(screen.getByRole('button', { name: /14d Window NAV/i }));
+      expect(screen.getByText(/Latest window observation: ₹45\.5 \(2024-11-21\)\./)).toBeTruthy();
+    });
+
+    it('rejects hanging fundClient.searchFunds requests with TimeoutError', async () => {
+      const hangingFetch = (_url, { signal }) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => {
+            reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+          });
+        });
+
+      await expect(
+        fundClient.searchFunds('hdfc', { fetchImpl: hangingFetch, timeoutMs: 25 })
+      ).rejects.toMatchObject({
+        name: 'TimeoutError',
+        message: expect.stringMatching(/MFapi search timed out/i),
+      });
+    });
+
+    it('shows instant local fund suggestions while typing and offers Retry Search on MFapi timeout', async () => {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+        if (String(url).includes('api.mfapi.in/mf/search')) {
+          throw Object.assign(new Error('Market source deadline exceeded'), { name: 'TimeoutError' });
+        }
+        return { ok: false, status: 404 };
+      });
+
+      render(<FundsPanel />);
+      fireEvent.click(screen.getByRole('button', { name: /Find a Fund/i }));
+
+      const searchInput = screen.getByPlaceholderText(/Search scheme name or fund house/i);
+      fireEvent.change(searchInput, { target: { value: 'hdfc' } });
+
+      // Instant starter directory match appears immediately without waiting for MFapi
+      expect(screen.getByText(/HDFC Mid Cap Fund - Direct Plan - Growth Option/i)).toBeTruthy();
+
+      await waitFor(() => {
+        expect(screen.getByRole('alert').textContent).toMatch(/MFapi search timed out/i);
+        expect(screen.getByRole('button', { name: /Retry Search/i })).toBeTruthy();
+      });
+
+      // Saving from the instant suggestion table works even while live MFapi is unavailable
+      const saveButtons = screen.getAllByRole('button', { name: /\+ Save/i });
+      fireEvent.click(saveButtons[0]);
+      expect(fundStore.state.savedCodes.includes('118989')).toBe(true);
+    });
+
+    it('shows instant local scheme suggestions in FundQuickSearch and triggers NAV fetch on pick', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+        if (String(url).includes('api.mfapi.in/mf/118989')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              meta: {
+                fund_house: 'HDFC Mutual Fund',
+                scheme_type: 'Open Ended Schemes',
+                scheme_category: 'Mid Cap Fund',
+                scheme_code: 118989,
+                scheme_name: 'HDFC Mid Cap Fund - Direct Plan - Growth Option',
+              },
+              data: [{ date: '03-12-2026', nav: '205.1200' }],
+              status: 'SUCCESS',
+            }),
+          };
+        }
+        return { ok: false, status: 404 };
+      });
+
+      render(<FundQuickSearch />);
+      // Verify saved scheme without cached NAV still retains its starter name when searching by fund house
+      fundStore.saveFund('118989');
+      const quickInput = screen.getByLabelText(/Scheme name or code/i);
+      fireEvent.change(quickInput, { target: { value: 'hdfc' } });
+
+      const suggestionBtn = screen.getByRole('button', {
+        name: /HDFC Mid Cap Fund - Direct Plan - Growth Option \(118989\)/i,
+      });
+      fireEvent.click(suggestionBtn);
+
+      await waitFor(() => {
+        expect(fetchSpy).toHaveBeenCalledWith(
+          expect.stringContaining('api.mfapi.in/mf/118989'),
+          expect.anything()
+        );
+        expect(screen.getByText(/₹205\.12/)).toBeTruthy();
+      });
     });
   });
 });

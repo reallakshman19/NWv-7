@@ -17,7 +17,43 @@ describe('MP03 price source preflight', () => {
     expect(checkPriceSourceRequest({...req, instrument:instrument('INDEX:NSE:BANKNIFTY')}).allowed).toBe(true);
     expect(checkPriceSourceRequest({...req, instrument:instrument('INDEX:BSE:BSE500')}).allowed).toBe(false);
     expect(checkPriceSourceRequest({...req, action:'BROWSER_FETCH', instrument:instrument('INDEX:NSE:NIFTY50')}).allowed).toBe(false);
-    expect(checkPriceSourceRequest({...req, url:url + '&theme=dark', instrument:instrument('INDEX:NSE:NIFTY50')}).allowed).toBe(false);
+    expect(checkPriceSourceRequest({...req, url:url + '&theme=dark&density=compact', instrument:instrument('INDEX:NSE:NIFTY50')}).allowed).toBe(true);
+    expect(checkPriceSourceRequest({...req, url:url + '&unexpected=1', instrument:instrument('INDEX:NSE:NIFTY50')}).allowed).toBe(false);
+    expect(checkPriceSourceRequest({...req, instrument:instrument('INDEX:NSE:NIFTY50'), url:'https://www.plenitude.co.in/embed/unknown'}).allowed).toBe(false);
+  });
+
+  it('permits qualified free/open fallback sources (Currency API, Gold API, GoldPrice.dev, BSE equity)', () => {
+    expect(checkPriceSourceRequest({
+      sourceId: 'currency-api-pages',
+      action: 'BROWSER_FETCH',
+      kind: 'FX_REFERENCE',
+      instrument: fx,
+      url: 'https://latest.currency-api.pages.dev/v1/currencies/omr.json',
+    })).toEqual({ allowed: true, state: 'ALLOWED_TO_ATTEMPT', reasonCode: null });
+
+    expect(checkPriceSourceRequest({
+      sourceId: 'currency-api-jsdelivr',
+      action: 'BROWSER_FETCH',
+      kind: 'FX_REFERENCE',
+      instrument: fx,
+      url: 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/omr.json',
+    })).toEqual({ allowed: true, state: 'ALLOWED_TO_ATTEMPT', reasonCode: null });
+
+    expect(checkPriceSourceRequest({
+      sourceId: 'gold-api',
+      action: 'BROWSER_FETCH',
+      kind: 'SPOT_QUOTE',
+      instrument: { instrumentId: 'COMMODITY:XAU/USD', type: 'COMMODITY', currency: 'USD', displayName: 'Gold' },
+      url: 'https://api.gold-api.com/price/XAU',
+    })).toEqual({ allowed: true, state: 'ALLOWED_TO_ATTEMPT', reasonCode: null });
+
+    expect(checkPriceSourceRequest({
+      sourceId: 'tradingview-bse',
+      action: 'EMBED',
+      kind: 'HOSTED_VIEW',
+      instrument: { instrumentId: 'EQUITY:BSE:RELIANCE', type: 'EQUITY', currency: 'INR', displayName: 'Reliance' },
+      url: 'https://s3.tradingview.com/external-embedding/embed-widget-symbol-info.js',
+    })).toEqual({ allowed: true, state: 'ALLOWED_TO_ATTEMPT', reasonCode: null });
   });
 
   it.each([

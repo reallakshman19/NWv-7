@@ -3,6 +3,19 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
 const base = new URL(process.env.MARKET_PREVIEW_URL || 'http://127.0.0.1:4173');
+
+async function waitForServerReady(url, maxWaitMs = 5000) {
+  const deadline = Date.now() + maxWaitMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(1000) });
+      if (res.ok || res.status < 500) return;
+    } catch {
+      // Server still warming up
+    }
+    await new Promise((r) => setTimeout(r, 150));
+  }
+}
 const marketUrl = new URL('#/markets', base).href;
 const previewUrl = new URL('#/markets?view=overview&preview=today', base).href;
 const nseEmbedUrl = 'https://www.plenitude.co.in/embed/indices?list=nifty-50%2Cnifty-bank';
@@ -13,6 +26,7 @@ const browser = await chromium.launch({
 });
 
 try {
+  await waitForServerReady(base.href);
   for (const width of [1440, 390, 360]) {
     const context = await browser.newContext({
       viewport: { width, height: 920 }, serviceWorkers: 'block',
@@ -35,8 +49,16 @@ try {
       const url = new URL(route.request().url());
       if (url.origin === base.origin) return route.continue();
       crossOrigin.push(url.href);
-      if (url.href === nseEmbedUrl) {
+      if (url.hostname === 'www.plenitude.co.in' && url.pathname.startsWith('/embed/')) {
         return route.fulfill({ contentType: 'text/html', body: '<h2>Fixture NSE reference</h2><p>NIFTY 50 25,000.00</p><p>NIFTY BANK 60,000.00</p>' });
+      }
+      if (url.hostname === 'api.gold-api.com') {
+        if (url.pathname === '/price/XAU') {
+          return route.fulfill({ json: { name: 'Gold', symbol: 'XAU', price: 2650, currency: 'USD', updatedAt: '2026-12-04T09:59:30Z' } });
+        }
+        if (url.pathname === '/price/XAG') {
+          return route.fulfill({ json: { name: 'Silver', symbol: 'XAG', price: 31.5, currency: 'USD', updatedAt: '2026-12-04T09:59:30Z' } });
+        }
       }
       const fx = /^\/v2\/rate\/(usd|eur|gbp)\/inr$/.exec(url.pathname);
       if (providerUp && url.hostname === 'api.frankfurter.dev' && fx) {
@@ -64,7 +86,17 @@ try {
       const omr = page.getByRole('button', { name: /^OMR\/INR/ });
       await usd.getByText('88.42', { exact: true }).waitFor();
       await omr.getByText(/Peg estimate/).waitFor();
-      assert.equal(await page.locator('iframe').count(), 0);
+      assert.equal(await page.locator('iframe[src*="tradingview"]').count(), 0);
+      assert.equal(await page.locator('iframe').count(), 1);
+      assert.equal(
+        await page.locator('iframe').getAttribute('title'),
+        'India benchmark index quotes from Plenitude Connect'
+      );
+      if (!(await page.getByRole('group', { name: 'Market pulse group' }).isVisible())) {
+        const inlineQuoted = page.frameLocator('iframe[title="India benchmark index quotes from Plenitude Connect"]');
+        await inlineQuoted.getByText('NIFTY 50 25,000.00', { exact: true }).waitFor();
+        await inlineQuoted.getByText('NIFTY BANK 60,000.00', { exact: true }).waitFor();
+      }
       assert.equal(loadHistory, 0, 'Opening Today must not load history');
       assert.ok(!crossOrigin.some(url => /tradingview|finance\.yahoo\.com|nseindia\.com\/api|bseindia\.com\/api/i.test(url)));
 
@@ -104,6 +136,11 @@ try {
         ['BSE 500', 'BSE', '/indices-details/code/17/', 'BSE:BSE500', 'Factsheet_BSE500_Sep2025.pdf', '30 Sep 2025'],
       ];
       for (const [name, exchange, path, symbol, factsheet, asOf] of benchmarks) {
+        // Ensure Live Feeds is opted out so each benchmark verifies explicit click-to-load consent
+        const toggleBtn = page.getByRole('button', { name: /^Live Feeds:/ });
+        if ((await toggleBtn.getAttribute('aria-pressed')) === 'true') {
+          await toggleBtn.click();
+        }
         const card = page.getByRole('button', { name: new RegExp('^' + name + ' ') });
         const providerRequests = () => crossOrigin.filter(url => /tradingview\.com|plenitude\.co\.in/.test(url)).length;
         const requestsBeforeSelection = providerRequests();
@@ -113,7 +150,7 @@ try {
         assert.ok((await card.boundingBox()).y < (await trend.boundingBox()).y);
         assert.ok(await trend.evaluate(node => node.closest('.mt-pulse-group')?.nextElementSibling?.textContent.includes('Currencies')));
         assert.equal(await trend.locator('iframe, input[type=file], a[download]').count(), 0);
-        const routes = trend.getByRole('list', { name: name + ' chart and reference links' }).getByRole('link');
+        const routes = trend.getByRole('region', { name: name + ' · Sources official references' }).locator('a');
         assert.equal(await routes.count(), 3);
         const expected = symbol ? [
           ['www.bseindices.com', path],
@@ -132,22 +169,21 @@ try {
           assert.equal(await route.getAttribute('target'), '_blank');
           assert.equal(await route.getAttribute('rel'), 'noopener noreferrer');
         }
-        assert.equal(providerRequests(), requestsBeforeSelection, 'Link display alone must not load TradingView');
+        assert.equal(providerRequests(), requestsBeforeSelection, 'Link display alone must not load external providers');
         if (!symbol) {
-          assert.match(await trend.getByText('on the NSE site.', { exact: false }).innerText(), new RegExp('Select ' + name));
-          assert.equal(await trend.getByRole('button', { name: 'Show BSE values and chart' }).count(), 0);
-          const request = page.waitForRequest(nseEmbedUrl);
-          await trend.getByRole('button', { name: 'Show NSE quotes' }).click();
+          assert.equal(await trend.locator('iframe').count(), 0);
+          const request = page.waitForRequest(reqUrl => new URL(reqUrl.url()).hostname === 'www.plenitude.co.in');
+          await trend.getByRole('button', { name: 'Enable Live Feeds' }).click();
           await request;
-          const quoted = trend.frameLocator('iframe[title="NIFTY 50 and NIFTY BANK quotes from Plenitude Connect"]');
+          const quoted = trend.frameLocator('iframe');
           await quoted.getByText('NIFTY 50 25,000.00', { exact: true }).waitFor();
           await quoted.getByText('NIFTY BANK 60,000.00', { exact: true }).waitFor();
-          await trend.getByRole('button', { name: 'Hide NSE quotes' }).click();
+          await page.getByRole('button', { name: 'Live Feeds: On' }).click();
           assert.equal(await trend.locator('iframe').count(), 0);
           continue;
         }
         assert.ok((await routes.nth(2).innerText()).includes(asOf));
-        const embed = trend.getByRole('button', { name: 'Show BSE values and chart' });
+        const embed = trend.getByRole('button', { name: 'Enable Live Feeds' });
         const primary = routes.first();
         assert.ok((await embed.boundingBox()).y < (await primary.boundingBox()).y, 'External link must follow the data control');
         const request = page.waitForRequest('https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js');
@@ -162,19 +198,18 @@ try {
         assert.deepEqual(config.tabs[0].symbols.map(item => item.s), [symbol, other]);
         assert.ok(html.includes('"showChart":true'));
         assert.ok(!html.includes('NSE:'));
-        assert.ok(await iframe.evaluate(frame => Boolean(frame.compareDocumentPosition(frame.closest('.mt-index-trend').querySelector('.mt-index-fallbacks')) & Node.DOCUMENT_POSITION_FOLLOWING)));
-        await trend.getByText('TradingView did not load.', { exact: false }).waitFor();
+        await trend.getByText(/could not load/i).waitFor();
         assert.equal(await iframe.isVisible(), false, 'A failed provider must not reserve a blank chart');
         for (const route of await routes.all()) assert.ok(await route.isVisible(), 'Fallback lost while the provider is blocked');
         const priorFrame = await iframe.elementHandle();
         const retryRequest = page.waitForRequest('https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js');
-        await trend.getByRole('button', { name: 'Reload BSE index data' }).click();
+        await trend.getByRole('button', { name: /Reload/ }).click();
         await retryRequest;
         assert.equal(await priorFrame.evaluate(node => node.isConnected), false);
         assert.equal(await iframe.count(), 1);
         assert.equal(await routes.count(), 3);
-        await trend.getByRole('button', { name: 'Hide BSE index data' }).click();
-        assert.equal(await iframe.count(), 0);
+        await page.getByRole('button', { name: 'Live Feeds: On' }).click();
+        assert.equal(await trend.locator('iframe').count(), 0);
       }
       if (compactPulse) await group.getByRole('button', { name: 'Currencies', exact: true }).click();
       else await page.getByRole('button', { name: 'Show USD/INR trend' }).click();
@@ -202,7 +237,8 @@ try {
       await page.reload({ waitUntil: 'domcontentloaded' });
       await saved.waitFor();
       if (compactPulse) await group.getByRole('button', { name: 'India indices', exact: true }).click();
-      await page.getByRole('button', { name: /^NIFTY 50.*Provider reference quotes/ }).waitFor();
+      await page.getByRole('button', { name: 'Show Live Index Numbers' }).waitFor();
+      await page.getByRole('button', { name: /^NIFTY 50 / }).waitFor();
       assert.equal(await page.locator('iframe').count(), 0);
       await page.goto(previewUrl, { waitUntil: 'domcontentloaded' });
       await page.getByRole('heading', { name: 'Market Today', exact: true }).waitFor();
@@ -213,6 +249,10 @@ try {
       const lookup = page.locator('.md3-fund-search');
       await lookup.getByRole('textbox', { name: 'Scheme name or code' }).fill('125497');
       await lookup.getByRole('button', { name: 'Search funds' }).click();
+      await lookup.getByText(/Last verified NAV|Latest reported NAV/).waitFor();
+      await lookup.getByRole('link', { name: /Open Fund View/ }).waitFor();
+      // Force refresh while upstream is healthy -> upgrades retained cache to Latest reported NAV
+      await lookup.getByRole('button', { name: 'Refresh NAV' }).click();
       await lookup.getByText(/Latest reported NAV/).waitFor();
       const savedNav = page.getByRole('row').filter({ hasText: 'Fixture Fund' });
       await savedNav.getByText(/Latest reported NAV/).waitFor();

@@ -582,6 +582,14 @@ class FundStore {
     return { total: list.length, completed, cooldown: hasCooldown };
   }
 
+  /** Hydrates saved schemes silently on Overview/Funds mount without breaching cooldowns. */
+  async hydrateSavedFunds({ signal } = {}) {
+    if (!this.state.savedCodes.length || fundClient.isCoolingDown()) {
+      return { total: this.state.savedCodes.length, completed: 0, skipped: true };
+    }
+    return this.batchFetchSaved(this.state.savedCodes, { force: false, signal });
+  }
+
   // Export / Import
   exportJson() {
     return JSON.stringify({

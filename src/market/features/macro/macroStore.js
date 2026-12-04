@@ -10,10 +10,16 @@ import {
   ECB_FX_SOURCE_ID, ecbUsdInrHistoryUrl, fetchEcbInrReference, fetchEcbUsdInr, fetchEcbUsdInrHistory
 } from './ecbFxReference.js';
 import { fetchAllRatesTodayInr } from './ecbFxDeliveries.js';
-import { ALL_RATES_TODAY_FX_SOURCE_ID, ECB_INR_REFERENCE_BASES } from '../../registry/sourceRegistry.js';
+import { fetchCurrencyApiRate } from './currencyApiClient.js';
+import {
+  ALL_RATES_TODAY_FX_SOURCE_ID,
+  CURRENCY_API_JSDELIVR_SOURCE_ID,
+  CURRENCY_API_PAGES_SOURCE_ID,
+  ECB_INR_REFERENCE_BASES
+} from '../../registry/sourceRegistry.js';
 import {
   AUTOMATIC_FX_REFERENCE_PAIRS, ECB_HISTORY_DELIVERY_SOURCES, ECB_LATEST_DELIVERY_SOURCES,
-  FX_RATE_CACHE_KEYS, getFxRateCacheKey, subtractCalendarDays
+  FX_RATE_CACHE_KEYS, OMR_LATEST_DELIVERY_SOURCES, USD_PER_OMR_PEG, getFxRateCacheKey, subtractCalendarDays
 } from './fxMath.js';
 import { evaluateEcbFxObservation, evaluateFxRateObservation } from './fxFreshness.js';
 import { recordMarketSourceReceipt, recordMarketSourceFailure, recordMarketSourceObservation } from '../health/marketSourceRecorder.js';
@@ -26,8 +32,11 @@ const RETAINED_RATE_MS = 7 * 86400000;
 
 /** Keeps the ECB reference basis and the provider that delivered it visible. */
 export function formatFxReferenceSource(rate) {
+  if (rate?.deliverySource === CURRENCY_API_PAGES_SOURCE_ID) return 'Currency API · Cloudflare Pages';
+  if (rate?.deliverySource === CURRENCY_API_JSDELIVR_SOURCE_ID) return 'Currency API · jsDelivr CDN';
   const basis = rate.base === 'EUR' ? 'ECB reference' : 'ECB-derived cross';
   if (rate.deliverySource === ECB_FX_SOURCE_ID) return basis + ' · ECB Data API';
+  if (rate?.base === 'OMR' && rate?.referenceProvider !== 'ecb') return 'Frankfurter blended reference';
   return rate.referenceProvider === 'ecb' ? basis + ' via Frankfurter' : 'Frankfurter blended reference';
 }
 
@@ -72,15 +81,41 @@ function newerVerifiedEcb(result, other) {
 /** Retain the newest verified fixing while advancing past a missed publication. */
 async function fetchLatestReference(base, quote, signal, retained) {
   if (quote !== 'INR' || !ECB_INR_REFERENCE_BASES.includes(base)) {
-    const startedAt = Date.now();
-    try {
-      const result = await fxClient.fetchLatestRate(base, quote, { signal });
-      if (retained?.date > result.date) throw new Error('The provider returned an older observation');
-      return result;
-    } catch (error) {
-      reportReferenceFailure(FRANKFURTER_SOURCE_ID, error, startedAt, signal);
-      throw error;
+    const deliveries = {
+      frankfurter: () => fxClient.fetchLatestRate(base, quote, { signal }),
+      [CURRENCY_API_PAGES_SOURCE_ID]: now => fetchCurrencyApiRate(base, quote, {
+        sourceId: CURRENCY_API_PAGES_SOURCE_ID, signal, now
+      }),
+      [CURRENCY_API_JSDELIVR_SOURCE_ID]: now => fetchCurrencyApiRate(base, quote, {
+        sourceId: CURRENCY_API_JSDELIVR_SOURCE_ID, signal, now
+      })
+    };
+    let best = null;
+    let firstError = null;
+    for (let index = 0; index < OMR_LATEST_DELIVERY_SOURCES.length; index++) {
+      const sourceId = OMR_LATEST_DELIVERY_SOURCES[index];
+      const startedAt = Date.now();
+      try {
+        signal?.throwIfAborted();
+        const result = await deliveries[sourceId](startedAt);
+        signal?.throwIfAborted();
+        if (retained?.date > result.date) throw new Error('The provider returned an older observation');
+        const candidate = {
+          ...result,
+          deliverySource: result.deliverySource || sourceId,
+          deliveryTier: index + 1
+        };
+        if (candidate.freshness !== 'EXPIRED') {
+          return candidate;
+        }
+        if (!best || candidate.date > best.date) best = candidate;
+      } catch (error) {
+        reportReferenceFailure(sourceId, error, startedAt, signal);
+        firstError ??= error;
+      }
     }
+    if (best) return best;
+    throw firstError ?? new Error(`${base}/${quote} reference unavailable`);
   }
 
   const deliveries = {
@@ -92,7 +127,8 @@ async function fetchLatestReference(base, quote, signal, retained) {
   };
   let best;
   let firstError;
-  for (const sourceId of ECB_LATEST_DELIVERY_SOURCES) {
+  for (let index = 0; index < ECB_LATEST_DELIVERY_SOURCES.length; index++) {
+    const sourceId = ECB_LATEST_DELIVERY_SOURCES[index];
     const startedAt = Date.now();
     try {
       signal?.throwIfAborted();
@@ -104,11 +140,12 @@ async function fetchLatestReference(base, quote, signal, retained) {
           : { ...result.receipt, reasonCode: 'ECB_FIXING_MISSED' });
       }
       if (result.missedExpectedFixings === 0) {
-        return sourceId !== FRANKFURTER_SOURCE_ID && retained?.date === result.date
+        const resolved = sourceId !== FRANKFURTER_SOURCE_ID && retained?.date === result.date
           ? recoverVerifiedEcb(result, retained)
           : result;
+        return { ...resolved, deliveryTier: index + 1 };
       }
-      if (!best || result.date > best.date) best = result;
+      if (!best || result.date > best.date) best = { ...result, deliveryTier: index + 1 };
     } catch (error) {
       reportReferenceFailure(sourceId, error, startedAt, signal);
       firstError ??= error;
@@ -127,8 +164,55 @@ async function fetchReferenceHistory(base, quote, startDate, endDate, signal, re
     sourceUrl: frankfurterHistoryUrl(startDate, endDate, base, quote)
   });
   if (!isEcb) {
+    if (base === 'OMR' && quote === 'INR') {
+      const omrDeliveries = [
+        {
+          id: FRANKFURTER_SOURCE_ID,
+          run: async () => ({ ...await fetchFrankfurterHistory(), pegDerived: false, deliveryTier: 1 })
+        },
+        {
+          id: ECB_FX_SOURCE_ID,
+          run: async () => {
+            const usdSeries = await fetchEcbUsdInrHistory(startDate, endDate, {
+              signal, fetchImpl: fetch, now: requestedAt
+            });
+            return {
+              series: usdSeries.map(pt => ({ date: pt.date, rate: pt.rate * USD_PER_OMR_PEG })),
+              sourceUrl: ecbUsdInrHistoryUrl(startDate, endDate),
+              pegDerived: true,
+              deliveryTier: 2
+            };
+          }
+        },
+        {
+          id: FRANKFURTER_SOURCE_ID,
+          run: async () => {
+            const usdSeries = await fxClient.fetchRateHistory(startDate, endDate, 'USD', 'INR', { signal });
+            return {
+              series: usdSeries.map(pt => ({ date: pt.date, rate: pt.rate * USD_PER_OMR_PEG })),
+              sourceUrl: frankfurterHistoryUrl(startDate, endDate, 'USD', 'INR'),
+              pegDerived: true,
+              deliveryTier: 3
+            };
+          }
+        }
+      ];
+      let lastError = null;
+      for (const delivery of omrDeliveries) {
+        try {
+          signal?.throwIfAborted();
+          const history = { ...await delivery.run(), sourceId: delivery.id };
+          signal?.throwIfAborted();
+          return history;
+        } catch (error) {
+          reportReferenceFailure(delivery.id, error, requestedAt, signal);
+          lastError = error;
+        }
+      }
+      throw lastError ?? new Error('OMR/INR history unavailable');
+    }
     try {
-      return { ...await fetchFrankfurterHistory(), sourceId: FRANKFURTER_SOURCE_ID };
+      return { ...await fetchFrankfurterHistory(), sourceId: FRANKFURTER_SOURCE_ID, deliveryTier: 1 };
     } catch (error) {
       reportReferenceFailure(FRANKFURTER_SOURCE_ID, error, requestedAt, signal);
       throw error;
@@ -144,10 +228,11 @@ async function fetchReferenceHistory(base, quote, startDate, endDate, signal, re
   };
   let best;
   let lastError;
-  for (const sourceId of ECB_HISTORY_DELIVERY_SOURCES) {
+  for (let index = 0; index < ECB_HISTORY_DELIVERY_SOURCES.length; index++) {
+    const sourceId = ECB_HISTORY_DELIVERY_SOURCES[index];
     try {
       signal?.throwIfAborted();
-      const history = { ...await deliveries[sourceId](), sourceId };
+      const history = { ...await deliveries[sourceId](), sourceId, deliveryTier: index + 1 };
       signal?.throwIfAborted();
       const latestDate = history.series.at(-1)?.date;
       const classification = evaluateEcbFxObservation(latestDate);
@@ -262,7 +347,13 @@ class MacroStore {
           rate,
           date: payload.date,
           referenceProvider: payload.referenceProvider === 'ecb' && ECB_CACHE_KEYS.includes(key) ? 'ecb' : null,
-          ...(ECB_CACHE_KEYS.includes(key) && deliverySource === ECB_FX_SOURCE_ID ? { deliverySource } : {}),
+          ...(
+            (ECB_CACHE_KEYS.includes(key) && deliverySource === ECB_FX_SOURCE_ID) ||
+            (key === OMR_INR_STORAGE_KEY &&
+              [CURRENCY_API_PAGES_SOURCE_ID, CURRENCY_API_JSDELIVR_SOURCE_ID, FRANKFURTER_SOURCE_ID].includes(deliverySource))
+              ? { deliverySource }
+              : {}
+          ),
           ...classification,
           checkedAt,
           payload

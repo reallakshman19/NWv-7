@@ -106,6 +106,9 @@
 .md3-fx-value { font-variant-numeric: tabular-nums; }
 .md3-source-list button { max-width: 100%; text-align: start; white-space: normal; overflow-wrap: anywhere; }
 .md3-fund-search, .md3-economy { display: grid; gap: 8px; }
+.md3-source-hint { margin: 0; font-size: 0.85rem; color: var(--md3-muted, #94a3b8); }
+.md3-fund-suggestions { display: grid; gap: 6px; padding-top: 4px; }
+.md3-fund-suggestions small { color: var(--md3-muted, #94a3b8); }
 .md3-fund-search a, .md3-economy a, .md3-source-observation a { color: var(--md3-accent, #93c5fd); }
 .md3-economy small { color: var(--md3-muted); }
 

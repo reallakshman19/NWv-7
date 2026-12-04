@@ -27,6 +27,12 @@ export function ClearCacheModal({ onPurgeCaches }) {
       keys: CACHE_KEYS_BY_TARGET.nav
     },
     {
+      id: 'commodities',
+      label: 'Precious Metals (Gold / Silver) Cache',
+      desc: 'Clears retained XAU/USD and XAG/USD Gold API spot quotes.',
+      keys: CACHE_KEYS_BY_TARGET.commodities
+    },
+    {
       id: 'receipts',
       label: 'Source Activity Receipts Log',
       desc: 'Clears the 100-record local source activity log. Next verifications will rebuild the log.',

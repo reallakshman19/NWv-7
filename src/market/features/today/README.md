@@ -6,17 +6,11 @@ dropping workspace or pair selection. Browser Back returns to Market Today.
 BSE boards are in Indices, official releases are in Events, and the quick NAV
 lookup is located in Funds. No data schema migration.
 
-- The pulse uses the existing macro store and its qualified reference providers.
-  Each card carries its own source date; the detail drawer shows attribution and
-  a single-rate check. OMR/INR is labeled a peg estimate when a direct reference
-  is not used. Expired rates do not silently carry forward.
-- USD/INR history is read from the existing qualified history adapter on request
-  (or displayed if already loaded). It shows actual dated samples with an exact
-  rate table. No native index or share prices are invented to fill empty cards.
-- The Today route has no automatic third-party widget loads. Watchlist and
-  Portfolio are read-only summaries in Today. In particular, Today shows no
-  portfolio total until mark and currency guardrails are addressed separately.
-- Confirmed calendar records only; no new feed, provider, dependency, or service.
+- The pulse combines the existing macro store (ECB-derived USD/EUR/GBP + user-requested OMR/INR) and Option B's inline **India indices** strip (`Plenitude Connect` numeric quotes -> `TradingView BSE EOD` -> `Official NSE / BSE`), plus `SpotMetalsPanel` (`api.gold-api.com` + sandboxed fallbacks) and saved mutual funds hydration.
+  Each card carries its own honest cadence badge (`LIVE`, `EOD`, `LAST TRADED`, `After Hours`, `Closed`, `CONNECT`, or `OFFLINE`) tied to actual observation freshness and the NSE 2026 regular session calendar (`09:15–15:30 IST`). Expired rates do not silently carry forward or show fake `LIVE` pulses.
+- USD/INR history is read from the existing qualified history adapter on request (or displayed if already loaded). It shows actual dated samples with an exact rate table. No native index or share prices are invented to fill empty cards.
+- **Option B Live-First Display & Opt-Out Privacy**: by Owner direction (`4 Dec 2026`), `Live Feeds` (`nw7.market.live-embeds.v1`) defaults to `On` so `MarketPulse` loads the sandboxed `Plenitude Connect` numeric index strip immediately (`sandbox="allow-scripts allow-same-origin allow-popups"`, `referrerPolicy="no-referrer"`). Toggling `Live Feeds: Off` unmounts all third-party iframes immediately and leaves zero external widget connections across reloads. Watchlist and Portfolio remain client-local summaries on Today without synthesizing unverified valuation totals on Overview.
+- Confirmed calendar records only; no unverified scraped IPO counts or static JSON quote publication.
 
 ## Reproduce
 
@@ -27,24 +21,8 @@ lookup is located in Funds. No data schema migration.
    `node scripts/test_market_today_browser.mjs`. Optional variables:
    `MARKET_PREVIEW_URL`, `MARKET_BROWSER_EXECUTABLE`, `MARKET_SCREENSHOT_DIR`.
 
-The browser gate uses fixture responses, not live quotes. It exercises the
-production bundle at desktop and mobile widths, including a failed refresh with
-the original FX date retained, history failure/retry, keyboard focus recovery,
-zero eager embeds, and Watchlist save/back/reload through the existing store.
-Real Windows Chrome and Android/Opera review are separate from this gate.
+The browser gate uses fixture responses, not live quotes. It exercises the production bundle at desktop and mobile widths (`1440px`, `390px`, `360px`), including Option B default sandboxed Plenitude numeric strip + opt-out toggle (`0` iframes when `Off`), a failed refresh with the original FX date retained, history failure/retry, keyboard focus recovery, per-benchmark TradingView/Plenitude consent gating when opted out, and Watchlist save/back/reload through the existing store. Real Windows Chrome and Android/Opera review are separate from this gate.
 
 ## India benchmarks in Market pulse
 
-Selecting an index opens its panel immediately below the four index cards,
-before Currencies. SENSEX and BSE 500 can display provider-hosted end-of-day
-levels, daily changes and a chart in the app after the visitor elects to show
-BSE data. The widget uses the exact BSE symbols from TradingView's indices demo,
-ordered with the selected index first. The app does not read or retain widget
-values, and a loaded frame does not prove data rendered. The provider-hosted Plenitude Connect board displays NIFTY 50 and NIFTY BANK
-levels and daily changes after opt-in. It is a reference, not a guaranteed
-real-time feed, and does not supply an in-app NSE chart. Neither provider's
-quote values are read by the application, cached, or republished.
-
-The official chart, standalone chart or quote board, and dated reference are
-secondary links. No CSV controls or automatic third-party connection were
-added. Switching back to currencies retains the selected USD/INR history.
+`MarketPulse` shows inline `Plenitude Connect` benchmark quotes (`NIFTY 50`, `NIFTY BANK`, `BSE SENSEX`, `INDIA VIX`) alongside `Source 1: TradingView BSE EOD` and `Source 2: Official NSE / BSE`, plus per-benchmark chart buttons (`NIFTY 50`, `SENSEX`, `NIFTY BANK`, `BSE 500`) that open `IndexTrendDeck` immediately below the inline strip, before Currencies. Neither provider's DOM values are read by the application, cached, or republished. If a third-party iframe times out or errors out cleanly, fallback controls transition away from `LIVE` and offer immediate source switching or official exchange links.

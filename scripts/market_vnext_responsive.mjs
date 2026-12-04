@@ -233,16 +233,25 @@ try{
       const page=await context.newPage();
       await page.goto(base+'#/markets',{waitUntil:'domcontentloaded'});
       await page.locator('#market-overview-content').waitFor();
-      // The default tablet shell also has room for the compact market navigation.
-      const mobile=width<=768;
+      // Phones (< 768px) use the 4-control compact nav; tablets/desktop (>= 768px) use the 9-tab rail.
+      const mobile=width<768;
       const navigation=page.locator(mobile?'.market-nav__mobile':'.market-nav__desktop');
       requireProof(await navigation.isVisible(),'NAVIGATION_NOT_VISIBLE');
       requireProof(await navigation.locator('button').count()===(mobile?4:9),'NAVIGATION_COUNT');
+      const navOverflow = await navigation.evaluate(node => node.scrollWidth > node.clientWidth + 1);
+      requireProof(!navOverflow,'NAVIGATION_HORIZONTAL_OVERFLOW');
       const dashboard = page.locator('.market-today');
-      requireProof(await dashboard.locator('.mt-panel').count() === 5, 'OVERVIEW_CARD_COUNT');
+      requireProof(await dashboard.locator('.mt-panel').count() === 7, 'OVERVIEW_CARD_COUNT');
       const order = await dashboard.locator('.mt-panel h2:visible').allTextContents();
-      requireProof(order.map(value => value.trim()).join(',')==='Market pulse,USD/INR trend,Watchlist,Portfolio,What’s ahead','OVERVIEW_ORDER');
-      requireProof(await dashboard.locator('iframe').count()===0,'OVERVIEW_EAGER_QUOTE_FRAME');
+      requireProof(
+        order.map(value => value.trim()).join(',') === 'Market pulse,USD/INR trend,Precious metals & commodities,Watchlist,Mutual funds,Portfolio,What’s ahead',
+        'OVERVIEW_ORDER'
+      );
+      requireProof(await dashboard.locator('iframe[src*="tradingview"]').count()===0,'OVERVIEW_EAGER_TRADINGVIEW_FRAME');
+      const bootFrames = await dashboard.locator('iframe').all();
+      requireProof(bootFrames.length===1,'OVERVIEW_PLENITUDE_INDEX_FRAME_COUNT');
+      requireProof(await bootFrames[0].getAttribute('sandbox')==='allow-scripts allow-same-origin allow-popups','OVERVIEW_FRAME_SANDBOX');
+      requireProof(await bootFrames[0].getAttribute('referrerpolicy')==='no-referrer','OVERVIEW_FRAME_REFERRER');
       requireProof(await dashboard.getByRole('button',{name:/Classic Market|Try Market Today/}).count()===0,'DUPLICATE_OVERVIEW');
       const geometry=await page.evaluate(()=>({
         documentWidth:document.documentElement.scrollWidth,viewport:window.innerWidth,
@@ -265,21 +274,26 @@ try{
       const pulseGroup = dashboard.getByRole('group', { name: 'Market pulse group' });
       const compactPulse = await pulseGroup.isVisible();
       if (compactPulse) await pulseGroup.getByRole('button', { name: 'India indices', exact: true }).click();
-      await dashboard.getByRole('button', { name: /^BSE 500 .*End-of-day data/ }).click();
+      // Verify toggling Live Feeds Off removes hosted iframes cleanly before exercising opt-in benchmark chart
+      await dashboard.getByRole('button', { name: 'Live Feeds: On', exact: true }).click();
+      requireProof(await dashboard.locator('iframe').count()===0,'LIVE_FEEDS_OPT_OUT_IFRAMES');
+      await dashboard.getByRole('button', { name: /^BSE 500 / }).click();
       const benchmarkTrend = dashboard.getByRole('region', { name: 'BSE 500 trend', exact: true });
       requireProof(await benchmarkTrend.isVisible(),'BENCHMARK_TREND_IDENTITY');
       requireProof(await dashboard.locator('iframe').count()===0,'BENCHMARK_SELECTION_STARTED_EMBED');
       requireProof(await benchmarkTrend.locator('input[type=file], a[download]').count()===0,'CSV_CONTROLS_PRESENT');
-      const primaryBseLink = benchmarkTrend.getByRole('link', { name: /Open official BSE 500 chart/ });
-      const showBseData = benchmarkTrend.getByRole('button', { name: 'Show BSE values and chart' });
+      const primaryBseLink = benchmarkTrend.getByRole('link', { name: /Official BSE 500 chart/ });
+      const showBseData = benchmarkTrend.getByRole('button', { name: 'Enable Live Feeds', exact: true });
       requireProof(await primaryBseLink.isVisible() && (await showBseData.boundingBox()).y < (await primaryBseLink.boundingBox()).y, 'BSE_DATA_NOT_PRIMARY');
       await showBseData.click();
       const providerFrame = benchmarkTrend.locator('iframe');
-      requireProof((await providerFrame.getAttribute('title')).startsWith('BSE 500 end-of-day data and chart'),'WRONG_BENCHMARK_FRAME');
+      requireProof((await providerFrame.getAttribute('title')).includes('BSE 500'),'WRONG_BENCHMARK_FRAME');
       requireProof(await primaryBseLink.isVisible(),'BSE_FALLBACK_MISSING');
-      const fallbackLinks = benchmarkTrend.getByRole('list', { name: 'BSE 500 chart and reference links' }).getByRole('link');
+      const fallbackLinks = benchmarkTrend.getByRole('region', { name: 'BSE 500 · Sources official references' }).getByRole('link');
       requireProof(await fallbackLinks.count()===3 && (await Promise.all((await fallbackLinks.all()).map(link => link.isVisible()))).every(Boolean),
         'BENCHMARK_FALLBACK_CHAIN_MISSING');
+      // Toggle Live Feeds back Off so subsequent viewports boot clean with 0 iframes
+      await dashboard.getByRole('button', { name: 'Live Feeds: On', exact: true }).click();
       const benchmarkFits = await benchmarkTrend.evaluate(node => node.scrollWidth <= node.clientWidth + 1 &&
         document.documentElement.scrollWidth <= window.innerWidth + 1);
       requireProof(benchmarkFits,'BENCHMARK_LAYOUT_OVERFLOW');

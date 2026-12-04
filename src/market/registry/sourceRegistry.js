@@ -7,8 +7,23 @@ export const MARKET_SOURCE_ACTIONS = Object.freeze(['LINK','EMBED','BROWSER_FETC
 export const ECB_FX_SOURCE_ID = 'ecb-fx-reference';
 export const ALL_RATES_TODAY_FX_SOURCE_ID = 'all-rates-today-ecb';
 export const ALL_RATES_TODAY_FX_CREDIT_URL = 'https://allratestoday.com/';
+export const CURRENCY_API_PAGES_SOURCE_ID = 'currency-api-pages';
+export const CURRENCY_API_JSDELIVR_SOURCE_ID = 'currency-api-jsdelivr';
+export const GOLD_API_SOURCE_ID = 'gold-api';
+export const GOLDPRICE_DEV_SOURCE_ID = 'goldprice-dev';
+export const TRADINGVIEW_COMMODITIES_SOURCE_ID = 'tradingview-commodities';
 export const ECB_INR_REFERENCE_BASES = Object.freeze(['USD', 'EUR', 'GBP']);
+export const PLENITUDE_BASE_URL = 'https://www.plenitude.co.in';
 export const PLENITUDE_NSE_EMBED_URL = 'https://www.plenitude.co.in/embed/indices?list=nifty-50%2Cnifty-bank';
+export const PLENITUDE_INDEX_SLUGS = Object.freeze([
+  'nifty-50', 'bse-sensex', 'nifty-bank', 'nifty-midcap-150', 'nifty-smallcap-250',
+  'nifty-next-50', 'nifty-500', 'nifty-it', 'nifty-financial-services', 'india-vix'
+]);
+export const PLENITUDE_COMMODITY_SLUGS = Object.freeze(['gold', 'silver', 'crude-oil', 'natural-gas', 'copper']);
+export const PLENITUDE_WIDGET_PATHS = Object.freeze([
+  '/embed/market', '/embed/indices', '/embed/sectors', '/embed/commodities',
+  '/embed/ipo', '/embed/results', '/embed/stock', '/embed/fund'
+]);
 export const CBO_OMR_PEG_SOURCE_URL = 'https://cbo.gov.om/Pages/FixedPeg.aspx';
 const entry = (id, publisher, accessMode, rights, actions, url, notes) =>
   Object.freeze({id,publisher,accessMode,rights,actions:Object.freeze(actions),url,notes});
@@ -16,9 +31,13 @@ export const MARKET_SOURCES = Object.freeze({
   'tradingview-bse':entry('tradingview-bse','TradingView','PROVIDER_EMBED','DISPLAY_PROVIDER_ONLY',
     ['LINK','EMBED'],'https://www.tradingview.com/widget/','Opt-in BSE display; no extraction'),
   'tradingview-global-indices':entry('tradingview-global-indices','TradingView','PROVIDER_EMBED','DISPLAY_PROVIDER_ONLY',
-    ['LINK','EMBED'],'https://www.tradingview.com/widget/','Opt-in Nikkei 225 and Hang Seng display; no extraction'),
+    ['LINK','EMBED'],'https://www.tradingview.com/widget/','Opt-in global indices display; no extraction'),
+  [TRADINGVIEW_COMMODITIES_SOURCE_ID]:entry(TRADINGVIEW_COMMODITIES_SOURCE_ID,'TradingView','PROVIDER_EMBED','DISPLAY_PROVIDER_ONLY',
+    ['LINK','EMBED'],'https://www.tradingview.com/widget/','Opt-in commodities & bullion display; no extraction'),
   'plenitude-nse-indices':entry('plenitude-nse-indices','Plenitude Connect','PROVIDER_EMBED','DISPLAY_PROVIDER_ONLY',
-    ['EMBED'],'https://www.plenitude.co.in/pages/tools/embed-widgets','Provider-hosted NIFTY 50 and NIFTY BANK reference display only; no extraction'),
+    ['LINK','EMBED'],'https://www.plenitude.co.in/pages/tools/embed-widgets','Provider-hosted market, index, sector, stock, fund, commodity, IPO, and results widgets; no extraction'),
+  [GOLDPRICE_DEV_SOURCE_ID]:entry(GOLDPRICE_DEV_SOURCE_ID,'GoldPrice.dev','PROVIDER_EMBED','DISPLAY_PROVIDER_ONLY',
+    ['LINK','EMBED'],'https://goldprice.dev/widgets/gold-price','Provider-hosted XAU/USD spot gold widget fallback; no extraction'),
   'nse-indices':entry('nse-indices','NSE','OFFICIAL_LINK','LINK_ONLY',
     ['LINK'],'https://www.nseindia.com/market-data/live-market-indices','No native price redistribution'),
   'nse-equities':entry('nse-equities','NSE','OFFICIAL_LINK','LINK_ONLY',
@@ -32,11 +51,17 @@ export const MARKET_SOURCES = Object.freeze({
   'mfapi':entry('mfapi','MFapi','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
     ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://www.mfapi.in/docs/','Scheme-specific browser request; original NAV date'),
   'frankfurter':entry('frankfurter','Frankfurter','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
-    ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://frankfurter.dev/','Automatic USD/INR, EUR/INR and GBP/INR require the ECB dataset; OMR/INR requires a user request'),
+    ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://frankfurter.dev/','Automatic USD/INR, EUR/INR and GBP/INR require the ECB dataset; OMR/INR supports fallback deliveries'),
   [ECB_FX_SOURCE_ID]:entry(ECB_FX_SOURCE_ID,'European Central Bank','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
     ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://data.ecb.europa.eu/methodology/exchange-rates','Attributed daily ECB INR reference and same-date USD or GBP crosses'),
   [ALL_RATES_TODAY_FX_SOURCE_ID]:entry(ALL_RATES_TODAY_FX_SOURCE_ID,'AllRatesToday','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
     ['LINK','BROWSER_FETCH'],ALL_RATES_TODAY_FX_CREDIT_URL,'Browser display of the latest ECB reference requires a visible AllRatesToday link'),
+  [CURRENCY_API_PAGES_SOURCE_ID]:entry(CURRENCY_API_PAGES_SOURCE_ID,'Currency API (Pages)','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
+    ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://latest.currency-api.pages.dev/','Open-source daily currency rates JSON via Cloudflare Pages'),
+  [CURRENCY_API_JSDELIVR_SOURCE_ID]:entry(CURRENCY_API_JSDELIVR_SOURCE_ID,'Currency API (jsDelivr)','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
+    ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/omr.json','Open-source daily currency rates JSON fallback via jsDelivr CDN'),
+  [GOLD_API_SOURCE_ID]:entry(GOLD_API_SOURCE_ID,'Gold API','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
+    ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://gold-api.com/assets/gold','Indicative live XAU and XAG spot quotes in USD per troy ounce'),
   'cbo-omr-peg':entry('cbo-omr-peg','Central Bank of Oman','OFFICIAL_LINK','LINK_ONLY',
     ['LINK'],CBO_OMR_PEG_SOURCE_URL,'Published USD peg used in a separately labeled app estimate'),
   'world-bank':entry('world-bank','World Bank','LICENSED_OPEN_DATA','NO_PUBLICATION',
@@ -62,7 +87,9 @@ export function mayPerformSourceAction(id, action) {
 export const MARKET_SOURCE_HOSTS = Object.freeze({
   'tradingview-bse':Object.freeze(['www.tradingview.com','s3.tradingview.com']),
   'tradingview-global-indices':Object.freeze(['www.tradingview.com','s3.tradingview.com']),
+  [TRADINGVIEW_COMMODITIES_SOURCE_ID]:Object.freeze(['www.tradingview.com','s3.tradingview.com']),
   'plenitude-nse-indices':Object.freeze(['www.plenitude.co.in']),
+  [GOLDPRICE_DEV_SOURCE_ID]:Object.freeze(['goldprice.dev','www.goldprice.dev']),
   'nse-indices':Object.freeze(['www.nseindia.com']),
   'nse-equities':Object.freeze(['www.nseindia.com']),
   'nse-ipo':Object.freeze(['www.nseindia.com']),
@@ -72,6 +99,9 @@ export const MARKET_SOURCE_HOSTS = Object.freeze({
   'frankfurter':Object.freeze(['frankfurter.dev','api.frankfurter.dev']),
   [ECB_FX_SOURCE_ID]:Object.freeze(['data.ecb.europa.eu','data-api.ecb.europa.eu']),
   [ALL_RATES_TODAY_FX_SOURCE_ID]:Object.freeze(['allratestoday.com']),
+  [CURRENCY_API_PAGES_SOURCE_ID]:Object.freeze(['latest.currency-api.pages.dev']),
+  [CURRENCY_API_JSDELIVR_SOURCE_ID]:Object.freeze(['cdn.jsdelivr.net']),
+  [GOLD_API_SOURCE_ID]:Object.freeze(['api.gold-api.com','gold-api.com']),
   'cbo-omr-peg':Object.freeze(['cbo.gov.om']),
   'world-bank':Object.freeze(['data.worldbank.org','api.worldbank.org']),
   'pib-economy-news':Object.freeze(['www.pib.gov.in','pib.gov.in']),
@@ -116,4 +146,152 @@ export function matchesEcbInrReferenceUrl(sourceId, rawUrl, instrumentId) {
 
 export function isEcbUsdInrReferenceUrl(rawUrl) {
   return matchesEcbInrReferenceUrl(ECB_FX_SOURCE_ID, rawUrl, 'FX:USD/INR');
+}
+
+const PLENITUDE_LOOK_VALIDATORS = Object.freeze({
+  theme: value => value === 'light' || value === 'dark',
+  density: value => value === 'compact' || value === 'comfortable',
+  corners: value => value === 'rounded' || value === 'square',
+  accent: value => /^[0-9a-fA-F]{6}$/.test(value),
+});
+
+const PLENITUDE_PATH_VALIDATORS = Object.freeze({
+  '/embed/market': {
+    required: [],
+    params: { count: v => ['1', '3', '5'].includes(v) }
+  },
+  '/embed/indices': {
+    required: [],
+    params: {
+      list: v => {
+        const items = v.split(',').filter(Boolean);
+        return items.length >= 1 && items.length <= 8 && items.every(s => PLENITUDE_INDEX_SLUGS.includes(s));
+      }
+    }
+  },
+  '/embed/sectors': {
+    required: [],
+    params: { count: v => ['8', '12', '16'].includes(v) }
+  },
+  '/embed/commodities': {
+    required: [],
+    params: {
+      list: v => {
+        const items = v.split(',').filter(Boolean);
+        return items.length >= 1 && items.length <= 5 && items.every(s => PLENITUDE_COMMODITY_SLUGS.includes(s));
+      }
+    }
+  },
+  '/embed/ipo': {
+    required: [],
+    params: {
+      show: v => ['open', 'upcoming', 'all'].includes(v),
+      count: v => ['3', '5', '8', '10'].includes(v)
+    }
+  },
+  '/embed/results': {
+    required: [],
+    params: {
+      days: v => ['3', '5', '7'].includes(v),
+      count: v => ['3', '4', '6', '8'].includes(v)
+    }
+  },
+  '/embed/stock': {
+    required: ['symbol'],
+    params: { symbol: v => /^[A-Z0-9&-]{1,20}$/.test(v) }
+  },
+  '/embed/fund': {
+    required: ['code'],
+    params: { code: v => /^\d{3,8}$/.test(v) }
+  }
+});
+
+/** Validates that a Plenitude embed URL uses an approved widget path and sanitized parameters. */
+export function isValidPlenitudeEmbedUrl(rawUrl) {
+  if (!isAllowedMarketSourceUrl('plenitude-nse-indices', rawUrl)) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.hash) return false;
+    const spec = PLENITUDE_PATH_VALIDATORS[parsed.pathname];
+    if (!spec) return false;
+    for (const reqKey of spec.required) {
+      if (!parsed.searchParams.has(reqKey)) return false;
+    }
+    for (const [key, val] of parsed.searchParams.entries()) {
+      const validator = spec.params[key] || PLENITUDE_LOOK_VALIDATORS[key];
+      if (!validator || !validator(val)) return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Builds a validated, theme-synchronized Plenitude Connect embed URL. */
+export function buildPlenitudeEmbedUrl(widget, params = {}, look = {}) {
+  const path = '/embed/' + String(widget || '').trim().toLowerCase();
+  if (!Object.hasOwn(PLENITUDE_PATH_VALIDATORS, path)) {
+    throw new Error('Unsupported Plenitude embed widget: ' + widget);
+  }
+  const url = new URL(PLENITUDE_BASE_URL + path);
+  for (const [k, v] of Object.entries(params || {})) {
+    if (v != null && v !== '') url.searchParams.set(k, Array.isArray(v) ? v.join(',') : String(v));
+  }
+  for (const [k, v] of Object.entries(look || {})) {
+    if (v != null && v !== '' && Object.hasOwn(PLENITUDE_LOOK_VALIDATORS, k)) {
+      url.searchParams.set(k, String(v));
+    }
+  }
+  const built = url.toString();
+  if (!isValidPlenitudeEmbedUrl(built)) {
+    throw new Error('Invalid Plenitude embed parameters for ' + path);
+  }
+  return built;
+}
+
+export function currencyApiUrl(sourceId, base, version = 'latest') {
+  const cleanBase = String(base || '').trim().toLowerCase();
+  if (!/^[a-z]{3}$/.test(cleanBase)) throw new Error('Unsupported currency base');
+  if (sourceId === CURRENCY_API_PAGES_SOURCE_ID) {
+    return `https://latest.currency-api.pages.dev/v1/currencies/${cleanBase}.json`;
+  }
+  if (sourceId === CURRENCY_API_JSDELIVR_SOURCE_ID) {
+    const tag = version === 'latest' || /^\d{4}-\d{2}-\d{2}$/.test(version) ? version : 'latest';
+    return `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${tag}/v1/currencies/${cleanBase}.json`;
+  }
+  throw new Error('Unsupported Currency API sourceId: ' + sourceId);
+}
+
+export function isValidCurrencyApiUrl(sourceId, rawUrl, instrumentId) {
+  if (!isAllowedMarketSourceUrl(sourceId, rawUrl)) return false;
+  const pair = /^FX:([A-Z]{3})\/([A-Z]{3})$/.exec(instrumentId ?? '');
+  if (!pair || pair[1] === pair[2]) return false;
+  const base = pair[1].toLowerCase();
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.search || parsed.hash) return false;
+    if (sourceId === CURRENCY_API_PAGES_SOURCE_ID) {
+      return parsed.pathname === `/v1/currencies/${base}.json`;
+    }
+    if (sourceId === CURRENCY_API_JSDELIVR_SOURCE_ID) {
+      const m = /^\/npm\/@fawazahmed0\/currency-api@(latest|\d{4}-\d{2}-\d{2})\/v1\/currencies\/([a-z]{3})\.json$/.exec(parsed.pathname);
+      return Boolean(m && m[2] === base);
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+export function goldApiUrl(symbol = 'XAU') {
+  const sym = String(symbol || '').trim().toUpperCase();
+  if (sym !== 'XAU' && sym !== 'XAG') throw new Error('Unsupported Gold API metal: ' + sym);
+  return `https://api.gold-api.com/price/${sym}`;
+}
+
+export function isValidGoldApiUrl(rawUrl, instrumentId) {
+  if (!isAllowedMarketSourceUrl(GOLD_API_SOURCE_ID, rawUrl)) return false;
+  const match = /^COMMODITY:(XAU|XAG)\/USD$/.exec(instrumentId ?? '');
+  if (!match) return false;
+  return rawUrl === goldApiUrl(match[1]);
 }

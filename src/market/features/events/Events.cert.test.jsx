@@ -122,7 +122,7 @@ describe('Market Desk R2.1 WP-07 Events, IPO, NFO & Calendar Certification Suite
       render(<IpoEventsPanel />);
 
       expect(screen.getByText('NSE Public Issues (IPO/FPO)')).toBeTruthy();
-      expect(screen.getByText('Unverified')).toBeTruthy();
+      expect(screen.getByText('Statutory Portals')).toBeTruthy();
       expect(screen.getByText('BSE IPO Issues Desk')).toBeTruthy();
       expect(screen.getByText('NSE Public Issue Advertisements')).toBeTruthy();
       expect(screen.getByText('SEBI Draft Red Herring Prospectus (DRHP)')).toBeTruthy();

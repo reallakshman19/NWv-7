@@ -32,3 +32,10 @@ export {
   referenceCalcXirr,
   calendarDayDifference
 } from './portfolioXirrAdapter.js';
+export {
+  DEMO_PORTFOLIO_ID,
+  DEMO_PORTFOLIO_NAME,
+  DEMO_INSTRUMENT_LABELS,
+  buildDemoSamplePortfolioPayload,
+  summarizePortfolioByAssetClass
+} from './demoSamplePortfolio.js';

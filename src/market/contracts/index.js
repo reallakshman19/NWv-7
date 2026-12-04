@@ -4,6 +4,7 @@ export {
 } from './sourceReceipt.js';
 export {
   canonicalInstrumentKey,parseInstrumentKey,canonicalNseLegacySymbol,
+  canonicalPortfolioInstrumentKey,parsePortfolioInstrumentKey,
   canonicalFundCode,planLegacyNseWatchlist,planLegacySavedFunds,
   MAX_SAVED_EQUITIES,MAX_SAVED_FUNDS
 } from './instrumentIdentity.js';

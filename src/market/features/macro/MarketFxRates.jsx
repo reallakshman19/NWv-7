@@ -4,6 +4,9 @@ import { selectFxReferences } from './selectFxReference.js';
 import { AUTOMATIC_FX_REFERENCE_PAIRS, SUPPORTED_CURRENCY_PAIRS, formatRateBenchmark } from './fxMath.js';
 import { useMacroStore } from './macroStore.js';
 import { FxReferenceCredit } from './FxReferenceCredit.jsx';
+import { ObservationCadenceBadge } from '../../components/ObservationCadenceBadge.jsx';
+import { CADENCE_TYPES } from '../../services/fallbackChain.js';
+import '../../components/marketBento.css';
 
 const CBO_URL = 'https://cbo.gov.om/Pages/DFESearch.aspx';
 const ECB_URL = 'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html';
@@ -25,9 +28,24 @@ export function MarketFxRates({ showHistoryLink = false }) {
         const { observed: rate, historical: expired, checking: isChecking, usePeg, error } = observation;
         const checkedAt = formatMarketTimestamp(rate?.receipt?.checkedAt ?? rate?.checkedAt);
         const source = base === 'OMR' ? CBO_URL : ECB_URL;
+        const cadence = !rate || expired
+          ? CADENCE_TYPES.UNAVAILABLE
+          : (rate.pegDerived || observation.retained || rate.deliveryTier > 1)
+            ? CADENCE_TYPES.LAST_TRADED
+            : CADENCE_TYPES.EOD;
+        const totalTiers = base === 'OMR' ? 4 : 3;
+        const tierNum = rate?.deliveryTier || (rate?.pegDerived ? 4 : observation.retained ? 3 : 1);
         return (
           <li key={id} className="md3-source-observation">
-            <strong>{label}</strong>
+            <div className="nw-metal-card__top">
+              <strong>{label}</strong>
+              <ObservationCadenceBadge
+                cadence={cadence}
+                tier={rate ? Math.min(tierNum, totalTiers) : undefined}
+                totalTiers={rate ? totalTiers : undefined}
+                compact
+              />
+            </div>
             {rate && (
               <>
                 {!expired && <span className="md3-fx-value">{formatRateBenchmark(rate.rate, base, quote)}</span>}

@@ -15,6 +15,11 @@ import { macroStore, useMacroStore } from './macroStore.js';
 import { FxReferenceCredit } from './FxReferenceCredit.jsx';
 import { evaluateFxRateObservation, canConvertFxRate } from './fxFreshness.js';
 import { MarketFxRates } from './MarketFxRates.jsx';
+import { SpotMetalsPanel } from './SpotMetalsPanel.jsx';
+import { useCommoditiesStore } from './commoditiesClient.js';
+import { ObservationCadenceBadge } from '../../components/ObservationCadenceBadge.jsx';
+import { CADENCE_TYPES } from '../../services/fallbackChain.js';
+import '../../components/marketBento.css';
 import {
   SUPPORTED_CURRENCY_PAIRS,
   sanitizeCurrencyAmount,
@@ -27,6 +32,13 @@ import './macro.css';
 
 export function CurrencyMacroPanel({ onNavigateWorkspace = null, initialPair = 'OMR/INR', providerQuotes = null }) {
   const { state, actions } = useMacroStore();
+  const { state: metalsState } = useCommoditiesStore();
+  const metalsBadgeCadence =
+    metalsState.quotes?.XAU?.cadence === CADENCE_TYPES.LIVE || metalsState.quotes?.XAG?.cadence === CADENCE_TYPES.LIVE
+      ? CADENCE_TYPES.LIVE
+      : metalsState.quotes?.XAU?.value || metalsState.quotes?.XAG?.value
+        ? CADENCE_TYPES.LAST_TRADED
+        : CADENCE_TYPES.UNAVAILABLE;
 
   // FX Currency State
   const [selectedPairId, setSelectedPairId] = useState(initialPair);
@@ -120,8 +132,20 @@ export function CurrencyMacroPanel({ onNavigateWorkspace = null, initialPair = '
 
       {/* SECTION 1: CURRENCY BENCHMARK DESK */}
       <section className="macro-section" aria-labelledby="multi-currency-heading">
-        <h3 id="multi-currency-heading" className="macro-section-title">Dated currency references</h3>
+        <div className="nw-deck__title-row" style={{ marginBottom: 10 }}>
+          <h3 id="multi-currency-heading" className="macro-section-title">Dated currency references</h3>
+          <ObservationCadenceBadge cadence={CADENCE_TYPES.EOD} compact sourceLabel="Frankfurter · ECB · Currency API · CBO Peg" />
+        </div>
         <MarketFxRates showHistoryLink={selectedPairId !== 'USD/INR'} />
+      </section>
+
+      {/* SECTION 1B: PRECIOUS METALS & COMMODITIES (GOLD API + 3 FALLBACKS) */}
+      <section className="macro-section" aria-labelledby="commodities-metals-heading">
+        <div className="nw-deck__title-row" style={{ marginBottom: 10 }}>
+          <h3 id="commodities-metals-heading" className="macro-section-title">Precious metals &amp; commodities</h3>
+          <ObservationCadenceBadge cadence={metalsBadgeCadence} compact sourceLabel="Gold API + 3 Sources" />
+        </div>
+        <SpotMetalsPanel />
       </section>
 
       <section className="macro-section" aria-labelledby="currency-desk-heading">

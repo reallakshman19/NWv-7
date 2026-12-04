@@ -16,6 +16,7 @@ import { MarketSessionHeader } from './MarketSessionHeader.jsx';
 import { OverviewSlotErrorBoundary } from './OverviewSlotErrorBoundary.jsx';
 import { useWatchlist, WatchlistSummary } from '../equity/index.js';
 import { usePortfolioStore } from '../portfolio/portfolioStore.js';
+import { replayPortfolio } from '../portfolio/portfolioAccounting.js';
 import { useFundStore } from '../funds/fundStore.js';
 import { useMacroStore } from '../macro/macroStore.js';
 import { evaluateFxObservation, canConvertFxRate } from '../macro/fxFreshness.js';
@@ -308,7 +309,7 @@ export function MarketDeskOverview({
   const pulseIndices = showProviderQuotes ? HEADLINE_INDICES.filter(index => index.exchange === 'NSE') : HEADLINE_INDICES;
   const health = useSyncExternalStore(healthStore.subscribe, healthStore.getSnapshot);
   const { keys: savedSymbols } = useWatchlist();
-  const { state: portfolioState, actions: portfolioActions } = usePortfolioStore();
+  const { state: portfolioState } = usePortfolioStore();
   const { state: fundState } = useFundStore();
   const { state: macroState } = useMacroStore();
   const [healthExpanded, setHealthExpanded] = useState(false);
@@ -316,10 +317,13 @@ export function MarketDeskOverview({
     if (R21_MARKET_WORKSPACE_IDS.includes(id) && typeof onNavigate === 'function') onNavigate(id);
   };
 
-  const portfolio = useMemo(
-    () => portfolioActions.getReplayedPortfolio(),
-    [portfolioActions, portfolioState]
-  );
+  const portfolio = useMemo(() => {
+    const portfolios = portfolioState?.portfolios || [];
+    const active = portfolios.find((p) => p.id === portfolioState?.activePortfolioId) || portfolios[0];
+    return active
+      ? replayPortfolio(active.transactions || [], active.manualPriceMarks || {})
+      : replayPortfolio([], {});
+  }, [portfolioState]);
   const fx = macroState.ratesByPair['OMR/INR']?.value || null;
   const fxState = evaluateFxObservation(fx?.date);
   const validRate = canConvertFxRate(fx);
