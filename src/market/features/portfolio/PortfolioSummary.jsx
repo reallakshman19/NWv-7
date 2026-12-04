@@ -5,15 +5,18 @@
 
 import React from 'react';
 import { usePortfolioStore } from './portfolioStore.js';
-import { replayPortfolio } from './portfolioAccounting.js';
+import { describePortfolioValuation } from './portfolioValuation.js';
+import { usePortfolioMarketDay } from './usePortfolioMarketDay.js';
 
 export function PortfolioSummary({ onOpenPortfolio }) {
   const { state } = usePortfolioStore();
   const activePortfolio = state.portfolios.find(p => p.id === state.activePortfolioId) || state.portfolios[0];
 
-  const replayed = replayPortfolio(
+  const marketDay = usePortfolioMarketDay();
+  const replayed = describePortfolioValuation(
     activePortfolio?.transactions || [],
-    activePortfolio?.manualPriceMarks || {}
+    activePortfolio?.manualPriceMarks || {},
+    marketDay
   );
 
   const formatCurrency = (val) => {
@@ -34,12 +37,14 @@ export function PortfolioSummary({ onOpenPortfolio }) {
         <div className="portfolio-summary-badge-wrap">
           {replayed.hasInvalidLedger ? (
             <span className="portfolio-badge badge-error">Oversell Error</span>
-          ) : replayed.valuationStatus === 'COMPLETE' ? (
-            <span className="portfolio-badge badge-success">Valued</span>
-          ) : replayed.valuationStatus === 'LIQUIDATED' ? (
+          ) : replayed.status === 'DATED' ? (
+            <span className="portfolio-badge badge-success">Dated marks</span>
+          ) : replayed.status === 'EMPTY' ? (
+            <span className="portfolio-badge badge-neutral">No positions yet</span>
+          ) : replayed.status === 'LIQUIDATED' ? (
             <span className="portfolio-badge badge-neutral">Liquidated</span>
           ) : (
-            <span className="portfolio-badge badge-warning">Marks Missing</span>
+            <span className="portfolio-badge badge-warning">{replayed.status === 'HISTORICAL' ? 'Historical marks' : replayed.note}</span>
           )}
         </div>
       </div>
@@ -68,6 +73,10 @@ export function PortfolioSummary({ onOpenPortfolio }) {
           <span className={`portfolio-metric-val ${replayed.totalCurrentValue === null ? 'unavailable' : ''}`}>
             {formatCurrency(replayed.totalCurrentValue)}
           </span>
+          {replayed.date && <small>{replayed.historicalValue === null ? 'Manual marks as of ' : 'Historical as of '}
+            <time dateTime={replayed.date}>{replayed.date}</time>
+            {replayed.historicalValue !== null && ': ' + formatCurrency(replayed.historicalValue)}
+          </small>}
         </div>
 
         <div className="portfolio-metric-col">
