@@ -1,0 +1,58 @@
+import {createHash} from 'node:crypto';
+import {classify,normalize,time,link} from './core.mjs';
+import {parseArticle,mapLimit} from './acquisition.mjs';
+const HOUR=3600000;
+const IMPACTS=/\b(?:marathon|triathlon|ironman|cycling|race|rally|procession|festival|concert|parade|exhibition|match|championship|tournament|construction|maintenance|cyclone|storm|summit|conference|fair)\b|ماراثون|سباق|مهرجان|موكب|மாரத்தான்|ஊர்வலம்|திருவிழா/iu;
+export function eventSources(city,events,now){
+ return events.filter(e=>e.city===city.name&&time(e.eventStartAt)&&e.eventStartAt>=now-HOUR&&e.eventStartAt<=now+7*24*HOUR&&IMPACTS.test(e.title+' '+(e.summary||'')))
+ .sort((a,b)=>a.eventStartAt-b.eventStartAt).slice(0,4).map(event=>{
+  const title=String(event.title||'').replace(/["()]/g,' ').trim().slice(0,110);
+  const params=new URLSearchParams({q:'"'+city.name+'" "'+title+'" (traffic OR closure OR diversion OR restriction OR parking OR advisory OR disruption) when:7d',hl:'en',gl:city.country,ceid:city.country+':en'});
+  return {id:'event-'+createHash('sha256').update(String(event.id||title)).digest('hex').slice(0,12),mode:'rss',url:'https://news.google.com/rss/search?'+params,refreshMinutes:30,eventId:event.id};
+ });
+}
+function hostOf(url){try{return new URL(url).hostname.replace(/^www\./,'');}catch{return '';}}
+function keyOf(title){return normalize(title).replace(/[^\p{L}\p{N}]+/gu,' ').trim();}
+export function joinDocuments(docs,city){
+ const groups=new Map(),result=[];
+ for(const raw of docs){
+  const url=link(raw.url||raw.link);if(!url||!raw.title)continue;
+  const row={...raw,url},key=keyOf(row.title)+'|'+String(row.source||'').toLowerCase();
+  if(row.structured||row.occurrenceId){result.push(row);continue;}
+  const old=groups.get(key);
+  if(!old){groups.set(key,row);continue;}
+  const direct=x=>hostOf(x.url)!=='news.google.com';
+  const preferred=direct(row)&&!direct(old)?row:direct(old)&&!direct(row)?old:String(row.body||row.summary||'').length>String(old.body||old.summary||'').length?row:old;
+  const other=preferred===row?old:row;
+  groups.set(key,{...other,...preferred,publishedAt:preferred.publishedAt||other.publishedAt,firstSeenAt:Math.min(time(preferred.firstSeenAt)||Infinity,time(other.firstSeenAt)||Infinity),body:[preferred.body||preferred.summary||'',other.body||other.summary||''].sort((a,b)=>b.length-a.length)[0]});
+ }
+ return [...result,...groups.values()];
+}
+export async function enrichDocuments(docs,city,read,now){
+ const hosts=city.publisherDomains||[];
+ const candidates=docs.filter(d=>!d.structured&&classify(d.title,d.body||d.summary).length&&String(d.body||d.summary||'').length<500&&hosts.some(h=>hostOf(d.url)===h||hostOf(d.url).endsWith('.'+h))).slice(0,16);
+ const enriched=new Map();
+ const jobs=await mapLimit(candidates,4,async d=>{
+  const page=await read(d.url,hosts);const article=parseArticle(page.text,page.url,{id:d.sourceId||d.source,scope:d.scope},now,d);
+  // Preserve the headline/summary if a detail page returns navigation or a paywall.
+  if(!article.body||article.body.length<50)return d;
+  return {...d,...article,title:d.title,publishedAt:d.publishedAt||article.publishedAt,source:d.source||article.source};
+ });
+ for(let i=0;i<jobs.length;i++)if(jobs[i].status==='fulfilled')enriched.set(candidates[i].url,jobs[i].value);
+ return docs.map(d=>enriched.get(d.url)||d);
+}
+export function sourceDue(source,previous,now){
+ if(!previous?.checkedAt)return true;
+ const normal=Math.max(30,source.refreshMinutes|| (source.mode==='structured'?30:source.mode==='listing'?120:60));
+ const failures=previous.failures||0;
+ // Try alternate paths on every cycle; cap a failed individual source's backoff.
+ const minutes=previous.state==='unavailable'?Math.min(120,30*Math.pow(2,Math.min(2,Math.max(0,failures-1)))):normal;
+ return now-previous.checkedAt>=minutes*60000;
+}
+export function sourceResult(previous,result,now){
+ if(result.status==='fulfilled'){
+  const count=result.value.length;
+  return {state:count?'available':'empty',documents:count,checkedAt:now,lastSuccessAt:now,failures:0};
+ }
+ return {state:'unavailable',documents:0,checkedAt:now,lastSuccessAt:previous?.lastSuccessAt||null,failures:(previous?.failures||0)+1,message:String(result.reason?.message||result.reason).slice(0,160)};
+}

@@ -63,7 +63,10 @@ export function occurrences(doc,city,now,events=[]){
  if(!title||!url)return [];
  const pub=time(doc.publishedAt), seen=time(doc.firstSeenAt)||time(doc.observedAt)||now, ref=pub||seen;
  if(ref>now+300000||ref<now-7*86400000)return [];
- const text=title+' '+body, areas=city.aliases.filter(p=>hasPlace(text,p));if(!areas.length&&doc.scope!=='city')return [];
+ const text=title+' '+body, areas=city.aliases.filter(p=>hasPlace(text,p));
+ const localAreas=(doc.affectedLocations||[]).filter(p=>city.aliases.some(a=>hasPlace(p,a)));
+ if(!areas.length&&!localAreas.length&&doc.scope!=='city')return [];
+ areas.push(...localAreas);
  const kinds=doc.structured&&doc.category==='weather_alerts'?['weather']:classify(title,body);if(!kinds.length)return [];
  const keys=dates(text,ref,city.timezone), start=time(doc.eventStartAt), end=time(doc.eventEndAt);
  const windows=start&&end&&end>start?[{startAt:start,endAt:end,precision:doc.datePrecision||'time',label:'Source schedule'}]:impactWindows(text,keys,city.timezone,[...city.aliases,...city.corridors]);
@@ -80,7 +83,8 @@ export function merge(previous,incoming,now){
   if(!same){rows.set(row.id,row);continue;}
   const newest=(row.publishedAt||row.firstSeenAt)>=(same.publishedAt||same.firstSeenAt)?row:same;
   const sameSource=row.id===same.id&&row.lastSeenAt>=same.lastSeenAt;
-  const richer=sameSource&&row.impactWindows.length?row:row.impactWindows.length>same.impactWindows.length?row:same;
+  const richness=r=>r.impactWindows.reduce((n,w)=>n+(w.precision==='time'?4:1),0);
+  const richer=sameSource&&row.impactWindows.length&&richness(row)>=richness(same)?row:richness(row)>richness(same)?row:same;
   rows.set(same.id,{...newest,id:same.id,firstSeenAt:Math.min(same.firstSeenAt,row.firstSeenAt),lastSeenAt:Math.max(same.lastSeenAt,row.lastSeenAt),areas:[...new Set([...same.areas,...row.areas])],impactWindows:richer.impactWindows,expiresAt:richer.impactWindows.length?Math.max(...richer.impactWindows.map(w=>w.endAt)):Math.max(same.expiresAt,row.expiresAt),sources:[...new Map([...same.sources,...row.sources].map(s=>[s.url,s])).values()]});
  }
  return [...rows.values()].sort((a,b)=>b.priority-a.priority||a.expiresAt-b.expiresAt||a.id.localeCompare(b.id));

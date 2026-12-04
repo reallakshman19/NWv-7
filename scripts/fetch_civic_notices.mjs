@@ -4,6 +4,7 @@ import {fileURLToPath} from 'node:url';
 import {occurrences,merge,time} from './civic/core.mjs';
 import {reader,collect,discoverySources,mapLimit} from './civic/acquisition.mjs';
 import {browserReader} from './civic/adapters.mjs';
+import {eventSources,joinDocuments,enrichDocuments,sourceDue,sourceResult} from './civic/discovery.mjs';
 const browser=browserReader();
 const root=fileURLToPath(new URL('../',import.meta.url));
 const now=Date.now(), offline=process.argv.includes('--offline');
@@ -19,15 +20,18 @@ try{for(const city of config.cities){
  const old=await readJson(path.join(output,city.id+'.json')),local=await readJson(path.join(data,'travel-local-'+city.id+'.json'));
  const internal=(local?.stories||[]).map(x=>({...x,sourceId:'local-news',firstSeenAt:x.firstSeenAt||local.generatedAt}));
  const legacy=upRows.filter(r=>r.city===city.name&&['alerts','civic','weather_alerts'].includes(r.category)).map(x=>({...x,scope:'city',sourceId:'up-ahead',firstSeenAt:x.observedAt||x.publishedAt||up.fetchedAt}));
- const sources=offline?[]:[...city.sources,...discoverySources(city)];
+ const allSources=[...city.sources,...discoverySources(city),...eventSources(city,events,now)];
+ const health=Object.fromEntries(Object.entries(old?.sourceStatus||{}).filter(([id])=>allSources.some(s=>s.id===id)));
+ const sources=offline?[]:allSources.filter(s=>sourceDue(s,health[s.id],now));
  const results=await mapLimit(sources,4,s=>collect(s,read,now,browser));
- const health={};
- const docs=[...internal,...legacy];
+ let docs=[...internal,...legacy];
  for(let i=0;i<sources.length;i++){
   const result=results[i],s=sources[i];
-  if(result.status==='fulfilled'){const rows=result.value;docs.push(...rows);health[s.id]={state:rows.length?'available':'empty',documents:rows.length,checkedAt:now};}
-  else health[s.id]={state:'unavailable',documents:0,checkedAt:now,message:String(result.reason?.message||result.reason).slice(0,160)};
+  health[s.id]=sourceResult(health[s.id],result,now);
+  if(result.status==='fulfilled')docs.push(...result.value);
  }
+ docs=joinDocuments(docs,city);
+ if(!offline)docs=await enrichDocuments(docs,city,read,now);
  const horizon=now-7*86400000;
  const observed=new Map(Object.entries(old?.observations||{}).filter(([,v])=>v.lastSeenAt>=horizon));
  const retired=new Map(Object.entries(old?.retired||{}).filter(([,v])=>v>=horizon));

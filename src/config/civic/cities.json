@@ -45,35 +45,41 @@
           "mode": "listing",
           "url": "https://timesofoman.com/index.php/category/oman-transport",
           "linkPattern": "/article/\\d+",
-          "browserFallback": true
+          "browserFallback": true,
+          "refreshMinutes": 120
         },
         {
           "id": "times-rss",
           "mode": "rss",
-          "url": "https://timesofoman.com/feed"
+          "url": "https://timesofoman.com/feed",
+          "refreshMinutes": 60
         },
         {
           "id": "observer",
           "mode": "rss",
-          "url": "https://www.omanobserver.om/rssFeed/1/47"
+          "url": "https://www.omanobserver.om/rssFeed/1/47",
+          "refreshMinutes": 60
         },
         {
           "id": "rop-news",
           "mode": "listing",
           "url": "https://www.rop.gov.om/english/news.aspx",
-          "browserFallback": true
+          "browserFallback": true,
+          "refreshMinutes": 120
         },
         {
           "id": "nama-water-news",
           "mode": "listing",
           "url": "https://nws.nama.om/About-Us/Media-Center/News",
           "linkPattern": "/News/",
-          "browserFallback": true
+          "browserFallback": true,
+          "refreshMinutes": 120
         },
         {
           "id": "oman-warnings",
           "mode": "structured",
-          "collector": "oman-warnings"
+          "collector": "oman-warnings",
+          "refreshMinutes": 30
         }
       ],
       "queries": {
@@ -86,7 +92,16 @@
           "إغلاق الطرق OR تحويلات مرورية OR غلق الطرق",
           "انقطاع المياه OR انقطاع الكهرباء OR تحذير"
         ]
-      }
+      },
+      "publisherDomains": [
+        "timesofoman.com",
+        "omanobserver.om",
+        "muscatdaily.com",
+        "thearabianstories.com",
+        "atheer.om",
+        "rop.gov.om",
+        "nws.nama.om"
+      ]
     },
     {
       "id": "chennai",
@@ -123,7 +138,8 @@
         {
           "id": "toi",
           "mode": "rss",
-          "url": "https://timesofindia.indiatimes.com/rssfeeds/2950623.cms"
+          "url": "https://timesofindia.indiatimes.com/rssfeeds/2950623.cms",
+          "refreshMinutes": 60
         },
         {
           "id": "cmrl",
@@ -133,7 +149,8 @@
           "scope": "city",
           "browserFallback": true,
           "includeDocuments": true,
-          "ocrLanguage": "eng+tam"
+          "ocrLanguage": "eng+tam",
+          "refreshMinutes": 120
         },
         {
           "id": "chennai-police",
@@ -141,17 +158,20 @@
           "url": "https://chennaiguardian.mccmrfip.in/",
           "linkPattern": "/",
           "scope": "city",
-          "browserFallback": true
+          "browserFallback": true,
+          "refreshMinutes": 120
         },
         {
           "id": "tneb-shutdowns",
           "mode": "structured",
-          "collector": "tneb-shutdowns"
+          "collector": "tneb-shutdowns",
+          "refreshMinutes": 30
         },
         {
           "id": "imd-nowcast",
           "mode": "structured",
-          "collector": "imd-nowcast"
+          "collector": "imd-nowcast",
+          "refreshMinutes": 30
         },
         {
           "id": "cmrl-road-diversions",
@@ -159,7 +179,8 @@
           "url": "https://chennaimetrorail.org/road-diversion/",
           "scope": "city",
           "linkPattern": "/",
-          "browserFallback": true
+          "browserFallback": true,
+          "refreshMinutes": 120
         }
       ],
       "queries": {
@@ -172,7 +193,17 @@
           "போக்குவரத்து மாற்றம் OR சாலை மூடல் OR போக்குவரத்து தடை",
           "மின்தடை OR குடிநீர் விநியோகம் OR பள்ளி விடுமுறை"
         ]
-      }
+      },
+      "publisherDomains": [
+        "timesofindia.indiatimes.com",
+        "dtnext.in",
+        "thehindu.com",
+        "newindianexpress.com",
+        "dailythanthi.com",
+        "dinamalar.com",
+        "chennaimetrorail.org",
+        "tneb.tnebnet.org"
+      ]
     }
   ]
 }
