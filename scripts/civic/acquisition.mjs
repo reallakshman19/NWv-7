@@ -1,5 +1,6 @@
 import {JSDOM,VirtualConsole} from 'jsdom';
 import {link,classify,time} from './core.mjs';
+import {structuredSource,documentText} from './adapters.mjs';
 const MAX_BYTES=3_000_000;
 const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
 const dom=(html,xml=false)=>new JSDOM(html,{contentType:xml?'text/xml':'text/html',virtualConsole:new VirtualConsole()});
@@ -17,7 +18,7 @@ export function reader(fetchImpl=fetch){
     if(!r.ok){await r.body?.cancel();throw Error('HTTP '+r.status);}
     if(Number(r.headers.get('content-length'))>MAX_BYTES){await r.body?.cancel();throw Error('response too large');}
     const chunks=[];let size=0;const stream=r.body.getReader();try{while(true){const {done,value}=await stream.read();if(done)break;size+=value.byteLength;if(size>MAX_BYTES){await stream.cancel();throw Error('response too large');}chunks.push(value);}}finally{stream.releaseLock();}
-    return {text:Buffer.concat(chunks).toString('utf8'),url:target};
+    const bytes=Buffer.concat(chunks);return {text:bytes.toString('utf8'),bytes,url:target};
    }
    throw Error('redirect limit');
   })());
@@ -53,8 +54,8 @@ export function listingLinks(html,source){
  const d=dom(html), seen=new Set();try{
   const pattern=new RegExp(source.linkPattern||'.*','i'),hosts=[new URL(source.url).hostname.replace(/^www\./,'')],out=[];
   for(const a of d.window.document.querySelectorAll('a[href]')){
-   const url=absolute(a.getAttribute('href'),source.url),title=clean(a.textContent);
-   if(!url||seen.has(url)||!allowed(url,hosts)||!pattern.test(new URL(url).pathname)||!title||!classify(title).length||/\.pdf$/i.test(new URL(url).pathname))continue;
+   const url=absolute(a.getAttribute('href'),source.url),label=clean(a.textContent),title=label.length<12?clean(a.closest('tr,li,article')?.textContent||label):label;
+   if(!url||seen.has(url)||!allowed(url,hosts)||!pattern.test(new URL(url).pathname)||!title||(!classify(title).length&&!source.includeDocuments)||(/\.(?:pdf|png|jpe?g|webp)$/i.test(new URL(url).pathname)&&!source.includeDocuments))continue;
    seen.add(url);out.push({url,title});
    if(out.length>=12)break;
   }return out;
@@ -67,12 +68,28 @@ export function discoverySources(city){
   return {id:'discovery-'+lang+'-'+i,mode:'rss',url:'https://news.google.com/rss/search?'+params};
  }));
 }
-export async function collect(source,read,now){
- const page=await read(source.url);
+export async function collect(source,read,now,browser){
+ if(source.mode==='structured')return structuredSource(source,now);
+ const host=new URL(source.url).hostname.replace(/^www\./,'');
+ let page;
+ try{page=await read(source.url,[host]);}catch(error){if(!source.browserFallback||!browser)throw error;page=await browser.read(source.url,[host]);}
  if(source.mode==='rss')return parseFeed(page.text,source,now);
  if(source.mode==='listing'){
-  const links=listingLinks(page.text,source),host=new URL(source.url).hostname.replace(/^www\./,'');
-  const rows=await Promise.allSettled(links.map(async item=>{const detail=await read(item.url,[host]);return parseArticle(detail.text,detail.url,source,now,item);}));
+  let links=listingLinks(page.text,source);
+  if(!links.length&&source.browserFallback&&browser){try{page=await browser.read(source.url,[host]);links=listingLinks(page.text,source);}catch{}}
+  const rows=await mapLimit(links,3,async item=>{
+   const fallback={...item,source:source.id,sourceId:source.id,firstSeenAt:now,scope:source.scope};
+   try{
+    const detail=await read(item.url,[host]);
+    const pathname=new URL(detail.url).pathname;
+    if(/\.(?:pdf|png|jpe?g|webp)$/i.test(pathname)){
+     const mode=/\.pdf$/i.test(pathname)?'pdf':'image';
+     const body=await documentText(detail.bytes,mode,source.ocrLanguage||'eng');
+     return {...fallback,body,url:detail.url};
+    }
+    return parseArticle(detail.text,detail.url,source,now,fallback);
+   }catch{return fallback;}
+  });
   return rows.filter(r=>r.status==='fulfilled').map(r=>r.value);
  }
  throw Error('unknown source mode: '+source.mode);

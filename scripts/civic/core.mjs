@@ -56,18 +56,19 @@ export function occurrences(doc,city,now,events=[]){
  const pub=time(doc.publishedAt), seen=time(doc.firstSeenAt)||time(doc.observedAt)||now, ref=pub||seen;
  if(ref>now+300000||ref<now-7*86400000)return [];
  const text=title+' '+body, areas=city.aliases.filter(p=>hasPlace(text,p));if(!areas.length&&doc.scope!=='city')return [];
- const kinds=classify(title,body);if(!kinds.length)return [];
- const keys=dates(text,ref,city.timezone), windows=impactWindows(text,keys,city.timezone);
+ const kinds=doc.structured&&doc.category==='weather_alerts'?['weather']:classify(title,body);if(!kinds.length)return [];
+ const keys=dates(text,ref,city.timezone), start=time(doc.eventStartAt), end=time(doc.eventEndAt);
+ const windows=start&&end&&end>start?[{startAt:start,endAt:end,precision:doc.datePrecision||'time',label:'Source schedule'}]:impactWindows(text,keys,city.timezone);
  const related=events.filter(e=>e.city===city.name&&time(e.eventStartAt)&&e.eventStartAt>=ref-86400000&&e.eventStartAt<=now+7*86400000&&eventMatch(e.title,title,city)).sort((a,b)=>overlap(b.title,title)-overlap(a.title,title))[0];
- const expiry=windows.length?Math.max(...windows.map(w=>w.endAt)):Math.max(ref+36*3600000,related?Math.min(time(related.eventEndAt)||related.eventStartAt+86400000,ref+7*86400000):0);
+ const expiry=time(doc.expiryAt)|| (windows.length?Math.max(...windows.map(w=>w.endAt)):Math.max(ref+36*3600000,related?Math.min(time(related.eventEndAt)||related.eventStartAt+86400000,ref+7*86400000):0));
  if(expiry<=now)return [];
- return kinds.map(kind=>({id:'civic-'+createHash('sha256').update(city.id+'|'+kind+'|'+url).digest('hex').slice(0,24),city:city.name,cityId:city.id,kind,title,description:body.slice(0,1600),url,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub,firstSeenAt:seen,lastSeenAt:now,areas:[...new Set([...areas,...city.corridors.filter(p=>hasPlace(text,p))])],impactWindows:windows,relatedEventId:related?.id||null,relatedEventStartAt:related?.eventStartAt||null,expiresAt:expiry,priority:['road','weather','safety','health'].includes(kind)?2:1,sources:[{url,title,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub}]}));
+ return kinds.map(kind=>({id:'civic-'+createHash('sha256').update(city.id+'|'+kind+'|'+(doc.occurrenceId||doc.id&&doc.structured&&doc.id||url)).digest('hex').slice(0,24),city:city.name,cityId:city.id,kind,sourceOccurrenceId:doc.occurrenceId||(doc.structured?doc.id:null)||null,title,description:body.slice(0,1600),url,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub,firstSeenAt:seen,lastSeenAt:now,areas:[...new Set([...areas,...city.corridors.filter(p=>hasPlace(text,p))])],impactWindows:windows,relatedEventId:related?.id||null,relatedEventStartAt:related?.eventStartAt||null,expiresAt:expiry,priority:['road','weather','safety','health'].includes(kind)?2:1,sources:[{url,title,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub}]}));
 }
 export function merge(previous,incoming,now){
  const rows=new Map();
  for(const row of [...previous,...incoming]){
   if(!row||row.expiresAt<=now)continue;
-  const same=[...rows.values()].find(x=>x.cityId===row.cityId&&x.kind===row.kind&&(x.id===row.id||x.sources.some(s=>row.sources.some(t=>s.url===t.url))||(x.relatedEventId&&x.relatedEventId===row.relatedEventId&&overlap(x.title,row.title)>=0.35&&(!x.impactWindows.length||!row.impactWindows.length||x.impactWindows.some(a=>row.impactWindows.some(b=>a.startAt<b.endAt&&b.startAt<a.endAt))))));
+  const same=[...rows.values()].find(x=>x.cityId===row.cityId&&x.kind===row.kind&&(x.id===row.id||(!x.sourceOccurrenceId&&!row.sourceOccurrenceId&&x.sources.some(s=>row.sources.some(t=>s.url===t.url)))||(x.relatedEventId&&x.relatedEventId===row.relatedEventId&&overlap(x.title,row.title)>=0.35&&(!x.impactWindows.length||!row.impactWindows.length||x.impactWindows.some(a=>row.impactWindows.some(b=>a.startAt<b.endAt&&b.startAt<a.endAt))))));
   if(!same){rows.set(row.id,row);continue;}
   const newest=(row.publishedAt||row.firstSeenAt)>=(same.publishedAt||same.firstSeenAt)?row:same;
   const richer=row.impactWindows.length>same.impactWindows.length?row:same;

@@ -42,7 +42,21 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install optional document extraction tools
+        continue-on-error: true
+        run: |
+          python -m pip install pypdf
+          sudo apt-get update && sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-ara tesseract-ocr-tam
+      - name: Install optional Chromium
+        id: chromium
+        continue-on-error: true
+        run: timeout 120s npx playwright install --with-deps chromium
       - run: node scripts/fetch_civic_notices.mjs
+        env:
+          CIVIC_BROWSER_AVAILABLE: ${{ steps.chromium.outcome == 'success' && '1' || '0' }}
       - name: Publish civic data only
         run: |
           git config user.name 'github-actions[bot]'

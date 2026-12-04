@@ -1,8 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {occurrences,merge,time,classify} from './civic/core.mjs';
+import {occurrences,merge,time} from './civic/core.mjs';
 import {reader,collect,discoverySources,mapLimit} from './civic/acquisition.mjs';
+import {browserReader} from './civic/adapters.mjs';
+const browser=browserReader();
 const root=fileURLToPath(new URL('../',import.meta.url));
 const now=Date.now(), offline=process.argv.includes('--offline');
 const readJson=async file=>{try{return JSON.parse(await fs.readFile(file,'utf8'));}catch{return null;}};
@@ -13,12 +15,12 @@ const upRows=[...(up?.items||[]),...(up?.pendingItems||[])];
 const events=upRows.filter(r=>r.category==='events'||r.category==='sports');
 const counts={};
 await fs.mkdir(output,{recursive:true});
-for(const city of config.cities){
+try{for(const city of config.cities){
  const old=await readJson(path.join(output,city.id+'.json')),local=await readJson(path.join(data,'travel-local-'+city.id+'.json'));
  const internal=(local?.stories||[]).map(x=>({...x,sourceId:'local-news',firstSeenAt:x.firstSeenAt||local.generatedAt}));
  const legacy=upRows.filter(r=>r.city===city.name&&['alerts','civic','weather_alerts'].includes(r.category)).map(x=>({...x,scope:'city',sourceId:'up-ahead',firstSeenAt:x.observedAt||x.publishedAt||up.fetchedAt}));
  const sources=offline?[]:[...city.sources,...discoverySources(city)];
- const results=await mapLimit(sources,4,s=>collect(s,read,now));
+ const results=await mapLimit(sources,4,s=>collect(s,read,now,browser));
  const health={};
  const docs=[...internal,...legacy];
  for(let i=0;i<sources.length;i++){
@@ -27,14 +29,16 @@ for(const city of config.cities){
   else health[s.id]={state:'unavailable',documents:0,checkedAt:now,message:String(result.reason?.message||result.reason).slice(0,160)};
  }
  const observed=new Map((old?.items||[]).flatMap(r=>(r.sources||[]).map(s=>[s.url,r.firstSeenAt])));
- const incoming=docs.flatMap(doc=>{
+ const retired=new Set(docs.filter(d=>d.retireOccurrenceId).map(d=>d.retireOccurrenceId));
+ const incoming=docs.filter(d=>!d.retireOccurrenceId&&!d.suppressionReason).flatMap(doc=>{
   if(!time(doc.publishedAt)&&observed.has(doc.url))doc={...doc,firstSeenAt:observed.get(doc.url)};
   return occurrences(doc,city,now,events);
  });
- const items=merge(old?.items||[],incoming,now);
+ const items=merge((old?.items||[]).filter(r=>!retired.has(r.sourceOccurrenceId)),incoming.filter(r=>!retired.has(r.sourceOccurrenceId)),now);
  const snapshot={schemaVersion:1,cityId:city.id,city:city.name,fetchedAt:now,items,sourceStatus:health};
  const file=path.join(output,city.id+'.json');await fs.writeFile(file+'.tmp',JSON.stringify(snapshot,null,2)+'\n');await fs.rename(file+'.tmp',file);
  counts[city.id]={documents:docs.length,items:items.length,sourceCount:sources.length};console.log(city.id,counts[city.id]);
 }
+}finally{await browser.close();}
 const manifest={schemaVersion:1,fetchedAt:now,cities:config.cities.map(c=>({id:c.id,name:c.name,path:c.id+'.json'}))};
 await fs.writeFile(path.join(output,'manifest.json.tmp'),JSON.stringify(manifest,null,2)+'\n');await fs.rename(path.join(output,'manifest.json.tmp'),path.join(output,'manifest.json'));

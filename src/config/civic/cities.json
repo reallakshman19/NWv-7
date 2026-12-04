@@ -44,7 +44,8 @@
           "id": "times-transport",
           "mode": "listing",
           "url": "https://timesofoman.com/index.php/category/oman-transport",
-          "linkPattern": "/article/\\d+"
+          "linkPattern": "/article/\\d+",
+          "browserFallback": true
         },
         {
           "id": "times-rss",
@@ -55,6 +56,24 @@
           "id": "observer",
           "mode": "rss",
           "url": "https://www.omanobserver.om/rssFeed/1/47"
+        },
+        {
+          "id": "rop-news",
+          "mode": "listing",
+          "url": "https://www.rop.gov.om/english/news.aspx",
+          "browserFallback": true
+        },
+        {
+          "id": "nama-water-news",
+          "mode": "listing",
+          "url": "https://nws.nama.om/About-Us/Media-Center/News",
+          "linkPattern": "/News/",
+          "browserFallback": true
+        },
+        {
+          "id": "oman-warnings",
+          "mode": "structured",
+          "collector": "oman-warnings"
         }
       ],
       "queries": {
@@ -111,14 +130,35 @@
           "mode": "listing",
           "url": "https://chennaimetrorail.org/press-release/",
           "linkPattern": "\\.pdf(?:$|\\?)",
-          "scope": "city"
+          "scope": "city",
+          "browserFallback": true,
+          "includeDocuments": true
         },
         {
           "id": "chennai-police",
           "mode": "listing",
           "url": "https://chennaiguardian.mccmrfip.in/",
           "linkPattern": "/",
-          "scope": "city"
+          "scope": "city",
+          "browserFallback": true
+        },
+        {
+          "id": "tneb-shutdowns",
+          "mode": "structured",
+          "collector": "tneb-shutdowns"
+        },
+        {
+          "id": "imd-nowcast",
+          "mode": "structured",
+          "collector": "imd-nowcast"
+        },
+        {
+          "id": "cmrl-road-diversions",
+          "mode": "listing",
+          "url": "https://chennaimetrorail.org/road-diversion/",
+          "scope": "city",
+          "linkPattern": "/",
+          "browserFallback": true
         }
       ],
       "queries": {
