@@ -32,3 +32,20 @@ production bundle at desktop and mobile widths, including a failed refresh with
 the original FX date retained, history failure/retry, keyboard focus recovery,
 zero eager embeds, and Watchlist save/back/reload through the existing store.
 Real Windows Chrome and Android/Opera review are separate from this gate.
+
+## India benchmarks in Market pulse
+
+Market pulse uses the existing headline index registry for NIFTY 50, SENSEX,
+NIFTY BANK and BSE 500. The shared trend panel keeps the existing on-demand
+USD/INR chart. On narrow layouts, use India indices / Currencies to switch
+the card group and trend.
+
+The current public feed does not authorize native index price or history.
+The benchmark card and trend show this explicitly rather than borrowing a
+different index, copying a widget value or drawing placeholder data. Official
+references are links; the existing opt-in BSE provider board remains in the
+Indices workspace and is not loaded by opening or switching Market pulse.
+
+The built Today fixture exercises all four card identities, index-specific
+official references, the absence of invented charts and eager provider
+requests, and return to the loaded FX series without fetching it again.

@@ -88,6 +88,35 @@ try {
       await page.getByText('View exact rates').click();
       assert.equal(await page.getByRole('table').getByRole('row').count(), 4);
 
+      const group = page.getByRole('group', { name: 'Market pulse group' });
+      const compactPulse = await group.isVisible();
+      if (compactPulse) await group.getByRole('button', { name: 'India indices', exact: true }).click();
+      const benchmarks = [
+        ['NIFTY 50', 'NSE', '/market-data/live-market-indices'],
+        ['SENSEX', 'BSE', '/indices-details/code/16'],
+        ['NIFTY BANK', 'NSE', '/market-data/live-market-indices'],
+        ['BSE 500', 'BSE', '/indices-details/code/17/'],
+      ];
+      assert.equal(await page.getByRole('button', { name: /Quote unavailable/ }).count(), 4);
+      for (const [name, exchange, path] of benchmarks) {
+        const card = page.getByRole('button', { name: new RegExp('^' + name + '.*Quote unavailable') });
+        await card.click();
+        const trend = page.getByRole('region', { name: name + ' trend', exact: true });
+        await trend.getByText('No dated price history is available to plot for this index.').waitFor();
+        assert.equal(await card.getAttribute('aria-pressed'), 'true');
+        assert.equal(await trend.getByRole('img').count(), 0);
+        const link = await trend.getByRole('link', { name: new RegExp('Official ' + exchange + ' reference') }).getAttribute('href');
+        assert.equal(new URL(link).pathname, path);
+        if (exchange === 'BSE') await trend.getByRole('button', { name: 'Open provider board in Indices' }).waitFor();
+      }
+      assert.equal(await page.locator('iframe').count(), 0);
+      assert.ok(!crossOrigin.some(url => /tradingview|finance\.yahoo\.com|nseindia\.com\/api|bseindia\.com\/api/i.test(url)));
+      if (compactPulse) await group.getByRole('button', { name: 'Currencies', exact: true }).click();
+      else await page.getByRole('button', { name: 'Show USD/INR trend' }).click();
+      await page.getByRole('img', { name: /USD to INR: 3 daily reference points/ }).waitFor();
+      assert.equal(loadHistory, 2, 'Returning to FX must not reload history');
+
+
       await page.getByRole('button', { name: 'Data status', exact: true }).click();
       await page.getByRole('dialog', { name: 'Market data status' }).waitFor();
       assert.equal(await page.getByRole('dialog').evaluate(node => node.scrollWidth <= node.clientWidth + 1), true);

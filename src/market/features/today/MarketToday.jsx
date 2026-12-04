@@ -10,6 +10,7 @@ import { replayPortfolio } from '../portfolio/portfolioAccounting.js';
 import { selectTrackedQuoteDisplay } from '../../contracts/observationDisplay.js';
 import { formatMarketTimestamp } from '../../../utils/marketSession.js';
 import { selectTodayEvents, selectTodayFx, todayHistoryPoints } from './todayModel.js';
+import { MarketPulse } from './MarketPulse.jsx';
 import './marketToday.css';
 
 const HISTORY_DAYS = 30;
@@ -155,19 +156,12 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
     </header>
     {navigation}
     <main id="market-overview-content" tabIndex={-1}>
-      <Panel title="Market pulse" icon={FiActivity}
-        action={<Action onClick={() => onNavigate('currency-macro')}>Currency desk</Action>}>
-        <div className="mt-pulse">
-          {rates.map(item => <button type="button" className="mt-quote" key={item.id} onClick={() => setDetail(item.id)}>
-            <span>{item.id}</span><Quote quote={item} compact />
-          </button>)}
-        </div>
-        <p className="mt-note">{data?.sourceMode === 'free-open-only'
-          ? 'No approved native exchange prices. Find exchange references in Indices & sectors.'
-          : 'Exchange references are in Indices & sectors.'}</p>
-      </Panel>
-      <div className="mt-split">
-        <Panel title="USD/INR trend" icon={FiActivity}><FxTrend state={macro} actions={actions} /></Panel>
+      <MarketPulse onNavigate={onNavigate} fxTrend={<FxTrend state={macro} actions={actions} />}
+        currencies={rates.map(item => <button type="button" className="mt-quote" key={item.id}
+          onClick={() => setDetail(item.id)}>
+          <span>{item.id}</span><Quote quote={item} compact />
+        </button>)} />
+      <div className="mt-split mt-equal">
         <Panel title="Watchlist" icon={FiList} action={<Action onClick={() => onNavigate('equity')}>Manage</Action>}>
           {saved.length ? <ul className="mt-rows">{saved.slice(0, 5).map(ticker => {
             const row = quotes.get(ticker);
@@ -179,21 +173,19 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
           })}</ul> : <p className="mt-empty">No saved stocks. Add symbols in Watchlist to see them here.</p>}
           {saved.length > 5 && <p className="mt-note">Showing 5 of {saved.length} saved symbols.</p>}
         </Panel>
-      </div>
-      <div className="mt-split mt-equal">
         <Panel title="Portfolio" icon={FiLayers} action={<Action onClick={() => onNavigate('portfolio')}>Open ledger</Action>}>
           <p className="mt-empty">{ledger.hasInvalidLedger ? 'Some transactions need review before valuing this portfolio.'
             : ledger.activeHoldingsCount ? `${ledger.activeHoldingsCount} open positions in your local ledger. No current valuation shown here.`
               : 'No open positions in your local ledger.'}</p>
         </Panel>
-        <Panel title="What’s ahead" icon={FiCalendar} action={<Action onClick={() => onNavigate('ipo-events')}>Calendar</Action>}>
-          {marketEvents.length ? <ul className="mt-rows">{marketEvents.map(event => <li className="mt-event" key={event.id}>
-            <span><time dateTime={event.startDate}>{event.startDate}</time>
-              {event.endDate && event.endDate !== event.startDate && <> to <time dateTime={event.endDate}>{event.endDate}</time></>}
-            </span><span><strong>{event.title}</strong><small>{event.authority} · IST</small></span>
-          </li>)}</ul> : <p className="mt-empty">No upcoming events with a confirmed date in this calendar.</p>}
-        </Panel>
       </div>
+      <Panel title="What’s ahead" icon={FiCalendar} action={<Action onClick={() => onNavigate('ipo-events')}>Calendar</Action>}>
+        {marketEvents.length ? <ul className="mt-rows">{marketEvents.map(event => <li className="mt-event" key={event.id}>
+          <span><time dateTime={event.startDate}>{event.startDate}</time>
+            {event.endDate && event.endDate !== event.startDate && <> to <time dateTime={event.endDate}>{event.endDate}</time></>}
+          </span><span><strong>{event.title}</strong><small>{event.authority} · IST</small></span>
+        </li>)}</ul> : <p className="mt-empty">No upcoming events with a confirmed date in this calendar.</p>}
+      </Panel>
     </main>
     {detail && <Detail title={quote?.id || (symbol ? `${symbol} · NSE` : 'Market data status')} onClose={() => setDetail(null)}>
       {quote ? <div className="mt-detail-body">

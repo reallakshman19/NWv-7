@@ -95,3 +95,21 @@
   .mt-chart-empty { min-height: 120px; }
   .mt-event, .mt-row { gap: 6px 10px; padding-block: 8px; }
 }
+
+
+.mt-pulse-stack { display: grid; gap: inherit; min-width: 0; }
+.mt-pulse-group { margin-top: 1rem; }
+.mt-pulse-group h3 { font-size: 1rem; margin: 0; }
+.mt-pulse-switch { display: none; }
+.mt-pulse-links { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem 1rem; }
+.mt-pulse-links a { color: var(--mt-accent); text-decoration: none; }
+.mt-index-quote[aria-pressed="true"], .mt-pulse-switch button[aria-pressed="true"] {
+  border-color: var(--mt-accent);
+  background: color-mix(in srgb, var(--mt-accent) 11%, transparent);
+}
+.mt-index-trend { padding-top: .5rem; }
+@container market-today (max-width: 680px) {
+  .mt-pulse-switch { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .65rem; }
+  .mt-pulse-group[data-selected="false"] { display: none; }
+  .mt-return-fx { display: none; }
+}
