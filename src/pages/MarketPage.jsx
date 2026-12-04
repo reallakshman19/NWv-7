@@ -7,29 +7,28 @@ import { safeGetJson, safeSetJson } from '../data/safeStorage.js';
 import {
   MARKET_WORKSPACE_IDS,
   getMarketWorkspaceFromHash,
+  withoutMarketPreviewHash,
   withMarketWorkspaceHash
 } from '../services/marketWorkspaceRoute.js';
 import { OPEN_SOURCE_REFERENCE_LINKS } from '../services/marketFreeOpenPolicy.js';
-import { isTodayPreview, withTodayPreview } from '../market/features/today/todayModel.js';
+import MarketToday from '../market/features/today/MarketToday.jsx';
 
 // R2.1 Feature Modules
-import { MarketNav, MarketDeskOverview } from '../market/features/overview/index.js';
+import { MarketNav } from '../market/features/overview/MarketNav.jsx';
 import { GlobalIndexReferences, IndexSectorPanel, MarketProviderBoard } from '../market/features/providers/index.js';
 import { CurrencyQuoteBoard } from '../market/features/overview/MarketOverviewQuotes.jsx';
-import { EquityResearchPanel, WatchlistSummary } from '../market/features/equity/index.js';
-import { PortfolioPanel, PortfolioSummary } from '../market/features/portfolio/index.js';
+import { EquityResearchPanel } from '../market/features/equity/index.js';
+import { PortfolioPanel } from '../market/features/portfolio/index.js';
 import { FundsPanel } from '../market/features/funds/index.js';
-import { CurrencyMacroPanel, FXQuickConverter } from '../market/features/macro/index.js';
-import { MarketFxRates } from '../market/features/macro/MarketFxRates.jsx';
+import { CurrencyMacroPanel } from '../market/features/macro/index.js';
 import { macroStore } from '../market/features/macro/macroStore.js';
 import { AUTOMATIC_FX_REFERENCE_PAIRS } from '../market/features/macro/fxMath.js';
 import { EconomyNews } from '../market/features/overview/EconomyNews.jsx';
 import { FundQuickSearch } from '../market/features/overview/FundQuickSearch.jsx';
-import { IpoEventsPanel, EventsQuickWidget } from '../market/features/events/index.js';
+import { IpoEventsPanel } from '../market/features/events/index.js';
 import { LabPanel } from '../market/features/lab/index.js';
 import {
   HealthPanel,
-  SourceHealthCard,
   healthStore,
   evaluateMarketQuality
 } from '../market/features/health/index.js';
@@ -47,8 +46,6 @@ import '../market/features/macro/macro.css';
 import '../market/features/events/events.css';
 import '../market/features/lab/lab.css';
 import '../market/features/health/health.css';
-
-const MarketTodayPreview = React.lazy(() => import('../market/features/today/MarketTodayPreview.jsx'));
 
 // useMarketTabViewModel is retained behind the existing page-scoped ViewModel alias.
 const WORKSPACE_IDS = MARKET_WORKSPACE_IDS;
@@ -303,12 +300,17 @@ export default function MarketPage() {
 
   const [marketHash, setMarketHash] = useState(() => typeof window === 'undefined' ? '#/markets' : window.location.hash);
   const view = getMarketWorkspaceFromHash(marketHash);
-  const todayPreview = isTodayPreview(marketHash, view);
   const fxPair = new URLSearchParams(marketHash.split('?')[1]).get('pair') === 'USD/INR' ? 'USD/INR' : 'OMR/INR';
   const [refreshResult, setRefreshResult] = useState('');
 
   useEffect(() => {
-    const onLocation = () => setMarketHash(window.location.hash);
+    const onLocation = () => {
+      const hash = window.location.hash;
+      const canonical = withoutMarketPreviewHash(hash);
+      if (hash !== canonical) window.history.replaceState(window.history.state, '', canonical);
+      setMarketHash(canonical);
+    };
+    onLocation();
     window.addEventListener('hashchange', onLocation);
     window.addEventListener('popstate', onLocation);
     return () => {
@@ -320,18 +322,10 @@ export default function MarketPage() {
   const changeView = useCallback((next) => {
     if (!WORKSPACE_IDS.includes(next)) return;
     const hash = window.location.hash;
-    const nextHash = withMarketWorkspaceHash(
-      isTodayPreview(hash, getMarketWorkspaceFromHash(hash)) ? withTodayPreview(hash, false) : hash, next
-    );
+    const nextHash = withMarketWorkspaceHash(withoutMarketPreviewHash(hash), next);
     if (window.location.hash !== nextHash) window.history.pushState(null, '', nextHash);
     setMarketHash(nextHash);
   }, []);
-
-  const toggleToday = (enabled) => {
-    const nextHash = withTodayPreview(window.location.hash, enabled);
-    if (window.location.hash !== nextHash) window.history.pushState(null, '', nextHash);
-    setMarketHash(nextHash);
-  };
 
   const refresh = () => {
     if ((rawMarketData || marketData)?.sourceMode === 'free-open-only') {
@@ -362,36 +356,15 @@ export default function MarketPage() {
     }
   }, []);
 
-  // Overview Slots mapping
-  const overviewSlots = useMemo(() => ({
-    providerBoard: <MarketProviderBoard group="indices" onNavigate={changeView} />,
-    watchlist: <WatchlistSummary compact onNavigate={changeView} />,
-    portfolio: <PortfolioSummary onOpenPortfolio={() => changeView('portfolio')} />,
-    fundSearch: <FundQuickSearch />,
-    currency: <>
-      <MarketFxRates showHistoryLink />
-      <details className="md3-converter">
-        <summary>Currency calculator</summary>
-        <FXQuickConverter onOpenMacroDesk={() => changeView('currency-macro')} />
-      </details>
-    </>,
-    marketBriefing: <EconomyNews />,
-    events: <EventsQuickWidget onOpenEventsDesk={() => changeView('ipo-events')} />,
-    sourceHealth: <SourceHealthCard />
-  }), [changeView]);
-
   // Backwards compatibility check for mocked tests
   const isFundsMocked = typeof FundsWorkspace === 'function' && FundsWorkspace.toString().includes('Funds ready');
   const isCurrencyMocked = typeof CurrencyWorkspace === 'function' && CurrencyWorkspace.toString().includes('Currency ready');
   const isEquityMocked = typeof EquityWorkspace === 'function' && EquityWorkspace.toString().includes('Equity ready');
 
-  if (todayPreview) {
-    return (
-      <React.Suspense fallback={<p role="status" className="page-container">Opening Market Today…</p>}>
-        <MarketTodayPreview data={marketData} error={error} loading={loading} onNavigate={changeView}
-          onExit={() => toggleToday(false)} />
-      </React.Suspense>
-    );
+  const navigation = <MarketNav currentWorkspace={view} onNavigate={changeView} />;
+  if (view === 'overview') {
+    return <MarketToday data={marketData} error={error} loading={loading}
+      onNavigate={changeView} navigation={navigation} />;
   }
 
   return (
@@ -399,7 +372,6 @@ export default function MarketPage() {
       <header className="market-workspace__header">
         <div className="market-workspace__title">
           <h1>Markets</h1>
-          {view === 'overview' && <button type="button" className="md3-secondary" onClick={() => toggleToday(true)}>Try Market Today</button>}
           <MarketDataStatus
             data={data}
             error={error}
@@ -408,29 +380,12 @@ export default function MarketPage() {
             sessionState={sessionState}
           />
         </div>
-        <MarketNav
-          currentWorkspace={view}
-          onNavigate={changeView}
-        />
+        {navigation}
       </header>
 
       <main className="market-workspace__body" id={`market-${view}-content`}>
         {error && <p role="alert" className="market-workspace__empty">Market publication: {String(error)}</p>}
         {refreshResult && <p role="status" className="market-workspace__muted">{refreshResult}</p>}
-
-        {view === 'overview' && (
-          <MarketDeskOverview
-            onNavigate={changeView}
-            data={marketData || {}}
-            settings={marketSettings}
-            slots={overviewSlots}
-            onRefresh={refresh}
-            refreshing={loading}
-            currentWorkspace={view}
-            hideNav
-            showSessionHeader={false}
-          />
-        )}
 
         {view === 'indices' && (
           <IndexWorkspace
@@ -465,22 +420,24 @@ export default function MarketPage() {
         )}
 
         {view === 'funds' && (
-          isFundsMocked ? (
-            <FundsWorkspace
-              data={marketData || {}}
-              settings={marketSettings}
-            />
-          ) : (
-            <FundsPanel
-              onNavigateWorkspace={changeView}
-            />
-          )
+          <>
+            {isFundsMocked
+              ? <FundsWorkspace data={marketData || {}} settings={marketSettings} />
+              : <FundsPanel onNavigateWorkspace={changeView} />}
+            <details className="market-workspace__panel">
+              <summary>Quick NAV lookup</summary>
+              <FundQuickSearch />
+            </details>
+          </>
         )}
 
         {view === 'ipo-events' && (
-          <IpoEventsPanel
-            onNavigateWorkspace={changeView}
-          />
+          <>
+            <IpoEventsPanel onNavigateWorkspace={changeView} />
+            <section className="market-workspace__panel" aria-label="Official economic releases">
+              <EconomyNews />
+            </section>
+          </>
         )}
 
         {view === 'currency-macro' && (

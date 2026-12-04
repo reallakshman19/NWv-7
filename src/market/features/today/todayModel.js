@@ -1,20 +1,6 @@
-import { withMarketWorkspaceHash } from '../../../services/marketWorkspaceRoute.js';
 import { canConvertFxRate, evaluateFxRateObservation, isEcbFixingDay } from '../macro/fxFreshness.js';
 import { estimateOmrInr } from '../macro/fxMath.js';
 import { calculateEventStatus, VERIFICATION_STATUSES } from '../events/ipoData.js';
-
-export function withTodayPreview(hash, enabled) {
-  const [path, query] = withMarketWorkspaceHash(hash, 'overview').split('?');
-  const params = new URLSearchParams(query);
-  if (enabled) params.set('preview', 'today');
-  else params.delete('preview');
-  return params.size ? path + '?' + params.toString() : path;
-}
-
-export function isTodayPreview(hash, view) {
-  return view === 'overview' && hash.split('?')[0] === '#/markets' &&
-    new URLSearchParams(hash.split('?')[1]).get('preview') === 'today';
-}
 
 export function selectTodayFx(rates = {}, now = Date.now()) {
   return ['USD', 'EUR', 'GBP', 'OMR'].map(base => {

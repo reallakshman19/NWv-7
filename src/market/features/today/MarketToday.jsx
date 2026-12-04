@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { FiActivity, FiArrowLeft, FiArrowRight, FiCalendar, FiLayers, FiList, FiX } from 'react-icons/fi';
+import { FiActivity, FiArrowRight, FiCalendar, FiLayers, FiList, FiX } from 'react-icons/fi';
 import { fromCanonicalKey } from '../equity/equityModel.js';
 import { useWatchlist } from '../equity/watchlistStore.js';
 import { useEventsStore } from '../events/eventsStore.js';
@@ -125,20 +125,19 @@ function FxTrend({ state, actions }) {
   </>;
 }
 
-export default function MarketTodayPreview({ data, error, loading, onNavigate, onExit }) {
+export default function MarketToday({ data, error, loading, onNavigate, navigation }) {
   const { state: macro, actions } = useMacroStore();
   const { keys } = useWatchlist();
   const { state: events } = useEventsStore();
   const { state: portfolio } = usePortfolioStore();
   const [detail, setDetail] = useState(null);
-  const [research, setResearch] = useState(false);
   const firstHeading = useRef(null);
   useEffect(() => firstHeading.current.focus({ preventScroll: true }), []);
   const rates = selectTodayFx(macro.ratesByPair);
   const quote = rates.find(item => item.id === detail);
   const marketEvents = selectTodayEvents(events.events);
   const active = portfolio.portfolios.find(item => item.id === portfolio.activePortfolioId);
-  // Count positions without consulting marks: the preview does not vouch for their valuation.
+  // Count positions without consulting marks: the dashboard does not vouch for their valuation.
   const ledger = replayPortfolio(active?.transactions || []);
   const quotes = new Map((QUOTE_MODES.has(data?.sourceMode) ? qualifyTrackedEquities(data.equities) : [])
     .map(item => [item.symbol, item]));
@@ -146,29 +145,18 @@ export default function MarketTodayPreview({ data, error, loading, onNavigate, o
   const symbol = detail?.startsWith('equity:') ? detail.slice(7) : null;
   const equity = symbol ? quotes.get(symbol) : null;
 
-  return <div className="page-container market-today">
+  return <div className="page-container market-today" id="market-workspace">
     <header className="mt-header">
-      <div><span className="mt-kicker">MARKET DESK <span className="mt-chip">Preview</span></span>
+      <div><span className="mt-kicker">MARKET DESK</span>
         <h1 ref={firstHeading} tabIndex={-1}>Market Today</h1>
         <p>Daily market references, your watchlist, and what’s ahead.</p>
       </div>
       <div className="mt-header-actions">
         <button type="button" className="mt-button" onClick={() => setDetail('status')}>Data status</button>
-        <button type="button" className="mt-button" onClick={onExit}><FiArrowLeft aria-hidden="true" /> Classic Market</button>
       </div>
     </header>
-    <nav className="mt-nav" aria-label="Market preview">
-      <button type="button" aria-current="page" onClick={() => document.getElementById('mt-content')?.focus()}>Today</button>
-      <button type="button" onClick={() => onNavigate('equity')}>Watchlist</button>
-      <button type="button" onClick={() => onNavigate('portfolio')}>Portfolio</button>
-      <button type="button" aria-expanded={research} aria-controls="mt-research" onClick={() => setResearch(value => !value)}>Research</button>
-      <button type="button" onClick={() => onNavigate('lab')}>Lab</button>
-    </nav>
-    <div id="mt-research" className="mt-research" hidden={!research}>
-      {[['indices', 'Indices'], ['equity', 'Stocks'], ['funds', 'Funds'], ['currency-macro', 'FX & Gold'], ['ipo-events', 'Events']]
-        .map(([id, label]) => <Action key={id} onClick={() => onNavigate(id)}>{label}</Action>)}
-    </div>
-    <main id="mt-content" tabIndex={-1}>
+    {navigation}
+    <main id="market-overview-content" tabIndex={-1}>
       <Panel title="Market pulse" icon={FiActivity}
         action={<Action onClick={() => onNavigate('currency-macro')}>Currency desk</Action>}>
         <div className="mt-pulse">
@@ -177,8 +165,8 @@ export default function MarketTodayPreview({ data, error, loading, onNavigate, o
           </button>)}
         </div>
         <p className="mt-note">{data?.sourceMode === 'free-open-only'
-          ? 'No approved native exchange prices. Use Research for exchange references.'
-          : 'Exchange references are in Research.'}</p>
+          ? 'No approved native exchange prices. Find exchange references in Indices & sectors.'
+          : 'Exchange references are in Indices & sectors.'}</p>
       </Panel>
       <div className="mt-split">
         <Panel title="USD/INR trend" icon={FiActivity}><FxTrend state={macro} actions={actions} /></Panel>

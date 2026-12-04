@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict';
+import { withoutMarketPreviewHash } from '../src/services/marketWorkspaceRoute.js';
 import { test } from 'node:test';
-import { isTodayPreview, selectTodayEvents, selectTodayFx, todayHistoryPoints, withTodayPreview } from '../src/market/features/today/todayModel.js';
+import { selectTodayEvents, selectTodayFx, todayHistoryPoints } from '../src/market/features/today/todayModel.js';
 
 const now = Date.parse('2026-12-04T10:00:00Z');
 const usd = { base: 'USD', quote: 'INR', rate: 88.42, date: '2026-12-03', referenceProvider: 'ecb' };
 const rates = source => Object.fromEntries(selectTodayFx(source, now).map(row => [row.id, row]));
 
-test('Today is explicit and removing the preview preserves other query parameters', () => {
-  assert.equal(isTodayPreview('#/markets', 'overview'), false);
-  assert.equal(isTodayPreview('#/markets?preview=today', 'equity'), false);
-  assert.equal(isTodayPreview('#/weather?preview=today', 'overview'), false);
-  const next = withTodayPreview('#/markets?pair=USD%2FINR', true);
-  assert.equal(isTodayPreview(next, 'overview'), true);
-  assert.equal(withTodayPreview(next, false), '#/markets?pair=USD%2FINR&view=overview');
+test('old Today URLs keep their workspace and other search parameters', () => {
+  assert.equal(withoutMarketPreviewHash('#/markets?preview=today'), '#/markets');
+  assert.equal(withoutMarketPreviewHash('#/markets?pair=USD%2FINR&view=currency-macro&preview=today'),
+    '#/markets?pair=USD%2FINR&view=currency-macro');
+  assert.equal(withoutMarketPreviewHash('#/weather?preview=today'), '#/weather?preview=today');
+  assert.equal(withoutMarketPreviewHash('#/markets?preview=other'), '#/markets?preview=other');
 });
 
 test('an eligible USD reference creates only a labeled, dated peg estimate', () => {

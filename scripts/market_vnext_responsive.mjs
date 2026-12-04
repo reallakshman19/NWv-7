@@ -57,7 +57,7 @@ async function checkWarmUsdCache(browser) {
       });
       const page = await context.newPage();
       await page.clock.setFixedTime(now);
-      await page.goto(base + '#/markets?view=overview', { waitUntil: 'domcontentloaded' });
+      await page.goto(base + '#/markets?view=currency-macro', { waitUntil: 'domcontentloaded' });
       const row = page.getByRole('list', { name: 'Dated currency references' })
         .getByRole('listitem').filter({ has: page.getByText('USD / INR', { exact: true }) });
       await row.getByText('ECB-derived cross via Frankfurter', { exact: true }).waitFor();
@@ -112,7 +112,7 @@ async function checkUsdRecovery(browser) {
       });
       const page = await context.newPage();
       await page.clock.setFixedTime(new Date('2026-11-30T17:00:00Z'));
-      await page.goto(base + '#/markets?view=overview', { waitUntil: 'domcontentloaded' });
+      await page.goto(base + '#/markets?view=currency-macro', { waitUntil: 'domcontentloaded' });
       const row = page.getByRole('list', { name: 'Dated currency references' })
         .getByRole('listitem').filter({ has: page.getByText('USD / INR', { exact: true }) });
       if (success) {
@@ -158,18 +158,13 @@ async function checkProviderRecovery(browser) {
         return route.abort();
       });
       const page = await context.newPage();
-      await page.goto(base + '#/markets?view=overview', { waitUntil: 'domcontentloaded' });
-      // DeskCard assigns this ID to its h2, not to the containing section.
-      const board = page.locator('section[aria-labelledby="md3-provider"]');
-      // DOMContentLoaded precedes the React route commit; count() does not auto-wait.
-      await page.locator('#market-overview-content').waitFor({ state: 'visible' });
+      await page.goto(base + '#/markets?view=indices', { waitUntil: 'domcontentloaded' });
+      const board = page.locator('.market-provider-board');
+      await page.locator('#market-indices-content').waitFor({ state: 'visible' });
       await board.waitFor({ state: 'visible' });
       requireProof(await board.count() === 1, 'PROVIDER_CARD_IDENTITY');
       await board.getByRole('button', { name: 'Load BSE indices prices', exact: true }).waitFor({ state: 'visible' });
       requireProof(attempts === 0 && await board.locator('iframe').count() === 0, 'PROVIDER_BEFORE_CONSENT');
-      await page.getByRole('button', { name: 'More BSE closing prices', exact: true }).click();
-      requireProof(await page.locator('#md3-provider').evaluate(node => document.activeElement === node), 'PROVIDER_JUMP_WRONG_TARGET');
-      requireProof(attempts === 0 && await board.locator('iframe').count() === 0, 'PROVIDER_JUMP_BYPASSED_CONSENT');
       await board.getByRole('button', { name: 'Load BSE indices prices', exact: true }).click();
       const reload = board.getByRole('button', { name: 'Reload provider display', exact: true });
       await reload.waitFor({ timeout: 15000 });
@@ -227,7 +222,7 @@ try{
   await fs.mkdir(directory,{recursive:true});
   preview=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'ignore'});
   await ready();
-  browser=await chromium.launch({headless:true});
+  browser=await chromium.launch({headless:true, ...(process.env.MARKET_BROWSER_EXECUTABLE ? { executablePath: process.env.MARKET_BROWSER_EXECUTABLE } : {})});
   for(const width of widths){
     const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
     try{
@@ -243,18 +238,12 @@ try{
       const navigation=page.locator(mobile?'.market-nav__mobile':'.market-nav__desktop');
       requireProof(await navigation.isVisible(),'NAVIGATION_NOT_VISIBLE');
       requireProof(await navigation.locator('button').count()===(mobile?4:9),'NAVIGATION_COUNT');
-      requireProof(await page.locator('.md3-grid > section').count()===9,'OVERVIEW_CARD_COUNT');
-      const order=await page.locator('.md3-grid > section').evaluateAll(nodes=>nodes.map(n=>n.dataset.layout));
-      requireProof(order.slice(0,4).join(',')==='md3-pulse,md3-watchlist,md3-currency,md3-portfolio','OVERVIEW_ORDER');
-      const watchlistTop = await page.locator('#md3-watchlist').evaluate(node => node.getBoundingClientRect().top);
-      requireProof(watchlistTop < 900,'WATCHLIST_BELOW_FIRST_SCREEN:' + watchlistTop);
-      const inlineQuotes = page.locator('.md3-quote-widget iframe[title$="from TradingView"]:not([title="OANDA spot gold from TradingView"])');
-      requireProof(await inlineQuotes.count()===4,'OVERVIEW_QUOTE_FRAME_COUNT');
-      requireProof((await inlineQuotes.first().getAttribute('src'))?.startsWith('data:text/html;charset=utf-8,'),'OVERVIEW_QUOTE_FRAME_ORIGIN');
-      const fxConfig = decodeURIComponent(await page.getByTitle('Currency quotes from TradingView').getAttribute('src'));
-      requireProof(fxConfig.includes('"s":"FX_IDC:OMRINR","d":"OMR/INR"'),'OVERVIEW_OMR_PAIR_MISSING');
-      requireProof(await page.getByRole('link',{name:/^OMR\/INR on TradingView/}).isVisible(),'OMR_PROVIDER_LINK_MISSING');
-      requireProof(await page.locator('.md3-section-shortcuts').getAttribute('open')===null,'SHORTCUTS_NOT_COLLAPSED');
+      const dashboard = page.locator('.market-today');
+      requireProof(await dashboard.locator('.mt-panel').count() === 5, 'OVERVIEW_CARD_COUNT');
+      const order = await dashboard.locator('.mt-panel h2').allTextContents();
+      requireProof(order.map(value => value.trim()).join(',')==='Market pulse,USD/INR trend,Watchlist,Portfolio,What’s ahead','OVERVIEW_ORDER');
+      requireProof(await dashboard.locator('iframe').count()===0,'OVERVIEW_EAGER_QUOTE_FRAME');
+      requireProof(await dashboard.getByRole('button',{name:/Classic Market|Try Market Today/}).count()===0,'DUPLICATE_OVERVIEW');
       const geometry=await page.evaluate(()=>({
         documentWidth:document.documentElement.scrollWidth,viewport:window.innerWidth,
         marketWidth:document.querySelector('#market-workspace').scrollWidth,
@@ -262,9 +251,9 @@ try{
       }));
       await page.screenshot({path:directory+'/overview-'+width+'.png',fullPage:true});
       requireProof(geometry.documentWidth<=width+1 && geometry.marketWidth<=geometry.marketClient+1,'HORIZONTAL_OVERFLOW:'+JSON.stringify(geometry));
-      const layout = await page.locator('.md3-grid').evaluate(grid => {
-        const cards = [...grid.querySelectorAll(':scope > section')];
-        const controls = [...grid.querySelectorAll('button,input,select,.market-watchlist-summary,.portfolio-summary-card')];
+      const layout = await page.locator('#market-overview-content').evaluate(grid => {
+        const cards = [...grid.querySelectorAll('.mt-panel')];
+        const controls = [...grid.querySelectorAll('button,input,select')];
         return {
           minimumCard:Math.min(...cards.map(card=>card.getBoundingClientRect().width)),
           requiredCard:Math.min(260,grid.clientWidth),
@@ -275,13 +264,6 @@ try{
       requireProof(layout.clippedControls===0,'CLIPPED_CONTROLS:'+JSON.stringify(layout));
       const checkRoutes=width===320||width===768||width===1280;
       if(checkRoutes){
-        const sectors = page.locator('section[aria-labelledby="md3-sectors"]');
-        const sectorFrame = sectors.getByTitle('BSE sector stock closing prices from TradingView');
-        requireProof(decodeURIComponent(await sectorFrame.getAttribute('src')).includes('BSE:HDFCBANK'),'BANKING_CLOSES_MISSING');
-        await sectors.getByRole('button',{name:'Automobiles',exact:true}).click();
-        const autoConfig = decodeURIComponent(await sectorFrame.getAttribute('src'));
-        requireProof(autoConfig.includes('BSE:MARUTI') && !autoConfig.includes('BSE:HDFCBANK'),'SECTOR_CLOSES_NOT_SWITCHED');
-        requireProof(await sectors.getByRole('link',{name:'NIFTY Auto',exact:true}).isVisible(),'AUTO_BENCHMARK_MISSING');
         for(let i=0;i<ids.length;i++){
           const id=ids[i];
           if(mobile){

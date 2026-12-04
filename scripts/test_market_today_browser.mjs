@@ -42,7 +42,7 @@ try {
     });
 
     try {
-      await page.goto(previewUrl, { waitUntil: 'domcontentloaded' });
+      await page.goto(marketUrl, { waitUntil: 'domcontentloaded' });
       await page.getByRole('heading', { name: 'Market Today', exact: true }).waitFor();
       const usd = page.getByRole('button', { name: /^USD\/INR/ });
       const omr = page.getByRole('button', { name: /^OMR\/INR/ });
@@ -85,7 +85,7 @@ try {
       assert.equal(await page.locator('.market-today').evaluate(node => node.scrollWidth <= node.clientWidth + 1), true);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
 
-      await page.getByRole('button', { name: 'Watchlist', exact: true }).click();
+      await page.getByRole('button', { name: 'Manage', exact: true }).click();
       await page.getByRole('button', { name: 'Add INFY to watchlist' }).click();
       assert.match(page.url(), /view=equity/);
       assert.doesNotMatch(page.url(), /preview=/);
@@ -97,17 +97,12 @@ try {
       await page.getByRole('button', { name: 'Close details' }).click();
       await page.reload({ waitUntil: 'domcontentloaded' });
       await saved.waitFor();
-      await page.getByRole('button', { name: 'Classic Market' }).click();
-      await page.getByRole('heading', { name: 'Markets', exact: true }).waitFor();
-      assert.doesNotMatch(page.url(), /preview=/);
-      await page.goto(marketUrl, { waitUntil: 'domcontentloaded' });
-      const entry = page.getByRole('button', { name: 'Try Market Today' });
-      await entry.waitFor();
-      assert.equal(await page.getByRole('heading', { name: 'Market Today', exact: true }).count(), 0);
-      await entry.click();
+      await page.goto(previewUrl, { waitUntil: 'domcontentloaded' });
       await page.getByRole('heading', { name: 'Market Today', exact: true }).waitFor();
+      await page.waitForURL(/#\/markets\?view=overview$/);
+      assert.equal(await page.getByRole('button', { name: /Classic Market|Try Market Today/ }).count(), 0);
       assert.deepEqual(errors, []);
-      console.log('PASS Today preview: ' + width + 'px');
+      console.log('PASS Market Today: ' + width + 'px');
     } finally {
       await context.close();
     }

@@ -1,9 +1,10 @@
-# Market Today preview
+# Market Today
 
-**Scope:** Market Revamp R01, first PR only. Open Markets, then **Try Market Today**.
-The explicit route is `#/markets?view=overview&preview=today`. **Classic Market**
-returns to the current default. Watchlist, Portfolio, Research, and Lab reuse the
-existing workspaces. Browser Back returns to the preview. No data schema migration.
+**Market Today is the sole Market dashboard.** Open Markets directly; old preview bookmarks open the same dashboard. The workspace navigation still opens Indices, Funds, FX, Events, Portfolio, and other tools.
+The canonical entry is `#/markets`. Old preview links are normalized without
+dropping workspace or pair selection. Browser Back returns to Market Today.
+BSE boards are in Indices, official releases are in Events, and the quick NAV
+lookup is located in Funds. No data schema migration.
 
 - The pulse uses the existing macro store and its qualified reference providers.
   Each card carries its own source date; the detail drawer shows attribution and
@@ -16,7 +17,6 @@ existing workspaces. Browser Back returns to the preview. No data schema migrati
   Portfolio are read-only summaries in Today. In particular, Today shows no
   portfolio total until mark and currency guardrails are addressed separately.
 - Confirmed calendar records only; no new feed, provider, dependency, or service.
-  Classic keeps its existing features.
 
 ## Reproduce
 
@@ -31,5 +31,4 @@ The browser gate uses fixture responses, not live quotes. It exercises the
 production bundle at desktop and mobile widths, including a failed refresh with
 the original FX date retained, history failure/retry, keyboard focus recovery,
 zero eager embeds, and Watchlist save/back/reload through the existing store.
-Real Windows Chrome and Android/Opera review are separate from this gate. The PR
-does not flip the Market default, merge, or deploy.
+Real Windows Chrome and Android/Opera review are separate from this gate.
