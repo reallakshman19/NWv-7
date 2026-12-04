@@ -2,6 +2,7 @@ import { canonicalFundCode } from '../../contracts/instrumentIdentity.js';
 
 /**
  * Curated AMFI scheme identity starter catalog (verified real scheme codes & names only).
+ * Identity and plan verified against https://portal.amfiindia.com/spages/NAVAll.txt.
  * Contains ZERO NAV prices, dates, or returns; selecting any entry still triggers
  * on-demand MFapi / AMFI verification.
  */

@@ -11,10 +11,11 @@ const listeners = new Set();
 
 function readStoredPreference() {
   const val = safeGetJson(LIVE_FEEDS_PREF_KEY, null);
-  return val === null ? true : val === true;
+  return val === true;
 }
 
-let currentSnapshot = typeof window === 'undefined' ? true : readStoredPreference();
+let sessionOverride = false;
+let currentSnapshot = typeof window === 'undefined' ? false : readStoredPreference();
 
 function notify() {
   for (const listener of listeners) {
@@ -28,7 +29,7 @@ function notify() {
 
 export const liveFeedsStore = {
   getSnapshot() {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && !sessionOverride) {
       const stored = readStoredPreference();
       if (stored !== currentSnapshot) currentSnapshot = stored;
     }
@@ -39,6 +40,7 @@ export const liveFeedsStore = {
     if (typeof window !== 'undefined') {
       const onStorage = (event) => {
         if (event.key === LIVE_FEEDS_PREF_KEY || event.key === null) {
+          if (sessionOverride) return;
           currentSnapshot = readStoredPreference();
           notify();
         }
@@ -54,7 +56,7 @@ export const liveFeedsStore = {
   setEnabled(enabled) {
     const next = Boolean(enabled);
     currentSnapshot = next;
-    safeSetJson(LIVE_FEEDS_PREF_KEY, next);
+    sessionOverride = !safeSetJson(LIVE_FEEDS_PREF_KEY, next);
     notify();
     return next;
   },
@@ -62,6 +64,7 @@ export const liveFeedsStore = {
     return liveFeedsStore.setEnabled(!liveFeedsStore.getSnapshot());
   },
   resetForTest() {
+    sessionOverride = false;
     currentSnapshot = readStoredPreference();
     notify();
   },
@@ -71,7 +74,7 @@ export function useLiveFeedsPreference() {
   const enabled = useSyncExternalStore(
     liveFeedsStore.subscribe,
     liveFeedsStore.getSnapshot,
-    () => true
+    () => false
   );
   return {
     liveFeedsEnabled: enabled,

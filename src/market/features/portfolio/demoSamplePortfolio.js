@@ -9,13 +9,21 @@ import { portfolioMarketDay } from './portfolioValuation.js';
 export const DEMO_PORTFOLIO_ID = 'demo-stocks-mf';
 export const DEMO_PORTFOLIO_NAME = 'Demo Sample (Stocks & MF)';
 
+export function isDemoSamplePortfolio(portfolio) {
+  return Boolean(portfolio &&
+    /^demo-stocks-mf(?:-\d+)?$/.test(portfolio.id) &&
+    (portfolio.purpose === 'demo-stocks-mf' || (
+      portfolio.transactions?.some(tx => tx.id === 'demo_tx_reliance_buy1') &&
+      portfolio.transactions?.some(tx => tx.id === 'demo_tx_ppfcf_sip1'))));
+}
+
 export const DEMO_INSTRUMENT_LABELS = Object.freeze({
   'NSE:RELIANCE': 'Reliance Industries Ltd',
   'NSE:TCS': 'Tata Consultancy Services',
   'BSE:HDFCBANK': 'HDFC Bank Ltd (BSE)',
   'NSE:INFY': 'Infosys Ltd',
   'FUND:122639': 'Parag Parikh Flexi Cap Direct (AMFI)',
-  'FUND:125497': 'HDFC Mid-Cap Opportunities Direct (AMFI)',
+  'FUND:125497': 'SBI Small Cap Fund - Direct Plan - Growth (AMFI)',
 });
 
 function shiftIsoDays(baseIsoDay, deltaDays) {
@@ -145,7 +153,7 @@ export function buildDemoSamplePortfolioPayload(asOfDay = portfolioMarketDay()) 
       notes: 'Partial MF redemption (fractional)',
     },
     {
-      id: 'demo_tx_hdfcmid_buy1',
+      id: 'demo_tx_sbisml_buy1',
       type: 'BUY',
       instrumentKey: 'FUND:125497',
       date: shiftIsoDays(asOfDay, -195),
@@ -153,7 +161,7 @@ export function buildDemoSamplePortfolioPayload(asOfDay = portfolioMarketDay()) 
       quantity: 82.455,
       price: 178.5,
       fee: 0,
-      notes: 'HDFC Mid-Cap Opportunities lump-sum',
+      notes: 'SBI Small Cap Fund lump-sum',
     },
   ];
 
@@ -170,6 +178,7 @@ export function buildDemoSamplePortfolioPayload(asOfDay = portfolioMarketDay()) 
     portfolio: {
       id: DEMO_PORTFOLIO_ID,
       name: DEMO_PORTFOLIO_NAME,
+      purpose: DEMO_PORTFOLIO_ID,
       transactions,
       manualPriceMarks,
     },

@@ -75,14 +75,23 @@ async function checkWarmUsdCache(browser) {
 
 async function checkUsdRecovery(browser) {
   const results = [];
-  for (const scenario of ['attributed fallback', 'expired reference', 'all deliveries failed']) {
+  for (const scenario of ['attributed fallback', 'blocked currency widget', 'expired reference', 'all deliveries failed']) {
     const context = await browser.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: 'block' });
     try {
-      const success = scenario === 'attributed fallback';
+      const widgetBlocked = scenario === 'blocked currency widget';
+      const success = scenario === 'attributed fallback' || widgetBlocked;
+      let widgetRequests = 0;
       const attempts = [];
       await context.route('**/*', route => {
         const url = new URL(route.request().url());
         if (url.origin === new URL(base).origin) return route.continue();
+        if (url.href === 'https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js') {
+          if (route.request().frame().url().includes('Currency%20quotes')) widgetRequests++;
+          return widgetBlocked ? route.abort() : route.fulfill({
+            contentType: 'application/javascript',
+            body: "document.querySelector('.tradingview-widget-container__widget').textContent = 'SYNTHETIC FX WIDGET';",
+          });
+        }
         if (url.hostname === 'api.frankfurter.dev') {
           if (url.pathname === '/v2/rate/usd/inr') {
             attempts.push('frankfurter');
@@ -130,7 +139,24 @@ async function checkUsdRecovery(browser) {
       if (success) {
         await row.getByRole('link', { name: 'USD/INR history' }).click();
         await page.getByRole('heading', { name: 'USD / INR Rate Trajectory', exact: true }).waitFor();
-        requireProof(await page.getByTitle('Currency quotes from TradingView').isVisible(), 'CURRENCY_DESK_WIDGET_MISSING');
+        const fxBoard = page.getByRole('region', { name: 'Provider currency quotes' });
+        requireProof(await fxBoard.locator('iframe').count() === 0, 'CURRENCY_WIDGET_LOADED_BEFORE_CONSENT');
+        await fxBoard.getByRole('button', { name: 'Enable Live Feeds', exact: true }).click();
+        const frame = fxBoard.getByTitle('Currency quotes from TradingView');
+        if (widgetBlocked) {
+          await fxBoard.getByText('Currency quotes could not load.', { exact: false }).waitFor();
+          requireProof(await frame.count() === 0, 'BLOCKED_CURRENCY_WIDGET_STILL_VISIBLE');
+          requireProof(await fxBoard.getByRole('button', { name: 'Retry' }).isVisible(), 'CURRENCY_WIDGET_RETRY_MISSING');
+        } else {
+          await frame.waitFor();
+          const src = decodeURIComponent((await frame.getAttribute('src')).split(',')[1]);
+          for (const symbol of ['OMRINR','USDINR','EURINR','GBPINR']) {
+            requireProof(src.includes('FX_IDC:' + symbol), 'CURRENCY_DESK_WIDGET_SYMBOL:' + symbol);
+          }
+          await fxBoard.frameLocator('iframe').getByText('SYNTHETIC FX WIDGET', { exact: true }).waitFor();
+        }
+        requireProof(widgetRequests > 0, 'CURRENCY_WIDGET_SCRIPT_NOT_REQUESTED');
+        requireProof(await fxBoard.getByRole('link', { name: /Currency quotes on TradingView/ }).isVisible(), 'CURRENCY_WIDGET_SOURCE_MISSING');
       }
     } finally { await context.close(); }
   }
@@ -248,6 +274,8 @@ try{
         'OVERVIEW_ORDER'
       );
       requireProof(await dashboard.locator('iframe[src*="tradingview"]').count()===0,'OVERVIEW_EAGER_TRADINGVIEW_FRAME');
+      requireProof(await dashboard.locator('iframe').count() === 0, 'OVERVIEW_HOSTED_FRAME_BEFORE_CONSENT');
+      await dashboard.getByRole('button', { name: 'Live Feeds: Off', exact: true }).click();
       const bootFrames = await dashboard.locator('iframe').all();
       requireProof(bootFrames.length===1,'OVERVIEW_PLENITUDE_INDEX_FRAME_COUNT');
       requireProof(await bootFrames[0].getAttribute('sandbox')==='allow-scripts allow-same-origin allow-popups','OVERVIEW_FRAME_SANDBOX');
@@ -328,7 +356,7 @@ try{
 finally{
   await browser?.close().catch(()=>{});
   preview?.kill('SIGTERM');
-  const status=controls?.usdCache?.length===3&&controls?.usdRecovery?.length===3&&controls?.providerRecovery?.length===2&&results.length===widths.length&&results.every(row=>row.status==='PASS')?'PASS':'HOLD';
+  const status=controls?.usdCache?.length===3&&controls?.usdRecovery?.length===4&&controls?.providerRecovery?.length===2&&results.length===widths.length&&results.every(row=>row.status==='PASS')?'PASS':'HOLD';
   await fs.mkdir(directory,{recursive:true});
   const report={status,checkedAt:new Date().toISOString(),verification:'built preview, external requests blocked or synthetic, fresh and seeded browser storage',results,controls};
   await fs.writeFile(directory+'/report.json',JSON.stringify(report,null,2)+'\n');

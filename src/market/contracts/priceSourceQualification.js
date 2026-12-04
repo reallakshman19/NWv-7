@@ -2,7 +2,7 @@ import { validateInstrument } from './priceObservation.js';
 import {
   ALL_RATES_TODAY_FX_SOURCE_ID, CURRENCY_API_JSDELIVR_SOURCE_ID, CURRENCY_API_PAGES_SOURCE_ID,
   ECB_FX_SOURCE_ID, ECB_INR_REFERENCE_BASES, GOLD_API_SOURCE_ID, GOLDPRICE_DEV_SOURCE_ID,
-  TRADINGVIEW_COMMODITIES_SOURCE_ID,
+  TRADINGVIEW_COMMODITIES_SOURCE_ID, TRADINGVIEW_FX_SOURCE_ID, TRADINGVIEW_FX_INR_BASES,
   getMarketSource, mayPerformSourceAction, isAllowedMarketSourceUrl, matchesEcbInrReferenceUrl,
   isValidPlenitudeEmbedUrl, isValidCurrencyApiUrl, isValidGoldApiUrl
 } from '../registry/sourceRegistry.js';
@@ -26,6 +26,9 @@ const CAPABILITIES = Object.freeze([
   Object.freeze({ sourceId:GOLD_API_SOURCE_ID, action:'BROWSER_FETCH', type:'COMMODITY', kind:'SPOT_QUOTE' }),
   Object.freeze({ sourceId:GOLDPRICE_DEV_SOURCE_ID, action:'EMBED', type:'COMMODITY', kind:'HOSTED_VIEW' }),
   Object.freeze({ sourceId:TRADINGVIEW_COMMODITIES_SOURCE_ID, action:'EMBED', type:'COMMODITY', kind:'HOSTED_VIEW' }),
+  ...TRADINGVIEW_FX_INR_BASES.map(base => Object.freeze({
+    sourceId:TRADINGVIEW_FX_SOURCE_ID, action:'EMBED', type:'FX', kind:'HOSTED_VIEW', instrumentId:'FX:' + base + '/INR'
+  })),
   Object.freeze({ sourceId:'personal-local', action:'LOCAL_CALCULATE', type:'EQUITY', kind:'MANUAL_MARK' }),
   Object.freeze({ sourceId:'tradingview-bse', action:'EMBED', type:'INDEX', kind:'HOSTED_VIEW', exchange:'BSE' }),
   Object.freeze({ sourceId:'tradingview-bse', action:'EMBED', type:'EQUITY', kind:'HOSTED_VIEW', exchange:'BSE' }),
@@ -69,6 +72,7 @@ export function checkPriceSourceRequest(request) {
     if (url != null) return denied('LOCAL_REQUEST_HAS_NETWORK_URL');
   } else if (!isAllowedMarketSourceUrl(sourceId, url) ||
     (sourceId === 'plenitude-nse-indices' && !isValidPlenitudeEmbedUrl(url)) ||
+    (sourceId === TRADINGVIEW_FX_SOURCE_ID && url !== 'https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js') ||
     ([CURRENCY_API_PAGES_SOURCE_ID, CURRENCY_API_JSDELIVR_SOURCE_ID].includes(sourceId) &&
       !isValidCurrencyApiUrl(sourceId, url, instrument.instrumentId)) ||
     (sourceId === GOLD_API_SOURCE_ID && !isValidGoldApiUrl(url, instrument.instrumentId)) ||

@@ -56,6 +56,20 @@ describe('MP03 price source preflight', () => {
     })).toEqual({ allowed: true, state: 'ALLOWED_TO_ATTEMPT', reasonCode: null });
   });
 
+  it('restores only the existing four TradingView INR display pairs', () => {
+    const request = {
+      sourceId: 'tradingview-fx', action: 'EMBED', kind: 'HOSTED_VIEW',
+      url: 'https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js',
+    };
+    for (const base of ['OMR', 'USD', 'EUR', 'GBP']) {
+      expect(checkPriceSourceRequest({ ...request, instrument: { ...fx, instrumentId: `FX:${base}/INR` } }).allowed).toBe(true);
+    }
+    expect(checkPriceSourceRequest({ ...request, instrument: { ...fx, instrumentId: 'FX:JPY/INR' } }).allowed).toBe(false);
+    expect(checkPriceSourceRequest({ ...request, instrument: fx, action: 'BROWSER_FETCH' }).allowed).toBe(false);
+    expect(checkPriceSourceRequest({ ...request, instrument: fx, url: 'https://s3.tradingview.com/other.js' }).allowed).toBe(false);
+    expect(checkPriceSourceRequest({ ...request, instrument: fx, sourceId: 'tradingview-bse' }).allowed).toBe(false);
+  });
+
   it.each([
     nav,
     { sourceId:'frankfurter', action:'BROWSER_FETCH', instrument:fx, kind:'FX_REFERENCE', url:'https://api.frankfurter.dev/v2/rate/OMR/INR' },

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LIVE_FEEDS_PREF_KEY, liveFeedsStore } from './liveFeedsPreference.js';
 
 describe('liveFeedsPreference', () => {
@@ -8,8 +8,20 @@ describe('liveFeedsPreference', () => {
     liveFeedsStore.resetForTest();
   });
 
-  it('defaults to true (Option B) on clean boot and persists Off/On state under nw7.market.live-embeds.v1', () => {
-    expect(liveFeedsStore.getSnapshot()).toBe(true);
+  it('keeps Off in memory when browser storage refuses writes', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('QuotaExceeded'); });
+    try {
+      liveFeedsStore.setEnabled(false);
+      expect(liveFeedsStore.getSnapshot()).toBe(false);
+    } finally {
+      write.mockRestore();
+      warn.mockRestore();
+    }
+  });
+
+  it('keeps optional feeds off on first load and persists an explicit choice', () => {
+    expect(liveFeedsStore.getSnapshot()).toBe(false);
     expect(localStorage.getItem(LIVE_FEEDS_PREF_KEY)).toBeNull();
 
     liveFeedsStore.setEnabled(false);

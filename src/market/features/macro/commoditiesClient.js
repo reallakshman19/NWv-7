@@ -3,7 +3,8 @@
  * Computes INR/10g (Gold) and INR/kg (Silver) using verified USD/INR reference rates
  * and retains verified quotes in browser storage for Last Traded fallback.
  */
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useLiveFeedsPreference } from '../../services/liveFeedsPreference.js';
 import { boundedMarketJson } from '../../../services/marketJsonRequest.js';
 import { createSourceReceipt, isSourceClock } from '../../contracts/sourceReceipt.js';
 import { GOLD_API_SOURCE_ID, goldApiUrl, getMarketSource } from '../../registry/sourceRegistry.js';
@@ -248,7 +249,12 @@ class CommoditiesStore {
         this.notify();
         return quote;
       } catch (err) {
-        if (generation !== this.cacheGeneration || err?.name === 'AbortError' || signal?.aborted) {
+        if (generation !== this.cacheGeneration) throw err;
+        if (err?.name === 'AbortError' || signal?.aborted) {
+          if (existing) this.state.quotes[sym] = existing;
+          else delete this.state.quotes[sym];
+          this.state.revision += 1;
+          this.notify();
           throw err;
         }
         recordMarketSourceFailure(GOLD_API_SOURCE_ID, err, startedAt);
@@ -284,11 +290,35 @@ class CommoditiesStore {
 
 export const commoditiesStore = new CommoditiesStore();
 
+export function projectMetalDisplay(entry, now, liveFeedsEnabled = true) {
+  if (!entry?.value) return entry;
+  const age = now - entry.value.collectedMs;
+  if (age >= RETAIN_MS) return { ...entry, value: null, cadence: CADENCE_TYPES.UNAVAILABLE };
+  if (entry.cadence === CADENCE_TYPES.LIVE && (!liveFeedsEnabled || age >= STALE_MS)) {
+    return { ...entry, cadence: CADENCE_TYPES.LAST_TRADED };
+  }
+  return entry;
+}
+
 export function useCommoditiesStore() {
   const state = useSyncExternalStore(
     commoditiesStore.subscribe,
     commoditiesStore.getSnapshot,
     commoditiesStore.getServerSnapshot
   );
-  return { state, actions: commoditiesStore };
+  const { liveFeedsEnabled } = useLiveFeedsPreference();
+  const [now, setNow] = useState(Date.now);
+  const deadlines = Object.values(state.quotes).flatMap(entry => {
+    const collected = entry?.value?.collectedMs;
+    return Number.isFinite(collected) ? [collected + STALE_MS, collected + RETAIN_MS] : [];
+  }).filter(deadline => deadline > now);
+  const next = deadlines.length ? Math.min(...deadlines) : null;
+  useEffect(() => {
+    if (next === null) return undefined;
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(1, next - Date.now() + 1));
+    return () => clearTimeout(timer);
+  }, [next]);
+  const quotes = Object.fromEntries(Object.entries(state.quotes).map(([symbol, entry]) =>
+    [symbol, projectMetalDisplay(entry, now, liveFeedsEnabled)]));
+  return { state: { ...state, quotes }, actions: commoditiesStore };
 }

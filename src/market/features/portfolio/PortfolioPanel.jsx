@@ -23,7 +23,7 @@ import { PortfolioImportModal } from './PortfolioImportModal.jsx';
 import { CashFlowPlan } from './CashFlowPlan.jsx';
 import { useFundStore } from '../funds/fundStore.js';
 import {
-  DEMO_PORTFOLIO_ID,
+  isDemoSamplePortfolio,
   DEMO_PORTFOLIO_NAME,
   DEMO_INSTRUMENT_LABELS,
   buildDemoSamplePortfolioPayload,
@@ -163,22 +163,15 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
 
   const handleLoadDemoSample = () => {
     setDemoNotice(null);
-    const payload = buildDemoSamplePortfolioPayload(marketDay);
-    const existingDemo = state.portfolios.find(
-      (p) => p.id === DEMO_PORTFOLIO_ID || p.name === DEMO_PORTFOLIO_NAME
-    );
+    const existingDemo = state.portfolios.find(isDemoSamplePortfolio);
 
     if (existingDemo) {
       actions.switchPortfolio(existingDemo.id);
-      const res = actions.importJson(JSON.stringify(payload), 'REPLACE_ACTIVE');
-      setDemoNotice(
-        res.ok
-          ? { ok: true, message: `Refreshed "${existingDemo.name}" with Stocks & Mutual Funds dated ${marketDay}.` }
-          : { ok: false, message: (res.errors || ['Unable to refresh demo sample']).join('; ') }
-      );
+      setDemoNotice({ ok: true, message: 'Opened the existing demo. Its transactions and marks were not changed.' });
       return;
     }
 
+    const payload = buildDemoSamplePortfolioPayload(marketDay);
     const res = actions.importJson(JSON.stringify(payload), 'NEW_PORTFOLIO');
     if (res.ok) {
       setDemoNotice({
@@ -410,6 +403,9 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
         </div>
       )}
 
+      {isDemoSamplePortfolio(activePortfolio) && (
+        <p className="portfolio-alert portfolio-alert-info">Demo portfolio: sample transactions and synthetic marks, not market quotes.</p>
+      )}
       {demoNotice && (
         <div
           className={`portfolio-alert ${demoNotice.ok ? 'portfolio-alert-info' : 'portfolio-alert-warning'}`}

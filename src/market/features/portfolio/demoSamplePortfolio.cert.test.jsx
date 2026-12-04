@@ -33,6 +33,24 @@ describe('Portfolio Demo Sample — Stocks & Mutual Funds Validation', () => {
     vi.restoreAllMocks();
   });
 
+  it('never replaces a personal ledger whose name matches the demo', () => {
+    const real = portfolioStore.createPortfolio(DEMO_PORTFOLIO_NAME);
+    expect(real.ok).toBe(true);
+    expect(portfolioStore.addTransaction(real.portfolioId, {
+      type: 'BUY', instrumentKey: 'NSE:INFY', date: '2026-01-01', quantity: 1, price: 1000,
+    }).ok).toBe(true);
+    const before = portfolioStore.getSnapshot().portfolios.find(p => p.id === real.portfolioId);
+    render(<PortfolioPanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open Demo Portfolio' }));
+    const opened = portfolioStore.getSnapshot();
+    expect(opened.activePortfolioId).not.toBe(real.portfolioId);
+    expect(opened.portfolios.find(p => p.id === real.portfolioId)).toEqual(before);
+    expect(screen.getByText('Demo portfolio: sample transactions and synthetic marks, not market quotes.')).toBeTruthy();
+    const demo = opened.portfolios.find(p => p.id === opened.activePortfolioId);
+    fireEvent.click(screen.getByRole('button', { name: 'Open Demo Portfolio' }));
+    expect(portfolioStore.getSnapshot().portfolios.find(p => p.id === demo.id)).toEqual(demo);
+  });
+
   it('validates equity vs mutual fund keys and fractional units strictly by asset type', () => {
     // Base equity identity contract stays NSE/BSE only
     expect(parseInstrumentKey('FUND:122639')).toBeNull();

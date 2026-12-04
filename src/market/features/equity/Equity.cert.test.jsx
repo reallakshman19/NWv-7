@@ -49,6 +49,7 @@ describe('WP-03 Equity Research & Watchlist Certification (WP03-T01 .. WP03-T18)
   });
 
   it('offers an explicit BSE reference for a curated equity and removes it on selection change', () => {
+    localStorage.setItem('nw7.market.live-embeds.v1', 'true');
     const store = createWatchlistStore({ storage: window.localStorage });
     store.addKey('NSE:RELIANCE');
     store.addKey('NSE:TCS');

@@ -23,7 +23,6 @@ export function MultiTierDeck({
   fallbackLinks = [],
   className = '',
   compact = false,
-  alwaysAllowEmbed = false,
 }) {
   const headingId = useId();
   const [activeIndex, setActiveIndex] = useState(initialTier);
@@ -36,7 +35,7 @@ export function MultiTierDeck({
   const isEmbedTier = Boolean(
     activeTier && ['plenitude', 'tradingview', 'goldprice'].includes(activeTier.kind)
   );
-  const canRenderEmbed = alwaysAllowEmbed || liveFeedsEnabled;
+  const canRenderEmbed = liveFeedsEnabled;
   const sessionState = getMarketSessionState();
 
   const look = {

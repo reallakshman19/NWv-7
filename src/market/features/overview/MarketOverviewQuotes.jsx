@@ -9,7 +9,7 @@ import { canAttemptHeadlineEmbed } from '../indices/headlineIndexResolution.js';
 import { SpotGoldQuote } from '../macro/SpotGoldQuote.jsx';
 import { createTradingViewFrameUrl, TRADINGVIEW_FRAME_SANDBOX } from '../providers/tradingViewFrame.js';
 import { checkPriceSourceRequest } from '../../contracts/priceSourceQualification.js';
-import { GOLDPRICE_DEV_SOURCE_ID } from '../../registry/sourceRegistry.js';
+import { GOLDPRICE_DEV_SOURCE_ID, TRADINGVIEW_FX_SOURCE_ID } from '../../registry/sourceRegistry.js';
 import { useLiveFeedsPreference } from '../../services/liveFeedsPreference.js';
 import { useEmbedFrameLifecycle } from '../../services/useEmbedFrameLifecycle.js';
 
@@ -35,23 +35,23 @@ const BSE_STOCKS = [
  * @param {{ title: string, symbols: { s: string, d: string }[], sourceUrl: string }} props
  * @returns {React.JSX.Element} An attributed, isolated view of the requested provider symbols.
  */
-function QuoteWidget({ title, symbols, sourceUrl }) {
+function QuoteWidget({ title, symbols, sourceUrl, bseType = 'INDEX' }) {
   const height = symbols.length * 60 + 12;
   const { liveFeedsEnabled, setLiveFeedsEnabled } = useLiveFeedsPreference();
   const [attempt, setAttempt] = useState(0);
-  const first = symbols[0];
-  const instrument = first
-    ? { type: first.s.startsWith('OANDA:') ? 'COMMODITY' : first.s.startsWith('FX_IDC:') ? 'FX' : 'INDEX', instrumentId: first.s, displayName: title }
-    : { type: 'INDEX', instrumentId: 'BSE:SENSEX', displayName: title };
-  const sourceId = first?.s.startsWith('OANDA:') ? 'tradingview-commodities' : 'tradingview-bse';
-  const preflight = checkPriceSourceRequest({
-    sourceId,
-    action: 'EMBED',
-    kind: 'HOSTED_VIEW',
-    url: WIDGET_SCRIPT_URL,
-    instrument,
+  const preflightAllowed = symbols.length > 0 && symbols.every(({ s, d }) => {
+    const [exchange, code] = s.split(':');
+    const type = exchange === 'OANDA' ? 'COMMODITY' : exchange === 'FX_IDC' ? 'FX' : bseType;
+    const sourceId = type === 'COMMODITY' ? 'tradingview-commodities' :
+      type === 'FX' ? TRADINGVIEW_FX_SOURCE_ID : 'tradingview-bse';
+    const instrumentId = type === 'COMMODITY' ? 'COMMODITY:XAU/USD' :
+      type === 'FX' ? `FX:${code.slice(0, 3)}/${code.slice(3)}` : `${type}:${s}`;
+    return checkPriceSourceRequest({
+      sourceId, action: 'EMBED', kind: 'HOSTED_VIEW', url: WIDGET_SCRIPT_URL,
+      instrument: { type, instrumentId, currency: type === 'COMMODITY' ? 'USD' : 'INR', displayName: d },
+    }).allowed;
   });
-  const canRender = liveFeedsEnabled && preflight.allowed;
+  const canRender = liveFeedsEnabled && preflightAllowed;
   const src = canRender
     ? createTradingViewFrameUrl(
         WIDGET_SCRIPT_URL,
@@ -83,7 +83,7 @@ function QuoteWidget({ title, symbols, sourceUrl }) {
             Enable Live Feeds
           </button>
         </div>
-      ) : !preflight.allowed ? (
+      ) : !preflightAllowed ? (
         <p role="alert" className="md3-compact-caption">{title} blocked by source qualification.</p>
       ) : effectiveFailed ? (
         <div role="alert" className="md3-compact-caption">
@@ -229,7 +229,7 @@ function BseStockQuotePanel({ title, symbols, caption }) {
     <div className="md3-quote-panel">
       <h3 className="md3-quote-heading">{title}</h3>
       <p className="md3-compact-caption">{caption && `${caption} · `}Last close · Open TradingView for the session date.</p>
-      <QuoteWidget title={title} symbols={symbols}
+      <QuoteWidget title={title} symbols={symbols} bseType="EQUITY"
         sourceUrl="https://www.tradingview.com/markets/stocks-india/" />
     </div>
   );

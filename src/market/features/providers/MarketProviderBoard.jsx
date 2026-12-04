@@ -6,6 +6,7 @@ import {
 } from './bseCoverage.js';
 import { canAttemptHeadlineEmbed, HEADLINE_INDEX_WIDGET_URL } from '../indices/headlineIndexResolution.js';
 import { createTradingViewFrameUrl, TRADINGVIEW_FRAME_SANDBOX } from './tradingViewFrame.js';
+import { useLiveFeedsPreference } from '../../services/liveFeedsPreference.js';
 import './providers.css';
 
 const TIMEOUT_MS = 8000;
@@ -36,7 +37,9 @@ export function MarketProviderBoard({
   const [prevGroupProp, setPrevGroupProp] = useState(group);
 
   // Mandatory user consent gate: defaults to false (P0-01: no programmatic bypass)
-  const [userConsented, setUserConsented] = useState(false);
+  const [consented, setUserConsented] = useState(false);
+  const { liveFeedsEnabled, setLiveFeedsEnabled } = useLiveFeedsPreference();
+  const userConsented = consented && liveFeedsEnabled;
   const [lifecycleState, setLifecycleState] = useState('IDLE'); // 'IDLE' | 'LOADING_SCRIPT' | 'EMBED_UNCONFIRMED' | 'SCRIPT_ERROR' | 'TIMEOUT'
   const [retryCount, setRetryCount] = useState(0);
 
@@ -142,6 +145,7 @@ export function MarketProviderBoard({
   }, [userConsented, groupConfig, retryCount]);
 
   const handleConsent = () => {
+    if (!liveFeedsEnabled) setLiveFeedsEnabled(true);
     setUserConsented(true);
     setLifecycleState('LOADING_SCRIPT');
   };
@@ -205,6 +209,7 @@ export function MarketProviderBoard({
           <p className="market-provider-board__disclosure">
             <strong>Privacy Notice:</strong> Loading this optional display connects directly to TradingView CDN
             and shares your IP address with the provider. The iframe uses a no-referrer policy.
+            {!liveFeedsEnabled && ' Loading also enables the Market Live Feeds setting.'}
           </p>
           <div className="market-provider-board__consent-actions">
             <button

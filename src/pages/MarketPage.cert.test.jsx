@@ -82,13 +82,16 @@ describe('NWv7 Market Desk R2.1 - WP-10 MarketPage Certification', () => {
     expect(within(mobileTablist).getByRole('button', { name: 'More workspaces' })).toBeTruthy();
   });
 
-  it('WP10-T02: renders one dashboard with sandboxed Plenitude index strip by default and supports Live Feeds opt-out', () => {
+  it('WP10-T02: keeps embeds off on first load, then mounts the isolated provider when enabled', () => {
     setupViewModel();
     render(<MarketPage />);
     for (const name of ['Market pulse', 'USD/INR trend', 'Watchlist', 'Portfolio', 'What’s ahead']) {
       expect(screen.getByRole('heading', { name, exact: true })).toBeTruthy();
     }
     expect(screen.queryByRole('button', { name: /Classic Market|Try Market Today/ })).toBeNull();
+    expect(document.querySelectorAll('iframe')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Show Live Index Numbers' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Live Feeds: Off' }));
     const bootFrames = document.querySelectorAll('iframe');
     expect(bootFrames).toHaveLength(1);
     expect(bootFrames[0].getAttribute('title')).toBe('India benchmark index quotes from Plenitude Connect');

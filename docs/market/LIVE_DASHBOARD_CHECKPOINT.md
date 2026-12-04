@@ -2,7 +2,7 @@
 
 Updated 4 December 2026 (Option B Live-First Telemetry & Truthful Source Coverage Rollout). The deployed baseline is `02c5dc768e72608e2d84eaf6c20234ae88e3bfc9`. [Markets dashboard](https://reallakshman19.github.io/NWv-7/#/markets?view=overview) · [Pages deployment](https://github.com/reallakshman19/NWv-7/actions/runs/46279227181) · [Published manifest](https://reallakshman19.github.io/NWv-7/newsdata/pages_data_manifest.json)
 
-> **Option B Owner Direction (4 Dec 2026):** `Live Feeds` defaults to `On` (`nw7.market.live-embeds.v1`, toggleable `Off`), loading sandboxed `plenitude.co.in` index/market/sector/equity/fund/commodities/IPO widgets and `goldprice.dev` display fallbacks cleanly without extraction or static JSON redistribution. Note `FallbackCoveragePanel` strictly separates **qualified automatic network fallbacks** (shown below) from **hosted display embeds**, **local caches**, and **official links** so no synthetic `3 / 3` automatic claim is made.
+> **Optional live feeds (4 Dec 2026):** A fresh browser starts with `Live Feeds: Off`. Explicitly enabling the persisted preference brings in sandboxed `plenitude.co.in` index/market/sector/equity/fund/commodities/IPO widgets and `goldprice.dev` display fallbacks cleanly without extraction or static JSON redistribution. Note `FallbackCoveragePanel` strictly separates **qualified automatic network fallbacks** (shown below) from **hosted display embeds**, **local caches**, and **official links** so no synthetic `3 / 3` automatic claim is made.
 
 ## Deployed baseline
 

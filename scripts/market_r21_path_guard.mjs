@@ -19,10 +19,12 @@ export function marketIsolationInput(changedFiles) {
   return changedFiles.some(isMarketSensitivePath) ? changedFiles : [];
 }
 
-/** Existing vNext assurance scope; no other workflow or executable report. */
+/** Narrow vNext assurance scope: one workflow, two Market policy docs, and Markdown reports. */
 export function isMarketVNextAssurancePath(path) {
   return typeof path === 'string' && (
     path === '.github/workflows/market_vnext_responsive.yml' ||
+    path === 'docs/market/LIVE_DASHBOARD_CHECKPOINT.md' ||
+    path === 'docs/market/SOURCE_AUTHORIZATION_MATRIX.md' ||
     /^reports\/market-vnext\/[A-Za-z0-9_-]+\.md$/.test(path)
   );
 }

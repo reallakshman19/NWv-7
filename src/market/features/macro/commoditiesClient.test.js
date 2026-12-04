@@ -6,6 +6,7 @@ import {
   commoditiesStore,
   convertUsdPerOzToInr,
   fetchMetalSpotQuote,
+  projectMetalDisplay,
 } from './commoditiesClient.js';
 import { CADENCE_TYPES } from '../../services/fallbackChain.js';
 import { healthStore } from '../health/healthStore.js';
@@ -16,6 +17,18 @@ describe('commoditiesClient (Gold API XAU/XAG + INR conversion)', () => {
     healthStore.refresh();
     commoditiesStore.resetForTest?.();
     commoditiesStore.init();
+  });
+
+  it('downgrades a loaded quote without another provider call, and expires the retained value', () => {
+    const t = Date.now();
+    const entry = { status: 'ready', value: { collectedMs: t, price: 2000 }, cadence: CADENCE_TYPES.LIVE };
+    expect(projectMetalDisplay(entry, t + 119_999).cadence).toBe(CADENCE_TYPES.LIVE);
+    expect(projectMetalDisplay(entry, t, false).cadence).toBe(CADENCE_TYPES.LAST_TRADED);
+    expect(projectMetalDisplay(entry, t + 120_000).cadence).toBe(CADENCE_TYPES.LAST_TRADED);
+    expect(projectMetalDisplay(entry, t + 72 * 60 * 60 * 1000)).toMatchObject({
+      value: null, cadence: CADENCE_TYPES.UNAVAILABLE,
+    });
+    expect(entry.cadence).toBe(CADENCE_TYPES.LIVE);
   });
 
   it('converts USD/oz accurately to Indian Gold 10g and Silver 1kg units', () => {

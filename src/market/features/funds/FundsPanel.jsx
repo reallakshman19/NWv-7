@@ -138,6 +138,8 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
     }
 
     const controller = new AbortController();
+    setSearchResults([]);
+    setSearchError(null);
     const delayMs = immediateSearchRef.current ? 0 : 300;
     immediateSearchRef.current = false;
 

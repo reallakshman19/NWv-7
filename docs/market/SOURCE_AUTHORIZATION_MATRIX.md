@@ -60,7 +60,7 @@ Next human decision: obtain applicable written source licenses or select a licen
 
 ## Browser-Direct Option B Addenda (4 Dec 2026 Owner Direction)
 
-While **public static/repository snapshot publication remains strictly closed (`HOLD`)**, third-party Option B integrations below are **`OWNER_ASSERTED_ONLY`** (Owner-directed browser-direct telemetry and sandboxed display widgets on `fix/market-pulse-no-csv`, without formal third-party written redistribution grants; `Live Feeds: On` default with single-toggle opt-out):
+While **public static/repository snapshot publication remains strictly closed (`HOLD`)**, the optional third-party integrations below have no verified redistribution grant. They are browser-direct or display-only; `Live Feeds` is off in a new browser and remembers an explicit choice:
 
 | Provider / Transport | Role in Market Desk | Custody & Safeguard Conditions |
 | --- | --- | --- |

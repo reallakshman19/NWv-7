@@ -39,8 +39,19 @@ export function SpotMetalsPanel({ compact = false, autoLoad = true }) {
   const [showFallbacks, setShowFallbacks] = useState(false);
 
   useEffect(() => {
-    if (!autoLoad || !liveFeedsEnabled) return;
-    void metalsActions.fetchAllMetals().catch(() => {});
+    if (!autoLoad || !liveFeedsEnabled) return undefined;
+    const lifecycle = new AbortController();
+    const refresh = () => {
+      if (!document.hidden) void metalsActions.fetchAllMetals({ signal: lifecycle.signal, force: true }).catch(() => {});
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 30_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      lifecycle.abort();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
   }, [autoLoad, liveFeedsEnabled, metalsActions]);
 
   const usdInrObs = macroState.ratesByPair['USD/INR']?.value || null;

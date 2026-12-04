@@ -19,6 +19,7 @@ import { useCommoditiesStore } from '../macro/commoditiesClient.js';
 import { useFundStore } from '../funds/fundStore.js';
 import { describeFundNav } from '../../contracts/observationDisplay.js';
 import { usePortfolioStore } from '../portfolio/portfolioStore.js';
+import { isDemoSamplePortfolio } from '../portfolio/demoSamplePortfolio.js';
 import { replayPortfolio } from '../portfolio/portfolioAccounting.js';
 import { selectTrackedQuoteDisplay } from '../../contracts/observationDisplay.js';
 import { formatMarketTimestamp } from '../../../utils/marketSession.js';
@@ -187,18 +188,18 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
   const { state: metalsState } = useCommoditiesStore();
   const { liveFeedsEnabled, toggleLiveFeeds } = useLiveFeedsPreference();
   const [detail, setDetail] = useState(null);
-  const hydratedFundsRef = useRef(false);
-
   useEffect(() => {
-    if (!liveFeedsEnabled || hydratedFundsRef.current) return;
-    hydratedFundsRef.current = true;
-    void fundActions.hydrateSavedFunds().catch(() => {});
+    if (!liveFeedsEnabled) return undefined;
+    const lifecycle = new AbortController();
+    void fundActions.hydrateSavedFunds({ signal: lifecycle.signal }).catch(() => {});
+    return () => lifecycle.abort();
   }, [liveFeedsEnabled, fundActions]);
 
   const rates = selectTodayFx(macro.ratesByPair);
   const quote = rates.find((item) => item.id === detail);
   const marketEvents = selectTodayEvents(events.events);
   const active = portfolio.portfolios.find((item) => item.id === portfolio.activePortfolioId);
+  const demoActive = isDemoSamplePortfolio(active);
   const ledger = replayPortfolio(active?.transactions || []);
   const quotes = selectTrackedQuoteDisplay(data);
   const saved = keys.map(fromCanonicalKey).filter(Boolean);
@@ -403,14 +404,14 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
             title="Portfolio"
             icon={FiLayers}
             badge={
-              ledger.activeHoldingsCount > 0 && !ledger.hasInvalidLedger ? (
+              !demoActive && ledger.activeHoldingsCount > 0 && !ledger.hasInvalidLedger ? (
                 <ObservationCadenceBadge cadence={CADENCE_TYPES.LAST_TRADED} compact />
               ) : null
             }
             action={<Action onClick={() => onNavigate('portfolio')}>Open ledger</Action>}
           >
             <p className="mt-empty">
-              {ledger.hasInvalidLedger
+              {demoActive ? 'Demo ledger selected. Its sample positions are not your holdings.' : ledger.hasInvalidLedger
                 ? 'Some transactions need review before valuing this portfolio.'
                 : ledger.activeHoldingsCount
                   ? `${ledger.activeHoldingsCount} open positions in your local ledger. No current valuation shown here.`

@@ -18,7 +18,6 @@ async function waitForServerReady(url, maxWaitMs = 5000) {
 }
 const marketUrl = new URL('#/markets', base).href;
 const previewUrl = new URL('#/markets?view=overview&preview=today', base).href;
-const nseEmbedUrl = 'https://www.plenitude.co.in/embed/indices?list=nifty-50%2Cnifty-bank';
 const now = new Date('2026-12-04T10:00:00Z');
 const dated = (date, rate, currency = 'USD') => ({ date, rate, base: currency, quote: 'INR' });
 const browser = await chromium.launch({
@@ -44,11 +43,18 @@ try {
     let providerUp = true;
     let historyUp = false;
     let fundUp = true;
+    let releaseBseScript = null;
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', async route => {
       const url = new URL(route.request().url());
       if (url.origin === base.origin) return route.continue();
       crossOrigin.push(url.href);
+      if (url.href === 'https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js') {
+        // Freeze only the synthetic BSE failure until the test checks its wrapper,
+        // so racey event ordering cannot turn a valid failure into a missing iframe.
+        await new Promise(resolve => { releaseBseScript = resolve; });
+        return route.abort('blockedbyclient');
+      }
       if (url.hostname === 'www.plenitude.co.in' && url.pathname.startsWith('/embed/')) {
         return route.fulfill({ contentType: 'text/html', body: '<h2>Fixture NSE reference</h2><p>NIFTY 50 25,000.00</p><p>NIFTY BANK 60,000.00</p>' });
       }
@@ -87,6 +93,9 @@ try {
       await usd.getByText('88.42', { exact: true }).waitFor();
       await omr.getByText(/Peg estimate/).waitFor();
       assert.equal(await page.locator('iframe[src*="tradingview"]').count(), 0);
+      assert.equal(await page.locator('iframe').count(), 0);
+      assert.ok(!crossOrigin.some(url => /plenitude[.]co[.]in|api[.]gold-api[.]com|api[.]mfapi[.]in/i.test(url)));
+      await page.getByRole('button', { name: 'Live Feeds: Off', exact: true }).click();
       assert.equal(await page.locator('iframe').count(), 1);
       assert.equal(
         await page.locator('iframe').getAttribute('title'),
@@ -198,16 +207,21 @@ try {
         assert.deepEqual(config.tabs[0].symbols.map(item => item.s), [symbol, other]);
         assert.ok(html.includes('"showChart":true'));
         assert.ok(!html.includes('NSE:'));
+        const priorFrame = await iframe.elementHandle();
+        assert.ok(releaseBseScript, 'Synthetic provider request was intercepted');
+        releaseBseScript();
+        releaseBseScript = null;
         await trend.getByText(/could not load/i).waitFor();
         assert.equal(await iframe.isVisible(), false, 'A failed provider must not reserve a blank chart');
         for (const route of await routes.all()) assert.ok(await route.isVisible(), 'Fallback lost while the provider is blocked');
-        const priorFrame = await iframe.elementHandle();
         const retryRequest = page.waitForRequest('https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js');
         await trend.getByRole('button', { name: /Reload/ }).click();
         await retryRequest;
         assert.equal(await priorFrame.evaluate(node => node.isConnected), false);
         assert.equal(await iframe.count(), 1);
         assert.equal(await routes.count(), 3);
+        releaseBseScript?.();
+        releaseBseScript = null;
         await page.getByRole('button', { name: 'Live Feeds: On' }).click();
         assert.equal(await trend.locator('iframe').count(), 0);
       }

@@ -11,6 +11,8 @@ export const CURRENCY_API_PAGES_SOURCE_ID = 'currency-api-pages';
 export const CURRENCY_API_JSDELIVR_SOURCE_ID = 'currency-api-jsdelivr';
 export const GOLD_API_SOURCE_ID = 'gold-api';
 export const GOLDPRICE_DEV_SOURCE_ID = 'goldprice-dev';
+export const TRADINGVIEW_FX_SOURCE_ID = 'tradingview-fx';
+export const TRADINGVIEW_FX_INR_BASES = Object.freeze(['OMR', 'USD', 'EUR', 'GBP']);
 export const TRADINGVIEW_COMMODITIES_SOURCE_ID = 'tradingview-commodities';
 export const ECB_INR_REFERENCE_BASES = Object.freeze(['USD', 'EUR', 'GBP']);
 export const PLENITUDE_BASE_URL = 'https://www.plenitude.co.in';
@@ -30,6 +32,8 @@ const entry = (id, publisher, accessMode, rights, actions, url, notes) =>
 export const MARKET_SOURCES = Object.freeze({
   'tradingview-bse':entry('tradingview-bse','TradingView','PROVIDER_EMBED','DISPLAY_PROVIDER_ONLY',
     ['LINK','EMBED'],'https://www.tradingview.com/widget/','Opt-in BSE display; no extraction'),
+  [TRADINGVIEW_FX_SOURCE_ID]:entry(TRADINGVIEW_FX_SOURCE_ID,'TradingView','PROVIDER_EMBED','DISPLAY_PROVIDER_ONLY',
+    ['LINK','EMBED'],'https://www.tradingview.com/markets/currencies/','Existing attributed INR currency board; no extraction or native rates'),
   'tradingview-global-indices':entry('tradingview-global-indices','TradingView','PROVIDER_EMBED','DISPLAY_PROVIDER_ONLY',
     ['LINK','EMBED'],'https://www.tradingview.com/widget/','Opt-in global indices display; no extraction'),
   [TRADINGVIEW_COMMODITIES_SOURCE_ID]:entry(TRADINGVIEW_COMMODITIES_SOURCE_ID,'TradingView','PROVIDER_EMBED','DISPLAY_PROVIDER_ONLY',
@@ -86,6 +90,7 @@ export function mayPerformSourceAction(id, action) {
 /** Exact allowed source hostnames, not arbitrary subdomains or proxy fallbacks. */
 export const MARKET_SOURCE_HOSTS = Object.freeze({
   'tradingview-bse':Object.freeze(['www.tradingview.com','s3.tradingview.com']),
+  [TRADINGVIEW_FX_SOURCE_ID]:Object.freeze(['www.tradingview.com','s3.tradingview.com']),
   'tradingview-global-indices':Object.freeze(['www.tradingview.com','s3.tradingview.com']),
   [TRADINGVIEW_COMMODITIES_SOURCE_ID]:Object.freeze(['www.tradingview.com','s3.tradingview.com']),
   'plenitude-nse-indices':Object.freeze(['www.plenitude.co.in']),

@@ -90,7 +90,9 @@ export function FundQuickSearch() {
             id="md3-fund-query"
             value={query}
             onChange={(event) => {
+              activeSearch.current?.abort();
               setQuery(event.target.value);
+              setResults(null);
               if (searchStatus !== 'idle') setSearchStatus('idle');
             }}
             maxLength={120}
