@@ -1,23 +1,23 @@
 {
-  "activeBytes": 228195,
+  "activeBytes": 198672,
   "categoryCounts": {
-    "alerts": 3,
-    "civic": 2,
-    "events": 71,
-    "festivals": 2,
-    "movies": 37,
-    "sports": 6,
-    "weather_alerts": 3
+    "alerts": 2,
+    "civic": 1,
+    "events": 56,
+    "festivals": 4,
+    "movies": 38,
+    "sports": 4,
+    "weather_alerts": 2
   },
   "contentClassCounts": {
-    "upahead_alert": 8,
-    "upahead_event": 116
+    "upahead_alert": 5,
+    "upahead_event": 102
   },
-  "contentHash": "0b1462ded596",
+  "contentHash": "d1cf4efe9c8c",
   "contractVersion": "upahead-lifecycle-v1",
   "errors": [],
-  "fetchedAt": 1796396213002,
-  "generatedAt": 1796396222756,
+  "fetchedAt": 1796423622134,
+  "generatedAt": 1796423631153,
   "horizon": {
     "alertFallbackHours": 36,
     "eventPastGraceHours": 24,
@@ -25,33 +25,33 @@
     "offerFallbackHours": 48,
     "plannerPastGraceHours": 6
   },
-  "itemCount": 124,
+  "itemCount": 107,
   "lifecycleSummary": {
     "categoryCounts": {
-      "alerts": 3,
-      "civic": 2,
-      "events": 71,
-      "festivals": 2,
-      "movies": 37,
-      "sports": 6,
-      "weather_alerts": 3
+      "alerts": 2,
+      "civic": 1,
+      "events": 56,
+      "festivals": 4,
+      "movies": 38,
+      "sports": 4,
+      "weather_alerts": 2
     },
     "contentClassCounts": {
-      "upahead_alert": 8,
-      "upahead_event": 116
+      "upahead_alert": 5,
+      "upahead_event": 102
     },
     "horizonViolationCount": 0,
     "horizonViolationSample": [],
-    "itemCount": 124,
-    "plannerEligibleByLifecycleCount": 112,
-    "visibleItemCount": 124
+    "itemCount": 107,
+    "plannerEligibleByLifecycleCount": 97,
+    "visibleItemCount": 107
   },
   "pendingItemCount": 23,
-  "plannerEligibleByLifecycleCount": 112,
-  "publishedSnapshotBytes": 442431,
+  "plannerEligibleByLifecycleCount": 97,
+  "publishedSnapshotBytes": 421285,
   "retention": {
-    "activeBytes": 228195,
-    "activeItemCount": 124,
+    "activeBytes": 198672,
+    "activeItemCount": 107,
     "futureAdmissionDays": 180,
     "historyDays": 7,
     "maxActiveBytes": 3000000,
@@ -82,7 +82,7 @@
     "minVisibleItems": 3,
     "plannerPastGraceHours": 6
   },
-  "visibleItemCount": 124,
+  "visibleItemCount": 107,
   "warnings": [
     "1 acquisition sources failed; coverage is partial",
     "shopping: no currently active items",
