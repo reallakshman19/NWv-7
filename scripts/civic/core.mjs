@@ -32,6 +32,10 @@ export function dates(text,ref,tz){
  if(!out.length){if(/\btomorrow\b|غدا|நாளை/u.test(t))out.push(offsetDay(k,1));else if(/\btoday\b|اليوم|இன்று/u.test(t))out.push(k);else{const ds=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];const i=ds.findIndex(d=>new RegExp('\\b'+d+'\\b').test(t));if(i>=0)out.push(offsetDay(k,(i-new Date(k+'T00:00:00Z').getUTCDay()+7)%7));}}
  return out.sort();
 }
+function cleanSegmentPrefix(before){
+ const boundary=/[;!?\n]|(?<!\d)\.|\.(?!\d)/gu;
+ return (before.split(boundary).at(-1)||'').replace(/^.*?\baccording to[^,]{1,100},\s*/iu,'').trim();
+}
 export function impactWindows(text,keys,tz,aliases=[]){
  if(!keys.length)return [];
  const start=midnight(keys[0],tz),end=midnight(offsetDay(keys.at(-1),1),tz);
@@ -45,8 +49,8 @@ export function impactWindows(text,keys,tz,aliases=[]){
   const previous=rows[i-1],next=rows[i+1];
   const before=normalized.slice(Math.max(previous?previous.index+previous.label.length:0,r.index-300),r.index);
   const after=normalized.slice(r.index+r.label.length,Math.min(next?next.index:normalized.length,r.index+r.label.length+160));
-  const boundaries=/[;!?\n]|\.(?=\s+[a-z\u0600-\u06ff\u0b80-\u0bff])/iu;
-  const prefix=before.split(boundaries).at(-1)||'';
+  const boundaries=/[;!?\n]|(?<!\d)\.|\.(?!\d)/gu;
+  const prefix=cleanSegmentPrefix(before);
   const tail=after.split(boundaries)[0]||'';
   const segment=(prefix+' '+r.label+' '+(/^\s*(?:for|on|between|along|at)\b/.test(tail)?tail:'')).trim();
   return {startAt:start+r.start*60000,endAt:start+r.end*60000,precision:'time',label:r.label,areas:aliases.filter(p=>hasPlace(segment,p)),segment:segment.trim().slice(0,240)};
@@ -105,7 +109,7 @@ export function occurrences(doc,city,now,events=[]){
  const related=events.filter(e=>e.city===city.name&&time(e.eventStartAt)&&e.eventStartAt>=ref-86400000&&e.eventStartAt<=now+7*86400000&&eventMatch(e.title,title,city)).sort((a,b)=>overlap(b.title,title)-overlap(a.title,title))[0];
  const expiry=status==='resolved'?ref+24*3600000:time(doc.expiryAt)|| (windows.length?Math.max(...windows.map(w=>w.endAt)):Math.max(ref+36*3600000,related?Math.min(time(related.eventEndAt)||related.eventStartAt+86400000,ref+7*86400000):0));
  if(expiry<=now)return [];
- return kinds.map(kind=>({id:'civic-'+createHash('sha256').update(city.id+'|'+kind+'|'+(doc.occurrenceId||doc.id&&doc.structured&&doc.id||url)).digest('hex').slice(0,24),city:city.name,cityId:city.id,kind,status,sourceOccurrenceId:doc.occurrenceId||(doc.structured?doc.id:null)||null,title,description:body.slice(0,3500),url,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub,firstSeenAt:seen,lastSeenAt:now,areas:[...new Set([...areas,...city.corridors.filter(p=>hasPlace(text,p))])],impactWindows:windows,partialTiming:windows.some(w=>w.precision==='time')?[]:partialClocks(text),relatedEventId:related?.id||null,relatedEventStartAt:related?.eventStartAt||null,expiresAt:expiry,priority:['road','weather','safety','health'].includes(kind)?2:1,sources:[{url,title,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub}]}));
+ return kinds.map(kind=>({id:'civic-'+createHash('sha256').update(city.id+'|'+kind+'|'+(doc.occurrenceId||doc.id&&doc.structured&&doc.id||url)).digest('hex').slice(0,24),city:city.name,cityId:city.id,kind,status,sourceOccurrenceId:doc.occurrenceId||(doc.structured?doc.id:null)||null,title,description:body.slice(0,3500),url,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub,firstSeenAt:seen,lastSeenAt:now,areas:[...new Set([...areas,...city.corridors.filter(p=>hasPlace(text,p))])],impactWindows:windows,scheduleSource:windows.length?{url,source:doc.source||doc.sourceId||new URL(url).hostname}:null,partialTiming:windows.some(w=>w.precision==='time')?[]:partialClocks(text),relatedEventId:related?.id||null,relatedEventStartAt:related?.eventStartAt||null,expiresAt:expiry,priority:['road','weather','safety','health'].includes(kind)?2:1,sources:[{url,title,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub}]}));
 }
 function sameUtility(a,b){
  if(!['power','water'].includes(a.kind)||a.status==='resolved'||b.status==='resolved')return false;
@@ -132,7 +136,7 @@ export function merge(previous,incoming,now){
   const richness=r=>r.impactWindows.reduce((n,w)=>n+(w.precision==='time'?4:1),0);
   const richer=sameSource&&row.impactWindows.length&&(newest===row||richness(row)>=richness(same))?row:richness(row)>richness(same)?row:same;
   const description=[row.description||'',same.description||''].sort((a,b)=>b.length-a.length)[0];
-  rows.set(same.id,{...newest,id:same.id,firstSeenAt:Math.min(same.firstSeenAt,row.firstSeenAt),lastSeenAt:Math.max(same.lastSeenAt,row.lastSeenAt),areas:[...new Set([...same.areas,...row.areas])],description,partialTiming:richer.partialTiming||[],impactWindows:richer.impactWindows,expiresAt:richer.impactWindows.length?Math.max(...richer.impactWindows.map(w=>w.endAt)):Math.max(same.expiresAt,row.expiresAt),sources:[...new Map([...same.sources,...row.sources].map(s=>[s.url,s])).values()]});
+  rows.set(same.id,{...newest,id:same.id,firstSeenAt:Math.min(same.firstSeenAt,row.firstSeenAt),lastSeenAt:Math.max(same.lastSeenAt,row.lastSeenAt),areas:[...new Set([...same.areas,...row.areas])],description,scheduleSource:richer.scheduleSource||null,partialTiming:richer.partialTiming||[],impactWindows:richer.impactWindows,expiresAt:richer.impactWindows.length?Math.max(...richer.impactWindows.map(w=>w.endAt)):Math.max(same.expiresAt,row.expiresAt),sources:[...new Map([...same.sources,...row.sources].map(s=>[s.url,s])).values()]});
  }
  return [...rows.values()].sort((a,b)=>b.priority-a.priority||a.expiresAt-b.expiresAt||a.id.localeCompare(b.id));
 }
