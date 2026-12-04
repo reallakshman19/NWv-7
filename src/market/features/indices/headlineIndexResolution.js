@@ -2,6 +2,7 @@ import { checkPriceSourceRequest } from '../../contracts/priceSourceQualificatio
 import { BSE_CATALOG } from '../providers/bseCoverage.js';
 import { OPEN_SOURCE_REFERENCE_LINKS } from '../../../services/marketFreeOpenPolicy.js';
 
+export const HEADLINE_INDEX_CHART_URL = 'https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js';
 export const HEADLINE_INDEX_WIDGET_URL = 'https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js';
 
 const index = (instrumentId, displayName, exchange, providerSymbol, referenceUrl) =>
@@ -21,13 +22,21 @@ const bySymbol = new Map(HEADLINE_INDICES.filter(item => item.providerSymbol).ma
 
 /** A curated BSE symbol is eligible for an attempt, not proof of displayed quotes. */
 export function canAttemptHeadlineEmbed(providerSymbol) {
+  return canAttemptBseHeadlineWidget(providerSymbol, HEADLINE_INDEX_WIDGET_URL);
+}
+
+export function canAttemptHeadlineChart(providerSymbol) {
+  return canAttemptBseHeadlineWidget(providerSymbol, HEADLINE_INDEX_CHART_URL);
+}
+
+function canAttemptBseHeadlineWidget(providerSymbol, url) {
   const instrument = bySymbol.get(providerSymbol);
   if (!instrument) return false;
   const entry = BSE_CATALOG[providerSymbol];
   if (entry?.group !== 'indices' || entry.widgetVerified !== true) return false;
   return checkPriceSourceRequest({
     sourceId:'tradingview-bse', action:'EMBED', kind:'HOSTED_VIEW',
-    instrument, url:HEADLINE_INDEX_WIDGET_URL
+    instrument, url
   }).allowed;
 }
 

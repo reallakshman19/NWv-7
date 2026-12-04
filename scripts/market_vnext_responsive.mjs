@@ -265,20 +265,15 @@ try{
       const pulseGroup = dashboard.getByRole('group', { name: 'Market pulse group' });
       const compactPulse = await pulseGroup.isVisible();
       if (compactPulse) await pulseGroup.getByRole('button', { name: 'India indices', exact: true }).click();
-      await dashboard.getByRole('button', { name: /^BSE 500 .*Quote unavailable/ }).click();
+      await dashboard.getByRole('button', { name: /^BSE 500 .*TradingView end-of-day chart/ }).click();
       const benchmarkTrend = dashboard.getByRole('region', { name: 'BSE 500 trend', exact: true });
-      requireProof(await benchmarkTrend.isVisible() && await benchmarkTrend.getByRole('img').count()===0,'BENCHMARK_TREND_IDENTITY');
+      requireProof(await benchmarkTrend.isVisible(),'BENCHMARK_TREND_IDENTITY');
       requireProof(await dashboard.locator('iframe').count()===0,'BENCHMARK_SELECTION_STARTED_EMBED');
-      await benchmarkTrend.getByLabel('Import BSE 500 history (CSV)').setInputFiles({
-        name: 'synthetic.csv', mimeType: 'text/csv',
-        buffer: Buffer.from('Trading day,Close\n2020-01-02,15123.45\n2020-01-03,15234.56')
-      });
-      await benchmarkTrend.getByLabel('Date column').selectOption('0');
-      await benchmarkTrend.getByLabel('Close column').selectOption('1');
-      await benchmarkTrend.getByRole('button', { name: 'Import for BSE 500' }).click();
-      await benchmarkTrend.getByRole('img', { name: /BSE 500: 2 imported closing levels/ }).waitFor();
-      await benchmarkTrend.getByText('View exact closes', { exact: true }).click();
-      requireProof(await benchmarkTrend.getByRole('cell', { name: '15234.56', exact: true }).isVisible(),'BENCHMARK_EXACT_CLOSE');
+      requireProof(await benchmarkTrend.locator('input[type=file], a[download]').count()===0,'CSV_CONTROLS_PRESENT');
+      await benchmarkTrend.getByRole('button', { name: 'Load TradingView chart' }).click();
+      const providerFrame = benchmarkTrend.locator('iframe');
+      requireProof((await providerFrame.getAttribute('title')).startsWith('BSE 500 end-of-day chart'),'WRONG_BENCHMARK_FRAME');
+      requireProof(await benchmarkTrend.getByRole('link', { name: /Open official BSE chart/ }).isVisible(),'BSE_FALLBACK_MISSING');
       const benchmarkFits = await benchmarkTrend.evaluate(node => node.scrollWidth <= node.clientWidth + 1 &&
         document.documentElement.scrollWidth <= window.innerWidth + 1);
       requireProof(benchmarkFits,'BENCHMARK_LAYOUT_OVERFLOW');
