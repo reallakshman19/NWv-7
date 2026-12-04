@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {classify,occurrences,merge,dates,midnight,impactWindows} from './core.mjs';
+const {cities}=JSON.parse(fs.readFileSync(new URL('../../src/config/civic/cities.json',import.meta.url)));
+const [muscat,chennai]=cities;
+const now=Date.parse('2026-12-04T15:00:00Z');
+const doc={title:'Traffic diversions announced for Ironman Championship in Muscat, South Al Batinah',url:'https://timesofoman.com/article/179889',publishedAt:'2026-12-03T10:18:00Z',source:'Times of Oman'};
+test('actual missed headline and cross-city scope',()=>{assert.equal(occurrences(doc,muscat,now)[0].kind,'road');assert.equal(occurrences(doc,chennai,now).length,0);});
+test('multilingual impact',()=>{assert.ok(classify('إغلاق الطرق في مسقط').includes('road'));assert.ok(classify('சென்னை மின்தடை').includes('power'));assert.deepEqual(classify('Ironman Championship in Muscat'),[]);});
+test('local calendar and clock',()=>{assert.equal(dates('Saturday, December 5, 2026',now,muscat.timezone)[0],'2026-12-05');assert.equal(midnight('2026-12-05',muscat.timezone),Date.parse('2026-12-04T20:00:00Z'));assert.equal(midnight('2026-12-05',chennai.timezone),Date.parse('2026-12-04T18:30:00Z'));assert.equal(impactWindows('7 am to 6 pm',['2026-12-05'],muscat.timezone)[0].endAt,Date.parse('2026-12-05T14:00:00Z'));});
+test('empty refresh preserves valid occurrence; expiry and duplicate URL',()=>{const rows=occurrences(doc,muscat,now);assert.equal(merge(rows,[],now).length,1);assert.equal(merge(rows,rows,now).length,1);assert.equal(merge(rows,[],rows[0].expiresAt).length,0);});

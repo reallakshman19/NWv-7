@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "cities": [
+    {
+      "id": "muscat",
+      "name": "Muscat",
+      "country": "OM",
+      "timezone": "Asia/Muscat",
+      "languages": [
+        "en",
+        "ar"
+      ],
+      "aliases": [
+        "Muscat",
+        "Seeb",
+        "Qurum",
+        "Muttrah",
+        "Mutrah",
+        "Ruwi",
+        "Bausher",
+        "Al Khuwair",
+        "Al Amerat",
+        "Mawaleh",
+        "Mabela",
+        "Al Khoud",
+        "Darsait",
+        "Al Bustan",
+        "Wadi Kabir",
+        "Al Wattayah",
+        "مسقط",
+        "السيب",
+        "القرم",
+        "مطرح",
+        "بوشر",
+        "العامرات"
+      ],
+      "corridors": [
+        "Barka",
+        "South Al Batinah",
+        "بركاء"
+      ],
+      "sources": [
+        {
+          "id": "times-transport",
+          "mode": "listing",
+          "url": "https://timesofoman.com/index.php/category/oman-transport",
+          "linkPattern": "/article/\\d+"
+        },
+        {
+          "id": "times-rss",
+          "mode": "rss",
+          "url": "https://timesofoman.com/feed"
+        },
+        {
+          "id": "observer",
+          "mode": "rss",
+          "url": "https://www.omanobserver.om/rssFeed/1/47"
+        }
+      ],
+      "queries": {
+        "en": [
+          "traffic diversions OR road closures OR vehicle restrictions",
+          "power outage OR water interruption OR service suspension",
+          "school closure OR public safety warning OR transport disruption"
+        ],
+        "ar": [
+          "إغلاق الطرق OR تحويلات مرورية OR غلق الطرق",
+          "انقطاع المياه OR انقطاع الكهرباء OR تحذير"
+        ]
+      }
+    },
+    {
+      "id": "chennai",
+      "name": "Chennai",
+      "country": "IN",
+      "timezone": "Asia/Kolkata",
+      "languages": [
+        "en",
+        "ta"
+      ],
+      "aliases": [
+        "Chennai",
+        "Madras",
+        "T Nagar",
+        "T. Nagar",
+        "Adyar",
+        "Velachery",
+        "Tambaram",
+        "Guindy",
+        "Anna Nagar",
+        "Mylapore",
+        "Thirumangalam",
+        "Nungambakkam",
+        "சென்னை",
+        "அடையாறு",
+        "வேளச்சேரி",
+        "தாம்பரம்"
+      ],
+      "corridors": [
+        "OMR",
+        "ECR"
+      ],
+      "sources": [
+        {
+          "id": "toi",
+          "mode": "rss",
+          "url": "https://timesofindia.indiatimes.com/rssfeeds/2950623.cms"
+        },
+        {
+          "id": "cmrl",
+          "mode": "listing",
+          "url": "https://chennaimetrorail.org/press-release/",
+          "linkPattern": "\\.pdf(?:$|\\?)",
+          "scope": "city"
+        },
+        {
+          "id": "chennai-police",
+          "mode": "listing",
+          "url": "https://chennaiguardian.mccmrfip.in/",
+          "linkPattern": "/",
+          "scope": "city"
+        }
+      ],
+      "queries": {
+        "en": [
+          "traffic diversions OR road closures OR vehicle restrictions",
+          "power cut OR water supply interruption OR shutdown",
+          "school closure OR public safety warning OR metro disruption"
+        ],
+        "ta": [
+          "போக்குவரத்து மாற்றம் OR சாலை மூடல் OR போக்குவரத்து தடை",
+          "மின்தடை OR குடிநீர் விநியோகம் OR பள்ளி விடுமுறை"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+import { createHash } from 'node:crypto';
+export const normalize = s => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0670]/gu,'').replace(/[أإآ]/gu,'ا').replace(/\s+/gu,' ').trim();
+const rules = [
+ ['road', /\b(?:roads?|streets?|junctions?|lanes?|highways?|traffic|vehicle movement)\b.{0,100}\b(?:clos(?:e|ed|es|ure|ures|ing)|diver(?:t|ted|sion|sions)|restrict(?:ed|ion|ions)|ban(?:ned|s)?|block(?:ed|age)|suspend(?:ed|s|ension))\b|\b(?:clos(?:ure|ures|ed)|diversions?|restrictions?)\b.{0,65}\b(?:roads?|traffic|street|junction|lanes?)\b|(?:اغلاق|غلق|تحويلات|قيود).{0,35}(?:الطرق|الطريق|مرور|الحركة المرورية)|போக்குவரத்து\s*(?:மாற்றம்|தடை)|சாலை\s*(?:மூடல்|மூடப்படும்)/iu],
+ ['power', /\b(?:power|electricity|electric supply)\b.{0,65}\b(?:cuts?|outages?|shutdowns?|interrupt(?:ed|ions?)|suspend(?:ed|s|ension))\b|انقطاع\s*(?:التيار|الكهرباء)|மின்தடை|மின்\s*விநியோகம்.{0,25}தடை/iu],
+ ['water', /\bwater\b.{0,65}\b(?:cuts?|outages?|shutdowns?|interrupt(?:ed|ions?)|suspend(?:ed|s|ension)|disrupt(?:ed|ions?))\b|انقطاع\s*المياه|குடிநீர்.{0,35}(?:தடை|நிறுத்தம்)/iu],
+ ['health', /\b(?:boil[\s-]+water|unsafe drinking water|water contamination)\b|تلوث\s*المياه/iu],
+ ['transport', /\b(?:metro|bus(?:es)?|trains?|rail(?:way)?|airport|flights?)\b.{0,60}\b(?:cancel(?:led|ed|lation|lations)|suspend(?:ed|s|ension)|disrupt(?:ed|ions?)|clos(?:ed|ures?)|divert(?:ed|s))\b|(?:تعليق|الغاء).{0,30}(?:الرحلات|النقل)|ரயில்.{0,30}ரத்து/iu],
+ ['weather', /\b(?:cyclone|flood|storm|heavy rain|dust storm|sea state|weather)\b.{0,55}\b(?:warning|alert|advisory)\b|\b(?:warning|alert|advisory)\b.{0,55}\b(?:cyclone|flood|storm|rain|weather|sea state)\b|تحذير.{0,30}(?:امطار|طقس|رياح)|மழை.{0,30}எச்சரிக்கை/iu],
+ ['education', /\b(?:schools?|colleges?|classes|exams?)\b.{0,45}\b(?:clos(?:ed|ures?)|suspend(?:ed|s|ension)|postpon(?:ed|ement)|cancel(?:led|ed|lation))\b|تعليق\s*الدراسة|பள்ளி\s*விடுமுறை/iu],
+ ['safety', /\b(?:evacuation order|public safety advisory|public safety warning|residents advised to evacuate)\b|امر\s*اخلاء/iu],
+ ['municipal', /\b(?:waste collection|municipal services?|government offices?|public services?)\b.{0,55}\b(?:suspend(?:ed|s|ension)|interrupt(?:ed|ions?)|clos(?:ed|ures?)|disrupt(?:ed|ions?))\b/iu]
+];
+export function classify(title,body='') {
+ const t=normalize(title), b=normalize(body);
+ if(/\b(?:proposed|proposal|simulation|mock drill)\b/.test(t)&&!/\b(?:announced|effective|scheduled)\b/.test(t)) return [];
+ return rules.filter(([,r])=>r.test(t)||r.test(b)).map(([k])=>k);
+}
+export function time(v) { if(v==null||v==='')return null;const n=typeof v==='number'?v:Date.parse(v);return Number.isFinite(n)&&n>0?n:null; }
+function parts(ms,tz) {return Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(ms).map(x=>[x.type,x.value]));}
+export function dateKey(ms,tz){const p=parts(ms,tz);return p.year+'-'+p.month+'-'+p.day;}
+function offsetDay(k,n){return new Date(Date.parse(k+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);}
+export function midnight(k,tz){const target=Date.parse(k+'T00:00:00Z');if(!Number.isFinite(target)||new Date(target).toISOString().slice(0,10)!==k)return null;let t=target;for(let i=0;i<3;i++){const p=parts(t,tz);t+=target-Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second);}return t;}
+export function dates(text,ref,tz){
+ const t=normalize(text), k=dateKey(ref,tz), out=[], months='january february march april may june july august september october november december'.split(' ');
+ const add=(y,m,d)=>{const key=[String(y).padStart(4,'0'),String(m).padStart(2,'0'),String(d).padStart(2,'0')].join('-');if(midnight(key,tz)!=null&&!out.includes(key))out.push(key);};
+ for(const m of t.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g))add(+m[1],+m[2],+m[3]);
+ for(const m of t.matchAll(/\b(?:(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})|([a-z]{3,9})\s+(\d{1,2})(?:st|nd|rd|th)?)(?:[,\s]+(\d{4}))?\b/g)){
+  const w=m[2]||m[3], month=months.findIndex(x=>x===w||x.slice(0,3)===w)+1;if(month)add(+(m[5]||k.slice(0,4)),month,+(m[1]||m[4]));
+ }
+ if(!out.length){if(/\btomorrow\b|غدا|நாளை/u.test(t))out.push(offsetDay(k,1));else if(/\btoday\b|اليوم|இன்று/u.test(t))out.push(k);else{const ds=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];const i=ds.findIndex(d=>new RegExp('\\b'+d+'\\b').test(t));if(i>=0)out.push(offsetDay(k,(i-new Date(k+'T00:00:00Z').getUTCDay()+7)%7));}}
+ return out;
+}
+export function impactWindows(text,keys,tz){
+ if(!keys.length)return [];const start=midnight(keys[0],tz), end=midnight(offsetDay(keys.at(-1),1),tz);if(start==null||end==null||end<=start)return [];
+ const out=[];for(const m of normalize(text).matchAll(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\s*(?:to|until|[-–—])\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b/g)){
+  if(+m[1]<1||+m[1]>12||+m[4]<1||+m[4]>12||+(m[2]||0)>59||+(m[5]||0)>59)continue;
+  const min=(h,m,p)=>(+h%12+(p==='pm'?12:0))*60+ +(m||0), a=min(m[1],m[2],m[3]), b=min(m[4],m[5],m[6]);
+  out.push({startAt:start+a*60000,endAt:start+(b<=a?b+1440:b)*60000,precision:'time',label:m[0]});
+ }
+ return out.length?out:[{startAt:start,endAt:end,precision:'day',label:keys.join(' – ')}];
+}
+function hasPlace(text,p){const v=normalize(p), t=normalize(text);return /[^\x00-\x7f]/.test(v)?t.includes(v):new RegExp('(^|[^a-z0-9])'+v.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g,'\\$&')+'(?=$|[^a-z0-9])','i').test(t);}
+function tokens(s){return new Set(normalize(s).match(/[\p{L}\p{N}]{3,}/gu)||[]);}
+function overlap(a,b){const x=tokens(a),y=tokens(b);return [...x].filter(w=>y.has(w)).length/Math.max(1,Math.min(x.size,y.size));}
+export function link(s){try{const u=new URL(s);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return null;u.hash='';return u.href;}catch{return null;}}
+export function occurrences(doc,city,now,events=[]){
+ const title=String(doc.title||'').trim(), body=String(doc.body||doc.summary||doc.description||'').trim(), url=link(doc.url||doc.link);
+ if(!title||!url)return [];
+ const pub=time(doc.publishedAt), seen=time(doc.firstSeenAt)||time(doc.observedAt)||now, ref=pub||seen;
+ if(ref>now+300000||ref<now-7*86400000)return [];
+ const text=title+' '+body, areas=city.aliases.filter(p=>hasPlace(text,p));if(!areas.length&&doc.scope!=='city')return [];
+ const kinds=classify(title,body);if(!kinds.length)return [];
+ const keys=dates(text,ref,city.timezone), windows=impactWindows(text,keys,city.timezone);
+ const related=events.filter(e=>e.city===city.name&&time(e.eventStartAt)&&e.eventStartAt>=ref-86400000&&e.eventStartAt<=now+7*86400000&&overlap(e.title,title)>=0.45).sort((a,b)=>overlap(b.title,title)-overlap(a.title,title))[0];
+ const expiry=windows.length?Math.max(...windows.map(w=>w.endAt)):Math.max(ref+36*3600000,related?Math.min(time(related.eventEndAt)||related.eventStartAt+86400000,ref+7*86400000):0);
+ if(expiry<=now)return [];
+ return kinds.map(kind=>({id:'civic-'+createHash('sha256').update(city.id+'|'+kind+'|'+url).digest('hex').slice(0,24),city:city.name,cityId:city.id,kind,title,description:body.slice(0,1600),url,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub,firstSeenAt:seen,lastSeenAt:now,areas:[...new Set([...areas,...city.corridors.filter(p=>hasPlace(text,p))])],impactWindows:windows,relatedEventId:related?.id||null,relatedEventStartAt:related?.eventStartAt||null,expiresAt:expiry,priority:['road','weather','safety','health'].includes(kind)?2:1,sources:[{url,title,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub}]}));
+}
+export function merge(previous,incoming,now){
+ const rows=new Map();
+ for(const row of [...previous,...incoming]){
+  if(!row||row.expiresAt<=now)continue;
+  const same=[...rows.values()].find(x=>x.cityId===row.cityId&&x.kind===row.kind&&(x.id===row.id||x.sources.some(s=>row.sources.some(t=>s.url===t.url))||(x.relatedEventId&&x.relatedEventId===row.relatedEventId&&overlap(x.title,row.title)>=0.35&&(!x.impactWindows.length||!row.impactWindows.length||x.impactWindows.some(a=>row.impactWindows.some(b=>a.startAt<b.endAt&&b.startAt<a.endAt))))));
+  if(!same){rows.set(row.id,row);continue;}
+  const newest=(row.publishedAt||row.firstSeenAt)>=(same.publishedAt||same.firstSeenAt)?row:same;
+  const richer=row.impactWindows.length>same.impactWindows.length?row:same;
+  rows.set(same.id,{...newest,id:same.id,firstSeenAt:Math.min(same.firstSeenAt,row.firstSeenAt),lastSeenAt:Math.max(same.lastSeenAt,row.lastSeenAt),areas:[...new Set([...same.areas,...row.areas])],impactWindows:richer.impactWindows,expiresAt:richer.impactWindows.length?Math.max(...richer.impactWindows.map(w=>w.endAt)):Math.max(same.expiresAt,row.expiresAt),sources:[...new Map([...same.sources,...row.sources].map(s=>[s.url,s])).values()]});
+ }
+ return [...rows.values()].sort((a,b)=>b.priority-a.priority||a.expiresAt-b.expiresAt||a.id.localeCompare(b.id));
+}
