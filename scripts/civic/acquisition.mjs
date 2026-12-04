@@ -72,8 +72,8 @@ export function parseArticle(html,url,source,now,fallback={}){
   for(const script of doc.querySelectorAll('script[type="application/ld+json"]'))try{
    const walk=v=>{if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object'){if(/Article|NewsArticle|BlogPosting/.test(String(v['@type']))){headline=v.headline||headline;publishedAt=time(v.datePublished)||publishedAt;}if(v['@graph'])walk(v['@graph']);}};walk(JSON.parse(script.textContent));
   }catch{}
-  const region=doc.querySelector('[itemprop="articleBody"], article, main')||doc.querySelector('.article-body,.article-content,.story-content,.news-content');
-  const paragraphs=region?[...region.querySelectorAll('p,li')]:[];
+  const region=doc.querySelector('[itemprop="articleBody"], .article-body,.article-content,.articlebody,.article-details,.story-content,.news-content,.news-details,article,main');
+  const paragraphs=region?[...region.querySelectorAll('p,li,td')]:[];
   if(!publishedAt){
    const candidates=[...doc.querySelectorAll('time,.article-date,.publish-date,.published-date,.post-date,.news-date')].slice(0,8).map(el=>el.textContent);
    if(source.timezone){
@@ -82,7 +82,7 @@ export function parseArticle(html,url,source,now,fallback={}){
    }
    publishedAt=candidates.map(t=>publicationTime(t,source.timezone)).find(Boolean)||null;
   }
-  const body=clean(paragraphs.map(p=>p.textContent).join(' ')).slice(0,20000)||fallback.body||'';
+  const body=clean(paragraphs.map(p=>p.textContent).join(' ')).slice(0,20000)||clean(meta('description')||meta('og:description'))||fallback.body||'';
   return {...fallback,title:clean(headline),body,url,publishedAt,firstSeenAt:fallback.firstSeenAt||now,source:fallback.source||source.name||source.id,sourceId:source.id,scope:source.scope};
  }finally{d.window.close();}
 }

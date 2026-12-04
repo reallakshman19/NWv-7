@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {classify,normalize,time,link} from './core.mjs';
+import {classify,normalize,time,link,headlineKey} from './core.mjs';
 import {parseArticle,mapLimit} from './acquisition.mjs';
 const HOUR=3600000;
 const IMPACTS=/\b(?:marathon|triathlon|ironman|cycling|race|rally|procession|festival|concert|parade|exhibition|match|championship|tournament|construction|maintenance|cyclone|storm|summit|conference|fair)\b|ماراثون|سباق|مهرجان|موكب|மாரத்தான்|ஊர்வலம்|திருவிழா/iu;
@@ -17,7 +17,7 @@ export function joinDocuments(docs,city){
  const groups=new Map(),result=[];
  for(const raw of docs){
   const url=link(raw.url||raw.link);if(!url||!raw.title)continue;
-  const row={...raw,url},key=keyOf(row.title)+'|'+String(row.source||'').toLowerCase();
+  const row={...raw,url},key=headlineKey(row.title,row.source)+'|'+String(row.source||'').toLowerCase();
   if(row.structured||row.occurrenceId){result.push(row);continue;}
   const old=groups.get(key);
   if(!old){groups.set(key,row);continue;}

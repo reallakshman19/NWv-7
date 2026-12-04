@@ -41,7 +41,15 @@
         "Darsait Road",
         "Al Bustan Roundabout",
         "Al Ansab",
-        "Al Jifnain"
+        "Al Jifnain",
+        "Al Ghubra",
+        "Al Ghubrah",
+        "Al Maabilah",
+        "Al Maabela",
+        "Al Sarooj",
+        "Al Baraka Palace",
+        "Al Mawaleh Bridge",
+        "Al Khoudh Bridge"
       ],
       "corridors": [
         "Barka",
@@ -120,6 +128,17 @@
           "domains": [
             "timesofoman.com"
           ]
+        },
+        {
+          "id": "muscatdaily-rss",
+          "name": "Muscat Daily",
+          "mode": "rss",
+          "url": "https://www.muscatdaily.com/feed/",
+          "refreshMinutes": 60,
+          "timezone": "Asia/Muscat",
+          "domains": [
+            "muscatdaily.com"
+          ]
         }
       ],
       "queries": {
@@ -142,7 +161,9 @@
         "thearabianstories.com",
         "atheer.om",
         "rop.gov.om",
-        "nws.nama.om"
+        "nws.nama.om",
+        "ol.om",
+        "tamol.om"
       ]
     },
     {
@@ -246,6 +267,20 @@
           "browserFallback": true,
           "refreshMinutes": 120,
           "timezone": "Asia/Kolkata"
+        },
+        {
+          "id": "livechennai-power",
+          "name": "LiveChennai",
+          "mode": "listing",
+          "url": "https://www.livechennai.com/powershutdown_news_chennai.asp",
+          "linkPattern": "/detailnews.asp",
+          "scope": "city",
+          "timezone": "Asia/Kolkata",
+          "refreshMinutes": 60,
+          "domains": [
+            "livechennai.com"
+          ],
+          "browserFallback": true
         }
       ],
       "queries": {
@@ -270,7 +305,13 @@
         "dinamalar.com",
         "chennaimetrorail.org",
         "tneb.tnebnet.org",
-        "tamil.indianexpress.com"
+        "tamil.indianexpress.com",
+        "livechennai.com",
+        "oneindia.com",
+        "thedailyjagran.com",
+        "maalaimalar.com",
+        "tamil.news18.com",
+        "tamil.timesnownews.com"
       ]
     }
   ]
