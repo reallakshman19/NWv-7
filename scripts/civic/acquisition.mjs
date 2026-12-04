@@ -1,0 +1,83 @@
+import {JSDOM,VirtualConsole} from 'jsdom';
+import {link,classify,time} from './core.mjs';
+const MAX_BYTES=3_000_000;
+const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
+const dom=(html,xml=false)=>new JSDOM(html,{contentType:xml?'text/xml':'text/html',virtualConsole:new VirtualConsole()});
+const allowed=(url,hosts)=>{const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password&&hosts.some(h=>u.hostname===h||u.hostname.endsWith('.'+h));};
+export function reader(fetchImpl=fetch){
+ const cache=new Map();
+ return (url,hosts=[new URL(url).hostname])=>{
+  const key=url+'|'+hosts.join(',');
+  if(!cache.has(key))cache.set(key,(async()=>{
+   let target=url;const signal=AbortSignal.timeout(15000);
+   for(let i=0;i<4;i++){
+    if(!allowed(target,hosts))throw Error('redirect outside configured source');
+    const r=await fetchImpl(target,{signal,redirect:'manual',headers:{'User-Agent':'NWv7-Civic/1.0 (public notices)','Accept':'text/html, application/rss+xml, application/atom+xml, application/xml, text/xml'}});
+    if(r.status>=300&&r.status<400){const loc=r.headers.get('location');await r.body?.cancel();if(!loc)throw Error('missing redirect');target=new URL(loc,target).href;continue;}
+    if(!r.ok){await r.body?.cancel();throw Error('HTTP '+r.status);}
+    if(Number(r.headers.get('content-length'))>MAX_BYTES){await r.body?.cancel();throw Error('response too large');}
+    const chunks=[];let size=0;const stream=r.body.getReader();try{while(true){const {done,value}=await stream.read();if(done)break;size+=value.byteLength;if(size>MAX_BYTES){await stream.cancel();throw Error('response too large');}chunks.push(value);}}finally{stream.releaseLock();}
+    return {text:Buffer.concat(chunks).toString('utf8'),url:target};
+   }
+   throw Error('redirect limit');
+  })());
+  return cache.get(key);
+ };
+}
+function strip(html){const d=dom(html);try{return clean(d.window.document.body.textContent);}finally{d.window.close();}}
+function absolute(raw,base){try{return link(new URL(raw,base).href);}catch{return null;}}
+export function parseFeed(xml,source,now){
+ const d=dom(xml,true);try{
+  return [...d.window.document.querySelectorAll('item,entry')].slice(0,100).map(el=>{
+   const get=(...names)=>{for(const n of names){const x=el.getElementsByTagName(n)[0];if(x)return x.textContent;}return '';};
+   const url=absolute(el.querySelector('link[href]')?.getAttribute('href')||get('link'),source.url);
+   const title=clean(get('title')), pub=time(get('pubDate','published','updated','dc:date'));
+   return {title,body:strip(get('description','summary','content:encoded')),url,publishedAt:pub,firstSeenAt:now,source:clean(get('source'))||source.id,sourceId:source.id,scope:source.scope};
+  }).filter(x=>x.title&&x.url);
+ }finally{d.window.close();}
+}
+export function parseArticle(html,url,source,now,fallback={}){
+ const d=dom(html);try{
+  const doc=d.window.document,meta=n=>doc.querySelector('meta[property="'+n+'"],meta[name="'+n+'"]')?.content;
+  let headline=meta('og:title')||doc.querySelector('h1')?.textContent||fallback.title;
+  let publishedAt=time(meta('article:published_time'))||time(doc.querySelector('time[datetime]')?.getAttribute('datetime'))||time(fallback.publishedAt);
+  for(const script of doc.querySelectorAll('script[type="application/ld+json"]'))try{
+   const walk=v=>{if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object'){if(/Article|NewsArticle|BlogPosting/.test(String(v['@type']))){headline=v.headline||headline;publishedAt=time(v.datePublished)||publishedAt;}if(v['@graph'])walk(v['@graph']);}};walk(JSON.parse(script.textContent));
+  }catch{}
+  const region=doc.querySelector('article, [itemprop="articleBody"], main');const paragraphs=region?[...region.querySelectorAll('p,li')]:[];
+  const body=clean(paragraphs.map(p=>p.textContent).join(' ')).slice(0,20000)||fallback.body||'';
+  return {...fallback,title:clean(headline),body,url,publishedAt,firstSeenAt:fallback.firstSeenAt||now,source:fallback.source||source.id,sourceId:source.id,scope:source.scope};
+ }finally{d.window.close();}
+}
+export function listingLinks(html,source){
+ const d=dom(html), seen=new Set();try{
+  const pattern=new RegExp(source.linkPattern||'.*','i'),hosts=[new URL(source.url).hostname.replace(/^www\./,'')],out=[];
+  for(const a of d.window.document.querySelectorAll('a[href]')){
+   const url=absolute(a.getAttribute('href'),source.url),title=clean(a.textContent);
+   if(!url||seen.has(url)||!allowed(url,hosts)||!pattern.test(new URL(url).pathname)||!title||!classify(title).length||/\.pdf$/i.test(new URL(url).pathname))continue;
+   seen.add(url);out.push({url,title});
+   if(out.length>=12)break;
+  }return out;
+ }finally{d.window.close();}
+}
+export function discoverySources(city){
+ const scope=[city.name,...city.aliases.filter(a=>/[^\x00-\x7f]/.test(a)).slice(0,2)].map(x=>'"'+x+'"').join(' OR ');
+ return Object.entries(city.queries).flatMap(([lang,queries])=>queries.map((query,i)=>{
+  const params=new URLSearchParams({q:'('+scope+') ('+query+') when:7d',hl:lang,gl:city.country,ceid:city.country+':'+lang});
+  return {id:'discovery-'+lang+'-'+i,mode:'rss',url:'https://news.google.com/rss/search?'+params};
+ }));
+}
+export async function collect(source,read,now){
+ const page=await read(source.url);
+ if(source.mode==='rss')return parseFeed(page.text,source,now);
+ if(source.mode==='listing'){
+  const links=listingLinks(page.text,source),host=new URL(source.url).hostname.replace(/^www\./,'');
+  const rows=await Promise.allSettled(links.map(async item=>{const detail=await read(item.url,[host]);return parseArticle(detail.text,detail.url,source,now,item);}));
+  return rows.filter(r=>r.status==='fulfilled').map(r=>r.value);
+ }
+ throw Error('unknown source mode: '+source.mode);
+}
+export async function mapLimit(items,limit,fn){
+ const out=new Array(items.length);let next=0;
+ await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{while(next<items.length){const i=next++;try{out[i]={status:'fulfilled',value:await fn(items[i])};}catch(error){out[i]={status:'rejected',reason:error};}}}));return out;
+}
