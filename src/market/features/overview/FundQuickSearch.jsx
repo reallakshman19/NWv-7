@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { formatMarketTimestamp } from '../../../utils/marketSession.js';
 import { OPEN_SOURCE_REFERENCE_LINKS } from '../../../services/marketFreeOpenPolicy.js';
+import { describeFundNav } from '../../contracts/observationDisplay.js';
 import { canonicalFundCode } from '../../contracts/instrumentIdentity.js';
 import { fundClient } from '../funds/fundClient.js';
 import { useFundStore } from '../funds/fundStore.js';
@@ -55,8 +56,8 @@ export function FundQuickSearch() {
   const navStatus = state.navByCode[selected?.code]?.status;
   const nav = selected ? actions.newestKnownNav(selected.code) : null;
   const navFailed = navStatus === 'error' || navStatus === 'cooldown';
-  const isRetained = navStatus !== 'ready' || nav?.delivery === 'cache';
-  const checkedAt = formatMarketTimestamp(nav?.receipt?.checkedAt ?? nav?.checkedAt);
+  const observation = describeFundNav(selected?.code, nav, navStatus);
+  const checkedAt = formatMarketTimestamp(observation.checkedAt);
   return (
     <div className="md3-fund-search">
       <form onSubmit={onSearch}>
@@ -86,13 +87,12 @@ export function FundQuickSearch() {
         <div className="md3-source-observation" aria-live="polite">
           <strong>{nav?.schemeName || selected.name}</strong>
           <span>Scheme code {selected.code}</span>
-          {navStatus === 'loading' && <span>Checking NAV…</span>}
-          {nav && <span>₹{nav.nav.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}
-            {' · '}{isRetained ? 'Last verified NAV' : 'Latest reported NAV'} · NAV date <time dateTime={nav.date}>{nav.date}</time> · AMFI via MFapi</span>}
-          {checkedAt && <small>Last checked {checkedAt}</small>}
-          {navFailed && (
-            <span>{navStatus === 'cooldown' ? 'MFapi is rate-limiting lookups.' : 'The NAV check failed.'}{nav ? '' : ' NAV unavailable.'}</span>
-          )}
+          {observation.check && <span>{observation.check}</span>}
+          {observation.value !== null
+            ? <span>₹{observation.value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}
+                {' · '}{observation.status} · NAV date <time dateTime={observation.date}>{observation.date}</time> · {observation.source}</span>
+            : navStatus !== 'loading' && <span>{observation.status}</span>}
+          {checkedAt && <small>Last successful check {checkedAt}</small>}
           {(navStatus === 'ready' || navFailed) && (
             <button type="button" className="md3-secondary" onClick={() => load(selected.code, selected.name, true)}>
               {navFailed ? 'Retry NAV' : 'Refresh NAV'}

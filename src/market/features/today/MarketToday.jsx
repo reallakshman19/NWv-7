@@ -7,13 +7,12 @@ import { FxReferenceCredit } from '../macro/FxReferenceCredit.jsx';
 import { useMacroStore } from '../macro/macroStore.js';
 import { usePortfolioStore } from '../portfolio/portfolioStore.js';
 import { replayPortfolio } from '../portfolio/portfolioAccounting.js';
-import { qualifyTrackedEquities } from '../../../services/marketEquityPolicy.js';
+import { selectTrackedQuoteDisplay } from '../../contracts/observationDisplay.js';
 import { formatMarketTimestamp } from '../../../utils/marketSession.js';
 import { selectTodayEvents, selectTodayFx, todayHistoryPoints } from './todayModel.js';
 import './marketToday.css';
 
 const HISTORY_DAYS = 30;
-const QUOTE_MODES = new Set(['live', 'snapshot', 'cache', 'stale-snapshot', 'stale-cache']);
 const compactRate = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const formatRate = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
@@ -139,8 +138,7 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
   const active = portfolio.portfolios.find(item => item.id === portfolio.activePortfolioId);
   // Count positions without consulting marks: the dashboard does not vouch for their valuation.
   const ledger = replayPortfolio(active?.transactions || []);
-  const quotes = new Map((QUOTE_MODES.has(data?.sourceMode) ? qualifyTrackedEquities(data.equities) : [])
-    .map(item => [item.symbol, item]));
+  const quotes = selectTrackedQuoteDisplay(data);
   const saved = keys.map(fromCanonicalKey).filter(Boolean);
   const symbol = detail?.startsWith('equity:') ? detail.slice(7) : null;
   const equity = symbol ? quotes.get(symbol) : null;
@@ -176,7 +174,7 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
             return <li key={ticker}><button type="button" className="mt-row" onClick={() => setDetail('equity:' + ticker)}>
               <span><strong>{ticker}</strong><small>NSE</small></span>
               <span>{row ? '₹' + formatRate.format(row.value) : 'Quote unavailable'}
-                {row && <small>{formatMarketTimestamp(row.quoteAt)}</small>}</span>
+                {row && <small>{row.status} · <time dateTime={row.observedAt}>{formatMarketTimestamp(row.observedAt)}</time></small>}</span>
             </button></li>;
           })}</ul> : <p className="mt-empty">No saved stocks. Add symbols in Watchlist to see them here.</p>}
           {saved.length > 5 && <p className="mt-note">Showing 5 of {saved.length} saved symbols.</p>}
@@ -210,8 +208,8 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
           ? 'Direct reference check failed. The peg estimate retains its original date.'
           : 'The last check failed. Any displayed rate retains its original date.'}</p>}
       </div> : symbol ? <div className="mt-detail-body">
-        {equity ? <p>₹{formatRate.format(equity.value)} · {equity.sourceProvider || equity.provider || equity.source}
-          <br />As of {formatMarketTimestamp(equity.quoteAt)}</p> : <p>No qualified NSE quote for this saved symbol.</p>}
+        {equity ? <p>₹{formatRate.format(equity.value)} · {equity.source || 'Source not provided'}
+          <br />{equity.status} · As of <time dateTime={equity.observedAt}>{formatMarketTimestamp(equity.observedAt)}</time></p> : <p>No qualified NSE quote for this saved symbol.</p>}
         <Action onClick={() => onNavigate('equity')}>Open Watchlist</Action>
       </div> : <div className="mt-detail-body">
         {loading && <p role="status">Checking the market publication…</p>}

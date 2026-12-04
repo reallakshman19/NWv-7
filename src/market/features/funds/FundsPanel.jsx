@@ -12,6 +12,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { describeFundNav } from '../../contracts/observationDisplay.js';
 import { formatMarketTimestamp } from '../../../utils/marketSession.js';
 import { OPEN_SOURCE_REFERENCE_LINKS } from '../../../services/marketFreeOpenPolicy.js';
 import { useFundStore } from './fundStore.js';
@@ -326,10 +327,9 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
                   {state.savedCodes.map((code) => {
                     const status = state.navByCode[code];
                     const known = actions.newestKnownNav(code);
-                    const checkedAt = formatMarketTimestamp(known?.receipt?.checkedAt ?? known?.checkedAt);
+                    const observation = describeFundNav(code, known, status?.status);
+                    const checkedAt = formatMarketTimestamp(observation.checkedAt);
                     const isLoading = status?.status === 'loading';
-                    const isError = status?.status === 'error';
-                    const isCooldown = status?.status === 'cooldown';
 
                     return (
                       <tr key={code}>
@@ -341,26 +341,17 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
                           </div>
                         </td>
                         <td className="num font-mono">
-                          {known?.nav ? `₹${Number(known.nav).toFixed(2)}` : '—'}
+                          {observation.value !== null ? `₹${observation.value.toFixed(2)}` : '—'}
                         </td>
                         <td className="font-mono">
-                          {known?.date ? <time dateTime={known.date}>{known.date}</time> : 'Unavailable'}
+                          {observation.date ? <time dateTime={observation.date}>{observation.date}</time> : '—'}
                         </td>
                         <td>
-                          {isLoading ? (
-                            <span className="portfolio-badge badge-warning">{known ? 'Checking · last verified NAV' : 'Checking…'}</span>
-                          ) : isCooldown ? (
-                            <span className="portfolio-badge badge-warning">{known ? 'Rate limited · last verified NAV' : 'Rate limited'}</span>
-                          ) : isError ? (
-                            <span className="portfolio-badge badge-error">{known ? 'Check failed · last verified NAV' : 'Check failed'}</span>
-                          ) : known?.delivery === 'cache' ? (
-                            <span className="portfolio-badge badge-neutral">Last verified NAV</span>
-                          ) : known?.delivery === 'provider' ? (
-                            <span className="portfolio-badge badge-success">Reported NAV</span>
-                          ) : (
-                            <span className="text-muted">—</span>
-                          )}
-                          {known && <div><small>AMFI via MFapi{checkedAt && ' · Last checked ' + checkedAt}</small></div>}
+                          <span className={`portfolio-badge ${observation.retained || observation.check ? 'badge-warning' : 'badge-neutral'}`}>
+                            {isLoading && observation.value === null ? observation.check
+                              : observation.status + (observation.check ? ' · ' + observation.check : '')}
+                          </span>
+                          {observation.source && <div><small>{observation.source}{checkedAt && ' · Last successful check ' + checkedAt}</small></div>}
                         </td>
                         <td className="actions">
                           <div className="action-buttons-wrap">

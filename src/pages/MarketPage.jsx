@@ -11,6 +11,7 @@ import {
   withMarketWorkspaceHash
 } from '../services/marketWorkspaceRoute.js';
 import { OPEN_SOURCE_REFERENCE_LINKS } from '../services/marketFreeOpenPolicy.js';
+import { describeIndexObservation } from '../market/contracts/observationDisplay.js';
 import MarketToday from '../market/features/today/MarketToday.jsx';
 
 // R2.1 Feature Modules
@@ -58,27 +59,21 @@ function validChange(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function quoteDate(row) {
-  return row?.quoteAt ? formatMarketTimestamp(row.quoteAt) || 'Unavailable' : 'Unavailable';
-}
-
-function QuoteRow({ row, pinned, onPin, kind = 'index' }) {
-  const change = validChange(row.changePercent);
-  const value = Number(String(row.value ?? row.price ?? '').replace(/,/g, ''));
-  const unit = kind === 'index' ? 'points' : 'INR';
+function QuoteRow({ row, observation, pinned, onPin }) {
+  const change = observation ? validChange(row.changePercent) : null;
   return (
     <li className="market-workspace__row">
       <div className="market-workspace__name">
         <strong>{row.name || row.symbol}</strong>
-        <span className="market-workspace__muted">{row.symbol || 'Index'} · Quote as of {quoteDate(row)}</span>
-        <span className="market-workspace__muted">{row.source || row.sourceProvider || 'Source not provided'}</span>
+        <span className="market-workspace__muted">{row.symbol || 'Index'} · {observation ? <>Quote as of <time dateTime={observation.observedAt}>{formatMarketTimestamp(observation.observedAt)}</time></> : 'Quote unavailable'}</span>
+        <span className="market-workspace__muted">{observation && <>{observation.status} · {observation.source || 'Source not provided'}</>}</span>
       </div>
       <div className="market-workspace__numbers">
         <strong>
-          {Number.isFinite(value) && value > 0
-            ? value.toLocaleString('en-IN', { maximumFractionDigits: 3 })
-            : 'Unavailable'}{' '}
-          <small>{unit}</small>
+          {observation
+            ? observation.value.toLocaleString('en-IN', { maximumFractionDigits: 3 })
+            : '—'}{' '}
+          {observation && <small>points</small>}
         </strong>
         <span className={change == null ? '' : change > 0 ? 'text-success' : change < 0 ? 'text-danger' : ''}>
           {change == null ? 'Change unavailable' : `${change > 0 ? '+' : ''}${change.toFixed(2)}%`}
@@ -186,7 +181,7 @@ function IndexWorkspace({ data, settings = {}, loading = false, onRefresh = null
           <ul className="market-workspace__list">
             {rows.map(row => {
               const id = canonicalIndexId(row);
-              return <QuoteRow key={id} row={row} pinned={pins.includes(id)} onPin={() => togglePin(id)} />;
+              return <QuoteRow key={id} row={row} observation={describeIndexObservation(row, data?.sourceMode)} pinned={pins.includes(id)} onPin={() => togglePin(id)} />;
             })}
           </ul>
           <p className="market-workspace__muted">Displayed indices · {rows.length}</p>
