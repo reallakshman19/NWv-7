@@ -34,7 +34,7 @@ export function dates(text,ref,tz){
 }
 function cleanSegmentPrefix(before){
  const boundary=/[;!?\n]|(?<!\d)\.|\.(?!\d)/gu;
- return (before.split(boundary).at(-1)||'').replace(/^.*?\baccording to[^,]{1,100},\s*/iu,'').trim();
+ return (before.split(boundary).at(-1)||'').replace(/^.*?according to[^,]{1,100},\s*/iu,'').trim();
 }
 export function impactWindows(text,keys,tz,aliases=[]){
  if(!keys.length)return [];
