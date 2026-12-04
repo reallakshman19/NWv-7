@@ -1,0 +1,434 @@
+{
+  "schemaVersion": 1,
+  "cities": [
+    {
+      "id": "muscat",
+      "name": "Muscat",
+      "country": "OM",
+      "timezone": "Asia/Muscat",
+      "languages": [
+        "en",
+        "ar"
+      ],
+      "aliases": [
+        "Muscat",
+        "Seeb",
+        "Qurum",
+        "Muttrah",
+        "Mutrah",
+        "Ruwi",
+        "Bausher",
+        "Al Khuwair",
+        "Al Amerat",
+        "Mawaleh",
+        "Mabela",
+        "Al Khoud",
+        "Darsait",
+        "Al Bustan",
+        "Wadi Kabir",
+        "Al Wattayah",
+        "مسقط",
+        "السيب",
+        "القرم",
+        "مطرح",
+        "بوشر",
+        "العامرات",
+        "Wadi Al Kabir",
+        "Sultan Qaboos Street",
+        "Shati Al Qurum",
+        "Shatti Al Qurum",
+        "Mutrah Corniche",
+        "Darsait Road",
+        "Al Bustan Roundabout",
+        "Al Ansab",
+        "Al Jifnain",
+        "Al Ghubra",
+        "Al Ghubrah",
+        "Al Maabilah",
+        "Al Maabela",
+        "Al Sarooj",
+        "Al Baraka Palace",
+        "Al Mawaleh Bridge",
+        "Al Khoudh Bridge",
+        "Ministries District",
+        "Ministries Bridge Road",
+        "Al Qasr Roundabout",
+        "Al Ghubra Bridge",
+        "Barka Bridge"
+      ],
+      "corridors": [
+        "Barka",
+        "South Al Batinah",
+        "بركاء"
+      ],
+      "sources": [
+        {
+          "id": "times-transport",
+          "mode": "listing",
+          "url": "https://timesofoman.com/index.php/category/oman-transport",
+          "linkPattern": "/article/\\d+",
+          "browserFallback": true,
+          "refreshMinutes": 120,
+          "name": "Times of Oman",
+          "timezone": "Asia/Muscat",
+          "domains": [
+            "timesofoman.com"
+          ]
+        },
+        {
+          "id": "times-rss",
+          "mode": "rss",
+          "url": "https://timesofoman.com/feed",
+          "refreshMinutes": 60,
+          "name": "Times of Oman",
+          "timezone": "Asia/Muscat",
+          "domains": [
+            "timesofoman.com"
+          ]
+        },
+        {
+          "id": "observer",
+          "mode": "rss",
+          "url": "https://www.omanobserver.om/rssFeed/1/47",
+          "refreshMinutes": 60,
+          "name": "Oman Observer",
+          "timezone": "Asia/Muscat",
+          "domains": [
+            "omanobserver.om"
+          ]
+        },
+        {
+          "id": "rop-news",
+          "mode": "listing",
+          "url": "https://www.rop.gov.om/english/news.aspx",
+          "browserFallback": true,
+          "refreshMinutes": 120,
+          "timezone": "Asia/Muscat"
+        },
+        {
+          "id": "nama-water-news",
+          "mode": "listing",
+          "url": "https://nws.nama.om/en-us/About-Us/Media-Center/News/defaultaspx",
+          "linkPattern": "/News/",
+          "browserFallback": true,
+          "refreshMinutes": 120,
+          "timezone": "Asia/Muscat"
+        },
+        {
+          "id": "oman-warnings",
+          "mode": "structured",
+          "collector": "oman-warnings",
+          "refreshMinutes": 30,
+          "timezone": "Asia/Muscat"
+        },
+        {
+          "id": "times-transport-cdn",
+          "name": "Times of Oman",
+          "mode": "listing",
+          "url": "https://cdn.timesofoman.com/category/oman-transport/page/1",
+          "linkPattern": "/article/\\d+",
+          "refreshMinutes": 60,
+          "browserFallback": true,
+          "timezone": "Asia/Muscat",
+          "domains": [
+            "timesofoman.com"
+          ]
+        },
+        {
+          "id": "muscatdaily-rss",
+          "name": "Muscat Daily",
+          "mode": "rss",
+          "url": "https://www.muscatdaily.com/feed/",
+          "refreshMinutes": 60,
+          "timezone": "Asia/Muscat",
+          "domains": [
+            "muscatdaily.com"
+          ]
+        },
+        {
+          "id": "observer-latest",
+          "name": "Oman Observer",
+          "mode": "listing",
+          "url": "https://www.omanobserver.om/latest?pgno=2",
+          "linkPattern": "/(?:ampArticle|article)/\\d+",
+          "domains": [
+            "omanobserver.om"
+          ],
+          "refreshMinutes": 60,
+          "timezone": "Asia/Muscat",
+          "browserFallback": true
+        },
+        {
+          "id": "observer-oman",
+          "name": "Oman Observer",
+          "mode": "listing",
+          "url": "https://www.omanobserver.om/oman",
+          "linkPattern": "/(?:ampArticle|article)/\\d+",
+          "domains": [
+            "omanobserver.om"
+          ],
+          "refreshMinutes": 60,
+          "timezone": "Asia/Muscat",
+          "browserFallback": true
+        },
+        {
+          "id": "observer-current",
+          "name": "Oman Observer",
+          "mode": "listing",
+          "url": "https://www.omanobserver.om/latest",
+          "linkPattern": "/(?:ampArticle|article)/\\d+",
+          "domains": [
+            "omanobserver.om"
+          ],
+          "refreshMinutes": 60,
+          "timezone": "Asia/Muscat",
+          "browserFallback": true
+        },
+        {
+          "id": "municipality-news",
+          "name": "Muscat Municipality",
+          "mode": "listing",
+          "url": "https://www.mm.gov.om/Search.aspx",
+          "linkPattern": "NewNewsDetails\\.aspx",
+          "domains": [
+            "mm.gov.om"
+          ],
+          "timezone": "Asia/Muscat",
+          "refreshMinutes": 120,
+          "browserFallback": true
+        }
+      ],
+      "queries": {
+        "en": [
+          "traffic diversions OR road closures OR vehicle restrictions",
+          "power outage OR water interruption OR service suspension",
+          "school closure OR public safety warning OR transport disruption",
+          "\"Royal Oman Police\" OR \"Muscat Municipality\" traffic closure OR diversion OR restriction"
+        ],
+        "ar": [
+          "إغلاق الطرق OR تحويلات مرورية OR غلق الطرق",
+          "انقطاع المياه OR انقطاع الكهرباء OR تحذير",
+          "\"شرطة عمان السلطانية\" غلق OR تحويلات OR قيود"
+        ]
+      },
+      "publisherDomains": [
+        "timesofoman.com",
+        "omanobserver.om",
+        "muscatdaily.com",
+        "thearabianstories.com",
+        "atheer.om",
+        "rop.gov.om",
+        "nws.nama.om",
+        "ol.om",
+        "tamol.om",
+        "mm.gov.om"
+      ],
+      "articleVariants": [
+        {
+          "domain": "omanobserver.om",
+          "pathPattern": "^/article/(\\d+)(?:/|$)",
+          "pathTemplate": "/ampArticle/$1"
+        },
+        {
+          "domain": "timesofoman.com",
+          "host": "cdn-4.timesofoman.com"
+        }
+      ]
+    },
+    {
+      "id": "chennai",
+      "name": "Chennai",
+      "country": "IN",
+      "timezone": "Asia/Kolkata",
+      "languages": [
+        "en",
+        "ta"
+      ],
+      "aliases": [
+        "Chennai",
+        "Madras",
+        "T Nagar",
+        "T. Nagar",
+        "Adyar",
+        "Velachery",
+        "Tambaram",
+        "Guindy",
+        "Anna Nagar",
+        "Mylapore",
+        "Thirumangalam",
+        "Nungambakkam",
+        "சென்னை",
+        "அடையாறு",
+        "வேளச்சேரி",
+        "தாம்பரம்",
+        "Anna Salai",
+        "அண்ணாசாலை",
+        "Thousand Lights",
+        "ஆயிரம் விளக்கு",
+        "Greams Road",
+        "கிரீம்ஸ் சாலை",
+        "Thirumudivakkam",
+        "திருமுடிவாக்கம்",
+        "Kundrathur",
+        "குன்றத்தூர்",
+        "Mount Road",
+        "Sholinganallur",
+        "Perungudi",
+        "Thoraipakkam",
+        "Semmencherry",
+        "Puzhuthivakkam",
+        "Teynampet",
+        "Kodambakkam",
+        "Saidapet",
+        "Porur",
+        "Ambattur",
+        "Avadi",
+        "Pallavaram",
+        "Chromepet",
+        "Perambur",
+        "Royapettah"
+      ],
+      "corridors": [
+        "OMR",
+        "ECR"
+      ],
+      "sources": [
+        {
+          "id": "toi",
+          "mode": "rss",
+          "url": "https://timesofindia.indiatimes.com/rssfeeds/2950623.cms",
+          "refreshMinutes": 60,
+          "timezone": "Asia/Kolkata"
+        },
+        {
+          "id": "cmrl",
+          "mode": "listing",
+          "url": "https://chennaimetrorail.org/press-release/",
+          "linkPattern": "\\.pdf(?:$|\\?)",
+          "scope": "city",
+          "browserFallback": true,
+          "includeDocuments": true,
+          "ocrLanguage": "eng+tam",
+          "refreshMinutes": 120,
+          "timezone": "Asia/Kolkata"
+        },
+        {
+          "id": "chennai-police",
+          "mode": "listing",
+          "url": "https://chennaiguardian.mccmrfip.in/",
+          "linkPattern": "/",
+          "scope": "city",
+          "browserFallback": true,
+          "refreshMinutes": 120,
+          "timezone": "Asia/Kolkata"
+        },
+        {
+          "id": "tneb-shutdowns",
+          "mode": "structured",
+          "collector": "tneb-shutdowns",
+          "refreshMinutes": 30,
+          "timezone": "Asia/Kolkata"
+        },
+        {
+          "id": "imd-nowcast",
+          "mode": "structured",
+          "collector": "imd-nowcast",
+          "refreshMinutes": 30,
+          "timezone": "Asia/Kolkata"
+        },
+        {
+          "id": "cmrl-road-diversions",
+          "mode": "listing",
+          "url": "https://chennaimetrorail.org/road-diversion/",
+          "scope": "city",
+          "linkPattern": "/",
+          "browserFallback": true,
+          "refreshMinutes": 120,
+          "timezone": "Asia/Kolkata"
+        },
+        {
+          "id": "livechennai-power",
+          "name": "LiveChennai",
+          "mode": "listing",
+          "url": "https://www.livechennai.com/powercut_schedule.asp?page=1",
+          "linkPattern": "/detailnews.asp",
+          "scope": "city",
+          "timezone": "Asia/Kolkata",
+          "refreshMinutes": 60,
+          "domains": [
+            "livechennai.com"
+          ],
+          "browserFallback": true
+        },
+        {
+          "id": "maalai-tamilnadu",
+          "name": "Maalai Malar",
+          "mode": "listing",
+          "url": "https://www.maalaimalar.com/news/tamilnadu",
+          "linkPattern": "^/news/tamilnadu/",
+          "embeddedListing": "quintype",
+          "timezone": "Asia/Kolkata",
+          "refreshMinutes": 60,
+          "domains": ["maalaimalar.com"]
+        },
+        {
+          "id": "spirit-power",
+          "name": "Spirit of Chennai",
+          "mode": "page",
+          "url": "https://spiritofchennai.com/chennai-power-shutdown-today/",
+          "domains": [
+            "spiritofchennai.com"
+          ],
+          "timezone": "Asia/Kolkata",
+          "refreshMinutes": 60,
+          "scope": "city",
+          "browserFallback": true
+        },
+        {
+          "id": "oneindia-power",
+          "name": "Oneindia",
+          "mode": "page",
+          "url": "https://www.oneindia.com/power-cut-chennai-588.html",
+          "domains": [
+            "oneindia.com"
+          ],
+          "timezone": "Asia/Kolkata",
+          "refreshMinutes": 60,
+          "scope": "city",
+          "browserFallback": true
+        }
+      ],
+      "queries": {
+        "en": [
+          "traffic diversions OR road closures OR vehicle restrictions",
+          "power cut OR water supply interruption OR shutdown",
+          "school closure OR public safety warning OR metro disruption",
+          "\"Chennai Traffic Police\" diversion OR closure OR restriction"
+        ],
+        "ta": [
+          "போக்குவரத்து மாற்றம் OR சாலை மூடல் OR போக்குவரத்து தடை",
+          "மின்தடை OR குடிநீர் விநியோகம் OR பள்ளி விடுமுறை",
+          "மின்தடை OR பவர் கட் OR மின் விநியோகம்"
+        ]
+      },
+      "publisherDomains": [
+        "timesofindia.indiatimes.com",
+        "dtnext.in",
+        "thehindu.com",
+        "newindianexpress.com",
+        "dailythanthi.com",
+        "dinamalar.com",
+        "chennaimetrorail.org",
+        "tneb.tnebnet.org",
+        "tamil.indianexpress.com",
+        "livechennai.com",
+        "oneindia.com",
+        "thedailyjagran.com",
+        "maalaimalar.com",
+        "tamil.news18.com",
+        "tamil.timesnownews.com",
+        "spiritofchennai.com"
+      ]
+    }
+  ]
+}

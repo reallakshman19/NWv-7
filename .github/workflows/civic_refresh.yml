@@ -1,0 +1,124 @@
+name: Civic notices refresh
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '11,41 * * * *'
+  pull_request:
+    paths:
+      - 'scripts/civic/**'
+      - 'scripts/fetch_civic_notices.mjs'
+      - 'src/config/civic/**'
+      - 'src/features/civic/**'
+      - 'src/pages/UpAheadPage.jsx'
+      - '.github/workflows/civic_refresh.yml'
+permissions:
+  contents: read
+concurrency:
+  group: civic-refresh-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  tests:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node --test scripts/civic/*.test.mjs
+      - run: node scripts/fetch_civic_notices.mjs --offline
+        env:
+          CIVIC_OUTPUT_DIR: ${{ runner.temp }}/civic-offline
+      - run: npx vitest run src/features/civic/CivicPanel.test.jsx src/pages/UpAheadLocalSources.cert.test.jsx src/pages/UpAheadPage.release6R.cert.test.jsx src/services/retailOffers.cert.test.js src/services/retailFlyers.cert.test.js src/components/up-ahead/RetailOffersPanel.cert.test.jsx
+      - run: npm run build
+  live-collection:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-audit --no-fund
+      - run: python -m pip install pypdf
+        continue-on-error: true
+      - name: Collect current notices without publishing
+        run: node scripts/fetch_civic_notices.mjs
+        env:
+          CIVIC_BROWSER_AVAILABLE: '0'
+          CIVIC_OUTPUT_DIR: ${{ runner.temp }}/civic-live
+          CIVIC_PRINT_NOTICES: '1'
+          CIVIC_PRINT_SNAPSHOT: '1'
+      - name: Print source outcomes
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; import path from "node:path"; for (const city of ["chennai","muscat"]) { const data=JSON.parse(fs.readFileSync(path.join(process.env.RUNNER_TEMP,"civic-live",city+".json"))); console.log(city, data.items.length, JSON.stringify(data.sourceStatus)); }'
+  browser-regression:
+    if: github.event_name == 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Confirm D drive workspace
+        shell: pwsh
+        run: |
+          if ((Get-Location).Drive.Name -ne 'D') { throw 'Browser test workspace must be D:' }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: node scripts/civic/browser-smoke.mjs
+      - run: npm run build
+      - run: node scripts/civic/browser-smoke.mjs --real-snapshots
+  refresh:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install optional document extraction tools
+        continue-on-error: true
+        run: |
+          python -m pip install pypdf
+          sudo apt-get update && sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-ara tesseract-ocr-tam
+      - name: Install optional Chromium
+        id: chromium
+        continue-on-error: true
+        run: timeout 120s npx playwright install --with-deps chromium
+      - run: node scripts/fetch_civic_notices.mjs
+        env:
+          CIVIC_BROWSER_AVAILABLE: ${{ steps.chromium.outcome == 'success' && '1' || '0' }}
+      - name: Publish civic data only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- public/data/civic/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'data(civic): refresh notices [skip ci]'
+          for i in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort; exit 1; }
+          done
+          exit 1

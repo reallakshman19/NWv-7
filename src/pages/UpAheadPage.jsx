@@ -18,6 +18,9 @@ import {
 } from '../viewModels/useUpAheadPageViewModel';
 import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
 import './UpAhead.css';
+import {useCivicNotices} from '../features/civic/useCivicNotices.js';
+import {civicViews} from '../features/civic/civicProjection.js';
+import {CivicPanel} from '../features/civic/CivicPanel.jsx';
 
 const {
   formatConciseDate,
@@ -471,6 +474,10 @@ function UpAheadPage() {
     watchlistError,
   } = useUpAheadPageViewModel();
 
+  const civicState=useCivicNotices({locations:upAheadSettings?.locations,enabled:view==='feed'||view==='alerts'});
+  const civicView=civicViews(civicState.items,civicItems,combinedAlerts,upAheadSettings?.categories);
+  const civicActive=view==='feed'||view==='alerts';
+
   const shoppingEnabled=upAheadSettings?.categories?.shopping!==false;
   const retailState=useRetailOffers(retailRefreshKey,shoppingEnabled);
   const retailCounts=useMemo(()=>{
@@ -484,7 +491,7 @@ function UpAheadPage() {
   const handleRefresh = () => { setRetailRefreshKey(value => value + 1); return loadData({ forceRefresh: false }); };
   const handleForceRefresh = () => { setRetailRefreshKey(value => value + 1); return loadData({ forceRefresh: true }); };
 
-  if (loading && !data) {
+  if (loading && !data && !civicActive) {
     return (
       <div className="page-container">
         <Header title="Up Ahead" loadingPhase={loadingPhase} shellRuntimeProps={shellRuntimeProps} />
@@ -543,7 +550,7 @@ function UpAheadPage() {
       </div>
 
       <main className="main-content">
-        {!hasVisibleContent && <DataStateBoundary envelope={envelope} loading={loading} error={error}
+        {!hasVisibleContent && !(civicActive && (civicView.civics.length || civicView.alerts.length)) && <DataStateBoundary envelope={envelope} loading={loading} error={error}
           onRetry={handleRefresh} label="Up Ahead" emptyTitle="No matching dated items"
           emptyMessage="Check the official sources in Alerts and Offers for current notices and deals."
           errorTitle="Up Ahead unavailable"
@@ -563,9 +570,9 @@ function UpAheadPage() {
           <button className={`ua-toggle-btn ${view === 'offers' ? 'active' : ''}`} onClick={() => setView('offers')} title="Offers">🏷️ Offers{(onlineOfferCount + offlineOfferCount) > 0 && <span className="ua-tab-count">{onlineOfferCount + offlineOfferCount}</span>}</button>
           <button className={`ua-toggle-btn ${view === 'movies' ? 'active' : ''}`} onClick={() => setView('movies')} title="Releases">🎬 Release{movieCards.length > 0 && <span className="ua-tab-count">{movieCards.length}</span>}</button>
           <button className={`ua-toggle-btn ${view === 'events' ? 'active' : ''}`} onClick={() => setView('events')} title="Events">{'🎫 Events'}{eventItems.length > 0 && <span className="ua-tab-count">{eventItems.length}</span>}</button>
-          <button className={`ua-toggle-btn ${view === 'alerts' ? 'active' : ''}`} onClick={() => setView('alerts')} title="Alerts">🚨 Alerts{combinedAlerts.length > 0 && <span className="ua-tab-count">{combinedAlerts.length}</span>}</button>
+          <button className={`ua-toggle-btn ${view === 'alerts' ? 'active' : ''}`} onClick={() => setView('alerts')} title="Alerts">🚨 Alerts{civicView.alerts.length > 0 && <span className="ua-tab-count">{civicView.alerts.length}</span>}</button>
           <button className={`ua-toggle-btn ${view === 'festivals' ? 'active' : ''}`} onClick={() => setView('festivals')} title="Holidays">🎉 Holidays{festivalCards.length > 0 && <span className="ua-tab-count">{festivalCards.length}</span>}</button>
-          <button className={`ua-toggle-btn ${view === 'feed' ? 'active' : ''}`} onClick={() => setView('feed')} title="Civics">🏛️ Civics{civicItems.length > 0 && <span className="ua-tab-count">{civicItems.length}</span>}</button>
+          <button className={`ua-toggle-btn ${view === 'feed' ? 'active' : ''}`} onClick={() => setView('feed')} title="Civics">🏛️ Civics{civicView.civics.length > 0 && <span className="ua-tab-count">{civicView.civics.length}</span>}</button>
           <button
             type="button"
             className="ua-toggle-btn ua-quality-btn"
@@ -668,7 +675,7 @@ function UpAheadPage() {
           <LocalCoverage data={data} settings={upAheadSettings} locations={upAheadSettings?.locations} categories={['events', 'sports']} />
           <GridSection items={eventItems} colorClass="type-event" emptyMessage={emptyMessages.events} onAddToPlan={handleAddToPlan} /></div>}
         {view === 'alerts' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />
-          <GridSection items={combinedAlerts} colorClass="type-alert" emptyMessage={emptyMessages.alerts} onAddToPlan={handleAddToPlan} />
+          <CivicPanel items={civicView.alerts} state={civicState} channel="alerts" emptyMessage={emptyMessages.alerts} onAddToPlan={handleAddToPlan} />
           <UpAheadSourceDirectory data={data} settings={upAheadSettings} locations={upAheadSettings?.locations} channel="alerts" /></div>}
 
         {view === 'festivals' && (
@@ -733,12 +740,7 @@ function UpAheadPage() {
               </button>
             </div>
             <LocalCoverage data={data} settings={upAheadSettings} locations={upAheadSettings?.locations} categories={['civic']} />
-            <GridSection
-              items={civicItems}
-              colorClass="type-civic"
-              emptyMessage={emptyMessages.civic}
-              onAddToPlan={handleAddToPlan}
-            />
+            <CivicPanel items={civicView.civics} state={civicState} channel="civics" emptyMessage={emptyMessages.civic} onAddToPlan={handleAddToPlan} />
           </div>
         )}
       </main>
