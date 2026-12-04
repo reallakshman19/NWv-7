@@ -17,12 +17,14 @@ import { computePortfolioXirr } from './portfolioXirrAdapter.js';
 import { TransactionModal } from './TransactionModal.jsx';
 import { PriceMarkModal } from './PriceMarkModal.jsx';
 import { PortfolioImportModal } from './PortfolioImportModal.jsx';
+import { CashFlowPlan } from './CashFlowPlan.jsx';
 import './portfolio.css';
 
 export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }) {
   const { state, actions } = usePortfolioStore();
 
-  const [activeTab, setActiveTab] = useState('HOLDINGS'); // 'HOLDINGS' | 'TRANSACTIONS'
+  const [activeTab, setActiveTab] = useState('HOLDINGS');
+  const [planOpened, setPlanOpened] = useState(false);
   const [filterSymbol, setFilterSymbol] = useState('');
   const [filterType, setFilterType] = useState('ALL');
 
@@ -299,7 +301,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
       )}
 
       {/* High-Level Financial Metrics Grid */}
-      <div className="portfolio-metrics-grid">
+      {activeTab !== 'PLAN' && <div className="portfolio-metrics-grid">
         <div className="portfolio-metric-card">
           <span className="metric-title" title="Sum of cost basis across remaining open shares">
             Remaining Cost Basis
@@ -359,13 +361,14 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
           </span>
           <span className="metric-subtext">STT, brokerage, stamp duty</span>
         </div>
-      </div>
+      </div>}
 
       {/* Tabs Bar */}
       <div className="portfolio-tabs-bar">
         <button
           type="button"
           className={`portfolio-tab-btn ${activeTab === 'HOLDINGS' ? 'active' : ''}`}
+          aria-pressed={activeTab === 'HOLDINGS'}
           onClick={() => setActiveTab('HOLDINGS')}
         >
           Holdings ({replayed.activeHoldingsCount})
@@ -373,11 +376,22 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
         <button
           type="button"
           className={`portfolio-tab-btn ${activeTab === 'TRANSACTIONS' ? 'active' : ''}`}
+          aria-pressed={activeTab === 'TRANSACTIONS'}
           onClick={() => setActiveTab('TRANSACTIONS')}
         >
           Transaction Ledger ({replayed.transactionsCount})
         </button>
+        <button
+          type="button"
+          className={`portfolio-tab-btn ${activeTab === 'PLAN' ? 'active' : ''}`}
+          aria-pressed={activeTab === 'PLAN'}
+          onClick={() => { setPlanOpened(true); setActiveTab('PLAN'); }}
+        >
+          Cash Flow Plan
+        </button>
       </div>
+
+      {planOpened && <div hidden={activeTab !== 'PLAN'}><CashFlowPlan /></div>}
 
       {/* Tab 1: Holdings View */}
       {activeTab === 'HOLDINGS' && (
