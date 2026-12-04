@@ -200,13 +200,15 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
     {detail && <Detail title={quote?.id || (symbol ? `${symbol} · NSE` : 'Market data status')} onClose={() => setDetail(null)}>
       {quote ? <div className="mt-detail-body">
         <Quote quote={quote} />
-        {quote.rate && <p><FxReferenceCredit rate={quote.rate} />{quote.retained && ' · Retained reference'}</p>}
+        {quote.observed && <p><FxReferenceCredit rate={quote.observed} />{quote.retained && ' · Retained reference'}</p>}
         {quote.rate?.pegDerived && <p>Uses the USD/INR daily reference and the OMR/USD peg. Not a direct OMR/INR quote.</p>}
         <button type="button" className="mt-button" disabled={macro.ratesByPair[quote.id]?.status === 'loading'}
           onClick={() => actions.fetchRate(quote.base, 'INR', { force: true }).catch(() => {})}>
           {macro.ratesByPair[quote.id]?.status === 'loading' ? 'Checking…' : 'Check this rate'}
         </button>
-        {quote.error && <p role="status">The last check failed. Any displayed rate retains its original date.</p>}
+        {quote.error && <p role="status">{quote.usePeg
+          ? 'Direct reference check failed. The peg estimate retains its original date.'
+          : 'The last check failed. Any displayed rate retains its original date.'}</p>}
       </div> : symbol ? <div className="mt-detail-body">
         {equity ? <p>₹{formatRate.format(equity.value)} · {equity.sourceProvider || equity.provider || equity.source}
           <br />As of {formatMarketTimestamp(equity.quoteAt)}</p> : <p>No qualified NSE quote for this saved symbol.</p>}

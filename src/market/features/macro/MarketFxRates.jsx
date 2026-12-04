@@ -1,7 +1,7 @@
 import React from 'react';
 import { formatMarketTimestamp } from '../../../utils/marketSession.js';
-import { evaluateFxRateObservation } from './fxFreshness.js';
-import { AUTOMATIC_FX_REFERENCE_PAIRS, SUPPORTED_CURRENCY_PAIRS, formatRateBenchmark, estimateOmrInr } from './fxMath.js';
+import { selectFxReferences } from './selectFxReference.js';
+import { AUTOMATIC_FX_REFERENCE_PAIRS, SUPPORTED_CURRENCY_PAIRS, formatRateBenchmark } from './fxMath.js';
 import { useMacroStore } from './macroStore.js';
 import { FxReferenceCredit } from './FxReferenceCredit.jsx';
 
@@ -17,20 +17,14 @@ const DAILY_REFERENCE_PAIRS = [
 /** Displays each provider reference date and the separate last successful check in IST. */
 export function MarketFxRates({ showHistoryLink = false }) {
   const { state, actions } = useMacroStore();
-  const pegEstimate = estimateOmrInr(state.ratesByPair['USD/INR']?.value);
+  const observations = selectFxReferences(state.ratesByPair, DAILY_REFERENCE_PAIRS.map(({ base }) => base));
   return (
     <ul className="md3-source-list md3-fx-rates" aria-label="Dated currency references">
-      {DAILY_REFERENCE_PAIRS.map(({ id, base, quote, label }) => {
-        const item = state.ratesByPair[id];
-        const direct = item?.value;
-        const directExpired = evaluateFxRateObservation(direct)?.freshness === 'EXPIRED';
-        const usePeg = base === 'OMR' && pegEstimate && (!direct || directExpired || direct.date < pegEstimate.date);
-        const rate = usePeg ? pegEstimate : direct;
-        const isChecking = item?.status === 'loading';
-        const freshness = evaluateFxRateObservation(rate);
+      {DAILY_REFERENCE_PAIRS.map(({ id, base, quote, label }, index) => {
+        const observation = observations[index];
+        const { observed: rate, historical: expired, checking: isChecking, usePeg, error } = observation;
         const checkedAt = formatMarketTimestamp(rate?.receipt?.checkedAt ?? rate?.checkedAt);
         const source = base === 'OMR' ? CBO_URL : ECB_URL;
-        const expired = freshness?.freshness === 'EXPIRED';
         return (
           <li key={id} className="md3-source-observation">
             <strong>{label}</strong>
@@ -42,20 +36,20 @@ export function MarketFxRates({ showHistoryLink = false }) {
                   {checkedAt && <span>Last checked {checkedAt}</span>}
                   {expired && <span>Historical only</span>}
                   {rate.pegDerived && <span>Peg-derived daily estimate</span>}
-                  {!expired && (freshness?.freshness === 'DATED_WARNING' || rate.recovered) && (
+                  {observation.retained && (
                     <span>{rate.referenceProvider === 'ecb' ? 'Last verified' : 'Dated reference'}</span>
                   )}
                   <span><FxReferenceCredit rate={rate} /></span>
                 </small>
               </>
             )}
-            {expired && !item?.error && <span role="status">Rate unavailable.</span>}
-            {item?.error && <span role="status">{usePeg ? 'Direct reference unavailable. Showing the peg-derived estimate.' :
+            {expired && !error && <span role="status">Rate unavailable.</span>}
+            {error && <span role="status">{usePeg ? 'Direct reference unavailable. Showing the peg-derived estimate.' :
               rate && !expired ? 'Refresh failed. Showing the retained rate.' : 'Rate unavailable.'}</span>}
             <div className="md3-source-actions">
               <button type="button" className="portfolio-btn portfolio-btn-secondary btn-xs" disabled={isChecking}
                 onClick={() => actions.fetchRate(base, quote, { force: true }).catch(() => {})}>
-                {isChecking ? 'Checking ' + label + '…' : (item?.error ? 'Retry ' : direct ? 'Refresh ' : 'Check ') + label}
+                {isChecking ? 'Checking ' + label + '…' : (error ? 'Retry ' : observation.hasDirect ? 'Refresh ' : 'Check ') + label}
               </button>
               <a href={source} target="_blank" rel="noopener noreferrer">
                 {base === 'OMR' ? 'Official CBO rates' : 'Official ECB references'}

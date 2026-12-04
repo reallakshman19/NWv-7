@@ -1,23 +1,9 @@
-import { canConvertFxRate, evaluateFxRateObservation, isEcbFixingDay } from '../macro/fxFreshness.js';
-import { estimateOmrInr } from '../macro/fxMath.js';
+import { isEcbFixingDay } from '../macro/fxFreshness.js';
+import { selectFxReferences } from '../macro/selectFxReference.js';
 import { calculateEventStatus, VERIFICATION_STATUSES } from '../events/ipoData.js';
 
 export function selectTodayFx(rates = {}, now = Date.now()) {
-  return ['USD', 'EUR', 'GBP', 'OMR'].map(base => {
-    const id = base + '/INR';
-    const item = rates[id];
-    const direct = item?.value;
-    const peg = base === 'OMR' ? estimateOmrInr(rates['USD/INR']?.value, now) : null;
-    const usePeg = Boolean(peg && (!canConvertFxRate(direct, now) || direct.date < peg.date));
-    const rate = usePeg ? peg : direct;
-    const usable = canConvertFxRate(rate, now);
-    const dated = usable && (evaluateFxRateObservation(rate, now).freshness === 'DATED_WARNING' || rate.recovered);
-    return { id, base, rate: usable ? rate : null, date: evaluateFxRateObservation(rate, now) ? rate.date : null,
-      status: usePeg ? 'Peg estimate' : usable ? (dated || item?.error ? 'Last available' : 'Daily reference')
-        : item?.status === 'loading' ? 'Checking' : 'Unavailable',
-      retained: Boolean(usable && (dated || item?.error)),
-      error: Boolean(item?.error) };
-  });
+  return selectFxReferences(rates, ['USD', 'EUR', 'GBP', 'OMR'], now);
 }
 
 export function selectTodayEvents(events = [], now = Date.now()) {
