@@ -28,7 +28,7 @@ export function createCivicLoader({fetcher=globalThis.fetch,storage=()=>globalTh
  const key=id=>'nw_civic_v2_'+id;
  function cached(city){
   if(memory.has(city.id))return memory.get(city.id);
-  try{const raw=JSON.parse(storage()?.getItem(key(city.id))||'null');if(raw){const snap=normalizeSnapshot(raw,city);memory.set(city.id,snap);return snap;}}catch{}
+  try{const raw=JSON.parse(storage()?.getItem(key(city.id))||'null');if(raw){const snap=normalizeSnapshot(raw,city);memory.set(city.id,snap);return snap;}}catch{/* Browser storage is optional; keep the in-memory snapshot. */}
   return null;
  }
  async function load(city,{force=false}={}){
@@ -46,7 +46,7 @@ export function createCivicLoader({fetcher=globalThis.fetch,storage=()=>globalTh
      const snap=normalizeSnapshot(JSON.parse(text),city);
      if(old&&snap.fetchedAt<old.fetchedAt)throw Error('Older civic snapshot');
      memory.set(city.id,snap);last.set(city.id,clock());
-     try{storage()?.setItem(key(city.id),JSON.stringify(snap));}catch{}
+     try{storage()?.setItem(key(city.id),JSON.stringify(snap));}catch{/* Browser storage is optional; keep the in-memory snapshot. */}
      return {snapshot:snap,error:null,fromCache:false};
     }catch(e){error=String(e.message||e);}
    }

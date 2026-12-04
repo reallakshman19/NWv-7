@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import {scheduleText,clockRanges} from './schedule.mjs';
 export const normalize = s => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0670]/gu,'').replace(/[أإآ]/gu,'ا').replace(/\s+/gu,' ').trim();
 const rules = [
- ['road', /\b(?:roads?|streets?|junctions?|lanes?|highways?|traffic|vehicle movement)\b.{0,100}\b(?:clos(?:e|ed|es|ure|ures|ing)|diver(?:t|ted|sion|sions)|restrict(?:ed|ion|ions)|ban(?:ned|s)?|block(?:ed|age)|suspend(?:ed|s|ension))\b|\b(?:clos(?:ure|ures|ed)|diversions?|restrictions?)\b.{0,65}\b(?:roads?|traffic|street|junction|lanes?)\b|(?:اغلاق|غلق|تحويلات|قيود).{0,35}(?:الطرق|الطريق|مرور|الحركة المرورية)|போக்குவரத்து\s*(?:மாற்றம்|தடை)|சாலை\s*(?:மூடல்|மூடப்படும்)/iu],
- ['power', /\b(?:power|electricity|electric supply)\b.{0,65}\b(?:cuts?|outages?|shutdowns?|interrupt(?:ed|ions?)|suspend(?:ed|s|ension))\b|انقطاع\s*(?:التيار|الكهرباء)|மின்தடை|மின்\s*விநியோகம்.{0,25}தடை/iu],
+ ['road', /\b(?:roads?|streets?|junctions?|lanes?|highways?|traffic|vehicle movement)\b.{0,100}\b(?:clos(?:e|ed|es|ure|ures|ing)|diver(?:t|ted|sion|sions)|restrict(?:ed|ion|ions)|ban(?:ned|s)?|block(?:ed|age)|suspend(?:ed|s|ension))\b|\b(?:clos(?:ure|ures|ed)|diversions?|restrictions?)\b.{0,65}\b(?:roads?|traffic|street|junction|lanes?)\b|(?:اغلاق|غلق|تحويلات|قيود).{0,35}(?:الطرق|الطريق|مرور|الحركة المرورية)|போக்குவரத்து\s*(?:மாற்றம்|தடை|மாற்றங்கள்)|சாலை\s*(?:மூடல்|மூடப்படும்)/iu],
+ ['power', /\b(?:power|electricity|electric supply)\b.{0,65}\b(?:cuts?|outages?|shutdowns?|interrupt(?:ed|ions?)|suspend(?:ed|s|ension))\b|انقطاع\s*(?:التيار|الكهرباء)|மின்தடை|பவர்\s*கட்|மின்\s*விநியோகம்.{0,25}தடை/iu],
  ['water', /\bwater\b.{0,65}\b(?:cuts?|outages?|shutdowns?|interrupt(?:ed|ions?)|suspend(?:ed|s|ension)|disrupt(?:ed|ions?))\b|انقطاع\s*المياه|குடிநீர்.{0,35}(?:தடை|நிறுத்தம்)/iu],
  ['health', /\b(?:boil[\s-]+water|unsafe drinking water|water contamination)\b|تلوث\s*المياه/iu],
  ['transport', /\b(?:metro|bus(?:es)?|trains?|rail(?:way)?|airport|flights?)\b.{0,60}\b(?:cancel(?:led|ed|lation|lations)|suspend(?:ed|s|ension)|disrupt(?:ed|ions?)|clos(?:ed|ures?)|divert(?:ed|s))\b|(?:تعليق|الغاء).{0,30}(?:الرحلات|النقل)|ரயில்.{0,30}ரத்து/iu],
@@ -67,13 +67,22 @@ export function occurrences(doc,city,now,events=[]){
  const localAreas=(doc.affectedLocations||[]).filter(p=>city.aliases.some(a=>hasPlace(p,a)));
  if(!areas.length&&!localAreas.length&&doc.scope!=='city')return [];
  areas.push(...localAreas);
- const kinds=doc.structured&&doc.category==='weather_alerts'?['weather']:classify(title,body);if(!kinds.length)return [];
+ const statusText=normalize(title);
+ const status=/\b(?:reopened|restored|resumed|restrictions lifted|closures lifted|closure cancelled|closure canceled|diversions cancelled|diversions canceled|shutdown cancelled|shutdown canceled)\b|اعادة فتح|عودة التيار|عودة المياه|மீண்டும் திறப்பு|மின்சாரம் மீண்டும்/iu.test(statusText)?'resolved':'notice';
+ let kinds=doc.structured&&doc.category==='weather_alerts'?['weather']:classify(title,body);
+ if(status==='resolved'&&!kinds.length){
+  if(/\b(?:road|roads|traffic|street|highway|junction)\b|الطرق|الطريق|சாலை/iu.test(statusText))kinds=['road'];
+  else if(/\b(?:power|electricity)\b|الكهرباء|மின்சாரம்/iu.test(statusText))kinds=['power'];
+  else if(/\bwater\b|المياه/iu.test(statusText))kinds=['water'];
+  else if(/\b(?:bus|metro|train|flight)\b/iu.test(statusText))kinds=['transport'];
+ }
+ if(!kinds.length)return [];
  const keys=dates(text,ref,city.timezone), start=time(doc.eventStartAt), end=time(doc.eventEndAt);
  const windows=start&&end&&end>start?[{startAt:start,endAt:end,precision:doc.datePrecision||'time',label:'Source schedule'}]:impactWindows(text,keys,city.timezone,[...city.aliases,...city.corridors]);
  const related=events.filter(e=>e.city===city.name&&time(e.eventStartAt)&&e.eventStartAt>=ref-86400000&&e.eventStartAt<=now+7*86400000&&eventMatch(e.title,title,city)).sort((a,b)=>overlap(b.title,title)-overlap(a.title,title))[0];
- const expiry=time(doc.expiryAt)|| (windows.length?Math.max(...windows.map(w=>w.endAt)):Math.max(ref+36*3600000,related?Math.min(time(related.eventEndAt)||related.eventStartAt+86400000,ref+7*86400000):0));
+ const expiry=status==='resolved'?ref+24*3600000:time(doc.expiryAt)|| (windows.length?Math.max(...windows.map(w=>w.endAt)):Math.max(ref+36*3600000,related?Math.min(time(related.eventEndAt)||related.eventStartAt+86400000,ref+7*86400000):0));
  if(expiry<=now)return [];
- return kinds.map(kind=>({id:'civic-'+createHash('sha256').update(city.id+'|'+kind+'|'+(doc.occurrenceId||doc.id&&doc.structured&&doc.id||url)).digest('hex').slice(0,24),city:city.name,cityId:city.id,kind,sourceOccurrenceId:doc.occurrenceId||(doc.structured?doc.id:null)||null,title,description:body.slice(0,1600),url,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub,firstSeenAt:seen,lastSeenAt:now,areas:[...new Set([...areas,...city.corridors.filter(p=>hasPlace(text,p))])],impactWindows:windows,relatedEventId:related?.id||null,relatedEventStartAt:related?.eventStartAt||null,expiresAt:expiry,priority:['road','weather','safety','health'].includes(kind)?2:1,sources:[{url,title,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub}]}));
+ return kinds.map(kind=>({id:'civic-'+createHash('sha256').update(city.id+'|'+kind+'|'+(doc.occurrenceId||doc.id&&doc.structured&&doc.id||url)).digest('hex').slice(0,24),city:city.name,cityId:city.id,kind,status,sourceOccurrenceId:doc.occurrenceId||(doc.structured?doc.id:null)||null,title,description:body.slice(0,1600),url,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub,firstSeenAt:seen,lastSeenAt:now,areas:[...new Set([...areas,...city.corridors.filter(p=>hasPlace(text,p))])],impactWindows:windows,relatedEventId:related?.id||null,relatedEventStartAt:related?.eventStartAt||null,expiresAt:expiry,priority:['road','weather','safety','health'].includes(kind)?2:1,sources:[{url,title,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub}]}));
 }
 export function merge(previous,incoming,now){
  const rows=new Map();
@@ -82,6 +91,10 @@ export function merge(previous,incoming,now){
   const same=[...rows.values()].find(x=>x.cityId===row.cityId&&x.kind===row.kind&&(x.id===row.id||(!x.sourceOccurrenceId&&!row.sourceOccurrenceId&&x.sources.some(s=>row.sources.some(t=>s.url===t.url)))||(x.relatedEventId&&x.relatedEventId===row.relatedEventId&&overlap(x.title,row.title)>=0.35&&(!x.impactWindows.length||!row.impactWindows.length||x.impactWindows.some(a=>row.impactWindows.some(b=>a.startAt<b.endAt&&b.startAt<a.endAt))))));
   if(!same){rows.set(row.id,row);continue;}
   const newest=(row.publishedAt||row.firstSeenAt)>=(same.publishedAt||same.firstSeenAt)?row:same;
+  if(newest.status==='resolved'){
+   rows.set(same.id,{...newest,id:same.id,firstSeenAt:Math.min(same.firstSeenAt,row.firstSeenAt),sources:[...new Map([...same.sources,...row.sources].map(s=>[s.url,s])).values()]});
+   continue;
+  }
   const sameSource=row.id===same.id&&row.lastSeenAt>=same.lastSeenAt;
   const richness=r=>r.impactWindows.reduce((n,w)=>n+(w.precision==='time'?4:1),0);
   const richer=sameSource&&row.impactWindows.length&&richness(row)>=richness(same)?row:richness(row)>richness(same)?row:same;

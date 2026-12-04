@@ -53,6 +53,7 @@ jobs:
         env:
           CIVIC_BROWSER_AVAILABLE: '0'
           CIVIC_OUTPUT_DIR: ${{ runner.temp }}/civic-live
+          CIVIC_PRINT_NOTICES: '1'
       - name: Print source outcomes
         run: |
           node --input-type=module -e 'import fs from "node:fs"; import path from "node:path"; for (const city of ["chennai","muscat"]) { const data=JSON.parse(fs.readFileSync(path.join(process.env.RUNNER_TEMP,"civic-live",city+".json"))); console.log(city, data.items.length, JSON.stringify(data.sourceStatus)); }'

@@ -45,6 +45,7 @@ try{for(const city of config.cities){
  const snapshot={schemaVersion:1,cityId:city.id,city:city.name,fetchedAt:now,items,observations:Object.fromEntries([...observed].sort((a,b)=>b[1].lastSeenAt-a[1].lastSeenAt).slice(0,1000)),retired:Object.fromEntries(retired),sourceStatus:health};
  const file=path.join(output,city.id+'.json');await fs.writeFile(file+'.tmp',JSON.stringify(snapshot,null,2)+'\n');await fs.rename(file+'.tmp',file);
  counts[city.id]={documents:docs.length,items:items.length,sourceCount:sources.length};console.log(city.id,counts[city.id]);
+ if(process.env.CIVIC_PRINT_NOTICES==='1')for(const item of items)console.log('NOTICE',city.id,item.kind,item.title,JSON.stringify(item.impactWindows.map(w=>({startAt:w.startAt,endAt:w.endAt,precision:w.precision}))));
 }
 }finally{await browser.close();}
 const manifest={schemaVersion:1,fetchedAt:now,cities:config.cities.map(c=>({id:c.id,name:c.name,path:c.id+'.json'}))};

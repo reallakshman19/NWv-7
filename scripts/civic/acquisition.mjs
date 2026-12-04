@@ -28,12 +28,21 @@ export function reader(fetchImpl=fetch){
 function strip(html){const d=dom(html);try{return clean(d.window.document.body.textContent);}finally{d.window.close();}}
 function absolute(raw,base){try{return link(new URL(raw,base).href);}catch{return null;}}
 export function parseFeed(xml,source,now){
- const d=dom(xml,true);try{
+ // A few public RSS publishers omit a declared namespace. Repair known RSS
+ // namespace declarations without treating arbitrary malformed HTML as a feed.
+ let d;
+ try{d=dom(xml,true);}catch(error){
+  if(!/unbound namespace prefix/i.test(String(error)))throw error;
+  const prefixes={atom:'http://www.w3.org/2005/Atom',dc:'http://purl.org/dc/elements/1.1/',content:'http://purl.org/rss/1.0/modules/content/',media:'http://search.yahoo.com/mrss/'};
+  const repaired=xml.replace(/<rss\b[^>]*>/i,root=>root.slice(0,-1)+Object.entries(prefixes).filter(([p])=>new RegExp('(?:^|\\s)xmlns:'+p+'\\s*=').test(root)===false&&new RegExp('<'+p+':','i').test(xml)).map(([p,u])=>' xmlns:'+p+'="'+u+'"').join('')+'>');
+  d=dom(repaired,true);
+ }
+ try{
   return [...d.window.document.querySelectorAll('item,entry')].slice(0,100).map(el=>{
    const get=(...names)=>{for(const n of names){const x=el.getElementsByTagName(n)[0];if(x)return x.textContent;}return '';};
    const url=absolute(el.querySelector('link[href]')?.getAttribute('href')||get('link'),source.url);
    const title=clean(get('title')), pub=time(get('pubDate','published','updated','dc:date'));
-   return {title,body:strip(get('description','summary','content:encoded')),url,publishedAt:pub,firstSeenAt:now,source:clean(get('source'))||source.id,sourceId:source.id,scope:source.scope};
+   return {title,body:strip(get('description','summary','content:encoded')),url,publishedAt:pub,firstSeenAt:now,source:clean(get('source'))||source.name||source.id,sourceId:source.id,scope:source.scope};
   }).filter(x=>x.title&&x.url);
  }finally{d.window.close();}
 }
@@ -45,9 +54,14 @@ export function parseArticle(html,url,source,now,fallback={}){
   for(const script of doc.querySelectorAll('script[type="application/ld+json"]'))try{
    const walk=v=>{if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object'){if(/Article|NewsArticle|BlogPosting/.test(String(v['@type']))){headline=v.headline||headline;publishedAt=time(v.datePublished)||publishedAt;}if(v['@graph'])walk(v['@graph']);}};walk(JSON.parse(script.textContent));
   }catch{}
-  const region=doc.querySelector('article, [itemprop="articleBody"], main');const paragraphs=region?[...region.querySelectorAll('p,li')]:[];
+  const region=doc.querySelector('[itemprop="articleBody"], article, main')||doc.querySelector('.article-body,.article-content,.story-content,.news-content');
+  const paragraphs=region?[...region.querySelectorAll('p,li')]:[];
+  if(!publishedAt){
+   const dateText=clean(doc.querySelector('time,.article-date,.publish-date,.published-date')?.textContent);
+   publishedAt=time(dateText)||null;
+  }
   const body=clean(paragraphs.map(p=>p.textContent).join(' ')).slice(0,20000)||fallback.body||'';
-  return {...fallback,title:clean(headline),body,url,publishedAt,firstSeenAt:fallback.firstSeenAt||now,source:fallback.source||source.id,sourceId:source.id,scope:source.scope};
+  return {...fallback,title:clean(headline),body,url,publishedAt,firstSeenAt:fallback.firstSeenAt||now,source:fallback.source||source.name||source.id,sourceId:source.id,scope:source.scope};
  }finally{d.window.close();}
 }
 export function listingLinks(html,source){
@@ -79,7 +93,7 @@ export async function collect(source,read,now,browser){
   let links=listingLinks(page.text,source);
   if(!links.length&&source.browserFallback&&browser){try{page=await browser.read(source.url,[host]);links=listingLinks(page.text,source);}catch{}}
   const rows=await mapLimit(links,3,async item=>{
-   const fallback={...item,source:source.id,sourceId:source.id,firstSeenAt:now,scope:source.scope};
+   const fallback={...item,source:source.name||source.id,sourceId:source.id,firstSeenAt:now,scope:source.scope};
    try{
     const detail=await read(item.url,[host]);
     const pathname=new URL(detail.url).pathname;

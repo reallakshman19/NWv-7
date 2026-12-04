@@ -35,6 +35,7 @@ export function civicViews(items,legacyCivics,legacyAlerts,categories={}){
  return {civics,alerts};
 }
 export function civicStatus(row,now){
+ if(row.status==='resolved')return 'Resolved / lifted';
  const windows=row.impactWindows||[];
  if(!windows.length)return 'Timing not stated';
  if(windows.some(w=>w.startAt<=now&&now<w.endAt))return windows.some(w=>w.precision==='time'&&w.startAt<=now&&now<w.endAt)?'Active':'Scheduled today';

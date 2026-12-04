@@ -46,19 +46,22 @@
           "url": "https://timesofoman.com/index.php/category/oman-transport",
           "linkPattern": "/article/\\d+",
           "browserFallback": true,
-          "refreshMinutes": 120
+          "refreshMinutes": 120,
+          "name": "Times of Oman"
         },
         {
           "id": "times-rss",
           "mode": "rss",
           "url": "https://timesofoman.com/feed",
-          "refreshMinutes": 60
+          "refreshMinutes": 60,
+          "name": "Times of Oman"
         },
         {
           "id": "observer",
           "mode": "rss",
           "url": "https://www.omanobserver.om/rssFeed/1/47",
-          "refreshMinutes": 60
+          "refreshMinutes": 60,
+          "name": "Oman Observer"
         },
         {
           "id": "rop-news",
@@ -70,7 +73,7 @@
         {
           "id": "nama-water-news",
           "mode": "listing",
-          "url": "https://nws.nama.om/About-Us/Media-Center/News",
+          "url": "https://nws.nama.om/en-us/About-Us/Media-Center/News/defaultaspx",
           "linkPattern": "/News/",
           "browserFallback": true,
           "refreshMinutes": 120
@@ -80,17 +83,28 @@
           "mode": "structured",
           "collector": "oman-warnings",
           "refreshMinutes": 30
+        },
+        {
+          "id": "times-transport-cdn",
+          "name": "Times of Oman",
+          "mode": "listing",
+          "url": "https://cdn.timesofoman.com/category/oman-transport/page/1",
+          "linkPattern": "/article/\\d+",
+          "refreshMinutes": 60,
+          "browserFallback": true
         }
       ],
       "queries": {
         "en": [
           "traffic diversions OR road closures OR vehicle restrictions",
           "power outage OR water interruption OR service suspension",
-          "school closure OR public safety warning OR transport disruption"
+          "school closure OR public safety warning OR transport disruption",
+          "\"Royal Oman Police\" OR \"Muscat Municipality\" traffic closure OR diversion OR restriction"
         ],
         "ar": [
           "إغلاق الطرق OR تحويلات مرورية OR غلق الطرق",
-          "انقطاع المياه OR انقطاع الكهرباء OR تحذير"
+          "انقطاع المياه OR انقطاع الكهرباء OR تحذير",
+          "\"شرطة عمان السلطانية\" غلق OR تحويلات OR قيود"
         ]
       },
       "publisherDomains": [
@@ -187,11 +201,13 @@
         "en": [
           "traffic diversions OR road closures OR vehicle restrictions",
           "power cut OR water supply interruption OR shutdown",
-          "school closure OR public safety warning OR metro disruption"
+          "school closure OR public safety warning OR metro disruption",
+          "\"Chennai Traffic Police\" diversion OR closure OR restriction"
         ],
         "ta": [
           "போக்குவரத்து மாற்றம் OR சாலை மூடல் OR போக்குவரத்து தடை",
-          "மின்தடை OR குடிநீர் விநியோகம் OR பள்ளி விடுமுறை"
+          "மின்தடை OR குடிநீர் விநியோகம் OR பள்ளி விடுமுறை",
+          "மின்தடை OR பவர் கட் OR மின் விநியோகம்"
         ]
       },
       "publisherDomains": [
@@ -202,7 +218,8 @@
         "dailythanthi.com",
         "dinamalar.com",
         "chennaimetrorail.org",
-        "tneb.tnebnet.org"
+        "tneb.tnebnet.org",
+        "tamil.indianexpress.com"
       ]
     }
   ]

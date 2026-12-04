@@ -15,7 +15,7 @@ function NoticeCard({row,now,onAddToPlan}){
  const timezone=row.timezone||(row.city==='Chennai'?'Asia/Kolkata':'Asia/Muscat');
  const windows=native?row.impactWindows||[]:[];
  const source= row.url||row.link;
- let href=null;try{const u=new URL(source);if(['https:','http:'].includes(u.protocol)&&!u.username&&!u.password)href=u.href;}catch{}
+ let href=null;try{const u=new URL(source);if(['https:','http:'].includes(u.protocol)&&!u.username&&!u.password)href=u.href;}catch{/* Keep the source link hidden if it is not a usable URL. */}
  return <article className="modern-card civic-v2-card">
   <div className="civic-v2-meta"><span className="ua-badge type-civic">{LABELS[row.kind]|| (row.category==='weather_alerts'?'Weather':'Civic notice')}</span><span>{row.city||row.locationCanonical||row.location||''}</span>{native&&<span>{civicStatus(row,now)}</span>}</div>
   <h3 className="modern-card__title">{row.title}</h3>
