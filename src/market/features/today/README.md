@@ -32,3 +32,40 @@ production bundle at desktop and mobile widths, including a failed refresh with
 the original FX date retained, history failure/retry, keyboard focus recovery,
 zero eager embeds, and Watchlist save/back/reload through the existing store.
 Real Windows Chrome and Android/Opera review are separate from this gate.
+
+## India benchmarks in Market pulse
+
+Market pulse uses the existing headline index registry for NIFTY 50, SENSEX,
+NIFTY BANK and BSE 500. The shared trend panel keeps the existing on-demand
+USD/INR chart. On narrow layouts, use India indices / Currencies to switch
+the card group and trend.
+
+The current public feed does not authorize native index price or history.
+The benchmark card and trend show this explicitly rather than borrowing a
+different index, copying a widget value or drawing placeholder data. Official
+references are links; the existing opt-in BSE provider board remains in the
+Indices workspace and is not loaded by opening or switching Market pulse.
+
+The built Today fixture exercises all four card identities, index-specific
+official references, the absence of invented charts and eager provider
+requests, and return to the loaded FX series without fetching it again.
+
+### Import index closes
+
+Market pulse → India indices → select a benchmark → import a UTF-8 CSV up to
+256 KB. Download the template with the selected index ID and fill in the date
+(YYYY-MM-DD) and close (decimal index points). Or use your own one-index CSV
+with a header row: choose the date and close columns and the explicit date
+format (YYYY-MM-DD or DD/MM/YYYY). If supplied, the canonical `instrument_id`
+column must match the selected benchmark on every row.
+
+At least two distinct dates are required. Only the latest 30 supplied dates
+are charted; the app does not fill gaps or verify the exchange calendar.
+**View exact closes** preserves decimal text. A failed import does not replace
+the existing chart. A CSV file is never uploaded or saved as a file.
+
+By default the chart is discarded on reload or leaving Market Today. **Remember
+on this device** keeps only the plotted dates and closes per index in browser
+storage. Uncheck it to remove the saved copy without clearing the chart you
+are viewing. **Clear imported history** removes both. Nothing becomes a live
+quote or changes any other Market page.

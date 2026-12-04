@@ -88,6 +88,76 @@ try {
       await page.getByText('View exact rates').click();
       assert.equal(await page.getByRole('table').getByRole('row').count(), 4);
 
+      const group = page.getByRole('group', { name: 'Market pulse group' });
+      const compactPulse = await group.isVisible();
+      if (compactPulse) await group.getByRole('button', { name: 'India indices', exact: true }).click();
+      const benchmarks = [
+        ['NIFTY 50', 'NSE', '/market-data/live-market-indices'],
+        ['SENSEX', 'BSE', '/indices-details/code/16'],
+        ['NIFTY BANK', 'NSE', '/market-data/live-market-indices'],
+        ['BSE 500', 'BSE', '/indices-details/code/17/'],
+      ];
+      assert.equal(await page.getByRole('button', { name: /Quote unavailable/ }).count(), 4);
+      for (const [name, exchange, path] of benchmarks) {
+        const card = page.getByRole('button', { name: new RegExp('^' + name + '.*Quote unavailable') });
+        await card.click();
+        const trend = page.getByRole('region', { name: name + ' trend', exact: true });
+        await trend.getByText('No dated price history is available to plot for this index.').waitFor();
+        assert.equal(await card.getAttribute('aria-pressed'), 'true');
+        assert.equal(await trend.getByRole('img').count(), 0);
+        const link = await trend.getByRole('link', { name: new RegExp('Official ' + exchange + ' reference') }).getAttribute('href');
+        assert.equal(new URL(link).pathname, path);
+        if (exchange === 'BSE') await trend.getByRole('button', { name: 'Open provider board in Indices' }).waitFor();
+      }
+      const changeCsv = (index, content) => page.getByLabel('Import ' + index + ' history (CSV)')
+        .setInputFiles({ name: 'fixture-closes.csv', mimeType: 'text/csv', buffer: Buffer.from(content) });
+      const niftyCsv = 'instrument_id,date,close\nINDEX:NSE:NIFTY50,2026-12-03,25123.45678000\nINDEX:NSE:NIFTY50,2026-12-01,25000.00';
+      const sensexCsv = 'instrument_id,date,close\nINDEX:BSE:SENSEX,2026-12-01,81000\nINDEX:BSE:SENSEX,2026-12-02,81100';
+      await page.getByRole('button', { name: /^NIFTY 50.*Quote unavailable/ }).click();
+      await changeCsv('NIFTY 50', niftyCsv);
+      let trend = page.getByRole('region', { name: 'NIFTY 50 trend', exact: true });
+      await trend.getByRole('img', { name: /NIFTY 50: 2 imported closing levels/ }).waitFor();
+      await trend.getByText('View exact closes').click();
+      assert.deepEqual(await trend.getByRole('cell').allTextContents(), ['2026-12-01', '25000.00', '2026-12-03', '25123.45678000']);
+      const nifty = page.getByRole('button', { name: /^NIFTY 50.*Imported close/ });
+      assert.equal(await nifty.locator('time').getAttribute('datetime'), '2026-12-03');
+      await changeCsv('NIFTY 50', sensexCsv);
+      assert.match(await trend.getByRole('alert').innerText(), /index must be INDEX:NSE:NIFTY50.*previous history/);
+      await trend.getByRole('img').waitFor();
+      await page.getByRole('button', { name: /^SENSEX.*Quote unavailable/ }).click();
+      trend = page.getByRole('region', { name: 'SENSEX trend', exact: true });
+      const downloadTemplate = trend.getByRole('link', { name: 'Download CSV template' });
+      assert.equal(await downloadTemplate.getAttribute('download'), 'sensex-history-template.csv');
+      assert.equal(decodeURIComponent((await downloadTemplate.getAttribute('href')).split(',').slice(1).join(',')),
+        'instrument_id,date,close\r\nINDEX:BSE:SENSEX,,\r\nINDEX:BSE:SENSEX,,');
+      await changeCsv('SENSEX', 'Unrelated,Last price,Trading day\n"sector, ignored",81100,02/12/2026\nignore,81000,01/12/2026');
+      await trend.getByLabel('Date column').selectOption('2');
+      await trend.getByLabel('Close column').selectOption('1');
+      await trend.getByLabel('Date format').selectOption('dmy');
+      await trend.getByRole('button', { name: 'Import for SENSEX' }).click();
+      await trend.getByRole('img').waitFor();
+      await trend.getByRole('button', { name: 'Clear imported history' }).click();
+      assert.equal(await trend.getByRole('img').count(), 0);
+      await changeCsv('SENSEX', sensexCsv);
+      await trend.getByRole('img').waitFor();
+      const remember = trend.getByRole('checkbox', { name: 'Remember on this device' });
+      assert.equal(await remember.isChecked(), false);
+      await remember.check();
+      assert.equal(await remember.isChecked(), true);
+      await nifty.click();
+      await page.getByRole('img', { name: /NIFTY 50: 2 imported closing levels/ }).waitFor();
+      assert.equal(await page.locator('.market-today').evaluate(node => node.scrollWidth <= node.clientWidth + 1), true);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+      const persisted = await page.evaluate(() => Object.values(localStorage).join(' '));
+      assert.doesNotMatch(persisted, /25123\.45678|fixture-closes/);
+      assert.equal(await page.locator('iframe').count(), 0);
+      assert.ok(!crossOrigin.some(url => /tradingview|finance\.yahoo\.com|nseindia\.com\/api|bseindia\.com\/api/i.test(url)));
+      if (compactPulse) await group.getByRole('button', { name: 'Currencies', exact: true }).click();
+      else await page.getByRole('button', { name: 'Show USD/INR trend' }).click();
+      await page.getByRole('img', { name: /USD to INR: 3 daily reference points/ }).waitFor();
+      assert.equal(loadHistory, 2, 'Returning to FX must not reload history');
+
+
       await page.getByRole('button', { name: 'Data status', exact: true }).click();
       await page.getByRole('dialog', { name: 'Market data status' }).waitFor();
       assert.equal(await page.getByRole('dialog').evaluate(node => node.scrollWidth <= node.clientWidth + 1), true);
@@ -107,6 +177,17 @@ try {
       await page.getByRole('button', { name: 'Close details' }).click();
       await page.reload({ waitUntil: 'domcontentloaded' });
       await saved.waitFor();
+      if (compactPulse) await group.getByRole('button', { name: 'India indices', exact: true }).click();
+      await page.getByRole('button', { name: /^NIFTY 50.*Quote unavailable/ }).waitFor();
+      const rememberedSensex = page.getByRole('button', { name: /^SENSEX.*Imported close/ });
+      await rememberedSensex.click();
+      const restoredTrend = page.getByRole('region', { name: 'SENSEX trend', exact: true });
+      await restoredTrend.getByRole('img').waitFor();
+      await restoredTrend.getByRole('checkbox', { name: 'Remember on this device' }).uncheck();
+      await restoredTrend.getByRole('img').waitFor();
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      if (compactPulse) await group.getByRole('button', { name: 'India indices', exact: true }).click();
+      await page.getByRole('button', { name: /^SENSEX.*Quote unavailable/ }).waitFor();
       await page.goto(previewUrl, { waitUntil: 'domcontentloaded' });
       await page.getByRole('heading', { name: 'Market Today', exact: true }).waitFor();
       await page.waitForURL(/#\/markets\?view=overview$/);

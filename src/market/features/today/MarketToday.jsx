@@ -10,6 +10,8 @@ import { replayPortfolio } from '../portfolio/portfolioAccounting.js';
 import { selectTrackedQuoteDisplay } from '../../contracts/observationDisplay.js';
 import { formatMarketTimestamp } from '../../../utils/marketSession.js';
 import { selectTodayEvents, selectTodayFx, todayHistoryPoints } from './todayModel.js';
+import { MarketTrendChart } from './MarketTrendChart.jsx';
+import { MarketPulse } from './MarketPulse.jsx';
 import './marketToday.css';
 
 const HISTORY_DAYS = 30;
@@ -58,35 +60,6 @@ function Quote({ quote, compact = false }) {
   </>;
 }
 
-function HistoryChart({ points, source }) {
-  const first = points[0], last = points.at(-1);
-  const min = Math.min(...points.map(point => point.rate));
-  const max = Math.max(...points.map(point => point.rate));
-  const padding = Math.max((max - min) * .12, .005);
-  const start = Date.parse(first.date), end = Date.parse(last.date);
-  const xy = point => [
-    12 + 576 * (Date.parse(point.date) - start) / (end - start),
-    140 - 120 * (point.rate - min + padding) / (max - min + 2 * padding)
-  ];
-  return <figure className="mt-chart">
-    <div className="mt-chart-range"><span>Low {formatRate.format(min)}</span><span>High {formatRate.format(max)}</span></div>
-    <svg viewBox="0 0 600 160" width="600" height="160" role="img"
-      aria-label={`USD to INR: ${points.length} daily reference points, ${first.date} to ${last.date}. Low ${min}, high ${max}.`}>
-      {[20, 60, 100, 140].map(y => <line key={y} x1="12" x2="588" y1={y} y2={y} className="mt-grid-line" />)}
-      <polyline points={points.map(xy).map(point => point.join(',')).join(' ')} className="mt-chart-line" />
-      {points.map(point => {
-        const [x, y] = xy(point);
-        return <circle key={point.date} cx={x} cy={y} r="2.8" className="mt-chart-dot" />;
-      })}
-    </svg>
-    <div className="mt-chart-range"><time dateTime={first.date}>{first.date}</time><time dateTime={last.date}>{last.date}</time></div>
-    <figcaption>{points.length} daily reference points, not intraday prices. <FxReferenceCredit rate={{ deliverySource: source }} history /></figcaption>
-    <details className="mt-chart-table"><summary>View exact rates</summary><table><thead><tr><th scope="col">Date</th><th scope="col">INR per USD</th></tr></thead>
-      <tbody>{points.map(point => <tr key={point.date}><td>{point.date}</td><td>{point.rate}</td></tr>)}</tbody>
-    </table></details>
-  </figure>;
-}
-
 function FxTrend({ state, actions }) {
   const [load, setLoad] = useState('idle');
   const pending = useRef(false);
@@ -107,7 +80,11 @@ function FxTrend({ state, actions }) {
     }
   };
   return <>
-    {canPlot ? <HistoryChart points={points} source={source} /> :
+    {canPlot ? <MarketTrendChart points={points.map(point => ({ date: point.date, value: point.rate }))}
+      label="USD to INR" seriesLabel="daily reference points" formatValue={value => formatRate.format(value)}
+      tableLabel="View exact rates" unit="INR per USD">
+      {points.length} daily reference points, not intraday prices. <FxReferenceCredit rate={{ deliverySource: source }} history />
+    </MarketTrendChart> :
       <div className="mt-chart-empty">
         <FiActivity aria-hidden="true" />
         <p role="status">{{
@@ -155,19 +132,12 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
     </header>
     {navigation}
     <main id="market-overview-content" tabIndex={-1}>
-      <Panel title="Market pulse" icon={FiActivity}
-        action={<Action onClick={() => onNavigate('currency-macro')}>Currency desk</Action>}>
-        <div className="mt-pulse">
-          {rates.map(item => <button type="button" className="mt-quote" key={item.id} onClick={() => setDetail(item.id)}>
-            <span>{item.id}</span><Quote quote={item} compact />
-          </button>)}
-        </div>
-        <p className="mt-note">{data?.sourceMode === 'free-open-only'
-          ? 'No approved native exchange prices. Find exchange references in Indices & sectors.'
-          : 'Exchange references are in Indices & sectors.'}</p>
-      </Panel>
-      <div className="mt-split">
-        <Panel title="USD/INR trend" icon={FiActivity}><FxTrend state={macro} actions={actions} /></Panel>
+      <MarketPulse onNavigate={onNavigate} fxTrend={<FxTrend state={macro} actions={actions} />}
+        currencies={rates.map(item => <button type="button" className="mt-quote" key={item.id}
+          onClick={() => setDetail(item.id)}>
+          <span>{item.id}</span><Quote quote={item} compact />
+        </button>)} />
+      <div className="mt-split mt-equal">
         <Panel title="Watchlist" icon={FiList} action={<Action onClick={() => onNavigate('equity')}>Manage</Action>}>
           {saved.length ? <ul className="mt-rows">{saved.slice(0, 5).map(ticker => {
             const row = quotes.get(ticker);
@@ -179,21 +149,19 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
           })}</ul> : <p className="mt-empty">No saved stocks. Add symbols in Watchlist to see them here.</p>}
           {saved.length > 5 && <p className="mt-note">Showing 5 of {saved.length} saved symbols.</p>}
         </Panel>
-      </div>
-      <div className="mt-split mt-equal">
         <Panel title="Portfolio" icon={FiLayers} action={<Action onClick={() => onNavigate('portfolio')}>Open ledger</Action>}>
           <p className="mt-empty">{ledger.hasInvalidLedger ? 'Some transactions need review before valuing this portfolio.'
             : ledger.activeHoldingsCount ? `${ledger.activeHoldingsCount} open positions in your local ledger. No current valuation shown here.`
               : 'No open positions in your local ledger.'}</p>
         </Panel>
-        <Panel title="What’s ahead" icon={FiCalendar} action={<Action onClick={() => onNavigate('ipo-events')}>Calendar</Action>}>
-          {marketEvents.length ? <ul className="mt-rows">{marketEvents.map(event => <li className="mt-event" key={event.id}>
-            <span><time dateTime={event.startDate}>{event.startDate}</time>
-              {event.endDate && event.endDate !== event.startDate && <> to <time dateTime={event.endDate}>{event.endDate}</time></>}
-            </span><span><strong>{event.title}</strong><small>{event.authority} · IST</small></span>
-          </li>)}</ul> : <p className="mt-empty">No upcoming events with a confirmed date in this calendar.</p>}
-        </Panel>
       </div>
+      <Panel title="What’s ahead" icon={FiCalendar} action={<Action onClick={() => onNavigate('ipo-events')}>Calendar</Action>}>
+        {marketEvents.length ? <ul className="mt-rows">{marketEvents.map(event => <li className="mt-event" key={event.id}>
+          <span><time dateTime={event.startDate}>{event.startDate}</time>
+            {event.endDate && event.endDate !== event.startDate && <> to <time dateTime={event.endDate}>{event.endDate}</time></>}
+          </span><span><strong>{event.title}</strong><small>{event.authority} · IST</small></span>
+        </li>)}</ul> : <p className="mt-empty">No upcoming events with a confirmed date in this calendar.</p>}
+      </Panel>
     </main>
     {detail && <Detail title={quote?.id || (symbol ? `${symbol} · NSE` : 'Market data status')} onClose={() => setDetail(null)}>
       {quote ? <div className="mt-detail-body">
