@@ -67,13 +67,22 @@ function publicationTime(value,timezone){
 export function parseArticle(html,url,source,now,fallback={}){
  const d=dom(html);try{
   const doc=d.window.document,meta=n=>doc.querySelector('meta[property="'+n+'"],meta[name="'+n+'"]')?.content;
+  let structuredBody='';
   let headline=meta('og:title')||doc.querySelector('h1')?.textContent||fallback.title;
   let publishedAt=time(meta('article:published_time'))||time(doc.querySelector('time[datetime]')?.getAttribute('datetime'))||time(fallback.publishedAt);
   for(const script of doc.querySelectorAll('script[type="application/ld+json"]'))try{
-   const walk=v=>{if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object'){if(/Article|NewsArticle|BlogPosting/.test(String(v['@type']))){headline=v.headline||headline;publishedAt=time(v.datePublished)||publishedAt;}if(v['@graph'])walk(v['@graph']);}};walk(JSON.parse(script.textContent));
+   const walk=v=>{if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object'){if(/Article|NewsArticle|BlogPosting/.test(String(v['@type']))){headline=v.headline||headline;publishedAt=time(v.datePublished)||publishedAt;if(typeof v.articleBody==='string'&&v.articleBody.length>structuredBody.length)structuredBody=v.articleBody;}if(v['@graph'])walk(v['@graph']);}};walk(JSON.parse(script.textContent));
   }catch{}
-  const region=doc.querySelector('[itemprop="articleBody"], .article-body,.article-content,.articlebody,.article-details,.story-content,.news-content,.news-details,article,main');
-  const paragraphs=region?[...region.querySelectorAll('p,li,td')]:[];
+  const selectors=['[itemprop="articleBody"]','.article-body','.article-content','.articlebody','.article-details','.story-content','.news-content','.news-details','.entry-content','.post-content','.story-body','article','main'];
+  const candidates=selectors.flatMap(sel=>[...doc.querySelectorAll(sel)].slice(0,3)).map(region=>{
+   const copy=region.cloneNode(true);
+   copy.querySelectorAll('nav,aside,footer,header,script,style,form,.related,.related-news,.latest-news,.advertisement,.social-share').forEach(x=>x.remove());
+   const blocks=[...copy.querySelectorAll('p,li,td,h2,h3,h4')].map(el=>clean(el.textContent)).filter(Boolean);
+   return blocks.join('\n')||clean(copy.textContent);
+  });
+  if(structuredBody)candidates.push(structuredBody);
+  const bodyScore=t=>Math.min(t.length,8000)+((t.match(/\b\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)\b/gi)||[]).length*150);
+  const articleText=candidates.filter(x=>x.length>35).sort((x,y)=>bodyScore(y)-bodyScore(x))[0];
   if(!publishedAt){
    const candidates=[...doc.querySelectorAll('time,.article-date,.publish-date,.published-date,.post-date,.news-date')].slice(0,8).map(el=>el.textContent);
    if(source.timezone){
@@ -82,7 +91,7 @@ export function parseArticle(html,url,source,now,fallback={}){
    }
    publishedAt=candidates.map(t=>publicationTime(t,source.timezone)).find(Boolean)||null;
   }
-  const body=clean(paragraphs.map(p=>p.textContent).join(' ')).slice(0,20000)||clean(meta('description')||meta('og:description'))||fallback.body||'';
+  const body=(articleText||clean(meta('description')||meta('og:description'))||fallback.body||'').slice(0,20000);
   return {...fallback,title:clean(headline),body,url,publishedAt,firstSeenAt:fallback.firstSeenAt||now,source:fallback.source||source.name||source.id,sourceId:source.id,scope:source.scope};
  }finally{d.window.close();}
 }
@@ -115,13 +124,20 @@ export async function collect(source,read,now,browser){
  let page;
  try{page=await read(source.url,hosts);}catch(error){if(!source.browserFallback||!browser)throw error;page=await browser.read(source.url,hosts);}
  if(source.mode==='rss')return parseFeed(page.text,source,now);
+ if(source.mode==='page'){
+  const doc=parseArticle(page.text,page.url,source,now,{title:source.name});
+  // Rolling service pages must not reuse a single undated URL as an event.
+  // Split explicit dated headings into independent source records.
+  const sections=String(doc.body||'').split(/(?=\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s+\d{1,2}\s+[A-Za-z]+\s+20\d{2})/gi);
+  return sections.filter(x=>classify(doc.title,x).length&&/\b20\d{2}\b/.test(x)).map(x=>({...doc,title:doc.title+' — '+x.split('\n')[0].slice(0,120),body:x,occurrenceId:source.id+'|'+x.split('\n')[0].slice(0,120)}));
+ }
  if(source.mode==='listing'){
   let links=listingLinks(page.text,source);
   if(!links.length&&source.browserFallback&&browser){try{page=await browser.read(source.url,hosts);links=listingLinks(page.text,source);}catch{}}
   const rows=await mapLimit(links,3,async item=>{
    const fallback={...item,source:source.name||source.id,sourceId:source.id,firstSeenAt:now,scope:source.scope};
    try{
-    const detail=await read(item.url,hosts);
+    let detail;try{detail=await read(item.url,hosts);}catch(error){if(!source.browserFallback||!browser||/\.(?:pdf|png|jpe?g|webp)$/i.test(new URL(item.url).pathname))throw error;detail=await browser.read(item.url,hosts);}
     const pathname=new URL(detail.url).pathname;
     if(/\.(?:pdf|png|jpe?g|webp)$/i.test(pathname)){
      const mode=/\.pdf$/i.test(pathname)?'pdf':'image';

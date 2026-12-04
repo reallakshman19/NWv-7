@@ -28,14 +28,35 @@ export function joinDocuments(docs,city){
  }
  return [...result,...groups.values()];
 }
+export function articleCandidates(url,city){
+ const result=[url];
+ let u;try{u=new URL(url);}catch{return [];}
+ for(const rule of city.articleVariants||[]){
+  if(hostOf(url)!==rule.domain&&!hostOf(url).endsWith('.'+rule.domain))continue;
+  const next=new URL(url);
+  if(rule.host)next.hostname=rule.host;
+  if(rule.pathPattern){const rx=new RegExp(rule.pathPattern);if(!rx.test(u.pathname))continue;next.pathname=u.pathname.replace(rx,rule.pathTemplate);}
+  if(!result.includes(next.href))result.push(next.href);
+ }
+ return result;
+}
 export async function enrichDocuments(docs,city,read,now){
  const hosts=city.publisherDomains||[];
- const candidates=docs.filter(d=>!d.structured&&classify(d.title,d.body||d.summary).length&&String(d.body||d.summary||'').length<500&&hosts.some(h=>hostOf(d.url)===h||hostOf(d.url).endsWith('.'+h))).slice(0,16);
+ const candidates=docs.filter(d=>!d.structured&&classify(d.title,d.body||d.summary).length&&(String(d.body||d.summary||'').length<1800||d.sourceId==='observer'||d.source==='Oman Observer')&&hosts.some(h=>hostOf(d.url)===h||hostOf(d.url).endsWith('.'+h))).sort((a,b)=>(time(b.publishedAt)||0)-(time(a.publishedAt)||0)).slice(0,24);
  const enriched=new Map();
  const jobs=await mapLimit(candidates,4,async d=>{
-  const page=await read(d.url,hosts);const article=parseArticle(page.text,page.url,{id:d.sourceId||d.source,scope:d.scope,timezone:city.timezone},now,d);
-  // Preserve the headline/summary if a detail page returns navigation or a paywall.
-  if(!article.body||article.body.length<50)return d;
+  const articles=[];
+  for(const url of articleCandidates(d.url,city)){
+   try{
+    const page=await read(url,hosts);
+    const article=parseArticle(page.text,page.url,{id:d.sourceId||d.source,scope:d.scope,timezone:city.timezone},now,d);
+    const a=headlineKey(article.title,article.source),b=headlineKey(d.title,d.source);
+    if(a&&b&&(a===b||a.includes(b)||b.includes(a)))articles.push(article);
+   }catch{/* Other configured publisher variants remain available. */}
+  }
+  const score=x=>Math.min(String(x.body||'').length,5000)+((String(x.body||'').match(/\b\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)\b/gi)||[]).length*200);
+  const article=articles.sort((a,b)=>score(b)-score(a))[0];
+  if(!article||score(article)<=score(d))return d;
   return {...d,...article,title:d.title,publishedAt:d.publishedAt||article.publishedAt,source:d.source||article.source};
  });
  for(let i=0;i<jobs.length;i++)if(jobs[i].status==='fulfilled')enriched.set(candidates[i].url,jobs[i].value);

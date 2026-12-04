@@ -11,7 +11,7 @@ export function normalizeSnapshot(raw,city){
   const url=safeUrl(r.url);if(!url)continue;
   const impactWindows=(Array.isArray(r.impactWindows)?r.impactWindows:[]).filter(w=>Number.isFinite(w?.startAt)&&Number.isFinite(w.endAt)&&w.endAt>w.startAt).map(w=>({...w,areas:Array.isArray(w.areas)?w.areas.filter(a=>typeof a==='string'):[]}));
   const expiresAt=Number.isFinite(r.expiresAt)?r.expiresAt:raw.fetchedAt+36*3600000;
-  const row={...r,url,city:city.name,timezone:city.timezone,description:str(r.description,2000),areas:Array.isArray(r.areas)?r.areas.filter(a=>typeof a==='string'):[],impactWindows,expiresAt};
+  const row={...r,url,city:city.name,timezone:city.timezone,description:str(r.description,3500),partialTiming:Array.isArray(r.partialTiming)?r.partialTiming.filter(x=>typeof x==='string').slice(0,12):[],areas:Array.isArray(r.areas)?r.areas.filter(a=>typeof a==='string'):[],impactWindows,expiresAt};
   const old=rows.get(row.id);if(!old||(row.lastSeenAt||0)>=(old.lastSeenAt||0))rows.set(row.id,row);
  }
  return {schemaVersion:1,cityId:city.id,city:city.name,fetchedAt:raw.fetchedAt,items:[...rows.values()]};

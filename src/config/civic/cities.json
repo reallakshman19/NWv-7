@@ -49,7 +49,12 @@
         "Al Sarooj",
         "Al Baraka Palace",
         "Al Mawaleh Bridge",
-        "Al Khoudh Bridge"
+        "Al Khoudh Bridge",
+        "Ministries District",
+        "Ministries Bridge Road",
+        "Al Qasr Roundabout",
+        "Al Ghubra Bridge",
+        "Barka Bridge"
       ],
       "corridors": [
         "Barka",
@@ -139,6 +144,58 @@
           "domains": [
             "muscatdaily.com"
           ]
+        },
+        {
+          "id": "observer-latest",
+          "name": "Oman Observer",
+          "mode": "listing",
+          "url": "https://www.omanobserver.om/latest?pgno=2",
+          "linkPattern": "/(?:ampArticle|article)/\\d+",
+          "domains": [
+            "omanobserver.om"
+          ],
+          "refreshMinutes": 60,
+          "timezone": "Asia/Muscat",
+          "browserFallback": true
+        },
+        {
+          "id": "observer-oman",
+          "name": "Oman Observer",
+          "mode": "listing",
+          "url": "https://www.omanobserver.om/oman",
+          "linkPattern": "/(?:ampArticle|article)/\\d+",
+          "domains": [
+            "omanobserver.om"
+          ],
+          "refreshMinutes": 60,
+          "timezone": "Asia/Muscat",
+          "browserFallback": true
+        },
+        {
+          "id": "observer-current",
+          "name": "Oman Observer",
+          "mode": "listing",
+          "url": "https://www.omanobserver.om/latest",
+          "linkPattern": "/(?:ampArticle|article)/\\d+",
+          "domains": [
+            "omanobserver.om"
+          ],
+          "refreshMinutes": 60,
+          "timezone": "Asia/Muscat",
+          "browserFallback": true
+        },
+        {
+          "id": "municipality-news",
+          "name": "Muscat Municipality",
+          "mode": "listing",
+          "url": "https://www.mm.gov.om/Search.aspx",
+          "linkPattern": "NewNewsDetails\\.aspx",
+          "domains": [
+            "mm.gov.om"
+          ],
+          "timezone": "Asia/Muscat",
+          "refreshMinutes": 120,
+          "browserFallback": true
         }
       ],
       "queries": {
@@ -163,7 +220,19 @@
         "rop.gov.om",
         "nws.nama.om",
         "ol.om",
-        "tamol.om"
+        "tamol.om",
+        "mm.gov.om"
+      ],
+      "articleVariants": [
+        {
+          "domain": "omanobserver.om",
+          "pathPattern": "^/article/(\\d+)(?:/|$)",
+          "pathTemplate": "/ampArticle/$1"
+        },
+        {
+          "domain": "timesofoman.com",
+          "host": "cdn-4.timesofoman.com"
+        }
       ]
     },
     {
@@ -272,7 +341,7 @@
           "id": "livechennai-power",
           "name": "LiveChennai",
           "mode": "listing",
-          "url": "https://www.livechennai.com/powershutdown_news_chennai.asp",
+          "url": "https://www.livechennai.com/powercut_schedule.asp?page=1",
           "linkPattern": "/detailnews.asp",
           "scope": "city",
           "timezone": "Asia/Kolkata",
@@ -280,6 +349,32 @@
           "domains": [
             "livechennai.com"
           ],
+          "browserFallback": true
+        },
+        {
+          "id": "spirit-power",
+          "name": "Spirit of Chennai",
+          "mode": "page",
+          "url": "https://spiritofchennai.com/chennai-power-shutdown-today/",
+          "domains": [
+            "spiritofchennai.com"
+          ],
+          "timezone": "Asia/Kolkata",
+          "refreshMinutes": 60,
+          "scope": "city",
+          "browserFallback": true
+        },
+        {
+          "id": "oneindia-power",
+          "name": "Oneindia",
+          "mode": "page",
+          "url": "https://www.oneindia.com/power-cut-chennai-588.html",
+          "domains": [
+            "oneindia.com"
+          ],
+          "timezone": "Asia/Kolkata",
+          "refreshMinutes": 60,
+          "scope": "city",
           "browserFallback": true
         }
       ],
@@ -311,7 +406,8 @@
         "thedailyjagran.com",
         "maalaimalar.com",
         "tamil.news18.com",
-        "tamil.timesnownews.com"
+        "tamil.timesnownews.com",
+        "spiritofchennai.com"
       ]
     }
   ]

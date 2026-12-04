@@ -54,9 +54,27 @@ jobs:
           CIVIC_BROWSER_AVAILABLE: '0'
           CIVIC_OUTPUT_DIR: ${{ runner.temp }}/civic-live
           CIVIC_PRINT_NOTICES: '1'
+          CIVIC_PRINT_SNAPSHOT: '1'
       - name: Print source outcomes
         run: |
           node --input-type=module -e 'import fs from "node:fs"; import path from "node:path"; for (const city of ["chennai","muscat"]) { const data=JSON.parse(fs.readFileSync(path.join(process.env.RUNNER_TEMP,"civic-live",city+".json"))); console.log(city, data.items.length, JSON.stringify(data.sourceStatus)); }'
+  browser-regression:
+    if: github.event_name == 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Confirm D drive workspace
+        shell: pwsh
+        run: |
+          if ((Get-Location).Drive.Name -ne 'D') { throw 'Browser test workspace must be D:' }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: node scripts/civic/browser-smoke.mjs
   refresh:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04

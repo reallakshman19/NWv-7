@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import {scheduleText,clockRanges} from './schedule.mjs';
+import {scheduleText,clockRanges,partialClocks} from './schedule.mjs';
 export const normalize = s => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0670]/gu,'').replace(/[أإآ]/gu,'ا').replace(/\s+/gu,' ').trim();
 const rules = [
  ['road', /\b(?:roads?|streets?|junctions?|lanes?|highways?|traffic|vehicle movement)\b.{0,100}\b(?:clos(?:e|ed|es|ure|ures|ing)|diver(?:t|ted|sion|sions)|restrict(?:ed|ion|ions)|ban(?:ned|s)?|block(?:ed|age)|suspend(?:ed|s|ension))\b|\b(?:clos(?:ure|ures|ed)|diversions?|restrictions?)\b.{0,65}\b(?:roads?|traffic|street|junction|lanes?)\b|(?:اغلاق|غلق|تحويلات|قيود).{0,35}(?:الطرق|الطريق|مرور|الحركة المرورية)|போக்குவரத்து\s*(?:மாற்றம்|தடை|மாற்றங்கள்)|சாலை\s*(?:மூடல்|மூடப்படும்)/iu],
@@ -42,9 +42,13 @@ export function impactWindows(text,keys,tz,aliases=[]){
  if(keys.length>1)return keys.map(key=>({startAt:midnight(key,tz),endAt:midnight(offsetDay(key,1),tz),precision:'day',label:key})).filter(w=>w.endAt>w.startAt);
  if(!rows.length)return [{startAt:start,endAt:end,precision:'day',label:keys[0]}];
  return rows.map((r,i)=>{
-  const before=normalized.slice(Math.max(0,r.index-180),r.index);
-  const after=normalized.slice(r.index+r.label.length,Math.min(normalized.length,r.index+r.label.length+100));
-  const segment=(before.split(/[;.!?\n]/).at(-1)||'')+' '+(after.split(/[;.!?\n]/)[0]||'');
+  const previous=rows[i-1],next=rows[i+1];
+  const before=normalized.slice(Math.max(previous?previous.index+previous.label.length:0,r.index-300),r.index);
+  const after=normalized.slice(r.index+r.label.length,Math.min(next?next.index:normalized.length,r.index+r.label.length+160));
+  const boundaries=/[;!?\n]|\.(?=\s+[a-z\u0600-\u06ff\u0b80-\u0bff])/iu;
+  const prefix=before.split(boundaries).at(-1)||'';
+  const tail=after.split(boundaries)[0]||'';
+  const segment=(prefix+' '+r.label+' '+(/^\s*(?:for|on|between|along|at)\b/.test(tail)?tail:'')).trim();
   return {startAt:start+r.start*60000,endAt:start+r.end*60000,precision:'time',label:r.label,areas:aliases.filter(p=>hasPlace(segment,p)),segment:segment.trim().slice(0,240)};
  });
 }
@@ -66,13 +70,13 @@ export function headlineKey(title,source=''){
  return t.replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 }
 function relevantKinds(title,body,city,scope,kinds){
- if(scope==='city'||!/[;|]/.test(title))return kinds;
+ if(!/[;|]/.test(title))return kinds;
  // A compound regional headline can describe a warning elsewhere and ordinary
  // conditions in the selected city. Associate each impact with its own clause.
  const titleParts=title.split(/[;|]/),local=part=>city.aliases.some(p=>hasPlace(part,p));
  const bodyParts=body.split(/(?<=[.!?])\s+|[\n;]/u);
  return kinds.filter(kind=>titleParts.some(p=>local(p)&&classify(p).includes(kind))||
- bodyParts.some(p=>local(p)&&classify(p).includes(kind))||
+ bodyParts.some(p=>local(p)&&classify(p).includes(kind)&&!titleParts.some(t=>!local(t)&&classify(t).includes(kind)))||
  !titleParts.some(p=>classify(p).includes(kind)));
 }
 export function occurrences(doc,city,now,events=[]){
@@ -95,18 +99,29 @@ export function occurrences(doc,city,now,events=[]){
  }
  kinds=relevantKinds(title,body,city,doc.scope,kinds);
  if(!kinds.length)return [];
- const keys=dates(text,ref,city.timezone), start=time(doc.eventStartAt), end=time(doc.eventEndAt);
+ const titleDates=dates(title,ref,city.timezone),bodyDates=dates(body,ref,city.timezone);
+ const keys=titleDates.length?titleDates:bodyDates, start=time(doc.eventStartAt), end=time(doc.eventEndAt);
  const windows=start&&end&&end>start?[{startAt:start,endAt:end,precision:doc.datePrecision||'time',label:'Source schedule'}]:impactWindows(text,keys,city.timezone,[...city.aliases,...city.corridors]);
  const related=events.filter(e=>e.city===city.name&&time(e.eventStartAt)&&e.eventStartAt>=ref-86400000&&e.eventStartAt<=now+7*86400000&&eventMatch(e.title,title,city)).sort((a,b)=>overlap(b.title,title)-overlap(a.title,title))[0];
  const expiry=status==='resolved'?ref+24*3600000:time(doc.expiryAt)|| (windows.length?Math.max(...windows.map(w=>w.endAt)):Math.max(ref+36*3600000,related?Math.min(time(related.eventEndAt)||related.eventStartAt+86400000,ref+7*86400000):0));
  if(expiry<=now)return [];
- return kinds.map(kind=>({id:'civic-'+createHash('sha256').update(city.id+'|'+kind+'|'+(doc.occurrenceId||doc.id&&doc.structured&&doc.id||url)).digest('hex').slice(0,24),city:city.name,cityId:city.id,kind,status,sourceOccurrenceId:doc.occurrenceId||(doc.structured?doc.id:null)||null,title,description:body.slice(0,1600),url,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub,firstSeenAt:seen,lastSeenAt:now,areas:[...new Set([...areas,...city.corridors.filter(p=>hasPlace(text,p))])],impactWindows:windows,relatedEventId:related?.id||null,relatedEventStartAt:related?.eventStartAt||null,expiresAt:expiry,priority:['road','weather','safety','health'].includes(kind)?2:1,sources:[{url,title,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub}]}));
+ return kinds.map(kind=>({id:'civic-'+createHash('sha256').update(city.id+'|'+kind+'|'+(doc.occurrenceId||doc.id&&doc.structured&&doc.id||url)).digest('hex').slice(0,24),city:city.name,cityId:city.id,kind,status,sourceOccurrenceId:doc.occurrenceId||(doc.structured?doc.id:null)||null,title,description:body.slice(0,3500),url,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub,firstSeenAt:seen,lastSeenAt:now,areas:[...new Set([...areas,...city.corridors.filter(p=>hasPlace(text,p))])],impactWindows:windows,partialTiming:windows.some(w=>w.precision==='time')?[]:partialClocks(text),relatedEventId:related?.id||null,relatedEventStartAt:related?.eventStartAt||null,expiresAt:expiry,priority:['road','weather','safety','health'].includes(kind)?2:1,sources:[{url,title,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub}]}));
+}
+function sameUtility(a,b){
+ if(!['power','water'].includes(a.kind)||a.status==='resolved'||b.status==='resolved')return false;
+ const overlapTime=a.impactWindows.some(x=>b.impactWindows.some(y=>x.startAt<y.endAt&&y.startAt<x.endAt));
+ if(!overlapTime)return false;
+ const x=new Set(a.areas.map(normalize).filter(p=>p!==normalize(a.city))),y=new Set(b.areas.map(normalize).filter(p=>p!==normalize(b.city)));
+ // Do not collapse separate area shutdowns merely because they occur on the
+ // same date. Require a shared affected locality and matching published times.
+ const exact=a.impactWindows.some(w=>w.precision==='time'&&b.impactWindows.some(v=>v.precision==='time'&&w.startAt===v.startAt&&w.endAt===v.endAt));
+ return exact&&[...x].some(p=>y.has(p));
 }
 export function merge(previous,incoming,now){
  const rows=new Map();
  for(const row of [...previous,...incoming]){
   if(!row||row.expiresAt<=now)continue;
-  const same=[...rows.values()].find(x=>x.cityId===row.cityId&&x.kind===row.kind&&(x.id===row.id||(!x.sourceOccurrenceId&&!row.sourceOccurrenceId&&(x.sources.some(s=>row.sources.some(t=>s.url===t.url))||(headlineKey(x.title,x.source)===headlineKey(row.title,row.source)&&(normalize(x.source)===normalize(row.source))&&Math.abs((x.publishedAt||x.firstSeenAt)-(row.publishedAt||row.firstSeenAt))<24*3600000)))||(x.relatedEventId&&x.relatedEventId===row.relatedEventId&&(!x.impactWindows.length||!row.impactWindows.length||x.impactWindows.some(a=>row.impactWindows.some(b=>a.startAt<b.endAt&&b.startAt<a.endAt))))));
+  const same=[...rows.values()].find(x=>x.cityId===row.cityId&&x.kind===row.kind&&(x.id===row.id||sameUtility(x,row)||(!x.sourceOccurrenceId&&!row.sourceOccurrenceId&&(x.sources.some(s=>row.sources.some(t=>s.url===t.url))||(headlineKey(x.title,x.source)===headlineKey(row.title,row.source)&&(normalize(x.source)===normalize(row.source))&&Math.abs((x.publishedAt||x.firstSeenAt)-(row.publishedAt||row.firstSeenAt))<24*3600000)))||(x.relatedEventId&&x.relatedEventId===row.relatedEventId&&(!x.impactWindows.length||!row.impactWindows.length||x.impactWindows.some(a=>row.impactWindows.some(b=>a.startAt<b.endAt&&b.startAt<a.endAt))))));
   if(!same){rows.set(row.id,row);continue;}
   const newest=(row.publishedAt||row.firstSeenAt)>=(same.publishedAt||same.firstSeenAt)?row:same;
   if(newest.status==='resolved'){
@@ -117,7 +132,7 @@ export function merge(previous,incoming,now){
   const richness=r=>r.impactWindows.reduce((n,w)=>n+(w.precision==='time'?4:1),0);
   const richer=sameSource&&row.impactWindows.length&&(newest===row||richness(row)>=richness(same))?row:richness(row)>richness(same)?row:same;
   const description=[row.description||'',same.description||''].sort((a,b)=>b.length-a.length)[0];
-  rows.set(same.id,{...newest,id:same.id,firstSeenAt:Math.min(same.firstSeenAt,row.firstSeenAt),lastSeenAt:Math.max(same.lastSeenAt,row.lastSeenAt),areas:[...new Set([...same.areas,...row.areas])],description,impactWindows:richer.impactWindows,expiresAt:richer.impactWindows.length?Math.max(...richer.impactWindows.map(w=>w.endAt)):Math.max(same.expiresAt,row.expiresAt),sources:[...new Map([...same.sources,...row.sources].map(s=>[s.url,s])).values()]});
+  rows.set(same.id,{...newest,id:same.id,firstSeenAt:Math.min(same.firstSeenAt,row.firstSeenAt),lastSeenAt:Math.max(same.lastSeenAt,row.lastSeenAt),areas:[...new Set([...same.areas,...row.areas])],description,partialTiming:richer.partialTiming||[],impactWindows:richer.impactWindows,expiresAt:richer.impactWindows.length?Math.max(...richer.impactWindows.map(w=>w.endAt)):Math.max(same.expiresAt,row.expiresAt),sources:[...new Map([...same.sources,...row.sources].map(s=>[s.url,s])).values()]});
  }
  return [...rows.values()].sort((a,b)=>b.priority-a.priority||a.expiresAt-b.expiresAt||a.id.localeCompare(b.id));
 }
