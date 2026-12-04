@@ -10,6 +10,7 @@ import {
   withMarketWorkspaceHash
 } from '../services/marketWorkspaceRoute.js';
 import { OPEN_SOURCE_REFERENCE_LINKS } from '../services/marketFreeOpenPolicy.js';
+import { isTodayPreview, withTodayPreview } from '../market/features/today/todayModel.js';
 
 // R2.1 Feature Modules
 import { MarketNav, MarketDeskOverview } from '../market/features/overview/index.js';
@@ -46,6 +47,8 @@ import '../market/features/macro/macro.css';
 import '../market/features/events/events.css';
 import '../market/features/lab/lab.css';
 import '../market/features/health/health.css';
+
+const MarketTodayPreview = React.lazy(() => import('../market/features/today/MarketTodayPreview.jsx'));
 
 // useMarketTabViewModel is retained behind the existing page-scoped ViewModel alias.
 const WORKSPACE_IDS = MARKET_WORKSPACE_IDS;
@@ -300,6 +303,7 @@ export default function MarketPage() {
 
   const [marketHash, setMarketHash] = useState(() => typeof window === 'undefined' ? '#/markets' : window.location.hash);
   const view = getMarketWorkspaceFromHash(marketHash);
+  const todayPreview = isTodayPreview(marketHash, view);
   const fxPair = new URLSearchParams(marketHash.split('?')[1]).get('pair') === 'USD/INR' ? 'USD/INR' : 'OMR/INR';
   const [refreshResult, setRefreshResult] = useState('');
 
@@ -315,10 +319,19 @@ export default function MarketPage() {
 
   const changeView = useCallback((next) => {
     if (!WORKSPACE_IDS.includes(next)) return;
-    const nextHash = withMarketWorkspaceHash(window.location.hash, next);
+    const hash = window.location.hash;
+    const nextHash = withMarketWorkspaceHash(
+      isTodayPreview(hash, getMarketWorkspaceFromHash(hash)) ? withTodayPreview(hash, false) : hash, next
+    );
     if (window.location.hash !== nextHash) window.history.pushState(null, '', nextHash);
     setMarketHash(nextHash);
   }, []);
+
+  const toggleToday = (enabled) => {
+    const nextHash = withTodayPreview(window.location.hash, enabled);
+    if (window.location.hash !== nextHash) window.history.pushState(null, '', nextHash);
+    setMarketHash(nextHash);
+  };
 
   const refresh = () => {
     if ((rawMarketData || marketData)?.sourceMode === 'free-open-only') {
@@ -372,11 +385,21 @@ export default function MarketPage() {
   const isCurrencyMocked = typeof CurrencyWorkspace === 'function' && CurrencyWorkspace.toString().includes('Currency ready');
   const isEquityMocked = typeof EquityWorkspace === 'function' && EquityWorkspace.toString().includes('Equity ready');
 
+  if (todayPreview) {
+    return (
+      <React.Suspense fallback={<p role="status" className="page-container">Opening Market Today…</p>}>
+        <MarketTodayPreview data={marketData} error={error} loading={loading} onNavigate={changeView}
+          onExit={() => toggleToday(false)} />
+      </React.Suspense>
+    );
+  }
+
   return (
     <div className="page-container market-page-shell market-workspace" id="market-workspace">
       <header className="market-workspace__header">
         <div className="market-workspace__title">
           <h1>Markets</h1>
+          {view === 'overview' && <button type="button" className="md3-secondary" onClick={() => toggleToday(true)}>Try Market Today</button>}
           <MarketDataStatus
             data={data}
             error={error}

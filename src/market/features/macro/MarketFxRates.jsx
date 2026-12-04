@@ -1,27 +1,18 @@
 import React from 'react';
 import { formatMarketTimestamp } from '../../../utils/marketSession.js';
 import { evaluateFxRateObservation } from './fxFreshness.js';
-import { AUTOMATIC_FX_REFERENCE_PAIRS, SUPPORTED_CURRENCY_PAIRS, formatRateBenchmark } from './fxMath.js';
+import { AUTOMATIC_FX_REFERENCE_PAIRS, SUPPORTED_CURRENCY_PAIRS, formatRateBenchmark, estimateOmrInr } from './fxMath.js';
 import { useMacroStore } from './macroStore.js';
 import { FxReferenceCredit } from './FxReferenceCredit.jsx';
 
 const CBO_URL = 'https://cbo.gov.om/Pages/DFESearch.aspx';
 const ECB_URL = 'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html';
-// The CBO publishes a fixed parity of 2.6008 USD per OMR.
-const USD_PER_OMR_PEG = 2.6008;
 const DAILY_REFERENCE_PAIRS = [
   ...SUPPORTED_CURRENCY_PAIRS,
   ...AUTOMATIC_FX_REFERENCE_PAIRS.filter(([base]) => base !== 'USD').map(([base, quote]) => (
     { id: base + '/' + quote, base, quote, label: base + ' / ' + quote }
   ))
 ];
-
-function estimateOmrInr(usdInr) {
-  const freshness = evaluateFxRateObservation(usdInr);
-  if (usdInr?.referenceProvider !== 'ecb' || !freshness || freshness.freshness === 'EXPIRED' ||
-      !Number.isFinite(usdInr.rate) || usdInr.rate <= 0) return null;
-  return { ...usdInr, rate: usdInr.rate * USD_PER_OMR_PEG, pegDerived: true };
-}
 
 /** Displays each provider reference date and the separate last successful check in IST. */
 export function MarketFxRates({ showHistoryLink = false }) {

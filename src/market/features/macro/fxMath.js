@@ -6,6 +6,16 @@
 
 import { ALL_RATES_TODAY_FX_SOURCE_ID, ECB_FX_SOURCE_ID, ECB_INR_REFERENCE_BASES } from '../../registry/sourceRegistry.js';
 
+import { canConvertFxRate } from './fxFreshness.js';
+
+// CBO fixed parity: 2.6008 USD per OMR. Preserve the USD rate's observation date and custody.
+const USD_PER_OMR_PEG = 2.6008;
+
+export function estimateOmrInr(usdInr, now = Date.now()) {
+  if (usdInr?.referenceProvider !== 'ecb' || !canConvertFxRate(usdInr, now)) return null;
+  return { ...usdInr, rate: usdInr.rate * USD_PER_OMR_PEG, pegDerived: true };
+}
+
 export const AUTOMATIC_FX_REFERENCE_PAIRS = Object.freeze(
   ECB_INR_REFERENCE_BASES.map(base => Object.freeze([base, 'INR']))
 );
