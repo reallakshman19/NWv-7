@@ -82,7 +82,7 @@ export function parseArticle(html,url,source,now,fallback={}){
   });
   if(structuredBody)candidates.push(structuredBody);
   const bodyScore=t=>Math.min(t.length,8000)+((t.match(/\b\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)\b/gi)||[]).length*150);
-  const articleText=candidates.filter(x=>x.length>35).sort((x,y)=>bodyScore(y)-bodyScore(x))[0];
+  const articleText=candidates.filter(x=>x.trim().length>0).sort((x,y)=>bodyScore(y)-bodyScore(x))[0];
   if(!publishedAt){
    const candidates=[...doc.querySelectorAll('time,.article-date,.publish-date,.published-date,.post-date,.news-date')].slice(0,8).map(el=>el.textContent);
    if(source.timezone){
