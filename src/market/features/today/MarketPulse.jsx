@@ -1,13 +1,67 @@
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { FiActivity } from 'react-icons/fi';
+import { INDEX_CSV_HEADER, INDEX_CSV_MAX_BYTES, parseIndexHistory } from './indexHistory.js';
+import { MarketTrendChart } from './MarketTrendChart.jsx';
 import { selectHeadlineIndexBoard } from '../indices/headlineIndexResolution.js';
 
 const benchmarks = selectHeadlineIndexBoard();
 
-function IndexTrend({ index, onNavigate }) {
+const formatPoints = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 8 });
+
+function IndexTrend({ index, onNavigate, history, onImport }) {
+  const hintId = useId();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
+
+  async function readCsv(event) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    setError(null);
+    if (file.size > INDEX_CSV_MAX_BYTES) {
+      setError('Choose a CSV of 256 KB or less.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const csv = await file.text().catch(() => { throw new Error('This file could not be read. Choose it again.'); });
+      if (active.current) onImport(parseIndexHistory(csv, index.instrumentId));
+    } catch (failure) {
+      if (active.current) setError(failure.message);
+    } finally {
+      if (active.current) setBusy(false);
+    }
+  }
+
   return <div className="mt-index-trend">
     <p className="mt-note">{index.exchange} index · INR benchmark</p>
-    <p>No dated price history is available to plot for this index.</p>
+    {history ? <MarketTrendChart points={history} label={index.displayName}
+      seriesLabel="imported closing levels" formatValue={value => formatPoints.format(value)}
+      unit="Index points" tableLabel="View exact closes">
+      Imported history · {history.length} dated closes in index points. Not a live quote.
+    </MarketTrendChart> : <p>No dated price history is available to plot for this index.</p>}
+    <div className="mt-index-import">
+      <label>Import {index.displayName} history (CSV)
+        <input type="file" accept=".csv,text/csv" aria-describedby={hintId} onChange={readCsv} disabled={busy} />
+      </label>
+      <p className="mt-note" id={hintId}>
+        Use <code>{INDEX_CSV_HEADER}</code> as the header and <code>{index.instrumentId}</code> in each row.
+        Enter dates as YYYY-MM-DD and closes in points. Only the latest 30 dates are plotted.
+        Your file is not uploaded. History clears when you leave Market Today or reload.
+      </p>
+      {busy && <p role="status">Reading history…</p>}
+      {error && <p role="alert">{error}{history && ' The previous history is still shown.'}</p>}
+      {history && <button type="button" className="mt-button" disabled={busy} onClick={() => {
+        setError(null);
+        onImport(null);
+      }}>Clear imported history</button>}
+    </div>
     {index.hostedAttemptAllowed && <p className="mt-note">
       TradingView can show the provider’s BSE board on request. It does not supply data to this chart.
     </p>}
@@ -25,6 +79,7 @@ function IndexTrend({ index, onNavigate }) {
 export function MarketPulse({ currencies, fxTrend, onNavigate }) {
   const id = useId();
   const [group, setGroup] = useState('fx');
+  const [historyByIndex, setHistoryByIndex] = useState({});
   const [selectedId, setSelectedId] = useState(benchmarks[0].instrumentId);
   const activeIndex = benchmarks.find(index => index.instrumentId === selectedId);
   const trendId = id + '-trend';
@@ -45,13 +100,19 @@ export function MarketPulse({ currencies, fxTrend, onNavigate }) {
           <h3>India indices</h3>
         </div>
         <div className="mt-pulse">
-          {benchmarks.map(index => <button type="button" className="mt-quote mt-index-quote" key={index.instrumentId}
-            aria-pressed={group === 'indices' && selectedId === index.instrumentId} aria-controls={trendId}
-            onClick={() => { setSelectedId(index.instrumentId); setGroup('indices'); }}>
-            <strong>{index.displayName}</strong>
-            <span className="mt-quote-value" aria-hidden="true">—</span>
-            <span className="mt-quote-meta">{index.exchange} · Quote unavailable</span>
-          </button>)}
+          {benchmarks.map(index => {
+            const close = historyByIndex[index.instrumentId]?.at(-1);
+            return <button type="button" className="mt-quote mt-index-quote" key={index.instrumentId}
+              aria-pressed={group === 'indices' && selectedId === index.instrumentId} aria-controls={trendId}
+              onClick={() => { setSelectedId(index.instrumentId); setGroup('indices'); }}>
+              <strong>{index.displayName}</strong>
+              {close ? <span className="mt-quote-value">{formatPoints.format(close.value)}</span> :
+                <span className="mt-quote-value" aria-hidden="true">—</span>}
+              <span className="mt-quote-meta">{index.exchange} · {close ? <>
+                Imported close · <time dateTime={close.date}>{close.date}</time>
+              </> : 'Quote unavailable'}</span>
+            </button>;
+          })}
         </div>
       </div>
       <div className="mt-pulse-group" id={id + '-fx'} data-selected={group === 'fx'}>
@@ -70,7 +131,9 @@ export function MarketPulse({ currencies, fxTrend, onNavigate }) {
       <h2 id={id + '-trend-heading'} aria-live="polite"><FiActivity aria-hidden="true" /> {group === 'fx'
         ? 'USD/INR trend' : activeIndex.displayName + ' trend'}</h2>
       <div hidden={group !== 'fx'}>{fxTrend}</div>
-      {group === 'indices' && <IndexTrend index={activeIndex} onNavigate={onNavigate} />}
+      {group === 'indices' && <IndexTrend key={selectedId} index={activeIndex} onNavigate={onNavigate}
+        history={historyByIndex[selectedId]}
+        onImport={points => setHistoryByIndex(previous => ({ ...previous, [selectedId]: points }))} />}
     </section>
   </section>;
 }

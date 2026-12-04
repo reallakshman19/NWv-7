@@ -109,6 +109,33 @@ try {
         assert.equal(new URL(link).pathname, path);
         if (exchange === 'BSE') await trend.getByRole('button', { name: 'Open provider board in Indices' }).waitFor();
       }
+      const changeCsv = (index, content) => page.getByLabel('Import ' + index + ' history (CSV)')
+        .setInputFiles({ name: 'fixture-closes.csv', mimeType: 'text/csv', buffer: Buffer.from(content) });
+      const niftyCsv = 'instrument_id,date,close\nINDEX:NSE:NIFTY50,2026-12-03,25123.45678000\nINDEX:NSE:NIFTY50,2026-12-01,25000.00';
+      const sensexCsv = 'instrument_id,date,close\nINDEX:BSE:SENSEX,2026-12-01,81000\nINDEX:BSE:SENSEX,2026-12-02,81100';
+      await page.getByRole('button', { name: /^NIFTY 50.*Quote unavailable/ }).click();
+      await changeCsv('NIFTY 50', niftyCsv);
+      let trend = page.getByRole('region', { name: 'NIFTY 50 trend', exact: true });
+      await trend.getByRole('img', { name: /NIFTY 50: 2 imported closing levels/ }).waitFor();
+      await trend.getByText('View exact closes').click();
+      assert.deepEqual(await trend.getByRole('cell').allTextContents(), ['2026-12-01', '25000.00', '2026-12-03', '25123.45678000']);
+      const nifty = page.getByRole('button', { name: /^NIFTY 50.*Imported close/ });
+      assert.equal(await nifty.locator('time').getAttribute('datetime'), '2026-12-03');
+      await changeCsv('NIFTY 50', sensexCsv);
+      assert.match(await trend.getByRole('alert').innerText(), /index must be INDEX:NSE:NIFTY50.*previous history/);
+      await trend.getByRole('img').waitFor();
+      await page.getByRole('button', { name: /^SENSEX.*Quote unavailable/ }).click();
+      trend = page.getByRole('region', { name: 'SENSEX trend', exact: true });
+      await changeCsv('SENSEX', sensexCsv);
+      await trend.getByRole('img').waitFor();
+      await trend.getByRole('button', { name: 'Clear imported history' }).click();
+      assert.equal(await trend.getByRole('img').count(), 0);
+      await nifty.click();
+      await page.getByRole('img', { name: /NIFTY 50: 2 imported closing levels/ }).waitFor();
+      assert.equal(await page.locator('.market-today').evaluate(node => node.scrollWidth <= node.clientWidth + 1), true);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+      const persisted = await page.evaluate(() => Object.values(localStorage).join(' '));
+      assert.doesNotMatch(persisted, /25123\.45678|fixture-closes/);
       assert.equal(await page.locator('iframe').count(), 0);
       assert.ok(!crossOrigin.some(url => /tradingview|finance\.yahoo\.com|nseindia\.com\/api|bseindia\.com\/api/i.test(url)));
       if (compactPulse) await group.getByRole('button', { name: 'Currencies', exact: true }).click();
@@ -136,6 +163,8 @@ try {
       await page.getByRole('button', { name: 'Close details' }).click();
       await page.reload({ waitUntil: 'domcontentloaded' });
       await saved.waitFor();
+      if (compactPulse) await group.getByRole('button', { name: 'India indices', exact: true }).click();
+      await page.getByRole('button', { name: /^NIFTY 50.*Quote unavailable/ }).waitFor();
       await page.goto(previewUrl, { waitUntil: 'domcontentloaded' });
       await page.getByRole('heading', { name: 'Market Today', exact: true }).waitFor();
       await page.waitForURL(/#\/markets\?view=overview$/);

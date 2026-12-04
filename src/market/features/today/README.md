@@ -49,3 +49,19 @@ Indices workspace and is not loaded by opening or switching Market pulse.
 The built Today fixture exercises all four card identities, index-specific
 official references, the absence of invented charts and eager provider
 requests, and return to the loaded FX series without fetching it again.
+
+### Import index closes
+
+Market pulse → India indices → select a benchmark → import a CSV. Use a UTF-8
+comma-separated file up to 256 KB with the header `instrument_id,date,close`.
+The app shows the canonical ID for the selected index. Include at least two
+distinct observation dates as YYYY-MM-DD and positive decimal closes in index
+points (no currency symbol or thousands separators). The latest 30 *supplied*
+dates are charted; the app does not fill gaps or verify the source or exchange
+calendar. The exact imported decimal text is available under **View exact closes**.
+
+An import replaces only that benchmark's history after the entire file validates.
+It does not become a live quote or update other Market pages. Files and parsed
+rows are never uploaded or persisted; switching benchmarks keeps them while
+Market Today stays open. Clear a benchmark explicitly, leave Today, or reload
+to discard the imported history.

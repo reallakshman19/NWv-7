@@ -113,3 +113,11 @@
   .mt-pulse-group[data-selected="false"] { display: none; }
   .mt-return-fx { display: none; }
 }
+
+.mt-index-import { margin-block: 1rem; max-width: 40rem; }
+.mt-index-import label { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; font-weight: 600; }
+.mt-index-import input { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; font: inherit; color: inherit; }
+.mt-index-import code { overflow-wrap: anywhere; }
+.mt-index-quote .mt-quote-value { overflow-wrap: anywhere; white-space: normal; }
+.mt-index-trend td { overflow-wrap: anywhere; }
+.mt-index-import [role="alert"] { font-weight: 600; }
