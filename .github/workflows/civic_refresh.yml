@@ -31,6 +31,31 @@ jobs:
       - run: node scripts/fetch_civic_notices.mjs --offline
       - run: npx vitest run src/features/civic/CivicPanel.test.jsx src/pages/UpAheadLocalSources.cert.test.jsx src/pages/UpAheadPage.release6R.cert.test.jsx src/services/retailOffers.cert.test.js src/services/retailFlyers.cert.test.js src/components/up-ahead/RetailOffersPanel.cert.test.jsx
       - run: npm run build
+  live-collection:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --no-audit --no-fund
+      - run: python -m pip install pypdf
+        continue-on-error: true
+      - name: Collect current notices without publishing
+        run: node scripts/fetch_civic_notices.mjs
+        env:
+          CIVIC_BROWSER_AVAILABLE: '0'
+          CIVIC_OUTPUT_DIR: ${{ runner.temp }}/civic-live
+      - name: Print source outcomes
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; import path from "node:path"; for (const city of ["chennai","muscat"]) { const data=JSON.parse(fs.readFileSync(path.join(process.env.RUNNER_TEMP,"civic-live",city+".json"))); console.log(city, data.items.length, JSON.stringify(data.sourceStatus)); }'
   refresh:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
