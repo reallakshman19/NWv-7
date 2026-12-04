@@ -24,7 +24,7 @@ function Action({ children, ...props }) {
 function Panel({ icon: Icon, title, action, children }) {
   const id = useId();
   return <section className="mt-panel" aria-labelledby={id}>
-    <div className="mt-panel-head"><h2 id={id}><Icon aria-hidden="true" /> {title}</h2>{action}</div>
+    <div className="mt-panel-head"><h2 id={id}>{React.createElement(Icon, { 'aria-hidden': true })} {title}</h2>{action}</div>
     {children}
   </section>;
 }
