@@ -17,7 +17,7 @@ test('missed headline goes from city document to both tabs and Planner',()=>{
  assert.equal(view.civics.length,1);assert.equal(view.alerts.length,1);assert.equal(civicStatus(view.alerts[0],now),'Timing not stated');
  assert.equal(civicPlannerItem(view.alerts[0]).eventDateKey,null);
  assert.equal(visibleNotices(snapshot,event.eventStartAt).length,1);
- assert.match(decodeURIComponent(eventSources(city,[event],now)[0].url),/IRONMAN Oman/);
+ assert.match(new URL(eventSources(city,[event],now)[0].url).searchParams.get('q'),/IRONMAN Oman/);
 });
 test('legacy city notices retained with exact duplicate removed',()=>{
  const row=occurrences(story,city,now,[event])[0],legacy={title,city:'Muscat',id:'old',category:'civic',link:story.url};
