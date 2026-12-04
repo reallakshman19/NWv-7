@@ -17,6 +17,7 @@ try {
       viewport: { width, height: 920 }, serviceWorkers: 'block',
       ...(width < 500 ? { isMobile: true, hasTouch: true, deviceScaleFactor: 1 } : {})
     });
+    await context.addInitScript(() => localStorage.setItem('nw7.market-saved-funds.v1', JSON.stringify(['125497'])));
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
     await page.clock.setFixedTime(now);
@@ -25,6 +26,7 @@ try {
     let loadHistory = 0;
     let providerUp = true;
     let historyUp = false;
+    let fundUp = true;
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', async route => {
       const url = new URL(route.request().url());
@@ -37,6 +39,14 @@ try {
       if (url.hostname === 'api.frankfurter.dev' && url.pathname === '/v2/rates') {
         loadHistory++;
         if (historyUp) return route.fulfill({ json: [dated('2026-12-01', 88.15), dated('2026-12-02', 88.27), dated('2026-12-03', 88.42)] });
+      }
+      if (url.hostname === 'api.mfapi.in') {
+        if (fundUp && url.pathname === '/mf/125497/latest') {
+          return route.fulfill({ json: { status: 'SUCCESS', meta: {
+            scheme_code: 125497, scheme_name: 'Fixture Fund - Direct Growth'
+          }, data: [{ date: '03-12-2026', nav: '92.50' }] } });
+        }
+        return route.fulfill({ status: 503 });
       }
       return route.abort('blockedbyclient');
     });
@@ -101,6 +111,23 @@ try {
       await page.getByRole('heading', { name: 'Market Today', exact: true }).waitFor();
       await page.waitForURL(/#\/markets\?view=overview$/);
       assert.equal(await page.getByRole('button', { name: /Classic Market|Try Market Today/ }).count(), 0);
+      await page.goto(new URL('#/markets?view=funds', base).href, { waitUntil: 'domcontentloaded' });
+      await page.getByText('Quick NAV lookup', { exact: true }).click();
+      const lookup = page.locator('.md3-fund-search');
+      await lookup.getByRole('textbox', { name: 'Scheme name or code' }).fill('125497');
+      await lookup.getByRole('button', { name: 'Search funds' }).click();
+      await lookup.getByText(/Latest reported NAV/).waitFor();
+      const savedNav = page.getByRole('row').filter({ hasText: 'Fixture Fund' });
+      await savedNav.getByText(/Latest reported NAV/).waitFor();
+      assert.equal(await lookup.locator('time').getAttribute('datetime'), '2026-12-03');
+      assert.equal(await savedNav.locator('time').getAttribute('datetime'), '2026-12-03');
+      fundUp = false;
+      await lookup.getByRole('button', { name: 'Refresh NAV' }).click();
+      await lookup.getByText('NAV check failed', { exact: true }).waitFor();
+      await lookup.getByText(/92.50 · Last verified NAV/).waitFor();
+      await savedNav.getByText(/Last verified NAV · NAV check failed/).waitFor();
+      assert.equal(await lookup.locator('time').getAttribute('datetime'), '2026-12-03');
+      assert.equal(await savedNav.locator('time').getAttribute('datetime'), '2026-12-03');
       assert.deepEqual(errors, []);
       console.log('PASS Market Today: ' + width + 'px');
     } finally {

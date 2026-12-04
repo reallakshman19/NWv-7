@@ -93,6 +93,19 @@ describe('Market four-workspace shell and R2.1 routing transition', () => {
     expect(screen.queryByText(/^Official$/)).toBeNull();
   });
 
+  it('labels the index fallback without replacing the row observation time', () => {
+    setMarket();
+    const { rerender } = render(<MarketPage />);
+    const row = () => within(document.querySelector('.market-workspace__list')).getByText('NIFTY 50').closest('li');
+    expect(within(row()).getByText(/Snapshot quote · Daily close/)).toBeTruthy();
+    expect(row().querySelector('time').dateTime).toBe(quoteAt);
+    setMarket({sourceMode:'stale-cache'});
+    rerender(<MarketPage />);
+    expect(within(row()).getByText(/Stale cached quote · Daily close/)).toBeTruthy();
+    expect(row().querySelector('time').dateTime).toBe(quoteAt);
+    expect(within(row()).getByText('25,000')).toBeTruthy();
+  });
+
   it('disables only the quote refresh button while loading', () => {
     const refresh=setMarket({loading:true});render(<MarketPage />);
     const refreshButton=screen.getByRole('button',{name:'Refresh indices'});
