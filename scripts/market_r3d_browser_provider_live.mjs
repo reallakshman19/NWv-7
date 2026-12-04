@@ -74,6 +74,8 @@ async function captureRequestedOmr(page) {
 
 async function captureNav(page) {
   const code = '125497';
+  await page.locator('#market-tab-funds').click();
+  await page.getByText('Quick NAV lookup', { exact: true }).click();
   await page.getByRole('textbox', { name: 'Scheme name or code' }).fill(code);
   await page.getByRole('button', { name: 'Search funds', exact: true }).click();
   const latestReport = page.getByText(/Latest reported NAV/);
@@ -114,7 +116,7 @@ try {
     const url = new URL(request.url());
     if (REFERENCE_HOSTS.has(url.hostname)) sourceRequests.push(url);
   });
-  await page.goto(BASE + '#/markets', { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.goto(BASE + '#/markets?view=currency-macro', { waitUntil: 'domcontentloaded', timeout: 30000 });
   for (const base of DAILY_BASES) await captureEcbRate(page, base);
   if (!sourceRequests.every(url => DAILY_BASES.some(base => matchesAutomaticEcbRequest(url, base))) ||
       !DAILY_BASES.every(base => sourceRequests.some(url => matchesAutomaticEcbRequest(url, base)))) {

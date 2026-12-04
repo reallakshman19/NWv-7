@@ -30,7 +30,7 @@ describe('Market four-workspace shell and R2.1 routing transition', () => {
   it('defaults to Overview workspace on root #/markets hash', () => {
     window.location.hash = '#/markets';
     setMarket(); render(<MarketPage />);
-    expect(screen.getByText('India Market Pulse')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Market Today', exact: true })).toBeTruthy();
   });
 
   it('renders only the active workspace, and changes URL for Back/reload', () => {

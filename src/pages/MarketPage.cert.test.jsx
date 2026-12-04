@@ -59,7 +59,7 @@ describe('NWv7 Market Desk R2.1 - WP-10 MarketPage Certification', () => {
     render(<MarketPage />);
 
     // Default Overview workspace verified
-    expect(screen.getByText('India Market Pulse')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Market Today', exact: true })).toBeTruthy();
 
     // 9 Desktop navigation tabs present
     const desktopTablist = screen.getByRole('tablist', { name: 'Desktop workspaces' });
@@ -81,31 +81,14 @@ describe('NWv7 Market Desk R2.1 - WP-10 MarketPage Certification', () => {
     expect(within(mobileTablist).getByRole('button', { name: 'More workspaces' })).toBeTruthy();
   });
 
-  it('WP10-T02: renders all 8 integrated slots on Overview', () => {
+  it('WP10-T02: renders one dashboard without eager provider widgets', () => {
     setupViewModel();
     render(<MarketPage />);
-
-    // Slot 1: Provider Board
-    expect(screen.getByText('BSE end-of-day reference — TradingView')).toBeTruthy();
-
-    // Slot 2: Watchlist Summary
-    expect(screen.getAllByText('My Watchlist').length).toBeGreaterThanOrEqual(1);
-
-    // Slot 3: Fund lookup
-    expect(screen.getByRole('textbox', { name: 'Scheme name or code' })).toBeTruthy();
-
-    // Slot 4: Currency Quick Tool
-    expect(screen.getByText('Currency calculator').parentElement.open).toBe(false);
-    expect(screen.queryByRole('heading', { name: 'India Market Desk' })).toBeNull();
-
-    // Slot 5: Events Quick Widget
-    expect(screen.getByText('Market Events & Public Issues')).toBeTruthy();
-
-    // Slot 6: Portfolio Summary
-    expect(screen.getByText('Portfolio Desk')).toBeTruthy();
-
-    // Slot 7: Source Health Strip
-    expect(screen.getByText(/Data Provenance & Source Health/i)).toBeTruthy();
+    for (const name of ['Market pulse', 'USD/INR trend', 'Watchlist', 'Portfolio', 'What’s ahead']) {
+      expect(screen.getByRole('heading', { name, exact: true })).toBeTruthy();
+    }
+    expect(screen.queryByRole('button', { name: /Classic Market|Try Market Today/ })).toBeNull();
+    expect(document.querySelectorAll('iframe')).toHaveLength(0);
   });
 
   it('WP10-T03: zero-boot silence: mounting Overview injects 0 third-party TradingView script tags', () => {
@@ -153,9 +136,13 @@ describe('NWv7 Market Desk R2.1 - WP-10 MarketPage Certification', () => {
     try {
       const page = render(<React.StrictMode><MarketPage /></React.StrictMode>);
 
-      const references = screen.getByRole('list', { name: 'Dated currency references' });
-      const usd = within(references).getByText('USD / INR', { exact: true }).closest('li');
-      expect(await within(usd).findByText(/ECB-derived cross via Frankfurter/)).toBeTruthy();
+      const usd = screen.getByRole('button', { name: /^USD\/INR/ });
+      expect(await within(usd).findByText('92.40')).toBeTruthy();
+      expect(fetchMock.mock.calls.filter(([url]) => url === fxUrl)).toHaveLength(1);
+      expect(fetchMock.mock.calls.filter(([url]) => /v2\/rate\/(eur|gbp)\/inr\?providers=ecb$/.test(url))).toHaveLength(2);
+      expect(fetchMock.mock.calls.some(([url]) => /omr\/inr|mfapi|tradingview|market_economy_news/.test(url))).toBe(false);
+      const desktopTabs = screen.getByRole('tablist', { name: 'Desktop workspaces' });
+      fireEvent.click(within(desktopTabs).getByRole('tab', { name: 'IPO & events' }));
       expect((await screen.findByRole('link', { name: headline })).getAttribute('href'))
         .toBe('https://www.pib.gov.in/PressReleaseDetail.aspx?PRID=2331234&lang=1&reg=20');
       expect(screen.queryByRole('link', { name: 'Other official release 2331237' })).toBeNull();
@@ -163,11 +150,9 @@ describe('NWv7 Market Desk R2.1 - WP-10 MarketPage Certification', () => {
       expect(screen.getByRole('link', { name: 'Other official release 2331237' })).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'Show fewer headlines' }));
       expect(screen.queryByRole('link', { name: 'Other official release 2331237' })).toBeNull();
-      expect(fetchMock.mock.calls.filter(([url]) => url === fxUrl)).toHaveLength(1);
-      expect(fetchMock.mock.calls.filter(([url]) => /v2\/rate\/(eur|gbp)\/inr\?providers=ecb$/.test(url))).toHaveLength(2);
-      expect(decodeURIComponent(screen.getByTitle('Currency quotes from TradingView').src)).toContain('FX_IDC:OMRINR');
-      expect(fetchMock.mock.calls.some(([url]) => /omr\/inr|mfapi|tradingview/.test(url))).toBe(false);
 
+      fireEvent.click(within(screen.getByRole('tablist', { name: 'Desktop workspaces' })).getByRole('tab', { name: 'Mutual funds' }));
+      screen.getByText('Quick NAV lookup', { exact: true }).parentElement.open = true;
       fireEvent.change(screen.getByRole('textbox', { name: 'Scheme name or code' }), { target: { value: '125497' } });
       fireEvent.click(screen.getByRole('button', { name: 'Search funds' }));
       expect(await screen.findByText('Example Fund - Direct Plan - Growth')).toBeTruthy();
@@ -176,10 +161,12 @@ describe('NWv7 Market Desk R2.1 - WP-10 MarketPage Certification', () => {
 
       page.unmount();
       fetchMock.mockImplementation(async () => { throw new Error('offline'); });
+      window.location.hash = '#/markets?view=ipo-events';
       render(<MarketPage />);
       expect(await screen.findByText('Showing retained official releases.')).toBeTruthy();
       expect(screen.getByRole('link', { name: headline })).toBeTruthy();
-      expect(screen.getAllByText(/ECB-derived cross via Frankfurter/).length).toBeGreaterThanOrEqual(1);
+      fireEvent.click(within(screen.getByRole('tablist', { name: 'Desktop workspaces' })).getByRole('tab', { name: 'Overview' }));
+      expect(within(screen.getByRole('button', { name: /^USD\/INR/ })).getByText('92.40')).toBeTruthy();
     } finally {
       cleanup();
       localStorage.clear();
@@ -299,6 +286,7 @@ describe('NWv7 Market Desk R2.1 - WP-10 MarketPage Certification', () => {
 
   it('WP10-T13: MarketDataStatus reports local policy status without claiming full license certification', () => {
     setupViewModel();
+    window.location.hash = '#/markets?view=indices';
     render(<MarketPage />);
 
     expect(screen.queryByText('Policy guard: No local violation detected')).toBeNull();

@@ -121,7 +121,7 @@ export function CurrencyMacroPanel({ onNavigateWorkspace = null, initialPair = '
       {/* SECTION 1: CURRENCY BENCHMARK DESK */}
       <section className="macro-section" aria-labelledby="multi-currency-heading">
         <h3 id="multi-currency-heading" className="macro-section-title">Dated currency references</h3>
-        <MarketFxRates />
+        <MarketFxRates showHistoryLink={selectedPairId !== 'USD/INR'} />
       </section>
 
       <section className="macro-section" aria-labelledby="currency-desk-heading">
