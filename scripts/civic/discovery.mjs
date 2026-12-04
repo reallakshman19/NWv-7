@@ -33,7 +33,7 @@ export async function enrichDocuments(docs,city,read,now){
  const candidates=docs.filter(d=>!d.structured&&classify(d.title,d.body||d.summary).length&&String(d.body||d.summary||'').length<500&&hosts.some(h=>hostOf(d.url)===h||hostOf(d.url).endsWith('.'+h))).slice(0,16);
  const enriched=new Map();
  const jobs=await mapLimit(candidates,4,async d=>{
-  const page=await read(d.url,hosts);const article=parseArticle(page.text,page.url,{id:d.sourceId||d.source,scope:d.scope},now,d);
+  const page=await read(d.url,hosts);const article=parseArticle(page.text,page.url,{id:d.sourceId||d.source,scope:d.scope,timezone:city.timezone},now,d);
   // Preserve the headline/summary if a detail page returns navigation or a paywall.
   if(!article.body||article.body.length<50)return d;
   return {...d,...article,title:d.title,publishedAt:d.publishedAt||article.publishedAt,source:d.source||article.source};

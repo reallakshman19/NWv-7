@@ -32,7 +32,16 @@
         "القرم",
         "مطرح",
         "بوشر",
-        "العامرات"
+        "العامرات",
+        "Wadi Al Kabir",
+        "Sultan Qaboos Street",
+        "Shati Al Qurum",
+        "Shatti Al Qurum",
+        "Mutrah Corniche",
+        "Darsait Road",
+        "Al Bustan Roundabout",
+        "Al Ansab",
+        "Al Jifnain"
       ],
       "corridors": [
         "Barka",
@@ -47,28 +56,41 @@
           "linkPattern": "/article/\\d+",
           "browserFallback": true,
           "refreshMinutes": 120,
-          "name": "Times of Oman"
+          "name": "Times of Oman",
+          "timezone": "Asia/Muscat",
+          "domains": [
+            "timesofoman.com"
+          ]
         },
         {
           "id": "times-rss",
           "mode": "rss",
           "url": "https://timesofoman.com/feed",
           "refreshMinutes": 60,
-          "name": "Times of Oman"
+          "name": "Times of Oman",
+          "timezone": "Asia/Muscat",
+          "domains": [
+            "timesofoman.com"
+          ]
         },
         {
           "id": "observer",
           "mode": "rss",
           "url": "https://www.omanobserver.om/rssFeed/1/47",
           "refreshMinutes": 60,
-          "name": "Oman Observer"
+          "name": "Oman Observer",
+          "timezone": "Asia/Muscat",
+          "domains": [
+            "omanobserver.om"
+          ]
         },
         {
           "id": "rop-news",
           "mode": "listing",
           "url": "https://www.rop.gov.om/english/news.aspx",
           "browserFallback": true,
-          "refreshMinutes": 120
+          "refreshMinutes": 120,
+          "timezone": "Asia/Muscat"
         },
         {
           "id": "nama-water-news",
@@ -76,13 +98,15 @@
           "url": "https://nws.nama.om/en-us/About-Us/Media-Center/News/defaultaspx",
           "linkPattern": "/News/",
           "browserFallback": true,
-          "refreshMinutes": 120
+          "refreshMinutes": 120,
+          "timezone": "Asia/Muscat"
         },
         {
           "id": "oman-warnings",
           "mode": "structured",
           "collector": "oman-warnings",
-          "refreshMinutes": 30
+          "refreshMinutes": 30,
+          "timezone": "Asia/Muscat"
         },
         {
           "id": "times-transport-cdn",
@@ -91,7 +115,11 @@
           "url": "https://cdn.timesofoman.com/category/oman-transport/page/1",
           "linkPattern": "/article/\\d+",
           "refreshMinutes": 60,
-          "browserFallback": true
+          "browserFallback": true,
+          "timezone": "Asia/Muscat",
+          "domains": [
+            "timesofoman.com"
+          ]
         }
       ],
       "queries": {
@@ -142,7 +170,24 @@
         "சென்னை",
         "அடையாறு",
         "வேளச்சேரி",
-        "தாம்பரம்"
+        "தாம்பரம்",
+        "Anna Salai",
+        "Mount Road",
+        "Sholinganallur",
+        "Perungudi",
+        "Thoraipakkam",
+        "Semmencherry",
+        "Puzhuthivakkam",
+        "Teynampet",
+        "Kodambakkam",
+        "Saidapet",
+        "Porur",
+        "Ambattur",
+        "Avadi",
+        "Pallavaram",
+        "Chromepet",
+        "Perambur",
+        "Royapettah"
       ],
       "corridors": [
         "OMR",
@@ -153,7 +198,8 @@
           "id": "toi",
           "mode": "rss",
           "url": "https://timesofindia.indiatimes.com/rssfeeds/2950623.cms",
-          "refreshMinutes": 60
+          "refreshMinutes": 60,
+          "timezone": "Asia/Kolkata"
         },
         {
           "id": "cmrl",
@@ -164,7 +210,8 @@
           "browserFallback": true,
           "includeDocuments": true,
           "ocrLanguage": "eng+tam",
-          "refreshMinutes": 120
+          "refreshMinutes": 120,
+          "timezone": "Asia/Kolkata"
         },
         {
           "id": "chennai-police",
@@ -173,19 +220,22 @@
           "linkPattern": "/",
           "scope": "city",
           "browserFallback": true,
-          "refreshMinutes": 120
+          "refreshMinutes": 120,
+          "timezone": "Asia/Kolkata"
         },
         {
           "id": "tneb-shutdowns",
           "mode": "structured",
           "collector": "tneb-shutdowns",
-          "refreshMinutes": 30
+          "refreshMinutes": 30,
+          "timezone": "Asia/Kolkata"
         },
         {
           "id": "imd-nowcast",
           "mode": "structured",
           "collector": "imd-nowcast",
-          "refreshMinutes": 30
+          "refreshMinutes": 30,
+          "timezone": "Asia/Kolkata"
         },
         {
           "id": "cmrl-road-diversions",
@@ -194,7 +244,8 @@
           "scope": "city",
           "linkPattern": "/",
           "browserFallback": true,
-          "refreshMinutes": 120
+          "refreshMinutes": 120,
+          "timezone": "Asia/Kolkata"
         }
       ],
       "queries": {

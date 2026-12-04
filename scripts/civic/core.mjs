@@ -30,7 +30,7 @@ export function dates(text,ref,tz){
   const w=m[2]||m[3], month=months.findIndex(x=>x===w||x.slice(0,3)===w)+1;if(month)add(+(m[5]||k.slice(0,4)),month,+(m[1]||m[4]));
  }
  if(!out.length){if(/\btomorrow\b|غدا|நாளை/u.test(t))out.push(offsetDay(k,1));else if(/\btoday\b|اليوم|இன்று/u.test(t))out.push(k);else{const ds=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];const i=ds.findIndex(d=>new RegExp('\\b'+d+'\\b').test(t));if(i>=0)out.push(offsetDay(k,(i-new Date(k+'T00:00:00Z').getUTCDay()+7)%7));}}
- return out;
+ return out.sort();
 }
 export function impactWindows(text,keys,tz,aliases=[]){
  if(!keys.length)return [];
@@ -39,7 +39,8 @@ export function impactWindows(text,keys,tz,aliases=[]){
  const normalized=scheduleText(text);
  const rows=clockRanges(text);
  // Multiple distinct dates cannot safely share a single clock range.
- if(!rows.length||keys.length>1)return [{startAt:start,endAt:end,precision:'day',label:keys.join(' – ')}];
+ if(keys.length>1)return keys.map(key=>({startAt:midnight(key,tz),endAt:midnight(offsetDay(key,1),tz),precision:'day',label:key})).filter(w=>w.endAt>w.startAt);
+ if(!rows.length)return [{startAt:start,endAt:end,precision:'day',label:keys[0]}];
  return rows.map((r,i)=>{
   const before=normalized.slice(Math.max(0,r.index-180),r.index);
   const after=normalized.slice(r.index+r.label.length,Math.min(normalized.length,r.index+r.label.length+100));
@@ -97,7 +98,7 @@ export function merge(previous,incoming,now){
   }
   const sameSource=row.id===same.id&&row.lastSeenAt>=same.lastSeenAt;
   const richness=r=>r.impactWindows.reduce((n,w)=>n+(w.precision==='time'?4:1),0);
-  const richer=sameSource&&row.impactWindows.length&&richness(row)>=richness(same)?row:richness(row)>richness(same)?row:same;
+  const richer=sameSource&&row.impactWindows.length&&(newest===row||richness(row)>=richness(same))?row:richness(row)>richness(same)?row:same;
   rows.set(same.id,{...newest,id:same.id,firstSeenAt:Math.min(same.firstSeenAt,row.firstSeenAt),lastSeenAt:Math.max(same.lastSeenAt,row.lastSeenAt),areas:[...new Set([...same.areas,...row.areas])],impactWindows:richer.impactWindows,expiresAt:richer.impactWindows.length?Math.max(...richer.impactWindows.map(w=>w.endAt)):Math.max(same.expiresAt,row.expiresAt),sources:[...new Map([...same.sources,...row.sources].map(s=>[s.url,s])).values()]});
  }
  return [...rows.values()].sort((a,b)=>b.priority-a.priority||a.expiresAt-b.expiresAt||a.id.localeCompare(b.id));

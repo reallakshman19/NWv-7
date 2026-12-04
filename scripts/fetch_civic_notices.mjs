@@ -23,7 +23,7 @@ try{for(const city of config.cities){
  const allSources=[...city.sources,...discoverySources(city),...eventSources(city,events,now)];
  const health=Object.fromEntries(Object.entries(old?.sourceStatus||{}).filter(([id])=>allSources.some(s=>s.id===id)));
  const sources=offline?[]:allSources.filter(s=>sourceDue(s,health[s.id],now));
- const results=await mapLimit(sources,4,s=>collect(s,read,now,browser));
+ const results=await mapLimit(sources,4,s=>collect({...s,timezone:city.timezone},read,now,browser));
  let docs=[...internal,...legacy];
  for(let i=0;i<sources.length;i++){
   const result=results[i],s=sources[i];

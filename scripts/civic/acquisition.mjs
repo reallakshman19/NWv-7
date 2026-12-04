@@ -1,5 +1,5 @@
 import {JSDOM,VirtualConsole} from 'jsdom';
-import {link,classify,time} from './core.mjs';
+import {link,classify,time,midnight} from './core.mjs';
 import {structuredSource,documentText} from './adapters.mjs';
 const MAX_BYTES=12_000_000;
 const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
@@ -46,6 +46,24 @@ export function parseFeed(xml,source,now){
   }).filter(x=>x.title&&x.url);
  }finally{d.window.close();}
 }
+function sourceHosts(source){return source.domains?.length?source.domains:[new URL(source.url).hostname.replace(/^www\./,'')];}
+function publicationTime(value,timezone){
+ const text=clean(value);if(!text)return null;
+ // Explicit ISO offsets are always authoritative.
+ if(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(text)&&/^\d{4}-\d{2}-\d{2}T/.test(text))return time(text);
+ const m=text.match(/\b(\d{1,2})\/([a-z]+)\/(\d{4})\s+(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
+ if(m&&timezone){
+  const month='january february march april may june july august september october november december'.split(' ').findIndex(x=>x===m[2].toLowerCase()||x.slice(0,3)===m[2].toLowerCase())+1;
+  let h=Number(m[4]);const minute=Number(m[5]);
+  if(m[6]&&h<=12)h=h%12+(m[6].toUpperCase()==='PM'?12:0);
+  if(month&&h<24&&minute<60){
+   const key=[m[3],String(month).padStart(2,'0'),m[1].padStart(2,'0')].join('-'),base=midnight(key,timezone);
+   if(base!=null)return base+h*3600000+minute*60000;
+  }
+ }
+ // Do not turn an undated card or a time-only label into a publication timestamp.
+ return /\b\d{4}\b/.test(text)?time(text):null;
+}
 export function parseArticle(html,url,source,now,fallback={}){
  const d=dom(html);try{
   const doc=d.window.document,meta=n=>doc.querySelector('meta[property="'+n+'"],meta[name="'+n+'"]')?.content;
@@ -57,8 +75,12 @@ export function parseArticle(html,url,source,now,fallback={}){
   const region=doc.querySelector('[itemprop="articleBody"], article, main')||doc.querySelector('.article-body,.article-content,.story-content,.news-content');
   const paragraphs=region?[...region.querySelectorAll('p,li')]:[];
   if(!publishedAt){
-   const dateText=clean(doc.querySelector('time,.article-date,.publish-date,.published-date')?.textContent);
-   publishedAt=time(dateText)||null;
+   const candidates=[...doc.querySelectorAll('time,.article-date,.publish-date,.published-date,.post-date,.news-date')].slice(0,8).map(el=>el.textContent);
+   if(source.timezone){
+    const h=doc.querySelector('h1');
+    if(h?.parentElement)candidates.push(h.parentElement.textContent.slice(0,400));
+   }
+   publishedAt=candidates.map(t=>publicationTime(t,source.timezone)).find(Boolean)||null;
   }
   const body=clean(paragraphs.map(p=>p.textContent).join(' ')).slice(0,20000)||fallback.body||'';
   return {...fallback,title:clean(headline),body,url,publishedAt,firstSeenAt:fallback.firstSeenAt||now,source:fallback.source||source.name||source.id,sourceId:source.id,scope:source.scope};
@@ -66,12 +88,16 @@ export function parseArticle(html,url,source,now,fallback={}){
 }
 export function listingLinks(html,source){
  const d=dom(html), seen=new Set();try{
-  const pattern=new RegExp(source.linkPattern||'.*','i'),hosts=[new URL(source.url).hostname.replace(/^www\./,'')],out=[];
+  const pattern=new RegExp(source.linkPattern||'.*','i'),hosts=sourceHosts(source),out=[];
   for(const a of d.window.document.querySelectorAll('a[href]')){
    const url=absolute(a.getAttribute('href'),source.url),label=clean(a.textContent),title=label.length<12?clean(a.closest('tr,li,article')?.textContent||label):label;
    const document=/\.(?:pdf|png|jpe?g|webp)$/i.test(new URL(url||source.url).pathname);
    if(!url||seen.has(url)||!allowed(url,hosts)||!pattern.test(new URL(url).pathname)||!title||(!classify(title).length&&!(source.includeDocuments&&document))||(document&&!source.includeDocuments))continue;
-   seen.add(url);out.push({url,title});
+   const card=a.closest('article,li,tr,.news-item,.article-item,.story-card,.news-card')||a.parentElement;
+   const dateElement=card?.querySelector('time,.article-date,.publish-date,.published-date,.post-date,.news-date,h3');
+   const publishedAt=publicationTime(dateElement?.getAttribute('datetime')||dateElement?.textContent||card?.textContent.slice(0,200),source.timezone);
+   const body=clean(card?.querySelector('p')?.textContent).slice(0,600);
+   seen.add(url);out.push({url,title,publishedAt,body});
    if(out.length>=12)break;
   }return out;
  }finally{d.window.close();}
@@ -85,17 +111,17 @@ export function discoverySources(city){
 }
 export async function collect(source,read,now,browser){
  if(source.mode==='structured')return structuredSource(source,now);
- const host=new URL(source.url).hostname.replace(/^www\./,'');
+ const hosts=sourceHosts(source);
  let page;
- try{page=await read(source.url,[host]);}catch(error){if(!source.browserFallback||!browser)throw error;page=await browser.read(source.url,[host]);}
+ try{page=await read(source.url,hosts);}catch(error){if(!source.browserFallback||!browser)throw error;page=await browser.read(source.url,hosts);}
  if(source.mode==='rss')return parseFeed(page.text,source,now);
  if(source.mode==='listing'){
   let links=listingLinks(page.text,source);
-  if(!links.length&&source.browserFallback&&browser){try{page=await browser.read(source.url,[host]);links=listingLinks(page.text,source);}catch{}}
+  if(!links.length&&source.browserFallback&&browser){try{page=await browser.read(source.url,hosts);links=listingLinks(page.text,source);}catch{}}
   const rows=await mapLimit(links,3,async item=>{
    const fallback={...item,source:source.name||source.id,sourceId:source.id,firstSeenAt:now,scope:source.scope};
    try{
-    const detail=await read(item.url,[host]);
+    const detail=await read(item.url,hosts);
     const pathname=new URL(detail.url).pathname;
     if(/\.(?:pdf|png|jpe?g|webp)$/i.test(pathname)){
      const mode=/\.pdf$/i.test(pathname)?'pdf':'image';
