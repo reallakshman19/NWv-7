@@ -442,6 +442,7 @@ class FundStore {
 
   // Network Fetch with request coalescing and concurrency limit
   async fetchSchemeNav(code, { force = false, signal } = {}) {
+    signal?.throwIfAborted();
     const canonical = canonicalFundCode(code);
     if (!canonical) {
       throw new Error(`Invalid scheme code format: ${code}`);
@@ -477,6 +478,7 @@ class FundStore {
       try {
         const item = await fundClient.fetchLatestNav(canonical, { signal, notBefore: previous?.date });
         if (generation !== this.cacheGeneration) throw new Error('NAV cache cleared during lookup');
+        signal?.throwIfAborted();
         if (this.newestKnownNav(canonical)?.date > item.date) {
           throw new Error('MFapi returned an older NAV observation');
         }
@@ -487,6 +489,11 @@ class FundStore {
         return item;
       } catch (err) {
         if (generation !== this.cacheGeneration) throw err;
+        if (signal?.aborted || err?.name === 'AbortError') {
+          this.state.navByCode[canonical] = previous ? { status: 'ready', value: previous } : { status: 'idle' };
+          this.updateSnapshot();
+          throw err;
+        }
         recordMarketSourceFailure('mfapi', err, startedAt);
         const isCooldown = err.status === 429 || fundClient.isCoolingDown();
         const status = isCooldown ? 'cooldown' : 'error';
@@ -580,6 +587,14 @@ class FundStore {
     await Promise.all(workers);
 
     return { total: list.length, completed, cooldown: hasCooldown };
+  }
+
+  /** Hydrates saved schemes silently on Overview/Funds mount without breaching cooldowns. */
+  async hydrateSavedFunds({ signal } = {}) {
+    if (!this.state.savedCodes.length || fundClient.isCoolingDown()) {
+      return { total: this.state.savedCodes.length, completed: 0, skipped: true };
+    }
+    return this.batchFetchSaved(this.state.savedCodes, { force: false, signal });
   }
 
   // Export / Import

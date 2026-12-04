@@ -3,6 +3,19 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
 const base = new URL(process.env.MARKET_PREVIEW_URL || 'http://127.0.0.1:4173');
+
+async function waitForServerReady(url, maxWaitMs = 5000) {
+  const deadline = Date.now() + maxWaitMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(1000) });
+      if (res.ok || res.status < 500) return;
+    } catch {
+      // Server still warming up
+    }
+    await new Promise((r) => setTimeout(r, 150));
+  }
+}
 const recordedAt = '2026-12-04T09:00:00Z';
 const quoteDay = '2026-12-04';
 const tx = (instrumentKey, date) =>
@@ -23,6 +36,7 @@ const browser = await chromium.launch({
   ...(process.env.MARKET_BROWSER_EXECUTABLE ? { executablePath: process.env.MARKET_BROWSER_EXECUTABLE } : {}),
 });
 try {
+  await waitForServerReady(base.href);
   for (const width of [1440, 390]) {
     const context = await browser.newContext({ viewport: { width, height: 920 }, serviceWorkers: 'block' });
     try {

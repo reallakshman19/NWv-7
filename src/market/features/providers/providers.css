@@ -95,13 +95,15 @@
   font-size: 0.8rem;
   font-weight: 600;
   min-height: 36px;
+  max-width: 100%;
   padding: 6px 12px;
   border-radius: 6px;
   border: 1px solid var(--market-border-color);
   background-color: var(--market-bg-primary);
   color: var(--market-text-primary);
   cursor: pointer;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
 }
 
 .market-provider-board__btn:hover {

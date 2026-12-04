@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DEFAULT_MARKET_SETTINGS, MARKET_VISIBILITY_CONTROLS, normalizeMarketSettings } from '../src/config/settings_market.js';
+import {
+  DEFAULT_MARKET_SETTINGS, MARKET_TRADING_HOLIDAY_CALENDAR,
+  MARKET_VISIBILITY_CONTROLS, normalizeMarketSettings
+} from '../src/config/settings_market.js';
 import { MARKET_CACHE_SCHEMA_VERSION, MARKET_CONTEXT_CACHE_KEY,
   MARKET_SERVICE_CACHE_KEY } from '../src/services/marketTrust.js';
 
@@ -31,10 +34,11 @@ test('obsolete layout and cache preference cannot influence quote retention', ()
   assert.equal(Object.hasOwn(result,'layoutVariant'),false);
   assert.equal(result.showIndices,true);
 });
-test('custom dates survive, invalid dates are rejected without changing true dates', () => {
-  const dates = ['2026-11-19', '2026-11-19', '2027-02-29', '2027-01-26', 'abc'];
+test('custom dates survive in sorted order, invalid dates are rejected without changing true dates', () => {
+  const dates = ['2026-11-19', '2025-01-26', '2026-11-19', '2027-02-29', '2027-01-26', 'abc'];
   const result = normalizeMarketSettings({ tradingHolidays: dates, tradingHolidayYears:[2026,2027,2027,'2028'] });
-  assert.deepEqual(result.tradingHolidays,['2026-11-19','2027-01-26']);
+  const expected = [...new Set([...MARKET_TRADING_HOLIDAY_CALENDAR[2026], '2025-01-26', '2026-11-19', '2027-01-26'])].sort();
+  assert.deepEqual(result.tradingHolidays, expected);
   assert.deepEqual(result.tradingHolidayYears,[2026,2027]);
 });
 test('migration is idempotent and does not reset default visibility on empty data', () => {
@@ -50,7 +54,7 @@ test('corrupt values cannot override the documented default booleans', () => {
   assert.equal(next.showIndices,true);
   assert.equal(next.showGlobalIndices,false);
   assert.equal(next.showCurrency,true);
-  assert.deepEqual(next.tradingHolidayYears,[]);
+  assert.deepEqual(next.tradingHolidayYears,[2026]);
 });
 test('quote caches use new v4 keys while personal saved items are outside the quote cache', () => {
   assert.equal(MARKET_CACHE_SCHEMA_VERSION,'market-v4');

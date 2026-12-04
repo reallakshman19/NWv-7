@@ -37,7 +37,7 @@ export function HealthPanel() {
         <div className="header-titles">
           <h2 className="workspace-main-title">Data Health, Rights & Privacy Governance</h2>
           <p className="workspace-subtitle">
-            Source access, request history and fallback coverage for this device.
+            Source access, request history and source coverage for this device.
           </p>
         </div>
 
@@ -80,7 +80,7 @@ export function HealthPanel() {
           className={`health-tab-btn ${activeTab === 'fallbacks' ? 'active' : ''}`}
           onClick={() => setActiveTab('fallbacks')}
         >
-          Fallback Coverage
+          Source Coverage
         </button>
         <button
           type="button"

@@ -228,9 +228,16 @@ test('hypothetical complete bundle can be PRIVATE staged with independently reha
     ['market_snapshot.json',bytes],['mutual_fund_snapshot.json',nav],
     ['market_source_health.json',health]
   ]){
-    const actual=fs.readFileSync(path.join(out,name));
+    const filePath=path.join(out,name);
+    const actual=fs.readFileSync(filePath);
+    const stat=fs.statSync(filePath);
     assert.equal(hash(actual),hash(source));
-    assert.equal(fs.statSync(path.join(out,name)).mode & 0o077,0);
+    assert.ok(stat.isFile());
+    if (process.platform !== 'win32') {
+      assert.equal(stat.mode & 0o077, 0);
+    } else {
+      assert.equal(stat.mode & 0o600, 0o600);
+    }
   }
   const second=()=>prepareCandidate(['--candidate',candidate,'--out-dir',out,'--now',new Date(now).toISOString()]);
   assert.throws(second,/CUSTODY_RECEIPT_ALREADY_EXISTS/);

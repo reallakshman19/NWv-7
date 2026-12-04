@@ -1,10 +1,14 @@
 import { canonicalFundCode, parseInstrumentKey } from './instrumentIdentity.js';
 import { isSourceClock, qualifiedSourceResult } from './sourceReceipt.js';
 import {
-  ALL_RATES_TODAY_FX_SOURCE_ID, ECB_FX_SOURCE_ID, matchesEcbInrReferenceUrl, mayPerformSourceAction
+  ALL_RATES_TODAY_FX_SOURCE_ID, CURRENCY_API_JSDELIVR_SOURCE_ID, CURRENCY_API_PAGES_SOURCE_ID,
+  ECB_FX_SOURCE_ID, GOLD_API_SOURCE_ID, isValidCurrencyApiUrl, isValidGoldApiUrl,
+  matchesEcbInrReferenceUrl, mayPerformSourceAction
 } from '../registry/sourceRegistry.js';
 
 const ECB_REFERENCE_SOURCES = [ECB_FX_SOURCE_ID, ALL_RATES_TODAY_FX_SOURCE_ID];
+const CURRENCY_API_SOURCES = [CURRENCY_API_PAGES_SOURCE_ID, CURRENCY_API_JSDELIVR_SOURCE_ID];
+const GLOBAL_INDEX_KEYS = new Set(['JP:NIKKEI225', 'HK:HANGSENG', 'US:SP500', 'US:NASDAQCOMPOSITE', 'GB:FTSE100']);
 
 /** vNext additive contracts. No acquisition, persistence or publication. */
 export const INSTRUMENT_VIEW_STATES = Object.freeze([
@@ -20,7 +24,7 @@ const typedId = instrument => {
     const prefix = type + ':';
     if (!id.startsWith(prefix)) return false;
     const key = id.slice(prefix.length);
-    if (type === 'INDEX' && ['JP:NIKKEI225', 'HK:HANGSENG'].includes(key)) return true;
+    if (type === 'INDEX' && GLOBAL_INDEX_KEYS.has(key)) return true;
     return parseInstrumentKey(key)?.key === key;
   }
   if (type === 'FUND') {
@@ -30,6 +34,13 @@ const typedId = instrument => {
   if (type === 'FX') {
     const match = /^FX:([A-Z]{3})\/([A-Z]{3})$/.exec(id);
     return Boolean(match && match[1] !== match[2] && match[2] === currency);
+  }
+  if (type === 'COMMODITY') {
+    const match = /^COMMODITY:(XAU|XAG|CRUDEOIL|NATURALGAS|COPPER)\/(USD|INR)$/.exec(id);
+    return Boolean(match && match[2] === currency);
+  }
+  if (type === 'EVENT') {
+    return /^EVENT:(IPO|RESULTS|CALENDAR|NFO)$/.test(id);
   }
   return false;
 };
@@ -49,7 +60,10 @@ export function validateInstrument(instrument) {
  */
 const sourceSupports = (sourceId, type, kind) => {
   if (sourceId === 'mfapi') return type === 'FUND' && kind === 'NAV';
-  if (sourceId === 'frankfurter' || ECB_REFERENCE_SOURCES.includes(sourceId)) return type === 'FX' && kind === 'FX_REFERENCE';
+  if (sourceId === 'frankfurter' || ECB_REFERENCE_SOURCES.includes(sourceId) || CURRENCY_API_SOURCES.includes(sourceId)) {
+    return type === 'FX' && kind === 'FX_REFERENCE';
+  }
+  if (sourceId === GOLD_API_SOURCE_ID) return type === 'COMMODITY' && kind === 'SPOT_QUOTE';
   if (sourceId === 'personal-local') return type === 'EQUITY' && kind === 'MANUAL_MARK';
   return false;
 };
@@ -59,6 +73,12 @@ const receiptMatchesInstrument = (receipt, instrument) => {
   if (receipt.sourceId === 'personal-local') return true;
   if (ECB_REFERENCE_SOURCES.includes(receipt.sourceId)) {
     return matchesEcbInrReferenceUrl(receipt.sourceId, receipt.originalUrl, instrument.instrumentId);
+  }
+  if (CURRENCY_API_SOURCES.includes(receipt.sourceId)) {
+    return isValidCurrencyApiUrl(receipt.sourceId, receipt.originalUrl, instrument.instrumentId);
+  }
+  if (receipt.sourceId === GOLD_API_SOURCE_ID) {
+    return isValidGoldApiUrl(receipt.originalUrl, instrument.instrumentId);
   }
   try {
     const path = new URL(receipt.originalUrl).pathname;

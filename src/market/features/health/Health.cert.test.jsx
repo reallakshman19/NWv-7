@@ -150,6 +150,7 @@ describe('WP-09 Health & Privacy Workspace UI', () => {
     expect(screen.getByText(/Permanent Data Inviolability/i)).toBeTruthy();
     expect(screen.getByText(/Foreign Exchange Rate Cache/i)).toBeTruthy();
     expect(screen.getByText(/Mutual Fund NAV & History Cache/i)).toBeTruthy();
+    expect(screen.getByText(/Precious Metals \(Gold \/ Silver\) Cache/i)).toBeTruthy();
 
     // Click purge FX
     const purgeButtons = screen.getAllByRole('button', { name: /Purge Cache/i });

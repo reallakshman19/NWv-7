@@ -37,7 +37,7 @@ describe('Market workspace preference migration', () => {
     expect(migrated.market.tradingHolidays).toEqual([
       ...MARKET_TRADING_HOLIDAY_CALENDAR[2026],
       '2026-11-19', '2027-01-26'
-    ]);
+    ].sort());
     expect(migrated.market.tradingHolidayYears).toEqual([2026,2027]);
     expect(localStorage.getItem('nw7.india-watchlist.v1')).toBe('["INFY","UNLISTED"]');
     expect(localStorage.getItem('nw7.market-saved-funds.v1')).toBe('["100001","100002"]');

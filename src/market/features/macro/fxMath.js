@@ -4,12 +4,18 @@
  * and presentation formatting without intermediate rounding drift.
  */
 
-import { ALL_RATES_TODAY_FX_SOURCE_ID, ECB_FX_SOURCE_ID, ECB_INR_REFERENCE_BASES } from '../../registry/sourceRegistry.js';
+import {
+  ALL_RATES_TODAY_FX_SOURCE_ID,
+  CURRENCY_API_JSDELIVR_SOURCE_ID,
+  CURRENCY_API_PAGES_SOURCE_ID,
+  ECB_FX_SOURCE_ID,
+  ECB_INR_REFERENCE_BASES
+} from '../../registry/sourceRegistry.js';
 
 import { canConvertFxRate } from './fxFreshness.js';
 
 // CBO fixed parity: 2.6008 USD per OMR. Preserve the USD rate's observation date and custody.
-const USD_PER_OMR_PEG = 2.6008;
+export const USD_PER_OMR_PEG = 2.6008;
 
 export function estimateOmrInr(usdInr, now = Date.now()) {
   if (usdInr?.referenceProvider !== 'ecb' || !canConvertFxRate(usdInr, now)) return null;
@@ -21,6 +27,12 @@ export const AUTOMATIC_FX_REFERENCE_PAIRS = Object.freeze(
 );
 export const ECB_LATEST_DELIVERY_SOURCES = Object.freeze(['frankfurter', ECB_FX_SOURCE_ID, ALL_RATES_TODAY_FX_SOURCE_ID]);
 export const ECB_HISTORY_DELIVERY_SOURCES = Object.freeze([ECB_FX_SOURCE_ID, 'frankfurter']);
+export const OMR_LATEST_DELIVERY_SOURCES = Object.freeze([
+  'frankfurter', CURRENCY_API_PAGES_SOURCE_ID, CURRENCY_API_JSDELIVR_SOURCE_ID
+]);
+export const OMR_HISTORY_DELIVERY_SOURCES = Object.freeze([
+  'frankfurter', ECB_FX_SOURCE_ID, 'frankfurter-usd-peg'
+]);
 
 export function getFxRateCacheKey(base, quote) {
   const pair = base.toLowerCase() + '-' + quote.toLowerCase();

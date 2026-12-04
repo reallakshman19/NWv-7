@@ -72,10 +72,12 @@ test('reference cancels promptly when the acquisition ignores its abort signal',
   assert.equal(observed,'AbortError');
 });
 
-test('assurance scope accepts only the reviewed workflow and vNext Markdown reports', () => {
+test('assurance scope accepts only reviewed workflow, Market policy docs, and vNext Markdown reports', () => {
   assert.equal(pathGuard.isMarketVNextAssurancePath('.github/workflows/market_vnext_responsive.yml'),true);
   assert.equal(pathGuard.isMarketVNextAssurancePath('reports/market-vnext/INDEPENDENT_REVIEW.md'),true);
-  for (const path of ['.github/workflows/deploy-new.yml','reports/unrelated/a.md',
+  assert.equal(pathGuard.isMarketVNextAssurancePath('docs/market/LIVE_DASHBOARD_CHECKPOINT.md'),true);
+  assert.equal(pathGuard.isMarketVNextAssurancePath('docs/market/SOURCE_AUTHORIZATION_MATRIX.md'),true);
+  for (const path of ['docs/market/unreviewed.md','docs/weather/LIVE_DASHBOARD_CHECKPOINT.md','.github/workflows/deploy-new.yml','reports/unrelated/a.md',
     'reports/market-vnext/../escape.md','reports/market-vnext/payload.json',null]) {
     assert.equal(pathGuard.isMarketVNextAssurancePath(path),false,String(path));
   }

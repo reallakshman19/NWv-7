@@ -17,6 +17,11 @@ import {
   ADDITIONAL_OFFICIAL_LINKS
 } from './ipoData.js';
 import { EventTimeline } from './EventTimeline.jsx';
+import { MultiTierDeck } from '../../components/MultiTierDeck.jsx';
+import { ObservationCadenceBadge } from '../../components/ObservationCadenceBadge.jsx';
+import { CADENCE_TYPES } from '../../services/fallbackChain.js';
+import { getPlenitudeWidgetUrl } from '../indices/headlineIndexResolution.js';
+import '../../components/marketBento.css';
 import { EconomyNews } from '../overview/EconomyNews.jsx';
 import './events.css';
 
@@ -102,7 +107,70 @@ export function IpoEventsPanel({ onNavigateWorkspace = null, now = null }) {
 
       {/* TAB 1: OFFICIAL PUBLIC ISSUES (IPO/FPO) */}
       {activeTab === 'ipo' && (
-        <section className="events-view-section" aria-labelledby="view-heading-ipo">
+        <>
+          <MultiTierDeck
+            title="IPO Desk & Public Issues · Sources"
+            subtitle="Plenitude Live IPO & GMP → NSE Public Issues → BSE IPO Book → SEBI DRHP Archive"
+            tiers={[
+              {
+                id: 'ipo-plenitude-live',
+                sourceId: 'plenitude-nse-indices',
+                label: 'Plenitude Live IPO & GMP',
+                shortLabel: 'Plenitude IPO',
+                publisher: 'Plenitude Connect',
+                kind: 'plenitude',
+                cadence: CADENCE_TYPES.LIVE,
+                exchangeSessionSensitive: true,
+                frameHeight: 380,
+                frameTitle: 'India IPO & SME Public Issues from Plenitude Connect',
+                disclaimer: 'Free live IPO watch widget (requires Live Feeds on)',
+                instrument: {
+                  type: 'EVENT',
+                  instrumentId: 'EVENT:IPO',
+                  currency: 'INR',
+                  displayName: 'India IPO Desk',
+                },
+                buildUrl: (look) =>
+                  getPlenitudeWidgetUrl('ipo', {}, look, {
+                    type: 'EVENT',
+                    instrumentId: 'EVENT:IPO',
+                    currency: 'INR',
+                    displayName: 'India IPO Desk',
+                  }),
+              },
+              {
+                id: 'ipo-nse-issues',
+                label: 'NSE Public Issues Directory',
+                shortLabel: 'NSE IPOs',
+                publisher: 'NSE India',
+                kind: 'links',
+                cadence: CADENCE_TYPES.EOD,
+                description: 'Verify open mainboard and SME public issues directly on NSE.',
+                links: [{ label: 'NSE Current Public Issues', href: 'https://www.nseindia.com/market-data/all-upcoming-issues-ipo' }],
+              },
+              {
+                id: 'ipo-bse-issues',
+                label: 'BSE IPO & Offer Book',
+                shortLabel: 'BSE IPOs',
+                publisher: 'BSE India',
+                kind: 'links',
+                cadence: CADENCE_TYPES.EOD,
+                description: 'Verify live subscription status and BSE public issue book directly on BSE.',
+                links: [{ label: 'BSE Public Issues Portal', href: 'https://www.bseindia.com/publicissue.html' }],
+              },
+              {
+                id: 'ipo-sebi-drhp',
+                label: 'SEBI Offer Documents (DRHP / RHP)',
+                shortLabel: 'SEBI DRHP',
+                publisher: 'SEBI',
+                kind: 'links',
+                cadence: CADENCE_TYPES.LAST_TRADED,
+                description: 'Statutory draft red herring prospectuses and offer filings on SEBI.',
+                links: [{ label: 'SEBI Public Issues & Offer Documents', href: 'https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&sid=3&ssid=15&smid=10' }],
+              },
+            ]}
+          />
+          <section className="events-view-section" aria-labelledby="view-heading-ipo">
           <div className="events-section-header">
             <div>
               <h3 id="view-heading-ipo" className="events-section-title">Official Exchange Public Issue Desks</h3>
@@ -111,33 +179,26 @@ export function IpoEventsPanel({ onNavigateWorkspace = null, now = null }) {
           </div>
 
           {/* Primary Market & Exchange Issue Gateway */}
-          <div className="statutory-gateway-card" style={{
-            background: 'var(--market-bg-secondary, #1e293b)',
-            border: '1px solid var(--market-border, #334155)',
-            borderRadius: '8px',
-            padding: '20px',
-            marginBottom: '24px'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+          <div className="statutory-gateway-card">
+            <div className="statutory-gateway-card__head">
               <div>
-                <h4 style={{ fontSize: '1.05rem', fontWeight: 600, color: 'var(--market-text-primary, #f8fafc)', margin: 0 }}>
+                <h4 className="statutory-gateway-card__title">
                   Primary Market &amp; Exchange Issue Gateway
                 </h4>
-                <p style={{ fontSize: '0.825rem', color: 'var(--market-text-muted, #94a3b8)', margin: '4px 0 0 0' }}>
+                <p className="statutory-gateway-card__desc">
                   Open the official exchange desk for current issues, subscription status, and price bands.
                 </p>
               </div>
-              <span className="portfolio-badge badge-tentative">
-                Unverified
+              <span className="portfolio-badge badge-source">
+                Statutory Portals
               </span>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px', marginTop: '16px' }}>
+            <div className="statutory-gateway-grid">
               <a
                 href="https://www.nseindia.com/market-data/all-upcoming-issues-ipo"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="portal-action-btn"
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: '#0f172a', border: '1px solid #334155', borderRadius: '6px', color: '#38bdf8', textDecoration: 'none', fontWeight: 500 }}
+                className="statutory-gateway-link"
               >
                 <span>NSE Current &amp; Upcoming Issues</span>
                 <span>↗</span>
@@ -146,8 +207,7 @@ export function IpoEventsPanel({ onNavigateWorkspace = null, now = null }) {
                 href="https://www.bseindia.com/markets/PublicIssues/IPOIssues_new.aspx"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="portal-action-btn"
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: '#0f172a', border: '1px solid #334155', borderRadius: '6px', color: '#38bdf8', textDecoration: 'none', fontWeight: 500 }}
+                className="statutory-gateway-link"
               >
                 <span>BSE Public Issues Register</span>
                 <span>↗</span>
@@ -156,8 +216,7 @@ export function IpoEventsPanel({ onNavigateWorkspace = null, now = null }) {
                 href="https://www.sebi.gov.in/sebiweb/home/HomeAction.do?doListing=yes&amp;sid=3&amp;ssid=15&amp;smid=10"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="portal-action-btn"
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: '#0f172a', border: '1px solid #334155', borderRadius: '6px', color: '#38bdf8', textDecoration: 'none', fontWeight: 500 }}
+                className="statutory-gateway-link"
               >
                 <span>SEBI Draft Offer Documents</span>
                 <span>↗</span>
@@ -216,6 +275,7 @@ export function IpoEventsPanel({ onNavigateWorkspace = null, now = null }) {
             </p>
           </div>
         </section>
+        </>
       )}
 
       {/* TAB 2: MUTUAL FUND NFOS */}
@@ -301,10 +361,75 @@ export function IpoEventsPanel({ onNavigateWorkspace = null, now = null }) {
         <section className="events-view-section" aria-labelledby="view-heading-cal">
           <div className="events-section-header">
             <div>
-              <h3 id="view-heading-cal" className="events-section-title">Market &amp; Economic Calendar</h3>
+              <div className="nw-deck__title-row">
+                <h3 id="view-heading-cal" className="events-section-title">Market &amp; Economic Calendar</h3>
+                <ObservationCadenceBadge cadence={CADENCE_TYPES.EOD} compact sourceLabel="Verified & Results" />
+              </div>
               <span className="events-section-desc">RBI Monetary Policy Committee meetings, statutory trading holidays, and corporate earnings windows</span>
             </div>
           </div>
+
+          <MultiTierDeck
+            title="Results This Week & Market Calendar"
+            subtitle="Plenitude Live Quarterly Results → Verified RBI/SEBI Schedule → NSE & BSE Announcements"
+            compact
+            tiers={[
+              {
+                id: 'calendar-plenitude-results',
+                sourceId: 'plenitude-nse-indices',
+                label: 'Plenitude Results This Week',
+                shortLabel: 'Live Results',
+                publisher: 'Plenitude Connect',
+                kind: 'plenitude',
+                cadence: CADENCE_TYPES.LIVE,
+                exchangeSessionSensitive: true,
+                frameHeight: 360,
+                frameTitle: 'India Quarterly Corporate Results from Plenitude Connect',
+                disclaimer: 'Free live earnings & results feed (requires Live Feeds on)',
+                instrument: {
+                  type: 'EVENT',
+                  instrumentId: 'EVENT:RESULTS',
+                  currency: 'INR',
+                  displayName: 'Corporate Results Calendar',
+                },
+                buildUrl: (look) =>
+                  getPlenitudeWidgetUrl('results', {}, look, {
+                    type: 'EVENT',
+                    instrumentId: 'EVENT:RESULTS',
+                    currency: 'INR',
+                    displayName: 'Corporate Results Calendar',
+                  }),
+              },
+              {
+                id: 'calendar-nw7-events',
+                label: 'NWv7 Verified Event Schedule',
+                shortLabel: 'Confirmed Dates',
+                publisher: 'RBI, SEBI & NSE Releases',
+                kind: 'custom',
+                cadence: CADENCE_TYPES.EOD,
+                render: () => (
+                  <div className="nw-deck__links-panel">
+                    <p className="nw-deck__note">
+                      Official policy meetings, SEBI consultation deadlines, and exchange settlements are listed in the timeline below.
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                id: 'calendar-bse-nse-filings',
+                label: 'NSE & BSE Corporate Announcements',
+                shortLabel: 'NSE / BSE Filings',
+                publisher: 'NSE & BSE India',
+                kind: 'links',
+                cadence: CADENCE_TYPES.LAST_TRADED,
+                description: 'Verify board meeting dates and audited financial results on exchange portals.',
+                links: [
+                  { label: 'NSE Corporate Filings', href: 'https://www.nseindia.com/companies-listing/corporate-filings-announcements' },
+                  { label: 'BSE Corporate Announcements', href: 'https://www.bseindia.com/corporates/ann.html' },
+                ],
+              },
+            ]}
+          />
 
           <EventTimeline
             events={state.events}

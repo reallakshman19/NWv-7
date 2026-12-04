@@ -1,6 +1,9 @@
 import { createPriceRefreshCoordinator } from './priceRefreshCoordinator.js';
 import { canonicalFundCode } from '../contracts/instrumentIdentity.js';
-import { ALL_RATES_TODAY_FX_SOURCE_ID, ECB_FX_SOURCE_ID } from '../registry/sourceRegistry.js';
+import {
+  ALL_RATES_TODAY_FX_SOURCE_ID, CURRENCY_API_JSDELIVR_SOURCE_ID, CURRENCY_API_PAGES_SOURCE_ID,
+  ECB_FX_SOURCE_ID, GOLD_API_SOURCE_ID
+} from '../registry/sourceRegistry.js';
 
 async function acquireWithCancellation(acquire, signal) {
   signal.throwIfAborted();
@@ -50,19 +53,28 @@ export async function acquireQualifiedReference(request, acquire, { signal, proj
 
 export function projectReferenceObservation(request, payload, value) {
   const instrumentId = request.instrument.instrumentId;
+  const fxSources = [
+    'frankfurter', ECB_FX_SOURCE_ID, ALL_RATES_TODAY_FX_SOURCE_ID,
+    CURRENCY_API_PAGES_SOURCE_ID, CURRENCY_API_JSDELIVR_SOURCE_ID
+  ];
   const identityMatches = request.sourceId === 'mfapi'
     ? instrumentId === 'FUND:' + canonicalFundCode(payload?.schemeCode)
-    : ['frankfurter', ECB_FX_SOURCE_ID, ALL_RATES_TODAY_FX_SOURCE_ID].includes(request.sourceId) &&
-      instrumentId === 'FX:' + payload?.base + '/' + payload?.quote;
+    : request.sourceId === GOLD_API_SOURCE_ID
+      ? instrumentId === 'COMMODITY:' + String(payload?.symbol || '').toUpperCase() + '/' + String(payload?.currency || '').toUpperCase()
+      : fxSources.includes(request.sourceId) && instrumentId === 'FX:' + payload?.base + '/' + payload?.quote;
   if (!identityMatches) throw new Error('REFERENCE_IDENTITY_MISMATCH');
   const receipt = payload?.receipt;
-  const id = JSON.stringify([request.sourceId,request.instrument.instrumentId,payload?.date]);
+  const observedAt = request.sourceId === GOLD_API_SOURCE_ID ? payload?.collectedAt : payload?.date;
+  const tradingDate = request.sourceId === GOLD_API_SOURCE_ID
+    ? (typeof observedAt === 'string' ? observedAt.slice(0, 10) : null)
+    : payload?.date;
+  const id = JSON.stringify([request.sourceId, request.instrument.instrumentId, observedAt]);
   return {
-    observation:{
-      instrumentId:request.instrument.instrumentId, sourceId:request.sourceId,
-      currency:request.instrument.currency, kind:request.kind, receiptId:id,
-      value, observedAt:payload?.date, tradingDate:payload?.date, validity:'VALID'
+    observation: {
+      instrumentId: request.instrument.instrumentId, sourceId: request.sourceId,
+      currency: request.instrument.currency, kind: request.kind, receiptId: id,
+      value, observedAt, tradingDate, validity: 'VALID'
     },
-    receiptRecord:{id,receipt}
+    receiptRecord: { id, receipt }
   };
 }

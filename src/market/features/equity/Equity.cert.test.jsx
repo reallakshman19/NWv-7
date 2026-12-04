@@ -49,22 +49,27 @@ describe('WP-03 Equity Research & Watchlist Certification (WP03-T01 .. WP03-T18)
   });
 
   it('offers an explicit BSE reference for a curated equity and removes it on selection change', () => {
+    localStorage.setItem('nw7.market.live-embeds.v1', 'true');
     const store = createWatchlistStore({ storage: window.localStorage });
     store.addKey('NSE:RELIANCE');
     store.addKey('NSE:TCS');
     store.addKey('NSE:SBIN');
     const { container } = render(<EquityResearchPanel store={store} />);
-    expect(container.querySelector('iframe')).toBeNull();
+    const tvFrames = () => container.querySelectorAll('iframe[src^="data:text/html"]');
+    expect(tvFrames()).toHaveLength(0);
+    expect(container.querySelector('iframe[title*="RELIANCE Live Stock Panel"]')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Load BSE:RELIANCE price' }));
     // Inspect the selected symbol in the wrapper without loading the provider.
-    const wrapperSrc = container.querySelector('iframe').getAttribute('src');
+    expect(tvFrames()).toHaveLength(1);
+    const wrapperSrc = tvFrames()[0].getAttribute('src');
     expect(decodeURIComponent(wrapperSrc.split(',')[1])).toContain('BSE:RELIANCE');
     fireEvent.click(screen.getByRole('button', { name: /Select TCS for research detail/i }));
-    expect(container.querySelector('iframe')).toBeNull();
+    expect(tvFrames()).toHaveLength(0);
+    expect(container.querySelector('iframe[title*="TCS Live Stock Panel"]')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Load BSE:TCS price' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Select SBIN for research detail/i }));
     expect(screen.queryByRole('button', { name: /Load BSE:/i })).toBeNull();
-    expect(container.querySelector('iframe')).toBeNull();
+    expect(tvFrames()).toHaveLength(0);
   });
 
   // --------------------------------------------------------------------------
@@ -377,5 +382,70 @@ describe('WP-03 Equity Research & Watchlist Certification (WP03-T01 .. WP03-T18)
 
     expect(c1).toBeTruthy();
     expect(c2).toBeTruthy();
+  });
+
+  // --------------------------------------------------------------------------
+  // WP03-T19: Autocomplete suggestions on #custom-symbol-input
+  // --------------------------------------------------------------------------
+  it('WP03-T19: shows curated NSE suggestions and custom ticker option while typing in #custom-symbol-input', () => {
+    const store = createWatchlistStore({ storage: window.localStorage });
+    render(<EquityResearchPanel store={store} />);
+
+    const input = screen.getByPlaceholderText(/Add NSE symbol/i);
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'tata' } });
+
+    const listbox = screen.getByRole('listbox', { name: /Matching NSE stocks/i });
+    expect(listbox.textContent).toContain('TCS');
+    expect(listbox.textContent).toContain('Tata Consultancy Services Limited');
+    expect(listbox.textContent).toContain('TATA');
+
+    // One-click select curated TCS suggestion
+    fireEvent.mouseDown(screen.getByRole('option', { name: /TCS/i }));
+    expect(store.getState().keys).toContain('NSE:TCS');
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  // --------------------------------------------------------------------------
+  // WP03-T20: Detail panel equity dropdown selects any tracked or custom stock
+  // --------------------------------------------------------------------------
+  it('WP03-T20: selects tracked and custom NSE equities directly from the detail dropdown', () => {
+    const store = createWatchlistStore({ storage: window.localStorage });
+    render(<EquityResearchPanel store={store} />);
+
+    // Trigger shows currently selected symbol RELIANCE with exact textContent
+    const trigger = screen.getByRole('button', { name: /Selected equity RELIANCE/i });
+    expect(trigger.textContent).toBe('RELIANCE');
+    fireEvent.click(trigger);
+
+    const pickerInput = screen.getByPlaceholderText(/Search tracked\/saved or type any NSE symbol/i);
+    const listbox = screen.getByRole('listbox', { name: /Equity selector options/i });
+    expect(listbox.textContent).toContain('Infosys Limited');
+
+    // Filter to INFY and select without adding to watchlist
+    fireEvent.change(pickerInput, { target: { value: 'infosys' } });
+    fireEvent.mouseDown(screen.getByRole('option', { name: /INFY/i }));
+
+    expect(screen.getByRole('button', { name: /Selected equity INFY/i }).textContent).toBe('INFY');
+    expect(screen.getAllByText('Infosys Limited').length).toBeGreaterThan(0);
+    expect(store.getState().keys).toEqual([]);
+
+    // Open again and inspect an unlisted custom NSE ticker (e.g. ZOMATO) via Enter
+    fireEvent.click(screen.getByRole('button', { name: /Selected equity INFY/i }));
+    fireEvent.change(
+      screen.getByPlaceholderText(/Search tracked\/saved or type any NSE symbol/i),
+      { target: { value: 'zomato' } }
+    );
+    fireEvent.keyDown(
+      screen.getByPlaceholderText(/Search tracked\/saved or type any NSE symbol/i),
+      { key: 'Enter' }
+    );
+
+    expect(screen.getByRole('button', { name: /Selected equity ZOMATO/i }).textContent).toBe('ZOMATO');
+    expect(screen.getAllByText(/User-entered NSE symbol — listing not verified/i).length).toBeGreaterThan(0);
+
+    // Optional one-click watch from the detail header adds ZOMATO
+    fireEvent.click(screen.getByRole('button', { name: /Save ZOMATO to watchlist/i }));
+    expect(store.getState().keys).toContain('NSE:ZOMATO');
   });
 });

@@ -4,6 +4,7 @@
  * explicitly supplied through the legacy NSE migration helper.
  */
 const EXCHANGES = Object.freeze(['NSE','BSE']);
+const PORTFOLIO_NAMESPACES = Object.freeze(['NSE','BSE','FUND']);
 const SYMBOL = /^[A-Z0-9][A-Z0-9&-]{0,19}$/;
 const FUND_CODE = /^\d{3,8}$/;
 export function canonicalInstrumentKey(exchange, symbol) {
@@ -20,6 +21,27 @@ export function parseInstrumentKey(value) {
   if (!key) return null;
   const [exchange,symbol] = key.split(':');
   return Object.freeze({key,exchange,symbol});
+}
+export function canonicalPortfolioInstrumentKey(namespace, symbol) {
+  if (typeof namespace !== 'string' || typeof symbol !== 'string') return null;
+  const rawNs = namespace.trim().toUpperCase();
+  const ns = rawNs === 'AMFI' ? 'FUND' : rawNs;
+  if (!PORTFOLIO_NAMESPACES.includes(ns)) return null;
+  if (ns === 'FUND') {
+    const code = canonicalFundCode(symbol.trim());
+    return code ? `FUND:${code}` : null;
+  }
+  return canonicalInstrumentKey(ns, symbol);
+}
+export function parsePortfolioInstrumentKey(value) {
+  if (typeof value !== 'string' || value !== value.trim()) return null;
+  const parts = value.split(':');
+  if (parts.length !== 2) return null;
+  const key = canonicalPortfolioInstrumentKey(parts[0], parts[1]);
+  if (!key) return null;
+  const [exchange, symbol] = key.split(':');
+  const type = exchange === 'FUND' ? 'FUND' : 'EQUITY';
+  return Object.freeze({ key, exchange, symbol, type });
 }
 export function canonicalNseLegacySymbol(value) {
   if (typeof value !== 'string') return null;

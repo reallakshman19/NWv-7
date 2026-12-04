@@ -209,6 +209,63 @@
   gap: 0.5rem;
 }
 
+.market-equity-add-form__autocomplete {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.market-equity-suggestions {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--market-border-color, #334155);
+  border-radius: 6px;
+  background-color: var(--market-bg-primary, #0f172a);
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.market-equity-suggestion-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 5px;
+  cursor: pointer;
+  color: var(--market-text-primary, #f8fafc);
+  overflow-wrap: anywhere;
+}
+
+.market-equity-suggestion-item:hover,
+.market-equity-suggestion-item.is-highlighted {
+  background-color: rgba(56, 189, 248, 0.14);
+}
+
+.market-equity-suggestion-item__main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.market-equity-suggestion-item__name {
+  font-size: 0.75rem;
+  color: var(--market-text-secondary, #94a3b8);
+}
+
+.market-equity-suggestion-item__action {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--market-accent-primary, #38bdf8);
+  white-space: nowrap;
+}
+
 .market-equity-input {
   flex-grow: 1;
   padding: 0.5rem 0.75rem;
@@ -322,11 +379,137 @@
   align-items: flex-start;
 }
 
+.market-equity-detail__header-body {
+  width: 100%;
+  min-width: 0;
+}
+
+.market-equity-detail__picker {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.market-equity-detail__eyebrow-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.market-equity-detail__heading {
+  margin: 0.35rem 0 0;
+}
+
 .market-equity-detail__title {
   margin: 0.25rem 0 0;
   font-size: 1.5rem;
   font-weight: 800;
   color: var(--market-text-primary, #f8fafc);
+}
+
+.market-equity-detail__selector {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.28rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--market-border-color, #334155);
+  background-color: var(--market-bg-primary, #0f172a);
+  color: var(--market-text-primary, #f8fafc);
+  font-family: inherit;
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+  max-width: 100%;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.market-equity-detail__selector:hover,
+.market-equity-detail__selector:focus-visible {
+  border-color: var(--market-accent-primary, #38bdf8);
+  outline: none;
+}
+
+.market-equity-detail__caret {
+  flex-shrink: 0;
+  opacity: 0.85;
+  transition: transform 0.15s ease;
+}
+
+.market-equity-detail__caret.is-open {
+  transform: rotate(180deg);
+}
+
+.market-equity-detail__dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  width: min(420px, 100%);
+  background-color: var(--market-bg-secondary, #1e293b);
+  border: 1px solid var(--market-border-color, #334155);
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.market-equity-detail__dropdown-search {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--market-border-color, #334155);
+  display: flex;
+}
+
+.market-equity-detail__dropdown-search .market-equity-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.market-equity-detail__options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.market-equity-detail__option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  cursor: pointer;
+  border-bottom: 1px solid var(--market-border-color, #334155);
+}
+
+.market-equity-detail__option:last-child {
+  border-bottom: none;
+}
+
+.market-equity-detail__option:hover,
+.market-equity-detail__option.is-highlighted {
+  background-color: rgba(56, 189, 248, 0.12);
+}
+
+.market-equity-detail__option.is-current {
+  background-color: rgba(56, 189, 248, 0.18);
+}
+
+.market-equity-detail__option-meta {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--market-accent-primary, #38bdf8);
+  white-space: nowrap;
+}
+
+.market-equity-detail__option-empty {
+  padding: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--market-text-secondary, #94a3b8);
 }
 
 .market-equity-detail__name {

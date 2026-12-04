@@ -9,6 +9,67 @@ const index = { instrumentId:'INDEX:BSE:SENSEX', type:'INDEX', currency:'INR', d
 const nav = { sourceId:'mfapi', action:'BROWSER_FETCH', instrument:fund, kind:'NAV', url:'https://api.mfapi.in/mf/125497/latest' };
 
 describe('MP03 price source preflight', () => {
+  it('allows only the two exact NSE instruments in the fixed, hosted reference embed', () => {
+    const url = 'https://www.plenitude.co.in/embed/indices?list=nifty-50%2Cnifty-bank';
+    const req = { sourceId:'plenitude-nse-indices', action:'EMBED', kind:'HOSTED_VIEW', url };
+    const instrument = instrumentId => ({instrumentId, type:'INDEX', currency:'INR', displayName:'Test index'});
+    expect(checkPriceSourceRequest({...req, instrument:instrument('INDEX:NSE:NIFTY50')}).allowed).toBe(true);
+    expect(checkPriceSourceRequest({...req, instrument:instrument('INDEX:NSE:BANKNIFTY')}).allowed).toBe(true);
+    expect(checkPriceSourceRequest({...req, instrument:instrument('INDEX:BSE:BSE500')}).allowed).toBe(false);
+    expect(checkPriceSourceRequest({...req, action:'BROWSER_FETCH', instrument:instrument('INDEX:NSE:NIFTY50')}).allowed).toBe(false);
+    expect(checkPriceSourceRequest({...req, url:url + '&theme=dark&density=compact', instrument:instrument('INDEX:NSE:NIFTY50')}).allowed).toBe(true);
+    expect(checkPriceSourceRequest({...req, url:url + '&unexpected=1', instrument:instrument('INDEX:NSE:NIFTY50')}).allowed).toBe(false);
+    expect(checkPriceSourceRequest({...req, instrument:instrument('INDEX:NSE:NIFTY50'), url:'https://www.plenitude.co.in/embed/unknown'}).allowed).toBe(false);
+  });
+
+  it('permits qualified free/open fallback sources (Currency API, Gold API, GoldPrice.dev, BSE equity)', () => {
+    expect(checkPriceSourceRequest({
+      sourceId: 'currency-api-pages',
+      action: 'BROWSER_FETCH',
+      kind: 'FX_REFERENCE',
+      instrument: fx,
+      url: 'https://latest.currency-api.pages.dev/v1/currencies/omr.json',
+    })).toEqual({ allowed: true, state: 'ALLOWED_TO_ATTEMPT', reasonCode: null });
+
+    expect(checkPriceSourceRequest({
+      sourceId: 'currency-api-jsdelivr',
+      action: 'BROWSER_FETCH',
+      kind: 'FX_REFERENCE',
+      instrument: fx,
+      url: 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/omr.json',
+    })).toEqual({ allowed: true, state: 'ALLOWED_TO_ATTEMPT', reasonCode: null });
+
+    expect(checkPriceSourceRequest({
+      sourceId: 'gold-api',
+      action: 'BROWSER_FETCH',
+      kind: 'SPOT_QUOTE',
+      instrument: { instrumentId: 'COMMODITY:XAU/USD', type: 'COMMODITY', currency: 'USD', displayName: 'Gold' },
+      url: 'https://api.gold-api.com/price/XAU',
+    })).toEqual({ allowed: true, state: 'ALLOWED_TO_ATTEMPT', reasonCode: null });
+
+    expect(checkPriceSourceRequest({
+      sourceId: 'tradingview-bse',
+      action: 'EMBED',
+      kind: 'HOSTED_VIEW',
+      instrument: { instrumentId: 'EQUITY:BSE:RELIANCE', type: 'EQUITY', currency: 'INR', displayName: 'Reliance' },
+      url: 'https://s3.tradingview.com/external-embedding/embed-widget-symbol-info.js',
+    })).toEqual({ allowed: true, state: 'ALLOWED_TO_ATTEMPT', reasonCode: null });
+  });
+
+  it('restores only the existing four TradingView INR display pairs', () => {
+    const request = {
+      sourceId: 'tradingview-fx', action: 'EMBED', kind: 'HOSTED_VIEW',
+      url: 'https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js',
+    };
+    for (const base of ['OMR', 'USD', 'EUR', 'GBP']) {
+      expect(checkPriceSourceRequest({ ...request, instrument: { ...fx, instrumentId: `FX:${base}/INR` } }).allowed).toBe(true);
+    }
+    expect(checkPriceSourceRequest({ ...request, instrument: { ...fx, instrumentId: 'FX:JPY/INR' } }).allowed).toBe(false);
+    expect(checkPriceSourceRequest({ ...request, instrument: fx, action: 'BROWSER_FETCH' }).allowed).toBe(false);
+    expect(checkPriceSourceRequest({ ...request, instrument: fx, url: 'https://s3.tradingview.com/other.js' }).allowed).toBe(false);
+    expect(checkPriceSourceRequest({ ...request, instrument: fx, sourceId: 'tradingview-bse' }).allowed).toBe(false);
+  });
+
   it.each([
     nav,
     { sourceId:'frankfurter', action:'BROWSER_FETCH', instrument:fx, kind:'FX_REFERENCE', url:'https://api.frankfurter.dev/v2/rate/OMR/INR' },

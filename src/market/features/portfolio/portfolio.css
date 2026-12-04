@@ -355,6 +355,17 @@
   border: 1px solid #30363d;
 }
 
+.instrument-key-badge--btn {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+.instrument-key-badge--btn:hover {
+  border-color: #58a6ff;
+  color: #58a6ff;
+}
+
 .closed-badge {
   font-size: 0.7rem;
   background: #30363d;
@@ -436,8 +447,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 2200;
   padding: 1rem;
+  overflow-y: auto;
 }
 
 .portfolio-modal {
@@ -446,10 +458,39 @@
   border-radius: 10px;
   width: 100%;
   max-width: 520px;
+  max-height: calc(100dvh - 32px);
   box-shadow: 0 16px 32px rgba(0, 0, 0, 0.5);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-y: auto;
+}
+
+@media (max-width: 767px) {
+  .portfolio-modal-overlay {
+    align-items: flex-start;
+    padding: 0.75rem 0.75rem 84px;
+  }
+
+  .portfolio-modal {
+    max-height: calc(100dvh - 96px);
+  }
+
+  .portfolio-form-row {
+    flex-direction: column;
+  }
+
+  .portfolio-form-row.three-col {
+    grid-template-columns: 1fr;
+  }
+
+  .portfolio-modal-footer {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .portfolio-modal-footer .portfolio-btn {
+    white-space: nowrap;
+  }
 }
 
 .portfolio-modal-header {
@@ -715,3 +756,178 @@
 .cash-plan input[aria-invalid="true"] { border-color: var(--danger-color, #d65f5f); }
 .cash-plan small { display: block; max-width: 12rem; white-space: normal; }
 .cash-plan__scroll { max-width: 100%; overflow-x: auto; }
+
+/* Asset class badges, allocation strip, and demo helpers */
+.portfolio-allocation-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.75rem;
+}
+
+.portfolio-allocation-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-default, #30363d);
+  background: var(--color-bg-card, #161b22);
+}
+
+.portfolio-allocation-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.portfolio-allocation-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  font-size: 0.8rem;
+  color: var(--color-text-muted, #8b949e);
+}
+
+.portfolio-allocation-stats strong {
+  color: var(--color-text-primary, #e6edf3);
+}
+
+.portfolio-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.portfolio-asset-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.portfolio-asset-pill--equity {
+  background: rgba(56, 139, 253, 0.14);
+  color: #58a6ff;
+  border: 1px solid rgba(56, 139, 253, 0.3);
+}
+
+.portfolio-asset-pill--fund {
+  background: rgba(163, 113, 247, 0.14);
+  color: #c297ff;
+  border: 1px solid rgba(163, 113, 247, 0.3);
+}
+
+.portfolio-instrument-sub {
+  font-size: 0.74rem;
+  color: var(--color-text-muted, #8b949e);
+}
+
+.portfolio-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+:root[data-theme="light"] .portfolio-workspace {
+  background-color: #f6f8fa;
+  color: #1f2328;
+}
+
+:root[data-theme="light"] .portfolio-header,
+:root[data-theme="light"] .portfolio-tabs-bar {
+  border-bottom-color: #d0d7de;
+}
+
+:root[data-theme="light"] .portfolio-updated-meta,
+:root[data-theme="light"] .metric-title,
+:root[data-theme="light"] .metric-subtext,
+:root[data-theme="light"] .portfolio-allocation-stats,
+:root[data-theme="light"] .portfolio-instrument-sub,
+:root[data-theme="light"] .portfolio-table th,
+:root[data-theme="light"] .mark-date,
+:root[data-theme="light"] .toolbar-count,
+:root[data-theme="light"] .text-muted {
+  color: #57606a;
+}
+
+:root[data-theme="light"] .portfolio-allocation-card,
+:root[data-theme="light"] .portfolio-table-container,
+:root[data-theme="light"] .portfolio-summary-card,
+:root[data-theme="light"] .portfolio-metric-card,
+:root[data-theme="light"] .portfolio-select-dropdown {
+  background-color: #ffffff;
+  border-color: #d0d7de;
+  color: #1f2328;
+}
+
+:root[data-theme="light"] .portfolio-table th {
+  background-color: #f6f8fa;
+  border-bottom-color: #d0d7de;
+}
+
+:root[data-theme="light"] .portfolio-table td {
+  border-bottom-color: #eaeef2;
+  color: #1f2328;
+}
+
+:root[data-theme="light"] .portfolio-allocation-stats strong,
+:root[data-theme="light"] .portfolio-empty-state h4 {
+  color: #1f2328;
+}
+
+:root[data-theme="light"] .portfolio-btn-secondary {
+  background-color: #ffffff;
+  color: #1f2328;
+  border-color: #d0d7de;
+}
+
+:root[data-theme="light"] .portfolio-btn-secondary:hover:not(:disabled) {
+  background-color: #f3f4f6;
+  color: #1f2328;
+}
+
+:root[data-theme="light"] .portfolio-tab-btn {
+  color: #57606a;
+}
+
+:root[data-theme="light"] .portfolio-tab-btn.active {
+  color: #0969da;
+  border-bottom-color: #0969da;
+}
+
+:root[data-theme="light"] .instrument-key-badge {
+  background-color: #eef2f6;
+  border-color: #d0d7de;
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .closed-badge {
+  background-color: #eaeef2;
+  color: #57606a;
+}
+
+:root[data-theme="light"] .portfolio-empty-state {
+  background-color: #ffffff;
+  border-color: #d0d7de;
+  color: #57606a;
+}
+
+:root[data-theme="light"] .portfolio-asset-pill--equity {
+  background: rgba(9, 105, 218, 0.1);
+  color: #0969da;
+  border-color: rgba(9, 105, 218, 0.25);
+}
+
+:root[data-theme="light"] .portfolio-asset-pill--fund {
+  background: rgba(130, 80, 223, 0.1);
+  color: #6639ba;
+  border-color: rgba(130, 80, 223, 0.25);
+}

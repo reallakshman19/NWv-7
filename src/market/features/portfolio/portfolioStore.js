@@ -8,6 +8,7 @@
  */
 
 import { useSyncExternalStore } from 'react';
+import { DEMO_PORTFOLIO_ID, isDemoSamplePortfolio } from './demoSamplePortfolio.js';
 import { MARKET_R21_STORAGE_KEYS } from '../../contracts/storagePolicy.js';
 import { validateTransactionInputs, validateManualPriceMark, replayPortfolio, sortTransactions } from './portfolioAccounting.js';
 
@@ -511,6 +512,7 @@ class PortfolioStore {
       validatedPortfolios.push({
         id: p.id || `p_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
         name: p.name,
+        ...(isDemoSamplePortfolio(p) ? { purpose: DEMO_PORTFOLIO_ID } : {}),
         createdAt: p.createdAt || new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         transactions: sortTransactions(validTxList),

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MarketProviderBoard } from './MarketProviderBoard.jsx';
+import { liveFeedsStore } from '../../services/liveFeedsPreference.js';
 
 const policy = vi.hoisted(() => ({ allow:vi.fn() }));
 vi.mock('../indices/headlineIndexResolution.js', async importOriginal => ({
@@ -26,6 +27,17 @@ describe('MP04 provider board preflight integration', () => {
     fireEvent.load(frame);
     expect(screen.getByText(/quote rendering is unverified/i)).toBeTruthy();
   });
+  it('detaches an already opened board when Live Feeds is turned off', () => {
+    policy.allow.mockReturnValue(true);
+    const { container } = render(<MarketProviderBoard />);
+    fireEvent.click(screen.getByRole('button', { name: 'Load BSE indices prices' }));
+    const frame = container.querySelector('iframe');
+    expect(frame).toBeTruthy();
+    act(() => { liveFeedsStore.setEnabled(false); });
+    expect(frame.isConnected).toBe(false);
+    expect(screen.getByRole('button', { name: 'Load BSE indices prices' })).toBeTruthy();
+  });
+
   it('does not load an iframe if every index is denied', () => {
     policy.allow.mockReturnValue(false);
     const { container } = render(<MarketProviderBoard group="indices" />);

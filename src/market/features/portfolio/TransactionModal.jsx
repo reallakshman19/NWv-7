@@ -4,20 +4,20 @@
  */
 
 import React, { useState } from 'react';
-import { parseInstrumentKey } from '../../contracts/instrumentIdentity.js';
+import { parsePortfolioInstrumentKey } from '../../contracts/instrumentIdentity.js';
 
 function TransactionDialog({ onClose, onSave, initialData = null }) {
   const [type, setType] = useState(() => initialData?.type || 'BUY');
   const [exchange, setExchange] = useState(() => {
     if (initialData?.instrumentKey) {
-      const parsed = parseInstrumentKey(initialData.instrumentKey);
+      const parsed = parsePortfolioInstrumentKey(initialData.instrumentKey);
       if (parsed) return parsed.exchange;
     }
     return initialData?.exchange || 'NSE';
   });
   const [symbol, setSymbol] = useState(() => {
     if (initialData?.instrumentKey) {
-      const parsed = parseInstrumentKey(initialData.instrumentKey);
+      const parsed = parsePortfolioInstrumentKey(initialData.instrumentKey);
       if (parsed) return parsed.symbol;
     }
     return initialData?.symbol || '';
@@ -31,6 +31,7 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
   const [errors, setErrors] = useState([]);
 
   const isEdit = Boolean(initialData && initialData.id);
+  const isFund = exchange === 'FUND';
 
   // Compute live cash flow preview
   const q = Number(quantity);
@@ -116,7 +117,7 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
                 onClick={() => setType('BUY')}
                 aria-pressed={type === 'BUY'}
               >
-                BUY (Inflow of shares)
+                {isFund ? 'BUY (Inflow of units)' : 'BUY (Inflow of shares)'}
               </button>
               <button
                 type="button"
@@ -124,7 +125,7 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
                 onClick={() => setType('SELL')}
                 aria-pressed={type === 'SELL'}
               >
-                SELL (Outflow of shares)
+                {isFund ? 'SELL (Outflow of units)' : 'SELL (Outflow of shares)'}
               </button>
             </div>
           </div>
@@ -141,20 +142,21 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
                 value={exchange}
                 onChange={(e) => setExchange(e.target.value)}
               >
-                <option value="NSE">NSE</option>
-                <option value="BSE">BSE</option>
+                <option value="NSE">NSE (Equity)</option>
+                <option value="BSE">BSE (Equity)</option>
+                <option value="FUND">MF (AMFI Scheme)</option>
               </select>
             </div>
 
             <div className="portfolio-form-group portfolio-form-group-lg">
               <label htmlFor="tx-symbol" className="portfolio-form-label">
-                Symbol
+                {isFund ? 'AMFI Scheme Code (Symbol)' : 'Symbol'}
               </label>
               <input
                 id="tx-symbol"
                 type="text"
                 className="portfolio-input uppercase"
-                placeholder="e.g. INFY, TCS, RELIANCE"
+                placeholder={isFund ? 'e.g. 122639, 125497' : 'e.g. INFY, TCS, RELIANCE'}
                 value={symbol}
                 onChange={(e) => setSymbol(e.target.value.toUpperCase())}
                 required
@@ -199,15 +201,15 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
           <div className="portfolio-form-row three-col">
             <div className="portfolio-form-group">
               <label htmlFor="tx-quantity" className="portfolio-form-label">
-                Quantity (Shares)
+                {isFund ? 'Units (MF Quantity)' : 'Quantity (Shares)'}
               </label>
               <input
                 id="tx-quantity"
                 type="number"
-                min="1"
-                step="1"
+                min={isFund ? '0.0001' : '1'}
+                step={isFund ? '0.0001' : '1'}
                 className="portfolio-input"
-                placeholder="e.g. 10"
+                placeholder={isFund ? 'e.g. 125.4320' : 'e.g. 10'}
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
                 required

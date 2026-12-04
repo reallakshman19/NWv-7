@@ -1,7 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { FiRadio } from 'react-icons/fi';
 import { useMarketPageViewModel } from '../viewModels/useMarketPageViewModel.js';
 import { indexRegion } from '../services/marketQuotePolicy.js';
 import { canonicalIndexId, isSectorIndex, selectMarketIndexRows } from '../market/features/indices/marketIndexSelection.js';
+import {
+  getPlenitudeWidgetUrl,
+  HEADLINE_INDEX_CHART_URL,
+} from '../market/features/indices/headlineIndexResolution.js';
+import { MultiTierDeck } from '../market/components/MultiTierDeck.jsx';
+import { CADENCE_TYPES } from '../market/services/fallbackChain.js';
+import { useLiveFeedsPreference } from '../market/services/liveFeedsPreference.js';
 import { formatMarketTimestamp } from '../utils/marketSession.js';
 import { safeGetJson, safeSetJson } from '../data/safeStorage.js';
 import {
@@ -14,6 +22,9 @@ import { OPEN_SOURCE_REFERENCE_LINKS } from '../services/marketFreeOpenPolicy.js
 import { describeIndexObservation } from '../market/contracts/observationDisplay.js';
 import MarketToday from '../market/features/today/MarketToday.jsx';
 
+import { R21_MARKET_WORKSPACE_IDS } from '../market/registry/workspaceRegistry.js';
+import { parsePortfolioInstrumentKey } from '../market/contracts/instrumentIdentity.js';
+import { canonicalFundCode } from '../market/contracts/instrumentIdentity.js';
 // R2.1 Feature Modules
 import { MarketNav } from '../market/features/overview/MarketNav.jsx';
 import { GlobalIndexReferences, IndexSectorPanel, MarketProviderBoard } from '../market/features/providers/index.js';
@@ -21,6 +32,7 @@ import { CurrencyQuoteBoard } from '../market/features/overview/MarketOverviewQu
 import { EquityResearchPanel } from '../market/features/equity/index.js';
 import { PortfolioPanel } from '../market/features/portfolio/index.js';
 import { FundsPanel } from '../market/features/funds/index.js';
+import { fundStore } from '../market/features/funds/fundStore.js';
 import { CurrencyMacroPanel } from '../market/features/macro/index.js';
 import { macroStore } from '../market/features/macro/macroStore.js';
 import { AUTOMATIC_FX_REFERENCE_PAIRS } from '../market/features/macro/fxMath.js';
@@ -47,6 +59,7 @@ import '../market/features/macro/macro.css';
 import '../market/features/events/events.css';
 import '../market/features/lab/lab.css';
 import '../market/features/health/health.css';
+import '../market/components/marketBento.css';
 
 // useMarketTabViewModel is retained behind the existing page-scoped ViewModel alias.
 const WORKSPACE_IDS = MARKET_WORKSPACE_IDS;
@@ -200,10 +213,134 @@ function IndexWorkspace({ data, settings = {}, loading = false, onRefresh = null
       )}
 
       {regionAllowed && region === 'india' && (
-        <div className="market-workspace__indices-grid">
-          <IndexSectorPanel activeGroup={providerGroup} onSelectProviderGroup={setProviderGroup} />
-          <MarketProviderBoard group={providerGroup} onGroupChange={setProviderGroup} />
-        </div>
+        <>
+          <MultiTierDeck
+            title="India Indices & Sector Heatmaps"
+            subtitle="Primary live desk + 3 verified sources across NSE benchmarks, sectors, BSE EOD, and exchange portals."
+            tiers={[
+              {
+                id: 'india-plenitude-indices',
+                sourceId: 'plenitude-nse-indices',
+                label: 'Plenitude Live Indices',
+                shortLabel: 'Live Indices (8)',
+                publisher: 'Plenitude Connect',
+                kind: 'plenitude',
+                cadence: CADENCE_TYPES.LIVE,
+                exchangeSessionSensitive: true,
+                frameHeight: 360,
+                instrument: {
+                  type: 'INDEX',
+                  instrumentId: 'INDEX:NSE:NIFTY50',
+                  currency: 'INR',
+                  displayName: 'India Indices',
+                },
+                frameTitle: 'India Headline & Broad Market Indices from Plenitude Connect',
+                disclaimer: 'Free live India indices (requires Live Feeds on)',
+                buildUrl: (look) =>
+                  getPlenitudeWidgetUrl(
+                    'indices',
+                    {
+                      list: [
+                        'nifty-50',
+                        'nifty-bank',
+                        'bse-sensex',
+                        'nifty-midcap-150',
+                        'nifty-smallcap-250',
+                        'nifty-next-50',
+                        'india-vix',
+                        'nifty-it',
+                      ],
+                    },
+                    look
+                  ),
+              },
+              {
+                id: 'india-plenitude-sectors',
+                sourceId: 'plenitude-nse-indices',
+                label: 'Plenitude Sector Heatmap',
+                shortLabel: '12 Sectors Map',
+                publisher: 'Plenitude Connect',
+                kind: 'plenitude',
+                cadence: CADENCE_TYPES.LIVE,
+                exchangeSessionSensitive: true,
+                frameHeight: 380,
+                frameTitle: 'India Sector Performance Heatmap from Plenitude Connect',
+                disclaimer: '12-sector intraday heatmap',
+                instrument: {
+                  type: 'INDEX',
+                  instrumentId: 'INDEX:NSE:SECTORS',
+                  currency: 'INR',
+                  displayName: 'India Sectors',
+                },
+                buildUrl: (look) =>
+                  getPlenitudeWidgetUrl('sectors', {}, look, {
+                    type: 'INDEX',
+                    instrumentId: 'INDEX:NSE:SECTORS',
+                    currency: 'INR',
+                    displayName: 'India Sectors',
+                  }),
+              },
+              {
+                id: 'india-tv-bse',
+                sourceId: 'tradingview-bse',
+                label: 'TradingView BSE EOD',
+                shortLabel: 'BSE SENSEX EOD',
+                publisher: 'TradingView BSE',
+                kind: 'tradingview',
+                cadence: CADENCE_TYPES.EOD,
+                frameHeight: 340,
+                frameTitle: 'BSE SENSEX and BSE 500 from TradingView',
+                disclaimer: 'End-of-day BSE benchmark feed',
+                instrument: {
+                  type: 'INDEX',
+                  instrumentId: 'INDEX:BSE:SENSEX',
+                  currency: 'INR',
+                  displayName: 'BSE SENSEX & BSE 500',
+                },
+                scriptUrl: HEADLINE_INDEX_CHART_URL,
+                config: {
+                  width: '100%',
+                  height: 340,
+                  locale: 'en',
+                  showChart: true,
+                  showTabs: false,
+                  showSymbolLogo: false,
+                  tabs: [
+                    {
+                      title: 'BSE Benchmarks',
+                      symbols: [
+                        { s: 'BSE:SENSEX', d: 'SENSEX' },
+                        { s: 'BSE:BSE500', d: 'BSE 500' },
+                      ],
+                    },
+                  ],
+                },
+              },
+              {
+                id: 'india-official-links',
+                label: 'Official Exchange Portals',
+                shortLabel: 'NSE / BSE Official',
+                publisher: 'NSE & BSE India',
+                kind: 'links',
+                cadence: CADENCE_TYPES.LAST_TRADED,
+                description: 'Verify official closing and last-traded values directly on exchange portals.',
+                links: [
+                  { label: 'NSE Indices Live Watch', href: OPEN_SOURCE_REFERENCE_LINKS.nseIndices },
+                  { label: 'BSE Indices Directory', href: OPEN_SOURCE_REFERENCE_LINKS.bseIndices },
+                  { label: 'Plenitude Market Overview', href: 'https://www.plenitude.co.in/pages/tools/embed-widgets' },
+                ],
+              },
+            ]}
+            fallbackLinks={[
+              { label: 'NSE Indices', href: OPEN_SOURCE_REFERENCE_LINKS.nseIndices },
+              { label: 'BSE Indices', href: OPEN_SOURCE_REFERENCE_LINKS.bseIndices },
+            ]}
+          />
+          <div className="market-workspace__indices-grid">
+            <IndexSectorPanel activeGroup={providerGroup} onSelectProviderGroup={setProviderGroup} />
+            <MarketProviderBoard group={providerGroup} onGroupChange={setProviderGroup} />
+          </div>
+        </>
       )}
       {regionAllowed && region === 'global' && <GlobalIndexReferences omitIndexIds={rows.map(canonicalIndexId)} />}
     </section>
@@ -212,8 +349,13 @@ function IndexWorkspace({ data, settings = {}, loading = false, onRefresh = null
 
 function MarketDataStatus({ data, error, loading, sourceHealth, sessionState }) {
   const [expanded, setExpanded] = useState(false);
+  const { liveFeedsEnabled, toggleLiveFeeds } = useLiveFeedsPreference();
   const time = formatMarketTimestamp(data?.fetchedAt);
   const health = useSyncExternalStore(healthStore.subscribe, healthStore.getSnapshot);
+  const fundState = useSyncExternalStore(fundStore.subscribe, fundStore.getSnapshot, fundStore.getServerSnapshot);
+  const hydratedFundsCount = Object.values(fundState?.navByCode || {}).filter(
+    entry => Boolean(entry?.value?.nav > 0 || entry?.status === 'READY')
+  ).length;
 
   const quality = useMemo(() => {
     try {
@@ -224,7 +366,7 @@ function MarketDataStatus({ data, error, loading, sourceHealth, sessionState }) 
         dataCoverage: {
           indicesCount: data?.indices?.length || 0,
           moversCount: (data?.movers?.gainers?.length || 0) + (data?.movers?.losers?.length || 0),
-          fundsCount: 0,
+          fundsCount: hydratedFundsCount,
           currenciesCount: Number(Boolean(snap.sourceStates?.frankfurter?.providerAsOf ||
             snap.sourceStates?.['ecb-fx-reference']?.providerAsOf))
         }
@@ -232,13 +374,23 @@ function MarketDataStatus({ data, error, loading, sourceHealth, sessionState }) 
     } catch {
       return null;
     }
-  }, [data, sourceHealth, health]);
+  }, [data, sourceHealth, health, hydratedFundsCount]);
 
   return (
     <>
       <div className="market-workspace__status">
         <span>{sessionState?.label || 'Indicative session'}</span>
         {loading && <span role="status">Checking sources…</span>}
+        <button
+          type="button"
+          className="nw-live-toggle"
+          aria-pressed={liveFeedsEnabled}
+          onClick={toggleLiveFeeds}
+          title="Allow provider-hosted live widgets across Market subpages (saved locally)"
+        >
+          <FiRadio aria-hidden="true" />
+          <span>Live Feeds: {liveFeedsEnabled ? 'On' : 'Off'}</span>
+        </button>
         <button
           type="button"
           aria-expanded={expanded}
@@ -295,7 +447,12 @@ export default function MarketPage() {
 
   const [marketHash, setMarketHash] = useState(() => typeof window === 'undefined' ? '#/markets' : window.location.hash);
   const view = getMarketWorkspaceFromHash(marketHash);
-  const fxPair = new URLSearchParams(marketHash.split('?')[1]).get('pair') === 'USD/INR' ? 'USD/INR' : 'OMR/INR';
+  const routeParams = useMemo(() => {
+    const queryIndex = marketHash.indexOf('?');
+    return new URLSearchParams(queryIndex >= 0 ? marketHash.slice(queryIndex + 1).split('#')[0] : '');
+  }, [marketHash]);
+  const routeKey = routeParams.get('key');
+  const fxPair = routeParams.get('pair') === 'USD/INR' ? 'USD/INR' : 'OMR/INR';
   const [refreshResult, setRefreshResult] = useState('');
 
   useEffect(() => {
@@ -314,10 +471,18 @@ export default function MarketPage() {
     };
   }, []);
 
-  const changeView = useCallback((next) => {
+  const changeView = useCallback((next, options = {}) => {
     if (!WORKSPACE_IDS.includes(next)) return;
     const hash = window.location.hash;
-    const nextHash = withMarketWorkspaceHash(withoutMarketPreviewHash(hash), next);
+    let nextHash = withMarketWorkspaceHash(withoutMarketPreviewHash(hash), next);
+    const [baseRoute, queryPart = ''] = nextHash.split('?');
+    const params = new URLSearchParams(queryPart);
+    if (typeof options?.key === 'string' && options.key.trim()) {
+      params.set('key', options.key.trim());
+    } else {
+      params.delete('key');
+    }
+    nextHash = params.size ? `${baseRoute}?${params.toString()}` : baseRoute;
     if (window.location.hash !== nextHash) window.history.pushState(null, '', nextHash);
     setMarketHash(nextHash);
   }, []);
@@ -401,8 +566,9 @@ export default function MarketPage() {
             />
           ) : (
             <EquityResearchPanel
+              initialKey={routeKey?.startsWith('NSE:') ? routeKey : null}
               onNavigate={changeView}
-              onOpenHolding={() => changeView('portfolio')}
+              onOpenHolding={(key) => changeView('portfolio', key ? { key } : undefined)}
               onFindNews={() => changeView('ipo-events')}
             />
           )
@@ -410,6 +576,7 @@ export default function MarketPage() {
 
         {view === 'portfolio' && (
           <PortfolioPanel
+            initialKey={parsePortfolioInstrumentKey(routeKey)?.key || null}
             onNavigateWorkspace={changeView}
           />
         )}
@@ -418,7 +585,16 @@ export default function MarketPage() {
           <>
             {isFundsMocked
               ? <FundsWorkspace data={marketData || {}} settings={marketSettings} />
-              : <FundsPanel onNavigateWorkspace={changeView} />}
+              : (
+                <FundsPanel
+                  initialCode={
+                    routeKey
+                      ? canonicalFundCode(routeKey.startsWith('FUND:') ? routeKey.slice(5) : routeKey)
+                      : null
+                  }
+                  onNavigateWorkspace={changeView}
+                />
+              )}
             <details className="market-workspace__panel">
               <summary>Quick NAV lookup</summary>
               <FundQuickSearch />

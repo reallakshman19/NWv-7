@@ -1,6 +1,8 @@
 # Live Markets Dashboard checkpoint and draft plan
 
-Updated 29 November 2026. The deployed baseline is `02c5dc768e72608e2d84eaf6c20234ae88e3bfc9`. [Markets dashboard](https://reallakshman19.github.io/NWv-7/#/markets?view=overview) · [Pages deployment](https://github.com/reallakshman19/NWv-7/actions/runs/46279227181) · [Published manifest](https://reallakshman19.github.io/NWv-7/newsdata/pages_data_manifest.json)
+Updated 4 December 2026 (Option B Live-First Telemetry & Truthful Source Coverage Rollout). The deployed baseline is `02c5dc768e72608e2d84eaf6c20234ae88e3bfc9`. [Markets dashboard](https://reallakshman19.github.io/NWv-7/#/markets?view=overview) · [Pages deployment](https://github.com/reallakshman19/NWv-7/actions/runs/46279227181) · [Published manifest](https://reallakshman19.github.io/NWv-7/newsdata/pages_data_manifest.json)
+
+> **Optional live feeds (4 Dec 2026):** A fresh browser starts with `Live Feeds: Off`. Explicitly enabling the persisted preference brings in sandboxed `plenitude.co.in` index/market/sector/equity/fund/commodities/IPO widgets and `goldprice.dev` display fallbacks cleanly without extraction or static JSON redistribution. Note `FallbackCoveragePanel` strictly separates **qualified automatic network fallbacks** (shown below) from **hosted display embeds**, **local caches**, and **official links** so no synthetic `3 / 3` automatic claim is made.
 
 ## Deployed baseline
 
@@ -10,7 +12,7 @@ Updated 29 November 2026. The deployed baseline is `02c5dc768e72608e2d84eaf6c202
 | Indices and sectors | TradingView displays BSE closes for SENSEX, BSE 500 and the 14 stocks across six sector tabs. Headline and sector NSE benchmarks link to their sources. [PR #222](https://github.com/reallakshman19/NWv-7/pull/222) |
 | Portfolio | A holding takes its valuation from a dated manual mark for the exact listing. The mark dialog offers the matching official NSE quote link for a supported NSE holding. [PR #223](https://github.com/reallakshman19/NWv-7/pull/223) |
 | Currency | TradingView displays intraday USD/INR, EUR/INR and GBP/INR. The native daily USD/INR reference switches from Frankfurter to the ECB Data API on failure. The 7-, 30- and 90-day USD/INR charts attribute the delivery source and retain the ECB reference basis. The dated OMR/INR reference is an on-demand Frankfurter lookup. [PR #224](https://github.com/reallakshman19/NWv-7/pull/224) · [PR #225](https://github.com/reallakshman19/NWv-7/pull/225) |
-| Gold | Gold-API supplies indicative XAU/USD spot in USD per troy ounce. The browser checks every 30 seconds while the card is visible. It keeps one last verified value in memory for up to 72 hours and can show the attributed OANDA widget on failure. The India Gold 999 link leads to the dated IBJA benchmark. [PR #224](https://github.com/reallakshman19/NWv-7/pull/224) |
+| Gold | Gold-API supplies indicative XAU/USD spot in USD per troy ounce. The browser checks every 30 seconds while visible and `Live Feeds` is `On`. It retains one verified observation per metal in bounded browser storage (`nw7.market-commodities.v1`) for up to 72 hours (clearable via Data Health with generation-fenced inflight cancellation) and can show the attributed OANDA widget on failure. The India Gold 999 link leads to the dated IBJA benchmark. [PR #224](https://github.com/reallakshman19/NWv-7/pull/224) |
 | Mutual funds | Search by scheme name or code. The exact scheme's MFapi NAV date is shown separately from its check time. The browser retains up to 12 verified scheme NAVs for seven days. Data Health → Cache Management clears retained values and prevents pending pre-clear lookups from restoring them. [PR #222](https://github.com/reallakshman19/NWv-7/pull/222) · [PR #225](https://github.com/reallakshman19/NWv-7/pull/225) |
 
 Production checks used real ECB data and MFapi scheme `125497`, both dated 27 November 2026. [SIMULATED] provider outages verified the ECB fallback, the retained NAV across reload and NAV cache clearing. The public native snapshot remains in `free-open-only` mode with zero index and equity rows. [Public snapshot](https://reallakshman19.github.io/NWv-7/data/market_snapshot.json)
@@ -85,16 +87,16 @@ The current implementation is [draft #228 at `7c04c0e`](https://github.com/reall
 
 On 1 December, the candidate passed 362 Market and MarketPage Vitest tests, 284 Node Market checks, seven PIB collection tests, the Vite build, the quote-free asset guard, and the responsive suite from 320 to 1280 px. The live browser proof independently confirmed the three automatic ECB references and verified that the Frankfurter OMR/INR and MFapi lookups started on request. [Candidate CI](https://github.com/reallakshman19/NWv-7/actions?query=branch%3Amarket%2Flive-data-fallback-rollout)
 
-| Series or workspace | Qualified automatic fallbacks | Recovery available in the draft |
+| Series or workspace | Qualified automatic fallbacks | Hosted embeds, cache & official recovery |
 | --- | --- | --- |
-| USD/INR, EUR/INR, GBP/INR daily | 2 of 3 each | Frankfurter, direct ECB and AllRatesToday deliver the same ECB fixing. The last verified browser value retains its original date. |
-| USD/INR history | 1 of 3 | Direct ECB and Frankfurter. The 30-day link checks for a new fixing at the next expected publication. |
-| OMR/INR | 0 of 3 | TradingView quote, separate peg-derived daily reference, user-requested Frankfurter lookup, and official CBO rates. |
-| NSE, BSE and selected global indices | 0 of 3 | Official NSE links, BSE closes, and optional exact TradingView displays for Nikkei 225 and Hang Seng. Tracked movers require verified same-venue comparisons. |
-| Global spot gold and India Gold 999 | 0 of 3 | Gold API spot with an eligible retained quote and attributed OANDA and GoldPrice.dev displays. IBJA supplies the separate dated AM/PM benchmark. |
-| Mutual-fund NAV | 0 of 3 | Latest and bounded-history routes from MFapi serve the exact scheme on request. A verified browser value is eligible for up to seven days. |
-| PIB economy releases | 1 of 3 | Official PIB HTML and RSS discovery with exact-ID confirmation. The last validated edition is retained if both fail. |
-| IPO, NFO and calendar | 0 of 3 | Official source links and event-specific evidence. Unreachable issue coverage is marked Unverified. |
+| USD/INR, EUR/INR, GBP/INR daily | 2 of 3 each | Frankfurter (`primary`), ECB Data API, AllRatesToday (`2` automatic fallbacks) + retained 7-day local cache + TradingView / official ECB link. |
+| USD/INR history | 1 of 3 | Frankfurter window series + ECB SDMX Data API (`1` automatic fallback) + retained dated FX observations + official ECB/RBI links. |
+| OMR/INR | 1 of 3 | Frankfurter (`primary`), `@fawazahmed0/currency-api` (Cloudflare Pages primary CDN + jsDelivr mirror = `1` independent fallback operator) + `USD/INR × 2.6008` CBO peg estimate + TradingView & CBO portal links. |
+| NSE, BSE and selected global indices | 0 of 3 | Sandboxed Plenitude `/embed/indices` & `/embed/sectors`, TradingView BSE/Asia-Pacific EOD widgets, and official NSE/BSE/publisher links. |
+| Global spot gold and India Gold 999 | 0 of 3 | Direct `api.gold-api.com` (`XAU`/`XAG`, `LIVE` only `<120s`, `LAST_TRADED` up to 72h local cache), plus sandboxed Plenitude Commodities, GoldPrice.dev, TradingView OANDA, and official IBJA/LBMA links. |
+| Mutual-fund NAV | 1 of 3 | `MFapi /latest` + `MFapi` 14-day windowed history (`1` automatic JSON fallback) + Plenitude `/embed/fund`, 7-day local cache, and official AMFI portal. |
+| PIB economy releases | 1 of 3 | Official PIB HTML index and verified RSS (`1` automatic fallback) + retained verified snapshot + official PIB/RBI links. |
+| IPO, NFO and calendar | 0 of 3 | Sandboxed Plenitude `/embed/ipo` & `/embed/results` + confirmed local schedule + official NSE, BSE & SEBI DRHP portals. |
 
 1. Review [draft #228](https://github.com/reallakshman19/NWv-7/pull/228) and verify its checks on the exact head. Review the recorded source rights and operational results before an authorized merge.
 2. After the GitHub Pages build completes, match the published manifest to the release SHA. Check the real OMR/INR row, source links, Data Health counts, and retained reference behavior on mobile and desktop. [Responsive proof workflow](https://github.com/reallakshman19/NWv-7/actions/workflows/market_vnext_responsive.yml)

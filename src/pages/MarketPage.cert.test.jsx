@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MarketPage from './MarketPage.jsx';
 import { macroStore } from '../market/features/macro/macroStore.js';
+import { liveFeedsStore } from '../market/services/liveFeedsPreference.js';
 import { useMarketPageViewModel } from '../viewModels/useMarketPageViewModel.js';
 
 vi.mock('../viewModels/useMarketPageViewModel.js', () => ({
@@ -81,7 +82,7 @@ describe('NWv7 Market Desk R2.1 - WP-10 MarketPage Certification', () => {
     expect(within(mobileTablist).getByRole('button', { name: 'More workspaces' })).toBeTruthy();
   });
 
-  it('WP10-T02: renders one dashboard without eager provider widgets', () => {
+  it('WP10-T02: keeps embeds off on first load, then mounts the isolated provider when enabled', () => {
     setupViewModel();
     render(<MarketPage />);
     for (const name of ['Market pulse', 'USD/INR trend', 'Watchlist', 'Portfolio', 'What’s ahead']) {
@@ -89,6 +90,21 @@ describe('NWv7 Market Desk R2.1 - WP-10 MarketPage Certification', () => {
     }
     expect(screen.queryByRole('button', { name: /Classic Market|Try Market Today/ })).toBeNull();
     expect(document.querySelectorAll('iframe')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Show Live Index Numbers' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Live Feeds: Off' }));
+    const bootFrames = document.querySelectorAll('iframe');
+    expect(bootFrames).toHaveLength(1);
+    expect(bootFrames[0].getAttribute('title')).toBe('India benchmark index quotes from Plenitude Connect');
+    expect(bootFrames[0].getAttribute('sandbox')).toBe('allow-scripts allow-same-origin allow-popups');
+    expect(bootFrames[0].getAttribute('referrerpolicy')).toBe('no-referrer');
+    expect(document.querySelectorAll('iframe[src*="tradingview"]')).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Live Feeds: On' }));
+    expect(document.querySelectorAll('iframe')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'Show Live Index Numbers' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Live Feeds: Off' }));
+    expect(document.querySelectorAll('iframe')).toHaveLength(1);
   });
 
   it('WP10-T03: zero-boot silence: mounting Overview injects 0 third-party TradingView script tags', () => {
@@ -304,5 +320,55 @@ describe('NWv7 Market Desk R2.1 - WP-10 MarketPage Certification', () => {
     fireEvent(window, new Event('hashchange'));
 
     expect(screen.getByText('Data Health, Rights & Privacy Governance')).toBeTruthy();
+  });
+
+  it('WP10-T15: Live Feeds: Off pauses automatic Gold-API and saved-fund boot fetches', async () => {
+    setupViewModel();
+    localStorage.setItem('nw7.market.live-embeds.v1', 'false');
+    localStorage.setItem('nw7.market-saved-funds.v1', JSON.stringify(['125497']));
+    liveFeedsStore.resetForTest();
+    macroStore.init();
+    const fetchMock = vi.fn(async (url) => {
+      if (String(url).includes('api.frankfurter.dev') || String(url).includes('data-api.ecb.europa.eu')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ date: '2026-11-23', base: 'USD', quote: 'INR', rate: 88.42 }),
+        };
+      }
+      throw new Error('Unexpected fetch when Live Feeds is Off: ' + url);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      render(<MarketPage />);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      const calledUrls = fetchMock.mock.calls.map(([url]) => String(url));
+      expect(calledUrls.some((u) => u.includes('gold-api.com') || u.includes('api.mfapi.in'))).toBe(false);
+    } finally {
+      localStorage.clear();
+      liveFeedsStore.resetForTest();
+      macroStore.init();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('WP10-T16: forwards instrument keys from Equity -> Portfolio and Portfolio -> Funds', async () => {
+    setupViewModel();
+    window.location.hash = '#/markets?view=equity';
+    render(<MarketPage />);
+
+    const openBtn = screen.getByRole('button', { name: 'View in Portfolio' });
+    fireEvent.click(openBtn);
+    expect(window.location.hash).toBe('#/markets?view=portfolio&key=NSE%3ARELIANCE');
+    expect(screen.getByRole('dialog', { name: 'Record Transaction' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load Demo Sample (Stocks & MF)' }));
+    const fundBadge = screen.getByRole('button', { name: 'FUND:122639' });
+    fireEvent.click(fundBadge);
+    expect(window.location.hash).toBe('#/markets?view=funds&key=FUND%3A122639');
+    expect(await screen.findByText('FUND:122639')).toBeTruthy();
   });
 });

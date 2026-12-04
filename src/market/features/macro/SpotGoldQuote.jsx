@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { boundedMarketJson } from '../../../services/marketJsonRequest.js';
 import { isSourceClock } from '../../contracts/sourceReceipt.js';
+import { useLiveFeedsPreference } from '../../services/liveFeedsPreference.js';
 
 const GOLD_PRICE_URL = 'https://api.gold-api.com/price/XAU';
 const POLL_MS = 30_000;
@@ -41,9 +42,14 @@ function readQuote(payload, now) {
  */
 export function SpotGoldQuote({ fallback }) {
   const card = useRef(/** @type {HTMLElement | null} */ (null));
+  const { liveFeedsEnabled } = useLiveFeedsPreference();
   const [state, setState] = useState(/** @type {QuoteState} */ ({ quote: null, status: 'checking' }));
 
   useEffect(() => {
+    if (!liveFeedsEnabled) {
+      setState((prev) => (prev.quote ? { quote: prev.quote, status: 'retained' } : { quote: null, status: 'unavailable' }));
+      return undefined;
+    }
     const lifecycle = new AbortController();
     const element = card.current;
     const supportsObserver = typeof IntersectionObserver !== 'undefined';
@@ -110,7 +116,7 @@ export function SpotGoldQuote({ fallback }) {
       document.removeEventListener('visibilitychange', schedule);
       window.clearTimeout(timer);
     };
-  }, []);
+  }, [liveFeedsEnabled]);
 
   const { quote, status } = state;
   const needsFallback = status === 'retained' || status === 'unavailable';

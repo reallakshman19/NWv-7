@@ -16,6 +16,8 @@ import { MarketSessionHeader } from './MarketSessionHeader.jsx';
 import { OverviewSlotErrorBoundary } from './OverviewSlotErrorBoundary.jsx';
 import { useWatchlist, WatchlistSummary } from '../equity/index.js';
 import { usePortfolioStore } from '../portfolio/portfolioStore.js';
+import { isDemoSamplePortfolio } from '../portfolio/demoSamplePortfolio.js';
+import { replayPortfolio } from '../portfolio/portfolioAccounting.js';
 import { useFundStore } from '../funds/fundStore.js';
 import { useMacroStore } from '../macro/macroStore.js';
 import { evaluateFxObservation, canConvertFxRate } from '../macro/fxFreshness.js';
@@ -308,7 +310,7 @@ export function MarketDeskOverview({
   const pulseIndices = showProviderQuotes ? HEADLINE_INDICES.filter(index => index.exchange === 'NSE') : HEADLINE_INDICES;
   const health = useSyncExternalStore(healthStore.subscribe, healthStore.getSnapshot);
   const { keys: savedSymbols } = useWatchlist();
-  const { state: portfolioState, actions: portfolioActions } = usePortfolioStore();
+  const { state: portfolioState } = usePortfolioStore();
   const { state: fundState } = useFundStore();
   const { state: macroState } = useMacroStore();
   const [healthExpanded, setHealthExpanded] = useState(false);
@@ -316,17 +318,19 @@ export function MarketDeskOverview({
     if (R21_MARKET_WORKSPACE_IDS.includes(id) && typeof onNavigate === 'function') onNavigate(id);
   };
 
-  const portfolio = useMemo(
-    () => portfolioActions.getReplayedPortfolio(),
-    [portfolioActions, portfolioState]
-  );
+  const portfolio = useMemo(() => {
+    const portfolios = portfolioState?.portfolios || [];
+    const active = portfolios.find((p) => p.id === portfolioState?.activePortfolioId) || portfolios[0];
+    if (isDemoSamplePortfolio(active)) return { isDemo: true };
+    return active ? replayPortfolio(active.transactions || [], active.manualPriceMarks || {}) : replayPortfolio([], {});
+  }, [portfolioState]);
   const fx = macroState.ratesByPair['OMR/INR']?.value || null;
   const fxState = evaluateFxObservation(fx?.date);
   const validRate = canConvertFxRate(fx);
   const recentReceipts = health.receiptsSummary?.totalRetained || 0;
   const datedSources = Object.values(health.sourceStates || {})
     .filter(item => item.providerAsOf);
-  const holdingsStatus = portfolio?.valuationStatus === 'COMPLETE'
+  const holdingsStatus = portfolio?.isDemo ? 'Demo ledger selected' : portfolio?.valuationStatus === 'COMPLETE'
     ? 'Complete manual marks'
     : portfolio?.valuationStatus === 'PARTIAL'
       ? 'Marks needed for valuation' : 'Local trade ledger';
@@ -465,7 +469,7 @@ export function MarketDeskOverview({
         <div className="md3-metrics" aria-label="Your market desk metrics">
           <Metric label="Watchlist" value={String(savedSymbols.length) + ' / 12'}
             detail="Saved equities" destination="equity" onNavigate={marketNav} />
-          <Metric label="Portfolio" value={String(portfolio?.activeHoldingsCount || 0)}
+          <Metric label="Portfolio" value={portfolio?.isDemo ? 'Demo' : String(portfolio?.activeHoldingsCount || 0)}
             detail={holdingsStatus} destination="portfolio" onNavigate={marketNav} />
           <Metric label="Funds" value={String(fundState.savedCodes?.length || 0)}
             detail="Saved schemes" destination="funds" onNavigate={marketNav} />

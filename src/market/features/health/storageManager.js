@@ -30,6 +30,7 @@ export const MIGRATION_JOURNAL_KEY = 'nw7.market-migration-meta.v1';
 export const CACHE_KEYS_BY_TARGET = Object.freeze({
   fx: FX_RATE_CACHE_KEYS,
   nav: Object.freeze(['nw7.market-fund-nav.v1', MARKET_R21_STORAGE_KEYS.selectedFundHistory]),
+  commodities: Object.freeze(['nw7.market-commodities.v1']),
   receipts: Object.freeze([MARKET_R21_STORAGE_KEYS.receipts])
 });
 

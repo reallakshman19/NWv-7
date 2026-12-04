@@ -16,13 +16,13 @@
 export const PRIVACY_DISCLOSURE = Object.freeze({
   portfolioStorage: 'LOCAL_BROWSER_ONLY',
   telemetryStatus: 'ZERO_NWV7_TELEMETRY',
-  thirdPartyBoundary: 'EXTERNAL_SCRIPTS_PRESENT_IN_DOM',
-  badgeText: 'Portfolio stored locally in this browser. Diagnostic exports exclude portfolio records. Third-party integration privacy verification pending.',
+  thirdPartyBoundary: 'SANDBOXED_PROVIDER_IFRAMES',
+  badgeText: 'Portfolio stored locally in this browser. Diagnostic exports exclude portfolio records. Provider widgets run in sandboxed iframes (Third-party integration privacy verification pending).',
   trustBoundaryNotes: Object.freeze([
     'NWv7 transmits zero analytics or telemetry payloads to any remote server.',
     'User portfolio transactions and holdings are stored exclusively in browser localStorage.',
-    'External scripts (such as TradingView market quote embeds) execute in the main document origin and have technical access to browser APIs.',
-    'Full script isolation (e.g. sandboxed iframe) is pending coordinator integration in WP-10.'
+    'Third-party display widgets (TradingView and Plenitude Connect) render inside sandboxed iframes (allow-scripts allow-same-origin allow-popups) with referrerPolicy="no-referrer".',
+    'Browser-direct market APIs (MFapi, ECB/Frankfurter, Gold API, Currency API) receive only requested scheme codes, currency pairs, or bullion symbols—never portfolio ledgers.'
   ])
 });
 

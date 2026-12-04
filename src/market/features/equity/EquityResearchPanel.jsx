@@ -11,11 +11,12 @@
  * - Cross-workpack handoff for Portfolio (WP-04) and News (WP-07) (P0-04).
  * - Transactional import preview & export (P0-05).
  */
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useWatchlist, defaultWatchlistStore } from './watchlistStore.js';
 import { useEquityNote, defaultNotesStore, MAX_NOTE_LENGTH } from './notesStore.js';
 import {
   TRACKED_NSE_METADATA,
+  TRACKED_SYMBOLS,
   getEquityMetadata,
   getNseQuoteUrl,
   getNseAnnouncementsUrl,
@@ -27,13 +28,20 @@ import {
   generateWatchlistJson,
 } from './equityModel.js';
 import { ImportPreviewModal } from './ImportPreviewModal.jsx';
-import { searchTrackedEquities, selectEquityResearch } from './equityResearchResolution.js';
+import { resolveNseResearchKey, searchTrackedEquities, selectEquityResearch } from './equityResearchResolution.js';
 import { MarketProviderBoard } from '../providers/MarketProviderBoard.jsx';
 import { BSE_CATALOG } from '../providers/bseCoverage.js';
+import { MultiTierDeck } from '../../components/MultiTierDeck.jsx';
+import { ObservationCadenceBadge } from '../../components/ObservationCadenceBadge.jsx';
+import { CADENCE_TYPES } from '../../services/fallbackChain.js';
+import { checkPriceSourceRequest } from '../../contracts/priceSourceQualification.js';
+import { getPlenitudeWidgetUrl } from '../indices/headlineIndexResolution.js';
+import '../../components/marketBento.css';
 import './equity.css';
 
 export function EquityResearchPanel({
   compact = false,
+  initialKey = null,
   onNavigate,
   onOpenHolding,
   onFindNews,
@@ -54,21 +62,54 @@ export function EquityResearchPanel({
     mergeKeys,
   } = useWatchlist(store);
 
-  const [selectedKey, setSelectedKey] = useState(() => keys[0] || 'NSE:RELIANCE');
+  const [selectedKey, setSelectedKey] = useState(() => resolveNseResearchKey(initialKey) || keys[0] || 'NSE:RELIANCE');
+  const [prevInitialKey, setPrevInitialKey] = useState(initialKey);
+  if (initialKey && initialKey !== prevInitialKey) {
+    setPrevInitialKey(initialKey);
+    const resolved = resolveNseResearchKey(initialKey);
+    if (resolved) setSelectedKey(resolved);
+  }
   const detailHeading = useRef(null);
+  const detailPickerRef = useRef(null);
+  const detailPickerInputRef = useRef(null);
+  const [detailPickerOpen, setDetailPickerOpen] = useState(false);
+  const [detailPickerQuery, setDetailPickerQuery] = useState('');
+  const [detailHighlightedIndex, setDetailHighlightedIndex] = useState(-1);
   const [customInput, setCustomInput] = useState('');
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [highlightedSuggestion, setHighlightedSuggestion] = useState(-1);
   const [researchQuery, setResearchQuery] = useState('');
   const [inputFeedback, setInputFeedback] = useState('');
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
   const inspectSymbol = (key) => {
     setSelectedKey(key);
+    setDetailPickerOpen(false);
+    setDetailPickerQuery('');
+    setDetailHighlightedIndex(-1);
     if (!window.matchMedia?.('(max-width: 880px)').matches) return;
     window.requestAnimationFrame(() => {
       detailHeading.current?.focus({ preventScroll: true });
       detailHeading.current?.scrollIntoView?.({ block: 'start' });
     });
   };
+
+  useEffect(() => {
+    if (!detailPickerOpen) return undefined;
+    const focusTimer = window.setTimeout(() => {
+      detailPickerInputRef.current?.focus();
+    }, 0);
+    const onPointerDown = (event) => {
+      if (detailPickerRef.current && !detailPickerRef.current.contains(event.target)) {
+        setDetailPickerOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [detailPickerOpen]);
 
   // Selected item derived state
   const selectedSymbol = fromCanonicalKey(selectedKey) || 'RELIANCE';
@@ -79,6 +120,68 @@ export function EquityResearchPanel({
   const selectedQuoteUrl = research?.referenceUrl ?? null;
   const searchResults = searchTrackedEquities(researchQuery);
   const selectedAnnouncementsUrl = getNseAnnouncementsUrl(selectedSymbol);
+
+  const detailPickerTerm = detailPickerQuery.trim().toUpperCase().replace(/^NSE:/, '').replace(/\.NS$/, '');
+  const detailBaseOptions = (() => {
+    const bySymbol = new Map();
+    for (const key of keys) {
+      const sym = fromCanonicalKey(key);
+      if (!sym || bySymbol.has(sym)) continue;
+      const meta = getEquityMetadata(sym);
+      bySymbol.set(sym, {
+        key: `NSE:${sym}`,
+        symbol: sym,
+        label: meta?.isCurated ? meta.name : 'Saved custom NSE symbol (listing not verified)',
+        sourceBadge: 'Watchlist',
+        isCurated: Boolean(meta?.isCurated),
+      });
+    }
+    for (const sym of TRACKED_SYMBOLS) {
+      if (bySymbol.has(sym)) continue;
+      const meta = TRACKED_NSE_METADATA[sym];
+      bySymbol.set(sym, {
+        key: `NSE:${sym}`,
+        symbol: sym,
+        label: meta.name,
+        sourceBadge: 'Tracked NSE',
+        isCurated: true,
+      });
+    }
+    return Array.from(bySymbol.values());
+  })();
+
+  const filteredDetailOptions = detailPickerTerm
+    ? detailBaseOptions.filter(
+        (item) =>
+          item.symbol.includes(detailPickerTerm) ||
+          item.label.toUpperCase().includes(detailPickerTerm)
+      )
+    : detailBaseOptions;
+
+  const customDetailTicker = detailPickerTerm ? validateCustomSymbol(detailPickerQuery) : null;
+  const hasExactDetailMatch = Boolean(
+    customDetailTicker && detailBaseOptions.some((item) => item.symbol === customDetailTicker)
+  );
+  const detailDropdownOptions =
+    customDetailTicker && !hasExactDetailMatch
+      ? [
+          {
+            key: `NSE:${customDetailTicker}`,
+            symbol: customDetailTicker,
+            label: 'Inspect custom NSE symbol — listing not verified',
+            sourceBadge: 'Custom NSE',
+            isCurated: false,
+          },
+          ...filteredDetailOptions,
+        ]
+      : filteredDetailOptions;
+
+  const selectDetailFromDropdown = (canonicalKey) => {
+    setSelectedKey(canonicalKey);
+    setDetailPickerOpen(false);
+    setDetailPickerQuery('');
+    setDetailHighlightedIndex(-1);
+  };
 
   // Notes state for selected symbol
   const { note, saveNote, deleteNote } = useEquityNote(selectedKey, notesStore);
@@ -93,12 +196,9 @@ export function EquityResearchPanel({
     setNoteFeedback('');
   }
 
-  // Add custom symbol handler
-  const handleAddCustom = (e) => {
-    e.preventDefault();
+  const addSymbolToWatchlist = (rawValue) => {
     setInputFeedback('');
-
-    const validSymbol = validateCustomSymbol(customInput);
+    const validSymbol = validateCustomSymbol(rawValue);
     if (!validSymbol) {
       setInputFeedback('Enter a valid NSE ticker (1-20 alphanumeric characters, no formula characters).');
       return;
@@ -106,6 +206,8 @@ export function EquityResearchPanel({
 
     const canonical = `NSE:${validSymbol}`;
     if (keys.includes(canonical)) {
+      setSelectedKey(canonical);
+      setSuggestionsOpen(false);
       setInputFeedback(`${validSymbol} is already in your watchlist.`);
       return;
     }
@@ -119,6 +221,8 @@ export function EquityResearchPanel({
     if (res.ok) {
       setSelectedKey(canonical);
       setCustomInput('');
+      setSuggestionsOpen(false);
+      setHighlightedSuggestion(-1);
       const isCurated = Boolean(TRACKED_NSE_METADATA[validSymbol]);
       setInputFeedback(
         isCurated
@@ -129,6 +233,45 @@ export function EquityResearchPanel({
       setInputFeedback(res.reason || 'Could not add symbol.');
     }
   };
+
+  // Add custom symbol handler
+  const handleAddCustom = (e) => {
+    e.preventDefault();
+    addSymbolToWatchlist(customInput);
+  };
+
+  const trimmedCustomQuery = customInput.trim();
+  const curatedSuggestions = trimmedCustomQuery ? searchTrackedEquities(trimmedCustomQuery) : [];
+  const customValidated = trimmedCustomQuery ? validateCustomSymbol(trimmedCustomQuery) : null;
+  const watchlistSuggestions = trimmedCustomQuery
+    ? [
+        ...curatedSuggestions.map((item) => ({
+          id: `curated-${item.symbol}`,
+          symbol: item.symbol,
+          key: item.key,
+          label: item.displayName,
+          isCurated: true,
+          isSaved: keys.includes(item.key),
+        })),
+        ...(customValidated && !curatedSuggestions.some((item) => item.symbol === customValidated)
+          ? [
+              {
+                id: `custom-${customValidated}`,
+                symbol: customValidated,
+                key: `NSE:${customValidated}`,
+                label: 'Custom NSE ticker (listing not verified)',
+                isCurated: false,
+                isSaved: keys.includes(`NSE:${customValidated}`),
+              },
+            ]
+          : []),
+      ]
+    : [];
+  const showWatchlistSuggestions = suggestionsOpen && !isFull && watchlistSuggestions.length > 0;
+  const activeSuggestion =
+    showWatchlistSuggestions && highlightedSuggestion >= 0 && highlightedSuggestion < watchlistSuggestions.length
+      ? watchlistSuggestions[highlightedSuggestion]
+      : null;
 
   // Note save handler
   const handleSaveNote = (e) => {
@@ -314,27 +457,88 @@ export function EquityResearchPanel({
 
             {/* ADD CUSTOM SYMBOL FORM */}
             <form className="market-equity-add-form" onSubmit={handleAddCustom}>
-              <div className="market-equity-add-form__input-group">
-                <label htmlFor="custom-symbol-input" className="sr-only">
-                  Add NSE symbol
-                </label>
-                <input
-                  id="custom-symbol-input"
-                  type="text"
-                  maxLength={20}
-                  placeholder="Add NSE symbol (e.g. TATAMOTORS)"
-                  value={customInput}
-                  onChange={(e) => setCustomInput(e.target.value)}
-                  className="market-equity-input"
-                  disabled={isFull}
-                />
-                <button
-                  type="submit"
-                  className="market-equity-btn market-equity-btn--primary"
-                  disabled={isFull || customInput.trim().length === 0}
-                >
-                  Save Symbol
-                </button>
+              <div className="market-equity-add-form__autocomplete">
+                <div className="market-equity-add-form__input-group">
+                  <label htmlFor="custom-symbol-input" className="sr-only">
+                    Add NSE symbol
+                  </label>
+                  <input
+                    id="custom-symbol-input"
+                    type="text"
+                    maxLength={20}
+                    placeholder="Add NSE symbol or search curated stocks (e.g. TCS, tata, INFY)"
+                    value={customInput}
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded={showWatchlistSuggestions}
+                    aria-controls="custom-symbol-suggestions"
+                    aria-activedescendant={activeSuggestion ? activeSuggestion.id : undefined}
+                    onFocus={() => setSuggestionsOpen(true)}
+                    onBlur={() => setSuggestionsOpen(false)}
+                    onChange={(e) => {
+                      setCustomInput(e.target.value);
+                      setSuggestionsOpen(true);
+                      setHighlightedSuggestion(-1);
+                    }}
+                    onKeyDown={(e) => {
+                      if (!showWatchlistSuggestions) return;
+                      if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        setHighlightedSuggestion((prev) => (prev + 1) % watchlistSuggestions.length);
+                      } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        setHighlightedSuggestion((prev) => (prev <= 0 ? watchlistSuggestions.length - 1 : prev - 1));
+                      } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        setSuggestionsOpen(false);
+                        setHighlightedSuggestion(-1);
+                      } else if (e.key === 'Enter' && activeSuggestion) {
+                        e.preventDefault();
+                        addSymbolToWatchlist(activeSuggestion.symbol);
+                      }
+                    }}
+                    className="market-equity-input"
+                    disabled={isFull}
+                  />
+                  <button
+                    type="submit"
+                    className="market-equity-btn market-equity-btn--primary"
+                    disabled={isFull || customInput.trim().length === 0}
+                  >
+                    Save Symbol
+                  </button>
+                </div>
+
+                {showWatchlistSuggestions && (
+                  <ul
+                    id="custom-symbol-suggestions"
+                    className="market-equity-suggestions"
+                    role="listbox"
+                    aria-label="Matching NSE stocks and custom symbol"
+                  >
+                    {watchlistSuggestions.map((item, idx) => (
+                      <li
+                        key={item.id}
+                        id={item.id}
+                        role="option"
+                        aria-selected={idx === highlightedSuggestion}
+                        className={`market-equity-suggestion-item ${idx === highlightedSuggestion ? 'is-highlighted' : ''}`}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          addSymbolToWatchlist(item.symbol);
+                        }}
+                      >
+                        <div className="market-equity-suggestion-item__main">
+                          <strong>{item.symbol}</strong>
+                          <span className="market-equity-suggestion-item__name">{item.label}</span>
+                        </div>
+                        <span className="market-equity-suggestion-item__action">
+                          {item.isSaved ? '✓ Saved' : item.isCurated ? '+ Add' : '+ Add custom'}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
 
               {inputFeedback && (
@@ -429,15 +633,169 @@ export function EquityResearchPanel({
         <div className="market-equity-panel__col-side">
           <section className="market-equity-card market-equity-detail" aria-label="Equity Research Detail">
             <div className="market-equity-detail__header">
-              <div>
-                <span className="market-equity-badge">NSE Equity</span>
-                <h3 className="market-equity-detail__title" ref={detailHeading} tabIndex={-1}>{selectedSymbol}</h3>
+              <div className="market-equity-detail__header-body">
+                <div className="market-equity-detail__eyebrow-row">
+                  <span className="market-equity-badge">NSE Equity</span>
+                  {keys.includes(selectedKey) ? (
+                    <span className="market-equity-saved-indicator">✓ In Watchlist</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="market-equity-btn market-equity-btn--tiny market-equity-btn--add"
+                      onClick={() => addSymbolToWatchlist(selectedSymbol)}
+                      disabled={isFull}
+                      aria-label={`Save ${selectedSymbol} to watchlist`}
+                    >
+                      + Watch
+                    </button>
+                  )}
+                </div>
+
+                <div className="market-equity-detail__picker" ref={detailPickerRef}>
+                  <h3 className="market-equity-detail__heading">
+                    <button
+                      type="button"
+                      ref={detailHeading}
+                      className="market-equity-detail__title market-equity-detail__selector"
+                      aria-haspopup="listbox"
+                      aria-expanded={detailPickerOpen}
+                      aria-controls="equity-detail-selector-menu"
+                      aria-label={`Selected equity ${selectedSymbol}. Open dropdown to select any equity`}
+                      onClick={() => {
+                        setDetailPickerOpen((open) => !open);
+                        setDetailPickerQuery('');
+                        setDetailHighlightedIndex(-1);
+                      }}
+                    >
+                      <span>{selectedSymbol}</span>
+                      <svg
+                        className={`market-equity-detail__caret ${detailPickerOpen ? 'is-open' : ''}`}
+                        viewBox="0 0 16 16"
+                        width="16"
+                        height="16"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path
+                          d="M4 6l4 4 4-4"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  </h3>
+
+                  {detailPickerOpen && (
+                    <div id="equity-detail-selector-menu" className="market-equity-detail__dropdown">
+                      <div className="market-equity-detail__dropdown-search">
+                        <label htmlFor="equity-detail-picker-input" className="sr-only">
+                          Select or enter NSE equity symbol
+                        </label>
+                        <input
+                          id="equity-detail-picker-input"
+                          ref={detailPickerInputRef}
+                          type="text"
+                          className="market-equity-input"
+                          placeholder="Search tracked/saved or type any NSE symbol…"
+                          value={detailPickerQuery}
+                          autoComplete="off"
+                          spellCheck={false}
+                          aria-controls="equity-detail-selector-listbox"
+                          aria-activedescendant={
+                            detailHighlightedIndex >= 0 && detailDropdownOptions[detailHighlightedIndex]
+                              ? `detail-opt-${detailDropdownOptions[detailHighlightedIndex].symbol}`
+                              : undefined
+                          }
+                          onChange={(e) => {
+                            setDetailPickerQuery(e.target.value);
+                            setDetailHighlightedIndex(-1);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                              setDetailPickerOpen(false);
+                              detailHeading.current?.focus();
+                              return;
+                            }
+                            if (e.key === 'ArrowDown' && detailDropdownOptions.length > 0) {
+                              e.preventDefault();
+                              setDetailHighlightedIndex((prev) => (prev + 1) % detailDropdownOptions.length);
+                              return;
+                            }
+                            if (e.key === 'ArrowUp' && detailDropdownOptions.length > 0) {
+                              e.preventDefault();
+                              setDetailHighlightedIndex((prev) =>
+                                prev <= 0 ? detailDropdownOptions.length - 1 : prev - 1
+                              );
+                              return;
+                            }
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              const picked =
+                                detailHighlightedIndex >= 0
+                                  ? detailDropdownOptions[detailHighlightedIndex]
+                                  : detailDropdownOptions[0];
+                              if (picked) selectDetailFromDropdown(picked.key);
+                            }
+                          }}
+                        />
+                      </div>
+                      <ul
+                        id="equity-detail-selector-listbox"
+                        className="market-equity-detail__options"
+                        role="listbox"
+                        aria-label="Equity selector options"
+                      >
+                        {detailDropdownOptions.length > 0 ? (
+                          detailDropdownOptions.map((item, idx) => {
+                            const isCurrent = item.key === selectedKey;
+                            const isHighlighted = idx === detailHighlightedIndex;
+                            return (
+                              <li
+                                key={item.key}
+                                id={`detail-opt-${item.symbol}`}
+                                role="option"
+                                aria-selected={isCurrent}
+                                className={`market-equity-detail__option ${isCurrent ? 'is-current' : ''} ${
+                                  isHighlighted ? 'is-highlighted' : ''
+                                }`}
+                                onMouseDown={(e) => {
+                                  e.preventDefault();
+                                  selectDetailFromDropdown(item.key);
+                                }}
+                              >
+                                <div className="market-equity-suggestion-item__main">
+                                  <strong>{item.symbol}</strong>
+                                  <span className="market-equity-suggestion-item__name">{item.label}</span>
+                                </div>
+                                <span className="market-equity-detail__option-meta">
+                                  {item.sourceBadge}
+                                  {isCurrent ? ' · Selected' : ''}
+                                </span>
+                              </li>
+                            );
+                          })
+                        ) : (
+                          <li className="market-equity-detail__option-empty" role="status">
+                            Enter a valid alphanumeric NSE symbol (1-20 chars) to inspect its detail.
+                          </li>
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+
                 <p className="market-equity-detail__name">
                   {selectedMeta?.isCurated
                     ? selectedMeta.name
                     : 'User-entered NSE symbol — listing not verified'}
                 </p>
-                <p className="market-equity-muted">{selectedMeta?.sector}</p>
+                <p className="market-equity-muted">
+                  {selectedMeta?.sector}{' '}
+                  <ObservationCadenceBadge cadence={CADENCE_TYPES.LAST_TRADED} compact sourceLabel="3-tier lookup" />
+                </p>
               </div>
             </div>
 
@@ -477,6 +835,154 @@ export function EquityResearchPanel({
                 </a>
               )}
             </div>
+
+            <MultiTierDeck
+              key={`equity-deck-${selectedKey}`}
+              title={`${selectedSymbol} Live & Verified Sources`}
+              subtitle="Plenitude Live NSE equity → TradingView BSE EOD → Local mark & Official NSE links"
+              compact
+              tiers={[
+                {
+                  id: `equity-plenitude-${selectedSymbol}`,
+                  sourceId: 'plenitude-nse-indices',
+                  label: `Plenitude NSE:${selectedSymbol}`,
+                  shortLabel: 'Plenitude Live',
+                  publisher: 'Plenitude Connect',
+                  kind: 'plenitude',
+                  cadence: CADENCE_TYPES.LIVE,
+                  exchangeSessionSensitive: true,
+                  frameHeight: 380,
+                  frameTitle: `${selectedSymbol} Live Stock Panel from Plenitude Connect`,
+                  disclaimer: 'Free live NSE equity panel (requires Live Feeds on)',
+                  instrument: {
+                    type: 'EQUITY',
+                    instrumentId: `EQUITY:NSE:${selectedSymbol}`,
+                    currency: 'INR',
+                    displayName: selectedMeta?.name || selectedSymbol,
+                  },
+                  buildUrl: (look) =>
+                    getPlenitudeWidgetUrl(
+                      'stock',
+                      { symbol: selectedSymbol },
+                      look,
+                      {
+                        type: 'EQUITY',
+                        instrumentId: `EQUITY:NSE:${selectedSymbol}`,
+                        currency: 'INR',
+                        displayName: selectedMeta?.name || selectedSymbol,
+                      }
+                    ),
+                },
+                ...(bseReference?.widgetVerified &&
+                checkPriceSourceRequest({
+                  sourceId: 'tradingview-bse',
+                  action: 'EMBED',
+                  kind: 'HOSTED_VIEW',
+                  url: 'https://s3.tradingview.com/external-embedding/embed-widget-symbol-info.js',
+                  instrument: {
+                    type: 'EQUITY',
+                    instrumentId: `EQUITY:${bseReference.key}`,
+                    currency: 'INR',
+                    displayName: bseReference.key,
+                  },
+                }).allowed
+                  ? [
+                      {
+                        id: `equity-tv-bse-${selectedSymbol}`,
+                        sourceId: 'tradingview-bse',
+                        label: `${bseReference.key} on TradingView`,
+                        shortLabel: 'BSE EOD (TV)',
+                        publisher: 'TradingView BSE',
+                        kind: 'tradingview',
+                        cadence: CADENCE_TYPES.EOD,
+                        frameHeight: 220,
+                        frameTitle: `${bseReference.key} from TradingView`,
+                        disclaimer: 'Cross-listed BSE EOD quote (separate from NSE native quotes)',
+                        instrument: {
+                          type: 'EQUITY',
+                          instrumentId: `EQUITY:${bseReference.key}`,
+                          currency: 'INR',
+                          displayName: bseReference.key,
+                        },
+                        scriptUrl: 'https://s3.tradingview.com/external-embedding/embed-widget-symbol-info.js',
+                        config: {
+                          symbol: bseReference.key,
+                          width: '100%',
+                          locale: 'en',
+                        },
+                      },
+                    ]
+                  : [
+                      {
+                        id: `equity-plenitude-pulse-${selectedSymbol}`,
+                        sourceId: 'plenitude-nse-indices',
+                        label: 'Plenitude Broad Market Pulse',
+                        shortLabel: 'NSE Market Pulse',
+                        publisher: 'Plenitude Connect',
+                        kind: 'plenitude',
+                        cadence: CADENCE_TYPES.LIVE,
+                        exchangeSessionSensitive: true,
+                        frameHeight: 320,
+                        frameTitle: 'India Market Pulse from Plenitude Connect',
+                        disclaimer: 'Market breadth source when BSE widget unavailable',
+                        instrument: {
+                          type: 'INDEX',
+                          instrumentId: 'INDEX:NSE:MARKETPULSE',
+                          currency: 'INR',
+                          displayName: 'India Market Pulse',
+                        },
+                        buildUrl: (look) =>
+                          getPlenitudeWidgetUrl('market', {}, look, {
+                            type: 'INDEX',
+                            instrumentId: 'INDEX:NSE:MARKETPULSE',
+                            currency: 'INR',
+                            displayName: 'India Market Pulse',
+                          }),
+                      },
+                    ]),
+                {
+                  id: `equity-official-${selectedSymbol}`,
+                  label: 'Local Mark & Official NSE',
+                  shortLabel: 'Mark / Official',
+                  publisher: 'NSE India & NWv7 Local Mark',
+                  kind: 'custom',
+                  cadence: CADENCE_TYPES.LAST_TRADED,
+                  render: () => (
+                    <div className="nw-deck__links-panel">
+                      <p className="nw-deck__note">
+                        Record your own Last Traded price in Portfolio or verify statutory NSE/BSE filings directly.
+                      </p>
+                      <div className="nw-link-pills">
+                        {typeof onOpenHolding === 'function' && (
+                          <button
+                            type="button"
+                            className="nw-btn nw-btn--primary"
+                            onClick={() => onOpenHolding(selectedKey)}
+                          >
+                            Record / View Local Mark in Portfolio
+                          </button>
+                        )}
+                        {selectedQuoteUrl && (
+                          <a href={selectedQuoteUrl} target="_blank" rel="noopener noreferrer" className="nw-link-pill">
+                            NSE India Quote ↗
+                          </a>
+                        )}
+                        {selectedAnnouncementsUrl && (
+                          <a href={selectedAnnouncementsUrl} target="_blank" rel="noopener noreferrer" className="nw-link-pill">
+                            NSE Filings ↗
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  ),
+                },
+              ]}
+              fallbackLinks={[
+                ...(selectedQuoteUrl ? [{ label: `NSE:${selectedSymbol}`, href: selectedQuoteUrl }] : []),
+                ...(selectedAnnouncementsUrl ? [{ label: 'Corporate Filings', href: selectedAnnouncementsUrl }] : []),
+                ...(bseReference?.pageVerified ? [{ label: bseReference.key, href: bseReference.providerUrl }] : []),
+              ]}
+            />
 
             {bseReference?.group === 'equities' && bseReference.widgetVerified && (
               <MarketProviderBoard key={bseReference.key} providerSymbol={bseReference.key} group="equities" compact />

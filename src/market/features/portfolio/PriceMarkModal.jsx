@@ -5,8 +5,14 @@
 
 import React, { useState } from 'react';
 import { portfolioMarketDay } from './portfolioValuation.js';
-import { parseInstrumentKey } from '../../contracts/instrumentIdentity.js';
+import { parsePortfolioInstrumentKey } from '../../contracts/instrumentIdentity.js';
 import { equityQuoteUrl } from '../../../services/indiaMarketTools.js';
+import { MultiTierDeck } from '../../components/MultiTierDeck.jsx';
+import { ObservationCadenceBadge } from '../../components/ObservationCadenceBadge.jsx';
+import { CADENCE_TYPES } from '../../services/fallbackChain.js';
+import { getPlenitudeWidgetUrl } from '../indices/headlineIndexResolution.js';
+import { useFundStore } from '../funds/fundStore.js';
+import '../../components/marketBento.css';
 
 function PriceMarkDialog({
   onClose,
@@ -18,8 +24,32 @@ function PriceMarkDialog({
   const [price, setPrice] = useState(() => (currentMark && typeof currentMark.price === 'number') ? String(currentMark.price) : '');
   const [asOfDate, setAsOfDate] = useState(() => currentMark?.asOfDate || portfolioMarketDay());
   const [error, setError] = useState(null);
-  const instrument = parseInstrumentKey(instrumentKey);
+  const { actions: fundActions } = useFundStore();
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [sourcesExpanded, setSourcesExpanded] = useState(false);
+  const instrument = parsePortfolioInstrumentKey(instrumentKey);
   const quoteUrl = instrument?.exchange === 'NSE' ? equityQuoteUrl(instrument.symbol) : null;
+  const isFundHolding = instrument?.type === 'FUND' || instrumentKey?.startsWith('FUND:');
+  const schemeCode = isFundHolding ? (instrument?.symbol || instrumentKey.split(':').pop()) : null;
+
+  const handleFetchFundNavMark = async () => {
+    if (!schemeCode || lookupBusy) return;
+    setLookupBusy(true);
+    setError(null);
+    try {
+      const obs = await fundActions.fetchSchemeNav(schemeCode, { force: true });
+      if (obs?.nav) {
+        setPrice(String(obs.nav));
+        if (obs.date && /^\d{4}-\d{2}-\d{2}$/.test(obs.date)) {
+          setAsOfDate(obs.date);
+        }
+      }
+    } catch (err) {
+      setError(err?.message || 'Unable to fetch scheme NAV right now');
+    } finally {
+      setLookupBusy(false);
+    }
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -60,7 +90,14 @@ function PriceMarkDialog({
         aria-labelledby="mark-modal-title"
       >
         <div className="portfolio-modal-header">
-          <h3 id="mark-modal-title">Manual Price Mark: {instrumentKey}</h3>
+          <div className="nw-deck__title-row">
+            <h3 id="mark-modal-title">Manual Price Mark: {instrumentKey}</h3>
+            <ObservationCadenceBadge
+              cadence={isFundHolding ? CADENCE_TYPES.EOD : CADENCE_TYPES.LAST_TRADED}
+              compact
+              sourceLabel={isFundHolding ? 'AMFI EOD / Manual' : 'User Mark'}
+            />
+          </div>
           <button
             type="button"
             className="portfolio-btn-close"
@@ -85,7 +122,148 @@ function PriceMarkDialog({
                 </a>
               </p>
             )}
+            {isFundHolding && schemeCode && (
+              <p style={{ marginTop: 8 }}>
+                <button
+                  type="button"
+                  className="nw-btn nw-btn--primary"
+                  disabled={lookupBusy}
+                  onClick={handleFetchFundNavMark}
+                >
+                  {lookupBusy ? 'Checking AMFI NAV…' : `Auto-fill Latest EOD NAV (${schemeCode})`}
+                </button>
+              </p>
+            )}
           </div>
+
+          <details
+            style={{ marginBottom: 12 }}
+            open={sourcesExpanded}
+            onToggle={(e) => setSourcesExpanded(e.currentTarget.open)}
+          >
+            <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Open price reference sources</summary>
+            <div style={{ marginTop: 8 }}>
+              {sourcesExpanded && (
+                <MultiTierDeck
+                  title={`${instrument?.symbol || instrumentKey} Mark Reference`}
+                compact
+                tiers={[
+                  ...(isFundHolding && schemeCode
+                    ? [
+                        {
+                          id: `mark-mfapi-${schemeCode}`,
+                          label: 'MFapi AMFI EOD NAV',
+                          shortLabel: 'MFapi EOD',
+                          publisher: 'MFapi',
+                          kind: 'custom',
+                          cadence: CADENCE_TYPES.EOD,
+                          render: () => (
+                            <button type="button" className="nw-btn nw-btn--secondary" onClick={handleFetchFundNavMark} disabled={lookupBusy}>
+                              {lookupBusy ? 'Loading…' : `Pull MFapi NAV (${schemeCode})`}
+                            </button>
+                          ),
+                        },
+                      ]
+                    : []),
+                  ...(isFundHolding && schemeCode
+                    ? [
+                        {
+                          id: `mark-plenitude-${instrumentKey}`,
+                          sourceId: 'plenitude-nse-indices',
+                          label: 'Plenitude Fund View',
+                          shortLabel: 'Plenitude Live',
+                          publisher: 'Plenitude Connect',
+                          kind: 'plenitude',
+                          cadence: CADENCE_TYPES.LIVE,
+                          exchangeSessionSensitive: true,
+                          frameHeight: 300,
+                          instrument: {
+                            type: 'FUND',
+                            instrumentId: `FUND:${schemeCode}`,
+                            currency: 'INR',
+                            displayName: schemeCode,
+                          },
+                          buildUrl: (look) =>
+                            getPlenitudeWidgetUrl('fund', { code: schemeCode }, look, {
+                              type: 'FUND',
+                              instrumentId: `FUND:${schemeCode}`,
+                              currency: 'INR',
+                              displayName: schemeCode,
+                            }),
+                        },
+                      ]
+                    : instrument?.exchange === 'BSE' && instrument?.symbol
+                      ? [
+                          {
+                            id: `mark-tv-bse-${instrumentKey}`,
+                            sourceId: 'tradingview-bse',
+                            label: `BSE:${instrument.symbol} on TradingView`,
+                            shortLabel: 'BSE EOD (TV)',
+                            publisher: 'TradingView BSE',
+                            kind: 'tradingview',
+                            cadence: CADENCE_TYPES.EOD,
+                            frameHeight: 220,
+                            instrument: {
+                              type: 'EQUITY',
+                              instrumentId: `EQUITY:BSE:${instrument.symbol}`,
+                              currency: 'INR',
+                              displayName: instrument.symbol,
+                            },
+                            scriptUrl: 'https://s3.tradingview.com/external-embedding/embed-widget-symbol-info.js',
+                            config: {
+                              symbol: `BSE:${instrument.symbol}`,
+                              width: '100%',
+                              locale: 'en',
+                            },
+                          },
+                        ]
+                      : instrument?.exchange === 'NSE' && instrument?.symbol
+                        ? [
+                            {
+                              id: `mark-plenitude-${instrumentKey}`,
+                              sourceId: 'plenitude-nse-indices',
+                              label: 'Plenitude Live Equity',
+                              shortLabel: 'Plenitude Live',
+                              publisher: 'Plenitude Connect',
+                              kind: 'plenitude',
+                              cadence: CADENCE_TYPES.LIVE,
+                              exchangeSessionSensitive: true,
+                              frameHeight: 300,
+                              instrument: {
+                                type: 'EQUITY',
+                                instrumentId: `EQUITY:NSE:${instrument.symbol}`,
+                                currency: 'INR',
+                                displayName: instrument.symbol,
+                              },
+                              buildUrl: (look) =>
+                                getPlenitudeWidgetUrl('stock', { symbol: instrument.symbol }, look, {
+                                  type: 'EQUITY',
+                                  instrumentId: `EQUITY:NSE:${instrument.symbol}`,
+                                  currency: 'INR',
+                                  displayName: instrument.symbol,
+                                }),
+                            },
+                          ]
+                        : []),
+                  {
+                    id: `mark-official-${instrumentKey}`,
+                    label: 'Official Exchange / Broker Mark',
+                    shortLabel: 'Official Portal',
+                    publisher: isFundHolding ? 'AMFI India' : 'NSE & BSE India',
+                    kind: 'links',
+                    cadence: CADENCE_TYPES.LAST_TRADED,
+                    links: isFundHolding
+                      ? [{ label: 'AMFI NAV Portal', href: 'https://www.amfiindia.com/net-asset-value/nav-history' }]
+                      : [
+                          ...(quoteUrl ? [{ label: `NSE Quote (${instrument.symbol})`, href: quoteUrl }] : []),
+                          { label: 'BSE India', href: 'https://www.bseindia.com/' },
+                        ],
+                  },
+                ]}
+                />
+              )}
+            </div>
+          </details>
 
           {error && (
             <div className="portfolio-alert portfolio-alert-error" role="alert">

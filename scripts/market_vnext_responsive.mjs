@@ -75,14 +75,23 @@ async function checkWarmUsdCache(browser) {
 
 async function checkUsdRecovery(browser) {
   const results = [];
-  for (const scenario of ['attributed fallback', 'expired reference', 'all deliveries failed']) {
+  for (const scenario of ['attributed fallback', 'blocked currency widget', 'expired reference', 'all deliveries failed']) {
     const context = await browser.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: 'block' });
     try {
-      const success = scenario === 'attributed fallback';
+      const widgetBlocked = scenario === 'blocked currency widget';
+      const success = scenario === 'attributed fallback' || widgetBlocked;
+      let widgetRequests = 0;
       const attempts = [];
       await context.route('**/*', route => {
         const url = new URL(route.request().url());
         if (url.origin === new URL(base).origin) return route.continue();
+        if (url.href === 'https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js') {
+          if (route.request().frame().url().includes('Currency%20quotes')) widgetRequests++;
+          return widgetBlocked ? route.abort() : route.fulfill({
+            contentType: 'application/javascript',
+            body: "document.querySelector('.tradingview-widget-container__widget').textContent = 'SYNTHETIC FX WIDGET';",
+          });
+        }
         if (url.hostname === 'api.frankfurter.dev') {
           if (url.pathname === '/v2/rate/usd/inr') {
             attempts.push('frankfurter');
@@ -130,7 +139,24 @@ async function checkUsdRecovery(browser) {
       if (success) {
         await row.getByRole('link', { name: 'USD/INR history' }).click();
         await page.getByRole('heading', { name: 'USD / INR Rate Trajectory', exact: true }).waitFor();
-        requireProof(await page.getByTitle('Currency quotes from TradingView').isVisible(), 'CURRENCY_DESK_WIDGET_MISSING');
+        const fxBoard = page.getByRole('region', { name: 'Provider currency quotes' });
+        requireProof(await fxBoard.locator('iframe').count() === 0, 'CURRENCY_WIDGET_LOADED_BEFORE_CONSENT');
+        await fxBoard.getByRole('button', { name: 'Enable Live Feeds', exact: true }).click();
+        const frame = fxBoard.getByTitle('Currency quotes from TradingView');
+        if (widgetBlocked) {
+          await fxBoard.getByText('Currency quotes could not load.', { exact: false }).waitFor();
+          requireProof(await frame.count() === 0, 'BLOCKED_CURRENCY_WIDGET_STILL_VISIBLE');
+          requireProof(await fxBoard.getByRole('button', { name: 'Retry' }).isVisible(), 'CURRENCY_WIDGET_RETRY_MISSING');
+        } else {
+          await frame.waitFor();
+          const src = decodeURIComponent((await frame.getAttribute('src')).split(',')[1]);
+          for (const symbol of ['OMRINR','USDINR','EURINR','GBPINR']) {
+            requireProof(src.includes('FX_IDC:' + symbol), 'CURRENCY_DESK_WIDGET_SYMBOL:' + symbol);
+          }
+          await fxBoard.frameLocator('iframe').getByText('SYNTHETIC FX WIDGET', { exact: true }).waitFor();
+        }
+        requireProof(widgetRequests > 0, 'CURRENCY_WIDGET_SCRIPT_NOT_REQUESTED');
+        requireProof(await fxBoard.getByRole('link', { name: /Currency quotes on TradingView/ }).isVisible(), 'CURRENCY_WIDGET_SOURCE_MISSING');
       }
     } finally { await context.close(); }
   }
@@ -233,16 +259,27 @@ try{
       const page=await context.newPage();
       await page.goto(base+'#/markets',{waitUntil:'domcontentloaded'});
       await page.locator('#market-overview-content').waitFor();
-      // The default tablet shell also has room for the compact market navigation.
-      const mobile=width<=768;
+      // Phones (< 768px) use the 4-control compact nav; tablets/desktop (>= 768px) use the 9-tab rail.
+      const mobile=width<768;
       const navigation=page.locator(mobile?'.market-nav__mobile':'.market-nav__desktop');
       requireProof(await navigation.isVisible(),'NAVIGATION_NOT_VISIBLE');
       requireProof(await navigation.locator('button').count()===(mobile?4:9),'NAVIGATION_COUNT');
+      const navOverflow = await navigation.evaluate(node => node.scrollWidth > node.clientWidth + 1);
+      requireProof(!navOverflow,'NAVIGATION_HORIZONTAL_OVERFLOW');
       const dashboard = page.locator('.market-today');
-      requireProof(await dashboard.locator('.mt-panel').count() === 5, 'OVERVIEW_CARD_COUNT');
-      const order = await dashboard.locator('.mt-panel h2').allTextContents();
-      requireProof(order.map(value => value.trim()).join(',')==='Market pulse,USD/INR trend,Watchlist,Portfolio,What’s ahead','OVERVIEW_ORDER');
-      requireProof(await dashboard.locator('iframe').count()===0,'OVERVIEW_EAGER_QUOTE_FRAME');
+      requireProof(await dashboard.locator('.mt-panel').count() === 7, 'OVERVIEW_CARD_COUNT');
+      const order = await dashboard.locator('.mt-panel h2:visible').allTextContents();
+      requireProof(
+        order.map(value => value.trim()).join(',') === 'Market pulse,USD/INR trend,Precious metals & commodities,Watchlist,Mutual funds,Portfolio,What’s ahead',
+        'OVERVIEW_ORDER'
+      );
+      requireProof(await dashboard.locator('iframe[src*="tradingview"]').count()===0,'OVERVIEW_EAGER_TRADINGVIEW_FRAME');
+      requireProof(await dashboard.locator('iframe').count() === 0, 'OVERVIEW_HOSTED_FRAME_BEFORE_CONSENT');
+      await dashboard.getByRole('button', { name: 'Live Feeds: Off', exact: true }).click();
+      const bootFrames = await dashboard.locator('iframe').all();
+      requireProof(bootFrames.length===1,'OVERVIEW_PLENITUDE_INDEX_FRAME_COUNT');
+      requireProof(await bootFrames[0].getAttribute('sandbox')==='allow-scripts allow-same-origin allow-popups','OVERVIEW_FRAME_SANDBOX');
+      requireProof(await bootFrames[0].getAttribute('referrerpolicy')==='no-referrer','OVERVIEW_FRAME_REFERRER');
       requireProof(await dashboard.getByRole('button',{name:/Classic Market|Try Market Today/}).count()===0,'DUPLICATE_OVERVIEW');
       const geometry=await page.evaluate(()=>({
         documentWidth:document.documentElement.scrollWidth,viewport:window.innerWidth,
@@ -265,20 +302,26 @@ try{
       const pulseGroup = dashboard.getByRole('group', { name: 'Market pulse group' });
       const compactPulse = await pulseGroup.isVisible();
       if (compactPulse) await pulseGroup.getByRole('button', { name: 'India indices', exact: true }).click();
-      await dashboard.getByRole('button', { name: /^BSE 500 .*Quote unavailable/ }).click();
+      // Verify toggling Live Feeds Off removes hosted iframes cleanly before exercising opt-in benchmark chart
+      await dashboard.getByRole('button', { name: 'Live Feeds: On', exact: true }).click();
+      requireProof(await dashboard.locator('iframe').count()===0,'LIVE_FEEDS_OPT_OUT_IFRAMES');
+      await dashboard.getByRole('button', { name: /^BSE 500 / }).click();
       const benchmarkTrend = dashboard.getByRole('region', { name: 'BSE 500 trend', exact: true });
-      requireProof(await benchmarkTrend.isVisible() && await benchmarkTrend.getByRole('img').count()===0,'BENCHMARK_TREND_IDENTITY');
+      requireProof(await benchmarkTrend.isVisible(),'BENCHMARK_TREND_IDENTITY');
       requireProof(await dashboard.locator('iframe').count()===0,'BENCHMARK_SELECTION_STARTED_EMBED');
-      await benchmarkTrend.getByLabel('Import BSE 500 history (CSV)').setInputFiles({
-        name: 'synthetic.csv', mimeType: 'text/csv',
-        buffer: Buffer.from('Trading day,Close\n2020-01-02,15123.45\n2020-01-03,15234.56')
-      });
-      await benchmarkTrend.getByLabel('Date column').selectOption('0');
-      await benchmarkTrend.getByLabel('Close column').selectOption('1');
-      await benchmarkTrend.getByRole('button', { name: 'Import for BSE 500' }).click();
-      await benchmarkTrend.getByRole('img', { name: /BSE 500: 2 imported closing levels/ }).waitFor();
-      await benchmarkTrend.getByText('View exact closes', { exact: true }).click();
-      requireProof(await benchmarkTrend.getByRole('cell', { name: '15234.56', exact: true }).isVisible(),'BENCHMARK_EXACT_CLOSE');
+      requireProof(await benchmarkTrend.locator('input[type=file], a[download]').count()===0,'CSV_CONTROLS_PRESENT');
+      const primaryBseLink = benchmarkTrend.getByRole('link', { name: /Official BSE 500 chart/ });
+      const showBseData = benchmarkTrend.getByRole('button', { name: 'Enable Live Feeds', exact: true });
+      requireProof(await primaryBseLink.isVisible() && (await showBseData.boundingBox()).y < (await primaryBseLink.boundingBox()).y, 'BSE_DATA_NOT_PRIMARY');
+      await showBseData.click();
+      const providerFrame = benchmarkTrend.locator('iframe');
+      requireProof((await providerFrame.getAttribute('title')).includes('BSE 500'),'WRONG_BENCHMARK_FRAME');
+      requireProof(await primaryBseLink.isVisible(),'BSE_FALLBACK_MISSING');
+      const fallbackLinks = benchmarkTrend.getByRole('region', { name: 'BSE 500 · Sources official references' }).getByRole('link');
+      requireProof(await fallbackLinks.count()===3 && (await Promise.all((await fallbackLinks.all()).map(link => link.isVisible()))).every(Boolean),
+        'BENCHMARK_FALLBACK_CHAIN_MISSING');
+      // Toggle Live Feeds back Off so subsequent viewports boot clean with 0 iframes
+      await dashboard.getByRole('button', { name: 'Live Feeds: On', exact: true }).click();
       const benchmarkFits = await benchmarkTrend.evaluate(node => node.scrollWidth <= node.clientWidth + 1 &&
         document.documentElement.scrollWidth <= window.innerWidth + 1);
       requireProof(benchmarkFits,'BENCHMARK_LAYOUT_OVERFLOW');
@@ -313,7 +356,7 @@ try{
 finally{
   await browser?.close().catch(()=>{});
   preview?.kill('SIGTERM');
-  const status=controls?.usdCache?.length===3&&controls?.usdRecovery?.length===3&&controls?.providerRecovery?.length===2&&results.length===widths.length&&results.every(row=>row.status==='PASS')?'PASS':'HOLD';
+  const status=controls?.usdCache?.length===3&&controls?.usdRecovery?.length===4&&controls?.providerRecovery?.length===2&&results.length===widths.length&&results.every(row=>row.status==='PASS')?'PASS':'HOLD';
   await fs.mkdir(directory,{recursive:true});
   const report={status,checkedAt:new Date().toISOString(),verification:'built preview, external requests blocked or synthetic, fresh and seeded browser storage',results,controls};
   await fs.writeFile(directory+'/report.json',JSON.stringify(report,null,2)+'\n');
