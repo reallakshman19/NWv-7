@@ -119,4 +119,11 @@
 .mt-index-fallbacks ol { margin: .35rem 0; padding-inline-start: 1.4rem; }
 .mt-index-fallbacks li + li { margin-top: .35rem; }
 .mt-index-fallbacks a { color: var(--mt-accent); overflow-wrap: anywhere; }
+.mt-index-fallbacks .mt-index-primary-link {
+  box-sizing: border-box; max-width: 100%; border-color: var(--mt-accent);
+  background: color-mix(in srgb, var(--mt-accent) 14%, transparent); text-decoration: none;
+}
+.mt-index-fallbacks .mt-index-primary-link:hover {
+  background: color-mix(in srgb, var(--mt-accent) 24%, transparent);
+}
 .mt-index-provider-chart { display: block; width: 100%; height: clamp(320px, 55vh, 520px); margin-top: .75rem; border: 0; }

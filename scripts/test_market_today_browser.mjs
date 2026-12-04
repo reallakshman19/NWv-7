@@ -133,8 +133,22 @@ try {
           continue;
         }
         assert.ok((await routes.nth(2).innerText()).includes(asOf));
+        const externalFirst = symbol === 'BSE:BSE500';
+        const embed = trend.getByRole('button', { name: externalFirst ? 'Try in-app TradingView chart' : 'Load TradingView chart' });
+        if (externalFirst) {
+          const primary = trend.getByRole('link', { name: /Open official BSE 500 chart/ });
+          assert.equal(await primary.count(), 1);
+          assert.ok(await primary.isVisible());
+          assert.ok((await primary.boundingBox()).y < (await embed.boundingBox()).y, 'External chart must appear before the optional embed');
+          const destination = 'https://www.bseindices.com/indices-details/code/17/';
+          await context.route(destination, route => route.fulfill({ body: 'BSE 500 external navigation fixture', contentType: 'text/plain' }));
+          const [external] = await Promise.all([page.waitForEvent('popup'), primary.click()]);
+          assert.equal(external.url(), destination);
+          await external.close();
+          assert.equal(await trend.locator('iframe').count(), 0, 'Opening BSE must not mount the TradingView embed');
+        }
         const request = page.waitForRequest('https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js');
-        await trend.getByRole('button', { name: 'Load TradingView chart' }).click();
+        await embed.click();
         await request;
         const iframe = trend.locator('iframe');
         assert.equal(await iframe.count(), 1);

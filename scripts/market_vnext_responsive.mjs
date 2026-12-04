@@ -265,15 +265,18 @@ try{
       const pulseGroup = dashboard.getByRole('group', { name: 'Market pulse group' });
       const compactPulse = await pulseGroup.isVisible();
       if (compactPulse) await pulseGroup.getByRole('button', { name: 'India indices', exact: true }).click();
-      await dashboard.getByRole('button', { name: /^BSE 500 .*TradingView end-of-day chart/ }).click();
+      await dashboard.getByRole('button', { name: /^BSE 500 .*Official chart link/ }).click();
       const benchmarkTrend = dashboard.getByRole('region', { name: 'BSE 500 trend', exact: true });
       requireProof(await benchmarkTrend.isVisible(),'BENCHMARK_TREND_IDENTITY');
       requireProof(await dashboard.locator('iframe').count()===0,'BENCHMARK_SELECTION_STARTED_EMBED');
       requireProof(await benchmarkTrend.locator('input[type=file], a[download]').count()===0,'CSV_CONTROLS_PRESENT');
-      await benchmarkTrend.getByRole('button', { name: 'Load TradingView chart' }).click();
+      const primaryBseLink = benchmarkTrend.getByRole('link', { name: /Open official BSE 500 chart/ });
+      const optionalBseEmbed = benchmarkTrend.getByRole('button', { name: 'Try in-app TradingView chart' });
+      requireProof(await primaryBseLink.isVisible() && (await primaryBseLink.boundingBox()).y < (await optionalBseEmbed.boundingBox()).y, 'BSE_EXTERNAL_CHART_NOT_PRIMARY');
+      await optionalBseEmbed.click();
       const providerFrame = benchmarkTrend.locator('iframe');
       requireProof((await providerFrame.getAttribute('title')).startsWith('BSE 500 end-of-day chart'),'WRONG_BENCHMARK_FRAME');
-      requireProof(await benchmarkTrend.getByRole('link', { name: /Open official BSE chart/ }).isVisible(),'BSE_FALLBACK_MISSING');
+      requireProof(await primaryBseLink.isVisible(),'BSE_FALLBACK_MISSING');
       const fallbackLinks = benchmarkTrend.getByRole('list', { name: 'BSE 500 chart and reference links' }).getByRole('link');
       requireProof(await fallbackLinks.count()===3 && (await Promise.all((await fallbackLinks.all()).map(link => link.isVisible()))).every(Boolean),
         'BENCHMARK_FALLBACK_CHAIN_MISSING');

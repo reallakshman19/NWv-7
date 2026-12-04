@@ -40,8 +40,9 @@ picker, a standalone chart or exchange quote board, and a historical
 reference. For NSE, select the exact index on the exchange site; the app does
 not assume URL preselection. For BSE, the dated factsheet is not a current quote.
 
-SENSEX and BSE 500 also offer a TradingView end-of-day chart within the trend
-panel. It loads only on explicit request, can be retried or hidden, and resets
+BSE 500 puts its official external chart first, ahead of the optional in-app
+TradingView preview. SENSEX retains its existing chart controls. Both previews
+load only on explicit request, can be retried or hidden, and reset
 when switching indices. The links stay available regardless of what the
 provider frame displays. The app does not infer rendering success from a frame
 load event or automatically navigate to another site.

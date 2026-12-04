@@ -6,6 +6,7 @@ import {
 import { createTradingViewFrameUrl, TRADINGVIEW_FRAME_SANDBOX } from '../providers/tradingViewFrame.js';
 
 const benchmarks = selectHeadlineIndexBoard();
+const BSE_500_ID = 'INDEX:BSE:BSE500';
 
 const NSE_CHART_PICKER = 'https://www.niftyindices.com/market-data/advanced-charting';
 const NSE_HISTORY = 'https://www.niftyindices.com/reports/historical-data';
@@ -15,12 +16,13 @@ const BSE_FACTSHEETS = Object.freeze({
   'INDEX:BSE:BSE500': ['30 Sep 2025', 'https://www.bseindices.com/Downloads/Factsheet/Factsheet_BSE500_Sep2025.pdf']
 });
 
-function IndexChartLinks({ index }) {
+function IndexChartLinks({ index, externalFirst }) {
   const factsheet = BSE_FACTSHEETS[index.instrumentId];
   const isNse = index.exchange === 'NSE';
   const symbol = index.providerSymbol?.replace(':', '-');
   const links = [
-    [isNse ? 'Open official NSE chart picker' : 'Open official BSE chart',
+    [isNse ? 'Open official NSE chart picker'
+      : externalFirst ? 'Open official BSE 500 chart' : 'Open official BSE chart',
       isNse ? NSE_CHART_PICKER : index.referenceUrl],
     isNse ? ['Open official NSE quote board', index.referenceUrl]
       : symbol && ['Open standalone TradingView chart', 'https://www.tradingview.com/symbols/' + symbol + '/'],
@@ -31,8 +33,8 @@ function IndexChartLinks({ index }) {
     <h3>Chart and reference links</h3>
     {isNse && <p className="mt-note">Select <strong>{index.displayName}</strong> on the NSE site. The quote board and historical closes are references, not in-app charts.</p>}
     <ol aria-label={index.displayName + ' chart and reference links'}>
-      {links.filter(Boolean).map(([label, href]) => <li key={href}>
-        <a href={href} target="_blank" rel="noopener noreferrer">{label} ↗</a>
+      {links.filter(Boolean).map(([label, href], position) => <li key={href}>
+        <a className={externalFirst && position === 0 ? 'mt-button mt-index-primary-link' : undefined} href={href} target="_blank" rel="noopener noreferrer">{label} ↗</a>
       </li>)}
     </ol>
     {!isNse && <p className="mt-note">The dated factsheet is a historical reference, not a current quote.</p>}
@@ -44,19 +46,22 @@ function IndexTrend({ index }) {
   const [chartAttempt, setChartAttempt] = useState(0);
   const frameId = useId();
   const available = canAttemptHeadlineChart(index.providerSymbol);
+  const externalFirst = index.instrumentId === BSE_500_ID;
   return <div className="mt-index-trend">
+    {externalFirst && <IndexChartLinks index={index} externalFirst />}
     <p className="mt-note">{available
-      ? 'BSE end-of-day chart hosted by TradingView. Not a live quote.'
+      ? externalFirst ? 'Optional in-app preview from TradingView. Not a live quote.'
+        : 'BSE end-of-day chart hosted by TradingView. Not a live quote.'
       : 'No in-app chart or quote feed is available for this index.'}</p>
     {available && <div className="mt-pulse-links">
       <button type="button" className="mt-button" aria-expanded={showChart}
         aria-controls={frameId} onClick={() => setShowChart(value => !value)}>
-        {showChart ? 'Hide TradingView chart' : 'Load TradingView chart'}
+        {showChart ? 'Hide TradingView chart' : externalFirst ? 'Try in-app TradingView chart' : 'Load TradingView chart'}
       </button>
       {showChart && <button type="button" className="mt-button" aria-controls={frameId}
         onClick={() => setChartAttempt(attempt => attempt + 1)}>Retry TradingView chart</button>}
     </div>}
-    <IndexChartLinks index={index} />
+    {!externalFirst && <IndexChartLinks index={index} />}
     {available && <div id={frameId}>
       {showChart ? <>
         <p className="mt-note">If the chart stays blank, try the links above or retry. The app cannot confirm that TradingView rendered the chart.</p>
@@ -99,7 +104,7 @@ export function MarketPulse({ currencies, fxTrend, onNavigate }) {
             aria-pressed={group === 'indices' && selectedId === index.instrumentId} aria-controls={trendId}
             onClick={() => { setSelectedId(index.instrumentId); setGroup('indices'); }}>
             <strong>{index.displayName}</strong>
-            <span className="mt-quote-meta">{index.exchange} · {canAttemptHeadlineChart(index.providerSymbol)
+            <span className="mt-quote-meta">{index.exchange} · {index.instrumentId !== BSE_500_ID && canAttemptHeadlineChart(index.providerSymbol)
               ? 'TradingView end-of-day chart' : 'Official chart link'}</span>
           </button>)}
         </div>
