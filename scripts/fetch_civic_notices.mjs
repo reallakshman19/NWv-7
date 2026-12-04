@@ -37,14 +37,18 @@ try{for(const city of config.cities){
  const retired=new Map(Object.entries(old?.retired||{}).filter(([,v])=>v>=horizon));
  for(const d of docs)if(d.retireOccurrenceId)retired.set(d.retireOccurrenceId,now);
  // Preserve resolved identities through the original occurrence's lifetime.
- for(const oldRow of old?.items||[])if(oldRow.status==='resolved')retired.set('resolved:'+oldRow.id,oldRow.lastSeenAt);
+ for(const oldRow of old?.items||[])if(oldRow.status==='resolved')retired.set('resolved:'+oldRow.id,oldRow.publishedAt||oldRow.firstSeenAt);
  const incoming=docs.filter(d=>!d.retireOccurrenceId&&!d.suppressionReason).flatMap(doc=>{
   const key=doc.occurrenceId||String(doc.url||doc.link)+'|'+String(doc.title||'');
   if(!time(doc.publishedAt)){const prior=observed.get(key);doc={...doc,firstSeenAt:prior?.firstSeenAt||doc.firstSeenAt||now};observed.set(key,{firstSeenAt:doc.firstSeenAt,lastSeenAt:now});}
   return occurrences(doc,city,now,events);
  });
- const resolvedIds=new Set(incoming.filter(r=>r.status==='resolved').map(r=>r.id));
- for(const id of resolvedIds)retired.set('resolved:'+id,now);
+ for(const resolved of incoming.filter(r=>r.status==='resolved')){
+  const key='resolved:'+resolved.id;
+  // Use the announcement's own time. Replaying the same cancellation must
+  // not move the cutoff beyond a later real update from that source.
+  retired.set(key,Math.max(retired.get(key)||0,resolved.publishedAt||resolved.firstSeenAt));
+ }
  const usable=incoming.filter(r=>!retired.has(r.sourceOccurrenceId)&&(r.status==='resolved'||!retired.has('resolved:'+r.id)||r.publishedAt>retired.get('resolved:'+r.id)));
  const items=merge((old?.items||[]).filter(r=>!retired.has(r.sourceOccurrenceId)),usable,now);
  const snapshot={schemaVersion:1,cityId:city.id,city:city.name,fetchedAt:now,items,observations:Object.fromEntries([...observed].sort((a,b)=>b[1].lastSeenAt-a[1].lastSeenAt).slice(0,1000)),retired:Object.fromEntries(retired),sourceStatus:health};

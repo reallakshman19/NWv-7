@@ -23,3 +23,11 @@ test('committed Local News snapshot replay at its original clock',()=>{
  const story=local.stories.find(x=>/traffic diversions.*ironman/i.test(x.title));
  if(story)assert.ok(occurrences(story,muscat,Date.parse(local.generatedAt)).some(r=>r.kind==='road'));
 });
+
+test('tracking parameters do not create a new civic occurrence, but linked notice IDs remain distinct',()=>{
+ const original=occurrences({...doc,url:'https://example.org/details?id=one&utm_campaign=local'},muscat,now);
+ const repeat=occurrences({...doc,url:'https://example.org/details?id=one&fbclid=feed'},muscat,now+1000);
+ const different=occurrences({...doc,title:'Muscat road closure on a different street',url:'https://example.org/details?id=two'},muscat,now);
+ assert.equal(original[0].id,repeat[0].id);
+ assert.equal(merge(original,[...repeat,...different],now+1000).length,2);
+});

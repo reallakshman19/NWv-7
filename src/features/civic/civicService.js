@@ -34,7 +34,7 @@ export function createCivicLoader({fetcher=globalThis.fetch,storage=()=>globalTh
  async function load(city,{force=false}={}){
   if(pending.has(city.id))return pending.get(city.id);
   const old=cached(city);
-  if(!force&&old&&clock()-(last.get(city.id)||0)<TTL)return {snapshot:old,error:null,fromCache:true};
+  if(!force&&old&&last.has(city.id)&&clock()-last.get(city.id)<TTL)return {snapshot:old,error:null,fromCache:true};
   const run=(async()=>{
    let error='Civic refresh unavailable';
    for(const url of urls(city)){
@@ -62,9 +62,12 @@ export function civicUrls(city,{base='/',hostname=globalThis.location?.hostname}
  return hostname==='reallakshman19.github.io'?['https://raw.githubusercontent.com/reallakshman19/NWv-7/main/public/data/civic/'+city.id+'.json',relative]:[relative];
 }
 export function civicPlannerItem(row){
- const windows=row.impactWindows||[],start=windows.length?Math.min(...windows.map(w=>w.startAt)):null,end=windows.length?Math.max(...windows.map(w=>w.endAt)):null;
- const dateKey=start?Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:row.timezone||'UTC',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(start).map(p=>[p.type,p.value])):null;
- const key=dateKey?dateKey.year+'-'+dateKey.month+'-'+dateKey.day:null;
- const exact=windows.length>0&&windows.every(w=>w.precision==='time');
- return {...row,category:row.kind==='weather'?'weather_alerts':'civic',type:'civic',link:row.url,location:row.city,summary:row.description,eventStartAt:start,eventEndAt:end,eventDateKey:key,datePrecision:exact?'time':start?'day':'unknown',dateConfidence:start?'exact':'unknown',expiryAt:row.expiresAt,plannerEligible:true,sourceMode:'snapshot'};
+ const windows=(row.impactWindows||[]).slice().sort((a,b)=>a.startAt-b.startAt);
+ const first=windows[0];
+ const exact=row.status!=='resolved'&&windows.length===1&&first.precision==='time';
+ const dateParts=first?Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:row.timezone||'UTC',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(first.startAt).map(p=>[p.type,p.value])):null;
+ const dateKey=dateParts?dateParts.year+'-'+dateParts.month+'-'+dateParts.day:null;
+ // Planner accepts one interval only. Keep the original list attached, use
+ // a day anchor for multi-window notices, and never turn gaps into closures.
+ return {...row,occurrenceKey:'occ:'+row.id,category:row.kind==='weather'?'weather_alerts':'civic',type:'civic',link:row.url,location:row.city,summary:row.description,eventStartAt:exact?first.startAt:null,eventEndAt:exact?first.endAt:null,eventDateKey:dateKey,datePrecision:exact?'time':dateKey?'day':'unknown',dateConfidence:dateKey?'exact':'unknown',expiryAt:row.expiresAt,plannerEligible:true,sourceMode:'snapshot'};
 }

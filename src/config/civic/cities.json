@@ -262,6 +262,15 @@
         "வேளச்சேரி",
         "தாம்பரம்",
         "Anna Salai",
+        "அண்ணாசாலை",
+        "Thousand Lights",
+        "ஆயிரம் விளக்கு",
+        "Greams Road",
+        "கிரீம்ஸ் சாலை",
+        "Thirumudivakkam",
+        "திருமுடிவாக்கம்",
+        "Kundrathur",
+        "குன்றத்தூர்",
         "Mount Road",
         "Sholinganallur",
         "Perungudi",
@@ -350,6 +359,17 @@
             "livechennai.com"
           ],
           "browserFallback": true
+        },
+        {
+          "id": "maalai-tamilnadu",
+          "name": "Maalai Malar",
+          "mode": "listing",
+          "url": "https://www.maalaimalar.com/news/tamilnadu",
+          "linkPattern": "^/news/tamilnadu/",
+          "embeddedListing": "quintype",
+          "timezone": "Asia/Kolkata",
+          "refreshMinutes": 60,
+          "domains": ["maalaimalar.com"]
         },
         {
           "id": "spirit-power",

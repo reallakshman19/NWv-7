@@ -29,6 +29,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: node --test scripts/civic/*.test.mjs
       - run: node scripts/fetch_civic_notices.mjs --offline
+        env:
+          CIVIC_OUTPUT_DIR: ${{ runner.temp }}/civic-offline
       - run: npx vitest run src/features/civic/CivicPanel.test.jsx src/pages/UpAheadLocalSources.cert.test.jsx src/pages/UpAheadPage.release6R.cert.test.jsx src/services/retailOffers.cert.test.js src/services/retailFlyers.cert.test.js src/components/up-ahead/RetailOffersPanel.cert.test.jsx
       - run: npm run build
   live-collection:
@@ -75,6 +77,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install chromium
       - run: node scripts/civic/browser-smoke.mjs
+      - run: npm run build
+      - run: node scripts/civic/browser-smoke.mjs --real-snapshots
   refresh:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04

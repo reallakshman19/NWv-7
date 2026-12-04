@@ -108,7 +108,24 @@ export function listingLinks(html,source){
    const body=clean(card?.querySelector('p')?.textContent).slice(0,600);
    seen.add(url);out.push({url,title,publishedAt,body});
    if(out.length>=12)break;
-  }return out;
+  }
+  if(source.embeddedListing==='quintype'&&out.length<12){
+   // Public server-rendered index may hydrate links from structured story
+   // data instead of emitting them as anchors. No private API or script runs.
+   try{
+    const payload=d.window.document.querySelector('script#static-page[type="application/json"]')?.textContent;
+    const items=payload&&JSON.parse(payload)?.qt?.data?.collection?.items;
+    if(Array.isArray(items))for(const item of items.slice(0,160)){
+     const story=item?.story,title=clean(story?.headline);
+     const url=absolute(story?.url||(story?.slug?'/'+story.slug:''),source.url);
+     if(!url||seen.has(url)||!allowed(url,hosts)||!pattern.test(new URL(url).pathname)||!classify(title).length)continue;
+     seen.add(url);
+     out.push({url,title,publishedAt:time(story['first-published-at'])||time(story['published-at']),body:clean(story.subheadline).slice(0,600)});
+     if(out.length>=12)break;
+    }
+   }catch{/* HTML index links remain usable. */}
+  }
+  return out;
  }finally{d.window.close();}
 }
 export function discoverySources(city){
