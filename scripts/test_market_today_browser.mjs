@@ -5,6 +5,7 @@ import { chromium } from 'playwright';
 const base = new URL(process.env.MARKET_PREVIEW_URL || 'http://127.0.0.1:4173');
 const marketUrl = new URL('#/markets', base).href;
 const previewUrl = new URL('#/markets?view=overview&preview=today', base).href;
+const nseEmbedUrl = 'https://www.plenitude.co.in/embed/indices?list=nifty-50%2Cnifty-bank';
 const now = new Date('2026-12-04T10:00:00Z');
 const dated = (date, rate, currency = 'USD') => ({ date, rate, base: currency, quote: 'INR' });
 const browser = await chromium.launch({
@@ -34,6 +35,9 @@ try {
       const url = new URL(route.request().url());
       if (url.origin === base.origin) return route.continue();
       crossOrigin.push(url.href);
+      if (url.href === nseEmbedUrl) {
+        return route.fulfill({ contentType: 'text/html', body: '<h2>Fixture NSE reference</h2><p>NIFTY 50 25,000.00</p><p>NIFTY BANK 60,000.00</p>' });
+      }
       const fx = /^\/v2\/rate\/(usd|eur|gbp)\/inr$/.exec(url.pathname);
       if (providerUp && url.hostname === 'api.frankfurter.dev' && fx) {
         return route.fulfill({ json: dated('2026-12-03', { usd: 88.42, eur: 102.6, gbp: 116.5 }[fx[1]], fx[1].toUpperCase()) });
@@ -100,12 +104,14 @@ try {
         ['BSE 500', 'BSE', '/indices-details/code/17/', 'BSE:BSE500', 'Factsheet_BSE500_Sep2025.pdf', '30 Sep 2025'],
       ];
       for (const [name, exchange, path, symbol, factsheet, asOf] of benchmarks) {
-        const card = page.getByRole('button', { name: new RegExp('^' + name + '.*chart') });
-        const providerRequests = () => crossOrigin.filter(url => url.includes('tradingview.com')).length;
+        const card = page.getByRole('button', { name: new RegExp('^' + name + ' ') });
+        const providerRequests = () => crossOrigin.filter(url => /tradingview\.com|plenitude\.co\.in/.test(url)).length;
         const requestsBeforeSelection = providerRequests();
         await card.click();
         const trend = page.getByRole('region', { name: name + ' trend', exact: true });
         assert.equal(await card.getAttribute('aria-pressed'), 'true');
+        assert.ok((await card.boundingBox()).y < (await trend.boundingBox()).y);
+        assert.ok(await trend.evaluate(node => node.closest('.mt-pulse-group')?.nextElementSibling?.textContent.includes('Currencies')));
         assert.equal(await trend.locator('iframe, input[type=file], a[download]').count(), 0);
         const routes = trend.getByRole('list', { name: name + ' chart and reference links' }).getByRole('link');
         assert.equal(await routes.count(), 3);
@@ -129,24 +135,21 @@ try {
         assert.equal(providerRequests(), requestsBeforeSelection, 'Link display alone must not load TradingView');
         if (!symbol) {
           assert.match(await trend.getByText('on the NSE site.', { exact: false }).innerText(), new RegExp('Select ' + name));
-          assert.equal(await trend.getByRole('button', { name: 'Load TradingView chart' }).count(), 0);
+          assert.equal(await trend.getByRole('button', { name: 'Show BSE values and chart' }).count(), 0);
+          const request = page.waitForRequest(nseEmbedUrl);
+          await trend.getByRole('button', { name: 'Show NSE quotes' }).click();
+          await request;
+          const quoted = trend.frameLocator('iframe[title="NIFTY 50 and NIFTY BANK quotes from Plenitude Connect"]');
+          await quoted.getByText('NIFTY 50 25,000.00', { exact: true }).waitFor();
+          await quoted.getByText('NIFTY BANK 60,000.00', { exact: true }).waitFor();
+          await trend.getByRole('button', { name: 'Hide NSE quotes' }).click();
+          assert.equal(await trend.locator('iframe').count(), 0);
           continue;
         }
         assert.ok((await routes.nth(2).innerText()).includes(asOf));
-        const externalFirst = symbol === 'BSE:BSE500';
-        const embed = trend.getByRole('button', { name: externalFirst ? 'Try in-app TradingView chart' : 'Load TradingView chart' });
-        if (externalFirst) {
-          const primary = trend.getByRole('link', { name: /Open official BSE 500 chart/ });
-          assert.equal(await primary.count(), 1);
-          assert.ok(await primary.isVisible());
-          assert.ok((await primary.boundingBox()).y < (await embed.boundingBox()).y, 'External chart must appear before the optional embed');
-          const destination = 'https://www.bseindices.com/indices-details/code/17/';
-          await context.route(destination, route => route.fulfill({ body: 'BSE 500 external navigation fixture', contentType: 'text/plain' }));
-          const [external] = await Promise.all([page.waitForEvent('popup'), primary.click()]);
-          assert.equal(external.url(), destination);
-          await external.close();
-          assert.equal(await trend.locator('iframe').count(), 0, 'Opening BSE must not mount the TradingView embed');
-        }
+        const embed = trend.getByRole('button', { name: 'Show BSE values and chart' });
+        const primary = routes.first();
+        assert.ok((await embed.boundingBox()).y < (await primary.boundingBox()).y, 'External link must follow the data control');
         const request = page.waitForRequest('https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js');
         await embed.click();
         await request;
@@ -154,19 +157,23 @@ try {
         assert.equal(await iframe.count(), 1);
         assert.equal(await iframe.getAttribute('referrerpolicy'), 'no-referrer');
         const html = decodeURIComponent((await iframe.getAttribute('src')).split(',').slice(1).join(','));
-        assert.ok(html.includes('"s":"' + symbol + '"'));
+        const config = JSON.parse(html.match(/<script[^>]*>([\s\S]+?)<\/script>/)[1]);
+        const other = symbol === 'BSE:SENSEX' ? 'BSE:BSE500' : 'BSE:SENSEX';
+        assert.deepEqual(config.tabs[0].symbols.map(item => item.s), [symbol, other]);
         assert.ok(html.includes('"showChart":true'));
-        assert.ok(!html.includes(symbol === 'BSE:SENSEX' ? 'BSE:BSE500' : 'BSE:SENSEX'));
-        await trend.getByText('If the chart stays blank', { exact: false }).waitFor();
+        assert.ok(!html.includes('NSE:'));
+        assert.ok(await iframe.evaluate(frame => Boolean(frame.compareDocumentPosition(frame.closest('.mt-index-trend').querySelector('.mt-index-fallbacks')) & Node.DOCUMENT_POSITION_FOLLOWING)));
+        await trend.getByText('TradingView did not load.', { exact: false }).waitFor();
+        assert.equal(await iframe.isVisible(), false, 'A failed provider must not reserve a blank chart');
         for (const route of await routes.all()) assert.ok(await route.isVisible(), 'Fallback lost while the provider is blocked');
         const priorFrame = await iframe.elementHandle();
         const retryRequest = page.waitForRequest('https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js');
-        await trend.getByRole('button', { name: 'Retry TradingView chart' }).click();
+        await trend.getByRole('button', { name: 'Reload BSE index data' }).click();
         await retryRequest;
         assert.equal(await priorFrame.evaluate(node => node.isConnected), false);
         assert.equal(await iframe.count(), 1);
         assert.equal(await routes.count(), 3);
-        await trend.getByRole('button', { name: 'Hide TradingView chart' }).click();
+        await trend.getByRole('button', { name: 'Hide BSE index data' }).click();
         assert.equal(await iframe.count(), 0);
       }
       if (compactPulse) await group.getByRole('button', { name: 'Currencies', exact: true }).click();
@@ -195,7 +202,7 @@ try {
       await page.reload({ waitUntil: 'domcontentloaded' });
       await saved.waitFor();
       if (compactPulse) await group.getByRole('button', { name: 'India indices', exact: true }).click();
-      await page.getByRole('button', { name: /^NIFTY 50.*Official chart link/ }).waitFor();
+      await page.getByRole('button', { name: /^NIFTY 50.*Provider reference quotes/ }).waitFor();
       assert.equal(await page.locator('iframe').count(), 0);
       await page.goto(previewUrl, { waitUntil: 'domcontentloaded' });
       await page.getByRole('heading', { name: 'Market Today', exact: true }).waitFor();

@@ -240,7 +240,7 @@ try{
       requireProof(await navigation.locator('button').count()===(mobile?4:9),'NAVIGATION_COUNT');
       const dashboard = page.locator('.market-today');
       requireProof(await dashboard.locator('.mt-panel').count() === 5, 'OVERVIEW_CARD_COUNT');
-      const order = await dashboard.locator('.mt-panel h2').allTextContents();
+      const order = await dashboard.locator('.mt-panel h2:visible').allTextContents();
       requireProof(order.map(value => value.trim()).join(',')==='Market pulse,USD/INR trend,Watchlist,Portfolio,What’s ahead','OVERVIEW_ORDER');
       requireProof(await dashboard.locator('iframe').count()===0,'OVERVIEW_EAGER_QUOTE_FRAME');
       requireProof(await dashboard.getByRole('button',{name:/Classic Market|Try Market Today/}).count()===0,'DUPLICATE_OVERVIEW');
@@ -265,17 +265,17 @@ try{
       const pulseGroup = dashboard.getByRole('group', { name: 'Market pulse group' });
       const compactPulse = await pulseGroup.isVisible();
       if (compactPulse) await pulseGroup.getByRole('button', { name: 'India indices', exact: true }).click();
-      await dashboard.getByRole('button', { name: /^BSE 500 .*Official chart link/ }).click();
+      await dashboard.getByRole('button', { name: /^BSE 500 .*End-of-day data/ }).click();
       const benchmarkTrend = dashboard.getByRole('region', { name: 'BSE 500 trend', exact: true });
       requireProof(await benchmarkTrend.isVisible(),'BENCHMARK_TREND_IDENTITY');
       requireProof(await dashboard.locator('iframe').count()===0,'BENCHMARK_SELECTION_STARTED_EMBED');
       requireProof(await benchmarkTrend.locator('input[type=file], a[download]').count()===0,'CSV_CONTROLS_PRESENT');
       const primaryBseLink = benchmarkTrend.getByRole('link', { name: /Open official BSE 500 chart/ });
-      const optionalBseEmbed = benchmarkTrend.getByRole('button', { name: 'Try in-app TradingView chart' });
-      requireProof(await primaryBseLink.isVisible() && (await primaryBseLink.boundingBox()).y < (await optionalBseEmbed.boundingBox()).y, 'BSE_EXTERNAL_CHART_NOT_PRIMARY');
-      await optionalBseEmbed.click();
+      const showBseData = benchmarkTrend.getByRole('button', { name: 'Show BSE values and chart' });
+      requireProof(await primaryBseLink.isVisible() && (await showBseData.boundingBox()).y < (await primaryBseLink.boundingBox()).y, 'BSE_DATA_NOT_PRIMARY');
+      await showBseData.click();
       const providerFrame = benchmarkTrend.locator('iframe');
-      requireProof((await providerFrame.getAttribute('title')).startsWith('BSE 500 end-of-day chart'),'WRONG_BENCHMARK_FRAME');
+      requireProof((await providerFrame.getAttribute('title')).startsWith('BSE 500 end-of-day data and chart'),'WRONG_BENCHMARK_FRAME');
       requireProof(await primaryBseLink.isVisible(),'BSE_FALLBACK_MISSING');
       const fallbackLinks = benchmarkTrend.getByRole('list', { name: 'BSE 500 chart and reference links' }).getByRole('link');
       requireProof(await fallbackLinks.count()===3 && (await Promise.all((await fallbackLinks.all()).map(link => link.isVisible()))).every(Boolean),

@@ -35,17 +35,16 @@ Real Windows Chrome and Android/Opera review are separate from this gate.
 
 ## India benchmarks in Market pulse
 
-Each index has three external links in order: an official chart or chart
-picker, a standalone chart or exchange quote board, and a historical
-reference. For NSE, select the exact index on the exchange site; the app does
-not assume URL preselection. For BSE, the dated factsheet is not a current quote.
+Selecting an index opens its panel immediately below the four index cards,
+before Currencies. SENSEX and BSE 500 can display provider-hosted end-of-day
+levels, daily changes and a chart in the app after the visitor elects to show
+BSE data. The widget uses the exact BSE symbols from TradingView's indices demo,
+ordered with the selected index first. The app does not read or retain widget
+values, and a loaded frame does not prove data rendered. The provider-hosted Plenitude Connect board displays NIFTY 50 and NIFTY BANK
+levels and daily changes after opt-in. It is a reference, not a guaranteed
+real-time feed, and does not supply an in-app NSE chart. Neither provider's
+quote values are read by the application, cached, or republished.
 
-BSE 500 puts its official external chart first, ahead of the optional in-app
-TradingView preview. SENSEX retains its existing chart controls. Both previews
-load only on explicit request, can be retried or hidden, and reset
-when switching indices. The links stay available regardless of what the
-provider frame displays. The app does not infer rendering success from a frame
-load event or automatically navigate to another site.
-The app does not copy provider values into native cards or store them. Market
-pulse no longer exposes CSV or reads or modifies legacy history keys. Switching
-back to currencies retains the selected USD/INR history.
+The official chart, standalone chart or quote board, and dated reference are
+secondary links. No CSV controls or automatic third-party connection were
+added. Switching back to currencies retains the selected USD/INR history.

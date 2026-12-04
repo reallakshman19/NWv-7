@@ -1,12 +1,12 @@
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { FiActivity } from 'react-icons/fi';
 import {
-  canAttemptHeadlineChart, HEADLINE_INDEX_CHART_URL, selectHeadlineIndexBoard
+  canAttemptHeadlineChart, getNseHeadlineReferenceEmbed, HEADLINE_INDEX_CHART_URL, selectHeadlineIndexBoard
 } from '../indices/headlineIndexResolution.js';
 import { createTradingViewFrameUrl, TRADINGVIEW_FRAME_SANDBOX } from '../providers/tradingViewFrame.js';
 
 const benchmarks = selectHeadlineIndexBoard();
-const BSE_500_ID = 'INDEX:BSE:BSE500';
+const DEFAULT_INDEX_ID = 'INDEX:BSE:SENSEX';
 
 const NSE_CHART_PICKER = 'https://www.niftyindices.com/market-data/advanced-charting';
 const NSE_HISTORY = 'https://www.niftyindices.com/reports/historical-data';
@@ -16,13 +16,13 @@ const BSE_FACTSHEETS = Object.freeze({
   'INDEX:BSE:BSE500': ['30 Sep 2025', 'https://www.bseindices.com/Downloads/Factsheet/Factsheet_BSE500_Sep2025.pdf']
 });
 
-function IndexChartLinks({ index, externalFirst }) {
+function IndexChartLinks({ index }) {
   const factsheet = BSE_FACTSHEETS[index.instrumentId];
   const isNse = index.exchange === 'NSE';
   const symbol = index.providerSymbol?.replace(':', '-');
   const links = [
     [isNse ? 'Open official NSE chart picker'
-      : externalFirst ? 'Open official BSE 500 chart' : 'Open official BSE chart',
+      : 'Open official ' + index.displayName + ' chart',
       isNse ? NSE_CHART_PICKER : index.referenceUrl],
     isNse ? ['Open official NSE quote board', index.referenceUrl]
       : symbol && ['Open standalone TradingView chart', 'https://www.tradingview.com/symbols/' + symbol + '/'],
@@ -30,59 +30,94 @@ function IndexChartLinks({ index, externalFirst }) {
       : factsheet && ['View BSE factsheet (' + factsheet[0] + ', PDF)', factsheet[1]]
   ];
   return <div className="mt-index-fallbacks">
-    <h3>Chart and reference links</h3>
+    <h3>External fallback and references</h3>
     {isNse && <p className="mt-note">Select <strong>{index.displayName}</strong> on the NSE site. The quote board and historical closes are references, not in-app charts.</p>}
     <ol aria-label={index.displayName + ' chart and reference links'}>
-      {links.filter(Boolean).map(([label, href], position) => <li key={href}>
-        <a className={externalFirst && position === 0 ? 'mt-button mt-index-primary-link' : undefined} href={href} target="_blank" rel="noopener noreferrer">{label} ↗</a>
+      {links.filter(Boolean).map(([label, href]) => <li key={href}>
+        <a href={href} target="_blank" rel="noopener noreferrer">{label} ↗</a>
       </li>)}
     </ol>
     {!isNse && <p className="mt-note">The dated factsheet is a historical reference, not a current quote.</p>}
   </div>;
 }
 
+function NseReferenceBoard({ src }) {
+  const [open, setOpen] = useState(false);
+  const frameId = useId();
+  return <>
+    <p className="mt-note">NIFTY 50 and NIFTY BANK quotes and daily changes from Plenitude Connect. Provider reference, not guaranteed real-time. In-app NSE charts are not supplied by this widget.</p>
+    <button type="button" className="mt-button mt-index-connect" aria-expanded={open} aria-controls={frameId}
+      onClick={() => setOpen(value => !value)}>{open ? 'Hide NSE quotes' : 'Show NSE quotes'}</button>
+    <div id={frameId}>
+      {open ? <>
+        <iframe className="mt-index-provider-chart mt-index-provider-quotes" title="NIFTY 50 and NIFTY BANK quotes from Plenitude Connect"
+          sandbox={TRADINGVIEW_FRAME_SANDBOX} referrerPolicy="no-referrer" src={src} />
+        <p className="mt-note">If quotes do not appear, use the official NSE reference below.</p>
+      </> : <p className="mt-note">Showing quotes connects to Plenitude Connect and shares your IP address with the provider.</p>}
+    </div>
+  </>;
+}
+
 function IndexTrend({ index }) {
   const [showChart, setShowChart] = useState(false);
   const [chartAttempt, setChartAttempt] = useState(0);
+  const [scriptFailed, setScriptFailed] = useState(false);
+  const frameRef = useRef(null);
+  useEffect(() => {
+    const onMessage = event => {
+      if (event.origin === 'null' && event.source === frameRef.current?.contentWindow &&
+          event.data === 'nw7-tradingview-script-error') setScriptFailed(true);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
   const frameId = useId();
   const available = canAttemptHeadlineChart(index.providerSymbol);
-  const externalFirst = index.instrumentId === BSE_500_ID;
+  const nseEmbed = getNseHeadlineReferenceEmbed(index.instrumentId);
+  // Use the two exact BSE symbols in the provider's published indices example.
+  // The selected instrument comes first; neither an ETF nor NIFTY 500 substitutes for BSE 500.
+  const symbols = available ? [index, ...benchmarks.filter(item =>
+    item.instrumentId !== index.instrumentId && canAttemptHeadlineChart(item.providerSymbol)
+  )].map(item => ({ s: item.providerSymbol, d: item.displayName })) : [];
   return <div className="mt-index-trend">
-    {externalFirst && <IndexChartLinks index={index} externalFirst />}
-    <p className="mt-note">{available
-      ? externalFirst ? 'Optional in-app preview from TradingView. Not a live quote.'
-        : 'BSE end-of-day chart hosted by TradingView. Not a live quote.'
-      : 'No in-app chart or quote feed is available for this index.'}</p>
-    {available && <div className="mt-pulse-links">
-      <button type="button" className="mt-button" aria-expanded={showChart}
-        aria-controls={frameId} onClick={() => setShowChart(value => !value)}>
-        {showChart ? 'Hide TradingView chart' : externalFirst ? 'Try in-app TradingView chart' : 'Load TradingView chart'}
-      </button>
-      {showChart && <button type="button" className="mt-button" aria-controls={frameId}
-        onClick={() => setChartAttempt(attempt => attempt + 1)}>Retry TradingView chart</button>}
-    </div>}
-    {!externalFirst && <IndexChartLinks index={index} />}
-    {available && <div id={frameId}>
-      {showChart ? <>
-        <p className="mt-note">If the chart stays blank, try the links above or retry. The app cannot confirm that TradingView rendered the chart.</p>
-        <iframe key={chartAttempt} className="mt-index-provider-chart" title={index.displayName + ' end-of-day chart from TradingView'}
-          sandbox={TRADINGVIEW_FRAME_SANDBOX} referrerPolicy="no-referrer"
-          src={createTradingViewFrameUrl(HEADLINE_INDEX_CHART_URL, {
-            colorTheme: 'dark', dateRange: '1M', width: '100%', height: '100%', locale: 'en',
-            showChart: true, showTabs: false, showSymbolLogo: false,
-            tabs: [{ title: index.displayName, symbols: [{ s: index.providerSymbol, d: index.displayName }] }]
-          })} />
-      </> : <p className="mt-note">Loading connects to TradingView and shares your IP address with the provider.</p>}
-    </div>}
+    {nseEmbed ? <NseReferenceBoard src={nseEmbed} /> : <p className="mt-note">{available
+      ? 'BSE end-of-day values, daily change and trend from TradingView. Not exchange real-time.'
+      : 'No permitted in-app data feed is configured for this index. No index value or chart is shown.'}</p>}
+    {available && <>
+      <div className="mt-pulse-links">
+        <button type="button" className="mt-button mt-index-connect" aria-expanded={showChart}
+          aria-controls={frameId} onClick={() => { setScriptFailed(false); setShowChart(value => !value); }}>
+          {showChart ? 'Hide BSE index data' : 'Show BSE values and chart'}
+        </button>
+        {showChart && <button type="button" className="mt-button" aria-controls={frameId}
+          onClick={() => { setScriptFailed(false); setChartAttempt(attempt => attempt + 1); }}>Reload BSE index data</button>}
+      </div>
+      <div id={frameId}>
+        {showChart ? <>
+          <iframe key={chartAttempt} ref={frameRef} hidden={scriptFailed} className="mt-index-provider-chart" title={index.displayName + ' end-of-day data and chart from TradingView'}
+            sandbox={TRADINGVIEW_FRAME_SANDBOX} referrerPolicy="no-referrer"
+            src={createTradingViewFrameUrl(HEADLINE_INDEX_CHART_URL, {
+              colorTheme: 'dark', dateRange: '1M', width: '100%', height: '100%', locale: 'en',
+              showChart: true, showTabs: false, showSymbolLogo: false,
+              tabs: [{ title: 'BSE indices', symbols }]
+            }, { reportScriptError: true })} />
+          <p className="mt-note" role="status">{scriptFailed
+            ? 'TradingView did not load. Reload the data or use the official exchange fallback below.'
+            : 'If the chart stays blank, reload the data or use the official exchange fallback below.'}</p>
+        </> : <p className="mt-note">Showing data connects to TradingView and shares your IP address with the provider.</p>}
+      </div>
+    </>}
+    <IndexChartLinks index={index} />
   </div>;
 }
 
 export function MarketPulse({ currencies, fxTrend, onNavigate }) {
   const id = useId();
   const [group, setGroup] = useState('fx');
-  const [selectedId, setSelectedId] = useState(benchmarks[0].instrumentId);
+  const [selectedId, setSelectedId] = useState(DEFAULT_INDEX_ID);
   const activeIndex = benchmarks.find(index => index.instrumentId === selectedId);
-  const trendId = id + '-trend';
+  const indexTrendId = id + '-index-trend';
+  const fxTrendId = id + '-fx-trend';
 
   return <section className="mt-pulse-stack" aria-labelledby={id + '-heading'}>
     <div className="mt-panel">
@@ -101,31 +136,34 @@ export function MarketPulse({ currencies, fxTrend, onNavigate }) {
         </div>
         <div className="mt-pulse">
           {benchmarks.map(index => <button type="button" className="mt-quote mt-index-quote" key={index.instrumentId}
-            aria-pressed={group === 'indices' && selectedId === index.instrumentId} aria-controls={trendId}
+            aria-pressed={group === 'indices' && selectedId === index.instrumentId} aria-controls={indexTrendId}
             onClick={() => { setSelectedId(index.instrumentId); setGroup('indices'); }}>
             <strong>{index.displayName}</strong>
-            <span className="mt-quote-meta">{index.exchange} · {index.instrumentId !== BSE_500_ID && canAttemptHeadlineChart(index.providerSymbol)
-              ? 'TradingView end-of-day chart' : 'Official chart link'}</span>
+            <span className="mt-quote-meta">{index.exchange} · {canAttemptHeadlineChart(index.providerSymbol)
+              ? 'End-of-day data' : getNseHeadlineReferenceEmbed(index.instrumentId) ? 'Provider reference quotes' : 'In-app data unavailable'}</span>
           </button>)}
         </div>
+        <section className="mt-inline-index-board" id={indexTrendId} hidden={group !== 'indices'}
+          aria-labelledby={id + '-index-heading'}>
+          <h2 id={id + '-index-heading'} aria-live="polite"><FiActivity aria-hidden="true" /> {activeIndex.displayName} trend</h2>
+          {group === 'indices' && <IndexTrend key={selectedId} index={activeIndex} />}
+        </section>
       </div>
       <div className="mt-pulse-group" id={id + '-fx'} data-selected={group === 'fx'}>
         <div className="mt-panel-head">
           <h3>Currencies</h3>
           <div className="mt-pulse-links">
             {group === 'indices' && <button type="button" className="mt-action mt-return-fx"
-              aria-controls={trendId} onClick={() => setGroup('fx')}>Show USD/INR trend</button>}
+              aria-controls={fxTrendId} onClick={() => setGroup('fx')}>Show USD/INR trend</button>}
             <button type="button" className="mt-action" onClick={() => onNavigate('currency-macro')}>Currency desk</button>
           </div>
         </div>
         <div className="mt-pulse">{currencies}</div>
       </div>
     </div>
-    <section className="mt-panel" id={trendId} aria-labelledby={id + '-trend-heading'}>
-      <h2 id={id + '-trend-heading'} aria-live="polite"><FiActivity aria-hidden="true" /> {group === 'fx'
-        ? 'USD/INR trend' : activeIndex.displayName + ' trend'}</h2>
-      <div hidden={group !== 'fx'}>{fxTrend}</div>
-      {group === 'indices' && <IndexTrend key={selectedId} index={activeIndex} />}
+    <section className="mt-panel" id={fxTrendId} aria-labelledby={id + '-fx-heading'} hidden={group !== 'fx'}>
+      <h2 id={id + '-fx-heading'}><FiActivity aria-hidden="true" /> USD/INR trend</h2>
+      {fxTrend}
     </section>
   </section>;
 }

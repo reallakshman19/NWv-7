@@ -8,6 +8,7 @@ export const ECB_FX_SOURCE_ID = 'ecb-fx-reference';
 export const ALL_RATES_TODAY_FX_SOURCE_ID = 'all-rates-today-ecb';
 export const ALL_RATES_TODAY_FX_CREDIT_URL = 'https://allratestoday.com/';
 export const ECB_INR_REFERENCE_BASES = Object.freeze(['USD', 'EUR', 'GBP']);
+export const PLENITUDE_NSE_EMBED_URL = 'https://www.plenitude.co.in/embed/indices?list=nifty-50%2Cnifty-bank';
 export const CBO_OMR_PEG_SOURCE_URL = 'https://cbo.gov.om/Pages/FixedPeg.aspx';
 const entry = (id, publisher, accessMode, rights, actions, url, notes) =>
   Object.freeze({id,publisher,accessMode,rights,actions:Object.freeze(actions),url,notes});
@@ -16,6 +17,8 @@ export const MARKET_SOURCES = Object.freeze({
     ['LINK','EMBED'],'https://www.tradingview.com/widget/','Opt-in BSE display; no extraction'),
   'tradingview-global-indices':entry('tradingview-global-indices','TradingView','PROVIDER_EMBED','DISPLAY_PROVIDER_ONLY',
     ['LINK','EMBED'],'https://www.tradingview.com/widget/','Opt-in Nikkei 225 and Hang Seng display; no extraction'),
+  'plenitude-nse-indices':entry('plenitude-nse-indices','Plenitude Connect','PROVIDER_EMBED','DISPLAY_PROVIDER_ONLY',
+    ['EMBED'],'https://www.plenitude.co.in/pages/tools/embed-widgets','Provider-hosted NIFTY 50 and NIFTY BANK reference display only; no extraction'),
   'nse-indices':entry('nse-indices','NSE','OFFICIAL_LINK','LINK_ONLY',
     ['LINK'],'https://www.nseindia.com/market-data/live-market-indices','No native price redistribution'),
   'nse-equities':entry('nse-equities','NSE','OFFICIAL_LINK','LINK_ONLY',
@@ -59,6 +62,7 @@ export function mayPerformSourceAction(id, action) {
 export const MARKET_SOURCE_HOSTS = Object.freeze({
   'tradingview-bse':Object.freeze(['www.tradingview.com','s3.tradingview.com']),
   'tradingview-global-indices':Object.freeze(['www.tradingview.com','s3.tradingview.com']),
+  'plenitude-nse-indices':Object.freeze(['www.plenitude.co.in']),
   'nse-indices':Object.freeze(['www.nseindia.com']),
   'nse-equities':Object.freeze(['www.nseindia.com']),
   'nse-ipo':Object.freeze(['www.nseindia.com']),

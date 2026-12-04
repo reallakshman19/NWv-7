@@ -9,6 +9,17 @@ const index = { instrumentId:'INDEX:BSE:SENSEX', type:'INDEX', currency:'INR', d
 const nav = { sourceId:'mfapi', action:'BROWSER_FETCH', instrument:fund, kind:'NAV', url:'https://api.mfapi.in/mf/125497/latest' };
 
 describe('MP03 price source preflight', () => {
+  it('allows only the two exact NSE instruments in the fixed, hosted reference embed', () => {
+    const url = 'https://www.plenitude.co.in/embed/indices?list=nifty-50%2Cnifty-bank';
+    const req = { sourceId:'plenitude-nse-indices', action:'EMBED', kind:'HOSTED_VIEW', url };
+    const instrument = instrumentId => ({instrumentId, type:'INDEX', currency:'INR', displayName:'Test index'});
+    expect(checkPriceSourceRequest({...req, instrument:instrument('INDEX:NSE:NIFTY50')}).allowed).toBe(true);
+    expect(checkPriceSourceRequest({...req, instrument:instrument('INDEX:NSE:BANKNIFTY')}).allowed).toBe(true);
+    expect(checkPriceSourceRequest({...req, instrument:instrument('INDEX:BSE:BSE500')}).allowed).toBe(false);
+    expect(checkPriceSourceRequest({...req, action:'BROWSER_FETCH', instrument:instrument('INDEX:NSE:NIFTY50')}).allowed).toBe(false);
+    expect(checkPriceSourceRequest({...req, url:url + '&theme=dark', instrument:instrument('INDEX:NSE:NIFTY50')}).allowed).toBe(false);
+  });
+
   it.each([
     nav,
     { sourceId:'frankfurter', action:'BROWSER_FETCH', instrument:fx, kind:'FX_REFERENCE', url:'https://api.frankfurter.dev/v2/rate/OMR/INR' },

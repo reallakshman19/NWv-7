@@ -1,7 +1,7 @@
 import { validateInstrument } from './priceObservation.js';
 import {
   ALL_RATES_TODAY_FX_SOURCE_ID, ECB_FX_SOURCE_ID, ECB_INR_REFERENCE_BASES,
-  getMarketSource, mayPerformSourceAction, isAllowedMarketSourceUrl, matchesEcbInrReferenceUrl
+  PLENITUDE_NSE_EMBED_URL, getMarketSource, mayPerformSourceAction, isAllowedMarketSourceUrl, matchesEcbInrReferenceUrl
 } from '../registry/sourceRegistry.js';
 
 /**
@@ -20,6 +20,9 @@ const CAPABILITIES = Object.freeze([
   ),
   Object.freeze({ sourceId:'personal-local', action:'LOCAL_CALCULATE', type:'EQUITY', kind:'MANUAL_MARK' }),
   Object.freeze({ sourceId:'tradingview-bse', action:'EMBED', type:'INDEX', kind:'HOSTED_VIEW', exchange:'BSE' }),
+  ...['INDEX:NSE:NIFTY50', 'INDEX:NSE:BANKNIFTY'].map(instrumentId => Object.freeze({
+    sourceId:'plenitude-nse-indices', action:'EMBED', type:'INDEX', kind:'HOSTED_VIEW', instrumentId
+  })),
   ...['INDEX:JP:NIKKEI225', 'INDEX:HK:HANGSENG'].map(instrumentId => Object.freeze({
     sourceId:'tradingview-global-indices', action:'EMBED', type:'INDEX', kind:'HOSTED_VIEW', instrumentId
   })),
@@ -47,6 +50,7 @@ export function checkPriceSourceRequest(request) {
   if (action === 'LOCAL_CALCULATE') {
     if (url != null) return denied('LOCAL_REQUEST_HAS_NETWORK_URL');
   } else if (!isAllowedMarketSourceUrl(sourceId, url) ||
+    (sourceId === 'plenitude-nse-indices' && url !== PLENITUDE_NSE_EMBED_URL) ||
     ([ECB_FX_SOURCE_ID, ALL_RATES_TODAY_FX_SOURCE_ID].includes(sourceId) &&
       !matchesEcbInrReferenceUrl(sourceId, url, instrument.instrumentId))) {
     return denied('SOURCE_URL_NOT_PERMITTED');
