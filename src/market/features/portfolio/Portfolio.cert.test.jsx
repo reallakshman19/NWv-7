@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 import {
   PortfolioPanel,
@@ -14,6 +14,7 @@ import {
   PORTFOLIO_STORAGE_KEY,
   createDefaultPortfolioState
 } from './index.js';
+import { portfolioMarketDay } from './portfolioValuation.js';
 
 describe('WP-04 Portfolio Certification Test Suite', () => {
   beforeEach(() => {
@@ -31,7 +32,7 @@ describe('WP-04 Portfolio Certification Test Suite', () => {
     expect(screen.getByText('Portfolio Desk')).toBeDefined();
     expect(screen.getByText('Primary Portfolio')).toBeDefined();
     expect(screen.getByText('0 Active')).toBeDefined();
-    expect(screen.getByText('Liquidated')).toBeDefined();
+    expect(screen.getByText('No positions yet')).toBeDefined();
 
     const openBtn = screen.getByRole('button', { name: /Open Portfolio Desk/i });
     fireEvent.click(openBtn);
@@ -148,7 +149,7 @@ describe('WP-04 Portfolio Certification Test Suite', () => {
 
     // Fill mark
     fireEvent.change(screen.getByLabelText(/Unit Price/i), { target: { value: '120' } });
-    fireEvent.change(screen.getByLabelText(/As of Date/i), { target: { value: '2026-01-15' } });
+    fireEvent.change(screen.getByLabelText(/As of Date/i), { target: { value: portfolioMarketDay() } });
 
     fireEvent.click(screen.getByRole('button', { name: /Save Mark/i }));
 
@@ -156,6 +157,23 @@ describe('WP-04 Portfolio Certification Test Suite', () => {
     expect(screen.getAllByText('₹1,200.00').length).toBeGreaterThan(0);
     // Unrealized P&L should be 1200 - 1000 = +₹200.00 (+20%)
     expect(screen.getByText('+₹200.00')).toBeDefined();
+  });
+
+  it('keeps a mark editable when it predates the trade without showing it as current', () => {
+    portfolioStore.addTransaction('default', {
+      type: 'BUY', instrumentKey: 'NSE:INFY', date: '2026-01-10', quantity: 10, price: 100, fee: 0,
+    });
+    portfolioStore.setManualPriceMark('default', 'NSE:INFY', 120, '2026-01-05');
+    render(<PortfolioPanel />);
+
+    const card = screen.getByText('Current Portfolio Value').closest('.portfolio-metric-card');
+    expect(within(card).getByText('Unavailable')).toBeTruthy();
+    expect(within(card).getByText(/predate the latest trade/)).toBeTruthy();
+    const holding = screen.getByRole('row', { name: /NSE:INFY/ });
+    expect(within(holding).getByText('₹120.00')).toBeTruthy();
+    expect(within(holding).getByText('Before latest trade')).toBeTruthy();
+    fireEvent.click(within(holding).getByRole('button', { name: 'Mark Price' }));
+    expect(screen.getByLabelText(/As of Date/i).value).toBe('2026-01-05');
   });
 
   it('WP04-T07 Switches tabs to Transaction Ledger, edits, and deletes a trade', () => {

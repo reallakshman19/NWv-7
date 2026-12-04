@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import { portfolioMarketDay } from './portfolioValuation.js';
 import { parseInstrumentKey } from '../../contracts/instrumentIdentity.js';
 import { equityQuoteUrl } from '../../../services/indiaMarketTools.js';
 
@@ -15,7 +16,7 @@ function PriceMarkDialog({
   currentMark = null
 }) {
   const [price, setPrice] = useState(() => (currentMark && typeof currentMark.price === 'number') ? String(currentMark.price) : '');
-  const [asOfDate, setAsOfDate] = useState(() => currentMark?.asOfDate || new Date().toISOString().slice(0, 10));
+  const [asOfDate, setAsOfDate] = useState(() => currentMark?.asOfDate || portfolioMarketDay());
   const [error, setError] = useState(null);
   const instrument = parseInstrumentKey(instrumentKey);
   const quoteUrl = instrument?.exchange === 'NSE' ? equityQuoteUrl(instrument.symbol) : null;

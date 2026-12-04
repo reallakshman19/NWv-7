@@ -10,7 +10,8 @@
 
 import React, { useState, useMemo } from 'react';
 import { usePortfolioStore } from './portfolioStore.js';
-import { replayPortfolio } from './portfolioAccounting.js';
+import { describePortfolioValuation, POSITION_MARK_LABELS } from './portfolioValuation.js';
+import { usePortfolioMarketDay } from './usePortfolioMarketDay.js';
 import { buildPortfolioCashFlows } from './portfolioCashFlows.js';
 import { computePortfolioXirr } from './portfolioXirrAdapter.js';
 import { TransactionModal } from './TransactionModal.jsx';
@@ -47,27 +48,31 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
     return state.portfolios.find(p => p.id === state.activePortfolioId) || state.portfolios[0];
   }, [state.portfolios, state.activePortfolioId]);
 
-  // Replay active portfolio
+  const marketDay = usePortfolioMarketDay();
+
+  // Replay active portfolio and resolve dated valuation separately.
   const replayed = useMemo(() => {
-    return replayPortfolio(
+    return describePortfolioValuation(
       activePortfolio?.transactions || [],
-      activePortfolio?.manualPriceMarks || {}
+      activePortfolio?.manualPriceMarks || {},
+      marketDay
     );
-  }, [activePortfolio]);
+  }, [activePortfolio, marketDay]);
 
   // Compute XIRR
   const xirrResult = useMemo(() => {
+    if (replayed.futureTrade) return { ok: false, message: replayed.note };
     const cfOutcome = buildPortfolioCashFlows(
       activePortfolio?.transactions || [],
-      activePortfolio?.manualPriceMarks || {}
+      replayed.usableMarks
     );
 
     if (!cfOutcome.ok) {
       return { ok: false, message: cfOutcome.message, errorCode: cfOutcome.errorCode };
     }
 
-    return computePortfolioXirr(cfOutcome.cashFlows);
-  }, [activePortfolio]);
+    return { ...computePortfolioXirr(cfOutcome.cashFlows), terminalDate: cfOutcome.terminalDate };
+  }, [activePortfolio, replayed]);
 
   // Helper formatting
   const formatCurrency = (val, prefix = '₹') => {
@@ -310,17 +315,10 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
           <span className={`metric-value ${replayed.totalCurrentValue === null ? 'unavailable' : ''}`}>
             {formatCurrency(replayed.totalCurrentValue)}
           </span>
-          <span className="metric-subtext">
-            {replayed.valuationStatus === 'COMPLETE' ? (
-              <span className="badge-tag tag-success">Valued via manual marks</span>
-            ) : replayed.valuationStatus === 'LIQUIDATED' ? (
-              <span className="badge-tag tag-neutral">All positions closed</span>
-            ) : replayed.hasInvalidLedger ? (
-              <span className="badge-tag tag-error">Ledger invalid</span>
-            ) : (
-              <span className="badge-tag tag-warning">Marks missing on some holdings</span>
-            )}
-          </span>
+          <span className="metric-subtext">{replayed.note}</span>
+          {replayed.historicalValue !== null && <span className="metric-subtext">
+            Historical value as of <time dateTime={replayed.date}>{replayed.date}</time>: {formatCurrency(replayed.historicalValue)}
+          </span>}
         </div>
 
         <div className="portfolio-metric-card">
@@ -330,7 +328,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
               `${replayed.totalUnrealizedPnL >= 0 ? '+' : ''}${formatCurrency(replayed.totalUnrealizedPnL)} (${replayed.totalUnrealizedPnLPercent > 0 ? '+' : ''}${replayed.totalUnrealizedPnLPercent}%)`
             ) : 'Unavailable'}
           </span>
-          <span className="metric-subtext">Current value vs remaining basis</span>
+          <span className="metric-subtext">Dated value vs remaining basis</span>
         </div>
 
         <div className="portfolio-metric-card">
@@ -349,7 +347,8 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
             {xirrResult.ok ? `${xirrResult.annualizedPercent > 0 ? '+' : ''}${xirrResult.annualizedPercent}%` : 'Unavailable'}
           </span>
           <span className="metric-subtext">
-            {xirrResult.ok ? 'Annualized return (365.25 d/yr)' : (xirrResult.message || 'Complete marks required')}
+            {xirrResult.ok ? xirrResult.terminalDate ? 'Annualized return through ' + xirrResult.terminalDate
+              : 'Annualized return on closed positions' : (xirrResult.message || 'Complete marks required')}
           </span>
         </div>
 
@@ -408,7 +407,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
                     <th className="num">Avg Cost</th>
                     <th className="num">Remaining Basis</th>
                     <th className="num">Manual Mark</th>
-                    <th className="num">Current Value</th>
+                    <th className="num">Marked Value</th>
                     <th className="num">Unrealized P&L</th>
                     <th className="num">Realized P&L</th>
                     <th className="actions">Actions</th>
@@ -436,13 +435,14 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
                         <td className="num font-mono">{formatCurrency(pos.averageCost)}</td>
                         <td className="num font-mono">{formatCurrency(pos.remainingCostBasis)}</td>
                         <td className="num">
-                          {pos.hasValuation && pos.currentPrice ? (
+                          {!isClosed && pos.mark ? (
                             <div className="mark-cell">
-                              <span className="font-mono">₹{pos.currentPrice}</span>
-                              <span className="mark-date">{pos.priceAsOfDate}</span>
+                              <span className="font-mono">{formatCurrency(pos.mark.price)}</span>
+                              {pos.mark.date && <time className="mark-date" dateTime={pos.mark.date}>{pos.mark.date}</time>}
+                              {POSITION_MARK_LABELS[pos.markStatus] && <small>{POSITION_MARK_LABELS[pos.markStatus]}</small>}
                             </div>
                           ) : (
-                            <span className="text-muted">Not marked</span>
+                            <span className="text-muted">{isClosed ? '—' : 'Not marked'}</span>
                           )}
                         </td>
                         <td className="num font-mono">
