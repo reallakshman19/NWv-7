@@ -1,6 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import {
-  FiActivity,
   FiArrowRight,
   FiCalendar,
   FiLayers,
@@ -29,13 +28,12 @@ import { useLiveFeedsPreference } from '../../services/liveFeedsPreference.js';
 import { ObservationCadenceBadge } from '../../components/ObservationCadenceBadge.jsx';
 import { MultiTierDeck } from '../../components/MultiTierDeck.jsx';
 import { getPlenitudeWidgetUrl, HEADLINE_INDEX_CHART_URL } from '../indices/headlineIndexResolution.js';
-import { selectTodayEvents, selectTodayFx, todayHistoryPoints } from './todayModel.js';
-import { MarketTrendChart } from './MarketTrendChart.jsx';
+import { selectTodayEvents, selectTodayFx } from './todayModel.js';
+import { MarketFundTodayDetail, MarketFxTrend } from './MarketReferenceTrends.jsx';
 import { MarketPulse } from './MarketPulse.jsx';
 import '../../components/marketBento.css';
 import './marketToday.css';
 
-const HISTORY_DAYS = 30;
 const compactRate = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const formatRate = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 const WATCHLIST_BSE_SYMBOLS = new Set([
@@ -124,68 +122,6 @@ function Quote({ quote, compact = false }) {
   );
 }
 
-function FxTrend({ state, actions }) {
-  const [load, setLoad] = useState('idle');
-  const pending = useRef(false);
-  const points = todayHistoryPoints(state.historyByPair['USD/INR']?.[HISTORY_DAYS]);
-  const source = state.historySourcesByPair?.['USD/INR']?.[HISTORY_DAYS];
-  const canPlot = points.length >= 2 && Boolean(source);
-  const requestHistory = async () => {
-    if (pending.current) return;
-    pending.current = true;
-    setLoad('loading');
-    try {
-      const series = await actions.fetchRateHistory('USD', 'INR', HISTORY_DAYS);
-      setLoad(todayHistoryPoints(series).length >= 2 ? 'done' : 'insufficient');
-    } catch {
-      setLoad('failed');
-    } finally {
-      pending.current = false;
-    }
-  };
-
-  return (
-    <>
-      {canPlot ? (
-        <MarketTrendChart
-          points={points.map((point) => ({ date: point.date, value: point.rate }))}
-          label="USD to INR"
-          seriesLabel="daily reference points"
-          formatValue={(value) => formatRate.format(value)}
-          tableLabel="View exact rates"
-          unit="INR per USD"
-        >
-          {points.length} daily reference points, not intraday prices.{' '}
-          <FxReferenceCredit rate={{ deliverySource: source }} history />
-        </MarketTrendChart>
-      ) : (
-        <div className="mt-chart-empty">
-          <FiActivity aria-hidden="true" />
-          <p role="status">
-            {
-              {
-                idle: 'Load dated reference rates to see the last 30 days.',
-                loading: 'Loading USD/INR history…',
-                failed: 'USD/INR history could not be loaded.',
-                insufficient: 'Not enough dated observations to draw a chart.',
-                done: 'History has no verified source to display.',
-              }[load]
-            }
-          </p>
-          <button
-            type="button"
-            className="mt-button"
-            disabled={load === 'loading'}
-            onClick={requestHistory}
-          >
-            {load === 'failed' || load === 'insufficient' ? 'Retry history' : 'Load 30-day history'}
-          </button>
-        </div>
-      )}
-    </>
-  );
-}
-
 function WatchlistQuotesDeck({ tickers }) {
   const [selected, setSelected] = useState(tickers[0]);
   const ticker = tickers.includes(selected) ? selected : tickers[0];
@@ -267,6 +203,7 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
   const { state: metalsState } = useCommoditiesStore();
   const { liveFeedsEnabled, setLiveFeedsEnabled, toggleLiveFeeds } = useLiveFeedsPreference();
   const [detail, setDetail] = useState(null);
+  const [fxHistoryBase, setFxHistoryBase] = useState('USD');
   const sessionState = getMarketSessionState();
   useEffect(() => {
     if (!liveFeedsEnabled) return undefined;
@@ -300,6 +237,8 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
   const visibleSaved = saved.slice(0, 5);
   const symbol = detail?.startsWith('equity:') ? detail.slice(7) : null;
   const equity = symbol ? quotes.get(symbol) : null;
+  const fundCode = detail?.startsWith('fund:') ? detail.slice(5) : null;
+  const fundName = fundCode ? fundActions.newestKnownNav(fundCode)?.schemeName || 'AMFI scheme ' + fundCode : null;
   const savedFunds = funds.savedCodes || [];
 
   const fxCadence = (item) => {
@@ -380,7 +319,8 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
       <main id="market-overview-content" tabIndex={-1}>
         <MarketPulse
           onNavigate={onNavigate}
-          fxTrend={<FxTrend state={macro} actions={actions} />}
+          fxTrendBase={fxHistoryBase}
+          fxTrend={<MarketFxTrend base={fxHistoryBase} onBaseChange={setFxHistoryBase} state={macro} actions={actions} />}
           currencies={rates.map((item) => (
             <button type="button" className="mt-quote" key={item.id} onClick={() => setDetail(item.id)}>
               <div className="nw-metal-card__top">
@@ -508,7 +448,7 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
 
                   return (
                     <li key={code}>
-                      <button type="button" className="mt-row" onClick={() => onNavigate('funds')}>
+                      <button type="button" className="mt-row" onClick={() => setDetail('fund:' + code)}>
                         <span>
                           <strong>{nav?.schemeName || `Scheme ${code}`}</strong>
                           <small>AMFI #{code}</small>
@@ -516,12 +456,11 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
                         <span>
                           {obs.value !== null
                             ? '₹' + obs.value.toLocaleString('en-IN', { maximumFractionDigits: 4 })
-                            : !liveFeedsEnabled && navState?.status !== 'loading'
-                              ? 'Live Feeds Off'
-                              : 'Checking…'}
+                            : obs.check || 'NAV unavailable'}
                           <small>
                             <ObservationCadenceBadge cadence={cadence} compact />
                             {obs.date ? <> · <time dateTime={obs.date}>{obs.date}</time></> : null}
+                            {obs.value !== null && obs.check ? ' · ' + obs.check : null}
                           </small>
                         </span>
                       </button>
@@ -715,7 +654,7 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
 
       {detail && (
         <Detail
-          title={quote?.id || (symbol ? `${symbol} · NSE` : 'Market data status')}
+          title={quote?.id || fundName || (symbol ? `${symbol} · NSE` : 'Market data status')}
           onClose={() => setDetail(null)}
         >
           {quote ? (
@@ -751,6 +690,9 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
                 </p>
               )}
             </div>
+          ) : fundCode ? (
+            <MarketFundTodayDetail key={fundCode} code={fundCode} state={funds} actions={fundActions}
+              onOpenFunds={() => { setDetail(null); onNavigate('funds'); }} />
           ) : symbol ? (
             <div className="mt-detail-body">
               {equity ? (

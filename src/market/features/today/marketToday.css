@@ -170,3 +170,7 @@
   color: inherit;
   background: var(--bg-secondary);
 }
+
+.mt-reference-picker{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:.5rem 0}
+.mt-reference-picker select{background:var(--bg-secondary);color:var(--text-primary);padding:.35rem .5rem;border:1px solid var(--border-color);border-radius:.4rem}
+.mt-reference-actions{display:flex;flex-wrap:wrap;gap:.5rem}

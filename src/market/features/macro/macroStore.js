@@ -517,8 +517,9 @@ class MacroStore {
     const pairKey = base + '/' + quote;
 
     const cached = this.state.historyByPair[pairKey]?.[days];
-    const cachedFixing = pairKey === 'USD/INR' ? evaluateEcbFxObservation(cached?.at(-1)?.date) : null;
-    if (cached && (pairKey !== 'USD/INR' || cachedFixing?.missedExpectedFixings === 0)) {
+    const ecbInr = quote === 'INR' && ECB_INR_REFERENCE_BASES.includes(base);
+    const cachedFixing = ecbInr ? evaluateEcbFxObservation(cached?.at(-1)?.date) : null;
+    if (cached && (!ecbInr || cachedFixing?.missedExpectedFixings === 0)) {
       return cached;
     }
 
