@@ -3,20 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useTopics } from '../context/TopicContext.jsx';
 
-const ALL_NAV_ITEMS = [
-  { path: '/', label: 'Main', icon: '🏠' },
-  { path: '/insight', label: 'Insight', icon: '📊' },
-  { path: '/up-ahead', label: 'Up Ahead', icon: '🗓️' },
-  { path: '/my-planner', label: 'Planner', icon: '📌' },
-  { path: '/markets', label: 'Market', icon: '📈' },
-  { path: '/weather', label: 'Weather', icon: '☁️' },
-  { path: '/newspaper', label: 'Newspaper', icon: '📰' },
-  { path: '/tech-social', label: 'Buzz', icon: '🎭' },
-  { path: '/settings', label: 'Settings', icon: '⚙️' },
-  { path: '/following', label: 'Following', icon: '⭐' },
-  { path: '/refresh', label: 'Refresh', icon: '🔄' },
-  { path: '/more', label: 'More', icon: '⋯' }
-];
+import { APP_NAV_ITEMS as ALL_NAV_ITEMS } from '../config/navigation.js';
 
 function isActivePath(pathname, itemPath) {
   if (itemPath === '/') return pathname === '/';

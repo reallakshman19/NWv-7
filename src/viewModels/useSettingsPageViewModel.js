@@ -1,26 +1,23 @@
 import { useCallback } from 'react';
 import { useSettings } from '../context/SettingsContext';
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities';
+import { getSettings, saveSettings } from '../utils/storage';
+import { createSettingsBackup, previewSettingsRestore } from '../utils/settingsBackup';
 
 export function useSettingsPageViewModel() {
   const { settings, updateSettings, reloadSettings, settingsError } = useSettings();
   const runtime = getRuntimeCapabilities();
 
-  const getBackupData = useCallback(() => ({
-    settings,
-    hiddenEvents: JSON.parse(localStorage.getItem('upAhead_hiddenEvents') || '[]'),
-    watchlist: JSON.parse(localStorage.getItem('upAhead_watchlist') || '[]'),
-    readingHistory: settings.readingHistory || [],
-  }), [settings]);
-
-  const applyImport = useCallback((imported) => {
-    if (!updateSettings(imported?.settings ?? imported)) return false;
-    if (imported.settings) {
-      if (imported.hiddenEvents) localStorage.setItem('upAhead_hiddenEvents', JSON.stringify(imported.hiddenEvents));
-      if (imported.watchlist) localStorage.setItem('upAhead_watchlist', JSON.stringify(imported.watchlist));
-    }
-    return true;
-  }, [updateSettings]);
+  const getBackupData = useCallback(() => createSettingsBackup(getSettings()), []);
+  const previewImport = useCallback(imported => previewSettingsRestore(getSettings(), imported.settings).changes, []);
+  const applyImport = useCallback((imported, reviewedChanges) => {
+    const { changes, nextSettings } = previewSettingsRestore(getSettings(), imported.settings);
+    if (JSON.stringify(changes) !== JSON.stringify(reviewedChanges)) return { status: 'stale', changes };
+    if (!changes.length) return { status: 'unchanged' };
+    if (!saveSettings(nextSettings, { syncRemote: false })) return { status: 'failed' };
+    reloadSettings();
+    return { status: 'saved', count: changes.length };
+  }, [reloadSettings]);
 
   return {
     settings,
@@ -29,6 +26,7 @@ export function useSettingsPageViewModel() {
     reloadSettings,
     isStaticHost: Boolean(runtime.isStaticHost),
     getBackupData,
+    previewImport,
     applyImport,
   };
 }

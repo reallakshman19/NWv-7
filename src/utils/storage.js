@@ -187,14 +187,14 @@ export function getSettings() {
     return getDefaultSettings();
 }
 
-export function saveSettings(settings) {
+export function saveSettings(settings, { syncRemote = true } = {}) {
     try {
         if (!isSettingRecord(settings)) return false;
         const settingsToSave = { ...normalizeSettings(settings), lastUpdated: Date.now() };
         if (!safeSetJson(STORAGE_KEYS.SETTINGS, settingsToSave)) {
             return false;
         }
-        if (getRuntimeCapabilities().allowRemoteSettingsSync) {
+        if (syncRemote && getRuntimeCapabilities().allowRemoteSettingsSync) {
             saveSettingsToApi(settingsToSave);
         }
         return true;

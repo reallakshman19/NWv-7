@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { APP_NAV_ITEMS, MORE_NAV_ITEMS } from '../src/config/navigation.js';
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -25,7 +26,7 @@ for (const label of [
   'Refresh',
   'More'
 ]) {
-  assert(bottomNav.includes(`label: '${label}'`), `BottomNav missing tab: ${label}`);
+  assert(APP_NAV_ITEMS.some(item => item.label === label), `BottomNav missing tab: ${label}`);
 }
 
 for (const path of [
@@ -42,8 +43,15 @@ for (const path of [
   '/refresh',
   '/more'
 ]) {
-  assert(bottomNav.includes(`path: '${path}'`), `BottomNav missing path: ${path}`);
+  assert(APP_NAV_ITEMS.some(item => item.path === path), `BottomNav missing path: ${path}`);
 }
+
+const app = read('src/App.jsx');
+const more = read('src/pages/MorePage.jsx');
+assert(new Set(APP_NAV_ITEMS.map(item => item.path)).size === 12, 'Navigation paths must be unique');
+assert(APP_NAV_ITEMS.every(item => app.includes(`path="${item.path}"`)), 'Navigation entries must resolve to registered routes');
+assert(MORE_NAV_ITEMS.map(item => item.path).join(',') === '/newspaper,/markets,/tech-social,/weather,/settings', 'More destinations/order drifted');
+assert(more.includes('MORE_NAV_ITEMS.map') && bottomNav.includes('APP_NAV_ITEMS as ALL_NAV_ITEMS'), 'Both menus must read the same registry');
 
 assert(
   bottomNav.includes("const isDesktopNav = isWebView || layoutMode === 'desktop';"),

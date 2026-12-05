@@ -16,6 +16,7 @@ import DisplayPreferencesPanel from '../components/settings/DisplayPreferencesPa
 import TravelLocationSettingsPanel from '../components/settings/TravelLocationSettingsPanel.jsx';
 import { useSettingsPreferenceViewModel } from '../viewModels/useSettingsPreferenceViewModel';
 import KeywordLibrary from '../components/settings/KeywordLibrary.jsx';
+import SettingsBackupPanel from '../components/settings/SettingsBackupPanel.jsx';
 
 function MainRankingContent({ children }) {
     const [secKwTab, setSecKwTab] = useState('world');
@@ -32,7 +33,7 @@ function BuzzRankingContent({ children }) {
  */
 function SettingsPage() {
     const shellRuntimeProps = useShellRuntimeProps();
-    const { settings, settingsError, updateSettings, reloadSettings, isStaticHost, getBackupData, applyImport } = useSettingsPageViewModel();
+    const { settings, settingsError, updateSettings, reloadSettings, isStaticHost, getBackupData, previewImport, applyImport } = useSettingsPageViewModel();
     const {
         displayPreferencesProps,
         travelLocationSettingsProps,
@@ -176,35 +177,6 @@ function SettingsPage() {
         const newFeeds = [...(settings.customFeeds || [])];
         newFeeds.splice(index, 1);
         updateSettings({ ...settings, customFeeds: newFeeds });
-    };
-
-    // --- EXPORT / IMPORT ---
-    const handleExport = () => {
-        const exportData = getBackupData();
-        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportData, null, 2));
-        const downloadAnchorNode = document.createElement('a');
-        downloadAnchorNode.setAttribute("href", dataStr);
-        downloadAnchorNode.setAttribute("download", "news_app_full_backup.json");
-        document.body.appendChild(downloadAnchorNode);
-        downloadAnchorNode.click();
-        downloadAnchorNode.remove();
-    };
-
-    const handleImport = (event) => {
-        const file = event.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            try {
-                const imported = JSON.parse(e.target.result);
-                if (window.confirm('Replace current settings, hidden events, and watchlist with imported data?')) {
-                    if (!applyImport(imported)) alert('Settings could not be saved. Check available browser storage.');
-                }
-            } catch {
-                alert('Invalid backup file');
-            }
-        };
-        reader.readAsText(file);
     };
 
     // --- TABS ---
@@ -559,20 +531,9 @@ function SettingsPage() {
                             </SettingItem>
                         </SettingCard>
 
-                        <SectionTitle icon="🔄" title="Backup & Sync" />
+                        <SectionTitle icon="🔄" title="Settings backup" />
                         <SettingCard>
-                            <div style={{ display: 'flex', gap: '10px' }}>
-                                <button className="btn btn--secondary" onClick={handleExport} style={{ flex: 1 }}>
-                                    Export Backup
-                                </button>
-                                <label className="btn btn--secondary" style={{ flex: 1, cursor: 'pointer', textAlign:'center' }}>
-                                    Import Backup
-                                    <input type="file" accept=".json" onChange={handleImport} style={{ display: 'none' }} />
-                                </label>
-                            </div>
-                            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '8px' }}>
-                                Saves Settings, Hidden Events (Plan My Week), and Watchlist to a file.
-                            </div>
+                            <SettingsBackupPanel getBackupData={getBackupData} previewImport={previewImport} applyImport={applyImport} />
                         </SettingCard>
                     </div>
                 );
