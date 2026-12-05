@@ -16,7 +16,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 APP_JSX = "src/App.jsx"
-BOTTOM_NAV = "src/components/BottomNav.jsx"
+NAVIGATION_REGISTRY = "src/config/navigation.js"
 ADAPTER_DIR = "src/adapters"
 WORKFLOW_DIR = ".github/workflows"
 DATA_DIRS = ["public/data", "public/newsdata"]
@@ -58,7 +58,7 @@ def detect_nav() -> list[dict]:
     nav = []
     for match in re.finditer(
         r"""path:\s*['\"]([^'\"]+)['\"]\s*,\s*label:\s*['\"]([^'\"]+)['\"]""",
-        read_text(BOTTOM_NAV),
+        read_text(NAVIGATION_REGISTRY),
     ):
         nav.append({"path": match.group(1), "label": match.group(2)})
     return nav
