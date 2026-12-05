@@ -47,7 +47,7 @@ export function MarketProvider({ children }) {
             lastData.current = empty;
             setMarketData(empty);
             setLoading(false);
-            return { ok: false, unavailable: true };
+            return;
         }
 
         const showData = (data) => {
@@ -84,8 +84,6 @@ export function MarketProvider({ children }) {
                     // Storage is optional after displaying a valid payload.
                 }
             }
-            const usable = isMarketPayloadUsable(data);
-            return { ok: usable && !message, retained: usable && ['cache', 'stale-cache'].includes(data.sourceMode) };
         } catch (err) {
             const message = err?.message || 'Market refresh failed.';
             if (previousData &&
