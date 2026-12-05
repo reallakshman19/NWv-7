@@ -21,6 +21,20 @@ describe('Weather next 2h/4h interval fidelity', () => {
     expect(buildWeatherIntervals(city({hourly24:[slots[0],{...slots[1],localTime:'2026-11-21T23:00'}]}),2,4,NOW)[0].complete).toBe(false);
     expect(buildWeatherIntervals(city({hourly24:[slots[0]]}),2,4,NOW)).toEqual([]);
   });
+  it('does not shift every later bucket when a local hour is missing', () => {
+    const forecast = city({hourly24:slots.filter((_,i)=>i!==1)});
+    const blocks = buildWeatherIntervals(forecast,2,4,NOW);
+    expect(blocks[0]).toMatchObject({label:'Now',localTime:'2026-11-21T19:00',complete:false,rainMm:null});
+    expect(blocks[1]).toMatchObject({label:'+2h',localTime:'2026-11-21T21:00',complete:true,rainMm:.2});
+    expect(blocks[2]).toMatchObject({label:'+4h',localTime:'2026-11-21T23:00',endLocalTime:'2026-11-22T00:00'});
+    expect(buildWeatherIntervals(forecast,4,4,NOW)[1]).toMatchObject({label:'+4h',localTime:'2026-11-21T23:00',endLocalTime:'2026-11-22T02:00'});
+  });
+  it('leaves a repeated or malformed city-local hour unknown rather than counting it twice', () => {
+    const duplicate=[slots[0],slots[1], {...slots[1],precip:8}, ...slots.slice(2)];
+    const blocks = buildWeatherIntervals(city({hourly24:duplicate}),2,3,NOW);
+    expect(blocks[0]).toMatchObject({complete:false,rainMm:null,rainProbability:null});
+    expect(blocks[1]).toMatchObject({complete:true,localTime:'2026-11-21T21:00'});
+  });
   it('rejects old/historical and future-dated data even when consecutive', () => {
     const oldNow=NOW+30*60*60*1000;
     expect(buildWeatherIntervals(city(),2,4,oldNow)).toEqual([]);

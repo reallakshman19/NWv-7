@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 
 const HOST='127.0.0.1', PORT=4179, BASE='http://'+HOST+':'+PORT;
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-const server=spawn('npm',['run','dev','--','--host',HOST,'--port',String(PORT)],{
+const server=spawn('npm',['run',process.env.WEATHER_PREVIEW==='1'?'preview':'dev','--','--host',HOST,'--port',String(PORT)],{
   stdio:'ignore',env:{...process.env,BROWSER:'none'}
 });
 function currentLocalParts(epoch,timezone){
@@ -54,7 +54,7 @@ let browser;
 try {
   mkdirSync(shots,{recursive:true});
   await serverReady();
-  browser=await chromium.launch({headless:true});
+  browser=await chromium.launch({headless:true,...(process.env.WEATHER_BROWSER_EXECUTABLE?{executablePath:process.env.WEATHER_BROWSER_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']}:{})});
   for(const width of [1366,768,390,320]){
     const context=await browser.newContext({viewport:{width,height:844}});
     const page=await context.newPage();
@@ -142,6 +142,10 @@ try {
       await waitFor(page,'[data-weather-city-strip]');
       const selected=await page.locator('[data-quick-weather] [aria-current="true"]').textContent();
       if(!selected?.includes('London'))throw Error('Quick Weather did not retain Weather tab selection');
+      const sharedHours=page.locator('[data-quick-weather]').getByRole('button',{name:'4h',exact:true});
+      await sharedHours.waitFor({state:'visible'});
+      if(await sharedHours.getAttribute('aria-pressed')!=='true')throw Error('Quick Weather lost the 4h choice from Weather');
+      await page.locator('[data-quick-weather]').getByRole('button',{name:'2h',exact:true}).click();
       await page.locator('[data-quick-weather]').first().screenshot({path:shots+'/quickweather-desktop.png'});
       const quickHealth = page.locator('[data-quick-weather] [data-weather-health-icon]').first();
       await quickHealth.click();
@@ -150,6 +154,9 @@ try {
         throw Error('Desktop Quick Weather source details clipped to viewport: '+JSON.stringify(sourceBox));
       await page.locator('[data-quick-weather]').getByRole('button',{name:'Close data source details'}).click();
       await page.goto(BASE+'/#/weather',{waitUntil:'domcontentloaded'});
+      const twoHours=page.getByRole('button',{name:'2h',exact:true});
+      await twoHours.waitFor({state:'visible'});
+      if(await twoHours.getAttribute('aria-pressed')!=='true')throw Error('Weather lost the 2h choice from Quick Weather');
       await page.getByRole('button',{name:'Manage',exact:true}).click();
       await page.getByRole('button',{name:'Remove London'}).click();
       await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('dailyEventAI_settings')||'{}')?.weather?.cities?.includes('london'));
@@ -219,7 +226,7 @@ try {
     await page.screenshot({path:shots+'/provider-'+scenario+'.png',fullPage:true});
     await context.close();
   }
-  console.log('PASS: Chromium desktop/mobile 2h/4h weather, SVG rendering, city persistence, add/remove');
+  console.log('PASS: Chromium desktop/mobile shared 2h/4h choice, city persistence, provider fallback, and add/remove');
 } finally {
   await browser?.close().catch(()=>{});
   server.kill('SIGTERM');

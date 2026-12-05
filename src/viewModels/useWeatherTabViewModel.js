@@ -88,6 +88,7 @@ function resolveActiveWeatherCity(requestedCity, cities) {
 export function useWeatherTabViewModel() {
   const {
     weatherData,
+    cityForecastState,
     loading,
     error,
     refreshWeather,
@@ -313,6 +314,7 @@ export function useWeatherTabViewModel() {
   }), [activeCityData, activeCity]);
 
   return {
+    cityForecastState,
     weatherData: displayData,
     rawWeatherData: weatherData,
 

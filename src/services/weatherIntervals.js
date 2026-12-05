@@ -10,7 +10,8 @@ function numeric(value, min = -Infinity, max = Infinity) {
 function localEpoch(time) {
   if (typeof time !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(time)) return null;
   const result = Date.parse(time.length === 16 ? time + ':00Z' : time + 'Z');
-  return Number.isFinite(result) ? result : null;
+  return Number.isFinite(result) && new Date(result).toISOString().slice(0, time.length) === time
+    ? result : null;
 }
 function cityLocalHour(now, timezone) {
   if (typeof timezone !== 'string' || !timezone || timezone === 'auto') return null;
@@ -33,19 +34,26 @@ export function buildWeatherIntervals(cityData, hours = 2, limit = 4, now = Date
   const currentHour = cityLocalHour(nowEpoch, cityData?.timezone);
   if (currentHour == null) return [];
   const slots = Array.isArray(cityData?.hourly24) ? cityData.hourly24 : [];
-  const firstIndex = slots.findIndex(slot => {
-    const time = localEpoch(slot?.localTime);
-    return time != null && time >= currentHour && time < currentHour + 60 * 60 * 1000;
-  });
-  if (firstIndex < 0) return [];
+  const byHour = new Map();
+  const endOfDisplay = currentHour + limit * hours * 3600000;
+  for (const slot of slots) {
+    const t = localEpoch(slot?.localTime);
+    if (t == null || t < currentHour || t >= endOfDisplay || (t - currentHour) % 3600000 !== 0) continue;
+    // Repeated local hours cannot safely be assigned to one occurrence.
+    byHour.set(t, byHour.has(t) ? null : slot);
+  }
+  if (!byHour.size) return [];
+  const lastKnownHour = Math.max(...byHour.keys());
   const output = [];
-  for (let offset = 0; firstIndex + offset + hours <= slots.length && output.length < limit; offset += hours) {
-    const group = slots.slice(firstIndex + offset, firstIndex + offset + hours);
-    const start = localEpoch(group[0]?.localTime);
-    const complete = start != null && group.every((slot, index) => localEpoch(slot?.localTime) === start + index * 3600000);
+  for (let offset = 0; offset < limit * hours; offset += hours) {
+    const start = currentHour + offset * 3600000;
+    const end = start + (hours - 1) * 3600000;
+    if (end > lastKnownHour) break;
+    const group = Array.from({ length: hours }, (_, index) => byHour.get(start + index * 3600000));
     const label = offset ? '+' + offset + 'h' : 'Now';
-    if (!complete) {
-      output.push({ key: String(firstIndex + offset), label, complete: false,
+    if (group.some(slot => !slot)) {
+      const localTime = new Date(start).toISOString().slice(0, 16);
+      output.push({ key: localTime, label, localTime, complete: false,
         temp: null, rainMm: null, rainProbability: null, iconId: 'day_cloudy' });
       continue;
     }

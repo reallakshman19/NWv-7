@@ -24,6 +24,7 @@ function WeatherPage() {
 
   const {
     weatherData,
+    cityForecastState,
     activeCity,
     cities,
     setActiveCity,
@@ -60,7 +61,9 @@ function WeatherPage() {
 
   const { pullDistance } = usePullToRefresh(handleRefresh);
 
-  if (loading && !hasRenderableWeatherData) {
+  const cityStatus = cityForecastState?.[activeCity];
+  const activeChecking = cityStatus === 'checking' || (!cityStatus && loading);
+  if (activeChecking && !hasRenderableWeatherData && !cityForecastState) {
     return (
       <div
         className="page-container"
@@ -105,7 +108,7 @@ function WeatherPage() {
       )}
 
       <main className="main-content" style={{ padding: 0, marginTop: 0 }}>
-        {error && !weatherData?.[activeCity]?.current && (
+        {(cityStatus === 'unavailable' || (!cityStatus && error)) && !weatherData?.[activeCity]?.current && (
           <p className="weather-quiet-error" role="status">Weather could not refresh. Choose a city or retry.</p>
         )}
 
@@ -133,8 +136,8 @@ function WeatherPage() {
         ) : (
           <div className="empty-state">
             <div className="empty-state__icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M20 16.6A5 5 0 0018 7h-1.3a7 7 0 00-12 3.5A4.5 4.5 0 005 19h11"/><path d="M16 14l5 5m0-5l-5 5"/></svg></div>
-            <p>Weather data unavailable.</p>
-            <button onClick={handleRefresh} className="btn btn--secondary mt-md">Retry</button>
+            <p>{activeChecking ? 'Loading forecast for selected city…' : 'Weather data unavailable.'}</p>
+            <button onClick={handleRefresh} disabled={activeChecking} className="btn btn--secondary mt-md">Retry</button>
           </div>
         )}
       </main>

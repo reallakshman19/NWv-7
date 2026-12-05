@@ -1,12 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import WeatherIcon from '../WeatherIcons.jsx';
+import { useWeatherTimeline } from '../../hooks/useWeatherTimeline.js';
 import { buildWeatherIntervals } from '../../services/weatherIntervals.js';
 import './WeatherHourIntervals.css';
 
 /** Dense city-local short-range timeline, with provenance accessible separately on demand. */
 export default function WeatherHourIntervals({ cityData, compact = false }) {
-  const [hours, setHours] = useState(2);
-  const periods = useMemo(() => buildWeatherIntervals(cityData, hours, compact ? 4 : 6), [cityData, hours, compact]);
+  const { hours, setHours, now } = useWeatherTimeline();
+  const periods = useMemo(() => buildWeatherIntervals(cityData, hours, compact ? 4 : 6, now), [cityData, hours, compact, now]);
   return <section className={'weather-hour-intervals' + (compact ? ' weather-hour-intervals--compact' : '')} data-weather-hour-intervals>
     <header className="whi-header">
       <div className="whi-title"><strong>Next hours</strong><span>City time</span></div>
@@ -19,10 +20,11 @@ export default function WeatherHourIntervals({ cityData, compact = false }) {
         const chance = period.rainProbability == null ? '—' : period.rainProbability + '%';
         const rain = period.rainMm == null ? '—' : period.rainMm.toFixed(1);
         const clock = period.localTime?.slice(11,16) || '';
-        return <div key={period.key} className="whi-period"
+        return <div key={period.key} className="whi-period" data-weather-slot-complete={period.complete}
           aria-label={period.label + (clock ? ' at ' + clock : '') + ', ' +
             (period.temp == null ? 'temperature unknown' : period.temp + ' degrees') +
-            ', ' + hours + 'h rain ' + rain + ' mm, peak hourly rain chance ' + chance}>
+            ', ' + hours + 'h rain ' + rain + ' mm, peak hourly rain chance ' + chance +
+            (period.complete ? '' : ', forecast hours missing')}>
           <span className="whi-period__time">{period.label}</span>
           <span className="whi-period__clock">{clock || '—'}</span>
           <WeatherIcon id={period.iconId} size={compact ? 20 : 23}/>

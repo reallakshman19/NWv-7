@@ -10,11 +10,13 @@ import './QuickWeatherRefined.css';
 import './weather/WeatherCitywise.css';
 
 export default function QuickWeather() {
-  const { weatherData, loading, ensureBoot, booted, activeCity, setActiveCity } = useWeather();
+  const { weatherData, cityForecastState, loading, ensureBoot, booted, activeCity, setActiveCity } = useWeather();
   const { settings } = useSettings();
   const cities = useMemo(() => getConfiguredWeatherCities(settings), [settings]);
   useEffect(() => { ensureBoot?.(); }, [ensureBoot]);
   const cityData = weatherData?.[activeCity], current = cityData?.current;
+  const selectedStatus = cityForecastState?.[activeCity];
+  const selectedChecking = selectedStatus === 'checking' || (!selectedStatus && (!booted || loading));
   return <section className="quick-weather-card" data-quick-weather>
     <div className="qw-config-bar">
       <strong className="qw-config-title">Quick Weather</strong>
@@ -33,6 +35,6 @@ export default function QuickWeather() {
         <div><strong>{current.temp == null ? '—' : Math.round(current.temp) + '°C'}</strong><span>{current.condition || 'Forecast'} · Feels {current.feelsLike ?? '—'}°</span></div>
       </div>
       <WeatherHourIntervals cityData={cityData} compact />
-    </div> : <p className="qw-empty">{!booted || loading ? 'Loading forecast…' : 'No forecast for selected city. Open Weather to retry.'}</p>}
+    </div> : <p className="qw-empty">{selectedChecking ? 'Loading forecast…' : 'No forecast for selected city. Open Weather to retry.'}</p>}
   </section>;
 }
