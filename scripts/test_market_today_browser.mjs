@@ -101,7 +101,11 @@ try {
         await page.locator('iframe').getAttribute('title'),
         'India benchmark index quotes from Plenitude Connect'
       );
-      if (!(await page.getByRole('group', { name: 'Market pulse group' }).isVisible())) {
+      {
+        const board = page.getByTestId('india-indices-numeric-board');
+        assert.ok(await board.isVisible(), 'Index board must be visible without switching groups');
+        assert.ok(await page.getByRole('button', { name: 'Inspect individual chart' }).isVisible());
+        assert.ok(await page.getByRole('button', { name: 'Refresh', exact: true }).isVisible());
         const inlineQuoted = page.frameLocator('iframe[title="India benchmark index quotes from Plenitude Connect"]');
         await inlineQuoted.getByText('NIFTY 50 25,000.00', { exact: true }).waitFor();
         await inlineQuoted.getByText('NIFTY BANK 60,000.00', { exact: true }).waitFor();
@@ -135,9 +139,6 @@ try {
       await page.getByText('View exact rates').click();
       assert.equal(await page.getByRole('table').getByRole('row').count(), 4);
 
-      const group = page.getByRole('group', { name: 'Market pulse group' });
-      const compactPulse = await group.isVisible();
-      if (compactPulse) await group.getByRole('button', { name: 'India indices', exact: true }).click();
       const benchmarks = [
         ['NIFTY 50', 'NSE', '/market-data/advanced-charting', null],
         ['SENSEX', 'BSE', '/indices-details/code/16', 'BSE:SENSEX', 'Factsheet_BSESENSEX_Jan2025.pdf', '31 Jan 2025'],
@@ -225,8 +226,7 @@ try {
         await page.getByRole('button', { name: 'Live Feeds: On' }).click();
         assert.equal(await trend.locator('iframe').count(), 0);
       }
-      if (compactPulse) await group.getByRole('button', { name: 'Currencies', exact: true }).click();
-      else await page.getByRole('button', { name: 'Show USD/INR trend' }).click();
+      await page.getByRole('button', { name: 'Show USD/INR trend' }).click();
       await page.getByRole('img', { name: /USD to INR: 3 daily reference points/ }).waitFor();
       assert.equal(loadHistory, 2, 'Returning to FX must not reload history');
 
@@ -250,7 +250,6 @@ try {
       await page.getByRole('button', { name: 'Close details' }).click();
       await page.reload({ waitUntil: 'domcontentloaded' });
       await saved.waitFor();
-      if (compactPulse) await group.getByRole('button', { name: 'India indices', exact: true }).click();
       await page.getByRole('button', { name: 'Show Live Index Numbers' }).waitFor();
       await page.getByRole('button', { name: /^NIFTY 50 / }).waitFor();
       assert.equal(await page.locator('iframe').count(), 0);

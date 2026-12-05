@@ -8,7 +8,7 @@ import { R21_MARKET_WORKSPACES } from '../src/market/registry/workspaceRegistry.
 
 const base = new URL(process.env.MARKET_PREVIEW_URL || 'http://127.0.0.1:4173/');
 base.hash = '/markets';
-const directMobileLabels = { overview: 'Overview', equity: 'Stocks', funds: 'Funds' };
+const directMobileLabels = { overview: 'Overview', indices: 'Indices & sectors', equity: 'Stocks', funds: 'Funds' };
 const layoutFailures = [];
 const browsers = [
   { width: 320, height: 760 },
@@ -69,7 +69,10 @@ async function checkEquityDetail(page, panel) {
   });
 }
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({
+  headless: true,
+  ...(process.env.MARKET_BROWSER_EXECUTABLE ? { executablePath: process.env.MARKET_BROWSER_EXECUTABLE } : {}),
+});
 try {
   for (const { fontSize, ...viewport } of browsers) {
     const page = await browser.newPage({ viewport, serviceWorkers: 'block' });
@@ -79,6 +82,21 @@ try {
       const nav = page.getByRole('navigation', { name: 'Market workspaces' });
       await nav.waitFor();
       if (fontSize) await page.evaluate(size => { document.documentElement.style.fontSize = size + 'px'; }, fontSize);
+      if (viewport.width < 768) {
+        const tabs = nav.getByRole('tablist', { name: 'Mobile workspaces' }).getByRole('tab');
+        assert.deepEqual(await tabs.allTextContents(), ['Overview', 'Indices', 'Stocks', 'Funds']);
+        const topPositions = await nav.locator('.market-nav__mobile button').evaluateAll(buttons => buttons.map(button => button.offsetTop));
+        assert.equal(new Set(topPositions).size, 1, 'Mobile tabs and More must fit in one row');
+        if (!fontSize) {
+          const wrappedLabels = await tabs.evaluateAll(buttons => buttons.filter(button => {
+            const label = document.createRange();
+            label.selectNodeContents(button);
+            return label.getClientRects().length > 1;
+          }).map(button => button.textContent));
+          assert.deepEqual(wrappedLabels, [], 'Mobile tab labels must fit without breaking words');
+        }
+        await assertFits(nav, viewport.width + 'px mobile tabs');
+      }
       for (const workspace of R21_MARKET_WORKSPACES) {
         await chooseWorkspace(nav, workspace, viewport.width < 768);
         const panel = page.locator('#market-' + workspace.id + '-content');
@@ -86,6 +104,11 @@ try {
         await assertFits(panel, viewport.width + 'px ' + workspace.id);
         await checkSubtabs(viewport, workspace.id, panel);
         if (workspace.id === 'equity' && viewport.width === 320) await checkEquityDetail(page, panel);
+        if (workspace.id === 'indices') {
+          await panel.getByRole('heading', { name: 'India Indices & Sector Heatmaps' }).waitFor();
+          const selected = nav.getByRole('tab', { name: 'Indices & sectors', exact: true });
+          assert.equal(await selected.getAttribute('aria-selected'), 'true');
+        }
         if (workspace.id === 'indices' && viewport.width === 1366) {
           const grid = panel.locator('.market-workspace__indices-grid');
           const [references, provider] = await grid.locator(':scope > *').all();

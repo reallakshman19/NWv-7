@@ -7,10 +7,10 @@ import {
 
 /**
  * Mobile presentation mapping (P0-01):
- * Reconciles the frozen 9-workspace registry with the exact 4-control mobile bar
- * [Overview] [Stocks] [Funds] [More] per UI_ASCII_ACCEPTANCE.md.
+ * Keeps Indices & sectors in the same second position as the desktop bar,
+ * without moving Stocks or Funds into More.
  */
-export const MOBILE_DIRECT_IDS = Object.freeze(['overview', 'equity', 'funds']);
+export const MOBILE_DIRECT_IDS = Object.freeze(['overview', 'indices', 'equity', 'funds']);
 
 export const MOBILE_MORE_IDS = Object.freeze(
   R21_MARKET_WORKSPACE_IDS.filter(id => !MOBILE_DIRECT_IDS.includes(id))
@@ -18,6 +18,7 @@ export const MOBILE_MORE_IDS = Object.freeze(
 
 export const MOBILE_DISPLAY_LABELS = Object.freeze({
   overview: 'Overview',
+  indices: 'Indices',
   equity: 'Stocks',
   funds: 'Funds',
   more: 'More',
@@ -151,7 +152,7 @@ export function MarketNav({
         })}
       </div>
 
-      {/* Mobile navigation bar: 3 direct tabs + More button */}
+      {/* Mobile navigation bar: 4 direct tabs + More button */}
       <div className="market-nav__mobile" role="tablist" aria-label="Mobile workspaces">
         {MOBILE_DIRECT_IDS.map((id) => {
           const isSelected = activeId === id;
@@ -165,7 +166,8 @@ export function MarketNav({
               className={`market-nav__mobile-tab ${isSelected ? 'is-active' : ''}`.trim()}
               aria-selected={isSelected}
               aria-current={isSelected ? 'page' : undefined}
-              aria-label={displayLabel}
+              aria-label={id === 'indices' ? getWorkspaceDescriptor(id).label : displayLabel}
+              aria-controls={`market-${id}-content`}
               onClick={() => handleSelect(id)}
             >
               {displayLabel}

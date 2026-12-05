@@ -90,7 +90,6 @@
   }
   .market-workspace__header .market-nav__mobile {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr));
     gap: 4px;
     overflow: visible;
     padding: 4px 0 6px;
@@ -99,7 +98,6 @@
     min-width: 0;
     min-height: 44px;
     padding: 5px 3px;
-    font-size: max(13px, .56rem);
     line-height: 1.2;
     white-space: normal;
     overflow-wrap: anywhere;

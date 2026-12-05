@@ -225,7 +225,7 @@
 
   .market-nav__mobile {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1.18fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.14fr);
     gap: 4px;
     overflow: visible;
     padding: 6px 0;
@@ -259,6 +259,14 @@
     border-color: var(--market-accent-primary);
     background-color: var(--market-bg-primary);
     font-weight: 700;
+  }
+}
+
+/* Keep full labels legible in one row on the smallest phones. */
+@container market-nav (max-width: 430px) {
+  .market-nav__mobile .market-nav__mobile-tab {
+    font-size: max(12px, .46rem);
+    padding-inline: 1px;
   }
 }
 

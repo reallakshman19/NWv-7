@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 describe('NWv7 Market Desk R2.1 - WP-10 MarketPage Certification', () => {
-  it('WP10-T01: defaults to Overview workspace and renders 9 desktop tabs & 4-control mobile nav', () => {
+  it('WP10-T01: defaults to Overview workspace and renders 9 desktop tabs & 5-control mobile nav', () => {
     setupViewModel();
     render(<MarketPage />);
 
@@ -74,12 +74,17 @@ describe('NWv7 Market Desk R2.1 - WP-10 MarketPage Certification', () => {
     expect(within(desktopTablist).getByRole('tab', { name: 'Investment lab' })).toBeTruthy();
     expect(within(desktopTablist).getByRole('tab', { name: 'Data health' })).toBeTruthy();
 
-    // Mobile navigation bar present with 3 direct tabs + More button
+    // Mobile navigation bar present with 4 direct tabs + More button
     const mobileTablist = screen.getByRole('tablist', { name: 'Mobile workspaces' });
-    expect(within(mobileTablist).getByRole('tab', { name: 'Overview' })).toBeTruthy();
+    expect(within(mobileTablist).getAllByRole('tab').map(tab => tab.textContent)).toEqual(
+      ['Overview', 'Indices', 'Stocks', 'Funds']
+    );
+    const indicesTab = within(mobileTablist).getByRole('tab', { name: 'Indices & sectors' });
     expect(within(mobileTablist).getByRole('tab', { name: 'Stocks' })).toBeTruthy();
     expect(within(mobileTablist).getByRole('tab', { name: 'Funds' })).toBeTruthy();
     expect(within(mobileTablist).getByRole('button', { name: 'More workspaces' })).toBeTruthy();
+    fireEvent.click(indicesTab);
+    expect(window.location.hash).toBe('#/markets?view=indices');
   });
 
   it('WP10-T02: keeps embeds off on first load, then mounts the isolated provider when enabled', () => {

@@ -44,21 +44,20 @@ describe('WP-01 Overview and Navigation Certification (WP01-T01 .. WP01-T15)', (
   });
 
   // --------------------------------------------------------------------------
-  // WP01-T02: Mobile navigation: 3 direct tabs + 1 More menu with 6 destinations
+  // WP01-T02: Mobile navigation: 4 direct tabs + 1 More menu with 5 destinations
   // --------------------------------------------------------------------------
-  it('WP01-T02: exposes three direct mobile tabs and six More destinations, all 9 unique', () => {
+  it('WP01-T02: exposes four direct mobile tabs and five More destinations, all 9 unique', () => {
     const onNavigate = vi.fn();
     render(<MarketNav currentWorkspace="overview" onNavigate={onNavigate} />);
 
     // Direct mobile tabs
-    expect(MOBILE_DIRECT_IDS).toEqual(['overview', 'equity', 'funds']);
-    expect(MOBILE_MORE_IDS).toHaveLength(6);
+    expect(MOBILE_DIRECT_IDS).toEqual(['overview', 'indices', 'equity', 'funds']);
+    expect(MOBILE_MORE_IDS).toHaveLength(5);
 
-    const mobileDirectTabs = screen.getAllByRole('tab');
-    // Ensure labels match UI_ASCII_ACCEPTANCE
-    expect(mobileDirectTabs.some(t => t.textContent === 'Overview')).toBe(true);
-    expect(mobileDirectTabs.some(t => t.textContent === 'Stocks')).toBe(true);
-    expect(mobileDirectTabs.some(t => t.textContent === 'Funds')).toBe(true);
+    const mobile = within(screen.getByRole('tablist', { name: 'Mobile workspaces' }));
+    expect(mobile.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Overview', 'Indices', 'Stocks', 'Funds']);
+    fireEvent.click(mobile.getByRole('tab', { name: 'Indices & sectors' }));
+    expect(onNavigate).toHaveBeenLastCalledWith('indices');
 
     // Open More menu
     const moreBtn = screen.getByRole('button', { name: /More workspaces/i });
@@ -69,20 +68,22 @@ describe('WP-01 Overview and Navigation Certification (WP01-T01 .. WP01-T15)', (
     // Dialog menu items
     const dialog = screen.getByRole('dialog', { name: /More market workspaces/i });
     const menuItems = within(dialog).getAllByRole('menuitem');
-    expect(menuItems).toHaveLength(6);
+    expect(menuItems).toHaveLength(5);
+    expect(within(dialog).queryByRole('menuitem', { name: /Indices & sectors/ })).toBeNull();
 
     expect(dialog.getAttribute('aria-modal')).toBeNull();
     expect(document.activeElement).toBe(menuItems[0]);
     fireEvent.keyDown(menuItems[0], { key: 'End' });
-    expect(document.activeElement).toBe(menuItems[5]);
-    fireEvent.keyDown(menuItems[5], { key: 'Escape' });
+    expect(document.activeElement).toBe(menuItems[4]);
+    fireEvent.keyDown(menuItems[4], { key: 'Escape' });
     expect(document.activeElement).toBe(moreBtn);
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(moreBtn);
 
     // Clicking a More item invokes onNavigate and closes dialog
     fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('menuitem')[0]);
-    expect(onNavigate).toHaveBeenCalledWith('indices');
+    expect(within(screen.getByRole('tablist', { name: 'Mobile workspaces' })).getAllByRole('tab')).toHaveLength(4);
+    expect(onNavigate).toHaveBeenLastCalledWith('portfolio');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
