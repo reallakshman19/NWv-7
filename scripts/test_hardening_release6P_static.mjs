@@ -86,7 +86,7 @@ pass(!page.includes('story={'), 'TechSocialPage must not pass unsupported story 
   'safeReadBuzzCache',
   'safeWriteBuzzCache',
   'refreshNews(BUZZ_REQUIRED_SECTIONS)',
-  '[useTechSocialPageViewModel] loadSection failed',
+  'reloadBuzzDataset?.(true)',
   "typeof window === 'undefined'",
   "BUZZ_PAGE_CACHE_KEY = 'buzz_page_cache'",
   'timestamp',
@@ -95,6 +95,8 @@ pass(!page.includes('story={'), 'TechSocialPage must not pass unsupported story 
 ].forEach(token => {
   pass(vm.includes(token), `TechSocial ViewModel missing token: ${token}`);
 });
+
+pass(!vm.includes('loadSection(section)'), 'Buzz must not start a full Sections refresh per absent lane');
 
 pass(
   !vm.includes('setTimeout(() => {\n        setCachedData(cached);'),

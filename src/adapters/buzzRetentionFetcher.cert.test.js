@@ -90,4 +90,32 @@ describe('Buzz rolling JSON browser fail-closed admission', () => {
     expect(result.ok).toBe(true);
     expect(result.items[0]._buzzRetentionSource).toBe('github_rss_rolling');
   });
+
+  it('admits eligible stories after a six-second cold Pages transfer instead of blanking the tabs', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetcher = vi.fn(() => new Promise(resolve => setTimeout(() => resolve({
+        ok: true, text: async () => JSON.stringify(snapshot()),
+      }), 6000)));
+      const pending = loadBuzzRetainedSnapshot({ now: NOW, fetcher, url: '/newsdata/file.json' });
+      await vi.advanceTimersByTimeAsync(6000);
+      expect((await pending).items).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('times out a stalled body and aborts its transfer', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetcher = vi.fn().mockResolvedValue({ ok: true, text: () => new Promise(() => {}) });
+      const pending = loadBuzzRetainedSnapshot({ now: NOW, fetcher, url: '/newsdata/file.json' });
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(await pending).toMatchObject({ ok: false, failed: true, reason: 'buzz_retention_timeout' });
+      expect(fetcher.mock.calls[0][1].signal.aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
 });

@@ -575,7 +575,6 @@ export function useTechSocialPageViewModel() {
     newsData,
     refreshNews,
     loading: contextLoading,
-    loadSection,
   } = useNews();
 
   const { settings } = useSettings();
@@ -612,20 +611,9 @@ export function useTechSocialPageViewModel() {
     if (cached) setLoadingPhase(1);
   }, [freshnessLimitHours]);
 
-  useEffect(() => {
-    BUZZ_REQUIRED_SECTIONS.forEach(section => {
-      try {
-        if (typeof loadSection === 'function') {
-          loadSection(section);
-        }
-      } catch (error) {
-        console.warn('[useTechSocialPageViewModel] loadSection failed', {
-          section,
-          message: error?.message || String(error),
-        });
-      }
-    });
-  }, [loadSection]);
+  // NewsContext owns its own boot, settings and resume polling. Subscribing
+  // here is sufficient: loadSection for each absent lane used to trigger a
+  // full-context fetch on every new envelope, including valid sparse feeds.
 
   const hasLiveData = useMemo(() => (
     hasBuzzLiveData(newsData)
@@ -740,15 +728,15 @@ export function useTechSocialPageViewModel() {
     return buzzEnvelope || null;
   }, [buzzEnvelope, displayData, hasDisplayContent]);
 
-  const handleRefresh = useCallback(() => {
+  const handleRefresh = useCallback(async () => {
     setLoadingPhase(3);
-
-    if (typeof refreshNews === 'function') {
-      reloadBuzzDataset?.(true);
-      return refreshNews(BUZZ_REQUIRED_SECTIONS);
-    }
-
-    return reloadBuzzDataset?.(true) || null;
+    // Start one Buzz retry and one canonical context refresh. One provider
+    // failing should not hide results from the other or reject the UI action.
+    const results = await Promise.allSettled([
+      Promise.resolve().then(() => reloadBuzzDataset?.(true)),
+      Promise.resolve().then(() => typeof refreshNews === 'function' ? refreshNews(BUZZ_REQUIRED_SECTIONS) : null),
+    ]);
+    return results[1].value ?? results[0].value ?? null;
   }, [refreshNews, reloadBuzzDataset]);
 
   const scrollToTop = useCallback(() => {

@@ -69,7 +69,7 @@ pass(buzzVm.includes('10_000_000_000'), 'Buzz ViewModel getTimestamp must normal
 pass(techPage.includes('useBuzzTabViewModel'), 'TechSocialPage must use Buzz ViewModel');
 pass(techPage.includes('DataStateBoundary'), 'TechSocialPage must use DataStateBoundary');
 pass(techPage.includes('onRefresh={handleRefresh}'), 'TechSocialPage Header refresh must use ViewModel refresh');
-pass(techPage.includes('reload(true)'), 'TechSocialPage refresh must call reload(true)');
+pass(techPage.includes('onClick={handleRefresh}'), 'Entertainment retry must call ViewModel refresh');
 pass(
   techPage.includes("errorMessage={error || 'Unable to load Buzz Hub.'}"),
   'TechSocialPage must pass dataset error into DataStateBoundary'
