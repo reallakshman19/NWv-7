@@ -297,3 +297,68 @@ describe('sections snapshot shared load certification', () => {
   });
 
 });
+
+describe('cold start and explicit refresh', () => {
+  it('gives GitHub its own budget after a slow Cloudflare timeout', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubEnv('VITE_SECTIONS_AUTHORITY', 'cloudflare');
+      vi.stubEnv('VITE_SECTIONS_AUTHORITY_URL', 'https://preview.example/preview/sections/latest');
+      const fetchMock = vi.fn(url => url.startsWith('https://preview.example/')
+        ? new Promise(() => {})
+        : new Promise(resolve => setTimeout(() => resolve(response(snapshot('github-after-timeout'))), 3800)));
+      vi.stubGlobal('fetch', fetchMock);
+      const loaded = loadSectionsSnapshot();
+      await vi.advanceTimersByTimeAsync(8801);
+      await expect(loaded).resolves.toMatchObject({
+        contentHash: 'github-after-timeout',
+        runtimeDataSource: { fallback: true, fallbackReason: 'snapshot-budget-exceeded' },
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('hedges a hung raw GitHub request with the same-origin Pages copy', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal('window', {
+        location: { origin: 'https://reallakshman19.github.io', pathname: '/NWv-7/' },
+        dispatchEvent: vi.fn(),
+      });
+      const fetchMock = vi.fn(url => url.startsWith('https://raw.githubusercontent.com')
+        ? new Promise(() => {})
+        : Promise.resolve(response(snapshot('fresh-pages-copy'))));
+      vi.stubGlobal('fetch', fetchMock);
+      const loaded = loadSectionsSnapshot();
+      await vi.advanceTimersByTimeAsync(1251);
+      await expect(loaded).resolves.toMatchObject({ contentHash: 'fresh-pages-copy' });
+      expect(fetchMock.mock.calls[1][0]).toMatch(/newsdata\/sections_latest\.json$/);
+      expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('starts a cache-busted request instead of joining a routine refresh', async () => {
+    const routine = deferred();
+    const fetchMock = vi.fn()
+      .mockReturnValueOnce(routine.promise)
+      .mockResolvedValueOnce(response(snapshot('hard-first')))
+      .mockResolvedValueOnce(response(snapshot('hard-second')));
+    vi.stubGlobal('fetch', fetchMock);
+    const routineLoad = loadSectionsSnapshot({ force: true });
+    const hardLoad = loadSectionsSnapshot({ force: true, hard: true });
+    expect(loadSectionsSnapshot({ force: true, hard: true })).toBe(hardLoad);
+    await expect(hardLoad).resolves.toMatchObject({ contentHash: 'hard-first' });
+    routine.resolve(response(snapshot('obsolete-routine')));
+    await routineLoad;
+    await expect(loadSectionsSnapshot()).resolves.toMatchObject({ contentHash: 'hard-first' });
+    await expect(loadSectionsSnapshot({ force: true, hard: true })).resolves.toMatchObject({ contentHash: 'hard-second' });
+    expect(fetchMock.mock.calls[0][0]).not.toContain('nw_refresh=');
+    expect(fetchMock.mock.calls[1][0]).toContain('nw_refresh=');
+    expect(fetchMock.mock.calls[2][0]).toContain('nw_refresh=');
+    expect(fetchMock.mock.calls[1][0]).not.toBe(fetchMock.mock.calls[2][0]);
+  });
+});

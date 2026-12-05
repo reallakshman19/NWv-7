@@ -59,7 +59,7 @@ const MainPage = () => {
         if (mainResult.status === 'fulfilled') return mainResult.value;
         return { ok: false, error: mainResult.reason?.message || String(mainResult.reason) };
     }, [refreshAll, refreshDailyDigest]);
-    const { pullDistance } = usePullToRefresh(refreshPage);
+    const { pullDistance, refreshing } = usePullToRefresh(refreshPage);
 
     const [showBackToTop, setShowBackToTop] = useState(false);
 
@@ -137,7 +137,7 @@ const MainPage = () => {
             />
 
             <div style={{
-                height: `${pullDistance}px`,
+                height: `${refreshing ? 36 : pullDistance}px`,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -148,7 +148,9 @@ const MainPage = () => {
                 transition: pullDistance === 0 ? 'height 0.3s ease' : 'none'
             }}>
                 <span style={{ transform: `rotate(${pullDistance * 2}deg)` }}>↻</span>
-                <span style={{ marginLeft: '8px' }}>Pull to refresh...</span>
+                <span role="status" style={{ marginLeft: '8px' }}>
+                    {refreshing ? 'Refreshing…' : pullDistance >= 60 ? 'Release to refresh' : 'Pull to refresh'}
+                </span>
             </div>
 
             {isTimelineMode ? (

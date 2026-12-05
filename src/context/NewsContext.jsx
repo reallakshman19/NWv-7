@@ -8,6 +8,7 @@ import { runFullAudit } from '../utils/newsAudit';
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities';
 import { loadFreshBreakingItems } from '../adapters/breakingSnapshotFetcher';
 import { mergeBreakingNews } from '../services/breakingNewsService';
+import { isCloudflareSectionsUnavailable } from '../utils/fetchMode.js';
 
 const NewsContext = createContext();
 
@@ -70,6 +71,7 @@ export function NewsProvider({ children }) {
     const newsDataRef = useRef({});
     const lastFetchRef = useRef(0);
     const inFlightRef = useRef(null);
+    const queuedHardRefresh = useRef(null);
     const seenStoryIds = useRef(new Set());
 
     const [envelope, setEnvelope] = useState(null);
@@ -137,33 +139,49 @@ export function NewsProvider({ children }) {
     }, []);
 
     const refreshNews = useCallback((specificSections = null, options = {}) => {
-        const force = options?.force !== false;
+        const hard = options?.hard === true;
+        const force = hard || options?.force !== false;
         const reason = options?.reason || (Array.isArray(specificSections) && specificSections.length > 0
             ? 'manual-section-refresh'
             : 'manual-refresh');
 
-        if (inFlightRef.current) return inFlightRef.current;
-
-        setLoading(true);
-        const request = loadSectionsDataset({
-            sections: SECTION_IDS,
-            maxSections: SECTION_IDS.length,
-            frontPageLimit: 25,
-            forceRefresh: force,
-        })
-            .then(nextEnvelope => applyEnvelope(nextEnvelope, reason))
-            .catch(error => {
-                const message = error?.message || String(error);
-                setErrors(prev => ({ ...prev, authority: message }));
-                throw error;
+        const start = () => {
+            setLoading(true);
+            const request = loadSectionsDataset({
+                sections: SECTION_IDS,
+                maxSections: SECTION_IDS.length,
+                frontPageLimit: 25,
+                forceRefresh: force,
+                ...(hard ? { hardRefresh: true } : {}),
             })
-            .finally(() => {
-                if (inFlightRef.current === request) inFlightRef.current = null;
-                setLoading(false);
-            });
+                .then(nextEnvelope => applyEnvelope(nextEnvelope, reason))
+                .catch(error => {
+                    const message = error?.message || String(error);
+                    setErrors(prev => ({ ...prev, authority: message }));
+                    throw error;
+                })
+                .finally(() => {
+                    if (inFlightRef.current?.request !== request) return;
+                    inFlightRef.current = null;
+                    if (!queuedHardRefresh.current) setLoading(false);
+                });
+            inFlightRef.current = { request, hard };
+            return request;
+        };
 
-        inFlightRef.current = request;
-        return request;
+        const active = inFlightRef.current;
+        if (!active) return start();
+        if (!hard || active.hard) return active.request;
+        // A pull during boot must cause a second, uncached acquisition, not
+        // just attach a spinner to boot. Keep the old data visible meanwhile.
+        if (!queuedHardRefresh.current) {
+            const run = () => {
+                queuedHardRefresh.current = null;
+                return start();
+            };
+            queuedHardRefresh.current = active.request.then(run, run);
+        }
+        return queuedHardRefresh.current;
     }, [applyEnvelope]);
 
     const loadSection = useCallback(async (section) => {
@@ -231,7 +249,17 @@ export function NewsProvider({ children }) {
             refreshNews(null, { force: true, reason: 'interval' }).catch(() => {});
         }, refreshIntervalMs);
 
-        return () => clearInterval(interval);
+        const recoveryInterval = setInterval(() => {
+            if (document.visibilityState === 'hidden' || navigator.onLine === false) return;
+            if (isCloudflareSectionsUnavailable()) {
+                refreshNews(null, { force: true, reason: 'cloudflare-recovery' }).catch(() => {});
+            }
+        }, RESUME_SYNC_MIN_AGE_MS);
+
+        return () => {
+            clearInterval(interval);
+            clearInterval(recoveryInterval);
+        };
     }, [refreshNews]);
 
     useEffect(() => {
