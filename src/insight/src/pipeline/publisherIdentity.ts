@@ -47,20 +47,25 @@ export function isVerifiedPublisherFamily(story: Pick<InsightStory,"sourceGroup"
   return key !== "google_news" && key !== "unknown_source" && story.sourceDistributionType !== "aggregator";
 }
 
+/** Recognized, explicit agency credit; not a guess based on a headline match. */
+export function explicitWireOrigin(story: InsightStory): string | null {
+  const raw = story as any;
+  const credit = String(raw.byline || raw.wireOrigin || raw.originalPublisher || raw.storySignals?.wireOrigin || "").trim();
+  const agency = /^(?:by\s+)?(Reuters|Associated Press|AP|PTI|Press Trust of India|ANI|AFP|Agence France-Presse)$/i;
+  const match = credit.match(agency) || String(story.summary || "").match(/^\s*(?:by\s+)?(Reuters|Associated Press|AP|PTI|Press Trust of India|ANI|AFP|Agence France-Presse)\s*[-–—:|]/i);
+  if (!match) return null;
+  const origin = canonicalPublisherFamily(match[1]);
+  return origin === "press_trust_of_india" ? "pti" : origin === "agence_france_presse" ? "afp" : origin;
+}
+
 /** Evidence credit, not acquisition identity or a new authority-tier registry.
  * Explicit agency credit is one reporting origin across different republishers.
  * Unattributed wrappers and generic unknown labels do not establish independence.
  */
 export function publisherEvidenceFamily(story: InsightStory): string | null {
   const family = canonicalPublisherFamily(story);
-  const raw = story as any;
-  const credit = String(raw.byline || raw.wireOrigin || raw.originalPublisher || raw.storySignals?.wireOrigin || "").trim();
-  const agency = /^(?:by\s+)?(Reuters|Associated Press|AP|PTI|Press Trust of India|ANI|AFP|Agence France-Presse)$/i;
-  const match = credit.match(agency) || String(story.summary || "").match(/^\s*(?:by\s+)?(Reuters|Associated Press|AP|PTI|Press Trust of India|ANI|AFP|Agence France-Presse)\s*[-–—:|]/i);
-  if (match) {
-    const origin = canonicalPublisherFamily(match[1]);
-    return origin === "press_trust_of_india" ? "pti" : origin === "agence_france_presse" ? "afp" : origin;
-  }
+  const agency = explicitWireOrigin(story);
+  if (agency) return agency;
   if (!isVerifiedPublisherFamily(story) || /^(unknown(?:_source)?|source|publisher|unattributed|unknown_.*)$/.test(family)) return null;
   if (/\b(?:same wire report|unattributed wire report|no independently gathered facts)\b/i.test(story.summary || "")) return null;
   // NDTV's business feed is not a separate publisher family from NDTV.

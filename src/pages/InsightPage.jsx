@@ -12,6 +12,7 @@ import { getInsightCoreQualityDiagnostics } from '../insight/src/diagnostics/ins
 import '../styles/InsightPage.css';
 import GradeBadge from '../components/audit/GradeBadge.jsx';
 import { auditInsightTabQuality } from '../services/pageAuditGrading.js';
+import { buildInsightCardEvidence } from '../services/insightCardEvidence.js';
 import { useInsightTabViewModel } from '../viewModels/useInsightTabViewModel.js';
 import INSIGHT_POLICY from '../../config/insight_policy.json';
 
@@ -541,6 +542,8 @@ export function ICard({ story, index, storiesById = new Map(), source = 'unknown
   const childStoryIds = safeArray(story.childStoryIds);
   const isBreaking = story.isRising || false;
   const srcCount = clusterStoryIds.length || childStoryIds.length || 1;
+  const reporting = buildInsightCardEvidence(story, storiesById);
+  const credited = reporting.origins.length;
   const timeAgo = getStoryTimeLabel({ publishedAt: story.latestSeenAt });
   const sources = [...new Set(clusterStoryIds
     .map(id => getStoryFromMap(storiesById, id))
@@ -557,6 +560,7 @@ export function ICard({ story, index, storiesById = new Map(), source = 'unknown
             <span className="itime">{timeAgo}</span>
             {isBreaking && <span className="itag breaking">🔥 Rising</span>}
             {srcCount > 1 && <span className="itag multi">{srcCount} stories</span>}
+            {reporting.update && <span className="itag">Factual follow-up</span>}
             {story.weakTree && <span className="itag" style={{ background: '#78350f', color: '#fde68a' }}>⚠ Thin</span>}
           </div>
           <h3>{story.canonicalHeadline}</h3>
@@ -565,6 +569,10 @@ export function ICard({ story, index, storiesById = new Map(), source = 'unknown
             <div className="ival">{(story.finalParentScore || 0).toFixed(2)}</div>
           </div>
           <div className="isrcs">{sources.map((s, i) => <span key={i} className="s">{s}</span>)}</div>
+          {reporting.reportCount > 1 && <p className="insight-origin-count">
+            {credited ? credited + ' credited reporting ' + (credited === 1 ? 'origin' : 'origins') : 'Reporting origins unconfirmed'}
+            {reporting.hiddenRepeatCount > 0 && ' · ' + reporting.hiddenRepeatCount + ' repeat ' + (reporting.hiddenRepeatCount === 1 ? 'report' : 'reports') + ' excluded'}
+          </p>}
         </div>
         <button className="expand-btn" tabIndex={-1}>{open ? '−' : '+'}</button>
       </div>
@@ -574,6 +582,23 @@ export function ICard({ story, index, storiesById = new Map(), source = 'unknown
             <div className="exp-label"><span className="dot" />Summary</div>
             <p className="exp-summary">{story.canonicalSummary}</p>
           </div>
+          <section className="exp-block insight-reporting-evidence" aria-label="What changed">
+            <div className="exp-label"><span className="dot" />What changed</div>
+            {reporting.update ? <>
+              <a href={reporting.update.url} target="_blank" rel="noopener noreferrer">{reporting.update.title}</a>
+              <p>{reporting.update.correction ? 'Correction reported' : 'Factual follow-up'} · {reporting.update.source} ·{' '}
+                <time dateTime={new Date(reporting.update.publishedAt).toISOString()}>{getStoryTimeLabel(reporting.update)}</time>
+              </p>
+            </> : <p>No distinct factual update was recorded in this cluster.</p>}
+          </section>
+          <section className="exp-block insight-reporting-evidence" aria-label="Reporting origins">
+            <div className="exp-label"><span className="dot" />Reporting origins</div>
+            {credited > 0 && <ul>{reporting.origins.map(origin=>
+              <li key={origin.family}>{origin.label}{origin.count > 1 ? ' · ' + origin.count + ' reports credited to this origin' : ''}</li>
+            )}</ul>}
+            {reporting.unattributedCount > 0 && <p>{reporting.unattributedCount} {reporting.unattributedCount === 1 ? 'report has' : 'reports have'} no confirmed origin.</p>}
+            <p>Repeated coverage and unattributed aggregators do not add a reporting origin. Different origins do not by themselves confirm a claim.</p>
+          </section>
           <div className="exp-block">
             <div className="exp-label"><span className="dot" style={{ background: 'var(--warn, #F0883E)' }} />Child Stories</div>
             <div className="src-list">
@@ -587,6 +612,7 @@ export function ICard({ story, index, storiesById = new Map(), source = 'unknown
                     <div key={childId} className="src-item src-item--angle-aware">
                       <span className="sname" title={display.sourceTitle}>
                         {display.sourceLabel}
+                        {reporting.reportById.get(childId)?.wireLabel && <small className="insight-wire-origin">Wire credit: {reporting.reportById.get(childId).wireLabel}</small>}
                       </span>
 
                       {display.url
