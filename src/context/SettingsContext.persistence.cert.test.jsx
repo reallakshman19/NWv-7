@@ -2,6 +2,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SettingsProvider, useSettings } from './SettingsContext.jsx';
+import { getSettings, saveSettings } from '../utils/storage.js';
 
 vi.mock('../runtime/runtimeCapabilities.js', () => ({
     getRuntimeCapabilities: () => ({ allowRemoteSettingsSync: false }),
@@ -21,4 +22,20 @@ it('keeps the saved preference and version when storage rejects a settings chang
     expect(result.current.settings.theme).toBe(previousTheme);
     expect(result.current.settingsVersion).toBe(previousVersion);
     expect(result.current.settingsError).toContain('Storage is full or unavailable');
+});
+
+it('syncs a selection from another tab without invalidating news, but still invalidates on a data settings change', () => {
+    const defaults = getSettings();
+    expect(saveSettings({ ...defaults, weather: { ...defaults.weather, activeCity: 'chennai' } })).toBe(true);
+    const { result } = renderHook(() => useSettings(), { wrapper: SettingsProvider });
+    const previousVersion = result.current.settingsVersion;
+    const next = { ...getSettings(), weather: { ...getSettings().weather, activeCity: 'muscat' } };
+    act(() => {
+        saveSettings(next);
+        window.dispatchEvent(new StorageEvent('storage', { key: 'dailyEventAI_settings' }));
+    });
+    expect(result.current.settings.weather.activeCity).toBe('muscat');
+    expect(result.current.settingsVersion).toBe(previousVersion);
+    act(() => result.current.updateSettings({ ...next, customSortTopStories: !next.customSortTopStories }));
+    expect(result.current.settingsVersion).toBe(previousVersion + 1);
 });

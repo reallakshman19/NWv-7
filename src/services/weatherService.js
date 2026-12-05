@@ -107,9 +107,9 @@ function publicDataUrl(path) {
     return `${base}${String(path).replace(/^\//, '')}`;
 }
 
-async function fetchWeatherSnapshot(locationKey) {
+async function fetchWeatherSnapshot(locationKey, signal) {
   try {
-    const resp = await fetch(publicDataUrl('data/weather_snapshot.json'), { cache: 'no-cache' });
+    const resp = await fetchWithTimeout(publicDataUrl('data/weather_snapshot.json'), { cache: 'no-cache', signal });
     if (!resp.ok) return null;
     const snapshot = await resp.json();
     const citySnapshot = snapshot?.[String(locationKey || '').toLowerCase()] || null;
@@ -145,7 +145,7 @@ function writeCachedWeather(locationKey, payload) {
     }
 }
 
-async function resolveLocation(cityName) {
+async function resolveLocation(cityName, signal) {
     const key = String(cityName || '').toLowerCase();
     if (LOCATIONS[key]) return LOCATIONS[key];
     try {
@@ -159,8 +159,9 @@ async function resolveLocation(cityName) {
         throw new Error(`Location not found in static-host mode: ${cityName}`);
     }
 
-    const resp = await fetchWithTimeout(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=en&format=json`, { timeoutMs: 15000 });
+    const resp = await fetchWithTimeout(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=en&format=json`, { timeoutMs: 15000, signal });
     const data = await resp.json();
+    signal?.throwIfAborted();
     if (data.results && data.results.length > 0) {
         const loc = { lat: data.results[0].latitude, lon: data.results[0].longitude };
         try {
@@ -175,7 +176,7 @@ async function resolveLocation(cityName) {
     throw new Error(`Location not found: ${cityName}`);
 }
 
-async function fetchSingleModel(modelName, lat, lon) {
+async function fetchSingleModel(modelName, lat, lon, signal) {
     const baseUrl = MODELS[modelName];
     if (!baseUrl) throw new Error(`Unknown model: ${modelName}`);
     const params = new URLSearchParams({
@@ -187,12 +188,13 @@ async function fetchSingleModel(modelName, lat, lon) {
         forecast_days: '7',
         timezone: 'auto'
     });
-    const response = await fetchWithTimeout(`${baseUrl}?${params}`, { timeoutMs: 15000 });
+    const response = await fetchWithTimeout(`${baseUrl}?${params}`, { timeoutMs: 15000, signal });
     if (!response.ok) throw new Error(`${modelName.toUpperCase()} API request failed: ${response.status}`);
     return response.json();
 }
 
-export async function fetchWeather(locationKey, { force = false } = {}) {
+export async function fetchWeather(locationKey, { force = false, signal } = {}) {
+    signal?.throwIfAborted();
     const _t0 = Date.now();
     const key = String(locationKey || '').toLowerCase();
     const cacheFresh = readCachedWeather(key, false);
@@ -209,7 +211,8 @@ export async function fetchWeather(locationKey, { force = false } = {}) {
         const cached = readCachedWeather(key, true);
         if (cached) return { ...cached, sourceMode: 'cache' };
 
-        const snapshot = await fetchWeatherSnapshot(key);
+        const snapshot = await fetchWeatherSnapshot(key, signal);
+        signal?.throwIfAborted();
         if (snapshot) return { ...snapshot, sourceMode: 'snapshot' };
 
         return null;
@@ -217,10 +220,11 @@ export async function fetchWeather(locationKey, { force = false } = {}) {
 
     let lat, lon;
     try {
-        const coords = await resolveLocation(key);
+        const coords = await resolveLocation(key, signal);
         lat = coords.lat;
         lon = coords.lon;
     } catch {
+        signal?.throwIfAborted();
         const cached = readCachedWeather(key, true);
         if (cached) return cached;
         throw new Error(`Unknown location: ${locationKey}`);
@@ -232,7 +236,8 @@ export async function fetchWeather(locationKey, { force = false } = {}) {
     if (enabledModelNames.length === 0) enabledModelNames.push('ecmwf', 'gfs', 'icon');
 
     try {
-        const results = await Promise.allSettled(enabledModelNames.map(model => fetchSingleModel(model, lat, lon)));
+        const results = await Promise.allSettled(enabledModelNames.map(model => fetchSingleModel(model, lat, lon, signal)));
+        signal?.throwIfAborted();
         const modelData = {};
         enabledModelNames.forEach((modelName, index) => {
             modelData[modelName] = results[index].status === 'fulfilled' ? results[index].value : null;
@@ -246,12 +251,14 @@ export async function fetchWeather(locationKey, { force = false } = {}) {
         logStore.success('weather', `${key}: ${successfulModels.length}/${enabledModelNames.length} models OK`, { durationMs: Date.now() - _t0 });
         return processed;
     } catch (error) {
+        signal?.throwIfAborted();
         const cached = readCachedWeather(key, true);
         if (cached && hasHourlyForecast(cached)) {
             return { ...cached, sourceMode: 'cache', isStale: true };
         }
 
-        const snapshot = await fetchWeatherSnapshot(key);
+        const snapshot = await fetchWeatherSnapshot(key, signal);
+        signal?.throwIfAborted();
         if (snapshot) {
             return { ...snapshot, sourceMode: 'snapshot', isStale: true };
         }

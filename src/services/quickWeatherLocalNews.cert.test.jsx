@@ -86,7 +86,8 @@ describe('Quick Weather → Travel Local end-to-end contract', () => {
     const main = fs.readFileSync('src/pages/MainPage.jsx', 'utf8');
     const vm = fs.readFileSync('src/viewModels/useMainTabViewModel.js', 'utf8');
     expect(main.match(/<TravelLocalStories newsData=\{prioritizedNewsData\} profile=\{travelLocationProfile\}/g)).toHaveLength(2);
-    expect(vm).toContain('getTravelLocationProfile(safeSettings, { activeWeatherCity: safeSettings?.weather?.activeCity })');
+    expect(vm).toContain('activeCity: activeWeatherCity');
+    expect(vm).toContain('{ activeWeatherCity: configuredWeatherCity }');
     expect(main).not.toContain('localStorage.getItem');
     expect(main).not.toContain('localStorage.setItem');
   });

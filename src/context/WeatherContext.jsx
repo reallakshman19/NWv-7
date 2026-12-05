@@ -16,8 +16,16 @@ function hasUsableWeatherCity(cityData) {
     return Number.isFinite(stamp) && stamp > 0 && age >= -5*60*1000 && age <= WEATHER_CURRENT_MAX_AGE_MS;
 }
 
+function getWeatherDataSettings(settings) {
+    return {
+        cities: getConfiguredWeatherCities(settings),
+        models: settings?.weather?.models,
+        enabled: settings?.sections?.weather !== false,
+    };
+}
+
 export function WeatherProvider({ children, lazy = false }) {
-    const { settings, settingsVersion, updateSettings } = useSettings();
+    const { settings, updateSettings } = useSettings();
     const [legacyCity] = useState(() => {
         try { return resolveRegistryKey(localStorage.getItem('weather_active_city') || localStorage.getItem('dw_active_city')); }
         catch { return null; }
@@ -43,116 +51,135 @@ export function WeatherProvider({ children, lazy = false }) {
         if (!activeCity || settings?.weather?.activeCity !== activeCity) return;
         try { localStorage.setItem('weather_active_city', activeCity); } catch { /* storage unavailable */ }
     }, [activeCity, settings?.weather?.activeCity]);
-    const dataSettingsKey = JSON.stringify({
-        cities: selectedCities, models: settings?.weather?.models,
-        enabled: settings?.sections?.weather !== false,
-    });
-    const lastDataSettingsKey = useRef(dataSettingsKey);
-    const requestGeneration = useRef(0);
+    const dataSettingsKey = JSON.stringify(getWeatherDataSettings(settings));
+    const dataRef = useRef(null);
+    const freshnessRef = useRef({ key: null, time: 0 });
+    const previousConfigRef = useRef(null);
+    const inFlightRef = useRef(null);
 
     const [booted, setBooted] = useState(!lazy);
     const [weatherData, setWeatherData] = useState(null);
     const [loading, setLoading] = useState(!lazy);
     const [error, setError] = useState(null);
-    const [lastFetch, setLastFetch] = useState(0);
 
-    const ensureBoot = useCallback(() => {
-        setBooted(true);
-    }, []);
+    const ensureBoot = useCallback(() => setBooted(true), []);
 
-    const loadWeather = useCallback(async (force = false, { rosterChange = false } = {}) => {
+    const loadWeather = useCallback((force = false, { rosterChange = false } = {}) => {
         if (!booted) return;
-        const settings = getSettings();
-
-        if (!force && !rosterChange && weatherData) {
-            const age = Date.now() - lastFetch;
-            if (age < 15 * 60 * 1000) return { ok: true, skipped: true };
+        const config = getWeatherDataSettings(getSettings());
+        const key = JSON.stringify(config);
+        const current = inFlightRef.current;
+        if (current?.key === key && !current.controller.signal.aborted && (!force || current.force)) {
+            return current.promise;
         }
 
-        const generation = ++requestGeneration.current;
+        const previous = freshnessRef.current;
+        if (!force && !rosterChange && !current && dataRef.current && previous.key === key &&
+            Date.now() - previous.time < 15 * 60 * 1000) {
+            return Promise.resolve({ ok: true, skipped: true });
+        }
+
+        current?.controller.abort();
+        if (!config.enabled) {
+            inFlightRef.current = null;
+            freshnessRef.current = { key: null, time: 0 };
+            setLoading(false);
+            return Promise.resolve({ ok: true, skipped: true });
+        }
+
+        const controller = new AbortController();
+        const { signal } = controller;
+        const request = { key, controller, force, promise: null };
+        const isCurrent = () => inFlightRef.current === request && !signal.aborted;
+        const previousData = dataRef.current;
+        const data = Object.fromEntries(config.cities.map(city => [city, previousData?.[city] ?? null]));
+        let successCount = 0;
+        let unavailableCount = 0;
+        inFlightRef.current = request;
         setLoading(true);
 
-        if (settings?.sections?.weather === false) {
-            setLoading(false);
-            return;
-        }
+        const publish = () => {
+            if (!isCurrent()) return;
+            const next = { ...data };
+            dataRef.current = next;
+            setWeatherData(next);
+        };
 
-        try {
-            const cities = getConfiguredWeatherCities(settings);
-            const data = {};
-            let successCount = 0;
-            let unavailableCount = 0;
-            // Preserve selected order but cap simultaneous model acquisitions.
-            // Only changed/expired cities are fetched on roster modifications.
-            const fetchCity = async city => {
-                const existing = weatherData?.[city];
-                if (!force && rosterChange && hasUsableWeatherCity(existing)) return existing;
+        const fetchCity = async city => {
+            const existing = previousData?.[city];
+            let result;
+            if (!force && rosterChange && hasUsableWeatherCity(existing)) {
+                result = existing;
+            } else {
                 try {
-                    const fetched = await fetchWeather(city, { force });
-                    if (hasUsableWeatherCity(fetched)) return fetched;
-                    return hasUsableWeatherCity(existing) ? { ...existing, sourceMode: 'cache', isStale: true } : null;
+                    const fetched = await fetchWeather(city, { force, signal });
+                    if (hasUsableWeatherCity(fetched)) result = fetched;
                 } catch (cityError) {
+                    if (!isCurrent()) return;
                     console.warn(`[WeatherContext] ${city} failed:`, cityError?.message || cityError);
-                    return hasUsableWeatherCity(existing) ? { ...existing, sourceMode: 'cache', isStale: true } : null;
                 }
-            };
-            for (let offset=0; offset<cities.length; offset+=3) {
-                const batch=cities.slice(offset,offset+3);
-                const results=await Promise.all(batch.map(city=>fetchCity(city)));
-                if (generation !== requestGeneration.current) return { ok:false, superseded:true };
-                results.forEach((cityData,index)=>{
-                    const city=batch[index];
-                    data[city]=cityData;
-                    if (hasUsableWeatherCity(cityData)) successCount += 1;
-                    else unavailableCount += 1;
-                });
+                result ??= hasUsableWeatherCity(existing) ? { ...existing, sourceMode: 'cache', isStale: true } : null;
             }
-            if (generation !== requestGeneration.current) return { ok:false, superseded:true };
-            // Publish only the current configured-city roster. Removed cities and
-            // late responses cannot be restored in React state.
-            setWeatherData(data);
-            setLastFetch(Date.now());
-            setError(unavailableCount ? new Error(`${unavailableCount} city forecasts unavailable`) : null);
-            return { ok:successCount > 0, available:successCount, unavailable:unavailableCount };
-        } catch (err) {
-            if (generation !== requestGeneration.current) return { ok:false, superseded:true };
-            console.error('Weather Context Error:', err);
-            setError(err);
-            if (!weatherData) setWeatherData(null);
-            return { ok:false, error:err?.message || String(err) };
-        } finally {
-            if (generation === requestGeneration.current) setLoading(false);
-        }
-    }, [weatherData, lastFetch, booted]);
+
+            if (!isCurrent()) return;
+            data[city] = result;
+            if (hasUsableWeatherCity(result)) successCount += 1;
+            else unavailableCount += 1;
+            // An unrelated slow city must not hold back the selected forecast.
+            publish();
+        };
+
+        request.promise = (async () => {
+            try {
+                for (let offset = 0; offset < config.cities.length; offset += 3) {
+                    await Promise.all(config.cities.slice(offset, offset + 3).map(fetchCity));
+                    if (!isCurrent()) return { ok: false, superseded: true };
+                }
+                freshnessRef.current = { key, time: Date.now() };
+                setError(unavailableCount ? new Error(`${unavailableCount} city forecasts unavailable`) : null);
+                return { ok: successCount > 0, available: successCount, unavailable: unavailableCount };
+            } catch (err) {
+                if (!isCurrent()) return { ok: false, superseded: true };
+                console.error('Weather Context Error:', err);
+                setError(err);
+                return { ok: false, error: err?.message || String(err) };
+            } finally {
+                if (isCurrent()) {
+                    inFlightRef.current = null;
+                    setLoading(false);
+                }
+            }
+        })();
+        return request.promise;
+    }, [booted]);
 
     useEffect(() => {
         if (!booted) return;
-        loadWeather();
-    }, [booted, loadWeather]);
+        const previous = previousConfigRef.current;
+        const next = JSON.parse(dataSettingsKey);
+        previousConfigRef.current = next;
+        const modelsChanged = Boolean(previous &&
+            (JSON.stringify(previous.models) !== JSON.stringify(next.models) || previous.enabled !== next.enabled));
+        loadWeather(modelsChanged, { rosterChange: Boolean(previous) });
+    }, [booted, dataSettingsKey, loadWeather]);
+
+    useEffect(() => () => {
+        inFlightRef.current?.controller.abort();
+        inFlightRef.current = null;
+    }, []);
 
     useEffect(() => {
         if (!booted || typeof window === 'undefined') return;
         const refreshOnResume = () => {
             if (document.visibilityState === 'visible') loadWeather(false);
         };
-        const timer = window.setInterval(() => loadWeather(false), 15*60*1000);
+        const timer = window.setInterval(() => loadWeather(false), 15 * 60 * 1000);
         document.addEventListener('visibilitychange', refreshOnResume);
         return () => {
             window.clearInterval(timer);
             document.removeEventListener('visibilitychange', refreshOnResume);
         };
     }, [booted, loadWeather]);
-
-    useEffect(() => {
-        if (!booted) return;
-        if (lastDataSettingsKey.current !== dataSettingsKey) {
-            const previous = JSON.parse(lastDataSettingsKey.current);
-            const next = JSON.parse(dataSettingsKey);
-            lastDataSettingsKey.current = dataSettingsKey;
-            const modelsChanged = JSON.stringify(previous.models) !== JSON.stringify(next.models) || previous.enabled !== next.enabled;
-            loadWeather(modelsChanged, { rosterChange: true });
-        }
-    }, [booted, dataSettingsKey, loadWeather, settingsVersion]);
 
     return (
         <WeatherContext.Provider value={{ weatherData, loading, error, refreshWeather: loadWeather, ensureBoot, booted, activeCity, setActiveCity }}>
