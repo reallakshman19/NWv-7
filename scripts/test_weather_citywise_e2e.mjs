@@ -49,6 +49,31 @@ async function ensureNoOverflow(page,label){
   const dims=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:window.innerWidth}));
   if(dims.scroll>dims.width+5)throw Error(label+' horizontal overflow '+JSON.stringify(dims));
 }
+async function assertQuickCityHighlight(page, mobile) {
+  const rail = page.locator('[data-quick-weather] [data-weather-city-strip]');
+  const selected = rail.locator('button[aria-current="true"]');
+  const other = rail.locator('button:not([aria-current])').first();
+  await selected.waitFor({state:'visible'});
+  if(await selected.count()!==1)throw Error('Quick Weather needs exactly one selected city');
+  const selectedColors=await selected.evaluate(node=>{
+    const css=getComputedStyle(node);
+    return [css.backgroundColor,css.borderTopColor];
+  });
+  const otherColors=await other.evaluate(node=>{
+    const css=getComputedStyle(node);
+    return [css.backgroundColor,css.borderTopColor];
+  });
+  const mark=selected.locator('.wcs-chip__selected-mark');
+  if(mobile){
+    if(!await mark.isVisible() || selectedColors.some((color,i)=>color===otherColors[i]))
+      throw Error('Mobile current city must have a visible mark and distinct fill and border');
+  }else{
+    if(await mark.isVisible() || selectedColors.some((color,i)=>color!==otherColors[i]))
+      throw Error('Mobile-only Quick Weather styling leaked into desktop');
+  }
+  if(await rail.locator('button:not([aria-current]) .wcs-chip__selected-mark').count())
+    throw Error('Quick Weather marked an unselected city');
+}
 const shots = 'artifacts/weather-ui-compact';
 let browser;
 try {
@@ -142,6 +167,7 @@ try {
       await waitFor(page,'[data-weather-city-strip]');
       const selected=await page.locator('[data-quick-weather] [aria-current="true"]').textContent();
       if(!selected?.includes('London'))throw Error('Quick Weather did not retain Weather tab selection');
+      await assertQuickCityHighlight(page,false);
       const sharedHours=page.locator('[data-quick-weather]').getByRole('button',{name:'4h',exact:true});
       await sharedHours.waitFor({state:'visible'});
       if(await sharedHours.getAttribute('aria-pressed')!=='true')throw Error('Quick Weather lost the 4h choice from Weather');
@@ -174,7 +200,26 @@ try {
     if(width<=390){
       await page.goto(BASE+'/#/',{waitUntil:'domcontentloaded'});
       await waitFor(page,'[data-quick-weather]');
-      await page.locator('[data-quick-weather]').first().screenshot({path:shots+'/quickweather-'+width+'.png'});
+      await assertQuickCityHighlight(page,true);
+      const quick = page.locator('[data-quick-weather]');
+      const city = quick.getByRole('button',{name:/Select Trichy weather/});
+      await city.click();
+      if(await city.getAttribute('aria-current')!=='true')throw Error('Mobile city selection did not transfer to Trichy');
+      await assertQuickCityHighlight(page,true);
+      if(width===320){
+        const muscat=quick.getByRole('button',{name:/Select Muscat weather/});
+        await muscat.click();
+        await page.reload({waitUntil:'domcontentloaded'});
+        await waitFor(page,'[data-quick-weather] button[aria-current="true"]:has-text("Muscat")');
+        await page.waitForFunction(()=>{
+          const rail=document.querySelector('[data-quick-weather] [data-weather-city-strip]');
+          const chip=rail?.querySelector('button[aria-current="true"]')?.getBoundingClientRect();
+          const view=rail?.getBoundingClientRect();
+          return chip && view && chip.left>=view.left-2 && chip.right<=view.right+2;
+        },null,{timeout:5000});
+        await assertQuickCityHighlight(page,true);
+      }
+      await quick.screenshot({path:shots+'/quickweather-'+width+'.png'});
       await page.locator('[data-quick-weather] [data-weather-health-icon]').first().click();
       const sourceBox = await page.locator('[data-quick-weather] [data-weather-source-details]').first().boundingBox();
       if(!sourceBox || sourceBox.x < 0 || sourceBox.x+sourceBox.width > width + 1)
