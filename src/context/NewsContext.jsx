@@ -4,6 +4,12 @@ import { load as loadSectionsDataset } from '../data/datasets/sectionsDataset.js
 import { getSettings, incrementViewCount } from '../utils/storage';
 import { newsIdentityKey } from '../services/newsStoryIdentity.js';
 import { useSettings } from './SettingsContext';
+import { APP_SECTION_IDS, loadAppSections, sectionPreferenceKey } from '../data/orchestrator/appSectionsRequest.js';
+import { recordDiagnostic } from '../data/diagnosticsStore.js';
+import { readSectionReloadCache, reconcileSectionRefresh, writeSectionReloadCache } from '../services/sectionRefreshState.js';
+import { filterEligibleSectionItems } from '../services/rssAggregator.js';
+import { isTopStoryTimeEligible } from '../services/topStories/topStoriesSignals.js';
+import { getTopStoriesPolicy } from '../services/topStories/topStoriesPolicy.js';
 import { runFullAudit } from '../utils/newsAudit';
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities';
 import { loadFreshBreakingItems } from '../adapters/breakingSnapshotFetcher';
@@ -12,17 +18,7 @@ import { isCloudflareSectionsUnavailable } from '../utils/fetchMode.js';
 
 const NewsContext = createContext();
 
-const SECTION_IDS = [
-    'world',
-    'india',
-    'chennai',
-    'trichy',
-    'local',
-    'social',
-    'entertainment',
-    'business',
-    'technology',
-];
+const SECTION_IDS = APP_SECTION_IDS;
 
 const RESUME_SYNC_MIN_AGE_MS = 60 * 1000;
 
@@ -65,17 +61,46 @@ function deriveClientBreaking(newsData) {
         .slice(0, 3);
 }
 
+const REFRESH_LANES = ['frontPage', ...SECTION_IDS];
+
+function sectionCacheStorage() {
+    try { return globalThis.sessionStorage; } catch { return null; }
+}
+
+function retainableArticle(row, lane, now, settings) {
+    const section = lane === 'frontPage' ? 'topStories' : lane;
+    const expired = [row?.expiresAt, row?.expiryAt].some(value => value &&
+        (typeof value === 'number' ? value : Date.parse(value)) <= now);
+    return !expired && !/^(withdrawn|removed|expired|retracted)$/i.test(String(row?.status || '')) &&
+        (lane !== 'frontPage' || isTopStoryTimeEligible(row, now, getTopStoriesPolicy())) &&
+        filterEligibleSectionItems([row], section, settings, settings.newsSources, now).length > 0;
+}
+
+function readBootNews() {
+    const settings = getSettings();
+    return readSectionReloadCache(sectionCacheStorage(), sectionPreferenceKey(settings), {
+        laneIds: REFRESH_LANES,
+        isRetainable: (row, lane, now) => retainableArticle(row, lane, now, settings),
+    });
+}
+
 export function NewsProvider({ children }) {
     const { settingsVersion } = useSettings();
     const prevVersion = useRef(settingsVersion);
-    const newsDataRef = useRef({});
-    const lastFetchRef = useRef(0);
+    const [bootNews] = useState(readBootNews);
+    const newsDataRef = useRef(bootNews?.news || {});
+    const refreshStatusRef = useRef(bootNews?.status || {});
+    const envelopeRef = useRef(null);
     const inFlightRef = useRef(null);
     const queuedHardRefresh = useRef(null);
+    const lastAttemptRef = useRef(0);
     const seenStoryIds = useRef(new Set());
 
-    const [envelope, setEnvelope] = useState(null);
-    const [newsData, setNewsData] = useState({});
+    const [envelope, setEnvelope] = useState(() => bootNews ? ({
+        ok: true, datasetId: 'sections', source: 'cache', freshness: 'stale',
+        data: { refreshStatus: bootNews.status },
+    }) : null);
+    const [newsData, setNewsData] = useState(() => bootNews?.news || {});
     const [snapshotBreaking, setSnapshotBreaking] = useState([]);
     const [loading, setLoading] = useState(true);
     const [loadedSections, setLoadedSections] = useState([]);
@@ -88,43 +113,53 @@ export function NewsProvider({ children }) {
         newsDataRef.current = newsData;
     }, [newsData]);
 
-    useEffect(() => {
-        lastFetchRef.current = lastFetch;
-    }, [lastFetch]);
-
     const applyEnvelope = useCallback((nextEnvelope, reason) => {
         const projected = projectSectionsEnvelope(nextEnvelope);
-        const hasNext = hasRenderableNews(projected);
-        const hasPrevious = hasRenderableNews(newsDataRef.current);
         const nextErrors = envelopeErrors(nextEnvelope);
+        const settings = getSettings();
+        const summaries = asArray(nextEnvelope?.data?.summaries);
+        const requested = nextEnvelope?.data?.loadedSections;
+        const observed = new Set(['frontPage', ...(Array.isArray(requested)
+            ? requested : nextEnvelope?.ok === false ? SECTION_IDS : Object.keys(projected))]);
+        const failureByLane = new Map(summaries.filter(row => row.staleReason || row.ok === false)
+            .map(row => [row.section, row.error || row.staleReason || 'section unavailable']));
+        const totalFailure = nextEnvelope?.ok === false && !hasRenderableNews(projected);
+        const { news, status } = reconcileSectionRefresh(newsDataRef.current, projected, {
+            laneIds: REFRESH_LANES,
+            observed,
+            failureFor: lane => totalFailure ? nextEnvelope?.error || 'sections_refresh_empty' :
+                nextErrors[lane] || failureByLane.get(lane),
+            isRetainable: (row, lane, now) => retainableArticle(row, lane, now, settings),
+            previousStatus: refreshStatusRef.current,
+        });
+        const outcomes = Object.values(status);
+        const retainedLastKnownGood = outcomes.some(row => row.state === 'retained');
+        const hasSuccessfulLane = outcomes.some(row => row.state === 'updated' || row.state === 'unchanged');
+        const { frontPage, ...sections } = news;
+        const applied = {
+            ...nextEnvelope,
+            ...(!hasSuccessfulLane ? { ok: false, error: nextEnvelope?.error || 'sections_refresh_empty' } : {}),
+            ...(retainedLastKnownGood ? { freshness: 'stale', retainedLastKnownGood: true } : {}),
+            data: { ...nextEnvelope?.data, frontPage, sections, refreshStatus: status },
+        };
+        refreshStatusRef.current = status;
+        envelopeRef.current = applied;
+        setEnvelope(applied);
+        newsDataRef.current = news;
+        setNewsData(news);
+        setErrors(!hasSuccessfulLane ? { ...nextErrors, authority: applied.error } : nextErrors);
+        setLoadedSections(SECTION_IDS.filter(section => observed.has(section)));
 
-        if (!hasNext && hasPrevious) {
-            const retainedError = nextEnvelope?.error || 'sections_refresh_empty';
-            setErrors(prev => ({
-                ...prev,
-                ...nextErrors,
-                authority: retainedError,
-            }));
-            setLastSyncReason(reason);
-            return {
-                ...nextEnvelope,
-                ok: false,
-                retainedLastKnownGood: true,
-                error: retainedError,
-            };
+        if (hasSuccessfulLane) {
+            const completedAt = Date.now();
+            setLastFetch(completedAt);
+            writeSectionReloadCache(sectionCacheStorage(), sectionPreferenceKey(settings), news, status, completedAt);
         }
-
-        setEnvelope(nextEnvelope);
-        setNewsData(projected);
-        newsDataRef.current = projected;
-        setErrors(nextErrors);
-        setLoadedSections(SECTION_IDS.filter(section => Object.prototype.hasOwnProperty.call(projected, section)));
-
-        const completedAt = Date.now();
-        setLastFetch(completedAt);
-        lastFetchRef.current = completedAt;
         setLastSyncReason(reason);
-        return nextEnvelope;
+        recordDiagnostic({ datasetId: 'sections', event: 'sections.refresh_result',
+            severity: retainedLastKnownGood || !hasSuccessfulLane ? 'warn' : 'info',
+            message: 'Section refresh results', details: { statuses: status } });
+        return applied;
     }, []);
 
     const recordStoryImpressions = useCallback((stories) => {
@@ -145,32 +180,34 @@ export function NewsProvider({ children }) {
             ? 'manual-section-refresh'
             : 'manual-refresh');
 
+        const key = sectionPreferenceKey(getSettings());
         const start = () => {
+            if (key !== sectionPreferenceKey(getSettings())) return Promise.resolve({ ok: false, superseded: true });
+            lastAttemptRef.current = Date.now();
             setLoading(true);
-            const request = loadSectionsDataset({
-                sections: SECTION_IDS,
-                maxSections: SECTION_IDS.length,
-                frontPageLimit: 25,
+            const request = loadAppSections(loadSectionsDataset, {
                 forceRefresh: force,
-                ...(hard ? { hardRefresh: true } : {}),
+                hardRefresh: hard,
+                preferenceKey: key,
             })
-                .then(nextEnvelope => applyEnvelope(nextEnvelope, reason))
+                .then(nextEnvelope => key === sectionPreferenceKey(getSettings())
+                    ? applyEnvelope(nextEnvelope, reason) : { ok: false, superseded: true })
                 .catch(error => {
                     const message = error?.message || String(error);
-                    setErrors(prev => ({ ...prev, authority: message }));
-                    throw error;
+                    return key === sectionPreferenceKey(getSettings())
+                        ? applyEnvelope({ ok: false, error: message }, reason) : { ok: false, superseded: true };
                 })
                 .finally(() => {
                     if (inFlightRef.current?.request !== request) return;
                     inFlightRef.current = null;
                     if (!queuedHardRefresh.current) setLoading(false);
                 });
-            inFlightRef.current = { request, hard };
+            inFlightRef.current = { request, hard, key };
             return request;
         };
 
         const active = inFlightRef.current;
-        if (!active) return start();
+        if (!active || active.key !== key) return start();
         if (!hard || active.hard) return active.request;
         // A pull during boot must cause a second, uncached acquisition, not
         // just attach a spinner to boot. Keep the old data visible meanwhile.
@@ -185,9 +222,9 @@ export function NewsProvider({ children }) {
     }, [applyEnvelope]);
 
     const loadSection = useCallback(async (section) => {
-        if (asArray(newsDataRef.current?.[section]).length > 0) return envelope;
+        if (asArray(newsDataRef.current?.[section]).length > 0) return envelopeRef.current;
         return refreshNews(null, { force: true, reason: `load-section:${section}` });
-    }, [envelope, refreshNews]);
+    }, [refreshNews]);
 
     useEffect(() => {
         if (lastFetch === 0) return undefined;
@@ -267,8 +304,8 @@ export function NewsProvider({ children }) {
 
         const syncIfStale = (reason, force = false) => {
             if (document.visibilityState === 'hidden') return;
-            const ageMs = Date.now() - Number(lastFetchRef.current || 0);
-            if (!force && lastFetchRef.current > 0 && ageMs < RESUME_SYNC_MIN_AGE_MS) return;
+            const ageMs = Date.now() - lastAttemptRef.current;
+            if (!force && lastAttemptRef.current > 0 && ageMs < RESUME_SYNC_MIN_AGE_MS) return;
             refreshNews(null, { force: true, reason }).catch(() => {});
         };
 

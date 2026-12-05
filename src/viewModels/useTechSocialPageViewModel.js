@@ -730,13 +730,15 @@ export function useTechSocialPageViewModel() {
 
   const handleRefresh = useCallback(async () => {
     setLoadingPhase(3);
-    // Start one Buzz retry and one canonical context refresh. One provider
-    // failing should not hide results from the other or reject the UI action.
+    // Claim the canonical refresh first; Buzz then joins that request
+    // while independently reading its retained stories.
+    const sections = Promise.resolve().then(() =>
+      refreshNews?.(BUZZ_REQUIRED_SECTIONS, { force: true, reason: 'buzz-manual-refresh' }));
     const results = await Promise.allSettled([
+      sections,
       Promise.resolve().then(() => reloadBuzzDataset?.(true)),
-      Promise.resolve().then(() => typeof refreshNews === 'function' ? refreshNews(BUZZ_REQUIRED_SECTIONS) : null),
     ]);
-    return results[1].value ?? results[0].value ?? null;
+    return results[0].value ?? results[1].value ?? null;
   }, [refreshNews, reloadBuzzDataset]);
 
   const scrollToTop = useCallback(() => {

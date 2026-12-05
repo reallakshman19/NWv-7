@@ -5,18 +5,10 @@ import {
 } from '../dataEnvelope.js';
 import { applyDatasetSlo } from '../slo/applyDatasetSlo.js';
 import { load as loadSectionsDataset } from './sectionsDataset.js';
-import { fetchSectionNews } from '../../services/rssAggregator.js';
 import { loadBuzzRetainedSnapshot } from '../../adapters/buzzRetentionFetcher.js';
 
-const BUZZ_SOURCE_SECTIONS = [
-  'entertainment',
-  'social',
-  'technology',
-  'world',
-  'india',
-  'chennai',
-  'local',
-];
+import { loadAppSections, sectionPreferenceKey } from '../orchestrator/appSectionsRequest.js';
+import { getSettings } from '../../utils/storage.js';
 
 const ENTERTAINMENT_REGION_IDS = new Set(['tamil', 'hindi', 'hollywood', 'ott']);
 
@@ -198,7 +190,7 @@ function uniqByBuzzItem(items = []) {
   return out;
 }
 
-async function getTechnologyItemsWithFallback(sectionsEnv, diagnostics = []) {
+function getTechnologyItemsWithFallback(sectionsEnv, diagnostics = []) {
   const sourceSections = sectionsEnv?.data?.sections || {};
   const rawSections = sectionsEnv?.data?.raw || {};
   const frontPage = sectionsEnv?.data?.frontPage || [];
@@ -218,25 +210,8 @@ async function getTechnologyItemsWithFallback(sectionsEnv, diagnostics = []) {
     return fromBuckets;
   }
 
-  try {
-    const live = await fetchSectionNews('technology', 25);
-    const liveItems = uniqByBuzzItem(Array.isArray(live) ? live : []);
-
-    diagnostics.push({
-      event: 'buzzDataset.technology_live_fallback',
-      severity: liveItems.length > 0 ? 'info' : 'warn',
-      message: `Direct technology fallback returned ${liveItems.length} item(s)`,
-    });
-
-    return liveItems;
-  } catch (error) {
-    diagnostics.push({
-      event: 'buzzDataset.technology_live_fallback_failed',
-      severity: 'warn',
-      message: error?.message || String(error),
-    });
-    return [];
-  }
+  // Technology was already requested by the canonical Sections acquisition.
+  return [];
 }
 
 function splitTechnologyCards(technologyItems = []) {
@@ -253,13 +228,11 @@ function splitTechnologyCards(technologyItems = []) {
   };
 }
 
-export async function load({ forceRefresh = false } = {}) {
+export async function load() {
   const [sectionsResult, rollingResult] = await Promise.allSettled([
-    loadSectionsDataset({
-      sections: BUZZ_SOURCE_SECTIONS,
-      maxSections: BUZZ_SOURCE_SECTIONS.length,
-      frontPageLimit: 30,
-      ...(forceRefresh ? { forceRefresh: true } : {}),
+    loadAppSections(loadSectionsDataset, {
+      reader: true,
+      preferenceKey: sectionPreferenceKey(getSettings()),
     }),
     loadBuzzRetainedSnapshot(),
   ]);
@@ -300,7 +273,7 @@ export async function load({ forceRefresh = false } = {}) {
 
   const technologyItems = uniqByBuzzItem([
     ...(retainedSections.technology || []),
-    ...await getTechnologyItemsWithFallback(sectionsEnv, diagnostics),
+    ...getTechnologyItemsWithFallback(sectionsEnv, diagnostics),
   ]);
   const { techCards, aiCards } = splitTechnologyCards(technologyItems);
 

@@ -16,7 +16,7 @@ const {
 describe('NewsContext single Sections authority', () => {
   it('does not independently fetch section RSS feeds', () => {
     expect(src).toContain("load as loadSectionsDataset");
-    expect(src).not.toContain('fetchSectionNews');
+    expect(src).not.toMatch(/\bfetchSectionNews\b/);
     expect(src).not.toContain('clearNewsCache');
   });
 
@@ -33,8 +33,8 @@ describe('NewsContext single Sections authority', () => {
   });
 
   it('retains last-known-good news instead of replacing it with an empty refresh', () => {
-    expect(src).toContain('if (!hasNext && hasPrevious)');
-    expect(src).toContain('retainedLastKnownGood: true');
+    expect(src).toContain('reconcileSectionRefresh');
+    expect(src).toContain("freshness: 'stale', retainedLastKnownGood: true");
     expect(src).toContain('sections_refresh_empty');
   });
 

@@ -184,7 +184,9 @@ async function maybeLoadLiveFallback({
 
   let fallback;
   try {
-    fallback = await liveFallbackLoader({ force: true, nowMs: Number(now?.getTime?.() || Date.now()) });
+    // Digest is a projection of Sections, not another acquisition owner.
+    // Reuse a usable snapshot or join an active read; Main owns hard refresh.
+    fallback = await liveFallbackLoader({ force: false, nowMs: Number(now?.getTime?.() || Date.now()) });
   } catch (error) {
     fallback = { reason: error?.message || 'sections_snapshot_unavailable' };
   }

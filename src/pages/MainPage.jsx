@@ -54,8 +54,10 @@ const MainPage = () => {
     const { refresh: refreshDailyDigest } = dailyDigest;
 
     const refreshPage = useCallback(async () => {
-        const results = await Promise.allSettled([refreshAll(), refreshDailyDigest()]);
-        const mainResult = results[0];
+        const [mainResult] = await Promise.allSettled([refreshAll()]);
+        // A swipe can queue behind boot. Refresh the derived digest after that
+        // canonical Sections cycle so it reads the new epoch, not boot's data.
+        await Promise.allSettled([refreshDailyDigest()]);
         if (mainResult.status === 'fulfilled') return mainResult.value;
         return { ok: false, error: mainResult.reason?.message || String(mainResult.reason) };
     }, [refreshAll, refreshDailyDigest]);

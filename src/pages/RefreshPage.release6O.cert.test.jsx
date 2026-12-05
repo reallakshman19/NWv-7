@@ -9,7 +9,6 @@ const {
   getSelectedRefreshSections,
   makeToggleState,
   getRefreshOutcome,
-  callRefresh,
 } = __refreshPageViewModelInternalsForTest;
 
 function hasImportFrom(content, sourcePath) {
@@ -53,7 +52,7 @@ describe('Release 6O Refresh page ViewModel binding', () => {
 
   it('Refresh ViewModel performs real market refresh', () => {
     expect(vm).toContain('refreshMarket');
-    expect(vm).toContain('promises.push(callRefresh(refreshMarket))');
+    expect(vm).toContain('request: callRefresh(refreshMarket)');
     expect(vm).not.toContain('market timestamp only');
     expect(vm).not.toContain('Market data not yet in context');
   });
@@ -62,8 +61,8 @@ describe('Release 6O Refresh page ViewModel binding', () => {
     expect(vm).toContain('callRefresh');
     expect(vm).toContain('Promise.allSettled');
     expect(vm).toContain('getRefreshOutcome');
-    expect(vm).toContain('touchedSections.forEach(section => setLastRefresh(section))');
-    expect(vm).toContain('if (outcome.ok)');
+    expect(vm).toContain('successful.forEach(section => setLastRefresh(section))');
+    expect(vm).toContain('setSectionResults(outcome.lanes)');
   });
 
   it('refresh helpers work as expected', async () => {
@@ -82,34 +81,20 @@ describe('Release 6O Refresh page ViewModel binding', () => {
       market: true,
     });
 
-    expect(getRefreshOutcome([
-      { status: 'fulfilled', value: true },
-    ])).toMatchObject({
-      ok: true,
-      degraded: false,
-    });
-
-    expect(getRefreshOutcome([
-      { status: 'fulfilled', value: true },
-      { status: 'rejected', reason: new Error('x') },
-    ])).toMatchObject({
-      ok: true,
-      degraded: true,
-      failed: ['x'],
-    });
-
-    expect(getRefreshOutcome([
-      { status: 'rejected', reason: new Error('x') },
-    ])).toMatchObject({
-      ok: false,
-      degraded: false,
-      failed: ['x'],
-    });
-
-    await expect(callRefresh(() => 'ok')).resolves.toBe('ok');
-    await expect(callRefresh(() => {
-      throw new Error('sync failure');
-    })).rejects.toThrow('sync failure');
+    const statuses = getRefreshOutcome(
+      [{ keys: ['world', 'india'], news: true }, { keys: ['weather'] }, { keys: ['market'] }],
+      [
+        { status: 'fulfilled', value: { ok: true, data: { refreshStatus: {
+          world: { state: 'retained' }, india: { state: 'unchanged' },
+        } } } },
+        { status: 'rejected', reason: new Error('offline') },
+        { status: 'fulfilled', value: { ok: true, skipped: true } },
+      ],
+    );
+    expect(statuses).toMatchObject({ ok: true, degraded: true, successful: ['india'],
+      failed: ['world', 'weather', 'market'], lanes: {
+        world: 'retained', india: 'unchanged', weather: 'unavailable', market: 'unconfirmed',
+      } });
   });
 
   it('RefreshPage preserves core UI tokens', () => {

@@ -14,6 +14,14 @@ import { useRefreshPageViewModel } from '../viewModels/useRefreshPageViewModel';
  *
  * useRefreshPageViewModel owns: useMarket, refreshMarket(true), Promise.allSettled, finally
  */
+const REFRESH_RESULT_LABELS = {
+    updated: 'Updated',
+    unchanged: 'Unchanged',
+    retained: 'Showing earlier data',
+    unavailable: 'Unavailable',
+    unconfirmed: 'No update confirmed',
+};
+
 function RefreshPage() {
     const shellRuntimeProps = useShellRuntimeProps();
 
@@ -22,6 +30,7 @@ function RefreshPage() {
         loading,
         lastRefresh,
         lastError,
+        sectionResults,
         recommended,
         sectionConfig,
         selectedCount,
@@ -32,7 +41,7 @@ function RefreshPage() {
     } = useRefreshPageViewModel();
 
     return (
-        <>
+        <div className="page-container">
             <Header
                 title="Refresh Content"
                 showBack
@@ -40,10 +49,10 @@ function RefreshPage() {
                 shellRuntimeProps={shellRuntimeProps}
             />
 
-            <div className="refresh-page">
+            <main className="main-content refresh-page">
                 <div className="refresh-info">
                     <span>⏱️</span>
-                    <span>Last refresh: <strong>{lastRefresh}</strong></span>
+                    <span>Last confirmed refresh: <strong>{lastRefresh}</strong></span>
                 </div>
 
                 {lastError && (
@@ -53,6 +62,14 @@ function RefreshPage() {
                         </div>
                         <div className="topline__text">{lastError}</div>
                     </div>
+                )}
+
+                {Object.keys(sectionResults).length > 0 && (
+                    <ul aria-label="Refresh results" aria-live="polite">
+                        {sectionConfig.filter(({ key }) => sectionResults[key]).map(({ key, label }) => (
+                            <li key={key}>{label}: {REFRESH_RESULT_LABELS[sectionResults[key]]}</li>
+                        ))}
+                    </ul>
                 )}
 
                 <div style={{
@@ -191,8 +208,8 @@ function RefreshPage() {
                         ★ = Recommended sections for this time
                     </div>
                 </div>
-            </div>
-        </>
+            </main>
+        </div>
     );
 }
 

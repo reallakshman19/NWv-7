@@ -275,6 +275,8 @@ export default function DataHealthPanel() {
     return unsubscribe;
   }, []);
 
+  const sectionStatuses = diagnostics.findLast(row =>
+    row.event === 'sections.refresh_result')?.details?.statuses || {};
   const cachedEnvelopes = getCacheSnapshot(diagnostics);
   const pageCoverage = getPageCoverage(cachedEnvelopes);
   const runtimeCapabilities = readRuntimeCapabilities();
@@ -286,6 +288,7 @@ export default function DataHealthPanel() {
     const exportTimestamp = getExportTimestamp();
     const payload = {
       exportedAt: exportTimestamp,
+      sectionRefresh: sectionStatuses,
       diagnostics,
       datasets: cachedEnvelopes.map(({ datasetId, envelope }) => ({
         datasetId,
@@ -335,6 +338,20 @@ export default function DataHealthPanel() {
 
   return (
     <section className="modern-card" data-testid="data-health-panel" style={{ padding: '16px' }}>
+      {Object.keys(sectionStatuses).length > 0 && (
+        <section aria-label="Latest Sections refresh">
+          <h2>Latest Sections refresh</h2>
+          <ul>
+            {Object.entries(sectionStatuses).map(([key, row]) => (
+              <li key={key}>{key === 'frontPage' ? 'Top Stories' : key}: {row.state}
+                {' · Checked '}{formatTime(row.checkedAt)}
+                {' · Last success '}{formatTime(row.lastSuccessAt)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="modern-card__header">
         <div>
           <div className="topline__label">Runtime diagnostics</div>
