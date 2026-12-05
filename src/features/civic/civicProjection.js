@@ -22,7 +22,9 @@ function same(a,b){
  const at=norm(a.title),bt=norm(b.title);
  if(at&&at===bt){
   const start=a.impactWindows?.[0]?.startAt||a.eventStartAt,other=b.impactWindows?.[0]?.startAt||b.eventStartAt;
-  return !start||!other||Math.abs(start-other)<86400000;
+  if(!start||!other)return true;
+  const day=new Intl.DateTimeFormat('en-CA',{timeZone:a.timezone||b.timezone||'UTC'});
+  return day.format(start)===day.format(other);
  }
  return false;
 }
@@ -35,7 +37,8 @@ export function civicViews(items,legacyCivics,legacyAlerts,categories={}){
  return {civics,alerts};
 }
 export function civicStatus(row,now){
- if(row.status==='resolved')return 'Resolved / lifted';
+ if(row.status==='resolved')return /cancel(?:led|ed)/i.test(row.title)?'Cancelled':'Resolved / lifted';
+ if(row.status==='postponed')return 'Postponed · new schedule not stated';
  const windows=row.impactWindows||[];
  if(!windows.length)return 'Timing not stated';
  if(windows.some(w=>w.startAt<=now&&now<w.endAt))return windows.some(w=>w.precision==='time'&&w.startAt<=now&&now<w.endAt)?'Active':'Scheduled today';

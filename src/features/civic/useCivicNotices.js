@@ -1,11 +1,12 @@
-import {useCallback,useEffect,useMemo,useState} from 'react';
+import {useCallback,useEffect,useState} from 'react';
+import {civicFreshness} from './civicFreshness.js';
 import config from '../../config/civic/cities.json';
 import {createCivicLoader,civicUrls,selectCities,visibleNotices} from './civicService.js';
 const defaultLoader=createCivicLoader({urls:city=>civicUrls(city,{base:import.meta.env.BASE_URL||'/'})});
 const DEFAULT_LOCATIONS=['Chennai','Muscat'];
 export function useCivicNotices({locations=DEFAULT_LOCATIONS,enabled=true}={},loader=defaultLoader){
  const key=JSON.stringify(Array.isArray(locations)?locations:DEFAULT_LOCATIONS);
- const cities=useMemo(()=>selectCities(config.cities,JSON.parse(key)),[key]);
+ const cities=selectCities(config.cities,JSON.parse(key));
  const [results,setResults]=useState({});
  const [tick,setTick]=useState(0),[now,setNow]=useState(()=>Date.now());
  const request=key+'|'+tick;
@@ -18,7 +19,7 @@ export function useCivicNotices({locations=DEFAULT_LOCATIONS,enabled=true}={},lo
  useEffect(()=>{
   if(!enabled)return;
   let active=true;
-  for(const city of cities){
+  for(const city of selectCities(config.cities,JSON.parse(key))){
    // Publish each city as it settles. A slow or unavailable source in one
    // city must not delay another's notice or erase its cached snapshot.
    const finish=result=>{
@@ -29,9 +30,10 @@ export function useCivicNotices({locations=DEFAULT_LOCATIONS,enabled=true}={},lo
    }));
   }
   return()=>{active=false;};
- },[cities,enabled,tick,request,loader]);
+ },[key,enabled,tick,request,loader]);
  const cityResults=cities.map(city=>results[city.id]||{snapshot:loader.cached(city)});
  const items=cityResults.flatMap(r=>visibleNotices(r.snapshot,now)).sort((a,b)=>(b.priority||0)-(a.priority||0)||a.expiresAt-b.expiresAt);
- return {items,loading:enabled&&cityResults.some(r=>r.request!==request),refresh,now,supportedCities:cities.map(c=>c.name),availableCities:cities.filter((_,i)=>cityResults[i].snapshot).map(c=>c.name),errors:cityResults.filter(r=>r.error).map(r=>r.error)};
+ const coverage=cities.map((city,i)=>civicFreshness({id:city.id,name:city.name,timezone:city.timezone},cityResults[i],now,enabled&&cityResults[i].request!==request));
+ return {items,coverage,loading:enabled&&cityResults.some(r=>r.request!==request),refresh,now,supportedCities:cities.map(c=>c.name),availableCities:cities.filter((_,i)=>cityResults[i].snapshot).map(c=>c.name),errors:cityResults.filter(r=>r.error).map(r=>r.error)};
 
 }

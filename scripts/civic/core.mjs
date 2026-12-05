@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import {lifecycleIntent,stamp,identities} from './lifecycle.mjs';
 import {scheduleText,clockRanges,partialClocks} from './schedule.mjs';
 export const normalize = s => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0670]/gu,'').replace(/[أإآ]/gu,'ا').replace(/\s+/gu,' ').trim();
 const rules = [
@@ -117,9 +118,9 @@ export function occurrences(doc,city,now,events=[]){
  if(!areas.length&&!localAreas.length&&doc.scope!=='city')return [];
  areas.push(...localAreas);
  const statusText=normalize(title);
- const status=/\b(?:reopened|restored|resumed|restrictions lifted|closures lifted|closure cancelled|closure canceled|diversions cancelled|diversions canceled|shutdown cancelled|shutdown canceled)\b|اعادة فتح|عودة التيار|عودة المياه|மீண்டும் திறப்பு|மின்சாரம் மீண்டும்/iu.test(statusText)?'resolved':'notice';
+ const intent=lifecycleIntent(statusText);
  let kinds=doc.structured&&doc.category==='weather_alerts'?['weather']:classify(title,body);
- if(status==='resolved'&&!kinds.length){
+ if((intent==='resolved'||intent==='postponed'||intent==='updated')&&!kinds.length){
   if(/\b(?:road|roads|traffic|street|highway|junction)\b|الطرق|الطريق|சாலை/iu.test(statusText))kinds=['road'];
   else if(/\b(?:power|electricity)\b|الكهرباء|மின்சாரம்/iu.test(statusText))kinds=['power'];
   else if(/\bwater\b|المياه/iu.test(statusText))kinds=['water'];
@@ -130,19 +131,29 @@ export function occurrences(doc,city,now,events=[]){
  const titleDates=dates(title,ref,city.timezone),bodyDates=dates(body,ref,city.timezone);
  const keys=titleDates.length?titleDates:bodyDates, start=time(doc.eventStartAt), end=time(doc.eventEndAt);
  const windows=start&&end&&end>start?[{startAt:start,endAt:end,precision:doc.datePrecision||'time',label:'Source schedule'}]:scheduleForNotice(title,body,keys,ref,city.timezone,[...city.aliases,...city.corridors]);
- const related=events.filter(e=>e.city===city.name&&time(e.eventStartAt)&&e.eventStartAt>=ref-86400000&&e.eventStartAt<=now+7*86400000&&eventMatch(e.title,title,city)).sort((a,b)=>overlap(b.title,title)-overlap(a.title,title))[0];
- const expiry=status==='resolved'?ref+24*3600000:windows.length?Math.max(...windows.map(w=>w.endAt)):(time(doc.expiryAt)||Math.max(ref+36*3600000,related?Math.min(time(related.eventEndAt)||related.eventStartAt+86400000,ref+7*86400000):0));
+ const revision=time(doc.revisionAt);
+ const revisedAt=revision&&revision>=ref&&revision<=now+300000?revision:null;
+ const announced=revisedAt||ref;
+ // A postponement often mentions only the original date. Do not present
+ // that date as the replacement unless the publisher gives a new schedule.
+ const replacement=/\b(?:rescheduled|moved|postponed|shifted|revised)\s+(?:from\s+[^;.!?]{1,100}?\s+)?(?:until|to)\s+(?!a later date|further notice)([^;!?\n]+)/iu.exec(text)?.[1];
+ const replacementDates=replacement?dates(replacement,announced,city.timezone):[];
+ const replacementWindows=replacementDates.length?scheduleForNotice('',replacement,replacementDates,announced,city.timezone,[...city.aliases,...city.corridors]):[];
+ const revisedWindows=intent==='resolved'?[]:replacementWindows.length?replacementWindows:intent==='postponed'?[]:windows;
+ const status=intent==='resolved'?'resolved':intent==='postponed'&&!revisedWindows.length?'postponed':'notice';
+ const related=events.filter(e=>e.city===city.name&&time(e.eventStartAt)&&e.eventStartAt>=ref-(intent?7:1)*86400000&&e.eventStartAt<=now+7*86400000&&eventMatch(e.title,title,city)).sort((a,b)=>overlap(b.title,title)-overlap(a.title,title))[0];
+ const expiry=status!=='notice'?announced+24*3600000:revisedWindows.length?Math.max(...revisedWindows.map(w=>w.endAt)):(time(doc.expiryAt)||Math.max(ref+36*3600000,related?Math.min(time(related.eventEndAt)||related.eventStartAt+86400000,ref+7*86400000):0));
  if(expiry<=now)return [];
  const windowsForKind=kind=>{
-  if(!['power','water'].includes(kind))return windows;
+  if(!['power','water'].includes(kind))return revisedWindows;
   const unique=new Map();
-  for(const window of windows){
+  for(const window of revisedWindows){
    const key=[window.startAt,window.endAt,window.precision].join('|'),previous=unique.get(key);
    unique.set(key,previous?{...previous,areas:[...new Set([...(previous.areas||[]),...(window.areas||[])])]}:window);
   }
   return [...unique.values()];
  };
- return kinds.map(kind=>({id:'civic-'+createHash('sha256').update(city.id+'|'+kind+'|'+(doc.occurrenceId||doc.id&&doc.structured&&doc.id||url)).digest('hex').slice(0,24),city:city.name,cityId:city.id,timezone:city.timezone,kind,status,sourceOccurrenceId:doc.occurrenceId||(doc.structured?doc.id:null)||null,title,description:body.slice(0,3500),url,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub,firstSeenAt:seen,lastSeenAt:now,areas:[...new Set([...areas,...city.corridors.filter(p=>hasPlace(text,p))])],impactWindows:windowsForKind(kind),scheduleSource:windows.length?{url,source:doc.source||doc.sourceId||new URL(url).hostname}:null,partialTiming:windows.some(w=>w.precision==='time')?[]:partialClocks(text),relatedEventId:related?.id||null,relatedEventStartAt:related?.eventStartAt||null,expiresAt:expiry,priority:['road','weather','safety','health'].includes(kind)?2:1,sources:[{url,title,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub}]}));
+ return kinds.map(kind=>({id:'civic-'+createHash('sha256').update(city.id+'|'+kind+'|'+(doc.occurrenceId||doc.id&&doc.structured&&doc.id||link(doc.documentUrl)||url)).digest('hex').slice(0,24),city:city.name,cityId:city.id,timezone:city.timezone,kind,status,...(intent?{lifecycleIntent:intent,referenceDates:[...new Set([...titleDates,...bodyDates])]}:{}),...(revisedAt?{revisionAt:revisedAt}:{}),sourceOccurrenceId:doc.occurrenceId||(doc.structured?doc.id:null)||null,title,description:body.slice(0,3500),url,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub,firstSeenAt:seen,lastSeenAt:now,areas:[...new Set([...areas,...city.corridors.filter(p=>hasPlace(text,p))])],impactWindows:windowsForKind(kind),scheduleSource:revisedWindows.length?{url,source:doc.source||doc.sourceId||new URL(url).hostname}:null,partialTiming:status!=='notice'||revisedWindows.some(w=>w.precision==='time')?[]:partialClocks(text),relatedEventId:related?.id||null,relatedEventStartAt:related?.eventStartAt||null,expiresAt:expiry,priority:['road','weather','safety','health'].includes(kind)?2:1,sources:[{url,title,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub}]}));
 }
 function sameUtility(a,b){
  if(!['power','water'].includes(a.kind)||a.status==='resolved'||b.status==='resolved')return false;
@@ -154,29 +165,76 @@ function sameUtility(a,b){
  const exact=a.impactWindows.some(w=>w.precision==='time'&&b.impactWindows.some(v=>v.precision==='time'&&w.startAt===v.startAt&&w.endAt===v.endAt));
  return exact&&[...x].some(p=>y.has(p));
 }
+const areaSet=r=>new Set(r.areas.map(normalize).filter(a=>a!==normalize(r.city)));
+const sharedArea=(a,b)=>[...areaSet(a)].some(x=>areaSet(b).has(x));
+const collides=(a,b)=>a.impactWindows.some(x=>b.impactWindows.some(y=>x.startAt<y.endAt&&y.startAt<x.endAt));
+const noDistinctTimes=(a,b)=>!a.impactWindows.length||!b.impactWindows.length||collides(a,b);
+const overlapsRoute=(a,b)=>!areaSet(a).size||!areaSet(b).size||sharedArea(a,b);
+const exactIdentity=(a,b)=>identities(a).some(id=>identities(b).includes(id))||
+ (!a.sourceOccurrenceId&&!b.sourceOccurrenceId&&a.sources.some(s=>b.sources.some(t=>link(s.url)&&link(s.url)===link(t.url))));
+const fingerprint=r=>createHash('sha256').update(JSON.stringify([
+ r.status,[...areaSet(r)].sort(),r.impactWindows.map(w=>[w.startAt,w.endAt,w.precision,normalize(w.segment||''),[...(w.areas||[])].map(normalize).sort()]).sort(),
+])).digest('hex').slice(0,24);
+const windowDays=r=>r.impactWindows.map(w=>dateKey(w.startAt,r.timezone||'UTC'));
+function updateMatch(old,row){
+ if(stamp(row)<=stamp(old)||!overlapsRoute(old,row))return false;
+ if(row.relatedEventId&&old.relatedEventId===row.relatedEventId)return true;
+ // For non-event notices require an independently stated matching date,
+ // common affected locality, and the same reporting publisher.
+ return sharedArea(old,row)&&old.sources.some(s=>normalize(s.source)===normalize(row.source))
+  &&windowDays(old).some(day=>row.referenceDates?.includes(day));
+}
+const specificity=r=>r.impactWindows.reduce((n,w)=>n+(w.precision==='time'?4:1),0);
+function ordinaryMatch(a,b){
+ if(!noDistinctTimes(a,b)||!overlapsRoute(a,b))return false;
+ if(sameUtility(a,b))return true;
+ if(!a.sourceOccurrenceId&&!b.sourceOccurrenceId&&headlineKey(a.title,a.source)===headlineKey(b.title,b.source)&&normalize(a.source)===normalize(b.source)&&Math.abs(stamp(a)-stamp(b))<24*3600000)return true;
+ return Boolean(a.relatedEventId&&a.relatedEventId===b.relatedEventId);
+}
+function mergePair(old,row,exact){
+ const t=stamp(row),oldTime=old.updatedAt||stamp(old);
+ const newReport=t>=oldTime;
+ const day=w=>dateKey(w.startAt,row.timezone||old.timezone||'UTC');
+ const before=new Set(old.impactWindows.map(day)),after=new Set(row.impactWindows.map(day));
+ const moved=before.size&&after.size&&![...after].some(d=>before.has(d));
+ const explicit=Boolean(row.lifecycleIntent)&&(t>oldTime||exact&&t===oldTime&&row.lastSeenAt>old.lastSeenAt&&row.status!=='notice');
+ const attributed=exact&&newReport&&(t>oldTime||row.lastSeenAt>old.lastSeenAt)&&row.impactWindows.length
+  &&(moved||row.impactWindows.some(w=>w.precision==='time'));
+ const lifecycleChange=old.status!==row.status;
+ const beforeKey=fingerprint(old),afterKey=fingerprint(row);
+ const replay=t<=oldTime&&old.supersededMaterial?.includes(afterKey);
+ const reinstate=old.status!=='notice'&&row.status==='notice'&&row.lifecycleIntent&&t>oldTime;
+ const revise=!replay&&beforeKey!==afterKey&&(old.status!=='notice'&&row.status==='notice'?reinstate:explicit||(!row.lifecycleIntent&&attributed&&old.status==='notice')||(exact&&lifecycleChange&&t>oldTime));
+ const sourceList=[...new Map([...old.sources,...row.sources].map(s=>[s.url,s])).values()];
+ const common={id:old.id,firstSeenAt:Math.min(old.firstSeenAt,row.firstSeenAt),lastSeenAt:Math.max(old.lastSeenAt,row.lastSeenAt),lineageIds:[...new Set([...identities(old),...identities(row)])].slice(0,40),sources:sourceList.slice(-40)};
+ if(revise)return {...row,...common,supersededMaterial:[...new Set([...(old.supersededMaterial||[]),beforeKey])].slice(-12),updatedAt:t,updateKind:row.status==='notice'?(old.status==='notice'?'revised':'reinstated'):row.status};
+ // A replay or a sparse syndication must not copy old affected routes,
+ // descriptions, or windows back into a materially revised notice.
+ if(old.updatedAt||old.status!=='notice')return {...old,...common};
+ const newest=t>=stamp(old)?row:old;
+ const richer=specificity(row)>specificity(old)?row:old;
+ return {...newest,...common,areas:[...new Set([...old.areas,...row.areas])],description:[row.description||'',old.description||''].sort((a,b)=>b.length-a.length)[0],scheduleSource:richer.scheduleSource||null,partialTiming:richer.partialTiming||[],impactWindows:richer.impactWindows,expiresAt:richer.impactWindows.length?Math.max(...richer.impactWindows.map(w=>w.endAt)):Math.max(old.expiresAt,row.expiresAt)};
+}
 export function merge(previous,incoming,now){
- const rows=new Map();
- for(const row of [...previous,...incoming]){
-  if(!row||row.expiresAt<=now)continue;
-  const same=[...rows.values()].find(x=>x.cityId===row.cityId&&x.kind===row.kind&&(x.id===row.id||sameUtility(x,row)||(!x.sourceOccurrenceId&&!row.sourceOccurrenceId&&(x.sources.some(s=>row.sources.some(t=>link(s.url)===link(t.url)))||(headlineKey(x.title,x.source)===headlineKey(row.title,row.source)&&(normalize(x.source)===normalize(row.source))&&Math.abs((x.publishedAt||x.firstSeenAt)-(row.publishedAt||row.firstSeenAt))<24*3600000)))||(x.relatedEventId&&x.relatedEventId===row.relatedEventId&&(!x.impactWindows.length||!row.impactWindows.length||x.impactWindows.some(a=>row.impactWindows.some(b=>a.startAt<b.endAt&&b.startAt<a.endAt))))));
-  if(!same){rows.set(row.id,row);continue;}
-  const newest=(row.publishedAt||row.firstSeenAt)>=(same.publishedAt||same.firstSeenAt)?row:same;
-  if(newest.status==='resolved'){
-   rows.set(same.id,{...newest,id:same.id,firstSeenAt:Math.min(same.firstSeenAt,row.firstSeenAt),sources:[...new Map([...same.sources,...row.sources].map(s=>[s.url,s])).values()]});
-   continue;
+ const rows=new Map(previous.filter(Boolean).map(r=>[r.id,r]));
+ // Build the ordinary lineage before applying later amendments, regardless
+ // of arrival order. Never choose between multiple possible prior notices.
+ for(const row of [...incoming].filter(Boolean).sort((a,b)=>stamp(a)-stamp(b)||Number(Boolean(a.lifecycleIntent))-Number(Boolean(b.lifecycleIntent)))){
+  const pool=[...rows.values()].filter(x=>x.cityId===row.cityId&&x.kind===row.kind);
+  const direct=pool.find(x=>exactIdentity(x,row));
+  let candidates=[];
+  if(!direct){
+   candidates=row.lifecycleIntent
+    ?pool.filter(x=>updateMatch(x,row))
+    :pool.filter(x=>x.expiresAt>now&&ordinaryMatch(x,row));
+   if(row.lifecycleIntent&&candidates.length>1){
+    const dated=candidates.filter(x=>windowDays(x).some(d=>row.referenceDates?.includes(d)));
+    if(dated.length===1)candidates=dated;
+   }
   }
-  const sameSource=row.id===same.id&&row.lastSeenAt>=same.lastSeenAt;
-  const richness=r=>r.impactWindows.reduce((n,w)=>n+(w.precision==='time'?4:1),0);
-  const localDay=w=>dateKey(w.startAt,row.timezone||same.timezone||'UTC');
-  const newDays=new Set(row.impactWindows.map(localDay)), oldDays=new Set(same.impactWindows.map(localDay));
-  const dateChanged=newDays.size&&oldDays.size&&![...newDays].some(day=>oldDays.has(day));
-  // A headline-only refresh on the same day cannot erase reported clocks.
-  // An explicitly changed date or a new exact schedule can revise the notice.
-  const revised=sameSource&&newest===row&&row.impactWindows.length
-   &&(dateChanged||row.impactWindows.some(w=>w.precision==='time'));
-  const richer=revised||richness(row)>richness(same)?row:same;
-  const description=[row.description||'',same.description||''].sort((a,b)=>b.length-a.length)[0];
-  rows.set(same.id,{...newest,id:same.id,firstSeenAt:Math.min(same.firstSeenAt,row.firstSeenAt),lastSeenAt:Math.max(same.lastSeenAt,row.lastSeenAt),areas:[...new Set([...same.areas,...row.areas])],description,scheduleSource:richer.scheduleSource||null,partialTiming:richer.partialTiming||[],impactWindows:richer.impactWindows,expiresAt:richer.impactWindows.length?Math.max(...richer.impactWindows.map(w=>w.endAt)):Math.max(same.expiresAt,row.expiresAt),sources:[...new Map([...same.sources,...row.sources].map(s=>[s.url,s])).values()]});
+  const old=direct||(candidates.length===1?candidates[0]:null);
+  if(old)rows.set(old.id,mergePair(old,row,Boolean(direct)));
+  else rows.set(row.id,row);
  }
- return [...rows.values()].sort((a,b)=>b.priority-a.priority||a.expiresAt-b.expiresAt||a.id.localeCompare(b.id));
+ return [...rows.values()].filter(r=>r.expiresAt>now).sort((a,b)=>b.priority-a.priority||a.expiresAt-b.expiresAt||a.id.localeCompare(b.id));
 }

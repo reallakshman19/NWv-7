@@ -1,3 +1,5 @@
+import {normalizeSourceStatus} from './civicFreshness.js';
+
 // Independent per-city loader. No dependency on Retail, Weather or UpAhead caches.
 const TTL=5*60_000;
 const MAX_BYTES=2_000_000;
@@ -14,7 +16,7 @@ export function normalizeSnapshot(raw,city){
   const row={...r,url,city:city.name,timezone:city.timezone,description:str(r.description,3500),partialTiming:Array.isArray(r.partialTiming)?r.partialTiming.filter(x=>typeof x==='string').slice(0,12):[],areas:Array.isArray(r.areas)?r.areas.filter(a=>typeof a==='string'):[],impactWindows,expiresAt};
   const old=rows.get(row.id);if(!old||(row.lastSeenAt||0)>=(old.lastSeenAt||0))rows.set(row.id,row);
  }
- return {schemaVersion:1,cityId:city.id,city:city.name,fetchedAt:raw.fetchedAt,items:[...rows.values()]};
+ return {schemaVersion:1,cityId:city.id,city:city.name,fetchedAt:raw.fetchedAt,sourceStatus:normalizeSourceStatus(raw.sourceStatus),items:[...rows.values()]};
 }
 export function visibleNotices(snapshot,now=Date.now()){
  return (snapshot?.items||[]).filter(r=>r.expiresAt>now).sort((a,b)=>(b.priority||0)-(a.priority||0)||(a.impactWindows[0]?.startAt||a.expiresAt)-(b.impactWindows[0]?.startAt||b.expiresAt)||a.id.localeCompare(b.id));
@@ -37,18 +39,27 @@ export function createCivicLoader({fetcher=globalThis.fetch,storage=()=>globalTh
   if(!force&&old&&last.has(city.id)&&clock()-last.get(city.id)<TTL)return {snapshot:old,error:null,fromCache:true};
   const run=(async()=>{
    let error='Civic refresh unavailable';
-   for(const url of urls(city)){
+   const endpoints=urls(city);
+   let candidate=null;
+   for(const [index,url] of endpoints.entries()){
     try{
      const res=await fetcher(url,{cache:'no-cache',signal:AbortSignal.timeout(10000)});
      if(!res.ok)throw Error('HTTP '+res.status);
      if(Number(res.headers?.get('content-length'))>MAX_BYTES)throw Error('Civic response too large');
      const text=await res.text();if(text.length>MAX_BYTES)throw Error('Civic response too large');
      const snap=normalizeSnapshot(JSON.parse(text),city);
+     if(snap.fetchedAt>clock()+300000)throw Error('Future civic snapshot');
      if(old&&snap.fetchedAt<old.fetchedAt)throw Error('Older civic snapshot');
-     memory.set(city.id,snap);last.set(city.id,clock());
-     try{storage()?.setItem(key(city.id),JSON.stringify(snap));}catch{/* Browser storage is optional; keep the in-memory snapshot. */}
-     return {snapshot:snap,error:null,fromCache:false};
+     if(!candidate||snap.fetchedAt>candidate.fetchedAt)candidate=snap;
+     // An older successful response from the raw route is not authoritative
+     // simply because it was first in the list; also try the published copy.
+     if(clock()-snap.fetchedAt<=90*60_000||index===endpoints.length-1)break;
     }catch(e){error=String(e.message||e);}
+   }
+   if(candidate){
+    memory.set(city.id,candidate);last.set(city.id,clock());
+    try{storage()?.setItem(key(city.id),JSON.stringify(candidate));}catch{/* Browser storage is optional; keep the in-memory snapshot. */}
+    return {snapshot:candidate,error:null,fromCache:false};
    }
    return {snapshot:old,error,fromCache:!!old};
   })();
