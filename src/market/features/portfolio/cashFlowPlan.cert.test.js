@@ -45,4 +45,18 @@ describe('Local INR cash-flow planner', () => {
     expect(decodeCashPlan('{"version":1}')).toBeNull();
     expect(decodeCashPlan(JSON.stringify({ ...initial, entries: { constructor: { income: '1', expenses: '0' } } }))).toBeNull();
   });
+  it('keeps each opening amount on its actual date across save and reopen', () => {
+    const december = { ...createCashPlan('2026-12'), openingCash: '100',
+      entries: { '2027-01': { income: '5', expenses: '0' } } };
+    const january = changeCashPlanStart(december, '2027-01');
+    expect(january.openingCash).toBe('');
+    expect(projectCashPlan(january)).toMatchObject({ firstUnknown: { month: '2027-01', cause: 'opening' }, ending: null });
+    const reopened = decodeCashPlan(JSON.stringify({ ...january, openingCash: '0' }));
+    expect(projectCashPlan(reopened).rows[0].closing).toBe(500);
+    expect(projectCashPlan(reopened).firstUnknown).toEqual({ month: '2027-02', cause: 'month' });
+    const back = changeCashPlanStart(reopened, '2026-12');
+    expect(back.openingCash).toBe('100');
+    expect(changeCashPlanStart(back, '2027-01').openingCash).toBe('0');
+    expect(decodeCashPlan(JSON.stringify({ ...january, openingByMonth: { bogus: '500' } }))).toBeNull();
+  });
 });

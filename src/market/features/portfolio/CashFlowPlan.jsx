@@ -68,7 +68,7 @@ export function CashFlowPlan() {
   return <section className="portfolio-tab-content cash-plan" aria-labelledby={id + '-heading'}>
     <h3 id={id + '-heading'}>12-month cash-flow plan</h3>
     <p>Enter estimated amounts in INR. This plan stays in this browser and does not read or change your holdings.</p>
-    <p>Enter 0 to mean none. A blank amount is unknown and leaves the projected balance blank from that month onward. Moving the start month keeps previous entries attached to their dates.</p>
+    <p>Enter 0 to mean none. A blank amount is unknown and leaves the projected balance blank from that month onward. Moving the start month keeps opening cash and monthly entries attached to their dates.</p>
     <div className="cash-plan__controls">
       <label>Start month <input type="month" min="2000-01" max="2099-12"
         value={plan.startMonth} onChange={e => changeStart(e.target.value)} /></label>
@@ -79,8 +79,10 @@ export function CashFlowPlan() {
     </div>
     {projection.opening.kind === 'invalid' && <p>Enter an opening amount with up to two decimal places.</p>}
     <p role="status">{notice || saved.warning || (dirty ? 'Unsaved changes. Save before leaving Portfolio.' : '')}</p>
-    <p>Months entered: {projection.knownMonths}/12 · Projected final cash: {amount(projection.ending)}
+    <p>Months entered: {projection.knownMonths}/12 · Projected closing cash for {labelMonth(projection.rows.at(-1)?.month || plan.startMonth)}: {amount(projection.ending)}
       {projection.firstShortfall && <> · First projected shortfall: {labelMonth(projection.firstShortfall)}</>}</p>
+    {projection.firstUnknown && <p>Balance unavailable from {labelMonth(projection.firstUnknown.month)}:
+      {' '}{projection.firstUnknown.cause === 'opening' ? 'enter opening cash for this start month.' : 'complete that month’s income and expenses.'}</p>}
     <div className="portfolio-table-container cash-plan__scroll" tabIndex={0} role="region" aria-label="Scrollable cash-flow plan">
       <table className="portfolio-table" aria-label="Monthly cash-flow plan">
         <thead><tr><th scope="col">Month</th><th scope="col">Income (₹)</th><th scope="col">Expenses (₹)</th>

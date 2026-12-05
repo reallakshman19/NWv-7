@@ -21,6 +21,7 @@ import { CADENCE_TYPES } from '../../services/fallbackChain.js';
 import '../../components/marketBento.css';
 import { PortfolioImportModal } from './PortfolioImportModal.jsx';
 import { CashFlowPlan } from './CashFlowPlan.jsx';
+import { PortfolioDatedView } from './PortfolioDatedView.jsx';
 import { useFundStore } from '../funds/fundStore.js';
 import {
   isDemoSamplePortfolio,
@@ -596,6 +597,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
       {/* Tab 1: Holdings View */}
       {activeTab === 'HOLDINGS' && (
         <div className="portfolio-tab-content">
+          {activePortfolio?.transactions?.length > 0 && <PortfolioDatedView key={activePortfolio.id} portfolio={activePortfolio} today={marketDay} />}
           {replayed.positions.length === 0 ? (
             <div className="portfolio-empty-state">
               <h4>No holdings yet</h4>
