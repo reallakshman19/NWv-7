@@ -1,3 +1,10 @@
+import {
+  getSectionsDataSource,
+  getSectionsDataSourceRuntimeStatus,
+  SECTIONS_DATA_SOURCES,
+  SECTIONS_DATA_SOURCE_STATUS_EVENT,
+} from './sectionsDataSource.js';
+
 const STORAGE_KEY = 'nw_fetch_mode';
 
 export const FETCH_MODES = Object.freeze({
@@ -5,13 +12,36 @@ export const FETCH_MODES = Object.freeze({
   LIVE: 'live',
 });
 
-export function getFetchMode() {
+export function getPreferredFetchMode() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     return stored === FETCH_MODES.LIVE ? FETCH_MODES.LIVE : FETCH_MODES.HYBRID;
   } catch {
     return FETCH_MODES.HYBRID;
   }
+}
+
+// Treat fallback as a session condition, not a change to the user's
+// saved mode. The next successful Worker read automatically restores Hybrid.
+export function isCloudflareSectionsUnavailable() {
+  const status = getSectionsDataSourceRuntimeStatus();
+  return getSectionsDataSource() === SECTIONS_DATA_SOURCES.CLOUDFLARE_PREVIEW
+    && status?.requested === SECTIONS_DATA_SOURCES.CLOUDFLARE_PREVIEW
+    && Boolean(status.failed || status.fallback);
+}
+
+export function getFetchMode() {
+  return isCloudflareSectionsUnavailable() ? FETCH_MODES.LIVE : getPreferredFetchMode();
+}
+
+export function subscribeFetchMode(onChange) {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener(SECTIONS_DATA_SOURCE_STATUS_EVENT, onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(SECTIONS_DATA_SOURCE_STATUS_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
 }
 
 export function setFetchMode(mode) {

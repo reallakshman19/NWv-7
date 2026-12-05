@@ -28,7 +28,7 @@ import * as sourceDominancePolicy from '../intelligence/sourceDominancePolicy.js
 import * as staleStoryPolicy from '../intelligence/staleStoryPolicy.js';
 import { recordDiagnostic } from '../data/diagnosticsStore.js';
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities.js';
-import { isLiveMode } from '../utils/fetchMode.js';
+import { FETCH_MODES, getPreferredFetchMode, isLiveMode } from '../utils/fetchMode.js';
 import { severityHits, matchesEntertainmentGuard, DEFAULT_RANKING_POLICY } from '../config/rankingPolicy.js';
 import { temporalScore } from './temporalScorer.js';
 import { withInFlightCleanup } from './fetchLifecycleDiagnostics.js';
@@ -579,7 +579,9 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
     if (limit === 0) return [];
 
     const cacheKey = section;
-    const force = options?.force === true;
+    const hard = options?.hard === true;
+    const force = hard || options?.force === true;
+    const inFlightKey = hard ? `${cacheKey}:hard` : cacheKey;
     let items = [];
 
     // Check if cache is enabled in settings (Phase 6)
@@ -588,7 +590,8 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
     const liveMode = isLiveMode();
     const runtime = getRuntimeCapabilities();
     const useAuthoritySnapshot = shouldUseSectionsAuthoritySnapshot({
-        liveMode,
+        // Keep probing the selected authority after automatic failover.
+        liveMode: getPreferredFetchMode() === FETCH_MODES.LIVE,
         runtime,
         usePrefetchedSections: settings.usePrefetchedSections,
     });
@@ -626,10 +629,10 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
     // In-flight deduplication: if another caller is already fetching this section,
     // wait for it to complete and use whatever it cached rather than hammering
     // the same proxies N times simultaneously (thundering herd / cache stampede).
-    if (inFlightFetches.has(cacheKey)) {
+    if (inFlightFetches.has(inFlightKey)) {
         console.log(`[RSS] ⏳ In-flight fetch already running for ${section} — waiting`);
         try {
-            await inFlightFetches.get(cacheKey);
+            await inFlightFetches.get(inFlightKey);
         } catch {
             // ignore — we'll use the cache or return empty below
         }
@@ -643,9 +646,9 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
     // Mark this section as in-flight
     let resolveInFlight;
     const inFlightPromise = new Promise(resolve => { resolveInFlight = resolve; });
-    inFlightFetches.set(cacheKey, inFlightPromise);
+    inFlightFetches.set(inFlightKey, inFlightPromise);
 
-    return withInFlightCleanup(inFlightFetches, cacheKey, resolveInFlight, async () => {
+    return withInFlightCleanup(inFlightFetches, inFlightKey, resolveInFlight, async () => {
 
     // Static production hosts must stay on the configured Sections authority.
     // In Live mode this means force-refreshing Cloudflare/GitHub authority data,
@@ -655,7 +658,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
             const prefetched = await fetchPrefetchedSectionNews(
                 section,
                 Math.max(limit * 3, limit),
-                { force: forceAuthorityRefresh }
+                { force: forceAuthorityRefresh, hard }
             );
 
             if (prefetched.stale) {

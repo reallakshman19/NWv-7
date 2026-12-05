@@ -402,6 +402,16 @@ body {
   padding: 2px;
 }
 
+.fmt-cloud-warning {
+    display: inline-flex;
+    align-items: center;
+    place-content: center;
+    flex-shrink: 0;
+    inline-size: 1.5rem;
+    font-size: 1rem;
+    color: var(--accent-primary, currentColor);
+}
+
 .fmt-btn {
   padding: 2px 9px;
   border-radius: 16px;

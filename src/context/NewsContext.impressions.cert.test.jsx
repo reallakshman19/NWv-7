@@ -63,3 +63,36 @@ it('records one actual card impression across repeated refreshes and visibility 
   receiveIntersections([visible]);
   expect(mocks.record).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ id: 'story-1' })]);
 });
+
+it('queues one genuinely hard acquisition if a pull happens during boot', async () => {
+  mocks.load.mockReset();
+  let finishBoot;
+  let finishHard;
+  mocks.load
+    .mockImplementationOnce(() => new Promise(resolve => { finishBoot = resolve; }))
+    .mockImplementationOnce(() => new Promise(resolve => { finishHard = resolve; }));
+  let news;
+  function Page() {
+    const value = useNews();
+    useEffect(() => { news = value; }, [value]);
+    return null;
+  }
+  render(<NewsProvider><Page /></NewsProvider>);
+  await waitFor(() => expect(mocks.load).toHaveBeenCalledTimes(1));
+
+  let hard;
+  await act(async () => {
+    hard = news.refreshNews(null, { hard: true });
+    expect(news.refreshNews(null, { hard: true })).toBe(hard);
+  });
+  expect(mocks.load).toHaveBeenCalledTimes(1);
+  const summary = title => ({ ok: true, data: { sections: { world: [{ title }] }, frontPage: [{ title }] } });
+  await act(async () => { finishBoot(summary('Boot')); });
+  expect(mocks.load).toHaveBeenCalledTimes(2);
+  expect(mocks.load).toHaveBeenLastCalledWith(expect.objectContaining({ forceRefresh: true, hardRefresh: true }));
+  expect(news.loading).toBe(true);
+  expect(news.newsData.world[0].title).toBe('Boot');
+  await act(async () => { finishHard(summary('Refreshed')); await hard; });
+  expect(news.loading).toBe(false);
+  expect(news.newsData.world[0].title).toBe('Refreshed');
+});

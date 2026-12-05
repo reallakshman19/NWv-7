@@ -60,7 +60,7 @@ describe('useMainTabViewModel static checks', () => {
   it('routes manual refresh through the canonical Sections sync primitive', () => {
     expect(src).toContain('Promise.allSettled');
     expect(src).toContain('refreshWeather(true)');
-    expect(src).toContain("refreshNews(null, { force: true, reason: 'main-manual-refresh' })");
+    expect(src).toContain("refreshNews(null, { force: true, hard: true, reason: 'main-manual-refresh' })");
     expect(src).not.toContain('reloadDataset(true)');
   });
 

@@ -1,23 +1,27 @@
-import React, { useState, useCallback } from 'react';
-import { getFetchMode, setFetchMode, FETCH_MODES } from '../utils/fetchMode.js';
+import React, { useState, useCallback, useSyncExternalStore } from 'react';
+import { FiCloudOff } from 'react-icons/fi';
+import {
+    getFetchMode, getPreferredFetchMode, isCloudflareSectionsUnavailable,
+    setFetchMode, subscribeFetchMode, FETCH_MODES,
+} from '../utils/fetchMode.js';
 import { clearEnvelopeCache } from '../data/orchestrator/useDataset.js';
 
 export default function FetchModeToggle() {
-    const [mode, setMode] = useState(getFetchMode);
+    const mode = useSyncExternalStore(subscribeFetchMode, getFetchMode);
+    const cloudflareUnavailable = useSyncExternalStore(subscribeFetchMode, isCloudflareSectionsUnavailable);
     const [saveFailed, setSaveFailed] = useState(false);
 
     const toggle = useCallback((next) => {
-        if (next === mode) return;
+        if (next === getPreferredFetchMode()) return;
         if (!setFetchMode(next)) {
             setSaveFailed(true);
             return;
         }
         setSaveFailed(false);
-        setMode(next);
         clearEnvelopeCache();
         // Reload the page so all contexts and services re-initialise with the new mode.
         window.location.reload();
-    }, [mode]);
+    }, []);
 
     const isLive = mode === FETCH_MODES.LIVE;
 
@@ -41,6 +45,13 @@ export default function FetchModeToggle() {
             >
                 Live
             </button>
+            {cloudflareUnavailable && (
+                <span className="fmt-cloud-warning" role="status"
+                    aria-label="Cloudflare Sections unavailable. Live fallback mode."
+                    title="Cloudflare Sections unavailable. Live mode checks alternate news sources.">
+                    <FiCloudOff aria-hidden="true" />
+                </span>
+            )}
             {saveFailed && <span role="status">Could not save the data mode on this device.</span>}
         </div>
     );

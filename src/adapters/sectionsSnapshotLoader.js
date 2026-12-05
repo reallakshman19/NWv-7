@@ -11,23 +11,28 @@ const SECTION_SNAPSHOT_PATH = '/newsdata/sections_latest.json';
 const SECTION_SNAPSHOT_TTL_MS = 10 * 60 * 1000;
 const PREVIEW_SNAPSHOT_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
-export const SECTION_SNAPSHOT_FOREGROUND_BUDGET_MS = 1500;
+// This is a per-provider deadline, not a shared budget. A slow Worker
+// must not consume the time available to the independent fallback.
+export const SECTION_SNAPSHOT_FOREGROUND_BUDGET_MS = 7000;
+const CLOUDFLARE_BUDGET_MS = 5000;
+const GITHUB_PAGES_HEDGE_MS = 1250;
 export const SECTION_SNAPSHOT_RETRY_BACKOFF_MS = Object.freeze([250, 500]);
 
 let memorySnapshot = null;
 let activeSnapshotLoad = null;
 let activeSnapshotSource = null;
-let activeSnapshotForce = false;
 let cacheGeneration = 0;
+let activeSnapshotHard = false;
+let refreshSerial = 0;
 
 export function isSupportedSectionsSnapshot(snapshot) {
   const schema = Number(snapshot?.schemaVersion || 0);
   return schema === 1 || schema === 2;
 }
 
-function getGithubSnapshotUrl() {
+function getGithubSnapshotUrl({ pages = false } = {}) {
   const location = globalThis.window?.location;
-  if (location?.origin === 'https://reallakshman19.github.io'
+  if (!pages && location?.origin === 'https://reallakshman19.github.io'
     && (location.pathname === '/NWv-7' || location.pathname.startsWith('/NWv-7/'))) {
     // Data refreshes commit independently of Pages builds. Read the published
     // repository snapshot so a working collector cannot leave the app stale.
@@ -35,7 +40,7 @@ function getGithubSnapshotUrl() {
   }
   const base = import.meta.env.BASE_URL || '/';
   const cleanBase = base.endsWith('/') ? base.slice(0, -1) : base;
-  return `${cleanBase}${SECTION_SNAPSHOT_PATH}?t=${Date.now()}`;
+  return `${cleanBase}${SECTION_SNAPSHOT_PATH}`;
 }
 
 function isUsablePreviewSnapshot(snapshot) {
@@ -85,9 +90,12 @@ export function makeBudgetExit(error) {
 }
 
 async function fetchWithBudget(url, remainingMs, {
-  bypassCache = true, startedAt = Date.now(), budgetMs = remainingMs,
+  bypassCache = true, startedAt = Date.now(), budgetMs = remainingMs, signal,
 } = {}) {
   const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal?.aborted) abort();
+  else signal?.addEventListener('abort', abort, { once: true });
   let timer;
   const deadline = new Promise((_, reject) => {
     timer = setTimeout(() => {
@@ -113,6 +121,7 @@ async function fetchWithBudget(url, remainingMs, {
     ]);
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
   }
 }
 
@@ -120,12 +129,14 @@ async function requestSnapshotUrl(url, budgetMs, options = {}, startedAt = Date.
   let snapshot;
   let lastError;
   for (let attempt = 0; attempt <= SECTION_SNAPSHOT_RETRY_BACKOFF_MS.length; attempt += 1) {
+    options.signal?.throwIfAborted();
     const remainingMs = getRemainingBudgetMs(startedAt, budgetMs);
     if (remainingMs <= 0) throw makeBudgetError(startedAt, budgetMs);
     try {
       snapshot = await fetchWithBudget(url, remainingMs, { ...options, startedAt, budgetMs });
       break;
     } catch (error) {
+      options.signal?.throwIfAborted();
       lastError = error?.name === 'AbortError'
         ? makeBudgetError(startedAt, budgetMs)
         : error;
@@ -141,56 +152,78 @@ async function requestSnapshotUrl(url, budgetMs, options = {}, startedAt = Date.
   return snapshot;
 }
 
-async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDataSource()) {
-  const startedAt = Date.now();
-  const previewBudgetMs = Math.max(1, Math.floor(budgetMs * 2 / 3));
+function addRefreshToken(url, token) {
+  if (!token) return url;
+  return url + (url.includes('?') ? '&' : '?') + 'nw_refresh=' + token;
+}
+
+async function requestGithubSnapshot(budgetMs, token) {
+  const raw = getGithubSnapshotUrl();
+  const pages = getGithubSnapshotUrl({ pages: true });
+  const controller = new AbortController();
+  const read = async url => {
+    const snapshot = await requestSnapshotUrl(addRefreshToken(url, token), budgetMs, { signal: controller.signal });
+    checkSnapshotAuthority(snapshot, 'GitHub');
+    return snapshot;
+  };
+  if (raw === pages) return read(raw);
+  // Raw main is usually newer than Pages. Give it a head start, but don't
+  // make the browser wait another timeout to try its same-origin copy.
+  let startPages;
+  let timer;
+  const secondary = new Promise((resolve, reject) => {
+    startPages = () => {
+      if (timer === undefined) return;
+      clearTimeout(timer);
+      timer = undefined;
+      read(pages).then(resolve, reject);
+    };
+    timer = setTimeout(startPages, Math.min(GITHUB_PAGES_HEDGE_MS, budgetMs));
+  });
+  const primary = read(raw);
+  primary.catch(startPages);
+  try {
+    return await Promise.any([primary, secondary]);
+  } catch (error) {
+    throw error.errors?.[0] || error;
+  } finally {
+    clearTimeout(timer);
+    controller.abort();
+  }
+}
+
+async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDataSource(), token = '') {
+  let cloudflareFailure;
   if (requestedSource === SECTIONS_DATA_SOURCES.CLOUDFLARE_PREVIEW) {
     const previewUrl = getCloudflareSectionsPreviewUrl();
     if (previewUrl) {
       try {
-        const previewSnapshot = await requestSnapshotUrl(previewUrl, previewBudgetMs, { bypassCache: true }, startedAt);
+        const previewSnapshot = await requestSnapshotUrl(
+          addRefreshToken(previewUrl, token),
+          Math.min(CLOUDFLARE_BUDGET_MS, budgetMs),
+        );
         checkSnapshotAuthority(previewSnapshot, 'Cloudflare');
-        return withRuntimeSource(
-          previewSnapshot,
-          requestedSource,
-          SECTIONS_DATA_SOURCES.CLOUDFLARE_PREVIEW,
-        );
+        return withRuntimeSource(previewSnapshot, requestedSource, SECTIONS_DATA_SOURCES.CLOUDFLARE_PREVIEW);
       } catch (error) {
-        let githubSnapshot;
-        try {
-          githubSnapshot = await requestSnapshotUrl(getGithubSnapshotUrl(), budgetMs, {}, startedAt);
-          checkSnapshotAuthority(githubSnapshot, 'GitHub');
-        } catch (fallbackError) {
-          fallbackError.primaryFailure = error?.code || error?.message || 'preview_snapshot_unavailable';
-          fallbackError.primaryFailureDetail = error?.validationReason || null;
-          throw fallbackError;
-        }
-        return withRuntimeSource(
-          githubSnapshot,
-          requestedSource,
-          SECTIONS_DATA_SOURCES.GITHUB,
-          error?.code || error?.message || 'preview_snapshot_unavailable',
-          error?.validationReason || null,
-        );
+        cloudflareFailure = error;
       }
+    } else {
+      cloudflareFailure = Object.assign(new Error('Cloudflare is not configured'), { code: 'preview_not_configured' });
     }
-    const githubSnapshot = await requestSnapshotUrl(getGithubSnapshotUrl(), budgetMs, {}, startedAt);
-    checkSnapshotAuthority(githubSnapshot, 'GitHub');
-    return withRuntimeSource(
-      githubSnapshot,
-      requestedSource,
-      SECTIONS_DATA_SOURCES.GITHUB,
-      'preview_not_configured',
-    );
   }
 
-  const githubSnapshot = await requestSnapshotUrl(getGithubSnapshotUrl(), budgetMs, {}, startedAt);
-  checkSnapshotAuthority(githubSnapshot, 'GitHub');
-  return withRuntimeSource(
-    githubSnapshot,
-    requestedSource,
-    SECTIONS_DATA_SOURCES.GITHUB,
-  );
+  const reason = cloudflareFailure?.code || cloudflareFailure?.message || null;
+  const detail = cloudflareFailure?.validationReason || null;
+  try {
+    const githubSnapshot = await requestGithubSnapshot(budgetMs, token);
+    return withRuntimeSource(githubSnapshot, requestedSource, SECTIONS_DATA_SOURCES.GITHUB, reason, detail);
+  } catch (error) {
+    if (reason) {
+      error.primaryFailure = reason;
+      error.primaryFailureDetail = detail;
+    }
+    throw error;
+  }
 }
 
 function completeSnapshotLoad(shared, snapshot, generation, requestedSource) {
@@ -207,7 +240,7 @@ function completeSnapshotLoad(shared, snapshot, generation, requestedSource) {
     });
     activeSnapshotLoad = null;
     activeSnapshotSource = null;
-    activeSnapshotForce = false;
+    activeSnapshotHard = false;
   }
   return snapshot;
 }
@@ -231,21 +264,22 @@ function failSnapshotLoad(shared, error, generation) {
     memorySnapshot = null;
     activeSnapshotLoad = null;
     activeSnapshotSource = null;
-    activeSnapshotForce = false;
+    activeSnapshotHard = false;
   }
   throw error;
 }
 
-function startSnapshotLoad(budgetMs, requestedSource, force) {
+function startSnapshotLoad(budgetMs, requestedSource, hard) {
   const generation = cacheGeneration;
   let shared;
-  shared = requestSectionsSnapshot(budgetMs, requestedSource).then(
+  const token = hard ? `${Date.now()}-${++refreshSerial}` : '';
+  shared = requestSectionsSnapshot(budgetMs, requestedSource, token).then(
     snapshot => completeSnapshotLoad(shared, snapshot, generation, requestedSource),
     error => failSnapshotLoad(shared, error, generation),
   );
   activeSnapshotLoad = shared;
   activeSnapshotSource = requestedSource;
-  activeSnapshotForce = force;
+  activeSnapshotHard = hard;
   return shared;
 }
 
@@ -261,13 +295,17 @@ function getFreshMemorySnapshot(force, requestedSource = getSectionsDataSource()
 
 export function loadSectionsSnapshot({
   force = false,
+  hard = false,
   budgetMs = SECTION_SNAPSHOT_FOREGROUND_BUDGET_MS,
 } = {}) {
   const requestedSource = getSectionsDataSource();
-  if (activeSnapshotLoad && activeSnapshotSource === requestedSource && (!force || activeSnapshotForce)) return activeSnapshotLoad;
-  const cached = getFreshMemorySnapshot(force, requestedSource);
+  // Both routine and forced network requests already use no-store; only
+  // an explicit hard refresh needs a different in-flight cache identity.
+  if (activeSnapshotLoad && activeSnapshotSource === requestedSource
+      && (!hard || activeSnapshotHard)) return activeSnapshotLoad;
+  const cached = getFreshMemorySnapshot(force || hard, requestedSource);
   if (cached) return Promise.resolve(cached);
-  return startSnapshotLoad(budgetMs, requestedSource, force);
+  return startSnapshotLoad(budgetMs, requestedSource, hard);
 }
 
 export function clearSectionsSnapshotLoadCache() {
@@ -275,7 +313,7 @@ export function clearSectionsSnapshotLoadCache() {
   memorySnapshot = null;
   activeSnapshotLoad = null;
   activeSnapshotSource = null;
-  activeSnapshotForce = false;
+  activeSnapshotHard = false;
 }
 
 export const __sectionsSnapshotLoaderInternalsForTest = {
