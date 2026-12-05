@@ -15,7 +15,7 @@ import { canonicalFundCode, planLegacySavedFunds, MAX_SAVED_FUNDS } from '../../
 import { fundClient } from './fundClient.js';
 import { isSourceClock, validateSourceReceipt } from '../../contracts/sourceReceipt.js';
 import { recordMarketSourceReceipt, recordMarketSourceFailure } from '../health/marketSourceRecorder.js';
-import { normalizeDateToIso, sanitizeAndSortNavHistory } from './fundMath.js';
+import { fundNavDateWindow, normalizeDateToIso, sanitizeAndSortNavHistory } from './fundMath.js';
 
 export const SAVED_FUNDS_STORAGE_KEY = MARKET_LEGACY_STORAGE_KEYS.funds; // 'nw7.market-saved-funds.v1'
 export const FUND_HISTORY_STORAGE_KEY = MARKET_R21_STORAGE_KEYS.selectedFundHistory; // 'nw7.market-fund-history.v1'
@@ -147,6 +147,7 @@ class FundStore {
       savedCodes: savedFunds,
       navByCode: {}, // code -> { status: 'idle'|'loading'|'ready'|'error'|'cooldown', value?: object, error?: string }
       historyCache: historyCache.schemes || {},
+      windowHistoryByCode: {},
       selectedCode: savedFunds[0] || null,
       cooldownUntil: 0,
       storageWarning: null,
@@ -205,6 +206,7 @@ class FundStore {
     this.retainedNav = this.loadRetainedNav(Date.now());
     this.state.navByCode = {};
     this.state.historyCache = {};
+    this.state.windowHistoryByCode = {};
     this.updateSnapshot();
   }
 
@@ -318,7 +320,8 @@ class FundStore {
       ...this.state,
       savedCodes: [...this.state.savedCodes],
       navByCode: { ...this.state.navByCode },
-      historyCache: { ...this.state.historyCache }
+      historyCache: { ...this.state.historyCache },
+      windowHistoryByCode: { ...this.state.windowHistoryByCode }
     });
     for (const listener of this.listeners) {
       listener();
@@ -518,7 +521,8 @@ class FundStore {
   }
 
   // Fetch full history series for research & charting
-  async fetchSchemeHistory(code, { force = false, signal } = {}) {
+  async fetchSchemeHistory(code, options = {}) {
+    const { force = false, signal } = typeof options === 'boolean' ? { force: options } : (options || {});
     const canonical = canonicalFundCode(code);
     if (!canonical) throw new Error(`Invalid scheme code: ${code}`);
 
@@ -555,6 +559,60 @@ class FundStore {
     this.updateSnapshot();
 
     return history;
+  }
+
+  /**
+   * Queries the bounded 14-day dated window on MFapi and updates latest known NAV
+   * without clobbering multi-year full history already cached in historyCache.
+   */
+  async fetchSchemeWindowHistory(code, { days = 14, force = true, signal } = {}) {
+    const canonical = canonicalFundCode(code);
+    if (!canonical) throw new Error(`Invalid scheme code: ${code}`);
+
+    const now = Date.now();
+    const range = fundNavDateWindow(now, days);
+    const existingWindow = this.state.windowHistoryByCode?.[canonical];
+    if (!force && existingWindow?.checkedAt &&
+        existingWindow.windowStart === range.windowStart && existingWindow.windowEnd === range.windowEnd &&
+        now >= existingWindow.checkedAt && now - existingWindow.checkedAt < ONE_DAY_MS) {
+      return existingWindow;
+    }
+
+    const generation = this.cacheGeneration;
+    let result;
+    try {
+      result = await fundClient.fetchWindowHistory(canonical, { days, signal, now });
+    } catch (error) {
+      if (!signal?.aborted && error?.name !== 'AbortError' && generation === this.cacheGeneration) {
+        recordMarketSourceFailure('mfapi', error, now);
+      }
+      throw error;
+    }
+
+    if (signal?.aborted) signal.throwIfAborted();
+    if (generation !== this.cacheGeneration) throw new Error('NAV cache cleared during lookup');
+    recordMarketSourceReceipt(result.receipt);
+
+    const priorNav = this.newestKnownNav(canonical, Date.now());
+    if (!priorNav || result.date > priorNav.date) {
+      // Keep the bounded series separate; only one dated NAV belongs in the
+      // existing latest-NAV cache and its persisted record limit.
+      const latest = { ...result };
+      delete latest.observations;
+      this.retainSuccessfulNav(canonical, latest, Date.now());
+      this.state.navByCode = {
+        ...this.state.navByCode,
+        [canonical]: { status: 'ready', value: latest },
+      };
+    }
+
+    this.state.windowHistoryByCode = {
+      ...this.state.windowHistoryByCode,
+      [canonical]: result,
+    };
+    this.state.revision += 1;
+    this.updateSnapshot();
+    return result;
   }
 
   // Batch loading saved funds with maximum concurrency of 3

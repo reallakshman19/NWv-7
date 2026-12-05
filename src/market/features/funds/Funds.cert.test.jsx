@@ -13,6 +13,7 @@ import {
 } from './index.js';
 import { fundClient } from './fundClient.js';
 import { FundQuickSearch } from '../overview/FundQuickSearch.jsx';
+import { liveFeedsStore } from '../../services/liveFeedsPreference.js';
 
 afterEach(() => {
   cleanup();
@@ -317,7 +318,7 @@ describe('WP-05 Funds Vitest Certification Suite', () => {
       expect(window.URL.createObjectURL).toHaveBeenCalledTimes(2);
     });
 
-    it('renders latest observation in the 14d Window NAV tier using historyCache.observations', async () => {
+    it('does not present an old full-history row as a 14d window observation', async () => {
       fundStore.saveFund('119551');
       vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
         if (String(url).includes('api.mfapi.in/mf/119551')) {
@@ -350,7 +351,133 @@ describe('WP-05 Funds Vitest Certification Suite', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /My Saved Funds/i }));
       fireEvent.click(screen.getByRole('button', { name: /14d Window NAV/i }));
-      expect(screen.getByText(/Latest window observation: ₹45\.5 \(2024-11-21\)\./)).toBeTruthy();
+      expect(screen.queryByText(/Latest window observation/)).toBeNull();
+      expect(screen.getByText(/Fetch 14 calendar days/)).toBeTruthy();
+    });
+
+    it('fetches 14d dated window history on button click, surfaces errors cleanly, and shows window observations', async () => {
+      fundStore.saveFund('122639');
+      const fmtDmy = (ms) => {
+        const d = new Date(ms + 19800000);
+        const dd = String(d.getUTCDate()).padStart(2, '0');
+        const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+        const yyyy = d.getUTCFullYear();
+        return { dmy: `${dd}-${mm}-${yyyy}`, iso: `${yyyy}-${mm}-${dd}` };
+      };
+      const d1 = fmtDmy(Date.now() - 86400000);
+      const d2 = fmtDmy(Date.now() - 2 * 86400000);
+
+      const requestedUrls = [];
+      let failWindow = true;
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+        const href = String(url);
+        requestedUrls.push(href);
+        if (href.includes('startDate=')) {
+          if (failWindow) return { ok: false, status: 500, json: async () => ({}) };
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              status: 'SUCCESS',
+              meta: { scheme_code: 122639, scheme_name: 'Parag Parikh Flexi Cap Fund' },
+              data: [
+                { date: d1.dmy, nav: '88.1234' },
+                { date: d2.dmy, nav: '87.5000' },
+              ],
+            }),
+          };
+        }
+        if (href.endsWith('/latest')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              status: 'SUCCESS',
+              meta: { scheme_code: 122639, scheme_name: 'Parag Parikh Flexi Cap Fund' },
+              data: [{ date: d2.dmy, nav: '86.0000' }],
+            }),
+          };
+        }
+        if (failWindow) return { ok: false, status: 500, json: async () => ({}) };
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            status: 'SUCCESS',
+            meta: { scheme_code: 122639, scheme_name: 'Parag Parikh Flexi Cap Fund' },
+            data: [{ date: d1.dmy, nav: '88.1234' }],
+          }),
+        };
+      });
+
+      render(<FundsPanel initialCode="122639" />);
+      fireEvent.click(screen.getByRole('button', { name: /My Saved Funds/i }));
+      fireEvent.click(screen.getByRole('button', { name: /14d Window NAV/i }));
+
+      fireEvent.click(screen.getByRole('button', { name: /Fetch 14d Window History/i }));
+      await waitFor(() => {
+        expect(screen.getByRole('alert')).toBeTruthy();
+      });
+
+      failWindow = false;
+      fireEvent.click(screen.getByRole('button', { name: /Fetch 14d Window History/i }));
+      await waitFor(() => {
+        expect(screen.getByText(/Loaded 2 NAV point\(s\)/)).toBeTruthy();
+        expect(screen.getByText(new RegExp(`Latest window observation: ₹88\\.1234 \\(${d1.iso}\\)\\.`))).toBeTruthy();
+      });
+      expect(
+        requestedUrls.some((u) => /\/mf\/122639\?startDate=\d{4}-\d{2}-\d{2}&endDate=\d{4}-\d{2}-\d{2}/.test(u))
+      ).toBe(true);
+    });
+
+    it('qualifies Plenitude Live Fund tiers without qualification blocking when Live Feeds is enabled', async () => {
+      liveFeedsStore.setEnabled(true);
+      try {
+        fundStore.saveFund('122639');
+        vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+          const href = String(url);
+          if (href.endsWith('/latest')) {
+            return {
+              ok: true,
+              status: 200,
+              json: async () => ({
+                meta: { scheme_code: 122639, scheme_name: 'Parag Parikh Flexi Cap Fund' },
+                data: [{ date: '22-11-2024', nav: '88.1234' }],
+              }),
+            };
+          }
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              meta: {
+                scheme_code: 122639,
+                scheme_name: 'Parag Parikh Flexi Cap Fund',
+                fund_house: 'PPFAS Mutual Fund',
+                scheme_category: 'Flexi Cap Fund',
+              },
+              data: [
+                { date: '22-11-2024', nav: '88.1234' },
+                { date: '21-11-2024', nav: '87.5000' },
+              ],
+            }),
+          };
+        });
+
+        render(<FundsPanel initialCode="122639" />);
+        fireEvent.click(screen.getByRole('button', { name: /My Saved Funds/i }));
+        fireEvent.click(screen.getByRole('button', { name: /Plenitude Fund/i }));
+
+        await waitFor(() => {
+          expect(screen.queryByText(/blocked by NWv7 source qualification/i)).toBeNull();
+          const iframe = document.querySelector('iframe[src*="plenitude.co.in/embed/fund"]');
+          expect(iframe).toBeTruthy();
+          expect(iframe.getAttribute('src')).toContain('code=122639');
+        });
+      } finally {
+        liveFeedsStore.setEnabled(false);
+        liveFeedsStore.resetForTest();
+      }
     });
 
     it('rejects hanging fundClient.searchFunds requests with TimeoutError', async () => {

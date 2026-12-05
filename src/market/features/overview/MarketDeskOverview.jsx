@@ -16,8 +16,8 @@ import { MarketSessionHeader } from './MarketSessionHeader.jsx';
 import { OverviewSlotErrorBoundary } from './OverviewSlotErrorBoundary.jsx';
 import { useWatchlist, WatchlistSummary } from '../equity/index.js';
 import { usePortfolioStore } from '../portfolio/portfolioStore.js';
+import { describePortfolioValuation } from '../portfolio/portfolioValuation.js';
 import { isDemoSamplePortfolio } from '../portfolio/demoSamplePortfolio.js';
-import { replayPortfolio } from '../portfolio/portfolioAccounting.js';
 import { useFundStore } from '../funds/fundStore.js';
 import { useMacroStore } from '../macro/macroStore.js';
 import { evaluateFxObservation, canConvertFxRate } from '../macro/fxFreshness.js';
@@ -321,8 +321,7 @@ export function MarketDeskOverview({
   const portfolio = useMemo(() => {
     const portfolios = portfolioState?.portfolios || [];
     const active = portfolios.find((p) => p.id === portfolioState?.activePortfolioId) || portfolios[0];
-    if (isDemoSamplePortfolio(active)) return { isDemo: true };
-    return active ? replayPortfolio(active.transactions || [], active.manualPriceMarks || {}) : replayPortfolio([], {});
+    return { ...describePortfolioValuation(active?.transactions || [], active?.manualPriceMarks || {}), demo: isDemoSamplePortfolio(active) };
   }, [portfolioState]);
   const fx = macroState.ratesByPair['OMR/INR']?.value || null;
   const fxState = evaluateFxObservation(fx?.date);
@@ -330,10 +329,9 @@ export function MarketDeskOverview({
   const recentReceipts = health.receiptsSummary?.totalRetained || 0;
   const datedSources = Object.values(health.sourceStates || {})
     .filter(item => item.providerAsOf);
-  const holdingsStatus = portfolio?.isDemo ? 'Demo ledger selected' : portfolio?.valuationStatus === 'COMPLETE'
-    ? 'Complete manual marks'
-    : portfolio?.valuationStatus === 'PARTIAL'
-      ? 'Marks needed for valuation' : 'Local trade ledger';
+  const holdingsStatus = portfolio.demo ? 'Sample holdings (not personal)'
+    : portfolio.status === 'HISTORICAL' ? `Historical manual marks · ${portfolio.date}`
+    : portfolio.status === 'EMPTY' ? 'Local trade ledger' : portfolio.note;
 
   return (
     <div className="market-desk-r3c" data-testid="market-desk-r3c">
@@ -469,7 +467,7 @@ export function MarketDeskOverview({
         <div className="md3-metrics" aria-label="Your market desk metrics">
           <Metric label="Watchlist" value={String(savedSymbols.length) + ' / 12'}
             detail="Saved equities" destination="equity" onNavigate={marketNav} />
-          <Metric label="Portfolio" value={portfolio?.isDemo ? 'Demo' : String(portfolio?.activeHoldingsCount || 0)}
+          <Metric label="Portfolio" value={String(portfolio?.activeHoldingsCount || 0)}
             detail={holdingsStatus} destination="portfolio" onNavigate={marketNav} />
           <Metric label="Funds" value={String(fundState.savedCodes?.length || 0)}
             detail="Saved schemes" destination="funds" onNavigate={marketNav} />
