@@ -95,3 +95,17 @@ export function describePortfolioValuation(transactions = [], marks = {}, asOfDa
     historicalValue: status === 'HISTORICAL' ? ledger.totalCurrentValue : null,
   };
 }
+
+/**
+ * A read-only close-of-day replay of the saved ledger. There is no quote
+ * history here: a holding gets a value only from an exact-date manual mark.
+ */
+export function replayPortfolioAsOf(transactions = [], marks = {}, day, today = portfolioMarketDay()) {
+  if (!isSourceClock(day, 'day') || !isSourceClock(today, 'day') || day > today) return null;
+  if (transactions.some(tx => !isSourceClock(tx?.date, 'day'))) {
+    return { status: 'INVALID_LEDGER', positions: [], totalCurrentValue: null, note: COVERAGE_LABELS.INVALID_LEDGER };
+  }
+  const datedTransactions = transactions.filter(tx => tx.date <= day);
+  const datedMarks = Object.fromEntries(Object.entries(marks).filter(([, mark]) => mark?.asOfDate === day));
+  return describePortfolioValuation(datedTransactions, datedMarks, day);
+}

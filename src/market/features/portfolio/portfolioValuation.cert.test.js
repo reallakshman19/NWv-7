@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describePortfolioValuation, portfolioMarketDay } from './portfolioValuation.js';
+import { describePortfolioValuation, portfolioMarketDay, replayPortfolioAsOf } from './portfolioValuation.js';
 import { buildPortfolioCashFlows } from './portfolioCashFlows.js';
 
 const buy = (instrumentKey = 'NSE:INFY', date = '2026-11-25') =>
@@ -66,5 +66,32 @@ describe('Portfolio dated valuation', () => {
     expect(value([], {})).toMatchObject({ status: 'EMPTY', totalCurrentValue: null });
     expect(value([buy(), { ...buy(), date: day, type: 'SELL' }], {})).toMatchObject({ status: 'LIQUIDATED', totalCurrentValue: 0 });
     expect(value([buy('NSE:INFY', day)], { 'NSE:INFY': mark(day) })).toMatchObject({ status: 'DATED', totalCurrentValue: 1200 });
+  });
+});
+
+
+describe('read-only holdings by date', () => {
+  it('excludes a later trade and uses prices only from the selected day', () => {
+    const txs = Object.freeze([buy(), { ...buy('NSE:INFY', day), type: 'SELL', quantity: 3 }]);
+    const marks = Object.freeze({ 'NSE:INFY': mark('2026-12-03') });
+    const historical = replayPortfolioAsOf(txs, marks, '2026-12-03', day);
+    expect(historical).toMatchObject({ status: 'DATED', totalCurrentValue: 1200, transactionsCount: 1 });
+    expect(historical.positions[0].currentQty).toBe(10);
+    expect(replayPortfolioAsOf(txs, marks, '2026-12-02', day)).toMatchObject({ status: 'MISSING', totalCurrentValue: null });
+    expect(replayPortfolioAsOf(txs, marks, day, day)).toMatchObject({ status: 'MISSING', totalCurrentValue: null });
+    expect(replayPortfolioAsOf(txs, marks, day, day).positions[0].currentQty).toBe(7);
+  });
+
+  it('does not add together cross-date marks or use missing dates as today', () => {
+    const txs = [buy(), buy('BSE:TCS')];
+    const marks = { 'NSE:INFY': mark(day), 'BSE:TCS': mark('2026-12-03') };
+    const result = replayPortfolioAsOf(txs, marks, day, day);
+    expect(result.status).toBe('MISSING');
+    expect(result.positions.filter(position => position.hasValuation)).toHaveLength(1);
+    expect(result.totalCurrentValue).toBeNull();
+    expect(replayPortfolioAsOf(txs, marks, '2026-12-05', day)).toBeNull();
+    expect(replayPortfolioAsOf(txs, marks, '2026-11-31', day)).toBeNull();
+    expect(replayPortfolioAsOf(txs, marks, '2026-11-01', day).status).toBe('EMPTY');
+    expect(replayPortfolioAsOf([{ ...buy(), date: 'bad date' }], marks, day, day).status).toBe('INVALID_LEDGER');
   });
 });
