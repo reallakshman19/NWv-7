@@ -59,6 +59,7 @@ export function WeatherProvider({ children, lazy = false }) {
 
     const [booted, setBooted] = useState(!lazy);
     const [weatherData, setWeatherData] = useState(null);
+    const [cityForecastState, setCityForecastState] = useState({});
     const [loading, setLoading] = useState(!lazy);
     const [error, setError] = useState(null);
 
@@ -66,7 +67,8 @@ export function WeatherProvider({ children, lazy = false }) {
 
     const loadWeather = useCallback((force = false, { rosterChange = false } = {}) => {
         if (!booted) return;
-        const config = getWeatherDataSettings(getSettings());
+        const currentSettings = getSettings();
+        const config = getWeatherDataSettings(currentSettings);
         const key = JSON.stringify(config);
         const current = inFlightRef.current;
         if (current?.key === key && !current.controller.signal.aborted && (!force || current.force)) {
@@ -84,6 +86,7 @@ export function WeatherProvider({ children, lazy = false }) {
             inFlightRef.current = null;
             freshnessRef.current = { key: null, time: 0 };
             setLoading(false);
+            setCityForecastState({});
             return Promise.resolve({ ok: true, skipped: true });
         }
 
@@ -93,17 +96,23 @@ export function WeatherProvider({ children, lazy = false }) {
         const isCurrent = () => inFlightRef.current === request && !signal.aborted;
         const previousData = dataRef.current;
         const data = Object.fromEntries(config.cities.map(city => [city, previousData?.[city] ?? null]));
+        const lastSelected = resolveRegistryKey(currentSettings?.weather?.activeCity);
+        const roster = config.cities.includes(lastSelected)
+            ? [lastSelected, ...config.cities.filter(city => city !== lastSelected)] : config.cities;
+        const cityStates = Object.fromEntries(config.cities.map(city => [city, 'checking']));
         let successCount = 0;
         let unavailableCount = 0;
         let freshCount = 0;
         inFlightRef.current = request;
         setLoading(true);
+        setCityForecastState({ ...cityStates });
 
         const publish = () => {
             if (!isCurrent()) return;
             const next = { ...data };
             dataRef.current = next;
             setWeatherData(next);
+            setCityForecastState({ ...cityStates });
         };
 
         const fetchCity = async city => {
@@ -127,16 +136,21 @@ export function WeatherProvider({ children, lazy = false }) {
 
             if (!isCurrent()) return;
             data[city] = result;
-            if (hasUsableWeatherCity(result)) successCount += 1;
-            else unavailableCount += 1;
+            if (hasUsableWeatherCity(result)) {
+                successCount += 1;
+                cityStates[city] = result.isStale || ['cache','stale-cache'].includes(result.sourceMode) ? 'retained' : 'available';
+            } else {
+                unavailableCount += 1;
+                cityStates[city] = 'unavailable';
+            }
             // An unrelated slow city must not hold back the selected forecast.
             publish();
         };
 
         request.promise = (async () => {
             try {
-                for (let offset = 0; offset < config.cities.length; offset += 3) {
-                    await Promise.all(config.cities.slice(offset, offset + 3).map(fetchCity));
+                for (let offset = 0; offset < roster.length; offset += 3) {
+                    await Promise.all(roster.slice(offset, offset + 3).map(fetchCity));
                     if (!isCurrent()) return { ok: false, superseded: true };
                 }
                 freshnessRef.current = { key, time: Date.now() };
@@ -187,7 +201,7 @@ export function WeatherProvider({ children, lazy = false }) {
     }, [booted, loadWeather]);
 
     return (
-        <WeatherContext.Provider value={{ weatherData, loading, error, refreshWeather: loadWeather, ensureBoot, booted, activeCity, setActiveCity }}>
+        <WeatherContext.Provider value={{ weatherData, cityForecastState, loading, error, refreshWeather: loadWeather, ensureBoot, booted, activeCity, setActiveCity }}>
             {children}
         </WeatherContext.Provider>
     );

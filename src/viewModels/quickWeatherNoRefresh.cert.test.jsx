@@ -171,4 +171,22 @@ describe('Quick Weather refresh isolation', () => {
     expect(screen.getByTestId('weather-loading').textContent).toBe('false');
     expect(events).toHaveLength(4);
   });
+  it('settles the selected outage while another forecast is still pending and never refreshes on selection', async () => {
+    const slow = deferred();
+    mocks.forecast.mockImplementation(city => city === 'chennai' ? Promise.reject(Error('offline'))
+      : city === 'trichy' ? slow.promise : Promise.resolve(forecastFor(city,25)));
+    render(<Shell />);
+    expect(await screen.findByText(/No forecast for selected city/)).toBeTruthy();
+    const forecast = screen.getByRole('navigation', { name: 'Weather cities' });
+    fireEvent.click(within(forecast).getByRole('button', { name: /Trichy/ }));
+    expect(screen.getByText('Loading forecast…')).toBeTruthy();
+    fireEvent.click(within(forecast).getByRole('button', { name: /Muscat/ }));
+    expect(screen.getByText('25°C')).toBeTruthy();
+    await act(async () => { slow.resolve(forecastFor('trichy',33)); });
+    expect(screen.getByText('25°C')).toBeTruthy();
+    expect(screen.queryByText('33°C')).toBeNull();
+    expect(mocks.forecast).toHaveBeenCalledTimes(3);
+    expect(mocks.news).toHaveBeenCalledTimes(1);
+  });
+
 });
