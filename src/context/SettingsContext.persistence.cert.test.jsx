@@ -39,3 +39,22 @@ it('syncs a selection from another tab without invalidating news, but still inva
     act(() => result.current.updateSettings({ ...next, customSortTopStories: !next.customSortTopStories }));
     expect(result.current.settingsVersion).toBe(previousVersion + 1);
 });
+
+it('does not mistake a city switch following topic/read writes for a feed settings change', () => {
+    const defaults = getSettings();
+    expect(saveSettings({ ...defaults, weather: { ...defaults.weather, activeCity: 'chennai' } })).toBe(true);
+    const { result } = renderHook(() => useSettings(), { wrapper: SettingsProvider });
+    const previousVersion = result.current.settingsVersion;
+    const withFollowing = {
+        ...getSettings(),
+        followedTopics: [{ id: 'tcs', query: 'TCS' }],
+        readingHistory: [{ id: 'article', title: 'Article' }],
+    };
+    expect(saveSettings(withFollowing)).toBe(true);
+    act(() => result.current.updateSettings({ ...getSettings(), weather: { ...getSettings().weather, activeCity: 'muscat' } }));
+    expect(result.current.settings.weather.activeCity).toBe('muscat');
+    expect(result.current.settings.followedTopics).toEqual(withFollowing.followedTopics);
+    expect(result.current.settingsVersion).toBe(previousVersion);
+    act(() => result.current.updateSettings({ ...getSettings(), customSortTopStories: !getSettings().customSortTopStories }));
+    expect(result.current.settingsVersion).toBe(previousVersion + 1);
+});

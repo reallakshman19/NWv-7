@@ -10,22 +10,24 @@ function canUseRemoteSettingsSync() {
     return getRuntimeCapabilities().allowRemoteSettingsSync;
 }
 
-// Selection is a UI preference over already configured forecast data. Do
-// not invalidate the global Sections feed for a city-only write, including
-// the storage event seen by another open tab.
-function withoutSelectedWeatherCity(settings) {
+// Preferences and local interaction state that do not change the global
+// dataset inputs. Following and reading-history writes can land directly in
+// local storage between two SettingsContext snapshots.
+function globalDatasetSettings(settings) {
     const dataSettings = { ...settings, weather: { ...settings.weather } };
     delete dataSettings.lastUpdated;
     delete dataSettings.weather.activeCity;
+    delete dataSettings.followedTopics;
+    delete dataSettings.readingHistory;
+    delete dataSettings.topicNotifications;
     return JSON.stringify(dataSettings);
 }
 
 function projectSavedSettings(previous, settings) {
-    const cityOnly = previous.settings.weather?.activeCity !== settings.weather?.activeCity &&
-        withoutSelectedWeatherCity(previous.settings) === withoutSelectedWeatherCity(settings);
+    const datasetsChanged = globalDatasetSettings(previous.settings) !== globalDatasetSettings(settings);
     return {
         settings,
-        settingsVersion: previous.settingsVersion + (cityOnly ? 0 : 1),
+        settingsVersion: previous.settingsVersion + (datasetsChanged ? 1 : 0),
     };
 }
 

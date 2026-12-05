@@ -48,54 +48,17 @@ pass(
   'followingDataset must emit datasetId following'
 );
 
-pass(vm.includes("useDataset('following')"), 'Following ViewModel must use following dataset');
-pass(vm.includes('useTopics'), 'Following ViewModel must own TopicContext access for actions/messages/fallback');
-pass(vm.includes('getTopicStats'), 'Following ViewModel must own topic stats');
-pass(vm.includes('sortFollowedTopics'), 'Following ViewModel must own topic sorting');
-pass(vm.includes('makeSuggestionTopic'), 'Following ViewModel must own suggestion payload creation');
-pass(vm.includes('handleSuggestionClick'), 'Following ViewModel must expose suggestion handler');
-
-pass(vm.includes('getProjectedFollowingData'), 'Following ViewModel must project dataset data first');
-pass(vm.includes('datasetFollowedTopics.length > 0'), 'Following ViewModel must prefer dataset followed topics');
-pass(vm.includes('Object.keys(datasetTopicNews).length > 0'), 'Following ViewModel must prefer dataset topic news');
-pass(vm.includes('normalizeSuggestions'), 'Following ViewModel must normalize suggestions');
-pass(vm.includes('getRefreshFailure'), 'Following ViewModel must detect fulfilled failed refresh envelopes');
-pass(vm.includes('result.value.ok === false'), 'Following ViewModel must inspect fulfilled failed envelope ok flag');
-pass(vm.includes('following.view_model.projected_data'), 'Following boundary envelope must report projected data diagnostics');
-
-pass(vm.includes('Promise.allSettled'), 'Following ViewModel refresh must isolate dataset/context failures');
-pass(vm.includes('refreshTopics(shouldNotify)'), 'Following ViewModel must call TopicContext refresh');
-pass(vm.includes('reloadDataset(true)'), 'Following ViewModel must call dataset reload');
-
+pass(!vm.includes('useDataset'), 'Following must not start a second lookup');
+pass(vm.includes('useTopics()'), 'Following view model must read the canonical topic projection');
+pass(vm.includes('refresh: topics.refreshTopics'), 'Following refresh must use the same topic owner');
+pass(!followingDataset.includes('fetchAllTopicsNews'), 'Following diagnostic adapter must be read-only');
 pass(page.includes('useFollowingTabViewModel'), 'FollowingPage must use Following ViewModel');
 pass(page.includes('DataStateBoundary'), 'FollowingPage must use DataStateBoundary');
 pass(page.includes('treatEmptyAsReady={true}'), 'FollowingPage must treat empty following state as valid ready UI');
-pass(
-  page.includes('key={`${suggestion.query || suggestion.word}-${index}`}'),
-  'FollowingPage must use robust suggestion key'
-);
-
-[
-  "from '../context/TopicContext",
-  'useTopics',
-  'function getTopicStats',
-  'refreshTopics(false)',
-  'refreshTopics(true)',
-  'sortedTopics = useMemo',
-].forEach(token => {
-  pass(!page.includes(token), `FollowingPage must not contain ${token}`);
-});
-
-[
-  'TopicSearch',
-  'TopicCard',
-  'Personal topic desk',
-  'Suggested for you',
-  'Your Topics',
-  'No topics followed yet',
-].forEach(token => {
+pass(!page.includes("from '../context/TopicContext"), 'FollowingPage must not import TopicContext directly');
+for (const token of ['TopicSearch', 'FollowingStories', 'Your Topics', 'No topics followed yet', 'Unread only', 'Starter topics']) {
   pass(page.includes(token), `FollowingPage lost UI token: ${token}`);
-});
+}
 
 // Note: Insight and Main tab view models were added in later releases (5G, expected)
 

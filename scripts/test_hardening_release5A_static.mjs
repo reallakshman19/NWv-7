@@ -98,7 +98,7 @@ pass(planner.includes('plannerDataset.sync_attempted'), 'plannerDataset must dia
 
 const following = read('src/data/datasets/followingDataset.js');
 pass(following.includes('followingDataset.empty'), 'followingDataset must handle empty following list explicitly');
-pass(following.includes('freshness: ENVELOPE_FRESHNESS.EMPTY'), 'following empty state must be freshness empty');
+pass(following.includes('ENVELOPE_FRESHNESS.EMPTY'), 'following empty state must be freshness empty');
 
 const insight = read('src/data/datasets/insightDataset.js');
 pass(insight.includes('Expensive dataset'), 'insightDataset must document expensive load behavior');

@@ -96,24 +96,16 @@ describe('fetchTopicNews envelope behavior', () => {
     expect(fetchAndParseFeed).not.toHaveBeenCalled();
   });
 
-  it('falls back to default settings if getSettings returns null', async () => {
-    getSettings.mockReturnValue(null);
+  it('uses the configured per-topic time window instead of the global freshness cutoff', async () => {
+    const day = 86_400_000;
     fetchAndParseFeed.mockResolvedValue([
-      {
-        id: 'a1',
-        title: 'Story',
-        publishedAt: Date.now(),
-      },
+      { id: 'a1', title: 'Older news', publishedAt: Date.now() - 6 * day },
+      { id: 'a2', title: 'Too old', publishedAt: Date.now() - 8 * day },
     ]);
-
-    const env = await fetchTopicNews({
-      id: 'topic-1',
-      name: 'AI',
-      query: 'AI',
-    });
-
-    expect(env.ok).toBe(true);
-    expect(env.data).toHaveLength(1);
+    const env = await fetchTopicNews({ id: 'topic-1', query: 'AI', options: { timeRange: '7d' } });
+    expect(buildTopicQuery).toHaveBeenCalledWith('AI', { timeRange: '7d' });
+    expect(fetchAndParseFeed).toHaveBeenCalledWith('mock-feed-url', 'following', expect.objectContaining({ acceptEmpty: true }));
+    expect(env.data.map(item => item.id)).toEqual(['a1']);
   });
 
   it('fetchAllTopicsNews uses allSettled-compatible behavior and preserves failed envelopes', async () => {

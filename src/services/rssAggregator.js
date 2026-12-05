@@ -865,10 +865,10 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
 
 /* ---------- Core Logic ---------- */
 
-export async function fetchAndParseFeed(feedUrl, section) {
+export async function fetchAndParseFeed(feedUrl, section, options) {
     // Delegate to ProxyManager for rotation and failover
     // ProxyManager returns { title: string, items: Array<RawItem> }
-    const { title: feedTitle, items } = await proxyManager.fetchViaProxy(feedUrl);
+    const { title: feedTitle, items } = await proxyManager.fetchViaProxy(feedUrl, options);
 
     // Normalize items to internal application structure
     // This includes scoring, sentiment analysis (if applicable), and cleaning

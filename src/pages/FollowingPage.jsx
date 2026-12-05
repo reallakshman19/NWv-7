@@ -1,157 +1,102 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import DataStateBoundary from '../components/DataStateBoundary.jsx';
-import { TopicCard } from '../components/TopicCard.jsx';
 import { TopicSearch } from '../components/TopicSearch.jsx';
+import { FollowingStories, TopicLookup } from '../components/FollowingStories.jsx';
 import { useFollowingTabViewModel } from '../viewModels/useFollowingTabViewModel.js';
+import { followingWindowLabel } from '../services/followingDesk.js';
 import './FollowingPage.css';
 
 export default function FollowingPage() {
-    const {
-        envelope,
-        sortedTopics,
-        loading,
-        suggestions,
-        topicMessage,
-        addTopic,
-        removeTopic,
-        clearTopicMessage,
-        handleSuggestionClick,
-        getArticlesForTopic,
-        getArticleCountForTopic,
-        hasTopics,
-        stats,
-        refresh,
-        error,
-    } = useFollowingTabViewModel();
-
-    const handleRefresh = () => refresh(false);
+    const vm = useFollowingTabViewModel();
+    const [selected, setSelected] = useState(null);
+    const [unreadOnly, setUnreadOnly] = useState(false);
+    const active = vm.followedTopics.find(topic => topic.id === selected);
+    const matching = vm.updates.filter(article => !active || article.topicIds.includes(active.id));
+    const stories = unreadOnly ? matching.filter(article => !vm.isRead(article)) : matching;
 
     return (
         <div className="following-page following-page--pro">
             <header className="following-page__hero">
                 <div>
                     <div className="following-page__eyebrow">Personal topic desk</div>
-                    <h1>📌 Following</h1>
-                    <p>
-                        Track recurring topics, companies, people, cities, and story lines from one focused desk.
-                    </p>
+                    <h1>Following</h1>
+                    <p>See what’s new across your topics, without repeat headlines.</p>
                 </div>
-
-                <button
-                    type="button"
-                    className="following-page__refresh"
-                    onClick={handleRefresh}
-                    disabled={loading}
-                >
-                    {loading ? 'Refreshing…' : 'Refresh topics'}
+                <button type="button" className="following-page__refresh" onClick={vm.refresh} disabled={vm.newsLoading}>
+                    {vm.newsLoading ? 'Checking your news…' : 'Refresh updates'}
                 </button>
             </header>
-
             <main className="following-page__content following-page__content--pro">
-                <section className="following-page__rail">
-                    <TopicSearch onAddTopic={addTopic} />
-
-                    {topicMessage && (
-                        <div className="following-page__message">
-                            <span>{topicMessage}</span>
-                            <button type="button" onClick={clearTopicMessage} aria-label="Dismiss topic message">×</button>
-                        </div>
-                    )}
-
-                    {suggestions.length > 0 && (
-                        <div className="following-page__suggestions-section">
-                            <h4>Suggested for you</h4>
+                <section className="following-page__desk">
+                    <DataStateBoundary envelope={vm.envelope} loading={false} label="Following" treatEmptyAsReady={true}>
+                        {() => <>
+                            <h2>Updates</h2>
+                            {vm.followedTopics.length > 0 && (
+                                <div className="following-topic-controls">
+                                    <label>Topic
+                                        <select value={active?.id || ''} onChange={event => setSelected(event.target.value || null)}>
+                                            <option value="">All topics</option>
+                                            {vm.followedTopics.map(topic => <option key={topic.id} value={topic.id}>{topic.name}</option>)}
+                                        </select>
+                                    </label>
+                                    <label><input type="checkbox" checked={unreadOnly} onChange={event => setUnreadOnly(event.target.checked)} /> Unread only</label>
+                                </div>
+                            )}
+                            {stories.length > 0 ?
+                                <FollowingStories articles={stories} topics={vm.followedTopics} isRead={vm.isRead} onRead={vm.addToHistory} />
+                                : <div className="following-page__empty">
+                                    <h3>{!vm.followedTopics.length ? 'No topics followed yet' :
+                                        vm.newsLoading ? 'Checking your news' :
+                                            matching.length ? 'You’re caught up' : 'No current matches'}</h3>
+                                    <p>{!vm.followedTopics.length ? 'Follow a topic to start seeing related news here.' :
+                                        matching.length ? 'Turn off Unread only to see earlier updates.' :
+                                            vm.newsError ? 'Your news sources could not refresh. Try again or search more sources for a topic.' :
+                                                'No articles in your news match this topic window yet. You can search more sources from a topic below.'}</p>
+                                </div>}
+                        </>}
+                    </DataStateBoundary>
+                </section>
+                <aside className="following-page__rail" aria-label="Manage followed topics">
+                    <h2>Your Topics</h2>
+                    <TopicSearch onAddTopic={vm.addTopic} previewTopic={vm.previewTopic} />
+                    {vm.topicMessage && <div className="following-page__message" role="status">
+                        <span>{vm.topicMessage}</span>
+                        <button type="button" onClick={vm.clearTopicMessage} aria-label="Dismiss topic message">×</button>
+                    </div>}
+                    {vm.followedTopics.length > 0 && <p className="following-topic-note">
+                        Your news is matched locally. Search more sources sends the query and its edition to external news providers.
+                    </p>}
+                    <ul className="following-topic-list">
+                        {vm.followedTopics.map(topic => (
+                            <li key={topic.id}>
+                                <div className="following-topic-item">
+                                    <Link to={`/following/${topic.id}`}>{topic.name}</Link>
+                                    <small>Last {followingWindowLabel(topic.options?.timeRange)}</small>
+                                    <button type="button" className="following-topic-remove"
+                                        aria-label={`Unfollow ${topic.name}`} onClick={() => vm.removeTopic(topic.id)}>
+                                        Unfollow
+                                    </button>
+                                </div>
+                                <TopicLookup topic={topic} status={vm.remoteState[topic.id]} onLookup={vm.refreshTopic}
+                                    count={vm.topicNews[topic.id]?.length || 0} />
+                            </li>
+                        ))}
+                    </ul>
+                    {vm.suggestions.length > 0 && (
+                        <section className="following-page__suggestions-section">
+                            <h3>Starter topics</h3>
                             <div className="following-page__suggestions">
-                                {suggestions.map((suggestion, index) => (
-                                    <button
-                                        key={`${suggestion.query || suggestion.word}-${index}`}
-                                        className="suggestion-chip"
-                                        onClick={() => handleSuggestionClick(suggestion.word)}
-                                    >
-                                        + {suggestion.word}
+                                {vm.suggestions.map(suggestion => (
+                                    <button type="button" key={suggestion.query} className="suggestion-chip"
+                                        onClick={() => vm.handleSuggestionClick(suggestion)}>
+                                        + {suggestion.name}
                                     </button>
                                 ))}
                             </div>
-                        </div>
+                        </section>
                     )}
-                </section>
-
-                <section className="following-page__desk">
-                    <DataStateBoundary
-                        envelope={envelope}
-                        loading={loading}
-                        error={error}
-                        onRetry={handleRefresh}
-                        label="Following"
-                        emptyTitle="No topics followed yet"
-                        emptyMessage="Search and follow a topic to build your personal news desk."
-                        errorTitle="Following unavailable"
-                        errorMessage={error || 'Unable to load followed topics.'}
-                        allowDegraded={true}
-                        treatEmptyAsReady={true}
-                        showMeta={true}
-                        showBanner={true}
-                    >
-                        {() => (
-                            <>
-                                <div className="following-page__stats">
-                                    <div className="following-page__stat">
-                                        <span>📌 Topics</span>
-                                        <strong>{stats.topicCount}</strong>
-                                    </div>
-                                    <div className="following-page__stat">
-                                        <span>📰 Articles</span>
-                                        <strong>{stats.articleCount}</strong>
-                                    </div>
-                                    <div className="following-page__stat">
-                                        <span>⚡ Active</span>
-                                        <strong>{stats.activeCount}</strong>
-                                    </div>
-                                    <div className="following-page__stat">
-                                        <span>✨ New</span>
-                                        <strong>{stats.newCount}</strong>
-                                    </div>
-                                </div>
-
-                                {loading && (
-                                    <div className="following-page__loading">
-                                        Loading topic updates...
-                                    </div>
-                                )}
-
-                                {hasTopics ? (
-                                    <div className="following-page__topics">
-                                        <div className="following-page__section-row">
-                                            <div>
-                                                <div className="following-page__eyebrow">Watchlist</div>
-                                                <h2 className="following-page__section-title">Your Topics</h2>
-                                            </div>
-                                            <span>{sortedTopics.length} followed</span>
-                                        </div>
-
-                                        <div className="following-page__topic-grid">
-                                            {sortedTopics.map(topic => (
-                                                <TopicCard
-                                                    key={topic.id}
-                                                    topic={topic}
-                                                    articleCount={getArticleCountForTopic(topic.id)}
-                                                    articles={getArticlesForTopic(topic.id)}
-                                                    onRemove={removeTopic}
-                                                />
-                                            ))}
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <div className="following-page__empty">
-                                        <div className="following-page__empty-icon">📌</div>
-                                        <h2>No topics followed yet</h2>
-                                        <p>Search above and follow a topic to build your personal news desk.</p>
-                                    </div>
-                                )}
-                            </>
-                        )}
-                    </DataStateBoundary>
-                </section>
+                </aside>
             </main>
         </div>
     );

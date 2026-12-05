@@ -1,73 +1,40 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useState, useEffect, useContext, useRef } from 'react';
-import {
-    getSettings,
-    addFollowedTopic,
-    removeFollowedTopic,
-    addReadArticle,
-    getSuggestedTopics
-} from '../utils/storage.js';
-import { fetchAllTopicsNews } from '../services/topicService.js';
+import React, { createContext, useState, useEffect, useContext, useRef, useMemo, useCallback } from 'react';
+import { getSettings, addFollowedTopic, removeFollowedTopic, addReadArticle, isArticleRead } from '../utils/storage.js';
+import { fetchTopicNews } from '../services/topicService.js';
 import { sendNotification } from '../utils/notifications.js';
+import { useNews } from './NewsContext.jsx';
+import { withTimeout } from '../utils/withTimeout.js';
+import { inferTopicCountryEdition } from '../utils/topicCountryInference.js';
+import {
+    followingText, topicSignature, normalizeFollowingFeed, projectFollowing,
+    readFollowingCache, writeFollowingCache, FOLLOWING_STARTERS
+} from '../services/followingDesk.js';
 
-const TopicContext = createContext();
+const TopicContext = createContext(null);
+const EMPTY_NEWS = Object.freeze({});
 
-function canonicalTopicText(value) {
-    return String(value || '')
-        .trim()
-        .toLowerCase()
-        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-        .replace(/\s+/g, ' ');
+function currentTopics() {
+    const topics = getSettings().followedTopics;
+    return Array.isArray(topics) ? topics.filter(topic => topic?.id && (topic.query || topic.name)) : [];
 }
 
 function getTopicKey(topic) {
-    return canonicalTopicText(topic?.query || topic?.name);
+    return followingText(topic?.query || topic?.name);
 }
-
-function isDuplicateTopic(existingTopics, topic) {
-    const nextKey = getTopicKey(topic);
-    if (!nextKey) return false;
-
-    return existingTopics.some(existing => getTopicKey(existing) === nextKey);
+function isDuplicateTopic(existing, topic) {
+    return existing.some(item => getTopicKey(item) === getTopicKey(topic));
 }
-
 function normalizeTopic(topic) {
-    const name = String(topic?.name || topic?.query || '').trim();
-    const query = String(topic?.query || topic?.name || '').trim();
-
+    const query = String(topic?.query || topic?.name || '').trim().slice(0, 140);
+    const name = String(topic?.name || query).trim().slice(0, 100);
     return {
-        ...topic,
-        name,
-        query,
-        icon: topic?.icon || '📰',
-        options: {
-            country: 'IN',
-            lang: 'en',
-            timeRange: '30d',
-            ...(topic?.options || {})
-        }
+        name, query, icon: topic?.icon || '📰',
+        options: { ...inferTopicCountryEdition(query), timeRange: '7d', ...(topic?.options || {}) },
     };
 }
-
-function unwrapTopicEnvelope(value, previousArticles = []) {
-    if (Array.isArray(value)) {
-        return {
-            articles: value,
-            error: null,
-        };
-    }
-
-    if (value && value.ok === true && Array.isArray(value.data)) {
-        return {
-            articles: value.data,
-            error: null,
-        };
-    }
-
-    return {
-        articles: previousArticles,
-        error: value?.error || 'Topic refresh failed',
-    };
+function localStore() {
+    try { return window.localStorage; } catch { return null; }
 }
 
 export function getTopicUpdateSummary({ newNews, oldNews = {}, followedTopics = [] }) {
@@ -78,7 +45,9 @@ export function getTopicUpdateSummary({ newNews, oldNews = {}, followedTopics = 
         const oldArticles = oldNews[topicId] || [];
 
         if (articles.length > 0 && oldArticles.length > 0) {
-            if (articles[0].id !== oldArticles[0].id) {
+            const unseen = articles[0].url ? !oldArticles.some(item => item.url === articles[0].url) : articles[0].id !== oldArticles[0].id;
+            const newer = !(articles[0].publishedAt && oldArticles[0].publishedAt) || articles[0].publishedAt > oldArticles[0].publishedAt;
+            if (unseen && newer) {
                 newCount++;
                 const topic = followedTopics.find(t => t.id === topicId);
                 if (topic) topicName = topic.name;
@@ -110,185 +79,199 @@ export function notifyTopicUpdates({
 }
 
 export function TopicProvider({ children }) {
-    const [followedTopics, setFollowedTopics] = useState([]);
-    const [topicNews, setTopicNews] = useState({});
-    const topicNewsRef = useRef({});
-    const [loading, setLoading] = useState(false);
-    const [suggestions, setSuggestions] = useState([]);
+    const news = useNews();
+    const [followedTopics, setFollowedTopics] = useState(currentTopics);
+    const [retained, setRetained] = useState(() => readFollowingCache(localStore(), currentTopics()));
+    const [remoteState, setRemoteState] = useState({});
     const [topicMessage, setTopicMessage] = useState('');
+    const [clock, setClock] = useState(Date.now);
+    const [, updateReadRevision] = useState(0);
+    const topicsRef = useRef(followedTopics);
+    const requests = useRef(new Map());
+    const requestLifetime = useRef(null);
 
-    useEffect(() => {
-        topicNewsRef.current = topicNews;
-    }, [topicNews]);
+    const projection = useMemo(() => projectFollowing(
+        followedTopics, news?.newsData || EMPTY_NEWS, retained, Math.max(clock, news?.lastFetch || 0)
+    ), [followedTopics, news?.newsData, news?.lastFetch, retained, clock]);
 
-    useEffect(() => {
-        const settings = getSettings();
-        setFollowedTopics(settings.followedTopics || []);
-        refreshSuggestions();
+    const syncTopics = useCallback(() => {
+        const topics = currentTopics();
+        topicsRef.current = topics;
+        setFollowedTopics(topics);
     }, []);
 
     useEffect(() => {
-        if (followedTopics.length === 0) return;
-
-        refreshTopics(false);
-
-        const interval = setInterval(() => {
-            console.log('[TopicContext] Auto-refreshing topics...');
-            refreshTopics(true);
-        }, 15 * 60 * 1000);
-
-        return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [followedTopics.length]);
-
-    const refreshTopics = async (shouldNotify = false) => {
-        if (followedTopics.length === 0) return;
-
-        if (!shouldNotify) setLoading(true);
-
-        try {
-            const newsByTopic = await fetchAllTopicsNews(followedTopics);
-
-            let hasFailure = false;
-            let notificationPayload = null;
-
-            setTopicNews(prevTopicNews => {
-                const nextTopicNews = { ...prevTopicNews };
-
-                followedTopics.forEach(topic => {
-                    const previousArticles = prevTopicNews[topic.id] || [];
-                    const value = newsByTopic[topic.id];
-                    const { articles, error } = unwrapTopicEnvelope(value, previousArticles);
-
-                    nextTopicNews[topic.id] = articles;
-
-                    if (error) {
-                        hasFailure = true;
-                        console.warn(`[TopicContext] ${topic.name}: ${error}`);
-                    }
-                });
-
-                if (shouldNotify) {
-                    notificationPayload = {
-                        previous: prevTopicNews,
-                        next: nextTopicNews,
-                    };
-                }
-
-                topicNewsRef.current = nextTopicNews;
-                return nextTopicNews;
-            });
-
-            if (shouldNotify && notificationPayload) {
-                checkForUpdates(notificationPayload.next, notificationPayload.previous);
+        const lifetime = {};
+        requestLifetime.current = lifetime;
+        const onStorage = event => {
+            if (event.key === 'dailyEventAI_settings') {
+                syncTopics();
+                updateReadRevision(value => value + 1);
             }
+        };
+        const onFocus = () => {
+            setClock(Date.now());
+            updateReadRevision(value => value + 1);
+        };
+        const interval = setInterval(onFocus, 60_000);
+        const pending = requests.current;
+        window.addEventListener('storage', onStorage);
+        window.addEventListener('focus', onFocus);
+        return () => {
+            if (requestLifetime.current === lifetime) requestLifetime.current = null;
+            for (const request of pending.values()) request.controller.abort();
+            pending.clear();
+            clearInterval(interval);
+            window.removeEventListener('storage', onStorage);
+            window.removeEventListener('focus', onFocus);
+        };
+    }, [syncTopics]);
 
-            setTopicMessage(
-                hasFailure
-                    ? 'Some topic refreshes failed. Showing the last available results.'
-                    : ''
-            );
-        } catch (error) {
-            console.error('[TopicContext] Failed to refresh topics:', error);
-            setTopicMessage('Topic refresh failed. Showing the last available results.');
+    const cachedView = useMemo(() => Object.fromEntries(followedTopics.flatMap(topic => {
+        const articles = projection.topicNews[topic.id];
+        if (!articles?.length) return [];
+        return [[topic.id, { signature: topicSignature(topic), checkedAt: clock, articles }]];
+    })), [followedTopics, projection, clock]);
+
+    useEffect(() => {
+        const store = localStore();
+        const previous = readFollowingCache(store, followedTopics);
+        // Merge only valid, still-followed results and keep the original dates.
+        const combined = Object.fromEntries(followedTopics.flatMap(topic => {
+            const latest = cachedView[topic.id];
+            const older = previous[topic.id];
+            if (!latest && !older) return [];
+            return [[topic.id, {
+                signature: topicSignature(topic),
+                articles: normalizeFollowingFeed([
+                    ...(latest?.articles || []), ...(older?.articles || []),
+                ], topic, Math.max(clock, news?.lastFetch || 0), true),
+                checkedAt: latest?.checkedAt || older?.checkedAt,
+            }]];
+        }));
+        writeFollowingCache(store, combined);
+    }, [cachedView, followedTopics, clock, news?.lastFetch]);
+
+    const previousUpdates = useRef(null);
+    useEffect(() => {
+        if (news?.loading && !news?.lastFetch) return;
+        const previous = previousUpdates.current;
+        previousUpdates.current = projection.topicNews;
+        if (previous && getSettings().topicNotifications !== false) {
+            notifyTopicUpdates({ newNews: projection.topicNews, oldNews: previous, followedTopics });
+        }
+    }, [projection.topicNews, followedTopics, news?.loading, news?.lastFetch]);
+
+    const refreshTopics = async () => {
+        setClock(Date.now());
+        if (!news?.refreshNews) return;
+        try {
+            const result = await news.refreshNews(null, { force: true, reason: 'following-refresh' });
+            setTopicMessage(result?.ok === false ? 'News sources could not refresh. Keeping available matches.' : '');
+        } catch {
+            setTopicMessage('News sources could not refresh. Keeping available matches.');
         } finally {
-            if (!shouldNotify) setLoading(false);
+            setClock(Date.now());
         }
     };
 
-    const checkForUpdates = (newNews, oldNews = topicNewsRef.current) => {
-        notifyTopicUpdates({ newNews, oldNews, followedTopics });
+    const refreshTopic = id => {
+        const topic = topicsRef.current.find(t => t.id === id);
+        if (!topic || !requestLifetime.current) return Promise.resolve();
+        const signature = topicSignature(topic);
+        const existing = requests.current.get(id);
+        if (existing?.signature === signature) return existing.promise;
+        if (requests.current.size >= 3) {
+            setTopicMessage('Wait for the current topic checks before starting another.');
+            return Promise.resolve();
+        }
+        const lifetime = requestLifetime.current;
+        const isCurrent = () => requestLifetime.current === lifetime
+            && requests.current.get(id) === request
+            && topicsRef.current.some(t => t.id === id && topicSignature(t) === signature);
+        setRemoteState(state => ({ ...state, [id]: { status: 'checking' } }));
+        const controller = new AbortController();
+        const request = { signature, controller, promise: null };
+        request.promise = withTimeout(fetchTopicNews(topic, { recordCheck: false, signal: controller.signal }), 8500, { abortController: controller })
+            .then(result => {
+                if (!isCurrent()) return;
+                if (!result.ok) throw new Error(result.error || 'Topic lookup failed');
+                const checkedAt = Date.now();
+                const articles = normalizeFollowingFeed(result.data, topic, checkedAt);
+                if (articles.length) {
+                    setRetained(state => ({
+                        ...state, [id]: { signature, articles, checkedAt },
+                    }));
+                }
+                setRemoteState(state => ({ ...state, [id]: { status: articles.length ? 'ready' : 'empty', checkedAt } }));
+                setClock(checkedAt);
+            })
+            .catch(() => {
+                if (isCurrent()) {
+                    setRemoteState(state => ({ ...state, [id]: { status: 'failed', checkedAt: Date.now() } }));
+                }
+            })
+            .finally(() => {
+                if (requests.current.get(id) === request) requests.current.delete(id);
+            });
+        requests.current.set(id, request);
+        return request.promise;
     };
 
-    const addTopic = (topic) => {
+    const addTopic = topic => {
         const normalizedTopic = normalizeTopic(topic);
-
-        if (!normalizedTopic.name || !normalizedTopic.query) {
-            setTopicMessage('Enter a valid topic name.');
+        if (!getTopicKey(normalizedTopic)) {
+            setTopicMessage('Enter a topic name or phrase.');
             return { ok: false, reason: 'invalid-topic' };
         }
-
-        const settings = getSettings();
-        const existingTopics = settings.followedTopics || [];
-
+        const existingTopics = currentTopics();
         if (isDuplicateTopic(existingTopics, normalizedTopic)) {
-            setTopicMessage(`Already following "${normalizedTopic.name}".`);
-            setFollowedTopics(existingTopics);
+            setTopicMessage(`Already following “${normalizedTopic.name}”.`);
             return { ok: false, reason: 'duplicate-topic' };
         }
-
-        const addResult = addFollowedTopic(normalizedTopic);
-
-        if (addResult?.ok === false) {
-            setTopicMessage(addResult.error || 'Could not save topic. Storage may be full.');
-            return addResult;
-        }
-
-        const nextSettings = getSettings();
-        const nextTopics = nextSettings.followedTopics || [];
-
-        setFollowedTopics(nextTopics);
-        setTopicMessage(`Now following "${normalizedTopic.name}".`);
-
-        setTimeout(() => refreshTopics(false), 50);
-
-        return { ok: true };
-    };
-
-    const removeTopic = (topicId) => {
-        const removeResult = removeFollowedTopic(topicId);
-
-        if (removeResult?.ok === false) {
-            setTopicMessage(removeResult.error || 'Could not remove topic. Storage may be full.');
-            return removeResult;
-        }
-
-        setFollowedTopics(prev => prev.filter(t => t.id !== topicId));
-
-        const newTopicNews = { ...topicNewsRef.current };
-        delete newTopicNews[topicId];
-        topicNewsRef.current = newTopicNews;
-        setTopicNews(newTopicNews);
-        setTopicMessage('');
-        return { ok: true };
-    };
-
-    const addToHistory = (article) => {
-        const result = addReadArticle(article);
-
-        if (result?.ok === false) {
-            setTopicMessage(result.error || 'Could not save reading history. Storage may be full.');
+        const result = addFollowedTopic(normalizedTopic);
+        if (!result.ok) {
+            setTopicMessage(result.error || 'This device could not save the topic.');
             return result;
         }
-
-        refreshSuggestions();
-        return result || { ok: true };
+        syncTopics();
+        setTopicMessage(`Now following “${normalizedTopic.name}”.`);
+        return result;
     };
 
-    const refreshSuggestions = () => {
-        const sugs = getSuggestedTopics();
-        setSuggestions(sugs);
+    const removeTopic = id => {
+        const result = removeFollowedTopic(id);
+        if (!result.ok) {
+            setTopicMessage(result.error || 'This device could not remove the topic.');
+            return result;
+        }
+        requests.current.get(id)?.controller.abort();
+        requests.current.delete(id);
+        syncTopics();
+        setRetained(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== id)));
+        setRemoteState(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== id)));
+        setTopicMessage('Topic unfollowed.');
+        return result;
     };
 
-    const clearTopicMessage = () => {
-        setTopicMessage('');
-    };
-
-    const value = {
-        followedTopics,
-        topicNews,
-        loading,
-        suggestions,
-        topicMessage,
-        addTopic,
-        removeTopic,
-        refreshTopics,
-        addToHistory,
-        clearTopicMessage
+    const addToHistory = article => {
+        const result = addReadArticle(article);
+        if (!result.ok) setTopicMessage(result.error || 'This device could not save reading history.');
+        updateReadRevision(value => value + 1);
+        return result;
     };
 
     return (
-        <TopicContext.Provider value={value}>
+        <TopicContext.Provider value={{
+            followedTopics, ...projection, remoteState, topicMessage,
+            newsLoading: Boolean(news?.loading), newsError: news?.errors?.authority || null,
+            suggestions: FOLLOWING_STARTERS.filter(suggestion => !isDuplicateTopic(followedTopics, suggestion)),
+            addTopic, removeTopic, refreshTopics, refreshTopic, addToHistory,
+            isRead: isArticleRead, clearTopicMessage: () => setTopicMessage(''),
+            previewTopic: (query, timeRange) => projectFollowing(
+                [{ ...normalizeTopic({ query, options: { timeRange } }), id: 'preview' }], news?.newsData || EMPTY_NEWS, {}, clock
+            ).updates
+        }}>
             {children}
         </TopicContext.Provider>
     );
