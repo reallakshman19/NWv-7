@@ -11,6 +11,11 @@ from urllib.request import Request, urlopen
 from xml.etree import ElementTree
 
 SOURCE_URL = "https://www.pib.gov.in/AllRelease.aspx?lang=1&reg=20"
+# These are delivery views of the same PIB index, not separate publishers.
+ALTERNATE_INDEX_URLS = (
+    "https://www.pib.gov.in/AllRelease.aspx?lang=1&reg=6",
+    "https://www.pib.gov.in/AllRelease.aspx?lang=1&reg=3",
+)
 RSS_URL = "https://www.pib.gov.in/RssMain.aspx?ModId=6&lang=1&reg=20"
 RELEASE_URL = "https://www.pib.gov.in/PressReleaseDetail.aspx?PRID="
 RELEASE_DETAIL_URL = "https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID="
@@ -224,16 +229,22 @@ def build_rss_feed(xml, prior, now, read_source):
 
 
 def collect_feed(prior, now, read_source=read_pib_source):
-    try:
-        return build_feed(read_source(SOURCE_URL, ("text/html",)), prior, now), "PIB release index"
-    except (OSError, ValueError) as primary_error:
-        print(f"PIB release index unavailable: {primary_error}. Checking official PIB RSS.")
+    routes = (
+        (SOURCE_URL, "PIB release index"),
+        *((url, f"PIB alternate release index (reg={url.rsplit('=', 1)[1]})")
+          for url in ALTERNATE_INDEX_URLS),
+    )
+    for url, label in routes:
+        try:
+            return build_feed(read_source(url, ("text/html",)), prior, now), label
+        except (OSError, ValueError) as error:
+            print(f"{label} unavailable: {error}. Trying the next official PIB route.")
 
     try:
         xml = read_source(RSS_URL, ("application/rss+xml", "application/xml", "text/xml"))
         return build_rss_feed(xml, prior, now, read_source), "PIB RSS and release details"
     except (OSError, ValueError, ElementTree.ParseError) as fallback_error:
-        raise ValueError("Neither official PIB source yielded a validated update") from fallback_error
+        raise ValueError("No official PIB route yielded a validated update") from fallback_error
 
 
 def main():
