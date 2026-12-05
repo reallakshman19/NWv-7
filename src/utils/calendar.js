@@ -1,5 +1,22 @@
 import { toLocalDateKey } from './dateKey.js';
 
+const SAVED_OCCURRENCE = Symbol('saved-calendar-occurrence');
+
+export function withSavedCalendarOccurrence(item, storageDate, occurrenceId) {
+    if (!item || !storageDate || !occurrenceId) return item;
+    return { ...item, [SAVED_OCCURRENCE]: [storageDate, occurrenceId] };
+}
+
+function savedCalendarUid(parts) {
+    // FNV-1a 128: compact deterministic identifier, not a content signature.
+    // Raw saved IDs can embed URLs or labels; never print them in the UID.
+    let hash = 0x6c62272e07bb014262b821756295c58dn;
+    for (const byte of new TextEncoder().encode(JSON.stringify(parts))) {
+        hash = BigInt.asUintN(128, (hash ^ BigInt(byte)) * 0x1000000000000000000013bn);
+    }
+    return `planner-${hash.toString(16).padStart(32, '0')}@nwv7.local`;
+}
+
 function pad2(value) {
     return String(value).padStart(2, '0');
 }
@@ -17,7 +34,7 @@ export function escapeICSText(value) {
         .replace(/\\/g, '\\\\')
         .replace(/;/g, '\\;')
         .replace(/,/g, '\\,')
-        .replace(/\r?\n/g, '\\n');
+        .replace(/\r\n|\r|\n/g, '\\n');
 }
 
 function hashString(value) {
@@ -73,25 +90,28 @@ export function formatUTCDateTimeForICS(value) {
 export function resolveCalendarDate(itemOrTitle, options = {}) {
     if (itemOrTitle && typeof itemOrTitle === 'object') {
         const item = itemOrTitle;
-        const timedDate =
-            item.startDate ||
-            item.startTime ||
-            item.eventDate ||
-            item.dateTime ||
-            item.datetime;
+        const savedOccurrence = item[SAVED_OCCURRENCE];
+        const dateOnly = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+        const candidates = [savedOccurrence && item.eventStartAt, item.startDate, item.startTime,
+            item.eventDate, item.dateTime, item.datetime];
+        const timedDate = savedOccurrence
+            ? candidates.find(value => !dateOnly(value) && toDate(value))
+            : candidates.slice(1).find(Boolean);
 
         const dateKey =
             toDateKey(item.eventDateKey) ||
+            (savedOccurrence && dateOnly(item.eventDate) ? toDateKey(item.eventDate) : null) ||
             toDateKey(item.planDate) ||
             toDateKey(item.date) ||
             toDateKey(item.releaseDate) ||
-            toDateKey(item.extractedDate);
+            toDateKey(item.extractedDate) ||
+            (savedOccurrence ? toDateKey(savedOccurrence[0]) : null);
 
         if (timedDate && toDate(timedDate)) {
             const start = toDate(timedDate);
-            const end =
-                toDate(item.endDate || item.endTime) ||
-                new Date(start.getTime() + 60 * 60 * 1000);
+            const suppliedEnd = toDate((savedOccurrence && item.eventEndAt) || item.endDate || item.endTime);
+            const end = suppliedEnd && (!savedOccurrence || suppliedEnd > start)
+                ? suppliedEnd : new Date(start.getTime() + 60 * 60 * 1000);
 
             return {
                 allDay: false,
@@ -186,7 +206,8 @@ export function buildCalendarEvent(itemOrTitle, descriptionOrOptions = '', optio
         event.date.allDay ? event.date.dateKey : event.date.start?.toISOString()
     ].join('|');
 
-    const uid = `${hashString(uidSeed)}@nwv7.local`;
+    const savedOccurrence = event.raw?.[SAVED_OCCURRENCE];
+    const uid = savedOccurrence ? savedCalendarUid(savedOccurrence) : `${hashString(uidSeed)}@nwv7.local`;
     const stamp = formatUTCDateTimeForICS(new Date()) || '19700101T000000Z';
 
     const lines = [

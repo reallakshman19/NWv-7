@@ -118,9 +118,8 @@ describe('MyPlannerPage calendar item export', () => {
     await userEvent.click(screen.getByTitle('Add to Calendar'));
 
     expect(exportPlannerItem).toHaveBeenCalledTimes(1);
-    expect(exportPlannerItem).toHaveBeenCalledWith({
-      id: 'raw-planner-item-1',
-      title: 'Raw calendar item',
-    });
+    expect(exportPlannerItem).toHaveBeenCalledWith(expect.objectContaining({
+      raw: { id: 'raw-planner-item-1', title: 'Raw calendar item' },
+    }));
   });
 });

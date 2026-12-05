@@ -527,7 +527,7 @@ function SwipeableItem({ item, dateKey, onRemove, onLongPressAction, selected = 
                     </div>
                 </a>
                 <div style={{display:'flex', gap:'8px'}}>
-                    <button className="ua-plan-action-btn" onClick={() => onExportCalendar?.(item.raw || item)} title={item.civicUpdate ? 'Add saved date to Calendar' : 'Add to Calendar'} style={{background:'none', border:'none', cursor:'pointer', fontSize:'1.1rem'}}>📅</button>
+                    <button className="ua-plan-action-btn" onClick={() => onExportCalendar?.(item)} title={item.civicUpdate ? 'Add saved date to Calendar' : 'Add to Calendar'} style={{background:'none', border:'none', cursor:'pointer', fontSize:'1.1rem'}}>📅</button>
                 </div>
             </div>
         </div>

@@ -7,6 +7,7 @@ import plannerStorage, {
   getSavedPlanIdentity,
 } from '../utils/plannerStorage';
 import { downloadCalendarEvent, downloadCalendarEvents } from '../utils/calendar';
+import { toPlannerCalendarInput } from '../services/plannerCalendarExport.js';
 import { getPlannerEvidence } from '../services/plannerEvidence';
 import { getPlannerViewModel } from '../services/plannerViewModel';
 import { getPlannerBulkActionSummary, makePlannerSelectionKey } from '../services/plannerBulkActions';
@@ -402,7 +403,7 @@ export function usePlannerTabViewModel() {
 
   const exportPlannerItem = useCallback((item) => {
     try {
-      downloadCalendarEvent(item.raw || item);
+      downloadCalendarEvent(toPlannerCalendarInput(item));
       return { ok: true };
     } catch (error) {
       return {
@@ -414,7 +415,7 @@ export function usePlannerTabViewModel() {
 
   const exportInspectedPlannerItem = useCallback((detail) => {
     try {
-      downloadCalendarEvent(detail.raw || detail);
+      downloadCalendarEvent(toPlannerCalendarInput(detail));
       return { ok: true };
     } catch (error) {
       return {
@@ -463,7 +464,7 @@ export function usePlannerTabViewModel() {
   const exportSelectedPlannerItems = useCallback(() => {
     try {
       const exported = downloadCalendarEvents(
-        plannerBulkSummary.selectedItems.map(item => item.raw || item),
+        plannerBulkSummary.selectedItems.map(toPlannerCalendarInput),
         'nwv7_planner_selection.ics'
       );
 
