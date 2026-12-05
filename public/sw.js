@@ -89,18 +89,25 @@ self.addEventListener('fetch', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
+    const following = event.notification.data?.nwv7Following === true;
+    const target = following ? new URL('#/following', self.registration.scope).href : BASE_PATH;
 
     event.waitUntil(
         self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
             for (let i = 0; i < windowClients.length; i++) {
                 const client = windowClients[i];
                 if (client.url.startsWith(self.registration.scope) && 'focus' in client) {
+                    if (following) {
+                        return typeof client.navigate === 'function'
+                            ? client.navigate(target).then(next => (next || client).focus(), () => client.focus())
+                            : self.clients.openWindow(target);
+                    }
                     client.postMessage({ type: 'NOTIFICATION_CLICK', action: event.action });
                     return client.focus();
                 }
             }
             if (self.clients.openWindow) {
-                return self.clients.openWindow(BASE_PATH);
+                return self.clients.openWindow(target);
             }
             return null;
         })

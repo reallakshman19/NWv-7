@@ -288,3 +288,30 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+.following-story-list, .following-topic-list { list-style: none; padding: 0; margin: 0; }
+.following-story, .following-topic-list > li { padding-block: .8rem; border-bottom: 1px solid var(--border-color); min-width: 0; }
+.following-story a, .following-topic-item a { overflow-wrap: anywhere; color: var(--text-primary); font-weight: 600; }
+.following-story__meta { display: flex; flex-wrap: wrap; gap: .65rem; margin-block: .35rem; font-size: .82rem; color: var(--text-secondary); }
+.following-story__new { color: var(--accent-primary); }
+.following-story__topics, .following-topic-note, .following-topic-status { color: var(--text-secondary); font-size: .85rem; }
+.following-topic-status { display: block; padding-top: .25rem; }
+.following-topic-controls, .following-topic-item { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin-block: .6rem; }
+.following-topic-controls > label { display: flex; align-items: center; gap: .4rem; }
+.following-topic-controls select { min-width: 0; max-width: 55vw; color: var(--text-primary); background: var(--bg-secondary); }
+.following-topic-remove { border: 0; background: none; color: var(--text-secondary); cursor: pointer; text-decoration: underline; }
+.following-page__desk, .following-page__rail, .topic-search form { min-width: 0; }
+@media (min-width: 1024px) {
+  html[data-layout-mode='desktop'] .following-page__content--pro {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 450px) {
+  .following-page .topic-search form { display: flex; flex-wrap: wrap; }
+  .following-page .topic-search__input { flex-basis: 100%; }
+}
+.following-page .topic-search form { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.following-page .topic-search__input { min-width: 0; box-sizing: border-box; width: 100%; }
+.topic-search__actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.topic-search__actions label { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.topic-search__actions select { color: var(--text-primary); background: var(--bg-secondary); }
+.topic-search__actions button { padding: .45rem .7rem; }

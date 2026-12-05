@@ -1,89 +1,51 @@
 import React, { useState } from 'react';
-import { buildTopicQuery } from '../utils/topicQueryBuilder.js';
-import { inferTopicCountryEdition } from '../utils/topicCountryInference.js';
-import { fetchAndParseFeed } from '../services/rssAggregator.js';
 import './TopicSearch.css';
 
-export function TopicSearch({ onAddTopic }) {
+export function TopicSearch({ onAddTopic, previewTopic }) {
     const [query, setQuery] = useState('');
-    const [previewArticles, setPreviewArticles] = useState([]);
-    const [searching, setSearching] = useState(false);
-
-    const handleSearch = async (e) => {
-        e.preventDefault();
+    const [preview, setPreview] = useState(null);
+    const [timeRange, setTimeRange] = useState('7d');
+    const clear = () => { setPreview(null); setQuery(''); };
+    const follow = event => {
+        event.preventDefault();
         if (!query.trim()) return;
-
-        setSearching(true);
-        try {
-            // Use 'preview' context or just generic RSS fetch
-            const feedUrl = buildTopicQuery(query);
-            const articles = await fetchAndParseFeed(feedUrl, 'preview');
-            setPreviewArticles(articles.slice(0, 5)); // Show top 5
-        } catch (error) {
-            console.error('Search failed:', error);
-            alert('Failed to find news for this topic. Try different keywords.');
-        } finally {
-            setSearching(false);
-        }
+        const result = onAddTopic({ name: query.trim(), query: query.trim(), options: { timeRange } });
+        if (result?.ok) clear();
     };
-
-    const handleFollow = () => {
-        const edition = inferTopicCountryEdition(query);
-        const newTopic = {
-            name: query,
-            query: query,
-            icon: suggestIcon(query),
-            options: {
-                country: edition.country,
-                lang: edition.lang,
-                timeRange: '30d'
-            }
-        };
-
-        onAddTopic(newTopic);
-        setQuery('');
-        setPreviewArticles([]);
-    };
-
     return (
         <div className="topic-search">
-            <form onSubmit={handleSearch}>
+            <form onSubmit={follow}>
                 <input
+                    aria-label="Topic name"
                     type="text"
-                    placeholder="Search topics... (e.g., Tamil Nadu Elections)"
+                    maxLength={140}
+                    placeholder="e.g. Tamil Nadu elections"
                     value={query}
-                    onChange={(e) => setQuery(e.target.value)}
+                    onChange={event => { setQuery(event.target.value); setPreview(null); }}
                     className="topic-search__input"
                 />
-                <button type="submit" disabled={searching}>
-                    {searching ? '...' : 'Search'}
-                </button>
+                <div className="topic-search__actions">
+                    <label>Time window
+                        <select value={timeRange} onChange={event => { setTimeRange(event.target.value); setPreview(null); }}>
+                            <option value="24h">24 hours</option>
+                            <option value="7d">7 days</option>
+                            <option value="30d">30 days</option>
+                        </select>
+                    </label>
+                    <button type="submit" disabled={!query.trim()}>Follow</button>
+                {previewTopic && <button type="button" disabled={!query.trim()}
+                    onClick={() => setPreview({ query: query.trim(), articles: previewTopic(query.trim(), timeRange).slice(0, 5) })}>
+                    Preview
+                </button>}
+                </div>
             </form>
-
-            {previewArticles.length > 0 && (
-                <div className="topic-search__preview">
-                    <h4>Preview: "{query}"</h4>
-                    <ul>
-                        {previewArticles.map((article, idx) => (
-                            <li key={idx}>{article.title}</li>
-                        ))}
-                    </ul>
-                    <button onClick={handleFollow} className="topic-search__follow-btn">
-                        ➕ Follow "{query}"
-                    </button>
+            {preview && (
+                <div className="topic-search__preview" aria-live="polite">
+                    <h4>In your news: {preview.query}</h4>
+                    {preview.articles.length ? <ul>{preview.articles.map(article => <li key={article.url}>{article.title}</li>)}</ul>
+                        : <p>No current matches. You can still follow this topic.</p>}
                 </div>
             )}
         </div>
     );
-}
-
-function suggestIcon(query) {
-    const q = query.toLowerCase();
-    if (q.includes('election')) return '🗳️';
-    if (q.includes('market') || q.includes('stock') || q.includes('sensex')) return '📊';
-    if (q.includes('film') || q.includes('movie') || q.includes('cinema')) return '🎬';
-    if (q.includes('sport') || q.includes('cricket') || q.includes('ipl')) return '🏏';
-    if (q.includes('tech') || /\bai\b/.test(q) || q.includes('startup')) return '💻';
-    if (q.includes('weather') || q.includes('rain')) return '☁️';
-    return '📰';
 }

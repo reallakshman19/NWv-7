@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useTopics } from '../context/TopicContext.jsx';
 
 const ALL_NAV_ITEMS = [
   { path: '/', label: 'Main', icon: '🏠' },
@@ -32,6 +33,7 @@ function BottomNav() {
   } = useMediaQuery();
 
   const location = useLocation();
+  const followingUnread = useTopics()?.unreadCount || 0;
 
   // Critical fix:
   // layoutMode is the resolved truth. isWebView alone is not enough because
@@ -60,7 +62,9 @@ function BottomNav() {
       )}
 
       <div className="bottom-nav__items" role="list">
-        {ALL_NAV_ITEMS.map((item) => (
+        {ALL_NAV_ITEMS.map((item) => {
+          const unread = item.path === '/following' ? followingUnread : 0;
+          return (
             <NavLink
               key={item.path}
               to={item.path}
@@ -68,13 +72,17 @@ function BottomNav() {
                 `bottom-nav__item${(navActive || isActivePath(location.pathname, item.path)) ? ' active' : ''}`
               }
               title={item.label}
-              aria-label={item.label}
+              aria-label={unread ? `Following, ${unread} unread` : item.label}
               role="listitem"
             >
-              <span className="bottom-nav__icon" aria-hidden="true">{item.icon}</span>
+              <span className="bottom-nav__icon" aria-hidden="true">
+                {item.icon}
+                {unread > 0 && <span className="bottom-nav__unread">{unread > 99 ? '99+' : unread}</span>}
+              </span>
               <span className="bottom-nav__label">{item.label}</span>
             </NavLink>
-        ))}
+          );
+        })}
       </div>
 
       <button

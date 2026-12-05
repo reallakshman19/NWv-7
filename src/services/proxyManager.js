@@ -51,7 +51,7 @@ function parseXML(xmlString) {
         };
     });
 
-    return { title: feedTitle, items };
+    return { title: feedTitle, items, verifiedFeed: Boolean(xmlDoc.querySelector('rss > channel')) };
 }
 
 const PROXIES = [
@@ -88,7 +88,7 @@ const PROXIES = [
         parse: async (response) => {
             const data = await response.json();
             if (data.status === 'ok') {
-                return { title: data.feed?.title, items: data.items || [] };
+                return { title: data.feed?.title, items: data.items || [], verifiedFeed: Boolean(data.feed && Array.isArray(data.items)) };
             }
             throw new Error('rss2json status not ok');
         }
@@ -164,10 +164,10 @@ class ProxyManager {
     }
 
     async fetchViaProxy(feedUrl, options = {}) {
-        const cached = this.getCached(feedUrl);
-        if (cached) {
-            return cached;
-        }
+        const { acceptEmpty = false, signal } = options;
+        signal?.throwIfAborted();
+        const cached = options.bypassCache ? null : this.getCached(feedUrl);
+        if (cached && (cached.items.length || (acceptEmpty && cached.verifiedFeed))) return cached;
 
         const budgetMs = Number(options.budgetMs || LIVE_RSS_PROXY_BUDGET_MS);
         const startedAt = now();
@@ -194,22 +194,21 @@ class ProxyManager {
                     Math.min(LIVE_RSS_PROXY_ATTEMPT_TIMEOUT_MS, remainingMs)
                 );
 
-                let response;
+                const relayAbort = () => controller.abort(signal.reason);
+                if (signal?.aborted) relayAbort();
+                else signal?.addEventListener('abort', relayAbort, { once: true });
+                let result;
                 try {
-                    response = await fetch(proxyUrl, {
-                        signal: controller.signal,
-                        cache: 'no-store'
-                    });
+                    const response = await fetch(proxyUrl, { signal: controller.signal, cache: 'no-store' });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    result = await proxy.parse(response);
                 } finally {
                     clearTimeout(timeoutId);
+                    signal?.removeEventListener('abort', relayAbort);
                 }
-
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}`);
-                }
-
-                const result = await proxy.parse(response);
-                if (!result || !Array.isArray(result.items) || result.items.length === 0) {
+                signal?.throwIfAborted();
+                if (!result || !Array.isArray(result.items) ||
+                    (result.items.length === 0 && !(acceptEmpty && result.verifiedFeed))) {
                     throw new Error('No items returned');
                 }
 
@@ -221,19 +220,18 @@ class ProxyManager {
                 logStore.info('proxy', `${proxy.name} OK (${result.items.length} items)`);
                 return result;
             } catch (error) {
+                signal?.throwIfAborted();
                 const isTimeout = error?.name === 'AbortError';
                 if (isTimeout) timedOutFeedCount += 1;
                 const message = isTimeout ? 'live-rss-proxy-timeout' : (error?.message || 'unknown');
                 lastError = isTimeout ? makeProxyBudgetError(startedAt, budgetMs, timedOutFeedCount) : error;
                 this.failureCounts.set(proxy.name, (this.failureCounts.get(proxy.name) || 0) + 1);
                 this.setCooldown(proxy.name, message);
-                console.warn(`[ProxyManager] ${proxy.name} failed for ${feedUrl}:`, message);
+                console.warn(`[ProxyManager] ${proxy.name} failed:`, message);
             }
         }
 
-        if (cached) {
-            return cached;
-        }
+        if (cached && (cached.items.length || (acceptEmpty && cached.verifiedFeed))) return cached;
 
         logStore.error('proxy', `All proxies failed: ${lastError?.message}`);
         const error = new Error(`All proxies failed. Last error: ${lastError?.message || 'unknown'}`);

@@ -12,100 +12,34 @@ function read(path) {
 const followingPage = read('src/pages/FollowingPage.jsx');
 const followingViewModel = read('src/viewModels/useFollowingTabViewModel.js');
 const followingCss = read('src/pages/FollowingPage.css');
-const topicCard = read('src/components/TopicCard.jsx');
-const topicCardCss = read('src/components/TopicCard.css');
+const search = read('src/components/TopicSearch.jsx');
 const topicContext = read('src/context/TopicContext.jsx');
 
-for (const token of [
-  'following-page--pro',
-  'sortedTopics',
-  'topicMessage',
-  'clearTopicMessage',
-  'Refresh topics',
-  'following-page__stats',
-  'following-page__topic-grid',
-  'articles={getArticlesForTopic(topic.id)}'
-]) {
+for (const token of ['following-page--pro', 'FollowingStories', 'Refresh updates', 'Unread only', 'Unfollow', 'Starter topics']) {
   assert(followingPage.includes(token), `FollowingPage missing token: ${token}`);
 }
-
-for (const token of [
-  'getTopicStats',
-  'sortFollowedTopics',
-  'stats',
-  'sortedTopics',
-  'getArticlesForTopic',
-  'getArticleCountForTopic'
-]) {
-  assert(followingViewModel.includes(token), `Following ViewModel missing token: ${token}`);
+assert(followingViewModel.includes('useTopics()') && !followingViewModel.includes('useDataset'), 'Multiple Following authorities');
+for (const token of ['.following-page__hero', '.following-story-list', '.following-topic-list', '@media (max-width: 450px)']) {
+  assert(followingCss.includes(token), `Following CSS missing ${token}`);
 }
-
-for (const token of [
-  '.following-page__hero',
-  '.following-page__content--pro',
-  '.following-page__stats',
-  '.following-page__topic-grid',
-  '@media (min-width: 1024px)',
-  '@media (max-width: 760px)'
-]) {
-  assert(followingCss.includes(token), `FollowingPage.css missing token: ${token}`);
+for (const token of ['Time window', '24h', '7d', '30d', 'You can still follow this topic']) {
+  assert(search.includes(token), `Following search missing ${token}`);
 }
-
-for (const token of [
-  'getTopicHealth',
-  'latestArticle',
-  'data-topic-health',
-  'topic-card__latest',
-  'topic-card__footer',
-  'Remove ${topic.name}'
-]) {
-  assert(topicCard.includes(token), `TopicCard missing token: ${token}`);
-}
-
-for (const token of [
-  '.topic-card--pro',
-  '.topic-card__health--good',
-  '.topic-card__health--thin',
-  '.topic-card__health--new',
-  '.topic-card__latest',
-  '.topic-card__remove'
-]) {
-  assert(topicCardCss.includes(token), `TopicCard.css missing token: ${token}`);
-}
-
-for (const token of [
-  'canonicalTopicText',
-  'getTopicKey',
-  'isDuplicateTopic',
-  'normalizeTopic',
-  'topicMessage',
-  'clearTopicMessage',
-  'duplicate-topic'
-]) {
-  assert(topicContext.includes(token), `TopicContext missing token: ${token}`);
-}
-
-assert(
-  topicContext.includes('isDuplicateTopic(existingTopics, normalizedTopic)'),
-  'TopicContext must check duplicates before addFollowedTopic'
-);
-
-assert(
-  topicContext.indexOf('isDuplicateTopic(existingTopics, normalizedTopic)') <
-  topicContext.indexOf('addFollowedTopic(normalizedTopic)'),
-  'TopicContext must reject duplicates before adding topic'
-);
+assert(!search.includes('fetchAndParseFeed'), 'Follow form must not require a remote search');
+assert(topicContext.includes('isDuplicateTopic(existingTopics, normalizedTopic)'), 'Reject duplicate follows before persistence');
+assert(topicContext.indexOf('isDuplicateTopic(existingTopics, normalizedTopic)') < topicContext.indexOf('addFollowedTopic(normalizedTopic)'), 'Duplicates must not be persisted');
+assert(topicContext.includes('readFollowingCache') && topicContext.includes('writeFollowingCache'), 'Following must read and write its last-good data');
+assert(topicContext.includes('request.controller.abort()'), 'Following must abort abandoned lookups');
 
 console.log(JSON.stringify({
   status: 'PASS',
   checked: 'Following tab professional slice',
   guarantees: [
-    'Following page has professional desktop/mobile layout',
-    'topic stats are visible',
-    'topic cards show latest article/source/count/health',
-    'duplicate topic guard is present',
-    'topic messages are visible/dismissible',
-    'no topic feed service logic was changed'
+    'One topic authority with local-first updates',
+    'Topic time window can be chosen when following',
+    'Duplicates are rejected before persistence',
+    'Retained stories survive temporary lookup failures',
+    'Optional lookups can be canceled when topics are removed'
   ]
 }, null, 2));
 

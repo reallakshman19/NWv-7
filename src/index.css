@@ -1075,6 +1075,25 @@ html[data-layout-mode='mobile'] .bottom-nav__label {
   transition: transform var(--transition-base);
 }
 
+.bottom-nav__icon:has(.bottom-nav__unread) {
+  position: relative;
+}
+
+.bottom-nav__unread {
+  position: absolute;
+  inset-block-start: -.35em;
+  inset-inline-end: -.7em;
+  min-width: 1.25em;
+  padding: 0 .2em;
+  border-radius: 1em;
+  background: #a82048;
+  color: #fff;
+  font-size: .58rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.35;
+}
+
 .bottom-nav__item.active .bottom-nav__icon {
   transform: scale(1.1);
   color: var(--accent-primary);

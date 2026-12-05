@@ -475,9 +475,8 @@ function isSameReadArticle(entry, article) {
     return Boolean(matchesId && entry.title && entry.title === article.title);
 }
 
-export function isArticleRead(article) {
+export function isArticleRead(article, settings = getSettings()) {
     if (typeof localStorage === 'undefined') return false;
-    const settings = getSettings();
     return settings.readingHistory?.some(entry => isSameReadArticle(entry, article)) || false;
 }
 

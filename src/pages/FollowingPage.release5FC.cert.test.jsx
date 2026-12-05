@@ -1,50 +1,201 @@
-import { describe, expect, it } from 'vitest';
-import fs from 'node:fs';
+// @vitest-environment jsdom
+import React from 'react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import FollowingPage from './FollowingPage.jsx';
+import TopicDetail from './TopicDetail.jsx';
+import { TopicProvider, useTopics } from '../context/TopicContext.jsx';
+import { FOLLOWING_CACHE_KEY } from '../services/followingDesk.js';
+import { FOLLOWING_ALERTS_KEY } from '../services/followingWatch.js';
 
-describe('FollowingPage Release 5F-C migration', () => {
-  const src = fs.readFileSync('src/pages/FollowingPage.jsx', 'utf8');
+const fixtures = vi.hoisted(() => ({
+  topics: [], articles: {}, fetch: vi.fn(), buzz: vi.fn(), refresh: vi.fn(), notify: vi.fn(), history: new Set(),
+}));
 
-  it('uses Following ViewModel and DataStateBoundary', () => {
-    expect(src).toContain('useFollowingTabViewModel');
-    expect(src).toContain('DataStateBoundary');
+vi.mock('../context/NewsContext.jsx', () => ({
+  useNews: () => ({ newsData: fixtures.articles, loading: false, refreshNews: fixtures.refresh }),
+}));
+vi.mock('../services/topicService.js', () => ({ fetchTopicNews: fixtures.fetch }));
+vi.mock('../adapters/buzzRetentionFetcher.js', () => ({ loadBuzzRetainedSnapshot: fixtures.buzz }));
+vi.mock('../utils/storage.js', () => ({
+  getSettings: () => ({ followedTopics: fixtures.topics, topicNotifications: false }),
+  addFollowedTopic: topic => {
+    const saved = { ...topic, id: topic.name.toLowerCase() };
+    fixtures.topics = [...fixtures.topics, saved];
+    return { ok: true, topic: saved };
+  },
+  removeFollowedTopic: id => {
+    fixtures.topics = fixtures.topics.filter(item => item.id !== id);
+    return { ok: true };
+  },
+  addReadArticle: item => { fixtures.history.add(item.url); return { ok: true }; },
+  isArticleRead: item => fixtures.history.has(item.url),
+}));
+vi.mock('../utils/notifications.js', () => ({ sendNotification: fixtures.notify }));
+
+const tcs = { id: 'tcs', name: 'TCS', query: 'TCS', options: { timeRange: '7d' } };
+function makeStory(title = 'TCS signs new deal', path = 'deal') {
+  return { title, url: 'https://example.com/' + path, publishedAt: Date.now() - 60000 };
+}
+function WatchProbe() {
+  const topics = useTopics();
+  return <>
+    <output aria-label="Following elsewhere">{topics.updates.map(article => article.title).join(', ')}</output>
+    <button onClick={() => topics.removeTopic(fixtures.topics[0].id)}>Unfollow in test</button>
+  </>;
+}
+function open(path = '/following') {
+  render(<TopicProvider><MemoryRouter initialEntries={[path]}>
+    <Routes>
+      <Route path="/following" element={<FollowingPage />} />
+      <Route path="/elsewhere" element={<WatchProbe />} />
+      <Route path="/following/:topicId" element={<TopicDetail />} />
+    </Routes>
+  </MemoryRouter></TopicProvider>);
+}
+
+beforeEach(() => {
+  fixtures.topics = [];
+  fixtures.articles = {};
+  fixtures.fetch.mockReset();
+  fixtures.buzz.mockReset().mockResolvedValue({ ok: false });
+  fixtures.refresh.mockReset();
+  fixtures.notify.mockReset();
+  fixtures.history.clear();
+  localStorage.clear();
+});
+afterEach(cleanup);
+
+describe('Following desk', () => {
+  it('follows and unfollows immediately with no search request, and never leaves a ghost card', () => {
+    open();
+    expect(screen.getByText('No topics followed yet')).toBeTruthy();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Topic name' }), { target: { value: 'TCS' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Time window' }), { target: { value: '24h' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
+    expect(screen.getByText(/You can still follow/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Follow' }));
+    expect(screen.getByRole('link', { name: 'TCS', exact: true })).toBeTruthy();
+    expect(fixtures.topics[0].options.timeRange).toBe('24h');
+    expect(screen.getByText('Last 1 day')).toBeTruthy();
+    expect(fixtures.fetch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Unfollow TCS' }));
+    expect(screen.queryByRole('link', { name: 'TCS', exact: true })).toBeNull();
   });
 
-  it('does not import TopicContext directly', () => {
-    expect(src).not.toContain("from '../context/TopicContext");
-    expect(src).not.toContain('useTopics');
+  it('shows local matches first and shares them with the detail route without another request', () => {
+    fixtures.topics = [tcs];
+    fixtures.articles = { world: [makeStory()] };
+    open();
+    expect(screen.getByRole('link', { name: 'TCS signs new deal' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: 'TCS', exact: true }));
+    expect(screen.getByRole('heading', { name: 'TCS' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'TCS signs new deal' })).toBeTruthy();
+    expect(fixtures.fetch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('link', { name: 'TCS signs new deal' }));
+    expect(screen.queryByText('Unread', { exact: true })).toBeNull();
   });
 
-  it('does not contain page-level projection helpers', () => {
-    expect(src).not.toContain('function getTopicStats');
-    expect(src).not.toContain('useMemo');
-    expect(src).not.toContain('sortedTopics = useMemo');
+  it('finds a Rajini story in the same-site Buzz publication without wider search', async () => {
+    fixtures.buzz.mockResolvedValue({ ok: true, items: [makeStory('Rajinikanth film archive', 'film')] });
+    open();
+    expect(fixtures.buzz).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Topic name' }), { target: { value: 'Rajini' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Follow' }));
+    expect(await screen.findByRole('link', { name: 'Rajinikanth film archive' })).toBeTruthy();
+    expect(fixtures.buzz).toHaveBeenCalledTimes(1);
+    expect(fixtures.fetch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('link', { name: 'Rajini', exact: true }));
+    expect(screen.getByRole('link', { name: 'Rajinikanth film archive' })).toBeTruthy();
+    expect(fixtures.buzz).toHaveBeenCalledTimes(1);
   });
 
-  it('does not call refreshTopics directly', () => {
-    expect(src).not.toContain('refreshTopics(false)');
-    expect(src).not.toContain('refreshTopics(true)');
+  it('keeps watching on another app route and stops polling when the last topic is unfollowed', async () => {
+    vi.useFakeTimers();
+    try {
+      fixtures.topics = [tcs];
+      fixtures.buzz.mockResolvedValueOnce({ ok: true, items: [makeStory('TCS first update', 'first')] })
+        .mockImplementation(() => Promise.resolve({ ok: true, items: [makeStory('TCS second update', 'second')] }));
+      open('/elsewhere');
+      await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+      const output = screen.getByLabelText('Following elsewhere');
+      expect(output.textContent).toContain('first update');
+      await act(async () => { await vi.advanceTimersByTimeAsync(15 * 60 * 1000); });
+      expect(output.textContent).toContain('second update');
+      expect(output.textContent).toContain('first update');
+      expect(fixtures.buzz).toHaveBeenCalledTimes(2);
+      expect(fixtures.fetch).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Unfollow in test' }));
+      await act(async () => { await vi.advanceTimersByTimeAsync(30 * 60 * 1000); });
+      expect(output.textContent).toBe('');
+      expect(fixtures.buzz).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it('keeps Following UI components and sections', () => {
-    expect(src).toContain('TopicSearch');
-    expect(src).toContain('TopicCard');
-    expect(src).toContain('Personal topic desk');
-    expect(src).toContain('Suggested for you');
-    expect(src).toContain('Your Topics');
-    expect(src).toContain('No topics followed yet');
+  it('sends one opt-in browser alert for a new match across later checks', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('Notification', { permission: 'granted' });
+    try {
+      fixtures.topics = [tcs];
+      localStorage.setItem(FOLLOWING_ALERTS_KEY, '1');
+      let latest = null;
+      fixtures.buzz.mockImplementation(async () => ({
+        ok: true, items: latest ? [latest] : [makeStory('TCS history', 'history')],
+      }));
+      open('/elsewhere');
+      await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+      expect(fixtures.notify).not.toHaveBeenCalled();
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+      latest = { ...makeStory('TCS newly published', 'new'), publishedAt: Date.now() };
+      await act(async () => { await vi.advanceTimersByTimeAsync(15 * 60 * 1000); });
+      expect(fixtures.notify).toHaveBeenCalledTimes(1);
+      expect(fixtures.notify).toHaveBeenCalledWith('New story in Following',
+        expect.objectContaining({ data: { nwv7Following: true } }));
+      await act(async () => { await vi.advanceTimersByTimeAsync(15 * 60 * 1000); });
+      expect(fixtures.notify).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 
-  it('routes suggestion and refresh through ViewModel wrappers', () => {
-    expect(src).toContain('handleSuggestionClick');
-    expect(src).toContain('handleRefresh');
-    expect(src).toContain('refresh(false)');
+  it('keeps available results when an explicitly requested broader search fails', async () => {
+    fixtures.topics = [tcs];
+    fixtures.articles = { world: [makeStory()] };
+    fixtures.fetch.mockResolvedValue({ ok: false, error: 'source down' });
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Search more sources' }));
+    await waitFor(() => expect(screen.getByText(/Keeping available stories/)).toBeTruthy());
+    expect(fixtures.fetch).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('link', { name: 'TCS signs new deal' })).toBeTruthy();
   });
 
-  it('uses robust normalized suggestion keys', () => {
-    expect(src).toContain('key={`${suggestion.query || suggestion.word}-${index}`}');
+  it('distinguishes a successful empty feed and preserves old matches', async () => {
+    fixtures.topics = [tcs];
+    fixtures.articles = { world: [makeStory()] };
+    fixtures.fetch.mockResolvedValue({ ok: true, data: [] });
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Search more sources' }));
+    await waitFor(() => expect(screen.getByText(/No additional matches/)).toBeTruthy());
+    expect(screen.queryByText(/Broader search unavailable/)).toBeNull();
+    expect(screen.getByRole('link', { name: 'TCS signs new deal' })).toBeTruthy();
   });
 
-  it('treats empty following state as ready UI', () => {
-    expect(src).toContain('treatEmptyAsReady={true}');
+  it('does not repopulate a removed topic or its disk cache when its pending lookup completes', async () => {
+    fixtures.topics = [tcs];
+    let resolve;
+    fixtures.fetch.mockImplementation(() => new Promise(done => { resolve = done; }));
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Search more sources' }));
+    expect(screen.getByRole('button', { name: 'Searching…' }).disabled).toBe(true);
+    const lookupSignal = fixtures.fetch.mock.calls[0][1].signal;
+    fireEvent.click(screen.getByRole('button', { name: 'Unfollow TCS' }));
+    expect(lookupSignal.aborted).toBe(true);
+    await act(async () => resolve({ ok: true, data: [makeStory()] }));
+    expect(screen.queryByRole('link', { name: 'TCS signs new deal' })).toBeNull();
+    expect(JSON.parse(localStorage.getItem(FOLLOWING_CACHE_KEY))).toEqual({});
   });
 });

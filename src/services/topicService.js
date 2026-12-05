@@ -1,6 +1,7 @@
 import { buildTopicQuery } from '../utils/topicQueryBuilder.js';
 import { fetchAndParseFeed } from './rssAggregator.js';
-import { updateTopicLastFetched, getSettings } from '../utils/storage.js';
+import { updateTopicLastFetched } from '../utils/storage.js';
+import { followingWindowMs } from './followingDesk.js';
 import { makeEnvelope } from '../data/dataEnvelope.js';
 
 function getTopicDatasetId(topic) {
@@ -34,20 +35,11 @@ function failedTopicEnvelope(topic, message, diagnosticsEvent = 'topic_fetch_fai
     });
 }
 
-function safeGetSettings() {
-    try {
-        return getSettings() || {};
-    } catch (error) {
-        console.warn('[TopicService] Failed to read settings. Using defaults.', error);
-        return {};
-    }
-}
-
 /**
  * Fetches news articles for a specific followed topic.
  * Returns a canonical DataEnvelope.
  */
-export async function fetchTopicNews(topic) {
+export async function fetchTopicNews(topic, { recordCheck = true, signal } = {}) {
     const datasetId = getTopicDatasetId(topic);
     const topicName = getTopicDisplayName(topic);
     const query = topic?.query || topic?.name;
@@ -61,35 +53,17 @@ export async function fetchTopicNews(topic) {
     }
 
     try {
-        const feedUrl = buildTopicQuery(query, topic?.options || {});
-
-        console.log(`[TopicService] Fetching news for "${topicName}"`);
-
-        const articles = await fetchAndParseFeed(feedUrl, 'following');
-
-        if (topic?.id) {
-            updateTopicLastFetched(topic.id);
-        }
-
-        const settings = safeGetSettings();
-        const limitHours = settings.hideOlderThanHours || 60;
+        const maxAge = followingWindowMs(topic?.options?.timeRange);
         const now = Date.now();
-        const maxAge = limitHours * 60 * 60 * 1000;
-        const strictFreshness = settings.strictFreshness !== false;
-
-        let filteredArticles = Array.isArray(articles) ? articles : [];
-
-        if (strictFreshness) {
-            filteredArticles = filteredArticles.filter(article => {
-                if (!article.publishedAt) return false;
-                const age = now - article.publishedAt;
-                return age <= maxAge;
-            });
-
-            console.log(
-                `[TopicService] Filtered ${(Array.isArray(articles) ? articles.length : 0) - filteredArticles.length} old articles for "${topicName}" (Limit: ${limitHours}h)`
-            );
-        }
+        const hours = Math.ceil(maxAge / 3_600_000);
+        const searchWindow = hours % 24 === 0 ? `${hours / 24}d` : `${hours}h`;
+        const feedUrl = buildTopicQuery(query, { ...topic?.options, timeRange: searchWindow });
+        const articles = await fetchAndParseFeed(feedUrl, 'following', { acceptEmpty: true, bypassCache: true, signal });
+        if (recordCheck && topic?.id) updateTopicLastFetched(topic.id);
+        const filteredArticles = (Array.isArray(articles) ? articles : []).filter(article => {
+            const stamp = typeof article?.publishedAt === 'number' ? article.publishedAt : Date.parse(article?.publishedAt);
+            return Number.isFinite(stamp) && stamp > 0 && stamp <= now && now - stamp <= maxAge;
+        });
 
         const articlesWithTopic = filteredArticles.map(article => ({
             ...article,
@@ -124,7 +98,7 @@ export async function fetchTopicNews(topic) {
             ? 'TimeoutError'
             : (error?.message || String(error));
 
-        console.error(`[TopicService] Failed to fetch topic "${topicName}":`, error);
+        if (!signal?.aborted) console.error('[TopicService] Broader topic search failed:', error);
 
         return failedTopicEnvelope(topic, message);
     }

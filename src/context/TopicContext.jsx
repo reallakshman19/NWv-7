@@ -1,73 +1,45 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useState, useEffect, useContext, useRef } from 'react';
+import React, { createContext, useState, useEffect, useContext, useRef, useMemo, useCallback } from 'react';
+import { getSettings, addFollowedTopic, removeFollowedTopic, addReadArticle, isArticleRead } from '../utils/storage.js';
+import { fetchTopicNews } from '../services/topicService.js';
+import { requestNotificationPermission, sendNotification } from '../utils/notifications.js';
+import { useNews } from './NewsContext.jsx';
+import { withTimeout } from '../utils/withTimeout.js';
+import { inferTopicCountryEdition } from '../utils/topicCountryInference.js';
 import {
-    getSettings,
-    addFollowedTopic,
-    removeFollowedTopic,
-    addReadArticle,
-    getSuggestedTopics
-} from '../utils/storage.js';
-import { fetchAllTopicsNews } from '../services/topicService.js';
-import { sendNotification } from '../utils/notifications.js';
+    followingText, topicSignature, normalizeFollowingFeed, projectFollowing, sameFollowingStory,
+    readFollowingCache, writeFollowingCache, FOLLOWING_STARTERS, FOLLOWING_CACHE_KEY
+} from '../services/followingDesk.js';
+import {
+    FOLLOWING_WATCH_INTERVAL_MS, FOLLOWING_ALERTS_KEY, claimFollowingNotices,
+    mergeFollowingLedger, readFollowingNotices,
+} from '../services/followingWatch.js';
 
-const TopicContext = createContext();
+const TopicContext = createContext(null);
+const EMPTY_NEWS = Object.freeze({});
+const BUZZ_REUSE_MS = 5 * 60 * 1000;
 
-function canonicalTopicText(value) {
-    return String(value || '')
-        .trim()
-        .toLowerCase()
-        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-        .replace(/\s+/g, ' ');
+function currentTopics() {
+    const topics = getSettings().followedTopics;
+    return Array.isArray(topics) ? topics.filter(topic => topic?.id && (topic.query || topic.name)) : [];
 }
 
 function getTopicKey(topic) {
-    return canonicalTopicText(topic?.query || topic?.name);
+    return followingText(topic?.query || topic?.name);
 }
-
-function isDuplicateTopic(existingTopics, topic) {
-    const nextKey = getTopicKey(topic);
-    if (!nextKey) return false;
-
-    return existingTopics.some(existing => getTopicKey(existing) === nextKey);
+function isDuplicateTopic(existing, topic) {
+    return existing.some(item => getTopicKey(item) === getTopicKey(topic));
 }
-
 function normalizeTopic(topic) {
-    const name = String(topic?.name || topic?.query || '').trim();
-    const query = String(topic?.query || topic?.name || '').trim();
-
+    const query = String(topic?.query || topic?.name || '').trim().slice(0, 140);
+    const name = String(topic?.name || query).trim().slice(0, 100);
     return {
-        ...topic,
-        name,
-        query,
-        icon: topic?.icon || '📰',
-        options: {
-            country: 'IN',
-            lang: 'en',
-            timeRange: '30d',
-            ...(topic?.options || {})
-        }
+        name, query, icon: topic?.icon || '📰',
+        options: { ...inferTopicCountryEdition(query), timeRange: '7d', ...(topic?.options || {}) },
     };
 }
-
-function unwrapTopicEnvelope(value, previousArticles = []) {
-    if (Array.isArray(value)) {
-        return {
-            articles: value,
-            error: null,
-        };
-    }
-
-    if (value && value.ok === true && Array.isArray(value.data)) {
-        return {
-            articles: value.data,
-            error: null,
-        };
-    }
-
-    return {
-        articles: previousArticles,
-        error: value?.error || 'Topic refresh failed',
-    };
+function localStore() {
+    try { return window.localStorage; } catch { return null; }
 }
 
 export function getTopicUpdateSummary({ newNews, oldNews = {}, followedTopics = [] }) {
@@ -78,7 +50,9 @@ export function getTopicUpdateSummary({ newNews, oldNews = {}, followedTopics = 
         const oldArticles = oldNews[topicId] || [];
 
         if (articles.length > 0 && oldArticles.length > 0) {
-            if (articles[0].id !== oldArticles[0].id) {
+            const unseen = articles[0].url ? !oldArticles.some(item => item.url === articles[0].url) : articles[0].id !== oldArticles[0].id;
+            const newer = !(articles[0].publishedAt && oldArticles[0].publishedAt) || articles[0].publishedAt > oldArticles[0].publishedAt;
+            if (unseen && newer) {
                 newCount++;
                 const topic = followedTopics.find(t => t.id === topicId);
                 if (topic) topicName = topic.name;
@@ -110,185 +84,295 @@ export function notifyTopicUpdates({
 }
 
 export function TopicProvider({ children }) {
-    const [followedTopics, setFollowedTopics] = useState([]);
-    const [topicNews, setTopicNews] = useState({});
-    const topicNewsRef = useRef({});
-    const [loading, setLoading] = useState(false);
-    const [suggestions, setSuggestions] = useState([]);
+    const news = useNews();
+    const [followedTopics, setFollowedTopics] = useState(currentTopics);
+    const [retained, setRetained] = useState(() => readFollowingCache(localStore(), currentTopics()));
+    const [remoteState, setRemoteState] = useState({});
+    const [localBuzz, setLocalBuzz] = useState([]);
+    const [localBuzzLoading, setLocalBuzzLoading] = useState(false);
+    const [lastBuzzCheck, setLastBuzzCheck] = useState(0);
+    const [alertsOn, setAlertsOn] = useState(() => {
+        try { return localStore()?.getItem(FOLLOWING_ALERTS_KEY) === '1'; } catch { return false; }
+    });
+    const [alertsBusy, setAlertsBusy] = useState(false);
+    const [initialNoticeBook] = useState(() => readFollowingNotices(localStore()));
+    const noticeMemory = useRef(initialNoticeBook);
     const [topicMessage, setTopicMessage] = useState('');
+    const [clock, setClock] = useState(Date.now);
+    const [readSettings, setReadSettings] = useState(getSettings);
+    const topicsRef = useRef(followedTopics);
+    const requests = useRef(new Map());
+    const buzzRead = useRef({ checkedAt: 0, request: null });
+    const requestLifetime = useRef(null);
 
-    useEffect(() => {
-        topicNewsRef.current = topicNews;
-    }, [topicNews]);
+    const localNews = useMemo(() => ({
+        ...(news?.newsData || EMPTY_NEWS), retainedBuzz: localBuzz,
+    }), [news?.newsData, localBuzz]);
+    const projection = useMemo(() => projectFollowing(
+        followedTopics, localNews, retained, Math.max(clock, news?.lastFetch || 0)
+    ), [followedTopics, localNews, news?.lastFetch, retained, clock]);
 
-    useEffect(() => {
-        const settings = getSettings();
-        setFollowedTopics(settings.followedTopics || []);
-        refreshSuggestions();
+    // Buzz is another existing same-origin publication, not a wider search.
+    // Keep it current for active follows on every app route; the request is
+    // shared and does not send topic text anywhere.
+    const loadExistingBuzz = useCallback((force = false) => {
+        const read = buzzRead.current;
+        if (read.request) return read.request;
+        if (!force && Date.now() - read.checkedAt < BUZZ_REUSE_MS) return Promise.resolve();
+        setLocalBuzzLoading(true);
+        read.request = import('../adapters/buzzRetentionFetcher.js')
+            .then(({ loadBuzzRetainedSnapshot }) => loadBuzzRetainedSnapshot())
+            .then(result => {
+                if (!result.ok) return;
+                read.checkedAt = Date.now();
+                setLocalBuzz(result.items || []);
+                setLastBuzzCheck(read.checkedAt);
+                setClock(read.checkedAt);
+            })
+            .catch(() => {}) // Sections and saved matches remain available.
+            .finally(() => { read.request = null; setLocalBuzzLoading(false); });
+        return read.request;
+    }, []);
+
+    const syncTopics = useCallback(() => {
+        const topics = currentTopics();
+        topicsRef.current = topics;
+        setFollowedTopics(topics);
     }, []);
 
     useEffect(() => {
-        if (followedTopics.length === 0) return;
-
-        refreshTopics(false);
-
-        const interval = setInterval(() => {
-            console.log('[TopicContext] Auto-refreshing topics...');
-            refreshTopics(true);
-        }, 15 * 60 * 1000);
-
-        return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [followedTopics.length]);
-
-    const refreshTopics = async (shouldNotify = false) => {
-        if (followedTopics.length === 0) return;
-
-        if (!shouldNotify) setLoading(true);
-
-        try {
-            const newsByTopic = await fetchAllTopicsNews(followedTopics);
-
-            let hasFailure = false;
-            let notificationPayload = null;
-
-            setTopicNews(prevTopicNews => {
-                const nextTopicNews = { ...prevTopicNews };
-
-                followedTopics.forEach(topic => {
-                    const previousArticles = prevTopicNews[topic.id] || [];
-                    const value = newsByTopic[topic.id];
-                    const { articles, error } = unwrapTopicEnvelope(value, previousArticles);
-
-                    nextTopicNews[topic.id] = articles;
-
-                    if (error) {
-                        hasFailure = true;
-                        console.warn(`[TopicContext] ${topic.name}: ${error}`);
-                    }
-                });
-
-                if (shouldNotify) {
-                    notificationPayload = {
-                        previous: prevTopicNews,
-                        next: nextTopicNews,
-                    };
-                }
-
-                topicNewsRef.current = nextTopicNews;
-                return nextTopicNews;
-            });
-
-            if (shouldNotify && notificationPayload) {
-                checkForUpdates(notificationPayload.next, notificationPayload.previous);
+        const lifetime = {};
+        requestLifetime.current = lifetime;
+        const onStorage = event => {
+            if (event.key === 'dailyEventAI_settings') {
+                syncTopics();
+                setReadSettings(getSettings());
             }
+            if (event.key === FOLLOWING_CACHE_KEY) {
+                const now = Date.now();
+                const saved = readFollowingCache(localStore(), topicsRef.current, now);
+                setRetained(prior => mergeFollowingLedger(topicsRef.current, prior, saved, now));
+            }
+            if (event.key === FOLLOWING_ALERTS_KEY) setAlertsOn(event.newValue === '1');
+        };
+        const onFocus = () => {
+            setClock(Date.now());
+            setReadSettings(getSettings());
+        };
+        const interval = setInterval(onFocus, 60_000);
+        const pending = requests.current;
+        window.addEventListener('storage', onStorage);
+        window.addEventListener('focus', onFocus);
+        return () => {
+            if (requestLifetime.current === lifetime) requestLifetime.current = null;
+            for (const request of pending.values()) request.controller.abort();
+            pending.clear();
+            clearInterval(interval);
+            window.removeEventListener('storage', onStorage);
+            window.removeEventListener('focus', onFocus);
+        };
+    }, [syncTopics]);
 
-            setTopicMessage(
-                hasFailure
-                    ? 'Some topic refreshes failed. Showing the last available results.'
-                    : ''
-            );
-        } catch (error) {
-            console.error('[TopicContext] Failed to refresh topics:', error);
-            setTopicMessage('Topic refresh failed. Showing the last available results.');
+    const hasSubscriptions = followedTopics.length > 0;
+    useEffect(() => {
+        if (!hasSubscriptions) return undefined;
+        const tick = () => {
+            if (navigator.onLine === false) return;
+            void loadExistingBuzz();
+        };
+        // Sections already has an app-wide boot/resume/interval refresh. Do
+        // not start a duplicate Sections loop just for Following.
+        tick();
+        const interval = setInterval(tick, FOLLOWING_WATCH_INTERVAL_MS);
+        document.addEventListener('visibilitychange', tick);
+        window.addEventListener('focus', tick);
+        window.addEventListener('online', tick);
+        return () => {
+            clearInterval(interval);
+            document.removeEventListener('visibilitychange', tick);
+            window.removeEventListener('focus', tick);
+            window.removeEventListener('online', tick);
+        };
+    }, [hasSubscriptions, loadExistingBuzz]);
+
+    const observationTime = Math.max(clock, news?.lastFetch || 0);
+    const incoming = useMemo(() => projectFollowing(
+        followedTopics, localNews, EMPTY_NEWS, observationTime
+    ).topicNews, [followedTopics, localNews, observationTime]);
+
+    useEffect(() => {
+        // Retain in memory as well as storage: a later snapshot may omit a
+        // still-eligible article even while the same page remains mounted.
+        setRetained(prior => mergeFollowingLedger(followedTopics, prior, incoming, observationTime));
+    }, [followedTopics, incoming, observationTime]);
+
+    useEffect(() => {
+        const store = localStore();
+        const topics = topicsRef.current;
+        const onDisk = readFollowingCache(store, topics, observationTime);
+        const combined = mergeFollowingLedger(topics, onDisk, retained, observationTime);
+        if (combined !== onDisk || Object.keys(combined).length === 0) writeFollowingCache(store, combined);
+    }, [retained, observationTime]);
+
+    useEffect(() => {
+        let canceled = false;
+        const claim = () => {
+            if (canceled || !requestLifetime.current) return;
+            const { book, fresh } = claimFollowingNotices(localStore(), noticeMemory.current,
+                topicsRef.current, projection.updates, Date.now(), sameFollowingStory);
+            noticeMemory.current = book;
+            if (fresh.length && alertsOn &&
+                typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                sendNotification(fresh.length === 1 ? 'New story in Following' : `${fresh.length} new stories in Following`, {
+                    body: 'Open NWv-7 to see your updates.', tag: 'nw7-following', data: { nwv7Following: true },
+                    requireInteraction: false,
+                });
+            }
+        };
+        // When supported, one tab claims each update before any tab alerts.
+        if (navigator.locks?.request) navigator.locks.request('nw7-following-notices', claim).catch(() => {});
+        else claim();
+        return () => { canceled = true; };
+    }, [projection.updates, followedTopics, alertsOn]);
+
+    const setBrowserAlerts = async () => {
+        if (alertsBusy) return;
+        setAlertsBusy(true);
+        try {
+            const next = !alertsOn;
+            if (next && !await requestNotificationPermission()) {
+                setTopicMessage('Browser alerts are unavailable or blocked. New stories still appear in Following.');
+                return;
+            }
+            try { localStore()?.setItem(FOLLOWING_ALERTS_KEY, next ? '1' : '0'); } catch { /* session only */ }
+            setAlertsOn(next);
+            setTopicMessage(next ? 'Browser alerts are on while NWv-7 is open.' : 'Following browser alerts are off.');
+        } catch {
+            setTopicMessage('Browser alerts are unavailable. New stories still appear in Following.');
         } finally {
-            if (!shouldNotify) setLoading(false);
+            setAlertsBusy(false);
         }
     };
 
-    const checkForUpdates = (newNews, oldNews = topicNewsRef.current) => {
-        notifyTopicUpdates({ newNews, oldNews, followedTopics });
+    const refreshTopics = async () => {
+        setClock(Date.now());
+        if (!news?.refreshNews) return;
+        try {
+            const [result] = await Promise.all([
+                news.refreshNews(null, { force: true, reason: 'following-refresh' }),
+                loadExistingBuzz(true),
+            ]);
+            setTopicMessage(result?.ok === false ? 'News sources could not refresh. Keeping available matches.' : '');
+        } catch {
+            setTopicMessage('News sources could not refresh. Keeping available matches.');
+        } finally {
+            setClock(Date.now());
+        }
     };
 
-    const addTopic = (topic) => {
-        const normalizedTopic = normalizeTopic(topic);
+    const refreshTopic = id => {
+        const topic = topicsRef.current.find(t => t.id === id);
+        if (!topic || !requestLifetime.current) return Promise.resolve();
+        const signature = topicSignature(topic);
+        const existing = requests.current.get(id);
+        if (existing?.signature === signature) return existing.promise;
+        if (requests.current.size >= 3) {
+            setTopicMessage('Wait for the current topic checks before starting another.');
+            return Promise.resolve();
+        }
+        const lifetime = requestLifetime.current;
+        const isCurrent = () => requestLifetime.current === lifetime
+            && requests.current.get(id) === request
+            && topicsRef.current.some(t => t.id === id && topicSignature(t) === signature);
+        setRemoteState(state => ({ ...state, [id]: { status: 'checking' } }));
+        const controller = new AbortController();
+        const request = { signature, controller, promise: null };
+        request.promise = withTimeout(fetchTopicNews(topic, { recordCheck: false, signal: controller.signal }), 8500, { abortController: controller })
+            .then(result => {
+                if (!isCurrent()) return;
+                if (!result.ok) throw new Error(result.error || 'Topic lookup failed');
+                const checkedAt = Date.now();
+                const articles = normalizeFollowingFeed(result.data, topic, checkedAt);
+                if (articles.length) {
+                    setRetained(state => mergeFollowingLedger(topicsRef.current, state,
+                        { [id]: { signature, articles, checkedAt } }, checkedAt));
+                }
+                setRemoteState(state => ({ ...state, [id]: { status: articles.length ? 'ready' : 'empty', checkedAt } }));
+                setClock(checkedAt);
+            })
+            .catch(() => {
+                if (isCurrent()) {
+                    setRemoteState(state => ({ ...state, [id]: { status: 'failed', checkedAt: Date.now() } }));
+                }
+            })
+            .finally(() => {
+                if (requests.current.get(id) === request) requests.current.delete(id);
+            });
+        requests.current.set(id, request);
+        return request.promise;
+    };
 
-        if (!normalizedTopic.name || !normalizedTopic.query) {
-            setTopicMessage('Enter a valid topic name.');
+    const addTopic = topic => {
+        const normalizedTopic = normalizeTopic(topic);
+        if (!getTopicKey(normalizedTopic)) {
+            setTopicMessage('Enter a topic name or phrase.');
             return { ok: false, reason: 'invalid-topic' };
         }
-
-        const settings = getSettings();
-        const existingTopics = settings.followedTopics || [];
-
+        const existingTopics = currentTopics();
         if (isDuplicateTopic(existingTopics, normalizedTopic)) {
-            setTopicMessage(`Already following "${normalizedTopic.name}".`);
-            setFollowedTopics(existingTopics);
+            setTopicMessage(`Already following “${normalizedTopic.name}”.`);
             return { ok: false, reason: 'duplicate-topic' };
         }
-
-        const addResult = addFollowedTopic(normalizedTopic);
-
-        if (addResult?.ok === false) {
-            setTopicMessage(addResult.error || 'Could not save topic. Storage may be full.');
-            return addResult;
-        }
-
-        const nextSettings = getSettings();
-        const nextTopics = nextSettings.followedTopics || [];
-
-        setFollowedTopics(nextTopics);
-        setTopicMessage(`Now following "${normalizedTopic.name}".`);
-
-        setTimeout(() => refreshTopics(false), 50);
-
-        return { ok: true };
-    };
-
-    const removeTopic = (topicId) => {
-        const removeResult = removeFollowedTopic(topicId);
-
-        if (removeResult?.ok === false) {
-            setTopicMessage(removeResult.error || 'Could not remove topic. Storage may be full.');
-            return removeResult;
-        }
-
-        setFollowedTopics(prev => prev.filter(t => t.id !== topicId));
-
-        const newTopicNews = { ...topicNewsRef.current };
-        delete newTopicNews[topicId];
-        topicNewsRef.current = newTopicNews;
-        setTopicNews(newTopicNews);
-        setTopicMessage('');
-        return { ok: true };
-    };
-
-    const addToHistory = (article) => {
-        const result = addReadArticle(article);
-
-        if (result?.ok === false) {
-            setTopicMessage(result.error || 'Could not save reading history. Storage may be full.');
+        const result = addFollowedTopic(normalizedTopic);
+        if (!result.ok) {
+            setTopicMessage(result.error || 'This device could not save the topic.');
             return result;
         }
-
-        refreshSuggestions();
-        return result || { ok: true };
+        syncTopics();
+        setTopicMessage(`Now following “${normalizedTopic.name}”.`);
+        return result;
     };
 
-    const refreshSuggestions = () => {
-        const sugs = getSuggestedTopics();
-        setSuggestions(sugs);
+    const removeTopic = id => {
+        const result = removeFollowedTopic(id);
+        if (!result.ok) {
+            setTopicMessage(result.error || 'This device could not remove the topic.');
+            return result;
+        }
+        requests.current.get(id)?.controller.abort();
+        requests.current.delete(id);
+        syncTopics();
+        setRetained(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== id)));
+        setRemoteState(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== id)));
+        setTopicMessage('Topic unfollowed.');
+        return result;
     };
 
-    const clearTopicMessage = () => {
-        setTopicMessage('');
+    const addToHistory = article => {
+        const result = addReadArticle(article);
+        if (!result.ok) setTopicMessage(result.error || 'This device could not save reading history.');
+        setReadSettings(getSettings());
+        return result;
     };
 
-    const value = {
-        followedTopics,
-        topicNews,
-        loading,
-        suggestions,
-        topicMessage,
-        addTopic,
-        removeTopic,
-        refreshTopics,
-        addToHistory,
-        clearTopicMessage
-    };
-
+    const isFollowingRead = article => isArticleRead(article, readSettings) ||
+        (article.storyAliases || []).some(key => {
+            const url = key.startsWith('url:') ? key.slice(4) : '';
+            return /^https?:\/\//.test(url) && isArticleRead({ ...article, url }, readSettings);
+        });
+    const unreadCount = projection.updates.filter(article => !isFollowingRead(article)).length;
     return (
-        <TopicContext.Provider value={value}>
+        <TopicContext.Provider value={{
+            followedTopics, ...projection, remoteState, topicMessage, unreadCount, alertsOn, alertsBusy, setBrowserAlerts,
+            lastCheckedAt: Math.max(news?.lastFetch || 0, lastBuzzCheck),
+            newsLoading: Boolean(news?.loading || localBuzzLoading), newsError: news?.errors?.authority || null,
+            suggestions: FOLLOWING_STARTERS.filter(suggestion => !isDuplicateTopic(followedTopics, suggestion)),
+            addTopic, removeTopic, refreshTopics, refreshTopic, addToHistory, loadExistingBuzz,
+            isRead: isFollowingRead, clearTopicMessage: () => setTopicMessage(''),
+            previewTopic: (query, timeRange) => projectFollowing(
+                [{ ...normalizeTopic({ query, options: { timeRange } }), id: 'preview' }], localNews, {}, clock
+            ).updates
+        }}>
             {children}
         </TopicContext.Provider>
     );
