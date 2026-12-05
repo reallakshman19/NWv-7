@@ -4,7 +4,7 @@ import { useSettings } from '../context/SettingsContext';
 import { geminiService } from '../services/geminiService';
 import { extractArticleText } from '../utils/articleExtractor';
 import { summarizeText } from '../utils/extractiveSummary';
-import { PAPER_SOURCES, fetchCurrentNewspaperPublication, fetchCurrentSectionsPaper } from '../services/newspaperEditionService';
+import { PAPER_SOURCES, fetchCurrentNewspaperPublication, fetchCurrentSectionsPaper, loadCurrentNewspaper } from '../services/newspaperEditionService';
 
 export const SOURCES = PAPER_SOURCES;
 
@@ -87,8 +87,8 @@ function getSectionSummaryResult({
   return null;
 }
 
-async function fetchStaticNewspaperData() {
-  return fetchCurrentNewspaperPublication();
+async function fetchStaticNewspaperData(options) {
+  return fetchCurrentNewspaperPublication({ coverMissing: true, ...options });
 }
 
 async function fetchFallbackVirtualPaper() {
@@ -105,6 +105,8 @@ export function useNewspaperPageViewModel() {
   const [error, setError] = useState(null);
   const [sourceStatus, setSourceStatus] = useState({});
   const [provenance, setProvenance] = useState(null);
+  const previousEdition = useRef(null);
+  const editionRequest = useRef(0);
 
   const [isTranslated, setIsTranslated] = useState(false);
   const [dynamicSummaries, setDynamicSummaries] = useState({});
@@ -146,57 +148,54 @@ export function useNewspaperPageViewModel() {
   ), []);
 
   const fetchData = useCallback(async () => {
+    const request = ++editionRequest.current;
     setLoading(true);
     setError(null);
 
     try {
-      const json = await fetchStaticNewspaperData();
+      const json = await loadCurrentNewspaper({
+        fetchPublication: fetchStaticNewspaperData,
+        fetchSections: fetchFallbackPaper,
+        previous: previousEdition.current,
+        onPartial: partial => {
+          if (request !== editionRequest.current || previousEdition.current) return;
+          setData(partial.sources);
+          setSourceStatus(Object.fromEntries(Object.entries(partial.sourceStatus).map(([id,status])=>
+            [id,status.count ? status : {...status,detail:'Checking alternate sources for this publisher…'}])));
+        },
+      });
+      if (request !== editionRequest.current) return;
+      previousEdition.current = json;
       setData(json.sources);
       setLastUpdated(json.lastUpdated);
       setSourceStatus(json.sourceStatus);
       setProvenance(json.provenance);
+      const fallbackUsed = Object.values(json.sourceStatus).some(s => s?.count && s.route !== 'publisher');
       publishPageProvenance('newspaper', {
         ok: true, source: 'snapshot', freshness: 'unknown',
-        fetchedAt: json.lastUpdated ?? null,
+        fetchedAt: json.lastUpdated ?? null, fallbackUsed,
         validation: { passed: true, errors: [], warnings: ['publisher_source_checked_not_live'] },
-      }, { transport: 'published-headline-json', provider: json.provenance || 'publisher-snapshot' });
+      }, { transport: fallbackUsed ? 'publisher-fallback' : 'published-headline-json', provider: json.provenance || 'publisher-snapshot' });
       setDynamicSummaries({});
       setClientSummaries({});
       setDynamicTitles({});
       setDynamicPreviews({});
       previewTranslationAttempts.current.clear();
     } catch (fetchError) {
-      console.warn('JSON fetch failed, trying Virtual Paper fallback...', fetchError);
-
-      try {
-        const fallbackData = await fetchFallbackPaper();
-        setData(fallbackData.sources);
-        setLastUpdated(fallbackData.lastUpdated);
-        setSourceStatus(fallbackData.sourceStatus);
-        setProvenance(fallbackData.provenance);
-        publishPageProvenance('newspaper', {
-          ok: true, source: 'snapshot', freshness: 'unknown',
-          fetchedAt: fallbackData.lastUpdated ?? null, fallbackUsed: true,
-          validation: { passed: true, errors: [], warnings: ['virtual_paper_fallback_not_primary'] },
-        }, { transport: 'virtual-paper-fallback', provider: fallbackData.provenance || 'unknown' });
-        setDynamicSummaries({});
-        setClientSummaries({});
-        setDynamicTitles({});
-      setDynamicPreviews({});
-      previewTranslationAttempts.current.clear();
-      } catch (fallbackError) {
-        console.error('Fallback failed:', fallbackError);
-        setData(null);
-        setLastUpdated(null);
-        publishPageProvenance('newspaper', {
-          ok: false, source: 'failed', freshness: 'unknown',
-          error: 'Newspaper headline providers unavailable',
-          validation: { passed: false, errors: ['newspaper_all_sources_failed'], warnings: [] },
-        }, { transport: 'provider-unavailable', provider: 'none' });
-        setError("Current newspaper headlines are unavailable. Old editions are hidden; retry or open a publisher below.");
-      }
+      if (request !== editionRequest.current) return;
+      console.warn('Newspaper fetch failed:', fetchError);
+      setData(null);
+      setLastUpdated(null);
+      setSourceStatus({});
+      setProvenance(null);
+      publishPageProvenance('newspaper', {
+        ok: false, source: 'failed', freshness: 'unknown',
+        error: 'Newspaper headline providers unavailable',
+        validation: { passed: false, errors: ['newspaper_all_sources_failed'], warnings: [] },
+      }, { transport: 'provider-unavailable', provider: 'none' });
+      setError("Current newspaper headlines are unavailable. Old editions are hidden; retry or open a publisher below.");
     } finally {
-      setLoading(false);
+      if (request === editionRequest.current) setLoading(false);
     }
   }, [fetchFallbackPaper]);
 
@@ -233,6 +232,7 @@ export function useNewspaperPageViewModel() {
 
   useEffect(() => {
     fetchData();
+    return () => { editionRequest.current += 1; };
   }, [fetchData]);
 
   useEffect(() => {

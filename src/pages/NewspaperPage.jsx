@@ -22,9 +22,7 @@ const NewspaperPage = () => {
     activeSource,
     currentSections,
     data,
-    lastUpdated,
     sourceStatus,
-    provenance,
     loading,
     error,
 
@@ -135,7 +133,7 @@ const NewspaperPage = () => {
           ))}
         </div>
 
-        {lastUpdated && (
+        {sourceStatus?.[activeSource]?.latestPublishedAt && (
           <div
             style={{
               fontSize: '0.75rem',
@@ -144,17 +142,19 @@ const NewspaperPage = () => {
               textAlign: 'center',
             }}
           >
-            Edition acquired: {new Date(lastUpdated).toLocaleString('en-IN', {
-              day: '2-digit', month: 'short', year: 'numeric',
-              hour: '2-digit', minute: '2-digit',
-            })}
+            Latest publisher headline: <time dateTime={new Date(sourceStatus[activeSource].latestPublishedAt).toISOString()}>
+              {new Date(sourceStatus[activeSource].latestPublishedAt).toLocaleString('en-IN', {
+                day: '2-digit', month: 'short', year: 'numeric',
+                hour: '2-digit', minute: '2-digit',
+              })}
+            </time>
           </div>
         )}
       </div>
 
       <div className="main-content" style={{ padding: '16px' }}>
         <p className="newspaper-source-note">
-          {provenance === 'current-sections-publisher-headlines' ? 'Current publisher headlines from the news feed.' : 'Publisher headlines from the last 48 hours.'}
+          {sourceStatus?.[activeSource]?.count ? sourceStatus[activeSource].detail : 'Publisher headlines are shown only when verified within the last 48 hours.'}
           {' '}Short publisher RSS excerpts appear with verified stories when available; full articles open on the publisher site.
           {' '}<a href={sources[activeSource].url} target="_blank" rel="noopener noreferrer">Open {sources[activeSource].label}</a>
         </p>
