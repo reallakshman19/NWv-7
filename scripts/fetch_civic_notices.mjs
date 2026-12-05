@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {occurrences,merge,time} from './civic/core.mjs';
+import {civicUpdateRecords} from '../src/features/civic/civicPlannerLinks.js';
 import {retirement,notRetired} from './civic/lifecycle.mjs';
 import {reader,collect,discoverySources,mapLimit} from './civic/acquisition.mjs';
 import {publishCities} from './civic/publish.mjs';
@@ -48,7 +49,7 @@ try{
  // Reconcile first so an amendment published on another URL retires the
  // matched occurrence and its known aliases, not just the amendment URL.
  const items=merge((old?.items||[]).filter(r=>!retired.has(r.sourceOccurrenceId)),incoming.filter(r=>notRetired(r,retired)),now);
- const snapshot={schemaVersion:1,cityId:city.id,city:city.name,fetchedAt:now,items,observations:Object.fromEntries([...observed].sort((a,b)=>b[1].lastSeenAt-a[1].lastSeenAt).slice(0,1000)),retired:Object.fromEntries(retirement(items,Object.fromEntries(retired),now)),sourceStatus:health};
+ const snapshot={schemaVersion:1,cityId:city.id,city:city.name,fetchedAt:now,items,plannerUpdates:civicUpdateRecords(old?.plannerUpdates,[...(old?.items||[]),...items],city,now),observations:Object.fromEntries([...observed].sort((a,b)=>b[1].lastSeenAt-a[1].lastSeenAt).slice(0,1000)),retired:Object.fromEntries(retirement(items,Object.fromEntries(retired),now)),sourceStatus:health};
  console.log(city.id,{documents:docs.length,items:items.length,sourceCount:sources.length});
  if(process.env.CIVIC_PRINT_NOTICES==='1')for(const item of items)console.log('NOTICE',city.id,item.kind,item.title,JSON.stringify(item.impactWindows.map(w=>({startAt:w.startAt,endAt:w.endAt,precision:w.precision,areas:w.areas}))));
  if(process.env.CIVIC_PRINT_SNAPSHOT==='1')console.log('CIVIC_SNAPSHOT '+JSON.stringify(snapshot));

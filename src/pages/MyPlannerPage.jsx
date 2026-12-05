@@ -267,7 +267,41 @@ function PlannerAgendaExportPanel({
     );
 }
 
-function PlannerItemInspectorPanel({ detail, onClose, onExportCalendar, onRemove, inspectorRef }) {
+const CIVIC_UPDATE_LABELS = {
+    revised: 'Notice revised',
+    reinstated: 'Notice reinstated',
+    postponed: 'Notice postponed',
+    resolved: 'Notice cancelled or lifted',
+};
+
+function civicScheduleLabel(window, timezone) {
+    const day = new Intl.DateTimeFormat('en-GB', { timeZone: timezone, day: 'numeric', month: 'short', year: 'numeric' });
+    const time = new Intl.DateTimeFormat('en-GB', { timeZone: timezone, hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
+    const startDay = day.format(window.startAt);
+    if (window.precision !== 'time') {
+        const lastDay = day.format(window.endAt - 1);
+        return (startDay === lastDay ? startDay : startDay + ' – ' + lastDay) + ' · time not stated';
+    }
+    const endDay = day.format(window.endAt);
+    return startDay + ' · ' + time.format(window.startAt) + ' – ' +
+        (startDay === endDay ? '' : endDay + ' · ') + time.format(window.endAt);
+}
+
+function CivicPlanUpdate({ update, detail = false }) {
+    if (!update) return null;
+    const label = CIVIC_UPDATE_LABELS[update.updateKind];
+    return <div className="planner-civic-update">
+        <strong>{label}</strong>{' · '}
+        <span>{detail ? 'Your saved date, notes and reminders have not changed.' : 'Saved plan unchanged'}</span>
+        {detail && (update.impactWindows.length > 0
+            ? <ul>{update.impactWindows.map((window, i) =>
+                <li key={i}>{civicScheduleLabel(window, update.timezone)}</li>)}</ul>
+            : update.updateKind !== 'resolved' && <p>No replacement time was reported.</p>)}
+        {detail && <a href={update.url} target="_blank" rel="noopener noreferrer">Open notice update{update.source ? ' · ' + update.source : ''}</a>}
+    </div>;
+}
+
+function PlannerItemInspectorPanel({ detail, civicUpdate, onClose, onExportCalendar, onRemove, inspectorRef }) {
     if (!detail) return null;
 
     return (
@@ -305,6 +339,8 @@ function PlannerItemInspectorPanel({ detail, onClose, onExportCalendar, onRemove
                     ))}
                 </div>
 
+                <CivicPlanUpdate update={civicUpdate} detail />
+
                 {detail.hasLink && (
                     <a className="planner-inspector__link" href={detail.link} target="_blank" rel="noopener noreferrer">
                         Open source link
@@ -313,7 +349,7 @@ function PlannerItemInspectorPanel({ detail, onClose, onExportCalendar, onRemove
 
                 <div className="planner-inspector__actions">
                     <button type="button" onClick={() => onExportCalendar(detail)}>
-                        Export calendar
+                        {civicUpdate ? 'Export saved calendar entry' : 'Export calendar'}
                     </button>
                     <button type="button" className="planner-inspector__danger" onClick={() => onRemove(detail)}>
                         Remove item
@@ -486,11 +522,12 @@ function SwipeableItem({ item, dateKey, onRemove, onLongPressAction, selected = 
                     <span className="ua-event-icon">{item.icon || '📌'}</span>
                     <div style={{display:'flex', flexDirection:'column'}}>
                         <span className="ua-event-title" style={{ fontWeight: 600 }}>{item.title}</span>
+                        <CivicPlanUpdate update={item.civicUpdate} />
                         {item.category && <span className="ua-event-subtitle" style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'capitalize' }}>{item.category}</span>}
                     </div>
                 </a>
                 <div style={{display:'flex', gap:'8px'}}>
-                    <button className="ua-plan-action-btn" onClick={() => onExportCalendar?.(item.raw || item)} title="Add to Calendar" style={{background:'none', border:'none', cursor:'pointer', fontSize:'1.1rem'}}>📅</button>
+                    <button className="ua-plan-action-btn" onClick={() => onExportCalendar?.(item.raw || item)} title={item.civicUpdate ? 'Add saved date to Calendar' : 'Add to Calendar'} style={{background:'none', border:'none', cursor:'pointer', fontSize:'1.1rem'}}>📅</button>
                 </div>
             </div>
         </div>
@@ -504,6 +541,7 @@ function MyPlannerPage() {
         plannerControls,
         setPlannerControls,
         inspectedPlannerDetail,
+        inspectedCivicUpdate,
         plannerInspectorRef,
         plannerAgendaCopyStatus,
         showDiagnostics,
@@ -578,6 +616,7 @@ function MyPlannerPage() {
 
                 <PlannerItemInspectorPanel
                     detail={inspectedPlannerDetail}
+                    civicUpdate={inspectedCivicUpdate}
                     onClose={closePlannerInspector}
                     onExportCalendar={exportInspectedPlannerItem}
                     onRemove={removeInspectedPlannerItem}

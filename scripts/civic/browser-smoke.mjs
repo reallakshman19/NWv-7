@@ -4,13 +4,14 @@ import {chromium} from 'playwright';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 const real=process.argv.includes('--real-snapshots');
+const compiled=real||process.argv.includes('--compiled');
 const base='http://127.0.0.1:4193';
 const snapshots=real?await Promise.all(['muscat','chennai'].map(async city=>JSON.parse(await fs.readFile(path.join('scripts','civic','fixtures',city+'-20261205.json'),'utf8')))):[];
 const now=real?Math.max(...snapshots.map(s=>s.fetchedAt))+1000:Date.now();
 const original=snapshots.map(s=>{const available=s.items.filter(r=>r.kind!=='weather'&&r.expiresAt>now);return available.find(r=>r.impactWindows.some(w=>w.precision==='time'))||available[0];});
 if(real)assert.ok(original.every(Boolean),'Both published city snapshots must have a usable civic item at collection time');
 if(process.platform==='win32')assert.equal(path.parse(process.cwd()).root.toLowerCase(),'d:\\','Browser working directory must be D:');
-const server=spawn(process.execPath,['node_modules/vite/bin/vite.js',...(real?['preview']:[]),'--host','127.0.0.1','--port','4193','--strictPort','--base','/'],{stdio:'inherit'});
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js',...(compiled?['preview']:[]),'--host','127.0.0.1','--port','4193','--strictPort','--base','/'],{stdio:'inherit'});
 let browser;
 try{
  for(let i=0;i<80;i++){try{if((await fetch(base)).ok)break;}catch{}if(i===79)throw Error('Vite not ready');await new Promise(r=>setTimeout(r,500));}
@@ -20,11 +21,11 @@ try{
   const sourceStatus={transport:{name:'Transport desk',state:'available',refreshMinutes:60,checkedAt:now,lastSuccessAt:now}};
   let mode='normal';
   const rows=city=>{
-   const revised=mode==='revised'&&city==='Muscat',cancelled=mode==='cancelled'&&city==='Muscat';
+   const revised=mode==='revised'&&city==='Muscat',cancelled=['cancelled','archive'].includes(mode)&&city==='Muscat';
    const item={id:'civic-smoke-'+city,cityId:city.toLowerCase(),city,kind:'road',title:city+' civic browser fixture',description:'Local notice',url:'https://example.org/notice',source:'Test notice',expiresAt:now+86400000,impactWindows:[{startAt:now+3600000,endAt:now+7200000,precision:'time',areas:[city]}]};
    if(revised)Object.assign(item,{updatedAt:now,updateKind:'revised',impactWindows:[{startAt:now+3*3600000,endAt:now+4*3600000,precision:'time',areas:['Qurum'],segment:'Revised route to Qurum'}]});
    if(cancelled)Object.assign(item,{status:'resolved',updatedAt:now,updateKind:'resolved',title:'Muscat civic browser fixture cancelled',impactWindows:[]});
-   return {schemaVersion:1,cityId:city.toLowerCase(),city,fetchedAt:now,items:mode==='empty'?[]:[item],sourceStatus:mode==='empty'?{transport:{...sourceStatus.transport,state:'empty'}}:sourceStatus};
+   return {schemaVersion:1,cityId:city.toLowerCase(),city,fetchedAt:now,items:['empty','archive'].includes(mode)?[]:[item],...(mode==='archive'&&cancelled?{plannerUpdates:[item]}:{}),sourceStatus:mode==='empty'?{transport:{...sourceStatus.transport,state:'empty'}}:sourceStatus};
   };
   await context.route('**/data/civic/*.json',route=>{
    const city=route.request().url().includes('muscat')?'Muscat':'Chennai';
@@ -90,8 +91,21 @@ try{
    await page.getByText('Chennai: Sources checked',{exact:true}).waitFor();
    await page.getByText('Muscat: Sources checked',{exact:true}).click();
    await page.locator('details').filter({has:page.getByText('Muscat: Sources checked',{exact:true})}).getByText(/Transport desk: Checked · returned no reports/).waitFor();
+   // Simulate reopening Planner after the cancellation aged out of active
+   // Civic cards. Use only the public, bounded amendment archive.
+   mode='archive';
+   const originalPlanBytes=await page.evaluate(()=>localStorage.getItem('upAhead_planner'));
+   await page.goto(base+'/#/my-planner',{waitUntil:'domcontentloaded'});
+   await page.reload({waitUntil:'domcontentloaded'});
+   await page.getByText('Notice cancelled or lifted',{exact:true}).waitFor({timeout:40000});
+   await page.getByRole('button',{name:'Inspect '+muscatTitle,exact:true}).click();
+   const inspector=page.getByRole('dialog',{name:'Planner item inspector'});
+   await inspector.getByText('Your saved date, notes and reminders have not changed.',{exact:true}).waitFor();
+   await inspector.getByRole('link',{name:/Open notice update/}).waitFor();
+   await inspector.getByRole('button',{name:'Export saved calendar entry'}).waitFor();
+   assert.equal(await page.evaluate(()=>localStorage.getItem('upAhead_planner')),originalPlanBytes);
   }
-  console.log('Civic browser route passed',real?'compiled app + frozen actual snapshots':'city failover, checked-empty, revision, cancellation and Planner isolation',viewport);
+  console.log('Civic browser route passed',real?'compiled app + frozen actual snapshots':'city failover, checked-empty, revision, cancellation and unchanged saved Planner entries',viewport);
   await context.close();
  }
 }finally{await browser?.close();server.kill();}

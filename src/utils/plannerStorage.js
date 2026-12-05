@@ -2,6 +2,7 @@ import { getRuntimeCapabilities } from "../runtime/runtimeCapabilities.js";
 import { toLocalDateKey } from './dateKey.js';
 import { upAheadDateKey } from '../services/upAheadLifecycle.js';
 import { sameSourceBackedPlannerEvent } from './plannerSourceAlias.js';
+import { sameCivicPlanOccurrence } from '../features/civic/civicPlannerLinks.js';
 import { recoverLegacyPlannerSeed, quarantineLegacyRemotePlan } from './plannerSeedRecovery.js';
 import {
     makeStorageWriteFailure,
@@ -305,6 +306,14 @@ const plannerStorage = {
             const parsed = readLocalPlan();
             const normalizedItem = normalizePlanItem({ ...item, planDate: date, planUpdatedAt: new Date().toISOString() }, date);
             if (!normalizedItem) return { ok: false, reason: 'invalid-item', error: 'Planner item is invalid' };
+            // A newly selected Civic source may carry a revised date or a
+            // different report ID. Never write a second saved plan for its
+            // known city-scoped lineage, and never move the existing record.
+            // An explicit restore/undo of an existing savedPlanId stays exact.
+            if (!item.savedPlanId && Object.values(parsed).some(rows => rows.some(existing =>
+                sameCivicPlanOccurrence(existing, normalizedItem)))) {
+                return { ok: false, reason: 'duplicate', error: 'Notice is already saved in Planner' };
+            }
             if (!parsed[date]) parsed[date] = [];
             if (!hasSimilarPlanItem(parsed[date], normalizedItem, date)) {
                 parsed[date].push(normalizedItem);
