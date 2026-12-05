@@ -10,13 +10,15 @@ function read(path) {
 }
 
 const adapter = read('src/adapters/sectionsSnapshotFetcher.js');
+const snapshotLoader = read('src/adapters/sectionsSnapshotLoader.js');
 const adapterTest = read('src/adapters/sectionsSnapshotFetcher.cert.test.js');
 const rssAggregator = read('src/services/rssAggregator.js');
 const packageJson = read('package.json');
 const certGate = read('scripts/run_certification_gate.mjs');
 
+assert(snapshotLoader.includes("'/newsdata/sections_latest.json'"), 'Sections snapshot loader must target the published JSON');
+
 for (const token of [
-  'SECTION_SNAPSHOT_PATH',
   'isSupportedSectionsSnapshot',
   'getSectionsSnapshotRuntimeSummary',
   'loadSectionsSnapshot',
@@ -39,7 +41,7 @@ for (const token of [
 
 for (const token of [
   'fetchPrefetchedSectionNews',
-  'settings.usePrefetchedSections !== false',
+  'usePrefetchedSections: settings.usePrefetchedSections',
   'Prefetched sections HIT',
   'sectionQuality',
   'snapshotRuntimeSummary',

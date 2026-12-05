@@ -56,7 +56,7 @@ describe('Release 6P TechSocial / Buzz Hub binding', () => {
       'projectTechnologyStories',
       'projectAiInnovationStories',
       'distributeSocialTrends',
-      'refreshNews(BUZZ_REQUIRED_SECTIONS)',
+      'refreshNews?.(BUZZ_REQUIRED_SECTIONS',
     ].forEach(token => {
       expect(vm).toContain(token);
     });

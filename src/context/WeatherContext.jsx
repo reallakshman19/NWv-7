@@ -95,6 +95,7 @@ export function WeatherProvider({ children, lazy = false }) {
         const data = Object.fromEntries(config.cities.map(city => [city, previousData?.[city] ?? null]));
         let successCount = 0;
         let unavailableCount = 0;
+        let freshCount = 0;
         inFlightRef.current = request;
         setLoading(true);
 
@@ -113,7 +114,10 @@ export function WeatherProvider({ children, lazy = false }) {
             } else {
                 try {
                     const fetched = await fetchWeather(city, { force, signal });
-                    if (hasUsableWeatherCity(fetched)) result = fetched;
+                    if (hasUsableWeatherCity(fetched)) {
+                        result = fetched;
+                        if (!fetched.isStale && !['cache', 'stale-cache'].includes(fetched.sourceMode)) freshCount += 1;
+                    }
                 } catch (cityError) {
                     if (!isCurrent()) return;
                     console.warn(`[WeatherContext] ${city} failed:`, cityError?.message || cityError);
@@ -137,7 +141,8 @@ export function WeatherProvider({ children, lazy = false }) {
                 }
                 freshnessRef.current = { key, time: Date.now() };
                 setError(unavailableCount ? new Error(`${unavailableCount} city forecasts unavailable`) : null);
-                return { ok: successCount > 0, available: successCount, unavailable: unavailableCount };
+                return { ok: successCount > 0, available: successCount, unavailable: unavailableCount,
+                    retained: successCount > 0 && freshCount === 0 };
             } catch (err) {
                 if (!isCurrent()) return { ok: false, superseded: true };
                 console.error('Weather Context Error:', err);

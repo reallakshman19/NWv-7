@@ -1,5 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useWeather } from '../context/WeatherContext';
 import { useNews } from '../context/NewsContext';
 import { useMarket } from '../context/MarketContext';
@@ -34,34 +33,23 @@ function makeToggleState(value) {
   };
 }
 
-function getRefreshOutcome(results) {
-  const failed = results.filter(result => result.status === 'rejected');
-  const fulfilled = results.filter(result => result.status === 'fulfilled');
-
-  if (failed.length === 0) {
-    return {
-      ok: true,
-      degraded: false,
-      failed: [],
-      results,
-    };
-  }
-
-  if (fulfilled.length > 0) {
-    return {
-      ok: true,
-      degraded: true,
-      failed: failed.map(result => result.reason?.message || String(result.reason)),
-      results,
-    };
-  }
-
-  return {
-    ok: false,
-    degraded: false,
-    failed: failed.map(result => result.reason?.message || String(result.reason)),
-    results,
-  };
+function getRefreshOutcome(tasks, results) {
+  const lanes = Object.fromEntries(results.flatMap((result, index) => {
+    const task = tasks[index];
+    const value = result.value;
+    return task.keys.map(key => {
+      const state = result.status === 'rejected' ? 'unavailable'
+        : task.news ? value?.data?.refreshStatus?.[key]?.state || 'unavailable'
+          : value?.retained ? 'retained'
+            : value?.skipped || (!value && key === 'market') ? 'unconfirmed'
+              : value?.ok === true ? 'updated' : 'unavailable';
+      return [key, state];
+    });
+  }));
+  const successful = Object.keys(lanes).filter(key => ['updated', 'unchanged'].includes(lanes[key]));
+  const failed = Object.keys(lanes).filter(key => !successful.includes(key));
+  return { ok: successful.length > 0, degraded: successful.length > 0 && failed.length > 0,
+    successful, failed, results, lanes };
 }
 
 function callRefresh(callback, ...args) {
@@ -77,8 +65,6 @@ function callRefresh(callback, ...args) {
 }
 
 export function useRefreshPageViewModel() {
-  const navigate = useNavigate();
-
   const { refreshWeather } = useWeather();
   const { refreshNews } = useNews();
   const { refreshMarket } = useMarket();
@@ -90,6 +76,8 @@ export function useRefreshPageViewModel() {
   const [loading, setLoading] = useState(false);
   const [lastRefresh, setLastRefreshTime] = useState(() => getTimeSinceRefresh());
   const [lastError, setLastError] = useState(null);
+  const [sectionResults, setSectionResults] = useState({});
+  const refreshing = useRef(false);
 
   const recommended = useMemo(() => (
     getRecommendedToggles(getCurrentSegment())
@@ -119,74 +107,41 @@ export function useRefreshPageViewModel() {
   }, []);
 
   const refreshSelectedSections = useCallback(async () => {
+    const sectionsToRefresh = getSelectedRefreshSections(refreshToggles);
+    if (refreshing.current || !sectionsToRefresh.length) return null;
+    refreshing.current = true;
     setLoading(true);
     setLastError(null);
+    setSectionResults({});
 
-    const sectionsToRefresh = getSelectedRefreshSections(refreshToggles);
-    const promises = [];
-    const newsSections = [];
-    const touchedSections = [];
-
-    sectionsToRefresh.forEach(key => {
-      if (key === 'weather') {
-        promises.push(callRefresh(refreshWeather, true));
-        touchedSections.push('weather');
-      } else if (key === 'market') {
-        promises.push(callRefresh(refreshMarket));
-        touchedSections.push('market');
-      } else {
-        newsSections.push(key);
-        touchedSections.push(key);
-      }
-    });
-
-    if (newsSections.length > 0) {
-      promises.push(callRefresh(refreshNews, newsSections));
-    }
-
+    const newsSections = sectionsToRefresh.filter(key => !['weather', 'market'].includes(key));
+    const tasks = [
+      ...(sectionsToRefresh.includes('weather') ? [{ keys: ['weather'], request: callRefresh(refreshWeather, true) }] : []),
+      ...(sectionsToRefresh.includes('market') ? [{ keys: ['market'], request: callRefresh(refreshMarket) }] : []),
+      ...(newsSections.length ? [{ keys: newsSections, news: true, request: callRefresh(
+        refreshNews, newsSections, { hard: true, force: true, reason: 'refresh-page' },
+      ) }] : []),
+    ];
     try {
-      const results = await Promise.allSettled(promises);
-      const outcome = getRefreshOutcome(results);
-
-      touchedSections.forEach(section => setLastRefresh(section));
-      setLastRefreshTime('Just now');
-
-      if (!outcome.ok || outcome.degraded) {
-        setLastError(outcome.failed.join('; '));
-      }
-
-      if (outcome.ok) {
-        setTimeout(() => navigate('/'), 500);
-      }
-
+      const results = await Promise.allSettled(tasks.map(task => task.request));
+      const outcome = getRefreshOutcome(tasks, results);
+      outcome.successful.forEach(section => setLastRefresh(section));
+      if (outcome.successful.length) setLastRefreshTime(getTimeSinceRefresh());
+      setSectionResults(outcome.lanes);
+      if (outcome.failed.length) setLastError('Some feeds did not confirm an update. See the results below.');
       return outcome;
-    } catch (error) {
-      const message = error?.message || String(error);
-
-      setLastError(message);
-
-      return {
-        ok: false,
-        degraded: false,
-        failed: [message],
-        results: [],
-      };
     } finally {
+      refreshing.current = false;
       setLoading(false);
     }
-  }, [
-    navigate,
-    refreshMarket,
-    refreshNews,
-    refreshToggles,
-    refreshWeather,
-  ]);
+  }, [refreshMarket, refreshNews, refreshToggles, refreshWeather]);
 
   return {
     refreshToggles,
     loading,
     lastRefresh,
     lastError,
+    sectionResults,
     recommended,
     sectionConfig,
     selectedCount,

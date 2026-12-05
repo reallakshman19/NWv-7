@@ -61,7 +61,7 @@ describe('MainPage Release 6A migration', () => {
   });
 
   it('routes pull-to-refresh through the composite refresh callback', () => {
-    expect(src).toContain('Promise.allSettled([refreshAll(), refreshDailyDigest()])');
+    expect(src).toMatch(/await Promise\.allSettled\(\[refreshAll\(\)\]\)[\s\S]*?await Promise\.allSettled\(\[refreshDailyDigest\(\)\]\)/);
     expect(src).toContain('usePullToRefresh(refreshPage)');
   });
 

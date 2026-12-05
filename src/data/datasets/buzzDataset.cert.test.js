@@ -58,7 +58,7 @@ describe('Buzz dataset technology recovery', () => {
     expect(result.ok).toBe(true);
     expect(result.data.entertainment.hollywood.map(item => item.id)).toEqual(['h']);
     expect(result.data.entertainment.ott.map(item => item.id)).toEqual(['o']);
-    expect(loadSectionsDataset).toHaveBeenCalledWith(expect.objectContaining({ forceRefresh: true }));
+    expect(loadSectionsDataset).toHaveBeenCalledWith(expect.objectContaining({ sections: expect.arrayContaining(['world', 'technology', 'entertainment']) }));
   });
 
 });

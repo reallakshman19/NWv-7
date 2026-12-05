@@ -90,7 +90,7 @@ export function buzzRetentionUrl() {
   return `${base.endsWith('/') ? base.slice(0, -1) : base}/newsdata/buzz_retained_latest.json`;
 }
 
-export async function loadBuzzRetainedSnapshot({
+async function readBuzzRetainedSnapshot({
   now = Date.now(), timeoutMs = BUZZ_RETAINED_TIMEOUT_MS,
   fetcher = globalThis.fetch, url = buzzRetentionUrl(),
 } = {}) {
@@ -122,4 +122,15 @@ export async function loadBuzzRetainedSnapshot({
   } finally {
     clearTimeout(timer);
   }
+}
+
+
+// Buzz and Following are consumers of the same published file. Join an active
+// default request without extending eligibility or reusing completed failures.
+let sharedBuzzRetention = null;
+export function loadBuzzRetainedSnapshot(options) {
+  if (options !== undefined) return readBuzzRetainedSnapshot(options);
+  if (sharedBuzzRetention) return sharedBuzzRetention;
+  sharedBuzzRetention = readBuzzRetainedSnapshot().finally(() => { sharedBuzzRetention = null; });
+  return sharedBuzzRetention;
 }

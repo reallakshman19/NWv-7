@@ -172,7 +172,8 @@ describe('Daily Digest dataset', () => {
       availability: 'SECTIONS_UNAVAILABLE', cards: [], liveFallbackReason: 'BACKEND_NOT_CONFIGURED',
       fallbackFailureReason: scenario === 'network' ? 'Network unavailable' : 'sections_snapshot_stale',
     } });
-    expect(liveFallbackLoader).toHaveBeenCalledTimes(1);
+    expect(liveFallbackLoader).toHaveBeenCalledOnce();
+    expect(liveFallbackLoader).toHaveBeenCalledWith(expect.objectContaining({ force: false }));
   });
 
   it.each([false,true])('uses published Sections in snapshot-only mode (Live pill %s), without calling APIs or live acquisition', async liveMode=>{

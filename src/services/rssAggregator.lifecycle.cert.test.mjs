@@ -105,9 +105,9 @@ function testDiagnostics() {
 
 function testAggregatorPostMarkerCleanupWrapper() {
   const src = readRepoFile('src/services/rssAggregator.js');
-  const marker = 'inFlightFetches.set(cacheKey, inFlightPromise);';
+  const marker = 'inFlightFetches.set(inFlightKey, inFlightPromise);';
   const markerIndex = src.indexOf(marker);
-  const wrapperIndex = src.indexOf('return withInFlightCleanup(inFlightFetches, cacheKey, resolveInFlight, async () => {', markerIndex);
+  const wrapperIndex = src.indexOf('return withInFlightCleanup(inFlightFetches, inFlightKey, resolveInFlight, async () => {', markerIndex);
   const between = src.slice(markerIndex + marker.length, wrapperIndex);
   assert.ok(markerIndex > 0, 'rssAggregator must set in-flight marker');
   assert.ok(wrapperIndex > markerIndex, 'post-marker paths must enter cleanup wrapper');
@@ -125,7 +125,9 @@ function testNewsConsumersUseCanonicalLifecycle() {
   const sectionsDataset = readRepoFile('src/data/datasets/sectionsDataset.js');
   const virtualPaper = readRepoFile('src/services/virtualPaperService.js');
   assert.match(newsContext, /import \{ load as loadSectionsDataset \} from '..\/data\/datasets\/sectionsDataset\.js'/);
-  assert.match(newsContext, /loadSectionsDataset\(\{/);
+  assert.match(newsContext, /loadAppSections\(loadSectionsDataset,/);
+  const buzzDataset = readRepoFile('src/data/datasets/buzzDataset.js');
+  assert.match(buzzDataset, /loadAppSections\(loadSectionsDataset,/);
   assert.match(sectionsDataset, /await fetchSectionNews\(/);
   assert.match(virtualPaper, /from '.\/rssAggregator'/);
 }
@@ -140,7 +142,7 @@ function testNoLifecycleFetcherReferencesRemain() {
 }
 
 function testForegroundSnapshotBudgetIsBounded() {
-  assert.equal(SECTION_SNAPSHOT_FOREGROUND_BUDGET_MS, 1500);
+  assert.equal(SECTION_SNAPSHOT_FOREGROUND_BUDGET_MS, 7000);
   assert.ok(SECTION_SNAPSHOT_RETRY_BACKOFF_MS.reduce((sum, ms) => sum + ms, 0) < SECTION_SNAPSHOT_FOREGROUND_BUDGET_MS);
   const src = readRepoFile('src/adapters/sectionsSnapshotLoader.js');
   assert.match(src, /budgetMs = SECTION_SNAPSHOT_FOREGROUND_BUDGET_MS/);

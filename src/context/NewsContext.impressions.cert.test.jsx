@@ -96,3 +96,32 @@ it('queues one genuinely hard acquisition if a pull happens during boot', async 
   expect(news.loading).toBe(false);
   expect(news.newsData.world[0].title).toBe('Refreshed');
 });
+
+it('does not blank World or Top Stories when India is the only lane to refresh', async () => {
+  mocks.load.mockReset();
+  const article = id => ({ id, title: id, url: `https://wire.example/${id}`, publishedAt: new Date().toISOString() });
+  const world = article('world-original');
+  const front = article('front-original');
+  mocks.load.mockResolvedValueOnce({ ok: true, freshness: 'fresh', data: {
+    sections: { world: [world], india: [article('india-original')] },
+    loadedSections: ['world', 'india'], frontPage: [front],
+  } }).mockResolvedValueOnce({ ok: true, freshness: 'fresh', data: {
+    sections: { world: [], india: [article('india-latest')] }, frontPage: [],
+    loadedSections: ['world', 'india'], failedSections: [{ section: 'world', error: 'timeout' }],
+  } });
+  let news;
+  function Read() {
+    const value = useNews();
+    useEffect(() => { news = value; }, [value]);
+    return null;
+  }
+  render(<NewsProvider><Read /></NewsProvider>);
+  await waitFor(() => expect(news.newsData.world).toEqual([world]));
+  const worldSuccess = news.envelope.data.refreshStatus.world.lastSuccessAt;
+  await act(async () => { await news.refreshNews(null, { hard: true }); });
+  expect(news.envelope.freshness).toBe('stale');
+  expect(news.envelope.data.sections.world).toEqual([world]);
+  expect(news.newsData.frontPage).toEqual([front]);
+  expect(news.newsData.india[0].id).toBe('india-latest');
+  expect(news.envelope.data.refreshStatus.world).toMatchObject({ state: 'retained', lastSuccessAt: worldSuccess });
+});
