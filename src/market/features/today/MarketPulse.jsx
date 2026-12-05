@@ -281,7 +281,7 @@ function IndexTrendDeck({ index }) {
 
 export function MarketPulse({ currencies, fxTrend, fxTrendBase = 'USD', onNavigate }) {
   const id = useId();
-  const [group, setGroup] = useState('fx');
+  const [showFxTrend, setShowFxTrend] = useState(true);
   const [selectedId, setSelectedId] = useState(DEFAULT_INDEX_ID);
   const [showBoard, setShowBoard] = useState(false);
   const [sourceTier, setSourceTier] = useState(0); // 0: Plenitude numeric strip, 1: TradingView BSE EOD, 2: Official links
@@ -409,7 +409,7 @@ export function MarketPulse({ currencies, fxTrend, fxTrendBase = 'USD', onNaviga
 
   const handleSelectBenchmark = (instrumentId) => {
     setSelectedId(instrumentId);
-    setGroup('indices');
+    setShowFxTrend(false);
     setShowBoard(true);
   };
 
@@ -425,28 +425,7 @@ export function MarketPulse({ currencies, fxTrend, fxTrendBase = 'USD', onNaviga
           </button>
         </div>
 
-        <div className="mt-pulse-switch" role="group" aria-label="Market pulse group">
-          <button
-            type="button"
-            className="mt-button"
-            aria-pressed={group === 'indices'}
-            aria-controls={id + '-indices'}
-            onClick={() => setGroup('indices')}
-          >
-            India indices
-          </button>
-          <button
-            type="button"
-            className="mt-button"
-            aria-pressed={group === 'fx'}
-            aria-controls={id + '-fx'}
-            onClick={() => setGroup('fx')}
-          >
-            Currencies
-          </button>
-        </div>
-
-        <div className="mt-pulse-group" id={id + '-indices'} data-selected={group === 'indices'}>
+        <div className="mt-pulse-group">
           <div className="mt-panel-head">
             <div className="nw-deck__title-row">
               <h3>India indices</h3>
@@ -465,7 +444,7 @@ export function MarketPulse({ currencies, fxTrend, fxTrendBase = 'USD', onNaviga
                 aria-expanded={showBoard}
                 aria-controls={indexTrendId}
                 onClick={() => {
-                  setGroup('indices');
+                  setShowFxTrend(false);
                   setShowBoard((v) => !v);
                 }}
               >
@@ -718,16 +697,16 @@ export function MarketPulse({ currencies, fxTrend, fxTrendBase = 'USD', onNaviga
           </section>
         </div>
 
-        <div className="mt-pulse-group" id={id + '-fx'} data-selected={group === 'fx'}>
+        <div className="mt-pulse-group">
           <div className="mt-panel-head">
             <h3>Currencies</h3>
             <div className="mt-pulse-links">
-              {group === 'indices' && (
+              {!showFxTrend && (
                 <button
                   type="button"
-                  className="mt-action mt-return-fx"
+                  className="mt-action"
                   aria-controls={fxTrendId}
-                  onClick={() => setGroup('fx')}
+                  onClick={() => setShowFxTrend(true)}
                 >
                   Show {fxTrendBase}/INR trend
                 </button>
@@ -741,7 +720,7 @@ export function MarketPulse({ currencies, fxTrend, fxTrendBase = 'USD', onNaviga
         </div>
       </div>
 
-      <section className="mt-panel" id={fxTrendId} aria-labelledby={id + '-fx-heading'} hidden={group !== 'fx'}>
+      <section className="mt-panel" id={fxTrendId} aria-labelledby={id + '-fx-heading'} hidden={!showFxTrend}>
         <h2 id={id + '-fx-heading'}>
           <FiActivity aria-hidden="true" /> {fxTrendBase}/INR trend
         </h2>

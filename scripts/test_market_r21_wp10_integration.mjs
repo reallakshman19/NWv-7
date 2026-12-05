@@ -233,11 +233,11 @@ test('WP10-G04 route activation and transition: 9 workspaces, overview default, 
 });
 
 // --------------------------------------------------------------------------
-// WP10-G05: Responsive 9-Workspace Desktop / 4-Control Mobile Mapping
+// WP10-G05: Responsive 9-Workspace Desktop / 5-Control Mobile Mapping
 // --------------------------------------------------------------------------
-test('WP10-G05 responsive navigation: static contract contains 3 direct mobile tabs and 6 more', () => {
+test('WP10-G05 responsive navigation: static contract contains 4 direct mobile tabs and 5 more', () => {
   const navFile = fs.readFileSync(path.resolve('src/market/features/overview/MarketNav.jsx'), 'utf-8');
-  assert.ok(navFile.includes("['overview', 'equity', 'funds']"));
+  assert.ok(navFile.includes("['overview', 'indices', 'equity', 'funds']"));
   assert.ok(navFile.includes('MOBILE_DIRECT_IDS'));
   assert.ok(navFile.includes('MOBILE_MORE_IDS'));
   assert.ok(navFile.includes('MOBILE_DISPLAY_LABELS'));

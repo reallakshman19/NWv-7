@@ -259,11 +259,11 @@ try{
       const page=await context.newPage();
       await page.goto(base+'#/markets',{waitUntil:'domcontentloaded'});
       await page.locator('#market-overview-content').waitFor();
-      // Phones (< 768px) use the 4-control compact nav; tablets/desktop (>= 768px) use the 9-tab rail.
+      // Phones (< 768px) use the 5-control compact nav; tablets/desktop (>= 768px) use the 9-tab rail.
       const mobile=width<768;
       const navigation=page.locator(mobile?'.market-nav__mobile':'.market-nav__desktop');
       requireProof(await navigation.isVisible(),'NAVIGATION_NOT_VISIBLE');
-      requireProof(await navigation.locator('button').count()===(mobile?4:9),'NAVIGATION_COUNT');
+      requireProof(await navigation.locator('button').count()===(mobile?5:9),'NAVIGATION_COUNT');
       const navOverflow = await navigation.evaluate(node => node.scrollWidth > node.clientWidth + 1);
       requireProof(!navOverflow,'NAVIGATION_HORIZONTAL_OVERFLOW');
       const dashboard = page.locator('.market-today');
@@ -299,9 +299,13 @@ try{
       });
       requireProof(layout.minimumCard>=layout.requiredCard-2,'COMPRESSED_CARDS:'+JSON.stringify(layout));
       requireProof(layout.clippedControls===0,'CLIPPED_CONTROLS:'+JSON.stringify(layout));
-      const pulseGroup = dashboard.getByRole('group', { name: 'Market pulse group' });
-      const compactPulse = await pulseGroup.isVisible();
-      if (compactPulse) await pulseGroup.getByRole('button', { name: 'India indices', exact: true }).click();
+      requireProof(await dashboard.getByTestId('india-indices-numeric-board').isVisible(), 'INDEX_BOARD_HIDDEN_BY_DEFAULT');
+      requireProof(await dashboard.getByRole('heading', { name: 'Currencies', exact: true }).isVisible(), 'CURRENCIES_HIDDEN_BY_DEFAULT');
+      if (mobile) {
+        requireProof((await navigation.getByRole('tab').nth(1).getAttribute('id')) === 'market-mobile-tab-indices', 'INDICES_NOT_MOBILE_TAB_TWO');
+        const topPositions = await navigation.locator('button').evaluateAll(buttons => buttons.map(button => button.offsetTop));
+        requireProof(new Set(topPositions).size === 1, 'MOBILE_NAV_WRAPS_TO_SECOND_ROW');
+      }
       // Verify toggling Live Feeds Off removes hosted iframes cleanly before exercising opt-in benchmark chart
       await dashboard.getByRole('button', { name: 'Live Feeds: On', exact: true }).click();
       requireProof(await dashboard.locator('iframe').count()===0,'LIVE_FEEDS_OPT_OUT_IFRAMES');
@@ -325,8 +329,7 @@ try{
       const benchmarkFits = await benchmarkTrend.evaluate(node => node.scrollWidth <= node.clientWidth + 1 &&
         document.documentElement.scrollWidth <= window.innerWidth + 1);
       requireProof(benchmarkFits,'BENCHMARK_LAYOUT_OVERFLOW');
-      if (compactPulse) await pulseGroup.getByRole('button', { name: 'Currencies', exact: true }).click();
-      else await dashboard.getByRole('button', { name: 'Show USD/INR trend', exact: true }).click();
+      await dashboard.getByRole('button', { name: 'Show USD/INR trend', exact: true }).click();
       requireProof(await dashboard.getByRole('heading', { name: 'USD/INR trend', exact: true }).isVisible(),'FX_TREND_RETURN');
 
       const checkRoutes=width===320||width===768||width===1280;
@@ -334,7 +337,7 @@ try{
         for(let i=0;i<ids.length;i++){
           const id=ids[i];
           if(mobile){
-            if(['overview','equity','funds'].includes(id)){
+            if(['overview','indices','equity','funds'].includes(id)){
               await navigation.locator('#market-mobile-tab-'+id).click();
             }else{
               await navigation.locator('#market-mobile-more-btn').click();

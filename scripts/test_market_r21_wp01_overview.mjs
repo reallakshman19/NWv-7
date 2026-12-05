@@ -43,14 +43,14 @@ test('WP01-S02 mobile navigation mapping aligns with frozen R21 9-workspace regi
   const content = fs.readFileSync(navPath, 'utf8');
 
   // Verify direct and more definitions exist in the file
-  assert.ok(content.includes("['overview', 'equity', 'funds']"), 'MOBILE_DIRECT_IDS must be overview, equity, funds');
+  assert.ok(content.includes("['overview', 'indices', 'equity', 'funds']"), 'MOBILE_DIRECT_IDS must be overview, indices, equity, funds');
   assert.ok(content.includes('MOBILE_MORE_IDS'), 'MOBILE_MORE_IDS must be defined');
 
-  const directIds = ['overview', 'equity', 'funds'];
+  const directIds = ['overview', 'indices', 'equity', 'funds'];
   const moreIds = R21_MARKET_WORKSPACE_IDS.filter(id => !directIds.includes(id));
 
-  assert.equal(directIds.length, 3, 'Must have exactly 3 direct mobile tabs');
-  assert.equal(moreIds.length, 6, 'Must have exactly 6 more destinations');
+  assert.equal(directIds.length, 4, 'Must have exactly 4 direct mobile tabs');
+  assert.equal(moreIds.length, 5, 'Must have exactly 5 more destinations');
   assert.deepEqual(
     [...directIds, ...moreIds].sort(),
     [...R21_MARKET_WORKSPACE_IDS].sort(),
