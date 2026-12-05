@@ -1,4 +1,4 @@
-import { followingText, normalizeFollowingFeed, topicSignature } from './followingDesk.js';
+import { distinguishesFollowingRevision, followingRevision, followingText, normalizeFollowingFeed, topicSignature } from './followingDesk.js';
 
 export const FOLLOWING_WATCH_INTERVAL_MS = 15 * 60 * 1000;
 export const FOLLOWING_NOTICE_KEY = 'nw7.following.notice.v1';
@@ -39,6 +39,7 @@ function noticeStoryRecord(article) {
     url: String(article.url || '').slice(0, 2048),
     publishedAt: article.publishedAt,
     storyKey: article.storyKey,
+    ...(followingRevision(article)?{civicRevision:followingRevision(article)}:{}),
     storyStartedAt: article.storyStartedAt,
     storyFactTitles: (article.storyFactTitles || []).filter(title => typeof title === 'string').slice(0, 6),
     storyAliases: noticeAliases(article).slice(0, 5),
@@ -46,11 +47,14 @@ function noticeStoryRecord(article) {
 }
 
 function noticeAliases(article) {
+  const revision=followingRevision(article);
+  if(revision)return ['civic-updated:'+revision];
   return [...new Set([article.storyKey, ...(article.storyAliases || []),
     article.url && 'url:' + article.url].filter(key => typeof key === 'string' && key.startsWith('url:') && key.length <= 2052))];
 }
 
 function sameNotice(left, right, sameStory) {
+  if(distinguishesFollowingRevision(left,right))return false;
   const known = new Set(noticeAliases(left));
   return noticeAliases(right).some(key => known.has(key)) || sameStory(left, right);
 }
@@ -97,7 +101,7 @@ export function claimFollowingNotices(storage, memory, topics, updates, now, sam
   const persisted = readFollowingNotices(storage);
   const prior = {
     topics: { ...memory.topics, ...persisted.topics },
-    seen: [...new Map([...memory.seen, ...persisted.seen].map(row => [row.url, row])).values()].slice(-MAX_NOTICED),
+    seen: [...new Map([...memory.seen, ...persisted.seen].map(row => [followingRevision(row)||row.url, row])).values()].slice(-MAX_NOTICED),
   };
   const { book, fresh } = planFollowingNotices(prior, topics, updates, now, sameStory);
   try {

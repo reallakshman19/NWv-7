@@ -4,6 +4,10 @@ import config from '../../config/civic/cities.json';
 import {createCivicLoader,civicUrls,selectCities,visibleNotices} from './civicService.js';
 const defaultLoader=createCivicLoader({urls:city=>civicUrls(city,{base:import.meta.env.BASE_URL||'/'})});
 const DEFAULT_LOCATIONS=['Chennai','Muscat'];
+export function loadCivicPublicationById(id,options){
+ const [city]=selectCities(config.cities,[id]);
+ return city?defaultLoader.load(city,options):Promise.resolve(null);
+}
 export function useCivicNotices({locations=DEFAULT_LOCATIONS,enabled=true}={},loader=defaultLoader){
  const key=JSON.stringify(Array.isArray(locations)?locations:DEFAULT_LOCATIONS);
  const cities=selectCities(config.cities,JSON.parse(key));
