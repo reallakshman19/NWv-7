@@ -318,7 +318,7 @@ test('latest NAV transport failure uses one bounded same-scheme history request'
   });
   assert.deepEqual(urls, [
     'https://api.mfapi.in/mf/125497/latest',
-    'https://api.mfapi.in/mf/125497?startDate=2026-11-09&endDate=2026-11-23'
+    'https://api.mfapi.in/mf/125497?startDate=2026-11-10&endDate=2026-11-23'
   ]);
   assert.equal(result.date, '2026-11-20');
   assert.equal(result.nav, 92.4);
