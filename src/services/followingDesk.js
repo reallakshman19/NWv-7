@@ -85,6 +85,20 @@ function urlStoryKey(article) {
   return url && url.length <= 2048 ? `url:${url}` : '';
 }
 
+export function followingRevision(article) {
+  const value=article?.civicRevision;
+  return typeof value==='string'&&/^civic-[a-z0-9-]{1,96}:\d{12,14}$/i.test(value)?value:null;
+}
+export function distinguishesFollowingRevision(left,right) {
+  const a=followingRevision(left),b=followingRevision(right);
+  if(!a&&!b)return false;
+  if(a&&b)return a!==b;
+  // An undifferentiated older copy is not the same as a published
+  // amendment. Only accept an exact, contemporaneous article mirror.
+  return !sameNewsArticle(left,right)||followingText(left?.title)!==followingText(right?.title)||
+    Math.abs(Number(left?.publishedAt)-Number(right?.publishedAt))>2*3600000;
+}
+
 function restoredAliases(values) {
   if (!Array.isArray(values)) return [];
   return [...new Set(values.slice(0, MAX_STORY_ALIASES).flatMap(value => {
@@ -94,18 +108,20 @@ function restoredAliases(values) {
   }))];
 }
 
-export function toFollowingArticle(article, from = 'local', cached = false) {
+export function toFollowingArticle(article, from = 'local', cached = false, trustedLane = '') {
   const title = String(article?.title || '').trim().slice(0, 320);
   const rawDate = article?.publishedAt ?? article?.pubDate;
   const publishedAt = typeof rawDate === 'number' ? rawDate : Date.parse(rawDate);
   if (!title || !Number.isFinite(publishedAt) || publishedAt <= 0) return null;
   const confidence = String(article?.publishedAtSource || article?.timestampSource || '').toLowerCase();
-  if (/missing|fallback|invalid|fetch_time/i.test(confidence)) return null;
+  if (/missing|fallback|invalid|fetch_time/i.test(confidence) || String(article?.timestampConfidence||'').toLowerCase()==='low') return null;
   const url = newsUrl(article) || canonicalNewsUrl(article.url || article.link);
   if (!url || url.length > 2048) return null;
-  const ownKey = urlStoryKey({ url });
+  const revision=(cached||trustedLane==='publishedLocalCivic')&&article.followingFeed==='civic'?followingRevision(article):null;
+  const feedLabel=(cached||trustedLane==='publishedLocalCivic')&&['civic','city-local'].includes(article.followingFeed)?article.followingFeed:null;
+  const ownKey = revision?'civic-updated:'+revision:urlStoryKey({ url });
   const aliases = cached ? restoredAliases(article.storyAliases) : [];
-  const storyKey = aliases.includes(article.storyKey) ? article.storyKey : ownKey;
+  const storyKey = !revision&&aliases.includes(article.storyKey) ? article.storyKey : ownKey;
   const storyStartedAt = cached && Number.isFinite(article.storyStartedAt)
     && article.storyStartedAt > 0 && article.storyStartedAt <= publishedAt
     ? article.storyStartedAt : publishedAt;
@@ -116,6 +132,8 @@ export function toFollowingArticle(article, from = 'local', cached = false) {
     source: String(article.source || article.publisher || parsed.hostname).slice(0, 120),
     summary: String(article.summary || article.description || '').replace(/<[^>]*>/g, ' ').slice(0, 450),
     provenance: from,
+    ...(feedLabel?{followingFeed:feedLabel}:{}),
+    ...(revision?{civicRevision:revision}:{}),
     ...(article.eventDate || article.eventStartAt || article.eventStartDate
       ? { eventDate: article.eventDate || article.eventStartAt || article.eventStartDate } : {}),
     ...(article.city || article.location?.city || article.geo?.city
@@ -123,7 +141,7 @@ export function toFollowingArticle(article, from = 'local', cached = false) {
     storyKey,
     storyStartedAt,
     storyFactTitles: collectFactTitles([title, ...(cached ? storedFactTitles(article.storyFactTitles) : [])]),
-    storyAliases: [...new Set([storyKey, ownKey, ...aliases])].slice(0, MAX_STORY_ALIASES),
+    storyAliases: [...new Set([storyKey, ownKey, ...(revision?[]:aliases)])].slice(0, MAX_STORY_ALIASES),
   };
 }
 
@@ -159,6 +177,8 @@ function hasUpdateConflict(leftTitle, rightTitle) {
  */
 export function sameFollowingStory(left, right) {
   if (!left || !right || newsIdentityConflict(left, right)) return false;
+  if (distinguishesFollowingRevision(left,right)) return false;
+  if (followingRevision(left) && followingRevision(left)===followingRevision(right)) return true;
   if (sameNewsArticle(left, right)) return true;
   const leftTitle = String(left.title || '').trim();
   const rightTitle = String(right.title || '').trim();
@@ -196,9 +216,10 @@ const anchorOrder = (a, b) => a.storyStartedAt - b.storyStartedAt || a.storyKey.
 function mergeIdenticalUrls(rows) {
   const byUrl = new Map();
   for (const row of [...rows].sort(stableRowOrder)) {
-    const existing = byUrl.get(row.url);
+    const identity=followingRevision(row)?'civic-updated:'+followingRevision(row):row.url;
+    const existing = byUrl.get(identity);
     if (!existing) {
-      byUrl.set(row.url, { ...row, topicIds: [...new Set(row.topicIds || [])] });
+      byUrl.set(identity, { ...row, topicIds: [...new Set(row.topicIds || [])] });
       continue;
     }
     existing.topicIds = [...new Set([...existing.topicIds, ...(row.topicIds || [])])];
@@ -222,12 +243,14 @@ function clusterFollowingRows(rows) {
     else clusters.push([row]);
   }
   return clusters.map(members => {
-    const anchor = members.reduce((earliest, member) => anchorOrder(member, earliest) < 0 ? member : earliest);
-    const preferred = members.find(row => row.provenance === 'local') || members[0];
+    const versioned=members.filter(followingRevision);
+    const anchor = (versioned.length?versioned:members).reduce((earliest, member) => anchorOrder(member, earliest) < 0 ? member : earliest);
+    const preferred = versioned[0] || members.find(row => row.provenance === 'local') || members[0];
     const { storyKey, storyStartedAt } = anchor;
     const identity = {
       storyKey,
       storyStartedAt,
+      ...(versioned.length?{civicRevision:followingRevision(anchor),followingFeed:'civic'}:{}),
       storyAliases: [...new Set([storyKey, ...members.flatMap(row => row.storyAliases).sort()])].slice(0, MAX_STORY_ALIASES),
       storyFactTitles: collectFactTitles(members.flatMap(row => row.storyFactTitles)),
       topicIds: [...new Set(members.flatMap(row => row.topicIds))].sort(),
@@ -249,12 +272,12 @@ export function normalizeFollowingFeed(items, topic, now = Date.now(), cached = 
 }
 
 export function projectFollowing(topics, newsData, retained, now = Date.now()) {
-  const localRows = Object.values(newsData || {}).flatMap(items => Array.isArray(items) ? items : [])
-    .map(item => toFollowingArticle(item))
+  const localRows = Object.entries(newsData || {}).flatMap(([lane,items]) => Array.isArray(items)
+    ? items.map(item=>toFollowingArticle(item,'local',false,lane)) : [])
     .filter(item => item && item.publishedAt <= now);
   // Match topics before combining identical URLs so alternate headlines can
   // independently contribute topic membership.
-  const allLocal = [...new Map(localRows.map(item => [JSON.stringify([item.url, item.title, item.summary, item.publishedAt]), item])).values()];
+  const allLocal = [...new Map(localRows.map(item => [JSON.stringify([item.url, item.title, item.summary, item.publishedAt, followingRevision(item)]), item])).values()];
   const rows = [];
   for (const topic of topics) {
     const maxAge = followingWindowMs(topic.options?.timeRange);

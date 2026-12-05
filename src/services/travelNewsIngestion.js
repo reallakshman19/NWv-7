@@ -122,7 +122,7 @@ export function mergeTravelNewsIntoNewsData(newsData = {}, payload = {}, profile
   };
 }
 
-export async function fetchTravelNewsPayload({ basePath = './data', profile, signal } = {}) {
+export async function fetchTravelNewsPayload({ basePath = './data', profile, signal, onlyCurrentPath = false } = {}) {
   const resolvedProfile = isTravelLocationProfile(profile)
     ? profile
     : getTravelLocationProfile(profile || {});
@@ -140,7 +140,7 @@ export async function fetchTravelNewsPayload({ basePath = './data', profile, sig
   ];
 
   let staleOrWrongPayload = false;
-  for (const path of paths) {
+  for (const path of onlyCurrentPath ? paths.slice(0,1) : paths) {
     try {
       const response = await fetch(path, { cache: 'no-store', signal });
       if (!response.ok) continue;

@@ -3,11 +3,13 @@ import React, { createContext, useState, useEffect, useContext, useRef, useMemo,
 import { getSettings, addFollowedTopic, removeFollowedTopic, addReadArticle, isArticleRead } from '../utils/storage.js';
 import { fetchTopicNews } from '../services/topicService.js';
 import { requestNotificationPermission, sendNotification } from '../utils/notifications.js';
+import { loadCivicPublicationById } from '../features/civic/useCivicNotices.js';
+import { fetchFollowingPublishedFeeds } from '../services/followingPublishedFeeds.js';
 import { useNews } from './NewsContext.jsx';
 import { withTimeout } from '../utils/withTimeout.js';
 import { inferTopicCountryEdition } from '../utils/topicCountryInference.js';
 import {
-    followingText, topicSignature, normalizeFollowingFeed, projectFollowing, sameFollowingStory,
+    followingText, followingRevision, topicSignature, normalizeFollowingFeed, projectFollowing, sameFollowingStory,
     readFollowingCache, writeFollowingCache, FOLLOWING_STARTERS, FOLLOWING_CACHE_KEY
 } from '../services/followingDesk.js';
 import {
@@ -89,6 +91,10 @@ export function TopicProvider({ children }) {
     const [retained, setRetained] = useState(() => readFollowingCache(localStore(), currentTopics()));
     const [remoteState, setRemoteState] = useState({});
     const [localBuzz, setLocalBuzz] = useState([]);
+    const [publishedLocalCivic, setPublishedLocalCivic] = useState([]);
+    const [publishedLoading, setPublishedLoading] = useState(false);
+    const [lastPublishedCheck, setLastPublishedCheck] = useState(0);
+    const refreshPublished = useRef(null);
     const [localBuzzLoading, setLocalBuzzLoading] = useState(false);
     const [lastBuzzCheck, setLastBuzzCheck] = useState(0);
     const [alertsOn, setAlertsOn] = useState(() => {
@@ -106,8 +112,8 @@ export function TopicProvider({ children }) {
     const requestLifetime = useRef(null);
 
     const localNews = useMemo(() => ({
-        ...(news?.newsData || EMPTY_NEWS), retainedBuzz: localBuzz,
-    }), [news?.newsData, localBuzz]);
+        ...(news?.newsData || EMPTY_NEWS), retainedBuzz: localBuzz, publishedLocalCivic,
+    }), [news?.newsData, localBuzz, publishedLocalCivic]);
     const projection = useMemo(() => projectFollowing(
         followedTopics, localNews, retained, Math.max(clock, news?.lastFetch || 0)
     ), [followedTopics, localNews, news?.lastFetch, retained, clock]);
@@ -176,9 +182,35 @@ export function TopicProvider({ children }) {
     const hasSubscriptions = followedTopics.length > 0;
     useEffect(() => {
         if (!hasSubscriptions) return undefined;
+        const controller=new AbortController();
+        let inFlight=null, lastStarted=0;
+        const runPublished = (force=false) => {
+            if (navigator.onLine === false || (!force&&document.visibilityState === 'hidden')) return Promise.resolve();
+            if(inFlight)return inFlight;
+            if(!force&&lastStarted&&Date.now()-lastStarted<FOLLOWING_WATCH_INTERVAL_MS)return Promise.resolve();
+            lastStarted=Date.now();
+            inFlight=Promise.resolve().then(()=>{
+                if(controller.signal.aborted)return [];
+                setPublishedLoading(true);
+                return fetchFollowingPublishedFeeds({loadCivic:loadCivicPublicationById,signal:controller.signal,force});
+            }).then(items=>{
+                if(controller.signal.aborted||!topicsRef.current.length||!items.length)return;
+                // Existing Following retention keeps eligible results if a later feed omits them.
+                const checkedAt=Date.now();
+                setPublishedLocalCivic(items);
+                setLastPublishedCheck(checkedAt);
+                setClock(checkedAt);
+            }).catch(()=>{}).finally(()=>{
+                inFlight=null;
+                if(!controller.signal.aborted)setPublishedLoading(false);
+            });
+            return inFlight;
+        };
+        refreshPublished.current=runPublished;
         const tick = () => {
-            if (navigator.onLine === false) return;
+            if (navigator.onLine === false || document.visibilityState === 'hidden') return;
             void loadExistingBuzz();
+            void runPublished();
         };
         // Sections already has an app-wide boot/resume/interval refresh. Do
         // not start a duplicate Sections loop just for Following.
@@ -188,6 +220,8 @@ export function TopicProvider({ children }) {
         window.addEventListener('focus', tick);
         window.addEventListener('online', tick);
         return () => {
+            controller.abort();
+            if(refreshPublished.current===runPublished)refreshPublished.current=null;
             clearInterval(interval);
             document.removeEventListener('visibilitychange', tick);
             window.removeEventListener('focus', tick);
@@ -256,11 +290,11 @@ export function TopicProvider({ children }) {
 
     const refreshTopics = async () => {
         setClock(Date.now());
-        if (!news?.refreshNews) return;
         try {
             const [result] = await Promise.all([
-                news.refreshNews(null, { force: true, reason: 'following-refresh' }),
+                news?.refreshNews?.(null, { force: true, reason: 'following-refresh' }),
                 loadExistingBuzz(true),
+                refreshPublished.current?.(true),
             ]);
             setTopicMessage(result?.ok === false ? 'News sources could not refresh. Keeping available matches.' : '');
         } catch {
@@ -349,23 +383,32 @@ export function TopicProvider({ children }) {
     };
 
     const addToHistory = article => {
-        const result = addReadArticle(article);
+        const revision=followingRevision(article);
+        // Reading the original article's URL must not mark a later Civic
+        // amendment as read. Keep the ordinary news identity contract intact.
+        const result = addReadArticle(revision
+            ? {...article,id:'civic-updated:'+revision,url:undefined,link:undefined}
+            : article);
         if (!result.ok) setTopicMessage(result.error || 'This device could not save reading history.');
         setReadSettings(getSettings());
         return result;
     };
 
-    const isFollowingRead = article => isArticleRead(article, readSettings) ||
+    const isFollowingRead = article => {
+        const revision=followingRevision(article);
+        if(revision)return isArticleRead('civic-updated:'+revision,readSettings);
+        return isArticleRead(article, readSettings) ||
         (article.storyAliases || []).some(key => {
             const url = key.startsWith('url:') ? key.slice(4) : '';
             return /^https?:\/\//.test(url) && isArticleRead({ ...article, url }, readSettings);
         });
+    };
     const unreadCount = projection.updates.filter(article => !isFollowingRead(article)).length;
     return (
         <TopicContext.Provider value={{
             followedTopics, ...projection, remoteState, topicMessage, unreadCount, alertsOn, alertsBusy, setBrowserAlerts,
-            lastCheckedAt: Math.max(news?.lastFetch || 0, lastBuzzCheck),
-            newsLoading: Boolean(news?.loading || localBuzzLoading), newsError: news?.errors?.authority || null,
+            lastCheckedAt: Math.max(news?.lastFetch || 0, lastBuzzCheck, lastPublishedCheck),
+            newsLoading: Boolean(news?.loading || localBuzzLoading || hasSubscriptions&&publishedLoading), newsError: news?.errors?.authority || null,
             suggestions: FOLLOWING_STARTERS.filter(suggestion => !isDuplicateTopic(followedTopics, suggestion)),
             addTopic, removeTopic, refreshTopics, refreshTopic, addToHistory, loadExistingBuzz,
             isRead: isFollowingRead, clearTopicMessage: () => setTopicMessage(''),

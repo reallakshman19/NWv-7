@@ -17,7 +17,7 @@ export function FollowingStories({ articles, topics, isRead, onRead }) {
                             {!read && <span className="following-story__new">Unread</span>}
                             <span>{article.source}</span>
                             <time dateTime={new Date(article.publishedAt).toISOString()}>{day.format(article.publishedAt)}</time>
-                            <span>{article.provenance === 'remote' ? 'Broader search' : article.provenance === 'retained-local' ? 'Previously loaded' : 'From your news'}</span>
+                            <span>{article.followingFeed === 'civic' ? (article.civicRevision ? 'Civic update' : 'Civic notice') : article.followingFeed === 'city-local' ? 'Published city news' : article.provenance === 'remote' ? 'Broader search' : article.provenance === 'retained-local' ? 'Previously loaded' : 'From your news'}</span>
                         </div>
                         {matches.length > 0 && <small className="following-story__topics">{matches.join(' · ')}</small>}
                     </li>
