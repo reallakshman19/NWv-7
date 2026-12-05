@@ -359,6 +359,7 @@ export async function load(options = {}) {
     const startedAt = Date.now();
     const result = await fetchSectionNews(section, SECTION_RANKING_LIMIT, settings.newsSources, {
       force: Boolean(options.forceRefresh),
+      ...(options.hardRefresh ? { hard: true } : {}),
     });
     const durationMs = Date.now() - startedAt;
     const withBudgetDiagnostics = attachBudgetExitDiagnostics(section, result);

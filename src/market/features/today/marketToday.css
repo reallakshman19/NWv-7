@@ -127,15 +127,6 @@
 .mt-index-provider-chart[hidden] { display: none; }
 .mt-index-provider-quotes { height: 520px; }
 .mt-watchlist-deck { margin-top: .75rem; min-width: 0; }
-.mt-watchlist-embeds {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-  gap: .65rem;
-  min-width: 0;
-}
-.mt-watchlist-card { min-width: 0; max-width: 100%; overflow: hidden; }
-.mt-watchlist-card .nw-deck__frame-shell { margin: 0; }
-.mt-watchlist-card .nw-deck__frame { width: 100%; min-width: 0; border: 0; display: block; }
 .mt-portfolio-summary {
   display: flex;
   flex-wrap: wrap;
@@ -163,3 +154,19 @@
 .market-today .mt-loss { color: #f85149; }
 [data-theme="light"] .market-today .mt-gain { color: #0f7b3a; }
 [data-theme="light"] .market-today .mt-loss { color: #b91c1c; }
+
+.mt-watchlist-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.mt-watchlist-picker select {
+  min-width: 0;
+  max-width: 70%;
+  color: inherit;
+  background: var(--bg-secondary);
+}

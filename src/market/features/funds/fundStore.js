@@ -15,7 +15,7 @@ import { canonicalFundCode, planLegacySavedFunds, MAX_SAVED_FUNDS } from '../../
 import { fundClient } from './fundClient.js';
 import { isSourceClock, validateSourceReceipt } from '../../contracts/sourceReceipt.js';
 import { recordMarketSourceReceipt, recordMarketSourceFailure } from '../health/marketSourceRecorder.js';
-import { normalizeDateToIso, sanitizeAndSortNavHistory } from './fundMath.js';
+import { fundNavDateWindow, normalizeDateToIso, sanitizeAndSortNavHistory } from './fundMath.js';
 
 export const SAVED_FUNDS_STORAGE_KEY = MARKET_LEGACY_STORAGE_KEYS.funds; // 'nw7.market-saved-funds.v1'
 export const FUND_HISTORY_STORAGE_KEY = MARKET_R21_STORAGE_KEYS.selectedFundHistory; // 'nw7.market-fund-history.v1'
@@ -570,12 +570,11 @@ class FundStore {
     if (!canonical) throw new Error(`Invalid scheme code: ${code}`);
 
     const now = Date.now();
+    const range = fundNavDateWindow(now, days);
     const existingWindow = this.state.windowHistoryByCode?.[canonical];
     if (!force && existingWindow?.checkedAt &&
-        now - existingWindow.checkedAt < ONE_DAY_MS &&
-        getIstDayKey(existingWindow.checkedAt) === getIstDayKey(now) &&
-        Array.isArray(existingWindow.observations) &&
-        existingWindow.observations.length > 0) {
+        existingWindow.windowStart === range.windowStart && existingWindow.windowEnd === range.windowEnd &&
+        now >= existingWindow.checkedAt && now - existingWindow.checkedAt < ONE_DAY_MS) {
       return existingWindow;
     }
 
@@ -583,53 +582,27 @@ class FundStore {
     let result;
     try {
       result = await fundClient.fetchWindowHistory(canonical, { days, signal, now });
-    } catch (windowErr) {
-      if (signal?.aborted || windowErr?.name === 'AbortError' || windowErr?.status === 429) {
-        if (generation === this.cacheGeneration) recordMarketSourceFailure('mfapi', windowErr, now);
-        throw windowErr;
+    } catch (error) {
+      if (!signal?.aborted && error?.name !== 'AbortError' && generation === this.cacheGeneration) {
+        recordMarketSourceFailure('mfapi', error, now);
       }
-      // Fall back to full MFapi series sliced to the trailing window if bounded query failed.
-      try {
-        const full = await fundClient.fetchFundHistory(canonical, { signal, now });
-        const windowStart = getIstDayKey(now - days * ONE_DAY_MS);
-        const windowEnd = getIstDayKey(now);
-        const recentObs = full.observations.filter((pt) => pt.date >= windowStart && pt.date <= windowEnd);
-        const obs = recentObs.length > 0 ? recentObs : full.observations.slice(-Math.min(14, full.observations.length));
-        const latest = obs[obs.length - 1];
-        result = {
-          ...full,
-          observations: obs,
-          windowStart: obs[0]?.date || windowStart,
-          windowEnd: latest?.date || windowEnd,
-          latestNav: latest?.nav ?? full.latestNav,
-          latestDate: latest?.date ?? full.latestDate,
-          nav: latest?.nav ?? full.latestNav,
-          date: latest?.date ?? full.latestDate,
-          rawDate: latest?.date ?? full.latestDate,
-          delivery: 'provider',
-          deliveryTier: 2,
-          checkedAt: full.checkedAt,
-        };
-        if (generation === this.cacheGeneration) {
-          const nextHistory = { ...this.state.historyCache, [canonical]: { ...full, cacheOrigin: 'provider-fetch' } };
-          this.state.historyCache = nextHistory;
-          this.saveHistoryCacheToStorage(nextHistory);
-        }
-      } catch {
-        if (generation === this.cacheGeneration) recordMarketSourceFailure('mfapi', windowErr, now);
-        throw windowErr;
-      }
+      throw error;
     }
 
+    if (signal?.aborted) signal.throwIfAborted();
     if (generation !== this.cacheGeneration) throw new Error('NAV cache cleared during lookup');
     recordMarketSourceReceipt(result.receipt);
 
     const priorNav = this.newestKnownNav(canonical, Date.now());
-    if (!priorNav || result.date >= priorNav.date) {
-      this.retainSuccessfulNav(canonical, result, Date.now());
+    if (!priorNav || result.date > priorNav.date) {
+      // Keep the bounded series separate; only one dated NAV belongs in the
+      // existing latest-NAV cache and its persisted record limit.
+      const latest = { ...result };
+      delete latest.observations;
+      this.retainSuccessfulNav(canonical, latest, Date.now());
       this.state.navByCode = {
         ...this.state.navByCode,
-        [canonical]: { status: 'ready', value: result },
+        [canonical]: { status: 'ready', value: latest },
       };
     }
 

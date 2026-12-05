@@ -1,61 +1,91 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 
+function atScrollTop(target) {
+  const root = document.scrollingElement || document.documentElement;
+  if (Math.max(window.scrollY, root.scrollTop) > 0) return false;
+  for (let node = target; node instanceof Element && node !== root; node = node.parentElement) {
+    if (node.scrollHeight <= node.clientHeight || !/auto|scroll|overlay/.test(getComputedStyle(node).overflowY)) continue;
+    // Do not hijack scrolling inside a separate panel, even at its own top.
+    if (node !== document.body) return false;
+  }
+  return true;
+}
+
 export function usePullToRefresh(onRefresh, threshold = 60) {
   const [pullDistance, setPullDistance] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
-  const startYRef = useRef(0);
+  const gesture = useRef(null);
   const refreshingRef = useRef(false);
+  const callbackRef = useRef(onRefresh);
+
+  useEffect(() => { callbackRef.current = onRefresh; }, [onRefresh]);
 
   const triggerRefresh = useCallback(async () => {
+    if (refreshingRef.current) return;
     refreshingRef.current = true;
     setRefreshing(true);
     try {
-      await onRefresh();
+      await callbackRef.current();
     } finally {
-      setTimeout(() => {
-        refreshingRef.current = false;
-        setRefreshing(false);
-        setPullDistance(0);
-      }, 100);
+      refreshingRef.current = false;
+      setRefreshing(false);
+      setPullDistance(0);
     }
-  }, [onRefresh]);
+  }, []);
 
   useEffect(() => {
-    const handleTouchStart = (e) => {
-      if (window.scrollY === 0) {
-        startYRef.current = e.touches[0].clientY;
-      }
-    };
+    function cancelPull() {
+      gesture.current = null;
+      setPullDistance(0);
+    }
 
-    const handleTouchMove = (e) => {
-      if (window.scrollY === 0 && startYRef.current > 0) {
-        const y = e.touches[0].clientY;
-        const dist = y - startYRef.current;
-        if (dist > 0) {
-          if (e.cancelable) e.preventDefault();
-          setPullDistance(Math.min(dist * 0.5, threshold * 1.5));
-        }
+    function handleTouchStart(event) {
+      if (refreshingRef.current || event.touches.length !== 1 || !atScrollTop(event.target)) {
+        cancelPull();
+        return;
       }
-    };
+      const touch = event.touches[0];
+      gesture.current = { id: touch.identifier, x: touch.clientX, y: touch.clientY, distance: 0 };
+    }
 
-    const handleTouchEnd = () => {
-      setPullDistance((prev) => {
-        if (prev >= threshold && !refreshingRef.current) {
-          triggerRefresh();
-        }
-        return 0;
-      });
-      startYRef.current = 0;
-    };
+    function handleTouchMove(event) {
+      const pull = gesture.current;
+      if (!pull) return;
+      const touch = event.touches[0];
+      if (event.touches.length !== 1 || touch.identifier !== pull.id || !atScrollTop(event.target)) {
+        cancelPull();
+        return;
+      }
+      const dy = touch.clientY - pull.y;
+      const dx = Math.abs(touch.clientX - pull.x);
+      if (dy < -8 || (dx > 8 && dx >= dy)) {
+        cancelPull();
+        return;
+      }
+      if (dy > 8 && event.cancelable) event.preventDefault();
+      pull.distance = Math.min(Math.max(0, dy * 0.5), threshold * 1.5);
+      setPullDistance(pull.distance);
+    }
+
+    function handleTouchEnd(event) {
+      const pull = gesture.current;
+      cancelPull();
+      if (event.touches.length === 0 && pull?.distance >= threshold) {
+        // Never start I/O inside a React state updater (which can replay).
+        void triggerRefresh().catch(() => {});
+      }
+    }
 
     document.addEventListener('touchstart', handleTouchStart, { passive: true });
     document.addEventListener('touchmove', handleTouchMove, { passive: false });
-    document.addEventListener('touchend', handleTouchEnd);
+    document.addEventListener('touchend', handleTouchEnd, { passive: true });
+    document.addEventListener('touchcancel', cancelPull, { passive: true });
 
     return () => {
       document.removeEventListener('touchstart', handleTouchStart);
       document.removeEventListener('touchmove', handleTouchMove);
       document.removeEventListener('touchend', handleTouchEnd);
+      document.removeEventListener('touchcancel', cancelPull);
     };
   }, [threshold, triggerRefresh]);
 

@@ -16,7 +16,8 @@ import { MarketSessionHeader } from './MarketSessionHeader.jsx';
 import { OverviewSlotErrorBoundary } from './OverviewSlotErrorBoundary.jsx';
 import { useWatchlist, WatchlistSummary } from '../equity/index.js';
 import { usePortfolioStore } from '../portfolio/portfolioStore.js';
-import { replayPortfolio } from '../portfolio/portfolioAccounting.js';
+import { describePortfolioValuation } from '../portfolio/portfolioValuation.js';
+import { isDemoSamplePortfolio } from '../portfolio/demoSamplePortfolio.js';
 import { useFundStore } from '../funds/fundStore.js';
 import { useMacroStore } from '../macro/macroStore.js';
 import { evaluateFxObservation, canConvertFxRate } from '../macro/fxFreshness.js';
@@ -320,7 +321,7 @@ export function MarketDeskOverview({
   const portfolio = useMemo(() => {
     const portfolios = portfolioState?.portfolios || [];
     const active = portfolios.find((p) => p.id === portfolioState?.activePortfolioId) || portfolios[0];
-    return active ? replayPortfolio(active.transactions || [], active.manualPriceMarks || {}) : replayPortfolio([], {});
+    return { ...describePortfolioValuation(active?.transactions || [], active?.manualPriceMarks || {}), demo: isDemoSamplePortfolio(active) };
   }, [portfolioState]);
   const fx = macroState.ratesByPair['OMR/INR']?.value || null;
   const fxState = evaluateFxObservation(fx?.date);
@@ -328,10 +329,9 @@ export function MarketDeskOverview({
   const recentReceipts = health.receiptsSummary?.totalRetained || 0;
   const datedSources = Object.values(health.sourceStates || {})
     .filter(item => item.providerAsOf);
-  const holdingsStatus = portfolio?.valuationStatus === 'COMPLETE'
-    ? 'Complete manual marks'
-    : portfolio?.valuationStatus === 'PARTIAL'
-      ? 'Marks needed for valuation' : 'Local trade ledger';
+  const holdingsStatus = portfolio.demo ? 'Sample holdings (not personal)'
+    : portfolio.status === 'HISTORICAL' ? `Historical manual marks · ${portfolio.date}`
+    : portfolio.status === 'EMPTY' ? 'Local trade ledger' : portfolio.note;
 
   return (
     <div className="market-desk-r3c" data-testid="market-desk-r3c">

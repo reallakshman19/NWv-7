@@ -1,13 +1,11 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   FiActivity,
-  FiAlertTriangle,
   FiArrowRight,
   FiCalendar,
   FiLayers,
   FiList,
   FiRadio,
-  FiRefreshCw,
   FiTrendingUp,
   FiX,
 } from 'react-icons/fi';
@@ -22,19 +20,15 @@ import { useCommoditiesStore } from '../macro/commoditiesClient.js';
 import { useFundStore } from '../funds/fundStore.js';
 import { describeFundNav } from '../../contracts/observationDisplay.js';
 import { usePortfolioStore } from '../portfolio/portfolioStore.js';
-import { DEMO_INSTRUMENT_LABELS, summarizePortfolioByAssetClass } from '../portfolio/demoSamplePortfolio.js';
-import { replayPortfolio } from '../portfolio/portfolioAccounting.js';
-import { describePortfolioValuation } from '../portfolio/portfolioValuation.js';
+import { DEMO_INSTRUMENT_LABELS, isDemoSamplePortfolio, summarizePortfolioByAssetClass } from '../portfolio/demoSamplePortfolio.js';
+import { describePortfolioValuation, POSITION_MARK_LABELS } from '../portfolio/portfolioValuation.js';
 import { selectTrackedQuoteDisplay } from '../../contracts/observationDisplay.js';
 import { formatMarketTimestamp, getMarketSessionState } from '../../../utils/marketSession.js';
 import { CADENCE_TYPES } from '../../services/fallbackChain.js';
-import { useAppThemeMode, useLiveFeedsPreference } from '../../services/liveFeedsPreference.js';
-import { useEmbedFrameLifecycle } from '../../services/useEmbedFrameLifecycle.js';
+import { useLiveFeedsPreference } from '../../services/liveFeedsPreference.js';
 import { ObservationCadenceBadge } from '../../components/ObservationCadenceBadge.jsx';
 import { MultiTierDeck } from '../../components/MultiTierDeck.jsx';
 import { getPlenitudeWidgetUrl, HEADLINE_INDEX_CHART_URL } from '../indices/headlineIndexResolution.js';
-import { TRADINGVIEW_FRAME_SANDBOX } from '../providers/tradingViewFrame.js';
-import { checkPriceSourceRequest } from '../../contracts/priceSourceQualification.js';
 import { selectTodayEvents, selectTodayFx, todayHistoryPoints } from './todayModel.js';
 import { MarketTrendChart } from './MarketTrendChart.jsx';
 import { MarketPulse } from './MarketPulse.jsx';
@@ -192,202 +186,71 @@ function FxTrend({ state, actions }) {
   );
 }
 
-function PlenitudeStockQuoteCard({ ticker, look }) {
-  const [attempt, setAttempt] = useState(0);
-  const [frameHeight, setFrameHeight] = useState(290);
-  const meta = getEquityMetadata(ticker);
-  const quoteUrl = getNseQuoteUrl(ticker);
-  const instrument = {
-    type: 'EQUITY',
-    instrumentId: `EQUITY:NSE:${ticker}`,
-    currency: 'INR',
-    displayName: meta?.name || ticker,
-  };
-  const embedSrc = getPlenitudeWidgetUrl('stock', { symbol: ticker }, look, instrument);
-  const frameInstanceKey = `watchlist-plenitude-${ticker}-${look.theme}-${attempt}-${embedSrc || 'none'}`;
-  const {
-    frameRef,
-    frameLoaded,
-    effectiveFailed,
-    isOffline,
-    onFrameLoad,
-    onFrameError,
-  } = useEmbedFrameLifecycle({
-    active: Boolean(embedSrc),
-    embedSrc,
-    frameInstanceKey,
-  });
-
-  useEffect(() => {
-    if (!embedSrc || typeof window === 'undefined') return undefined;
-    let expectedOrigin = null;
-    try {
-      expectedOrigin = new URL(embedSrc).origin;
-    } catch {
-      return undefined;
-    }
-    const onMessage = (event) => {
-      if (event.origin !== expectedOrigin || event.source !== frameRef.current?.contentWindow) return;
-      if (event.data?.source === 'plenitude-embed' && event.data?.type === 'resize') {
-        const nextHeight = Number(event.data.height);
-        if (Number.isFinite(nextHeight) && nextHeight >= 180 && nextHeight <= 440) {
-          setFrameHeight(Math.ceil(nextHeight) + 6);
-        }
-      }
-    };
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, [embedSrc, frameRef]);
-
-  if (!embedSrc) {
-    return (
-      <div className="mt-watchlist-card">
-        <div className="nw-deck__error" role="alert">
-          <FiAlertTriangle aria-hidden="true" />
-          <span>{ticker} live quote is unavailable.</span>
-          {quoteUrl && (
-            <a href={quoteUrl} target="_blank" rel="noopener noreferrer" className="nw-inline-link-btn">
-              NSE Quote ↗
-            </a>
-          )}
-        </div>
-      </div>
-    );
+function WatchlistQuotesDeck({ tickers }) {
+  const [selected, setSelected] = useState(tickers[0]);
+  const ticker = tickers.includes(selected) ? selected : tickers[0];
+  if (!ticker) return null;
+  const name = getEquityMetadata(ticker)?.name || ticker;
+  const nseQuoteUrl = getNseQuoteUrl(ticker);
+  const instrument = { type: 'EQUITY', instrumentId: `EQUITY:NSE:${ticker}`, currency: 'INR', displayName: name };
+  const tiers = [{
+    id: 'watchlist-plenitude',
+    sourceId: 'plenitude-nse-indices',
+    label: 'Plenitude NSE quote',
+    shortLabel: 'Plenitude NSE',
+    publisher: 'Plenitude Connect',
+    kind: 'plenitude',
+    cadence: CADENCE_TYPES.HOSTED,
+    frameTitle: `${ticker} NSE stock quote from Plenitude Connect`,
+    frameHeight: 320,
+    instrument,
+    buildUrl: look => getPlenitudeWidgetUrl('stock', { symbol: ticker }, look, instrument),
+  }];
+  if (WATCHLIST_BSE_SYMBOLS.has(ticker)) {
+    tiers.push({
+      id: 'watchlist-tv-bse',
+      sourceId: 'tradingview-bse',
+      label: 'TradingView BSE quote',
+      shortLabel: 'TradingView BSE',
+      publisher: 'TradingView BSE',
+      kind: 'tradingview',
+      cadence: CADENCE_TYPES.HOSTED,
+      frameHeight: 200,
+      frameTitle: `${ticker} BSE stock quote from TradingView`,
+      disclaimer: 'A separate BSE listing. Check the displayed timestamp; quotes may be delayed.',
+      instrument: { ...instrument, instrumentId: `EQUITY:BSE:${ticker}` },
+      scriptUrl: HEADLINE_INDEX_CHART_URL,
+      config: {
+        width: '100%', height: 200, locale: 'en', showChart: false, showTabs: false, showSymbolLogo: false,
+        tabs: [{ title: 'BSE quote', symbols: [{ s: `BSE:${ticker}`, d: ticker }] }],
+      },
+    });
   }
-
-  return (
-    <div className="mt-watchlist-card">
-      <div className="nw-deck__frame-shell" data-theme={look.theme}>
-        {effectiveFailed ? (
-          <div className="nw-deck__error" role="alert">
-            <FiAlertTriangle aria-hidden="true" />
-            <span>{ticker} quote could not load{isOffline ? ' (offline)' : ''}.</span>
-            <button type="button" className="nw-btn nw-btn--secondary" onClick={() => setAttempt((c) => c + 1)}>
-              <FiRefreshCw aria-hidden="true" /> Retry
-            </button>
-            {quoteUrl && (
-              <a href={quoteUrl} target="_blank" rel="noopener noreferrer" className="nw-inline-link-btn">
-                NSE Quote ↗
-              </a>
-            )}
-          </div>
-        ) : (
-          <div className="nw-deck__frame-stage" data-theme={look.theme}>
-            {!frameLoaded && (
-              <div className="nw-deck__loading" role="status">
-                Loading {ticker} quote…
-              </div>
-            )}
-            <iframe
-              key={`${ticker}-${attempt}-${look.theme}`}
-              ref={frameRef}
-              data-loaded={frameLoaded ? 'true' : 'false'}
-              className={`nw-deck__frame ${frameLoaded ? 'is-loaded' : 'is-loading'}`}
-              style={{ height: frameHeight }}
-              title={`${ticker} live NSE stock quote from Plenitude Connect`}
-              sandbox={TRADINGVIEW_FRAME_SANDBOX}
-              referrerPolicy="no-referrer"
-              src={embedSrc}
-              onLoad={onFrameLoad}
-              onError={onFrameError}
-            />
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function WatchlistQuotesDeck({ tickers, sessionState }) {
-  const theme = useAppThemeMode();
-  const look = {
-    theme: theme === 'light' ? 'light' : 'dark',
-    density: 'compact',
-    corners: 'square',
-    accent: theme === 'light' ? '056b58' : '00d4aa',
-  };
-  const bseTickers = tickers.filter((t) => WATCHLIST_BSE_SYMBOLS.has(t));
-  const bseAllowed =
-    bseTickers.length > 0 &&
-    bseTickers.every((t) =>
-      checkPriceSourceRequest({
-        sourceId: 'tradingview-bse',
-        action: 'EMBED',
-        kind: 'HOSTED_VIEW',
-        url: HEADLINE_INDEX_CHART_URL,
-        instrument: { type: 'EQUITY', instrumentId: `EQUITY:BSE:${t}`, currency: 'INR', displayName: t },
-      }).allowed
-    );
-
-  const tiers = [
-    {
-      id: `watchlist-plenitude-${tickers.join('-')}`,
-      label: 'Plenitude Live NSE Quotes',
-      shortLabel: 'Plenitude NSE',
-      publisher: 'Plenitude Connect',
-      kind: 'custom',
-      cadence: sessionState?.isOpen === false ? CADENCE_TYPES.CLOSED : CADENCE_TYPES.HOSTED,
-      cadenceLabel: sessionState?.isOpen === false ? (sessionState.label || 'After Hours') : 'Hosted',
-      render: () => (
-        <div className="mt-watchlist-embeds">
-          {tickers.map((ticker) => (
-            <PlenitudeStockQuoteCard key={ticker} ticker={ticker} look={look} />
-          ))}
-        </div>
-      ),
-    },
-    ...(bseAllowed
-      ? [
-          {
-            id: `watchlist-tv-bse-${bseTickers.join('-')}`,
-            sourceId: 'tradingview-bse',
-            label: 'TradingView BSE Quotes',
-            shortLabel: 'BSE EOD (TV)',
-            publisher: 'TradingView BSE',
-            kind: 'tradingview',
-            cadence: CADENCE_TYPES.EOD,
-            frameHeight: Math.max(180, bseTickers.length * 60 + 24),
-            frameTitle: 'Watchlist BSE stock quotes from TradingView',
-            disclaimer: 'Cross-listed BSE closing quotes',
-            instrument: {
-              type: 'EQUITY',
-              instrumentId: `EQUITY:BSE:${bseTickers[0]}`,
-              currency: 'INR',
-              displayName: bseTickers.join(', '),
-            },
-            scriptUrl: HEADLINE_INDEX_CHART_URL,
-            config: {
-              width: '100%',
-              height: Math.max(180, bseTickers.length * 60 + 24),
-              locale: 'en',
-              showChart: false,
-              showTabs: false,
-              showSymbolLogo: false,
-              tabs: [{ title: 'BSE Watchlist', symbols: bseTickers.map((t) => ({ s: `BSE:${t}`, d: t })) }],
-            },
-          },
-        ]
-      : []),
-    {
-      id: `watchlist-nse-links-${tickers.join('-')}`,
-      label: 'Official NSE Quote Links',
+  if (nseQuoteUrl) {
+    tiers.push({
+      id: 'watchlist-nse-official',
+      label: 'Official NSE quote',
       shortLabel: 'NSE Official',
       publisher: 'NSE India',
       kind: 'links',
-      cadence: CADENCE_TYPES.LAST_TRADED,
-      description: 'Verify official real-time order books and corporate filings on NSE India.',
-      links: tickers
-        .map((ticker) => ({ label: `NSE:${ticker} Official Quote`, href: getNseQuoteUrl(ticker) }))
-        .filter((link) => Boolean(link.href)),
-    },
-  ];
-
+      cadence: CADENCE_TYPES.HOSTED,
+      links: [{ label: `NSE:${ticker} Official Quote`, href: nseQuoteUrl }],
+    });
+  }
   return (
     <div className="mt-watchlist-deck">
+      {tickers.length > 1 && (
+        <label className="mt-watchlist-picker">
+          Quote symbol
+          <select value={ticker} onChange={event => setSelected(event.target.value)}>
+            {tickers.map(symbol => <option key={symbol}>{symbol}</option>)}
+          </select>
+        </label>
+      )}
       <MultiTierDeck
-        key={`watchlist-deck-${tickers.join(',')}`}
+        key={ticker}
         title="Watchlist Live Quotes"
-        subtitle="Plenitude NSE live cards · TradingView BSE EOD · Official NSE"
+        subtitle="Hosted quotes may be delayed. Check the exchange and timestamp."
         compact
         tiers={tiers}
       />
@@ -404,7 +267,7 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
   const { state: metalsState } = useCommoditiesStore();
   const { liveFeedsEnabled, setLiveFeedsEnabled, toggleLiveFeeds } = useLiveFeedsPreference();
   const [detail, setDetail] = useState(null);
-  const sessionState = useMemo(() => getMarketSessionState(), []);
+  const sessionState = getMarketSessionState();
   useEffect(() => {
     if (!liveFeedsEnabled) return undefined;
     const lifecycle = new AbortController();
@@ -416,8 +279,8 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
   const quote = rates.find((item) => item.id === detail);
   const marketEvents = selectTodayEvents(events.events);
   const active = portfolio.portfolios.find((item) => item.id === portfolio.activePortfolioId) || portfolio.portfolios[0];
-  const ledger = replayPortfolio(active?.transactions || [], active?.manualPriceMarks || {});
-  const portfolioValuation = describePortfolioValuation(active?.transactions || [], active?.manualPriceMarks || {});
+  const ledger = describePortfolioValuation(active?.transactions || [], active?.manualPriceMarks || {});
+  const isDemo = isDemoSamplePortfolio(active);
   const portfolioAssetSummary = summarizePortfolioByAssetClass(ledger.positions || []);
   const populatedOtherPortfolios = portfolio.portfolios.filter(
     (item) => item.id !== active?.id && Array.isArray(item.transactions) && item.transactions.length > 0
@@ -431,13 +294,7 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
       return b.remainingCostBasis - a.remainingCostBasis || a.instrumentKey.localeCompare(b.instrumentKey);
     });
   const closedPortfolioPositions = (ledger.positions || []).filter((pos) => pos.currentQty === 0);
-  const valuedPortfolioPositions = openPortfolioPositions.filter(
-    (pos) => pos.hasValuation && Number.isFinite(pos.currentValue)
-  );
-  const portfolioMarkedTotal = valuedPortfolioPositions.length > 0
-    ? Math.round(valuedPortfolioPositions.reduce((sum, pos) => sum + pos.currentValue, 0) * 100) / 100
-    : null;
-  const portfolioDisplayValue = ledger.totalCurrentValue !== null ? ledger.totalCurrentValue : portfolioMarkedTotal;
+  const portfolioDisplayValue = ledger.totalCurrentValue ?? ledger.historicalValue;
   const quotes = selectTrackedQuoteDisplay(data);
   const saved = keys.map(fromCanonicalKey).filter(Boolean);
   const visibleSaved = saved.slice(0, 5);
@@ -586,7 +443,7 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
                             {row
                               ? '₹' + formatRate.format(row.value)
                               : liveFeedsEnabled
-                                ? 'Live quote ↓'
+                                ? 'Open hosted quote'
                                 : 'Quote unavailable'}
                             {row && (
                               <small>
@@ -599,9 +456,9 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
                     );
                   })}
                 </ul>
-                {liveFeedsEnabled ? (
-                  <WatchlistQuotesDeck tickers={visibleSaved} sessionState={sessionState} />
-                ) : (
+                {liveFeedsEnabled && !symbol ? (
+                  <WatchlistQuotesDeck tickers={visibleSaved} />
+                ) : !liveFeedsEnabled ? (
                   <div className="nw-deck__consent" style={{ marginTop: 10 }}>
                     <div className="nw-deck__consent-copy">
                       <strong>Live stock quotes paused</strong>
@@ -617,7 +474,7 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
                       </button>
                     </div>
                   </div>
-                )}
+                ) : null}
               </>
             ) : (
               <p className="mt-empty">No saved stocks. Add symbols in Watchlist to see them here.</p>
@@ -683,9 +540,9 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
             title="Portfolio"
             icon={FiLayers}
             badge={
-              ledger.activeHoldingsCount > 0 && !ledger.hasInvalidLedger ? (
+              ledger.status === 'DATED' || ledger.status === 'HISTORICAL' ? (
                 <ObservationCadenceBadge
-                  cadence={portfolioValuation.status === 'DATED' ? CADENCE_TYPES.EOD : CADENCE_TYPES.LAST_TRADED}
+                  cadence={ledger.status === 'DATED' ? CADENCE_TYPES.EOD : CADENCE_TYPES.LAST_TRADED}
                   compact
                 />
               ) : null
@@ -699,6 +556,7 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
                 <div className="mt-portfolio-summary">
                   <div>
                     <strong>{active?.name || 'Portfolio'}</strong>
+                    {isDemo && <small>Sample only · not your holdings</small>}
                     <small>
                       {[
                         portfolioAssetSummary.stocks.activeCount > 0 &&
@@ -713,16 +571,14 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
                       <>
                         <strong className="nw-num-mono">₹{compactRate.format(portfolioDisplayValue)}</strong>
                         <small>
-                          {valuedPortfolioPositions.length === openPortfolioPositions.length
-                            ? 'Total value'
-                            : `Marked (${valuedPortfolioPositions.length}/${openPortfolioPositions.length})`}
+                          {ledger.status === 'HISTORICAL' ? 'Historical value' : 'Manual value'} · {ledger.date}
                           {' · Cost ₹' + compactRate.format(ledger.totalRemainingCostBasis)}
                         </small>
                       </>
                     ) : (
                       <>
                         <strong className="nw-num-mono">₹{compactRate.format(ledger.totalRemainingCostBasis)}</strong>
-                        <small>Cost basis · Marks needed</small>
+                        <small>Cost basis only · {ledger.note}</small>
                       </>
                     )}
                   </div>
@@ -733,13 +589,13 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
                     const equityMeta = !isFund ? getEquityMetadata(pos.symbol) : null;
                     const displayName = isFund
                       ? fundActions.newestKnownNav(pos.symbol)?.schemeName ||
-                        DEMO_INSTRUMENT_LABELS[pos.instrumentKey] ||
+                        (isDemo ? DEMO_INSTRUMENT_LABELS[pos.instrumentKey] : null) ||
                         'AMFI Mutual Fund'
-                      : equityMeta?.name || DEMO_INSTRUMENT_LABELS[pos.instrumentKey] || `${pos.exchange} Equity`;
+                      : equityMeta?.name || (isDemo ? DEMO_INSTRUMENT_LABELS[pos.instrumentKey] : null) || `${pos.exchange} Equity`;
                     const qtyText = isFund
                       ? `${pos.currentQty.toLocaleString('en-IN', { maximumFractionDigits: 4 })} units`
                       : `${pos.currentQty} ${pos.currentQty === 1 ? 'share' : 'shares'}`;
-                    const hasVal = pos.hasValuation && Number.isFinite(pos.currentValue);
+                    const hasVal = !ledger.futureTrade && pos.hasValuation && Number.isFinite(pos.currentValue);
                     const pnl = hasVal && Number.isFinite(pos.unrealizedPnL) ? pos.unrealizedPnL : null;
                     const pnlPct = hasVal && Number.isFinite(pos.unrealizedPnLPercent) ? pos.unrealizedPnLPercent : null;
 
@@ -762,9 +618,10 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
                               <small className={pnl >= 0 ? 'mt-gain' : 'mt-loss'}>
                                 {pnl >= 0 ? '+' : '-'}₹{compactRate.format(Math.abs(pnl))} ({pnlPct >= 0 ? '+' : ''}{pnlPct}%)
                                 {pos.priceAsOfDate ? ` · ${pos.priceAsOfDate}` : ''}
+                                {pos.markStatus === 'HISTORICAL' ? ' · Historical' : ' · Manual mark'}
                               </small>
                             ) : (
-                              <small>Cost basis · Mark needed</small>
+                              <small>Cost basis · {POSITION_MARK_LABELS[pos.markStatus] || (ledger.futureTrade ? 'Future trade' : 'Mark needed')}</small>
                             )}
                           </span>
                         </button>
@@ -903,7 +760,7 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
                   {equity.status} · As of <time dateTime={equity.observedAt}>{formatMarketTimestamp(equity.observedAt)}</time>
                 </p>
               ) : liveFeedsEnabled ? (
-                <WatchlistQuotesDeck tickers={[symbol]} sessionState={sessionState} />
+                <WatchlistQuotesDeck tickers={[symbol]} />
               ) : (
                 <div>
                   <p>No qualified NSE quote for this saved symbol.</p>

@@ -36,6 +36,7 @@ describe('MarketToday Watchlist & Portfolio Certification Suite', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    vi.useRealTimers();
     resetStores();
   });
 
@@ -56,8 +57,14 @@ describe('MarketToday Watchlist & Portfolio Certification Suite', () => {
       const frames = Array.from(watchlistSection.querySelectorAll('iframe'));
       const srcs = frames.map((frame) => frame.getAttribute('src') || '');
       expect(srcs.some((src) => src.includes('plenitude.co.in/embed/stock') && src.includes('symbol=HDFCBANK'))).toBe(true);
-      expect(srcs.some((src) => src.includes('plenitude.co.in/embed/stock') && src.includes('symbol=TCS'))).toBe(true);
+      expect(srcs).toHaveLength(1);
+      expect(srcs.some((src) => src.includes('symbol=TCS'))).toBe(false);
     });
+    fireEvent.change(within(watchlistSection).getByLabelText('Quote symbol'), { target: { value: 'TCS' } });
+    expect(watchlistSection.querySelector('iframe')?.src).toContain('symbol=TCS');
+    fireEvent.click(within(watchlistSection).getByRole('button', { name: /NSE Official/i }));
+    expect(within(watchlistSection).getByRole('link', { name: /NSE:TCS Official Quote/i }).href).toContain('symbol=TCS');
+    expect(watchlistSection.querySelector('iframe')).toBeNull();
   });
 
   it('displays stocks, equities, mutual funds, and values in Portfolio without suppressing Demo Sample holdings', () => {
@@ -75,7 +82,7 @@ describe('MarketToday Watchlist & Portfolio Certification Suite', () => {
     render(<MarketToday data={{ equities: [] }} onNavigate={vi.fn()} />);
 
     expect(screen.queryByText(/Demo ledger selected/i)).toBeNull();
-    expect(screen.queryByText(/sample positions are not your holdings/i)).toBeNull();
+    expect(screen.getByText(/Sample only · not your holdings/i)).toBeTruthy();
 
     const portfolioSection = screen.getByRole('heading', { name: /^Portfolio$/i }).closest('section');
     expect(portfolioSection.textContent).toContain('Demo Sample (Stocks & MF)');
@@ -95,6 +102,7 @@ describe('MarketToday Watchlist & Portfolio Certification Suite', () => {
   });
 
   it('renders custom equity transactions and manual price marks with valuation and P&L', () => {
+    vi.setSystemTime(new Date('2026-12-05T06:00:00Z'));
     const txRes = portfolioStore.addTransaction('default', {
       type: 'BUY',
       instrumentKey: 'NSE:HDFCBANK',
@@ -117,5 +125,21 @@ describe('MarketToday Watchlist & Portfolio Certification Suite', () => {
     expect(text).toContain('5 shares');
     expect(text).toContain('₹8,750');
     expect(text).toContain('+₹750');
+  });
+
+  it('does not synthesize a total from mixed-date marks', () => {
+    vi.setSystemTime(new Date('2026-12-05T06:00:00Z'));
+    for (const instrumentKey of ['NSE:TCS', 'NSE:INFY']) {
+      expect(portfolioStore.addTransaction('default', {
+        type: 'BUY', instrumentKey, date: '2026-12-01', quantity: 5, price: 100, fee: 0,
+      }).ok).toBe(true);
+    }
+    expect(portfolioStore.setManualPriceMark('default', 'NSE:TCS', 175, '2026-12-04').ok).toBe(true);
+    expect(portfolioStore.setManualPriceMark('default', 'NSE:INFY', 150, '2026-12-03').ok).toBe(true);
+    render(<MarketToday data={{ equities: [] }} onNavigate={vi.fn()} />);
+    const portfolioSection = screen.getByRole('heading', { name: /^Portfolio$/i }).closest('section');
+    expect(portfolioSection.textContent).toContain('Marks use different dates');
+    expect(portfolioSection.textContent).not.toContain('₹1,625');
+    expect(portfolioSection.textContent).toContain('Cost basis only');
   });
 });

@@ -457,3 +457,14 @@ export function alignComparativeHistory(schemesHistoryMap, startDate) {
     seriesByScheme
   };
 }
+
+
+/** Inclusive calendar window in India; weekends/holidays do not synthesize NAVs. */
+export function fundNavDateWindow(now = Date.now(), days = 14) {
+  const count = Number.isFinite(days) ? Math.max(1, Math.min(30, Math.trunc(days))) : 14;
+  const todayIst = now + 19_800_000;
+  return {
+    windowStart: new Date(todayIst - (count - 1) * 86_400_000).toISOString().slice(0, 10),
+    windowEnd: new Date(todayIst).toISOString().slice(0, 10),
+  };
+}

@@ -61,12 +61,29 @@ describe('Market R3A — MFapi cooldown and NAV recovery', () => {
     const result = await fundClient.fetchLatestNav(code, { fetchImpl, now, notBefore: '2026-11-20' });
     expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual([
       'https://api.mfapi.in/mf/125497/latest',
-      'https://api.mfapi.in/mf/125497?startDate=2026-11-10&endDate=2026-11-24'
+      'https://api.mfapi.in/mf/125497?startDate=2026-11-11&endDate=2026-11-24'
     ]);
     expect(result).toMatchObject({
       schemeCode: code, date: '2026-11-23', nav: 121,
       receipt: { sourceId: 'mfapi', providerAsOf: '2026-11-23', originalUrl: fetchImpl.mock.calls[1][0] }
     });
+  });
+
+  it.each([
+    [125498, [{ date: '05-12-2026', nav: '112.50' }], /SCHEME_CODE_MISMATCH/],
+    [125497, [{ date: '21-11-2026', nav: '112.50' }], /outside the requested window/],
+    [125497, [{ date: '06-12-2026', nav: '112.50' }], /outside the requested window/],
+    [125497, [{ date: '05-12-2026', nav: '112.50' }, { date: '05-12-2026', nav: '113' }], /Conflicting NAV/],
+  ])('rejects invalid bounded history for code %s', async (schemeCode, data, expectedError) => {
+    const fetchImpl = vi.fn().mockResolvedValue({
+      ok: true, status: 200,
+      json: async () => ({ status: 'SUCCESS', meta: { scheme_code: schemeCode, scheme_name: 'Test Fund' }, data }),
+    });
+    const now = Date.parse('2026-12-04T19:15:00Z'); // Dec 5 in India
+    await expect(fundClient.fetchWindowHistory('125497', { fetchImpl, now })).rejects.toThrow(expectedError);
+    expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual([
+      'https://api.mfapi.in/mf/125497?startDate=2026-11-22&endDate=2026-12-05'
+    ]);
   });
 
   it('[SIMULATED] gives the bounded MFapi fallback time to finish after /latest stalls', async () => {

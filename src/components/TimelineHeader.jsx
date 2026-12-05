@@ -1,6 +1,7 @@
 import React from 'react';
 import { FaHome } from 'react-icons/fa';
 import MarketTicker from './MarketTicker';
+import FetchModeToggle from './FetchModeToggle';
 import { toggleDevMobileViewOverride, useMediaQuery } from '../hooks/useMediaQuery';
 
 const TimelineHeader = ({
@@ -45,6 +46,7 @@ const TimelineHeader = ({
             />
 
             <div className="header__right">
+                <FetchModeToggle />
                 {actions}
             </div>
         </header>

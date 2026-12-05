@@ -483,7 +483,7 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
   const refreshAll = useCallback(async () => {
     const results = await Promise.allSettled([
       refreshWeather(true),
-      refreshNews(null, { force: true, reason: 'main-manual-refresh' }),
+      refreshNews(null, { force: true, hard: true, reason: 'main-manual-refresh' }),
     ]);
 
     return getRefreshOutcome(results);

@@ -15,7 +15,7 @@ import { canonicalFundCode } from '../../contracts/instrumentIdentity.js';
 import { isAllowedMarketSourceUrl } from '../../registry/sourceRegistry.js';
 import { createSourceReceipt } from '../../contracts/sourceReceipt.js';
 import { boundedMarketJson } from '../../../services/marketJsonRequest.js';
-import { normalizeDateToIso, sanitizeAndSortNavHistory } from './fundMath.js';
+import { fundNavDateWindow, normalizeDateToIso, sanitizeAndSortNavHistory } from './fundMath.js';
 
 export const MFAPI_SOURCE_ID = 'mfapi';
 export const DEFAULT_COOLDOWN_MS = 15 * 60 * 1000; // 15 minutes local fallback
@@ -176,8 +176,7 @@ class FundClient {
           (error?.status >= 400 && error.status < 500 && error.status !== 408)) throw error;
     }
 
-    const windowStart = new Date(now - 14 * 86400000 + 19800000).toISOString().slice(0, 10);
-    const windowEnd = new Date(now + 19800000).toISOString().slice(0, 10);
+    const { windowStart, windowEnd } = fundNavDateWindow(now);
     const secondary = await this.fetchNavAttempt(schemeUrl + '?startDate=' + windowStart + '&endDate=' + windowEnd,
       canonicalCode, { ...options, windowStart, windowEnd });
     return { ...secondary, deliveryTier: 2 };
@@ -234,7 +233,7 @@ class FundClient {
       throw new Error('MFapi returned an older NAV observation');
     }
 
-    const istToday = new Date(now + 19800000).toISOString().slice(0, 10);
+    const { windowEnd: istToday } = fundNavDateWindow(now);
     if (isoDate > istToday) {
       throw new Error(`NAV source date is in the future (${isoDate}) for scheme ${canonicalCode}`);
     }
@@ -299,6 +298,21 @@ class FundClient {
       throw new Error(`Invalid fund scheme code format: ${code}`);
     }
 
+    const range = fundNavDateWindow(now, days);
+    const url = `https://api.mfapi.in/mf/${canonicalCode}?startDate=${range.windowStart}&endDate=${range.windowEnd}`;
+    const request = {
+      sourceId: MFAPI_SOURCE_ID, action: 'BROWSER_FETCH', kind: 'NAV',
+      instrument: { instrumentId: 'FUND:' + canonicalCode, type: 'FUND', currency: 'INR', displayName: 'Scheme ' + canonicalCode },
+      url,
+    };
+    return acquireQualifiedReference(request, deadline => this.acquireWindowHistory(
+      canonicalCode, url, range, { signal: deadline, fetchImpl, now }
+    ), {
+      signal, project: item => projectReferenceObservation(request, item, item.nav),
+    });
+  }
+
+  async acquireWindowHistory(canonicalCode, url, { windowStart, windowEnd }, { signal, fetchImpl, now }) {
     if (this.isCoolingDown(now)) {
       const remaining = this.getCooldownRemainingSeconds(now);
       const err = new Error(`NAV provider rate-limited requests. Cooldown active for ${remaining}s.`);
@@ -306,11 +320,6 @@ class FundClient {
       err.isLocalCooldown = true;
       throw err;
     }
-
-    const safeDays = Number.isFinite(days) && days > 0 ? Math.min(30, Math.round(days)) : 14;
-    const windowStart = new Date(now - safeDays * 86400000 + 19800000).toISOString().slice(0, 10);
-    const windowEnd = new Date(now + 19800000).toISOString().slice(0, 10);
-    const url = `https://api.mfapi.in/mf/${canonicalCode}?startDate=${windowStart}&endDate=${windowEnd}`;
     if (!isAllowedMarketSourceUrl(MFAPI_SOURCE_ID, url)) {
       throw new Error(`Disallowed source URL host for scheme ${canonicalCode}`);
     }
@@ -333,13 +342,13 @@ class FundClient {
     }
 
     if (!Array.isArray(payload.data) || payload.data.length === 0) {
-      throw new Error(`No NAV observations returned in ${safeDays}-day window for scheme ${canonicalCode}`);
+      throw new Error(`No NAV observations returned in requested window for scheme ${canonicalCode}`);
     }
     if (payload.data.length > 35) {
       throw new Error('MFapi returned an unbounded window NAV response');
     }
 
-    const istToday = new Date(now + 19800000).toISOString().slice(0, 10);
+    const { windowEnd: istToday } = fundNavDateWindow(now);
     const seen = new Map();
     for (const entry of payload.data) {
       const isoDate = normalizeDateToIso(entry?.date);
@@ -358,7 +367,7 @@ class FundClient {
 
     const observations = sanitizeAndSortNavHistory(payload.data);
     if (observations.length === 0) {
-      throw new Error(`No valid NAV observations found in ${safeDays}-day window for scheme ${canonicalCode}`);
+      throw new Error(`No valid NAV observations found in requested window for scheme ${canonicalCode}`);
     }
 
     const schemeName = String(payload.meta.scheme_name || '').trim();
@@ -473,7 +482,7 @@ class FundClient {
 
     // Parse and sanitize observations (chronological date ASC)
     const seen = new Map();
-    const today = new Date(now + 19800000 + 5 * 60 * 1000).toISOString().slice(0, 10);
+    const { windowEnd: today } = fundNavDateWindow(now);
     for (const row of rawData) {
       const date = normalizeDateToIso(row?.date);
       const nav = Number(row?.nav);

@@ -318,7 +318,7 @@ describe('WP-05 Funds Vitest Certification Suite', () => {
       expect(window.URL.createObjectURL).toHaveBeenCalledTimes(2);
     });
 
-    it('renders latest observation in the 14d Window NAV tier using historyCache.observations', async () => {
+    it('does not present an old full-history row as a 14d window observation', async () => {
       fundStore.saveFund('119551');
       vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
         if (String(url).includes('api.mfapi.in/mf/119551')) {
@@ -351,7 +351,8 @@ describe('WP-05 Funds Vitest Certification Suite', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /My Saved Funds/i }));
       fireEvent.click(screen.getByRole('button', { name: /14d Window NAV/i }));
-      expect(screen.getByText(/Latest window observation: ₹45\.5 \(2024-11-21\)\./)).toBeTruthy();
+      expect(screen.queryByText(/Latest window observation/)).toBeNull();
+      expect(screen.getByText(/Fetch 14 calendar days/)).toBeTruthy();
     });
 
     it('fetches 14d dated window history on button click, surfaces errors cleanly, and shows window observations', async () => {
@@ -465,7 +466,7 @@ describe('WP-05 Funds Vitest Certification Suite', () => {
 
         render(<FundsPanel initialCode="122639" />);
         fireEvent.click(screen.getByRole('button', { name: /My Saved Funds/i }));
-        fireEvent.click(screen.getByRole('button', { name: /Plenitude Live/i }));
+        fireEvent.click(screen.getByRole('button', { name: /Plenitude Fund/i }));
 
         await waitFor(() => {
           expect(screen.queryByText(/blocked by NWv7 source qualification/i)).toBeNull();
