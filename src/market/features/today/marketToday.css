@@ -126,3 +126,40 @@
 .mt-index-provider-chart { display: block; width: 100%; height: clamp(320px, 55vh, 520px); margin-top: .75rem; border: 0; }
 .mt-index-provider-chart[hidden] { display: none; }
 .mt-index-provider-quotes { height: 520px; }
+.mt-watchlist-deck { margin-top: .75rem; min-width: 0; }
+.mt-watchlist-embeds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: .65rem;
+  min-width: 0;
+}
+.mt-watchlist-card { min-width: 0; max-width: 100%; overflow: hidden; }
+.mt-watchlist-card .nw-deck__frame-shell { margin: 0; }
+.mt-watchlist-card .nw-deck__frame { width: 100%; min-width: 0; border: 0; display: block; }
+.mt-portfolio-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem .85rem;
+  margin-top: .55rem;
+  padding-bottom: .55rem;
+  border-bottom: 1px solid var(--mt-border);
+}
+.mt-portfolio-summary small { display: block; color: var(--mt-muted); font-size: .82rem; }
+.mt-portfolio-total { text-align: end; margin-inline-start: auto; }
+.mt-tag {
+  display: inline-block;
+  margin-inline-start: .3rem;
+  padding: .05rem .35rem;
+  border: 1px solid var(--mt-border);
+  border-radius: .35rem;
+  font-size: .72rem;
+  font-weight: 600;
+  color: var(--mt-muted);
+  vertical-align: middle;
+}
+.market-today .mt-gain { color: #3fb950; }
+.market-today .mt-loss { color: #f85149; }
+[data-theme="light"] .market-today .mt-gain { color: #0f7b3a; }
+[data-theme="light"] .market-today .mt-loss { color: #b91c1c; }

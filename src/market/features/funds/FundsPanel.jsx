@@ -52,6 +52,8 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
   const [historyRange, setHistoryRange] = useState('1Y');
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState(null);
+  const [windowLoading, setWindowLoading] = useState(false);
+  const [windowError, setWindowError] = useState(null);
 
   // Modals
   const [isCompareOpen, setIsCompareOpen] = useState(false);
@@ -76,6 +78,19 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
       setHistoryError(err.message || 'Failed to load historical observations');
     } finally {
       setHistoryLoading(false);
+    }
+  }, [actions]);
+
+  const loadWindowHistory = useCallback(async (code) => {
+    if (!code) return;
+    setWindowLoading(true);
+    setWindowError(null);
+    try {
+      await actions.fetchSchemeWindowHistory(code, { days: 14, force: true });
+    } catch (err) {
+      setWindowError(err.message || 'Failed to fetch 14-day window history');
+    } finally {
+      setWindowLoading(false);
     }
   }, [actions]);
 
@@ -446,44 +461,72 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
             </div>
           )}
 
-          {state.savedCodes.length > 0 && (
-            <div className="nw-funds-deck-wrap">
-              <MultiTierDeck
-                key={`saved-fund-deck-${state.savedCodes[0]}`}
-                title="Mutual Fund Verified Sources"
-                subtitle="MFapi /latest EOD → MFapi 14-day window Last Traded → Plenitude Fund Widget → 7-day Cache & AMFI"
-                compact
-                tiers={[
-                  {
-                    id: `fund-mfapi-latest-${state.savedCodes[0]}`,
-                    label: 'MFapi /latest NAV',
-                    shortLabel: 'MFapi /latest',
-                    publisher: 'MFapi (AMFI Mirror)',
-                    kind: 'custom',
-                    cadence: (() => {
-                      const code = state.savedCodes[0];
-                      const known = actions.newestKnownNav(code);
-                      const obs = describeFundNav(code, known, state.navByCode[code]?.status);
-                      if (obs.value === null) return CADENCE_TYPES.UNAVAILABLE;
-                      return known?.deliveryTier === 2 || obs.retained ? CADENCE_TYPES.LAST_TRADED : CADENCE_TYPES.EOD;
-                    })(),
-                    render: ({ stepToNextFallback }) => {
-                      const code = state.savedCodes[0];
-                      const known = actions.newestKnownNav(code);
-                      const obs = describeFundNav(code, known, state.navByCode[code]?.status);
-                      return (
+          {state.savedCodes.length > 0 && (() => {
+            const deckCode = state.savedCodes.includes(state.selectedCode) ? state.selectedCode : state.savedCodes[0];
+            const deckKnown = actions.newestKnownNav(deckCode);
+            const deckObs = describeFundNav(deckCode, deckKnown, state.navByCode[deckCode]?.status);
+            const deckName = deckKnown?.schemeName || `Scheme ${deckCode}`;
+            const windowHist = state.windowHistoryByCode?.[deckCode];
+            const hist = state.historyCache[deckCode];
+            const windowObs = windowHist?.observations?.[windowHist.observations.length - 1] || null;
+            const fullObs = hist?.observations?.[hist.observations.length - 1] || null;
+            const latestObs = windowObs && fullObs
+              ? (windowObs.date >= fullObs.date ? windowObs : fullObs)
+              : (windowObs || fullObs);
+
+            return (
+              <div className="nw-funds-deck-wrap">
+                {state.savedCodes.length > 1 && (
+                  <div className="funds-toolbar" style={{ marginBottom: 8 }}>
+                    <label htmlFor="funds-deck-scheme-select" className="toolbar-info">
+                      Inspect sources for saved scheme:
+                    </label>
+                    <select
+                      id="funds-deck-scheme-select"
+                      className="portfolio-input input-sm"
+                      value={deckCode}
+                      onChange={(e) => {
+                        setWindowError(null);
+                        actions.selectFund(e.target.value);
+                      }}
+                    >
+                      {state.savedCodes.map((c) => (
+                        <option key={c} value={c}>
+                          {actions.newestKnownNav(c)?.schemeName || `Scheme ${c}`} ({c})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <MultiTierDeck
+                  key={`saved-fund-deck-${deckCode}`}
+                  title="Mutual Fund Verified Sources"
+                  subtitle="MFapi /latest EOD → MFapi 14-day window Last Traded → Plenitude Fund Widget → 7-day Cache & AMFI"
+                  compact
+                  tiers={[
+                    {
+                      id: `fund-mfapi-latest-${deckCode}`,
+                      label: 'MFapi /latest NAV',
+                      shortLabel: 'MFapi /latest',
+                      publisher: 'MFapi (AMFI Mirror)',
+                      kind: 'custom',
+                      cadence: (() => {
+                        if (deckObs.value === null) return CADENCE_TYPES.UNAVAILABLE;
+                        return deckKnown?.deliveryTier === 2 || deckObs.retained ? CADENCE_TYPES.LAST_TRADED : CADENCE_TYPES.EOD;
+                      })(),
+                      render: ({ stepToNextFallback }) => (
                         <div className="nw-deck__links-panel">
                           <p className="nw-deck__note">
-                            <strong>AMFI Code {code}:</strong>{' '}
-                            {obs.value !== null
-                              ? `₹${obs.value.toFixed(4)} (${obs.date || 'dated'} · ${known?.deliveryTier === 2 ? '14d window source' : 'Primary /latest'})`
+                            <strong>AMFI Code {deckCode}:</strong>{' '}
+                            {deckObs.value !== null
+                              ? `₹${deckObs.value.toFixed(4)} (${deckObs.date || 'dated'} · ${deckKnown?.deliveryTier === 2 ? '14d window source' : 'Primary /latest'})`
                               : 'Not fetched yet — click Fetch MFapi /latest or switch sources.'}
                           </p>
                           <div className="nw-link-pills">
                             <button
                               type="button"
                               className="nw-btn nw-btn--primary"
-                              onClick={() => actions.fetchSchemeNav(code, { force: true }).catch(() => {})}
+                              onClick={() => actions.fetchSchemeNav(deckCode, { force: true }).catch(() => {})}
                             >
                               Fetch MFapi /latest
                             </button>
@@ -503,75 +546,97 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
                             </button>
                           </div>
                         </div>
-                      );
+                      ),
                     },
-                  },
-                  {
-                    id: `fund-mfapi-window-${state.savedCodes[0]}`,
-                    label: 'MFapi 14-Day History Window',
-                    shortLabel: '14d Window NAV',
-                    publisher: 'MFapi Windowed Series',
-                    kind: 'custom',
-                    cadence: CADENCE_TYPES.LAST_TRADED,
-                    render: () => {
-                      const code = state.savedCodes[0];
-                      const hist = state.historyCache[code];
-                      const latestObs = hist?.observations?.[hist.observations.length - 1] || null;
-                      return (
+                    {
+                      id: `fund-mfapi-window-${deckCode}`,
+                      label: 'MFapi 14-Day History Window',
+                      shortLabel: '14d Window NAV',
+                      publisher: 'MFapi Windowed Series',
+                      kind: 'custom',
+                      cadence: CADENCE_TYPES.LAST_TRADED,
+                      render: () => (
                         <div className="nw-deck__links-panel">
                           <p className="nw-deck__note">
                             When `/latest` stalls, NWv7 queries a 14-day dated window on `api.mfapi.in`.
                             {latestObs ? ` Latest window observation: ₹${latestObs.nav} (${latestObs.date}).` : ''}
                           </p>
+                          {windowError && (
+                            <p role="alert" className="portfolio-alert portfolio-alert-error" style={{ margin: '6px 0' }}>
+                              {windowError}
+                            </p>
+                          )}
+                          {windowHist?.observations?.length > 0 && (
+                            <div style={{ margin: '6px 0', fontSize: '0.78rem', color: 'var(--text-muted, #9ca5b0)' }}>
+                              <span>
+                                Loaded {windowHist.observations.length} NAV point(s) ({windowHist.windowStart} → {windowHist.windowEnd}):{' '}
+                              </span>
+                              <span className="font-mono">
+                                {windowHist.observations
+                                  .slice(-5)
+                                  .reverse()
+                                  .map((pt) => `${pt.date}: ₹${Number(pt.nav).toFixed(4)}`)
+                                  .join(' · ')}
+                              </span>
+                            </div>
+                          )}
                           <div className="nw-link-pills">
                             <button
                               type="button"
                               className="nw-btn nw-btn--primary"
-                              onClick={() => actions.fetchSchemeHistory(code, true).catch(() => {})}
+                              disabled={windowLoading}
+                              onClick={() => loadWindowHistory(deckCode)}
                             >
-                              Fetch 14d Window History
+                              {windowLoading ? 'Fetching 14d Window…' : 'Fetch 14d Window History'}
                             </button>
                           </div>
                         </div>
-                      );
+                      ),
                     },
-                  },
-                  {
-                    id: `fund-plenitude-${state.savedCodes[0]}`,
-                    label: `Plenitude Live Fund (${state.savedCodes[0]})`,
-                    shortLabel: 'Plenitude Live',
-                    publisher: 'Plenitude Connect',
-                    kind: 'plenitude',
-                    cadence: CADENCE_TYPES.LIVE,
-                    exchangeSessionSensitive: true,
-                    frameHeight: 340,
-                    frameTitle: `Mutual Fund ${state.savedCodes[0]} from Plenitude Connect`,
-                    disclaimer: 'Hosted AMFI fund summary widget (requires Live Feeds on)',
-                    buildUrl: (look) =>
-                      getPlenitudeWidgetUrl('fund', { code: state.savedCodes[0] }, look, {
+                    {
+                      id: `fund-plenitude-${deckCode}`,
+                      sourceId: 'plenitude-nse-indices',
+                      label: `Plenitude Live Fund (${deckCode})`,
+                      shortLabel: 'Plenitude Live',
+                      publisher: 'Plenitude Connect',
+                      kind: 'plenitude',
+                      cadence: CADENCE_TYPES.LIVE,
+                      exchangeSessionSensitive: true,
+                      frameHeight: 340,
+                      frameTitle: `Mutual Fund ${deckCode} from Plenitude Connect`,
+                      disclaimer: 'Hosted AMFI fund summary widget (requires Live Feeds on)',
+                      instrument: {
                         type: 'FUND',
-                        instrumentId: `FUND:${state.savedCodes[0]}`,
+                        instrumentId: `FUND:${deckCode}`,
                         currency: 'INR',
-                        displayName: actions.newestKnownNav(state.savedCodes[0])?.schemeName || `Scheme ${state.savedCodes[0]}`,
-                      }),
-                  },
-                  {
-                    id: `fund-official-amfi-${state.savedCodes[0]}`,
-                    label: '7-Day Local Cache & AMFI',
-                    shortLabel: 'Cache & AMFI',
-                    publisher: 'AMFI India',
-                    kind: 'links',
-                    cadence: CADENCE_TYPES.LAST_TRADED,
-                    description: 'Retains locally cached NAV observations up to 7 days and links to official AMFI NAV bulletins.',
-                    links: [
-                      { label: 'AMFI Daily NAV Portal', href: 'https://www.amfiindia.com/net-asset-value/nav-history' },
-                      { label: 'MFapi Raw JSON', href: `https://api.mfapi.in/mf/${encodeURIComponent(state.savedCodes[0])}/latest` },
-                    ],
-                  },
-                ]}
-              />
-            </div>
-          )}
+                        displayName: deckName,
+                      },
+                      buildUrl: (look) =>
+                        getPlenitudeWidgetUrl('fund', { code: deckCode }, look, {
+                          type: 'FUND',
+                          instrumentId: `FUND:${deckCode}`,
+                          currency: 'INR',
+                          displayName: deckName,
+                        }),
+                    },
+                    {
+                      id: `fund-official-amfi-${deckCode}`,
+                      label: '7-Day Local Cache & AMFI',
+                      shortLabel: 'Cache & AMFI',
+                      publisher: 'AMFI India',
+                      kind: 'links',
+                      cadence: CADENCE_TYPES.LAST_TRADED,
+                      description: 'Retains locally cached NAV observations up to 7 days and links to official AMFI NAV bulletins.',
+                      links: [
+                        { label: 'AMFI Daily NAV Portal', href: 'https://www.amfiindia.com/net-asset-value/nav-history' },
+                        { label: 'MFapi Raw JSON', href: `https://api.mfapi.in/mf/${encodeURIComponent(deckCode)}/latest` },
+                      ],
+                    },
+                  ]}
+                />
+              </div>
+            );
+          })()}
         </div>
       )}
 
@@ -722,6 +787,7 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
                   },
                   {
                     id: `research-plenitude-fund-${selectedResearchCode}`,
+                    sourceId: 'plenitude-nse-indices',
                     label: 'Plenitude Live Fund Card',
                     shortLabel: 'Plenitude Fund',
                     publisher: 'Plenitude Connect',
@@ -730,6 +796,12 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
                     exchangeSessionSensitive: true,
                     frameHeight: 340,
                     frameTitle: `${currentHistory.schemeName} from Plenitude Connect`,
+                    instrument: {
+                      type: 'FUND',
+                      instrumentId: `FUND:${selectedResearchCode}`,
+                      currency: 'INR',
+                      displayName: currentHistory.schemeName,
+                    },
                     buildUrl: (look) =>
                       getPlenitudeWidgetUrl('fund', { code: selectedResearchCode }, look, {
                         type: 'FUND',

@@ -286,6 +286,133 @@ class FundClient {
   }
 
   /**
+   * Fetches a bounded dated NAV window (default 14 days) from MFapi.
+   * Uses `https://api.mfapi.in/mf/{code}?startDate=...&endDate=...`.
+   *
+   * @param {string} code
+   * @param {{ days?: number, signal?: AbortSignal, fetchImpl?: typeof fetch, now?: number }} options
+   * @returns {Promise<object>}
+   */
+  async fetchWindowHistory(code, { days = 14, signal, fetchImpl = fetch, now = Date.now() } = {}) {
+    const canonicalCode = canonicalFundCode(code);
+    if (!canonicalCode) {
+      throw new Error(`Invalid fund scheme code format: ${code}`);
+    }
+
+    if (this.isCoolingDown(now)) {
+      const remaining = this.getCooldownRemainingSeconds(now);
+      const err = new Error(`NAV provider rate-limited requests. Cooldown active for ${remaining}s.`);
+      err.status = 429;
+      err.isLocalCooldown = true;
+      throw err;
+    }
+
+    const safeDays = Number.isFinite(days) && days > 0 ? Math.min(30, Math.round(days)) : 14;
+    const windowStart = new Date(now - safeDays * 86400000 + 19800000).toISOString().slice(0, 10);
+    const windowEnd = new Date(now + 19800000).toISOString().slice(0, 10);
+    const url = `https://api.mfapi.in/mf/${canonicalCode}?startDate=${windowStart}&endDate=${windowEnd}`;
+    if (!isAllowedMarketSourceUrl(MFAPI_SOURCE_ID, url)) {
+      throw new Error(`Disallowed source URL host for scheme ${canonicalCode}`);
+    }
+
+    const payload = await boundedMarketJson(url, {
+      signal,
+      timeoutMs: SEARCH_ATTEMPT_MS,
+      maxBytes: NAV_RESPONSE_MAX_BYTES,
+      fetchImpl: this.withCooldownFetch(fetchImpl, now),
+    });
+    if (payload?.status !== 'SUCCESS' || !payload?.meta) {
+      throw new Error(`MFapi returned unsuccessful status for 14d window scheme ${canonicalCode}`);
+    }
+
+    const returnedMetaCode = canonicalFundCode(payload.meta.scheme_code);
+    if (returnedMetaCode !== canonicalCode) {
+      throw new Error(
+        `SCHEME_CODE_MISMATCH: Requested scheme code ${canonicalCode} but provider returned ${returnedMetaCode}`
+      );
+    }
+
+    if (!Array.isArray(payload.data) || payload.data.length === 0) {
+      throw new Error(`No NAV observations returned in ${safeDays}-day window for scheme ${canonicalCode}`);
+    }
+    if (payload.data.length > 35) {
+      throw new Error('MFapi returned an unbounded window NAV response');
+    }
+
+    const istToday = new Date(now + 19800000).toISOString().slice(0, 10);
+    const seen = new Map();
+    for (const entry of payload.data) {
+      const isoDate = normalizeDateToIso(entry?.date);
+      const navVal = typeof entry?.nav === 'number' || typeof entry?.nav === 'string' ? Number(entry.nav) : NaN;
+      if (!isoDate || isoDate < windowStart || isoDate > windowEnd || isoDate > istToday) {
+        throw new Error('MFapi returned NAV observations outside the requested window');
+      }
+      if (!Number.isFinite(navVal) || navVal <= 0) {
+        throw new Error(`Invalid or non-positive NAV value (${entry?.nav}) for scheme ${canonicalCode}`);
+      }
+      if (seen.has(isoDate) && seen.get(isoDate) !== navVal) {
+        throw new Error('Conflicting NAV observations for ' + isoDate);
+      }
+      seen.set(isoDate, navVal);
+    }
+
+    const observations = sanitizeAndSortNavHistory(payload.data);
+    if (observations.length === 0) {
+      throw new Error(`No valid NAV observations found in ${safeDays}-day window for scheme ${canonicalCode}`);
+    }
+
+    const schemeName = String(payload.meta.scheme_name || '').trim();
+    if (!schemeName) {
+      throw new Error(`Missing scheme name in provider metadata for ${canonicalCode}`);
+    }
+
+    const nameUpper = schemeName.toUpperCase();
+    const plan = nameUpper.includes('DIRECT') ? 'Direct' : (nameUpper.includes('REGULAR') ? 'Regular' : 'Standard');
+    const isIdcw = nameUpper.includes('IDCW') || nameUpper.includes('DIVIDEND') || nameUpper.includes('INCOME DISTRIBUTION');
+    const option = isIdcw ? 'IDCW' : 'Growth';
+    const latestObs = observations[observations.length - 1];
+
+    const receiptOutcome = createSourceReceipt({
+      sourceId: MFAPI_SOURCE_ID,
+      accessMode: 'DIRECT_ON_DEMAND',
+      rights: 'BROWSER_DIRECT_CONDITIONAL',
+      publisher: 'MFapi',
+      state: 'READY',
+      validity: 'VALID',
+      providerClockGranularity: 'day',
+      providerAsOf: latestObs.date,
+      requestedAt: new Date(now).toISOString(),
+      checkedAt: new Date().toISOString(),
+      transportStatus: 200,
+      originalUrl: url,
+      dataVersion: 'v1'
+    });
+
+    return {
+      schemeCode: canonicalCode,
+      schemeName,
+      category: payload.meta.scheme_category || 'Mutual Fund',
+      fundHouse: payload.meta.fund_house || '',
+      schemeType: payload.meta.scheme_type || 'Open Ended Schemes',
+      plan,
+      option,
+      isIdcw,
+      observations,
+      windowStart,
+      windowEnd,
+      latestNav: latestObs.nav,
+      latestDate: latestObs.date,
+      nav: latestObs.nav,
+      date: latestObs.date,
+      rawDate: latestObs.date,
+      receipt: receiptOutcome.ok ? receiptOutcome.receipt : null,
+      delivery: 'provider',
+      deliveryTier: 2,
+      checkedAt: now
+    };
+  }
+
+  /**
    * Fetches full historical NAV series from MFapi.
    * Enforces strict scheme identity verification, parses chronological observations,
    * and caps retention at MAX_HISTORY_OBSERVATIONS (4,000 points, newest retained).
@@ -346,7 +473,7 @@ class FundClient {
 
     // Parse and sanitize observations (chronological date ASC)
     const seen = new Map();
-    const today = new Date(now + 5 * 60 * 1000).toISOString().slice(0, 10);
+    const today = new Date(now + 19800000 + 5 * 60 * 1000).toISOString().slice(0, 10);
     for (const row of rawData) {
       const date = normalizeDateToIso(row?.date);
       const nav = Number(row?.nav);

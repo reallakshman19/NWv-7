@@ -147,6 +147,7 @@ class FundStore {
       savedCodes: savedFunds,
       navByCode: {}, // code -> { status: 'idle'|'loading'|'ready'|'error'|'cooldown', value?: object, error?: string }
       historyCache: historyCache.schemes || {},
+      windowHistoryByCode: {},
       selectedCode: savedFunds[0] || null,
       cooldownUntil: 0,
       storageWarning: null,
@@ -205,6 +206,7 @@ class FundStore {
     this.retainedNav = this.loadRetainedNav(Date.now());
     this.state.navByCode = {};
     this.state.historyCache = {};
+    this.state.windowHistoryByCode = {};
     this.updateSnapshot();
   }
 
@@ -318,7 +320,8 @@ class FundStore {
       ...this.state,
       savedCodes: [...this.state.savedCodes],
       navByCode: { ...this.state.navByCode },
-      historyCache: { ...this.state.historyCache }
+      historyCache: { ...this.state.historyCache },
+      windowHistoryByCode: { ...this.state.windowHistoryByCode }
     });
     for (const listener of this.listeners) {
       listener();
@@ -518,7 +521,8 @@ class FundStore {
   }
 
   // Fetch full history series for research & charting
-  async fetchSchemeHistory(code, { force = false, signal } = {}) {
+  async fetchSchemeHistory(code, options = {}) {
+    const { force = false, signal } = typeof options === 'boolean' ? { force: options } : (options || {});
     const canonical = canonicalFundCode(code);
     if (!canonical) throw new Error(`Invalid scheme code: ${code}`);
 
@@ -555,6 +559,87 @@ class FundStore {
     this.updateSnapshot();
 
     return history;
+  }
+
+  /**
+   * Queries the bounded 14-day dated window on MFapi and updates latest known NAV
+   * without clobbering multi-year full history already cached in historyCache.
+   */
+  async fetchSchemeWindowHistory(code, { days = 14, force = true, signal } = {}) {
+    const canonical = canonicalFundCode(code);
+    if (!canonical) throw new Error(`Invalid scheme code: ${code}`);
+
+    const now = Date.now();
+    const existingWindow = this.state.windowHistoryByCode?.[canonical];
+    if (!force && existingWindow?.checkedAt &&
+        now - existingWindow.checkedAt < ONE_DAY_MS &&
+        getIstDayKey(existingWindow.checkedAt) === getIstDayKey(now) &&
+        Array.isArray(existingWindow.observations) &&
+        existingWindow.observations.length > 0) {
+      return existingWindow;
+    }
+
+    const generation = this.cacheGeneration;
+    let result;
+    try {
+      result = await fundClient.fetchWindowHistory(canonical, { days, signal, now });
+    } catch (windowErr) {
+      if (signal?.aborted || windowErr?.name === 'AbortError' || windowErr?.status === 429) {
+        if (generation === this.cacheGeneration) recordMarketSourceFailure('mfapi', windowErr, now);
+        throw windowErr;
+      }
+      // Fall back to full MFapi series sliced to the trailing window if bounded query failed.
+      try {
+        const full = await fundClient.fetchFundHistory(canonical, { signal, now });
+        const windowStart = getIstDayKey(now - days * ONE_DAY_MS);
+        const windowEnd = getIstDayKey(now);
+        const recentObs = full.observations.filter((pt) => pt.date >= windowStart && pt.date <= windowEnd);
+        const obs = recentObs.length > 0 ? recentObs : full.observations.slice(-Math.min(14, full.observations.length));
+        const latest = obs[obs.length - 1];
+        result = {
+          ...full,
+          observations: obs,
+          windowStart: obs[0]?.date || windowStart,
+          windowEnd: latest?.date || windowEnd,
+          latestNav: latest?.nav ?? full.latestNav,
+          latestDate: latest?.date ?? full.latestDate,
+          nav: latest?.nav ?? full.latestNav,
+          date: latest?.date ?? full.latestDate,
+          rawDate: latest?.date ?? full.latestDate,
+          delivery: 'provider',
+          deliveryTier: 2,
+          checkedAt: full.checkedAt,
+        };
+        if (generation === this.cacheGeneration) {
+          const nextHistory = { ...this.state.historyCache, [canonical]: { ...full, cacheOrigin: 'provider-fetch' } };
+          this.state.historyCache = nextHistory;
+          this.saveHistoryCacheToStorage(nextHistory);
+        }
+      } catch {
+        if (generation === this.cacheGeneration) recordMarketSourceFailure('mfapi', windowErr, now);
+        throw windowErr;
+      }
+    }
+
+    if (generation !== this.cacheGeneration) throw new Error('NAV cache cleared during lookup');
+    recordMarketSourceReceipt(result.receipt);
+
+    const priorNav = this.newestKnownNav(canonical, Date.now());
+    if (!priorNav || result.date >= priorNav.date) {
+      this.retainSuccessfulNav(canonical, result, Date.now());
+      this.state.navByCode = {
+        ...this.state.navByCode,
+        [canonical]: { status: 'ready', value: result },
+      };
+    }
+
+    this.state.windowHistoryByCode = {
+      ...this.state.windowHistoryByCode,
+      [canonical]: result,
+    };
+    this.state.revision += 1;
+    this.updateSnapshot();
+    return result;
   }
 
   // Batch loading saved funds with maximum concurrency of 3

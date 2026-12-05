@@ -8,6 +8,7 @@ import React from 'react';
 import { useWatchlist, defaultWatchlistStore } from './watchlistStore.js';
 import { fromCanonicalKey } from './equityModel.js';
 import { selectEquityResearch } from './equityResearchResolution.js';
+import { useLiveFeedsPreference } from '../../services/liveFeedsPreference.js';
 import './equity.css';
 
 
@@ -18,6 +19,7 @@ export function WatchlistSummary({
   className = '',
 }) {
   const { keys, isPersistent, removeKey, maxLimit } = useWatchlist(store);
+  const { liveFeedsEnabled } = useLiveFeedsPreference();
 
   const handleManage = () => {
     if (typeof onNavigate === 'function') {
@@ -77,7 +79,9 @@ export function WatchlistSummary({
                 </div>
 
                 {!compact && <div className="market-watchlist-summary__item-price font-mono" style={{ margin: '0 8px', textAlign: 'right' }}>
-                  <span style={{ color: '#94a3b8' }}>Quote unavailable</span>
+                  <span style={{ color: liveFeedsEnabled ? 'var(--accent-primary, #0284c7)' : '#94a3b8' }}>
+                    {liveFeedsEnabled ? 'Hosted quote in Equity' : 'Live Feeds Off'}
+                  </span>
                 </div>}
 
                 <div className="market-watchlist-summary__item-actions">
