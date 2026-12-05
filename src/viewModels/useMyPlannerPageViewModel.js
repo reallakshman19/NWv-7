@@ -14,6 +14,7 @@ import {
 } from '../services/upAheadService';
 import { getUpAheadPlannerSuggestions } from '../services/upAheadPlannerSuggestions';
 import { downloadCalendarEvent, downloadCalendarEvents } from '../utils/calendar';
+import { toPlannerCalendarInput } from '../services/plannerCalendarExport.js';
 import { getPlannerEvidence } from '../services/plannerEvidence';
 import { getPlannerViewModel } from '../services/plannerViewModel';
 import { getPlannerBulkActionSummary, makePlannerSelectionKey } from '../services/plannerBulkActions';
@@ -430,7 +431,7 @@ export function useMyPlannerPageViewModel() {
   }, []);
 
   const exportInspectedPlannerItem = useCallback((detail) => {
-    downloadCalendarEvent(detail?.raw || detail);
+    downloadCalendarEvent(toPlannerCalendarInput(detail));
   }, []);
 
   const removeInspectedPlannerItem = useCallback((detail) => {
@@ -458,7 +459,7 @@ export function useMyPlannerPageViewModel() {
 
   const exportSelectedPlannerItems = useCallback(() => {
     downloadCalendarEvents(
-      plannerBulkSummary.selectedItems.map(item => getRawPlannerItem(item)),
+      plannerBulkSummary.selectedItems.map(toPlannerCalendarInput),
       'nwv7_planner_selection.ics'
     );
   }, [plannerBulkSummary.selectedItems]);
