@@ -2,8 +2,52 @@
   "schemaVersion": 1,
   "cityId": "chennai",
   "city": "Chennai",
-  "fetchedAt": 1796448669378,
+  "fetchedAt": 1796452553350,
   "items": [
+    {
+      "id": "civic-a9faef97ac5730c5e5813cd0",
+      "city": "Chennai",
+      "cityId": "chennai",
+      "timezone": "Asia/Kolkata",
+      "kind": "road",
+      "status": "notice",
+      "sourceOccurrenceId": null,
+      "title": "T Nagar Traffic Diversion for 3 Months from December 7: Check Alternative Routes Near Panagal Park - LiveChennai",
+      "description": "T Nagar Traffic Diversion for 3 Months from December 7: Check Alternative Routes Near Panagal Park LiveChennai",
+      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE1TaE1ldld3MEZvTl9xN1BYOWxoMWtKcTJwdEE1Q1NzQ2JUVDBGNC1XMUdqTXZVWTdpRmJobmh0NHJ1QXQ2c0QwUzg0aVpaSEtkSHg2QUZMWVRHUi1jMUlka08ycHBCcHNQV0dNa19WUQ",
+      "source": "LiveChennai",
+      "publishedAt": 1796441914000,
+      "firstSeenAt": 1796452553350,
+      "lastSeenAt": 1796452553350,
+      "areas": [
+        "T Nagar"
+      ],
+      "impactWindows": [
+        {
+          "startAt": 1796581800000,
+          "endAt": 1796668200000,
+          "precision": "day",
+          "label": "2026-12-07"
+        }
+      ],
+      "scheduleSource": {
+        "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE1TaE1ldld3MEZvTl9xN1BYOWxoMWtKcTJwdEE1Q1NzQ2JUVDBGNC1XMUdqTXZVWTdpRmJobmh0NHJ1QXQ2c0QwUzg0aVpaSEtkSHg2QUZMWVRHUi1jMUlka08ycHBCcHNQV0dNa19WUQ",
+        "source": "LiveChennai"
+      },
+      "partialTiming": [],
+      "relatedEventId": null,
+      "relatedEventStartAt": null,
+      "expiresAt": 1796668200000,
+      "priority": 2,
+      "sources": [
+        {
+          "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE1TaE1ldld3MEZvTl9xN1BYOWxoMWtKcTJwdEE1Q1NzQ2JUVDBGNC1XMUdqTXZVWTdpRmJobmh0NHJ1QXQ2c0QwUzg0aVpaSEtkSHg2QUZMWVRHUi1jMUlka08ycHBCcHNQV0dNa19WUQ",
+          "title": "T Nagar Traffic Diversion for 3 Months from December 7: Check Alternative Routes Near Panagal Park - LiveChennai",
+          "source": "LiveChennai",
+          "publishedAt": 1796441914000
+        }
+      ]
+    },
     {
       "id": "civic-b429a09b42933d0057a69e3c",
       "city": "Chennai",
@@ -18,7 +62,7 @@
       "source": "Maalai Malar",
       "publishedAt": 1796353823000,
       "firstSeenAt": 1796408336142,
-      "lastSeenAt": 1796448669378,
+      "lastSeenAt": 1796452553350,
       "areas": [
         "சென்னை",
         "அண்ணாசாலை",
@@ -81,7 +125,7 @@
       "source": "News18 Tamil",
       "publishedAt": 1796304060000,
       "firstSeenAt": 1796408336142,
-      "lastSeenAt": 1796448669378,
+      "lastSeenAt": 1796452553350,
       "areas": [
         "சென்னை"
       ],
@@ -128,7 +172,7 @@
       "source": "Oneindia",
       "publishedAt": 1796376554000,
       "firstSeenAt": 1796396213002,
-      "lastSeenAt": 1796448669378,
+      "lastSeenAt": 1796452553350,
       "areas": [
         "Chennai"
       ],
@@ -175,7 +219,7 @@
       "source": "The Daily Jagran",
       "publishedAt": 1796380800000,
       "firstSeenAt": 1796396213002,
-      "lastSeenAt": 1796448669378,
+      "lastSeenAt": 1796452553350,
       "areas": [
         "Chennai"
       ],
@@ -209,6 +253,7 @@
       ]
     }
   ],
+  "plannerUpdates": [],
   "observations": {
     "https://chennaimetrorail.org/wp-content/uploads/2023/11/Line-Map.pdf|Line Map": {
       "firstSeenAt": 1796408336142,
@@ -260,8 +305,8 @@
     "toi": {
       "state": "available",
       "documents": 20,
-      "checkedAt": 1796448669378,
-      "lastSuccessAt": 1796448669378,
+      "checkedAt": 1796452553350,
+      "lastSuccessAt": 1796452553350,
       "failures": 0,
       "name": "toi",
       "refreshMinutes": 60
@@ -288,9 +333,9 @@
     "tneb-shutdowns": {
       "state": "unavailable",
       "documents": 0,
-      "checkedAt": 1796448669378,
+      "checkedAt": 1796452553350,
       "lastSuccessAt": 1796408336142,
-      "failures": 2,
+      "failures": 3,
       "message": "<urlopen error [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1011)>",
       "name": "tneb-shutdowns",
       "refreshMinutes": 30
@@ -298,8 +343,8 @@
     "imd-nowcast": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1796448669378,
-      "lastSuccessAt": 1796448669378,
+      "checkedAt": 1796452553350,
+      "lastSuccessAt": 1796452553350,
       "failures": 0,
       "name": "imd-nowcast",
       "refreshMinutes": 30
@@ -316,8 +361,8 @@
     "livechennai-power": {
       "state": "available",
       "documents": 10,
-      "checkedAt": 1796448669378,
-      "lastSuccessAt": 1796448669378,
+      "checkedAt": 1796452553350,
+      "lastSuccessAt": 1796452553350,
       "failures": 0,
       "name": "LiveChennai",
       "refreshMinutes": 60
@@ -325,8 +370,8 @@
     "maalai-tamilnadu": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1796448669378,
-      "lastSuccessAt": 1796448669378,
+      "checkedAt": 1796452553350,
+      "lastSuccessAt": 1796452553350,
       "failures": 0,
       "name": "Maalai Malar",
       "refreshMinutes": 60
@@ -334,8 +379,8 @@
     "spirit-power": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1796448669378,
-      "lastSuccessAt": 1796448669378,
+      "checkedAt": 1796452553350,
+      "lastSuccessAt": 1796452553350,
       "failures": 0,
       "name": "Spirit of Chennai",
       "refreshMinutes": 60
@@ -343,67 +388,67 @@
     "oneindia-power": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1796448669378,
-      "lastSuccessAt": 1796448669378,
+      "checkedAt": 1796452553350,
+      "lastSuccessAt": 1796452553350,
       "failures": 0,
       "name": "Oneindia",
       "refreshMinutes": 60
     },
     "discovery-en-0": {
-      "state": "unavailable",
-      "documents": 0,
-      "checkedAt": 1796448669378,
-      "lastSuccessAt": 1796433990913,
-      "failures": 1,
+      "state": "available",
+      "documents": 16,
+      "checkedAt": 1796452553350,
+      "lastSuccessAt": 1796452553350,
+      "failures": 0,
       "name": "discovery-en-0",
       "message": "HTTP 429"
     },
     "discovery-en-1": {
       "state": "available",
       "documents": 19,
-      "checkedAt": 1796448669378,
-      "lastSuccessAt": 1796448669378,
+      "checkedAt": 1796452553350,
+      "lastSuccessAt": 1796452553350,
       "failures": 0,
       "name": "discovery-en-1"
     },
     "discovery-en-2": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1796448669378,
-      "lastSuccessAt": 1796448669378,
+      "checkedAt": 1796452553350,
+      "lastSuccessAt": 1796452553350,
       "failures": 0,
       "name": "discovery-en-2"
     },
     "discovery-en-3": {
-      "state": "unavailable",
-      "documents": 0,
-      "checkedAt": 1796448669378,
-      "lastSuccessAt": 1796433990913,
-      "failures": 1,
+      "state": "available",
+      "documents": 2,
+      "checkedAt": 1796452553350,
+      "lastSuccessAt": 1796452553350,
+      "failures": 0,
       "name": "discovery-en-3",
       "message": "HTTP 429"
     },
     "discovery-ta-0": {
       "state": "available",
       "documents": 21,
-      "checkedAt": 1796448669378,
-      "lastSuccessAt": 1796448669378,
+      "checkedAt": 1796452553350,
+      "lastSuccessAt": 1796452553350,
       "failures": 0,
       "name": "discovery-ta-0"
     },
     "discovery-ta-1": {
       "state": "available",
       "documents": 10,
-      "checkedAt": 1796448669378,
-      "lastSuccessAt": 1796448669378,
+      "checkedAt": 1796452553350,
+      "lastSuccessAt": 1796452553350,
       "failures": 0,
       "name": "discovery-ta-1"
     },
     "discovery-ta-2": {
       "state": "available",
-      "documents": 15,
-      "checkedAt": 1796448669378,
-      "lastSuccessAt": 1796448669378,
+      "documents": 14,
+      "checkedAt": 1796452553350,
+      "lastSuccessAt": 1796452553350,
       "failures": 0,
       "name": "discovery-ta-2"
     },
@@ -412,8 +457,8 @@
       "name": "event-7097f18ad187",
       "refreshMinutes": 30,
       "documents": 0,
-      "checkedAt": 1796448669378,
-      "lastSuccessAt": 1796448669378,
+      "checkedAt": 1796452553350,
+      "lastSuccessAt": 1796452553350,
       "failures": 0
     }
   }
