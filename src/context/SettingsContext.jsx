@@ -10,9 +10,30 @@ function canUseRemoteSettingsSync() {
     return getRuntimeCapabilities().allowRemoteSettingsSync;
 }
 
+// Selection is a UI preference over already configured forecast data. Do
+// not invalidate the global Sections feed for a city-only write, including
+// the storage event seen by another open tab.
+function withoutSelectedWeatherCity(settings) {
+    const dataSettings = { ...settings, weather: { ...settings.weather } };
+    delete dataSettings.lastUpdated;
+    delete dataSettings.weather.activeCity;
+    return JSON.stringify(dataSettings);
+}
+
+function projectSavedSettings(previous, settings) {
+    const cityOnly = previous.settings.weather?.activeCity !== settings.weather?.activeCity &&
+        withoutSelectedWeatherCity(previous.settings) === withoutSelectedWeatherCity(settings);
+    return {
+        settings,
+        settingsVersion: previous.settingsVersion + (cityOnly ? 0 : 1),
+    };
+}
+
 export function SettingsProvider({ children }) {
-    const [settings, setSettingsState] = useState(() => getSettings());
-    const [settingsVersion, setSettingsVersion] = useState(0);
+    const [{ settings, settingsVersion }, setSettingsState] = useState(() => ({
+        settings: getSettings(),
+        settingsVersion: 0,
+    }));
     const [settingsError, setSettingsError] = useState(null);
 
     const updateSettings = useCallback((newSettings) => {
@@ -21,15 +42,14 @@ export function SettingsProvider({ children }) {
             return false;
         }
         setSettingsError(null);
-        setSettingsState(getSettings());
-        setSettingsVersion(v => v + 1);
+        const freshSettings = getSettings();
+        setSettingsState(previous => projectSavedSettings(previous, freshSettings));
         return true;
     }, []);
 
     const reloadSettings = useCallback(() => {
         const freshSettings = getSettings();
-        setSettingsState(freshSettings);
-        setSettingsVersion(v => v + 1);
+        setSettingsState(previous => projectSavedSettings(previous, freshSettings));
     }, []);
 
     useEffect(() => {
@@ -54,7 +74,7 @@ export function SettingsProvider({ children }) {
     useEffect(() => {
         const handleStorageChange = (event) => {
             if (event.key === 'dailyEventAI_settings') {
-                console.log('[SettingsContext] Storage changed in another tab, reloading');
+                console.log('[SettingsContext] Syncing settings from another tab');
                 reloadSettings();
             }
         };

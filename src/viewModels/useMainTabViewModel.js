@@ -352,6 +352,7 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
 
   const {
     weatherData,
+    activeCity: activeWeatherCity,
     loading: weatherLoading,
     refreshWeather,
     ensureBoot: ensureWeatherBoot,
@@ -366,7 +367,7 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
     refreshNews,
   } = useNews();
 
-  const isInitialSegmentRefreshDone = useRef(false);
+  const lastSegmentId = useRef(currentSegment?.id);
   const [notifPermission, setNotifPermission] = useState(getBrowserNotificationPermission);
   const [travelNewsPayload, setTravelNewsPayload] = useState(null);
   const [onThisDay, setOnThisDay] = useState(null);
@@ -398,38 +399,45 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
     buildMainSectionHealthSummaryMap({ datasetEnvelope })
   ), [datasetEnvelope]);
 
-  const travelLocationProfile = useMemo(
-    () => getTravelLocationProfile(safeSettings, { activeWeatherCity: safeSettings?.weather?.activeCity }),
-    [safeSettings]
-  );
+  const configuredWeatherCity = activeWeatherCity || safeSettings.weather?.activeCity;
+  const firstWeatherCity = safeSettings.weather?.cities?.[0];
+  const savedTravelCity = safeSettings.travelLocation?.city;
+  const travelEnabled = safeSettings.travelLocation?.enabled;
+  const prioritizeTravelStories = safeSettings.travelLocation?.prioritizeStories;
+  const travelLocationProfile = useMemo(() => getTravelLocationProfile({
+    travelLocation: { city: savedTravelCity, enabled: travelEnabled, prioritizeStories: prioritizeTravelStories },
+    weather: { activeCity: configuredWeatherCity, cities: [firstWeatherCity] },
+  }, { activeWeatherCity: configuredWeatherCity }), [
+    savedTravelCity, travelEnabled, prioritizeTravelStories, configuredWeatherCity, firstWeatherCity,
+  ]);
 
   useEffect(() => {
-    if (!travelLocationProfile?.prioritizeStories) {
-      // When priority is disabled, the travelMergedNewsData memo already
-      // falls back to projectedNewsData — no synchronous setState needed here
-      return undefined;
-    }
+    if (!travelLocationProfile?.prioritizeStories) return undefined;
 
-    let cancelled = false;
-    let latestRequest = 0;
+    let activeRequest;
     const refreshTravelNews = () => {
-      const requestId = ++latestRequest;
-      fetchTravelNewsPayload({ profile: travelLocationProfile })
+      // Timer and visibility refreshes share the selected-city request.
+      if (activeRequest) return;
+      const request = new AbortController();
+      activeRequest = request;
+      fetchTravelNewsPayload({ profile: travelLocationProfile, signal: request.signal })
         .then(payload => {
-          if (!cancelled && requestId === latestRequest) setTravelNewsPayload(payload);
+          if (!request.signal.aborted) setTravelNewsPayload(payload);
         })
         .catch(error => {
-          if (cancelled || requestId !== latestRequest) return;
+          if (request.signal.aborted) return;
           console.warn('[useMainTabViewModel] travel news fetch failed', {
             message: error?.message || String(error),
           });
           setTravelNewsPayload(null);
+        })
+        .finally(() => {
+          if (activeRequest === request) activeRequest = undefined;
         });
     };
 
     refreshTravelNews();
-    // Recheck source receipts while Main remains open. An expired JSON must
-    // stop displaying even if the user never navigates or refreshes the page.
+    // Recheck source receipts while Main remains open.
     const interval = setInterval(refreshTravelNews, 5 * 60 * 1000);
     const onVisibility = () => {
       if (document.visibilityState === 'visible') refreshTravelNews();
@@ -437,7 +445,7 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
-      cancelled = true;
+      activeRequest?.abort();
       clearInterval(interval);
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility);
     };
@@ -505,12 +513,11 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
   }, [ensureWeatherBoot]);
 
   useEffect(() => {
-    if (!isInitialSegmentRefreshDone.current) {
-      isInitialSegmentRefreshDone.current = true;
-      return;
-    }
-
-    refreshForSegment();
+    const segmentId = currentSegment?.id;
+    if (lastSegmentId.current === segmentId) return;
+    const previous = lastSegmentId.current;
+    lastSegmentId.current = segmentId;
+    if (previous && segmentId) refreshForSegment();
   }, [currentSegment?.id, refreshForSegment]);
 
   useEffect(() => {
