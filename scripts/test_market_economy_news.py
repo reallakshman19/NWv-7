@@ -2,7 +2,9 @@ import unittest
 from datetime import datetime, timezone
 from xml.sax.saxutils import escape
 
-from refresh_market_economy_news import RELEASE_DETAIL_URL, RSS_URL, SOURCE_URL, build_feed, collect_feed
+from refresh_market_economy_news import (
+    ALTERNATE_INDEX_URLS, RELEASE_DETAIL_URL, RSS_URL, SOURCE_URL, build_feed, collect_feed,
+)
 
 NOW = datetime(2026, 11, 24, 3, tzinfo=timezone.utc)
 FINANCE = "<h3>Ministry of Finance</h3>"
@@ -77,6 +79,52 @@ class OfficialReleaseFeedTest(unittest.TestCase):
         self.assertEqual(source, "PIB release index")
         self.assertEqual(feed["items"][0]["id"], "2331234")
 
+    def test_alternate_keeps_original_dates_and_canonical_english_links(self):
+        now = datetime(2026, 12, 5, 9, tzinfo=timezone.utc)
+        prior = build_feed(FINANCE + release("2344810", "30 Nov 2026"), {}, now)
+        alternate_markup = (
+            FINANCE + release("2345314", "03 Dec 2026", "Banking stakeholder consultations")
+            + release("2344941", "02 Dec 2026", "KYC workshop")
+            + release("2345999", "06 Dec 2026")
+            + '<h3>Other ministry</h3>' + release("2345488", "04 Dec 2026")
+        )
+        requests = []
+
+        def read_source(url, _types):
+            requests.append(url)
+            if url == SOURCE_URL:
+                return '<h3>Other ministry</h3>' + release("2345488", "04 Dec 2026")
+            if url == ALTERNATE_INDEX_URLS[0]:
+                return alternate_markup
+            self.fail("RSS or another view should not be read after a valid alternate")
+
+        feed, source = collect_feed(prior, now, read_source)
+        self.assertEqual(requests, [SOURCE_URL, ALTERNATE_INDEX_URLS[0]])
+        self.assertIn("reg=6", source)
+        self.assertEqual([(row["id"], row["publishedOn"]) for row in feed["items"]],
+                         [("2345314", "2026-12-03"), ("2344941", "2026-12-02"), ("2344810", "2026-11-30")])
+        self.assertEqual(feed["items"][0]["url"],
+                         "https://www.pib.gov.in/PressReleaseDetail.aspx?PRID=2345314&lang=1&reg=20")
+
+    def test_second_alternate_after_stale_and_unreachable_indexes(self):
+        prior = build_feed(FINANCE + release("2331234", "23 Nov 2026"), {}, NOW)
+        requests = []
+
+        def read_source(url, _types):
+            requests.append(url)
+            if url == SOURCE_URL:
+                return FINANCE + release("2331233", "22 Nov 2026")
+            if url == ALTERNATE_INDEX_URLS[0]:
+                raise TimeoutError("unavailable")
+            if url == ALTERNATE_INDEX_URLS[1]:
+                return STATISTICS + release("2331235", "24 Nov 2026")
+            self.fail("RSS must be deferred until all eligible index routes fail")
+
+        feed, source = collect_feed(prior, NOW, read_source)
+        self.assertEqual(requests, [SOURCE_URL, *ALTERNATE_INDEX_URLS])
+        self.assertIn("reg=3", source)
+        self.assertEqual([row["id"] for row in feed["items"]], ["2331235", "2331234"])
+
     def test_rss_fallback_requires_exact_id_ministry_headline_and_original_day(self):
         prior = build_feed(FINANCE + release("2331234", "20 Nov 2026"), {}, NOW)
         rss = rss_document(
@@ -99,8 +147,8 @@ class OfficialReleaseFeedTest(unittest.TestCase):
         }
 
         def read_source(url, _types):
-            if url == SOURCE_URL:
-                raise OSError("simulated primary outage")
+            if url in (SOURCE_URL, *ALTERNATE_INDEX_URLS):
+                raise OSError("simulated release-index outage")
             if url == RSS_URL:
                 return rss
             return details[url.removeprefix(RELEASE_DETAIL_URL).split("&")[0]]
@@ -117,7 +165,7 @@ class OfficialReleaseFeedTest(unittest.TestCase):
         prior = build_feed(FINANCE + release("2331234", "23 Nov 2026"), {}, NOW)
 
         def read_source(url, _types):
-            if url == SOURCE_URL:
+            if url in (SOURCE_URL, *ALTERNATE_INDEX_URLS):
                 return FINANCE + release("2331233", "22 Nov 2026")
             if url == RSS_URL:
                 return rss_document(rss_item("2331235", "New release"))
@@ -133,13 +181,13 @@ class OfficialReleaseFeedTest(unittest.TestCase):
         for rss in ("<broken", rss_document(), rss_document(rss_item("2331235", "Older release"))):
             with self.subTest(rss=rss):
                 def read_source(url, _types):
-                    if url == SOURCE_URL:
+                    if url in (SOURCE_URL, *ALTERNATE_INDEX_URLS):
                         return "<h2>Unrecognized index layout</h2>"
                     if url == RSS_URL:
                         return rss
                     return release_detail("2331235", "Older release", "22 NOV 2026")
 
-                with self.assertRaisesRegex(ValueError, "Neither official PIB source"):
+                with self.assertRaisesRegex(ValueError, "No official PIB route"):
                     collect_feed(prior, NOW, read_source)
                 self.assertEqual(prior["items"][0]["id"], "2331234")
 
