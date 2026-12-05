@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { __buzzDatasetInternalsForTest } from './buzzDataset.js';
+import { describe, expect, it, vi } from 'vitest';
+import { load, __buzzDatasetInternalsForTest } from './buzzDataset.js';
+import { load as loadSectionsDataset } from './sectionsDataset.js';
+import { loadBuzzRetainedSnapshot } from '../../adapters/buzzRetentionFetcher.js';
+
+vi.mock('./sectionsDataset.js', () => ({ load: vi.fn() }));
+vi.mock('../../adapters/buzzRetentionFetcher.js', () => ({ loadBuzzRetainedSnapshot: vi.fn() }));
+vi.mock('../../services/rssAggregator.js', () => ({ fetchSectionNews: vi.fn().mockResolvedValue([]) }));
 
 const { classifyEntertainment, classifyEntertainmentItem, splitTechnologyCards } = __buzzDatasetInternalsForTest;
 
@@ -41,4 +47,18 @@ describe('Buzz dataset technology recovery', () => {
     expect(result.ott.map(item => item.id)).toEqual(['ott']);
     expect(Object.values(result).flat().map(item => item.id)).not.toContain('noise');
   });
+
+  it('does not discard retained Hollywood and OTT data if the Sections authority rejects', async () => {
+    loadSectionsDataset.mockRejectedValueOnce(new Error('Sections temporarily unavailable'));
+    const retained = [{ id: 'h', title: 'A new Hollywood Reporter profile' }, { id: 'o', title: 'Netflix releases a new series' }];
+    loadBuzzRetainedSnapshot.mockResolvedValueOnce({
+      ok: true, items: retained, sections: { entertainment: retained },
+    });
+    const result = await load({ forceRefresh: true });
+    expect(result.ok).toBe(true);
+    expect(result.data.entertainment.hollywood.map(item => item.id)).toEqual(['h']);
+    expect(result.data.entertainment.ott.map(item => item.id)).toEqual(['o']);
+    expect(loadSectionsDataset).toHaveBeenCalledWith(expect.objectContaining({ forceRefresh: true }));
+  });
+
 });

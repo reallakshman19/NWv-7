@@ -2,6 +2,9 @@
 // a source of fresh Top Stories. The signed-off GitHub RSS snapshot remains separate.
 const H = 60 * 60 * 1000;
 const RETAINED_MAX_AGE_MS = 12 * H;
+// The retained Pages sidecar is the only source for some Buzz categories.
+// Allow an ordinary cold request to complete without exceeding a bounded deadline.
+export const BUZZ_RETAINED_TIMEOUT_MS = 8_000;
 const MAX_STORY_AGE_MS = 7 * 24 * H;
 const MAX_SOCIAL_AGE_MS = 72 * H;
 const MAX_BYTES = 3_000_000;
@@ -87,11 +90,19 @@ export function buzzRetentionUrl() {
   return `${base.endsWith('/') ? base.slice(0, -1) : base}/newsdata/buzz_retained_latest.json`;
 }
 
-export async function loadBuzzRetainedSnapshot({ now = Date.now(), timeoutMs = 1800,
-  fetcher = globalThis.fetch, url = buzzRetentionUrl() } = {}) {
+export async function loadBuzzRetainedSnapshot({
+  now = Date.now(), timeoutMs = BUZZ_RETAINED_TIMEOUT_MS,
+  fetcher = globalThis.fetch, url = buzzRetentionUrl(),
+} = {}) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error('buzz_retention_timeout'));
+      controller.abort();
+    }, timeoutMs);
+  });
+  const read = async () => {
     const response = await fetcher(url, { cache: 'no-store', signal: controller.signal });
     if (!response.ok) throw new Error(`buzz_retention_http_${response.status}`);
     // Bound response size before JSON.parse, including absent Content-Length.
@@ -100,8 +111,11 @@ export async function loadBuzzRetainedSnapshot({ now = Date.now(), timeoutMs = 1
     const body = await response.text();
     if (new TextEncoder().encode(body).length > MAX_BYTES) throw new Error('buzz_retention_oversize');
     const qualified = qualifyBuzzRetainedSnapshot(JSON.parse(body), now);
-    if (!qualified.ok) return { ...qualified, failed: true };
-    return { ...qualified, failed: false };
+    return { ...qualified, failed: !qualified.ok };
+  };
+
+  try {
+    return await Promise.race([read(), deadline]);
   } catch (error) {
     return { ok: false, failed: true, reason: error?.message || 'buzz_retention_unavailable',
       sections: {}, items: [] };

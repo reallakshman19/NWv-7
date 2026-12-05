@@ -37,7 +37,9 @@ describe('TechSocialPage Release 5D migration', () => {
 
   it('keeps refresh routed through ViewModel reload', () => {
     expect(src).toContain('handleRefresh');
-    expect(src).toContain('reload(true)');
+    const vm = fs.readFileSync('src/viewModels/useTechSocialPageViewModel.js', 'utf8');
+    expect(vm).toContain('reloadBuzzDataset?.(true)');
+    expect(src).toContain('onClick={handleRefresh}');
     expect(src).toContain('onRefresh={handleRefresh}');
   });
 

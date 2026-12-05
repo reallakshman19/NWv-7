@@ -1,4 +1,3 @@
-/* eslint-disable */
 import React from 'react';
 import Header from '../components/Header';
 import NewsSection from '../components/NewsSection';
@@ -50,9 +49,7 @@ function TechSocialPage() {
         envelope,
     } = useTechSocialPageViewModel();
 
-    // Dataset reload helpers: reload(true) = force refresh; handleRefresh used by Header onRefresh
     const error = vmError || null;
-    const reload = (force) => { handleRefresh(); };
 
     return (
         <div className="page-container">
@@ -67,7 +64,7 @@ function TechSocialPage() {
             <main className="main-content">
                 <DataStateBoundary
                     envelope={envelope}
-                    loading={contextLoading || buzzDatasetLoading || loadingPhase < 1}
+                    loading={contextLoading || buzzDatasetLoading}
                     error={error}
                     onRetry={handleRefresh}
                     label="Buzz Hub"
@@ -128,7 +125,18 @@ function TechSocialPage() {
                                 </div>
 
                                 {visibleEntertainment.length === 0 && (
-                                    <div className="empty-state">No entertainment news found for this category.</div>
+                                    <div className="empty-state">
+                                        {contextLoading || buzzDatasetLoading ? (
+                                            <p role="status">Checking entertainment sources…</p>
+                                        ) : (
+                                            <>
+                                                <p>No current stories for this category.</p>
+                                                <button type="button" className="header__action-btn" onClick={handleRefresh}>
+                                                    Retry entertainment
+                                                </button>
+                                            </>
+                                        )}
+                                    </div>
                                 )}
                             </div>
 

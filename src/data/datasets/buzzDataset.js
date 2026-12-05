@@ -253,15 +253,20 @@ function splitTechnologyCards(technologyItems = []) {
   };
 }
 
-export async function load() {
-  const [sectionsEnv, rolling] = await Promise.all([
+export async function load({ forceRefresh = false } = {}) {
+  const [sectionsResult, rollingResult] = await Promise.allSettled([
     loadSectionsDataset({
       sections: BUZZ_SOURCE_SECTIONS,
       maxSections: BUZZ_SOURCE_SECTIONS.length,
       frontPageLimit: 30,
+      ...(forceRefresh ? { forceRefresh: true } : {}),
     }),
     loadBuzzRetainedSnapshot(),
   ]);
+  const sectionsEnv = sectionsResult.status === 'fulfilled' ? sectionsResult.value : {};
+  const rolling = rollingResult.status === 'fulfilled' ? rollingResult.value : {
+    ok: false, reason: 'buzz_retention_unavailable',
+  };
   const diagnostics = [{
     event: 'buzzDataset.rolling_retention',
     severity: rolling.ok ? 'info' : 'warn',
@@ -270,6 +275,12 @@ export async function load() {
       : `Rolling Buzz retention unavailable: ${rolling.reason || 'unknown'}`,
     details: { source: rolling.source, rejectedAtRuntime: rolling.rejectedAtRuntime || 0 },
   }];
+
+  if (sectionsResult.status === 'rejected') diagnostics.push({
+    event: 'buzzDataset.sections_unavailable',
+    severity: 'warn',
+    message: sectionsResult.reason?.message || 'Sections unavailable',
+  });
 
   const sourceSections = sectionsEnv.data?.sections || {};
   const retainedSections = rolling.ok ? rolling.sections : {};
