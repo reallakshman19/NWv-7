@@ -4,6 +4,8 @@ import plannerStorage, {
   isPlannerStorageSuccess,
   getSavedPlanIdentity,
 } from '../utils/plannerStorage';
+import { useCivicNotices } from '../features/civic/useCivicNotices.js';
+import { findCivicPlanUpdate, savedCivicCities } from '../features/civic/civicPlannerLinks.js';
 import { useSettings } from '../context/SettingsContext';
 import { load as loadUpAhead } from '../data/datasets/upAheadDataset';
 import { useUpAheadExpiry } from '../hooks/useUpAheadExpiry';
@@ -103,7 +105,7 @@ function getPlannerItemId(item, dateKey) {
   return getSavedPlanIdentity(item?.raw || item, item?.storageDateKey || dateKey || item?.dateKey);
 }
 
-function buildPlannerGroups(groupedDates, selectedKeys) {
+function buildPlannerGroups(groupedDates, selectedKeys, noticeUpdates = []) {
   const selectedSet = new Set(Array.isArray(selectedKeys) ? selectedKeys : []);
 
   return (Array.isArray(groupedDates) ? groupedDates : []).map(group => ({
@@ -115,6 +117,7 @@ function buildPlannerGroups(groupedDates, selectedKeys) {
         ...item,
         plannerSelectionKey: selectionKey,
         plannerSelected: selectedSet.has(selectionKey),
+        civicUpdate: findCivicPlanUpdate(item, noticeUpdates),
       };
     }),
   }));
@@ -127,6 +130,8 @@ function getRawPlannerItem(item) {
 export function useMyPlannerPageViewModel() {
   const { settings } = useSettings();
   const [planData, setPlanData] = useState({});
+  const civicCities = savedCivicCities(planData);
+  const { plannerUpdates } = useCivicNotices({locations:civicCities,enabled:civicCities.length>0});
   const [upAheadData, setUpAheadData] = useState(null);
   const [suggestionError, setSuggestionError] = useState('');
   const [undoItem, setUndoItem] = useState(null);
@@ -240,6 +245,7 @@ export function useMyPlannerPageViewModel() {
       ? getPlannerItemInspector(inspectedPlannerItem.item, inspectedPlannerItem.dateKey)
       : null
   ), [inspectedPlannerItem]);
+  const inspectedCivicUpdate = findCivicPlanUpdate(inspectedPlannerItem?.item, plannerUpdates);
 
   const plannerAgendaExport = useMemo(() => (
     getPlannerAgendaExport({
@@ -477,8 +483,8 @@ export function useMyPlannerPageViewModel() {
   }, [loadPlan, plannerBulkSummary.selectedItems, setUndoWithTimeout]);
 
   const plannerGroups = useMemo(() => (
-    buildPlannerGroups(plannerViewModel.groupedDates, selectedPlannerIds)
-  ), [plannerViewModel.groupedDates, selectedPlannerIds]);
+    buildPlannerGroups(plannerViewModel.groupedDates, selectedPlannerIds, plannerUpdates)
+  ), [plannerViewModel.groupedDates, selectedPlannerIds, plannerUpdates]);
 
   const sortedDates = useMemo(() => (
     plannerGroups.map(group => group.dateKey)
@@ -501,6 +507,7 @@ export function useMyPlannerPageViewModel() {
 
     selectedPlannerIds,
     inspectedPlannerDetail,
+    inspectedCivicUpdate,
     plannerInspectorRef,
     plannerAgendaCopyStatus,
     showDiagnostics,

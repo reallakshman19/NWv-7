@@ -1,3 +1,4 @@
+import {civicUpdateRecords} from './civicPlannerLinks.js';
 import {normalizeSourceStatus} from './civicFreshness.js';
 
 // Independent per-city loader. No dependency on Retail, Weather or UpAhead caches.
@@ -16,7 +17,7 @@ export function normalizeSnapshot(raw,city){
   const row={...r,url,city:city.name,timezone:city.timezone,description:str(r.description,3500),partialTiming:Array.isArray(r.partialTiming)?r.partialTiming.filter(x=>typeof x==='string').slice(0,12):[],areas:Array.isArray(r.areas)?r.areas.filter(a=>typeof a==='string'):[],impactWindows,expiresAt};
   const old=rows.get(row.id);if(!old||(row.lastSeenAt||0)>=(old.lastSeenAt||0))rows.set(row.id,row);
  }
- return {schemaVersion:1,cityId:city.id,city:city.name,fetchedAt:raw.fetchedAt,sourceStatus:normalizeSourceStatus(raw.sourceStatus),items:[...rows.values()]};
+ return {schemaVersion:1,cityId:city.id,city:city.name,fetchedAt:raw.fetchedAt,sourceStatus:normalizeSourceStatus(raw.sourceStatus),items:[...rows.values()],plannerUpdates:civicUpdateRecords(raw.plannerUpdates,[...rows.values()],city,raw.fetchedAt)};
 }
 export function visibleNotices(snapshot,now=Date.now()){
  return (snapshot?.items||[]).filter(r=>r.expiresAt>now).sort((a,b)=>(b.priority||0)-(a.priority||0)||(a.impactWindows[0]?.startAt||a.expiresAt)-(b.impactWindows[0]?.startAt||b.expiresAt)||a.id.localeCompare(b.id));
