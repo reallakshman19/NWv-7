@@ -39,20 +39,31 @@ export function topicSignature(topic) {
   ]);
 }
 
+// A small exact alias lexicon for common publication names/terms. Do not
+// use substring matching: e.g. "Iran" must not match "Iranology".
+const ARTICLE_QUERY_ALIASES = [
+  ['iran', 'iranian', 'ஈரான்'],
+  ['rajini', 'rajinikanth', 'ரஜினி', 'ரஜினிகாந்த்'],
+  ['delimitation', 'தொகுதி மறுவரையறை'],
+].map(group => group.map(followingText));
+const aliasesByToken = new Map(ARTICLE_QUERY_ALIASES.flatMap(group => group.map(term => [term, group])));
+
 function groups(query) {
   return String(query || '').split(/\s+OR\s+/i).map(group =>
-    (group.match(/"[^"]+"|[^\s]+/gu) || []).map(followingText)
-      .filter(word => word && !STOP_WORDS.has(word))
+    (group.match(/"[^"]+"|[^\s]+/gu) || []).map(raw => ({ word: followingText(raw), exact: raw.startsWith('"') }))
+      .filter(term => term.word && (term.exact || !STOP_WORDS.has(term.word)))
   ).filter(group => group.length);
 }
 
 export function articleMatchesTopic(article, topic) {
   const haystack = ` ${followingText([article.title, article.summary || article.description].filter(Boolean).join(' ').slice(0, 2600))} `;
+  const contains = term => haystack.includes(` ${term} `);
   if ((Array.isArray(topic?.options?.excludeTerms) ? topic.options.excludeTerms : []).some(term => {
     const key = followingText(term);
-    return key && haystack.includes(` ${key} `);
+    return key && contains(key);
   })) return false;
-  return groups(topic?.query || topic?.name).some(group => group.every(word => haystack.includes(` ${word} `)));
+  return groups(topic?.query || topic?.name).some(group => group.every(({ word, exact }) =>
+    (exact ? [word] : aliasesByToken.get(word) || [word]).some(contains)));
 }
 
 export function toFollowingArticle(article, from = 'local') {

@@ -9,13 +9,14 @@ import { TopicProvider } from '../context/TopicContext.jsx';
 import { FOLLOWING_CACHE_KEY } from '../services/followingDesk.js';
 
 const fixtures = vi.hoisted(() => ({
-  topics: [], articles: {}, fetch: vi.fn(), refresh: vi.fn(), history: new Set(),
+  topics: [], articles: {}, fetch: vi.fn(), buzz: vi.fn(), refresh: vi.fn(), history: new Set(),
 }));
 
 vi.mock('../context/NewsContext.jsx', () => ({
   useNews: () => ({ newsData: fixtures.articles, loading: false, refreshNews: fixtures.refresh }),
 }));
 vi.mock('../services/topicService.js', () => ({ fetchTopicNews: fixtures.fetch }));
+vi.mock('../adapters/buzzRetentionFetcher.js', () => ({ loadBuzzRetainedSnapshot: fixtures.buzz }));
 vi.mock('../utils/storage.js', () => ({
   getSettings: () => ({ followedTopics: fixtures.topics, topicNotifications: false }),
   addFollowedTopic: topic => {
@@ -49,6 +50,7 @@ beforeEach(() => {
   fixtures.topics = [];
   fixtures.articles = {};
   fixtures.fetch.mockReset();
+  fixtures.buzz.mockReset().mockResolvedValue({ ok: false });
   fixtures.refresh.mockReset();
   fixtures.history.clear();
   localStorage.clear();
@@ -83,6 +85,20 @@ describe('Following desk', () => {
     expect(fixtures.fetch).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('link', { name: 'TCS signs new deal' }));
     expect(screen.queryByText('Unread', { exact: true })).toBeNull();
+  });
+
+  it('finds a Rajini story in the same-site Buzz publication without wider search', async () => {
+    fixtures.buzz.mockResolvedValue({ ok: true, items: [makeStory('Rajinikanth film archive', 'film')] });
+    open();
+    expect(fixtures.buzz).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Topic name' }), { target: { value: 'Rajini' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Follow' }));
+    expect(await screen.findByRole('link', { name: 'Rajinikanth film archive' })).toBeTruthy();
+    expect(fixtures.buzz).toHaveBeenCalledTimes(1);
+    expect(fixtures.fetch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('link', { name: 'Rajini', exact: true }));
+    expect(screen.getByRole('link', { name: 'Rajinikanth film archive' })).toBeTruthy();
+    expect(fixtures.buzz).toHaveBeenCalledTimes(1);
   });
 
   it('keeps available results when an explicitly requested broader search fails', async () => {

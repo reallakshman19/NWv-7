@@ -13,6 +13,7 @@ import {
 
 const TopicContext = createContext(null);
 const EMPTY_NEWS = Object.freeze({});
+const BUZZ_REUSE_MS = 5 * 60 * 1000;
 
 function currentTopics() {
     const topics = getSettings().followedTopics;
@@ -83,16 +84,43 @@ export function TopicProvider({ children }) {
     const [followedTopics, setFollowedTopics] = useState(currentTopics);
     const [retained, setRetained] = useState(() => readFollowingCache(localStore(), currentTopics()));
     const [remoteState, setRemoteState] = useState({});
+    const [localBuzz, setLocalBuzz] = useState([]);
+    const [localBuzzLoading, setLocalBuzzLoading] = useState(false);
     const [topicMessage, setTopicMessage] = useState('');
     const [clock, setClock] = useState(Date.now);
     const [, updateReadRevision] = useState(0);
     const topicsRef = useRef(followedTopics);
     const requests = useRef(new Map());
+    const buzzRead = useRef({ checkedAt: 0, request: null });
     const requestLifetime = useRef(null);
 
+    const localNews = useMemo(() => ({
+        ...(news?.newsData || EMPTY_NEWS), retainedBuzz: localBuzz,
+    }), [news?.newsData, localBuzz]);
     const projection = useMemo(() => projectFollowing(
-        followedTopics, news?.newsData || EMPTY_NEWS, retained, Math.max(clock, news?.lastFetch || 0)
-    ), [followedTopics, news?.newsData, news?.lastFetch, retained, clock]);
+        followedTopics, localNews, retained, Math.max(clock, news?.lastFetch || 0)
+    ), [followedTopics, localNews, news?.lastFetch, retained, clock]);
+
+    // Buzz is another existing same-origin publication, not a wider search.
+    // Read it once on the Following route (never on app startup elsewhere),
+    // so entertainment topics can match news already collected by the app.
+    const loadExistingBuzz = useCallback((force = false) => {
+        const read = buzzRead.current;
+        if (read.request) return read.request;
+        if (!force && Date.now() - read.checkedAt < BUZZ_REUSE_MS) return Promise.resolve();
+        setLocalBuzzLoading(true);
+        read.request = import('../adapters/buzzRetentionFetcher.js')
+            .then(({ loadBuzzRetainedSnapshot }) => loadBuzzRetainedSnapshot())
+            .then(result => {
+                if (!result.ok) return;
+                read.checkedAt = Date.now();
+                setLocalBuzz(result.items || []);
+                setClock(read.checkedAt);
+            })
+            .catch(() => {}) // Sections and saved matches remain available.
+            .finally(() => { read.request = null; setLocalBuzzLoading(false); });
+        return read.request;
+    }, []);
 
     const syncTopics = useCallback(() => {
         const topics = currentTopics();
@@ -166,7 +194,10 @@ export function TopicProvider({ children }) {
         setClock(Date.now());
         if (!news?.refreshNews) return;
         try {
-            const result = await news.refreshNews(null, { force: true, reason: 'following-refresh' });
+            const [result] = await Promise.all([
+                news.refreshNews(null, { force: true, reason: 'following-refresh' }),
+                loadExistingBuzz(true),
+            ]);
             setTopicMessage(result?.ok === false ? 'News sources could not refresh. Keeping available matches.' : '');
         } catch {
             setTopicMessage('News sources could not refresh. Keeping available matches.');
@@ -264,12 +295,12 @@ export function TopicProvider({ children }) {
     return (
         <TopicContext.Provider value={{
             followedTopics, ...projection, remoteState, topicMessage,
-            newsLoading: Boolean(news?.loading), newsError: news?.errors?.authority || null,
+            newsLoading: Boolean(news?.loading || localBuzzLoading), newsError: news?.errors?.authority || null,
             suggestions: FOLLOWING_STARTERS.filter(suggestion => !isDuplicateTopic(followedTopics, suggestion)),
-            addTopic, removeTopic, refreshTopics, refreshTopic, addToHistory,
+            addTopic, removeTopic, refreshTopics, refreshTopic, addToHistory, loadExistingBuzz,
             isRead: isArticleRead, clearTopicMessage: () => setTopicMessage(''),
             previewTopic: (query, timeRange) => projectFollowing(
-                [{ ...normalizeTopic({ query, options: { timeRange } }), id: 'preview' }], news?.newsData || EMPTY_NEWS, {}, clock
+                [{ ...normalizeTopic({ query, options: { timeRange } }), id: 'preview' }], localNews, {}, clock
             ).updates
         }}>
             {children}
