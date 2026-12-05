@@ -8,6 +8,7 @@ on:
       - 'src/pages/MarketPage.jsx'
       - 'src/pages/MarketPage.workspaces.css'
       - 'scripts/market_vnext_responsive.mjs'
+      - 'scripts/test_market_native_references_browser.mjs'
       - '.github/workflows/market_vnext_responsive.yml'
   workflow_dispatch:
 
@@ -34,6 +35,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: node scripts/market_vnext_responsive.mjs
+      - run: node scripts/test_market_native_references_browser.mjs
       - name: Upload synthetic responsive evidence
         if: always()
         uses: actions/upload-artifact@v4

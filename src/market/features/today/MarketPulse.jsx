@@ -279,7 +279,7 @@ function IndexTrendDeck({ index }) {
   );
 }
 
-export function MarketPulse({ currencies, fxTrend, onNavigate }) {
+export function MarketPulse({ currencies, fxTrend, fxTrendBase = 'USD', onNavigate }) {
   const id = useId();
   const [group, setGroup] = useState('fx');
   const [selectedId, setSelectedId] = useState(DEFAULT_INDEX_ID);
@@ -729,7 +729,7 @@ export function MarketPulse({ currencies, fxTrend, onNavigate }) {
                   aria-controls={fxTrendId}
                   onClick={() => setGroup('fx')}
                 >
-                  Show USD/INR trend
+                  Show {fxTrendBase}/INR trend
                 </button>
               )}
               <button type="button" className="mt-action" onClick={() => onNavigate('currency-macro')}>
@@ -743,7 +743,7 @@ export function MarketPulse({ currencies, fxTrend, onNavigate }) {
 
       <section className="mt-panel" id={fxTrendId} aria-labelledby={id + '-fx-heading'} hidden={group !== 'fx'}>
         <h2 id={id + '-fx-heading'}>
-          <FiActivity aria-hidden="true" /> USD/INR trend
+          <FiActivity aria-hidden="true" /> {fxTrendBase}/INR trend
         </h2>
         {fxTrend}
       </section>
