@@ -5,11 +5,12 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import FollowingPage from './FollowingPage.jsx';
 import TopicDetail from './TopicDetail.jsx';
-import { TopicProvider } from '../context/TopicContext.jsx';
+import { TopicProvider, useTopics } from '../context/TopicContext.jsx';
 import { FOLLOWING_CACHE_KEY } from '../services/followingDesk.js';
+import { FOLLOWING_ALERTS_KEY } from '../services/followingWatch.js';
 
 const fixtures = vi.hoisted(() => ({
-  topics: [], articles: {}, fetch: vi.fn(), buzz: vi.fn(), refresh: vi.fn(), history: new Set(),
+  topics: [], articles: {}, fetch: vi.fn(), buzz: vi.fn(), refresh: vi.fn(), notify: vi.fn(), history: new Set(),
 }));
 
 vi.mock('../context/NewsContext.jsx', () => ({
@@ -31,16 +32,24 @@ vi.mock('../utils/storage.js', () => ({
   addReadArticle: item => { fixtures.history.add(item.url); return { ok: true }; },
   isArticleRead: item => fixtures.history.has(item.url),
 }));
-vi.mock('../utils/notifications.js', () => ({ sendNotification: vi.fn() }));
+vi.mock('../utils/notifications.js', () => ({ sendNotification: fixtures.notify }));
 
 const tcs = { id: 'tcs', name: 'TCS', query: 'TCS', options: { timeRange: '7d' } };
 function makeStory(title = 'TCS signs new deal', path = 'deal') {
   return { title, url: 'https://example.com/' + path, publishedAt: Date.now() - 60000 };
 }
+function WatchProbe() {
+  const topics = useTopics();
+  return <>
+    <output aria-label="Following elsewhere">{topics.updates.map(article => article.title).join(', ')}</output>
+    <button onClick={() => topics.removeTopic(fixtures.topics[0].id)}>Unfollow in test</button>
+  </>;
+}
 function open(path = '/following') {
   render(<TopicProvider><MemoryRouter initialEntries={[path]}>
     <Routes>
       <Route path="/following" element={<FollowingPage />} />
+      <Route path="/elsewhere" element={<WatchProbe />} />
       <Route path="/following/:topicId" element={<TopicDetail />} />
     </Routes>
   </MemoryRouter></TopicProvider>);
@@ -52,6 +61,7 @@ beforeEach(() => {
   fixtures.fetch.mockReset();
   fixtures.buzz.mockReset().mockResolvedValue({ ok: false });
   fixtures.refresh.mockReset();
+  fixtures.notify.mockReset();
   fixtures.history.clear();
   localStorage.clear();
 });
@@ -99,6 +109,57 @@ describe('Following desk', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Rajini', exact: true }));
     expect(screen.getByRole('link', { name: 'Rajinikanth film archive' })).toBeTruthy();
     expect(fixtures.buzz).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps watching on another app route and stops polling when the last topic is unfollowed', async () => {
+    vi.useFakeTimers();
+    try {
+      fixtures.topics = [tcs];
+      fixtures.buzz.mockResolvedValueOnce({ ok: true, items: [makeStory('TCS first update', 'first')] })
+        .mockImplementation(() => Promise.resolve({ ok: true, items: [makeStory('TCS second update', 'second')] }));
+      open('/elsewhere');
+      await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+      const output = screen.getByLabelText('Following elsewhere');
+      expect(output.textContent).toContain('first update');
+      await act(async () => { await vi.advanceTimersByTimeAsync(15 * 60 * 1000); });
+      expect(output.textContent).toContain('second update');
+      expect(output.textContent).toContain('first update');
+      expect(fixtures.buzz).toHaveBeenCalledTimes(2);
+      expect(fixtures.fetch).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Unfollow in test' }));
+      await act(async () => { await vi.advanceTimersByTimeAsync(30 * 60 * 1000); });
+      expect(output.textContent).toBe('');
+      expect(fixtures.buzz).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('sends one opt-in browser alert for a new match across later checks', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('Notification', { permission: 'granted' });
+    try {
+      fixtures.topics = [tcs];
+      localStorage.setItem(FOLLOWING_ALERTS_KEY, '1');
+      let latest = null;
+      fixtures.buzz.mockImplementation(async () => ({
+        ok: true, items: latest ? [latest] : [makeStory('TCS history', 'history')],
+      }));
+      open('/elsewhere');
+      await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+      expect(fixtures.notify).not.toHaveBeenCalled();
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+      latest = { ...makeStory('TCS newly published', 'new'), publishedAt: Date.now() };
+      await act(async () => { await vi.advanceTimersByTimeAsync(15 * 60 * 1000); });
+      expect(fixtures.notify).toHaveBeenCalledTimes(1);
+      expect(fixtures.notify).toHaveBeenCalledWith('New story in Following',
+        expect.objectContaining({ data: { nwv7Following: true } }));
+      await act(async () => { await vi.advanceTimersByTimeAsync(15 * 60 * 1000); });
+      expect(fixtures.notify).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 
   it('keeps available results when an explicitly requested broader search fails', async () => {

@@ -42,8 +42,8 @@ describe('Following projection and retention', () => {
     const result = projectFollowing([topic, other], local, {}, now);
     expect(result.topicNews.t).toHaveLength(1);
     expect(result.topicNews.n).toHaveLength(2);
-    expect(result.updates[0].topicIds).toEqual(['t', 'n']);
-    expect(result.updates[0].url).toBe('https://example.com/a');
+    expect(result.updates[0].topicIds).toEqual(['n', 't']);
+    expect(result.updates[0].storyAliases).toContain('url:https://example.com/a');
     expect(followingWindowMs('1h')).toBe(DAY / 24);
   });
 

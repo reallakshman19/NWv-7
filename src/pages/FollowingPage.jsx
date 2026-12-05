@@ -21,7 +21,10 @@ export default function FollowingPage() {
                 <div>
                     <div className="following-page__eyebrow">Personal topic desk</div>
                     <h1>Following</h1>
-                    <p>See what’s new across your topics, without repeat headlines.</p>
+                    <p>Updates keep arriving for your topics while NWv-7 is open, anywhere in the app.</p>
+                    {vm.lastCheckedAt > 0 && <small>Last source check: <time dateTime={new Date(vm.lastCheckedAt).toISOString()}>
+                        {new Date(vm.lastCheckedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </time></small>}
                 </div>
                 <button type="button" className="following-page__refresh" onClick={vm.refresh} disabled={vm.newsLoading}>
                     {vm.newsLoading ? 'Checking your news…' : 'Refresh updates'}
@@ -59,6 +62,13 @@ export default function FollowingPage() {
                 </section>
                 <aside className="following-page__rail" aria-label="Manage followed topics">
                     <h2>Your Topics</h2>
+                    <button type="button" className="following-page__refresh" aria-pressed={vm.alertsOn}
+                        disabled={vm.alertsBusy} onClick={vm.setBrowserAlerts}>
+                        {vm.alertsOn ? 'Turn off browser alerts' : 'Turn on browser alerts'}
+                    </button>
+                    <p className="following-topic-note">
+                        Browser alerts work while NWv-7 is open. When you return, Following checks the latest published news.
+                    </p>
                     <TopicSearch onAddTopic={vm.addTopic} previewTopic={vm.previewTopic} />
                     {vm.topicMessage && <div className="following-page__message" role="status">
                         <span>{vm.topicMessage}</span>
