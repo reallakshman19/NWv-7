@@ -47,3 +47,18 @@ test('storage migration preserves older preferences without overwriting new data
   assert.equal(data.get('nw7.india-watchlist.v1'),'older');
   assert.equal(data.get('nw7.unrelated'),'untouched');
 });
+
+import { serveSections } from '../netlify/functions/sections-latest.mjs';
+test('same-origin relay conceals the upstream and does not expose its response headers', async () => {
+ const request = new Request('https://app.example.test/api/public/sections/latest?url=https://untrusted.example.test');
+ let received;
+ const result = await serveSections(request,{endpoint:'https://private.example.test/latest',fetcher:async (url,opts)=>{received=url.href;assert.equal(opts.redirect,'error');return new Response(JSON.stringify({sections:{top:[]}}),{headers:{'x-upstream':'private'}});}});
+ assert.equal(received,'https://private.example.test/latest');
+ assert.equal(result.status,200);assert.equal(result.headers.get('x-upstream'),null);assert.deepEqual(await result.json(),{sections:{top:[]}});
+});
+test('relay fails gracefully with no configuration and with upstream identity exposure', async () => {
+ const request = new Request('https://app.example.test/api/public/sections/latest');
+ assert.equal((await serveSections(request,{})).status,503);
+ const result = await serveSections(request,{endpoint:'https://private.example.test/latest',fetcher:async()=>new Response(JSON.stringify({sections:{},source:'reallakshman19'}))});
+ assert.equal(result.status,502);assert.doesNotMatch(await result.text(),/reallakshman19/);
+});

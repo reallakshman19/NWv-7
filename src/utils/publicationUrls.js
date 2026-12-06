@@ -1,6 +1,8 @@
 // A separately published snapshot endpoint is optional; the default is the
 // current deployment. Never infer a repository or owner from the hostname.
 export function configuredSnapshotUrl(path) {
+  // The public Netlify release uses only its own published snapshots.
+  if (import.meta.env.VITE_STATIC_FRONTEND === 'true') return null;
   const base = String(import.meta.env.VITE_PUBLISHED_SNAPSHOT_BASE_URL || '').trim();
   if (!base) return null;
   try {

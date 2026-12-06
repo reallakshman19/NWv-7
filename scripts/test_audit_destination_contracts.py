@@ -1,6 +1,6 @@
 """Tests for the destination contract audit.
 
-These double as standing guardrails for the NWv-7 reconciliation decisions:
+These double as standing guardrails for the NewsnWeather reconciliation decisions:
 they fail if anyone forks an existing snapshot into a parallel *_latest.json,
 drops a bottom-nav destination from the contract registry, or breaks the
 staged-output matcher used by the G3 staging gate.
@@ -117,7 +117,7 @@ def test_audit_reports_sections_retain_gap_mechanism():
 
 def test_markdown_renders_matrix():
     md = render_markdown(audit())
-    assert "# NWv-7 — Destination Contract Baseline" in md
+    assert "# NewsnWeather — Destination Contract Baseline" in md
     assert "## Destination matrix" in md
     assert "Buzz" in md and "DERIVED" in md
     assert "sections_latest.json" in md

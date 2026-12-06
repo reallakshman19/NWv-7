@@ -9,8 +9,8 @@ const launchOptions = process.env.CHROMIUM_EXECUTABLE ? {
 } : {};
 const dist = path.resolve(process.env.BATCH_DIST || 'dist');
 const baseline = process.env.BATCH_BASELINE === '1';
-const origin = 'https://reallakshman19.github.io';
-const base = origin + '/NWv-7/';
+const origin = 'https://app.example.test';
+const base = origin + '/app/';
 const raw = JSON.parse(await fs.readFile(dist + '/newsdata/sections_latest.json','utf8'));
 const cloud = JSON.parse(await fs.readFile(dist + '/newsdata/sections_cloudflare_latest.json','utf8'));
 const buzz = JSON.parse(await fs.readFile(dist + '/newsdata/buzz_retained_latest.json','utf8'));
@@ -46,7 +46,7 @@ for (const width of (process.env.BATCH_WIDTHS || '1440,390').split(',').map(Numb
     }
     if (url.origin !== origin) return respond(503,{});
     if (route.request().resourceType() === 'document') document += 1;
-    const rel = url.pathname.slice('/NWv-7/'.length) || 'index.html';
+    const rel = url.pathname.slice('/app/'.length) || 'index.html';
     const file = path.resolve(dist,rel);
     if (!file.startsWith(dist + '/')) return respond(404,{});
     return route.fulfill({ status:200, contentType:mime[path.extname(file)], body:await fs.readFile(file) });

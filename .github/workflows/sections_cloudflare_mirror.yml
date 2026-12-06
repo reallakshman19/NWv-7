@@ -37,7 +37,7 @@ jobs:
 
   mirror:
     name: Record independently verified Cloudflare preview
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.SECTIONS_MIRROR_URL != ''
     needs: certify
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -52,7 +52,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Read Cloudflare verified SHADOW_COMMITTED public preview
+      - name: Read independently configured Sections preview
+        env:
+          SECTIONS_MIRROR_URL: ${{ vars.SECTIONS_MIRROR_URL }}
         run: python scripts/mirror_cloudflare_sections.py
       - name: Commit only the paired immutable-evidence mirror files
         run: |
