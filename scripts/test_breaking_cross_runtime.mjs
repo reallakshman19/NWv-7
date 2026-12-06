@@ -4,6 +4,7 @@ import {evaluateBreakingRows} from '../src/services/breakingNewsIntelligence.js'
 const now=1796567272828;
 const row=(id,title,source,extra={})=>({id,title,source,sourceGroup:source,publishedAt:now-60000,publishedAtSource:'feed_published',...extra});
 const groups=[
+ {name:'political commentary is not a breaking event',rows:[row('a','Clock ticking for opposition leader to form new government','bbc'),row('b','Clock ticking for opposition leader to form new government','ndtv')],expected:0},
  {name:'routine military monitoring',rows:[row('monitor','Military detects aircraft and vessels','the_hindu',{summary:'Coastal missile systems were deployed to monitor activities.'})],expected:0},
  {name:'routine local injury',rows:[row('police','Drug case accused injured in police encounter','ndtv')],expected:0},
  {name:'major disaster',rows:[row('a','Major earthquake hits region, buildings collapse','bbc',{url:'https://bbc.com/news/a'}),row('b','Earthquake strikes region as buildings collapse','the_hindu',{url:'https://thehindu.com/news/b',publishedAt:now-120000})],expected:1},

@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "maxAgeMs": 21600000,
   "velocityWindowMs": 5400000,
   "minSources": 2,
@@ -111,7 +111,7 @@
     "injured": "\\b(?:fatal|critical(?:ly)?|mass|dozens|multiple|several|casualties|explosion|earthquake|derailment|shooting|bombing|airstrike|terror|hospitalised|hospitalized)\\b"
   },
   "entertainmentGuard": "\\b(god of war|call of duty|state of play|gameplay|trailer|teaser|box office|web series|season \\d|episode \\d|streaming|ott release)\\b",
-  "nonEventContext": "\\b(?:anniversary|on this day|years? ago|(?:one|two|three|four|five|ten|\\d+) years? (?:on|later)|retrospective|historical review|death hoax|looking back)\\b",
+  "nonEventContext": "\\b(?:anniversary|on this day|years? ago|(?:one|two|three|four|five|ten|\\d+) years? (?:on|later)|retrospective|historical review|death hoax|looking back|clock ticking for|opinion|editorial|analysis:|explainer|what it means|what could happen)\\b",
   "wireCredit": "(?:\\bby\\s+|\\bvia\\s+|\\bsource:\\s*|\\bcredit:\\s*|\\()(?P<wire>reuters|associated press|agence france-presse|afp|press trust of india|pti|ani|ap)(?:\\b|\\))",
   "wireNames": {
     "ap": "associated_press",
@@ -130,7 +130,13 @@
     "hits": "impact",
     "hitting": "impact",
     "strikes": "impact",
-    "struck": "impact"
+    "struck": "impact",
+    "attacked": "attack",
+    "attacks": "attack",
+    "bombing": "bomb",
+    "bombs": "bomb",
+    "killed": "kill",
+    "kills": "kill"
   },
   "anchorExclusions": [
     "prime minister",

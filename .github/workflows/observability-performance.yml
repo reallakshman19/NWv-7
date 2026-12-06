@@ -9,6 +9,9 @@ on:
       - 'src/components/BreakingNews.jsx'
       - 'src/adapters/breakingSnapshotFetcher.js'
       - 'src/data/observability/**'
+      - 'src/insight/**'
+      - 'src/market/**'
+      - 'scripts/test_market_local_ownership_browser.mjs'
       - 'src/viewModels/useMainTabViewModel.js'
       - 'src/viewModels/useNewspaperPageViewModel.js'
 permissions:
@@ -69,6 +72,10 @@ jobs:
         if: matrix.viewport == 1366 && matrix.repetition == 0
         working-directory: candidate
         run: node scripts/test_breaking_browser.mjs
+      - name: Real two-tab Market record ownership
+        if: matrix.viewport == 1366 && matrix.repetition == 0
+        working-directory: candidate
+        run: node scripts/test_market_local_ownership_browser.mjs
       - name: Measure compiled applications
         working-directory: candidate
         run: node scripts/benchmark_observability_browser.mjs ../baseline ${{ matrix.viewport }} ${{ matrix.repetition }}

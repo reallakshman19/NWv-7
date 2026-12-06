@@ -83,17 +83,18 @@ test('assurance scope accepts only reviewed workflow, Market policy docs, and vN
   }
 });
 
-test('watchlist preserves a newer tab write and reports unsaved local changes', async () => {
+test('watchlist reconciles independent additions from stale tabs without losing either record', async () => {
   const {createWatchlistStore,WATCHLIST_V2_KEY} = await import('../src/market/features/equity/watchlistStore.js');
   const storage = memory({});
   const first = createWatchlistStore({storage}), stale = createWatchlistStore({storage});
   first.addKey('INFY');
-  const saved = storage.getItem(WATCHLIST_V2_KEY);
+  const saved = JSON.parse(storage.getItem(WATCHLIST_V2_KEY));
   stale.addKey('TCS');
-  assert.equal(storage.getItem(WATCHLIST_V2_KEY),saved);
-  assert.equal(stale.getState().isPersistent,false);
-  assert.match(stale.getState().errorMessage,/another tab/i);
-  assert.deepEqual(createWatchlistStore({storage}).getState().keys,['NSE:INFY']);
+  const merged=JSON.parse(storage.getItem(WATCHLIST_V2_KEY));
+  assert.ok(merged.revision>saved.revision);
+  assert.equal(stale.getState().isPersistent,true);
+  assert.equal(stale.getState().errorMessage,null);
+  assert.deepEqual(createWatchlistStore({storage}).getState().keys,['NSE:INFY','NSE:TCS']);
 });
 
 test('watchlist never overwrites unknown bytes after a failed initial read', async () => {

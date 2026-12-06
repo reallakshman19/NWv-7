@@ -285,7 +285,7 @@ class FundStore {
       if(!next.includes(this.state.selectedCode))this.state.selectedCode=next[0]||null;
       this.state.storageWarning=null;
     } catch (err) {
-      let recovered=null;try{recovered=retainMarketConflict(window.localStorage,SAVED_FUNDS_STORAGE_KEY,{schemaVersion:1,savedCodes:codes});}catch{}
+      let recovered=null;try{recovered=retainMarketConflict(window.localStorage,SAVED_FUNDS_STORAGE_KEY,{schemaVersion:1,savedCodes:codes});}catch{/* Session state is retained when recovery storage is unavailable. */}
       this.state.storageWarning = 'Saved fund edit retained '+(recovered?'in local recovery and this session: ':'for this session: ')+err.message;
     }
   }
