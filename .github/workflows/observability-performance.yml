@@ -12,6 +12,7 @@ on:
       - 'src/insight/**'
       - 'src/market/**'
       - 'scripts/test_market_local_ownership_browser.mjs'
+      - 'scripts/test_application_routes_browser.mjs'
       - 'src/viewModels/useMainTabViewModel.js'
       - 'src/viewModels/useNewspaperPageViewModel.js'
 permissions:
@@ -76,6 +77,10 @@ jobs:
         if: matrix.viewport == 1366 && matrix.repetition == 0
         working-directory: candidate
         run: node scripts/test_market_local_ownership_browser.mjs
+      - name: All route rendering and diagnostic failure recovery
+        if: matrix.viewport == 1366 && matrix.repetition == 0
+        working-directory: candidate
+        run: node scripts/test_application_routes_browser.mjs
       - name: Measure compiled applications
         working-directory: candidate
         run: node scripts/benchmark_observability_browser.mjs ../baseline ${{ matrix.viewport }} ${{ matrix.repetition }}
