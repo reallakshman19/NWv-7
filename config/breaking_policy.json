@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "maxAgeMs": 21600000,
   "velocityWindowMs": 5400000,
   "minSources": 2,
@@ -207,5 +207,6 @@
     "aljazeera": "al_jazeera"
   },
   "namedIncidentAction": "\\b(?:attack(?:s|ed)?|explosion|blast|crash|derailment|flood|earthquake|kill(?:s|ed|ing)?|assassinat\\w*|death|dead|dies|died)\\b",
-  "namedFatalMaxAgeMs": 21600000
+  "namedFatalMaxAgeMs": 21600000,
+  "nonEventHeadline": "(?:\\b(?:true crime reports?|documentary|film review|book review|historical documentary|under scrutiny for (?:road )?accidents|in conversation with|in conversation:|interview:|a look back at|what we know about the history of)\\b|\\basks\\b.{0,120}\\bif\\b.{0,100}\\bwill\\b)"
 }

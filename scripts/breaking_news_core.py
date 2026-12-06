@@ -53,6 +53,7 @@ def significant_tokens(title):
 # remain supported; do not infer urgency from generic substring matches.
 CONTEXTUAL_TERMS = POLICY['contextualTerms']
 NON_EVENT_CONTEXT = re.compile(POLICY['nonEventContext'], re.I)
+NON_EVENT_HEADLINE = re.compile(POLICY['nonEventHeadline'], re.I)
 WIRE_CREDIT = re.compile(POLICY['wireCredit'], re.I)
 WIRE_NAMES = POLICY['wireNames']
 
@@ -221,13 +222,13 @@ def decide_breaking(cluster, now_ms):
     span_ms = last_seen - first_seen if last_seen > first_seen else 0
     if (source_count >= MIN_SOURCES and span_ms <= VELOCITY_WINDOW_MS
             and all(same_event(a, b) for index, a in enumerate(items) for b in items[index+1:])
-            and not NON_EVENT_CONTEXT.search(text) and not ENTERTAINMENT_GUARD.search(text)):
+            and not NON_EVENT_CONTEXT.search(text) and not NON_EVENT_HEADLINE.search(rep.get('title','')) and not ENTERTAINMENT_GUARD.search(text)):
         reasons.append('multi_source_velocity')
         score += min(source_count, 5) * 1.0
 
     # Trigger B — severity lexicon (recent + not an entertainment title)
     hits = severity_hits(text)
-    if hits and age_ms <= SEVERITY_MAX_AGE_MS and not ENTERTAINMENT_GUARD.search(text) and not NON_EVENT_CONTEXT.search(text):
+    if hits and age_ms <= SEVERITY_MAX_AGE_MS and not ENTERTAINMENT_GUARD.search(text) and not NON_EVENT_CONTEXT.search(text) and not NON_EVENT_HEADLINE.search(rep.get('title','')):
         reasons.append('severity_lexicon')
         score += min(len(hits), 4) * 1.5
 

@@ -8,7 +8,7 @@ export const BREAKING_POLICY=Object.freeze(policy);
 const H=3600000;
 const stopwords=new Set(policy.stopwords);
 const regex=(s,flags='iu')=>new RegExp(s,flags);
-const retrospective=regex(policy.nonEventContext), entertainment=regex(policy.entertainmentGuard);
+const retrospective=regex(policy.nonEventContext), nonEventHeadline=regex(policy.nonEventHeadline), entertainment=regex(policy.entertainmentGuard);
 const wire=regex(policy.wireCredit.replace('(?P<wire>','(?<wire>'));
 const fatal=regex(policy.fatalAction);
 const str=v=>String(v??'');
@@ -107,7 +107,7 @@ export function evaluateBreakingRows(rows=[],now=Date.now()){
   for(const group of clusters){
     const rep=group[0],origins=independentReportingOrigins(group.map(x=>x.row));
     const reasons=[];let score=0;
-    if(!retrospective.test(rep.body)&&!entertainment.test(rep.body)){
+    if(!retrospective.test(rep.body)&&!nonEventHeadline.test(str(rep.row?.title||rep.row?.headline))&&!entertainment.test(rep.body)){
       if(origins.length>=policy.minSources&&rep.stamp-group.at(-1).stamp<=policy.velocityWindowMs){reasons.push('multi_source_velocity');score+=Math.min(origins.length,5);}
       const hits=breakingSeverityHits(rep.body);
       if(hits.length){reasons.push('severity_lexicon');score+=Math.min(hits.length,4)*1.5;}
