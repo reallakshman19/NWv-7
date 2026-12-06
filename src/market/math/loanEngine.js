@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-08
+ * NewsnWeather Market Desk R2.1 - WP-08
  * Reducing-Balance Loan EMI & Equal-Cash-Budget Prepay vs Invest Comparator
  *
  * Contract: market-r21-contract-v1

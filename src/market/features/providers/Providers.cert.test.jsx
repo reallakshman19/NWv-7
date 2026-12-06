@@ -73,7 +73,7 @@ describe('WP-02 Provider Displays and Indices Certification (WP02-T01 .. WP02-T1
   // --------------------------------------------------------------------------
   it('WP02-T02: BSE instruments retain explicit BSE qualification; zero state pollution', () => {
     const initialWatchlist = JSON.stringify(['NSE:INFY', 'NSE:RELIANCE']);
-    localStorage.setItem('nw7.india-watchlist.v1', initialWatchlist);
+    localStorage.setItem('newsapp.india-watchlist.v1', initialWatchlist);
 
     const { container } = render(<MarketProviderBoard group="equities" />);
     fireEvent.click(screen.getByRole('button', { name: /Load BSE equities prices/i }));
@@ -89,8 +89,8 @@ describe('WP-02 Provider Displays and Indices Certification (WP02-T01 .. WP02-T1
     }
 
     // User localStorage watchlist must remain 100% untouched
-    expect(localStorage.getItem('nw7.india-watchlist.v1')).toBe(initialWatchlist);
-    expect(localStorage.getItem('nw7.market-portfolio.v1')).toBeNull();
+    expect(localStorage.getItem('newsapp.india-watchlist.v1')).toBe(initialWatchlist);
+    expect(localStorage.getItem('newsapp.market-portfolio.v1')).toBeNull();
   });
 
   // --------------------------------------------------------------------------

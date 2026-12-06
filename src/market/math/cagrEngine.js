@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-08
+ * NewsnWeather Market Desk R2.1 - WP-08
  * CAGR, Absolute Return & Calendar-Day Engine
  *
  * Contract: market-r21-contract-v1

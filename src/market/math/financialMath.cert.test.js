@@ -15,7 +15,7 @@ import {
   calcRuleOf72
 } from './index.js';
 
-describe('NWv7 Market Desk R2.1 — Financial Math Engine Certification', () => {
+describe('NewsnWeather Market Desk R2.1 — Financial Math Engine Certification', () => {
 
   describe('SIP & Goal Planner', () => {
     it('calculates Golden Case 1: 5000/mo, 10 yrs, 0% nominal return', () => {
@@ -81,7 +81,7 @@ describe('NWv7 Market Desk R2.1 — Financial Math Engine Certification', () => 
     });
   });
 
-  describe('NWv7 XIRR (ACT/365.25)', () => {
+  describe('NewsnWeather XIRR (ACT/365.25)', () => {
     it('verifies 365.25-day convention vs Excel 365-day convention for 365-day holding', () => {
       const cf = [
         { date: '2025-01-01', amount: -1000 },

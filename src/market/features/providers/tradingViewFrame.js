@@ -13,7 +13,7 @@ export function createTradingViewFrameUrl(scriptUrl, config, { reportScriptError
   // Report failure of the provider's loader only; a successful script or frame
   // load cannot establish that quotes or a chart rendered in the nested frame.
   const errorHandler = reportScriptError
-    ? ` onerror="parent.postMessage('nw7-tradingview-script-error', '*')"`
+    ? ` onerror="parent.postMessage('newsapp-tradingview-script-error', '*')"`
     : '';
   const widgetConfig = JSON.stringify(config).replace(/</g, '\\u003c');
   const html =

@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-04 Portfolio XIRR Adapter
+ * NewsnWeather Market Desk R2.1 - WP-04 Portfolio XIRR Adapter
  *
  * Consumes the shared WP-08 calcXirr contract interface or uses the conforming
  * internal reference solver (annualized with 365.25 day calendar convention).

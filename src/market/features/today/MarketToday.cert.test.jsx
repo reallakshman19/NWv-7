@@ -70,7 +70,7 @@ describe('MarketToday Watchlist & Portfolio Certification Suite', () => {
   it('displays stocks, equities, mutual funds, and values in Portfolio without suppressing Demo Sample holdings', () => {
     const payload = buildDemoSamplePortfolioPayload();
     localStorage.setItem(
-      'nw7.market-portfolio.v1',
+      'newsapp.market-portfolio.v1',
       JSON.stringify({
         version: 1,
         activePortfolioId: payload.portfolio.id,
