@@ -46,6 +46,7 @@ export function normalizeReceipt(raw = {}, identity = {}) {
     producerTimestamp: timestamp(raw.producerTimestamp),
     producerClockGranularity:['instant','day','year'].includes(raw.producerClockGranularity)?raw.producerClockGranularity:null,
     producerClockLabel:typeof raw.producerClockLabel==='string'&&/^\d{4}(?:-\d{2}-\d{2}(?:T[0-9:.+-]+Z?)?)?$/.test(raw.producerClockLabel)&&raw.producerClockLabel.length<=40?raw.producerClockLabel:null,
+    marketClockPolicy:['ecb-day','dated-fx'].includes(raw.marketClockPolicy)?raw.marketClockPolicy:null,
     marketState:['NOT_REQUESTED','LOADING','READY','HISTORICAL','FAILED','BLOCKED','UNVERIFIED','NO_RIGHTS','NO_RESULTS'].includes(raw.marketState)?raw.marketState:null,
     sourceObservedAt: timestamp(raw.sourceObservedAt),
     nextExpectedAt: timestamp(raw.nextExpectedAt),

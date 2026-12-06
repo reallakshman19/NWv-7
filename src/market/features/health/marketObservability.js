@@ -1,6 +1,7 @@
 import {recordOperation} from '../../../data/diagnosticsStore.js';
 import {safeId,newId} from '../../../data/observability/contracts.js';
 import {httpReceipt} from '../../../data/observability/providerReceipt.js';
+import {getMarketSource} from '../../registry/sourceRegistry.js';
 // Consume the existing validated Market receipt; never reproduce the pricing
 // or licensing engine. Historical, unverified and no-results remain distinct.
 export function marketReceiptObservation(r){
@@ -20,3 +21,6 @@ export function marketReceiptObservation(r){
 export function publishMarketReceipt(r){
  try{const receipt=marketReceiptObservation(r);if(receipt){const spanId=newId('market');recordOperation({...receipt,spanId,traceId:spanId,runId:spanId});}}catch{/* non-blocking */}
 }
+
+export function publishMarketReceiptStorage(ok){try{const spanId=newId('market-storage');recordOperation({moduleId:'market',operation:'market-receipt-storage',stage:'storage',spanId,traceId:spanId,runId:spanId,outcome:ok?'success':'failed',usable:ok,reasonCodes:ok?[]:['STORE-04']});}catch{/* advisory */}}
+export function publishRejectedMarketReceipt(record){try{const id=safeId(record?.sourceId,null);if(!id||!getMarketSource(id))return;const spanId=newId('market-rejected');recordOperation({moduleId:'market',operation:'market-source-receipt',stage:'acquisition',providerId:id,spanId,traceId:spanId,runId:spanId,outcome:'unknown',reasonCodes:['DATA-03']});}catch{/* advisory */}}

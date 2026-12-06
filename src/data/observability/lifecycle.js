@@ -31,6 +31,8 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   if(sourceAt!==null){s.lastSourceObservedAt=sourceAt;s.nextExpectedAt=timestamp(receipt.nextExpectedAt);}
   s.lastResultStartedAt=startedAt;s.lastResultAt=t;s.lastSequence=receipt.sequence??null;s.lastSessionId=receipt.sessionId??null;s.lastAttemptAt=Math.max(s.lastAttemptAt||0,t);
   s.lastOutcome=receipt.outcome;s.reasonCodes=receipt.reasonCodes||[];
+  if(receipt.marketClockPolicy){s.marketClockPolicy=receipt.marketClockPolicy;s.producerClockLabel=receipt.producerClockLabel;}
+  else if(receipt.usable===false){s.marketClockPolicy=null;s.producerClockLabel=null;}
   const confirmedRetirement=s.reasonCodes.includes('FEED-05');
   if(confirmedRetirement)s.retired=true;
   if(typeof receipt.usable==='boolean')s.usable=receipt.usable;

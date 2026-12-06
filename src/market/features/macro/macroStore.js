@@ -23,6 +23,7 @@ import {
 } from './fxMath.js';
 import { evaluateEcbFxObservation, evaluateFxRateObservation } from './fxFreshness.js';
 import { recordMarketSourceReceipt, recordMarketSourceFailure, recordMarketSourceObservation } from '../health/marketSourceRecorder.js';
+import {beginFxObservation,fxOutputReceipt} from '../health/fxObservability.js';
 
 export const OMR_INR_STORAGE_KEY = getFxRateCacheKey('OMR', 'INR');
 export const USD_INR_STORAGE_KEY = getFxRateCacheKey('USD', 'INR');
@@ -436,6 +437,10 @@ class MacroStore {
         this.state.revision += 1;
         this.updateSnapshot();
       }
+      // A retained read may inform current dated-output health, but must not
+      // count as a new provider attempt or clear an acquisition incident.
+      const cachedObservation=beginFxObservation(base,quote);
+      cachedObservation({...fxOutputReceipt(retained,{retained:!!retained.recovered}),outcome:'skipped'});
       return retained;
     }
 
@@ -455,6 +460,7 @@ class MacroStore {
       error: null
     };
 
+    const finishObservation=beginFxObservation(base,quote);
     flight.promise = (async () => {
       try {
         const fetched = await fetchLatestReference(base, quote, requestSignal, retained);
@@ -470,6 +476,7 @@ class MacroStore {
           this.writeStorageCache(storageKey, result.payload, result.checkedAt);
         }
         this.updateSnapshot();
+        finishObservation(fxOutputReceipt(result));
         return result;
       } catch (err) {
         if (this.inflightFx.get(pairKey) === flight && !controller.signal.aborted) {
@@ -496,7 +503,11 @@ class MacroStore {
           }
           this.state.revision += 1;
           this.updateSnapshot();
-        }
+          const retainedOutput=this.state.ratesByPair[pairKey]?.value;
+          if(signal?.aborted||err?.name==='AbortError')finishObservation({outcome:'cancelled',reasonCodes:['APP-11']});
+          else if(retainedOutput)finishObservation({...fxOutputReceipt(retainedOutput,{retained:true}),outcome:'partial'});
+          else finishObservation({outcome:'failed',usable:false,reasonCodes:['DATA-01']});
+        }else finishObservation({outcome:'superseded',reasonCodes:['APP-10']});
         throw err;
       } finally {
         this.pendingRequests.delete(controller);

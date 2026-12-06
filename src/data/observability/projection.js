@@ -1,5 +1,6 @@
 import {reduceLifecycle,projectLifecycle,resolvePageHealth} from './lifecycle.js';
 import {MODULE_IDS,PAGE_DEPENDENCIES} from './policies.js';
+import {evaluateMarketClock} from './marketClock.js';
 const rank={critical:7,major:6,degraded:5,unknown:4,updating:3,healthy:2,inactive:1};
 const MAX_OPERATIONS=256;
 const acceptedModules=new Set(MODULE_IDS);
@@ -11,13 +12,17 @@ export function applyReceipt(states,receipt){
   const key=operationKey(receipt);
   if(!states.has(key)&&states.size>=MAX_OPERATIONS)return;
   const old=states.get(key);
-  const diagnosticOnly=['provider-transport','civic-source-check','weather-model','civic-producer-processing','forecast-consensus','model-coverage','rss-feed','rss-proxy','rss-live-coverage','section-ranking','market-source-receipt','publisher-output','snapshot-slot'].includes(receipt.operation);
+  const diagnosticOnly=['provider-transport','civic-source-check','weather-model','civic-producer-processing','forecast-consensus','model-coverage','rss-feed','rss-proxy','rss-live-coverage','section-ranking','market-source-receipt','publisher-output','snapshot-slot','fx-reference','market-receipt-storage'].includes(receipt.operation);
   const policy=diagnosticOnly?{importance:'optional',staleAfterMs:null,expiredAfterMs:null,graceMs:receipt.operation==='civic-source-check'?30*60000:0}:receipt.stage==='ranking'?{staleAfterMs:null,expiredAfterMs:null}:{};
   const state=reduceLifecycle(old?.state,receipt,policy);
   states.set(key,{key,moduleId:receipt.moduleId,operation:receipt.operation,scopeId:receipt.scopeId,providerId:receipt.providerId,diagnosticOnly,policy,state});
 }
 export function getProjection(states,now=Date.now()){
-  const operations=[...states.values()].map(({state,policy,...row})=>({...row,...projectLifecycle(state,row.moduleId,now,policy)}));
+  const operations=[...states.values()].map(({state,policy,...row})=>{
+    const projected=projectLifecycle(state,row.moduleId,now,policy);
+    const clock=state.marketClockPolicy?evaluateMarketClock(state.marketClockPolicy,state.producerClockLabel,now):null;
+    return {...row,...projected,...(clock?{marketFreshness:clock.freshness,missedExpectedFixings:clock.missedExpectedFixings??null,producerClockLabel:state.producerClockLabel}:{}),...(clock&&rank[clock.severity]>rank[projected.severity]?{severity:clock.severity,condition:clock.condition}:{})};
+  });
   const modules={};
   for(const item of operations){
     // Individual provider outages remain visible in operations; aggregate usable
@@ -29,7 +34,7 @@ export function getProjection(states,now=Date.now()){
   }
   // Provider failures can degrade a usable aggregate, not make it critical.
   for(const item of operations){
-    if(!['model-coverage','civic-source-check','publisher-output'].includes(item.operation))continue;
+    if(!['model-coverage','civic-source-check','publisher-output','fx-reference','market-receipt-storage'].includes(item.operation))continue;
     const base=modules[item.moduleId];
     if(base&&['critical','major','degraded'].includes(item.severity)&&rank[base.severity]<rank.degraded)modules[item.moduleId]={...base,severity:'degraded',condition:item.condition};
   }
