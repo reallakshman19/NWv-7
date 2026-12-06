@@ -1,3 +1,4 @@
+import {healthVisibility} from '../../data/observability/visibilityPreference.js';
 import React,{lazy,Suspense,useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {useLocation} from 'react-router-dom';
 import {captureMode,getHealthProjection,subscribeHealthProjection,getDispatchSnapshot,subscribeDispatchStatus} from '../../data/observability/runtime.js';
@@ -14,6 +15,10 @@ class InspectorBoundary extends React.Component{
  render(){return this.state.failed?<p role="alert">Diagnostic inspector could not load. Close and try again; the application remains available.</p>:this.props.children;}
 }
 export default function HealthControl(){
+ const visible=useSyncExternalStore(healthVisibility.subscribe,healthVisibility.get,()=>true);
+ return visible?<HealthControlInner/>:null;
+}
+function HealthControlInner(){
  const {pathname,key:locationKey}=useLocation(),page=routeHealthId(pathname);
  const snapshot=useCallback(()=>healthSignature(getHealthProjection(),page,captureMode(),getDispatchSnapshot(),scopeSelectionStore.get(page),scopeRoster.getSnapshot()),[page]);
  const signature=useSyncExternalStore(subscribeHealthIndicator,snapshot,snapshot);

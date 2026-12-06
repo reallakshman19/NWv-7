@@ -570,6 +570,21 @@ function combineBuzzSectionItems(primaryItems, cachedItems, fallbackItems) {
   ]);
 }
 
+// Mixed context/cache/dataset content is renderable, but a dataset receipt
+// alone cannot prove the age or validation of the entire visible projection.
+function makeBuzzDisplayEnvelope(envelope, displayData, hasDisplayContent, hasMixedInputs) {
+  if (!hasDisplayContent) return envelope || null;
+  const proven = !hasMixedInputs && envelope?.ok === true && envelope.freshness && envelope.freshness !== 'empty';
+  return {
+    ...(envelope || {}),
+    ...(!proven ? {source:'unknown',freshness:'unknown',producerTimestamp:null,fetchedAt:null,generatedAt:null,
+      validation:{passed:null,warnings:['Mixed or unverified visible-content provenance']},slo:{passed:null,score:null},fallbackUsed:false} : {}),
+    ok: true,
+    error: null,
+    data: displayData,
+  };
+}
+
 export function useTechSocialPageViewModel() {
   const {
     newsData,
@@ -714,19 +729,10 @@ export function useTechSocialPageViewModel() {
   ), [processedEntertainment, socialTrends, technologyStories, aiInnovationStories]);
 
   const boundaryEnvelope = useMemo(() => {
-    if (hasDisplayContent) {
-      return {
-        ...(buzzEnvelope || {}),
-        ok: true,
-        freshness: (buzzEnvelope?.freshness && buzzEnvelope.freshness !== 'empty')
-          ? buzzEnvelope.freshness
-          : 'fresh',
-        error: null,
-        data: displayData,
-      };
-    }
-    return buzzEnvelope || null;
-  }, [buzzEnvelope, displayData, hasDisplayContent]);
+    const hasMixedInputs = BUZZ_REQUIRED_SECTIONS.some(section =>
+      asArray(newsData?.[section]).length || asArray((cachedData?.data || cachedData?.newsData)?.[section]).length);
+    return makeBuzzDisplayEnvelope(buzzEnvelope,displayData,hasDisplayContent,hasMixedInputs);
+  }, [buzzEnvelope, displayData, hasDisplayContent, newsData, cachedData]);
 
   const handleRefresh = useCallback(async () => {
     setLoadingPhase(3);
@@ -813,4 +819,5 @@ export const __techSocialPageViewModelInternalsForTest = {
   projectBuzzDatasetToNewsData,
   mergeBuzzDisplayData,
   combineBuzzSectionItems,
+  makeBuzzDisplayEnvelope,
 };
