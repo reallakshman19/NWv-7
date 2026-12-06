@@ -1,3 +1,4 @@
+import {useManagedHealth,usePageProjectionReceipt} from './observability/pageHealthActions.js';
 import React from 'react';
 import {
   DataRetrySection,
@@ -22,6 +23,7 @@ export default function DataStateBoundary({
   allowDegraded = true,
   treatEmptyAsReady = false,
   showMeta = true,
+  metaScope = '',
   showBanner = true,
   compact = false,
 }) {
@@ -32,6 +34,9 @@ export default function DataStateBoundary({
     allowDegraded,
     treatEmptyAsReady,
   });
+
+  const managedHealth = useManagedHealth();
+  usePageProjectionReceipt(envelope,state);
 
   if (state === 'loading') {
     return (
@@ -91,7 +96,7 @@ export default function DataStateBoundary({
         </div>
       )}
 
-      {showMeta && <DataStateMeta envelope={envelope} />}
+      {showMeta && (managedHealth ? <details className="obs-legacy-audit"><summary>Detailed data status</summary><DataStateMeta envelope={envelope} scopeLabel={metaScope} /></details> : <DataStateMeta envelope={envelope} scopeLabel={metaScope} />)}
 
       {typeof children === 'function'
         ? children({

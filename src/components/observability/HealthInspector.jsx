@@ -1,3 +1,4 @@
+import {subscribePageActions,getPageActions} from './pageHealthActions.js';
 import {getSectionsDataSourceRuntimeStatus,SECTIONS_DATA_SOURCE_STATUS_EVENT} from '../../utils/sectionsDataSource.js';
 import React,{useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {Link} from 'react-router-dom';
@@ -23,7 +24,8 @@ function OperationRows({rows,onTrace,onIncident,onScope}){
  {rows.map(row=><tr key={row.key||row.moduleId}><td>{row.moduleId}<br/>{row.operation||'No observation'}</td><td>{row.scopeId||'—'}<br/>{row.providerId||''}</td><td>{row.historical?'Historical · ':''}{row.severity} · {conditionLabel(row.condition)}{row.activity?' · active':''}{row.overdue?' · overdue':''}<br/>{row.phase||''}</td><td>{fmt(row.lastAttemptAt)}<br/>Last success {fmt(row.lastSuccessAt)}</td><td>{row.incident?.id?<button type="button" onClick={()=>onIncident(row.incident.id)}>Incident</button>:null}{row.traceId?<button type="button" onClick={()=>onTrace(row.traceId)}>Trace</button>:null}{row.scopeId&&<button type="button" onClick={()=>onScope(row.moduleId+'|'+row.scopeId)}>Scope history</button>}</td></tr>)}
  </tbody></table></div>;
 }
-export default function HealthInspector({page='data-health',embedded=false}){
+export default function HealthInspector({page='data-health',embedded=false,onClose}){
+ const pageActions=useSyncExternalStore(subscribePageActions,getPageActions,getPageActions).filter(action=>action.page===page);
  const projection=useSyncExternalStore(subscribeHealthProjection,getHealthProjection,getHealthProjection);
  const authority=JSON.parse(useSyncExternalStore(subscribeAuthority,authoritySnapshot,()=> 'null'));
  const worker=useSyncExternalStore(subscribeDispatchStatus,getDispatchSnapshot,getDispatchSnapshot);
@@ -71,6 +73,7 @@ export default function HealthInspector({page='data-health',embedded=false}){
  {busy&&<div className="obs-status-line"><span role="status">Working on diagnostic history…</span><button type="button" onClick={()=>abort.current?.abort()}>Cancel</button></div>}
  {tab==='current'&&<section>
  <HealthLine label={'Page · '+page} value={pageHealth}/>
+ {!!pageActions.length&&<div className="obs-toolbar" aria-label="Page diagnostic actions">{pageActions.map(action=><button type="button" key={action.id} onClick={()=>{onClose?.();action.run();}}>{action.label}</button>)}</div>}
  {selection&&<p className="obs-muted">Selected scope: {Object.entries(selection.filters).map(([id,values])=>id+': '+(values.join(', ')||'none')).join(' · ')}. Other scopes remain available under All observed modules.</p>}
  <HealthLine label="Observed application" value={applicationHealth(projection,roster)}/>
  <HealthLine label="Diagnostic worker" value={observabilityHealth(worker,projection)}/>

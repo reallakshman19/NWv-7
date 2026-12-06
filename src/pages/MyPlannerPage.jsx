@@ -1,3 +1,4 @@
+import {useManagedHealth,usePageHealthAction} from '../components/observability/pageHealthActions.js';
 import React, { useState } from 'react';
 import Header from '../components/Header';
 import { useLongPress } from '../hooks/useLongPress';
@@ -581,7 +582,9 @@ function MyPlannerPage() {
         downloadPlannerRecovery,
     } = useMyPlannerPageViewModel();
 
-    const plannerHeaderActions = (
+    const managedHealth=useManagedHealth();
+    usePageHealthAction('planner-detail','Open planner readiness and interaction details',()=>setShowDiagnostics(true));
+    const plannerHeaderActions = !managedHealth && (
         <button
             type="button"
             className="planner-diagnostics-trigger"

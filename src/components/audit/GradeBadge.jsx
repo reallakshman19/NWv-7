@@ -1,3 +1,4 @@
+import { useManagedHealth,usePageAuditReceipt,usePageHealthAction } from '../observability/pageHealthActions.js';
 import { useState } from 'react';
 import AuditDetailModal from './AuditDetailModal.jsx';
 import { auditGradeLabel, auditGradeTone } from '../../services/pageAuditGrading.js';
@@ -14,8 +15,13 @@ export default function GradeBadge({
   rightOffset = null,
   zIndex = null,
   className = '',
+  embedded = false,
 }) {
   const [open, setOpen] = useState(false);
+  const managedHealth = useManagedHealth();
+  const hasAudit = Boolean(audit?.gates?.length);
+  usePageAuditReceipt(audit,!embedded);
+  usePageHealthAction('quality-grade','Open page quality grade',()=>setOpen(true),!embedded&&hasAudit);
   const grade = auditGradeLabel(audit);
   const tone = auditGradeTone(audit);
   const badgeClassName = getGradeBadgeClassName({
@@ -32,7 +38,7 @@ export default function GradeBadge({
 
   return (
     <>
-      <button
+      {(!managedHealth || embedded || position === 'inline' || !hasAudit) && <button
         type="button"
         className={badgeClassName}
         style={badgeStyle}
@@ -42,7 +48,7 @@ export default function GradeBadge({
         data-grade-badge={grade}
       >
         <span className="grade-badge__letter">{grade}</span>
-      </button>
+      </button>}
 
       {open && (
         <AuditDetailModal

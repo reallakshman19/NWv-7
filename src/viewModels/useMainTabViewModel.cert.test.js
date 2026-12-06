@@ -443,7 +443,7 @@ describe('Main ViewModel internals', () => {
 
 it('excludes stale and undated breaking inputs from the Main projection', () => {
   const now = 1780000000000;
-  const projected = __mainTabViewModelInternalsForTest.getProjectedMainData({
+  const projected = getProjectedMainData({
     envelope:{data:{breakingNews:[{title:'Old',isBreaking:true,publishedAt:now-7*3600000},{title:'Unknown',isBreaking:true}]}},
     newsData:{},weatherData:null,breakingNews:[{title:'Fresh',isBreaking:true,publishedAt:now-1000}],now
   });

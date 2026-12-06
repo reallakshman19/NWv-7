@@ -1,3 +1,4 @@
+import {useManagedHealth,usePageAuditReceipt,usePageHealthAction} from '../components/observability/pageHealthActions.js';
 /* eslint-disable */
 import React, { useState } from 'react';
 import Header from '../components/Header.jsx';
@@ -1082,6 +1083,9 @@ function InsightQualityPopupButton({
   behaviorEvidence,
 }) {
   const [open, setOpen] = useState(false);
+  const managedHealth=useManagedHealth();
+  usePageAuditReceipt(audit);
+  usePageHealthAction('insight-ranking','Open detailed Insight ranking and cluster diagnostics',()=>setOpen(true));
 
   return (
     <div
@@ -1089,7 +1093,7 @@ function InsightQualityPopupButton({
       data-insight-quality-popup="ranking-icon"
       style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}
     >
-      <button
+      {!managedHealth && <button
         type="button"
         className="insight-quality-popup__trigger"
         aria-label="Open Insight quality diagnostics"
@@ -1112,7 +1116,7 @@ function InsightQualityPopupButton({
         <span aria-hidden="true">🏅</span>
         <span>Rank</span>
         <strong>{diagnostics.grade}</strong>
-      </button>
+      </button>}
 
       {open && (
         <>
@@ -1164,6 +1168,7 @@ function InsightQualityPopupButton({
           <div style={{ marginBottom: '12px' }}>
             <GradeBadge
               audit={audit}
+              embedded
               label="Insight tab quality grade"
               position="inline"
               compact={true}

@@ -48,6 +48,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Breaking News regression tests
+        run: npx vitest run --config vitest.config.js src/adapters/breakingDelivery.cert.test.js src/adapters/breakingSnapshotFetcher.cert.test.js src/services/breakingNewsService.cert.test.js src/data/observability/breakingHealth.cert.test.js src/viewModels/useMainTabViewModel.cert.test.js src/context/NewsContext.sectionsAuthority.cert.test.js
+
+      - name: Breaking News producer tests
+        run: |
+          python3 -m pip install --user requests feedparser python-dateutil beautifulsoup4
+          python3 scripts/test_breaking_news_core.py
+          python3 scripts/test_breaking_publication.py
+
       - name: Run smoke certification
         shell: bash
         run: |

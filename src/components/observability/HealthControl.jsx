@@ -35,7 +35,7 @@ export default function HealthControl(){
   </button>
   {open&&<dialog ref={dialog} className="obs-dialog" aria-labelledby="obs-dialog-title" onCancel={e=>{e.preventDefault();close();}} onClose={()=>close()}>
    <header className="obs-dialog-header"><h2 id="obs-dialog-title">Developer health</h2><button type="button" onClick={()=>close()} autoFocus aria-label="Close developer health">Close</button></header>
-   <InspectorBoundary><Suspense fallback={<p role="status">Loading diagnostic inspector…</p>}><Inspector page={page}/></Suspense></InspectorBoundary>
+   <InspectorBoundary><Suspense fallback={<p role="status">Loading diagnostic inspector…</p>}><Inspector page={page} onClose={close}/></Suspense></InspectorBoundary>
   </dialog>}
  </>;
 }

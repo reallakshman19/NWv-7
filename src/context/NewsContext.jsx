@@ -14,7 +14,7 @@ import { getTopStoriesPolicy } from '../services/topStories/topStoriesPolicy.js'
 import { runFullAudit } from '../utils/newsAudit';
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities';
 import { loadBreakingDelivery } from '../adapters/breakingSnapshotFetcher';
-import { mergeBreakingNews } from '../services/breakingNewsService';
+import { mergeBreakingNews, breakingTimestamp, BREAKING_ITEM_MAX_AGE_MS } from '../services/breakingNewsService';
 import { isCloudflareSectionsUnavailable } from '../utils/fetchMode.js';
 
 const NewsContext = createContext();
@@ -266,8 +266,7 @@ export function NewsProvider({ children }) {
                 const usable = normal || result.items.length > 0 || fallback.length > 0;
                 const reasonCodes = ({expired:['FRESH-02','FRESH-07'],overdue:['FRESH-04'],unavailable:[result.failure==='schema'||result.failure==='parse'?'DATA-03':'FEED-01'],failed:['FEED-02'],partial:['DATA-06'],unknown:['FEED-14'],'healthy-empty':['DATA-14']})[result.state] || [];
                 finish({outcome:normal?(result.items.length?'success':'empty'):usable?'partial':'failed',usable,coverage:normal?'full':'partial',delivery:normal?'primary':fallback.length?'fallback':result.items.length?'retained':'unknown',producerTimestamp:result.producerTimestamp,sourceObservedAt:result.scan?.attemptedAt,nextExpectedAt:result.scan?.attemptedAt ? result.scan.attemptedAt+15*60000 : null,payloadHash:result.contentHash,reasonCodes,metrics:{outputCount:result.items.length,successfulCount:result.scan?.successfulFeeds,expectedCount:result.scan?.expectedFeeds}});
-                setSnapshotBreaking(result.items);
-                setBreakingClock(now);
+                setSnapshotBreaking(previous => JSON.stringify(previous) === JSON.stringify(result.items) ? previous : result.items);
             } catch (err) {
                 finish({outcome:'failed',usable:false,reasonCodes:['FEED-01']});
                 if (!cancelled) {
@@ -278,12 +277,10 @@ export function NewsProvider({ children }) {
 
         pullBreaking();
         const breakingTimer = setInterval(pullBreaking, BREAKING_POLL_MS);
-        const expiryTimer = setInterval(() => setBreakingClock(Date.now()), 60000);
 
         return () => {
             cancelled = true;
             clearInterval(breakingTimer);
-            clearInterval(expiryTimer);
         };
     }, []);
 
@@ -338,10 +335,18 @@ export function NewsProvider({ children }) {
         };
     }, [refreshNews]);
 
-    const breakingNews = useMemo(
-        () => mergeBreakingNews(deriveClientBreaking(newsData, breakingClock), snapshotBreaking, 3, breakingClock),
-        [newsData, snapshotBreaking, breakingClock]
-    );
+    const breakingNews = useMemo(() => {
+        const now = Math.max(breakingClock, Date.now());
+        return mergeBreakingNews(deriveClientBreaking(newsData, now), snapshotBreaking, 3, now);
+    }, [newsData, snapshotBreaking, breakingClock]);
+
+    // No heartbeat-driven global rerenders: wake React only when a visible story expires.
+    useEffect(() => {
+        if (!breakingNews.length) return undefined;
+        const expires = Math.min(...breakingNews.map(row => breakingTimestamp(row.publishedAt || row.firstSeen) + BREAKING_ITEM_MAX_AGE_MS));
+        const timer = setTimeout(() => setBreakingClock(Date.now()), Math.max(1, expires - Date.now() + 1));
+        return () => clearTimeout(timer);
+    }, [breakingNews]);
 
     const value = useMemo(() => ({
         envelope,
