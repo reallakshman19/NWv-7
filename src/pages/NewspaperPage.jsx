@@ -1,3 +1,4 @@
+import { PageHealthIcon, useHealthChecks, check } from '../components/PageHealth.jsx';
 /* eslint-disable */
 // useNewspaperTabViewModel — Newspaper tab ViewModel pattern; page consumes useNewspaperPageViewModel
 // DataStateBoundary integration: <DataStateBoundary onRetry={handleRefresh} errorMessage={error || "Failed to load today's newspaper."} />
@@ -43,6 +44,7 @@ const NewspaperPage = () => {
     toggleTranslation,
   } = useNewspaperPageViewModel();
 
+  useHealthChecks('publishers',[check('edition','Edition acquisition',error?'degraded':loading?'updating':'unknown'),...Object.entries(sourceStatus||{}).map(([id,s])=>check(id,'Publisher '+id,s?.status==='current'?'healthy':s?.status==='retained'?'degraded':s?.status==='unavailable'?'fault':'unknown',s?.status || 'unknown'))]);
   const currentArticleCount = currentSections.reduce(
     (total, section) => total + (Array.isArray(section?.articles) ? section.articles.length : 0), 0
   );
@@ -61,6 +63,7 @@ const NewspaperPage = () => {
         </div>
 
         <div className="header__actions" style={{ gap: '8px' }}>
+          <PageHealthIcon />
           <label htmlFor="newspaper-preview-lines" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
             Preview lines
             <select

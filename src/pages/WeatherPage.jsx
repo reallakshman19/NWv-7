@@ -1,3 +1,5 @@
+import { PageHealthIcon, useHealthChecks, check } from '../components/PageHealth.jsx';
+import { classifyWeatherSource } from '../components/weather/weatherSourceHealth.js';
 import React, { useCallback, useEffect } from 'react';
 import WeatherStickyHeader from '../components/WeatherStickyHeader';
 import DetailedWeatherCard from '../components/DetailedWeatherCard';
@@ -41,6 +43,7 @@ function WeatherPage() {
     weeklyForecastProps,
   } = useWeatherTabViewModel();
 
+  useHealthChecks('weather-models',(cities||[]).map(city=>{const status=classifyWeatherSource(weatherData?.[city]);return check(city,city,status==='healthy'?'healthy':status==='unavailable'?'fault':status==='unknown'?'unknown':'degraded',status);}));
   useEffect(() => {
     if (!loading && hasRenderableWeatherData) {
       const firstCityData = Object.values(weatherData)[0];
@@ -77,6 +80,7 @@ function WeatherPage() {
         <div className="loading">
           <div className="loading__spinner"></div>
           <span>Loading Forecast...</span>
+          <PageHealthIcon />
         </div>
       </div>
     );
@@ -115,6 +119,7 @@ function WeatherPage() {
         <WeatherCityStrip cities={cities} activeCity={activeCity} weatherData={weatherData} onSelect={setActiveCity} />
         <div className="weather-city-toolbar">
           <WeatherLocationManager {...locationManagerProps} />
+          <PageHealthIcon />
           <GradeBadge audit={weatherTabAudit} label="Weather tab quality grade" position="inline" compact />
           <WeatherOfficialAlerts />
         </div>

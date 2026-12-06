@@ -1,3 +1,4 @@
+import { PageHealthProvider } from './components/PageHealth.jsx';
 /* eslint-disable */
 import React, { Suspense, useState, useEffect } from 'react';
 import { HashRouter, Routes, Route } from 'react-router-dom';
@@ -118,6 +119,7 @@ function App() {
             <MarketProvider>
               <TopicProvider>
                 <HashRouter>
+                  <PageHealthProvider>
                   <ScrollToTop />
                   <GlobalLoader />
                   <DebugConsole />
@@ -256,6 +258,7 @@ function App() {
 
                     <BottomNav />
                   </div>
+                </PageHealthProvider>
                 </HashRouter>
               </TopicProvider>
             </MarketProvider>

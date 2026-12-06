@@ -1,3 +1,4 @@
+import { useHealthChecks, useHealthEnvelope, useHealthAction, useManagedHealth, check } from '../components/PageHealth.jsx';
 import React, { useMemo, useState } from 'react';
 import Header, { DataStatePill } from '../components/Header';
 import { ImageCard } from '../components/ImageCard';
@@ -488,6 +489,10 @@ function UpAheadPage() {
   const onlineOfferCount=onlineOffers.length+retailCounts.online;
   const offlineOfferCount=offlineOffers.length+retailCounts.offline;
 
+  const managedHealth = useManagedHealth();
+  useHealthEnvelope(envelope,loading,error,'up-ahead');
+  useHealthChecks('coverage',[check('coverage','Coverage score (legacy)','neutral',upAheadEvidence?.qualityScore == null?'Not evaluated':String(upAheadEvidence.qualityScore)),check('civics','Civics and alerts','unknown','Visible: '+civicView.civics.length+' civics / '+civicView.alerts.length+' alerts; counts are not discovery proof'),check('offers','Offers','neutral','Visible: '+(onlineOfferCount+offlineOfferCount))]);
+  useHealthAction('up-ahead-detail','Open coverage and briefing details',()=>setShowDiagnostics(true));
   const handleRefresh = () => { setRetailRefreshKey(value => value + 1); return loadData({ forceRefresh: false }); };
   const handleForceRefresh = () => { setRetailRefreshKey(value => value + 1); return loadData({ forceRefresh: true }); };
 
@@ -550,7 +555,7 @@ function UpAheadPage() {
       </div>
 
       <main className="main-content">
-        {!hasVisibleContent && !(civicActive && (civicView.civics.length || civicView.alerts.length)) && <DataStateBoundary envelope={envelope} loading={loading} error={error}
+        {!hasVisibleContent && !(civicActive && (civicView.civics.length || civicView.alerts.length)) && <DataStateBoundary envelope={envelope} loading={loading} error={error} healthChannel={null}
           onRetry={handleRefresh} label="Up Ahead" emptyTitle="No matching dated items"
           emptyMessage="Check the official sources in Alerts and Offers for current notices and deals."
           errorTitle="Up Ahead unavailable"
@@ -573,7 +578,7 @@ function UpAheadPage() {
           <button className={`ua-toggle-btn ${view === 'alerts' ? 'active' : ''}`} onClick={() => setView('alerts')} title="Alerts">🚨 Alerts{civicView.alerts.length > 0 && <span className="ua-tab-count">{civicView.alerts.length}</span>}</button>
           <button className={`ua-toggle-btn ${view === 'festivals' ? 'active' : ''}`} onClick={() => setView('festivals')} title="Holidays">🎉 Holidays{festivalCards.length > 0 && <span className="ua-tab-count">{festivalCards.length}</span>}</button>
           <button className={`ua-toggle-btn ${view === 'feed' ? 'active' : ''}`} onClick={() => setView('feed')} title="Civics">🏛️ Civics{civicView.civics.length > 0 && <span className="ua-tab-count">{civicView.civics.length}</span>}</button>
-          <button
+          {!managedHealth && <button
             type="button"
             className="ua-toggle-btn ua-quality-btn"
             onClick={() => setShowDiagnostics(true)}
@@ -598,7 +603,7 @@ function UpAheadPage() {
           >
             <span>🏅</span>
             <strong>{upAheadEvidence?.qualityScore || 0}</strong>
-          </button>
+          </button>}
           {import.meta.env.DEV && (
             <button
               onClick={async () => {

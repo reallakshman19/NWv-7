@@ -1,3 +1,4 @@
+import { useHealthAction, useHealthAudit, useManagedHealth } from '../components/PageHealth.jsx';
 /* eslint-disable */
 import React, { useState } from 'react';
 import Header from '../components/Header.jsx';
@@ -1082,6 +1083,9 @@ function InsightQualityPopupButton({
   behaviorEvidence,
 }) {
   const [open, setOpen] = useState(false);
+  const managedHealth = useManagedHealth();
+  useHealthAudit(audit);
+  useHealthAction('insight-ranking','Open detailed ranking and cluster diagnostics',()=>setOpen(true));
 
   return (
     <div
@@ -1089,7 +1093,7 @@ function InsightQualityPopupButton({
       data-insight-quality-popup="ranking-icon"
       style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}
     >
-      <button
+      {!managedHealth && <button
         type="button"
         className="insight-quality-popup__trigger"
         aria-label="Open Insight quality diagnostics"
@@ -1112,7 +1116,7 @@ function InsightQualityPopupButton({
         <span aria-hidden="true">🏅</span>
         <span>Rank</span>
         <strong>{diagnostics.grade}</strong>
-      </button>
+      </button>}
 
       {open && (
         <>
@@ -1164,6 +1168,7 @@ function InsightQualityPopupButton({
           <div style={{ marginBottom: '12px' }}>
             <GradeBadge
               audit={audit}
+              embedded
               label="Insight tab quality grade"
               position="inline"
               compact={true}
@@ -1210,6 +1215,7 @@ function InsightQualityPopupButton({
 }
 
 function InsightTab({ result, source }) {
+  const managedHealth = useManagedHealth();
   const [activeSec, setActiveSec] = React.useState(null);
   const parents = result?.parents || [];
   const storiesById = normalizeStoriesById(result?.storiesById);
@@ -1392,9 +1398,9 @@ function InsightTab({ result, source }) {
         <h3><span className="glyph">▲</span>Top Ranked</h3>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <span className="imeta"><b>{parents.length}</b> shown · tap + to expand</span>
-          <span className="insight-quality-inline">
+          {!managedHealth && <span className="insight-quality-inline">
             Signal <b>{diagnostics.signalScore}</b> · Multi-angle <b>{diagnostics.multiAngleCount}</b>
-          </span>
+          </span>}
           <InsightQualityPopupButton
             diagnostics={diagnostics}
             audit={insightTabAudit}

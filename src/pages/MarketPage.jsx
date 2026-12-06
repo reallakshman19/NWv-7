@@ -1,3 +1,4 @@
+import { PageHealthIcon, useHealthChecks, useHealthAction, useManagedHealth, check } from '../components/PageHealth.jsx';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { FiRadio } from 'react-icons/fi';
 import { useMarketPageViewModel } from '../viewModels/useMarketPageViewModel.js';
@@ -376,9 +377,16 @@ function MarketDataStatus({ data, error, loading, sourceHealth, sessionState }) 
     }
   }, [data, sourceHealth, health, hydratedFundsCount]);
 
+  const managedHealth = useManagedHealth();
+  useHealthChecks('market-observations',[
+    check('market-request','Market acquisition',error?'degraded':loading?'updating':'unknown'),
+    ...Object.values(quality?.dimensions || {}).map(d=>check(d.id,d.label,d.status==='FAIL'?'fault':d.status==='WARN'||d.status==='LIMITED_FREE_TIER'?'degraded':d.id==='policy-compliance'?'unknown':d.status==='PASS'?'healthy':d.status==='RECORDED'?'neutral':'unknown',d.detail))
+  ]);
+  useHealthAction('market-detail','Open market source detail',()=>setExpanded(true));
   return (
     <>
       <div className="market-workspace__status">
+        <PageHealthIcon />
         <span>{sessionState?.label || 'Indicative session'}</span>
         {loading && <span role="status">Checking sources…</span>}
         <button
@@ -391,14 +399,14 @@ function MarketDataStatus({ data, error, loading, sourceHealth, sessionState }) 
           <FiRadio aria-hidden="true" />
           <span>Live Feeds: {liveFeedsEnabled ? 'On' : 'Off'}</span>
         </button>
-        <button
+        {(!managedHealth || expanded) && <button
           type="button"
           aria-expanded={expanded}
           aria-controls="market-data-status-details"
           onClick={() => setExpanded(value => !value)}
         >
-          Data status
-        </button>
+          {expanded ? 'Close data status' : 'Data status'}
+        </button>}
       </div>
       {expanded && (
         <div id="market-data-status-details" className="market-workspace__diagnostics">

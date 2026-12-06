@@ -1,3 +1,4 @@
+import { PageHealthIcon } from './PageHealth.jsx';
 import React from 'react';
 import { FaHome } from 'react-icons/fa';
 import MarketTicker from './MarketTicker';
@@ -47,6 +48,7 @@ const TimelineHeader = ({
 
             <div className="header__right">
                 <FetchModeToggle />
+                <PageHealthIcon />
                 {actions}
             </div>
         </header>

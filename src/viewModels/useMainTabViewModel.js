@@ -598,8 +598,10 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
     settings: safeSettings,
     loading: newsLoading,
     errors: newsErrors,
-    envelope: datasetEnvelope,
+    envelope: datasetEnvelope ? { ...datasetEnvelope, ...getMainNewsStatus(datasetEnvelope, Math.max(statusClock, Date.now())) } : null,
+    now: Math.max(statusClock, Date.now()),
   }), [
+    statusClock,
     projectedNewsData,
     visibleTopStories,
     projectedWeatherData,
