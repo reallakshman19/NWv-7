@@ -4,7 +4,7 @@ export const initialState = () => ({
   phase:'unknown', firstFailureAt:null, lastAttemptAt:null,lastSuccessAt:null,
   lastProducerAt:null,lastSequence:null,consecutiveFailures:0,consecutiveSuccesses:0,
   usable:null,coverage:'unknown',delivery:'unknown',activeSpans:[],incident:null,
-  retired:false,lastResultAt:null,lastOutcome:'unknown',reasonCodes:[],
+  retired:false,lastResultAt:null,lastResultStartedAt:null,lastOutcome:'unknown',reasonCodes:[],
 });
 const terminal = new Set(['success','empty','partial','failed','unknown']);
 export function reduceLifecycle(previous, receipt, policyOverride={}) {
@@ -23,7 +23,9 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   if(!terminal.has(receipt.outcome)) return s;
   // An earlier completion is historical only; never replace a newer result.
   if(s.lastResultAt!==null && (t<s.lastResultAt || (t===s.lastResultAt&&receipt.sequence!=null&&s.lastSequence!=null&&receipt.sequence<=s.lastSequence)))return s;
-  s.lastResultAt=t;s.lastSequence=receipt.sequence??null;s.lastAttemptAt=Math.max(s.lastAttemptAt||0,t);
+  const startedAt=timestamp(receipt.startedAt)??t;
+  if(s.lastResultStartedAt!==null&&startedAt<s.lastResultStartedAt)return s;
+  s.lastResultStartedAt=startedAt;s.lastResultAt=t;s.lastSequence=receipt.sequence??null;s.lastAttemptAt=Math.max(s.lastAttemptAt||0,t);
   s.lastOutcome=receipt.outcome;s.reasonCodes=receipt.reasonCodes||[];
   const confirmedRetirement=s.reasonCodes.includes('FEED-05');
   if(confirmedRetirement)s.retired=true;
@@ -73,6 +75,8 @@ export function projectLifecycle(state, moduleId, now, override={}, scheduleExpe
     return make(impact==='optional'?'degraded':'major',s.retired?'FEED-05':'FEED-04');
   }
   if(overdue)return make('degraded','FRESH-04');
+  if(s.reasonCodes.includes('FRESH-02'))return make(impact==='essential'?'major':'degraded','FRESH-02');
+  if(s.reasonCodes.includes('FRESH-07'))return make('degraded','FRESH-07');
   if(stale)return make('degraded','FRESH-07');
   if(s.delivery==='fallback'||s.delivery==='retained'||s.coverage==='partial')return make('degraded',s.coverage==='partial'?'DATA-06':'REC-06');
   if(s.phase==='healthy'&&s.usable===true) {

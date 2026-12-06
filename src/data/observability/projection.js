@@ -1,0 +1,27 @@
+import {reduceLifecycle,projectLifecycle,resolvePageHealth} from './lifecycle.js';
+import {MODULE_IDS,PAGE_DEPENDENCIES} from './policies.js';
+const rank={critical:7,major:6,degraded:5,unknown:4,updating:3,healthy:2,inactive:1};
+const MAX_OPERATIONS=256;
+const acceptedModules=new Set(MODULE_IDS);
+// Each producer scope and operation owns its own state. A cache read or
+// successful secondary widget cannot close an acquisition failure.
+export function operationKey(e){return [e.moduleId,e.operation,e.scopeId,e.providerId||'-'].join('|');}
+export function applyReceipt(states,receipt){
+  if(!acceptedModules.has(receipt.moduleId)||receipt.operation==='join-acquisition'||receipt.operation==='cache-read')return;
+  const key=operationKey(receipt);
+  if(!states.has(key)&&states.size>=MAX_OPERATIONS)return;
+  const old=states.get(key);
+  const state=reduceLifecycle(old?.state,receipt);
+  states.set(key,{key,moduleId:receipt.moduleId,operation:receipt.operation,scopeId:receipt.scopeId,providerId:receipt.providerId,state});
+}
+export function getProjection(states,now=Date.now()){
+  const operations=[...states.values()].map(({state,...row})=>({...row,...projectLifecycle(state,row.moduleId,now)}));
+  const modules={};
+  for(const item of operations){
+    const old=modules[item.moduleId];
+    if(!old||rank[item.severity]>rank[old.severity])modules[item.moduleId]={...item,activity:!!(old?.activity||item.activity)};
+    else if(item.activity&&!old.activity)modules[item.moduleId]={...old,activity:true};
+  }
+  const pages=Object.fromEntries(Object.keys(PAGE_DEPENDENCIES).map(page=>[page,resolvePageHealth(page,modules)]));
+  return {evaluatedAt:now,modules,pages,operations};
+}

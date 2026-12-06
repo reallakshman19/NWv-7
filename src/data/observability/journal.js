@@ -99,3 +99,25 @@ export async function pruneJournal(db,now=Date.now(),{targetBytes=MAX_BYTES,rete
   await done;return count;
 }
 export async function journalUsage(db){return (await read(db,'meta','size'))?.bytes||0;}
+
+// Bounded segment pagination using a compound cursor (same-time segments are
+// not skipped). History is intentionally separate from current-session health.
+export async function readHistoryPage(db,before=null,limit=20){
+  const max=Math.max(1,Math.min(50,Math.floor(Number(limit)||20)));
+  const tx=db.transaction('segments','readonly'),index=tx.objectStore('segments').index('createdAt');
+  const range=before&&Number.isFinite(before.createdAt)?IDBKeyRange.upperBound(before.createdAt):undefined;
+  return new Promise((resolve,reject)=>{
+    const rows=[];const req=index.openCursor(range,'prev');
+    req.onerror=()=>reject(req.error);
+    req.onsuccess=()=>{
+      const c=req.result;
+      if(!c||rows.length>=max){
+        const last=rows.at(-1);
+        resolve({segments:rows,next:c&&last?{createdAt:last.createdAt,id:last.id}:null});return;
+      }
+      const s=c.value;
+      if(before&&s.createdAt===before.createdAt&&String(s.id)>=String(before.id)){c.continue();return;}
+      rows.push(s);c.continue();
+    };
+  });
+}

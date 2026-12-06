@@ -3,7 +3,8 @@ import {createDispatch} from './dispatch.js';
 // Only canonical receipts use this path. Legacy diagnostic details are never
 // persisted automatically because they may contain arbitrary private values.
 const sessionId=newId('session');
-let seq=0,dispatch=null,mode='summary',lastStatus=null;
+let seq=0,dispatch=null,mode='summary',lastStatus=null,projection=null;
+const projectionListeners=new Set();
 const buildSha=import.meta.env?.VITE_BUILD_SHA||null;
 const moduleModes=new Map();
 export function setCaptureMode(value,moduleId=null){
@@ -20,6 +21,7 @@ function getDispatch(){
   dispatch=createDispatch({
     createWorker:()=>new Worker(new URL('./worker.js',import.meta.url),{type:'module'}),
     onStatus:s=>{lastStatus=s;},
+    onProjection:value=>{projection=value;for(const listener of projectionListeners){try{listener();}catch{/* advisory */}}},
     gapFactory:({count,firstSequence,lastSequence})=>makeReceipt({moduleId:'diagnostics',operation:'journal-delivery',stage:'diagnostics',
       outcome:'partial',reasonCodes:['OBS-04','OBS-05'],metrics:{droppedCount:count,firstDroppedSequence:firstSequence,lastDroppedSequence:lastSequence}}),
   });
@@ -30,3 +32,7 @@ export function submitReceipt(event) {
 }
 export const getDispatchStatus=()=>lastStatus||dispatch?.status()||{queued:0,inFlight:0,dropped:0,workerAvailable:false,failures:0};
 export function flushReceipts(){try{dispatch?.flush();}catch{/* advisory */}}
+
+export const getHealthProjection=()=>projection;
+export function subscribeHealthProjection(listener){projectionListeners.add(listener);return()=>projectionListeners.delete(listener);}
+export function refreshHealthProjection(){dispatch?.requestProjection();}

@@ -2,7 +2,7 @@
 // no awaiting persistence, no raw payloads. Worker failures never escape.
 const LIMIT=500, BATCH=100, DELAY=2000, ACK_TIMEOUT=15000;
 export function createDispatch({createWorker, schedule=setTimeout, cancel=clearTimeout,
-  clock=Date.now, onStatus=()=>{}, gapFactory=()=>null}={}) {
+  clock=Date.now, onStatus=()=>{}, onProjection=()=>{}, gapFactory=()=>null}={}) {
   let worker=null, queue=[], inFlight=null, timer=null, ackTimer=null, stopped=false,
     dropped=0, firstDropped=null,lastDropped=null, batchId=0, failures=0, nextRetryAt=0;
   const status = () => ({queued:queue.length,inFlight:inFlight?.events.length||0,
@@ -40,6 +40,7 @@ export function createDispatch({createWorker, schedule=setTimeout, cancel=clearT
       worker=instance;
       instance.onmessage=({data})=>{
         if(worker!==instance)return;
+        if(data?.projection){try{onProjection(data.projection);}catch{/* advisory */}}
         if(data?.type==='ack'&&data.batchId===inFlight?.id) {
           clearAck();inFlight=null;failures=0;nextRetryAt=0;notify();arm(queue.length>=BATCH?0:DELAY);
         } else if(data?.type==='nack'&&data.batchId===inFlight?.id)failure();
@@ -73,6 +74,7 @@ export function createDispatch({createWorker, schedule=setTimeout, cancel=clearT
     queue.push(event);
     arm(queue.length>=BATCH?0:DELAY);
   }
+  function requestProjection(){try{worker?.postMessage({type:'projection'});}catch{/* advisory */}}
   function close(){stopped=true;clearTimer();clearAck();try{worker?.terminate();}catch{/* advisory */}worker=null;queue=[];inFlight=null;}
-  return {submit,flush,close,status};
+  return {submit,flush,close,status,requestProjection};
 }

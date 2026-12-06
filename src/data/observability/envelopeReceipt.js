@@ -10,7 +10,7 @@ export function envelopeReceipt(envelope, {servedFrom='loader'}={}) {
   const delivery=retained?'retained':explicitFallback?'fallback':servedFrom==='memory-cache'?'cache':
     authority?.fallback===false||source==='live'?'primary':source==='snapshot'?'unknown':'unknown';
   const usable=env.ok===true&&data!=null&&env.freshness!=='expired'?true:
-    env.ok===false&&data==null?false:null;
+    (env.ok===false&&data==null)||env.freshness==='expired'?false:null;
   const producerTimestamp=authority?.fetchedAt??env.generatedAt??data?.raw?.fetcherInfo?.snapshotTs??null;
   const reasons=[];
   if(env.ok===false)reasons.push('DATA-01');

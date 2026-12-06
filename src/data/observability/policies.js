@@ -23,7 +23,7 @@ const registry = {
 export const MODULE_IDS = Object.freeze(Object.keys(registry));
 const num = (v, fallback, min=0) => Number.isFinite(v)&&v>=min?v:fallback;
 export function resolvePolicy(moduleId, override = {}) {
-  const p = {...DEFAULT_POLICY,...registry[moduleId],...override};
+  const p = {...DEFAULT_POLICY,...(Object.hasOwn(registry,moduleId)?registry[moduleId]:{}),...override};
   return {
     version:typeof p.version==='string'?p.version:POLICY_VERSION,
     enabled:p.enabled!==false, importance:['essential','important','optional'].includes(p.importance)?p.importance:'important',
