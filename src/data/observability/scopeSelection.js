@@ -3,8 +3,8 @@ import {aggregateModules,aggregateScopedRows} from './projection.js';
 import {currentScopeRow} from './scopeRoster.js';
 const unknown=(moduleId,scopeId)=>({moduleId,scopeId,severity:'unknown',condition:'FEED-14',activity:false});
 const rank={critical:7,major:6,degraded:5,unknown:4,updating:3,healthy:2,inactive:1};
-const allowedModules=new Set(['weather','civic','market','following']);
-const allowedPages=new Set(['weather','up-ahead','markets','following']);
+const allowedModules=new Set(['weather','civic','market','following','newspaper']);
+const allowedPages=new Set(['weather','up-ahead','markets','following','newspaper']);
 const safe=/^[A-Za-z0-9_.:-]{1,96}$/;
 // Selection is transient UI state, never a journal receipt or a new request.
 // A selected scope with no observation stays unknown. Never substitute another
