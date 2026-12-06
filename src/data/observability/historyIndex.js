@@ -1,7 +1,7 @@
 // Derived lookup records, independent from hashed segment bytes. One bounded
 // row per segment, compound multi-entry keys preserve time and tie-break order.
 const DIMENSIONS=new Set(['module','provider','trace','run','session','operation','condition','incident']);
-const ID=/^[A-Za-z0-9_.:|\-]{1,192}$/;
+const ID=/^[A-Za-z0-9_.:|-]{1,192}$/;
 const valid=v=>typeof v==='string'&&ID.test(v);
 export function makeHistoryIndex(segment,incidentIds=[]){
  const pairs=new Set();

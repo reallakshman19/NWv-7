@@ -5,7 +5,8 @@ import {createActivityCoordinator,attachBrowserActivity} from './activityCoordin
 // persisted automatically because they may contain arbitrary private values.
 const sessionId=newId('session');
 let seq=0,dispatch=null,mode='summary',lastStatus=null,projection=null;
-const projectionListeners=new Set();
+const projectionListeners=new Set(),statusListeners=new Set(),captureListeners=new Set();
+function notify(listeners){for(const listener of listeners){try{listener();}catch{/* advisory */}}}
 const buildSha=import.meta.env?.VITE_BUILD_SHA||null;
 const moduleModes=new Map();
 const FULL_TRACE_MS=30*60000;
@@ -16,6 +17,7 @@ export const getWorkloadStatus=()=>activity.snapshot();
 export function setCaptureMode(value,moduleId=null){
   const next=['off','summary','detailed','full'].includes(value)?value:'summary';
   if(moduleId)moduleModes.set(moduleId,{mode:next,expiresAt:next==='full'?Date.now()+FULL_TRACE_MS:null});else {mode=next;globalFullUntil=next==='full'?Date.now()+FULL_TRACE_MS:null;}
+  notify(captureListeners);notify(projectionListeners);
 }
 let globalFullUntil=null;
 export function captureMode(moduleId){
@@ -33,8 +35,8 @@ function getDispatch(){
   if(typeof window==='undefined'||typeof Worker==='undefined')return null;
   dispatch=createDispatch({
     createWorker:()=>new Worker(new URL('./worker.js',import.meta.url),{type:'module'}),
-    onStatus:s=>{lastStatus=s;},
-    onProjection:value=>{projection=value;for(const listener of projectionListeners){try{listener();}catch{/* advisory */}}},
+    onStatus:s=>{lastStatus=s;notify(statusListeners);},
+    onProjection:value=>{projection=value;notify(projectionListeners);},
     gapFactory:({count,firstSequence,lastSequence})=>makeReceipt({moduleId:'diagnostics',operation:'journal-delivery',stage:'diagnostics',
       outcome:'partial',reasonCodes:['OBS-04','OBS-05'],metrics:{droppedCount:count,firstDroppedSequence:firstSequence,lastDroppedSequence:lastSequence}}),
   });
@@ -49,10 +51,14 @@ export const getDispatchStatus=()=>dispatch?.status()||lastStatus||{queued:0,inF
 export function flushReceipts(){try{dispatch?.flush();}catch{/* advisory */}}
 
 export const getHealthProjection=()=>projection;
+const EMPTY_STATUS=Object.freeze({queued:0,inFlight:0,dropped:0,workerAvailable:false,failures:0,persistenceAvailable:null});
+export const getDispatchSnapshot=()=>lastStatus||EMPTY_STATUS;
+export function subscribeDispatchStatus(listener){statusListeners.add(listener);return()=>statusListeners.delete(listener);}
+export function subscribeCaptureMode(listener){captureListeners.add(listener);return()=>captureListeners.delete(listener);}
 export function subscribeHealthProjection(listener){projectionListeners.add(listener);return()=>projectionListeners.delete(listener);}
 export function refreshHealthProjection(){dispatch?.requestProjection();}
 
-export function closeObservability(){try{unsubscribeActivity?.();detachActivity?.();dispatch?.close();}catch{/* advisory */}dispatch=null;unsubscribeActivity=null;detachActivity=null;projection=null;lastStatus=null;}
+export function closeObservability(){try{unsubscribeActivity?.();detachActivity?.();dispatch?.close();}catch{/* advisory */}dispatch=null;unsubscribeActivity=null;detachActivity=null;projection=null;lastStatus=null;notify(projectionListeners);notify(statusListeners);}
 
 // On-demand local history inspection; available even when capture is off.
 export function requestDiagnosticHistory(action,args={}){const d=getDispatch();return d?d.requestHistory(action,args):Promise.reject(Error('WORKER_UNAVAILABLE'));}

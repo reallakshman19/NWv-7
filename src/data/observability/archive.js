@@ -14,7 +14,7 @@ export async function createArchiveManifest(db,now=Date.now()){
  const {heads,truncated}=await readArchiveHeads(db);
  return {type:'manifest',format:'nw7-observability-jsonl',version:1,createdAt:now,heads,headsTruncated:truncated,integrity:'local-hash-chain-not-authentication',scope:'persisted-journal-only'};
 }
-export function initialArchiveCursor(manifest){return {headIndex:0,ordinal:1,previousHash:null,verified:0,pruned:0,missing:0,invalid:0,unanchored:0};}
+export function initialArchiveCursor(){return {headIndex:0,ordinal:1,previousHash:null,verified:0,pruned:0,missing:0,invalid:0,unanchored:0};}
 export function checkArchiveCursor(manifest,cursor){
  if(!manifest||manifest.type!=='manifest'||manifest.format!=='nw7-observability-jsonl'||manifest.version!==1||!Array.isArray(manifest.heads)||manifest.heads.length>MAX_HEADS)throw Error('INVALID_MANIFEST');
  if(!Number.isSafeInteger(cursor.headIndex)||cursor.headIndex<0||cursor.headIndex>manifest.heads.length||!Number.isSafeInteger(cursor.ordinal)||cursor.ordinal<1)throw Error('INVALID_CURSOR');

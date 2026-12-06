@@ -1,4 +1,3 @@
-/* global self */
 import {openJournal,appendSegment,pruneJournal,readHistoryPage,readIncidentCheckpoint} from './journal.js';
 import {applyReceipt,getProjection} from './projection.js';
 import {mergeHistoricalCheckpoint,historicalIncidents} from './continuity.js';
