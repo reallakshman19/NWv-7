@@ -32,7 +32,7 @@ try {
       ...(width < 500 ? { isMobile: true, hasTouch: true, deviceScaleFactor: 1 } : {})
     });
     await context.addInitScript(() => {
-      if (window.top === window) localStorage.setItem('nw7.market-saved-funds.v1', JSON.stringify(['125497']));
+      if (window.top === window) localStorage.setItem('newsapp.market-saved-funds.v1', JSON.stringify(['125497']));
     });
     const page = await context.newPage();
     page.setDefaultTimeout(10000);

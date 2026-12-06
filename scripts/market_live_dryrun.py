@@ -87,7 +87,7 @@ def clock_range(rows):
 
 def read_only_readiness(snapshot, now, node="node"):
     # Source data must never leave the runner, including the action artifact.
-    with tempfile.TemporaryDirectory(prefix="nw7-market-private-") as directory:
+    with tempfile.TemporaryDirectory(prefix="newsapp-market-private-") as directory:
         private = Path(directory) / "candidate.json"
         private.write_text(json.dumps(snapshot, ensure_ascii=False), encoding="utf-8")
         command = [node, str(ROOT / "scripts/check_market_publication_readiness.mjs"),

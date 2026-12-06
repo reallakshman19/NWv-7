@@ -7,7 +7,7 @@ const base = deployed || 'http://127.0.0.1:4197/';
 const preview = deployed ? null : spawn(process.execPath, [
   'node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4197', '--strictPort', '--base', '/'
 ], { stdio: 'inherit' });
-const keys = ['dailyEventAI_settings', 'upAhead_planner', 'nw7.market-portfolio.v1', 'upAhead_hiddenEvents', 'upAhead_watchlist'];
+const keys = ['dailyEventAI_settings', 'upAhead_planner', 'newsapp.market-portfolio.v1', 'upAhead_hiddenEvents', 'upAhead_watchlist'];
 const privateRows = ['{"reserved":[]}', '{"assets":[]}', '["existing-hide"]', '["existing-watch"]'];
 let browser;
 

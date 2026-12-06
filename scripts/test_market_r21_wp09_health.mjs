@@ -1,5 +1,5 @@
 /**
- * Node 22 native contract tests for NWv7 Market Desk R2.1 - WP-09 Health, Rights & Privacy Desk
+ * Node 22 native contract tests for NewsnWeather Market Desk R2.1 - WP-09 Health, Rights & Privacy Desk
  *
  * Verifies WP09-T01 through WP09-T38 covering:
  * - Zero-boot network silence
@@ -105,7 +105,7 @@ test('WP09-T01 Passive health mounting executes exactly zero network fetches', (
 test('WP09-T02 Covers all registered sources with exact rights and publishers', () => {
   const requiredSources = [
     'tradingview-bse', 'nse-indices', 'nse-equities', 'nse-ipo', 'bse-ipo',
-    'amfi-nfo', 'mfapi', 'frankfurter', 'ecb-fx-reference', 'world-bank', 'pib-economy-news', 'nwv7-market-news', 'personal-local'
+    'amfi-nfo', 'mfapi', 'frankfurter', 'ecb-fx-reference', 'world-bank', 'pib-economy-news', 'newsnweather-market-news', 'personal-local'
   ];
   assert.deepEqual(ALL_SOURCE_IDS, Object.keys(MARKET_SOURCES));
   for (const id of requiredSources) {
@@ -280,7 +280,7 @@ test('WP09-T11 Diagnostic export uses strict allowlist schema; contains zero por
   const storageSummary = {
     knownPayloadBytes: 2500,
     estimatedOriginQuotaBytes: 500000,
-    itemCounts: { 'nw7.market-watchlist.v2': 5 }
+    itemCounts: { 'newsapp.market-watchlist.v2': 5 }
   };
   const jsonStr = serializeHealthDiagnostics({
     appVersion: '7.0.0',
@@ -304,7 +304,7 @@ test('WP09-T12 URL sanitization: sensitive query parameters and paths stripped',
   assert.equal(clean, 'https://www.mfapi.in/docs/');
 });
 
-test('WP09-T13 Watchlist migration preserves exact nw7.india-watchlist.v1 legacy bytes', () => {
+test('WP09-T13 Watchlist migration preserves exact newsapp.india-watchlist.v1 legacy bytes', () => {
   const legacyOriginal = JSON.stringify(['INFY', 'TCS.NS', 'RELIANCE']);
   const storage = createMockStorage({
     [MARKET_LEGACY_STORAGE_KEYS.watchlist]: legacyOriginal
@@ -374,7 +374,7 @@ test('WP09-T16 Saved funds safe: normalization is in-memory only; never overwrit
   // Storage key is completely untouched
   assert.equal(storage.getItem(MARKET_LEGACY_STORAGE_KEYS.funds), legacyFunds);
   // No unauthorized V2 key created
-  assert.equal(storage.getItem('nw7.market-saved-funds.v2'), null);
+  assert.equal(storage.getItem('newsapp.market-saved-funds.v2'), null);
 });
 
 test('WP09-T17 Storage quota resilience: quota failure leaves original records intact', () => {
@@ -398,43 +398,43 @@ test('WP09-T17 Storage quota resilience: quota failure leaves original records i
 });
 
 test('WP09-T18 Cross-tab invalidation: storage keys allowlist correctly identifies cache keys', () => {
-  assert.ok(CACHE_KEYS_ALLOWLIST.includes('nw7.omr-inr.frankfurter.v1'));
-  assert.ok(CACHE_KEYS_ALLOWLIST.includes('nw7.market-fund-nav.v1'));
-  assert.ok(CACHE_KEYS_ALLOWLIST.includes('nw7.market-source-receipts.v1'));
+  assert.ok(CACHE_KEYS_ALLOWLIST.includes('newsapp.omr-inr.frankfurter.v1'));
+  assert.ok(CACHE_KEYS_ALLOWLIST.includes('newsapp.market-fund-nav.v1'));
+  assert.ok(CACHE_KEYS_ALLOWLIST.includes('newsapp.market-source-receipts.v1'));
   assert.ok(!CACHE_KEYS_ALLOWLIST.includes(MARKET_R21_STORAGE_KEYS.portfolio));
 });
 
 test('WP09-T19 FX cache purge targets only allowlisted FX keys', () => {
   const storage = createMockStorage({
-    'nw7.omr-inr.frankfurter.v1': '{"rate":216.5}',
-    'nw7.usd-inr.frankfurter.v1': '{"rate":84.2}',
-    'nw7.market-fund-nav.v1': '{"nav":50}',
+    'newsapp.omr-inr.frankfurter.v1': '{"rate":216.5}',
+    'newsapp.usd-inr.frankfurter.v1': '{"rate":84.2}',
+    'newsapp.market-fund-nav.v1': '{"nav":50}',
     [MARKET_R21_STORAGE_KEYS.portfolio]: '{"lots":[]}'
   });
 
   // Purge only FX
-  storage.removeItem('nw7.omr-inr.frankfurter.v1');
-  storage.removeItem('nw7.usd-inr.frankfurter.v1');
+  storage.removeItem('newsapp.omr-inr.frankfurter.v1');
+  storage.removeItem('newsapp.usd-inr.frankfurter.v1');
 
-  assert.equal(storage.getItem('nw7.omr-inr.frankfurter.v1'), null);
-  assert.equal(storage.getItem('nw7.usd-inr.frankfurter.v1'), null);
+  assert.equal(storage.getItem('newsapp.omr-inr.frankfurter.v1'), null);
+  assert.equal(storage.getItem('newsapp.usd-inr.frankfurter.v1'), null);
   // NAV and portfolio must remain intact
-  assert.ok(storage.getItem('nw7.market-fund-nav.v1'));
+  assert.ok(storage.getItem('newsapp.market-fund-nav.v1'));
   assert.ok(storage.getItem(MARKET_R21_STORAGE_KEYS.portfolio));
 });
 
 test('WP09-T20 NAV cache purge targets only allowlisted NAV keys', () => {
   const storage = createMockStorage({
-    'nw7.market-fund-nav.v1': '{"nav":50}',
-    'nw7.market-fund-history.v1': '{"history":[]}',
+    'newsapp.market-fund-nav.v1': '{"nav":50}',
+    'newsapp.market-fund-history.v1': '{"history":[]}',
     [MARKET_LEGACY_STORAGE_KEYS.funds]: '["119551"]'
   });
 
-  storage.removeItem('nw7.market-fund-nav.v1');
-  storage.removeItem('nw7.market-fund-history.v1');
+  storage.removeItem('newsapp.market-fund-nav.v1');
+  storage.removeItem('newsapp.market-fund-history.v1');
 
-  assert.equal(storage.getItem('nw7.market-fund-nav.v1'), null);
-  assert.equal(storage.getItem('nw7.market-fund-history.v1'), null);
+  assert.equal(storage.getItem('newsapp.market-fund-nav.v1'), null);
+  assert.equal(storage.getItem('newsapp.market-fund-history.v1'), null);
   // Saved funds must remain intact
   assert.ok(storage.getItem(MARKET_LEGACY_STORAGE_KEYS.funds));
 });
@@ -465,8 +465,8 @@ test('WP09-T23 User data intact: full cache purge preserves portfolio, watchlist
     [MARKET_LEGACY_STORAGE_KEYS.funds]: '["119551"]',
     [MARKET_LEGACY_STORAGE_KEYS.indexPins]: '["NIFTY 50"]',
     [MARKET_LEGACY_STORAGE_KEYS.settings]: '{"theme":"dark"}',
-    'nw7.omr-inr.frankfurter.v1': '{"rate":216}',
-    'nw7.market-source-receipts.v1': '[]'
+    'newsapp.omr-inr.frankfurter.v1': '{"rate":216}',
+    'newsapp.market-source-receipts.v1': '[]'
   });
 
   // Purge all allowlisted cache keys
@@ -587,11 +587,11 @@ test('WP09-T35 WP-05 saved-fund records survive normalization and cache clearing
   const originalFunds = JSON.stringify(['119551', '120503']);
   const storage = createMockStorage({
     [MARKET_LEGACY_STORAGE_KEYS.funds]: originalFunds,
-    'nw7.market-fund-nav.v1': '{"119551":50}'
+    'newsapp.market-fund-nav.v1': '{"119551":50}'
   });
 
   getNormalizedSavedFunds(storage);
-  storage.removeItem('nw7.market-fund-nav.v1'); // Cache cleared
+  storage.removeItem('newsapp.market-fund-nav.v1'); // Cache cleared
 
   assert.equal(storage.getItem(MARKET_LEGACY_STORAGE_KEYS.funds), originalFunds);
 });

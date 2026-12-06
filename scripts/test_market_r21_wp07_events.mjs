@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-07 IPO, NFO & Market Events Test Suite
+ * NewsnWeather Market Desk R2.1 - WP-07 IPO, NFO & Market Events Test Suite
  * Covers WP07-T01 through WP07-T28 against contract market-r21-contract-v1.
  */
 
@@ -31,7 +31,7 @@ import {
   isFinanceRelatedArticle,
   stripHtml,
   isValidArticleUrl,
-  NWV7_MARKET_NEWS_SOURCE_ID
+  NEWSNWEATHER_MARKET_NEWS_SOURCE_ID
 } from '../src/market/features/events/newsReuseClient.js';
 import {
   eventsStore
@@ -300,7 +300,7 @@ test('WP07-T17 news adapter ingests real sectionsDataset envelope structure', ()
   assert.equal(stories[0].title.includes('RBI'), true);
   assert.equal(stories[0].publisher, 'Reuters');
   assert.ok(receipt);
-  assert.equal(receipt.sourceId, 'nwv7-market-news');
+  assert.equal(receipt.sourceId, 'newsnweather-market-news');
   assert.equal(receipt.state, 'READY');
 });
 
@@ -421,7 +421,7 @@ test('WP07-T27 all shared contracts and registry entries remain untouched', () =
   assert.ok(getMarketSource('nse-ipo'));
   assert.ok(getMarketSource('bse-ipo'));
   assert.ok(getMarketSource('amfi-nfo'));
-  assert.ok(getMarketSource('nwv7-market-news'));
+  assert.ok(getMarketSource('newsnweather-market-news'));
 });
 
 // WP07-T28: NFO Indian Date Formats Support
