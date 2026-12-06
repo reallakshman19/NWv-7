@@ -19,6 +19,8 @@ Kept import-light and deterministic so it can be unit-tested without network.
 """
 import re
 import json
+import math
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 from sections_news_identity import canonical_news_url
@@ -101,31 +103,65 @@ def source_origin(item):
 def _distinct_sources(items):
     # Identical substantial copy is not independent corroboration, even where
     # the syndication credit is missing. Retain the articles for presentation.
-    origins, copies, urls = set(), set(), set()
+    origins, copies, urls = set(), [], set()
     for item in items:
         origin = source_origin(item)
         copy = normalize_title(item.get('summary') or item.get('description') or '')
         url = canonical_news_url(item.get('canonicalUrl') or item.get('canonical_url') or item.get('url') or item.get('link'))
         if url and url in urls:
             continue
-        if len(copy.split()) >= 12 and copy in copies:
+        tokens = copy.split()
+        shingles = {' '.join(tokens[i:i+3]) for i in range(len(tokens)-2)}
+        if len(tokens) >= 12 and any(len(shingles & other) / max(len(shingles), len(other), 1) >= 0.8 for other in copies):
             continue
         if url:
             urls.add(url)
-        if len(copy.split()) >= 12:
-            copies.add(copy)
+        if len(tokens) >= 12:
+            copies.append(shingles)
         if origin:
             origins.add(origin)
     return origins
 
 
+def publication_time(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return 0
+    raw = str(value).strip()
+    if isinstance(value, (int, float)) or re.fullmatch(r'[0-9]+(?:\.[0-9]+)?', raw):
+        try:
+            n = float(raw)
+            return int(n * 1000 if n < 10000000000 else n) if math.isfinite(n) and n > 0 else 0
+        except (ValueError, OverflowError):
+            return 0
+    if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?(?:Z|[+-][0-9]{2}:[0-9]{2})', raw):
+        return 0
+    try:
+        stamp = int(datetime.fromisoformat(raw.replace('Z', '+00:00')).timestamp() * 1000)
+        return max(0, stamp)
+    except (ValueError, OverflowError, OSError):
+        return 0
+
+
 def eligible_publication(item, now_ms):
-    stamp = item.get('publishedAt')
-    provenance = str(item.get('publishedAtSource') or item.get('timestampSource') or '').lower().replace('-', '_')
-    return (isinstance(stamp, (int, float)) and not isinstance(stamp, bool)
-            and 0 < stamp <= now_ms and now_ms - stamp <= SEVERITY_MAX_AGE_MS
-            and str(item.get('timestampConfidence') or item.get('publishedAtConfidence') or '').lower() not in POLICY['lowConfidence']
-            and provenance not in POLICY['invalidProvenance'])
+    stamp = publication_time(item.get('publishedAt'))
+    provenances = [str(item.get(key) or '').strip().lower().replace('-', '_') for key in ('publishedAtSource', 'timestampSource')]
+    confidences = [str(item.get(key) or '').strip().lower() for key in ('timestampConfidence', 'publishedAtConfidence')]
+    return (0 < stamp <= now_ms and now_ms - stamp <= SEVERITY_MAX_AGE_MS
+            and not any(v in POLICY['lowConfidence'] for v in confidences)
+            and not any(v in POLICY['invalidProvenance'] for v in provenances))
+
+
+def event_text(item):
+    return f"{item.get('title') or item.get('headline') or ''} {item.get('summary') or item.get('description') or ''}"
+
+
+def event_report(item):
+    text = event_text(item)
+    return not (NON_EVENT_CONTEXT.search(text) or NON_EVENT_HEADLINE.search(item.get('title') or item.get('headline') or '') or ENTERTAINMENT_GUARD.search(text))
+
+
+def event_order(item):
+    return (-publication_time(item.get('publishedAt')), normalize_title(item.get('title') or item.get('headline') or ''), str(item.get('sourceGroup') or '').strip().lower())
 
 
 def event_tokens(title):
@@ -141,7 +177,7 @@ ANCHOR_EXCLUSIONS = set(POLICY['anchorExclusions'])
 FATAL_ACTION = re.compile(POLICY['fatalAction'], re.I)
 INCIDENT_ACTION = re.compile(POLICY['namedIncidentAction'], re.I)
 def name_anchors(item):
-    text=f"{item.get('title','')} {item.get('summary','')}"
+    text=event_text(item)
     return {name.lower() for name in NAME_PAIR.findall(text)} - ANCHOR_EXCLUSIONS
 def name_skeleton(name):
     return ' '.join(part for word in name.split(' ') if len(part := re.sub('[aeiou]', '', word)) >= 2)
@@ -149,8 +185,8 @@ def name_skeleton(name):
 
 def shared_named_event(a,b,left,right,span):
     names_a, names_b = name_anchors(a), name_anchors(b)
-    text_a=f"{a.get('title','')} {a.get('summary','')}"
-    text_b=f"{b.get('title','')} {b.get('summary','')}"
+    text_a=event_text(a)
+    text_b=event_text(b)
     context=(left&right)-set(POLICY['genericEventTokens'])
     fatal = bool(FATAL_ACTION.search(text_a) and FATAL_ACTION.search(text_b))
     skeletons_a = {value for name in names_a if ' ' in (value := name_skeleton(name))}
@@ -177,10 +213,10 @@ def same_event(a, b):
     for key in ('eventDate', 'eventStartAt', 'city'):
         if a.get(key) and b.get(key) and a[key] != b[key]:
             return False
-    span = abs((a.get('publishedAt') or 0) - (b.get('publishedAt') or 0))
+    span = abs(publication_time(a.get('publishedAt')) - publication_time(b.get('publishedAt')))
     if span > POLICY['namedFatalMaxAgeMs']:
         return False
-    left, right = event_tokens(a.get('title', '')), event_tokens(b.get('title', ''))
+    left, right = event_tokens(a.get('title') or a.get('headline') or ''), event_tokens(b.get('title') or b.get('headline') or '')
     common = left & right
     return (span <= VELOCITY_WINDOW_MS and len(common) >= SHARED_TOKEN_THRESHOLD
             and len(common) / max(1, len(left | right)) >= MIN_TITLE_SIMILARITY) or shared_named_event(a,b,left,right,span)
@@ -189,7 +225,7 @@ def same_event(a, b):
 def cluster_stories(stories):
     # Deterministic newest-first complete-link clusters avoid topic chaining.
     clusters = []
-    for story in sorted(stories, key=lambda x: (-(x.get('publishedAt') or 0), normalize_title(x.get('title','')), str(x.get('sourceGroup','')))):
+    for story in sorted(stories, key=event_order):
         for cluster in clusters:
             if all(same_event(member, story) for member in cluster):
                 cluster.append(story)
@@ -201,36 +237,24 @@ def cluster_stories(stories):
 
 # ── Verdict ───────────────────────────────────────────────────────────────────
 def decide_breaking(cluster, now_ms):
-    items = sorted((item for item in cluster if eligible_publication(item, now_ms)), key=lambda x: x.get('publishedAt', 0), reverse=True)
+    items = sorted((item for item in cluster if eligible_publication(item, now_ms) and event_report(item)), key=event_order)
     if not items:
         return {'isBreaking': False, 'breakingScore': 0, 'reasons': [], 'sourceCount': 0, 'sources': [], 'firstSeen': None}
-    rep = items[0]
-    text = f"{rep.get('title', '')} {rep.get('summary', '')}"
-
-    pub_times = [i.get('publishedAt', 0) for i in items if i.get('publishedAt')]
-    first_seen = min(pub_times) if pub_times else now_ms
-    last_seen = max(pub_times) if pub_times else now_ms
+    first_seen = publication_time(items[-1].get('publishedAt'))
+    last_seen = publication_time(items[0].get('publishedAt'))
     age_ms = max(0, now_ms - last_seen)
-
     sources = _distinct_sources(items)
     source_count = len(sources)
-
     reasons = []
     score = 0.0
-
-    # Trigger A — multi-source velocity
-    span_ms = last_seen - first_seen if last_seen > first_seen else 0
-    if (source_count >= MIN_SOURCES and span_ms <= VELOCITY_WINDOW_MS
-            and all(same_event(a, b) for index, a in enumerate(items) for b in items[index+1:])
-            and not NON_EVENT_CONTEXT.search(text) and not NON_EVENT_HEADLINE.search(rep.get('title','')) and not ENTERTAINMENT_GUARD.search(text)):
+    if (source_count >= MIN_SOURCES and last_seen - first_seen <= VELOCITY_WINDOW_MS
+            and all(same_event(a, b) for index, a in enumerate(items) for b in items[index+1:])):
         reasons.append('multi_source_velocity')
         score += min(source_count, 5) * 1.0
-
-    # Trigger B — severity lexicon (recent + not an entertainment title)
-    hits = severity_hits(text)
-    if hits and age_ms <= SEVERITY_MAX_AGE_MS and not ENTERTAINMENT_GUARD.search(text) and not NON_EVENT_CONTEXT.search(text) and not NON_EVENT_HEADLINE.search(rep.get('title','')):
+    hit_count = max(len(severity_hits(event_text(item))) for item in items)
+    if hit_count:
         reasons.append('severity_lexicon')
-        score += min(len(hits), 4) * 1.5
+        score += min(hit_count, 4) * 1.5
 
     # Recency bonus — newer stories rank higher within the breaking set.
     score = score + max(0.0, 1.0 - (age_ms / (12 * H_MS))) if reasons else 0.0
@@ -252,9 +276,10 @@ def build_breaking_items(stories, now_ms):
         verdict = decide_breaking(cluster, now_ms)
         if not verdict['isBreaking']:
             continue
-        rep = sorted(cluster, key=lambda x: x.get('publishedAt', 0), reverse=True)[0]
+        rep = min((item for item in cluster if event_report(item)), key=event_order)
         item = dict(rep)
         item.update({
+            'publishedAt': publication_time(rep.get('publishedAt')),
             'isBreaking': True,
             'breakingScore': verdict['breakingScore'],
             'breakingReasons': verdict['reasons'],
