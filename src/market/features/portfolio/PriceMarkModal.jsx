@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-04 Price Mark Modal
+ * NewsnWeather Market Desk R2.1 - WP-04 Price Mark Modal
  * Shows the NSE quote link when available and saves a user-entered price and date for the holding.
  */
 

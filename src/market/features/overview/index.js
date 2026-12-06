@@ -1,5 +1,5 @@
 /**
- * NWv-7 Market Desk R2.1 — WP-01 Overview and Navigation Feature Package
+ * NewsnWeather Market Desk R2.1 — WP-01 Overview and Navigation Feature Package
  *
  * Provides the standalone Overview dashboard, responsive navigation,
  * indicative session status header, and error-boundary protected slot interfaces.

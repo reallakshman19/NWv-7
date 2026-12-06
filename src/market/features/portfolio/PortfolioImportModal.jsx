@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-04 Portfolio Import Modal
+ * NewsnWeather Market Desk R2.1 - WP-04 Portfolio Import Modal
  * Transactional import preview and execution for JSON and CSV formats.
  */
 

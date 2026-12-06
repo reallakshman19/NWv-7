@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-06 Unified Currency and Macro Store
+ * NewsnWeather Market Desk R2.1 - WP-06 Unified Currency and Macro Store
  * Manages dated currency references and their browser-local cache.
  * ECB-based INR references fall back to the same daily fixing through other deliveries.
  */
@@ -259,7 +259,7 @@ class MacroStore {
 
     this.init();
     if (typeof window !== 'undefined') {
-      window.addEventListener('nw7:cache-cleared', this.handleCacheCleared);
+      window.addEventListener('newsapp:cache-cleared', this.handleCacheCleared);
       window.addEventListener('storage', this.handleStorageEvent);
     }
   }

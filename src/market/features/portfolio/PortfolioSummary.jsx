@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-04 Portfolio Summary Card
+ * NewsnWeather Market Desk R2.1 - WP-04 Portfolio Summary Card
  * Embeddable summary widget for Market Overview and mobile home cards.
  */
 
