@@ -8,7 +8,7 @@ export function eligibleForContinuity(e){
  return !!e&&terminal.has(e.outcome)&&!String(e.scopeId).startsWith('custom-')&&
  !['cache-read','join-acquisition','journal-delivery','audit-detail','audit-detail-limit'].includes(e.operation);
 }
-export function checkpointRows(previous,events,now=Date.now()){
+export function checkpointRows(previous,events,now=Date.now(),observe=null){
  const states=new Map();
  for(const row of Array.isArray(previous)?previous.slice(0,MAX_ROWS):[]){
   if(row?.key&&row.state?.lastResultAt>=now-MAX_AGE)states.set(row.key,{...row,state:{...row.state,activeSpans:[]}});
@@ -22,7 +22,10 @@ export function checkpointRows(previous,events,now=Date.now()){
    if(!candidate)continue;
    states.delete(candidate.key);
   }
+  const prior=states.get(key)?.state?.incident;
   applyReceipt(states,e);
+  const current=states.get(key)?.state?.incident;
+  if(current&&observe)observe({incidentId:current.id,eventId:e.eventId,operationKey:key,observedAt:e.observedAt,state:current.state,transition:prior?.id!==current.id?'detected':prior?.state!==current.state?'recovered':current.state==='active'?'observed':'historical'});
  }
  return [...states.values()].map(row=>({...row,state:{...row.state,activeSpans:[]}}));
 }

@@ -58,10 +58,10 @@ export async function searchJournal(db,raw={}){
   const req=source.openCursor(range,'prev');
   req.onsuccess=()=>{
    const c=req.result;
-   if(!c||rows.length>=q.limit){const last=rows.at(-1)?.segment;resolve({rows,next:c&&last?{createdAt:last.createdAt,id:last.id}:null,indexComplete:complete,filter:q.dimension,timeBasis:'segment-commit'});return;}
+   if(!c||rows.length>=q.limit){const last=rows.at(-1)?.segment;resolve({rows,next:c&&last?{createdAt:last.createdAt,id:last.id}:null,indexComplete:complete,filter:q.dimension,timeBasis:'segment-commit',incidentIndexCoverage:q.dimension==='incident'?'post-upgrade-only':null});return;}
    const row=c.value;
    if(!q.dimension&&q.before&&row.createdAt===q.before.createdAt&&row.id>=q.before.id){c.continue();return;}
-   const get=segments.get(row.id);get.onsuccess=()=>{if(get.result)rows.push({segment:get.result,matchingEventIds:matchingEventIds(get.result,q)});c.continue();};
+   const get=segments.get(row.id);get.onsuccess=()=>{if(get.result)rows.push({segment:get.result,matchingEventIds:q.dimension==='incident'?(row.transitions||[]).filter(x=>x.incidentId===q.value).map(x=>x.eventId):matchingEventIds(get.result,q),incidentTransitions:q.dimension==='incident'?(row.transitions||[]).filter(x=>x.incidentId===q.value):[]});c.continue();};
   };
  });
 }

@@ -1,7 +1,9 @@
 import {checkpointRows} from './continuity.js';
+import {makeHistoryIndex} from './historyIndex.js';
+import {updateAggregates} from './historyAggregates.js';
 // Worker-only persistent journal. Per-session sequence/hash chains avoid
 // cross-tab contention; the manifest and segment are atomically committed.
-const DB='NWv7_Observability',VERSION=1;
+const DB='NWv7_Observability',VERSION=2;
 const MAX_BYTES=50*1024*1024, HARD_BYTES=100*1024*1024;
 const RETENTION_MS=7*86400000, SEGMENT_LIMIT=101;
 export function canonical(value) {
@@ -20,8 +22,9 @@ export function openJournal(idb=globalThis.indexedDB) {
   if(!idb)return Promise.reject(new Error('IDB_UNAVAILABLE'));
   return new Promise((resolve,reject)=>{
     const req=idb.open(DB,VERSION);
-    req.onupgradeneeded=()=>{
+    req.onupgradeneeded=event=>{
       const db=req.result;
+      if(event.oldVersion<1){
       const segments=db.createObjectStore('segments',{keyPath:'id'});
       segments.createIndex('createdAt','createdAt');
       segments.createIndex('session',['sessionId','ordinal'],{unique:true});
@@ -29,6 +32,14 @@ export function openJournal(idb=globalThis.indexedDB) {
       db.createObjectStore('retention',{keyPath:'id'}).createIndex('createdAt','createdAt');
       db.createObjectStore('meta',{keyPath:'id'});
       db.createObjectStore('incidents',{keyPath:'id'}).createIndex('updatedAt','updatedAt');
+      }
+      if(event.oldVersion<2){
+        const index=db.createObjectStore('historyIndex',{keyPath:'id'});
+        index.createIndex('keys','keys',{multiEntry:true});
+        index.createIndex('createdAt','createdAt');
+        const aggregates=db.createObjectStore('aggregates',{keyPath:'id'});
+        aggregates.createIndex('bucketAt','bucketAt');
+      }
     };
     req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>db.close();resolve(db);};
     req.onerror=()=>reject(req.error||new Error('IDB_OPEN'));
@@ -59,7 +70,7 @@ export async function appendSegment(db,events) {
   // No await of non-IDB work after opening write transaction.
   // Read current head within the transaction; abort rather than fork if a
   // concurrent writer somehow reused the same session identifier.
-  const tx=db.transaction(['segments','heads','meta'],'readwrite'),done=completed(tx);
+  const tx=db.transaction(['segments','heads','meta','historyIndex','aggregates'],'readwrite'),done=completed(tx);
   const heads=tx.objectStore('heads'),meta=tx.objectStore('meta');
   const existing=heads.get(segment.sessionId);
   existing.onsuccess=()=>{
@@ -71,8 +82,11 @@ export async function appendSegment(db,events) {
       const checkpoint=meta.get('incident-checkpoint');
       checkpoint.onsuccess=()=>{
         try{
-          const rows=checkpointRows(checkpoint.result?.rows,events,segment.createdAt);
+          const transitions=[];
+          const rows=checkpointRows(checkpoint.result?.rows,events,segment.createdAt,row=>transitions.push(row));
           tx.objectStore('segments').add(segment);
+          tx.objectStore('historyIndex').put({...makeHistoryIndex(segment,transitions.map(x=>x.incidentId)),transitions});
+          updateAggregates(tx.objectStore('aggregates'),events);
           heads.put({sessionId:segment.sessionId,ordinal:segment.ordinal,hash:segment.hash,lastSequence:segment.lastSequence});
           meta.put({id:'size',bytes:total});
           meta.put({id:'incident-checkpoint',schemaVersion:1,updatedAt:segment.createdAt,rows});
@@ -86,7 +100,7 @@ export async function appendSegment(db,events) {
 // Delete only complete oldest segments. Retain their boundary hashes and
 // explicitly report intended deletion. Limit each maintenance transaction.
 export async function pruneJournal(db,now=Date.now(),{targetBytes=MAX_BYTES,retentionMs=RETENTION_MS,maxSegments=20}={}) {
-  const tx=db.transaction(['segments','retention','meta'],'readwrite'),done=completed(tx);
+  const tx=db.transaction(['segments','retention','meta','historyIndex'],'readwrite'),done=completed(tx);
   const meta=tx.objectStore('meta'),segments=tx.objectStore('segments'),log=tx.objectStore('retention');
   let count=0;
   const size=meta.get('size');
@@ -101,6 +115,7 @@ export async function pruneJournal(db,now=Date.now(),{targetBytes=MAX_BYTES,rete
       log.put({id:s.id,sessionId:s.sessionId,ordinal:s.ordinal,createdAt:now,originalCreatedAt:s.createdAt,
         hash:s.hash,previousHash:s.previousHash,firstSequence:s.firstSequence,lastSequence:s.lastSequence,
         reason:s.createdAt<now-retentionMs?'retention':'budget'});
+      tx.objectStore('historyIndex').delete(s.id);
       c.delete();bytes=Math.max(0,bytes-s.bytes);count++;c.continue();
     };
   };
