@@ -27,7 +27,7 @@ const qualify = (overrides = {}, record = receiptRecord, expected = instrument) 
 describe('Market vNext foundation', () => {
   it('preserves route IDs, storage policy and free/open mode', () => {
     expect(R21_MARKET_WORKSPACE_IDS).toEqual(['overview','indices','equity','portfolio','funds','ipo-events','currency-macro','lab','health']);
-    expect(MARKET_R21_STORAGE_KEYS.portfolio).toBe('nw7.market-portfolio.v1');
+    expect(MARKET_R21_STORAGE_KEYS.portfolio).toBe('newsapp.market-portfolio.v1');
     expect(MARKET_STORAGE_RULES.noAutomaticDestructiveMigration).toBe(true);
     expect(MARKET_FREE_OPEN_ONLY).toBe(true);
     expect(mayPerformSourceAction('mfapi','PUBLIC_SNAPSHOT')).toBe(false);

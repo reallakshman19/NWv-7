@@ -12,7 +12,7 @@ describe('India market tool interactions', () => {
     fireEvent.change(screen.getByLabelText('NSE symbol'), { target: { value: 'M&M' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save symbol' }));
     expect(screen.getByRole('link', { name: 'M&M ↗' }).getAttribute('href')).toContain('symbol=M%26M');
-    expect(JSON.parse(localStorage.getItem('nw7.india-watchlist.v1'))).toEqual(['M&M']);
+    expect(JSON.parse(localStorage.getItem('newsapp.india-watchlist.v1'))).toEqual(['M&M']);
     fireEvent.click(screen.getByRole('button', { name: 'Remove M&M' }));
     expect(screen.queryByRole('link', { name: 'M&M ↗' })).toBeNull();
   });

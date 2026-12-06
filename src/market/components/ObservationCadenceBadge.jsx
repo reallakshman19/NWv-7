@@ -21,7 +21,7 @@ const CLASS_BY_CADENCE = Object.freeze({
 });
 
 /**
- * Unmistakable NWv7 telemetry pill showing whether an observation is Live,
+ * Unmistakable NewsnWeather telemetry pill showing whether an observation is Live,
  * End of Day (EOD), Last Traded (retained), Hosted (Opt-in), Closed, or Unavailable.
  */
 export function ObservationCadenceBadge({

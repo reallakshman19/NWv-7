@@ -52,7 +52,7 @@ describe('MultiTierDeck preflight and cross-origin load recovery', () => {
     );
 
     expect(document.querySelector('iframe')).toBeNull();
-    expect(screen.getByRole('alert').textContent).toMatch(/blocked by NWv7 source qualification/i);
+    expect(screen.getByRole('alert').textContent).toMatch(/blocked by NewsnWeather source qualification/i);
     fireEvent.click(screen.getByRole('button', { name: /Try Next Source/i }));
     expect(screen.getByRole('link', { name: /NSE Indices/i })).toBeTruthy();
   });
@@ -113,7 +113,7 @@ describe('MultiTierDeck preflight and cross-origin load recovery', () => {
       window.dispatchEvent(new MessageEvent('message', {
         origin: 'https://www.plenitude.co.in',
         source: frame.contentWindow,
-        data: { type: 'nw7-embed-ready', live: true },
+        data: { type: 'newsapp-embed-ready', live: true },
       }));
     });
     expect(screen.getAllByText('Live').length).toBeGreaterThan(0);

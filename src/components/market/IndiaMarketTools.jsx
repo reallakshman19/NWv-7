@@ -26,7 +26,7 @@ export default function IndiaMarketTools({ showCurrency = true, showMutualFunds 
   const [amount, setAmount] = useState('100'), [direction, setDirection] = useState('OMR');
   const [symbol, setSymbol] = useState('');
   const [watchlist, setWatchlist] = useState(() => {
-    const saved = safeGetJson('nw7.india-watchlist.v1', []);
+    const saved = safeGetJson('newsapp.india-watchlist.v1', []);
     return Array.isArray(saved) ? saved.filter(item => equityQuoteUrl(item)).slice(0, 12) : [];
   });
   const [query, setQuery] = useState(''), [funds, setFunds] = useState([]), [fund, setFund] = useState(null);
@@ -44,7 +44,7 @@ export default function IndiaMarketTools({ showCurrency = true, showMutualFunds 
     event.preventDefault();
     if (!equityQuoteUrl(symbol)) return;
     const next = [...new Set([...watchlist, symbol.trim().toUpperCase().replace(/\.NS$/, '')])].slice(0, 12);
-    setWatchlist(next); safeSetJson('nw7.india-watchlist.v1', next); setSymbol('');
+    setWatchlist(next); safeSetJson('newsapp.india-watchlist.v1', next); setSymbol('');
   };
   const search = async event => {
     event.preventDefault(); setBusy(true); setFundError(''); setFund(null); setFunds([]); setSearched(false);
@@ -81,7 +81,7 @@ export default function IndiaMarketTools({ showCurrency = true, showMutualFunds 
           <button type="submit" disabled={!equityQuoteUrl(symbol) || watchlist.length >= 12}>Save symbol</button>
         </form>
         <small>Saved on this device; up to 12 official quote shortcuts.</small>
-        <ul>{watchlist.map(item => <li key={item}><External href={equityQuoteUrl(item)}>{item}</External> <button type="button" aria-label={`Remove ${item}`} onClick={() => { const next = watchlist.filter(row => row !== item); setWatchlist(next); safeSetJson('nw7.india-watchlist.v1', next); }}>Remove</button></li>)}</ul>
+        <ul>{watchlist.map(item => <li key={item}><External href={equityQuoteUrl(item)}>{item}</External> <button type="button" aria-label={`Remove ${item}`} onClick={() => { const next = watchlist.filter(row => row !== item); setWatchlist(next); safeSetJson('newsapp.india-watchlist.v1', next); }}>Remove</button></li>)}</ul>
       </div>
       {showMutualFunds && <div>
         <h3>Find a mutual fund NAV</h3>
