@@ -13,6 +13,7 @@ const wire=regex(policy.wireCredit.replace('(?P<wire>','(?<wire>'));
 const fatal=regex(policy.fatalAction);
 const str=v=>String(v??'');
 const lower=v=>str(v).trim().toLowerCase();
+const compareText=(a,b)=>a<b?-1:a>b?1:0;
 const normalize=v=>lower(v).replace(/[^\p{L}\p{N}_\s]/gu,' ').replace(/\s+/gu,' ').trim();
 const words=v=>normalize(v).split(' ').filter(w=>w.length>2&&!stopwords.has(w));
 const text=row=>str(row?.title||row?.headline)+' '+str(row?.summary||row?.description);
@@ -68,14 +69,19 @@ export function reportingOrigin(row={}){
 }
 export function independentReportingOrigins(rows=[]){
   const origins=new Set(),copies=[],urls=new Set();
-  for(const row of rows){
+  // Credited wire copies establish the origin before uncredited republications;
+  // inferred publishers must never shadow a stronger credit on the same report.
+  const ranked=rows.map(row=>({row,credit:explicitWireOrigin(row),origin:reportingOrigin(row)}))
+    .sort((a,b)=>Number(Boolean(b.credit))-Number(Boolean(a.credit))||Number(Boolean(b.origin))-Number(Boolean(a.origin))
+      ||compareText(a.origin,b.origin)||compareText(newsUrl(a.row),newsUrl(b.row)));
+  for(const {row,origin} of ranked){
     const url=newsUrl(row),copy=normalize(row?.summary||row?.description);
     if(url&&urls.has(url))continue;
     const tokens=copy.split(' '),shingles=new Set(tokens.slice(0,-2).map((_,i)=>tokens.slice(i,i+3).join(' ')));
     if(tokens.length>=12&&copies.some(other=>intersection(shingles,other).length/Math.max(shingles.size,other.size,1)>=0.8))continue;
     if(url)urls.add(url);
     if(tokens.length>=12)copies.push(shingles);
-    const origin=reportingOrigin(row);if(origin)origins.add(origin);
+    if(origin)origins.add(origin);
   }
   return [...origins].sort();
 }
@@ -107,7 +113,7 @@ function matches(a,b){
 export function sameBreakingEvent(a,b){return matches(features(a),features(b));}
 const empty=()=>({isBreaking:false,breakingScore:0,breakingReasons:[],sourceCount:0,allSources:[],multiplier:1});
 export function evaluateBreakingRows(rows=[],now=Date.now()){
-  const ordered=rows.filter(row=>row&&freshPublication(row,now)).map(features).sort((a,b)=>b.stamp-a.stamp||(a.title<b.title?-1:a.title>b.title?1:0)||lower(a.row.sourceGroup).localeCompare(lower(b.row.sourceGroup)));
+  const ordered=rows.filter(row=>row&&freshPublication(row,now)).map(features).sort((a,b)=>b.stamp-a.stamp||compareText(a.title,b.title)||compareText(lower(a.row.sourceGroup),lower(b.row.sourceGroup))||compareText(newsUrl(a.row),newsUrl(b.row))||compareText(str(a.row.id),str(b.row.id)));
   const clusters=[],byRow=new Map(rows.map(row=>[row,empty()]));
   for(const feature of ordered){
     // Newest-first complete link; stop comparing inactive time windows.

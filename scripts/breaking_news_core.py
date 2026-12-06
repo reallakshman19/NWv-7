@@ -20,7 +20,7 @@ Kept import-light and deterministic so it can be unit-tested without network.
 import re
 import json
 import math
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 from sections_news_identity import canonical_news_url
@@ -77,7 +77,7 @@ def severity_hits(text):
     return hits
 
 
-def source_origin(item):
+def explicit_wire_origin(item):
     explicit = str(item.get('sourceOrigin') or item.get('wireService') or '').strip().lower()
     signals = item.get('storySignals') or {}
     if not isinstance(signals, dict):
@@ -93,6 +93,13 @@ def source_origin(item):
     credit = WIRE_CREDIT.search(f"{item.get('title') or item.get('headline') or ''} {item.get('summary') or item.get('description') or ''}")
     if credit:
         return WIRE_NAMES.get(credit.group('wire').lower(), '')
+    return ''
+
+
+def source_origin(item):
+    credit = explicit_wire_origin(item)
+    if credit:
+        return credit
     if re.search(POLICY['unattributedWire'], item.get('summary') or item.get('description') or '', re.I) or item.get('sourceDistributionType') == 'aggregator':
         return ''
     raw_family = story_source_family(item)
@@ -104,10 +111,11 @@ def _distinct_sources(items):
     # Identical substantial copy is not independent corroboration, even where
     # the syndication credit is missing. Retain the articles for presentation.
     origins, copies, urls = set(), [], set()
-    for item in items:
-        origin = source_origin(item)
+    # Credited wire copies establish the origin ahead of inferred publishers.
+    ranked = [(item, explicit_wire_origin(item), source_origin(item), item_url(item)) for item in items]
+    ranked.sort(key=lambda row: (not row[1], not row[2], row[2], row[3]))
+    for item, _, origin, url in ranked:
         copy = normalize_title(item.get('summary') or item.get('description') or '')
-        url = canonical_news_url(item.get('canonicalUrl') or item.get('canonical_url') or item.get('url') or item.get('link'))
         if url and url in urls:
             continue
         tokens = copy.split()
@@ -136,7 +144,11 @@ def publication_time(value):
     if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?(?:Z|[+-][0-9]{2}:[0-9]{2})', raw):
         return 0
     try:
-        stamp = int(datetime.fromisoformat(raw.replace('Z', '+00:00')).timestamp() * 1000)
+        if not raw.endswith('Z') and (int(raw[-5:-3]) > 23 or int(raw[-2:]) > 59):
+            return 0
+        parsed = datetime.fromisoformat(raw.replace('Z', '+00:00'))
+        delta = parsed - datetime(1970, 1, 1, tzinfo=timezone.utc)
+        stamp = delta.days * 86_400_000 + delta.seconds * 1000 + delta.microseconds // 1000
         return max(0, stamp)
     except (ValueError, OverflowError, OSError):
         return 0
@@ -160,8 +172,12 @@ def event_report(item):
     return not (NON_EVENT_CONTEXT.search(text) or NON_EVENT_HEADLINE.search(item.get('title') or item.get('headline') or '') or ENTERTAINMENT_GUARD.search(text))
 
 
+def item_url(item):
+    return canonical_news_url(item.get('canonicalUrl') or item.get('canonical_url') or item.get('url') or item.get('link')) or ''
+
+
 def event_order(item):
-    return (-publication_time(item.get('publishedAt')), normalize_title(item.get('title') or item.get('headline') or ''), str(item.get('sourceGroup') or '').strip().lower())
+    return (-publication_time(item.get('publishedAt')), normalize_title(item.get('title') or item.get('headline') or ''), str(item.get('sourceGroup') or '').strip().lower(), item_url(item), str(item.get('id') or ''))
 
 
 def event_tokens(title):

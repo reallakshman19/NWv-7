@@ -10,7 +10,7 @@ import feedparser
 import requests
 from prefetch_common import H_MS, now_ms, read_json, write_json, normalize_basic_story, is_suppressed, compute_content_hash
 from section_source_policy import get_section_feeds_map
-from breaking_news_core import build_breaking_items, eligible_publication, source_origin, same_event
+from breaking_news_core import build_breaking_items, eligible_publication, publication_time, source_origin, same_event
 from sections_news_identity import canonical_news_url, section_story_id
 from urllib.parse import urlsplit
 
@@ -85,7 +85,8 @@ def recover_published_reports(failed_groups, ts, sections, insight):
             continue
         if not eligible_publication(row, ts) or not row.get('title') or is_suppressed(row, 'any'):
             continue
-        item = dict(row, url=url, sourceOrigin=source_origin(row), acquisitionDelivery='published_snapshot_recovery')
+        item = dict(row, url=url, publishedAt=publication_time(row.get('publishedAt')),
+                    sourceOrigin=source_origin(row), acquisitionDelivery='published_snapshot_recovery')
         item['id'] = section_story_id(item)
         if url not in recovered or item['publishedAt'] > recovered[url]['publishedAt']:
             recovered[url] = item
@@ -122,12 +123,13 @@ def build_snapshot(existing, stories, successful, expected, ts):
     previous = {item.get('id'): item for item in existing.get('breaking', []) if item.get('id')}
     for item in current:
         prior = previous.get(item.get('id'), {})
-        if prior.get('discoveredAt') and prior.get('publishedAt') == item.get('publishedAt'):
+        if prior.get('discoveredAt') and publication_time(prior.get('publishedAt')) == item['publishedAt']:
             item['discoveredAt'] = prior['discoveredAt']
     # Incomplete scans are not proof of withdrawal; retain only still-fresh prior items.
     if not complete:
         seen = {item.get('id') for item in current}
-        current.extend(item for item in existing.get('breaking', [])
+        current.extend(dict(item, publishedAt=publication_time(item.get('publishedAt')))
+                       for item in existing.get('breaking', [])
                        if item.get('id') not in seen
                        and eligible_publication(item, ts)
                        and not any(same_event(item, fresh) for fresh in current))

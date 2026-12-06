@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {evaluateBreakingRows} from '../src/services/breakingNewsIntelligence.js';
+import {evaluateBreakingRows, publicationTime} from '../src/services/breakingNewsIntelligence.js';
 const now=1796567272828;
 const row=(id,title,source,extra={})=>({id,title,source,sourceGroup:source,publishedAt:now-60000,publishedAtSource:'feed_published',...extra});
 const groups=[
  {name:'new analytical follow-up cannot erase event or earn independent credit',rows:[row('event','Major earthquake hits coastal city buildings collapse','bbc',{publishedAt:now-120000}),row('analysis','Analysis: Major earthquake hits coastal city buildings collapse','ndtv')],expected:1,representative:'event',sources:1},
  {name:'publication seconds and explicit-zone ISO timestamps',rows:[row('a','Major earthquake hits coastal city buildings collapse','bbc',{publishedAt:String((now-60000)/1000)}),row('b','Major earthquake hits coastal city buildings collapse','ndtv',{publishedAt:new Date(now-120000).toISOString()})],expected:1,sources:2},
  {name:'contradictory provenance and zone-free or invalid calendar publication',rows:[row('a','Major earthquake hits coastal city','bbc',{timestampSource:' feed_updated '}),row('b','Major earthquake hits coastal city','ndtv',{publishedAt:'2026-12-06T12:00:00'}),row('c','Major earthquake hits coastal city','bbc',{publishedAt:'2026-11-31T12:00:00Z'})],expected:0},
+ {name:'newer uncredited wire copy cannot inflate velocity beside independently credited Reuters reports',rows:[row('copy','Central bank announces unexpected interest rate reduction','ndtv',{summary:'The central bank announced its interest rate decision after a regular meeting on Thursday following a detailed review of economic indicators'}),row('credited','Central bank announces unexpected interest rate reduction','bbc',{byline:'Reuters',publishedAt:now-120000,summary:'The central bank announced its interest rate decision after a regular meeting on Thursday following a detailed review of economic indicators'}),row('wire','Central bank announces unexpected interest rate reduction','the_hindu',{byline:'Reuters',publishedAt:now-180000,summary:'The committee published a revised outlook and described a different inflation path for the next fiscal year'})],expected:0},
+ {name:'equivalent reporting timestamps keep a stable representative without input ordering',rows:[row('b','Major earthquake hits coastal city buildings collapse','bbc'),row('a','Major earthquake hits coastal city buildings collapse','bbc')],expected:1,representative:'a',sources:1},
+ {name:'out-of-range timezone minutes are rejected by both runtimes',rows:[row('a','Major earthquake hits coastal city buildings collapse','bbc',{publishedAt:'2026-12-06T12:00:00+00:60'})],expected:0},
  {name:'lightly edited unattributed syndicated report does not earn velocity',rows:[row('a','Central bank announces unexpected interest rate reduction','bbc',{summary:'The central bank announced the decision after its regular meeting on Thursday following a detailed review of domestic economic indicators and financial conditions'}),row('b','Central bank announces unexpected interest rate reduction','ndtv',{summary:'The central bank announced the decision after its regular meeting on Thursday following a detailed review of domestic economic indicators and financial conditions today'})],expected:0},
 
  {name:'genre framing is not a new breaking incident',rows:[row('a','Historical disaster | True Crime Reports','bbc',{summary:'The documentary looks at a deadly fire.'}),row('b','Bus operators under scrutiny for road accidents','ndtv',{summary:'Past crashes and safety concerns are reviewed.'}),row('c','Actor asks mayor if she will reform public transport after fatal crash','reuters')],expected:0},
@@ -36,3 +39,8 @@ for(const [i,g] of groups.entries()){
  assert.deepEqual(projection(evaluateBreakingRows([...g.rows].reverse(),now).items),projection(browser),g.name+' order');
  console.log('PASS',g.name);
 }
+
+const stamps=['2026-12-06T12:00:00.001999+00:00','2026-12-06T12:00:00.999999-00:30','2026-12-06T12:00:00+00:60','2026-12-06T12:00:00+24:00','2026-12-06T12:00:00+05:30'];
+const times=spawnSync(process.env.PYTHON||'python3',['-c','import json,sys;sys.path.insert(0,"scripts");from breaking_news_core import publication_time;print(json.dumps([publication_time(x) for x in json.load(sys.stdin)]))'],{input:JSON.stringify(stamps),encoding:'utf8'});
+assert.equal(times.status,0,times.stderr);
+assert.deepEqual(stamps.map(publicationTime),JSON.parse(times.stdout),'fractional seconds and offset boundaries');
