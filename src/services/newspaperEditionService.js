@@ -1,6 +1,9 @@
 import { publicationUrls } from '../utils/publicationUrls.js';
 import { loadSectionsSnapshot } from '../adapters/sectionsSnapshotFetcher.js';
 import { isLocalAppPreview, readPublishedSnapshot } from '../utils/publishedSnapshotFetch.js';
+import {beginOperation} from '../data/diagnosticsStore.js';
+import {linkResult} from '../data/observability/resultTrace.js';
+import {beginProviderAttempt,httpReceipt,exceptionReceipt} from '../data/observability/providerReceipt.js';
 
 export const NEWSPAPER_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 export const PAPER_SOURCES = Object.freeze({
@@ -137,14 +140,17 @@ export async function fetchCurrentNewspaperPublication({ fetchImpl = fetch, now 
   for (const [index,url] of newspaperPublicationUrls().entries()) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
+    const finish=beginProviderAttempt({moduleId:'newspaper',providerId:'publication-'+index});
     try {
       const response = await fetchImpl(url, { cache: 'no-store', redirect: 'error', signal: controller.signal });
+      if(!response.ok)finish(httpReceipt(response.status));
       const edition = { ...normalizeNewspaperEdition(await readPublishedSnapshot(response), now), publicationUrl:url };
+      finish({outcome:'success',usable:true,producerTimestamp:edition.lastUpdated,metrics:{httpStatus:response.status}});
       if (!coverMissing) return edition;
       accepted = fillMissingPublishers(accepted, edition, index ? 'alternate-publisher' : null);
       if (missingPaperSources(accepted).length === 0) return accepted;
       onPartial?.(accepted);
-    } catch (error) { lastError = error; } finally { clearTimeout(timer); }
+    } catch (error) { finish(controller.signal.aborted?{outcome:'failed',usable:false,reasonCodes:['FEED-10']}:exceptionReceipt(error));lastError = error; } finally { clearTimeout(timer); }
   }
   if (accepted) return accepted;
   throw lastError || new Error('No verified newspaper publication.');
@@ -188,6 +194,18 @@ function retainedNewspaper(previous, now) {
   return retained;
 }
 
+// Aggregate actual publisher coverage, not synthetic envelope metadata.
+export function newspaperEditionReceipt(edition){
+ const rows=Object.keys(PAPER_SOURCES).map(id=>edition?.sourceStatus?.[id]);
+ const available=rows.filter(row=>row?.count>0),fallback=available.some(row=>['sections','alternate-publisher'].includes(row.route)),retained=available.some(row=>row.route==='retained');
+ const clocks=available.map(row=>newspaperTimestamp(row.acquiredAt));
+ const producerTimestamp=clocks.length&&clocks.every(t=>t>0)?Math.min(...clocks):null;
+ const coverage=available.length===rows.length?'full':available.length?'partial':'none';
+ const reasons=coverage==='none'?['DATA-01']:coverage==='partial'?['DATA-06']:[];
+ if(retained)reasons.push('REC-06');if(fallback)reasons.push('REC-05');
+ return {outcome:coverage==='none'?'failed':coverage==='partial'||fallback||retained?'partial':'success',usable:available.length>0,coverage,producerTimestamp,delivery:retained?'retained':fallback?'fallback':available.length?'primary':'unknown',reasonCodes:reasons,metrics:{expectedCount:rows.length,successfulCount:available.length,failedCount:rows.length-available.length,outputCount:available.reduce((n,row)=>n+row.count,0)}};
+}
+
 export async function loadCurrentNewspaper({
   fetchPublication = options => fetchCurrentNewspaperPublication({ coverMissing:true, ...options }),
   fetchSections = fetchCurrentSectionsPaper,
@@ -195,6 +213,7 @@ export async function loadCurrentNewspaper({
   onPartial,
   now = Date.now(),
 } = {}) {
+  const finish=beginOperation({moduleId:'newspaper',operation:'edition-output',stage:'acquisition'});
   let edition = null;
   try { edition = await fetchPublication({ onPartial }); } catch { /* Try the existing Sections path below. */ }
   if (missingPaperSources(edition).length) {
@@ -204,6 +223,13 @@ export async function loadCurrentNewspaper({
   if (missingPaperSources(edition).length && previous) {
     edition = fillMissingPublishers(edition,retainedNewspaper(previous,now),'retained');
   }
+  const rows=Object.keys(PAPER_SOURCES).map(id=>({id,status:edition?.sourceStatus?.[id]}));
+  for(const {id,status} of rows){
+    const publisher=beginOperation({moduleId:'newspaper',operation:'publisher-output',scopeId:id,stage:'render',traceId:finish.traceId,runId:finish.runId,parentSpanId:finish.spanId});
+    const usable=!!status?.count,retained=status?.route==='retained',fallback=['sections','alternate-publisher'].includes(status?.route);
+    publisher({outcome:usable?(retained||fallback?'partial':'success'):'failed',usable,producerTimestamp:status?.latestPublishedAt,delivery:retained?'retained':fallback?'fallback':usable?'primary':'unknown',reasonCodes:usable?(retained?['REC-06']:fallback?['REC-07']:[]):['DATA-01'],metrics:{outputCount:status?.count||0}});
+  }
+  finish(newspaperEditionReceipt(edition));
   if (!edition) throw new Error('No verified recent headlines from the configured publishers.');
-  return edition;
+  return linkResult(edition,finish);
 }
