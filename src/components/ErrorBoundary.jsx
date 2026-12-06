@@ -1,4 +1,6 @@
 import React from 'react';
+import { recordOperation } from '../data/diagnosticsStore.js';
+import { newId } from '../data/observability/contracts.js';
 import { recoverOutdatedAppBuild, RouteChunkLoadError } from '../runtime/routeChunkRecovery.js';
 
 function areArraysDifferent(a = [], b = []) {
@@ -28,6 +30,9 @@ export default class ErrorBoundary extends React.Component {
     const label = this.props.label || 'unknown';
 
     this.setState({ errorInfo });
+    const spanId=newId('render-error');
+    // Do not persist stack traces or labels that may contain private content.
+    recordOperation({moduleId:'application',operation:'error-boundary',stage:'render',traceId:spanId,runId:spanId,spanId,outcome:'failed',usable:false,reasonCodes:[error instanceof RouteChunkLoadError?'APP-04':'APP-02']});
 
     console.error('[ErrorBoundary]', {
       label,

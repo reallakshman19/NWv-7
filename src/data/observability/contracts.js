@@ -15,7 +15,7 @@ export const timestamp = value => {
 export const normalizeOutcome = value => OUTCOMES.includes(value) ? value : 'unknown';
 export const normalizeStage = value => STAGES.includes(value) ? value : 'diagnostics';
 const safeHash = value => typeof value === 'string' && /^[a-f0-9]{8,128}$/i.test(value) ? value.toLowerCase() : null;
-const metricsAllowed = ['inputCount','outputCount','rejectedCount','duplicateCount','expectedCount','checkedCount','durationMs','httpStatus','droppedCount','ageMs','bytes','attemptCount','warningCount'];
+const metricsAllowed = ['inputCount','outputCount','rejectedCount','duplicateCount','expectedCount','checkedCount','durationMs','httpStatus','droppedCount','ageMs','bytes','attemptCount','warningCount','firstDroppedSequence','lastDroppedSequence'];
 function safeMetrics(metrics) {
   const result = {};
   for (const key of metricsAllowed) {

@@ -1,4 +1,6 @@
-import { recordDiagnostic } from './diagnosticsStore.js';
+import { recordDiagnostic, recordOperation } from './diagnosticsStore.js';
+import { envelopeReceipt } from './observability/envelopeReceipt.js';
+import { newId } from './observability/contracts.js';
 
 // A10 operator-only receipts: never store story bodies, credentials or Planner data.
 export const PAGE_PROVENANCE_EVENT = 'a10.page_result';
@@ -42,6 +44,8 @@ export function publishPageProvenance(page, envelope, extra = {}) {
   if (latestFingerprint.get(page) === fingerprint) return null;
   latestFingerprint.set(page, fingerprint);
   const attemptId = 'a10-' + page + '-' + (++sequence);
+  const spanId=newId('projection');
+  recordOperation({moduleId:page,operation:'page-projection',stage:'render',traceId:spanId,runId:spanId,spanId,...envelopeReceipt(envelope)});
   return recordDiagnostic({
     datasetId: page,
     event: PAGE_PROVENANCE_EVENT,

@@ -27,7 +27,7 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   s.lastOutcome=receipt.outcome;s.reasonCodes=receipt.reasonCodes||[];
   const confirmedRetirement=s.reasonCodes.includes('FEED-05');
   if(confirmedRetirement)s.retired=true;
-  if(receipt.usable!==null)s.usable=receipt.usable;
+  if(typeof receipt.usable==='boolean')s.usable=receipt.usable;
   if(receipt.coverage!=='unknown')s.coverage=receipt.coverage;
   if(receipt.delivery!=='unknown')s.delivery=receipt.delivery;
   const producer=timestamp(receipt.producerTimestamp);

@@ -1,4 +1,6 @@
-import { recordDiagnostic } from './diagnosticsStore.js';
+import { recordDiagnostic, recordOperation } from './diagnosticsStore.js';
+import { envelopeReceipt } from './observability/envelopeReceipt.js';
+import { newId } from './observability/contracts.js';
 
 export const UP_AHEAD_DIRECT_PAGE_EVENT = 'upAheadDataset.direct_page_load';
 const EDGE_EVENT = 'upAheadDataset.api_edge_diagnostics';
@@ -23,6 +25,8 @@ function compactEdge(details) {
 /** Tie every direct-page receipt to only its own API attempt, never to an older event. */
 export function publishDirectUpAheadEnvelope(envelope, { requestedPagePolicy = 'unknown' } = {}) {
   const attemptId = 'up-ahead-page-' + (++nextDirectAttempt);
+  const spanId=newId('direct');
+  recordOperation({moduleId:'upAhead',operation:'direct-page-acquisition',stage:'acquisition',traceId:spanId,runId:spanId,spanId,...envelopeReceipt(envelope)});
   const edge = (envelope?.diagnostics || []).findLast(
     item => item?.event === EDGE_EVENT && item?.details,
   );

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getDatasetLoader } from '../datasets/index.js';
-import { recordDiagnostic } from '../diagnosticsStore.js';
+import { recordDiagnostic, beginOperation } from '../diagnosticsStore.js';
+import { envelopeReceipt } from '../observability/envelopeReceipt.js';
 import { useMountedRef } from '../../hooks/useMountedRef.js';
 import { getFetchMode, isLiveMode } from '../../utils/fetchMode.js';
 import {
@@ -134,16 +135,22 @@ function startLoaderRequest(context) {
   // Forced refresh supersedes the cache and pending acquisition for this key.
   envelopeCache.delete(context.cacheKey);
   cacheMetadata.delete(context.cacheKey);
-  const promise = Promise.resolve(context.loader.load(context.normalizedOptions))
+  const finish = beginOperation({moduleId:context.datasetId,operation:'dataset-load',stage:'acquisition'});
+  let loaded;
+  try { loaded = context.loader.load(context.normalizedOptions); }
+  catch (error) { finish({outcome:'failed',reasonCodes:['PROC-01']}); if(requestOwners.get(context.cacheKey)===owner)requestOwners.delete(context.cacheKey); throw error; }
+  const promise = Promise.resolve(loaded)
     .then(env => {
       const servedFrom = context.bypassCache ? 'loader-force' : 'loader';
       const decorated = decorateFromContext(env, context, servedFrom);
       if (requestOwners.get(context.cacheKey) === owner) {
         cacheEnvelope(context.cacheKey, context.datasetId, decorated, context.normalizedOptions);
         recordDatasetLoaded(context.datasetId, decorated);
-      }
+        finish(envelopeReceipt(decorated,{servedFrom}));
+      } else finish({outcome:'superseded',reasonCodes:['APP-10']});
       return decorated;
     })
+    .catch(error=>{finish({outcome:requestOwners.get(context.cacheKey)===owner?'failed':'superseded',reasonCodes:[requestOwners.get(context.cacheKey)===owner?'FEED-09':'APP-10']});throw error;})
     .finally(() => {
       if (inFlight.get(context.cacheKey) === promise) inFlight.delete(context.cacheKey);
       if (requestOwners.get(context.cacheKey) === owner) requestOwners.delete(context.cacheKey);
@@ -172,10 +179,17 @@ export async function loadDataset(datasetId, options = {}) {
   if (!context.loader?.load) throw new Error(`Unknown dataset: ${datasetId}`);
 
   const cached = readCachedEnvelope(context);
-  if (cached) return cached;
-
+  if (cached) {
+    const finish=beginOperation({moduleId:datasetId,operation:'cache-read',stage:'storage'});
+    finish({...envelopeReceipt(cached,{servedFrom:'memory-cache'}),delivery:'cache'});
+    return cached;
+  }
   const pending = readInFlightEnvelope(context);
-  return pending || startLoaderRequest(context);
+  if(pending){
+    const finish=beginOperation({moduleId:datasetId,operation:'join-acquisition',stage:'acquisition'});
+    return pending.then(env=>{finish({outcome:'skipped',reasonCodes:['APP-10'],payloadHash:env?.payloadHash});return env;},error=>{finish({outcome:'failed',reasonCodes:['FEED-09']});throw error;});
+  }
+  return startLoaderRequest(context);
 }
 
 export function useDataset(datasetId, options = {}) {

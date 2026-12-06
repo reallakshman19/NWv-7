@@ -20,8 +20,8 @@ function getDispatch(){
   dispatch=createDispatch({
     createWorker:()=>new Worker(new URL('./worker.js',import.meta.url),{type:'module'}),
     onStatus:s=>{lastStatus=s;},
-    gapFactory:({count})=>makeReceipt({moduleId:'diagnostics',operation:'journal-delivery',stage:'diagnostics',
-      outcome:'partial',reasonCodes:['OBS-04','OBS-05'],metrics:{droppedCount:count}}),
+    gapFactory:({count,firstSequence,lastSequence})=>makeReceipt({moduleId:'diagnostics',operation:'journal-delivery',stage:'diagnostics',
+      outcome:'partial',reasonCodes:['OBS-04','OBS-05'],metrics:{droppedCount:count,firstDroppedSequence:firstSequence,lastDroppedSequence:lastSequence}}),
   });
   return dispatch;
 }

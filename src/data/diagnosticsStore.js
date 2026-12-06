@@ -1,20 +1,31 @@
+import {makeReceipt,submitReceipt,captureMode} from './observability/runtime.js';
+import {newId} from './observability/contracts.js';
+
 const MAX_DIAGNOSTICS = 500;
-
-let diagnostics = [];
-const listeners = new Set();
-
+const ring = new Array(MAX_DIAGNOSTICS);
+let offset=0,count=0;
+const listeners=new Set(),batchedListeners=new Set();
+let notificationPending=false;
 function emit() {
-  const snapshot = diagnostics.slice();
-
-  listeners.forEach(listener => {
-    try {
-      listener(snapshot);
-    } catch (error) {
-      console.warn('[diagnosticsStore] listener failed', error);
-    }
-  });
+  // Keep the legacy synchronous subscription contract; avoid copying when
+  // nobody is listening. New UI uses bounded batched notifications.
+  if(listeners.size) {
+    const snapshot=listDiagnostics();
+    for(const listener of listeners){try{listener(snapshot);}catch{/* advisory */}}
+  }
+  if(batchedListeners.size&&!notificationPending){
+    notificationPending=true;
+    setTimeout(()=>{notificationPending=false;if(!batchedListeners.size)return;
+      const snapshot=listDiagnostics();
+      for(const listener of batchedListeners){try{listener(snapshot);}catch{/* advisory */}}
+    },250);
+  }
 }
-
+function push(event){
+  ring[(offset+count)%MAX_DIAGNOSTICS]=event;
+  if(count<MAX_DIAGNOSTICS)count++;else offset=(offset+1)%MAX_DIAGNOSTICS;
+  emit();
+}
 export function recordDiagnostic(event = {}) {
   const normalized = {
     id: event.id || `${Date.now()}-${Math.random().toString(16).slice(2)}`,
@@ -25,31 +36,39 @@ export function recordDiagnostic(event = {}) {
     message: event.message || '',
     details: event.details || null,
   };
-
-  diagnostics = [...diagnostics, normalized].slice(-MAX_DIAGNOSTICS);
-  emit();
-
+  push(normalized);
   return normalized;
 }
-
-export function listDiagnostics() {
-  return diagnostics.slice();
+export function listDiagnostics(){return Array.from({length:count},(_,i)=>ring[(offset+i)%MAX_DIAGNOSTICS]);}
+export function clearDiagnostics(){ring.fill(undefined);offset=0;count=0;emit();}
+export function subscribeDiagnostics(listener,{batched=false}={}){
+  if(typeof listener!=='function')return()=>{};
+  const target=batched?batchedListeners:listeners;target.add(listener);return()=>target.delete(listener);
 }
+export function __getMaxDiagnosticsForTest(){return MAX_DIAGNOSTICS;}
 
-export function clearDiagnostics() {
-  diagnostics = [];
-  emit();
+// Canonical production receipts use the same public diagnostic service,
+// without pushing high-volume trace events through legacy React subscribers.
+export function recordOperation(raw){
+  try {
+    if(captureMode(raw.moduleId)==='off')return null;
+    const event=makeReceipt(raw);submitReceipt(event);return event;
+  } catch {return null;}
 }
-
-export function subscribeDiagnostics(listener) {
-  if (typeof listener !== 'function') {
-    return () => {};
-  }
-
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-export function __getMaxDiagnosticsForTest() {
-  return MAX_DIAGNOSTICS;
+export function beginOperation(raw){
+  try{
+    if(captureMode(raw.moduleId)==='off')return()=>null;
+    const spanId=newId('span'),traceId=raw.traceId||spanId,runId=raw.runId||traceId;
+    const startedAt=Date.now(),startPerf=globalThis.performance?.now?.()??null;
+    const base={...raw,spanId,traceId,runId,startedAt};
+    recordOperation({...base,outcome:'started'});
+    let closed=false;
+    const finish=(result={})=>{
+      if(closed)return null;closed=true;
+      const durationMs=startPerf===null?Date.now()-startedAt:globalThis.performance.now()-startPerf;
+      return recordOperation({...base,...result,spanId,traceId,runId,startedAt,durationMs});
+    };
+    finish.traceId=traceId;finish.runId=runId;finish.spanId=spanId;
+    return finish;
+  }catch{return()=>null;}
 }
