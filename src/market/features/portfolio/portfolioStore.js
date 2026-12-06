@@ -98,7 +98,8 @@ class PortfolioStore {
 
   init() {
     this.state = this.loadFromStorage();
-    this.pendingRecovery = null;
+    this.pendingRecovery = new Map();
+    this.recoverySequence = 0;
     this.cachedSnapshot = Object.freeze({ ...this.state });
 
     // Listen to cross-tab storage changes
@@ -125,7 +126,7 @@ class PortfolioStore {
   }
 
   loadFromStorage() {
-    if (typeof window === 'undefined' || !window.localStorage) {
+    if (typeof window === 'undefined') {
       return createDefaultPortfolioState();
     }
 
@@ -174,14 +175,18 @@ class PortfolioStore {
   }
 
   preserveConflict(state) {
-    this.pendingRecovery=state;
-    try{return retainMarketConflict(window.localStorage,PORTFOLIO_STORAGE_KEY,state);}catch{return null;}
+    const raw=JSON.stringify(state);
+    let key=null;
+    try{key=retainMarketConflict(window.localStorage,PORTFOLIO_STORAGE_KEY,raw);}catch{/* storage denied */}
+    // Keep only undurable proposals in session memory, each with independent identity.
+    if(!key)this.pendingRecovery.set('session-'+(++this.recoverySequence),raw);
+    return key;
   }
 
   recoveryRecords(){
     let stored=[];
     try{if(typeof window!=='undefined')stored=listMarketConflicts(window.localStorage,PORTFOLIO_STORAGE_KEY);}catch{/* session recovery is still available */}
-    return [...stored,...(this.pendingRecovery?[{key:'session',raw:JSON.stringify(this.pendingRecovery)}]:[])];
+    return [...stored,...Array.from(this.pendingRecovery,([key,raw])=>({key,raw}))];
   }
 
   saveToStorage(stateToSave, expectedRaw=undefined) {
