@@ -15,3 +15,13 @@ describe('Breaking News health ownership',()=>{
   expect(getProjection(states,now+2).pages.main.issues.some(row=>row.moduleId==='breaking'&&row.severity==='critical')).toBe(true);
  });
 });
+
+it('transport loss and recovery on the same producer epoch do not erase producer state',()=>{
+ const states=new Map();
+ applyReceipt(states,receipt(1,{outcome:'empty',usable:true,coverage:'full',delivery:'primary',producerTimestamp:now,sourceObservedAt:now}));
+ applyReceipt(states,receipt(2,{operation:'snapshot-delivery',outcome:'failed',usable:false,reasonCodes:['FEED-01']}));
+ expect(getProjection(states,now+2).modules.breaking.severity).toBe('critical');
+ applyReceipt(states,receipt(3,{operation:'snapshot-delivery',outcome:'success',usable:true,coverage:'full',delivery:'primary'}));
+ expect(getProjection(states,now+3).modules.breaking.severity).toBe('healthy');
+ expect(getProjection(states,now+4*3600000).modules.breaking.severity).toBe('critical');
+});

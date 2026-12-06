@@ -171,12 +171,15 @@ export function breakingDelivery(snapshot, now = Date.now()) {
   const items = selectFreshBreakingItems(snapshot, now);
   if (!isSupportedBreakingSnapshot(snapshot)) return { items, state: 'unavailable', producerTimestamp: null };
   const scan = snapshot.scan || {};
-  const stamp = breakingTimestamp(scan.lastSuccessfulAt || snapshot.fetchedAt);
-  const age = stamp > 0 && stamp <= now ? now - stamp : Infinity;
-  let state = age >= 3 * 3600000 ? 'expired' : age >= 30 * 60000 ? 'overdue' :
-    scan.status === 'failed' ? 'failed' : scan.status === 'partial' ? 'partial' :
-    scan.status === 'success' ? (items.length ? 'current' : 'healthy-empty') : 'unknown';
-  return {items, state, producerTimestamp: stamp || null, scan, contentHash: snapshot.contentHash};
+  const rawStamp = breakingTimestamp(scan.lastSuccessfulAt ?? snapshot.fetchedAt);
+  const stamp = rawStamp > 0 && rawStamp <= now ? rawStamp : null;
+  const age = stamp === null ? null : now - stamp;
+  const producerAgeState = age === null ? 'unknown' : age >= 3 * 3600000 ? 'expired' : age >= 30 * 60000 ? 'overdue' : 'current';
+  const scanStatus = ['success','partial','failed'].includes(scan.status) ? scan.status : 'unknown';
+  const state = producerAgeState === 'expired' ? 'expired' : producerAgeState === 'overdue' ? 'overdue' :
+    scanStatus === 'failed' ? 'failed' : scanStatus === 'partial' ? 'partial' :
+    scanStatus === 'success' && producerAgeState === 'current' ? (items.length ? 'current' : 'healthy-empty') : 'unknown';
+  return {items,state,scanStatus,producerAgeState,producerTimestamp:stamp,scan,contentHash:snapshot.contentHash};
 }
 export async function loadBreakingDelivery(options = {}) {
   const snapshot = await loadBreakingSnapshot(options);

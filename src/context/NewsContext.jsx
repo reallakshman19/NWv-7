@@ -255,19 +255,41 @@ export function NewsProvider({ children }) {
 
     useEffect(() => {
         let cancelled = false;
+        let lastProducerAttempt = null;
         const BREAKING_POLL_MS = 4 * 60 * 1000;
 
         const pullBreaking = async () => {
-            const finish = beginOperation({moduleId:'breaking',operation:'snapshot-acquisition',stage:'acquisition'});
+            const finish = beginOperation({moduleId:'breaking',operation:'snapshot-delivery',stage:'acquisition'});
             try {
                 const result = await loadBreakingDelivery({ force: true });
                 if (cancelled) { finish({outcome:'cancelled'}); return; }
                 const now = Date.now();
                 const fallback = deriveClientBreaking(newsDataRef.current, now);
                 const normal = ['current','healthy-empty'].includes(result.state);
-                const usable = normal || result.items.length > 0 || fallback.length > 0;
-                const reasonCodes = ({expired:['FRESH-02','FRESH-07'],overdue:['FRESH-04'],unavailable:[result.failure==='schema'||result.failure==='parse'?'DATA-03':'FEED-01'],failed:['FEED-02'],partial:['DATA-06'],unknown:['FEED-14'],'healthy-empty':['DATA-14']})[result.state] || [];
-                finish({outcome:normal?(result.items.length?'success':'empty'):usable?'partial':'failed',usable,coverage:normal?'full':'partial',delivery:normal?'primary':fallback.length?'fallback':result.items.length?'retained':'unknown',producerTimestamp:result.producerTimestamp,sourceObservedAt:result.scan?.attemptedAt,nextExpectedAt:result.scan?.attemptedAt ? result.scan.attemptedAt+15*60000 : null,payloadHash:result.contentHash,reasonCodes,metrics:{outputCount:result.items.length,successfulCount:result.scan?.successfulFeeds,expectedCount:result.scan?.expectedFeeds}});
+                const available = result.state !== 'unavailable';
+                const usable = result.items.length > 0 || fallback.length > 0;
+                // Transport failure is independent of producer heartbeat identity.
+                finish(available
+                    ? {outcome:'success',usable:true,coverage:'full',delivery:'primary'}
+                    : {outcome:usable?'partial':'failed',usable,coverage:'unknown',
+                       delivery:result.items.length?'retained':fallback.length?'fallback':'unknown',
+                       reasonCodes:[result.failure==='schema'||result.failure==='parse'?'DATA-03':'FEED-01']});
+                if (available) {
+                    const attempt = breakingTimestamp(result.scan?.attemptedAt);
+                    const identity = attempt > 0 && attempt <= now ? attempt : result.producerTimestamp || result.contentHash || 'legacy';
+                    if (identity !== lastProducerAttempt) {
+                        lastProducerAttempt = identity;
+                        const producer = beginOperation({moduleId:'breaking',operation:'snapshot-acquisition',stage:'acquisition'});
+                        const reasonCodes = ({expired:['FRESH-02','FRESH-07'],overdue:['FRESH-04'],failed:['FEED-02'],partial:['DATA-06'],unknown:['FEED-14'],'healthy-empty':['DATA-14']})[result.state] || [];
+                        if(result.scanStatus==='failed'&&!reasonCodes.includes('FEED-02'))reasonCodes.push('FEED-02');
+                        producer({outcome:normal?(result.items.length?'success':'empty'):result.state==='unknown'?'unknown':usable?'partial':'failed',
+                            usable:normal||usable?true:result.state==='unknown'?null:false,
+                            coverage:normal?'full':'partial',delivery:normal?'primary':fallback.length?'fallback':result.items.length?'retained':'unknown',
+                            producerTimestamp:result.producerTimestamp,sourceObservedAt:attempt>0&&attempt<=now?attempt:null,
+                            nextExpectedAt:attempt>0&&attempt<=now?attempt+15*60000:null,payloadHash:result.contentHash,reasonCodes,
+                            metrics:{outputCount:result.items.length,successfulCount:result.scan?.successfulFeeds,expectedCount:result.scan?.expectedFeeds}});
+                    }
+                }
                 if (JSON.stringify(snapshotBreakingRef.current) !== JSON.stringify(result.items)) {
                     snapshotBreakingRef.current = result.items;
                     setSnapshotBreaking(result.items);
