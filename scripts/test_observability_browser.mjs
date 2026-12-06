@@ -59,9 +59,29 @@ try{
   checks.push(check(critical.rows.length>0,'critical receipt survives ordinary-event overflow'));
   const gap=await request('search',{dimension:'operation',value:'journal-delivery'});
   checks.push(check(gap.rows.length>0,'explicit persisted loss declaration'));
+  const {scopeRoster}=await import('/src/data/observability/scopeRoster.js');
+  const owner={},slot='custom-topic-browser-retirement';
+  scopeRoster.update('following',[slot],owner);
+  const topicReceipt=(trace,startedAt)=>R.makeReceipt({moduleId:'following',operation:'topic-lookup',scopeId:slot,traceId:trace,spanId:trace,startedAt,outcome:'failed',usable:false,reasonCodes:['FEED-09']});
+  const firstTopic=topicReceipt('retirement-before',Date.now());
+  R.submitReceipt(firstTopic);R.flushReceipts();await drain();
+  async function waitProjection(predicate,label){
+   for(let i=0;i<60;i++){if(predicate(R.getHealthProjection()))return;R.refreshHealthProjection();await sleep(250);}
+   throw Error(label);
+  }
+  await waitProjection(p=>p?.operations?.some(row=>row.scopeId===slot),'Topic observation never reached live projection');
+  scopeRoster.update('following',[],owner);
+  await waitProjection(p=>!p?.operations?.some(row=>row.scopeId===slot)&&p?.scopeRetirement?.recent?.some(row=>row.scopeId===slot),'Removed scope was not reclaimed');
+  const late=topicReceipt('retirement-late',firstTopic.observedAt);
+  R.submitReceipt(late);R.flushReceipts();await drain();
+  const scopeHistory=await request('search',{dimension:'scope',value:'following|'+slot});
+  const traces=scopeHistory.rows.flatMap(row=>row.segment.events.filter(e=>e.scopeId===slot).map(e=>e.traceId));
+  checks.push(check(traces.includes('retirement-before')&&traces.includes('retirement-late'),'Retired and delayed receipts remain searchable by exact scope'));
+  checks.push(check(!R.getHealthProjection()?.operations?.some(row=>row.scopeId===slot),'Delayed receipt does not recreate retired registry state'));
+  scopeRoster.release('following',owner);
   R.closeObservability();return {checks,restored:restored.recovery.restored,dbVersion:3,stress:{timing,samples,afterBurst}};
  });
- assert.equal(report.checks.length,13);
+ assert.equal(report.checks.length,15);
  // Two real tabs, separate workers, one browser-origin IndexedDB. Foreign
  // persisted observations are searchable but cannot invent live tab health.
  const second=await context.newPage();await second.goto(base+'/obs-browser-test');

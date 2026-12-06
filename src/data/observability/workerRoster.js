@@ -18,7 +18,8 @@ export function createWorkerRoster(clock=Date.now){
    const at=row.state.lastResultStartedAt??row.state.lastResultAt??row.state.lastAttemptAt??0;
    if(allows(row,at))continue;
    const {state,policy,...identity}=row;
-   const snapshot={...identity,...projectLifecycle(state,row.moduleId,clock(),policy),activity:false,retiredAt:clock(),historical:true};
+   const now=clock();
+   const snapshot={...identity,...projectLifecycle(state,row.moduleId,now,policy),activity:false,retiredAt:now,historical:true};
    preview.delete(key);preview.set(key,snapshot);
    if(preview.size>RETIRED_PREVIEW_LIMIT)preview.delete(preview.keys().next().value);
    states.delete(key);removed++;retiredCount++;
