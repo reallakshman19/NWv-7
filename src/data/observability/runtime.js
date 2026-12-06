@@ -8,15 +8,23 @@ let seq=0,dispatch=null,mode='summary',lastStatus=null,projection=null;
 const projectionListeners=new Set();
 const buildSha=import.meta.env?.VITE_BUILD_SHA||null;
 const moduleModes=new Map();
+const FULL_TRACE_MS=30*60000;
 const activity=createActivityCoordinator();
 let detachActivity=null,unsubscribeActivity=null;
 export function beginProductionActivity(id,stage){try{return activity.begin(id,stage);}catch{return()=>{};}}
 export const getWorkloadStatus=()=>activity.snapshot();
 export function setCaptureMode(value,moduleId=null){
   const next=['off','summary','detailed','full'].includes(value)?value:'summary';
-  if(moduleId)moduleModes.set(moduleId,next);else mode=next;
+  if(moduleId)moduleModes.set(moduleId,{mode:next,expiresAt:next==='full'?Date.now()+FULL_TRACE_MS:null});else {mode=next;globalFullUntil=next==='full'?Date.now()+FULL_TRACE_MS:null;}
 }
-export const captureMode = moduleId => mode==='off'?'off':moduleModes.get(moduleId)||mode;
+let globalFullUntil=null;
+export function captureMode(moduleId){
+ if(mode==='off')return 'off';
+ if(mode==='full'&&Date.now()>=globalFullUntil){mode='summary';globalFullUntil=null;}
+ const override=moduleModes.get(moduleId);
+ if(override?.expiresAt&&Date.now()>=override.expiresAt){moduleModes.delete(moduleId);return mode;}
+ return override?.mode||mode;
+}
 export function makeReceipt(raw) {
   return normalizeReceipt(raw,{sessionId,sequence:++seq,eventId:sessionId+'-'+seq,observedAt:Date.now(),buildSha});
 }

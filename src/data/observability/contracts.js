@@ -1,3 +1,4 @@
+import {normalizeDetail} from './detailContract.js';
 // Canonical, bounded receipts. Only explicit public module/provider identifiers and
 // numeric metrics enter persistent history. Never include URL/query/body/error text.
 export const SCHEMA_VERSION = 1;
@@ -60,6 +61,7 @@ export function normalizeReceipt(raw = {}, identity = {}) {
     coverage: ['full','partial','none','unknown'].includes(raw.coverage) ? raw.coverage : 'unknown',
     delivery: ['primary','fallback','retained','cache','unknown'].includes(raw.delivery) ? raw.delivery : 'unknown',
     metrics: safeMetrics(raw.metrics),
+    ...(raw.detail?{detail:normalizeDetail(raw.detail)}:{}),
   };
 }
 export function newId(prefix = 'id') {

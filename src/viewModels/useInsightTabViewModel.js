@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDataset } from '../data/orchestrator/useDataset.js';
 import { useMountedRef } from '../hooks/useMountedRef.js';
-import { runInsightPipeline, DEFAULT_CONFIG } from '../insight/src/index.ts';
+import { DEFAULT_CONFIG } from '../insight/src/index.ts';
+import {runInsightPipeline} from '../adapters/insightObservedPipeline.js';
 import {
   INSIGHT_OUTPUT_CONTRACT_VERSION,
   repairInsightResult,

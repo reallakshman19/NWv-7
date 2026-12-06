@@ -7,7 +7,7 @@ const acceptedModules=new Set(MODULE_IDS);
 // successful secondary widget cannot close an acquisition failure.
 export function operationKey(e){return [e.moduleId,e.operation,e.scopeId,e.providerId||'-'].join('|');}
 export function applyReceipt(states,receipt){
-  if(!acceptedModules.has(receipt.moduleId)||receipt.operation==='join-acquisition'||receipt.operation==='cache-read')return;
+  if(!acceptedModules.has(receipt.moduleId)||['join-acquisition','cache-read','audit-detail','audit-detail-limit'].includes(receipt.operation))return;
   const key=operationKey(receipt);
   if(!states.has(key)&&states.size>=MAX_OPERATIONS)return;
   const old=states.get(key);
