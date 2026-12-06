@@ -160,9 +160,9 @@ test('WP00-016 limits and saved fund identity',()=>{
   assert.equal(capped.rejected.length,8);
 });
 test('WP00-017 protect historical storage keys and no writes',()=>{
-  assert.equal(MARKET_LEGACY_STORAGE_KEYS.watchlist,'nw7.india-watchlist.v1');
-  assert.equal(MARKET_LEGACY_STORAGE_KEYS.funds,'nw7.market-saved-funds.v1');
-  assert.equal(MARKET_R21_STORAGE_KEYS.portfolio,'nw7.market-portfolio.v1');
+  assert.equal(MARKET_LEGACY_STORAGE_KEYS.watchlist,'newsapp.india-watchlist.v1');
+  assert.equal(MARKET_LEGACY_STORAGE_KEYS.funds,'newsapp.market-saved-funds.v1');
+  assert.equal(MARKET_R21_STORAGE_KEYS.portfolio,'newsapp.market-portfolio.v1');
   assert.equal(MARKET_STORAGE_RULES.noPublicQuoteCache,true);
   assert.equal(MARKET_STORAGE_RULES.noAutomaticDestructiveMigration,true);
 });

@@ -70,7 +70,7 @@ try{
   await page.clock.fastForward(16*min);
   await page.getByText(newTitle,{exact:true}).waitFor({timeout:60000});
   await page.getByText('Civic update',{exact:true}).waitFor();
-  const recorded=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('nw7.following.notice.v1')||'{}').seen?.filter(row=>row.civicRevision).length||0);
+  const recorded=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('newsapp.following.notice.v1')||'{}').seen?.filter(row=>row.civicRevision).length||0);
   assert.equal(await recorded(),1);
   assert.equal(await page.getByText(oldTitle,{exact:true}).count(),1);
   await page.getByRole('checkbox',{name:'Unread only'}).check();

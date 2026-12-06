@@ -315,7 +315,7 @@ test('WP04-S10 Static export audit of index.js and shared file isolation', () =>
   assert.ok(indexContent.includes('replayPortfolio'));
   assert.ok(indexContent.includes('computePortfolioXirr'));
 
-  assert.equal(PORTFOLIO_STORAGE_KEY, 'nw7.market-portfolio.v1');
+  assert.equal(PORTFOLIO_STORAGE_KEY, 'newsapp.market-portfolio.v1');
 
   // Git diff against 2510cac78e4ec177efaaedfb8de2ac3504415813
   const changedFiles = execFileSync('git', ['diff', '--name-only', 'origin/main...HEAD'], {

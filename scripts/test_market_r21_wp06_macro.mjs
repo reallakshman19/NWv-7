@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-06 Currency and Macro Test Suite
+ * NewsnWeather Market Desk R2.1 - WP-06 Currency and Macro Test Suite
  * Tests WP06-T01 through WP06-T22 for mathematical precision, two-tier freshness,
  * Frankfurter v2 flat array history, World Bank WDI indicators, component-level isolation,
  * and exact storage schema preservation.
@@ -440,8 +440,8 @@ test('WP06-T20 a pre-clear lookup cannot overwrite an observation fetched after 
 
 // WP06-T21: Exact Storage Schema Preservation
 test('WP06-T21 exact storage schema preservation: payload and checkedAt fields', () => {
-  assert.equal(OMR_INR_STORAGE_KEY, 'nw7.omr-inr.frankfurter.v1');
-  assert.equal(USD_INR_STORAGE_KEY, 'nw7.usd-inr.frankfurter.v1');
+  assert.equal(OMR_INR_STORAGE_KEY, 'newsapp.omr-inr.frankfurter.v1');
+  assert.equal(USD_INR_STORAGE_KEY, 'newsapp.usd-inr.frankfurter.v1');
 
   // Verify write schema structure
   const samplePayload = { base: 'OMR', quote: 'INR', rate: 218.50, date: '2026-11-20' };

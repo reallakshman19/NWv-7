@@ -54,7 +54,7 @@ describe('Planner agenda export certification', () => {
       now: Date.parse('2026-01-01T00:00:00Z'),
     });
 
-    expect(agenda.title).toBe('NWv7 Planner Agenda');
+    expect(agenda.title).toBe('NewsnWeather Planner Agenda');
     expect(agenda.totalCount).toBe(3);
     expect(agenda.filteredCount).toBe(2);
     expect(agenda.groupCount).toBe(2);
@@ -67,7 +67,7 @@ describe('Planner agenda export certification', () => {
     const agenda = getPlannerAgendaExport({ viewModel, now: Date.parse('2026-01-01T00:00:00Z') });
     const text = buildPlannerAgendaText(agenda);
 
-    expect(text).toContain('NWv7 Planner Agenda');
+    expect(text).toContain('NewsnWeather Planner Agenda');
     expect(text).toContain('Concert');
     expect(text).toContain('Movie');
     expect(text).toContain('https://example.com/concert');
@@ -81,8 +81,8 @@ describe('Planner agenda export certification', () => {
   });
 
   it('creates predictable export filename', () => {
-    expect(makePlannerAgendaFilename('txt')).toBe('nwv7_planner_agenda.txt');
-    expect(makePlannerAgendaFilename('.json')).toBe('nwv7_planner_agenda.json');
+    expect(makePlannerAgendaFilename('txt')).toBe('newsnweather_planner_agenda.txt');
+    expect(makePlannerAgendaFilename('.json')).toBe('newsnweather_planner_agenda.json');
   });
 
   it('handles empty agenda safely', () => {

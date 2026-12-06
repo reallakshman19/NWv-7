@@ -341,8 +341,8 @@ test('WP05-S10 Static Export Audit and Path Isolation', () => {
   assert.ok(indexContent.includes('calculateTrailingReturns'));
   assert.ok(indexContent.includes('computeFundSip'));
 
-  assert.equal(SAVED_FUNDS_STORAGE_KEY, 'nw7.market-saved-funds.v1');
-  assert.equal(FUND_HISTORY_STORAGE_KEY, 'nw7.market-fund-history.v1');
+  assert.equal(SAVED_FUNDS_STORAGE_KEY, 'newsapp.market-saved-funds.v1');
+  assert.equal(FUND_HISTORY_STORAGE_KEY, 'newsapp.market-fund-history.v1');
 
   // Verify path isolation against the active main merge base.
   const changedFiles = execFileSync('git', ['diff', '--name-only', 'origin/main...HEAD'], {

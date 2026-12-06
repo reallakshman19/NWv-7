@@ -47,7 +47,7 @@ function fixtureRights(candidateBytes, directory, offset=86400000){
     candidateSha256:hash(candidateBytes),target:'public-web-display',grants};
 }
 function temp(fn){
- const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nw7-rights-test-'));
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'newsapp-rights-test-'));
  try {return fn(dir);} finally{fs.rmSync(dir,{recursive:true,force:true});}
 }
 function sidecars(candidate){

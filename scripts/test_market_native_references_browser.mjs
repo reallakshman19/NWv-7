@@ -19,7 +19,7 @@ try {
   const publicAssets=new Map();
   for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
     const ctx=await browser.newContext({viewport,serviceWorkers:'block'});
-    await ctx.addInitScript(code=>localStorage.setItem('nw7.market-saved-funds.v1',JSON.stringify([code])),code);
+    await ctx.addInitScript(code=>localStorage.setItem('newsapp.market-saved-funds.v1',JSON.stringify([code])),code);
     const fxCalls=[], fundCalls=[];
     let limitFund=false;
     await ctx.route('**/*',async route=>{

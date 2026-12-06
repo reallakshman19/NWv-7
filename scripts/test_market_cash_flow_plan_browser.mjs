@@ -16,7 +16,7 @@ try {
       page.on('pageerror', error => errors.push(error.message));
       await page.clock.setFixedTime(new Date('2026-12-04T09:00:00Z'));
       await page.goto(new URL('#/markets?view=portfolio', base).href, { waitUntil: 'domcontentloaded' });
-      const rawLedger = () => page.evaluate(() => localStorage.getItem('nw7.market-portfolio.v1'));
+      const rawLedger = () => page.evaluate(() => localStorage.getItem('newsapp.market-portfolio.v1'));
       await page.getByRole('button', { name: 'Cash Flow Plan' }).waitFor();
       const originalLedger = await rawLedger();
       assert.ok(originalLedger, 'Portfolio storage established by the existing ledger');
