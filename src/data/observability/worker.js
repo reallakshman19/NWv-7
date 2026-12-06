@@ -8,11 +8,13 @@ import {compactRetentionAnchors} from './retentionPrefix.js';
 import {compactExpiredSessions,splitSessionRuns} from './sessionRetention.js';
 import {createHistoryRequests} from './historyRequests.js';
 import {createWorkerMeasurements} from './workerMeasurements.js';
+import {createCaptureBoundary} from './captureBoundary.js';
+const captureBoundary=createCaptureBoundary();
 const measurements=createWorkerMeasurements();
 let dbPromise=null,lastMaintenance=Date.now(),workload={mode:'startup'},timer=null,timerAt=0,running=false;
 const states=new Map(),queue=[];
 let historyState='pending',priorRows=[],recent=[],continuityOverflow=false,projectionOverflow=0;
-const projection=()=>({...getProjection(states),projectionOverflow,continuity:{state:historyState,overflow:continuityOverflow},historicalIncidents:historicalIncidents(priorRows)});
+const projection=()=>({...getProjection(states),captureRevision:captureBoundary.revision,projectionOverflow,continuity:{state:historyState,overflow:continuityOverflow},historicalIncidents:historicalIncidents(priorRows)});
 async function hydrateContinuity(db){
  if(historyState!=='pending')return;
  try{
@@ -98,6 +100,15 @@ function publishProjection(urgent=false){
 }
 self.onmessage=({data})=>{
  if(data?.type==='workload'){const wasHidden=workload.hidden;workload=data.workload||workload;schedule();if(wasHidden!==workload.hidden){armFreshness();if(!workload.hidden)publishProjection(true);}return;}
+ if(data?.type==='capture-reset'){
+   if(captureBoundary.reset(data.reset)){
+     const id=data.reset.moduleId;
+     for(const [key,row] of states)if(!id||row.moduleId===id)states.delete(key);
+     recent=recent.filter(e=>captureBoundary.accepts(e));
+     publishProjection(true);
+   }
+   return;
+ }
  if(data?.type==='projection'){publishProjection(true);return;}
  if(data?.type==='history-request'){
    if(['metrics-start','metrics-read','metrics-stop'].includes(data.action)){
@@ -119,6 +130,7 @@ self.onmessage=({data})=>{
  const measuredAt=measurements.time();
  try{
    for(const event of data.events){
+     if(!captureBoundary.accepts(event))continue;
      if(applyReceipt(states,event)===false)projectionOverflow++;
      if(historyState==='pending'&&!continuityOverflow){
        if(recent.length>=500){recent=[];continuityOverflow=true;}else recent.push(event);

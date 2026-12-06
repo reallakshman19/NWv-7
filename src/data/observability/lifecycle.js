@@ -106,6 +106,7 @@ export function projectLifecycle(state, moduleId, now, override={}, scheduleExpe
   }
   if(s.incident?.state==='active'||s.retired) {
     const reason=s.reasonCodes[0];
+    if(s.retired)return make(impact==='optional'?'degraded':'major','FEED-05');
     if(s.usable===true&&s.coverage==='full'&&!expired)return make('degraded',reason||(missing?(producer===null?'FRESH-10':'FRESH-09'):stale?'FRESH-07':s.delivery==='fallback'?'REC-07':'REC-08'));
     if(s.usable===true&&s.delivery==='retained'&&!expired)return make('degraded',reason||'REC-06');
     return make(impact==='optional'?'degraded':'major',s.retired?'FEED-05':reason||'FEED-04');

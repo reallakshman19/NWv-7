@@ -9,7 +9,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  unpersisted=0,totalDropped=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0,custodyTimer=null;
  const acceptedAt=new Map();
  const custody=new Map();
- const requests=new Map();let requestSequence=0;
+ const requests=new Map(),projectionResets=new Map();let requestSequence=0;
  function rejectRequests(reason){for(const entry of requests.values()){cancel(entry.timer);entry.reject(Error(reason));}requests.clear();}
  const status=()=>({queued:queue.length,inFlight:inFlight?.events.length||0,dropped,
   workerAvailable:!!worker,failures,unpersisted,totalDropped,persistenceAvailable,workerPending,
@@ -96,6 +96,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
      };
      instance.onerror=()=>{if(worker===instance)failure();};
      instance.onmessageerror=()=>{if(worker===instance)failure();};
+     for(const reset of [...projectionResets.values()].sort((a,b)=>a.revision-b.revision))instance.postMessage({type:'capture-reset',reset});
      return true;
    }catch{failure();return false;}
  }
@@ -136,6 +137,11 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    try{worker?.postMessage({type:'workload',workload});}catch{failure();}
    if(value.mode==='idle')arm(0);
  }
+ function resetProjection(reset){
+   if(!reset.moduleId)projectionResets.clear();
+   projectionResets.set(reset.moduleId||'*',reset);
+   try{worker?.postMessage({type:'capture-reset',reset});}catch{failure();}
+ }
  function requestProjection(){try{worker?.postMessage({type:'projection'});}catch{/* advisory */}}
  function requestHistory(action,args={}){
    if(stopped||requests.size||!connect())return Promise.reject(Error(requests.size?'HISTORY_BUSY':'WORKER_UNAVAILABLE'));
@@ -147,5 +153,5 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    });
  }
  function close(){stopped=true;clearTimer();clearAck();clearCustodyTimer();rejectRequests('WORKER_CLOSED');try{worker?.terminate();}catch{/* advisory */}worker=null;queue=[];inFlight=null;custody.clear();acceptedAt.clear();}
- return {submit,flush,close,status,requestProjection,setWorkload,requestHistory};
+ return {submit,flush,close,status,requestProjection,resetProjection,setWorkload,requestHistory};
 }
