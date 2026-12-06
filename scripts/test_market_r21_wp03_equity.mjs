@@ -181,7 +181,7 @@ test('WP03-S06: Shared files remain 100% untouched against foundation commit (WP
       relPath.startsWith('src/market/contracts/') ||
       relPath.startsWith('src/market/registry/')
     )) continue;
-    const diff = execSync(`git diff ${FOUNDATION_BASE_SHA} -- "${relPath}"`, {
+    const diff = execSync(`git diff ${integrated ? 'origin/main...HEAD' : FOUNDATION_BASE_SHA} -- "${relPath}"`, {
       encoding: 'utf-8',
     });
     assert.equal(

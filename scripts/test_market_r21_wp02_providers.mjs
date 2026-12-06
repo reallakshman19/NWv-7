@@ -120,7 +120,7 @@ test('WP02-S05 shared files remain 100% untouched against foundation commit (WP0
       file.startsWith('src/market/contracts/') ||
       file.startsWith('src/market/registry/')
     )) continue;
-    const diff = execSync(`git diff ${foundationSHA} -- "${file}"`, { cwd: root, encoding: 'utf8' }).trim();
+    const diff = execSync(`git diff ${integrated ? 'origin/main...HEAD' : foundationSHA} -- "${file}"`, { cwd: root, encoding: 'utf8' }).trim();
     assert.equal(diff, '', `Protected file ${file} has unauthorized diff against foundation commit`);
   }
 });

@@ -53,3 +53,5 @@ test('invalid input fails closed instead of becoming an empty diff', () => {
 });
 
 test('cross-app observability scope does not exempt Market policy or arbitrary shared edits',()=>{const files=['src/market/features/health/healthStore.js','.github/workflows/observability-performance.yml','src/data/observability/archive.js','src/components/Unrelated.jsx','src/services/marketFreeOpenPolicy.js'];assert.deepEqual(marketIsolationInput(files),[files[0],files[3],files[4]]);});
+
+test('consolidated news correction cannot hide a Market policy or private storage edit',()=>{const files=['.github/workflows/breaking_refresh.yml','src/components/BreakingNews.jsx','src/components/Unrelated.jsx','src/services/marketFreeOpenPolicy.js','src/runtime/migrateStorageIdentity.js'];assert.deepEqual(marketIsolationInput(files),files.slice(2));});
