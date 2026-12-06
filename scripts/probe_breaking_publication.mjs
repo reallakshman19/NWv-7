@@ -19,8 +19,8 @@ for(let attempt=0;attempt<6;attempt++){
     if(!Number.isFinite(observed)||observed<expectedAttempt||observed>Date.now())throw new Error('Expected heartbeat not yet deployed');
     const scan=payload.scan;
     const countOK=Number.isInteger(scan.successfulFeeds)&&Number.isInteger(scan.expectedFeeds)&&scan.successfulFeeds>=0&&scan.expectedFeeds>0&&scan.successfulFeeds<=scan.expectedFeeds;
-    if(!countOK||!['complete','partial','failed'].includes(scan.status)||typeof payload.contentHash!=='string'||!Array.isArray(payload.breaking))throw new Error('Deployed scan/content contract inconsistent');
-    if(scan.status==='complete'&&scan.successfulFeeds!==scan.expectedFeeds||scan.status==='partial'&&(scan.successfulFeeds===0||scan.successfulFeeds===scan.expectedFeeds)||scan.status==='failed'&&scan.successfulFeeds!==0)throw new Error('Deployed acquisition counts contradict scan status');
+    if(!countOK||!['success','partial','failed'].includes(scan.status)||typeof payload.contentHash!=='string'||!Array.isArray(payload.breaking))throw new Error('Deployed scan/content contract inconsistent');
+    if(scan.status==='success'&&scan.successfulFeeds!==scan.expectedFeeds||scan.status==='partial'&&(scan.successfulFeeds===0||scan.successfulFeeds===scan.expectedFeeds)||scan.status==='failed'&&scan.successfulFeeds!==0)throw new Error('Deployed acquisition counts contradict scan status');
     if(observed===expectedAttempt&&!isDeepStrictEqual(payload,expected))throw new Error('Expected epoch deployed with different content or metadata');
     const status=breakingDelivery(payload);
     console.log(JSON.stringify({publication:observed===expectedAttempt?'exact-content-verified':'newer-epoch-observed',expectedContentVerified:observed===expectedAttempt,attemptedAt:observed,producerState:status.state,eligibleItems:status.items.length}));
