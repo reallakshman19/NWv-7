@@ -4,6 +4,11 @@ import {evaluateBreakingRows} from '../src/services/breakingNewsIntelligence.js'
 const now=1796567272828;
 const row=(id,title,source,extra={})=>({id,title,source,sourceGroup:source,publishedAt:now-60000,publishedAtSource:'feed_published',...extra});
 const groups=[
+ {name:'new analytical follow-up cannot erase event or earn independent credit',rows:[row('event','Major earthquake hits coastal city buildings collapse','bbc',{publishedAt:now-120000}),row('analysis','Analysis: Major earthquake hits coastal city buildings collapse','ndtv')],expected:1,representative:'event',sources:1},
+ {name:'publication seconds and explicit-zone ISO timestamps',rows:[row('a','Major earthquake hits coastal city buildings collapse','bbc',{publishedAt:String((now-60000)/1000)}),row('b','Major earthquake hits coastal city buildings collapse','ndtv',{publishedAt:new Date(now-120000).toISOString()})],expected:1,sources:2},
+ {name:'contradictory provenance and zone-free or invalid calendar publication',rows:[row('a','Major earthquake hits coastal city','bbc',{timestampSource:' feed_updated '}),row('b','Major earthquake hits coastal city','ndtv',{publishedAt:'2026-12-06T12:00:00'}),row('c','Major earthquake hits coastal city','bbc',{publishedAt:'2026-11-31T12:00:00Z'})],expected:0},
+ {name:'lightly edited unattributed syndicated report does not earn velocity',rows:[row('a','Central bank announces unexpected interest rate reduction','bbc',{summary:'The central bank announced the decision after its regular meeting on Thursday following a detailed review of domestic economic indicators and financial conditions'}),row('b','Central bank announces unexpected interest rate reduction','ndtv',{summary:'The central bank announced the decision after its regular meeting on Thursday following a detailed review of domestic economic indicators and financial conditions today'})],expected:0},
+
  {name:'genre framing is not a new breaking incident',rows:[row('a','Historical disaster | True Crime Reports','bbc',{summary:'The documentary looks at a deadly fire.'}),row('b','Bus operators under scrutiny for road accidents','ndtv',{summary:'Past crashes and safety concerns are reviewed.'}),row('c','Actor asks mayor if she will reform public transport after fatal crash','reuters')],expected:0},
  {name:'actual new disaster is not excluded by generic followup language',rows:[row('a','Major earthquake hits coastal city','bbc',{summary:'Officials say the rescue response is under scrutiny.'})],expected:1},
  {name:'named incident followup with transliteration and no renewed velocity credit',rows:[row('a','Regional mayor Nabil Sadiq killed in capital city crash','bbc',{publishedAt:now-2*3600000}),row('b','Regional mayor Nabeel Sadeeq killed in capital city crash','ndtv')],expected:1},
@@ -25,6 +30,8 @@ const projection=rows=>rows.map(({id,breakingScore,breakingReasons,sourceCount,a
 for(const [i,g] of groups.entries()){
  const browser=evaluateBreakingRows(g.rows,now).items;
  assert.equal(browser.length,g.expected,g.name);
+ if(g.representative)assert.equal(browser[0].id,g.representative,g.name);
+ if(g.sources!==undefined)assert.equal(browser[0].sourceCount,g.sources,g.name);
  assert.deepEqual(projection(browser),projection(server[i]),g.name);
  assert.deepEqual(projection(evaluateBreakingRows([...g.rows].reverse(),now).items),projection(browser),g.name+' order');
  console.log('PASS',g.name);
