@@ -2,6 +2,9 @@
 import React, { createContext, useState, useEffect, useContext, useRef, useMemo, useCallback } from 'react';
 import { getSettings, addFollowedTopic, removeFollowedTopic, addReadArticle, isArticleRead } from '../utils/storage.js';
 import { fetchTopicNews } from '../services/topicService.js';
+import {beginOperation} from '../data/diagnosticsStore.js';
+import {topicScopes} from '../data/observability/topicScopes.js';
+import {scopeRoster} from '../data/observability/scopeRoster.js';
 import { requestNotificationPermission, sendNotification } from '../utils/notifications.js';
 import { loadCivicPublicationById } from '../features/civic/useCivicNotices.js';
 import { fetchFollowingPublishedFeeds } from '../services/followingPublishedFeeds.js';
@@ -88,6 +91,9 @@ export function notifyTopicUpdates({
 export function TopicProvider({ children }) {
     const news = useNews();
     const [followedTopics, setFollowedTopics] = useState(currentTopics);
+    const rosterOwner=useRef({});
+    useEffect(()=>{try{scopeRoster.update('following',topicScopes.reconcile(followedTopics),rosterOwner.current);}catch{/* advisory */}},[followedTopics]);
+    useEffect(()=>{const owner=rosterOwner.current;return()=>{scopeRoster.release('following',owner);topicScopes.reconcile([]);};},[]);
     const [retained, setRetained] = useState(() => readFollowingCache(localStore(), currentTopics()));
     const [remoteState, setRemoteState] = useState({});
     const [localBuzz, setLocalBuzz] = useState([]);
@@ -144,6 +150,7 @@ export function TopicProvider({ children }) {
         const topics = currentTopics();
         topicsRef.current = topics;
         setFollowedTopics(topics);
+        try{scopeRoster.update('following',topicScopes.reconcile(topics),rosterOwner.current);}catch{/* advisory */}
     }, []);
 
     useEffect(() => {
@@ -321,9 +328,11 @@ export function TopicProvider({ children }) {
         setRemoteState(state => ({ ...state, [id]: { status: 'checking' } }));
         const controller = new AbortController();
         const request = { signature, controller, promise: null };
+        const scopeId=topicScopes.get(id);
+        const finish=scopeId?beginOperation({moduleId:'following',operation:'topic-lookup',scopeId,stage:'acquisition'}):()=>null;
         request.promise = withTimeout(fetchTopicNews(topic, { recordCheck: false, signal: controller.signal }), 8500, { abortController: controller })
             .then(result => {
-                if (!isCurrent()) return;
+                if (!isCurrent()) {finish({outcome:'superseded',reasonCodes:['APP-10']});return;}
                 if (!result.ok) throw new Error(result.error || 'Topic lookup failed');
                 const checkedAt = Date.now();
                 const articles = normalizeFollowingFeed(result.data, topic, checkedAt);
@@ -331,12 +340,15 @@ export function TopicProvider({ children }) {
                     setRetained(state => mergeFollowingLedger(topicsRef.current, state,
                         { [id]: { signature, articles, checkedAt } }, checkedAt));
                 }
+                finish({outcome:articles.length?'success':'empty',usable:true,reasonCodes:articles.length?[]:['DATA-14']});
                 setRemoteState(state => ({ ...state, [id]: { status: articles.length ? 'ready' : 'empty', checkedAt } }));
                 setClock(checkedAt);
             })
             .catch(() => {
                 if (isCurrent()) {
+                    finish({outcome:'failed',usable:false,reasonCodes:[controller.signal.aborted?'FEED-10':'FEED-09']});
                     setRemoteState(state => ({ ...state, [id]: { status: 'failed', checkedAt: Date.now() } }));
+                }else{finish({outcome:'superseded',reasonCodes:['APP-10']});
                 }
             })
             .finally(() => {

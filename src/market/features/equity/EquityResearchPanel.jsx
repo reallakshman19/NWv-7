@@ -29,6 +29,8 @@ import {
 } from './equityModel.js';
 import { ImportPreviewModal } from './ImportPreviewModal.jsx';
 import { resolveNseResearchKey, searchTrackedEquities, selectEquityResearch } from './equityResearchResolution.js';
+import {equityScope,publishInstrumentView} from '../health/instrumentObservability.js';
+import {useHealthScope} from '../../../components/observability/useHealthScope.js';
 import { MarketProviderBoard } from '../providers/MarketProviderBoard.jsx';
 import { BSE_CATALOG } from '../providers/bseCoverage.js';
 import { MultiTierDeck } from '../../components/MultiTierDeck.jsx';
@@ -117,6 +119,10 @@ export function EquityResearchPanel({
   // Curated cross-listed references only; never treat BSE prices as NSE quotes.
   const bseReference = selectedMeta?.isCurated ? BSE_CATALOG[`BSE:${selectedSymbol}`] : null;
   const research = selectEquityResearch(selectedKey);
+  const diagnosticScope=equityScope(selectedKey);
+  useHealthScope('markets',{filters:{market:diagnosticScope?[diagnosticScope]:[]}});
+  const nativeState=research?.state;
+  useEffect(()=>{if(nativeState==='SOURCE_RESTRICTED')publishInstrumentView(diagnosticScope,'instrument-quote',()=>({outcome:'unknown',usable:null,reasonCodes:['DATA-13']}));},[diagnosticScope,nativeState]);
   const selectedQuoteUrl = research?.referenceUrl ?? null;
   const searchResults = searchTrackedEquities(researchQuery);
   const selectedAnnouncementsUrl = getNseAnnouncementsUrl(selectedSymbol);
