@@ -1,0 +1,43 @@
+// Bounded derived checkpoint. It is not a second audit journal or a proof of
+// integrity. Only persisted terminal receipts advance it, atomically with
+// journal segments. Prior observations remain historical until reobserved.
+import {applyReceipt,operationKey} from './projection.js';
+const MAX_ROWS=256, MAX_AGE=90*86400000;
+const terminal=new Set(['success','empty','partial','failed','unknown']);
+export function eligibleForContinuity(e){
+ return !!e&&terminal.has(e.outcome)&&!String(e.scopeId).startsWith('custom-')&&
+ !['cache-read','join-acquisition','journal-delivery'].includes(e.operation);
+}
+export function checkpointRows(previous,events,now=Date.now()){
+ const states=new Map();
+ for(const row of Array.isArray(previous)?previous.slice(0,MAX_ROWS):[]){
+  if(row?.key&&row.state?.lastResultAt>=now-MAX_AGE)states.set(row.key,{...row,state:{...row.state,activeSpans:[]}});
+ }
+ for(const e of events){
+  if(!eligibleForContinuity(e))continue;
+  const key=operationKey(e);
+  if(!states.has(key)&&states.size>=MAX_ROWS){
+   // Prefer preserving unresolved incidents; evict oldest recovered/unknown.
+   const candidate=[...states.values()].filter(row=>row.state.incident?.state!=='active').sort((a,b)=>a.state.lastResultAt-b.state.lastResultAt)[0];
+   if(!candidate)continue;
+   states.delete(candidate.key);
+  }
+  applyReceipt(states,e);
+ }
+ return [...states.values()].map(row=>({...row,state:{...row.state,activeSpans:[]}}));
+}
+export function mergeHistoricalCheckpoint(states,rows,recent,overflow=false){
+ if(overflow)return false;
+ const liveKeys=new Set(recent.filter(eligibleForContinuity).map(operationKey));
+ const restored=new Map();
+ for(const row of rows||[]){
+  if(!liveKeys.has(row.key))continue;
+  restored.set(row.key,{...row,state:{...row.state,activeSpans:[]}});
+ }
+ for(const e of recent)applyReceipt(restored,e);
+ for(const [key,row] of restored)if(liveKeys.has(key)&&states.has(key))states.set(key,row);
+ return true;
+}
+export function historicalIncidents(rows){
+ return (rows||[]).filter(row=>row.state?.incident).map(row=>({key:row.key,moduleId:row.moduleId,operation:row.operation,scopeId:row.scopeId,providerId:row.providerId,incident:row.state.incident,lastObservedAt:row.state.lastResultAt,historical:true}));
+}

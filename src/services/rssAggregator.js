@@ -27,7 +27,7 @@ import { fetchPrefetchedSectionNews, SECTION_SNAPSHOT_MAX_AGE_MS } from '../adap
 import * as sourceDominancePolicy from '../intelligence/sourceDominancePolicy.js';
 import * as staleStoryPolicy from '../intelligence/staleStoryPolicy.js';
 import { recordDiagnostic, beginOperation } from '../data/diagnosticsStore.js';
-import { beginProviderAttempt,exceptionReceipt } from '../data/observability/providerReceipt.js';
+import { beginProviderAttempt,exceptionReceipt,httpReceipt } from '../data/observability/providerReceipt.js';
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities.js';
 import { FETCH_MODES, getPreferredFetchMode, isLiveMode } from '../utils/fetchMode.js';
 import { severityHits, matchesEntertainmentGuard, DEFAULT_RANKING_POLICY } from '../config/rankingPolicy.js';
@@ -873,13 +873,22 @@ export async function fetchAndParseFeed(feedUrl, section, options, parent) {
     const index=Object.hasOwn(SECTION_FEEDS,section)?SECTION_FEEDS[section].indexOf(feedUrl):-1;
     // Unknown/custom feeds may encode user queries. Do not persist their URLs or hashes.
     const finish=index<0?()=>null:beginProviderAttempt({moduleId:'sections',operation:'rss-feed',providerId:'feed-'+index,scopeId:section,traceId:parent?.traceId,runId:parent?.runId,parentSpanId:parent?.spanId});
+    let servedFrom='unknown';
+    const report=index<0?undefined:observation=>{
+        if(observation.kind==='cache'){servedFrom='cache';return;}
+        if(observation.kind==='network')servedFrom='network';
+        if(observation.kind==='attempt'){
+            const attempt=beginProviderAttempt({moduleId:'sections',operation:'rss-proxy',providerId:'feed-'+index+'-'+observation.proxy,scopeId:section,traceId:finish.traceId,runId:finish.runId,parentSpanId:finish.spanId});
+            attempt(observation.outcome==='success'?{outcome:'success',usable:true,metrics:{httpStatus:observation.status}}:observation.status?httpReceipt(observation.status):{outcome:observation.outcome,usable:observation.outcome==='failed'?false:null,reasonCodes:[observation.reason]});
+        }
+    };
     try {
-        const result=await proxyManager.fetchViaProxy(feedUrl, options);
+        const result=await proxyManager.fetchViaProxy(feedUrl,index<0?options:{...options,onDiagnostic:report});
         const {title:feedTitle,items}=result;
         const normalized=items.map(item=>normalizeItem(item,feedTitle,section));
-        finish({outcome:normalized.length?'success':result.verifiedFeed?'empty':'unknown',usable:normalized.length>0||result.verifiedFeed===true?true:null,metrics:{inputCount:items.length,outputCount:normalized.length}});
+        finish({outcome:servedFrom==='cache'?'skipped':normalized.length?'success':result.verifiedFeed?'empty':'unknown',usable:servedFrom==='cache'?null:normalized.length>0||result.verifiedFeed===true?true:null,delivery:servedFrom==='cache'?'cache':'unknown',metrics:{inputCount:items.length,outputCount:normalized.length}});
         return normalized;
-    }catch(error){finish(exceptionReceipt(error));throw error;}
+    }catch(error){finish(error?.timedOutFeedCount>0?{outcome:'failed',usable:null,reasonCodes:['FEED-10']}:exceptionReceipt(error,options?.signal));throw error;}
 }
 
 function normalizeItem(item, feedSource, section = 'general') {

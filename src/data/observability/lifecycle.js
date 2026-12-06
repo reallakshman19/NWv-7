@@ -22,14 +22,14 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   s.activeSpans=s.activeSpans.filter(id=>id!==span);
   if(!terminal.has(receipt.outcome)) return s;
   // An earlier completion is historical only; never replace a newer result.
-  if(s.lastResultAt!==null && (t<s.lastResultAt || (t===s.lastResultAt&&receipt.sequence!=null&&s.lastSequence!=null&&receipt.sequence<=s.lastSequence)))return s;
+  if(s.lastResultAt!==null && (t<s.lastResultAt || (t===s.lastResultAt&&receipt.sessionId===s.lastSessionId&&receipt.sequence!=null&&s.lastSequence!=null&&receipt.sequence<=s.lastSequence)))return s;
   const sourceAt=timestamp(receipt.sourceObservedAt);
   // Repeated publication downloads must not count the same producer attempt twice.
   if(sourceAt!==null&&s.lastSourceObservedAt!==null&&sourceAt<=s.lastSourceObservedAt)return s;
   const startedAt=timestamp(receipt.startedAt)??t;
   if(s.lastResultStartedAt!==null&&startedAt<s.lastResultStartedAt)return s;
   if(sourceAt!==null){s.lastSourceObservedAt=sourceAt;s.nextExpectedAt=timestamp(receipt.nextExpectedAt);}
-  s.lastResultStartedAt=startedAt;s.lastResultAt=t;s.lastSequence=receipt.sequence??null;s.lastAttemptAt=Math.max(s.lastAttemptAt||0,t);
+  s.lastResultStartedAt=startedAt;s.lastResultAt=t;s.lastSequence=receipt.sequence??null;s.lastSessionId=receipt.sessionId??null;s.lastAttemptAt=Math.max(s.lastAttemptAt||0,t);
   s.lastOutcome=receipt.outcome;s.reasonCodes=receipt.reasonCodes||[];
   const confirmedRetirement=s.reasonCodes.includes('FEED-05');
   if(confirmedRetirement)s.retired=true;
