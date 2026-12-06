@@ -63,9 +63,9 @@ describe('NewsContext single Sections authority', () => {
       .toEqual({ world: 'down' });
     expect(deriveClientBreaking({
       frontPage: [
-        { id: 'a', isBreaking: true, breakingScore: 1 },
-        { id: 'b', breakingScore: 2 },
-        { id: 'c', breakingScore: 0 },
+        { id: 'a', isBreaking: true, breakingScore: 1, publishedAt: Date.now()-1000 },
+        { id: 'b', breakingScore: 2, publishedAt: Date.now()-1000 },
+        { id: 'c', breakingScore: 0, publishedAt: Date.now()-1000 },
       ],
     }).map(item => item.id)).toEqual(['b', 'a']);
   });

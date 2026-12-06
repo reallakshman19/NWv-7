@@ -15,15 +15,7 @@ try {
  const context=await browser.newContext({serviceWorkers:'block'});
  await context.route('**/breaking-browser-test',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><div id="root"></div>'}));
  const page=await context.newPage();await page.goto(base+'/breaking-browser-test');
- await page.evaluate(async()=>{
-  const React=await import('/node_modules/.vite/deps/react.js');
-  const {createRoot}=await import('/node_modules/.vite/deps/react-dom_client.js');
-  const {default:Banner}=await import('/src/components/BreakingNews.jsx');
-  const root=createRoot(document.querySelector('#root'));
-  const row=id=>({id,title:'Breaking '+id,link:'https://example.com/'+id,time:'now',source:'Example',publishedAt:Date.now(),isBreaking:true});
-  window.setBreakingRows=ids=>root.render(React.createElement(Banner,{items:ids.map(row)}));
-  window.setBreakingRows(['one','two','three']);
- });
+ await page.evaluate(async()=>{await import('/scripts/fixtures/breaking-browser-entry.jsx');});
  await page.getByText('Breaking one',{exact:true}).waitFor();
  await page.locator('.control-dot').nth(2).click();
  await page.getByText('Breaking three',{exact:true}).waitFor();

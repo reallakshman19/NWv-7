@@ -16,7 +16,7 @@ export function getMainNewsStatus(envelope, nowMs = Date.now()) {
   let freshness = envelope?.freshness || 'unknown';
   if (envelope?.retainedLastKnownGood || authority?.stale) freshness = 'stale';
   if (freshness === 'fresh' && source === 'snapshot') {
-    const timestamp = Number(authority?.fetchedAt);
+    const timestamp = Number(authority?.fetchedAt ?? envelope?.producerTimestamp);
     if (!Number.isFinite(timestamp) || timestamp <= 0 || timestamp > nowMs + AUTHORITY_FUTURE_SKEW_MS) {
       freshness = 'unknown';
     } else if (nowMs - timestamp > SECTION_SNAPSHOT_MAX_AGE_MS) {

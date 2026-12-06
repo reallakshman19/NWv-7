@@ -73,7 +73,7 @@ function getNavSections(sections = {}) {
 }
 
 
-function getProjectedMainData({ envelope, newsData, weatherData, breakingNews }) {
+function getProjectedMainData({ envelope, newsData, weatherData, breakingNews, now = Date.now() }) {
   const data = asRecord(envelope?.data);
 
   const datasetNewsData = asRecord(data.newsData);
@@ -105,7 +105,7 @@ function getProjectedMainData({ envelope, newsData, weatherData, breakingNews })
         ? asRecord(data.quickWeather)
         : weatherData,
 
-    breakingNews: mergeBreakingNews([...asArray(data.breakingNews), ...asArray(data.topline?.breakingNews)], asArray(breakingNews)),
+    breakingNews: mergeBreakingNews([...asArray(data.breakingNews), ...asArray(data.topline?.breakingNews)], asArray(breakingNews), 3, now),
   };
 }
 

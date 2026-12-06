@@ -20,6 +20,8 @@ export function breakingTimestamp(value) {
   return typeof value === 'string' && !/^\s*\d*\s*$/.test(value) ? Date.parse(value) || 0 : 0;
 }
 export function isFreshBreakingItem(item, now = Date.now()) {
+  const provenance = String(item?.publishedAtSource || item?.timestampSource || '').toLowerCase();
+  if (String(item?.timestampConfidence || '').toLowerCase() === 'low' || ['missing','invalid','fetch_time_fallback','unknown'].includes(provenance)) return false;
   const ts = breakingTimestamp(item?.publishedAt || item?.firstSeen);
   return ts > 0 && ts <= now && now - ts <= BREAKING_ITEM_MAX_AGE_MS;
 }

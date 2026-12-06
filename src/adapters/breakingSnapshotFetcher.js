@@ -21,6 +21,7 @@ const BREAKING_SNAPSHOT_TTL_MS = 3 * 60 * 1000; // in-memory reuse window
 
 let memorySnapshot = null;
 let pending = null;
+let lastReadFailure = null;
 
 function safeArray(value) {
   return Array.isArray(value) ? value : [];
@@ -120,6 +121,7 @@ async function fetchBreakingSnapshot({ force = false } = {}) {
     return memorySnapshot.snapshot;
   }
 
+  lastReadFailure = null;
   let response;
   const backoffs = [1000, 2000];
   for (let attempt = 0; attempt < backoffs.length + 1; attempt += 1) {
@@ -133,6 +135,7 @@ async function fetchBreakingSnapshot({ force = false } = {}) {
       break;
     } catch (error) {
       if (attempt >= backoffs.length) {
+        lastReadFailure = 'transport';
         console.warn('[breakingSnapshotFetcher] load failed', { message: error?.message || String(error) });
         return null;
       }
@@ -142,10 +145,11 @@ async function fetchBreakingSnapshot({ force = false } = {}) {
 
   try {
     const snapshot = await response.json();
-    if (!isSupportedBreakingSnapshot(snapshot)) return null;
+    if (!isSupportedBreakingSnapshot(snapshot)) { lastReadFailure = 'schema'; return null; }
     memorySnapshot = { loadedAt: Date.now(), snapshot };
     return snapshot;
   } catch (error) {
+    lastReadFailure = 'parse';
     console.warn('[breakingSnapshotFetcher] parse failed', { message: error?.message || String(error) });
     return null;
   }
@@ -177,5 +181,5 @@ export function breakingDelivery(snapshot, now = Date.now()) {
 export async function loadBreakingDelivery(options = {}) {
   const snapshot = await loadBreakingSnapshot(options);
   if (snapshot) return breakingDelivery(snapshot);
-  return {...breakingDelivery(memorySnapshot?.snapshot), state: 'unavailable'};
+  return {...breakingDelivery(memorySnapshot?.snapshot), state: 'unavailable', failure: lastReadFailure || 'transport'};
 }
