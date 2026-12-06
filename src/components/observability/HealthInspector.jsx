@@ -33,7 +33,7 @@ export default function HealthInspector({page='data-health',embedded=false}){
  }
  const pageHealth=selectHealthView(projection,page,captureMode());
  const modules=projection?.pages?.[page]?.dependencies?.map(x=>x.moduleId)||[];
- const operations=(projection?.operations||[]).filter(row=>scope==='all'||scope==='page'&&modules.includes(row.moduleId)||scope==='diagnostics'&&row.moduleId==='diagnostics');
+ const operations=(projection?.operations||[]).filter(row=>scope==='all'||scope==='page'&&(row.operation==='route-render'?row.scopeId===page:modules.includes(row.moduleId))||scope==='diagnostics'&&row.moduleId==='diagnostics');
  function search(nextFilters=filters,before=null){return run(async()=>{
   const from=nextFilters.from?new Date(nextFilters.from).getTime():undefined,to=nextFilters.to?new Date(nextFilters.to).getTime():undefined;
   if(Number.isFinite(from)&&Number.isFinite(to)&&from>to)throw Error('Start must precede end');

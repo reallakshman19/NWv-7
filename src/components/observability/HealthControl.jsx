@@ -16,6 +16,7 @@ export default function HealthControl(){
  const signature=useSyncExternalStore(subscribeHealthProjection,snapshot,snapshot);
  const [severity,code,activity,count]=signature.split('|');
  const [open,setOpen]=useState(false),dialog=useRef(null),trigger=useRef(null);
+ useEffect(()=>{setOpen(false);},[pathname]);
  useEffect(()=>{
   if(!open)return;
   const node=dialog.current;

@@ -31,6 +31,7 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   if(sourceAt!==null){s.lastSourceObservedAt=sourceAt;s.nextExpectedAt=timestamp(receipt.nextExpectedAt);}
   s.lastResultStartedAt=startedAt;s.lastResultAt=t;s.lastSequence=receipt.sequence??null;s.lastSessionId=receipt.sessionId??null;s.lastAttemptAt=Math.max(s.lastAttemptAt||0,t);
   s.lastOutcome=receipt.outcome;s.reasonCodes=receipt.reasonCodes||[];
+  s.traceId=receipt.traceId;s.runId=receipt.runId;
   if(receipt.marketClockPolicy){s.marketClockPolicy=receipt.marketClockPolicy;s.producerClockLabel=receipt.producerClockLabel;}
   else if(receipt.usable===false){s.marketClockPolicy=null;s.producerClockLabel=null;}
   const confirmedRetirement=s.reasonCodes.includes('FEED-05');
@@ -72,7 +73,7 @@ export function projectLifecycle(state, moduleId, now, override={}, scheduleExpe
   const prolonged=s.firstFailureAt!==null&&s.consecutiveFailures>=p.failureThreshold&&now-s.firstFailureAt>=p.prolongedOutageAfterMs;
   const phase=s.retired?'retired':prolonged?'prolonged-outage':s.phase;
   const impact=p.importance;
-  const make=(severity,condition)=>({severity,condition,activity,phase,ageMs:age,overdue,incident:s.incident,consecutiveFailures:s.consecutiveFailures,lastSuccessAt:s.lastSuccessAt,lastAttemptAt:s.lastAttemptAt});
+  const make=(severity,condition)=>({severity,condition,activity,phase,ageMs:age,overdue,incident:s.incident,consecutiveFailures:s.consecutiveFailures,lastSuccessAt:s.lastSuccessAt,lastAttemptAt:s.lastAttemptAt,traceId:s.traceId||null,runId:s.runId||null});
   if(s.usable===false||expired) {
     const reason=s.reasonCodes[0];
     // Preserve failure domain; storage writes are not dead feeds. A failed

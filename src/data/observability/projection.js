@@ -12,8 +12,8 @@ export function applyReceipt(states,receipt){
   const key=operationKey(receipt);
   if(!states.has(key)&&states.size>=MAX_OPERATIONS)return;
   const old=states.get(key);
-  const diagnosticOnly=['provider-transport','civic-source-check','weather-model','civic-producer-processing','forecast-consensus','model-coverage','rss-feed','rss-proxy','rss-live-coverage','section-ranking','market-source-receipt','publisher-output','snapshot-slot','fx-reference','fx-cache-output','market-receipt-storage','topic-lookup','public-feed','refresh-lane','blacklist-write','removal-ledger-write','notice-ledger-write'].includes(receipt.operation);
-  const policy=diagnosticOnly?{importance:'optional',staleAfterMs:null,expiredAfterMs:null,graceMs:receipt.operation==='civic-source-check'?30*60000:0}:receipt.stage==='ranking'?{staleAfterMs:null,expiredAfterMs:null}:{};
+  const diagnosticOnly=['route-render','provider-transport','civic-source-check','weather-model','civic-producer-processing','forecast-consensus','model-coverage','rss-feed','rss-proxy','rss-live-coverage','section-ranking','market-source-receipt','publisher-output','snapshot-slot','fx-reference','fx-cache-output','market-receipt-storage','topic-lookup','public-feed','refresh-lane','blacklist-write','removal-ledger-write','notice-ledger-write'].includes(receipt.operation);
+  const policy=diagnosticOnly?{importance:receipt.operation==='route-render'?'essential':'optional',staleAfterMs:null,expiredAfterMs:null,graceMs:receipt.operation==='civic-source-check'?30*60000:0}:receipt.stage==='ranking'?{staleAfterMs:null,expiredAfterMs:null}:{};
   const state=reduceLifecycle(old?.state,receipt,policy);
   states.set(key,{key,moduleId:receipt.moduleId,operation:receipt.operation,scopeId:receipt.scopeId,providerId:receipt.providerId,diagnosticOnly,policy,state});
 }
@@ -38,6 +38,13 @@ export function getProjection(states,now=Date.now()){
     const base=modules[item.moduleId];
     if(base&&['critical','major','degraded'].includes(item.severity)&&rank[base.severity]<rank.degraded)modules[item.moduleId]={...base,severity:'degraded',condition:item.condition};
   }
-  const pages=Object.fromEntries(Object.keys(PAGE_DEPENDENCIES).map(page=>[page,resolvePageHealth(page,modules)]));
+  const pages=Object.fromEntries(Object.keys(PAGE_DEPENDENCIES).map(page=>{
+    const resolved=resolvePageHealth(page,modules),render=operations.find(row=>row.operation==='route-render'&&row.scopeId===page);
+    if(!render)return [page,resolved];
+    const issues=['critical','major','degraded'].includes(render.severity)?[...resolved.issues,render]:resolved.issues;
+    return [page,{...resolved,dependencies:[...resolved.dependencies,render],issues,activity:resolved.activity||render.activity,...(rank[render.severity]>rank[resolved.severity]?{severity:render.severity,condition:render.condition}:{})}];
+  }));
+  const routeFaults=operations.filter(row=>row.operation==='route-render'&&['critical','major','degraded'].includes(row.severity));
+  if(routeFaults.length){const top=routeFaults.reduce((a,b)=>rank[b.severity]>rank[a.severity]?b:a);modules.application={...top};}
   return {evaluatedAt:now,modules,pages,operations};
 }
