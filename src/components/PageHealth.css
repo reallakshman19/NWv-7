@@ -1,0 +1,12 @@
+.nw-health-icon{display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:34px;padding:4px;border:0;background:transparent;cursor:pointer;flex-shrink:0}
+.nw-health--healthy{color:#35a875}.nw-health--degraded{color:#d79c38}.nw-health--fault{color:#e36b6b}.nw-health--unknown,.nw-health--neutral{color:var(--text-muted,#8993a0)}.nw-health--updating{color:#5797e5}
+.nw-health-dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(440px,100vw);height:100dvh;max-width:100vw;max-height:100dvh;border:1px solid var(--glass-border,#555);background:var(--bg-primary,#111827);color:var(--text-primary,#eee);padding:0;box-sizing:border-box;overflow:hidden}
+.nw-health-dialog::backdrop{background:#0007}.nw-health-dialog[open]{display:flex;flex-direction:column}
+.nw-health-dialog header,.nw-health-dialog footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px;flex-wrap:wrap;border-bottom:1px solid var(--glass-border,#555)}
+.nw-health-dialog footer{border-top:1px solid var(--glass-border,#555);padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.nw-health-dialog button{color:inherit;background:var(--bg-secondary,#232b36);border:1px solid var(--glass-border,#555);border-radius:6px;padding:7px 10px;cursor:pointer}
+.nw-health-content{min-height:0;flex:1;overflow:auto;padding:14px;overscroll-behavior:contain}
+.nw-health-content>a,.nw-health-content>button{display:block;margin-top:12px}.nw-health-row{display:flex;align-items:start;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--glass-border,#444)}
+.nw-health-row div{min-width:0;overflow-wrap:anywhere}.nw-health-row small{display:block;color:var(--text-secondary,#a0a9b4)}.nw-health-row>span{white-space:nowrap}
+.nw-health-preference{display:flex;align-items:center;gap:8px}.nw-health-summary{margin:12px 0;padding:12px;border:1px solid var(--glass-border,#555);border-radius:8px}
+@media(max-width:600px){.nw-health-dialog{inset:0;margin:0;width:100vw;height:100dvh}}
