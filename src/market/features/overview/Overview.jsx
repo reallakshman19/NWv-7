@@ -74,19 +74,19 @@ export function Overview({
     if (Array.isArray(watchlistKeys) && watchlistKeys.length > 0) {
       return watchlistKeys;
     }
-    const v2Raw = safeGetJson(MARKET_R21_STORAGE_KEYS?.watchlistV2 || 'nw7.market-watchlist.v2', null);
+    const v2Raw = safeGetJson(MARKET_R21_STORAGE_KEYS?.watchlistV2 || 'newsapp.market-watchlist.v2', null);
     if (v2Raw && Array.isArray(v2Raw.keys)) {
       return v2Raw.keys;
     }
     if (Array.isArray(v2Raw)) {
       return v2Raw;
     }
-    const list = safeGetJson(MARKET_LEGACY_STORAGE_KEYS?.watchlist || 'nw7.india-watchlist.v1', []);
+    const list = safeGetJson(MARKET_LEGACY_STORAGE_KEYS?.watchlist || 'newsapp.india-watchlist.v1', []);
     return Array.isArray(list) ? list : [];
   }, [watchlistKeys]);
 
   const savedFunds = useMemo(() => {
-    const list = safeGetJson(MARKET_LEGACY_STORAGE_KEYS?.funds || 'nw7.market-saved-funds.v1', []);
+    const list = safeGetJson(MARKET_LEGACY_STORAGE_KEYS?.funds || 'newsapp.market-saved-funds.v1', []);
     return Array.isArray(list) ? list : [];
   }, []);
 

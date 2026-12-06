@@ -53,7 +53,7 @@ export function useEmbedFrameLifecycle({
   useEffect(() => {
     const onMessage = (event) => {
       if (event.source !== frameRef.current?.contentWindow) return;
-      if (event.origin === 'null' && event.data === 'nw7-tradingview-script-error') {
+      if (event.origin === 'null' && event.data === 'newsapp-tradingview-script-error') {
         setFailedFrameKey(frameInstanceKey);
         return;
       }
@@ -62,7 +62,7 @@ export function useEmbedFrameLifecycle({
         event.origin === expectedOrigin &&
         event.data &&
         typeof event.data === 'object' &&
-        event.data.type === 'nw7-embed-ready' &&
+        event.data.type === 'newsapp-embed-ready' &&
         event.data.live === true
       ) {
         setVerifiedFrameKey(frameInstanceKey);

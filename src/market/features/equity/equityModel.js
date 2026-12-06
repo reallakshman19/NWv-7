@@ -1,6 +1,6 @@
 /**
  * Pure data models, validation, formula guards, and CSV/JSON parser/generator
- * for the NWv7 Market Desk NSE Equity Watchlist.
+ * for the NewsnWeather Market Desk NSE Equity Watchlist.
  */
 import { canonicalInstrumentKey, parseInstrumentKey } from '../../contracts/instrumentIdentity.js';
 

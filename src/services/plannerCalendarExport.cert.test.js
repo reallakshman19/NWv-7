@@ -20,7 +20,7 @@ describe('calendar UID belongs to the saved Planner occurrence', () => {
       link: 'https://example.invalid/revised', location: 'New venue',
       eventDateKey: '2026-12-07', eventDate: '2026-12-07'
     })]);
-    expect(uid(original)).toMatch(/^planner-[0-9a-f]{32}@nwv7\.local$/);
+    expect(uid(original)).toMatch(/^planner-[0-9a-f]{32}@newsnweather\.local$/);
     expect(uid(revised)).toBe(uid(original));
     expect(revised).toContain('SUMMARY:Amended title');
     expect(original).toContain('DTSTART;VALUE=DATE:20261206');

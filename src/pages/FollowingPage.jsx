@@ -21,7 +21,7 @@ export default function FollowingPage() {
                 <div>
                     <div className="following-page__eyebrow">Personal topic desk</div>
                     <h1>Following</h1>
-                    <p>Updates keep arriving for your topics while NWv-7 is open, anywhere in the app.</p>
+                    <p>Updates keep arriving for your topics while NewsnWeather is open, anywhere in the app.</p>
                     {vm.lastCheckedAt > 0 && <small>Last source check: <time dateTime={new Date(vm.lastCheckedAt).toISOString()}>
                         {new Date(vm.lastCheckedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </time></small>}
@@ -67,7 +67,7 @@ export default function FollowingPage() {
                         {vm.alertsOn ? 'Turn off browser alerts' : 'Turn on browser alerts'}
                     </button>
                     <p className="following-topic-note">
-                        Browser alerts work while NWv-7 is open. When you return, Following checks the latest published news.
+                        Browser alerts work while NewsnWeather is open. When you return, Following checks the latest published news.
                     </p>
                     <TopicSearch onAddTopic={vm.addTopic} previewTopic={vm.previewTopic} />
                     {vm.topicMessage && <div className="following-page__message" role="status">

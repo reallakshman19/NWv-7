@@ -1,7 +1,7 @@
 /** Source-dated, bounded saved-fund NAV loading. No market boot requests. */
 export const MAX_SAVED_FUNDS = 12;
 export const MAX_CONCURRENT_FUND_REQUESTS = 3;
-export const FUND_NAV_CACHE_KEY = 'nw7.market-fund-nav.v1';
+export const FUND_NAV_CACHE_KEY = 'newsapp.market-fund-nav.v1';
 const DAY = 86_400_000;
 const IST_OFFSET = 19_800_000;
 const SCHEMA_VERSION = 1;

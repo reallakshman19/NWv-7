@@ -56,8 +56,8 @@ test('WP03-S01: index.js exports canonical contract names', () => {
 
   assert.equal(MAX_WATCHLIST_LIMIT, 12);
   assert.equal(MAX_FILE_SIZE_BYTES, 100 * 1024);
-  assert.equal(WATCHLIST_V2_KEY, 'nw7.market-watchlist.v2');
-  assert.equal(WATCHLIST_V1_KEY, 'nw7.india-watchlist.v1');
+  assert.equal(WATCHLIST_V2_KEY, 'newsapp.market-watchlist.v2');
+  assert.equal(WATCHLIST_V1_KEY, 'newsapp.india-watchlist.v1');
 });
 
 // ----------------------------------------------------------------------------

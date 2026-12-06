@@ -154,7 +154,7 @@ function args(argv){
   const get = key => { const i=argv.indexOf(key); return i<0 ? null : argv[i+1] || null; };
   const candidate=get('--candidate'), rights=get('--rights'), evidence=get('--evidence-dir');
   const nav=get('--nav-sidecar'),health=get('--health-sidecar');
-  const out=get('--out-dir') || path.join(os.tmpdir(),'nw7-market-release-candidate');
+  const out=get('--out-dir') || path.join(os.tmpdir(),'newsapp-market-release-candidate');
   return {candidate,rights,evidence,nav,health,out,stage:argv.includes('--stage'),now:get('--now')};
 }
 export function prepareCandidate(argv=process.argv.slice(2)){

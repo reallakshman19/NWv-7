@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Vitest certification suite for NWv7 Market Desk R2.1 - WP-09 Health, Rights & Privacy UI
+ * Vitest certification suite for NewsnWeather Market Desk R2.1 - WP-09 Health, Rights & Privacy UI
  */
 
 import React from 'react';
@@ -119,7 +119,7 @@ describe('WP-09 Health & Privacy Workspace UI', () => {
   it('renders StoragePrivacyPanel with privacy banner, migration preview, and quota table', () => {
     render(
       <StoragePrivacyPanel
-        storageSummary={{ knownPayloadBytes: 1540, itemCounts: { 'nw7.india-watchlist.v1': 3 } }}
+        storageSummary={{ knownPayloadBytes: 1540, itemCounts: { 'newsapp.india-watchlist.v1': 3 } }}
         rollbackEligibility={{ eligible: true }}
         normalizedFunds={{ codes: ['119551'], rawCount: 1 }}
         privacyDisclosure={PRIVACY_DISCLOSURE}
@@ -140,7 +140,7 @@ describe('WP-09 Health & Privacy Workspace UI', () => {
     const purgeMock = vi.fn().mockReturnValue({
       persistentDeleted: true,
       memoryInvalidated: true,
-      keysPurged: ['nw7.omr-inr.frankfurter.v1'],
+      keysPurged: ['newsapp.omr-inr.frankfurter.v1'],
       epoch: 2,
       purgedAt: '2026-11-20T10:00:00Z'
     });

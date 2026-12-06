@@ -10,7 +10,7 @@ import {
 import { recordMarketSourceFailure, recordMarketSourceObservation } from '../health/marketSourceRecorder.js';
 
 const PREVIEW_HEADLINES = 3;
-const CACHE_KEY = 'nw7.market.economy-news.v1';
+const CACHE_KEY = 'newsapp.market.economy-news.v1';
 const SOURCE_LINKS = [
   ['PIB releases', PIB_RELEASES_URL],
   ['RBI press releases', 'https://www.rbi.org.in/scripts/FS_PressRelease.aspx'],

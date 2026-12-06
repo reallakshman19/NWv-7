@@ -18,29 +18,32 @@ beforeEach(() => {
     removeItem: key => store.delete(key),
   });
 });
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe('Up Ahead publication and dated nine-category replay', () => {
-  it('reads current main on the exact official Pages deployment', async () => {
-    vi.stubGlobal('window', { location: { origin: 'https://reallakshman19.github.io', pathname: '/NWv-7/' } });
+  it('reads current main on the configured publication', async () => {
+    vi.stubEnv('VITE_PUBLISHED_SNAPSHOT_BASE_URL','https://snapshots.example.test/');
+    vi.stubGlobal('window', { location: { origin: 'https://app.example.test', pathname: '/app/' } });
     const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => fixture });
     vi.stubGlobal('fetch', fetch);
     const data = await fetchStaticUpAheadData();
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch.mock.calls[0][0]).toMatch(/^https:\/\/raw\.githubusercontent\.com\/reallakshman19\/NWv-7\/main\/public\/data\/up_ahead\.json\?t=/);
+    expect(fetch.mock.calls[0][0]).toMatch(/^https:\/\/snapshots\.example\.test\/data\/up_ahead\.json\?t=/);
     expect(data.fetchedAt).toBe(NOW);
     expect(fetch.mock.calls[0][1].headers).toBeUndefined();
   });
 
-  it('tries the deployed file if current-main is stale and never uses that authority on a different host', async () => {
-    vi.stubGlobal('window', { location: { origin: 'https://reallakshman19.github.io', pathname: '/NWv-7/' } });
+  it('tries the deployed file if current-main is stale and never uses that authority without configuration', async () => {
+    vi.stubEnv('VITE_PUBLISHED_SNAPSHOT_BASE_URL','https://snapshots.example.test/');
+    vi.stubGlobal('window', { location: { origin: 'https://app.example.test', pathname: '/app/' } });
     const fetch = vi.fn()
       .mockResolvedValueOnce({ ok: true, json: async () => ({ ...fixture, fetchedAt: NOW - 30 * DAY }) })
       .mockResolvedValue({ ok: true, json: async () => fixture });
     vi.stubGlobal('fetch', fetch);
     expect((await fetchStaticUpAheadData()).fetchedAt).toBe(NOW);
     expect(fetch).toHaveBeenCalledTimes(2);
-    vi.stubGlobal('window', { location: { origin: 'https://example.org', pathname: '/NWv-7/' } });
+    vi.stubEnv('VITE_PUBLISHED_SNAPSHOT_BASE_URL','');
+    vi.stubGlobal('window', { location: { origin: 'https://example.org', pathname: '/app/' } });
     fetch.mockClear();
     await fetchStaticUpAheadData();
     expect(fetch).toHaveBeenCalledTimes(1);

@@ -2,7 +2,7 @@ const MONTHS = 12;
 const MAX_AMOUNT_PAISE = 9_000_000_000_000;
 const MAX_INPUT_LENGTH = 16;
 const MAX_SAVED_MONTHS = 101 * 12;
-export const CASH_PLAN_STORAGE_KEY = 'nw7.market-cash-plan.v1';
+export const CASH_PLAN_STORAGE_KEY = 'newsapp.market-cash-plan.v1';
 
 export function cashPlanMonths(startMonth) {
   if (!/^(?:20\d{2})-(?:0[1-9]|1[0-2])$/.test(startMonth)) return [];

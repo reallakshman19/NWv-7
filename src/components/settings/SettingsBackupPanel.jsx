@@ -26,7 +26,7 @@ export default function SettingsBackupPanel({ getBackupData, previewImport, appl
     const href = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = href;
-    link.download = 'nwv7-settings-backup.json';
+    link.download = 'newsnweather-settings-backup.json';
     document.body.append(link);
     link.click();
     link.remove();

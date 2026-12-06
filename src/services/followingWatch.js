@@ -1,8 +1,8 @@
 import { distinguishesFollowingRevision, followingRevision, followingText, normalizeFollowingFeed, topicSignature } from './followingDesk.js';
 
 export const FOLLOWING_WATCH_INTERVAL_MS = 15 * 60 * 1000;
-export const FOLLOWING_NOTICE_KEY = 'nw7.following.notice.v1';
-export const FOLLOWING_ALERTS_KEY = 'nw7.following.browser-alerts.v1';
+export const FOLLOWING_NOTICE_KEY = 'newsapp.following.notice.v1';
+export const FOLLOWING_ALERTS_KEY = 'newsapp.following.browser-alerts.v1';
 const MAX_NOTICED = 384;
 
 export function mergeFollowingLedger(topics, prior, incoming, now) {

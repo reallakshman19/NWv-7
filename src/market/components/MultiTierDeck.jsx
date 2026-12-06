@@ -10,9 +10,9 @@ import { checkPriceSourceRequest } from '../contracts/priceSourceQualification.j
 import { GOLDPRICE_DEV_SOURCE_ID } from '../registry/sourceRegistry.js';
 
 /**
- * Reusable NWv7 Multi-Tier Deck container.
+ * Reusable NewsnWeather Multi-Tier Deck container.
  * Wraps up to 4 fallback tiers (Primary + 3 Fallbacks) in a consistent,
- * bespoke NWv7 shell with Live / EOD / Last Traded badges, persisted opt-in
+ * bespoke NewsnWeather shell with Live / EOD / Last Traded badges, persisted opt-in
  * gating for external frames, automatic error stepping, and official recovery links.
  */
 export function MultiTierDeck({
@@ -287,7 +287,7 @@ export function MultiTierDeck({
         ) : preflightBlocked ? (
           <div className="nw-deck__error" role="alert">
             <FiAlertTriangle aria-hidden="true" />
-            <span>{activeTier.label} was blocked by NWv7 source qualification.</span>
+            <span>{activeTier.label} was blocked by NewsnWeather source qualification.</span>
             {tiers.length > 1 && (
               <button type="button" className="nw-btn nw-btn--secondary" onClick={stepToNextFallback}>
                 Try Next Source

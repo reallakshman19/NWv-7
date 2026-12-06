@@ -1,9 +1,9 @@
 /**
- * NWv7 Market Desk R2.1 - WP-04 Portfolio Store & Persistence
+ * NewsnWeather Market Desk R2.1 - WP-04 Portfolio Store & Persistence
  * Manages portfolio state, transactions ledger, manual price marks,
  * and JSON/CSV import/export with strict formula-injection protection.
  *
- * Conforms to storage key: nw7.market-portfolio.v1
+ * Conforms to storage key: newsapp.market-portfolio.v1
  * Supports React useSyncExternalStore with stable snapshot caching.
  */
 
@@ -12,7 +12,7 @@ import { DEMO_PORTFOLIO_ID, isDemoSamplePortfolio } from './demoSamplePortfolio.
 import { MARKET_R21_STORAGE_KEYS } from '../../contracts/storagePolicy.js';
 import { validateTransactionInputs, validateManualPriceMark, replayPortfolio, sortTransactions } from './portfolioAccounting.js';
 
-export const PORTFOLIO_STORAGE_KEY = MARKET_R21_STORAGE_KEYS.portfolio; // 'nw7.market-portfolio.v1'
+export const PORTFOLIO_STORAGE_KEY = MARKET_R21_STORAGE_KEYS.portfolio; // 'newsapp.market-portfolio.v1'
 export const MAX_PORTFOLIOS = 5;
 
 // Formula injection regex: characters that can initiate formulas or command execution in Excel/Calc
@@ -569,7 +569,7 @@ class PortfolioStore {
     const portfolio = this.state.portfolios.find(p => p.id === targetId) || this.state.portfolios[0];
 
     const lines = [
-      '# NWv7 Portfolio Transactions Export - Manual price marks not included in CSV',
+      '# NewsnWeather Portfolio Transactions Export - Manual price marks not included in CSV',
       'Type,Exchange,Symbol,Date,SequenceIndex,Quantity,Price,Fee,Notes'
     ];
 

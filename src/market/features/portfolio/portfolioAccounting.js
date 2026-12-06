@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-04 Portfolio Accounting Engine
+ * NewsnWeather Market Desk R2.1 - WP-04 Portfolio Accounting Engine
  * Pure, deterministic long-only equity accounting using moving weighted-average cost basis.
  *
  * NOTE: Analytical P&L only. Moving weighted-average cost is NOT tax-calculated capital gains

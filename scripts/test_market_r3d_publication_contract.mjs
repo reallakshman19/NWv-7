@@ -24,7 +24,7 @@ test('R3D-S01 true free-only public and docs roots pass without pretending to ha
 });
 
 test('R3D-S02 a legacy Yahoo FX file is rejected at the publication boundary', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nw7-market-guard-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'newsapp-market-guard-'));
   try {
     fs.mkdirSync(path.join(root, 'data'));
     for (const file of QUOTE_FREE_ASSETS) {
@@ -76,7 +76,7 @@ test('publication guard CLI checks a missing data root from a path containing sp
 });
 
 test('official headline asset cannot carry quotes, unknown sources, or false dates', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nw7-headlines-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'newsapp-headlines-'));
   try {
     const data = path.join(root, 'data');
     fs.mkdirSync(data);
@@ -158,7 +158,7 @@ test('R3D-S06 Pages and CI enforce built-output asset guard before publishing', 
 
 test('R3D-S07 retired Yahoo/AMFI/FX Python publisher cannot write an asset', () => {
   const python = process.platform === 'win32' ? 'python' : 'python3';
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nw7-worker-disabled-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'newsapp-worker-disabled-'));
   try {
     const command = spawnSync(python, ['scripts/market_snapshot_worker.py'],
       { encoding: 'utf8', timeout: 15000,

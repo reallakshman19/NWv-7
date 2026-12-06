@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-05 SIP Math Adapter
+ * NewsnWeather Market Desk R2.1 - WP-05 SIP Math Adapter
  * Consumes the WP-08 shared calcSip contract interface or uses the conforming
  * internal reference solver for illustrative scenario calculations.
  *

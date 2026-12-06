@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-09 Multi-Dimensional Market Data Grading Adapter
+ * NewsnWeather Market Desk R2.1 - WP-09 Multi-Dimensional Market Data Grading Adapter
  *
  * Replaces the legacy auditMarketTabQuality flaw where missing quote feeds
  * were awarded a false "Grade A" due to `ok !== false` logic.

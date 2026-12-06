@@ -1,7 +1,7 @@
 import { DEFAULT_SETTINGS } from './storage.js';
 import { MARKET_VISIBILITY_CONTROLS } from '../config/settings_market.js';
 
-const FORMAT = 'nwv7-settings';
+const FORMAT = 'newsnweather-settings';
 const VERSION = 1;
 export const SETTINGS_BACKUP_MAX_BYTES = 256 * 1024;
 
@@ -104,8 +104,8 @@ export function parseSettingsBackup(text) {
   }
   let data;
   try { data = JSON.parse(text); } catch { throw Error('This file is not valid JSON.'); }
-  if (!record(data)) throw Error('This file is not an NWv-7 settings backup.');
-  if (Object.hasOwn(data, 'format') && (data.format !== FORMAT || data.version !== VERSION)) {
+  if (!record(data)) throw Error('This file is not a NewsnWeather settings backup.');
+  if (Object.hasOwn(data, 'format') && ((data.format !== FORMAT && !(typeof data.format === 'string' && /^nw(?:v)?-?\d+-settings$/i.test(data.format))) || data.version !== VERSION)) {
     throw Error('This backup format or version is not supported.');
   }
   const wrapped = Object.hasOwn(data, 'settings');

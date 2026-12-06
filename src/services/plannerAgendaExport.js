@@ -60,7 +60,7 @@ export function getPlannerAgendaExport({ viewModel, controls = {}, now = Date.no
     .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
 
   return {
-    title: 'NWv7 Planner Agenda',
+    title: 'NewsnWeather Planner Agenda',
     generatedAt: new Date(now).toISOString(),
     totalCount: Number(viewModel?.totalCount || 0),
     filteredCount: Number(viewModel?.filteredCount || items.length),
@@ -83,7 +83,7 @@ export function buildPlannerAgendaText(agenda) {
   const data = agenda || getPlannerAgendaExport();
 
   const lines = [
-    data.title || 'NWv7 Planner Agenda',
+    data.title || 'NewsnWeather Planner Agenda',
     `Generated: ${data.generatedAt}`,
     `Showing: ${data.filteredCount} of ${data.totalCount} item(s)`,
     `Filters: search="${data.controls?.query || ''}", category=${data.controls?.category || 'all'}, window=${data.controls?.dateWindow || 'all'}, sort=${data.controls?.sortMode || 'date'}`,
@@ -115,11 +115,11 @@ export function buildPlannerAgendaJson(agenda) {
 }
 
 function sanitizeFilename(value) {
-  return String(value || 'nwv7_planner_agenda')
+  return String(value || 'newsnweather_planner_agenda')
     .replace(/[^a-z0-9]/gi, '_')
     .replace(/_+/g, '_')
     .replace(/^_|_$/g, '')
-    .toLowerCase() || 'nwv7_planner_agenda';
+    .toLowerCase() || 'newsnweather_planner_agenda';
 }
 
 export function downloadPlannerAgendaFile(filename, content, mimeType = 'text/plain;charset=utf-8') {
@@ -141,7 +141,7 @@ export function downloadPlannerAgendaFile(filename, content, mimeType = 'text/pl
 
 export function makePlannerAgendaFilename(extension = 'txt') {
   const cleanExtension = String(extension || 'txt').replace(/^\./, '');
-  return `${sanitizeFilename('nwv7_planner_agenda')}.${cleanExtension}`;
+  return `${sanitizeFilename('newsnweather_planner_agenda')}.${cleanExtension}`;
 }
 
 export default getPlannerAgendaExport;

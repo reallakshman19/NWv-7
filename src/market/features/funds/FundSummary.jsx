@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-05 Mutual Funds Summary Card
+ * NewsnWeather Market Desk R2.1 - WP-05 Mutual Funds Summary Card
  * Embeddable overview widget for Market Overview (WP-01).
  *
  * NOTE: Strictly adheres to zero-boot network policy. Does NOT fetch on mount.

@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-09 Storage & Privacy Panel
+ * NewsnWeather Market Desk R2.1 - WP-09 Storage & Privacy Panel
  *
  * Provides conflict-safe watchlist migration controls, rollback verification,
  * in-memory saved-funds status, privacy disclosure, and storage usage audits.
@@ -33,8 +33,8 @@ export function StoragePrivacyPanel({
   }
 
   const preview = previewWatchlistMigration(legacyArray);
-  const v2Count = storageSummary.itemCounts?.['nw7.market-watchlist.v2'] ?? 0;
-  const legacyCount = storageSummary.itemCounts?.['nw7.india-watchlist.v1'] ?? legacyArray.length;
+  const v2Count = storageSummary.itemCounts?.['newsapp.market-watchlist.v2'] ?? 0;
+  const legacyCount = storageSummary.itemCounts?.['newsapp.india-watchlist.v1'] ?? legacyArray.length;
 
   const handleMigrate = () => {
     if (onMigrateWatchlist) {
@@ -180,7 +180,7 @@ export function StoragePrivacyPanel({
           <h5 className="sub-card-subtitle">Market Storage Footprint</h5>
           <div className="quota-table">
             <div className="quota-row">
-              <span>Known NWv7 Payload Bytes:</span>
+              <span>Known NewsnWeather Payload Bytes:</span>
               <strong>{storageSummary.knownPayloadBytes || 0} bytes</strong>
             </div>
             <div className="quota-row">
@@ -193,7 +193,7 @@ export function StoragePrivacyPanel({
             </div>
           </div>
           <small className="quota-disclaimer">
-            * Storage bytes represent exact UTF-8 serialization of known NWv7 keys.
+            * Storage bytes represent exact UTF-8 serialization of known NewsnWeather keys.
             Personal portfolio data remains strictly client-local and aggregated.
           </small>
         </div>

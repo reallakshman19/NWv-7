@@ -72,8 +72,8 @@ export const MARKET_SOURCES = Object.freeze({
     ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://data.worldbank.org/','Indicator-specific license review pending'),
   'pib-economy-news':entry('pib-economy-news','Press Information Bureau','LICENSED_OPEN_DATA','OPEN_LICENSE_CONFIRMED',
     ['LINK','BROWSER_FETCH'],'https://www.pib.gov.in/AllRelease.aspx?lang=1&reg=20','Attributed releases are validated by the economy feed contract'),
-  'nwv7-market-news':entry('nwv7-market-news','NWv7 editorial','USER_LOCAL','LOCAL_ONLY',
-    ['LOCAL_CALCULATE'],'https://reallakshman19.github.io/NWv-7/','Reuse qualified existing news only'),
+  'newsnweather-market-news':entry('newsnweather-market-news','NewsnWeather editorial','USER_LOCAL','LOCAL_ONLY',
+    ['LOCAL_CALCULATE'],null,'Reuse qualified existing news only'),
   'personal-local':entry('personal-local','User device','USER_LOCAL','LOCAL_ONLY',
     ['LOCAL_CALCULATE'],null,'Never upload local holdings or transaction details')
 });
@@ -110,7 +110,7 @@ export const MARKET_SOURCE_HOSTS = Object.freeze({
   'cbo-omr-peg':Object.freeze(['cbo.gov.om']),
   'world-bank':Object.freeze(['data.worldbank.org','api.worldbank.org']),
   'pib-economy-news':Object.freeze(['www.pib.gov.in','pib.gov.in']),
-  'nwv7-market-news':Object.freeze(['reallakshman19.github.io']),
+  'newsnweather-market-news':Object.freeze([]),
   'personal-local':Object.freeze([])
 });
 export function isAllowedMarketSourceUrl(sourceId, rawUrl) {

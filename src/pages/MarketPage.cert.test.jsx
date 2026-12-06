@@ -54,7 +54,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('NWv7 Market Desk R2.1 - WP-10 MarketPage Certification', () => {
+describe('NewsnWeather Market Desk R2.1 - WP-10 MarketPage Certification', () => {
   it('WP10-T01: defaults to Overview workspace and renders 9 desktop tabs & 5-control mobile nav', () => {
     setupViewModel();
     render(<MarketPage />);
@@ -329,8 +329,8 @@ describe('NWv7 Market Desk R2.1 - WP-10 MarketPage Certification', () => {
 
   it('WP10-T15: Live Feeds: Off pauses automatic Gold-API and saved-fund boot fetches', async () => {
     setupViewModel();
-    localStorage.setItem('nw7.market.live-embeds.v1', 'false');
-    localStorage.setItem('nw7.market-saved-funds.v1', JSON.stringify(['125497']));
+    localStorage.setItem('newsapp.market.live-embeds.v1', 'false');
+    localStorage.setItem('newsapp.market-saved-funds.v1', JSON.stringify(['125497']));
     liveFeedsStore.resetForTest();
     macroStore.init();
     const fetchMock = vi.fn(async (url) => {

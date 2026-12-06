@@ -277,7 +277,7 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
     <div className="page-container market-today" id="market-workspace">
       <header className="mt-header">
         <div>
-          <span className="mt-kicker">NWv7 MARKET DESK · MULTI-SOURCE TELEMETRY</span>
+          <span className="mt-kicker">NewsnWeather MARKET DESK · MULTI-SOURCE TELEMETRY</span>
           <h1 tabIndex={-1}>
             Market Today
           </h1>

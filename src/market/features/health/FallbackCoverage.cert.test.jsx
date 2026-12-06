@@ -42,10 +42,10 @@ describe('Market fallback coverage', () => {
   });
 
   it('clears each supported FX cache key and sends the same keys to the in-flight invalidation listeners', () => {
-    const protectedKey = 'nw7.market-portfolio.v1';
+    const protectedKey = 'newsapp.market-portfolio.v1';
     for (const key of [...FX_RATE_CACHE_KEYS, protectedKey]) window.localStorage.setItem(key, '{}');
     const onPurge = vi.fn();
-    window.addEventListener('nw7:cache-cleared', onPurge, { once: true });
+    window.addEventListener('newsapp:cache-cleared', onPurge, { once: true });
 
     const result = healthStore.purgeCaches('fx');
 

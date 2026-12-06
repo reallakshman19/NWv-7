@@ -169,7 +169,7 @@ export function useMyPlannerPageViewModel() {
   },[loadPlan,mountedRef]);
 
   const downloadPlannerRecovery=useCallback(()=>{
-    try{downloadPlannerAgendaFile('nwv7_planner_recovery.json',exportPlannerSeedRecovery(),'application/json');}
+    try{downloadPlannerAgendaFile('newsnweather_planner_recovery.json',exportPlannerSeedRecovery(),'application/json');}
     catch(error){setPlannerRecoveryError(error.message||'The recovery copy could not be downloaded.');}
   },[]);
 
@@ -460,7 +460,7 @@ export function useMyPlannerPageViewModel() {
   const exportSelectedPlannerItems = useCallback(() => {
     downloadCalendarEvents(
       plannerBulkSummary.selectedItems.map(toPlannerCalendarInput),
-      'nwv7_planner_selection.ics'
+      'newsnweather_planner_selection.ics'
     );
   }, [plannerBulkSummary.selectedItems]);
 

@@ -41,8 +41,9 @@ afterEach(() => {
 
 describe('sections snapshot shared load certification', () => {
   it('reads current repository data on the official Pages deployment', async () => {
+    vi.stubEnv('VITE_PUBLISHED_SNAPSHOT_BASE_URL','https://snapshots.example.test/');
     vi.stubGlobal('window', {
-      location: { origin: 'https://reallakshman19.github.io', pathname: '/NWv-7/' },
+      location: { origin: 'https://app.example.test', pathname: '/app/' },
       dispatchEvent: vi.fn(),
     });
     const fetchMock = vi.fn().mockResolvedValue(response(snapshot('current-repository')));
@@ -52,7 +53,7 @@ describe('sections snapshot shared load certification', () => {
 
     expect(loaded.contentHash).toBe('current-repository');
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://raw.githubusercontent.com/reallakshman19/NWv-7/main/public/newsdata/sections_latest.json',
+      'https://snapshots.example.test/newsdata/sections_latest.json',
       expect.objectContaining({ cache: 'no-store', headers: undefined }),
     );
   });
@@ -324,10 +325,11 @@ describe('cold start and explicit refresh', () => {
     vi.useFakeTimers();
     try {
       vi.stubGlobal('window', {
-        location: { origin: 'https://reallakshman19.github.io', pathname: '/NWv-7/' },
+        location: { origin: 'https://app.example.test', pathname: '/app/' },
         dispatchEvent: vi.fn(),
       });
-      const fetchMock = vi.fn(url => url.startsWith('https://raw.githubusercontent.com')
+      vi.stubEnv('VITE_PUBLISHED_SNAPSHOT_BASE_URL','https://snapshots.example.test/');
+      const fetchMock = vi.fn(url => url.startsWith('https://snapshots.example.test')
         ? new Promise(() => {})
         : Promise.resolve(response(snapshot('fresh-pages-copy'))));
       vi.stubGlobal('fetch', fetchMock);

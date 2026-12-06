@@ -258,13 +258,13 @@ export function TopicProvider({ children }) {
             if (fresh.length && alertsOn &&
                 typeof Notification !== 'undefined' && Notification.permission === 'granted') {
                 sendNotification(fresh.length === 1 ? 'New story in Following' : `${fresh.length} new stories in Following`, {
-                    body: 'Open NWv-7 to see your updates.', tag: 'nw7-following', data: { nwv7Following: true },
+                    body: 'Open NewsnWeather to see your updates.', tag: 'newsapp-following', data: { newsnweatherFollowing: true },
                     requireInteraction: false,
                 });
             }
         };
         // When supported, one tab claims each update before any tab alerts.
-        if (navigator.locks?.request) navigator.locks.request('nw7-following-notices', claim).catch(() => {});
+        if (navigator.locks?.request) navigator.locks.request('newsapp-following-notices', claim).catch(() => {});
         else claim();
         return () => { canceled = true; };
     }, [projection.updates, followedTopics, alertsOn]);
@@ -280,7 +280,7 @@ export function TopicProvider({ children }) {
             }
             try { localStore()?.setItem(FOLLOWING_ALERTS_KEY, next ? '1' : '0'); } catch { /* session only */ }
             setAlertsOn(next);
-            setTopicMessage(next ? 'Browser alerts are on while NWv-7 is open.' : 'Following browser alerts are off.');
+            setTopicMessage(next ? 'Browser alerts are on while NewsnWeather is open.' : 'Following browser alerts are off.');
         } catch {
             setTopicMessage('Browser alerts are unavailable. New stories still appear in Following.');
         } finally {

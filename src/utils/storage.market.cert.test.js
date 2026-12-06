@@ -23,8 +23,8 @@ describe('Market workspace preference migration', () => {
       }
     };
     localStorage.setItem(USER_SETTINGS, JSON.stringify(previous));
-    localStorage.setItem('nw7.india-watchlist.v1', '["INFY","UNLISTED"]');
-    localStorage.setItem('nw7.market-saved-funds.v1', '["100001","100002"]');
+    localStorage.setItem('newsapp.india-watchlist.v1', '["INFY","UNLISTED"]');
+    localStorage.setItem('newsapp.market-saved-funds.v1', '["100001","100002"]');
     const migrated = getSettings();
     expect(migrated.fontSize).toBe(23);
     for (const { key } of MARKET_VISIBILITY_CONTROLS) {
@@ -39,8 +39,8 @@ describe('Market workspace preference migration', () => {
       '2026-11-19', '2027-01-26'
     ].sort());
     expect(migrated.market.tradingHolidayYears).toEqual([2026,2027]);
-    expect(localStorage.getItem('nw7.india-watchlist.v1')).toBe('["INFY","UNLISTED"]');
-    expect(localStorage.getItem('nw7.market-saved-funds.v1')).toBe('["100001","100002"]');
+    expect(localStorage.getItem('newsapp.india-watchlist.v1')).toBe('["INFY","UNLISTED"]');
+    expect(localStorage.getItem('newsapp.market-saved-funds.v1')).toBe('["100001","100002"]');
     expect(JSON.parse(localStorage.getItem(USER_SETTINGS))).toEqual(previous); // Pure read.
     expect(getSettings().market).toEqual(migrated.market); // Idempotent.
   });

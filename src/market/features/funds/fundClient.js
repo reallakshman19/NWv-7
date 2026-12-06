@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-05 MFapi Transport Client & Source Receipts
+ * NewsnWeather Market Desk R2.1 - WP-05 MFapi Transport Client & Source Receipts
  * Direct-from-browser on-demand HTTP client for MFapi.
  *
  * Rules:

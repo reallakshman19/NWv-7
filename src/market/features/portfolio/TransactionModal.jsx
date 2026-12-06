@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-04 Transaction Modal
+ * NewsnWeather Market Desk R2.1 - WP-04 Transaction Modal
  * Add or edit BUY/SELL equity transactions with same-day sequence ordering and cash flow preview.
  */
 

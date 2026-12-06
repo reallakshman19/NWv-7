@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-09 Root Data Health, Rights, Cache & Privacy Workspace
+ * NewsnWeather Market Desk R2.1 - WP-09 Root Data Health, Rights, Cache & Privacy Workspace
  *
  * Connects to healthStore via useSyncExternalStore for referentially stable,
  * reactive state across source health, activity log, storage, and cache controls.

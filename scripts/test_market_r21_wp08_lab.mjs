@@ -358,7 +358,7 @@ test('WP08-T31 Multi-Root XIRR: XIRR identifies both roots (10.00718% and 20.014
   assert.equal(single.error, 'MULTIPLE_ROOTS');
 });
 
-test('WP08-T32 XIRR Basis Test: Distinguishes NWv7 365.25d convention (10.00718%) from Excel 365d convention (10.00000%)', () => {
+test('WP08-T32 XIRR Basis Test: Distinguishes NewsnWeather 365.25d convention (10.00718%) from Excel 365d convention (10.00000%)', () => {
   const cf = [
     { date: '2025-01-01', amount: -1000 },
     { date: '2026-01-01', amount: 1100 }

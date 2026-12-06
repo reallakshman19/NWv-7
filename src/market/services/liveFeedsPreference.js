@@ -1,11 +1,11 @@
 /**
  * Persisted single-toggle preference for optional third-party market embeds,
- * plus reactive DOM theme tracking (`light` | `dark`) so embeds harmonize with NWv7.
+ * plus reactive DOM theme tracking (`light` | `dark`) so embeds harmonize with NewsnWeather.
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { safeGetJson, safeSetJson } from '../../data/safeStorage.js';
 
-export const LIVE_FEEDS_PREF_KEY = 'nw7.market.live-embeds.v1';
+export const LIVE_FEEDS_PREF_KEY = 'newsapp.market.live-embeds.v1';
 
 const listeners = new Set();
 

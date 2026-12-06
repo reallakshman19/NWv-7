@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-04 Portfolio Barrel Exports
+ * NewsnWeather Market Desk R2.1 - WP-04 Portfolio Barrel Exports
  */
 
 export { PortfolioPanel } from './PortfolioPanel.jsx';

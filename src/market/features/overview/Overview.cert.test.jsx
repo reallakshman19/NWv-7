@@ -232,8 +232,8 @@ describe('WP-01 Overview and Navigation Certification (WP01-T01 .. WP01-T15)', (
   // WP01-T09: Storage safety: existing saved preferences are preserved and untouched
   // --------------------------------------------------------------------------
   it('WP01-T09: reads existing user saved storage non-destructively without erasing it', () => {
-    localStorage.setItem('nw7.india-watchlist.v1', JSON.stringify(['INFY', 'TCS']));
-    localStorage.setItem('nw7.market-saved-funds.v1', JSON.stringify(['100001', '100002', '100003']));
+    localStorage.setItem('newsapp.india-watchlist.v1', JSON.stringify(['INFY', 'TCS']));
+    localStorage.setItem('newsapp.market-saved-funds.v1', JSON.stringify(['100001', '100002', '100003']));
 
     render(<Overview />);
 
@@ -242,8 +242,8 @@ describe('WP-01 Overview and Navigation Certification (WP01-T01 .. WP01-T15)', (
     expect(screen.getByText(/Saved: 3\/12/i)).toBeTruthy();
 
     // Storage remains intact
-    expect(JSON.parse(localStorage.getItem('nw7.india-watchlist.v1'))).toEqual(['INFY', 'TCS']);
-    expect(JSON.parse(localStorage.getItem('nw7.market-saved-funds.v1'))).toEqual(['100001', '100002', '100003']);
+    expect(JSON.parse(localStorage.getItem('newsapp.india-watchlist.v1'))).toEqual(['INFY', 'TCS']);
+    expect(JSON.parse(localStorage.getItem('newsapp.market-saved-funds.v1'))).toEqual(['100001', '100002', '100003']);
   });
 
   // --------------------------------------------------------------------------

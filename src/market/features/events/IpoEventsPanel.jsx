@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-07 IPO, NFO & Finance Events Desk Workspace Panel
+ * NewsnWeather Market Desk R2.1 - WP-07 IPO, NFO & Finance Events Desk Workspace Panel
  * Comprehensive Primary Issues, Mutual Fund NFOs, Market Calendar & Finance News Briefing.
  *
  * Conforms to:
@@ -401,8 +401,8 @@ export function IpoEventsPanel({ onNavigateWorkspace = null, now = null }) {
                   }),
               },
               {
-                id: 'calendar-nw7-events',
-                label: 'NWv7 Verified Event Schedule',
+                id: 'calendar-newsapp-events',
+                label: 'NewsnWeather Verified Event Schedule',
                 shortLabel: 'Confirmed Dates',
                 publisher: 'RBI, SEBI & NSE Releases',
                 kind: 'custom',
@@ -446,7 +446,7 @@ export function IpoEventsPanel({ onNavigateWorkspace = null, now = null }) {
           <div className="events-section-header">
             <div>
               <h3 id="view-heading-news" className="events-section-title">Finance &amp; Business News Briefing</h3>
-              <span className="events-section-desc">Curated business, market, and policy headlines adapted from NWv7 editorial coverage</span>
+              <span className="events-section-desc">Curated business, market, and policy headlines adapted from NewsnWeather editorial coverage</span>
             </div>
           </div>
 

@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-09 Local Source Activity Log Panel
+ * NewsnWeather Market Desk R2.1 - WP-09 Local Source Activity Log Panel
  *
  * Displays up to 100 retained activity records (valid receipts and rejected attempts).
  * Provides an allowlisted JSON export scrubbed of sensitive query parameters and private data.
@@ -35,7 +35,7 @@ export function ReceiptsAuditPanel({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `nwv7-market-activity-log-${Date.now()}.json`;
+    link.download = `newsnweather-market-activity-log-${Date.now()}.json`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

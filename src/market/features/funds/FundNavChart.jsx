@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-05 Fund NAV Trajectory & Comparison Chart
+ * NewsnWeather Market Desk R2.1 - WP-05 Fund NAV Trajectory & Comparison Chart
  * Pure SVG, zero-dependency accessible charting component.
  * Supports:
  * - Trajectory inspection for single scheme with 1M, 6M, 1Y, 3Y, 5Y, ALL horizons

@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-05 Mutual Funds Barrel Exports
+ * NewsnWeather Market Desk R2.1 - WP-05 Mutual Funds Barrel Exports
  */
 
 export { FundsPanel } from './FundsPanel.jsx';

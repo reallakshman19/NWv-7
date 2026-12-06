@@ -12,7 +12,7 @@ import { acquireQualifiedReference, projectReferenceObservation } from '../../se
 import { recordMarketSourceReceipt, recordMarketSourceFailure } from '../health/marketSourceRecorder.js';
 import { CADENCE_TYPES } from '../../services/fallbackChain.js';
 
-export const COMMODITIES_CACHE_KEY = 'nw7.market-commodities.v1';
+export const COMMODITIES_CACHE_KEY = 'newsapp.market-commodities.v1';
 export const TROY_OZ_GRAMS = 31.1034768;
 const TIMEOUT_MS = 8_000;
 const MAX_RESPONSE_BYTES = 4_096;
@@ -140,7 +140,7 @@ class CommoditiesStore {
     this.snapshot = Object.freeze({ ...this.state, quotes: { ...quotes } });
     if (typeof window !== 'undefined' && !this._wiredEvents) {
       this._wiredEvents = true;
-      window.addEventListener('nw7:cache-cleared', (event) => {
+      window.addEventListener('newsapp:cache-cleared', (event) => {
         if (['commodities', 'all'].includes(event.detail?.target)) {
           this.cacheGeneration += 1;
           this.inflight.clear();

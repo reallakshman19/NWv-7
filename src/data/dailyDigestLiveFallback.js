@@ -1,3 +1,4 @@
+import { configuredSnapshotUrl, publicationUrls } from '../utils/publicationUrls.js';
 import {
   getSectionsSnapshotRuntimeSummary,
   loadSectionsSnapshot,
@@ -10,7 +11,7 @@ const LIVE_DIGEST_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 const LIVE_DIGEST_MIN_CARDS = 3;
 const LIVE_DIGEST_MIN_SOURCE_GROUPS = 3;
 const STORIES_PER_SOURCE = 10;
-const CANONICAL_SNAPSHOT_URL = 'https://raw.githubusercontent.com/reallakshman19/NWv-7/main/public/newsdata/sections_latest.json';
+const SNAPSHOT_PATH = 'newsdata/sections_latest.json';
 // This is the recovery path after the short foreground Sections budget failed.
 // Allow cold connections and the response body to finish before giving up.
 const CANONICAL_SNAPSHOT_TIMEOUT_MS = 8000;
@@ -198,15 +199,9 @@ function digestFromSnapshot(snapshot, nowMs) {
   };
 }
 
-function isOfficialPagesDeployment() {
-  const location = globalThis.window?.location;
-  return location?.origin === 'https://reallakshman19.github.io'
-    && (location.pathname === '/NWv-7' || location.pathname.startsWith('/NWv-7/'));
-}
-
-async function loadCanonicalDigest(primary, nowMs) {
+async function loadCanonicalDigest(primary, nowMs, url) {
   try {
-    const response = await fetch(CANONICAL_SNAPSHOT_URL, {
+    const response = await fetch(url, {
       cache: 'no-store',
       redirect: 'error',
       signal: AbortSignal.timeout(CANONICAL_SNAPSHOT_TIMEOUT_MS),
@@ -241,25 +236,23 @@ export async function loadDailyDigestLiveFallback({ force = true, nowMs } = {}) 
       summary: null,
     };
   }
-  if (primary.status === 'READY' || !(isOfficialPagesDeployment() || isLocalAppPreview())) return primary;
-  return loadCanonicalDigest(primary, nowMs);
+  if (primary.status === 'READY' || !configuredSnapshotUrl(SNAPSHOT_PATH)) return primary;
+  return loadCanonicalDigest(primary, nowMs, configuredSnapshotUrl(SNAPSHOT_PATH));
 }
 
 // Snapshot-only means published data only. It does not require a curated API,
 // and must not request the Worker or browser feed/proxy acquisition paths.
 export async function loadDailyDigestPublishedFallback({ nowMs = Date.now(), fetchImpl = globalThis.fetch } = {}) {
-  const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
-  const local = `${base}/newsdata/sections_latest.json`;
-  const urls = isOfficialPagesDeployment() ? [CANONICAL_SNAPSHOT_URL, local]
-    : isLocalAppPreview() ? [local, CANONICAL_SNAPSHOT_URL] : [local];
+  const canonical = configuredSnapshotUrl(SNAPSHOT_PATH);
+  const urls = publicationUrls(SNAPSHOT_PATH, { localFirst: isLocalAppPreview() });
   let reason = 'sections_snapshot_unavailable';
   for (const url of urls) {
     try {
       const response = await fetchImpl(url, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000) });
       const snapshot = await readPublishedSnapshot(response);
       const digest = digestFromSnapshot({ ...snapshot, runtimeDataSource: {
-        requested: 'published_snapshot', effective: url === CANONICAL_SNAPSHOT_URL ? 'github_main' : 'bundled_snapshot',
-        fallback: url === CANONICAL_SNAPSHOT_URL, fallbackReason: url === CANONICAL_SNAPSHOT_URL ? reason : null,
+        requested: 'published_snapshot', effective: url === canonical ? 'github_main' : 'bundled_snapshot',
+        fallback: url === canonical, fallbackReason: url === canonical ? reason : null,
       } }, nowMs);
       if (digest.status !== 'READY') { reason = digest.reason; continue; }
       return { ...digest, deliveryMode: 'SNAPSHOT', cards: digest.cards.map(card => ({ ...card, deliveryMode: 'SNAPSHOT' })) };

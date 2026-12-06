@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-06 Currency and Macro Feature Module
+ * NewsnWeather Market Desk R2.1 - WP-06 Currency and Macro Feature Module
  * Canonical barrel export for FX Converter, Macro Desk, and data clients.
  */
 

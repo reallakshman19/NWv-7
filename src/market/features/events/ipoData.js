@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-07 IPO & Market Events Data Layer
+ * NewsnWeather Market Desk R2.1 - WP-07 IPO & Market Events Data Layer
  * Models official registered primary issue portals, additional verified official links,
  * structured financial event calendar with verification states, and Asia/Kolkata date math.
  */

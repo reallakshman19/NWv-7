@@ -1,9 +1,9 @@
 /**
- * NWv7 Market Desk R2.1 - WP-08
+ * NewsnWeather Market Desk R2.1 - WP-08
  * XIRR Numerical Solver: Transformed-Domain Multi-Root Solver with ACT/365.25 Basis
  *
  * Contract: market-r21-contract-v1
- * Convention: NWv7 XIRR (ACT/365.25)
+ * Convention: NewsnWeather XIRR (ACT/365.25)
  * Equation: NPV(R) = sum_i [ C_i / (1 + R)^((d_i - d_0) / 365.25) ] = 0
  * Transformed variable: x = ln(1 + R) => 1 + R = exp(x)
  */
@@ -257,7 +257,7 @@ export function findXirrRoots(rawCashFlows, options = {}) {
 }
 
 /**
- * Computes canonical NWv7 XIRR (ACT/365.25).
+ * Computes canonical NewsnWeather XIRR (ACT/365.25).
  * Enforces rate uniqueness: fails with MULTIPLE_ROOTS if multiple roots exist.
  */
 export function calcXirr(rawCashFlows, options = {}) {

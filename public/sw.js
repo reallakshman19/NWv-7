@@ -1,12 +1,12 @@
 /* Service Worker for News & Weather App */
 const CACHE_PREFIX = 'news-weather-app-';
-const CACHE_NAME = 'news-weather-app-v4-free-open-market';
+const CACHE_NAME = 'news-weather-app-v5-independent-release';
 const BASE_PATH = './';
 
 const PRECACHE_URLS = [
     BASE_PATH,
     `${BASE_PATH}index.html`,
-    `${BASE_PATH}vite.svg`,
+    `${BASE_PATH}app-icon.svg`,
     `${BASE_PATH}manifest.json`
 ];
 
@@ -54,6 +54,7 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(request.url);
 
     if (request.method !== 'GET') return;
+    if (/(?:^|\/)(?:\.netlify|api|\.git|\.env)(?:\/|$)/i.test(url.pathname)) return;
 
     // Dataset freshness belongs to the dataset authority, never the app-shell cache.
     if (isRuntimeDataRequest(url)) return;
@@ -61,12 +62,15 @@ self.addEventListener('fetch', (event) => {
     // Do not proxy or cache third-party requests.
     if (url.origin !== self.location.origin) return;
 
+    const staticAsset = /\.(?:js|css|svg|png|webp|ico|woff2?|html|json)$/i.test(url.pathname);
+    if (request.mode !== 'navigate' && !staticAsset) return;
+    if (url.pathname.includes('/data/')) return;
     event.respondWith((async () => {
         const cache = await caches.open(CACHE_NAME);
 
         try {
             const response = await fetch(request, { cache: 'no-store' });
-            if (response && response.ok) {
+            if (response && response.ok && !/no-store|private/i.test(response.headers.get('Cache-Control') || '')) {
                 await cache.put(request, response.clone());
             }
             return response;
@@ -89,7 +93,7 @@ self.addEventListener('fetch', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
-    const following = event.notification.data?.nwv7Following === true;
+    const following = event.notification.data?.newsnweatherFollowing === true;
     const target = following ? new URL('#/following', self.registration.scope).href : BASE_PATH;
 
     event.waitUntil(

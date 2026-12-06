@@ -1,6 +1,6 @@
 name: Buzz Rolling Retention
 
-# Data-only GitHub publication. Does not promote Cloudflare authority or run Pages.
+# Data-only GitHub publication. Does not promote Cloudflare authority; Netlify refreshes via the separate completion workflow.
 on:
   # Bootstrap the first qualified sidecar on a reviewed main-branch release.
   # GITHUB_TOKEN data-only commits do not raise push events, avoiding loops;
@@ -80,7 +80,7 @@ jobs:
           path: artifacts/buzz-rolling-probe/
           if-no-files-found: warn
           retention-days: 7
-      - name: Certify qualified Buzz data has a Pages rebuild trigger
+      - name: Certify qualified Buzz data has a Netlify refresh trigger
         run: node --test scripts/test_buzz_deploy_wiring.mjs
       - name: Install locked browser test dependencies
         run: npm ci
@@ -108,7 +108,7 @@ jobs:
         run: python scripts/build_buzz_retained.py
       - name: Fail closed if digest, clocks, source provenance or caps are invalid
         run: python scripts/validate_buzz_retained.py
-      - name: Persist qualified snapshot and receipt (no Pages trigger)
+      - name: Persist qualified snapshot and receipt (separate Netlify refresh)
         shell: bash
         run: |
           set -euo pipefail

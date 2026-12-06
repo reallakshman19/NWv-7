@@ -6,7 +6,7 @@
  */
 import { useSyncExternalStore, useCallback } from 'react';
 
-export const NOTES_STORAGE_KEY = 'nw7.market-equity-notes.v1';
+export const NOTES_STORAGE_KEY = 'newsapp.market-equity-notes.v1';
 export const MAX_NOTE_LENGTH = 2000;
 
 export function createNotesStore({

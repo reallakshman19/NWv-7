@@ -29,7 +29,7 @@ async function checkWarmUsdCache(browser) {
       const today = now.toISOString().slice(0, 10);
       const date = new Date(now.getTime() - fixture.ageDays * 86400000).toISOString().slice(0, 10);
       await context.addInitScript(({ date, referenceProvider, checkedAt }) => {
-        localStorage.setItem('nw7.usd-inr.frankfurter.v1', JSON.stringify({
+        localStorage.setItem('newsapp.usd-inr.frankfurter.v1', JSON.stringify({
           payload: { base: 'USD', quote: 'INR', rate: 81, date,
             ...(referenceProvider ? { referenceProvider } : {}) }, checkedAt
         }));

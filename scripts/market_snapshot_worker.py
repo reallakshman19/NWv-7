@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Retired NWv-7 market quote publisher.
+"""Retired NewsnWeather market quote publisher.
 
 The app's free/open-only policy prohibits redistributing Yahoo/yfinance,
 NSE/BSE prices, bulk AMFI NAV and copied FX rates in static public assets.

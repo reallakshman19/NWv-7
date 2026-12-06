@@ -13,7 +13,7 @@ export const INDIA_MARKET_SOURCES = {
   funds: 'https://www.mfapi.in',
 };
 const DAY = 86400000;
-const FX_CACHE = 'nw7.omr-inr.frankfurter.v1';
+const FX_CACHE = 'newsapp.omr-inr.frankfurter.v1';
 let fxPending = null;
 
 async function getJson(url, fetchImpl = fetch, { signal } = {}) {

@@ -3,8 +3,8 @@ import { useState, useEffect, useSyncExternalStore } from 'react';
 const DEV_MOBILE_VIEW_KEY = 'dailyEventAI_dev_mobile_view';
 const DEV_MOBILE_VIEW_EVENT = 'daily-event-ai:dev-mobile-view-change';
 
-const LAYOUT_OVERRIDE_KEY = 'nwv7_layout_mode';
-const LAYOUT_OVERRIDE_EVENT = 'nwv7:layout-mode-change';
+const LAYOUT_OVERRIDE_KEY = 'newsnweather_layout_mode';
+const LAYOUT_OVERRIDE_EVENT = 'newsnweather:layout-mode-change';
 
 function isDevMode() {
   return import.meta.env.DEV;

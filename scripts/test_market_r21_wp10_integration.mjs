@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-10 Route Activation, Workspace Assembly & Final Integration
+ * NewsnWeather Market Desk R2.1 - WP-10 Route Activation, Workspace Assembly & Final Integration
  * Test Suite: WP10-G01 through WP10-G20
  *
  * Contract: market-r21-contract-v1
@@ -312,8 +312,8 @@ test('WP10-G09 INT-02 fund SIP: golden case ₹5,000/12mo/12% equals ₹63,412.5
 // WP10-G10: INT-03 Watchlist Ownership & Non-Destructive Storage
 // --------------------------------------------------------------------------
 test('WP10-G10 INT-03 watchlist ownership: reads/writes V2, leaves V1 untouched', () => {
-  assert.equal(MARKET_LEGACY_STORAGE_KEYS.watchlist, 'nw7.india-watchlist.v1');
-  assert.equal(MARKET_R21_STORAGE_KEYS.watchlistV2, 'nw7.market-watchlist.v2');
+  assert.equal(MARKET_LEGACY_STORAGE_KEYS.watchlist, 'newsapp.india-watchlist.v1');
+  assert.equal(MARKET_R21_STORAGE_KEYS.watchlistV2, 'newsapp.market-watchlist.v2');
 
   const canonical = toCanonicalKey('INFY');
   assert.equal(canonical, 'NSE:INFY');

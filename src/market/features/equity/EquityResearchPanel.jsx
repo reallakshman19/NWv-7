@@ -302,7 +302,7 @@ export function EquityResearchPanel({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `nwv7_watchlist_export_${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `newsnweather_watchlist_export_${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -313,7 +313,7 @@ export function EquityResearchPanel({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `nwv7_watchlist_export_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `newsnweather_watchlist_export_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -944,7 +944,7 @@ export function EquityResearchPanel({
                   id: `equity-official-${selectedSymbol}`,
                   label: 'Local Mark & Official NSE',
                   shortLabel: 'Mark / Official',
-                  publisher: 'NSE India & NWv7 Local Mark',
+                  publisher: 'NSE India & NewsnWeather Local Mark',
                   kind: 'custom',
                   cadence: CADENCE_TYPES.LAST_TRADED,
                   render: () => (

@@ -1,5 +1,5 @@
 /**
- * Shared 3-fallback execution and cadence taxonomy for NWv7 Market Desk.
+ * Shared 3-fallback execution and cadence taxonomy for NewsnWeather Market Desk.
  * Clearly distinguishes Live, End-of-Day (EOD), Last Traded (retained/cached),
  * and Unavailable states without inventing dates or values.
  */

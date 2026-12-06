@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-07 Event Timeline Visualizer
+ * NewsnWeather Market Desk R2.1 - WP-07 Event Timeline Visualizer
  * Accessible, chronological timeline of financial and economic calendar events,
  * showing verification states (CONFIRMED vs TENTATIVE), multi-day ranges, and Asia/Kolkata countdowns.
  */

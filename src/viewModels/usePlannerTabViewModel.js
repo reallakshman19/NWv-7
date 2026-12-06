@@ -465,7 +465,7 @@ export function usePlannerTabViewModel() {
     try {
       const exported = downloadCalendarEvents(
         plannerBulkSummary.selectedItems.map(toPlannerCalendarInput),
-        'nwv7_planner_selection.ics'
+        'newsnweather_planner_selection.ics'
       );
 
       if (!exported) {

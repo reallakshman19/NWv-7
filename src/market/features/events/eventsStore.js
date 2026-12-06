@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-07 Unified Events and NFO Store
+ * NewsnWeather Market Desk R2.1 - WP-07 Unified Events and NFO Store
  * Manages calendar events, NFO custody, news briefing, and filter states.
  * Adheres strictly to zero-boot network silence.
  */

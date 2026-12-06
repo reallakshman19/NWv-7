@@ -1,3 +1,4 @@
+import { publicationUrls } from '../utils/publicationUrls.js';
 import { DEFAULT_SETTINGS } from '../utils/storage.js';
 import plannerStorage from '../utils/plannerStorage.js';
 import { fetchIntelligentUpAheadData } from './intelligentUpAheadFetcher.js';
@@ -649,14 +650,7 @@ export function clearUpAheadCache() {
 }
 
 function getUpAheadSnapshotUrls() {
-  const baseUrl = import.meta.env.BASE_URL || '/';
-  const cleanBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
-  const deployed = `${cleanBase}data/up_ahead.json`;
-  const location = globalThis.window?.location;
-  return location?.origin === 'https://reallakshman19.github.io'
-    && (location.pathname === '/NWv-7' || location.pathname.startsWith('/NWv-7/'))
-    ? ['https://raw.githubusercontent.com/reallakshman19/NWv-7/main/public/data/up_ahead.json', deployed]
-    : [deployed];
+  return publicationUrls('data/up_ahead.json');
 }
 
 export async function fetchStaticUpAheadData(upAheadSettings = {}) {

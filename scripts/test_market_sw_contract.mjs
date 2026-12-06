@@ -43,10 +43,10 @@ test('Market publication bypasses the app shell SW at root and GitHub Pages pref
   const worker=workerFixture();
   for(const u of [
     'https://nwv.example/data/market_snapshot.json',
-    'https://nwv.example/NWv-7/data/market_snapshot.json',
+    'https://nwv.example/NewsnWeather/data/market_snapshot.json',
     'https://nwv.example/data/market_snapshot.json?version=1',
     'https://nwv.example/data/mutual_fund_snapshot.json',
-    'https://nwv.example/NWv-7/data/market_source_health.json',
+    'https://nwv.example/NewsnWeather/data/market_source_health.json',
     'https://nwv.example/data/market_metrics.json',
   ]) assert.equal(worker.request(u),undefined,'Market publication passed into SW cache: '+u);
   assert.deepEqual(worker.counts(),{openedCaches:0,upstreamCalls:0});

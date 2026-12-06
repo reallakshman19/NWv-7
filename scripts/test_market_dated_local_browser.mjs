@@ -7,8 +7,8 @@ const base = deployed || 'http://127.0.0.1:4195/';
 const server = deployed ? null : spawn(process.execPath, [
   'node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4195', '--strictPort', '--base', '/'
 ], { stdio: 'inherit' });
-const ledgerKey = 'nw7.market-portfolio.v1';
-const planKey = 'nw7.market-cash-plan.v1';
+const ledgerKey = 'newsapp.market-portfolio.v1';
+const planKey = 'newsapp.market-cash-plan.v1';
 const before = '2026-12-03';
 const latest = '2026-12-04';
 const demo = {

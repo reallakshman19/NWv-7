@@ -16,8 +16,9 @@ import tempfile
 import time
 from pathlib import Path
 from urllib.request import Request, urlopen
+from urllib.parse import urlparse
 
-SOURCE_URL = "https://nw-sections-shadow.reallaksh19.workers.dev/preview/sections/latest"
+SOURCE_URL = os.environ.get("SECTIONS_MIRROR_URL", "").strip()
 SNAPSHOT_PATH = Path("public/newsdata/sections_cloudflare_latest.json")
 MANIFEST_PATH = Path("public/newsdata/sections_cloudflare_manifest.json")
 MAX_BODY_BYTES = 10 * 1024 * 1024
@@ -44,10 +45,12 @@ def as_ms(value: object) -> int:
     return numeric if numeric > 0 else 0
 
 
-def fetch_live(url: str = SOURCE_URL) -> bytes:
-    if url != SOURCE_URL:
+def fetch_live(url: str | None = None) -> bytes:
+    url = url or SOURCE_URL
+    parsed = urlparse(url)
+    if not SOURCE_URL or url != SOURCE_URL or parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password:
         raise MirrorRejected("unapproved_source_url")
-    request = Request(url, headers={"Accept": "application/json", "User-Agent": "NWv7-SectionsMirror/1"})
+    request = Request(url, headers={"Accept": "application/json", "User-Agent": "NewsnWeather-SectionsMirror/1"})
     with urlopen(request, timeout=15) as response:
         if response.status != 200:
             raise MirrorRejected(f"source_http_{response.status}")
@@ -176,7 +179,6 @@ def mirror(raw: bytes, now_ms: int, snapshot_path: Path = SNAPSHOT_PATH,
         "schemaVersion": 1,
         "mirrorKind": "cloudflare_shadow_verified_preview",
         "servingAuthority": "github_static",
-        "sourceUrl": SOURCE_URL,
         "sourceMode": "cloudflare_preview",
         **validated,
         "mirroredAt": now_ms,

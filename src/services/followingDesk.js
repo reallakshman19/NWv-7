@@ -4,7 +4,7 @@ import { compareStorySimilarity } from '../utils/similarity.js';
 const DAY = 86_400_000;
 export const MAX_FOLLOWING_ARTICLES = 32;
 export const MAX_FOLLOWING_CACHE_TOPICS = 24;
-export const FOLLOWING_CACHE_KEY = 'nw7.following.retained.v1';
+export const FOLLOWING_CACHE_KEY = 'newsapp.following.retained.v1';
 
 export const FOLLOWING_STARTERS = Object.freeze([
   { name: 'Tamil Nadu', query: 'Tamil Nadu OR தமிழ்நாடு', icon: '📍', options: { country: 'IN', lang: 'en', timeRange: '7d' } },

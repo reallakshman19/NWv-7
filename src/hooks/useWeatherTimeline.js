@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
-const HOURS_KEY = 'nw7.weather.timeline-hours.v1';
-const CHANGE_EVENT = 'nw7-weather-timeline-hours';
+const HOURS_KEY = 'newsapp.weather.timeline-hours.v1';
+const CHANGE_EVENT = 'newsapp-weather-timeline-hours';
 const MINUTE = 60_000;
 let fallbackHours = 2;
 

@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-09 Data Health, Rights, Cache & Privacy Barrel
+ * NewsnWeather Market Desk R2.1 - WP-09 Data Health, Rights, Cache & Privacy Barrel
  */
 
 import './health.css';

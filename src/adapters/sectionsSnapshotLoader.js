@@ -1,3 +1,4 @@
+import { publicationUrls } from '../utils/publicationUrls.js';
 import {
   getCloudflareSectionsPreviewUrl,
   getSectionsDataSource,
@@ -31,16 +32,8 @@ export function isSupportedSectionsSnapshot(snapshot) {
 }
 
 function getGithubSnapshotUrl({ pages = false } = {}) {
-  const location = globalThis.window?.location;
-  if (!pages && location?.origin === 'https://reallakshman19.github.io'
-    && (location.pathname === '/NWv-7' || location.pathname.startsWith('/NWv-7/'))) {
-    // Data refreshes commit independently of Pages builds. Read the published
-    // repository snapshot so a working collector cannot leave the app stale.
-    return 'https://raw.githubusercontent.com/reallakshman19/NWv-7/main/public/newsdata/sections_latest.json';
-  }
-  const base = import.meta.env.BASE_URL || '/';
-  const cleanBase = base.endsWith('/') ? base.slice(0, -1) : base;
-  return `${cleanBase}${SECTION_SNAPSHOT_PATH}`;
+  const urls = publicationUrls(SECTION_SNAPSHOT_PATH);
+  return pages ? urls.at(-1) : urls[0];
 }
 
 function isUsablePreviewSnapshot(snapshot) {
@@ -167,7 +160,7 @@ async function requestGithubSnapshot(budgetMs, token) {
     return snapshot;
   };
   if (raw === pages) return read(raw);
-  // Raw main is usually newer than Pages. Give it a head start, but don't
+  // The independently configured publication may be newer than the bundled copy. Give it a head start, but don't
   // make the browser wait another timeout to try its same-origin copy.
   let startPages;
   let timer;

@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-06 Frankfurter v2 Transport Client
+ * NewsnWeather Market Desk R2.1 - WP-06 Frankfurter v2 Transport Client
  * Handles on-demand reference rates, historical series acquisition,
  * source-specific freshness enforcement and immutable source receipts.
  */

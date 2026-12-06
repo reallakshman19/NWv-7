@@ -47,7 +47,7 @@ describe('Market R3A — FX freshness, conversion and concurrency regressions', 
   });
 
   it('does not upgrade an expired observation when its cache was checked minutes ago', () => {
-    localStorage.setItem('nw7.omr-inr.frankfurter.v1', JSON.stringify({
+    localStorage.setItem('newsapp.omr-inr.frankfurter.v1', JSON.stringify({
       payload: observation('OMR', '2026-11-13').payload, checkedAt: NOW - 5 * 60_000
     }));
     macroStore.init();
@@ -64,7 +64,7 @@ describe('Market R3A — FX freshness, conversion and concurrency regressions', 
     ['fresh explicitly non-ECB', { referenceProvider: 'blend', date: '2026-11-22' }, 1],
     ['expired ECB', { referenceProvider: 'ecb', date: '2026-11-17' }, 1]
   ])('qualifies automatic USD/INR lookup with %s cache', async (_label, cached, expectedCalls) => {
-    if (cached) localStorage.setItem('nw7.usd-inr.frankfurter.v1', JSON.stringify({
+    if (cached) localStorage.setItem('newsapp.usd-inr.frankfurter.v1', JSON.stringify({
       payload: { base: 'USD', quote: 'INR', rate: 81, ...cached }, checkedAt: NOW - 1000
     }));
     macroStore.init();
@@ -83,7 +83,7 @@ describe('Market R3A — FX freshness, conversion and concurrency regressions', 
     const raw = JSON.stringify({
       payload: { base: 'USD', quote: 'INR', rate: 81, date: '2026-11-22' }, checkedAt: NOW - 1000
     });
-    localStorage.setItem('nw7.usd-inr.frankfurter.v1', raw);
+    localStorage.setItem('newsapp.usd-inr.frankfurter.v1', raw);
     macroStore.init();
     const fetch = vi.spyOn(fxClient, 'fetchLatestRate').mockRejectedValue(new Error('offline'));
     vi.spyOn(ecbFxReference, 'fetchEcbUsdInr').mockRejectedValue(new Error('ECB unavailable'));
@@ -92,7 +92,7 @@ describe('Market R3A — FX freshness, conversion and concurrency regressions', 
     expect(macroStore.getSnapshot().ratesByPair['USD/INR']).toMatchObject({ status: 'error' });
     expect(macroStore.getSnapshot().ratesByPair['USD/INR'].value).toBeUndefined();
     // Do not rewrite legacy storage as an ECB-derived rate.
-    expect(localStorage.getItem('nw7.usd-inr.frankfurter.v1')).toBe(raw);
+    expect(localStorage.getItem('newsapp.usd-inr.frankfurter.v1')).toBe(raw);
   });
 
   it('rechecks in-memory provenance and excludes unqualified fallback data', async () => {
@@ -114,7 +114,7 @@ describe('Market R3A — FX freshness, conversion and concurrency regressions', 
     vi.spyOn(ecbFxReference, 'fetchEcbUsdInr').mockRejectedValue(new Error('ECB unavailable'));
     await expect(macroStore.fetchRate('USD', 'INR')).rejects.toThrow('ECB-derived reference');
     expect(macroStore.getSnapshot().ratesByPair['USD/INR'].value).toBeUndefined();
-    expect(localStorage.getItem('nw7.usd-inr.frankfurter.v1')).toBeNull();
+    expect(localStorage.getItem('newsapp.usd-inr.frankfurter.v1')).toBeNull();
   });
 
   it('retains a dated ECB USD/INR cross when the primary transport times out', async () => {
@@ -259,7 +259,7 @@ describe('Market R3A — FX freshness, conversion and concurrency regressions', 
     ['quick', FXQuickConverter],
     ['desk', CurrencyMacroPanel]
   ])('%s converter displays an expired observation but never computes with it', (label, Component) => {
-    localStorage.setItem('nw7.omr-inr.frankfurter.v1', JSON.stringify({
+    localStorage.setItem('newsapp.omr-inr.frankfurter.v1', JSON.stringify({
       payload: observation('OMR', '2026-11-13').payload, checkedAt: NOW - 60_000
     }));
     macroStore.init();

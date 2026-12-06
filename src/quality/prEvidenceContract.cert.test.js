@@ -210,8 +210,8 @@ describe('pull request evidence contract', () => {
 
   it('makes no false authenticity claim about plausible fabricated CI links', () => {
     const fake = VALID
-      .replace('- CI run URL: NOT_RUN, pending first CI run', '- CI run URL: https://github.com/reallakshman19/NWv-7/actions/runs/9999999999')
-      .replace('| Lint | NOT_RUN | Awaiting CI trigger |', '| Lint | PASS | https://github.com/reallakshman19/NWv-7/actions/runs/9999999999 |');
+      .replace('- CI run URL: NOT_RUN, pending first CI run', '- CI run URL: https://github.com/example-org/example-app/actions/runs/9999999999')
+      .replace('| Lint | NOT_RUN | Awaiting CI trigger |', '| Lint | PASS | https://github.com/example-org/example-app/actions/runs/9999999999 |');
     expect(validatePrEvidence(fake).ok).toBe(true);
     // Only GitHub evidence inspection by a reviewer can verify these claims.
   });

@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-04 Portfolio Panel Workspace
+ * NewsnWeather Market Desk R2.1 - WP-04 Portfolio Panel Workspace
  * Full portfolio management workspace featuring:
  * - Deterministic transaction ledger
  * - Moving weighted-average cost accounting & fail-closed oversell alerts

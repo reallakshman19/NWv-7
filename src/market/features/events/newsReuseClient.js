@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-07 Finance News Briefing Client
+ * NewsnWeather Market Desk R2.1 - WP-07 Finance News Briefing Client
  * Reuses qualified editorial business news from sectionsDataset envelope
  * without initiating independent network requests (zero-boot silence),
  * preserving authentic publication timestamps and publisher provenance.
@@ -7,7 +7,7 @@
 
 import { createSourceReceipt, isSourceClock } from '../../contracts/sourceReceipt.js';
 
-export const NWV7_MARKET_NEWS_SOURCE_ID = 'nwv7-market-news';
+export const NEWSNWEATHER_MARKET_NEWS_SOURCE_ID = 'newsnweather-market-news';
 
 export const FINANCE_KEYWORDS = Object.freeze([
   'market', 'equity', 'rbi', 'ipo', 'nfo', 'shares', 'rupee', 'inflation',
@@ -120,8 +120,8 @@ export function extractFinanceBriefing(sectionsEnvelope, now = Date.now()) {
   const checkedAtIso = new Date(now).toISOString();
 
   const receiptResult = createSourceReceipt({
-    sourceId: NWV7_MARKET_NEWS_SOURCE_ID,
-    publisher: 'NWv7 editorial',
+    sourceId: NEWSNWEATHER_MARKET_NEWS_SOURCE_ID,
+    publisher: 'NewsnWeather editorial',
     accessMode: 'USER_LOCAL',
     rights: 'LOCAL_ONLY',
     state: receiptState,
@@ -130,7 +130,7 @@ export function extractFinanceBriefing(sectionsEnvelope, now = Date.now()) {
     providerAsOf,
     requestedAt: checkedAtIso,
     checkedAt: checkedAtIso,
-    originalUrl: 'https://reallakshman19.github.io/NWv-7/',
+    originalUrl: null,
     transportStatus: 200,
     dataVersion: 'sections-v1'
   });

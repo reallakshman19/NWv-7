@@ -9,7 +9,7 @@
  * (capped at 50 events per URL) to prevent UI-thread blocking.
  */
 
-const STORAGE_KEY   = 'nwv7_feed_health';
+const STORAGE_KEY   = 'newsnweather_feed_health';
 const WINDOW_MS     = 24 * 60 * 60 * 1000;  // 24-hour rolling window
 const DEMOTE_THRESH = 0.5;                    // pause if failure rate > 50%
 const MIN_SAMPLES   = 3;                      // need ≥3 attempts before judging

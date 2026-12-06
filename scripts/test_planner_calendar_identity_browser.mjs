@@ -58,7 +58,7 @@ try {
     await directButton.waitFor({ timeout: 45000 });
     const initialBytes = await readBytes();
     const first = await download(() => directButton.click());
-    assert.match(uid(first), /^planner-[0-9a-f]{32}@nwv7\.local$/);
+    assert.match(uid(first), /^planner-[0-9a-f]{32}@newsnweather\.local$/);
     assert.match(first, /DTSTART;VALUE=DATE:20261206/);
     await page.getByRole('button', { name: 'Inspect ' + sample.title, exact: true }).click();
     const inspector = page.getByRole('dialog', { name: 'Planner item inspector' });

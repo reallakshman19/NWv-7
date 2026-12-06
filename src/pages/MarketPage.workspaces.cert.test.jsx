@@ -25,7 +25,7 @@ describe('Market workflow independence',()=>{
     fireEvent.change(screen.getByPlaceholderText('INFY'),{target:{value:'UNLISTED'}});
     fireEvent.click(screen.getByRole('button',{name:'Save symbol'}));
     expect(screen.getByText(/Outside the free tracked quote universe/)).toBeTruthy();
-    expect(JSON.parse(localStorage.getItem('nw7.india-watchlist.v1'))).toEqual(['INFY','UNLISTED']);
+    expect(JSON.parse(localStorage.getItem('newsapp.india-watchlist.v1'))).toEqual(['INFY','UNLISTED']);
   });
 
   it('does not request fund data when the workspace is initially rendered',()=>{
@@ -37,7 +37,7 @@ describe('Market workflow independence',()=>{
 
   it('ignores an older selected NAV completion while retaining each saved fund result', async () => {
     const pending = {};
-    localStorage.setItem('nw7.market-saved-funds.v1', JSON.stringify(['100001', '100002']));
+    localStorage.setItem('newsapp.market-saved-funds.v1', JSON.stringify(['100001', '100002']));
     sources.loadFundNav.mockImplementation(code => new Promise(resolve => { pending[code] = resolve; }));
     render(<FundsWorkspace data={{mutualFunds:[]}} />);
     const first = screen.getByText('Scheme 100001').closest('li');
@@ -150,7 +150,7 @@ describe('Market workflow independence',()=>{
 describe('Saved NAV loading and independent user tasks', () => {
   it('loads saved NAVs with at most three in flight, retaining a failed scheme', async () => {
     const codes = Array.from({length: 6}, (_, n) => String(100001 + n));
-    localStorage.setItem('nw7.market-saved-funds.v1', JSON.stringify(codes));
+    localStorage.setItem('newsapp.market-saved-funds.v1', JSON.stringify(codes));
     const pending = [];
     sources.loadFundNav.mockImplementation(code => new Promise((resolve, reject) => pending.push({ code, resolve, reject })));
     render(<FundsWorkspace data={{mutualFunds:[]}} />);
@@ -163,11 +163,11 @@ describe('Saved NAV loading and independent user tasks', () => {
     pending.slice(3).forEach(item => item.resolve({code:item.code,name:'Fund ' + item.code,nav:200,date:recentNavDate}));
     await screen.findByText(/Other schemes remain available/);
     expect(screen.getByText(/Fund A/)).toBeTruthy();
-    expect(JSON.parse(localStorage.getItem('nw7.market-saved-funds.v1'))).toEqual(codes);
+    expect(JSON.parse(localStorage.getItem('newsapp.market-saved-funds.v1'))).toEqual(codes);
   });
 
   it('keeps searches and selected NAV requests separate', async () => {
-    localStorage.setItem('nw7.market-saved-funds.v1',JSON.stringify([]));
+    localStorage.setItem('newsapp.market-saved-funds.v1',JSON.stringify([]));
     const searchPending={};
     const navPending={};
     sources.searchIndianFunds.mockImplementation(() => new Promise(resolve => searchPending.resolve=resolve));
@@ -187,12 +187,12 @@ describe('Saved NAV loading and independent user tasks', () => {
   });
 
   it('preserves duplicate-free scheme codes and existing saved storage', async () => {
-    localStorage.setItem('nw7.market-saved-funds.v1', JSON.stringify(['100001','100001','100002','invalid']));
+    localStorage.setItem('newsapp.market-saved-funds.v1', JSON.stringify(['100001','100001','100002','invalid']));
     sources.loadFundNav.mockResolvedValue({code:'100001',name:'Fund',nav:101,date:recentNavDate});
     render(<FundsWorkspace data={{mutualFunds:[]}} />);
     expect(screen.getAllByRole('button',{name:'Remove'})).toHaveLength(2);
     fireEvent.click(screen.getAllByRole('button',{name:'Remove'})[0]);
-    expect(JSON.parse(localStorage.getItem('nw7.market-saved-funds.v1'))).toEqual(['100002']);
+    expect(JSON.parse(localStorage.getItem('newsapp.market-saved-funds.v1'))).toEqual(['100002']);
   });
 });
 

@@ -25,7 +25,7 @@ for (const token of [
   'buildCalendarFile',
   'downloadCalendarEvents',
   'DTSTART;VALUE=DATE',
-  'PRODID:-//NWv7//Planner Calendar Export//EN',
+  'PRODID:-//NewsnWeather//Planner Calendar Export//EN',
   'rawFilename',
   'hasIcsExtension',
   'baseName',
@@ -50,7 +50,7 @@ for (const token of [
   'downloadCalendarEvent, downloadCalendarEvents',
   'downloadCalendarEvent(',
   'downloadCalendarEvents(',
-  'nwv7_planner_selection.ics'
+  'newsnweather_planner_selection.ics'
 ]) {
   assert(viewModel.includes(token), `useMyPlannerPageViewModel.js missing calendar quality token: ${token}`);
 }

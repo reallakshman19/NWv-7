@@ -41,7 +41,7 @@ try {
     const context = await browser.newContext({ viewport: { width, height: 920 }, serviceWorkers: 'block' });
     try {
       await context.addInitScript(data => {
-        const key = 'nw7.market-portfolio.v1';
+        const key = 'newsapp.market-portfolio.v1';
         if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(data));
       }, fixture);
       await context.route('**/*', r => new URL(r.request().url()).origin === base.origin ? r.continue() : r.abort());

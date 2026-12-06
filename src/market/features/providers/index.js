@@ -1,5 +1,5 @@
 /**
- * NWv-7 Market Desk R2.1 — WP-02 Provider Displays and Indices Feature Package
+ * NewsnWeather Market Desk R2.1 — WP-02 Provider Displays and Indices Feature Package
  *
  * Provides the opt-in BSE MarketProviderBoard (TradingView embed) and
  * source-aware IndexSectorPanel covering benchmark indices, sectors, and movers.

@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-07 Events Quick Widget Card
+ * NewsnWeather Market Desk R2.1 - WP-07 Events Quick Widget Card
  * Embeddable overview widget for Market Overview (WP-01).
  *
  * Conforms to:

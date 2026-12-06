@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-09 Health & Privacy Reactive Store
+ * NewsnWeather Market Desk R2.1 - WP-09 Health & Privacy Reactive Store
  *
  * Implements a referentially stable store compatible with useSyncExternalStore.
  * Coordinates cache purge epochs, in-flight race prevention, and cross-tab broadcasts.
@@ -59,13 +59,13 @@ class HealthStore {
     // Wire cross-tab and in-memory cache listeners if window is available
     if (typeof window !== 'undefined') {
       window.addEventListener('storage', this.handleStorageEvent);
-      window.addEventListener('nw7:cache-cleared', this.handleCacheClearedEvent);
+      window.addEventListener('newsapp:cache-cleared', this.handleCacheClearedEvent);
     }
   }
 
   handleStorageEvent = (event) => {
     if (!event || !event.key) return;
-    if (CACHE_KEYS_ALLOWLIST.includes(event.key) || event.key.startsWith('nw7.')) {
+    if (CACHE_KEYS_ALLOWLIST.includes(event.key) || event.key.startsWith('newsapp.')) {
       this.refresh();
     }
   };
@@ -171,7 +171,7 @@ class HealthStore {
     // Broadcast invalidation event
     if (typeof window !== 'undefined') {
       try {
-        window.dispatchEvent(new CustomEvent('nw7:cache-cleared', {
+        window.dispatchEvent(new CustomEvent('newsapp:cache-cleared', {
           detail: {
             target,
             epoch: this.currentEpoch,
@@ -198,7 +198,7 @@ class HealthStore {
   destroy() {
     if (typeof window !== 'undefined') {
       window.removeEventListener('storage', this.handleStorageEvent);
-      window.removeEventListener('nw7:cache-cleared', this.handleCacheClearedEvent);
+      window.removeEventListener('newsapp:cache-cleared', this.handleCacheClearedEvent);
     }
     this.listeners.clear();
   }

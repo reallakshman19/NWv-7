@@ -105,7 +105,7 @@ function getDatasetModeFields(preferStaticSnapshots) {
 function deriveRuntimeValues(input) {
   const isBrowser = Boolean(input.isBrowser);
   const hostname = input.hostname || '';
-  const staticFrontend = isKnownStaticHost(hostname);
+  const staticFrontend = Boolean(input.staticFrontend) || isKnownStaticHost(hostname);
   const configuredBackendUrl = normalizeBackendUrl(input.configuredBackendUrl);
   const forceSnapshots = Boolean(input.forceSnapshots);
   const canUseLocalRuntimeApi = getCanUseLocalRuntimeApi(isBrowser, staticFrontend, forceSnapshots);
@@ -159,6 +159,7 @@ export function getRuntimeCapabilities() {
   return resolveRuntimeCapabilities({
     isBrowser,
     hostname: isBrowser ? window.location.hostname : '',
+    staticFrontend: isBrowser && import.meta.env.VITE_STATIC_FRONTEND === 'true',
     configuredBackendUrl: getConfiguredBackendUrl(),
     forceSnapshots: readSnapshotOverride(isBrowser),
   });

@@ -1,13 +1,13 @@
 /**
- * NWv7 Market Desk R2.1 - WP-09 Storage & Migration Manager
+ * NewsnWeather Market Desk R2.1 - WP-09 Storage & Migration Manager
  *
  * Implements non-destructive, versioned, conflict-safe watchlist migration,
  * conflict-aware rollback protocol, in-memory saved-funds normalization,
  * and accurate storage usage measurement.
  *
  * Guarantees:
- * 1. Legacy storage keys ('nw7.india-watchlist.v1', 'nw7.market-saved-funds.v1') are NEVER deleted or overwritten.
- * 2. If new user edits exist in 'nw7.market-watchlist.v2', automatic rollback is BLOCKED to prevent data loss.
+ * 1. Legacy storage keys ('newsapp.india-watchlist.v1', 'newsapp.market-saved-funds.v1') are NEVER deleted or overwritten.
+ * 2. If new user edits exist in 'newsapp.market-watchlist.v2', automatic rollback is BLOCKED to prevent data loss.
  * 3. Saved-funds normalization is in-memory only; no unauthorized V2 keys created.
  * 4. Quota failures leave original records intact without silent data corruption.
  */
@@ -25,12 +25,12 @@ import {
 } from '../../contracts/instrumentIdentity.js';
 import { FX_RATE_CACHE_KEYS } from '../macro/fxMath.js';
 
-export const MIGRATION_JOURNAL_KEY = 'nw7.market-migration-meta.v1';
+export const MIGRATION_JOURNAL_KEY = 'newsapp.market-migration-meta.v1';
 
 export const CACHE_KEYS_BY_TARGET = Object.freeze({
   fx: FX_RATE_CACHE_KEYS,
-  nav: Object.freeze(['nw7.market-fund-nav.v1', MARKET_R21_STORAGE_KEYS.selectedFundHistory]),
-  commodities: Object.freeze(['nw7.market-commodities.v1']),
+  nav: Object.freeze(['newsapp.market-fund-nav.v1', MARKET_R21_STORAGE_KEYS.selectedFundHistory]),
+  commodities: Object.freeze(['newsapp.market-commodities.v1']),
   receipts: Object.freeze([MARKET_R21_STORAGE_KEYS.receipts])
 });
 
@@ -301,7 +301,7 @@ export function getNormalizedSavedFunds(storage) {
 }
 
 /**
- * Measures exact UTF-8 byte usage for known NWv7 keys without parsing private holdings.
+ * Measures exact UTF-8 byte usage for known NewsnWeather keys without parsing private holdings.
  */
 export function getStorageUsageSummary(storage, originEstimate = null) {
   if (!storage || typeof storage.getItem !== 'function') {
