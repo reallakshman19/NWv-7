@@ -25,7 +25,8 @@ H_MS = 3_600_000
 MIN_SOURCES = 2                        # distinct source groups for velocity trigger
 VELOCITY_WINDOW_MS = 90 * 60 * 1000    # co-reporting must fall within 90 min
 SEVERITY_MAX_AGE_MS = 6 * H_MS         # severity trigger only for stories < 6 h old
-SHARED_TOKEN_THRESHOLD = 3             # min shared significant tokens to cluster
+SHARED_TOKEN_THRESHOLD = 4             # event corroboration, not a shared topic
+MIN_TITLE_SIMILARITY = 0.60
 MAX_BREAKING = 8                       # cap emitted breaking items
 
 SEVERITY_TERMS = [
@@ -59,7 +60,7 @@ ENTERTAINMENT_GUARD = re.compile(
 # ── Text helpers ──────────────────────────────────────────────────────────────
 def normalize_title(title):
     text = (title or '').lower()
-    text = re.sub(r'[^a-z0-9 ]', ' ', text)
+    text = re.sub(r'[^\w\s]', ' ', text, flags=re.UNICODE)
     return re.sub(r'\s+', ' ', text).strip()
 
 
@@ -68,45 +69,105 @@ def significant_tokens(title):
             if len(w) > 2 and w not in STOPWORDS]
 
 
+# Bound ambiguous words to their news meaning. Inflected unambiguous terms
+# remain supported; do not infer urgency from generic substring matches.
+CONTEXTUAL_TERMS = {
+    'strike': r'\b(?:air|military|missile|drone|rocket|workers?|union|rail|doctors?|airport|nationwide)\b',
+    'attack': r'\b(?:military|missile|drone|armed|terror|gun|knife|bomb|killed|injured|cyber)\b',
+    'default': r'\b(?:debt|loan|bond|payment|creditor|sovereign|financial)\b',
+    'crash': r'\b(?:bus|train|plane|aircraft|helicopter|car|truck|vehicle|market|stock|fatal|killed|injured)\b',
+    'collapse': r'\b(?:building|buildings|bridge|mine|roof|government|bank|killed|injured)\b',
+    'blast': r'\b(?:bomb|explosion|gas|factory|killed|injured|fatal)\b',
+}
+NON_EVENT_CONTEXT = re.compile(r'\b(?:anniversary|on this day|years ago|retrospective|historical review|death hoax)\b', re.I)
+WIRE_CREDIT = re.compile(r'(?:\bby\s+|\bvia\s+|\bsource:\s*|\bcredit:\s*|\()(?P<wire>reuters|associated press|agence france-presse|afp|press trust of india|pti|ap)(?:\b|\))', re.I)
+WIRE_NAMES = {'ap':'associated_press','associated press':'associated_press','afp':'afp','agence france-presse':'afp','pti':'pti','press trust of india':'pti','reuters':'reuters'}
+
+
 def severity_hits(text):
-    # Pad so the ' war ' (space-bounded) term can match at string edges too.
-    low = f' {(text or "").lower()} '
-    return [term.strip() for term in SEVERITY_TERMS if term in low]
+    low = (text or '').lower()
+    hits = []
+    for term in SEVERITY_TERMS:
+        word = term.strip()
+        suffix = r'\w*' if word in ('casualt', 'evacuat', 'assassinat') else r'(?:s|es|ed|ing)?'
+        if not re.search(r'\b' + re.escape(word) + suffix + r'\b', low):
+            continue
+        context = CONTEXTUAL_TERMS.get(word)
+        if context and not re.search(context, low):
+            continue
+        hits.append(word)
+    return hits
+
+
+def source_origin(item):
+    explicit = str(item.get('sourceOrigin') or item.get('wireService') or '').strip().lower()
+    author = str(item.get('author') or '').strip().lower()
+    if explicit or author in WIRE_NAMES:
+        return WIRE_NAMES.get(explicit or author, explicit or author)
+    credit = WIRE_CREDIT.search(f"{item.get('title','')} {item.get('summary','')}")
+    if credit:
+        return WIRE_NAMES[credit.group('wire').lower()]
+    source = str(item.get('sourceGroup') or item.get('source') or '').strip().lower()
+    return WIRE_NAMES.get(source, source) if source not in ('unknown', 'google_news', 'google news') else ''
 
 
 def _distinct_sources(items):
-    return {
-        str(item.get('sourceGroup') or item.get('source') or '').strip().lower()
-        for item in items
-        if (item.get('sourceGroup') or item.get('source'))
-    } - {''}
+    # Identical substantial copy is not independent corroboration, even where
+    # the syndication credit is missing. Retain the articles for presentation.
+    origins, copies = set(), set()
+    for item in items:
+        origin = source_origin(item)
+        copy = normalize_title(item.get('summary', ''))
+        if len(copy.split()) >= 12 and copy in copies:
+            continue
+        if len(copy.split()) >= 12:
+            copies.add(copy)
+        if origin:
+            origins.add(origin)
+    return origins
 
 
-# ── Clustering ────────────────────────────────────────────────────────────────
+def eligible_publication(item, now_ms):
+    stamp = item.get('publishedAt')
+    provenance = str(item.get('publishedAtSource') or '').lower().replace('-', '_')
+    return (isinstance(stamp, (int, float)) and not isinstance(stamp, bool)
+            and 0 < stamp <= now_ms and now_ms - stamp <= SEVERITY_MAX_AGE_MS
+            and str(item.get('timestampConfidence') or '').lower() != 'low'
+            and provenance not in ('missing','invalid','unknown','fetch_time_fallback','updated','feed_updated','first_seen','discovery'))
+
+
+def same_event(a, b):
+    # Existing breaking engine, stricter overlap and temporal correlation.
+    # Explicit conflicting event dates/locations cannot corroborate each other.
+    for key in ('eventDate', 'eventStartAt', 'city'):
+        if a.get(key) and b.get(key) and a[key] != b[key]:
+            return False
+    if abs((a.get('publishedAt') or 0) - (b.get('publishedAt') or 0)) > VELOCITY_WINDOW_MS:
+        return False
+    left, right = set(significant_tokens(a.get('title', ''))), set(significant_tokens(b.get('title', '')))
+    common = left & right
+    return (len(common) >= SHARED_TOKEN_THRESHOLD
+            and len(common) / max(1, len(left | right)) >= MIN_TITLE_SIMILARITY)
+
+
 def cluster_stories(stories):
-    """Greedy single-pass clustering by shared significant title tokens.
-
-    New stories are compared against each cluster's *seed* tokens (the first
-    member) rather than a growing union, which keeps clusters tight and avoids
-    runaway over-merging.
-    """
-    clusters = []  # each: {'seed': [tokens], 'items': [story, ...]}
-    for story in stories:
-        toks = set(significant_tokens(story.get('title', '')))
-        placed = False
+    # Deterministic newest-first complete-link clusters avoid topic chaining.
+    clusters = []
+    for story in sorted(stories, key=lambda x: (-(x.get('publishedAt') or 0), normalize_title(x.get('title','')), str(x.get('sourceGroup','')))):
         for cluster in clusters:
-            if len(set(cluster['seed']) & toks) >= SHARED_TOKEN_THRESHOLD:
-                cluster['items'].append(story)
-                placed = True
+            if all(same_event(member, story) for member in cluster):
+                cluster.append(story)
                 break
-        if not placed:
-            clusters.append({'seed': list(toks), 'items': [story]})
-    return [cluster['items'] for cluster in clusters]
+        else:
+            clusters.append([story])
+    return clusters
 
 
 # ── Verdict ───────────────────────────────────────────────────────────────────
 def decide_breaking(cluster, now_ms):
-    items = sorted(cluster, key=lambda x: x.get('publishedAt', 0), reverse=True)
+    items = sorted((item for item in cluster if eligible_publication(item, now_ms)), key=lambda x: x.get('publishedAt', 0), reverse=True)
+    if not items:
+        return {'isBreaking': False, 'breakingScore': 0, 'reasons': [], 'sourceCount': 0, 'sources': [], 'firstSeen': None}
     rep = items[0]
     text = f"{rep.get('title', '')} {rep.get('summary', '')}"
 
@@ -116,20 +177,22 @@ def decide_breaking(cluster, now_ms):
     age_ms = max(0, now_ms - last_seen)
 
     sources = _distinct_sources(items)
-    source_count = max(len(sources), 1)
+    source_count = len(sources)
 
     reasons = []
     score = 0.0
 
     # Trigger A — multi-source velocity
     span_ms = last_seen - first_seen if last_seen > first_seen else 0
-    if source_count >= MIN_SOURCES and span_ms <= VELOCITY_WINDOW_MS:
+    if (source_count >= MIN_SOURCES and span_ms <= VELOCITY_WINDOW_MS
+            and all(same_event(a, b) for index, a in enumerate(items) for b in items[index+1:])
+            and not NON_EVENT_CONTEXT.search(text) and not ENTERTAINMENT_GUARD.search(text)):
         reasons.append('multi_source_velocity')
         score += min(source_count, 5) * 1.0
 
     # Trigger B — severity lexicon (recent + not an entertainment title)
     hits = severity_hits(text)
-    if hits and age_ms <= SEVERITY_MAX_AGE_MS and not ENTERTAINMENT_GUARD.search(text):
+    if hits and age_ms <= SEVERITY_MAX_AGE_MS and not ENTERTAINMENT_GUARD.search(text) and not NON_EVENT_CONTEXT.search(text):
         reasons.append('severity_lexicon')
         score += min(len(hits), 4) * 1.5
 
@@ -149,7 +212,7 @@ def decide_breaking(cluster, now_ms):
 def build_breaking_items(stories, now_ms):
     """Cluster -> flag -> emit a ranked, capped list of breaking items."""
     breaking = []
-    for cluster in cluster_stories(stories):
+    for cluster in cluster_stories(item for item in stories if eligible_publication(item, now_ms)):
         verdict = decide_breaking(cluster, now_ms)
         if not verdict['isBreaking']:
             continue

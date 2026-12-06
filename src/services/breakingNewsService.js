@@ -1,3 +1,5 @@
+import { newsUrl, newsIdentityConflict } from './newsStoryIdentity.js';
+
 /**
  * breakingNewsService.js — shared breaking-news predicate + merge logic.
  *
@@ -20,10 +22,15 @@ export function breakingTimestamp(value) {
   return typeof value === 'string' && !/^\s*\d*\s*$/.test(value) ? Date.parse(value) || 0 : 0;
 }
 export function isFreshBreakingItem(item, now = Date.now()) {
-  const provenance = String(item?.publishedAtSource || item?.timestampSource || '').toLowerCase();
-  if (String(item?.timestampConfidence || '').toLowerCase() === 'low' || ['missing','invalid','fetch_time_fallback','unknown'].includes(provenance)) return false;
-  const ts = breakingTimestamp(item?.publishedAt || item?.firstSeen);
+  const provenance = String(item?.publishedAtSource || item?.timestampSource || '').toLowerCase().replace(/-/g, '_');
+  if (String(item?.timestampConfidence || '').toLowerCase() === 'low' || ['missing','invalid','fetch_time_fallback','unknown','updated','feed_updated','first_seen','discovery'].includes(provenance)) return false;
+  const ts = breakingTimestamp(item?.publishedAt);
   return ts > 0 && ts <= now && now - ts <= BREAKING_ITEM_MAX_AGE_MS;
+}
+
+export function nextBreakingExpiry(items = []) {
+  const expiries = items.map(item => breakingTimestamp(item?.publishedAt)).filter(stamp => stamp > 0).map(stamp => stamp + BREAKING_ITEM_MAX_AGE_MS + 1);
+  return expiries.length ? Math.min(...expiries) : null;
 }
 
 export function isBreakingStory(item) {
@@ -34,17 +41,10 @@ export function isBreakingStory(item) {
 function dedupeKeys(item) {
   const keys = [];
   const id = String(item?.id || '').trim().toLowerCase();
-  const url = String(item?.url || item?.link || '').trim();
   const title = String(item?.title || item?.headline || '').trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   if (id) keys.push('id:' + id);
-  if (url) {
-    try {
-      const u = new URL(url);
-      u.hash = '';
-      for (const key of [...u.searchParams.keys()]) if (/^(utm_|fbclid$|gclid$)/i.test(key)) u.searchParams.delete(key);
-      keys.push('url:' + u.href);
-    } catch { keys.push('url:' + url); }
-  }
+  const canonical = newsUrl(item);
+  if (canonical) keys.push('url:' + canonical);
   if (title) keys.push('title:' + title);
   return keys;
 }
@@ -55,15 +55,15 @@ function dedupeKeys(item) {
  * @param {number} [limit]         Max items to return.
  */
 export function mergeBreakingNews(clientBreaking = [], snapshotBreaking = [], limit = 3, now = Date.now()) {
-  const seen = new Set();
   const selected = [];
+  const selectedKeys = [];
 
   // Snapshot first so it wins on key collisions.
   for (const item of [...snapshotBreaking, ...clientBreaking]) {
     if (!item || !isBreakingStory(item) || !isFreshBreakingItem(item, now)) continue;
     const keys = dedupeKeys(item);
-    if (keys.some(key => seen.has(key))) continue;
-    keys.forEach(key => seen.add(key));
+    if (selected.some((prior, index) => !newsIdentityConflict(prior, item) && keys.some(key => selectedKeys[index].includes(key)))) continue;
+    selectedKeys.push(keys);
     selected.push(item);
   }
 

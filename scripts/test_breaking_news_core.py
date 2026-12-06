@@ -104,6 +104,33 @@ def test_build_breaking_items_ranks_and_caps():
     assert breaking[0]['sourceCount'] >= 2
 
 
+def test_unrelated_topic_overlap_and_generic_severity():
+    stories = [
+        _story('City council budget approved for new public library', 'hindu', 20),
+        _story('City council budget challenged over road maintenance', 'bbc', 22),
+        _story('New software default settings explained', 'tech', 5),
+        _story('Anniversary of earthquake remembered by residents', 'local', 10),
+    ]
+    assert build_breaking_items(stories, NOW) == []
+
+
+def test_wire_copies_do_not_count_as_independent_origins():
+    a = _story('Central bank announces unexpected interest rate reduction', 'publisher-a', 5)
+    b = _story('Central bank announces unexpected interest rate reduction', 'publisher-b', 6)
+    a['author'] = b['author'] = 'Reuters'
+    verdict = decide_breaking([a, b], NOW)
+    assert verdict['sourceCount'] == 1
+    assert not verdict['isBreaking']
+
+
+def test_unknown_updated_future_or_old_publication_not_breaking():
+    for stamp, source in [(None, 'missing'), (NOW+1, 'feed_published'),
+                          (NOW-1000, 'feed_updated'), (NOW-7*H_MS, 'feed_published')]:
+        story = _story('Major earthquake hits coast', 'hindu', 1)
+        story.update(publishedAt=stamp, publishedAtSource=source)
+        assert build_breaking_items([story], NOW) == []
+
+
 if __name__ == '__main__':
     failures = 0
     for name, fn in sorted(globals().items()):

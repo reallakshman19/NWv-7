@@ -14,7 +14,7 @@ import { getTopStoriesPolicy } from '../services/topStories/topStoriesPolicy.js'
 import { runFullAudit } from '../utils/newsAudit';
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities';
 import { loadBreakingDelivery } from '../adapters/breakingSnapshotFetcher';
-import { mergeBreakingNews, breakingTimestamp, BREAKING_ITEM_MAX_AGE_MS } from '../services/breakingNewsService';
+import { mergeBreakingNews, breakingTimestamp } from '../services/breakingNewsService';
 import { isCloudflareSectionsUnavailable } from '../utils/fetchMode.js';
 
 const NewsContext = createContext();
@@ -56,7 +56,7 @@ function envelopeErrors(envelope) {
 }
 
 function deriveClientBreaking(newsData, now = Date.now()) {
-    return mergeBreakingNews([...asArray(newsData?.frontPage), ...['world','india','chennai','trichy','local'].flatMap(section => asArray(newsData?.[section]))], [], 3, now);
+    return mergeBreakingNews([...asArray(newsData?.frontPage), ...['world','india','chennai','trichy','local'].flatMap(section => asArray(newsData?.[section]))], [], 8, now);
 }
 
 const REFRESH_LANES = ['frontPage', ...SECTION_IDS];
@@ -101,7 +101,6 @@ export function NewsProvider({ children }) {
     const [newsData, setNewsData] = useState(() => bootNews?.news || {});
     const [snapshotBreaking, setSnapshotBreaking] = useState([]);
     const snapshotBreakingRef = useRef([]);
-    const [breakingClock, setBreakingClock] = useState(Date.now);
     const [loading, setLoading] = useState(true);
     const [loadedSections, setLoadedSections] = useState([]);
     const [errors, setErrors] = useState({});
@@ -148,7 +147,6 @@ export function NewsProvider({ children }) {
         setEnvelope(applied);
         newsDataRef.current = news;
         setNewsData(news);
-        setBreakingClock(Date.now());
         setErrors(!hasSuccessfulLane ? { ...nextErrors, authority: applied.error } : nextErrors);
         setLoadedSections(SECTION_IDS.filter(section => observed.has(section)));
 
@@ -265,7 +263,8 @@ export function NewsProvider({ children }) {
                 if (cancelled) { finish({outcome:'cancelled'}); return; }
                 const now = Date.now();
                 const fallback = deriveClientBreaking(newsDataRef.current, now);
-                const normal = ['current','healthy-empty'].includes(result.state);
+                const scanSucceeded = result.scanStatus === 'success';
+                const normal = scanSucceeded && result.producerAgeState === 'current';
                 const available = result.state !== 'unavailable';
                 const usable = result.items.length > 0 || fallback.length > 0;
                 // Transport failure is independent of producer heartbeat identity.
@@ -282,9 +281,9 @@ export function NewsProvider({ children }) {
                         const producer = beginOperation({moduleId:'breaking',operation:'snapshot-acquisition',stage:'acquisition'});
                         const reasonCodes = ({expired:['FRESH-02','FRESH-07'],overdue:['FRESH-04'],failed:['FEED-02'],partial:['DATA-06'],unknown:['FEED-14'],'healthy-empty':['DATA-14']})[result.state] || [];
                         if(result.scanStatus==='failed'&&!reasonCodes.includes('FEED-02'))reasonCodes.push('FEED-02');
-                        producer({outcome:normal?(result.items.length?'success':'empty'):result.state==='unknown'?'unknown':usable?'partial':'failed',
-                            usable:normal||usable?true:result.state==='unknown'?null:false,
-                            coverage:normal?'full':'partial',delivery:normal?'primary':fallback.length?'fallback':result.items.length?'retained':'unknown',
+                        producer({outcome:scanSucceeded?(result.items.length?'success':'empty'):result.scanStatus==='failed'?'failed':result.scanStatus==='partial'?'partial':'unknown',
+                            usable:normal||usable?true:result.scanStatus==='unknown'?null:false,
+                            coverage:scanSucceeded?'full':result.scanStatus==='failed'?'none':result.scanStatus==='partial'?'partial':'unknown',delivery:scanSucceeded?'primary':fallback.length?'fallback':result.items.length?'retained':'unknown',
                             producerTimestamp:result.producerTimestamp,sourceObservedAt:attempt>0&&attempt<=now?attempt:null,
                             nextExpectedAt:attempt>0&&attempt<=now?attempt+15*60000:null,payloadHash:result.contentHash,reasonCodes,
                             metrics:{outputCount:result.items.length,successfulCount:result.scan?.successfulFeeds,expectedCount:result.scan?.expectedFeeds}});
@@ -293,7 +292,6 @@ export function NewsProvider({ children }) {
                 if (JSON.stringify(snapshotBreakingRef.current) !== JSON.stringify(result.items)) {
                     snapshotBreakingRef.current = result.items;
                     setSnapshotBreaking(result.items);
-                    setBreakingClock(now);
                 }
             } catch (err) {
                 finish({outcome:'failed',usable:false,reasonCodes:['FEED-01']});
@@ -363,18 +361,11 @@ export function NewsProvider({ children }) {
         };
     }, [refreshNews]);
 
+    // Retain a bounded candidate pool. Main owns the displayed list and expiry clock.
     const breakingNews = useMemo(() => {
-        const now = breakingClock;
-        return mergeBreakingNews(deriveClientBreaking(newsData, now), snapshotBreaking, 3, now);
-    }, [newsData, snapshotBreaking, breakingClock]);
-
-    // No heartbeat-driven global rerenders: wake React only when a visible story expires.
-    useEffect(() => {
-        if (!breakingNews.length) return undefined;
-        const expires = Math.min(...breakingNews.map(row => breakingTimestamp(row.publishedAt || row.firstSeen) + BREAKING_ITEM_MAX_AGE_MS));
-        const timer = setTimeout(() => setBreakingClock(Date.now()), Math.max(1, expires - Date.now() + 1));
-        return () => clearTimeout(timer);
-    }, [breakingNews]);
+        const now = Date.now();
+        return mergeBreakingNews(deriveClientBreaking(newsData, now), snapshotBreaking, 8, now);
+    }, [newsData, snapshotBreaking]);
 
     const value = useMemo(() => ({
         envelope,

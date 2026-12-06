@@ -51,7 +51,7 @@ export function normalizeBreakingItem(item) {
   const summary = safeText(item?.summary || item?.description, '');
   const url = safeText(item?.url || item?.link, '');
   const source = safeText(item?.source || item?.sourceGroup, 'Unknown');
-  const publishedAt = breakingTimestamp(item?.publishedAt || item?.firstSeen);
+  const publishedAt = breakingTimestamp(item?.publishedAt);
 
   return {
     ...item,

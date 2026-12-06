@@ -10,7 +10,7 @@ import feedparser
 import requests
 from prefetch_common import H_MS, now_ms, read_json, write_json, normalize_basic_story, is_suppressed, compute_content_hash
 from section_source_policy import get_section_feeds_map
-from breaking_news_core import build_breaking_items
+from breaking_news_core import build_breaking_items, eligible_publication, source_origin, same_event
 
 BREAKING_PATH = 'public/newsdata/breaking_latest.json'
 BREAKING_SECTIONS = ['topStories', 'world', 'india']
@@ -28,7 +28,7 @@ def fetch_feed_items(job, ts):
         if not feed.version and not feed.entries:
             raise ValueError('unrecognized feed')
         for entry in feed.entries[:MAX_ITEMS_PER_FEED]:
-            pub = entry.get('published_parsed') or entry.get('updated_parsed')
+            pub = entry.get('published_parsed')
             if not pub:
                 continue
             pub_ms = int(calendar.timegm(pub) * 1000)
@@ -36,8 +36,16 @@ def fetch_feed_items(job, ts):
                 continue
             raw = {'title': entry.get('title', ''), 'summary': entry.get('summary', ''),
                    'url': entry.get('link', ''), 'publishedAt': pub_ms,
-                   'category': section, 'region': 'in'}
-            item = normalize_basic_story(raw, source, source_group)
+                   'category': section, 'region': 'in', 'publishedAtSource': 'feed_published',
+                   'timestampConfidence': 'high'}
+            item = normalize_basic_story(raw, source, source_group, allow_fetch_time_fallback=False)
+            item['discoveredAt'] = ts
+            updated = entry.get('updated_parsed')
+            if updated:
+                item['updatedAt'] = int(calendar.timegm(updated) * 1000)
+            item['author'] = entry.get('author', '')
+            item['sourceOrigin'] = source_origin(item)
+            item.pop('author', None)
             if item.get('title') and item.get('url') and not is_suppressed(item, 'any'):
                 items.append(item)
         return True, items
@@ -72,7 +80,8 @@ def build_snapshot(existing, stories, successful, expected, ts):
         seen = {item.get('id') for item in current}
         current.extend(item for item in existing.get('breaking', [])
                        if item.get('id') not in seen
-                       and ts - RETAIN_HOURS * H_MS <= item.get('publishedAt', 0) <= ts)
+                       and eligible_publication(item, ts)
+                        and not any(same_event(item, fresh) for fresh in current))
     current.sort(key=lambda item: (item.get('breakingScore', 0), item.get('publishedAt', 0)), reverse=True)
     current = current[:8]
     content_hash = compute_content_hash(current)

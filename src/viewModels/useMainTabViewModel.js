@@ -1,4 +1,4 @@
-import { mergeBreakingNews } from '../services/breakingNewsService.js';
+import { mergeBreakingNews, nextBreakingExpiry } from '../services/breakingNewsService.js';
 import { publishPageProvenance } from '../data/pageProvenance.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWeather } from '../context/WeatherContext';
@@ -381,16 +381,32 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
   ), [rawSections]);
   const uiMode = safeSettings.uiMode || DEFAULT_UI_MODE;
 
+  const [breakingRevision, setBreakingRevision] = useState(0);
   const projected = useMemo(() => getProjectedMainData({
     envelope: datasetEnvelope,
     newsData,
     weatherData,
     breakingNews,
-  }), [datasetEnvelope, newsData, weatherData, breakingNews]);
+  }), [datasetEnvelope, newsData, weatherData, breakingNews, breakingRevision]);
 
   const projectedNewsData = projected.newsData;
   const projectedWeatherData = projected.weatherData;
   const projectedBreakingNews = projected.breakingNews;
+  // One route-local wakeup, based on the actual displayed list (including dataset-only items).
+  useEffect(() => {
+    const expiry = nextBreakingExpiry(projectedBreakingNews);
+    if (expiry === null) return undefined;
+    const reevaluate = () => setBreakingRevision(value => value + 1);
+    const resume = () => { if (document.visibilityState === 'visible' && Date.now() >= expiry) reevaluate(); };
+    const timer = setTimeout(reevaluate, Math.max(1, expiry - Date.now()));
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', resume);
+    if (typeof window !== 'undefined') window.addEventListener('pageshow', resume);
+    return () => {
+      clearTimeout(timer);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', resume);
+      if (typeof window !== 'undefined') window.removeEventListener('pageshow', resume);
+    };
+  }, [projectedBreakingNews]);
 
   const sectionHealthSummaries = useMemo(() => (
     buildMainSectionHealthSummaryMap({ datasetEnvelope })

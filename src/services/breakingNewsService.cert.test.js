@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isBreakingStory, mergeBreakingNews } from './breakingNewsService.js';
+import { isBreakingStory, mergeBreakingNews, nextBreakingExpiry } from './breakingNewsService.js';
 
 describe('breakingNewsService.isBreakingStory', () => {
   it('flags explicit isBreaking items', () => {
@@ -68,4 +68,14 @@ describe('breakingNewsService.mergeBreakingNews', () => {
 it('rejects expired, future and missing clocks and deduplicates across ids', () => {
   const fresh = {id:'a',url:'https://example.com/a',publishedAt:NOW-1000,isBreaking:true};
   expect(mergeBreakingNews([{...fresh,id:'b'},{id:'old',publishedAt:NOW-7*3600000,isBreaking:true},{id:'future',publishedAt:NOW+1000,isBreaking:true},{id:'missing',isBreaking:true}], [fresh], 10, NOW).map(x=>x.id)).toEqual(['a']);
+});
+
+it('does not promote discovery or update timestamps to publication', () => {
+  const base = {isBreaking:true};
+  expect(mergeBreakingNews([{...base,firstSeen:NOW-1000},{...base,publishedAt:NOW-1000,publishedAtSource:'feed-updated'}],[],3,NOW)).toEqual([]);
+});
+it('computes expiry from the actual displayed publication clock', () => {
+  const row = {isBreaking:true,publishedAt:NOW-6*3600000+100};
+  expect(nextBreakingExpiry([row])).toBe(NOW+101);
+  expect(mergeBreakingNews([row],[],3,NOW+101)).toEqual([]);
 });
