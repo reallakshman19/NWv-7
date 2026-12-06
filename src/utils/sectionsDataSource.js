@@ -26,12 +26,14 @@ export function getCloudflareSectionsPreviewUrl() {
     import.meta.env.VITE_SECTIONS_CLOUDFLARE_PREVIEW_URL ||
     ''
   ).trim();
+  if (import.meta.env.VITE_STATIC_FRONTEND === 'true') return '/api/public/sections/latest';
   if (configured) return configured;
   return import.meta.env.PROD ? PRODUCTION_RUNTIME_ENDPOINTS.sectionsAuthorityUrl : '';
 }
 
 export function isCloudflareSectionsPreviewConfigured() {
-  return /^https:\/\//i.test(getCloudflareSectionsPreviewUrl());
+  const url = getCloudflareSectionsPreviewUrl();
+  return /^https:\/\//i.test(url) || url === '/api/public/sections/latest';
 }
 
 export function getConfiguredSectionsAuthority() {

@@ -7,7 +7,7 @@ const now = Date.parse('2026-11-16T12:00:00Z');
 const article = (overrides = {}) => ({ title: 'Chennai public transport update', link: 'https://www.thehindu.com/news/article123.ece', publishedAt: now - 3600000, ...overrides });
 const edition = (articles = [article()]) => ({ lastUpdated: now, sources: { THE_HINDU: [{ page: 'Front Page', articles }] } });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe('Newspaper publication freshness and publisher identity', () => {
   it('rejects the actual archived July edition rather than treating HTTP 200 as current', () => {
@@ -64,8 +64,9 @@ describe('Newspaper publication freshness and publisher identity', () => {
     expect(result.sources.THE_HINDU.map(section => section.articles.length)).toEqual([10, 10]);
   });
   it('refreshes official Pages from raw main and validates deployed fallback after failure', async () => {
-    vi.stubGlobal('window', { location: { origin: 'https://reallakshman19.github.io', pathname: '/NWv-7/' } });
-    expect(newspaperPublicationUrls()[0]).toContain('/main/public/data/epaper_data.json');
+    vi.stubEnv('VITE_PUBLISHED_SNAPSHOT_BASE_URL','https://snapshots.example.test/');
+    vi.stubGlobal('window', { location: { origin: 'https://app.example.test', pathname: '/app/' } });
+    expect(newspaperPublicationUrls()[0]).toContain('https://snapshots.example.test/data/epaper_data.json');
     const fetchImpl = vi.fn().mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValueOnce({ ok: true, json: async () => edition() });
     expect((await fetchCurrentNewspaperPublication({ fetchImpl, now })).sourceStatus.THE_HINDU.count).toBe(1);

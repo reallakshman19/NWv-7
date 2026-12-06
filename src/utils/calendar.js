@@ -14,7 +14,7 @@ function savedCalendarUid(parts) {
     for (const byte of new TextEncoder().encode(JSON.stringify(parts))) {
         hash = BigInt.asUintN(128, (hash ^ BigInt(byte)) * 0x1000000000000000000013bn);
     }
-    return `planner-${hash.toString(16).padStart(32, '0')}@nwv7.local`;
+    return `planner-${hash.toString(16).padStart(32, '0')}@newsnweather.local`;
 }
 
 function pad2(value) {
@@ -207,7 +207,7 @@ export function buildCalendarEvent(itemOrTitle, descriptionOrOptions = '', optio
     ].join('|');
 
     const savedOccurrence = event.raw?.[SAVED_OCCURRENCE];
-    const uid = savedOccurrence ? savedCalendarUid(savedOccurrence) : `${hashString(uidSeed)}@nwv7.local`;
+    const uid = savedOccurrence ? savedCalendarUid(savedOccurrence) : `${hashString(uidSeed)}@newsnweather.local`;
     const stamp = formatUTCDateTimeForICS(new Date()) || '19700101T000000Z';
 
     const lines = [
@@ -250,10 +250,10 @@ export function buildCalendarFile(events, options = {}) {
     return [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//NWv7//Planner Calendar Export//EN',
+        'PRODID:-//NewsnWeather//Planner Calendar Export//EN',
         'CALSCALE:GREGORIAN',
         'METHOD:PUBLISH',
-        `X-WR-CALNAME:${escapeICSText(options.calendarName || 'NWv7 Planner')}`,
+        `X-WR-CALNAME:${escapeICSText(options.calendarName || 'NewsnWeather Planner')}`,
         body,
         'END:VCALENDAR'
     ].join('\n');
@@ -289,15 +289,15 @@ export const downloadCalendarEvent = (itemOrTitle, descriptionOrOptions = '', op
     downloadICS(`${sanitizeFilename(event.title)}.ics`, content);
 };
 
-export const downloadCalendarEvents = (items, filename = 'nwv7_planner_selection.ics') => {
+export const downloadCalendarEvents = (items, filename = 'newsnweather_planner_selection.ics') => {
     const eventItems = Array.isArray(items) ? items : [];
     if (eventItems.length === 0) return false;
 
     const content = buildCalendarFile(eventItems, {
-        calendarName: 'NWv7 Planner Selection'
+        calendarName: 'NewsnWeather Planner Selection'
     });
 
-    const rawFilename = String(filename || 'nwv7_planner_selection.ics');
+    const rawFilename = String(filename || 'newsnweather_planner_selection.ics');
     const hasIcsExtension = rawFilename.toLowerCase().endsWith('.ics');
     const baseName = hasIcsExtension ? rawFilename.slice(0, -4) : rawFilename;
     const safeFilename = `${sanitizeFilename(baseName)}.ics`;

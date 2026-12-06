@@ -55,7 +55,7 @@ describe('portable Settings backup', () => {
     expect(imported).toEqual({ settings: { theme: 'light' }, ignored: 5, invalid: 3 });
   });
 
-  it.each(['{', '[]', '{"settings":null}', '{"format":"nwv7-settings","version":2,"settings":{"theme":"light"}}',
+  it.each(['{', '[]', '{"settings":null}', '{"format":"newsnweather-settings","version":2,"settings":{"theme":"light"}}',
     '{"settings":{"unknown":"data"}}', '{"format":"other","version":1,"settings":{"theme":"light"}}'])(
     'rejects unusable backup %s', text => expect(() => parseSettingsBackup(text)).toThrow()
   );

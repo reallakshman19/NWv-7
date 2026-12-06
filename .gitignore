@@ -40,7 +40,7 @@ __pycache__/
 *.pyc
 node_modules
 dist
-nwv7_workspace.zip
+*_workspace.zip
 *.png
 lint_output.txt
 new_lint.txt
@@ -60,3 +60,14 @@ audit/evidence/A0-progress.log
 
 # Synthetic benchmark per-run bundles (regenerable; CI uploads as artifacts)
 benchmarks/runs/
+
+# Production bundles and local credentials must not be committed.
+.env.*
+!.env.example
+!.env.*.example
+.netlify/
+*.pem
+*.key
+*.p12
+*.pfx
+docs/assets/

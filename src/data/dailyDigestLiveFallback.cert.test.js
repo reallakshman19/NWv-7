@@ -143,7 +143,7 @@ describe('Daily Digest on the official Pages deployment', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
-    vi.unstubAllGlobals();
+    vi.unstubAllGlobals();vi.unstubAllEnvs();
   });
 
   it('recovers a current publication whose body takes longer than the old two-second budget', async () => {
@@ -154,6 +154,7 @@ describe('Daily Digest on the official Pages deployment', () => {
       setTimeout(() => controller.abort(), ms);
       return controller.signal;
     });
+    vi.stubEnv('VITE_PUBLISHED_SNAPSHOT_BASE_URL','https://snapshots.example.test/');
     vi.stubGlobal('window', { location: new URL('http://127.0.0.1:4173/') });
     loadSectionsSnapshot.mockRejectedValueOnce(new Error('snapshot-budget-exceeded'));
     vi.stubGlobal('fetch', vi.fn(async (_url, { signal }) => ({
@@ -178,6 +179,7 @@ describe('Daily Digest on the official Pages deployment', () => {
       setTimeout(() => controller.abort(), ms);
       return controller.signal;
     });
+    vi.stubEnv('VITE_PUBLISHED_SNAPSHOT_BASE_URL','https://snapshots.example.test/');
     vi.stubGlobal('window', { location: new URL('http://127.0.0.1:4173/') });
     loadSectionsSnapshot.mockRejectedValueOnce(new Error('snapshot-budget-exceeded'));
     vi.stubGlobal('fetch', vi.fn((_url, { signal }) => new Promise((_resolve, reject) => {
@@ -200,11 +202,12 @@ describe('Daily Digest on the official Pages deployment', () => {
     { scenario: 'another Pages host', origin: 'https://example.github.io', authority: stale, canonical: fresh, ready: false, requests: 0 },
     { scenario: 'localhost stale authority', pathname:'/', origin:'http://127.0.0.1:4173', authority:stale, canonical:fresh, ready:true, requests:1 },
   ])('checks the canonical snapshot only when eligible for $scenario', async ({
-    pathname = '/NWv-7/', origin = 'https://reallakshman19.github.io',
+    pathname = '/app/', origin = 'https://app.example.test',
     authority, authorityError, canonical, ready, requests,
   }) => {
     vi.spyOn(Date, 'now').mockReturnValue(NOW);
     vi.stubGlobal('window', { location: new URL(pathname, origin) });
+    vi.stubEnv('VITE_PUBLISHED_SNAPSHOT_BASE_URL', pathname === '/different-app/' || origin === 'https://example.github.io' ? '' : 'https://snapshots.example.test/');
     const fetchCanonical = vi.fn(async () => ({ ok: true, json: async () => canonical }));
     vi.stubGlobal('fetch', fetchCanonical);
     if (authorityError) loadSectionsSnapshot.mockRejectedValueOnce(new Error(authorityError));
@@ -217,7 +220,7 @@ describe('Daily Digest on the official Pages deployment', () => {
     expect(fetchCanonical).toHaveBeenCalledTimes(requests);
     if (ready && requests) {
       expect(fetchCanonical).toHaveBeenCalledWith(
-        'https://raw.githubusercontent.com/reallakshman19/NWv-7/main/public/newsdata/sections_latest.json',
+        'https://snapshots.example.test/newsdata/sections_latest.json',
         expect.objectContaining({ cache: 'no-store', redirect: 'error', signal: expect.any(AbortSignal) }),
       );
       expect(result.summary.dataSource).toMatchObject({
@@ -230,9 +233,10 @@ describe('Daily Digest on the official Pages deployment', () => {
 });
 
 describe('Daily Digest published-only recovery',()=>{
-  afterEach(()=>{vi.restoreAllMocks();vi.unstubAllGlobals();vi.clearAllMocks();});
+  afterEach(()=>{vi.restoreAllMocks();vi.unstubAllGlobals();vi.unstubAllEnvs();vi.clearAllMocks();});
   const snapshot={schemaVersion:2,fetchedAt:NOW,sections:{world:['one','two','three'].map(id=>story(id,1,id,'world'))}};
   it.each([false,true])('uses local or canonical current publication (old bundle %s), without requesting the Worker',async oldBundle=>{
+    vi.stubEnv('VITE_PUBLISHED_SNAPSHOT_BASE_URL','https://snapshots.example.test/');
     vi.spyOn(Date,'now').mockReturnValue(NOW);vi.stubGlobal('window',{location:new URL('http://127.0.0.1:4173/')});
     loadSectionsSnapshot.mockClear();
     const fetchImpl=vi.fn().mockResolvedValueOnce({ok:true,json:async()=>oldBundle?{...snapshot,fetchedAt:NOW-13*H}:snapshot})

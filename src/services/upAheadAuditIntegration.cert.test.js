@@ -28,7 +28,7 @@ beforeEach(() => {
     removeItem:key => bytes.delete(key),
   };
   vi.stubGlobal('localStorage',storage);
-  vi.stubGlobal('window',{localStorage:storage, location:{hostname:'reallakshman19.github.io'}});
+  vi.stubGlobal('window',{localStorage:storage, location:{hostname:'app.example.test'}});
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 

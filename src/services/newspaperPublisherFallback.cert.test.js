@@ -5,11 +5,12 @@ const hour=3600000, now=Date.parse('2026-12-05T06:00Z');
 const make=(host,stamp=now-hour,id='story')=>({title:`Published ${id}`,url:'https://'+host+'/'+id,publishedAt:stamp,publishedAtSource:'feed_published',timestampConfidence:'high'});
 const page=articles=>[{page:'Headlines',articles}];
 const envelope=(sources,at=now)=>({lastUpdated:at,sources});
-afterEach(()=>vi.unstubAllGlobals());
+afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();});
 
 describe('Newspaper publisher-specific fallback and dates',()=>{
  it('keeps the primary publisher rows and fills only the missing publisher from the alternate route',async()=>{
-  vi.stubGlobal('window',{location:new URL('https://reallakshman19.github.io/NWv-7/')});
+  vi.stubEnv('VITE_PUBLISHED_SNAPSHOT_BASE_URL','https://snapshots.example.test/');
+  vi.stubGlobal('window',{location:new URL('https://app.example.test/app/')});
   const original=make('www.thehindu.com',now-3*hour,'original');
   const alternative=make('indianexpress.com',now-8*hour,'alternate');
   const fetchImpl=vi.fn()
