@@ -210,7 +210,7 @@ function makeMainBoundaryEnvelope({
     return {
       ...envelope,
       ok: Boolean(envelope.ok !== false && hasRenderableMain),
-      freshness: hasRenderableMain ? (envelope.freshness || 'fresh') : 'empty',
+      freshness: hasRenderableMain ? (envelope.freshness || 'unknown') : 'empty',
       error: hasRenderableMain ? (envelope.error || null) : (envelope.error || error || null),
       data: {
         ...(envelope.data || {}),
@@ -221,7 +221,7 @@ function makeMainBoundaryEnvelope({
       },
       validation: {
         ...existingValidation,
-        passed: Boolean(existingValidation.passed === true && hasRenderableMain),
+        passed: hasRenderableMain ? (existingValidation.passed ?? null) : false,
         errors: hasRenderableMain
           ? (Array.isArray(existingValidation.errors) ? existingValidation.errors : [])
           : [

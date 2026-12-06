@@ -15,7 +15,7 @@ export function getFreshnessTone(freshness) {
   const normalized = String(freshness || '').toLowerCase();
 
   if (normalized === 'fresh') return 'positive';
-  if (normalized === 'stale') return 'warning';
+  if (normalized === 'stale' || normalized === 'expired') return 'warning';
   if (normalized === 'empty') return 'muted';
 
   return 'neutral';

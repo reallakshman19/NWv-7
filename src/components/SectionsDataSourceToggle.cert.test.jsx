@@ -18,13 +18,13 @@ afterEach(() => {
 });
 
 describe('Sections authority UI', () => {
-  it('shows production authority as status-only when source overrides are disabled', () => {
+  it('hides routine production authority when source overrides are disabled', () => {
     vi.stubEnv('VITE_SECTIONS_AUTHORITY', 'cloudflare');
     vi.stubEnv('VITE_SECTIONS_AUTHORITY_URL', 'https://preview.example/preview/sections/latest');
     render(<SectionsDataSourceToggle />);
 
-    expect(screen.getByText('Sections authority')).toBeTruthy();
-    expect(screen.getByText('Cloudflare authority selected · GitHub fallback stays on')).toBeTruthy();
+    expect(screen.queryByText('Sections authority')).toBeNull();
+    expect(screen.queryByText('Cloudflare authority selected · GitHub fallback stays on')).toBeNull();
     expect(screen.queryByRole('button', { name: 'GitHub' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Cloudflare.*Preview/i })).toBeNull();
   });

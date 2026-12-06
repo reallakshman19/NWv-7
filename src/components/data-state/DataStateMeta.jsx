@@ -43,7 +43,7 @@ export default function DataStateMeta({
       <DataFreshnessBadge freshness={envelope.freshness} />
       <DataSourceBadge source={envelope.source} fallbackUsed={envelope.fallbackUsed} />
 
-      {envelope.slo && <DataSloBadge slo={envelope.slo} />}
+      {envelope.slo && <DataSloBadge slo={envelope.slo} scope={envelope.datasetId === 'sections' ? 'News' : undefined} />}
 
       {showWarnings && warningCount > 0 && (
         <span ref={warnRef} style={{ position: 'relative', display: 'inline-flex' }}>
@@ -51,6 +51,7 @@ export default function DataStateMeta({
             type="button"
             className="data-state-badge data-state-badge--warning"
             onClick={() => setWarnOpen(v => !v)}
+            aria-expanded={warnOpen}
             title={`${warningCount} warning(s) — click to view`}
             style={{
               display: 'inline-flex',

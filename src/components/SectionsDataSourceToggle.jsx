@@ -40,6 +40,8 @@ export default function SectionsDataSourceToggle() {
   const cloudflareSelected = source === SECTIONS_DATA_SOURCES.CLOUDFLARE_PREVIEW;
 
   if (!overrideEnabled) {
+    // Keep operational exceptions visible, not routine authority announcements.
+    if (!runtimeStatus?.fallback && !runtimeStatus?.failed && runtimeStatus?.effective !== 'unavailable') return null;
     return (
       <section className="sections-source-control" aria-label="Sections data authority">
         <div className="sections-source-control__label">
