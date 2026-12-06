@@ -1,3 +1,6 @@
+import {beginOperation} from '../diagnosticsStore.js';
+import {envelopeReceipt} from '../observability/envelopeReceipt.js';
+import {linkResult} from '../observability/resultTrace.js';
 import { getPreferredFetchMode } from '../../utils/fetchMode.js';
 import { getSectionsDataSource } from '../../utils/sectionsDataSource.js';
 
@@ -18,6 +21,7 @@ export function loadAppSections(loader, { forceRefresh = false, hardRefresh = fa
     Date.now() - state.finishedAt < REUSE_MS) return Promise.resolve(state.envelope);
 
   const next = { preferenceKey, hard: hardRefresh, pending: null };
+  const finish=beginOperation({moduleId:'sections',operation:'shared-sections-acquisition',stage:'acquisition'});
   const pending = Promise.resolve().then(() => loader({
     sections: APP_SECTION_IDS,
     maxSections: APP_SECTION_IDS.length,
@@ -27,8 +31,10 @@ export function loadAppSections(loader, { forceRefresh = false, hardRefresh = fa
   })).then(envelope => {
     next.envelope = envelope;
     next.finishedAt = Date.now();
+    if(requests.get(loader)===next){finish(envelopeReceipt(envelope));linkResult(envelope,finish);}
+    else finish({outcome:'superseded',reasonCodes:['APP-10']});
     return envelope;
-  }).finally(() => { next.pending = null; });
+  }).catch(error=>{finish(requests.get(loader)===next?{outcome:'failed',usable:false,reasonCodes:['FEED-09']}:{outcome:'superseded',reasonCodes:['APP-10']});throw error;}).finally(() => { next.pending = null; });
   next.pending = pending;
   requests.set(loader, next);
   return pending;

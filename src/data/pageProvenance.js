@@ -1,3 +1,4 @@
+import {resultTrace} from './observability/resultTrace.js';
 import { recordDiagnostic, recordOperation } from './diagnosticsStore.js';
 import { envelopeReceipt } from './observability/envelopeReceipt.js';
 import { newId } from './observability/contracts.js';
@@ -40,12 +41,13 @@ export function publishPageProvenance(page, envelope, extra = {}) {
   if (!PAGE_IDS.has(page)) throw new Error('Unsupported A10 page id');
   const payload = compactEnvelope(envelope, extra);
   // Deduplicate render churn, but publish any change of source/epoch/quality.
-  const fingerprint = JSON.stringify(payload);
+  const parent=resultTrace(extra.sourceEnvelope||envelope);
+  const fingerprint = JSON.stringify([payload,parent?.traceId||null]);
   if (latestFingerprint.get(page) === fingerprint) return null;
   latestFingerprint.set(page, fingerprint);
   const attemptId = 'a10-' + page + '-' + (++sequence);
   const spanId=newId('projection');
-  recordOperation({moduleId:page,operation:'page-projection',stage:'render',traceId:spanId,runId:spanId,spanId,...envelopeReceipt(envelope)});
+  recordOperation({moduleId:page,operation:'page-projection',stage:'render',traceId:spanId,runId:spanId,...parent,spanId,...envelopeReceipt(envelope)});
   return recordDiagnostic({
     datasetId: page,
     event: PAGE_PROVENANCE_EVENT,

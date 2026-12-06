@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getDatasetLoader } from '../datasets/index.js';
 import { recordDiagnostic, beginOperation } from '../diagnosticsStore.js';
 import { envelopeReceipt } from '../observability/envelopeReceipt.js';
+import {linkResult,resultTrace} from '../observability/resultTrace.js';
 import { useMountedRef } from '../../hooks/useMountedRef.js';
 import { getFetchMode, isLiveMode } from '../../utils/fetchMode.js';
 import {
@@ -147,6 +148,7 @@ function startLoaderRequest(context) {
         cacheEnvelope(context.cacheKey, context.datasetId, decorated, context.normalizedOptions);
         recordDatasetLoaded(context.datasetId, decorated);
         finish(envelopeReceipt(decorated,{servedFrom}));
+        linkResult(decorated,finish);
       } else finish({outcome:'superseded',reasonCodes:['APP-10']});
       return decorated;
     })
@@ -180,14 +182,13 @@ export async function loadDataset(datasetId, options = {}) {
 
   const cached = readCachedEnvelope(context);
   if (cached) {
-    const finish=beginOperation({moduleId:datasetId,operation:'cache-read',stage:'storage'});
+    const finish=beginOperation({moduleId:datasetId,operation:'cache-read',stage:'storage',...resultTrace(cached)});
     finish({...envelopeReceipt(cached,{servedFrom:'memory-cache'}),delivery:'cache'});
     return cached;
   }
   const pending = readInFlightEnvelope(context);
   if(pending){
-    const finish=beginOperation({moduleId:datasetId,operation:'join-acquisition',stage:'acquisition'});
-    return pending.then(env=>{finish({outcome:'skipped',reasonCodes:['APP-10'],payloadHash:env?.payloadHash});return env;},error=>{finish({outcome:'failed',reasonCodes:['FEED-09']});throw error;});
+    return pending.then(env=>{const finish=beginOperation({moduleId:datasetId,operation:'join-acquisition',stage:'acquisition',...resultTrace(env)});finish({outcome:'skipped',payloadHash:env?.payloadHash});return env;});
   }
   return startLoaderRequest(context);
 }
