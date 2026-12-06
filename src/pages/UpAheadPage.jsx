@@ -491,17 +491,8 @@ function UpAheadPage() {
   const handleRefresh = () => { setRetailRefreshKey(value => value + 1); return loadData({ forceRefresh: false }); };
   const handleForceRefresh = () => { setRetailRefreshKey(value => value + 1); return loadData({ forceRefresh: true }); };
 
-  if (loading && !data && !civicActive) {
-    return (
-      <div className="page-container">
-        <Header title="Up Ahead" loadingPhase={loadingPhase} shellRuntimeProps={shellRuntimeProps} />
-        <div className="loading">
-          <div className="loading__spinner"></div>
-          <p>Scanning horizon...</p>
-        </div>
-      </div>
-    );
-  }
+  // Navigation to independent Civic/Alert/Offer modules must remain available
+  // while the general Up Ahead acquisition is pending.
 
   const rightElementUI = (
     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

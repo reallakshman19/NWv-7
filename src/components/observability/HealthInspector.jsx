@@ -1,3 +1,4 @@
+import {getSectionsDataSourceRuntimeStatus,SECTIONS_DATA_SOURCE_STATUS_EVENT} from '../../utils/sectionsDataSource.js';
 import React,{useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {Link} from 'react-router-dom';
 import {captureMode,setCaptureMode,getHealthProjection,subscribeHealthProjection,getDispatchSnapshot,subscribeDispatchStatus,subscribeCaptureMode,refreshHealthProjection,flushReceipts} from '../../data/observability/runtime.js';
@@ -6,6 +7,8 @@ import {MODULE_IDS} from '../../data/observability/policies.js';
 import {searchDiagnosticHistory,queryDiagnosticAggregates,exportDiagnosticArchive,verifyDiagnosticArchive} from '../../data/observability/historyClient.js';
 import HealthGlyph from './HealthGlyph.jsx';
 import './observability.css';
+const subscribeAuthority=listener=>{window.addEventListener(SECTIONS_DATA_SOURCE_STATUS_EVENT,listener);return()=>window.removeEventListener(SECTIONS_DATA_SOURCE_STATUS_EVENT,listener);};
+const authoritySnapshot=()=>JSON.stringify(getSectionsDataSourceRuntimeStatus()||null);
 const emptyFilters={dimension:'module',value:'main',from:'',to:''};
 const fmt=n=>Number.isFinite(n)?new Date(n).toLocaleString():'—';
 const json=value=>JSON.stringify(value,null,2);
@@ -20,6 +23,7 @@ function OperationRows({rows,onTrace,onIncident}){
 }
 export default function HealthInspector({page='data-health',embedded=false}){
  const projection=useSyncExternalStore(subscribeHealthProjection,getHealthProjection,getHealthProjection);
+ const authority=JSON.parse(useSyncExternalStore(subscribeAuthority,authoritySnapshot,()=> 'null'));
  const worker=useSyncExternalStore(subscribeDispatchStatus,getDispatchSnapshot,getDispatchSnapshot);
  const [tab,setTab]=useState('current'),[scope,setScope]=useState('page'),[filters,setFilters]=useState(emptyFilters),[result,setResult]=useState(null),[selected,setSelected]=useState(null),[aggregates,setAggregates]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[archiveReport,setArchiveReport]=useState(null),[captureScope,setCaptureScope]=useState(''),[progress,setProgress]=useState(null);
  const abort=useRef(null),active=useRef(false),serial=useRef(false);
@@ -61,6 +65,7 @@ export default function HealthInspector({page='data-health',embedded=false}){
  <HealthLine label={'Page · '+page} value={pageHealth}/>
  <HealthLine label="Observed application" value={applicationHealth(projection)}/>
  <HealthLine label="Diagnostic worker" value={observabilityHealth(worker,projection)}/>
+ {authority&&<details><summary>Sections acquisition authority</summary><p data-testid="sections-authority-evidence">Effective: {authority.effective||'unknown'} · Requested: {authority.requested||'unknown'} · Fallback: {authority.fallback?'yes':'no'} · Failure: {authority.failed?'yes':'no'}</p>{authority.fallbackReason&&<p>Reason: {authority.fallbackReason}</p>}</details>}
  <p className="obs-muted">Application health is based on observed modules; unvisited or uninstrumented functions may be unknown. Worker history is separate from operational health.</p>
  <p>Workload: {worker.workload||'not observed'} · Queued: {worker.queued||0} · Pending journal: {worker.workerPending||0} · Unpersisted: {worker.unpersisted||0} · Pending gap: {worker.dropped||0}</p>
  <p>Incident continuity: {projection?.continuity?.state||'not observed'}</p>
