@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-05 Mutual Funds Panel Workspace
+ * NewsnWeather Market Desk R2.1 - WP-05 Mutual Funds Panel Workspace
  * Comprehensive Mutual Funds Research, NAV Acquisition, Risk Analytics & Comparison.
  *
  * Conforms to:
@@ -388,7 +388,7 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
         <div className="funds-tab-content">
           <div className="funds-toolbar">
             <span className="toolbar-info">
-              Saved schemes ({state.savedCodes.length} / 12). Changes persist to <code>nw7.market-saved-funds.v1</code>.
+              Saved schemes ({state.savedCodes.length} / 12). Changes persist to <code>newsapp.market-saved-funds.v1</code>.
             </span>
             {state.savedCodes.length > 0 && (
               <button

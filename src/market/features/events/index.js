@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-07 Events Module Barrel
+ * NewsnWeather Market Desk R2.1 - WP-07 Events Module Barrel
  * Canonical export for IPO, NFO & Market Events features.
  */
 
@@ -36,7 +36,7 @@ export {
   isFinanceRelatedArticle,
   stripHtml,
   isValidArticleUrl,
-  NWV7_MARKET_NEWS_SOURCE_ID,
+  NEWSNWEATHER_MARKET_NEWS_SOURCE_ID,
   FINANCE_KEYWORDS
 } from './newsReuseClient.js';
 

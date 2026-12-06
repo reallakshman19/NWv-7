@@ -469,7 +469,7 @@ describe('WP-05 Funds Vitest Certification Suite', () => {
         fireEvent.click(screen.getByRole('button', { name: /Plenitude Fund/i }));
 
         await waitFor(() => {
-          expect(screen.queryByText(/blocked by NWv7 source qualification/i)).toBeNull();
+          expect(screen.queryByText(/blocked by NewsnWeather source qualification/i)).toBeNull();
           const iframe = document.querySelector('iframe[src*="plenitude.co.in/embed/fund"]');
           expect(iframe).toBeTruthy();
           expect(iframe.getAttribute('src')).toContain('code=122639');

@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-07 Mutual Fund NFO Lifecycle Engine
+ * NewsnWeather Market Desk R2.1 - WP-07 Mutual Fund NFO Lifecycle Engine
  * Implements pure date parsing, 90-day upcoming presentation window,
  * lifecycle classification, and custody retention without destroying historical audit data.
  */

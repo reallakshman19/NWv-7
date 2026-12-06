@@ -3,8 +3,8 @@
  * Ensures synchronization between Overview (WatchlistSummary) and Full Workspace (EquityResearchPanel).
  *
  * Implements P0-01 storage contract:
- * - Authoritative record: nw7.market-watchlist.v2 envelope.
- * - Non-destructive in-memory normalization of legacy nw7.india-watchlist.v1 without disk modification.
+ * - Authoritative record: newsapp.market-watchlist.v2 envelope.
+ * - Non-destructive in-memory normalization of legacy newsapp.india-watchlist.v1 without disk modification.
  * - Graceful degradation to session memory when localStorage throws.
  */
 import { useSyncExternalStore } from 'react';
@@ -12,8 +12,8 @@ import { planLegacyNseWatchlist } from '../../contracts/instrumentIdentity.js';
 import { fromCanonicalKey, MAX_WATCHLIST_LIMIT } from './equityModel.js';
 import { resolveNseResearchKey } from './equityResearchResolution.js';
 
-export const WATCHLIST_V2_KEY = 'nw7.market-watchlist.v2';
-export const WATCHLIST_V1_KEY = 'nw7.india-watchlist.v1';
+export const WATCHLIST_V2_KEY = 'newsapp.market-watchlist.v2';
+export const WATCHLIST_V1_KEY = 'newsapp.india-watchlist.v1';
 
 export function createWatchlistStore({
   storage = (typeof window !== 'undefined' ? window.localStorage : null),

@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-05 Multi-Fund Comparison Modal
+ * NewsnWeather Market Desk R2.1 - WP-05 Multi-Fund Comparison Modal
  * Enables side-by-side comparative analysis of 2 to 3 saved mutual funds.
  *
  * Rules:

@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-05 Fund SIP Scenario Modal
+ * NewsnWeather Market Desk R2.1 - WP-05 Fund SIP Scenario Modal
  * Illustrative compounding calculator consuming WP-08 calcSip contract interface.
  *
  * Rules:
