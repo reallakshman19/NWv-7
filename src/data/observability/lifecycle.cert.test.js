@@ -12,5 +12,5 @@ describe('production lifecycle',()=>{
  it('requires actual schedule evidence for overdue',()=>{const s=reduceLifecycle(null,receipt('success',{usable:true,producerTimestamp:1000}));expect(projectLifecycle(s,'sections',120000,{expectedIntervalMs:60000},false).overdue).toBe(false);expect(projectLifecycle(s,'sections',120000,{expectedIntervalMs:60000},true).overdue).toBe(true);});
  it('ignores superseded completions',()=>{let s=reduceLifecycle(null,receipt('success',{usable:true,producerTimestamp:1000}));s=reduceLifecycle(s,receipt('superseded',{usable:false,at:2000,seq:2}));expect(s.usable).toBe(true);});
  it('never masks critical with optional success',()=>{expect(resolvePageHealth('up-ahead',{civic:{severity:'critical'},upAhead:{severity:'healthy'},alerts:{severity:'healthy'},offers:{severity:'healthy'}}).severity).toBe('critical');});
- it('catalog has stable unique codes',()=>{expect(Object.keys(CATALOG).length).toBe(116);expect(CATALOG['FEED-05'].name).toBe('RETIRED');});
+ it('catalog has stable unique codes',()=>{expect(Object.keys(CATALOG).length).toBe(118);expect(CATALOG['FEED-05'].name).toBe('RETIRED');});
 });

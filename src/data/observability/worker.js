@@ -53,14 +53,19 @@ async function pump(){
    if(queue.length||(workload.mode==='idle'&&!workload.hidden))schedule(next.kind==='wait'?next.delay:workload.mode==='idle'&&!workload.hidden?0:50);
  }
 }
-let historyBusy=false,projectionTimer=null,lastProjectionAt=0;
+let historyBusy=false,projectionTimer=null,lastProjectionAt=0,freshnessTimer=null;
+function armFreshness(){
+ if(freshnessTimer!==null)clearTimeout(freshnessTimer);
+ if(!states.size||workload.hidden)return;
+ freshnessTimer=setTimeout(()=>{freshnessTimer=null;publishProjection();armFreshness();},60000);
+}
 function publishProjection(urgent=false){
  const emit=()=>{projectionTimer=null;lastProjectionAt=clock();send({type:'projection',projection:getProjection(states)});};
  if(urgent){if(projectionTimer!==null)clearTimeout(projectionTimer);emit();return;}
  if(projectionTimer===null)projectionTimer=setTimeout(emit,Math.max(0,2000-(clock()-lastProjectionAt)));
 }
 self.onmessage=({data})=>{
- if(data?.type==='workload'){workload=data.workload||workload;schedule();return;}
+ if(data?.type==='workload'){const wasHidden=workload.hidden;workload=data.workload||workload;schedule();if(wasHidden!==workload.hidden){armFreshness();if(!workload.hidden)publishProjection(true);}return;}
  if(data?.type==='projection'){publishProjection(true);return;}
  if(data?.type==='history'){
    if(historyBusy){send({type:'history-error',requestId:data.requestId,reason:'BUSY'});return;}
@@ -77,6 +82,6 @@ self.onmessage=({data})=>{
    const lost=enqueueJournal(queue,data.events,clock());
    send({type:'ack',batchId:data.batchId,pending:queue.length});
    result(lost,false);
-   publishProjection(data.events.some(isUrgent));schedule();
+   publishProjection(data.events.some(isUrgent));if(freshnessTimer===null)armFreshness();schedule();
  }catch{send({type:'nack',batchId:data.batchId});}
 };

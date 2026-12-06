@@ -4,7 +4,7 @@ export const initialState = () => ({
   phase:'unknown', firstFailureAt:null, lastAttemptAt:null,lastSuccessAt:null,
   lastProducerAt:null,lastSequence:null,consecutiveFailures:0,consecutiveSuccesses:0,
   usable:null,coverage:'unknown',delivery:'unknown',activeSpans:[],incident:null,
-  retired:false,lastResultAt:null,lastResultStartedAt:null,lastOutcome:'unknown',reasonCodes:[],
+  retired:false,lastResultAt:null,lastResultStartedAt:null,lastSourceObservedAt:null,nextExpectedAt:null,lastOutcome:'unknown',reasonCodes:[],
 });
 const terminal = new Set(['success','empty','partial','failed','unknown']);
 export function reduceLifecycle(previous, receipt, policyOverride={}) {
@@ -23,6 +23,11 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   if(!terminal.has(receipt.outcome)) return s;
   // An earlier completion is historical only; never replace a newer result.
   if(s.lastResultAt!==null && (t<s.lastResultAt || (t===s.lastResultAt&&receipt.sequence!=null&&s.lastSequence!=null&&receipt.sequence<=s.lastSequence)))return s;
+  const sourceAt=timestamp(receipt.sourceObservedAt);
+  // Repeated publication downloads must not count the same producer attempt twice.
+  if(sourceAt!==null&&s.lastSourceObservedAt!==null&&sourceAt<=s.lastSourceObservedAt)return s;
+  if(sourceAt!==null)s.lastSourceObservedAt=sourceAt;
+  if(receipt.nextExpectedAt!==null&&receipt.nextExpectedAt!==undefined)s.nextExpectedAt=timestamp(receipt.nextExpectedAt);
   const startedAt=timestamp(receipt.startedAt)??t;
   if(s.lastResultStartedAt!==null&&startedAt<s.lastResultStartedAt)return s;
   s.lastResultStartedAt=startedAt;s.lastResultAt=t;s.lastSequence=receipt.sequence??null;s.lastAttemptAt=Math.max(s.lastAttemptAt||0,t);
@@ -45,8 +50,8 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
       s.firstFailureAt=null;
     } else s.phase='recovering';
   } else if(failure||receipt.outcome==='partial') {
-    s.consecutiveSuccesses=0;s.consecutiveFailures++;
-    s.firstFailureAt=s.firstFailureAt??t;
+    s.consecutiveSuccesses=0;s.consecutiveFailures=receipt.reportedFailures!==null&&receipt.reportedFailures!==undefined?Math.max(1,receipt.reportedFailures):s.consecutiveFailures+1;
+    s.firstFailureAt=s.firstFailureAt??sourceAt??t;
     s.phase=s.retired?'retired':s.consecutiveFailures>=p.failureThreshold?'unavailable':'suspect';
     if(!s.incident||s.incident.state==='recovered')s.incident={id:'inc-'+receipt.eventId,firstDetectedAt:t,state:'active',lastObservedAt:t};
     else s.incident={...s.incident,lastObservedAt:t,state:'active'};
@@ -62,13 +67,13 @@ export function projectLifecycle(state, moduleId, now, override={}, scheduleExpe
   const age=validClock?Math.max(0,now-producer):null;
   const expired=age!==null&&p.expiredAfterMs!==null&&age>=p.expiredAfterMs;
   const stale=age!==null&&p.staleAfterMs!==null&&age>=p.staleAfterMs;
-  const overdue=scheduleExpected===true&&p.expectedIntervalMs!==null&&s.lastAttemptAt!==null&&now-s.lastAttemptAt>p.expectedIntervalMs+p.graceMs;
+  const overdue=(s.nextExpectedAt!==null&&now>s.nextExpectedAt+p.graceMs)||(scheduleExpected===true&&p.expectedIntervalMs!==null&&s.lastAttemptAt!==null&&now-s.lastAttemptAt>p.expectedIntervalMs+p.graceMs);
   const prolonged=s.firstFailureAt!==null&&s.consecutiveFailures>=p.failureThreshold&&now-s.firstFailureAt>=p.prolongedOutageAfterMs;
   const phase=s.retired?'retired':prolonged?'prolonged-outage':s.phase;
   const impact=p.importance;
   const make=(severity,condition)=>({severity,condition,activity,phase,ageMs:age,overdue,incident:s.incident,consecutiveFailures:s.consecutiveFailures,lastSuccessAt:s.lastSuccessAt,lastAttemptAt:s.lastAttemptAt});
   if(s.usable===false||expired) {
-    return make(impact==='essential'?'critical':impact==='important'?'major':'degraded',expired?'FRESH-01':'FEED-01');
+    return make(impact==='essential'?'critical':impact==='important'?'major':'degraded',expired?'FRESH-01':s.retired?'FEED-05':impact==='essential'?'FEED-01':s.reasonCodes[0]||'FEED-12');
   }
   if(s.incident?.state==='active'||s.retired) {
     if(s.usable===true&&s.coverage==='full'&&!expired)return make('degraded',s.delivery==='fallback'?'REC-07':'FEED-03');

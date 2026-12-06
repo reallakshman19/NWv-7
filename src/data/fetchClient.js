@@ -4,6 +4,7 @@ import {
   ENVELOPE_FRESHNESS,
 } from './dataEnvelope.js';
 import { withTimeout } from '../utils/withTimeout.js';
+import { beginProviderAttempt,httpReceipt,exceptionReceipt } from './observability/providerReceipt.js';
 
 function makeAbortableSignal(externalSignal) {
   const controller = new AbortController();
@@ -51,10 +52,12 @@ export async function fetchJson(url, options = {}) {
     headers = {},
     source = ENVELOPE_SOURCES.LIVE,
     signal,
+    observability,
   } = options;
 
   const startedAt = Date.now();
   const abortable = makeAbortableSignal(signal);
+  const finish=beginProviderAttempt({moduleId:datasetId,...observability});
 
   try {
     const response = await withTimeout(
@@ -76,6 +79,7 @@ export async function fetchJson(url, options = {}) {
     const durationMs = Date.now() - startedAt;
 
     if (!response.ok) {
+      finish(httpReceipt(response.status));
       return makeEnvelope({
         ok: false,
         datasetId,
@@ -101,6 +105,7 @@ export async function fetchJson(url, options = {}) {
 
     const data = await response.json();
 
+    const producerTimestamp = numericTimestamp(data?.generatedAt) || numericTimestamp(data?.generated_at) || numericTimestamp(data?.timestamp) || null;
     const generatedAt =
       numericTimestamp(data?.generatedAt) ||
       numericTimestamp(data?.generated_at) ||
@@ -108,6 +113,8 @@ export async function fetchJson(url, options = {}) {
       numericTimestamp(data?.timestamp) ||
       Date.now();
 
+    // Transport/JSON success is not proof of dataset completeness.
+    finish({outcome:'success',producerTimestamp,metrics:{httpStatus:response.status}});
     return makeEnvelope({
       ok: true,
       datasetId,
@@ -116,6 +123,7 @@ export async function fetchJson(url, options = {}) {
       freshness: ENVELOPE_FRESHNESS.FRESH,
       fetchedAt: Date.now(),
       generatedAt,
+      producerTimestamp,
       diagnostics: [
         {
           event: 'fetch_json_success',
@@ -133,6 +141,7 @@ export async function fetchJson(url, options = {}) {
         : null;
     const reportedError = timeoutError || error;
     const message = reportedError?.message || String(reportedError);
+    finish(exceptionReceipt(reportedError,abortable.signal));
 
     return makeEnvelope({
       ok: false,

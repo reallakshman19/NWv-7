@@ -15,7 +15,7 @@ export const timestamp = value => {
 export const normalizeOutcome = value => OUTCOMES.includes(value) ? value : 'unknown';
 export const normalizeStage = value => STAGES.includes(value) ? value : 'diagnostics';
 const safeHash = value => typeof value === 'string' && /^[a-f0-9]{8,128}$/i.test(value) ? value.toLowerCase() : null;
-const metricsAllowed = ['inputCount','outputCount','rejectedCount','duplicateCount','expectedCount','checkedCount','durationMs','httpStatus','droppedCount','ageMs','bytes','attemptCount','warningCount','firstDroppedSequence','lastDroppedSequence'];
+const metricsAllowed = ['inputCount','outputCount','rejectedCount','duplicateCount','expectedCount','checkedCount','durationMs','httpStatus','droppedCount','ageMs','bytes','attemptCount','warningCount','firstDroppedSequence','lastDroppedSequence','successfulCount','failedCount','skippedCount','normalizedCount','retiredCount','visibleCount','suppressedCount'];
 function safeMetrics(metrics) {
   const result = {};
   for (const key of metricsAllowed) {
@@ -43,6 +43,9 @@ export function normalizeReceipt(raw = {}, identity = {}) {
     outcome: normalizeOutcome(raw.outcome),
     reasonCodes: Array.isArray(raw.reasonCodes) ? [...new Set(raw.reasonCodes.slice(0,16).map(x => safeId(x, null)).filter(Boolean))] : [],
     producerTimestamp: timestamp(raw.producerTimestamp),
+    sourceObservedAt: timestamp(raw.sourceObservedAt),
+    nextExpectedAt: timestamp(raw.nextExpectedAt),
+    reportedFailures: Number.isInteger(raw.reportedFailures)&&raw.reportedFailures>=0?Math.min(10000,raw.reportedFailures):null,
     startedAt: timestamp(raw.startedAt),
     durationMs: Math.max(0,finite(raw.durationMs) ?? 0),
     payloadHash: safeHash(raw.payloadHash),

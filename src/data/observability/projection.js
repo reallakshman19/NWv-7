@@ -11,13 +11,18 @@ export function applyReceipt(states,receipt){
   const key=operationKey(receipt);
   if(!states.has(key)&&states.size>=MAX_OPERATIONS)return;
   const old=states.get(key);
-  const state=reduceLifecycle(old?.state,receipt);
-  states.set(key,{key,moduleId:receipt.moduleId,operation:receipt.operation,scopeId:receipt.scopeId,providerId:receipt.providerId,state});
+  const diagnosticOnly=['provider-transport','civic-source-check','weather-model'].includes(receipt.operation);
+  const policy=diagnosticOnly?{importance:'optional',staleAfterMs:null,expiredAfterMs:null}:{};
+  const state=reduceLifecycle(old?.state,receipt,policy);
+  states.set(key,{key,moduleId:receipt.moduleId,operation:receipt.operation,scopeId:receipt.scopeId,providerId:receipt.providerId,diagnosticOnly,policy,state});
 }
 export function getProjection(states,now=Date.now()){
-  const operations=[...states.values()].map(({state,...row})=>({...row,...projectLifecycle(state,row.moduleId,now)}));
+  const operations=[...states.values()].map(({state,policy,...row})=>({...row,...projectLifecycle(state,row.moduleId,now,policy)}));
   const modules={};
   for(const item of operations){
+    // Individual provider outages remain visible in operations; aggregate usable
+    // output/coverage receipts determine page impact, not a single HTTP failure.
+    if(item.diagnosticOnly)continue;
     const old=modules[item.moduleId];
     if(!old||rank[item.severity]>rank[old.severity])modules[item.moduleId]={...item,activity:!!(old?.activity||item.activity)};
     else if(item.activity&&!old.activity)modules[item.moduleId]={...old,activity:true};
