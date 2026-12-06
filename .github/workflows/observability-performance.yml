@@ -55,6 +55,7 @@ jobs:
           npm ci --no-audit --no-fund
           npm run build -- --base /
       - name: Compile diagnostic configurations
+        id: compile_candidate
         working-directory: candidate
         shell: pwsh
         run: |
@@ -82,6 +83,7 @@ jobs:
         working-directory: candidate
         run: node scripts/test_application_routes_browser.mjs
       - name: Measure compiled applications
+        if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' }}
         working-directory: candidate
         run: node scripts/benchmark_observability_browser.mjs ../baseline ${{ matrix.viewport }} ${{ matrix.repetition }}
       - uses: actions/upload-artifact@v4
