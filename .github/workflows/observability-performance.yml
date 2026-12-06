@@ -45,6 +45,9 @@ jobs:
             npm run build -- --mode observability-benchmark --base / --outDir "dist-obs-$mode"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+      - name: Real IndexedDB recovery and migration browser test
+        working-directory: candidate
+        run: node scripts/test_observability_browser.mjs
       - name: Measure compiled applications
         working-directory: candidate
         run: node scripts/benchmark_observability_browser.mjs ../baseline

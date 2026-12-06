@@ -96,7 +96,7 @@ export function createArchiveVerifier({onSegment=null}={}){
    const valid=validAnchor(s,head.sessionId,ordinal)&&s.id===head.sessionId+':'+ordinal&&await verifySegment(s,s.previousHash).catch(()=>false);
    if(!valid||previous!==undefined&&s.previousHash!==previous)counts.invalid++;
    else if(previous===undefined)counts.unanchored++;else counts.verified++;
-   if(valid&&onSegment&&Array.isArray(s.events)&&s.events.length<=101&&Number.isFinite(s.createdAt))await onSegment(s,previous===undefined?'unanchored':s.previousHash===previous?'linked':'broken-link');
+   if(valid&&onSegment&&Array.isArray(s.events)&&s.events.length>0&&s.events.length<=101&&Number.isFinite(s.createdAt)&&s.events.every(e=>e&&typeof e==='object'&&typeof e.eventId==='string'&&typeof e.moduleId==='string'&&(!e.reasonCodes||Array.isArray(e.reasonCodes))))await onSegment(s,previous===undefined?'unanchored':s.previousHash===previous?'linked':'broken-link');
    previous=valid?s.hash:undefined;
   }else if(record.type==='retention'){
    const a=record.anchor;
