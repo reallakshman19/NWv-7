@@ -96,7 +96,63 @@ try{
  assert.deepEqual(await a.evaluate(()=>JSON.parse(localStorage.getItem(window.marketTest.F.SAVED_FUNDS_STORAGE_KEY))),['125497']);
  assert.ok((await a.evaluate(()=>window.marketTest.P.portfolioStore.recoveryRecords())).length>0);
  checks.push('removals converge and recovery remains available after reload');
+ await context.close();
+ // Exercise the actual application dialogs in two independent tabs, not just the stores.
+ const ui=await browser.newContext({viewport:{width:1366,height:900},serviceWorkers:'block',acceptDownloads:true});
+ await ui.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+ const u=await ui.newPage(),v=await ui.newPage();
+ const openPortfolio=async page=>{
+  await page.goto(base+'/#/markets',{waitUntil:'domcontentloaded'});
+  await page.locator('#market-tab-portfolio').click({timeout:90000});
+  await page.getByRole('button',{name:'+ Add Transaction',exact:true}).waitFor({state:'visible',timeout:90000});
+ };
+ await Promise.all([openPortfolio(u),openPortfolio(v)]);
+ const openNew=async(page,quantity,notes)=>{
+  await page.getByRole('button',{name:'+ Add Transaction',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Record Transaction'});
+  await dialog.locator('#tx-symbol').fill('INFY');
+  await dialog.locator('#tx-date').fill('2026-11-20');
+  await dialog.locator('#tx-quantity').fill(String(quantity));
+  await dialog.locator('#tx-price').fill('100');
+  await dialog.locator('#tx-notes').fill(notes);
+  return dialog;
+ };
+ const [du,dv]=await Promise.all([openNew(u,2,'r13-ui-a'),openNew(v,3,'r13-ui-b')]);
+ await Promise.all([du.getByRole('button',{name:'Save Transaction'}).click(),dv.getByRole('button',{name:'Save Transaction'}).click()]);
+ await Promise.all([du.waitFor({state:'hidden'}),dv.waitFor({state:'hidden'})]);
+ const ledgerKey='newsapp.market-portfolio.v1';
+ const quantities=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)).portfolios[0].transactions.map(x=>x.quantity).sort((a,b)=>a-b),ledgerKey);
+ assert.deepEqual(await quantities(u),[2,3]);
+ checks.push('actual concurrent Portfolio transaction dialogs preserve independent writes');
+ // Deny native lock acquisition and all portfolio writes, including recovery.
+ // Other application storage is left alone.
+ await v.evaluate(key=>{
+  if(navigator.locks)Object.defineProperty(navigator.locks,'request',{configurable:true,value:()=>Promise.reject(new DOMException('test denial','SecurityError'))});
+  const native=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(k,value){
+   if(k===key||k.startsWith(key+'.conflict.'))throw new DOMException('test storage denial','QuotaExceededError');
+   return native.call(this,k,value);
+  };
+ },ledgerKey);
+ const failed=await openNew(v,7,'r13-unsaved-first');
+ await failed.getByRole('button',{name:'Save Transaction'}).click();
+ await failed.getByRole('alert').waitFor({state:'visible'});
+ await failed.locator('#tx-quantity').fill('8');
+ await failed.locator('#tx-notes').fill('r13-unsaved-second');
+ await failed.getByRole('button',{name:'Save Transaction'}).click();
+ await failed.getByRole('alert').waitFor({state:'visible'});
+ await failed.getByRole('button',{name:'Cancel',exact:true}).click();
+ const copies=v.getByRole('button',{name:/Download recovery copy/});
+ await copies.nth(1).waitFor({state:'visible'});
+ const proposals=await v.evaluate(async()=>{
+  const {portfolioStore}=await import('/src/market/features/portfolio/portfolioStore.js');
+  return portfolioStore.recoveryRecords().map(row=>JSON.parse(row.raw));
+ });
+ for(const note of ['r13-unsaved-first','r13-unsaved-second'])assert.ok(proposals.some(p=>p.portfolios.some(x=>x.transactions.some(t=>t.notes===note))));
+ assert.deepEqual(await quantities(u),[2,3]);
+ checks.push('actual dialog denial retains both unsaved proposals without modifying durable ledger');
+ await ui.close();
  await mkdir('artifacts/observability',{recursive:true});
  await writeFile('artifacts/observability/market-local-ownership.json',JSON.stringify({checks,nativeWebLocks:true,tabs:2},null,2));
- console.log(JSON.stringify({checks},null,2));await context.close();
+ console.log(JSON.stringify({checks},null,2));
 }finally{await browser?.close();server.kill();}
