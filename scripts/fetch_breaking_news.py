@@ -1,4 +1,5 @@
 """Independent Breaking News acquisition; publish a scan heartbeat even when content is unchanged."""
+import argparse
 import calendar
 import os
 import sys
@@ -85,12 +86,15 @@ def build_snapshot(existing, stories, successful, expected, ts):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--output', default=BREAKING_PATH, help='Write a separate candidate artifact when testing')
+    args = parser.parse_args()
     ts = now_ms()
     existing = read_json(BREAKING_PATH, {})
     stories, successful, expected = collect_stories(ts)
     snapshot = build_snapshot(existing, stories, successful, expected, ts)
     # The scan heartbeat is distinct from content hash; publish it on every completed attempt.
-    write_json(BREAKING_PATH, snapshot)
+    write_json(args.output, snapshot)
     print(f"Breaking scan {snapshot['scan']['status']}: {successful}/{expected} feeds; {len(snapshot['breaking'])} stories")
 
 

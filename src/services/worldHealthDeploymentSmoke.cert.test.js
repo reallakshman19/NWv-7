@@ -7,21 +7,21 @@ const workflow = workflowAvailable ? fs.readFileSync(DEPLOY_WORKFLOW, 'utf8') : 
 const smoke = fs.readFileSync('scripts/verify_world_health_deployment.mjs', 'utf8');
 
 describe('NW-DEPLOY-001 World health deployment verification', () => {
-  it.skipIf(!workflowAvailable)('runs after the real Pages deployment using the emitted page URL', () => {
+  it.skipIf(!workflowAvailable)('runs the advisory deployed World browser check after Netlify publication', () => {
     expect(workflow).toContain('verify-world-health:');
-    expect(workflow).toContain('needs: deploy');
-    expect(workflow).toContain('page_url: ${{ steps.deployment.outputs.page_url }}');
-    expect(workflow).toContain('DEPLOYED_BASE_URL: ${{ needs.deploy.outputs.page_url }}');
+    expect(workflow).toContain('needs: refresh');
+    expect(workflow).toContain("vars.NETLIFY_PUBLIC_URL != ''");
+    expect(workflow).toContain('DEPLOYED_BASE_URL: ${{ vars.NETLIFY_PUBLIC_URL }}');
     expect(workflow).toContain('node scripts/verify_world_health_deployment.mjs');
+    expect(workflow).toContain('runs-on: windows-latest');
   });
 
-  it.skipIf(!workflowAvailable)('uploads browser evidence and publishes a readable commit status', () => {
-    expect(workflow).toContain('statuses: write');
+  it.skipIf(!workflowAvailable)('uploads observed browser output without making deployment contingent on diagnostics', () => {
+    expect(workflow).toContain('continue-on-error: true');
     expect(workflow).toContain('if: always()');
     expect(workflow).toContain('world-health-deployment-verification');
     expect(workflow).toContain('artifacts/world-health-deployment');
-    expect(workflow).toContain('deployment/world-health');
-    expect(workflow).toContain('World health badge and source diagnostics verified');
+    expect(workflow).not.toContain('actions/deploy-pages');
   });
 
   it('rejects unknown World health and requires concrete source evidence', () => {

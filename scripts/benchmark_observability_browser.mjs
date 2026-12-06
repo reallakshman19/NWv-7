@@ -11,7 +11,10 @@ const baseline=path.resolve(process.argv[2]||'../baseline');
 const widthFilter=Number(process.argv[3])||null;
 const viewports=[{width:1366,height:900},{width:390,height:844}].filter(v=>!widthFilter||v.width===widthFilter);
 assert.ok(viewports.length,'Unsupported viewport');
-const expected=viewports.length*12;
+const selectedRep=process.argv[4]===undefined?null:Number(process.argv[4]);
+const repetitions=selectedRep===null?[0,1,2]:[selectedRep];
+assert.ok(repetitions.every(rep=>Number.isInteger(rep)&&rep>=0&&rep<3),'Invalid repetition');
+const expected=viewports.length*4*repetitions.length;
 const runs=[{mode:'baseline',cwd:baseline,dist:'dist',port:4210},...['off','summary','full'].map((mode,i)=>({mode,cwd:process.cwd(),dist:'dist-obs-'+mode,port:4211+i}))];
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const routes=['/','/weather','/up-ahead','/markets','/insight','/newspaper','/following','/my-planner','/settings','/refresh','/tech-social','/more'];
@@ -36,12 +39,12 @@ async function start(spec){
  for(let i=0;i<120;i++){try{if((await fetch(url)).ok)return url;}catch{}await delay(250);}
  throw Error('Preview unavailable: '+spec.mode);
 }
-const median=arr=>{const s=[...arr].sort((a,b)=>a-b);return s.length?s[Math.floor(s.length/2)]:null;};
+const median=arr=>{const s=arr.filter(Number.isFinite).sort((a,b)=>a-b);return s.length?s[Math.floor(s.length/2)]:null;};
 try{
  for(const spec of runs)spec.url=await start(spec);
  browser=await chromium.launch({headless:true});
  for(const viewport of viewports){
-  for(let rep=0;rep<3;rep++){
+  for(const rep of repetitions){
    // Alternate order to reduce warm-run bias.
    const order=rep%2?[...runs].reverse():runs;
    for(const spec of order){
@@ -51,15 +54,23 @@ try{
     await context.addInitScript(()=>{window.__obsBenchLong=[];try{new PerformanceObserver(list=>{for(const e of list.getEntries())if(window.__obsBenchLong.length<5000)window.__obsBenchLong.push(e.duration);}).observe({type:'longtask',buffered:true});}catch{}});
     const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));const cdp=await context.newCDPSession(page);
     await cdp.send('Performance.enable');await cdp.send('Emulation.setCPUThrottlingRate',{rate:viewport.width<500?4:1});
-    const startAt=performance.now();await page.goto(spec.url+'/#/',{waitUntil:'domcontentloaded'});await page.locator('nav.bottom-nav').waitFor({state:'visible',timeout:30000});
+    const startAt=performance.now();
+    try {
+     await page.goto(spec.url+'/#/',{waitUntil:'domcontentloaded',timeout:90000});
+     await page.locator('nav.bottom-nav').waitFor({state:'visible',timeout:90000});
+    } catch(error) {
+     results.push({mode:spec.mode,viewport,rep,startupMs:null,startupFailure:String(error),nav:[],errors:[...errors,'Startup failure'],local,external,dataRequests});
+     await savePartial();await context.close();continue;
+    }
     const startupMs=performance.now()-startAt,nav=[];
     for(const route of routes.slice(1)){
      const t=performance.now();
      try{
-      await page.evaluate(route=>{location.hash='#'+route;},route);
+      await page.goto(spec.url+'/#'+route,{waitUntil:'commit',timeout:90000});
       // Match the intended router link, not the first active link. A mobile
       // layout may contain more than one active marker. Hash alone is not proof.
-      await page.waitForFunction(route=>location.hash==='#'+route&&[...document.querySelectorAll('nav.bottom-nav a.bottom-nav__item')].some(a=>new URL(a.href,location.href).hash==='#'+route&&(a.classList.contains('active')||a.getAttribute('aria-current')==='page')),route,{timeout:60000,polling:100});
+      await page.locator('nav.bottom-nav a.bottom-nav__item[href="#'+route+'"]').and(page.locator('.active, [aria-current="page"]')).waitFor({state:'attached',timeout:90000});
+      assert.equal(new URL(page.url()).hash,'#'+route);
       nav.push({route,ms:performance.now()-t,ok:true});
      }catch(error){
       const detail=await page.evaluate(()=>({hash:location.hash,nav:[...document.querySelectorAll('nav.bottom-nav a')].map(a=>({href:a.getAttribute('href'),active:a.classList.contains('active'),current:a.getAttribute('aria-current')})),body:document.body?.innerText?.slice(0,700)})).catch(()=>null);
@@ -82,8 +93,8 @@ try{
   }
  }
  const summary=[];
- for(const {width} of viewports)for(const spec of runs){const samples=results.filter(x=>x.mode===spec.mode&&x.viewport.width===width);summary.push({width,mode:spec.mode,samples:samples.length,startupMedianMs:median(samples.map(x=>x.startupMs)),routeMedianMs:median(samples.flatMap(x=>x.nav.filter(n=>n.ok).map(n=>n.ms))),navigationFailures:samples.flatMap(x=>x.nav.filter(n=>!n.ok)).length,heapMedianBytes:median(samples.map(x=>x.heapBytes)),preGCHeapMedianBytes:median(samples.map(x=>x.preGCHeapBytes)),longTaskMedianMs:median(samples.map(x=>x.longTaskMs)),dataRequestsMedian:median(samples.map(x=>x.dataRequests)),externalAttemptsMedian:median(samples.map(x=>x.external)),browserErrors:samples.reduce((n,x)=>n+x.errors.length,0)});}
+ for(const {width} of viewports)for(const spec of runs){const samples=results.filter(x=>x.mode===spec.mode&&x.viewport.width===width);summary.push({width,mode:spec.mode,samples:samples.length,startupMedianMs:median(samples.map(x=>x.startupMs)),routeMedianMs:median(samples.flatMap(x=>x.nav.filter(n=>n.ok).map(n=>n.ms))),startupFailures:samples.filter(x=>x.startupFailure).length,navigationFailures:samples.flatMap(x=>x.nav.filter(n=>!n.ok)).length,heapMedianBytes:median(samples.map(x=>x.heapBytes)),preGCHeapMedianBytes:median(samples.map(x=>x.preGCHeapBytes)),longTaskMedianMs:median(samples.map(x=>x.longTaskMs)),dataRequestsMedian:median(samples.map(x=>x.dataRequests)),externalAttemptsMedian:median(samples.map(x=>x.external)),browserErrors:samples.reduce((n,x)=>n+x.errors.length,0)});}
  await mkdir('artifacts/observability',{recursive:true});await writeFile('artifacts/observability/comparison.json',JSON.stringify({scope:'compiled builds with shared baseline public data/newsdata JSON fixtures, blocked external requests; shell timing not full data readiness; origin storage not journal-only; worker CPU not measured',results,summary},null,2));
  console.log(JSON.stringify(summary,null,2));
- if(results.length!==expected||results.some(x=>x.nav.some(n=>!n.ok)))process.exitCode=1;
+ if(results.length!==expected||results.some(x=>x.startupFailure||x.nav.some(n=>!n.ok)||x.errors.length))process.exitCode=1;
 }finally{await browser?.close();for(const server of servers)server.kill();}

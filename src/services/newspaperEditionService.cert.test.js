@@ -63,7 +63,7 @@ describe('Newspaper publication freshness and publisher identity', () => {
     const result = normalizeNewspaperEdition(payload, now);
     expect(result.sources.THE_HINDU.map(section => section.articles.length)).toEqual([10, 10]);
   });
-  it('refreshes official Pages from raw main and validates deployed fallback after failure', async () => {
+  it('uses configured publication and validates local fallback after failure', async () => {
     vi.stubEnv('VITE_PUBLISHED_SNAPSHOT_BASE_URL','https://snapshots.example.test/');
     vi.stubGlobal('window', { location: { origin: 'https://app.example.test', pathname: '/app/' } });
     expect(newspaperPublicationUrls()[0]).toContain('https://snapshots.example.test/data/epaper_data.json');
@@ -73,12 +73,14 @@ describe('Newspaper publication freshness and publisher identity', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(fetchImpl.mock.calls[0][1].cache).toBe('no-store');
   });
-  it('recovers a stale localhost build from current main without changing article timestamps or publisher identity',async()=>{
+  it('recovers a stale localhost build from a configured snapshot endpoint without changing article timestamps or publisher identity',async()=>{
+    vi.stubEnv('VITE_STATIC_FRONTEND','false');
+    vi.stubEnv('VITE_PUBLISHED_SNAPSHOT_BASE_URL','https://snapshots.example.test/');
     vi.stubGlobal('window',{location:new URL('http://127.0.0.1:4173/#/newspaper')});
     const fetchImpl=vi.fn().mockResolvedValueOnce({ok:true,json:async()=>({...edition(),lastUpdated:now-50*3600000})})
       .mockResolvedValueOnce({ok:true,json:async()=>edition()});
     const result=await fetchCurrentNewspaperPublication({fetchImpl,now});
-    expect(fetchImpl).toHaveBeenCalledTimes(2);expect(fetchImpl.mock.calls[1][0]).toContain('/main/public/data/epaper_data.json');
+    expect(fetchImpl).toHaveBeenCalledTimes(2);expect(fetchImpl.mock.calls[1][0]).toBe('https://snapshots.example.test/data/epaper_data.json');
     expect(result.lastUpdated).toBe(now);expect(result.sources.THE_HINDU[0].articles[0].publishedAt).toBe(article().publishedAt);
     expect(result.sources.INDIAN_EXPRESS).toEqual([]);
   });
@@ -126,4 +128,10 @@ describe('Per-story publisher RSS excerpt qualification', () => {
     const result = normalizeNewspaperEdition(edition([row]), now);
     expect(result.sources.THE_HINDU[0].articles[0].preview).toBeUndefined();
   });
+});
+
+it('public static releases never contact a configured external repository snapshot',()=>{
+  vi.stubEnv('VITE_STATIC_FRONTEND','true');
+  vi.stubEnv('VITE_PUBLISHED_SNAPSHOT_BASE_URL','https://snapshots.example.test/');
+  expect(newspaperPublicationUrls()).toEqual(['/data/epaper_data.json']);
 });
