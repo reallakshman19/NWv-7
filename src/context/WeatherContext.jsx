@@ -1,8 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { fetchWeather,weatherDiagnosticScope } from '../services/weatherService';
-import {publishWeatherDelivery} from '../data/observability/weatherDelivery.js';
-import {inheritResultTrace} from '../data/observability/resultTrace.js';
+import { fetchWeather } from '../services/weatherService';
+import {publishWeatherDelivery,retainedWeatherDelivery} from '../data/observability/weatherDelivery.js';
 import { getSettings } from '../utils/storage';
 import { useSettings } from './SettingsContext';
 import { getConfiguredWeatherCities, resolveRegistryKey } from '../services/weatherLocations.js';
@@ -133,7 +132,7 @@ export function WeatherProvider({ children, lazy = false }) {
                     if (!isCurrent()) return;
                     console.warn(`[WeatherContext] ${city} failed:`, cityError?.message || cityError);
                 }
-                result ??= hasUsableWeatherCity(existing) ? inheritResultTrace({ ...existing, sourceMode: 'cache', isStale: true },existing) : null;
+                result ??= hasUsableWeatherCity(existing) ? retainedWeatherDelivery(existing) : null;
             }
 
             if (!isCurrent()) return;
@@ -145,11 +144,10 @@ export function WeatherProvider({ children, lazy = false }) {
                 unavailableCount += 1;
                 cityStates[city] = 'unavailable';
             }
-            // Only current request output is observed; stale/superseded requests
-            // cannot replace the actual delivered city state.
-            publishWeatherDelivery(weatherDiagnosticScope(city),result);
-            // An unrelated slow city must not hold back the selected forecast.
+            // Production publication is independent of all diagnostic work.
             publish();
+            // Only current request output is observed; failures are advisory.
+            publishWeatherDelivery(city,result);
         };
 
         request.promise = (async () => {

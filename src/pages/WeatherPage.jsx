@@ -13,7 +13,7 @@ import WeatherCityStrip from '../components/weather/WeatherCityStrip.jsx';
 import '../components/weather/WeatherCitywise.css';
 import GradeBadge from '../components/audit/GradeBadge.jsx';
 import { useWeatherTabViewModel } from '../viewModels/useWeatherTabViewModel';
-import {weatherDiagnosticScope} from '../services/weatherService.js';
+import {weatherDiagnosticScope} from '../data/observability/weatherScope.js';
 import {useHealthScope} from '../components/observability/useHealthScope.js';
 
 /**
