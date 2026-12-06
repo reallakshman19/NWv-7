@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   workflow_run:
     workflows:
+      - "Breaking Refresh"
       - "Buzz Rolling Retention"
       - "Civic notices refresh"
       - "Daily News Brief"

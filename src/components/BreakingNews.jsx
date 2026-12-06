@@ -17,7 +17,8 @@ const BreakingNews = ({ items }) => {
 
     if (!items || items.length === 0) return null;
 
-    const currentItem = items[currentIndex];
+    const activeIndex = currentIndex % items.length;
+    const currentItem = items[activeIndex];
 
     return (
         <div className="breaking-news-banner">
@@ -37,7 +38,7 @@ const BreakingNews = ({ items }) => {
                     {items.map((_, idx) => (
                         <span
                             key={idx}
-                            className={`control-dot ${idx === currentIndex ? 'active' : ''}`}
+                            className={`control-dot ${idx === activeIndex ? 'active' : ''}`}
                             onClick={() => setCurrentIndex(idx)}
                         />
                     ))}

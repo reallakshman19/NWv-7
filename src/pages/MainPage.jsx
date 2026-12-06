@@ -203,6 +203,7 @@ const MainPage = () => {
                             {isWebView ? (
                                 <div className="main-page-grid">
                                     <div className="left-col">
+                                        <BreakingNews items={breakingNews} />
                                         <QuickWeather />
 
                                         <TravelLocationBanner profile={travelLocationProfile} />
@@ -284,10 +285,10 @@ const MainPage = () => {
                                                 </div>
                                             </div>
 
-                                            <BreakingNews items={breakingNews} />
                                         </>
                                     )}
 
+                                    <BreakingNews items={breakingNews} />
                                     <QuickWeather />
 
                                     <TravelLocalStories newsData={prioritizedNewsData} profile={travelLocationProfile} />

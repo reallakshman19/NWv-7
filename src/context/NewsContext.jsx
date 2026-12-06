@@ -6,14 +6,14 @@ import { getSettings, incrementViewCount } from '../utils/storage';
 import { newsIdentityKey } from '../services/newsStoryIdentity.js';
 import { useSettings } from './SettingsContext';
 import { APP_SECTION_IDS, loadAppSections, sectionPreferenceKey } from '../data/orchestrator/appSectionsRequest.js';
-import { recordDiagnostic } from '../data/diagnosticsStore.js';
+import { beginOperation, recordDiagnostic } from '../data/diagnosticsStore.js';
 import { readSectionReloadCache, reconcileSectionRefresh, writeSectionReloadCache } from '../services/sectionRefreshState.js';
 import { filterEligibleSectionItems } from '../services/rssAggregator.js';
 import { isTopStoryTimeEligible } from '../services/topStories/topStoriesSignals.js';
 import { getTopStoriesPolicy } from '../services/topStories/topStoriesPolicy.js';
 import { runFullAudit } from '../utils/newsAudit';
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities';
-import { loadFreshBreakingItems } from '../adapters/breakingSnapshotFetcher';
+import { loadBreakingDelivery } from '../adapters/breakingSnapshotFetcher';
 import { mergeBreakingNews } from '../services/breakingNewsService';
 import { isCloudflareSectionsUnavailable } from '../utils/fetchMode.js';
 
@@ -103,6 +103,7 @@ export function NewsProvider({ children }) {
     }) : null);
     const [newsData, setNewsData] = useState(() => bootNews?.news || {});
     const [snapshotBreaking, setSnapshotBreaking] = useState([]);
+    const [breakingClock, setBreakingClock] = useState(Date.now);
     const [loading, setLoading] = useState(true);
     const [loadedSections, setLoadedSections] = useState([]);
     const [errors, setErrors] = useState({});
@@ -258,10 +259,20 @@ export function NewsProvider({ children }) {
         const BREAKING_POLL_MS = 4 * 60 * 1000;
 
         const pullBreaking = async () => {
+            const finish = beginOperation({moduleId:'breaking',operation:'snapshot-acquisition',stage:'acquisition'});
             try {
-                const items = await loadFreshBreakingItems({ force: true });
-                if (!cancelled) setSnapshotBreaking(items);
+                const result = await loadBreakingDelivery({ force: true });
+                if (cancelled) { finish({outcome:'cancelled'}); return; }
+                const now = Date.now();
+                const fallback = mergeBreakingNews(deriveClientBreaking(newsDataRef.current), [], 3, now);
+                const normal = ['current','healthy-empty'].includes(result.state);
+                const usable = normal || result.items.length > 0 || fallback.length > 0;
+                const reasonCodes = ({expired:['FRESH-02','FRESH-07'],overdue:['FRESH-04'],unavailable:['FEED-01'],failed:['FEED-02'],partial:['DATA-06'],unknown:['FEED-14'],'healthy-empty':['DATA-14']})[result.state] || [];
+                finish({outcome:normal?(result.items.length?'success':'empty'):usable?'partial':'failed',usable,coverage:normal?'full':'partial',delivery:normal?'primary':fallback.length?'fallback':result.items.length?'retained':'unknown',producerTimestamp:result.producerTimestamp,payloadHash:result.contentHash,reasonCodes,metrics:{outputCount:result.items.length,successfulCount:result.scan?.successfulFeeds,expectedCount:result.scan?.expectedFeeds}});
+                setSnapshotBreaking(result.items);
+                setBreakingClock(now);
             } catch (err) {
+                finish({outcome:'failed',usable:false,reasonCodes:['FEED-01']});
                 if (!cancelled) {
                     console.warn('[NewsContext] breaking snapshot poll failed:', err?.message || err);
                 }
@@ -270,10 +281,12 @@ export function NewsProvider({ children }) {
 
         pullBreaking();
         const breakingTimer = setInterval(pullBreaking, BREAKING_POLL_MS);
+        const expiryTimer = setInterval(() => setBreakingClock(Date.now()), 60000);
 
         return () => {
             cancelled = true;
             clearInterval(breakingTimer);
+            clearInterval(expiryTimer);
         };
     }, []);
 
@@ -329,8 +342,8 @@ export function NewsProvider({ children }) {
     }, [refreshNews]);
 
     const breakingNews = useMemo(
-        () => mergeBreakingNews(deriveClientBreaking(newsData), snapshotBreaking),
-        [newsData, snapshotBreaking]
+        () => mergeBreakingNews(deriveClientBreaking(newsData), snapshotBreaking, 3, breakingClock),
+        [newsData, snapshotBreaking, breakingClock]
     );
 
     const value = useMemo(() => ({

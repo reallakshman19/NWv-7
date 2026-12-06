@@ -1,3 +1,4 @@
+import { mergeBreakingNews } from '../services/breakingNewsService.js';
 import { publishPageProvenance } from '../data/pageProvenance.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWeather } from '../context/WeatherContext';
@@ -104,11 +105,7 @@ function getProjectedMainData({ envelope, newsData, weatherData, breakingNews })
         ? asRecord(data.quickWeather)
         : weatherData,
 
-    breakingNews: asArray(data.breakingNews).length > 0
-      ? asArray(data.breakingNews)
-      : asArray(data.topline?.breakingNews).length > 0
-        ? asArray(data.topline.breakingNews)
-        : asArray(breakingNews),
+    breakingNews: mergeBreakingNews([...asArray(data.breakingNews), ...asArray(data.topline?.breakingNews)], asArray(breakingNews)),
   };
 }
 

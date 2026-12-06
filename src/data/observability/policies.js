@@ -11,6 +11,7 @@ export const DEFAULT_POLICY = Object.freeze({
 });
 const registry = {
   sections:{importance:'essential',staleAfterMs:12*hour,expiredAfterMs:24*hour},
+  breaking:{importance:'essential',expectedIntervalMs:15*minute,graceMs:15*minute,staleAfterMs:30*minute,expiredAfterMs:3*hour,prolongedOutageAfterMs:3*hour},
   main:{importance:'essential',staleAfterMs:12*hour,expiredAfterMs:24*hour},
   insight:{importance:'essential',staleAfterMs:8*hour,expiredAfterMs:48*hour},
   upAhead:{importance:'important'}, civic:{importance:'essential',staleAfterMs:90*minute,expiredAfterMs:24*hour}, alerts:{importance:'essential'}, offers:{importance:'optional'},
@@ -36,7 +37,7 @@ export function resolvePolicy(moduleId, override = {}) {
   };
 }
 export const PAGE_DEPENDENCIES = Object.freeze({
-  main:['main','sections','weather'], insight:['insight'], 'up-ahead':['upAhead','civic','alerts','offers'],
+  main:['main','sections','weather','breaking'], insight:['insight'], 'up-ahead':['upAhead','civic','alerts','offers'],
   weather:['weather'], markets:['market'], newspaper:['newspaper'], 'tech-social':['buzz','sections'],
   following:['following'], 'my-planner':['planner'], settings:['settings'], refresh:['refresh'],
   more:[], 'data-health':['diagnostics'],

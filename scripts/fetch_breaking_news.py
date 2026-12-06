@@ -1,113 +1,97 @@
-"""
-fetch_breaking_news.py — lightweight breaking-news mini-snapshot (L4a).
-
-Runs on a short cadence (~15 min, breaking_refresh.yml) *independently* of the
-hourly sections refresh, so genuinely breaking stories are not left behind in
-the gap between full section runs. Writes public/newsdata/breaking_latest.json.
-
-Breaking is decided server-side by breaking_news_core (multi-source velocity +
-severity lexicon), where the cross-source view is clean and there are no CORS
-limits — the browser trusts these flags rather than recomputing them.
-
-Deploy-churn guard: the file is only rewritten when the breaking *content* hash
-changes, so a steady-state (nothing new breaking) does not spam commits/deploys.
-"""
+"""Independent Breaking News acquisition; publish a scan heartbeat even when content is unchanged."""
+import calendar
 import os
 import sys
-import time
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(__file__))
-
 import feedparser
 import requests
-from prefetch_common import (
-    H_MS, now_ms, read_json, write_json,
-    normalize_basic_story, is_suppressed, compute_content_hash,
-)
+from prefetch_common import H_MS, now_ms, read_json, write_json, normalize_basic_story, is_suppressed, compute_content_hash
 from section_source_policy import get_section_feeds_map
 from breaking_news_core import build_breaking_items
 
 BREAKING_PATH = 'public/newsdata/breaking_latest.json'
-
-# High-velocity sections to scan. Kept small so the job stays light enough to
-# run every ~15 min without hammering sources.
 BREAKING_SECTIONS = ['topStories', 'world', 'india']
-RETAIN_HOURS = 12
+RETAIN_HOURS = 6
 MAX_ITEMS_PER_FEED = 15
 
 
-def fetch_feed_items(url, source, source_group, section, ts):
+def fetch_feed_items(job, ts):
+    url, source, source_group, section = job
     items = []
     try:
-        response = requests.get(url, timeout=15)
+        response = requests.get(url, timeout=(5, 12))
         response.raise_for_status()
         feed = feedparser.parse(response.content)
+        if not feed.version and not feed.entries:
+            raise ValueError('unrecognized feed')
         for entry in feed.entries[:MAX_ITEMS_PER_FEED]:
-            pub = entry.get('published_parsed')
-            pub_ms = int(time.mktime(pub) * 1000) if pub else ts
-            raw = {
-                'title':       entry.get('title', ''),
-                'summary':     entry.get('summary', ''),
-                'url':         entry.get('link', ''),
-                'publishedAt': pub_ms,
-                'category':    section,
-                'region':      'in',
-            }
+            pub = entry.get('published_parsed') or entry.get('updated_parsed')
+            if not pub:
+                continue
+            pub_ms = int(calendar.timegm(pub) * 1000)
+            if not ts - RETAIN_HOURS * H_MS <= pub_ms <= ts:
+                continue
+            raw = {'title': entry.get('title', ''), 'summary': entry.get('summary', ''),
+                   'url': entry.get('link', ''), 'publishedAt': pub_ms,
+                   'category': section, 'region': 'in'}
             item = normalize_basic_story(raw, source, source_group)
-            if not is_suppressed(item, 'any'):
+            if item.get('title') and item.get('url') and not is_suppressed(item, 'any'):
                 items.append(item)
+        return True, items
     except Exception as exc:
-        print(f'  [warn] {source_group} ({section}): {exc}')
-    return items
+        print(f'  [warn] {source_group} ({section}): {type(exc).__name__}')
+        return False, []
 
 
 def collect_stories(ts):
-    cutoff = ts - RETAIN_HOURS * H_MS
-    feeds_map = get_section_feeds_map()
-
-    collected = []
-    for section in BREAKING_SECTIONS:
-        for url, source, source_group in feeds_map.get(section, []):
-            collected.extend(fetch_feed_items(url, source, source_group, section, ts))
-
-    # De-dup by story id (keep most recent), drop stale.
+    feeds = get_section_feeds_map()
+    jobs = list({url: (url, source, group, section)
+                 for section in BREAKING_SECTIONS
+                 for url, source, group in feeds.get(section, [])}.values())
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(lambda job: fetch_feed_items(job, ts), jobs))
     by_id = {}
-    for item in sorted(collected, key=lambda x: x.get('publishedAt', 0), reverse=True):
-        if item.get('publishedAt', 0) < cutoff:
-            continue
-        sid = item.get('id')
-        if sid and sid not in by_id:
-            by_id[sid] = item
-    return list(by_id.values())
+    for ok, rows in results:
+        for item in rows:
+            sid = item.get('id')
+            if sid and (sid not in by_id or item['publishedAt'] > by_id[sid]['publishedAt']):
+                by_id[sid] = item
+    successful = sum(ok for ok, _ in results)
+    return list(by_id.values()), successful, len(jobs)
+
+
+def build_snapshot(existing, stories, successful, expected, ts):
+    complete = expected > 0 and successful == expected
+    status = 'success' if complete else 'partial' if successful else 'failed'
+    current = build_breaking_items(stories, ts) if successful else []
+    # Incomplete scans are not proof of withdrawal; retain only still-fresh prior items.
+    if not complete:
+        seen = {item.get('id') for item in current}
+        current.extend(item for item in existing.get('breaking', [])
+                       if item.get('id') not in seen
+                       and ts - RETAIN_HOURS * H_MS <= item.get('publishedAt', 0) <= ts)
+    current.sort(key=lambda item: (item.get('breakingScore', 0), item.get('publishedAt', 0)), reverse=True)
+    current = current[:8]
+    content_hash = compute_content_hash(current)
+    return {'schemaVersion': 1,
+            'fetchedAt': ts if successful else existing.get('fetchedAt', 0),
+            'contentHash': content_hash, 'breaking': current,
+            'scan': {'attemptedAt': ts,
+                     'lastSuccessfulAt': ts if successful else existing.get('scan', {}).get('lastSuccessfulAt', existing.get('fetchedAt', 0)),
+                     'lastCompleteAt': ts if complete else existing.get('scan', {}).get('lastCompleteAt', 0),
+                     'status': status, 'successfulFeeds': successful, 'expectedFeeds': expected}}
 
 
 def main():
     ts = now_ms()
-    print(f'Scanning breaking feeds (ts={ts})…')
-
-    stories = collect_stories(ts)
-    breaking = build_breaking_items(stories, ts)
-    content_hash = compute_content_hash(breaking)
-
-    snapshot = {
-        'schemaVersion': 1,
-        'fetchedAt':     ts,
-        'contentHash':   content_hash,
-        'breaking':      breaking,
-    }
-
     existing = read_json(BREAKING_PATH, {})
-    if existing.get('schemaVersion') == 1 and existing.get('contentHash') == content_hash:
-        # Steady state — same breaking set as last run. Leave the file untouched
-        # so the commit step finds no diff and we avoid needless Pages deploys.
-        print(f'No change in breaking set (hash={content_hash}) — leaving snapshot untouched.')
-        return
-
+    stories, successful, expected = collect_stories(ts)
+    snapshot = build_snapshot(existing, stories, successful, expected, ts)
+    # The scan heartbeat is distinct from content hash; publish it on every completed attempt.
     write_json(BREAKING_PATH, snapshot)
-    print(f'Done. scanned={len(stories)} breaking={len(breaking)} contentHash={content_hash}')
-    for item in breaking:
-        reasons = ','.join(item.get('breakingReasons', []))
-        print(f'  • [{item.get("breakingScore")}] ({reasons}) {item.get("title")}')
+    print(f"Breaking scan {snapshot['scan']['status']}: {successful}/{expected} feeds; {len(snapshot['breaking'])} stories")
 
 
 if __name__ == '__main__':
