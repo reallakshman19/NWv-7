@@ -23,7 +23,7 @@ function plan(){
 async function pump(){
  if(running)return;
  const task=plan();
- if(task.kind==='wait'){if(queue.length||workload.mode==='idle')schedule(task.delay);return;}
+ if(task.kind==='wait'){if(queue.length||(workload.mode==='idle'&&!workload.hidden))schedule(task.delay);return;}
  running=true;
  try{
    if(task.kind==='maintenance'){
@@ -50,7 +50,7 @@ async function pump(){
    running=false;
    // Always yield to worker message events (urgent observations/workload).
    const next=plan();
-   if(queue.length||workload.mode==='idle')schedule(next.kind==='wait'?next.delay:workload.mode==='idle'?0:50);
+   if(queue.length||(workload.mode==='idle'&&!workload.hidden))schedule(next.kind==='wait'?next.delay:workload.mode==='idle'&&!workload.hidden?0:50);
  }
 }
 let historyBusy=false,projectionTimer=null,lastProjectionAt=0;

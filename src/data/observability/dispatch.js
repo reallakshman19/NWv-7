@@ -6,7 +6,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  clock=Date.now,onStatus=()=>{},onProjection=()=>{},gapFactory=()=>null}={}){
  let worker=null,queue=[],inFlight=null,timer=null,timerAt=0,ackTimer=null,stopped=false,
  dropped=0,firstDropped=null,lastDropped=null,batchId=0,failures=0,nextRetryAt=0,
- unpersisted=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0;
+ unpersisted=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0,custodyTimer=null;
  const custody=new Map();
  const status=()=>({queued:queue.length,inFlight:inFlight?.events.length||0,dropped,
   workerAvailable:!!worker,failures,unpersisted,persistenceAvailable,workerPending,
@@ -24,6 +24,11 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  }
  function clearTimer(){if(timer!==null){cancel(timer);timer=null;timerAt=0;}}
  function clearAck(){if(ackTimer!==null){cancel(ackTimer);ackTimer=null;}}
+ function clearCustodyTimer(){if(custodyTimer!==null){cancel(custodyTimer);custodyTimer=null;}}
+ function watchCustody(){
+   if(!custody.size){clearCustodyTimer();return;}
+   if(custodyTimer===null)custodyTimer=schedule(()=>{custodyTimer=null;if(custody.size)failure();},90000);
+ }
  function arm(delay=DELAY){
    if(stopped||inFlight||!queue.length)return;
    const at=clock()+delay;
@@ -31,12 +36,13 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    clearTimer();timerAt=at;timer=schedule(()=>{timer=null;timerAt=0;flush();},delay);
  }
  function failure(){
-   clearAck();
+   clearAck();clearCustodyTimer();
    // Unacknowledged and accepted-but-unsettled delivery is uncertain.
    drop([...custody.values()]);custody.clear();
    inFlight=null;workerPending=0;
    const old=worker;worker=null;try{old?.terminate();}catch{/* advisory */}
    failures++;persistenceAvailable=null;
+   try{onProjection(null);}catch{/* stale projection must not stay green */}
    nextRetryAt=clock()+Math.min(60000,1000*2**Math.min(failures,6));notify();
    arm(Math.max(DELAY,nextRetryAt-clock()));
  }
@@ -50,6 +56,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    if(missing.length){unpersisted+=missing.length;drop(missing);}
    if(typeof data.persisted==='boolean')persistenceAvailable=data.persisted;
    if(Number.isFinite(data.pending))workerPending=data.pending;
+   clearCustodyTimer();watchCustody();
    notify();arm(queue.some(isUrgent)||queue.length>=BATCH?0:DELAY);
  }
  function connect(){
@@ -90,6 +97,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    if(!events.length)return;
    inFlight={id:++batchId,events};
    for(const e of events)custody.set(e.sequence,e);
+   watchCustody();
    try{
      worker.postMessage({type:'append',batchId:inFlight.id,events,workload});
      ackTimer=schedule(failure,ACK_TIMEOUT);
@@ -111,6 +119,6 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    if(value.mode==='idle')arm(0);
  }
  function requestProjection(){try{worker?.postMessage({type:'projection'});}catch{/* advisory */}}
- function close(){stopped=true;clearTimer();clearAck();try{worker?.terminate();}catch{/* advisory */}worker=null;queue=[];inFlight=null;custody.clear();}
+ function close(){stopped=true;clearTimer();clearAck();clearCustodyTimer();try{worker?.terminate();}catch{/* advisory */}worker=null;queue=[];inFlight=null;custody.clear();}
  return {submit,flush,close,status,requestProjection,setWorkload};
 }

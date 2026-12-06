@@ -30,14 +30,14 @@ function getDispatch(){
     gapFactory:({count,firstSequence,lastSequence})=>makeReceipt({moduleId:'diagnostics',operation:'journal-delivery',stage:'diagnostics',
       outcome:'partial',reasonCodes:['OBS-04','OBS-05'],metrics:{droppedCount:count,firstDroppedSequence:firstSequence,lastDroppedSequence:lastSequence}}),
   });
-  detachActivity=attachBrowserActivity(activity);
+  try{detachActivity=attachBrowserActivity(activity);}catch{/* unsupported browser observer */}
   unsubscribeActivity=activity.subscribe(s=>dispatch?.setWorkload(s));
   return dispatch;
 }
 export function submitReceipt(event) {
   try{if(captureMode(event.moduleId)!=='off')getDispatch()?.submit(event);}catch{/* telemetry is disposable */}
 }
-export const getDispatchStatus=()=>lastStatus||dispatch?.status()||{queued:0,inFlight:0,dropped:0,workerAvailable:false,failures:0};
+export const getDispatchStatus=()=>dispatch?.status()||lastStatus||{queued:0,inFlight:0,dropped:0,workerAvailable:false,failures:0};
 export function flushReceipts(){try{dispatch?.flush();}catch{/* advisory */}}
 
 export const getHealthProjection=()=>projection;

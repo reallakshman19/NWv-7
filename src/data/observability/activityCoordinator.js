@@ -37,7 +37,9 @@ export function createActivityCoordinator({clock=Date.now,schedule=setTimeout,ca
     arm(s);
   }
   function begin(id,stage){
-    if(closed||leases.size>=p.maxLeases||leases.has(id))return()=>{};
+    if(closed||leases.has(id))return()=>{};
+    if(leases.size>=p.maxLeases){for(const [key,v] of leases)if(v.until<=clock())leases.delete(key);}
+    if(leases.size>=p.maxLeases)return()=>{};
     const heavy=cpuStages.has(stage);
     leases.set(id,{heavy,until:clock()+p.maxLeaseMs});
     if(heavy)lastBusy=clock();

@@ -5,3 +5,39 @@ describe('bounded dispatch',()=>{
  it('retains one batch in flight and bounds backlog',()=>{const w={postMessage:vi.fn(),terminate:vi.fn()};const d=createDispatch({createWorker:()=>w,gapFactory:g=>({sequence:9999,gap:g})});for(let i=0;i<800;i++)d.submit({sequence:i});expect(d.status().queued).toBe(500);expect(d.status().dropped).toBe(300);d.flush();expect(w.postMessage).toHaveBeenCalledTimes(1);expect(d.status().inFlight).toBe(101);d.flush();expect(w.postMessage).toHaveBeenCalledTimes(1);w.onmessage({data:{type:'ack',batchId:1}});d.flush();expect(w.postMessage).toHaveBeenCalledTimes(2);d.close();});
  it('worker failure stays isolated',()=>{const d=createDispatch({createWorker:()=>{throw Error('unavailable');}});d.submit({sequence:1});expect(()=>d.flush()).not.toThrow();expect(d.status().failures).toBe(1);expect(d.status().queued).toBe(1);d.close();});
 });
+
+describe('two-stage worker custody',()=>{
+ it('acknowledges health ingestion before journal settlement',()=>{
+  const w={postMessage:vi.fn(),terminate:vi.fn()};const d=createDispatch({createWorker:()=>w});
+  d.submit({sequence:1,outcome:'failed'});d.flush();w.onmessage({data:{type:'ack',batchId:1,pending:1}});
+  expect(d.status()).toMatchObject({inFlight:0,unsettled:1,workerPending:1,persistenceAvailable:null});
+  d.submit({sequence:2,outcome:'failed'});d.flush();expect(w.postMessage).toHaveBeenCalledTimes(2);
+  w.onmessage({data:{type:'ack',batchId:2,pending:2}});
+  w.onmessage({data:{type:'persist-result',sequences:[1,2],persisted:true,pending:0}});
+  expect(d.status()).toMatchObject({unsettled:0,workerPending:0,persistenceAvailable:true});d.close();
+ });
+ it('tracks failed persistence and records bounded delivery gap',()=>{
+  const w={postMessage:vi.fn(),terminate:vi.fn()};const d=createDispatch({createWorker:()=>w,gapFactory:g=>({sequence:99,operation:'journal-delivery',gap:g})});
+  d.submit({sequence:1});d.flush();w.onmessage({data:{type:'ack',batchId:1,pending:1}});
+  w.onmessage({data:{type:'persist-result',sequences:[1],persisted:false,pending:0}});
+  expect(d.status()).toMatchObject({unsettled:0,dropped:1,unpersisted:1,persistenceAvailable:false});
+  d.submit({sequence:2});d.flush();expect(w.postMessage.mock.calls.at(-1)[0].events.at(-1).gap).toMatchObject({count:1,firstSequence:1,lastSequence:1});d.close();
+ });
+ it('reports uncertain delivery and invalidates current health after worker loss',()=>{
+  const w={postMessage:vi.fn(),terminate:vi.fn()};const project=vi.fn();const d=createDispatch({createWorker:()=>w,onProjection:project});
+  d.submit({sequence:1});d.flush();w.onmessage({data:{type:'ack',batchId:1,pending:1}});
+  w.onerror();expect(d.status()).toMatchObject({unsettled:0,dropped:1,workerAvailable:false,failures:1});expect(project).toHaveBeenCalledWith(null);d.close();
+ });
+ it('accelerates an urgent event without creating worker on producer thread',()=>{
+  vi.useFakeTimers();const w={postMessage:vi.fn(),terminate:vi.fn()};const factory=vi.fn(()=>w);const d=createDispatch({createWorker:factory});
+  d.submit({sequence:1,outcome:'success'});d.submit({sequence:2,outcome:'failed'});expect(factory).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);expect(w.postMessage).toHaveBeenCalledTimes(1);
+  d.close();vi.useRealTimers();
+ });
+ it('forwards workload changes only as control messages',()=>{
+  const w={postMessage:vi.fn(),terminate:vi.fn()};const d=createDispatch({createWorker:()=>w});
+  d.setWorkload({mode:'busy'});d.submit({sequence:1});d.flush();
+  expect(w.postMessage.mock.calls[0][0].workload.mode).toBe('busy');
+  d.setWorkload({mode:'idle'});expect(w.postMessage.mock.calls.at(-1)[0]).toMatchObject({type:'workload',workload:{mode:'idle'}});d.close();
+ });
+});
