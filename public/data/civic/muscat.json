@@ -2,56 +2,8 @@
   "schemaVersion": 1,
   "cityId": "muscat",
   "city": "Muscat",
-  "fetchedAt": 1796518684930,
-  "items": [
-    {
-      "id": "civic-a2d4e44d4c64e60997ffce2a",
-      "city": "Muscat",
-      "cityId": "muscat",
-      "timezone": "Asia/Muscat",
-      "kind": "weather",
-      "status": "notice",
-      "sourceOccurrenceId": "oman-warnings:b6242389-a1f8-4ac0-a8fc-3e2c70dc8f74",
-      "title": "Muscat weather warning: Alert for Sea State",
-      "description": "What should I expect? • Moderate sea conditions with wave heights between 1.5 to 2.25 meters. • Some disruption to marine activities, particularly for small craft. • Possible minor flooding in coastal areas during high tide, but limited damage. • Present high wind speed may worsen the scenario. • Increased difficulty for fishing operations, especially for boats with low freeboards. • Avoid sailing in small boats; stay within safe harbor areas if necessary. • Fishermen should exercise caution and consider operating closer to the shore. • Postpone water-based leisure activities if you’re unsure of your abilities. • Monitor the weather conditions regularly as wave heights can increase quickly in poor weather.",
-      "url": "https://met.caa.gov.om/en/home/",
-      "source": "Oman CAA Meteorology",
-      "publishedAt": 1796190480000,
-      "firstSeenAt": 1796358373468,
-      "lastSeenAt": 1796518684930,
-      "areas": [
-        "Muscat"
-      ],
-      "impactWindows": [
-        {
-          "startAt": 1796374800000,
-          "endAt": 1796526000000,
-          "precision": "time",
-          "label": "Source schedule"
-        }
-      ],
-      "scheduleSource": {
-        "url": "https://met.caa.gov.om/en/home/",
-        "source": "Oman CAA Meteorology"
-      },
-      "partialTiming": [],
-      "relatedEventId": null,
-      "relatedEventStartAt": null,
-      "expiresAt": 1796526000000,
-      "priority": 2,
-      "sources": [
-        {
-          "url": "https://met.caa.gov.om/en/home/",
-          "title": "Muscat weather warning: Alert for Sea State",
-          "source": "Oman CAA Meteorology",
-          "publishedAt": 1796190480000
-        }
-      ],
-      "lineageIds": [
-        "civic-a2d4e44d4c64e60997ffce2a"
-      ]
-    }
-  ],
+  "fetchedAt": 1796547081790,
+  "items": [],
   "plannerUpdates": [],
   "observations": {},
   "retired": {},
@@ -59,8 +11,8 @@
     "times-transport": {
       "state": "available",
       "documents": 3,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "Times of Oman",
       "refreshMinutes": 120
@@ -68,8 +20,8 @@
     "times-rss": {
       "state": "available",
       "documents": 30,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "Times of Oman",
       "refreshMinutes": 60
@@ -77,8 +29,8 @@
     "observer": {
       "state": "available",
       "documents": 50,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "Oman Observer",
       "refreshMinutes": 60
@@ -86,8 +38,8 @@
     "rop-news": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "rop-news",
       "refreshMinutes": 120
@@ -95,8 +47,8 @@
     "nama-water-news": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "nama-water-news",
       "refreshMinutes": 120
@@ -104,8 +56,8 @@
     "oman-warnings": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "oman-warnings",
       "refreshMinutes": 30
@@ -113,8 +65,8 @@
     "times-transport-cdn": {
       "state": "available",
       "documents": 3,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "Times of Oman",
       "refreshMinutes": 60
@@ -122,9 +74,9 @@
     "muscatdaily-rss": {
       "state": "unavailable",
       "documents": 0,
-      "checkedAt": 1796518684930,
+      "checkedAt": 1796547081790,
       "lastSuccessAt": null,
-      "failures": 6,
+      "failures": 7,
       "message": "HTTP 403",
       "name": "Muscat Daily",
       "refreshMinutes": 60
@@ -132,8 +84,8 @@
     "observer-latest": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "Oman Observer",
       "refreshMinutes": 60
@@ -141,8 +93,8 @@
     "observer-oman": {
       "state": "available",
       "documents": 2,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "Oman Observer",
       "refreshMinutes": 60
@@ -150,8 +102,8 @@
     "observer-current": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "Oman Observer",
       "refreshMinutes": 60
@@ -159,8 +111,8 @@
     "municipality-news": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "Muscat Municipality",
       "refreshMinutes": 120
@@ -168,74 +120,64 @@
     "discovery-en-0": {
       "state": "available",
       "documents": 2,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "discovery-en-0"
     },
     "discovery-en-1": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "discovery-en-1"
     },
     "discovery-en-2": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "discovery-en-2"
     },
     "discovery-en-3": {
       "state": "available",
       "documents": 2,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "discovery-en-3"
     },
     "discovery-ar-0": {
       "state": "available",
       "documents": 1,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "discovery-ar-0"
     },
     "discovery-ar-1": {
       "state": "available",
-      "documents": 6,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "documents": 7,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "discovery-ar-1"
     },
     "discovery-ar-2": {
       "state": "available",
       "documents": 3,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "discovery-ar-2"
-    },
-    "event-4a5a11774f76": {
-      "state": "empty",
-      "documents": 0,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
-      "failures": 0,
-      "name": "event-4a5a11774f76",
-      "refreshMinutes": 30,
-      "message": "HTTP 429"
     },
     "event-0fa752d048c2": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "event-0fa752d048c2",
       "refreshMinutes": 30,
@@ -244,8 +186,8 @@
     "event-98b3ecbb8d49": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0,
       "name": "event-98b3ecbb8d49",
       "refreshMinutes": 30
@@ -255,8 +197,17 @@
       "name": "event-86b5ca57d135",
       "refreshMinutes": 30,
       "documents": 0,
-      "checkedAt": 1796518684930,
-      "lastSuccessAt": 1796518684930,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
+      "failures": 0
+    },
+    "event-14264ef2beb4": {
+      "state": "empty",
+      "name": "event-14264ef2beb4",
+      "refreshMinutes": 30,
+      "documents": 0,
+      "checkedAt": 1796547081790,
+      "lastSuccessAt": 1796547081790,
       "failures": 0
     }
   }
