@@ -26,6 +26,17 @@ const routes=[
  ['/data-health','.obs-inspector','Data Health'],
 ];
 let browser;const results=[];
+const record=async(meta,task)=>{try{await task();results.push({...meta,ok:true});}catch(error){results.push({...meta,ok:false,error:String(error)});console.warn('Route check failed',meta,String(error));}};
+const checkInspector=async(page)=>{
+ const control=page.getByTestId('unified-health-control');
+ assert.equal(await control.count(),1,'unified control');
+ await control.click();
+ const dialog=page.getByRole('dialog',{name:'Developer health'});
+ await dialog.waitFor({state:'visible'});
+ await dialog.locator('.obs-inspector').waitFor({state:'visible'});
+ await dialog.getByRole('button',{name:'Close developer health'}).click();
+ await dialog.waitFor({state:'hidden'});
+};
 try{
  let ready=false;
  for(let i=0;i<100;i++){try{if((await fetch(base)).ok){ready=true;break;}}catch{/* starting */}await new Promise(r=>setTimeout(r,300));}
@@ -36,21 +47,26 @@ try{
   const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   for(const [route,selector,heading] of routes){
-   await page.goto(base+'/#'+route,{waitUntil:'domcontentloaded'});
-   await page.locator(selector).first().waitFor({state:'visible',timeout:90000});
-   if(heading)await page.getByRole('heading',{name:heading,exact:true}).first().waitFor({state:'visible',timeout:90000});
-   assert.equal(await page.locator('.error-boundary').count(),0,route+' error boundary');
-   const control=page.getByTestId('unified-health-control');
-   assert.equal(await control.count(),1,route+' unified control');
-   await control.click();
-   const dialog=page.getByRole('dialog',{name:'Developer health'});
-   await dialog.waitFor({state:'visible'});
-   await dialog.locator('.obs-inspector').waitFor({state:'visible'});
-   await dialog.getByRole('button',{name:'Close developer health'}).click();
-   await dialog.waitFor({state:'hidden'});
-   results.push({width,route,rendered:true,inspector:true});
+   await record({width,route},async()=>{
+    await page.goto(base+'/#'+route,{waitUntil:'domcontentloaded'});
+    await page.locator(selector).first().waitFor({state:'visible',timeout:90000});
+    if(heading)await page.getByRole('heading',{name:heading,exact:true}).first().waitFor({state:'visible',timeout:90000});
+    assert.equal(await page.locator('.error-boundary').count(),0,route+' error boundary');
+    await checkInspector(page);
+   });
+   // A failed route must not leave an open inspector or poisoned page.
+   if(!results.at(-1).ok)await page.goto('about:blank').catch(()=>{});
   }
-  assert.deepEqual(errors,[],width+' uncaught page errors');
+  await record({width,route:'followed-topic-detail'},async()=>{
+   await page.goto(base+'/#/following',{waitUntil:'domcontentloaded'});
+   const topic='R13 local weather';
+   await page.getByRole('textbox',{name:'Topic name'}).fill(topic);
+   await page.getByRole('button',{name:'Follow',exact:true}).click();
+   await page.getByRole('link',{name:topic,exact:true}).click();
+   await page.getByRole('heading',{name:topic,exact:true}).waitFor({state:'visible',timeout:90000});
+   await checkInspector(page);
+  });
+  await record({width,route:'uncaught-page-errors'},async()=>assert.deepEqual(errors,[]));
   await context.close();
  }
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
@@ -67,19 +83,20 @@ try{
  });
  const page=await context.newPage();
  for(const [route,selector] of routes.filter(row=>['/','/markets','/following','/settings'].includes(row[0]))){
-  await page.goto(base+'/#'+route,{waitUntil:'domcontentloaded'});
-  await page.locator(selector).first().waitFor({state:'visible',timeout:90000});
-  assert.equal(await page.locator('.error-boundary').count(),0);
-  results.push({width:390,route,rendered:true,diagnosticWorkerDenied:true});
+  await record({width:390,route,diagnosticWorkerDenied:true},async()=>{
+   await page.goto(base+'/#'+route,{waitUntil:'domcontentloaded'});
+   await page.locator(selector).first().waitFor({state:'visible',timeout:90000});
+   assert.equal(await page.locator('.error-boundary').count(),0);
+   await page.waitForFunction(()=>window.__diagnosticDenials>0);
+   await checkInspector(page);
+  });
+  if(!results.at(-1).ok)await page.goto('about:blank').catch(()=>{});
  }
- await page.waitForFunction(()=>window.__diagnosticDenials>0);
- await page.getByTestId('unified-health-control').click();
- await page.getByRole('dialog',{name:'Developer health'}).locator('.obs-inspector').waitFor({state:'visible'});
- await page.getByRole('button',{name:'Close developer health'}).click();
  await context.close();
 }finally{
  await mkdir('artifacts/observability',{recursive:true});
  await writeFile('artifacts/observability/application-route-reconciliation.json',JSON.stringify({scope:'local offline/degraded browser route and inspector checks; no production deployment',results},null,2));
  console.log(JSON.stringify({results},null,2));
  await browser?.close();server.kill();
+ if(results.some(row=>!row.ok))process.exitCode=1;
 }
