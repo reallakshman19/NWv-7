@@ -20,6 +20,11 @@ export function setCaptureMode(value,moduleId=null){
   notify(captureListeners);notify(projectionListeners);
 }
 let globalFullUntil=null;
+// Explicit benchmark builds only; normal deployment always starts in summary.
+if(import.meta.env?.MODE==='observability-benchmark'){
+ const configured=import.meta.env?.VITE_OBSERVABILITY_BENCH_CAPTURE;
+ if(['off','summary','full'].includes(configured)){mode=configured;globalFullUntil=configured==='full'?Date.now()+FULL_TRACE_MS:null;}
+}
 export function captureMode(moduleId){
  if(mode==='off')return 'off';
  if(mode==='full'&&Date.now()>=globalFullUntil){mode='summary';globalFullUntil=null;}
