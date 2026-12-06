@@ -1,3 +1,4 @@
+import { useHealthEnvelope, useManagedHealth } from './PageHealth.jsx';
 import React from 'react';
 import {
   DataRetrySection,
@@ -26,6 +27,8 @@ export default function DataStateBoundary({
   showBanner = true,
   compact = false,
 }) {
+  const managedHealth = useManagedHealth();
+  useHealthEnvelope(envelope,loading,error);
   const state = getBoundaryState({
     envelope,
     loading,
@@ -92,7 +95,7 @@ export default function DataStateBoundary({
         </div>
       )}
 
-      {showMeta && <DataStateMeta envelope={envelope} scopeLabel={metaScope} />}
+      {showMeta && !managedHealth && <DataStateMeta envelope={envelope} scopeLabel={metaScope} />}
 
       {typeof children === 'function'
         ? children({

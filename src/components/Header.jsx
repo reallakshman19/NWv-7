@@ -1,3 +1,4 @@
+import { PageHealthIcon, useManagedHealth } from './PageHealth.jsx';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { FaHome } from 'react-icons/fa';
@@ -38,6 +39,7 @@ function Header({
 }) {
     const { isDesktop, isDevMobileView } = useMediaQuery();
     const isDevMode = import.meta.env.DEV;
+    const managedHealth = useManagedHealth();
 
     const getPillIcon = (pillName) => {
         if (pillName.includes('Morning')) return '🌅';
@@ -69,7 +71,7 @@ function Header({
                         </button>
                     )}
 
-                    {shellRuntimeProps?.showStaticHostBadge && (
+                    {!managedHealth && shellRuntimeProps?.showStaticHostBadge && (
                         <span
                             className="runtime-badge runtime-badge--icon-only"
                             title={shellRuntimeProps.staticHostBadgeTitle || 'Static-host mode is active.'}
@@ -109,7 +111,8 @@ function Header({
 
             <div className="header__right">
                 <FetchModeToggle />
-                {stateLabel && <DataStatePill mode={stateType || 'live'} label={stateLabel} />}
+                <PageHealthIcon />
+                {stateLabel && (!managedHealth || stateType !== 'live') && <DataStatePill mode={stateType || 'live'} label={stateLabel} />}
                 {actions}
 
                 {!showBack && (
