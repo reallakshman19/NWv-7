@@ -3,7 +3,7 @@ import {timestamp} from './contracts.js';
 export const initialState = () => ({
   phase:'unknown', firstFailureAt:null, lastAttemptAt:null,lastSuccessAt:null,
   lastProducerAt:null,lastSequence:null,consecutiveFailures:0,consecutiveSuccesses:0,
-  usable:null,coverage:'unknown',delivery:'unknown',activeSpans:[],incident:null,
+  usable:null,coverage:'unknown',delivery:'unknown',activeSpans:[],activeSpanStarts:{},incident:null,
   retired:false,lastResultAt:null,lastResultStartedAt:null,lastSourceObservedAt:null,nextExpectedAt:null,lastOutcome:'unknown',reasonCodes:[],
 });
 const terminal = new Set(['success','empty','partial','failed','unknown']);
@@ -15,11 +15,14 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   const span = receipt.spanId;
   if(receipt.outcome==='started') {
     // Bounded active operations; the caller emits completion even on rejection.
-    s.activeSpans=[...new Set([...s.activeSpans,span])].slice(-64);
+    const previousStarts=s.activeSpanStarts||{};
+    s.activeSpans=[...new Set([...s.activeSpans,span])].filter(id=>id===span||!previousStarts[id]||t-previousStarts[id]<120000).slice(-64);
+    s.activeSpanStarts=Object.fromEntries(s.activeSpans.map(id=>[id,id===span?t:previousStarts[id]??t]));
     s.lastAttemptAt=Math.max(s.lastAttemptAt||0,t);
     return s;
   }
   s.activeSpans=s.activeSpans.filter(id=>id!==span);
+  s.activeSpanStarts=Object.fromEntries(s.activeSpans.map(id=>[id,s.activeSpanStarts?.[id]??t]));
   if(!terminal.has(receipt.outcome)) return s;
   // An earlier completion is historical only; never replace a newer result.
   if(s.lastResultAt!==null && (t<s.lastResultAt || (t===s.lastResultAt&&receipt.sessionId===s.lastSessionId&&receipt.sequence!=null&&s.lastSequence!=null&&receipt.sequence<=s.lastSequence)))return s;
@@ -51,7 +54,7 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
     s.lastSuccessAt=sourceAt??t;s.consecutiveSuccesses++;s.consecutiveFailures=0;
     if(s.consecutiveSuccesses>=p.recoverySuccessThreshold) {
       s.phase='healthy';s.retired=false;
-      if(s.incident)s.incident={...s.incident,state:'recovered',recoveredAt:t};
+      if(s.incident?.state==='active')s.incident={...s.incident,state:'recovered',recoveredAt:t};
       s.firstFailureAt=null;
     } else s.phase='recovering';
   } else if(failure||receipt.outcome==='partial'||(receipt.usable===true&&(s.coverage==='partial'||['fallback','retained'].includes(s.delivery)))) {
@@ -65,7 +68,8 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
 }
 export function projectLifecycle(state, moduleId, now, override={}, scheduleExpected=null) {
   const p=resolvePolicy(moduleId,override),s=state||initialState();
-  const activity=s.activeSpans.length>0;
+  const activity=s.activeSpans.some(id=>!s.activeSpanStarts?.[id]||now-s.activeSpanStarts[id]<120000);
+  const abandoned=s.activeSpans.length>0&&!activity;
   if(!p.enabled)return {severity:'inactive',condition:'FEED-15',activity:false,phase:'disabled'};
   const producer=s.lastProducerAt;
   const validClock=producer!==null&&producer<=now+300000;
@@ -92,6 +96,7 @@ export function projectLifecycle(state, moduleId, now, override={}, scheduleExpe
     if(s.usable===true&&s.delivery==='retained'&&!expired)return make('degraded',reason||'REC-06');
     return make(impact==='optional'?'degraded':'major',s.retired?'FEED-05':reason||'FEED-04');
   }
+  if(abandoned)return make('unknown','PROC-05');
   if(overdue)return make('degraded','FRESH-04');
   if(s.reasonCodes.includes('FRESH-02'))return make(impact==='essential'?'major':'degraded','FRESH-02');
   if(s.reasonCodes.includes('FRESH-07'))return make('degraded','FRESH-07');

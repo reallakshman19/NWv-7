@@ -35,7 +35,30 @@ try{
   await request('verify-start',{restore:true});await request('verify-chunk',{lines});await request('verify-cancel');const oldCopy=await request('recovered-history');checks.push(check(oldCopy.archive.archiveId===copy.archive.archiveId,'cancel preserves previous recovered copy'));
   R.submitReceipt(R.makeReceipt({moduleId:'sections',operation:'dataset-load',traceId:'fresh-trace',spanId:'fresh-span',outcome:'failed',usable:false,reasonCodes:['FEED-09']}));R.flushReceipts();
   let persisted=false;for(let i=0;i<90;i++){await new Promise(resolve=>setTimeout(resolve,500));const data=await request('search',{dimension:'trace',value:'fresh-trace'});if(data.rows.length){persisted=true;break;}}
-  checks.push(check(persisted,'actual worker receipt persisted after restore'));R.closeObservability();return {checks,restored:restored.recovery.restored,dbVersion:3};
+  checks.push(check(persisted,'actual worker receipt persisted after restore'));
+  // Stress the actual worker in a controlled synthetic diagnostic workload.
+  // The application remains nonblocking; no network or domain data mutations.
+  await request('metrics-start');const initial=R.getDispatchStatus(),samples=[];
+  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  async function drain(){for(let i=0;i<180;i++){const s=R.getDispatchStatus();if(!s.queued&&!s.inFlight&&!s.unsettled)return s;R.flushReceipts();await sleep(250);}throw Error('Worker did not settle bounded workload');}
+  for(let batch=0;batch<15;batch++){
+   const t=performance.now();
+   for(let i=0;i<40;i++)R.submitReceipt(R.makeReceipt({moduleId:'diagnostics',operation:'stress-observation',scopeId:'synthetic',traceId:'stress-trace',spanId:'stress-'+batch+'-'+i,outcome:'success',usable:true}));
+   samples.push(performance.now()-t);R.flushReceipts();await sleep(150);
+  }
+  const settled=await drain();
+  const timing=await request('metrics-stop');
+  checks.push(check(timing.receipts>=600&&timing.persisted===600&&timing.failed===0&&settled.totalDropped===initial.totalDropped,'600 sustained receipts settled without loss'));
+  const beforeBurst=R.getDispatchStatus();
+  for(let i=0;i<800;i++)R.submitReceipt(R.makeReceipt({moduleId:'diagnostics',operation:'stress-overflow',scopeId:'synthetic',traceId:'overflow-trace',spanId:'overflow-'+i,outcome:'success',usable:true}));
+  R.submitReceipt(R.makeReceipt({moduleId:'diagnostics',operation:'stress-critical',scopeId:'synthetic',traceId:'overflow-critical',spanId:'overflow-critical',outcome:'failed',usable:false,reasonCodes:['APP-02']}));
+  const duringBurst=R.getDispatchStatus();R.flushReceipts();const afterBurst=await drain();
+  checks.push(check(duringBurst.queued<=500&&afterBurst.totalDropped>beforeBurst.totalDropped,'burst backlog stays bounded and records loss'));
+  const critical=await request('search',{dimension:'trace',value:'overflow-critical'});
+  checks.push(check(critical.rows.length>0,'critical receipt survives ordinary-event overflow'));
+  const gap=await request('search',{dimension:'operation',value:'journal-delivery'});
+  checks.push(check(gap.rows.length>0,'explicit persisted loss declaration'));
+  R.closeObservability();return {checks,restored:restored.recovery.restored,dbVersion:3,stress:{timing,samples,afterBurst}};
  });
- assert.equal(report.checks.length,9);await mkdir('artifacts/observability',{recursive:true});await writeFile('artifacts/observability/browser-recovery.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));await context.close();
+ assert.equal(report.checks.length,13);await mkdir('artifacts/observability',{recursive:true});await writeFile('artifacts/observability/browser-recovery.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));await context.close();
 }finally{await browser?.close();server.kill();}

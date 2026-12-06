@@ -14,3 +14,8 @@ describe('production lifecycle',()=>{
  it('never masks critical with optional success',()=>{expect(resolvePageHealth('up-ahead',{civic:{severity:'critical'},upAhead:{severity:'healthy'},alerts:{severity:'healthy'},offers:{severity:'healthy'}}).severity).toBe('critical');});
  it('catalog has stable unique codes',()=>{expect(Object.keys(CATALOG).length).toBe(118);expect(CATALOG['FEED-05'].name).toBe('RETIRED');});
 });
+
+describe('operation expiry and recovery time',()=>{
+ it('does not leave a forgotten started receipt running forever',()=>{const s=reduceLifecycle(null,{moduleId:'main',outcome:'started',spanId:'s',observedAt:1000});expect(projectLifecycle(s,'main',121001)).toMatchObject({severity:'unknown',condition:'PROC-05',activity:false});});
+ it('does not rewrite the original recovery timestamp on later success',()=>{const e=(t,outcome,usable)=>({moduleId:'main',outcome,usable,spanId:'s',eventId:'e'+t,observedAt:t,producerTimestamp:t});let s=reduceLifecycle(null,e(1000,'failed',false));s=reduceLifecycle(s,e(2000,'success',true));s=reduceLifecycle(s,e(3000,'success',true));expect(s.incident.recoveredAt).toBe(2000);});
+});

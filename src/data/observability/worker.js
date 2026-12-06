@@ -7,6 +7,8 @@ import {pruneAggregates} from './historyAggregates.js';
 import {compactRetentionAnchors} from './retentionPrefix.js';
 import {compactExpiredSessions,splitSessionRuns} from './sessionRetention.js';
 import {createHistoryRequests} from './historyRequests.js';
+import {createWorkerMeasurements} from './workerMeasurements.js';
+const measurements=createWorkerMeasurements();
 let dbPromise=null,lastMaintenance=Date.now(),workload={mode:'startup'},timer=null,timerAt=0,running=false;
 const states=new Map(),queue=[];
 let historyState='pending',priorRows=[],recent=[],continuityOverflow=false;
@@ -54,23 +56,25 @@ async function pump(){
    if(currentTask.kind==='wait')return;
    if(currentTask.kind==='maintenance'){
      // Cross-tab maintenance only when an idle worker can obtain the lock.
+     const measuredAt=measurements.time();
      const prune=async()=>{const db=await database();if(workload.mode!=='idle'||workload.hidden)return;await pruneJournal(db,clock(),{maxSegments:10});if(workload.mode==='idle'&&!workload.hidden)await backfillHistoryIndex(db,10);if(workload.mode==='idle'&&!workload.hidden)await pruneAggregates(db,clock(),50);if(workload.mode==='idle'&&!workload.hidden)await compactRetentionAnchors(db,20);if(workload.mode==='idle'&&!workload.hidden)await compactExpiredSessions(db,20);};
      if(globalThis.navigator?.locks?.request){
        await navigator.locks.request('nw-observability-maintenance',{ifAvailable:true},lock=>lock?prune():undefined);
      }else await prune();
-     lastMaintenance=clock();
+     lastMaintenance=clock();measurements.record('maintenance',measuredAt);
    }else{
-     const entries=queue.splice(0,currentTask.count),events=entries.map(e=>e.event);
+     const entries=queue.splice(0,currentTask.count),events=entries.map(e=>e.event),age=clock()-(entries[0]?.queuedAt??clock());
      for(const group of splitSessionRuns(events)){
-     try{await appendSegment(await database(),group);result(group,true);}
+     const measuredAt=measurements.time();let persisted=false;
+     try{await appendSegment(await database(),group);persisted=true;result(group,true);}
      catch{
        // Retry cleanup only if idle. Busy app must not pay for an unbounded
        // cleanup on quota failure; report missing history rather than block.
        if(workload.mode==='idle'&&!workload.hidden){
-         try{const db=await database();await pruneJournal(db,clock(),{targetBytes:25*1024*1024,maxSegments:10});await appendSegment(db,group);result(group,true);}
+         try{const db=await database();await pruneJournal(db,clock(),{targetBytes:25*1024*1024,maxSegments:10});await appendSegment(db,group);persisted=true;result(group,true);}
          catch{result(group,false);}
        }else result(group,false);
-     }
+     }finally{measurements.record('persist',measuredAt,group.length,{ok:persisted,age});}
      }
    }
  }catch{lastMaintenance=clock();}
@@ -88,7 +92,7 @@ function armFreshness(){
  freshnessTimer=setTimeout(()=>{freshnessTimer=null;publishProjection();armFreshness();},60000);
 }
 function publishProjection(urgent=false){
- const emit=()=>{projectionTimer=null;lastProjectionAt=clock();send({type:'projection',projection:projection()});};
+ const emit=()=>{projectionTimer=null;lastProjectionAt=clock();const at=measurements.time();send({type:'projection',projection:projection()});measurements.record('projection',at);};
  if(urgent){if(projectionTimer!==null)clearTimeout(projectionTimer);emit();return;}
  if(projectionTimer===null)projectionTimer=setTimeout(emit,Math.max(0,2000-(clock()-lastProjectionAt)));
 }
@@ -96,6 +100,10 @@ self.onmessage=({data})=>{
  if(data?.type==='workload'){const wasHidden=workload.hidden;workload=data.workload||workload;schedule();if(wasHidden!==workload.hidden){armFreshness();if(!workload.hidden)publishProjection(true);}return;}
  if(data?.type==='projection'){publishProjection(true);return;}
  if(data?.type==='history-request'){
+   if(['metrics-start','metrics-read','metrics-stop'].includes(data.action)){
+     const value=data.action==='metrics-start'?(measurements.start(),{started:true}):data.action==='metrics-stop'?measurements.stop():measurements.read();
+     send({type:'history-response',requestId:data.requestId,ok:true,value});return;
+   }
    void handleHistory(data.action,data.args).then(value=>{if(data.action==='retention-set'){lastMaintenance=0;schedule();}send({type:'history-response',requestId:data.requestId,ok:true,value});},error=>send({type:'history-response',requestId:data.requestId,ok:false,reason:/^[A-Z_]{1,64}$/.test(error?.message)?error.message:'HISTORY_UNAVAILABLE'}));return;
  }
  if(data?.type==='history'){
@@ -108,6 +116,7 @@ self.onmessage=({data})=>{
  workload=data.workload||workload;
  // Fast path: update current health immediately, independent of hash/IDB.
  // Events stay in ingress order; no priority reordering within a trace.
+ const measuredAt=measurements.time();
  try{
    for(const event of data.events){
      applyReceipt(states,event);
@@ -116,6 +125,7 @@ self.onmessage=({data})=>{
      }
    }
    const lost=enqueueJournal(queue,data.events,clock());
+   measurements.record('ingest',measuredAt,data.events.length,{pending:queue.length});
    send({type:'ack',batchId:data.batchId,pending:queue.length});
    result(lost,false);
    publishProjection(data.events.some(isUrgent));if(freshnessTimer===null)armFreshness();schedule();

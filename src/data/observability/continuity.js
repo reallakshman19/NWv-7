@@ -11,7 +11,7 @@ export function eligibleForContinuity(e){
 export function checkpointRows(previous,events,now=Date.now(),observe=null){
  const states=new Map();
  for(const row of Array.isArray(previous)?previous.slice(0,MAX_ROWS):[]){
-  if(row?.key&&row.state?.lastResultAt>=now-MAX_AGE)states.set(row.key,{...row,state:{...row.state,activeSpans:[]}});
+  if(row?.key&&row.state?.lastResultAt>=now-MAX_AGE)states.set(row.key,{...row,state:{...row.state,activeSpans:[],activeSpanStarts:{}}});
  }
  for(const e of events){
   if(!eligibleForContinuity(e))continue;
@@ -27,7 +27,7 @@ export function checkpointRows(previous,events,now=Date.now(),observe=null){
   const current=states.get(key)?.state?.incident;
   if(current&&observe)observe({incidentId:current.id,eventId:e.eventId,operationKey:key,observedAt:e.observedAt,state:current.state,transition:prior?.id!==current.id?'detected':prior?.state!==current.state?'recovered':current.state==='active'?'observed':'historical'});
  }
- return [...states.values()].map(row=>({...row,state:{...row.state,activeSpans:[]}}));
+ return [...states.values()].map(row=>({...row,state:{...row.state,activeSpans:[],activeSpanStarts:{}}}));
 }
 export function mergeHistoricalCheckpoint(states,rows,recent,overflow=false){
  if(overflow)return false;
@@ -35,12 +35,12 @@ export function mergeHistoricalCheckpoint(states,rows,recent,overflow=false){
  const restored=new Map();
  for(const row of rows||[]){
   if(!liveKeys.has(row.key))continue;
-  restored.set(row.key,{...row,state:{...row.state,activeSpans:[]}});
+  restored.set(row.key,{...row,state:{...row.state,activeSpans:[],activeSpanStarts:{}}});
  }
  for(const e of recent)applyReceipt(restored,e);
  for(const [key,row] of restored)if(liveKeys.has(key)&&states.has(key)){
    // Preserve currently open spans from the live fast path, not the checkpoint.
-   states.set(key,{...row,state:{...row.state,activeSpans:states.get(key).state.activeSpans}});
+   states.set(key,{...row,state:{...row.state,activeSpans:states.get(key).state.activeSpans,activeSpanStarts:states.get(key).state.activeSpanStarts}});
  }
  return true;
 }
