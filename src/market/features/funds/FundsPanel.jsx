@@ -16,6 +16,8 @@ import { describeFundNav } from '../../contracts/observationDisplay.js';
 import { formatMarketTimestamp } from '../../../utils/marketSession.js';
 import { OPEN_SOURCE_REFERENCE_LINKS } from '../../../services/marketFreeOpenPolicy.js';
 import { useFundStore } from './fundStore.js';
+import {fundScope} from '../health/instrumentObservability.js';
+import {useHealthScope} from '../../../components/observability/useHealthScope.js';
 import { fundClient } from './fundClient.js';
 import { searchLocalFundSuggestions } from './fundDirectory.js';
 import { recordMarketSourceObservation, recordMarketSourceFailure } from '../health/marketSourceRecorder.js';
@@ -67,6 +69,8 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
     setSelectedResearchCode(initialCode);
     setActiveTab('RESEARCH');
   }
+
+  useHealthScope('markets',{filters:{market:(activeTab==='RESEARCH'?[fundScope(selectedResearchCode,true)]:activeTab==='SAVED'?state.savedCodes.map(code=>fundScope(code)):[]).filter(Boolean)}});
 
   // Load history when entering research view or changing selected scheme
   const loadActiveHistory = useCallback(async (code, force = false) => {
