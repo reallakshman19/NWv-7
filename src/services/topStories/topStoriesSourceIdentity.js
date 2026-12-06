@@ -1,4 +1,5 @@
 import { canonicalNewsUrl } from '../newsStoryIdentity.js';
+import publisherIdentity from '../../../config/news_publisher_identity.json' with { type: 'json' };
 
 export const TOP_STORIES_SOURCE_IDENTITY_VERSION =
   'nw-top-stories-source-identity-v2';
@@ -18,31 +19,7 @@ function sourceToken(value) {
 
 // Source labels support legacy rows, but an origin must match a publisher's
 // actual domain (or a DNS child of it) to receive that publisher's credit.
-const PUBLISHER_DOMAINS = [
-  ['economictimes.indiatimes.com', 'economic_times'],
-  ['timesofindia.indiatimes.com', 'times_of_india'],
-  ['timesofindia.com', 'times_of_india'],
-  ['thehindubusinessline.com', 'business_line'],
-  ['thehindu.com', 'the_hindu'],
-  ['reuters.com', 'reuters'],
-  ['apnews.com', 'associated_press'],
-  ['bbc.com', 'bbc'],
-  ['bbc.co.uk', 'bbc'],
-  ['ndtv.com', 'ndtv'],
-  ['moneycontrol.com', 'moneycontrol'],
-  ['hindustantimes.com', 'hindustan_times'],
-  ['timesofoman.com', 'times_of_oman'],
-  ['muscatdaily.com', 'muscat_daily'],
-  ['omanobserver.om', 'oman_observer'],
-  ['thearabianstories.com', 'the_arabian_stories'],
-  ['dw.com', 'dw'],
-  ['arstechnica.com', 'ars_technica'],
-  ['omannews.gov.om', 'oman_news_agency'],
-  ['indiatoday.in', 'india_today'],
-  ['onmanorama.com', 'onmanorama'],
-  ['openthemagazine.com', 'open_magazine'],
-  ['news.google.com', 'google_news'],
-];
+const PUBLISHER_DOMAINS = publisherIdentity.domains;
 const DOMAIN_VERIFIED_FAMILIES = new Set(PUBLISHER_DOMAINS.map(([, family]) => family));
 
 function publisherFamilyFromHost(hostname) {
@@ -52,50 +29,9 @@ function publisherFamilyFromHost(hostname) {
   return matchingDomain?.[1] || '';
 }
 
-const EXACT_ALIASES = new Map([
-  ['ap', 'associated_press'],
-  ['ap_news', 'associated_press'],
-  ['apnews', 'associated_press'],
-  ['apnews_com', 'associated_press'],
-  ['associated_press', 'associated_press'],
-  ['businessline', 'business_line'],
-  ['the_hindu_businessline', 'business_line'],
-  ['thehindu', 'the_hindu'],
-  ['thehindu_com', 'the_hindu'],
-  ['hindustan', 'hindustan_times'],
-  ['hindustan_times', 'hindustan_times'],
-  ['hindustantimes', 'hindustan_times'],
-  ['hindustantimes_com', 'hindustan_times'],
-  ['economic_times', 'economic_times'],
-  ['economictimes', 'economic_times'],
-  ['economictimes_indiatimes_com', 'economic_times'],
-  ['money_control', 'moneycontrol'],
-  ['moneycontrol_com', 'moneycontrol'],
-  ['moneycontrol', 'moneycontrol'],
-  ['ona', 'oman_news_agency'],
-  ['oman_news_agency', 'oman_news_agency'],
-  ['toi', 'times_of_india'],
-  ['the_times_of_india', 'times_of_india'],
-  ['timesofindia', 'times_of_india'],
-  ['timesofindia_indiatimes_com', 'times_of_india'],
-  ['timesofoman', 'times_of_oman'],
-  ['timesofoman_com', 'times_of_oman'],
-  ['muscatdaily', 'muscat_daily'],
-  ['muscatdaily_com', 'muscat_daily'],
-  ['omanobserver', 'oman_observer'],
-  ['omanobserver_om', 'oman_observer'],
-]);
+const EXACT_ALIASES = new Map(publisherIdentity.aliases);
 
-const FAMILY_PREFIXES = Object.freeze([
-  ['google_news', 'google_news'],
-  ['bbc', 'bbc'],
-  ['reuters', 'reuters'],
-  ['the_hindu', 'the_hindu'],
-  ['times_of_india', 'times_of_india'],
-  ['times_of_oman', 'times_of_oman'],
-  ['muscat_daily', 'muscat_daily'],
-  ['ndtv', 'ndtv'],
-]);
+const FAMILY_PREFIXES = Object.freeze(publisherIdentity.prefixes);
 
 export function getSourceFamily(value) {
   const raw = textValue(value);

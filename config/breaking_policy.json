@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "maxAgeMs": 21600000,
   "velocityWindowMs": 5400000,
   "minSources": 2,
@@ -106,7 +106,9 @@
     "crash": "\\b(?:bus|train|plane|aircraft|helicopter|car|truck|vehicle|market|stock|fatal|killed|injured)\\b",
     "collapse": "\\b(?:building|buildings|bridge|mine|roof|government|bank|killed|injured)\\b",
     "blast": "\\b(?:bomb|explosion|gas|factory|killed|injured|fatal)\\b",
-    "arrested": "\\b(?:murder|manslaughter|terrorism|terrorist|fatal|death|dies|killed|hostage|kidnap\\w*|shooting|minister|president|major corruption|mass fraud)\\b"
+    "arrested": "\\b(?:murder|manslaughter|terrorism|terrorist|fatal|death|dies|killed|hostage|kidnap\\w*|shooting|minister|president|major corruption|mass fraud)\\b",
+    "missile": "\\b(?:strike|strikes|struck|attack|attacks|attacked|launch(?:ed|es)?|intercept(?:ed|s)?|fired|firing|hit|hits|explosion|killed|fatal|injured)\\b",
+    "injured": "\\b(?:fatal|critical(?:ly)?|mass|dozens|multiple|several|casualties|explosion|earthquake|derailment|shooting|bombing|airstrike|terror|hospitalised|hospitalized)\\b"
   },
   "entertainmentGuard": "\\b(god of war|call of duty|state of play|gameplay|trailer|teaser|box office|web series|season \\d|episode \\d|streaming|ott release)\\b",
   "nonEventContext": "\\b(?:anniversary|on this day|years? ago|(?:one|two|three|four|five|ten|\\d+) years? (?:on|later)|retrospective|historical review|death hoax|looking back)\\b",

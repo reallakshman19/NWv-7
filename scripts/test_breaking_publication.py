@@ -1,8 +1,21 @@
 import unittest
-from fetch_breaking_news import build_snapshot, H_MS
+from fetch_breaking_news import build_snapshot, recover_published_reports, H_MS
 
 
 class PublicationTest(unittest.TestCase):
+    def test_snapshot_recovery_does_not_fabricate_feed_success(self):
+        ts = 1780000000000
+        fresh = {'title':'Major earthquake hits coastal city', 'url':'https://indianexpress.com/article/example/', 'sourceGroup':'indian_express', 'publishedAt':ts-1000}
+        stale = dict(fresh, publishedAt=ts-7*H_MS)
+        wrapper = dict(fresh, url='https://news.google.com/rss/articles/example')
+        recovered = recover_published_reports({'indian_express'}, ts, {'sections':{'india':[fresh, stale, wrapper]}}, {'stories':[fresh]})
+        self.assertEqual(len(recovered), 1)
+        snapshot = build_snapshot({}, recovered, 0, 2, ts)
+        self.assertEqual(snapshot['scan']['status'], 'failed')
+        self.assertEqual(snapshot['scan']['successfulFeeds'], 0)
+        self.assertEqual(snapshot['scan']['recoveredReports'], 1)
+        self.assertEqual(len(snapshot['breaking']), 1)
+
     def test_healthy_empty_and_failed_are_distinct(self):
         ts = 1780000000000
         good = build_snapshot({}, [], 2, 2, ts)

@@ -103,7 +103,7 @@ export function evaluateBreakingRows(rows=[],now=Date.now()){
     }
     const isBreaking=reasons.length>0;
     const breakingScore=isBreaking?Math.round((score+Math.max(0,1-(now-rep.stamp)/(12*H)))*1000)/1000:0;
-    const verdict={isBreaking,breakingScore,breakingReasons:reasons,sourceCount:origins.length,allSources:origins,multiplier:isBreaking?Math.min(3,Math.max(1,breakingScore)):1};
+    const verdict={isBreaking,breakingScore,breakingReasons:reasons,sourceCount:origins.length,allSources:origins,firstSeen:Math.min(...group.map(f=>f.stamp)),multiplier:isBreaking?Math.min(3,Math.max(1,breakingScore)):1};
     for(const f of group)byRow.set(f.row,verdict);
     if(isBreaking)items.push({...rep.row,...verdict});
   }

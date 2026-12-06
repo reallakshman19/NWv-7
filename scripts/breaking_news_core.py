@@ -20,6 +20,9 @@ Kept import-light and deterministic so it can be unit-tested without network.
 import re
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
+from sections_news_identity import canonical_news_url
+from news_publisher_identity import story_source_family
 
 POLICY = json.loads((Path(__file__).resolve().parent.parent / 'config' / 'breaking_policy.json').read_text(encoding='utf-8'))
 H_MS = 3_600_000
@@ -84,27 +87,30 @@ def source_origin(item):
     credit = re.search(POLICY['wireByline'], author, re.I) or re.search(POLICY['wireSummaryPrefix'], item.get('summary') or item.get('description') or '', re.I)
     if credit:
         return WIRE_NAMES.get(credit.group(1).lower(), '')
-    credit = WIRE_CREDIT.search(f"{item.get('title','')} {item.get('summary','')}")
+    credit = WIRE_CREDIT.search(f"{item.get('title') or item.get('headline') or ''} {item.get('summary') or item.get('description') or ''}")
     if credit:
         return WIRE_NAMES.get(credit.group('wire').lower(), '')
     if re.search(POLICY['unattributedWire'], item.get('summary') or item.get('description') or '', re.I) or item.get('sourceDistributionType') == 'aggregator':
         return ''
-    source = re.sub(r'[^a-z0-9]+', '_', str(item.get('sourceGroup') or item.get('source') or '').strip().lower()).strip('_')
-    if re.match(r'^(?:google_news|googlenews)(?:_|$)', source):
-        return ''
-    family = POLICY['publisherAliases'].get(source, source)
-    return WIRE_NAMES.get(family, family) if not re.match(r'^(?:unknown(?:_.*)?|source|publisher|unattributed)$', family) else ''
+    raw_family = story_source_family(item)
+    family = POLICY['publisherAliases'].get(raw_family, raw_family)
+    return family if not re.match(r'^(?:unknown(?:_.*)?|source|publisher|google_news|unattributed)$', family) else ''
 
 
 def _distinct_sources(items):
     # Identical substantial copy is not independent corroboration, even where
     # the syndication credit is missing. Retain the articles for presentation.
-    origins, copies = set(), set()
+    origins, copies, urls = set(), set(), set()
     for item in items:
         origin = source_origin(item)
-        copy = normalize_title(item.get('summary', ''))
+        copy = normalize_title(item.get('summary') or item.get('description') or '')
+        url = canonical_news_url(item.get('canonicalUrl') or item.get('canonical_url') or item.get('url') or item.get('link'))
+        if url and url in urls:
+            continue
         if len(copy.split()) >= 12 and copy in copies:
             continue
+        if url:
+            urls.add(url)
         if len(copy.split()) >= 12:
             copies.add(copy)
         if origin:
@@ -143,6 +149,16 @@ def shared_named_event(a,b,left,right):
     return len(context)>=2 and bool(FATAL_ACTION.search(text_a) and FATAL_ACTION.search(text_b))
 
 def same_event(a, b):
+    # Existing canonical URL identity protects semantically distinct article endpoints.
+    ua = canonical_news_url(a.get('canonicalUrl') or a.get('canonical_url') or a.get('url') or a.get('link'))
+    ub = canonical_news_url(b.get('canonicalUrl') or b.get('canonical_url') or b.get('url') or b.get('link'))
+    if ua and ub and ua != ub:
+        x, y = urlsplit(ua), urlsplit(ub)
+        if (x.scheme, x.netloc) == (y.scheme, y.netloc):
+            if x.path == y.path and x.query != y.query:
+                return False
+            if x.path != y.path and x.path.lower() == y.path.lower():
+                return False
     # Existing breaking engine, stricter overlap and temporal correlation.
     # Explicit conflicting event dates/locations cannot corroborate each other.
     for key in ('eventDate', 'eventStartAt', 'city'):
@@ -203,11 +219,11 @@ def decide_breaking(cluster, now_ms):
         score += min(len(hits), 4) * 1.5
 
     # Recency bonus — newer stories rank higher within the breaking set.
-    score += max(0.0, 1.0 - (age_ms / (12 * H_MS)))
+    score = score + max(0.0, 1.0 - (age_ms / (12 * H_MS))) if reasons else 0.0
 
     return {
         'isBreaking': bool(reasons),
-        'breakingScore': round(score, 3),
+        'breakingScore': int(score * 1000 + 0.5) / 1000,
         'reasons': reasons,
         'sourceCount': source_count,
         'sources': sorted(sources),

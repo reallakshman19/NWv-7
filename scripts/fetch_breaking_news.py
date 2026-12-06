@@ -11,6 +11,8 @@ import requests
 from prefetch_common import H_MS, now_ms, read_json, write_json, normalize_basic_story, is_suppressed, compute_content_hash
 from section_source_policy import get_section_feeds_map
 from breaking_news_core import build_breaking_items, eligible_publication, source_origin, same_event
+from sections_news_identity import canonical_news_url, section_story_id
+from urllib.parse import urlsplit
 
 BREAKING_PATH = 'public/newsdata/breaking_latest.json'
 BREAKING_SECTIONS = ['topStories', 'world', 'india']
@@ -22,9 +24,18 @@ def fetch_feed_items(job, ts):
     url, source, source_group, section = job
     items = []
     try:
-        response = requests.get(url, timeout=(5, 12))
-        response.raise_for_status()
-        feed = feedparser.parse(response.content)
+        # Same bounded RSS transport pattern used by the Insight collector.
+        with requests.get(url, timeout=(5, 12), stream=True, headers={
+            'User-Agent': 'Mozilla/5.0 (compatible; NewsFeedReader/1.0)',
+            'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml',
+        }) as response:
+            response.raise_for_status()
+            content = bytearray()
+            for chunk in response.iter_content(16384):
+                content.extend(chunk)
+                if len(content) > 1024 * 1024:
+                    raise ValueError('Feed exceeds 1 MB source limit')
+            feed = feedparser.parse(bytes(content))
         if not feed.version and not feed.entries:
             raise ValueError('unrecognized feed')
         for entry in feed.entries[:MAX_ITEMS_PER_FEED]:
@@ -39,6 +50,9 @@ def fetch_feed_items(job, ts):
                    'category': section, 'region': 'in', 'publishedAtSource': 'feed_published',
                    'timestampConfidence': 'high'}
             item = normalize_basic_story(raw, source, source_group, allow_fetch_time_fallback=False)
+            item['id'] = section_story_id(item)
+            if not canonical_news_url(item.get('url')):
+                continue
             item['discoveredAt'] = ts
             updated = entry.get('updated_parsed')
             if updated:
@@ -52,6 +66,30 @@ def fetch_feed_items(job, ts):
     except Exception as exc:
         print(f'  [warn] {source_group} ({section}): {type(exc).__name__}')
         return False, []
+
+
+def recover_published_reports(failed_groups, ts, sections, insight):
+    # Reuse already-acquired producer snapshots. They add current evidence,
+    # never convert a failed direct RSS lane into a successful live scan.
+    if not failed_groups:
+        return []
+    candidates = [row for rows in sections.get('sections', {}).values()
+                  if isinstance(rows, list) for row in rows]
+    candidates.extend(insight.get('stories', []))
+    recovered = {}
+    for row in candidates:
+        if not isinstance(row, dict) or row.get('sourceGroup') not in failed_groups:
+            continue
+        url = canonical_news_url(row.get('url') or row.get('link'))
+        if not url or urlsplit(url).hostname == 'news.google.com':
+            continue
+        if not eligible_publication(row, ts) or not row.get('title') or is_suppressed(row, 'any'):
+            continue
+        item = dict(row, url=url, sourceOrigin=source_origin(row), acquisitionDelivery='published_snapshot_recovery')
+        item['id'] = section_story_id(item)
+        if url not in recovered or item['publishedAt'] > recovered[url]['publishedAt']:
+            recovered[url] = item
+    return list(recovered.values())
 
 
 def collect_stories(ts):
@@ -68,13 +106,17 @@ def collect_stories(ts):
             if sid and (sid not in by_id or item['publishedAt'] > by_id[sid]['publishedAt']):
                 by_id[sid] = item
     successful = sum(ok for ok, _ in results)
+    failed_groups = {job[2] for job, (ok, _) in zip(jobs, results) if not ok}
+    recovered = recover_published_reports(failed_groups, ts, read_json('public/newsdata/sections_latest.json', {}), read_json('public/newsdata/insight_latest.json', {}))
+    for item in recovered:
+        by_id.setdefault(item['id'], item)
     return list(by_id.values()), successful, len(jobs)
 
 
 def build_snapshot(existing, stories, successful, expected, ts):
     complete = expected > 0 and successful == expected
     status = 'success' if complete else 'partial' if successful else 'failed'
-    current = build_breaking_items(stories, ts) if successful else []
+    current = build_breaking_items(stories, ts)
     # A repeated observation is not a new discovery. Keep first observed time
     # stable for retained article identities instead of refreshing it each scan.
     previous = {item.get('id'): item for item in existing.get('breaking', []) if item.get('id')}
@@ -98,7 +140,8 @@ def build_snapshot(existing, stories, successful, expected, ts):
             'scan': {'attemptedAt': ts,
                      'lastSuccessfulAt': ts if successful else existing.get('scan', {}).get('lastSuccessfulAt', existing.get('fetchedAt', 0)),
                      'lastCompleteAt': ts if complete else existing.get('scan', {}).get('lastCompleteAt', 0),
-                     'status': status, 'successfulFeeds': successful, 'expectedFeeds': expected}}
+                     'status': status, 'successfulFeeds': successful, 'expectedFeeds': expected,
+                     'recoveredReports': sum(row.get('acquisitionDelivery') == 'published_snapshot_recovery' for row in stories)}}
 
 
 def main():
