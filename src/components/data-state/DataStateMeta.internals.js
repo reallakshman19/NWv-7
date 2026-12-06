@@ -21,17 +21,24 @@ export function formatTimestamp(value) {
 }
 
 export function getWarningCount(envelope) {
-  return [
-    ...asArray(envelope?.validation?.warnings),
-    ...asArray(envelope?.slo?.warnings),
-  ].length;
+  return getWarningMessages(envelope).length;
 }
 
 export function getWarningMessages(envelope) {
-  return [
+  const entries = [
     ...asArray(envelope?.validation?.warnings),
     ...asArray(envelope?.slo?.warnings),
   ];
+  const seen = new Set();
+  return entries.filter(entry => {
+    if (!entry || entry.severity === 'info') return false;
+    const key = typeof entry === 'object'
+      ? JSON.stringify(Object.keys(entry).sort().map(k => [k, entry[k]]))
+      : String(entry);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 export const __dataStateMetaInternalsForTest = {

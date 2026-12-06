@@ -34,8 +34,16 @@ async function check(page, label, expectedText, trace) {
     await page.reload({ waitUntil: 'domcontentloaded' });
   }
   try {
-    await page.getByText(expectedText, { exact: false }).first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
+    if (label === 'cf-success') {
+      await page.getByTestId('data-source-badge').filter({ hasText: 'snapshot' }).first()
+        .waitFor({ state: 'visible', timeout: 30_000 });
+      if (await page.getByText('Cloudflare authority active', { exact: false }).count()) {
+        throw new Error('Routine authority label still visible');
+      }
+    } else {
+      await page.getByText(expectedText, { exact: false }).first()
+        .waitFor({ state: 'visible', timeout: 30_000 });
+    }
   } catch (error) {
     await page.screenshot({ path: 'artifacts/a06/sections-' + label + '-failure.png', fullPage: true });
     console.error('A06-R3 authority phase failed', {
@@ -98,7 +106,7 @@ try {
   await mkdir('artifacts/a06', { recursive: true });
   const results = [];
   for (const [key, expected] of [
-    ['cf-success', 'Cloudflare authority active'],
+    ['cf-success', 'snapshot'],
     ['both-empty', 'Sections authorities unavailable'],
     ['cf-invalid', 'showing GitHub'],
     ['cf-future', 'showing GitHub'],

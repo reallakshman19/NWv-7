@@ -1,9 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
+import { getWarningCount, getWarningMessages } from './DataStateMeta.internals.js';
+import { normalizeScore } from './DataSloBadge.internals.js';
 
 const read = path => fs.readFileSync(path, 'utf8');
 
 describe('data-state components', () => {
+  it('counts unique actionable warnings and excludes informational entries', () => {
+    const envelope = { validation: { warnings: ['a', { section: 'world', reason: 'single_source', severity: 'info' }, { section: 'india', reason: 'stale', severity: 'warn' }] }, slo: { warnings: ['a', 'b', { reason: 'stale', severity: 'warn', section: 'india' }] } };
+    expect(getWarningCount(envelope)).toBe(3);
+    expect(getWarningMessages(envelope)).toHaveLength(3);
+  });
+
+  it('does not present a missing quality score as zero', () => {
+    expect(normalizeScore(null)).toBeNull();
+    expect(normalizeScore(0)).toBe(0);
+  });
+
   it('exports all data-state primitives from barrel file', () => {
     const src = read('src/components/data-state/index.js');
 

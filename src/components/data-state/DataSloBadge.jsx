@@ -1,7 +1,7 @@
 import React from 'react';
 import { getSloLabel, getSloTone, normalizeScore } from './DataSloBadge.internals.js';
 
-export default function DataSloBadge({ slo, labelPrefix = 'SLO' }) {
+export default function DataSloBadge({ slo, labelPrefix = 'SLO', scope }) {
   const score = normalizeScore(slo?.score);
   const tone = getSloTone(score, slo?.passed);
   const label = getSloLabel(score, slo?.passed);
@@ -27,7 +27,7 @@ export default function DataSloBadge({ slo, labelPrefix = 'SLO' }) {
       <span aria-hidden="true">
         {tone === 'positive' ? '●' : tone === 'warning' ? '▲' : tone === 'danger' ? '■' : '○'}
       </span>
-      {label}
+      {scope ? `${scope} ${label}` : label}
     </span>
   );
 }
