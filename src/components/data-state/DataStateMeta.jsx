@@ -8,6 +8,7 @@ export default function DataStateMeta({
   envelope,
   showHash = false,
   showWarnings = true,
+  scopeLabel = '',
 }) {
   const [warnOpen, setWarnOpen] = useState(false);
   const warnRef = useRef(null);
@@ -25,7 +26,10 @@ export default function DataStateMeta({
 
   if (!envelope) return null;
 
-  const fetchedAtLabel = formatTimestamp(envelope.fetchedAt);
+  const fetchedAtLabel = formatTimestamp(scopeLabel && envelope.source === 'snapshot'
+    ? envelope.data?.authority?.fetchedAt
+    : envelope.fetchedAt);
+  const historical = Boolean(scopeLabel && envelope.freshness !== 'fresh');
   const warningCount = getWarningCount(envelope);
 
   return (
@@ -40,10 +44,11 @@ export default function DataStateMeta({
         margin: '8px 0',
       }}
     >
+      {scopeLabel && <span className="data-state-meta__scope" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{scopeLabel} status:</span>}
       <DataFreshnessBadge freshness={envelope.freshness} />
       <DataSourceBadge source={envelope.source} fallbackUsed={envelope.fallbackUsed} />
 
-      {envelope.slo && <DataSloBadge slo={envelope.slo} />}
+      {envelope.slo && <DataSloBadge slo={envelope.slo} historical={historical} />}
 
       {showWarnings && warningCount > 0 && (
         <span ref={warnRef} style={{ position: 'relative', display: 'inline-flex' }}>
@@ -51,6 +56,7 @@ export default function DataStateMeta({
             type="button"
             className="data-state-badge data-state-badge--warning"
             onClick={() => setWarnOpen(v => !v)}
+            aria-expanded={warnOpen}
             title={`${warningCount} warning(s) — click to view`}
             style={{
               display: 'inline-flex',
@@ -111,7 +117,7 @@ export default function DataStateMeta({
             fontSize: '0.72rem',
           }}
         >
-          Updated {fetchedAtLabel}
+          {scopeLabel && envelope.source === 'snapshot' ? 'Snapshot' : 'Updated'} {fetchedAtLabel}
         </span>
       )}
 

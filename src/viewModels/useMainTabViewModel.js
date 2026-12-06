@@ -18,6 +18,7 @@ import {
 } from '../services/travelNewsIngestion.js';
 import { auditMainTabQuality } from '../services/pageAuditGrading.js';
 import { buildSectionHealthSummaries } from '../services/sectionHealthSummary.js';
+import { getMainNewsStatus } from './mainNewsStatus.js';
 
 const MIN_CUSTOM_TOP_STORIES = 10;
 const MAX_VIEW_COUNT_FOR_CUSTOM_TOP_STORIES = 3;
@@ -198,8 +199,9 @@ function makeMainBoundaryEnvelope({
   breakingNews,
   isLoading,
   error,
+  nowMs = Date.now(),
 }) {
-  const hasNews = Object.keys(asRecord(newsData)).length > 0;
+  const hasNews = Object.values(asRecord(newsData)).some(items => asArray(items).length > 0);
   const hasWeather = Boolean(weatherData && Object.keys(asRecord(weatherData)).length > 0);
   const hasBreaking = asArray(breakingNews).length > 0;
   const hasRenderableMain = hasNews || hasWeather || hasBreaking;
@@ -210,7 +212,8 @@ function makeMainBoundaryEnvelope({
     return {
       ...envelope,
       ok: Boolean(envelope.ok !== false && hasRenderableMain),
-      freshness: hasRenderableMain ? (envelope.freshness || 'fresh') : 'empty',
+      ...getMainNewsStatus(envelope, nowMs),
+      ...(!hasRenderableMain ? { freshness: 'empty' } : {}),
       error: hasRenderableMain ? (envelope.error || null) : (envelope.error || error || null),
       data: {
         ...(envelope.data || {}),
@@ -369,6 +372,17 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
 
   const lastSegmentId = useRef(currentSegment?.id);
   const [notifPermission, setNotifPermission] = useState(getBrowserNotificationPermission);
+  // Recheck the producer timestamp even when the page remains open without a fetch.
+  const [statusClock, setStatusClock] = useState(Date.now);
+  useEffect(() => {
+    const tick = () => setStatusClock(Date.now());
+    const timer = setInterval(tick, 60_000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, []);
   const [travelNewsPayload, setTravelNewsPayload] = useState(null);
   const [onThisDay, setOnThisDay] = useState(null);
   // Persists last non-null topline so it survives data refreshes
@@ -656,7 +670,9 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
     breakingNews: projectedBreakingNews,
     isLoading,
     error,
+    nowMs: Math.max(statusClock, Date.now()),
   }), [
+    statusClock,
     datasetEnvelope,
     projectedNewsData,
     projectedWeatherData,

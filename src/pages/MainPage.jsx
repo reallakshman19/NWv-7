@@ -184,7 +184,8 @@ const MainPage = () => {
                     loading={isLoading}
                     error={error}
                     onRetry={refreshPage}
-                    label="Main"
+                    label="News"
+                    metaScope="News"
                     emptyTitle="No updates available"
                     emptyMessage="Main feed is empty. Try refreshing or checking source health."
                     errorTitle="Main feed unavailable"

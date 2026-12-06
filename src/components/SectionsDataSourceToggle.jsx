@@ -40,10 +40,13 @@ export default function SectionsDataSourceToggle() {
   const cloudflareSelected = source === SECTIONS_DATA_SOURCES.CLOUDFLARE_PREVIEW;
 
   if (!overrideEnabled) {
+    // Routine source selection is operator information, not a production banner.
+    // Keep genuine outages visible; failover is reported by the news status.
+    if (runtimeStatus?.effective !== 'unavailable' && !runtimeStatus?.failed) return null;
     return (
       <section className="sections-source-control" aria-label="Sections data authority">
         <div className="sections-source-control__label">
-          <span>Sections authority</span>
+          <span>News source unavailable</span>
           <small aria-live="polite">{statusCopy(source, runtimeStatus, previewConfigured)}</small>
         </div>
       </section>
