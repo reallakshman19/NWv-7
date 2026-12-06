@@ -39,7 +39,11 @@ export function makeReceipt(raw) {
 }
 function getDispatch(){
   if(dispatch)return dispatch;
-  if(typeof window==='undefined'||typeof Worker==='undefined')return null;
+  if(typeof window==='undefined')return null;
+  if(typeof Worker==='undefined'){
+    if(!lastStatus?.workerUnsupported){lastStatus={...EMPTY_STATUS,workerUnsupported:true};notify(statusListeners);}
+    return null;
+  }
   dispatch=createDispatch({
     createWorker:()=>new Worker(new URL('./worker.js',import.meta.url),{type:'module'}),
     onStatus:s=>{lastStatus=s;notify(statusListeners);},

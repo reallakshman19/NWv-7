@@ -4,6 +4,7 @@ import {evaluateMarketClock} from './marketClock.js';
 const rank={critical:7,major:6,degraded:5,unknown:4,updating:3,healthy:2,inactive:1};
 const MAX_OPERATIONS=256;
 const acceptedModules=new Set(MODULE_IDS);
+const advisoryImpact=new Set(['model-coverage','civic-source-check','publisher-output','fx-reference','fx-cache-output','market-receipt-storage','topic-lookup','public-feed','refresh-lane','blacklist-write','removal-ledger-write','notice-ledger-write']);
 // Each producer scope and operation owns its own state. A cache read or
 // successful secondary widget cannot close an acquisition failure.
 export function operationKey(e){return [e.moduleId,e.operation,e.scopeId,e.providerId||'-'].join('|');}
@@ -42,9 +43,14 @@ export function getProjection(states,now=Date.now()){
   }
   // Provider failures can degrade a usable aggregate, not make it critical.
   for(const item of operations){
-    if(!['model-coverage','civic-source-check','publisher-output','fx-reference','fx-cache-output','market-receipt-storage','topic-lookup','blacklist-write','removal-ledger-write','notice-ledger-write'].includes(item.operation))continue;
+    if(!advisoryImpact.has(item.operation))continue;
     const base=modules[item.moduleId];
-    if(base&&['critical','major','degraded'].includes(item.severity)&&rank[base.severity]<rank.degraded)modules[item.moduleId]={...base,severity:'degraded',condition:item.condition};
+    const fault=['critical','major','degraded'].includes(item.severity);
+    if(fault&&(!base||rank[base.severity]<rank.degraded)){
+      // Observed advisory failure must be visible even before the aggregate
+      // result exists. Advisory success alone never proves module health.
+      modules[item.moduleId]={...item,severity:'degraded',activity:!!(base?.activity||item.activity),aggregateObserved:!!base,advisoryImpact:true};
+    }else if(base&&item.activity&&!base.activity)modules[item.moduleId]={...base,activity:true};
   }
   const pages=Object.fromEntries(Object.keys(PAGE_DEPENDENCIES).map(page=>{
     const resolved=resolvePageHealth(page,modules),render=operations.find(row=>row.operation==='route-render'&&row.scopeId===page);
@@ -53,6 +59,6 @@ export function getProjection(states,now=Date.now()){
     return [page,{...resolved,dependencies:[...resolved.dependencies,render],issues,activity:resolved.activity||render.activity,...(rank[render.severity]>rank[resolved.severity]?{severity:render.severity,condition:render.condition}:{})}];
   }));
   const routeFaults=operations.filter(row=>row.operation==='route-render'&&['critical','major','degraded'].includes(row.severity));
-  if(routeFaults.length){const top=routeFaults.reduce((a,b)=>rank[b.severity]>rank[a.severity]?b:a);modules.application={...top};}
+  if(routeFaults.length){const top=routeFaults.reduce((a,b)=>rank[b.severity]>rank[a.severity]?b:a);const base=modules.application;if(!base||rank[top.severity]>rank[base.severity])modules.application={...top,activity:!!(base?.activity||top.activity)};}
   return {evaluatedAt:now,modules,pages,operations};
 }

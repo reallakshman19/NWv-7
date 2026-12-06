@@ -13,7 +13,7 @@ export function selectHealthView(projection,page,capture='summary'){
  const distinct=new Set((p.issues||[]).map(row=>row.incident?.id||row.key||row.moduleId));
  return {severity:p.severity,condition:p.condition,activity:!!p.activity,count:distinct.size};
 }
-export function healthSignature(projection,page,capture){const x=selectHealthView(projection,page,capture);return [x.severity,x.condition||'',x.activity?'1':'0',x.count].join('|');}
+export function healthSignature(projection,page,capture,status){const x=selectHealthView(projection,page,capture);const parts=[x.severity,x.condition||'',x.activity?'1':'0',x.count];if(status){const worker=observabilityHealth(status,projection);parts.push(faults.has(worker.severity)?worker.condition:'');}return parts.join('|');}
 export function applicationHealth(projection){
  const modules=Object.values(projection?.modules||{}).filter(x=>x.moduleId!=='diagnostics');
  if(!modules.length)return {severity:'unknown',condition:'FEED-14',activity:false,count:0};
@@ -21,9 +21,10 @@ export function applicationHealth(projection){
  return {...top,activity:modules.some(x=>x.activity),count:new Set(modules.filter(x=>faults.has(x.severity)).map(x=>x.incident?.id||x.key||x.moduleId)).size};
 }
 export function observabilityHealth(status,projection){
- if(projection?.projectionOverflow>0)return {severity:'degraded',condition:'OBS-08'};
+ if(status?.workerUnsupported)return {severity:'degraded',condition:'OBS-02'};
  if(status?.failures>0)return {severity:'degraded',condition:'OBS-02'};
  if(status?.persistenceAvailable===false)return {severity:'degraded',condition:'OBS-03'};
+ if(projection?.projectionOverflow>0)return {severity:'degraded',condition:'OBS-08'};
  if(status?.dropped>0||status?.totalDropped>0||status?.unpersisted>0)return {severity:'degraded',condition:'OBS-05'};
  if(!status?.workerAvailable||!projection)return {severity:'unknown',condition:'FEED-14'};
  return {severity:status.persistenceAvailable===true?'healthy':'unknown',condition:status.persistenceAvailable===true?'OBS-12':'FEED-14'};

@@ -1,10 +1,11 @@
 import React,{lazy,Suspense,useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {useLocation} from 'react-router-dom';
-import {captureMode,getHealthProjection,subscribeHealthProjection} from '../../data/observability/runtime.js';
+import {captureMode,getHealthProjection,subscribeHealthProjection,getDispatchSnapshot,subscribeDispatchStatus} from '../../data/observability/runtime.js';
 import {conditionLabel,healthSignature,routeHealthId} from '../../data/observability/healthView.js';
 import HealthGlyph from './HealthGlyph.jsx';
 import './observability.css';
 const Inspector=lazy(()=>import('./HealthInspector.jsx'));
+function subscribeHealthIndicator(listener){const a=subscribeHealthProjection(listener),b=subscribeDispatchStatus(listener);return()=>{a();b();};}
 class InspectorBoundary extends React.Component{
  state={failed:false};
  static getDerivedStateFromError(){return {failed:true};}
@@ -12,9 +13,9 @@ class InspectorBoundary extends React.Component{
 }
 export default function HealthControl(){
  const {pathname,key:locationKey}=useLocation(),page=routeHealthId(pathname);
- const snapshot=useCallback(()=>healthSignature(getHealthProjection(),page,captureMode()),[page]);
- const signature=useSyncExternalStore(subscribeHealthProjection,snapshot,snapshot);
- const [severity,code,activity,count]=signature.split('|');
+ const snapshot=useCallback(()=>healthSignature(getHealthProjection(),page,captureMode(),getDispatchSnapshot()),[page]);
+ const signature=useSyncExternalStore(subscribeHealthIndicator,snapshot,snapshot);
+ const [severity,code,activity,count,workerWarning]=signature.split('|');
  const [openedPath,setOpenedPath]=useState(null),dialog=useRef(null),trigger=useRef(null);
  const open=openedPath===locationKey;
  const close=()=>setOpenedPath(null);
@@ -25,10 +26,10 @@ export default function HealthControl(){
   else node?.setAttribute('open','');
   return()=>{if(node?.open&&node.close)node.close();button?.focus();};
  },[open]);
- const label='Developer health: '+severity+' — '+conditionLabel(code)+(Number(count)?' · '+count+' affected dependencies':'');
+ const label='Developer health: '+severity+' — '+conditionLabel(code)+(Number(count)?' · '+count+' affected dependencies':'')+(workerWarning?' · Diagnostics warning: '+conditionLabel(workerWarning):'');
  return <>
   <button ref={trigger} type="button" className="obs-health-control" data-testid="unified-health-control" aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpenedPath(locationKey)}>
-   <HealthGlyph severity={severity} activity={activity==='1'} overdue={['FRESH-03','FRESH-04','FRESH-05'].includes(code)}/>
+   <HealthGlyph severity={severity} diagnosticsWarning={!!workerWarning} activity={activity==='1'} overdue={['FRESH-03','FRESH-04','FRESH-05'].includes(code)}/>
   </button>
   {open&&<dialog ref={dialog} className="obs-dialog" aria-labelledby="obs-dialog-title" onCancel={e=>{e.preventDefault();close();}} onClose={()=>close()}>
    <header className="obs-dialog-header"><h2 id="obs-dialog-title">Developer health</h2><button type="button" onClick={()=>close()} autoFocus aria-label="Close developer health">Close</button></header>
