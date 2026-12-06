@@ -1,3 +1,4 @@
+import { useHealthChecks, check } from '../components/PageHealth.jsx';
 import React from 'react';
 import Header from '../components/Header';
 import NewsSection from '../components/NewsSection';
@@ -50,6 +51,7 @@ function TechSocialPage() {
     } = useTechSocialPageViewModel();
 
     const error = vmError || null;
+    useHealthChecks('buzz-projection',[check('provenance','Visible-content provenance','unknown','Mixed cache/context/dataset projection; source age not independently established')]);
 
     return (
         <div className="page-container">

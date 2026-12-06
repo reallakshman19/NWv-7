@@ -1,3 +1,4 @@
+import { PageHealthIcon, useHealthChecks, check } from '../components/PageHealth.jsx';
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { FollowingStories, TopicLookup } from '../components/FollowingStories.jsx';
@@ -8,12 +9,13 @@ import './FollowingPage.css';
 export default function TopicDetail() {
     const { topicId } = useParams();
     const { topic, articles, newsLoading, status, isRead, onRead, onLookup } = useTopicDetailViewModel(topicId);
+    useHealthChecks('topic',[check('lookup','Topic lookup',newsLoading?'updating':status?.status==='failed'?'fault':'unknown',status?.status || 'Not checked'),check('items','Visible matches','neutral',String(articles.length))]);
     return (
         <main className="following-page following-page--pro">
             <div className="following-page__hero">
                 <div>
                     <Link to="/following">← Following</Link>
-                    <h1>{topic?.name || 'Topic not found'}</h1>
+                    <h1>{topic?.name || 'Topic not found'} <PageHealthIcon /></h1>
                     {topic && <p>Last {followingWindowLabel(topic.options?.timeRange)} · Your news and any broader search you request.</p>}
                 </div>
             </div>

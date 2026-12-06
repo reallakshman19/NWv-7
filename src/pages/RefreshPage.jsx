@@ -1,3 +1,4 @@
+import { useHealthChecks, check } from '../components/PageHealth.jsx';
 import React from 'react';
 import Header from '../components/Header';
 import Toggle from '../components/Toggle';
@@ -39,6 +40,7 @@ function RefreshPage() {
         toggleAll,
         refreshSelectedSections,
     } = useRefreshPageViewModel();
+    useHealthChecks('refresh',[check('refresh','Refresh',lastError?'degraded':loading?'updating':lastRefresh?'neutral':'unknown'),...Object.entries(sectionResults || {}).map(([id,value])=>{const state=typeof value==='string'?value:value?.state;return check(id,id,['updated','unchanged'].includes(state)?'healthy':state==='retained'?'degraded':state==='unavailable'?'fault':'unknown',state);})]);
 
     return (
         <div className="page-container">

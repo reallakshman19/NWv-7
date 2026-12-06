@@ -1,3 +1,4 @@
+import { useHealthChecks, useHealthAction, useManagedHealth, check } from '../components/PageHealth.jsx';
 import React, { useState } from 'react';
 import Header from '../components/Header';
 import { useLongPress } from '../hooks/useLongPress';
@@ -581,7 +582,10 @@ function MyPlannerPage() {
         downloadPlannerRecovery,
     } = useMyPlannerPageViewModel();
 
-    const plannerHeaderActions = (
+    const managedHealth = useManagedHealth();
+    useHealthChecks('planner',[check('storage','Storage and persistence',plannerRecoveryError?'degraded':'unknown',plannerRecoveryError?'Recovery error':'No independent round-trip check'),check('saved','Saved items','neutral',String(plannerEvidence?.totalItems ?? 0)),check('export','Calendar and file export','unknown','Not independently tested in this session')]);
+    useHealthAction('planner-detail','Open planner readiness and interaction details',()=>setShowDiagnostics(true));
+    const plannerHeaderActions = !managedHealth && (
         <button
             type="button"
             className="planner-diagnostics-trigger"

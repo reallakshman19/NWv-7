@@ -1,3 +1,4 @@
+import { PageHealthPreference, useHealthChecks, check } from '../components/PageHealth.jsx';
 import React, { useState, useEffect } from 'react';
 import Header from '../components/Header';
 import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
@@ -34,6 +35,7 @@ function BuzzRankingContent({ children }) {
 function SettingsPage() {
     const shellRuntimeProps = useShellRuntimeProps();
     const { settings, settingsError, updateSettings, reloadSettings, isStaticHost, getBackupData, previewImport, applyImport } = useSettingsPageViewModel();
+    useHealthChecks('settings',[check('persistence','Settings persistence',settingsError?'degraded':'unknown',settingsError?'Settings write error':'No independent write check')]);
     const {
         displayPreferencesProps,
         travelLocationSettingsProps,
@@ -482,6 +484,7 @@ function SettingsPage() {
                             <SettingItem label="Enable News Cache" subLabel="Faster loads, 5min TTL">
                                 <Toggle checked={settings.enableCache !== false} onChange={(val) => updateSettings({ ...settings, enableCache: val })} />
                             </SettingItem>
+                            <SettingItem label="Developer diagnostics"><PageHealthPreference /></SettingItem>
                             <SettingItem label="Debug Logs">
                                 <Toggle checked={settings.debugLogs === true} onChange={(val) => updateSettings({ ...settings, debugLogs: val })} />
                             </SettingItem>

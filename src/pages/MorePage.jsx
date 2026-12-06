@@ -1,3 +1,4 @@
+import { useHealthChecks, check } from '../components/PageHealth.jsx';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Header from '../components/Header';
@@ -6,6 +7,7 @@ import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
 
 function MorePage() {
     const shellRuntimeProps = useShellRuntimeProps();
+    useHealthChecks('navigation',[check('navigation','Navigation only','neutral','No content quality score')]);
     return (
         <div className="page-container">
             <Header title="More" showBack backTo="/" shellRuntimeProps={shellRuntimeProps} />

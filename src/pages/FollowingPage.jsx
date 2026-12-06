@@ -1,3 +1,4 @@
+import { PageHealthIcon, useHealthChecks, check } from '../components/PageHealth.jsx';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import DataStateBoundary from '../components/DataStateBoundary.jsx';
@@ -9,6 +10,7 @@ import './FollowingPage.css';
 
 export default function FollowingPage() {
     const vm = useFollowingTabViewModel();
+    useHealthChecks('topics',[check('lookup','Topic acquisition',vm.newsError?'degraded':vm.newsLoading?'updating':'unknown',vm.lastCheckedAt?'Last check recorded':'No check recorded'),check('subscriptions','Subscriptions','neutral',String(vm.followedTopics.length))]);
     const [selected, setSelected] = useState(null);
     const [unreadOnly, setUnreadOnly] = useState(false);
     const active = vm.followedTopics.find(topic => topic.id === selected);
@@ -20,7 +22,7 @@ export default function FollowingPage() {
             <header className="following-page__hero">
                 <div>
                     <div className="following-page__eyebrow">Personal topic desk</div>
-                    <h1>Following</h1>
+                    <h1>Following <PageHealthIcon /></h1>
                     <p>Updates keep arriving for your topics while NWv-7 is open, anywhere in the app.</p>
                     {vm.lastCheckedAt > 0 && <small>Last source check: <time dateTime={new Date(vm.lastCheckedAt).toISOString()}>
                         {new Date(vm.lastCheckedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
