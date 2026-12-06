@@ -13,7 +13,11 @@ concurrency:
 jobs:
   comparison:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        viewport: [1366, 390]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,14 +50,15 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
       - name: Real IndexedDB recovery and migration browser test
+        if: matrix.viewport == 1366
         working-directory: candidate
         run: node scripts/test_observability_browser.mjs
       - name: Measure compiled applications
         working-directory: candidate
-        run: node scripts/benchmark_observability_browser.mjs ../baseline
+        run: node scripts/benchmark_observability_browser.mjs ../baseline ${{ matrix.viewport }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: observability-performance-comparison
+          name: observability-performance-comparison-${{ matrix.viewport }}
           path: candidate/artifacts/observability/
           if-no-files-found: warn
