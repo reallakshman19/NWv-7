@@ -36,7 +36,7 @@ let globalFullUntil=null;
 // Explicit benchmark builds only; normal deployment always starts in summary.
 if(import.meta.env?.MODE==='observability-benchmark'){
  const configured=import.meta.env?.VITE_OBSERVABILITY_BENCH_CAPTURE;
- if(['off','summary','full'].includes(configured)){mode=configured;globalFullUntil=configured==='full'?Date.now()+FULL_TRACE_MS:null;}
+ if(['off','summary','detailed','full'].includes(configured)){mode=configured;globalFullUntil=configured==='full'?Date.now()+FULL_TRACE_MS:null;}
 }
 export function captureMode(moduleId){
  if(mode==='off')return 'off';
@@ -58,7 +58,10 @@ function getDispatch(){
   }
   dispatch=createDispatch({
     createWorker:()=>new Worker(new URL('./worker.js',import.meta.url),{type:'module'}),
-    onStatus:s=>{lastStatus=s;notify(statusListeners);},
+    onStatus:s=>{
+      if(lastStatus&&Object.keys(s).length===Object.keys(lastStatus).length&&Object.keys(s).every(key=>Object.is(s[key],lastStatus[key])))return;
+      lastStatus=s;notify(statusListeners);
+    },
     onProjection:value=>{if(value&&(value.captureRevision||0)<captureRevision)return;projection=value;notify(projectionListeners);},
     gapFactory:({count,firstSequence,lastSequence})=>makeReceipt({moduleId:'diagnostics',operation:'journal-delivery',stage:'diagnostics',
       outcome:'partial',reasonCodes:['OBS-04','OBS-05'],metrics:{droppedCount:count,firstDroppedSequence:firstSequence,lastDroppedSequence:lastSequence}}),

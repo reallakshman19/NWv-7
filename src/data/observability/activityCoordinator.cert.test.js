@@ -1,6 +1,6 @@
 import {describe,it,expect,vi} from 'vitest';
 import {createActivityCoordinator} from './activityCoordinator.js';
-import {planWorkerTask,enqueueJournal} from './workerScheduler.js';
+import {planWorkerTask,enqueueJournal,projectionDelay} from './workerScheduler.js';
 describe('idle-first production workload coordination',()=>{
  it('protects startup and heavy work; network wait alone is not heavy',()=>{
    let now=0;const c=createActivityCoordinator({clock:()=>now});
@@ -36,4 +36,11 @@ describe('idle-first production workload coordination',()=>{
    c.interaction();expect(c.snapshot().mode).toBe('busy');c.setHidden(true);expect(c.snapshot().hidden).toBe(true);
    now+=1200;expect(c.snapshot().mode).toBe('idle');unsub();c.close();
  });
+});
+
+it('bounds urgent projection bursts while keeping normal updates coalesced',()=>{
+ expect(projectionDelay(1000,900,true)).toBe(150);
+ expect(projectionDelay(1000,900,false)).toBe(1900);
+ expect(projectionDelay(1200,900,true)).toBe(0);
+ expect(projectionDelay(3000,900,false)).toBe(0);
 });

@@ -8,6 +8,9 @@ on:
       - 'scripts/test_breaking_browser.mjs'
       - 'src/components/BreakingNews.jsx'
       - 'src/adapters/breakingSnapshotFetcher.js'
+      - 'src/data/observability/**'
+      - 'src/viewModels/useMainTabViewModel.js'
+      - 'src/viewModels/useNewspaperPageViewModel.js'
 permissions:
   contents: read
 concurrency:
@@ -17,6 +20,10 @@ jobs:
   comparison:
     runs-on: windows-latest
     timeout-minutes: 40
+    env:
+      TEMP: ${{ runner.temp }}
+      TMP: ${{ runner.temp }}
+      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}\playwright-browsers
     strategy:
       fail-fast: false
       matrix:
@@ -48,7 +55,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npx playwright install chromium
-          foreach ($mode in @('off','summary','full')) {
+          foreach ($mode in @('off','summary','detailed','full')) {
             $env:VITE_OBSERVABILITY_BENCH_CAPTURE = $mode
             npm run build -- --mode observability-benchmark --base / --outDir "dist-obs-$mode"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

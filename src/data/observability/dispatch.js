@@ -133,10 +133,13 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    queue.push(event);arm(isUrgent(event)||queue.length>=BATCH?0:DELAY);
  }
  function setWorkload(value){
-   if(!value)return;workload=value;
-   // Coalesced coordinator updates only, not every raw input event.
+   if(!value)return;
+   // The worker scheduler consumes mode/visibility, not lease counts.
+   const schedulingChanged=value.mode!==workload.mode||!!value.hidden!==!!workload.hidden;
+   workload=value;
+   if(!schedulingChanged)return;
    try{worker?.postMessage({type:'workload',workload});}catch{failure();}
-   if(value.mode==='idle')arm(0);
+   if(value.mode==='idle'&&!value.hidden)arm(0);
  }
  function resetProjection(reset){
    if(!reset.moduleId)projectionResets.clear();

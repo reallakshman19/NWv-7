@@ -52,3 +52,13 @@ describe('persistent delivery accounting',()=>{
  for(let i=1;i<=501;i++)d.submit({sequence:i});d.flush();w.onmessage({data:{type:'ack',batchId:1,pending:101}});w.onmessage({data:{type:'persist-result',sequences:[900],persisted:false,pending:100}});expect(d.status()).toMatchObject({dropped:1,totalDropped:1});d.close();
  });
 });
+
+it('does not wake worker for lease-count-only changes; sends actual scheduling changes',()=>{
+ const w={postMessage:vi.fn(),terminate:vi.fn()};const d=createDispatch({createWorker:()=>w});
+ d.setWorkload({mode:'busy',hidden:false,network:1});d.submit({sequence:1});d.flush();
+ d.setWorkload({mode:'busy',hidden:false,network:2});d.setWorkload({mode:'busy',hidden:false,network:3});
+ expect(w.postMessage).toHaveBeenCalledTimes(1);
+ d.setWorkload({mode:'busy',hidden:true,network:3});
+ expect(w.postMessage.mock.calls.at(-1)[0]).toMatchObject({type:'workload',workload:{hidden:true}});
+ d.close();
+});

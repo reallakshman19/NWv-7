@@ -1,7 +1,7 @@
 import {openJournal,appendSegment,pruneJournal,readHistoryPage,readIncidentCheckpointSnapshot} from './journal.js';
 import {applyReceipt,getProjection} from './projection.js';
 import {mergeHistoricalCheckpoint,historicalIncidents} from './continuity.js';
-import {enqueueJournal,planWorkerTask,WORKER_POLICY,isUrgent} from './workerScheduler.js';
+import {enqueueJournal,planWorkerTask,WORKER_POLICY,isUrgent,projectionDelay} from './workerScheduler.js';
 import {backfillHistoryIndex} from './historyIndex.js';
 import {pruneAggregates} from './historyAggregates.js';
 import {compactRetentionAnchors} from './retentionPrefix.js';
@@ -97,19 +97,23 @@ async function pump(){
    if(queue.length||(workload.mode==='idle'&&!workload.hidden))schedule(next.kind==='wait'?next.delay:workload.mode==='idle'&&!workload.hidden?0:50);
  }
 }
-let historyBusy=false,projectionTimer=null,lastProjectionAt=0,freshnessTimer=null;
+let historyBusy=false,projectionTimer=null,projectionDueAt=0,lastProjectionAt=0,freshnessTimer=null;
 function armFreshness(){
  if(freshnessTimer!==null)clearTimeout(freshnessTimer);
  if(!states.size||workload.hidden)return;
  freshnessTimer=setTimeout(()=>{freshnessTimer=null;publishProjection();armFreshness();},60000);
 }
-function publishProjection(urgent=false){
- const emit=()=>{projectionTimer=null;lastProjectionAt=clock();const at=measurements.time();send({type:'projection',projection:projection()});measurements.record('projection',at);};
- if(urgent){if(projectionTimer!==null)clearTimeout(projectionTimer);emit();return;}
- if(projectionTimer===null)projectionTimer=setTimeout(emit,Math.max(0,2000-(clock()-lastProjectionAt)));
+function publishProjection(urgent=false,force=false){
+ const emit=()=>{projectionTimer=null;projectionDueAt=0;lastProjectionAt=clock();const at=measurements.time();send({type:'projection',projection:projection()});measurements.record('projection',at);};
+ if(force){if(projectionTimer!==null)clearTimeout(projectionTimer);emit();return;}
+ const now=clock(),delay=projectionDelay(now,lastProjectionAt,urgent),due=now+delay;
+ if(projectionTimer!==null&&projectionDueAt<=due)return;
+ if(projectionTimer!==null)clearTimeout(projectionTimer);
+ projectionDueAt=due;
+ projectionTimer=setTimeout(emit,delay);
 }
 self.onmessage=({data})=>{
- if(data?.type==='workload'){const wasHidden=workload.hidden;workload=data.workload||workload;schedule();if(wasHidden!==workload.hidden){armFreshness();if(!workload.hidden)publishProjection(true);}return;}
+ if(data?.type==='workload'){const wasHidden=workload.hidden;workload=data.workload||workload;schedule();if(wasHidden!==workload.hidden){armFreshness();if(!workload.hidden)publishProjection(true,true);}return;}
  if(data?.type==='scope-roster'){
    workerRoster.update(data.roster,states);
    recent=recent.filter(event=>workerRoster.accepts(event));
@@ -120,11 +124,11 @@ self.onmessage=({data})=>{
      const id=data.reset.moduleId;
      for(const [key,row] of states)if(!id||row.moduleId===id)states.delete(key);
      recent=recent.filter(e=>captureBoundary.accepts(e));
-     publishProjection(true);
+     publishProjection(true,true);
    }
    return;
  }
- if(data?.type==='projection'){publishProjection(true);void refreshSharedCheckpoint();return;}
+ if(data?.type==='projection'){publishProjection(true,true);void refreshSharedCheckpoint();return;}
  if(data?.type==='history-request'){
    if(['metrics-start','metrics-read','metrics-stop'].includes(data.action)){
      const value=data.action==='metrics-start'?(measurements.start(),{started:true}):data.action==='metrics-stop'?measurements.stop():measurements.read();

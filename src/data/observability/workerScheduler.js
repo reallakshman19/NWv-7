@@ -29,3 +29,10 @@ export function enqueueJournal(queue,events,now,limit=WORKER_POLICY.queueLimit){
   }
   return dropped;
 }
+
+// Bound urgent projection bursts without delaying journal receipt acceptance.
+export const PROJECTION_INTERVAL_MS = 2000;
+export const URGENT_PROJECTION_INTERVAL_MS = 250;
+export function projectionDelay(now,lastSentAt,urgent=false) {
+  return Math.max(0,(urgent?URGENT_PROJECTION_INTERVAL_MS:PROJECTION_INTERVAL_MS)-(now-lastSentAt));
+}
