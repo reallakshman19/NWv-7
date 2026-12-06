@@ -1,0 +1,99 @@
+import React,{useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
+import {Link} from 'react-router-dom';
+import {captureMode,setCaptureMode,getHealthProjection,subscribeHealthProjection,getDispatchSnapshot,subscribeDispatchStatus,subscribeCaptureMode,refreshHealthProjection,flushReceipts} from '../../data/observability/runtime.js';
+import {applicationHealth,conditionLabel,observabilityHealth,selectHealthView} from '../../data/observability/healthView.js';
+import {MODULE_IDS} from '../../data/observability/policies.js';
+import {searchDiagnosticHistory,queryDiagnosticAggregates,exportDiagnosticArchive,verifyDiagnosticArchive} from '../../data/observability/historyClient.js';
+import HealthGlyph from './HealthGlyph.jsx';
+import './observability.css';
+const emptyFilters={dimension:'module',value:'main',from:'',to:''};
+const fmt=n=>Number.isFinite(n)?new Date(n).toLocaleString():'—';
+const json=value=>JSON.stringify(value,null,2);
+const errorText=e=>String(e?.message||'Diagnostic operation unavailable').slice(0,160);
+function HealthLine({label,value}){
+ return <div className="obs-status-line"><HealthGlyph severity={value.severity} activity={value.activity}/><strong>{label}: {value.severity}</strong><span>{conditionLabel(value.condition)}</span></div>;
+}
+function OperationRows({rows,onTrace,onIncident}){
+ return <div className="obs-table-wrap"><table><thead><tr><th>Module / operation</th><th>Scope / provider</th><th>Condition</th><th>Last observation</th><th>History</th></tr></thead><tbody>
+ {rows.map(row=><tr key={row.key||row.moduleId}><td>{row.moduleId}<br/>{row.operation||'No observation'}</td><td>{row.scopeId||'—'}<br/>{row.providerId||''}</td><td>{row.severity} · {conditionLabel(row.condition)}{row.activity?' · active':''}{row.overdue?' · overdue':''}<br/>{row.phase||''}</td><td>{fmt(row.lastAttemptAt)}<br/>Last success {fmt(row.lastSuccessAt)}</td><td>{row.incident?.id?<button type="button" onClick={()=>onIncident(row.incident.id)}>Incident</button>:null}{row.traceId?<button type="button" onClick={()=>onTrace(row.traceId)}>Trace</button>:null}</td></tr>)}
+ </tbody></table></div>;
+}
+export default function HealthInspector({page='data-health',embedded=false}){
+ const projection=useSyncExternalStore(subscribeHealthProjection,getHealthProjection,getHealthProjection);
+ const worker=useSyncExternalStore(subscribeDispatchStatus,getDispatchSnapshot,getDispatchSnapshot);
+ const [tab,setTab]=useState('current'),[scope,setScope]=useState('page'),[filters,setFilters]=useState(emptyFilters),[result,setResult]=useState(null),[selected,setSelected]=useState(null),[aggregates,setAggregates]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[archiveReport,setArchiveReport]=useState(null),[captureScope,setCaptureScope]=useState(''),[progress,setProgress]=useState(null);
+ const abort=useRef(null),active=useRef(false),serial=useRef(false);
+ useEffect(()=>{active.current=true;refreshHealthProjection();return()=>{active.current=false;abort.current?.abort();};},[]);
+ const captureSnapshot=useCallback(()=>captureMode(captureScope||undefined),[captureScope]);
+ const capture=useSyncExternalStore(subscribeCaptureMode,captureSnapshot,captureSnapshot);
+ async function run(action){
+  if(serial.current)return;serial.current=true;const controller=new AbortController();abort.current=controller;setBusy(true);setMessage('');setProgress(null);
+  try{await action(controller.signal);}catch(e){if(active.current)setMessage(controller.signal.aborted?'Cancelled':errorText(e));}
+  finally{serial.current=false;abort.current=null;if(active.current)setBusy(false);}
+ }
+ const pageHealth=selectHealthView(projection,page,captureMode());
+ const modules=projection?.pages?.[page]?.dependencies?.map(x=>x.moduleId)||[];
+ const operations=(projection?.operations||[]).filter(row=>scope==='all'||scope==='page'&&modules.includes(row.moduleId)||scope==='diagnostics'&&row.moduleId==='diagnostics');
+ function search(nextFilters=filters,before=null){return run(async()=>{
+  const from=nextFilters.from?new Date(nextFilters.from).getTime():undefined,to=nextFilters.to?new Date(nextFilters.to).getTime():undefined;
+  if(Number.isFinite(from)&&Number.isFinite(to)&&from>to)throw Error('Start must precede end');
+  const query={dimension:nextFilters.dimension||undefined,value:nextFilters.dimension?nextFilters.value.trim():undefined,from,to,before,limit:8};
+  const response=await searchDiagnosticHistory(query);if(active.current){setResult(response);setSelected(null);setMessage(response.rows.length?'':'No retained matching segments.');}
+ });}
+ function investigate(dimension,value){if(serial.current)return;const next={...emptyFilters,dimension,value};setFilters(next);setTab('history');void search(next);}
+ const onIncident=id=>investigate('incident',id),onTrace=id=>investigate('trace',id);
+ function exportArchive(){void run(async signal=>{
+  flushReceipts();const report=await exportDiagnosticArchive({signal,onProgress:p=>active.current&&setProgress(p)});
+  if(!active.current||signal.aborted)return;
+  const url=URL.createObjectURL(report.blob);
+  const a=document.createElement('a');a.href=url;a.download='nw7-diagnostic-journal-'+new Date().toISOString().slice(0,10)+'.jsonl';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  setArchiveReport(report.summary);setMessage('Retained journal exported. Buffered observations may not be included.');
+ });}
+ function verifyFile(file){if(!file)return;void run(async signal=>{const report=await verifyDiagnosticArchive(file,{signal,onProgress:p=>active.current&&setProgress(p)});if(active.current){setArchiveReport(report);setMessage('Archive checked without changing the live journal.');}});}
+ return <div className="obs-inspector">
+ <div className="obs-toolbar" role="group" aria-label="Diagnostic view">
+ {['current','history','trends','archive','capture'].map(id=><button key={id} type="button" aria-pressed={tab===id} disabled={busy} onClick={()=>{setTab(id);setMessage('');}}>{id[0].toUpperCase()+id.slice(1)}</button>)}
+ {!embedded&&<Link to="/data-health">Data Health</Link>}
+ </div>
+ {message&&<p role="status">{message}</p>}
+ {busy&&<div className="obs-status-line"><span role="status">Working on diagnostic history…</span><button type="button" onClick={()=>abort.current?.abort()}>Cancel</button></div>}
+ {tab==='current'&&<section>
+ <HealthLine label={'Page · '+page} value={pageHealth}/>
+ <HealthLine label="Observed application" value={applicationHealth(projection)}/>
+ <HealthLine label="Diagnostic worker" value={observabilityHealth(worker,projection)}/>
+ <p className="obs-muted">Application health is based on observed modules; unvisited or uninstrumented functions may be unknown. Worker history is separate from operational health.</p>
+ <p>Workload: {worker.workload||'not observed'} · Queued: {worker.queued||0} · Pending journal: {worker.workerPending||0} · Unpersisted: {worker.unpersisted||0} · Pending gap: {worker.dropped||0}</p>
+ <p>Incident continuity: {projection?.continuity?.state||'not observed'}</p>
+ <label>Operation scope<select value={scope} onChange={e=>setScope(e.target.value)}><option value="page">Current page</option><option value="all">All observed modules</option><option value="diagnostics">Diagnostics</option></select></label>
+ <button type="button" onClick={refreshHealthProjection}>Re-evaluate local health</button>
+ {operations.length?<OperationRows rows={operations} onTrace={onTrace} onIncident={onIncident}/>:<p>No operation receipts for this scope yet.</p>}
+ {!!projection?.historicalIncidents?.length&&<details><summary>Prior-session incidents ({projection.historicalIncidents.length})</summary>{projection.historicalIncidents.map(row=><p key={row.key}>{row.moduleId} · {row.operation} · {row.incident.state} · {fmt(row.lastObservedAt)} <button type="button" onClick={()=>onIncident(row.incident.id)}>Timeline</button></p>)}</details>}
+ </section>}
+ {tab==='history'&&<section><h3>Retained history</h3>
+ <form className="obs-inspector" onSubmit={e=>{e.preventDefault();void search();}}>
+ <label>Search by<select value={filters.dimension} onChange={e=>setFilters(f=>({...f,dimension:e.target.value,value:''}))}>{['','module','provider','trace','run','session','operation','condition','incident'].map(x=><option key={x} value={x}>{x||'All segments'}</option>)}</select></label>
+ {filters.dimension&&<label>Exact identifier<input required value={filters.value} maxLength={192} onChange={e=>setFilters(f=>({...f,value:e.target.value}))}/></label>}
+ <div className="obs-toolbar"><label>Committed from<input type="datetime-local" value={filters.from} onChange={e=>setFilters(f=>({...f,from:e.target.value}))}/></label><label>To<input type="datetime-local" value={filters.to} onChange={e=>setFilters(f=>({...f,to:e.target.value}))}/></label></div>
+ <button disabled={busy} type="submit">Search journal</button></form>
+ {result&&<><p className="obs-muted">Index: {result.indexComplete?'backfill complete':'backfill incomplete'} · time basis: segment commit{result.incidentIndexCoverage?' · incident links: post-upgrade only':''}</p>
+ <div className="obs-table-wrap"><table><thead><tr><th>Committed</th><th>Segment</th><th>Matched / total</th><th/></tr></thead><tbody>{result.rows.map(row=><tr key={row.segment.id}><td>{fmt(row.segment.createdAt)}</td><td>{row.segment.id}</td><td>{row.matchingEventIds?.length??'—'} / {row.segment.events.length}</td><td><button type="button" onClick={()=>setSelected(row)}>Inspect</button></td></tr>)}</tbody></table></div>
+ {result.next&&<button type="button" disabled={busy} onClick={()=>search(filters,result.next)}>Next page</button>}
+ {selected&&<details open><summary>Segment {selected.segment.ordinal} — matching events and context</summary><pre>{json({matchingEventIds:selected.matchingEventIds,transitions:selected.incidentTransitions,segment:selected.segment})}</pre></details>}</>}
+ </section>}
+ {tab==='trends'&&<section><h3>Committed observation counts</h3><p className="obs-muted">Post-upgrade data only. Counts are observations, not unique incidents or a quality score.</p><div className="obs-toolbar">{['hour','day'].map(period=><button key={period} type="button" disabled={busy} onClick={()=>run(async()=>{const data=await queryDiagnosticAggregates({period,limit:100});if(active.current)setAggregates(data);})}>{period==='hour'?'Hourly':'Daily'}</button>)}</div>
+ {aggregates&&<><p>{aggregates.truncated?'Results limited.':'Returned buckets'}: {aggregates.rows.length}</p><div className="obs-table-wrap"><table><thead><tr><th>Period</th><th>Module</th><th>Count</th><th>Failed</th><th>Partial</th><th>Unknown</th><th>Mean ms</th></tr></thead><tbody>{aggregates.rows.map(x=><tr key={x.id}><td>{fmt(x.bucketAt)}</td><td>{x.moduleId}</td><td>{x.count}</td><td>{x.failed}</td><td>{x.partial}</td><td>{x.unknown}</td><td>{x.timed?Math.round(x.durationMs/x.timed):'—'}</td></tr>)}</tbody></table></div></>}
+ </section>}
+ {tab==='archive'&&<section><h3>Local JSONL archive</h3><p>Export retained records and verify a local file. Verification is read-only; it does not restore or overwrite live history. A hash chain is not independent authentication.</p>
+ <button type="button" disabled={busy} onClick={exportArchive}>Export retained journal</button>
+ <label>Verify archive<input type="file" accept=".jsonl,.ndjson,application/x-ndjson" disabled={busy} onChange={e=>{verifyFile(e.target.files?.[0]);e.target.value='';}}/></label>
+ {progress&&<p role="status">{progress.bytes!=null?Math.round(progress.bytes/1024)+' KiB exported':progress.lines+' lines reviewed'}</p>}
+ {archiveReport&&<pre>{json(archiveReport)}</pre>}
+ <p className="obs-muted">Retention defaults: seven-day segments; 90-day aggregate/checkpoint history; journal payload target 50 MiB, hard limit 100 MiB. These are not total browser quota guarantees.</p>
+ </section>}
+ {tab==='capture'&&<section><h3>Diagnostic capture</h3><label>Scope<select value={captureScope} onChange={e=>setCaptureScope(e.target.value)}><option value="">Global</option>{MODULE_IDS.map(id=><option key={id}>{id}</option>)}</select></label>
+ <label>Capture level<select value={capture} onChange={e=>setCaptureMode(e.target.value,captureScope||null)}>{['off','summary','detailed','full'].map(id=><option key={id}>{id}</option>)}</select></label>
+ <p>Summary is the default. Detailed and Full Trace collect bounded decision rows. Full Trace expires after 30 minutes. Session-only settings; reload resets capture preferences. Turning capture off stops new capture, not existing history inspection.</p>
+ <p className="obs-muted">No Cloudflare diagnostic storage. No additional provider calls. Retention configuration and live-journal restoration are not yet exposed.</p>
+ </section>}
+ </div>;
+}
