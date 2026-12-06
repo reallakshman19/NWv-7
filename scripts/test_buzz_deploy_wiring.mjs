@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import test from 'node:test';
 
 // Regression: GitHub Actions GITHUB_TOKEN commits do not fire push workflows.
-// When the qualified Buzz producer finishes on main, Pages must rebuild from
+// When the qualified Buzz producer finishes on main, Netlify must rebuild from
 // the committed data rather than relying on a never-fired bot push event.
 const deployment = fs.readFileSync('.github/workflows/deploy.yml', 'utf8');
 const publisher = fs.readFileSync('.github/workflows/buzz_rolling_retention.yml', 'utf8');
@@ -13,8 +13,10 @@ function hasQualifiedBuzzDeployTrigger(yaml) {
   const workflowRun = yaml.match(/\n  workflow_run:\s*\n    workflows:([\s\S]*?)\n    types:/)?.[1] || '';
   return workflowRun.includes('      - "Buzz Rolling Retention"')
     && /\n    types: \[completed\]/.test(yaml)
-    && /\n    branches: \[ main \]/.test(yaml)
-    && yaml.includes("github.event.workflow_run.conclusion == 'success'");
+    && /\n    branches: \[\s*main\s*\]/.test(yaml)
+    && yaml.includes("github.event.workflow_run.conclusion == 'success'")
+    && yaml.includes('secrets.NETLIFY_BUILD_HOOK')
+    && yaml.includes('https://api.netlify.com/build_hooks/');
 }
 
 function hasMainBootstrap(yaml) {
@@ -30,7 +32,7 @@ test('reviewed main releases can bootstrap the first qualified rolling JSON', ()
   assert.equal(hasMainBootstrap(broken), false);
 });
 
-test('qualified Buzz publication triggers Pages deployment from main', () => {
+test('qualified Buzz publication triggers Netlify deployment from main', () => {
   assert.equal(hasQualifiedBuzzDeployTrigger(deployment), true);
   assert.match(publisher, /if: github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/);
   assert.match(publisher,
