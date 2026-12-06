@@ -113,7 +113,8 @@ async function check(browser, width, height, mode) {
   await legacy.click();
   await assertText(page, 'upAhead (page)');
   await assertText(page, mode === 'fallback' ? 'upstream-timeout' : 'upstream');
-  await assertText(page, mode === 'fallback' ? 'fallback' : 'fresh');
+  const provenance=page.locator('details').filter({has:legacy});
+  await assertText(provenance, mode === 'fallback' ? 'fallback' : 'fresh');
   await page.screenshot({ path: `artifacts/a06/data-health-${mode}-${width}.png`, fullPage: true });
   const health=page.getByTestId('unified-health-control');
   if(await health.count()!==1)throw Error('Expected exactly one shared health control');

@@ -60,7 +60,7 @@ export default function HealthInspector({page='data-health',embedded=false,onClo
   flushReceipts();const report=await exportDiagnosticArchive({signal,onProgress:p=>active.current&&setProgress(p)});
   if(!active.current||signal.aborted)return;
   const url=URL.createObjectURL(report.blob);
-  const a=document.createElement('a');a.href=url;a.download='nw7-diagnostic-journal-'+new Date().toISOString().slice(0,10)+'.jsonl';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const a=document.createElement('a');a.href=url;a.download='newsweather-diagnostic-journal-'+new Date().toISOString().slice(0,10)+'.jsonl';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   setArchiveReport(report.summary);setMessage('Retained journal exported. Buffered observations may not be included.');
  });}
  function verifyFile(file,restore=false){if(!file)return;void run(async signal=>{const report=await verifyDiagnosticArchive(file,{signal,restore,onProgress:p=>active.current&&setProgress(p)});if(active.current){setArchiveReport(report);setMessage(restore?(report.recovery?.restored?'Recovered archive saved separately from live health.':'No recoverable segments; previous recovered copy retained.'):'Archive checked without changing the live journal.');}});}

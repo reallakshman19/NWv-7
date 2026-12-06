@@ -5,7 +5,7 @@ import {updateAggregates} from './historyAggregates.js';
 import {foldRetentionPrefix,retentionPrefixKey} from './retentionPrefix.js';
 // Worker-only persistent journal. Per-session sequence/hash chains avoid
 // cross-tab contention; the manifest and segment are atomically committed.
-const DB='NWv7_Observability',VERSION=3;
+const DB='NewsWeather_Observability',VERSION=3;
 import {readRetention,retentionOptions} from './retentionPolicy.js';
 const SEGMENT_LIMIT=101;
 export function canonical(value) {

@@ -100,6 +100,7 @@ export function NewsProvider({ children }) {
     }) : null);
     const [newsData, setNewsData] = useState(() => bootNews?.news || {});
     const [snapshotBreaking, setSnapshotBreaking] = useState([]);
+    const snapshotBreakingRef = useRef([]);
     const [breakingClock, setBreakingClock] = useState(Date.now);
     const [loading, setLoading] = useState(true);
     const [loadedSections, setLoadedSections] = useState([]);
@@ -147,6 +148,7 @@ export function NewsProvider({ children }) {
         setEnvelope(applied);
         newsDataRef.current = news;
         setNewsData(news);
+        setBreakingClock(Date.now());
         setErrors(!hasSuccessfulLane ? { ...nextErrors, authority: applied.error } : nextErrors);
         setLoadedSections(SECTION_IDS.filter(section => observed.has(section)));
 
@@ -266,7 +268,11 @@ export function NewsProvider({ children }) {
                 const usable = normal || result.items.length > 0 || fallback.length > 0;
                 const reasonCodes = ({expired:['FRESH-02','FRESH-07'],overdue:['FRESH-04'],unavailable:[result.failure==='schema'||result.failure==='parse'?'DATA-03':'FEED-01'],failed:['FEED-02'],partial:['DATA-06'],unknown:['FEED-14'],'healthy-empty':['DATA-14']})[result.state] || [];
                 finish({outcome:normal?(result.items.length?'success':'empty'):usable?'partial':'failed',usable,coverage:normal?'full':'partial',delivery:normal?'primary':fallback.length?'fallback':result.items.length?'retained':'unknown',producerTimestamp:result.producerTimestamp,sourceObservedAt:result.scan?.attemptedAt,nextExpectedAt:result.scan?.attemptedAt ? result.scan.attemptedAt+15*60000 : null,payloadHash:result.contentHash,reasonCodes,metrics:{outputCount:result.items.length,successfulCount:result.scan?.successfulFeeds,expectedCount:result.scan?.expectedFeeds}});
-                setSnapshotBreaking(previous => JSON.stringify(previous) === JSON.stringify(result.items) ? previous : result.items);
+                if (JSON.stringify(snapshotBreakingRef.current) !== JSON.stringify(result.items)) {
+                    snapshotBreakingRef.current = result.items;
+                    setSnapshotBreaking(result.items);
+                    setBreakingClock(now);
+                }
             } catch (err) {
                 finish({outcome:'failed',usable:false,reasonCodes:['FEED-01']});
                 if (!cancelled) {
@@ -336,7 +342,7 @@ export function NewsProvider({ children }) {
     }, [refreshNews]);
 
     const breakingNews = useMemo(() => {
-        const now = Math.max(breakingClock, Date.now());
+        const now = breakingClock;
         return mergeBreakingNews(deriveClientBreaking(newsData, now), snapshotBreaking, 3, now);
     }, [newsData, snapshotBreaking, breakingClock]);
 

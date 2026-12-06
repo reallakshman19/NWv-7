@@ -13,9 +13,7 @@ try {
  assert.ok(ready,'Vite ready');
  browser=await chromium.launch({headless:true});
  const context=await browser.newContext({serviceWorkers:'block'});
- await context.route('**/breaking-browser-test',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><div id="root"></div>'}));
- const page=await context.newPage();await page.goto(base+'/breaking-browser-test');
- await page.evaluate(async()=>{await import('/scripts/fixtures/breaking-browser-entry.jsx');});
+ const page=await context.newPage();await page.goto(base+'/scripts/fixtures/breaking-browser.html');
  await page.getByText('Breaking one',{exact:true}).waitFor();
  await page.locator('.control-dot').nth(2).click();
  await page.getByText('Breaking three',{exact:true}).waitFor();

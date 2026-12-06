@@ -16,7 +16,7 @@ try{
  const report=await page.evaluate(async()=>{
   const J=await import('/src/data/observability/journal.js'),C=await import('/src/data/observability/contracts.js'),H=await import('/src/data/observability/historyIndex.js');
   const check=(ok,label)=>{if(!ok)throw Error(label);return label;};const checks=[];
-  const old=await new Promise((resolve,reject)=>{const req=indexedDB.open('NWv7_Observability',2);req.onerror=()=>reject(req.error);req.onupgradeneeded=()=>{
+  const old=await new Promise((resolve,reject)=>{const req=indexedDB.open('NewsWeather_Observability',2);req.onerror=()=>reject(req.error);req.onupgradeneeded=()=>{
    const db=req.result,s=db.createObjectStore('segments',{keyPath:'id'});s.createIndex('createdAt','createdAt');s.createIndex('session',['sessionId','ordinal'],{unique:true});
    db.createObjectStore('heads',{keyPath:'sessionId'});db.createObjectStore('retention',{keyPath:'id'}).createIndex('createdAt','createdAt');db.createObjectStore('meta',{keyPath:'id'});db.createObjectStore('incidents',{keyPath:'id'}).createIndex('updatedAt','updatedAt');
    const h=db.createObjectStore('historyIndex',{keyPath:'id'});h.createIndex('keys','keys',{multiEntry:true});h.createIndex('createdAt','createdAt');db.createObjectStore('aggregates',{keyPath:'id'}).createIndex('bucketAt','bucketAt');
