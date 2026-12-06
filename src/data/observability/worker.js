@@ -21,9 +21,9 @@ self.onmessage=({data})=>{
       if(Date.now()-lastMaintenance>60000){await pruneJournal(db);lastMaintenance=Date.now();}
       try{await appendSegment(db,data.events);}
       catch{await pruneJournal(db,Date.now(),{targetBytes:25*1024*1024,maxSegments:40});await appendSegment(db,data.events);}
-      self.postMessage({type:'ack',batchId:data.batchId,projection:getProjection(states)});
+      self.postMessage({type:'ack',batchId:data.batchId,persisted:true,projection:getProjection(states)});
     }catch{
-      self.postMessage({type:'nack',batchId:data.batchId,projection:getProjection(states)});
+      self.postMessage({type:'ack',batchId:data.batchId,persisted:false,projection:getProjection(states)});
     }
   }).catch(()=>{self.postMessage({type:'nack',batchId:data.batchId});});
 };

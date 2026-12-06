@@ -4,9 +4,9 @@ const LIMIT=500, BATCH=100, DELAY=2000, ACK_TIMEOUT=15000;
 export function createDispatch({createWorker, schedule=setTimeout, cancel=clearTimeout,
   clock=Date.now, onStatus=()=>{}, onProjection=()=>{}, gapFactory=()=>null}={}) {
   let worker=null, queue=[], inFlight=null, timer=null, ackTimer=null, stopped=false,
-    dropped=0, firstDropped=null,lastDropped=null, batchId=0, failures=0, nextRetryAt=0;
+    dropped=0, firstDropped=null,lastDropped=null, batchId=0, failures=0, nextRetryAt=0, unpersisted=0,persistenceAvailable=null;
   const status = () => ({queued:queue.length,inFlight:inFlight?.events.length||0,
-    dropped,workerAvailable:!!worker,failures});
+    dropped,workerAvailable:!!worker,failures,unpersisted,persistenceAvailable});
   const notify=()=>{try{onStatus(status());}catch{/* advisory */}};
   function drop(events) {
     if(!events.length)return;
@@ -20,7 +20,7 @@ export function createDispatch({createWorker, schedule=setTimeout, cancel=clearT
   }
   function clearTimer(){if(timer!==null){cancel(timer);timer=null;}}
   function clearAck(){if(ackTimer!==null){cancel(ackTimer);ackTimer=null;}}
-  function arm(delay=DELAY){if(stopped||timer!==null||inFlight||(!queue.length&&!dropped))return;timer=schedule(()=>{timer=null;flush();},delay);}
+  function arm(delay=DELAY){if(stopped||timer!==null||inFlight||!queue.length)return;timer=schedule(()=>{timer=null;flush();},delay);}
   function failure() {
     clearAck();
     // In-flight acknowledgement may have been lost after a commit. A gap
@@ -42,7 +42,10 @@ export function createDispatch({createWorker, schedule=setTimeout, cancel=clearT
         if(worker!==instance)return;
         if(data?.projection){try{onProjection(data.projection);}catch{/* advisory */}}
         if(data?.type==='ack'&&data.batchId===inFlight?.id) {
-          clearAck();inFlight=null;failures=0;nextRetryAt=0;notify();arm(queue.length>=BATCH?0:DELAY);
+          clearAck();
+          persistenceAvailable=data.persisted!==false;
+          if(!persistenceAvailable){const lost=inFlight.events.filter(e=>e.operation!=='journal-delivery');unpersisted+=lost.length;drop(lost);}
+          inFlight=null;failures=0;nextRetryAt=0;notify();arm(queue.length>=BATCH?0:DELAY);
         } else if(data?.type==='nack'&&data.batchId===inFlight?.id)failure();
       };
       instance.onerror=()=>{if(worker===instance)failure();};
@@ -52,7 +55,7 @@ export function createDispatch({createWorker, schedule=setTimeout, cancel=clearT
   }
   function flush() {
     clearTimer();
-    if(stopped||inFlight||(!queue.length&&!dropped))return;
+    if(stopped||inFlight||!queue.length)return;
     if(!connect()){arm(Math.max(DELAY,nextRetryAt-clock()));return;}
     const events=queue.splice(0,BATCH);
     if(dropped){

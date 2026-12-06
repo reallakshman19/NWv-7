@@ -1,3 +1,4 @@
+import { beginOperation } from '../../data/diagnosticsStore.js';
 import { getTopStoriesPolicy } from './topStoriesPolicy.js';
 import {
   classifyTopStoryEvent,
@@ -177,6 +178,8 @@ function withAuthoritativeRank(story, index) {
 }
 
 export function evaluateTopStories(input = {}, options = {}) {
+  const finish = beginOperation({moduleId:'main',operation:'top-stories-ranking',stage:'ranking',policyVersion:TOP_STORIES_RANKER_VERSION});
+  try {
   const policy = getTopStoriesPolicy(options.policy || {});
   const nowMs = input.nowMs ?? options.nowMs ?? Date.now();
   const topFeedItems = expandTopFeedEvidenceRows(input.topFeedItems || []);
@@ -212,6 +215,7 @@ export function evaluateTopStories(input = {}, options = {}) {
   const selected = selection.selected;
   const displayed = selection.displayed;
 
+  finish({outcome:'success',usable:true,metrics:{inputCount:candidateResult.rawInputCount,outputCount:displayed.length}});
   return {
     nowMs,
     policySnapshot: cloneTopStoriesPolicy(policy),
@@ -232,6 +236,7 @@ export function evaluateTopStories(input = {}, options = {}) {
     rankedIds: selected.map(item => item.id || null),
     displayedTopNIds: displayed.map(item => item.id || null),
   };
+  } catch(error) { finish({outcome:'failed',reasonCodes:['PROC-02']}); throw error; }
 }
 
 export function rankTopStories(input = {}, options = {}) {

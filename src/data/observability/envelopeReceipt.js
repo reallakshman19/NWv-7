@@ -11,7 +11,9 @@ export function envelopeReceipt(envelope, {servedFrom='loader'}={}) {
     authority?.fallback===false||source==='live'?'primary':source==='snapshot'?'unknown':'unknown';
   const usable=env.ok===true&&data!=null&&env.freshness!=='expired'?true:
     (env.ok===false&&data==null)||env.freshness==='expired'?false:null;
-  const producerTimestamp=authority?.fetchedAt??env.generatedAt??data?.raw?.fetcherInfo?.snapshotTs??null;
+  // Legacy envelopes can synthesize generatedAt from download time. Until
+  // each producer supplies its explicit clock, leave unspecified clocks unknown.
+  const producerTimestamp=authority?.fetchedAt??data?.raw?.fetcherInfo?.snapshotTs??env.producerTimestamp??null;
   const reasons=[];
   if(env.ok===false)reasons.push('DATA-01');
   if(env.validation?.passed===false)reasons.push('DATA-03');
