@@ -7,6 +7,7 @@ import {retirement,notRetired} from './civic/lifecycle.mjs';
 import {reader,collect,discoverySources,mapLimit} from './civic/acquisition.mjs';
 import {publishCities} from './civic/publish.mjs';
 import {browserReader} from './civic/adapters.mjs';
+import {createCivicDecisionAudit,publicDocumentDigest} from './civic/decisionAudit.mjs';
 import {eventSources,joinDocuments,enrichDocuments,sourceDue,sourceResult,sourceIntervalMinutes} from './civic/discovery.mjs';
 const browser=browserReader();
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -37,10 +38,11 @@ try{
   health[s.id]={...health[s.id],...sourceResult(health[s.id],result,now)};
   if(result.status==='fulfilled')docs.push(...result.value);
  }
+ const audit=createCivicDecisionAudit();
  const rawDocuments=docs.length;
  const processingStarted=Date.now();
  for(const source of allSources){const status=health[source.id];if(status?.checkedAt)status.nextExpectedAt=status.checkedAt+sourceIntervalMinutes(source,status)*60000;}
- docs=joinDocuments(docs,city);
+ docs=joinDocuments(docs,city,(doc,reason,target)=>audit.add('join',doc,reason==='missing_title_or_url'?'REJECTED':reason==='same_publisher_join'?'MERGED':'RECOGNIZED',reason,target?[publicDocumentDigest(target)]:[]));
  const joinedDocuments=docs.length;
  if(!offline)docs=await enrichDocuments(docs,city,read,now);
  const suppressedDocuments=docs.filter(d=>d.retireOccurrenceId||d.suppressionReason).length;
@@ -48,18 +50,25 @@ try{
  const horizon=now-7*86400000;
  const observed=new Map(Object.entries(old?.observations||{}).filter(([,v])=>v.lastSeenAt>=horizon));
  const retired=retirement(old?.items||[],old?.retired,now);
- for(const d of docs)if(d.retireOccurrenceId)retired.set(d.retireOccurrenceId,now);
+ for(const d of docs){
+  if(d.retireOccurrenceId){retired.set(d.retireOccurrenceId,now);audit.add('recognition',d,'RETIRED','retirement_directive');}
+  else if(d.suppressionReason)audit.add('recognition',d,'SUPPRESSED','producer_suppression');
+ }
  const incoming=docs.filter(d=>!d.retireOccurrenceId&&!d.suppressionReason).flatMap(doc=>{
   const key=doc.occurrenceId||String(doc.url||doc.link)+'|'+String(doc.title||'');
   if(!time(doc.publishedAt)){const prior=observed.get(key);doc={...doc,firstSeenAt:prior?.firstSeenAt||doc.firstSeenAt||now};observed.set(key,{firstSeenAt:doc.firstSeenAt,lastSeenAt:now});}
-  const rows=occurrences(doc,city,now,events);
+  const rows=occurrences(doc,city,now,events,(reason,outputs)=>audit.add('recognition',doc,outputs.length?'RECOGNIZED':'REJECTED',reason,outputs,{outputCount:outputs.length}));
   if(!rows.length)documentsWithoutOccurrences++;
   return rows;
  });
  // Reconcile first so an amendment published on another URL retires the
  // matched occurrence and its known aliases, not just the amendment URL.
- const items=merge((old?.items||[]).filter(r=>!retired.has(r.sourceOccurrenceId)),incoming.filter(r=>notRetired(r,retired)),now);
- const runReceipt={schemaVersion:1,runId:'civic-'+city.id+'-'+now,observedAt:now,offline,expectedCount:allSources.length,checkedCount:sources.length,successfulCount:results.filter(r=>r.status==='fulfilled').length,failedCount:results.filter(r=>r.status==='rejected').length,skippedCount:allSources.length-sources.length,inputCount:rawDocuments,normalizedCount:joinedDocuments,suppressedCount:suppressedDocuments,rejectedCount:documentsWithoutOccurrences,outputCount:incoming.length,visibleCount:items.length,acquisitionMs,processingMs:Date.now()-processingStarted};
+ const eligible=incoming.filter(r=>{const keep=notRetired(r,retired);if(!keep)audit.add('merge',r.id,'RETIRED','retired_occurrence');return keep;});
+ const mergeDecisions=[];
+ const items=merge((old?.items||[]).filter(r=>!retired.has(r.sourceOccurrenceId)),eligible,now,(id,reason,target)=>{if(mergeDecisions.length<480)mergeDecisions.push({id,reason,target});});
+ const publishedIds=new Set(items.map(r=>r.id));
+ for(const {id,reason,target} of mergeDecisions)audit.add('merge',id,publishedIds.has(target)?reason==='merged_into_notice'?'MERGED':'RECOGNIZED':'NOT_PUBLISHED',publishedIds.has(target)?reason:'merged_output_expired',[target],{visibleCount:publishedIds.has(target)?1:0});
+ const runReceipt={schemaVersion:1,runId:'civic-'+city.id+'-'+now,observedAt:now,offline,decisionAudit:audit.snapshot(),expectedCount:allSources.length,checkedCount:sources.length,successfulCount:results.filter(r=>r.status==='fulfilled').length,failedCount:results.filter(r=>r.status==='rejected').length,skippedCount:allSources.length-sources.length,inputCount:rawDocuments,normalizedCount:joinedDocuments,suppressedCount:suppressedDocuments,rejectedCount:documentsWithoutOccurrences,outputCount:incoming.length,visibleCount:items.length,acquisitionMs,processingMs:Date.now()-processingStarted};
  const snapshot={schemaVersion:1,cityId:city.id,city:city.name,fetchedAt:now,runReceipt,items,plannerUpdates:civicUpdateRecords(old?.plannerUpdates,[...(old?.items||[]),...items],city,now),observations:Object.fromEntries([...observed].sort((a,b)=>b[1].lastSeenAt-a[1].lastSeenAt).slice(0,1000)),retired:Object.fromEntries(retirement(items,Object.fromEntries(retired),now)),sourceStatus:health};
  console.log(city.id,{documents:docs.length,items:items.length,sourceCount:sources.length});
  if(process.env.CIVIC_PRINT_NOTICES==='1')for(const item of items)console.log('NOTICE',city.id,item.kind,item.title,JSON.stringify(item.impactWindows.map(w=>({startAt:w.startAt,endAt:w.endAt,precision:w.precision,areas:w.areas}))));

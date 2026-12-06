@@ -1,5 +1,7 @@
 import {recordOperation,beginOperation} from '../../data/diagnosticsStore.js';
 import {safeId} from '../../data/observability/contracts.js';
+import {normalizeDetail,DETAIL_CHUNK} from '../../data/observability/detailContract.js';
+import {publishAuditRows,detailLimit} from '../../data/observability/rankingAudit.js';
 // Only configured/public civic identifiers and bounded counters. Never retain
 // notice bodies, raw source queries, URLs or browser storage contents.
 const receiptFields=['expectedCount','checkedCount','successfulCount','failedCount','skippedCount','inputCount','normalizedCount','suppressedCount','rejectedCount','outputCount','visibleCount','acquisitionMs','processingMs'];
@@ -7,6 +9,11 @@ export function normalizeRunReceipt(raw,city,publicationAt){
  if(raw?.schemaVersion!==1||raw.observedAt!==publicationAt||raw.runId!=='civic-'+city.id+'-'+publicationAt)return null;
  const out={schemaVersion:1,runId:raw.runId,observedAt:publicationAt,offline:raw.offline===true};
  for(const k of receiptFields)if(Number.isFinite(raw[k])&&raw[k]>=0)out[k]=raw[k];
+ const audit=raw.decisionAudit;
+ if(audit?.schemaVersion===1&&Number.isSafeInteger(audit.total)&&audit.total>=0&&Array.isArray(audit.rows)){
+  const rows=[];for(let i=0;i<Math.min(480,audit.rows.length);i+=DETAIL_CHUNK)rows.push(...normalizeDetail({kind:'civic-document',rows:audit.rows.slice(i,i+DETAIL_CHUNK)}).rows);
+  out.decisionAudit={schemaVersion:1,total:audit.total,captured:rows.length,rows};
+ }
  return out;
 }
 export function civicSourceReceipts(snapshot,now=Date.now()){
@@ -57,6 +64,8 @@ export function publishCivicObservation(snapshot,now,retained=false){
   if(receipt&&!receipt.offline){
    const metrics={};for(const k of receiptFields)if(k in receipt&&k!=='acquisitionMs'&&k!=='processingMs')metrics[k]=receipt[k];
    recordOperation({moduleId:'civic',operation:'civic-producer-processing',stage:'normalization',scopeId:key,runId:receipt.runId,traceId:receipt.runId,spanId:receipt.runId+'-processing',sourceObservedAt:receipt.observedAt,durationMs:receipt.processingMs,outcome:'success',metrics,reasonCodes:[]});
+   const audit=receipt.decisionAudit;
+   if(audit&&detailLimit('civic'))publishAuditRows({traceId:receipt.runId,runId:receipt.runId,spanId:receipt.runId+'-processing'},'civic','civic-document',audit.total,i=>audit.rows[i],{stage:'filter',limit:Math.min(audit.rows.length,detailLimit('civic')),scopeId:key});
   }
  }catch{/* Diagnostics must not affect delivery. */}
 }

@@ -6,7 +6,7 @@ const MAX_ROWS=256, MAX_AGE=90*86400000;
 const terminal=new Set(['success','empty','partial','failed','unknown']);
 export function eligibleForContinuity(e){
  return !!e&&terminal.has(e.outcome)&&!String(e.scopeId).startsWith('custom-')&&
- !['cache-read','join-acquisition','journal-delivery'].includes(e.operation);
+ !['cache-read','join-acquisition','journal-delivery','audit-detail','audit-detail-limit'].includes(e.operation);
 }
 export function checkpointRows(previous,events,now=Date.now()){
  const states=new Map();
