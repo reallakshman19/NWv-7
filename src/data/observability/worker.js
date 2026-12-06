@@ -5,6 +5,7 @@ import {mergeHistoricalCheckpoint,historicalIncidents} from './continuity.js';
 import {enqueueJournal,planWorkerTask,WORKER_POLICY,isUrgent} from './workerScheduler.js';
 import {backfillHistoryIndex} from './historyIndex.js';
 import {pruneAggregates} from './historyAggregates.js';
+import {compactRetentionAnchors} from './retentionPrefix.js';
 import {createHistoryRequests} from './historyRequests.js';
 let dbPromise=null,lastMaintenance=Date.now(),workload={mode:'startup'},timer=null,timerAt=0,running=false;
 const states=new Map(),queue=[];
@@ -49,7 +50,7 @@ async function pump(){
    }
    if(task.kind==='maintenance'){
      // Cross-tab maintenance only when an idle worker can obtain the lock.
-     const prune=async()=>{const db=await database();await pruneJournal(db,clock(),{maxSegments:10});if(workload.mode==='idle'&&!workload.hidden)await backfillHistoryIndex(db,10);if(workload.mode==='idle'&&!workload.hidden)await pruneAggregates(db,clock(),50);};
+     const prune=async()=>{const db=await database();await pruneJournal(db,clock(),{maxSegments:10});if(workload.mode==='idle'&&!workload.hidden)await backfillHistoryIndex(db,10);if(workload.mode==='idle'&&!workload.hidden)await pruneAggregates(db,clock(),50);if(workload.mode==='idle'&&!workload.hidden)await compactRetentionAnchors(db,20);};
      if(globalThis.navigator?.locks?.request){
        await navigator.locks.request('nw-observability-maintenance',{ifAvailable:true},lock=>lock?prune():undefined);
      }else await prune();

@@ -1,4 +1,5 @@
 import {verifySegment} from './journal.js';
+import {retentionPrefixKey,validRetentionPrefix} from './retentionPrefix.js';
 // Portable JSONL pages. Export uses a fixed per-session high-water mark and
 // reports missing segments; it never claims a live database snapshot.
 const MAX_PAGE=12,MAX_HEADS=2000,MAX_LINE_BYTES=4*1024*1024;
@@ -31,6 +32,12 @@ export async function archivePage(db,manifest,cursor=initialArchiveCursor(manife
    records.push({type:'session-end',sessionId:head.sessionId,ordinal:head.ordinal,headMatches:matches});
    if(!matches)next.invalid++;
    next.headIndex++;next.ordinal=1;next.previousHash=null;continue;
+  }
+  if(next.ordinal===1){
+   const prefix=await get(db,'meta',retentionPrefixKey(head.sessionId));
+   if(validRetentionPrefix(prefix,head)){
+    records.push({type:'retention-prefix',prefix});next.pruned+=prefix.prunedCount;next.previousHash=prefix.lastHash;next.ordinal=prefix.lastOrdinal+1;await yieldTask();continue;
+   }
   }
   const id=head.sessionId+':'+next.ordinal;
   const segment=await get(db,'segments',id);
@@ -77,6 +84,11 @@ export function createArchiveVerifier(){
    headIndex++;ordinal=1;previous=null;return;
   }
   if(ordinal>head.ordinal)throw Error('MISSING_SESSION_END');
+  if(record.type==='retention-prefix'){
+   const prefix=record.prefix;
+   if(ordinal!==1||!validRetentionPrefix(prefix,head))throw Error('INVALID_RETENTION_PREFIX');
+   counts.pruned+=prefix.prunedCount;previous=prefix.lastHash;ordinal=prefix.lastOrdinal+1;return;
+  }
   if(record.type==='segment'){
    const s=record.segment;
    const valid=validAnchor(s,head.sessionId,ordinal)&&s.id===head.sessionId+':'+ordinal&&await verifySegment(s,s.previousHash).catch(()=>false);

@@ -1,6 +1,7 @@
 import {checkpointRows} from './continuity.js';
 import {makeHistoryIndex} from './historyIndex.js';
 import {updateAggregates} from './historyAggregates.js';
+import {foldRetentionPrefix,retentionPrefixKey} from './retentionPrefix.js';
 // Worker-only persistent journal. Per-session sequence/hash chains avoid
 // cross-tab contention; the manifest and segment are atomically committed.
 const DB='NWv7_Observability',VERSION=2;
@@ -112,11 +113,16 @@ export async function pruneJournal(db,now=Date.now(),{targetBytes=MAX_BYTES,rete
       if(!c||count>=maxSegments){meta.put({id:'size',bytes});return;}
       const s=c.value;
       if(s.createdAt>=now-retentionMs&&bytes<=targetBytes){meta.put({id:'size',bytes});return;}
-      log.put({id:s.id,sessionId:s.sessionId,ordinal:s.ordinal,createdAt:now,originalCreatedAt:s.createdAt,
+      const anchor={id:s.id,sessionId:s.sessionId,ordinal:s.ordinal,createdAt:now,originalCreatedAt:s.createdAt,
         hash:s.hash,previousHash:s.previousHash,firstSequence:s.firstSequence,lastSequence:s.lastSequence,
-        reason:s.createdAt<now-retentionMs?'retention':'budget'});
-      tx.objectStore('historyIndex').delete(s.id);
-      c.delete();bytes=Math.max(0,bytes-s.bytes);count++;c.continue();
+        reason:s.createdAt<now-retentionMs?'retention':'budget'};
+      const prefix=meta.get(retentionPrefixKey(s.sessionId));
+      prefix.onsuccess=()=>{
+        const folded=foldRetentionPrefix(prefix.result,anchor);
+        if(folded)meta.put(folded);else log.put(anchor);
+        tx.objectStore('historyIndex').delete(s.id);
+        c.delete();bytes=Math.max(0,bytes-s.bytes);count++;c.continue();
+      };
     };
   };
   await done;return count;
