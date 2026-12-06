@@ -78,6 +78,7 @@ CONTEXTUAL_TERMS = {
     'crash': r'\b(?:bus|train|plane|aircraft|helicopter|car|truck|vehicle|market|stock|fatal|killed|injured)\b',
     'collapse': r'\b(?:building|buildings|bridge|mine|roof|government|bank|killed|injured)\b',
     'blast': r'\b(?:bomb|explosion|gas|factory|killed|injured|fatal)\b',
+    'arrested': r'\b(?:murder|manslaughter|terrorism|terrorist|fatal|death|dies|killed|hostage|kidnap\w*|shooting|minister|president|major corruption|mass fraud)\b',
 }
 NON_EVENT_CONTEXT = re.compile(r'\b(?:anniversary|on this day|years? ago|(?:one|two|three|four|five|ten|\d+) years? (?:on|later)|retrospective|historical review|death hoax|looking back)\b', re.I)
 WIRE_CREDIT = re.compile(r'(?:\bby\s+|\bvia\s+|\bsource:\s*|\bcredit:\s*|\()(?P<wire>reuters|associated press|agence france-presse|afp|press trust of india|pti|ap)(?:\b|\))', re.I)
@@ -86,6 +87,8 @@ WIRE_NAMES = {'ap':'associated_press','associated press':'associated_press','afp
 
 def severity_hits(text):
     low = (text or '').lower()
+    # Figurative uses must not supply actual conflict severity.
+    low = re.sub(r'\b(?:war of words|price war|bidding war|tug of war|culture war|star wars)\b', ' ', low)
     hits = []
     for term in SEVERITY_TERMS:
         word = term.strip()

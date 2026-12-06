@@ -146,6 +146,17 @@ def test_paraphrased_named_event_and_retrospective():
     assert sorted(len(c) for c in cluster_stories([stories[0],unrelated]))==[1,1]
 
 
+def test_routine_arrest_and_figurative_conflict_are_not_breaking():
+    stories=[
+        _story('Two arrested for passport fraud','a',10),
+        _story('Celebrity criticises racing driver after wealth remarks','b',5,'The driver sparked a war of words over philanthropy.'),
+        _story('Suspect arrested after fatal shooting','c',8),
+    ]
+    breaking=build_breaking_items(stories,NOW)
+    assert len(breaking)==1,breaking
+    assert breaking[0]['sourceGroup']=='c'
+
+
 if __name__ == '__main__':
     failures = 0
     for name, fn in sorted(globals().items()):
