@@ -63,7 +63,7 @@ import '../market/components/marketBento.css';
 
 // useMarketTabViewModel is retained behind the existing page-scoped ViewModel alias.
 const WORKSPACE_IDS = MARKET_WORKSPACE_IDS;
-const INDEX_PINS_KEY = 'nw7.market-index-pins.v1';
+const INDEX_PINS_KEY = 'newsapp.market-index-pins.v1';
 
 function validChange(value) {
   if (typeof value !== 'string' && typeof value !== 'number') return null;

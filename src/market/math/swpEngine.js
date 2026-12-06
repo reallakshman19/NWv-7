@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-08
+ * NewsnWeather Market Desk R2.1 - WP-08
  * Systematic Withdrawal Plan (SWP) Engine & Longevity Simulation
  *
  * Contract: market-r21-contract-v1

@@ -153,7 +153,7 @@ describe('Following desk', () => {
       await act(async () => { await vi.advanceTimersByTimeAsync(15 * 60 * 1000); });
       expect(fixtures.notify).toHaveBeenCalledTimes(1);
       expect(fixtures.notify).toHaveBeenCalledWith('New story in Following',
-        expect.objectContaining({ data: { nwv7Following: true } }));
+        expect.objectContaining({ data: { newsnweatherFollowing: true } }));
       await act(async () => { await vi.advanceTimersByTimeAsync(15 * 60 * 1000); });
       expect(fixtures.notify).toHaveBeenCalledTimes(1);
     } finally {

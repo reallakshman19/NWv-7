@@ -31,7 +31,7 @@ describe('India Market free-source tools', () => {
     const write = vi.fn(), fetchImpl = vi.fn().mockResolvedValue(ok(fxPayload));
     const result = await loadOmrRate({ now: NOW, fetchImpl, read: () => null, write });
     expect(result.asOf).toBe(Date.parse('2026-11-16T00:00:00Z'));
-    expect(write).toHaveBeenCalledWith('nw7.omr-inr.frankfurter.v1', { payload: fxPayload, checkedAt: NOW });
+    expect(write).toHaveBeenCalledWith('newsapp.omr-inr.frankfurter.v1', { payload: fxPayload, checkedAt: NOW });
     expect(fetchImpl.mock.calls[0][0]).toBe('https://api.frankfurter.dev/v2/rate/omr/inr');
   });
   it('labels retained data stale on source failure and rejects unusably old fallback', async () => {

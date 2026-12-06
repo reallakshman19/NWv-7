@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-08
+ * NewsnWeather Market Desk R2.1 - WP-08
  * SIP Compounding Engine: Regular SIP, Step-Up SIP & Target Goal Planner
  *
  * Contract: market-r21-contract-v1
