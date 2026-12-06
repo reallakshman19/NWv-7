@@ -4,6 +4,8 @@ import { useNews } from '../context/NewsContext';
 import { useMarket } from '../context/MarketContext';
 import { getTimeSinceRefresh, setLastRefresh } from '../utils/storage';
 import { getCurrentSegment, getRecommendedToggles } from '../utils/timeSegment';
+import {beginOperation} from '../data/diagnosticsStore.js';
+import {refreshLaneReceipt,refreshAggregateReceipt} from '../data/observability/localOperations.js';
 
 const REFRESH_SECTION_CONFIG = [
   { key: 'world', icon: '🌐', label: 'World News', desc: 'International headlines' },
@@ -110,6 +112,7 @@ export function useRefreshPageViewModel() {
     const sectionsToRefresh = getSelectedRefreshSections(refreshToggles);
     if (refreshing.current || !sectionsToRefresh.length) return null;
     refreshing.current = true;
+    const finish=beginOperation({moduleId:'refresh',operation:'manual-refresh',stage:'acquisition'});
     setLoading(true);
     setLastError(null);
     setSectionResults({});
@@ -125,12 +128,17 @@ export function useRefreshPageViewModel() {
     try {
       const results = await Promise.allSettled(tasks.map(task => task.request));
       const outcome = getRefreshOutcome(tasks, results);
+      for(const [key,state] of Object.entries(outcome.lanes)){
+        const lane=beginOperation({moduleId:'refresh',operation:'refresh-lane',scopeId:REFRESH_SECTION_CONFIG.some(c=>c.key===key)?key:'other',stage:'acquisition',traceId:finish.traceId,runId:finish.runId,parentSpanId:finish.spanId});
+        lane(refreshLaneReceipt(state));
+      }
+      finish(refreshAggregateReceipt(outcome.lanes));
       outcome.successful.forEach(section => setLastRefresh(section));
       if (outcome.successful.length) setLastRefreshTime(getTimeSinceRefresh());
       setSectionResults(outcome.lanes);
       if (outcome.failed.length) setLastError('Some feeds did not confirm an update. See the results below.');
       return outcome;
-    } finally {
+    } catch(error){finish({outcome:'failed',reasonCodes:['APP-07']});throw error;} finally {
       refreshing.current = false;
       setLoading(false);
     }

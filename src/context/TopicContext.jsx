@@ -2,6 +2,10 @@
 import React, { createContext, useState, useEffect, useContext, useRef, useMemo, useCallback } from 'react';
 import { getSettings, addFollowedTopic, removeFollowedTopic, addReadArticle, isArticleRead } from '../utils/storage.js';
 import { fetchTopicNews } from '../services/topicService.js';
+import {beginOperation} from '../data/diagnosticsStore.js';
+// Session-local anonymous topic slots. Never persist topic identity or query.
+const diagnosticTopicSlots=new Map();
+function diagnosticTopicScope(id){if(!diagnosticTopicSlots.has(id)&&diagnosticTopicSlots.size<64)diagnosticTopicSlots.set(id,'custom-topic-'+(diagnosticTopicSlots.size+1));return diagnosticTopicSlots.get(id)||'custom-topic-other';}
 import { requestNotificationPermission, sendNotification } from '../utils/notifications.js';
 import { loadCivicPublicationById } from '../features/civic/useCivicNotices.js';
 import { fetchFollowingPublishedFeeds } from '../services/followingPublishedFeeds.js';
@@ -321,9 +325,10 @@ export function TopicProvider({ children }) {
         setRemoteState(state => ({ ...state, [id]: { status: 'checking' } }));
         const controller = new AbortController();
         const request = { signature, controller, promise: null };
+        const finish=beginOperation({moduleId:'following',operation:'topic-lookup',scopeId:diagnosticTopicScope(id),stage:'acquisition'});
         request.promise = withTimeout(fetchTopicNews(topic, { recordCheck: false, signal: controller.signal }), 8500, { abortController: controller })
             .then(result => {
-                if (!isCurrent()) return;
+                if (!isCurrent()) {finish({outcome:'superseded',reasonCodes:['APP-10']});return;}
                 if (!result.ok) throw new Error(result.error || 'Topic lookup failed');
                 const checkedAt = Date.now();
                 const articles = normalizeFollowingFeed(result.data, topic, checkedAt);
@@ -331,12 +336,15 @@ export function TopicProvider({ children }) {
                     setRetained(state => mergeFollowingLedger(topicsRef.current, state,
                         { [id]: { signature, articles, checkedAt } }, checkedAt));
                 }
+                finish({outcome:articles.length?'success':'empty',usable:true,reasonCodes:articles.length?[]:['DATA-14']});
                 setRemoteState(state => ({ ...state, [id]: { status: articles.length ? 'ready' : 'empty', checkedAt } }));
                 setClock(checkedAt);
             })
             .catch(() => {
                 if (isCurrent()) {
+                    finish({outcome:'failed',usable:false,reasonCodes:[controller.signal.aborted?'FEED-10':'FEED-09']});
                     setRemoteState(state => ({ ...state, [id]: { status: 'failed', checkedAt: Date.now() } }));
+                }else{finish({outcome:'superseded',reasonCodes:['APP-10']});
                 }
             })
             .finally(() => {
