@@ -672,8 +672,9 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
     publishPageProvenance('main', boundaryEnvelope, {
       transport: 'news-context-projection',
       provider: boundaryEnvelope?.source || 'unknown',
+      sourceEnvelope:datasetEnvelope,
     });
-  }, [isLoading, boundaryEnvelope]);
+  }, [isLoading, boundaryEnvelope,datasetEnvelope]);
 
   return {
     envelope: boundaryEnvelope,

@@ -1,3 +1,4 @@
+import {observeStorageWrite} from './observability/localOperations.js';
 export const STORAGE_WRITE_FAILURE_REASON = 'storage-write-failed';
 export const STORAGE_WRITE_FAILURE_MESSAGE = 'Storage is full or unavailable. Free some space and try again.';
 
@@ -44,11 +45,13 @@ export function safeGetJson(key, fallback = null) {
 export function safeSetJson(key, value) {
   try {
     const storage = getSafeLocalStorage();
-    if (!storage) return false;
+    if (!storage) {observeStorageWrite(key,false);return false;}
 
     storage.setItem(key, JSON.stringify(value));
+    observeStorageWrite(key,true);
     return true;
   } catch (error) {
+    observeStorageWrite(key,false);
     console.warn('[safeStorage] write failed', {
       key,
       message: error?.message || String(error),

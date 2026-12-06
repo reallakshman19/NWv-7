@@ -1,4 +1,5 @@
 import { getRuntimeCapabilities } from "../runtime/runtimeCapabilities.js";
+import {observeLocalOperation} from '../data/observability/localOperations.js';
 import { toLocalDateKey } from './dateKey.js';
 import { upAheadDateKey } from '../services/upAheadLifecycle.js';
 import { sameSourceBackedPlannerEvent } from './plannerSourceAlias.js';
@@ -108,6 +109,10 @@ function normalizePlanData(planData) {
     return Object.fromEntries(Object.entries(planData).filter(([, items]) => Array.isArray(items)));
 }
 function readLocalPlan() {
+    try{const plan=readLocalPlanRaw();observeLocalOperation('planner','plan-read',true,null,{coalesce:true});return plan;}
+    catch(error){observeLocalOperation('planner','plan-read',false,'STORE-01',{coalesce:true});throw error;}
+}
+function readLocalPlanRaw() {
     const storage = getSafeLocalStorage();
     if (!storage) throw Error('Planner storage unavailable');
     const bytes = storage.getItem(PLANNER_KEY);

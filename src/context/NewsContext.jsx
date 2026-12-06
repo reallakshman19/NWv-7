@@ -1,3 +1,4 @@
+import {inheritResultTrace} from '../data/observability/resultTrace.js';
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { load as loadSectionsDataset } from '../data/datasets/sectionsDataset.js';
@@ -142,6 +143,7 @@ export function NewsProvider({ children }) {
             ...(retainedLastKnownGood ? { freshness: 'stale', retainedLastKnownGood: true } : {}),
             data: { ...nextEnvelope?.data, frontPage, sections, refreshStatus: status },
         };
+        inheritResultTrace(applied,nextEnvelope);
         refreshStatusRef.current = status;
         envelopeRef.current = applied;
         setEnvelope(applied);

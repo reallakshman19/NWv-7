@@ -34,8 +34,16 @@ async function check(page, label, expectedText, trace) {
     await page.reload({ waitUntil: 'domcontentloaded' });
   }
   try {
-    await page.getByText(expectedText, { exact: false }).first()
-      .waitFor({ state: 'visible', timeout: 30_000 });
+    if(label==='cf-success'){
+      await page.getByTestId('unified-health-control').click();
+      const dialog=page.getByRole('dialog',{name:'Developer health'});
+      await dialog.getByText('Sections acquisition authority',{exact:true}).click({timeout:30_000});
+      await dialog.getByTestId('sections-authority-evidence').filter({hasText:'Effective: cloudflare_preview'}).waitFor({timeout:30_000});
+      const evidence=await dialog.getByTestId('sections-authority-evidence').innerText();
+      if(!evidence.includes('Fallback: no')||!evidence.includes('Failure: no'))throw Error('Healthy authority not confirmed: '+evidence);
+      await dialog.getByRole('button',{name:'Close developer health'}).click();
+      if(await page.getByText('Cloudflare authority active',{exact:false}).count())throw Error('Routine authority label still displayed');
+    }else await page.getByText(expectedText, { exact: false }).first().waitFor({state:'visible',timeout:30_000});
   } catch (error) {
     await page.screenshot({ path: 'artifacts/a06/sections-' + label + '-failure.png', fullPage: true });
     console.error('A06-R3 authority phase failed', {

@@ -39,6 +39,6 @@ export function useCivicNotices({locations=DEFAULT_LOCATIONS,enabled=true}={},lo
  const items=cityResults.flatMap(r=>visibleNotices(r.snapshot,now)).sort((a,b)=>(b.priority||0)-(a.priority||0)||a.expiresAt-b.expiresAt);
  const coverage=cities.map((city,i)=>civicFreshness({id:city.id,name:city.name,timezone:city.timezone},cityResults[i],now,enabled&&cityResults[i].request!==request));
  const plannerUpdates=enabled?cityResults.flatMap(r=>(r.snapshot?.plannerUpdates||[]).filter(u=>u.updatedAt>=now-7*86400000)):[];
- return {items,plannerUpdates,coverage,loading:enabled&&cityResults.some(r=>r.request!==request),refresh,now,supportedCities:cities.map(c=>c.name),availableCities:cities.filter((_,i)=>cityResults[i].snapshot).map(c=>c.name),errors:cityResults.filter(r=>r.error).map(r=>r.error)};
+ return {items,plannerUpdates,coverage,scopeIds:cities.map(c=>c.id),loading:enabled&&cityResults.some(r=>r.request!==request),refresh,now,supportedCities:cities.map(c=>c.name),availableCities:cities.filter((_,i)=>cityResults[i].snapshot).map(c=>c.name),errors:cityResults.filter(r=>r.error).map(r=>r.error)};
 
 }

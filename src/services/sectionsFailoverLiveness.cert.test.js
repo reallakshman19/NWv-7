@@ -20,7 +20,9 @@ describe('NW-CF-HYBRID-002 failover liveness contract', () => {
   it('keeps the Cloudflare authority observable and surfaces the concrete fallback reason', () => {
     const source = read('src/components/SectionsDataSourceToggle.jsx');
     const copy = read('src/components/sectionsStatusCopy.js');
-    expect(source).toContain('Sections authority');
+    const inspector = read('src/components/observability/HealthInspector.jsx');
+    expect(source).toContain('Sections availability');
+    expect(inspector).toContain('getSectionsDataSourceRuntimeStatus');
     expect(copy).toContain('Cloudflare authority active · committed epoch');
     expect(copy).toContain('runtimeStatus.fallbackReason');
     expect(copy).toContain('preview snapshot stale/incomplete');

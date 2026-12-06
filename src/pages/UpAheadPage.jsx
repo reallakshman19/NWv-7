@@ -21,6 +21,7 @@ import './UpAhead.css';
 import {useCivicNotices} from '../features/civic/useCivicNotices.js';
 import {civicViews} from '../features/civic/civicProjection.js';
 import {CivicPanel} from '../features/civic/CivicPanel.jsx';
+import {useHealthScope} from '../components/observability/useHealthScope.js';
 
 const {
   formatConciseDate,
@@ -477,6 +478,7 @@ function UpAheadPage() {
   const civicState=useCivicNotices({locations:upAheadSettings?.locations,enabled:view==='feed'||view==='alerts'});
   const civicView=civicViews(civicState.items,civicItems,combinedAlerts,upAheadSettings?.categories);
   const civicActive=view==='feed'||view==='alerts';
+  useHealthScope('up-ahead',{filters:{civic:civicState.scopeIds||[]},dependencies:view==='feed'?'civic-only':null});
 
   const shoppingEnabled=upAheadSettings?.categories?.shopping!==false;
   const retailState=useRetailOffers(retailRefreshKey,shoppingEnabled);
@@ -491,17 +493,8 @@ function UpAheadPage() {
   const handleRefresh = () => { setRetailRefreshKey(value => value + 1); return loadData({ forceRefresh: false }); };
   const handleForceRefresh = () => { setRetailRefreshKey(value => value + 1); return loadData({ forceRefresh: true }); };
 
-  if (loading && !data && !civicActive) {
-    return (
-      <div className="page-container">
-        <Header title="Up Ahead" loadingPhase={loadingPhase} shellRuntimeProps={shellRuntimeProps} />
-        <div className="loading">
-          <div className="loading__spinner"></div>
-          <p>Scanning horizon...</p>
-        </div>
-      </div>
-    );
-  }
+  // Navigation to independent Civic/Alert/Offer modules must remain available
+  // while the general Up Ahead acquisition is pending.
 
   const rightElementUI = (
     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

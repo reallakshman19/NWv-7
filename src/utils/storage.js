@@ -1,4 +1,5 @@
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities.js';
+import {observeLocalOperation} from '../data/observability/localOperations.js';
 import { hasLegacyNewsIdAmbiguity, newsUrl } from '../services/newsStoryIdentity.js';
 import { DEFAULT_NEWS_SETTINGS, DEFAULT_NEWSPAPER_SETTINGS, resolveNewsAgeLimit } from '../config/settings_news.js';
 import { DEFAULT_WEATHER_SETTINGS } from '../config/settings_weather.js';
@@ -178,10 +179,12 @@ function normalizeSettings(stored) {
 
 export function getSettings() {
     try {
-        if (typeof localStorage === 'undefined') return getDefaultSettings();
+        if (typeof localStorage === 'undefined') {if(typeof window!=='undefined')observeLocalOperation('settings','preferences-read',false,'STORE-01',{coalesce:true});return getDefaultSettings();}
         const stored = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-        if (stored) return normalizeSettings(JSON.parse(stored));
+        if (stored) {const settings=normalizeSettings(JSON.parse(stored));observeLocalOperation('settings','preferences-read',true,null,{coalesce:true});return settings;}
+        observeLocalOperation('settings','preferences-read',true,null,{coalesce:true});
     } catch (error) {
+        observeLocalOperation('settings','preferences-read',false,'STORE-01',{coalesce:true});
         console.error('Error reading settings:', error);
     }
     return getDefaultSettings();

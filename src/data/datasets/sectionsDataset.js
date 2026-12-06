@@ -417,17 +417,21 @@ export async function load(options = {}) {
     settings,
     nowMs,
   }, { limit: options.frontPageLimit || 25 });
+  const authority = getAuthoritySummary(summaries);
+  const source = getEnvelopeSource(summaries);
   const envelope = makeEnvelope({
     datasetId: 'sections',
     ok: summaries.some(summary => summary.ok),
-    source: getEnvelopeSource(summaries),
+    source,
+    fallbackUsed: authority.fallback || (source === ENVELOPE_SOURCES.SNAPSHOT && authority.effective === 'live_rss'),
+    fetchedAt: authority.fetchedAt,
     freshness: getEnvelopeFreshness(summaries),
     data: {
       sections: sectionItems,
       frontPage,
       summaries,
       performanceSummary: getPerformanceSummary(summaries),
-      authority: getAuthoritySummary(summaries),
+      authority,
       loadedSections: sections,
       failedSections: failed.map(summary => ({ section: summary.section, error: summary.error })),
       duplicateHints: getDuplicateHints(dedupedItems),

@@ -109,10 +109,18 @@ async function check(browser, width, height, mode) {
 
   // Hash routing must preserve the diagnostics store. Do not reload the document.
   await page.goto(`${BASE}/#/data-health`, { waitUntil: 'domcontentloaded' });
+  const legacy=page.getByText('Existing dataset provenance and quality diagnostics',{exact:true});
+  await legacy.click();
   await assertText(page, 'upAhead (page)');
   await assertText(page, mode === 'fallback' ? 'upstream-timeout' : 'upstream');
   await assertText(page, mode === 'fallback' ? 'fallback' : 'fresh');
   await page.screenshot({ path: `artifacts/a06/data-health-${mode}-${width}.png`, fullPage: true });
+  const health=page.getByTestId('unified-health-control');
+  if(await health.count()!==1)throw Error('Expected exactly one shared health control');
+  await health.click();
+  await page.getByRole('dialog',{name:'Developer health'}).waitFor({state:'visible'});
+  await page.getByRole('dialog',{name:'Developer health'}).getByRole('button',{name:'Close developer health'}).click();
+  await page.getByRole('dialog',{name:'Developer health'}).waitFor({state:'hidden'});
   if (errors.length) throw new Error(`Browser errors (${mode}/${width}): ${errors.join('; ')}`);
   await context.close();
   return { mode, viewport: `${width}x${height}`, status: 'PASS' };

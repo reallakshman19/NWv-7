@@ -55,6 +55,7 @@ export function makeEnvelope(partial = {}) {
     source,
     freshness: partial.freshness || ENVELOPE_FRESHNESS.UNKNOWN,
     generatedAt: partial.generatedAt ?? null,
+    ...(partial.producerTimestamp != null ? { producerTimestamp: partial.producerTimestamp } : {}),
     fetchedAt: partial.fetchedAt ?? null,
     lastGoodAt: partial.lastGoodAt ?? null,
     schemaVersion: partial.schemaVersion || '1.0.0',
