@@ -1,0 +1,88 @@
+// Derived lookup records, independent from hashed segment bytes. One bounded
+// row per segment, compound multi-entry keys preserve time and tie-break order.
+const DIMENSIONS=new Set(['module','provider','trace','run','session','operation','condition','incident']);
+const ID=/^[A-Za-z0-9_.:|\-]{1,192}$/;
+const valid=v=>typeof v==='string'&&ID.test(v);
+export function makeHistoryIndex(segment,incidentIds=[]){
+ const pairs=new Set();
+ const add=(d,v)=>{if(valid(v))pairs.add(d+'\0'+v);};
+ add('session',segment.sessionId);
+ for(const e of segment.events||[]){
+  add('module',e.moduleId);add('provider',e.providerId);add('trace',e.traceId);add('run',e.runId);add('operation',e.operation);
+  for(const reason of e.reasonCodes||[])add('condition',reason);
+ }
+ for(const id of incidentIds)add('incident',id);
+ return {id:segment.id,createdAt:segment.createdAt,keys:[...pairs].map(pair=>{const [d,v]=pair.split('\0');return [d,v,segment.createdAt,segment.id];})};
+}
+export function normalizeHistoryQuery(raw={}){
+ const dimension=DIMENSIONS.has(raw.dimension)?raw.dimension:null;
+ const value=dimension&&valid(raw.value)?raw.value:null;
+ if(raw.dimension&&(!dimension||!value))throw Error('INVALID_HISTORY_FILTER');
+ const from=Number.isFinite(raw.from)?Math.max(0,raw.from):0;
+ const to=Number.isFinite(raw.to)?Math.max(from,raw.to):Date.now();
+ return {dimension,value,from,to,limit:Math.max(1,Math.min(20,Math.floor(Number(raw.limit)||10))),
+  before:raw.before&&Number.isFinite(raw.before.createdAt)&&valid(raw.before.id)?{createdAt:raw.before.createdAt,id:raw.before.id}:null};
+}
+export function eventMatches(e,q){
+ if(e.observedAt<q.from||e.observedAt>q.to)return false;
+ switch(q.dimension){
+ case 'module':return e.moduleId===q.value;
+ case 'provider':return e.providerId===q.value;
+ case 'trace':return e.traceId===q.value;
+ case 'run':return e.runId===q.value;
+ case 'session':return e.sessionId===q.value;
+ case 'operation':return e.operation===q.value;
+ case 'condition':return e.reasonCodes?.includes(q.value);
+ default:return true;
+ }
+}
+// Search time is segment commit time, not event observation time. Return full
+// matching segments for forensic context, with matching event IDs separately.
+export function matchingEventIds(segment,q){
+ if(q.dimension==='incident')return null;
+ return (segment.events||[]).filter(e=>eventMatches(e,{...q,from:0,to:Number.MAX_SAFE_INTEGER})).map(e=>e.eventId);
+}
+export async function searchJournal(db,raw={}){
+ const q=normalizeHistoryQuery(raw);
+ const tx=db.transaction(['segments','historyIndex','meta'],'readonly'),segments=tx.objectStore('segments'),lookup=tx.objectStore('historyIndex');
+ const source=q.dimension?lookup.index('keys'):lookup.index('createdAt');
+ const upper=Math.min(q.to,q.before?.createdAt??q.to);
+ if(upper<q.from)return {rows:[],next:null,indexComplete:false};
+ const range=q.dimension?IDBKeyRange.bound([q.dimension,q.value,q.from,''],[q.dimension,q.value,upper,q.before&&upper===q.before.createdAt?q.before.id:'\uffff'],false,!!q.before&&upper===q.before.createdAt):IDBKeyRange.bound(q.from,upper);
+ return new Promise((resolve,reject)=>{
+  const rows=[];let complete=false;
+  const meta=tx.objectStore('meta').get('history-index');
+  meta.onsuccess=()=>{complete=meta.result?.complete===true;};
+  tx.onabort=()=>reject(tx.error||Error('HISTORY_QUERY_ABORT'));
+  tx.onerror=()=>reject(tx.error||Error('HISTORY_QUERY_ERROR'));
+  const req=source.openCursor(range,'prev');
+  req.onsuccess=()=>{
+   const c=req.result;
+   if(!c||rows.length>=q.limit){const last=rows.at(-1)?.segment;resolve({rows,next:c&&last?{createdAt:last.createdAt,id:last.id}:null,indexComplete:complete,filter:q.dimension,timeBasis:'segment-commit'});return;}
+   const row=c.value;
+   if(!q.dimension&&q.before&&row.createdAt===q.before.createdAt&&row.id>=q.before.id){c.continue();return;}
+   const get=segments.get(row.id);get.onsuccess=()=>{if(get.result)rows.push({segment:get.result,matchingEventIds:matchingEventIds(get.result,q)});c.continue();};
+  };
+ });
+}
+// Backfill legacy segments in primary-key order. New writes are indexed
+// atomically; persisted cursor avoids rescanning on reload. No eager migration.
+export async function backfillHistoryIndex(db,max=20){
+ const tx=db.transaction(['segments','historyIndex','meta'],'readwrite'),meta=tx.objectStore('meta'),index=tx.objectStore('historyIndex');
+ return new Promise((resolve,reject)=>{
+  let count=0,done=false;
+  tx.oncomplete=()=>resolve({count,complete:done});tx.onabort=()=>reject(tx.error||Error('INDEX_ABORT'));tx.onerror=()=>reject(tx.error||Error('INDEX_ERROR'));
+  const state=meta.get('history-index');state.onsuccess=()=>{
+   if(state.result?.complete){done=true;return;}
+   const range=state.result?.cursor?IDBKeyRange.lowerBound(state.result.cursor,true):undefined;
+   const req=tx.objectStore('segments').openCursor(range);
+   let last=state.result?.cursor??null;
+   req.onsuccess=()=>{
+    const c=req.result;
+    if(!c||count>=max){done=!c;meta.put({id:'history-index',cursor:last,complete:done});return;}
+    const segment=c.value,existing=index.get(segment.id);
+    existing.onsuccess=()=>{if(!existing.result)index.put(makeHistoryIndex(segment));last=c.primaryKey;count++;c.continue();};
+   };
+  };
+ });
+}
