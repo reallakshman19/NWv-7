@@ -1,5 +1,5 @@
 {
-  "generatedAt": 1796516350850,
+  "generatedAt": 1796543551722,
   "policyVersion": "insight-source-policy-v3-direct-publishers",
   "reportVersion": "insight-source-policy-report-v1",
   "schemaVersion": 1,
@@ -90,14 +90,22 @@
   },
   "sourceCount": 16,
   "sourceHealthPolicy": {
-    "generatedAt": 1796516350850,
+    "generatedAt": 1796543551722,
     "policyVersion": "insight-source-health-policy-v1",
     "schemaVersion": 1,
     "slotReports": {
       "minus12h": {
-        "activeCount": 10,
+        "activeCount": 9,
         "feedCount": 11,
         "feeds": [
+          {
+            "backoffReason": "",
+            "healthScore": 0.8,
+            "source": "The Hindu Opinion",
+            "sourceGroup": "the_hindu",
+            "tier": "A",
+            "topic": "opinion"
+          },
           {
             "backoffReason": "",
             "healthScore": 0.8,
@@ -105,14 +113,6 @@
             "sourceGroup": "bbc",
             "tier": "A",
             "topic": "world"
-          },
-          {
-            "backoffReason": "",
-            "healthScore": 0.8,
-            "source": "The Hindu Intl",
-            "sourceGroup": "the_hindu",
-            "tier": "A",
-            "topic": "international"
           },
           {
             "backoffReason": "",
@@ -125,24 +125,8 @@
           {
             "backoffReason": "",
             "healthScore": 0.8,
-            "source": "The Arabian Stories Oman",
-            "sourceGroup": "the_arabian_stories",
-            "tier": "B",
-            "topic": "regional"
-          },
-          {
-            "backoffReason": "",
-            "healthScore": 0.8,
             "source": "Al Jazeera",
             "sourceGroup": "al_jazeera",
-            "tier": "B",
-            "topic": "india"
-          },
-          {
-            "backoffReason": "",
-            "healthScore": 0.8,
-            "source": "Google News Reuters search",
-            "sourceGroup": "google_news",
             "tier": "B",
             "topic": "india"
           },
@@ -165,17 +149,25 @@
           {
             "backoffReason": "",
             "healthScore": 0.55,
-            "source": "The Hindu Opinion",
-            "sourceGroup": "the_hindu",
+            "source": "Indian Express India",
+            "sourceGroup": "indian_express",
             "tier": "A",
-            "topic": "opinion"
+            "topic": "india"
           },
           {
             "backoffReason": "",
             "healthScore": 0.55,
-            "source": "Indian Express India",
-            "sourceGroup": "indian_express",
+            "source": "The Hindu Intl",
+            "sourceGroup": "the_hindu",
             "tier": "A",
+            "topic": "international"
+          },
+          {
+            "backoffReason": "",
+            "healthScore": 0.3667,
+            "source": "Google News Reuters search",
+            "sourceGroup": "google_news",
+            "tier": "B",
             "topic": "india"
           },
           {
@@ -185,9 +177,17 @@
             "sourceGroup": "dw",
             "tier": "A",
             "topic": "world"
+          },
+          {
+            "backoffReason": "recent failure backoff for the_arabian_stories",
+            "healthScore": 0.05,
+            "source": "The Arabian Stories Oman",
+            "sourceGroup": "the_arabian_stories",
+            "tier": "B",
+            "topic": "regional"
           }
         ],
-        "suppressedCount": 1
+        "suppressedCount": 2
       },
       "minus24h": {
         "activeCount": 3,
@@ -328,7 +328,7 @@
     {
       "configuredFeeds": 1,
       "health": {
-        "checkedAt": 1796516341072,
+        "checkedAt": 1796543546396,
         "feedUrl": "https://feeds.bbci.co.uk/news/world/rss.xml",
         "items": 23,
         "ok": true
@@ -346,9 +346,9 @@
     {
       "configuredFeeds": 1,
       "health": {
-        "checkedAt": 1796516341072,
+        "checkedAt": 1796543546396,
         "feedUrl": "https://www.thehindubusinessline.com/news/feeder/default.rss",
-        "items": 40,
+        "items": 25,
         "ok": true
       },
       "slots": [
@@ -364,7 +364,7 @@
     {
       "configuredFeeds": 1,
       "health": {
-        "checkedAt": 1796516341072,
+        "checkedAt": 1796543546396,
         "feedUrl": "https://rss.dw.com/rdf/rss-en-all",
         "items": 0,
         "ok": true
@@ -382,7 +382,7 @@
     {
       "configuredFeeds": 2,
       "health": {
-        "checkedAt": 1796516341072,
+        "checkedAt": 1796543546396,
         "feedUrl": "https://economictimes.indiatimes.com/rssfeeds/1368519714.cms",
         "items": 0,
         "ok": true
@@ -402,7 +402,7 @@
     {
       "configuredFeeds": 3,
       "health": {
-        "checkedAt": 1796516341072,
+        "checkedAt": 1796543546396,
         "error": "403 Client Error: Forbidden for url: https://indianexpress.com/section/business/feed/",
         "feedUrl": "https://indianexpress.com/section/business/feed/",
         "items": 0,
@@ -424,9 +424,9 @@
     {
       "configuredFeeds": 1,
       "health": {
-        "checkedAt": 1796516341072,
+        "checkedAt": 1796543546396,
         "feedUrl": "https://www.livemint.com/rss/markets",
-        "items": 33,
+        "items": 27,
         "ok": true
       },
       "slots": [
@@ -442,9 +442,9 @@
     {
       "configuredFeeds": 4,
       "health": {
-        "checkedAt": 1796516341072,
-        "feedUrl": "https://www.thehindu.com/news/international/feeder/default.rss",
-        "items": 40,
+        "checkedAt": 1796543546396,
+        "feedUrl": "https://www.thehindu.com/opinion/feeder/default.rss",
+        "items": 8,
         "ok": true
       },
       "slots": [
@@ -464,7 +464,7 @@
     {
       "configuredFeeds": 1,
       "health": {
-        "checkedAt": 1796516341072,
+        "checkedAt": 1796543546396,
         "feedUrl": "https://www.aljazeera.com/xml/rss/all.xml",
         "items": 25,
         "ok": true
@@ -482,9 +482,9 @@
     {
       "configuredFeeds": 1,
       "health": {
-        "checkedAt": 1796516341072,
+        "checkedAt": 1796543546396,
         "feedUrl": "https://feeds.arstechnica.com/arstechnica/index",
-        "items": 14,
+        "items": 7,
         "ok": true
       },
       "slots": [
@@ -500,9 +500,9 @@
     {
       "configuredFeeds": 1,
       "health": {
-        "checkedAt": 1796516341072,
+        "checkedAt": 1796543546396,
         "feedUrl": "https://www.espncricinfo.com/rss/content/story/feeds/0.xml",
-        "items": 21,
+        "items": 17,
         "ok": true
       },
       "slots": [
@@ -518,9 +518,9 @@
     {
       "configuredFeeds": 1,
       "health": {
-        "checkedAt": 1796516341072,
+        "checkedAt": 1796543546396,
         "feedUrl": "https://feeds.feedburner.com/gadgets360-latest",
-        "items": 13,
+        "items": 9,
         "ok": true
       },
       "slots": [
@@ -536,9 +536,9 @@
     {
       "configuredFeeds": 2,
       "health": {
-        "checkedAt": 1796516341072,
+        "checkedAt": 1796543546396,
         "feedUrl": "https://news.google.com/rss/search?q=site:reuters.com+India&hl=en-IN&gl=IN&ceid=IN:en",
-        "items": 8,
+        "items": 1,
         "ok": true
       },
       "slots": [
@@ -556,7 +556,7 @@
     {
       "configuredFeeds": 2,
       "health": {
-        "checkedAt": 1796516341072,
+        "checkedAt": 1796543546396,
         "feedUrl": "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml",
         "items": 40,
         "ok": true
@@ -575,7 +575,7 @@
     {
       "configuredFeeds": 2,
       "health": {
-        "checkedAt": 1796516341072,
+        "checkedAt": 1796543546396,
         "feedUrl": "https://feeds.feedburner.com/ndtvnews-india-news",
         "items": 20,
         "ok": true
@@ -595,10 +595,11 @@
     {
       "configuredFeeds": 1,
       "health": {
-        "checkedAt": 1796516341072,
+        "checkedAt": 1796543546396,
+        "error": "415 Client Error: Unsupported Media Type for url: https://www.thearabianstories.com/category/oman-news/feed/",
         "feedUrl": "https://www.thearabianstories.com/category/oman-news/feed/",
-        "items": 10,
-        "ok": true
+        "items": 0,
+        "ok": false
       },
       "slots": [
         "minus12h"
@@ -613,7 +614,7 @@
     {
       "configuredFeeds": 1,
       "health": {
-        "checkedAt": 1796516341072,
+        "checkedAt": 1796543546396,
         "feedUrl": "https://timesofindia.indiatimes.com/rssfeeds/296589292.cms",
         "items": 20,
         "ok": true
