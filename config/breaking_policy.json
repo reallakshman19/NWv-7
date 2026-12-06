@@ -110,7 +110,7 @@
     "missile": "\\b(?:strike|strikes|struck|attack|attacks|attacked|launch(?:ed|es)?|intercept(?:ed|s)?|fired|firing|hit|hits|explosion|killed|fatal|injured)\\b",
     "injured": "\\b(?:fatal|critical(?:ly)?|mass|dozens|multiple|several|casualties|explosion|earthquake|derailment|shooting|bombing|airstrike|terror|hospitalised|hospitalized)\\b"
   },
-  "entertainmentGuard": "\\b(god of war|call of duty|state of play|gameplay|trailer|teaser|box office|web series|season \\d|episode \\d|streaming|ott release)\\b",
+  "entertainmentGuard": "\\b(god of war|call of duty|state of play|gameplay|trailer|teaser|box office|web series|season \\d|episode \\d|streaming|ott release)\\b|\\b(?:(?:a|first) still from|(?:recalls|remembers|describes) (?:filming|shooting) (?:an? |the )?(?:intense |action |romantic |emotional |fight |death )?scene (?:with|for|in))\\b",
   "nonEventContext": "\\b(?:anniversary|on this day|years? ago|(?:one|two|three|four|five|ten|\\d+) years? (?:on|later)|retrospective|historical review|death hoax|looking back|clock ticking for|opinion|editorial|analysis(?=:)|explainer|what it means|what could happen)\\b",
   "wireCredit": "(?:\\bby\\s+|\\bvia\\s+|\\bsource:\\s*|\\bcredit:\\s*|\\()(?P<wire>reuters|associated press|agence france-presse|afp|press trust of india|pti|ani|ap)(?:\\b|\\))",
   "wireNames": {
@@ -124,7 +124,7 @@
     "ani": "ani",
     "associated_press": "associated_press"
   },
-  "figurativeConflict": "\\b(?:war of words|price war|bidding war|tug of war|culture war|star wars)\\b",
+  "figurativeConflict": "\\b(?:war of words|price war|bidding war|tug of war|culture war|star wars)\\b|\\bsecretary of war\\b|\\bgoing to war\\b(?=[^.!?]{0,150}\\bsmear campaign\\b)",
   "eventAliases": {
     "hit": "impact",
     "hits": "impact",

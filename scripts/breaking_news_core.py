@@ -209,7 +209,8 @@ def shared_named_event(a,b,left,right,span):
     fatal = bool(FATAL_ACTION.search(text_a) and FATAL_ACTION.search(text_b))
     skeletons_a = {value for name in names_a if ' ' in (value := name_skeleton(name))}
     skeletons_b = {value for name in names_b if ' ' in (value := name_skeleton(name))}
-    if fatal and len(context)>=3 and skeletons_a & skeletons_b:
+    exact = any(context.isdisjoint(name.split()) for name in names_a & names_b)
+    if fatal and ((len(context) >= 2 and exact) or (len(context) >= 3 and skeletons_a & skeletons_b)):
         return True
     if span > VELOCITY_WINDOW_MS or not names_a & names_b:
         return False

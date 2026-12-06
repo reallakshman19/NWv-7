@@ -92,7 +92,10 @@ const nameSkeleton=name=>name.split(' ').map(word=>word.replace(/[aeiou]/g,'')).
 function sharesNamedFatalEvent(a,b,common){
  const namesA=new Set([...a.names].map(nameSkeleton).filter(x=>x.includes(' ')));
  const namesB=new Set([...b.names].map(nameSkeleton).filter(x=>x.includes(' ')));
- return intersection(namesA,namesB).length>0&&common.filter(x=>!generic.has(x)).length>=3&&fatal.test(a.body)&&fatal.test(b.body);
+ const context=common.filter(x=>!generic.has(x));
+ const exact=intersection(a.names,b.names).some(anchor=>context.every(token=>!anchor.split(' ').includes(token)));
+ return context.length>=2&&fatal.test(a.body)&&fatal.test(b.body)&&(exact||
+   (context.length>=3&&intersection(namesA,namesB).length>0));
 }
 function features(row){
   const body=text(row);
