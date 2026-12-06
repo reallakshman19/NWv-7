@@ -38,7 +38,7 @@ export function getProjection(states,now=Date.now()){
   // aggregate failures cannot stand in for a selected city or instrument.
   const groups=new Map();
   for(const row of operations){
-    if(!['weather','civic','market'].includes(row.moduleId)||!row.scopeId||row.scopeId==='default'||row.scopeId==='unknown')continue;
+    if(!['weather','civic','market','following'].includes(row.moduleId)||!row.scopeId||row.scopeId==='default'||row.scopeId==='unknown')continue;
     const id=row.moduleId+'|'+row.scopeId;
     if(!groups.has(id))groups.set(id,[]);
     groups.get(id).push(row);
@@ -61,7 +61,7 @@ export function getProjection(states,now=Date.now()){
   return {evaluatedAt:now,modules,pages,operations,scopes};
 }
 
-function aggregateModules(operations){
+export function aggregateModules(operations){
   const modules={};
   for(const item of operations){
     // Individual provider outages remain visible in operations; aggregate usable
@@ -88,7 +88,11 @@ function aggregateModules(operations){
 // Consumer output takes precedence over transport availability. Older cache
 // results must not outvote newer acquisitions. A retained/current cache can
 // support the selected instrument while its failed acquisition stays visible.
-function aggregateScopedRows(rows,moduleId){
+export function aggregateScopedRows(rows,moduleId){
+ if(moduleId==='following'&&rows.some(row=>row.operation==='topic-lookup')){
+  const lookup=rows.find(row=>row.operation==='topic-lookup');
+  return {...lookup,activity:rows.some(row=>row.activity)};
+ }
  if(moduleId==='weather'){
   const delivered=rows.find(row=>row.operation==='city-delivery');
   if(delivered?.lastResultAt!=null){

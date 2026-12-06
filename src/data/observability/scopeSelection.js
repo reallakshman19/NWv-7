@@ -1,8 +1,10 @@
 import {resolvePageHealth} from './lifecycle.js';
+import {aggregateModules,aggregateScopedRows} from './projection.js';
+import {currentScopeRow} from './scopeRoster.js';
 const unknown=(moduleId,scopeId)=>({moduleId,scopeId,severity:'unknown',condition:'FEED-14',activity:false});
 const rank={critical:7,major:6,degraded:5,unknown:4,updating:3,healthy:2,inactive:1};
-const allowedModules=new Set(['weather','civic','market']);
-const allowedPages=new Set(['weather','up-ahead','markets']);
+const allowedModules=new Set(['weather','civic','market','following']);
+const allowedPages=new Set(['weather','up-ahead','markets','following']);
 const safe=/^[A-Za-z0-9_.:-]{1,96}$/;
 // Selection is transient UI state, never a journal receipt or a new request.
 // A selected scope with no observation stays unknown. Never substitute another
@@ -15,16 +17,25 @@ export function normalizeSelection(raw={}){
  }
  return {filters,dependencies:(raw.dependencies==='civic-only'||Array.isArray(raw.dependencies)&&raw.dependencies.length===1&&raw.dependencies[0]==='civic')?['civic']:null};
 }
-export function scopedPageHealth(projection,page,selection){
- if(!selection)return projection?.pages?.[page]||null;
- const modules={...projection?.modules};
- for(const [moduleId,ids] of Object.entries(selection.filters)){
-  const rows=ids.map(id=>projection?.scopes?.[moduleId+'|'+id]||unknown(moduleId,id));
-  if(!rows.length){modules[moduleId]=unknown(moduleId,null);continue;}
+export function scopedPageHealth(projection,page,selection,roster={}){
+ if(!selection&&!Object.keys(roster).length)return projection?.pages?.[page]||null;
+ const modules=currentModules(projection,roster,selection?.filters?.following);
+ for(const [moduleId,ids] of Object.entries(selection?.filters||{})){
+  const rows=ids.map(id=>currentScopedOutput(projection,moduleId,id,roster)||unknown(moduleId,id));
+  if(!rows.length){modules[moduleId]=roster[moduleId]?.ids.length===0?inactive(moduleId):unknown(moduleId,null);continue;}
   const top=rows.reduce((a,b)=>rank[b.severity]>rank[a.severity]?b:a);
-  modules[moduleId]={...top,activity:rows.some(x=>x.activity),selectedScopes:ids,scopeIssues:rows.filter(x=>['critical','major','degraded'].includes(x.severity))};
+  // Following remote lookup is optional: unsearched topics must not make
+  // an otherwise working local/public matching desk unknown.
+  if(moduleId==='following'){
+   const base=modules.following;
+   const faults=rows.filter(x=>['critical','major','degraded'].includes(x.severity));
+   if(base&&rank[base.severity]>=rank.degraded)continue;
+   if(faults.length)modules.following={...faults[0],severity:'degraded',activity:rows.some(x=>x.activity)||!!base?.activity,selectedScopes:ids,scopeIssues:faults};
+   else if(base)modules.following={...base,activity:!!base.activity||rows.some(x=>x.activity)};
+   else modules.following=unknown('following',null);
+  }else modules[moduleId]={...top,activity:rows.some(x=>x.activity),selectedScopes:ids,scopeIssues:rows.filter(x=>['critical','major','degraded'].includes(x.severity))};
  }
- const base=resolvePageHealth(page,modules,selection.dependencies);
+ const base=resolvePageHealth(page,modules,selection?.dependencies);
  const issues=base.issues.flatMap(row=>row.scopeIssues?.length?row.scopeIssues.map(issue=>({...issue,severity:row.severity==='degraded'?'degraded':issue.severity})): [row]);
  const resolved={...base,issues};
  const render=projection?.operations?.find(row=>row.operation==='route-render'&&row.scopeId===page);
@@ -47,3 +58,28 @@ export function createScopeSelectionStore(){
  return {register,get:page=>entries.get(page)?.value||null,subscribe:listener=>{listeners.add(listener);return()=>listeners.delete(listener);}};
 }
 export const scopeSelectionStore=createScopeSelectionStore();
+
+const inactive=moduleId=>({moduleId,severity:'inactive',condition:'FEED-15',activity:false});
+function currentScopedOutput(projection,moduleId,id,roster){
+ const active=roster[moduleId];
+ if(!active)return projection?.scopes?.[moduleId+'|'+id];
+ if(!active.ids.includes(id))return inactive(moduleId);
+ if(!active.cutoffs[id])return projection?.scopes?.[moduleId+'|'+id];
+ const rows=(projection?.operations||[]).filter(row=>row.moduleId===moduleId&&row.scopeId===id&&currentScopeRow(row,roster));
+ return rows.length?aggregateScopedRows(rows,moduleId):null;
+}
+export function currentModules(projection,roster={},selectedTopics=null){
+ const modules={...projection?.modules};
+ for(const moduleId of Object.keys(roster)){
+  const active=roster[moduleId];
+  if(!active.ids.length){modules[moduleId]=inactive(moduleId);continue;}
+  if(moduleId==='following'){
+   const rows=(projection?.operations||[]).filter(row=>row.moduleId===moduleId&&currentScopeRow(row,roster)&&(row.operation!=='topic-lookup'||selectedTopics===null||selectedTopics.includes(row.scopeId)));
+   modules[moduleId]=aggregateModules(rows)[moduleId]||unknown(moduleId,null);continue;
+  }
+  const rows=active.ids.map(id=>currentScopedOutput(projection,moduleId,id,roster)||unknown(moduleId,id));
+  const top=rows.reduce((a,b)=>rank[b.severity]>rank[a.severity]?b:a);
+  modules[moduleId]={...top,activity:rows.some(row=>row.activity),scopeIssues:rows.filter(row=>['critical','major','degraded'].includes(row.severity))};
+ }
+ return modules;
+}

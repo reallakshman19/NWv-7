@@ -2,6 +2,8 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { fetchWeather } from '../services/weatherService';
 import {publishWeatherDelivery,retainedWeatherDelivery} from '../data/observability/weatherDelivery.js';
+import {weatherDiagnosticScope} from '../data/observability/weatherScope.js';
+import {useHealthRoster} from '../components/observability/useHealthRoster.js';
 import { getSettings } from '../utils/storage';
 import { useSettings } from './SettingsContext';
 import { getConfiguredWeatherCities, resolveRegistryKey } from '../services/weatherLocations.js';
@@ -32,6 +34,7 @@ export function WeatherProvider({ children, lazy = false }) {
         catch { return null; }
     });
     const selectedCities = useMemo(() => getConfiguredWeatherCities(settings), [settings]);
+    useHealthRoster('weather',settings?.sections?.weather===false?[]:selectedCities.map(weatherDiagnosticScope));
     const savedCity = resolveRegistryKey(settings?.weather?.activeCity);
     const activeCity = selectedCities.includes(savedCity) ? savedCity :
         selectedCities.includes(legacyCity) ? legacyCity : selectedCities[0];

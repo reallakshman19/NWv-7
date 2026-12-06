@@ -1,5 +1,5 @@
 import {condition} from './catalog.js';
-import {scopedPageHealth} from './scopeSelection.js';
+import {scopedPageHealth,currentModules} from './scopeSelection.js';
 const rank={critical:7,major:6,degraded:5,unknown:4,updating:3,healthy:2,inactive:1};
 const faults=new Set(['critical','major','degraded']);
 export function routeHealthId(pathname){
@@ -7,16 +7,16 @@ export function routeHealthId(pathname){
  return root||'main';
 }
 export function conditionLabel(code){return code?condition(code).name.toLowerCase().replaceAll('_',' '):'No observation';}
-export function selectHealthView(projection,page,capture='summary',selection=null){
+export function selectHealthView(projection,page,capture='summary',selection=null,roster={}){
  if(capture==='off')return {severity:'inactive',condition:'OBS-11',activity:false,count:0};
- const p=scopedPageHealth(projection,page,selection);
+ const p=scopedPageHealth(projection,page,selection,roster);
  if(!p)return {severity:'unknown',condition:'FEED-14',activity:false,count:0};
  const distinct=new Set((p.issues||[]).map(row=>row.incident?.id||row.key||row.moduleId));
  return {severity:p.severity,condition:p.condition,activity:!!p.activity,count:distinct.size};
 }
-export function healthSignature(projection,page,capture,status,selection=null){const x=selectHealthView(projection,page,capture,selection);const parts=[x.severity,x.condition||'',x.activity?'1':'0',x.count];if(status){const worker=observabilityHealth(status,projection);parts.push(faults.has(worker.severity)?worker.condition:'');}return parts.join('|');}
-export function applicationHealth(projection){
- const modules=Object.values(projection?.modules||{}).filter(x=>x.moduleId!=='diagnostics');
+export function healthSignature(projection,page,capture,status,selection=null,roster={}){const x=selectHealthView(projection,page,capture,selection,roster);const parts=[x.severity,x.condition||'',x.activity?'1':'0',x.count];if(status){const worker=observabilityHealth(status,projection);parts.push(faults.has(worker.severity)?worker.condition:'');}return parts.join('|');}
+export function applicationHealth(projection,roster={}){
+ const modules=Object.values(currentModules(projection,roster)).filter(x=>x.moduleId!=='diagnostics');
  if(!modules.length)return {severity:'unknown',condition:'FEED-14',activity:false,count:0};
  const top=modules.reduce((a,b)=>rank[b.severity]>rank[a.severity]?b:a);
  return {...top,activity:modules.some(x=>x.activity),count:new Set(modules.filter(x=>faults.has(x.severity)).map(x=>x.incident?.id||x.key||x.moduleId)).size};

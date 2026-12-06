@@ -3,10 +3,11 @@ import {useLocation} from 'react-router-dom';
 import {captureMode,getHealthProjection,subscribeHealthProjection,getDispatchSnapshot,subscribeDispatchStatus} from '../../data/observability/runtime.js';
 import {conditionLabel,healthSignature,routeHealthId} from '../../data/observability/healthView.js';
 import HealthGlyph from './HealthGlyph.jsx';
+import {scopeRoster} from '../../data/observability/scopeRoster.js';
 import {scopeSelectionStore} from '../../data/observability/scopeSelection.js';
 import './observability.css';
 const Inspector=lazy(()=>import('./HealthInspector.jsx'));
-function subscribeHealthIndicator(listener){const a=subscribeHealthProjection(listener),b=subscribeDispatchStatus(listener),c=scopeSelectionStore.subscribe(listener);return()=>{a();b();c();};}
+function subscribeHealthIndicator(listener){const a=subscribeHealthProjection(listener),b=subscribeDispatchStatus(listener),c=scopeSelectionStore.subscribe(listener),d=scopeRoster.subscribe(listener);return()=>{a();b();c();d();};}
 class InspectorBoundary extends React.Component{
  state={failed:false};
  static getDerivedStateFromError(){return {failed:true};}
@@ -14,7 +15,7 @@ class InspectorBoundary extends React.Component{
 }
 export default function HealthControl(){
  const {pathname,key:locationKey}=useLocation(),page=routeHealthId(pathname);
- const snapshot=useCallback(()=>healthSignature(getHealthProjection(),page,captureMode(),getDispatchSnapshot(),scopeSelectionStore.get(page)),[page]);
+ const snapshot=useCallback(()=>healthSignature(getHealthProjection(),page,captureMode(),getDispatchSnapshot(),scopeSelectionStore.get(page),scopeRoster.getSnapshot()),[page]);
  const signature=useSyncExternalStore(subscribeHealthIndicator,snapshot,snapshot);
  const [severity,code,activity,count,workerWarning]=signature.split('|');
  const [openedPath,setOpenedPath]=useState(null),dialog=useRef(null),trigger=useRef(null);

@@ -6,6 +6,7 @@ import {applicationHealth,conditionLabel,observabilityHealth,selectHealthView} f
 import {MODULE_IDS} from '../../data/observability/policies.js';
 import {searchDiagnosticHistory,queryDiagnosticAggregates,exportDiagnosticArchive,verifyDiagnosticArchive} from '../../data/observability/historyClient.js';
 import HealthGlyph from './HealthGlyph.jsx';
+import {scopeRoster,currentScopeRow} from '../../data/observability/scopeRoster.js';
 import {scopeSelectionStore,scopedPageHealth,matchesSelectedScope} from '../../data/observability/scopeSelection.js';
 import './observability.css';
 const subscribeAuthority=listener=>{window.addEventListener(SECTIONS_DATA_SOURCE_STATUS_EVENT,listener);return()=>window.removeEventListener(SECTIONS_DATA_SOURCE_STATUS_EVENT,listener);};
@@ -40,9 +41,10 @@ export default function HealthInspector({page='data-health',embedded=false}){
  }
  const selectionSnapshot=useCallback(()=>scopeSelectionStore.get(page),[page]);
  const selection=useSyncExternalStore(scopeSelectionStore.subscribe,selectionSnapshot,()=>null);
- const pageHealth=selectHealthView(projection,page,captureMode(),selection);
- const modules=scopedPageHealth(projection,page,selection)?.dependencies?.map(x=>x.moduleId)||[];
- const operations=(projection?.operations||[]).filter(row=>scope==='all'||scope==='page'&&(row.operation==='route-render'?row.scopeId===page:modules.includes(row.moduleId)&&matchesSelectedScope(row,selection))||scope==='diagnostics'&&row.moduleId==='diagnostics');
+ const roster=useSyncExternalStore(scopeRoster.subscribe,scopeRoster.getSnapshot,scopeRoster.getSnapshot);
+ const pageHealth=selectHealthView(projection,page,captureMode(),selection,roster);
+ const modules=scopedPageHealth(projection,page,selection,roster)?.dependencies?.map(x=>x.moduleId)||[];
+ const operations=(projection?.operations||[]).filter(row=>scope==='all'||scope==='retired'&&!currentScopeRow(row,roster)||scope==='page'&&currentScopeRow(row,roster)&&(row.operation==='route-render'?row.scopeId===page:modules.includes(row.moduleId)&&matchesSelectedScope(row,selection))||scope==='diagnostics'&&row.moduleId==='diagnostics');
  function search(nextFilters=filters,before=null){return run(async()=>{
   const from=nextFilters.from?new Date(nextFilters.from).getTime():undefined,to=nextFilters.to?new Date(nextFilters.to).getTime():undefined;
   if(Number.isFinite(from)&&Number.isFinite(to)&&from>to)throw Error('Start must precede end');
@@ -69,14 +71,14 @@ export default function HealthInspector({page='data-health',embedded=false}){
  {tab==='current'&&<section>
  <HealthLine label={'Page · '+page} value={pageHealth}/>
  {selection&&<p className="obs-muted">Selected scope: {Object.entries(selection.filters).map(([id,values])=>id+': '+(values.join(', ')||'none')).join(' · ')}. Other scopes remain available under All observed modules.</p>}
- <HealthLine label="Observed application" value={applicationHealth(projection)}/>
+ <HealthLine label="Observed application" value={applicationHealth(projection,roster)}/>
  <HealthLine label="Diagnostic worker" value={observabilityHealth(worker,projection)}/>
  {authority&&<details><summary>Sections acquisition authority</summary><p data-testid="sections-authority-evidence">Effective: {authority.effective||'unknown'} · Requested: {authority.requested||'unknown'} · Fallback: {authority.fallback?'yes':'no'} · Failure: {authority.failed?'yes':'no'}</p>{authority.fallbackReason&&<p>Reason: {authority.fallbackReason}</p>}</details>}
  <p className="obs-muted">Application health is based on observed modules; unvisited or uninstrumented functions may be unknown. Worker history is separate from operational health.</p>
  <p className="obs-muted">A separate warning marker on the navigation icon indicates diagnostic worker, storage or history loss, not a provider outage.</p>
  <p>Workload: {worker.workload||'not observed'} · Queued: {worker.queued||0} · Pending journal: {worker.workerPending||0} · Unpersisted: {worker.unpersisted||0} · Pending gap: {worker.dropped||0} · Total delivery loss: {worker.totalDropped||0} · Projection omissions: {projection?.projectionOverflow||0}</p>
  <p>Incident continuity: {projection?.continuity?.state||'not observed'}</p>
- <label>Operation scope<select value={scope} onChange={e=>setScope(e.target.value)}><option value="page">Current page</option><option value="all">All observed modules</option><option value="diagnostics">Diagnostics</option></select></label>
+ <label>Operation scope<select value={scope} onChange={e=>setScope(e.target.value)}><option value="page">Current page</option><option value="all">All observed modules</option><option value="retired">Inactive / unselected roster history</option><option value="diagnostics">Diagnostics</option></select></label>
  <button type="button" onClick={refreshHealthProjection}>Re-evaluate local health</button>
  {operations.length?<OperationRows rows={operations} onTrace={onTrace} onIncident={onIncident}/>:<p>No operation receipts for this scope yet.</p>}
  {!!projection?.historicalIncidents?.length&&<details><summary>Prior-session incidents ({projection.historicalIncidents.length})</summary>{projection.historicalIncidents.map(row=><p key={row.key}>{row.moduleId} · {row.operation} · {row.incident.state} · {fmt(row.lastObservedAt)} <button type="button" onClick={()=>onIncident(row.incident.id)}>Timeline</button></p>)}</details>}
