@@ -52,8 +52,8 @@ function Header({
         <header className={`header ${compact ? 'header--compact' : ''}`}>
             {showBack ? (
                 <Link to={backTo} className="header__back">
-                    <span>←</span>
-                    <span>{title}</span>
+                    <span aria-hidden="true">←</span>
+                    <span role="heading" aria-level={1}>{title}</span>
                 </Link>
             ) : (
                 <div className="header__identity">
