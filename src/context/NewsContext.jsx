@@ -101,6 +101,7 @@ export function NewsProvider({ children }) {
     const [newsData, setNewsData] = useState(() => bootNews?.news || {});
     const [snapshotBreaking, setSnapshotBreaking] = useState([]);
     const snapshotBreakingRef = useRef([]);
+    const [breakingObservedAt, setBreakingObservedAt] = useState(Date.now);
     const [loading, setLoading] = useState(true);
     const [loadedSections, setLoadedSections] = useState([]);
     const [errors, setErrors] = useState({});
@@ -147,6 +148,7 @@ export function NewsProvider({ children }) {
         setEnvelope(applied);
         newsDataRef.current = news;
         setNewsData(news);
+        setBreakingObservedAt(Date.now());
         setErrors(!hasSuccessfulLane ? { ...nextErrors, authority: applied.error } : nextErrors);
         setLoadedSections(SECTION_IDS.filter(section => observed.has(section)));
 
@@ -292,6 +294,7 @@ export function NewsProvider({ children }) {
                 if (JSON.stringify(snapshotBreakingRef.current) !== JSON.stringify(result.items)) {
                     snapshotBreakingRef.current = result.items;
                     setSnapshotBreaking(result.items);
+                    setBreakingObservedAt(now);
                 }
             } catch (err) {
                 finish({outcome:'failed',usable:false,reasonCodes:['FEED-01']});
@@ -362,10 +365,9 @@ export function NewsProvider({ children }) {
     }, [refreshNews]);
 
     // Retain a bounded candidate pool. Main owns the displayed list and expiry clock.
-    const breakingNews = useMemo(() => {
-        const now = Date.now();
-        return mergeBreakingNews(deriveClientBreaking(newsData, now), snapshotBreaking, 8, now);
-    }, [newsData, snapshotBreaking]);
+    const breakingNews = useMemo(() => mergeBreakingNews(
+        deriveClientBreaking(newsData, breakingObservedAt), snapshotBreaking, 8, breakingObservedAt
+    ), [newsData, snapshotBreaking, breakingObservedAt]);
 
     const value = useMemo(() => ({
         envelope,
@@ -377,6 +379,7 @@ export function NewsProvider({ children }) {
         refreshNews,
         recordStoryImpressions,
         breakingNews,
+        breakingObservedAt,
         lastFetch,
         lastSyncReason,
         loadSection,
@@ -390,6 +393,7 @@ export function NewsProvider({ children }) {
         refreshNews,
         recordStoryImpressions,
         breakingNews,
+        breakingObservedAt,
         lastFetch,
         lastSyncReason,
         loadSection,

@@ -361,6 +361,7 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
     loading: newsLoading,
     errors: newsErrors,
     breakingNews,
+    breakingObservedAt,
     refreshNews,
   } = useNews();
 
@@ -381,13 +382,15 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
   ), [rawSections]);
   const uiMode = safeSettings.uiMode || DEFAULT_UI_MODE;
 
-  const [breakingRevision, setBreakingRevision] = useState(0);
+  const [mainBreakingClock, setMainBreakingClock] = useState(Date.now);
+  const displayClock = Math.max(mainBreakingClock, breakingObservedAt || 0);
   const projected = useMemo(() => getProjectedMainData({
     envelope: datasetEnvelope,
     newsData,
     weatherData,
     breakingNews,
-  }), [datasetEnvelope, newsData, weatherData, breakingNews, breakingRevision]);
+    now: displayClock,
+  }), [datasetEnvelope, newsData, weatherData, breakingNews, displayClock]);
 
   const projectedNewsData = projected.newsData;
   const projectedWeatherData = projected.weatherData;
@@ -396,8 +399,8 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
   useEffect(() => {
     const expiry = nextBreakingExpiry(projectedBreakingNews);
     if (expiry === null) return undefined;
-    const reevaluate = () => setBreakingRevision(value => value + 1);
-    const resume = () => { if (document.visibilityState === 'visible' && Date.now() >= expiry) reevaluate(); };
+    const reevaluate = () => setMainBreakingClock(Date.now());
+    const resume = () => { if ((typeof document === 'undefined' || document.visibilityState === 'visible') && Date.now() >= expiry) reevaluate(); };
     const timer = setTimeout(reevaluate, Math.max(1, expiry - Date.now()));
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', resume);
     if (typeof window !== 'undefined') window.addEventListener('pageshow', resume);
