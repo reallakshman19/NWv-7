@@ -439,8 +439,8 @@ class MacroStore {
       }
       // A retained read may inform current dated-output health, but must not
       // count as a new provider attempt or clear an acquisition incident.
-      const cachedObservation=beginFxObservation(base,quote);
-      cachedObservation({...fxOutputReceipt(retained,{retained:!!retained.recovered}),outcome:'skipped'});
+      const cachedObservation=beginFxObservation(base,quote,true);
+      cachedObservation({...fxOutputReceipt(retained,{retained:!!retained.recovered}),delivery:'cache'});
       return retained;
     }
 

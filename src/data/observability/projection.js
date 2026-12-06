@@ -12,7 +12,7 @@ export function applyReceipt(states,receipt){
   const key=operationKey(receipt);
   if(!states.has(key)&&states.size>=MAX_OPERATIONS)return;
   const old=states.get(key);
-  const diagnosticOnly=['provider-transport','civic-source-check','weather-model','civic-producer-processing','forecast-consensus','model-coverage','rss-feed','rss-proxy','rss-live-coverage','section-ranking','market-source-receipt','publisher-output','snapshot-slot','fx-reference','market-receipt-storage','topic-lookup','public-feed','refresh-lane','blacklist-write','removal-ledger-write'].includes(receipt.operation);
+  const diagnosticOnly=['provider-transport','civic-source-check','weather-model','civic-producer-processing','forecast-consensus','model-coverage','rss-feed','rss-proxy','rss-live-coverage','section-ranking','market-source-receipt','publisher-output','snapshot-slot','fx-reference','fx-cache-output','market-receipt-storage','topic-lookup','public-feed','refresh-lane','blacklist-write','removal-ledger-write','notice-ledger-write'].includes(receipt.operation);
   const policy=diagnosticOnly?{importance:'optional',staleAfterMs:null,expiredAfterMs:null,graceMs:receipt.operation==='civic-source-check'?30*60000:0}:receipt.stage==='ranking'?{staleAfterMs:null,expiredAfterMs:null}:{};
   const state=reduceLifecycle(old?.state,receipt,policy);
   states.set(key,{key,moduleId:receipt.moduleId,operation:receipt.operation,scopeId:receipt.scopeId,providerId:receipt.providerId,diagnosticOnly,policy,state});
@@ -34,7 +34,7 @@ export function getProjection(states,now=Date.now()){
   }
   // Provider failures can degrade a usable aggregate, not make it critical.
   for(const item of operations){
-    if(!['model-coverage','civic-source-check','publisher-output','fx-reference','market-receipt-storage'].includes(item.operation))continue;
+    if(!['model-coverage','civic-source-check','publisher-output','fx-reference','fx-cache-output','market-receipt-storage','topic-lookup','blacklist-write','removal-ledger-write','notice-ledger-write'].includes(item.operation))continue;
     const base=modules[item.moduleId];
     if(base&&['critical','major','degraded'].includes(item.severity)&&rank[base.severity]<rank.degraded)modules[item.moduleId]={...base,severity:'degraded',condition:item.condition};
   }

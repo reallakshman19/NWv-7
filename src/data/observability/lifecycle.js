@@ -74,11 +74,18 @@ export function projectLifecycle(state, moduleId, now, override={}, scheduleExpe
   const impact=p.importance;
   const make=(severity,condition)=>({severity,condition,activity,phase,ageMs:age,overdue,incident:s.incident,consecutiveFailures:s.consecutiveFailures,lastSuccessAt:s.lastSuccessAt,lastAttemptAt:s.lastAttemptAt});
   if(s.usable===false||expired) {
-    return make(impact==='essential'?'critical':impact==='important'?'major':'degraded',expired?'FRESH-01':s.retired?'FEED-05':impact==='essential'?'FEED-01':s.reasonCodes[0]||'FEED-12');
+    const reason=s.reasonCodes[0];
+    // Preserve failure domain; storage writes are not dead feeds. A failed
+    // write is major even if the module is essential; unreadable user data
+    // remains critical. Optional provider failure stays advisory.
+    const storageWrite=reason==='STORE-03'||reason==='STORE-04';
+    const severity=impact==='optional'?'degraded':storageWrite?'major':impact==='essential'?'critical':'major';
+    return make(severity,expired?'FRESH-01':s.retired?'FEED-05':reason&&(/^(STORE|APP|PROC|DATA|FRESH)-/.test(reason)||impact!=='essential')?reason:impact==='essential'?'FEED-01':'FEED-12');
   }
   if(s.incident?.state==='active'||s.retired) {
-    if(s.usable===true&&s.coverage==='full'&&!expired)return make('degraded',s.delivery==='fallback'?'REC-07':'FEED-03');
-    return make(impact==='optional'?'degraded':'major',s.retired?'FEED-05':'FEED-04');
+    const reason=s.reasonCodes[0];
+    if(s.usable===true&&s.coverage==='full'&&!expired)return make('degraded',reason||(s.delivery==='fallback'?'REC-07':'FEED-03'));
+    return make(impact==='optional'?'degraded':'major',s.retired?'FEED-05':reason||'FEED-04');
   }
   if(overdue)return make('degraded','FRESH-04');
   if(s.reasonCodes.includes('FRESH-02'))return make(impact==='essential'?'major':'degraded','FRESH-02');

@@ -1,4 +1,4 @@
-import {recordOperation,beginOperation} from '../diagnosticsStore.js';
+import {recordOperation} from '../diagnosticsStore.js';
 import {newId} from './contracts.js';
 // Explicit operation classes, not generic storage keys or personal values.
 // Repeat successful synchronous reads are coalesced; failure/recovery transitions
@@ -22,7 +22,7 @@ const writeKeys=Object.freeze({
 });
 export function observeStorageWrite(key,ok){
  const known=Object.hasOwn(writeKeys,key)?writeKeys[key]:null;
- if(known)observeLocalOperation(...known.slice(0,2),ok,known[2]);
+ if(known)observeLocalOperation(known[0],known[1],ok,known[2]);
 }
 export function refreshLaneReceipt(state){
  if(['updated','unchanged'].includes(state))return {outcome:'success',usable:true};
