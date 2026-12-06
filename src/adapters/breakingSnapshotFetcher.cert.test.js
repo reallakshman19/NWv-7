@@ -47,10 +47,12 @@ describe('breakingSnapshotFetcher.normalizeBreakingItem', () => {
     expect(item._fromBreakingSnapshot).toBe(true);
   });
 
-  it('falls back to firstSeen for publishedAt and synthesizes an id', () => {
+  it('preserves discovery time without inventing publication time, and synthesizes an id', () => {
     const item = normalizeBreakingItem({ title: 'No url story', firstSeen: NOW - 5000 });
-    expect(item.publishedAt).toBe(NOW - 5000);
+    expect(item.publishedAt).toBe(0);
+    expect(item.firstSeen).toBe(NOW - 5000);
     expect(item.id).toBeTruthy();
+    expect(selectFreshBreakingItems(snapshotWith([item]), NOW)).toEqual([]);
   });
 });
 

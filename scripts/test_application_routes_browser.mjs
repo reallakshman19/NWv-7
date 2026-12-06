@@ -1,0 +1,102 @@
+// Actual application routing and inspector interaction, using the same local
+// browser environment as the existing recovery and ownership tests.
+// This tests offline/degraded delivery; it does not simulate live-provider success.
+import {chromium} from 'playwright';
+import {spawn} from 'node:child_process';
+import {mkdir,writeFile} from 'node:fs/promises';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+if(process.platform==='win32')assert.equal(path.parse(process.cwd()).root.toLowerCase(),'d:\\','Browser workspace must be D:');
+const base='http://127.0.0.1:4221';
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','4221','--strictPort','--base','/'],{stdio:'ignore'});
+const routes=[
+ ['/','main.main-content',null],
+ ['/weather','.weather-page',null],
+ ['/up-ahead','.up-ahead-page',null],
+ ['/markets','#market-workspace',null],
+ ['/insight','.modern-container',null],
+ ['/newspaper','.mode-newspaper',null],
+ ['/following','.following-page__content','Following'],
+ ['/following/route-smoke-not-found','main.following-page','Topic not found'],
+ ['/my-planner','main.main-content','My Planner'],
+ ['/settings','.settings-content','Settings'],
+ ['/refresh','.refresh-page','Refresh Content'],
+ ['/tech-social','main.main-content','Buzz Hub'],
+ ['/more','.dashboard-grid','More'],
+ ['/data-health','.obs-inspector','Data Health'],
+];
+let browser;const results=[];
+const record=async(meta,task)=>{try{await task();results.push({...meta,ok:true});}catch(error){results.push({...meta,ok:false,error:String(error)});console.warn('Route check failed',meta,String(error));}};
+const checkInspector=async(page)=>{
+ const control=page.getByTestId('unified-health-control');
+ assert.equal(await control.count(),1,'unified control');
+ await control.click();
+ const dialog=page.getByRole('dialog',{name:'Developer health'});
+ await dialog.waitFor({state:'visible'});
+ await dialog.locator('.obs-inspector').waitFor({state:'visible'});
+ await dialog.getByRole('button',{name:'Close developer health'}).click();
+ await dialog.waitFor({state:'hidden'});
+};
+try{
+ let ready=false;
+ for(let i=0;i<100;i++){try{if((await fetch(base)).ok){ready=true;break;}}catch{/* starting */}await new Promise(r=>setTimeout(r,300));}
+ assert.ok(ready,'Vite ready');browser=await chromium.launch({headless:true});
+ for(const width of [1366,390]){
+  const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
+  await context.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+  const page=await context.newPage(),errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  for(const [route,selector,heading] of routes){
+   await record({width,route},async()=>{
+    await page.goto(base+'/#'+route,{waitUntil:'domcontentloaded'});
+    await page.locator(selector).first().waitFor({state:'visible',timeout:90000});
+    if(heading)await page.getByRole('heading',{name:heading,exact:true}).first().waitFor({state:'visible',timeout:90000});
+    assert.equal(await page.locator('.error-boundary').count(),0,route+' error boundary');
+    await checkInspector(page);
+   });
+   // A failed route must not leave an open inspector or poisoned page.
+   if(!results.at(-1).ok)await page.goto('about:blank').catch(()=>{});
+  }
+  await record({width,route:'followed-topic-detail'},async()=>{
+   await page.goto(base+'/#/following',{waitUntil:'domcontentloaded'});
+   const topic='R13 local weather';
+   await page.getByRole('textbox',{name:'Topic name'}).fill(topic);
+   await page.getByRole('button',{name:'Follow',exact:true}).click();
+   await page.getByRole('link',{name:topic,exact:true}).click();
+   await page.getByRole('heading',{name:topic,exact:true}).waitFor({state:'visible',timeout:90000});
+   await checkInspector(page);
+  });
+  await record({width,route:'uncaught-page-errors'},async()=>assert.deepEqual(errors,[]));
+  await context.close();
+ }
+ const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+ await context.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+ await context.addInitScript(()=>{
+  window.__diagnosticDenials=0;
+  const Native=window.Worker;
+  window.Worker=class extends Native{
+   constructor(url,options){
+    if(String(url).includes('/data/observability/worker.js')){window.__diagnosticDenials++;throw new DOMException('Diagnostic worker denied by browser test','SecurityError');}
+    super(url,options);
+   }
+  };
+ });
+ const page=await context.newPage();
+ for(const [route,selector] of routes.filter(row=>['/','/markets','/following','/settings'].includes(row[0]))){
+  await record({width:390,route,diagnosticWorkerDenied:true},async()=>{
+   await page.goto(base+'/#'+route,{waitUntil:'domcontentloaded'});
+   await page.locator(selector).first().waitFor({state:'visible',timeout:90000});
+   assert.equal(await page.locator('.error-boundary').count(),0);
+   await page.waitForFunction(()=>window.__diagnosticDenials>0);
+   await checkInspector(page);
+  });
+  if(!results.at(-1).ok)await page.goto('about:blank').catch(()=>{});
+ }
+ await context.close();
+}finally{
+ await mkdir('artifacts/observability',{recursive:true});
+ await writeFile('artifacts/observability/application-route-reconciliation.json',JSON.stringify({scope:'local offline/degraded browser route and inspector checks; no production deployment',results},null,2));
+ console.log(JSON.stringify({results},null,2));
+ await browser?.close();server.kill();
+ if(results.some(row=>!row.ok))process.exitCode=1;
+}

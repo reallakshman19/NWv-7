@@ -1,4 +1,5 @@
-import { runInsightPipeline, applyIncrementalUpdate, DEFAULT_CONFIG, normalizeStory } from '../insight/src/index.ts';
+import { applyIncrementalUpdate, DEFAULT_CONFIG, normalizeStory } from '../insight/src/index.ts';
+import {runInsightPipeline} from './insightObservedPipeline.js';
 import { fetchStoriesForSlot as fetchRawStoriesForSlot } from './newsFetcher.js';
 import { getEmbeddings } from './embeddingsAdapter.js';
 import { extractEntities, extractVerbs, extractNumbers, extractKeywords } from './nlpAdapter.js';

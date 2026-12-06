@@ -1,4 +1,6 @@
-import React from 'react';
+import React,{useSyncExternalStore} from 'react';
+import {topicScopes} from '../data/observability/topicScopes.js';
+import {useHealthScope} from '../components/observability/useHealthScope.js';
 import { Link, useParams } from 'react-router-dom';
 import { FollowingStories, TopicLookup } from '../components/FollowingStories.jsx';
 import { useTopicDetailViewModel } from '../viewModels/useTopicDetailViewModel.js';
@@ -8,6 +10,8 @@ import './FollowingPage.css';
 export default function TopicDetail() {
     const { topicId } = useParams();
     const { topic, articles, newsLoading, status, isRead, onRead, onLookup } = useTopicDetailViewModel(topicId);
+    const activeScope=useSyncExternalStore(topicScopes.subscribe,()=>topicScopes.get(topic?.id),()=>null);
+    useHealthScope('following',{filters:{following:activeScope?[activeScope]:[]}});
     return (
         <main className="following-page following-page--pro">
             <div className="following-page__hero">

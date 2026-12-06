@@ -26,6 +26,9 @@ const appBuildMarker = () => ({
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), removeDevScripts(), appBuildMarker()],
+  define: {
+    'import.meta.env.VITE_BUILD_SHA': JSON.stringify(process.env.VITE_BUILD_SHA || process.env.GITHUB_SHA || process.env.COMMIT_REF || ''),
+  },
   // Relative assets support independent static deployments.
   base: './',
   build: {

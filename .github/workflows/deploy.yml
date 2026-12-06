@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   workflow_run:
     workflows:
+      - "Breaking Refresh"
       - "Buzz Rolling Retention"
       - "Civic notices refresh"
       - "Daily News Brief"
@@ -46,3 +47,52 @@ jobs:
           esac
           curl --silent --fail --max-time 30 --output /dev/null --request POST --data '' "$NETLIFY_BUILD_HOOK"
           echo "Netlify refresh requested."
+      - name: Checkout publication reference for Breaking News
+        if: github.event.workflow_run.name == 'Breaking Refresh' && vars.NETLIFY_PUBLIC_URL != ''
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Observe deployed Breaking News snapshot (advisory)
+        if: github.event.workflow_run.name == 'Breaking Refresh'
+        continue-on-error: true
+        env:
+          NETLIFY_PUBLIC_URL: ${{ vars.NETLIFY_PUBLIC_URL }}
+        run: |
+          if [ -z "${NETLIFY_PUBLIC_URL:-}" ]; then
+            echo "::notice::Breaking publication not verified: NETLIFY_PUBLIC_URL not configured."
+          else
+            node scripts/probe_breaking_publication.mjs
+          fi
+
+  verify-world-health:
+    needs: refresh
+    if: vars.NETLIFY_PUBLIC_URL != '' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.name == 'Sections Snapshot Recovery')
+    runs-on: windows-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Confirm D drive
+        shell: pwsh
+        run: |
+          if ((Get-Location).Drive.Name -ne 'D') { throw 'Browser workspace must be D:' }
+      - run: npm ci
+      - run: npx playwright install chromium
+      - name: Observe deployed World health
+        env:
+          DEPLOYED_BASE_URL: ${{ vars.NETLIFY_PUBLIC_URL }}
+        run: node scripts/verify_world_health_deployment.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: world-health-deployment-verification
+          path: artifacts/world-health-deployment
+          if-no-files-found: warn

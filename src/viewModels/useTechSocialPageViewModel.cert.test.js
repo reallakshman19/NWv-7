@@ -219,3 +219,11 @@ describe('Post-merge final Buzz display expiry regression (#186 self-audit)', ()
       expiresAt: now - H }])).toHaveLength(0);
   });
 });
+
+it('keeps mixed Buzz content readable without claiming unobserved freshness or SLO',()=>{
+ const data={technology:[{title:'Visible'}]};
+ const source={ok:true,source:'snapshot',freshness:'fresh',producerTimestamp:123,slo:{passed:true,score:100}};
+ expect(__techSocialPageViewModelInternalsForTest.makeBuzzDisplayEnvelope(source,data,true,true)).toMatchObject({ok:true,source:'unknown',freshness:'unknown',producerTimestamp:null,slo:{passed:null,score:null},data});
+ expect(__techSocialPageViewModelInternalsForTest.makeBuzzDisplayEnvelope(source,data,true,false)).toMatchObject({source:'snapshot',freshness:'fresh'});
+ expect(__techSocialPageViewModelInternalsForTest.makeBuzzDisplayEnvelope(null,data,false,true)).toBeNull();
+});

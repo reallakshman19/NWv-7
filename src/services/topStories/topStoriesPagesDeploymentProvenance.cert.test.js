@@ -78,9 +78,6 @@ function gitBlobSha(text) {
   return crypto.createHash('sha1').update(prefix).update(text).digest('hex');
 }
 
-function occurrences(text, value) {
-  return text.split(value).length - 1;
-}
 
 describe('Pages deployment provenance authority', () => {
   it('separates workflow antecedent SHA from the frozen checkout source', () => {
@@ -192,43 +189,20 @@ describe('Pages deployment provenance authority', () => {
     expect(reasonCodes(missingDist)).toContain('tracked_file_missing');
   });
 
-  it.skipIf(!fs.existsSync(path.join(ROOT, '.github/workflows/deploy.yml')))('freezes one checkout and targets status at its observed SHA', () => {
-    const workflow = fs.readFileSync(
-      path.join(ROOT, '.github/workflows/deploy.yml'),
-      'utf8',
-    );
-    const resolve = workflow.indexOf('Resolve deployment checkout authority');
-    const checkout = workflow.indexOf('Checkout deployment source once');
-    const proof = workflow.indexOf('git rev-parse HEAD');
-    const build = workflow.indexOf('npm run build');
-    const manifest = workflow.indexOf('node scripts/write_pages_data_manifest.mjs');
-    const upload = workflow.indexOf('actions/upload-pages-artifact@v3');
-    expect(resolve).toBeGreaterThanOrEqual(0);
-    expect(resolve).toBeLessThan(checkout);
-    expect(checkout).toBeLessThan(proof);
-    expect(proof).toBeLessThan(build);
-    expect(build).toBeLessThan(manifest);
-    expect(manifest).toBeLessThan(upload);
-    expect(workflow).toContain('checkout_ref="$DEFAULT_BRANCH"');
-    expect(workflow).toContain('ref: ${{ steps.source.outputs.checkout_ref }}');
-    expect(workflow).toContain('echo "source_sha=$checked_out_sha"');
-    expect(workflow).toContain(
-      'source_sha: ${{ steps.checkout.outputs.source_sha }}',
-    );
-    expect(workflow).not.toContain('source_sha="$UPSTREAM_HEAD_SHA"');
-    expect(occurrences(
-      workflow,
-      'github.event.repository.default_branch',
-    )).toBe(1);
-    expect(workflow.slice(proof)).not.toContain(
-      'github.event.repository.default_branch',
-    );
-    expect(workflow).toContain(
-      'EXPECTED_SOURCE_SHA: ${{ needs.build.outputs.source_sha }}',
-    );
-    expect(workflow).toContain('deployment/pages-provenance');
-    expect(workflow).toContain('statuses/$SOURCE_SHA');
-    expect(workflow).toContain('verify-world-health:');
+  it.skipIf(!fs.existsSync(path.join(ROOT, '.github/workflows/deploy.yml')))('uses the Netlify publication contract without reviving retired Pages deployment', () => {
+    const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/deploy.yml'), 'utf8');
+    const config = fs.readFileSync(path.join(ROOT, 'netlify.toml'), 'utf8');
+    const release = fs.readFileSync(path.join(ROOT, '.github/workflows/netlify-release-check.yml'), 'utf8');
+    expect(workflow).toContain('workflow_run:');
+    expect(workflow).toContain("github.event.workflow_run.conclusion == 'success'");
+    expect(workflow).toContain('NETLIFY_BUILD_HOOK');
+    expect(workflow).toContain('node scripts/probe_breaking_publication.mjs');
+    expect(workflow).not.toContain('actions/deploy-pages');
+    expect(workflow).not.toContain('actions/upload-pages-artifact');
+    expect(config).toContain('command = "npm run build:netlify"');
+    expect(config).toContain('publish = "dist"');
+    expect(release).toContain('npm run test:netlify-release');
+    expect(release).toContain('npm run build:netlify');
   });
 
   it.skipIf(!fs.existsSync(path.join(ROOT, '.github/workflows/top_stories_shadow.yml')))('keeps repository replay separate and uses no browser runtime', () => {

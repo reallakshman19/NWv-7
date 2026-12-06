@@ -1,3 +1,4 @@
+import { useManagedHealth } from './observability/pageHealthActions.js';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { FaHome } from 'react-icons/fa';
@@ -37,6 +38,7 @@ function Header({
     stateType,
 }) {
     const { isDesktop, isDevMobileView } = useMediaQuery();
+    const managedHealth = useManagedHealth();
     const isDevMode = import.meta.env.DEV;
 
     const getPillIcon = (pillName) => {
@@ -50,8 +52,8 @@ function Header({
         <header className={`header ${compact ? 'header--compact' : ''}`}>
             {showBack ? (
                 <Link to={backTo} className="header__back">
-                    <span>←</span>
-                    <span>{title}</span>
+                    <span aria-hidden="true">←</span>
+                    <span role="heading" aria-level={1}>{title}</span>
                 </Link>
             ) : (
                 <div className="header__identity">
@@ -69,7 +71,7 @@ function Header({
                         </button>
                     )}
 
-                    {shellRuntimeProps?.showStaticHostBadge && (
+                    {!managedHealth && shellRuntimeProps?.showStaticHostBadge && (
                         <span
                             className="runtime-badge runtime-badge--icon-only"
                             title={shellRuntimeProps.staticHostBadgeTitle || 'Static-host mode is active.'}
@@ -109,7 +111,7 @@ function Header({
 
             <div className="header__right">
                 <FetchModeToggle />
-                {stateLabel && <DataStatePill mode={stateType || 'live'} label={stateLabel} />}
+                {stateLabel && (!managedHealth || stateType !== 'live') && <DataStatePill mode={stateType || 'live'} label={stateLabel} />}
                 {actions}
 
                 {!showBack && (

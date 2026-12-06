@@ -9,6 +9,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { DEMO_PORTFOLIO_ID, isDemoSamplePortfolio } from './demoSamplePortfolio.js';
+import { reconcilePortfolioRecords, retainMarketConflict, listMarketConflicts, sameRecord, runMarketWrite } from '../../contracts/localRecordReconciliation.js';
 import { MARKET_R21_STORAGE_KEYS } from '../../contracts/storagePolicy.js';
 import { validateTransactionInputs, validateManualPriceMark, replayPortfolio, sortTransactions } from './portfolioAccounting.js';
 
@@ -97,15 +98,21 @@ class PortfolioStore {
 
   init() {
     this.state = this.loadFromStorage();
+    this.pendingRecovery = new Map();
+    this.recoverySequence = 0;
     this.cachedSnapshot = Object.freeze({ ...this.state });
 
     // Listen to cross-tab storage changes
-    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-      window.addEventListener('storage', (event) => {
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && !this.storageListener) {
+      this.storageListener = (event) => {
         if (event.key === PORTFOLIO_STORAGE_KEY && event.newValue) {
           try {
             const externalState = JSON.parse(event.newValue);
-            if (externalState && externalState.revision > this.state.revision) {
+            if (externalState?.version===1 && Array.isArray(externalState.portfolios) && externalState.revision >= this.state.revision) {
+              if(externalState.revision===this.state.revision&&!sameRecord(externalState.portfolios,this.state.portfolios)){
+                this.preserveConflict(this.state);
+                externalState.storageWarning='Another tab saved a different ledger revision. Your prior ledger is available in recovery.';
+              }
               this.state = externalState;
               this.updateSnapshot();
             }
@@ -113,12 +120,13 @@ class PortfolioStore {
             // Ignore unparseable external changes
           }
         }
-      });
+      };
+      window.addEventListener('storage',this.storageListener);
     }
   }
 
   loadFromStorage() {
-    if (typeof window === 'undefined' || !window.localStorage) {
+    if (typeof window === 'undefined') {
       return createDefaultPortfolioState();
     }
 
@@ -141,25 +149,50 @@ class PortfolioStore {
         storageWarning: null
       };
     } catch (err) {
-      // Preserve corrupt record non-destructively
+      // Preserve corrupt record non-destructively where storage is accessible.
+      let preserved=false;
       try {
         const raw = window.localStorage.getItem(PORTFOLIO_STORAGE_KEY);
         if (raw) {
           const corruptBackupKey = `${PORTFOLIO_STORAGE_KEY}.corrupt.${Date.now()}`;
           window.localStorage.setItem(corruptBackupKey, raw);
+          preserved=window.localStorage.getItem(corruptBackupKey)===raw;
         }
       } catch {
         // Fall through
       }
 
       const fallback = createDefaultPortfolioState();
-      fallback.storageWarning = `Existing storage was unreadable and preserved safely. Error: ${err.message}`;
+      fallback.storageWarning = `Portfolio storage was unreadable. ${preserved?'A recovery copy was saved.':'Existing data was not overwritten; storage may be unavailable.'} Error: ${err.message}`;
       return fallback;
     }
   }
 
-  saveToStorage(stateToSave) {
-    if (typeof window === 'undefined' || !window.localStorage) {
+  runOwnedMutation(task) {
+    const base=this.state;
+    return runMarketWrite(PORTFOLIO_STORAGE_KEY,()=>{
+      this.mutationBase=base;
+      try{return task();}finally{this.mutationBase=null;}
+    });
+  }
+
+  preserveConflict(state) {
+    const raw=JSON.stringify(state);
+    let key=null;
+    try{key=retainMarketConflict(window.localStorage,PORTFOLIO_STORAGE_KEY,raw);}catch{/* storage denied */}
+    // Keep only undurable proposals in session memory, each with independent identity.
+    if(!key)this.pendingRecovery.set('session-'+(++this.recoverySequence),raw);
+    return key;
+  }
+
+  recoveryRecords(){
+    let stored=[];
+    try{if(typeof window!=='undefined')stored=listMarketConflicts(window.localStorage,PORTFOLIO_STORAGE_KEY);}catch{/* session recovery is still available */}
+    return [...stored,...Array.from(this.pendingRecovery,([key,raw])=>({key,raw}))];
+  }
+
+  saveToStorage(stateToSave, expectedRaw=undefined) {
+    if (typeof window === 'undefined') {
       return { ok: false, error: 'Browser local storage is unavailable; portfolio changes were not saved' };
     }
     try {
@@ -170,7 +203,9 @@ class PortfolioStore {
         activePortfolioId: stateToSave.activePortfolioId,
         portfolios: stateToSave.portfolios
       });
+      if(expectedRaw!==undefined && window.localStorage.getItem(PORTFOLIO_STORAGE_KEY)!==expectedRaw)return {ok:false,error:'Another tab changed the portfolio during saving'};
       window.localStorage.setItem(PORTFOLIO_STORAGE_KEY, payload);
+      if(window.localStorage.getItem(PORTFOLIO_STORAGE_KEY)!==payload)return {ok:false,error:'Another tab changed the portfolio during saving'};
       return { ok: true };
     } catch (err) {
       return { ok: false, error: `Unable to save portfolio changes: ${err.message}` };
@@ -185,10 +220,11 @@ class PortfolioStore {
   }
 
   mutate(updater) {
-    const nextPortfolios = JSON.parse(JSON.stringify(this.state.portfolios));
-    const nextState = {
-      ...this.state,
-      revision: (this.state.revision || 0) + 1,
+    const baseState=this.mutationBase||this.state;
+    const nextPortfolios = JSON.parse(JSON.stringify(baseState.portfolios));
+    let nextState = {
+      ...baseState,
+      revision: (baseState.revision || 0) + 1,
       lastModified: new Date().toISOString(),
       portfolios: nextPortfolios,
       storageWarning: null
@@ -197,9 +233,28 @@ class PortfolioStore {
     updater(nextState);
     // Commit only after a durable browser write. A failed write must not
     // look like success or silently replace the last persisted ledger.
-    const saved = this.saveToStorage(nextState);
+    let expectedRaw;
+    try{
+      expectedRaw=window.localStorage.getItem(PORTFOLIO_STORAGE_KEY);
+      if(expectedRaw!==null){
+        const remote=JSON.parse(expectedRaw);
+        const base=baseState;
+        if(!sameRecord(remote.portfolios,base.portfolios)||remote.revision!==base.revision||remote.activePortfolioId!==base.activePortfolioId){
+          nextState=reconcilePortfolioRecords(base,nextState,remote,MAX_PORTFOLIOS);
+          nextState.portfolios=nextState.portfolios.map(p=>({...p,transactions:sortTransactions(p.transactions)}));
+        }
+      }
+    }catch(error){
+      const recovered=this.preserveConflict(nextState);
+      const message='Portfolio edit retained '+(recovered?'in local recovery':'for this session')+': '+error.message;
+      this.state={...this.state,storageWarning:message};
+      this.updateSnapshot();
+      return {ok:false,error:message};
+    }
+    const saved = this.saveToStorage(nextState,expectedRaw);
     if (!saved.ok) {
-      this.state = { ...this.state, storageWarning: saved.error };
+      const recovery=this.preserveConflict(nextState);
+      this.state = { ...this.state, storageWarning: saved.error+(recovery?' · Local recovery copy saved.':' · Proposed changes retained for this session.') };
       this.updateSnapshot();
       return saved;
     }
@@ -338,7 +393,7 @@ class PortfolioStore {
       : { ok: false, errors: ['Portfolio not found'] };
   }
 
-  updateTransaction(portfolioId, txId, txInput) {
+  updateTransaction(portfolioId, txId, txInput, expectedTransaction=null) {
     const validation = validateTransactionInputs({ ...txInput, id: txId });
     if (!validation.ok) {
       return { ok: false, errors: validation.errors };
@@ -347,6 +402,14 @@ class PortfolioStore {
     const targetId = portfolioId || this.state.activePortfolioId;
     let updated = false;
 
+    const base=this.mutationBase||this.state;
+    const existing=base.portfolios.find(p=>p.id===targetId)?.transactions.find(t=>t.id===txId);
+    if(expectedTransaction&&!sameRecord(existing,expectedTransaction)){
+      const proposal={...base,portfolios:base.portfolios.map(p=>p.id===targetId?{...p,transactions:sortTransactions([...p.transactions.filter(t=>t.id!==txId),validation.sanitized])}:p)};
+      const recovered=this.preserveConflict(proposal);
+      const error='This transaction changed in another tab. Your edit was retained '+(recovered?'in local recovery.':'for this session.');
+      this.state={...this.state,storageWarning:error};this.updateSnapshot();return {ok:false,error,errors:[error]};
+    }
     const saveResult = this.mutate(state => {
       const p = state.portfolios.find(item => item.id === targetId);
       if (p) {
@@ -366,9 +429,11 @@ class PortfolioStore {
       : { ok: false, errors: ['Transaction or portfolio not found'] };
   }
 
-  deleteTransaction(portfolioId, txId) {
+  deleteTransaction(portfolioId, txId, expectedTransaction=undefined) {
     const targetId = portfolioId || this.state.activePortfolioId;
     let deleted = false;
+    const actual=(this.mutationBase||this.state).portfolios.find(p=>p.id===targetId)?.transactions.find(t=>t.id===txId);
+    if(expectedTransaction!==undefined&&!sameRecord(actual,expectedTransaction))return {ok:false,error:'Transaction changed in another tab; review before deleting.'};
 
     const saveResult = this.mutate(state => {
       const p = state.portfolios.find(item => item.id === targetId);
@@ -387,12 +452,19 @@ class PortfolioStore {
   }
 
   // Manual Price Mark Actions
-  setManualPriceMark(portfolioId, instrumentKey, price, asOfDate) {
+  setManualPriceMark(portfolioId, instrumentKey, price, asOfDate, expectedMark=undefined) {
     const validation = validateManualPriceMark(instrumentKey, price, asOfDate);
     if (!validation.ok) return { ok: false, error: validation.error };
 
     const targetId = portfolioId || this.state.activePortfolioId;
     let setMark = false;
+    const actual=(this.mutationBase||this.state).portfolios.find(p=>p.id===targetId)?.manualPriceMarks?.[instrumentKey]||null;
+    if(expectedMark!==undefined&&!sameRecord(actual,expectedMark)){
+      const base=this.mutationBase||this.state;
+      const proposal={...base,portfolios:base.portfolios.map(p=>p.id===targetId?{...p,manualPriceMarks:{...p.manualPriceMarks,[instrumentKey]:validation.sanitized}}:p)};
+      const recovered=this.preserveConflict(proposal),error='Price mark changed in another tab; proposed edit retained '+(recovered?'in local recovery.':'for this session.');
+      this.state={...this.state,storageWarning:error};this.updateSnapshot();return {ok:false,error};
+    }
 
     const saveResult = this.mutate(state => {
       const p = state.portfolios.find(item => item.id === targetId);
@@ -408,9 +480,11 @@ class PortfolioStore {
     return setMark ? { ok: true } : { ok: false, error: 'Portfolio not found' };
   }
 
-  deleteManualPriceMark(portfolioId, instrumentKey) {
+  deleteManualPriceMark(portfolioId, instrumentKey, expectedMark=undefined) {
     const targetId = portfolioId || this.state.activePortfolioId;
     let deleted = false;
+    const actual=(this.mutationBase||this.state).portfolios.find(p=>p.id===targetId)?.manualPriceMarks?.[instrumentKey]||null;
+    if(expectedMark!==undefined&&!sameRecord(actual,expectedMark))return {ok:false,error:'Price mark changed in another tab; review before deleting.'};
 
     const saveResult = this.mutate(state => {
       const p = state.portfolios.find(item => item.id === targetId);

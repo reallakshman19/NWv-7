@@ -270,7 +270,7 @@ export default function DataHealthPanel() {
     const unsubscribe = subscribeDiagnostics(nextDiagnostics => {
       setDiagnostics(nextDiagnostics);
       setCacheVersion(v => v + 1);
-    });
+    }, { batched: true });
 
     return unsubscribe;
   }, []);

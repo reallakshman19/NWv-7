@@ -37,7 +37,8 @@ try{
   if(real)await page.clock.setFixedTime(new Date(now));
   const [muscatTitle,chennaiTitle]=real?original.map(r=>r.title):['Muscat civic browser fixture','Chennai civic browser fixture'];
   await page.goto(base+'/#/up-ahead',{waitUntil:'domcontentloaded'});
-  await page.getByRole('button',{name:/Civics/}).click({timeout:90000});
+  try{await page.getByRole('button',{name:/Civics/}).click({timeout:90000});}
+  catch(error){console.error('Civic navigation unavailable',viewport, (await page.locator('body').innerText()).slice(0,2000));throw error;}
   await page.getByText(muscatTitle,{exact:true}).waitFor({timeout:30000});
   await page.getByText(chennaiTitle,{exact:true}).waitFor({timeout:30000});
   await page.getByRole('button',{name:'Refresh notices'}).click();

@@ -1,3 +1,6 @@
+import {healthVisibility} from '../data/observability/visibilityPreference.js';
+import {useSyncExternalStore} from 'react';
+import {captureMode,setCaptureMode,subscribeCaptureMode} from '../data/observability/runtime.js';
 import React, { useState, useEffect } from 'react';
 import Header from '../components/Header';
 import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
@@ -33,6 +36,8 @@ function BuzzRankingContent({ children }) {
  */
 function SettingsPage() {
     const shellRuntimeProps = useShellRuntimeProps();
+    const diagnosticCapture=useSyncExternalStore(subscribeCaptureMode,()=>captureMode(),()=> 'off');
+    const diagnosticVisible=useSyncExternalStore(healthVisibility.subscribe,healthVisibility.get,()=>true);
     const { settings, settingsError, updateSettings, reloadSettings, isStaticHost, getBackupData, previewImport, applyImport } = useSettingsPageViewModel();
     const {
         displayPreferencesProps,
@@ -481,6 +486,12 @@ function SettingsPage() {
                         <SettingCard>
                             <SettingItem label="Enable News Cache" subLabel="Faster loads, 5min TTL">
                                 <Toggle checked={settings.enableCache !== false} onChange={(val) => updateSettings({ ...settings, enableCache: val })} />
+                            </SettingItem>
+                            <SettingItem label="Show developer health" subLabel="Display the unified health icon; does not change diagnostic capture">
+                                <Toggle checked={diagnosticVisible} onChange={value=>healthVisibility.set(value)} />
+                            </SettingItem>
+                            <SettingItem label="Developer diagnostics" subLabel="Local journal; session capture level">
+                                <select aria-label="Diagnostic capture level" value={diagnosticCapture} onChange={event=>setCaptureMode(event.target.value)}>{['off','summary','detailed','full'].map(value=><option key={value}>{value}</option>)}</select>
                             </SettingItem>
                             <SettingItem label="Debug Logs">
                                 <Toggle checked={settings.debugLogs === true} onChange={(val) => updateSettings({ ...settings, debugLogs: val })} />

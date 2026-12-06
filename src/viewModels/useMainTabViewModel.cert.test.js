@@ -191,7 +191,7 @@ describe('Main ViewModel internals', () => {
           weatherData: {
             chennai: { temp: 30 },
           },
-          breakingNews: [{ title: 'Breaking dataset' }],
+          breakingNews: [{ title: 'Breaking dataset', isBreaking: true, breakingScore: 9, publishedAt: Date.now() - 1000 }],
         },
       },
       newsData: {
@@ -200,7 +200,7 @@ describe('Main ViewModel internals', () => {
       weatherData: {
         chennai: { temp: 20 },
       },
-      breakingNews: [{ title: 'Breaking context' }],
+      breakingNews: [{ title: 'Breaking context', isBreaking: true, breakingScore: 2, publishedAt: Date.now() - 1000 }],
     });
 
     expect(result.newsData.frontPage[0].title).toBe('Dataset newsData');
@@ -274,7 +274,7 @@ describe('Main ViewModel internals', () => {
       weatherData: {
         chennai: { temp: 20 },
       },
-      breakingNews: [{ title: 'Breaking context' }],
+      breakingNews: [{ title: 'Breaking context', isBreaking: true, breakingScore: 2, publishedAt: Date.now() - 1000 }],
     });
 
     expect(result.newsData.frontPage[0].title).toBe('Context');
@@ -287,13 +287,13 @@ describe('Main ViewModel internals', () => {
       envelope: {
         data: {
           topline: {
-            breakingNews: [{ title: 'Topline breaking' }],
+            breakingNews: [{ title: 'Topline breaking', isBreaking: true, breakingScore: 8, publishedAt: Date.now() - 1000 }],
           },
         },
       },
       newsData: {},
       weatherData: null,
-      breakingNews: [{ title: 'Context breaking' }],
+      breakingNews: [{ title: 'Context breaking', isBreaking: true, breakingScore: 2, publishedAt: Date.now() - 1000 }],
     });
 
     expect(result.breakingNews[0].title).toBe('Topline breaking');
@@ -440,3 +440,12 @@ describe('Main ViewModel internals', () => {
   });
 });
 
+
+it('excludes stale and undated breaking inputs from the Main projection', () => {
+  const now = 1780000000000;
+  const projected = getProjectedMainData({
+    envelope:{data:{breakingNews:[{title:'Old',isBreaking:true,publishedAt:now-7*3600000},{title:'Unknown',isBreaking:true}]}},
+    newsData:{},weatherData:null,breakingNews:[{title:'Fresh',isBreaking:true,publishedAt:now-1000}],now
+  });
+  expect(projected.breakingNews.map(row=>row.title)).toEqual(['Fresh']);
+});

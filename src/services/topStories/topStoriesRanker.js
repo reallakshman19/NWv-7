@@ -1,3 +1,6 @@
+import { beginOperation } from '../../data/diagnosticsStore.js';
+import {detailLimit,publishAuditRows,topStoryAuditRow} from '../../data/observability/rankingAudit.js';
+import {getTopStoryDedupeKey} from './topStoriesCandidates.js';
 import { getTopStoriesPolicy } from './topStoriesPolicy.js';
 import {
   classifyTopStoryEvent,
@@ -177,6 +180,8 @@ function withAuthoritativeRank(story, index) {
 }
 
 export function evaluateTopStories(input = {}, options = {}) {
+  const finish = beginOperation({moduleId:'main',operation:'top-stories-ranking',stage:'ranking',policyVersion:TOP_STORIES_RANKER_VERSION});
+  try {
   const policy = getTopStoriesPolicy(options.policy || {});
   const nowMs = input.nowMs ?? options.nowMs ?? Date.now();
   const topFeedItems = expandTopFeedEvidenceRows(input.topFeedItems || []);
@@ -212,6 +217,13 @@ export function evaluateTopStories(input = {}, options = {}) {
   const selected = selection.selected;
   const displayed = selection.displayed;
 
+  const invalidScores=scoredCandidates.some(row=>!Number.isFinite(row._topStoryRank?.score));
+  finish({outcome:invalidScores?'partial':'success',usable:true,reasonCodes:invalidScores?['PROC-03']:[],metrics:{inputCount:candidateResult.rawInputCount,normalizedCount:scoredCandidates.length,duplicateCount:Math.max(0,candidateResult.rawInputCount-scoredCandidates.length),outputCount:displayed.length}});
+  if(detailLimit('main'))try{
+    const ordinals=new Map(scoredCandidates.map((row,i)=>[getTopStoryDedupeKey(row),i+1]));
+    publishAuditRows(finish,'main','top-candidate',scoredCandidates.length,i=>topStoryAuditRow(scoredCandidates[i],selection.selectionTrace[i],i),{policyVersion:TOP_STORIES_RANKER_VERSION});
+    publishAuditRows(finish,'main','top-build',candidateResult.candidateBuildTrace.length,i=>{const row=candidateResult.candidateBuildTrace[i];return {ordinal:i+1,disposition:row.buildDisposition,reasons:[row.reasonCode],values:{sourceRowIndex:row.sourceRowIndex,representativeOrdinal:ordinals.get(row.representativeKey)}};},{policyVersion:TOP_STORIES_RANKER_VERSION});
+  }catch{/* optional detail */}
   return {
     nowMs,
     policySnapshot: cloneTopStoriesPolicy(policy),
@@ -232,6 +244,7 @@ export function evaluateTopStories(input = {}, options = {}) {
     rankedIds: selected.map(item => item.id || null),
     displayedTopNIds: displayed.map(item => item.id || null),
   };
+  } catch(error) { finish({outcome:'failed',reasonCodes:['PROC-02']}); throw error; }
 }
 
 export function rankTopStories(input = {}, options = {}) {

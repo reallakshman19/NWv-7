@@ -1,6 +1,9 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { fetchWeather } from '../services/weatherService';
+import {publishWeatherDelivery,retainedWeatherDelivery} from '../data/observability/weatherDelivery.js';
+import {weatherDiagnosticScope} from '../data/observability/weatherScope.js';
+import {useHealthRoster} from '../components/observability/useHealthRoster.js';
 import { getSettings } from '../utils/storage';
 import { useSettings } from './SettingsContext';
 import { getConfiguredWeatherCities, resolveRegistryKey } from '../services/weatherLocations.js';
@@ -31,6 +34,7 @@ export function WeatherProvider({ children, lazy = false }) {
         catch { return null; }
     });
     const selectedCities = useMemo(() => getConfiguredWeatherCities(settings), [settings]);
+    useHealthRoster('weather',settings?.sections?.weather===false?[]:selectedCities.map(weatherDiagnosticScope));
     const savedCity = resolveRegistryKey(settings?.weather?.activeCity);
     const activeCity = selectedCities.includes(savedCity) ? savedCity :
         selectedCities.includes(legacyCity) ? legacyCity : selectedCities[0];
@@ -131,7 +135,7 @@ export function WeatherProvider({ children, lazy = false }) {
                     if (!isCurrent()) return;
                     console.warn(`[WeatherContext] ${city} failed:`, cityError?.message || cityError);
                 }
-                result ??= hasUsableWeatherCity(existing) ? { ...existing, sourceMode: 'cache', isStale: true } : null;
+                result ??= hasUsableWeatherCity(existing) ? retainedWeatherDelivery(existing) : null;
             }
 
             if (!isCurrent()) return;
@@ -143,8 +147,10 @@ export function WeatherProvider({ children, lazy = false }) {
                 unavailableCount += 1;
                 cityStates[city] = 'unavailable';
             }
-            // An unrelated slow city must not hold back the selected forecast.
+            // Production publication is independent of all diagnostic work.
             publish();
+            // Only current request output is observed; failures are advisory.
+            publishWeatherDelivery(city,result);
         };
 
         request.promise = (async () => {

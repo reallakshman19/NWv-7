@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { recordOperation } from '../data/diagnosticsStore.js';
+import { newId } from '../data/observability/contracts.js';
 import './BreakingNews.css';
 
 const BreakingNews = ({ items }) => {
@@ -15,9 +17,15 @@ const BreakingNews = ({ items }) => {
         return () => clearInterval(interval);
     }, [items]);
 
-    if (!items || items.length === 0) return null;
+    const count = items?.length || 0;
+    useEffect(() => {
+        const id = newId('breaking-render');
+        recordOperation({moduleId:'breaking',operation:'banner-render',stage:'render',scopeId:'main',runId:id,traceId:id,spanId:id,outcome:count?'success':'empty',usable:true,coverage:'full',delivery:'primary',metrics:{visibleCount:count}});
+    }, [count]);
+    if (!count) return null;
 
-    const currentItem = items[currentIndex];
+    const activeIndex = currentIndex % items.length;
+    const currentItem = items[activeIndex];
 
     return (
         <div className="breaking-news-banner">
@@ -35,9 +43,12 @@ const BreakingNews = ({ items }) => {
             {items.length > 1 && (
                 <div className="breaking-controls">
                     {items.map((_, idx) => (
-                        <span
+                        <button
                             key={idx}
-                            className={`control-dot ${idx === currentIndex ? 'active' : ''}`}
+                            type="button"
+                            aria-label={`Show breaking story ${idx + 1}`}
+                            aria-pressed={idx === activeIndex}
+                            className={`control-dot ${idx === activeIndex ? 'active' : ''}`}
                             onClick={() => setCurrentIndex(idx)}
                         />
                     ))}

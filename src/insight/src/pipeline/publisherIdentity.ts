@@ -5,6 +5,7 @@
  * Source authority remains controlled by normalize.ts and the A06 taxonomy.
  */
 import type { InsightStory } from "../types";
+import { explicitWireOrigin as sharedWireOrigin } from "../../../services/breakingNewsIntelligence.js";
 
 const FAMILY_ALIASES: Record<string,string> = {
   hindu: "the_hindu", the_hindu: "the_hindu", thehindu: "the_hindu",
@@ -49,13 +50,10 @@ export function isVerifiedPublisherFamily(story: Pick<InsightStory,"sourceGroup"
 
 /** Recognized, explicit agency credit; not a guess based on a headline match. */
 export function explicitWireOrigin(story: InsightStory): string | null {
-  const raw = story as any;
-  const credit = String(raw.byline || raw.wireOrigin || raw.originalPublisher || raw.storySignals?.wireOrigin || "").trim();
-  const agency = /^(?:by\s+)?(Reuters|Associated Press|AP|PTI|Press Trust of India|ANI|AFP|Agence France-Presse)$/i;
-  const match = credit.match(agency) || String(story.summary || "").match(/^\s*(?:by\s+)?(Reuters|Associated Press|AP|PTI|Press Trust of India|ANI|AFP|Agence France-Presse)\s*[-–—:|]/i);
-  if (!match) return null;
-  const origin = canonicalPublisherFamily(match[1]);
-  return origin === "press_trust_of_india" ? "pti" : origin === "agence_france_presse" ? "afp" : origin;
+  const origin = sharedWireOrigin(story);
+  // Preserve the existing Insight public family key for AP; it is the same
+  // agency as associated_press in the shared policy.
+  return origin === "associated_press" ? "ap" : origin || null;
 }
 
 /** Evidence credit, not acquisition identity or a new authority-tier registry.

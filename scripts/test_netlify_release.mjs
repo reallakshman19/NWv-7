@@ -36,16 +36,48 @@ test('rejects map links and private source directories',()=>fixture(async root=>
 }));
 
 
-test('storage migration preserves older preferences without overwriting new data', async () => {
-  const { migrateStorageIdentity } = await import('../src/runtime/migrateStorageIdentity.js');
-  const data = new Map([['nw7.market-portfolio.v1','old-portfolio'],['nw7.india-watchlist.v1','older'],['newsapp.india-watchlist.v1','newer'],['nw7.unrelated','untouched']]);
-  const storage = { get length(){return data.size;}, key:i=>[...data.keys()][i], getItem:k=>data.get(k)??null, setItem:(k,v)=>data.set(k,v), removeItem:k=>data.delete(k) };
-  assert.deepEqual(migrateStorageIdentity(storage),{copied:1,retained:1});
-  assert.equal(data.get('newsapp.market-portfolio.v1'),'old-portfolio');
-  assert.equal(data.has('nw7.market-portfolio.v1'),false);
-  assert.equal(data.get('newsapp.india-watchlist.v1'),'newer');
-  assert.equal(data.get('nw7.india-watchlist.v1'),'older');
-  assert.equal(data.get('nw7.unrelated'),'untouched');
+const { migrateStorageIdentity } = await import('../src/runtime/migrateStorageIdentity.js');
+function migrationStorage(entries){
+  const data=new Map(entries);
+  return {data,get length(){return data.size;},key:i=>[...data.keys()][i],getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+}
+test('storage migration recovers old-only portfolio and reconciles valid lists',()=>{
+  const portfolio=JSON.stringify({version:1,revision:1,portfolios:[{id:'p',transactions:[{id:'t'}],manualPriceMarks:{}}]});
+  const storage=migrationStorage([['nw7.market-portfolio.v1',portfolio],['nw7.india-watchlist.v1','["INFY"]'],['newsapp.india-watchlist.v1','["TCS"]'],['nw7.unrelated','untouched']]);
+  assert.deepEqual(migrateStorageIdentity(storage),{copied:1,reconciled:1,retained:0,unavailable:false});
+  assert.equal(storage.getItem('newsapp.market-portfolio.v1'),portfolio);
+  assert.deepEqual(JSON.parse(storage.getItem('newsapp.india-watchlist.v1')),['TCS','INFY']);
+  assert.equal(storage.getItem('nw7.market-portfolio.v1'),null);
+  assert.equal(storage.getItem('nw7.unrelated'),'untouched');
+  assert.deepEqual(migrateStorageIdentity(storage),{copied:0,reconciled:0,retained:0,unavailable:false});
+});
+test('storage migration preserves corrupt/conflicting records and V2 authority',()=>{
+  const storage=migrationStorage([['nw7.market-saved-funds.v1','broken'],['newsapp.market-saved-funds.v1','[123456]'],['nw7.india-watchlist.v1','["INFY"]'],['newsapp.market-watchlist.v2','{"schemaVersion":2,"keys":[]}']]);
+  assert.equal(migrateStorageIdentity(storage).retained,2);
+  assert.equal(storage.getItem('nw7.market-saved-funds.v1'),'broken');
+  assert.equal(storage.getItem('newsapp.market-saved-funds.v1'),'[123456]');
+  assert.equal(storage.getItem('newsapp.india-watchlist.v1'),null);
+  assert.equal(storage.getItem('nw7.india-watchlist.v1'),'["INFY"]');
+});
+test('portfolio migration preserves both conflicting revisions and recovers distinct portfolios',()=>{
+  const portfolio=(id,tx)=>({version:1,revision:1,portfolios:[{id,transactions:[{id:tx}],manualPriceMarks:{}}]});
+  const legacy=JSON.stringify(portfolio('p','old')),current=JSON.stringify(portfolio('p','new'));
+  const storage=migrationStorage([['nw7.market-portfolio.v1',legacy],['newsapp.market-portfolio.v1',current]]);
+  assert.equal(migrateStorageIdentity(storage).retained,1);
+  assert.equal(storage.getItem('nw7.market-portfolio.v1'),legacy);
+  assert.equal(storage.getItem('newsapp.market-portfolio.v1'),current);
+  storage.setItem('nw7.market-portfolio.v1',JSON.stringify(portfolio('q','old')));
+  assert.equal(migrateStorageIdentity(storage).reconciled,1);
+  assert.deepEqual(JSON.parse(storage.getItem('newsapp.market-portfolio.v1')).portfolios.map(p=>p.id),['p','q']);
+});
+test('storage migration survives a write failure and resumes without duplicates',()=>{
+  const storage=migrationStorage([['nw7.market-saved-funds.v1','[123456,234567]'],['newsapp.market-saved-funds.v1','[123456]']]);
+  const write=storage.setItem;storage.setItem=()=>{throw Error('quota');};
+  assert.equal(migrateStorageIdentity(storage).retained,1);
+  assert.equal(storage.getItem('nw7.market-saved-funds.v1'),'[123456,234567]');
+  storage.setItem=write;assert.equal(migrateStorageIdentity(storage).reconciled,1);
+  assert.deepEqual(JSON.parse(storage.getItem('newsapp.market-saved-funds.v1')),[123456,234567]);
+  assert.equal(migrateStorageIdentity(null).unavailable,true);
 });
 
 import { serveSections } from '../netlify/functions/sections-latest.mjs';

@@ -45,10 +45,14 @@ function updateCentroid(cluster: Cluster, newStory: InsightStory): void {
   cluster.centroidEmbedding = updated.map(x => x / mag);
 }
 
-/** Synthetic story wrapping the centroid for use with eventSimilarity. */
+/** Cache a stable centroid wrapper until cluster membership/embedding changes. */
+const centroidMemo = new WeakMap<Cluster,{count:number;embedding:number[];story:InsightStory}>();
 function centroidStory(cluster: Cluster): InsightStory {
-  const rep = getClusterRepresentative(cluster);
-  return { ...rep, embedding: cluster.centroidEmbedding };
+  const cached=centroidMemo.get(cluster);
+  if(cached && cached.count===cluster.stories.length && cached.embedding===cluster.centroidEmbedding)return cached.story;
+  const story={...getClusterRepresentative(cluster),embedding:cluster.centroidEmbedding};
+  centroidMemo.set(cluster,{count:cluster.stories.length,embedding:cluster.centroidEmbedding,story});
+  return story;
 }
 
 function clamp01(value: number): number {
@@ -108,17 +112,18 @@ export function clusterIntoParentEvents(
     for (const cluster of clusters) {
       // A centroid alone cannot protect against bridge-merging two distinct
       // identified occurrences. A negative conflict with ANY member vetoes it.
-      if (cluster.stories.some(member => hasConflictingEventIdentity(story, member))) continue;
       // FIX M-1: compare against centroid story, not just the seeding representative
       const rep   = centroidStory(cluster);
       const raw   = eventSimilarity(story, rep);
       const rule  = applyClusterOverrides(story, rep, raw, cfg);
-      const topicDiagnostics = getTopicCohesionDiagnostics(story, rep);
 
       let score: number;
       if (rule === "SAME")       score = 1.0;
       else if (rule === "DIFFERENT") score = 0.0;
       else score = raw;
+
+      if (score <= bestScore || score < cfg.POSSIBLE_EVENT_THRESHOLD) continue;
+      if (cluster.stories.some(member => hasConflictingEventIdentity(story, member))) continue;
 
       if (score >= cfg.SAME_EVENT_THRESHOLD && score > bestScore) {
         bestScore   = score;
@@ -128,7 +133,7 @@ export function clusterIntoParentEvents(
           rawSimilarity: raw,
           resolvedScore: score,
           rule,
-          topicDiagnostics,
+          topicDiagnostics: getTopicCohesionDiagnostics(story, rep),
         };
       }
 

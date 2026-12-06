@@ -1,3 +1,4 @@
+import {observeLocalOperation} from '../data/observability/localOperations.js';
 import { distinguishesFollowingRevision, followingRevision, followingText, normalizeFollowingFeed, topicSignature } from './followingDesk.js';
 
 export const FOLLOWING_WATCH_INTERVAL_MS = 15 * 60 * 1000;
@@ -106,7 +107,7 @@ export function claimFollowingNotices(storage, memory, topics, updates, now, sam
   const { book, fresh } = planFollowingNotices(prior, topics, updates, now, sameStory);
   try {
     const next = JSON.stringify(book);
-    if (storage?.getItem(FOLLOWING_NOTICE_KEY) !== next) storage?.setItem(FOLLOWING_NOTICE_KEY, next);
-  } catch { /* Session still stays consistent if storage is denied. */ }
+    if (storage?.getItem(FOLLOWING_NOTICE_KEY) !== next) {storage?.setItem(FOLLOWING_NOTICE_KEY, next);observeLocalOperation('following','notice-ledger-write',!!storage,'STORE-03',{coalesce:true});}
+  } catch { observeLocalOperation('following','notice-ledger-write',false,'STORE-03',{coalesce:true}); /* Session still stays consistent if storage is denied. */ }
   return { book, fresh };
 }

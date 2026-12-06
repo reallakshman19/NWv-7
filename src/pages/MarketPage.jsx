@@ -1,3 +1,4 @@
+import {storageIdentityMigrationStatus} from '../runtime/migrateStorageIdentity.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { FiRadio } from 'react-icons/fi';
 import { useMarketPageViewModel } from '../viewModels/useMarketPageViewModel.js';
@@ -20,6 +21,8 @@ import {
 } from '../services/marketWorkspaceRoute.js';
 import { OPEN_SOURCE_REFERENCE_LINKS } from '../services/marketFreeOpenPolicy.js';
 import { describeIndexObservation } from '../market/contracts/observationDisplay.js';
+import {publishInstrumentView,quoteObservationReceipt} from '../market/features/health/instrumentObservability.js';
+import {useHealthScope} from '../components/observability/useHealthScope.js';
 import MarketToday from '../market/features/today/MarketToday.jsx';
 
 import { R21_MARKET_WORKSPACE_IDS } from '../market/registry/workspaceRegistry.js';
@@ -128,6 +131,8 @@ function IndexWorkspace({ data, settings = {}, loading = false, onRefresh = null
     return `${row.name} ${row.symbol}`.toLowerCase().includes(search.trim().toLowerCase());
   }).sort((a, b) => Number(pins.includes(canonicalIndexId(b))) - Number(pins.includes(canonicalIndexId(a))));
   const regionAllowed = region === 'global' ? settings.showGlobalIndices !== false : settings.showIndices !== false;
+  useHealthScope('markets',{filters:{market:regionAllowed?rows.map(row=>'index:'+canonicalIndexId(row)).filter(id=>/^[A-Za-z0-9_.:-]{1,96}$/.test(id)):[]}});
+  useEffect(()=>{for(const row of qualified){const id='index:'+canonicalIndexId(row);if(/^[A-Za-z0-9_.:-]{1,96}$/.test(id))publishInstrumentView(id,'instrument-quote',()=>quoteObservationReceipt(describeIndexObservation(row,data?.sourceMode)));}},[qualified,data?.sourceMode]);
   const togglePin = id => {
     const next = pins.includes(id) ? pins.filter(key => key !== id) : [...pins, id].slice(-20);
     setPins(next);
@@ -521,7 +526,11 @@ export default function MarketPage() {
   const isCurrencyMocked = typeof CurrencyWorkspace === 'function' && CurrencyWorkspace.toString().includes('Currency ready');
   const isEquityMocked = typeof EquityWorkspace === 'function' && EquityWorkspace.toString().includes('Equity ready');
 
-  const navigation = <MarketNav currentWorkspace={view} onNavigate={changeView} />;
+  const migration = storageIdentityMigrationStatus;
+  const migrationNotice = migration?.retained || migration?.unavailable ? (
+    <p role="status" className="market-workspace__muted">{migration.unavailable ? 'Local storage unavailable; saved records could not be checked.' : 'Some older local records need reconciliation. Original records have been retained; current records remain available.'}</p>
+  ) : null;
+  const navigation = <><MarketNav currentWorkspace={view} onNavigate={changeView} />{migrationNotice}</>;
   if (view === 'overview') {
     return <MarketToday data={marketData} error={error} loading={loading}
       onNavigate={changeView} navigation={navigation} />;

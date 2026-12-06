@@ -1,3 +1,4 @@
+import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-04 Portfolio Import Modal
  * Transactional import preview and execution for JSON and CSV formats.
@@ -41,27 +42,29 @@ export function PortfolioImportModal({
     }
 
     if (format === 'JSON') {
-      const res = onImportJson(content, mode);
+      finishMarketWrite(onImportJson(content,mode),res=>{
       if (res.ok) {
         setStatus({ ok: true, message: `Successfully imported portfolio data (${res.importedCount} portfolio(s))` });
         setTimeout(() => {
           onClose();
         }, 1200);
       } else {
-        setStatus({ ok: false, errors: res.errors || ['Failed to import JSON'] });
+        setStatus({ ok: false, errors: res.errors || [res.error||'Failed to import JSON'] });
       }
+      });
     } else {
       // CSV
       const csvMode = mode === 'NEW_PORTFOLIO' ? 'APPEND' : (mode === 'REPLACE_ACTIVE' ? 'REPLACE' : 'APPEND');
-      const res = onImportCsv(content, csvMode);
+      finishMarketWrite(onImportCsv(content,csvMode),res=>{
       if (res.ok) {
         setStatus({ ok: true, message: `Successfully imported ${res.importedCount} transaction(s)` });
         setTimeout(() => {
           onClose();
         }, 1200);
       } else {
-        setStatus({ ok: false, errors: res.errors || ['Failed to import CSV'] });
+        setStatus({ ok: false, errors: res.errors || [res.error||'Failed to import CSV'] });
       }
+      });
     }
   };
 

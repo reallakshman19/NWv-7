@@ -1,3 +1,4 @@
+import { reportingOrigin } from './breakingNewsIntelligence.js';
 import { getStorySourceFamily } from './topStories/topStoriesSourceIdentity.js';
 import { newsIdentityKey, newsUrl, stableNewsRowKey } from './newsStoryIdentity.js';
 export function independentPublisherFamilies(families=[]) {
@@ -6,10 +7,10 @@ export function independentPublisherFamilies(families=[]) {
 export function clusterPublisherFamilies(rows=[]) {
   const byUrl=new Map(), withoutUrl=[];
   for(const row of rows){const key=newsUrl(row);if(!key){withoutUrl.push(row);continue;}const current=byUrl.get(key)||[];current.push(row);byUrl.set(key,current);}
-  const named=withoutUrl.map(row=>getStorySourceFamily(row));
+  const named=withoutUrl.map(row=>reportingOrigin(row));
   for(const group of byUrl.values()){
     // A shared canonical article URL is one report, even if an acquisition lane supplies another label.
-    const candidates=independentPublisherFamilies(group.map(row=>getStorySourceFamily(row)));
+    const candidates=independentPublisherFamilies(group.map(row=>reportingOrigin(row)));
     if(candidates.length)named.push(candidates[0]);
     // Legacy producer aggregates have no per-member URL; do not manufacture extra families from them.
   }

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDataset } from '../data/orchestrator/useDataset.js';
 import { useMountedRef } from '../hooks/useMountedRef.js';
-import { runInsightPipeline, DEFAULT_CONFIG } from '../insight/src/index.ts';
+import { DEFAULT_CONFIG } from '../insight/src/index.ts';
+import {runInsightPipeline} from '../adapters/insightObservedPipeline.js';
 import {
   INSIGHT_OUTPUT_CONTRACT_VERSION,
   repairInsightResult,
@@ -424,6 +425,7 @@ export function useInsightTabViewModel() {
   const fetcherRef = useRef(null);
   const hiddenAtRef = useRef(null);
   const bootstrapStartedRef = useRef(false);
+  const pendingPipelineRef=useRef(null);
 
   const [result, setResult] = useState(null);
   const [pendingResult, setPendingResult] = useState(null);
@@ -474,7 +476,7 @@ export function useInsightTabViewModel() {
       const {
         result: nextResult,
         source: nextSource,
-      } = await runInsightPipelineSafely(fetcherRef);
+      } = await (pendingPipelineRef.current ||= runInsightPipelineSafely(fetcherRef).finally(()=>{pendingPipelineRef.current=null;}));
 
       if (!mountedRef.current) return null;
 
@@ -582,8 +584,17 @@ export function useInsightTabViewModel() {
       return;
     }
 
+    // The dataset loader already ran the same pipeline. Keep its raw evidence
+    // and terminal empty/degraded outcome instead of automatically rerunning it.
+    // Manual refresh and unavailable-result fallback remain available.
+    if (datasetResult) {
+      setResult(datasetResult);
+      setSource(datasetEnvelope?.data?.source || datasetEnvelope?.source || 'unknown');
+      setLoading(false);
+      return;
+    }
     runPipeline(false);
-  }, [datasetLoading, renderableDatasetResult, refresh, runPipeline]);
+  }, [datasetLoading, datasetResult, datasetEnvelope?.data?.source, datasetEnvelope?.source, renderableDatasetResult, refresh, runPipeline]);
 
   useEffect(() => {
     if (!renderableDatasetResult) return;
@@ -644,7 +655,7 @@ export function useInsightTabViewModel() {
     setPendingResult(null);
   }, []);
 
-  const combinedLoading = Boolean(loading || (datasetLoading && !resultToRender));
+  const combinedLoading = !hasRenderableInsightResult(resultToRender) && Boolean(loading || datasetLoading);
   const hasResult = hasRenderableInsightResult(resultToRender);
   const error = hasResult ? null : (datasetError || pipelineError || boundaryEnvelope?.error || null);
   const qualityAccepted = hasQualityAcceptedInsightResult(resultToRender);

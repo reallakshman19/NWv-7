@@ -1,3 +1,5 @@
+import { stableStringify } from '../../data/dataEnvelope.js';
+
 export function asArray(value) {
   return Array.isArray(value) ? value : [];
 }
@@ -21,17 +23,19 @@ export function formatTimestamp(value) {
 }
 
 export function getWarningCount(envelope) {
-  return [
-    ...asArray(envelope?.validation?.warnings),
-    ...asArray(envelope?.slo?.warnings),
-  ].length;
+  return getWarningMessages(envelope).length;
 }
 
 export function getWarningMessages(envelope) {
-  return [
+  const unique = new Map();
+  for (const message of [
     ...asArray(envelope?.validation?.warnings),
     ...asArray(envelope?.slo?.warnings),
-  ];
+  ]) {
+    if (message == null || message === '' || message?.severity === 'info') continue;
+    unique.set(stableStringify(message), message);
+  }
+  return [...unique.values()];
 }
 
 export const __dataStateMetaInternalsForTest = {

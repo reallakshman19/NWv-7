@@ -2,6 +2,7 @@
 // useNewspaperTabViewModel — Newspaper tab ViewModel pattern; page consumes useNewspaperPageViewModel
 // DataStateBoundary integration: <DataStateBoundary onRetry={handleRefresh} errorMessage={error || "Failed to load today's newspaper."} />
 import React from 'react';
+import {useHealthScope} from '../components/observability/useHealthScope.js';
 import {
   FaNewspaper,
   FaSync,
@@ -42,6 +43,7 @@ const NewspaperPage = () => {
     toggleDigestMode,
     toggleTranslation,
   } = useNewspaperPageViewModel();
+  useHealthScope('newspaper',{filters:{newspaper:activeSource?[activeSource]:[]}});
 
   const currentArticleCount = currentSections.reduce(
     (total, section) => total + (Array.isArray(section?.articles) ? section.articles.length : 0), 0

@@ -37,6 +37,13 @@ describe('dataEnvelope', () => {
     expect(failed.fallbackUsed).toBe(true);
   });
 
+  it('preserves explicit snapshot authority fallback evidence through envelope rebuilds', () => {
+    const primary = makeEnvelope({ source: ENVELOPE_SOURCES.SNAPSHOT, fallbackUsed: false, ok: true });
+    expect(primary.fallbackUsed).toBe(false);
+    expect(makeEnvelope({ ...primary }).fallbackUsed).toBe(false);
+    expect(makeEnvelope({ ...primary, fallbackUsed: true }).fallbackUsed).toBe(true);
+  });
+
   it('uses null lastGoodAt for failed envelopes unless supplied', () => {
     const env = makeEnvelope({
       ok: false,

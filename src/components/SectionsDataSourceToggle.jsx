@@ -40,10 +40,12 @@ export default function SectionsDataSourceToggle() {
   const cloudflareSelected = source === SECTIONS_DATA_SOURCES.CLOUDFLARE_PREVIEW;
 
   if (!overrideEnabled) {
+    // Normal authority selection is not a warning or a developer status label.
+    if (!runtimeStatus?.failed && runtimeStatus?.effective !== 'unavailable' && !runtimeStatus?.fallback) return null;
     return (
       <section className="sections-source-control" aria-label="Sections data authority">
         <div className="sections-source-control__label">
-          <span>Sections authority</span>
+          <span>Sections availability</span>
           <small aria-live="polite">{statusCopy(source, runtimeStatus, previewConfigured)}</small>
         </div>
       </section>

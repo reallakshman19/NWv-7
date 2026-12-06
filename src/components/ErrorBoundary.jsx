@@ -1,6 +1,15 @@
 import React from 'react';
+import { recordOperation } from '../data/diagnosticsStore.js';
+import { newId } from '../data/observability/contracts.js';
 import { recoverOutdatedAppBuild, RouteChunkLoadError } from '../runtime/routeChunkRecovery.js';
 
+const routeScopes=Object.freeze({'Main':'main','Insight':'insight','Markets':'markets','Up Ahead':'up-ahead','My Planner':'my-planner','More':'more','Weather':'weather','Buzz Hub':'tech-social','Newspaper':'newspaper','Settings':'settings','Refresh':'refresh','Following':'following','Topic Detail':'following','Data Health':'data-health'});
+function observeRoute(label,ok,code){
+ const scopeId=Object.hasOwn(routeScopes,label)?routeScopes[label]:null;
+ if(!scopeId)return;
+ const spanId=newId('render');
+ recordOperation({moduleId:'application',operation:'route-render',scopeId,stage:'render',traceId:spanId,runId:spanId,spanId,outcome:ok?'success':'failed',usable:ok,reasonCodes:ok?[]:[code]});
+}
 function areArraysDifferent(a = [], b = []) {
   if (a.length !== b.length) return true;
   return a.some((value, index) => !Object.is(value, b[index]));
@@ -28,6 +37,8 @@ export default class ErrorBoundary extends React.Component {
     const label = this.props.label || 'unknown';
 
     this.setState({ errorInfo });
+    // Only allowlisted route scope, never persist private labels or stack traces.
+    observeRoute(label,false,error instanceof RouteChunkLoadError?'APP-04':'APP-02');
 
     console.error('[ErrorBoundary]', {
       label,
@@ -38,7 +49,10 @@ export default class ErrorBoundary extends React.Component {
     if (error instanceof RouteChunkLoadError) void recoverOutdatedAppBuild();
   }
 
-  componentDidUpdate(prevProps) {
+  componentDidMount(){if(!this.state.hasError)observeRoute(this.props.label,true);}
+
+  componentDidUpdate(prevProps,prevState) {
+    if(prevState.hasError&&!this.state.hasError)observeRoute(this.props.label,true);
     if (
       this.state.hasError &&
       areArraysDifferent(prevProps.resetKeys || [], this.props.resetKeys || [])

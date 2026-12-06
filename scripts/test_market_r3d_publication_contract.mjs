@@ -141,19 +141,18 @@ test('R3D-S05 weather snapshot still requires its authentic freshness clock', ()
   assert.match(code, /assertFresh\(/);
 });
 
-test('R3D-S06 Pages and CI enforce built-output asset guard before publishing', () => {
+test('R3D-S06 actual Netlify and CI builds inspect the built market assets', () => {
   const deploy = fs.readFileSync('.github/workflows/deploy.yml', 'utf8');
   const ci = fs.readFileSync('.github/workflows/ci.yml', 'utf8');
-  const guardCommand = 'node scripts/check_market_publication_assets.mjs public docs dist';
-  assert.ok(deploy.includes(guardCommand), 'Pages deployment must inspect its build output');
-  assert.ok(ci.includes(guardCommand), 'PR CI must inspect the built output');
-  const buildPos = deploy.indexOf('run: npm run build');
-  const guardPos = deploy.indexOf(guardCommand);
-  const manifestPos = deploy.indexOf('name: Write pages data manifest');
-  assert.ok(buildPos >= 0 && buildPos < guardPos && guardPos < manifestPos,
-    'Pages guard must run after build and before manifest/publication');
-  assert.doesNotMatch(deploy, /^\s*\- "Market Refresh"\s*$/m,
-    'Disabled Market refresh must not masquerade as an active publication trigger');
+  const netlify = fs.readFileSync('netlify.toml','utf8');
+  const pkg=JSON.parse(fs.readFileSync('package.json','utf8'));
+  const guard='node scripts/check_market_publication_assets.mjs public docs dist';
+  assert.match(netlify,/command\s*=\s*"npm run build:netlify"/);
+  assert.match(netlify,/publish\s*=\s*"dist"/);
+  const command=pkg.scripts['build:netlify'];
+  assert.ok(command.indexOf('vite build')>=0 && command.indexOf('vite build')<command.indexOf(guard) && command.indexOf(guard)<command.indexOf('node scripts/prepare_netlify_release.mjs'));
+  assert.ok(ci.includes(guard),'PR CI must inspect built output');
+  assert.doesNotMatch(deploy,/^\s*\- "Market Refresh"\s*$/m);
 });
 
 test('R3D-S07 retired Yahoo/AMFI/FX Python publisher cannot write an asset', () => {

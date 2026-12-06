@@ -72,27 +72,51 @@ function explicitEventDate(story: InsightStory): string {
 function namedAssets(text: string): string[] {
   return [...text.matchAll(/\b(?:[A-Z][a-z]+\s+){1,5}(?:Bridge|Terminal|Airport|Station|Hospital|Plant|Dam|Highway|Port|Tunnel)\b/g)].map(m => token(m[0]));
 }
-function explicitlySeparate(a: InsightStory, b: InsightStory): boolean {
-  const text = `${a.title || ""} ${a.summary || ""}`;
+type OccurrenceFeatures = {
+  hazards: string[]; eventId: string; objectId: string; date: string;
+  separate: string; assets: string[]; products: string[];
+};
+// Stories and centroid wrappers reuse content. Cache only extracted immutable
+// features, not pair decisions. Include every input that affects the veto.
+const occurrenceMemo = new Map<string, OccurrenceFeatures>();
+const MAX_OCCURRENCE_MEMO = 4096;
+function occurrenceFeatures(story: InsightStory): OccurrenceFeatures {
+  const raw = story as any;
+  const signature = JSON.stringify([story.title, story.summary, raw.eventOccurrenceId,
+    raw.occurrenceId, raw.storySignals?.eventOccurrenceId, raw.storySignals?.caseId,
+    raw.storySignals?.eventObjectId, raw.incidentId, raw.eventDate, raw.incidentDate,
+    raw.storySignals?.eventDate, story.entities?.products]);
+  const cached = occurrenceMemo.get(signature);
+  if (cached) return cached;
+  const text = story.title + " " + (story.summary || "");
   const match = text.match(/\b(?:distinct|separate|unrelated|independent)\s+((?:[A-Z][a-z]+\s+){1,5}(?:Bridge|Terminal|Airport|Station|Hospital|Plant|Dam|Highway|Port|Tunnel))\b/);
-  if (!match) return false;
-  const separate = token(match[1]);
-  const otherAssets = namedAssets(`${b.title || ""} ${b.summary || ""}`);
-  if (otherAssets.includes(separate)) return false;
-  const otherEntities = (b.entities?.products || []).map(token);
-  return [...otherAssets, ...otherEntities].some(name => name && name !== separate);
+  const result = {
+    hazards: namedHazardIdentities(story.title),
+    eventId: explicitEventId(story),
+    objectId: referencedObject(story),
+    date: explicitEventDate(story),
+    separate: match ? token(match[1]) : "",
+    assets: namedAssets(text),
+    products: (story.entities?.products || []).map(token),
+  };
+  if (signature.length <= 16384) {
+    if (occurrenceMemo.size >= MAX_OCCURRENCE_MEMO) occurrenceMemo.delete(occurrenceMemo.keys().next().value!);
+    occurrenceMemo.set(signature, result);
+  }
+  return result;
+}
+function explicitlySeparate(a: OccurrenceFeatures, b: OccurrenceFeatures): boolean {
+  return !!a.separate && !b.assets.includes(a.separate) &&
+    [...b.assets, ...b.products].some(name => !!name && name !== a.separate);
 }
 
 /** Prefer under-merging ambiguous material over inventing two occurrences. */
 export function hasConflictingEventIdentity(a: InsightStory,b: InsightStory): boolean {
-  if (explicitlySeparate(a,b) || explicitlySeparate(b,a)) return true;
-  const hazardA = namedHazardIdentities(a.title), hazardB = namedHazardIdentities(b.title);
-  if (hazardA.length === 1 && hazardB.length === 1 && hazardA[0] !== hazardB[0]) return true;
-  const first=explicitEventId(a),second=explicitEventId(b);
-  if(first && second && first !== second) return true;
-  const objectA=referencedObject(a), objectB=referencedObject(b);
-  if(objectA && objectB && objectA !== objectB) return true;
-  const dateA=explicitEventDate(a),dateB=explicitEventDate(b);
-  if(dateA && dateB && dateA !== dateB) return true;
+  const x=occurrenceFeatures(a),y=occurrenceFeatures(b);
+  if (explicitlySeparate(x,y) || explicitlySeparate(y,x)) return true;
+  if (x.hazards.length===1 && y.hazards.length===1 && x.hazards[0]!==y.hazards[0]) return true;
+  if (x.eventId && y.eventId && x.eventId!==y.eventId) return true;
+  if (x.objectId && y.objectId && x.objectId!==y.objectId) return true;
+  if (x.date && y.date && x.date!==y.date) return true;
   return false;
 }

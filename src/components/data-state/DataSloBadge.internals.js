@@ -1,4 +1,5 @@
 export function normalizeScore(score) {
+  if (score == null || (typeof score === 'string' && !score.trim()) || typeof score === 'boolean') return null;
   const numeric = Number(score);
 
   if (!Number.isFinite(numeric)) return null;

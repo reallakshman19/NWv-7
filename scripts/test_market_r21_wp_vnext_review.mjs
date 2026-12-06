@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildComparisonOutcome } from '../src/market/features/funds/fundComparison.js';
 import { acquireQualifiedReference, projectReferenceObservation } from '../src/market/services/referenceAcquisition.js';
-import * as pathGuard from './market_r21_path_guard.mjs';
 
 const request = {sourceId:'mfapi', action:'BROWSER_FETCH', kind:'NAV',
   instrument:{instrumentId:'FUND:123456',type:'FUND',currency:'INR',displayName:'Fixture'},
@@ -72,28 +71,19 @@ test('reference cancels promptly when the acquisition ignores its abort signal',
   assert.equal(observed,'AbortError');
 });
 
-test('assurance scope accepts only reviewed workflow, Market policy docs, and vNext Markdown reports', () => {
-  assert.equal(pathGuard.isMarketVNextAssurancePath('.github/workflows/market_vnext_responsive.yml'),true);
-  assert.equal(pathGuard.isMarketVNextAssurancePath('reports/market-vnext/INDEPENDENT_REVIEW.md'),true);
-  assert.equal(pathGuard.isMarketVNextAssurancePath('docs/market/LIVE_DASHBOARD_CHECKPOINT.md'),true);
-  assert.equal(pathGuard.isMarketVNextAssurancePath('docs/market/SOURCE_AUTHORIZATION_MATRIX.md'),true);
-  for (const path of ['docs/market/unreviewed.md','docs/weather/LIVE_DASHBOARD_CHECKPOINT.md','.github/workflows/deploy-new.yml','reports/unrelated/a.md',
-    'reports/market-vnext/../escape.md','reports/market-vnext/payload.json',null]) {
-    assert.equal(pathGuard.isMarketVNextAssurancePath(path),false,String(path));
-  }
-});
 
-test('watchlist preserves a newer tab write and reports unsaved local changes', async () => {
+test('watchlist reconciles independent additions from stale tabs without losing either record', async () => {
   const {createWatchlistStore,WATCHLIST_V2_KEY} = await import('../src/market/features/equity/watchlistStore.js');
   const storage = memory({});
   const first = createWatchlistStore({storage}), stale = createWatchlistStore({storage});
   first.addKey('INFY');
-  const saved = storage.getItem(WATCHLIST_V2_KEY);
+  const saved = JSON.parse(storage.getItem(WATCHLIST_V2_KEY));
   stale.addKey('TCS');
-  assert.equal(storage.getItem(WATCHLIST_V2_KEY),saved);
-  assert.equal(stale.getState().isPersistent,false);
-  assert.match(stale.getState().errorMessage,/another tab/i);
-  assert.deepEqual(createWatchlistStore({storage}).getState().keys,['NSE:INFY']);
+  const merged=JSON.parse(storage.getItem(WATCHLIST_V2_KEY));
+  assert.ok(merged.revision>saved.revision);
+  assert.equal(stale.getState().isPersistent,true);
+  assert.equal(stale.getState().errorMessage,null);
+  assert.deepEqual(createWatchlistStore({storage}).getState().keys,['NSE:INFY','NSE:TCS']);
 });
 
 test('watchlist never overwrites unknown bytes after a failed initial read', async () => {

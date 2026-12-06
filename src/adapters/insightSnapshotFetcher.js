@@ -13,7 +13,7 @@
  *  - Stale snapshot is used as-is (no live fallback on static host).
  */
 
-import { getSnapshotStorySlot, getSnapshotPoolHealth } from './insightSnapshotIntake.js';
+import { getSnapshotStorySlot, getSnapshotPoolHealth, createSlotProjectionCache } from './insightSnapshotIntake.js';
 import {
   enrichRawStoryWithSnapshotSignals,
   getInsightSnapshotRuntimeSummary,
@@ -86,19 +86,25 @@ export async function loadInsightSnapshot({ allowStale = false } = {}) {
  * @returns {(slot: string) => Promise<object[]>}
  */
 export function createSnapshotRawFetcher(snapshot) {
-  return async (slot) => {
-    const referenceMs = Date.now();
-    const { pool, health } = buildInsightSnapshotPool(snapshot, referenceMs);
-    const selected = pool.filter(story => getSnapshotStorySlot(story, referenceMs) === slot);
-    const intakeSummary = {
-      totalStories: health.totalStories, sourceGroupCount: health.sourceGroupCount,
-      categoryCount: health.categoryCount, directSlots: health.slots,
-      selectedBySlot: Object.fromEntries(Object.keys(health.slots).map(key => [key,
-        pool.filter(story => getSnapshotStorySlot(story, referenceMs) === key).length])),
-      maxTotalStories: MAX_INSIGHT_SNAPSHOT_STORIES,
-      crossSlotFallback: false,
+  const project=createSlotProjectionCache(referenceMs=>{
+    const {pool,health}=buildInsightSnapshotPool(snapshot,referenceMs);
+    const slots={};
+    for(const row of pool){
+      const key=getSnapshotStorySlot(row,referenceMs);
+      (slots[key] ||= []).push(row);
+    }
+    const intakeSummary={
+      totalStories:health.totalStories,sourceGroupCount:health.sourceGroupCount,
+      categoryCount:health.categoryCount,directSlots:health.slots,
+      selectedBySlot:Object.fromEntries(Object.keys(health.slots).map(key=>[key,slots[key]?.length||0])),
+      maxTotalStories:MAX_INSIGHT_SNAPSHOT_STORIES,crossSlotFallback:false,
     };
-
+    return {slots,intakeSummary};
+  },()=>snapshot?.stories);
+  return async (slot) => {
+    const referenceMs=Date.now();
+    const {slots,intakeSummary}=project(referenceMs);
+    const selected=slots[slot]||[];
     return selected.map(story => ({
       ...story,
       _snapshotIntake: { requestedSlot: slot, selectedFromSlot: slot, fallback: false },

@@ -148,7 +148,10 @@ describe("Audit remediation regression locks (I001, I002, I004, I007, I008, I010
   it.skipIf(!fs.existsSync(path.resolve(".github/workflows/deploy.yml")))("I001: deploy.yml triggers on workflow_run for the data workflows", () => {
     const yml = fs.readFileSync(path.resolve(".github/workflows/deploy.yml"), "utf8");
     expect(yml).toContain("workflow_run:");
-    expect(yml).toContain("News Prefetch");
+    expect(yml).toContain("Insight Refresh");
+    expect(yml).toContain("Sections Snapshot Recovery");
+    expect(yml).toContain("Breaking Refresh");
+    expect(yml).toContain("NETLIFY_BUILD_HOOK");
     expect(yml).toMatch(/conclusion == 'success'/); // only publish successful data runs
   });
 });

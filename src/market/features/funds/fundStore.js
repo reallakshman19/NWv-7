@@ -1,3 +1,4 @@
+import { reconcileSavedKeys, retainMarketConflict, runMarketWrite } from '../../contracts/localRecordReconciliation.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-05 Mutual Funds Store & Persistence
  * Manages saved funds watchlist, scheme historical series cache,
@@ -16,6 +17,7 @@ import { fundClient } from './fundClient.js';
 import { isSourceClock, validateSourceReceipt } from '../../contracts/sourceReceipt.js';
 import { recordMarketSourceReceipt, recordMarketSourceFailure } from '../health/marketSourceRecorder.js';
 import { fundNavDateWindow, normalizeDateToIso, sanitizeAndSortNavHistory } from './fundMath.js';
+import {fundScope,beginInstrument,fundNavReceipt,fundHistoryReceipt,publishInstrumentView} from '../health/instrumentObservability.js';
 
 export const SAVED_FUNDS_STORAGE_KEY = MARKET_LEGACY_STORAGE_KEYS.funds; // 'newsapp.market-saved-funds.v1'
 export const FUND_HISTORY_STORAGE_KEY = MARKET_R21_STORAGE_KEYS.selectedFundHistory; // 'newsapp.market-fund-history.v1'
@@ -138,6 +140,7 @@ class FundStore {
 
   init() {
     const savedFunds = this.loadSavedFundsFromStorage();
+    this.savedCodesBase=[...savedFunds];
     const historyCache = this.loadHistoryCacheFromStorage();
     this.cacheGeneration += 1;
     this.inflightRequests.clear();
@@ -176,7 +179,11 @@ class FundStore {
       try {
         const planned = planLegacySavedFunds(JSON.parse(event.newValue));
         if (JSON.stringify(planned.codes) !== JSON.stringify(this.state.savedCodes)) {
+          // Do not discard session-only edits when a remote storage event arrives.
+          if(this.savedCodesBase&&JSON.stringify(this.state.savedCodes)!==JSON.stringify(this.savedCodesBase))return;
+          this.savedCodesBase=[...planned.codes];
           this.state.savedCodes = planned.codes;
+          if(!planned.codes.includes(this.state.selectedCode))this.state.selectedCode=planned.codes[0]||null;
           this.updateSnapshot();
         }
       } catch {
@@ -260,12 +267,26 @@ class FundStore {
     }
   }
 
+  runOwnedSavedMutation(task){return runMarketWrite(SAVED_FUNDS_STORAGE_KEY,task);}
+
   saveSavedFundsToStorage(codes) {
     if (typeof window === 'undefined' || !window.localStorage) return;
     try {
-      window.localStorage.setItem(SAVED_FUNDS_STORAGE_KEY, JSON.stringify(codes));
+      const storage=window.localStorage,raw=storage.getItem(SAVED_FUNDS_STORAGE_KEY);
+      const remote=raw===null?[]:JSON.parse(raw);
+      if(!Array.isArray(remote)||remote.some(code=>!canonicalFundCode(code)))throw Error('Existing saved funds record is unreadable');
+      const normalized=planLegacySavedFunds(remote).codes;
+      const next=reconcileSavedKeys(this.savedCodesBase||[],codes,normalized,MAX_SAVED_FUNDS);
+      const payload=JSON.stringify(next);
+      if(storage.getItem(SAVED_FUNDS_STORAGE_KEY)!==raw)throw Error('Another tab changed saved funds while saving');
+      storage.setItem(SAVED_FUNDS_STORAGE_KEY,payload);
+      if(storage.getItem(SAVED_FUNDS_STORAGE_KEY)!==payload)throw Error('Another tab changed saved funds while saving');
+      this.savedCodesBase=[...next];this.state.savedCodes=next;
+      if(!next.includes(this.state.selectedCode))this.state.selectedCode=next[0]||null;
+      this.state.storageWarning=null;
     } catch (err) {
-      this.state.storageWarning = `Unable to persist saved funds: ${err.message}`;
+      let recovered=null;try{recovered=retainMarketConflict(window.localStorage,SAVED_FUNDS_STORAGE_KEY,{schemaVersion:1,savedCodes:codes});}catch{/* Session state is retained when recovery storage is unavailable. */}
+      this.state.storageWarning = 'Saved fund edit retained '+(recovered?'in local recovery and this session: ':'for this session: ')+err.message;
     }
   }
 
@@ -462,6 +483,7 @@ class FundStore {
       if (cached) {
         this.state.navByCode[canonical] = { status: 'ready', value: cached };
         this.updateSnapshot();
+        publishInstrumentView(fundScope(canonical),'fund-nav',()=>fundNavReceipt(canonical,cached,'ready'));
         return cached;
       }
     }
@@ -469,6 +491,7 @@ class FundStore {
     const startedAt = Date.now();
     const generation = this.cacheGeneration;
     const previous = this.newestKnownNav(canonical, startedAt);
+    const finish=beginInstrument(fundScope(canonical),'fund-nav');
 
     // Mark loading and preserve the latest known observation.
     this.state.navByCode[canonical] = {
@@ -489,10 +512,12 @@ class FundStore {
         this.retainSuccessfulNav(canonical, item, Date.now());
         this.state.navByCode[canonical] = { status: 'ready', value: item };
         this.updateSnapshot();
+        finish(()=>fundNavReceipt(canonical,item,'ready'));
         return item;
       } catch (err) {
-        if (generation !== this.cacheGeneration) throw err;
+        if (generation !== this.cacheGeneration) {finish({outcome:'superseded',reasonCodes:['APP-10']});throw err;}
         if (signal?.aborted || err?.name === 'AbortError') {
+          finish({outcome:'cancelled'});
           this.state.navByCode[canonical] = previous ? { status: 'ready', value: previous } : { status: 'idle' };
           this.updateSnapshot();
           throw err;
@@ -510,6 +535,7 @@ class FundStore {
           ...(previous ? { value: previous } : {})
         };
         this.updateSnapshot();
+        finish(()=>fundNavReceipt(canonical,previous,status));
         throw err;
       } finally {
         if (generation === this.cacheGeneration) this.inflightRequests.delete(canonical);
@@ -537,11 +563,13 @@ class FundStore {
         Array.isArray(existing.observations) &&
         existing.observations.length > 0
       ) {
+        publishInstrumentView(fundScope(canonical,true),'fund-history',()=>fundHistoryReceipt(canonical,existing));
         return existing;
       }
     }
 
     const generation = this.cacheGeneration;
+    const finish=beginInstrument(fundScope(canonical,true),'fund-history');
     let history;
     try {
       history = await fundClient.fetchFundHistory(canonical, { signal, now });
@@ -549,6 +577,7 @@ class FundStore {
       recordMarketSourceReceipt(history.receipt);
     } catch (err) {
       if (generation === this.cacheGeneration) recordMarketSourceFailure('mfapi', err, now);
+      finish(()=>generation!==this.cacheGeneration?{outcome:'superseded'}:signal?.aborted?{outcome:'cancelled'}:fundHistoryReceipt(canonical,null,true));
       throw err;
     }
 
@@ -557,6 +586,7 @@ class FundStore {
     this.state.revision += 1;
     this.saveHistoryCacheToStorage(nextCache);
     this.updateSnapshot();
+    finish(()=>fundHistoryReceipt(canonical,history));
 
     return history;
   }

@@ -63,9 +63,9 @@ describe('NewsContext single Sections authority', () => {
       .toEqual({ world: 'down' });
     expect(deriveClientBreaking({
       frontPage: [
-        { id: 'a', isBreaking: true, breakingScore: 1 },
-        { id: 'b', breakingScore: 2 },
-        { id: 'c', breakingScore: 0 },
+        { id: 'a', title: 'Major earthquake hits region', source:'bbc', publishedAt: Date.now()-1000 },
+        { id: 'b', title: 'Fatal train crash kills passengers', source:'reuters', publishedAt: Date.now()-1000 },
+        { id: 'c', title: 'Local school opens library', source:'local', publishedAt: Date.now()-1000 },
       ],
     }).map(item => item.id)).toEqual(['b', 'a']);
   });

@@ -104,6 +104,59 @@ def test_build_breaking_items_ranks_and_caps():
     assert breaking[0]['sourceCount'] >= 2
 
 
+def test_unrelated_topic_overlap_and_generic_severity():
+    stories = [
+        _story('City council budget approved for new public library', 'hindu', 20),
+        _story('City council budget challenged over road maintenance', 'bbc', 22),
+        _story('New software default settings explained', 'tech', 5),
+        _story('Anniversary of earthquake remembered by residents', 'local', 10),
+    ]
+    assert build_breaking_items(stories, NOW) == []
+
+
+def test_wire_copies_do_not_count_as_independent_origins():
+    a = _story('Central bank announces unexpected interest rate reduction', 'publisher-a', 5)
+    b = _story('Central bank announces unexpected interest rate reduction', 'publisher-b', 6)
+    a['author'] = b['author'] = 'Reuters'
+    verdict = decide_breaking([a, b], NOW)
+    assert verdict['sourceCount'] == 1
+    assert not verdict['isBreaking']
+
+
+def test_unknown_updated_future_or_old_publication_not_breaking():
+    for stamp, source in [(None, 'missing'), (NOW+1, 'feed_published'),
+                          (NOW-1000, 'feed_updated'), (NOW-7*H_MS, 'feed_published')]:
+        story = _story('Major earthquake hits coast', 'hindu', 1)
+        story.update(publishedAt=stamp, publishedAtSource=source)
+        assert build_breaking_items([story], NOW) == []
+
+
+def test_paraphrased_named_event_and_retrospective():
+    stories=[
+        _story('Strike kills militia military chief Omar Hassan in city', 'a', 20),
+        _story('Militia commander dies in city operation', 'b', 25, 'Omar Hassan was killed in the operation.'),
+        _story('Militia military chief killed overnight in city', 'c', 35, 'Officials named Omar Hassan.'),
+        _story('One year on from coastal shooting, residents remember', 'a', 10),
+        _story('Residents commemorate anniversary of coastal shooting', 'b', 12),
+    ]
+    breaking=build_breaking_items(stories,NOW)
+    assert len(breaking)==1, breaking
+    assert breaking[0]['sourceCount']==3, breaking
+    unrelated=_story('Militia commander discusses city peace talks','d',10,'Omar Hassan discusses reform.')
+    assert sorted(len(c) for c in cluster_stories([stories[0],unrelated]))==[1,1]
+
+
+def test_routine_arrest_and_figurative_conflict_are_not_breaking():
+    stories=[
+        _story('Two arrested for passport fraud','a',10),
+        _story('Celebrity criticises racing driver after wealth remarks','b',5,'The driver sparked a war of words over philanthropy.'),
+        _story('Suspect arrested after fatal shooting','c',8),
+    ]
+    breaking=build_breaking_items(stories,NOW)
+    assert len(breaking)==1,breaking
+    assert breaking[0]['sourceGroup']=='c'
+
+
 if __name__ == '__main__':
     failures = 0
     for name, fn in sorted(globals().items()):

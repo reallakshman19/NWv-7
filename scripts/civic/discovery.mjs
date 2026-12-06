@@ -14,10 +14,11 @@ export function eventSources(city,events,now){
 }
 function hostOf(url){try{return new URL(url).hostname.replace(/^www\./,'');}catch{return '';}}
 function keyOf(title){return normalize(title).replace(/[^\p{L}\p{N}]+/gu,' ').trim();}
-export function joinDocuments(docs,city){
+export function joinDocuments(docs,city,observe){
+ const note=(row,reason,target)=>{try{observe?.(row,reason,target);}catch{/* advisory */}};
  const groups=new Map(),result=[];
  for(const raw of docs){
-  const url=link(raw.url||raw.link);if(!url||!raw.title)continue;
+  const url=link(raw.url||raw.link);if(!url||!raw.title){note(raw,'missing_title_or_url',null);continue;}
   const row={...raw,url},group=headlineKey(row.title,row.source)+'|'+String(row.source||'').toLowerCase();
   const published=time(row.publishedAt)||time(row.firstSeenAt);
   // Same-publisher RSS/direct mirrors may be paired; repeated headlines
@@ -29,12 +30,13 @@ export function joinDocuments(docs,city){
   });
   const key=priorKey||url+'|'+group;
   row.group=group;
-  if(row.structured||row.occurrenceId){result.push(row);continue;}
+  if(row.structured||row.occurrenceId){result.push(row);note(raw,'structured_document',row);continue;}
   const old=groups.get(key);
-  if(!old){groups.set(key,row);continue;}
+  if(!old){groups.set(key,row);note(raw,'document_accepted',row);continue;}
   const direct=x=>hostOf(x.url)!=='news.google.com';
   const preferred=direct(row)&&!direct(old)?row:direct(old)&&!direct(row)?old:String(row.body||row.summary||'').length>String(old.body||old.summary||'').length?row:old;
   const other=preferred===row?old:row;
+  note(raw,'same_publisher_join',preferred);
   groups.set(key,{...other,...preferred,publishedAt:preferred.publishedAt||other.publishedAt,revisionAt:preferred.revisionAt||other.revisionAt,firstSeenAt:Math.min(time(preferred.firstSeenAt)||Infinity,time(other.firstSeenAt)||Infinity)===Infinity?null:Math.min(time(preferred.firstSeenAt)||Infinity,time(other.firstSeenAt)||Infinity),body:[preferred.body||preferred.summary||'',other.body||other.summary||''].sort((a,b)=>b.length-a.length)[0]});
  }
  return [...result,...groups.values()];
@@ -51,7 +53,7 @@ export function articleCandidates(url,city){
  }
  return result;
 }
-export async function enrichDocuments(docs,city,read,now){
+export async function enrichDocuments(docs,city,read,now,observe){
  const hosts=city.publisherDomains||[];
  const candidates=docs.filter(d=>!d.structured&&(classify(d.title,d.body||d.summary).length||lifecycleIntent(normalize(d.title)))&&(String(d.body||d.summary||'').length<1800||d.sourceId==='observer'||d.source==='Oman Observer')&&hosts.some(h=>hostOf(d.url)===h||hostOf(d.url).endsWith('.'+h))).sort((a,b)=>(time(b.publishedAt)||0)-(time(a.publishedAt)||0)).slice(0,24);
  const enriched=new Map();
@@ -73,15 +75,17 @@ export async function enrichDocuments(docs,city,read,now){
   return {...d,...article,documentUrl:d.documentUrl||d.url,title:revised?article.title:d.title,publishedAt:d.publishedAt||article.publishedAt,source:d.source||article.source};
  });
  for(let i=0;i<jobs.length;i++)if(jobs[i].status==='fulfilled')enriched.set(candidates[i].url,jobs[i].value);
- return docs.map(d=>enriched.get(d.url)||d);
+ return docs.map(d=>{const next=enriched.get(d.url)||d;if(next!==d)try{observe?.(d,next);}catch{/* advisory */}return next;});
 }
-export function sourceDue(source,previous,now){
- if(!previous?.checkedAt)return true;
+export function sourceIntervalMinutes(source,previous){
  const normal=Math.max(30,source.refreshMinutes|| (source.mode==='structured'?30:source.mode==='listing'?120:60));
  const failures=previous.failures||0;
  // Try alternate paths on every cycle; cap a failed individual source's backoff.
  const minutes=previous.state==='unavailable'?Math.min(120,30*Math.pow(2,Math.min(2,Math.max(0,failures-1)))):normal;
- return now-previous.checkedAt>=minutes*60000;
+ return minutes;
+}
+export function sourceDue(source,previous,now){
+ return !previous?.checkedAt||now-previous.checkedAt>=sourceIntervalMinutes(source,previous)*60000;
 }
 export function sourceResult(previous,result,now){
  if(result.status==='fulfilled'){

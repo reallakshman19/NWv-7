@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import Header from '../components/Header';
+import {mainDisplayEnvelope} from '../data/observability/mainDisplayStatus.js';
 import NewsSection from '../components/NewsSection';
 import DailyDigestSection from '../components/DailyDigestSection.jsx';
 import SectionNavigator from '../components/SectionNavigator';
@@ -131,12 +132,7 @@ const MainPage = () => {
 
     return (
         <div className={`page-container mode-${uiMode} ${isWebView ? 'page-container--desktop' : ''}`}>
-            <GradeBadge
-                audit={mainTabAudit}
-                label="Main tab quality grade"
-                position="below-header"
-                compact={false}
-            />
+
 
             <div style={{
                 height: `${refreshing ? 36 : pullDistance}px`,
@@ -179,8 +175,10 @@ const MainPage = () => {
             <SectionsDataSourceToggle />
 
             <main className={`main-content ${isWebView ? 'main-content--desktop' : ''}`}>
+                <details className="obs-legacy-audit"><summary>Detailed quality audit</summary><GradeBadge audit={mainTabAudit} label="Main tab quality grade" position="inline" compact /></details>
+                <BreakingNews items={breakingNews} />
                 <DataStateBoundary
-                    envelope={envelope}
+                    envelope={mainDisplayEnvelope(envelope)}
                     loading={isLoading}
                     error={error}
                     onRetry={refreshPage}
@@ -191,7 +189,7 @@ const MainPage = () => {
                     errorMessage={error || 'Unable to load the main feed.'}
                     allowDegraded={true}
                     treatEmptyAsReady={false}
-                    showMeta={true}
+                    showMeta={false}
                     showBanner={true}
                 >
                     {() => (
@@ -287,10 +285,8 @@ const MainPage = () => {
                                                 </div>
                                             </div>
 
-                                            <BreakingNews items={breakingNews} />
                                         </>
                                     )}
-
                                     <QuickWeather />
 
                                     <TravelLocalStories newsData={prioritizedNewsData} profile={travelLocationProfile} />
