@@ -6,6 +6,7 @@ import {applicationHealth,conditionLabel,observabilityHealth,selectHealthView} f
 import {MODULE_IDS} from '../../data/observability/policies.js';
 import {searchDiagnosticHistory,queryDiagnosticAggregates,exportDiagnosticArchive,verifyDiagnosticArchive} from '../../data/observability/historyClient.js';
 import HealthGlyph from './HealthGlyph.jsx';
+import {scopeSelectionStore,scopedPageHealth,matchesSelectedScope} from '../../data/observability/scopeSelection.js';
 import './observability.css';
 const subscribeAuthority=listener=>{window.addEventListener(SECTIONS_DATA_SOURCE_STATUS_EVENT,listener);return()=>window.removeEventListener(SECTIONS_DATA_SOURCE_STATUS_EVENT,listener);};
 const authoritySnapshot=()=>JSON.stringify(getSectionsDataSourceRuntimeStatus()||null);
@@ -37,9 +38,11 @@ export default function HealthInspector({page='data-health',embedded=false}){
   try{await action(controller.signal);}catch(e){if(active.current)setMessage(controller.signal.aborted?'Cancelled':errorText(e));}
   finally{serial.current=false;abort.current=null;if(active.current)setBusy(false);}
  }
- const pageHealth=selectHealthView(projection,page,captureMode());
- const modules=projection?.pages?.[page]?.dependencies?.map(x=>x.moduleId)||[];
- const operations=(projection?.operations||[]).filter(row=>scope==='all'||scope==='page'&&(row.operation==='route-render'?row.scopeId===page:modules.includes(row.moduleId))||scope==='diagnostics'&&row.moduleId==='diagnostics');
+ const selectionSnapshot=useCallback(()=>scopeSelectionStore.get(page),[page]);
+ const selection=useSyncExternalStore(scopeSelectionStore.subscribe,selectionSnapshot,()=>null);
+ const pageHealth=selectHealthView(projection,page,captureMode(),selection);
+ const modules=scopedPageHealth(projection,page,selection)?.dependencies?.map(x=>x.moduleId)||[];
+ const operations=(projection?.operations||[]).filter(row=>scope==='all'||scope==='page'&&(row.operation==='route-render'?row.scopeId===page:modules.includes(row.moduleId)&&matchesSelectedScope(row,selection))||scope==='diagnostics'&&row.moduleId==='diagnostics');
  function search(nextFilters=filters,before=null){return run(async()=>{
   const from=nextFilters.from?new Date(nextFilters.from).getTime():undefined,to=nextFilters.to?new Date(nextFilters.to).getTime():undefined;
   if(Number.isFinite(from)&&Number.isFinite(to)&&from>to)throw Error('Start must precede end');
@@ -65,6 +68,7 @@ export default function HealthInspector({page='data-health',embedded=false}){
  {busy&&<div className="obs-status-line"><span role="status">Working on diagnostic history…</span><button type="button" onClick={()=>abort.current?.abort()}>Cancel</button></div>}
  {tab==='current'&&<section>
  <HealthLine label={'Page · '+page} value={pageHealth}/>
+ {selection&&<p className="obs-muted">Selected scope: {Object.entries(selection.filters).map(([id,values])=>id+': '+(values.join(', ')||'none')).join(' · ')}. Other scopes remain available under All observed modules.</p>}
  <HealthLine label="Observed application" value={applicationHealth(projection)}/>
  <HealthLine label="Diagnostic worker" value={observabilityHealth(worker,projection)}/>
  {authority&&<details><summary>Sections acquisition authority</summary><p data-testid="sections-authority-evidence">Effective: {authority.effective||'unknown'} · Requested: {authority.requested||'unknown'} · Fallback: {authority.fallback?'yes':'no'} · Failure: {authority.failed?'yes':'no'}</p>{authority.fallbackReason&&<p>Reason: {authority.fallbackReason}</p>}</details>}

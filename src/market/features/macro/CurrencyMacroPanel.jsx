@@ -11,6 +11,8 @@
  */
 
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import {useHealthScope} from '../../../components/observability/useHealthScope.js';
+import {fxScope} from '../health/fxObservability.js';
 import { macroStore, useMacroStore } from './macroStore.js';
 import { FxReferenceCredit } from './FxReferenceCredit.jsx';
 import { evaluateFxRateObservation, canConvertFxRate } from './fxFreshness.js';
@@ -42,6 +44,8 @@ export function CurrencyMacroPanel({ onNavigateWorkspace = null, initialPair = '
 
   // FX Currency State
   const [selectedPairId, setSelectedPairId] = useState(initialPair);
+  const diagnosticPair=fxScope(...selectedPairId.split('/'));
+  useHealthScope('markets',{filters:{market:diagnosticPair?[diagnosticPair]:[]}});
   const [fromCurrency, setFromCurrency] = useState(initialPair === 'USD/INR' ? 'USD' : 'OMR');
   const [inputAmount, setInputAmount] = useState('100');
   const [historyHorizonDays, setHistoryHorizonDays] = useState(30);

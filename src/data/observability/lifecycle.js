@@ -126,8 +126,8 @@ export function projectLifecycle(state, moduleId, now, override={}, scheduleExpe
   return make(activity?'updating':'unknown',activity?'FRESH-12':'FEED-14');
 }
 const priority={critical:7,major:6,degraded:5,unknown:4,updating:3,healthy:2,inactive:1};
-export function resolvePageHealth(page, projections) {
-  const deps=PAGE_DEPENDENCIES[page]||[];
+export function resolvePageHealth(page, projections, dependencies=null) {
+  const deps=dependencies||PAGE_DEPENDENCIES[page]||[];
   const optional=PAGE_OPTIONAL_DEPENDENCIES[page]||[];
   const rows=deps.map(id=>{
     const value=projections[id]||{severity:'unknown',condition:'FEED-14',activity:false};

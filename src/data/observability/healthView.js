@@ -1,4 +1,5 @@
 import {condition} from './catalog.js';
+import {scopedPageHealth} from './scopeSelection.js';
 const rank={critical:7,major:6,degraded:5,unknown:4,updating:3,healthy:2,inactive:1};
 const faults=new Set(['critical','major','degraded']);
 export function routeHealthId(pathname){
@@ -6,14 +7,14 @@ export function routeHealthId(pathname){
  return root||'main';
 }
 export function conditionLabel(code){return code?condition(code).name.toLowerCase().replaceAll('_',' '):'No observation';}
-export function selectHealthView(projection,page,capture='summary'){
+export function selectHealthView(projection,page,capture='summary',selection=null){
  if(capture==='off')return {severity:'inactive',condition:'OBS-11',activity:false,count:0};
- const p=projection?.pages?.[page];
+ const p=scopedPageHealth(projection,page,selection);
  if(!p)return {severity:'unknown',condition:'FEED-14',activity:false,count:0};
  const distinct=new Set((p.issues||[]).map(row=>row.incident?.id||row.key||row.moduleId));
  return {severity:p.severity,condition:p.condition,activity:!!p.activity,count:distinct.size};
 }
-export function healthSignature(projection,page,capture,status){const x=selectHealthView(projection,page,capture);const parts=[x.severity,x.condition||'',x.activity?'1':'0',x.count];if(status){const worker=observabilityHealth(status,projection);parts.push(faults.has(worker.severity)?worker.condition:'');}return parts.join('|');}
+export function healthSignature(projection,page,capture,status,selection=null){const x=selectHealthView(projection,page,capture,selection);const parts=[x.severity,x.condition||'',x.activity?'1':'0',x.count];if(status){const worker=observabilityHealth(status,projection);parts.push(faults.has(worker.severity)?worker.condition:'');}return parts.join('|');}
 export function applicationHealth(projection){
  const modules=Object.values(projection?.modules||{}).filter(x=>x.moduleId!=='diagnostics');
  if(!modules.length)return {severity:'unknown',condition:'FEED-14',activity:false,count:0};

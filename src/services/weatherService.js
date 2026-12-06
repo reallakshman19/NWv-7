@@ -202,7 +202,7 @@ async function fetchSingleModel(modelName, lat, lon, signal, parent, scopeId) {
 }
 
 const customScopes=new Map();
-function weatherDiagnosticScope(locationKey){
+export function weatherDiagnosticScope(locationKey){
     const key=String(locationKey||'').toLowerCase();
     if(Object.hasOwn(LOCATIONS,key)&&/^[a-z0-9_-]{1,64}$/.test(key))return key;
     if(!customScopes.has(key)&&customScopes.size<32)customScopes.set(key,'custom-'+(customScopes.size+1));

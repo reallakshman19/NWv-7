@@ -32,6 +32,38 @@ export function getProjection(states,now=Date.now()){
     const clock=state.marketClockPolicy?evaluateMarketClock(state.marketClockPolicy,state.producerClockLabel,now):null;
     return {...row,...projected,...(clock?{marketFreshness:clock.freshness,missedExpectedFixings:clock.missedExpectedFixings??null,producerClockLabel:state.producerClockLabel}:{}),...(clock&&rank[clock.severity]>rank[projected.severity]?{severity:clock.severity,condition:clock.condition}:{})};
   });
+  const modules=aggregateModules(operations);
+  const scopes=Object.create(null);
+  // Only producer scopes with actual output or advisory evidence. Global
+  // aggregate failures cannot stand in for a selected city or instrument.
+  const groups=new Map();
+  for(const row of operations){
+    if(!['weather','civic','market'].includes(row.moduleId)||!row.scopeId||row.scopeId==='default'||row.scopeId==='unknown')continue;
+    const id=row.moduleId+'|'+row.scopeId;
+    if(!groups.has(id))groups.set(id,[]);
+    groups.get(id).push(row);
+  }
+  for(const [key,rows] of groups){
+    const moduleId=rows[0].moduleId;
+    // A validated FX pair output is authoritative for that pair, not for
+    // the entire Market module. Cache read alone cannot erase acquisition failure.
+    const scoped=moduleId==='market'&&rows[0].scopeId.startsWith('FX:')?
+      rows.map(row=>row.operation==='fx-reference'||row.operation==='fx-cache-output'?{...row,diagnosticOnly:false}:row):rows;
+    const value=aggregateModules(scoped)[moduleId];
+    if(value)scopes[key]=value;
+  }
+  const pages=Object.fromEntries(Object.keys(PAGE_DEPENDENCIES).map(page=>{
+    const resolved=resolvePageHealth(page,modules),render=operations.find(row=>row.operation==='route-render'&&row.scopeId===page);
+    if(!render)return [page,resolved];
+    const issues=['critical','major','degraded'].includes(render.severity)?[...resolved.issues,render]:resolved.issues;
+    return [page,{...resolved,dependencies:[...resolved.dependencies,render],issues,activity:resolved.activity||render.activity,...(rank[render.severity]>rank[resolved.severity]?{severity:render.severity,condition:render.condition}:{})}];
+  }));
+  const routeFaults=operations.filter(row=>row.operation==='route-render'&&['critical','major','degraded'].includes(row.severity));
+  if(routeFaults.length){const top=routeFaults.reduce((a,b)=>rank[b.severity]>rank[a.severity]?b:a);const base=modules.application;if(!base||rank[top.severity]>rank[base.severity])modules.application={...top,activity:!!(base?.activity||top.activity)};}
+  return {evaluatedAt:now,modules,pages,operations,scopes};
+}
+
+function aggregateModules(operations){
   const modules={};
   for(const item of operations){
     // Individual provider outages remain visible in operations; aggregate usable
@@ -52,13 +84,5 @@ export function getProjection(states,now=Date.now()){
       modules[item.moduleId]={...item,severity:'degraded',activity:!!(base?.activity||item.activity),aggregateObserved:!!base,advisoryImpact:true};
     }else if(base&&item.activity&&!base.activity)modules[item.moduleId]={...base,activity:true};
   }
-  const pages=Object.fromEntries(Object.keys(PAGE_DEPENDENCIES).map(page=>{
-    const resolved=resolvePageHealth(page,modules),render=operations.find(row=>row.operation==='route-render'&&row.scopeId===page);
-    if(!render)return [page,resolved];
-    const issues=['critical','major','degraded'].includes(render.severity)?[...resolved.issues,render]:resolved.issues;
-    return [page,{...resolved,dependencies:[...resolved.dependencies,render],issues,activity:resolved.activity||render.activity,...(rank[render.severity]>rank[resolved.severity]?{severity:render.severity,condition:render.condition}:{})}];
-  }));
-  const routeFaults=operations.filter(row=>row.operation==='route-render'&&['critical','major','degraded'].includes(row.severity));
-  if(routeFaults.length){const top=routeFaults.reduce((a,b)=>rank[b.severity]>rank[a.severity]?b:a);const base=modules.application;if(!base||rank[top.severity]>rank[base.severity])modules.application={...top,activity:!!(base?.activity||top.activity)};}
-  return {evaluatedAt:now,modules,pages,operations};
+  return modules;
 }
