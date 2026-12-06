@@ -79,7 +79,7 @@ CONTEXTUAL_TERMS = {
     'collapse': r'\b(?:building|buildings|bridge|mine|roof|government|bank|killed|injured)\b',
     'blast': r'\b(?:bomb|explosion|gas|factory|killed|injured|fatal)\b',
 }
-NON_EVENT_CONTEXT = re.compile(r'\b(?:anniversary|on this day|years ago|retrospective|historical review|death hoax)\b', re.I)
+NON_EVENT_CONTEXT = re.compile(r'\b(?:anniversary|on this day|years? ago|(?:one|two|three|four|five|ten|\d+) years? (?:on|later)|retrospective|historical review|death hoax|looking back)\b', re.I)
 WIRE_CREDIT = re.compile(r'(?:\bby\s+|\bvia\s+|\bsource:\s*|\bcredit:\s*|\()(?P<wire>reuters|associated press|agence france-presse|afp|press trust of india|pti|ap)(?:\b|\))', re.I)
 WIRE_NAMES = {'ap':'associated_press','associated press':'associated_press','afp':'afp','agence france-presse':'afp','pti':'pti','press trust of india':'pti','reuters':'reuters'}
 
@@ -142,6 +142,21 @@ def event_tokens(title):
     return {aliases.get(word, word) for word in significant_tokens(title)}
 
 
+# Name anchors recover paraphrases with different headlines. Require an
+# event-action family AND shared headline context; a person alone is not an event.
+NAME_PAIR = re.compile(r"\b[A-Z][a-z]{2,}\s+[A-Z][a-z]{2,}\b")
+ANCHOR_EXCLUSIONS = {'prime minister','president elect','united states','united nations','white house','national assembly','supreme court','new delhi','middle east','world health','breaking news','associated press','press trust'}
+FATAL_ACTION = re.compile(r'\b(?:kill(?:s|ed|ing)?|assassinat\w*|death|dead|dies|died)\b',re.I)
+def name_anchors(item):
+    text=f"{item.get('title','')} {item.get('summary','')}"
+    return {name.lower() for name in NAME_PAIR.findall(text)} - ANCHOR_EXCLUSIONS
+def shared_named_event(a,b,left,right):
+    if not (name_anchors(a)&name_anchors(b)): return False
+    text_a=f"{a.get('title','')} {a.get('summary','')}"
+    text_b=f"{b.get('title','')} {b.get('summary','')}"
+    context=(left&right)-{'kill','kills','killed','dead','death','dies','died','strike','impact','chief','commander'}
+    return len(context)>=2 and bool(FATAL_ACTION.search(text_a) and FATAL_ACTION.search(text_b))
+
 def same_event(a, b):
     # Existing breaking engine, stricter overlap and temporal correlation.
     # Explicit conflicting event dates/locations cannot corroborate each other.
@@ -153,7 +168,7 @@ def same_event(a, b):
     left, right = event_tokens(a.get('title', '')), event_tokens(b.get('title', ''))
     common = left & right
     return (len(common) >= SHARED_TOKEN_THRESHOLD
-            and len(common) / max(1, len(left | right)) >= MIN_TITLE_SIMILARITY)
+            and len(common) / max(1, len(left | right)) >= MIN_TITLE_SIMILARITY) or shared_named_event(a,b,left,right)
 
 
 def cluster_stories(stories):

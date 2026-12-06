@@ -20,10 +20,6 @@ jobs:
   comparison:
     runs-on: windows-latest
     timeout-minutes: 40
-    env:
-      TEMP: ${{ runner.temp }}
-      TMP: ${{ runner.temp }}
-      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}\playwright-browsers
     strategy:
       fail-fast: false
       matrix:
@@ -44,6 +40,11 @@ jobs:
         shell: pwsh
         run: |
           if ((Get-Location).Drive.Name -ne 'D') { throw 'Browser workspace must be D:' }
+          $browserTemp = Join-Path $env:GITHUB_WORKSPACE 'browser-temp'
+          New-Item -ItemType Directory -Force -Path $browserTemp | Out-Null
+          "TEMP=$browserTemp" >> $env:GITHUB_ENV
+          "TMP=$browserTemp" >> $env:GITHUB_ENV
+          "PLAYWRIGHT_BROWSERS_PATH=$(Join-Path $browserTemp 'playwright-browsers')" >> $env:GITHUB_ENV
       - name: Compile baseline
         working-directory: baseline
         run: |

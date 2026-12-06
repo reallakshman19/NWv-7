@@ -131,6 +131,21 @@ def test_unknown_updated_future_or_old_publication_not_breaking():
         assert build_breaking_items([story], NOW) == []
 
 
+def test_paraphrased_named_event_and_retrospective():
+    stories=[
+        _story('Strike kills militia military chief Omar Hassan in city', 'a', 20),
+        _story('Militia commander dies in city operation', 'b', 25, 'Omar Hassan was killed in the operation.'),
+        _story('Militia military chief killed overnight in city', 'c', 35, 'Officials named Omar Hassan.'),
+        _story('One year on from coastal shooting, residents remember', 'a', 10),
+        _story('Residents commemorate anniversary of coastal shooting', 'b', 12),
+    ]
+    breaking=build_breaking_items(stories,NOW)
+    assert len(breaking)==1, breaking
+    assert breaking[0]['sourceCount']==3, breaking
+    unrelated=_story('Militia commander discusses city peace talks','d',10,'Omar Hassan discusses reform.')
+    assert sorted(len(c) for c in cluster_stories([stories[0],unrelated]))==[1,1]
+
+
 if __name__ == '__main__':
     failures = 0
     for name, fn in sorted(globals().items()):

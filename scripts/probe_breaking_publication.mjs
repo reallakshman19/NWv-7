@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util';
 import {readFile} from 'node:fs/promises';
 import {isSupportedBreakingSnapshot,breakingDelivery} from '../src/adapters/breakingSnapshotFetcher.js';
 const root=new URL(process.env.NETLIFY_PUBLIC_URL);
@@ -16,8 +17,13 @@ for(let attempt=0;attempt<6;attempt++){
     if(!isSupportedBreakingSnapshot(payload))throw new Error('Unsupported snapshot');
     const observed=Number(payload?.scan?.attemptedAt);
     if(!Number.isFinite(observed)||observed<expectedAttempt||observed>Date.now())throw new Error('Expected heartbeat not yet deployed');
+    const scan=payload.scan;
+    const countOK=Number.isInteger(scan.successfulFeeds)&&Number.isInteger(scan.expectedFeeds)&&scan.successfulFeeds>=0&&scan.expectedFeeds>0&&scan.successfulFeeds<=scan.expectedFeeds;
+    if(!countOK||!['complete','partial','failed'].includes(scan.status)||typeof payload.contentHash!=='string'||!Array.isArray(payload.breaking))throw new Error('Deployed scan/content contract inconsistent');
+    if(scan.status==='complete'&&scan.successfulFeeds!==scan.expectedFeeds||scan.status==='partial'&&(scan.successfulFeeds===0||scan.successfulFeeds===scan.expectedFeeds)||scan.status==='failed'&&scan.successfulFeeds!==0)throw new Error('Deployed acquisition counts contradict scan status');
+    if(observed===expectedAttempt&&!isDeepStrictEqual(payload,expected))throw new Error('Expected epoch deployed with different content or metadata');
     const status=breakingDelivery(payload);
-    console.log(JSON.stringify({publication:'observed',attemptedAt:observed,producerState:status.state,eligibleItems:status.items.length}));
+    console.log(JSON.stringify({publication:observed===expectedAttempt?'exact-content-verified':'newer-epoch-observed',expectedContentVerified:observed===expectedAttempt,attemptedAt:observed,producerState:status.state,eligibleItems:status.items.length}));
     if(!['current','healthy-empty'].includes(status.state))console.warn('::warning::Breaking snapshot deployed, producer state: '+status.state);
     process.exit(0);
   }catch(error){last=error.message;}
