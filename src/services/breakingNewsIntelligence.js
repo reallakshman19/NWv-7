@@ -101,14 +101,17 @@ function features(row){
 }
 function matches(a,b){
   const span=Math.abs(a.stamp-b.stamp);
-  if(span>policy.namedFatalMaxAgeMs||newsIdentityConflict(a.row,b.row))return false;
+  if(span>policy.namedFatalMaxAgeMs)return false;
   for(const k of ['eventDate','eventStartAt','city'])if(a.row[k]&&b.row[k]&&a.row[k]!==b.row[k])return false;
   const common=intersection(a.tokens,b.tokens);
-  if(sharesNamedFatalEvent(a,b,common))return true;
-  if(span>policy.velocityWindowMs)return false;
-  if(common.length>=policy.minSharedTokens&&common.length/Math.max(1,a.tokens.size+b.tokens.size-common.length)>=policy.minSimilarity)return true;
-  const names=intersection(a.names,b.names),specific=common.filter(x=>!generic.has(x)).length;
-  return names.length>0&&((specific>=2&&fatal.test(a.body)&&fatal.test(b.body))||(specific>=4&&incident.test(a.body)&&incident.test(b.body)));
+  if(common.length<2)return false;
+  const related=sharesNamedFatalEvent(a,b,common)||(span<=policy.velocityWindowMs&&(
+    (common.length>=policy.minSharedTokens&&common.length/Math.max(1,a.tokens.size+b.tokens.size-common.length)>=policy.minSimilarity)||
+    (intersection(a.names,b.names).length>0&&((common.filter(x=>!generic.has(x)).length>=2&&fatal.test(a.body)&&fatal.test(b.body))||
+      (common.filter(x=>!generic.has(x)).length>=4&&incident.test(a.body)&&incident.test(b.body))))));
+  // URL/occurrence conflict detection is authoritative, but irrelevant pairs
+  // do not need URL normalization or the general identity classifier.
+  return related&&!newsIdentityConflict(a.row,b.row);
 }
 export function sameBreakingEvent(a,b){return matches(features(a),features(b));}
 const empty=()=>({isBreaking:false,breakingScore:0,breakingReasons:[],sourceCount:0,allSources:[],multiplier:1});

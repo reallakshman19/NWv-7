@@ -3,6 +3,7 @@ import { loadSectionsSnapshot } from '../adapters/sectionsSnapshotFetcher.js';
 import { isLocalAppPreview, readPublishedSnapshot } from '../utils/publishedSnapshotFetch.js';
 import {beginOperation} from '../data/diagnosticsStore.js';
 import {linkResult} from '../data/observability/resultTrace.js';
+import {publisherDeliveryReceipt} from '../data/observability/newspaperDelivery.js';
 import {beginProviderAttempt,httpReceipt,exceptionReceipt} from '../data/observability/providerReceipt.js';
 
 export const NEWSPAPER_MAX_AGE_MS = 48 * 60 * 60 * 1000;
@@ -226,8 +227,7 @@ export async function loadCurrentNewspaper({
   const rows=Object.keys(PAPER_SOURCES).map(id=>({id,status:edition?.sourceStatus?.[id]}));
   for(const {id,status} of rows){
     const publisher=beginOperation({moduleId:'newspaper',operation:'publisher-output',scopeId:id,stage:'render',traceId:finish.traceId,runId:finish.runId,parentSpanId:finish.spanId});
-    const usable=!!status?.count,retained=status?.route==='retained',fallback=['sections','alternate-publisher'].includes(status?.route);
-    publisher({outcome:usable?(retained||fallback?'partial':'success'):'failed',usable,producerTimestamp:status?.latestPublishedAt,delivery:retained?'retained':fallback?'fallback':usable?'primary':'unknown',reasonCodes:usable?(retained?['REC-06']:fallback?['REC-07']:[]):['DATA-01'],metrics:{outputCount:status?.count||0}});
+    publisher(publisherDeliveryReceipt(status));
   }
   finish(newspaperEditionReceipt(edition));
   if (!edition) throw new Error('No verified recent headlines from the configured publishers.');

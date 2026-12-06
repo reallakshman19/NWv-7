@@ -20,6 +20,7 @@ Kept import-light and deterministic so it can be unit-tested without network.
 import re
 import json
 import math
+from functools import lru_cache
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -180,10 +181,11 @@ def event_order(item):
     return (-publication_time(item.get('publishedAt')), normalize_title(item.get('title') or item.get('headline') or ''), str(item.get('sourceGroup') or '').strip().lower(), item_url(item), str(item.get('id') or ''))
 
 
+@lru_cache(maxsize=4096)
 def event_tokens(title):
     # Normalize reporting verb variants without conflating event subjects.
     aliases = POLICY['eventAliases']
-    return {aliases.get(word, word) for word in significant_tokens(title)}
+    return frozenset(aliases.get(word, word) for word in significant_tokens(title))
 
 
 # Name anchors recover paraphrases with different headlines. Require an
@@ -214,9 +216,24 @@ def shared_named_event(a,b,left,right,span):
     return (len(context)>=2 and fatal) or (len(context)>=4 and bool(INCIDENT_ACTION.search(text_a) and INCIDENT_ACTION.search(text_b)))
 
 def same_event(a, b):
-    # Existing canonical URL identity protects semantically distinct article endpoints.
-    ua = canonical_news_url(a.get('canonicalUrl') or a.get('canonical_url') or a.get('url') or a.get('link'))
-    ub = canonical_news_url(b.get('canonicalUrl') or b.get('canonical_url') or b.get('url') or b.get('link'))
+    # Reject inexpensive time, location and lexical negatives before
+    # canonical URL comparison. No change to positive match policy.
+    for key in ('eventDate', 'eventStartAt', 'city'):
+        if a.get(key) and b.get(key) and a[key] != b[key]:
+            return False
+    span = abs(publication_time(a.get('publishedAt')) - publication_time(b.get('publishedAt')))
+    if span > POLICY['namedFatalMaxAgeMs']:
+        return False
+    left = event_tokens(a.get('title') or a.get('headline') or '')
+    right = event_tokens(b.get('title') or b.get('headline') or '')
+    common = left & right
+    if len(common) < 2:
+        return False
+    lexical = (span <= VELOCITY_WINDOW_MS and len(common) >= SHARED_TOKEN_THRESHOLD
+               and len(common) / max(1, len(left | right)) >= MIN_TITLE_SIMILARITY)
+    if not lexical and not shared_named_event(a, b, left, right, span):
+        return False
+    ua, ub = item_url(a), item_url(b)
     if ua and ub and ua != ub:
         x, y = urlsplit(ua), urlsplit(ub)
         if (x.scheme, x.netloc) == (y.scheme, y.netloc):
@@ -224,18 +241,7 @@ def same_event(a, b):
                 return False
             if x.path != y.path and x.path.lower() == y.path.lower():
                 return False
-    # Existing breaking engine, stricter overlap and temporal correlation.
-    # Explicit conflicting event dates/locations cannot corroborate each other.
-    for key in ('eventDate', 'eventStartAt', 'city'):
-        if a.get(key) and b.get(key) and a[key] != b[key]:
-            return False
-    span = abs(publication_time(a.get('publishedAt')) - publication_time(b.get('publishedAt')))
-    if span > POLICY['namedFatalMaxAgeMs']:
-        return False
-    left, right = event_tokens(a.get('title') or a.get('headline') or ''), event_tokens(b.get('title') or b.get('headline') or '')
-    common = left & right
-    return (span <= VELOCITY_WINDOW_MS and len(common) >= SHARED_TOKEN_THRESHOLD
-            and len(common) / max(1, len(left | right)) >= MIN_TITLE_SIMILARITY) or shared_named_event(a,b,left,right,span)
+    return True
 
 
 def cluster_stories(stories):
