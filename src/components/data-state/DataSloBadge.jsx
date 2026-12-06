@@ -1,10 +1,10 @@
 import React from 'react';
 import { getSloLabel, getSloTone, normalizeScore } from './DataSloBadge.internals.js';
 
-export default function DataSloBadge({ slo, labelPrefix = 'SLO' }) {
+export default function DataSloBadge({ slo, labelPrefix = 'SLO', historical = false }) {
   const score = normalizeScore(slo?.score);
-  const tone = getSloTone(score, slo?.passed);
-  const label = getSloLabel(score, slo?.passed);
+  const tone = historical && slo?.passed !== false ? 'neutral' : getSloTone(score, slo?.passed);
+  const label = (historical && score != null ? 'Last ' : '') + getSloLabel(score, slo?.passed);
 
   return (
     <span

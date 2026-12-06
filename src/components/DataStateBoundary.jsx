@@ -22,6 +22,7 @@ export default function DataStateBoundary({
   allowDegraded = true,
   treatEmptyAsReady = false,
   showMeta = true,
+  metaScope = '',
   showBanner = true,
   compact = false,
 }) {
@@ -91,7 +92,7 @@ export default function DataStateBoundary({
         </div>
       )}
 
-      {showMeta && <DataStateMeta envelope={envelope} />}
+      {showMeta && <DataStateMeta envelope={envelope} scopeLabel={metaScope} />}
 
       {typeof children === 'function'
         ? children({
