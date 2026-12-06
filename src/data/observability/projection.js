@@ -11,7 +11,7 @@ export function applyReceipt(states,receipt){
   const key=operationKey(receipt);
   if(!states.has(key)&&states.size>=MAX_OPERATIONS)return;
   const old=states.get(key);
-  const diagnosticOnly=['provider-transport','civic-source-check','weather-model'].includes(receipt.operation);
+  const diagnosticOnly=['provider-transport','civic-source-check','weather-model','civic-producer-processing'].includes(receipt.operation);
   const policy=diagnosticOnly?{importance:'optional',staleAfterMs:null,expiredAfterMs:null}:{};
   const state=reduceLifecycle(old?.state,receipt,policy);
   states.set(key,{key,moduleId:receipt.moduleId,operation:receipt.operation,scopeId:receipt.scopeId,providerId:receipt.providerId,diagnosticOnly,policy,state});

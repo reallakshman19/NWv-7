@@ -75,13 +75,15 @@ export async function enrichDocuments(docs,city,read,now){
  for(let i=0;i<jobs.length;i++)if(jobs[i].status==='fulfilled')enriched.set(candidates[i].url,jobs[i].value);
  return docs.map(d=>enriched.get(d.url)||d);
 }
-export function sourceDue(source,previous,now){
- if(!previous?.checkedAt)return true;
+export function sourceIntervalMinutes(source,previous){
  const normal=Math.max(30,source.refreshMinutes|| (source.mode==='structured'?30:source.mode==='listing'?120:60));
  const failures=previous.failures||0;
  // Try alternate paths on every cycle; cap a failed individual source's backoff.
  const minutes=previous.state==='unavailable'?Math.min(120,30*Math.pow(2,Math.min(2,Math.max(0,failures-1)))):normal;
- return now-previous.checkedAt>=minutes*60000;
+ return minutes;
+}
+export function sourceDue(source,previous,now){
+ return !previous?.checkedAt||now-previous.checkedAt>=sourceIntervalMinutes(source,previous)*60000;
 }
 export function sourceResult(previous,result,now){
  if(result.status==='fulfilled'){

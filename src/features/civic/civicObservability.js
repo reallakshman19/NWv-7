@@ -1,0 +1,58 @@
+import {recordOperation,beginOperation} from '../../data/diagnosticsStore.js';
+import {safeId} from '../../data/observability/contracts.js';
+// Only configured/public civic identifiers and bounded counters. Never retain
+// notice bodies, raw source queries, URLs or browser storage contents.
+const receiptFields=['expectedCount','checkedCount','successfulCount','failedCount','skippedCount','inputCount','normalizedCount','suppressedCount','rejectedCount','outputCount','visibleCount','acquisitionMs','processingMs'];
+export function normalizeRunReceipt(raw,city,publicationAt){
+ if(raw?.schemaVersion!==1||raw.observedAt!==publicationAt||raw.runId!=='civic-'+city.id+'-'+publicationAt)return null;
+ const out={schemaVersion:1,runId:raw.runId,observedAt:publicationAt,offline:raw.offline===true};
+ for(const k of receiptFields)if(Number.isFinite(raw[k])&&raw[k]>=0)out[k]=raw[k];
+ return out;
+}
+export function civicSourceReceipts(snapshot,now=Date.now()){
+ const rows=[];
+ for(const [id,source] of Object.entries(snapshot?.sourceStatus||{})){
+  const providerId=safeId(id,null);
+  if(!providerId||!Number.isFinite(source.checkedAt)||source.checkedAt>now+300000||source.state==='unchecked')continue;
+  const success=source.state==='available'||source.state==='empty';
+  const spanId='check-'+snapshot.cityId+'-'+providerId+'-'+source.checkedAt;
+  rows.push({moduleId:'civic',operation:'civic-source-check',stage:'acquisition',scopeId:snapshot.cityId,providerId,
+    traceId:snapshot.runReceipt?.runId||'civic-'+snapshot.cityId+'-'+snapshot.fetchedAt,runId:snapshot.runReceipt?.runId||'civic-'+snapshot.cityId+'-'+snapshot.fetchedAt,spanId:safeId(spanId,'source-check'),
+    sourceObservedAt:source.checkedAt,nextExpectedAt:source.nextExpectedAt??null,reportedFailures:source.failures,
+    outcome:success?(source.state==='empty'?'empty':'success'):'failed',usable:success,
+    reasonCodes:success?(source.state==='empty'?['DATA-14']:[]):['FEED-12'],metrics:{outputCount:source.documents}});
+ }
+ return rows;
+}
+export function civicCoverageReceipt(snapshot,now=Date.now(),retained=false){
+ const sources=Object.values(snapshot?.sourceStatus||{});
+ const current=sources.filter(s=>Number.isFinite(s.checkedAt)&&s.checkedAt<=now+300000&&now-s.checkedAt<=Math.max(90,(s.refreshMinutes||60)*2)*60000);
+ const good=current.filter(s=>['available','empty'].includes(s.state)).length;
+ const failed=current.filter(s=>s.state==='unavailable').length;
+ const coverage=!sources.length?'unknown':good===sources.length?'full':good?'partial':failed===sources.length?'none':'unknown';
+ const usable=coverage==='full'||coverage==='partial'?true:coverage==='none'?false:null;
+ const outcome=usable===false?'failed':usable===null?'unknown':retained||coverage==='partial'?'partial':'success';
+ const runId=snapshot.runReceipt?.runId||'civic-'+snapshot.cityId+'-'+snapshot.fetchedAt;
+ return {moduleId:'civic',operation:'civic-discovery-coverage',stage:'acquisition',scopeId:snapshot.cityId,runId,traceId:runId,spanId:runId+'-coverage',
+  sourceObservedAt:snapshot.fetchedAt,producerTimestamp:snapshot.fetchedAt,usable,coverage,outcome,delivery:retained?'retained':'primary',
+  reasonCodes:coverage==='none'?['FEED-02']:coverage==='partial'?['DATA-06']:coverage==='unknown'?['DATA-13']:[],metrics:{expectedCount:sources.length,checkedCount:current.length,successfulCount:good,failedCount:failed,visibleCount:snapshot.items?.length}};
+}
+const latest=new Map();
+export function publishCivicObservation(snapshot,now,retained=false){
+ try{
+  if(!snapshot||!safeId(snapshot.cityId,null))return;
+  const key=snapshot.cityId;
+  if(latest.get(key)>=snapshot.fetchedAt)return;
+  if(latest.size>=32&&!latest.has(key))return;
+  latest.set(key,snapshot.fetchedAt);
+  const aggregate=civicCoverageReceipt(snapshot,now,retained);
+  recordOperation(aggregate);
+  for(const row of civicSourceReceipts(snapshot,now))recordOperation(row);
+  const receipt=snapshot.runReceipt;
+  if(receipt&&!receipt.offline){
+   const metrics={};for(const k of receiptFields)if(k in receipt&&k!=='acquisitionMs'&&k!=='processingMs')metrics[k]=receipt[k];
+   recordOperation({moduleId:'civic',operation:'civic-producer-processing',stage:'normalization',scopeId:key,runId:receipt.runId,traceId:receipt.runId,spanId:receipt.runId+'-processing',sourceObservedAt:receipt.observedAt,durationMs:receipt.processingMs,outcome:'success',metrics,reasonCodes:[]});
+  }
+ }catch{/* Diagnostics must not affect delivery. */}
+}
+export function beginCivicDelivery(city){return beginOperation({moduleId:'civic',operation:'civic-publication-delivery',scopeId:city.id,stage:'acquisition'});}

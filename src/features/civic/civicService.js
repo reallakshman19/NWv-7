@@ -1,5 +1,7 @@
 import {civicUpdateRecords} from './civicPlannerLinks.js';
 import {normalizeSourceStatus} from './civicFreshness.js';
+import {normalizeRunReceipt,publishCivicObservation,beginCivicDelivery} from './civicObservability.js';
+import {beginProviderAttempt,httpReceipt,exceptionReceipt} from '../../data/observability/providerReceipt.js';
 
 // Independent per-city loader. No dependency on Retail, Weather or UpAhead caches.
 const TTL=5*60_000;
@@ -17,7 +19,7 @@ export function normalizeSnapshot(raw,city){
   const row={...r,url,city:city.name,timezone:city.timezone,description:str(r.description,3500),partialTiming:Array.isArray(r.partialTiming)?r.partialTiming.filter(x=>typeof x==='string').slice(0,12):[],areas:Array.isArray(r.areas)?r.areas.filter(a=>typeof a==='string'):[],impactWindows,expiresAt};
   const old=rows.get(row.id);if(!old||(row.lastSeenAt||0)>=(old.lastSeenAt||0))rows.set(row.id,row);
  }
- return {schemaVersion:1,cityId:city.id,city:city.name,fetchedAt:raw.fetchedAt,sourceStatus:normalizeSourceStatus(raw.sourceStatus),items:[...rows.values()],plannerUpdates:civicUpdateRecords(raw.plannerUpdates,[...rows.values()],city,raw.fetchedAt)};
+ return {schemaVersion:1,cityId:city.id,city:city.name,fetchedAt:raw.fetchedAt,runReceipt:normalizeRunReceipt(raw.runReceipt,city,raw.fetchedAt),sourceStatus:normalizeSourceStatus(raw.sourceStatus),items:[...rows.values()],plannerUpdates:civicUpdateRecords(raw.plannerUpdates,[...rows.values()],city,raw.fetchedAt)};
 }
 export function visibleNotices(snapshot,now=Date.now()){
  return (snapshot?.items||[]).filter(r=>r.expiresAt>now).sort((a,b)=>(b.priority||0)-(a.priority||0)||(a.impactWindows[0]?.startAt||a.expiresAt)-(b.impactWindows[0]?.startAt||b.expiresAt)||a.id.localeCompare(b.id));
@@ -39,29 +41,37 @@ export function createCivicLoader({fetcher=globalThis.fetch,storage=()=>globalTh
   const old=cached(city);
   if(!force&&old&&last.has(city.id)&&clock()-last.get(city.id)<TTL)return {snapshot:old,error:null,fromCache:true};
   const run=(async()=>{
+   const finishDelivery=beginCivicDelivery(city);
    let error='Civic refresh unavailable';
    const endpoints=urls(city);
-   let candidate=null;
+   let candidate=null,candidateIndex=0;
    for(const [index,url] of endpoints.entries()){
+    const finish=beginProviderAttempt({moduleId:'civic',providerId:'publication-endpoint-'+index,scopeId:city.id,traceId:finishDelivery.traceId,runId:finishDelivery.runId,parentSpanId:finishDelivery.spanId});
     try{
      const res=await fetcher(url,{cache:'no-cache',signal:AbortSignal.timeout(10000)});
-     if(!res.ok)throw Error('HTTP '+res.status);
+     if(!res.ok){finish(httpReceipt(res.status));throw Error('HTTP '+res.status);}
      if(Number(res.headers?.get('content-length'))>MAX_BYTES)throw Error('Civic response too large');
      const text=await res.text();if(text.length>MAX_BYTES)throw Error('Civic response too large');
      const snap=normalizeSnapshot(JSON.parse(text),city);
      if(snap.fetchedAt>clock()+300000)throw Error('Future civic snapshot');
      if(old&&snap.fetchedAt<old.fetchedAt)throw Error('Older civic snapshot');
-     if(!candidate||snap.fetchedAt>candidate.fetchedAt)candidate=snap;
+     finish({outcome:'success',producerTimestamp:snap.fetchedAt,metrics:{httpStatus:res.status}});
+     if(!candidate||snap.fetchedAt>candidate.fetchedAt){candidate=snap;candidateIndex=index;}
      // An older successful response from the raw route is not authoritative
      // simply because it was first in the list; also try the published copy.
      if(clock()-snap.fetchedAt<=90*60_000||index===endpoints.length-1)break;
-    }catch(e){error=String(e.message||e);}
+    }catch(e){finish(exceptionReceipt(e));error=String(e.message||e);}
    }
    if(candidate){
     memory.set(city.id,candidate);last.set(city.id,clock());
     try{storage()?.setItem(key(city.id),JSON.stringify(candidate));}catch{/* Browser storage is optional; keep the in-memory snapshot. */}
+    const stale=clock()-candidate.fetchedAt>90*60_000;
+    finishDelivery({outcome:stale||candidateIndex>0?'partial':'success',usable:true,producerTimestamp:candidate.fetchedAt,delivery:candidateIndex>0?'fallback':'primary',reasonCodes:stale?['FRESH-07']:candidateIndex>0?['REC-07']:[]});
+    publishCivicObservation(candidate,clock());
     return {snapshot:candidate,error:null,fromCache:false};
    }
+   finishDelivery({outcome:'failed',usable:old?null:false,delivery:old?'retained':'unknown',producerTimestamp:old?.fetchedAt,reasonCodes:['FEED-02']});
+   if(old)publishCivicObservation(old,clock(),true);
    return {snapshot:old,error,fromCache:!!old};
   })();
   pending.set(city.id,run);

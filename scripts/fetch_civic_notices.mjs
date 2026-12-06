@@ -7,7 +7,7 @@ import {retirement,notRetired} from './civic/lifecycle.mjs';
 import {reader,collect,discoverySources,mapLimit} from './civic/acquisition.mjs';
 import {publishCities} from './civic/publish.mjs';
 import {browserReader} from './civic/adapters.mjs';
-import {eventSources,joinDocuments,enrichDocuments,sourceDue,sourceResult} from './civic/discovery.mjs';
+import {eventSources,joinDocuments,enrichDocuments,sourceDue,sourceResult,sourceIntervalMinutes} from './civic/discovery.mjs';
 const browser=browserReader();
 const root=fileURLToPath(new URL('../',import.meta.url));
 const now=Date.now(), offline=process.argv.includes('--offline');
@@ -28,15 +28,23 @@ try{
   return [s.id,{state:'unchecked',...prior,name:s.name||s.id,refreshMinutes:s.refreshMinutes}];
  }));
  const sources=offline?[]:allSources.filter(s=>sourceDue(s,health[s.id],now));
+ const acquisitionStarted=Date.now();
  const results=await mapLimit(sources,4,s=>collect({...s,timezone:city.timezone},read,now,browser));
+ const acquisitionMs=Date.now()-acquisitionStarted;
  let docs=[...internal,...legacy];
  for(let i=0;i<sources.length;i++){
   const result=results[i],s=sources[i];
   health[s.id]={...health[s.id],...sourceResult(health[s.id],result,now)};
   if(result.status==='fulfilled')docs.push(...result.value);
  }
+ const rawDocuments=docs.length;
+ const processingStarted=Date.now();
+ for(const source of allSources){const status=health[source.id];if(status?.checkedAt)status.nextExpectedAt=status.checkedAt+sourceIntervalMinutes(source,status)*60000;}
  docs=joinDocuments(docs,city);
+ const joinedDocuments=docs.length;
  if(!offline)docs=await enrichDocuments(docs,city,read,now);
+ const suppressedDocuments=docs.filter(d=>d.retireOccurrenceId||d.suppressionReason).length;
+ let documentsWithoutOccurrences=0;
  const horizon=now-7*86400000;
  const observed=new Map(Object.entries(old?.observations||{}).filter(([,v])=>v.lastSeenAt>=horizon));
  const retired=retirement(old?.items||[],old?.retired,now);
@@ -44,12 +52,15 @@ try{
  const incoming=docs.filter(d=>!d.retireOccurrenceId&&!d.suppressionReason).flatMap(doc=>{
   const key=doc.occurrenceId||String(doc.url||doc.link)+'|'+String(doc.title||'');
   if(!time(doc.publishedAt)){const prior=observed.get(key);doc={...doc,firstSeenAt:prior?.firstSeenAt||doc.firstSeenAt||now};observed.set(key,{firstSeenAt:doc.firstSeenAt,lastSeenAt:now});}
-  return occurrences(doc,city,now,events);
+  const rows=occurrences(doc,city,now,events);
+  if(!rows.length)documentsWithoutOccurrences++;
+  return rows;
  });
  // Reconcile first so an amendment published on another URL retires the
  // matched occurrence and its known aliases, not just the amendment URL.
  const items=merge((old?.items||[]).filter(r=>!retired.has(r.sourceOccurrenceId)),incoming.filter(r=>notRetired(r,retired)),now);
- const snapshot={schemaVersion:1,cityId:city.id,city:city.name,fetchedAt:now,items,plannerUpdates:civicUpdateRecords(old?.plannerUpdates,[...(old?.items||[]),...items],city,now),observations:Object.fromEntries([...observed].sort((a,b)=>b[1].lastSeenAt-a[1].lastSeenAt).slice(0,1000)),retired:Object.fromEntries(retirement(items,Object.fromEntries(retired),now)),sourceStatus:health};
+ const runReceipt={schemaVersion:1,runId:'civic-'+city.id+'-'+now,observedAt:now,offline,expectedCount:allSources.length,checkedCount:sources.length,successfulCount:results.filter(r=>r.status==='fulfilled').length,failedCount:results.filter(r=>r.status==='rejected').length,skippedCount:allSources.length-sources.length,inputCount:rawDocuments,normalizedCount:joinedDocuments,suppressedCount:suppressedDocuments,rejectedCount:documentsWithoutOccurrences,outputCount:incoming.length,visibleCount:items.length,acquisitionMs,processingMs:Date.now()-processingStarted};
+ const snapshot={schemaVersion:1,cityId:city.id,city:city.name,fetchedAt:now,runReceipt,items,plannerUpdates:civicUpdateRecords(old?.plannerUpdates,[...(old?.items||[]),...items],city,now),observations:Object.fromEntries([...observed].sort((a,b)=>b[1].lastSeenAt-a[1].lastSeenAt).slice(0,1000)),retired:Object.fromEntries(retirement(items,Object.fromEntries(retired),now)),sourceStatus:health};
  console.log(city.id,{documents:docs.length,items:items.length,sourceCount:sources.length});
  if(process.env.CIVIC_PRINT_NOTICES==='1')for(const item of items)console.log('NOTICE',city.id,item.kind,item.title,JSON.stringify(item.impactWindows.map(w=>({startAt:w.startAt,endAt:w.endAt,precision:w.precision,areas:w.areas}))));
  if(process.env.CIVIC_PRINT_SNAPSHOT==='1')console.log('CIVIC_SNAPSHOT '+JSON.stringify(snapshot));
