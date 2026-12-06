@@ -1215,6 +1215,7 @@ function InsightQualityPopupButton({
 }
 
 function InsightTab({ result, source }) {
+  const managedHealth = useManagedHealth();
   const [activeSec, setActiveSec] = React.useState(null);
   const parents = result?.parents || [];
   const storiesById = normalizeStoriesById(result?.storiesById);
@@ -1397,9 +1398,9 @@ function InsightTab({ result, source }) {
         <h3><span className="glyph">▲</span>Top Ranked</h3>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <span className="imeta"><b>{parents.length}</b> shown · tap + to expand</span>
-          <span className="insight-quality-inline nw-legacy-health-detail">
+          {!managedHealth && <span className="insight-quality-inline">
             Signal <b>{diagnostics.signalScore}</b> · Multi-angle <b>{diagnostics.multiAngleCount}</b>
-          </span>
+          </span>}
           <InsightQualityPopupButton
             diagnostics={diagnostics}
             audit={insightTabAudit}

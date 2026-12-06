@@ -555,7 +555,7 @@ function UpAheadPage() {
       </div>
 
       <main className="main-content">
-        {!hasVisibleContent && !(civicActive && (civicView.civics.length || civicView.alerts.length)) && <DataStateBoundary envelope={envelope} loading={loading} error={error}
+        {!hasVisibleContent && !(civicActive && (civicView.civics.length || civicView.alerts.length)) && <DataStateBoundary envelope={envelope} loading={loading} error={error} healthChannel={null}
           onRetry={handleRefresh} label="Up Ahead" emptyTitle="No matching dated items"
           emptyMessage="Check the official sources in Alerts and Offers for current notices and deals."
           errorTitle="Up Ahead unavailable"

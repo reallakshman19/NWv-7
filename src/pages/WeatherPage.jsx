@@ -80,6 +80,7 @@ function WeatherPage() {
         <div className="loading">
           <div className="loading__spinner"></div>
           <span>Loading Forecast...</span>
+          <PageHealthIcon />
         </div>
       </div>
     );

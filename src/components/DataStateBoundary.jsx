@@ -24,11 +24,12 @@ export default function DataStateBoundary({
   treatEmptyAsReady = false,
   showMeta = true,
   metaScope = '',
+  healthChannel = 'dataset',
   showBanner = true,
   compact = false,
 }) {
   const managedHealth = useManagedHealth();
-  useHealthEnvelope(envelope,loading,error);
+  useHealthEnvelope(envelope,loading,error,healthChannel);
   const state = getBoundaryState({
     envelope,
     loading,

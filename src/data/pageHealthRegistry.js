@@ -9,14 +9,15 @@ export const auditChecks=a=>(a?.gates||[]).map(g=>check(g.id,g.label,({PASS:'hea
 export function envelopeChecks(e,loading=false,error=null){
  if(!e)return [check('acquisition','Acquisition',error?'fault':loading?'updating':'unknown')];
  const source=e.source||'unknown', f=e.freshness;
- const fallback=e.retainedLastKnownGood||['cache','seed'].includes(source)||e.data?.authority?.fallback===true||(source!=='snapshot'&&e.fallbackUsed===true);
+ const fallback=e.retainedLastKnownGood||['cache','seed'].includes(source)||e.data?.authority?.fallback===true||e.data?.summaries?.some?.(row=>['stale-fallback','live-fallback'].includes(row?.fetchDiagnostics?.servedFrom))||(source!=='snapshot'&&e.fallbackUsed===true);
  const stamp=e.data?.authority?.fetchedAt??e.generatedAt??e.fetchedAt;
- const dated=stamp!=null&&Number.isFinite(typeof stamp==='number'?stamp:Date.parse(stamp))&&Number(new Date(stamp))>0;
+ const ms=typeof stamp==='number'?stamp:Date.parse(stamp);
+ const dated=Number.isFinite(ms)&&ms>0&&ms<=Date.now()+300000;
  const warningList=[...(Array.isArray(e.validation?.warnings)?e.validation.warnings:[]),...(Array.isArray(e.slo?.warnings)?e.slo.warnings:[])];
  const warnings=new Set(warningList.filter(w=>w&&w?.severity!=='info').map(w=>typeof w==='string'?w:JSON.stringify(w)));
  return [check('acquisition','Acquisition',error||e.error||e.ok===false?(e.data&&f!=='empty'?'degraded':'fault'):loading?'updating':e.ok===true&&e.validation?.passed===true?'healthy':'unknown',source),
  check('freshness','Producer freshness',['stale','expired'].includes(f)?'degraded':f==='fresh'&&dated?'healthy':f==='empty'?'neutral':'unknown',f),
- check('delivery','Delivery',fallback?'degraded':source==='unknown'?'unknown':'neutral',fallback?'Fallback or retained data':source),
+ check('delivery','Delivery',fallback?'degraded':source==='unknown'||(source==='snapshot'&&e.data?.authority?.fallback!==false&&e.fallbackUsed===true)?'unknown':'neutral',fallback?'Fallback or retained data':source),
  check('validation','Data validation',e.validation?.passed===true?'healthy':e.validation?.passed===false?'degraded':'unknown'),
  check('slo','Dataset SLO',e.slo?.passed===false?'degraded':e.slo?.passed===true&&Number.isFinite(e.slo.score)?'healthy':'unknown',Number.isFinite(e.slo?.score)?e.slo.score+'/100':'Not evaluated'),
  check('warnings','Warnings',warnings.size?'degraded':'neutral',warnings.size+' distinct warnings')];
