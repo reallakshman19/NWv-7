@@ -23,7 +23,7 @@ export function applicationHealth(projection){
 export function observabilityHealth(status,projection){
  if(status?.failures>0)return {severity:'degraded',condition:'OBS-02'};
  if(status?.persistenceAvailable===false)return {severity:'degraded',condition:'OBS-03'};
- if(status?.dropped>0||status?.unpersisted>0)return {severity:'degraded',condition:'OBS-05'};
+ if(status?.dropped>0||status?.totalDropped>0||status?.unpersisted>0)return {severity:'degraded',condition:'OBS-05'};
  if(!status?.workerAvailable||!projection)return {severity:'unknown',condition:'FEED-14'};
  return {severity:status.persistenceAvailable===true?'healthy':'unknown',condition:status.persistenceAvailable===true?'OBS-12':'FEED-14'};
 }

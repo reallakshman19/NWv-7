@@ -6,18 +6,26 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  clock=Date.now,onStatus=()=>{},onProjection=()=>{},gapFactory=()=>null}={}){
  let worker=null,queue=[],inFlight=null,timer=null,timerAt=0,ackTimer=null,stopped=false,
  dropped=0,firstDropped=null,lastDropped=null,batchId=0,failures=0,nextRetryAt=0,
- unpersisted=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0,custodyTimer=null;
+ unpersisted=0,totalDropped=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0,custodyTimer=null;
+ const acceptedAt=new Map();
  const custody=new Map();
  const requests=new Map();let requestSequence=0;
  function rejectRequests(reason){for(const entry of requests.values()){cancel(entry.timer);entry.reject(Error(reason));}requests.clear();}
  const status=()=>({queued:queue.length,inFlight:inFlight?.events.length||0,dropped,
-  workerAvailable:!!worker,failures,unpersisted,persistenceAvailable,workerPending,
+  workerAvailable:!!worker,failures,unpersisted,totalDropped,persistenceAvailable,workerPending,
   unsettled:custody.size,workload:workload.mode});
  const notify=()=>{try{onStatus(status());}catch{/* advisory */}};
  function drop(events){
    for(const event of events){
-     if(event?.operation==='journal-delivery')continue;
-     dropped++;
+     if(event?.operation==='journal-delivery'){
+       // If a gap declaration itself is lost, carry its reported count forward.
+       dropped+=event.metrics?.droppedCount||0;
+       const first=event.metrics?.firstDroppedSequence,last=event.metrics?.lastDroppedSequence;
+       if(Number.isFinite(first))firstDropped=firstDropped===null?first:Math.min(firstDropped,first);
+       if(Number.isFinite(last))lastDropped=lastDropped===null?last:Math.max(lastDropped,last);
+       continue;
+     }
+     dropped++;totalDropped++;
      if(Number.isFinite(event?.sequence)){
        firstDropped=firstDropped===null?event.sequence:Math.min(firstDropped,event.sequence);
        lastDropped=lastDropped===null?event.sequence:Math.max(lastDropped,event.sequence);
@@ -29,7 +37,9 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  function clearCustodyTimer(){if(custodyTimer!==null){cancel(custodyTimer);custodyTimer=null;}}
  function watchCustody(){
    if(!custody.size){clearCustodyTimer();return;}
-   if(custodyTimer===null)custodyTimer=schedule(()=>{custodyTimer=null;if(custody.size)failure();},90000);
+   if(custodyTimer!==null)return;
+   const oldest=Math.min(...acceptedAt.values());
+   custodyTimer=schedule(()=>{custodyTimer=null;if(custody.size)failure();},Math.max(1,90000-(clock()-oldest)));
  }
  function arm(delay=DELAY){
    if(stopped||inFlight||!queue.length)return;
@@ -40,7 +50,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  function failure(){
    clearAck();clearCustodyTimer();rejectRequests('WORKER_UNAVAILABLE');
    // Unacknowledged and accepted-but-unsettled delivery is uncertain.
-   drop([...custody.values()]);custody.clear();
+   drop([...custody.values()]);custody.clear();acceptedAt.clear();
    inFlight=null;workerPending=0;
    const old=worker;worker=null;try{old?.terminate();}catch{/* advisory */}
    failures++;persistenceAvailable=null;
@@ -52,7 +62,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    const missing=[];
    for(const seq of data.sequences||[]){
      const e=custody.get(seq);if(!e)continue;
-     custody.delete(seq);
+     custody.delete(seq);acceptedAt.delete(seq);
      if(data.persisted===false)missing.push(e);
    }
    if(missing.length){unpersisted+=missing.length;drop(missing);}
@@ -103,7 +113,8 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    }
    if(!events.length)return;
    inFlight={id:++batchId,events};
-   for(const e of events)custody.set(e.sequence,e);
+   const sentAt=clock();
+   for(const e of events){custody.set(e.sequence,e);acceptedAt.set(e.sequence,sentAt);}
    watchCustody();
    try{
      worker.postMessage({type:'append',batchId:inFlight.id,events,workload});
@@ -135,6 +146,6 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
      try{worker.postMessage({type:'history-request',requestId,action,args});}catch{cancel(timer);requests.delete(requestId);reject(Error('HISTORY_UNAVAILABLE'));}
    });
  }
- function close(){stopped=true;clearTimer();clearAck();clearCustodyTimer();rejectRequests('WORKER_CLOSED');try{worker?.terminate();}catch{/* advisory */}worker=null;queue=[];inFlight=null;custody.clear();}
+ function close(){stopped=true;clearTimer();clearAck();clearCustodyTimer();rejectRequests('WORKER_CLOSED');try{worker?.terminate();}catch{/* advisory */}worker=null;queue=[];inFlight=null;custody.clear();acceptedAt.clear();}
  return {submit,flush,close,status,requestProjection,setWorkload,requestHistory};
 }

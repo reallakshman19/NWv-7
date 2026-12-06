@@ -41,3 +41,14 @@ describe('two-stage worker custody',()=>{
   d.setWorkload({mode:'idle'});expect(w.postMessage.mock.calls.at(-1)[0]).toMatchObject({type:'workload',workload:{mode:'idle'}});d.close();
  });
 });
+
+describe('persistent delivery accounting',()=>{
+ it('retains total loss accounting after the pending gap has been sent',()=>{
+ const w={postMessage:vi.fn(),terminate:vi.fn()};const d=createDispatch({createWorker:()=>w,gapFactory:g=>({sequence:900,operation:'journal-delivery',metrics:{droppedCount:g.count,firstDroppedSequence:g.firstSequence,lastDroppedSequence:g.lastSequence}})});
+ for(let i=1;i<=501;i++)d.submit({sequence:i});d.flush();expect(d.status()).toMatchObject({dropped:0,totalDropped:1});d.close();
+ });
+ it('does not lose a previous gap declaration if its persistence fails',()=>{
+ const w={postMessage:vi.fn(),terminate:vi.fn()};let seq=900;const d=createDispatch({createWorker:()=>w,gapFactory:g=>({sequence:seq++,operation:'journal-delivery',metrics:{droppedCount:g.count,firstDroppedSequence:g.firstSequence,lastDroppedSequence:g.lastSequence}})});
+ for(let i=1;i<=501;i++)d.submit({sequence:i});d.flush();w.onmessage({data:{type:'ack',batchId:1,pending:101}});w.onmessage({data:{type:'persist-result',sequences:[900],persisted:false,pending:100}});expect(d.status()).toMatchObject({dropped:1,totalDropped:1});d.close();
+ });
+});

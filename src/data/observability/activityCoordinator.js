@@ -11,12 +11,15 @@ export function createActivityCoordinator({clock=Date.now,schedule=setTimeout,ca
   let lastBusy=created,interactionUntil=0,longTaskUntil=0,hidden=false,timer=null,closed=false,lastSignature='';
   function snapshot(){
     const now=clock();
-    for(const [id,v] of leases)if(v.until<=now)leases.delete(id);
+    for(const [id,v] of leases)if(v.until<=now){if(v.heavy)lastBusy=Math.max(lastBusy,v.until);leases.delete(id);}
     let heavy=0,network=0;
     for(const v of leases.values())if(v.heavy)heavy++;else network++;
     const startup=now<created+p.startupMs,interacting=now<interactionUntil,blocked=now<longTaskUntil;
     const busy=startup||heavy>0||interacting||blocked;
+    // Anchor idle settling to the end of a busy interval, even if no work
+    // signal arrived exactly when startup/input protection expired.
     if(busy)lastBusy=now;
+    else lastBusy=Math.max(lastBusy,created+p.startupMs,interactionUntil,longTaskUntil);
     const mode=startup?'startup':busy?'busy':now-lastBusy<p.idleConfirmationMs?'settling':'idle';
     return {mode,heavy,network,hidden,interacting,blocked,startup,at:now};
   }

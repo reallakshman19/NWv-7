@@ -47,15 +47,19 @@ async function pump(){
    if(historyState==='pending'){
      try{await hydrateContinuity(await database());}catch{historyState='unavailable';recent=[];}
    }
-   if(task.kind==='maintenance'){
+   // Workload may change while awaiting database opening or hydration.
+   // Recheck before starting deferred maintenance or a large write.
+   const currentTask=plan();
+   if(currentTask.kind==='wait')return;
+   if(currentTask.kind==='maintenance'){
      // Cross-tab maintenance only when an idle worker can obtain the lock.
-     const prune=async()=>{const db=await database();await pruneJournal(db,clock(),{maxSegments:10});if(workload.mode==='idle'&&!workload.hidden)await backfillHistoryIndex(db,10);if(workload.mode==='idle'&&!workload.hidden)await pruneAggregates(db,clock(),50);if(workload.mode==='idle'&&!workload.hidden)await compactRetentionAnchors(db,20);};
+     const prune=async()=>{const db=await database();if(workload.mode!=='idle'||workload.hidden)return;await pruneJournal(db,clock(),{maxSegments:10});if(workload.mode==='idle'&&!workload.hidden)await backfillHistoryIndex(db,10);if(workload.mode==='idle'&&!workload.hidden)await pruneAggregates(db,clock(),50);if(workload.mode==='idle'&&!workload.hidden)await compactRetentionAnchors(db,20);};
      if(globalThis.navigator?.locks?.request){
        await navigator.locks.request('nw-observability-maintenance',{ifAvailable:true},lock=>lock?prune():undefined);
      }else await prune();
      lastMaintenance=clock();
    }else{
-     const entries=queue.splice(0,task.count),events=entries.map(e=>e.event);
+     const entries=queue.splice(0,currentTask.count),events=entries.map(e=>e.event);
      try{await appendSegment(await database(),events);result(events,true);}
      catch{
        // Retry cleanup only if idle. Busy app must not pay for an unbounded
