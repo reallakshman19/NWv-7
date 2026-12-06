@@ -12,6 +12,23 @@ const SLOT_WINDOWS = {
   minus48h: { min: 48 * H, max: 60 * H, center: 54 * H },
 };
 
+// Reuse a projected immutable snapshot pool until its next actual slot boundary.
+// Recheck on backward clock changes; no polling timer or publication mutation.
+export function createSlotProjectionCache(build, getRows) {
+  let cached=null,observedAt=0,expiresAt=0;
+  return (now=Date.now())=>{
+    if(cached && now>=observedAt && now<expiresAt)return cached;
+    cached=build(now);observedAt=now;expiresAt=Infinity;
+    for(const row of getRows()||[]){
+      const stamp=Number(row?.publishedAt || row?.published_at || row?.pubDate || row?.date);
+      if(!Number.isFinite(stamp)||stamp<=0)continue;
+      const boundary=[0,4,12,24,36,48,60].map(hours=>stamp+hours*H).find(at=>at>now);
+      if(boundary!==undefined)expiresAt=Math.min(expiresAt,boundary);
+    }
+    return cached;
+  };
+}
+
 const DEFAULT_INTAKE_OPTIONS = {
   minStoriesPerSlot: 12,
   maxStoriesPerSlot: INSIGHT_SNAPSHOT_MAX_STORIES_PER_SLOT,

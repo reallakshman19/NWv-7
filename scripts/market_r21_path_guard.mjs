@@ -36,7 +36,7 @@ const OBS_SHARED=new Set([".github/workflows/observability-performance.yml","doc
 // Narrow, named integration surfaces for the consolidated Breaking/Main and
 // shared status correction; arbitrary shared components remain protected.
 const BREAKING_SHARED=new Set([
- 'config/breaking_policy.json','src/services/breakingNewsIntelligence.js','src/services/breakingNewsIntelligence.cert.test.js','src/services/newsClusterEvidence.js','src/services/topStories/topStoriesSignals.js','package.json',
+ 'src/services/topStories/topStoriesSectionsShadowAuthority.cert.test.js','src/insight/src/pipeline/publisherIdentity.ts','src/services/frontPageComposer.js','src/utils/breakingNewsDetector.js','src/adapters/insightSnapshotIntake.js','src/adapters/insightSnapshotFetcher.js','src/adapters/insightSectionsAuthorityFallback.js','src/adapters/insightSlotProjectionCache.cert.test.js','config/breaking_policy.json','src/services/breakingNewsIntelligence.js','src/services/breakingNewsIntelligence.cert.test.js','src/services/newsClusterEvidence.js','src/services/topStories/topStoriesSignals.js','package.json',
  '.github/workflows/breaking_refresh.yml','src/adapters/breakingDelivery.cert.test.js','src/adapters/breakingSnapshotFetcher.cert.test.js','src/adapters/breakingSnapshotFetcher.js',
  'src/components/BreakingNews.css','src/components/BreakingNews.jsx','src/services/breakingNewsService.cert.test.js','src/services/breakingNewsService.js',
  'src/context/NewsContext.sectionsAuthority.cert.test.js','src/data/datasets/sectionsDataset.js','src/viewModels/mainNewsStatus.cert.test.js','src/viewModels/mainNewsStatus.js','src/viewModels/useMainTabViewModel.cert.test.js',

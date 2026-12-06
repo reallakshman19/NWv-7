@@ -38,18 +38,23 @@ export function breakingSeverityHits(value){
   const low=lower(value).replace(regex(policy.figurativeConflict,'giu'),' ');
   return lexicon.filter(([,term,context])=>term.test(low)&&(!context||context.test(low))).map(([word])=>word);
 }
-export function reportingOrigin(row={}){
+export function explicitWireOrigin(row={}){
   const explicit=lower(row.sourceOrigin||row.wireService);
-  const author=lower(row.author);
+  const author=lower(row.author || row.byline || row.wireOrigin || row.originalPublisher || row.storySignals?.wireOrigin);
   // Explicit wire attribution is evidence of one reporting origin, not an
   // additional publisher. Unknown attribution must not bypass domain checks.
   if(policy.wireNames[explicit])return policy.wireNames[explicit];
   if(Object.values(policy.wireNames).includes(explicit))return explicit;
   if(policy.wireNames[author])return policy.wireNames[author];
-  const credit=wire.exec(text(row))?.groups?.wire;
-  if(credit)return policy.wireNames[lower(credit)]||'';
-  const family=getStorySourceFamily(row);
-  return ['unknown','source','publisher','google_news'].includes(family)?'':family;
+  const credit=regex(policy.wireByline).exec(author)?.[1] || regex(policy.wireSummaryPrefix).exec(str(row.summary||row.description))?.[1] || wire.exec(text(row))?.groups?.wire;
+  return credit?policy.wireNames[lower(credit)]||'':'';
+}
+export function reportingOrigin(row={}){
+  const origin=explicitWireOrigin(row);
+  if(origin)return origin;
+  if(regex(policy.unattributedWire).test(str(row.summary||row.description))||row.sourceDistributionType==='aggregator')return '';
+  const rawFamily=getStorySourceFamily(row),family=policy.publisherAliases[rawFamily]||rawFamily;
+  return /^(?:unknown(?:_.*)?|source|publisher|google_news|unattributed)$/.test(family)?'':family;
 }
 export function independentReportingOrigins(rows=[]){
   const origins=new Set(),copies=new Set(),urls=new Set();

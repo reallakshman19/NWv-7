@@ -215,6 +215,8 @@ describe('NW-CF-HYBRID-001A shared Sections replay authority', () => {
     const ap = {
       ...caseDStory(),
       id: 'case-d-ap-report',
+      title: 'Company earnings update independently reported by AP',
+      summary: 'AP reports quarterly company earnings, revenue and margins.',
       url: 'https://apnews.com/article/earnings-fixture',
       source: 'AP News',
       sourceGroup: 'ap_news',
@@ -237,6 +239,12 @@ describe('NW-CF-HYBRID-001A shared Sections replay authority', () => {
     expect(signals.topFeedCorroborationHits).toBe(1);
     expect(signals.independentEvidenceCount).toBe(1);
     expect(signals.consensusScore).toBeCloseTo(Math.log(2.5) / Math.log(7), 12);
+    const republished = {...ap,title:reuters.title,summary:reuters.summary};
+    const wireStory={...reuters,newsEvidenceRows:[reuters,republished]};
+    const wireMap=buildClusteredTopFeedSignalMap([wireStory],[reuters,republished]);
+    const wireSignals=extractTopStorySignals(wireStory,{policy:getTopStoriesPolicy(),nowMs:benchmark.nowMs,topFeedSignalMap:wireMap});
+    expect(wireSignals.sourceCount).toBe(1);
+    expect(wireSignals.independentEvidenceCount).toBe(0);
   });
 
   it('replays the frozen A-O epoch deterministically without mutating input', () => {

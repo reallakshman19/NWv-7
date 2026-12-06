@@ -1,6 +1,6 @@
 import { rankByTemporalScore } from './temporalScorer.js';
 import { getSettings } from '../utils/storage.js';
-import { isBreakingStory } from './breakingNewsService.js';
+import { isBreakingStory, isFreshBreakingItem } from './breakingNewsService.js';
 
 export const TOP_STORIES_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 export const TOP_STORIES_LIVE_MAX_AGE_MS = 36 * 60 * 60 * 1000;
@@ -26,10 +26,10 @@ function hasLowConfidenceTimestamp(article) {
     return LOW_CONFIDENCE_TIMESTAMP_SOURCES.has(source) || storyTimestampMs(article) <= 0;
 }
 
-function isLiveLikeArticle(article) {
+function isLiveLikeArticle(article, now = Date.now()) {
     const text = `${article?.title || article?.headline || ''} ${article?.summary || article?.description || ''}`;
     return Boolean(
-        isBreakingStory(article) ||
+        (isBreakingStory(article) && isFreshBreakingItem(article,now)) ||
         /^live\b/i.test(text) ||
         /\b(live\s+blog|live\s+updates?|live\s+coverage|developing|ongoing)\b/i.test(text) ||
         String(article?.url || article?.link || '').includes('/live/')
@@ -41,8 +41,8 @@ function isEligibleForTopStories(article, now = Date.now()) {
     if (!publishedAt) return false;
     if (hasLowConfidenceTimestamp(article)) return false;
 
-    const maxAge = isLiveLikeArticle(article) ? TOP_STORIES_LIVE_MAX_AGE_MS : TOP_STORIES_MAX_AGE_MS;
-    return now - publishedAt <= maxAge;
+    const maxAge = isLiveLikeArticle(article,now) ? TOP_STORIES_LIVE_MAX_AGE_MS : TOP_STORIES_MAX_AGE_MS;
+    return publishedAt <= now && now - publishedAt <= maxAge;
 }
 
 /**
@@ -67,7 +67,8 @@ export function composeBalancedFeed(articles, limit = 20, maxTopicPercent = 40, 
     // Safety: if fewer than 5 qualify, use the freshest top-scored current rows
     // instead of falling back to stale rows.
     const MIN_IMPACT = 2.5;
-    const qualified  = currentArticles.filter(a => isBreakingStory(a) || (a.impactScore || 0) >= MIN_IMPACT);
+    const freshBreaking = a => isBreakingStory(a) && isFreshBreakingItem(a,now);
+    const qualified  = currentArticles.filter(a => freshBreaking(a) || (a.impactScore || 0) >= MIN_IMPACT);
     const pool       = qualified.length >= 5
         ? qualified
         : [...currentArticles].sort((a, b) => (b.impactScore || 0) - (a.impactScore || 0)).slice(0, limit * 2);
@@ -134,7 +135,7 @@ export function composeBalancedFeed(articles, limit = 20, maxTopicPercent = 40, 
     // Pin breaking news to the top, but only when it passes the current-news
     // timestamp gate above. Breaking cannot resurrect stale/undated rows.
     const breaking = currentArticles
-        .filter(isBreakingStory)
+        .filter(freshBreaking)
         .sort((a, b) =>
             (Number(b.breakingScore || 0) - Number(a.breakingScore || 0)) ||
             (Number(b.publishedAt || 0) - Number(a.publishedAt || 0)));

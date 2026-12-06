@@ -3,6 +3,7 @@ import {
   loadSectionsSnapshot,
 } from './sectionsSnapshotFetcher.js';
 import { isAuthorityStoryUsable } from './sectionsSnapshotAuthority.js';
+import { createSlotProjectionCache } from './insightSnapshotIntake.js';
 
 const HOUR_MS = 60 * 60 * 1000;
 // Sections publication is already bounded to ten sections of thirty stories.
@@ -125,9 +126,10 @@ export function buildSectionsAuthorityInsightPool(snapshot, nowMs = Date.now()) 
 }
 
 export function createSectionsAuthorityInsightRawFetcher(snapshot) {
+  const project=createSlotProjectionCache(now=>buildSectionsAuthorityInsightPool(snapshot,now),()=>SECTION_PRIORITY.flatMap(key=>asArray(snapshot?.sections?.[key]).slice(0,MAX_INPUT_ROWS_PER_SECTION)));
   return async (slot) => {
     const referenceMs = Date.now();
-    const pool = buildSectionsAuthorityInsightPool(snapshot, referenceMs);
+    const pool = project(referenceMs);
     const window = SLOT_WINDOWS[slot];
     if (!window) return [];
 

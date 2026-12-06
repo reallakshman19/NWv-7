@@ -62,7 +62,7 @@ function deriveClientBreaking(newsData, now = Date.now()) {
     const live = evaluateBreakingRows(expandNewsEvidenceRows(rows), now).items;
     // Preserve previously published explicit decisions on older snapshot formats;
     // current live rows are evaluated from original report evidence.
-    return mergeBreakingNews(live, rows.filter(row=>row?._fromBreakingSnapshot || !row?.title), 8, now);
+    return mergeBreakingNews(live, rows.filter(row=>row?._fromBreakingSnapshot), 8, now);
 }
 
 const REFRESH_LANES = ['frontPage', ...SECTION_IDS];
