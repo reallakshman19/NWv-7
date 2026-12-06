@@ -21,6 +21,18 @@ class PublicationTest(unittest.TestCase):
         self.assertEqual(second['contentHash'], first['contentHash'])
         self.assertEqual(second['scan']['lastSuccessfulAt'], ts + 900000)
 
+    def test_repeat_scan_preserves_first_discovery_and_content_hash(self):
+        ts = 1780000000000
+        row = {'id':'earthquake', 'title':'Major earthquake hits coastal city',
+               'publishedAt':ts-1000, 'publishedAtSource':'feed_published',
+               'discoveredAt':ts, 'sourceGroup':'example'}
+        first = build_snapshot({}, [row], 2, 2, ts)
+        self.assertEqual(len(first['breaking']), 1)
+        second = build_snapshot(first, [dict(row, discoveredAt=ts+900000)], 2, 2, ts+900000)
+        self.assertEqual(second['breaking'][0]['discoveredAt'], ts)
+        self.assertEqual(second['contentHash'], first['contentHash'])
+        self.assertEqual(second['scan']['attemptedAt'], ts+900000)
+
 
 if __name__ == '__main__':
     unittest.main()

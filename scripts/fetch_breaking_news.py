@@ -75,13 +75,20 @@ def build_snapshot(existing, stories, successful, expected, ts):
     complete = expected > 0 and successful == expected
     status = 'success' if complete else 'partial' if successful else 'failed'
     current = build_breaking_items(stories, ts) if successful else []
+    # A repeated observation is not a new discovery. Keep first observed time
+    # stable for retained article identities instead of refreshing it each scan.
+    previous = {item.get('id'): item for item in existing.get('breaking', []) if item.get('id')}
+    for item in current:
+        prior = previous.get(item.get('id'), {})
+        if prior.get('discoveredAt') and prior.get('publishedAt') == item.get('publishedAt'):
+            item['discoveredAt'] = prior['discoveredAt']
     # Incomplete scans are not proof of withdrawal; retain only still-fresh prior items.
     if not complete:
         seen = {item.get('id') for item in current}
         current.extend(item for item in existing.get('breaking', [])
                        if item.get('id') not in seen
                        and eligible_publication(item, ts)
-                        and not any(same_event(item, fresh) for fresh in current))
+                       and not any(same_event(item, fresh) for fresh in current))
     current.sort(key=lambda item: (item.get('breakingScore', 0), item.get('publishedAt', 0)), reverse=True)
     current = current[:8]
     content_hash = compute_content_hash(current)

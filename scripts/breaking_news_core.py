@@ -30,7 +30,7 @@ MIN_TITLE_SIMILARITY = 0.60
 MAX_BREAKING = 8                       # cap emitted breaking items
 
 SEVERITY_TERMS = [
-    'killed', 'dead', 'death toll', 'casualt', 'injured', 'wounded',
+    'kill', 'killed', 'dead', 'death toll', 'casualt', 'injured', 'wounded',
     'strike', 'airstrike', 'missile', 'drone attack', 'attack', 'explosion',
     'blast', 'bombing', 'shooting', 'gunman', 'hostage',
     'earthquake', 'tsunami', 'cyclone', 'hurricane', 'flood', 'wildfire', 'landslide',
@@ -136,6 +136,12 @@ def eligible_publication(item, now_ms):
             and provenance not in ('missing','invalid','unknown','fetch_time_fallback','updated','feed_updated','first_seen','discovery'))
 
 
+def event_tokens(title):
+    # Normalize reporting verb variants without conflating event subjects.
+    aliases = {'hit':'impact','hits':'impact','hitting':'impact','strikes':'impact','struck':'impact'}
+    return {aliases.get(word, word) for word in significant_tokens(title)}
+
+
 def same_event(a, b):
     # Existing breaking engine, stricter overlap and temporal correlation.
     # Explicit conflicting event dates/locations cannot corroborate each other.
@@ -144,7 +150,7 @@ def same_event(a, b):
             return False
     if abs((a.get('publishedAt') or 0) - (b.get('publishedAt') or 0)) > VELOCITY_WINDOW_MS:
         return False
-    left, right = set(significant_tokens(a.get('title', ''))), set(significant_tokens(b.get('title', '')))
+    left, right = event_tokens(a.get('title', '')), event_tokens(b.get('title', ''))
     common = left & right
     return (len(common) >= SHARED_TOKEN_THRESHOLD
             and len(common) / max(1, len(left | right)) >= MIN_TITLE_SIMILARITY)

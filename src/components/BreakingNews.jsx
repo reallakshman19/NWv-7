@@ -43,8 +43,11 @@ const BreakingNews = ({ items }) => {
             {items.length > 1 && (
                 <div className="breaking-controls">
                     {items.map((_, idx) => (
-                        <span
+                        <button
                             key={idx}
+                            type="button"
+                            aria-label={`Show breaking story ${idx + 1}`}
+                            aria-pressed={idx === activeIndex}
                             className={`control-dot ${idx === activeIndex ? 'active' : ''}`}
                             onClick={() => setCurrentIndex(idx)}
                         />
