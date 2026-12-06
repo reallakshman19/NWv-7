@@ -1,3 +1,4 @@
+import {checkpointRows} from './continuity.js';
 // Worker-only persistent journal. Per-session sequence/hash chains avoid
 // cross-tab contention; the manifest and segment are atomically committed.
 const DB='NWv7_Observability',VERSION=1;
@@ -67,9 +68,16 @@ export async function appendSegment(db,events) {
     size.onsuccess=()=>{
       const total=(size.result?.bytes||0)+segment.bytes;
       if(total>HARD_BYTES){tx.abort();return;}
-      tx.objectStore('segments').add(segment);
-      heads.put({sessionId:segment.sessionId,ordinal:segment.ordinal,hash:segment.hash,lastSequence:segment.lastSequence});
-      meta.put({id:'size',bytes:total});
+      const checkpoint=meta.get('incident-checkpoint');
+      checkpoint.onsuccess=()=>{
+        try{
+          const rows=checkpointRows(checkpoint.result?.rows,events,segment.createdAt);
+          tx.objectStore('segments').add(segment);
+          heads.put({sessionId:segment.sessionId,ordinal:segment.ordinal,hash:segment.hash,lastSequence:segment.lastSequence});
+          meta.put({id:'size',bytes:total});
+          meta.put({id:'incident-checkpoint',schemaVersion:1,updatedAt:segment.createdAt,rows});
+        }catch{tx.abort();}
+      };
     };
   };
   await done;
@@ -121,3 +129,5 @@ export async function readHistoryPage(db,before=null,limit=20){
     };
   });
 }
+
+export async function readIncidentCheckpoint(db){const value=await read(db,'meta','incident-checkpoint');return value?.schemaVersion===1&&Array.isArray(value.rows)?checkpointRows(value.rows,[]):[];}

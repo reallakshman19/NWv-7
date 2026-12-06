@@ -1,9 +1,21 @@
 /* global self */
-import {openJournal,appendSegment,pruneJournal,readHistoryPage} from './journal.js';
+import {openJournal,appendSegment,pruneJournal,readHistoryPage,readIncidentCheckpoint} from './journal.js';
 import {applyReceipt,getProjection} from './projection.js';
+import {mergeHistoricalCheckpoint,historicalIncidents} from './continuity.js';
 import {enqueueJournal,planWorkerTask,WORKER_POLICY,isUrgent} from './workerScheduler.js';
 let dbPromise=null,lastMaintenance=Date.now(),workload={mode:'startup'},timer=null,timerAt=0,running=false;
 const states=new Map(),queue=[];
+let historyState='pending',priorRows=[],recent=[],continuityOverflow=false;
+const projection=()=>({...getProjection(states),continuity:{state:historyState,overflow:continuityOverflow},historicalIncidents:historicalIncidents(priorRows)});
+async function hydrateContinuity(db){
+ if(historyState!=='pending')return;
+ try{
+   priorRows=await readIncidentCheckpoint(db);
+   const merged=mergeHistoricalCheckpoint(states,priorRows,recent,continuityOverflow);
+   historyState=merged?'restored':'partial';
+ }catch{historyState='unavailable';}
+ finally{recent=[];publishProjection();}
+}
 const clock=()=>Date.now();
 const send=data=>self.postMessage(data);
 function database(){if(!dbPromise)dbPromise=openJournal().catch(error=>{dbPromise=null;throw error;});return dbPromise;}
@@ -26,6 +38,11 @@ async function pump(){
  if(task.kind==='wait'){if(queue.length||(workload.mode==='idle'&&!workload.hidden))schedule(task.delay);return;}
  running=true;
  try{
+   // Restore only in the deferred persistence/maintenance path; never delay
+   // urgent receipt acceptance or publish historical successes as live health.
+   if(historyState==='pending'){
+     try{await hydrateContinuity(await database());}catch{historyState='unavailable';recent=[];}
+   }
    if(task.kind==='maintenance'){
      // Cross-tab maintenance only when an idle worker can obtain the lock.
      const prune=async()=>{await pruneJournal(await database(),clock(),{maxSegments:10});};
@@ -60,7 +77,7 @@ function armFreshness(){
  freshnessTimer=setTimeout(()=>{freshnessTimer=null;publishProjection();armFreshness();},60000);
 }
 function publishProjection(urgent=false){
- const emit=()=>{projectionTimer=null;lastProjectionAt=clock();send({type:'projection',projection:getProjection(states)});};
+ const emit=()=>{projectionTimer=null;lastProjectionAt=clock();send({type:'projection',projection:projection()});};
  if(urgent){if(projectionTimer!==null)clearTimeout(projectionTimer);emit();return;}
  if(projectionTimer===null)projectionTimer=setTimeout(emit,Math.max(0,2000-(clock()-lastProjectionAt)));
 }
@@ -78,7 +95,12 @@ self.onmessage=({data})=>{
  // Fast path: update current health immediately, independent of hash/IDB.
  // Events stay in ingress order; no priority reordering within a trace.
  try{
-   for(const event of data.events)applyReceipt(states,event);
+   for(const event of data.events){
+     applyReceipt(states,event);
+     if(historyState==='pending'&&!continuityOverflow){
+       if(recent.length>=500){recent=[];continuityOverflow=true;}else recent.push(event);
+     }
+   }
    const lost=enqueueJournal(queue,data.events,clock());
    send({type:'ack',batchId:data.batchId,pending:queue.length});
    result(lost,false);

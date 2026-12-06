@@ -35,7 +35,10 @@ export function mergeHistoricalCheckpoint(states,rows,recent,overflow=false){
   restored.set(row.key,{...row,state:{...row.state,activeSpans:[]}});
  }
  for(const e of recent)applyReceipt(restored,e);
- for(const [key,row] of restored)if(liveKeys.has(key)&&states.has(key))states.set(key,row);
+ for(const [key,row] of restored)if(liveKeys.has(key)&&states.has(key)){
+   // Preserve currently open spans from the live fast path, not the checkpoint.
+   states.set(key,{...row,state:{...row.state,activeSpans:states.get(key).state.activeSpans}});
+ }
  return true;
 }
 export function historicalIncidents(rows){
