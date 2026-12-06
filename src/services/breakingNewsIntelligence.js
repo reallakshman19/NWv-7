@@ -22,16 +22,26 @@ const lexicon=policy.severityTerms.map(term=>{
   return [word,regex('\\b'+escape(word)+suffix+'\\b'),policy.contextualTerms[word]?regex(policy.contextualTerms[word]):null];
 });
 export function publicationTime(value){
-  if(typeof value==='boolean'||value==null||value==='')return 0;
-  const n=Number(value);
-  if(Number.isFinite(n)&&n>0)return n<10000000000?n*1000:n;
-  return typeof value==='string'&&!/^\s*\d*\s*$/.test(value)?Date.parse(value)||0:0;
+  if(typeof value!=='number'&&typeof value!=='string')return 0;
+  const raw=String(value).trim();
+  if(typeof value==='number'||/^\d+(?:\.\d+)?$/.test(raw)){
+    const n=Number(raw);
+    return Number.isFinite(n)&&n>0?Math.trunc(n<10000000000?n*1000:n):0;
+  }
+  // Explicit-zone ISO timestamps only: no host-local date interpretation.
+  const match=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.exec(raw);
+  if(!match)return 0;
+  const [,y,m,d,h,min,sec]=match.map(Number);
+  if(y<1||m<1||m>12||d<1||d>new Date(Date.UTC(y<100?y+400:y,m,0)).getUTCDate()||h>23||min>59||sec>59)return 0;
+  const stamp=Date.parse(raw);
+  return Number.isFinite(stamp)&&stamp>0?stamp:0;
 }
 export function freshPublication(row,now){
   const confidence=lower(row?.timestampConfidence||row?.publishedAtConfidence);
-  const provenance=lower(row?.publishedAtSource||row?.timestampSource).replace(/-/g,'_');
+  const provenances=[row?.publishedAtSource,row?.timestampSource].map(v=>lower(v).replace(/-/g,'_'));
+  const confidences=[confidence,lower(row?.publishedAtConfidence),lower(row?.timestampConfidence)];
   const stamp=publicationTime(row?.publishedAt);
-  if(policy.lowConfidence.includes(confidence)||policy.invalidProvenance.includes(provenance))return false;
+  if(confidences.some(v=>policy.lowConfidence.includes(v))||provenances.some(v=>policy.invalidProvenance.includes(v)))return false;
   return stamp>0&&stamp<=now&&now-stamp<=policy.maxAgeMs;
 }
 export function breakingSeverityHits(value){
@@ -57,13 +67,14 @@ export function reportingOrigin(row={}){
   return /^(?:unknown(?:_.*)?|source|publisher|google_news|unattributed)$/.test(family)?'':family;
 }
 export function independentReportingOrigins(rows=[]){
-  const origins=new Set(),copies=new Set(),urls=new Set();
+  const origins=new Set(),copies=[],urls=new Set();
   for(const row of rows){
     const url=newsUrl(row),copy=normalize(row?.summary||row?.description);
     if(url&&urls.has(url))continue;
-    if(copy.split(' ').length>=12&&copies.has(copy))continue;
+    const tokens=copy.split(' '),shingles=new Set(tokens.slice(0,-2).map((_,i)=>tokens.slice(i,i+3).join(' ')));
+    if(tokens.length>=12&&copies.some(other=>intersection(shingles,other).length/Math.max(shingles.size,other.size,1)>=0.8))continue;
     if(url)urls.add(url);
-    if(copy.split(' ').length>=12)copies.add(copy);
+    if(tokens.length>=12)copies.push(shingles);
     const origin=reportingOrigin(row);if(origin)origins.add(origin);
   }
   return [...origins].sort();
@@ -105,18 +116,19 @@ export function evaluateBreakingRows(rows=[],now=Date.now()){
   }
   const items=[];
   for(const group of clusters){
-    const rep=group[0],origins=independentReportingOrigins(group.map(x=>x.row));
+    // Eligibility comes from actual event reporting, not the latest follow-up.
+    const evidence=group.filter(f=>!retrospective.test(f.body)&&!nonEventHeadline.test(str(f.row?.title||f.row?.headline))&&!entertainment.test(f.body));
+    if(!evidence.length)continue;
+    const rep=evidence[0],origins=independentReportingOrigins(evidence.map(x=>x.row));
     const reasons=[];let score=0;
-    if(!retrospective.test(rep.body)&&!nonEventHeadline.test(str(rep.row?.title||rep.row?.headline))&&!entertainment.test(rep.body)){
-      if(origins.length>=policy.minSources&&rep.stamp-group.at(-1).stamp<=policy.velocityWindowMs){reasons.push('multi_source_velocity');score+=Math.min(origins.length,5);}
-      const hits=breakingSeverityHits(rep.body);
-      if(hits.length){reasons.push('severity_lexicon');score+=Math.min(hits.length,4)*1.5;}
-    }
+    if(origins.length>=policy.minSources&&rep.stamp-evidence.at(-1).stamp<=policy.velocityWindowMs){reasons.push('multi_source_velocity');score+=Math.min(origins.length,5);}
+    const hitCount=Math.max(...evidence.map(f=>breakingSeverityHits(f.body).length));
+    if(hitCount){reasons.push('severity_lexicon');score+=Math.min(hitCount,4)*1.5;}
     const isBreaking=reasons.length>0;
     const breakingScore=isBreaking?Math.round((score+Math.max(0,1-(now-rep.stamp)/(12*H)))*1000)/1000:0;
-    const verdict={isBreaking,breakingScore,breakingReasons:reasons,sourceCount:origins.length,allSources:origins,firstSeen:Math.min(...group.map(f=>f.stamp)),multiplier:isBreaking?Math.min(3,Math.max(1,breakingScore)):1};
-    for(const f of group)byRow.set(f.row,verdict);
-    if(isBreaking)items.push({...rep.row,...verdict});
+    const verdict={isBreaking,breakingScore,breakingReasons:reasons,sourceCount:origins.length,allSources:origins,firstSeen:evidence.at(-1).stamp,multiplier:isBreaking?Math.min(3,Math.max(1,breakingScore)):1};
+    for(const f of evidence)byRow.set(f.row,verdict);
+    if(isBreaking)items.push({...rep.row,publishedAt:rep.stamp,...verdict});
   }
   items.sort((a,b)=>b.breakingScore-a.breakingScore||publicationTime(b.publishedAt)-publicationTime(a.publishedAt));
   return {byRow,items:items.slice(0,policy.maxItems)};
