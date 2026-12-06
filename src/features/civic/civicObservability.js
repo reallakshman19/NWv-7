@@ -12,7 +12,11 @@ export function normalizeRunReceipt(raw,city,publicationAt){
  const audit=raw.decisionAudit;
  if(audit?.schemaVersion===1&&Number.isSafeInteger(audit.total)&&audit.total>=0&&Array.isArray(audit.rows)){
   const rows=[];for(let i=0;i<Math.min(480,audit.rows.length);i+=DETAIL_CHUNK)rows.push(...normalizeDetail({kind:'civic-document',rows:audit.rows.slice(i,i+DETAIL_CHUNK)}).rows);
-  out.decisionAudit={schemaVersion:1,total:audit.total,captured:rows.length,rows};
+  const phaseCounts={},phaseCaptured={};for(const phase of ['join','enrichment','recognition','merge']){
+   if(Number.isSafeInteger(audit.phaseCounts?.[phase])&&audit.phaseCounts[phase]>=0)phaseCounts[phase]=audit.phaseCounts[phase];
+   if(Number.isSafeInteger(audit.phaseCaptured?.[phase])&&audit.phaseCaptured[phase]>=0)phaseCaptured[phase]=audit.phaseCaptured[phase];
+  }
+  out.decisionAudit={schemaVersion:1,total:audit.total,captured:rows.length,phaseCounts,phaseCaptured,rows};
  }
  return out;
 }
@@ -65,7 +69,12 @@ export function publishCivicObservation(snapshot,now,retained=false){
    const metrics={};for(const k of receiptFields)if(k in receipt&&k!=='acquisitionMs'&&k!=='processingMs')metrics[k]=receipt[k];
    recordOperation({moduleId:'civic',operation:'civic-producer-processing',stage:'normalization',scopeId:key,runId:receipt.runId,traceId:receipt.runId,spanId:receipt.runId+'-processing',sourceObservedAt:receipt.observedAt,durationMs:receipt.processingMs,outcome:'success',metrics,reasonCodes:[]});
    const audit=receipt.decisionAudit;
-   if(audit&&detailLimit('civic'))publishAuditRows({traceId:receipt.runId,runId:receipt.runId,spanId:receipt.runId+'-processing'},'civic','civic-document',audit.total,i=>audit.rows[i],{stage:'filter',limit:Math.min(audit.rows.length,detailLimit('civic')),scopeId:key});
+   if(audit&&detailLimit('civic')){
+    // Stratified capture across phases; do not let join rows crowd out rejection/merge.
+    const groups=['recognition','merge','enrichment','join'].map(phase=>audit.rows.filter(row=>row.phase===phase));
+    const rows=[];for(let i=0;i<Math.max(0,...groups.map(g=>g.length));i++)for(const group of groups)if(group[i])rows.push(group[i]);
+    publishAuditRows({traceId:receipt.runId,runId:receipt.runId,spanId:receipt.runId+'-processing'},'civic','civic-document',audit.total,i=>rows[i],{stage:'filter',limit:Math.min(rows.length,detailLimit('civic')),scopeId:key});
+   }
   }
  }catch{/* Diagnostics must not affect delivery. */}
 }

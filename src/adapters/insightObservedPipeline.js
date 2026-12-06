@@ -1,5 +1,5 @@
 import {runInsightPipeline as runCore} from '../insight/src/index.ts';
-import {beginOperation,recordOperation} from '../data/diagnosticsStore.js';
+import {beginOperation} from '../data/diagnosticsStore.js';
 import {detailLimit,publishAuditRows,insightParentAuditRow} from '../data/observability/rankingAudit.js';
 const VERSION='insight-pipeline-post-tree-quality-v1';
 export async function runInsightPipeline(fetcher,cfg,previousClusterSizes,backgroundPrewarmCallback){

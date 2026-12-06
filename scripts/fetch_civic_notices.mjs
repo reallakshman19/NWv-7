@@ -44,7 +44,7 @@ try{
  for(const source of allSources){const status=health[source.id];if(status?.checkedAt)status.nextExpectedAt=status.checkedAt+sourceIntervalMinutes(source,status)*60000;}
  docs=joinDocuments(docs,city,(doc,reason,target)=>audit.add('join',doc,reason==='missing_title_or_url'?'REJECTED':reason==='same_publisher_join'?'MERGED':'RECOGNIZED',reason,target?[publicDocumentDigest(target)]:[]));
  const joinedDocuments=docs.length;
- if(!offline)docs=await enrichDocuments(docs,city,read,now);
+ if(!offline)docs=await enrichDocuments(docs,city,read,now,(doc,next)=>audit.add('enrichment',doc,'RECOGNIZED','publisher_enrichment',[publicDocumentDigest(next)]));
  const suppressedDocuments=docs.filter(d=>d.retireOccurrenceId||d.suppressionReason).length;
  let documentsWithoutOccurrences=0;
  const horizon=now-7*86400000;
@@ -65,7 +65,7 @@ try{
  // matched occurrence and its known aliases, not just the amendment URL.
  const eligible=incoming.filter(r=>{const keep=notRetired(r,retired);if(!keep)audit.add('merge',r.id,'RETIRED','retired_occurrence');return keep;});
  const mergeDecisions=[];
- const items=merge((old?.items||[]).filter(r=>!retired.has(r.sourceOccurrenceId)),eligible,now,(id,reason,target)=>{if(mergeDecisions.length<480)mergeDecisions.push({id,reason,target});});
+ const items=merge((old?.items||[]).filter(r=>!retired.has(r.sourceOccurrenceId)),eligible,now,(id,reason,target)=>{if(mergeDecisions.length<120)mergeDecisions.push({id,reason,target});else audit.omit('merge');});
  const publishedIds=new Set(items.map(r=>r.id));
  for(const {id,reason,target} of mergeDecisions)audit.add('merge',id,publishedIds.has(target)?reason==='merged_into_notice'?'MERGED':'RECOGNIZED':'NOT_PUBLISHED',publishedIds.has(target)?reason:'merged_output_expired',[target],{visibleCount:publishedIds.has(target)?1:0});
  const runReceipt={schemaVersion:1,runId:'civic-'+city.id+'-'+now,observedAt:now,offline,decisionAudit:audit.snapshot(),expectedCount:allSources.length,checkedCount:sources.length,successfulCount:results.filter(r=>r.status==='fulfilled').length,failedCount:results.filter(r=>r.status==='rejected').length,skippedCount:allSources.length-sources.length,inputCount:rawDocuments,normalizedCount:joinedDocuments,suppressedCount:suppressedDocuments,rejectedCount:documentsWithoutOccurrences,outputCount:incoming.length,visibleCount:items.length,acquisitionMs,processingMs:Date.now()-processingStarted};

@@ -17,7 +17,7 @@ export function normalizeDetail(raw){
  for(const row of raw.rows.slice(0,DETAIL_CHUNK)){
    if(!row||typeof row!=='object')continue;
    rows.push({ordinal:int(row.ordinal),recordDigest:raw.kind==='civic-document'?digest(row.recordDigest):null,
-     phase:raw.kind==='civic-document'&&['join','recognition','merge'].includes(row.phase)?row.phase:null,
+     phase:raw.kind==='civic-document'&&['join','enrichment','recognition','merge'].includes(row.phase)?row.phase:null,
      disposition:dispositions.has(row.disposition)?row.disposition:'UNKNOWN',
      reasons:Array.isArray(row.reasons)?[...new Set(row.reasons.filter(x=>typeof x==='string'&&reason.test(x)).slice(0,12))]:[],
      values:numbers(row.values,values),contributions:numbers(row.contributions,factors),weights:numbers(row.weights,factors),

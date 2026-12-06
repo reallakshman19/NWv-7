@@ -53,7 +53,7 @@ export function articleCandidates(url,city){
  }
  return result;
 }
-export async function enrichDocuments(docs,city,read,now){
+export async function enrichDocuments(docs,city,read,now,observe){
  const hosts=city.publisherDomains||[];
  const candidates=docs.filter(d=>!d.structured&&(classify(d.title,d.body||d.summary).length||lifecycleIntent(normalize(d.title)))&&(String(d.body||d.summary||'').length<1800||d.sourceId==='observer'||d.source==='Oman Observer')&&hosts.some(h=>hostOf(d.url)===h||hostOf(d.url).endsWith('.'+h))).sort((a,b)=>(time(b.publishedAt)||0)-(time(a.publishedAt)||0)).slice(0,24);
  const enriched=new Map();
@@ -75,7 +75,7 @@ export async function enrichDocuments(docs,city,read,now){
   return {...d,...article,documentUrl:d.documentUrl||d.url,title:revised?article.title:d.title,publishedAt:d.publishedAt||article.publishedAt,source:d.source||article.source};
  });
  for(let i=0;i<jobs.length;i++)if(jobs[i].status==='fulfilled')enriched.set(candidates[i].url,jobs[i].value);
- return docs.map(d=>enriched.get(d.url)||d);
+ return docs.map(d=>{const next=enriched.get(d.url)||d;if(next!==d)try{observe?.(d,next);}catch{/* advisory */}return next;});
 }
 export function sourceIntervalMinutes(source,previous){
  const normal=Math.max(30,source.refreshMinutes|| (source.mode==='structured'?30:source.mode==='listing'?120:60));
