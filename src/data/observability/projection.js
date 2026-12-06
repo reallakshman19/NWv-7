@@ -47,9 +47,7 @@ export function getProjection(states,now=Date.now()){
     const moduleId=rows[0].moduleId;
     // A validated FX pair output is authoritative for that pair, not for
     // the entire Market module. Cache read alone cannot erase acquisition failure.
-    const scoped=moduleId==='market'&&rows[0].scopeId.startsWith('FX:')?
-      rows.map(row=>row.operation==='fx-reference'||row.operation==='fx-cache-output'?{...row,diagnosticOnly:false}:row):rows;
-    const value=aggregateModules(scoped)[moduleId];
+    const value=aggregateScopedRows(rows,moduleId);
     if(value)scopes[key]=value;
   }
   const pages=Object.fromEntries(Object.keys(PAGE_DEPENDENCIES).map(page=>{
@@ -85,4 +83,35 @@ function aggregateModules(operations){
     }else if(base&&item.activity&&!base.activity)modules[item.moduleId]={...base,activity:true};
   }
   return modules;
+}
+
+// Consumer output takes precedence over transport availability. Older cache
+// results must not outvote newer acquisitions. A retained/current cache can
+// support the selected instrument while its failed acquisition stays visible.
+function aggregateScopedRows(rows,moduleId){
+ if(moduleId==='weather'){
+  const delivered=rows.find(row=>row.operation==='city-delivery');
+  if(delivered?.lastResultAt!=null){
+   const acquisition=rows.find(row=>row.operation==='city-output');
+   const rest=rows.filter(row=>row.operation!=='city-output'&&row.operation!=='city-delivery');
+   let output=aggregateModules([delivered,...rest])[moduleId];
+   if(acquisition&&['critical','major','degraded'].includes(acquisition.severity)&&rank[output.severity]<rank.degraded){
+    output={...output,severity:'degraded',condition:acquisition.condition,relatedOperationKey:acquisition.key};
+   }
+   return {...output,activity:rows.some(row=>row.activity)};
+  }
+ }
+ if(moduleId==='market'&&rows[0].scopeId.startsWith('FX:')){
+  const acquisition=rows.find(row=>row.operation==='fx-reference'),cache=rows.find(row=>row.operation==='fx-cache-output');
+  const terminal=[acquisition,cache].filter(row=>row?.lastResultAt!=null).sort((a,b)=>b.lastResultAt-a.lastResultAt);
+  const latest=terminal[0];
+  if(latest){
+   let output={...latest,activity:rows.some(row=>row.activity)};
+   if(latest===cache&&acquisition&&['critical','major','degraded'].includes(acquisition.severity)&&rank[output.severity]<rank.degraded)output={...output,severity:'degraded',condition:acquisition.condition,relatedOperationKey:acquisition.key};
+   return output;
+  }
+  const active=rows.find(row=>row.activity);
+  if(active)return {...active,severity:'updating',condition:'FRESH-12'};
+ }
+ return aggregateModules(rows)[moduleId];
 }

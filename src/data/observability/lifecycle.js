@@ -94,7 +94,7 @@ export function projectLifecycle(state, moduleId, now, override={}, scheduleExpe
   const prolonged=s.firstFailureAt!==null&&s.consecutiveFailures>=p.failureThreshold&&now-s.firstFailureAt>=p.prolongedOutageAfterMs;
   const phase=s.retired?'retired':prolonged?'prolonged-outage':s.phase;
   const impact=p.importance;
-  const make=(severity,condition)=>({severity,condition,activity,phase,ageMs:age,overdue,incident:s.incident,consecutiveFailures:s.consecutiveFailures,lastSuccessAt:s.lastSuccessAt,lastAttemptAt:s.lastAttemptAt,traceId:s.traceId||null,runId:s.runId||null});
+  const make=(severity,condition)=>({severity,condition,activity,phase,ageMs:age,overdue,incident:s.incident,consecutiveFailures:s.consecutiveFailures,lastSuccessAt:s.lastSuccessAt,lastAttemptAt:s.lastAttemptAt,lastResultAt:s.lastResultAt,usable:s.usable,delivery:s.delivery,traceId:s.traceId||null,runId:s.runId||null});
   if(s.usable===false||expired) {
     const reason=s.reasonCodes[0];
     // Preserve failure domain; storage writes are not dead feeds. A failed

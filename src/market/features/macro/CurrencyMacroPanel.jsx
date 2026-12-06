@@ -44,7 +44,7 @@ export function CurrencyMacroPanel({ onNavigateWorkspace = null, initialPair = '
 
   // FX Currency State
   const [selectedPairId, setSelectedPairId] = useState(initialPair);
-  const diagnosticPair=fxScope(...selectedPairId.split('/'));
+  const diagnosticPair=typeof selectedPairId==='string'?fxScope(...selectedPairId.split('/')):null;
   useHealthScope('markets',{filters:{market:diagnosticPair?[diagnosticPair]:[]}});
   const [fromCurrency, setFromCurrency] = useState(initialPair === 'USD/INR' ? 'USD' : 'OMR');
   const [inputAmount, setInputAmount] = useState('100');

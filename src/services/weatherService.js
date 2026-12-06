@@ -20,6 +20,7 @@ import { getRuntimeCapabilities } from "../runtime/runtimeCapabilities.js";
 import { fetchWithTimeout } from '../utils/withTimeout.js';
 import { isLiveMode } from '../utils/fetchMode.js';
 import { beginOperation } from '../data/diagnosticsStore.js';
+import {linkResult} from '../data/observability/resultTrace.js';
 import { beginProviderAttempt,httpReceipt,exceptionReceipt } from '../data/observability/providerReceipt.js';
 import { modelPayloadReceipt } from '../data/observability/weatherReceipt.js';
 
@@ -205,12 +206,13 @@ const customScopes=new Map();
 export function weatherDiagnosticScope(locationKey){
     const key=String(locationKey||'').toLowerCase();
     if(Object.hasOwn(LOCATIONS,key)&&/^[a-z0-9_-]{1,64}$/.test(key))return key;
+    if(!key)return null;
     if(!customScopes.has(key)&&customScopes.size<32)customScopes.set(key,'custom-'+(customScopes.size+1));
-    return customScopes.get(key)||'custom-other';
+    return customScopes.get(key)||null;
 }
 export async function fetchWeather(locationKey, { force = false, signal } = {}) {
     const scopeId=weatherDiagnosticScope(locationKey);
-    const finish=beginOperation({moduleId:'weather',operation:'city-output',scopeId,stage:'acquisition'});
+    const finish=scopeId?beginOperation({moduleId:'weather',operation:'city-output',scopeId,stage:'acquisition'}):()=>null;
     try{
         const result=await fetchWeatherInternal(locationKey,{force,signal},finish,scopeId);
         const usable=!!result?.current;
@@ -219,7 +221,7 @@ export async function fetchWeather(locationKey, { force = false, signal } = {}) 
         finish({outcome:usable?(stale?'partial':'success'):'failed',usable,producerTimestamp,
             delivery:stale?'retained':result?.sourceMode==='cache'?'cache':result?.sourceMode==='live'?'primary':'unknown',
             reasonCodes:!usable?['DATA-01']:stale?['REC-06']:[]});
-        return result;
+        return linkResult(result,finish);
     }catch(error){finish(exceptionReceipt(error,signal));throw error;}
 }
 async function fetchWeatherInternal(locationKey, { force = false, signal } = {},parent,scopeId) {

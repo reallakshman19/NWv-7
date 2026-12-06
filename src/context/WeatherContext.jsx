@@ -1,6 +1,8 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { fetchWeather } from '../services/weatherService';
+import { fetchWeather,weatherDiagnosticScope } from '../services/weatherService';
+import {publishWeatherDelivery} from '../data/observability/weatherDelivery.js';
+import {inheritResultTrace} from '../data/observability/resultTrace.js';
 import { getSettings } from '../utils/storage';
 import { useSettings } from './SettingsContext';
 import { getConfiguredWeatherCities, resolveRegistryKey } from '../services/weatherLocations.js';
@@ -131,7 +133,7 @@ export function WeatherProvider({ children, lazy = false }) {
                     if (!isCurrent()) return;
                     console.warn(`[WeatherContext] ${city} failed:`, cityError?.message || cityError);
                 }
-                result ??= hasUsableWeatherCity(existing) ? { ...existing, sourceMode: 'cache', isStale: true } : null;
+                result ??= hasUsableWeatherCity(existing) ? inheritResultTrace({ ...existing, sourceMode: 'cache', isStale: true },existing) : null;
             }
 
             if (!isCurrent()) return;
@@ -143,6 +145,9 @@ export function WeatherProvider({ children, lazy = false }) {
                 unavailableCount += 1;
                 cityStates[city] = 'unavailable';
             }
+            // Only current request output is observed; stale/superseded requests
+            // cannot replace the actual delivered city state.
+            publishWeatherDelivery(weatherDiagnosticScope(city),result);
             // An unrelated slow city must not hold back the selected forecast.
             publish();
         };

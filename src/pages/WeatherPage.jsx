@@ -42,7 +42,7 @@ function WeatherPage() {
     planningSummaryProps,
     weeklyForecastProps,
   } = useWeatherTabViewModel();
-  useHealthScope('weather',{filters:{weather:activeCity?[weatherDiagnosticScope(activeCity)]:[]}});
+  useHealthScope('weather',{filters:{weather:activeCity?[weatherDiagnosticScope(activeCity)].filter(Boolean):[]}});
 
   useEffect(() => {
     if (!loading && hasRenderableWeatherData) {

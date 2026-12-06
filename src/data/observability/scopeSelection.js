@@ -22,9 +22,11 @@ export function scopedPageHealth(projection,page,selection){
   const rows=ids.map(id=>projection?.scopes?.[moduleId+'|'+id]||unknown(moduleId,id));
   if(!rows.length){modules[moduleId]=unknown(moduleId,null);continue;}
   const top=rows.reduce((a,b)=>rank[b.severity]>rank[a.severity]?b:a);
-  modules[moduleId]={...top,activity:rows.some(x=>x.activity),selectedScopes:ids};
+  modules[moduleId]={...top,activity:rows.some(x=>x.activity),selectedScopes:ids,scopeIssues:rows.filter(x=>['critical','major','degraded'].includes(x.severity))};
  }
- const resolved=resolvePageHealth(page,modules,selection.dependencies);
+ const base=resolvePageHealth(page,modules,selection.dependencies);
+ const issues=base.issues.flatMap(row=>row.scopeIssues?.length?row.scopeIssues.map(issue=>({...issue,severity:row.severity==='degraded'?'degraded':issue.severity})): [row]);
+ const resolved={...base,issues};
  const render=projection?.operations?.find(row=>row.operation==='route-render'&&row.scopeId===page);
  if(!render)return resolved;
  return {...resolved,dependencies:[...resolved.dependencies,render],issues:['critical','major','degraded'].includes(render.severity)?[...resolved.issues,render]:resolved.issues,activity:resolved.activity||render.activity,...(rank[render.severity]>rank[resolved.severity]?{severity:render.severity,condition:render.condition}:{})};
