@@ -18,7 +18,7 @@ const writeKeys=Object.freeze({
  'upAhead_planner':['planner','plan-write','STORE-03'],
  'upAhead_blacklist':['planner','blacklist-write','STORE-03'],
  'upAhead_planner_removed_v1':['planner','removal-ledger-write','STORE-03'],
- 'nw7.following.notice.v1':['following','notice-ledger-write','STORE-03'],
+ 'newsapp.following.notice.v1':['following','notice-ledger-write','STORE-03'],
 });
 export function observeStorageWrite(key,ok){
  const known=Object.hasOwn(writeKeys,key)?writeKeys[key]:null;
