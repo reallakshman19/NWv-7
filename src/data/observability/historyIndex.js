@@ -47,7 +47,7 @@ export async function searchJournal(db,raw={}){
  const tx=db.transaction(['segments','historyIndex','meta'],'readonly'),segments=tx.objectStore('segments'),lookup=tx.objectStore('historyIndex');
  const source=q.dimension?lookup.index('keys'):lookup.index('createdAt');
  const upper=Math.min(q.to,q.before?.createdAt??q.to);
- if(upper<q.from)return {rows:[],next:null,indexComplete:false};
+ if(upper<q.from)return {rows:[],next:null,indexComplete:false,timeBasis:'segment-commit'};
  const range=q.dimension?IDBKeyRange.bound([q.dimension,q.value,q.from,''],[q.dimension,q.value,upper,q.before&&upper===q.before.createdAt?q.before.id:'\uffff'],false,!!q.before&&upper===q.before.createdAt):IDBKeyRange.bound(q.from,upper);
  return new Promise((resolve,reject)=>{
   const rows=[];let complete=false;

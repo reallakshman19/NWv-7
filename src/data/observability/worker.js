@@ -3,6 +3,9 @@ import {openJournal,appendSegment,pruneJournal,readHistoryPage,readIncidentCheck
 import {applyReceipt,getProjection} from './projection.js';
 import {mergeHistoricalCheckpoint,historicalIncidents} from './continuity.js';
 import {enqueueJournal,planWorkerTask,WORKER_POLICY,isUrgent} from './workerScheduler.js';
+import {backfillHistoryIndex} from './historyIndex.js';
+import {pruneAggregates} from './historyAggregates.js';
+import {createHistoryRequests} from './historyRequests.js';
 let dbPromise=null,lastMaintenance=Date.now(),workload={mode:'startup'},timer=null,timerAt=0,running=false;
 const states=new Map(),queue=[];
 let historyState='pending',priorRows=[],recent=[],continuityOverflow=false;
@@ -19,6 +22,7 @@ async function hydrateContinuity(db){
 const clock=()=>Date.now();
 const send=data=>self.postMessage(data);
 function database(){if(!dbPromise)dbPromise=openJournal().catch(error=>{dbPromise=null;throw error;});return dbPromise;}
+const handleHistory=createHistoryRequests({database,yieldTask:()=>new Promise(resolve=>setTimeout(resolve,workload.mode==='idle'&&!workload.hidden?0:50))});
 function result(events,persisted){
  if(events.length)send({type:'persist-result',sequences:events.map(e=>e.sequence),persisted,pending:queue.length});
 }
@@ -45,7 +49,7 @@ async function pump(){
    }
    if(task.kind==='maintenance'){
      // Cross-tab maintenance only when an idle worker can obtain the lock.
-     const prune=async()=>{await pruneJournal(await database(),clock(),{maxSegments:10});};
+     const prune=async()=>{const db=await database();await pruneJournal(db,clock(),{maxSegments:10});if(workload.mode==='idle'&&!workload.hidden)await backfillHistoryIndex(db,10);if(workload.mode==='idle'&&!workload.hidden)await pruneAggregates(db,clock(),50);};
      if(globalThis.navigator?.locks?.request){
        await navigator.locks.request('nw-observability-maintenance',{ifAvailable:true},lock=>lock?prune():undefined);
      }else await prune();
@@ -84,6 +88,9 @@ function publishProjection(urgent=false){
 self.onmessage=({data})=>{
  if(data?.type==='workload'){const wasHidden=workload.hidden;workload=data.workload||workload;schedule();if(wasHidden!==workload.hidden){armFreshness();if(!workload.hidden)publishProjection(true);}return;}
  if(data?.type==='projection'){publishProjection(true);return;}
+ if(data?.type==='history-request'){
+   void handleHistory(data.action,data.args).then(value=>send({type:'history-response',requestId:data.requestId,ok:true,value}),error=>send({type:'history-response',requestId:data.requestId,ok:false,reason:/^[A-Z_]{1,64}$/.test(error?.message)?error.message:'HISTORY_UNAVAILABLE'}));return;
+ }
  if(data?.type==='history'){
    if(historyBusy){send({type:'history-error',requestId:data.requestId,reason:'BUSY'});return;}
    historyBusy=true;

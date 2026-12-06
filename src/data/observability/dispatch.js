@@ -8,6 +8,8 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  dropped=0,firstDropped=null,lastDropped=null,batchId=0,failures=0,nextRetryAt=0,
  unpersisted=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0,custodyTimer=null;
  const custody=new Map();
+ const requests=new Map();let requestSequence=0;
+ function rejectRequests(reason){for(const entry of requests.values()){cancel(entry.timer);entry.reject(Error(reason));}requests.clear();}
  const status=()=>({queued:queue.length,inFlight:inFlight?.events.length||0,dropped,
   workerAvailable:!!worker,failures,unpersisted,persistenceAvailable,workerPending,
   unsettled:custody.size,workload:workload.mode});
@@ -36,7 +38,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    clearTimer();timerAt=at;timer=schedule(()=>{timer=null;timerAt=0;flush();},delay);
  }
  function failure(){
-   clearAck();clearCustodyTimer();
+   clearAck();clearCustodyTimer();rejectRequests('WORKER_UNAVAILABLE');
    // Unacknowledged and accepted-but-unsettled delivery is uncertain.
    drop([...custody.values()]);custody.clear();
    inFlight=null;workerPending=0;
@@ -66,6 +68,11 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
      instance.onmessage=({data})=>{
        if(worker!==instance)return;
        if(data?.projection){try{onProjection(data.projection);}catch{/* advisory */}}
+       if(data?.type==='history-response'){
+         const entry=requests.get(data.requestId);if(!entry)return;
+         requests.delete(data.requestId);cancel(entry.timer);
+         if(data.ok)entry.resolve(data.value);else entry.reject(Error(data.reason||'HISTORY_UNAVAILABLE'));return;
+       }
        if(data?.type==='ack'&&data.batchId===inFlight?.id){
          clearAck();
          // Compatibility with prior combined acknowledgement protocol.
@@ -119,6 +126,15 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    if(value.mode==='idle')arm(0);
  }
  function requestProjection(){try{worker?.postMessage({type:'projection'});}catch{/* advisory */}}
- function close(){stopped=true;clearTimer();clearAck();clearCustodyTimer();try{worker?.terminate();}catch{/* advisory */}worker=null;queue=[];inFlight=null;custody.clear();}
- return {submit,flush,close,status,requestProjection,setWorkload};
+ function requestHistory(action,args={}){
+   if(stopped||requests.size||!connect())return Promise.reject(Error(requests.size?'HISTORY_BUSY':'WORKER_UNAVAILABLE'));
+   return new Promise((resolve,reject)=>{
+     const requestId='history-'+(++requestSequence);
+     const timer=schedule(()=>{requests.delete(requestId);reject(Error('HISTORY_TIMEOUT'));},60000);
+     requests.set(requestId,{resolve,reject,timer});
+     try{worker.postMessage({type:'history-request',requestId,action,args});}catch{cancel(timer);requests.delete(requestId);reject(Error('HISTORY_UNAVAILABLE'));}
+   });
+ }
+ function close(){stopped=true;clearTimer();clearAck();clearCustodyTimer();rejectRequests('WORKER_CLOSED');try{worker?.terminate();}catch{/* advisory */}worker=null;queue=[];inFlight=null;custody.clear();}
+ return {submit,flush,close,status,requestProjection,setWorkload,requestHistory};
 }

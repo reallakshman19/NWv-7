@@ -1,4 +1,4 @@
-import {canonical,verifySegment} from './journal.js';
+import {verifySegment} from './journal.js';
 // Portable JSONL pages. Export uses a fixed per-session high-water mark and
 // reports missing segments; it never claims a live database snapshot.
 const MAX_PAGE=12,MAX_HEADS=2000,MAX_LINE_BYTES=4*1024*1024;

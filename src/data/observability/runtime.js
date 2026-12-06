@@ -53,3 +53,6 @@ export function subscribeHealthProjection(listener){projectionListeners.add(list
 export function refreshHealthProjection(){dispatch?.requestProjection();}
 
 export function closeObservability(){try{unsubscribeActivity?.();detachActivity?.();dispatch?.close();}catch{/* advisory */}dispatch=null;unsubscribeActivity=null;detachActivity=null;projection=null;lastStatus=null;}
+
+// On-demand local history inspection; available even when capture is off.
+export function requestDiagnosticHistory(action,args={}){const d=getDispatch();return d?d.requestHistory(action,args):Promise.reject(Error('WORKER_UNAVAILABLE'));}
