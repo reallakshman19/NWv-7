@@ -26,10 +26,9 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   const sourceAt=timestamp(receipt.sourceObservedAt);
   // Repeated publication downloads must not count the same producer attempt twice.
   if(sourceAt!==null&&s.lastSourceObservedAt!==null&&sourceAt<=s.lastSourceObservedAt)return s;
-  if(sourceAt!==null)s.lastSourceObservedAt=sourceAt;
-  if(receipt.nextExpectedAt!==null&&receipt.nextExpectedAt!==undefined)s.nextExpectedAt=timestamp(receipt.nextExpectedAt);
   const startedAt=timestamp(receipt.startedAt)??t;
   if(s.lastResultStartedAt!==null&&startedAt<s.lastResultStartedAt)return s;
+  if(sourceAt!==null){s.lastSourceObservedAt=sourceAt;s.nextExpectedAt=timestamp(receipt.nextExpectedAt);}
   s.lastResultStartedAt=startedAt;s.lastResultAt=t;s.lastSequence=receipt.sequence??null;s.lastAttemptAt=Math.max(s.lastAttemptAt||0,t);
   s.lastOutcome=receipt.outcome;s.reasonCodes=receipt.reasonCodes||[];
   const confirmedRetirement=s.reasonCodes.includes('FEED-05');
@@ -43,7 +42,7 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   const good=(receipt.outcome==='success'||receipt.outcome==='empty')&&receipt.usable===true;
   const failure=receipt.outcome==='failed'||receipt.usable===false;
   if(good) {
-    s.lastSuccessAt=t;s.consecutiveSuccesses++;s.consecutiveFailures=0;
+    s.lastSuccessAt=sourceAt??t;s.consecutiveSuccesses++;s.consecutiveFailures=0;
     if(s.consecutiveSuccesses>=p.recoverySuccessThreshold) {
       s.phase='healthy';s.retired=false;
       if(s.incident)s.incident={...s.incident,state:'recovered',recoveredAt:t};

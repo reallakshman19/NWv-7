@@ -55,7 +55,7 @@ export function createCivicLoader({fetcher=globalThis.fetch,storage=()=>globalTh
      const snap=normalizeSnapshot(JSON.parse(text),city);
      if(snap.fetchedAt>clock()+300000)throw Error('Future civic snapshot');
      if(old&&snap.fetchedAt<old.fetchedAt)throw Error('Older civic snapshot');
-     finish({outcome:'success',producerTimestamp:snap.fetchedAt,metrics:{httpStatus:res.status}});
+     finish({outcome:'success',usable:true,producerTimestamp:snap.fetchedAt,metrics:{httpStatus:res.status}});
      if(!candidate||snap.fetchedAt>candidate.fetchedAt){candidate=snap;candidateIndex=index;}
      // An older successful response from the raw route is not authoritative
      // simply because it was first in the list; also try the published copy.

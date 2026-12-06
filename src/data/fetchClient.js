@@ -114,7 +114,7 @@ export async function fetchJson(url, options = {}) {
       Date.now();
 
     // Transport/JSON success is not proof of dataset completeness.
-    finish({outcome:'success',producerTimestamp,metrics:{httpStatus:response.status}});
+    finish({outcome:'success',usable:true,producerTimestamp,metrics:{httpStatus:response.status}});
     return makeEnvelope({
       ok: true,
       datasetId,

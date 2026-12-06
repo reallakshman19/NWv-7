@@ -21,6 +21,7 @@ import { fetchWithTimeout } from '../utils/withTimeout.js';
 import { isLiveMode } from '../utils/fetchMode.js';
 import { beginOperation } from '../data/diagnosticsStore.js';
 import { beginProviderAttempt,httpReceipt,exceptionReceipt } from '../data/observability/providerReceipt.js';
+import { modelPayloadReceipt } from '../data/observability/weatherReceipt.js';
 
 const MODELS = {
     ecmwf: 'https://api.open-meteo.com/v1/ecmwf',
@@ -195,8 +196,7 @@ async function fetchSingleModel(modelName, lat, lon, signal, parent, scopeId) {
         const response = await fetchWithTimeout(`${baseUrl}?${params}`, { timeoutMs: 15000, signal });
         if (!response.ok) { finish(httpReceipt(response.status)); throw new Error(`${modelName.toUpperCase()} API request failed: ${response.status}`); }
         const data=await response.json();
-        const usable=getSuccessfulModels({[modelName]:data}).includes(modelName);
-        finish({outcome:usable?"success":"partial",usable,reasonCodes:usable?[]:["DATA-03"],metrics:{httpStatus:response.status}});
+        finish({...modelPayloadReceipt(data),metrics:{httpStatus:response.status}});
         return data;
     }catch(error){finish(exceptionReceipt(error,signal));throw error;}
 }
@@ -273,9 +273,11 @@ async function fetchWeatherInternal(locationKey, { force = false, signal } = {},
         });
 
         const successfulModels = getSuccessfulModels(modelData);
-        const coverage=successfulModels.length===enabledModelNames.length?'full':successfulModels.length?'partial':'none';
+        const completeModels=enabledModelNames.filter(name=>modelPayloadReceipt(modelData[name]).coverage==='full').length;
+        const usableModels=enabledModelNames.filter(name=>modelPayloadReceipt(modelData[name]).usable).length;
+        const coverage=completeModels===enabledModelNames.length?'full':usableModels?'partial':'none';
         const cover=beginOperation({moduleId:'weather',operation:'model-coverage',scopeId,stage:'normalization',traceId:parent.traceId,runId:parent.runId,parentSpanId:parent.spanId});
-        cover({outcome:coverage==='full'?'success':coverage==='partial'?'partial':'failed',usable:successfulModels.length>0,coverage,reasonCodes:coverage==='full'?[]:coverage==='none'?['FEED-02']:['DATA-06'],metrics:{expectedCount:enabledModelNames.length,successfulCount:successfulModels.length,failedCount:enabledModelNames.length-successfulModels.length}});
+        cover({outcome:coverage==='full'?'success':coverage==='partial'?'partial':'failed',usable:usableModels>0,coverage,reasonCodes:coverage==='full'?[]:coverage==='none'?['FEED-02']:['DATA-06'],metrics:{expectedCount:enabledModelNames.length,successfulCount:usableModels,failedCount:enabledModelNames.length-usableModels}});
         if (successfulModels.length === 0) throw new Error('All weather models failed to fetch data');
 
         const process=beginOperation({moduleId:'weather',operation:'forecast-consensus',scopeId,stage:'normalization',traceId:parent.traceId,runId:parent.runId,parentSpanId:parent.spanId});
