@@ -9,8 +9,8 @@ export function envelopeReceipt(envelope, {servedFrom='loader'}={}) {
   const retained=env.retainedLastKnownGood===true||source==='cache'||source==='seed';
   const delivery=retained?'retained':explicitFallback?'fallback':servedFrom==='memory-cache'?'cache':
     authority?.fallback===false||source==='live'?'primary':source==='snapshot'?'unknown':'unknown';
-  const usable=env.ok===true&&data!=null&&env.freshness!=='expired'?true:
-    (env.ok===false&&data==null)||env.freshness==='expired'?false:null;
+  const usable=env.freshness==='expired'?false:env.ok===true&&data!=null?true:
+    env.ok===false&&data==null?false:retained&&data!=null?true:null;
   // Legacy envelopes can synthesize generatedAt from download time. Until
   // each producer supplies its explicit clock, leave unspecified clocks unknown.
   const producerTimestamp=authority?.fetchedAt??data?.raw?.fetcherInfo?.snapshotTs??env.producerTimestamp??null;
@@ -22,7 +22,7 @@ export function envelopeReceipt(envelope, {servedFrom='loader'}={}) {
   if(delivery==='retained')reasons.push('REC-06');
   if(delivery==='fallback')reasons.push('REC-05');
   // A legacy empty envelope is not evidence that a complete search succeeded.
-  const outcome=env.ok===false?'failed':usable===true?
+  const outcome=env.ok===false?(usable===true?'partial':'failed'):usable===true?
     (delivery==='retained'||delivery==='fallback'||env.validation?.passed===false||env.freshness==='stale'?'partial':'success'):
     'unknown';
   return {outcome,usable,producerTimestamp,delivery,coverage:'unknown',

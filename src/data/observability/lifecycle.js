@@ -33,16 +33,19 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   s.lastOutcome=receipt.outcome;s.reasonCodes=receipt.reasonCodes||[];
   s.traceId=receipt.traceId;s.runId=receipt.runId;
   if(receipt.marketClockPolicy){s.marketClockPolicy=receipt.marketClockPolicy;s.producerClockLabel=receipt.producerClockLabel;}
-  else if(receipt.usable===false){s.marketClockPolicy=null;s.producerClockLabel=null;}
+  else {s.marketClockPolicy=null;s.producerClockLabel=null;}
   const confirmedRetirement=s.reasonCodes.includes('FEED-05');
   if(confirmedRetirement)s.retired=true;
-  if(typeof receipt.usable==='boolean')s.usable=receipt.usable;
-  if(receipt.coverage!=='unknown')s.coverage=receipt.coverage;
-  if(receipt.delivery!=='unknown')s.delivery=receipt.delivery;
+  // Terminal receipts describe the current result, not a blend of old facts.
+  // Preserve last success separately. An unknown replacement cannot inherit
+  // prior usability or a full-coverage assertion. A retained delivery can
+  // reuse its existing clock only when the producer did not provide another.
+  s.usable=typeof receipt.usable==='boolean'?receipt.usable:null;
+  s.coverage=receipt.coverage||'unknown';
+  s.delivery=receipt.delivery||'unknown';
   const producer=timestamp(receipt.producerTimestamp);
-  // Keep original producer time even on cache hits; never manufacture freshness.
-  if(producer!==null)s.lastProducerAt=producer;
-  const good=(receipt.outcome==='success'||receipt.outcome==='empty')&&receipt.usable===true;
+  if(producer!==null||!['cache','retained'].includes(s.delivery))s.lastProducerAt=producer;
+  const good=(receipt.outcome==='success'||receipt.outcome==='empty')&&receipt.usable===true&&s.coverage!=='partial'&&!['fallback','retained','cache'].includes(s.delivery);
   const failure=receipt.outcome==='failed'||receipt.usable===false;
   if(good) {
     s.lastSuccessAt=sourceAt??t;s.consecutiveSuccesses++;s.consecutiveFailures=0;
@@ -51,7 +54,7 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
       if(s.incident)s.incident={...s.incident,state:'recovered',recoveredAt:t};
       s.firstFailureAt=null;
     } else s.phase='recovering';
-  } else if(failure||receipt.outcome==='partial') {
+  } else if(failure||receipt.outcome==='partial'||(receipt.usable===true&&(s.coverage==='partial'||['fallback','retained'].includes(s.delivery)))) {
     s.consecutiveSuccesses=0;s.consecutiveFailures=receipt.reportedFailures!==null&&receipt.reportedFailures!==undefined?Math.max(1,receipt.reportedFailures):s.consecutiveFailures+1;
     s.firstFailureAt=s.firstFailureAt??sourceAt??t;
     s.phase=s.retired?'retired':s.consecutiveFailures>=p.failureThreshold?'unavailable':'suspect';
@@ -86,6 +89,7 @@ export function projectLifecycle(state, moduleId, now, override={}, scheduleExpe
   if(s.incident?.state==='active'||s.retired) {
     const reason=s.reasonCodes[0];
     if(s.usable===true&&s.coverage==='full'&&!expired)return make('degraded',reason||(s.delivery==='fallback'?'REC-07':'FEED-03'));
+    if(s.usable===true&&s.delivery==='retained'&&!expired)return make('degraded',reason||'REC-06');
     return make(impact==='optional'?'degraded':'major',s.retired?'FEED-05':reason||'FEED-04');
   }
   if(overdue)return make('degraded','FRESH-04');
@@ -93,7 +97,7 @@ export function projectLifecycle(state, moduleId, now, override={}, scheduleExpe
   if(s.reasonCodes.includes('FRESH-07'))return make('degraded','FRESH-07');
   if(stale)return make('degraded','FRESH-07');
   if(s.delivery==='fallback'||s.delivery==='retained'||s.coverage==='partial')return make('degraded',s.coverage==='partial'?'DATA-06':'REC-06');
-  if(s.phase==='healthy'&&s.usable===true) {
+  if((s.phase==='healthy'||s.delivery==='cache')&&s.usable===true) {
     if((p.staleAfterMs!==null||p.expiredAfterMs!==null)&&!validClock)return make('unknown',producer===null?'FRESH-10':'FRESH-09');
     return make(activity?'updating':'healthy','FEED-16');
   }

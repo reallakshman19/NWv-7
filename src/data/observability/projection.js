@@ -10,7 +10,14 @@ export function operationKey(e){return [e.moduleId,e.operation,e.scopeId,e.provi
 export function applyReceipt(states,receipt){
   if(!acceptedModules.has(receipt.moduleId)||['join-acquisition','cache-read','audit-detail','audit-detail-limit'].includes(receipt.operation))return;
   const key=operationKey(receipt);
-  if(!states.has(key)&&states.size>=MAX_OPERATIONS)return;
+  if(!states.has(key)&&states.size>=MAX_OPERATIONS){
+    // Keep the projection bounded without permanently starving new modules.
+    // Prefer an old settled advisory operation over an active incident.
+    const candidate=[...states.values()].filter(row=>!row.state.activeSpans.length&&row.state.incident?.state!=='active')
+      .sort((a,b)=>Number(b.diagnosticOnly)-Number(a.diagnosticOnly)||(a.state.lastResultAt||0)-(b.state.lastResultAt||0))[0];
+    if(!candidate)return;
+    states.delete(candidate.key);
+  }
   const old=states.get(key);
   const diagnosticOnly=['route-render','provider-transport','civic-source-check','weather-model','civic-producer-processing','forecast-consensus','model-coverage','rss-feed','rss-proxy','rss-live-coverage','section-ranking','market-source-receipt','publisher-output','snapshot-slot','fx-reference','fx-cache-output','market-receipt-storage','topic-lookup','public-feed','refresh-lane','blacklist-write','removal-ledger-write','notice-ledger-write'].includes(receipt.operation);
   const policy=diagnosticOnly?{importance:receipt.operation==='route-render'?'essential':'optional',staleAfterMs:null,expiredAfterMs:null,graceMs:receipt.operation==='civic-source-check'?30*60000:0}:receipt.stage==='ranking'?{staleAfterMs:null,expiredAfterMs:null}:{};
