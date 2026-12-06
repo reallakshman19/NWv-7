@@ -1,0 +1,14 @@
+# NWv-7 production observability R01
+Baseline: 069f9859d3dfcb1fbf4c2c8b3e65a03923e21c13. Replacement for draft #260; #259 stays independent.
+## Invariants
+Existing business logic remains authoritative. No provider calls for diagnostics, no Cloudflare or remote storage, no runtime qualification, no awaited telemetry in acquisition/ranking, no raw story bodies, private queries, URLs, settings or credentials persisted. Default summary. Capture gaps explicit. Do not interpret HTTP success as usable output or zero results as failure without policy evidence.
+## Delivery order
+A (01–04): versioned bounded receipts, code catalog, lifecycle and impact resolver, compatible store. B (05–07): worker, local IndexedDB journal, integrity segments, bounded retention, restore and incident history. C (08–10): shared dataset ownership, direct page receipts, Sections/Civic/Alert/Offer/Event instrumentation. D (11–13): actual ranking decisions, source-level Weather/Market/Newspaper, Following/Planner/Settings/Refresh. E (14–15): indexed queries, incident bundles, isolated replay with retained inputs only. F (16–17): one lazy icon, Data Health, remove obsolete scores after parity. G (18–20): negative controls, concurrency, endurance and real mobile/desktop measurements.
+## Semantics
+Track provider status independently from user-visible impact. Missing observations unknown. Disabled not applicable. Successful expected empty search is valid only with explicit usable receipt. Normal snapshot is primary. Overdue requires known schedule. Permanent retirement requires explicit evidence. Keep failure active during recovery. Never overwrite original timestamps on cache hits. Distinguish operational and observability health.
+## Journal
+Per-session sequence and trace IDs; per-session hash chain avoids cross-tab writer contention. Segments carry previous digest, canonical events, sequence range and schema. Integrity is local tamper evidence, not independent attestation. No raw inputs by default; hashes alone do not enable replay. Retention must be auditable, storage pressure must not block the app. Use bounded buffers and batches; lost events indicated explicitly.
+## Performance targets (not measured)
+Summary submit p95 <=0.1ms, <=2% representative startup/navigation/processing regression, no extra provider requests, no diagnostic long tasks, bounded main-thread queue and <=5 MiB incremental main heap target. Compare baseline/OFF/summary/full trace with identical inputs; report median and p95, drops, memory and long tasks. Test mobile CPU throttling, concurrent requests, reload, quota, disabled worker/IDB, stale/superseded completions. Use D:\\ for Windows browser testing where available. No new user-facing gates.
+## Progress
+A initial core: contracts, catalog, default policy, lifecycle and impact resolver. Further commits implement integration; do not treat placeholders or unobserved sources as validated.

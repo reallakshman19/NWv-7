@@ -1,0 +1,95 @@
+import {resolvePolicy,PAGE_DEPENDENCIES,PAGE_OPTIONAL_DEPENDENCIES} from './policies.js';
+import {timestamp} from './contracts.js';
+export const initialState = () => ({
+  phase:'unknown', firstFailureAt:null, lastAttemptAt:null,lastSuccessAt:null,
+  lastProducerAt:null,lastSequence:null,consecutiveFailures:0,consecutiveSuccesses:0,
+  usable:null,coverage:'unknown',delivery:'unknown',activeSpans:[],incident:null,
+  retired:false,lastResultAt:null,lastOutcome:'unknown',reasonCodes:[],
+});
+const terminal = new Set(['success','empty','partial','failed','unknown']);
+export function reduceLifecycle(previous, receipt, policyOverride={}) {
+  const p = resolvePolicy(receipt.moduleId,policyOverride);
+  const s = {...(previous||initialState())};
+  const t = timestamp(receipt.observedAt);
+  if(t===null) return s;
+  const span = receipt.spanId;
+  if(receipt.outcome==='started') {
+    // Bounded active operations; the caller emits completion even on rejection.
+    s.activeSpans=[...new Set([...s.activeSpans,span])].slice(-64);
+    s.lastAttemptAt=Math.max(s.lastAttemptAt||0,t);
+    return s;
+  }
+  s.activeSpans=s.activeSpans.filter(id=>id!==span);
+  if(!terminal.has(receipt.outcome)) return s;
+  // An earlier completion is historical only; never replace a newer result.
+  if(s.lastResultAt!==null && (t<s.lastResultAt || (t===s.lastResultAt&&receipt.sequence!=null&&s.lastSequence!=null&&receipt.sequence<=s.lastSequence)))return s;
+  s.lastResultAt=t;s.lastSequence=receipt.sequence??null;s.lastAttemptAt=Math.max(s.lastAttemptAt||0,t);
+  s.lastOutcome=receipt.outcome;s.reasonCodes=receipt.reasonCodes||[];
+  const confirmedRetirement=s.reasonCodes.includes('FEED-05');
+  if(confirmedRetirement)s.retired=true;
+  if(receipt.usable!==null)s.usable=receipt.usable;
+  if(receipt.coverage!=='unknown')s.coverage=receipt.coverage;
+  if(receipt.delivery!=='unknown')s.delivery=receipt.delivery;
+  const producer=timestamp(receipt.producerTimestamp);
+  // Keep original producer time even on cache hits; never manufacture freshness.
+  if(producer!==null)s.lastProducerAt=producer;
+  const good=(receipt.outcome==='success'||receipt.outcome==='empty')&&receipt.usable===true;
+  const failure=receipt.outcome==='failed'||receipt.usable===false;
+  if(good) {
+    s.lastSuccessAt=t;s.consecutiveSuccesses++;s.consecutiveFailures=0;
+    if(s.consecutiveSuccesses>=p.recoverySuccessThreshold) {
+      s.phase='healthy';s.retired=false;
+      if(s.incident)s.incident={...s.incident,state:'recovered',recoveredAt:t};
+      s.firstFailureAt=null;
+    } else s.phase='recovering';
+  } else if(failure||receipt.outcome==='partial') {
+    s.consecutiveSuccesses=0;s.consecutiveFailures++;
+    s.firstFailureAt=s.firstFailureAt??t;
+    s.phase=s.retired?'retired':s.consecutiveFailures>=p.failureThreshold?'unavailable':'suspect';
+    if(!s.incident||s.incident.state==='recovered')s.incident={id:'inc-'+receipt.eventId,firstDetectedAt:t,state:'active',lastObservedAt:t};
+    else s.incident={...s.incident,lastObservedAt:t,state:'active'};
+  } else {s.phase=s.incident?.state==='active'?s.phase:'unknown';}
+  return s;
+}
+export function projectLifecycle(state, moduleId, now, override={}, scheduleExpected=null) {
+  const p=resolvePolicy(moduleId,override),s=state||initialState();
+  const activity=s.activeSpans.length>0;
+  if(!p.enabled)return {severity:'inactive',condition:'FEED-15',activity:false,phase:'disabled'};
+  const producer=s.lastProducerAt;
+  const validClock=producer!==null&&producer<=now+300000;
+  const age=validClock?Math.max(0,now-producer):null;
+  const expired=age!==null&&p.expiredAfterMs!==null&&age>=p.expiredAfterMs;
+  const stale=age!==null&&p.staleAfterMs!==null&&age>=p.staleAfterMs;
+  const overdue=scheduleExpected===true&&p.expectedIntervalMs!==null&&s.lastAttemptAt!==null&&now-s.lastAttemptAt>p.expectedIntervalMs+p.graceMs;
+  const prolonged=s.firstFailureAt!==null&&s.consecutiveFailures>=p.failureThreshold&&now-s.firstFailureAt>=p.prolongedOutageAfterMs;
+  const phase=s.retired?'retired':prolonged?'prolonged-outage':s.phase;
+  const impact=p.importance;
+  const make=(severity,condition)=>({severity,condition,activity,phase,ageMs:age,overdue,incident:s.incident,consecutiveFailures:s.consecutiveFailures,lastSuccessAt:s.lastSuccessAt,lastAttemptAt:s.lastAttemptAt});
+  if(s.usable===false||expired) {
+    return make(impact==='essential'?'critical':impact==='important'?'major':'degraded',expired?'FRESH-01':'FEED-01');
+  }
+  if(s.incident?.state==='active'||s.retired) {
+    if(s.usable===true&&s.coverage==='full'&&!expired)return make('degraded',s.delivery==='fallback'?'REC-07':'FEED-03');
+    return make(impact==='optional'?'degraded':'major',s.retired?'FEED-05':'FEED-04');
+  }
+  if(overdue)return make('degraded','FRESH-04');
+  if(stale)return make('degraded','FRESH-07');
+  if(s.delivery==='fallback'||s.delivery==='retained'||s.coverage==='partial')return make('degraded',s.coverage==='partial'?'DATA-06':'REC-06');
+  if(s.phase==='healthy'&&s.usable===true) {
+    if((p.staleAfterMs!==null||p.expiredAfterMs!==null)&&!validClock)return make('unknown',producer===null?'FRESH-10':'FRESH-09');
+    return make(activity?'updating':'healthy','FEED-16');
+  }
+  return make(activity?'updating':'unknown',activity?'FRESH-12':'FEED-14');
+}
+const priority={critical:7,major:6,degraded:5,unknown:4,updating:3,healthy:2,inactive:1};
+export function resolvePageHealth(page, projections) {
+  const deps=PAGE_DEPENDENCIES[page]||[];
+  const optional=PAGE_OPTIONAL_DEPENDENCIES[page]||[];
+  const rows=deps.map(id=>{
+    const value=projections[id]||{severity:'unknown',condition:'FEED-14',activity:false};
+    const severity=optional.includes(id)?({critical:'degraded',major:'degraded',unknown:'inactive'}[value.severity]||value.severity):value.severity;
+    return {...value,moduleId:id,severity};
+  });
+  const primary=[...rows].sort((a,b)=>(priority[b.severity]||0)-(priority[a.severity]||0))[0];
+  return {severity:primary?.severity||'inactive',condition:primary?.condition||null,activity:rows.some(x=>x.activity),issues:rows.filter(x=>['critical','major','degraded'].includes(x.severity)),dependencies:rows};
+}
