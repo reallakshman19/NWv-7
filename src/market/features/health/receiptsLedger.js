@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-09 Local Source Activity Log
+ * NewsnWeather Market Desk R2.1 - WP-09 Local Source Activity Log
  *
  * Implements bounded, client-local activity logging for source receipts.
  * Strictly enforces MARKET_STORAGE_RULES.maxSourceReceipts (100).

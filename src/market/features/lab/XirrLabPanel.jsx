@@ -61,7 +61,7 @@ export function XirrLabPanel() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
     link.setAttribute('href', encodedUri);
-    link.setAttribute('download', 'nwv7_xirr_cashflows.csv');
+    link.setAttribute('download', 'newsnweather_xirr_cashflows.csv');
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -247,7 +247,7 @@ export function XirrLabPanel() {
         <div className="lab-results-column">
           <div className="lab-kpi-card">
             <div className="lab-kpi-block lab-kpi-primary">
-              <span className="lab-kpi-label">NWv7 XIRR (ACT/365.25)</span>
+              <span className="lab-kpi-label">NewsnWeather XIRR (ACT/365.25)</span>
               {singleResult.ok ? (
                 <span className="lab-kpi-val text-success" data-testid="xirr-rate-val">
                   {singleResult.ratePercent > 0 ? '+' : ''}{singleResult.ratePercent.toFixed(2)}% p.a.
@@ -273,7 +273,7 @@ export function XirrLabPanel() {
                     <li key={i}>Candidate Root {i + 1}: <strong>{r.toFixed(3)}%</strong></li>
                   ))}
                 </ul>
-                <small>Following actuarial principles, NWv7 does not arbitrarily present one candidate as definitive.</small>
+                <small>Following actuarial principles, NewsnWeather does not arbitrarily present one candidate as definitive.</small>
               </div>
             )}
 

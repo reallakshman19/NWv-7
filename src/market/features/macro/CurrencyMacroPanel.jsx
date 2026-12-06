@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-06 Currency Benchmark Desk Workspace
+ * NewsnWeather Market Desk R2.1 - WP-06 Currency Benchmark Desk Workspace
  * Central-bank benchmark exchange rates, reversible converter, and historical rate trajectories.
  *
  * Conforms to:

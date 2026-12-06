@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-06 FX Mathematical Engine
+ * NewsnWeather Market Desk R2.1 - WP-06 FX Mathematical Engine
  * Pure precision mathematics for currency conversion, inversion, swap,
  * and presentation formatting without intermediate rounding drift.
  */
@@ -37,7 +37,7 @@ export const OMR_HISTORY_DELIVERY_SOURCES = Object.freeze([
 export function getFxRateCacheKey(base, quote) {
   const pair = base.toLowerCase() + '-' + quote.toLowerCase();
   const prefix = quote === 'INR' && ['OMR', 'USD'].includes(base) ? '' : 'fx-';
-  return 'nw7.' + prefix + pair + '.frankfurter.v1';
+  return 'newsapp.' + prefix + pair + '.frankfurter.v1';
 }
 
 export const FX_RATE_CACHE_KEYS = Object.freeze(

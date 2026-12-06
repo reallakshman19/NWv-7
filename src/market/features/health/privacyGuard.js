@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-09 Privacy Guardian & Allowlist Exporter
+ * NewsnWeather Market Desk R2.1 - WP-09 Privacy Guardian & Allowlist Exporter
  *
  * Implements strict allowlist-only diagnostic serialization,
  * query-parameter stripping for exported URLs,
@@ -15,11 +15,11 @@
 
 export const PRIVACY_DISCLOSURE = Object.freeze({
   portfolioStorage: 'LOCAL_BROWSER_ONLY',
-  telemetryStatus: 'ZERO_NWV7_TELEMETRY',
+  telemetryStatus: 'ZERO_NEWSNWEATHER_TELEMETRY',
   thirdPartyBoundary: 'SANDBOXED_PROVIDER_IFRAMES',
   badgeText: 'Portfolio stored locally in this browser. Diagnostic exports exclude portfolio records. Provider widgets run in sandboxed iframes (Third-party integration privacy verification pending).',
   trustBoundaryNotes: Object.freeze([
-    'NWv7 transmits zero analytics or telemetry payloads to any remote server.',
+    'NewsnWeather transmits zero analytics or telemetry payloads to any remote server.',
     'User portfolio transactions and holdings are stored exclusively in browser localStorage.',
     'Third-party display widgets (TradingView and Plenitude Connect) render inside sandboxed iframes (allow-scripts allow-same-origin allow-popups) with referrerPolicy="no-referrer".',
     'Browser-direct market APIs (MFapi, ECB/Frankfurter, Gold API, Currency API) receive only requested scheme codes, currency pairs, or bullion symbols—never portfolio ledgers.'
@@ -76,10 +76,10 @@ export function serializeHealthDiagnostics({
       ? Number(storageSummary.estimatedOriginQuotaBytes)
       : null,
     itemCounts: {
-      watchlistV2: Number(storageSummary?.itemCounts?.['nw7.market-watchlist.v2'] || 0),
-      legacyWatchlist: Number(storageSummary?.itemCounts?.['nw7.india-watchlist.v1'] || 0),
-      savedFunds: Number(storageSummary?.itemCounts?.['nw7.market-saved-funds.v1'] || 0),
-      receipts: Number(storageSummary?.itemCounts?.['nw7.market-source-receipts.v1'] || 0)
+      watchlistV2: Number(storageSummary?.itemCounts?.['newsapp.market-watchlist.v2'] || 0),
+      legacyWatchlist: Number(storageSummary?.itemCounts?.['newsapp.india-watchlist.v1'] || 0),
+      savedFunds: Number(storageSummary?.itemCounts?.['newsapp.market-saved-funds.v1'] || 0),
+      receipts: Number(storageSummary?.itemCounts?.['newsapp.market-source-receipts.v1'] || 0)
     }
   };
 
@@ -114,7 +114,7 @@ export function serializeHealthDiagnostics({
 export function assertPayloadHasNoPortfolioData(jsonString) {
   if (typeof jsonString !== 'string') return false;
   const privatePatterns = [
-    'nw7.market-portfolio.v1',
+    'newsapp.market-portfolio.v1',
     '"lots"',
     '"cashTransactions"',
     '"purchasePrice"',

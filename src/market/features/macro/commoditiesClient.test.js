@@ -105,7 +105,7 @@ describe('commoditiesClient (Gold API XAU/XAG + INR conversion)', () => {
     ).toBe(true);
   });
 
-  it('clears retained commodities cache when nw7:cache-cleared event fires', () => {
+  it('clears retained commodities cache when newsapp:cache-cleared event fires', () => {
     localStorage.setItem(COMMODITIES_CACHE_KEY, JSON.stringify({
       XAU: { symbol: 'XAU', currency: 'USD', price: 2500, collectedAt: new Date().toISOString(), collectedMs: Date.now() },
     }));
@@ -113,11 +113,11 @@ describe('commoditiesClient (Gold API XAU/XAG + INR conversion)', () => {
     expect(commoditiesStore.getSnapshot().quotes.XAU).toBeTruthy();
 
     localStorage.removeItem(COMMODITIES_CACHE_KEY);
-    window.dispatchEvent(new CustomEvent('nw7:cache-cleared', { detail: { target: 'commodities' } }));
+    window.dispatchEvent(new CustomEvent('newsapp:cache-cleared', { detail: { target: 'commodities' } }));
     expect(commoditiesStore.getSnapshot().quotes.XAU).toBeUndefined();
   });
 
-  it('fences in-flight fetchMetal responses so nw7:cache-cleared never restores purged values', async () => {
+  it('fences in-flight fetchMetal responses so newsapp:cache-cleared never restores purged values', async () => {
     let resolveResponse;
     const delayedFetch = vi.fn().mockImplementation(
       () => new Promise((resolve) => {
@@ -127,7 +127,7 @@ describe('commoditiesClient (Gold API XAU/XAG + INR conversion)', () => {
 
     const inflight = commoditiesStore.fetchMetal('XAU', { force: true, fetchImpl: delayedFetch });
     await vi.waitFor(() => expect(delayedFetch).toHaveBeenCalledTimes(1));
-    window.dispatchEvent(new CustomEvent('nw7:cache-cleared', { detail: { target: 'commodities' } }));
+    window.dispatchEvent(new CustomEvent('newsapp:cache-cleared', { detail: { target: 'commodities' } }));
 
     resolveResponse(
       new Response(JSON.stringify({

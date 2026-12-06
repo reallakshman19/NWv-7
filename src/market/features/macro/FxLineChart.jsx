@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-06 Currency Daily SVG Line Chart
+ * NewsnWeather Market Desk R2.1 - WP-06 Currency Daily SVG Line Chart
  * Accessible, pure SVG visualizer for daily central-bank benchmark exchange rates.
  * Supports multi-horizon trajectories (7D, 30D, 90D) with hover tooltips and screen reader fallback.
  */

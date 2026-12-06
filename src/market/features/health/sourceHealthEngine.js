@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-09 Passive Source Health Engine
+ * NewsnWeather Market Desk R2.1 - WP-09 Passive Source Health Engine
  *
  * Audits registered sources from sourceRegistry.js without boot-time requests.
  * Decouples registered rights, user request status, transport results,

@@ -26,7 +26,7 @@ const WIDGET_SCRIPT_URL = 'https://s3.tradingview.com/external-embedding/embed-w
 const GOLDPRICE_WIDGET_URL = 'https://goldprice.dev/embed/xau?currency=USD&unit=oz&karat=24&theme=auto&locale=en';
 
 /**
- * Native NWv7 Bullion & Commodities Telemetry Panel.
+ * Native NewsnWeather Bullion & Commodities Telemetry Panel.
  * Tier 1: Gold API (XAU & XAG live USD spot + live USD/INR Indian unit conversion)
  * Tier 2: Plenitude Commodities (INR Gold, Silver, Brent Crude, Natural Gas, Copper)
  * Tier 3: TradingView OANDA/Brent + GoldPrice.dev
