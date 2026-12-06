@@ -51,6 +51,7 @@ export async function cancelRecovery(db,archiveId){
 export async function recoveredHistory(db,raw={}){
  const archive=await read(db,ACTIVE);if(!archive)return {archive:null,rows:[],next:null};
  const q=normalizeHistoryQuery(raw),after=Number.isSafeInteger(raw.after)?Math.max(0,raw.after):0;
+ if(after>=MAX_SEGMENTS)return {archive,rows:[],next:null};
  const tx=db.transaction('recoveredSegments','readonly'),store=tx.objectStore('recoveredSegments');
  return new Promise((resolve,reject)=>{
   const rows=[];let scanned=0,last=after;

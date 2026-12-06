@@ -1,9 +1,10 @@
-import {newId,normalizeReceipt} from './contracts.js';
+import {normalizeReceipt} from './contracts.js';
+import {createJournalSession} from './sessionRetention.js';
 import {createDispatch} from './dispatch.js';
 import {createActivityCoordinator,attachBrowserActivity} from './activityCoordinator.js';
 // Only canonical receipts use this path. Legacy diagnostic details are never
 // persisted automatically because they may contain arbitrary private values.
-const sessionId=newId('session');
+const currentSession=createJournalSession();
 let seq=0,dispatch=null,mode='summary',lastStatus=null,projection=null;
 const projectionListeners=new Set(),statusListeners=new Set(),captureListeners=new Set();
 function notify(listeners){for(const listener of listeners){try{listener();}catch{/* advisory */}}}
@@ -33,6 +34,7 @@ export function captureMode(moduleId){
  return override?.mode||mode;
 }
 export function makeReceipt(raw) {
+  const sessionId=currentSession();
   return normalizeReceipt(raw,{sessionId,sequence:++seq,eventId:sessionId+'-'+seq,observedAt:Date.now(),buildSha});
 }
 function getDispatch(){

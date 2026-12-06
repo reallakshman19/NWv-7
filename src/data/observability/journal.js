@@ -1,3 +1,4 @@
+import {expiredSession} from './sessionRetention.js';
 import {checkpointRows} from './continuity.js';
 import {makeHistoryIndex} from './historyIndex.js';
 import {updateAggregates} from './historyAggregates.js';
@@ -71,6 +72,9 @@ export async function verifySegment(segment, expectedPreviousHash) {
 }
 export async function appendSegment(db,events) {
   const head=await read(db,'heads',events[0].sessionId);
+  // A suspended tab's expired backlog cannot recreate a retired chain.
+  // Worker reports the unpersisted receipts as a gap; app remains available.
+  if(!head&&expiredSession(events[0].sessionId))throw Error('SESSION_EXPIRED');
   const segment=await makeSegment(events,head);
   // No await of non-IDB work after opening write transaction.
   // Read current head within the transaction; abort rather than fork if a

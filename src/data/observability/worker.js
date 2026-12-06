@@ -5,6 +5,7 @@ import {enqueueJournal,planWorkerTask,WORKER_POLICY,isUrgent} from './workerSche
 import {backfillHistoryIndex} from './historyIndex.js';
 import {pruneAggregates} from './historyAggregates.js';
 import {compactRetentionAnchors} from './retentionPrefix.js';
+import {compactExpiredSessions,splitSessionRuns} from './sessionRetention.js';
 import {createHistoryRequests} from './historyRequests.js';
 let dbPromise=null,lastMaintenance=Date.now(),workload={mode:'startup'},timer=null,timerAt=0,running=false;
 const states=new Map(),queue=[];
@@ -53,21 +54,23 @@ async function pump(){
    if(currentTask.kind==='wait')return;
    if(currentTask.kind==='maintenance'){
      // Cross-tab maintenance only when an idle worker can obtain the lock.
-     const prune=async()=>{const db=await database();if(workload.mode!=='idle'||workload.hidden)return;await pruneJournal(db,clock(),{maxSegments:10});if(workload.mode==='idle'&&!workload.hidden)await backfillHistoryIndex(db,10);if(workload.mode==='idle'&&!workload.hidden)await pruneAggregates(db,clock(),50);if(workload.mode==='idle'&&!workload.hidden)await compactRetentionAnchors(db,20);};
+     const prune=async()=>{const db=await database();if(workload.mode!=='idle'||workload.hidden)return;await pruneJournal(db,clock(),{maxSegments:10});if(workload.mode==='idle'&&!workload.hidden)await backfillHistoryIndex(db,10);if(workload.mode==='idle'&&!workload.hidden)await pruneAggregates(db,clock(),50);if(workload.mode==='idle'&&!workload.hidden)await compactRetentionAnchors(db,20);if(workload.mode==='idle'&&!workload.hidden)await compactExpiredSessions(db,20);};
      if(globalThis.navigator?.locks?.request){
        await navigator.locks.request('nw-observability-maintenance',{ifAvailable:true},lock=>lock?prune():undefined);
      }else await prune();
      lastMaintenance=clock();
    }else{
      const entries=queue.splice(0,currentTask.count),events=entries.map(e=>e.event);
-     try{await appendSegment(await database(),events);result(events,true);}
+     for(const group of splitSessionRuns(events)){
+     try{await appendSegment(await database(),group);result(group,true);}
      catch{
        // Retry cleanup only if idle. Busy app must not pay for an unbounded
        // cleanup on quota failure; report missing history rather than block.
        if(workload.mode==='idle'&&!workload.hidden){
-         try{const db=await database();await pruneJournal(db,clock(),{targetBytes:25*1024*1024,maxSegments:10});await appendSegment(db,events);result(events,true);}
-         catch{result(events,false);}
-       }else result(events,false);
+         try{const db=await database();await pruneJournal(db,clock(),{targetBytes:25*1024*1024,maxSegments:10});await appendSegment(db,group);result(group,true);}
+         catch{result(group,false);}
+       }else result(group,false);
+     }
      }
    }
  }catch{lastMaintenance=clock();}

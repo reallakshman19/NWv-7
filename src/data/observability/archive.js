@@ -1,4 +1,5 @@
 import {verifySegment} from './journal.js';
+import {readRetiredSessions} from './sessionRetention.js';
 import {retentionPrefixKey,validRetentionPrefix} from './retentionPrefix.js';
 // Portable JSONL pages. Export uses a fixed per-session high-water mark and
 // reports missing segments; it never claims a live database snapshot.
@@ -12,7 +13,8 @@ export function readArchiveHeads(db){
 }
 export async function createArchiveManifest(db,now=Date.now()){
  const {heads,truncated}=await readArchiveHeads(db);
- return {type:'manifest',format:'nw7-observability-jsonl',version:1,createdAt:now,heads,headsTruncated:truncated,integrity:'local-hash-chain-not-authentication',scope:'persisted-journal-only'};
+ const retired=await readRetiredSessions(db);
+ return {type:'manifest',format:'nw7-observability-jsonl',version:1,createdAt:now,heads,headsTruncated:truncated,retiredSessions:{sessions:retired.sessions,segments:retired.segments,lastRetiredAt:retired.lastRetiredAt},integrity:'local-hash-chain-not-authentication',scope:'persisted-journal-only'};
 }
 export function initialArchiveCursor(){return {headIndex:0,ordinal:1,previousHash:null,verified:0,pruned:0,missing:0,invalid:0,unanchored:0};}
 export function checkArchiveCursor(manifest,cursor){
@@ -66,7 +68,7 @@ export async function archivePage(db,manifest,cursor=initialArchiveCursor(manife
   next.ordinal++;await yieldTask();
  }
  const done=next.headIndex>=manifest.heads.length;
- return {records,next:done?null:next,summary:{verified:next.verified,pruned:next.pruned,missing:next.missing,invalid:next.invalid,unanchored:next.unanchored,complete:done&&!manifest.headsTruncated&&!next.missing&&!next.invalid&&!next.unanchored&&!next.pruned},done};
+ return {records,next:done?null:next,summary:{verified:next.verified,pruned:next.pruned,missing:next.missing,invalid:next.invalid,unanchored:next.unanchored,retiredSessions:manifest.retiredSessions?.sessions||0,complete:done&&!manifest.headsTruncated&&!manifest.retiredSessions?.sessions&&!next.missing&&!next.invalid&&!next.unanchored&&!next.pruned},done};
 }
 export function encodeArchiveLines(records){return records.map(r=>JSON.stringify(r)).join('\n')+'\n';}
 // Read-only archive review, not destructive restoration. The caller supplies
@@ -107,5 +109,5 @@ export function createArchiveVerifier({onSegment=null}={}){
   ordinal++;
  }
  return {async push(lines){for(const line of lines){if(typeof line!=='string'||line.length>MAX_LINE_BYTES)throw Error('ARCHIVE_LINE_LIMIT');if(line.trim())await accept(JSON.parse(line));}},
-  finish(){finished=true;const complete=!!manifest&&headIndex===manifest.heads.length&&!manifest.headsTruncated&&!counts.invalid&&!counts.missing&&!counts.unanchored&&!counts.pruned;return {...counts,complete,structurallyComplete:!!manifest&&headIndex===manifest.heads.length,headsTruncated:manifest?.headsTruncated??true};}};
+  finish(){finished=true;const complete=!!manifest&&headIndex===manifest.heads.length&&!manifest.headsTruncated&&!manifest.retiredSessions?.sessions&&!counts.invalid&&!counts.missing&&!counts.unanchored&&!counts.pruned;return {...counts,complete,structurallyComplete:!!manifest&&headIndex===manifest.heads.length,headsTruncated:manifest?.headsTruncated??true,retiredSessions:manifest?.retiredSessions?.sessions||0};}};
 }
