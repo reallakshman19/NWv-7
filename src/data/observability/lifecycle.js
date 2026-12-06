@@ -1,5 +1,6 @@
 import {resolvePolicy,PAGE_DEPENDENCIES,PAGE_OPTIONAL_DEPENDENCIES} from './policies.js';
 import {timestamp} from './contracts.js';
+import {evaluateMarketClock} from './marketClock.js';
 export const initialState = () => ({
   phase:'unknown', firstFailureAt:null, lastAttemptAt:null,lastSuccessAt:null,
   lastProducerAt:null,lastSequence:null,consecutiveFailures:0,consecutiveSuccesses:0,
@@ -7,6 +8,17 @@ export const initialState = () => ({
   retired:false,lastResultAt:null,lastResultStartedAt:null,lastSourceObservedAt:null,nextExpectedAt:null,lastOutcome:'unknown',reasonCodes:[],
 });
 const terminal = new Set(['success','empty','partial','failed','unknown']);
+function clockEvidence(s,p,now){
+ const producer=timestamp(s.lastProducerAt),validClock=producer!==null&&producer<=now+300000;
+ const age=validClock?Math.max(0,now-producer):null;
+ const required=p.staleAfterMs!==null||p.expiredAfterMs!==null;
+ const market=s.marketClockPolicy?evaluateMarketClock(s.marketClockPolicy,s.producerClockLabel,now):null;
+ const expired=age!==null&&p.expiredAfterMs!==null&&age>=p.expiredAfterMs;
+ const stale=age!==null&&p.staleAfterMs!==null&&age>=p.staleAfterMs;
+ const missing=market?.severity==='unknown'||required&&!validClock;
+ const explicitlyStale=s.reasonCodes.some(code=>['FRESH-01','FRESH-02','FRESH-03','FRESH-04','FRESH-05','FRESH-06','FRESH-07','REC-03'].includes(code));
+ return {producer,age,expired,stale,missing,market,current:!expired&&!stale&&!missing&&!explicitlyStale&&(!market||market.freshness==='current')};
+}
 export function reduceLifecycle(previous, receipt, policyOverride={}) {
   const p = resolvePolicy(receipt.moduleId,policyOverride);
   const s = {...(previous||initialState())};
@@ -48,7 +60,10 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   s.delivery=receipt.delivery||'unknown';
   const producer=timestamp(receipt.producerTimestamp);
   if(producer!==null||!['cache','retained'].includes(s.delivery))s.lastProducerAt=producer;
-  const good=(receipt.outcome==='success'||receipt.outcome==='empty')&&receipt.usable===true&&s.coverage!=='partial'&&!['fallback','retained','cache'].includes(s.delivery);
+  const evidence=clockEvidence(s,p,t);
+  const usableSuccess=(receipt.outcome==='success'||receipt.outcome==='empty')&&receipt.usable===true&&!['partial','none'].includes(s.coverage)&&!['fallback','retained','cache'].includes(s.delivery)&&!confirmedRetirement;
+  const good=usableSuccess&&evidence.current;
+  const staleSuccess=usableSuccess&&!evidence.missing&&!evidence.current;
   const failure=receipt.outcome==='failed'||receipt.usable===false;
   if(good) {
     s.lastSuccessAt=sourceAt??t;s.consecutiveSuccesses++;s.consecutiveFailures=0;
@@ -57,13 +72,16 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
       if(s.incident?.state==='active')s.incident={...s.incident,state:'recovered',recoveredAt:t};
       s.firstFailureAt=null;
     } else s.phase='recovering';
-  } else if(failure||receipt.outcome==='partial'||(receipt.usable===true&&(s.coverage==='partial'||['fallback','retained'].includes(s.delivery)))) {
+  } else if(failure||receipt.outcome==='partial'||confirmedRetirement||staleSuccess||(receipt.usable===true&&(['partial','none'].includes(s.coverage)||['fallback','retained'].includes(s.delivery)))) {
     s.consecutiveSuccesses=0;s.consecutiveFailures=receipt.reportedFailures!==null&&receipt.reportedFailures!==undefined?Math.max(1,receipt.reportedFailures):s.consecutiveFailures+1;
     s.firstFailureAt=s.firstFailureAt??sourceAt??t;
     s.phase=s.retired?'retired':s.consecutiveFailures>=p.failureThreshold?'unavailable':'suspect';
     if(!s.incident||s.incident.state==='recovered')s.incident={id:'inc-'+receipt.eventId,firstDetectedAt:t,state:'active',lastObservedAt:t};
     else s.incident={...s.incident,lastObservedAt:t,state:'active'};
-  } else {s.phase=s.incident?.state==='active'?s.phase:'unknown';}
+  } else {
+    s.consecutiveSuccesses=0;
+    s.phase=s.incident?.state==='active'?(usableSuccess?'recovering':s.phase):'unknown';
+  }
   return s;
 }
 export function projectLifecycle(state, moduleId, now, override={}, scheduleExpected=null) {
@@ -71,11 +89,7 @@ export function projectLifecycle(state, moduleId, now, override={}, scheduleExpe
   const activity=s.activeSpans.some(id=>!s.activeSpanStarts?.[id]||now-s.activeSpanStarts[id]<120000);
   const abandoned=s.activeSpans.length>0&&!activity;
   if(!p.enabled)return {severity:'inactive',condition:'FEED-15',activity:false,phase:'disabled'};
-  const producer=s.lastProducerAt;
-  const validClock=producer!==null&&producer<=now+300000;
-  const age=validClock?Math.max(0,now-producer):null;
-  const expired=age!==null&&p.expiredAfterMs!==null&&age>=p.expiredAfterMs;
-  const stale=age!==null&&p.staleAfterMs!==null&&age>=p.staleAfterMs;
+  const {producer,age,expired,stale,missing,market}=clockEvidence(s,p,now);
   const overdue=(s.nextExpectedAt!==null&&now>s.nextExpectedAt+p.graceMs)||(scheduleExpected===true&&p.expectedIntervalMs!==null&&s.lastAttemptAt!==null&&now-s.lastAttemptAt>p.expectedIntervalMs+p.graceMs);
   const prolonged=s.firstFailureAt!==null&&s.consecutiveFailures>=p.failureThreshold&&now-s.firstFailureAt>=p.prolongedOutageAfterMs;
   const phase=s.retired?'retired':prolonged?'prolonged-outage':s.phase;
@@ -92,19 +106,21 @@ export function projectLifecycle(state, moduleId, now, override={}, scheduleExpe
   }
   if(s.incident?.state==='active'||s.retired) {
     const reason=s.reasonCodes[0];
-    if(s.usable===true&&s.coverage==='full'&&!expired)return make('degraded',reason||(s.delivery==='fallback'?'REC-07':'FEED-03'));
+    if(s.usable===true&&s.coverage==='full'&&!expired)return make('degraded',reason||(missing?(producer===null?'FRESH-10':'FRESH-09'):stale?'FRESH-07':s.delivery==='fallback'?'REC-07':'REC-08'));
     if(s.usable===true&&s.delivery==='retained'&&!expired)return make('degraded',reason||'REC-06');
     return make(impact==='optional'?'degraded':'major',s.retired?'FEED-05':reason||'FEED-04');
   }
-  if(abandoned)return make('unknown','PROC-05');
   if(overdue)return make('degraded','FRESH-04');
   if(s.reasonCodes.includes('FRESH-02'))return make(impact==='essential'?'major':'degraded','FRESH-02');
-  if(s.reasonCodes.includes('FRESH-07'))return make('degraded','FRESH-07');
+  const explicitFreshness=s.reasonCodes.find(code=>['FRESH-03','FRESH-04','FRESH-05','FRESH-06','FRESH-07'].includes(code));
+  if(explicitFreshness)return make('degraded',explicitFreshness);
   if(stale)return make('degraded','FRESH-07');
-  if(s.delivery==='fallback'||s.delivery==='retained'||s.coverage==='partial')return make('degraded',s.coverage==='partial'?'DATA-06':'REC-06');
+  if(s.delivery==='fallback'||s.delivery==='retained'||s.coverage==='partial'||s.coverage==='none')return make('degraded',['partial','none'].includes(s.coverage)?'DATA-06':'REC-06');
+  if(market&&market.severity!=='healthy')return make(market.severity,market.condition);
+  if(s.usable===true&&missing)return make('unknown',market?.condition||(producer===null?'FRESH-10':'FRESH-09'));
+  if(abandoned)return make('unknown','PROC-05');
   if((s.phase==='healthy'||s.delivery==='cache')&&s.usable===true) {
-    if((p.staleAfterMs!==null||p.expiredAfterMs!==null)&&!validClock)return make('unknown',producer===null?'FRESH-10':'FRESH-09');
-    return make(activity?'updating':'healthy','FEED-16');
+    return make(activity?'updating':'healthy',activity?'FRESH-12':s.lastOutcome==='empty'?'DATA-14':'FEED-16');
   }
   return make(activity?'updating':'unknown',activity?'FRESH-12':'FEED-14');
 }

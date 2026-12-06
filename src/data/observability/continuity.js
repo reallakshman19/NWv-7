@@ -25,7 +25,7 @@ export function checkpointRows(previous,events,now=Date.now(),observe=null){
   const prior=states.get(key)?.state?.incident;
   applyReceipt(states,e);
   const current=states.get(key)?.state?.incident;
-  if(current&&observe)observe({incidentId:current.id,eventId:e.eventId,operationKey:key,observedAt:e.observedAt,state:current.state,transition:prior?.id!==current.id?'detected':prior?.state!==current.state?'recovered':current.state==='active'?'observed':'historical'});
+  if(current&&observe&&states.get(key)?.state?.lastResultAt===e.observedAt&&states.get(key)?.state?.lastSequence===e.sequence&&prior!==current)observe({incidentId:current.id,eventId:e.eventId,operationKey:key,observedAt:e.observedAt,state:current.state,transition:prior?.id!==current.id?'detected':prior?.state!==current.state?'recovered':current.state==='active'?'observed':'historical'});
  }
  return [...states.values()].map(row=>({...row,state:{...row.state,activeSpans:[],activeSpanStarts:{}}}));
 }
