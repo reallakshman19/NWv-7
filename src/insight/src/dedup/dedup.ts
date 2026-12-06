@@ -234,13 +234,16 @@ export function cosineSimilarity(a: number[], b: number[]): number {
  * Character n-gram based title similarity (Jaccard on trigrams).
  * Lightweight proxy for edit-distance without heavy deps.
  */
+// Cache immutable title features, not pair decisions. Bounded across refreshes.
+const titleGramCache=new Map<string,Set<string>>();
+function ngrams(s: string): Set<string>{
+  const cached=titleGramCache.get(s);if(cached)return cached;
+  const norm=s.toLowerCase().replace(/\s+/g," ").trim(),set=new Set<string>();
+  for(let i=0;i<=norm.length-3;i++)set.add(norm.slice(i,i+3));
+  if(s.length<=2000){if(titleGramCache.size>=2048)titleGramCache.delete(titleGramCache.keys().next().value!);titleGramCache.set(s,set);}
+  return set;
+}
 export function titleSimilarity(a: string, b: string): number {
-  const ngrams = (s: string, n = 3) => {
-    const norm = s.toLowerCase().replace(/\s+/g, " ").trim();
-    const set = new Set<string>();
-    for (let i = 0; i <= norm.length - n; i++) set.add(norm.slice(i, i + n));
-    return set;
-  };
   const ga = ngrams(a);
   const gb = ngrams(b);
   let intersection = 0;
@@ -465,7 +468,7 @@ export function removeHardDuplicates(
     // by the 0.96 bar; this only adds recall, never lowers a threshold.
     const canonTitle = canonicalizeTitle(story.title);
     const syndicationMatch = canonTitle.length >= 20
-      ? kept.find(k => !hasConflictingEventIdentity(k, story) && titleSimilarity(canonicalizeTitle(k.title), canonTitle) >= cfg.HARD_DUP_TITLE_SIM)
+      ? kept.find(k => titleSimilarity(canonicalizeTitle(k.title), canonTitle) >= cfg.HARD_DUP_TITLE_SIM && !hasConflictingEventIdentity(k, story))
       : undefined;
     if (syndicationMatch) {
       const score = titleSimilarity(canonicalizeTitle(syndicationMatch.title), canonTitle);
@@ -488,9 +491,8 @@ export function removeHardDuplicates(
     }
 
     const sameGroupMatch = kept.find(
-      k => !hasConflictingEventIdentity(k, story) &&
-           canonicalPublisherFamily(k) === canonicalPublisherFamily(story) &&
-           titleSimilarity(k.title, story.title) >= cfg.HARD_DUP_TITLE_SIM
+      k => canonicalPublisherFamily(k) === canonicalPublisherFamily(story) &&
+           titleSimilarity(k.title, story.title) >= cfg.HARD_DUP_TITLE_SIM && !hasConflictingEventIdentity(k, story)
     );
     if (sameGroupMatch) {
       const score = titleSimilarity(sameGroupMatch.title, story.title);
@@ -513,9 +515,8 @@ export function removeHardDuplicates(
     }
 
     const embedMatch = kept.find(
-      k => !hasConflictingEventIdentity(k, story) &&
-        canonicalPublisherFamily(k) === canonicalPublisherFamily(story) &&
-        cosineSimilarity(k.embedding, story.embedding) >= cfg.HARD_DUP_EMBED_SIM
+      k => canonicalPublisherFamily(k) === canonicalPublisherFamily(story) &&
+        cosineSimilarity(k.embedding, story.embedding) >= cfg.HARD_DUP_EMBED_SIM && !hasConflictingEventIdentity(k, story)
     );
     if (embedMatch) {
       const score = cosineSimilarity(embedMatch.embedding, story.embedding);

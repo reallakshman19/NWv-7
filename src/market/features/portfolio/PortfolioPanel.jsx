@@ -401,6 +401,11 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
       {state.storageWarning && (
         <div className="portfolio-alert portfolio-alert-warning" role="alert">
           {state.storageWarning}
+          {actions.recoveryRecords().length>0&&<button type="button" onClick={()=>{
+            const records=actions.recoveryRecords();
+            const blob=new Blob([JSON.stringify(records.map(r=>({key:r.key,record:JSON.parse(r.raw)})),null,2)],{type:'application/json'});
+            const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='portfolio-conflict-recovery.json';a.click();URL.revokeObjectURL(url);
+          }}>Download recovery copies</button>}
         </div>
       )}
 

@@ -9,6 +9,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { DEMO_PORTFOLIO_ID, isDemoSamplePortfolio } from './demoSamplePortfolio.js';
+import { reconcilePortfolioRecords, retainMarketConflict, listMarketConflicts, sameRecord } from '../../contracts/localRecordReconciliation.js';
 import { MARKET_R21_STORAGE_KEYS } from '../../contracts/storagePolicy.js';
 import { validateTransactionInputs, validateManualPriceMark, replayPortfolio, sortTransactions } from './portfolioAccounting.js';
 
@@ -97,15 +98,20 @@ class PortfolioStore {
 
   init() {
     this.state = this.loadFromStorage();
+    this.pendingRecovery = null;
     this.cachedSnapshot = Object.freeze({ ...this.state });
 
     // Listen to cross-tab storage changes
-    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-      window.addEventListener('storage', (event) => {
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && !this.storageListener) {
+      this.storageListener = (event) => {
         if (event.key === PORTFOLIO_STORAGE_KEY && event.newValue) {
           try {
             const externalState = JSON.parse(event.newValue);
-            if (externalState && externalState.revision > this.state.revision) {
+            if (externalState?.version===1 && Array.isArray(externalState.portfolios) && externalState.revision >= this.state.revision) {
+              if(externalState.revision===this.state.revision&&!sameRecord(externalState.portfolios,this.state.portfolios)){
+                this.preserveConflict(this.state);
+                externalState.storageWarning='Another tab saved a different ledger revision. Your prior ledger is available in recovery.';
+              }
               this.state = externalState;
               this.updateSnapshot();
             }
@@ -113,7 +119,8 @@ class PortfolioStore {
             // Ignore unparseable external changes
           }
         }
-      });
+      };
+      window.addEventListener('storage',this.storageListener);
     }
   }
 
@@ -158,7 +165,17 @@ class PortfolioStore {
     }
   }
 
-  saveToStorage(stateToSave) {
+  preserveConflict(state) {
+    this.pendingRecovery=state;
+    try{return retainMarketConflict(window.localStorage,PORTFOLIO_STORAGE_KEY,state);}catch{return null;}
+  }
+
+  recoveryRecords(){
+    const stored=typeof window==='undefined'?[]:listMarketConflicts(window.localStorage,PORTFOLIO_STORAGE_KEY);
+    return [...stored,...(this.pendingRecovery?[{key:'session',raw:JSON.stringify(this.pendingRecovery)}]:[])];
+  }
+
+  saveToStorage(stateToSave, expectedRaw=undefined) {
     if (typeof window === 'undefined' || !window.localStorage) {
       return { ok: false, error: 'Browser local storage is unavailable; portfolio changes were not saved' };
     }
@@ -170,7 +187,9 @@ class PortfolioStore {
         activePortfolioId: stateToSave.activePortfolioId,
         portfolios: stateToSave.portfolios
       });
+      if(expectedRaw!==undefined && window.localStorage.getItem(PORTFOLIO_STORAGE_KEY)!==expectedRaw)return {ok:false,error:'Another tab changed the portfolio during saving'};
       window.localStorage.setItem(PORTFOLIO_STORAGE_KEY, payload);
+      if(window.localStorage.getItem(PORTFOLIO_STORAGE_KEY)!==payload)return {ok:false,error:'Another tab changed the portfolio during saving'};
       return { ok: true };
     } catch (err) {
       return { ok: false, error: `Unable to save portfolio changes: ${err.message}` };
@@ -186,7 +205,7 @@ class PortfolioStore {
 
   mutate(updater) {
     const nextPortfolios = JSON.parse(JSON.stringify(this.state.portfolios));
-    const nextState = {
+    let nextState = {
       ...this.state,
       revision: (this.state.revision || 0) + 1,
       lastModified: new Date().toISOString(),
@@ -197,8 +216,27 @@ class PortfolioStore {
     updater(nextState);
     // Commit only after a durable browser write. A failed write must not
     // look like success or silently replace the last persisted ledger.
-    const saved = this.saveToStorage(nextState);
+    let expectedRaw;
+    try{
+      expectedRaw=window.localStorage.getItem(PORTFOLIO_STORAGE_KEY);
+      if(expectedRaw!==null){
+        const remote=JSON.parse(expectedRaw);
+        const base=this.state;
+        if(!sameRecord(remote.portfolios,base.portfolios)||remote.revision!==base.revision||remote.activePortfolioId!==base.activePortfolioId){
+          nextState=reconcilePortfolioRecords(base,nextState,remote,MAX_PORTFOLIOS);
+          nextState.portfolios=nextState.portfolios.map(p=>({...p,transactions:sortTransactions(p.transactions)}));
+        }
+      }
+    }catch(error){
+      const recovered=this.preserveConflict(nextState);
+      const message='Portfolio edit retained '+(recovered?'in local recovery':'for this session')+': '+error.message;
+      this.state={...this.state,storageWarning:message};
+      this.updateSnapshot();
+      return {ok:false,error:message};
+    }
+    const saved = this.saveToStorage(nextState,expectedRaw);
     if (!saved.ok) {
+      if(saved.error.includes('Another tab'))this.preserveConflict(nextState);
       this.state = { ...this.state, storageWarning: saved.error };
       this.updateSnapshot();
       return saved;

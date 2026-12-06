@@ -8,6 +8,7 @@
  * - Graceful degradation to session memory when localStorage throws.
  */
 import { useSyncExternalStore } from 'react';
+import { reconcileSavedKeys, retainMarketConflict } from '../../contracts/localRecordReconciliation.js';
 import { planLegacyNseWatchlist } from '../../contracts/instrumentIdentity.js';
 import { fromCanonicalKey, MAX_WATCHLIST_LIMIT } from './equityModel.js';
 import { resolveNseResearchKey } from './equityResearchResolution.js';
@@ -28,6 +29,7 @@ export function createWatchlistStore({
   let cachedState = null;
   let preserveUnreadableV2 = false;
   let persistedV2Raw = null;
+  let baseKeys=[];
   const subscribers = new Set();
 
   function invalidateCache() {
@@ -72,12 +74,21 @@ export function createWatchlistStore({
       return;
     }
     try {
-      // A stale store must not replace records saved by another tab or a
-      // migration. Keep the local edit in session memory and preserve disk.
-      if (storage.getItem(storageKeyV2) !== persistedV2Raw) {
-        isPersistent = false;
-        errorMessage = 'Another tab changed your watchlist. Local changes are session only; reload to read the saved records.';
-        return;
+      const remoteRaw=storage.getItem(storageKeyV2);
+      if(remoteRaw!==persistedV2Raw){
+        try{
+          if(remoteRaw===null)throw Error('Saved list was removed in another tab');
+          const remote=JSON.parse(remoteRaw),rows=Array.isArray(remote)?remote:remote?.schemaVersion===2?remote.keys:null;
+          if(!Array.isArray(rows)||rows.some(k=>!fromCanonicalKey(k)))throw Error('Unreadable remote list');
+          const remoteKeys=rows.map(k=>'NSE:'+fromCanonicalKey(k));
+          keys=reconcileSavedKeys(baseKeys,keys,remoteKeys,maxLimit);
+          revision=Math.max(revision,Number(remote.revision)||1);
+          persistedV2Raw=remoteRaw;
+        }catch(error){
+          const recovery=retainMarketConflict(storage,storageKeyV2,{schemaVersion:2,keys:[...keys]});
+          isPersistent=false;errorMessage=error.message+'. Local list retained '+(recovery?'in local recovery and this session.':'for this session.');
+          return;
+        }
       }
       const payload = {
         schemaVersion: 2,
@@ -87,8 +98,13 @@ export function createWatchlistStore({
         updatedAt: new Date().toISOString(),
       };
       const raw = JSON.stringify(payload);
+      if(storage.getItem(storageKeyV2)!==persistedV2Raw){
+        retainMarketConflict(storage,storageKeyV2,payload);isPersistent=false;errorMessage='Another tab changed the list during saving. Local changes retained for recovery.';return;
+      }
       storage.setItem(storageKeyV2, raw);
+      if(storage.getItem(storageKeyV2)!==raw){retainMarketConflict(storage,storageKeyV2,payload);isPersistent=false;errorMessage='Another tab changed the list during saving. Local changes retained for recovery.';return;}
       persistedV2Raw = raw;
+      baseKeys=[...keys];
       isPersistent = true;
       errorMessage = null;
     } catch {
@@ -178,6 +194,7 @@ export function createWatchlistStore({
   }
 
   init();
+  baseKeys=[...keys];
 
   return {
     getState,

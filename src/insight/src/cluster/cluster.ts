@@ -113,7 +113,6 @@ export function clusterIntoParentEvents(
       const rep   = centroidStory(cluster);
       const raw   = eventSimilarity(story, rep);
       const rule  = applyClusterOverrides(story, rep, raw, cfg);
-      const topicDiagnostics = getTopicCohesionDiagnostics(story, rep);
 
       let score: number;
       if (rule === "SAME")       score = 1.0;
@@ -128,7 +127,7 @@ export function clusterIntoParentEvents(
           rawSimilarity: raw,
           resolvedScore: score,
           rule,
-          topicDiagnostics,
+          topicDiagnostics: getTopicCohesionDiagnostics(story, rep),
         };
       }
 
