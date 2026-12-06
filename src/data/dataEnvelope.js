@@ -59,7 +59,7 @@ export function makeEnvelope(partial = {}) {
     fetchedAt: partial.fetchedAt ?? null,
     lastGoodAt: partial.lastGoodAt ?? null,
     schemaVersion: partial.schemaVersion || '1.0.0',
-    fallbackUsed: source !== ENVELOPE_SOURCES.LIVE,
+    fallbackUsed: typeof partial.fallbackUsed === 'boolean' ? partial.fallbackUsed : source !== ENVELOPE_SOURCES.LIVE,
     validation: partial.validation ?? { passed: null, errors: [], warnings: ['not_evaluated'] },
     slo: partial.slo ?? { passed: null, score: null, reasons: ['not_evaluated'] },
     diagnostics: partial.diagnostics || [],

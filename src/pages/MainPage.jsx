@@ -176,6 +176,7 @@ const MainPage = () => {
 
             <main className={`main-content ${isWebView ? 'main-content--desktop' : ''}`}>
                 <details className="obs-legacy-audit"><summary>Detailed quality audit</summary><GradeBadge audit={mainTabAudit} label="Main tab quality grade" position="inline" compact /></details>
+                <BreakingNews items={breakingNews} />
                 <DataStateBoundary
                     envelope={mainDisplayEnvelope(envelope)}
                     loading={isLoading}
@@ -203,7 +204,6 @@ const MainPage = () => {
                             {isWebView ? (
                                 <div className="main-page-grid">
                                     <div className="left-col">
-                                        <BreakingNews items={breakingNews} />
                                         <QuickWeather />
 
                                         <TravelLocationBanner profile={travelLocationProfile} />
@@ -287,8 +287,6 @@ const MainPage = () => {
 
                                         </>
                                     )}
-
-                                    <BreakingNews items={breakingNews} />
                                     <QuickWeather />
 
                                     <TravelLocalStories newsData={prioritizedNewsData} profile={travelLocationProfile} />

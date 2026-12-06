@@ -5,6 +5,9 @@ on:
     paths:
       - 'scripts/benchmark_observability_browser.mjs'
       - '.github/workflows/observability-performance.yml'
+      - 'scripts/test_breaking_browser.mjs'
+      - 'src/components/BreakingNews.jsx'
+      - 'src/adapters/breakingSnapshotFetcher.js'
 permissions:
   contents: read
 concurrency:
@@ -53,6 +56,10 @@ jobs:
         if: matrix.viewport == 1366
         working-directory: candidate
         run: node scripts/test_observability_browser.mjs
+      - name: Breaking News component and freshness browser regression
+        if: matrix.viewport == 1366
+        working-directory: candidate
+        run: node scripts/test_breaking_browser.mjs
       - name: Measure compiled applications
         working-directory: candidate
         run: node scripts/benchmark_observability_browser.mjs ../baseline ${{ matrix.viewport }}

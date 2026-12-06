@@ -56,10 +56,7 @@ function envelopeErrors(envelope) {
 }
 
 function deriveClientBreaking(newsData) {
-    return asArray(newsData?.frontPage)
-        .filter(item => item?.isBreaking || Number(item?.breakingScore || 0) > 1.5)
-        .sort((a, b) => Number(b?.breakingScore || 0) - Number(a?.breakingScore || 0))
-        .slice(0, 3);
+    return mergeBreakingNews([...asArray(newsData?.frontPage), ...['world','india','chennai','trichy','local'].flatMap(section => asArray(newsData?.[section]))], [], 3);
 }
 
 const REFRESH_LANES = ['frontPage', ...SECTION_IDS];
@@ -264,11 +261,11 @@ export function NewsProvider({ children }) {
                 const result = await loadBreakingDelivery({ force: true });
                 if (cancelled) { finish({outcome:'cancelled'}); return; }
                 const now = Date.now();
-                const fallback = mergeBreakingNews(deriveClientBreaking(newsDataRef.current), [], 3, now);
+                const fallback = deriveClientBreaking(newsDataRef.current);
                 const normal = ['current','healthy-empty'].includes(result.state);
                 const usable = normal || result.items.length > 0 || fallback.length > 0;
                 const reasonCodes = ({expired:['FRESH-02','FRESH-07'],overdue:['FRESH-04'],unavailable:['FEED-01'],failed:['FEED-02'],partial:['DATA-06'],unknown:['FEED-14'],'healthy-empty':['DATA-14']})[result.state] || [];
-                finish({outcome:normal?(result.items.length?'success':'empty'):usable?'partial':'failed',usable,coverage:normal?'full':'partial',delivery:normal?'primary':fallback.length?'fallback':result.items.length?'retained':'unknown',producerTimestamp:result.producerTimestamp,payloadHash:result.contentHash,reasonCodes,metrics:{outputCount:result.items.length,successfulCount:result.scan?.successfulFeeds,expectedCount:result.scan?.expectedFeeds}});
+                finish({outcome:normal?(result.items.length?'success':'empty'):usable?'partial':'failed',usable,coverage:normal?'full':'partial',delivery:normal?'primary':fallback.length?'fallback':result.items.length?'retained':'unknown',producerTimestamp:result.producerTimestamp,sourceObservedAt:result.scan?.attemptedAt,nextExpectedAt:result.scan?.attemptedAt ? result.scan.attemptedAt+15*60000 : null,payloadHash:result.contentHash,reasonCodes,metrics:{outputCount:result.items.length,successfulCount:result.scan?.successfulFeeds,expectedCount:result.scan?.expectedFeeds}});
                 setSnapshotBreaking(result.items);
                 setBreakingClock(now);
             } catch (err) {
