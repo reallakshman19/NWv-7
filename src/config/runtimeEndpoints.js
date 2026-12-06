@@ -1,4 +1,5 @@
+// Netlify exposes a same-origin endpoint; other static hosts use bundled snapshots.
 export const PRODUCTION_RUNTIME_ENDPOINTS = Object.freeze({
-  sectionsAuthority: 'cloudflare',
-  sectionsAuthorityUrl: 'https://nw-sections-shadow.reallaksh19.workers.dev/preview/sections/latest',
+  sectionsAuthority: import.meta.env.VITE_STATIC_FRONTEND === 'true' ? 'cloudflare' : 'github',
+  sectionsAuthorityUrl: import.meta.env.VITE_STATIC_FRONTEND === 'true' ? '/api/public/sections/latest' : '',
 });

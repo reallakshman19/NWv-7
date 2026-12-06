@@ -1,3 +1,4 @@
+import {publicationUrls} from '../../utils/publicationUrls.js';
 import {civicUpdateRecords} from './civicPlannerLinks.js';
 import {normalizeSourceStatus} from './civicFreshness.js';
 
@@ -69,9 +70,8 @@ export function createCivicLoader({fetcher=globalThis.fetch,storage=()=>globalTh
  }
  return {load,cached};
 }
-export function civicUrls(city,{base='/',hostname=globalThis.location?.hostname}={}){
- const relative=base.replace(/\/$/,'')+'/data/civic/'+city.id+'.json';
- return hostname==='reallakshman19.github.io'?['https://raw.githubusercontent.com/reallakshman19/NWv-7/main/public/data/civic/'+city.id+'.json',relative]:[relative];
+export function civicUrls(city,{base='/'}={}){
+ return publicationUrls('data/civic/'+city.id+'.json',{base});
 }
 export function civicPlannerItem(row){
  const windows=(row.impactWindows||[]).slice().sort((a,b)=>a.startAt-b.startAt);

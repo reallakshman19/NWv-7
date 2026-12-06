@@ -1,17 +1,17 @@
+import './runtime/migrateStorageIdentity.js';
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { registerSW } from './registerSW'
-import { runScoringTests } from './utils/testScoring.js';
 import { getRuntimeCapabilities } from './runtime/runtimeCapabilities.js';
 
 console.log('[Main] Application starting...');
-console.log('[Runtime]', getRuntimeCapabilities());
+if (import.meta.env.DEV) console.log('[Runtime]', getRuntimeCapabilities());
 
 // Expose scoring test for manual verification
-if (typeof window !== 'undefined') {
-    window.runScoringTests = runScoringTests;
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+    import('./utils/testScoring.js').then(({runScoringTests}) => { window.runScoringTests = runScoringTests; });
 }
 
 if (import.meta.env.PROD) {
@@ -42,12 +42,8 @@ try {
   console.error("Critical Application Failure:", e);
   const root = document.getElementById('root');
   if (root) {
-    root.innerHTML = `
-      <div style="color: red; padding: 20px; text-align: center;">
-        <h1>Application Failed to Start</h1>
-        <p>${e.message}</p>
-        <pre>${e.stack}</pre>
-      </div>
-    `;
+    const notice = document.createElement('p');
+    notice.textContent = 'Application failed to start. Please reload.';
+    root.replaceChildren(notice);
   }
 }

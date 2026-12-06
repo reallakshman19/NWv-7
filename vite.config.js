@@ -26,11 +26,12 @@ const appBuildMarker = () => ({
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), removeDevScripts(), appBuildMarker()],
-  // Use relative base path for maximum compatibility on GitHub Pages
+  // Relative assets support independent static deployments.
   base: './',
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    sourcemap: false,
+    minify: 'esbuild',
     rollupOptions: {
       output: {
         manualChunks: {

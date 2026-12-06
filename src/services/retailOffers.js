@@ -1,3 +1,4 @@
+import { publicationUrls } from '../utils/publicationUrls.js';
 import policy from '../config/retailOfferSources.json';
 import { validateRetailOffer, retailProductKey, validateRetailFlyer, retailFlyerKey } from '../utils/retailOfferContract.js';
 
@@ -56,12 +57,11 @@ export async function loadRetailOffers({force=false}={}){
   const cached=readCache();
   if(!force&&cached&&Date.now()-lastRequestAt<CACHE_TTL)return{snapshot:validateRetailSnapshot(cached),error:null,fromCache:true};
   pending=(async()=>{
-    const location=globalThis.window?.location;
-    const base=(import.meta.env.BASE_URL||'/').replace(/\/$/,'');
-    const url=location?.hostname==='reallakshman19.github.io'
-      ?'https://raw.githubusercontent.com/reallakshman19/NWv-7/main/public/data/retail_offers.json'
-      :`${base}/data/retail_offers.json`;
+    const urls=publicationUrls('data/retail_offers.json');
     try{
+      let lastError;
+      for(const url of urls){
+      try{
       const response=await fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(12000)});
       if(!response.ok)throw Error('Retailer update is unavailable');
       if(Number(response.headers?.get('content-length'))>500000)throw Error('Retailer update is too large');
@@ -71,6 +71,9 @@ export async function loadRetailOffers({force=false}={}){
       memory=snapshot;lastRequestAt=Date.now();
       try{localStorage.setItem(CACHE_KEY,JSON.stringify(snapshot));}catch{/* prices remain usable without storage */}
       return{snapshot,error:null,fromCache:false};
+      }catch(error){lastError=error;}
+      }
+      throw lastError || Error('Retailer update is unavailable');
     }catch(error){
       let snapshot=null;try{if(cached)snapshot=validateRetailSnapshot(cached);}catch{/* no usable last good update */}
       return{snapshot,error:error.message||'Retailer update is unavailable',fromCache:Boolean(snapshot)};

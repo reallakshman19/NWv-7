@@ -1,3 +1,4 @@
+import { publicationUrls } from '../utils/publicationUrls.js';
 import { loadSectionsSnapshot } from '../adapters/sectionsSnapshotFetcher.js';
 import { isLocalAppPreview, readPublishedSnapshot } from '../utils/publishedSnapshotFetch.js';
 
@@ -96,14 +97,7 @@ export function normalizeNewspaperEdition(payload, now = Date.now()) {
 }
 
 export function newspaperPublicationUrls() {
-  const deployed = `${import.meta.env.BASE_URL || './'}data/epaper_data.json`;
-  const location = globalThis.window?.location;
-  return location?.origin === 'https://reallakshman19.github.io'
-    && (location.pathname === '/NWv-7' || location.pathname.startsWith('/NWv-7/'))
-    ? ['https://raw.githubusercontent.com/reallakshman19/NWv-7/main/public/data/epaper_data.json', deployed]
-    : isLocalAppPreview()
-      ? [deployed, 'https://raw.githubusercontent.com/reallakshman19/NWv-7/main/public/data/epaper_data.json']
-      : [deployed];
+  return publicationUrls('data/epaper_data.json', { localFirst: isLocalAppPreview() });
 }
 
 function missingPaperSources(edition) {
