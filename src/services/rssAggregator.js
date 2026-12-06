@@ -11,7 +11,7 @@ import { fetchAllEntertainment } from './entertainmentService.js';
 import { analyzeArticleSentiment } from '../utils/sentimentAnalyzer.js';
 import { deduplicateAndCluster } from '../utils/similarity.js';
 import { expandNewsEvidenceRows } from './newsClusterEvidence.js';
-import { breakingDetector } from '../utils/breakingNewsDetector.js';
+import { evaluateBreakingRows } from './breakingNewsIntelligence.js';
 import { calculateSourceScore, getSourceWeightForCategory, SOURCE_METRICS } from '../data/sourceMetrics.js';
 import { calculateImpactScore, assessPublicImpact } from '../utils/impactScorer.js';
 import { calculateProximityScore } from '../utils/proximityScorer.js';
@@ -298,7 +298,7 @@ function generateCriticsOneLiner(title, description) {
     return null;
 }
 
-export function computeImpactScore(item, section, viewCount = 0, overrideSettings = null, rankingSection = section, noveltyCorpus) {
+export function computeImpactScore(item, section, viewCount = 0, overrideSettings = null, rankingSection = section, noveltyCorpus, breakingVerdict = null) {
     const scoringSettings = overrideSettings || getSettings();
     const w = scoringSettings.rankingWeights || {};
     // Re-scoring cached items should replace its explanation, not accumulate
@@ -352,9 +352,10 @@ export function computeImpactScore(item, section, viewCount = 0, overrideSetting
     const liveBoost = isLive ? 1.5 : 1.0;
 
     // Breaking News Detection (Phase 5)
-    const breakingResult = breakingDetector.checkBreakingNews(item);
+    const breakingResult = breakingVerdict || evaluateBreakingRows([item]).byRow.get(item);
     item.isBreaking = breakingResult.isBreaking;
     item.breakingScore = breakingResult.breakingScore;
+    item.breakingReasons = breakingResult.breakingReasons;
     const breakingBoost = breakingResult.multiplier;
 
     // --- NEW SCORING LOGIC CHECK ---
@@ -1004,6 +1005,7 @@ async function rankAndFilter(items, section, limit, allowedSources, overrideSett
 
         const eligible = filterEligibleSectionItems(expandNewsEvidenceRows(items), section, settings, allowedSources, now);
         const noveltyCorpus = createNoveltyCorpus(eligible);
+        const breakingByRow = evaluateBreakingRows(eligible, now).byRow;
         const preProcessed = eligible
             .map(item => {
                 // Use the item's section (which might have been re-classified)
@@ -1016,10 +1018,13 @@ async function rankAndFilter(items, section, limit, allowedSources, overrideSett
                 // Optimization: In Legacy mode, skip expensive scoring
                 // Default to 0, sorting will rely on pubDate
                 // Pass settings explicitly to computeImpactScore
-                const score = shouldScore ? computeImpactScore(item, itemSection, views, settings, section, noveltyCorpus) : 0;
+                const score = shouldScore ? computeImpactScore(item, itemSection, views, settings, section, noveltyCorpus, breakingByRow.get(item)) : 0;
 
                 return {
                     ...item,
+                    isBreaking: breakingByRow.get(item).isBreaking,
+                    breakingScore: breakingByRow.get(item).breakingScore,
+                    breakingReasons: breakingByRow.get(item).breakingReasons,
                     section: itemSection,
                     impactScore: score
                 };

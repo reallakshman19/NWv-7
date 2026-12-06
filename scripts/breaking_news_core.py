@@ -18,43 +18,20 @@ reveal like "God of War" is not mistaken for an actual war (see ENTERTAINMENT_GU
 Kept import-light and deterministic so it can be unit-tested without network.
 """
 import re
+import json
+from pathlib import Path
 
+POLICY = json.loads((Path(__file__).resolve().parent.parent / 'config' / 'breaking_policy.json').read_text(encoding='utf-8'))
 H_MS = 3_600_000
-
-# ── Tunables ──────────────────────────────────────────────────────────────────
-MIN_SOURCES = 2                        # distinct source groups for velocity trigger
-VELOCITY_WINDOW_MS = 90 * 60 * 1000    # co-reporting must fall within 90 min
-SEVERITY_MAX_AGE_MS = 6 * H_MS         # severity trigger only for stories < 6 h old
-SHARED_TOKEN_THRESHOLD = 4             # event corroboration, not a shared topic
-MIN_TITLE_SIMILARITY = 0.60
-MAX_BREAKING = 8                       # cap emitted breaking items
-
-SEVERITY_TERMS = [
-    'kill', 'killed', 'dead', 'death toll', 'casualt', 'injured', 'wounded',
-    'strike', 'airstrike', 'missile', 'drone attack', 'attack', 'explosion',
-    'blast', 'bombing', 'shooting', 'gunman', 'hostage',
-    'earthquake', 'tsunami', 'cyclone', 'hurricane', 'flood', 'wildfire', 'landslide',
-    'evacuat', 'state of emergency', 'lockdown', 'outbreak', 'pandemic',
-    'invasion', 'ceasefire', 'coup', 'assassinat', ' war ',
-    'resigns', 'resignation', 'impeach', 'verdict', 'arrested',
-    'crash', 'derail', 'collapse',
-    'recession', 'market crash', 'default', 'bankrupt',
-]
-
-STOPWORDS = {
-    'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'for', 'from', 'has', 'have',
-    'in', 'is', 'it', 'its', 'of', 'on', 'or', 'that', 'the', 'to', 'was', 'were',
-    'will', 'with', 'after', 'over', 'amid', 'says', 'say', 'new', 'live', 'latest',
-    'update', 'updates', 'breaking', 'report', 'reports', 'watch', 'video', 'news',
-}
-
-# 'war' is a severity signal but also appears in entertainment IP titles
-# ("God of War", "Call of Duty", "State of Play"). Guard that false-positive class.
-ENTERTAINMENT_GUARD = re.compile(
-    r'\b(god of war|call of duty|state of play|gameplay|trailer|teaser|'
-    r'box office|web series|season \d|episode \d|streaming|ott release)\b',
-    re.IGNORECASE,
-)
+MIN_SOURCES = POLICY['minSources']
+VELOCITY_WINDOW_MS = POLICY['velocityWindowMs']
+SEVERITY_MAX_AGE_MS = POLICY['maxAgeMs']
+SHARED_TOKEN_THRESHOLD = POLICY['minSharedTokens']
+MIN_TITLE_SIMILARITY = POLICY['minSimilarity']
+MAX_BREAKING = POLICY['maxItems']
+SEVERITY_TERMS = POLICY['severityTerms']
+STOPWORDS = set(POLICY['stopwords'])
+ENTERTAINMENT_GUARD = re.compile(POLICY['entertainmentGuard'], re.I)
 
 
 # ── Text helpers ──────────────────────────────────────────────────────────────
@@ -71,24 +48,16 @@ def significant_tokens(title):
 
 # Bound ambiguous words to their news meaning. Inflected unambiguous terms
 # remain supported; do not infer urgency from generic substring matches.
-CONTEXTUAL_TERMS = {
-    'strike': r'\b(?:air|military|missile|drone|rocket|workers?|union|rail|doctors?|airport|nationwide)\b',
-    'attack': r'\b(?:military|missile|drone|armed|terror|gun|knife|bomb|killed|injured|cyber)\b',
-    'default': r'\b(?:debt|loan|bond|payment|creditor|sovereign|financial)\b',
-    'crash': r'\b(?:bus|train|plane|aircraft|helicopter|car|truck|vehicle|market|stock|fatal|killed|injured)\b',
-    'collapse': r'\b(?:building|buildings|bridge|mine|roof|government|bank|killed|injured)\b',
-    'blast': r'\b(?:bomb|explosion|gas|factory|killed|injured|fatal)\b',
-    'arrested': r'\b(?:murder|manslaughter|terrorism|terrorist|fatal|death|dies|killed|hostage|kidnap\w*|shooting|minister|president|major corruption|mass fraud)\b',
-}
-NON_EVENT_CONTEXT = re.compile(r'\b(?:anniversary|on this day|years? ago|(?:one|two|three|four|five|ten|\d+) years? (?:on|later)|retrospective|historical review|death hoax|looking back)\b', re.I)
-WIRE_CREDIT = re.compile(r'(?:\bby\s+|\bvia\s+|\bsource:\s*|\bcredit:\s*|\()(?P<wire>reuters|associated press|agence france-presse|afp|press trust of india|pti|ap)(?:\b|\))', re.I)
-WIRE_NAMES = {'ap':'associated_press','associated press':'associated_press','afp':'afp','agence france-presse':'afp','pti':'pti','press trust of india':'pti','reuters':'reuters'}
+CONTEXTUAL_TERMS = POLICY['contextualTerms']
+NON_EVENT_CONTEXT = re.compile(POLICY['nonEventContext'], re.I)
+WIRE_CREDIT = re.compile(POLICY['wireCredit'], re.I)
+WIRE_NAMES = POLICY['wireNames']
 
 
 def severity_hits(text):
     low = (text or '').lower()
     # Figurative uses must not supply actual conflict severity.
-    low = re.sub(r'\b(?:war of words|price war|bidding war|tug of war|culture war|star wars)\b', ' ', low)
+    low = re.sub(POLICY['figurativeConflict'], ' ', low)
     hits = []
     for term in SEVERITY_TERMS:
         word = term.strip()
@@ -132,24 +101,24 @@ def _distinct_sources(items):
 
 def eligible_publication(item, now_ms):
     stamp = item.get('publishedAt')
-    provenance = str(item.get('publishedAtSource') or '').lower().replace('-', '_')
+    provenance = str(item.get('publishedAtSource') or item.get('timestampSource') or '').lower().replace('-', '_')
     return (isinstance(stamp, (int, float)) and not isinstance(stamp, bool)
             and 0 < stamp <= now_ms and now_ms - stamp <= SEVERITY_MAX_AGE_MS
-            and str(item.get('timestampConfidence') or '').lower() != 'low'
-            and provenance not in ('missing','invalid','unknown','fetch_time_fallback','updated','feed_updated','first_seen','discovery'))
+            and str(item.get('timestampConfidence') or item.get('publishedAtConfidence') or '').lower() not in POLICY['lowConfidence']
+            and provenance not in POLICY['invalidProvenance'])
 
 
 def event_tokens(title):
     # Normalize reporting verb variants without conflating event subjects.
-    aliases = {'hit':'impact','hits':'impact','hitting':'impact','strikes':'impact','struck':'impact'}
+    aliases = POLICY['eventAliases']
     return {aliases.get(word, word) for word in significant_tokens(title)}
 
 
 # Name anchors recover paraphrases with different headlines. Require an
 # event-action family AND shared headline context; a person alone is not an event.
 NAME_PAIR = re.compile(r"\b[A-Z][a-z]{2,}\s+[A-Z][a-z]{2,}\b")
-ANCHOR_EXCLUSIONS = {'prime minister','president elect','united states','united nations','white house','national assembly','supreme court','new delhi','middle east','world health','breaking news','associated press','press trust'}
-FATAL_ACTION = re.compile(r'\b(?:kill(?:s|ed|ing)?|assassinat\w*|death|dead|dies|died)\b',re.I)
+ANCHOR_EXCLUSIONS = set(POLICY['anchorExclusions'])
+FATAL_ACTION = re.compile(POLICY['fatalAction'], re.I)
 def name_anchors(item):
     text=f"{item.get('title','')} {item.get('summary','')}"
     return {name.lower() for name in NAME_PAIR.findall(text)} - ANCHOR_EXCLUSIONS
@@ -157,7 +126,7 @@ def shared_named_event(a,b,left,right):
     if not (name_anchors(a)&name_anchors(b)): return False
     text_a=f"{a.get('title','')} {a.get('summary','')}"
     text_b=f"{b.get('title','')} {b.get('summary','')}"
-    context=(left&right)-{'kill','kills','killed','dead','death','dies','died','strike','impact','chief','commander'}
+    context=(left&right)-set(POLICY['genericEventTokens'])
     return len(context)>=2 and bool(FATAL_ACTION.search(text_a) and FATAL_ACTION.search(text_b))
 
 def same_event(a, b):

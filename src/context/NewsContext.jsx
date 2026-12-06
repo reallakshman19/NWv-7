@@ -1,3 +1,5 @@
+import { evaluateBreakingRows } from '../services/breakingNewsIntelligence.js';
+import { expandNewsEvidenceRows } from '../services/newsClusterEvidence.js';
 import {inheritResultTrace} from '../data/observability/resultTrace.js';
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -56,7 +58,11 @@ function envelopeErrors(envelope) {
 }
 
 function deriveClientBreaking(newsData, now = Date.now()) {
-    return mergeBreakingNews([...asArray(newsData?.frontPage), ...['world','india','chennai','trichy','local'].flatMap(section => asArray(newsData?.[section]))], [], 8, now);
+    const rows = [...asArray(newsData?.frontPage), ...['world','india','chennai','trichy','local'].flatMap(section => asArray(newsData?.[section]))];
+    const live = evaluateBreakingRows(expandNewsEvidenceRows(rows), now).items;
+    // Preserve previously published explicit decisions on older snapshot formats;
+    // current live rows are evaluated from original report evidence.
+    return mergeBreakingNews(live, rows.filter(row=>row?._fromBreakingSnapshot || !row?.title), 8, now);
 }
 
 const REFRESH_LANES = ['frontPage', ...SECTION_IDS];

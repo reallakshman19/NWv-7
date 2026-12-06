@@ -1,4 +1,4 @@
-import { isBreakingStory } from '../breakingNewsService.js';
+import { isFreshBreakingItem, isBreakingStory } from '../breakingNewsService.js';
 import { newsIdentityKey } from '../newsStoryIdentity.js';
 import { independentPublisherFamilies, clusterPublisherFamilies, expandNewsEvidenceRows } from '../newsClusterEvidence.js';
 import { HOURS_MS, clampScore } from './topStoriesPolicy.js';
@@ -158,8 +158,8 @@ export function extractTopStorySignals(story = {}, context = {}) {
     ageHours,
     ageMinutes: Number.isFinite(ageHours) ? ageHours * 60 : Infinity,
     timestampConfidence,
-    isBreaking: isBreakingStory(story),
-    breakingScore: Number(story.breakingScore || 0),
+    isBreaking: isBreakingStory(story) && isFreshBreakingItem(story,nowMs),
+    breakingScore: isBreakingStory(story) && isFreshBreakingItem(story,nowMs) ? Number(story.breakingScore || 0) : 0,
     isLiveLike,
     hasFreshLiveEvidence: isLiveLike ? hasFreshLiveEvidence(story, context) : false,
     sourceCount: corroboration.sourceCount,

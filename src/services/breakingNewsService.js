@@ -1,4 +1,5 @@
 import { newsUrl, newsIdentityConflict } from './newsStoryIdentity.js';
+import { BREAKING_POLICY, publicationTime, freshPublication, sameBreakingEvent } from './breakingNewsIntelligence.js';
 
 /**
  * breakingNewsService.js — shared breaking-news predicate + merge logic.
@@ -15,18 +16,9 @@ import { newsUrl, newsIdentityConflict } from './newsStoryIdentity.js';
 
 // Matches the legacy NewsContext threshold so behavior is consistent.
 const BREAKING_SCORE_FLOOR = 1.5;
-export const BREAKING_ITEM_MAX_AGE_MS = 6 * 60 * 60 * 1000;
-export function breakingTimestamp(value) {
-  const n = Number(value);
-  if (Number.isFinite(n) && n > 0) return n < 10_000_000_000 ? n * 1000 : n;
-  return typeof value === 'string' && !/^\s*\d*\s*$/.test(value) ? Date.parse(value) || 0 : 0;
-}
-export function isFreshBreakingItem(item, now = Date.now()) {
-  const provenance = String(item?.publishedAtSource || item?.timestampSource || '').toLowerCase().replace(/-/g, '_');
-  if (String(item?.timestampConfidence || '').toLowerCase() === 'low' || ['missing','invalid','fetch_time_fallback','unknown','updated','feed_updated','first_seen','discovery'].includes(provenance)) return false;
-  const ts = breakingTimestamp(item?.publishedAt);
-  return ts > 0 && ts <= now && now - ts <= BREAKING_ITEM_MAX_AGE_MS;
-}
+export const BREAKING_ITEM_MAX_AGE_MS = BREAKING_POLICY.maxAgeMs;
+export const breakingTimestamp=publicationTime;
+export const isFreshBreakingItem=(item,now=Date.now())=>freshPublication(item,now);
 
 export function nextBreakingExpiry(items = []) {
   const expiries = items.map(item => breakingTimestamp(item?.publishedAt)).filter(stamp => stamp > 0).map(stamp => stamp + BREAKING_ITEM_MAX_AGE_MS + 1);
@@ -35,6 +27,7 @@ export function nextBreakingExpiry(items = []) {
 
 export function isBreakingStory(item) {
   if (!item) return false;
+  if (item.isBreaking === false) return false;
   return Boolean(item.isBreaking) || Number(item.breakingScore || 0) > BREAKING_SCORE_FLOOR;
 }
 
@@ -62,7 +55,7 @@ export function mergeBreakingNews(clientBreaking = [], snapshotBreaking = [], li
   for (const item of [...snapshotBreaking, ...clientBreaking]) {
     if (!item || !isBreakingStory(item) || !isFreshBreakingItem(item, now)) continue;
     const keys = dedupeKeys(item);
-    if (selected.some((prior, index) => !newsIdentityConflict(prior, item) && keys.some(key => selectedKeys[index].includes(key)))) continue;
+    if (selected.some((prior, index) => !newsIdentityConflict(prior, item) && (keys.some(key => selectedKeys[index].includes(key)) || sameBreakingEvent(prior,item)))) continue;
     selectedKeys.push(keys);
     selected.push(item);
   }
