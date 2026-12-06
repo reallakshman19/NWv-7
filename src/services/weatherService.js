@@ -19,6 +19,8 @@ import { getWeatherIconId } from '../utils/weatherUtils.js';
 import { getRuntimeCapabilities } from "../runtime/runtimeCapabilities.js";
 import { fetchWithTimeout } from '../utils/withTimeout.js';
 import { isLiveMode } from '../utils/fetchMode.js';
+import { beginOperation } from '../data/diagnosticsStore.js';
+import { beginProviderAttempt,httpReceipt,exceptionReceipt } from '../data/observability/providerReceipt.js';
 
 const MODELS = {
     ecmwf: 'https://api.open-meteo.com/v1/ecmwf',
@@ -176,7 +178,7 @@ async function resolveLocation(cityName, signal) {
     throw new Error(`Location not found: ${cityName}`);
 }
 
-async function fetchSingleModel(modelName, lat, lon, signal) {
+async function fetchSingleModel(modelName, lat, lon, signal, parent, scopeId) {
     const baseUrl = MODELS[modelName];
     if (!baseUrl) throw new Error(`Unknown model: ${modelName}`);
     const params = new URLSearchParams({
@@ -188,12 +190,39 @@ async function fetchSingleModel(modelName, lat, lon, signal) {
         forecast_days: '7',
         timezone: 'auto'
     });
-    const response = await fetchWithTimeout(`${baseUrl}?${params}`, { timeoutMs: 15000, signal });
-    if (!response.ok) throw new Error(`${modelName.toUpperCase()} API request failed: ${response.status}`);
-    return response.json();
+    const finish=beginProviderAttempt({moduleId:"weather",operation:"weather-model",providerId:modelName,scopeId,traceId:parent?.traceId,runId:parent?.runId,parentSpanId:parent?.spanId});
+    try {
+        const response = await fetchWithTimeout(`${baseUrl}?${params}`, { timeoutMs: 15000, signal });
+        if (!response.ok) { finish(httpReceipt(response.status)); throw new Error(`${modelName.toUpperCase()} API request failed: ${response.status}`); }
+        const data=await response.json();
+        const usable=getSuccessfulModels({[modelName]:data}).includes(modelName);
+        finish({outcome:usable?"success":"partial",usable,reasonCodes:usable?[]:["DATA-03"],metrics:{httpStatus:response.status}});
+        return data;
+    }catch(error){finish(exceptionReceipt(error,signal));throw error;}
 }
 
+const customScopes=new Map();
+function weatherDiagnosticScope(locationKey){
+    const key=String(locationKey||'').toLowerCase();
+    if(Object.hasOwn(LOCATIONS,key)&&/^[a-z0-9_-]{1,64}$/.test(key))return key;
+    if(!customScopes.has(key)&&customScopes.size<32)customScopes.set(key,'custom-'+(customScopes.size+1));
+    return customScopes.get(key)||'custom-other';
+}
 export async function fetchWeather(locationKey, { force = false, signal } = {}) {
+    const scopeId=weatherDiagnosticScope(locationKey);
+    const finish=beginOperation({moduleId:'weather',operation:'city-output',scopeId,stage:'acquisition'});
+    try{
+        const result=await fetchWeatherInternal(locationKey,{force,signal},finish,scopeId);
+        const usable=!!result?.current;
+        const stale=result?.isStale===true;
+        const producerTimestamp=result?.producerTimestamp??null;
+        finish({outcome:usable?(stale?'partial':'success'):'failed',usable,producerTimestamp,
+            delivery:stale?'retained':result?.sourceMode==='cache'?'cache':result?.sourceMode==='live'?'primary':'unknown',
+            reasonCodes:!usable?['DATA-01']:stale?['REC-06']:[]});
+        return result;
+    }catch(error){finish(exceptionReceipt(error,signal));throw error;}
+}
+async function fetchWeatherInternal(locationKey, { force = false, signal } = {},parent,scopeId) {
     signal?.throwIfAborted();
     const _t0 = Date.now();
     const key = String(locationKey || '').toLowerCase();
@@ -236,7 +265,7 @@ export async function fetchWeather(locationKey, { force = false, signal } = {}) 
     if (enabledModelNames.length === 0) enabledModelNames.push('ecmwf', 'gfs', 'icon');
 
     try {
-        const results = await Promise.allSettled(enabledModelNames.map(model => fetchSingleModel(model, lat, lon, signal)));
+        const results = await Promise.allSettled(enabledModelNames.map(model => fetchSingleModel(model, lat, lon, signal,parent,scopeId)));
         signal?.throwIfAborted();
         const modelData = {};
         enabledModelNames.forEach((modelName, index) => {
@@ -244,9 +273,15 @@ export async function fetchWeather(locationKey, { force = false, signal } = {}) 
         });
 
         const successfulModels = getSuccessfulModels(modelData);
+        const coverage=successfulModels.length===enabledModelNames.length?'full':successfulModels.length?'partial':'none';
+        const cover=beginOperation({moduleId:'weather',operation:'model-coverage',scopeId,stage:'normalization',traceId:parent.traceId,runId:parent.runId,parentSpanId:parent.spanId});
+        cover({outcome:coverage==='full'?'success':coverage==='partial'?'partial':'failed',usable:successfulModels.length>0,coverage,reasonCodes:coverage==='full'?[]:coverage==='none'?['FEED-02']:['DATA-06'],metrics:{expectedCount:enabledModelNames.length,successfulCount:successfulModels.length,failedCount:enabledModelNames.length-successfulModels.length}});
         if (successfulModels.length === 0) throw new Error('All weather models failed to fetch data');
 
-        const processed = processMultiModelData(modelData, key);
+        const process=beginOperation({moduleId:'weather',operation:'forecast-consensus',scopeId,stage:'normalization',traceId:parent.traceId,runId:parent.runId,parentSpanId:parent.spanId});
+        let processed;
+        try{processed=processMultiModelData(modelData,key);process({outcome:'success',usable:!!processed?.current});}
+        catch(error){process({outcome:'failed',usable:false,reasonCodes:['PROC-01']});throw error;}
         writeCachedWeather(key, processed);
         logStore.success('weather', `${key}: ${successfulModels.length}/${enabledModelNames.length} models OK`, { durationMs: Date.now() - _t0 });
         return processed;

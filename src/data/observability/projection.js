@@ -11,8 +11,8 @@ export function applyReceipt(states,receipt){
   const key=operationKey(receipt);
   if(!states.has(key)&&states.size>=MAX_OPERATIONS)return;
   const old=states.get(key);
-  const diagnosticOnly=['provider-transport','civic-source-check','weather-model','civic-producer-processing'].includes(receipt.operation);
-  const policy=diagnosticOnly?{importance:'optional',staleAfterMs:null,expiredAfterMs:null}:{};
+  const diagnosticOnly=['provider-transport','civic-source-check','weather-model','civic-producer-processing','forecast-consensus','model-coverage'].includes(receipt.operation);
+  const policy=diagnosticOnly?{importance:'optional',staleAfterMs:null,expiredAfterMs:null,graceMs:receipt.operation==='civic-source-check'?30*60000:0}:{};
   const state=reduceLifecycle(old?.state,receipt,policy);
   states.set(key,{key,moduleId:receipt.moduleId,operation:receipt.operation,scopeId:receipt.scopeId,providerId:receipt.providerId,diagnosticOnly,policy,state});
 }
@@ -26,6 +26,12 @@ export function getProjection(states,now=Date.now()){
     const old=modules[item.moduleId];
     if(!old||rank[item.severity]>rank[old.severity])modules[item.moduleId]={...item,activity:!!(old?.activity||item.activity)};
     else if(item.activity&&!old.activity)modules[item.moduleId]={...old,activity:true};
+  }
+  // Provider failures can degrade a usable aggregate, not make it critical.
+  for(const item of operations){
+    if(item.operation!=='model-coverage'&&item.operation!=='civic-source-check')continue;
+    const base=modules[item.moduleId];
+    if(base&&['critical','major','degraded'].includes(item.severity)&&rank[base.severity]<rank.degraded)modules[item.moduleId]={...base,severity:'degraded',condition:item.condition};
   }
   const pages=Object.fromEntries(Object.keys(PAGE_DEPENDENCIES).map(page=>[page,resolvePageHealth(page,modules)]));
   return {evaluatedAt:now,modules,pages,operations};

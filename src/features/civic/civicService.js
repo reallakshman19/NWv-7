@@ -70,7 +70,7 @@ export function createCivicLoader({fetcher=globalThis.fetch,storage=()=>globalTh
     publishCivicObservation(candidate,clock());
     return {snapshot:candidate,error:null,fromCache:false};
    }
-   finishDelivery({outcome:'failed',usable:old?null:false,delivery:old?'retained':'unknown',producerTimestamp:old?.fetchedAt,reasonCodes:['FEED-02']});
+   finishDelivery({outcome:'failed',usable:old?true:false,delivery:old?'retained':'unknown',producerTimestamp:old?.fetchedAt,reasonCodes:['FEED-02']});
    if(old)publishCivicObservation(old,clock(),true);
    return {snapshot:old,error,fromCache:!!old};
   })();

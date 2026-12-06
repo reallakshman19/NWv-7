@@ -17,7 +17,7 @@ export function civicSourceReceipts(snapshot,now=Date.now()){
   const success=source.state==='available'||source.state==='empty';
   const spanId='check-'+snapshot.cityId+'-'+providerId+'-'+source.checkedAt;
   rows.push({moduleId:'civic',operation:'civic-source-check',stage:'acquisition',scopeId:snapshot.cityId,providerId,
-    traceId:snapshot.runReceipt?.runId||'civic-'+snapshot.cityId+'-'+snapshot.fetchedAt,runId:snapshot.runReceipt?.runId||'civic-'+snapshot.cityId+'-'+snapshot.fetchedAt,spanId:safeId(spanId,'source-check'),
+    traceId:'civic-'+snapshot.cityId+'-'+source.checkedAt,runId:'civic-'+snapshot.cityId+'-'+source.checkedAt,spanId:safeId(spanId,'source-check'),
     sourceObservedAt:source.checkedAt,nextExpectedAt:source.nextExpectedAt??null,reportedFailures:source.failures,
     outcome:success?(source.state==='empty'?'empty':'success'):'failed',usable:success,
     reasonCodes:success?(source.state==='empty'?['DATA-14']:[]):['FEED-12'],metrics:{outputCount:source.documents}});
@@ -37,7 +37,7 @@ export function civicCoverageReceipt(snapshot,now=Date.now(),retained=false){
   sourceObservedAt:snapshot.fetchedAt,producerTimestamp:snapshot.fetchedAt,usable,coverage,outcome,delivery:retained?'retained':'primary',
   reasonCodes:coverage==='none'?['FEED-02']:coverage==='partial'?['DATA-06']:coverage==='unknown'?['DATA-13']:[],metrics:{expectedCount:sources.length,checkedCount:current.length,successfulCount:good,failedCount:failed,visibleCount:snapshot.items?.length}};
 }
-const latest=new Map();
+const latest=new Map(),latestSource=new Map();
 export function publishCivicObservation(snapshot,now,retained=false){
  try{
   if(!snapshot||!safeId(snapshot.cityId,null))return;
@@ -47,7 +47,12 @@ export function publishCivicObservation(snapshot,now,retained=false){
   latest.set(key,snapshot.fetchedAt);
   const aggregate=civicCoverageReceipt(snapshot,now,retained);
   recordOperation(aggregate);
-  for(const row of civicSourceReceipts(snapshot,now))recordOperation(row);
+  for(const row of civicSourceReceipts(snapshot,now)){
+   const sourceKey=key+'|'+row.providerId;
+   if(latestSource.get(sourceKey)>=row.sourceObservedAt)continue;
+   if(latestSource.size>=512&&!latestSource.has(sourceKey))continue;
+   latestSource.set(sourceKey,row.sourceObservedAt);recordOperation(row);
+  }
   const receipt=snapshot.runReceipt;
   if(receipt&&!receipt.offline){
    const metrics={};for(const k of receiptFields)if(k in receipt&&k!=='acquisitionMs'&&k!=='processingMs')metrics[k]=receipt[k];
