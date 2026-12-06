@@ -26,6 +26,7 @@ export default function HealthInspector({page='data-health',embedded=false}){
  const authority=JSON.parse(useSyncExternalStore(subscribeAuthority,authoritySnapshot,()=> 'null'));
  const worker=useSyncExternalStore(subscribeDispatchStatus,getDispatchSnapshot,getDispatchSnapshot);
  const [tab,setTab]=useState('current'),[scope,setScope]=useState('page'),[filters,setFilters]=useState(emptyFilters),[result,setResult]=useState(null),[selected,setSelected]=useState(null),[aggregates,setAggregates]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[archiveReport,setArchiveReport]=useState(null),[captureScope,setCaptureScope]=useState(''),[progress,setProgress]=useState(null);
+ const [recovered,setRecovered]=useState(null);
  const [retention,setRetention]=useState(null),[retentionBytes,setRetentionBytes]=useState(null);
  const abort=useRef(null),active=useRef(false),serial=useRef(false);
  useEffect(()=>{active.current=true;refreshHealthProjection();return()=>{active.current=false;abort.current?.abort();};},[]);
@@ -54,7 +55,7 @@ export default function HealthInspector({page='data-health',embedded=false}){
   const a=document.createElement('a');a.href=url;a.download='nw7-diagnostic-journal-'+new Date().toISOString().slice(0,10)+'.jsonl';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   setArchiveReport(report.summary);setMessage('Retained journal exported. Buffered observations may not be included.');
  });}
- function verifyFile(file){if(!file)return;void run(async signal=>{const report=await verifyDiagnosticArchive(file,{signal,onProgress:p=>active.current&&setProgress(p)});if(active.current){setArchiveReport(report);setMessage('Archive checked without changing the live journal.');}});}
+ function verifyFile(file,restore=false){if(!file)return;void run(async signal=>{const report=await verifyDiagnosticArchive(file,{signal,restore,onProgress:p=>active.current&&setProgress(p)});if(active.current){setArchiveReport(report);setMessage(restore?'Recovered archive saved separately from live health.':'Archive checked without changing the live journal.');}});}
  return <div className="obs-inspector">
  <div className="obs-toolbar" role="group" aria-label="Diagnostic view">
  {['current','history','trends','archive','capture'].map(id=><button key={id} type="button" aria-pressed={tab===id} disabled={busy} onClick={()=>{setTab(id);setMessage('');}}>{id[0].toUpperCase()+id.slice(1)}</button>)}
@@ -92,6 +93,9 @@ export default function HealthInspector({page='data-health',embedded=false}){
  {tab==='archive'&&<section><h3>Local JSONL archive</h3><p>Export retained records and verify a local file. Verification is read-only; it does not restore or overwrite live history. A hash chain is not independent authentication.</p>
  <button type="button" disabled={busy} onClick={exportArchive}>Export retained journal</button>
  <label>Verify archive<input type="file" accept=".jsonl,.ndjson,application/x-ndjson" disabled={busy} onChange={e=>{verifyFile(e.target.files?.[0]);e.target.value='';}}/></label>
+ <label>Restore historical copy (replaces previous recovered copy, max 20 MiB)<input type="file" accept=".jsonl,.ndjson,application/x-ndjson" disabled={busy} onChange={e=>{verifyFile(e.target.files?.[0],true);e.target.value='';}}/></label>
+ <button type="button" disabled={busy} onClick={()=>run(async()=>{const value=await requestDiagnosticHistory('recovered-history',{limit:8});if(active.current)setRecovered(value);})}>Browse recovered history</button>
+ {recovered&&<><p>{recovered.archive?'Recovered segments: '+recovered.archive.restored+' · omitted: '+recovered.archive.omitted:'No recovered archive'}</p>{recovered.rows.map(row=><details key={row.ordinal}><summary>{fmt(row.segment.createdAt)} · {row.segment.id} · {row.integrity}</summary><pre>{json(row.segment)}</pre></details>)}{recovered.next&&<button type="button" disabled={busy} onClick={()=>run(async()=>{const value=await requestDiagnosticHistory('recovered-history',{after:recovered.next,limit:8});if(active.current)setRecovered(value);})}>Next recovered page</button>}</>}
  {progress&&<p role="status">{progress.bytes!=null?Math.round(progress.bytes/1024)+' KiB exported':progress.lines+' lines reviewed'}</p>}
  {archiveReport&&<pre>{json(archiveReport)}</pre>}
  <p className="obs-muted">Retention defaults: seven-day segments; 90-day aggregate/checkpoint history; journal payload target 50 MiB, hard limit 100 MiB. These are not total browser quota guarantees.</p>
@@ -102,7 +106,7 @@ export default function HealthInspector({page='data-health',embedded=false}){
  <h3>Local journal retention</h3>
  <button type="button" disabled={busy} onClick={()=>run(async()=>{const value=await requestDiagnosticHistory('retention-get');if(active.current){setRetention(value.policy);setRetentionBytes(value.payloadBytes);}})}>Read current policy</button>
  {retention&&<><label>Retain segments (1–30 days)<input type="number" min="1" max="30" value={retention.days} onChange={e=>setRetention(p=>({...p,days:e.target.value}))}/></label><label>Target payload (5–100 MiB)<input type="number" min="5" max="100" value={retention.targetMiB} onChange={e=>setRetention(p=>({...p,targetMiB:e.target.value}))}/></label><label>Hard payload limit (10–100 MiB)<input type="number" min="10" max="100" value={retention.hardMiB} onChange={e=>setRetention(p=>({...p,hardMiB:e.target.value}))}/></label><p>Current retained payload: {(retentionBytes/1048576).toFixed(2)} MiB. Lowering retention can remove old records during idle maintenance; export history first if needed. Application operations are unaffected.</p><button type="button" disabled={busy} onClick={()=>run(async()=>{const value=await requestDiagnosticHistory('retention-set',retention);if(active.current){setRetention(value.policy);setRetentionBytes(value.payloadBytes);setMessage('Retention policy saved. Cleanup runs in bounded idle batches.');}})}>Save retention policy</button></>}
- <p className="obs-muted">No Cloudflare diagnostic storage. No additional provider calls. Live-journal restoration is not yet exposed. Aggregate and checkpoint age remains 90 days.</p>
+ <p className="obs-muted">No Cloudflare diagnostic storage. No additional provider calls. Restored archives remain isolated from live health. Aggregate and checkpoint age remains 90 days.</p>
  </section>}
  </div>;
 }

@@ -18,13 +18,13 @@ export async function exportDiagnosticArchive({write,signal,onProgress=()=>{},ma
 }
 // Read a local archive incrementally; imported records are never executed,
 // merged into live data, or trusted as current health.
-export async function verifyDiagnosticArchive(file,{signal,onProgress=()=>{}}={}){
+export async function verifyDiagnosticArchive(file,{signal,onProgress=()=>{},restore=false}={}){
  if(!file?.stream)throw Error('INVALID_ARCHIVE');
  const reader=file.stream().pipeThrough(new TextDecoderStream()).getReader();
  let carry='',batch=[],lines=0,started=false;
  const flush=async()=>{if(batch.length){await requestDiagnosticHistory('verify-chunk',{lines:batch});lines+=batch.length;batch=[];onProgress({lines});}};
  try{
-  await requestDiagnosticHistory('verify-start');started=true;
+  await requestDiagnosticHistory('verify-start',{restore});started=true;
   while(true){
    signal?.throwIfAborted();const {done,value}=await reader.read();if(done)break;
    carry+=value;let offset=0,index;

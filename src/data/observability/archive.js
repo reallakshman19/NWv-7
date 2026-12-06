@@ -72,7 +72,7 @@ export function encodeArchiveLines(records){return records.map(r=>JSON.stringify
 // Read-only archive review, not destructive restoration. The caller supplies
 // chunks of complete lines. Verify segment bytes and links, never trust the
 // exporter-supplied verification flags or execute content.
-export function createArchiveVerifier(){
+export function createArchiveVerifier({onSegment=null}={}){
  let manifest=null,headIndex=0,ordinal=1,previous=null,finished=false;
  const counts={verified:0,pruned:0,missing:0,invalid:0,unanchored:0};
  async function accept(record){
@@ -94,6 +94,7 @@ export function createArchiveVerifier(){
    const valid=validAnchor(s,head.sessionId,ordinal)&&s.id===head.sessionId+':'+ordinal&&await verifySegment(s,s.previousHash).catch(()=>false);
    if(!valid||previous!==undefined&&s.previousHash!==previous)counts.invalid++;
    else if(previous===undefined)counts.unanchored++;else counts.verified++;
+   if(valid&&onSegment&&Array.isArray(s.events)&&s.events.length<=101&&Number.isFinite(s.createdAt))await onSegment(s,previous===undefined?'unanchored':s.previousHash===previous?'linked':'broken-link');
    previous=valid?s.hash:undefined;
   }else if(record.type==='retention'){
    const a=record.anchor;

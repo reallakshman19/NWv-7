@@ -4,7 +4,7 @@ import {updateAggregates} from './historyAggregates.js';
 import {foldRetentionPrefix,retentionPrefixKey} from './retentionPrefix.js';
 // Worker-only persistent journal. Per-session sequence/hash chains avoid
 // cross-tab contention; the manifest and segment are atomically committed.
-const DB='NWv7_Observability',VERSION=2;
+const DB='NWv7_Observability',VERSION=3;
 import {readRetention,retentionOptions} from './retentionPolicy.js';
 const SEGMENT_LIMIT=101;
 export function canonical(value) {
@@ -40,6 +40,10 @@ export function openJournal(idb=globalThis.indexedDB) {
         index.createIndex('createdAt','createdAt');
         const aggregates=db.createObjectStore('aggregates',{keyPath:'id'});
         aggregates.createIndex('bucketAt','bucketAt');
+      }
+      if(event.oldVersion<3){
+        const restored=db.createObjectStore('recoveredSegments',{keyPath:['archiveId','ordinal']});
+        restored.createIndex('archiveId','archiveId');
       }
     };
     req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>db.close();resolve(db);};
