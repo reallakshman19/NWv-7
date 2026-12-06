@@ -74,6 +74,8 @@ def severity_hits(text):
 def source_origin(item):
     explicit = str(item.get('sourceOrigin') or item.get('wireService') or '').strip().lower()
     signals = item.get('storySignals') or {}
+    if not isinstance(signals, dict):
+        signals = {}
     author = str(item.get('author') or item.get('byline') or item.get('wireOrigin') or item.get('originalPublisher') or signals.get('wireOrigin') or '').strip().lower()
     if explicit in WIRE_NAMES or explicit in WIRE_NAMES.values():
         return WIRE_NAMES.get(explicit, explicit)
@@ -84,14 +86,14 @@ def source_origin(item):
         return WIRE_NAMES.get(credit.group(1).lower(), '')
     credit = WIRE_CREDIT.search(f"{item.get('title','')} {item.get('summary','')}")
     if credit:
-        return WIRE_NAMES[credit.group('wire').lower()]
+        return WIRE_NAMES.get(credit.group('wire').lower(), '')
     if re.search(POLICY['unattributedWire'], item.get('summary') or item.get('description') or '', re.I) or item.get('sourceDistributionType') == 'aggregator':
         return ''
     source = re.sub(r'[^a-z0-9]+', '_', str(item.get('sourceGroup') or item.get('source') or '').strip().lower()).strip('_')
     if re.match(r'^(?:google_news|googlenews)(?:_|$)', source):
         return ''
     family = POLICY['publisherAliases'].get(source, source)
-    return WIRE_NAMES.get(family, family) if not re.match(r'^(?:unknown(?:_.*)?|source|publisher|unattributed)
+    return WIRE_NAMES.get(family, family) if not re.match(r'^(?:unknown(?:_.*)?|source|publisher|unattributed)$', family) else ''
 
 
 def _distinct_sources(items):
