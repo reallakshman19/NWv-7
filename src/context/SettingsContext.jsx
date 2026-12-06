@@ -3,6 +3,8 @@ import React, { createContext, useContext, useState, useCallback, useEffect } fr
 import { getSettings, saveSettings, fetchSettingsFromApi, acceptRemoteSettings } from '../utils/storage';
 import { getRuntimeCapabilities } from "../runtime/runtimeCapabilities.js";
 import { STORAGE_WRITE_FAILURE_MESSAGE } from '../data/safeStorage.js';
+import {useHealthRoster} from '../components/observability/useHealthRoster.js';
+import {civicScopeIds} from '../data/observability/civicScope.js';
 
 const SettingsContext = createContext();
 
@@ -37,6 +39,7 @@ export function SettingsProvider({ children }) {
         settingsVersion: 0,
     }));
     const [settingsError, setSettingsError] = useState(null);
+    useHealthRoster('civic',civicScopeIds(settings?.upAhead?.locations));
 
     const updateSettings = useCallback((newSettings) => {
         if (!saveSettings(newSettings)) {

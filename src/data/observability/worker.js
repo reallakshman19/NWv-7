@@ -1,4 +1,4 @@
-import {openJournal,appendSegment,pruneJournal,readHistoryPage,readIncidentCheckpoint} from './journal.js';
+import {openJournal,appendSegment,pruneJournal,readHistoryPage,readIncidentCheckpointSnapshot} from './journal.js';
 import {applyReceipt,getProjection} from './projection.js';
 import {mergeHistoricalCheckpoint,historicalIncidents} from './continuity.js';
 import {enqueueJournal,planWorkerTask,WORKER_POLICY,isUrgent} from './workerScheduler.js';
@@ -14,15 +14,23 @@ const measurements=createWorkerMeasurements();
 let dbPromise=null,lastMaintenance=Date.now(),workload={mode:'startup'},timer=null,timerAt=0,running=false;
 const states=new Map(),queue=[];
 let historyState='pending',priorRows=[],recent=[],continuityOverflow=false,projectionOverflow=0;
-const projection=()=>({...getProjection(states),captureRevision:captureBoundary.revision,projectionOverflow,continuity:{state:historyState,overflow:continuityOverflow},historicalIncidents:historicalIncidents(priorRows)});
+let checkpointAt=null,checkpointReadAt=null,checkpointRefresh=null;
+const projection=()=>({...getProjection(states),captureRevision:captureBoundary.revision,projectionOverflow,continuity:{state:historyState,overflow:continuityOverflow,checkpointAt,checkpointReadAt},historicalIncidents:historicalIncidents(priorRows)});
 async function hydrateContinuity(db){
  if(historyState!=='pending')return;
  try{
-   priorRows=await readIncidentCheckpoint(db);
+   const value=await readIncidentCheckpointSnapshot(db);priorRows=value.rows;checkpointAt=value.updatedAt;checkpointReadAt=Date.now();
    const merged=mergeHistoricalCheckpoint(states,priorRows,recent,continuityOverflow);
    historyState=merged?'restored':'partial';
  }catch{historyState='unavailable';}
  finally{recent=[];publishProjection();}
+}
+// Explicit inspection or idle maintenance refreshes shared committed history.
+// Never feed a different tab's observations into this tab's live projection.
+async function refreshSharedCheckpoint(){
+ if(historyState==='pending'||checkpointRefresh)return checkpointRefresh;
+ checkpointRefresh=(async()=>{try{const value=await readIncidentCheckpointSnapshot(await database());priorRows=value.rows;checkpointAt=value.updatedAt;checkpointReadAt=Date.now();publishProjection();}catch{/* retain last known historical snapshot */}finally{checkpointRefresh=null;}})();
+ return checkpointRefresh;
 }
 const clock=()=>Date.now();
 const send=data=>self.postMessage(data);
@@ -63,7 +71,7 @@ async function pump(){
      if(globalThis.navigator?.locks?.request){
        await navigator.locks.request('nw-observability-maintenance',{ifAvailable:true},lock=>lock?prune():undefined);
      }else await prune();
-     lastMaintenance=clock();measurements.record('maintenance',measuredAt);
+     lastMaintenance=clock();if(workload.mode==='idle'&&!workload.hidden)await refreshSharedCheckpoint();measurements.record('maintenance',measuredAt);
    }else{
      const entries=queue.splice(0,currentTask.count),events=entries.map(e=>e.event),age=clock()-(entries[0]?.queuedAt??clock());
      for(const group of splitSessionRuns(events)){
@@ -109,7 +117,7 @@ self.onmessage=({data})=>{
    }
    return;
  }
- if(data?.type==='projection'){publishProjection(true);return;}
+ if(data?.type==='projection'){publishProjection(true);void refreshSharedCheckpoint();return;}
  if(data?.type==='history-request'){
    if(['metrics-start','metrics-read','metrics-stop'].includes(data.action)){
      const value=data.action==='metrics-start'?(measurements.start(),{started:true}):data.action==='metrics-stop'?measurements.stop():measurements.read();

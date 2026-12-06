@@ -17,12 +17,12 @@ export function normalizeSelection(raw={}){
  }
  return {filters,dependencies:(raw.dependencies==='civic-only'||Array.isArray(raw.dependencies)&&raw.dependencies.length===1&&raw.dependencies[0]==='civic')?['civic']:null};
 }
-export function scopedPageHealth(projection,page,selection,roster={}){
+function calculatePageHealth(projection,page,selection,roster){
  if(!selection&&!Object.keys(roster).length)return projection?.pages?.[page]||null;
  const modules=currentModules(projection,roster,selection?.filters?.following);
  for(const [moduleId,ids] of Object.entries(selection?.filters||{})){
   const rows=ids.map(id=>currentScopedOutput(projection,moduleId,id,roster)||unknown(moduleId,id));
-  if(!rows.length){modules[moduleId]=roster[moduleId]?.ids.length===0?inactive(moduleId):unknown(moduleId,null);continue;}
+  if(!rows.length){if(moduleId==='following'&&roster[moduleId]?.ids.length)continue;modules[moduleId]=roster[moduleId]?.ids.length===0?inactive(moduleId):unknown(moduleId,null);continue;}
   const top=rows.reduce((a,b)=>rank[b.severity]>rank[a.severity]?b:a);
   // Following remote lookup is optional: unsearched topics must not make
   // an otherwise working local/public matching desk unknown.
@@ -44,6 +44,7 @@ export function scopedPageHealth(projection,page,selection,roster={}){
 }
 export function matchesSelectedScope(row,selection){
  if(!selection||!Object.hasOwn(selection.filters,row.moduleId))return true;
+ if(row.moduleId==='following'&&row.operation!=='topic-lookup')return true;
  return selection.filters[row.moduleId].includes(row.scopeId);
 }
 export function createScopeSelectionStore(){
@@ -82,4 +83,17 @@ export function currentModules(projection,roster={},selectedTopics=null){
   modules[moduleId]={...top,activity:rows.some(row=>row.activity),scopeIssues:rows.filter(row=>['critical','major','degraded'].includes(row.severity))};
  }
  return modules;
+}
+
+// The navigation also receives high-frequency dispatch status updates. Reuse
+// derived state while the immutable projection, roster and selection agree.
+const emptyRoster=Object.freeze({});
+let cachedProjection,cachedRoster;const pageCache=new Map();
+export function scopedPageHealth(projection,page,selection,roster=emptyRoster){
+ if(cachedProjection!==projection||cachedRoster!==roster){cachedProjection=projection;cachedRoster=roster;pageCache.clear();}
+ const cached=pageCache.get(page);
+ if(cached&&cached.selection===selection)return cached.value;
+ const value=calculatePageHealth(projection,page,selection,roster);
+ if(pageCache.size>=32)pageCache.clear();
+ pageCache.set(page,{selection,value});return value;
 }

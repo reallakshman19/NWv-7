@@ -77,7 +77,7 @@ export default function HealthInspector({page='data-health',embedded=false}){
  <p className="obs-muted">Application health is based on observed modules; unvisited or uninstrumented functions may be unknown. Worker history is separate from operational health.</p>
  <p className="obs-muted">A separate warning marker on the navigation icon indicates diagnostic worker, storage or history loss, not a provider outage.</p>
  <p>Workload: {worker.workload||'not observed'} · Queued: {worker.queued||0} · Pending journal: {worker.workerPending||0} · Unpersisted: {worker.unpersisted||0} · Pending gap: {worker.dropped||0} · Total delivery loss: {worker.totalDropped||0} · Projection omissions: {projection?.projectionOverflow||0}</p>
- <p>Incident continuity: {projection?.continuity?.state||'not observed'}</p>
+ <p>Incident continuity: {projection?.continuity?.state||'not observed'} · Shared checkpoint read: {fmt(projection?.continuity?.checkpointReadAt)} · Last committed checkpoint: {fmt(projection?.continuity?.checkpointAt)}</p>
  <label>Operation scope<select value={scope} onChange={e=>setScope(e.target.value)}><option value="page">Current page</option><option value="all">All observed modules</option><option value="retired">Inactive / unselected roster history</option><option value="diagnostics">Diagnostics</option></select></label>
  <button type="button" onClick={refreshHealthProjection}>Re-evaluate local health</button>
  {operations.length?<OperationRows rows={operations} onTrace={onTrace} onIncident={onIncident}/>:<p>No operation receipts for this scope yet.</p>}

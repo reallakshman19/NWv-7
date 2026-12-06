@@ -22,7 +22,6 @@ import {useCivicNotices} from '../features/civic/useCivicNotices.js';
 import {civicViews} from '../features/civic/civicProjection.js';
 import {CivicPanel} from '../features/civic/CivicPanel.jsx';
 import {useHealthScope} from '../components/observability/useHealthScope.js';
-import {useHealthRoster} from '../components/observability/useHealthRoster.js';
 
 const {
   formatConciseDate,
@@ -479,7 +478,6 @@ function UpAheadPage() {
   const civicState=useCivicNotices({locations:upAheadSettings?.locations,enabled:view==='feed'||view==='alerts'});
   const civicView=civicViews(civicState.items,civicItems,combinedAlerts,upAheadSettings?.categories);
   const civicActive=view==='feed'||view==='alerts';
-  useHealthRoster('civic',civicState.scopeIds||[]);
   useHealthScope('up-ahead',{filters:{civic:civicState.scopeIds||[]},dependencies:view==='feed'?'civic-only':null});
 
   const shoppingEnabled=upAheadSettings?.categories?.shopping!==false;

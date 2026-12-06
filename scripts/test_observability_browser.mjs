@@ -61,5 +61,20 @@ try{
   checks.push(check(gap.rows.length>0,'explicit persisted loss declaration'));
   R.closeObservability();return {checks,restored:restored.recovery.restored,dbVersion:3,stress:{timing,samples,afterBurst}};
  });
- assert.equal(report.checks.length,13);await mkdir('artifacts/observability',{recursive:true});await writeFile('artifacts/observability/browser-recovery.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));await context.close();
+ assert.equal(report.checks.length,13);
+ // Two real tabs, separate workers, one browser-origin IndexedDB. Foreign
+ // persisted observations are searchable but cannot invent live tab health.
+ const second=await context.newPage();await second.goto(base+'/obs-browser-test');
+ const crossTab=await second.evaluate(async()=>{
+  const R=await import('/src/data/observability/runtime.js');const request=R.requestDiagnosticHistory;
+  const found=await request('search',{dimension:'trace',value:'fresh-trace'});
+  if(!found.rows.length)throw Error('Other tab committed receipt missing');
+  if(R.getHealthProjection()?.operations?.some(x=>x.moduleId==='sections'))throw Error('Foreign committed data treated as live health');
+  R.submitReceipt(R.makeReceipt({moduleId:'sections',operation:'dataset-load',traceId:'cross-tab-recovery',spanId:'cross-tab-recovery',outcome:'success',usable:true,producerTimestamp:Date.now(),coverage:'full'}));R.flushReceipts();
+  for(let i=0;i<90;i++){await new Promise(r=>setTimeout(r,500));const data=await request('search',{dimension:'trace',value:'cross-tab-recovery'});if(data.rows.length){R.closeObservability();return {sharedRead:true,foreignLiveIsolation:true,secondWriter:true};}}
+  throw Error('Second tab receipt not persisted');
+ });
+ const checkpoint=await page.evaluate(async()=>{const J=await import('/src/data/observability/journal.js');const db=await J.openJournal();try{return (await J.readIncidentCheckpoint(db)).find(x=>x.moduleId==='sections'&&x.operation==='dataset-load')?.state?.incident?.state;}finally{db.close();}});
+ assert.equal(checkpoint,'recovered','shared incident checkpoint reflects second writer');report.crossTab={...crossTab,checkpoint};report.checks.push('two real tab workers share persisted incident recovery without importing foreign live state');await second.close();
+ await mkdir('artifacts/observability',{recursive:true});await writeFile('artifacts/observability/browser-recovery.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));await context.close();
 }finally{await browser?.close();server.kill();}

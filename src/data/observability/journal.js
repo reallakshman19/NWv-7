@@ -164,4 +164,5 @@ export async function readHistoryPage(db,before=null,limit=20){
   });
 }
 
-export async function readIncidentCheckpoint(db){const value=await read(db,'meta','incident-checkpoint');return value?.schemaVersion===1&&Array.isArray(value.rows)?checkpointRows(value.rows,[]):[];}
+export async function readIncidentCheckpointSnapshot(db){const value=await read(db,'meta','incident-checkpoint');return {updatedAt:value?.updatedAt??null,rows:value?.schemaVersion===1&&Array.isArray(value.rows)?checkpointRows(value.rows,[]):[]};}
+export async function readIncidentCheckpoint(db){return (await readIncidentCheckpointSnapshot(db)).rows;}
