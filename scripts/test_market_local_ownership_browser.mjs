@@ -62,6 +62,40 @@ try{
  assert.ok((await Promise.all([fund(a,'125497'),fund(b,'120503')])).every(x=>x.ok));
  assert.deepEqual(await a.evaluate(()=>JSON.parse(localStorage.getItem(window.marketTest.F.SAVED_FUNDS_STORAGE_KEY)).sort()),['120503','125497']);
  checks.push('two real tab saved-fund additions reconcile');
+ const mark=(page,key,price)=>page.evaluate(({key,price})=>{
+  const {P}=window.marketTest;return P.portfolioStore.runOwnedMutation(()=>P.portfolioStore.setManualPriceMark('default',key,price,'2026-11-20'));
+ },{key,price});
+ assert.ok((await Promise.all([mark(a,'NSE:INFY',150),mark(b,'NSE:TCS',200)])).every(x=>x.ok));
+ ledger=await readLedger(a);
+ assert.equal(ledger.portfolios[0].manualPriceMarks['NSE:INFY'].price,150);
+ assert.equal(ledger.portfolios[0].manualPriceMarks['NSE:TCS'].price,200);
+ checks.push('independent price marks survive concurrent writes');
+ const deletion=await a.evaluate(original=>{
+  const {P}=window.marketTest;return P.portfolioStore.runOwnedMutation(()=>P.portfolioStore.deleteTransaction('default',original.id,original));
+ },original);
+ assert.equal(deletion.ok,false);
+ assert.equal((await readLedger(a)).portfolios[0].transactions.find(x=>x.id===original.id).quantity,4);
+ checks.push('stale delete cannot erase updated transaction');
+ const tx=(await readLedger(a)).portfolios[0].transactions.find(x=>x.id===original.id);
+ assert.equal((await a.evaluate(tx=>{
+  const {P}=window.marketTest;return P.portfolioStore.runOwnedMutation(()=>P.portfolioStore.deleteTransaction('default',tx.id,tx));
+ },tx)).ok,true);
+ assert.ok(!(await readLedger(a)).portfolios[0].transactions.some(x=>x.id===original.id));
+ const doImport=(page,id)=>page.evaluate(id=>{
+  const {P}=window.marketTest;return P.portfolioStore.runOwnedMutation(()=>P.portfolioStore.importJson(JSON.stringify({version:1,portfolio:{id,name:id,transactions:[],manualPriceMarks:{}}}),'NEW_PORTFOLIO'));
+ },id);
+ assert.ok((await Promise.all([doImport(a,'import-a'),doImport(b,'import-b')])).every(x=>x.ok));
+ assert.deepEqual((await readLedger(a)).portfolios.map(p=>p.id).sort(),['default','import-a','import-b']);
+ checks.push('concurrent independent portfolio imports survive');
+ await a.waitForFunction(()=>window.marketTest.W.defaultWatchlistStore.getState().keys.includes('NSE:TCS'));
+ await a.evaluate(()=>{const {W,R}=window.marketTest;return R.runMarketWrite(W.WATCHLIST_V2_KEY,()=>W.defaultWatchlistStore.removeKey('TCS'));});
+ await b.waitForFunction(()=>!window.marketTest.W.defaultWatchlistStore.getState().keys.includes('NSE:TCS'));
+ await b.evaluate(()=>{const {F}=window.marketTest;return F.fundStore.runOwnedSavedMutation(()=>F.fundStore.removeFund('120503'));});
+ await a.reload();await load(a);
+ assert.deepEqual(await a.evaluate(()=>window.marketTest.W.defaultWatchlistStore.getState().keys),['NSE:INFY']);
+ assert.deepEqual(await a.evaluate(()=>JSON.parse(localStorage.getItem(window.marketTest.F.SAVED_FUNDS_STORAGE_KEY))),['125497']);
+ assert.ok((await a.evaluate(()=>window.marketTest.P.portfolioStore.recoveryRecords())).length>0);
+ checks.push('removals converge and recovery remains available after reload');
  await mkdir('artifacts/observability',{recursive:true});
  await writeFile('artifacts/observability/market-local-ownership.json',JSON.stringify({checks,nativeWebLocks:true,tabs:2},null,2));
  console.log(JSON.stringify({checks},null,2));await context.close();

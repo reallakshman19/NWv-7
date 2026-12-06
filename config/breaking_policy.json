@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "maxAgeMs": 21600000,
   "velocityWindowMs": 5400000,
   "minSources": 2,
@@ -205,5 +205,7 @@
     "googlenews": "google_news",
     "indianexpress": "indian_express",
     "aljazeera": "al_jazeera"
-  }
+  },
+  "namedIncidentAction": "\\b(?:attack(?:s|ed)?|explosion|blast|crash|derailment|flood|earthquake|kill(?:s|ed|ing)?|assassinat\\w*|death|dead|dies|died)\\b",
+  "namedFatalMaxAgeMs": 21600000
 }

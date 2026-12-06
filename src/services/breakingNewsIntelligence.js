@@ -70,17 +70,28 @@ export function independentReportingOrigins(rows=[]){
 }
 const intersection=(a,b)=>[...a].filter(x=>b.has(x));
 const excluded=new Set(policy.anchorExclusions),generic=new Set(policy.genericEventTokens);
+const incident=regex(policy.namedIncidentAction);
+const nameSkeleton=name=>name.split(' ').map(word=>word.replace(/[aeiou]/g,'')).filter(word=>word.length>=2).join(' ');
+function sharesNamedFatalEvent(a,b,common){
+ const namesA=new Set([...a.names].map(nameSkeleton).filter(x=>x.includes(' ')));
+ const namesB=new Set([...b.names].map(nameSkeleton).filter(x=>x.includes(' ')));
+ return intersection(namesA,namesB).length>0&&common.filter(x=>!generic.has(x)).length>=3&&fatal.test(a.body)&&fatal.test(b.body);
+}
 function features(row){
   const body=text(row);
   return {row,stamp:publicationTime(row?.publishedAt),title:normalize(row?.title||row?.headline),tokens:new Set(words(row?.title||row?.headline).map(w=>policy.eventAliases[w]||w)),
     names:new Set((body.match(/\b[A-Z][a-z]{2,}\s+[A-Z][a-z]{2,}\b/g)||[]).map(lower).filter(x=>!excluded.has(x))),body};
 }
 function matches(a,b){
-  if(Math.abs(a.stamp-b.stamp)>policy.velocityWindowMs||newsIdentityConflict(a.row,b.row))return false;
+  const span=Math.abs(a.stamp-b.stamp);
+  if(span>policy.namedFatalMaxAgeMs||newsIdentityConflict(a.row,b.row))return false;
   for(const k of ['eventDate','eventStartAt','city'])if(a.row[k]&&b.row[k]&&a.row[k]!==b.row[k])return false;
   const common=intersection(a.tokens,b.tokens);
+  if(sharesNamedFatalEvent(a,b,common))return true;
+  if(span>policy.velocityWindowMs)return false;
   if(common.length>=policy.minSharedTokens&&common.length/Math.max(1,a.tokens.size+b.tokens.size-common.length)>=policy.minSimilarity)return true;
-  return intersection(a.names,b.names).length>0&&common.filter(x=>!generic.has(x)).length>=2&&fatal.test(a.body)&&fatal.test(b.body);
+  const names=intersection(a.names,b.names),specific=common.filter(x=>!generic.has(x)).length;
+  return names.length>0&&((specific>=2&&fatal.test(a.body)&&fatal.test(b.body))||(specific>=4&&incident.test(a.body)&&incident.test(b.body)));
 }
 export function sameBreakingEvent(a,b){return matches(features(a),features(b));}
 const empty=()=>({isBreaking:false,breakingScore:0,breakingReasons:[],sourceCount:0,allSources:[],multiplier:1});
@@ -89,7 +100,7 @@ export function evaluateBreakingRows(rows=[],now=Date.now()){
   const clusters=[],byRow=new Map(rows.map(row=>[row,empty()]));
   for(const feature of ordered){
     // Newest-first complete link; stop comparing inactive time windows.
-    const cluster=clusters.find(group=>group[0].stamp-feature.stamp<=policy.velocityWindowMs&&group.every(other=>matches(other,feature)));
+    const cluster=clusters.find(group=>group[0].stamp-feature.stamp<=policy.namedFatalMaxAgeMs&&group.every(other=>matches(other,feature)));
     if(cluster)cluster.push(feature);else clusters.push([feature]);
   }
   const items=[];
@@ -97,7 +108,7 @@ export function evaluateBreakingRows(rows=[],now=Date.now()){
     const rep=group[0],origins=independentReportingOrigins(group.map(x=>x.row));
     const reasons=[];let score=0;
     if(!retrospective.test(rep.body)&&!entertainment.test(rep.body)){
-      if(origins.length>=policy.minSources){reasons.push('multi_source_velocity');score+=Math.min(origins.length,5);}
+      if(origins.length>=policy.minSources&&rep.stamp-group.at(-1).stamp<=policy.velocityWindowMs){reasons.push('multi_source_velocity');score+=Math.min(origins.length,5);}
       const hits=breakingSeverityHits(rep.body);
       if(hits.length){reasons.push('severity_lexicon');score+=Math.min(hits.length,4)*1.5;}
     }

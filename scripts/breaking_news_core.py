@@ -138,15 +138,27 @@ def event_tokens(title):
 NAME_PAIR = re.compile(r"\b[A-Z][a-z]{2,}\s+[A-Z][a-z]{2,}\b")
 ANCHOR_EXCLUSIONS = set(POLICY['anchorExclusions'])
 FATAL_ACTION = re.compile(POLICY['fatalAction'], re.I)
+INCIDENT_ACTION = re.compile(POLICY['namedIncidentAction'], re.I)
 def name_anchors(item):
     text=f"{item.get('title','')} {item.get('summary','')}"
     return {name.lower() for name in NAME_PAIR.findall(text)} - ANCHOR_EXCLUSIONS
-def shared_named_event(a,b,left,right):
-    if not (name_anchors(a)&name_anchors(b)): return False
+def name_skeleton(name):
+    return ' '.join(part for word in name.split(' ') if len(part := re.sub('[aeiou]', '', word)) >= 2)
+
+
+def shared_named_event(a,b,left,right,span):
+    names_a, names_b = name_anchors(a), name_anchors(b)
     text_a=f"{a.get('title','')} {a.get('summary','')}"
     text_b=f"{b.get('title','')} {b.get('summary','')}"
     context=(left&right)-set(POLICY['genericEventTokens'])
-    return len(context)>=2 and bool(FATAL_ACTION.search(text_a) and FATAL_ACTION.search(text_b))
+    fatal = bool(FATAL_ACTION.search(text_a) and FATAL_ACTION.search(text_b))
+    skeletons_a = {value for name in names_a if ' ' in (value := name_skeleton(name))}
+    skeletons_b = {value for name in names_b if ' ' in (value := name_skeleton(name))}
+    if fatal and len(context)>=3 and skeletons_a & skeletons_b:
+        return True
+    if span > VELOCITY_WINDOW_MS or not names_a & names_b:
+        return False
+    return (len(context)>=2 and fatal) or (len(context)>=4 and bool(INCIDENT_ACTION.search(text_a) and INCIDENT_ACTION.search(text_b)))
 
 def same_event(a, b):
     # Existing canonical URL identity protects semantically distinct article endpoints.
@@ -164,12 +176,13 @@ def same_event(a, b):
     for key in ('eventDate', 'eventStartAt', 'city'):
         if a.get(key) and b.get(key) and a[key] != b[key]:
             return False
-    if abs((a.get('publishedAt') or 0) - (b.get('publishedAt') or 0)) > VELOCITY_WINDOW_MS:
+    span = abs((a.get('publishedAt') or 0) - (b.get('publishedAt') or 0))
+    if span > POLICY['namedFatalMaxAgeMs']:
         return False
     left, right = event_tokens(a.get('title', '')), event_tokens(b.get('title', ''))
     common = left & right
-    return (len(common) >= SHARED_TOKEN_THRESHOLD
-            and len(common) / max(1, len(left | right)) >= MIN_TITLE_SIMILARITY) or shared_named_event(a,b,left,right)
+    return (span <= VELOCITY_WINDOW_MS and len(common) >= SHARED_TOKEN_THRESHOLD
+            and len(common) / max(1, len(left | right)) >= MIN_TITLE_SIMILARITY) or shared_named_event(a,b,left,right,span)
 
 
 def cluster_stories(stories):

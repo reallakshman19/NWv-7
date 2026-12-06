@@ -4,6 +4,9 @@ import {evaluateBreakingRows} from '../src/services/breakingNewsIntelligence.js'
 const now=1796567272828;
 const row=(id,title,source,extra={})=>({id,title,source,sourceGroup:source,publishedAt:now-60000,publishedAtSource:'feed_published',...extra});
 const groups=[
+ {name:'named incident followup with transliteration and no renewed velocity credit',rows:[row('a','Regional mayor Nabil Sadiq killed in capital city crash','bbc',{publishedAt:now-2*3600000}),row('b','Regional mayor Nabeel Sadeeq killed in capital city crash','ndtv')],expected:1},
+ {name:'incident followup with shared specific context',rows:[row('a','Rescue workers report explosion at northern copper mine','bbc',{summary:'Emergency response led by North Valley Rescue.'}),row('b','Northern copper mine explosion rescue operations continue','ndtv',{summary:'North Valley Rescue confirms operations.'})],expected:1},
+ {name:'explicitly distinct occurrences stay separate',rows:[row('a','Regional mayor Nabil Sadiq killed in capital city crash','bbc',{city:'City A'}),row('b','Regional mayor Nabeel Sadeeq killed in capital city crash','ndtv',{city:'City B'})],expected:2},
  {name:'political commentary is not a breaking event',rows:[row('a','Clock ticking for opposition leader to form new government','bbc'),row('b','Clock ticking for opposition leader to form new government','ndtv')],expected:0},
  {name:'routine military monitoring',rows:[row('monitor','Military detects aircraft and vessels','the_hindu',{summary:'Coastal missile systems were deployed to monitor activities.'})],expected:0},
  {name:'routine local injury',rows:[row('police','Drug case accused injured in police encounter','ndtv')],expected:0},

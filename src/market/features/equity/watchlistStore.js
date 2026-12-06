@@ -198,6 +198,17 @@ export function createWatchlistStore({
 
   return {
     getState,
+    syncExternal(raw){
+      // Never discard local session-only edits or overwrite corrupt bytes.
+      if(!isPersistent||raw===persistedV2Raw||raw==null)return;
+      try{
+        const parsed=JSON.parse(raw),rows=Array.isArray(parsed)?parsed:parsed?.schemaVersion===2?parsed.keys:null;
+        if(!Array.isArray(rows)||rows.length>maxLimit||rows.some(k=>!fromCanonicalKey(k)))return;
+        const normalized=[...new Set(rows.map(k=>'NSE:'+fromCanonicalKey(k)))];
+        keys=normalized;baseKeys=[...keys];persistedV2Raw=raw;revision=Math.max(revision+1,Number(parsed.revision)||1);
+        invalidateCache();notify();
+      }catch{/* Preserve the last valid list. */}
+    },
     subscribe(callback) {
       subscribers.add(callback);
       return () => subscribers.delete(callback);
@@ -282,6 +293,9 @@ export function createWatchlistStore({
 
 // Default singleton store for intra-document synchronization across components
 export const defaultWatchlistStore = createWatchlistStore();
+if(typeof window!=='undefined')window.addEventListener('storage',event=>{
+  if(event.key===WATCHLIST_V2_KEY){try{defaultWatchlistStore.syncExternal(window.localStorage.getItem(WATCHLIST_V2_KEY));}catch{/* Session state remains usable. */}}
+});
 
 /**
  * React hook to bind any component to the watchlist store.

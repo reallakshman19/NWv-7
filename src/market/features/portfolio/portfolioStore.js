@@ -179,7 +179,8 @@ class PortfolioStore {
   }
 
   recoveryRecords(){
-    const stored=typeof window==='undefined'?[]:listMarketConflicts(window.localStorage,PORTFOLIO_STORAGE_KEY);
+    let stored=[];
+    try{if(typeof window!=='undefined')stored=listMarketConflicts(window.localStorage,PORTFOLIO_STORAGE_KEY);}catch{/* session recovery is still available */}
     return [...stored,...(this.pendingRecovery?[{key:'session',raw:JSON.stringify(this.pendingRecovery)}]:[])];
   }
 
@@ -245,8 +246,8 @@ class PortfolioStore {
     }
     const saved = this.saveToStorage(nextState,expectedRaw);
     if (!saved.ok) {
-      if(saved.error.includes('Another tab'))this.preserveConflict(nextState);
-      this.state = { ...this.state, storageWarning: saved.error };
+      const recovery=this.preserveConflict(nextState);
+      this.state = { ...this.state, storageWarning: saved.error+(recovery?' · Local recovery copy saved.':' · Proposed changes retained for this session.') };
       this.updateSnapshot();
       return saved;
     }
@@ -421,9 +422,11 @@ class PortfolioStore {
       : { ok: false, errors: ['Transaction or portfolio not found'] };
   }
 
-  deleteTransaction(portfolioId, txId) {
+  deleteTransaction(portfolioId, txId, expectedTransaction=undefined) {
     const targetId = portfolioId || this.state.activePortfolioId;
     let deleted = false;
+    const actual=(this.mutationBase||this.state).portfolios.find(p=>p.id===targetId)?.transactions.find(t=>t.id===txId);
+    if(expectedTransaction!==undefined&&!sameRecord(actual,expectedTransaction))return {ok:false,error:'Transaction changed in another tab; review before deleting.'};
 
     const saveResult = this.mutate(state => {
       const p = state.portfolios.find(item => item.id === targetId);
@@ -442,12 +445,19 @@ class PortfolioStore {
   }
 
   // Manual Price Mark Actions
-  setManualPriceMark(portfolioId, instrumentKey, price, asOfDate) {
+  setManualPriceMark(portfolioId, instrumentKey, price, asOfDate, expectedMark=undefined) {
     const validation = validateManualPriceMark(instrumentKey, price, asOfDate);
     if (!validation.ok) return { ok: false, error: validation.error };
 
     const targetId = portfolioId || this.state.activePortfolioId;
     let setMark = false;
+    const actual=(this.mutationBase||this.state).portfolios.find(p=>p.id===targetId)?.manualPriceMarks?.[instrumentKey]||null;
+    if(expectedMark!==undefined&&!sameRecord(actual,expectedMark)){
+      const base=this.mutationBase||this.state;
+      const proposal={...base,portfolios:base.portfolios.map(p=>p.id===targetId?{...p,manualPriceMarks:{...p.manualPriceMarks,[instrumentKey]:validation.sanitized}}:p)};
+      const recovered=this.preserveConflict(proposal),error='Price mark changed in another tab; proposed edit retained '+(recovered?'in local recovery.':'for this session.');
+      this.state={...this.state,storageWarning:error};this.updateSnapshot();return {ok:false,error};
+    }
 
     const saveResult = this.mutate(state => {
       const p = state.portfolios.find(item => item.id === targetId);
@@ -463,9 +473,11 @@ class PortfolioStore {
     return setMark ? { ok: true } : { ok: false, error: 'Portfolio not found' };
   }
 
-  deleteManualPriceMark(portfolioId, instrumentKey) {
+  deleteManualPriceMark(portfolioId, instrumentKey, expectedMark=undefined) {
     const targetId = portfolioId || this.state.activePortfolioId;
     let deleted = false;
+    const actual=(this.mutationBase||this.state).portfolios.find(p=>p.id===targetId)?.manualPriceMarks?.[instrumentKey]||null;
+    if(expectedMark!==undefined&&!sameRecord(actual,expectedMark))return {ok:false,error:'Price mark changed in another tab; review before deleting.'};
 
     const saveResult = this.mutate(state => {
       const p = state.portfolios.find(item => item.id === targetId);

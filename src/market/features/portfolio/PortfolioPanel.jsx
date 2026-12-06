@@ -51,6 +51,8 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
   const [editingTx, setEditingTx] = useState(() => initialKey ? { instrumentKey: initialKey } : null);
   const [isMarkModalOpen, setIsMarkModalOpen] = useState(false);
   const [activeMarkKey, setActiveMarkKey] = useState(null);
+  const [markAtOpen,setMarkAtOpen]=useState(null);
+  const [deleteAtOpen,setDeleteAtOpen]=useState(null);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isNewPortfolioOpen, setIsNewPortfolioOpen] = useState(false);
   const [newPortfolioName, setNewPortfolioName] = useState('');
@@ -114,15 +116,15 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
   };
 
   const handleDeleteTx = (txId) => {
-    finishMarketWrite(owned(()=>actions.deleteTransaction(activePortfolio.id, txId)),res=>{if(res.ok)setDeleteConfirmTxId(null);});
+    finishMarketWrite(owned(()=>actions.deleteTransaction(activePortfolio.id, txId, deleteAtOpen)),res=>{if(res.ok)setDeleteConfirmTxId(null);else setDemoNotice({ok:false,message:res.error||'Could not delete transaction.'});});
   };
 
   const handleSaveMark = (key, price, asOfDate) => {
-    return owned(()=>actions.setManualPriceMark(activePortfolio.id, key, price, asOfDate));
+    return owned(()=>actions.setManualPriceMark(activePortfolio.id, key, price, asOfDate,markAtOpen));
   };
 
   const handleDeleteMark = (key) => {
-    return owned(()=>actions.deleteManualPriceMark(activePortfolio.id, key));
+    return owned(()=>actions.deleteManualPriceMark(activePortfolio.id, key,markAtOpen));
   };
 
   const handleCreatePortfolio = (e) => {
@@ -752,6 +754,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
                               className="portfolio-btn portfolio-btn-secondary btn-xs"
                               onClick={() => {
                                 setActiveMarkKey(pos.instrumentKey);
+                                setMarkAtOpen(activePortfolio.manualPriceMarks?.[pos.instrumentKey]||null);
                                 setIsMarkModalOpen(true);
                               }}
                               title="Update manual price mark"
@@ -896,7 +899,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
                               <button
                                 type="button"
                                 className="portfolio-btn portfolio-btn-danger btn-xs"
-                                onClick={() => setDeleteConfirmTxId(tx.id)}
+                                onClick={() => {setDeleteAtOpen(tx);setDeleteConfirmTxId(tx.id);}}
                                 title="Delete transaction"
                               >
                                 Delete
@@ -934,7 +937,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
         onSave={handleSaveMark}
         onDelete={handleDeleteMark}
         instrumentKey={activeMarkKey}
-        currentMark={activeMarkKey ? activePortfolio.manualPriceMarks?.[activeMarkKey] : null}
+        currentMark={markAtOpen}
       />
 
       <PortfolioImportModal
