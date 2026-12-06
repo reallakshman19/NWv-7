@@ -149,19 +149,21 @@ class PortfolioStore {
         storageWarning: null
       };
     } catch (err) {
-      // Preserve corrupt record non-destructively
+      // Preserve corrupt record non-destructively where storage is accessible.
+      let preserved=false;
       try {
         const raw = window.localStorage.getItem(PORTFOLIO_STORAGE_KEY);
         if (raw) {
           const corruptBackupKey = `${PORTFOLIO_STORAGE_KEY}.corrupt.${Date.now()}`;
           window.localStorage.setItem(corruptBackupKey, raw);
+          preserved=window.localStorage.getItem(corruptBackupKey)===raw;
         }
       } catch {
         // Fall through
       }
 
       const fallback = createDefaultPortfolioState();
-      fallback.storageWarning = `Existing storage was unreadable and preserved safely. Error: ${err.message}`;
+      fallback.storageWarning = `Portfolio storage was unreadable. ${preserved?'A recovery copy was saved.':'Existing data was not overwritten; storage may be unavailable.'} Error: ${err.message}`;
       return fallback;
     }
   }
@@ -190,7 +192,7 @@ class PortfolioStore {
   }
 
   saveToStorage(stateToSave, expectedRaw=undefined) {
-    if (typeof window === 'undefined' || !window.localStorage) {
+    if (typeof window === 'undefined') {
       return { ok: false, error: 'Browser local storage is unavailable; portfolio changes were not saved' };
     }
     try {
