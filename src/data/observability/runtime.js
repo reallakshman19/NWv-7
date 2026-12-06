@@ -1,0 +1,32 @@
+import {newId,normalizeReceipt} from './contracts.js';
+import {createDispatch} from './dispatch.js';
+// Only canonical receipts use this path. Legacy diagnostic details are never
+// persisted automatically because they may contain arbitrary private values.
+const sessionId=newId('session');
+let seq=0,dispatch=null,mode='summary',lastStatus=null;
+const buildSha=import.meta.env?.VITE_BUILD_SHA||null;
+const moduleModes=new Map();
+export function setCaptureMode(value,moduleId=null){
+  const next=['off','summary','detailed','full'].includes(value)?value:'summary';
+  if(moduleId)moduleModes.set(moduleId,next);else mode=next;
+}
+export const captureMode = moduleId => mode==='off'?'off':moduleModes.get(moduleId)||mode;
+export function makeReceipt(raw) {
+  return normalizeReceipt(raw,{sessionId,sequence:++seq,eventId:sessionId+'-'+seq,observedAt:Date.now(),buildSha});
+}
+function getDispatch(){
+  if(dispatch)return dispatch;
+  if(typeof window==='undefined'||typeof Worker==='undefined'||!globalThis.indexedDB)return null;
+  dispatch=createDispatch({
+    createWorker:()=>new Worker(new URL('./worker.js',import.meta.url),{type:'module'}),
+    onStatus:s=>{lastStatus=s;},
+    gapFactory:({count})=>makeReceipt({moduleId:'diagnostics',operation:'journal-delivery',stage:'diagnostics',
+      outcome:'partial',reasonCodes:['OBS-04','OBS-05'],metrics:{droppedCount:count}}),
+  });
+  return dispatch;
+}
+export function submitReceipt(event) {
+  try{if(captureMode(event.moduleId)!=='off')getDispatch()?.submit(event);}catch{/* telemetry is disposable */}
+}
+export const getDispatchStatus=()=>lastStatus||dispatch?.status()||{queued:0,inFlight:0,dropped:0,workerAvailable:false,failures:0};
+export function flushReceipts(){try{dispatch?.flush();}catch{/* advisory */}}

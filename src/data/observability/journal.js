@@ -1,0 +1,101 @@
+// Worker-only persistent journal. Per-session sequence/hash chains avoid
+// cross-tab contention; the manifest and segment are atomically committed.
+const DB='NWv7_Observability',VERSION=1;
+const MAX_BYTES=50*1024*1024, HARD_BYTES=100*1024*1024;
+const RETENTION_MS=7*86400000, SEGMENT_LIMIT=101;
+export function canonical(value) {
+  if(value===null||typeof value!=='object')return JSON.stringify(value);
+  if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';
+  return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+canonical(value[k])).join(',')+'}';
+}
+export async function digest(value, cryptoImpl=globalThis.crypto) {
+  const bytes=new TextEncoder().encode(canonical(value));
+  const hashed=await cryptoImpl.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(hashed),x=>x.toString(16).padStart(2,'0')).join('');
+}
+const request = req => new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('IDB_REQUEST'));});
+const completed = tx => new Promise((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error||new Error('IDB_TRANSACTION'));tx.onabort=()=>reject(tx.error||new Error('IDB_ABORT'));});
+export function openJournal(idb=globalThis.indexedDB) {
+  if(!idb)return Promise.reject(new Error('IDB_UNAVAILABLE'));
+  return new Promise((resolve,reject)=>{
+    const req=idb.open(DB,VERSION);
+    req.onupgradeneeded=()=>{
+      const db=req.result;
+      const segments=db.createObjectStore('segments',{keyPath:'id'});
+      segments.createIndex('createdAt','createdAt');
+      segments.createIndex('session',['sessionId','ordinal'],{unique:true});
+      db.createObjectStore('heads',{keyPath:'sessionId'});
+      db.createObjectStore('retention',{keyPath:'id'}).createIndex('createdAt','createdAt');
+      db.createObjectStore('meta',{keyPath:'id'});
+      db.createObjectStore('incidents',{keyPath:'id'}).createIndex('updatedAt','updatedAt');
+    };
+    req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>db.close();resolve(db);};
+    req.onerror=()=>reject(req.error||new Error('IDB_OPEN'));
+    req.onblocked=()=>reject(new Error('IDB_BLOCKED'));
+  });
+}
+async function read(db,store,key){const tx=db.transaction(store,'readonly');return request(tx.objectStore(store).get(key));}
+export async function makeSegment(events,head=null,now=Date.now()) {
+  if(!events.length||events.length>SEGMENT_LIMIT)throw new Error('SEGMENT_SIZE');
+  const sessionId=events[0].sessionId;
+  if(events.some(e=>e.sessionId!==sessionId))throw new Error('MIXED_SESSIONS');
+  const ordinal=(head?.ordinal||0)+1;
+  // Sequence records submission order; a gap receipt may be created after
+  // pending records. Preserve actual arrival order and report ranges explicitly.
+  const seq=events.map(e=>e.sequence).filter(Number.isFinite);
+  const body={schemaVersion:1,id:sessionId+':'+ordinal,sessionId,ordinal,
+    previousHash:head?.hash||null,createdAt:now,firstSequence:Math.min(...seq),lastSequence:Math.max(...seq),events};
+  const hash=await digest(body);
+  return {...body,hash,bytes:new TextEncoder().encode(canonical({...body,hash})).length};
+}
+export async function verifySegment(segment, expectedPreviousHash) {
+  const {hash,bytes:_bytes,...body}=segment;
+  return body.previousHash===expectedPreviousHash&&await digest(body)===hash;
+}
+export async function appendSegment(db,events) {
+  const head=await read(db,'heads',events[0].sessionId);
+  const segment=await makeSegment(events,head);
+  // No await of non-IDB work after opening write transaction.
+  // Read current head within the transaction; abort rather than fork if a
+  // concurrent writer somehow reused the same session identifier.
+  const tx=db.transaction(['segments','heads','meta'],'readwrite'),done=completed(tx);
+  const heads=tx.objectStore('heads'),meta=tx.objectStore('meta');
+  const existing=heads.get(segment.sessionId);
+  existing.onsuccess=()=>{
+    if((existing.result?.hash||null)!==segment.previousHash){tx.abort();return;}
+    const size=meta.get('size');
+    size.onsuccess=()=>{
+      const total=(size.result?.bytes||0)+segment.bytes;
+      if(total>HARD_BYTES){tx.abort();return;}
+      tx.objectStore('segments').add(segment);
+      heads.put({sessionId:segment.sessionId,ordinal:segment.ordinal,hash:segment.hash,lastSequence:segment.lastSequence});
+      meta.put({id:'size',bytes:total});
+    };
+  };
+  await done;
+  return segment;
+}
+// Delete only complete oldest segments. Retain their boundary hashes and
+// explicitly report intended deletion. Limit each maintenance transaction.
+export async function pruneJournal(db,now=Date.now(),{targetBytes=MAX_BYTES,retentionMs=RETENTION_MS,maxSegments=20}={}) {
+  const tx=db.transaction(['segments','retention','meta'],'readwrite'),done=completed(tx);
+  const meta=tx.objectStore('meta'),segments=tx.objectStore('segments'),log=tx.objectStore('retention');
+  let count=0;
+  const size=meta.get('size');
+  size.onsuccess=()=>{
+    let bytes=size.result?.bytes||0;
+    const cursor=segments.index('createdAt').openCursor();
+    cursor.onsuccess=()=>{
+      const c=cursor.result;
+      if(!c||count>=maxSegments){meta.put({id:'size',bytes});return;}
+      const s=c.value;
+      if(s.createdAt>=now-retentionMs&&bytes<=targetBytes){meta.put({id:'size',bytes});return;}
+      log.put({id:s.id,sessionId:s.sessionId,ordinal:s.ordinal,createdAt:now,originalCreatedAt:s.createdAt,
+        hash:s.hash,previousHash:s.previousHash,firstSequence:s.firstSequence,lastSequence:s.lastSequence,
+        reason:s.createdAt<now-retentionMs?'retention':'budget'});
+      c.delete();bytes=Math.max(0,bytes-s.bytes);count++;c.continue();
+    };
+  };
+  await done;return count;
+}
+export async function journalUsage(db){return (await read(db,'meta','size'))?.bytes||0;}
