@@ -25,6 +25,7 @@ import {
 } from './storageManager.js';
 import { evaluateMarketQuality } from './honestMarketGrading.js';
 import { PRIVACY_DISCLOSURE } from './privacyGuard.js';
+import {publishMarketReceipt} from './marketObservability.js';
 
 class HealthStore {
   constructor() {
@@ -125,6 +126,7 @@ class HealthStore {
   recordReceipt(candidate) {
     const result = appendReceiptRecord(this.storage, candidate);
     if (result.ok && result.processedRecord) {
+      if(result.processedRecord.receipt)publishMarketReceipt(result.processedRecord.receipt);
       const sourceId = result.processedRecord.receipt?.sourceId || result.processedRecord.sourceId;
       const currentSources = { ...this.snapshot.sourceStates };
       if (currentSources[sourceId]) {

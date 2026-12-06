@@ -11,7 +11,7 @@ export function applyReceipt(states,receipt){
   const key=operationKey(receipt);
   if(!states.has(key)&&states.size>=MAX_OPERATIONS)return;
   const old=states.get(key);
-  const diagnosticOnly=['provider-transport','civic-source-check','weather-model','civic-producer-processing','forecast-consensus','model-coverage'].includes(receipt.operation);
+  const diagnosticOnly=['provider-transport','civic-source-check','weather-model','civic-producer-processing','forecast-consensus','model-coverage','rss-feed','rss-live-coverage','section-ranking','market-source-receipt','publisher-output'].includes(receipt.operation);
   const policy=diagnosticOnly?{importance:'optional',staleAfterMs:null,expiredAfterMs:null,graceMs:receipt.operation==='civic-source-check'?30*60000:0}:{};
   const state=reduceLifecycle(old?.state,receipt,policy);
   states.set(key,{key,moduleId:receipt.moduleId,operation:receipt.operation,scopeId:receipt.scopeId,providerId:receipt.providerId,diagnosticOnly,policy,state});
@@ -29,7 +29,7 @@ export function getProjection(states,now=Date.now()){
   }
   // Provider failures can degrade a usable aggregate, not make it critical.
   for(const item of operations){
-    if(item.operation!=='model-coverage'&&item.operation!=='civic-source-check')continue;
+    if(!['model-coverage','civic-source-check','publisher-output'].includes(item.operation))continue;
     const base=modules[item.moduleId];
     if(base&&['critical','major','degraded'].includes(item.severity)&&rank[base.severity]<rank.degraded)modules[item.moduleId]={...base,severity:'degraded',condition:item.condition};
   }

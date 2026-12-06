@@ -1,5 +1,7 @@
 import { loadSectionsSnapshot } from '../adapters/sectionsSnapshotFetcher.js';
 import { isLocalAppPreview, readPublishedSnapshot } from '../utils/publishedSnapshotFetch.js';
+import {beginOperation} from '../data/diagnosticsStore.js';
+import {beginProviderAttempt,httpReceipt,exceptionReceipt} from '../data/observability/providerReceipt.js';
 
 export const NEWSPAPER_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 export const PAPER_SOURCES = Object.freeze({
@@ -143,14 +145,17 @@ export async function fetchCurrentNewspaperPublication({ fetchImpl = fetch, now 
   for (const [index,url] of newspaperPublicationUrls().entries()) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
+    const finish=beginProviderAttempt({moduleId:'newspaper',providerId:'publication-'+index});
     try {
       const response = await fetchImpl(url, { cache: 'no-store', redirect: 'error', signal: controller.signal });
+      if(!response.ok)finish(httpReceipt(response.status));
       const edition = { ...normalizeNewspaperEdition(await readPublishedSnapshot(response), now), publicationUrl:url };
+      finish({outcome:'success',usable:true,producerTimestamp:edition.lastUpdated,metrics:{httpStatus:response.status}});
       if (!coverMissing) return edition;
       accepted = fillMissingPublishers(accepted, edition, index ? 'alternate-publisher' : null);
       if (missingPaperSources(accepted).length === 0) return accepted;
       onPartial?.(accepted);
-    } catch (error) { lastError = error; } finally { clearTimeout(timer); }
+    } catch (error) { finish(controller.signal.aborted?{outcome:'failed',usable:false,reasonCodes:['FEED-10']}:exceptionReceipt(error));lastError = error; } finally { clearTimeout(timer); }
   }
   if (accepted) return accepted;
   throw lastError || new Error('No verified newspaper publication.');
@@ -201,6 +206,7 @@ export async function loadCurrentNewspaper({
   onPartial,
   now = Date.now(),
 } = {}) {
+  const finish=beginOperation({moduleId:'newspaper',operation:'edition-output',stage:'acquisition'});
   let edition = null;
   try { edition = await fetchPublication({ onPartial }); } catch { /* Try the existing Sections path below. */ }
   if (missingPaperSources(edition).length) {
@@ -210,6 +216,15 @@ export async function loadCurrentNewspaper({
   if (missingPaperSources(edition).length && previous) {
     edition = fillMissingPublishers(edition,retainedNewspaper(previous,now),'retained');
   }
+  const rows=Object.keys(PAPER_SOURCES).map(id=>({id,status:edition?.sourceStatus?.[id]}));
+  for(const {id,status} of rows){
+    const publisher=beginOperation({moduleId:'newspaper',operation:'publisher-output',scopeId:id,stage:'render',traceId:finish.traceId,runId:finish.runId,parentSpanId:finish.spanId});
+    const usable=!!status?.count,retained=status?.route==='retained',fallback=['sections','alternate-publisher'].includes(status?.route);
+    publisher({outcome:usable?(retained||fallback?'partial':'success'):'failed',usable,producerTimestamp:status?.latestPublishedAt,delivery:retained?'retained':fallback?'fallback':usable?'primary':'unknown',reasonCodes:usable?(retained?['REC-06']:fallback?['REC-07']:[]):['DATA-01'],metrics:{outputCount:status?.count||0}});
+  }
+  const available=rows.filter(x=>x.status?.count).length;
+  const degraded=rows.some(x=>['retained','sections','alternate-publisher'].includes(x.status?.route));
+  finish({outcome:available===0?'failed':available<rows.length||degraded?'partial':'success',usable:available>0,coverage:available===rows.length?'full':available?'partial':'none',producerTimestamp:edition?.lastUpdated,reasonCodes:available===0?['DATA-01']:available<rows.length?['DATA-06']:degraded?['REC-05']:[],metrics:{expectedCount:rows.length,successfulCount:available,failedCount:rows.length-available}});
   if (!edition) throw new Error('No verified recent headlines from the configured publishers.');
   return edition;
 }
