@@ -1,12 +1,12 @@
 /**
- * NWv7 Market Desk R2.1 - WP-05 Mutual Funds Store & Persistence
+ * NewsnWeather Market Desk R2.1 - WP-05 Mutual Funds Store & Persistence
  * Manages saved funds watchlist, scheme historical series cache,
  * concurrency queue (max 3), and bounded local retention of successful MFapi NAVs.
  *
  * Conforms to storage keys:
- * - Legacy: nw7.market-saved-funds.v1 (Array of strings, max 12)
- * - R2.1: nw7.market-fund-history.v1 (Schema v1, max 12 schemes, max 4000 obs)
- * - Latest NAV: nw7.market-fund-nav.v1 (Schema v1, max 12 schemes, up to seven days)
+ * - Legacy: newsapp.market-saved-funds.v1 (Array of strings, max 12)
+ * - R2.1: newsapp.market-fund-history.v1 (Schema v1, max 12 schemes, max 4000 obs)
+ * - Latest NAV: newsapp.market-fund-nav.v1 (Schema v1, max 12 schemes, up to seven days)
  */
 
 import { useSyncExternalStore } from 'react';
@@ -17,10 +17,10 @@ import { isSourceClock, validateSourceReceipt } from '../../contracts/sourceRece
 import { recordMarketSourceReceipt, recordMarketSourceFailure } from '../health/marketSourceRecorder.js';
 import { fundNavDateWindow, normalizeDateToIso, sanitizeAndSortNavHistory } from './fundMath.js';
 
-export const SAVED_FUNDS_STORAGE_KEY = MARKET_LEGACY_STORAGE_KEYS.funds; // 'nw7.market-saved-funds.v1'
-export const FUND_HISTORY_STORAGE_KEY = MARKET_R21_STORAGE_KEYS.selectedFundHistory; // 'nw7.market-fund-history.v1'
+export const SAVED_FUNDS_STORAGE_KEY = MARKET_LEGACY_STORAGE_KEYS.funds; // 'newsapp.market-saved-funds.v1'
+export const FUND_HISTORY_STORAGE_KEY = MARKET_R21_STORAGE_KEYS.selectedFundHistory; // 'newsapp.market-fund-history.v1'
 
-export const FUND_NAV_STORAGE_KEY = 'nw7.market-fund-nav.v1'; // Data Health's NAV cache target
+export const FUND_NAV_STORAGE_KEY = 'newsapp.market-fund-nav.v1'; // Data Health's NAV cache target
 export const MAX_CONCURRENT_REQUESTS = 3;
 export const MAX_HISTORY_SCHEMES = 12;
 export const MAX_OBSERVATIONS_PER_SCHEME = 4000;
@@ -126,7 +126,7 @@ class FundStore {
     this.cacheChannel = null;
     try {
       if (typeof window !== 'undefined' && typeof window.BroadcastChannel === 'function') {
-        const channel = new window.BroadcastChannel('nw7.market-fund-cache');
+        const channel = new window.BroadcastChannel('newsapp.market-fund-cache');
         channel.addEventListener('message', this.handleRemoteCacheCleared);
         this.cacheChannel = channel;
       }
@@ -158,7 +158,7 @@ class FundStore {
 
     if (typeof window !== 'undefined') {
       window.addEventListener('storage', this.handleStorageEvent);
-      window.addEventListener('nw7:cache-cleared', this.handleCacheCleared);
+      window.addEventListener('newsapp:cache-cleared', this.handleCacheCleared);
     }
   }
 
@@ -733,7 +733,7 @@ class FundStore {
   // CSV Export with formula injection sanitization
   exportCsv() {
     const lines = [
-      '# NWv7 Mutual Funds Export - Scheme watchlist and cached metrics',
+      '# NewsnWeather Mutual Funds Export - Scheme watchlist and cached metrics',
       'SchemeCode,SchemeName,Category,Plan,Option,LatestNAV,NAVDate,CheckedAt'
     ];
 

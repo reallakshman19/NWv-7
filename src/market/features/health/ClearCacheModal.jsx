@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-09 Granular Cache Management & Invalidation
+ * NewsnWeather Market Desk R2.1 - WP-09 Granular Cache Management & Invalidation
  *
  * Implements safe, epoch-guarded cache purging with live store invalidation.
  * Strictly protects user portfolio transactions, holdings, and watchlists.

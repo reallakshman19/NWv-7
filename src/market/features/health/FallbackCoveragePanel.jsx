@@ -92,7 +92,7 @@ const SERIES = [
     primary: 'Plenitude IPO & Results (/embed/ipo & /results)',
     fallbacks: [],
     upstream: 'Plenitude Connect + confirmed static schedules',
-    recovery: 'NWv7 Verified Event Schedule · NSE IPO, BSE IPO Book & SEBI DRHP Archive links.',
+    recovery: 'NewsnWeather Verified Event Schedule · NSE IPO, BSE IPO Book & SEBI DRHP Archive links.',
   },
   {
     name: 'Economy news',

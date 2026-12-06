@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-09 Source Health & Rights Card
+ * NewsnWeather Market Desk R2.1 - WP-09 Source Health & Rights Card
  *
  * Displays live passive audit of the registered sources in sourceRegistry.js.
  * Strictly separates legal rights from reachability (UNKNOWN) and request state.

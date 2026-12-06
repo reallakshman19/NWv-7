@@ -1,5 +1,5 @@
 /**
- * NWv7 Market Desk R2.1 - WP-05 Mutual Funds Mathematics
+ * NewsnWeather Market Desk R2.1 - WP-05 Mutual Funds Mathematics
  * Pure financial calculations:
  * - Deterministic trailing returns with 7-day lookback window selection
  * - Annualized CAGR using the standard 365.25-day convention
