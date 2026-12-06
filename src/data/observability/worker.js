@@ -1,29 +1,82 @@
 /* global self */
 import {openJournal,appendSegment,pruneJournal,readHistoryPage} from './journal.js';
 import {applyReceipt,getProjection} from './projection.js';
-let dbPromise=null,tail=Promise.resolve(),lastMaintenance=0;
-const states=new Map();
+import {enqueueJournal,planWorkerTask,WORKER_POLICY,isUrgent} from './workerScheduler.js';
+let dbPromise=null,lastMaintenance=Date.now(),workload={mode:'startup'},timer=null,timerAt=0,running=false;
+const states=new Map(),queue=[];
+const clock=()=>Date.now();
+const send=data=>self.postMessage(data);
 function database(){if(!dbPromise)dbPromise=openJournal().catch(error=>{dbPromise=null;throw error;});return dbPromise;}
+function result(events,persisted){
+ if(events.length)send({type:'persist-result',sequences:events.map(e=>e.sequence),persisted,pending:queue.length});
+}
+function schedule(delay=0){
+ const at=clock()+delay;
+ if(timer!==null&&timerAt<=at)return;
+ if(timer!==null)clearTimeout(timer);
+ timerAt=at;timer=setTimeout(()=>{timer=null;timerAt=0;void pump();},delay);
+}
+function plan(){
+ return planWorkerTask({now:clock(),oldestAt:queue[0]?.queuedAt??null,pending:queue.length,workload,
+  maintenanceDue:clock()-lastMaintenance>=WORKER_POLICY.maintenanceIntervalMs});
+}
+async function pump(){
+ if(running)return;
+ const task=plan();
+ if(task.kind==='wait'){if(queue.length||workload.mode==='idle')schedule(task.delay);return;}
+ running=true;
+ try{
+   if(task.kind==='maintenance'){
+     // Cross-tab maintenance only when an idle worker can obtain the lock.
+     const prune=async()=>{await pruneJournal(await database(),clock(),{maxSegments:10});};
+     if(globalThis.navigator?.locks?.request){
+       await navigator.locks.request('nw-observability-maintenance',{ifAvailable:true},lock=>lock?prune():undefined);
+     }else await prune();
+     lastMaintenance=clock();
+   }else{
+     const entries=queue.splice(0,task.count),events=entries.map(e=>e.event);
+     try{await appendSegment(await database(),events);result(events,true);}
+     catch{
+       // Retry cleanup only if idle. Busy app must not pay for an unbounded
+       // cleanup on quota failure; report missing history rather than block.
+       if(workload.mode==='idle'&&!workload.hidden){
+         try{const db=await database();await pruneJournal(db,clock(),{targetBytes:25*1024*1024,maxSegments:10});await appendSegment(db,events);result(events,true);}
+         catch{result(events,false);}
+       }else result(events,false);
+     }
+   }
+ }catch{lastMaintenance=clock();}
+ finally{
+   running=false;
+   // Always yield to worker message events (urgent observations/workload).
+   const next=plan();
+   if(queue.length||workload.mode==='idle')schedule(next.kind==='wait'?next.delay:workload.mode==='idle'?0:50);
+ }
+}
+let historyBusy=false,projectionTimer=null,lastProjectionAt=0;
+function publishProjection(urgent=false){
+ const emit=()=>{projectionTimer=null;lastProjectionAt=clock();send({type:'projection',projection:getProjection(states)});};
+ if(urgent){if(projectionTimer!==null)clearTimeout(projectionTimer);emit();return;}
+ if(projectionTimer===null)projectionTimer=setTimeout(emit,Math.max(0,2000-(clock()-lastProjectionAt)));
+}
 self.onmessage=({data})=>{
-  if(data?.type==='history'){
-    tail=tail.then(async()=>{
-      try{const page=await readHistoryPage(await database(),data.before,data.limit);self.postMessage({type:'history',requestId:data.requestId,...page});}
-      catch{self.postMessage({type:'history-error',requestId:data.requestId});}
-    });return;
-  }
-  if(data?.type==='projection'){self.postMessage({type:'projection',projection:getProjection(states)});return;}
-  if(data?.type!=='append'||!Array.isArray(data.events)||!data.events.length)return;
-  tail=tail.then(async()=>{
-    // Compute current health even when local history cannot be written.
-    for(const event of data.events)applyReceipt(states,event);
-    try{
-      const db=await database();
-      if(Date.now()-lastMaintenance>60000){await pruneJournal(db);lastMaintenance=Date.now();}
-      try{await appendSegment(db,data.events);}
-      catch{await pruneJournal(db,Date.now(),{targetBytes:25*1024*1024,maxSegments:40});await appendSegment(db,data.events);}
-      self.postMessage({type:'ack',batchId:data.batchId,persisted:true,projection:getProjection(states)});
-    }catch{
-      self.postMessage({type:'ack',batchId:data.batchId,persisted:false,projection:getProjection(states)});
-    }
-  }).catch(()=>{self.postMessage({type:'nack',batchId:data.batchId});});
+ if(data?.type==='workload'){workload=data.workload||workload;schedule();return;}
+ if(data?.type==='projection'){publishProjection(true);return;}
+ if(data?.type==='history'){
+   if(historyBusy){send({type:'history-error',requestId:data.requestId,reason:'BUSY'});return;}
+   historyBusy=true;
+   void(async()=>{try{const page=await readHistoryPage(await database(),data.before,data.limit);send({type:'history',requestId:data.requestId,...page});}
+     catch{send({type:'history-error',requestId:data.requestId});}finally{historyBusy=false;}})();return;
+ }
+ if(data?.type!=='append'||!Array.isArray(data.events)||!data.events.length||data.events.length>101)return;
+ workload=data.workload||workload;
+ // Fast path: update current health immediately, independent of hash/IDB.
+ // Events stay in ingress order; no priority reordering within a trace.
+ try{
+   for(const event of data.events)applyReceipt(states,event);
+   const lost=enqueueJournal(queue,data.events,clock());
+   send({type:'ack',batchId:data.batchId,pending:queue.length});
+   result(lost,false);
+   publishProjection(data.events.some(isUrgent));schedule();
+ }catch{send({type:'nack',batchId:data.batchId});}
 };

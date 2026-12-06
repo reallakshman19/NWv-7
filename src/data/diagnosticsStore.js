@@ -1,4 +1,4 @@
-import {makeReceipt,submitReceipt,captureMode} from './observability/runtime.js';
+import {makeReceipt,submitReceipt,captureMode,beginProductionActivity} from './observability/runtime.js';
 import {newId} from './observability/contracts.js';
 
 const MAX_DIAGNOSTICS = 500;
@@ -57,14 +57,15 @@ export function recordOperation(raw){
 }
 export function beginOperation(raw){
   try{
-    if(captureMode(raw.moduleId)==='off')return()=>null;
     const spanId=newId('span'),traceId=raw.traceId||spanId,runId=raw.runId||traceId;
+    const release=beginProductionActivity(spanId,raw.stage);
+    if(captureMode(raw.moduleId)==='off')return()=>{release();return null;};
     const startedAt=Date.now(),startPerf=globalThis.performance?.now?.()??null;
     const base={...raw,spanId,traceId,runId,startedAt};
     recordOperation({...base,outcome:'started'});
     let closed=false;
     const finish=(result={})=>{
-      if(closed)return null;closed=true;
+      if(closed)return null;closed=true;release();
       const durationMs=startPerf===null?Date.now()-startedAt:globalThis.performance.now()-startPerf;
       return recordOperation({...base,...result,spanId,traceId,runId,startedAt,durationMs});
     };

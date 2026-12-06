@@ -31,7 +31,7 @@ export function createActivityCoordinator({clock=Date.now,schedule=setTimeout,ca
     if(Number.isFinite(next))timer=schedule(()=>{timer=null;publish();},Math.max(1,next-now));
   }
   function publish(){
-    if(closed)return;
+    if(closed||!listeners.size)return;
     const s=snapshot(),sig=[s.mode,s.heavy,s.network,s.hidden,s.interacting,s.blocked].join('|');
     if(sig!==lastSignature){lastSignature=sig;for(const f of listeners){try{f(s);}catch{/* advisory */}}}
     arm(s);
@@ -48,7 +48,7 @@ export function createActivityCoordinator({clock=Date.now,schedule=setTimeout,ca
   function interaction(){const now=clock();if(now+ p.interactionQuietMs-interactionUntil<250)return;interactionUntil=now+p.interactionQuietMs;lastBusy=now;publish();}
   function longTask(){longTaskUntil=clock()+p.longTaskQuietMs;lastBusy=clock();publish();}
   function setHidden(value){hidden=!!value;publish();}
-  function subscribe(f){listeners.add(f);try{f(snapshot());}catch{/* advisory */}publish();return()=>{listeners.delete(f);if(!listeners.size&&timer!==null){cancel(timer);timer=null;}};}
+  function subscribe(f){listeners.add(f);lastSignature='';publish();return()=>{listeners.delete(f);if(!listeners.size&&timer!==null){cancel(timer);timer=null;}};}
   function close(){closed=true;if(timer!==null)cancel(timer);leases.clear();listeners.clear();}
   return {begin,interaction,longTask,setHidden,snapshot,subscribe,close};
 }

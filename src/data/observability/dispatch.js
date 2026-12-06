@@ -1,83 +1,116 @@
-// Main-thread dispatch: bounded queue, single batch in flight, no network,
-// no awaiting persistence, no raw payloads. Worker failures never escape.
-const LIMIT=500, BATCH=100, DELAY=2000, ACK_TIMEOUT=15000;
-export function createDispatch({createWorker, schedule=setTimeout, cancel=clearTimeout,
-  clock=Date.now, onStatus=()=>{}, onProjection=()=>{}, gapFactory=()=>null}={}) {
-  let worker=null, queue=[], inFlight=null, timer=null, ackTimer=null, stopped=false,
-    dropped=0, firstDropped=null,lastDropped=null, batchId=0, failures=0, nextRetryAt=0, unpersisted=0,persistenceAvailable=null;
-  const status = () => ({queued:queue.length,inFlight:inFlight?.events.length||0,
-    dropped,workerAvailable:!!worker,failures,unpersisted,persistenceAvailable});
-  const notify=()=>{try{onStatus(status());}catch{/* advisory */}};
-  function drop(events) {
-    if(!events.length)return;
-    dropped+=events.length;
-    for(const event of events) {
-      if(Number.isFinite(event?.sequence)){
-        firstDropped=firstDropped===null?event.sequence:Math.min(firstDropped,event.sequence);
-        lastDropped=lastDropped===null?event.sequence:Math.max(lastDropped,event.sequence);
-      }
-    }
-  }
-  function clearTimer(){if(timer!==null){cancel(timer);timer=null;}}
-  function clearAck(){if(ackTimer!==null){cancel(ackTimer);ackTimer=null;}}
-  function arm(delay=DELAY){if(stopped||timer!==null||inFlight||!queue.length)return;timer=schedule(()=>{timer=null;flush();},delay);}
-  function failure() {
-    clearAck();
-    // In-flight acknowledgement may have been lost after a commit. A gap
-    // describes uncertain delivery rather than asserting the journal lost bytes.
-    if(inFlight){drop(inFlight.events);inFlight=null;}
-    const old=worker;worker=null;
-    try{old?.terminate();}catch{/* advisory */}
-    failures++;
-    nextRetryAt=clock()+Math.min(60000,1000*2**Math.min(failures,6));
-    notify();arm(Math.max(DELAY,nextRetryAt-clock()));
-  }
-  function connect() {
-    if(worker)return true;
-    if(clock()<nextRetryAt)return false;
-    try {
-      const instance=createWorker();
-      worker=instance;
-      instance.onmessage=({data})=>{
-        if(worker!==instance)return;
-        if(data?.projection){try{onProjection(data.projection);}catch{/* advisory */}}
-        if(data?.type==='ack'&&data.batchId===inFlight?.id) {
-          clearAck();
-          persistenceAvailable=data.persisted!==false;
-          if(!persistenceAvailable){const lost=inFlight.events.filter(e=>e.operation!=='journal-delivery');unpersisted+=lost.length;drop(lost);}
-          inFlight=null;failures=0;nextRetryAt=0;notify();arm(queue.length>=BATCH?0:DELAY);
-        } else if(data?.type==='nack'&&data.batchId===inFlight?.id)failure();
-      };
-      instance.onerror=()=>{if(worker===instance)failure();};
-      instance.onmessageerror=()=>{if(worker===instance)failure();};
-      return true;
-    } catch {failure();return false;}
-  }
-  function flush() {
-    clearTimer();
-    if(stopped||inFlight||!queue.length)return;
-    if(!connect()){arm(Math.max(DELAY,nextRetryAt-clock()));return;}
-    const events=queue.splice(0,BATCH);
-    if(dropped){
-      const gap=gapFactory({count:dropped,firstSequence:firstDropped,lastSequence:lastDropped});
-      if(gap)events.push(gap);
-      dropped=0;firstDropped=null;lastDropped=null;
-    }
-    if(!events.length)return;
-    inFlight={id:++batchId,events};
-    try{
-      worker.postMessage({type:'append',batchId:inFlight.id,events});
-      ackTimer=schedule(failure,ACK_TIMEOUT);
-    }catch{failure();}
-  }
-  function submit(event) {
-    if(stopped)return;
-    // Drop oldest pending events on pressure; preserve explicit delivery gaps.
-    if(queue.length>=LIMIT)drop([queue.shift()]);
-    queue.push(event);
-    arm(queue.length>=BATCH?0:DELAY);
-  }
-  function requestProjection(){try{worker?.postMessage({type:'projection'});}catch{/* advisory */}}
-  function close(){stopped=true;clearTimer();clearAck();try{worker?.terminate();}catch{/* advisory */}worker=null;queue=[];inFlight=null;}
-  return {submit,flush,close,status,requestProjection};
+// Bounded ingress; ACK means worker accepted receipt, NOT persisted.
+// Pending custody is tracked until journal result. No producer waits.
+import {isUrgent} from './workerScheduler.js';
+const LIMIT=500,BATCH=100,DELAY=2000,ACK_TIMEOUT=15000,MAX_CUSTODY=702;
+export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTimeout,
+ clock=Date.now,onStatus=()=>{},onProjection=()=>{},gapFactory=()=>null}={}){
+ let worker=null,queue=[],inFlight=null,timer=null,timerAt=0,ackTimer=null,stopped=false,
+ dropped=0,firstDropped=null,lastDropped=null,batchId=0,failures=0,nextRetryAt=0,
+ unpersisted=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0;
+ const custody=new Map();
+ const status=()=>({queued:queue.length,inFlight:inFlight?.events.length||0,dropped,
+  workerAvailable:!!worker,failures,unpersisted,persistenceAvailable,workerPending,
+  unsettled:custody.size,workload:workload.mode});
+ const notify=()=>{try{onStatus(status());}catch{/* advisory */}};
+ function drop(events){
+   for(const event of events){
+     if(event?.operation==='journal-delivery')continue;
+     dropped++;
+     if(Number.isFinite(event?.sequence)){
+       firstDropped=firstDropped===null?event.sequence:Math.min(firstDropped,event.sequence);
+       lastDropped=lastDropped===null?event.sequence:Math.max(lastDropped,event.sequence);
+     }
+   }
+ }
+ function clearTimer(){if(timer!==null){cancel(timer);timer=null;timerAt=0;}}
+ function clearAck(){if(ackTimer!==null){cancel(ackTimer);ackTimer=null;}}
+ function arm(delay=DELAY){
+   if(stopped||inFlight||!queue.length)return;
+   const at=clock()+delay;
+   if(timer!==null&&timerAt<=at)return;
+   clearTimer();timerAt=at;timer=schedule(()=>{timer=null;timerAt=0;flush();},delay);
+ }
+ function failure(){
+   clearAck();
+   // Unacknowledged and accepted-but-unsettled delivery is uncertain.
+   drop([...custody.values()]);custody.clear();
+   inFlight=null;workerPending=0;
+   const old=worker;worker=null;try{old?.terminate();}catch{/* advisory */}
+   failures++;persistenceAvailable=null;
+   nextRetryAt=clock()+Math.min(60000,1000*2**Math.min(failures,6));notify();
+   arm(Math.max(DELAY,nextRetryAt-clock()));
+ }
+ function settle(data){
+   const missing=[];
+   for(const seq of data.sequences||[]){
+     const e=custody.get(seq);if(!e)continue;
+     custody.delete(seq);
+     if(data.persisted===false)missing.push(e);
+   }
+   if(missing.length){unpersisted+=missing.length;drop(missing);}
+   if(typeof data.persisted==='boolean')persistenceAvailable=data.persisted;
+   if(Number.isFinite(data.pending))workerPending=data.pending;
+   notify();arm(queue.some(isUrgent)||queue.length>=BATCH?0:DELAY);
+ }
+ function connect(){
+   if(worker)return true;if(clock()<nextRetryAt)return false;
+   try{
+     const instance=createWorker();worker=instance;
+     instance.onmessage=({data})=>{
+       if(worker!==instance)return;
+       if(data?.projection){try{onProjection(data.projection);}catch{/* advisory */}}
+       if(data?.type==='ack'&&data.batchId===inFlight?.id){
+         clearAck();
+         // Compatibility with prior combined acknowledgement protocol.
+         if(typeof data.persisted==='boolean')settle({...data,sequences:inFlight.events.map(e=>e.sequence)});
+         if(Number.isFinite(data.pending))workerPending=data.pending;
+         inFlight=null;failures=0;nextRetryAt=0;notify();
+         arm(queue.some(isUrgent)||queue.length>=BATCH?0:DELAY);
+       }else if(data?.type==='persist-result')settle(data);
+       else if(data?.type==='nack'&&data.batchId===inFlight?.id)failure();
+       else if(data?.type==='worker-status'){workerPending=data.pending??workerPending;notify();}
+     };
+     instance.onerror=()=>{if(worker===instance)failure();};
+     instance.onmessageerror=()=>{if(worker===instance)failure();};
+     return true;
+   }catch{failure();return false;}
+ }
+ function flush(){
+   clearTimer();
+   if(stopped||inFlight||!queue.length)return;
+   // Bound custody even if a worker is accepting but not settling messages.
+   if(custody.size+BATCH+1>MAX_CUSTODY){arm(1000);return;}
+   if(!connect()){arm(Math.max(DELAY,nextRetryAt-clock()));return;}
+   const events=queue.splice(0,BATCH);
+   if(dropped){
+     const gap=gapFactory({count:dropped,firstSequence:firstDropped,lastSequence:lastDropped});
+     if(gap)events.push(gap);
+     dropped=0;firstDropped=null;lastDropped=null;
+   }
+   if(!events.length)return;
+   inFlight={id:++batchId,events};
+   for(const e of events)custody.set(e.sequence,e);
+   try{
+     worker.postMessage({type:'append',batchId:inFlight.id,events,workload});
+     ackTimer=schedule(failure,ACK_TIMEOUT);
+   }catch{failure();}
+ }
+ function submit(event){
+   if(stopped)return;
+   if(queue.length>=LIMIT){
+     const i=queue.findIndex(e=>!isUrgent(e));
+     if(i===-1&&!isUrgent(event)){drop([event]);return;}
+     drop(queue.splice(i===-1?0:i,1));
+   }
+   queue.push(event);arm(isUrgent(event)||queue.length>=BATCH?0:DELAY);
+ }
+ function setWorkload(value){
+   if(!value)return;workload=value;
+   // Coalesced coordinator updates only, not every raw input event.
+   try{worker?.postMessage({type:'workload',workload});}catch{failure();}
+   if(value.mode==='idle')arm(0);
+ }
+ function requestProjection(){try{worker?.postMessage({type:'projection'});}catch{/* advisory */}}
+ function close(){stopped=true;clearTimer();clearAck();try{worker?.terminate();}catch{/* advisory */}worker=null;queue=[];inFlight=null;custody.clear();}
+ return {submit,flush,close,status,requestProjection,setWorkload};
 }
