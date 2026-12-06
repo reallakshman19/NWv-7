@@ -1,6 +1,7 @@
 // Derived lookup records, independent from hashed segment bytes. One bounded
 // row per segment, compound multi-entry keys preserve time and tie-break order.
-const DIMENSIONS=new Set(['module','provider','trace','run','session','operation','condition','incident']);
+const INDEX_VERSION=2;
+const DIMENSIONS=new Set(['module','provider','trace','run','session','operation','condition','incident','scope']);
 const ID=/^[A-Za-z0-9_.:|-]{1,192}$/;
 const valid=v=>typeof v==='string'&&ID.test(v);
 export function makeHistoryIndex(segment,incidentIds=[]){
@@ -8,11 +9,11 @@ export function makeHistoryIndex(segment,incidentIds=[]){
  const add=(d,v)=>{if(valid(v))pairs.add(d+'\0'+v);};
  add('session',segment.sessionId);
  for(const e of segment.events||[]){
-  add('module',e.moduleId);add('provider',e.providerId);add('trace',e.traceId);add('run',e.runId);add('operation',e.operation);
+  add('module',e.moduleId);add('provider',e.providerId);add('trace',e.traceId);add('run',e.runId);add('operation',e.operation);if(valid(e.moduleId)&&valid(e.scopeId))add('scope',e.moduleId+'|'+e.scopeId);
   for(const reason of e.reasonCodes||[])add('condition',reason);
  }
  for(const id of incidentIds)add('incident',id);
- return {id:segment.id,createdAt:segment.createdAt,keys:[...pairs].map(pair=>{const [d,v]=pair.split('\0');return [d,v,segment.createdAt,segment.id];})};
+ return {id:segment.id,createdAt:segment.createdAt,indexVersion:INDEX_VERSION,keys:[...pairs].map(pair=>{const [d,v]=pair.split('\0');return [d,v,segment.createdAt,segment.id];})};
 }
 export function normalizeHistoryQuery(raw={}){
  const dimension=DIMENSIONS.has(raw.dimension)?raw.dimension:null;
@@ -27,6 +28,7 @@ export function eventMatches(e,q){
  if(e.observedAt<q.from||e.observedAt>q.to)return false;
  switch(q.dimension){
  case 'module':return e.moduleId===q.value;
+ case 'scope':return e.moduleId+'|'+e.scopeId===q.value;
  case 'provider':return e.providerId===q.value;
  case 'trace':return e.traceId===q.value;
  case 'run':return e.runId===q.value;
@@ -52,7 +54,7 @@ export async function searchJournal(db,raw={}){
  return new Promise((resolve,reject)=>{
   const rows=[];let complete=false;
   const meta=tx.objectStore('meta').get('history-index');
-  meta.onsuccess=()=>{complete=meta.result?.complete===true;};
+  meta.onsuccess=()=>{complete=meta.result?.complete===true&&meta.result?.version===INDEX_VERSION;};
   tx.onabort=()=>reject(tx.error||Error('HISTORY_QUERY_ABORT'));
   tx.onerror=()=>reject(tx.error||Error('HISTORY_QUERY_ERROR'));
   const req=source.openCursor(range,'prev');
@@ -73,15 +75,23 @@ export async function backfillHistoryIndex(db,max=20){
   let count=0,done=false;
   tx.oncomplete=()=>resolve({count,complete:done});tx.onabort=()=>reject(tx.error||Error('INDEX_ABORT'));tx.onerror=()=>reject(tx.error||Error('INDEX_ERROR'));
   const state=meta.get('history-index');state.onsuccess=()=>{
-   if(state.result?.complete){done=true;return;}
-   const range=state.result?.cursor?IDBKeyRange.lowerBound(state.result.cursor,true):undefined;
+   const previous=state.result?.version===INDEX_VERSION?state.result:null;
+   if(previous?.complete){done=true;return;}
+   const range=previous?.cursor?IDBKeyRange.lowerBound(previous.cursor,true):undefined;
    const req=tx.objectStore('segments').openCursor(range);
-   let last=state.result?.cursor??null;
+   let last=previous?.cursor??null;
    req.onsuccess=()=>{
     const c=req.result;
-    if(!c||count>=max){done=!c;meta.put({id:'history-index',cursor:last,complete:done});return;}
+    if(!c||count>=max){done=!c;meta.put({id:'history-index',version:INDEX_VERSION,cursor:last,complete:done});return;}
     const segment=c.value,existing=index.get(segment.id);
-    existing.onsuccess=()=>{if(!existing.result)index.put(makeHistoryIndex(segment));last=c.primaryKey;count++;c.continue();};
+    existing.onsuccess=()=>{
+      const old=existing.result;
+      if(old?.indexVersion!==INDEX_VERSION){
+       const incidents=(old?.keys||[]).filter(k=>k[0]==='incident').map(k=>k[1]);
+       index.put({...makeHistoryIndex(segment,incidents),...(old?.transitions?{transitions:old.transitions}:{})});
+      }
+      last=c.primaryKey;count++;c.continue();
+    };
    };
   };
  });

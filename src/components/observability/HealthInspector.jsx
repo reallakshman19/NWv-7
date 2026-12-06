@@ -18,9 +18,9 @@ const errorText=e=>String(e?.message||'Diagnostic operation unavailable').slice(
 function HealthLine({label,value}){
  return <div className="obs-status-line"><HealthGlyph severity={value.severity} activity={value.activity}/><strong>{label}: {value.severity}</strong><span>{conditionLabel(value.condition)}</span></div>;
 }
-function OperationRows({rows,onTrace,onIncident}){
+function OperationRows({rows,onTrace,onIncident,onScope}){
  return <div className="obs-table-wrap"><table><thead><tr><th>Module / operation</th><th>Scope / provider</th><th>Condition</th><th>Last observation</th><th>History</th></tr></thead><tbody>
- {rows.map(row=><tr key={row.key||row.moduleId}><td>{row.moduleId}<br/>{row.operation||'No observation'}</td><td>{row.scopeId||'—'}<br/>{row.providerId||''}</td><td>{row.severity} · {conditionLabel(row.condition)}{row.activity?' · active':''}{row.overdue?' · overdue':''}<br/>{row.phase||''}</td><td>{fmt(row.lastAttemptAt)}<br/>Last success {fmt(row.lastSuccessAt)}</td><td>{row.incident?.id?<button type="button" onClick={()=>onIncident(row.incident.id)}>Incident</button>:null}{row.traceId?<button type="button" onClick={()=>onTrace(row.traceId)}>Trace</button>:null}</td></tr>)}
+ {rows.map(row=><tr key={row.key||row.moduleId}><td>{row.moduleId}<br/>{row.operation||'No observation'}</td><td>{row.scopeId||'—'}<br/>{row.providerId||''}</td><td>{row.historical?'Historical · ':''}{row.severity} · {conditionLabel(row.condition)}{row.activity?' · active':''}{row.overdue?' · overdue':''}<br/>{row.phase||''}</td><td>{fmt(row.lastAttemptAt)}<br/>Last success {fmt(row.lastSuccessAt)}</td><td>{row.incident?.id?<button type="button" onClick={()=>onIncident(row.incident.id)}>Incident</button>:null}{row.traceId?<button type="button" onClick={()=>onTrace(row.traceId)}>Trace</button>:null}{row.scopeId&&<button type="button" onClick={()=>onScope(row.moduleId+'|'+row.scopeId)}>Scope history</button>}</td></tr>)}
  </tbody></table></div>;
 }
 export default function HealthInspector({page='data-health',embedded=false}){
@@ -44,7 +44,8 @@ export default function HealthInspector({page='data-health',embedded=false}){
  const roster=useSyncExternalStore(scopeRoster.subscribe,scopeRoster.getSnapshot,scopeRoster.getSnapshot);
  const pageHealth=selectHealthView(projection,page,captureMode(),selection,roster);
  const modules=scopedPageHealth(projection,page,selection,roster)?.dependencies?.map(x=>x.moduleId)||[];
- const operations=(projection?.operations||[]).filter(row=>scope==='all'||scope==='retired'&&!currentScopeRow(row,roster)||scope==='page'&&currentScopeRow(row,roster)&&(row.operation==='route-render'?row.scopeId===page:modules.includes(row.moduleId)&&matchesSelectedScope(row,selection))||scope==='diagnostics'&&row.moduleId==='diagnostics');
+ const activeOperations=(projection?.operations||[]).filter(row=>scope==='all'||scope==='retired'&&!currentScopeRow(row,roster)||scope==='page'&&currentScopeRow(row,roster)&&(row.operation==='route-render'?row.scopeId===page:modules.includes(row.moduleId)&&matchesSelectedScope(row,selection))||scope==='diagnostics'&&row.moduleId==='diagnostics');
+ const operations=scope==='retired'?[...activeOperations,...(projection?.scopeRetirement?.recent||[]).filter(row=>!activeOperations.some(x=>x.key===row.key))]:activeOperations;
  function search(nextFilters=filters,before=null){return run(async()=>{
   const from=nextFilters.from?new Date(nextFilters.from).getTime():undefined,to=nextFilters.to?new Date(nextFilters.to).getTime():undefined;
   if(Number.isFinite(from)&&Number.isFinite(to)&&from>to)throw Error('Start must precede end');
@@ -52,7 +53,7 @@ export default function HealthInspector({page='data-health',embedded=false}){
   const response=await searchDiagnosticHistory(query);if(active.current){setResult(response);setSelected(null);setMessage(response.rows.length?'':'No retained matching segments.');}
  });}
  function investigate(dimension,value){if(serial.current)return;const next={...emptyFilters,dimension,value};setFilters(next);setTab('history');void search(next);}
- const onIncident=id=>investigate('incident',id),onTrace=id=>investigate('trace',id);
+ const onIncident=id=>investigate('incident',id),onTrace=id=>investigate('trace',id),onScope=id=>investigate('scope',id);
  function exportArchive(){void run(async signal=>{
   flushReceipts();const report=await exportDiagnosticArchive({signal,onProgress:p=>active.current&&setProgress(p)});
   if(!active.current||signal.aborted)return;
@@ -80,12 +81,13 @@ export default function HealthInspector({page='data-health',embedded=false}){
  <p>Incident continuity: {projection?.continuity?.state||'not observed'} · Shared checkpoint read: {fmt(projection?.continuity?.checkpointReadAt)} · Last committed checkpoint: {fmt(projection?.continuity?.checkpointAt)}</p>
  <label>Operation scope<select value={scope} onChange={e=>setScope(e.target.value)}><option value="page">Current page</option><option value="all">All observed modules</option><option value="retired">Inactive / unselected roster history</option><option value="diagnostics">Diagnostics</option></select></label>
  <button type="button" onClick={refreshHealthProjection}>Re-evaluate local health</button>
- {operations.length?<OperationRows rows={operations} onTrace={onTrace} onIncident={onIncident}/>:<p>No operation receipts for this scope yet.</p>}
+ {scope==='retired'&&<p className="obs-muted">Registry entries reclaimed: {projection?.scopeRetirement?.retiredCount||0}. Recent retirement preview is bounded to {projection?.scopeRetirement?.limit||32} rows. Use scope history or journal search for retained receipts; no recovery is implied by retirement.</p>}
+ {operations.length?<OperationRows rows={operations} onTrace={onTrace} onIncident={onIncident} onScope={onScope}/>:<p>No operation receipts for this scope yet.</p>}
  {!!projection?.historicalIncidents?.length&&<details><summary>Prior-session incidents ({projection.historicalIncidents.length})</summary>{projection.historicalIncidents.map(row=><p key={row.key}>{row.moduleId} · {row.operation} · {row.incident.state} · {fmt(row.lastObservedAt)} <button type="button" onClick={()=>onIncident(row.incident.id)}>Timeline</button></p>)}</details>}
  </section>}
  {tab==='history'&&<section><h3>Retained history</h3>
  <form className="obs-inspector" onSubmit={e=>{e.preventDefault();void search();}}>
- <label>Search by<select value={filters.dimension} onChange={e=>setFilters(f=>({...f,dimension:e.target.value,value:''}))}>{['','module','provider','trace','run','session','operation','condition','incident'].map(x=><option key={x} value={x}>{x||'All segments'}</option>)}</select></label>
+ <label>Search by<select value={filters.dimension} onChange={e=>setFilters(f=>({...f,dimension:e.target.value,value:''}))}>{['','module','provider','trace','run','session','operation','condition','incident','scope'].map(x=><option key={x} value={x}>{x||'All segments'}</option>)}</select></label>
  {filters.dimension&&<label>Exact identifier<input required value={filters.value} maxLength={192} onChange={e=>setFilters(f=>({...f,value:e.target.value}))}/></label>}
  <div className="obs-toolbar"><label>Committed from<input type="datetime-local" value={filters.from} onChange={e=>setFilters(f=>({...f,from:e.target.value}))}/></label><label>To<input type="datetime-local" value={filters.to} onChange={e=>setFilters(f=>({...f,to:e.target.value}))}/></label></div>
  <button disabled={busy} type="submit">Search journal</button></form>

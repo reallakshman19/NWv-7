@@ -9,13 +9,15 @@ import {compactExpiredSessions,splitSessionRuns} from './sessionRetention.js';
 import {createHistoryRequests} from './historyRequests.js';
 import {createWorkerMeasurements} from './workerMeasurements.js';
 import {createCaptureBoundary} from './captureBoundary.js';
+import {createWorkerRoster} from './workerRoster.js';
+const workerRoster=createWorkerRoster();
 const captureBoundary=createCaptureBoundary();
 const measurements=createWorkerMeasurements();
 let dbPromise=null,lastMaintenance=Date.now(),workload={mode:'startup'},timer=null,timerAt=0,running=false;
 const states=new Map(),queue=[];
 let historyState='pending',priorRows=[],recent=[],continuityOverflow=false,projectionOverflow=0;
 let checkpointAt=null,checkpointReadAt=null,checkpointRefresh=null;
-const projection=()=>({...getProjection(states),captureRevision:captureBoundary.revision,projectionOverflow,continuity:{state:historyState,overflow:continuityOverflow,checkpointAt,checkpointReadAt},historicalIncidents:historicalIncidents(priorRows)});
+const projection=()=>({...getProjection(states),captureRevision:captureBoundary.revision,projectionOverflow,scopeRetirement:workerRoster.summary(),continuity:{state:historyState,overflow:continuityOverflow,checkpointAt,checkpointReadAt},historicalIncidents:historicalIncidents(priorRows)});
 async function hydrateContinuity(db){
  if(historyState!=='pending')return;
  try{
@@ -108,6 +110,11 @@ function publishProjection(urgent=false){
 }
 self.onmessage=({data})=>{
  if(data?.type==='workload'){const wasHidden=workload.hidden;workload=data.workload||workload;schedule();if(wasHidden!==workload.hidden){armFreshness();if(!workload.hidden)publishProjection(true);}return;}
+ if(data?.type==='scope-roster'){
+   workerRoster.update(data.roster,states);
+   recent=recent.filter(event=>workerRoster.accepts(event));
+   publishProjection();armFreshness();return;
+ }
  if(data?.type==='capture-reset'){
    if(captureBoundary.reset(data.reset)){
      const id=data.reset.moduleId;
@@ -138,7 +145,7 @@ self.onmessage=({data})=>{
  const measuredAt=measurements.time();
  try{
    for(const event of data.events){
-     if(!captureBoundary.accepts(event))continue;
+     if(!captureBoundary.accepts(event)||!workerRoster.accepts(event))continue;
      if(applyReceipt(states,event)===false)projectionOverflow++;
      if(historyState==='pending'&&!continuityOverflow){
        if(recent.length>=500){recent=[];continuityOverflow=true;}else recent.push(event);

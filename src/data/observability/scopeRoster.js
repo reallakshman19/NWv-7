@@ -3,7 +3,7 @@
 // observation (not a synthetic recovery of an old incident).
 const safe=/^[A-Za-z0-9_.:-]{1,96}$/;
 const modules=new Set(['weather','civic','following']);
-const tracked=(row)=>row.moduleId==='weather'&&row.scopeId!=='default'&&row.scopeId!=='unknown'||
+export const isRosterTracked=(row)=>row.moduleId==='weather'&&row.scopeId!=='default'&&row.scopeId!=='unknown'||
  row.moduleId==='civic'&&row.scopeId!=='default'&&row.scopeId!=='unknown'||
  row.moduleId==='following'&&row.operation==='topic-lookup';
 export function createScopeRoster(clock=Date.now){
@@ -31,7 +31,7 @@ export function createScopeRoster(clock=Date.now){
 }
 export function currentScopeRow(row,roster={}){
  const active=roster[row.moduleId];
- if(!active||!tracked(row))return true;
+ if(!active||!isRosterTracked(row))return true;
  return active.ids.includes(row.scopeId)&&(active.cutoffs[row.scopeId]||0)<=(row.lastResultAt??row.lastAttemptAt??0);
 }
 export function scopeCutoff(moduleId,id,roster={}){return roster[moduleId]?.cutoffs[id]||0;}

@@ -3,6 +3,7 @@ import {createJournalSession} from './sessionRetention.js';
 import {createDispatch} from './dispatch.js';
 import {createActivityCoordinator,attachBrowserActivity} from './activityCoordinator.js';
 import {MODULE_IDS} from './policies.js';
+import {scopeRoster} from './scopeRoster.js';
 // Only canonical receipts use this path. Legacy diagnostic details are never
 // persisted automatically because they may contain arbitrary private values.
 const currentSession=createJournalSession();
@@ -14,7 +15,7 @@ const moduleModes=new Map(),captureResets=new Map();
 let captureRevision=0;
 const FULL_TRACE_MS=30*60000;
 const activity=createActivityCoordinator();
-let detachActivity=null,unsubscribeActivity=null;
+let detachActivity=null,unsubscribeActivity=null,unsubscribeRoster=null;
 export function beginProductionActivity(id,stage){try{return activity.begin(id,stage);}catch{return()=>{};}}
 export const getWorkloadStatus=()=>activity.snapshot();
 export function setCaptureMode(value,moduleId=null){
@@ -63,6 +64,9 @@ function getDispatch(){
       outcome:'partial',reasonCodes:['OBS-04','OBS-05'],metrics:{droppedCount:count,firstDroppedSequence:firstSequence,lastDroppedSequence:lastSequence}}),
   });
   for(const reset of [...captureResets.values()].sort((a,b)=>a.revision-b.revision))dispatch.resetProjection(reset);
+  const roster=scopeRoster.getSnapshot();
+  if(Object.keys(roster).length)dispatch.setRoster(roster);
+  unsubscribeRoster=scopeRoster.subscribe(()=>dispatch?.setRoster(scopeRoster.getSnapshot()));
   try{detachActivity=attachBrowserActivity(activity);}catch{/* unsupported browser observer */}
   unsubscribeActivity=activity.subscribe(s=>dispatch?.setWorkload(s));
   return dispatch;
@@ -81,7 +85,7 @@ export function subscribeCaptureMode(listener){captureListeners.add(listener);re
 export function subscribeHealthProjection(listener){projectionListeners.add(listener);return()=>projectionListeners.delete(listener);}
 export function refreshHealthProjection(){dispatch?.requestProjection();}
 
-export function closeObservability(){try{unsubscribeActivity?.();detachActivity?.();dispatch?.close();}catch{/* advisory */}dispatch=null;unsubscribeActivity=null;detachActivity=null;projection=null;lastStatus=null;notify(projectionListeners);notify(statusListeners);}
+export function closeObservability(){try{unsubscribeRoster?.();unsubscribeActivity?.();detachActivity?.();dispatch?.close();}catch{/* advisory */}dispatch=null;unsubscribeRoster=null;unsubscribeActivity=null;detachActivity=null;projection=null;lastStatus=null;notify(projectionListeners);notify(statusListeners);}
 
 // On-demand local history inspection; available even when capture is off.
 export function requestDiagnosticHistory(action,args={}){const d=getDispatch();return d?d.requestHistory(action,args):Promise.reject(Error('WORKER_UNAVAILABLE'));}
