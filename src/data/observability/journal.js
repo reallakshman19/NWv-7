@@ -5,8 +5,8 @@ import {foldRetentionPrefix,retentionPrefixKey} from './retentionPrefix.js';
 // Worker-only persistent journal. Per-session sequence/hash chains avoid
 // cross-tab contention; the manifest and segment are atomically committed.
 const DB='NWv7_Observability',VERSION=2;
-const MAX_BYTES=50*1024*1024, HARD_BYTES=100*1024*1024;
-const RETENTION_MS=7*86400000, SEGMENT_LIMIT=101;
+import {readRetention,retentionOptions} from './retentionPolicy.js';
+const SEGMENT_LIMIT=101;
 export function canonical(value) {
   if(value===null||typeof value!=='object')return JSON.stringify(value);
   if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';
@@ -79,7 +79,9 @@ export async function appendSegment(db,events) {
     const size=meta.get('size');
     size.onsuccess=()=>{
       const total=(size.result?.bytes||0)+segment.bytes;
-      if(total>HARD_BYTES){tx.abort();return;}
+      const policy=meta.get('retention-policy');
+      policy.onsuccess=()=>{
+      if(total>retentionOptions(policy.result?.policy).hardBytes){tx.abort();return;}
       const checkpoint=meta.get('incident-checkpoint');
       checkpoint.onsuccess=()=>{
         try{
@@ -93,6 +95,7 @@ export async function appendSegment(db,events) {
           meta.put({id:'incident-checkpoint',schemaVersion:1,updatedAt:segment.createdAt,rows});
         }catch{tx.abort();}
       };
+      };
     };
   };
   await done;
@@ -100,7 +103,9 @@ export async function appendSegment(db,events) {
 }
 // Delete only complete oldest segments. Retain their boundary hashes and
 // explicitly report intended deletion. Limit each maintenance transaction.
-export async function pruneJournal(db,now=Date.now(),{targetBytes=MAX_BYTES,retentionMs=RETENTION_MS,maxSegments=20}={}) {
+export async function pruneJournal(db,now=Date.now(),options={}) {
+  const policy=retentionOptions(await readRetention(db));
+  const targetBytes=Math.min(policy.targetBytes,options.targetBytes??policy.targetBytes),retentionMs=policy.retentionMs,maxSegments=options.maxSegments??20;
   const tx=db.transaction(['segments','retention','meta','historyIndex'],'readwrite'),done=completed(tx);
   const meta=tx.objectStore('meta'),segments=tx.objectStore('segments'),log=tx.objectStore('retention');
   let count=0;

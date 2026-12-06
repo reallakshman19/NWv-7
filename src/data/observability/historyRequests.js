@@ -1,3 +1,5 @@
+import {readRetention,writeRetention} from './retentionPolicy.js';
+import {journalUsage} from './journal.js';
 import {searchJournal} from './historyIndex.js';
 import {readAggregates} from './historyAggregates.js';
 import {archivePage,createArchiveManifest,createArchiveVerifier,encodeArchiveLines} from './archive.js';
@@ -10,6 +12,8 @@ export function createHistoryRequests({database,yieldTask=async()=>{}}){
   busy=true;
   try{
    switch(action){
+    case 'retention-get':{const db=await database();return {policy:await readRetention(db),payloadBytes:await journalUsage(db)};}
+    case 'retention-set':{const db=await database();return {policy:await writeRetention(db,args),payloadBytes:await journalUsage(db)};}
     case 'search':return await searchJournal(await database(),args);
     case 'aggregates':return await readAggregates(await database(),args);
     case 'archive-manifest':return await createArchiveManifest(await database());

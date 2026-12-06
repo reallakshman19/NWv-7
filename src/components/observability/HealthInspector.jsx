@@ -1,7 +1,7 @@
 import {getSectionsDataSourceRuntimeStatus,SECTIONS_DATA_SOURCE_STATUS_EVENT} from '../../utils/sectionsDataSource.js';
 import React,{useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {Link} from 'react-router-dom';
-import {captureMode,setCaptureMode,getHealthProjection,subscribeHealthProjection,getDispatchSnapshot,subscribeDispatchStatus,subscribeCaptureMode,refreshHealthProjection,flushReceipts} from '../../data/observability/runtime.js';
+import {captureMode,setCaptureMode,getHealthProjection,subscribeHealthProjection,getDispatchSnapshot,subscribeDispatchStatus,subscribeCaptureMode,refreshHealthProjection,flushReceipts,requestDiagnosticHistory} from '../../data/observability/runtime.js';
 import {applicationHealth,conditionLabel,observabilityHealth,selectHealthView} from '../../data/observability/healthView.js';
 import {MODULE_IDS} from '../../data/observability/policies.js';
 import {searchDiagnosticHistory,queryDiagnosticAggregates,exportDiagnosticArchive,verifyDiagnosticArchive} from '../../data/observability/historyClient.js';
@@ -26,6 +26,7 @@ export default function HealthInspector({page='data-health',embedded=false}){
  const authority=JSON.parse(useSyncExternalStore(subscribeAuthority,authoritySnapshot,()=> 'null'));
  const worker=useSyncExternalStore(subscribeDispatchStatus,getDispatchSnapshot,getDispatchSnapshot);
  const [tab,setTab]=useState('current'),[scope,setScope]=useState('page'),[filters,setFilters]=useState(emptyFilters),[result,setResult]=useState(null),[selected,setSelected]=useState(null),[aggregates,setAggregates]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[archiveReport,setArchiveReport]=useState(null),[captureScope,setCaptureScope]=useState(''),[progress,setProgress]=useState(null);
+ const [retention,setRetention]=useState(null),[retentionBytes,setRetentionBytes]=useState(null);
  const abort=useRef(null),active=useRef(false),serial=useRef(false);
  useEffect(()=>{active.current=true;refreshHealthProjection();return()=>{active.current=false;abort.current?.abort();};},[]);
  const captureSnapshot=useCallback(()=>captureMode(captureScope||undefined),[captureScope]);
@@ -98,7 +99,10 @@ export default function HealthInspector({page='data-health',embedded=false}){
  {tab==='capture'&&<section><h3>Diagnostic capture</h3><label>Scope<select value={captureScope} onChange={e=>setCaptureScope(e.target.value)}><option value="">Global</option>{MODULE_IDS.map(id=><option key={id}>{id}</option>)}</select></label>
  <label>Capture level<select value={capture} onChange={e=>setCaptureMode(e.target.value,captureScope||null)}>{['off','summary','detailed','full'].map(id=><option key={id}>{id}</option>)}</select></label>
  <p>Summary is the default. Detailed and Full Trace collect bounded decision rows. Full Trace expires after 30 minutes. Session-only settings; reload resets capture preferences. Turning capture off stops new capture, not existing history inspection.</p>
- <p className="obs-muted">No Cloudflare diagnostic storage. No additional provider calls. Retention configuration and live-journal restoration are not yet exposed.</p>
+ <h3>Local journal retention</h3>
+ <button type="button" disabled={busy} onClick={()=>run(async()=>{const value=await requestDiagnosticHistory('retention-get');if(active.current){setRetention(value.policy);setRetentionBytes(value.payloadBytes);}})}>Read current policy</button>
+ {retention&&<><label>Retain segments (1–30 days)<input type="number" min="1" max="30" value={retention.days} onChange={e=>setRetention(p=>({...p,days:e.target.value}))}/></label><label>Target payload (5–100 MiB)<input type="number" min="5" max="100" value={retention.targetMiB} onChange={e=>setRetention(p=>({...p,targetMiB:e.target.value}))}/></label><label>Hard payload limit (10–100 MiB)<input type="number" min="10" max="100" value={retention.hardMiB} onChange={e=>setRetention(p=>({...p,hardMiB:e.target.value}))}/></label><p>Current retained payload: {(retentionBytes/1048576).toFixed(2)} MiB. Lowering retention can remove old records during idle maintenance; export history first if needed. Application operations are unaffected.</p><button type="button" disabled={busy} onClick={()=>run(async()=>{const value=await requestDiagnosticHistory('retention-set',retention);if(active.current){setRetention(value.policy);setRetentionBytes(value.payloadBytes);setMessage('Retention policy saved. Cleanup runs in bounded idle batches.');}})}>Save retention policy</button></>}
+ <p className="obs-muted">No Cloudflare diagnostic storage. No additional provider calls. Live-journal restoration is not yet exposed. Aggregate and checkpoint age remains 90 days.</p>
  </section>}
  </div>;
 }

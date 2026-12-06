@@ -93,7 +93,7 @@ self.onmessage=({data})=>{
  if(data?.type==='workload'){const wasHidden=workload.hidden;workload=data.workload||workload;schedule();if(wasHidden!==workload.hidden){armFreshness();if(!workload.hidden)publishProjection(true);}return;}
  if(data?.type==='projection'){publishProjection(true);return;}
  if(data?.type==='history-request'){
-   void handleHistory(data.action,data.args).then(value=>send({type:'history-response',requestId:data.requestId,ok:true,value}),error=>send({type:'history-response',requestId:data.requestId,ok:false,reason:/^[A-Z_]{1,64}$/.test(error?.message)?error.message:'HISTORY_UNAVAILABLE'}));return;
+   void handleHistory(data.action,data.args).then(value=>{if(data.action==='retention-set'){lastMaintenance=0;schedule();}send({type:'history-response',requestId:data.requestId,ok:true,value});},error=>send({type:'history-response',requestId:data.requestId,ok:false,reason:/^[A-Z_]{1,64}$/.test(error?.message)?error.message:'HISTORY_UNAVAILABLE'}));return;
  }
  if(data?.type==='history'){
    if(historyBusy){send({type:'history-error',requestId:data.requestId,reason:'BUSY'});return;}
