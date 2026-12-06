@@ -11,8 +11,8 @@ import {createWorkerMeasurements} from './workerMeasurements.js';
 const measurements=createWorkerMeasurements();
 let dbPromise=null,lastMaintenance=Date.now(),workload={mode:'startup'},timer=null,timerAt=0,running=false;
 const states=new Map(),queue=[];
-let historyState='pending',priorRows=[],recent=[],continuityOverflow=false;
-const projection=()=>({...getProjection(states),continuity:{state:historyState,overflow:continuityOverflow},historicalIncidents:historicalIncidents(priorRows)});
+let historyState='pending',priorRows=[],recent=[],continuityOverflow=false,projectionOverflow=0;
+const projection=()=>({...getProjection(states),projectionOverflow,continuity:{state:historyState,overflow:continuityOverflow},historicalIncidents:historicalIncidents(priorRows)});
 async function hydrateContinuity(db){
  if(historyState!=='pending')return;
  try{
@@ -119,7 +119,7 @@ self.onmessage=({data})=>{
  const measuredAt=measurements.time();
  try{
    for(const event of data.events){
-     applyReceipt(states,event);
+     if(applyReceipt(states,event)===false)projectionOverflow++;
      if(historyState==='pending'&&!continuityOverflow){
        if(recent.length>=500){recent=[];continuityOverflow=true;}else recent.push(event);
      }

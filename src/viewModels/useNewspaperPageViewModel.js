@@ -4,7 +4,7 @@ import { useSettings } from '../context/SettingsContext';
 import { geminiService } from '../services/geminiService';
 import { extractArticleText } from '../utils/articleExtractor';
 import { summarizeText } from '../utils/extractiveSummary';
-import { PAPER_SOURCES, fetchCurrentNewspaperPublication, fetchCurrentSectionsPaper, loadCurrentNewspaper } from '../services/newspaperEditionService';
+import { PAPER_SOURCES, fetchCurrentNewspaperPublication, fetchCurrentSectionsPaper, loadCurrentNewspaper, newspaperEditionReceipt } from '../services/newspaperEditionService';
 
 export const SOURCES = PAPER_SOURCES;
 
@@ -175,7 +175,7 @@ export function useNewspaperPageViewModel() {
         ok: true, source: 'snapshot', freshness: 'unknown',
         fetchedAt: json.lastUpdated ?? null, fallbackUsed,
         validation: { passed: true, errors: [], warnings: ['publisher_source_checked_not_live'] },
-      }, { transport: fallbackUsed ? 'publisher-fallback' : 'published-headline-json', provider: json.provenance || 'publisher-snapshot' });
+      }, { transport: fallbackUsed ? 'publisher-fallback' : 'published-headline-json', provider: json.provenance || 'publisher-snapshot',sourceEnvelope:json,observation:newspaperEditionReceipt(json) });
       setDynamicSummaries({});
       setClientSummaries({});
       setDynamicTitles({});

@@ -1,6 +1,7 @@
 import { loadSectionsSnapshot } from '../adapters/sectionsSnapshotFetcher.js';
 import { isLocalAppPreview, readPublishedSnapshot } from '../utils/publishedSnapshotFetch.js';
 import {beginOperation} from '../data/diagnosticsStore.js';
+import {linkResult} from '../data/observability/resultTrace.js';
 import {beginProviderAttempt,httpReceipt,exceptionReceipt} from '../data/observability/providerReceipt.js';
 
 export const NEWSPAPER_MAX_AGE_MS = 48 * 60 * 60 * 1000;
@@ -199,6 +200,18 @@ function retainedNewspaper(previous, now) {
   return retained;
 }
 
+// Aggregate actual publisher coverage, not synthetic envelope metadata.
+export function newspaperEditionReceipt(edition){
+ const rows=Object.keys(PAPER_SOURCES).map(id=>edition?.sourceStatus?.[id]);
+ const available=rows.filter(row=>row?.count>0),fallback=available.some(row=>['sections','alternate-publisher'].includes(row.route)),retained=available.some(row=>row.route==='retained');
+ const clocks=available.map(row=>newspaperTimestamp(row.acquiredAt));
+ const producerTimestamp=clocks.length&&clocks.every(t=>t>0)?Math.min(...clocks):null;
+ const coverage=available.length===rows.length?'full':available.length?'partial':'none';
+ const reasons=coverage==='none'?['DATA-01']:coverage==='partial'?['DATA-06']:[];
+ if(retained)reasons.push('REC-06');if(fallback)reasons.push('REC-05');
+ return {outcome:coverage==='none'?'failed':coverage==='partial'||fallback||retained?'partial':'success',usable:available.length>0,coverage,producerTimestamp,delivery:retained?'retained':fallback?'fallback':available.length?'primary':'unknown',reasonCodes:reasons,metrics:{expectedCount:rows.length,successfulCount:available.length,failedCount:rows.length-available.length,outputCount:available.reduce((n,row)=>n+row.count,0)}};
+}
+
 export async function loadCurrentNewspaper({
   fetchPublication = options => fetchCurrentNewspaperPublication({ coverMissing:true, ...options }),
   fetchSections = fetchCurrentSectionsPaper,
@@ -222,9 +235,7 @@ export async function loadCurrentNewspaper({
     const usable=!!status?.count,retained=status?.route==='retained',fallback=['sections','alternate-publisher'].includes(status?.route);
     publisher({outcome:usable?(retained||fallback?'partial':'success'):'failed',usable,producerTimestamp:status?.latestPublishedAt,delivery:retained?'retained':fallback?'fallback':usable?'primary':'unknown',reasonCodes:usable?(retained?['REC-06']:fallback?['REC-07']:[]):['DATA-01'],metrics:{outputCount:status?.count||0}});
   }
-  const available=rows.filter(x=>x.status?.count).length;
-  const degraded=rows.some(x=>['retained','sections','alternate-publisher'].includes(x.status?.route));
-  finish({outcome:available===0?'failed':available<rows.length||degraded?'partial':'success',usable:available>0,coverage:available===rows.length?'full':available?'partial':'none',producerTimestamp:edition?.lastUpdated,reasonCodes:available===0?['DATA-01']:available<rows.length?['DATA-06']:degraded?['REC-05']:[],metrics:{expectedCount:rows.length,successfulCount:available,failedCount:rows.length-available}});
+  finish(newspaperEditionReceipt(edition));
   if (!edition) throw new Error('No verified recent headlines from the configured publishers.');
-  return edition;
+  return linkResult(edition,finish);
 }

@@ -42,12 +42,13 @@ export function publishPageProvenance(page, envelope, extra = {}) {
   const payload = compactEnvelope(envelope, extra);
   // Deduplicate render churn, but publish any change of source/epoch/quality.
   const parent=resultTrace(extra.sourceEnvelope||envelope);
-  const fingerprint = JSON.stringify([payload,parent?.traceId||null]);
+  const observation=extra.observation||envelopeReceipt(envelope);
+  const fingerprint = JSON.stringify([payload,parent?.traceId||null,observation]);
   if (latestFingerprint.get(page) === fingerprint) return null;
   latestFingerprint.set(page, fingerprint);
   const attemptId = 'a10-' + page + '-' + (++sequence);
   const spanId=newId('projection');
-  recordOperation({moduleId:page,operation:'page-projection',stage:'render',traceId:spanId,runId:spanId,...parent,spanId,...envelopeReceipt(envelope)});
+  recordOperation({moduleId:page,operation:'page-projection',stage:'render',traceId:spanId,runId:spanId,...parent,spanId,...observation});
   return recordDiagnostic({
     datasetId: page,
     event: PAGE_PROVENANCE_EVENT,

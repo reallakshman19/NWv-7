@@ -21,6 +21,7 @@ export function applicationHealth(projection){
  return {...top,activity:modules.some(x=>x.activity),count:new Set(modules.filter(x=>faults.has(x.severity)).map(x=>x.incident?.id||x.key||x.moduleId)).size};
 }
 export function observabilityHealth(status,projection){
+ if(projection?.projectionOverflow>0)return {severity:'degraded',condition:'OBS-08'};
  if(status?.failures>0)return {severity:'degraded',condition:'OBS-02'};
  if(status?.persistenceAvailable===false)return {severity:'degraded',condition:'OBS-03'};
  if(status?.dropped>0||status?.totalDropped>0||status?.unpersisted>0)return {severity:'degraded',condition:'OBS-05'};

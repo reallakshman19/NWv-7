@@ -38,9 +38,10 @@ try{
   checks.push(check(persisted,'actual worker receipt persisted after restore'));
   // Stress the actual worker in a controlled synthetic diagnostic workload.
   // The application remains nonblocking; no network or domain data mutations.
-  await request('metrics-start');const initial=R.getDispatchStatus(),samples=[];
+  const samples=[];
   const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   async function drain(){for(let i=0;i<180;i++){const s=R.getDispatchStatus();if(!s.queued&&!s.inFlight&&!s.unsettled)return s;R.flushReceipts();await sleep(250);}throw Error('Worker did not settle bounded workload');}
+  const initial=await drain();await request('metrics-start');
   for(let batch=0;batch<15;batch++){
    const t=performance.now();
    for(let i=0;i<40;i++)R.submitReceipt(R.makeReceipt({moduleId:'diagnostics',operation:'stress-observation',scopeId:'synthetic',traceId:'stress-trace',spanId:'stress-'+batch+'-'+i,outcome:'success',usable:true}));
