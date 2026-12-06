@@ -1,0 +1,14 @@
+import {describe,it,expect} from 'vitest';
+import {normalizeReceipt} from './contracts.js';
+import {applyReceipt,getProjection} from './projection.js';
+import {normalizeSelection,scopedPageHealth,createScopeSelectionStore} from './scopeSelection.js';
+const now=Date.parse('2026-12-08T18:00:00Z');
+const e=(n,raw)=>normalizeReceipt({moduleId:'weather',operation:'city-output',scopeId:'muscat',outcome:'success',usable:true,producerTimestamp:now,...raw},{sessionId:'test',sequence:n,eventId:'e'+n,observedAt:now+n});
+const focus=(moduleId,ids)=>normalizeSelection({filters:{[moduleId]:ids}});
+describe('selected scope health',()=>{
+ it('isolates city failure without deleting aggregate incident',()=>{const s=new Map();applyReceipt(s,e(1,{}));applyReceipt(s,e(2,{scopeId:'chennai',outcome:'failed',usable:false}));const p=getProjection(s,now+3);expect(p.pages.weather.severity).toBe('critical');expect(scopedPageHealth(p,'weather',focus('weather',['muscat'])).severity).toBe('healthy');expect(scopedPageHealth(p,'weather',focus('weather',['chennai'])).severity).toBe('critical');expect(scopedPageHealth(p,'weather',focus('weather',['trichy'])).severity).toBe('unknown');});
+ it('does not allow unscoped healthy aggregate to mask a selected city failure',()=>{const s=new Map();applyReceipt(s,e(1,{scopeId:'default',operation:'dataset-load'}));expect(scopedPageHealth(getProjection(s,now+2),'weather',focus('weather',['muscat'])).severity).toBe('unknown');});
+ it('isolates FX pair clocks and failures',()=>{const s=new Map();const fx={moduleId:'market',operation:'fx-reference',marketClockPolicy:'ecb-day',producerClockLabel:'2026-12-08'};applyReceipt(s,e(1,{...fx,scopeId:'FX:USD:INR'}));applyReceipt(s,e(2,{...fx,scopeId:'FX:OMR:INR',outcome:'failed',usable:false}));const p=getProjection(s,now+3);expect(scopedPageHealth(p,'markets',focus('market',['FX:USD:INR'])).severity).toBe('healthy');expect(scopedPageHealth(p,'markets',focus('market',['FX:OMR:INR'])).severity).toBe('degraded');});
+ it('uses only configured Civic locations and reports unknown for missing location',()=>{const s=new Map();const c={moduleId:'civic',operation:'civic-discovery-coverage'};applyReceipt(s,e(1,c));applyReceipt(s,e(2,{...c,scopeId:'chennai',outcome:'failed',usable:false}));const p=getProjection(s,now+3),selection=normalizeSelection({filters:{civic:['muscat']},dependencies:'civic-only'});expect(scopedPageHealth(p,'up-ahead',selection).severity).toBe('healthy');expect(scopedPageHealth(p,'up-ahead',normalizeSelection({filters:{civic:['muscat','chennai']},dependencies:'civic-only'})).severity).toBe('critical');});
+ it('unmount cleanup cannot remove a replacement selection',()=>{const store=createScopeSelectionStore();const a=store.register('weather',{filters:{weather:['muscat']}});const b=store.register('weather',{filters:{weather:['chennai']}});a();expect(store.get('weather').filters.weather).toEqual(['chennai']);b();expect(store.get('weather')).toBeNull();});
+});

@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useTopics } from '../context/TopicContext.jsx';
 
+import HealthControl from './observability/HealthControl.jsx';
 import { APP_NAV_ITEMS as ALL_NAV_ITEMS } from '../config/navigation.js';
 
 function isActivePath(pathname, itemPath) {
@@ -72,6 +73,7 @@ function BottomNav() {
         })}
       </div>
 
+      <HealthControl />
       <button
         type="button"
         className="bottom-nav__layout-toggle"

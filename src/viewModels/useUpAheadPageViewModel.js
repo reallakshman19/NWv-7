@@ -1,3 +1,5 @@
+import {beginOperation} from '../data/diagnosticsStore.js';
+import {envelopeReceipt} from '../data/observability/envelopeReceipt.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSettings } from '../context/SettingsContext';
 import { useWatchlist } from '../hooks/useWatchlist';
@@ -266,6 +268,7 @@ export function useUpAheadPageViewModel() {
     setLoading(!retained);
     setLoadingPhase(retained ? 1 : 0);
     setIsRefreshing(true);
+    const finish=beginOperation({moduleId:'upAhead',operation:'direct-page-acquisition',stage:'acquisition'});
     try {
       const nextEnvelope = await loadUpAhead({
         policy: forceRefresh ? 'refresh-now' : 'smart',
@@ -273,9 +276,10 @@ export function useUpAheadPageViewModel() {
         fallbackData: retained,
         settings,
       });
-      if (request !== latestLoad.current) return;
+      if (request !== latestLoad.current) {finish({outcome:'superseded',reasonCodes:['APP-10']});return;}
+      finish(envelopeReceipt(nextEnvelope));
       setEnvelope(nextEnvelope);
-      publishDirectUpAheadEnvelope(nextEnvelope, { requestedPagePolicy: forceRefresh ? 'refresh-now' : 'smart' });
+      publishDirectUpAheadEnvelope(nextEnvelope, { requestedPagePolicy: forceRefresh ? 'refresh-now' : 'smart',parent:finish });
       setError(nextEnvelope.error || null);
       const { raw, sourceMode, acquisitionSummary } = nextEnvelope.data || {};
       lastData.current = raw && { ...raw, sourceMode };
@@ -283,12 +287,13 @@ export function useUpAheadPageViewModel() {
       setLiveAcquisition(acquisitionSummary);
       setLoadingPhase(acquisitionSummary && acquisitionSummary.status !== 'blocked' ? 3 : 2);
     } catch (error) {
-      if (request !== latestLoad.current) return;
+      if (request !== latestLoad.current) {finish({outcome:'superseded',reasonCodes:['APP-10']});return;}
+      finish({outcome:retained?'partial':'failed',usable:!!retained,delivery:retained?'retained':'unknown',reasonCodes:['FEED-09']});
       publishDirectUpAheadEnvelope({
         ok: false, source: 'failed', freshness: 'unknown',
         error: error?.message || 'Up Ahead refresh failed',
         data: { sourceMode: 'failed' },
-      }, { requestedPagePolicy: forceRefresh ? 'refresh-now' : 'smart' });
+      }, { requestedPagePolicy: forceRefresh ? 'refresh-now' : 'smart',parent:finish });
       setError(error?.message || 'Up Ahead refresh failed. Showing retained active items if available.');
       setLiveAcquisition({ status: 'failed', reason: error?.message || 'refresh_failed', byCategory: {} });
     } finally {

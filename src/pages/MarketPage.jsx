@@ -20,6 +20,8 @@ import {
 } from '../services/marketWorkspaceRoute.js';
 import { OPEN_SOURCE_REFERENCE_LINKS } from '../services/marketFreeOpenPolicy.js';
 import { describeIndexObservation } from '../market/contracts/observationDisplay.js';
+import {publishInstrumentView,quoteObservationReceipt} from '../market/features/health/instrumentObservability.js';
+import {useHealthScope} from '../components/observability/useHealthScope.js';
 import MarketToday from '../market/features/today/MarketToday.jsx';
 
 import { R21_MARKET_WORKSPACE_IDS } from '../market/registry/workspaceRegistry.js';
@@ -128,6 +130,8 @@ function IndexWorkspace({ data, settings = {}, loading = false, onRefresh = null
     return `${row.name} ${row.symbol}`.toLowerCase().includes(search.trim().toLowerCase());
   }).sort((a, b) => Number(pins.includes(canonicalIndexId(b))) - Number(pins.includes(canonicalIndexId(a))));
   const regionAllowed = region === 'global' ? settings.showGlobalIndices !== false : settings.showIndices !== false;
+  useHealthScope('markets',{filters:{market:regionAllowed?rows.map(row=>'index:'+canonicalIndexId(row)).filter(id=>/^[A-Za-z0-9_.:-]{1,96}$/.test(id)):[]}});
+  useEffect(()=>{for(const row of qualified){const id='index:'+canonicalIndexId(row);if(/^[A-Za-z0-9_.:-]{1,96}$/.test(id))publishInstrumentView(id,'instrument-quote',()=>quoteObservationReceipt(describeIndexObservation(row,data?.sourceMode)));}},[qualified,data?.sourceMode]);
   const togglePin = id => {
     const next = pins.includes(id) ? pins.filter(key => key !== id) : [...pins, id].slice(-20);
     setPins(next);

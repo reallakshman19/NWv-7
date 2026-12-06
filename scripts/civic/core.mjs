@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import {notifyDecision} from './decisionAudit.mjs';
 import {lifecycleIntent,stamp,identities} from './lifecycle.mjs';
 import {scheduleText,clockRanges,partialClocks} from './schedule.mjs';
 export const normalize = s => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[\u064b-\u065f\u0670]/gu,'').replace(/[أإآ]/gu,'ا').replace(/\s+/gu,' ').trim();
@@ -108,14 +109,15 @@ function relevantKinds(title,body,city,scope,kinds){
  bodyParts.some(p=>local(p)&&classify(p).includes(kind)&&!titleParts.some(t=>!local(t)&&classify(t).includes(kind)))||
  !titleParts.some(p=>classify(p).includes(kind)));
 }
-export function occurrences(doc,city,now,events=[]){
+export function occurrences(doc,city,now,events=[],observe){
+ const reject=reason=>{notifyDecision(observe,reason);return [];};
  const title=String(doc.title||'').trim(), body=String(doc.body||doc.summary||doc.description||'').trim(), url=link(doc.url||doc.link);
- if(!title||!url)return [];
+ if(!title||!url)return reject('missing_title_or_url');
  const pub=time(doc.publishedAt), seen=time(doc.firstSeenAt)||time(doc.observedAt)||now, ref=pub||seen;
- if(ref>now+300000||ref<now-7*86400000)return [];
+ if(ref>now+300000||ref<now-7*86400000)return reject('outside_observation_window');
  const text=title+' '+body, areas=city.aliases.filter(p=>hasPlace(text,p));
  const localAreas=(doc.affectedLocations||[]).filter(p=>city.aliases.some(a=>hasPlace(p,a)));
- if(!areas.length&&!localAreas.length&&doc.scope!=='city')return [];
+ if(!areas.length&&!localAreas.length&&doc.scope!=='city')return reject('outside_city_scope');
  areas.push(...localAreas);
  const statusText=normalize(title);
  const intent=lifecycleIntent(statusText);
@@ -127,7 +129,7 @@ export function occurrences(doc,city,now,events=[]){
   else if(/\b(?:bus|metro|train|flight)\b/iu.test(statusText))kinds=['transport'];
  }
  kinds=relevantKinds(title,body,city,doc.scope,kinds);
- if(!kinds.length)return [];
+ if(!kinds.length)return reject('no_relevant_civic_kind');
  const titleDates=dates(title,ref,city.timezone),bodyDates=dates(body,ref,city.timezone);
  const keys=titleDates.length?titleDates:bodyDates, start=time(doc.eventStartAt), end=time(doc.eventEndAt);
  const windows=start&&end&&end>start?[{startAt:start,endAt:end,precision:doc.datePrecision||'time',label:'Source schedule'}]:scheduleForNotice(title,body,keys,ref,city.timezone,[...city.aliases,...city.corridors]);
@@ -143,7 +145,7 @@ export function occurrences(doc,city,now,events=[]){
  const status=intent==='resolved'?'resolved':intent==='postponed'&&!revisedWindows.length?'postponed':'notice';
  const related=events.filter(e=>e.city===city.name&&time(e.eventStartAt)&&e.eventStartAt>=ref-(intent?7:1)*86400000&&e.eventStartAt<=now+7*86400000&&eventMatch(e.title,title,city)).sort((a,b)=>overlap(b.title,title)-overlap(a.title,title))[0];
  const expiry=status!=='notice'?announced+24*3600000:revisedWindows.length?Math.max(...revisedWindows.map(w=>w.endAt)):(time(doc.expiryAt)||Math.max(ref+36*3600000,related?Math.min(time(related.eventEndAt)||related.eventStartAt+86400000,ref+7*86400000):0));
- if(expiry<=now)return [];
+ if(expiry<=now)return reject('notice_expired');
  const windowsForKind=kind=>{
   if(!['power','water'].includes(kind))return revisedWindows;
   const unique=new Map();
@@ -153,7 +155,9 @@ export function occurrences(doc,city,now,events=[]){
   }
   return [...unique.values()];
  };
- return kinds.map(kind=>({id:'civic-'+createHash('sha256').update(city.id+'|'+kind+'|'+(doc.occurrenceId||doc.id&&doc.structured&&doc.id||link(doc.documentUrl)||url)).digest('hex').slice(0,24),city:city.name,cityId:city.id,timezone:city.timezone,kind,status,...(intent?{lifecycleIntent:intent,referenceDates:[...new Set([...titleDates,...bodyDates])]}:{}),...(revisedAt?{revisionAt:revisedAt}:{}),sourceOccurrenceId:doc.occurrenceId||(doc.structured?doc.id:null)||null,title,description:body.slice(0,3500),url,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub,firstSeenAt:seen,lastSeenAt:now,areas:[...new Set([...areas,...city.corridors.filter(p=>hasPlace(text,p))])],impactWindows:windowsForKind(kind),scheduleSource:revisedWindows.length?{url,source:doc.source||doc.sourceId||new URL(url).hostname}:null,partialTiming:status!=='notice'||revisedWindows.some(w=>w.precision==='time')?[]:partialClocks(text),relatedEventId:related?.id||null,relatedEventStartAt:related?.eventStartAt||null,expiresAt:expiry,priority:['road','weather','safety','health'].includes(kind)?2:1,sources:[{url,title,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub}]}));
+ const recognized=kinds.map(kind=>({id:'civic-'+createHash('sha256').update(city.id+'|'+kind+'|'+(doc.occurrenceId||doc.id&&doc.structured&&doc.id||link(doc.documentUrl)||url)).digest('hex').slice(0,24),city:city.name,cityId:city.id,timezone:city.timezone,kind,status,...(intent?{lifecycleIntent:intent,referenceDates:[...new Set([...titleDates,...bodyDates])]}:{}),...(revisedAt?{revisionAt:revisedAt}:{}),sourceOccurrenceId:doc.occurrenceId||(doc.structured?doc.id:null)||null,title,description:body.slice(0,3500),url,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub,firstSeenAt:seen,lastSeenAt:now,areas:[...new Set([...areas,...city.corridors.filter(p=>hasPlace(text,p))])],impactWindows:windowsForKind(kind),scheduleSource:revisedWindows.length?{url,source:doc.source||doc.sourceId||new URL(url).hostname}:null,partialTiming:status!=='notice'||revisedWindows.some(w=>w.precision==='time')?[]:partialClocks(text),relatedEventId:related?.id||null,relatedEventStartAt:related?.eventStartAt||null,expiresAt:expiry,priority:['road','weather','safety','health'].includes(kind)?2:1,sources:[{url,title,source:doc.source||doc.sourceId||new URL(url).hostname,publishedAt:pub}]}));
+ notifyDecision(observe,'recognized',recognized.map(row=>row.id));
+ return recognized;
 }
 function sameUtility(a,b){
  if(!['power','water'].includes(a.kind)||a.status==='resolved'||b.status==='resolved')return false;
@@ -215,7 +219,7 @@ function mergePair(old,row,exact){
  const richer=specificity(row)>specificity(old)?row:old;
  return {...newest,...common,areas:[...new Set([...old.areas,...row.areas])],description:[row.description||'',old.description||''].sort((a,b)=>b.length-a.length)[0],scheduleSource:richer.scheduleSource||null,partialTiming:richer.partialTiming||[],impactWindows:richer.impactWindows,expiresAt:richer.impactWindows.length?Math.max(...richer.impactWindows.map(w=>w.endAt)):Math.max(old.expiresAt,row.expiresAt)};
 }
-export function merge(previous,incoming,now){
+export function merge(previous,incoming,now,observe){
  const rows=new Map(previous.filter(Boolean).map(r=>[r.id,r]));
  // Build the ordinary lineage before applying later amendments, regardless
  // of arrival order. Never choose between multiple possible prior notices.
@@ -233,8 +237,8 @@ export function merge(previous,incoming,now){
    }
   }
   const old=direct||(candidates.length===1?candidates[0]:null);
-  if(old)rows.set(old.id,mergePair(old,row,Boolean(direct)));
-  else rows.set(row.id,row);
+  if(old){rows.set(old.id,mergePair(old,row,Boolean(direct)));try{observe?.(row.id,'merged_into_notice',old.id);}catch{/* advisory */}}
+  else {rows.set(row.id,row);try{observe?.(row.id,candidates.length>1?'ambiguous_match_kept_separate':'new_notice',row.id);}catch{/* advisory */}}
  }
  return [...rows.values()].filter(r=>r.expiresAt>now).sort((a,b)=>b.priority-a.priority||a.expiresAt-b.expiresAt||a.id.localeCompare(b.id));
 }

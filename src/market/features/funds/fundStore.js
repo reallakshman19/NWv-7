@@ -16,6 +16,7 @@ import { fundClient } from './fundClient.js';
 import { isSourceClock, validateSourceReceipt } from '../../contracts/sourceReceipt.js';
 import { recordMarketSourceReceipt, recordMarketSourceFailure } from '../health/marketSourceRecorder.js';
 import { fundNavDateWindow, normalizeDateToIso, sanitizeAndSortNavHistory } from './fundMath.js';
+import {fundScope,beginInstrument,fundNavReceipt,fundHistoryReceipt,publishInstrumentView} from '../health/instrumentObservability.js';
 
 export const SAVED_FUNDS_STORAGE_KEY = MARKET_LEGACY_STORAGE_KEYS.funds; // 'nw7.market-saved-funds.v1'
 export const FUND_HISTORY_STORAGE_KEY = MARKET_R21_STORAGE_KEYS.selectedFundHistory; // 'nw7.market-fund-history.v1'
@@ -462,6 +463,7 @@ class FundStore {
       if (cached) {
         this.state.navByCode[canonical] = { status: 'ready', value: cached };
         this.updateSnapshot();
+        publishInstrumentView(fundScope(canonical),'fund-nav',()=>fundNavReceipt(canonical,cached,'ready'));
         return cached;
       }
     }
@@ -469,6 +471,7 @@ class FundStore {
     const startedAt = Date.now();
     const generation = this.cacheGeneration;
     const previous = this.newestKnownNav(canonical, startedAt);
+    const finish=beginInstrument(fundScope(canonical),'fund-nav');
 
     // Mark loading and preserve the latest known observation.
     this.state.navByCode[canonical] = {
@@ -489,10 +492,12 @@ class FundStore {
         this.retainSuccessfulNav(canonical, item, Date.now());
         this.state.navByCode[canonical] = { status: 'ready', value: item };
         this.updateSnapshot();
+        finish(()=>fundNavReceipt(canonical,item,'ready'));
         return item;
       } catch (err) {
-        if (generation !== this.cacheGeneration) throw err;
+        if (generation !== this.cacheGeneration) {finish({outcome:'superseded',reasonCodes:['APP-10']});throw err;}
         if (signal?.aborted || err?.name === 'AbortError') {
+          finish({outcome:'cancelled'});
           this.state.navByCode[canonical] = previous ? { status: 'ready', value: previous } : { status: 'idle' };
           this.updateSnapshot();
           throw err;
@@ -510,6 +515,7 @@ class FundStore {
           ...(previous ? { value: previous } : {})
         };
         this.updateSnapshot();
+        finish(()=>fundNavReceipt(canonical,previous,status));
         throw err;
       } finally {
         if (generation === this.cacheGeneration) this.inflightRequests.delete(canonical);
@@ -537,11 +543,13 @@ class FundStore {
         Array.isArray(existing.observations) &&
         existing.observations.length > 0
       ) {
+        publishInstrumentView(fundScope(canonical,true),'fund-history',()=>fundHistoryReceipt(canonical,existing));
         return existing;
       }
     }
 
     const generation = this.cacheGeneration;
+    const finish=beginInstrument(fundScope(canonical,true),'fund-history');
     let history;
     try {
       history = await fundClient.fetchFundHistory(canonical, { signal, now });
@@ -549,6 +557,7 @@ class FundStore {
       recordMarketSourceReceipt(history.receipt);
     } catch (err) {
       if (generation === this.cacheGeneration) recordMarketSourceFailure('mfapi', err, now);
+      finish(()=>generation!==this.cacheGeneration?{outcome:'superseded'}:signal?.aborted?{outcome:'cancelled'}:fundHistoryReceipt(canonical,null,true));
       throw err;
     }
 
@@ -557,6 +566,7 @@ class FundStore {
     this.state.revision += 1;
     this.saveHistoryCacheToStorage(nextCache);
     this.updateSnapshot();
+    finish(()=>fundHistoryReceipt(canonical,history));
 
     return history;
   }

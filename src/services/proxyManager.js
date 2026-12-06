@@ -165,9 +165,10 @@ class ProxyManager {
 
     async fetchViaProxy(feedUrl, options = {}) {
         const { acceptEmpty = false, signal } = options;
+        const observe=value=>{try{options.onDiagnostic?.(value);}catch{/* advisory */}};
         signal?.throwIfAborted();
         const cached = options.bypassCache ? null : this.getCached(feedUrl);
-        if (cached && (cached.items.length || (acceptEmpty && cached.verifiedFeed))) return cached;
+        if (cached && (cached.items.length || (acceptEmpty && cached.verifiedFeed))) {observe({kind:'cache'});return cached;}
 
         const budgetMs = Number(options.budgetMs || LIVE_RSS_PROXY_BUDGET_MS);
         const startedAt = now();
@@ -175,6 +176,7 @@ class ProxyManager {
         const availableProxies = PROXIES.filter(proxy => !this.isProxyCoolingDown(proxy.name));
         const proxiesToTry = availableProxies.length > 0 ? availableProxies : PROXIES;
         let lastError = null;
+        observe({kind:'network'});
 
         for (let i = 0; i < proxiesToTry.length; i++) {
             const remainingMs = remainingBudgetMs(startedAt, budgetMs);
@@ -185,6 +187,7 @@ class ProxyManager {
 
             const index = (this.currentIndex + i) % proxiesToTry.length;
             const proxy = proxiesToTry[index];
+            let status=null;
 
             try {
                 const proxyUrl = proxy.format(feedUrl);
@@ -200,6 +203,7 @@ class ProxyManager {
                 let result;
                 try {
                     const response = await fetch(proxyUrl, { signal: controller.signal, cache: 'no-store' });
+                    status=response.status;
                     if (!response.ok) throw new Error(`HTTP ${response.status}`);
                     result = await proxy.parse(response);
                 } finally {
@@ -218,8 +222,10 @@ class ProxyManager {
                 this.currentIndex = index;
                 this.setCached(feedUrl, result);
                 logStore.info('proxy', `${proxy.name} OK (${result.items.length} items)`);
+                observe({kind:'attempt',proxy:proxy.name,outcome:'success',status});
                 return result;
             } catch (error) {
+                observe({kind:'attempt',proxy:proxy.name,outcome:signal?.aborted?'cancelled':'failed',status:status>=400?status:null,reason:signal?.aborted?'APP-11':error?.name==='AbortError'?'FEED-10':'FEED-09'});
                 signal?.throwIfAborted();
                 const isTimeout = error?.name === 'AbortError';
                 if (isTimeout) timedOutFeedCount += 1;

@@ -9,6 +9,9 @@ export function normalizeSourceStatus(raw){
    name:typeof r?.name==='string'&&r.name?r.name.slice(0,90):id,
    state,checkedAt:timestamp(r?.checkedAt),lastSuccessAt:timestamp(r?.lastSuccessAt),
    refreshMinutes:Number.isFinite(r?.refreshMinutes)?Math.min(120,Math.max(30,r.refreshMinutes)):60,
+   nextExpectedAt:timestamp(r?.nextExpectedAt),
+   failures:Number.isInteger(r?.failures)&&r.failures>=0?Math.min(10000,r.failures):null,
+   documents:Number.isInteger(r?.documents)&&r.documents>=0?r.documents:null,
   }];
  }));
 }

@@ -1,0 +1,8 @@
+import {describe,it,expect} from 'vitest';
+import {normalizeDetail,DETAIL_CHUNK} from './detailContract.js';
+import {topStoryAuditRow,insightParentAuditRow} from './rankingAudit.js';
+describe('bounded ranking audit rows',()=>{
+it('strips raw identifiers, article body and arbitrary numeric fields',()=>{const detail=normalizeDetail({kind:'top-candidate',rows:Array.from({length:50},()=>({ordinal:1,title:'private',recordDigest:'a'.repeat(64),values:{rawScore:3,privateValue:4},contributions:{freshness:2},reasons:['outside_display_limit','https://private']}))});expect(detail.rows).toHaveLength(DETAIL_CHUNK);expect(detail.rows[0]).toMatchObject({recordDigest:null,values:{rawScore:3},reasons:['outside_display_limit']});expect(detail.rows[0]).not.toHaveProperty('title');});
+it('preserves actual base score, contributions and final selected position',()=>{const row=insightParentAuditRow({finalParentScore:0.8,weakTree:false,debug:{postTreeQualityDiagnostics:{postTreeQualityScore:0.9,angleBonus:0.1},rankingFormulaDiagnostics:{contributionBreakdown:[{key:'impactScore',weightedContribution:0.2}]}}},3,1);expect(row.values).toMatchObject({baseScore:0.8,postTreeScore:0.9,authoritativeRank:4,selectedRank:1});expect(row.contributions).toMatchObject({impactScore:0.2,angleBonus:0.1});});
+it('preserves rejected candidate reasons without reranking',()=>{const row=topStoryAuditRow({_topStoryRank:{score:12,normalizedScore:.3,scoreBreakdown:{contributions:{freshness:4}}}},{finalDisposition:'REJECTED_BY_ADMISSION',terminalReasonCode:'below_primary_threshold'},0);expect(row.disposition).toBe('REJECTED_BY_ADMISSION');expect(row.reasons[0]).toBe('below_primary_threshold');});
+});

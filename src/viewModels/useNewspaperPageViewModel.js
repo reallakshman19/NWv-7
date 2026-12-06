@@ -1,10 +1,11 @@
+import {publishNewspaperDelivery} from '../data/observability/newspaperDelivery.js';
 import { publishPageProvenance } from '../data/pageProvenance.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSettings } from '../context/SettingsContext';
 import { geminiService } from '../services/geminiService';
 import { extractArticleText } from '../utils/articleExtractor';
 import { summarizeText } from '../utils/extractiveSummary';
-import { PAPER_SOURCES, fetchCurrentNewspaperPublication, fetchCurrentSectionsPaper, loadCurrentNewspaper } from '../services/newspaperEditionService';
+import { PAPER_SOURCES, fetchCurrentNewspaperPublication, fetchCurrentSectionsPaper, loadCurrentNewspaper, newspaperEditionReceipt } from '../services/newspaperEditionService';
 
 export const SOURCES = PAPER_SOURCES;
 
@@ -148,7 +149,7 @@ export function useNewspaperPageViewModel() {
   ), []);
 
   const fetchData = useCallback(async () => {
-    const request = ++editionRequest.current;
+    const request = ++editionRequest.current,startedAt=Date.now();
     setLoading(true);
     setError(null);
 
@@ -162,6 +163,7 @@ export function useNewspaperPageViewModel() {
           setData(partial.sources);
           setSourceStatus(Object.fromEntries(Object.entries(partial.sourceStatus).map(([id,status])=>
             [id,status.count ? status : {...status,detail:'Checking alternate sources for this publisher…'}])));
+          publishNewspaperDelivery(partial,{partial:true,startedAt});
         },
       });
       if (request !== editionRequest.current) return;
@@ -170,12 +172,13 @@ export function useNewspaperPageViewModel() {
       setLastUpdated(json.lastUpdated);
       setSourceStatus(json.sourceStatus);
       setProvenance(json.provenance);
+      publishNewspaperDelivery(json,{startedAt});
       const fallbackUsed = Object.values(json.sourceStatus).some(s => s?.count && s.route !== 'publisher');
       publishPageProvenance('newspaper', {
         ok: true, source: 'snapshot', freshness: 'unknown',
         fetchedAt: json.lastUpdated ?? null, fallbackUsed,
         validation: { passed: true, errors: [], warnings: ['publisher_source_checked_not_live'] },
-      }, { transport: fallbackUsed ? 'publisher-fallback' : 'published-headline-json', provider: json.provenance || 'publisher-snapshot' });
+      }, { transport: fallbackUsed ? 'publisher-fallback' : 'published-headline-json', provider: json.provenance || 'publisher-snapshot',sourceEnvelope:json,observation:newspaperEditionReceipt(json) });
       setDynamicSummaries({});
       setClientSummaries({});
       setDynamicTitles({});
@@ -188,6 +191,7 @@ export function useNewspaperPageViewModel() {
       setLastUpdated(null);
       setSourceStatus({});
       setProvenance(null);
+      publishNewspaperDelivery(null,{startedAt});
       publishPageProvenance('newspaper', {
         ok: false, source: 'failed', freshness: 'unknown',
         error: 'Newspaper headline providers unavailable',

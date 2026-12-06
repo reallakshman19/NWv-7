@@ -22,6 +22,8 @@ import { usePortfolioStore } from '../portfolio/portfolioStore.js';
 import { DEMO_INSTRUMENT_LABELS, isDemoSamplePortfolio, summarizePortfolioByAssetClass } from '../portfolio/demoSamplePortfolio.js';
 import { describePortfolioValuation, POSITION_MARK_LABELS } from '../portfolio/portfolioValuation.js';
 import { selectTrackedQuoteDisplay } from '../../contracts/observationDisplay.js';
+import {equityScope,fundScope,publishInstrumentView,quoteObservationReceipt} from '../health/instrumentObservability.js';
+import {useHealthScope} from '../../../components/observability/useHealthScope.js';
 import { formatMarketTimestamp, getMarketSessionState } from '../../../utils/marketSession.js';
 import { CADENCE_TYPES } from '../../services/fallbackChain.js';
 import { useLiveFeedsPreference } from '../../services/liveFeedsPreference.js';
@@ -240,6 +242,10 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
   const fundCode = detail?.startsWith('fund:') ? detail.slice(5) : null;
   const fundName = fundCode ? fundActions.newestKnownNav(fundCode)?.schemeName || 'AMFI scheme ' + fundCode : null;
   const savedFunds = funds.savedCodes || [];
+  const detailScope=symbol?equityScope('NSE:'+symbol):fundCode?fundScope(fundCode):null;
+  useHealthScope('markets',detailScope?{filters:{market:[detailScope]}}:{filters:{}});
+  const quoteAt=equity?.observedAt??null,quoteStatus=equity?.status??null,quoteValue=equity?.value??null;
+  useEffect(()=>{if(symbol&&detailScope)publishInstrumentView(detailScope,'instrument-quote',()=>quoteObservationReceipt({observedAt:quoteAt,status:quoteStatus,value:quoteValue}));},[symbol,detailScope,quoteAt,quoteStatus,quoteValue]);
 
   const fxCadence = (item) => {
     if (!item?.rate) return CADENCE_TYPES.UNAVAILABLE;

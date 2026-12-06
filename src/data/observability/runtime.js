@@ -1,0 +1,91 @@
+import {normalizeReceipt} from './contracts.js';
+import {createJournalSession} from './sessionRetention.js';
+import {createDispatch} from './dispatch.js';
+import {createActivityCoordinator,attachBrowserActivity} from './activityCoordinator.js';
+import {MODULE_IDS} from './policies.js';
+import {scopeRoster} from './scopeRoster.js';
+// Only canonical receipts use this path. Legacy diagnostic details are never
+// persisted automatically because they may contain arbitrary private values.
+const currentSession=createJournalSession();
+let seq=0,dispatch=null,mode='summary',lastStatus=null,projection=null;
+const projectionListeners=new Set(),statusListeners=new Set(),captureListeners=new Set();
+function notify(listeners){for(const listener of listeners){try{listener();}catch{/* advisory */}}}
+const buildSha=import.meta.env?.VITE_BUILD_SHA||null;
+const moduleModes=new Map(),captureResets=new Map();
+let captureRevision=0;
+const FULL_TRACE_MS=30*60000;
+const activity=createActivityCoordinator();
+let detachActivity=null,unsubscribeActivity=null,unsubscribeRoster=null;
+export function beginProductionActivity(id,stage){try{return activity.begin(id,stage);}catch{return()=>{};}}
+export const getWorkloadStatus=()=>activity.snapshot();
+export function setCaptureMode(value,moduleId=null){
+  const next=['off','summary','detailed','full'].includes(value)?value:'summary';
+  if(moduleId&&!MODULE_IDS.includes(moduleId))return;
+  const before=captureMode(moduleId);
+  if(moduleId)moduleModes.set(moduleId,{mode:next,expiresAt:next==='full'?Date.now()+FULL_TRACE_MS:null});else {mode=next;globalFullUntil=next==='full'?Date.now()+FULL_TRACE_MS:null;}
+  const after=captureMode(moduleId);
+  if((before==='off')!==(after==='off')){
+    const reset={moduleId:moduleId||null,cutoff:seq,revision:++captureRevision};
+    if(!moduleId)captureResets.clear();
+    captureResets.set(moduleId||'*',reset);
+    projection=null;dispatch?.resetProjection(reset);
+  }
+  notify(captureListeners);notify(projectionListeners);
+}
+let globalFullUntil=null;
+// Explicit benchmark builds only; normal deployment always starts in summary.
+if(import.meta.env?.MODE==='observability-benchmark'){
+ const configured=import.meta.env?.VITE_OBSERVABILITY_BENCH_CAPTURE;
+ if(['off','summary','full'].includes(configured)){mode=configured;globalFullUntil=configured==='full'?Date.now()+FULL_TRACE_MS:null;}
+}
+export function captureMode(moduleId){
+ if(mode==='off')return 'off';
+ if(mode==='full'&&Date.now()>=globalFullUntil){mode='summary';globalFullUntil=null;}
+ const override=moduleModes.get(moduleId);
+ if(override?.expiresAt&&Date.now()>=override.expiresAt){moduleModes.delete(moduleId);return mode;}
+ return override?.mode||mode;
+}
+export function makeReceipt(raw) {
+  const sessionId=currentSession();
+  return normalizeReceipt(raw,{sessionId,sequence:++seq,eventId:sessionId+'-'+seq,observedAt:Date.now(),buildSha});
+}
+function getDispatch(){
+  if(dispatch)return dispatch;
+  if(typeof window==='undefined')return null;
+  if(typeof Worker==='undefined'){
+    if(!lastStatus?.workerUnsupported){lastStatus={...EMPTY_STATUS,workerUnsupported:true};notify(statusListeners);}
+    return null;
+  }
+  dispatch=createDispatch({
+    createWorker:()=>new Worker(new URL('./worker.js',import.meta.url),{type:'module'}),
+    onStatus:s=>{lastStatus=s;notify(statusListeners);},
+    onProjection:value=>{if(value&&(value.captureRevision||0)<captureRevision)return;projection=value;notify(projectionListeners);},
+    gapFactory:({count,firstSequence,lastSequence})=>makeReceipt({moduleId:'diagnostics',operation:'journal-delivery',stage:'diagnostics',
+      outcome:'partial',reasonCodes:['OBS-04','OBS-05'],metrics:{droppedCount:count,firstDroppedSequence:firstSequence,lastDroppedSequence:lastSequence}}),
+  });
+  for(const reset of [...captureResets.values()].sort((a,b)=>a.revision-b.revision))dispatch.resetProjection(reset);
+  const roster=scopeRoster.getSnapshot();
+  if(Object.keys(roster).length)dispatch.setRoster(roster);
+  unsubscribeRoster=scopeRoster.subscribe(()=>dispatch?.setRoster(scopeRoster.getSnapshot()));
+  try{detachActivity=attachBrowserActivity(activity);}catch{/* unsupported browser observer */}
+  unsubscribeActivity=activity.subscribe(s=>dispatch?.setWorkload(s));
+  return dispatch;
+}
+export function submitReceipt(event) {
+  try{if(captureMode(event.moduleId)!=='off')getDispatch()?.submit(event);}catch{/* telemetry is disposable */}
+}
+export const getDispatchStatus=()=>dispatch?.status()||lastStatus||{queued:0,inFlight:0,dropped:0,workerAvailable:false,failures:0};
+export function flushReceipts(){try{dispatch?.flush();}catch{/* advisory */}}
+
+export const getHealthProjection=()=>projection;
+const EMPTY_STATUS=Object.freeze({queued:0,inFlight:0,dropped:0,workerAvailable:false,failures:0,persistenceAvailable:null});
+export const getDispatchSnapshot=()=>lastStatus||EMPTY_STATUS;
+export function subscribeDispatchStatus(listener){statusListeners.add(listener);return()=>statusListeners.delete(listener);}
+export function subscribeCaptureMode(listener){captureListeners.add(listener);return()=>captureListeners.delete(listener);}
+export function subscribeHealthProjection(listener){projectionListeners.add(listener);return()=>projectionListeners.delete(listener);}
+export function refreshHealthProjection(){dispatch?.requestProjection();}
+
+export function closeObservability(){try{unsubscribeRoster?.();unsubscribeActivity?.();detachActivity?.();dispatch?.close();}catch{/* advisory */}dispatch=null;unsubscribeRoster=null;unsubscribeActivity=null;detachActivity=null;projection=null;lastStatus=null;notify(projectionListeners);notify(statusListeners);}
+
+// On-demand local history inspection; available even when capture is off.
+export function requestDiagnosticHistory(action,args={}){const d=getDispatch();return d?d.requestHistory(action,args):Promise.reject(Error('WORKER_UNAVAILABLE'));}

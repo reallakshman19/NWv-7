@@ -1,0 +1,162 @@
+// Bounded ingress; ACK means worker accepted receipt, NOT persisted.
+// Pending custody is tracked until journal result. No producer waits.
+import {isUrgent} from './workerScheduler.js';
+const LIMIT=500,BATCH=100,DELAY=2000,ACK_TIMEOUT=15000,MAX_CUSTODY=702;
+export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTimeout,
+ clock=Date.now,onStatus=()=>{},onProjection=()=>{},gapFactory=()=>null}={}){
+ let worker=null,queue=[],inFlight=null,timer=null,timerAt=0,ackTimer=null,stopped=false,
+ dropped=0,firstDropped=null,lastDropped=null,batchId=0,failures=0,nextRetryAt=0,
+ unpersisted=0,totalDropped=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0,custodyTimer=null;
+ const acceptedAt=new Map();
+ const custody=new Map();
+ const requests=new Map(),projectionResets=new Map();let requestSequence=0,roster=null;
+ function rejectRequests(reason){for(const entry of requests.values()){cancel(entry.timer);entry.reject(Error(reason));}requests.clear();}
+ const status=()=>({queued:queue.length,inFlight:inFlight?.events.length||0,dropped,
+  workerAvailable:!!worker,failures,unpersisted,totalDropped,persistenceAvailable,workerPending,
+  unsettled:custody.size,workload:workload.mode});
+ const notify=()=>{try{onStatus(status());}catch{/* advisory */}};
+ function drop(events){
+   for(const event of events){
+     if(event?.operation==='journal-delivery'){
+       // If a gap declaration itself is lost, carry its reported count forward.
+       dropped+=event.metrics?.droppedCount||0;
+       const first=event.metrics?.firstDroppedSequence,last=event.metrics?.lastDroppedSequence;
+       if(Number.isFinite(first))firstDropped=firstDropped===null?first:Math.min(firstDropped,first);
+       if(Number.isFinite(last))lastDropped=lastDropped===null?last:Math.max(lastDropped,last);
+       continue;
+     }
+     dropped++;totalDropped++;
+     if(Number.isFinite(event?.sequence)){
+       firstDropped=firstDropped===null?event.sequence:Math.min(firstDropped,event.sequence);
+       lastDropped=lastDropped===null?event.sequence:Math.max(lastDropped,event.sequence);
+     }
+   }
+ }
+ function clearTimer(){if(timer!==null){cancel(timer);timer=null;timerAt=0;}}
+ function clearAck(){if(ackTimer!==null){cancel(ackTimer);ackTimer=null;}}
+ function clearCustodyTimer(){if(custodyTimer!==null){cancel(custodyTimer);custodyTimer=null;}}
+ function watchCustody(){
+   if(!custody.size){clearCustodyTimer();return;}
+   if(custodyTimer!==null)return;
+   const oldest=Math.min(...acceptedAt.values());
+   custodyTimer=schedule(()=>{custodyTimer=null;if(custody.size)failure();},Math.max(1,90000-(clock()-oldest)));
+ }
+ function arm(delay=DELAY){
+   if(stopped||inFlight||!queue.length)return;
+   const at=clock()+delay;
+   if(timer!==null&&timerAt<=at)return;
+   clearTimer();timerAt=at;timer=schedule(()=>{timer=null;timerAt=0;flush();},delay);
+ }
+ function failure(){
+   clearAck();clearCustodyTimer();rejectRequests('WORKER_UNAVAILABLE');
+   // Unacknowledged and accepted-but-unsettled delivery is uncertain.
+   drop([...custody.values()]);custody.clear();acceptedAt.clear();
+   inFlight=null;workerPending=0;
+   const old=worker;worker=null;try{old?.terminate();}catch{/* advisory */}
+   failures++;persistenceAvailable=null;
+   try{onProjection(null);}catch{/* stale projection must not stay green */}
+   nextRetryAt=clock()+Math.min(60000,1000*2**Math.min(failures,6));notify();
+   arm(Math.max(DELAY,nextRetryAt-clock()));
+ }
+ function settle(data){
+   const missing=[];
+   for(const seq of data.sequences||[]){
+     const e=custody.get(seq);if(!e)continue;
+     custody.delete(seq);acceptedAt.delete(seq);
+     if(data.persisted===false)missing.push(e);
+   }
+   if(missing.length){unpersisted+=missing.length;drop(missing);}
+   if(typeof data.persisted==='boolean')persistenceAvailable=data.persisted;
+   if(Number.isFinite(data.pending))workerPending=data.pending;
+   clearCustodyTimer();watchCustody();
+   notify();arm(queue.some(isUrgent)||queue.length>=BATCH?0:DELAY);
+ }
+ function connect(){
+   if(worker)return true;if(clock()<nextRetryAt)return false;
+   try{
+     const instance=createWorker();worker=instance;
+     instance.onmessage=({data})=>{
+       if(worker!==instance)return;
+       if(data?.projection){try{onProjection(data.projection);}catch{/* advisory */}}
+       if(data?.type==='history-response'){
+         const entry=requests.get(data.requestId);if(!entry)return;
+         requests.delete(data.requestId);cancel(entry.timer);
+         if(data.ok)entry.resolve(data.value);else entry.reject(Error(data.reason||'HISTORY_UNAVAILABLE'));return;
+       }
+       if(data?.type==='ack'&&data.batchId===inFlight?.id){
+         clearAck();
+         // Compatibility with prior combined acknowledgement protocol.
+         if(typeof data.persisted==='boolean')settle({...data,sequences:inFlight.events.map(e=>e.sequence)});
+         if(Number.isFinite(data.pending))workerPending=data.pending;
+         inFlight=null;failures=0;nextRetryAt=0;notify();
+         arm(queue.some(isUrgent)||queue.length>=BATCH?0:DELAY);
+       }else if(data?.type==='persist-result')settle(data);
+       else if(data?.type==='nack'&&data.batchId===inFlight?.id)failure();
+       else if(data?.type==='worker-status'){workerPending=data.pending??workerPending;notify();}
+     };
+     instance.onerror=()=>{if(worker===instance)failure();};
+     instance.onmessageerror=()=>{if(worker===instance)failure();};
+     for(const reset of [...projectionResets.values()].sort((a,b)=>a.revision-b.revision))instance.postMessage({type:'capture-reset',reset});
+     if(roster)instance.postMessage({type:'scope-roster',roster});
+     return true;
+   }catch{failure();return false;}
+ }
+ function flush(){
+   clearTimer();
+   if(stopped||inFlight||!queue.length)return;
+   // Bound custody even if a worker is accepting but not settling messages.
+   if(custody.size+BATCH+1>MAX_CUSTODY){arm(1000);return;}
+   if(!connect()){arm(Math.max(DELAY,nextRetryAt-clock()));return;}
+   const events=queue.splice(0,BATCH);
+   if(dropped){
+     const gap=gapFactory({count:dropped,firstSequence:firstDropped,lastSequence:lastDropped});
+     if(gap)events.push(gap);
+     dropped=0;firstDropped=null;lastDropped=null;
+   }
+   if(!events.length)return;
+   inFlight={id:++batchId,events};
+   const sentAt=clock();
+   for(const e of events){custody.set(e.sequence,e);acceptedAt.set(e.sequence,sentAt);}
+   watchCustody();
+   try{
+     worker.postMessage({type:'append',batchId:inFlight.id,events,workload});
+     ackTimer=schedule(failure,ACK_TIMEOUT);
+   }catch{failure();}
+ }
+ function submit(event){
+   if(stopped)return;
+   if(queue.length>=LIMIT){
+     const i=queue.findIndex(e=>!isUrgent(e));
+     if(i===-1&&!isUrgent(event)){drop([event]);return;}
+     drop(queue.splice(i===-1?0:i,1));
+   }
+   queue.push(event);arm(isUrgent(event)||queue.length>=BATCH?0:DELAY);
+ }
+ function setWorkload(value){
+   if(!value)return;workload=value;
+   // Coalesced coordinator updates only, not every raw input event.
+   try{worker?.postMessage({type:'workload',workload});}catch{failure();}
+   if(value.mode==='idle')arm(0);
+ }
+ function resetProjection(reset){
+   if(!reset.moduleId)projectionResets.clear();
+   projectionResets.set(reset.moduleId||'*',reset);
+   try{worker?.postMessage({type:'capture-reset',reset});}catch{failure();}
+ }
+ function setRoster(value){
+   roster=value;
+   try{worker?.postMessage({type:'scope-roster',roster});}catch{failure();}
+ }
+ function requestProjection(){try{worker?.postMessage({type:'projection'});}catch{/* advisory */}}
+ function requestHistory(action,args={}){
+   if(stopped||requests.size||!connect())return Promise.reject(Error(requests.size?'HISTORY_BUSY':'WORKER_UNAVAILABLE'));
+   return new Promise((resolve,reject)=>{
+     const requestId='history-'+(++requestSequence);
+     const timer=schedule(()=>{requests.delete(requestId);reject(Error('HISTORY_TIMEOUT'));},60000);
+     requests.set(requestId,{resolve,reject,timer});
+     try{worker.postMessage({type:'history-request',requestId,action,args});}catch{cancel(timer);requests.delete(requestId);reject(Error('HISTORY_UNAVAILABLE'));}
+   });
+ }
+ function close(){stopped=true;clearTimer();clearAck();clearCustodyTimer();rejectRequests('WORKER_CLOSED');try{worker?.terminate();}catch{/* advisory */}worker=null;queue=[];inFlight=null;custody.clear();acceptedAt.clear();}
+ return {submit,flush,close,status,requestProjection,resetProjection,setWorkload,setRoster,requestHistory};
+}

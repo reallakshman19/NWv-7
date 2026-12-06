@@ -62,8 +62,10 @@ export async function runInsightPipeline(
   fetcher: SlotFetcher,
   cfg: InsightConfig = DEFAULT_CONFIG,
   previousClusterSizes: PreviousClusterSizes = new Map(),
-  backgroundPrewarmCallback?: (slot: SnapshotSlot) => void
+  backgroundPrewarmCallback?: (slot: SnapshotSlot) => void,
+  observe?: (event: { phase: string; [key: string]: any }) => void
 ): Promise<InsightRunResult> {
+  const notify=(event: { phase: string; [key: string]: any })=>{try{observe?.(event);}catch{/* advisory */}};
 
   // ── Step 1: Resolve which slots need a fresh fetch ─────────────────────────
   const slotsToFetch = slotsNeedingFetch(cfg);
@@ -73,7 +75,9 @@ export async function runInsightPipeline(
     slotsToFetch.map(async slot => {
       try {
         freshBySlot[slot] = await fetcher(slot);
+        notify({phase:'slot',slot,outcome:'success',count:freshBySlot[slot]?.length});
       } catch {
+        notify({phase:'slot',slot,outcome:'failed'});
         freshBySlot[slot] = []; // degrade gracefully
       }
     })
@@ -90,6 +94,7 @@ export async function runInsightPipeline(
   }
 
   // ── Step 4: Hard duplicate removal ─────────────────────────────────────────
+  notify({phase:'processing-start'});
   const hiddenIds = new Set<string>();
   const deduped   = removeHardDuplicates(allStories, cfg, hiddenIds);
 
@@ -138,6 +143,7 @@ export async function runInsightPipeline(
 
   // ── Step 9: Select top N parents, handle weak tree demotion ────────────────
   const topParents = selectTopParentsWithWeakTreeCheck(ranked, storiesById, cfg, hiddenIds);
+  notify({phase:'selection',ranked,topParents,excludedEvidence,inputCount:allStories.length,dedupedCount:deduped.length,clusterCount:rawClusters.length,eligibleCount:eligibleStoryIds.size,hiddenCount:hiddenIds.size});
 
   // FIX M-5: do NOT pass topParents to setCachedSlot for "now" —
   // getCachedSlot("now") always returns null so the parents were never read back.

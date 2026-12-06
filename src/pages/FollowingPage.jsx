@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState,useSyncExternalStore } from 'react';
+import {topicScopes} from '../data/observability/topicScopes.js';
+import {useHealthScope} from '../components/observability/useHealthScope.js';
 import { Link } from 'react-router-dom';
 import DataStateBoundary from '../components/DataStateBoundary.jsx';
 import { TopicSearch } from '../components/TopicSearch.jsx';
@@ -12,6 +14,9 @@ export default function FollowingPage() {
     const [selected, setSelected] = useState(null);
     const [unreadOnly, setUnreadOnly] = useState(false);
     const active = vm.followedTopics.find(topic => topic.id === selected);
+    const activeScope=useSyncExternalStore(topicScopes.subscribe,()=>topicScopes.get(active?.id),()=>null);
+    // All topics use the provider roster; selecting one filters optional lookup.
+    useHealthScope('following',active?{filters:{following:activeScope?[activeScope]:[]}}:{filters:{}});
     const matching = vm.updates.filter(article => !active || article.topicIds.includes(active.id));
     const stories = unreadOnly ? matching.filter(article => !vm.isRead(article)) : matching;
 

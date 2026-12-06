@@ -1,0 +1,64 @@
+name: Observability performance comparison
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/benchmark_observability_browser.mjs'
+      - '.github/workflows/observability-performance.yml'
+permissions:
+  contents: read
+concurrency:
+  group: observability-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  comparison:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        viewport: [1366, 390]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || 'main' }}
+          path: baseline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm D drive
+        shell: pwsh
+        run: |
+          if ((Get-Location).Drive.Name -ne 'D') { throw 'Browser workspace must be D:' }
+      - name: Compile baseline
+        working-directory: baseline
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build -- --base /
+      - name: Compile diagnostic configurations
+        working-directory: candidate
+        shell: pwsh
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install chromium
+          foreach ($mode in @('off','summary','full')) {
+            $env:VITE_OBSERVABILITY_BENCH_CAPTURE = $mode
+            npm run build -- --mode observability-benchmark --base / --outDir "dist-obs-$mode"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Real IndexedDB recovery and migration browser test
+        if: matrix.viewport == 1366
+        working-directory: candidate
+        run: node scripts/test_observability_browser.mjs
+      - name: Measure compiled applications
+        working-directory: candidate
+        run: node scripts/benchmark_observability_browser.mjs ../baseline ${{ matrix.viewport }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: observability-performance-comparison-${{ matrix.viewport }}
+          path: candidate/artifacts/observability/
+          if-no-files-found: warn
