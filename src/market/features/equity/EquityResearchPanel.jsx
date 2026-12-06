@@ -1,3 +1,4 @@
+import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js';
 /**
  * EquityResearchPanel component (WP-03).
  * Full workspace component for the 'equity' workspace.
@@ -223,7 +224,7 @@ export function EquityResearchPanel({
       return;
     }
 
-    const res = addKey(canonical);
+    finishMarketWrite(addKey(canonical),res=>{
     if (res.ok) {
       setSelectedKey(canonical);
       setCustomInput('');
@@ -236,8 +237,9 @@ export function EquityResearchPanel({
           : `${validSymbol} added. Note: User-entered NSE symbol — listing not verified.`
       );
     } else {
-      setInputFeedback(res.reason || 'Could not add symbol.');
+      setInputFeedback(res.reason || res.error || 'Could not add symbol.');
     }
+    });
   };
 
   // Add custom symbol handler

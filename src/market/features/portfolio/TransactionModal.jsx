@@ -1,3 +1,4 @@
+import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-04 Transaction Modal
  * Add or edit BUY/SELL equity transactions with same-day sequence ordering and cash flow preview.
@@ -65,12 +66,9 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
       notes: notes.trim()
     };
 
-    const res = onSave(payload);
-    if (res && !res.ok) {
-      setErrors(res.errors || [res.error || 'Failed to save transaction']);
-    } else {
-      onClose();
-    }
+    finishMarketWrite(onSave(payload),res=>{
+      if(res&&!res.ok)setErrors(res.errors||[res.error||'Failed to save transaction']);else onClose();
+    });
   };
 
   return (

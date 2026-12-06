@@ -9,7 +9,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { DEMO_PORTFOLIO_ID, isDemoSamplePortfolio } from './demoSamplePortfolio.js';
-import { reconcilePortfolioRecords, retainMarketConflict, listMarketConflicts, sameRecord } from '../../contracts/localRecordReconciliation.js';
+import { reconcilePortfolioRecords, retainMarketConflict, listMarketConflicts, sameRecord, runMarketWrite } from '../../contracts/localRecordReconciliation.js';
 import { MARKET_R21_STORAGE_KEYS } from '../../contracts/storagePolicy.js';
 import { validateTransactionInputs, validateManualPriceMark, replayPortfolio, sortTransactions } from './portfolioAccounting.js';
 
@@ -165,6 +165,14 @@ class PortfolioStore {
     }
   }
 
+  runOwnedMutation(task) {
+    const base=this.state;
+    return runMarketWrite(PORTFOLIO_STORAGE_KEY,()=>{
+      this.mutationBase=base;
+      try{return task();}finally{this.mutationBase=null;}
+    });
+  }
+
   preserveConflict(state) {
     this.pendingRecovery=state;
     try{return retainMarketConflict(window.localStorage,PORTFOLIO_STORAGE_KEY,state);}catch{return null;}
@@ -204,10 +212,11 @@ class PortfolioStore {
   }
 
   mutate(updater) {
-    const nextPortfolios = JSON.parse(JSON.stringify(this.state.portfolios));
+    const baseState=this.mutationBase||this.state;
+    const nextPortfolios = JSON.parse(JSON.stringify(baseState.portfolios));
     let nextState = {
-      ...this.state,
-      revision: (this.state.revision || 0) + 1,
+      ...baseState,
+      revision: (baseState.revision || 0) + 1,
       lastModified: new Date().toISOString(),
       portfolios: nextPortfolios,
       storageWarning: null
@@ -221,7 +230,7 @@ class PortfolioStore {
       expectedRaw=window.localStorage.getItem(PORTFOLIO_STORAGE_KEY);
       if(expectedRaw!==null){
         const remote=JSON.parse(expectedRaw);
-        const base=this.state;
+        const base=baseState;
         if(!sameRecord(remote.portfolios,base.portfolios)||remote.revision!==base.revision||remote.activePortfolioId!==base.activePortfolioId){
           nextState=reconcilePortfolioRecords(base,nextState,remote,MAX_PORTFOLIOS);
           nextState.portfolios=nextState.portfolios.map(p=>({...p,transactions:sortTransactions(p.transactions)}));
@@ -376,7 +385,7 @@ class PortfolioStore {
       : { ok: false, errors: ['Portfolio not found'] };
   }
 
-  updateTransaction(portfolioId, txId, txInput) {
+  updateTransaction(portfolioId, txId, txInput, expectedTransaction=null) {
     const validation = validateTransactionInputs({ ...txInput, id: txId });
     if (!validation.ok) {
       return { ok: false, errors: validation.errors };
@@ -385,6 +394,14 @@ class PortfolioStore {
     const targetId = portfolioId || this.state.activePortfolioId;
     let updated = false;
 
+    const base=this.mutationBase||this.state;
+    const existing=base.portfolios.find(p=>p.id===targetId)?.transactions.find(t=>t.id===txId);
+    if(expectedTransaction&&!sameRecord(existing,expectedTransaction)){
+      const proposal={...base,portfolios:base.portfolios.map(p=>p.id===targetId?{...p,transactions:sortTransactions([...p.transactions.filter(t=>t.id!==txId),validation.sanitized])}:p)};
+      const recovered=this.preserveConflict(proposal);
+      const error='This transaction changed in another tab. Your edit was retained '+(recovered?'in local recovery.':'for this session.');
+      this.state={...this.state,storageWarning:error};this.updateSnapshot();return {ok:false,error,errors:[error]};
+    }
     const saveResult = this.mutate(state => {
       const p = state.portfolios.find(item => item.id === targetId);
       if (p) {

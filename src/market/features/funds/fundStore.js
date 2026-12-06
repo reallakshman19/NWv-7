@@ -1,3 +1,4 @@
+import { reconcileSavedKeys, retainMarketConflict, runMarketWrite } from '../../contracts/localRecordReconciliation.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-05 Mutual Funds Store & Persistence
  * Manages saved funds watchlist, scheme historical series cache,
@@ -139,6 +140,7 @@ class FundStore {
 
   init() {
     const savedFunds = this.loadSavedFundsFromStorage();
+    this.savedCodesBase=[...savedFunds];
     const historyCache = this.loadHistoryCacheFromStorage();
     this.cacheGeneration += 1;
     this.inflightRequests.clear();
@@ -177,7 +179,11 @@ class FundStore {
       try {
         const planned = planLegacySavedFunds(JSON.parse(event.newValue));
         if (JSON.stringify(planned.codes) !== JSON.stringify(this.state.savedCodes)) {
+          // Do not discard session-only edits when a remote storage event arrives.
+          if(this.savedCodesBase&&JSON.stringify(this.state.savedCodes)!==JSON.stringify(this.savedCodesBase))return;
+          this.savedCodesBase=[...planned.codes];
           this.state.savedCodes = planned.codes;
+          if(!planned.codes.includes(this.state.selectedCode))this.state.selectedCode=planned.codes[0]||null;
           this.updateSnapshot();
         }
       } catch {
@@ -261,12 +267,26 @@ class FundStore {
     }
   }
 
+  runOwnedSavedMutation(task){return runMarketWrite(SAVED_FUNDS_STORAGE_KEY,task);}
+
   saveSavedFundsToStorage(codes) {
     if (typeof window === 'undefined' || !window.localStorage) return;
     try {
-      window.localStorage.setItem(SAVED_FUNDS_STORAGE_KEY, JSON.stringify(codes));
+      const storage=window.localStorage,raw=storage.getItem(SAVED_FUNDS_STORAGE_KEY);
+      const remote=raw===null?[]:JSON.parse(raw);
+      if(!Array.isArray(remote)||remote.some(code=>!canonicalFundCode(code)))throw Error('Existing saved funds record is unreadable');
+      const normalized=planLegacySavedFunds(remote).codes;
+      const next=reconcileSavedKeys(this.savedCodesBase||[],codes,normalized,MAX_SAVED_FUNDS);
+      const payload=JSON.stringify(next);
+      if(storage.getItem(SAVED_FUNDS_STORAGE_KEY)!==raw)throw Error('Another tab changed saved funds while saving');
+      storage.setItem(SAVED_FUNDS_STORAGE_KEY,payload);
+      if(storage.getItem(SAVED_FUNDS_STORAGE_KEY)!==payload)throw Error('Another tab changed saved funds while saving');
+      this.savedCodesBase=[...next];this.state.savedCodes=next;
+      if(!next.includes(this.state.selectedCode))this.state.selectedCode=next[0]||null;
+      this.state.storageWarning=null;
     } catch (err) {
-      this.state.storageWarning = `Unable to persist saved funds: ${err.message}`;
+      let recovered=null;try{recovered=retainMarketConflict(window.localStorage,SAVED_FUNDS_STORAGE_KEY,{schemaVersion:1,savedCodes:codes});}catch{}
+      this.state.storageWarning = 'Saved fund edit retained '+(recovered?'in local recovery and this session: ':'for this session: ')+err.message;
     }
   }
 

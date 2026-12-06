@@ -10,6 +10,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { usePortfolioStore } from './portfolioStore.js';
+import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js';
 import { describePortfolioValuation, POSITION_MARK_LABELS } from './portfolioValuation.js';
 import { usePortfolioMarketDay } from './usePortfolioMarketDay.js';
 import { buildPortfolioCashFlows } from './portfolioCashFlows.js';
@@ -34,6 +35,7 @@ import './portfolio.css';
 
 export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }) {
   const { state, actions } = usePortfolioStore();
+  const owned=task=>actions.runOwnedMutation(task);
   const { state: fundState, actions: fundActions } = useFundStore();
 
   const [activeTab, setActiveTab] = useState('HOLDINGS');
@@ -105,33 +107,30 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
 
   const handleSaveTx = (txPayload) => {
     if (editingTx && editingTx.id) {
-      return actions.updateTransaction(activePortfolio.id, editingTx.id, txPayload);
+      return owned(()=>actions.updateTransaction(activePortfolio.id, editingTx.id, txPayload, editingTx));
     } else {
-      return actions.addTransaction(activePortfolio.id, txPayload);
+      return owned(()=>actions.addTransaction(activePortfolio.id, txPayload));
     }
   };
 
   const handleDeleteTx = (txId) => {
-    actions.deleteTransaction(activePortfolio.id, txId);
-    setDeleteConfirmTxId(null);
+    finishMarketWrite(owned(()=>actions.deleteTransaction(activePortfolio.id, txId)),res=>{if(res.ok)setDeleteConfirmTxId(null);});
   };
 
   const handleSaveMark = (key, price, asOfDate) => {
-    return actions.setManualPriceMark(activePortfolio.id, key, price, asOfDate);
+    return owned(()=>actions.setManualPriceMark(activePortfolio.id, key, price, asOfDate));
   };
 
   const handleDeleteMark = (key) => {
-    return actions.deleteManualPriceMark(activePortfolio.id, key);
+    return owned(()=>actions.deleteManualPriceMark(activePortfolio.id, key));
   };
 
   const handleCreatePortfolio = (e) => {
     e.preventDefault();
     if (!newPortfolioName.trim()) return;
-    const res = actions.createPortfolio(newPortfolioName.trim());
-    if (res.ok) {
-      setNewPortfolioName('');
-      setIsNewPortfolioOpen(false);
-    }
+    finishMarketWrite(owned(()=>actions.createPortfolio(newPortfolioName.trim())),res=>{
+      if(res.ok){setNewPortfolioName('');setIsNewPortfolioOpen(false);}
+    });
   };
 
   const handleExportJson = () => {
@@ -167,13 +166,12 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
     const existingDemo = state.portfolios.find(isDemoSamplePortfolio);
 
     if (existingDemo) {
-      actions.switchPortfolio(existingDemo.id);
-      setDemoNotice({ ok: true, message: 'Opened the existing demo. Its transactions and marks were not changed.' });
+      finishMarketWrite(owned(()=>actions.switchPortfolio(existingDemo.id)),res=>setDemoNotice({ok:res.ok,message:res.ok?'Opened the existing demo. Its transactions and marks were not changed.':res.error||'Could not open demo.'}));
       return;
     }
 
     const payload = buildDemoSamplePortfolioPayload(marketDay);
-    const res = actions.importJson(JSON.stringify(payload), 'NEW_PORTFOLIO');
+    finishMarketWrite(owned(()=>actions.importJson(JSON.stringify(payload), 'NEW_PORTFOLIO')),res=>{
     if (res.ok) {
       setDemoNotice({
         ok: true,
@@ -185,6 +183,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
         message: (res.errors || ['Could not add demo portfolio']).join('; '),
       });
     }
+    });
   };
 
   const handleSyncFundNavs = async () => {
@@ -205,7 +204,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
         try {
           const obs = await fundActions.fetchSchemeNav(pos.symbol, { force: true });
           if (obs?.nav && obs?.date && /^\d{4}-\d{2}-\d{2}$/.test(obs.date)) {
-            const saved = actions.setManualPriceMark(activePortfolio.id, pos.instrumentKey, obs.nav, obs.date);
+            const saved = await owned(()=>actions.setManualPriceMark(activePortfolio.id, pos.instrumentKey, obs.nav, obs.date));
             if (saved?.ok) {
               updatedCount += 1;
               navDates.add(obs.date);
@@ -277,7 +276,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
               id="portfolio-select"
               className="portfolio-select-dropdown"
               value={activePortfolio.id}
-              onChange={(e) => actions.switchPortfolio(e.target.value)}
+              onChange={(e) => {const id=e.target.value;owned(()=>actions.switchPortfolio(id));}}
             >
               {state.portfolios.map(p => (
                 <option key={p.id} value={p.id}>{p.name}</option>
@@ -398,14 +397,12 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
       </div>
 
       {/* Storage warning if any */}
-      {state.storageWarning && (
+      {(state.storageWarning||actions.recoveryRecords().length>0) && (
         <div className="portfolio-alert portfolio-alert-warning" role="alert">
-          {state.storageWarning}
-          {actions.recoveryRecords().length>0&&<button type="button" onClick={()=>{
-            const records=actions.recoveryRecords();
-            const blob=new Blob([JSON.stringify(records.map(r=>({key:r.key,record:JSON.parse(r.raw)})),null,2)],{type:'application/json'});
-            const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='portfolio-conflict-recovery.json';a.click();URL.revokeObjectURL(url);
-          }}>Download recovery copies</button>}
+          {state.storageWarning||'Local portfolio recovery copies are available. Review before importing.'}
+          {actions.recoveryRecords().map((record,index)=><button key={record.key} type="button" onClick={()=>{
+            const blob=new Blob([record.raw],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='portfolio-recovery-'+(index+1)+'.json';a.click();URL.revokeObjectURL(url);
+          }}>Download recovery copy {index+1}</button>)}
         </div>
       )}
 
@@ -943,8 +940,8 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
       <PortfolioImportModal
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
-        onImportJson={(content, mode) => actions.importJson(content, mode)}
-        onImportCsv={(content, mode) => actions.importCsv(activePortfolio.id, content, mode)}
+        onImportJson={(content, mode) => owned(()=>actions.importJson(content, mode))}
+        onImportCsv={(content, mode) => owned(()=>actions.importCsv(activePortfolio.id, content, mode))}
       />
     </div>
   );

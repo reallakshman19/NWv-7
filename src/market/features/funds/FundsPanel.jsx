@@ -1,3 +1,4 @@
+import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-05 Mutual Funds Panel Workspace
  * Comprehensive Mutual Funds Research, NAV Acquisition, Risk Analytics & Comparison.
@@ -244,10 +245,7 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
   }, [searchQuery, activeTab, searchAttempt]);
 
   const handleSaveCode = (code) => {
-    const res = actions.saveFund(code);
-    if (!res.ok) {
-      alert(res.error);
-    }
+    finishMarketWrite(actions.runOwnedSavedMutation(()=>actions.saveFund(code)),res=>{if(!res.ok)alert(res.error);});
   };
 
   const handleInspectScheme = (code) => {
@@ -497,7 +495,7 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
                             <button
                               type="button"
                               className="portfolio-btn portfolio-btn-danger btn-xs"
-                              onClick={() => actions.removeFund(code)}
+                              onClick={() => actions.runOwnedSavedMutation(()=>actions.removeFund(code))}
                               title="Remove from saved funds"
                             >
                               Remove

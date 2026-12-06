@@ -1,3 +1,4 @@
+import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-04 Price Mark Modal
  * Shows the NSE quote link when available and saves a user-entered price and date for the holding.
@@ -66,18 +67,12 @@ function PriceMarkDialog({
       return;
     }
 
-    const res = onSave(instrumentKey, numPrice, asOfDate);
-    if (res && !res.ok) {
-      setError(res.error || 'Failed to record price mark');
-    } else {
-      onClose();
-    }
+    finishMarketWrite(onSave(instrumentKey,numPrice,asOfDate),res=>{if(res&&!res.ok)setError(res.error||'Failed to record price mark');else onClose();});
   };
 
   const handleDelete = () => {
     if (onDelete) {
-      onDelete(instrumentKey);
-      onClose();
+      finishMarketWrite(onDelete(instrumentKey),res=>{if(res&&!res.ok)setError(res.error||'Failed to remove mark');else onClose();});
     }
   };
 

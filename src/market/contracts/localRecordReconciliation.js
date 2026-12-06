@@ -69,3 +69,19 @@ export function retainMarketConflict(storage,key,record){
 export function listMarketConflicts(storage,key){
  try{return Array.from({length:storage.length},(_,i)=>storage.key(i)).filter(k=>k?.startsWith(key+'.conflict.')).sort().map(k=>({key:k,raw:storage.getItem(k)})).filter(x=>x.raw!=null);}catch{return [];}
 }
+
+// Serialize actual browser UI mutations per storage record where supported.
+// No network, polling or locks held across provider fetches. Unsupported/denied
+// Web Locks fall back to the optimistic reconciliation and recovery path.
+export function runMarketWrite(key,task,locks=globalThis.navigator?.locks){
+ if(!locks?.request)return task();
+ let entered=false;
+ const execute=()=>{entered=true;return task();};
+ try{
+  return Promise.resolve(locks.request('market-local:'+key,{mode:'exclusive'},execute))
+   .catch(error=>entered?{ok:false,error:error?.message||'Local write failed'}:task());
+ }catch(error){return entered?{ok:false,error:error?.message||'Local write failed'}:task();}
+}
+export function finishMarketWrite(value,finish){
+ return value&&typeof value.then==='function'?value.then(finish,error=>finish({ok:false,error:error?.message||'Local write failed'})):finish(value);
+}

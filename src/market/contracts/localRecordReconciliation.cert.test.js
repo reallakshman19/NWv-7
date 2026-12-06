@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {reconcilePortfolioRecords,reconcileSavedKeys} from './localRecordReconciliation.js';
+import {reconcilePortfolioRecords,reconcileSavedKeys,runMarketWrite} from './localRecordReconciliation.js';
 const portfolio=(id,transactions=[])=>({id,name:id,transactions,manualPriceMarks:{}});
 const state=(portfolios,revision=1)=>({version:1,revision,activePortfolioId:'a',portfolios});
 describe('Market local record ownership',()=>{
@@ -19,4 +19,14 @@ describe('Market local record ownership',()=>{
   expect(()=>reconcileSavedKeys(['A','B','C'],['B','A','C'],['A','C','B'],12)).toThrow('order');
   expect(()=>reconcileSavedKeys([],['A'],['B'],1)).toThrow('capacity');
  });
+});
+
+// Web Locks is supplied by the browser; this test checks the ownership boundary
+// preserves results and never replays a mutation after its callback throws.
+it('uses a single exclusive local owner and does not replay a failed callback',async()=>{
+ let count=0;
+ const locks={request:(name,options,fn)=>{expect(name).toBe('market-local:ledger');expect(options.mode).toBe('exclusive');return Promise.resolve().then(fn);}};
+ expect(await runMarketWrite('ledger',()=>++count,locks)).toBe(1);
+ expect(await runMarketWrite('ledger',()=>{count++;throw Error('write error');},locks)).toMatchObject({ok:false});
+ expect(count).toBe(2);
 });

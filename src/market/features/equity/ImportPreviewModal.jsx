@@ -1,3 +1,4 @@
+import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js';
 /**
  * Transactional Import Preview Modal (P0-05).
  * Inspects uploaded CSV or JSON, performs security & formula audits,
@@ -66,8 +67,7 @@ export function ImportPreviewModal({
 
   const handleConfirm = () => {
     if (parseResult?.validCandidates?.length > 0) {
-      onConfirmMerge(parseResult.validCandidates);
-      handleModalClose();
+      finishMarketWrite(onConfirmMerge(parseResult.validCandidates),res=>{if(res&&!res.ok)setGeneralError(res.reason||res.error||'Could not import watchlist');else handleModalClose();});
     }
   };
 

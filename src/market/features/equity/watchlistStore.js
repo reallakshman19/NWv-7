@@ -8,7 +8,7 @@
  * - Graceful degradation to session memory when localStorage throws.
  */
 import { useSyncExternalStore } from 'react';
-import { reconcileSavedKeys, retainMarketConflict } from '../../contracts/localRecordReconciliation.js';
+import { reconcileSavedKeys, retainMarketConflict, runMarketWrite } from '../../contracts/localRecordReconciliation.js';
 import { planLegacyNseWatchlist } from '../../contracts/instrumentIdentity.js';
 import { fromCanonicalKey, MAX_WATCHLIST_LIMIT } from './equityModel.js';
 import { resolveNseResearchKey } from './equityResearchResolution.js';
@@ -295,9 +295,9 @@ export function useWatchlist(store = defaultWatchlistStore) {
 
   return {
     ...state,
-    addKey: store.addKey,
-    removeKey: store.removeKey,
-    reorderKeys: store.reorderKeys,
-    mergeKeys: store.mergeKeys,
+    addKey: key=>runMarketWrite(WATCHLIST_V2_KEY,()=>store.addKey(key)),
+    removeKey: key=>runMarketWrite(WATCHLIST_V2_KEY,()=>store.removeKey(key)),
+    reorderKeys: (from,to)=>runMarketWrite(WATCHLIST_V2_KEY,()=>store.reorderKeys(from,to)),
+    mergeKeys: keys=>runMarketWrite(WATCHLIST_V2_KEY,()=>store.mergeKeys(keys)),
   };
 }
