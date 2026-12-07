@@ -78,7 +78,7 @@ export function rowsFromHomeSnapshot(snapshot,preferences){
   }
   return rows;
 }
-export async function acquireProviderArticles({ signal, force, onRows, onWarning, preferences, hasRetained=false }) {
+export async function acquireProviderArticles({ signal, force, onRows, onWarning, preferences, priority=()=>1, hasRetained=false }) {
   const {sections,providerMode,excludedPublishers}=normalizeAcquisition(preferences);
   if(!sections.length)return false;
   const runtime = getRuntimeCapabilities();
@@ -127,7 +127,7 @@ export async function acquireProviderArticles({ signal, force, onRows, onWarning
       while (!signal.aborted && cursor < tasks.length) {
         const { section, url } = tasks[cursor++];
         try {
-          const rows = filterHomeSections(normalizeProviderRows(await fetchAndParseFeed(url, section, { signal }), section),sections,excludedPublishers);
+          const rows = filterHomeSections(normalizeProviderRows(await fetchAndParseFeed(url, section, { signal,priority }), section),sections,excludedPublishers);
           if (!signal.aborted && rows.length) { delivered += rows.length; onRows(rows,{kind:'live',fetchedAt:Date.now()}); }
         } catch { if (!signal.aborted) failed++; }
       }

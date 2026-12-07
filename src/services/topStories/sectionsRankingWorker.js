@@ -3,10 +3,14 @@ import {detailLimit} from '../../data/observability/rankingAudit.js';
 import {publishTopStoriesEvaluation} from './topStoriesRanker.js';
 import {TOP_STORIES_RANKER_VERSION} from './topStoriesCore.js';
 import {prepareSectionRanking} from './sectionsRanking.js';
+import {homeScheduler,homePriority} from '../../features/home/homeExecution.js';
 
 // The worker owns deduplication, scoring and selection. Fallback receives
 // exactly the original pool and invokes the established synchronous ranker.
-export async function rankSectionPool(pool,options,rankFallback){
+export function rankSectionPool(pool,options,rankFallback){
+ return homeScheduler.schedule({mode:'classic',...homePriority('classic'),run:()=>rankSectionPoolNow(pool,options,rankFallback)});
+}
+async function rankSectionPoolNow(pool,options,rankFallback){
  if(typeof Worker==='function'){
   const finish=beginOperation({moduleId:'main',operation:'top-stories-ranking',stage:'ranking',policyVersion:TOP_STORIES_RANKER_VERSION});
   let worker;

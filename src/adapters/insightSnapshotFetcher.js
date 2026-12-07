@@ -103,7 +103,9 @@ export function createSnapshotRawFetcher(snapshot) {
     };
     return {slots,intakeSummary};
   },()=>snapshot?.stories);
-  return async (slot, referenceMs=Date.now()) => {
+  return async (slot, options) => {
+    // Array.map(fetcher) passes its numeric index as the second argument.
+    const referenceMs=Number.isFinite(options?.referenceMs)?options.referenceMs:Date.now();
     const {slots,intakeSummary}=project(referenceMs);
     const selected=slots[slot]||[];
     return selected.map(story => ({

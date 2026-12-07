@@ -15,7 +15,7 @@ export function useNewspaperHomeViewModel({foreground=true,executionPolicy='on-d
   const engineKey=JSON.stringify(engineSettings);
   const composition=useMemo(()=>JSON.parse(engineKey),[engineKey]);
   const acquisitionKey=JSON.stringify(normalizeAcquisition(preferences));
-  const resource = useProviderResource('nw.home.newspaper.v1','home-newspaper',acquisitionKey);
+  const resource = useProviderResource('nw.home.newspaper.v1','home-newspaper',acquisitionKey,foreground);
   const reading=useMemo(()=>resolveReadingWindow(resource.rows,composition,resource.now),[resource.rows,composition,resource.now]);
   const result=useHomeProcessing({mode:'home-newspaper',rows:resource.rows,preferences:reading.preferences,now:resource.now,makeWorker,steps:newspaperCompositionSteps,initial:empty,foreground,executionPolicy});
   const policyChanged=result.committed?.preferences!==reading.preferences;

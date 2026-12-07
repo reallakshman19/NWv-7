@@ -5,7 +5,9 @@ import {normalizeAcquisition} from './homeSettings.js';
 import {readHomeState,readHomeMemory,writeHomeState,subscribeHomeState} from './homeStorage.js';
 import {emptyArticleState,normalizeArticleState,mergeArticleState,visibleArticleState,fallbackArticleState,reconcileArticleStates} from './homeArticleStore.js';
 
-export function useProviderResource(cacheKey,mode,acquisitionKey){
+export function useProviderResource(cacheKey,mode,acquisitionKey,foreground=true){
+  const priority=useRef(foreground);
+  useEffect(()=>{priority.current=foreground;},[foreground]);
   const acquisition=useMemo(()=>normalizeAcquisition(JSON.parse(acquisitionKey)),[acquisitionKey]);
   const [data,setData]=useState(()=>readHomeMemory(cacheKey)||emptyArticleState());
   const dataRef=useRef(data),request=useRef(null),busy=useRef(false),pending=useRef(null);
@@ -28,7 +30,7 @@ export function useProviderResource(cacheKey,mode,acquisitionKey){
     setLoading(true);setWarnings([]);
     const onWarning=message=>{warned=true;if(active())warn(message);};
     try{
-      usable=await acquireProviderArticles({signal:controller.signal,force,preferences:acquisition,hasRetained:visibleArticleState(dataRef.current,acquisition).length>0,onWarning,onRows:(rows,source)=>{
+      usable=await acquireProviderArticles({signal:controller.signal,force,preferences:acquisition,priority:()=>priority.current?1:0,hasRetained:visibleArticleState(dataRef.current,acquisition).length>0,onWarning,onRows:(rows,source)=>{
         if(!active())return;
         if(source?.kind==='retained-publication'&&primaryReceived)return;
         received+=rows.length;

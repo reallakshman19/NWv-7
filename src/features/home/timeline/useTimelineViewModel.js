@@ -15,7 +15,7 @@ export function useTimelineViewModel({foreground=true,executionPolicy='on-demand
   const engineKey=JSON.stringify(engineSettings);
   const preferences=useMemo(()=>JSON.parse(engineKey),[engineKey]);
   const acquisitionKey=JSON.stringify(normalizeAcquisition(preferences));
-  const resource = useProviderResource('nw.home.timeline.v1','home-timeline',acquisitionKey);
+  const resource = useProviderResource('nw.home.timeline.v1','home-timeline',acquisitionKey,foreground);
   const reading=useMemo(()=>resolveReadingWindow(resource.rows,preferences,resource.now),[resource.rows,preferences,resource.now]);
   const result=useHomeProcessing({mode:'home-timeline',rows:resource.rows,preferences:reading.preferences,now:resource.now,makeWorker,steps:timelineEventSteps,initial:empty,reconcile:reconcileEventKeys,foreground,executionPolicy});
   const policyChanged=result.committed?.preferences!==reading.preferences;

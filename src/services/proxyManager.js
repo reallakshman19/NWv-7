@@ -128,28 +128,56 @@ function isRateLimitError(message = '') {
 
 // Transport sharing is independent of each caller's article selection,
 // normalization, cancellation and display state.
+export function feedTransportCapacity(nav=globalThis.navigator){
+ return nav?.connection?.saveData||(Number(nav?.hardwareConcurrency)>0&&nav.hardwareConcurrency<=4)||(Number(nav?.deviceMemory)>0&&nav.deviceMemory<=4)?3:6;
+}
+export function createFeedTransportQueue({capacity=()=>feedTransportCapacity(),clock=Date.now}={}){
+ const waiting=[];let running=0;
+ function pump(){
+  while(waiting.length&&running<Math.max(1,capacity())){
+   let best=0;
+   const weight=job=>(clock()-job.at>=12000?2:0)+Number(job.priority()||0);
+   for(let i=1;i<waiting.length;i++)if(weight(waiting[i])>weight(waiting[best]))best=i;
+   const job=waiting.splice(best,1)[0];job.signal?.removeEventListener('abort',job.cancel);
+   if(job.signal?.aborted){job.reject(job.signal.reason);continue;}
+   running++;
+   Promise.resolve().then(()=>{job.signal?.throwIfAborted();return job.run();}).then(job.resolve,job.reject).finally(()=>{running--;pump();});
+  }
+ }
+ function schedule(run,{signal,priority=()=>1}={}){
+  return new Promise((resolve,reject)=>{
+   if(signal?.aborted){reject(signal.reason);return;}
+   const job={run,signal,priority,at:clock(),resolve,reject};
+   job.cancel=()=>{const i=waiting.indexOf(job);if(i<0)return;waiting.splice(i,1);signal?.removeEventListener('abort',job.cancel);reject(signal.reason);pump();};
+   waiting.push(job);signal?.addEventListener('abort',job.cancel,{once:true});pump();
+  });
+ }
+ return {schedule};
+}
 function createSharedFeedRequests(){
   const flights=new Map();
-  function acquire(key,start,{signal,onJoin}={}){
+  function acquire(key,start,{signal,onJoin,priority=()=>1}={}){
     if(signal?.aborted)return Promise.reject(signal.reason||new DOMException('Aborted','AbortError'));
     let entry=flights.get(key);
     if(!entry){
       const controller=new AbortController();
-      entry={controller,consumers:0,settled:false,promise:null};
+      entry={controller,consumers:0,priorities:new Set(),settled:false,promise:null};
       flights.set(key,entry);
       const owned=entry;
       const finish=()=>{owned.settled=true;if(flights.get(key)===owned)flights.delete(key);};
-      owned.promise=Promise.resolve().then(()=>{controller.signal.throwIfAborted();return start(controller.signal);});
+      owned.promise=Promise.resolve().then(()=>{controller.signal.throwIfAborted();return start(controller.signal,()=>Math.max(0,...[...owned.priorities].map(read=>Number(read())||0)));});
       void owned.promise.then(finish,finish);
     }else{try{onJoin?.();}catch{/* diagnostic only */}}
     const owned=entry;
     owned.consumers++;
+    const readPriority=()=>typeof priority==='function'?priority():priority;
+    owned.priorities.add(readPriority);
     return new Promise((resolve,reject)=>{
       let done=false;
       const release=()=>{
         if(done)return false;done=true;
         signal?.removeEventListener('abort',cancel);
-        owned.consumers--;
+        owned.consumers--;owned.priorities.delete(readPriority);
         if(!owned.consumers&&!owned.settled){
           if(flights.get(key)===owned)flights.delete(key);
           owned.controller.abort();
@@ -172,6 +200,7 @@ class ProxyManager {
         this.cooldownUntil = new Map();
         this.responseCache = new Map();
         this.sharedFeeds = createSharedFeedRequests();
+        this.transportQueue = createFeedTransportQueue();
     }
 
     getCached(feedUrl) {
@@ -203,9 +232,15 @@ class ProxyManager {
     }
 
     async fetchViaProxy(feedUrl, options = {}) {
+        options.signal?.throwIfAborted();
+        const cached=options.bypassCache?null:this.getCached(feedUrl);
+        if(cached&&(cached.items.length||options.acceptEmpty&&cached.verifiedFeed)){
+            try{options.onDiagnostic?.({kind:'cache'});}catch{/* advisory */}
+            return cached;
+        }
         const key=JSON.stringify([feedUrl,Boolean(options.acceptEmpty),Boolean(options.bypassCache),Number(options.budgetMs||LIVE_RSS_PROXY_BUDGET_MS)]);
-        return this.sharedFeeds.acquire(key,signal=>this.fetchUnshared(feedUrl,{...options,signal}),{
-            signal:options.signal,onJoin:()=>options.onDiagnostic?.({kind:'shared'})
+        return this.sharedFeeds.acquire(key,(signal,priority)=>this.transportQueue.schedule(()=>this.fetchUnshared(feedUrl,{...options,signal}),{signal,priority}),{
+            signal:options.signal,priority:options.priority,onJoin:()=>options.onDiagnostic?.({kind:'shared'})
         });
     }
 

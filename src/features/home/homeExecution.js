@@ -7,7 +7,10 @@ export function enabledHomeModes(active,policy,warmed=[]){
 
 // No foreground job waits on a background job. Background admission limits
 // only CPU-heavy composition, never navigation, article delivery or storage.
-export function createHomeScheduler(){
+export function constrainedHomeDevice(nav=globalThis.navigator){
+  return Boolean(nav?.connection?.saveData||(Number(nav?.hardwareConcurrency)>0&&nav.hardwareConcurrency<=4)||(Number(nav?.deviceMemory)>0&&nav.deviceMemory<=4));
+}
+export function createHomeScheduler({constrained=()=>constrainedHomeDevice()}={}){
   const queued=[],running=new Set();
   const abortError=()=>new DOMException('Home composition superseded','AbortError');
   function pump(){
@@ -15,7 +18,7 @@ export function createHomeScheduler(){
       let index=queued.findIndex(job=>job.foreground);
       if(index<0){
         const background=[...running].filter(job=>!job.foreground).length;
-        index=queued.findIndex(job=>background<(job.policy==='parallel'?2:1));
+        index=queued.findIndex(job=>background<(job.policy==='parallel'&&!constrained()?2:1));
       }
       if(index<0)return;
       const job=queued.splice(index,1)[0];
@@ -41,3 +44,9 @@ export function createHomeScheduler(){
   return {schedule,setPriority};
 }
 export const homeScheduler=createHomeScheduler();
+let execution={active:'classic',policy:'on-demand',home:false};
+export function setHomeExecution(active,policy,home){
+  execution={active,policy,home};
+  for(const mode of HOME_MODES)homeScheduler.setPriority(mode==='classic'?'classic':'home-'+mode,!home||mode===active,policy);
+}
+export function homePriority(mode){return {foreground:!execution.home||execution.active===mode,policy:execution.policy};}

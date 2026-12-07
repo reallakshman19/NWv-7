@@ -4,7 +4,7 @@ import {SNAPSHOT_SLOTS} from '../insight/src/types/index.ts';
 export async function collectSnapshotInput(rawFetcher,signal,referenceMs=Date.now()){
   signal?.throwIfAborted();
   const entries=await Promise.all(SNAPSHOT_SLOTS.map(async slot=>{
-    try{return [slot,{rows:await rawFetcher(slot,referenceMs),failed:false}];}
+    try{return [slot,{rows:await rawFetcher(slot,{referenceMs}),failed:false}];}
     catch{return [slot,{rows:[],failed:true}];}
   }));
   signal?.throwIfAborted();

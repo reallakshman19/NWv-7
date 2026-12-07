@@ -66,3 +66,27 @@ it('does not share incompatible transport keys and releases the last cancelled s
  const first=broker.acquire('published',start,{signal:a.signal}),second=broker.acquire('live',start,{signal:b.signal});
  await Promise.resolve();expect(signals).toHaveLength(2);a.abort();await expect(first).rejects.toMatchObject({name:'AbortError'});expect(signals[0].aborted).toBe(true);expect(signals[1].aborted).toBe(false);b.abort();await expect(second).rejects.toMatchObject({name:'AbortError'});
 });
+
+import {createFeedTransportQueue,feedTransportCapacity} from '../../services/proxyManager.js';
+it('bounds physical feed concurrency, prioritizes foreground and eventually serves old background requests',async()=>{
+ let stamp=0;const queue=createFeedTransportQueue({capacity:()=>1,clock:()=>stamp}),started=[];let release;
+ const first=queue.schedule(()=>{started.push('active');return new Promise(r=>release=r);});
+ const background=queue.schedule(()=>{started.push('background');return 'b';},{priority:()=>0});
+ const foreground=queue.schedule(()=>{started.push('foreground');return 'f';});
+ await Promise.resolve();expect(started).toEqual(['active']);
+ release();await first;await foreground;await background;
+ expect(started).toEqual(['active','foreground','background']);
+ expect(feedTransportCapacity({hardwareConcurrency:2})).toBe(3);
+ expect(feedTransportCapacity({hardwareConcurrency:12})).toBe(6);
+ let releaseOld;const held=queue.schedule(()=>new Promise(r=>releaseOld=r));
+ const old=queue.schedule(()=>{started.push('old');return 'old';},{priority:()=>0});
+ stamp+=13000;const later=queue.schedule(()=>{started.push('later');return 'later';});
+ await Promise.resolve();releaseOld();await held;await later;await old;
+ expect(started.slice(-2)).toEqual(['old','later']);
+});
+it('constrained parallel background processing cannot consume a second background slot',async()=>{
+ const scheduler=createHomeScheduler({constrained:()=>true}),started=[];let release;
+ const first=scheduler.schedule({mode:'timeline',foreground:false,policy:'parallel',run:()=>{started.push('t');return new Promise(r=>release=r);}});
+ const second=scheduler.schedule({mode:'newspaper',foreground:false,policy:'parallel',run:()=>{started.push('n');return 'n';}});
+ await Promise.resolve();expect(started).toEqual(['t']);release();await first;await second;expect(started).toEqual(['t','n']);
+});

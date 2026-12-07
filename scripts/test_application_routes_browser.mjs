@@ -198,21 +198,23 @@ try{
   await parityPage.goto(base+'/#/settings',{waitUntil:'domcontentloaded'});
   const parity=await parityPage.evaluate(async()=>{
    const {loadInsightSnapshot,createSnapshotRawFetcher}=await import('/src/adapters/insightSnapshotFetcher.js');
-   const {runSnapshotInsightWorker}=await import('/src/adapters/insightSnapshotWorker.js');
+   const {runSnapshotInsightWorker,collectSnapshotInput}=await import('/src/adapters/insightSnapshotWorker.js');
    const {normalizeRawStories}=await import('/src/adapters/insightNormalizeRows.js');
    const {runInsightPipeline,DEFAULT_CONFIG}=await import('/src/insight/src/index.ts');
-   const {SNAPSHOT_SLOTS}=await import('/src/insight/src/types/index.ts');
    const snapshot=await loadInsightSnapshot({allowStale:true});
    if(!snapshot?.stories?.length)return {unavailable:true};
    const raw=createSnapshotRawFetcher(snapshot);
-   const slots=Object.fromEntries(await Promise.all(SNAPSHOT_SLOTS.map(async slot=>[slot,await raw(slot)])));
-   const fetcher=async slot=>slots[slot]||[];
+   const prepared=await collectSnapshotInput(raw);
+   const {slots,referenceMs}=prepared;
    const phases=[];const started=performance.now();
-   const worker=await runSnapshotInsightWorker(fetcher,DEFAULT_CONFIG,undefined,event=>phases.push(event.phase));
+   const worker=await runSnapshotInsightWorker(raw,DEFAULT_CONFIG,undefined,event=>phases.push(event.phase),0,undefined,prepared);
    const workerMs=performance.now()-started,originalStart=performance.now();
-   const original=await runInsightPipeline(async slot=>normalizeRawStories(slots[slot]||[],slot,DEFAULT_CONFIG,slots[slot]?.[0]?._snapshotObservedAt??Date.now()),DEFAULT_CONFIG);
-   const projection=result=>({parents:result.parents.map(parent=>({id:parent.parentId,children:[...parent.childStoryIds].sort()})).sort((a,b)=>a.id.localeCompare(b.id)),stories:[...result.storiesById.keys()].sort(),excluded:[...result.excludedEvidence.keys()].sort()});
-   return {snapshotHash:snapshot.contentHash,inputCount:Object.values(slots).flat().length,workerMs,originalMs:performance.now()-originalStart,phases,worker:projection(worker),original:projection(original)};
+   const original=await runInsightPipeline(async slot=>{
+    if(slots[slot]?.failed)throw new Error('Snapshot slot unavailable');
+    return normalizeRawStories(slots[slot]?.rows||[],slot,DEFAULT_CONFIG,referenceMs);
+   },DEFAULT_CONFIG,undefined,undefined,undefined,{referenceMs});
+   const projection=result=>({parents:result.parents,stories:[...result.storiesById.entries()],excluded:[...result.excludedEvidence.entries()],eligible:[...result.eligibleStoryIds],hidden:[...result.hiddenIds],slots:result.slotsRefetched,ranAt:result.ranAt});
+   return {snapshotHash:snapshot.contentHash,inputCount:Object.values(slots).reduce((n,slot)=>n+slot.rows.length,0),workerMs,originalMs:performance.now()-originalStart,phases,worker:projection(worker),original:projection(original)};
   });
   await mkdir('artifacts/observability',{recursive:true});
   await writeFile('artifacts/observability/insight-worker-parity.json',JSON.stringify(parity,null,2));
