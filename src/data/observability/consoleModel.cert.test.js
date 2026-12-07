@@ -23,3 +23,5 @@ it('does not substitute healthy global scope for unknown selected scope',()=>{
  const p={modules:{weather:global},pages:{weather:{dependencies:[selected],issues:[]}},operations:[]};
  expect(makeConsoleModel(p,'weather',null,{},'page').modules.find(x=>x.moduleId==='weather').severity).toBe('unknown');
 });
+
+it('counts the unobserved worker on its dedicated page instead of showing misleading all-zero coverage',()=>{const model=makeConsoleModel(null,'data-health',null,{},'page');expect(model.counts.unknown).toBe(1);expect(model.modules.map(x=>x.moduleId)).toEqual(['diagnostics']);});

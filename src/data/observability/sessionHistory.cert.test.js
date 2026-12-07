@@ -60,3 +60,5 @@ it('publishes a content-addressed private batch once, rechecks privacy, and read
 });
 
 it('distinguishes published history from a complete volatile query',()=>{const h=createSessionHistory();h.append(event(1));h.append(event(2));h.acknowledge(['event-1'],'batch');const result=h.search({to:now+2});expect(result.rows).toHaveLength(1);expect(result.indexComplete).toBe(false);expect(result.coverage).toEqual({evicted:0,published:1});});
+
+it('does not reconnect after a cancelled or superseded connection and rechecks privacy on read',async()=>{let finish;const gh=createGitHubHistory({fetcher:()=>new Promise(resolve=>{finish=resolve;})});const pending=gh.connect({repo:'owner/private-history',token:'example-token'});gh.disconnect();finish(new Response(JSON.stringify({private:true,default_branch:'main'})));await expect(pending).rejects.toThrow('GITHUB_DEFERRED');expect(gh.status().connected).toBe(false);});

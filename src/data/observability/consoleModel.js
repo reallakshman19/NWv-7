@@ -22,11 +22,11 @@ export function makeConsoleModel(projection,page,selection,roster={},scope='page
  const issues=sortedRows(currentFaults);const ids=new Set(),distinct=issues.filter(row=>{const id=row.incident?.id||row.key||row.moduleId+'|'+row.scopeId;if(ids.has(id))return false;ids.add(id);return true;});
  const observedModules=scope==='page'&&pageHealth?.dependencies?pageHealth.dependencies:Object.entries(currentModules(projection,roster)).map(([id,row])=>({...row,moduleId:id}));
  const modulesById=new Map(observedModules.map(x=>[x.moduleId,x]));
- const modules=MODULE_IDS.filter(id=>id!=='diagnostics'&&(scope!=='page'||deps.includes(id))).map(id=>modulesById.get(id)||{moduleId:id,severity:'unknown',condition:'FEED-14'});
+ const modules=MODULE_IDS.filter(id=>(id!=='diagnostics'||scope==='page')&&(scope!=='page'||deps.includes(id))).map(id=>modulesById.get(id)||{moduleId:id,severity:'unknown',condition:'FEED-14'});
  const counts={critical:0,major:0,degraded:0,unknown:0,healthy:0};
  for(const row of distinct)if(faultSeverity(row.severity))counts[row.severity]++;
  for(const row of modules){if(row.severity==='unknown')counts.unknown++;if(row.severity==='healthy')counts.healthy++;}
- return {rows,issues:distinct,counts,modules:[...modules,...(scope==='all'||scope==='page'&&deps.includes('diagnostics')?[modulesById.get('diagnostics')||{moduleId:'diagnostics',severity:'unknown',condition:'FEED-14'}]:[])],observed:!!projection};
+ return {rows,issues:distinct,counts,modules:[...modules,...(scope==='all'?[modulesById.get('diagnostics')||{moduleId:'diagnostics',severity:'unknown',condition:'FEED-14'}]:[])],observed:!!projection};
 }
 export function filterOperations(rows,{moduleId='',severity='',query=''}={}){
  const q=query.trim().toLowerCase();return rows.filter(row=>(!moduleId||row.moduleId===moduleId)&&(!severity||(severity==='faults'?faultSeverity(row.severity):row.severity===severity))&&(!q||[moduleLabel(row.moduleId),operationLabel(row.operation),scopeLabel(row),row.providerId,conditionLabel(row.condition)].join(' ').toLowerCase().includes(q)));

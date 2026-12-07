@@ -26,7 +26,7 @@ function sanitizeTransitions(rows,events){
  return out;
 }
 export function createGitHubHistory({fetcher=globalThis.fetch}={}){
- let connection=null;
+ let connection=null,connectionEpoch=0;
  async function call(path,{signal,method='GET',body,raw=false,allowMissing=false,repo=connection?.repo,token=connection?.token}={}){
    if(!validRepository(repo)||typeof token!=='string'||!token)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
    const response=await fetcher(API+'/repos/'+repo+path,{method,signal,credentials:'omit',cache:'no-store',redirect:'error',headers:{Authorization:'Bearer '+token,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
@@ -36,12 +36,13 @@ export function createGitHubHistory({fetcher=globalThis.fetch}={}){
  }
  async function connect({repo,token},signal){
    if(!validRepository(repo)||typeof token!=='string'||token.length<10||token.length>512)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
-   const meta=await call('',{repo,token,signal});
+   const epoch=++connectionEpoch;const meta=await call('',{repo,token,signal});
+   if(signal?.aborted||epoch!==connectionEpoch)throw Error('GITHUB_DEFERRED');
    if(meta.private!==true||!meta.default_branch)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
    connection={repo,token,branch:meta.default_branch};return status();
  }
  function status(){return {connected:!!connection,repo:connection?.repo??null,branch:connection?.branch??null};}
- function disconnect(){connection=null;return status();}
+ function disconnect(){connectionEpoch++;connection=null;return status();}
  async function verifyPrivate(signal,target=connection){const meta=await call('',{signal,repo:target?.repo,token:target?.token});if(meta.private!==true)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');}
  async function publish(events,signal,transitions=[]){
    const target=connection;if(!target)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
@@ -66,14 +67,16 @@ export function createGitHubHistory({fetcher=globalThis.fetch}={}){
  }
  async function list(day,signal){
    if(!dayPattern.test(day))throw Error('GITHUB_DATE_REQUIRED');
-   await verifyPrivate(signal);const data=await call('/contents/observations/'+day.replaceAll('-','/')+'?ref='+encodeURIComponent(connection.branch),{signal,allowMissing:true});
+   const target=connection;if(!target)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
+   await verifyPrivate(signal,target);const data=await call('/contents/observations/'+day.replaceAll('-','/')+'?ref='+encodeURIComponent(target.branch),{repo:target.repo,token:target.token,signal,allowMissing:true});
    if(data===null)return {files:[],truncated:false};
    if(!Array.isArray(data))throw Error('GITHUB_HISTORY_FORMAT');
    return {files:data.filter(x=>x.type==='file'&&/^[a-f0-9]{64}\.json$/.test(x.name)).map(x=>x.name).sort(),truncated:data.length>=1000};
  }
  async function read(day,name,signal){
    if(!dayPattern.test(day)||!/^[a-f0-9]{64}\.json$/.test(name))throw Error('GITHUB_HISTORY_PATH');
-   const data=await call('/contents/observations/'+day.replaceAll('-','/')+'/'+name+'?ref='+encodeURIComponent(connection.branch),{signal,raw:true});
+   const target=connection;if(!target)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
+   await verifyPrivate(signal,target);const data=await call('/contents/observations/'+day.replaceAll('-','/')+'/'+name+'?ref='+encodeURIComponent(target.branch),{repo:target.repo,token:target.token,signal,raw:true});
    if(data.version!==1||data.kind!=='browser-observations'||!Array.isArray(data.events)||data.events.length>MAX_RECEIPTS||await sha256(utf8(JSON.stringify(data)))!==name.slice(0,-5))throw Error('GITHUB_HISTORY_FORMAT');
    const events=data.events.map(e=>normalizeReceipt(e,e));return {events,transitions:sanitizeTransitions(data.transitions,events)};
  }

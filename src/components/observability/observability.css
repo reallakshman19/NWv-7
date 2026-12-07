@@ -21,3 +21,13 @@
 
 .obs-mobile-back{display:none}
 @media(max-width:520px){.obs-has-selection .obs-module-nav,.obs-has-selection .obs-operation-list{display:none}.obs-has-selection .obs-mobile-back{display:inline-flex;justify-self:start}.obs-has-selection .obs-selected-detail{min-width:0}}
+
+/* Dedicated full-page console; no nested modal or constrained article column. */
+.obs-health-page{min-width:0;max-width:100%;box-sizing:border-box}
+.obs-health-page .obs-health-main{width:100%;max-width:1440px;min-width:0;margin-inline:auto;box-sizing:border-box}
+.obs-health-page h1{font-size:clamp(1.25rem,2.4vw,1.9rem);line-height:1.25;margin:0 0 14px}
+.obs-floating .obs-switch button,.obs-inspector .obs-switch button{flex:0 1 auto;white-space:nowrap}
+.obs-dialog-header h2{flex:1;min-width:0}.obs-dialog-header .obs-toolbar{flex:none}
+.obs-console-footer>.obs-pill{flex:0 0 auto}.obs-console-footer>span:not(.obs-pill){flex:1 1 180px}
+@media(max-width:850px){.obs-health-page .obs-health-main{padding-inline:12px}.obs-workspace{min-width:0}.obs-module-nav{max-width:100%}.obs-quick,.obs-inspector{font-size:14px}.obs-floating .obs-tabs button{padding-inline:8px}.obs-floating .obs-switch button,.obs-inspector .obs-switch button{padding-inline:8px}}
+@media(max-width:520px){.obs-floating{max-height:calc(100dvh - 96px - env(safe-area-inset-bottom,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px));overflow-x:hidden}.obs-counts{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.obs-quick .obs-counts{grid-template-columns:repeat(3,minmax(0,1fr))}.obs-counts>div{min-width:0}.obs-counts small{font-size:10px;overflow-wrap:anywhere}.obs-dialog-header h2{font-size:15px}.obs-dialog-header button{padding-inline:7px}.obs-console-footer{gap:6px}.obs-console-footer>small{flex:1 1 100%}}
