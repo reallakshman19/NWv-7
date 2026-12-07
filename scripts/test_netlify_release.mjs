@@ -35,6 +35,45 @@ test('rejects map links and private source directories',()=>fixture(async root=>
   await assert.rejects(prepareRelease(root), /Source map reference/);
 }));
 
+test('finds case, spacing and encoded variants across markup, binary-like and generated asset surfaces',()=>fixture(async root=>{
+  const fixtures = {
+    'social.html':'<meta property="og:title" content="nW V\u20137">',
+    'newsdata/data.json':'{"source":"%2572eallakshman19"}',
+    'assets/legacy.js':'const value = "NW\\u0076_7";',
+    'assets/opaque.bin':'\0Repository: NW - v . 7\0',
+    'manifest.webmanifest':'{"name":"News","short_name":"NW&#x76; 7"}',
+    'assets/inline.css':'body{background:url("data:text/html;base64,'+Buffer.from('reallakshman19').toString('base64')+'")}',
+  };
+  for(const [name,body] of Object.entries(fixtures))await writeFile(join(root,name),body);
+  await assert.rejects(prepareRelease(root),error=>{
+    for(const name of Object.keys(fixtures))assert.match(error.message,new RegExp(name.replace('.','\\.')));
+    assert.doesNotMatch(error.message,/reallakshman19|NW\s*-\s*v/i);
+    return true;
+  });
+}));
+test('finds encoded mapping pointers and revisions but keeps ordinary content hashes',()=>fixture(async root=>{
+  const digest='abcdef1234567890abcdef1234567890abcdef12';
+  await writeFile(join(root,'assets','map-body.js'),'//# source\\u004dappingURL=some.js.map');
+  await writeFile(join(root,'assets','trace.js'),'const release="'+digest+'"');
+  await writeFile(join(root,'newsdata','valid.json'),JSON.stringify({fingerprint:'ba9a7414d618f6688a773e80810b1b3cf426f8d2b'}));
+  await assert.rejects(prepareRelease(root,{revisions:[digest]}),error=>{
+    assert.match(error.message,/Source map reference in assets\/map-body\.js/);
+    assert.match(error.message,/Source revision in assets\/trace\.js/);
+    assert.doesNotMatch(error.message,new RegExp(digest));
+    assert.doesNotMatch(error.message,/valid\.json/);
+    return true;
+  });
+}));
+test('a private name in a directory or filename is not echoed back',()=>fixture(async root=>{
+  await mkdir(join(root,'NW-v 7'));
+  await writeFile(join(root,'assets','%72eallakshman19.cache'),'plain');
+  await assert.rejects(prepareRelease(root),error=>{
+    assert.equal((error.message.match(/Private identifier in an asset path/g)||[]).length,2);
+    assert.doesNotMatch(error.message,/lakshman|NW-v/);
+    return true;
+  });
+}));
+
 
 const { migrateStorageIdentity } = await import('../src/runtime/migrateStorageIdentity.js');
 function migrationStorage(entries){
@@ -93,4 +132,20 @@ test('relay fails gracefully with no configuration and with upstream identity ex
  assert.equal((await serveSections(request,{})).status,503);
  const result = await serveSections(request,{endpoint:'https://private.example.test/latest',fetcher:async()=>new Response(JSON.stringify({sections:{},source:'reallakshman19'}))});
  assert.equal(result.status,502);assert.doesNotMatch(await result.text(),/reallakshman19/);
+});
+
+test('relay rejects encoded owner/repository or source-map without echoing the response', async () => {
+ const request = new Request('https://app.example.test/api/public/sections/latest');
+ for (const marker of ['https://%72eallakshman19.example.test','NW\\u0076 - 7','//# sourceMappingURL=/assets/main.js.map']) {
+   const result=await serveSections(request,{endpoint:'https://private.example.test/latest',fetcher:async()=>new Response(JSON.stringify({sections:{top:[]},marker}))});
+   assert.equal(result.status,502);
+   assert.deepEqual(await result.json(),{code:'live_source_invalid'});
+ }
+});
+test('same-origin relay preserves genuine attribution and links byte-for-byte',async()=>{
+ const request=new Request('https://app.example.test/api/public/sections/latest');
+ const body=JSON.stringify({sections:{top:[{title:'Weather update',source:'Example Publisher',url:'https://publisher.example/weather?place=town'}]}, contentHash:'52c7b01efc1d'});
+ const result=await serveSections(request,{endpoint:'https://private.example.test/latest',fetcher:async()=>new Response(body)});
+ assert.equal(result.status,200);
+ assert.equal(await result.text(),body);
 });

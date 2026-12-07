@@ -9,6 +9,8 @@ on:
       - 'netlify.toml'
       - 'vite.config.js'
       - 'scripts/*netlify*'
+      - 'scripts/public_release_identity.mjs'
+      - 'index.html'
       - 'package*.json'
   workflow_dispatch:
 permissions:
@@ -20,6 +22,11 @@ jobs:
     env:
       VITE_STATIC_FRONTEND: 'true'
       VITE_SECTIONS_AUTHORITY: cloudflare
+      # Not real providers: prove same-origin mode omits optional browser
+      # endpoint values even when a production build environment exposes them.
+      VITE_SECTIONS_AUTHORITY_URL: https://nwv-7.invalid/preview
+      VITE_PUBLISHED_SNAPSHOT_BASE_URL: https://nwv-7.invalid/data
+      VITE_BUILD_SHA: abcdef1234567890abcdef1234567890abcdef12
     steps:
       - uses: actions/checkout@v4
         with:

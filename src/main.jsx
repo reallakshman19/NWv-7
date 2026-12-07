@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { registerSW } from './registerSW'
+import { publicReactErrorOptions, reportStartupFailure } from './runtime/publicRuntimeErrors.js';
 import { getRuntimeCapabilities } from './runtime/runtimeCapabilities.js';
 
 console.log('[Main] Application starting...');
@@ -22,16 +23,16 @@ if (import.meta.env.PROD) {
 if (window.Worker) {
     const worker = new Worker(new URL('./priceAlertWorker.js', import.meta.url), { type: 'module' });
     worker.postMessage({ action: 'start', symbols: ['NIFTY', 'SENSEX'], _thresholds: {} });
-    worker.onmessage = (e) => {
-        console.log('[Main] Worker message:', e.data);
-    };
+    if (import.meta.env.DEV) {
+      worker.onmessage = (e) => console.log('[Main] Worker message:', e.data);
+    }
 }
 
 try {
   const rootElement = document.getElementById('root');
   if (!rootElement) throw new Error("Root element not found");
 
-  createRoot(rootElement).render(
+  createRoot(rootElement, import.meta.env.PROD ? publicReactErrorOptions() : undefined).render(
     <StrictMode>
       <ErrorBoundary>
         <App />
@@ -39,7 +40,7 @@ try {
     </StrictMode>,
   );
 } catch (e) {
-  console.error("Critical Application Failure:", e);
+  reportStartupFailure(e, import.meta.env.PROD);
   const root = document.getElementById('root');
   if (root) {
     const notice = document.createElement('p');
