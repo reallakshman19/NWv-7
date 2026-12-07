@@ -4,7 +4,8 @@ import {expandObservation} from './compactObservation.js';
 import {applyReceipt,operationKey} from './projection.js';
 import {createProjectionCache} from './projectionCache.js';
 import {createAutoPublication} from './autoPublication.js';
-import {isUrgent,projectionDelay} from './workerScheduler.js';
+import {projectionDelay} from './workerScheduler.js';
+import {selectProjectionWork,needsFastProjection} from './projectionWork.js';
 import {createHistoryRequests} from './historyRequests.js';
 import {createWorkerMeasurements} from './workerMeasurements.js';
 import {createWorkerRoster} from './workerRoster.js';
@@ -12,7 +13,7 @@ import {createSessionHistory} from './sessionHistory.js';
 import {createGitHubHistory,readProducerHistory,filterPublishedEvents,pagePublishedFiles} from './githubHistory.js';
 const roster=createWorkerRoster(),measurements=createWorkerMeasurements(),states=new Map(),history=createSessionHistory(),github=createGitHubHistory();
 const send=data=>self.postMessage(data),clock=()=>Date.now();
-let workload={mode:'startup'},networkController=null,legacy=null,projectionOverflow=0,projectionTimer=null,lastProjectionAt=0,projectionDueAt=0,freshnessTimer=null,projectionJob=null,projectionDirty=false,projectionRevision=0;
+let workload={mode:'startup'},networkController=null,legacy=null,projectionOverflow=0,projectionTimer=null,lastProjectionAt=0,projectionDueAt=0,pendingProjection=null,freshnessTimer=null,projectionJob=null,projectionDirty=false,projectionRevision=0;
 const tasks=createIdleTaskEngine({request:g=>send({type:'idle-demand',...g}),withdraw:g=>send({type:'idle-withdraw',...g}),
  withLock:fn=>globalThis.navigator?.locks?.request?navigator.locks.request('nw-diagnostics-deferred-unit',{ifAvailable:true},lock=>lock?fn():undefined):fn()});
 const database=()=>legacy||(legacy=openLegacyJournal().catch(error=>{legacy=null;throw error;}));
@@ -42,7 +43,7 @@ async function deferredProjection(){
  const unit=fn=>tasks.enqueue(fn,{signal:controller.signal,priority:'routine'});
  try{
    const job=await unit(()=>projectionCache.createJob(states));
-   while(!await unit(grant=>{const at=measurements.time();const done=job.step(grant.maxOperations||12,grant.budgetMs||2);measurements.record('projection-slice',at);return done;})){/* yield for a renewed idle grant */}
+   while(!await unit(grant=>{const at=measurements.time();const done=job.step(grant.maxOperations||12,grant.budgetMs||2,grant.shouldYield);measurements.record('projection-slice',at);return done;})){/* yield for a renewed idle grant */}
    const value=await unit(()=>{const at=measurements.time();const projected=job.result();measurements.record('projection-slice',at);return projected;});
    if(!controller.signal.aborted&&revision===projectionRevision){const at=measurements.time();emitProjection(value,at);}
    else if(!controller.signal.aborted)projectionDirty=true;
@@ -51,19 +52,25 @@ async function deferredProjection(){
 }
 function publishProjection(urgent=false,force=false){
  const fast=urgent||force||!lastProjectionAt;
- if(fast){projectionRevision++;projectionJob?.abort();projectionJob=null;projectionDirty=false;}
- else if(projectionJob){projectionDirty=true;return;}
- const emit=()=>{
-   projectionTimer=null;projectionDueAt=0;
-   if(fast){const at=measurements.time();emitProjection(projectionCache.project(states,force),at);}
+ if(fast&&projectionJob){projectionRevision++;projectionJob.abort();projectionJob=null;projectionDirty=false;}
+ else if(!fast&&projectionJob){projectionDirty=true;return;}
+ const now=clock(),delay=force?0:projectionDelay(now,lastProjectionAt,urgent),next={fast,force,due:now+delay};
+ const selected=selectProjectionWork(pendingProjection,next);
+ if(selected===pendingProjection)return;
+ if(projectionTimer!==null)clearTimeout(projectionTimer);
+ pendingProjection=selected;projectionDueAt=selected.due;
+ projectionTimer=setTimeout(()=>{
+   projectionTimer=null;projectionDueAt=0;pendingProjection=null;
+   if(selected.fast){const at=measurements.time();emitProjection(projectionCache.project(states,selected.force),at);}
    else void deferredProjection();
- };
- const now=clock(),delay=force?0:projectionDelay(now,lastProjectionAt,urgent),due=now+delay;
- // A routine timer must not suppress a new urgent health update.
- if(projectionTimer!==null&&projectionDueAt<=due&&!fast)return;
- if(projectionTimer!==null)clearTimeout(projectionTimer);projectionDueAt=due;projectionTimer=setTimeout(emit,delay);
+ },Math.max(0,selected.due-clock()));
 }
-function armFreshness(){if(freshnessTimer!==null)clearTimeout(freshnessTimer);freshnessTimer=null;if(!states.size||workload.hidden)return;freshnessTimer=setTimeout(()=>{freshnessTimer=null;publishProjection();armFreshness();},60000);}
+function armFreshness(){
+ if(freshnessTimer!==null)clearTimeout(freshnessTimer);freshnessTimer=null;
+ if(!states.size||workload.hidden)return;
+ const now=clock(),due=projectionCache.nextDeadline(states,now);
+ if(Number.isFinite(due))freshnessTimer=setTimeout(()=>{freshnessTimer=null;publishProjection();armFreshness();},Math.max(1,due-now));
+}
 async function publishNext(signal,priority='interactive'){
  if(publishing)throw Error('GITHUB_PUBLICATION_BUSY');
  if(!github.status().connected)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
@@ -98,7 +105,7 @@ async function publishNext(signal,priority='interactive'){
 async function request(action,args,signal){
  const unit=fn=>tasks.enqueue(fn,{priority:'interactive',signal});
  switch(action){
- case 'scheduler-status':return tasks.status();
+ case 'scheduler-status':return {...tasks.status(),projectionCache:projectionCache.metrics()};
  case 'search':{
    const job=await unit(()=>history.createSearch(args));while(!await unit(grant=>job.step(Math.max(4,(grant.maxOperations||4)*4),grant.shouldYield))){/* each slice requires a fresh idle grant */}return unit(()=>job.result());
  }
@@ -155,13 +162,14 @@ self.onmessage=({data})=>{
  if(data?.type!=='append'||!Array.isArray(data.events)||!data.events.length||data.events.length>101)return;
  updateWorkload(data.workload);const at=measurements.time();
  try{
-   let urgent=false;
-   for(const raw of data.events){const event=expandObservation(raw);urgent=urgent||isUrgent(raw)||isUrgent(event);
+   let urgent=false,changed=false;
+   for(const raw of data.events){const event=expandObservation(raw);
      let transition=null;
      if(roster.accepts(event)){
-       const key=operationKey(event),prior=states.get(key)?.state?.incident;
-       if(applyReceipt(states,event)===false)projectionOverflow++;
-       const state=states.get(key)?.state,current=state?.incident;
+       const key=operationKey(event),beforeRow=states.get(key),before=beforeRow?.state,prior=before?.incident;
+       if(applyReceipt(states,event)===false){projectionOverflow++;changed=true;}
+       const afterRow=states.get(key),state=afterRow?.state,current=state?.incident;
+       if(afterRow!==beforeRow){changed=true;urgent=urgent||needsFastProjection(before,state,raw);}
        if(current&&state.lastSequence===event.sequence&&state.lastResultAt===event.observedAt&&(current.state==='active'||prior?.state==='active'&&current.state==='recovered'))transition={incidentId:current.id,eventId:event.eventId,operationKey:key,observedAt:event.observedAt,state:current.state,transition:prior?.id!==current.id?'detected':prior?.state!==current.state?'recovered':'observed'};
      }
      if(!raw.liveOnly)history.append(event,transition);
@@ -170,6 +178,6 @@ self.onmessage=({data})=>{
    send({type:'ack',batchId:data.batchId,pending:0});
    // Accepted into volatile history or live state; this is not a disk or GitHub commit.
    send({type:'live-result',sequences:data.events.map(e=>e.sequence),pending:0});status();
-   publishProjection(urgent);if(freshnessTimer===null)armFreshness();auto.wake();
+   if(changed){publishProjection(urgent);armFreshness();}auto.wake();
  }catch{send({type:'nack',batchId:data.batchId});}
 };

@@ -1,6 +1,8 @@
 import {MODULE_IDS,PAGE_DEPENDENCIES} from './policies.js';
 import {resolvePageHealth} from './lifecycle.js';
-import {applyReceipt,projectOperation,operationKey} from './projection.js';
+import {operationPolicy,projectOperation} from './projection.js';
+import {reduceLifecycle} from './lifecycle.js';
+import {normalizeReceipt} from './contracts.js';
 const modules=new Set(MODULE_IDS),failure=new Set(['failed','partial']);
 const terminal=new Set(['failed','partial','success','empty','unknown']);
 const ignored=new Set(['audit-detail','audit-detail-limit','cache-read','join-acquisition','journal-delivery']);
@@ -18,19 +20,18 @@ export function createEmergencyHealth({clock=Date.now,limit=MAX_FAULTS}={}){
    if(!bad){
      // An unknown result cannot clear known failure; only usable delivery.
      if(previous&&e.usable===true&&['success','empty'].includes(e.outcome)&&e.delivery!=='cache'){
-        const candidate={...e,scopeId:e.scopeId||'default'},states=new Map();
-        applyReceipt(states,candidate);
-        const row=states.get(operationKey(candidate));
-        if(row&&projectOperation(row,clock()).severity==='healthy'){faults.delete(key);revision++;return true;}
+        const candidate=normalizeReceipt(e,e),{policy,diagnosticOnly}=operationPolicy(candidate);
+        const row={key,moduleId:candidate.moduleId,operation:candidate.operation,scopeId:candidate.scopeId,providerId:candidate.providerId,diagnosticOnly,policy,state:reduceLifecycle(null,candidate,policy)};
+        if(projectOperation(row,clock()).severity==='healthy'){faults.delete(key);revision++;return true;}
       }
      return false;
    }
    // Emergency view is deliberately conservative: per-provider failure is
    // an advisory warning, not proof of application-wide outage.
    const severity=e.operation==='route-render'?'critical':advisory.has(e.operation)?'degraded':e.usable===false?'major':'degraded';
-   if(!previous&&faults.size>=limit){overflow++;revision++;return true;}
+   if(!previous&&faults.size>=limit){overflow++;revision++;return overflow===1;}
    const condition=(e.reasonCodes||[]).find(x=>/^(FEED|FRESH|REC|DATA|PROC|APP|STORE|PERF|OBS)-\d+$/.test(x))||(e.usable===false?'FEED-12':'DATA-06');
-   faults.set(key,{key,moduleId:e.moduleId,operation:e.operation,scopeId:e.scopeId||'default',providerId:e.providerId||null,severity,condition,activity:false,lastResultAt:e.observedAt,lastSessionId:e.sessionId??null,lastSequence:e.sequence??null,lastResultStartedAt:e.startedAt??null,lastAttemptAt:e.observedAt,usable:e.usable??null,traceId:e.traceId||null,runId:e.runId||null,emergency:true});revision++;return true;
+   faults.set(key,{key,moduleId:e.moduleId,operation:e.operation,scopeId:e.scopeId||'default',providerId:e.providerId||null,severity,condition,activity:false,lastResultAt:e.observedAt,lastSessionId:e.sessionId??null,lastSequence:e.sequence??null,lastResultStartedAt:e.startedAt??null,lastAttemptAt:e.observedAt,usable:e.usable??null,traceId:e.traceId||null,runId:e.runId||null,emergency:true});revision++;return !previous||previous.severity!==severity||previous.condition!==condition||previous.usable!==(e.usable??null);
  }
  function snapshot(){
    if(cache?.revision===revision)return cache.value;

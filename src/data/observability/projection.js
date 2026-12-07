@@ -4,6 +4,12 @@ import {evaluateMarketClock} from './marketClock.js';
 const rank={critical:7,major:6,degraded:5,unknown:4,updating:3,healthy:2,inactive:1};
 const MAX_OPERATIONS=256;
 const acceptedModules=new Set(MODULE_IDS);
+const diagnosticOperations=new Set(['route-render','banner-render','page-audit','page-projection','provider-transport','civic-source-check','weather-model','civic-producer-processing','forecast-consensus','model-coverage','rss-feed','rss-proxy','rss-live-coverage','section-ranking','market-source-receipt','publisher-output','publisher-delivery','snapshot-slot','fx-reference','fx-cache-output','market-receipt-storage','topic-lookup','fund-nav','fund-history','instrument-quote','public-feed','refresh-lane','blacklist-write','removal-ledger-write','notice-ledger-write']);
+export function operationPolicy(receipt){
+  const diagnosticOnly=diagnosticOperations.has(receipt.operation);
+  const policy=receipt.moduleId==='breaking'&&receipt.operation==='snapshot-delivery'?{importance:'essential',staleAfterMs:null,expiredAfterMs:null,expectedIntervalMs:null}:receipt.operation==='publisher-delivery'?{importance:'essential',staleAfterMs:null,expiredAfterMs:48*3600000}:receipt.operation==='instrument-quote'?{importance:'optional',staleAfterMs:48*3600000,expiredAfterMs:null}:receipt.operation==='fund-nav'?{importance:'optional',staleAfterMs:null,expiredAfterMs:7*86400000}:diagnosticOnly?{importance:receipt.operation==='route-render'?'essential':'optional',staleAfterMs:null,expiredAfterMs:null,graceMs:receipt.operation==='civic-source-check'?30*60000:0}:receipt.stage==='ranking'?{staleAfterMs:null,expiredAfterMs:null}:{};
+  return {diagnosticOnly,policy};
+}
 const advisoryImpact=new Set(['page-audit','page-projection','model-coverage','civic-source-check','publisher-output','publisher-delivery','fx-reference','fx-cache-output','market-receipt-storage','topic-lookup','fund-nav','fund-history','instrument-quote','public-feed','refresh-lane','blacklist-write','removal-ledger-write','notice-ledger-write']);
 // Each producer scope and operation owns its own state. A cache read or
 // successful secondary widget cannot close an acquisition failure.
@@ -20,8 +26,7 @@ export function applyReceipt(states,receipt){
     states.delete(candidate.key);
   }
   const old=states.get(key);
-  const diagnosticOnly=['route-render','banner-render','page-audit','page-projection','provider-transport','civic-source-check','weather-model','civic-producer-processing','forecast-consensus','model-coverage','rss-feed','rss-proxy','rss-live-coverage','section-ranking','market-source-receipt','publisher-output','publisher-delivery','snapshot-slot','fx-reference','fx-cache-output','market-receipt-storage','topic-lookup','fund-nav','fund-history','instrument-quote','public-feed','refresh-lane','blacklist-write','removal-ledger-write','notice-ledger-write'].includes(receipt.operation);
-  const policy=receipt.moduleId==='breaking'&&receipt.operation==='snapshot-delivery'?{importance:'essential',staleAfterMs:null,expiredAfterMs:null,expectedIntervalMs:null}:receipt.operation==='publisher-delivery'?{importance:'essential',staleAfterMs:null,expiredAfterMs:48*3600000}:receipt.operation==='instrument-quote'?{importance:'optional',staleAfterMs:48*3600000,expiredAfterMs:null}:receipt.operation==='fund-nav'?{importance:'optional',staleAfterMs:null,expiredAfterMs:7*86400000}:diagnosticOnly?{importance:receipt.operation==='route-render'?'essential':'optional',staleAfterMs:null,expiredAfterMs:null,graceMs:receipt.operation==='civic-source-check'?30*60000:0}:receipt.stage==='ranking'?{staleAfterMs:null,expiredAfterMs:null}:{};
+  const {diagnosticOnly,policy}=operationPolicy(receipt);
   const state=reduceLifecycle(old?.state,receipt,policy);
   states.set(key,{key,moduleId:receipt.moduleId,operation:receipt.operation,scopeId:receipt.scopeId,providerId:receipt.providerId,diagnosticOnly,policy,state});
   return true;
@@ -37,8 +42,9 @@ export function assembleProjection(operations,now=Date.now()){
   const scopes=Object.create(null);
   // Only producer scopes with actual output or advisory evidence. Global
   // aggregate failures cannot stand in for a selected city or instrument.
-  const groups=new Map();
+  const groups=new Map(),renders=new Map();
   for(const row of operations){
+    if(row.operation==='route-render'&&!renders.has(row.scopeId))renders.set(row.scopeId,row);
     if(!['weather','civic','market','following','newspaper'].includes(row.moduleId)||!row.scopeId||row.scopeId==='default'||row.scopeId==='unknown')continue;
     const id=row.moduleId+'|'+row.scopeId;
     if(!groups.has(id))groups.set(id,[]);
@@ -52,7 +58,7 @@ export function assembleProjection(operations,now=Date.now()){
     if(value)scopes[key]=value;
   }
   const pages=Object.fromEntries(Object.keys(PAGE_DEPENDENCIES).map(page=>{
-    const resolved=resolvePageHealth(page,modules),render=operations.find(row=>row.operation==='route-render'&&row.scopeId===page);
+    const resolved=resolvePageHealth(page,modules),render=renders.get(page);
     if(!render)return [page,resolved];
     const issues=['critical','major','degraded'].includes(render.severity)?[...resolved.issues,render]:resolved.issues;
     return [page,{...resolved,dependencies:[...resolved.dependencies,render],issues,activity:resolved.activity||render.activity,...(rank[render.severity]>rank[resolved.severity]?{severity:render.severity,condition:render.condition}:{})}];
@@ -113,8 +119,8 @@ export function aggregateScopedRows(rows,moduleId){
   }
  }
  if(moduleId==='market'){
-  const instrument=rows.find(row=>['fund-nav','fund-history','instrument-quote'].includes(row.operation));
-  if(instrument)return {...instrument,activity:rows.some(row=>row.activity)};
+  const instruments=rows.filter(row=>['fund-nav','fund-history','instrument-quote'].includes(row.operation));
+  if(instruments.length){const worst=instruments.reduce((a,b)=>rank[b.severity]>rank[a.severity]?b:a);return {...worst,activity:rows.some(row=>row.activity),scopeIssues:instruments.filter(row=>['critical','major','degraded'].includes(row.severity))};}
  }
  if(moduleId==='market'&&rows[0].scopeId.startsWith('FX:')){
   const acquisition=rows.find(row=>row.operation==='fx-reference'),cache=rows.find(row=>row.operation==='fx-cache-output');
