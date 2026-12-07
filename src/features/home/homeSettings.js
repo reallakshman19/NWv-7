@@ -2,6 +2,7 @@ export const HOME_SECTIONS=Object.freeze(['world','india','chennai','trichy','lo
 export const HOME_MODES = Object.freeze(['classic', 'timeline', 'newspaper']);
 export const DEFAULT_TIMELINE_SETTINGS = Object.freeze({ hours: 24, limit: 100, grouping: 'day', groupEvents: true, eventHours: 36, historyDepth: 5, similarity: 0.86, showImages:true, showSummaries:true });
 export const normalizeHomeMode = value => HOME_MODES.includes(value) ? value : 'classic';
+export const normalizeHomeExecution = value => ['adaptive','parallel','on-demand'].includes(value) ? value : 'adaptive';
 function integer(value, min, max, fallback) {
   return Number.isInteger(value) ? Math.max(min, Math.min(max, value)) : fallback;
 }

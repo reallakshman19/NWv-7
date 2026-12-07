@@ -1,12 +1,15 @@
 import {useEffect,useState,useRef} from 'react';
 import {createProcessingSession} from './processingSession.js';
+import {homeScheduler} from './homeExecution.js';
 import {beginOperation} from '../../data/diagnosticsStore.js';
 
 // Session ownership follows the mounted layout, not individual data batches.
 // New inputs cancel obsolete work while retaining the previous reading surface.
-export function useHomeProcessing({mode,rows,preferences,now,makeWorker,steps,initial,reconcile}){
+export function useHomeProcessing({mode,rows,preferences,now,makeWorker,steps,initial,reconcile,foreground=true,executionPolicy='on-demand'}){
   const [state,setState]=useState(()=>({value:initial,processing:false,warning:null,committed:null,settled:null}));
   const serial=useRef(0),session=useRef(null);
+  const priority=useRef({foreground,policy:executionPolicy});priority.current={foreground,policy:executionPolicy};
+  useEffect(()=>{homeScheduler.setPriority(mode,foreground,executionPolicy);},[mode,foreground,executionPolicy]);
   useEffect(()=>{
     const owned=createProcessingSession(makeWorker,steps);session.current=owned;
     return()=>{owned.dispose();session.current=null;};
@@ -19,7 +22,8 @@ export function useHomeProcessing({mode,rows,preferences,now,makeWorker,steps,in
       if(!active()||!session.current)return;
       setState(old=>({...old,processing:true,warning:null}));
       const finish=beginOperation({moduleId:mode==='home-timeline'?'homeTimeline':'homeNewspaper',scopeId:mode,operation:'home-composition',stage:mode==='home-timeline'?'deduplication':'ranking'});
-      session.current.run(input,{signal:controller.signal,onFallback:()=>{if(active())setState(old=>({...old,warning:'Background processing unavailable; using cooperative processing.'}));}})
+      const owned=session.current;
+      homeScheduler.schedule({mode,...priority.current,signal:controller.signal,run:()=>owned.run(input,{signal:controller.signal,onFallback:()=>{if(active())setState(old=>({...old,warning:'Background processing unavailable; using cooperative processing.'}));}})})
         .then(({value,stats,fallback})=>{
           const count=Array.isArray(value)?value.length:(value.headlines?.length||0)+(value.leads?.length||0)+(value.briefs?.length||0);
           finish({outcome:count?'success':'empty',usable:count>0,delivery:fallback?'fallback':'primary',metrics:{inputCount:rows.length,outputCount:count,checkedCount:stats.misses||0,skippedCount:stats.hits||0}});

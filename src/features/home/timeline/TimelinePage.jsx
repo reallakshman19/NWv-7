@@ -43,8 +43,12 @@ function EventReports({event,expansion,onExpand,showImages,showSummaries,eager})
     </article>
   </li>;
 }
-export default function TimelinePage(){
-  const {buckets,loading,warnings,refresh,at,rows,processing,processingWarning,delivery,showingPreview,olderSince,showImages:savedImages,showSummaries:savedSummaries}=useTimelineViewModel();
+export default function TimelinePage({active=true,executionPolicy='on-demand'}={}){
+  const model=useTimelineViewModel({foreground:active,executionPolicy});
+  return active?<TimelineReadingPage model={model}/>:null;
+}
+function TimelineReadingPage({model}){
+  const {buckets,loading,warnings,refresh,at,rows,processing,processingWarning,delivery,showingPreview,olderSince,showImages:savedImages,showSummaries:savedSummaries}=model;
   const {settings,updateSettings}=useSettings();
   const widgets=useHomeWidgets(rows,refresh);
   const [expandedEvents,setExpandedEvents]=useState({}),[category,setCategory]=useState('all'),[sessionDisplay,setSessionDisplay]=useState({});

@@ -18,6 +18,7 @@ const homeZone = oneOf('Chennai', 'Trichy', 'Muscat', 'chennai', 'trichy', 'musc
 // Keys, URLs, account/browser state, feeds and positions never enter the preview.
 const rules = [
   ['uiMode', oneOf('timeline', 'classic', 'newspaper')],
+  ['homeExecution', oneOf('adaptive','parallel','on-demand')],
   ['theme', oneOf('dark', 'light')],
   ['fontSize', between(14, 34)],
   ['customSortTopStories', bool],

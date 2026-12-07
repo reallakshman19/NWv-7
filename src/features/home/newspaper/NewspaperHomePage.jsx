@@ -13,8 +13,12 @@ import {usePullToRefresh} from '../../../hooks/usePullToRefresh.js';
 import {useNewspaperHomeViewModel} from './useNewspaperHomeViewModel.js';
 import NewspaperEdition from './NewspaperEdition.jsx';
 import './newspaper.css';
-export default function NewspaperHomePage(){
-  const {edition,loading,warnings,refresh,at,rows,processing,processingWarning,archive,delivery,showingPreview,olderSince}=useNewspaperHomeViewModel();
+export default function NewspaperHomePage({active=true,executionPolicy='on-demand'}={}){
+  const model=useNewspaperHomeViewModel({foreground:active,executionPolicy});
+  return active?<NewspaperReadingPage model={model}/>:null;
+}
+function NewspaperReadingPage({model}){
+  const {edition,loading,warnings,refresh,at,rows,processing,processingWarning,archive,delivery,showingPreview,olderSince}=model;
   const widgets=useHomeWidgets(rows,refresh);
   const {themeToggleProps}=widgets;
   const marketTickerProps=null;

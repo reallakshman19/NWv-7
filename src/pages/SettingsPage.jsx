@@ -218,6 +218,8 @@ function SettingsPage() {
                                     <option value="newspaper">📰 Newspaper</option>
                                 </select>
                             </SettingItem>
+                            <SettingItem label="Home processing"><select aria-label="Home processing" className="settings-select" value={settings.homeExecution||'adaptive'} onChange={e=>updateSettings({...settings,homeExecution:e.target.value})}><option value="adaptive">Adaptive (recommended)</option><option value="parallel">Parallel</option><option value="on-demand">Selected mode only</option></select></SettingItem>
+                            <small>Adaptive prepares other layouts in the background; Parallel starts all three; Selected mode only saves resources. Reading never waits for another layout.</small>
                             {['timeline','newspaper'].includes(settings.uiMode) && <>
                                 <SettingItem label="Acquisition preference"><select aria-label="Acquisition preference" className="settings-select" value={settings[settings.uiMode]?.providerMode||'auto'} onChange={e=>updateNested(settings.uiMode+'.providerMode',e.target.value)}><option value="auto">App data mode</option><option value="published">Published first</option><option value="live">Live preferred</option></select></SettingItem>
                                 <SettingItem label="Refresh interval (minutes)"><input aria-label="Home refresh interval" type="number" min="1" max="180" value={settings[settings.uiMode]?.refreshMinutes??15} onChange={e=>updateNested(settings.uiMode+'.refreshMinutes',Number(e.target.value))}/></SettingItem>

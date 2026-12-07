@@ -8,7 +8,7 @@ import {useHomeProcessing} from '../useHomeProcessing.js';
 import {useEditionArchive} from './useEditionArchive.js';
 const makeWorker=()=>new Worker(new URL('./newspaper.worker.js',import.meta.url),{type:'module'});
 const empty={headlines:[],leads:[],briefs:[],enableImages:true,candidateCount:0,distinctCoverageCount:0};
-export function useNewspaperHomeViewModel() {
+export function useNewspaperHomeViewModel({foreground=true,executionPolicy='on-demand'}={}) {
   const { settings } = useSettings();
   const preferences=useMemo(()=>normalizeNewspaperHomeSettings(settings?.newspaper),[settings?.newspaper]);
   const {enableImages,retentionDays,editionSchedule,...engineSettings}=preferences;
@@ -17,12 +17,12 @@ export function useNewspaperHomeViewModel() {
   const acquisitionKey=JSON.stringify(normalizeAcquisition(preferences));
   const resource = useProviderResource('nw.home.newspaper.v1','home-newspaper',acquisitionKey);
   const reading=useMemo(()=>resolveReadingWindow(resource.rows,composition,resource.now),[resource.rows,composition,resource.now]);
-  const result=useHomeProcessing({mode:'home-newspaper',rows:resource.rows,preferences:reading.preferences,now:resource.now,makeWorker,steps:newspaperCompositionSteps,initial:empty});
+  const result=useHomeProcessing({mode:'home-newspaper',rows:resource.rows,preferences:reading.preferences,now:resource.now,makeWorker,steps:newspaperCompositionSteps,initial:empty,foreground,executionPolicy});
   const policyChanged=result.committed?.preferences!==reading.preferences;
   const permitted=useMemo(()=>new Set(resource.rows.map(row=>row.key)),[resource.rows]);
   const previousAllowed=useMemo(()=>[...result.value.headlines,...result.value.leads,...result.value.briefs].every(row=>permitted.has(row.key)&&(row.relatedCoverage||[]).every(other=>permitted.has(other.key))),[result.value,permitted]);
   const needsPreview=!result.value.headlines.length||!result.current&&(policyChanged||!previousAllowed);
-  const preview=useMemo(()=>needsPreview?composeNewspaper(firstReadingRows(resource.rows,reading.preferences,resource.now),reading.preferences,resource.now):empty,[needsPreview,resource.rows,reading.preferences,resource.now]);
+  const preview=useMemo(()=>foreground&&needsPreview?composeNewspaper(firstReadingRows(resource.rows,reading.preferences,resource.now),reading.preferences,resource.now):empty,[foreground,needsPreview,resource.rows,reading.preferences,resource.now]);
   const previewActive=needsPreview&&!result.current;
   const liveEdition=useMemo(()=>{
     const edition=previewActive?preview:result.value;

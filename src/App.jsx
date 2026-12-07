@@ -12,6 +12,7 @@ import { WeatherProvider, useWeather } from './context/WeatherContext';
 import { NewsProvider, useNews } from './context/NewsContext';
 import { MarketProvider } from './context/MarketContext';
 import { needsGlobalSections } from './features/home/newsDemand.js';
+import {HomeExecutionProvider,useHomeExecution} from './features/home/HomeExecutionContext.jsx';
 import { SettingsProvider, useSettings } from './context/SettingsContext';
 import { SegmentProvider } from './context/SegmentContext';
 import { TopicProvider } from './context/TopicContext';
@@ -108,10 +109,14 @@ function OnThisDayVisibilityBinding() {
   );
 }
 
+function ScheduledNewsProvider({children,path,settings}){
+  const execution=useHomeExecution();
+  return <NewsProvider autoSections={needsGlobalSections(path,settings)||execution.enabled.includes('classic')}>{children}</NewsProvider>;
+}
 function RouteNewsProvider({ children }) {
   const { pathname }=useLocation();
   const { settings }=useSettings();
-  return <NewsProvider autoSections={needsGlobalSections(pathname,settings)}>{children}</NewsProvider>;
+  return <HomeExecutionProvider path={pathname} settings={settings}><ScheduledNewsProvider path={pathname} settings={settings}>{children}</ScheduledNewsProvider></HomeExecutionProvider>;
 }
 
 function App() {
