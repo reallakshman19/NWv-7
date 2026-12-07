@@ -33,3 +33,7 @@
  .mode-timeline .home-event-summary{font-size:13px;line-height:1.4}
  .mode-timeline .home-event-reports{font-size:12px;margin-top:6px;padding-top:5px}
 }
+
+.home-event-card-body .home-story-photo--timeline{width:128px;flex:0 0 auto;margin:0}
+.home-story-photo--timeline img{width:100%;height:auto;aspect-ratio:4/3;display:block;object-fit:cover;border-radius:var(--radius-sm,5px)}
+@media(max-width:640px){.home-event-card-body .home-story-photo--timeline{width:96px}}

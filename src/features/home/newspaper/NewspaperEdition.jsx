@@ -1,14 +1,10 @@
 import React,{useState} from 'react';
+import StoryPhoto from '../StoryPhoto.jsx';
 import ArticleLink,{ArticleMeta} from '../ArticleLink.jsx';
 import StoryIntelligence from '../StoryIntelligence.jsx';
 import {recordArticleRead} from '../readingHistory.js';
 import {presentArticle,sectionLabel,publisherExcerpt} from '../articlePresentation.js';
 
-function EditorialPhoto({src,source,eager=false}){
-  const [failed,setFailed]=useState(false);
-  if(!src||failed)return null;
-  return <figure className="home-paper-photo"><img src={src} alt="" decoding="async" loading={eager?'eager':'lazy'} fetchPriority={eager?'high':'auto'} referrerPolicy="no-referrer" onError={()=>setFailed(true)}/><figcaption>Image supplied by {source||'the publisher'}</figcaption></figure>;
-}
 function Coverage({article}){
   if(!article.relatedCoverage?.length)return null;
   return <details className="home-paper-coverage"><summary>{article.relatedCoverage.length} related {article.relatedCoverage.length===1?'report':'reports'}</summary>
@@ -30,7 +26,7 @@ function EditorialCard({article,images,depth='support'}){
     <div className="home-paper-kicker">{sectionLabel(article.section)}</div>
     <h3 className="image-card__headline"><ArticleLink article={display}/></h3>
     <div className="home-paper-byline"><ArticleMeta article={display}/></div>
-    {depth!=='brief'&&display.imageUrl&&<EditorialPhoto key={display.imageUrl} src={display.imageUrl} source={display.source} eager={depth==='lead'}/>}
+    {depth!=='brief'&&images&&<StoryPhoto article={display} variant={depth==='lead'?'lead':'editorial'} eager={depth==='lead'}/>}
     <Excerpt article={display} depth={depth}/>
     {display.link&&<div className="home-paper-read"><a href={display.link} target="_blank" rel="noopener noreferrer" onClick={()=>recordArticleRead(article)} aria-label={'Read original report: '+display.title}>Read original report ↗</a></div>}
     <Coverage article={article}/>

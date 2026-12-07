@@ -49,3 +49,7 @@
 }
 
 .home-retry{padding:.65rem;border:1px solid var(--border-default);border-radius:6px;color:var(--text-secondary);font-size:.9rem}.home-retry button{font:inherit;color:var(--text-primary);background:var(--bg-secondary);border:1px solid var(--border-default);border-radius:6px;padding:.5rem .7rem}.home-reading-status [data-home-retained-publication],.home-reading-status [data-home-older-reports]{overflow-wrap:anywhere}
+
+.home-story-photo{overflow:hidden;background:transparent;min-width:0}
+.home-story-photo[data-photo-state=loading] img{background:var(--bg-secondary)}
+.home-story-photo[data-photo-state=decoded] img{background:transparent}

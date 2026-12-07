@@ -77,3 +77,9 @@
  .home-paper-article--lead .home-paper-photo img{max-height:260px}
  .home-editorial-edition .home-paper-article--brief .home-paper-excerpt{font-size:13px}
 }
+
+.home-editorial-edition .home-story-photo{margin:.7rem 0}
+.home-editorial-edition .home-story-photo img{display:block;width:100%;height:auto;max-height:290px;aspect-ratio:16/10;object-fit:cover;border-radius:3px}
+.home-editorial-edition .home-story-photo--lead img{max-height:440px;aspect-ratio:16/9}
+.home-editorial-edition .home-story-photo figcaption{font-size:.68rem;color:var(--text-muted);margin-top:.25rem}
+@media(max-width:768px){.home-editorial-edition .home-story-photo img{max-height:230px}.home-editorial-edition .home-story-photo--lead img{max-height:260px}}

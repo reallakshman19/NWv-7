@@ -72,7 +72,7 @@ try{
     await mkdir('artifacts/observability/home-layouts',{recursive:true});
     // Prefer populated reading content; if the real offline fixture has no rows,
     // capture its actual terminal screen rather than manufacturing article data.
-    if(mode!=='classic')await page.waitForFunction(mode=>!!document.querySelector(mode==='timeline'?'.home-event-card':'.home-editorial-edition .image-card')||/No articles|No reports/.test(document.querySelector('.home-reading-primary')?.textContent||''),mode,{timeout:30000}).catch(()=>{});
+    if(mode!=='classic')await page.waitForFunction(mode=>!!document.querySelector(mode==='timeline'?'.home-event-card':'.home-editorial-edition .home-paper-article')||/No articles|No reports/.test(document.querySelector('.home-reading-primary')?.textContent||''),mode,{timeout:30000}).catch(()=>{});
     await page.screenshot({path:'artifacts/observability/home-layouts/'+mode+'-'+width+'.png',fullPage:false});
     if(mode!=='classic'&&width===390){
       const headline=page.locator(mode==='timeline'?'.home-event-copy h3':'.headline-lead .image-card__headline').first();

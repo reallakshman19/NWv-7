@@ -18,5 +18,5 @@ export function useNewspaperHomeViewModel() {
   const archive=useEditionArchive(result.value,preferences.retentionDays,preferences.editionSchedule,resource.now,result.processing||resource.loading,resource.at);
   const preview=useMemo(()=>result.value.headlines.length?empty:composeNewspaper(firstReadingRows(resource.rows,reading.preferences,resource.now),reading.preferences,resource.now),[result.value.headlines.length,resource.rows,reading.preferences,resource.now]);
   const showingPreview=!archive.selectedEdition&&!result.value.headlines.length&&preview.headlines.length>0;
-  return {...resource,edition:archive.selectedEdition||(showingPreview?preview:result.value),processing:result.processing,processingWarning:result.warning,archive,showingPreview,olderSince:archive.selectedEdition?null:reading.olderSince};
+  return {...resource,edition:{...(archive.selectedEdition||(showingPreview?preview:result.value)),enableImages:preferences.enableImages},processing:result.processing,processingWarning:result.warning,archive,showingPreview,olderSince:archive.selectedEdition?null:reading.olderSince};
 }

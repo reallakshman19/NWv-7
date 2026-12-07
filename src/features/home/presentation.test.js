@@ -1,5 +1,6 @@
 import {expect,it} from 'vitest';
-import {presentArticle,publisherExcerpt} from './articlePresentation.js';
+import {availableStoryImages,rememberImageFailure} from './storyImageResource.js';
+import {articleImageCandidates,presentArticle,publisherExcerpt} from './articlePresentation.js';
 import {timelineCategories,filterTimelineBuckets} from './timeline/timelinePresentation.js';
 import {saveEdition,readEditions,persistEditions} from './newspaper/editionArchive.js';
 const now=1700000000000;
@@ -29,4 +30,15 @@ it('keeps meaningful publisher excerpts instead of headline repetition or photo 
  expect(presentArticle({...a,summary},true,1000).summary.length).toBeGreaterThan(500);
  expect(publisherExcerpt({...a,summary:a.title})).toBe('');
  expect(publisherExcerpt({...a,summary:'File image of the minister'})).toBe('');
+});
+
+it('keeps ordered same-report image alternatives and temporarily avoids a failed URL',()=>{
+ const row={...a,imageUrl:'https://example.com/first.jpg?sig=A',imageAlternatives:['javascript:alert(1)','https://example.com/second.jpg','https://example.com/first.jpg?sig=A']};
+ expect(articleImageCandidates(row)).toEqual([row.imageUrl,'https://example.com/second.jpg']);
+ rememberImageFailure(row.imageUrl,now);
+ expect(availableStoryImages(row,now+1)).toEqual(['https://example.com/second.jpg']);
+ expect(availableStoryImages(row,now+120001)).toEqual([row.imageUrl,'https://example.com/second.jpg']);
+ expect(articleImageCandidates(presentArticle(row,false))).toEqual([]);
+ const saved=saveEdition([],{headlines:[row],leads:[],briefs:[]},7,now)[0].edition.headlines[0];
+ expect(saved.imageAlternatives).toEqual(['https://example.com/second.jpg']);
 });
