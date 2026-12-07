@@ -18,3 +18,8 @@ describe('operations console model',()=>{
   expect(compareRuns([a],[b]).find(x=>x.key==='rank / outputCount')).toMatchObject({a:null,b:0,delta:null});
  });
 });
+it('does not substitute healthy global scope for unknown selected scope',()=>{
+ const global={moduleId:'weather',severity:'healthy',scopeId:'other'},selected={moduleId:'weather',severity:'unknown',scopeId:'selected'};
+ const p={modules:{weather:global},pages:{weather:{dependencies:[selected],issues:[]}},operations:[]};
+ expect(makeConsoleModel(p,'weather',null,{},'page').modules.find(x=>x.moduleId==='weather').severity).toBe('unknown');
+});

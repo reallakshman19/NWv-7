@@ -47,9 +47,12 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  }
  function arm(delay=DELAY){
    if(stopped||inFlight||!queue.length)return;
+   // Production host never starts ordinary worker transfers during protected
+   // startup/CPU work. Critical health and explicit flush remain available.
+   if(idleHost&&!queue.hasUrgent&&!canRunDeferred(workload))return;
    const at=clock()+delay;
    if(timer!==null&&timerAt<=at)return;
-   clearTimer();timerAt=at;timer=schedule(()=>{timer=null;timerAt=0;flush();},delay);
+   clearTimer();timerAt=at;timer=schedule(()=>{timer=null;timerAt=0;if(!idleHost||queue.hasUrgent||canRunDeferred(workload))flush();},delay);
  }
  function failure(){
    clearAck();clearCustodyTimer();rejectRequests('WORKER_UNAVAILABLE');
@@ -149,7 +152,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    broker?.update(workload);
    if(canRunDeferred(workload))watchCustody();else clearCustodyTimer();
    try{worker?.postMessage({type:'workload',workload});}catch{failure();}
-   if(canRunDeferred(value))arm(0);
+   if(canRunDeferred(value))arm(0);else if(idleHost&&!queue.hasUrgent)clearTimer();
  }
  function resetProjection(reset){
    if(!reset.moduleId)projectionResets.clear();

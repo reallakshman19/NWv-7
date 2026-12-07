@@ -10,9 +10,10 @@ export function createEmergencyHealth({clock=Date.now,limit=MAX_FAULTS}={}){
  const faults=new Map();let overflow=0,revision=0,cache=null;
  function observe(e){
    if(!modules.has(e.moduleId)||e.moduleId==='diagnostics'||ignored.has(e.operation)||!terminal.has(e.outcome))return false;
+   const bad=e.usable===false||failure.has(e.outcome)||e.coverage==='partial'||e.delivery==='retained'||e.delivery==='fallback';
+   if(!bad&&!faults.size)return false;
    const key=[e.moduleId,e.operation,e.scopeId||'default',e.providerId||'-'].join('|'),previous=faults.get(key);
    if(previous&&(e.observedAt<previous.lastResultAt||e.startedAt&&previous.lastResultStartedAt&&e.startedAt<previous.lastResultStartedAt))return false;
-   const bad=e.usable===false||failure.has(e.outcome)||e.coverage==='partial'||e.delivery==='retained'||e.delivery==='fallback';
    if(!bad){
      // An unknown result cannot clear known failure; only usable delivery.
      if(previous&&e.usable===true&&['success','empty'].includes(e.outcome)){faults.delete(key);revision++;return true;}

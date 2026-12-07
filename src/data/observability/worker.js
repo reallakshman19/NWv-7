@@ -12,7 +12,7 @@ import {createSessionHistory} from './sessionHistory.js';
 import {createGitHubHistory,readProducerHistory,filterPublishedEvents} from './githubHistory.js';
 const roster=createWorkerRoster(),measurements=createWorkerMeasurements(),states=new Map(),history=createSessionHistory(),github=createGitHubHistory();
 const send=data=>self.postMessage(data),clock=()=>Date.now();
-let workload={mode:'startup'},networkController=null,legacy=null,projectionOverflow=0,projectionTimer=null,lastProjectionAt=0,projectionDueAt=0,freshnessTimer=null;
+let workload={mode:'startup'},networkController=null,legacy=null,projectionOverflow=0,projectionTimer=null,lastProjectionAt=0,projectionDueAt=0,freshnessTimer=null,projectionJob=null,projectionDirty=false,projectionRevision=0;
 const tasks=createIdleTaskEngine({request:g=>send({type:'idle-demand',...g}),
  withLock:fn=>globalThis.navigator?.locks?.request?navigator.locks.request('nw-diagnostics-deferred-unit',{ifAvailable:true},lock=>lock?fn():undefined):fn()});
 const database=()=>legacy||(legacy=openLegacyJournal().catch(error=>{legacy=null;throw error;}));
@@ -32,13 +32,34 @@ function networkUnit(fn,signal,priority='interactive'){
    finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);if(networkController===controller)networkController=null;}
  },{priority,network:true,signal});
 }
-function projection(force=false){
- return {...projectionCache.project(states,force),projectionOverflow,scopeRetirement:roster.summary(),continuity:{state:'session-only',overflow:false},historicalIncidents:[]};
+function decorated(value){return {...value,projectionOverflow,scopeRetirement:roster.summary(),continuity:{state:'session-only',overflow:false},historicalIncidents:[]};}
+function emitProjection(value,at){lastProjectionAt=clock();send({type:'projection',projection:decorated(value)});measurements.record('projection',at);}
+async function deferredProjection(){
+ if(projectionJob){projectionDirty=true;return;}
+ const controller=new AbortController(),revision=projectionRevision;
+ projectionJob=controller;projectionDirty=false;
+ const unit=fn=>tasks.enqueue(fn,{signal:controller.signal,priority:'routine'});
+ try{
+   const job=await unit(()=>projectionCache.createJob(states));
+   while(!await unit(grant=>job.step(grant.maxOperations||12,grant.budgetMs||2))){/* yield for a renewed idle grant */}
+   const value=await unit(()=>job.result());
+   if(!controller.signal.aborted&&revision===projectionRevision){const at=measurements.time();emitProjection(value,at);}
+   else if(!controller.signal.aborted)projectionDirty=true;
+ }catch{/* cancelled or superseded; production is unaffected */}
+ finally{if(projectionJob===controller){projectionJob=null;if(projectionDirty)publishProjection();}}
 }
 function publishProjection(urgent=false,force=false){
- const emit=()=>{projectionTimer=null;projectionDueAt=0;lastProjectionAt=clock();const at=measurements.time();send({type:'projection',projection:projection(force)});measurements.record('projection',at);};
+ const fast=urgent||force||!lastProjectionAt;
+ if(fast){projectionRevision++;projectionJob?.abort();projectionJob=null;projectionDirty=false;}
+ else if(projectionJob){projectionDirty=true;return;}
+ const emit=()=>{
+   projectionTimer=null;projectionDueAt=0;
+   if(fast){const at=measurements.time();emitProjection(projectionCache.project(states,force),at);}
+   else void deferredProjection();
+ };
  const now=clock(),delay=force?0:projectionDelay(now,lastProjectionAt,urgent),due=now+delay;
- if(projectionTimer!==null&&projectionDueAt<=due)return;
+ // A routine timer must not suppress a new urgent health update.
+ if(projectionTimer!==null&&projectionDueAt<=due&&!fast)return;
  if(projectionTimer!==null)clearTimeout(projectionTimer);projectionDueAt=due;projectionTimer=setTimeout(emit,delay);
 }
 function armFreshness(){if(freshnessTimer!==null)clearTimeout(freshnessTimer);freshnessTimer=null;if(!states.size||workload.hidden)return;freshnessTimer=setTimeout(()=>{freshnessTimer=null;publishProjection();armFreshness();},60000);}
@@ -76,11 +97,11 @@ async function request(action,args,signal){
  const unit=fn=>tasks.enqueue(fn,{priority:'interactive',signal});
  switch(action){
  case 'search':{
-   const job=await unit(()=>history.createSearch(args));while(!await unit(()=>job.step(64))){/* each slice requires a fresh idle grant */}return unit(()=>job.result());
+   const job=await unit(()=>history.createSearch(args));while(!await unit(grant=>job.step(Math.max(16,(grant.maxOperations||4)*4)))){/* each slice requires a fresh idle grant */}return unit(()=>job.result());
  }
  case 'aggregates':return unit(()=>history.aggregates(args));
  case 'storage-status':return {storage:history.status(),github:{...github.status(),...auto.state()}};
- case 'github-connect':{auto.setEnabled(false);pendingBatch=null;const value=await networkUnit(s=>github.connect(args,s),signal);status();return value;}
+ case 'github-connect':{auto.setEnabled(false);pendingBatch=null;github.disconnect();status();const value=await networkUnit(s=>github.connect(args,s),signal);status();return value;}
  case 'github-disconnect':{auto.setEnabled(false);networkController?.abort();pendingBatch=null;const value=github.disconnect();status();return value;}
  case 'github-auto':if(args.enabled&&!github.status().connected)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');return auto.setEnabled(args.enabled===true);
  case 'github-publish':return publishNext(signal);
