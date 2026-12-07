@@ -1,6 +1,6 @@
 // Independent GitHub-only producer-run history. No application imports,
  // provider fetches, logs, payloads, account names or browser observations.
-import {readdir,readFile,writeFile,mkdir,unlink} from 'node:fs/promises';
+import {readdir,readFile,writeFile,mkdir,unlink,stat} from 'node:fs/promises';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 export const PRODUCERS=Object.freeze({
@@ -51,11 +51,11 @@ export function reconstructRunIncidents(rows){
  }
  return incidents;
 }
-export function buildProducerHistory(rows,coverage,now=Date.now()){
+export function buildProducerHistory(rows,coverage,now=Date.now(),publications=[]){
  const groups=new Map();for(const r of rows){const day=r.observedAt.slice(0,10),list=groups.get(day)||[];list.push(r);groups.set(day,list);}
  const days=[...groups].sort(([a],[b])=>b.localeCompare(a)).map(([day,runs])=>({version:1,kind:'producer-day',day,runs,summary:summarizeRuns(runs)}));
  return {days,manifest:{version:1,kind:'producer-manifest',generatedAt:new Date(now).toISOString(),basis:'observed completed GitHub workflow attempts; not provider availability, content validity, or uptime',coverage,
-   days:days.map(d=>({day:d.day,path:'days/'+d.day+'.json',observed:d.runs.length})),summary:summarizeRuns(rows),incidents:reconstructRunIncidents(rows).slice(-250)}};
+   days:days.map(d=>({day:d.day,path:'days/'+d.day+'.json',observed:d.runs.length})),publications,summary:summarizeRuns(rows),incidents:reconstructRunIncidents(rows).slice(-250)}};
 }
 export async function collectProducerRuns({repo,token,fetcher=fetch,now=Date.now(),maxPages=5}){
  if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)||!token)throw Error('Missing GitHub authorization');
@@ -77,21 +77,46 @@ export async function collectProducerRuns({repo,token,fetcher=fetch,now=Date.now
  }
  return {rows,coverage};
 }
-export async function writeProducerHistory(output,{rows,coverage},now=Date.now()){
+export async function writeProducerHistory(output,{rows,coverage,publications=[]},now=Date.now()){
  const folder=join(output,'days');await mkdir(folder,{recursive:true});const existing=[],files=await readdir(folder);
  for(const file of files.filter(x=>/^\d{4}-\d{2}-\d{2}\.json$/.test(x))){
    const data=JSON.parse(await readFile(join(folder,file),'utf8'));
    if(data.version!==1||data.kind!=='producer-day'||!Array.isArray(data.runs))throw Error('Invalid existing producer partition '+file);
    existing.push(...data.runs);
  }
- const merged=mergeRuns(existing,rows,{now}),result=buildProducerHistory(merged,coverage,now),keep=new Set(result.days.map(d=>d.day+'.json'));
+ const merged=mergeRuns(existing,rows,{now}),result=buildProducerHistory(merged,coverage,now,publications),keep=new Set(result.days.map(d=>d.day+'.json'));
  for(const day of result.days)await writeFile(join(folder,day.day+'.json'),JSON.stringify(day)+'\n');
  for(const file of files)if(/^\d{4}-\d{2}-\d{2}\.json$/.test(file)&&!keep.has(file))await unlink(join(folder,file));
  await writeFile(join(output,'manifest.json'),JSON.stringify(result.manifest)+'\n');
  return {observed:merged.length,days:result.days.length,coverage};
 }
+// Read only published evidence already present in the checkout. No content
+// bodies, source URLs, errors, queries, location preferences or article text.
+const count=x=>Array.isArray(x)?x.length:null;
+const numeric=x=>Number.isFinite(x)&&x>=0?x:null;
+const stamp=x=>typeof x==='number'&&x>0&&x<8640000000000000?new Date(x).toISOString():typeof x==='string'?iso(x):null;
+const status=x=>typeof x==='string'&&['ok','partial','failed','success','complete','empty','healthy','unavailable','PASS','WARN','FAIL','degraded'].includes(x)?x:null;
+export function summarizePublication(kind,data){
+ if(!data||typeof data!=='object')return null;
+ if(kind==='breaking')return {moduleId:'breaking',publishedAt:stamp(data.fetchedAt),attemptedAt:stamp(data.scan?.attemptedAt),lastSuccessfulAt:stamp(data.scan?.lastSuccessfulAt),lastCompleteAt:stamp(data.scan?.lastCompleteAt),status:status(data.scan?.status),successfulCount:numeric(data.scan?.successfulFeeds),expectedCount:numeric(data.scan?.expectedFeeds),recoveredCount:numeric(data.scan?.recoveredReports),outputCount:count(data.breaking)};
+ if(kind==='weather'){const h=data.sourceHealth?.weather;return {moduleId:'weather',publishedAt:stamp(data.fetchedAt),generatedAt:stamp(data.generatedAt),status:status(h?.status),successfulCount:count(h?.loadedCities),failedCount:count(h?.failedCities)};}
+ if(kind==='civic'){const h=data.runReceipt||{};return {moduleId:'civic',scope:typeof data.cityId==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(data.cityId)?data.cityId:null,publishedAt:stamp(data.fetchedAt),attemptedAt:stamp(h.observedAt),offline:h.offline===true,expectedCount:numeric(h.expectedCount),checkedCount:numeric(h.checkedCount),successfulCount:numeric(h.successfulCount),failedCount:numeric(h.failedCount),skippedCount:numeric(h.skippedCount),inputCount:numeric(h.inputCount),outputCount:numeric(h.outputCount),visibleCount:numeric(h.visibleCount),acquisitionMs:numeric(h.acquisitionMs),processingMs:numeric(h.processingMs)};}
+ if(kind==='buzz')return {moduleId:'buzz',generatedAt:stamp(data.generatedAt),sourceObservedAt:stamp(data.source?.fetchedAt),status:status(data.status),retainedAcrossSourceGap:numeric(data.retainedAcrossSourceGap),sourceReverifiedRows:numeric(data.sourceReverifiedRows)};
+ if(kind==='market')return {moduleId:'market',scope:'economy-news',publishedAt:stamp(data.checkedAt),outputCount:count(data.items)};
+ if(kind==='insight')return {moduleId:'insight',publishedAt:stamp(data.fetchedAt),generatedAt:stamp(data.generatedAt),outputCount:count(data.items)??count(data.articles)};
+ if(kind==='sections')return {moduleId:'sections',publishedAt:stamp(data.fetchedAt),generatedAt:stamp(data.generatedAt),outputCount:count(data.frontPage)};
+ return null;
+}
+export async function readPublishedEvidence(root=process.cwd()){
+ const specs=[['breaking','public/newsdata/breaking_latest.json'],['weather','public/data/weather_snapshot.json'],['buzz','public/newsdata/buzz_retention_report.json'],['market','public/data/market_economy_news.json'],['insight','public/newsdata/insight_latest.json'],['sections','public/newsdata/sections_latest.json']];
+ try{for(const file of (await readdir(join(root,'public/data/civic'))).filter(x=>/^[A-Za-z0-9_-]+\.json$/.test(x)).slice(0,32))specs.push(['civic','public/data/civic/'+file]);}catch{/* source may not exist */}
+ const result=[];
+ for(const [kind,path] of specs){try{const name=join(root,path);if((await stat(name)).size>30*1024*1024)throw Error('size');const row=summarizePublication(kind,JSON.parse(await readFile(name,'utf8')));if(row&&(kind!=='civic'||row.scope))result.push({...row,evidence:'published-snapshot-metadata'});}catch{result.push({moduleId:kind,evidence:'unavailable'});}}
+ return result;
+}
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const output=process.argv[2];if(!output)throw Error('Output directory required');
  const result=await collectProducerRuns({repo:process.env.GITHUB_REPOSITORY,token:process.env.GH_TOKEN});
+ result.publications=await readPublishedEvidence();
  console.log(JSON.stringify(await writeProducerHistory(output,result)));
 }

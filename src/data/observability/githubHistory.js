@@ -1,7 +1,7 @@
 import {normalizeReceipt} from './contracts.js';
 import {eventMatches,normalizeHistoryQuery} from './historyIndex.js';
 const API='https://api.github.com',MAX_BYTES=512*1024,MAX_RECEIPTS=100;
-export const PRODUCER_ROOT='https://raw.githubusercontent.com/reallakshman19/NWv-7/observability-history';
+const PRODUCER_ROOT='https://raw.githubusercontent.com/';
 const repoPattern=/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
 const dayPattern=/^\d{4}-\d{2}-\d{2}$/;
 export function validRepository(repo){return typeof repo==='string'&&repoPattern.test(repo)&&!repo.split('/').some(x=>x==='.'||x==='..');}
@@ -69,9 +69,10 @@ export function createGitHubHistory({fetcher=globalThis.fetch}={}){
  }
  return {connect,disconnect,status,publish,list,read};
 }
-export async function readProducerHistory(day,signal,fetcher=globalThis.fetch){
+export async function readProducerHistory(repo,day,signal,fetcher=globalThis.fetch){
+ if(!validRepository(repo))throw Error('GITHUB_PRODUCER_REPOSITORY_REQUIRED');
  const path=day?(dayPattern.test(day)?'/days/'+day+'.json':null):'/manifest.json';if(!path)throw Error('GITHUB_DATE_REQUIRED');
- const response=await fetcher(PRODUCER_ROOT+path,{signal,cache:'no-store',credentials:'omit',redirect:'error'});
+ const response=await fetcher(PRODUCER_ROOT+repo+'/observability-history'+path,{signal,cache:'no-store',credentials:'omit',redirect:'error'});
  if(!response.ok)throw Error(errorFor(response.status));const data=await readBounded(response);
  if(data.version!==1||data.kind!==(day?'producer-day':'producer-manifest'))throw Error('GITHUB_HISTORY_FORMAT');return data;
 }

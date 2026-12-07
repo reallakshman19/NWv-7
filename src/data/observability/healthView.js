@@ -23,6 +23,7 @@ export function applicationHealth(projection,roster={}){
  return {...top,activity:modules.some(x=>x.activity),count:new Set(modules.filter(x=>faults.has(x.severity)).map(x=>x.incident?.id||x.key||x.moduleId)).size};
 }
 export function observabilityHealth(status,projection){
+ if(projection?.emergency)return {severity:'degraded',condition:'OBS-02'};
  if(status?.workerUnsupported)return {severity:'degraded',condition:'OBS-02'};
  if(status?.failures>0)return {severity:'degraded',condition:'OBS-02'};
  if(status?.persistenceAvailable===false)return {severity:'degraded',condition:'OBS-03'};

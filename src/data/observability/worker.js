@@ -64,7 +64,7 @@ async function request(action,args,signal){
    }
    return {rows,next:max<files.length?max:null,truncated,day};
  }
- case 'producer-history':return networkUnit(s=>readProducerHistory(args.day,s),signal);
+ case 'producer-history':return networkUnit(s=>readProducerHistory(args.repo,args.day,s),signal);
  case 'session-export':return unit(()=>({kind:'volatile-observations',version:1,exportedAt:clock(),...history.status(),events:history.snapshot()}));
  case 'archive-manifest':case 'archive-page':case 'verify-start':case 'verify-chunk':case 'verify-finish':case 'verify-cancel':case 'recovered-history':case 'retention-get':
    return legacyHistory(action,args,signal);

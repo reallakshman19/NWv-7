@@ -31,7 +31,7 @@ export default function HealthInspector({page='data-health',embedded=false,onClo
  const worker=useSyncExternalStore(subscribeDispatchStatus,getDispatchSnapshot,getDispatchSnapshot);
  const [tab,setTab]=useState('current'),[scope,setScope]=useState('page'),[filters,setFilters]=useState(emptyFilters),[result,setResult]=useState(null),[selected,setSelected]=useState(null),[aggregates,setAggregates]=useState(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[archiveReport,setArchiveReport]=useState(null),[captureScope,setCaptureScope]=useState(''),[progress,setProgress]=useState(null);
  const [recovered,setRecovered]=useState(null);
- const [repo,setRepo]=useState(''),[day,setDay]=useState(()=>new Date().toISOString().slice(0,10)),[remote,setRemote]=useState(null),[producer,setProducer]=useState(null);
+ const [repo,setRepo]=useState(''),[producerRepo,setProducerRepo]=useState(''),[day,setDay]=useState(()=>new Date().toISOString().slice(0,10)),[remote,setRemote]=useState(null),[producer,setProducer]=useState(null);
  const tokenRef=useRef(null);
  const abort=useRef(null),active=useRef(false),serial=useRef(false);
  useEffect(()=>{active.current=true;refreshHealthProjection();return()=>{active.current=false;abort.current?.abort();};},[]);
@@ -81,6 +81,7 @@ export default function HealthInspector({page='data-health',embedded=false,onClo
  {selection&&<p className="obs-muted">Selected scope: {Object.entries(selection.filters).map(([id,values])=>id+': '+(values.join(', ')||'none')).join(' · ')}. Other scopes remain available under All observed modules.</p>}
  <HealthLine label="Observed application" value={applicationHealth(projection,roster)}/>
  <HealthLine label="Diagnostic worker" value={observabilityHealth(worker,projection)}/>
+ {projection?.emergency&&<p role="status">Worker unavailable: bounded known-fault view only. Unobserved or recovered functions remain unknown.</p>}
  {authority&&<details><summary>Sections acquisition authority</summary><p data-testid="sections-authority-evidence">Effective: {authority.effective||'unknown'} · Requested: {authority.requested||'unknown'} · Fallback: {authority.fallback?'yes':'no'} · Failure: {authority.failed?'yes':'no'}</p>{authority.fallbackReason&&<p>Reason: {authority.fallbackReason}</p>}</details>}
  <p className="obs-muted">Application health is based on observed modules; unvisited or uninstrumented functions may be unknown. Worker history is separate from operational health.</p>
  <p className="obs-muted">A separate warning marker on the navigation icon indicates diagnostic worker, storage or history loss, not a provider outage.</p>
@@ -121,7 +122,8 @@ export default function HealthInspector({page='data-health',embedded=false,onClo
  <p>Summary is the default. Detailed and Full Trace collect bounded decision rows. Full Trace expires after 30 minutes. Session-only settings; reload resets capture preferences. Turning capture off stops new history recording, not live health or existing history inspection.</p>
  <h3>GitHub history</h3>
  <p className="obs-muted">Public producer run summaries are separate from private browser diagnostics. No token is stored in browser storage; use a fine-grained token restricted to your private diagnostic repository with Contents read/write. No automatic upload.</p>
- <div className="obs-toolbar"><button type="button" disabled={busy} onClick={()=>run(async signal=>{const value=await requestDiagnosticHistory('producer-history',{},{signal});if(active.current)setProducer(value);})}>Producer summary</button></div>
+ <label>Public producer history repository (owner/repo)<input value={producerRepo} onChange={e=>setProducerRepo(e.target.value)} placeholder="owner/public-history"/></label>
+ <div className="obs-toolbar"><button type="button" disabled={busy||!producerRepo} onClick={()=>run(async signal=>{const value=await requestDiagnosticHistory('producer-history',{repo:producerRepo},{signal});if(active.current)setProducer(value);})}>Producer summary</button></div>
  <label>Private repository (owner/repo)<input value={repo} onChange={e=>setRepo(e.target.value)} placeholder="owner/private-diagnostics"/></label>
  <label>GitHub access token<input type="password" autoComplete="off" ref={tokenRef}/></label>
  <div className="obs-toolbar">
@@ -132,7 +134,7 @@ export default function HealthInspector({page='data-health',embedded=false,onClo
  <p>{worker.github?.connected?'Connected: '+worker.github.repo:'Not connected'} · {worker.storage?.retained||0} volatile · {worker.storage?.uploaded||0} published · {worker.storage?.dropped||0} evicted</p>
  <label>History date (UTC)<input type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
  <label>Private history module (optional)<input value={filters.dimension==='module'?filters.value:''} onChange={e=>setFilters(f=>({...f,dimension:e.target.value?'module':'',value:e.target.value}))}/></label>
- <div className="obs-toolbar"><button type="button" disabled={busy} onClick={()=>run(async signal=>{const value=await requestDiagnosticHistory('producer-history',{day},{signal});if(active.current)setProducer(value);})}>Read producer day</button>
+ <div className="obs-toolbar"><button type="button" disabled={busy||!producerRepo} onClick={()=>run(async signal=>{const value=await requestDiagnosticHistory('producer-history',{repo:producerRepo,day},{signal});if(active.current)setProducer(value);})}>Read producer day</button>
  <button type="button" disabled={busy||!worker.github?.connected} onClick={()=>run(async signal=>{const value=await requestDiagnosticHistory('github-search',{day,dimension:filters.value?filters.dimension:undefined,value:filters.value||undefined},{signal});if(active.current)setRemote(value);})}>Read private day</button></div>
  {producer&&<details open><summary>Producer runs / observed reliability</summary><pre>{json(producer)}</pre></details>}
  {remote&&<><p>GitHub day {remote.day} · {remote.rows.length} matching batches{remote.truncated?' · listing limited':''}</p>{remote.rows.map(row=><details key={row.id}><summary>{row.events.length} matching observations</summary><pre>{json(row.events)}</pre></details>)}{remote.next!==null&&<button type="button" disabled={busy} onClick={()=>run(async signal=>{const value=await requestDiagnosticHistory('github-search',{day:remote.day,offset:remote.next,dimension:filters.value?filters.dimension:undefined,value:filters.value||undefined},{signal});if(active.current)setRemote(value);})}>Next private page</button>}</>}

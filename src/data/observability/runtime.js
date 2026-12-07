@@ -6,12 +6,15 @@ import {createActivityCoordinator,attachBrowserActivity} from './activityCoordin
 import {MODULE_IDS} from './policies.js';
 import {scopeRoster} from './scopeRoster.js';
 import {createPeerActivity} from './peerActivity.js';
+import {createEmergencyHealth} from './emergencyHealth.js';
 // Only canonical receipts use this path. Legacy diagnostic details are never
 // persisted automatically because they may contain arbitrary private values.
 const currentSession=createJournalSession();
+const emergency=createEmergencyHealth();
 let seq=0,dispatch=null,mode='summary',lastStatus=null,projection=null;
 const projectionListeners=new Set(),statusListeners=new Set(),captureListeners=new Set();
 function notify(listeners){for(const listener of listeners){try{listener();}catch{/* advisory */}}}
+function rememberFault(event){if(emergency.observe(event)&&!projection)notify(projectionListeners);}
 const moduleModes=new Map();
 const FULL_TRACE_MS=30*60000;
 const activity=createActivityCoordinator({explicitStartup:true});
@@ -58,7 +61,7 @@ export function submitObservation(raw){
     const identity=nextIdentity();
     const event=!liveOnly&&raw.detail?normalizeReceipt(raw,identity):snapshotObservation(raw,identity);
     if(liveOnly)event.liveOnly=true;
-    getDispatch()?.submit(event);
+    rememberFault(event);getDispatch()?.submit(event);
   }catch{/* advisory */}
 }
 function getDispatch(){
@@ -88,7 +91,7 @@ function getDispatch(){
   return dispatch;
 }
 export function submitReceipt(event) {
-  try{if(captureMode(event.moduleId)==='off'){
+  try{rememberFault(event);if(captureMode(event.moduleId)==='off'){
     if(['audit-detail','audit-detail-limit'].includes(event.operation))return;
     const {detail:_ignored,...live}=event;getDispatch()?.submit({...live,liveOnly:true});
   }else getDispatch()?.submit(event);}catch{/* telemetry is disposable */}
@@ -96,7 +99,7 @@ export function submitReceipt(event) {
 export const getDispatchStatus=()=>dispatch?.status()||lastStatus||{queued:0,inFlight:0,dropped:0,workerAvailable:false,failures:0};
 export function flushReceipts(){try{dispatch?.flush();}catch{/* advisory */}}
 
-export const getHealthProjection=()=>projection;
+export const getHealthProjection=()=>projection||(lastStatus?.workerUnsupported||lastStatus?.failures>0?emergency.snapshot():null);
 const EMPTY_STATUS=Object.freeze({queued:0,inFlight:0,dropped:0,workerAvailable:false,failures:0,persistenceAvailable:null});
 export const getDispatchSnapshot=()=>lastStatus||EMPTY_STATUS;
 export function subscribeDispatchStatus(listener){statusListeners.add(listener);return()=>statusListeners.delete(listener);}
@@ -104,7 +107,7 @@ export function subscribeCaptureMode(listener){captureListeners.add(listener);re
 export function subscribeHealthProjection(listener){projectionListeners.add(listener);return()=>projectionListeners.delete(listener);}
 export function refreshHealthProjection(){dispatch?.requestProjection();}
 
-export function closeObservability(){try{unsubscribeRoster?.();unsubscribeActivity?.();detachActivity?.();peerActivity?.close();dispatch?.close();}catch{/* advisory */}dispatch=null;peerActivity=null;localWorkload=null;peerWorkload={peerBusy:false,peerNetwork:false};unsubscribeRoster=null;unsubscribeActivity=null;detachActivity=null;projection=null;lastStatus=null;notify(projectionListeners);notify(statusListeners);}
+export function closeObservability(){try{unsubscribeRoster?.();unsubscribeActivity?.();detachActivity?.();peerActivity?.close();dispatch?.close();}catch{/* advisory */}dispatch=null;peerActivity=null;localWorkload=null;peerWorkload={peerBusy:false,peerNetwork:false};unsubscribeRoster=null;unsubscribeActivity=null;detachActivity=null;projection=null;lastStatus=null;emergency.clear();notify(projectionListeners);notify(statusListeners);}
 
 // On-demand session, GitHub and read-only legacy inspection; available even when capture is off.
 export function requestDiagnosticHistory(action,args={},options={}){const d=getDispatch();return d?d.requestHistory(action,args,options):Promise.reject(Error('WORKER_UNAVAILABLE'));}
