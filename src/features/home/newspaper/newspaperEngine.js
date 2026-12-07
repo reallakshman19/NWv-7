@@ -36,12 +36,19 @@ export function* newspaperCompositionSteps(rows, preferences, now = Date.now(), 
   const compare=(a,b)=>sameCoverage(a,b,settings);
   const matches=cache?cache.prepare(candidates,JSON.stringify([settings.hours,settings.similarity]),compare):compare;
   const groups=[],index=createCandidateIndex();
-  for(const article of candidates.sort(order)) {
-    let id=-1;
-    for(const candidate of index.find(article)) { yield; let compatible=true;for(const row of groups[candidate]){if(!matches(row,article)){compatible=false;break;}yield;}if(compatible){id=candidate;break;} }
-    if(id<0) {id=groups.length;groups.push([]);}
+  candidates.sort(order);
+  const membership=cache?.membership(candidates,JSON.stringify([settings.hours,settings.similarity]));
+  const assignments=[];
+  for(let position=0;position<candidates.length;position++) {
+    const article=candidates[position];
+    let id=position<(membership?.prefix||0)?membership.assignments[position]:-1;
+    if(id<0)for(const candidate of index.find(article)) { yield; let compatible=true;for(const row of groups[candidate]){if(!matches(row,article)){compatible=false;break;}yield;}if(compatible){id=candidate;break;} }
+    if(id<0)id=groups.length;
+    if(!groups[id])groups[id]=[];
+    assignments.push(id);
     groups[id].push(article);index.add(article,id);yield;
   }
+  membership?.commit(assignments);
   const remaining=groups.map(group=>({...group[0],relatedCoverage:group.slice(1)}));
   const sectionCounts=new Map(),sourceCounts=new Map(),selected=[];
   const total=settings.headlinesCount+settings.leadsCount+settings.briefsCount;

@@ -57,6 +57,19 @@ try{
    // A failed route must not leave an open inspector or poisoned page.
    if(!results.at(-1).ok)await page.goto('about:blank').catch(()=>{});
   }
+  for(const mode of ['timeline','newspaper','classic']){
+   await record({width,route:'home-layout-'+mode},async()=>{
+    await page.goto(base+'/#/settings',{waitUntil:'domcontentloaded'});
+    await page.locator('.settings-content').waitFor({state:'visible',timeout:90000});
+    const layout=page.locator('select').filter({has:page.locator('option[value="timeline"]')}).first();
+    await layout.selectOption(mode);
+    await page.goto(base+'/#/',{waitUntil:'domcontentloaded'});
+    await page.locator(mode==='newspaper'?'.mode-newspaper-home':'.mode-'+mode).first().waitFor({state:'visible',timeout:90000});
+    assert.equal(await page.locator('.error-boundary').count(),0);
+    assert.equal(await page.locator('.mode-classic,.mode-timeline,.mode-newspaper-home').count(),1);
+    await checkInspector(page);
+   });
+  }
   await record({width,route:'followed-topic-detail'},async()=>{
    await page.goto(base+'/#/following',{waitUntil:'domcontentloaded'});
    const topic='R13 local weather';

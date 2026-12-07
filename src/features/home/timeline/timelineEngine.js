@@ -29,9 +29,12 @@ export function* timelineEventSteps(rows, preferences, now=Date.now(), cache=nul
   const compare=(a,b)=>related(a,b,settings);
   const matches=cache?cache.prepare(ordered,JSON.stringify([settings.eventHours,settings.similarity]),compare):compare;
   const events=[], index=createCandidateIndex();
-  for(const article of ordered) {
-    let id=-1;
-    if(settings.groupEvents) {
+  const membership=cache?.membership(ordered,JSON.stringify([settings.groupEvents,settings.eventHours,settings.similarity]));
+  const assignments=[];
+  for(let position=0;position<ordered.length;position++) {
+    const article=ordered[position];
+    let id=position<(membership?.prefix||0)?membership.assignments[position]:-1;
+    if(id<0&&settings.groupEvents) {
       for(const candidate of index.find(article)) {
         yield;
         const group=events[candidate];
@@ -41,11 +44,14 @@ export function* timelineEventSteps(rows, preferences, now=Date.now(), cache=nul
         if(compatible) { id=candidate; break; }
       }
     }
-    if(id<0) { id=events.length; events.push({ rows:[] }); }
+    if(id<0)id=events.length;
+    if(!events[id])events[id]={rows:[]};
+    assignments.push(id);
     events[id].rows.push(article);
     index.add(article,id);
     yield;
   }
+  membership?.commit(assignments);
   return events.slice(0,settings.limit).map(({rows:members})=>{
     const newest=members[0], oldest=members.at(-1);
     return { key:oldest.key, newest, firstPublishedAt:oldest.publishedAt, latestPublishedAt:newest.publishedAt,

@@ -2,7 +2,7 @@
 // cluster memberships: re-evaluate ordering and complete-link membership to
 // preserve deterministic cold-run parity after inserts, removals and splits.
 export function createComparisonCache(maxPairs=20000,maxRows=6000){
-  const versions=new Map(),pairs=new Map();let serial=0,hits=0,misses=0,policy=null;
+  const versions=new Map(),pairs=new Map();let serial=0,hits=0,misses=0,policy=null,checkpoint=null;
   function version(row){
     const key=row.key;
     const signature=JSON.stringify([row.title,row.headline,row.description,row.summary,row.text,row.publishedAt,row.pubDate,row.date,row.extractedDate,row.planDate,row.releaseDate,row.eventId,row.event_id,row.eventDate,row.eventStartAt,row.eventStartDate,row.city,row.location?.city,row.geo?.city,row.canonicalUrl,row.canonical_url,row.url,row.link,row.canonicalId,row.canonical_id,row.id,row.hiddenKey]);
@@ -26,6 +26,13 @@ export function createComparisonCache(maxPairs=20000,maxRows=6000){
         if(pairs.size>maxPairs)pairs.delete(pairs.keys().next().value);
         return result;
       };
+    },
+    membership(rows,key){
+      const ids=rows.map(version);
+      let prefix=0;
+      if(checkpoint?.key===key)while(prefix<ids.length&&prefix<checkpoint.ids.length&&ids[prefix]===checkpoint.ids[prefix])prefix++;
+      const assignments=checkpoint?.key===key?checkpoint.assignments.slice(0,prefix):[];
+      return {prefix,assignments,commit(next){checkpoint={key,ids,assignments:[...next]};}};
     },
     stats(){return {hits,misses,pairs:pairs.size};}
   };

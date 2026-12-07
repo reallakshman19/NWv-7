@@ -1,11 +1,12 @@
 import {runCooperatively} from './cooperativeProcessing.js';
+import {createRowDelta} from './workerDelta.js';
 import {createComparisonCache} from './incrementalComparisons.js';
 // One session per mounted mode. Worker failure is advisory; the same algorithm
 // runs locally and its own comparison cache survives subsequent refreshes.
 export function createProcessingSession(makeWorker,steps){
-  let worker=null,denied=false,current=null,disposed=false;
+  let worker=null,denied=false,current=null,disposed=false,sent=new Map();
   const localCache=createComparisonCache();
-  const stopWorker=()=>{worker?.terminate();worker=null;};
+  const stopWorker=()=>{worker?.terminate();worker=null;sent=new Map();};
   function run(input,{signal,onFallback=()=>{},timeoutMs=12000}={}){
     current?.abort();
     return new Promise((resolve,reject)=>{
@@ -26,7 +27,8 @@ export function createProcessingSession(makeWorker,steps){
         worker??=makeWorker();
         worker.onmessage=({data})=>{if(done||local||data?.id!==input.id)return;if(data.error||!Object.hasOwn(data,'value'))recover();else finish(resolve,{value:data.value,stats:data.stats||{},fallback:false});};
         worker.onerror=recover;worker.onmessageerror=recover;
-        timer=setTimeout(recover,timeoutMs);worker.postMessage(input);
+        const {next,delta}=createRowDelta(sent,input.rows);
+        timer=setTimeout(recover,timeoutMs);worker.postMessage({id:input.id,preferences:input.preferences,now:input.now,delta});sent=next;
       }catch{recover();}
     });
   }

@@ -375,8 +375,8 @@ export function NewsProvider({ children, autoSections = true }) {
 
     // Retain a bounded candidate pool. Main owns the displayed list and expiry clock.
     const breakingNews = useMemo(() => mergeBreakingNews(
-        deriveClientBreaking(newsData, breakingObservedAt), snapshotBreaking, 8, breakingObservedAt
-    ), [newsData, snapshotBreaking, breakingObservedAt]);
+        autoSections?deriveClientBreaking(newsData, breakingObservedAt):[], snapshotBreaking, 8, breakingObservedAt
+    ), [newsData, snapshotBreaking, breakingObservedAt,autoSections]);
 
     const value = useMemo(() => ({
         envelope,

@@ -18,7 +18,7 @@ export function useHomeProcessing({mode,rows,preferences,now,makeWorker,steps,in
     const timer=setTimeout(()=>{
       if(!active()||!session.current)return;
       setState(old=>({...old,processing:true,warning:null}));
-      const finish=beginOperation({moduleId:'sections',scopeId:mode,operation:'home-composition',stage:mode==='home-timeline'?'deduplication':'ranking'});
+      const finish=beginOperation({moduleId:mode==='home-timeline'?'homeTimeline':'homeNewspaper',scopeId:mode,operation:'home-composition',stage:mode==='home-timeline'?'deduplication':'ranking'});
       session.current.run(input,{signal:controller.signal,onFallback:()=>{if(active())setState(old=>({...old,warning:'Background processing unavailable; using cooperative processing.'}));}})
         .then(({value,stats,fallback})=>{
           finish({outcome:'success',usable:true,delivery:fallback?'fallback':'primary',metrics:{inputCount:rows.length,checkedCount:stats.misses||0,skippedCount:stats.hits||0}});
