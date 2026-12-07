@@ -1,4 +1,4 @@
-import stringSimilarity from 'string-similarity';
+import {prepareDiceBigrams,compareDiceBigrams} from './preparedDice.js';
 import { prepareNewsIdentity, comparePreparedNewsIdentity, stableNewsRowKey, disambiguateNewsIds } from '../services/newsStoryIdentity.js';
 import { captureNewsEvidenceRows, clusterPublisherFamilies, expandNewsEvidenceRows } from '../services/newsClusterEvidence.js';
 
@@ -145,6 +145,7 @@ function prepareStory(item, options) {
     }
 
     const uniqueTokens = [...new Set(coreTokens)];
+    const coreTitle = coreTokens.join(' ').trim() || normalizeComparableText(title);
 
     return {
         item,
@@ -152,7 +153,8 @@ function prepareStory(item, options) {
         title,
         description,
         identity: getItemIdentity(item),
-        coreTitle: coreTokens.join(' ').trim() || normalizeComparableText(title),
+        coreTitle,
+        bigrams: prepareDiceBigrams(coreTitle),
         tokenSet: new Set(uniqueTokens),
         fingerprint: buildFingerprint(coreTokens, options),
         sources: getItemSourceList(item),
@@ -180,7 +182,7 @@ function comparePreparedStories(left,right,config){
         ? (2 * sharedTokenCount) / (left.tokenSet.size + right.tokenSet.size)
         : 0;
     const titleSimilarity = (left.coreTitle && right.coreTitle)
-        ? stringSimilarity.compareTwoStrings(left.coreTitle, right.coreTitle)
+        ? compareDiceBigrams(left.bigrams, right.bigrams)
         : 0;
     const fingerprintMatch = Boolean(left.fingerprint) && left.fingerprint === right.fingerprint;
 
