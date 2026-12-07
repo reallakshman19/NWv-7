@@ -176,7 +176,23 @@ try{
    await page.locator('.mode-newspaper-home .headline-lead .image-card__headline').first().waitFor({state:'visible',timeout:90000});
    assert.equal(await page.locator('.mode-classic,.mode-timeline,.mode-newspaper-home').count(),1);
    await switchMode('classic');
-   await page.locator('.mode-classic .modern-news-card').first().waitFor({state:'visible',timeout:90000});
+   try{
+    await page.locator('.mode-classic .modern-news-card').first().waitFor({state:'visible',timeout:90000});
+   }catch(error){
+    await mkdir('artifacts/observability/home-layouts',{recursive:true});
+    await page.screenshot({path:'artifacts/observability/home-layouts/parallel-classic-failure-'+width+'.png',fullPage:true});
+    const state=await page.evaluate(async()=>{
+      const {getCurrentSegmentDefinition}=await import('/src/utils/segmentScheduler.js');
+      return {time:new Date().toISOString(),segment:getCurrentSegmentDefinition().id,
+       mode:document.querySelector('[class*="page-container mode-"]')?.className,
+       cards:document.querySelectorAll('.modern-news-card').length,
+       sections:[...document.querySelectorAll('.mode-classic .news-section')].map(el=>({id:el.id,count:el.querySelectorAll('.modern-news-card').length,text:el.innerText.slice(0,250)})),
+       mainText:document.querySelector('.mode-classic main')?.innerText.slice(0,5000),
+       workers:window.__homeWorkers,resources:performance.getEntriesByType('resource').filter(e=>e.name.includes('/newsdata/')).map(e=>({name:new URL(e.name).pathname,duration:e.duration,transferSize:e.transferSize}))};
+    });
+    await writeFile('artifacts/observability/home-layouts/parallel-classic-failure-'+width+'.json',JSON.stringify(state,null,2));
+    throw error;
+   }
    await switchMode('timeline');
    await page.locator('.mode-timeline .home-event-copy h3').first().waitFor({state:'visible',timeout:90000});
    const after=await page.evaluate(()=>window.__homeWorkers);

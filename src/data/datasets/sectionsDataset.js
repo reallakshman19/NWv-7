@@ -395,7 +395,15 @@ export async function load(options = {}) {
   const eligibleRows = new Set(timeEligibleItems);
   const topFeedEvidence = topFeedRows.filter(item => eligibleRows.has(item));
   // The dedicated feed contributes evidence, never a second candidate.
-  const {frontPage,duplicateHints}=await rankSectionPool({timeEligibleItems,topFeedEvidence,settings,nowMs},{limit:options.frontPageLimit||25},rankTopStories,{signal:options.signal});
+  let frontPage=[],duplicateHints=[],rankingError=null;
+  try{
+    ({frontPage,duplicateHints}=await rankSectionPool({timeEligibleItems,topFeedEvidence,settings,nowMs},{limit:options.frontPageLimit||25},rankTopStories,{signal:options.signal}));
+  }catch(error){
+    // A genuine ranking failure cannot erase successfully acquired sections.
+    options.signal?.throwIfAborted();
+    rankingError='Top Stories ranking unavailable; section reports retained.';
+    console.warn('[sectionsDataset] Top Stories ranking failed',error?.message||error);
+  }
   options.signal?.throwIfAborted();
   const authority = getAuthoritySummary(summaries);
   const source = getEnvelopeSource(summaries);
@@ -414,12 +422,13 @@ export async function load(options = {}) {
       authority,
       loadedSections: sections,
       failedSections: failed.map(summary => ({ section: summary.section, error: summary.error })),
+      ...(rankingError?{rankingError}:{}),
       duplicateHints,
     },
     diagnostics,
     validation: {
-      passed: failed.length === 0,
-      warnings: getValidationWarnings(summaries),
+      passed: failed.length === 0 && !rankingError,
+      warnings: [...getValidationWarnings(summaries),...(rankingError?[rankingError]:[])],
       errors: failed.map(summary => summary.error),
     },
   });

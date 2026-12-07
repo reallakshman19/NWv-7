@@ -57,6 +57,15 @@ describe('Sections Top Stories candidate pool', () => {
     expect(loadSectionsSnapshot).toHaveBeenCalledWith();
   });
 
+  it('preserves acquired widgets when both ranking paths are unavailable',async()=>{
+    rankTopStories.mockImplementationOnce(()=>{throw Error('ranking fault');});
+    const envelope=await load({sections:['world']});
+    expect(envelope.ok).toBe(true);
+    expect(envelope.data.sections.world.map(row=>row.id)).toEqual(['widget']);
+    expect(envelope.data.frontPage).toEqual([]);
+    expect(envelope.data.rankingError).toContain('section reports retained');
+  });
+
   it('does not expand from a stale epoch', async () => {
     snapshot.fetchedAt = NOW - 13 * 60 * 60 * 1000;
     const { input } = await loadPool();

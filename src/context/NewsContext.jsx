@@ -134,7 +134,7 @@ export function NewsProvider({ children, autoSections = true }) {
             laneIds: REFRESH_LANES,
             observed,
             failureFor: lane => totalFailure ? nextEnvelope?.error || 'sections_refresh_empty' :
-                nextErrors[lane] || failureByLane.get(lane),
+                nextErrors[lane] || (lane==='frontPage'?nextEnvelope?.data?.rankingError:null) || failureByLane.get(lane),
             isRetainable: (row, lane, now) => retainableArticle(row, lane, now, settings),
             previousStatus: refreshStatusRef.current,
         });
@@ -237,17 +237,23 @@ export function NewsProvider({ children, autoSections = true }) {
     useEffect(() => {
         if (!autoSections || lastFetch === 0) return undefined;
 
-        const timer = setTimeout(async () => {
+        const controller=new AbortController();
+        let idle=null;
+        const run=async()=>{
+            if(controller.signal.aborted)return;
             try {
                 const settings = getSettings();
-                const results = await runFullAudit(newsDataRef.current, settings);
-                setAuditResults(prev => ({ ...prev, ...results }));
+                const results = await runFullAudit(newsDataRef.current, settings,{signal:controller.signal});
+                if(!controller.signal.aborted)setAuditResults(prev => ({ ...prev, ...results }));
             } catch (err) {
-                console.error('[NewsContext] Audit failed:', err);
+                if(!controller.signal.aborted)console.error('[NewsContext] Audit failed:', err);
             }
-        }, 3000);
-
-        return () => clearTimeout(timer);
+        };
+        const timer=setTimeout(()=>{
+            if(typeof globalThis.requestIdleCallback==='function')idle=globalThis.requestIdleCallback(run,{timeout:15000});
+            else void run();
+        },3000);
+        return()=>{controller.abort();clearTimeout(timer);if(idle!==null)globalThis.cancelIdleCallback?.(idle);};
     }, [lastFetch, autoSections]);
 
     useEffect(() => {
