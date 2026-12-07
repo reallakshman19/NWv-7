@@ -2,6 +2,8 @@ import { normalizeNewspaperHomeSettings } from '../homeSettings.js';
 import { newsIdentityConflict } from '../../../services/newsStoryIdentity.js';
 import { compareStorySimilarity } from '../../../utils/similarity.js';
 import { createCandidateIndex, titleText, termOverlap } from '../articleCandidates.js';
+import {scoreTopStoryCandidate} from '../../../services/topStories/topStoriesCore.js';
+import {captureNewsEvidenceRows} from '../../../services/newsClusterEvidence.js';
 function score(row) {
   const value = row.impactScore ?? row.score ?? row.rankingScore;
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
@@ -24,10 +26,13 @@ function category(row) {
 export function* newspaperCompositionSteps(rows, preferences, now = Date.now(), cache=null) {
   const settings=normalizeNewspaperHomeSettings(preferences);
   const candidates=rows.filter(row=>row.publishedAt==null||now-row.publishedAt<=settings.hours*3600000);
-  const ranking=candidates.map(score).filter(Number.isFinite);
+  const classic=settings.editorialRanking==='classic',chronological=settings.editorialRanking==='chronological';
+  const ranking=classic||chronological?[]:candidates.map(score).filter(Number.isFinite);
   const min=ranking.length?Math.min(...ranking):0,max=ranking.length?Math.max(...ranking):0;
   const freshness=row=>row.publishedAt ? Math.max(0,Math.min(1,1-(now-row.publishedAt)/(settings.hours*3600000))) : 0;
   const merit=row=>{
+    if(chronological)return freshness(row);
+    if(classic){const rank=row._newspaperEditorialRank?.normalizedScore;return Number.isFinite(rank)?settings.rankingWeight*rank+(1-settings.rankingWeight)*freshness(row):freshness(row);}
     const rank=score(row);
     if(rank==null||max===min) return freshness(row);
     return settings.rankingWeight*(rank-min)/(max-min)+(1-settings.rankingWeight)*freshness(row);
@@ -49,11 +54,21 @@ export function* newspaperCompositionSteps(rows, preferences, now = Date.now(), 
     groups[id].push(article);index.add(article,id);yield;
   }
   membership?.commit(assignments);
-  const remaining=groups.map(group=>({...group[0],relatedCoverage:group.slice(1)}));
+  const remaining=[];let rankingFallback=false;
+  for(const group of groups){
+    const row={...group[0],relatedCoverage:group.slice(1)};
+    if(classic){
+      // Same evidence-aware scoring as Classic, but NEVER its admission/slot
+      // limits: Newspaper owns its wider window and editorial layout.
+      try{row._newspaperEditorialRank=scoreTopStoryCandidate({...row,newsEvidenceRows:captureNewsEvidenceRows(group)},{nowMs:now})._topStoryRank;}
+      catch{rankingFallback=true;}
+    }
+    remaining.push(row);yield;
+  }
   const sectionCounts=new Map(),sourceCounts=new Map(),selected=[];
   const total=settings.headlinesCount+settings.leadsCount+settings.briefsCount;
   // Soft diversity: no hard quota, unused space or dropped lead solely due to source/category.
-  const adjusted=row=>merit(row)-settings.diversity*(0.55*Math.log1p(sectionCounts.get(category(row))||0)+0.45*Math.log1p(sourceCounts.get(family(row))||0));
+  const adjusted=row=>merit(row)-(chronological?0:settings.diversity)*(0.55*Math.log1p(sectionCounts.get(category(row))||0)+0.45*Math.log1p(sourceCounts.get(family(row))||0));
   while(remaining.length&&selected.length<total) {
     let best=0;
     for(let i=1;i<remaining.length;i++) {
@@ -67,7 +82,7 @@ export function* newspaperCompositionSteps(rows, preferences, now = Date.now(), 
     yield;
   }
   const leadEnd=settings.headlinesCount+settings.leadsCount;
-  return {headlines:selected.slice(0,settings.headlinesCount),leads:selected.slice(settings.headlinesCount,leadEnd),briefs:selected.slice(leadEnd),enableImages:settings.enableImages, candidateCount:candidates.length, distinctCoverageCount:groups.length};
+  return {headlines:selected.slice(0,settings.headlinesCount),leads:selected.slice(settings.headlinesCount,leadEnd),briefs:selected.slice(leadEnd),enableImages:settings.enableImages, candidateCount:candidates.length, distinctCoverageCount:groups.length,editorialRanking:settings.editorialRanking,rankingFallback};
 }
 
 export function composeNewspaper(rows, preferences, now=Date.now()) {

@@ -62,3 +62,22 @@ it('soft diversity favors another category without excluding remaining stories',
   expect(result.headlines.map(r=>r.key)).toEqual(['1','3']);
   expect(result.leads.map(r=>r.key)).toEqual(['2']);
 });
+
+it('allows chronological Newspaper without publisher score or diversity influence',()=>{
+ const result=composeNewspaper(rows,{editorialRanking:'chronological',diversity:1,headlinesCount:1,leadsCount:1,briefsCount:1},now);
+ expect(result.headlines.map(x=>x.key)).toEqual(['latest']);
+ expect(result.leads.map(x=>x.key)).toEqual(['lead']);
+ expect(result.editorialRanking).toBe('chronological');
+});
+it('Classic editorial scores enrich Newspaper without imposing its narrow admission window',()=>{
+ const input=[
+ {key:'older',id:'older',title:'Older report about public transport',link:'https://www.bbc.com/news/older',source:'BBC',section:'local',publishedAt:now-20*3600000},
+ {key:'fresh',id:'fresh',title:'Flood warning issued by authorities',link:'https://www.reuters.com/world/fresh',source:'Reuters',section:'world',publishedAt:now-60000},
+ {key:'unknown',title:'No known publication date',link:'https://example.com/unknown',publishedAt:null},
+ ];
+ const result=composeNewspaper(input,{editorialRanking:'classic',headlinesCount:1,leadsCount:1,briefsCount:1},now);
+ const selected=[...result.headlines,...result.leads,...result.briefs];
+ expect(selected.map(x=>x.key).sort()).toEqual(['fresh','older','unknown']);
+ expect(selected.find(x=>x.key==='fresh')._newspaperEditorialRank.normalizedScore).toEqual(expect.any(Number));
+ expect(result.rankingFallback).toBe(false);
+});

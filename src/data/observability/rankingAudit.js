@@ -20,11 +20,5 @@ export function publishAuditRows(parent,moduleId,kind,total,rowAt,{stage='rankin
  }catch{return 0;}
 }
 // Engine already produced the decision trace. Never calculate ranking again.
-export function topStoryAuditRow(candidate,trace,index){
- const rank=candidate?._topStoryRank||{},score=rank.scoreBreakdown||{};
- return {ordinal:index+1,disposition:trace?.finalDisposition,reasons:[trace?.terminalReasonCode,...(trace?.contributingReasonCodes||[])],
-   values:{rawScore:rank.score,normalizedScore:rank.normalizedScore,penalty:rank.penalties,threshold:rank.admissionThreshold,
-     authoritativeRank:rank.authoritativeRank,selectedRank:trace?.selectedRank,displayedRank:trace?.displayedRank,sourceCount:rank.sourceCount},
-   contributions:score.contributions,weights:score.weights};
-}
+export {topStoryAuditRow} from './topStoriesAuditProjection.js';
 export {insightParentAuditRow} from './insightSelectionAudit.js';

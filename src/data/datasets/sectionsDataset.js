@@ -6,7 +6,8 @@ import {
 import { applyDatasetSlo } from '../slo/applyDatasetSlo.js';
 import { fetchSectionNews, filterEligibleSectionItems } from '../../services/rssAggregator.js';
 import { getSettings } from '../../utils/storage.js';
-import { deduplicateAndCluster } from '../../utils/similarity.js';
+import { getDuplicateHints } from '../../services/topStories/sectionsRanking.js';
+import { rankSectionPool } from '../../services/topStories/sectionsRankingWorker.js';
 import { expandNewsEvidenceRows } from '../../services/newsClusterEvidence.js';
 import {
   consumeSectionsSnapshotBudgetExit,
@@ -153,18 +154,6 @@ function countSources(items = []) {
     counts[source] = (counts[source] || 0) + 1;
   });
   return counts;
-}
-
-function getDuplicateHints(items = []) {
-  const seen = new Map();
-  const duplicates = [];
-  items.forEach(item => {
-    const key = item?.canonicalId || item?.id || item?.url || item?.title;
-    if (!key) return;
-    if (seen.has(key)) duplicates.push({ key, title: item?.title || '' });
-    seen.set(key, true);
-  });
-  return duplicates.slice(0, 20);
 }
 
 function inferServedFrom(result) {
@@ -401,22 +390,10 @@ export async function load(options = {}) {
     const ageBand = getAgeBand({ ageHours: getAgeHours(item, nowMs), timestampConfidence: getTimestampConfidence(item, nowMs) }, policy);
     return ageBand !== 'expired' && ageBand !== 'rejected';
   });
-  // An expired, previously scored widget must not become the representative
-  // of a fresh update and make the whole event fail Top Stories admission.
-  const dedupeOptions = settings.storyDeduplication ?? {};
-  const dedupedItems = deduplicateAndCluster(timeEligibleItems, {
-    ...(typeof dedupeOptions === 'number' ? { similarityThreshold: dedupeOptions } : dedupeOptions),
-    freshnessFirst: true,
-  });
   const eligibleRows = new Set(timeEligibleItems);
   const topFeedEvidence = topFeedRows.filter(item => eligibleRows.has(item));
-  // The dedicated feed contributes evidence to the representative, never an extra candidate.
-  const frontPage = rankTopStories({
-    sectionItems: { __all: dedupedItems },
-    topFeedEvidence,
-    settings,
-    nowMs,
-  }, { limit: options.frontPageLimit || 25 });
+  // The dedicated feed contributes evidence, never a second candidate.
+  const {frontPage,duplicateHints}=await rankSectionPool({timeEligibleItems,topFeedEvidence,settings,nowMs},{limit:options.frontPageLimit||25},rankTopStories);
   const authority = getAuthoritySummary(summaries);
   const source = getEnvelopeSource(summaries);
   const envelope = makeEnvelope({
@@ -434,7 +411,7 @@ export async function load(options = {}) {
       authority,
       loadedSections: sections,
       failedSections: failed.map(summary => ({ section: summary.section, error: summary.error })),
-      duplicateHints: getDuplicateHints(dedupedItems),
+      duplicateHints,
     },
     diagnostics,
     validation: {

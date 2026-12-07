@@ -76,6 +76,7 @@ const rules = [
   ['newspaper.rankingWeight', between(0,1,true)],
   ['newspaper.similarity', between(.7,1,true)],
   ['newspaper.enableImages', bool],
+  ['newspaper.editorialRanking', oneOf('publisher','classic','chronological')],
   ...group('newspaper', ['headlinesCount', 'leadsCount', 'briefsCount'], between(1, 100)),
   ...group('upAhead.categories', Object.keys(DEFAULT_SETTINGS.upAhead.categories)),
   ...group('upAhead.keywords', Object.keys(DEFAULT_SETTINGS.upAhead.keywords), textList)

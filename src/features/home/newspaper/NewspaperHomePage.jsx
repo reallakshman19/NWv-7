@@ -1,4 +1,5 @@
 import React from 'react';
+import {useSettings} from '../../../context/SettingsContext.jsx';
 import HomeHeaderActions from '../HomeHeaderActions.jsx';
 import HomeUtilityJump from '../HomeUtilityJump.jsx';
 import Header from '../../../components/Header.jsx';
@@ -18,7 +19,8 @@ export default function NewspaperHomePage({active=true,executionPolicy='on-deman
   return active?<NewspaperReadingPage model={model}/>:null;
 }
 function NewspaperReadingPage({model}){
-  const {edition,loading,warnings,refresh,at,rows,processing,processingWarning,archive,delivery,showingPreview,olderSince}=model;
+  const {edition,loading,warnings,refresh,at,rows,processing,processingWarning,archive,delivery,showingPreview,olderSince,editorialRanking}=model;
+  const {settings,updateSettings}=useSettings();
   const widgets=useHomeWidgets(rows,refresh);
   const {themeToggleProps}=widgets;
   const marketTickerProps=null;
@@ -34,9 +36,10 @@ function NewspaperReadingPage({model}){
       <BreakingNews items={widgets.breaking}/>
       <div className="home-reading-toolbar home-paper-edition-controls">
         <label>Edition <select aria-label="Select newspaper edition" value={archive.selected} onChange={e=>archive.setSelected(e.target.value)}><option value="live">Current edition</option>{archive.entries.map(entry=><option key={entry.day} value={entry.day}>{entry.day} · {new Date(entry.savedAt).toLocaleTimeString()}</option>)}</select></label>
+        <label>Story order <select aria-label="Edition story order" value={editorialRanking} onChange={e=>updateSettings({...settings,newspaper:{...settings.newspaper,editorialRanking:e.target.value}})}><option value="publisher">Publisher scores</option><option value="classic">Classic ranking</option><option value="chronological">Latest first</option></select></label>
         <button type="button" onClick={archive.save}>{saved?'Save current edition':'Save edition'}</button>
         <HomeUtilityJump/>
-        <span className="home-edition-count">{edition.distinctCoverageCount} stories · {edition.candidateCount} reports{saved?' · archived':''}{edition.partial?' · partial':''}</span>
+        <span className="home-edition-count">{edition.distinctCoverageCount} stories · {edition.candidateCount} reports{saved?' · archived':''}{edition.editorialRanking==='classic'?' · Classic ranking':edition.editorialRanking==='chronological'?' · Latest first':''}{edition.partial?' · partial':''}</span>
       </div>
       <HomeReadingStatus loading={loading} processing={processing} at={at} warnings={warnings} processingWarning={processingWarning} delivery={delivery} showingPreview={showingPreview} olderSince={olderSince} extraWarning={archive.warning} label="edition"/>
       <div className="home-reading-grid">

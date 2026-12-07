@@ -11,7 +11,7 @@ function safeStory(row,related=true){
 }
 function safeEdition(edition){
   const zone=name=>(Array.isArray(edition?.[name])?edition[name]:[]).map(x=>safeStory(x)).filter(Boolean);
-  return {headlines:zone('headlines'),leads:zone('leads'),briefs:zone('briefs'),enableImages:edition?.enableImages!==false,partial:edition?.partial===true,contentAt:Number.isFinite(edition?.contentAt)&&edition.contentAt>0?edition.contentAt:null,candidateCount:Number(edition?.candidateCount)||0,distinctCoverageCount:Number(edition?.distinctCoverageCount)||0};
+  return {headlines:zone('headlines'),leads:zone('leads'),briefs:zone('briefs'),enableImages:edition?.enableImages!==false,editorialRanking:['publisher','classic','chronological'].includes(edition?.editorialRanking)?edition.editorialRanking:'publisher',partial:edition?.partial===true,contentAt:Number.isFinite(edition?.contentAt)&&edition.contentAt>0?edition.contentAt:null,candidateCount:Number(edition?.candidateCount)||0,distinctCoverageCount:Number(edition?.distinctCoverageCount)||0};
 }
 export function retainEditions(entries,days,now=Date.now()){
   const cutoff=now-days*86400000;

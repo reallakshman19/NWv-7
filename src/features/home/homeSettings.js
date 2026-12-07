@@ -28,6 +28,7 @@ export function normalizeNewspaperHomeSettings(value) {
   return {
     ...normalizeAcquisition(value),
     enableImages: value?.enableImages !== false,
+    editorialRanking:['publisher','classic','chronological'].includes(value?.editorialRanking)?value.editorialRanking:'publisher',
     headlinesCount: integer(value?.headlinesCount, 1, 100, 3),
     leadsCount: integer(value?.leadsCount, 1, 100, 6),
     briefsCount: integer(value?.briefsCount, 1, 100, 12),
