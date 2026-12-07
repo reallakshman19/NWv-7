@@ -1,6 +1,6 @@
 import {beginOperation,recordObservation} from '../../../data/diagnosticsStore.js';
 import {newId} from '../../../data/observability/contracts.js';
-import {captureMode} from '../../../data/observability/runtime.js';
+import {setScopeLabel} from '../../../data/observability/scopeLabels.js';
 import {canonicalFundCode,parseInstrumentKey} from '../../contracts/instrumentIdentity.js';
 import {describeFundNav} from '../../contracts/observationDisplay.js';
 import {validateSourceReceipt} from '../../contracts/sourceReceipt.js';
@@ -15,8 +15,8 @@ function anonymous(kind,key){
  return ids.get(identity)||null;
  }catch{return null;}
 }
-export const fundScope=(code,history=false)=>{const id=anonymous('fund',canonicalFundCode(code));return id?(history?id+'-history':id):null;};
-export const equityScope=key=>anonymous('equity',parseInstrumentKey(key)?.key);
+export const fundScope=(code,history=false)=>{const canonical=canonicalFundCode(code),id=anonymous('fund',canonical),scope=id?(history?id+'-history':id):null;if(scope)setScopeLabel('market',scope,'Fund '+canonical+(history?' · history':''));return scope;};
+export const equityScope=key=>{const parsed=parseInstrumentKey(key),id=anonymous('equity',parsed?.key);if(id)setScopeLabel('market',id,parsed.key);return id;};
 export function fundNavReceipt(code,value,status,now=Date.now()){
  const display=describeFundNav(code,value,status);
  const valid=display.value!==null&&value?.receipt?.sourceId==='mfapi'&&validateSourceReceipt(value.receipt).ok&&value.receipt.providerAsOf===display.date&&matchesFundReceipt(code,value.receipt);
@@ -37,7 +37,7 @@ export function fundHistoryReceipt(code,value,failed=false){
 }
 export function beginInstrument(scopeId,operation){
  try{
-  if(!scopeId||captureMode('market')==='off')return ()=>{};
+  if(!scopeId)return ()=>{};
   const finish=beginOperation({moduleId:'market',operation,scopeId,stage:'acquisition'});
   return build=>{try{finish(typeof build==='function'?build():build);}catch{/* advisory */}};
  }catch{return ()=>{};}
@@ -50,7 +50,7 @@ export function quoteObservationReceipt(observation){
 }
 export function publishInstrumentView(scopeId,operation,build){
  try{
-  if(!scopeId||captureMode('market')==='off')return;
+  if(!scopeId)return;
   const spanId=newId('instrument-view');
   recordObservation({moduleId:'market',operation,scopeId,stage:'render',spanId,traceId:spanId,runId:spanId,...build()});
  }catch{/* advisory */}
