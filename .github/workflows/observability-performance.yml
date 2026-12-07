@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - 'scripts/benchmark_observability_browser.mjs'
+      - 'scripts/insight_cpu_profile.mjs'
+      - 'src/adapters/insightFetcher.js'
+      - 'src/viewModels/useInsightTabViewModel.js'
       - '.github/workflows/observability-performance.yml'
       - 'scripts/test_breaking_browser.mjs'
       - 'src/components/BreakingNews.jsx'
@@ -67,7 +70,9 @@ jobs:
       - name: Focused source regression tests
         if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' && matrix.viewport == 1366 && matrix.repetition == 0 }}
         working-directory: candidate
-        run: npx vitest run --config vitest.config.js src/data/observability src/viewModels/useInsightTabViewModel.cert.test.js src/adapters/insightSnapshotFetcher.liveVsStatic.cert.test.js
+        env:
+          NW_BASELINE_ROOT: ${{ github.workspace }}/baseline
+        run: npx vitest run --config vitest.config.js src/data/observability src/viewModels/useInsightTabViewModel.cert.test.js src/adapters/insightSnapshotFetcher.liveVsStatic.cert.test.js src/insight/src/dedup
       - name: Real volatile history and read-only legacy migration browser test
         if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' && matrix.viewport == 1366 && matrix.repetition == 0 }}
         working-directory: candidate
@@ -88,6 +93,14 @@ jobs:
         if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' }}
         working-directory: candidate
         run: node scripts/benchmark_observability_browser.mjs ../baseline ${{ matrix.viewport }} ${{ matrix.repetition }}
+      - name: Source-mapped mobile Insight CPU attribution (separate from comparison)
+        if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' && matrix.viewport == 390 && matrix.repetition == 1 }}
+        working-directory: candidate
+        shell: bash
+        run: |
+          (cd ../baseline && npm run build -- --base / --sourcemap --outDir dist-profile)
+          VITE_OBSERVABILITY_BENCH_CAPTURE=summary npm run build -- --mode observability-benchmark --base / --sourcemap --outDir dist-obs-summary-profile
+          node scripts/benchmark_observability_browser.mjs ../baseline 390 1 --profile
       - uses: actions/upload-artifact@v4
         if: always()
         with:

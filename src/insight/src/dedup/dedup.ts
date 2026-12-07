@@ -252,6 +252,14 @@ export function titleSimilarity(a: string, b: string): number {
   return union === 0 ? 0 : intersection / union;
 }
 
+// Cardinality provides an exact upper bound on Jaccard similarity. Skip only
+// impossible threshold matches; retain the original score for every decision.
+function titleMeetsThreshold(a:string,b:string,threshold:number):boolean {
+  const ga=ngrams(a),gb=ngrams(b),max=Math.max(ga.size,gb.size);
+  if(max>0&&Math.min(ga.size,gb.size)/max<threshold)return false;
+  return titleSimilarity(a,b)>=threshold;
+}
+
 /**
  * Jaccard overlap of two string arrays (lowercased).
  */
@@ -355,6 +363,11 @@ export function removeHardDuplicates(
   const kept: InsightStory[] = [];
   const seenUrls = new Map<string, InsightStory>();
   const seenHashes = new Map<string, InsightStory>();
+  // Features are content-keyed and owned by this invocation. Do not cache
+  // pair decisions or retain corpus titles across acquisitions.
+  const canonicalTitles=new Map<string,string>(),publisherFamilies=new Map<string,string>();
+  const titleFor=(title:string)=>{let value=canonicalTitles.get(title);if(value===undefined){value=canonicalizeTitle(title);canonicalTitles.set(title,value);}return value;};
+  const familyFor=(story:InsightStory)=>{const key=story.sourceGroup||story.source||'';let value=publisherFamilies.get(key);if(value===undefined){value=canonicalPublisherFamily(key);publisherFamilies.set(key,value);}return value;};
 
   // One canonical winner must be shared by retained rows and BOTH identity maps.
   // Otherwise a later authoritative duplicate only updates an index while the
@@ -466,12 +479,12 @@ export function removeHardDuplicates(
     // syndication tail) and match at the SAME strict HARD_DUP_TITLE_SIM bar, with a
     // length guard so short/generic headlines can't collide. Precision is protected
     // by the 0.96 bar; this only adds recall, never lowers a threshold.
-    const canonTitle = canonicalizeTitle(story.title);
+    const canonTitle = titleFor(story.title);
     const syndicationMatch = canonTitle.length >= 20
-      ? kept.find(k => titleSimilarity(canonicalizeTitle(k.title), canonTitle) >= cfg.HARD_DUP_TITLE_SIM && !hasConflictingEventIdentity(k, story))
+      ? kept.find(k => titleMeetsThreshold(titleFor(k.title), canonTitle, cfg.HARD_DUP_TITLE_SIM) && !hasConflictingEventIdentity(k, story))
       : undefined;
     if (syndicationMatch) {
-      const score = titleSimilarity(canonicalizeTitle(syndicationMatch.title), canonTitle);
+      const score = titleSimilarity(titleFor(syndicationMatch.title), canonTitle);
       const winner = pickWinner(syndicationMatch, story);
       const hidden = winner === story ? syndicationMatch : story;
 
@@ -491,8 +504,8 @@ export function removeHardDuplicates(
     }
 
     const sameGroupMatch = kept.find(
-      k => canonicalPublisherFamily(k) === canonicalPublisherFamily(story) &&
-           titleSimilarity(k.title, story.title) >= cfg.HARD_DUP_TITLE_SIM && !hasConflictingEventIdentity(k, story)
+      k => familyFor(k) === familyFor(story) &&
+           titleMeetsThreshold(k.title, story.title, cfg.HARD_DUP_TITLE_SIM) && !hasConflictingEventIdentity(k, story)
     );
     if (sameGroupMatch) {
       const score = titleSimilarity(sameGroupMatch.title, story.title);
@@ -515,7 +528,7 @@ export function removeHardDuplicates(
     }
 
     const embedMatch = kept.find(
-      k => canonicalPublisherFamily(k) === canonicalPublisherFamily(story) &&
+      k => familyFor(k) === familyFor(story) &&
         cosineSimilarity(k.embedding, story.embedding) >= cfg.HARD_DUP_EMBED_SIM && !hasConflictingEventIdentity(k, story)
     );
     if (embedMatch) {
@@ -554,9 +567,9 @@ export function removeHardDuplicates(
     }
 
     const crossSourceEmbedMatch = kept.find(
-      k => !hasConflictingEventIdentity(k, story) &&
-        canonicalPublisherFamily(k) !== canonicalPublisherFamily(story) &&
-        cosineSimilarity(k.embedding, story.embedding) >= cfg.HARD_DUP_EMBED_SIM
+      k => familyFor(k) !== familyFor(story) &&
+        cosineSimilarity(k.embedding, story.embedding) >= cfg.HARD_DUP_EMBED_SIM &&
+        !hasConflictingEventIdentity(k, story)
     );
     if (
       crossSourceEmbedMatch &&

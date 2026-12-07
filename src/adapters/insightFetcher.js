@@ -14,7 +14,7 @@ import {
   loadSectionsAuthorityInsightFallback,
 } from './insightSectionsAuthorityFallback.js';
 
-async function normalizeRawStories(rawStories, slot, cfg = DEFAULT_CONFIG, referenceTime = undefined) {
+export async function normalizeRawStories(rawStories, slot, cfg = DEFAULT_CONFIG, referenceTime = undefined) {
   if (!Array.isArray(rawStories) || rawStories.length === 0) return [];
 
   const observedAt = referenceTime ?? Date.now();
