@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizeProducerRun,mergeRuns,summarizeRuns,reconstructRunIncidents,buildProducerHistory,collectProducerRuns} from './observability_producer_history.mjs';
+import {normalizeProducerRun,mergeRuns,summarizeRuns,reconstructRunIncidents,buildProducerHistory,collectProducerRuns,summarizePublication} from './observability_producer_history.mjs';
 const repo='owner/repo',workflow='breaking_refresh.yml',now=Date.parse('2026-12-07T12:00:00Z');
 const raw=(id,attempt,conclusion,stamp='2026-12-07T10:00:00Z')=>({id,run_attempt:attempt,conclusion,status:'completed',head_branch:'main',head_repository:{full_name:repo},event:'schedule',updated_at:stamp,created_at:stamp,run_started_at:stamp,head_sha:'a'.repeat(40)});
 test('producer history excludes PRs, foreign repos, unfinished runs and arbitrary payloads',()=>{
@@ -17,4 +17,9 @@ test('attempt idempotency, actual recovery and observed-only denominators',()=>{
 test('source failures are reported without discarding prior observations',async()=>{
  const result=await collectProducerRuns({repo,token:'test-token',now,fetcher:async url=>url.includes(workflow)?{ok:true,json:async()=>({workflow_runs:[raw(1,1,'success')]})}:{ok:false,status:503}});
  assert.equal(result.rows.length,1);assert.ok(result.coverage.some(x=>x.error==='HTTP_503'&&!x.complete));assert.ok(result.coverage.some(x=>x.workflow===workflow&&x.complete));
+});
+
+test('snapshot evidence preserves zero and never exports content or error text',()=>{
+ const row=summarizePublication('breaking',{fetchedAt:123456,breaking:[],scan:{attemptedAt:123456,status:'partial',successfulFeeds:0,expectedFeeds:8,errors:'private text'}});
+ assert.equal(row.outputCount,0);assert.equal(row.successfulCount,0);assert.equal(row.status,'partial');assert.equal(row.errors,undefined);assert.equal(row.breaking,undefined);
 });

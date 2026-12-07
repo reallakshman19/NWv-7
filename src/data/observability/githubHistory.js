@@ -16,6 +16,15 @@ async function readBounded(response,max=MAX_BYTES){
  finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
 function errorFor(status){return status===401?'GITHUB_AUTH_REQUIRED':status===403||status===429?'GITHUB_PERMISSION_OR_RATE_LIMIT':status===404?'GITHUB_HISTORY_NOT_FOUND':status===409||status===422?'GITHUB_CONFLICT':'GITHUB_UNAVAILABLE';}
+const validTransitionId=x=>typeof x==='string'&&/^[A-Za-z0-9_.:|-]{1,400}$/.test(x);
+function sanitizeTransitions(rows,events){
+ const ids=new Set(events.map(e=>e.eventId)),out=[];
+ for(const t of Array.isArray(rows)?rows.slice(0,MAX_RECEIPTS):[]){
+   if(!ids.has(t?.eventId)||!validTransitionId(t.incidentId)||!validTransitionId(t.operationKey)||!Number.isFinite(t.observedAt)||!['active','recovered'].includes(t.state)||!['detected','observed','recovered'].includes(t.transition))continue;
+   out.push({incidentId:t.incidentId,eventId:t.eventId,operationKey:t.operationKey,observedAt:t.observedAt,state:t.state,transition:t.transition});
+ }
+ return out;
+}
 export function createGitHubHistory({fetcher=globalThis.fetch}={}){
  let connection=null;
  async function call(path,{signal,method='GET',body,raw=false,allowMissing=false,repo=connection?.repo,token=connection?.token}={}){
@@ -34,7 +43,7 @@ export function createGitHubHistory({fetcher=globalThis.fetch}={}){
  function status(){return {connected:!!connection,repo:connection?.repo??null,branch:connection?.branch??null};}
  function disconnect(){connection=null;return status();}
  async function verifyPrivate(signal){const meta=await call('',{signal});if(meta.private!==true)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');}
- async function publish(events,signal){
+ async function publish(events,signal,transitions=[]){
    if(!connection)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
    if(!events.length||events.length>MAX_RECEIPTS)throw Error('GITHUB_BATCH_LIMIT');
    const receipts=events.map(e=>normalizeReceipt(e,e));
@@ -42,7 +51,7 @@ export function createGitHubHistory({fetcher=globalThis.fetch}={}){
    // Canonical receipt sanitizer is applied again at the publication boundary.
    const day=new Date(receipts[0].observedAt).toISOString().slice(0,10);
    if(receipts.some(e=>new Date(e.observedAt).toISOString().slice(0,10)!==day))throw Error('GITHUB_BATCH_DATE_MISMATCH');
-   const payload={version:1,kind:'browser-observations',events:receipts};
+   const payload={version:1,kind:'browser-observations',events:receipts,transitions:sanitizeTransitions(transitions,receipts)};
    const bytes=utf8(JSON.stringify(payload));if(bytes.length>MAX_BYTES)throw Error('GITHUB_BATCH_LIMIT');
    const hash=await sha256(bytes),path='/contents/observations/'+day.replaceAll('-','/')+'/'+hash+'.json',ref='?ref='+encodeURIComponent(connection.branch);
    await verifyPrivate(signal);
@@ -65,7 +74,7 @@ export function createGitHubHistory({fetcher=globalThis.fetch}={}){
    if(!dayPattern.test(day)||!/^[a-f0-9]{64}\.json$/.test(name))throw Error('GITHUB_HISTORY_PATH');
    const data=await call('/contents/observations/'+day.replaceAll('-','/')+'/'+name+'?ref='+encodeURIComponent(connection.branch),{signal,raw:true});
    if(data.version!==1||data.kind!=='browser-observations'||!Array.isArray(data.events)||data.events.length>MAX_RECEIPTS||await sha256(utf8(JSON.stringify(data)))!==name.slice(0,-5))throw Error('GITHUB_HISTORY_FORMAT');
-   return data.events.map(e=>normalizeReceipt(e,e));
+   const events=data.events.map(e=>normalizeReceipt(e,e));return {events,transitions:sanitizeTransitions(data.transitions,events)};
  }
  return {connect,disconnect,status,publish,list,read};
 }
@@ -76,4 +85,4 @@ export async function readProducerHistory(repo,day,signal,fetcher=globalThis.fet
  if(!response.ok)throw Error(errorFor(response.status));const data=await readBounded(response);
  if(data.version!==1||data.kind!==(day?'producer-day':'producer-manifest'))throw Error('GITHUB_HISTORY_FORMAT');return data;
 }
-export function filterPublishedEvents(events,raw){const q=normalizeHistoryQuery(raw);return events.filter(e=>eventMatches(e,q));}
+export function filterPublishedEvents(events,raw,transitions=[]){const q=normalizeHistoryQuery(raw),ids=q.dimension==='incident'?new Set(transitions.filter(t=>t.incidentId===q.value).map(t=>t.eventId)):null;return events.filter(e=>eventMatches(e,q)&&(!ids||ids.has(e.eventId)));}

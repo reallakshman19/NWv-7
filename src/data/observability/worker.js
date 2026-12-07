@@ -1,7 +1,7 @@
 import {openLegacyJournal} from './journal.js';
 import {createIdleTaskEngine} from './idleTaskEngine.js';
 import {expandObservation} from './compactObservation.js';
-import {applyReceipt,getProjection} from './projection.js';
+import {applyReceipt,getProjection,operationKey} from './projection.js';
 import {isUrgent,projectionDelay} from './workerScheduler.js';
 import {createHistoryRequests} from './historyRequests.js';
 import {createWorkerMeasurements} from './workerMeasurements.js';
@@ -42,7 +42,9 @@ function armFreshness(){if(freshnessTimer!==null)clearTimeout(freshnessTimer);fr
 async function request(action,args,signal){
  const unit=fn=>tasks.enqueue(fn,{priority:'interactive',signal});
  switch(action){
- case 'search':return unit(()=>history.search(args));
+ case 'search':{
+   const job=await unit(()=>history.createSearch(args));while(!await unit(()=>job.step(64))){}return unit(()=>job.result());
+ }
  case 'aggregates':return unit(()=>history.aggregates(args));
  case 'storage-status':return {storage:history.status(),github:github.status()};
  case 'github-connect':{const value=await networkUnit(s=>github.connect(args,s),signal);status();return value;}
@@ -51,16 +53,16 @@ async function request(action,args,signal){
    const snapshot=await unit(()=>{const rows=history.snapshot(),day=rows[0]&&new Date(rows[0].observedAt).toISOString().slice(0,10);return rows.filter(e=>new Date(e.observedAt).toISOString().slice(0,10)===day).slice(0,100);});
    if(!snapshot.length)return {count:0,remaining:history.status().retained};
    let batch=snapshot,value;
-   while(batch.length){try{value=await networkUnit(s=>github.publish(batch,s),signal);break;}catch(error){if(error.message!=='GITHUB_BATCH_LIMIT'||batch.length===1)throw error;batch=batch.slice(0,Math.ceil(batch.length/2));}}
-   await tasks.enqueue(()=>history.acknowledge(value.eventIds),{priority:'interactive'});status();return {...value,remaining:history.status().retained};
+   while(batch.length){try{const transitions=await unit(()=>history.transitions(batch));value=await networkUnit(s=>github.publish(batch,s,transitions),signal);break;}catch(error){if(error.message!=='GITHUB_BATCH_LIMIT'||batch.length===1)throw error;batch=batch.slice(0,Math.ceil(batch.length/2));}}
+   await tasks.enqueue(()=>history.acknowledge(value.eventIds,value.id),{priority:'interactive'});status();return {...value,remaining:history.status().retained};
  }
  case 'github-search':{
    const day=args.day,{files,truncated}=await networkUnit(s=>github.list(day,s),signal);
    const offset=Math.max(0,Math.floor(Number(args.offset)||0)),rows=[],max=Math.min(files.length,offset+4);
    for(let i=offset;i<max;i++){
-     const events=await networkUnit(s=>github.read(day,files[i],s),signal);
-     const matched=await unit(()=>filterPublishedEvents(events,args));
-     if(matched.length)rows.push({id:files[i],events:matched});
+     const batch=await networkUnit(s=>github.read(day,files[i],s),signal);
+     const matched=await unit(()=>filterPublishedEvents(batch.events,args,batch.transitions));
+     if(matched.length)rows.push({id:files[i],events:matched,transitions:batch.transitions.filter(t=>matched.some(e=>e.eventId===t.eventId))});
    }
    return {rows,next:max<files.length?max:null,truncated,day};
  }
@@ -90,8 +92,14 @@ self.onmessage=({data})=>{
  try{
    let urgent=false;
    for(const raw of data.events){const event=expandObservation(raw);urgent=urgent||isUrgent(event);
-     if(roster.accepts(event)&&applyReceipt(states,event)===false)projectionOverflow++;
-     if(!raw.liveOnly)history.append(event);
+     let transition=null;
+     if(roster.accepts(event)){
+       const key=operationKey(event),prior=states.get(key)?.state?.incident;
+       if(applyReceipt(states,event)===false)projectionOverflow++;
+       const state=states.get(key)?.state,current=state?.incident;
+       if(current&&state.lastSequence===event.sequence&&state.lastResultAt===event.observedAt&&(current.state==='active'||prior?.state==='active'&&current.state==='recovered'))transition={incidentId:current.id,eventId:event.eventId,operationKey:key,observedAt:event.observedAt,state:current.state,transition:prior?.id!==current.id?'detected':prior?.state!==current.state?'recovered':'observed'};
+     }
+     if(!raw.liveOnly)history.append(event,transition);
    }
    measurements.record('ingest',at,data.events.length,{pending:0});
    send({type:'ack',batchId:data.batchId,pending:0});

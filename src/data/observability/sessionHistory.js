@@ -1,28 +1,58 @@
-import {createMemoryMailbox} from './memoryMailbox.js';
 import {isUrgent} from './workerScheduler.js';
 import {eventMatches,normalizeHistoryQuery} from './historyIndex.js';
 import {aggregateDelta} from './historyAggregates.js';
-// Volatile only. Capture does not open IndexedDB, make network requests, or
-// imply a committed journal. Only an explicit authorized upload is durable.
-export function createSessionHistory({capacity=1500,clock=Date.now}={}){
- const events=new Map();let dropped=0,uploaded=0;
- const index=createMemoryMailbox({capacity,isUrgent});
- function append(event){const lost=index.push(event);if(lost){dropped++;events.delete(lost.eventId);}if(lost!==event)events.set(event.eventId,event);return lost;}
- function snapshot(){return [...events.values()];}
- function status(){return {storage:'memory-only',retained:events.size,capacity,dropped,uploaded};}
- function acknowledge(ids){const set=new Set(ids);let removed=0;for(const id of set)if(events.delete(id))removed++;
-   // Rebuild only after explicit upload, not during production ingestion.
-   const rest=snapshot();index.clear();for(const e of rest)index.push(e);uploaded+=removed;return removed;}
- function search(raw={}){
-   const q=normalizeHistoryQuery(raw),rows=[],all=snapshot().reverse();
-   if(q.dimension==='incident')return {rows,next:null,indexComplete:false,timeBasis:'observation',incidentIndexCoverage:'not-indexed-in-session',storage:'memory-only'};
-   const filtered=all.filter(e=>eventMatches(e,q)&&(!q.before||e.observedAt<q.before.createdAt||e.observedAt===q.before.createdAt&&e.eventId<q.before.id)).sort((a,b)=>b.observedAt-a.observedAt||b.eventId.localeCompare(a.eventId));
-   for(const e of filtered.slice(0,q.limit))rows.push({segment:{id:e.eventId,createdAt:e.observedAt,ordinal:e.sequence,events:[e]},matchingEventIds:[e.eventId],incidentTransitions:[]});
-   const last=rows.at(-1)?.segment;return {rows,next:filtered.length>q.limit?{createdAt:last.createdAt,id:last.id}:null,indexComplete:dropped===0,timeBasis:'observation',storage:'memory-only'};
+// Bounded volatile history, independent of worker custody. Count and
+// conservative per-record size estimates prevent large trace accumulation.
+const estimate=e=>2048+8192*(e.detail?.rows?.length||0);
+const compare=(a,b)=>b.observedAt-a.observedAt||(a.eventId===b.eventId?0:a.eventId>b.eventId?-1:1);
+export function createSessionHistory({capacity=1500,maxEstimatedBytes=4*1024*1024,clock=Date.now}={}){
+ const entries=new Map(),routine=new Map(),publishedIds=new Set();let dropped=0,uploaded=0,bytes=0;
+ function remove(id){const entry=entries.get(id);if(!entry)return null;entries.delete(id);routine.delete(id);bytes-=entry.bytes;return entry;}
+ function append(event,transition=null){
+   if(entries.has(event.eventId))return [];
+   const size=estimate(event),urgent=isUrgent(event),lost=[];
+   if(size>maxEstimatedBytes){dropped++;return [event];}
+   while(entries.size>=capacity||bytes+size>maxEstimatedBytes){
+     const first=routine.keys().next();
+     if(first.done&&!urgent){dropped++;lost.push(event);return lost;}
+     const candidate=first.done?entries.keys().next().value:first.value;
+     const removed=remove(candidate);if(!removed)break;dropped++;lost.push(removed.event);
+   }
+   const row={event,transition,bytes:size};entries.set(event.eventId,row);if(!urgent)routine.set(event.eventId,row);bytes+=size;return lost;
  }
+ function snapshot(){return [...entries.values()].map(x=>x.event);}
+ function transitions(events){return events.map(e=>entries.get(e.eventId)?.transition).filter(Boolean);}
+ function status(){return {storage:'memory-only',retained:entries.size,capacity,dropped,uploaded,estimatedBytes:bytes,maxEstimatedBytes};}
+ function acknowledge(ids,batchId){
+   let removed=0;for(const id of new Set(ids))if(remove(id))removed++;
+   if(!publishedIds.has(batchId)){uploaded+=new Set(ids).size;publishedIds.add(batchId);if(publishedIds.size>256)publishedIds.delete(publishedIds.values().next().value);}
+   return removed;
+ }
+ // Immutable cursor snapshot, bounded per idle unit; retain at most limit+1
+ // results rather than sorting all retained observations in a single task.
+ function createSearch(raw={}){
+   const q=normalizeHistoryQuery(raw),source=[...entries.values()],matched=[];let cursor=0;
+   const incomplete=dropped>0;
+   function step(max=64){
+     const end=Math.min(source.length,cursor+max);
+     for(;cursor<end;cursor++){
+       const {event:e,transition}=source[cursor];
+       if(!eventMatches(e,q)||(q.dimension==='incident'&&transition?.incidentId!==q.value)||q.before&&(e.observedAt>q.before.createdAt||e.observedAt===q.before.createdAt&&e.eventId>=q.before.id))continue;
+       matched.push({event:e,transition});matched.sort((a,b)=>compare(a.event,b.event));if(matched.length>q.limit+1)matched.pop();
+     }
+     return cursor>=source.length;
+   }
+   function result(){
+     const rows=matched.slice(0,q.limit).map(({event:e,transition})=>({segment:{id:e.eventId,createdAt:e.observedAt,ordinal:e.sequence,events:[e]},matchingEventIds:[e.eventId],incidentTransitions:transition?[transition]:[]}));
+     const last=rows.at(-1)?.segment;
+     return {rows,next:matched.length>q.limit?{createdAt:last.createdAt,id:last.id}:null,indexComplete:!incomplete,timeBasis:'observation',storage:'memory-only',incidentIndexCoverage:q.dimension==='incident'?'captured-live-transitions':null};
+   }
+   return {step,result};
+ }
+ function search(raw){const job=createSearch(raw);while(!job.step()){}return job.result();}
  function aggregates({from=0,to=clock(),period='day',moduleId=null,limit=100}={}){
    const rows=aggregateDelta(snapshot().filter(e=>e.observedAt>=from&&e.observedAt<=to)).filter(e=>e.period===period&&(!moduleId||e.moduleId===moduleId)).sort((a,b)=>b.bucketAt-a.bucketAt);
    const max=Math.max(1,Math.min(500,Number(limit)||100));return {rows:rows.slice(0,max),truncated:rows.length>max||dropped>0,coverage:'retained-session-observations-not-durable'};
  }
- return {append,snapshot,status,acknowledge,search,aggregates};
+ return {append,snapshot,transitions,status,acknowledge,createSearch,search,aggregates};
 }
