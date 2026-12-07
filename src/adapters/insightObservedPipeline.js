@@ -1,4 +1,5 @@
-import {runSnapshotInsightWorker} from './insightSnapshotWorker.js';
+import {runSnapshotInsightWorker,collectSnapshotInput} from './insightSnapshotWorker.js';
+import {normalizeRawStories} from './insightNormalizeRows.js';
 import {runInsightPipeline as runCore} from '../insight/src/index.ts';
 import {beginOperation} from '../data/diagnosticsStore.js';
 import {detailLimit,publishAuditRows} from '../data/observability/rankingAudit.js';
@@ -31,8 +32,9 @@ export async function runInsightPipeline(fetcher,cfg,previousClusterSizes,backgr
  try{
   signal?.throwIfAborted();
   let result;
-  if(typeof Worker==='function'&&typeof fetcher?.snapshotRawFetcher==='function'&&!backgroundPrewarmCallback){
-   try{result=await runSnapshotInsightWorker(fetcher.snapshotRawFetcher,cfg,previousClusterSizes,observe,()=>detailLimit('insight'),signal);}
+  const prepared=typeof fetcher?.snapshotRawFetcher==='function'?await collectSnapshotInput(fetcher.snapshotRawFetcher,signal):null;
+  if(typeof Worker==='function'&&prepared){
+   try{result=await runSnapshotInsightWorker(fetcher.snapshotRawFetcher,cfg,previousClusterSizes,observe,()=>detailLimit('insight'),signal,prepared);}
    catch(error){
     if(signal?.aborted)throw error;
     processing?.({outcome:'partial',reasonCodes:['PROC-02']});processing=null;
@@ -41,7 +43,13 @@ export async function runInsightPipeline(fetcher,cfg,previousClusterSizes,backgr
    }
   }
   signal?.throwIfAborted();
-  if(!result)result=await runCore(fetcher,cfg,previousClusterSizes,backgroundPrewarmCallback,observe);
+  if(!result){
+   const input=prepared?async slot=>{
+    if(prepared.slots[slot]?.failed)throw new Error('Snapshot slot unavailable');
+    return normalizeRawStories(prepared.slots[slot]?.rows||[],slot,cfg,prepared.referenceMs);
+   }:fetcher;
+   result=await runCore(input,cfg,previousClusterSizes,prepared?undefined:backgroundPrewarmCallback,observe,prepared?{referenceMs:prepared.referenceMs}:undefined);
+  }
   signal?.throwIfAborted();
   finish({outcome:result.parents.length?'success':'unknown',usable:result.parents.length?true:null,metrics:{inputCount:selection?.inputCount,outputCount:result.parents.length}});
   return result;

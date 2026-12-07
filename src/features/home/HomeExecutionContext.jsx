@@ -1,8 +1,7 @@
-import React,{createContext,useContext,useEffect,useMemo,useState} from 'react';
+import React,{useEffect,useMemo,useState} from 'react';
+import {HomeExecutionContext as ExecutionContext} from './useHomeExecution.js';
 import {HOME_MODES,normalizeHomeMode,normalizeHomeExecution} from './homeSettings.js';
 import {enabledHomeModes} from './homeExecution.js';
-const ExecutionContext=createContext(null);
-export function useHomeExecution(){return useContext(ExecutionContext);}
 export function HomeExecutionProvider({path,settings,children}){
   const active=normalizeHomeMode(settings?.uiMode),policy=normalizeHomeExecution(settings?.homeExecution);
   const [warmed,setWarmed]=useState([]);

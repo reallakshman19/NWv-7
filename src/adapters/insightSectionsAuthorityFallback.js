@@ -127,8 +127,7 @@ export function buildSectionsAuthorityInsightPool(snapshot, nowMs = Date.now()) 
 
 export function createSectionsAuthorityInsightRawFetcher(snapshot) {
   const project=createSlotProjectionCache(now=>buildSectionsAuthorityInsightPool(snapshot,now),()=>SECTION_PRIORITY.flatMap(key=>asArray(snapshot?.sections?.[key]).slice(0,MAX_INPUT_ROWS_PER_SECTION)));
-  return async (slot) => {
-    const referenceMs = Date.now();
+  return async (slot, referenceMs=Date.now()) => {
     const pool = project(referenceMs);
     const window = SLOT_WINDOWS[slot];
     if (!window) return [];

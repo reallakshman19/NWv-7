@@ -4,7 +4,7 @@ import { loadLazyRoute } from '../../runtime/routeChunkRecovery.js';
 import ErrorBoundary from '../../components/ErrorBoundary.jsx';
 import {useHealthScope} from '../../components/observability/useHealthScope.js';
 import { normalizeHomeMode } from './homeSettings.js';
-import {useHomeExecution} from './HomeExecutionContext.jsx';
+import {useHomeExecution} from './useHomeExecution.js';
 
 const Classic = lazy(() => loadLazyRoute(() => import('../../pages/MainPage.jsx')));
 const Timeline = lazy(() => loadLazyRoute(() => import('./timeline/TimelinePage.jsx')));
@@ -19,7 +19,8 @@ export default function HomePage() {
   useHealthScope('main',{dependencies:mode==='timeline'?'home-timeline':mode==='newspaper'?'home-newspaper':null});
   // Classic's existing NewsProvider is its background engine. Only the active
   // reading surface mounts. Alternative hosts keep their sessions across swaps.
-  return <>{Object.entries(pages).filter(([name])=>name===mode||name!=='classic'&&enabled.includes(name)).map(([name,Page])=>{
+  return <>{Object.entries(pages).filter(([name])=>name===mode||name!=='classic'&&enabled.includes(name)).map(([name])=>{
+    const Page=pages[name];
     const active=name===mode;
     return <ErrorBoundary key={name} label={active?'Main':name+' background'} silent={!active} resetKeys={[active]}>
       <Suspense fallback={active?<div className="route-loader" role="status">Opening {name}…</div>:null}>

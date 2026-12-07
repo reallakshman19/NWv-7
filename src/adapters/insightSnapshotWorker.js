@@ -1,10 +1,18 @@
 import {SNAPSHOT_SLOTS} from '../insight/src/types/index.ts';
-// One worker per snapshot computation; cancellation owns its lifetime.
-export async function runSnapshotInsightWorker(rawFetcher,cfg,previousClusterSizes,observe,detailRowLimit=0,signal){
+// One immutable acquisition input for worker and recovery, with explicit
+// failed slots rather than converting failure into healthy-empty.
+export async function collectSnapshotInput(rawFetcher,signal,referenceMs=Date.now()){
   signal?.throwIfAborted();
-  const slots=Object.fromEntries(await Promise.all(SNAPSHOT_SLOTS.map(async slot=>{
-    try{return [slot,await rawFetcher(slot)];}catch{return [slot,[]];}
-  })));
+  const entries=await Promise.all(SNAPSHOT_SLOTS.map(async slot=>{
+    try{return [slot,{rows:await rawFetcher(slot,referenceMs),failed:false}];}
+    catch{return [slot,{rows:[],failed:true}];}
+  }));
+  signal?.throwIfAborted();
+  return {referenceMs,slots:Object.fromEntries(entries)};
+}
+// One worker per snapshot computation; cancellation owns its lifetime.
+export async function runSnapshotInsightWorker(rawFetcher,cfg,previousClusterSizes,observe,detailRowLimit=0,signal,prepared){
+  const snapshot=prepared||await collectSnapshotInput(rawFetcher,signal);
   signal?.throwIfAborted();
   const worker=new Worker(new URL('./insightSnapshotPipeline.worker.js',import.meta.url),{type:'module'});
   try{
@@ -31,7 +39,7 @@ export async function runSnapshotInsightWorker(rawFetcher,cfg,previousClusterSiz
       };
       worker.onerror=event=>finish(reject,new Error(event.message||'Insight worker unavailable'));
       worker.onmessageerror=()=>finish(reject,new Error('Insight worker message could not be decoded'));
-      try{worker.postMessage({type:'run',slots,cfg,previousClusterSizes});}catch(error){finish(reject,error);}
+      try{worker.postMessage({type:'run',snapshot,cfg,previousClusterSizes});}catch(error){finish(reject,error);}
     });
   }finally{worker.terminate();}
 }

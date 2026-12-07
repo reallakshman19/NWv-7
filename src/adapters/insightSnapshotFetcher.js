@@ -103,8 +103,7 @@ export function createSnapshotRawFetcher(snapshot) {
     };
     return {slots,intakeSummary};
   },()=>snapshot?.stories);
-  return async (slot) => {
-    const referenceMs=Date.now();
+  return async (slot, referenceMs=Date.now()) => {
     const {slots,intakeSummary}=project(referenceMs);
     const selected=slots[slot]||[];
     return selected.map(story => ({
