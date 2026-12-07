@@ -13,7 +13,7 @@ export function retailEvidence(snapshot,policy,now=Date.now()){
    const reported=count(report?.offers),limited=channel==='offline'&&(source.flyerListing?.limitedListing===true||report?.limitedListing===true);
    const current=observed!==null&&now-observed<policy.freshHours*3600000;
    const verified=observed!==null&&reported!==null;
-   const actual=rows.filter(r=>r.checkedAt>=observed&&observed!==null).length;
+   const actual=observed===null?0:rows.filter(r=>r.checkedAt>=observed).length;
    const full=verified&&current&&!limited&&((report.status==='ok'&&reported>0&&actual===reported)||(report.status==='empty'&&reported===0&&rows.length===0));
    const failed=report?.status==='unavailable';
    const outcome=full?(reported?'success':'empty'):failed?(rows.length?'partial':'failed'):rows.length?'partial':'unknown';

@@ -1,4 +1,5 @@
 import { beginOperation, recordObservation } from '../data/diagnosticsStore.js';
+import { setScopeLabel } from '../data/observability/scopeLabels.js';
 import { retailEvidence } from '../data/observability/retailEvidence.js';
 import { publicationUrls } from '../utils/publicationUrls.js';
 import policy from '../config/retailOfferSources.json';
@@ -75,7 +76,7 @@ export async function loadRetailOffers({force=false}={}){
       try{localStorage.setItem(CACHE_KEY,JSON.stringify(snapshot));}catch{/* prices remain usable without storage */}
       // Observe actual validated delivery once at the coalesced loader owner.
       finish({outcome:'success',usable:true,coverage:'full',delivery:'primary',metrics:{outputCount:snapshot.items.length+snapshot.flyers.length}});
-      try{const evidence=retailEvidence(snapshot,policy);for(const row of [...evidence.channels,evidence.aggregate])recordObservation({...row,traceId:finish.traceId,runId:finish.runId,parentSpanId:finish.spanId});}catch{/* advisory */}
+      try{for(const source of policy.sources)for(const channel of source.channels)setScopeLabel('offers',source.id+':'+channel,source.name+' · '+channel);const evidence=retailEvidence(snapshot,policy);for(const row of [...evidence.channels,evidence.aggregate])recordObservation({...row,traceId:finish.traceId,runId:finish.runId,parentSpanId:finish.spanId});}catch{/* advisory */}
       return{snapshot,error:null,fromCache:false};
       }catch(error){lastError=error;}
       }
