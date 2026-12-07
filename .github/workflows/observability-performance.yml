@@ -85,9 +85,9 @@ jobs:
         shell: pwsh
         run: |
           $env:NW_BASELINE_ROOT = Join-Path $env:GITHUB_WORKSPACE 'baseline'
-          npx vitest run --config vitest.config.js src/insight/src/dedup/dedup.realCorpusParity.test.ts src/insight/src/cluster/comparisonFeatures.test.ts src/adapters/insightNlp.realCorpusParity.test.js src/adapters/insightSnapshotFetcher.liveVsStatic.cert.test.js src/services/regionalSectionPolicy.realCorpusParity.test.js src/services/upAheadLifecycle.realCorpusParity.test.js src/utils/newsSimilarity.realCorpusParity.test.js
+          npx vitest run --config vitest.config.js src/data/observability src/features/home src/viewModels/useInsightTabViewModel.cert.test.js src/insight/src/dedup/dedup.realCorpusParity.test.ts src/insight/src/cluster/comparisonFeatures.test.ts src/adapters/insightNlp.realCorpusParity.test.js src/adapters/insightSnapshotFetcher.liveVsStatic.cert.test.js src/services/regionalSectionPolicy.realCorpusParity.test.js src/services/upAheadLifecycle.realCorpusParity.test.js src/utils/newsSimilarity.realCorpusParity.test.js
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Real IndexedDB recovery and migration browser test
+      - name: Real volatile history and read-only legacy migration browser test
         if: matrix.viewport == 1366 && matrix.repetition == 0
         working-directory: candidate
         run: node scripts/test_observability_browser.mjs
