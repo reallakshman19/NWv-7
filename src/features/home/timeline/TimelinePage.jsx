@@ -17,10 +17,10 @@ import {useTimelineViewModel} from './useTimelineViewModel.js';
 import './timeline.css';
 function Thumbnail({src}){
   const [failed,setFailed]=useState(false);
-  return !failed&&src?<img className="home-event-image" src={src} alt="" loading="lazy" decoding="async" onError={()=>setFailed(true)}/>:null;
+  return !failed&&src?<img className="home-event-image" src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>:null;
 }
 function EventReports({event,expansion,onExpand,showImages,showSummaries}){
-  const article=presentArticle(event.newest,showImages);
+  const article=presentArticle(event.newest,showImages,360);
   const expanded=Boolean(expansion?.all);
   const reports=(expanded?event.allReports:event.reports).slice(1);
   const labels=eventCategories(event).map(sectionLabel);
@@ -38,7 +38,7 @@ function EventReports({event,expansion,onExpand,showImages,showSummaries}){
       {event.reportCount>1&&<details className="home-event-reports" open={Boolean(expansion?.open)} onToggle={e=>onExpand({open:e.currentTarget.open})}>
         <summary>{event.reportCount} related reports · {event.sources.length} listed sources</summary>
         {event.firstPublishedAt&&<small>Coverage since {new Date(event.firstPublishedAt).toLocaleString()}</small>}
-        <ol>{reports.map(row=><li key={row.key}><ArticleMeta article={row}/><ArticleLink article={row}/></li>)}</ol>
+        <ol>{reports.map(row=><li key={row.key}><ArticleMeta article={row}/><ArticleLink article={row}/>{showSummaries&&presentArticle(row,false,240).summary&&<p className="home-event-summary">{presentArticle(row,false,240).summary}</p>}</li>)}</ol>
         {event.hiddenReports>0&&<button type="button" onClick={()=>onExpand({all:!expanded})}>{expanded?'Show fewer reports':'Show '+event.hiddenReports+' more reports'}</button>}
       </details>}
       <StoryIntelligence article={article}/>

@@ -36,7 +36,7 @@ export function mergeProviderRows(previous, incoming) {
   for (const row of incoming) {
     const old = byKey.get(row.key);
     if (!old || (row.publishedAt || 0) >= (old.publishedAt || 0)) {
-      const next={...old,...row,imageUrl:row.imageUrl||old?.imageUrl||null,imageSource:row.imageUrl?row.imageSource:old?.imageSource,summary:row.summary||old?.summary||'',observedAt:old?.observedAt||row.observedAt};
+      const next={...old,...row,imageUrl:row.imageUrl||old?.imageUrl||null,imageSource:row.imageUrl?row.imageSource:old?.imageSource,summary:(row.summary||'').length>=(old?.summary||'').length?row.summary:old.summary,observedAt:old?.observedAt||row.observedAt};
       if(!old||JSON.stringify(old)!==JSON.stringify(next))byKey.set(row.key,next);
     }
   }

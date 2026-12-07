@@ -3,11 +3,18 @@ import {sanitizeHtmlText} from '../../utils/htmlText.js';
 // Validate media URLs without canonicalizing their path or signed query string.
 export function safeImageUrl(value){
   if(typeof value!=='string'||!canonicalNewsUrl(value))return '';
-  return value.trim();
+  try{const url=new URL(value.trim());if(url.protocol!=='https:'||url.username||url.password||/favicon|spacer|tracking.pixel|transparent.gif|\/logo[./_-]/i.test(url.pathname))return '';return value.trim();}catch{return '';}
 }
-export function presentArticle(row,images=true){
+export function publisherExcerpt(row,maxLength=1000){
+  const title=sanitizeHtmlText(row?.title||row?.headline).toLowerCase();
+  const choices=[row?.summary,row?.description].map(x=>sanitizeHtmlText(x)).filter(x=>x&&x.toLowerCase()!==title);
+  const summary=choices.sort((a,b)=>b.length-a.length)[0]||'';
+  if(!summary||/^(?:file (?:photo|image)|(?:a )?still from|photo:|image:|picture:|representational image)\b/i.test(summary)&&summary.length<100)return '';
+  return sanitizeHtmlText(summary,{maxLength});
+}
+export function presentArticle(row,images=true,maxLength=240){
   const title=sanitizeHtmlText(row?.title||row?.headline)||'Untitled report';
-  const summary=sanitizeHtmlText(row?.summary||row?.description||'',{maxLength:240});
+  const summary=publisherExcerpt(row,maxLength);
   const time=Number.isFinite(row?.publishedAt)&&row.publishedAt>0?new Date(row.publishedAt).toLocaleString():'Publication time unknown';
   return {...row,title,summary:summary===title?'':summary,source:sanitizeHtmlText(row?.source||''),link:canonicalNewsUrl(row?.link),imageUrl:images?safeImageUrl(row?.imageUrl):'',time};
 }

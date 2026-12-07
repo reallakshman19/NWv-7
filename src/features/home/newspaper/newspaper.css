@@ -46,3 +46,34 @@
  .mode-newspaper-home .home-editorial-edition .image-card--large .image-card__headline{font-size:21px}
  .mode-newspaper-home .home-editorial-edition .image-card__summary{font-size:13px}
 }
+
+/* Reading-first newspaper composition: headline, byline, genuine photo,
+ * publisher excerpt and related coverage. No empty image placeholders. */
+.home-editorial-edition .home-paper-article{min-width:0;padding:.9rem;border:1px solid var(--border-default);background:var(--bg-card);border-radius:3px;overflow-wrap:anywhere}
+.home-editorial-edition .home-paper-article .image-card__headline{font:700 1.17rem/1.25 Georgia,'Times New Roman',serif;display:block;margin:.25rem 0 .45rem;overflow:visible}
+.home-editorial-edition .home-paper-article--lead .image-card__headline{font-size:clamp(1.6rem,2.4vw,2.2rem)}
+.home-paper-article .image-card__headline a{color:var(--text-primary)}
+.home-paper-kicker{color:var(--accent-primary);font-size:.72rem;font-weight:700;letter-spacing:.045em;text-transform:uppercase}
+.home-paper-byline{font-size:.76rem;line-height:1.4;color:var(--text-muted);margin-bottom:.6rem}
+.home-paper-photo{margin:.7rem 0}
+.home-paper-photo img{display:block;width:100%;max-height:290px;aspect-ratio:16/10;object-fit:cover;border-radius:3px}
+.home-paper-article--lead .home-paper-photo img{max-height:440px;aspect-ratio:16/9}
+.home-paper-photo figcaption{font-size:.68rem;color:var(--text-muted);margin-top:.25rem}
+.home-paper-excerpt{font:400 .98rem/1.6 Georgia,'Times New Roman',serif;color:var(--text-secondary);margin:.5rem 0;white-space:normal}
+.home-paper-article--lead .home-paper-excerpt{font-size:1.12rem;line-height:1.65}
+.home-paper-excerpt--missing{font:italic .78rem/1.4 inherit;color:var(--text-muted)}
+.home-paper-read,.home-paper-expand{font-size:.78rem;margin:.35rem 0}
+.home-paper-expand{color:var(--accent-primary);border:0;background:transparent;cursor:pointer;text-align:start;padding:0;text-decoration:underline}
+.home-paper-read a{color:var(--accent-primary)}
+.home-paper-coverage p{margin:.3rem 0;line-height:1.45}
+.home-paper-article--brief .image-card__headline{font-size:1rem}
+.home-paper-article--brief .home-paper-excerpt{font-size:.87rem;line-height:1.45}
+@media(max-width:768px){
+ .home-editorial-edition .home-paper-article{padding:10px}
+ .home-editorial-edition .home-paper-article--lead .image-card__headline{font-size:23px}
+ .home-paper-article--lead .home-paper-excerpt{font-size:16px;line-height:1.55}
+ .home-paper-excerpt{font-size:14px;line-height:1.5}
+ .home-paper-photo img{max-height:230px}
+ .home-paper-article--lead .home-paper-photo img{max-height:260px}
+ .home-editorial-edition .home-paper-article--brief .home-paper-excerpt{font-size:13px}
+}

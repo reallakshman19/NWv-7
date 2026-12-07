@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import {presentArticle} from './articlePresentation.js';
+import {presentArticle,publisherExcerpt} from './articlePresentation.js';
 import {timelineCategories,filterTimelineBuckets} from './timeline/timelinePresentation.js';
 import {saveEdition,readEditions,persistEditions} from './newspaper/editionArchive.js';
 const now=1700000000000;
@@ -22,4 +22,11 @@ it('preserves editorial summary and image in a saved edition',()=>{
  const edition={headlines:[a],leads:[],briefs:[],enableImages:true};
  expect(persistEditions(storage,saveEdition([],edition,7,now))).toBe(true);
  const restored=readEditions(storage,7,now)[0].edition.headlines[0];expect(restored.summary).toBe(a.summary);expect(restored.imageUrl).toBe(a.imageUrl);
+});
+
+it('keeps meaningful publisher excerpts instead of headline repetition or photo captions',()=>{
+ const summary='The publisher reports a detailed development and provides its underlying context. '.repeat(9);
+ expect(presentArticle({...a,summary},true,1000).summary.length).toBeGreaterThan(500);
+ expect(publisherExcerpt({...a,summary:a.title})).toBe('');
+ expect(publisherExcerpt({...a,summary:'File image of the minister'})).toBe('');
 });

@@ -6,6 +6,7 @@ class MediaTests(unittest.TestCase):
     def test_ignore_audio_and_unsafe_urls(self):
         self.assertEqual(feed_media({'enclosures':[{'href':'https://example.com/x.mp3','type':'audio/mpeg'}]}, 'https://example.com/story'), '')
         self.assertEqual(safe_image('javascript:alert(1)'), '')
+        self.assertEqual(safe_image(None,'https://example.com/story'), '')
         self.assertEqual(safe_image('https://example.com/favicon.ico'), '')
     def test_publisher_metadata(self):
         p=Metadata()

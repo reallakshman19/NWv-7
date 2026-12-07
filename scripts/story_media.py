@@ -17,7 +17,9 @@ PUBLISHERS = (
 
 def safe_image(value, base=''):
     try:
-        url = urljoin(base, str(value or '').strip())
+        if not isinstance(value, str) or not value.strip():
+            return ''
+        url = urljoin(base, value.strip())
         parts = urlsplit(url)
         if parts.scheme != 'https' or not parts.hostname or parts.username or parts.password or len(url) > 2048:
             return ''
@@ -98,7 +100,13 @@ def enrich_sections(sections, budget=60):
             url = row.get('url')
             if url and (not row.get('imageUrl') or len(row.get('summary') or '') < 100):
                 unique.setdefault(url, None)
-    urls = list(unique)[:max(0, budget)]
+    def supported(url):
+        try:
+            host = urlsplit(url).hostname or ''
+            return any(host == h or host.endswith('.'+h) for h in PUBLISHERS)
+        except ValueError:
+            return False
+    urls = [url for url in unique if supported(url)][:max(0, budget)]
     with ThreadPoolExecutor(max_workers=8) as executor:
         found = dict(zip(urls, executor.map(publisher_metadata, urls)))
     for pool in pools:
