@@ -55,3 +55,11 @@ it('recovers only a recognized unsigned same-asset crop, never an access token o
  expect(uncroppedPublisherImage(crop+'&sig=abc')).toBe('');expect(uncroppedPublisherImage(crop.replace('c.ndtvimg.com','example.com'))).toBe('');
  expect(articleImageCandidates(presentArticle({...a,image:raw,thumbnail:{url:raw}},false))).toEqual([]);
 });
+
+it('saves the displayed partial edition and retains its status until a complete replacement is saved',()=>{
+ const current={headlines:[a],leads:[],briefs:[],partial:true};
+ const partial=saveEdition([],current,7,now,'daily');
+ expect(partial[0].edition.partial).toBe(true);expect(partial[0].edition.headlines[0].key).toBe('a');
+ const complete=saveEdition(partial,{...current,partial:false,leads:[{...a,key:'b'}]},7,now+1000,'daily');
+ expect(complete).toHaveLength(1);expect(complete[0].edition.partial).toBe(false);expect(complete[0].edition.leads).toHaveLength(1);
+});

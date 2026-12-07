@@ -38,18 +38,24 @@ function open(){
   return opening;
 }
 function readLegacy(key){try{return JSON.parse(localStorage.getItem(key));}catch{return null;}}
+function transactionDeadline(tx,reject){
+  // A suspended or stalled device database must not strand a save or restore.
+  return setTimeout(()=>{try{tx.abort();}catch{/* may have already completed */}reject(Error('Home storage transaction timed out'));},5000);
+}
 async function readDisk(key,merge){
   try{const db=await open();return await new Promise((resolve,reject)=>{
     const tx=db.transaction(STORE,'readonly'),request=tx.objectStore(STORE).get(key);
-    tx.oncomplete=()=>resolve(reconcileHomeCopies(request.result,readLegacy(key),merge));tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+    const timer=transactionDeadline(tx,reject);
+    tx.oncomplete=()=>{clearTimeout(timer);resolve(reconcileHomeCopies(request.result,readLegacy(key),merge));};tx.onerror=()=>{clearTimeout(timer);reject(tx.error);};tx.onabort=()=>{clearTimeout(timer);reject(tx.error);};
   });}catch{return readLegacy(key);}
 }
 async function reconcileDisk(key,value,merge){
   const db=await open();
   return new Promise((resolve,reject)=>{
     const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE),request=store.get(key);let committed=value;
+    const timer=transactionDeadline(tx,reject);
     request.onsuccess=()=>{try{const previous=reconcileHomeCopies(request.result,readLegacy(key),merge);committed=previous!=null&&merge?merge(previous,value):value;store.put(committed,key);}catch(error){reject(error);tx.abort();}};
-    tx.oncomplete=()=>resolve(committed);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+    tx.oncomplete=()=>{clearTimeout(timer);resolve(committed);};tx.onerror=()=>{clearTimeout(timer);reject(tx.error);};tx.onabort=()=>{clearTimeout(timer);reject(tx.error);};
   });
 }
 export async function readHomeState(key,merge){if(merge)mergers.set(key,merge);const reconcile=mergers.get(key);const disk=await readDisk(key,reconcile);const next=reconcileHomeCopies(memory.get(key),disk,reconcile);if(next!=null)memory.set(key,next);return next;}

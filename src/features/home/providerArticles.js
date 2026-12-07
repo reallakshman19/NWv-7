@@ -36,11 +36,14 @@ export function mergeProviderRows(previous, incoming) {
   const byKey = new Map(previous.map(row => [row.key, row]));
   for (const row of incoming) {
     const old = byKey.get(row.key);
-    if (!old || (row.publishedAt || 0) >= (old.publishedAt || 0)) {
-      const images=[...new Set([...articleImageCandidates(row),...articleImageCandidates(old)])].slice(0,3);
-      const next={...old,...row,imageUrl:images[0]||null,imageAlternatives:images.slice(1),imageSource:row.imageUrl?row.imageSource:old?.imageSource,summary:(row.summary||'').length>=(old?.summary||'').length?row.summary:old.summary,observedAt:old?.observedAt||row.observedAt};
-      if(!old||JSON.stringify(old)!==JSON.stringify(next))byKey.set(row.key,next);
-    }
+    // Preserve the newest report identity and publication timestamp, but allow
+    // older observations of that exact report to fill missing optional media.
+    const preferred=!old||(row.publishedAt||0)>=(old.publishedAt||0)?row:old;
+    const secondary=preferred===row?old:row;
+    const primaryImages=articleImageCandidates(preferred),secondaryImages=articleImageCandidates(secondary);
+    const images=[...new Set([...primaryImages,...secondaryImages])].slice(0,3);
+    const next={...secondary,...preferred,imageUrl:images[0]||null,imageAlternatives:images.slice(1),imageSource:primaryImages.length?preferred.imageSource:secondary?.imageSource,summary:(preferred.summary||'').length>=(secondary?.summary||'').length?preferred.summary:secondary.summary,observedAt:old?.observedAt||row.observedAt};
+    if(!old||JSON.stringify(old)!==JSON.stringify(next))byKey.set(row.key,next);
   }
   return [...byKey.values()];
 }

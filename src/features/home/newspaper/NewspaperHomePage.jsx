@@ -30,9 +30,9 @@ export default function NewspaperHomePage(){
       <BreakingNews items={widgets.breaking}/>
       <div className="home-reading-toolbar home-paper-edition-controls">
         <label>Edition <select aria-label="Select newspaper edition" value={archive.selected} onChange={e=>archive.setSelected(e.target.value)}><option value="live">Current edition</option>{archive.entries.map(entry=><option key={entry.day} value={entry.day}>{entry.day} · {new Date(entry.savedAt).toLocaleTimeString()}</option>)}</select></label>
-        <button type="button" onClick={archive.save}>Save edition</button>
+        <button type="button" onClick={archive.save}>{saved?'Save current edition':'Save edition'}</button>
         <HomeUtilityJump/>
-        <span className="home-edition-count">{edition.distinctCoverageCount} stories · {edition.candidateCount} reports{saved?' · archived':''}</span>
+        <span className="home-edition-count">{edition.distinctCoverageCount} stories · {edition.candidateCount} reports{saved?' · archived':''}{edition.partial?' · partial':''}</span>
       </div>
       <HomeReadingStatus loading={loading} processing={processing} at={at} warnings={warnings} processingWarning={processingWarning} delivery={delivery} showingPreview={showingPreview} olderSince={olderSince} extraWarning={archive.warning} label="edition"/>
       <div className="home-reading-grid">

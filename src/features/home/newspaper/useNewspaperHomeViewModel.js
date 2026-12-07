@@ -15,8 +15,10 @@ export function useNewspaperHomeViewModel() {
   const resource = useProviderResource('nw.home.newspaper.v1','home-newspaper',acquisitionKey);
   const reading=useMemo(()=>resolveReadingWindow(resource.rows,preferences,resource.now),[resource.rows,preferences,resource.now]);
   const result=useHomeProcessing({mode:'home-newspaper',rows:resource.rows,preferences:reading.preferences,now:resource.now,makeWorker,steps:newspaperCompositionSteps,initial:empty});
-  const archive=useEditionArchive(result.value,preferences.retentionDays,preferences.editionSchedule,resource.now,result.processing||resource.loading,resource.at);
   const preview=useMemo(()=>result.value.headlines.length?empty:composeNewspaper(firstReadingRows(resource.rows,reading.preferences,resource.now),reading.preferences,resource.now),[result.value.headlines.length,resource.rows,reading.preferences,resource.now]);
-  const showingPreview=!archive.selectedEdition&&!result.value.headlines.length&&preview.headlines.length>0;
-  return {...resource,edition:{...(archive.selectedEdition||(showingPreview?preview:result.value)),enableImages:preferences.enableImages},processing:result.processing,processingWarning:result.warning,archive,showingPreview,olderSince:archive.selectedEdition?null:reading.olderSince};
+  const previewActive=!result.value.headlines.length&&preview.headlines.length>0;
+  const liveEdition=useMemo(()=>({...((previewActive?preview:result.value)),enableImages:preferences.enableImages,partial:previewActive||result.processing||resource.loading}),[previewActive,preview,result.value,preferences.enableImages,result.processing,resource.loading]);
+  const archive=useEditionArchive(liveEdition,preferences.retentionDays,preferences.editionSchedule,resource.now,result.processing||resource.loading||previewActive,resource.at);
+  const showingPreview=!archive.selectedEdition&&previewActive;
+  return {...resource,edition:{...(archive.selectedEdition||liveEdition),enableImages:preferences.enableImages},processing:result.processing,processingWarning:result.warning,archive,showingPreview,olderSince:archive.selectedEdition?null:reading.olderSince};
 }
