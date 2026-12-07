@@ -1,5 +1,5 @@
 import React,{useRef,useState,useCallback,useSyncExternalStore} from 'react';
-import {captureMode,setCaptureMode,subscribeCaptureMode,flushReceipts,requestDiagnosticHistory} from '../../data/observability/runtime.js';
+import {captureMode,setCaptureMode,subscribeCaptureMode,flushReceipts} from '../../data/observability/runtime.js';
 import {MODULE_IDS} from '../../data/observability/policies.js';
 import {exportDiagnosticArchive,verifyDiagnosticArchive} from '../../data/observability/historyClient.js';
 import {moduleLabel,traceEvents,operationLabel,humanize} from '../../data/observability/consoleModel.js';

@@ -41,8 +41,8 @@ async function deferredProjection(){
  const unit=fn=>tasks.enqueue(fn,{signal:controller.signal,priority:'routine'});
  try{
    const job=await unit(()=>projectionCache.createJob(states));
-   while(!await unit(grant=>job.step(grant.maxOperations||12,grant.budgetMs||2))){/* yield for a renewed idle grant */}
-   const value=await unit(()=>job.result());
+   while(!await unit(grant=>{const at=measurements.time();const done=job.step(grant.maxOperations||12,grant.budgetMs||2);measurements.record('projection-slice',at);return done;})){/* yield for a renewed idle grant */}
+   const value=await unit(()=>{const at=measurements.time();const projected=job.result();measurements.record('projection-slice',at);return projected;});
    if(!controller.signal.aborted&&revision===projectionRevision){const at=measurements.time();emitProjection(value,at);}
    else if(!controller.signal.aborted)projectionDirty=true;
  }catch{/* cancelled or superseded; production is unaffected */}

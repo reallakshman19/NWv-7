@@ -82,3 +82,14 @@ it('settles live-only observations without falsely declaring durable persistence
 it('cancellation propagates to the worker and cleans up the pending request',async()=>{
  const w={postMessage:vi.fn(),terminate:vi.fn()};const d=createDispatch({createWorker:()=>w});const c=new AbortController();const p=d.requestHistory('search',{}, {signal:c.signal});c.abort();await expect(p).rejects.toThrow('HISTORY_CANCELLED');expect(w.postMessage.mock.calls.at(-1)[0]).toMatchObject({type:'history-cancel',requestId:'history-1'});d.close();
 });
+
+it('defers ordinary startup transfers on browser hosts but never requires a grant for critical delivery',()=>{
+ vi.useFakeTimers();try{
+  const worker={postMessage:vi.fn(),terminate:vi.fn()},createWorker=vi.fn(()=>worker);
+  const win={setTimeout,clearTimeout};
+  const d=createDispatch({createWorker,idleHost:{win}});
+  d.setWorkload({mode:'startup',cpuAvailable:false});d.submit({sequence:1,outcome:'success'});vi.advanceTimersByTime(10000);expect(createWorker).not.toHaveBeenCalled();
+  d.submit({sequence:2,outcome:'failed',usable:false});vi.advanceTimersByTime(1);expect(createWorker).toHaveBeenCalledTimes(1);expect(worker.postMessage.mock.calls.some(([msg])=>msg.type==='append'&&msg.events.length===2)).toBe(true);
+  d.close();
+ }finally{vi.useRealTimers();}
+});
