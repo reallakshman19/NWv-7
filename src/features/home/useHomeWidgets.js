@@ -32,8 +32,9 @@ export function useHomeWidgets(rows, refreshArticles) {
   const themeToggleProps={theme:settings?.theme||'dark',onToggleTheme:theme=>updateSettings({...settings,theme})};
   const refresh=useCallback(async()=>{
     // Digest may derive from the current provider publication; refresh independently.
-    const settled=await Promise.allSettled([refreshArticles(true),refreshWeather?.(true),refreshMarket?.()]);
-    await Promise.allSettled([refreshDigest()]);
+    const invoke=fn=>Promise.resolve().then(fn);
+    const settled=await Promise.allSettled([invoke(()=>refreshArticles(true)),invoke(()=>refreshWeather?.(true)),invoke(()=>refreshMarket?.())]);
+    await Promise.allSettled([invoke(()=>refreshDigest())]);
     return {ok:settled[0].status==='fulfilled'&&settled[0].value?.ok!==false};
   },[refreshArticles,refreshWeather,refreshMarket,refreshDigest]);
   return {breaking,digest,themeToggleProps,refresh,activeCity,travel};

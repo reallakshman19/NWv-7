@@ -11,14 +11,21 @@ const empty={headlines:[],leads:[],briefs:[],enableImages:true,candidateCount:0,
 export function useNewspaperHomeViewModel() {
   const { settings } = useSettings();
   const preferences=useMemo(()=>normalizeNewspaperHomeSettings(settings?.newspaper),[settings?.newspaper]);
+  const {enableImages,retentionDays,editionSchedule,...engineSettings}=preferences;
+  const engineKey=JSON.stringify(engineSettings);
+  const composition=useMemo(()=>JSON.parse(engineKey),[engineKey]);
   const acquisitionKey=JSON.stringify(normalizeAcquisition(preferences));
   const resource = useProviderResource('nw.home.newspaper.v1','home-newspaper',acquisitionKey);
-  const reading=useMemo(()=>resolveReadingWindow(resource.rows,preferences,resource.now),[resource.rows,preferences,resource.now]);
+  const reading=useMemo(()=>resolveReadingWindow(resource.rows,composition,resource.now),[resource.rows,composition,resource.now]);
   const result=useHomeProcessing({mode:'home-newspaper',rows:resource.rows,preferences:reading.preferences,now:resource.now,makeWorker,steps:newspaperCompositionSteps,initial:empty});
-  const preview=useMemo(()=>result.value.headlines.length?empty:composeNewspaper(firstReadingRows(resource.rows,reading.preferences,resource.now),reading.preferences,resource.now),[result.value.headlines.length,resource.rows,reading.preferences,resource.now]);
-  const previewActive=!result.value.headlines.length&&preview.headlines.length>0;
-  const liveEdition=useMemo(()=>({...((previewActive?preview:result.value)),enableImages:preferences.enableImages,partial:previewActive||result.processing||resource.loading}),[previewActive,preview,result.value,preferences.enableImages,result.processing,resource.loading]);
-  const archive=useEditionArchive(liveEdition,preferences.retentionDays,preferences.editionSchedule,resource.now,result.processing||resource.loading||previewActive,resource.at);
+  const policyChanged=result.committed?.preferences!==reading.preferences;
+  const permitted=useMemo(()=>new Set(resource.rows.map(row=>row.key)),[resource.rows]);
+  const previousAllowed=useMemo(()=>[...result.value.headlines,...result.value.leads,...result.value.briefs].every(row=>permitted.has(row.key)&&(row.relatedCoverage||[]).every(other=>permitted.has(other.key))),[result.value,permitted]);
+  const needsPreview=!result.value.headlines.length||!result.current&&(policyChanged||!previousAllowed);
+  const preview=useMemo(()=>needsPreview?composeNewspaper(firstReadingRows(resource.rows,reading.preferences,resource.now),reading.preferences,resource.now):empty,[needsPreview,resource.rows,reading.preferences,resource.now]);
+  const previewActive=needsPreview&&!result.current;
+  const liveEdition=useMemo(()=>({...((previewActive?preview:result.value)),enableImages,partial:!result.current||resource.loading}),[previewActive,preview,result.value,enableImages,result.current,resource.loading]);
+  const archive=useEditionArchive(liveEdition,retentionDays,editionSchedule,resource.now,!result.current||resource.loading,resource.at);
   const showingPreview=!archive.selectedEdition&&previewActive;
   return {...resource,edition:{...(archive.selectedEdition||liveEdition),enableImages:preferences.enableImages},processing:result.processing,processingWarning:result.warning,archive,showingPreview,olderSince:archive.selectedEdition?null:reading.olderSince};
 }

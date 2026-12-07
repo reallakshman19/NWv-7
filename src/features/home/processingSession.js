@@ -15,7 +15,7 @@ export function createProcessingSession(makeWorker,steps){
       const finish=(fn,value)=>{if(done)return;done=true;clear();fn(value);};
       const abort=()=>{controller.abort();if(!local&&worker){try{worker.postMessage({cancel:input.id});}catch{stopWorker();}}finish(reject,new DOMException('Processing cancelled','AbortError'));};
       const recover=()=>{if(done||local)return;local=true;clearTimeout(timer);stopWorker();deniedUntil=Date.now()+5*60000;
-        onFallback();const before=localCache.stats();
+        try{onFallback();}catch{/* advisory callback cannot interrupt processing */}const before=localCache.stats();
         try{runCooperatively(steps(input.rows,input.preferences,input.now,localCache),{signal:controller.signal}).then(value=>{const after=localCache.stats();finish(resolve,{value,stats:{hits:after.hits-before.hits,misses:after.misses-before.misses},fallback:true});},error=>finish(reject,error));}
         catch(error){finish(reject,error);}
       };

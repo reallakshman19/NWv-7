@@ -81,6 +81,7 @@ export function writeHomeState(key,value,{fallback=value,merge}={}){
     return kind;
   });
   queues.set(key,next);
-  void next.finally(()=>{if(queues.get(key)===next)queues.delete(key);});
+  const release=()=>{if(queues.get(key)===next)queues.delete(key);};
+  void next.then(release,release);
   return next;
 }

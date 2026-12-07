@@ -1,6 +1,6 @@
 import {expect,it,vi} from 'vitest';
 import {createComparisonCache} from './incrementalComparisons.js';
-import {drainSteps} from './cooperativeProcessing.js';
+import {drainSteps,runCooperatively} from './cooperativeProcessing.js';
 import {timelineEventSteps,buildTimelineEvents} from './timeline/timelineEngine.js';
 import {newspaperCompositionSteps,composeNewspaper} from './newspaper/newspaperEngine.js';
 import {createProcessingSession} from './processingSession.js';
@@ -35,4 +35,16 @@ it('keeps separate acquisition choices and morning/evening slots',()=>{
   expect(normalizeAcquisition({sections:[]}).sections).toEqual([]);
   expect(editionSlot(new Date(2026,11,7,9).getTime(),'twice-daily')).toContain('Morning');
   expect(editionSlot(new Date(2026,11,7,18).getTime(),'twice-daily')).toContain('Evening');
+});
+
+it('cancels queued iterator work and does not execute it after cancellation',async()=>{
+ const controller=new AbortController(),queued=[],step=vi.fn(()=>({done:false})),close=vi.fn();
+ const task=runCooperatively({next:step,return:close},{signal:controller.signal,schedule:fn=>queued.push(fn)});
+ controller.abort();await expect(task).rejects.toMatchObject({name:'AbortError'});
+ queued.forEach(fn=>fn());expect(step).not.toHaveBeenCalled();expect(close).toHaveBeenCalledTimes(1);
+});
+it('advisory callback failure cannot strand production worker-denial recovery',async()=>{
+ const session=createProcessingSession(()=>{throw Error('worker denied');},timelineEventSteps);
+ const result=await session.run({id:1,rows:[a,b],preferences:{},now},{onFallback:()=>{throw Error('diagnostic failure');}});
+ expect(result.value).toEqual(buildTimelineEvents([a,b],{},now));session.dispose();
 });

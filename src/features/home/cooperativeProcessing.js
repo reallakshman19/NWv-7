@@ -1,13 +1,14 @@
-// Run the same production iterator when a worker is unavailable. No alternate
-// ranking or clustering semantics; yield between bounded pieces of work.
-export function runCooperatively(iterator,{signal,budgetMs=6,schedule=fn=>setTimeout(fn,0),clock=()=>performance.now()}={}) {
+// Run the same production iterator when a worker is unavailable. Yield between bounded pieces.
+export function runCooperatively(iterator,{signal,budgetMs=6,schedule=fn=>setTimeout(fn,0),clock=()=>performance.now()}={}){
   return new Promise((resolve,reject)=>{
-    const abort=()=>reject(new DOMException('Processing cancelled','AbortError'));
+    let settled=false;
+    const finish=(fn,value)=>{if(settled)return;settled=true;signal?.removeEventListener('abort',abort);fn(value);};
+    const abort=()=>{if(settled)return;try{iterator.return?.();}catch{/* cleanup advisory */}finish(reject,new DOMException('Processing cancelled','AbortError'));};
     if(signal?.aborted){abort();return;}
     signal?.addEventListener('abort',abort,{once:true});
-    const finish=(fn,value)=>{signal?.removeEventListener('abort',abort);fn(value);};
     const slice=()=>{
-      if(signal?.aborted){finish(reject,new DOMException('Processing cancelled','AbortError'));return;}
+      if(settled)return;
+      if(signal?.aborted){abort();return;}
       try{
         const start=clock();let step,iterations=0;
         do{step=iterator.next();iterations++;if(step.done){finish(resolve,step.value);return;}}
@@ -15,7 +16,7 @@ export function runCooperatively(iterator,{signal,budgetMs=6,schedule=fn=>setTim
         schedule(slice);
       }catch(error){finish(reject,error);}
     };
-    schedule(slice);
+    try{schedule(slice);}catch(error){finish(reject,error);}
   });
 }
 export function drainSteps(iterator){let step;do{step=iterator.next();}while(!step.done);return step.value;}

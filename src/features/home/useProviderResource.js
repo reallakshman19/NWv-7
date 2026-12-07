@@ -10,7 +10,7 @@ export function useProviderResource(cacheKey,mode,acquisitionKey){
   const [data,setData]=useState(()=>readHomeMemory(cacheKey)||emptyArticleState());
   const dataRef=useRef(data),request=useRef(null),busy=useRef(false),pending=useRef(null);
   const [loading,setLoading]=useState(true),[now,setNow]=useState(Date.now),[warnings,setWarnings]=useState([]),[delivery,setDelivery]=useState(null);
-  const retryTimer=useRef(null),retryCount=useRef(0);
+  const retryTimer=useRef(null),retryCount=useRef(0),retryDue=useRef(false);
   const moduleId=mode==='home-timeline'?'homeTimeline':'homeNewspaper';
   const warn=useCallback(message=>setWarnings(old=>old.includes(message)?old:[...old,message]),[]);
   const persist=useCallback(()=>{
@@ -47,8 +47,9 @@ export function useProviderResource(cacheKey,mode,acquisitionKey){
         clearTimeout(pending.current);pending.current=null;
         void persist().then(kind=>{if(kind==='memory'&&active()&&dataRef.current.at)warn('Device cache unavailable; session reading remains available.');});
         busy.current=false;setLoading(false);
+        retryDue.current=!primaryReceived&&acquisition.sections.length>0&&warned;
         if(primaryReceived)retryCount.current=0;
-        else if(acquisition.sections.length&&warned&&document.visibilityState==='visible'){
+        else if(retryDue.current&&document.visibilityState==='visible'){
           const delay=Math.min(120000,10000*2**Math.min(retryCount.current++,4));
           retryTimer.current=setTimeout(()=>{retryTimer.current=null;if(document.visibilityState==='visible')void refresh(false);},delay);
         }
@@ -72,7 +73,7 @@ export function useProviderResource(cacheKey,mode,acquisitionKey){
     refresh(false);
     const online=()=>refresh(false);
     const clock=setInterval(()=>{if(document.visibilityState==='visible'){const stamp=Date.now();setNow(stamp);const next=mergeArticleState(dataRef.current,[],dataRef.current.at,stamp);if(next.rows.length!==dataRef.current.rows.length){dataRef.current=next;setData(next);void persist();}}},60000);
-    const resume=()=>{if(document.visibilityState==='visible'){setNow(Date.now());if(Date.now()-dataRef.current.at>=acquisition.refreshMinutes*60000)refresh(false);}};
+    const resume=()=>{if(document.visibilityState==='visible'){setNow(Date.now());if(retryDue.current||Date.now()-dataRef.current.at>=acquisition.refreshMinutes*60000)refresh(false);}};
     document.addEventListener('visibilitychange',resume);
     const timer=setInterval(()=>{if(document.visibilityState==='visible')refresh(false);},acquisition.refreshMinutes*60000);
     window.addEventListener('online',online);

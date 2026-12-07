@@ -26,7 +26,7 @@ export function useEditionArchive(liveEdition,days,schedule,now,processing,at){
     void writeHomeState(key,next,{merge:mergeEditionEntries}).then(kind=>setWarning([liveEdition.partial?'Saved the currently available edition while reports are still updating.':null,kind==='memory'?'Edition retained for this session; device storage unavailable.':null].filter(Boolean).join(' ')||null));
   };
   useEffect(()=>{
-    if(!hydrated||schedule==='manual'||processing||!at||!liveEdition.headlines.length)return;
+    if(!hydrated||schedule==='manual'||processing||liveEdition.partial||!at||!liveEdition.headlines.length)return;
     const slot=editionSlot(now,schedule);if(entries.some(entry=>entry.day===slot&&!entry.edition?.partial))return;
     const timer=setTimeout(()=>{
       const next=saveEdition(entries,liveEdition,days,now,schedule);setEntries(next);
