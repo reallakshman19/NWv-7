@@ -30,7 +30,7 @@ export function createHistoryRequests({database,runUnit=async fn=>fn(),yieldTask
        records.push(...page.records);cursor=page.next;result=page;
      }while(cursor&&records.length<max);
      const text=await unit(()=>encodeArchiveLines(records));
-     const {records:ignored,...rest}=result;return {...rest,text};
+     const {records:_ignored,...rest}=result;return {...rest,text};
     }
     case 'recovered-history':return await unit(async()=>recoveredHistory(await database(),args));
     case 'verify-start':return await unit(async()=>{await cancel();if(args.restore){const db=await database();recoveryId=await startRecovery(db);const id=recoveryId;verifier=createArchiveVerifier({onSegment:(segment,integrity)=>stageRecoveredSegment(db,id,segment,integrity)});}else verifier=createArchiveVerifier();return {started:true};});

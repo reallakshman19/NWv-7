@@ -90,7 +90,7 @@ function getDispatch(){
 export function submitReceipt(event) {
   try{if(captureMode(event.moduleId)==='off'){
     if(['audit-detail','audit-detail-limit'].includes(event.operation))return;
-    const {detail:ignored,...live}=event;getDispatch()?.submit({...live,liveOnly:true});
+    const {detail:_ignored,...live}=event;getDispatch()?.submit({...live,liveOnly:true});
   }else getDispatch()?.submit(event);}catch{/* telemetry is disposable */}
 }
 export const getDispatchStatus=()=>dispatch?.status()||lastStatus||{queued:0,inFlight:0,dropped:0,workerAvailable:false,failures:0};

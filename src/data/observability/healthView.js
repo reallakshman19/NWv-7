@@ -7,7 +7,7 @@ export function routeHealthId(pathname){
  return root||'main';
 }
 export function conditionLabel(code){return code?condition(code).name.toLowerCase().replaceAll('_',' '):'No observation';}
-export function selectHealthView(projection,page,capture='summary',selection=null,roster={}){
+export function selectHealthView(projection,page,_capture='summary',selection=null,roster={}){
  // Capture OFF disables history collection, never the operational projection.
  const p=scopedPageHealth(projection,page,selection,roster);
  if(!p)return {severity:'unknown',condition:'FEED-14',activity:false,count:0};
