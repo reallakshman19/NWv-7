@@ -39,18 +39,46 @@ function serializeInsightResult(data) {
     storiesById: data.storiesById instanceof Map
       ? Object.fromEntries(data.storiesById)
       : (data.storiesById || {}),
+    excludedEvidence: data.excludedEvidence instanceof Map
+      ? [...data.excludedEvidence] : data.excludedEvidence,
+    eligibleStoryIds: data.eligibleStoryIds instanceof Set
+      ? [...data.eligibleStoryIds] : data.eligibleStoryIds,
+    hiddenIds: data.hiddenIds instanceof Set
+      ? [...data.hiddenIds] : data.hiddenIds,
   };
+}
+
+// JSON cannot represent Maps or Sets. Restore evidence before repairing links.
+// Legacy caches remain usable, but absent evidence must not be called complete.
+function restoreInsightCollections(data) {
+  const normalized = { ...data, storiesById: normalizeStoriesById(data.storiesById) };
+  let incomplete = Boolean(data.cacheEvidenceIncomplete);
+  const excluded = data.excludedEvidence;
+  if (excluded instanceof Map) normalized.excludedEvidence = excluded;
+  else if (Array.isArray(excluded) && excluded.every(entry =>
+    Array.isArray(entry) && entry.length === 2 && typeof entry[0] === 'string')) {
+    normalized.excludedEvidence = new Map(excluded);
+  } else {
+    delete normalized.excludedEvidence;
+    incomplete = true;
+  }
+  for (const key of ['eligibleStoryIds', 'hiddenIds']) {
+    const value = data[key];
+    if (value instanceof Set) normalized[key] = value;
+    else if (Array.isArray(value) && value.every(id => typeof id === 'string')) normalized[key] = new Set(value);
+    else {
+      delete normalized[key];
+      incomplete = true;
+    }
+  }
+  if (incomplete) normalized.cacheEvidenceIncomplete = true;
+  return normalized;
 }
 
 function normalizeInsightResult(data) {
   if (!data || typeof data !== 'object') return null;
 
-  const normalized = {
-    ...data,
-    storiesById: normalizeStoriesById(data.storiesById),
-  };
-
-  return repairInsightResult(normalized);
+  return repairInsightResult(restoreInsightCollections(data));
 }
 
 function safeGetLocalStorage() {
@@ -286,6 +314,8 @@ function makeInsightBoundaryEnvelope({ envelope, result, source, emptyReason }) 
             ],
         warnings: [
           ...existingWarnings,
+          ...(result?.cacheEvidenceIncomplete && !existingWarnings.includes('insight_cached_membership_evidence_unavailable')
+            ? ['insight_cached_membership_evidence_unavailable'] : []),
           ...(degraded && !existingWarnings.includes('insight_runtime_quality_degraded')
             ? ['insight_runtime_quality_degraded']
             : []),
@@ -325,7 +355,10 @@ function makeInsightBoundaryEnvelope({ envelope, result, source, emptyReason }) 
     validation: {
       passed: Boolean(renderable && qualityAccepted),
       errors: renderable ? [] : [emptyReason || 'No renderable Insight clusters'],
-      warnings: degraded ? ['insight_runtime_quality_degraded'] : [],
+      warnings: [
+        ...(degraded ? ['insight_runtime_quality_degraded'] : []),
+        ...(result?.cacheEvidenceIncomplete ? ['insight_cached_membership_evidence_unavailable'] : []),
+      ],
     },
     diagnostics: [
       {
@@ -720,6 +753,7 @@ export const __insightViewModelInternalsForTest = {
   getInsightCacheMaxAgeMs,
   normalizeStoriesById,
   serializeInsightResult,
+  restoreInsightCollections,
   normalizeInsightResult,
   readInsightCache,
   writeInsightCache,
