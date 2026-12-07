@@ -25,5 +25,6 @@ export function normalizeNewspaperHomeSettings(value) {
     diversity: decimal(value?.diversity, 0, 1, 0.35),
     rankingWeight: decimal(value?.rankingWeight, 0, 1, 0.7),
     similarity: decimal(value?.similarity, 0.7, 1, 0.9),
+    retentionDays: integer(value?.retentionDays,1,30,7),
   };
 }

@@ -11,6 +11,7 @@ export function useProviderResource(cacheKey) {
   const dataRef = useRef(data);
   const request = useRef(null);
   const busy=useRef(false);
+  const pendingWrite=useRef(null);
   const [loading, setLoading] = useState(false);
   const [now,setNow]=useState(Date.now);
   const [warnings, setWarnings] = useState([]);
@@ -30,10 +31,15 @@ export function useProviderResource(cacheKey) {
         const next = { rows: mergeProviderRows(dataRef.current.rows, rows).filter(row => Date.now() - (row.publishedAt || row.observedAt || Date.now()) < 168 * 3600000).sort((a,b) => (b.publishedAt || 0) - (a.publishedAt || 0) || a.key.localeCompare(b.key)).slice(0,3000), at: Date.now() };
         dataRef.current = next;
         setData(next);
+        if(pendingWrite.current===null)pendingWrite.current=setTimeout(()=>{
+          pendingWrite.current=null;
+          try{localStorage.setItem(cacheKey,JSON.stringify(dataRef.current));}catch{onWarning('Local cache unavailable; session reading remains available.');}
+        },400);
       } });
     } catch { onWarning('Refresh failed; retained articles remain available.'); }
     finally {
       if (active()) {
+        clearTimeout(pendingWrite.current);pendingWrite.current=null;
         try { localStorage.setItem(cacheKey, JSON.stringify(dataRef.current)); }
         catch { onWarning('Local cache unavailable; session reading remains available.'); }
         busy.current=false;
@@ -49,7 +55,7 @@ export function useProviderResource(cacheKey) {
     document.addEventListener('visibilitychange',resume);
     const timer = setInterval(() => { if (document.visibilityState === 'visible' && !request.current?.signal.aborted) refresh(false); }, 15 * 60000);
     window.addEventListener('online', online);
-    return () => { request.current?.abort(); busy.current=false; clearInterval(timer); clearInterval(clock); document.removeEventListener('visibilitychange',resume); window.removeEventListener('online', online); };
-  }, [refresh]);
+    return () => { request.current?.abort(); busy.current=false; if(pendingWrite.current!==null){clearTimeout(pendingWrite.current);pendingWrite.current=null;try{localStorage.setItem(cacheKey,JSON.stringify(dataRef.current));}catch{/* advisory */}} clearInterval(timer); clearInterval(clock); document.removeEventListener('visibilitychange',resume); window.removeEventListener('online', online); };
+  }, [refresh,cacheKey]);
   return { ...data, now, loading, warnings, refresh };
 }

@@ -21,7 +21,7 @@ function category(row) {
   const key=String(row.section||'').toLowerCase();
   return ({tn:'chennai',tamilnadu:'chennai',muscat:'local',oman:'local',social:'technology'})[key]||key;
 }
-export function composeNewspaper(rows, preferences, now = Date.now()) {
+export function* newspaperCompositionSteps(rows, preferences, now = Date.now()) {
   const settings=normalizeNewspaperHomeSettings(preferences);
   const candidates=rows.filter(row=>row.publishedAt==null||now-row.publishedAt<=settings.hours*3600000);
   const ranking=candidates.map(score).filter(Number.isFinite);
@@ -36,9 +36,9 @@ export function composeNewspaper(rows, preferences, now = Date.now()) {
   const groups=[],index=createCandidateIndex();
   for(const article of candidates.sort(order)) {
     let id=-1;
-    for(const candidate of index.find(article)) if(groups[candidate].every(row=>sameCoverage(row,article,settings))) {id=candidate;break;}
+    for(const candidate of index.find(article)) { yield; if(groups[candidate].every(row=>sameCoverage(row,article,settings))) {id=candidate;break;} }
     if(id<0) {id=groups.length;groups.push([]);}
-    groups[id].push(article);index.add(article,id);
+    groups[id].push(article);index.add(article,id);yield;
   }
   const remaining=groups.map(group=>({...group[0],relatedCoverage:group.slice(1)}));
   const sectionCounts=new Map(),sourceCounts=new Map(),selected=[];
@@ -48,13 +48,21 @@ export function composeNewspaper(rows, preferences, now = Date.now()) {
   while(remaining.length&&selected.length<total) {
     let best=0;
     for(let i=1;i<remaining.length;i++) {
+      if(i%32===0)yield;
       const delta=adjusted(remaining[i])-adjusted(remaining[best]);
       if(delta>1e-9||(Math.abs(delta)<=1e-9&&order(remaining[i],remaining[best])<0)) best=i;
     }
     const [row]=remaining.splice(best,1);selected.push(row);
     if(category(row))sectionCounts.set(category(row),(sectionCounts.get(category(row))||0)+1);
     if(family(row))sourceCounts.set(family(row),(sourceCounts.get(family(row))||0)+1);
+    yield;
   }
   const leadEnd=settings.headlinesCount+settings.leadsCount;
   return {headlines:selected.slice(0,settings.headlinesCount),leads:selected.slice(settings.headlinesCount,leadEnd),briefs:selected.slice(leadEnd),enableImages:settings.enableImages, candidateCount:candidates.length, distinctCoverageCount:groups.length};
+}
+
+export function composeNewspaper(rows, preferences, now=Date.now()) {
+  const iterator=newspaperCompositionSteps(rows,preferences,now);
+  let step;do{step=iterator.next();}while(!step.done);
+  return step.value;
 }

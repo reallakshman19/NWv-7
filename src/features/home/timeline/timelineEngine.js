@@ -22,7 +22,7 @@ function related(a,b,settings) {
   const similarity=compareStorySimilarity(a,b,{newsIdentity:true,similarityThreshold:settings.similarity});
   return similarity.titleSimilarity>=settings.similarity;
 }
-export function buildTimelineEvents(rows, preferences, now=Date.now()) {
+export function* timelineEventSteps(rows, preferences, now=Date.now()) {
   const settings=normalizeTimelineSettings(preferences);
   // Group within the user-selected window; the event count, not related reports, limits the feed.
   const ordered=rows.filter(row=>row.publishedAt==null || row.publishedAt>=now-settings.hours*3600000).sort(chronological);
@@ -31,6 +31,7 @@ export function buildTimelineEvents(rows, preferences, now=Date.now()) {
     let id=-1;
     if(settings.groupEvents) {
       for(const candidate of index.find(article)) {
+        yield;
         const group=events[candidate];
         // Complete-link matching prevents unrelated events chaining through a generic headline.
         if(group.rows.every(row=>related(row,article,settings))) { id=candidate; break; }
@@ -39,13 +40,35 @@ export function buildTimelineEvents(rows, preferences, now=Date.now()) {
     if(id<0) { id=events.length; events.push({ rows:[] }); }
     events[id].rows.push(article);
     index.add(article,id);
+    yield;
   }
   return events.slice(0,settings.limit).map(({rows:members})=>{
     const newest=members[0], oldest=members.at(-1);
-    return { key:newest.key, newest, firstPublishedAt:oldest.publishedAt, latestPublishedAt:newest.publishedAt,
+    return { key:oldest.key, newest, firstPublishedAt:oldest.publishedAt, latestPublishedAt:newest.publishedAt,
       sources:[...new Set(members.map(x=>x.source).filter(Boolean))], reportCount:members.length,
       reports:members.slice(0,settings.historyDepth), hiddenReports:Math.max(0,members.length-settings.historyDepth),
       allReports:members };
+  });
+}
+export function buildTimelineEvents(rows,preferences,now=Date.now()) {
+  const iterator=timelineEventSteps(rows,preferences,now);
+  let step; do { step=iterator.next(); } while(!step.done);
+  return step.value;
+}
+// Preserve event keys across newer reports, expiry and reordered representatives.
+// Each previous identity may be inherited at most once after splits/merges.
+export function reconcileEventKeys(previous, next) {
+  const owners=new Map(), used=new Set(), claimed=new Set();
+  const previousKeys=new Set(previous.map(event=>event.key));
+  for(const event of previous)for(const report of event.allReports)owners.set(report.key,event.key);
+  return next.map(event=>{
+    const counts=new Map();
+    for(const report of event.allReports){const key=owners.get(report.key);if(key)counts.set(key,(counts.get(key)||0)+1);}
+    const inherited=[...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).find(([key])=>!claimed.has(key))?.[0];
+    let key=inherited||event.key;
+    if(inherited)claimed.add(inherited);
+    else if(previousKeys.has(key)||used.has(key)){const base=key;let i=1;do{key=base+'#'+i++;}while(previousKeys.has(key)||used.has(key));}
+    used.add(key);return {...event,key};
   });
 }
 export function timelineBuckets(events, grouping) {

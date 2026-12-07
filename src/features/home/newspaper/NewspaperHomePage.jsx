@@ -17,7 +17,7 @@ function Story({ article, images }) {
   return <article>{images && image && !failed && <img src={image} alt="" loading="lazy" onError={() => setFailed(true)} />}<h2><ArticleLink article={article}/></h2><ArticleMeta article={article}/>{article.relatedCoverage?.length>0 && <details className="home-paper-coverage"><summary>{article.relatedCoverage.length} related reports</summary><ul>{article.relatedCoverage.map(row=><li key={row.key}><ArticleLink article={row}/><ArticleMeta article={row}/></li>)}</ul></details>}</article>;
 }
 export default function NewspaperHomePage() {
-  const { edition, loading, warnings, refresh, at, rows } = useNewspaperHomeViewModel();
+  const { edition, loading, warnings, refresh, at, rows, processing, processingWarning, archive } = useNewspaperHomeViewModel();
   const widgets=useHomeWidgets(rows,refresh);
   const {themeToggleProps}=widgets;
   const marketTickerProps=null; // Existing widget owns its MarketContext lifecycle.
@@ -32,10 +32,14 @@ export default function NewspaperHomePage() {
       <HomeCityNews rows={rows} city={widgets.activeCity}/>
       <DailyDigestSection {...widgets.digest} onRefresh={widgets.digest.refresh}/>
       <div role="status">{loading ? 'Updating edition…' : at ? 'Last received ' + new Date(at).toLocaleTimeString() : 'No articles received yet.'}</div>
+      {processing && <p role="status">Composing current edition…</p>}
+      {processingWarning && <p role="status">{processingWarning}</p>}
+      <div className="home-paper-edition-controls"><label>Edition <select value={archive.selected} onChange={e=>archive.setSelected(e.target.value)}><option value="live">Current edition</option>{archive.entries.map(entry=><option key={entry.day} value={entry.day}>{entry.day} · saved {new Date(entry.savedAt).toLocaleTimeString()}</option>)}</select></label> <button type="button" onClick={archive.save}>Save current edition</button></div>
+      {archive.warning&&<p role="status">{archive.warning}</p>}
       {warnings.map(message => <p key={message} role="status">{message}</p>)}
       <p className="home-paper-edition-meta">{edition.distinctCoverageCount} distinct stories from {edition.candidateCount} available reports</p>
       {[[ 'Headlines', edition.headlines, 'headlines'], ['Supporting stories', edition.leads, 'leads'], ['Briefs', edition.briefs, 'briefs']].map(([title, rows, zone]) => rows.length ? <section key={zone}><h2>{title}</h2><div className={'home-paper-' + zone}>{rows.map(article => <Story key={article.key} article={article} images={zone !== 'briefs' && edition.enableImages}/>)}</div></section> : null)}
-      {!edition.headlines.length && !loading && <p>No articles available for the edition. Refresh to retry.</p>}
+      {!edition.headlines.length && !loading && !processing && <p>No articles available for the edition. Refresh to retry.</p>}
     </main>
   </div>;
 }

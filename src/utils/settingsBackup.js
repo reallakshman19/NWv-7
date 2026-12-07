@@ -61,6 +61,7 @@ const rules = [
   ['timeline.historyDepth', between(1,50)],
   ['timeline.similarity', between(.7,1,true)],
   ['newspaper.hours', between(1,168)],
+  ['newspaper.retentionDays', between(1,30)],
   ['newspaper.diversity', between(0,1,true)],
   ['newspaper.rankingWeight', between(0,1,true)],
   ['newspaper.similarity', between(.7,1,true)],
