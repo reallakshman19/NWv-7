@@ -183,7 +183,7 @@ def inspect_image_response(status, mime, prefix):
     mime = mime.split(';', 1)[0].strip().lower()
     if status in (404, 410): return 'missing'
     if status in (401, 403): return 'restricted'
-    if status not in (200, 206): return 'unconfirmed'
+    if status != 200: return 'unconfirmed'
     if mime in ('text/html', 'application/json', 'application/xml', 'text/xml') or prefix.lstrip().lower().startswith((b'<!doctype html', b'<html', b'<?xml', b'{')):
         return 'non_image'
     signature = image_signature(prefix)
@@ -196,10 +196,10 @@ def inspect_image(url, now_ms):
     if not probe_allowed(url): return None
     try:
         with requests.get(url, stream=True, allow_redirects=False, timeout=(2, 3),
-                          headers={'User-Agent':'Mozilla/5.0', 'Accept':'image/avif,image/webp,image/png,image/jpeg,image/gif,*/*;q=0.5', 'Range':'bytes=0-511'}) as res:
-            prefix = next(res.iter_content(512), b'') if res.status_code in (200, 206) else b''
+                          headers={'User-Agent':'Mozilla/5.0', 'Accept':'image/avif,image/webp,image/png,image/jpeg,image/gif,*/*;q=0.5'}) as res:
+            prefix = next(res.iter_content(512), b'') if res.status_code == 200 else b''
             state = inspect_image_response(res.status_code, res.headers.get('Content-Type',''), prefix)
-            return {'state':state, 'checkedAt':now_ms, 'httpStatus':res.status_code}
+            return {'state':state, 'checkedAt':now_ms, 'httpStatus':res.status_code, 'method':'stream-get-v2'}
     except requests.RequestException:
         return {'state':'unconfirmed', 'checkedAt':now_ms}
 
@@ -214,8 +214,8 @@ def resolve_section_media(sections, previous=None, budget=96, now_ms=None):
                 url, checked, state = item.get('url'), item.get('checkedAt'), item.get('state')
                 if not isinstance(checked, (int,float)) or not isinstance(url,str) or state not in ('image_response','non_image','missing','restricted','unconfirmed'): continue
                 ttl = PROBE_TTL_MS if state == 'image_response' else FAILED_TTL_MS
-                if 0 <= now_ms-checked < ttl and probe_allowed(url):
-                    evidence[url] = {k:v for k,v in item.items() if k in ('state','checkedAt','httpStatus')}
+                if 0 <= now_ms-checked < ttl and probe_allowed(url) and item.get('method') == 'stream-get-v2':
+                    evidence[url] = {k:v for k,v in item.items() if k in ('state','checkedAt','httpStatus','method')}
     pools = list(sections.values())
     rows = [pool[i] for i in range(max(map(len,pools), default=0)) for pool in pools if i < len(pool)]
     def urls(row):
