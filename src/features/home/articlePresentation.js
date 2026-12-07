@@ -21,11 +21,11 @@ export function mediaResponseRank(row,url,now=Date.now()){
   if(!Number.isFinite(observed.checkedAt)||observed.checkedAt>now||now-observed.checkedAt>=ttl)return 1;
   return observed.state==='image_response'?0:['non_image','missing','restricted'].includes(observed.state)?2:1;
 }
-export function articleImageCandidates(row){
+export function articleImageCandidates(row,now=Date.now()){
   const alternatives=Array.isArray(row?.imageAlternatives)?row.imageAlternatives:[];
   const supplied=[...new Set([row?.imageUrl,row?.image,row?.thumbnail?.url,row?.thumbnail,...alternatives].map(safeImageUrl).filter(Boolean))];
   const candidates=[...new Set([...supplied,...supplied.map(uncroppedPublisherImage).filter(Boolean)])];
-  const now=Date.now(),rank=url=>mediaResponseRank(row,url,now);
+  const rank=url=>mediaResponseRank(row,url,now);
   return candidates.sort((a,b)=>rank(a)-rank(b)).slice(0,3);
 }
 export function publisherExcerpt(row,maxLength=1000){

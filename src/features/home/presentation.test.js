@@ -86,3 +86,18 @@ it('prefers attributed related coverage over a recently rejected primary image a
  main.imageObservations[0].checkedAt=Date.now()-1800001;
  expect(storyPhotoCandidates(main,[other])[0].related).toBe(false);
 });
+
+it('defers observed restricted URLs without erasing them and continues with unknown renditions',()=>{
+ const time=1700000000000;
+ const row={...a,imageAlternatives:['https://example.com/alternate.jpg'],imageObservations:[{url:a.imageUrl,state:'restricted',checkedAt:time-1000}]};
+ expect(storyPhotoCandidates(row,[],time).map(x=>x.url)).toEqual(row.imageAlternatives);
+ expect(articleImageCandidates(row,time)).toContain(a.imageUrl);
+ expect(storyPhotoCandidates({...row,imageAlternatives:[]},[],time)).toEqual([]);
+ expect(storyPhotoCandidates(row,[],time+1800000).map(x=>x.url)).toEqual([a.imageUrl,...row.imageAlternatives]);
+});
+it('does not spend a related-photo attempt on a restricted URL when an alternate is available',()=>{
+ const time=1700000000000;
+ const main={...a,eventId:'e',imageUrl:null};
+ const other={...a,key:'related',source:'Publisher B',link:'https://example.com/related',eventId:'e',imageAlternatives:['https://example.com/alternate.jpg'],imageObservations:[{url:a.imageUrl,state:'restricted',checkedAt:time-1000}]};
+ expect(storyPhotoCandidates(main,[other],time)).toEqual([{url:other.imageAlternatives[0],source:other.source,link:other.link,related:true}]);
+});

@@ -8,7 +8,7 @@ function PhotoAttempt({candidates,variant,eager}){
   const candidate=candidates[attempt];
   if(!candidate)return null;
   const {url:src,source,link,related}=candidate;
-  const failed=()=>{rememberImageFailure(src);setLoaded(false);setAttempt(i=>i+1);};
+  const failed=()=>{rememberImageFailure(src);setLoaded(false);setAttempt(i=>{let next=i+1;while(next<candidates.length&&!isStoryImageAvailable(candidates[next].url))next++;return next;});};
   return <figure className={'home-story-photo home-story-photo--'+variant+(loaded?' home-story-photo--loaded':'')} data-story-photo data-photo-state={loaded?'decoded':'loading'} data-photo-origin={related?'related':'article'}>
     <img key={src} src={src} alt={related?'Photograph from related coverage':''} width={variant==='timeline'?128:640} height={variant==='timeline'?96:360}
       loading={eager?'eager':'lazy'} fetchPriority={eager?'high':'auto'} decoding="async" referrerPolicy="strict-origin-when-cross-origin"

@@ -42,7 +42,7 @@ export function mergeProviderRows(previous, incoming) {
     const secondary=preferred===row?old:row;
     const primaryImages=articleImageCandidates(preferred),secondaryImages=articleImageCandidates(secondary);
     const mergedObservations=new Map();
-    for(const observation of [...(secondary?.imageObservations||[]),...(preferred?.imageObservations||[])]){
+    for(const observation of [...(Array.isArray(secondary?.imageObservations)?secondary.imageObservations:[]),...(Array.isArray(preferred?.imageObservations)?preferred.imageObservations:[])]){
       if(!observation||typeof observation.url!=='string')continue;
       if(!mergedObservations.has(observation.url)||(observation.checkedAt||0)>=(mergedObservations.get(observation.url).checkedAt||0))mergedObservations.set(observation.url,observation);
     }

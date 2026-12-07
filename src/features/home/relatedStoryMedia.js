@@ -12,23 +12,25 @@ export function confidentMediaRelation(article,other){
   const overlap=termOverlap(article,other);
   return left===right||overlap.shared>=5&&overlap.ratio>=.94;
 }
-export function storyPhotoCandidates(article,related=[]){
-  const candidates=[],seen=new Set(),now=Date.now();
+export function storyPhotoCandidates(article,related=[],now=Date.now()){
+  if(!article)return [];
+  const candidates=[],seen=new Set();
   const add=(row,isRelated,max)=>{
     const source=String(row.source||'').trim(),link=canonicalNewsUrl(row.link||row.url);
     if(isRelated&&(!source||!link))return;
-    for(const url of articleImageCandidates(row).slice(0,max)){
-      if(seen.has(url))continue;
-      seen.add(url);candidates.push({url,source,link,related:isRelated,rank:mediaResponseRank(row,url,now)});
+    let added=0;
+    for(const url of articleImageCandidates(row,now)){
+      if(seen.has(url)||mediaResponseRank(row,url,now)===2)continue;
+      seen.add(url);candidates.push({url,source,link,related:isRelated});
+      if(++added>=max)break;
     }
   };
   add(article,false,3);
-  for(const row of related){
+  for(const row of Array.isArray(related)?related:[]){
     if(confidentMediaRelation(article,row))add(row,true,1);
     if(candidates.length>=5)break;
   }
-  // Never try a recently rejected original before a usable related photo.
-  // Still retain rejected originals as last-resort URLs, since collector and
-  // browser HTTP outcomes can differ. No extra network request is introduced.
-  return candidates.sort((a,b)=>(a.rank===2)-(b.rank===2)).slice(0,5).map(({rank:_,...candidate})=>candidate);
+  // Negative observations are temporary delivery hints, not article rejection.
+  // All original URLs remain on the report and become eligible after expiry.
+  return candidates.slice(0,5);
 }
