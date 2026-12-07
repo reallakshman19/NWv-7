@@ -39,36 +39,57 @@ export function createGitHubHistory({fetcher=globalThis.fetch}={}){
    const epoch=++connectionEpoch;const meta=await call('',{repo,token,signal});
    if(signal?.aborted||epoch!==connectionEpoch)throw Error('GITHUB_DEFERRED');
    if(meta.private!==true||!meta.default_branch)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
-   connection={repo,token,branch:meta.default_branch};return status();
+   connection={repo,token,branch:meta.default_branch,repositoryId:Number.isSafeInteger(meta.id)?meta.id:null};return status();
  }
- function status(){return {connected:!!connection,repo:connection?.repo??null,branch:connection?.branch??null};}
+ function status(){return {connected:!!connection,repo:connection?.repo??null,branch:connection?.branch??null,repositoryId:connection?.repositoryId??null};}
  function disconnect(){connectionEpoch++;connection=null;return status();}
  function ensureTarget(target,signal){if(signal?.aborted||connection!==target)throw Error('GITHUB_DEFERRED');}
- async function verifyPrivate(signal,target=connection){ensureTarget(target,signal);const meta=await call('',{signal,repo:target?.repo,token:target?.token});ensureTarget(target,signal);if(meta.private!==true)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');}
- async function publish(events,signal,transitions=[],onCommitted=()=>{}){
+ async function verifyPrivate(signal,target=connection){ensureTarget(target,signal);const meta=await call('',{signal,repo:target?.repo,token:target?.token});ensureTarget(target,signal);if(meta.private!==true)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');if(target.repositoryId!==null&&meta.id!==target.repositoryId)throw Error('GITHUB_TARGET_CHANGED');}
+ // Each phase may be independently scheduled under a renewed idle grant.
+ // The default direct runner preserves existing non-worker callers/tests.
+ async function publish(events,signal,transitions=[],onCommitted=()=>{},options={}){
    const target=connection;if(!target)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
    const access={repo:target.repo,token:target.token};
-   if(!events.length||events.length>MAX_RECEIPTS)throw Error('GITHUB_BATCH_LIMIT');
-   const receipts=events.map(e=>normalizeReceipt(e,e));
-   if(receipts.some(e=>!Number.isFinite(e.observedAt)||!Number.isFinite(e.sequence)||e.eventId==='unknown'))throw Error('GITHUB_HISTORY_FORMAT');
-   // Canonical receipt sanitizer is applied again at the publication boundary.
-   const day=new Date(receipts[0].observedAt).toISOString().slice(0,10);
-   if(receipts.some(e=>new Date(e.observedAt).toISOString().slice(0,10)!==day))throw Error('GITHUB_BATCH_DATE_MISMATCH');
-   const payload={version:1,kind:'browser-observations',events:receipts,transitions:sanitizeTransitions(transitions,receipts)};
-   const bytes=utf8(JSON.stringify(payload));if(bytes.length>MAX_BYTES)throw Error('GITHUB_BATCH_LIMIT');
-   const hash=await sha256(bytes),path='/contents/observations/'+day.replaceAll('-','/')+'/'+hash+'.json',ref='?ref='+encodeURIComponent(target.branch);
-   await verifyPrivate(signal,target);
-   const existing=await call(path+ref,{...access,signal,raw:true,allowMissing:true});
-   ensureTarget(target,signal);
-   if(existing){if(await sha256(utf8(JSON.stringify(existing)))!==hash)throw Error('GITHUB_CONTENT_CONFLICT');}
-   else{
-     try{ensureTarget(target,signal);await call(path,{...access,signal,method:'PUT',body:{message:'diagnostics: publish observation batch '+hash.slice(0,12),content:base64(bytes),branch:target.branch}});}
-     catch(error){if(error.message!=='GITHUB_CONFLICT')throw error;ensureTarget(target,signal);const retry=await call(path+ref,{...access,signal,raw:true,allowMissing:true});if(!retry||await sha256(utf8(JSON.stringify(retry)))!==hash)throw error;}
+   const cpu=options.cpu||((fn)=>fn()),network=options.network||((fn)=>fn(signal));
+   const guard=()=>ensureTarget(target,signal);
+   const prepared=options.prepared||await cpu(()=>{
+     guard();
+     if(!events.length||events.length>MAX_RECEIPTS)throw Error('GITHUB_BATCH_LIMIT');
+     const receipts=events.map(e=>normalizeReceipt(e,e));
+     if(receipts.some(e=>!Number.isFinite(e.observedAt)||!Number.isFinite(e.sequence)||e.eventId==='unknown'))throw Error('GITHUB_HISTORY_FORMAT');
+     const day=new Date(receipts[0].observedAt).toISOString().slice(0,10);
+     if(receipts.some(e=>new Date(e.observedAt).toISOString().slice(0,10)!==day))throw Error('GITHUB_BATCH_DATE_MISMATCH');
+     const bytes=utf8(JSON.stringify({version:1,kind:'browser-observations',events:receipts,transitions:sanitizeTransitions(transitions,receipts)}));
+     if(bytes.length>MAX_BYTES)throw Error('GITHUB_BATCH_LIMIT');
+     return {day,bytes,eventIds:receipts.map(e=>e.eventId)};
+   });
+   guard();
+   const hash=prepared.hash||await cpu(()=>sha256(prepared.bytes));
+   prepared.hash=hash;
+   options.onPrepared?.(prepared);
+   const path='/contents/observations/'+prepared.day.replaceAll('-','/')+'/'+hash+'.json',ref='?ref='+encodeURIComponent(target.branch);
+   const committed={id:hash,day:prepared.day,count:prepared.eventIds.length,eventIds:prepared.eventIds};
+   const acknowledge=()=>{onCommitted(committed);return committed;};
+   const readExisting=()=>network(async s=>{guard();await verifyPrivate(s,target);return call(path+ref,{...access,signal:s,raw:true,allowMissing:true});});
+   const matches=existing=>cpu(async()=>!!existing&&await sha256(utf8(JSON.stringify(existing)))===hash);
+   const existing=await readExisting();guard();
+   if(existing){if(!await matches(existing))throw Error('GITHUB_CONTENT_CONFLICT');guard();return acknowledge();}
+   const encoded=prepared.encoded||await cpu(()=>base64(prepared.bytes));
+   prepared.encoded=encoded;options.onPrepared?.(prepared);
+   try{
+     return await network(async s=>{
+       guard();await verifyPrivate(s,target);ensureTarget(target,s);
+       options.onWriteAttempt?.(committed);
+       await call(path,{...access,signal:s,method:'PUT',body:{message:'diagnostics: publish observation batch '+hash.slice(0,12),content:encoded,branch:target.branch}});
+       // Confirmed remote success is a fact even if cancellation arrives now.
+       return acknowledge();
+     });
+   }catch(error){
+     if(error.message!=='GITHUB_CONFLICT')throw error;
+     guard();const retry=await readExisting();
+     if(!await matches(retry))throw error;
+     guard();return acknowledge();
    }
-   const committed={id:hash,day,count:receipts.length,eventIds:receipts.map(e=>e.eventId)};
-   // A confirmed commit is a fact even when the caller has just cancelled.
-   // Acknowledge it before the idle executor checks the abort signal.
-   onCommitted(committed);return committed;
  }
  async function list(day,signal){
    if(!dayPattern.test(day))throw Error('GITHUB_DATE_REQUIRED');

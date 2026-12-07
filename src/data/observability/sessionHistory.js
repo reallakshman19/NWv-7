@@ -6,8 +6,9 @@ import {aggregateDelta} from './historyAggregates.js';
 const estimate=e=>2048+8192*(e.detail?.rows?.length||0);
 const compare=(a,b)=>b.observedAt-a.observedAt||(a.eventId===b.eventId?0:a.eventId>b.eventId?-1:1);
 export function createSessionHistory({capacity=1500,maxEstimatedBytes=4*1024*1024,clock=Date.now}={}){
- const entries=new Map(),routine=new Map(),publishedIds=new Set();let dropped=0,uploaded=0,bytes=0;
- function remove(id){const entry=entries.get(id);if(!entry)return null;entries.delete(id);routine.delete(id);bytes-=entry.bytes;return entry;}
+ const entries=new Map(),routine=new Map(),publishedIds=new Set(),days=new Map();
+ const dayOf=e=>Math.floor(e.observedAt/86400000);let dropped=0,uploaded=0,bytes=0;
+ function remove(id){const entry=entries.get(id);if(!entry)return null;entries.delete(id);routine.delete(id);bytes-=entry.bytes;const day=dayOf(entry.event),group=days.get(day);group?.delete(id);if(group?.size===0)days.delete(day);return entry;}
  function append(event,transition=null){
    if(entries.has(event.eventId))return [];
    const size=estimate(event),urgent=!!transition||isUrgent(event),lost=[];
@@ -18,7 +19,15 @@ export function createSessionHistory({capacity=1500,maxEstimatedBytes=4*1024*102
      const candidate=first.done?entries.keys().next().value:first.value;
      const removed=remove(candidate);if(!removed)break;dropped++;lost.push(removed.event);
    }
-   const row={event,transition,bytes:size};entries.set(event.eventId,row);if(!urgent)routine.set(event.eventId,row);bytes+=size;return lost;
+   const row={event,transition,bytes:size};entries.set(event.eventId,row);const day=dayOf(event);if(!days.has(day))days.set(day,new Map());days.get(day).set(event.eventId,row);if(!urgent)routine.set(event.eventId,row);bytes+=size;return lost;
+ }
+ // Select only the first retained UTC-day group, without copying or scanning
+ // every retained observation or converting every timestamp to a date string.
+ function publicationBatch(limit=32){
+   const first=entries.values().next().value;if(!first)return null;
+   const group=days.get(dayOf(first.event)),events=[],transitions=[];
+   for(const row of group.values()){events.push(row.event);if(row.transition)transitions.push(row.transition);if(events.length>=Math.max(1,Math.min(100,limit)))break;}
+   return {events,transitions};
  }
  function snapshot(){return [...entries.values()].map(x=>x.event);}
  function transitions(events){return events.map(e=>entries.get(e.eventId)?.transition).filter(Boolean);}
@@ -51,9 +60,18 @@ export function createSessionHistory({capacity=1500,maxEstimatedBytes=4*1024*102
    return {step,result};
  }
  function search(raw){const job=createSearch(raw);while(!job.step()){/* synchronous test/utility cursor */}return job.result();}
- function aggregates({from=0,to=clock(),period='day',moduleId=null,limit=100}={}){
-   const rows=aggregateDelta(snapshot().filter(e=>e.observedAt>=from&&e.observedAt<=to)).filter(e=>e.period===period&&(!moduleId||e.moduleId===moduleId)).sort((a,b)=>b.bucketAt-a.bucketAt);
-   const max=Math.max(1,Math.min(500,Number(limit)||100));return {rows:rows.slice(0,max),truncated:rows.length>max||dropped>0||uploaded>0,coverage:'retained-session-observations-not-durable'};
+ function createAggregateJob({from=0,to=clock(),period='day',moduleId=null,limit=100}={}){
+   const source=[...entries.values()],buckets=new Map(),incomplete=dropped>0||uploaded>0;let cursor=0;
+   const keys=['count','failed','partial','unknown','success','empty','skipped','dropped','durationMs','timed'];
+   function step(max=64,shouldYield=()=>false){
+     const chunk=[],end=Math.min(source.length,cursor+Math.max(1,max));
+     while(cursor<end&&!shouldYield()){const e=source[cursor++].event;if(e.observedAt>=from&&e.observedAt<=to&&(!moduleId||e.moduleId===moduleId))chunk.push(e);}
+     for(const row of aggregateDelta(chunk)){if(row.period!==period)continue;const old=buckets.get(row.id);if(old){for(const k of keys)old[k]+=row[k];}else buckets.set(row.id,row);}
+     return cursor>=source.length;
+   }
+   function result(){const rows=[...buckets.values()].sort((a,b)=>b.bucketAt-a.bucketAt),max=Math.max(1,Math.min(500,Number(limit)||100));return {rows:rows.slice(0,max),truncated:rows.length>max||incomplete,coverage:'retained-session-observations-not-durable'};}
+   return {step,result};
  }
- return {append,snapshot,transitions,status,acknowledge,createSearch,search,aggregates};
+ function aggregates(args){const job=createAggregateJob(args);while(!job.step()){}return job.result();}
+ return {append,snapshot,transitions,status,acknowledge,createSearch,search,aggregates,createAggregateJob,publicationBatch};
 }

@@ -10,6 +10,7 @@ import {createHistoryRequests} from './historyRequests.js';
 import {createWorkerMeasurements} from './workerMeasurements.js';
 import {createWorkerRoster} from './workerRoster.js';
 import {createSessionHistory} from './sessionHistory.js';
+import {createPublicationCustody} from './publicationCustody.js';
 import {createGitHubHistory,readProducerHistory,filterPublishedEvents,pagePublishedFiles} from './githubHistory.js';
 const roster=createWorkerRoster(),measurements=createWorkerMeasurements(),states=new Map(),history=createSessionHistory(),github=createGitHubHistory();
 const send=data=>self.postMessage(data),clock=()=>Date.now();
@@ -18,10 +19,10 @@ const tasks=createIdleTaskEngine({request:g=>send({type:'idle-demand',...g}),wit
  withLock:fn=>globalThis.navigator?.locks?.request?navigator.locks.request('nw-diagnostics-deferred-unit',{ifAvailable:true},lock=>lock?fn():undefined):fn()});
 const database=()=>legacy||(legacy=openLegacyJournal().catch(error=>{legacy=null;throw error;}));
 const legacyHistory=createHistoryRequests({database,runUnit:(fn,options)=>tasks.enqueue(fn,options)});
-const requests=new Map(),projectionCache=createProjectionCache();let pendingBatch=null,publishing=false,lastStatusSignature='',targetCommand=0,uncertainTargetChanges=0;
-const targetKey=()=>{const s=github.status();return s.connected?JSON.stringify([s.repo,s.branch]):null;};
-const auto=createAutoPublication({publish:signal=>publishNext(signal,'routine'),canRun:()=>workload.mode==='idle'&&!workload.hidden&&workload.cpuAvailable!==false&&workload.networkAvailable!==false&&github.status().connected&&!requests.size,pending:()=>!!(pendingBatch||history.status().retained),onState:()=>status()});
-function status(){const storage=history.status(),remote={...github.status(),...auto.state(),connectionRevision:github.connectionRevision(),uncertainTargetChanges},signature=JSON.stringify([storage,remote]);if(signature===lastStatusSignature)return;lastStatusSignature=signature;send({type:'storage-status',storage,github:remote});}
+const requests=new Map(),projectionCache=createProjectionCache();const custody=createPublicationCustody();let publishing=false,lastStatusSignature='',targetCommand=0;
+const targetKey=()=>{const s=github.status();return s.connected?JSON.stringify([s.repo.toLowerCase(),s.repositoryId,s.branch]):null;};
+const auto=createAutoPublication({publish:signal=>publishNext(signal,'routine'),canRun:()=>workload.mode==='idle'&&!workload.hidden&&workload.cpuAvailable!==false&&workload.networkAvailable!==false&&github.status().connected&&!requests.size,pending:()=>!!(custody.get(targetKey())||history.status().retained),onState:()=>status()});
+function status(){const storage=history.status(),remote={...github.status(),...auto.state(),connectionRevision:github.connectionRevision(),...custody.status(targetKey())},signature=JSON.stringify([storage,remote]);if(signature===lastStatusSignature)return;lastStatusSignature=signature;send({type:'storage-status',storage,github:remote});}
 function updateWorkload(next){workload=next||workload;if(workload.mode!=='idle'||workload.hidden||workload.cpuAvailable===false||workload.networkAvailable===false)networkController?.abort();tasks.update(workload);auto.workloadChanged();}
 function networkUnit(fn,signal,priority='interactive'){
  return tasks.enqueue(async grant=>{
@@ -80,31 +81,27 @@ async function publishNext(signal,priority='interactive'){
  if(!github.status().connected)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
  publishing=true;const target=targetKey(),revision=github.connectionRevision();
  const checkTarget=()=>{if(targetKey()!==target||github.connectionRevision()!==revision)throw Error('GITHUB_TARGET_CHANGED');};
- const unit=fn=>tasks.enqueue(fn,{priority,signal});
+ const unit=fn=>tasks.enqueue(()=>{checkTarget();return fn();},{priority,signal});
  try{
-   if(!pendingBatch)pendingBatch=await unit(()=>{
+   let batch=custody.get(target);
+   if(!batch)batch=await unit(()=>{const rows=history.publicationBatch(32);return rows?custody.put(target,{...rows,writeAttempted:false}):null;});
+   if(!batch)return {count:0,remaining:history.status().retained};
+   while(batch){
      checkTarget();
-     const rows=history.snapshot(),day=rows[0]&&new Date(rows[0].observedAt).toISOString().slice(0,10);
-     const events=rows.filter(e=>new Date(e.observedAt).toISOString().slice(0,10)===day).slice(0,100);
-     return events.length?{events,transitions:history.transitions(events),target}:null;
-   });
-   if(!pendingBatch)return {count:0,remaining:history.status().retained};
-   while(pendingBatch){
-     const batch=pendingBatch;
-     checkTarget();if(batch.target!==target)throw Error('GITHUB_TARGET_CHANGED');
      try{
-       const value=await networkUnit(s=>{checkTarget();return github.publish(batch.events,s,batch.transitions,committed=>{
-         history.acknowledge(committed.eventIds,committed.id);if(pendingBatch===batch)pendingBatch=null;status();
-       });},signal,priority);
+       const current=batch;
+       const value=await github.publish(current.events,signal,current.transitions,committed=>{
+         history.acknowledge(committed.eventIds,committed.id);custody.acknowledge(target,current);status();
+       },{cpu:unit,network:fn=>networkUnit(fn,signal,priority),prepared:current.prepared,
+          onPrepared:value=>{current.prepared=value;},onWriteAttempt:()=>{current.writeAttempted=true;status();}});
        return {...value,remaining:history.status().retained};
      }catch(error){
-       if(error.message!=='GITHUB_BATCH_LIMIT'||batch.events.length===1||pendingBatch!==batch)throw error;
+       if(error.message!=='GITHUB_BATCH_LIMIT'||batch.events.length===1||batch.writeAttempted)throw error;
        const events=batch.events.slice(0,Math.ceil(batch.events.length/2)),ids=new Set(events.map(e=>e.eventId));
-       pendingBatch={...batch,events,transitions:batch.transitions.filter(t=>ids.has(t.eventId))};
+       batch=custody.put(target,{events,transitions:batch.transitions.filter(t=>ids.has(t.eventId)),writeAttempted:false});
      }
    }
-   throw Error('GITHUB_DEFERRED');
- }finally{publishing=false;}
+ }finally{publishing=false;status();}
 }
 async function request(action,args,signal){
  const unit=fn=>tasks.enqueue(fn,{priority:'interactive',signal});
@@ -113,14 +110,14 @@ async function request(action,args,signal){
  case 'search':{
    const job=await unit(()=>history.createSearch(args));while(!await unit(grant=>job.step(Math.max(4,(grant.maxOperations||4)*4),grant.shouldYield))){/* each slice requires a fresh idle grant */}return unit(()=>job.result());
  }
- case 'aggregates':return unit(()=>history.aggregates(args));
- case 'storage-status':return {storage:history.status(),github:{...github.status(),...auto.state(),connectionRevision:github.connectionRevision(),uncertainTargetChanges}};
+ case 'aggregates':{const job=await unit(()=>history.createAggregateJob(args));while(!await unit(grant=>job.step(Math.max(4,(grant.maxOperations||4)*4),grant.shouldYield))){}return unit(()=>job.result());}
+ case 'storage-status':return {storage:history.status(),github:{...github.status(),...auto.state(),connectionRevision:github.connectionRevision(),...custody.status(targetKey())}};
  case 'github-connect':{
    const command=++targetCommand;auto.setEnabled(false);networkController?.abort();github.disconnect();status();
    const value=await networkUnit(s=>{if(command!==targetCommand)throw Error('GITHUB_TARGET_CHANGED');return github.connect(args,s);},signal);
    if(command!==targetCommand)throw Error('GITHUB_TARGET_CHANGED');
-   // Same target: retain exact bytes for retry. Different target: report uncertainty.
-   if(pendingBatch&&pendingBatch.target!==targetKey()){pendingBatch=null;uncertainTargetChanges++;}
+   // Other targets retain their own bounded volatile custody; never reuse their
+   // prepared bytes against this connection.
    status();return value;
  }
  case 'github-disconnect':{targetCommand++;auto.setEnabled(false);networkController?.abort();const value=github.disconnect();status();return value;}
