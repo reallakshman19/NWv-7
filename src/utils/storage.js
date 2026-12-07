@@ -1,4 +1,5 @@
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities.js';
+import { notifyFollowedTopicsChanged } from './settingsEvents.js';
 import {observeLocalOperation} from '../data/observability/localOperations.js';
 import { hasLegacyNewsIdAmbiguity, newsUrl } from '../services/newsStoryIdentity.js';
 import { normalizeHomeMode, normalizeHomeExecution, DEFAULT_TIMELINE_SETTINGS, normalizeTimelineSettings, normalizeNewspaperHomeSettings } from '../features/home/homeSettings.js';
@@ -388,6 +389,7 @@ export function addFollowedTopic(topic) {
         return makeStorageWriteFailure(STORAGE_KEYS.SETTINGS);
     }
 
+    notifyFollowedTopicsChanged();
     return { ok: true, topic: nextTopic };
 }
 
@@ -402,6 +404,7 @@ export function removeFollowedTopic(topicId) {
     if (!saveSettings(nextSettings)) {
         return makeStorageWriteFailure(STORAGE_KEYS.SETTINGS);
     }
+    notifyFollowedTopicsChanged();
     return { ok: true };
 }
 

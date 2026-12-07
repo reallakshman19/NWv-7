@@ -110,12 +110,13 @@ try{
       await page.locator('nav.bottom-nav a.bottom-nav__item[href="#'+route+'"]').and(page.locator('.active, [aria-current="page"]')).waitFor({state:'attached',timeout:90000});
       assert.equal(new URL(page.url()).hash,'#'+route);
       const shellMs=performance.now()-t;
+      const shellAt=await page.evaluate(()=>performance.now());
        let mountMs=null,readyMs=null,terminalMs=null,readiness=null,content=null;
-       if(route==='/newspaper'||route==='/insight'||route==='/more'){
-         const selector=route==='/newspaper'?'.mode-newspaper':route==='/insight'?'.modern-container':'.page-container .dashboard-grid';
+       if(route==='/newspaper'||route==='/insight'||route==='/more'||route==='/markets'){
+         const selector=route==='/newspaper'?'.mode-newspaper':route==='/insight'?'.modern-container':route==='/markets'?'#market-workspace':'.page-container .dashboard-grid';
          await page.locator(selector).first().waitFor({state:'visible',timeout:90000});
          mountMs=performance.now()-t;
-         if(route!=='/more'){
+         if(route==='/newspaper'||route==='/insight'){
            try{
              await page.waitForFunction(route=>{
                if(route==='/newspaper')return !!document.querySelector('.mode-newspaper .newspaper-content,.mode-newspaper .empty-state,.mode-newspaper .data-retry-section')&&!document.querySelector('.mode-newspaper .loading__spinner');
@@ -135,7 +136,7 @@ try{
        }
        const routeEnd=await page.evaluate(()=>performance.now()).catch(()=>null);
        const afterRoute=Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
-       nav.push({route,ms:shellMs,ok:true,mountMs,readyMs,terminalMs,readiness,content,routeStart,routeEnd,mainTaskSeconds:afterRoute.TaskDuration-beforeRoute.TaskDuration,scriptSeconds:afterRoute.ScriptDuration-beforeRoute.ScriptDuration,layoutSeconds:afterRoute.LayoutDuration-beforeRoute.LayoutDuration});
+       nav.push({route,ms:shellMs,ok:true,mountMs,readyMs,terminalMs,readiness,content,routeStart,shellAt,routeEnd,mainTaskSeconds:afterRoute.TaskDuration-beforeRoute.TaskDuration,scriptSeconds:afterRoute.ScriptDuration-beforeRoute.ScriptDuration,layoutSeconds:afterRoute.LayoutDuration-beforeRoute.LayoutDuration,recalcStyleSeconds:afterRoute.RecalcStyleDuration-beforeRoute.RecalcStyleDuration,unclassifiedTaskSeconds:afterRoute.TaskOtherDuration-beforeRoute.TaskOtherDuration});
        if(readiness==='not-ready-in-window')errors.push('Data readiness '+route+' not observed');
      }catch(error){
       const detail=await page.evaluate(()=>({hash:location.hash,nav:[...document.querySelectorAll('nav.bottom-nav a')].map(a=>({href:a.getAttribute('href'),active:a.classList.contains('active'),current:a.getAttribute('aria-current')})),body:document.body?.innerText?.slice(0,700)})).catch(()=>null);
@@ -161,7 +162,7 @@ try{
  }
  const summary=[];
  for(const {width} of viewports)for(const spec of runs){const samples=results.filter(x=>x.mode===spec.mode&&x.viewport.width===width);summary.push({width,mode:spec.mode,samples:samples.length,startupMedianMs:median(samples.map(x=>x.startupMs)),routeMedianMs:median(samples.flatMap(x=>x.nav.filter(n=>n.ok).map(n=>n.ms))),startupFailures:samples.filter(x=>x.startupFailure).length,navigationFailures:samples.flatMap(x=>x.nav.filter(n=>!n.ok)).length,unavailableTerminalCount:samples.flatMap(x=>x.nav.filter(n=>n.readiness==='terminal-unavailable')).length,emptyTerminalCount:samples.flatMap(x=>x.nav.filter(n=>n.readiness==='terminal-empty')).length,heapMedianBytes:median(samples.map(x=>x.heapBytes)),preGCHeapMedianBytes:median(samples.map(x=>x.preGCHeapBytes)),longTaskMedianMs:median(samples.map(x=>x.longTaskMs)),dataRequestsMedian:median(samples.map(x=>x.dataRequests)),externalAttemptsMedian:median(samples.map(x=>x.external)),browserErrors:samples.reduce((n,x)=>n+x.errors.length,0)});}
- await mkdir('artifacts/observability',{recursive:true});await writeFile('artifacts/observability/comparison.json',JSON.stringify({scope:'compiled builds with shared baseline public data/newsdata JSON fixtures, blocked external requests; shell timings plus targeted Insight/Newspaper/More mount and terminal-state timing; external/SW blocked; origin storage not journal-only; worker wall time and message counts, not CPU',results,summary},null,2));
+ await mkdir('artifacts/observability',{recursive:true});await writeFile('artifacts/observability/comparison.json',JSON.stringify({scope:'compiled builds with shared baseline public data/newsdata JSON fixtures, blocked external requests; shell timings plus visible Market/Insight/Newspaper/More mount and targeted Insight/Newspaper terminal-state timing; external/SW blocked; origin storage not journal-only; worker wall time and message counts, not CPU',results,summary},null,2));
  const expectedSamples=viewports.flatMap(viewport=>repetitions.flatMap(rep=>runs.map(({mode})=>({viewport,rep,mode}))));
  const assessment=assessComparison(results,expectedSamples);
  const {failures}=assessment;

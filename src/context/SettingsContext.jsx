@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { getSettings, saveSettings, fetchSettingsFromApi, acceptRemoteSettings } from '../utils/storage';
+import { FOLLOWED_TOPICS_CHANGED } from '../utils/settingsEvents.js';
 import { getRuntimeCapabilities } from "../runtime/runtimeCapabilities.js";
 import { STORAGE_WRITE_FAILURE_MESSAGE } from '../data/safeStorage.js';
 import {useHealthRoster} from '../components/observability/useHealthRoster.js';
@@ -90,7 +91,11 @@ export function SettingsProvider({ children }) {
         };
 
         window.addEventListener('storage', handleStorageChange);
-        return () => window.removeEventListener('storage', handleStorageChange);
+        window.addEventListener(FOLLOWED_TOPICS_CHANGED, reloadSettings);
+        return () => {
+            window.removeEventListener('storage', handleStorageChange);
+            window.removeEventListener(FOLLOWED_TOPICS_CHANGED, reloadSettings);
+        };
     }, [reloadSettings]);
 
     useEffect(() => {

@@ -2,7 +2,8 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SettingsProvider, useSettings } from './SettingsContext.jsx';
-import { getSettings, saveSettings } from '../utils/storage.js';
+import { addFollowedTopic, getSettings, removeFollowedTopic, saveSettings } from '../utils/storage.js';
+import { needsGlobalSections } from '../features/home/newsDemand.js';
 
 vi.mock('../runtime/runtimeCapabilities.js', () => ({
     getRuntimeCapabilities: () => ({ allowRemoteSettingsSync: false }),
@@ -70,4 +71,31 @@ it('changes home mode and mode-specific preferences without invalidating the glo
     act(() => result.current.updateSettings({ ...getSettings(), uiMode: 'newspaper', newspaper: { ...getSettings().newspaper, headlinesCount: 7 } }));
     expect(result.current.settings.newspaper.headlinesCount).toBe(7);
     expect(result.current.settingsVersion).toBe(version);
+});
+
+
+it('refreshes same-tab Sections demand immediately when the first or last topic changes', () => {
+    expect(saveSettings({ ...getSettings(), uiMode: 'timeline', homeExecution: 'on-demand', followedTopics: [] })).toBe(true);
+    const { result } = renderHook(() => useSettings(), { wrapper: SettingsProvider });
+    const before = result.current.settingsVersion;
+    const demandsSections = () => needsGlobalSections('/', result.current.settings);
+    expect(demandsSections()).toBe(false);
+    let added;
+    act(() => { added = addFollowedTopic({ query: 'Chennai water supply' }); });
+    expect(added.ok).toBe(true);
+    expect(demandsSections()).toBe(true);
+    expect(result.current.settingsVersion).toBe(before);
+    act(() => { expect(removeFollowedTopic(added.topic.id).ok).toBe(true); });
+    expect(demandsSections()).toBe(false);
+    expect(result.current.settingsVersion).toBe(before);
+});
+
+it('does not activate the background acquisition when adding a topic cannot be saved', () => {
+    expect(saveSettings({ ...getSettings(), uiMode: 'newspaper', homeExecution: 'on-demand', followedTopics: [] })).toBe(true);
+    const { result } = renderHook(() => useSettings(), { wrapper: SettingsProvider });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw Error('quota exceeded'); });
+    let added;
+    act(() => { added = addFollowedTopic({ query: 'Trichy weather' }); });
+    expect(added.ok).toBe(false);
+    expect(needsGlobalSections('/', result.current.settings)).toBe(false);
 });
