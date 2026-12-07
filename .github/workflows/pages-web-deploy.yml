@@ -15,57 +15,115 @@ on:
       - 'scripts/prepare_netlify_release.mjs'
       - 'scripts/public_release_identity.mjs'
       - 'scripts/*pages_release.mjs'
+      - 'scripts/pages_data_release.mjs'
       - 'scripts/test_netlify_release.mjs'
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - Breaking Refresh
+      - Buzz Rolling Retention
+      - Civic notices refresh
+      - Daily News Brief
+      - Insight Refresh
+      - Market Economy News Refresh
+      - Retail Offers Refresh
+      - Sections Snapshot Recovery
+      - Travel local news prefetch
+      - UpAhead Refresh
+      - Weather Refresh
+    branches: [main]
+    types: [completed]
+  schedule:
+    # Reconcile missed events, but don't rebuild an unchanged live snapshot.
+    - cron: '9,39 * * * *'
 
 permissions:
   contents: read
 
-# Keep one Pages deployment at a time. A PR build has its own group.
+# Main publication is serialized; overlapping refreshes converge on latest main.
 concurrency:
   group: pages-web-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.ref == 'refs/heads/main' &&
+        (github.event_name != 'workflow_run' ||
+          (github.event.workflow_run.conclusion == 'success' &&
+           github.event.workflow_run.head_repository.full_name == github.repository &&
+           github.event.workflow_run.head_branch == 'main' &&
+           contains(fromJSON('["schedule","workflow_dispatch"]'), github.event.workflow_run.event))))
     name: Build and inspect public Pages artifact
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: read
     env:
-      # GitHub Pages has no Netlify relay. Use the bundled snapshots;
-      # runtime static-host detection still enables the right capabilities.
+      # GitHub Pages has no Netlify relay. Use the bundled snapshots.
       VITE_SECTIONS_AUTHORITY: github
     outputs:
       entry: ${{ steps.release.outputs.entry }}
       sha256: ${{ steps.release.outputs.sha256 }}
+      input: ${{ steps.data.outputs.input }}
+      revision: ${{ steps.data.outputs.revision }}
+      publish: ${{ steps.data.outputs.publish }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          # workflow_run.head_sha predates the producer's data commit.
+          # Never execute a producer artifact or check out its branch.
+          ref: ${{ github.event_name == 'pull_request' && github.ref || 'main' }}
           persist-credentials: false
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+      - name: Check whether there is newer data to publish
+        id: data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          input=$(git rev-parse HEAD:public/data HEAD:public/newsdata | sha256sum | cut -d' ' -f1)
+          echo "input=$input" >> "$GITHUB_OUTPUT"
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run || "$GITHUB_EVENT_NAME" == schedule ]]; then
+            url=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.html_url' || true)
+            node scripts/pages_data_release.mjs needs "$url" "$input" | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.data.outputs.publish == 'true'
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '22'
           cache: npm
-      - run: npm ci
-      - run: npm run test:netlify-release && npm run test:pages-release
+      - if: steps.data.outputs.publish == 'true'
+        run: npm ci
+      - if: steps.data.outputs.publish == 'true'
+        run: npm run test:netlify-release && npm run test:pages-release
       - name: Build safe public assets
-        # Keep the source revision in Actions provenance only. This also
-        # protects Main builds before the runtime privacy cleanup is merged.
+        if: steps.data.outputs.publish == 'true'
+        # Keep the source revision in Actions provenance only.
         run: env -u GITHUB_SHA -u COMMIT_REF -u VITE_BUILD_SHA npm run build:netlify
-      - name: Capture entry fingerprint
+      - name: Capture entry fingerprint and data receipt
         id: release
-        run: node scripts/verify_pages_release.mjs artifact dist >> "$GITHUB_OUTPUT"
+        if: steps.data.outputs.publish == 'true'
+        env:
+          DATA_INPUT: ${{ steps.data.outputs.input }}
+        run: |
+          node scripts/verify_pages_release.mjs artifact dist >> "$GITHUB_OUTPUT"
+          node scripts/pages_data_release.mjs write dist "$DATA_INPUT"
       - name: Upload Pages artifact
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.data.outputs.publish == 'true'
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: dist
 
   deploy:
     name: Publish and verify Pages
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.build.outputs.publish == 'true'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -82,13 +140,17 @@ jobs:
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ needs.build.outputs.revision }}
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '22'
-      - name: Verify served entry bytes
+      - name: Verify served app and live data
         env:
           PAGES_URL: ${{ steps.deployment.outputs.page_url }}
           ENTRY_PATH: ${{ needs.build.outputs.entry }}
           ENTRY_SHA256: ${{ needs.build.outputs.sha256 }}
-        run: node scripts/verify_pages_release.mjs served "$PAGES_URL" "$ENTRY_PATH" "$ENTRY_SHA256"
+          DATA_INPUT: ${{ needs.build.outputs.input }}
+        run: |
+          node scripts/verify_pages_release.mjs served "$PAGES_URL" "$ENTRY_PATH" "$ENTRY_SHA256"
+          node scripts/pages_data_release.mjs verify "$PAGES_URL" "$DATA_INPUT"
