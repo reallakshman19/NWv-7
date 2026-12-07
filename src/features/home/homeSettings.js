@@ -11,6 +11,7 @@ function decimal(value, min, max, fallback) {
 export function normalizeAcquisition(value){
   return {sections:Array.isArray(value?.sections)?HOME_SECTIONS.filter(section=>value.sections.includes(section)):[...HOME_SECTIONS],
     refreshMinutes:integer(value?.refreshMinutes,1,180,15),
+    excludedPublishers:Array.isArray(value?.excludedPublishers)?[...new Set(value.excludedPublishers.filter(x=>typeof x==='string'&&/^[a-z0-9_]{1,100}$/.test(x)))].sort().slice(0,256):[],
     providerMode:['auto','published','live'].includes(value?.providerMode)?value.providerMode:'auto'};
 }
 export function normalizeTimelineSettings(value) {

@@ -1,28 +1,39 @@
 import {useEffect,useState} from 'react';
-import {readEditions,saveEdition,persistEditions,retainEditions,editionSlot} from './editionArchive.js';
-function storage(){try{return localStorage;}catch{return null;}}
+import {readEditions,saveEdition,retainEditions,editionSlot} from './editionArchive.js';
+import {readHomeState,readHomeMemory,writeHomeState} from '../homeStorage.js';
+const key='nw.home.newspaper.editions.v1';
+function mergeEntries(a,b,days,now){
+  const map=new Map();for(const entry of [...a,...b])if(entry?.day&&(!map.has(entry.day)||entry.savedAt>=map.get(entry.day).savedAt))map.set(entry.day,entry);
+  return retainEditions([...map.values()],days,now);
+}
 export function useEditionArchive(liveEdition,days,schedule,now,processing,at){
-  const [entries,setEntries]=useState(()=>readEditions(storage(),days));
-  const [selected,setSelected]=useState('live');
-  const [warning,setWarning]=useState(null);
+  const [entries,setEntries]=useState(()=>readHomeMemory(key)||[]);
+  const [selected,setSelected]=useState('live'),[warning,setWarning]=useState(null),[hydrated,setHydrated]=useState(false);
+  useEffect(()=>{
+    let active=true;
+    void readHomeState(key).then(raw=>{
+      if(!active)return;
+      const restored=readEditions({getItem:()=>JSON.stringify(raw)},30);
+      setEntries(old=>mergeEntries(restored,old,30,Date.now()));setHydrated(true);
+    });
+    return()=>{active=false;};
+  },[]);
   const retained=retainEditions(entries,days,now);
   const selectedEntry=retained.find(entry=>entry.day===selected);
   const save=()=>{
-    const next=saveEdition(retained,liveEdition,days,now,schedule);
+    if(!liveEdition.headlines.length&&!liveEdition.leads.length&&!liveEdition.briefs.length){setWarning('No current articles to save. Existing editions remain available.');return;}
+    const next=saveEdition(retained,liveEdition,days,Date.now(),schedule);
     setEntries(next);
-    setWarning(persistEditions(storage(),next)?null:'Edition retained for this session; device storage unavailable.');
+    void writeHomeState(key,next).then(kind=>setWarning(kind==='memory'?'Edition retained for this session; device storage unavailable.':null));
   };
   useEffect(()=>{
-    if(schedule==='manual'||processing||!at||!liveEdition.headlines.length)return;
-    const slot=editionSlot(now,schedule);
-    if(entries.some(entry=>entry.day===slot))return;
-    // Save the first available edition within the slot while the app is open.
+    if(!hydrated||schedule==='manual'||processing||!at||!liveEdition.headlines.length)return;
+    const slot=editionSlot(now,schedule);if(entries.some(entry=>entry.day===slot))return;
     const timer=setTimeout(()=>{
-      const next=saveEdition(entries,liveEdition,days,now,schedule);
-      setEntries(next);
-      setWarning(persistEditions(storage(),next)?null:'Edition retained for this session; device storage unavailable.');
+      const next=saveEdition(entries,liveEdition,days,now,schedule);setEntries(next);
+      void writeHomeState(key,next).then(kind=>setWarning(kind==='memory'?'Edition retained for this session; device storage unavailable.':null));
     },250);
     return()=>clearTimeout(timer);
-  },[entries,liveEdition,days,schedule,now,processing,at]);
+  },[hydrated,entries,liveEdition,days,schedule,now,processing,at]);
   return {entries:retained,selected:selectedEntry?.day||'live',selectedEdition:selectedEntry?.edition||null,setSelected,save,warning};
 }

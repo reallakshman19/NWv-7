@@ -2,6 +2,8 @@
 import { loadSectionsSnapshot } from '../../adapters/sectionsSnapshotLoader.js';
 import { getPreferredFetchMode, FETCH_MODES } from '../../utils/fetchMode.js';
 import { getRuntimeCapabilities } from '../../runtime/runtimeCapabilities.js';
+import {getStorySourceFamily} from '../../services/topStories/topStoriesSourceIdentity.js';
+import {expandNewsEvidenceRows} from '../../services/newsClusterEvidence.js';
 import { normalizeAcquisition } from './homeSettings.js';
 import { newsIdentityKey, newsUrl } from '../../services/newsStoryIdentity.js';
 
@@ -28,7 +30,10 @@ export function mergeProviderRows(previous, incoming) {
   const byKey = new Map(previous.map(row => [row.key, row]));
   for (const row of incoming) {
     const old = byKey.get(row.key);
-    if (!old || (row.publishedAt || 0) >= (old.publishedAt || 0)) byKey.set(row.key, { ...old, ...row, observedAt:old?.observedAt||row.observedAt });
+    if (!old || (row.publishedAt || 0) >= (old.publishedAt || 0)) {
+      const next={...old,...row,observedAt:old?.observedAt||row.observedAt};
+      if(!old||JSON.stringify(old)!==JSON.stringify(next))byKey.set(row.key,next);
+    }
   }
   return [...byKey.values()];
 }
@@ -36,11 +41,12 @@ export function homeSection(section){
   const key=String(section||'').toLowerCase();
   return ({tn:'chennai',tamilnadu:'chennai',muscat:'local',oman:'local',buzz:'technology'})[key]||key;
 }
-export function filterHomeSections(rows,sections){
-  return rows.filter(row=>sections.includes(homeSection(row.section)));
+export function filterHomeSections(rows,sections,excludedPublishers=[]){
+  const blocked=new Set(excludedPublishers);
+  return rows.filter(row=>sections.includes(homeSection(row.section))&&!blocked.has(getStorySourceFamily(row)));
 }
 export async function acquireProviderArticles({ signal, force, onRows, onWarning, preferences }) {
-  const {sections,providerMode}=normalizeAcquisition(preferences);
+  const {sections,providerMode,excludedPublishers}=normalizeAcquisition(preferences);
   if(!sections.length)return false;
   const runtime = getRuntimeCapabilities();
   const live = runtime.allowWideFeedFetch && (providerMode==='live'||(providerMode==='auto'&&getPreferredFetchMode() === FETCH_MODES.LIVE));
@@ -52,7 +58,7 @@ export async function acquireProviderArticles({ signal, force, onRows, onWarning
     for (const [section, rows] of Object.entries(result?.sections || {})) {
       if (section === 'frontPage' || section.toLowerCase() === 'topstories') continue;
       if(!sections.includes(homeSection(section)))continue;
-      const normalized = filterHomeSections(normalizeProviderRows(rows, section),sections);
+      const normalized = filterHomeSections(normalizeProviderRows(expandNewsEvidenceRows(Array.isArray(rows)?rows:[]), section),sections,excludedPublishers);
       count += normalized.length;
       if (normalized.length) onRows(normalized);
     }
@@ -68,7 +74,7 @@ export async function acquireProviderArticles({ signal, force, onRows, onWarning
       while (!signal.aborted && cursor < tasks.length) {
         const { section, url } = tasks[cursor++];
         try {
-          const rows = filterHomeSections(normalizeProviderRows(await fetchAndParseFeed(url, section, { signal }), section),sections);
+          const rows = filterHomeSections(normalizeProviderRows(await fetchAndParseFeed(url, section, { signal }), section),sections,excludedPublishers);
           if (!signal.aborted && rows.length) { delivered += rows.length; onRows(rows); }
         } catch { if (!signal.aborted) failed++; }
       }

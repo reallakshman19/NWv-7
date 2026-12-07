@@ -31,7 +31,7 @@ it('reuses a worker until session disposal',async()=>{
   session.dispose();expect(worker.terminate).toHaveBeenCalledTimes(1);
 });
 it('keeps separate acquisition choices and morning/evening slots',()=>{
-  expect(normalizeAcquisition({sections:['tn','world','world'],providerMode:'live',refreshMinutes:2})).toEqual({sections:['world'],providerMode:'live',refreshMinutes:2});
+  expect(normalizeAcquisition({sections:['tn','world','world'],providerMode:'live',refreshMinutes:2})).toEqual({sections:['world'],providerMode:'live',refreshMinutes:2,excludedPublishers:[]});
   expect(normalizeAcquisition({sections:[]}).sections).toEqual([]);
   expect(editionSlot(new Date(2026,11,7,9).getTime(),'twice-daily')).toContain('Morning');
   expect(editionSlot(new Date(2026,11,7,18).getTime(),'twice-daily')).toContain('Evening');

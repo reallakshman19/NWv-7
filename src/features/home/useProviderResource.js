@@ -1,70 +1,72 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { acquireProviderArticles, mergeProviderRows, normalizeProviderRows, filterHomeSections } from './providerArticles.js';
-
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {acquireProviderArticles} from './providerArticles.js';
 import {beginOperation} from '../../data/diagnosticsStore.js';
 import {normalizeAcquisition} from './homeSettings.js';
+import {readHomeState,readHomeMemory,writeHomeState} from './homeStorage.js';
+import {emptyArticleState,normalizeArticleState,mergeArticleState,visibleArticleState,fallbackArticleState} from './homeArticleStore.js';
 
-// Each invocation owns independent state and cancellation; shared only as a transport lifecycle utility.
-function readCache(key) {
-  try { const saved = JSON.parse(localStorage.getItem(key)); return Array.isArray(saved?.rows) ? { rows: normalizeProviderRows(saved.rows, 'unknown'), at: Number(saved.at) || 0 } : { rows: [], at: 0 }; }
-  catch { return { rows: [], at: 0 }; }
-}
-export function useProviderResource(cacheKey,mode,acquisitionKey) {
+export function useProviderResource(cacheKey,mode,acquisitionKey){
   const acquisition=useMemo(()=>normalizeAcquisition(JSON.parse(acquisitionKey)),[acquisitionKey]);
-  const [data, setData] = useState(() => readCache(cacheKey));
-  const dataRef = useRef(data);
-  const request = useRef(null);
-  const busy=useRef(false);
-  const pendingWrite=useRef(null);
-  const [loading, setLoading] = useState(false);
-  const [now,setNow]=useState(Date.now);
-  const [warnings, setWarnings] = useState([]);
-  const refresh = useCallback(async (force = true) => {
-    if(!force&&busy.current)return;
-    request.current?.abort();
-    busy.current=true;
-    const controller = new AbortController();
-    request.current = controller;
-    const active = () => request.current === controller && !controller.signal.aborted;
-    setLoading(true);
-    setWarnings([]);
-    const finish=beginOperation({moduleId:'sections',scopeId:mode,operation:'home-acquisition',stage:'acquisition'});
-    let received=0,warned=false;
-    const onWarning = message => { warned=true; if (active()) setWarnings(old => old.includes(message) ? old : [...old, message]); };
-    try {
-      await acquireProviderArticles({ signal: controller.signal, force, preferences:acquisition, onWarning, onRows: rows => {
-        if (!active()) return;
+  const [data,setData]=useState(()=>readHomeMemory(cacheKey)||emptyArticleState());
+  const dataRef=useRef(data),request=useRef(null),busy=useRef(false),pending=useRef(null);
+  const [loading,setLoading]=useState(false),[now,setNow]=useState(Date.now),[warnings,setWarnings]=useState([]);
+  const moduleId=mode==='home-timeline'?'homeTimeline':'homeNewspaper';
+  const warn=useCallback(message=>setWarnings(old=>old.includes(message)?old:[...old,message]),[]);
+  const persist=useCallback(()=>{
+    const state=dataRef.current;
+    if(!state.at)return Promise.resolve('memory');
+    return writeHomeState(cacheKey,state,{fallback:fallbackArticleState(state)});
+  },[cacheKey]);
+  const refresh=useCallback(async(force=true)=>{
+    if(!force&&busy.current)return {ok:true,joined:true};
+    request.current?.abort();busy.current=true;
+    const controller=new AbortController();request.current=controller;
+    const active=()=>request.current===controller&&!controller.signal.aborted;
+    const finish=beginOperation({moduleId,scopeId:mode,operation:'home-acquisition',stage:'acquisition'});
+    let received=0,warned=false,usable=false;
+    setLoading(true);setWarnings([]);
+    const onWarning=message=>{warned=true;if(active())warn(message);};
+    try{
+      usable=await acquireProviderArticles({signal:controller.signal,force,preferences:acquisition,onWarning,onRows:rows=>{
+        if(!active())return;
         received+=rows.length;
-        const next = { rows: mergeProviderRows(dataRef.current.rows, rows).filter(row => Date.now() - (row.publishedAt || row.observedAt || Date.now()) < 168 * 3600000).sort((a,b) => (b.publishedAt || 0) - (a.publishedAt || 0) || a.key.localeCompare(b.key)).slice(0,3000), at: Date.now() };
-        dataRef.current = next;
-        setData(next);
-        if(pendingWrite.current===null)pendingWrite.current=setTimeout(()=>{
-          pendingWrite.current=null;
-          try{localStorage.setItem(cacheKey,JSON.stringify(dataRef.current));}catch{onWarning('Local cache unavailable; session reading remains available.');}
-        },400);
-      } });
-    } catch { onWarning('Refresh failed; retained articles remain available.'); }
-    finally {
-      finish({outcome:!active()?'cancelled':received?(warned?'partial':'success'):warned?'failed':'empty',usable:received>0,coverage:received?(warned?'partial':'unknown'):'none',metrics:{outputCount:received}});
-      if (active()) {
-        clearTimeout(pendingWrite.current);pendingWrite.current=null;
-        try { localStorage.setItem(cacheKey, JSON.stringify(dataRef.current)); }
-        catch { onWarning('Local cache unavailable; session reading remains available.'); }
-        busy.current=false;
-        setLoading(false);
+        const next=mergeArticleState(dataRef.current,rows);dataRef.current=next;setData(next);
+        if(pending.current===null)pending.current=setTimeout(()=>{
+          pending.current=null;
+          void persist().then(kind=>{if(kind!=='indexeddb'&&active())onWarning(kind==='memory'?'Device cache unavailable; session reading remains available.':'Using reduced local article cache.');});
+        },500);
+      }});
+    }catch{onWarning('Refresh failed; retained articles remain available.');}
+    finally{
+      finish({outcome:!active()?'cancelled':received?(warned?'partial':'success'):warned?'failed':'empty',usable:received>0||dataRef.current.rows.length>0,delivery:received?'primary':'retained',metrics:{outputCount:received}});
+      if(active()){
+        clearTimeout(pending.current);pending.current=null;
+        void persist().then(kind=>{if(kind==='memory'&&active()&&dataRef.current.at)warn('Device cache unavailable; session reading remains available.');});
+        busy.current=false;setLoading(false);
       }
     }
-  }, [cacheKey,mode,acquisition]);
-  useEffect(() => {
+    return {ok:usable||dataRef.current.rows.length>0};
+  },[acquisition,mode,moduleId,persist,warn]);
+  useEffect(()=>{
+    let active=true;
+    void readHomeState(cacheKey).then(saved=>{
+      if(!active||!saved)return;
+      const cached=normalizeArticleState(saved);
+      const next=mergeArticleState(cached,dataRef.current.rows,dataRef.current.at);
+      dataRef.current=next;setData(next);
+    });
+    return()=>{active=false;};
+  },[cacheKey]);
+  useEffect(()=>{
     refresh(false);
-    const online = () => refresh(false);
+    const online=()=>refresh(false);
     const clock=setInterval(()=>{if(document.visibilityState==='visible')setNow(Date.now());},60000);
-    const resume=()=>{if(document.visibilityState==='visible')setNow(Date.now());};
+    const resume=()=>{if(document.visibilityState==='visible'){setNow(Date.now());if(Date.now()-dataRef.current.at>=acquisition.refreshMinutes*60000)refresh(false);}};
     document.addEventListener('visibilitychange',resume);
-    const timer = setInterval(() => { if (document.visibilityState === 'visible' && !request.current?.signal.aborted) refresh(false); }, acquisition.refreshMinutes * 60000);
-    window.addEventListener('online', online);
-    return () => { request.current?.abort(); busy.current=false; if(pendingWrite.current!==null){clearTimeout(pendingWrite.current);pendingWrite.current=null;try{localStorage.setItem(cacheKey,JSON.stringify(dataRef.current));}catch{/* advisory */}} clearInterval(timer); clearInterval(clock); document.removeEventListener('visibilitychange',resume); window.removeEventListener('online', online); };
-  }, [refresh,cacheKey,acquisition.refreshMinutes]);
-  const visibleRows=useMemo(()=>filterHomeSections(data.rows,acquisition.sections),[data.rows,acquisition.sections]);
-  return { ...data, rows:visibleRows, now, loading, warnings, refresh };
+    const timer=setInterval(()=>{if(document.visibilityState==='visible')refresh(false);},acquisition.refreshMinutes*60000);
+    window.addEventListener('online',online);
+    return()=>{request.current?.abort();busy.current=false;if(pending.current!==null){clearTimeout(pending.current);pending.current=null;void persist();}clearInterval(timer);clearInterval(clock);document.removeEventListener('visibilitychange',resume);window.removeEventListener('online',online);};
+  },[refresh,persist,acquisition.refreshMinutes]);
+  const rows=useMemo(()=>visibleArticleState(data,acquisition),[data,acquisition]);
+  return {...data,rows,now,loading,warnings,refresh};
 }

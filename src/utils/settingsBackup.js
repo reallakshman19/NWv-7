@@ -55,6 +55,7 @@ const rules = [
   ...group('market', MARKET_VISIBILITY_CONTROLS.map(control => control.key)),
   ...['timeline','newspaper'].flatMap(mode=>[
     [mode+'.sections',textList],
+    [mode+'.excludedPublishers',textList],
     [mode+'.refreshMinutes',between(1,180)],
     [mode+'.providerMode',oneOf('auto','published','live')]
   ]),
