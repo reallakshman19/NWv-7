@@ -116,6 +116,26 @@ function eventAction(s) {
   if (/\bofficial meeting\b/.test(t)) return 'official_meeting';
   return '';
 }
+// Prepared identity is used within a single, synchronous ranking pass.
+// Public helpers still read current fields on every call.
+export function prepareNewsIdentity(s){
+ const url=newsUrl(s),parsed=url?new URL(url):null;
+ return {url,origin:parsed?.origin||'',pathname:parsed?.pathname||'',search:parsed?.search||'',
+  action:eventAction(s),day:explicitDay(s),city:explicitCity(s),
+  id:text(s?.canonicalId||s?.canonical_id||s?.id||s?.hiddenKey).toLowerCase()};
+}
+export function comparePreparedNewsIdentity(a,b){
+ let conflict='';
+ if(a.url&&b.url&&a.url===b.url)return {same:true,conflict};
+ if(a.url&&b.url){
+  if(a.origin===b.origin&&a.pathname===b.pathname&&a.search!==b.search)conflict='semantic_query_conflict';
+  else if(a.origin===b.origin&&a.pathname!==b.pathname&&a.pathname.toLowerCase()===b.pathname.toLowerCase())conflict='path_case_conflict';
+ }
+ if(!conflict&&a.action&&b.action&&a.action!==b.action)conflict='event_action_conflict';
+ if(!conflict&&a.day&&b.day&&a.day!==b.day)conflict='event_date_conflict';
+ if(!conflict&&a.city&&b.city&&a.city!==b.city)conflict='event_city_conflict';
+ return {same:!conflict&&!a.url&&!b.url&&Boolean(a.id&&a.id===b.id),conflict};
+}
 export function newsIdentityConflict(a,b) {
   const ua=newsUrl(a),ub=newsUrl(b);
   if (ua && ub && ua === ub) return '';

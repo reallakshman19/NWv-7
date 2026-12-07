@@ -1,9 +1,11 @@
-import {describe,it,expect} from 'vitest';
+import {describe,it,expect,vi} from 'vitest';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {performance} from 'node:perf_hooks';
 import {normalizeRawStories} from '../../../adapters/insightFetcher.js';
-import {DEFAULT_CONFIG} from '../types';
+import {DEFAULT_CONFIG,SNAPSHOT_SLOTS} from '../types';
+import {runInsightPipeline} from '../pipeline/pipeline';
+import {invalidateSlot} from '../cache/cacheManager';
 import {removeHardDuplicates,createDuplicateDiagnostics} from './dedup';
 
 describe('deduplication against pinned Main on the retained real corpus',()=>{
@@ -32,3 +34,28 @@ describe('deduplication against pinned Main on the retained real corpus',()=>{
   console.log('REAL_INSIGHT_DEDUP_PARITY '+JSON.stringify(timings));
  },120000);
 });
+
+it.runIf(Boolean(process.env.NW_BASELINE_ROOT))('preserves full Insight pipeline and selected parent/child order on the frozen real corpus',async()=>{
+ const root=process.env.NW_BASELINE_ROOT!;
+ const baseline=await import(/* @vite-ignore */ path.resolve(root,'src/insight/src/pipeline/pipeline.ts'));
+ const baselineCache=await import(/* @vite-ignore */ path.resolve(root,'src/insight/src/cache/cacheManager.ts'));
+ const snapshot=JSON.parse(await readFile('benchmarks/corpora/insight_2026-06-23/snapshot.json','utf8'));
+ const now=Number(snapshot.fetchedAt),rows=await normalizeRawStories(snapshot.stories,'now',DEFAULT_CONFIG,now);
+ expect(rows.length).toBeGreaterThan(100);
+ const clock=vi.spyOn(Date,'now').mockReturnValue(now);
+ try{
+  for(const slot of SNAPSHOT_SLOTS){invalidateSlot(slot);baselineCache.invalidateSlot(slot);}
+  const run=async(engine:typeof runInsightPipeline)=>{
+   const input=structuredClone(rows),start=performance.now();
+   const result=await engine(async slot=>slot==='now'?input:[],DEFAULT_CONFIG);
+   return {result,ms:performance.now()-start};
+  };
+  const a=await run(baseline.runInsightPipeline),b=await run(runInsightPipeline);
+  expect(a.result.parents.length).toBeGreaterThan(0);
+  expect(b.result).toEqual(a.result);
+  console.log('REAL_INSIGHT_PIPELINE_PARITY '+JSON.stringify({input:rows.length,parents:b.result.parents.length,stories:b.result.storiesById.size,baselineMs:a.ms,candidateMs:b.ms}));
+ }finally{
+  clock.mockRestore();
+  for(const slot of SNAPSHOT_SLOTS){invalidateSlot(slot);baselineCache.invalidateSlot(slot);}
+ }
+},120000);
