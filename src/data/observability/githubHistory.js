@@ -42,9 +42,10 @@ export function createGitHubHistory({fetcher=globalThis.fetch}={}){
  }
  function status(){return {connected:!!connection,repo:connection?.repo??null,branch:connection?.branch??null};}
  function disconnect(){connection=null;return status();}
- async function verifyPrivate(signal){const meta=await call('',{signal});if(meta.private!==true)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');}
+ async function verifyPrivate(signal,target=connection){const meta=await call('',{signal,repo:target?.repo,token:target?.token});if(meta.private!==true)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');}
  async function publish(events,signal,transitions=[]){
-   if(!connection)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
+   const target=connection;if(!target)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
+   const access={repo:target.repo,token:target.token};
    if(!events.length||events.length>MAX_RECEIPTS)throw Error('GITHUB_BATCH_LIMIT');
    const receipts=events.map(e=>normalizeReceipt(e,e));
    if(receipts.some(e=>!Number.isFinite(e.observedAt)||!Number.isFinite(e.sequence)||e.eventId==='unknown'))throw Error('GITHUB_HISTORY_FORMAT');
@@ -53,13 +54,13 @@ export function createGitHubHistory({fetcher=globalThis.fetch}={}){
    if(receipts.some(e=>new Date(e.observedAt).toISOString().slice(0,10)!==day))throw Error('GITHUB_BATCH_DATE_MISMATCH');
    const payload={version:1,kind:'browser-observations',events:receipts,transitions:sanitizeTransitions(transitions,receipts)};
    const bytes=utf8(JSON.stringify(payload));if(bytes.length>MAX_BYTES)throw Error('GITHUB_BATCH_LIMIT');
-   const hash=await sha256(bytes),path='/contents/observations/'+day.replaceAll('-','/')+'/'+hash+'.json',ref='?ref='+encodeURIComponent(connection.branch);
-   await verifyPrivate(signal);
-   const existing=await call(path+ref,{signal,raw:true,allowMissing:true});
+   const hash=await sha256(bytes),path='/contents/observations/'+day.replaceAll('-','/')+'/'+hash+'.json',ref='?ref='+encodeURIComponent(target.branch);
+   await verifyPrivate(signal,target);
+   const existing=await call(path+ref,{...access,signal,raw:true,allowMissing:true});
    if(existing){if(await sha256(utf8(JSON.stringify(existing)))!==hash)throw Error('GITHUB_CONTENT_CONFLICT');}
    else{
-     try{await call(path,{signal,method:'PUT',body:{message:'diagnostics: publish observation batch '+hash.slice(0,12),content:base64(bytes),branch:connection.branch}});}
-     catch(error){if(error.message!=='GITHUB_CONFLICT')throw error;const retry=await call(path+ref,{signal,raw:true,allowMissing:true});if(!retry||await sha256(utf8(JSON.stringify(retry)))!==hash)throw error;}
+     try{await call(path,{...access,signal,method:'PUT',body:{message:'diagnostics: publish observation batch '+hash.slice(0,12),content:base64(bytes),branch:target.branch}});}
+     catch(error){if(error.message!=='GITHUB_CONFLICT')throw error;const retry=await call(path+ref,{...access,signal,raw:true,allowMissing:true});if(!retry||await sha256(utf8(JSON.stringify(retry)))!==hash)throw error;}
    }
    return {id:hash,day,count:receipts.length,eventIds:receipts.map(e=>e.eventId)};
  }

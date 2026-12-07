@@ -17,7 +17,7 @@ describe('volatile capture and bounded history',()=>{
  });
  it('resumes search from the cursor and preserves exact incident filtering',()=>{
   const h=createSessionHistory();for(let i=1;i<=100;i++)h.append(event(i),i===5?{incidentId:'inc-5',eventId:'event-5'}:null);
-  const job=h.createSearch({dimension:'module',value:'sections',to:now+100,limit:8});expect(job.step(20)).toBe(false);while(!job.step(20)){}const page=job.result();
+  const job=h.createSearch({dimension:'module',value:'sections',to:now+100,limit:8});expect(job.step(20)).toBe(false);while(!job.step(20)){/* drain deterministic cursor */}const page=job.result();
   expect(page.rows.map(x=>x.segment.ordinal)).toEqual([100,99,98,97,96,95,94,93]);
   expect(h.search({dimension:'module',value:'sections',to:now+100,limit:8,before:page.next}).rows[0].segment.ordinal).toBe(92);
   expect(h.search({dimension:'incident',value:'inc-5',to:now+100}).rows[0].matchingEventIds).toEqual(['event-5']);
@@ -35,4 +35,26 @@ describe('volatile capture and bounded history',()=>{
   h.observe(e);expect(h.snapshot().pages.main.severity).toBe('critical');h.observe({...e,observedAt:now+2,outcome:'unknown',usable:null});expect(h.snapshot().pages.main.severity).toBe('critical');
   h.observe({...e,observedAt:now+3,outcome:'success',usable:true});expect(h.snapshot().pages.main.severity).toBe('unknown');
  });
+});
+
+it('publishes a content-addressed private batch once, rechecks privacy, and reads exact incident links',async()=>{
+ const files=new Map(),calls=[];let privateRepo=true;
+ const fetcher=async(url,init)=>{
+   calls.push({url,method:init.method});
+   if(url==='https://api.github.com/repos/owner/private-history')return new Response(JSON.stringify({private:privateRepo,default_branch:'main'}));
+   const key=url.split('?')[0];
+   if(init.method==='PUT'){
+     const body=JSON.parse(init.body);if(files.has(key))return new Response('{}',{status:422});
+     files.set(key,JSON.parse(Buffer.from(body.content,'base64').toString('utf8')));return new Response(JSON.stringify({content:{sha:'a'.repeat(40)}}),{status:201});
+   }
+   if(!files.has(key))return new Response('{}',{status:404});
+   return new Response(JSON.stringify(files.get(key)));
+ };
+ const gh=createGitHubHistory({fetcher});await gh.connect({repo:'owner/private-history',token:'example-token'});
+ const e=event(1),transition={eventId:e.eventId,incidentId:'inc-1',operationKey:'sections|dataset-load|default|-',observedAt:e.observedAt,state:'active',transition:'detected'};
+ const first=await gh.publish([e],undefined,[transition]);const second=await gh.publish([e],undefined,[transition]);
+ expect(first.id).toBe(second.id);expect(files.size).toBe(1);expect(calls.filter(c=>c.method==='PUT')).toHaveLength(1);
+ const read=await gh.read(first.day,first.id+'.json');expect(read.events[0].eventId).toBe(e.eventId);expect(read.transitions).toEqual([transition]);
+ expect(gh.status()).not.toHaveProperty('token');privateRepo=false;await expect(gh.publish([event(2)])).rejects.toThrow('GITHUB_PRIVATE_REPOSITORY_REQUIRED');expect(files.size).toBe(1);
+ gh.disconnect();expect(gh.status().connected).toBe(false);
 });

@@ -49,7 +49,7 @@ export function createSessionHistory({capacity=1500,maxEstimatedBytes=4*1024*102
    }
    return {step,result};
  }
- function search(raw){const job=createSearch(raw);while(!job.step()){}return job.result();}
+ function search(raw){const job=createSearch(raw);while(!job.step()){/* synchronous test/utility cursor */}return job.result();}
  function aggregates({from=0,to=clock(),period='day',moduleId=null,limit=100}={}){
    const rows=aggregateDelta(snapshot().filter(e=>e.observedAt>=from&&e.observedAt<=to)).filter(e=>e.period===period&&(!moduleId||e.moduleId===moduleId)).sort((a,b)=>b.bucketAt-a.bucketAt);
    const max=Math.max(1,Math.min(500,Number(limit)||100));return {rows:rows.slice(0,max),truncated:rows.length>max||dropped>0,coverage:'retained-session-observations-not-durable'};

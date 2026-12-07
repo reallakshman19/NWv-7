@@ -22,6 +22,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Test producer history functions
+        run: node --test scripts/observability_producer_history.test.mjs
       - name: Open separate data-only branch
         shell: bash
         run: |

@@ -43,7 +43,7 @@ async function request(action,args,signal){
  const unit=fn=>tasks.enqueue(fn,{priority:'interactive',signal});
  switch(action){
  case 'search':{
-   const job=await unit(()=>history.createSearch(args));while(!await unit(()=>job.step(64))){}return unit(()=>job.result());
+   const job=await unit(()=>history.createSearch(args));while(!await unit(()=>job.step(64))){/* each slice requires a fresh idle grant */}return unit(()=>job.result());
  }
  case 'aggregates':return unit(()=>history.aggregates(args));
  case 'storage-status':return {storage:history.status(),github:github.status()};
