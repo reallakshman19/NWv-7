@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {useProductionReadiness} from '../hooks/useProductionReadiness.js';
 
 import Header from '../components/Header';
 import {mainDisplayEnvelope} from '../data/observability/mainDisplayStatus.js';
@@ -49,6 +50,7 @@ const MainPage = () => {
         themeToggleProps,
         shellRuntimeProps,
     } = useMainTabViewModel({ isWebView });
+    useProductionReadiness('main-content',isLoading);
     const dailyDigest = useDailyDigestSectionViewModel();
     const { refresh: refreshDailyDigest } = dailyDigest;
 

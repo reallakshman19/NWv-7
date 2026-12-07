@@ -16,6 +16,7 @@ import { getTopStoriesPolicy } from '../services/topStories/topStoriesPolicy.js'
 import { runFullAudit } from '../utils/newsAudit';
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities';
 import { loadBreakingDelivery } from '../adapters/breakingSnapshotFetcher';
+import { breakingProducerEvidence } from '../data/observability/breakingEvidence.js';
 import { mergeBreakingNews, breakingTimestamp } from '../services/breakingNewsService';
 import { isCloudflareSectionsUnavailable } from '../utils/fetchMode.js';
 
@@ -299,8 +300,6 @@ export function NewsProvider({ children, autoSections = true }) {
                 if (cancelled) { finish({outcome:'cancelled'}); return; }
                 const now = Date.now();
                 const fallback = deriveClientBreaking(newsDataRef.current, now);
-                const scanSucceeded = result.scanStatus === 'success';
-                const normal = scanSucceeded && result.producerAgeState === 'current';
                 const available = result.state !== 'unavailable';
                 const usable = result.items.length > 0 || fallback.length > 0;
                 // Transport failure is independent of producer heartbeat identity.
@@ -315,14 +314,7 @@ export function NewsProvider({ children, autoSections = true }) {
                     if (identity !== lastProducerAttempt) {
                         lastProducerAttempt = identity;
                         const producer = beginOperation({moduleId:'breaking',operation:'snapshot-acquisition',stage:'acquisition'});
-                        const reasonCodes = ({expired:['FRESH-02','FRESH-07'],overdue:['FRESH-04'],failed:['FEED-02'],partial:['DATA-06'],unknown:['FEED-14'],'healthy-empty':['DATA-14']})[result.state] || [];
-                        if(result.scanStatus==='failed'&&!reasonCodes.includes('FEED-02'))reasonCodes.push('FEED-02');
-                        producer({outcome:scanSucceeded?(result.items.length?'success':'empty'):result.scanStatus==='failed'?'failed':result.scanStatus==='partial'?'partial':'unknown',
-                            usable:normal||usable?true:result.scanStatus==='unknown'?null:false,
-                            coverage:scanSucceeded?'full':result.scanStatus==='failed'?'none':result.scanStatus==='partial'?'partial':'unknown',delivery:scanSucceeded?'primary':fallback.length?'fallback':result.items.length?'retained':'unknown',
-                            producerTimestamp:result.producerTimestamp,sourceObservedAt:attempt>0&&attempt<=now?attempt:null,
-                            nextExpectedAt:attempt>0&&attempt<=now?attempt+15*60000:null,payloadHash:result.contentHash,reasonCodes,
-                            metrics:{outputCount:result.items.length,successfulCount:result.scan?.successfulFeeds,expectedCount:result.scan?.expectedFeeds}});
+                        producer(breakingProducerEvidence(result,now));
                     }
                 }
                 if (JSON.stringify(snapshotBreakingRef.current) !== JSON.stringify(result.items)) {

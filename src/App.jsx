@@ -1,7 +1,8 @@
 /* eslint-disable */
-import React, { Suspense, useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect, useLayoutEffect } from 'react';
 import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
 import ErrorBoundary from './components/ErrorBoundary';
+import {beginProductionActivity,markProductionStartupSettled,noteProductionInteraction} from './data/observability/runtime.js';
 import { loadLazyRoute } from './runtime/routeChunkRecovery.js';
 import BottomNav from './components/BottomNav';
 import ScrollToTop from './components/ScrollToTop';
@@ -120,6 +121,15 @@ function RouteNewsProvider({ children }) {
   return <HomeExecutionProvider path={pathname} settings={settings}><ScheduledNewsProvider path={pathname} settings={settings}>{children}</ScheduledNewsProvider></HomeExecutionProvider>;
 }
 
+function RouteLoadingFallback(){
+  useLayoutEffect(()=>beginProductionActivity('route-suspense','navigation'),[]);
+  return <div className="route-loader" role="status" aria-label="Loading page" />;
+}
+function RouteCommitSignal(){
+  const {key}=useLocation();
+  useLayoutEffect(()=>{noteProductionInteraction();markProductionStartupSettled();},[key]);
+  return null;
+}
 function App() {
   console.log('[App] Rendering root component...');
 
@@ -137,7 +147,7 @@ function App() {
                   <OnThisDayVisibilityBinding />
 
                   <div className="app app-shell">
-                    <Suspense fallback={<div className="route-loader" role="status" aria-label="Loading page" />}>
+                    <Suspense fallback={<RouteLoadingFallback />}>
                       <Routes>
                         <Route
                           path="/"
@@ -265,6 +275,7 @@ function App() {
                           }
                         />
                       </Routes>
+                      <RouteCommitSignal />
                     </Suspense>
 
                     <BottomNav />
