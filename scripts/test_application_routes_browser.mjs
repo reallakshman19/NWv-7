@@ -210,6 +210,42 @@ try{
    await mkdir('artifacts/observability/home-layouts',{recursive:true});
    await page.screenshot({path:'artifacts/observability/home-layouts/parallel-'+width+'.png'});
   });
+  // Keep the actual publication and existing sessions alive through sustained
+  // switching. Measure growth; do not invent a device-independent heap gate.
+  if(results.at(-1)?.ok)await record({width,route:'parallel-home-sustained-switching'},async()=>{
+   const samples=[],selectors={classic:'.mode-classic .modern-news-card',timeline:'.mode-timeline .home-event-copy h3',newspaper:'.mode-newspaper-home .headline-lead .image-card__headline'};
+   await cdp.send('Performance.enable');
+   const measure=async(cycle)=>{
+    const metrics=Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(row=>[row.name,row.value]));
+    return {cycle,heapBytes:metrics.JSHeapUsedSize??null,taskSeconds:metrics.TaskDuration??null,documents:metrics.Documents??null,nodes:metrics.Nodes??null,workers:await page.evaluate(()=>JSON.parse(JSON.stringify(window.__homeWorkers)))};
+   };
+   const switchMode=mode=>page.evaluate(mode=>{
+    const key='dailyEventAI_settings',oldValue=localStorage.getItem(key),value=JSON.parse(oldValue);
+    value.uiMode=mode;const newValue=JSON.stringify(value);localStorage.setItem(key,newValue);
+    window.dispatchEvent(new StorageEvent('storage',{key,oldValue,newValue}));
+   },mode);
+   await cdp.send('HeapProfiler.collectGarbage');
+   samples.push(await measure(0));
+   try{
+    for(let cycle=1;cycle<=6;cycle++){
+     for(const mode of ['newspaper','classic','timeline']){
+      await switchMode(mode);
+      await page.locator(selectors[mode]).first().waitFor({state:'visible',timeout:90000});
+      assert.equal(await page.locator('.mode-classic,.mode-timeline,.mode-newspaper-home').count(),1,'Only selected reading surface');
+     }
+     assert.equal(await page.locator('.error-boundary').count(),0);
+     samples.push(await measure(cycle));
+    }
+    await cdp.send('HeapProfiler.collectGarbage');
+    const final=await measure('post-gc');samples.push(final);
+    assert.equal(final.workers.timeline.starts,samples[0].workers.timeline.starts,'Timeline session survives sustained switching');
+    assert.equal(final.workers.newspaper.starts,samples[0].workers.newspaper.starts,'Newspaper session survives sustained switching');
+   }finally{
+    await mkdir('artifacts/observability/home-layouts',{recursive:true});
+    await writeFile('artifacts/observability/home-layouts/sustained-switching-'+width+'.json',JSON.stringify({width,referenceMs:parallelClock,samples},null,2));
+    await page.screenshot({path:'artifacts/observability/home-layouts/sustained-switching-'+width+'.png'}).catch(()=>{});
+   }
+  });
   await parallel.close();
  }
  // Independent urgent-hours oracle: never demand hidden ordinary cards
