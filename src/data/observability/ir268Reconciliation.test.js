@@ -30,3 +30,10 @@ describe('IR268 source authority and emergency recovery',()=>{
   expect(gh.status()).not.toHaveProperty('token');
  });
 });
+
+import {isUrgent} from './workerScheduler.js';
+import {createSessionHistory} from './sessionHistory.js';
+import {createDispatch} from './dispatch.js';
+it('prioritizes an authoritative recovery without requiring an idle grant',()=>{expect(isUrgent({outcome:'success',healthPriority:true})).toBe(true);expect(isUrgent({outcome:'success'})).toBe(false);});
+it('reports mailbox overflow immediately even with a protected production workload',()=>{let status;const d=createDispatch({createWorker:()=>{throw Error('unexpected worker');},idleHost:{win:{setTimeout,clearTimeout}},onStatus:s=>status=s});d.setWorkload({mode:'busy',cpuAvailable:false});for(let i=1;i<=501;i++)d.submit({sequence:i,outcome:'success'});expect(status.totalDropped).toBe(1);d.close();});
+it('keeps search coverage consistent with its immutable observation snapshot',()=>{const h=createSessionHistory({capacity:2});h.append(event(1));h.append(event(2));const job=h.createSearch({to:now});h.append(event(3));while(!job.step()){}const old=job.result();expect(old.rows).toHaveLength(2);expect(old.indexComplete).toBe(true);expect(old.coverage.evicted).toBe(0);expect(h.search({to:now}).indexComplete).toBe(false);});

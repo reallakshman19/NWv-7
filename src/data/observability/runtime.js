@@ -14,7 +14,7 @@ const emergency=createEmergencyHealth();
 let seq=0,dispatch=null,mode='summary',lastStatus=null,projection=null;
 const projectionListeners=new Set(),statusListeners=new Set(),captureListeners=new Set();
 function notify(listeners){for(const listener of listeners){try{listener();}catch{/* advisory */}}}
-function rememberFault(event){if(emergency.observe(event)&&!projection)notify(projectionListeners);}
+function rememberFault(event){const changed=emergency.observe(event);if(changed&&!projection)notify(projectionListeners);return changed;}
 const moduleModes=new Map();
 const FULL_TRACE_MS=30*60000;
 let captureExpiryTimer=null;
@@ -68,7 +68,7 @@ export function submitObservation(raw){
     const identity=nextIdentity();
     const event=!liveOnly&&raw.detail?normalizeReceipt(raw,identity):snapshotObservation(raw,identity);
     if(liveOnly)event.liveOnly=true;
-    rememberFault(event);getDispatch()?.submit(event);
+    if(rememberFault(event))event.healthPriority=true;getDispatch()?.submit(event);
   }catch{/* advisory */}
 }
 function getDispatch(){
@@ -98,10 +98,10 @@ function getDispatch(){
   return dispatch;
 }
 export function submitReceipt(event) {
-  try{rememberFault(event);if(captureMode(event.moduleId)==='off'){
+  try{const priority=rememberFault(event);if(captureMode(event.moduleId)==='off'){
     if(['audit-detail','audit-detail-limit'].includes(event.operation))return;
-    const {detail:_ignored,...live}=event;getDispatch()?.submit({...live,liveOnly:true});
-  }else getDispatch()?.submit(event);}catch{/* telemetry is disposable */}
+    const {detail:_ignored,...live}=event;getDispatch()?.submit({...live,liveOnly:true,...(priority?{healthPriority:true}:{})});
+  }else getDispatch()?.submit(priority?{...event,healthPriority:true}:event);}catch{/* telemetry is disposable */}
 }
 export const getDispatchStatus=()=>dispatch?.status()||lastStatus||{queued:0,inFlight:0,dropped:0,workerAvailable:false,failures:0};
 export function flushReceipts(){try{dispatch?.flush();}catch{/* advisory */}}

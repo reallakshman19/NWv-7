@@ -142,7 +142,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  function submit(event){
    if(stopped)return;
    const lost=queue.push(event);
-   if(lost)drop([lost]);
+   if(lost){drop([lost]);notify();}
    arm(queue.hasUrgent||queue.length>=BATCH?0:DELAY);
  }
  function setWorkload(value){

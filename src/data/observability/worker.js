@@ -17,9 +17,10 @@ const tasks=createIdleTaskEngine({request:g=>send({type:'idle-demand',...g}),
  withLock:fn=>globalThis.navigator?.locks?.request?navigator.locks.request('nw-diagnostics-deferred-unit',{ifAvailable:true},lock=>lock?fn():undefined):fn()});
 const database=()=>legacy||(legacy=openLegacyJournal().catch(error=>{legacy=null;throw error;}));
 const legacyHistory=createHistoryRequests({database,runUnit:(fn,options)=>tasks.enqueue(fn,options)});
-const requests=new Map(),projectionCache=createProjectionCache();let pendingBatch=null,publishing=false,lastStatusSignature='';
+const requests=new Map(),projectionCache=createProjectionCache();let pendingBatch=null,publishing=false,lastStatusSignature='',targetCommand=0,uncertainTargetChanges=0;
+const targetKey=()=>{const s=github.status();return s.connected?JSON.stringify([s.repo,s.branch]):null;};
 const auto=createAutoPublication({publish:signal=>publishNext(signal,'routine'),canRun:()=>workload.mode==='idle'&&!workload.hidden&&workload.cpuAvailable!==false&&workload.networkAvailable!==false&&github.status().connected&&!requests.size,pending:()=>!!(pendingBatch||history.status().retained),onState:()=>status()});
-function status(){const storage=history.status(),remote={...github.status(),...auto.state()},signature=JSON.stringify([storage,remote]);if(signature===lastStatusSignature)return;lastStatusSignature=signature;send({type:'storage-status',storage,github:remote});}
+function status(){const storage=history.status(),remote={...github.status(),...auto.state(),connectionRevision:github.connectionRevision(),uncertainTargetChanges},signature=JSON.stringify([storage,remote]);if(signature===lastStatusSignature)return;lastStatusSignature=signature;send({type:'storage-status',storage,github:remote});}
 function updateWorkload(next){workload=next||workload;if(workload.mode!=='idle'||workload.hidden||workload.cpuAvailable===false||workload.networkAvailable===false)networkController?.abort();tasks.update(workload);auto.workloadChanged();}
 function networkUnit(fn,signal,priority='interactive'){
  return tasks.enqueue(async grant=>{
@@ -66,10 +67,12 @@ function armFreshness(){if(freshnessTimer!==null)clearTimeout(freshnessTimer);fr
 async function publishNext(signal,priority='interactive'){
  if(publishing)throw Error('GITHUB_PUBLICATION_BUSY');
  if(!github.status().connected)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
- publishing=true;const target=github.status().repo;
+ publishing=true;const target=targetKey(),revision=github.connectionRevision();
+ const checkTarget=()=>{if(targetKey()!==target||github.connectionRevision()!==revision)throw Error('GITHUB_TARGET_CHANGED');};
  const unit=fn=>tasks.enqueue(fn,{priority,signal});
  try{
    if(!pendingBatch)pendingBatch=await unit(()=>{
+     checkTarget();
      const rows=history.snapshot(),day=rows[0]&&new Date(rows[0].observedAt).toISOString().slice(0,10);
      const events=rows.filter(e=>new Date(e.observedAt).toISOString().slice(0,10)===day).slice(0,100);
      return events.length?{events,transitions:history.transitions(events),target}:null;
@@ -77,11 +80,11 @@ async function publishNext(signal,priority='interactive'){
    if(!pendingBatch)return {count:0,remaining:history.status().retained};
    while(pendingBatch){
      const batch=pendingBatch;
-     if(batch.target!==github.status().repo)throw Error('GITHUB_TARGET_CHANGED');
+     checkTarget();if(batch.target!==target)throw Error('GITHUB_TARGET_CHANGED');
      try{
-       const value=await networkUnit(s=>github.publish(batch.events,s,batch.transitions,committed=>{
+       const value=await networkUnit(s=>{checkTarget();return github.publish(batch.events,s,batch.transitions,committed=>{
          history.acknowledge(committed.eventIds,committed.id);if(pendingBatch===batch)pendingBatch=null;status();
-       }),signal,priority);
+       });},signal,priority);
        return {...value,remaining:history.status().retained};
      }catch(error){
        if(error.message!=='GITHUB_BATCH_LIMIT'||batch.events.length===1||pendingBatch!==batch)throw error;
@@ -99,9 +102,16 @@ async function request(action,args,signal){
    const job=await unit(()=>history.createSearch(args));while(!await unit(grant=>job.step(Math.max(16,(grant.maxOperations||4)*4)))){/* each slice requires a fresh idle grant */}return unit(()=>job.result());
  }
  case 'aggregates':return unit(()=>history.aggregates(args));
- case 'storage-status':return {storage:history.status(),github:{...github.status(),...auto.state()}};
- case 'github-connect':{auto.setEnabled(false);pendingBatch=null;github.disconnect();status();const value=await networkUnit(s=>github.connect(args,s),signal);status();return value;}
- case 'github-disconnect':{auto.setEnabled(false);networkController?.abort();pendingBatch=null;const value=github.disconnect();status();return value;}
+ case 'storage-status':return {storage:history.status(),github:{...github.status(),...auto.state(),connectionRevision:github.connectionRevision(),uncertainTargetChanges}};
+ case 'github-connect':{
+   const command=++targetCommand;auto.setEnabled(false);networkController?.abort();github.disconnect();status();
+   const value=await networkUnit(s=>{if(command!==targetCommand)throw Error('GITHUB_TARGET_CHANGED');return github.connect(args,s);},signal);
+   if(command!==targetCommand)throw Error('GITHUB_TARGET_CHANGED');
+   // Same target: retain exact bytes for retry. Different target: report uncertainty.
+   if(pendingBatch&&pendingBatch.target!==targetKey()){pendingBatch=null;uncertainTargetChanges++;}
+   status();return value;
+ }
+ case 'github-disconnect':{targetCommand++;auto.setEnabled(false);networkController?.abort();const value=github.disconnect();status();return value;}
  case 'github-auto':if(args.enabled&&!github.status().connected)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');return auto.setEnabled(args.enabled===true);
  case 'github-publish':return publishNext(signal);
  case 'github-search':{
@@ -116,7 +126,7 @@ async function request(action,args,signal){
      const matched=await unit(()=>filterPublishedEvents(batch.events,args,batch.transitions));
      if(matched.length)rows.push({id:file,events:matched,transitions:batch.transitions.filter(t=>matched.some(e=>e.eventId===t.eventId))});
    }
-   checkTarget();return {rows,next:cursor.next,truncated,day,module:args.dimension==='module'?args.value||'':'',repository};
+   checkTarget();return {rows,next:cursor.next,truncated,day,module:args.dimension==='module'?args.value||'':'',repository,connectionRevision:revision};
  }
  case 'producer-history':return networkUnit(s=>readProducerHistory(args.repo,args.day,s),signal);
  case 'session-export':return unit(()=>({kind:'volatile-observations',version:1,exportedAt:clock(),...history.status(),events:history.snapshot()}));
@@ -145,7 +155,7 @@ self.onmessage=({data})=>{
  updateWorkload(data.workload);const at=measurements.time();
  try{
    let urgent=false;
-   for(const raw of data.events){const event=expandObservation(raw);urgent=urgent||isUrgent(event);
+   for(const raw of data.events){const event=expandObservation(raw);urgent=urgent||isUrgent(raw)||isUrgent(event);
      let transition=null;
      if(roster.accepts(event)){
        const key=operationKey(event),prior=states.get(key)?.state?.incident;
