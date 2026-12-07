@@ -192,8 +192,7 @@
     "test:myplanner-binding": "vitest run --config vitest.config.js src/pages/MyPlannerPage.release6S.cert.test.jsx",
     "test:hardening:release6T": "node scripts/test_hardening_release6T_static.mjs",
     "test:page-orchestration-closeout": "vitest run --config vitest.config.js src/pages/PageOrchestration.release6T.cert.test.jsx",
-    "build:public": "vite build && node scripts/check_market_publication_assets.mjs public docs dist && node scripts/prepare_netlify_release.mjs",
-    "build:netlify": "npm run build:public",
+    "build:netlify": "vite build && node scripts/check_market_publication_assets.mjs public docs dist && node scripts/prepare_netlify_release.mjs",
     "test:pages-release": "node --test scripts/test_pages_release.mjs",
     "test:netlify-release": "node --test scripts/test_netlify_release.mjs"
   },

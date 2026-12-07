@@ -53,7 +53,7 @@ jobs:
       - name: Build safe public assets
         # Keep the source revision in Actions provenance only. This also
         # protects Main builds before the runtime privacy cleanup is merged.
-        run: env -u GITHUB_SHA -u COMMIT_REF -u VITE_BUILD_SHA npm run build:public
+        run: env -u GITHUB_SHA -u COMMIT_REF -u VITE_BUILD_SHA npm run build:netlify
       - name: Capture entry fingerprint
         id: release
         run: node scripts/verify_pages_release.mjs artifact dist >> "$GITHUB_OUTPUT"
