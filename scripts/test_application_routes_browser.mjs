@@ -136,6 +136,37 @@ try{
   assert.equal(await page.locator('.error-boundary').count(),0);
  });
  await context.close();
+ // Compare the worker and original core on the same actual snapshot, not a
+ // fabricated cluster. Independent cold module/worker caches are intentional.
+ const parityContext=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+ await parityContext.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+ const parityPage=await parityContext.newPage();
+ await record({width:390,route:'insight-snapshot-worker-parity'},async()=>{
+  await parityPage.goto(base+'/#/settings',{waitUntil:'domcontentloaded'});
+  const parity=await parityPage.evaluate(async()=>{
+   const {loadInsightSnapshot,createSnapshotRawFetcher}=await import('/src/adapters/insightSnapshotFetcher.js');
+   const {runSnapshotInsightWorker}=await import('/src/adapters/insightSnapshotWorker.js');
+   const {normalizeRawStories}=await import('/src/adapters/insightNormalizeRows.js');
+   const {runInsightPipeline,DEFAULT_CONFIG}=await import('/src/insight/src/index.ts');
+   const {SNAPSHOT_SLOTS}=await import('/src/insight/src/types/index.ts');
+   const snapshot=await loadInsightSnapshot({allowStale:true});
+   if(!snapshot?.stories?.length)return {unavailable:true};
+   const raw=createSnapshotRawFetcher(snapshot);
+   const slots=Object.fromEntries(await Promise.all(SNAPSHOT_SLOTS.map(async slot=>[slot,await raw(slot)])));
+   const fetcher=async slot=>slots[slot]||[];
+   const phases=[];const started=performance.now();
+   const worker=await runSnapshotInsightWorker(fetcher,DEFAULT_CONFIG,undefined,event=>phases.push(event.phase));
+   const workerMs=performance.now()-started,originalStart=performance.now();
+   const original=await runInsightPipeline(async slot=>normalizeRawStories(slots[slot]||[],slot,DEFAULT_CONFIG,slots[slot]?.[0]?._snapshotObservedAt??Date.now()),DEFAULT_CONFIG);
+   const projection=result=>({parents:result.parents.map(parent=>({id:parent.parentId,children:[...parent.childStoryIds].sort()})).sort((a,b)=>a.id.localeCompare(b.id)),stories:[...result.storiesById.keys()].sort(),excluded:[...result.excludedEvidence.keys()].sort()});
+   return {snapshotHash:snapshot.contentHash,inputCount:Object.values(slots).flat().length,workerMs,originalMs:performance.now()-originalStart,phases,worker:projection(worker),original:projection(original)};
+  });
+  await mkdir('artifacts/observability',{recursive:true});
+  await writeFile('artifacts/observability/insight-worker-parity.json',JSON.stringify(parity,null,2));
+  if(!parity.unavailable){assert.ok(parity.inputCount>0);assert.ok(parity.phases.includes('selection'));assert.deepEqual(parity.worker,parity.original,'worker must preserve real cluster membership and exclusion evidence');}
+  else console.warn('Insight worker parity unavailable: no usable published snapshot');
+ });
+ await parityContext.close();
  // Cold-start on the same real published file, with its original dates.
  // Advancing the browser clock reproduces an expired authority without
  // fabricating articles or allowing a warm Classic cache to mask the defect.

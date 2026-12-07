@@ -27,16 +27,29 @@ try{
    return route.abort();
   });
   const page=await context.newPage();
+  const cdp=await context.newCDPSession(page);
+  await cdp.send('Performance.enable');await cdp.send('Network.enable');
+  await cdp.send('Emulation.setCPUThrottlingRate',{rate:width===390?4:1});
+  const imageRequests=new Set(),bytes={images:0,all:0};
+  cdp.on('Network.requestWillBeSent',event=>{if(event.type==='Image')imageRequests.add(event.requestId);});
+  cdp.on('Network.loadingFinished',event=>{bytes.all+=event.encodedDataLength||0;if(imageRequests.has(event.requestId))bytes.images+=event.encodedDataLength||0;});
+  const metrics=async()=>Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
   page.on('pageerror',error=>errors.push(error.message));
   page.on('requestfailed',req=>{if(req.resourceType()==='image'&&publishedImages.has(req.url()))networkFailures.push({url:req.url(),error:req.failure()?.errorText});});
   const result={mode,width,sourceRows:sourceRows.length,sourceImageUrls:publishedImages.size,ok:false,errors,networkFailures};
   try{
    await page.addInitScript(mode=>{if(!localStorage.getItem('dailyEventAI_settings'))localStorage.setItem('dailyEventAI_settings',JSON.stringify({uiMode:mode,timeline:{hours:48},newspaper:{hours:48}}));},mode);
+   const started=performance.now(),before=await metrics();
    await page.goto(base+'/?preferSnapshots=true#/',{waitUntil:'domcontentloaded'});
    const root=page.locator(mode==='timeline'?'.home-timeline':'.home-newspaper');
    await root.waitFor({state:'visible',timeout:60000});
    const title=root.locator(mode==='timeline'?'.home-event-copy h3':'.headline-lead .image-card__headline').first();
    await title.waitFor({state:'visible',timeout:60000});
+   result.firstHeadlineMs=performance.now()-started;
+   const ready=await metrics();
+   result.firstHeadlineMainTaskSeconds=ready.TaskDuration-before.TaskDuration;
+   result.firstHeadlineHeapBytes=ready.JSHeapUsedSize;
+   result.firstHeadlineTransferBytes=bytes.all;
    const excerpt=root.locator(mode==='timeline'?'.home-event-summary':'.home-paper-excerpt:not(.home-paper-excerpt--missing)').first();
    await excerpt.waitFor({state:'visible',timeout:30000});
    result.excerptLength=(await excerpt.innerText()).length;
@@ -56,6 +69,8 @@ try{
    await page.waitForFunction(()=>Array.from(document.querySelectorAll('[data-story-photo] img')).some(img=>img.complete&&img.naturalWidth>1&&img.naturalHeight>1),null,{timeout:25000});
    result.decoded=await root.locator('[data-story-photo][data-photo-state="decoded"] img').evaluateAll(images=>images.filter(img=>img.complete&&img.naturalWidth>1).map(img=>({url:img.currentSrc||img.src,width:img.naturalWidth,height:img.naturalHeight})));
    assert.ok(result.decoded.length>0,'real publisher image decoded');
+   const reading=await metrics();
+   result.readingMetrics={elapsedMs:performance.now()-started,mainTaskSeconds:reading.TaskDuration-before.TaskDuration,heapBytes:reading.JSHeapUsedSize,imageTransferBytes:bytes.images,totalTransferBytes:bytes.all,observedImageRequests:imageRequests.size};
    assert.ok(result.decoded.every(image=>publishedImages.has(image.url)),'images belong to the acquired publication');
    await page.evaluate(()=>window.scrollTo(0,0));
    await page.screenshot({path:out+'/'+mode+'-'+width+'.png'});

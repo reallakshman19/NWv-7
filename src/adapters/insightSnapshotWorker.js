@@ -2,11 +2,11 @@ import {SNAPSHOT_SLOTS} from '../insight/src/types/index.ts';
 // No worker is allocated until a real snapshot pipeline is requested.
 // Each run has isolated slot ownership; no stale cache from another authority.
 export async function runSnapshotInsightWorker(rawFetcher,cfg,previousClusterSizes,observe,includeDetails=false){
+  const slots=Object.fromEntries(await Promise.all(SNAPSHOT_SLOTS.map(async slot=>{
+    try{return [slot,await rawFetcher(slot)];}catch{return [slot,[]];}
+  })));
   const worker=new Worker(new URL('./insightSnapshotPipeline.worker.js',import.meta.url),{type:'module'});
   try{
-    const slots=Object.fromEntries(await Promise.all(SNAPSHOT_SLOTS.map(async slot=>{
-      try{return [slot,await rawFetcher(slot)];}catch{return [slot,[]];}
-    })));
     return await new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>reject(new Error('Insight worker did not respond')),60000);
       const finish=(fn,value)=>{clearTimeout(timer);fn(value);};
