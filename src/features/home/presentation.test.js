@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import {availableStoryImages,rememberImageFailure} from './storyImageResource.js';
-import {articleImageCandidates,presentArticle,publisherExcerpt} from './articlePresentation.js';
+import {articleImageCandidates,presentArticle,publisherExcerpt,splitPublisherExcerpt} from './articlePresentation.js';
 import {timelineCategories,filterTimelineBuckets} from './timeline/timelinePresentation.js';
 import {saveEdition,readEditions,persistEditions} from './newspaper/editionArchive.js';
 const now=1700000000000;
@@ -41,4 +41,10 @@ it('keeps ordered same-report image alternatives and temporarily avoids a failed
  expect(articleImageCandidates(presentArticle(row,false))).toEqual([]);
  const saved=saveEdition([],{headlines:[row],leads:[],briefs:[]},7,now)[0].edition.headlines[0];
  expect(saved.imageAlternatives).toEqual(['https://example.com/second.jpg']);
+});
+
+it('splits the publisher text at a readable boundary without duplicating the lead',()=>{
+ const text='The report provides an extensive update on the affected region and its residents. Officials explained the next steps in detail. Further information follows.';
+ const {intro,rest}=splitPublisherExcerpt(text,100);
+ expect(intro).toBe('The report provides an extensive update on the affected region and its residents.');expect(intro+' '+rest).toBe(text);
 });

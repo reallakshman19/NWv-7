@@ -40,6 +40,12 @@ try{
    const excerpt=root.locator(mode==='timeline'?'.home-event-summary':'.home-paper-excerpt:not(.home-paper-excerpt--missing)').first();
    await excerpt.waitFor({state:'visible',timeout:30000});
    result.excerptLength=(await excerpt.innerText()).length;
+   if(mode==='newspaper'){
+    const intro=root.locator('.headline-lead .home-paper-intro'),photo=root.locator('.headline-lead [data-story-photo]');
+    if(await intro.count()&&await photo.count())assert.equal(await intro.evaluate(el=>Boolean(el.compareDocumentPosition(el.parentElement.querySelector('[data-story-photo]'))&Node.DOCUMENT_POSITION_FOLLOWING)),true,'intro precedes the photo');
+   }
+   result.headlineDecoration=await title.locator('a').evaluate(el=>getComputedStyle(el).textDecorationLine).catch(()=>null);
+   if(result.headlineDecoration!==null)assert.equal(result.headlineDecoration,'none');
    assert.ok(result.excerptLength>0,'publisher excerpt is readable');
    // Scroll a bounded group of stories into view, allowing native lazy loading.
    const photos=root.locator('[data-story-photo]');

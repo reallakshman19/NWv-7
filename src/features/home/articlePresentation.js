@@ -16,6 +16,17 @@ export function publisherExcerpt(row,maxLength=1000){
   if(!summary||/^(?:file (?:photo|image)|(?:a )?still from|photo:|image:|picture:|representational image)\b/i.test(summary)&&summary.length<100)return '';
   return sanitizeHtmlText(summary,{maxLength});
 }
+// Divide a genuine publisher excerpt without repeating or synthesizing text.
+export function splitPublisherExcerpt(text,maxIntro=190){
+  const value=String(text||'').trim();
+  if(value.length<=maxIntro)return {intro:value,rest:''};
+  const prefix=value.slice(0,maxIntro+1);
+  const sentences=[...prefix.matchAll(/[.!?](?:[”"']?)(?=\s)/g)];
+  const end=sentences.filter(m=>m.index>=65).at(-1);
+  const cut=end?end.index+end[0].length:prefix.lastIndexOf(' ');
+  const boundary=cut>0?cut:maxIntro;
+  return {intro:value.slice(0,boundary).trim(),rest:value.slice(boundary).trim()};
+}
 export function presentArticle(row,images=true,maxLength=240){
   const title=sanitizeHtmlText(row?.title||row?.headline)||'Untitled report';
   const summary=publisherExcerpt(row,maxLength);

@@ -3,7 +3,7 @@ import StoryPhoto from '../StoryPhoto.jsx';
 import ArticleLink,{ArticleMeta} from '../ArticleLink.jsx';
 import StoryIntelligence from '../StoryIntelligence.jsx';
 import {recordArticleRead} from '../readingHistory.js';
-import {presentArticle,sectionLabel,publisherExcerpt} from '../articlePresentation.js';
+import {presentArticle,sectionLabel,publisherExcerpt,splitPublisherExcerpt} from '../articlePresentation.js';
 
 function Coverage({article}){
   if(!article.relatedCoverage?.length)return null;
@@ -11,12 +11,13 @@ function Coverage({article}){
     <ul>{article.relatedCoverage.map(row=><li key={row.key}><ArticleLink article={row}/><ArticleMeta article={row}/>{publisherExcerpt(row,360)&&<p>{publisherExcerpt(row,360)}</p>}</li>)}</ul>
   </details>;
 }
-function Excerpt({article,depth}){
+function Excerpt({article,depth,photo}){
   const full=publisherExcerpt(article,1000),[expanded,setExpanded]=useState(false);
   const limit=depth==='lead'?720:depth==='brief'?220:420;
-  if(!full)return <p className="home-paper-excerpt home-paper-excerpt--missing">Publisher has not supplied an article excerpt.</p>;
+  if(!full)return <>{photo}<p className="home-paper-excerpt home-paper-excerpt--missing">Publisher has not supplied an article excerpt.</p></>;
   const text=expanded?full:publisherExcerpt(article,limit);
-  return <div className="home-paper-excerpt-block"><p className="home-paper-excerpt">{text}</p>{full.length>limit&&<button type="button" className="home-paper-expand" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Show less':'Show full publisher excerpt'}</button>}</div>;
+  const {intro,rest}=depth==='lead'?splitPublisherExcerpt(text):{intro:text,rest:'' };
+  return <div className="home-paper-excerpt-block"><p className={'home-paper-excerpt'+(depth==='lead'?' home-paper-intro':'')}>{intro}</p>{photo}{rest&&<p className="home-paper-excerpt home-paper-body">{rest}</p>}{full.length>limit&&<button type="button" className="home-paper-expand" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Show less':'Show full publisher excerpt'}</button>}</div>;
 }
 function EditorialCard({article,images,depth='support'}){
   const display=presentArticle(article,images,1000);
@@ -26,8 +27,7 @@ function EditorialCard({article,images,depth='support'}){
     <div className="home-paper-kicker">{sectionLabel(article.section)}</div>
     <h3 className="image-card__headline"><ArticleLink article={display}/></h3>
     <div className="home-paper-byline"><ArticleMeta article={display}/></div>
-    {depth!=='brief'&&images&&<StoryPhoto article={display} variant={depth==='lead'?'lead':'editorial'} eager={depth==='lead'}/>}
-    <Excerpt article={display} depth={depth}/>
+    <Excerpt article={display} depth={depth} photo={depth!=='brief'&&images?<StoryPhoto article={display} variant={depth==='lead'?'lead':'editorial'} eager={depth==='lead'}/>:null}/>
     {display.link&&<div className="home-paper-read"><a href={display.link} target="_blank" rel="noopener noreferrer" onClick={()=>recordArticleRead(article)} aria-label={'Read original report: '+display.title}>Read original report ↗</a></div>}
     <Coverage article={article}/>
     <StoryIntelligence article={article}/>

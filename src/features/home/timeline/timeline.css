@@ -37,3 +37,5 @@
 .home-event-card-body .home-story-photo--timeline{width:128px;flex:0 0 auto;margin:0}
 .home-story-photo--timeline img{width:100%;height:auto;aspect-ratio:4/3;display:block;object-fit:cover;border-radius:var(--radius-sm,5px)}
 @media(max-width:640px){.home-event-card-body .home-story-photo--timeline{width:96px}}
+
+.home-timeline .home-event-copy h3 a{text-decoration:none}.home-timeline .home-event-copy h3 a:hover,.home-timeline .home-event-copy h3 a:focus-visible{text-decoration:underline;text-underline-offset:3px}
