@@ -74,3 +74,11 @@ it('does not treat intentional busy deferral as worker failure',()=>{
  vi.advanceTimersByTime(100000);expect(d.status()).toMatchObject({failures:0,unsettled:0});d.close();
  }finally{vi.useRealTimers();}
 });
+
+it('settles live-only observations without falsely declaring durable persistence',()=>{
+ const w={postMessage:vi.fn(),terminate:vi.fn()};const d=createDispatch({createWorker:()=>w});d.submit({sequence:1,liveOnly:true});d.flush();w.onmessage({data:{type:'ack',batchId:1,pending:0}});w.onmessage({data:{type:'live-result',sequences:[1],pending:0}});
+ expect(d.status()).toMatchObject({unsettled:0,persistenceAvailable:null,totalDropped:0,liveDropped:0});d.submit({sequence:2,liveOnly:true});d.flush();w.onerror();expect(d.status()).toMatchObject({totalDropped:0,liveDropped:1});d.close();
+});
+it('cancellation propagates to the worker and cleans up the pending request',async()=>{
+ const w={postMessage:vi.fn(),terminate:vi.fn()};const d=createDispatch({createWorker:()=>w});const c=new AbortController();const p=d.requestHistory('search',{}, {signal:c.signal});c.abort();await expect(p).rejects.toThrow('HISTORY_CANCELLED');expect(w.postMessage.mock.calls.at(-1)[0]).toMatchObject({type:'history-cancel',requestId:'history-1'});d.close();
+});

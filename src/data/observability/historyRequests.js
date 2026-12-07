@@ -16,8 +16,8 @@ export function createHistoryRequests({database,runUnit=async fn=>fn(),yieldTask
   try{
    signal?.throwIfAborted();
    switch(action){
-    case 'retention-get':return unit(async()=>{const db=await database();return {policy:await readRetention(db),payloadBytes:await journalUsage(db)};});
-    case 'retention-set':return unit(async()=>{const db=await database();return {policy:await writeRetention(db,args),payloadBytes:await journalUsage(db)};});
+    case 'retention-get':return await unit(async()=>{const db=await database();return {policy:await readRetention(db),payloadBytes:await journalUsage(db)};});
+    case 'retention-set':return await unit(async()=>{const db=await database();return {policy:await writeRetention(db,args),payloadBytes:await journalUsage(db)};});
     case 'search':return await unit(async()=>searchJournal(await database(),args,signal));
     case 'aggregates':return await unit(async()=>readAggregates(await database(),args,signal));
     case 'archive-manifest':return await unit(async()=>createArchiveManifest(await database()));
@@ -32,7 +32,7 @@ export function createHistoryRequests({database,runUnit=async fn=>fn(),yieldTask
      const text=await unit(()=>encodeArchiveLines(records));
      const {records:ignored,...rest}=result;return {...rest,text};
     }
-    case 'recovered-history':return unit(async()=>recoveredHistory(await database(),args));
+    case 'recovered-history':return await unit(async()=>recoveredHistory(await database(),args));
     case 'verify-start':return await unit(async()=>{await cancel();if(args.restore){const db=await database();recoveryId=await startRecovery(db);const id=recoveryId;verifier=createArchiveVerifier({onSegment:(segment,integrity)=>stageRecoveredSegment(db,id,segment,integrity)});}else verifier=createArchiveVerifier();return {started:true};});
     case 'verify-chunk':{
      if(!verifier||!Array.isArray(args.lines)||args.lines.length>12)throw Error('INVALID_VERIFY_CHUNK');

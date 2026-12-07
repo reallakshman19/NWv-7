@@ -9,16 +9,17 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  const queue=createMemoryMailbox({capacity:LIMIT,isUrgent});
  let worker=null,inFlight=null,timer=null,timerAt=0,ackTimer=null,stopped=false,
  dropped=0,firstDropped=null,lastDropped=null,batchId=0,failures=0,nextRetryAt=0,
- unpersisted=0,totalDropped=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0,custodyTimer=null;
+ unpersisted=0,totalDropped=0,liveDropped=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0,custodyTimer=null;
  const custody=new Map();let broker=null;
  const requests=new Map(),projectionResets=new Map();let requestSequence=0,roster=null;
  function rejectRequests(reason){for(const entry of requests.values()){cancel(entry.timer);entry.cleanup?.();entry.reject(Error(reason));}requests.clear();}
  const status=()=>({queued:queue.length,inFlight:inFlight?.sequences.length||0,dropped,
-  workerAvailable:!!worker,failures,unpersisted,totalDropped,persistenceAvailable,workerPending,
+  workerAvailable:!!worker,failures,unpersisted,totalDropped,liveDropped,persistenceAvailable,workerPending,
   unsettled:custody.size,workload:workload.mode});
  const notify=()=>{try{onStatus(status());}catch{/* advisory */}};
  function drop(events){
    for(const event of events){
+     if(event?.liveOnly){liveDropped++;continue;}
      if(event?.operation==='journal-delivery'){
        // If a gap declaration itself is lost, carry its reported count forward.
        dropped+=event.metrics?.droppedCount||0;
@@ -95,7 +96,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
          if(Number.isFinite(data.pending))workerPending=data.pending;
          inFlight=null;failures=0;nextRetryAt=0;notify();
          arm(queue.hasUrgent||queue.length>=BATCH?0:DELAY);
-       }else if(data?.type==='persist-result')settle(data);
+       }else if(data?.type==='persist-result'||data?.type==='live-result')settle(data);
        else if(data?.type==='nack'&&data.batchId===inFlight?.id)failure();
        else if(data?.type==='worker-status'){workerPending=data.pending??workerPending;notify();}
      };
@@ -125,7 +126,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    // No duplicate detailed receipt payload is held in main-thread custody.
    for(const e of events)custody.set(e.sequence,e.operation==='journal-delivery'
      ?{sequence:e.sequence,operation:e.operation,metrics:e.metrics}
-     :{sequence:e.sequence});
+     :{sequence:e.sequence,liveOnly:e.liveOnly===true});
    watchCustody();
    try{
      worker.postMessage({type:'append',batchId:inFlight.id,events,workload});

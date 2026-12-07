@@ -9,9 +9,9 @@ export function createIdleOpportunityBroker({send,clock=Date.now,win=globalThis.
  function arm(){
    if(closed||!request||!eligible()||timer!==null||callback!==null||!win)return;
    const token=epoch,delay=Math.max(0,nextAt-clock());
-   timer=win.setTimeout(()=>{timer=null;if(token!==epoch||!request||!eligible())return;
+   timer=win.setTimeout(()=>{if(token!==epoch)return;timer=null;if(!request||!eligible())return;
      const confirm=deadline=>{
-       callback=null;if(token!==epoch||!request||!eligible())return;
+       if(token!==epoch)return;callback=null;if(!request||!eligible())return;
        const available=ric?deadline.timeRemaining():2;
        if(available<2){callback=win.requestIdleCallback(confirm);return;}
        const current=request;request=null;nextAt=clock()+cooldown;

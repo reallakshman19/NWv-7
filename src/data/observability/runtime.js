@@ -12,8 +12,7 @@ const currentSession=createJournalSession();
 let seq=0,dispatch=null,mode='summary',lastStatus=null,projection=null;
 const projectionListeners=new Set(),statusListeners=new Set(),captureListeners=new Set();
 function notify(listeners){for(const listener of listeners){try{listener();}catch{/* advisory */}}}
-const moduleModes=new Map(),captureResets=new Map();
-let captureRevision=0;
+const moduleModes=new Map();
 const FULL_TRACE_MS=30*60000;
 const activity=createActivityCoordinator({explicitStartup:true});
 let detachActivity=null,unsubscribeActivity=null,unsubscribeRoster=null,peerActivity=null;
@@ -26,15 +25,9 @@ export function noteProductionInteraction(){try{activity.interaction();}catch{/*
 export function setCaptureMode(value,moduleId=null){
   const next=['off','summary','detailed','full'].includes(value)?value:'summary';
   if(moduleId&&!MODULE_IDS.includes(moduleId))return;
-  const before=captureMode(moduleId);
   if(moduleId)moduleModes.set(moduleId,{mode:next,expiresAt:next==='full'?Date.now()+FULL_TRACE_MS:null});else {mode=next;globalFullUntil=next==='full'?Date.now()+FULL_TRACE_MS:null;}
-  const after=captureMode(moduleId);
-  if((before==='off')!==(after==='off')){
-    const reset={moduleId:moduleId||null,cutoff:seq,revision:++captureRevision};
-    if(!moduleId)captureResets.clear();
-    captureResets.set(moduleId||'*',reset);
-    projection=null;dispatch?.resetProjection(reset);
-  }
+  // Capture controls durable history, not live operational observations.
+  // Already accepted historical work remains eligible for idle publication.
   notify(captureListeners);notify(projectionListeners);
 }
 let globalFullUntil=null;
@@ -60,9 +53,11 @@ export function makeReceipt(raw) {return normalizeReceipt(raw,nextIdentity());}
 // privacy sanitizer and callers needing a receipt keep makeReceipt unchanged.
 export function submitObservation(raw){
   try{
-    if(captureMode(raw.moduleId)==='off')return;
+    const liveOnly=captureMode(raw.moduleId)==='off';
+    if(liveOnly&&['audit-detail','audit-detail-limit'].includes(raw.operation))return;
     const identity=nextIdentity();
-    const event=raw.detail?normalizeReceipt(raw,identity):snapshotObservation(raw,identity);
+    const event=!liveOnly&&raw.detail?normalizeReceipt(raw,identity):snapshotObservation(raw,identity);
+    if(liveOnly)event.liveOnly=true;
     getDispatch()?.submit(event);
   }catch{/* advisory */}
 }
@@ -80,11 +75,10 @@ function getDispatch(){
       if(lastStatus&&Object.keys(s).length===Object.keys(lastStatus).length&&Object.keys(s).every(key=>Object.is(s[key],lastStatus[key])))return;
       lastStatus=s;notify(statusListeners);
     },
-    onProjection:value=>{if(value&&(value.captureRevision||0)<captureRevision)return;projection=value;notify(projectionListeners);},
+    onProjection:value=>{projection=value;notify(projectionListeners);},
     gapFactory:({count,firstSequence,lastSequence})=>makeReceipt({moduleId:'diagnostics',operation:'journal-delivery',stage:'diagnostics',
       outcome:'partial',reasonCodes:['OBS-04','OBS-05'],metrics:{droppedCount:count,firstDroppedSequence:firstSequence,lastDroppedSequence:lastSequence}}),
   });
-  for(const reset of [...captureResets.values()].sort((a,b)=>a.revision-b.revision))dispatch.resetProjection(reset);
   const roster=scopeRoster.getSnapshot();
   if(Object.keys(roster).length)dispatch.setRoster(roster);
   unsubscribeRoster=scopeRoster.subscribe(()=>dispatch?.setRoster(scopeRoster.getSnapshot()));
@@ -94,7 +88,10 @@ function getDispatch(){
   return dispatch;
 }
 export function submitReceipt(event) {
-  try{if(captureMode(event.moduleId)!=='off')getDispatch()?.submit(event);}catch{/* telemetry is disposable */}
+  try{if(captureMode(event.moduleId)==='off'){
+    if(['audit-detail','audit-detail-limit'].includes(event.operation))return;
+    const {detail:ignored,...live}=event;getDispatch()?.submit({...live,liveOnly:true});
+  }else getDispatch()?.submit(event);}catch{/* telemetry is disposable */}
 }
 export const getDispatchStatus=()=>dispatch?.status()||lastStatus||{queued:0,inFlight:0,dropped:0,workerAvailable:false,failures:0};
 export function flushReceipts(){try{dispatch?.flush();}catch{/* advisory */}}

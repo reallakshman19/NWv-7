@@ -6,3 +6,9 @@ describe('unified health view',()=>{
  it('does not give missing data a green icon',()=>{expect(healthSignature(null,'main','summary')).toBe('unknown|FEED-14|0|0');expect(routeHealthId('/following/private-topic')).toBe('following');expect(observabilityHealth({persistenceAvailable:false},null).condition).toBe('OBS-03');});
  it('normal snapshot does not show fallback and stale age overrides fresh',()=>{const now=Date.now();const env={source:'snapshot',ok:true,fallbackUsed:true,freshness:'fresh',data:{authority:{fallback:false,fetchedAt:now-13*3600000}}};expect(mainDisplayEnvelope(env,now)).toMatchObject({fallbackUsed:false,freshness:'stale'});expect(env.freshness).toBe('fresh');});
 });
+
+it('keeps live health independent of recording mode',()=>{
+ const p={pages:{main:{severity:'critical',condition:'FEED-01',activity:false,issues:[{key:'fault'}]}}};
+ expect(selectHealthView(p,'main','off')).toEqual(selectHealthView(p,'main','summary'));
+ expect(selectHealthView(null,'main','off').severity).toBe('unknown');
+});

@@ -53,7 +53,7 @@ export function __getMaxDiagnosticsForTest(){return MAX_DIAGNOSTICS;}
 export function recordObservation(raw){submitObservation(raw);}
 export function recordOperation(raw){
   try {
-    if(captureMode(raw.moduleId)==='off')return null;
+    if(captureMode(raw.moduleId)==='off'){submitObservation(raw);return null;}
     const event=makeReceipt(raw);submitReceipt(event);return event;
   } catch {return null;}
 }
@@ -61,12 +61,9 @@ export function beginOperation(raw){
   try{
     const spanId=newId('span'),traceId=raw.traceId||spanId,runId=raw.runId||traceId;
     const release=beginProductionActivity(spanId,raw.stage);
-    if(captureMode(raw.moduleId)==='off'){
-      const finish=()=>{release();return null;};finish.traceId=traceId;finish.runId=runId;finish.spanId=spanId;return finish;
-    }
     const startedAt=Date.now(),startPerf=globalThis.performance?.now?.()??null;
     const base={...raw,spanId,traceId,runId,startedAt};
-    recordOperation({...base,outcome:'started'});
+    recordObservation({...base,outcome:'started'});
     let closed=false;
     const finish=(result={})=>{
       if(closed)return null;closed=true;release();

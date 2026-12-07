@@ -16,7 +16,7 @@ const workerRoster=createWorkerRoster();
 const captureBoundary=createCaptureBoundary();
 const measurements=createWorkerMeasurements();
 
-let maintenanceCursor=0;
+let maintenanceCursor=0,historyTouched=false;
 let dbPromise=null,lastMaintenance=Date.now(),workload={mode:'startup'},timer=null,timerAt=0,running=false;
 const states=new Map(),queue=[];
 let historyState='pending',priorRows=[],recent=[],continuityOverflow=false,projectionOverflow=0;
@@ -62,7 +62,7 @@ function schedule(delay=0){
 }
 function plan(){
  return planWorkerTask({now:clock(),oldestAt:queue[0]?.queuedAt??null,pending:queue.length,workload,
-  maintenanceDue:clock()-lastMaintenance>=WORKER_POLICY.maintenanceIntervalMs});
+  maintenanceDue:historyTouched&&clock()-lastMaintenance>=WORKER_POLICY.maintenanceIntervalMs});
 }
 // Every deferred turn owns one revocable grant. No busy polling and no
 // catch-up burst: the next turn always yields to worker control messages.
@@ -78,7 +78,7 @@ function scheduleNext(){
  if(!canRunDeferred(workload))return;
  const next=plan();
  if(next.kind==='wait'){
-   if(states.size||queue.length)schedule(Math.max(1,WORKER_POLICY.maintenanceIntervalMs-(clock()-lastMaintenance)));
+   if(historyTouched||queue.length)schedule(Math.max(1,WORKER_POLICY.maintenanceIntervalMs-(clock()-lastMaintenance)));
  }else schedule(WORKER_POLICY.idleDelayMs);
 }
 async function pump(){
@@ -142,13 +142,14 @@ self.onmessage=({data})=>{
    }
    return;
  }
- if(data?.type==='projection'){publishProjection(true,true);lastMaintenance=0;schedule();return;}
+ if(data?.type==='projection'){publishProjection(true,true);if(historyTouched){lastMaintenance=0;schedule();}return;}
  if(data?.type==='history-cancel'){historyControllers.get(data.requestId)?.abort();return;}
  if(data?.type==='history-request'){
    if(['metrics-start','metrics-read','metrics-stop'].includes(data.action)){
      const value=data.action==='metrics-start'?(measurements.start(),{started:true}):data.action==='metrics-stop'?measurements.stop():measurements.read();
      send({type:'history-response',requestId:data.requestId,ok:true,value});return;
    }
+   historyTouched=true;
    const controller=new AbortController();historyControllers.set(data.requestId,controller);
    void handleHistory(data.action,data.args,controller.signal).then(value=>{if(data.action==='retention-set'){lastMaintenance=0;schedule();}if(!controller.signal.aborted)send({type:'history-response',requestId:data.requestId,ok:true,value});},error=>{if(!controller.signal.aborted)send({type:'history-response',requestId:data.requestId,ok:false,reason:/^[A-Z_]{1,64}$/.test(error?.message)?error.message:'HISTORY_UNAVAILABLE'});}).finally(()=>historyControllers.delete(data.requestId));return;
  }
@@ -164,18 +165,22 @@ self.onmessage=({data})=>{
  // Events stay in ingress order; no priority reordering within a trace.
  const measuredAt=measurements.time();
  try{
-   const events=data.events.map(expandObservation);
-   for(const event of events){
+   const captured=[],live=[],events=data.events.map(expandObservation);
+   for(let i=0;i<events.length;i++){
+     const event=events[i];
+     if(data.events[i].liveOnly===true)live.push(event);else captured.push(event);
      if(!captureBoundary.accepts(event)||!workerRoster.accepts(event))continue;
      if(applyReceipt(states,event)===false)projectionOverflow++;
      if(historyState==='pending'&&!continuityOverflow){
        if(recent.length>=500){recent=[];continuityOverflow=true;}else recent.push(event);
      }
    }
-   const lost=enqueueJournal(queue,events,clock());
+   if(captured.length)historyTouched=true;
+   const lost=enqueueJournal(queue,captured,clock());
    measurements.record('ingest',measuredAt,data.events.length,{pending:queue.length});
    send({type:'ack',batchId:data.batchId,pending:queue.length});
    result(lost,false);
+   if(live.length)send({type:'live-result',sequences:live.map(e=>e.sequence),pending:queue.length});
    publishProjection(events.some(isUrgent));if(freshnessTimer===null)armFreshness();schedule();
  }catch{send({type:'nack',batchId:data.batchId});}
 };
