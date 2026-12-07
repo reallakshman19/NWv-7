@@ -200,6 +200,25 @@ jobs:
             exit 0
           fi
           git commit -m "data(news): refresh verified Sections fallback [skip ci]"
-          # Fail safely if main moved; never overwrite unrelated commits.
-          git push origin HEAD:main
-          echo "Updated source files only. Pages deployment remains separately gated."
+          # Retry only when main advanced on unrelated paths. A newer writer
+          # touching a Sections file wins; this workflow never force-pushes.
+          base=$(git rev-parse HEAD^)
+          mapfile -t changed < <(git diff-tree --no-commit-id --name-only -r HEAD)
+          for attempt in 1 2 3 4; do
+            git fetch origin main
+            latest=$(git rev-parse FETCH_HEAD)
+            if ! git diff --quiet "$base" "$latest" -- "${changed[@]}"; then
+              echo "::error::Sections data changed concurrently; leaving the newer snapshot untouched."
+              exit 1
+            fi
+            if [[ "$latest" != "$base" ]]; then
+              git rebase --onto "$latest" "$base"
+              base="$latest"
+            fi
+            if git push origin HEAD:main; then
+              echo "Updated verified Sections snapshots on main."
+              exit 0
+            fi
+            sleep $((attempt * 2))
+          done
+          exit 1
