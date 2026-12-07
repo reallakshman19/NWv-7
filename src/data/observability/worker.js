@@ -13,7 +13,7 @@ import {createSessionHistory} from './sessionHistory.js';
 import {createGitHubHistory,readProducerHistory,filterPublishedEvents,pagePublishedFiles} from './githubHistory.js';
 const roster=createWorkerRoster(),measurements=createWorkerMeasurements(),states=new Map(),history=createSessionHistory(),github=createGitHubHistory();
 const send=data=>self.postMessage(data),clock=()=>Date.now();
-let workload={mode:'startup'},networkController=null,legacy=null,projectionOverflow=0,projectionTimer=null,lastProjectionAt=0,projectionDueAt=0,pendingProjection=null,freshnessTimer=null,projectionJob=null,projectionDirty=false,projectionRevision=0;
+let workload={mode:'startup'},networkController=null,legacy=null,projectionOverflow=0,projectionTimer=null,lastProjectionAt=0,projectionDueAt=0,pendingProjection=null,freshnessTimer=null,freshnessDueAt=Infinity,projectionJob=null,projectionDirty=false,projectionRevision=0;
 const tasks=createIdleTaskEngine({request:g=>send({type:'idle-demand',...g}),withdraw:g=>send({type:'idle-withdraw',...g}),
  withLock:fn=>globalThis.navigator?.locks?.request?navigator.locks.request('nw-diagnostics-deferred-unit',{ifAvailable:true},lock=>lock?fn():undefined):fn()});
 const database=()=>legacy||(legacy=openLegacyJournal().catch(error=>{legacy=null;throw error;}));
@@ -66,10 +66,14 @@ function publishProjection(urgent=false,force=false){
  },Math.max(0,selected.due-clock()));
 }
 function armFreshness(){
- if(freshnessTimer!==null)clearTimeout(freshnessTimer);freshnessTimer=null;
- if(!states.size||workload.hidden)return;
- const now=clock(),due=projectionCache.nextDeadline(states,now);
- if(Number.isFinite(due))freshnessTimer=setTimeout(()=>{freshnessTimer=null;publishProjection();armFreshness();},Math.max(1,due-now));
+ const now=clock(),due=!states.size||workload.hidden?Infinity:projectionCache.nextDeadline(states,now);
+ // Avoid resetting an existing timer when an earlier valid check is already
+ // scheduled. Clamp long deadlines to the browser's signed timeout range.
+ if(freshnessTimer!==null&&Number.isFinite(due)&&freshnessDueAt<=due)return;
+ if(freshnessTimer!==null)clearTimeout(freshnessTimer);freshnessTimer=null;freshnessDueAt=Infinity;
+ if(!Number.isFinite(due))return;
+ const delay=Math.max(1,Math.min(2147483647,due-now));freshnessDueAt=now+delay;
+ freshnessTimer=setTimeout(()=>{freshnessTimer=null;freshnessDueAt=Infinity;publishProjection();armFreshness();},delay);
 }
 async function publishNext(signal,priority='interactive'){
  if(publishing)throw Error('GITHUB_PUBLICATION_BUSY');
