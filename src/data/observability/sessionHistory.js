@@ -33,8 +33,15 @@ export function createSessionHistory({capacity=1500,maxEstimatedBytes=4*1024*102
  function transitions(events){return events.map(e=>entries.get(e.eventId)?.transition).filter(Boolean);}
  function status(){return {storage:'memory-only',retained:entries.size,capacity,dropped,uploaded,estimatedBytes:bytes,maxEstimatedBytes};}
  function acknowledge(ids,batchId){
-   let removed=0;for(const id of new Set(ids)){if(remove(id))removed++;publishedEvents.add(id);}while(publishedEvents.size>4096)publishedEvents.delete(publishedEvents.values().next().value);
-   if(!publishedIds.has(batchId)){uploaded+=new Set(ids).size;publishedIds.add(batchId);if(publishedIds.size>256)publishedIds.delete(publishedIds.values().next().value);}
+   let removed=0,newlyPublished=0;
+   const knownBatch=publishedIds.has(batchId);
+   for(const id of new Set(ids)){
+     if(remove(id))removed++;
+     if(!knownBatch&&!publishedEvents.has(id))newlyPublished++;
+     publishedEvents.add(id);
+   }
+   while(publishedEvents.size>4096)publishedEvents.delete(publishedEvents.values().next().value);
+   if(!knownBatch){uploaded+=newlyPublished;publishedIds.add(batchId);if(publishedIds.size>256)publishedIds.delete(publishedIds.values().next().value);}
    return removed;
  }
  // Immutable cursor snapshot, bounded per idle unit; retain at most limit+1

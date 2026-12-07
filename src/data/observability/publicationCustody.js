@@ -5,7 +5,11 @@ export function createPublicationCustody({limit=4}={}){
  function get(target){return batches.get(target)||null;}
  function put(target,batch){
    if(!batches.has(target)&&batches.size>=limit){
-     const key=batches.keys().next().value,old=batches.get(key);batches.delete(key);evicted++;if(old.writeAttempted)uncertainEvicted++;
+     // A not-yet-written batch can be rebuilt from retained observations.
+     // Prefer preserving the exact bytes of an uncertain remote commit.
+     const rebuildable=[...batches].find(([,value])=>!value.writeAttempted);
+     const key=rebuildable?rebuildable[0]:batches.keys().next().value;
+     const old=batches.get(key);batches.delete(key);evicted++;if(old.writeAttempted)uncertainEvicted++;
    }
    batches.set(target,batch);return batch;
  }

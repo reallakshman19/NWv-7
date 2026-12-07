@@ -11,7 +11,9 @@ describe('resource-aware publication and configurable worker',()=>{
  it('keeps unresolved batches isolated by target with bounded explicit eviction',()=>{
   const c=createPublicationCustody({limit:2}),a={events:[event(1)],writeAttempted:true},b={events:[event(2)],writeAttempted:false};
   c.put('a',a);c.put('b',b);expect(c.get('a')).toBe(a);expect(c.status('b')).toMatchObject({pendingBatches:2,otherTargetBatches:1,uncertainBatches:1});
-  c.acknowledge('a',b);expect(c.get('a')).toBe(a);c.put('c',{events:[event(3)]});expect(c.status('c')).toMatchObject({pendingBatches:2,custodyEvictions:1,uncertainEvictions:1});
+  c.acknowledge('a',b);expect(c.get('a')).toBe(a);c.put('c',{events:[event(3)],writeAttempted:true});expect(c.get('a')).toBe(a);expect(c.get('b')).toBeNull();expect(c.status('c')).toMatchObject({pendingBatches:2,custodyEvictions:1,uncertainEvictions:0});
+  // When every target has an unresolved write, report unavoidable loss.
+  c.put('d',{events:[event(4)],writeAttempted:true});expect(c.status('d')).toMatchObject({pendingBatches:2,custodyEvictions:2,uncertainEvictions:1});
  });
  it('selects the oldest retained UTC day without scanning unrelated days and preserves transition evidence',()=>{
   const h=createSessionHistory({capacity:4}),t={eventId:'e-1',incidentId:'inc-1'};

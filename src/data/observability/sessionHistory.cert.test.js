@@ -67,3 +67,12 @@ it('uses a stable continuation when new files are inserted ahead of a page',()=>
 it('revokes a disconnected target before sending a queued write',async()=>{let finish,puts=0;const gh=createGitHubHistory({fetcher:async(url,init)=>{if(init.method==='PUT'){puts++;return new Response('{}');}if(url.endsWith('/private-history'))return new Response(JSON.stringify({private:true,default_branch:'main'}));return new Promise(resolve=>{finish=resolve;});}});await gh.connect({repo:'owner/private-history',token:'example-token'});const pending=gh.publish([event(1)]);await viWait(()=>!!finish);gh.disconnect();finish(new Response('{}',{status:404}));await expect(pending).rejects.toThrow('GITHUB_DEFERRED');expect(puts).toBe(0);});
 async function viWait(predicate){for(let i=0;i<100&&!predicate();i++)await new Promise(resolve=>setTimeout(resolve,5));if(!predicate())throw Error('Request not reached');}
 it('acknowledges a confirmed write even when cancellation arrives with the response',async()=>{const controller=new AbortController(),commits=[];const gh=createGitHubHistory({fetcher:async(url,init)=>{if(url.endsWith('/private-history'))return new Response(JSON.stringify({private:true,default_branch:'main'}));if(init.method==='PUT'){controller.abort();return new Response('{}',{status:201});}return new Response('{}',{status:404});}});await gh.connect({repo:'owner/private-history',token:'example-token'});const result=await gh.publish([event(1)],controller.signal,[],value=>commits.push(value));expect(commits).toEqual([result]);expect(result.count).toBe(1);});
+
+
+it('does not double count overlapping confirmed event IDs across publication batches',()=>{
+ const h=createSessionHistory();h.append(event(1));h.append(event(2));h.append(event(3));
+ h.acknowledge(['event-1','event-2'],'batch-a');
+ h.acknowledge(['event-2','event-3'],'batch-b');
+ expect(h.status()).toMatchObject({retained:0,uploaded:3});
+ h.acknowledge(['event-1','event-2'],'batch-a');expect(h.status().uploaded).toBe(3);
+});
