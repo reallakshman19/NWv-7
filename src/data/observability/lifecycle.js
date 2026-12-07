@@ -61,7 +61,7 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   const producer=timestamp(receipt.producerTimestamp);
   if(producer!==null||!['cache','retained'].includes(s.delivery))s.lastProducerAt=producer;
   const evidence=clockEvidence(s,p,t);
-  const usableSuccess=(receipt.outcome==='success'||receipt.outcome==='empty')&&receipt.usable===true&&!['partial','none'].includes(s.coverage)&&!['fallback','retained','cache'].includes(s.delivery)&&!confirmedRetirement;
+  const usableSuccess=(receipt.outcome==='success'||receipt.outcome==='empty'&&s.coverage==='full')&&receipt.usable===true&&!['partial','none'].includes(s.coverage)&&!['fallback','retained','cache'].includes(s.delivery)&&!confirmedRetirement;
   const good=usableSuccess&&evidence.current;
   const staleSuccess=usableSuccess&&!evidence.missing&&!evidence.current;
   const failure=receipt.outcome==='failed'||receipt.usable===false;

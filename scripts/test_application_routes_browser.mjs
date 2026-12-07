@@ -23,17 +23,28 @@ const routes=[
  ['/refresh','.refresh-page','Refresh Content'],
  ['/tech-social','main.main-content','Buzz Hub'],
  ['/more','.dashboard-grid','More'],
- ['/data-health','.obs-inspector','Data Health'],
+ ['/data-health','.obs-inspector','Data Health — Operations Console'],
 ];
 let browser;const results=[];
 const record=async(meta,task)=>{try{await task();results.push({...meta,ok:true});}catch(error){results.push({...meta,ok:false,error:String(error)});console.warn('Route check failed',meta,String(error));}};
 const checkInspector=async(page)=>{
  const control=page.getByTestId('unified-health-control');
  assert.equal(await control.count(),1,'unified control');
+ if(await page.locator('#operations-console-page').count()){
+  await control.click();
+  await page.locator('#operations-console-page').locator('.obs-inspector').waitFor({state:'visible'});
+  assert.equal(await page.getByRole('dialog',{name:'Developer health'}).count(),0);
+  return;
+ }
  await control.click();
  const dialog=page.getByRole('dialog',{name:'Developer health'});
  await dialog.waitFor({state:'visible'});
+ await dialog.locator('.obs-quick').waitFor({state:'visible'});
+ assert.equal(await dialog.getAttribute('aria-modal'),'false');
+ await dialog.getByRole('button',{name:'Operations console',exact:true}).click();
  await dialog.locator('.obs-inspector').waitFor({state:'visible'});
+ await dialog.getByRole('button',{name:'Quick view',exact:true}).click();
+ await dialog.locator('.obs-quick').waitFor({state:'visible'});
  await dialog.getByRole('button',{name:'Close developer health'}).click();
  await dialog.waitFor({state:'hidden'});
 };

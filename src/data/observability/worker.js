@@ -105,14 +105,18 @@ async function request(action,args,signal){
  case 'github-auto':if(args.enabled&&!github.status().connected)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');return auto.setEnabled(args.enabled===true);
  case 'github-publish':return publishNext(signal);
  case 'github-search':{
-   const day=args.day,{files,truncated}=await networkUnit(s=>github.list(day,s),signal);
+    const revision=github.connectionRevision(),repository=github.status().repo;
+    const checkTarget=()=>{if(github.connectionRevision()!==revision)throw Error('GITHUB_TARGET_CHANGED');};
+   const day=args.day,{files,truncated}=await networkUnit(s=>{checkTarget();return github.list(day,s);},signal);
+    checkTarget();
    const cursor=await unit(()=>pagePublishedFiles(files,args.after||null)),rows=[];
    for(const file of cursor.files){
-     const batch=await networkUnit(s=>github.read(day,file,s),signal);
+     const batch=await networkUnit(s=>{checkTarget();return github.read(day,file,s);},signal);
+      checkTarget();
      const matched=await unit(()=>filterPublishedEvents(batch.events,args,batch.transitions));
      if(matched.length)rows.push({id:file,events:matched,transitions:batch.transitions.filter(t=>matched.some(e=>e.eventId===t.eventId))});
    }
-   return {rows,next:cursor.next,truncated,day,module:args.dimension==='module'?args.value||'':'',repository:github.status().repo};
+   checkTarget();return {rows,next:cursor.next,truncated,day,module:args.dimension==='module'?args.value||'':'',repository};
  }
  case 'producer-history':return networkUnit(s=>readProducerHistory(args.repo,args.day,s),signal);
  case 'session-export':return unit(()=>({kind:'volatile-observations',version:1,exportedAt:clock(),...history.status(),events:history.snapshot()}));

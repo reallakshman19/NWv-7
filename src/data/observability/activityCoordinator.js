@@ -25,7 +25,7 @@ export function createActivityCoordinator({clock=Date.now,schedule=setTimeout,ca
     else lastBusy=Math.max(lastBusy,explicitStartup?created:created+p.startupMs,interactionUntil,longTaskUntil);
     const mode=startup?'startup':busy?'busy':now-lastBusy<p.idleConfirmationMs?'settling':'idle';
     return {mode,heavy,network,render,hidden,interacting,blocked,startup,at:now,
-      cpuAvailable:mode==='idle'&&!hidden&&idleConfirmed,
+      cpuAvailable:mode==='idle'&&!hidden&&idleConfirmed&&network===0,
       networkAvailable:mode==='idle'&&!hidden&&idleConfirmed&&network===0,
       idleConfirmed,opportunityGeneration};
   }

@@ -85,7 +85,7 @@ export function createGitHubHistory({fetcher=globalThis.fetch}={}){
    if(data.version!==1||data.kind!=='browser-observations'||!Array.isArray(data.events)||data.events.length>MAX_RECEIPTS||await sha256(utf8(JSON.stringify(data)))!==name.slice(0,-5))throw Error('GITHUB_HISTORY_FORMAT');
    ensureTarget(target,signal);const events=data.events.map(e=>normalizeReceipt(e,e));return {events,transitions:sanitizeTransitions(data.transitions,events)};
  }
- return {connect,disconnect,status,publish,list,read};
+ return {connect,disconnect,status,publish,list,read,connectionRevision:()=>connectionEpoch};
 }
 export async function readProducerHistory(repo,day,signal,fetcher=globalThis.fetch){
  if(!validRepository(repo))throw Error('GITHUB_PRODUCER_REPOSITORY_REQUIRED');

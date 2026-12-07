@@ -22,8 +22,10 @@ export function envelopeReceipt(envelope, {servedFrom='loader'}={}) {
   if(delivery==='retained')reasons.push('REC-06');
   if(delivery==='fallback')reasons.push('REC-05');
   // A legacy empty envelope is not evidence that a complete search succeeded.
+  const unverifiedEmpty=Array.isArray(data)&&data.length===0;
+  if(unverifiedEmpty)reasons.push('DATA-13');
   const outcome=env.ok===false?(usable===true?'partial':'failed'):usable===true?
-    (delivery==='retained'||delivery==='fallback'||env.validation?.passed===false||env.freshness==='stale'?'partial':'success'):
+    (delivery==='retained'||delivery==='fallback'||env.validation?.passed===false||env.freshness==='stale'?'partial':unverifiedEmpty?'unknown':'success'):
     'unknown';
   return {outcome,usable,producerTimestamp,delivery,coverage:'unknown',
     payloadHash:env.payloadHash,reasonCodes:reasons};
