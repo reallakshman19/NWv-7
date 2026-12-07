@@ -607,16 +607,20 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         force,
         runtime,
     });
-    const cacheProfile = JSON.stringify([useAuthoritySnapshot, runtime.allowWideFeedFetch, getSectionsDataSource(), settings.sectionKeywords || {},useAuthoritySnapshot?limit:null]);
+    const snapshotLimit=Math.max(limit*3,limit);
+    const cacheProfile = JSON.stringify([useAuthoritySnapshot, runtime.allowWideFeedFetch, getSectionsDataSource(), settings.sectionKeywords || {}]);
     // Only identical logical requests may share a ranked result. Transport
     // deduplication remains independent and shares across different readers.
     const inFlightKey=JSON.stringify([cacheKey,hard,force,liveMode,cacheProfile,limit,allowedSources,sectionOwnerKey(options.signal),settings]);
     const readCache = () => {
         const entry = memoryCache.get(cacheKey);
-        return entry?.profile === cacheProfile && Date.now() - entry.timestamp < CACHE_TTL_MS ? entry : null;
+        // A short snapshot selection exhausted its available source rows; a
+        // saturated selection must expand for a larger requested ranking pool.
+        const covered=entry&&!entry.snapshot||entry?.complete||entry?.coverageLimit>=snapshotLimit;
+        return covered&&entry?.profile===cacheProfile&&Date.now()-entry.timestamp<CACHE_TTL_MS?entry:null;
     };
     const writeCache = (data, snapshot = null) => {
-        if (cacheEnabled&&!options.signal?.aborted) memoryCache.set(cacheKey, { timestamp: Date.now(), profile: cacheProfile, data, snapshot });
+        if(cacheEnabled&&!options.signal?.aborted)memoryCache.set(cacheKey,{timestamp:Date.now(),profile:cacheProfile,data,snapshot,coverageLimit:snapshot?snapshotLimit:Infinity,complete:!snapshot||data.length<snapshotLimit});
     };
 
     // Check cache first if enabled
@@ -645,7 +649,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         try {
             const prefetched = await fetchPrefetchedSectionNews(
                 section,
-                Math.max(limit * 3, limit),
+                snapshotLimit,
                 { force: forceAuthorityRefresh, hard,signal:options.signal }
             );
 
