@@ -2,10 +2,7 @@ import {useEffect,useState} from 'react';
 import {readEditions,saveEdition,retainEditions,editionSlot} from './editionArchive.js';
 import {readHomeState,readHomeMemory,writeHomeState,subscribeHomeState} from '../homeStorage.js';
 const key='nw.home.newspaper.editions.v1';
-export function mergeEditionEntries(a,b,days=30,now=Date.now()){
-  const map=new Map();for(const entry of [...(Array.isArray(a)?a:[]),...(Array.isArray(b)?b:[])])if(entry?.day&&(!map.has(entry.day)||entry.savedAt>=map.get(entry.day).savedAt))map.set(entry.day,entry);
-  return retainEditions([...map.values()],days,now);
-}
+import {mergeEditionEntries} from './mergeEditionEntries.js';
 export function useEditionArchive(liveEdition,days,schedule,now,processing,at){
   const [entries,setEntries]=useState(()=>readHomeMemory(key)||[]);
   const [selected,setSelected]=useState('live'),[warning,setWarning]=useState(null),[hydrated,setHydrated]=useState(false);

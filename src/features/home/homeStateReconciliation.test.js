@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import {reconcileArticleStates} from './homeArticleStore.js';
-import {mergeEditionEntries} from './newspaper/useEditionArchive.js';
+import {mergeEditionEntries} from './newspaper/mergeEditionEntries.js';
 import {writeHomeState,readHomeState} from './homeStorage.js';
 const now=Date.now();
 const a={title:'Report A',link:'https://example.com/a',publishedAt:now-1000,section:'world'};

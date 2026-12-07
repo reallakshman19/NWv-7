@@ -2,6 +2,7 @@ import React from 'react';
 import { FaHome } from 'react-icons/fa';
 import MarketTicker from './MarketTicker';
 import ThemeToggle from './ThemeToggle';
+import {Link} from 'react-router-dom';
 import FetchModeToggle from './FetchModeToggle';
 import { toggleDevMobileViewOverride, useMediaQuery } from '../hooks/useMediaQuery';
 
@@ -51,6 +52,7 @@ const TimelineHeader = ({
             <div className="header__right">
                 <FetchModeToggle />
                 {actions}
+                <Link to="/more" className="header__action-btn" aria-label="More options">☰</Link>
             </div>
         </header>
     );

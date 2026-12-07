@@ -12,3 +12,5 @@
 .home-event-reports ol { padding-inline-start:1.5rem; }
 .home-timeline-list .home-event-reports li::before { display:none; }
 .home-event-reports li small { display:block; }
+
+.home-timeline {min-width:0;} .home-timeline-list > li {overflow-wrap:anywhere;} .home-event-reports ol li {padding:.35rem 0;}

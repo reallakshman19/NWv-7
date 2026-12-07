@@ -103,7 +103,7 @@ try{
       await page.locator('nav.bottom-nav a.bottom-nav__item[href="#'+route+'"]').and(page.locator('.active, [aria-current="page"]')).waitFor({state:'attached',timeout:90000});
       assert.equal(new URL(page.url()).hash,'#'+route);
       const shellMs=performance.now()-t;
-       let mountMs=null,readyMs=null,readiness=null,content=null;
+       let mountMs=null,readyMs=null,terminalMs=null,readiness=null,content=null;
        if(route==='/newspaper'||route==='/insight'||route==='/more'){
          const selector=route==='/newspaper'?'.mode-newspaper':route==='/insight'?'.modern-container':'.page-container .dashboard-grid';
          await page.locator(selector).first().waitFor({state:'visible',timeout:90000});
@@ -111,18 +111,20 @@ try{
          if(route!=='/more'){
            try{
              await page.waitForFunction(route=>{
-               if(route==='/newspaper')return !!document.querySelector('.mode-newspaper .newspaper-content,.mode-newspaper .empty-state')&&!document.querySelector('.mode-newspaper .loading__spinner');
+               if(route==='/newspaper')return !!document.querySelector('.mode-newspaper .newspaper-content,.mode-newspaper .empty-state,.mode-newspaper .data-retry-section')&&!document.querySelector('.mode-newspaper .loading__spinner');
                const root=document.querySelector('.modern-container');
-               return !!root&&!root.textContent.includes('Running AI pipeline')&&!!root.querySelector('.icard,.empty-state');
+               return !!root&&!root.textContent.includes('Running AI pipeline')&&!!root.querySelector('.icard,.empty-state,.data-retry-section');
              },route,{timeout:30000});
-             readyMs=performance.now()-t;readiness='terminal-content';
-             content=await page.evaluate(route=>{const root=document.querySelector(route==='/insight'?'.modern-container':'.mode-newspaper');return {cards:root?.querySelectorAll('.icard').length||0,links:root?.querySelectorAll('a[href]').length||0,empty:!!root?.querySelector('.empty-state')};},route);
+             terminalMs=performance.now()-t;
+             content=await page.evaluate(route=>{const root=document.querySelector(route==='/insight'?'.modern-container':'.mode-newspaper');return {cards:root?.querySelectorAll('.icard').length||0,links:root?.querySelectorAll('a[href]').length||0,empty:!!root?.querySelector('.empty-state'),unavailable:!!root?.querySelector('.data-retry-section')};},route);
+             readiness=content.unavailable?'terminal-unavailable':content.empty?'terminal-empty':'terminal-content';
+             if(readiness==='terminal-content')readyMs=terminalMs;
            }catch{readiness='not-ready-in-window';}
          }
        }
        const routeEnd=await page.evaluate(()=>performance.now()).catch(()=>null);
        const afterRoute=Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
-       nav.push({route,ms:shellMs,ok:true,mountMs,readyMs,readiness,content,routeStart,routeEnd,mainTaskSeconds:afterRoute.TaskDuration-beforeRoute.TaskDuration,scriptSeconds:afterRoute.ScriptDuration-beforeRoute.ScriptDuration,layoutSeconds:afterRoute.LayoutDuration-beforeRoute.LayoutDuration});
+       nav.push({route,ms:shellMs,ok:true,mountMs,readyMs,terminalMs,readiness,content,routeStart,routeEnd,mainTaskSeconds:afterRoute.TaskDuration-beforeRoute.TaskDuration,scriptSeconds:afterRoute.ScriptDuration-beforeRoute.ScriptDuration,layoutSeconds:afterRoute.LayoutDuration-beforeRoute.LayoutDuration});
        if(readiness==='not-ready-in-window')errors.push('Data readiness '+route+' not observed');
      }catch(error){
       const detail=await page.evaluate(()=>({hash:location.hash,nav:[...document.querySelectorAll('nav.bottom-nav a')].map(a=>({href:a.getAttribute('href'),active:a.classList.contains('active'),current:a.getAttribute('aria-current')})),body:document.body?.innerText?.slice(0,700)})).catch(()=>null);
@@ -147,7 +149,7 @@ try{
   }
  }
  const summary=[];
- for(const {width} of viewports)for(const spec of runs){const samples=results.filter(x=>x.mode===spec.mode&&x.viewport.width===width);summary.push({width,mode:spec.mode,samples:samples.length,startupMedianMs:median(samples.map(x=>x.startupMs)),routeMedianMs:median(samples.flatMap(x=>x.nav.filter(n=>n.ok).map(n=>n.ms))),startupFailures:samples.filter(x=>x.startupFailure).length,navigationFailures:samples.flatMap(x=>x.nav.filter(n=>!n.ok)).length,heapMedianBytes:median(samples.map(x=>x.heapBytes)),preGCHeapMedianBytes:median(samples.map(x=>x.preGCHeapBytes)),longTaskMedianMs:median(samples.map(x=>x.longTaskMs)),dataRequestsMedian:median(samples.map(x=>x.dataRequests)),externalAttemptsMedian:median(samples.map(x=>x.external)),browserErrors:samples.reduce((n,x)=>n+x.errors.length,0)});}
+ for(const {width} of viewports)for(const spec of runs){const samples=results.filter(x=>x.mode===spec.mode&&x.viewport.width===width);summary.push({width,mode:spec.mode,samples:samples.length,startupMedianMs:median(samples.map(x=>x.startupMs)),routeMedianMs:median(samples.flatMap(x=>x.nav.filter(n=>n.ok).map(n=>n.ms))),startupFailures:samples.filter(x=>x.startupFailure).length,navigationFailures:samples.flatMap(x=>x.nav.filter(n=>!n.ok)).length,unavailableTerminalCount:samples.flatMap(x=>x.nav.filter(n=>n.readiness==='terminal-unavailable')).length,emptyTerminalCount:samples.flatMap(x=>x.nav.filter(n=>n.readiness==='terminal-empty')).length,heapMedianBytes:median(samples.map(x=>x.heapBytes)),preGCHeapMedianBytes:median(samples.map(x=>x.preGCHeapBytes)),longTaskMedianMs:median(samples.map(x=>x.longTaskMs)),dataRequestsMedian:median(samples.map(x=>x.dataRequests)),externalAttemptsMedian:median(samples.map(x=>x.external)),browserErrors:samples.reduce((n,x)=>n+x.errors.length,0)});}
  await mkdir('artifacts/observability',{recursive:true});await writeFile('artifacts/observability/comparison.json',JSON.stringify({scope:'compiled builds with shared baseline public data/newsdata JSON fixtures, blocked external requests; shell timings plus targeted Insight/Newspaper/More mount and terminal-state timing; external/SW blocked; origin storage not journal-only; worker wall time and message counts, not CPU',results,summary},null,2));
  const failed=x=>Boolean(x.startupFailure||x.nav.some(n=>!n.ok)||x.errors.length);
  const failures={baseline:results.filter(x=>x.mode==='baseline'&&failed(x)).map(x=>({viewport:x.viewport,rep:x.rep,errors:x.errors})),candidate:results.filter(x=>x.mode!=='baseline'&&failed(x)).map(x=>({mode:x.mode,viewport:x.viewport,rep:x.rep,errors:x.errors}))};

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNews } from '../../context/NewsContext.jsx';
 import { useSettings } from '../../context/SettingsContext.jsx';
+import {useMarket} from '../../context/MarketContext.jsx';
+import {useHomeTravel} from './useHomeTravel.js';
 import { useWeather } from '../../context/WeatherContext.jsx';
 import { useDailyDigestSectionViewModel } from '../../viewModels/useDailyDigestSectionViewModel.js';
 import { mergeBreakingNews,nextBreakingExpiry } from '../../services/breakingNewsService.js';
@@ -12,6 +14,8 @@ export function useHomeWidgets(rows, refreshArticles) {
   const {snapshotBreaking,breakingObservedAt}=useNews();
   const {settings,updateSettings}=useSettings();
   const {activeCity,refreshWeather}=useWeather();
+  const {refreshMarket}=useMarket();
+  const travel=useHomeTravel(settings,activeCity,rows);
   const digest=useDailyDigestSectionViewModel();
   const refreshDigest=digest.refresh;
   const [clock,setClock]=useState(Date.now);
@@ -19,8 +23,7 @@ export function useHomeWidgets(rows, refreshArticles) {
   const breaking=useMemo(()=>mergeBreakingNews(client,snapshotBreaking||[],8,Math.max(clock,breakingObservedAt||0)),[client,snapshotBreaking,clock,breakingObservedAt]);
   useEffect(()=>{
     const expiry=nextBreakingExpiry(breaking);
-    if(expiry==null)return undefined;
-    const timer=setTimeout(()=>setClock(Date.now()),Math.max(1,expiry-Date.now()));
+    const timer=setTimeout(()=>setClock(Date.now()),expiry==null?60000:Math.max(1,Math.min(60000,expiry-Date.now())));
     const resume=()=>{if(document.visibilityState==='visible')setClock(Date.now());};
     document.addEventListener('visibilitychange',resume);
     return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',resume);};
@@ -28,8 +31,9 @@ export function useHomeWidgets(rows, refreshArticles) {
   const themeToggleProps={theme:settings?.theme||'dark',onToggleTheme:theme=>updateSettings({...settings,theme})};
   const refresh=useCallback(async()=>{
     // Digest may derive from the current provider publication; refresh independently.
-    const settled=await Promise.allSettled([refreshArticles(true),refreshWeather?.(true),refreshDigest()]);
-    return {ok:settled.some(x=>x.status==='fulfilled'&&x.value?.ok!==false)};
-  },[refreshArticles,refreshWeather,refreshDigest]);
-  return {breaking,digest,themeToggleProps,refresh,activeCity};
+    const settled=await Promise.allSettled([refreshArticles(true),refreshWeather?.(true),refreshMarket?.()]);
+    await Promise.allSettled([refreshDigest()]);
+    return {ok:settled[0].status==='fulfilled'&&settled[0].value?.ok!==false};
+  },[refreshArticles,refreshWeather,refreshMarket,refreshDigest]);
+  return {breaking,digest,themeToggleProps,refresh,activeCity,travel};
 }

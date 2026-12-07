@@ -68,6 +68,8 @@ try{
     assert.equal(await page.locator('.error-boundary').count(),0);
     assert.equal(await page.locator('.mode-classic,.mode-timeline,.mode-newspaper-home').count(),1);
     await checkInspector(page);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.locator(mode==='newspaper'?'.mode-newspaper-home':'.mode-'+mode).first().waitFor({state:'visible',timeout:90000});
    });
   }
   await record({width,route:'followed-topic-detail'},async()=>{
@@ -89,6 +91,7 @@ try{
   const Native=window.Worker;
   window.Worker=class extends Native{
    constructor(url,options){
+    if(String(url).includes('/features/home/')&&String(url).includes('.worker.js')){window.__homeWorkerDenials=(window.__homeWorkerDenials||0)+1;throw new DOMException('Home worker denied by browser test','SecurityError');}
     if(String(url).includes('/data/observability/worker.js')){window.__diagnosticDenials++;throw new DOMException('Diagnostic worker denied by browser test','SecurityError');}
     super(url,options);
    }
@@ -105,6 +108,15 @@ try{
   });
   if(!results.at(-1).ok)await page.goto('about:blank').catch(()=>{});
  }
+ for(const mode of ['timeline','newspaper'])await record({width:390,route:'home-worker-denied-'+mode},async()=>{
+  await page.goto(base+'/#/settings',{waitUntil:'domcontentloaded'});
+  await page.locator('.settings-content').waitFor({state:'visible',timeout:90000});
+  await page.locator('select').filter({has:page.locator('option[value="timeline"]')}).first().selectOption(mode);
+  await page.goto(base+'/#/',{waitUntil:'domcontentloaded'});
+  await page.locator(mode==='timeline'?'.mode-timeline':'.mode-newspaper-home').waitFor({state:'visible',timeout:90000});
+  await page.getByText('Background processing unavailable; using cooperative processing.',{exact:true}).waitFor({state:'visible',timeout:90000});
+  assert.equal(await page.locator('.error-boundary').count(),0);
+ });
  await context.close();
 }finally{
  await mkdir('artifacts/observability',{recursive:true});
