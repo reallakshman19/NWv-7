@@ -1,4 +1,3 @@
-import {openLegacyJournal} from './journal.js';
 import {createIdleTaskEngine} from './idleTaskEngine.js';
 import {expandObservation} from './compactObservation.js';
 import {applyReceipt,operationKey} from './projection.js';
@@ -6,7 +5,6 @@ import {createProjectionCache} from './projectionCache.js';
 import {createAutoPublication} from './autoPublication.js';
 import {projectionDelay} from './workerScheduler.js';
 import {selectProjectionWork,needsFastProjection} from './projectionWork.js';
-import {createHistoryRequests} from './historyRequests.js';
 import {createWorkerMeasurements} from './workerMeasurements.js';
 import {createWorkerRoster} from './workerRoster.js';
 import {createIncidentHistory} from './incidentHistory.js';
@@ -19,8 +17,14 @@ const send=data=>self.postMessage(data),clock=()=>Date.now();
 let workload={mode:'startup'},networkController=null,legacy=null,projectionOverflow=0,projectionTimer=null,lastProjectionAt=0,projectionDueAt=0,pendingProjection=null,freshnessTimer=null,freshnessDueAt=Infinity,projectionJob=null,projectionDirty=false,projectionRevision=0,recoveredLiveFaults=0;
 const tasks=createIdleTaskEngine({request:g=>send({type:'idle-demand',...g}),withdraw:g=>send({type:'idle-withdraw',...g}),
  withLock:fn=>globalThis.navigator?.locks?.request?navigator.locks.request('nw-diagnostics-deferred-unit',{ifAvailable:true},lock=>lock?fn():undefined):fn()});
-const database=()=>legacy||(legacy=openLegacyJournal().catch(error=>{legacy=null;throw error;}));
-const legacyHistory=createHistoryRequests({database,runUnit:(fn,options)=>tasks.enqueue(fn,options)});
+// Legacy migration code is loaded only on explicit history inspection, never
+// on worker creation or live-health publication. Keep all old bytes read-only.
+let legacyHandler=null;
+const database=()=>legacy||(legacy=import('./journal.js').then(m=>m.openLegacyJournal()).catch(error=>{legacy=null;throw error;}));
+async function legacyHistory(action,args,signal){
+ if(!legacyHandler)legacyHandler=import('./historyRequests.js').then(m=>m.createHistoryRequests({database,runUnit:(fn,options)=>tasks.enqueue(fn,options)})).catch(error=>{legacyHandler=null;throw error;});
+ const handler=await legacyHandler;signal?.throwIfAborted();return handler(action,args,signal);
+}
 const requests=new Map(),projectionCache=createProjectionCache();let workerPolicy={publicationBatch:32,publicationIntervalMs:30000,revision:0,version:'smart-worker-2'};
 const custody=createPublicationCustody();let publishing=false,lastStatusSignature='',targetCommand=0;
 const targetKey=()=>{const s=github.status();return s.connected?JSON.stringify([s.repositoryId===null?s.repo.toLowerCase():s.repositoryId,s.branch]):null;};
@@ -38,7 +42,7 @@ function networkUnit(fn,signal,priority='interactive'){
    finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);if(networkController===controller)networkController=null;}
  },{priority,network:true,signal});
 }
-function decorated(value){return {...value,projectionOverflow,scopeRetirement:roster.summary(),continuity:{state:recoveredLiveFaults?'recovered-live-faults-partial':'session-only',overflow:false,recoveredLiveFaults},historicalIncidents:incidents.summary().rows,incidentHistoryCoverage:{evicted:incidents.summary().evicted,limit:96,basis:'volatile-observed-closures'}};}
+function decorated(value){const {rows,evicted,limit}=incidents.summary();return {...value,projectionOverflow,scopeRetirement:roster.summary(),continuity:{state:recoveredLiveFaults?'recovered-live-faults-partial':'session-only',overflow:false,recoveredLiveFaults},historicalIncidents:rows,incidentHistoryCoverage:{evicted,limit,basis:'volatile-observed-closures'}};}
 function emitProjection(value,at){lastProjectionAt=clock();send({type:'projection',projection:decorated(value)});measurements.record('projection',at);}
 async function deferredProjection(){
  if(projectionJob){projectionDirty=true;return;}

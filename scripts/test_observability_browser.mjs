@@ -12,6 +12,7 @@ try{
  let ready=false;for(let i=0;i<80;i++){try{if((await fetch(base)).ok){ready=true;break;}}catch{}await delay(500);}assert.ok(ready,'Vite ready');
  browser=await chromium.launch({headless:true});const context=await browser.newContext({serviceWorkers:'block'});
  await context.route('**/obs-browser-test',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Local diagnostic browser integration</title>'}));
+ await context.addInitScript(()=>{const Native=window.Worker;window.__testWorkers=[];window.Worker=class extends Native{constructor(...args){super(...args);if(String(args[0]).includes('/data/observability/worker.js'))window.__testWorkers.push(this);}};});
  const page=await context.newPage();await page.goto(base+'/obs-browser-test');
  const report=await page.evaluate(async()=>{
   const J=await import('/src/data/observability/journal.js'),C=await import('/src/data/observability/contracts.js'),H=await import('/src/data/observability/historyIndex.js');
@@ -76,6 +77,14 @@ try{
   const traces=scopeHistory.rows.flatMap(row=>row.segment.events.filter(e=>e.scopeId===slot).map(e=>e.traceId));
   checks.push(check(traces.includes('retirement-before')&&traces.includes('retirement-late'),'Retired and delayed receipts remain searchable by exact scope in volatile history'));
   checks.push(check(!R.getHealthProjection()?.operations?.some(row=>row.scopeId===slot),'Delayed receipt does not recreate retired registry state'));
+  // Real worker termination with explicit error notification is fault injection,
+  // not a production service substitute. Preserve unresolved evidence on restart.
+  const fault=R.makeReceipt({moduleId:'sections',operation:'restart-recovery',scopeId:'default',outcome:'failed',usable:false,reasonCodes:['FEED-01']});R.submitReceipt(fault);R.flushReceipts();await drain();
+  await waitProjection(p=>p?.operations?.some(x=>x.incident?.id==='inc-'+fault.eventId),'Fault not observed before restart');
+  const victim=window.__testWorkers.at(-1);if(!victim)throw Error('Native worker reference unavailable');victim.terminate();victim.dispatchEvent(new ErrorEvent('error',{message:'Controlled worker termination'}));
+  R.submitReceipt(R.makeReceipt({moduleId:'diagnostics',operation:'restart-trigger',outcome:'success',usable:true}));
+  await drain();await waitProjection(p=>p?.continuity?.recoveredLiveFaults>0&&p.operations.some(x=>x.incident?.id==='inc-'+fault.eventId),'Restart did not restore unresolved fault identity');
+  checks.push(check(R.getDispatchStatus().workerRestarts>0,'Native worker termination and live-fault identity recovery'));
   scopeRoster.release('following',owner);
   R.setCaptureMode('off');const liveOnly=R.makeReceipt({moduleId:'application',operation:'route-render',scopeId:'main',stage:'render',traceId:'off-live-only',spanId:'off-live-only',outcome:'failed',usable:false,reasonCodes:['APP-02']});R.submitReceipt(liveOnly);R.flushReceipts();await drain();
   await waitProjection(p=>p?.operations?.some(row=>row.operation==='route-render'&&row.scopeId==='main'&&row.severity!=='healthy'),'Capture off hid live route failure');
@@ -91,6 +100,15 @@ try{
   const manifest=await request('archive-manifest');if(!manifest.heads.some(x=>x.sessionId==='legacy-session'))throw Error('Legacy migration history unavailable');
   R.closeObservability();return {foreignSessionIsolated:true,legacyReadOnly:true};
  });
- report.crossTab=crossTab;report.checks.push('cross-tab volatile isolation and read-only legacy access');await second.close();
+ report.crossTab=crossTab;report.checks.push('cross-tab volatile isolation and read-only legacy access');
+ // Concurrent real tabs: an actual acquisition lease in tab A must defer
+ // ordinary worker transfers in B, then release them without dropping data.
+ await page.bringToFront();await page.evaluate(async()=>{const R=await import('/src/data/observability/runtime.js');R.setCaptureMode('summary');R.markProductionStartupSettled();await R.requestDiagnosticHistory('storage-status');window.__testRelease=R.beginProductionActivity('peer-browser-test','acquisition');});
+ await second.bringToFront();
+ const protectedResult=await second.evaluate(async()=>{const R=await import('/src/data/observability/runtime.js');R.markProductionStartupSettled();const pause=ms=>new Promise(r=>setTimeout(r,ms));R.submitReceipt(R.makeReceipt({moduleId:'diagnostics',operation:'peer-protection',outcome:'success',usable:true,traceId:'peer-protection'}));await pause(1000);R.flushReceipts();await pause(300);return R.getDispatchStatus();});
+ assert.ok(protectedResult.queued>0,'Peer acquisition must defer ordinary transfer');
+ await page.evaluate(()=>window.__testRelease?.());
+ await second.evaluate(async()=>{const R=await import('/src/data/observability/runtime.js');for(let i=0;i<100;i++){R.flushReceipts();const s=R.getDispatchStatus();if(!s.queued&&!s.inFlight&&!s.unsettled){const q=await R.requestDiagnosticHistory('search',{dimension:'trace',value:'peer-protection'});if(q.rows.length){R.closeObservability();return;}}await new Promise(r=>setTimeout(r,250));}throw Error('Peer release did not resume retained observation');});
+ report.checks.push('real concurrent-tab acquisition deferral and release');await page.evaluate(async()=>{(await import('/src/data/observability/runtime.js')).closeObservability();});await second.close();
  await mkdir('artifacts/observability',{recursive:true});await writeFile('artifacts/observability/browser-recovery.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));await context.close();
 }finally{await browser?.close();server.kill();}

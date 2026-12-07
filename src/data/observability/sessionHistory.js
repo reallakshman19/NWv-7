@@ -6,11 +6,11 @@ import {aggregateDelta} from './historyAggregates.js';
 const estimate=e=>2048+8192*(e.detail?.rows?.length||0);
 const compare=(a,b)=>b.observedAt-a.observedAt||(a.eventId===b.eventId?0:a.eventId>b.eventId?-1:1);
 export function createSessionHistory({capacity=1500,maxEstimatedBytes=4*1024*1024,clock=Date.now}={}){
- const entries=new Map(),routine=new Map(),publishedIds=new Set(),days=new Map();
+ const entries=new Map(),routine=new Map(),publishedIds=new Set(),publishedEvents=new Set(),days=new Map();
  const dayOf=e=>Math.floor(e.observedAt/86400000);let dropped=0,uploaded=0,bytes=0;
  function remove(id){const entry=entries.get(id);if(!entry)return null;entries.delete(id);routine.delete(id);bytes-=entry.bytes;const day=dayOf(entry.event),group=days.get(day);group?.delete(id);if(group?.size===0)days.delete(day);return entry;}
  function append(event,transition=null){
-   if(entries.has(event.eventId))return [];
+   if(entries.has(event.eventId)||publishedEvents.has(event.eventId))return [];
    const size=estimate(event),urgent=!!transition||isUrgent(event),lost=[];
    if(size>maxEstimatedBytes){dropped++;return [event];}
    while(entries.size>=capacity||bytes+size>maxEstimatedBytes){
@@ -33,7 +33,7 @@ export function createSessionHistory({capacity=1500,maxEstimatedBytes=4*1024*102
  function transitions(events){return events.map(e=>entries.get(e.eventId)?.transition).filter(Boolean);}
  function status(){return {storage:'memory-only',retained:entries.size,capacity,dropped,uploaded,estimatedBytes:bytes,maxEstimatedBytes};}
  function acknowledge(ids,batchId){
-   let removed=0;for(const id of new Set(ids))if(remove(id))removed++;
+   let removed=0;for(const id of new Set(ids)){if(remove(id))removed++;publishedEvents.add(id);}while(publishedEvents.size>4096)publishedEvents.delete(publishedEvents.values().next().value);
    if(!publishedIds.has(batchId)){uploaded+=new Set(ids).size;publishedIds.add(batchId);if(publishedIds.size>256)publishedIds.delete(publishedIds.values().next().value);}
    return removed;
  }
