@@ -21,3 +21,10 @@ describe('independent home layouts', () => {
     expect(edition.enableImages).toBe(false);
   });
 });
+
+it('honors different headline counts without overlapping editorial zones', () => {
+  const edition=composeNewspaper(rows,{headlinesCount:2,leadsCount:1,briefsCount:3},now);
+  expect(edition.headlines.map(x=>x.key)).toEqual(['lead','latest']);
+  expect(edition.leads.map(x=>x.key)).toEqual(['unknown']);
+  expect(edition.briefs).toEqual([]);
+});

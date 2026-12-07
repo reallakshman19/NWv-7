@@ -58,3 +58,16 @@ it('does not mistake a city switch following topic/read writes for a feed settin
     act(() => result.current.updateSettings({ ...getSettings(), customSortTopStories: !getSettings().customSortTopStories }));
     expect(result.current.settingsVersion).toBe(previousVersion + 1);
 });
+
+it('changes home mode and mode-specific preferences without invalidating the global news dataset', () => {
+    expect(saveSettings(getSettings())).toBe(true);
+    const { result } = renderHook(() => useSettings(), { wrapper: SettingsProvider });
+    const version = result.current.settingsVersion;
+    act(() => result.current.updateSettings({ ...getSettings(), uiMode: 'timeline', timeline: { hours: 48, limit: 80 } }));
+    expect(result.current.settings.uiMode).toBe('timeline');
+    expect(result.current.settings.timeline.hours).toBe(48);
+    expect(result.current.settingsVersion).toBe(version);
+    act(() => result.current.updateSettings({ ...getSettings(), uiMode: 'newspaper', newspaper: { ...getSettings().newspaper, headlinesCount: 7 } }));
+    expect(result.current.settings.newspaper.headlinesCount).toBe(7);
+    expect(result.current.settingsVersion).toBe(version);
+});

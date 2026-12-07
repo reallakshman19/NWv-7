@@ -93,7 +93,7 @@ pass(vm.includes('main.view_model.projected_data'), 'Main ViewModel must add pro
 
 pass(page.includes('useMainTabViewModel'), 'MainPage must use Main ViewModel');
 pass(page.includes('DataStateBoundary'), 'MainPage must use DataStateBoundary');
-pass(page.includes('Promise.allSettled([refreshAll(), refreshDailyDigest()])'), 'MainPage pull-to-refresh must compose Main and Daily Digest refresh');
+pass(page.includes('Promise.allSettled([refreshAll()])') && page.includes('Promise.allSettled([refreshDailyDigest()])'), 'MainPage pull-to-refresh must compose Main and Daily Digest refresh');
 pass(page.includes('usePullToRefresh(refreshPage)'), 'MainPage pull-to-refresh must use the composite refresh callback');
 
 [
@@ -124,7 +124,6 @@ pass(page.includes('usePullToRefresh(refreshPage)'), 'MainPage pull-to-refresh m
 
 [
   'GradeBadge',
-  'TimelineHeader',
   'Header',
   'QuickWeather',
   'BreakingNews',

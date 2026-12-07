@@ -43,7 +43,9 @@ describe('MainPage Release 6A migration', () => {
 
   it('preserves current Main UI components', () => {
     expect(src).toContain('GradeBadge');
-    expect(src).toContain('TimelineHeader');
+    expect(src).not.toContain('TimelineHeader');
+    expect(fs.readFileSync('src/features/home/HomePage.jsx', 'utf8')).toContain('timeline/TimelinePage.jsx');
+    expect(fs.readFileSync('src/features/home/timeline/TimelinePage.jsx', 'utf8')).toContain('TimelineHeader');
     expect(src).toContain('Header');
     expect(src).toContain('QuickWeather');
     expect(src).toContain('BreakingNews');

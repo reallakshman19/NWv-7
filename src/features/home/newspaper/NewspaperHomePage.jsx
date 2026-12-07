@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import Header from '../../../components/Header.jsx';
 import QuickWeather from '../../../components/QuickWeather.jsx';
 import ArticleLink, { ArticleMeta } from '../ArticleLink.jsx';
 import { useNewspaperHomeViewModel } from './useNewspaperHomeViewModel.js';
@@ -12,7 +13,7 @@ function Story({ article, images }) {
 export default function NewspaperHomePage() {
   const { edition, loading, warnings, refresh, at } = useNewspaperHomeViewModel();
   return <div className="page-container mode-newspaper-home">
-    <header className="header"><h1>Newspaper</h1><div className="header__actions"><button type="button" onClick={() => refresh()}>Refresh</button><Link to="/settings" aria-label="Settings">⚙</Link></div></header>
+    <Header title="Newspaper" actions={<div className="header__actions"><button type="button" onClick={() => refresh()}>Refresh</button><Link to="/settings" aria-label="Settings">⚙</Link></div>} />
     <main className="main-content home-newspaper">
       <QuickWeather />
       <div role="status">{loading ? 'Updating edition…' : at ? 'Last received ' + new Date(at).toLocaleTimeString() : 'No articles received yet.'}</div>

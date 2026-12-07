@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { acquireProviderArticles, mergeProviderRows } from './providerArticles.js';
+import { acquireProviderArticles, mergeProviderRows, normalizeProviderRows } from './providerArticles.js';
 
 // Each invocation owns independent state and cancellation; shared only as a transport lifecycle utility.
 function readCache(key) {
-  try { const saved = JSON.parse(localStorage.getItem(key)); return Array.isArray(saved?.rows) ? saved : { rows: [], at: 0 }; }
+  try { const saved = JSON.parse(localStorage.getItem(key)); return Array.isArray(saved?.rows) ? { rows: normalizeProviderRows(saved.rows, 'unknown'), at: Number(saved.at) || 0 } : { rows: [], at: 0 }; }
   catch { return { rows: [], at: 0 }; }
 }
 export function useProviderResource(cacheKey) {
@@ -23,7 +23,7 @@ export function useProviderResource(cacheKey) {
     try {
       await acquireProviderArticles({ signal: controller.signal, force, onWarning, onRows: rows => {
         if (!active()) return;
-        const next = { rows: mergeProviderRows(dataRef.current.rows, rows).filter(row => !row.publishedAt || Date.now() - row.publishedAt < 168 * 3600000).slice(-3000), at: Date.now() };
+        const next = { rows: mergeProviderRows(dataRef.current.rows, rows).filter(row => !row.publishedAt || Date.now() - row.publishedAt < 168 * 3600000).sort((a,b) => (b.publishedAt || 0) - (a.publishedAt || 0) || a.key.localeCompare(b.key)).slice(0,3000), at: Date.now() };
         dataRef.current = next;
         setData(next);
       } });

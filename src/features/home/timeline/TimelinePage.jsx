@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import TimelineHeader from '../../../components/TimelineHeader.jsx';
 import QuickWeather from '../../../components/QuickWeather.jsx';
 import ArticleLink, { ArticleMeta } from '../ArticleLink.jsx';
 import { useTimelineViewModel } from './useTimelineViewModel.js';
@@ -8,7 +9,7 @@ import './timeline.css';
 export default function TimelinePage() {
   const { articles, loading, warnings, refresh, at } = useTimelineViewModel();
   return <div className="page-container mode-timeline">
-    <header className="header"><h1>Timeline</h1><div className="header__actions"><button type="button" onClick={() => refresh()}>Refresh</button><Link to="/settings" aria-label="Settings">⚙</Link></div></header>
+    <TimelineHeader title="Timeline" actions={<div className="header__actions"><button type="button" onClick={() => refresh()}>Refresh</button><Link to="/settings" aria-label="Settings">⚙</Link></div>} />
     <main className="main-content home-timeline">
       <QuickWeather />
       <div role="status">{loading ? 'Updating timeline…' : at ? 'Last received ' + new Date(at).toLocaleTimeString() : 'No articles received yet.'}</div>
