@@ -15,10 +15,11 @@ export function retainEditions(entries,days,now=Date.now()){
   const cutoff=now-days*86400000;
   return entries.filter(e=>Number.isFinite(e.savedAt)&&e.savedAt>=cutoff&&e.savedAt<=now+300000).sort((a,b)=>b.savedAt-a.savedAt);
 }
-export function saveEdition(entries,edition,days,now=Date.now()){
+export function editionSlot(now,schedule){const day=editionDay(now);return schedule==='twice-daily'?day+(new Date(now).getHours()<12?' · Morning':' · Evening'):day;}
+export function saveEdition(entries,edition,days,now=Date.now(),schedule='manual'){
   const copy=safeEdition(edition);
   if(!copy.headlines.length&&!copy.leads.length&&!copy.briefs.length)return retainEditions(entries,days,now);
-  const day=editionDay(now);
+  const day=editionSlot(now,schedule);
   return retainEditions([{day,savedAt:now,edition:copy},...entries.filter(e=>e.day!==day)],days,now);
 }
 export function readEditions(storage,days,now=Date.now()){

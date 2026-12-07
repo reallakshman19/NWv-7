@@ -21,7 +21,7 @@ function category(row) {
   const key=String(row.section||'').toLowerCase();
   return ({tn:'chennai',tamilnadu:'chennai',muscat:'local',oman:'local',social:'technology'})[key]||key;
 }
-export function* newspaperCompositionSteps(rows, preferences, now = Date.now()) {
+export function* newspaperCompositionSteps(rows, preferences, now = Date.now(), cache=null) {
   const settings=normalizeNewspaperHomeSettings(preferences);
   const candidates=rows.filter(row=>row.publishedAt==null||now-row.publishedAt<=settings.hours*3600000);
   const ranking=candidates.map(score).filter(Number.isFinite);
@@ -33,10 +33,12 @@ export function* newspaperCompositionSteps(rows, preferences, now = Date.now()) 
     return settings.rankingWeight*(rank-min)/(max-min)+(1-settings.rankingWeight)*freshness(row);
   };
   const order=(a,b)=>merit(b)-merit(a)||(b.publishedAt||0)-(a.publishedAt||0)||a.key.localeCompare(b.key);
+  const compare=(a,b)=>sameCoverage(a,b,settings);
+  const matches=cache?cache.prepare(candidates,JSON.stringify([settings.hours,settings.similarity]),compare):compare;
   const groups=[],index=createCandidateIndex();
   for(const article of candidates.sort(order)) {
     let id=-1;
-    for(const candidate of index.find(article)) { yield; if(groups[candidate].every(row=>sameCoverage(row,article,settings))) {id=candidate;break;} }
+    for(const candidate of index.find(article)) { yield; let compatible=true;for(const row of groups[candidate]){if(!matches(row,article)){compatible=false;break;}yield;}if(compatible){id=candidate;break;} }
     if(id<0) {id=groups.length;groups.push([]);}
     groups[id].push(article);index.add(article,id);yield;
   }

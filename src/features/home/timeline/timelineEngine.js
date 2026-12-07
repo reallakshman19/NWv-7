@@ -22,10 +22,12 @@ function related(a,b,settings) {
   const similarity=compareStorySimilarity(a,b,{newsIdentity:true,similarityThreshold:settings.similarity});
   return similarity.titleSimilarity>=settings.similarity;
 }
-export function* timelineEventSteps(rows, preferences, now=Date.now()) {
+export function* timelineEventSteps(rows, preferences, now=Date.now(), cache=null) {
   const settings=normalizeTimelineSettings(preferences);
   // Group within the user-selected window; the event count, not related reports, limits the feed.
   const ordered=rows.filter(row=>row.publishedAt==null || row.publishedAt>=now-settings.hours*3600000).sort(chronological);
+  const compare=(a,b)=>related(a,b,settings);
+  const matches=cache?cache.prepare(ordered,JSON.stringify([settings.eventHours,settings.similarity]),compare):compare;
   const events=[], index=createCandidateIndex();
   for(const article of ordered) {
     let id=-1;
@@ -34,7 +36,9 @@ export function* timelineEventSteps(rows, preferences, now=Date.now()) {
         yield;
         const group=events[candidate];
         // Complete-link matching prevents unrelated events chaining through a generic headline.
-        if(group.rows.every(row=>related(row,article,settings))) { id=candidate; break; }
+        let compatible=true;
+        for(const row of group.rows){if(!matches(row,article)){compatible=false;break;}yield;}
+        if(compatible) { id=candidate; break; }
       }
     }
     if(id<0) { id=events.length; events.push({ rows:[] }); }

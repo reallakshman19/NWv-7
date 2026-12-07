@@ -1,27 +1,34 @@
 import {useEffect,useState,useRef} from 'react';
-import {processHomeArticles} from './processingResource.js';
+import {createProcessingSession} from './processingSession.js';
+import {beginOperation} from '../../data/diagnosticsStore.js';
 
-// Each mounted layout owns its worker and latest committed output. New
-// inputs supersede obsolete work without clearing the existing reading surface.
-export function useHomeProcessing({rows,preferences,now,makeWorker,steps,initial,reconcile}){
+// Session ownership follows the mounted layout, not individual data batches.
+// New inputs cancel obsolete work while retaining the previous reading surface.
+export function useHomeProcessing({mode,rows,preferences,now,makeWorker,steps,initial,reconcile}){
   const [state,setState]=useState(()=>({value:initial,processing:false,warning:null}));
-  const serial=useRef(0);
+  const serial=useRef(0),session=useRef(null);
+  useEffect(()=>{
+    const owned=createProcessingSession(makeWorker,steps);session.current=owned;
+    return()=>{owned.dispose();session.current=null;};
+  },[makeWorker,steps]);
   useEffect(()=>{
     const controller=new AbortController(),id=++serial.current;
     const input={id,rows,preferences,now};
     const active=()=>!controller.signal.aborted;
     const timer=setTimeout(()=>{
-      if(!active())return;
+      if(!active()||!session.current)return;
       setState(old=>({...old,processing:true,warning:null}));
-      processHomeArticles({makeWorker,steps,input,signal:controller.signal,
-        onFallback:()=>{if(active())setState(old=>({...old,warning:'Background processing unavailable; using cooperative processing.'}));}
-      }).then(value=>{
-        if(active())setState(old=>({value:reconcile?reconcile(old.value,value):value,processing:false,warning:old.warning}));
-      }).catch(()=>{
-        if(active())setState(old=>({...old,processing:false,warning:'Processing interrupted; previous content retained.'}));
-      });
+      const finish=beginOperation({moduleId:'sections',scopeId:mode,operation:'home-composition',stage:mode==='home-timeline'?'deduplication':'ranking'});
+      session.current.run(input,{signal:controller.signal,onFallback:()=>{if(active())setState(old=>({...old,warning:'Background processing unavailable; using cooperative processing.'}));}})
+        .then(({value,stats,fallback})=>{
+          finish({outcome:'success',usable:true,delivery:fallback?'fallback':'primary',metrics:{inputCount:rows.length,checkedCount:stats.misses||0,skippedCount:stats.hits||0}});
+          if(active())setState(old=>({value:reconcile?reconcile(old.value,value):value,processing:false,warning:old.warning}));
+        }).catch(()=>{
+          finish({outcome:active()?'failed':'cancelled',usable:active()?false:null,reasonCodes:active()?['PROC-05']:[]});
+          if(active())setState(old=>({...old,processing:false,warning:'Processing interrupted; previous content retained.'}));
+        });
     },40);
     return()=>{clearTimeout(timer);controller.abort();};
-  },[rows,preferences,now,makeWorker,steps,reconcile]);
+  },[mode,rows,preferences,now,makeWorker,steps,reconcile]);
   return state;
 }

@@ -2,6 +2,7 @@
 import { loadSectionsSnapshot } from '../../adapters/sectionsSnapshotLoader.js';
 import { getPreferredFetchMode, FETCH_MODES } from '../../utils/fetchMode.js';
 import { getRuntimeCapabilities } from '../../runtime/runtimeCapabilities.js';
+import { normalizeAcquisition } from './homeSettings.js';
 import { newsIdentityKey, newsUrl } from '../../services/newsStoryIdentity.js';
 
 export function publicationTime(article) {
@@ -27,21 +28,31 @@ export function mergeProviderRows(previous, incoming) {
   const byKey = new Map(previous.map(row => [row.key, row]));
   for (const row of incoming) {
     const old = byKey.get(row.key);
-    if (!old || (row.publishedAt || 0) >= (old.publishedAt || 0)) byKey.set(row.key, { ...old, ...row });
+    if (!old || (row.publishedAt || 0) >= (old.publishedAt || 0)) byKey.set(row.key, { ...old, ...row, observedAt:old?.observedAt||row.observedAt });
   }
   return [...byKey.values()];
 }
-const sections = ['world','india','chennai','trichy','local','business','technology','entertainment','sports'];
-export async function acquireProviderArticles({ signal, force, onRows, onWarning }) {
+export function homeSection(section){
+  const key=String(section||'').toLowerCase();
+  return ({tn:'chennai',tamilnadu:'chennai',muscat:'local',oman:'local',buzz:'technology'})[key]||key;
+}
+export function filterHomeSections(rows,sections){
+  return rows.filter(row=>sections.includes(homeSection(row.section)));
+}
+export async function acquireProviderArticles({ signal, force, onRows, onWarning, preferences }) {
+  const {sections,providerMode}=normalizeAcquisition(preferences);
+  if(!sections.length)return false;
   const runtime = getRuntimeCapabilities();
-  const live = runtime.allowWideFeedFetch && getPreferredFetchMode() === FETCH_MODES.LIVE;
+  const live = runtime.allowWideFeedFetch && (providerMode==='live'||(providerMode==='auto'&&getPreferredFetchMode() === FETCH_MODES.LIVE));
+  if(providerMode==='live'&&!runtime.allowWideFeedFetch)onWarning('Live feeds unavailable on this host; using published providers.');
   const snapshot = async () => {
     const result = await loadSectionsSnapshot({ force });
     if (signal.aborted) return false;
     let count = 0;
     for (const [section, rows] of Object.entries(result?.sections || {})) {
       if (section === 'frontPage' || section.toLowerCase() === 'topstories') continue;
-      const normalized = normalizeProviderRows(rows, section);
+      if(!sections.includes(homeSection(section)))continue;
+      const normalized = filterHomeSections(normalizeProviderRows(rows, section),sections);
       count += normalized.length;
       if (normalized.length) onRows(normalized);
     }
@@ -57,7 +68,7 @@ export async function acquireProviderArticles({ signal, force, onRows, onWarning
       while (!signal.aborted && cursor < tasks.length) {
         const { section, url } = tasks[cursor++];
         try {
-          const rows = normalizeProviderRows(await fetchAndParseFeed(url, section, { signal }), section);
+          const rows = filterHomeSections(normalizeProviderRows(await fetchAndParseFeed(url, section, { signal }), section),sections);
           if (!signal.aborted && rows.length) { delivered += rows.length; onRows(rows); }
         } catch { if (!signal.aborted) failed++; }
       }

@@ -53,6 +53,12 @@ const rules = [
   ['buzzRankingWeights.trending.threshold', between(5, 20, true)],
   ...group('topicSuggestions', Object.keys(DEFAULT_SETTINGS.topicSuggestions)),
   ...group('market', MARKET_VISIBILITY_CONTROLS.map(control => control.key)),
+  ...['timeline','newspaper'].flatMap(mode=>[
+    [mode+'.sections',textList],
+    [mode+'.refreshMinutes',between(1,180)],
+    [mode+'.providerMode',oneOf('auto','published','live')]
+  ]),
+  ['newspaper.editionSchedule',oneOf('manual','daily','twice-daily')],
   ['timeline.hours', between(1, 168)],
   ['timeline.limit', between(1, 500)],
   ['timeline.grouping', oneOf('day','hour','none')],

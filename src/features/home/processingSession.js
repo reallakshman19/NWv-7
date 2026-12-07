@@ -1,0 +1,34 @@
+import {runCooperatively} from './cooperativeProcessing.js';
+import {createComparisonCache} from './incrementalComparisons.js';
+// One session per mounted mode. Worker failure is advisory; the same algorithm
+// runs locally and its own comparison cache survives subsequent refreshes.
+export function createProcessingSession(makeWorker,steps){
+  let worker=null,denied=false,current=null,disposed=false;
+  const localCache=createComparisonCache();
+  const stopWorker=()=>{worker?.terminate();worker=null;};
+  function run(input,{signal,onFallback=()=>{},timeoutMs=12000}={}){
+    current?.abort();
+    return new Promise((resolve,reject)=>{
+      let done=false,timer=null,local=false;const controller=new AbortController();
+      const clear=()=>{clearTimeout(timer);signal?.removeEventListener('abort',abort);if(current?.abort===abort)current=null;};
+      const finish=(fn,value)=>{if(done)return;done=true;clear();fn(value);};
+      const abort=()=>{controller.abort();if(!local&&worker){try{worker.postMessage({cancel:input.id});}catch{stopWorker();}}finish(reject,new DOMException('Processing cancelled','AbortError'));};
+      const recover=()=>{if(done||local)return;local=true;clearTimeout(timer);stopWorker();denied=true;
+        onFallback();const before=localCache.stats();
+        try{runCooperatively(steps(input.rows,input.preferences,input.now,localCache),{signal:controller.signal}).then(value=>{const after=localCache.stats();finish(resolve,{value,stats:{hits:after.hits-before.hits,misses:after.misses-before.misses},fallback:true});},error=>finish(reject,error));}
+        catch(error){finish(reject,error);}
+      };
+      current={abort};
+      if(disposed||signal?.aborted){abort();return;}
+      signal?.addEventListener('abort',abort,{once:true});
+      if(denied){recover();return;}
+      try{
+        worker??=makeWorker();
+        worker.onmessage=({data})=>{if(done||local||data?.id!==input.id)return;if(data.error||!Object.hasOwn(data,'value'))recover();else finish(resolve,{value:data.value,stats:data.stats||{},fallback:false});};
+        worker.onerror=recover;worker.onmessageerror=recover;
+        timer=setTimeout(recover,timeoutMs);worker.postMessage(input);
+      }catch{recover();}
+    });
+  }
+  return {run,dispose(){disposed=true;current?.abort();stopWorker();}};
+}
