@@ -31,7 +31,7 @@ function EventReports({event,expansion,onExpand,showImages,showSummaries,eager})
           <h3><ArticleLink article={article}/></h3>
           {showSummaries&&article.summary&&<p className="home-event-summary">{article.summary}</p>}
         </div>
-        {showImages&&<StoryPhoto article={article} variant="timeline" eager={eager}/>}
+        {showImages&&<StoryPhoto article={article} relatedReports={event.allReports} variant="timeline" eager={eager}/>}
       </div>
       {event.reportCount>1&&<details className="home-event-reports" open={Boolean(expansion?.open)} onToggle={e=>onExpand({open:e.currentTarget.open})}>
         <summary>{event.reportCount} related reports · {event.sources.length} listed sources</summary>

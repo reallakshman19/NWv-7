@@ -2,6 +2,7 @@
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit, urlunsplit, parse_qsl
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 import requests
 
@@ -109,8 +110,9 @@ def publisher_metadata(url):
     except Exception:
         return {}
 
-def enrich_sections(sections, budget=60):
+def enrich_sections(sections, budget=60, recover_urls=None):
     # Round robin over sections; share a result only for the same article URL.
+    recover_urls = set(recover_urls or ())
     pools = list(sections.values())
     unique = {}
     for i in range(max(map(len, pools), default=0)):
@@ -119,7 +121,7 @@ def enrich_sections(sections, budget=60):
                 continue
             row = pool[i]
             url = row.get('url')
-            if url and (not row.get('imageUrl') or len(row.get('summary') or '') < 100):
+            if url and (url in recover_urls or not row.get('imageUrl') or len(row.get('summary') or '') < 100):
                 unique.setdefault(url, None)
     def supported(url):
         try:
@@ -127,7 +129,7 @@ def enrich_sections(sections, budget=60):
             return any(host == h or host.endswith('.'+h) for h in PUBLISHERS)
         except ValueError:
             return False
-    urls = [url for url in unique if supported(url)][:max(0, budget)]
+    urls = sorted((url for url in unique if supported(url)), key=lambda url: url not in recover_urls)[:max(0, budget)]
     with ThreadPoolExecutor(max_workers=8) as executor:
         found = dict(zip(urls, executor.map(publisher_metadata, urls)))
     for pool in pools:
@@ -138,9 +140,111 @@ def enrich_sections(sections, budget=60):
                 row['imageSource'] = 'publisher_metadata'
             primary = row.get('imageUrl')
             alternatives = list(dict.fromkeys([*(row.get('imageAlternatives') or []), extra.get('imageUrl'), *(extra.get('imageAlternatives') or [])]))
+            # For a rejected response prefer new publisher metadata over the old crop.
+            if row.get('url') in recover_urls and extra.get('imageUrl'):
+                alternatives = [extra['imageUrl'], *(extra.get('imageAlternatives') or []), *alternatives]
             alternatives = [v for v in add_renditions([primary, *alternatives]) if v != primary][:2]
             if alternatives:
                 row['imageAlternatives'] = alternatives
             if len(row.get('summary') or '') < 100 and len(extra.get('summary') or '') > len(row.get('summary') or ''):
                 row['summary'] = extra['summary']
                 row['summarySource'] = 'publisher_metadata'
+
+# Inspect only explicitly supported public image CDN suffixes. DNS is resolved
+# by HTTPS with certificate validation; redirects and credentials are disallowed.
+IMAGE_CDNS = (
+    'ndtvimg.com', 'bbci.co.uk', 'bbc.co.uk', 'thehindu.com', 'thgim.com',
+    'indianexpress.com', 'indianexpresscdn.com', 'indiatimes.com', 'toiimg.com',
+    'hindustantimes.com', 'livemint.com', 'moneycontrol.com', 'mcusercontent.com',
+    'aljazeera.com', 'timesofoman.com', 'muscatdaily.com', 'omanobserver.om',
+    'dtnext.in', 'techcrunch.com', 'wp.com', 'espncdn.com', 'gadgets360.com',
+    'bollywoodhungama.com', 'cnbcfm.com', 'reuters.com', 'reutersmedia.net',
+)
+PROBE_TTL_MS = 3 * 3600 * 1000
+FAILED_TTL_MS = 30 * 60 * 1000
+
+def probe_allowed(url):
+    try:
+        p = urlsplit(url)
+        host = p.hostname or ''
+        return bool(safe_image(url) and p.port in (None, 443) and any(host == h or host.endswith('.'+h) for h in IMAGE_CDNS))
+    except (ValueError, TypeError):
+        return False
+
+def image_signature(data):
+    if data.startswith(b'\xff\xd8\xff'): return 'jpeg'
+    if data.startswith(b'\x89PNG\r\n\x1a\n'): return 'png'
+    if data.startswith((b'GIF87a', b'GIF89a')): return 'gif'
+    if data.startswith(b'RIFF') and data[8:12] == b'WEBP': return 'webp'
+    if len(data) >= 16 and data[4:8] == b'ftyp' and data[8:12] in (b'avif', b'avis'): return 'avif'
+    return ''
+
+def inspect_image_response(status, mime, prefix):
+    mime = mime.split(';', 1)[0].strip().lower()
+    if status in (404, 410): return 'missing'
+    if status in (401, 403): return 'restricted'
+    if status not in (200, 206): return 'unconfirmed'
+    if mime in ('text/html', 'application/json', 'application/xml', 'text/xml') or prefix.lstrip().lower().startswith((b'<!doctype html', b'<html', b'<?xml', b'{')):
+        return 'non_image'
+    signature = image_signature(prefix)
+    if signature and mime.startswith('image/'): return 'image_response'
+    # A binary response with a generic or unusual MIME is not proof that
+    # Chromium will display it. SVG and unfamiliar formats remain unconfirmed.
+    return 'unconfirmed'
+
+def inspect_image(url, now_ms):
+    if not probe_allowed(url): return None
+    try:
+        with requests.get(url, stream=True, allow_redirects=False, timeout=(2, 3),
+                          headers={'User-Agent':'Mozilla/5.0', 'Accept':'image/avif,image/webp,image/png,image/jpeg,image/gif,*/*;q=0.5', 'Range':'bytes=0-511'}) as res:
+            prefix = next(res.iter_content(512), b'') if res.status_code in (200, 206) else b''
+            state = inspect_image_response(res.status_code, res.headers.get('Content-Type',''), prefix)
+            return {'state':state, 'checkedAt':now_ms, 'httpStatus':res.status_code}
+    except requests.RequestException:
+        return {'state':'unconfirmed', 'checkedAt':now_ms}
+
+def resolve_section_media(sections, previous=None, budget=96, now_ms=None):
+    """Bounded, advisory GitHub publication metadata; never download image bodies."""
+    now_ms = int(time.time()*1000) if now_ms is None else now_ms
+    evidence = {}
+    for pool in (previous or {}).get('sections', {}).values():
+        for row in pool:
+            for item in row.get('imageObservations', []) or []:
+                if not isinstance(item, dict): continue
+                url, checked, state = item.get('url'), item.get('checkedAt'), item.get('state')
+                if not isinstance(checked, (int,float)) or not isinstance(url,str) or state not in ('image_response','non_image','missing','restricted','unconfirmed'): continue
+                ttl = PROBE_TTL_MS if state == 'image_response' else FAILED_TTL_MS
+                if 0 <= now_ms-checked < ttl and probe_allowed(url):
+                    evidence[url] = {k:v for k,v in item.items() if k in ('state','checkedAt','httpStatus')}
+    pools = list(sections.values())
+    rows = [pool[i] for i in range(max(map(len,pools), default=0)) for pool in pools if i < len(pool)]
+    def urls(row):
+        return add_renditions(v for v in [row.get('imageUrl'), *(row.get('imageAlternatives') or [])] if safe_image(v))
+    def probe(values, limit):
+        pending = list(dict.fromkeys(url for url in values if url not in evidence and probe_allowed(url)))[:max(0,limit)]
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            for url, result in zip(pending, executor.map(lambda url: inspect_image(url, now_ms), pending)):
+                if result: evidence[url] = result
+        return len(pending)
+    # Prefer observed-problem CDN candidates, then sample across all sections.
+    primary = [u for row in rows for u in urls(row)]
+    ordered = sorted(dict.fromkeys(primary), key=lambda url: not ((urlsplit(url).hostname or '').endswith('.ndtvimg.com')))
+    spent = probe(ordered, budget*2//3)
+    bad = {'non_image','missing','restricted'}
+    needs_recovery = {row.get('url') for row in rows if urls(row) and all(evidence.get(u,{}).get('state') in bad for u in urls(row))}
+    enrich_sections(sections, recover_urls=needs_recovery)
+    spent += probe((u for row in rows for u in urls(row)), budget-spent)
+    for row in rows:
+        candidates = urls(row)
+        if not candidates: continue
+        def rank(url):
+            state = evidence.get(url,{}).get('state')
+            return 0 if state == 'image_response' else 2 if state in bad else 1
+        ordered = sorted(candidates, key=rank)
+        row['imageUrl'] = ordered[0]
+        row['imageAlternatives'] = ordered[1:]
+        row['imageObservations'] = [dict(url=url, **evidence[url]) for url in ordered if url in evidence]
+    counts = {}
+    for item in evidence.values(): counts[item['state']] = counts.get(item['state'],0)+1
+    print(f'[media-resolver] requests={spent}, cached/observed={counts}, recovery_articles={len(needs_recovery)}')
+    return counts

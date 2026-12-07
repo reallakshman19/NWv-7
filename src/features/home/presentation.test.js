@@ -1,4 +1,5 @@
 import {expect,it} from 'vitest';
+import {storyPhotoCandidates,confidentMediaRelation} from './relatedStoryMedia.js';
 import {availableStoryImages,rememberImageFailure} from './storyImageResource.js';
 import {articleImageCandidates,presentArticle,publisherExcerpt,splitPublisherExcerpt,uncroppedPublisherImage} from './articlePresentation.js';
 import {timelineCategories,filterTimelineBuckets} from './timeline/timelinePresentation.js';
@@ -62,4 +63,18 @@ it('saves the displayed partial edition and retains its status until a complete 
  expect(partial[0].edition.partial).toBe(true);expect(partial[0].edition.headlines[0].key).toBe('a');
  const complete=saveEdition(partial,{...current,partial:false,leads:[{...a,key:'b'}]},7,now+1000,'daily');
  expect(complete).toHaveLength(1);expect(complete[0].edition.partial).toBe(false);expect(complete[0].edition.leads).toHaveLength(1);
+});
+
+it('orders observed image responses before rejected variants without losing unknown alternatives',()=>{
+ const row={imageUrl:'https://example.com/a.jpg',imageAlternatives:['https://example.com/b.jpg','https://example.com/c.jpg'],imageObservations:[{url:'https://example.com/a.jpg',state:'non_image'},{url:'https://example.com/b.jpg',state:'image_response'}]};
+ expect(articleImageCandidates(row)).toEqual([row.imageAlternatives[0],row.imageAlternatives[1],row.imageUrl]);
+});
+it('uses only confidently matched event photos with the alternate report attribution',()=>{
+ const main={...a,title:'Major railway expansion announced in Chennai',source:'Publisher A',eventId:'e1'};
+ const other={...main,key:'b',link:'https://example.com/b',source:'Publisher B',imageUrl:'https://example.com/b.jpg'};
+ const unrelated={...other,key:'c',eventId:'e2',imageUrl:'https://example.com/c.jpg'};
+ expect(confidentMediaRelation(main,other)).toBe(true);
+ expect(confidentMediaRelation(main,unrelated)).toBe(false);
+ expect(storyPhotoCandidates(main,[other,unrelated])).toEqual([{url:main.imageUrl,source:main.source,link:main.link,related:false},{url:other.imageUrl,source:other.source,link:other.link,related:true}]);
+ expect(storyPhotoCandidates(main,[{...other,publishedAt:null}])).toHaveLength(1);
 });

@@ -7,10 +7,12 @@ export function rememberImageFailure(url,now=Date.now()){
   failures.delete(url);failures.set(url,now+TTL);
   if(failures.size>LIMIT)failures.delete(failures.keys().next().value);
 }
-export function availableStoryImages(article,now=Date.now()){
-  return articleImageCandidates(article).filter(url=>{
+export function isStoryImageAvailable(url,now=Date.now()){
+
     const expiry=failures.get(url);
     if(expiry&&expiry<=now)failures.delete(url);
     return !expiry||expiry<=now;
-  });
+}
+export function availableStoryImages(article,now=Date.now()){
+  return articleImageCandidates(article).filter(url=>isStoryImageAvailable(url,now));
 }

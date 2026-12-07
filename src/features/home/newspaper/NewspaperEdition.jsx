@@ -21,13 +21,12 @@ function Excerpt({article,depth,photo}){
 }
 function EditorialCard({article,images,depth='support'}){
   const display=presentArticle(article,images,1000);
-  // Only show a photograph from this article. Related reports retain their
-  // own attribution instead of lending a potentially misleading image.
+  // Related photos are restricted to confidently matched event members and attributed.
   return <article className={'home-editorial-card home-paper-article home-paper-article--'+depth}>
     <div className="home-paper-kicker">{sectionLabel(article.section)}</div>
     <h3 className="image-card__headline"><ArticleLink article={display}/></h3>
     <div className="home-paper-byline"><ArticleMeta article={display}/></div>
-    <Excerpt article={display} depth={depth} photo={depth!=='brief'&&images?<StoryPhoto article={display} variant={depth==='lead'?'lead':'editorial'} eager={depth==='lead'}/>:null}/>
+    <Excerpt article={display} depth={depth} photo={depth!=='brief'&&images?<StoryPhoto article={display} relatedReports={article.relatedCoverage} variant={depth==='lead'?'lead':'editorial'} eager={depth==='lead'}/>:null}/>
     {display.link&&<div className="home-paper-read"><a href={display.link} target="_blank" rel="noopener noreferrer" onClick={()=>recordArticleRead(article)} aria-label={'Read original report: '+display.title}>Read original report ↗</a></div>}
     <Coverage article={article}/>
     <StoryIntelligence article={article}/>

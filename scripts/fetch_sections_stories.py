@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 sys.path.insert(0, os.path.dirname(__file__))
 
 from sections_news_identity import section_story_id
-from story_media import feed_media_candidates, enrich_sections
+from story_media import feed_media_candidates, resolve_section_media
 import feedparser
 import requests
 from prefetch_common import (
@@ -269,7 +269,7 @@ def main():
 
     # Optional metadata recovery is bounded and cannot prevent publication.
     try:
-        enrich_sections(new_sections)
+        resolve_section_media(new_sections, read_json(SECTIONS_PATH, {}), now_ms=ts)
     except Exception as error:
         print(f'  [media-warning] {error}')
     all_stories_flat = [item for items in new_sections.values() for item in items]
