@@ -1,0 +1,54 @@
+name: Independent observability history
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: independent-observability-history
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Open separate data-only branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          store="$RUNNER_TEMP/observability-history"
+          if git ls-remote --exit-code --heads origin refs/heads/observability-history >/dev/null; then
+            git fetch --depth=1 origin refs/heads/observability-history
+            git worktree add --detach "$store" FETCH_HEAD
+          else
+            status=$?
+            test "$status" -eq 2
+            git worktree add --detach "$store" HEAD
+            git -C "$store" switch --orphan observability-history
+          fi
+          echo "OBS_STORE=$store" >> "$GITHUB_ENV"
+      - name: Collect completed producer attempts and build historical indexes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/observability_producer_history.mjs "$OBS_STORE"
+      - name: Publish only diagnostic summaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          git -C "$OBS_STORE" config user.name 'github-actions[bot]'
+          git -C "$OBS_STORE" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$OBS_STORE" add -A -- manifest.json days/
+          if ! git -C "$OBS_STORE" diff --cached --quiet; then
+            git -C "$OBS_STORE" commit -m 'diagnostics: update producer run history'
+            git -C "$OBS_STORE" push origin HEAD:refs/heads/observability-history
+          fi

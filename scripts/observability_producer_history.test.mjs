@@ -1,0 +1,20 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeProducerRun,mergeRuns,summarizeRuns,reconstructRunIncidents,buildProducerHistory,collectProducerRuns} from './observability_producer_history.mjs';
+const repo='owner/repo',workflow='breaking_refresh.yml',now=Date.parse('2026-12-07T12:00:00Z');
+const raw=(id,attempt,conclusion,stamp='2026-12-07T10:00:00Z')=>({id,run_attempt:attempt,conclusion,status:'completed',head_branch:'main',head_repository:{full_name:repo},event:'schedule',updated_at:stamp,created_at:stamp,run_started_at:stamp,head_sha:'a'.repeat(40)});
+test('producer history excludes PRs, foreign repos, unfinished runs and arbitrary payloads',()=>{
+ const row=normalizeProducerRun({...raw(1,1,'success'),private:'secret'},workflow,repo);assert.equal(row.id,'1:1');assert.equal(row.private,undefined);
+ for(const patch of [{event:'pull_request'},{head_repository:{full_name:'other/repo'}},{status:'in_progress'},{head_branch:'feature'}])assert.equal(normalizeProducerRun({...raw(1,1,'success'),...patch},workflow,repo),null);
+});
+test('attempt idempotency, actual recovery and observed-only denominators',()=>{
+ const rows=[raw(1,1,'failure'),raw(1,2,'cancelled','2026-12-07T10:01:00Z'),raw(2,1,'success','2026-12-07T10:02:00Z')].map(r=>normalizeProducerRun(r,workflow,repo));
+ const merged=mergeRuns(rows,[rows[0]],{now});assert.equal(merged.length,3);
+ const [summary]=summarizeRuns(merged);assert.equal(summary.observed,3);assert.equal(summary.observedSuccessRate,.5);assert.equal(summary.other,1);
+ const [incident]=reconstructRunIncidents(merged);assert.equal(incident.state,'recovered');assert.equal(incident.recoveryRunId,2);
+ const data=buildProducerHistory(merged,[],now);assert.equal(data.days.length,1);assert.equal(data.manifest.days[0].observed,3);assert.match(data.manifest.basis,/not provider/);
+});
+test('source failures are reported without discarding prior observations',async()=>{
+ const result=await collectProducerRuns({repo,token:'test-token',now,fetcher:async url=>url.includes(workflow)?{ok:true,json:async()=>({workflow_runs:[raw(1,1,'success')]})}:{ok:false,status:503}});
+ assert.equal(result.rows.length,1);assert.ok(result.coverage.some(x=>x.error==='HTTP_503'&&!x.complete));assert.ok(result.coverage.some(x=>x.workflow===workflow&&x.complete));
+});
