@@ -1,11 +1,11 @@
 import {createAdaptiveBudget} from './smartWorkerPolicy.js';
 // Main thread only brokers browser opportunities; it never executes a task.
 // An opportunity is demand-driven, expiring and limited to one worker unit.
-export function createIdleOpportunityBroker({send,clock=Date.now,win=globalThis.window,mobile=false,profile='balanced'}={}){
+export function createIdleOpportunityBroker({send,clock=Date.now,win=globalThis.window,mobile=false,profile='balanced',overrides={},revision=0}={}){
  let request=null,workload={mode:'startup'},timer=null,callback=null,closed=false,epoch=0,nextAt=0;
  const ric=typeof win?.requestIdleCallback==='function'&&typeof win?.cancelIdleCallback==='function';
  const eligible=()=>workload.mode==='idle'&&!workload.hidden&&workload.cpuAvailable!==false;
- const adaptive=createAdaptiveBudget({mobile,profile});
+ const adaptive=createAdaptiveBudget({mobile,profile,overrides,revision});
  function clear(){if(timer!==null)win.clearTimeout(timer);if(callback!==null){if(ric)win.cancelIdleCallback(callback);else win.clearTimeout(callback);}timer=null;callback=null;epoch++;}
  function arm(){
    if(closed||!request||!eligible()||timer!==null||callback!==null||!win)return;
@@ -28,5 +28,6 @@ export function createIdleOpportunityBroker({send,clock=Date.now,win=globalThis.
  function close(){closed=true;clear();request=null;}
  function withdraw(value){if(request?.id===value.id&&request?.generation===value.generation){clear();request=null;}}
  function setProfile(value){if(adaptive.setProfile(value)){nextAt=Math.max(nextAt,clock()+adaptive.cooldown());clear();arm();}}
- return {demand,update,withdraw,setProfile,status:()=>({...adaptive.snapshot(),pending:!!request,browserIdle:ric}),close};
+ function configure(profile,overrides,revision){if(adaptive.configure(profile,overrides,revision)){nextAt=Math.max(nextAt,clock()+adaptive.cooldown());clear();arm();}}
+ return {demand,update,withdraw,setProfile,configure,status:()=>({...adaptive.snapshot(),pending:!!request,browserIdle:ric}),close};
 }

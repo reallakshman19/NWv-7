@@ -19,9 +19,10 @@ const tasks=createIdleTaskEngine({request:g=>send({type:'idle-demand',...g}),wit
  withLock:fn=>globalThis.navigator?.locks?.request?navigator.locks.request('nw-diagnostics-deferred-unit',{ifAvailable:true},lock=>lock?fn():undefined):fn()});
 const database=()=>legacy||(legacy=openLegacyJournal().catch(error=>{legacy=null;throw error;}));
 const legacyHistory=createHistoryRequests({database,runUnit:(fn,options)=>tasks.enqueue(fn,options)});
-const requests=new Map(),projectionCache=createProjectionCache();const custody=createPublicationCustody();let publishing=false,lastStatusSignature='',targetCommand=0;
+const requests=new Map(),projectionCache=createProjectionCache();let workerPolicy={publicationBatch:32,publicationIntervalMs:30000,revision:0,version:'smart-worker-2'};
+const custody=createPublicationCustody();let publishing=false,lastStatusSignature='',targetCommand=0;
 const targetKey=()=>{const s=github.status();return s.connected?JSON.stringify([s.repo.toLowerCase(),s.repositoryId,s.branch]):null;};
-const auto=createAutoPublication({publish:signal=>publishNext(signal,'routine'),canRun:()=>workload.mode==='idle'&&!workload.hidden&&workload.cpuAvailable!==false&&workload.networkAvailable!==false&&github.status().connected&&!requests.size,pending:()=>!!(custody.get(targetKey())||history.status().retained),onState:()=>status()});
+const auto=createAutoPublication({publish:signal=>publishNext(signal,'routine'),canRun:()=>workload.mode==='idle'&&!workload.hidden&&workload.cpuAvailable!==false&&workload.networkAvailable!==false&&github.status().connected&&!requests.size,pending:()=>!!(custody.get(targetKey())||history.status().retained),interval:()=>workerPolicy.publicationIntervalMs,onState:()=>status()});
 function status(){const storage=history.status(),remote={...github.status(),...auto.state(),connectionRevision:github.connectionRevision(),...custody.status(targetKey())},signature=JSON.stringify([storage,remote]);if(signature===lastStatusSignature)return;lastStatusSignature=signature;send({type:'storage-status',storage,github:remote});}
 function updateWorkload(next){workload=next||workload;if(workload.mode!=='idle'||workload.hidden||workload.cpuAvailable===false||workload.networkAvailable===false)networkController?.abort();tasks.update(workload);auto.workloadChanged();}
 function networkUnit(fn,signal,priority='interactive'){
@@ -84,7 +85,7 @@ async function publishNext(signal,priority='interactive'){
  const unit=fn=>tasks.enqueue(()=>{checkTarget();return fn();},{priority,signal});
  try{
    let batch=custody.get(target);
-   if(!batch)batch=await unit(()=>{const rows=history.publicationBatch(32);return rows?custody.put(target,{...rows,writeAttempted:false}):null;});
+   if(!batch)batch=await unit(()=>{const rows=history.publicationBatch(workerPolicy.publicationBatch);return rows?custody.put(target,{...rows,writeAttempted:false}):null;});
    if(!batch)return {count:0,remaining:history.status().retained};
    while(batch){
      checkTarget();
@@ -106,7 +107,7 @@ async function publishNext(signal,priority='interactive'){
 async function request(action,args,signal){
  const unit=fn=>tasks.enqueue(fn,{priority:'interactive',signal});
  switch(action){
- case 'scheduler-status':return {...tasks.status(),projectionCache:projectionCache.metrics()};
+ case 'scheduler-status':return {...tasks.status(),projectionCache:projectionCache.metrics(),policy:workerPolicy};
  case 'search':{
    const job=await unit(()=>history.createSearch(args));while(!await unit(grant=>job.step(Math.max(4,(grant.maxOperations||4)*4),grant.shouldYield))){/* each slice requires a fresh idle grant */}return unit(()=>job.result());
  }
@@ -145,6 +146,7 @@ async function request(action,args,signal){
  }
 }
 self.onmessage=({data})=>{
+ if(data?.type==='worker-policy'){const p=data.policy;if(Number.isSafeInteger(p?.revision)&&p.revision>=workerPolicy.revision&&Number.isInteger(p.publicationBatch)&&p.publicationBatch>=1&&p.publicationBatch<=64&&Number.isInteger(p.publicationIntervalMs)&&p.publicationIntervalMs>=15000&&p.publicationIntervalMs<=300000)workerPolicy={publicationBatch:p.publicationBatch,publicationIntervalMs:p.publicationIntervalMs,revision:p.revision,version:'smart-worker-2'};return;}
  if(data?.type==='idle-grant'){void tasks.offer(data);return;}
  if(data?.type==='workload'){const hidden=workload.hidden;updateWorkload(data.workload);if(hidden!==workload.hidden){armFreshness();if(!workload.hidden)publishProjection(true,true);}return;}
  if(data?.type==='scope-roster'){roster.update(data.roster,states);publishProjection();armFreshness();return;}
@@ -176,9 +178,8 @@ self.onmessage=({data})=>{
      if(!raw.liveOnly)history.append(event,transition);
    }
    measurements.record('ingest',at,data.events.length,{pending:0});
-   send({type:'ack',batchId:data.batchId,pending:0});
-   // Accepted into volatile history or live state; this is not a disk or GitHub commit.
-   send({type:'live-result',sequences:data.events.map(e=>e.sequence),pending:0});status();
+   // One acknowledgement settles volatile custody; not a disk or GitHub commit.
+   send({type:'ack',batchId:data.batchId,pending:0,volatileAccepted:true});status();
    if(changed){publishProjection(urgent);armFreshness();}auto.wake();
  }catch{send({type:'nack',batchId:data.batchId});}
 };

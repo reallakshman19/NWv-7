@@ -7,10 +7,10 @@ import {createIdleOpportunityBroker} from './idleOpportunity.js';
 const LIMIT=500,BATCH=100,DELAY=2000,ACK_TIMEOUT=15000,MAX_CUSTODY=702;
 export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTimeout,
  clock=Date.now,onStatus=()=>{},onProjection=()=>{},gapFactory=()=>null,idleHost=null}={}){
- let profile=idleHost?.profile||'balanced';const queue=createMemoryMailbox({capacity:LIMIT,isUrgent});
+ let profile=idleHost?.profile||'balanced',overrides=idleHost?.overrides||{},revision=idleHost?.revision||0;const queue=createMemoryMailbox({capacity:LIMIT,isUrgent});
  let lastBusyTransfer=-Infinity,lastLossNotify=-Infinity,lossTimer=null;
  const protectedWork=()=>!!idleHost&&!canRunDeferred(workload);
- let effectivePolicy=resolveSmartPolicy({mobile:idleHost?.mobile,profile});
+ let effectivePolicy=resolveSmartPolicy({mobile:idleHost?.mobile,profile,overrides,revision});
  const policy=()=>effectivePolicy;
  let worker=null,inFlight=null,timer=null,timerAt=0,ackTimer=null,stopped=false,
  dropped=0,firstDropped=null,lastDropped=null,batchId=0,failures=0,nextRetryAt=0,
@@ -79,7 +79,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    nextRetryAt=clock()+Math.min(60000,1000*2**Math.min(failures,6));notify();
    arm(Math.max(DELAY,nextRetryAt-clock()));
  }
- function settle(data){
+ function settle(data,emit=true){
    const missing=[];
    for(const seq of data.sequences||[]){
      const e=custody.get(seq);if(!e)continue;
@@ -90,7 +90,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    if(typeof data.persisted==='boolean')persistenceAvailable=data.persisted;
    if(Number.isFinite(data.pending))workerPending=data.pending;
    clearCustodyTimer();watchCustody();
-   notify();arm(queue.hasUrgent||queue.length>=BATCH?0:DELAY);
+   if(emit)notify();arm(queue.hasUrgent||queue.length>=BATCH?0:DELAY);
  }
  function connect(){
    if(worker)return true;if(clock()<nextRetryAt)return false;
@@ -110,7 +110,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
        if(data?.type==='ack'&&data.batchId===inFlight?.id){
          clearAck();
          // Compatibility with prior combined acknowledgement protocol.
-         if(typeof data.persisted==='boolean')settle({...data,sequences:inFlight.sequences});
+         if(data.volatileAccepted===true||typeof data.persisted==='boolean')settle({...data,sequences:inFlight.sequences},false);
          if(Number.isFinite(data.pending))workerPending=data.pending;
          inFlight=null;failures=0;nextRetryAt=0;notify();
          arm(queue.hasUrgent||queue.length>=BATCH?0:DELAY);
@@ -122,7 +122,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
      instance.onmessageerror=()=>{if(worker===instance)failure();};
      for(const reset of [...projectionResets.values()].sort((a,b)=>a.revision-b.revision))instance.postMessage({type:'capture-reset',reset});
      if(roster)instance.postMessage({type:'scope-roster',roster});
-     if(idleHost){broker=createIdleOpportunityBroker({...idleHost,profile,clock,send:message=>{if(worker===instance)try{instance.postMessage(message);}catch{failure();}}});broker.update(workload);instance.postMessage({type:'workload',workload});}
+     if(idleHost){broker=createIdleOpportunityBroker({...idleHost,profile,overrides,revision,clock,send:message=>{if(worker===instance)try{instance.postMessage(message);}catch{failure();}}});broker.update(workload);instance.postMessage({type:'worker-policy',policy:{publicationBatch:policy().publicationBatch,publicationIntervalMs:policy().publicationIntervalMs,revision,version:policy().version}});instance.postMessage({type:'workload',workload});}
      return true;
    }catch{failure();return false;}
  }
@@ -204,7 +204,8 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    });
  }
  function close(){stopped=true;if(lossTimer!==null){cancel(lossTimer);lossTimer=null;}broker?.close();broker=null;clearTimer();clearAck();clearCustodyTimer();rejectRequests('WORKER_CLOSED');try{worker?.terminate();}catch{/* advisory */}worker=null;queue.clear();inFlight=null;custody.clear();}
- function setWorkerProfile(value){if(!['conservative','balanced'].includes(value))return;profile=value;effectivePolicy=resolveSmartPolicy({mobile:idleHost?.mobile,profile});broker?.setProfile(value);}
+ function configureWorker(value,settings={},nextRevision=revision+1){if(!['conservative','balanced'].includes(value))return;profile=value;overrides=settings;revision=nextRevision;effectivePolicy=resolveSmartPolicy({mobile:idleHost?.mobile,profile,overrides,revision});broker?.configure(profile,overrides,revision);try{worker?.postMessage({type:'worker-policy',policy:{publicationBatch:policy().publicationBatch,publicationIntervalMs:policy().publicationIntervalMs,revision,version:policy().version}});}catch{failure();}}
+ function setWorkerProfile(value){configureWorker(value,{},revision+1);}
  function schedulingStatus(){return broker?.status()||{...policy(),pending:false,browserIdle:null,workerNotStarted:true};}
- return {submit,flush,close,status,setWorkerProfile,schedulingStatus,requestProjection,resetProjection,setWorkload,setRoster,requestHistory};
+ return {submit,flush,close,status,setWorkerProfile,configureWorker,schedulingStatus,requestProjection,resetProjection,setWorkload,setRoster,requestHistory};
 }
