@@ -36,3 +36,33 @@ it('retains mode state when both IndexedDB and local storage are unavailable',as
  const state={rows:[a],at:now};await writeHomeState('test-home-memory',state);expect(await readHomeState('test-home-memory')).toEqual(state);
 });
 
+
+import {createHomeScheduler,enabledHomeModes} from './homeExecution.js';
+import {createSharedFeedRequests} from '../../services/proxyManager.js';
+it('keeps on-demand isolated and enables all parallel modes without a readiness dependency',()=>{
+ expect(enabledHomeModes('timeline','on-demand',['classic','newspaper'])).toEqual(['timeline']);
+ expect(enabledHomeModes('timeline','parallel',[])).toEqual(['classic','timeline','newspaper']);
+ expect(enabledHomeModes('newspaper','adaptive',['timeline'])).toEqual(['timeline','newspaper']);
+});
+it('admits foreground while an adaptive background job is busy and promotes queued work',async()=>{
+ const scheduler=createHomeScheduler(),started=[];let release;
+ const first=scheduler.schedule({mode:'timeline',foreground:false,run:()=>{started.push('timeline');return new Promise(r=>release=r);}});
+ const second=scheduler.schedule({mode:'newspaper',foreground:false,run:()=>{started.push('newspaper');return 'paper';}});
+ await Promise.resolve();expect(started).toEqual(['timeline']);
+ scheduler.setPriority('newspaper',true,'adaptive');expect(await second).toBe('paper');
+ expect(started).toEqual(['timeline','newspaper']);release('timeline');expect(await first).toBe('timeline');
+});
+it('shares compatible transport and cancels only the departing consumer',async()=>{
+ const broker=createSharedFeedRequests(),a=new AbortController(),b=new AbortController();let finish,physical,starts=0;
+ const start=signal=>{physical=signal;starts++;return new Promise(r=>finish=r);};
+ const first=broker.acquire('same',start,{signal:a.signal});
+ const second=broker.acquire('same',start,{signal:b.signal});
+ await Promise.resolve();a.abort();await expect(first).rejects.toMatchObject({name:'AbortError'});
+ expect(physical.aborted).toBe(false);expect(starts).toBe(1);finish(['report']);expect(await second).toEqual(['report']);
+});
+it('does not share incompatible transport keys and releases the last cancelled subscriber',async()=>{
+ const broker=createSharedFeedRequests(),a=new AbortController(),b=new AbortController();const signals=[];
+ const start=signal=>{signals.push(signal);return new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}));};
+ const first=broker.acquire('published',start,{signal:a.signal}),second=broker.acquire('live',start,{signal:b.signal});
+ await Promise.resolve();expect(signals).toHaveLength(2);a.abort();await expect(first).rejects.toMatchObject({name:'AbortError'});expect(signals[0].aborted).toBe(true);expect(signals[1].aborted).toBe(false);b.abort();await expect(second).rejects.toMatchObject({name:'AbortError'});
+});

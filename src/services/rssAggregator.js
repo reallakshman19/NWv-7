@@ -881,6 +881,7 @@ export async function fetchAndParseFeed(feedUrl, section, options, parent) {
     let servedFrom='unknown';
     const report=index<0?undefined:observation=>{
         if(observation.kind==='cache'){servedFrom='cache';return;}
+        if(observation.kind==='shared'){servedFrom='shared';return;}
         if(observation.kind==='network')servedFrom='network';
         if(observation.kind==='attempt'){
             const attempt=beginProviderAttempt({moduleId:'sections',operation:'rss-proxy',providerId:'feed-'+index+'-'+observation.proxy,scopeId:section,traceId:finish.traceId,runId:finish.runId,parentSpanId:finish.spanId});
@@ -891,7 +892,7 @@ export async function fetchAndParseFeed(feedUrl, section, options, parent) {
         const result=await proxyManager.fetchViaProxy(feedUrl,index<0?options:{...options,onDiagnostic:report});
         const {title:feedTitle,items}=result;
         const normalized=items.map(item=>normalizeItem(item,feedTitle,section));
-        finish({outcome:servedFrom==='cache'?'skipped':normalized.length?'success':result.verifiedFeed?'empty':'unknown',usable:servedFrom==='cache'?null:normalized.length>0||result.verifiedFeed===true?true:null,delivery:servedFrom==='cache'?'cache':'unknown',metrics:{inputCount:items.length,outputCount:normalized.length}});
+        finish({outcome:['cache','shared'].includes(servedFrom)?'skipped':normalized.length?'success':result.verifiedFeed?'empty':'unknown',usable:['cache','shared'].includes(servedFrom)?null:normalized.length>0||result.verifiedFeed===true?true:null,delivery:servedFrom==='cache'?'cache':'unknown',metrics:{inputCount:items.length,outputCount:normalized.length}});
         return normalized;
     }catch(error){finish(error?.timedOutFeedCount>0?{outcome:'failed',usable:null,reasonCodes:['FEED-10']}:exceptionReceipt(error,options?.signal));throw error;}
 }

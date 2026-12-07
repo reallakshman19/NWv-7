@@ -137,6 +137,58 @@ try{
   assert.equal(await page.locator('.error-boundary').count(),0);
  });
  await context.close();
+ // Real publication, real workers and a same-route mode change. No hidden
+ // reading pages or synthetic article result may satisfy this check.
+ for(const width of [1366,390]){
+  const parallel=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});
+  await parallel.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+  await parallel.addInitScript(()=>{
+   localStorage.setItem('dailyEventAI_settings',JSON.stringify({uiMode:'timeline',homeExecution:'parallel',timeline:{showImages:false},newspaper:{enableImages:false}}));
+   window.__homeWorkers={timeline:{starts:0,results:0},newspaper:{starts:0,results:0}};
+   const Native=window.Worker;
+   window.Worker=class extends Native{
+    constructor(url,options){
+     super(url,options);
+     const name=String(url).includes('/timeline.worker.js')?'timeline':String(url).includes('/newspaper.worker.js')?'newspaper':null;
+     if(name){const item=window.__homeWorkers[name];item.starts++;this.addEventListener('message',({data})=>{
+      const value=data?.value;
+      if(Array.isArray(value)?value.length>0:(value?.headlines?.length||0)+(value?.leads?.length||0)+(value?.briefs?.length||0)>0)item.results++;
+     });}
+    }
+   };
+  });
+  const page=await parallel.newPage();
+  const source=JSON.parse(await readFile('public/newsdata/sections_latest.json','utf8'));
+  await page.clock.setFixedTime(new Date(Number(source.fetchedAt)+3600000));
+  const cdp=await parallel.newCDPSession(page);
+  if(width===390)await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+  await record({width,route:'parallel-home-independent-composition'},async()=>{
+   await page.goto(base+'/?preferSnapshots=true#/',{waitUntil:'domcontentloaded'});
+   await page.locator('.mode-timeline .home-event-copy h3').first().waitFor({state:'visible',timeout:90000});
+   await page.waitForFunction(()=>window.__homeWorkers.timeline.results>0&&window.__homeWorkers.newspaper.results>0,null,{timeout:90000});
+   const before=await page.evaluate(()=>JSON.parse(JSON.stringify(window.__homeWorkers)));
+   const switchMode=mode=>page.evaluate(mode=>{
+    const key='dailyEventAI_settings',oldValue=localStorage.getItem(key),value=JSON.parse(oldValue);
+    value.uiMode=mode;const newValue=JSON.stringify(value);localStorage.setItem(key,newValue);
+    window.dispatchEvent(new StorageEvent('storage',{key,oldValue,newValue}));
+   },mode);
+   await switchMode('newspaper');
+   await page.locator('.mode-newspaper-home .headline-lead .image-card__headline').first().waitFor({state:'visible',timeout:90000});
+   assert.equal(await page.locator('.mode-classic,.mode-timeline,.mode-newspaper-home').count(),1);
+   await switchMode('classic');
+   await page.locator('.mode-classic .modern-news-card').first().waitFor({state:'visible',timeout:90000});
+   await switchMode('timeline');
+   await page.locator('.mode-timeline .home-event-copy h3').first().waitFor({state:'visible',timeout:90000});
+   const after=await page.evaluate(()=>window.__homeWorkers);
+   assert.equal(after.timeline.starts,before.timeline.starts,'timeline worker retained across mode switches');
+   assert.equal(after.newspaper.starts,before.newspaper.starts,'newspaper worker retained across mode switches');
+   assert.equal(await page.locator('.mode-classic,.mode-timeline,.mode-newspaper-home').count(),1);
+   assert.equal(await page.locator('.error-boundary').count(),0);
+   await mkdir('artifacts/observability/home-layouts',{recursive:true});
+   await page.screenshot({path:'artifacts/observability/home-layouts/parallel-'+width+'.png'});
+  });
+  await parallel.close();
+ }
  // Compare the worker and original core on the same actual snapshot, not a
  // fabricated cluster. Independent cold module/worker caches are intentional.
  const parityContext=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});

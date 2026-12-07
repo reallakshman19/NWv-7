@@ -126,6 +126,44 @@ function isRateLimitError(message = '') {
     return String(message || '').includes('429');
 }
 
+// Transport sharing is independent of each caller's article selection,
+// normalization, cancellation and display state.
+function createSharedFeedRequests(){
+  const flights=new Map();
+  function acquire(key,start,{signal,onJoin}={}){
+    if(signal?.aborted)return Promise.reject(signal.reason||new DOMException('Aborted','AbortError'));
+    let entry=flights.get(key);
+    if(!entry){
+      const controller=new AbortController();
+      entry={controller,consumers:0,settled:false,promise:null};
+      flights.set(key,entry);
+      const owned=entry;
+      const finish=()=>{owned.settled=true;if(flights.get(key)===owned)flights.delete(key);};
+      owned.promise=Promise.resolve().then(()=>{controller.signal.throwIfAborted();return start(controller.signal);});
+      void owned.promise.then(finish,finish);
+    }else{try{onJoin?.();}catch{/* diagnostic only */}}
+    const owned=entry;
+    owned.consumers++;
+    return new Promise((resolve,reject)=>{
+      let done=false;
+      const release=()=>{
+        if(done)return false;done=true;
+        signal?.removeEventListener('abort',cancel);
+        owned.consumers--;
+        if(!owned.consumers&&!owned.settled){
+          if(flights.get(key)===owned)flights.delete(key);
+          owned.controller.abort();
+        }
+        return true;
+      };
+      const cancel=()=>{if(release())reject(signal.reason||new DOMException('Aborted','AbortError'));};
+      signal?.addEventListener('abort',cancel,{once:true});
+      owned.promise.then(value=>{if(release())resolve(value);},error=>{if(release())reject(error);});
+      if(signal?.aborted)cancel();
+    });
+  }
+  return {acquire};
+}
 class ProxyManager {
     constructor() {
         this.currentIndex = 0;
@@ -133,6 +171,7 @@ class ProxyManager {
         this.lastSuccess = new Map();
         this.cooldownUntil = new Map();
         this.responseCache = new Map();
+        this.sharedFeeds = createSharedFeedRequests();
     }
 
     getCached(feedUrl) {
@@ -164,6 +203,13 @@ class ProxyManager {
     }
 
     async fetchViaProxy(feedUrl, options = {}) {
+        const key=JSON.stringify([feedUrl,Boolean(options.acceptEmpty),Boolean(options.bypassCache),Number(options.budgetMs||LIVE_RSS_PROXY_BUDGET_MS)]);
+        return this.sharedFeeds.acquire(key,signal=>this.fetchUnshared(feedUrl,{...options,signal}),{
+            signal:options.signal,onJoin:()=>options.onDiagnostic?.({kind:'shared'})
+        });
+    }
+
+    async fetchUnshared(feedUrl, options = {}) {
         const { acceptEmpty = false, signal } = options;
         const observe=value=>{try{options.onDiagnostic?.(value);}catch{/* advisory */}};
         signal?.throwIfAborted();
@@ -259,4 +305,5 @@ class ProxyManager {
     }
 }
 
+export {createSharedFeedRequests};
 export const proxyManager = new ProxyManager();
