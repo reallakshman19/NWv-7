@@ -32,7 +32,9 @@ permissions:
   contents: read
 concurrency:
   group: observability-benchmark-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep an already-running long-form consolidated profile intact when its
+  # follow-up candidate is published. New comparisons queue in the same group.
+  cancel-in-progress: ${{ github.event.pull_request.number != 271 }}
 jobs:
   comparison:
     runs-on: windows-latest
