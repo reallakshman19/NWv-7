@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   comparison:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Playwright 1.59.1 does not support ubuntu-26.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -32,10 +32,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
           path: candidate
       - uses: actions/checkout@v4
         with:
           ref: '8a87dd2ee43e8c687722e6df9fd1953eba951ece' # pinned Main reference, not stacked PR base
+          persist-credentials: false
           path: baseline
       - uses: actions/setup-node@v4
         with:
@@ -62,23 +65,23 @@ jobs:
             VITE_OBSERVABILITY_BENCH_CAPTURE="$mode" npm run build -- --mode observability-benchmark --base / --outDir "dist-obs-$mode"
           done
       - name: Focused source regression tests
-        if: matrix.viewport == 1366 && matrix.repetition == 0
+        if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' && matrix.viewport == 1366 && matrix.repetition == 0 }}
         working-directory: candidate
         run: npx vitest run --config vitest.config.js src/data/observability
       - name: Real volatile history and read-only legacy migration browser test
-        if: matrix.viewport == 1366 && matrix.repetition == 0
+        if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' && matrix.viewport == 1366 && matrix.repetition == 0 }}
         working-directory: candidate
         run: node scripts/test_observability_browser.mjs
       - name: Breaking News component and freshness browser regression
-        if: matrix.viewport == 1366 && matrix.repetition == 0
+        if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' && matrix.viewport == 1366 && matrix.repetition == 0 }}
         working-directory: candidate
         run: node scripts/test_breaking_browser.mjs
       - name: Real two-tab Market record ownership
-        if: matrix.viewport == 1366 && matrix.repetition == 0
+        if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' && matrix.viewport == 1366 && matrix.repetition == 0 }}
         working-directory: candidate
         run: node scripts/test_market_local_ownership_browser.mjs
       - name: All route rendering and diagnostic failure recovery
-        if: matrix.viewport == 1366 && matrix.repetition == 0
+        if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' && matrix.viewport == 1366 && matrix.repetition == 0 }}
         working-directory: candidate
         run: node scripts/test_application_routes_browser.mjs
       - name: Measure compiled applications

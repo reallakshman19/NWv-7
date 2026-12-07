@@ -20,7 +20,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  function rejectRequests(reason){for(const entry of requests.values()){cancel(entry.timer);entry.cleanup?.();entry.reject(Error(reason));}requests.clear();}
  const status=()=>({queued:queue.length,inFlight:inFlight?.sequences.length||0,dropped,
   workerAvailable:!!worker,failures,unpersisted,totalDropped,liveDropped,persistenceAvailable,workerPending,
-  unsettled:custody.size,workload:workload.mode,storage,github,sessionLost,workerRestarts,priorSessionEvictions,priorPublished,priorUncertainBatches,priorCustodyEvictions});
+  unsettled:custody.size,workload:workload.mode,cpuAvailable:workload.cpuAvailable??null,networkAvailable:workload.networkAvailable??null,peerBusy:!!workload.peerBusy,peerNetwork:!!workload.peerNetwork,storage,github,sessionLost,workerRestarts,priorSessionEvictions,priorPublished,priorUncertainBatches,priorCustodyEvictions});
  const notify=()=>{if(lossTimer!==null){cancel(lossTimer);lossTimer=null;}lastLossNotify=clock();try{onStatus(status());}catch{/* advisory */}};
  function notifyLoss(){
    // Loss accounting is synchronous; React notifications are not proportional
@@ -166,7 +166,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  function setWorkload(value){
    if(!value)return;
    // The worker scheduler consumes mode/visibility, not lease counts.
-   const schedulingChanged=value.mode!==workload.mode||!!value.hidden!==!!workload.hidden||value.cpuAvailable!==workload.cpuAvailable||value.networkAvailable!==workload.networkAvailable||value.opportunityGeneration!==workload.opportunityGeneration;
+   const schedulingChanged=value.mode!==workload.mode||!!value.hidden!==!!workload.hidden||value.cpuAvailable!==workload.cpuAvailable||value.networkAvailable!==workload.networkAvailable||!!value.peerBusy!==!!workload.peerBusy||!!value.peerNetwork!==!!workload.peerNetwork||value.opportunityGeneration!==workload.opportunityGeneration;
    workload=value;
    if(!schedulingChanged)return;
    broker?.update(workload);

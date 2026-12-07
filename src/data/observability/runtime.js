@@ -32,7 +32,7 @@ let captureExpiryTimer=null;
 const activity=createActivityCoordinator({explicitStartup:true});
 let detachActivity=null,unsubscribeActivity=null,unsubscribeRoster=null,peerActivity=null;
 let localWorkload=null,peerWorkload={peerBusy:false,peerNetwork:false};
-function forwardWorkload(){if(!localWorkload)return;dispatch?.setWorkload({...localWorkload,cpuAvailable:localWorkload.cpuAvailable&&!peerWorkload.peerBusy&&!peerWorkload.peerNetwork,networkAvailable:localWorkload.networkAvailable&&!peerWorkload.peerBusy&&!peerWorkload.peerNetwork});}
+function forwardWorkload(){if(!localWorkload)return;dispatch?.setWorkload({...localWorkload,...peerWorkload,cpuAvailable:localWorkload.cpuAvailable&&!peerWorkload.peerBusy&&!peerWorkload.peerNetwork,networkAvailable:localWorkload.networkAvailable&&!peerWorkload.peerBusy&&!peerWorkload.peerNetwork});}
 export function beginProductionActivity(id,stage){try{return activity.begin(id,stage);}catch{return()=>{};}}
 export const getWorkloadStatus=()=>activity.snapshot();
 export function markProductionStartupSettled(){try{activity.markStartupSettled();}catch{/* advisory */}}

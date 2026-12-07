@@ -1,7 +1,7 @@
 import React,{lazy,Suspense,useMemo,useState,useSyncExternalStore} from 'react';
 import {refreshHealthProjection} from '../../data/observability/runtime.js';
 import {scopeRoster} from '../../data/observability/scopeRoster.js';
-import {scopeSelectionStore} from '../../data/observability/scopeSelection.js';
+import {scopeSelectionStore,matchesSelectedScope} from '../../data/observability/scopeSelection.js';
 import {conditionLabel,observabilityHealth} from '../../data/observability/healthView.js';
 import {makeConsoleModel,moduleLabel,operationLabel,scopeLabel,filterOperations,faultSeverity,humanize} from '../../data/observability/consoleModel.js';
 import {getPageActions,subscribePageActions} from './pageHealthActions.js';
@@ -28,7 +28,7 @@ export default function HealthInspector({page='data-health',embedded=false,onClo
  const pageActions=useSyncExternalStore(subscribePageActions,getPageActions,getPageActions).filter(x=>x.page===page);
  const model=useMemo(()=>tab==='overview'||tab==='incidents'?makeConsoleModel(projection,page,selection,roster,scope):null,[tab,projection,page,selection,roster,scope]);
  const rows=useMemo(()=>tab==='overview'&&model?filterOperations(model.rows,{moduleId,severity,query}):[],[tab,model,moduleId,severity,query]);
- const incidentRows=useMemo(()=>{if(tab!=='incidents'||!model)return [];const archived=(projection?.historicalIncidents||[]).filter(x=>scope==='all'||scope==='retired'&&x.disposition==='retired'||scope==='page'&&model.modules.some(m=>m.moduleId===x.moduleId)&&(!selection||!selection[x.moduleId]||selection[x.moduleId]===x.scopeId));const live=model.rows.filter(x=>x.incident||faultSeverity(x.severity));return [...new Map([...archived,...live].map(x=>[x.incident?.id||x.key,x])).values()].filter(x=>incidentFilter==='all'||incidentFilter==='recovered'&&x.incident?.state==='recovered'||incidentFilter==='active'&&!x.historical&&x.incident?.state!=='recovered');},[tab,model,projection,scope,incidentFilter]);
+ const incidentRows=useMemo(()=>{if(tab!=='incidents'||!model)return [];const archived=(projection?.historicalIncidents||[]).filter(x=>scope==='all'||scope==='retired'&&x.disposition==='retired'||scope==='page'&&model.modules.some(m=>m.moduleId===x.moduleId)&&matchesSelectedScope(x,selection));const live=model.rows.filter(x=>x.incident||faultSeverity(x.severity));return [...new Map([...archived,...live].map(x=>[x.incident?.id||x.key,x])).values()].filter(x=>incidentFilter==='all'||incidentFilter==='recovered'&&x.incident?.state==='recovered'||incidentFilter==='active'&&!x.historical&&x.incident?.state!=='recovered');},[tab,model,projection,scope,incidentFilter,selection]);
  const row=rows.find(x=>x.key===selected)||null,pageOffset=Math.min(offset,Math.max(0,Math.floor((rows.length-1)/PAGE_SIZE)*PAGE_SIZE)),diagnostic=observabilityHealth(worker,projection);
  function investigate(dimension,value){setInvestigation({dimension,value});setTab(dimension==='incident'?'incidents':'traces');}
  function changeScope(value){setScope(value);setModuleId('');setSelected(null);setOffset(0);}
