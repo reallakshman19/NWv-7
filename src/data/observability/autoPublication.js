@@ -14,7 +14,7 @@ export function createAutoPublication({clock=Date.now,schedule=setTimeout,cancel
    if(!enabled||running||!canRun()||!pending())return;
    const generation=epoch;running=true;const c=new AbortController();controller=c;emit();
    try{await publish(c.signal);if(generation===epoch){failures=0;error=null;nextAt=clock()+30000;}}
-   catch(e){if(generation===epoch){error=/^[A-Z_]{1,64}$/.test(e?.message)?e.message:'GITHUB_UNAVAILABLE';failures++;nextAt=clock()+Math.min(300000,15000*2**Math.min(failures,4));}}
+   catch(e){if(generation===epoch){if(c.signal.aborted){nextAt=clock()+1000;}else{error=/^[A-Z_]{1,64}$/.test(e?.message)?e.message:'GITHUB_UNAVAILABLE';failures++;nextAt=clock()+Math.min(300000,15000*2**Math.min(failures,4));}}}
    finally{if(controller===c)controller=null;running=false;emit();wake();}
  }
  function setEnabled(value){enabled=!!value;epoch++;clear();controller?.abort();failures=0;error=null;nextAt=clock();emit();wake();return state();}

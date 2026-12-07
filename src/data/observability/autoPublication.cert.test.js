@@ -9,3 +9,5 @@ describe('authorized idle publication scheduling',()=>{
  allowed=false;auto.workloadChanged();expect(timers.size).toBe(0);allowed=true;auto.workloadChanged();await tick();expect(work).toBe(1);expect(auto.state().autoError).toBe(null);auto.setEnabled(false);expect(timers.size).toBe(0);expect(auto.state().autoEnabled).toBe(false);
  });
 });
+
+it('treats preemption as a normal idle deferral rather than a failed remote publication',async()=>{let allowed=true,now=0,fn;const auto=createAutoPublication({clock:()=>now,canRun:()=>allowed,pending:()=>true,schedule:(cb)=>{fn=cb;return 1;},cancel:()=>{},publish:signal=>new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(Error('HISTORY_CANCELLED')),{once:true}))});auto.setEnabled(true);fn();allowed=false;auto.workloadChanged();await Promise.resolve();await Promise.resolve();expect(auto.state().autoError).toBe(null);expect(auto.state().autoRunning).toBe(false);now=1001;auto.setEnabled(false);});

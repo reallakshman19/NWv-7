@@ -9,7 +9,7 @@ import {createHistoryRequests} from './historyRequests.js';
 import {createWorkerMeasurements} from './workerMeasurements.js';
 import {createWorkerRoster} from './workerRoster.js';
 import {createSessionHistory} from './sessionHistory.js';
-import {createGitHubHistory,readProducerHistory,filterPublishedEvents} from './githubHistory.js';
+import {createGitHubHistory,readProducerHistory,filterPublishedEvents,pagePublishedFiles} from './githubHistory.js';
 const roster=createWorkerRoster(),measurements=createWorkerMeasurements(),states=new Map(),history=createSessionHistory(),github=createGitHubHistory();
 const send=data=>self.postMessage(data),clock=()=>Date.now();
 let workload={mode:'startup'},networkController=null,legacy=null,projectionOverflow=0,projectionTimer=null,lastProjectionAt=0,projectionDueAt=0,freshnessTimer=null,projectionJob=null,projectionDirty=false,projectionRevision=0;
@@ -79,10 +79,9 @@ async function publishNext(signal,priority='interactive'){
      const batch=pendingBatch;
      if(batch.target!==github.status().repo)throw Error('GITHUB_TARGET_CHANGED');
      try{
-       const value=await networkUnit(s=>github.publish(batch.events,s,batch.transitions),signal,priority);
-       // A confirmed commit is acknowledged even if the user became busy.
-       // Bounded removal only; do not defer custody acknowledgement.
-       history.acknowledge(value.eventIds,value.id);if(pendingBatch===batch)pendingBatch=null;status();
+       const value=await networkUnit(s=>github.publish(batch.events,s,batch.transitions,committed=>{
+         history.acknowledge(committed.eventIds,committed.id);if(pendingBatch===batch)pendingBatch=null;status();
+       }),signal,priority);
        return {...value,remaining:history.status().retained};
      }catch(error){
        if(error.message!=='GITHUB_BATCH_LIMIT'||batch.events.length===1||pendingBatch!==batch)throw error;
@@ -107,13 +106,13 @@ async function request(action,args,signal){
  case 'github-publish':return publishNext(signal);
  case 'github-search':{
    const day=args.day,{files,truncated}=await networkUnit(s=>github.list(day,s),signal);
-   const offset=Math.max(0,Math.floor(Number(args.offset)||0)),rows=[],max=Math.min(files.length,offset+4);
-   for(let i=offset;i<max;i++){
-     const batch=await networkUnit(s=>github.read(day,files[i],s),signal);
+   const cursor=await unit(()=>pagePublishedFiles(files,args.after||null)),rows=[];
+   for(const file of cursor.files){
+     const batch=await networkUnit(s=>github.read(day,file,s),signal);
      const matched=await unit(()=>filterPublishedEvents(batch.events,args,batch.transitions));
-     if(matched.length)rows.push({id:files[i],events:matched,transitions:batch.transitions.filter(t=>matched.some(e=>e.eventId===t.eventId))});
+     if(matched.length)rows.push({id:file,events:matched,transitions:batch.transitions.filter(t=>matched.some(e=>e.eventId===t.eventId))});
    }
-   return {rows,next:max<files.length?max:null,truncated,day};
+   return {rows,next:cursor.next,truncated,day,module:args.dimension==='module'?args.value||'':'',repository:github.status().repo};
  }
  case 'producer-history':return networkUnit(s=>readProducerHistory(args.repo,args.day,s),signal);
  case 'session-export':return unit(()=>({kind:'volatile-observations',version:1,exportedAt:clock(),...history.status(),events:history.snapshot()}));

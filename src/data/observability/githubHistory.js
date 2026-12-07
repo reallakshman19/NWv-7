@@ -43,8 +43,9 @@ export function createGitHubHistory({fetcher=globalThis.fetch}={}){
  }
  function status(){return {connected:!!connection,repo:connection?.repo??null,branch:connection?.branch??null};}
  function disconnect(){connectionEpoch++;connection=null;return status();}
- async function verifyPrivate(signal,target=connection){const meta=await call('',{signal,repo:target?.repo,token:target?.token});if(meta.private!==true)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');}
- async function publish(events,signal,transitions=[]){
+ function ensureTarget(target,signal){if(signal?.aborted||connection!==target)throw Error('GITHUB_DEFERRED');}
+ async function verifyPrivate(signal,target=connection){ensureTarget(target,signal);const meta=await call('',{signal,repo:target?.repo,token:target?.token});ensureTarget(target,signal);if(meta.private!==true)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');}
+ async function publish(events,signal,transitions=[],onCommitted=()=>{}){
    const target=connection;if(!target)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
    const access={repo:target.repo,token:target.token};
    if(!events.length||events.length>MAX_RECEIPTS)throw Error('GITHUB_BATCH_LIMIT');
@@ -58,18 +59,22 @@ export function createGitHubHistory({fetcher=globalThis.fetch}={}){
    const hash=await sha256(bytes),path='/contents/observations/'+day.replaceAll('-','/')+'/'+hash+'.json',ref='?ref='+encodeURIComponent(target.branch);
    await verifyPrivate(signal,target);
    const existing=await call(path+ref,{...access,signal,raw:true,allowMissing:true});
+   ensureTarget(target,signal);
    if(existing){if(await sha256(utf8(JSON.stringify(existing)))!==hash)throw Error('GITHUB_CONTENT_CONFLICT');}
    else{
-     try{await call(path,{...access,signal,method:'PUT',body:{message:'diagnostics: publish observation batch '+hash.slice(0,12),content:base64(bytes),branch:target.branch}});}
-     catch(error){if(error.message!=='GITHUB_CONFLICT')throw error;const retry=await call(path+ref,{...access,signal,raw:true,allowMissing:true});if(!retry||await sha256(utf8(JSON.stringify(retry)))!==hash)throw error;}
+     try{ensureTarget(target,signal);await call(path,{...access,signal,method:'PUT',body:{message:'diagnostics: publish observation batch '+hash.slice(0,12),content:base64(bytes),branch:target.branch}});}
+     catch(error){if(error.message!=='GITHUB_CONFLICT')throw error;ensureTarget(target,signal);const retry=await call(path+ref,{...access,signal,raw:true,allowMissing:true});if(!retry||await sha256(utf8(JSON.stringify(retry)))!==hash)throw error;}
    }
-   return {id:hash,day,count:receipts.length,eventIds:receipts.map(e=>e.eventId)};
+   const committed={id:hash,day,count:receipts.length,eventIds:receipts.map(e=>e.eventId)};
+   // A confirmed commit is a fact even when the caller has just cancelled.
+   // Acknowledge it before the idle executor checks the abort signal.
+   onCommitted(committed);return committed;
  }
  async function list(day,signal){
    if(!dayPattern.test(day))throw Error('GITHUB_DATE_REQUIRED');
    const target=connection;if(!target)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
    await verifyPrivate(signal,target);const data=await call('/contents/observations/'+day.replaceAll('-','/')+'?ref='+encodeURIComponent(target.branch),{repo:target.repo,token:target.token,signal,allowMissing:true});
-   if(data===null)return {files:[],truncated:false};
+   ensureTarget(target,signal);if(data===null)return {files:[],truncated:false};
    if(!Array.isArray(data))throw Error('GITHUB_HISTORY_FORMAT');
    return {files:data.filter(x=>x.type==='file'&&/^[a-f0-9]{64}\.json$/.test(x.name)).map(x=>x.name).sort(),truncated:data.length>=1000};
  }
@@ -78,7 +83,7 @@ export function createGitHubHistory({fetcher=globalThis.fetch}={}){
    const target=connection;if(!target)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
    await verifyPrivate(signal,target);const data=await call('/contents/observations/'+day.replaceAll('-','/')+'/'+name+'?ref='+encodeURIComponent(target.branch),{repo:target.repo,token:target.token,signal,raw:true});
    if(data.version!==1||data.kind!=='browser-observations'||!Array.isArray(data.events)||data.events.length>MAX_RECEIPTS||await sha256(utf8(JSON.stringify(data)))!==name.slice(0,-5))throw Error('GITHUB_HISTORY_FORMAT');
-   const events=data.events.map(e=>normalizeReceipt(e,e));return {events,transitions:sanitizeTransitions(data.transitions,events)};
+   ensureTarget(target,signal);const events=data.events.map(e=>normalizeReceipt(e,e));return {events,transitions:sanitizeTransitions(data.transitions,events)};
  }
  return {connect,disconnect,status,publish,list,read};
 }
@@ -90,3 +95,8 @@ export async function readProducerHistory(repo,day,signal,fetcher=globalThis.fet
  if(data.version!==1||data.kind!==(day?'producer-day':'producer-manifest'))throw Error('GITHUB_HISTORY_FORMAT');return data;
 }
 export function filterPublishedEvents(events,raw,transitions=[]){const q=normalizeHistoryQuery(raw),ids=q.dimension==='incident'?new Set(transitions.filter(t=>t.incidentId===q.value).map(t=>t.eventId)):null;return events.filter(e=>eventMatches(e,q)&&(!ids||ids.has(e.eventId)));}
+
+// Name-based continuation is stable if newer content-addressed batches are
+// inserted before the previous position. The directory is not a point-in-time
+// snapshot; a fresh search is needed to see newly inserted earlier names.
+export function pagePublishedFiles(files,after=null,limit=4){const names=[...new Set(files)].sort();const eligible=names.filter(n=>!after||n>after);const selected=eligible.slice(0,limit);return {files:selected,next:eligible.length>selected.length?selected.at(-1):null};}

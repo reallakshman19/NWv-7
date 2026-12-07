@@ -1,7 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import {createSessionHistory} from './sessionHistory.js';
 import {createEmergencyHealth} from './emergencyHealth.js';
-import {filterPublishedEvents,validRepository,createGitHubHistory} from './githubHistory.js';
+import {filterPublishedEvents,validRepository,createGitHubHistory,pagePublishedFiles} from './githubHistory.js';
 const now=Date.parse('2026-12-07T10:00:00Z');
 const event=(sequence,extra={})=>({eventId:'event-'+sequence,sessionId:'session',sequence,observedAt:now+sequence,moduleId:'sections',operation:'dataset-load',scopeId:'default',outcome:'success',usable:true,...extra});
 describe('volatile capture and bounded history',()=>{
@@ -62,3 +62,8 @@ it('publishes a content-addressed private batch once, rechecks privacy, and read
 it('distinguishes published history from a complete volatile query',()=>{const h=createSessionHistory();h.append(event(1));h.append(event(2));h.acknowledge(['event-1'],'batch');const result=h.search({to:now+2});expect(result.rows).toHaveLength(1);expect(result.indexComplete).toBe(false);expect(result.coverage).toEqual({evicted:0,published:1});});
 
 it('does not reconnect after a cancelled or superseded connection and rechecks privacy on read',async()=>{let finish;const gh=createGitHubHistory({fetcher:()=>new Promise(resolve=>{finish=resolve;})});const pending=gh.connect({repo:'owner/private-history',token:'example-token'});gh.disconnect();finish(new Response(JSON.stringify({private:true,default_branch:'main'})));await expect(pending).rejects.toThrow('GITHUB_DEFERRED');expect(gh.status().connected).toBe(false);});
+
+it('uses a stable continuation when new files are inserted ahead of a page',()=>{const first=pagePublishedFiles(['b','c','d','e','f']);expect(first).toEqual({files:['b','c','d','e'],next:'e'});expect(pagePublishedFiles(['a','b','c','d','e','f'],first.next)).toEqual({files:['f'],next:null});});
+it('revokes a disconnected target before sending a queued write',async()=>{let finish,puts=0;const gh=createGitHubHistory({fetcher:async(url,init)=>{if(init.method==='PUT'){puts++;return new Response('{}');}if(url.endsWith('/private-history'))return new Response(JSON.stringify({private:true,default_branch:'main'}));return new Promise(resolve=>{finish=resolve;});}});await gh.connect({repo:'owner/private-history',token:'example-token'});const pending=gh.publish([event(1)]);await viWait(()=>!!finish);gh.disconnect();finish(new Response('{}',{status:404}));await expect(pending).rejects.toThrow('GITHUB_DEFERRED');expect(puts).toBe(0);});
+async function viWait(predicate){for(let i=0;i<100&&!predicate();i++)await new Promise(resolve=>setTimeout(resolve,5));if(!predicate())throw Error('Request not reached');}
+it('acknowledges a confirmed write even when cancellation arrives with the response',async()=>{const controller=new AbortController(),commits=[];const gh=createGitHubHistory({fetcher:async(url,init)=>{if(url.endsWith('/private-history'))return new Response(JSON.stringify({private:true,default_branch:'main'}));if(init.method==='PUT'){controller.abort();return new Response('{}',{status:201});}return new Response('{}',{status:404});}});await gh.connect({repo:'owner/private-history',token:'example-token'});const result=await gh.publish([event(1)],controller.signal,[],value=>commits.push(value));expect(commits).toEqual([result]);expect(result.count).toBe(1);});
