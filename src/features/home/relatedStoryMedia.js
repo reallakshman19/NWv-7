@@ -34,3 +34,17 @@ export function storyPhotoCandidates(article,related=[],now=Date.now()){
   // All original URLs remain on the report and become eligible after expiry.
   return candidates.slice(0,5);
 }
+
+// Collector restrictions are advisory observations with expiration. Return
+// only expiry times for URLs that could genuinely be used by this article.
+export function nextPhotoObservationRetry(article,related=[],now=Date.now()){
+  const rows=[article,...(Array.isArray(related)?related:[]).filter(row=>confidentMediaRelation(article,row)&&String(row.source||'').trim()&&canonicalNewsUrl(row.link||row.url))];
+  let due=Infinity;
+  for(const row of rows)for(const url of articleImageCandidates(row,now)){
+    if(mediaResponseRank(row,url,now)!==2)continue;
+    const observed=(Array.isArray(row?.imageObservations)?row.imageObservations:[]).filter(x=>x?.url===url).sort((a,b)=>(b.checkedAt||0)-(a.checkedAt||0))[0];
+    const end=Number(observed?.checkedAt)+1800000;
+    if(end>now)due=Math.min(due,end);
+  }
+  return Number.isFinite(due)?due:null;
+}

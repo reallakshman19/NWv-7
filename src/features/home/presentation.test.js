@@ -101,3 +101,24 @@ it('does not spend a related-photo attempt on a restricted URL when an alternate
  const other={...a,key:'related',source:'Publisher B',link:'https://example.com/related',eventId:'e',imageAlternatives:['https://example.com/alternate.jpg'],imageObservations:[{url:a.imageUrl,state:'restricted',checkedAt:time-1000}]};
  expect(storyPhotoCandidates(main,[other],time)).toEqual([{url:other.imageAlternatives[0],source:other.source,link:other.link,related:true}]);
 });
+
+import {subscribeImageAvailability,imageAvailabilitySnapshot,nextImageRetry,rememberImageSuccess} from './storyImageResource.js';
+import {nextPhotoObservationRetry} from './relatedStoryMedia.js';
+it('shares browser delivery state only with interested cards and recovers at expiration',()=>{
+ const url='https://example.com/shared-media.jpg',other='https://example.com/other-media.jpg';
+ let interested=0,unrelated=0;
+ const stop=subscribeImageAvailability([url],()=>interested++),stopOther=subscribeImageAvailability([other],()=>unrelated++);
+ rememberImageFailure(url,now);
+ expect(interested).toBe(1);expect(unrelated).toBe(0);
+ expect(imageAvailabilitySnapshot([url])).toBe(String(now+120000));
+ expect(nextImageRetry([url],now)).toBe(now+120000);
+ expect(nextImageRetry([url],now+120001)).toBeNull();
+ rememberImageSuccess(url);expect(interested).toBe(2);
+ stop();stopOther();rememberImageFailure(url,now);expect(interested).toBe(2);
+});
+it('schedules collector retry only for actual related photo candidates',()=>{
+ const row={...a,source:'BBC',imageObservations:[{url:a.imageUrl,state:'restricted',checkedAt:now}]};
+ expect(nextPhotoObservationRetry(row,[],now+1)).toBe(now+1800000);
+ expect(nextPhotoObservationRetry(row,[],now+1800001)).toBeNull();
+ expect(nextPhotoObservationRetry({...row,imageUrl:null},[],now+1)).toBeNull();
+});

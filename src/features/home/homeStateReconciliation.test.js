@@ -41,3 +41,14 @@ it('retains the complete edition and a later partial copy; rejects stale complet
  const oldComplete=saveEdition([], {...complete,headlines:[{...report,title:'Stale complete'}],contentAt:now-3000},7,now+2,'daily');
  expect(mergeEditionEntries(later,oldComplete,7,now+2).find(e=>e.day===editionSlot(now,'daily')).edition.headlines[0].title).toBe('Complete');
 });
+
+import {mergeArticleState,normalizeArticleState,emptyArticleState} from './homeArticleStore.js';
+it('keeps normalized row and array identity across no-op merges and prunes expired rows',()=>{
+ const row={...a,key:'a',observedAt:now,contentObservedAt:now};
+ const state=mergeArticleState(emptyArticleState(),[row],now,now);
+ expect(normalizeArticleState(state,now)).toBe(state);
+ expect(mergeArticleState(state,[state.rows[0]],now,now)).toBe(state);
+ const advanced=mergeArticleState(state,[],now+1,now+1);
+ expect(advanced.rows).toBe(state.rows);
+ expect(mergeArticleState(state,[],now,now+169*3600000).rows).toEqual([]);
+});

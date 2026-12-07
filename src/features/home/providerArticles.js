@@ -37,6 +37,7 @@ export function mergeProviderRows(previous, incoming) {
   const byKey = new Map(previous.map(row => [row.key, row]));
   for (const row of incoming) {
     const old = byKey.get(row.key);
+    if(old===row)continue;
     // Publication time is not the revision clock for the text of a report.
     const incomingClock=observationTime(row), oldClock=observationTime(old);
     const newer=old&&incomingClock&&oldClock&&incomingClock!==oldClock
@@ -69,14 +70,14 @@ export function filterHomeSections(rows,sections,excludedPublishers=[]){
   return rows.filter(row=>sections.includes(homeSection(row.section))&&!blocked.has(getStorySourceFamily(row)));
 }
 export function rowsFromHomeSnapshot(snapshot,preferences){
-  let rows=[];
+  const rows=[];
   const {sections,excludedPublishers}=normalizeAcquisition(preferences);
   for(const [lane,items] of Object.entries(snapshot?.sections||{})){
     if(!sections.includes(homeSection(lane))||!Array.isArray(items))continue;
     const reports=expandNewsEvidenceRows(items).filter(row=>row&&typeof row==='object').map(row=>({...row,observedAt:Number(row.observedAt)||Number(snapshot.fetchedAt)||Date.now(),contentObservedAt:Number(row.contentObservedAt)||Number(row.fetchedAt)||Number(snapshot.fetchedAt)||Number(row.observedAt)||Date.now()}));
-    rows=mergeProviderRows(rows,filterHomeSections(normalizeProviderRows(reports,lane),sections,excludedPublishers));
+    for(const row of filterHomeSections(normalizeProviderRows(reports,lane),sections,excludedPublishers))rows.push(row);
   }
-  return rows;
+  return mergeProviderRows([],rows);
 }
 export async function acquireProviderArticles({ signal, force, onRows, onWarning, preferences, priority=()=>1, hasRetained=false }) {
   const {sections,providerMode,excludedPublishers}=normalizeAcquisition(preferences);
