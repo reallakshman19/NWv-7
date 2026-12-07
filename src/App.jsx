@@ -12,7 +12,7 @@ import { useOnThisDayVisibilityViewModel } from './viewModels/useOnThisDayVisibi
 import { WeatherProvider, useWeather } from './context/WeatherContext';
 import { NewsProvider, useNews } from './context/NewsContext';
 import { MarketProvider } from './context/MarketContext';
-import { needsGlobalSections } from './features/home/newsDemand.js';
+import { needsGlobalSections, homeRouteScope } from './features/home/newsDemand.js';
 import {HomeExecutionProvider} from './features/home/HomeExecutionContext.jsx';
 import {useHomeExecution} from './features/home/useHomeExecution.js';
 import { SettingsProvider, useSettings } from './context/SettingsContext';
@@ -115,10 +115,16 @@ function ScheduledNewsProvider({children,path,settings}){
   const execution=useHomeExecution();
   return <NewsProvider autoSections={needsGlobalSections(path,settings)||execution.enabled.includes('classic')}>{children}</NewsProvider>;
 }
+// Router location changes still reach route consumers through Router context.
+// The global acquisition/provider tree depends on home versus non-home demand,
+// not the name or history key of every destination.
+const NewsDemandBoundary=React.memo(function NewsDemandBoundary({children,path,settings}){
+  return <HomeExecutionProvider path={path} settings={settings}><ScheduledNewsProvider path={path} settings={settings}>{children}</ScheduledNewsProvider></HomeExecutionProvider>;
+});
 function RouteNewsProvider({ children }) {
   const { pathname }=useLocation();
   const { settings }=useSettings();
-  return <HomeExecutionProvider path={pathname} settings={settings}><ScheduledNewsProvider path={pathname} settings={settings}>{children}</ScheduledNewsProvider></HomeExecutionProvider>;
+  return <NewsDemandBoundary path={homeRouteScope(pathname)} settings={settings}>{children}</NewsDemandBoundary>;
 }
 
 function RouteLoadingFallback(){

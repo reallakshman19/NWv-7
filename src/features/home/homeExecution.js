@@ -51,6 +51,7 @@ export function createHomeScheduler({constrained=()=>constrainedHomeDevice()}={}
 export const homeScheduler=createHomeScheduler();
 let execution={active:'classic',policy:'on-demand',home:false};
 export function setHomeExecution(active,policy,home){
+  if(execution.active===active&&execution.policy===policy&&execution.home===home)return;
   execution={active,policy,home};
   homeScheduler.setPriorities(Object.fromEntries(HOME_MODES.map(mode=>[mode==='classic'?'classic':'home-'+mode,{foreground:!home||mode===active,policy}])));
 }
