@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useNews } from '../../context/NewsContext.jsx';
 import { useSettings } from '../../context/SettingsContext.jsx';
 import {useMarket} from '../../context/MarketContext.jsx';
@@ -19,7 +19,8 @@ export function useHomeWidgets(rows, refreshArticles) {
   const digest=useDailyDigestSectionViewModel();
   const refreshDigest=digest.refresh;
   const [clock,setClock]=useState(Date.now);
-  const client=useMemo(()=>evaluateBreakingRows(expandNewsEvidenceRows(rows),Math.max(clock,breakingObservedAt||0)).items,[rows,clock,breakingObservedAt]);
+  const breakingRows=useDeferredValue(rows);
+  const client=useMemo(()=>evaluateBreakingRows(expandNewsEvidenceRows(breakingRows),Math.max(clock,breakingObservedAt||0)).items,[breakingRows,clock,breakingObservedAt]);
   const breaking=useMemo(()=>mergeBreakingNews(client,snapshotBreaking||[],8,Math.max(clock,breakingObservedAt||0)),[client,snapshotBreaking,clock,breakingObservedAt]);
   useEffect(()=>{
     const expiry=nextBreakingExpiry(breaking);

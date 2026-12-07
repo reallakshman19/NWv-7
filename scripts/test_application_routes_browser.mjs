@@ -3,7 +3,7 @@
 // This tests offline/degraded delivery; it does not simulate live-provider success.
 import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 if(process.platform==='win32')assert.equal(path.parse(process.cwd()).root.toLowerCase(),'d:\\','Browser workspace must be D:');
@@ -136,6 +136,31 @@ try{
   assert.equal(await page.locator('.error-boundary').count(),0);
  });
  await context.close();
+ // Cold-start on the same real published file, with its original dates.
+ // Advancing the browser clock reproduces an expired authority without
+ // fabricating articles or allowing a warm Classic cache to mask the defect.
+ const publication=JSON.parse(await readFile('public/newsdata/sections_latest.json','utf8'));
+ for(const mode of ['timeline','newspaper']){
+  const cold=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+  await cold.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+  await cold.addInitScript(mode=>{localStorage.setItem('dailyEventAI_settings',JSON.stringify({uiMode:mode}));},mode);
+  const mobile=await cold.newPage();
+  await record({width:390,route:'home-cold-stale-publication-'+mode},async()=>{
+   await mobile.clock.setFixedTime(new Date(Number(publication.fetchedAt)+49*3600000));
+   await mobile.goto(base+'/?preferSnapshots=true#/',{waitUntil:'domcontentloaded'});
+   await mobile.locator(mode==='timeline'?'.mode-timeline':'.mode-newspaper-home').waitFor({state:'visible',timeout:90000});
+   await mobile.locator('[data-home-retained-publication]').waitFor({state:'visible',timeout:30000});
+   const headline=mobile.locator(mode==='timeline'?'.home-event-copy h3':'.headline-lead .image-card__headline').first();
+   await headline.waitFor({state:'visible',timeout:30000});
+   await mobile.locator('[data-home-older-reports]').waitFor({state:'visible',timeout:30000});
+   const text=await headline.innerText();
+   assert.ok(Object.values(publication.sections).flat().some(row=>String(row.title||row.headline||'').replace(/<[^>]+>/g,'').includes(text)||text.includes(String(row.title||row.headline||'').replace(/<[^>]+>/g,''))), 'headline comes from the retained publication');
+   await mkdir('artifacts/observability/home-layouts',{recursive:true});
+   await mobile.screenshot({path:'artifacts/observability/home-layouts/'+mode+'-390-cold-stale.png',fullPage:false});
+   assert.equal(await mobile.locator('.error-boundary').count(),0);
+  });
+  await cold.close();
+ }
 }finally{
  await mkdir('artifacts/observability',{recursive:true});
  await writeFile('artifacts/observability/application-route-reconciliation.json',JSON.stringify({scope:'local offline/degraded browser route and inspector checks; no production deployment',results},null,2));

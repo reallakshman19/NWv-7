@@ -14,7 +14,7 @@ import {useNewspaperHomeViewModel} from './useNewspaperHomeViewModel.js';
 import NewspaperEdition from './NewspaperEdition.jsx';
 import './newspaper.css';
 export default function NewspaperHomePage(){
-  const {edition,loading,warnings,refresh,at,rows,processing,processingWarning,archive}=useNewspaperHomeViewModel();
+  const {edition,loading,warnings,refresh,at,rows,processing,processingWarning,archive,delivery,showingPreview,olderSince}=useNewspaperHomeViewModel();
   const widgets=useHomeWidgets(rows,refresh);
   const {themeToggleProps}=widgets;
   const marketTickerProps=null;
@@ -34,12 +34,12 @@ export default function NewspaperHomePage(){
         <HomeUtilityJump/>
         <span className="home-edition-count">{edition.distinctCoverageCount} stories · {edition.candidateCount} reports{saved?' · archived':''}</span>
       </div>
-      <HomeReadingStatus loading={loading} processing={processing} at={at} warnings={warnings} processingWarning={processingWarning} extraWarning={archive.warning} label="edition"/>
+      <HomeReadingStatus loading={loading} processing={processing} at={at} warnings={warnings} processingWarning={processingWarning} delivery={delivery} showingPreview={showingPreview} olderSince={olderSince} extraWarning={archive.warning} label="edition"/>
       <div className="home-reading-grid">
         <div className="home-reading-primary">
           <HomeNavigation sections={sections}/>
           <NewspaperEdition edition={edition}/>
-          {!sections.length&&!loading&&!processing&&<p role="status">No articles available for the edition. Refresh to retry.</p>}
+          {!sections.length&&!loading&&!processing&&<div className="home-retry"><p role="status">No reports are available from the selected providers. Check the data notice or retry.</p><button type="button" onClick={()=>refresh(true)}>Retry Newspaper</button></div>}
         </div>
         <HomeUtilityRail widgets={widgets}/>
       </div>

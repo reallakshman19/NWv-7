@@ -46,7 +46,7 @@ function EventReports({event,expansion,onExpand,showImages,showSummaries}){
   </li>;
 }
 export default function TimelinePage(){
-  const {buckets,loading,warnings,refresh,at,rows,processing,processingWarning}=useTimelineViewModel();
+  const {buckets,loading,warnings,refresh,at,rows,processing,processingWarning,delivery,showingPreview,olderSince}=useTimelineViewModel();
   const widgets=useHomeWidgets(rows,refresh);
   const [expandedEvents,setExpandedEvents]=useState({}),[category,setCategory]=useState('all'),[showImages,setShowImages]=useState(true),[showSummaries,setShowSummaries]=useState(true);
   const categories=useMemo(()=>timelineCategories(buckets),[buckets]);
@@ -63,13 +63,13 @@ export default function TimelinePage(){
       <div className="home-reading-toolbar"><label className="home-category-control"><span className="home-category-label">Category</span> <select aria-label="Timeline category" value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All news</option>{categories.map(([key,count])=><option key={key} value={key}>{sectionLabel(key)} ({count})</option>)}{category!=='all'&&!categories.some(([key])=>key===category)&&<option value={category}>{sectionLabel(category)} (0)</option>}</select></label>
         <button type="button" aria-pressed={showImages} onClick={()=>setShowImages(v=>!v)}>Images</button><button type="button" aria-pressed={showSummaries} onClick={()=>setShowSummaries(v=>!v)}>Summaries</button><HomeUtilityJump/><span className="home-reading-order">Latest first</span>
       </div>
-      <HomeReadingStatus loading={loading} processing={processing} at={at} warnings={warnings} processingWarning={processingWarning} label="timeline"/>
+      <HomeReadingStatus loading={loading} processing={processing} at={at} warnings={warnings} processingWarning={processingWarning} delivery={delivery} showingPreview={showingPreview} olderSince={olderSince} label="timeline"/>
       <div className="home-reading-grid">
         <div className="home-reading-primary">
           <HomeNavigation sections={visible.map(bucket=>({id:'timeline-bucket-'+bucket.key,label:bucket.label}))}/>
           <div data-home-event-stream>
             {visible.map(bucket=><section id={'timeline-bucket-'+bucket.key} key={bucket.key}><h2 className="home-timeline-day">{bucket.label}</h2><ol className="home-timeline-list">{bucket.events.map(event=><EventReports key={event.key} event={event} showImages={showImages} showSummaries={showSummaries} expansion={expandedEvents[event.key]} onExpand={patch=>setExpandedEvents(old=>({...old,[event.key]:{...old[event.key],...patch}}))}/>)}</ol></section>)}
-            {!visible.length&&!loading&&!processing&&<p role="status">{category==='all'?'No articles in this time window. Adjust Timeline hours in Settings or refresh.':'No reports in this category. Select another category or refresh.'}</p>}
+            {!visible.length&&!loading&&!processing&&<div className="home-retry"><p role="status">{category==='all'?'No reports are available from the selected providers. Check the data notice or retry.':'No reports in this category. Select another category or refresh.'}</p><button type="button" onClick={()=>refresh(true)}>Retry Timeline</button></div>}
           </div>
         </div>
         <HomeUtilityRail widgets={widgets}/>

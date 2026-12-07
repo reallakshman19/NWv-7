@@ -30,6 +30,7 @@ export function useProviderResource(cacheKey,mode,acquisitionKey){
     try{
       usable=await acquireProviderArticles({signal:controller.signal,force,preferences:acquisition,hasRetained:visibleArticleState(dataRef.current,acquisition).length>0,onWarning,onRows:(rows,source)=>{
         if(!active())return;
+        if(source?.kind==='retained-publication'&&primaryReceived)return;
         received+=rows.length;
         if(source?.kind==='published'||source?.kind==='live')primaryReceived=true;
         if(source?.kind!=='retained-publication'||!primaryReceived)setDelivery(source||null);

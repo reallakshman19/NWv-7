@@ -1,5 +1,8 @@
 import {expect,it} from 'vitest';
 import {isRetainedHomePublication} from './bundledPublication.js';
+import {resolveReadingWindow,firstReadingRows} from './readingWindow.js';
+import {buildTimelineEvents} from './timeline/timelineEngine.js';
+import {composeNewspaper} from './newspaper/newspaperEngine.js';
 import {rowsFromHomeSnapshot,publicationTime} from './providerArticles.js';
 const now=Date.now();
 const row={title:'Actual report',url:'https://example.com/a',publishedAt:now-48*3600000};
@@ -15,4 +18,18 @@ it('reads actual publication lanes independently of the Classic front page and p
  expect(rows.every(x=>x.publishedAt===row.publishedAt&&x.observedAt===snapshot.fetchedAt)).toBe(true);
  expect(rowsFromHomeSnapshot(snapshot,{sections:[]})).toEqual([]);
  expect(publicationTime({...row,timestampConfidence:'low'})).toBe(null);
+});
+
+it('keeps older report dates and derives separate initial reading surfaces without changing saved preferences',()=>{
+ const rows=rowsFromHomeSnapshot(snapshot,{sections:['chennai','local']});
+ const selected={hours:24};
+ const reading=resolveReadingWindow(rows,selected,now);
+ expect(selected.hours).toBe(24);
+ expect(reading.olderSince).toBe(row.publishedAt);
+ const first=firstReadingRows(rows,reading.preferences,now);
+ expect(buildTimelineEvents(first,reading.preferences,now).length).toBeGreaterThan(0);
+ expect(composeNewspaper(first,reading.preferences,now).headlines.length).toBeGreaterThan(0);
+ const fresh={...rows[0],publishedAt:now-1000};
+ expect(resolveReadingWindow([fresh,...rows],selected,now)).toEqual({preferences:selected,olderSince:null});
+ expect(resolveReadingWindow([],selected,now).olderSince).toBeNull();
 });
