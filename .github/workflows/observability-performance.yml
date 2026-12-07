@@ -5,6 +5,9 @@ on:
     paths:
       - 'scripts/benchmark_observability_browser.mjs'
       - 'scripts/observabilityBenchmarkContract.mjs'
+      - 'scripts/profile_ir_browser.mjs'
+      - 'src/services/sectionRequestSharing.js'
+      - 'src/services/fetchLifecycleDiagnostics.js'
       - 'src/features/home/**'
       - 'src/services/topStories/**'
       - 'src/services/rssAggregator.js'
@@ -42,6 +45,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: candidate
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.base.sha || 'main' }}
@@ -101,3 +105,60 @@ jobs:
           name: observability-performance-comparison-${{ matrix.viewport }}-r${{ matrix.repetition }}
           path: candidate/artifacts/observability/
           if-no-files-found: warn
+
+  ir-profile:
+    # Evidence-only profiling run for the Owner's existing IR-R01 assignment.
+    # Normal application CI and comparative assertions above remain unchanged.
+    if: github.event.pull_request.number == 266
+    runs-on: windows-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8a87dd2ee43e8c687722e6df9fd1953eba951ece
+          path: frozen-main
+      - uses: actions/checkout@v4
+        with:
+          ref: 23ddda7ba7be00dc41a68a65270e62cafbfdbf08
+          path: original-candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: corrected-candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm Windows D drive and browser storage
+        shell: pwsh
+        run: |
+          if ((Get-Location).Drive.Name -ne 'D') { throw 'Browser workspace must be D:' }
+          $browserTemp = Join-Path $env:GITHUB_WORKSPACE 'ir-browser-temp'
+          New-Item -ItemType Directory -Force -Path $browserTemp | Out-Null
+          "TEMP=$browserTemp" >> $env:GITHUB_ENV
+          "TMP=$browserTemp" >> $env:GITHUB_ENV
+          "PLAYWRIGHT_BROWSERS_PATH=$(Join-Path $browserTemp 'playwright-browsers')" >> $env:GITHUB_ENV
+      - name: Build three pinned applications
+        shell: pwsh
+        run: |
+          foreach ($name in @('frozen-main','original-candidate','corrected-candidate')) {
+            Push-Location $name
+            git rev-parse HEAD
+            npm ci --no-audit --no-fund
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            npm run build -- --base /
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Pop-Location
+          }
+      - name: Install actual Chromium
+        working-directory: corrected-candidate
+        run: npx playwright install chromium
+      - name: Three-build frozen replay, CPU and allocation evidence
+        working-directory: corrected-candidate
+        run: node scripts/profile_ir_browser.mjs ../frozen-main ../original-candidate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ir-r01-windows-three-build-profiles
+          path: corrected-candidate/artifacts/ir-profile/
+          if-no-files-found: warn
+          retention-days: 7
