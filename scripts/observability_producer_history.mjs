@@ -99,7 +99,8 @@ export async function collectProducerRuns({repo,token,fetcher=fetch,now=Date.now
    }
    // Do not declare all attempts observed merely because listing succeeded.
    for(const row of latest){
-     for(let n=1;n<row.attempt;n++){
+     attemptMissing+=Math.max(0,row.attempt-101);
+      for(let n=1;n<Math.min(row.attempt,101);n++){
        const id=workflow+':'+row.runId+':'+n;
        if(known.has(id)){attemptKnown++;continue;}
        if(!budget||rateLimited){attemptMissing++;continue;}
@@ -113,7 +114,7 @@ export async function collectProducerRuns({repo,token,fetcher=fetch,now=Date.now
      }
    }
    coverage.push({workflow,moduleId:PRODUCERS[workflow],windowStart:since,fetched,uniqueRuns:returned.size,rejected,complete:complete&&rejected===0,error,attemptFetched,attemptKnown,attemptMissing,attemptErrors,
-     attemptCoverage:attemptMissing?'partial earlier attempts':'earlier attempts of returned runs reconciled; older reruns outside created window not established'});
+     attemptCoverage:attemptMissing?'partial earlier attempts':!complete||rejected?'incomplete run listing; earlier attempts not established':'earlier attempts of returned runs reconciled; older reruns outside created window not established'});
  }
  return {rows,coverage};
 }

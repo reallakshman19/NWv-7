@@ -27,6 +27,6 @@ export function envelopeReceipt(envelope, {servedFrom='loader'}={}) {
   const outcome=env.ok===false?(usable===true?'partial':'failed'):usable===true?
     (delivery==='retained'||delivery==='fallback'||env.validation?.passed===false||env.freshness==='stale'?'partial':unverifiedEmpty?'unknown':'success'):
     'unknown';
-  return {outcome,usable,producerTimestamp,delivery,coverage:'unknown',
+  return {outcome,usable:unverifiedEmpty&&outcome==='unknown'?null:usable,producerTimestamp,delivery,coverage:'unknown',
     payloadHash:env.payloadHash,reasonCodes:reasons};
 }

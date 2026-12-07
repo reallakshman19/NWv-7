@@ -11,7 +11,7 @@ export function createIdleGrantController({clock=Date.now,grantMs=WORKER_POLICY.
   return {update,claim,valid};
 }
 export function isUrgent(receipt){
-  return receipt?.healthPriority===true||receipt?.outcome==='failed'||receipt?.usable===false||receipt?.reasonCodes?.some(code=>['FEED-01','FEED-02','FEED-05','FRESH-01','REC-01','APP-01','APP-02','STORE-01','STORE-02'].includes(code));
+  return !!(receipt?.healthPriority===true||receipt?.outcome==='failed'||receipt?.usable===false||receipt?.reasonCodes?.some(code=>['FEED-01','FEED-02','FEED-05','FRESH-01','REC-01','APP-01','APP-02','STORE-01','STORE-02'].includes(code)));
 }
 export function planWorkerTask({pending=0,workload={},maintenanceDue=false,policy={}}){
   const p={...WORKER_POLICY,...policy};

@@ -120,6 +120,7 @@ export function projectLifecycle(state, moduleId, now, override={}, scheduleExpe
   if(market&&market.severity!=='healthy')return make(market.severity,market.condition);
   if(s.usable===true&&missing)return make('unknown',market?.condition||(producer===null?'FRESH-10':'FRESH-09'));
   if(abandoned)return make('unknown','PROC-05');
+  if(s.lastOutcome==='empty'&&s.coverage!=='full')return make('unknown','DATA-13');
   if((s.phase==='healthy'||s.delivery==='cache')&&s.usable===true) {
     return make(activity?'updating':'healthy',activity?'FRESH-12':s.lastOutcome==='empty'?'DATA-14':'FEED-16');
   }
