@@ -21,7 +21,7 @@ const database=()=>legacy||(legacy=openLegacyJournal().catch(error=>{legacy=null
 const legacyHistory=createHistoryRequests({database,runUnit:(fn,options)=>tasks.enqueue(fn,options)});
 const requests=new Map(),projectionCache=createProjectionCache();let workerPolicy={publicationBatch:32,publicationIntervalMs:30000,revision:0,version:'smart-worker-2'};
 const custody=createPublicationCustody();let publishing=false,lastStatusSignature='',targetCommand=0;
-const targetKey=()=>{const s=github.status();return s.connected?JSON.stringify([s.repo.toLowerCase(),s.repositoryId,s.branch]):null;};
+const targetKey=()=>{const s=github.status();return s.connected?JSON.stringify([s.repositoryId===null?s.repo.toLowerCase():s.repositoryId,s.branch]):null;};
 const auto=createAutoPublication({publish:signal=>publishNext(signal,'routine'),canRun:()=>workload.mode==='idle'&&!workload.hidden&&workload.cpuAvailable!==false&&workload.networkAvailable!==false&&github.status().connected&&!requests.size,pending:()=>!!(custody.get(targetKey())||history.status().retained),interval:()=>workerPolicy.publicationIntervalMs,onState:()=>status()});
 function status(){const storage=history.status(),remote={...github.status(),...auto.state(),connectionRevision:github.connectionRevision(),...custody.status(targetKey())},signature=JSON.stringify([storage,remote]);if(signature===lastStatusSignature)return;lastStatusSignature=signature;send({type:'storage-status',storage,github:remote});}
 function updateWorkload(next){workload=next||workload;if(workload.mode!=='idle'||workload.hidden||workload.cpuAvailable===false||workload.networkAvailable===false)networkController?.abort();tasks.update(workload);auto.workloadChanged();}

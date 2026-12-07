@@ -15,12 +15,12 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  let worker=null,inFlight=null,timer=null,timerAt=0,ackTimer=null,stopped=false,
  dropped=0,firstDropped=null,lastDropped=null,batchId=0,failures=0,nextRetryAt=0,
  unpersisted=0,totalDropped=0,liveDropped=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0,custodyTimer=null;
- const custody=new Map();let broker=null,storage=null,github=null,sessionLost=0,workerRestarts=0,priorSessionEvictions=0,priorPublished=0;
+ const custody=new Map();let broker=null,storage=null,github=null,sessionLost=0,workerRestarts=0,priorSessionEvictions=0,priorPublished=0,priorUncertainBatches=0,priorCustodyEvictions=0;
  const requests=new Map(),projectionResets=new Map();let requestSequence=0,roster=null;
  function rejectRequests(reason){for(const entry of requests.values()){cancel(entry.timer);entry.cleanup?.();entry.reject(Error(reason));}requests.clear();}
  const status=()=>({queued:queue.length,inFlight:inFlight?.sequences.length||0,dropped,
   workerAvailable:!!worker,failures,unpersisted,totalDropped,liveDropped,persistenceAvailable,workerPending,
-  unsettled:custody.size,workload:workload.mode,storage,github,sessionLost,workerRestarts,priorSessionEvictions,priorPublished});
+  unsettled:custody.size,workload:workload.mode,storage,github,sessionLost,workerRestarts,priorSessionEvictions,priorPublished,priorUncertainBatches,priorCustodyEvictions});
  const notify=()=>{if(lossTimer!==null){cancel(lossTimer);lossTimer=null;}lastLossNotify=clock();try{onStatus(status());}catch{/* advisory */}};
  function notifyLoss(){
    // Loss accounting is synchronous; React notifications are not proportional
@@ -74,7 +74,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    const old=worker;worker=null;try{old?.terminate();}catch{/* advisory */}
    failures++;workerRestarts++;persistenceAvailable=null;
    // Last confirmed retained records cannot survive worker termination.
-   sessionLost+=storage?.retained||0;priorSessionEvictions+=storage?.dropped||0;priorPublished+=storage?.uploaded||0;storage=null;github=null;
+   sessionLost+=storage?.retained||0;priorSessionEvictions+=storage?.dropped||0;priorPublished+=storage?.uploaded||0;priorUncertainBatches+=(github?.uncertainBatches||0)+(github?.uncertainEvictions||0);priorCustodyEvictions+=(github?.pendingBatches||0)+(github?.custodyEvictions||0);storage=null;github=null;
    try{onProjection(null);}catch{/* stale projection must not stay green */}
    nextRetryAt=clock()+Math.min(60000,1000*2**Math.min(failures,6));notify();
    arm(Math.max(DELAY,nextRetryAt-clock()));
