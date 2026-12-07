@@ -36,7 +36,11 @@ describe('renewable diagnostic execution',()=>{
   let now=0,n=0,listener;const timers=new Map(),messages=[];
   const channel={postMessage:()=>{},addEventListener:(_,cb)=>{listener=cb;},removeEventListener:()=>{},close:()=>{}};
   const peer=createPeerActivity({channel,id:'own',clock:()=>now,schedule:(fn,ms)=>{timers.set(++n,{fn,ms});return n;},cancel:i=>timers.delete(i),onChange:s=>messages.push(s),ttl:100});
-  peer.update(idle);listener({data:{id:'other',type:'state',busy:true,network:true}});expect(peer.combined()).toEqual({peerBusy:true,peerNetwork:true});
-  now=101;const [key,task]=[...timers][0];timers.delete(key);task.fn();expect(peer.combined()).toEqual({peerBusy:false,peerNetwork:false});expect(messages.at(-1).peerBusy).toBe(false);peer.close();expect(timers.size).toBe(0);
+  peer.update(idle);listener({data:{id:'other',type:'state',busy:true,network:true}});expect(peer.combined()).toEqual({peerBusy:true,peerNetwork:true,peerDiscovering:true});
+  now=101;const [key,task]=[...timers][0];timers.delete(key);task.fn();
+  // The crashed peer's lease expires independently of initial discovery.
+  expect(peer.combined()).toEqual({peerBusy:false,peerNetwork:false,peerDiscovering:true});expect(messages.at(-1).peerBusy).toBe(false);
+  now=250;const [discoveryKey,discoveryTask]=[...timers][0];timers.delete(discoveryKey);discoveryTask.fn();
+  expect(peer.combined()).toEqual({peerBusy:false,peerNetwork:false,peerDiscovering:false});expect(messages.at(-1).peerDiscovering).toBe(false);peer.close();expect(timers.size).toBe(0);
  });
 });

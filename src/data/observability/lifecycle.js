@@ -4,8 +4,8 @@ import {evaluateMarketClock} from './marketClock.js';
 export const initialState = () => ({
   phase:'unknown', firstFailureAt:null, lastAttemptAt:null,lastSuccessAt:null,
   lastProducerAt:null,lastSequence:null,consecutiveFailures:0,consecutiveSuccesses:0,
-  usable:null,coverage:'unknown',delivery:'unknown',activeSpans:[],activeSpanStarts:{},incident:null,
-  retired:false,lastResultAt:null,lastResultStartedAt:null,lastSourceObservedAt:null,nextExpectedAt:null,lastOutcome:'unknown',reasonCodes:[],
+  usable:null,coverage:'unknown',delivery:'unknown',activeSpans:[],activeSpanStarts:{},recentCompletedSpans:[],incident:null,
+  retired:false,lastResultAt:null,lastResultVersion:0,lastResultStartedAt:null,lastSourceObservedAt:null,nextExpectedAt:null,lastOutcome:'unknown',reasonCodes:[],
 });
 const terminal = new Set(['success','empty','partial','failed','unknown']);
 function clockEvidence(s,p,now){
@@ -26,6 +26,8 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   if(t===null) return s;
   const span = receipt.spanId;
   if(receipt.outcome==='started') {
+    // Priority transfer can deliver a terminal receipt before its queued start.
+    if((s.recentCompletedSpans||[]).some(row=>row.span===span&&row.session===receipt.sessionId&&row.at>=t)||s.lastResultAt!==null&&t<=s.lastResultAt-120000)return s;
     // Bounded active operations; the caller emits completion even on rejection.
     const previousStarts=s.activeSpanStarts||{};
     s.activeSpans=[...new Set([...s.activeSpans,span])].filter(id=>id===span||!previousStarts[id]||t-previousStarts[id]<120000).slice(-64);
@@ -35,6 +37,12 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   }
   s.activeSpans=s.activeSpans.filter(id=>id!==span);
   s.activeSpanStarts=Object.fromEntries(s.activeSpans.map(id=>[id,s.activeSpanStarts?.[id]??t]));
+  // Retain a small closure ledger even for a superseded/out-of-order result.
+  // An older queued start must not reopen a finished span after priority transfer.
+  if(span&&span!=='unknown'&&(terminal.has(receipt.outcome)||['cancelled','superseded','skipped'].includes(receipt.outcome))){
+    const closed=s.recentCompletedSpans||[],prior=closed.find(row=>row.span===span&&row.session===receipt.sessionId);
+    if(!prior||t>prior.at)s.recentCompletedSpans=[...closed.filter(row=>row!==prior),{span,session:receipt.sessionId,at:t}].slice(-64);
+  }
   if(!terminal.has(receipt.outcome)) return s;
   // An earlier completion is historical only; never replace a newer result.
   if(s.lastResultAt!==null && (t<s.lastResultAt || (t===s.lastResultAt&&receipt.sessionId===s.lastSessionId&&receipt.sequence!=null&&s.lastSequence!=null&&receipt.sequence<=s.lastSequence)))return s;
@@ -44,7 +52,7 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   const startedAt=timestamp(receipt.startedAt)??t;
   if(s.lastResultStartedAt!==null&&startedAt<s.lastResultStartedAt)return s;
   if(sourceAt!==null){s.lastSourceObservedAt=sourceAt;s.nextExpectedAt=timestamp(receipt.nextExpectedAt);}
-  s.lastResultStartedAt=startedAt;s.lastResultAt=t;s.lastSequence=receipt.sequence??null;s.lastSessionId=receipt.sessionId??null;s.lastAttemptAt=Math.max(s.lastAttemptAt||0,t);
+  s.lastResultVersion=(s.lastResultVersion||0)+1;s.lastResultStartedAt=startedAt;s.lastResultAt=t;s.lastResultSpan=span;s.lastSequence=receipt.sequence??null;s.lastSessionId=receipt.sessionId??null;s.lastAttemptAt=Math.max(s.lastAttemptAt||0,t);
   s.lastOutcome=receipt.outcome;s.reasonCodes=receipt.reasonCodes||[];
   s.traceId=receipt.traceId;s.runId=receipt.runId;
   if(receipt.marketClockPolicy){s.marketClockPolicy=receipt.marketClockPolicy;s.producerClockLabel=receipt.producerClockLabel;}
@@ -61,7 +69,7 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   const producer=timestamp(receipt.producerTimestamp);
   if(producer!==null||!['cache','retained'].includes(s.delivery))s.lastProducerAt=producer;
   const evidence=clockEvidence(s,p,t);
-  const usableSuccess=(receipt.outcome==='success'||receipt.outcome==='empty')&&receipt.usable===true&&!['partial','none'].includes(s.coverage)&&!['fallback','retained','cache'].includes(s.delivery)&&!confirmedRetirement;
+  const usableSuccess=(receipt.outcome==='success'||receipt.outcome==='empty'&&s.coverage==='full')&&receipt.usable===true&&!['partial','none'].includes(s.coverage)&&!['fallback','retained','cache'].includes(s.delivery)&&!confirmedRetirement;
   const good=usableSuccess&&evidence.current;
   const staleSuccess=usableSuccess&&!evidence.missing&&!evidence.current;
   const failure=receipt.outcome==='failed'||receipt.usable===false;
@@ -76,7 +84,7 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
     s.consecutiveSuccesses=0;s.consecutiveFailures=receipt.reportedFailures!==null&&receipt.reportedFailures!==undefined?Math.max(1,receipt.reportedFailures):s.consecutiveFailures+1;
     s.firstFailureAt=s.firstFailureAt??sourceAt??t;
     s.phase=s.retired?'retired':s.consecutiveFailures>=p.failureThreshold?'unavailable':'suspect';
-    if(!s.incident||s.incident.state==='recovered')s.incident={id:'inc-'+receipt.eventId,firstDetectedAt:t,state:'active',lastObservedAt:t};
+    if(!s.incident||s.incident.state==='recovered'){const prior=s.incident,id='inc-'+receipt.eventId;s.incident={id,firstDetectedAt:t,state:'active',lastObservedAt:t,...(prior?{previousIncidentId:prior.id,lineageId:prior.lineageId||prior.id,recurrence:(prior.recurrence||0)+1}:{lineageId:id,recurrence:0})};}
     else s.incident={...s.incident,lastObservedAt:t,state:'active'};
   } else {
     s.consecutiveSuccesses=0;
@@ -120,6 +128,7 @@ export function projectLifecycle(state, moduleId, now, override={}, scheduleExpe
   if(market&&market.severity!=='healthy')return make(market.severity,market.condition);
   if(s.usable===true&&missing)return make('unknown',market?.condition||(producer===null?'FRESH-10':'FRESH-09'));
   if(abandoned)return make('unknown','PROC-05');
+  if(s.lastOutcome==='empty'&&s.coverage!=='full')return make('unknown','DATA-13');
   if((s.phase==='healthy'||s.delivery==='cache')&&s.usable===true) {
     return make(activity?'updating':'healthy',activity?'FRESH-12':s.lastOutcome==='empty'?'DATA-14':'FEED-16');
   }

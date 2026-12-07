@@ -236,6 +236,62 @@ export function upAheadOccurrenceKey(item) {
   const link = listingLink(item);
   return lineageKeys(item).find(k => k.startsWith('occ:')) || (link ? `link:${link}:${slot(item)}` : aliases(item)[0] || `title:${textKey(item.title)}:${slot(item)}`);
 }
+// A synchronous merge owns its comparison features. Inputs are never
+// mutated in this pass: combining a revision creates a new object, so a
+// replacement cannot inherit stale lineage, aliases or date features.
+function createOccurrenceComparison(){
+  const prepared=new WeakMap(),projected=new WeakMap(),explicitIds=new WeakMap();
+  function ids(item){let value=explicitIds.get(item);if(!value){value=[item.occurrenceId,item.revisionOf].filter(Boolean);explicitIds.set(item,value);}return value;}
+  function features(item){
+    let value=prepared.get(item);
+    if(!value){
+      value={
+        item,
+        category:categoryKey(item), session:item.sessionId,
+        start:startKey(item), day:upAheadDateKey(item), slot:slot(item),
+        lineage:lineageKeys(item), observed:upAheadTimeMs(item.observedAt),
+        // Exact listing identity is needed only by scoped listings.
+        exactLink:undefined, aliasSet:undefined,
+      };
+      prepared.set(item,value);
+    }
+    return value;
+  }
+  const exactLink=f=>f.exactLink===undefined?(f.exactLink=listingLink(f.item,true)):f.exactLink;
+  const aliasSet=f=>f.aliasSet||(f.aliasSet=new Set(aliases(f.item)));
+  function same(a,b){
+    if(!a||!b)return false;
+    // Retain the explicit session/occurrence short circuits before doing any
+    // canonical date or URL work.
+    if(a.sessionId&&b.sessionId&&String(a.sessionId)!==String(b.sessionId))return false;
+    const explicitA=ids(a),explicitB=ids(b);
+    if(explicitA.length&&explicitB.length&&!explicitA.some(id=>explicitB.includes(id)))return false;
+    if(explicitA.some(id=>explicitB.includes(id)))return true;
+    const x=features(a),y=features(b);
+    const scopedListing=a.sourceObservationId||b.sourceObservationId
+      ||(a.publicationOnlyId&&b.publicationOnlyId&&a.id===b.id&&x.category==='event'&&y.category==='event');
+    const linkA=scopedListing&&exactLink(x),linkB=scopedListing&&exactLink(y);
+    if(linkA&&linkB&&linkA!==linkB)return false;
+    const lineage=x.lineage.some(k=>y.lineage.includes(k));
+    const revised=a.firstSeenAt&&a.firstSeenAt===b.firstSeenAt&&x.observed!==y.observed;
+    const explicitRevision=a.revisionAt||b.revisionAt;
+    if(lineage&&(revised||explicitRevision)&&!(x.start&&y.start&&x.start!==y.start))return true;
+    if(a.occurrenceKey&&b.occurrenceKey&&a.occurrenceKey===b.occurrenceKey&&(explicitA.length||explicitB.length))return true;
+    if(x.slot!==y.slot)return false;
+    if(linkA&&linkA===linkB)return true;
+    const right=aliasSet(y);
+    for(const key of aliasSet(x))if(right.has(key))return true;
+    return Boolean(a.occurrenceKey&&a.occurrenceKey===b.occurrenceKey);
+  }
+  function eventProjection(item){
+    if(item.category==='event')return item;
+    let row=projected.get(item);
+    if(!row){row={...item,category:'event'};projected.set(item,row);}
+    return row;
+  }
+  function display(a,b){return same(a,b)||Boolean(a&&b&&same(eventProjection(a),eventProjection(b)));}
+  return {same,display,features};
+}
 export function sameUpAheadOccurrence(a, b) {
   if (!a || !b) return false;
   if (a.sessionId && b.sessionId && String(a.sessionId) !== String(b.sessionId)) return false;
@@ -274,13 +330,13 @@ export function sameUpAheadDisplayOccurrence(a, b) {
     { ...a, category: 'event' }, { ...b, category: 'event' },
   ));
 }
-function compareRevision(a, b) {
+function compareRevision(a, b, context) {
   const explicit = upAheadTimeMs(a.revisionAt || a.updatedAt) - upAheadTimeMs(b.revisionAt || b.updatedAt);
   if (explicit) return explicit;
   const observed = upAheadTimeMs(a.observedAt) - upAheadTimeMs(b.observedAt);
   if (observed) return observed;
   // A deterministic tie is not a claim that one publisher is authoritative.
-  const key = x => JSON.stringify([upAheadDateKey(x), startKey(x), x.source || '', x.id || '', x.title || '', x.description || '']);
+  const key = x => {const f=context?.features(x);return JSON.stringify([f?f.day:upAheadDateKey(x), f?f.start:startKey(x), x.source || '', x.id || '', x.title || '', x.description || '']);};
   return key(a).localeCompare(key(b));
 }
 function combineOccurrence(existing, item, latest) {
@@ -329,17 +385,19 @@ function scopeReusedListingIds(rows) {
 
 export function mergeUpAheadItems(items, { preferEventCategory = false } = {}) {
   const merged = [];
+  const context=createOccurrenceComparison();
+  const matches=preferEventCategory?context.display:context.same;
+  const revision=(a,b)=>compareRevision(a,b,context);
   // Process stable lineages first, so an older revision cannot bridge two
   // independent occurrences through a common article alias.
   const rows = scopeReusedListingIds((items || []).filter(Boolean));
-  for (const row of rows.sort(compareRevision)) {
+  for (const row of rows.sort(revision)) {
     if (!row || !upAheadIdentityKeys(row).length) continue;
     const item = { ...row, occurrenceKey: upAheadOccurrenceKey(row) };
-    const index = merged.findIndex(existing => preferEventCategory
-      ? sameUpAheadDisplayOccurrence(existing, item) : sameUpAheadOccurrence(existing, item));
+    const index = merged.findIndex(existing=>matches(existing,item));
     if (index < 0) { merged.push(item); continue; }
     const existing = merged[index];
-    let latest = compareRevision(item, existing) > 0 ? item : existing;
+    let latest = revision(item, existing) > 0 ? item : existing;
     if (preferEventCategory && item.category !== existing.category) {
       const priority = x => Number(isUpAheadItemActive(x)) * 2 + Number(['events','movies','festivals','sports'].includes(x.category));
       if (priority(item) !== priority(existing)) latest = priority(item) > priority(existing) ? item : existing;
@@ -352,11 +410,11 @@ export function mergeUpAheadItems(items, { preferEventCategory = false } = {}) {
   while (changed) {
     changed = false;
     outer: for (let i=0;i<merged.length;i++) for (let j=i+1;j<merged.length;j++) {
-      if (!(preferEventCategory ? sameUpAheadDisplayOccurrence(merged[i],merged[j]) : sameUpAheadOccurrence(merged[i],merged[j]))) continue;
-      const a=merged[i], b=merged[j], latest=compareRevision(a,b)>=0?a:b;
+      if(!matches(merged[i],merged[j]))continue;
+      const a=merged[i], b=merged[j], latest=revision(a,b)>=0?a:b;
       merged[i]=combineOccurrence(a,b,latest);
       merged.splice(j,1); changed=true; break outer;
     }
   }
-  return merged.sort((a,b)=>(upAheadDateKey(a)||'').localeCompare(upAheadDateKey(b)||'') || upAheadOccurrenceKey(a).localeCompare(upAheadOccurrenceKey(b)));
+  return merged.sort((a,b)=>(context.features(a).day||'').localeCompare(context.features(b).day||'') || upAheadOccurrenceKey(a).localeCompare(upAheadOccurrenceKey(b)));
 }

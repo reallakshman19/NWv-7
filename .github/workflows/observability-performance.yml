@@ -4,6 +4,16 @@ on:
   pull_request:
     paths:
       - 'scripts/benchmark_observability_browser.mjs'
+      - 'scripts/insight_cpu_profile.mjs'
+      - 'src/adapters/insightFetcher.js'
+      - 'src/services/newsStoryIdentity.js'
+      - 'src/utils/similarity.js'
+      - 'src/services/upAheadLifecycle.js'
+      - 'src/utils/dateKey.js'
+      - 'src/adapters/nlpAdapter.js'
+      - 'src/adapters/insightSnapshotSignalAdapter.js'
+      - 'src/services/regionalSectionPolicy.js'
+      - 'src/viewModels/useInsightTabViewModel.js'
       - '.github/workflows/observability-performance.yml'
       - 'scripts/test_breaking_browser.mjs'
       - 'src/components/BreakingNews.jsx'
@@ -22,7 +32,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   comparison:
-    runs-on: windows-latest
+    runs-on: ubuntu-24.04 # Playwright 1.59.1 does not support ubuntu-26.04
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -32,23 +42,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
           path: candidate
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.sha || 'main' }}
+          ref: '0277b71da349104c9bb706246e509729b2583775' # synchronized Main, shared frozen fixtures; earlier performance runs used 8a87dd2
+          persist-credentials: false
           path: baseline
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Confirm D drive
-        shell: pwsh
+      - name: Browser environment
         run: |
-          if ((Get-Location).Drive.Name -ne 'D') { throw 'Browser workspace must be D:' }
-          $browserTemp = Join-Path $env:GITHUB_WORKSPACE 'browser-temp'
-          New-Item -ItemType Directory -Force -Path $browserTemp | Out-Null
-          "TEMP=$browserTemp" >> $env:GITHUB_ENV
-          "TMP=$browserTemp" >> $env:GITHUB_ENV
-          "PLAYWRIGHT_BROWSERS_PATH=$(Join-Path $browserTemp 'playwright-browsers')" >> $env:GITHUB_ENV
+          mkdir -p "$GITHUB_WORKSPACE/browser-temp"
+          echo "PLAYWRIGHT_BROWSERS_PATH=$GITHUB_WORKSPACE/browser-temp/playwright-browsers" >> "$GITHUB_ENV"
+          echo "Baseline: $(git -C baseline rev-parse HEAD)"
+          echo "Candidate: $(git -C candidate rev-parse HEAD)"
       - name: Compile baseline
         working-directory: baseline
         run: |
@@ -57,35 +67,47 @@ jobs:
       - name: Compile diagnostic configurations
         id: compile_candidate
         working-directory: candidate
-        shell: pwsh
+        shell: bash
         run: |
           npm ci --no-audit --no-fund
-          npx playwright install chromium
-          foreach ($mode in @('off','summary','detailed','full')) {
-            $env:VITE_OBSERVABILITY_BENCH_CAPTURE = $mode
-            npm run build -- --mode observability-benchmark --base / --outDir "dist-obs-$mode"
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
+          npx playwright install --with-deps chromium
+          for mode in off summary detailed full; do
+            VITE_OBSERVABILITY_BENCH_CAPTURE="$mode" npm run build -- --mode observability-benchmark --base / --outDir "dist-obs-$mode"
+          done
+      - name: Focused source regression tests
+        if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' && matrix.viewport == 1366 && matrix.repetition == 0 }}
+        working-directory: candidate
+        env:
+          NW_BASELINE_ROOT: ${{ github.workspace }}/baseline
+        run: npx vitest run --config vitest.config.js src/data/observability src/viewModels/useInsightTabViewModel.cert.test.js src/adapters/insightSnapshotFetcher.liveVsStatic.cert.test.js src/insight/src/dedup src/insight/src/cluster src/insight/src/pipeline src/services/newsStoryIdentity.cert.test.js src/utils/newsSimilarity.realCorpusParity.test.js src/services/upAheadLifecycle.realCorpusParity.test.js src/services/upAheadEventRange.cert.test.js src/services/upAheadRetention.cert.test.js src/services/upAheadRollingFeed.cert.test.js src/services/upAheadReviewGrouping.cert.test.js src/data/datasets/upAheadDataset.providerChain.cert.test.js src/utils/dateKey.cert.test.js src/utils/plannerStorageDateKey.cert.test.js src/adapters/nlpAdapter.cert.test.js src/adapters/insightSnapshotSignalAdapter.cert.test.js src/adapters/insightNlp.realCorpusParity.test.js src/services/regionalSectionPolicy.realCorpusParity.test.js
       - name: Real volatile history and read-only legacy migration browser test
-        if: matrix.viewport == 1366 && matrix.repetition == 0
+        if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' && matrix.viewport == 1366 && matrix.repetition == 0 }}
         working-directory: candidate
         run: node scripts/test_observability_browser.mjs
       - name: Breaking News component and freshness browser regression
-        if: matrix.viewport == 1366 && matrix.repetition == 0
+        if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' && matrix.viewport == 1366 && matrix.repetition == 0 }}
         working-directory: candidate
         run: node scripts/test_breaking_browser.mjs
       - name: Real two-tab Market record ownership
-        if: matrix.viewport == 1366 && matrix.repetition == 0
+        if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' && matrix.viewport == 1366 && matrix.repetition == 0 }}
         working-directory: candidate
         run: node scripts/test_market_local_ownership_browser.mjs
       - name: All route rendering and diagnostic failure recovery
-        if: matrix.viewport == 1366 && matrix.repetition == 0
+        if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' && matrix.viewport == 1366 && matrix.repetition == 0 }}
         working-directory: candidate
         run: node scripts/test_application_routes_browser.mjs
       - name: Measure compiled applications
         if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' }}
         working-directory: candidate
         run: node scripts/benchmark_observability_browser.mjs ../baseline ${{ matrix.viewport }} ${{ matrix.repetition }}
+      - name: Source-mapped mobile Insight CPU attribution (separate from comparison)
+        if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' && matrix.viewport == 390 && matrix.repetition == 1 }}
+        working-directory: candidate
+        shell: bash
+        run: |
+          (cd ../baseline && npm run build -- --base / --sourcemap --outDir dist-profile)
+          VITE_OBSERVABILITY_BENCH_CAPTURE=summary npm run build -- --mode observability-benchmark --base / --sourcemap --outDir dist-obs-summary-profile
+          node scripts/benchmark_observability_browser.mjs ../baseline 390 1 --profile
       - uses: actions/upload-artifact@v4
         if: always()
         with:

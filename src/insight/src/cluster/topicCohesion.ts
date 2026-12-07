@@ -134,82 +134,80 @@ const NAMED_INCIDENT_SIGNALS = [
   /\b(?:protest|rally|march|sloganeering|adjourned)\b/i,
 ];
 
-export function hasSharedNamedEventSignature(a: InsightStory, b: InsightStory): boolean {
+// The caller owns this context for a synchronous clustering pass. Story
+// text and entity arrays are stable throughout that pass; centroid wrappers
+// are replaced when membership changes. No pair results survive a refresh.
+type NamedTitleFeatures={mask:number;names?:string[][];nameKeys?:Set<string>;tokens?:Set<string>;hazardWords?:Set<string>;hazardMention:boolean};
+function prepareNamedTitle(title:string):NamedTitleFeatures{
+ let mask=0;
+ for(let i=0;i<NAMED_INCIDENT_SIGNALS.length;i++)if(NAMED_INCIDENT_SIGNALS[i].test(title))mask|=1<<i;
+ return {mask,hazardMention:/\b(?:cyclone|hurricane|typhoon|storm)\b/i.test(title)};
+}
+export function createTopicFeatureContext(){
+ const sets=new WeakMap<InsightStory,Set<string>>();
+ const hazards=new Map<string,string[]>();
+ const named=new Map<string,NamedTitleFeatures>();
+ function namedFeatures(title:string){
+  let value=named.get(title);
+  if(!value){value=prepareNamedTitle(title);named.set(title,value);}
+  return value;
+ }
+ return {
+  namedFeatures,
+  tokens(story:InsightStory){let set=sets.get(story);if(!set){set=new Set(getStoryTopicTokens(story));sets.set(story,set);}return set;},
+  hazards(title:string){let value=hazards.get(title);if(!value){value=namedHazardIdentities(title);hazards.set(title,value);}return value;},
+ };
+}
+export type TopicFeatureContext=ReturnType<typeof createTopicFeatureContext>;
+export function hasSharedNamedEventSignature(a: InsightStory, b: InsightStory, context?:TopicFeatureContext): boolean {
   if (hasSharedMeetingIdentity(a, b)) return true;
-  const aHazards = namedHazardIdentities(a.title);
-  const bHazards = namedHazardIdentities(b.title);
+  const aHazards = context?context.hazards(a.title):namedHazardIdentities(a.title);
+  const bHazards = context?context.hazards(b.title):namedHazardIdentities(b.title);
   // A multi-event roundup must not bridge two separately named hazards.
   if (aHazards.length || bHazards.length) {
     if (aHazards.length > 1 || bHazards.length > 1) return false;
     if (aHazards.length === 1 && bHazards.length === 1) return aHazards[0] === bHazards[0];
     const name = aHazards[0] || bHazards[0];
     const otherTitle = aHazards.length ? b.title : a.title;
-    const words = new Set(String(otherTitle || "").toLowerCase().match(/[a-z-]+/g) || []);
-    return /\b(?:cyclone|hurricane|typhoon|storm)\b/i.test(otherTitle) && words.has(name);
+    const feature=context?.namedFeatures(otherTitle);
+    const words=feature?(feature.hazardWords??=new Set(String(otherTitle||"").toLowerCase().match(/[a-z-]+/g)||[])):new Set(String(otherTitle||"").toLowerCase().match(/[a-z-]+/g)||[]);
+    return (feature?feature.hazardMention:/\b(?:cyclone|hurricane|typhoon|storm)\b/i.test(otherTitle))&&words.has(name);
   }
 
   // A brand, institution or venue is not an event. Shared names opt in only
   // with the same explicit incident type, plus the separate wording test below.
   // Product launches and loosely related controversies stay on the normal path.
-  if (!NAMED_INCIDENT_SIGNALS.some(pattern => pattern.test(a.title) && pattern.test(b.title))) return false;
-  const aNames = headlineNames(a.title);
-  const bNameKeys = new Set(headlineNames(b.title).map(words => words.join(" ")));
-  const aTokens = new Set(tokenize(a.title).filter(word => !GENERIC_NAME_WORDS.has(word)));
-  const bTokens = new Set(tokenize(b.title).filter(word => !GENERIC_NAME_WORDS.has(word)));
+  const x=context?.namedFeatures(a.title),y=context?.namedFeatures(b.title);
+  if(x&&y?!(x.mask&y.mask):!NAMED_INCIDENT_SIGNALS.some(pattern=>pattern.test(a.title)&&pattern.test(b.title)))return false;
+  const aNames=x?(x.names??=headlineNames(a.title)):headlineNames(a.title);
+  const bNameKeys=y?(y.nameKeys??=new Set((y.names??=headlineNames(b.title)).map(words=>words.join(" ")))):new Set(headlineNames(b.title).map(words=>words.join(" ")));
+  const aTokens=x?(x.tokens??=new Set(tokenize(a.title).filter(word=>!GENERIC_NAME_WORDS.has(word)))):new Set(tokenize(a.title).filter(word=>!GENERIC_NAME_WORDS.has(word)));
+  const bTokens=y?(y.tokens??=new Set(tokenize(b.title).filter(word=>!GENERIC_NAME_WORDS.has(word)))):new Set(tokenize(b.title).filter(word=>!GENERIC_NAME_WORDS.has(word)));
   return aNames.some(words => bNameKeys.has(words.join(" ")) &&
     [...aTokens].filter(word => !words.includes(word) && bTokens.has(word)).length >= 2);
 }
 
-export function topicTokenOverlap(a: InsightStory, b: InsightStory): number {
-  const aTokens = new Set(getStoryTopicTokens(a));
-  const bTokens = new Set(getStoryTopicTokens(b));
-
-  if (aTokens.size === 0 || bTokens.size === 0) return 0;
-
-  let intersection = 0;
-  let nonGenericShared = 0;
-  for (const token of aTokens) {
-    if (bTokens.has(token)) {
-      intersection += 1;
-      if (!GENERIC_TOPIC_TOKENS.test(token)) nonGenericShared += 1;
-    }
-  }
-
-  const smallerSetSize = Math.min(aTokens.size, bTokens.size);
-  const union = aTokens.size + bTokens.size - intersection;
-  const jaccard = union === 0 ? 0 : intersection / union;
-
-  // Containment rewards subset relationships, but it must be backed by at least one
-  // SPECIFIC (non-generic) shared token. Otherwise an OOV/foreign-language headline
-  // reduced to a single generic geo token ("india") scored containment 1.0 → 0.72 and
-  // force-merged with any unrelated story (the France-heatwave + Hindi-cricket bug).
-  // Genuine overlaps (which always share specific tokens) are unchanged.
-  const containment = nonGenericShared >= 1 ? intersection / Math.max(1, smallerSetSize) : 0;
-
-  return Math.max(jaccard, containment * 0.72);
+// Evaluate overlap and strong signature in one traversal. The generic-token
+// exclusions for containment and strong signatures intentionally differ.
+export function compareTopicFeatures(a:InsightStory,b:InsightStory,context?:TopicFeatureContext){
+ const aTokens=context?context.tokens(a):new Set(getStoryTopicTokens(a));
+ const bTokens=context?context.tokens(b):new Set(getStoryTopicTokens(b));
+ let intersection=0,nonGenericShared=0,strong=0;
+ for(const token of aTokens){
+  if(!bTokens.has(token))continue;
+  intersection++;
+  if(!GENERIC_TOPIC_TOKENS.test(token))nonGenericShared++;
+  if(!/^(india|indian|world|global|country|countries|record|report|people|year|years|national|international)$/.test(token)&&
+    (token.length>=7||/bank|ministry|court|market|shares|outage|policy|election|storm|crash|launch|strike|attack|regulator/.test(token)))strong++;
+ }
+ const union=aTokens.size+bTokens.size-intersection;
+ const jaccard=union===0?0:intersection/union;
+ const containment=nonGenericShared>=1?intersection/Math.max(1,Math.min(aTokens.size,bTokens.size)):0;
+ const overlap=Math.max(jaccard,containment*0.72);
+ return {overlap,shared:overlap>=0.42||strong>=3};
 }
-
-export function hasSharedTopicSignature(a: InsightStory, b: InsightStory): boolean {
-  const overlap = topicTokenOverlap(a, b);
-
-  if (overlap >= 0.42) return true;
-
-  const aTokens = new Set(getStoryTopicTokens(a));
-  const bTokens = new Set(getStoryTopicTokens(b));
-
-  const strongTokens = [...aTokens].filter(token => {
-    if (!bTokens.has(token)) return false;
-
-    // Exclude high-frequency geographic/generic tokens that appear across unrelated stories
-    if (/^(india|indian|world|global|country|countries|record|report|people|year|years|national|international)$/.test(token)) return false;
-
-    return token.length >= 7 ||
-      /bank|ministry|court|market|shares|outage|policy|election|storm|crash|launch|strike|attack|regulator/.test(token);
-  });
-
-  return strongTokens.length >= 3;
-}
-
+export function topicTokenOverlap(a:InsightStory,b:InsightStory):number{return compareTopicFeatures(a,b).overlap;}
+export function hasSharedTopicSignature(a:InsightStory,b:InsightStory):boolean{return compareTopicFeatures(a,b).shared;}
 export function getTopicCohesionDiagnostics(a: InsightStory, b: InsightStory) {
   const aTokens = getStoryTopicTokens(a);
   const bTokens = getStoryTopicTokens(b);

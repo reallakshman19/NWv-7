@@ -111,8 +111,15 @@ function explicitlySeparate(a: OccurrenceFeatures, b: OccurrenceFeatures): boole
 }
 
 /** Prefer under-merging ambiguous material over inventing two occurrences. */
-export function hasConflictingEventIdentity(a: InsightStory,b: InsightStory): boolean {
-  const x=occurrenceFeatures(a),y=occurrenceFeatures(b);
+export type OccurrenceContext=WeakMap<InsightStory,OccurrenceFeatures>;
+function cachedOccurrence(story:InsightStory,context?:OccurrenceContext){
+ if(!context)return occurrenceFeatures(story);
+ let features=context.get(story);
+ if(!features){features=occurrenceFeatures(story);context.set(story,features);}
+ return features;
+}
+export function hasConflictingEventIdentity(a: InsightStory,b: InsightStory,context?:OccurrenceContext): boolean {
+  const x=cachedOccurrence(a,context),y=cachedOccurrence(b,context);
   if (explicitlySeparate(x,y) || explicitlySeparate(y,x)) return true;
   if (x.hazards.length===1 && y.hazards.length===1 && x.hazards[0]!==y.hazards[0]) return true;
   if (x.eventId && y.eventId && x.eventId!==y.eventId) return true;

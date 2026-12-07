@@ -2,14 +2,14 @@ import {healthVisibility} from '../../data/observability/visibilityPreference.js
 import React,{lazy,Suspense,useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {createPortal} from 'react-dom';
 import {useLocation} from 'react-router-dom';
-import {captureMode,getHealthProjection,subscribeHealthProjection,getDispatchSnapshot,subscribeDispatchStatus} from '../../data/observability/runtime.js';
+import {captureMode,getHealthProjection,subscribeHealthProjection,getDispatchSnapshot,subscribeHealthStatus} from '../../data/observability/runtime.js';
 import {conditionLabel,healthSignature,routeHealthId} from '../../data/observability/healthView.js';
 import HealthGlyph from './HealthGlyph.jsx';
 import {scopeRoster} from '../../data/observability/scopeRoster.js';
 import {scopeSelectionStore} from '../../data/observability/scopeSelection.js';
 import './observability.css';
 const Overview=lazy(()=>import('./HealthOverview.jsx')),Inspector=lazy(()=>import('./HealthInspector.jsx'));
-function subscribeHealthIndicator(listener){const a=subscribeHealthProjection(listener),b=subscribeDispatchStatus(listener),c=scopeSelectionStore.subscribe(listener),d=scopeRoster.subscribe(listener);return()=>{a();b();c();d();};}
+function subscribeHealthIndicator(listener){const a=subscribeHealthProjection(listener),b=subscribeHealthStatus(listener),c=scopeSelectionStore.subscribe(listener),d=scopeRoster.subscribe(listener);return()=>{a();b();c();d();};}
 class InspectorBoundary extends React.Component{
  state={failed:false};
  static getDerivedStateFromError(){return {failed:true};}

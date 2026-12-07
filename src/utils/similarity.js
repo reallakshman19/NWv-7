@@ -1,5 +1,5 @@
 import stringSimilarity from 'string-similarity';
-import { newsIdentityConflict, sameNewsArticle, stableNewsRowKey, disambiguateNewsIds } from '../services/newsStoryIdentity.js';
+import { prepareNewsIdentity, comparePreparedNewsIdentity, stableNewsRowKey, disambiguateNewsIds } from '../services/newsStoryIdentity.js';
 import { captureNewsEvidenceRows, clusterPublisherFamilies, expandNewsEvidenceRows } from '../services/newsClusterEvidence.js';
 
 export const DEFAULT_STORY_DEDUPE_OPTIONS = {
@@ -148,6 +148,7 @@ function prepareStory(item, options) {
 
     return {
         item,
+        newsIdentity:options.newsIdentity?prepareNewsIdentity(item):null,
         title,
         description,
         identity: getItemIdentity(item),
@@ -165,9 +166,13 @@ export function compareStorySimilarity(leftItem, rightItem, options = {}) {
     const left = prepareStory(leftItem, config);
     const right = prepareStory(rightItem, config);
 
-    const sameIdentity = config.newsIdentity ? sameNewsArticle(leftItem,rightItem) : Boolean(left.identity) && left.identity === right.identity;
-    const sameLink = !config.newsIdentity && Boolean(leftItem?.link && rightItem?.link) && leftItem.link === rightItem.link;
-    const conflict = config.newsIdentity ? newsIdentityConflict(leftItem,rightItem) : '';
+    return comparePreparedStories(left,right,config);
+}
+function comparePreparedStories(left,right,config){
+    const identity=config.newsIdentity?comparePreparedNewsIdentity(left.newsIdentity,right.newsIdentity):null;
+    const sameIdentity=identity?identity.same:Boolean(left.identity)&&left.identity===right.identity;
+    const sameLink=!config.newsIdentity&&Boolean(left.item?.link&&right.item?.link)&&left.item.link===right.item.link;
+    const conflict=identity?.conflict||'';
 
     const sharedTokens = [...left.tokenSet].filter(token => right.tokenSet.has(token));
     const sharedTokenCount = sharedTokens.length;
@@ -226,12 +231,16 @@ export const clusterSimilarArticles = (articles, options = {}) => {
     const config = resolveDedupeOptions(options);
     const clusters = [];
 
-    const ordered = config.newsIdentity ? [...articles].sort((a,b)=>stableNewsRowKey(a).localeCompare(stableNewsRowKey(b))) : articles;
+    // A ranking pass owns prepared immutable inputs, never cross-refresh decisions.
+    const prepared=new Map(),keys=new Map();
+    const features=item=>{if(!prepared.has(item))prepared.set(item,prepareStory(item,config));return prepared.get(item);};
+    const key=item=>{if(!keys.has(item))keys.set(item,stableNewsRowKey(item));return keys.get(item);};
+    const ordered = config.newsIdentity ? [...articles].sort((a,b)=>key(a).localeCompare(key(b))) : articles;
     for (const article of ordered) {
         let matchedCluster = null;
 
         for (const cluster of clusters) {
-            const matches = existing => isLikelyDuplicateStory(existing, article, config);
+            const matches = existing => comparePreparedStories(features(existing),features(article),config).isDuplicate;
             if (config.newsIdentity ? cluster.every(matches) : cluster.some(matches)) {
                 matchedCluster = cluster;
                 break;

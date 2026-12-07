@@ -27,7 +27,8 @@ export function mergeRuns(previous,incoming,{now=Date.now(),days=90}={}){
  const cutoff=new Date(now-(days-1)*DAY).toISOString().slice(0,10),byId=new Map();
  for(const row of [...previous,...incoming]){
    if(!row||!Object.hasOwn(PRODUCERS,row.workflow)||typeof row.id!=='string'||!/^\d+:\d+$/.test(row.id)||!iso(row.observedAt)||row.observedAt.slice(0,10)<cutoff)continue;
-   byId.set(row.workflow+':'+row.id,row);
+   const key=row.workflow+':'+row.id,old=byId.get(key);
+    if(!old||row.observedAt>=old.observedAt)byId.set(key,row);
  }
  return [...byId.values()].sort((a,b)=>a.observedAt.localeCompare(b.observedAt)||a.workflow.localeCompare(b.workflow)||a.id.localeCompare(b.id));
 }
@@ -57,33 +58,79 @@ export function buildProducerHistory(rows,coverage,now=Date.now(),publications=[
  return {days,manifest:{version:1,kind:'producer-manifest',generatedAt:new Date(now).toISOString(),basis:'observed completed GitHub workflow attempts; not provider availability, content validity, or uptime',coverage,
    days:days.map(d=>({day:d.day,path:'days/'+d.day+'.json',observed:d.runs.length})),publications,summary:summarizeRuns(rows),incidents:reconstructRunIncidents(rows).slice(-250)}};
 }
-export async function collectProducerRuns({repo,token,fetcher=fetch,now=Date.now(),maxPages=5}){
+// GitHub filtered lists return at most 1,000 runs and only the latest
+// attempt for each run. Retrieve missing earlier attempts within a shared
+// bounded request budget, without calling any production provider.
+export async function collectProducerRuns({repo,token,fetcher=fetch,now=Date.now(),maxPages=8,windowDays=2,priorRows=[],maxAttemptRequests=60}){
  if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)||!token)throw Error('Missing GitHub authorization');
- const since=new Date(now-2*DAY).toISOString(),rows=[],coverage=[];
- for(const workflow of Object.keys(PRODUCERS)){
-   let fetched=0,complete=false,error=null;
-   for(let page=1;page<=maxPages;page++){
-     try{
-       const url='https://api.github.com/repos/'+repo+'/actions/workflows/'+workflow+'/runs?branch=main&status=completed&created='+encodeURIComponent('>='+since)+'&per_page=100&page='+page;
-       const response=await fetcher(url,{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},signal:AbortSignal.timeout(20000)});
-       if(!response.ok){error='HTTP_'+response.status;break;}
-       const data=await response.json();if(!Array.isArray(data.workflow_runs)){error='INVALID_RESPONSE';break;}
-       fetched+=data.workflow_runs.length;
-       for(const raw of data.workflow_runs){const row=normalizeProducerRun(raw,workflow,repo);if(row)rows.push(row);}
-       if(data.workflow_runs.length<100){complete=true;break;}
-     }catch{error='REQUEST_FAILED';break;}
+ const days=Math.max(2,Math.min(7,Number(windowDays)||2)),since=new Date(now-days*DAY).toISOString();
+ const rows=[],coverage=[],known=new Set(priorRows.map(r=>r.workflow+':'+r.id));
+ const pages=Math.max(1,Math.min(10,Number(maxPages)||8));
+ let budget=Math.max(0,Math.min(100,Number(maxAttemptRequests)||0)),rateLimited=false;
+ const headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+ async function get(path){
+   const response=await fetcher('https://api.github.com/repos/'+repo+path,{headers,signal:AbortSignal.timeout(20000)});
+   if(!response.ok){
+     if(response.status===429||response.headers?.get('x-ratelimit-remaining')==='0'||response.headers?.get('retry-after'))rateLimited=true;
+     throw Error('HTTP_'+response.status);
    }
-   coverage.push({workflow,moduleId:PRODUCERS[workflow],windowStart:since,fetched,complete,error,attemptCoverage:'latest attempt per returned run; earlier observed attempts retained'});
+   return response.json();
+ }
+ const add=(row)=>{if(!row)return;rows.push(row);known.add(row.workflow+':'+row.id);};
+ for(const workflow of Object.keys(PRODUCERS)){
+   let fetched=0,complete=false,error=null,attemptFetched=0,attemptMissing=0,attemptKnown=0,attemptErrors=0,rejected=0;
+   const returned=new Set(),latest=[];
+   for(let page=1;page<=pages;page++){
+     if(rateLimited){error='RATE_LIMIT_DEFERRED';break;}
+     try{
+       const data=await get('/actions/workflows/'+workflow+'/runs?branch=main&status=completed&created='+encodeURIComponent('>='+since)+'&per_page=100&page='+page);
+       if(!Array.isArray(data.workflow_runs)){error='INVALID_RESPONSE';break;}
+       fetched+=data.workflow_runs.length;
+       for(const raw of data.workflow_runs){
+         const row=normalizeProducerRun(raw,workflow,repo);
+         if(!row){rejected++;continue;}
+         if(returned.has(row.runId)){continue;}
+         returned.add(row.runId);latest.push(row);add(row);
+       }
+       const total=Number.isSafeInteger(data.total_count)?data.total_count:null;
+       if(data.workflow_runs.length<100){complete=total===null||total<=fetched;if(!complete)error='PARTIAL_LIST';break;}
+       if(total!==null&&total<=fetched&&fetched<1000){complete=true;break;}
+     }catch(e){error=/^HTTP_\d+$/.test(e?.message)?e.message:'REQUEST_FAILED';break;}
+   }
+   // Do not declare all attempts observed merely because listing succeeded.
+   for(const row of latest){
+     attemptMissing+=Math.max(0,row.attempt-101);
+      for(let n=1;n<Math.min(row.attempt,101);n++){
+       const id=workflow+':'+row.runId+':'+n;
+       if(known.has(id)){attemptKnown++;continue;}
+       if(!budget||rateLimited){attemptMissing++;continue;}
+       budget--;
+       try{
+         const raw=await get('/actions/runs/'+row.runId+'/attempts/'+n);
+         const previous=normalizeProducerRun(raw,workflow,repo);
+         if(!previous||previous.runId!==row.runId||previous.attempt!==n)throw Error('ATTEMPT_IDENTITY');
+         add(previous);attemptFetched++;
+       }catch{attemptMissing++;attemptErrors++;}
+     }
+   }
+   coverage.push({workflow,moduleId:PRODUCERS[workflow],windowStart:since,fetched,uniqueRuns:returned.size,rejected,complete:complete&&rejected===0,error,attemptFetched,attemptKnown,attemptMissing,attemptErrors,
+     attemptCoverage:attemptMissing?'partial earlier attempts':!complete||rejected?'incomplete run listing; earlier attempts not established':'earlier attempts of returned runs reconciled; older reruns outside created window not established'});
  }
  return {rows,coverage};
 }
-export async function writeProducerHistory(output,{rows,coverage,publications=[]},now=Date.now()){
- const folder=join(output,'days');await mkdir(folder,{recursive:true});const existing=[],files=await readdir(folder);
+async function readStoredRuns(output){
+ const folder=join(output,'days');let files;
+ try{files=await readdir(folder);}catch(e){if(e.code==='ENOENT')return [];throw e;}
+ const existing=[];
  for(const file of files.filter(x=>/^\d{4}-\d{2}-\d{2}\.json$/.test(x))){
    const data=JSON.parse(await readFile(join(folder,file),'utf8'));
    if(data.version!==1||data.kind!=='producer-day'||!Array.isArray(data.runs))throw Error('Invalid existing producer partition '+file);
    existing.push(...data.runs);
  }
+ return existing;
+}
+export async function writeProducerHistory(output,{rows,coverage,publications=[]},now=Date.now()){
+ const folder=join(output,'days');await mkdir(folder,{recursive:true});const existing=await readStoredRuns(output),files=await readdir(folder);
  const merged=mergeRuns(existing,rows,{now}),result=buildProducerHistory(merged,coverage,now,publications),keep=new Set(result.days.map(d=>d.day+'.json'));
  for(const day of result.days)await writeFile(join(folder,day.day+'.json'),JSON.stringify(day)+'\n');
  for(const file of files)if(/^\d{4}-\d{2}-\d{2}\.json$/.test(file)&&!keep.has(file))await unlink(join(folder,file));
@@ -119,7 +166,9 @@ export async function readPublishedEvidence(root=process.cwd()){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const output=process.argv[2];if(!output)throw Error('Output directory required');
- const result=await collectProducerRuns({repo:process.env.GITHUB_REPOSITORY,token:process.env.GH_TOKEN});
+ const priorRows=await readStoredRuns(output);let windowDays=priorRows.length?2:7;
+ try{const manifest=JSON.parse(await readFile(join(output,'manifest.json'),'utf8'));const elapsed=(Date.now()-Date.parse(manifest.generatedAt))/DAY;if(Number.isFinite(elapsed))windowDays=Math.max(windowDays,Math.min(7,Math.ceil(elapsed)+1));}catch{/* first collection: seven-day bounded backfill */}
+ const result=await collectProducerRuns({repo:process.env.GITHUB_REPOSITORY,token:process.env.GH_TOKEN,priorRows,windowDays});
  result.publications=await readPublishedEvidence();
  console.log(JSON.stringify(await writeProducerHistory(output,result)));
 }

@@ -23,17 +23,28 @@ const routes=[
  ['/refresh','.refresh-page','Refresh Content'],
  ['/tech-social','main.main-content','Buzz Hub'],
  ['/more','.dashboard-grid','More'],
- ['/data-health','.obs-inspector','Data Health'],
+ ['/data-health','.obs-inspector','Data Health — Operations Console'],
 ];
 let browser;const results=[];
 const record=async(meta,task)=>{try{await task();results.push({...meta,ok:true});}catch(error){results.push({...meta,ok:false,error:String(error)});console.warn('Route check failed',meta,String(error));}};
 const checkInspector=async(page)=>{
  const control=page.getByTestId('unified-health-control');
  assert.equal(await control.count(),1,'unified control');
+ if(await page.locator('#operations-console-page').count()){
+  await control.click();
+  await page.locator('#operations-console-page').locator('.obs-inspector').waitFor({state:'visible'});
+  assert.equal(await page.getByRole('dialog',{name:'Developer health'}).count(),0);
+  return;
+ }
  await control.click();
  const dialog=page.getByRole('dialog',{name:'Developer health'});
  await dialog.waitFor({state:'visible'});
+ await dialog.locator('.obs-quick').waitFor({state:'visible'});
+ assert.equal(await dialog.getAttribute('aria-modal'),'false');
+ await dialog.getByRole('button',{name:'Operations console',exact:true}).click();
  await dialog.locator('.obs-inspector').waitFor({state:'visible'});
+ await dialog.getByRole('button',{name:'Quick view',exact:true}).click();
+ await dialog.locator('.obs-quick').waitFor({state:'visible'});
  await dialog.getByRole('button',{name:'Close developer health'}).click();
  await dialog.waitFor({state:'hidden'});
 };
@@ -65,6 +76,31 @@ try{
    await page.getByRole('link',{name:topic,exact:true}).click();
    await page.getByRole('heading',{name:topic,exact:true}).waitFor({state:'visible',timeout:90000});
    await checkInspector(page);
+  });
+  if(width===390)await record({width,route:'mobile-console-workflow'},async()=>{
+   await page.goto(base+'/#/data-health',{waitUntil:'domcontentloaded'});
+   const consoleRoot=page.locator('#operations-console-page .obs-inspector');
+   await consoleRoot.waitFor({state:'visible'});
+   const screenshot=async name=>{await mkdir('artifacts/observability',{recursive:true});await page.screenshot({path:'artifacts/observability/mobile-console-'+name+'.png',fullPage:true});};
+   const checkWidth=async()=>{const box=await consoleRoot.boundingBox();assert.ok(box&&box.x>=-1&&box.x+box.width<=width+1,'Console exceeds mobile viewport');};
+   await checkWidth();await screenshot('overview');
+   await consoleRoot.getByRole('button',{name:'Incidents',exact:true}).click();
+   await consoleRoot.getByRole('group',{name:'Incident scope'}).getByRole('button',{name:'Application',exact:true}).click();
+   await consoleRoot.getByRole('group',{name:'Incident state'}).getByRole('button',{name:'All',exact:true}).click();
+   await consoleRoot.getByRole('heading',{name:'Incident chronology',exact:true}).waitFor({state:'visible'});
+   await checkWidth();assert.ok(await consoleRoot.locator('.obs-issue').count()<=8,'Mobile incident page exceeds its eight-row budget');await screenshot('incidents');
+   const next=consoleRoot.getByRole('button',{name:'Next incidents',exact:true});
+   if(await next.count()&&await next.isEnabled()){await next.click();assert.ok(await consoleRoot.getByRole('button',{name:'Previous incidents',exact:true}).isEnabled(),'Incident pagination did not advance');await consoleRoot.getByRole('button',{name:'Previous incidents',exact:true}).click();}
+   const issue=consoleRoot.locator('.obs-issue').first();
+   if(await issue.count()){await issue.click();await consoleRoot.getByLabel('Identifier',{exact:true}).waitFor({state:'visible'});assert.ok(await consoleRoot.getByLabel('Identifier',{exact:true}).inputValue(),'Incident investigation identity');await consoleRoot.getByRole('heading',{name:'Incident chronology',exact:true}).waitFor({state:'visible'});await page.waitForFunction(()=>{const el=document.querySelector('.obs-investigation');if(!el)return false;const r=el.getBoundingClientRect();return r.top>=-2&&r.top<innerHeight-80;});await screenshot('incident-selection');}
+   await consoleRoot.getByRole('button',{name:'Traces',exact:true}).click();
+   await consoleRoot.getByRole('heading',{name:'Execution investigation',exact:true}).waitFor({state:'visible'});
+   await checkWidth();await screenshot('traces');
+   await consoleRoot.getByRole('button',{name:'Storage',exact:true}).click();
+   await consoleRoot.getByRole('heading',{name:'Recording and storage',exact:true}).waitFor({state:'visible'});
+   await consoleRoot.getByLabel('Repository',{exact:true}).waitFor({state:'visible'});
+   assert.equal(await consoleRoot.getByRole('button',{name:'Connect',exact:true}).isEnabled(),false,'Unspecified private target must not connect');
+   await checkWidth();await screenshot('storage');
   });
   await record({width,route:'uncaught-page-errors'},async()=>assert.deepEqual(errors,[]));
   await context.close();

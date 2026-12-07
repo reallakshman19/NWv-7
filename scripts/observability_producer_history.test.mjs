@@ -30,3 +30,14 @@ test('publication metadata follows current Insight, Sections, Newspaper, Up Ahea
  const newspaper=summarizePublication('newspaper',{lastUpdated:'2026-12-07T08:24:28Z',sourceStatus:{THE_HINDU:{currentCount:29,previewCount:24},DAILY_THANTHI:{currentCount:10,previewCount:10},OTHER:{currentCount:900}}});assert.equal(newspaper.outputCount,39);assert.equal(newspaper.publishers.length,2);
  assert.equal(summarizePublication('upAhead',{items:[{}],acquisitionSummary:{successfulSources:37,attemptedSources:38}}).expectedCount,38);assert.equal(summarizePublication('offers',{items:[],successfulRetailers:['a']}).outputCount,0);
 });
+
+test('reconstructs missing earlier attempts without treating latest rerun as entire history',async()=>{
+ const calls=[];const fetcher=async url=>{calls.push(url);return {ok:true,json:async()=>url.includes('/attempts/1')?raw(7,1,'failure','2026-12-07T09:00:00Z'):url.includes(workflow)?{total_count:1,workflow_runs:[raw(7,2,'success')]}:{total_count:0,workflow_runs:[]}};};
+ const r=await collectProducerRuns({repo,token:'test-token',now,fetcher});const merged=mergeRuns([],r.rows,{now});assert.deepEqual(merged.map(x=>x.id),['7:1','7:2']);assert.equal(reconstructRunIncidents(merged)[0].state,'recovered');assert.equal(r.coverage[0].attemptFetched,1);assert.equal(r.coverage[0].attemptMissing,0);
+ const again=await collectProducerRuns({repo,token:'test-token',now,fetcher,priorRows:merged});assert.equal(again.coverage[0].attemptKnown,1);assert.equal(calls.filter(x=>x.includes('/attempts/1')).length,1);
+});
+test('reports incomplete attempts and partial lists rather than assuming completeness',async()=>{
+ const r=await collectProducerRuns({repo,token:'test-token',now,maxAttemptRequests:0,fetcher:async url=>({ok:true,json:async()=>url.includes(workflow)?{total_count:2,workflow_runs:[raw(8,3,'success')]}:{total_count:0,workflow_runs:[]}})});
+ assert.equal(r.coverage[0].complete,false);assert.equal(r.coverage[0].error,'PARTIAL_LIST');assert.equal(r.coverage[0].attemptMissing,2);
+});
+test('does not overwrite a later recorded attempt with earlier metadata',()=>{const newer=normalizeProducerRun(raw(1,1,'success','2026-12-07T11:00:00Z'),workflow,repo),older=normalizeProducerRun(raw(1,1,'failure','2026-12-07T09:00:00Z'),workflow,repo);assert.equal(mergeRuns([newer],[older],{now})[0].conclusion,'success');});

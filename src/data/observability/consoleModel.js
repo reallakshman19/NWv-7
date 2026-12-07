@@ -55,3 +55,12 @@ export function summarizeRun(events){
  return {stages,decisions,ranks,metrics};
 }
 export function compareRuns(a,b){const x=summarizeRun(a),y=summarizeRun(b);return Object.keys(x).flatMap(group=>[...new Set([...Object.keys(x[group]),...Object.keys(y[group])])].sort().map(key=>({group,key,a:x[group][key]??null,b:y[group][key]??null,delta:Object.hasOwn(x[group],key)&&Object.hasOwn(y[group],key)?y[group][key]-x[group][key]:null})));}
+
+// Closed and retired episodes remain discoverable without rendering the entire
+// bounded incident history at once. Current row wins over its historical copy.
+export function incidentList(model,projection,{scope='all',selection=null,filter='active'}={}){
+ if(!model)return [];
+ const archived=(projection?.historicalIncidents||[]).filter(x=>scope==='all'||scope==='retired'&&x.disposition==='retired'||scope==='page'&&model.modules.some(m=>m.moduleId===x.moduleId)&&matchesSelectedScope(x,selection));
+ const live=model.rows.filter(x=>x.incident||faultSeverity(x.severity));
+ return sortedRows([...new Map([...archived,...live].map(x=>[x.incident?.id||x.key,x])).values()].filter(x=>filter==='all'||filter==='recovered'&&x.incident?.state==='recovered'||filter==='active'&&!x.historical&&x.incident?.state!=='recovered'));
+}

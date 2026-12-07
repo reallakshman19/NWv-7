@@ -70,16 +70,19 @@ function escapeRegExp(value) {
     return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function includesPhrase(text, phrase) {
-    return new RegExp(`\\b${escapeRegExp(phrase)}\\b`, 'i').test(text);
-}
+// Fixed dictionaries: compile once, preserve original order and ASCII word
+// boundary semantics, including overlapping place and organization names.
+const phrasePattern=phrase=>new RegExp(`\\b${escapeRegExp(phrase)}\\b`,'i');
+const PLACE_PATTERNS=KNOWN_PLACES.map(value=>[value,phrasePattern(value)]);
+const ORG_PATTERNS=KNOWN_ORGS.map(value=>[value,phrasePattern(value)]);
+const VERB_PATTERNS=NEWS_VERBS.map(value=>[value,phrasePattern(value)]);
 
 function normalizeSymbol(value) {
     return String(value || '').replace(/^[$#]/, '').trim().toUpperCase();
 }
 
-function getKnownPhraseMatches(text, phrases) {
-    return phrases.filter(phrase => includesPhrase(text, phrase));
+function getKnownPhraseMatches(text, patterns) {
+    return patterns.filter(([,pattern])=>pattern.test(text)).map(([value])=>value);
 }
 
 function extractTitleCasePhrases(text) {
@@ -119,8 +122,8 @@ function extractSymbolsFromText(text) {
 export function extractLocalEntities(text) {
     const safeText = String(text || '');
 
-    const places = getKnownPhraseMatches(safeText, KNOWN_PLACES);
-    const knownOrgs = getKnownPhraseMatches(safeText, KNOWN_ORGS);
+    const places = getKnownPhraseMatches(safeText, PLACE_PATTERNS);
+    const knownOrgs = getKnownPhraseMatches(safeText, ORG_PATTERNS);
     const suffixOrgs = extractOrgSuffixes(safeText);
     const titleCasePhrases = extractTitleCasePhrases(safeText);
     const products = extractProducts(safeText);
@@ -157,8 +160,7 @@ export function extractLocalVerbs(text) {
     const lowerText = String(text || '').toLowerCase();
     const verbs = [];
 
-    for (const verb of NEWS_VERBS) {
-        const regex = new RegExp(`\\b${escapeRegExp(verb)}\\b`, 'i');
+    for (const [verb,regex] of VERB_PATTERNS) {
         if (regex.test(lowerText)) verbs.push(verb);
     }
 
@@ -192,10 +194,10 @@ function tokenizeForKeywords(text) {
         .filter(token => !/^\d+$/.test(token));
 }
 
-export async function extractKeywords(text) {
+export async function extractKeywords(text, prepared) {
     const safeText = String(text || '');
     const tokens = tokenizeForKeywords(safeText);
-    const entities = await extractEntities(safeText);
+    const entities = prepared?.entities ?? await extractEntities(safeText);
 
     const freq = new Map();
 
@@ -217,7 +219,7 @@ export async function extractKeywords(text) {
         freq.set(token, (freq.get(token) || 0) + 2);
     }
 
-    const actionTokens = await extractVerbs(safeText);
+    const actionTokens = prepared?.verbs ?? await extractVerbs(safeText);
     for (const token of actionTokens) {
         freq.set(token, (freq.get(token) || 0) + 1.25);
     }
@@ -229,4 +231,12 @@ export async function extractKeywords(text) {
         })
         .map(([token]) => token)
         .slice(0, 12);
+}
+
+// A live article needs the same local entities and verbs for keyword scoring.
+// Keep one acquisition-local result, not a shared mutable text cache.
+export async function extractLocalStorySignals(text){
+ const entities=extractLocalEntities(text),verbs=extractLocalVerbs(text);
+ const [keywords,numbers]=await Promise.all([extractKeywords(text,{entities,verbs}),extractNumbers(text)]);
+ return [entities,keywords,verbs,numbers];
 }

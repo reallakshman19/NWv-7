@@ -7,21 +7,32 @@ import {MODULE_IDS} from './policies.js';
 import {scopeRoster} from './scopeRoster.js';
 import {createPeerActivity} from './peerActivity.js';
 import {createEmergencyHealth} from './emergencyHealth.js';
+import {normalizeWorkerOverrides} from './smartWorkerPolicy.js';
 // Only canonical receipts use this path. Legacy diagnostic details are never
 // persisted automatically because they may contain arbitrary private values.
 const currentSession=createJournalSession();
 const emergency=createEmergencyHealth();
+let workerProfile='balanced',workerConfig=Object.freeze({profile:'balanced',overrides:{},invalid:[],revision:0});
+const workerPolicyListeners=new Set();
+export const getWorkerProfile=()=>workerProfile;
+export const subscribeWorkerProfile=fn=>{workerPolicyListeners.add(fn);return()=>workerPolicyListeners.delete(fn);};
+export const getWorkerConfig=()=>workerConfig;
+export function configureWorker(value,raw={}){if(!['conservative','balanced'].includes(value))return;const {values,invalid}=normalizeWorkerOverrides(raw);workerProfile=value;workerConfig=Object.freeze({profile:value,overrides:Object.freeze(values),invalid:Object.freeze(invalid),revision:workerConfig.revision+1});dispatch?.configureWorker(value,values,workerConfig.revision);notify(workerPolicyListeners);}
+export function setWorkerProfile(value){if(value!==workerProfile)configureWorker(value,{});}
+export const getDiagnosticSchedulingStatus=()=>dispatch?.schedulingStatus()||null;
 let seq=0,dispatch=null,mode='summary',lastStatus=null,projection=null;
-const projectionListeners=new Set(),statusListeners=new Set(),captureListeners=new Set();
+const projectionListeners=new Set(),statusListeners=new Set(),captureListeners=new Set(),healthStatusListeners=new Set();
+let healthStatusKey='';
+function notifyHealthStatus(){const s=lastStatus||EMPTY_STATUS,key=[!!s.workerUnsupported,!!s.workerAvailable,s.failures>0,s.persistenceAvailable===false,s.dropped>0||s.totalDropped>0||s.unpersisted>0||s.liveDropped>0||s.storage?.dropped>0||s.sessionLost>0||s.priorSessionEvictions>0,s.priorUncertainBatches>0||s.priorCustodyEvictions>0||s.github?.uncertainEvictions>0].join('|');if(key!==healthStatusKey){healthStatusKey=key;notify(healthStatusListeners);}}
 function notify(listeners){for(const listener of listeners){try{listener();}catch{/* advisory */}}}
-function rememberFault(event){if(emergency.observe(event)&&!projection)notify(projectionListeners);}
+function rememberFault(event){const changed=emergency.observe(event);if(changed&&!projection)notify(projectionListeners);return changed;}
 const moduleModes=new Map();
 const FULL_TRACE_MS=30*60000;
 let captureExpiryTimer=null;
 const activity=createActivityCoordinator({explicitStartup:true});
 let detachActivity=null,unsubscribeActivity=null,unsubscribeRoster=null,peerActivity=null;
-let localWorkload=null,peerWorkload={peerBusy:false,peerNetwork:false};
-function forwardWorkload(){if(!localWorkload)return;dispatch?.setWorkload({...localWorkload,cpuAvailable:localWorkload.cpuAvailable&&!peerWorkload.peerBusy,networkAvailable:localWorkload.networkAvailable&&!peerWorkload.peerBusy&&!peerWorkload.peerNetwork});}
+let localWorkload=null,peerWorkload={peerBusy:false,peerNetwork:false,peerDiscovering:false};
+function forwardWorkload(){if(!localWorkload)return;dispatch?.setWorkload({...localWorkload,...peerWorkload,cpuAvailable:localWorkload.cpuAvailable&&!peerWorkload.peerBusy&&!peerWorkload.peerNetwork&&!peerWorkload.peerDiscovering,networkAvailable:localWorkload.networkAvailable&&!peerWorkload.peerBusy&&!peerWorkload.peerNetwork&&!peerWorkload.peerDiscovering});}
 export function beginProductionActivity(id,stage){try{return activity.begin(id,stage);}catch{return()=>{};}}
 export const getWorkloadStatus=()=>activity.snapshot();
 export function markProductionStartupSettled(){try{activity.markStartupSettled();}catch{/* advisory */}}
@@ -68,22 +79,23 @@ export function submitObservation(raw){
     const identity=nextIdentity();
     const event=!liveOnly&&raw.detail?normalizeReceipt(raw,identity):snapshotObservation(raw,identity);
     if(liveOnly)event.liveOnly=true;
-    rememberFault(event);getDispatch()?.submit(event);
+    if(rememberFault(event))event.healthPriority=true;getDispatch()?.submit(event);
   }catch{/* advisory */}
 }
 function getDispatch(){
   if(dispatch)return dispatch;
   if(typeof window==='undefined')return null;
   if(typeof Worker==='undefined'){
-    if(!lastStatus?.workerUnsupported){lastStatus={...EMPTY_STATUS,workerUnsupported:true};notify(statusListeners);}
+    if(!lastStatus?.workerUnsupported){lastStatus={...EMPTY_STATUS,workerUnsupported:true};notify(statusListeners);notifyHealthStatus();}
     return null;
   }
   dispatch=createDispatch({
+    recoverySeeds:()=>emergency.recoverySeeds(),
     createWorker:()=>new Worker(new URL('./worker.js',import.meta.url),{type:'module'}),
-    idleHost:{win:window,mobile:(navigator.hardwareConcurrency||4)<=4||!!window.matchMedia?.('(pointer: coarse)').matches},
+    idleHost:{win:window,profile:workerProfile,overrides:workerConfig.overrides,revision:workerConfig.revision,mobile:(navigator.hardwareConcurrency||4)<=4||!!window.matchMedia?.('(pointer: coarse)').matches},
     onStatus:s=>{
       if(lastStatus&&Object.keys(s).length===Object.keys(lastStatus).length&&Object.keys(s).every(key=>Object.is(s[key],lastStatus[key])))return;
-      lastStatus=s;notify(statusListeners);
+      lastStatus=s;notify(statusListeners);notifyHealthStatus();
     },
     onProjection:value=>{projection=value;notify(projectionListeners);},
     gapFactory:({count,firstSequence,lastSequence})=>makeReceipt({moduleId:'diagnostics',operation:'journal-delivery',stage:'diagnostics',
@@ -98,10 +110,10 @@ function getDispatch(){
   return dispatch;
 }
 export function submitReceipt(event) {
-  try{rememberFault(event);if(captureMode(event.moduleId)==='off'){
+  try{const priority=rememberFault(event);if(captureMode(event.moduleId)==='off'){
     if(['audit-detail','audit-detail-limit'].includes(event.operation))return;
-    const {detail:_ignored,...live}=event;getDispatch()?.submit({...live,liveOnly:true});
-  }else getDispatch()?.submit(event);}catch{/* telemetry is disposable */}
+    const {detail:_ignored,...live}=event;getDispatch()?.submit({...live,liveOnly:true,...(priority?{healthPriority:true}:{})});
+  }else getDispatch()?.submit(priority?{...event,healthPriority:true}:event);}catch{/* telemetry is disposable */}
 }
 export const getDispatchStatus=()=>dispatch?.status()||lastStatus||{queued:0,inFlight:0,dropped:0,workerAvailable:false,failures:0};
 export function flushReceipts(){try{dispatch?.flush();}catch{/* advisory */}}
@@ -109,12 +121,13 @@ export function flushReceipts(){try{dispatch?.flush();}catch{/* advisory */}}
 export const getHealthProjection=()=>projection||(lastStatus?.workerUnsupported||lastStatus?.failures>0?emergency.snapshot():null);
 const EMPTY_STATUS=Object.freeze({queued:0,inFlight:0,dropped:0,workerAvailable:false,failures:0,persistenceAvailable:null});
 export const getDispatchSnapshot=()=>lastStatus||EMPTY_STATUS;
+export function subscribeHealthStatus(listener){healthStatusListeners.add(listener);return()=>healthStatusListeners.delete(listener);}
 export function subscribeDispatchStatus(listener){statusListeners.add(listener);return()=>statusListeners.delete(listener);}
 export function subscribeCaptureMode(listener){captureListeners.add(listener);return()=>captureListeners.delete(listener);}
 export function subscribeHealthProjection(listener){projectionListeners.add(listener);return()=>projectionListeners.delete(listener);}
 export function refreshHealthProjection(){dispatch?.requestProjection();}
 
-export function closeObservability(){if(captureExpiryTimer!==null)clearTimeout(captureExpiryTimer);captureExpiryTimer=null;try{unsubscribeRoster?.();unsubscribeActivity?.();detachActivity?.();peerActivity?.close();dispatch?.close();}catch{/* advisory */}dispatch=null;peerActivity=null;localWorkload=null;peerWorkload={peerBusy:false,peerNetwork:false};unsubscribeRoster=null;unsubscribeActivity=null;detachActivity=null;projection=null;lastStatus=null;emergency.clear();notify(projectionListeners);notify(statusListeners);}
+export function closeObservability(){if(captureExpiryTimer!==null)clearTimeout(captureExpiryTimer);captureExpiryTimer=null;try{unsubscribeRoster?.();unsubscribeActivity?.();detachActivity?.();peerActivity?.close();dispatch?.close();}catch{/* advisory */}dispatch=null;peerActivity=null;localWorkload=null;peerWorkload={peerBusy:false,peerNetwork:false,peerDiscovering:false};unsubscribeRoster=null;unsubscribeActivity=null;detachActivity=null;projection=null;lastStatus=null;emergency.clear();notify(projectionListeners);notify(statusListeners);notifyHealthStatus();}
 
 // On-demand session, GitHub and read-only legacy inspection; available even when capture is off.
 export function requestDiagnosticHistory(action,args={},options={}){const d=getDispatch();return d?d.requestHistory(action,args,options):Promise.reject(Error('WORKER_UNAVAILABLE'));}

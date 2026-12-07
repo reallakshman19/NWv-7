@@ -61,8 +61,8 @@ it('explicit startup and real content ownership survive elapsed time until relea
 });
 it('separates network contention and rejects stale browser opportunity',()=>{
  let now=0;const c=createActivityCoordinator({clock:()=>now,explicitStartup:true,policy:{idleConfirmationMs:0}});c.markStartupSettled();
- const first=c.snapshot().opportunityGeneration;expect(c.confirmIdle(first)).toBe(true);const net=c.begin('provider','acquisition');expect(c.snapshot()).toMatchObject({cpuAvailable:true,networkAvailable:false});
- const parse=c.begin('parse','parse');expect(c.snapshot().cpuAvailable).toBe(false);parse();expect(c.confirmIdle(first)).toBe(false);expect(c.confirmIdle(c.snapshot().opportunityGeneration)).toBe(true);net();expect(c.snapshot().networkAvailable).toBe(true);c.close();
+ const first=c.snapshot().opportunityGeneration;expect(c.confirmIdle(first)).toBe(true);const net=c.begin('provider','acquisition');expect(c.snapshot()).toMatchObject({cpuAvailable:false,networkAvailable:false});
+ const parse=c.begin('parse','parse');expect(c.snapshot().cpuAvailable).toBe(false);parse();expect(c.confirmIdle(first)).toBe(false);expect(c.confirmIdle(c.snapshot().opportunityGeneration)).toBe(true);net();expect(c.snapshot()).toMatchObject({cpuAvailable:true,networkAvailable:true});c.close();
 });
 it('waits for a browser-confirmed idle opportunity and cancels it on interaction',()=>{
  let now=0,next=0;const callbacks=new Map();const listeners=new Map();

@@ -155,6 +155,15 @@ function writeInsightCache(data, now = Date.now()) {
   }
 }
 
+// A non-renderable refresh is evidence of an acquisition problem, not a
+// replacement for an already usable edition. Explicit acceptance is tied to
+// the dataset edition the user was viewing; a newer dataset supersedes it.
+function selectInsightDisplay(datasetResult,localResult,localSource,accepted,datasetSource){
+  if(accepted&&accepted.base===datasetResult&&hasRenderableInsightResult(accepted.result))return {result:accepted.result,source:accepted.source,local:true};
+  if(hasRenderableInsightResult(datasetResult))return {result:datasetResult,source:datasetSource,local:false};
+  return {result:localResult,source:localSource,local:true};
+}
+function shouldRetainInsightResult(current,next){return hasRenderableInsightResult(current)&&!hasRenderableInsightResult(next);}
 function getInsightResultSignature(result) {
   const parents = Array.isArray(result?.parents) ? result.parents : [];
 
@@ -253,6 +262,16 @@ function makeInsightBoundaryEnvelope({ envelope, result, source, emptyReason }) 
   const qualityAccepted = hasQualityAcceptedInsightResult(result);
   const degraded = renderable && !qualityAccepted;
 
+  if (source === 'cached' && renderable) {
+    return {
+      ok: qualityAccepted, datasetId:'insight', source:'cache', freshness:'stale', fallbackUsed:true,
+      data:{result,parents:result.parents,projectedHasRenderableInsight:true,projectedQualityAccepted:qualityAccepted},
+      error:envelope?.error||null,
+      validation:{passed:qualityAccepted,errors:[],warnings:['insight_cached_result']},
+      diagnostics:[...(envelope?.diagnostics||[]),{event:'insight.view_model.retained_cache',severity:'warn',message:'Previously accepted Insight cache retained; current acquisition is not asserted successful.'}],
+    };
+  }
+
   if (envelope) {
     const existingValidation = envelope.validation || {};
     const existingWarnings = Array.isArray(existingValidation.warnings)
@@ -316,7 +335,7 @@ function makeInsightBoundaryEnvelope({ envelope, result, source, emptyReason }) 
       projectedQualityAccepted: qualityAccepted,
     },
     source,
-    freshness: renderable ? 'fresh' : 'empty',
+    freshness: renderable ? (source==='stale-snapshot'||source==='cached'?'stale':'unknown') : 'empty',
     error: !renderable
       ? (emptyReason || 'No renderable Insight clusters')
       : degraded
@@ -425,10 +444,12 @@ export function useInsightTabViewModel() {
   const fetcherRef = useRef(null);
   const hiddenAtRef = useRef(null);
   const bootstrapStartedRef = useRef(false);
+  const bootstrapCacheRef = useRef({checked:false,value:null});
   const pendingPipelineRef=useRef(null);
 
   const [result, setResult] = useState(null);
   const [pendingResult, setPendingResult] = useState(null);
+  const [acceptedResult,setAcceptedResult]=useState(null);
   const [loading, setLoading] = useState(true);
   const [source, setSource] = useState('unknown');
   const [pipelineError, setPipelineError] = useState(null);
@@ -442,27 +463,25 @@ export function useInsightTabViewModel() {
     ? datasetResult
     : null;
 
-  const resultToRender = renderableDatasetResult || result;
-
-  // The envelope source is a coarse transport family. Preserve the winning
-  // fetcher's more specific source (including stale-snapshot) for the visible UI.
-  const effectiveSource = renderableDatasetResult
-    ? (datasetEnvelope?.data?.source || datasetEnvelope?.source || 'unknown')
-    : source;
+  const displayed=selectInsightDisplay(datasetResult,result,source,acceptedResult,datasetEnvelope?.data?.source||datasetEnvelope?.source||'unknown');
+  const resultToRender=displayed.result,effectiveSource=displayed.source;
+  // Never attribute a locally selected edition to a different dataset's
+  // successful transport or freshness clock.
+  const displayEnvelope=displayed.local&&hasRenderableInsightResult(resultToRender)&&effectiveSource!=='cached'?null:datasetEnvelope;
 
   const emptyReason = getInsightEmptyStateMessage(resultToRender, effectiveSource);
 
   const boundaryEnvelope = useMemo(() => makeInsightBoundaryEnvelope({
-    envelope: datasetEnvelope,
+    envelope: displayEnvelope,
     result: resultToRender,
     source: effectiveSource,
     emptyReason,
-  }), [datasetEnvelope, emptyReason, effectiveSource, resultToRender]);
+  }), [displayEnvelope, emptyReason, effectiveSource, resultToRender]);
 
   const staleLabel = getInsightStaleLabel({
     source: effectiveSource,
     fetcherSnapshotTs: fetcherRef.current?.snapshotTs,
-    envelope: datasetEnvelope,
+    envelope: displayEnvelope,
   });
 
   const runPipeline = useCallback(async (background = false) => {
@@ -483,11 +502,14 @@ export function useInsightTabViewModel() {
       const renderable = hasRenderableInsightResult(nextResult);
       const qualityAccepted = hasQualityAcceptedInsightResult(nextResult);
 
-      if (background && hasRenderableInsightResult(resultToRender)) {
+      if (shouldRetainInsightResult(resultToRender,nextResult)) {
+        setPipelineError('Insight refresh returned no renderable parents; previous edition retained.');
+      } else if (background && hasRenderableInsightResult(resultToRender)) {
         if (hasMeaningfulInsightChange(resultToRender, nextResult)) {
           setPendingResult({
             result: nextResult,
             source: nextSource,
+            base:datasetResult,
           });
         } else if (!renderableDatasetResult) {
           setResult(nextResult);
@@ -500,6 +522,7 @@ export function useInsightTabViewModel() {
       } else {
         setResult(nextResult);
         setSource(nextSource);
+        if(renderable)setAcceptedResult({result:nextResult,source:nextSource,base:datasetResult});
 
         if (hasCacheAcceptableInsightResult(nextResult)) {
           writeInsightCache(nextResult);
@@ -532,7 +555,7 @@ export function useInsightTabViewModel() {
         setLoading(false);
       }
     }
-  }, [mountedRef, renderableDatasetResult, resultToRender]);
+  }, [mountedRef, renderableDatasetResult, resultToRender,datasetResult]);
 
   const refresh = useCallback(async (background = false, options = {}) => {
     const { forcePipeline = false } = options;
@@ -563,31 +586,32 @@ export function useInsightTabViewModel() {
   useEffect(() => {
     if (bootstrapStartedRef.current) return;
 
-    if (datasetLoading) {
-      return;
-    }
-
-    bootstrapStartedRef.current = true;
-
-    const cached = readInsightCache();
-
+    // Do not make a previously accepted cache wait for network/pipeline work.
+    // The already-running dataset remains authoritative when it delivers content.
     if (renderableDatasetResult) {
+      bootstrapStartedRef.current = true;
       setLoading(false);
       return;
     }
-
-    if (cached?.data && hasCacheAcceptableInsightResult(cached.data)) {
-      setResult(cached.data);
-      setSource('cached');
-      setLoading(false);
-      refresh(true, { forcePipeline: false });
-      return;
+    if (!bootstrapCacheRef.current.checked) {
+      const cached = readInsightCache();
+      bootstrapCacheRef.current = {checked:true,value:cached};
+      if (cached?.data && hasCacheAcceptableInsightResult(cached.data)) {
+        setResult(cached.data);
+        setSource('cached');
+        setLoading(false);
+      }
     }
+    if (datasetLoading) return;
+    bootstrapStartedRef.current = true;
+    // One acquisition already ran. Retain usable cache instead of immediately
+    // starting a second forced acquisition; normal refresh/manual retry remain.
+    if (bootstrapCacheRef.current.value?.data) return;
 
     // The dataset loader already ran the same pipeline. Keep its raw evidence
     // and terminal empty/degraded outcome instead of automatically rerunning it.
     // Manual refresh and unavailable-result fallback remain available.
-    if (datasetResult) {
+    if (datasetResult || datasetEnvelope?.datasetId==='insight') {
       setResult(datasetResult);
       setSource(datasetEnvelope?.data?.source || datasetEnvelope?.source || 'unknown');
       setLoading(false);
@@ -639,7 +663,8 @@ export function useInsightTabViewModel() {
   }, [refresh]);
 
   const acceptPending = useCallback(() => {
-    if (pendingResult) {
+    if (pendingResult&&pendingResult.base===datasetResult) {
+      setAcceptedResult(pendingResult);
       setResult(pendingResult.result);
       setSource(pendingResult.source);
 
@@ -649,7 +674,7 @@ export function useInsightTabViewModel() {
     }
 
     setPendingResult(null);
-  }, [pendingResult]);
+  }, [pendingResult,datasetResult]);
 
   const dismissPending = useCallback(() => {
     setPendingResult(null);
@@ -664,8 +689,10 @@ export function useInsightTabViewModel() {
   return {
     envelope: boundaryEnvelope,
     datasetEnvelope,
+    datasetLoading,
+    pipelineLoading:loading,
     result: resultToRender,
-    pendingResult,
+    pendingResult:pendingResult?.base===datasetResult?pendingResult:null,
     loading: combinedLoading,
     source: effectiveSource,
     sourceLabel: getInsightSourceLabel(effectiveSource),
@@ -722,4 +749,6 @@ export const __insightViewModelInternalsForTest = {
   getInsightStaleLabel,
   makeInsightBoundaryEnvelope,
   getRefreshOutcome,
+  selectInsightDisplay,
+  shouldRetainInsightResult,
 };

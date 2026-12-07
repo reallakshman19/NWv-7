@@ -27,7 +27,7 @@ describe('volatile capture and bounded history',()=>{
   expect(validRepository('../repo')).toBe(false);const requests=[];
   const gh=createGitHubHistory({fetcher:async(url,init)=>{requests.push({url,method:init.method});return new Response(JSON.stringify({private:false,default_branch:'main'}));}});
   await expect(gh.connect({repo:'owner/repo',token:'example-token'})).rejects.toThrow('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
-  expect(requests).toEqual([{url:'https://api.github.com/repos/owner/repo',method:'GET'}]);expect(gh.status()).toEqual({connected:false,repo:null,branch:null});
+  expect(requests).toEqual([{url:'https://api.github.com/repos/owner/repo',method:'GET'}]);expect(gh.status()).toEqual({connected:false,repo:null,branch:null,repositoryId:null});
  });
  it('retains observed route faults when worker unavailable without inventing healthy state',()=>{
   const h=createEmergencyHealth({clock:()=>now});
