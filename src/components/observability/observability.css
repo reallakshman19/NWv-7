@@ -31,3 +31,20 @@
 .obs-console-footer>.obs-pill{flex:0 0 auto}.obs-console-footer>span:not(.obs-pill){flex:1 1 180px}
 @media(max-width:850px){.obs-health-page .obs-health-main{padding-inline:12px}.obs-workspace{min-width:0}.obs-module-nav{max-width:100%}.obs-quick,.obs-inspector{font-size:14px}.obs-floating .obs-tabs button{padding-inline:8px}.obs-floating .obs-switch button,.obs-inspector .obs-switch button{padding-inline:8px}}
 @media(max-width:520px){.obs-floating{max-height:calc(100dvh - 96px - env(safe-area-inset-bottom,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px));overflow-x:hidden}.obs-counts{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.obs-quick .obs-counts{grid-template-columns:repeat(3,minmax(0,1fr))}.obs-counts>div{min-width:0}.obs-counts small{font-size:10px;overflow-wrap:anywhere}.obs-dialog-header h2{font-size:15px}.obs-dialog-header button{padding-inline:7px}.obs-console-footer{gap:6px}.obs-console-footer>small{flex:1 1 100%}}
+
+/* The reading-size preference must not scale tool chrome with article text.
+   Scope these values to diagnostics on compact screens; production reading
+   preferences and all other application surfaces remain untouched. */
+@media(max-width:850px){
+ .obs-floating,.obs-floating .obs-inspector,.obs-floating .obs-quick,.obs-health-page .obs-inspector{font-size:14px;line-height:1.4;text-size-adjust:100%;-webkit-text-size-adjust:100%}
+ .obs-floating button,.obs-inspector button,.obs-inspector input,.obs-inspector select{font-size:14px;line-height:1.35}
+ .obs-inspector .obs-muted,.obs-quick .obs-muted,.obs-inspector small,.obs-quick small{font-size:12px;line-height:1.35}
+ .obs-inspector .obs-pill,.obs-quick .obs-pill,.obs-facts,.obs-inspector table,.obs-console-footer{font-size:12px;line-height:1.4}
+ .obs-module-nav .obs-pill{font-size:0}
+ .obs-inspector h3,.obs-quick h3{font-size:15px;line-height:1.35}
+ .obs-counts strong{font-size:22px;line-height:1.2}.obs-counts small{font-size:10px}
+ .obs-inspector pre{font-size:11px}.obs-inspector .obs-operation{padding:8px;min-height:44px}.obs-operation .obs-pill{min-width:68px}
+ .obs-dialog-header button{min-height:40px}.obs-dialog-header h2{font-size:15px;line-height:1.3}
+ .obs-health-page h1{font-size:22px;line-height:1.25}
+}
+@media(max-width:520px){.obs-console-window{top:max(8px,env(safe-area-inset-top,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px));max-height:none}.obs-floating .obs-tabs{gap:4px}.obs-floating .obs-tabs button{padding:7px 6px;font-size:12px}.obs-filters label{min-width:0}.obs-has-selection .obs-selected-detail{padding-block:4px}.obs-counts small{font-size:10px}}

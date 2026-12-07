@@ -127,6 +127,7 @@ async function check(browser, width, height, mode) {
   const healthDialog=page.getByRole('dialog',{name:'Developer health'});
   await healthDialog.waitFor({state:'visible'});
   if(await healthDialog.getAttribute('aria-modal')!=='false')throw Error('Health panel must not block production');
+  await healthDialog.getByRole('button',{name:'Operations console'}).waitFor({state:'visible'});
   await page.screenshot({path:`artifacts/a06/operations-quick-${mode}-${width}.png`});
   await healthDialog.getByRole('button',{name:'Operations console'}).click();
   await healthDialog.getByRole('navigation',{name:'Operations console'}).waitFor({state:'visible'});
@@ -139,6 +140,14 @@ async function check(browser, width, height, mode) {
   await healthDialog.getByRole('button',{name:'Overview',exact:true}).last().click();
   await healthDialog.getByRole('navigation',{name:'Modules'}).waitFor({state:'visible'});
   await page.screenshot({path: `artifacts/a06/operations-console-${mode}-${width}.png`});
+  if(width===390){
+    const operation=healthDialog.locator('button.obs-operation').first();
+    await operation.waitFor({state:'visible',timeout:25000});await operation.click();
+    await healthDialog.getByRole('button',{name:'Back to operations'}).waitFor({state:'visible'});
+    if(await healthDialog.locator('.obs-operation-list').isVisible())throw Error('Mobile operation detail must be a dedicated drilldown');
+    await page.screenshot({path:`artifacts/a06/operations-detail-${mode}-${width}.png`});
+    await healthDialog.getByRole('button',{name:'Back to operations'}).click();await operation.waitFor({state:'visible'});
+  }
   await page.getByRole('dialog',{name:'Developer health'}).getByRole('button',{name:'Close developer health'}).click();
   await page.getByRole('dialog',{name:'Developer health'}).waitFor({state:'hidden'});
   if (errors.length) throw new Error(`Browser errors (${mode}/${width}): ${errors.join('; ')}`);
