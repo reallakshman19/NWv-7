@@ -3,7 +3,7 @@ import {isRetainedHomePublication} from './bundledPublication.js';
 import {resolveReadingWindow,firstReadingRows} from './readingWindow.js';
 import {buildTimelineEvents} from './timeline/timelineEngine.js';
 import {composeNewspaper} from './newspaper/newspaperEngine.js';
-import {rowsFromHomeSnapshot,publicationTime,mergeProviderRows} from './providerArticles.js';
+import {rowsFromHomeSnapshot,publicationTime,mergeProviderRows,filterHomeSections,articleHomeSections} from './providerArticles.js';
 const now=Date.now();
 const row={title:'Actual report',url:'https://example.com/a',publishedAt:now-48*3600000};
 const snapshot={schemaVersion:2,fetchedAt:now-48*3600000,sections:{tn:[row],muscat:[{...row,url:'https://example.com/b'}],topStories:[{...row,url:'https://example.com/c'}]}};
@@ -48,4 +48,19 @@ it('uses source observation time instead of arrival order or excerpt length',()=
   const [merged]=mergeProviderRows([rows[0]],[rows[1]]);
   expect(merged.title).toBe(current.title);expect(merged.summary).toBe(current.summary);expect(merged.description).toBe(current.description);expect(merged.contentObservedAt).toBe(now);expect(merged.observedAt).toBe(current.observedAt);
  }
+});
+
+it('preserves actual report membership in multiple acquisition lanes without duplicating identity',()=>{
+ const shared={title:'One report in World and Business',url:'https://www.bbc.com/news/a',publishedAt:now-1000,source:'BBC',sourceGroup:'bbc'};
+ const publication={fetchedAt:now,sections:{world:[shared],business:[shared]}};
+ const rows=rowsFromHomeSnapshot(publication,{sections:['world','business']});
+ expect(rows).toHaveLength(1);
+ expect(articleHomeSections(rows[0])).toEqual(['business','world']);
+ for(const section of ['world','business']){
+  const visible=filterHomeSections(rows,[section]);
+  expect(visible).toHaveLength(1);expect(visible[0].section).toBe(section);
+  expect(articleHomeSections(visible[0])).toEqual([section]);
+ }
+ expect(articleHomeSections(rows[0])).toEqual(['business','world']);
+ expect(filterHomeSections(rows,['world','business'],['bbc'])).toEqual([]);
 });

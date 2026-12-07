@@ -28,9 +28,10 @@ export function normalizeProviderRows(rows, section) {
     const key = link||newsIdentityKey(row);
     if (!key) return [];
     const {newsEvidenceRows:_newsEvidenceRows,topFeedEvidenceRows:_topFeedEvidenceRows,...report}=row;
-    const ownSection=homeSection(row.section);
+    const ownSection=homeSection(row.section),lane=homeSection(section);
+    const homeSections=articleHomeSections({...row,section:HOME_SECTIONS.includes(ownSection)?ownSection:lane},lane);
     const images=articleImageCandidates(row);
-    return [{ ...report, title, key, link, section:HOME_SECTIONS.includes(ownSection)?ownSection:homeSection(section), imageUrl:images[0]||null,imageAlternatives:images.slice(1), summary:row.summary||row.description||'', publishedAt: publicationTime(row), observedAt: Number(row.observedAt)||observationTime(row)||Date.now(), contentObservedAt: observationTime(row)||Date.now() }];
+    return [{ ...report, title, key, link, section:HOME_SECTIONS.includes(ownSection)?ownSection:lane, homeSections, imageUrl:images[0]||null,imageAlternatives:images.slice(1), summary:row.summary||row.description||'', publishedAt: publicationTime(row), observedAt: Number(row.observedAt)||observationTime(row)||Date.now(), contentObservedAt: observationTime(row)||Date.now() }];
   });
 }
 export function mergeProviderRows(previous, incoming) {
@@ -56,7 +57,8 @@ export function mergeProviderRows(previous, incoming) {
     const summary=preferred.summary||preferred.description||secondary?.summary||secondary?.description||'';
     const description=preferred.description||preferred.summary||secondary?.description||secondary?.summary||'';
     const firstSeen=[Number(old?.observedAt),Number(row.observedAt)].filter(n=>Number.isFinite(n)&&n>0);
-    const next={...secondary,...preferred,imageUrl:images[0]||null,imageAlternatives:images.slice(1),imageObservations:imageObservations.filter(item=>images.includes(item.url)),imageSource:primaryImages.length?preferred.imageSource:secondary?.imageSource,summary,description,observedAt:firstSeen.length?Math.min(...firstSeen):undefined,contentObservedAt:observationTime(preferred)||undefined};
+    const homeSections=[...new Set([...articleHomeSections(secondary),...articleHomeSections(preferred)])].sort();
+    const next={...secondary,...preferred,homeSections,imageUrl:images[0]||null,imageAlternatives:images.slice(1),imageObservations:imageObservations.filter(item=>images.includes(item.url)),imageSource:primaryImages.length?preferred.imageSource:secondary?.imageSource,summary,description,observedAt:firstSeen.length?Math.min(...firstSeen):undefined,contentObservedAt:observationTime(preferred)||undefined};
     if(!old||JSON.stringify(old)!==JSON.stringify(next))byKey.set(row.key,next);
   }
   return [...byKey.values()];
@@ -65,9 +67,22 @@ export function homeSection(section){
   const key=String(section||'').toLowerCase();
   return ({tn:'chennai',tamilnadu:'chennai',muscat:'local',oman:'local',buzz:'technology'})[key]||key;
 }
+// Acquisition lane membership is separate from article identity. A publisher
+// report can appear in World and Business (or multiple regional lanes) without
+// becoming two independently authored reports.
+export function articleHomeSections(row,lane){
+  return [...new Set([row?.section,...(Array.isArray(row?.homeSections)?row.homeSections:[]),lane].map(homeSection).filter(key=>HOME_SECTIONS.includes(key)))].sort();
+}
 export function filterHomeSections(rows,sections,excludedPublishers=[]){
-  const blocked=new Set(excludedPublishers);
-  return rows.filter(row=>sections.includes(homeSection(row.section))&&!blocked.has(getStorySourceFamily(row)));
+  const blocked=new Set(excludedPublishers),allowed=new Set(sections);
+  return rows.flatMap(row=>{
+    if(blocked.has(getStorySourceFamily(row)))return [];
+    const memberships=articleHomeSections(row),visible=memberships.filter(key=>allowed.has(key));
+    if(!visible.length)return [];
+    // Do not mutate the canonical observation when a layout changes filters.
+    const primary=allowed.has(homeSection(row.section))?homeSection(row.section):visible[0];
+    return [primary===row.section&&visible.length===memberships.length?row:{...row,section:primary,homeSections:visible}];
+  });
 }
 // One lane projection per immutable publication and clock window. Mode-specific
 // filters and merges remain independent; no Classic result is used as input.

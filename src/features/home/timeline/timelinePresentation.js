@@ -1,5 +1,5 @@
-import {homeSection} from '../providerArticles.js';
-export function eventCategories(event){return [...new Set((event.allReports||[event.newest]).map(row=>homeSection(row?.section)).filter(Boolean))];}
+import {articleHomeSections} from '../providerArticles.js';
+export function eventCategories(event){return [...new Set((event.allReports||[event.newest]).flatMap(row=>articleHomeSections(row)))];}
 export function timelineCategories(buckets){
   const counts=new Map();
   for(const bucket of buckets)for(const event of bucket.events)for(const section of eventCategories(event))counts.set(section,(counts.get(section)||0)+1);
