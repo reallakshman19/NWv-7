@@ -127,6 +127,7 @@ export async function acquireProviderArticles({ signal, force, onRows, onWarning
       }
     }catch{primaryFailed=true;}
     finally{clearTimeout(timer);if(primaryDelivered||signal.aborted){cancel();resolveLocal(false);signal.removeEventListener('abort',cancel);}}
+    if(signal.aborted)return {primary:false,retained:false};
     if(primaryFailed)onWarning('Published authority unavailable; checking the last available publication.');
     try{startLocal();return {primary:false,retained:await local};}
     finally{cancel();signal.removeEventListener('abort',cancel);}

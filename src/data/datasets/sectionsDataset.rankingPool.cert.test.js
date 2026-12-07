@@ -57,6 +57,18 @@ describe('Sections Top Stories candidate pool', () => {
     expect(loadSectionsSnapshot).toHaveBeenCalledWith();
   });
 
+  it('publishes completed non-regional sections before another lane or final ranking settles',async()=>{
+    let release;
+    fetchSectionNews.mockImplementation(section=>section==='local'?new Promise(resolve=>release=resolve):Promise.resolve(displayed));
+    const onSection=vi.fn();
+    const pending=load({sections:['world','local'],onSection});
+    for(let i=0;i<8;i++)await Promise.resolve();
+    expect(onSection).toHaveBeenCalledWith(expect.objectContaining({section:'world',items:expect.arrayContaining([expect.objectContaining({id:'widget'})])}));
+    expect(rankTopStories).not.toHaveBeenCalled();
+    release(displayed);
+    const envelope=await pending;
+    expect(envelope.data.sections.world.map(row=>row.id)).toEqual(['widget']);
+  });
   it('preserves acquired widgets when both ranking paths are unavailable',async()=>{
     rankTopStories.mockImplementationOnce(()=>{throw Error('ranking fault');});
     const envelope=await load({sections:['world']});

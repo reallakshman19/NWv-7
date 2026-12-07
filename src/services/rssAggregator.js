@@ -301,7 +301,7 @@ function generateCriticsOneLiner(title, description) {
     return null;
 }
 
-export function computeImpactScore(item, section, viewCount = 0, overrideSettings = null, rankingSection = section, noveltyCorpus, breakingVerdict = null, referenceMs=Date.now()) {
+export function computeImpactScore(item, section, viewCount = 0, overrideSettings = null, rankingSection = section, noveltyCorpus, breakingVerdict = null, referenceMs=Date.now(),proximitySettings) {
     const scoringSettings = overrideSettings || getSettings();
     const w = scoringSettings.rankingWeights || {};
     // Re-scoring cached items should replace its explanation, not accumulate
@@ -371,7 +371,7 @@ export function computeImpactScore(item, section, viewCount = 0, overrideSetting
     // Calculate new multipliers
     // PASS SETTINGS to impact scorer now
     const impactMultiplier = calculateImpactScore(item.title, item.description, scoringSettings);
-    const rawProximityMultiplier = calculateProximityScore(item.title, item.description);
+    const rawProximityMultiplier = calculateProximityScore(item.title, item.description,proximitySettings);
     // Being in a familiar city establishes relevance, not statewide/national
     // importance. Retain a modest local preference after public consequences.
     const proximityMultiplier = regionalRanking ? Math.min(rawProximityMultiplier, 1.3) : rawProximityMultiplier;
@@ -1025,6 +1025,7 @@ async function rankAndFilter(items, section, limit, allowedSources, overrideSett
         const noveltyCorpus = createNoveltyCorpus(eligible);
         const breakingByRow = evaluateBreakingRows(eligible, now).byRow;
         const getViewCount=createViewCountReader();
+        const proximitySettings=overrideSettings?getSettings():settings;
         function* scoreRows() {
             const scored=[];
             for(const item of eligible){
@@ -1039,7 +1040,7 @@ async function rankAndFilter(items, section, limit, allowedSources, overrideSett
                 // Default to 0, sorting will rely on pubDate
                 // Pass settings explicitly to computeImpactScore
                 const scoringRow={...item};
-                const score = shouldScore ? computeImpactScore(scoringRow, itemSection, views, settings, section, noveltyCorpus, breakingByRow.get(item),now) : 0;
+                const score = shouldScore ? computeImpactScore(scoringRow, itemSection, views, settings, section, noveltyCorpus, breakingByRow.get(item),now,proximitySettings) : 0;
 
                 scored.push({
                     ...scoringRow,
