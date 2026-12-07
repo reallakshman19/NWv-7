@@ -28,6 +28,9 @@ export default defineConfig({
   plugins: [react(), removeDevScripts(), appBuildMarker()],
   // Relative assets support independent static deployments.
   base: './',
+  // Both application workers are constructed as ES modules. Preserve native
+  // lazy legacy-history chunks instead of bundling migration code at startup.
+  worker: { format: 'es' },
   build: {
     outDir: 'dist',
     sourcemap: false,

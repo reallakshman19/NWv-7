@@ -1,4 +1,4 @@
-import {recordOperation} from '../diagnosticsStore.js';
+import {recordObservation} from '../diagnosticsStore.js';
 import {resultTrace,inheritResultTrace} from './resultTrace.js';
 import {weatherDiagnosticScope} from './weatherScope.js';
 import {newId} from './contracts.js';
@@ -16,5 +16,5 @@ export function retainedWeatherDelivery(existing){
  return value;
 }
 export function publishWeatherDelivery(city,value){
- try{const scopeId=weatherDiagnosticScope(city);if(!scopeId)return;const spanId=newId('weather-delivery');recordOperation({moduleId:'weather',operation:'city-delivery',stage:'render',scopeId,spanId,traceId:spanId,runId:spanId,...resultTrace(value),...weatherDeliveryReceipt(value)});}catch{/* advisory */}
+ try{const scopeId=weatherDiagnosticScope(city);if(!scopeId)return;const spanId=newId('weather-delivery');recordObservation({moduleId:'weather',operation:'city-delivery',stage:'render',scopeId,spanId,traceId:spanId,runId:spanId,...resultTrace(value),...weatherDeliveryReceipt(value)});}catch{/* advisory */}
 }

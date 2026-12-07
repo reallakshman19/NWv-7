@@ -11,11 +11,13 @@ import {
 } from "../types";
 import {
   eventSimilarity,
+  createClusterComparisonContext,
+  type ClusterComparisonContext,
   applyClusterOverrides,
   classifyAngle,
   cosineSimilarity,
 } from "../dedup/dedup";
-import { getTopicCohesionDiagnostics } from "./topicCohesion";
+import { getTopicCohesionDiagnostics, compareTopicFeatures } from "./topicCohesion";
 import { countPublisherEvidenceFamilies } from "../pipeline/publisherIdentity";
 import { hasConflictingEventIdentity } from "./eventOccurrenceIdentity";
 
@@ -88,11 +90,17 @@ export function computeParentRepresentativeScore(story: InsightStory): number {
  * Stories are sorted by sourceAuthority desc before clustering so the
  * most authoritative story seeds each cluster.
  */
-export function clusterIntoParentEvents(
+export function clusterIntoParentEvents(stories: InsightStory[],cfg: InsightConfig): Cluster[] {
+  const steps=clusterIntoParentEventSteps(stories,cfg);let step;
+  do{step=steps.next();}while(!step.done);return step.value;
+}
+export function* clusterIntoParentEventSteps(
   stories: InsightStory[],
   cfg: InsightConfig
-): Cluster[] {
+): Generator<void,Cluster[],void> {
   const clusters: Cluster[] = [];
+  let comparisons=0;
+  const context=createClusterComparisonContext();
 
   // Process highest-authority stories first — they become cluster seeds
   const sorted = [...stories].sort((a, b) => {
@@ -106,16 +114,19 @@ export function clusterIntoParentEvents(
   });
 
   for (const story of sorted) {
+    yield;
     let bestCluster: Cluster | null = null;
     let bestScore = -1;
 
     for (const cluster of clusters) {
+      if(++comparisons%16===0)yield;
       // A centroid alone cannot protect against bridge-merging two distinct
       // identified occurrences. A negative conflict with ANY member vetoes it.
       // FIX M-1: compare against centroid story, not just the seeding representative
       const rep   = centroidStory(cluster);
-      const raw   = eventSimilarity(story, rep);
-      const rule  = applyClusterOverrides(story, rep, raw, cfg);
+      const pair=compareTopicFeatures(story,rep,context.topics);
+      const raw   = eventSimilarity(story, rep,context,pair);
+      const rule  = applyClusterOverrides(story, rep, raw, cfg,context,pair);
 
       let score: number;
       if (rule === "SAME")       score = 1.0;
@@ -123,7 +134,7 @@ export function clusterIntoParentEvents(
       else score = raw;
 
       if (score <= bestScore || score < cfg.POSSIBLE_EVENT_THRESHOLD) continue;
-      if (cluster.stories.some(member => hasConflictingEventIdentity(story, member))) continue;
+      if (cluster.stories.some(member => hasConflictingEventIdentity(story, member,context.occurrences))) continue;
 
       if (score >= cfg.SAME_EVENT_THRESHOLD && score > bestScore) {
         bestScore   = score;
@@ -139,7 +150,7 @@ export function clusterIntoParentEvents(
 
       // If in possible range but no rule override, do deeper multi-story check
       if (score >= cfg.POSSIBLE_EVENT_THRESHOLD && score < cfg.SAME_EVENT_THRESHOLD) {
-        if (passesMultiStoryCheck(story, cluster, cfg)) {
+        if (passesMultiStoryCheck(story, cluster, cfg,context)) {
           if (score > bestScore) {
             bestScore   = score;
             bestCluster = cluster;
@@ -172,10 +183,10 @@ export function clusterIntoParentEvents(
 function passesMultiStoryCheck(
   story: InsightStory,
   cluster: Cluster,
-  cfg: InsightConfig
+  cfg: InsightConfig,context:ClusterComparisonContext
 ): boolean {
   const sample = cluster.stories.slice(0, 5); // avoid O(n²) on large clusters
-  const scores = sample.map(s => eventSimilarity(story, s));
+  const scores = sample.map(s => eventSimilarity(story, s,context));
   const avg    = scores.reduce((a, b) => a + b, 0) / scores.length;
   return avg >= cfg.POSSIBLE_EVENT_THRESHOLD;
 }

@@ -44,7 +44,8 @@ export function matchingEventIds(segment,q){
  if(q.dimension==='incident')return null;
  return (segment.events||[]).filter(e=>eventMatches(e,{...q,from:0,to:Number.MAX_SAFE_INTEGER})).map(e=>e.eventId);
 }
-export async function searchJournal(db,raw={}){
+export async function searchJournal(db,raw={},signal){
+ signal?.throwIfAborted();
  const q=normalizeHistoryQuery(raw);
  const tx=db.transaction(['segments','historyIndex','meta'],'readonly'),segments=tx.objectStore('segments'),lookup=tx.objectStore('historyIndex');
  const source=q.dimension?lookup.index('keys'):lookup.index('createdAt');
@@ -53,14 +54,17 @@ export async function searchJournal(db,raw={}){
  const range=q.dimension?IDBKeyRange.bound([q.dimension,q.value,q.from,''],[q.dimension,q.value,upper,q.before&&upper===q.before.createdAt?q.before.id:'\uffff'],false,!!q.before&&upper===q.before.createdAt):IDBKeyRange.bound(q.from,upper);
  return new Promise((resolve,reject)=>{
   const rows=[];let complete=false;
+  const abort=()=>{try{tx.abort();}catch{/* completed */}reject(Error('HISTORY_CANCELLED'));};
+  const cleanup=()=>signal?.removeEventListener('abort',abort);
+  signal?.addEventListener('abort',abort,{once:true});tx.oncomplete=cleanup;
   const meta=tx.objectStore('meta').get('history-index');
   meta.onsuccess=()=>{complete=meta.result?.complete===true&&meta.result?.version===INDEX_VERSION;};
-  tx.onabort=()=>reject(tx.error||Error('HISTORY_QUERY_ABORT'));
-  tx.onerror=()=>reject(tx.error||Error('HISTORY_QUERY_ERROR'));
+  tx.onabort=()=>{cleanup();reject(tx.error||Error('HISTORY_QUERY_ABORT'));};
+  tx.onerror=()=>{cleanup();reject(tx.error||Error('HISTORY_QUERY_ERROR'));};
   const req=source.openCursor(range,'prev');
   req.onsuccess=()=>{
    const c=req.result;
-   if(!c||rows.length>=q.limit){const last=rows.at(-1)?.segment;resolve({rows,next:c&&last?{createdAt:last.createdAt,id:last.id}:null,indexComplete:complete,filter:q.dimension,timeBasis:'segment-commit',incidentIndexCoverage:q.dimension==='incident'?'post-upgrade-only':null});return;}
+   if(!c||rows.length>=q.limit){const last=rows.at(-1)?.segment;cleanup();resolve({rows,next:c&&last?{createdAt:last.createdAt,id:last.id}:null,indexComplete:complete,filter:q.dimension,timeBasis:'segment-commit',incidentIndexCoverage:q.dimension==='incident'?'post-upgrade-only':null});return;}
    const row=c.value;
    if(!q.dimension&&q.before&&row.createdAt===q.before.createdAt&&row.id>=q.before.id){c.continue();return;}
    const get=segments.get(row.id);get.onsuccess=()=>{if(get.result)rows.push({segment:get.result,matchingEventIds:q.dimension==='incident'?(row.transitions||[]).filter(x=>x.incidentId===q.value).map(x=>x.eventId):matchingEventIds(get.result,q),incidentTransitions:q.dimension==='incident'?(row.transitions||[]).filter(x=>x.incidentId===q.value):[]});c.continue();};

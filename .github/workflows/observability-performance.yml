@@ -4,6 +4,19 @@ on:
   pull_request:
     paths:
       - 'scripts/benchmark_observability_browser.mjs'
+      - 'scripts/observabilityBenchmarkContract.mjs'
+      - 'scripts/profile_ir_browser.mjs'
+      - 'src/services/sectionRequestSharing.js'
+      - 'src/services/fetchLifecycleDiagnostics.js'
+      - 'src/features/home/**'
+      - 'src/services/topStories/**'
+      - 'src/services/rssAggregator.js'
+      - 'src/utils/similarity.js'
+      - 'src/utils/preparedDice*'
+      - 'src/utils/newsAudit*'
+      - 'src/context/NewsContext.jsx'
+      - 'src/data/datasets/sectionsDataset.js'
+      - 'src/adapters/insight*'
       - '.github/workflows/observability-performance.yml'
       - 'scripts/test_breaking_browser.mjs'
       - 'src/components/BreakingNews.jsx'
@@ -19,7 +32,9 @@ permissions:
   contents: read
 concurrency:
   group: observability-benchmark-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep an already-running long-form consolidated profile intact when its
+  # follow-up candidate is published. New comparisons queue in the same group.
+  cancel-in-progress: ${{ github.event.pull_request.number != 271 }}
 jobs:
   comparison:
     runs-on: windows-latest
@@ -33,6 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: candidate
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.base.sha || 'main' }}
@@ -66,7 +82,15 @@ jobs:
             npm run build -- --mode observability-benchmark --base / --outDir "dist-obs-$mode"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-      - name: Real IndexedDB recovery and migration browser test
+      - name: Reconciled core real-corpus parity tests
+        if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' && matrix.viewport == 1366 && matrix.repetition == 0 }}
+        working-directory: candidate
+        shell: pwsh
+        run: |
+          $env:NW_BASELINE_ROOT = Join-Path $env:GITHUB_WORKSPACE 'baseline'
+          npx vitest run --config vitest.config.js src/data/observability src/features/home src/viewModels/useInsightTabViewModel.cert.test.js src/insight/src/dedup/dedup.realCorpusParity.test.ts src/insight/src/cluster/comparisonFeatures.test.ts src/adapters/insightNlp.realCorpusParity.test.js src/adapters/insightSnapshotFetcher.liveVsStatic.cert.test.js src/services/regionalSectionPolicy.realCorpusParity.test.js src/services/upAheadLifecycle.realCorpusParity.test.js src/utils/newsSimilarity.realCorpusParity.test.js src/utils/preparedDice.test.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Real volatile history and read-only legacy migration browser test
         if: matrix.viewport == 1366 && matrix.repetition == 0
         working-directory: candidate
         run: node scripts/test_observability_browser.mjs
@@ -92,3 +116,72 @@ jobs:
           name: observability-performance-comparison-${{ matrix.viewport }}-r${{ matrix.repetition }}
           path: candidate/artifacts/observability/
           if-no-files-found: warn
+
+  ir-profile:
+    # Evidence-only profiling run for the Owner's existing IR-R01 assignment.
+    # Normal application CI and comparative assertions above remain unchanged.
+    if: github.event.pull_request.number == 266 || github.event.pull_request.number == 271
+    runs-on: windows-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.number == 271 && '0277b71da349104c9bb706246e509729b2583775' || '8a87dd2ee43e8c687722e6df9fd1953eba951ece' }}
+          path: frozen-main
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.number == 271 && 'a509a80c8a26d42a798c99f5158abb044d18c0c6' || '23ddda7ba7be00dc41a68a65270e62cafbfdbf08' }}
+          path: original-candidate
+      - uses: actions/checkout@v4
+        if: github.event.pull_request.number == 271
+        with:
+          ref: 6c0330a61134d83ad43b57ec718bef3193432035
+          path: optimized-candidate
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: corrected-candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm Windows D drive and browser storage
+        shell: pwsh
+        run: |
+          if ((Get-Location).Drive.Name -ne 'D') { throw 'Browser workspace must be D:' }
+          $browserTemp = Join-Path $env:GITHUB_WORKSPACE 'ir-browser-temp'
+          New-Item -ItemType Directory -Force -Path $browserTemp | Out-Null
+          "TEMP=$browserTemp" >> $env:GITHUB_ENV
+          "TMP=$browserTemp" >> $env:GITHUB_ENV
+          "PLAYWRIGHT_BROWSERS_PATH=$(Join-Path $browserTemp 'playwright-browsers')" >> $env:GITHUB_ENV
+      - name: Build pinned applications
+        shell: pwsh
+        run: |
+          $names = @('frozen-main','original-candidate','corrected-candidate')
+          if (Test-Path 'optimized-candidate/package.json') { $names += 'optimized-candidate' }
+          foreach ($name in $names) {
+            Push-Location $name
+            git rev-parse HEAD
+            npm ci --no-audit --no-fund
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            npm run build -- --base /
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Pop-Location
+          }
+      - name: Install actual Chromium
+        working-directory: corrected-candidate
+        run: npx playwright install chromium
+      - name: Frozen replay, CPU and allocation evidence
+        working-directory: corrected-candidate
+        shell: pwsh
+        run: |
+          $refs = @('../frozen-main','../original-candidate')
+          if (Test-Path '../optimized-candidate/package.json') { $refs += '../optimized-candidate' }
+          node scripts/profile_ir_browser.mjs @refs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ir-windows-frozen-build-profiles
+          path: corrected-candidate/artifacts/ir-profile/
+          if-no-files-found: warn
+          retention-days: 7

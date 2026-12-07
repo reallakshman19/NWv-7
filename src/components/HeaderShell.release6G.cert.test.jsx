@@ -66,7 +66,11 @@ describe('Header shell Release 6G binding', () => {
   });
 
   it('MainPage passes marketTickerProps to all header modes', () => {
-    const timelineHeaderBlocks = mainPage.match(/<TimelineHeader[\s\S]*?\/>/g) || [];
+    const timelinePage=fs.readFileSync('src/features/home/timeline/TimelinePage.jsx','utf8');
+    const newspaperHome=fs.readFileSync('src/features/home/newspaper/NewspaperHomePage.jsx','utf8');
+    expect(newspaperHome).toContain('marketTickerProps={marketTickerProps}');
+    expect(newspaperHome).toContain('showMarket');
+    const timelineHeaderBlocks = timelinePage.match(/<TimelineHeader[\s\S]*?\/>/g) || [];
     const headerBlocks = mainPage.match(/<Header[\s\S]*?\/>/g) || [];
 
     expect(timelineHeaderBlocks.length).toBeGreaterThan(0);

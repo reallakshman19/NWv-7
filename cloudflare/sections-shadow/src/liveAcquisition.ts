@@ -72,7 +72,12 @@ const BROWSER_FEED_EXTRACTION_EXPRESSION = `(() => {
       const linkElement = Array.from(entry.querySelectorAll('*'))
         .find(element => localName(element) === 'link');
       const atomHref = linkElement?.getAttribute('href') || '';
+      const media = Array.from(entry.querySelectorAll('*')).find(element => {
+        const name=String(element.nodeName||'').toLowerCase(),type=String(element.getAttribute('type')||'').toLowerCase();
+        return (name==='media:thumbnail'||(name==='media:content'&&(!type||type.startsWith('image/'))&&element.getAttribute('medium')!=='video')||(localName(element)==='enclosure'&&type.startsWith('image/')));
+      });
       return {
+        imageUrl: String(media?.getAttribute('url')||media?.getAttribute('href')||'').slice(0,limits.maxUrlChars),
         title: field(entry, ['title'], limits.maxTitleChars),
         summary: field(entry, ['description', 'summary', 'content', 'encoded'], limits.maxSummaryChars),
         url: String(atomHref || linkElement?.textContent || '')
@@ -85,7 +90,7 @@ const BROWSER_FEED_EXTRACTION_EXPRESSION = `(() => {
 
 interface BrowserFeedExtraction {
   recognized: boolean;
-  entries: Array<{ title: string; summary: string; url: string; publishedAt: string }>;
+  entries: Array<{ title: string; summary: string; url: string; publishedAt: string; imageUrl?: string }>;
 }
 
 export interface LiveAcquisitionEnv extends CustodyEnv {

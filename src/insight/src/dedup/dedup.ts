@@ -4,8 +4,8 @@
 
 import { EvolutionRole, InsightConfig, InsightStory, AngleLabel } from "../types";
 import { canonicalPublisherFamily } from "../pipeline/publisherIdentity";
-import { hasConflictingEventIdentity } from "../cluster/eventOccurrenceIdentity";
-import { hasSharedNamedEventSignature, hasSharedTopicSignature, topicTokenOverlap } from "../cluster/topicCohesion";
+import { hasConflictingEventIdentity, type OccurrenceContext } from "../cluster/eventOccurrenceIdentity";
+import { hasSharedNamedEventSignature, compareTopicFeatures, createTopicFeatureContext } from "../cluster/topicCohesion";
 
 // ── Duplicate diagnostics ─────────────────────────────────────────────────────
 
@@ -218,8 +218,18 @@ export function getDuplicateDiagnosticsSummary(
 /**
  * Cosine similarity between two dense vectors.
  */
-export function cosineSimilarity(a: number[], b: number[]): number {
+export function cosineSimilarity(a: number[], b: number[],magnitudes?:WeakMap<number[],number>): number {
   if (a.length !== b.length || a.length === 0) return 0;
+  if(magnitudes){
+    const magnitude=(vector:number[])=>{
+      let value=magnitudes.get(vector);
+      if(value===undefined){let sum=0;for(let i=0;i<vector.length;i++)sum+=vector[i]*vector[i];value=Math.sqrt(sum);magnitudes.set(vector,value);}
+      return value;
+    };
+    let dot=0;for(let i=0;i<a.length;i++)dot+=a[i]*b[i];
+    const denom=magnitude(a)*magnitude(b);
+    return denom===0?0:dot/denom;
+  }
   let dot = 0, na = 0, nb = 0;
   for (let i = 0; i < a.length; i++) {
     dot += a[i] * b[i];
@@ -252,12 +262,25 @@ export function titleSimilarity(a: string, b: string): number {
   return union === 0 ? 0 : intersection / union;
 }
 
+// Cardinality provides an exact upper bound on Jaccard similarity. Skip only
+// impossible threshold matches; retain the original score for every decision.
+function titleMeetsThreshold(a:string,b:string,threshold:number):boolean {
+  const ga=ngrams(a),gb=ngrams(b),max=Math.max(ga.size,gb.size);
+  if(max>0&&Math.min(ga.size,gb.size)/max<threshold)return false;
+  return titleSimilarity(a,b)>=threshold;
+}
+
 /**
  * Jaccard overlap of two string arrays (lowercased).
  */
-function jaccardOverlap(a: string[], b: string[]): number {
-  const sa = new Set(a.map(x => x.toLowerCase()));
-  const sb = new Set(b.map(x => x.toLowerCase()));
+function jaccardOverlap(a: string[], b: string[],context?:ClusterComparisonContext): number {
+  const lower=(values:string[])=>{
+   if(!context)return new Set(values.map(x=>x.toLowerCase()));
+   let set=context.sets.get(values);
+   if(!set){set=new Set(values.map(x=>x.toLowerCase()));context.sets.set(values,set);}
+   return set;
+  };
+  const sa=lower(a),sb=lower(b);
   let inter = 0;
   for (const x of sa) if (sb.has(x)) inter++;
   const union = sa.size + sb.size - inter;
@@ -352,9 +375,24 @@ export function removeHardDuplicates(
   hiddenIds: Set<string>,
   diagnostics: DuplicateDiagnosticsAccumulator = createDuplicateDiagnostics()
 ): InsightStory[] {
+  const steps=removeHardDuplicateSteps(stories,cfg,hiddenIds,diagnostics);let step;
+  do{step=steps.next();}while(!step.done);return step.value;
+}
+export function* removeHardDuplicateSteps(
+  stories: InsightStory[],
+  cfg: InsightConfig,
+  hiddenIds: Set<string>,
+  diagnostics: DuplicateDiagnosticsAccumulator = createDuplicateDiagnostics()
+): Generator<void,InsightStory[],void> {
   const kept: InsightStory[] = [];
   const seenUrls = new Map<string, InsightStory>();
   const seenHashes = new Map<string, InsightStory>();
+  // Features are content-keyed and owned by this invocation. Do not cache
+  // pair decisions or retain corpus titles across acquisitions.
+  const canonicalTitles=new Map<string,string>(),publisherFamilies=new Map<string,string>();
+  const magnitudes=new WeakMap<number[],number>(),occurrences=new WeakMap() as OccurrenceContext;
+  const titleFor=(title:string)=>{let value=canonicalTitles.get(title);if(value===undefined){value=canonicalizeTitle(title);canonicalTitles.set(title,value);}return value;};
+  const familyFor=(story:InsightStory)=>{const key=story.sourceGroup||story.source||'';let value=publisherFamilies.get(key);if(value===undefined){value=canonicalPublisherFamily(key);publisherFamilies.set(key,value);}return value;};
 
   // One canonical winner must be shared by retained rows and BOTH identity maps.
   // Otherwise a later authoritative duplicate only updates an index while the
@@ -417,6 +455,7 @@ export function removeHardDuplicates(
     return winner;
   });
   for (const story of exactWinners) {
+    yield;
     story.angle = classifyAngle(story);
     if (story.canonicalUrl && seenUrls.has(story.canonicalUrl)) {
       const previous = seenUrls.get(story.canonicalUrl)!;
@@ -466,12 +505,14 @@ export function removeHardDuplicates(
     // syndication tail) and match at the SAME strict HARD_DUP_TITLE_SIM bar, with a
     // length guard so short/generic headlines can't collide. Precision is protected
     // by the 0.96 bar; this only adds recall, never lowers a threshold.
-    const canonTitle = canonicalizeTitle(story.title);
-    const syndicationMatch = canonTitle.length >= 20
-      ? kept.find(k => titleSimilarity(canonicalizeTitle(k.title), canonTitle) >= cfg.HARD_DUP_TITLE_SIM && !hasConflictingEventIdentity(k, story))
-      : undefined;
+    const canonTitle = titleFor(story.title);
+    let syndicationMatch:InsightStory|undefined;
+    if(canonTitle.length>=20)for(const [index,k] of kept.entries()){
+      if(index%32===0)yield;
+      if(titleMeetsThreshold(titleFor(k.title), canonTitle, cfg.HARD_DUP_TITLE_SIM)&&!hasConflictingEventIdentity(k,story,occurrences)){syndicationMatch=k;break;}
+    }
     if (syndicationMatch) {
-      const score = titleSimilarity(canonicalizeTitle(syndicationMatch.title), canonTitle);
+      const score = titleSimilarity(titleFor(syndicationMatch.title), canonTitle);
       const winner = pickWinner(syndicationMatch, story);
       const hidden = winner === story ? syndicationMatch : story;
 
@@ -490,10 +531,11 @@ export function removeHardDuplicates(
       continue;
     }
 
-    const sameGroupMatch = kept.find(
-      k => canonicalPublisherFamily(k) === canonicalPublisherFamily(story) &&
-           titleSimilarity(k.title, story.title) >= cfg.HARD_DUP_TITLE_SIM && !hasConflictingEventIdentity(k, story)
-    );
+    let sameGroupMatch:InsightStory|undefined;
+    for(const [index,k] of kept.entries()){
+      if(index%32===0)yield;
+      if(familyFor(k)===familyFor(story)&&titleMeetsThreshold(k.title, story.title, cfg.HARD_DUP_TITLE_SIM)&&!hasConflictingEventIdentity(k,story,occurrences)){sameGroupMatch=k;break;}
+    }
     if (sameGroupMatch) {
       const score = titleSimilarity(sameGroupMatch.title, story.title);
       const winner = pickWinner(sameGroupMatch, story);
@@ -514,12 +556,13 @@ export function removeHardDuplicates(
       continue;
     }
 
-    const embedMatch = kept.find(
-      k => canonicalPublisherFamily(k) === canonicalPublisherFamily(story) &&
-        cosineSimilarity(k.embedding, story.embedding) >= cfg.HARD_DUP_EMBED_SIM && !hasConflictingEventIdentity(k, story)
-    );
+    let embedMatch:InsightStory|undefined;
+    for(const [index,k] of kept.entries()){
+      if(index%32===0)yield;
+      if(familyFor(k)===familyFor(story)&&cosineSimilarity(k.embedding,story.embedding,magnitudes)>=cfg.HARD_DUP_EMBED_SIM&&!hasConflictingEventIdentity(k,story,occurrences)){embedMatch=k;break;}
+    }
     if (embedMatch) {
-      const score = cosineSimilarity(embedMatch.embedding, story.embedding);
+      const score = cosineSimilarity(embedMatch.embedding, story.embedding,magnitudes);
 
       if (shouldKeepUsefulVariantOverEmbeddingDuplicate(story, embedMatch)) {
         recordUsefulVariantRescue(
@@ -554,9 +597,9 @@ export function removeHardDuplicates(
     }
 
     const crossSourceEmbedMatch = kept.find(
-      k => !hasConflictingEventIdentity(k, story) &&
-        canonicalPublisherFamily(k) !== canonicalPublisherFamily(story) &&
-        cosineSimilarity(k.embedding, story.embedding) >= cfg.HARD_DUP_EMBED_SIM
+      k => familyFor(k) !== familyFor(story) &&
+        cosineSimilarity(k.embedding, story.embedding,magnitudes) >= cfg.HARD_DUP_EMBED_SIM &&
+        !hasConflictingEventIdentity(k, story,occurrences)
     );
     if (
       crossSourceEmbedMatch &&
@@ -566,7 +609,7 @@ export function removeHardDuplicates(
         diagnostics,
         story,
         crossSourceEmbedMatch,
-        cosineSimilarity(crossSourceEmbedMatch.embedding, story.embedding)
+        cosineSimilarity(crossSourceEmbedMatch.embedding, story.embedding,magnitudes)
       );
     }
 
@@ -661,15 +704,28 @@ function pickWinner(a: InsightStory, b: InsightStory): InsightStory {
  * Composite event similarity score used for clustering decisions.
  * Returns a value 0..1.
  */
-export function eventSimilarity(a: InsightStory, b: InsightStory): number {
-  const embSim    = cosineSimilarity(a.embedding, b.embedding);
-  const entSim    = entityOverlap(a, b);
-  const verbSim   = verbMatch(a, b);
-  const numSim    = numberFactMatch(a, b);
+// All feature references belong to one synchronous clustering invocation.
+export function createClusterComparisonContext(){
+ return {topics:createTopicFeatureContext(),occurrences:new WeakMap() as OccurrenceContext,
+  families:new WeakMap<InsightStory,string>(),sets:new WeakMap<string[],Set<string>>(),magnitudes:new WeakMap<number[],number>()};
+}
+export type ClusterComparisonContext=ReturnType<typeof createClusterComparisonContext>;
+type TopicPair=ReturnType<typeof compareTopicFeatures>;
+function comparisonFamily(story:InsightStory,context?:ClusterComparisonContext){
+ if(!context)return canonicalPublisherFamily(story);
+ let value=context.families.get(story);
+ if(value===undefined){value=canonicalPublisherFamily(story);context.families.set(story,value);}
+ return value;
+}
+export function eventSimilarity(a: InsightStory, b: InsightStory,context?:ClusterComparisonContext,pair?:TopicPair): number {
+  const embSim    = cosineSimilarity(a.embedding, b.embedding,context?.magnitudes);
+  const entSim    = entityOverlap(a, b,context);
+  const verbSim   = verbMatch(a, b,context);
+  const numSim    = numberFactMatch(a, b,context);
   const timeSim   = timeProximity(a, b);
-  const placeSim  = jaccardOverlap(a.entities.places, b.entities.places);
+  const placeSim  = jaccardOverlap(a.entities.places, b.entities.places,context);
   const catSim    = a.category && b.category && a.category === b.category ? 1 : 0;
-  const topicSim  = topicTokenOverlap(a, b);
+  const topicSim  = (pair||compareTopicFeatures(a,b,context?.topics)).overlap;
 
   return (
     0.24 * embSim  +
@@ -683,22 +739,22 @@ export function eventSimilarity(a: InsightStory, b: InsightStory): number {
   );
 }
 
-function entityOverlap(a: InsightStory, b: InsightStory): number {
-  const orgs    = jaccardOverlap(a.entities.orgs, b.entities.orgs);
-  const people  = jaccardOverlap(a.entities.people, b.entities.people);
-  const products = jaccardOverlap(a.entities.products, b.entities.products);
+function entityOverlap(a: InsightStory, b: InsightStory,context?:ClusterComparisonContext): number {
+  const orgs    = jaccardOverlap(a.entities.orgs, b.entities.orgs,context);
+  const people  = jaccardOverlap(a.entities.people, b.entities.people,context);
+  const products = jaccardOverlap(a.entities.products, b.entities.products,context);
   // orgs carry most weight for event identity
   return 0.5 * orgs + 0.3 * people + 0.2 * products;
 }
 
-function verbMatch(a: InsightStory, b: InsightStory): number {
+function verbMatch(a: InsightStory, b: InsightStory,context?:ClusterComparisonContext): number {
   if (!a.eventVerbs.length || !b.eventVerbs.length) return 0;
-  return jaccardOverlap(a.eventVerbs, b.eventVerbs);
+  return jaccardOverlap(a.eventVerbs, b.eventVerbs,context);
 }
 
-function numberFactMatch(a: InsightStory, b: InsightStory): number {
+function numberFactMatch(a: InsightStory, b: InsightStory,context?:ClusterComparisonContext): number {
   if (!a.numbers.length || !b.numbers.length) return 0;
-  return jaccardOverlap(a.numbers, b.numbers);
+  return jaccardOverlap(a.numbers, b.numbers,context);
 }
 
 function timeProximity(a: InsightStory, b: InsightStory): number {
@@ -718,31 +774,31 @@ export function applyClusterOverrides(
   a: InsightStory,
   b: InsightStory,
   rawSim: number,
-  cfg: InsightConfig
+  cfg: InsightConfig,
+  context?:ClusterComparisonContext,pair?:TopicPair
 ): "SAME" | "DIFFERENT" | "USE_SCORE" {
   // An explicitly distinct occurrence is not the same event, even when
   // organization, location, action and syndicated topical language all match.
-  if (hasConflictingEventIdentity(a, b)) return "DIFFERENT";
+  if (hasConflictingEventIdentity(a, b,context?.occurrences)) return "DIFFERENT";
 
   // Force SAME
   const sameOrgs   = a.entities.orgs.some(o => b.entities.orgs.includes(o));
   const sameVerbs  = a.eventVerbs.some(v => b.eventVerbs.includes(v));
   const within24h  = Math.abs(a.publishedAt - b.publishedAt) < 24 * 60 * 60 * 1000;
-  const sameRegion = jaccardOverlap(a.entities.places, b.entities.places) > 0.4;
+  const sameRegion = jaccardOverlap(a.entities.places, b.entities.places,context) > 0.4;
 
   if (sameOrgs && sameVerbs && within24h && sameRegion) return "SAME";
 
   // topic cohesion cluster override
-  const sharedTopic = hasSharedTopicSignature(a, b);
-  const topicOverlapScore = topicTokenOverlap(a, b);
-  const crossSource = canonicalPublisherFamily(a) !== canonicalPublisherFamily(b);
+  const {shared:sharedTopic,overlap:topicOverlapScore}=pair||compareTopicFeatures(a,b,context?.topics);
+  const crossSource = comparisonFamily(a,context) !== comparisonFamily(b,context);
   const within36h = Math.abs(a.publishedAt - b.publishedAt) < 36 * 60 * 60 * 1000;
   const categoryCompatible = !a.category || !b.category || a.category === b.category || rawSim >= cfg.POSSIBLE_EVENT_THRESHOLD;
 
   // Recover sparse-vector reports of an explicitly named event, including
   // genuine follow-ups by the same publisher. This grants no extra publisher
   // independence and never bypasses the occurrence-conflict veto above.
-  if (within36h && hasSharedNamedEventSignature(a, b)) return "SAME";
+  if (within36h && hasSharedNamedEventSignature(a, b,context?.topics)) return "SAME";
 
   if (
     sharedTopic &&
@@ -759,7 +815,7 @@ export function applyClusterOverrides(
     sameOrgs &&
     a.eventVerbs.length > 0 &&
     b.eventVerbs.length > 0 &&
-    jaccardOverlap(a.eventVerbs, b.eventVerbs) < 0.1 // clearly different actions
+    jaccardOverlap(a.eventVerbs, b.eventVerbs,context) < 0.1 // clearly different actions
   ) return "DIFFERENT";
 
   // Same org, unrelated categories

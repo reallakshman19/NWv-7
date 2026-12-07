@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSnapshotRawFetcher } from './insightSnapshotFetcher.js';
+import { createSnapshotRawFetcher, isFreshInsightCandidate, isUsableInsightCandidate } from './insightSnapshotFetcher.js';
 
 const H = 60 * 60 * 1000;
 
@@ -63,3 +63,5 @@ describe('Insight snapshot live/static slotting certification', () => {
     expect(allSelectedIds).not.toContain('age-50h');
   });
 });
+
+it('reuses only an editorially eligible candidate after authority fallback delay',()=>{const now=1796632596742,candidate={stories:[{}],fetchedAt:now-1000,validatedAt:now,freshnessMs:7*H,artifactAgeMs:1000};expect(isFreshInsightCandidate(candidate,now)).toBe(true);expect(isFreshInsightCandidate(candidate,now+2*H)).toBe(false);expect(isUsableInsightCandidate(candidate,now+2*H)).toBe(true);expect(isUsableInsightCandidate(candidate,now+49*H)).toBe(false);});

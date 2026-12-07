@@ -9,6 +9,9 @@ on:
     paths:
       - '.github/workflows/sections_snapshot_recovery.yml'
       - 'scripts/fetch_sections_stories.py'
+      - 'scripts/story_media.py'
+      - 'scripts/test_home_media_browser.mjs'
+      - 'src/features/home/**'
       - 'scripts/validate_sections_prefetch_output.py'
       - 'scripts/check_sections_recovery_gate.py'
       - 'scripts/test_check_sections_recovery_gate.py'
@@ -53,6 +56,8 @@ jobs:
           python-version: '3.12'
       - name: Install collector dependencies
         run: python -m pip install --disable-pip-version-check requests feedparser
+      - name: Test optional story media parsing
+        run: python -m unittest discover -s scripts -p 'test_story_media.py' -v
       - name: Collect publisher-dated RSS for read-only qualification
         run: python scripts/fetch_sections_stories.py
       - name: Fail if source is structurally wrong, stale, empty or single-source World
@@ -103,6 +108,49 @@ jobs:
             artifacts/sections-recovery-browser/
           if-no-files-found: warn
           retention-days: 7
+
+  media-browser:
+    name: Real enriched publication desktop/mobile browser
+    if: github.event_name == 'pull_request'
+    needs: probe
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.x
+          cache: npm
+      - name: Confirm D drive and browser location
+        shell: pwsh
+        run: |
+          if ((Get-Location).Drive.Name -ne 'D') { throw 'Browser workspace must be D:' }
+          $browserTemp = Join-Path $env:GITHUB_WORKSPACE 'browser-temp'
+          New-Item -ItemType Directory -Force -Path $browserTemp | Out-Null
+          "TEMP=$browserTemp" >> $env:GITHUB_ENV
+          "TMP=$browserTemp" >> $env:GITHUB_ENV
+          "PLAYWRIGHT_BROWSERS_PATH=$(Join-Path $browserTemp 'playwright-browsers')" >> $env:GITHUB_ENV
+      - uses: actions/download-artifact@v4
+        with:
+          name: sections-recovery-probe-${{ github.run_id }}
+          path: collected-publication
+      - name: Use the actual collected publication in candidate build
+        shell: pwsh
+        run: |
+          Copy-Item collected-publication/public/newsdata/sections_latest.json public/newsdata/sections_latest.json -Force
+          npm ci --no-audit --no-fund
+          npx playwright install chromium
+          npm run build -- --base /
+        env:
+          VITE_SECTIONS_AUTHORITY: github
+      - name: Inspect actual publisher images and saved reading preferences
+        run: node scripts/test_home_media_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: home-media-browser-${{ github.run_id }}
+          path: artifacts/home-media-browser/
+          if-no-files-found: warn
 
   refresh:
     name: Acquire real Sections and update GitHub fallback (no Pages release)

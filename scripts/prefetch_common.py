@@ -180,4 +180,8 @@ def normalize_basic_story(
         item['feedLength'] = raw['feedLength']
     if 'angleHints' in raw:
         item['angleHints'] = raw['angleHints']
+    # Optional display metadata must survive normalization without altering ID.
+    if raw.get('imageUrl'):
+        item['imageUrl'] = raw['imageUrl']
+        item['imageSource'] = raw.get('imageSource', 'publisher_feed')
     return item

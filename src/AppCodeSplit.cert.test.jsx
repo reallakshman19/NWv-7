@@ -7,7 +7,10 @@ describe('App route code splitting', () => {
   it('loads route pages through React.lazy inside Suspense', () => {
     expect(source).toContain('React.lazy');
     expect(source).toContain('<Suspense');
-    expect(source).toContain("import('./pages/MainPage')");
+    expect(source).toContain("import('./features/home/HomePage.jsx')");
+    const dispatcher=fs.readFileSync('src/features/home/HomePage.jsx','utf8');
+    for(const entry of ['../../pages/MainPage.jsx','./timeline/TimelinePage.jsx','./newspaper/NewspaperHomePage.jsx']) expect(dispatcher).toContain(entry);
+    expect(dispatcher).toContain('lazy(');
     expect(source).toContain("import('./pages/InsightPage')");
     expect(source).toContain("import('./pages/DataHealthPage')");
   });

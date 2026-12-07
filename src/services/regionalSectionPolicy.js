@@ -1,4 +1,4 @@
-import { sameRegionalNewsStory } from './newsStoryIdentity.js';
+import { prepareRegionalNewsIdentity, samePreparedRegionalNewsStory } from './newsStoryIdentity.js';
 
 const TAMIL_SECTION_KEYS = new Set(['tn', 'chennai', 'tamilnadu', 'tamilNadu']);
 const TAMIL_NADU = /\b(?:tamil nadu|chennai|coimbatore|madurai|tiruchirappalli|trichy|tirunelveli|cuddalore|nagapattinam|nilgiris)\b/i;
@@ -54,9 +54,12 @@ export function removeRegionalSectionOverlap(items, section, otherItems = []) {
   const overlapping = otherItems
     .filter(item => belongsInRegionalSection(item, otherSection))
     .filter(item => !isIndia || isTamilNaduStory(item));
+  const prepared=overlapping.map(prepareRegionalNewsIdentity);
   return items.filter(item => {
     if (!belongsInRegionalSection(item, section)) return false;
     if (!isIndia && isTamilNaduStory(item)) return true;
-    return !overlapping.some(other=>sameRegionalNewsStory(item,other));
+    if(!prepared.length)return true;
+    const identity=prepareRegionalNewsIdentity(item);
+    return !prepared.some(other=>samePreparedRegionalNewsStory(identity,other));
   });
 }

@@ -23,12 +23,16 @@ export function updateAggregates(store,events){
   req.onsuccess=()=>{const next={...delta};for(const key of ['count','failed','partial','unknown','success','empty','skipped','dropped','durationMs','timed'])next[key]+=(req.result?.[key]||0);store.put(next);};
  }
 }
-export function readAggregates(db,{from=Date.now()-7*DAY,to=Date.now(),period='day',moduleId=null,limit=250}={}){
+export function readAggregates(db,{from=Date.now()-7*DAY,to=Date.now(),period='day',moduleId=null,limit=250}={},signal){
+ signal?.throwIfAborted();
  const tx=db.transaction('aggregates','readonly'),idx=tx.objectStore('aggregates').index('bucketAt'),max=Math.max(1,Math.min(500,Math.floor(Number(limit)||250)));
  return new Promise((resolve,reject)=>{
   const rows=[];let scanned=0;
+  const abort=()=>{try{tx.abort();}catch{/* completed */}reject(Error('HISTORY_CANCELLED'));};
+  const cleanup=()=>signal?.removeEventListener('abort',abort);
+  signal?.addEventListener('abort',abort,{once:true});tx.oncomplete=cleanup;tx.onabort=()=>{cleanup();reject(tx.error||Error('HISTORY_QUERY_ABORT'));};
   const req=idx.openCursor(IDBKeyRange.bound(from,to),'prev');
-  req.onerror=()=>reject(req.error);req.onsuccess=()=>{const c=req.result;if(!c||rows.length>=max||scanned>=2000){resolve({rows,truncated:!!c,coverage:'post-upgrade-persisted-receipts'});return;}
+  req.onerror=()=>{cleanup();reject(req.error);};req.onsuccess=()=>{const c=req.result;if(!c||rows.length>=max||scanned>=2000){cleanup();resolve({rows,truncated:!!c,coverage:'post-upgrade-persisted-receipts'});return;}
    scanned++;const row=c.value;if(row.period===period&&(!moduleId||row.moduleId===moduleId))rows.push(row);c.continue();};
  });
 }

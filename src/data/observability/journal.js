@@ -166,3 +166,16 @@ export async function readHistoryPage(db,before=null,limit=20){
 
 export async function readIncidentCheckpointSnapshot(db){const value=await read(db,'meta','incident-checkpoint');return {updatedAt:value?.updatedAt??null,rows:value?.schemaVersion===1&&Array.isArray(value.rows)?checkpointRows(value.rows,[]):[]};}
 export async function readIncidentCheckpoint(db){return (await readIncidentCheckpointSnapshot(db)).rows;}
+
+// Legacy migration opens an existing database without upgrading or creating it.
+// Aborting onupgradeneeded prevents even an empty new diagnostic database.
+export function openLegacyJournal(idb=globalThis.indexedDB){
+ if(!idb)return Promise.reject(Error('LEGACY_UNAVAILABLE'));
+ return new Promise((resolve,reject)=>{
+   const req=idb.open(DB);let absent=false;
+   req.onupgradeneeded=()=>{absent=true;req.transaction.abort();};
+   req.onerror=()=>reject(Error(absent?'LEGACY_NOT_FOUND':'LEGACY_UNAVAILABLE'));
+   req.onblocked=()=>reject(Error('LEGACY_UNAVAILABLE'));
+   req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>db.close();resolve(db);};
+ });
+}

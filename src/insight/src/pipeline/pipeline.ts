@@ -16,9 +16,9 @@ import {
   applyClusterOverrides,
   applyPostClusterDeltaDedup,
   eventSimilarity,
-  removeHardDuplicates,
+  removeHardDuplicates,removeHardDuplicateSteps,
 } from "../dedup/dedup";
-import { clusterIntoParentEvents, createCanonicalParent } from "../cluster/cluster";
+import { clusterIntoParentEvents, clusterIntoParentEventSteps, createCanonicalParent } from "../cluster/cluster";
 import { scoreAndRankParents } from "../ranking/ranking";
 import { buildChildTree, isWeakTree, tryReplaceWeakestChild } from "../tree/treeBuilder";
 import { enforceSourceDiverseChildSelection } from "../tree/sourceDiverseChildSelection";
@@ -63,12 +63,23 @@ export async function runInsightPipeline(
   cfg: InsightConfig = DEFAULT_CONFIG,
   previousClusterSizes: PreviousClusterSizes = new Map(),
   backgroundPrewarmCallback?: (slot: SnapshotSlot) => void,
-  observe?: (event: { phase: string; [key: string]: any }) => void
+  observe?: (event: { phase: string; [key: string]: any }) => void,
+  snapshotRun?: { referenceMs: number; signal?: AbortSignal; yieldControl?: () => Promise<void> }
 ): Promise<InsightRunResult> {
+  // Complete publication runs own their historical slots. Never import cached
+  // stories from a different authority or mutate the live incremental cache.
+  const ownedStore = snapshotRun ? new Map() : undefined;
+  const checkpoint=async()=>{snapshotRun?.signal?.throwIfAborted();if(snapshotRun?.yieldControl)await snapshotRun.yieldControl();snapshotRun?.signal?.throwIfAborted();};
+  async function runSteps<T>(steps:Generator<void,T,void>):Promise<T>{
+    for(;;){const start=performance.now();let iterations=0;let step;
+      do{step=steps.next();if(step.done)return step.value;iterations++;}while(iterations<128&&performance.now()-start<6);
+      await checkpoint();
+    }
+  }
   const notify=(event: { phase: string; [key: string]: any })=>{try{observe?.(event);}catch{/* advisory */}};
 
   // ── Step 1: Resolve which slots need a fresh fetch ─────────────────────────
-  const slotsToFetch = slotsNeedingFetch(cfg);
+  const slotsToFetch = snapshotRun ? [...SNAPSHOT_SLOTS] : slotsNeedingFetch(cfg);
   const freshBySlot: Partial<Record<SnapshotSlot, InsightStory[]>> = {};
 
   await Promise.all(
@@ -83,11 +94,13 @@ export async function runInsightPipeline(
     })
   );
 
+  if(snapshotRun?.signal||snapshotRun?.yieldControl)await checkpoint();
   // ── Step 2: Merge cached + fresh stories ───────────────────────────────────
-  const allStories = mergeSlotStories(freshBySlot, cfg);
+  const referenceMs = snapshotRun?.referenceMs ?? Date.now();
+  const allStories = mergeSlotStories(freshBySlot, cfg, ownedStore, referenceMs);
 
   // ── Step 3: Trigger background pre-warm if any slot is approaching TTL ─────
-  if (backgroundPrewarmCallback) {
+  if (backgroundPrewarmCallback && !snapshotRun) {
     for (const slot of PREWARM_SLOTS) {
       if (needsPrewarm(slot, cfg)) backgroundPrewarmCallback(slot);
     }
@@ -96,8 +109,9 @@ export async function runInsightPipeline(
   // ── Step 4: Hard duplicate removal ─────────────────────────────────────────
   notify({phase:'processing-start'});
   const hiddenIds = new Set<string>();
-  const deduped   = removeHardDuplicates(allStories, cfg, hiddenIds);
+  const deduped=snapshotRun?.yieldControl?await runSteps(removeHardDuplicateSteps(allStories,cfg,hiddenIds)):removeHardDuplicates(allStories,cfg,hiddenIds);
 
+  if(snapshotRun?.signal||snapshotRun?.yieldControl)await checkpoint();
   // ── Step 5: Event clustering ────────────────────────────────────────────────
   const excludedEvidence = new Map<string, { reason: string; parentId: string | null }>();
   const eventReports = deduped.filter(story => {
@@ -105,7 +119,8 @@ export async function runInsightPipeline(
     excludedEvidence.set(story.id, { reason: "GENERIC_PUBLISHER_PAGE", parentId: null });
     return false;
   });
-  const rawClusters = clusterIntoParentEvents(eventReports, cfg);
+  const rawClusters=snapshotRun?.yieldControl?await runSteps(clusterIntoParentEventSteps(eventReports,cfg)):clusterIntoParentEvents(eventReports,cfg);
+  if(snapshotRun?.signal||snapshotRun?.yieldControl)await checkpoint();
 
   // ── Step 6: Enforce event-specific evidence eligibility BEFORE parent
   // construction. Cluster member copies carry the real parentId; the deduped
@@ -134,22 +149,26 @@ export async function runInsightPipeline(
   for (const cluster of clusters) {
     for (const story of cluster.stories) storiesById.set(story.id, story);
   }
-  for (const parent of parents) {
-    enrichParentClusterForCE(parent, storiesById, cfg);
+  for (const [index,parent] of parents.entries()) {
+    enrichParentClusterForCE(parent, storiesById, cfg, snapshotRun?.referenceMs);
+    if(snapshotRun?.yieldControl && index%4===3)await checkpoint();
   }
+  if(snapshotRun?.signal||snapshotRun?.yieldControl)await checkpoint();
 
   // ── Step 8: Score and rank parents ─────────────────────────────────────────
   const ranked = scoreAndRankParents(parents, storiesById, cfg, previousClusterSizes);
+  if(snapshotRun?.signal||snapshotRun?.yieldControl)await checkpoint();
 
   // ── Step 9: Select top N parents, handle weak tree demotion ────────────────
-  const topParents = selectTopParentsWithWeakTreeCheck(ranked, storiesById, cfg, hiddenIds);
+  const topParents = selectTopParentsWithWeakTreeCheck(ranked, storiesById, cfg, hiddenIds, snapshotRun?.referenceMs);
+  if(snapshotRun?.signal||snapshotRun?.yieldControl)await checkpoint();
   notify({phase:'selection',ranked,topParents,excludedEvidence,inputCount:allStories.length,dedupedCount:deduped.length,clusterCount:rawClusters.length,eligibleCount:eligibleStoryIds.size,hiddenCount:hiddenIds.size});
 
   // FIX M-5: do NOT pass topParents to setCachedSlot for "now" —
   // getCachedSlot("now") always returns null so the parents were never read back.
   // "now" stories are cached purely so mergeSlotStories can tag them correctly
   // on the next incremental call.
-  setCachedSlot("now", freshBySlot["now"] ?? [], cfg);
+  setCachedSlot("now", freshBySlot["now"] ?? [], cfg, undefined, ownedStore, snapshotRun?.referenceMs);
 
   return {
     parents:        topParents,
@@ -158,8 +177,8 @@ export async function runInsightPipeline(
     excludedEvidence,
     eligibleStoryIds,
     slotsRefetched: slotsToFetch,
-    cacheStatus:    cacheStatus(cfg),
-    ranAt:          Date.now(),
+    cacheStatus:    cacheStatus(cfg, ownedStore, snapshotRun?.referenceMs),
+    ranAt:          snapshotRun?.referenceMs ?? Date.now(),
   };
 }
 
@@ -250,12 +269,13 @@ function getAngleRecoveryCount(parent: InsightParent): number {
 function enrichParentClusterForCE(
   parent: InsightParent,
   storiesById: Map<string, InsightStory>,
-  cfg: InsightConfig
+  cfg: InsightConfig,
+  referenceMs?: number
 ): InsightStory[] {
   const clusterStories = parent.clusterStoryIds
     .map(id => storiesById.get(id))
     .filter(Boolean) as InsightStory[];
-  const sortedByTime = enrichClusterEvolution(parent, clusterStories, cfg)
+  const sortedByTime = enrichClusterEvolution(parent, clusterStories, cfg, referenceMs)
     .sort((a,b) => a.publishedAt - b.publishedAt || b.sourceAuthority - a.sourceAuthority || String(a.id).localeCompare(String(b.id)));
 
   for (const [index, story] of sortedByTime.entries()) {
@@ -494,7 +514,8 @@ export function selectTopParentsWithWeakTreeCheck(
   ranked: InsightParent[],
   storiesById: Map<string, InsightStory>,
   cfg: InsightConfig,
-  hiddenIds: Set<string>
+  hiddenIds: Set<string>,
+  referenceMs?: number
 ): InsightParent[] {
   const evaluated: InsightParent[] = [];
 
@@ -502,7 +523,7 @@ export function selectTopParentsWithWeakTreeCheck(
     const parentClusterStories = getParentClusterStories(parent, storiesById);
     const clusterStories = hasCompleteCEFields(parentClusterStories)
       ? parentClusterStories
-      : enrichParentClusterForCE(parent, storiesById, cfg);
+      : enrichParentClusterForCE(parent, storiesById, cfg, referenceMs);
     const dedupedCluster = applyPostClusterDeltaDedup(clusterStories, hiddenIds, cfg);
 
     selectChildStoriesForParent(

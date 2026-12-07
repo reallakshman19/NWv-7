@@ -1,5 +1,5 @@
-import stringSimilarity from 'string-similarity';
-import { newsIdentityConflict, sameNewsArticle, stableNewsRowKey, disambiguateNewsIds } from '../services/newsStoryIdentity.js';
+import {prepareDiceBigrams,compareDiceBigrams} from './preparedDice.js';
+import { prepareNewsIdentity, comparePreparedNewsIdentity, stableNewsRowKey, disambiguateNewsIds } from '../services/newsStoryIdentity.js';
 import { captureNewsEvidenceRows, clusterPublisherFamilies, expandNewsEvidenceRows } from '../services/newsClusterEvidence.js';
 
 export const DEFAULT_STORY_DEDUPE_OPTIONS = {
@@ -145,13 +145,16 @@ function prepareStory(item, options) {
     }
 
     const uniqueTokens = [...new Set(coreTokens)];
+    const coreTitle = coreTokens.join(' ').trim() || normalizeComparableText(title);
 
     return {
         item,
+        newsIdentity:options.newsIdentity?prepareNewsIdentity(item):null,
         title,
         description,
         identity: getItemIdentity(item),
-        coreTitle: coreTokens.join(' ').trim() || normalizeComparableText(title),
+        coreTitle,
+        bigrams: prepareDiceBigrams(coreTitle),
         tokenSet: new Set(uniqueTokens),
         fingerprint: buildFingerprint(coreTokens, options),
         sources: getItemSourceList(item),
@@ -165,9 +168,13 @@ export function compareStorySimilarity(leftItem, rightItem, options = {}) {
     const left = prepareStory(leftItem, config);
     const right = prepareStory(rightItem, config);
 
-    const sameIdentity = config.newsIdentity ? sameNewsArticle(leftItem,rightItem) : Boolean(left.identity) && left.identity === right.identity;
-    const sameLink = !config.newsIdentity && Boolean(leftItem?.link && rightItem?.link) && leftItem.link === rightItem.link;
-    const conflict = config.newsIdentity ? newsIdentityConflict(leftItem,rightItem) : '';
+    return comparePreparedStories(left,right,config);
+}
+function comparePreparedStories(left,right,config){
+    const identity=config.newsIdentity?comparePreparedNewsIdentity(left.newsIdentity,right.newsIdentity):null;
+    const sameIdentity=identity?identity.same:Boolean(left.identity)&&left.identity===right.identity;
+    const sameLink=!config.newsIdentity&&Boolean(left.item?.link&&right.item?.link)&&left.item.link===right.item.link;
+    const conflict=identity?.conflict||'';
 
     const sharedTokens = [...left.tokenSet].filter(token => right.tokenSet.has(token));
     const sharedTokenCount = sharedTokens.length;
@@ -175,7 +182,7 @@ export function compareStorySimilarity(leftItem, rightItem, options = {}) {
         ? (2 * sharedTokenCount) / (left.tokenSet.size + right.tokenSet.size)
         : 0;
     const titleSimilarity = (left.coreTitle && right.coreTitle)
-        ? stringSimilarity.compareTwoStrings(left.coreTitle, right.coreTitle)
+        ? compareDiceBigrams(left.bigrams, right.bigrams)
         : 0;
     const fingerprintMatch = Boolean(left.fingerprint) && left.fingerprint === right.fingerprint;
 
@@ -220,22 +227,33 @@ export function isLikelyDuplicateStory(leftItem, rightItem, options = {}) {
  * Cluster similar articles by cleaned-title similarity and token overlap.
  * Returns array of clusters, where each cluster contains related stories.
  */
-export const clusterSimilarArticles = (articles, options = {}) => {
+export function* clusterSimilarArticleSteps(articles, options = {}) {
     if (!articles || articles.length === 0) return [];
 
     const config = resolveDedupeOptions(options);
     const clusters = [];
+    let comparisons=0;
 
-    const ordered = config.newsIdentity ? [...articles].sort((a,b)=>stableNewsRowKey(a).localeCompare(stableNewsRowKey(b))) : articles;
+    // A ranking pass owns prepared immutable inputs, never cross-refresh decisions.
+    const prepared=new Map(),keys=new Map();
+    const features=item=>{if(!prepared.has(item))prepared.set(item,prepareStory(item,config));return prepared.get(item);};
+    const key=item=>{if(!keys.has(item))keys.set(item,stableNewsRowKey(item));return keys.get(item);};
+    const ordered = config.newsIdentity ? [...articles].sort((a,b)=>key(a).localeCompare(key(b))) : articles;
     for (const article of ordered) {
         let matchedCluster = null;
 
         for (const cluster of clusters) {
-            const matches = existing => isLikelyDuplicateStory(existing, article, config);
-            if (config.newsIdentity ? cluster.every(matches) : cluster.some(matches)) {
-                matchedCluster = cluster;
-                break;
+            let compatible = Boolean(config.newsIdentity);
+            for (const existing of cluster) {
+                const matches = comparePreparedStories(features(existing),features(article),config).isDuplicate;
+                // Same all-member / any-member short-circuit rules as before.
+                if(++comparisons%16===0)yield;
+                if (config.newsIdentity ? !matches : matches) {
+                    compatible = !config.newsIdentity;
+                    break;
+                }
             }
+            if (compatible) { matchedCluster = cluster; break; }
         }
 
         if (matchedCluster) {
@@ -243,10 +261,15 @@ export const clusterSimilarArticles = (articles, options = {}) => {
         } else {
             clusters.push([article]);
         }
+        yield;
     }
 
     return clusters;
-};
+}
+function drainSimilaritySteps(iterator) {
+    let step; do { step=iterator.next(); } while(!step.done); return step.value;
+}
+export const clusterSimilarArticles=(articles,options={})=>drainSimilaritySteps(clusterSimilarArticleSteps(articles,options));
 
 function selectRepresentative(cluster, options = {}) {
     return [...cluster].sort((left, right) => {
@@ -358,13 +381,17 @@ function exactDeduplicate(items) {
 /**
  * Deduplicate articles by exact identity first, then cluster related headlines.
  */
-export const deduplicateAndCluster = (articles, options = {}) => {
+export function* deduplicateAndClusterSteps(articles, options = {}) {
     const config = { ...resolveDedupeOptions(options), newsIdentity: true };
     // Keep exact duplicates until their evidence is merged. Exact ID drops
     // before clustering used to lose the newer article and the publisher family.
     const rows = disambiguateNewsIds(expandNewsEvidenceRows(articles || []).filter(item=>item && (getItemTitle(item)||getItemIdentity(item))));
-    return clusterSimilarArticles(rows, config).map(cluster => mergeCluster(cluster, config)).filter(Boolean);
-};
+    const clusters=yield* clusterSimilarArticleSteps(rows,config);
+    const merged=[];
+    for(const cluster of clusters){const row=mergeCluster(cluster,config);if(row)merged.push(row);yield;}
+    return merged;
+}
+export const deduplicateAndCluster=(articles,options={})=>drainSimilaritySteps(deduplicateAndClusterSteps(articles,options));
 
 /**
  * Deduplicate planner/timeline items while preserving the best representative

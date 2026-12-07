@@ -1,4 +1,4 @@
-import {recordOperation} from '../diagnosticsStore.js';
+import {recordObservation} from '../diagnosticsStore.js';
 import {newId} from './contracts.js';
 // Explicit operation classes, not generic storage keys or personal values.
 // Repeat successful synchronous reads are coalesced; failure/recovery transitions
@@ -10,7 +10,7 @@ export function observeLocalOperation(moduleId,operation,ok,code,{coalesce=false
   if(coalesce&&old?.ok===ok&&old?.code===code&&now-old.at<60000)return;
   latest.set(key,{ok,code,at:now});
   const spanId=newId('local');
-  recordOperation({moduleId,operation,stage:'storage',spanId,traceId:spanId,runId:spanId,outcome:ok?'success':'failed',usable:ok,reasonCodes:ok?[]:[code]});
+  recordObservation({moduleId,operation,stage:'storage',spanId,traceId:spanId,runId:spanId,outcome:ok?'success':'failed',usable:ok,reasonCodes:ok?[]:[code]});
  }catch{/* advisory */}
 }
 const writeKeys=Object.freeze({

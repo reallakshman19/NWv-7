@@ -5,6 +5,7 @@ import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { registerSW } from './registerSW'
 import { publicReactErrorOptions, reportStartupFailure } from './runtime/publicRuntimeErrors.js';
+import { markProductionStartupSettled } from './data/observability/runtime.js';
 import { getRuntimeCapabilities } from './runtime/runtimeCapabilities.js';
 
 console.log('[Main] Application starting...');
@@ -19,14 +20,8 @@ if (import.meta.env.PROD) {
     registerSW();
 }
 
-// Initialize Price Alert Web Worker
-if (window.Worker) {
-    const worker = new Worker(new URL('./priceAlertWorker.js', import.meta.url), { type: 'module' });
-    worker.postMessage({ action: 'start', symbols: ['NIFTY', 'SENSEX'], _thresholds: {} });
-    if (import.meta.env.DEV) {
-      worker.onmessage = (e) => console.log('[Main] Worker message:', e.data);
-    }
-}
+// Price alerts are not simulated by a startup polling worker. The previous
+// CHECK_COMPLETE timer never acquired prices or delivered a user alert.
 
 try {
   const rootElement = document.getElementById('root');
@@ -41,6 +36,7 @@ try {
   );
 } catch (e) {
   reportStartupFailure(e, import.meta.env.PROD);
+  markProductionStartupSettled(); // terminal startup failure, not a success claim
   const root = document.getElementById('root');
   if (root) {
     const notice = document.createElement('p');

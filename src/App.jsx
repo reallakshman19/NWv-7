@@ -1,7 +1,8 @@
 /* eslint-disable */
-import React, { Suspense, useState, useEffect } from 'react';
-import { HashRouter, Routes, Route } from 'react-router-dom';
+import React, { Suspense, useState, useEffect, useLayoutEffect } from 'react';
+import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
 import ErrorBoundary from './components/ErrorBoundary';
+import {beginProductionActivity,markProductionStartupSettled,noteProductionInteraction} from './data/observability/runtime.js';
 import { loadLazyRoute } from './runtime/routeChunkRecovery.js';
 import BottomNav from './components/BottomNav';
 import ScrollToTop from './components/ScrollToTop';
@@ -11,7 +12,10 @@ import { useOnThisDayVisibilityViewModel } from './viewModels/useOnThisDayVisibi
 import { WeatherProvider, useWeather } from './context/WeatherContext';
 import { NewsProvider, useNews } from './context/NewsContext';
 import { MarketProvider } from './context/MarketContext';
-import { SettingsProvider } from './context/SettingsContext';
+import { needsGlobalSections, homeRouteScope } from './features/home/newsDemand.js';
+import {HomeExecutionProvider} from './features/home/HomeExecutionContext.jsx';
+import {useHomeExecution} from './features/home/useHomeExecution.js';
+import { SettingsProvider, useSettings } from './context/SettingsContext';
 import { SegmentProvider } from './context/SegmentContext';
 import { TopicProvider } from './context/TopicContext';
 import './index.css';
@@ -19,7 +23,7 @@ import './styles/desktopRevamp.css';
 import './styles/desktopPolish.css';
 import './styles/weatherProfessionalTheme.css';
 
-const MainPage = React.lazy(() => loadLazyRoute(() => import('./pages/MainPage')));
+const MainPage = React.lazy(() => loadLazyRoute(() => import('./features/home/HomePage.jsx')));
 const UpAheadPage = React.lazy(() => loadLazyRoute(() => import('./pages/UpAheadPage')));
 const MyPlannerPage = React.lazy(() => loadLazyRoute(() => import('./pages/MyPlannerPage')));
 const WeatherPage = React.lazy(() => loadLazyRoute(() => import('./pages/WeatherPage')));
@@ -107,6 +111,31 @@ function OnThisDayVisibilityBinding() {
   );
 }
 
+function ScheduledNewsProvider({children,path,settings}){
+  const execution=useHomeExecution();
+  return <NewsProvider autoSections={needsGlobalSections(path,settings)||execution.enabled.includes('classic')}>{children}</NewsProvider>;
+}
+// Router location changes still reach route consumers through Router context.
+// The global acquisition/provider tree depends on home versus non-home demand,
+// not the name or history key of every destination.
+const NewsDemandBoundary=React.memo(function NewsDemandBoundary({children,path,settings}){
+  return <HomeExecutionProvider path={path} settings={settings}><ScheduledNewsProvider path={path} settings={settings}>{children}</ScheduledNewsProvider></HomeExecutionProvider>;
+});
+function RouteNewsProvider({ children }) {
+  const { pathname }=useLocation();
+  const { settings }=useSettings();
+  return <NewsDemandBoundary path={homeRouteScope(pathname)} settings={settings}>{children}</NewsDemandBoundary>;
+}
+
+function RouteLoadingFallback(){
+  useLayoutEffect(()=>beginProductionActivity('route-suspense','navigation'),[]);
+  return <div className="route-loader" role="status" aria-label="Loading page" />;
+}
+function RouteCommitSignal(){
+  const {key}=useLocation();
+  useLayoutEffect(()=>{noteProductionInteraction();markProductionStartupSettled();},[key]);
+  return null;
+}
 function App() {
   console.log('[App] Rendering root component...');
 
@@ -114,17 +143,17 @@ function App() {
     <SettingsProvider>
       <SegmentProvider>
         <WeatherProvider lazy={true}>
-          <NewsProvider>
-            <MarketProvider>
-              <TopicProvider>
-                <HashRouter>
+          <HashRouter>
+            <RouteNewsProvider>
+              <MarketProvider>
+                <TopicProvider>
                   <ScrollToTop />
                   <GlobalLoader />
                   <DebugConsole />
                   <OnThisDayVisibilityBinding />
 
                   <div className="app app-shell">
-                    <Suspense fallback={<div className="route-loader" role="status" aria-label="Loading page" />}>
+                    <Suspense fallback={<RouteLoadingFallback />}>
                       <Routes>
                         <Route
                           path="/"
@@ -252,14 +281,15 @@ function App() {
                           }
                         />
                       </Routes>
+                      <RouteCommitSignal />
                     </Suspense>
 
                     <BottomNav />
                   </div>
-                </HashRouter>
-              </TopicProvider>
-            </MarketProvider>
-          </NewsProvider>
+                </TopicProvider>
+              </MarketProvider>
+            </RouteNewsProvider>
+          </HashRouter>
         </WeatherProvider>
       </SegmentProvider>
     </SettingsProvider>

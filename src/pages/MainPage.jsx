@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {useProductionReadiness} from '../hooks/useProductionReadiness.js';
 
 import Header from '../components/Header';
 import {mainDisplayEnvelope} from '../data/observability/mainDisplayStatus.js';
@@ -7,7 +8,6 @@ import NewsSection from '../components/NewsSection';
 import DailyDigestSection from '../components/DailyDigestSection.jsx';
 import SectionNavigator from '../components/SectionNavigator';
 import BreakingNews from '../components/BreakingNews';
-import TimelineHeader from '../components/TimelineHeader';
 import QuickWeather from '../components/QuickWeather';
 import DataStateBoundary from '../components/DataStateBoundary.jsx';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -44,13 +44,13 @@ const MainPage = () => {
         refreshAll,
         isLoading,
         loadingPhase,
-        isTimelineMode,
         isUrgentMode,
         error,
         marketTickerProps,
         themeToggleProps,
         shellRuntimeProps,
     } = useMainTabViewModel({ isWebView });
+    useProductionReadiness('main-content',isLoading);
     const dailyDigest = useDailyDigestSectionViewModel();
     const { refresh: refreshDailyDigest } = dailyDigest;
 
@@ -151,26 +151,16 @@ const MainPage = () => {
                 </span>
             </div>
 
-            {isTimelineMode ? (
-                <TimelineHeader
-                    title=""
-                    icon=""
-                    actions={headerActions}
-                    loadingPhase={loadingPhase}
-                    marketTickerProps={marketTickerProps}
-                />
-            ) : (
-                <Header
-                    title=""
-                    icon=""
-                    actions={headerActions}
-                    loadingPhase={loadingPhase}
-                    showMarket
-                    marketTickerProps={marketTickerProps}
-                    themeToggleProps={themeToggleProps}
-                    shellRuntimeProps={shellRuntimeProps}
-                />
-            )}
+            <Header
+                title=""
+                icon=""
+                actions={headerActions}
+                loadingPhase={loadingPhase}
+                showMarket
+                marketTickerProps={marketTickerProps}
+                themeToggleProps={themeToggleProps}
+                shellRuntimeProps={shellRuntimeProps}
+            />
 
             <SectionsDataSourceToggle />
 
@@ -270,8 +260,7 @@ const MainPage = () => {
                                 </div>
                             ) : (
                                 <div className="content-wrapper">
-                                    {!isTimelineMode && (
-                                        <>
+                                    <>
                                             <div className="topline">
                                                 <div
                                                     className="topline__label"
@@ -285,8 +274,7 @@ const MainPage = () => {
                                                 </div>
                                             </div>
 
-                                        </>
-                                    )}
+                                    </>
                                     <QuickWeather />
 
                                     <TravelLocalStories newsData={prioritizedNewsData} profile={travelLocationProfile} />

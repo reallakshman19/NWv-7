@@ -1,12 +1,7 @@
-import { applyIncrementalUpdate, DEFAULT_CONFIG, normalizeStory } from '../insight/src/index.ts';
+import { applyIncrementalUpdate, DEFAULT_CONFIG } from '../insight/src/index.ts';
 import {runInsightPipeline} from './insightObservedPipeline.js';
 import { fetchStoriesForSlot as fetchRawStoriesForSlot } from './newsFetcher.js';
-import { getEmbeddings } from './embeddingsAdapter.js';
-import { extractEntities, extractVerbs, extractNumbers, extractKeywords } from './nlpAdapter.js';
-import { loadInsightSnapshot, createSnapshotRawFetcher } from './insightSnapshotFetcher.js';
-import { isValidSnapshotStory } from './insightSnapshotIntake.js';
-import INSIGHT_POLICY from '../../config/insight_policy.json';
-import { getInsightSnapshotSignals } from './insightSnapshotSignalAdapter.js';
+import { loadInsightSnapshot, createSnapshotRawFetcher, isFreshInsightCandidate, isUsableInsightCandidate } from './insightSnapshotFetcher.js';
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities.js';
 import { isLiveMode } from '../utils/fetchMode.js';
 import {
@@ -14,82 +9,7 @@ import {
   loadSectionsAuthorityInsightFallback,
 } from './insightSectionsAuthorityFallback.js';
 
-async function normalizeRawStories(rawStories, slot, cfg = DEFAULT_CONFIG, referenceTime = undefined) {
-  if (!Array.isArray(rawStories) || rawStories.length === 0) return [];
-
-  const observedAt = referenceTime ?? Date.now();
-  const validRawStories = rawStories
-    .map((story) => ({
-      ...story,
-      publishedAt: Number(story?.publishedAt || 0),
-      sourceGroup: story?.sourceGroup || story?.source || 'unknown',
-      summary: story?.summary || story?.description || '',
-      url: story?.url || story?.link || '',
-    }))
-    .filter((story) => story.title && story.url && isValidSnapshotStory(story) && story.publishedAt <= observedAt && observedAt - story.publishedAt <= (INSIGHT_POLICY.staleMaxAgeHours || 48) * 3_600_000);
-
-  if (validRawStories.length === 0) return [];
-
-  const texts = validRawStories.map((story) => `${story.title || ''} ${story.summary || ''}`.trim());
-
-  // Defensive: a failed embedding batch must not blank the whole slot. Fall back to
-  // an empty embedding array; normalizeStory tolerates a missing/short vector.
-  let embeddings = [];
-  try {
-    embeddings = await getEmbeddings(texts);
-  } catch (error) {
-    console.warn('[InsightFetcher] getEmbeddings failed; continuing without embeddings:', error?.message || error);
-    embeddings = [];
-  }
-
-  const enriched = await Promise.all(validRawStories.map(async (raw, index) => {
-    // Defensive: one bad story (NLP throw, malformed fields) must not reject the
-    // whole Promise.all batch — return null and let the filter below drop it.
-    try {
-      const text = texts[index];
-      const collectorSignals = getInsightSnapshotSignals(raw);
-      const [entities, keywords, verbs, numbers] = collectorSignals.hasCollectorSignals
-        ? [
-            collectorSignals.entities,
-            collectorSignals.keywords,
-            collectorSignals.verbs,
-            collectorSignals.numbers,
-          ]
-        : await Promise.all([
-            extractEntities(text),
-            extractKeywords(text),
-            extractVerbs(text),
-            extractNumbers(text),
-          ]);
-
-      return normalizeStory(
-        {
-          ...raw,
-          angleHints: collectorSignals.angleHints,
-          storySignals: {
-            ...(raw.storySignals || {}),
-            topicTokens: collectorSignals.topicTokens,
-            numbers,
-            angleHints: collectorSignals.angleHints,
-          },
-        },
-        slot,
-        cfg,
-        embeddings[index] || [],
-        entities,
-        keywords,
-        verbs,
-        numbers,
-        observedAt,
-      );
-    } catch (error) {
-      console.warn(`[InsightFetcher] Skipping story during normalization (${raw?.id || raw?.url || 'unknown'}):`, error?.message || error);
-      return null;
-    }
-  }));
-
-  return enriched.filter(Boolean);
-}
+import {normalizeRawStories} from './insightNormalizeRows.js';
 
 export async function slotFetcher(slot) {
   const rawStories = await fetchRawStoriesForSlot(slot);
@@ -98,21 +18,25 @@ export async function slotFetcher(slot) {
 
 function createNormalizedSnapshotFetcher(snapshot, cfg = DEFAULT_CONFIG) {
   const rawFetcher = createSnapshotRawFetcher(snapshot);
-  return async (slot) => {
+  const fetcher=async (slot) => {
     const rows = await rawFetcher(slot);
     return normalizeRawStories(rows, slot, cfg, rows[0]?._snapshotObservedAt ?? Date.now());
   };
+  fetcher.snapshotRawFetcher=rawFetcher;
+  return fetcher;
 }
 
 function createNormalizedSectionsAuthorityFetcher(snapshot, cfg = DEFAULT_CONFIG) {
   const rawFetcher = createSectionsAuthorityInsightRawFetcher(snapshot);
-  return async (slot) => {
+  const fetcher=async (slot) => {
     const rows = await rawFetcher(slot);
     return normalizeRawStories(rows, slot, cfg, rows[0]?._snapshotObservedAt ?? Date.now());
   };
+  fetcher.snapshotRawFetcher=rawFetcher;
+  return fetcher;
 }
 
-export { runInsightPipeline, applyIncrementalUpdate, DEFAULT_CONFIG };
+export { runInsightPipeline, applyIncrementalUpdate, DEFAULT_CONFIG, normalizeRawStories };
 
 // Reject a "stale" snapshot older than this — beyond the 36h story-retention window a
 // snapshot has no usable stories, so serving it as a "front page" is misleading.
@@ -191,7 +115,13 @@ export async function createInsightFetcher() {
   const { preferSnapshots, browserWideFeedFetchAllowed } = getRuntimeCapabilities();
   const snapshotOnly = preferSnapshots || browserWideFeedFetchAllowed === false;
   const liveMode = isLiveMode();
-  let fresh = liveMode ? null : await loadInsightSnapshot({ allowStale: false });
+  // One validated artifact per acquisition, reused across fresh/stale/live
+  // branches. Authority preference is unchanged; do not duplicate download,
+  // JSON parse or enrichment when the fresh candidate is ineligible.
+  let candidatePromise=null;
+  const candidate=()=>candidatePromise||(candidatePromise=loadInsightSnapshot({allowStale:true}));
+  const freshCandidate=async()=>{const value=await candidate();return isFreshInsightCandidate(value)?value:null;};
+  let fresh = liveMode ? null : await freshCandidate();
 
   if (!fresh?.stories.length && (!liveMode || snapshotOnly)) {
     const authorityFallback = await loadSectionsAuthorityInsightFallback({ force: liveMode });
@@ -212,7 +142,7 @@ export async function createInsightFetcher() {
 
     if (liveMode) {
       console.warn('[InsightFetcher] Static Live mode could not load a fresh Sections authority snapshot; falling back to Insight snapshot/live acquisition.');
-      fresh = await loadInsightSnapshot({ allowStale: false });
+      fresh = await freshCandidate();
     }
   }
 
@@ -227,9 +157,9 @@ export async function createInsightFetcher() {
   }
 
   if (snapshotOnly) {
-    const stale = await loadInsightSnapshot({ allowStale: true });
+    const stale = await candidate();
     const staleAgeMs = stale ? Date.now() - Number(stale.fetchedAt || 0) : Infinity;
-    if (stale && staleAgeMs <= MAX_STALE_SNAPSHOT_AGE_MS) {
+    if (isUsableInsightCandidate(stale) && staleAgeMs <= MAX_STALE_SNAPSHOT_AGE_MS) {
       console.warn('[InsightFetcher] Using stale snapshot — fresh snapshot unavailable');
       const staleConfig = { ...DEFAULT_CONFIG, ...STALE_PIPELINE_OVERRIDES };
       return {
@@ -262,9 +192,9 @@ export async function createInsightFetcher() {
   // Full-runtime: live slotFetcher, blended with a best-effort snapshot fallback.
   let snapshotFetcher = null;
   try {
-    const snapshot = await loadInsightSnapshot({ allowStale: true });
+    const snapshot = await candidate();
     const snapAgeMs = snapshot ? Date.now() - Number(snapshot.fetchedAt || 0) : Infinity;
-    if (snapshot && snapAgeMs <= MAX_STALE_SNAPSHOT_AGE_MS) {
+    if (isUsableInsightCandidate(snapshot) && snapAgeMs <= MAX_STALE_SNAPSHOT_AGE_MS) {
       snapshotFetcher = createNormalizedSnapshotFetcher(snapshot, DEFAULT_CONFIG);
     }
   } catch (error) {
