@@ -5,7 +5,7 @@ export const initialState = () => ({
   phase:'unknown', firstFailureAt:null, lastAttemptAt:null,lastSuccessAt:null,
   lastProducerAt:null,lastSequence:null,consecutiveFailures:0,consecutiveSuccesses:0,
   usable:null,coverage:'unknown',delivery:'unknown',activeSpans:[],activeSpanStarts:{},recentCompletedSpans:[],incident:null,
-  retired:false,lastResultAt:null,lastResultStartedAt:null,lastSourceObservedAt:null,nextExpectedAt:null,lastOutcome:'unknown',reasonCodes:[],
+  retired:false,lastResultAt:null,lastResultVersion:0,lastResultStartedAt:null,lastSourceObservedAt:null,nextExpectedAt:null,lastOutcome:'unknown',reasonCodes:[],
 });
 const terminal = new Set(['success','empty','partial','failed','unknown']);
 function clockEvidence(s,p,now){
@@ -52,7 +52,7 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   const startedAt=timestamp(receipt.startedAt)??t;
   if(s.lastResultStartedAt!==null&&startedAt<s.lastResultStartedAt)return s;
   if(sourceAt!==null){s.lastSourceObservedAt=sourceAt;s.nextExpectedAt=timestamp(receipt.nextExpectedAt);}
-  s.lastResultStartedAt=startedAt;s.lastResultAt=t;s.lastResultSpan=span;s.lastSequence=receipt.sequence??null;s.lastSessionId=receipt.sessionId??null;s.lastAttemptAt=Math.max(s.lastAttemptAt||0,t);
+  s.lastResultVersion=(s.lastResultVersion||0)+1;s.lastResultStartedAt=startedAt;s.lastResultAt=t;s.lastResultSpan=span;s.lastSequence=receipt.sequence??null;s.lastSessionId=receipt.sessionId??null;s.lastAttemptAt=Math.max(s.lastAttemptAt||0,t);
   s.lastOutcome=receipt.outcome;s.reasonCodes=receipt.reasonCodes||[];
   s.traceId=receipt.traceId;s.runId=receipt.runId;
   if(receipt.marketClockPolicy){s.marketClockPolicy=receipt.marketClockPolicy;s.producerClockLabel=receipt.producerClockLabel;}

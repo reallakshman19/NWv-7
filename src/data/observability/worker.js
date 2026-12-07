@@ -1,14 +1,13 @@
 import {createIdleTaskEngine} from './idleTaskEngine.js';
 import {expandObservation} from './compactObservation.js';
-import {applyReceipt,operationKey} from './projection.js';
+import {applyReceipt,operationKey,projectOperation} from './projection.js';
 import {createProjectionCache} from './projectionCache.js';
 import {createAutoPublication} from './autoPublication.js';
 import {projectionDelay} from './workerScheduler.js';
 import {selectProjectionWork,needsFastProjection} from './projectionWork.js';
 import {createWorkerMeasurements} from './workerMeasurements.js';
 import {createWorkerRoster} from './workerRoster.js';
-import {createIncidentHistory} from './incidentHistory.js';
-import {projectOperation} from './projection.js';
+import {createIncidentHistory,incidentTransition} from './incidentHistory.js';
 import {createSessionHistory} from './sessionHistory.js';
 import {createPublicationCustody} from './publicationCustody.js';
 import {createGitHubHistory,readProducerHistory,filterPublishedEvents,pagePublishedFiles} from './githubHistory.js';
@@ -156,7 +155,18 @@ self.onmessage=({data})=>{
  if(data?.type==='restore-live-faults'){
    // Recovery seeds restore actual unresolved live faults, never duplicate
    // historical receipts or assert lost history is complete.
-   if(Array.isArray(data.events)){for(const event of data.events.slice(0,64))if(roster.accepts(event)&&applyReceipt(states,event)!==false)recoveredLiveFaults++;if(recoveredLiveFaults){publishProjection(true);armFreshness();}}
+   if(Array.isArray(data.events)){
+     const restored=new Set();
+     for(const event of data.events.slice(0,64)){
+       if(!roster.accepts(event))continue;
+       const key=operationKey(event),before=states.get(key)?.state;
+       if(applyReceipt(states,event)===false)continue;
+       const after=states.get(key)?.state;
+       if(after?.incident?.state==='active'&&after.lastResultVersion>(before?.lastResultVersion||0))restored.add(key);
+     }
+     recoveredLiveFaults=restored.size;
+     if(recoveredLiveFaults){publishProjection(true);armFreshness();}
+   }
    return;
  }
  if(data?.type==='idle-grant'){void tasks.offer(data);return;}
@@ -181,11 +191,12 @@ self.onmessage=({data})=>{
    for(const raw of data.events){const event=expandObservation(raw);
      let transition=null;
      if(roster.accepts(event)){
-       const key=operationKey(event),beforeRow=states.get(key),before=beforeRow?.state,prior=before?.incident;
+       const key=operationKey(event),beforeRow=states.get(key),before=beforeRow?.state;
        if(applyReceipt(states,event)===false){projectionOverflow++;changed=true;}
-       const afterRow=states.get(key),state=afterRow?.state,current=state?.incident;
+       const afterRow=states.get(key),state=afterRow?.state;
        if(afterRow!==beforeRow){changed=true;urgent=urgent||needsFastProjection(before,state,raw);}
-       if(current&&state.lastSequence===event.sequence&&state.lastResultAt===event.observedAt&&(current.state==='active'||prior?.state==='active'&&current.state==='recovered')){transition={incidentId:current.id,eventId:event.eventId,operationKey:key,observedAt:event.observedAt,state:current.state,transition:prior?.id!==current.id?'detected':prior?.state!==current.state?'recovered':'observed',...(current.previousIncidentId?{previousIncidentId:current.previousIncidentId,lineageId:current.lineageId}:{})};if(transition.transition==='recovered')incidents.record(projectOperation(afterRow,event.observedAt),'recovered',event.observedAt);}
+       transition=incidentTransition(before,state,event,key);
+       if(transition?.transition==='recovered')incidents.record(projectOperation(afterRow,event.observedAt),'recovered',event.observedAt);
      }
      if(!raw.liveOnly)history.append(event,transition);
    }

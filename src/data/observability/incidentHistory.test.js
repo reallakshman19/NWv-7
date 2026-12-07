@@ -33,3 +33,19 @@ describe('bounded observed incident history',()=>{
   const h=createSessionHistory(),e=receipt(1,'failed');h.append(e);h.acknowledge([e.eventId],'hash');h.append(e);expect(h.status()).toMatchObject({retained:0,uploaded:1});
  });
 });
+
+import {reduceLifecycle} from './lifecycle.js';
+import {incidentTransition} from './incidentHistory.js';
+it('attributes transitions only to admitted terminal receipts, not duplicate or stale producer evidence',()=>{
+ const now=1796602731397;
+ const row=(over={})=>({moduleId:'sections',operation:'dataset-load',scopeId:'default',sessionId:'a',sequence:1,eventId:'a1',spanId:'a1',observedAt:now,sourceObservedAt:now,producerTimestamp:now,outcome:'failed',usable:false,coverage:'none',...over});
+ const first=row(),state=reduceLifecycle(null,first);
+ expect(incidentTransition(null,state,first,'sections|dataset-load|default|-')).toMatchObject({eventId:'a1',transition:'detected'});
+ for(const duplicate of [first,row({sessionId:'b',eventId:'b1'}),row({eventId:'older',outcome:'started'}),row({eventId:'older',startedAt:now-1,sourceObservedAt:now+1,sessionId:'b'})]){
+  const after=reduceLifecycle(state,duplicate);
+  expect(incidentTransition(state,after,duplicate,'key')).toBeNull();
+ }
+ const fresh=row({sessionId:'b',eventId:'b2',sequence:1,observedAt:now+1,sourceObservedAt:now+1,producerTimestamp:now+1,outcome:'success',usable:true,coverage:'full',delivery:'primary'});
+ const recovered=reduceLifecycle(state,fresh);
+ expect(incidentTransition(state,recovered,fresh,'key')).toMatchObject({eventId:'b2',transition:'recovered'});
+});

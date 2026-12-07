@@ -47,7 +47,7 @@ jobs:
           path: candidate
       - uses: actions/checkout@v4
         with:
-          ref: '8a87dd2ee43e8c687722e6df9fd1953eba951ece' # pinned Main reference, not stacked PR base
+          ref: '0277b71da349104c9bb706246e509729b2583775' # synchronized Main, shared frozen fixtures; earlier performance runs used 8a87dd2
           persist-credentials: false
           path: baseline
       - uses: actions/setup-node@v4
