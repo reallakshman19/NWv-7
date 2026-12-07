@@ -5,8 +5,7 @@ import { LOCATIONS } from '../data/geolocation.js';
  * Calculates proximity score based on user's location relevance.
  * Checks against hardcoded LOCATIONS and user settings.
  */
-export function calculateProximityScore(title, description) {
-    const settings = getSettings();
+export function calculateProximityScore(title, description,settings=getSettings()) {
 
     // 1. Check if proximity scoring is enabled
     if (settings.enableProximityScoring === false) {

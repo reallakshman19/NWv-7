@@ -70,8 +70,11 @@ function escapeRegExp(value) {
     return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+const phrasePatterns=new Map();
 function includesPhrase(text, phrase) {
-    return new RegExp(`\\b${escapeRegExp(phrase)}\\b`, 'i').test(text);
+    let pattern=phrasePatterns.get(phrase);
+    if(!pattern){pattern=new RegExp(`\\b${escapeRegExp(phrase)}\\b`,'i');phrasePatterns.set(phrase,pattern);}
+    return pattern.test(text);
 }
 
 function normalizeSymbol(value) {
@@ -158,8 +161,7 @@ export function extractLocalVerbs(text) {
     const verbs = [];
 
     for (const verb of NEWS_VERBS) {
-        const regex = new RegExp(`\\b${escapeRegExp(verb)}\\b`, 'i');
-        if (regex.test(lowerText)) verbs.push(verb);
+        if (includesPhrase(lowerText,verb)) verbs.push(verb);
     }
 
     return unique(verbs.map(verb => verb.toLowerCase()));

@@ -105,6 +105,21 @@ describe('public-impact ranking on the served section paths', () => {
         expect(readSnapshot).toHaveBeenCalledTimes(1);
     });
 
+    it('expands a saturated snapshot selection for a larger ranking request without reloading smaller covered requests',async()=>{
+        const pool=Array.from({length:12},(_,i)=>item('policy-'+i,'India policy decision '+i,'india',i/10+1));
+        readSnapshot.mockImplementation(async(section,limit)=>({stale:false,sourceSection:section,items:pool.slice(0,limit)}));
+        await fetchSectionNews('india',1);
+        expect(readSnapshot).toHaveBeenCalledTimes(1);
+        expect(readSnapshot.mock.calls[0][1]).toBe(3);
+        await fetchSectionNews('india',1);
+        expect(readSnapshot).toHaveBeenCalledTimes(1);
+        await fetchSectionNews('india',4);
+        expect(readSnapshot).toHaveBeenCalledTimes(2);
+        expect(readSnapshot.mock.calls[1][1]).toBe(12);
+        await fetchSectionNews('india',2);
+        expect(readSnapshot).toHaveBeenCalledTimes(2);
+    });
+
     it('keeps missing publication dates missing on actual feed normalization and rejects invalid dates', async () => {
         vi.spyOn(proxyManager, 'fetchViaProxy').mockResolvedValue({
             title: 'BBC',

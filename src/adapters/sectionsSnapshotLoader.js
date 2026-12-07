@@ -286,19 +286,32 @@ function getFreshMemorySnapshot(force, requestedSource = getSectionsDataSource()
   return memorySnapshot.snapshot;
 }
 
+// A subscriber can abandon a shared authority read without cancelling
+// another reader's request or publishing a false provider outage.
+export function awaitSnapshotSubscriber(promise,signal){
+  if(!signal)return promise;
+  if(signal.aborted)return Promise.reject(signal.reason);
+  return new Promise((resolve,reject)=>{
+    const abort=()=>{signal.removeEventListener('abort',abort);reject(signal.reason);};
+    signal.addEventListener('abort',abort,{once:true});
+    promise.then(value=>{signal.removeEventListener('abort',abort);if(!signal.aborted)resolve(value);},error=>{signal.removeEventListener('abort',abort);if(!signal.aborted)reject(error);});
+  });
+}
 export function loadSectionsSnapshot({
   force = false,
   hard = false,
   budgetMs = SECTION_SNAPSHOT_FOREGROUND_BUDGET_MS,
+  signal,
 } = {}) {
+  if(signal?.aborted)return Promise.reject(signal.reason);
   const requestedSource = getSectionsDataSource();
   // Both routine and forced network requests already use no-store; only
   // an explicit hard refresh needs a different in-flight cache identity.
   if (activeSnapshotLoad && activeSnapshotSource === requestedSource
-      && (!hard || activeSnapshotHard)) return activeSnapshotLoad;
+      && (!hard || activeSnapshotHard)) return awaitSnapshotSubscriber(activeSnapshotLoad,signal);
   const cached = getFreshMemorySnapshot(force || hard, requestedSource);
   if (cached) return Promise.resolve(cached);
-  return startSnapshotLoad(budgetMs, requestedSource, hard);
+  return awaitSnapshotSubscriber(startSnapshotLoad(budgetMs, requestedSource, hard),signal);
 }
 
 export function clearSectionsSnapshotLoadCache() {

@@ -13,20 +13,34 @@ const requests = new WeakMap();
 const REUSE_MS = 60_000;
 
 export function loadAppSections(loader, { forceRefresh = false, hardRefresh = false,
-  reader = false, preferenceKey = '' } = {}) {
+  reader = false, preferenceKey = '', onSection } = {}) {
   const state = requests.get(loader);
   const samePreferences = state?.preferenceKey === preferenceKey;
-  if (samePreferences && state.pending && (!hardRefresh || state.hard)) return state.pending;
+  if (samePreferences && state.pending && (!hardRefresh || state.hard)) {
+    if(onSection){state.listeners.add(onSection);for(const summary of state.sections.values())try{onSection(summary);}catch{/* advisory reader */}}
+    return state.pending;
+  }
   if (samePreferences && reader && !forceRefresh && state.envelope?.ok &&
     Date.now() - state.finishedAt < REUSE_MS) return Promise.resolve(state.envelope);
 
-  const next = { preferenceKey, hard: hardRefresh, pending: null };
+  // A new incompatible acquisition owns publication; an older rank worker
+  // must not consume CPU or publish after ownership has changed.
+  if(state?.pending)state.controller?.abort();
+  const controller=new AbortController();
+  const next = { preferenceKey, hard: hardRefresh, pending: null, controller, listeners:new Set(onSection?[onSection]:[]),sections:new Map() };
+  const publish=summary=>{
+    if(controller.signal.aborted||requests.get(loader)!==next)return;
+    next.sections.set(summary.section,summary);
+    for(const listener of next.listeners)try{listener(summary);}catch{/* reader isolation */}
+  };
   const finish=beginOperation({moduleId:'sections',operation:'shared-sections-acquisition',stage:'acquisition'});
   const pending = Promise.resolve().then(() => loader({
     sections: APP_SECTION_IDS,
     maxSections: APP_SECTION_IDS.length,
     frontPageLimit: 25,
     forceRefresh,
+    signal: controller.signal,
+    onSection: publish,
     ...(hardRefresh ? { hardRefresh: true } : {}),
   })).then(envelope => {
     next.envelope = envelope;
@@ -34,7 +48,7 @@ export function loadAppSections(loader, { forceRefresh = false, hardRefresh = fa
     if(requests.get(loader)===next){finish(envelopeReceipt(envelope));linkResult(envelope,finish);}
     else finish({outcome:'superseded',reasonCodes:['APP-10']});
     return envelope;
-  }).catch(error=>{finish(requests.get(loader)===next?{outcome:'failed',usable:false,reasonCodes:['FEED-09']}:{outcome:'superseded',reasonCodes:['APP-10']});throw error;}).finally(() => { next.pending = null; });
+  }).catch(error=>{finish(requests.get(loader)===next?{outcome:'failed',usable:false,reasonCodes:['FEED-09']}:{outcome:'superseded',reasonCodes:['APP-10']});throw error;}).finally(() => { next.pending = null;next.listeners.clear();next.sections.clear(); });
   next.pending = pending;
   requests.set(loader, next);
   return pending;

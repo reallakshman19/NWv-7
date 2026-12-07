@@ -20,19 +20,5 @@ export function publishAuditRows(parent,moduleId,kind,total,rowAt,{stage='rankin
  }catch{return 0;}
 }
 // Engine already produced the decision trace. Never calculate ranking again.
-export function topStoryAuditRow(candidate,trace,index){
- const rank=candidate?._topStoryRank||{},score=rank.scoreBreakdown||{};
- return {ordinal:index+1,disposition:trace?.finalDisposition,reasons:[trace?.terminalReasonCode,...(trace?.contributingReasonCodes||[])],
-   values:{rawScore:rank.score,normalizedScore:rank.normalizedScore,penalty:rank.penalties,threshold:rank.admissionThreshold,
-     authoritativeRank:rank.authoritativeRank,selectedRank:trace?.selectedRank,displayedRank:trace?.displayedRank,sourceCount:rank.sourceCount},
-   contributions:score.contributions,weights:score.weights};
-}
-export function insightParentAuditRow(parent,index,selectedRank){
- const debug=parent?.debug||{},base=debug.rankingFormulaDiagnostics||{},post=debug.postTreeQualityDiagnostics||{};
- const contributions=Object.fromEntries((base.contributionBreakdown||[]).map(x=>[x.key,x.weightedContribution]));
- for(const k of ['angleBonus','strongAngleBonus','childDepthBonus','sourceDiversityBonus','snapshotBonus','recoveryBonus','singleAnglePenalty','weakTreePenalty','thinChildPenalty'])if(Number.isFinite(post[k]))contributions[k]=k.endsWith('Penalty')?-post[k]:post[k];
- return {ordinal:index+1,disposition:selectedRank?'SELECTED':'NOT_SELECTED',reasons:parent.weakTree?['weak_tree']:[],
-   values:{baseScore:parent.finalParentScore,postTreeScore:post.postTreeQualityScore,authoritativeRank:index+1,selectedRank,
-     childCount:parent.childStoryIds?.length,angleCount:post.visibleAngleCount,sourceCount:post.childSourceGroupCount,weakTree:parent.weakTree?1:0},
-   contributions,weights:base.weights};
-}
+export {topStoryAuditRow} from './topStoriesAuditProjection.js';
+export {insightParentAuditRow} from './insightSelectionAudit.js';

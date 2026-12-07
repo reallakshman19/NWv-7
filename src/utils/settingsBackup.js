@@ -18,6 +18,7 @@ const homeZone = oneOf('Chennai', 'Trichy', 'Muscat', 'chennai', 'trichy', 'musc
 // Keys, URLs, account/browser state, feeds and positions never enter the preview.
 const rules = [
   ['uiMode', oneOf('timeline', 'classic', 'newspaper')],
+  ['homeExecution', oneOf('adaptive','parallel','on-demand')],
   ['theme', oneOf('dark', 'light')],
   ['fontSize', between(14, 34)],
   ['customSortTopStories', bool],
@@ -53,7 +54,29 @@ const rules = [
   ['buzzRankingWeights.trending.threshold', between(5, 20, true)],
   ...group('topicSuggestions', Object.keys(DEFAULT_SETTINGS.topicSuggestions)),
   ...group('market', MARKET_VISIBILITY_CONTROLS.map(control => control.key)),
+  ...['timeline','newspaper'].flatMap(mode=>[
+    [mode+'.sections',textList],
+    [mode+'.excludedPublishers',textList],
+    [mode+'.refreshMinutes',between(1,180)],
+    [mode+'.providerMode',oneOf('auto','published','live')]
+  ]),
+  ['newspaper.editionSchedule',oneOf('manual','daily','twice-daily')],
+  ['timeline.hours', between(1, 168)],
+  ['timeline.limit', between(1, 500)],
+  ['timeline.grouping', oneOf('day','hour','none')],
+  ['timeline.groupEvents', bool],
+  ['timeline.showImages', bool],
+  ['timeline.showSummaries', bool],
+  ['timeline.eventHours', between(1,168)],
+  ['timeline.historyDepth', between(1,50)],
+  ['timeline.similarity', between(.7,1,true)],
+  ['newspaper.hours', between(1,168)],
+  ['newspaper.retentionDays', between(1,30)],
+  ['newspaper.diversity', between(0,1,true)],
+  ['newspaper.rankingWeight', between(0,1,true)],
+  ['newspaper.similarity', between(.7,1,true)],
   ['newspaper.enableImages', bool],
+  ['newspaper.editorialRanking', oneOf('publisher','classic','chronological')],
   ...group('newspaper', ['headlinesCount', 'leadsCount', 'briefsCount'], between(1, 100)),
   ...group('upAhead.categories', Object.keys(DEFAULT_SETTINGS.upAhead.categories)),
   ...group('upAhead.keywords', Object.keys(DEFAULT_SETTINGS.upAhead.keywords), textList)

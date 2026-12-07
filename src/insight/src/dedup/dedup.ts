@@ -352,6 +352,15 @@ export function removeHardDuplicates(
   hiddenIds: Set<string>,
   diagnostics: DuplicateDiagnosticsAccumulator = createDuplicateDiagnostics()
 ): InsightStory[] {
+  const steps=removeHardDuplicateSteps(stories,cfg,hiddenIds,diagnostics);let step;
+  do{step=steps.next();}while(!step.done);return step.value;
+}
+export function* removeHardDuplicateSteps(
+  stories: InsightStory[],
+  cfg: InsightConfig,
+  hiddenIds: Set<string>,
+  diagnostics: DuplicateDiagnosticsAccumulator = createDuplicateDiagnostics()
+): Generator<void,InsightStory[],void> {
   const kept: InsightStory[] = [];
   const seenUrls = new Map<string, InsightStory>();
   const seenHashes = new Map<string, InsightStory>();
@@ -417,6 +426,7 @@ export function removeHardDuplicates(
     return winner;
   });
   for (const story of exactWinners) {
+    yield;
     story.angle = classifyAngle(story);
     if (story.canonicalUrl && seenUrls.has(story.canonicalUrl)) {
       const previous = seenUrls.get(story.canonicalUrl)!;
@@ -467,9 +477,11 @@ export function removeHardDuplicates(
     // length guard so short/generic headlines can't collide. Precision is protected
     // by the 0.96 bar; this only adds recall, never lowers a threshold.
     const canonTitle = canonicalizeTitle(story.title);
-    const syndicationMatch = canonTitle.length >= 20
-      ? kept.find(k => titleSimilarity(canonicalizeTitle(k.title), canonTitle) >= cfg.HARD_DUP_TITLE_SIM && !hasConflictingEventIdentity(k, story))
-      : undefined;
+    let syndicationMatch:InsightStory|undefined;
+    if(canonTitle.length>=20)for(const [index,k] of kept.entries()){
+      if(index%32===0)yield;
+      if(titleSimilarity(canonicalizeTitle(k.title),canonTitle)>=cfg.HARD_DUP_TITLE_SIM&&!hasConflictingEventIdentity(k,story)){syndicationMatch=k;break;}
+    }
     if (syndicationMatch) {
       const score = titleSimilarity(canonicalizeTitle(syndicationMatch.title), canonTitle);
       const winner = pickWinner(syndicationMatch, story);
@@ -490,10 +502,11 @@ export function removeHardDuplicates(
       continue;
     }
 
-    const sameGroupMatch = kept.find(
-      k => canonicalPublisherFamily(k) === canonicalPublisherFamily(story) &&
-           titleSimilarity(k.title, story.title) >= cfg.HARD_DUP_TITLE_SIM && !hasConflictingEventIdentity(k, story)
-    );
+    let sameGroupMatch:InsightStory|undefined;
+    for(const [index,k] of kept.entries()){
+      if(index%32===0)yield;
+      if(canonicalPublisherFamily(k)===canonicalPublisherFamily(story)&&titleSimilarity(k.title,story.title)>=cfg.HARD_DUP_TITLE_SIM&&!hasConflictingEventIdentity(k,story)){sameGroupMatch=k;break;}
+    }
     if (sameGroupMatch) {
       const score = titleSimilarity(sameGroupMatch.title, story.title);
       const winner = pickWinner(sameGroupMatch, story);
@@ -514,10 +527,11 @@ export function removeHardDuplicates(
       continue;
     }
 
-    const embedMatch = kept.find(
-      k => canonicalPublisherFamily(k) === canonicalPublisherFamily(story) &&
-        cosineSimilarity(k.embedding, story.embedding) >= cfg.HARD_DUP_EMBED_SIM && !hasConflictingEventIdentity(k, story)
-    );
+    let embedMatch:InsightStory|undefined;
+    for(const [index,k] of kept.entries()){
+      if(index%32===0)yield;
+      if(canonicalPublisherFamily(k)===canonicalPublisherFamily(story)&&cosineSimilarity(k.embedding,story.embedding)>=cfg.HARD_DUP_EMBED_SIM&&!hasConflictingEventIdentity(k,story)){embedMatch=k;break;}
+    }
     if (embedMatch) {
       const score = cosineSimilarity(embedMatch.embedding, story.embedding);
 

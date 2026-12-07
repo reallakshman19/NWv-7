@@ -9,7 +9,6 @@ import {
   runInsightPipeline,
   DEFAULT_CONFIG,
 } from '../../adapters/insightFetcher.js';
-import { repairInsightResult } from '../../insight/src/diagnostics/insightResultRepair.ts';
 import { recoverInsightRuntimeQuality } from '../../insight/src/diagnostics/insightRuntimeQualityGate.ts';
 
 // Expensive dataset. Do not call from mainDataset unless includeInsight=true.
@@ -101,11 +100,11 @@ export async function load() {
 
     const rawInsight = await runInsightPipeline(fetcherInfo.fetcher, cfg);
     const runtimeQuality = recoverInsightRuntimeQuality(
-      repairInsightResult(rawInsight),
+      rawInsight,
       fetcherInfo.source,
       cfg
     );
-    const insight = runtimeQuality.result;
+    const insight={...runtimeQuality.result,sourceSnapshotTs:fetcherInfo.snapshotTs};
     const quality = summarizeInsight(insight);
     const staleLabel = getStaleLabel(fetcherInfo.source, fetcherInfo.snapshotTs);
 
@@ -141,6 +140,7 @@ export async function load() {
         },
       },
       source: getSource(fetcherInfo.source),
+      generatedAt: fetcherInfo.snapshotTs || null,
       freshness: fetcherInfo.source === 'stale-snapshot'
         ? ENVELOPE_FRESHNESS.STALE
         : ok

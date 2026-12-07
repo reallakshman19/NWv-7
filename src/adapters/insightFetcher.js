@@ -1,12 +1,7 @@
-import { applyIncrementalUpdate, DEFAULT_CONFIG, normalizeStory } from '../insight/src/index.ts';
+import { applyIncrementalUpdate, DEFAULT_CONFIG } from '../insight/src/index.ts';
 import {runInsightPipeline} from './insightObservedPipeline.js';
 import { fetchStoriesForSlot as fetchRawStoriesForSlot } from './newsFetcher.js';
-import { getEmbeddings } from './embeddingsAdapter.js';
-import { extractEntities, extractVerbs, extractNumbers, extractKeywords } from './nlpAdapter.js';
 import { loadInsightSnapshot, createSnapshotRawFetcher } from './insightSnapshotFetcher.js';
-import { isValidSnapshotStory } from './insightSnapshotIntake.js';
-import INSIGHT_POLICY from '../../config/insight_policy.json';
-import { getInsightSnapshotSignals } from './insightSnapshotSignalAdapter.js';
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities.js';
 import { isLiveMode } from '../utils/fetchMode.js';
 import {
@@ -14,82 +9,7 @@ import {
   loadSectionsAuthorityInsightFallback,
 } from './insightSectionsAuthorityFallback.js';
 
-async function normalizeRawStories(rawStories, slot, cfg = DEFAULT_CONFIG, referenceTime = undefined) {
-  if (!Array.isArray(rawStories) || rawStories.length === 0) return [];
-
-  const observedAt = referenceTime ?? Date.now();
-  const validRawStories = rawStories
-    .map((story) => ({
-      ...story,
-      publishedAt: Number(story?.publishedAt || 0),
-      sourceGroup: story?.sourceGroup || story?.source || 'unknown',
-      summary: story?.summary || story?.description || '',
-      url: story?.url || story?.link || '',
-    }))
-    .filter((story) => story.title && story.url && isValidSnapshotStory(story) && story.publishedAt <= observedAt && observedAt - story.publishedAt <= (INSIGHT_POLICY.staleMaxAgeHours || 48) * 3_600_000);
-
-  if (validRawStories.length === 0) return [];
-
-  const texts = validRawStories.map((story) => `${story.title || ''} ${story.summary || ''}`.trim());
-
-  // Defensive: a failed embedding batch must not blank the whole slot. Fall back to
-  // an empty embedding array; normalizeStory tolerates a missing/short vector.
-  let embeddings = [];
-  try {
-    embeddings = await getEmbeddings(texts);
-  } catch (error) {
-    console.warn('[InsightFetcher] getEmbeddings failed; continuing without embeddings:', error?.message || error);
-    embeddings = [];
-  }
-
-  const enriched = await Promise.all(validRawStories.map(async (raw, index) => {
-    // Defensive: one bad story (NLP throw, malformed fields) must not reject the
-    // whole Promise.all batch — return null and let the filter below drop it.
-    try {
-      const text = texts[index];
-      const collectorSignals = getInsightSnapshotSignals(raw);
-      const [entities, keywords, verbs, numbers] = collectorSignals.hasCollectorSignals
-        ? [
-            collectorSignals.entities,
-            collectorSignals.keywords,
-            collectorSignals.verbs,
-            collectorSignals.numbers,
-          ]
-        : await Promise.all([
-            extractEntities(text),
-            extractKeywords(text),
-            extractVerbs(text),
-            extractNumbers(text),
-          ]);
-
-      return normalizeStory(
-        {
-          ...raw,
-          angleHints: collectorSignals.angleHints,
-          storySignals: {
-            ...(raw.storySignals || {}),
-            topicTokens: collectorSignals.topicTokens,
-            numbers,
-            angleHints: collectorSignals.angleHints,
-          },
-        },
-        slot,
-        cfg,
-        embeddings[index] || [],
-        entities,
-        keywords,
-        verbs,
-        numbers,
-        observedAt,
-      );
-    } catch (error) {
-      console.warn(`[InsightFetcher] Skipping story during normalization (${raw?.id || raw?.url || 'unknown'}):`, error?.message || error);
-      return null;
-    }
-  }));
-
-  return enriched.filter(Boolean);
-}
+import {normalizeRawStories} from './insightNormalizeRows.js';
 
 export async function slotFetcher(slot) {
   const rawStories = await fetchRawStoriesForSlot(slot);
@@ -98,18 +18,22 @@ export async function slotFetcher(slot) {
 
 function createNormalizedSnapshotFetcher(snapshot, cfg = DEFAULT_CONFIG) {
   const rawFetcher = createSnapshotRawFetcher(snapshot);
-  return async (slot) => {
+  const fetcher=async (slot) => {
     const rows = await rawFetcher(slot);
     return normalizeRawStories(rows, slot, cfg, rows[0]?._snapshotObservedAt ?? Date.now());
   };
+  fetcher.snapshotRawFetcher=rawFetcher;
+  return fetcher;
 }
 
 function createNormalizedSectionsAuthorityFetcher(snapshot, cfg = DEFAULT_CONFIG) {
   const rawFetcher = createSectionsAuthorityInsightRawFetcher(snapshot);
-  return async (slot) => {
+  const fetcher=async (slot) => {
     const rows = await rawFetcher(slot);
     return normalizeRawStories(rows, slot, cfg, rows[0]?._snapshotObservedAt ?? Date.now());
   };
+  fetcher.snapshotRawFetcher=rawFetcher;
+  return fetcher;
 }
 
 export { runInsightPipeline, applyIncrementalUpdate, DEFAULT_CONFIG };

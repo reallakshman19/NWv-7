@@ -73,7 +73,7 @@ function getNavSections(sections = {}) {
 }
 
 
-function getProjectedMainData({ envelope, newsData, weatherData, breakingNews, now = Date.now() }) {
+function getProjectedMainData({ envelope, newsData, weatherData, breakingNews, now = Date.now(), preferContextNews=false }) {
   const data = asRecord(envelope?.data);
 
   const datasetNewsData = asRecord(data.newsData);
@@ -81,7 +81,7 @@ function getProjectedMainData({ envelope, newsData, weatherData, breakingNews, n
   const datasetSections = asRecord(data.sections);
   const rawNewsData = asRecord(data.raw?.newsData);
 
-  const projectedNewsData = Object.keys(datasetNewsData).length > 0
+  const projectedNewsData = preferContextNews ? asRecord(newsData) : Object.keys(datasetNewsData).length > 0
     ? datasetNewsData
     : datasetFrontPage.length > 0
       ? {
@@ -380,7 +380,7 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
   const sections = useMemo(() => (
     rawSections || {}
   ), [rawSections]);
-  const uiMode = safeSettings.uiMode || DEFAULT_UI_MODE;
+  const uiMode = DEFAULT_UI_MODE; // Classic-only view model
 
   const [mainBreakingClock, setMainBreakingClock] = useState(Date.now);
   const displayClock = Math.max(mainBreakingClock, breakingObservedAt || 0);
@@ -390,7 +390,8 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
     weatherData,
     breakingNews,
     now: displayClock,
-  }), [datasetEnvelope, newsData, weatherData, breakingNews, displayClock]);
+    preferContextNews:newsLoading&&Object.keys(newsData||{}).length>0,
+  }), [datasetEnvelope, newsData, weatherData, breakingNews, displayClock,newsLoading]);
 
   const projectedNewsData = projected.newsData;
   const projectedWeatherData = projected.weatherData;
@@ -684,13 +685,13 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
   // Route-local projection bypasses shared useDataset cache; publish a bounded
   // read-only receipt for Data Health after settled loading.
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading||newsLoading) return;
     publishPageProvenance('main', boundaryEnvelope, {
       transport: 'news-context-projection',
       provider: boundaryEnvelope?.source || 'unknown',
       sourceEnvelope:datasetEnvelope,
     });
-  }, [isLoading, boundaryEnvelope,datasetEnvelope]);
+  }, [isLoading,newsLoading,boundaryEnvelope,datasetEnvelope]);
 
   return {
     envelope: boundaryEnvelope,

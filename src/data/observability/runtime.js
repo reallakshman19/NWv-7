@@ -15,8 +15,10 @@ let captureRevision=0;
 const FULL_TRACE_MS=30*60000;
 const activity=createActivityCoordinator();
 let detachActivity=null,unsubscribeActivity=null,unsubscribeRoster=null;
-export function beginProductionActivity(id,stage){try{return activity.begin(id,stage);}catch{return()=>{};}}
-export const getWorkloadStatus=()=>activity.snapshot();
+// Workload sensing is a production service, not an effect of journal capture.
+function ensureActivity(){if(detachActivity||typeof window==='undefined')return;try{detachActivity=attachBrowserActivity(activity);}catch{/* unsupported observer */}}
+export function beginProductionActivity(id,stage){try{ensureActivity();return activity.begin(id,stage);}catch{return()=>{};}}
+export const getWorkloadStatus=()=>{ensureActivity();return activity.snapshot();};
 export function setCaptureMode(value,moduleId=null){
   const next=['off','summary','detailed','full'].includes(value)?value:'summary';
   if(moduleId&&!MODULE_IDS.includes(moduleId))return;
@@ -69,7 +71,7 @@ function getDispatch(){
   const roster=scopeRoster.getSnapshot();
   if(Object.keys(roster).length)dispatch.setRoster(roster);
   unsubscribeRoster=scopeRoster.subscribe(()=>dispatch?.setRoster(scopeRoster.getSnapshot()));
-  try{detachActivity=attachBrowserActivity(activity);}catch{/* unsupported browser observer */}
+  ensureActivity();
   unsubscribeActivity=activity.subscribe(s=>dispatch?.setWorkload(s));
   return dispatch;
 }

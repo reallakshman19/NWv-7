@@ -6,7 +6,8 @@ import {
 import { applyDatasetSlo } from '../slo/applyDatasetSlo.js';
 import { fetchSectionNews, filterEligibleSectionItems } from '../../services/rssAggregator.js';
 import { getSettings } from '../../utils/storage.js';
-import { deduplicateAndCluster } from '../../utils/similarity.js';
+import { getDuplicateHints } from '../../services/topStories/sectionsRanking.js';
+import { rankSectionPool } from '../../services/topStories/sectionsRankingWorker.js';
 import { expandNewsEvidenceRows } from '../../services/newsClusterEvidence.js';
 import {
   consumeSectionsSnapshotBudgetExit,
@@ -114,13 +115,14 @@ function selectRankingLanes(summaries, diagnostics) {
   return { epoch, lanes: summaries.filter(summary => !isSnapshotLane(summary) || knownLanes.has(summary)) };
 }
 
-async function getSnapshotRankingPool(epoch, diagnostics, settings) {
+async function getSnapshotRankingPool(epoch, diagnostics, settings,signal) {
   // Widget limits must not decide which headlines the Top Stories ranker sees.
   // Reuse the snapshot already fetched by the sections, retaining its epoch and
   // freshness rules, rather than acquiring another set of browser RSS feeds.
   if (!epoch) return { items: [], topFeedItems: [] };
   try {
-    const snapshot = await loadSectionsSnapshot();
+    const snapshot = await (signal?loadSectionsSnapshot({signal}):loadSectionsSnapshot());
+    signal?.throwIfAborted();
     const runtime = getSectionsSnapshotRuntimeSummary(snapshot);
     if (runtime.stale || snapshotEpoch(runtime) !== epoch) {
       return { items: [], topFeedItems: [] };
@@ -137,6 +139,7 @@ async function getSnapshotRankingPool(epoch, diagnostics, settings) {
       topFeedItems: selected.find(section => section.section === 'topStories')?.items || [],
     };
   } catch (error) {
+    signal?.throwIfAborted();
     diagnostics.push({
       event: 'sectionsDataset.top_stories_pool_unavailable',
       severity: 'warn',
@@ -153,18 +156,6 @@ function countSources(items = []) {
     counts[source] = (counts[source] || 0) + 1;
   });
   return counts;
-}
-
-function getDuplicateHints(items = []) {
-  const seen = new Map();
-  const duplicates = [];
-  items.forEach(item => {
-    const key = item?.canonicalId || item?.id || item?.url || item?.title;
-    if (!key) return;
-    if (seen.has(key)) duplicates.push({ key, title: item?.title || '' });
-    seen.set(key, true);
-  });
-  return duplicates.slice(0, 20);
 }
 
 function inferServedFrom(result) {
@@ -352,19 +343,29 @@ function getValidationWarnings(summaries) {
 }
 
 export async function load(options = {}) {
+  options.signal?.throwIfAborted();
   const diagnostics = [];
   const settings = safeGetSettings();
   const sections = getRequestedSections(settings, options, diagnostics);
+  const regional=new Set(['india','chennai','tn','trichy']);
+  const delivered=new Map();
+  const publish=summary=>{
+    if(options.signal?.aborted||!options.onSection||regional.has(summary.section))return;
+    try{options.onSection({...summary,items:summary.items.slice(0,getSectionLimit(settings,summary.section))});}catch{/* progressive consumer cannot break acquisition */}
+  };
   const settled = await Promise.allSettled(sections.map(async section => {
     const startedAt = Date.now();
     const result = await fetchSectionNews(section, SECTION_RANKING_LIMIT, settings.newsSources, {
       force: Boolean(options.forceRefresh),
+      ...(options.signal?{signal:options.signal}:{}),
       ...(options.hardRefresh ? { hard: true } : {}),
     });
     const durationMs = Date.now() - startedAt;
     const withBudgetDiagnostics = attachBudgetExitDiagnostics(section, result);
-    return summarizeSection(section, ensureSectionDiagnostics(section, withBudgetDiagnostics, durationMs));
+    const summary=summarizeSection(section, ensureSectionDiagnostics(section, withBudgetDiagnostics, durationMs));
+    delivered.set(section,summary);publish(summary);return summary;
   }));
+  options.signal?.throwIfAborted();
   const fetchedSummaries = settled.map((entry, index) => {
     if (entry.status === 'fulfilled') return entry.value;
     return summarizeFailure(sections[index], entry.reason);
@@ -386,12 +387,17 @@ export async function load(options = {}) {
       duplicateHints: getDuplicateHints(items),
     };
   });
+  // Regional lanes must retain the original cross-lane overlap policy.
+  if(!options.signal?.aborted&&options.onSection)for(const summary of summaries)if(regional.has(summary.section)||!delivered.has(summary.section)){try{options.onSection(summary);}catch{/* advisory consumer */}}
   const failed = summaries.filter(summary => !summary.ok);
   const sectionItems = Object.fromEntries(summaries.map(summary => [summary.section, summary.items]));
+  let frontPage=[],duplicateHints=[],rankingError=null;
+  try{
   const { epoch, lanes } = selectRankingLanes(fetchedSummaries, diagnostics);
   const allItems = lanes.flatMap(summary =>
     filterEligibleSectionItems(summary.items, summary.section, settings, settings.newsSources));
-  const rankingPool = await getSnapshotRankingPool(epoch, diagnostics, settings);
+  const rankingPool = await getSnapshotRankingPool(epoch, diagnostics, settings,options.signal);
+  options.signal?.throwIfAborted();
   const topFeedRows = filterEligibleSectionItems(getTopFeedSnapshotRows({
     topFeedItems: [...rankingPool.topFeedItems, ...(options.topFeedItems || options.topFeedSnapshot || [])],
   }), 'topStories', settings, settings.newsSources);
@@ -401,22 +407,17 @@ export async function load(options = {}) {
     const ageBand = getAgeBand({ ageHours: getAgeHours(item, nowMs), timestampConfidence: getTimestampConfidence(item, nowMs) }, policy);
     return ageBand !== 'expired' && ageBand !== 'rejected';
   });
-  // An expired, previously scored widget must not become the representative
-  // of a fresh update and make the whole event fail Top Stories admission.
-  const dedupeOptions = settings.storyDeduplication ?? {};
-  const dedupedItems = deduplicateAndCluster(timeEligibleItems, {
-    ...(typeof dedupeOptions === 'number' ? { similarityThreshold: dedupeOptions } : dedupeOptions),
-    freshnessFirst: true,
-  });
   const eligibleRows = new Set(timeEligibleItems);
   const topFeedEvidence = topFeedRows.filter(item => eligibleRows.has(item));
-  // The dedicated feed contributes evidence to the representative, never an extra candidate.
-  const frontPage = rankTopStories({
-    sectionItems: { __all: dedupedItems },
-    topFeedEvidence,
-    settings,
-    nowMs,
-  }, { limit: options.frontPageLimit || 25 });
+  // The dedicated feed contributes evidence, never a second candidate.
+    ({frontPage,duplicateHints}=await rankSectionPool({timeEligibleItems,topFeedEvidence,settings,nowMs},{limit:options.frontPageLimit||25},rankTopStories,{signal:options.signal}));
+  }catch(error){
+    // A genuine ranking failure cannot erase successfully acquired sections.
+    options.signal?.throwIfAborted();
+    rankingError='Top Stories ranking unavailable; section reports retained.';
+    console.warn('[sectionsDataset] Top Stories ranking failed',error?.message||error);
+  }
+  options.signal?.throwIfAborted();
   const authority = getAuthoritySummary(summaries);
   const source = getEnvelopeSource(summaries);
   const envelope = makeEnvelope({
@@ -434,12 +435,13 @@ export async function load(options = {}) {
       authority,
       loadedSections: sections,
       failedSections: failed.map(summary => ({ section: summary.section, error: summary.error })),
-      duplicateHints: getDuplicateHints(dedupedItems),
+      ...(rankingError?{rankingError}:{}),
+      duplicateHints,
     },
     diagnostics,
     validation: {
-      passed: failed.length === 0,
-      warnings: getValidationWarnings(summaries),
+      passed: failed.length === 0 && !rankingError,
+      warnings: [...getValidationWarnings(summaries),...(rankingError?[rankingError]:[])],
       errors: failed.map(summary => summary.error),
     },
   });

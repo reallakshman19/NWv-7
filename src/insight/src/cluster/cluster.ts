@@ -88,11 +88,16 @@ export function computeParentRepresentativeScore(story: InsightStory): number {
  * Stories are sorted by sourceAuthority desc before clustering so the
  * most authoritative story seeds each cluster.
  */
-export function clusterIntoParentEvents(
+export function clusterIntoParentEvents(stories: InsightStory[],cfg: InsightConfig): Cluster[] {
+  const steps=clusterIntoParentEventSteps(stories,cfg);let step;
+  do{step=steps.next();}while(!step.done);return step.value;
+}
+export function* clusterIntoParentEventSteps(
   stories: InsightStory[],
   cfg: InsightConfig
-): Cluster[] {
+): Generator<void,Cluster[],void> {
   const clusters: Cluster[] = [];
+  let comparisons=0;
 
   // Process highest-authority stories first — they become cluster seeds
   const sorted = [...stories].sort((a, b) => {
@@ -106,10 +111,12 @@ export function clusterIntoParentEvents(
   });
 
   for (const story of sorted) {
+    yield;
     let bestCluster: Cluster | null = null;
     let bestScore = -1;
 
     for (const cluster of clusters) {
+      if(++comparisons%16===0)yield;
       // A centroid alone cannot protect against bridge-merging two distinct
       // identified occurrences. A negative conflict with ANY member vetoes it.
       // FIX M-1: compare against centroid story, not just the seeding representative

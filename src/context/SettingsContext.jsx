@@ -18,6 +18,11 @@ function canUseRemoteSettingsSync() {
 function globalDatasetSettings(settings) {
     const dataSettings = { ...settings, weather: { ...settings.weather } };
     delete dataSettings.lastUpdated;
+    // Home presentation preferences never invalidate the application-wide dataset.
+    delete dataSettings.uiMode;
+    delete dataSettings.homeExecution;
+    delete dataSettings.timeline;
+    delete dataSettings.newspaper;
     delete dataSettings.weather.activeCity;
     delete dataSettings.followedTopics;
     delete dataSettings.readingHistory;

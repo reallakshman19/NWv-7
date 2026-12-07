@@ -1,6 +1,7 @@
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities.js';
 import {observeLocalOperation} from '../data/observability/localOperations.js';
 import { hasLegacyNewsIdAmbiguity, newsUrl } from '../services/newsStoryIdentity.js';
+import { normalizeHomeMode, normalizeHomeExecution, DEFAULT_TIMELINE_SETTINGS, normalizeTimelineSettings, normalizeNewspaperHomeSettings } from '../features/home/homeSettings.js';
 import { DEFAULT_NEWS_SETTINGS, DEFAULT_NEWSPAPER_SETTINGS, resolveNewsAgeLimit } from '../config/settings_news.js';
 import { DEFAULT_WEATHER_SETTINGS } from '../config/settings_weather.js';
 import { DEFAULT_MARKET_SETTINGS, normalizeMarketSettings } from '../config/settings_market.js';
@@ -53,6 +54,7 @@ function migrateSettings(stored) {
 export const DEFAULT_SETTINGS = {
     schemaVersion: SETTINGS_SCHEMA_VERSION,
     uiMode: 'classic',
+    homeExecution: 'adaptive',
     customSortTopStories: true,
     theme: 'dark',
     fontSize: 26,
@@ -145,6 +147,7 @@ export const DEFAULT_SETTINGS = {
     highImpactKeywords: ['Budget', 'Election', 'Summit', 'Treaty', 'War', 'Crash', 'Landfall', 'Verdict', 'Resigns', 'Assassination'],
     upAhead: DEFAULT_UPAHEAD_SETTINGS,
     sectionOverrides: {},
+    timeline: DEFAULT_TIMELINE_SETTINGS,
     newspaper: DEFAULT_NEWSPAPER_SETTINGS,
     enableNewScoring: DEFAULT_NEWS_SETTINGS.enableNewScoring,
     enableProximityScoring: DEFAULT_NEWS_SETTINGS.enableProximityScoring,
@@ -173,6 +176,10 @@ function normalizeSettings(stored) {
     if (!isSettingRecord(stored)) return defaults;
     const merged = deepMerge(defaults, migrateSettings(stored));
     merged.market = normalizeMarketSettings(merged.market);
+    merged.uiMode = normalizeHomeMode(merged.uiMode);
+    merged.homeExecution = normalizeHomeExecution(merged.homeExecution);
+    merged.timeline = normalizeTimelineSettings(merged.timeline);
+    merged.newspaper = { ...merged.newspaper, ...normalizeNewspaperHomeSettings(merged.newspaper) };
     merged.hideOlderThanHours = resolveNewsAgeLimit({ hideOlderThanHours: merged.hideOlderThanHours });
     return merged;
 }
@@ -426,11 +433,11 @@ function viewKey(article) {
     return url ? 'news-url:' + url : article?.id;
 }
 
-function provenLegacyViewKey(article, views) {
+function provenLegacyViewKey(article, views,history) {
     const url = newsUrl(article);
     const legacyId = article?.legacyId;
     if (!url || !legacyId || !Object.hasOwn(views, legacyId) || hasLegacyNewsIdAmbiguity(url)) return null;
-    const matches = getSettings().readingHistory.filter(entry => entry?.id === legacyId);
+    const matches = (history??getSettings().readingHistory).filter(entry => entry?.id === legacyId);
     return matches.length && matches.every(entry => newsUrl(entry) === url) ? legacyId : null;
 }
 
@@ -452,15 +459,21 @@ export function incrementViewCount(articles) {
     }
 }
 
+export function createViewCountReader(){
+    try{
+        const stored=localStorage.getItem(STORAGE_KEYS.ARTICLE_VIEWS);
+        const views=stored?JSON.parse(stored):{};
+        const history=getSettings().readingHistory;
+        return article=>{try{const legacy=provenLegacyViewKey(article,views,history);return (views[viewKey(article)]||0)+(legacy?views[legacy]:0);}catch{return 0;}};
+    }catch{return()=>0;}
+}
 export function getViewCount(article) {
     try {
-        const stored = localStorage.getItem(STORAGE_KEYS.ARTICLE_VIEWS);
-        const views = stored ? JSON.parse(stored) : {};
-        const legacy = provenLegacyViewKey(article, views);
-        return (views[viewKey(article)] || 0) + (legacy ? views[legacy] : 0);
-    } catch {
-        return 0;
-    }
+        const stored=localStorage.getItem(STORAGE_KEYS.ARTICLE_VIEWS);
+        const views=stored?JSON.parse(stored):{};
+        const legacy=provenLegacyViewKey(article,views);
+        return (views[viewKey(article)]||0)+(legacy?views[legacy]:0);
+    }catch{return 0;}
 }
 
 function isSameReadArticle(entry, article) {
