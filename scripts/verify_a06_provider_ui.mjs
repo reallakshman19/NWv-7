@@ -119,7 +119,17 @@ async function check(browser, width, height, mode) {
   const health=page.getByTestId('unified-health-control');
   if(await health.count()!==1)throw Error('Expected exactly one shared health control');
   await health.click();
-  await page.getByRole('dialog',{name:'Developer health'}).waitFor({state:'visible'});
+  const healthDialog=page.getByRole('dialog',{name:'Developer health'});
+  await healthDialog.waitFor({state:'visible'});
+  if(await healthDialog.getAttribute('aria-modal')!=='false')throw Error('Health panel must not block production');
+  await healthDialog.getByRole('button',{name:'Operations console'}).click();
+  await healthDialog.getByRole('navigation',{name:'Operations console'}).waitFor({state:'visible'});
+  await healthDialog.getByRole('button',{name:'Storage',exact:true}).click();
+  await healthDialog.getByRole('heading',{name:'Private GitHub history'}).waitFor({state:'visible'});
+  await page.screenshot({path: `artifacts/a06/operations-storage-${mode}-${width}.png`,fullPage:true});
+  await healthDialog.getByRole('button',{name:'Overview',exact:true}).last().click();
+  await healthDialog.getByRole('navigation',{name:'Modules'}).waitFor({state:'visible'});
+  await page.screenshot({path: `artifacts/a06/operations-console-${mode}-${width}.png`,fullPage:true});
   await page.getByRole('dialog',{name:'Developer health'}).getByRole('button',{name:'Close developer health'}).click();
   await page.getByRole('dialog',{name:'Developer health'}).waitFor({state:'hidden'});
   if (errors.length) throw new Error(`Browser errors (${mode}/${width}): ${errors.join('; ')}`);

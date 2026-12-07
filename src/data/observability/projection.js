@@ -26,12 +26,13 @@ export function applyReceipt(states,receipt){
   states.set(key,{key,moduleId:receipt.moduleId,operation:receipt.operation,scopeId:receipt.scopeId,providerId:receipt.providerId,diagnosticOnly,policy,state});
   return true;
 }
-export function getProjection(states,now=Date.now()){
-  const operations=[...states.values()].map(({state,policy,...row})=>{
+export function projectOperation({state,policy,...row},now=Date.now()){
     const projected=projectLifecycle(state,row.moduleId,now,policy);
     const clock=state.marketClockPolicy?evaluateMarketClock(state.marketClockPolicy,state.producerClockLabel,now):null;
     return {...row,...projected,...(clock?{marketFreshness:clock.freshness,missedExpectedFixings:clock.missedExpectedFixings??null,producerClockLabel:state.producerClockLabel}:{}),...(clock&&rank[clock.severity]>rank[projected.severity]?{severity:clock.severity,condition:clock.condition}:{})};
-  });
+}
+export function getProjection(states,now=Date.now()){return assembleProjection([...states.values()].map(row=>projectOperation(row,now)),now);}
+export function assembleProjection(operations,now=Date.now()){
   const modules=aggregateModules(operations);
   const scopes=Object.create(null);
   // Only producer scopes with actual output or advisory evidence. Global

@@ -1,7 +1,9 @@
 import {openLegacyJournal} from './journal.js';
 import {createIdleTaskEngine} from './idleTaskEngine.js';
 import {expandObservation} from './compactObservation.js';
-import {applyReceipt,getProjection,operationKey} from './projection.js';
+import {applyReceipt,operationKey} from './projection.js';
+import {createProjectionCache} from './projectionCache.js';
+import {createAutoPublication} from './autoPublication.js';
 import {isUrgent,projectionDelay} from './workerScheduler.js';
 import {createHistoryRequests} from './historyRequests.js';
 import {createWorkerMeasurements} from './workerMeasurements.js';
@@ -15,10 +17,11 @@ const tasks=createIdleTaskEngine({request:g=>send({type:'idle-demand',...g}),
  withLock:fn=>globalThis.navigator?.locks?.request?navigator.locks.request('nw-diagnostics-deferred-unit',{ifAvailable:true},lock=>lock?fn():undefined):fn()});
 const database=()=>legacy||(legacy=openLegacyJournal().catch(error=>{legacy=null;throw error;}));
 const legacyHistory=createHistoryRequests({database,runUnit:(fn,options)=>tasks.enqueue(fn,options)});
-const requests=new Map();
-function status(){send({type:'storage-status',storage:history.status(),github:github.status()});}
-function updateWorkload(next){workload=next||workload;if(workload.mode!=='idle'||workload.hidden||workload.cpuAvailable===false||workload.networkAvailable===false)networkController?.abort();tasks.update(workload);}
-function networkUnit(fn,signal){
+const requests=new Map(),projectionCache=createProjectionCache();let pendingBatch=null,publishing=false,lastStatusSignature='';
+const auto=createAutoPublication({publish:signal=>publishNext(signal,'routine'),canRun:()=>workload.mode==='idle'&&!workload.hidden&&workload.cpuAvailable!==false&&workload.networkAvailable!==false&&github.status().connected&&!requests.size,pending:()=>!!(pendingBatch||history.status().retained),onState:()=>status()});
+function status(){const storage=history.status(),remote={...github.status(),...auto.state()},signature=JSON.stringify([storage,remote]);if(signature===lastStatusSignature)return;lastStatusSignature=signature;send({type:'storage-status',storage,github:remote});}
+function updateWorkload(next){workload=next||workload;if(workload.mode!=='idle'||workload.hidden||workload.cpuAvailable===false||workload.networkAvailable===false)networkController?.abort();tasks.update(workload);auto.workloadChanged();}
+function networkUnit(fn,signal,priority='interactive'){
  return tasks.enqueue(async grant=>{
    if(!grant.networkAllowed())throw Error('GITHUB_DEFERRED');
    const controller=new AbortController(),abort=()=>controller.abort();networkController=controller;
@@ -27,18 +30,48 @@ function networkUnit(fn,signal){
    try{return await fn(controller.signal);}
    catch(error){if(controller.signal.aborted&&!signal?.aborted)throw Error('GITHUB_DEFERRED');throw error;}
    finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);if(networkController===controller)networkController=null;}
- },{priority:'interactive',network:true,signal});
+ },{priority,network:true,signal});
 }
-function projection(){
- return {...getProjection(states),projectionOverflow,scopeRetirement:roster.summary(),continuity:{state:'session-only',overflow:false},historicalIncidents:[]};
+function projection(force=false){
+ return {...projectionCache.project(states,force),projectionOverflow,scopeRetirement:roster.summary(),continuity:{state:'session-only',overflow:false},historicalIncidents:[]};
 }
 function publishProjection(urgent=false,force=false){
- const emit=()=>{projectionTimer=null;projectionDueAt=0;lastProjectionAt=clock();const at=measurements.time();send({type:'projection',projection:projection()});measurements.record('projection',at);};
+ const emit=()=>{projectionTimer=null;projectionDueAt=0;lastProjectionAt=clock();const at=measurements.time();send({type:'projection',projection:projection(force)});measurements.record('projection',at);};
  const now=clock(),delay=force?0:projectionDelay(now,lastProjectionAt,urgent),due=now+delay;
  if(projectionTimer!==null&&projectionDueAt<=due)return;
  if(projectionTimer!==null)clearTimeout(projectionTimer);projectionDueAt=due;projectionTimer=setTimeout(emit,delay);
 }
 function armFreshness(){if(freshnessTimer!==null)clearTimeout(freshnessTimer);freshnessTimer=null;if(!states.size||workload.hidden)return;freshnessTimer=setTimeout(()=>{freshnessTimer=null;publishProjection();armFreshness();},60000);}
+async function publishNext(signal,priority='interactive'){
+ if(publishing)throw Error('GITHUB_PUBLICATION_BUSY');
+ if(!github.status().connected)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
+ publishing=true;const target=github.status().repo;
+ const unit=fn=>tasks.enqueue(fn,{priority,signal});
+ try{
+   if(!pendingBatch)pendingBatch=await unit(()=>{
+     const rows=history.snapshot(),day=rows[0]&&new Date(rows[0].observedAt).toISOString().slice(0,10);
+     const events=rows.filter(e=>new Date(e.observedAt).toISOString().slice(0,10)===day).slice(0,100);
+     return events.length?{events,transitions:history.transitions(events),target}:null;
+   });
+   if(!pendingBatch)return {count:0,remaining:history.status().retained};
+   while(pendingBatch){
+     const batch=pendingBatch;
+     if(batch.target!==github.status().repo)throw Error('GITHUB_TARGET_CHANGED');
+     try{
+       const value=await networkUnit(s=>github.publish(batch.events,s,batch.transitions),signal,priority);
+       // A confirmed commit is acknowledged even if the user became busy.
+       // Bounded removal only; do not defer custody acknowledgement.
+       history.acknowledge(value.eventIds,value.id);if(pendingBatch===batch)pendingBatch=null;status();
+       return {...value,remaining:history.status().retained};
+     }catch(error){
+       if(error.message!=='GITHUB_BATCH_LIMIT'||batch.events.length===1||pendingBatch!==batch)throw error;
+       const events=batch.events.slice(0,Math.ceil(batch.events.length/2)),ids=new Set(events.map(e=>e.eventId));
+       pendingBatch={...batch,events,transitions:batch.transitions.filter(t=>ids.has(t.eventId))};
+     }
+   }
+   throw Error('GITHUB_DEFERRED');
+ }finally{publishing=false;}
+}
 async function request(action,args,signal){
  const unit=fn=>tasks.enqueue(fn,{priority:'interactive',signal});
  switch(action){
@@ -46,16 +79,11 @@ async function request(action,args,signal){
    const job=await unit(()=>history.createSearch(args));while(!await unit(()=>job.step(64))){/* each slice requires a fresh idle grant */}return unit(()=>job.result());
  }
  case 'aggregates':return unit(()=>history.aggregates(args));
- case 'storage-status':return {storage:history.status(),github:github.status()};
- case 'github-connect':{const value=await networkUnit(s=>github.connect(args,s),signal);status();return value;}
- case 'github-disconnect':{const value=github.disconnect();status();return value;}
- case 'github-publish':{
-   const snapshot=await unit(()=>{const rows=history.snapshot(),day=rows[0]&&new Date(rows[0].observedAt).toISOString().slice(0,10);return rows.filter(e=>new Date(e.observedAt).toISOString().slice(0,10)===day).slice(0,100);});
-   if(!snapshot.length)return {count:0,remaining:history.status().retained};
-   let batch=snapshot,value;
-   while(batch.length){try{const transitions=await unit(()=>history.transitions(batch));value=await networkUnit(s=>github.publish(batch,s,transitions),signal);break;}catch(error){if(error.message!=='GITHUB_BATCH_LIMIT'||batch.length===1)throw error;batch=batch.slice(0,Math.ceil(batch.length/2));}}
-   await tasks.enqueue(()=>history.acknowledge(value.eventIds,value.id),{priority:'interactive'});status();return {...value,remaining:history.status().retained};
- }
+ case 'storage-status':return {storage:history.status(),github:{...github.status(),...auto.state()}};
+ case 'github-connect':{auto.setEnabled(false);pendingBatch=null;const value=await networkUnit(s=>github.connect(args,s),signal);status();return value;}
+ case 'github-disconnect':{auto.setEnabled(false);networkController?.abort();pendingBatch=null;const value=github.disconnect();status();return value;}
+ case 'github-auto':if(args.enabled&&!github.status().connected)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');return auto.setEnabled(args.enabled===true);
+ case 'github-publish':return publishNext(signal);
  case 'github-search':{
    const day=args.day,{files,truncated}=await networkUnit(s=>github.list(day,s),signal);
    const offset=Math.max(0,Math.floor(Number(args.offset)||0)),rows=[],max=Math.min(files.length,offset+4);
@@ -85,7 +113,9 @@ self.onmessage=({data})=>{
      send({type:'history-response',requestId:data.requestId,ok:true,value});return;
    }
    const controller=new AbortController();requests.set(data.requestId,controller);
-   void request(data.action,data.args||{},controller.signal).then(value=>{if(!controller.signal.aborted)send({type:'history-response',requestId:data.requestId,ok:true,value});},error=>{if(!controller.signal.aborted)send({type:'history-response',requestId:data.requestId,ok:false,reason:/^[A-Z_]{1,64}$/.test(error?.message)?error.message:'HISTORY_UNAVAILABLE'});}).finally(()=>requests.delete(data.requestId));return;
+   // User investigation takes precedence over autonomous transfer.
+   if(auto.state().autoRunning)auto.workloadChanged();
+   void request(data.action,data.args||{},controller.signal).then(value=>{if(!controller.signal.aborted)send({type:'history-response',requestId:data.requestId,ok:true,value});},error=>{if(!controller.signal.aborted)send({type:'history-response',requestId:data.requestId,ok:false,reason:/^[A-Z_]{1,64}$/.test(error?.message)?error.message:'HISTORY_UNAVAILABLE'});}).finally(()=>{requests.delete(data.requestId);auto.wake();});return;
  }
  if(data?.type!=='append'||!Array.isArray(data.events)||!data.events.length||data.events.length>101)return;
  updateWorkload(data.workload);const at=measurements.time();
@@ -105,6 +135,6 @@ self.onmessage=({data})=>{
    send({type:'ack',batchId:data.batchId,pending:0});
    // Accepted into volatile history or live state; this is not a disk or GitHub commit.
    send({type:'live-result',sequences:data.events.map(e=>e.sequence),pending:0});status();
-   publishProjection(urgent);if(freshnessTimer===null)armFreshness();
+   publishProjection(urgent);if(freshnessTimer===null)armFreshness();auto.wake();
  }catch{send({type:'nack',batchId:data.batchId});}
 };
