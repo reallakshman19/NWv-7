@@ -21,7 +21,7 @@ function sanitizeTransitions(rows,events){
  const ids=new Set(events.map(e=>e.eventId)),out=[];
  for(const t of Array.isArray(rows)?rows.slice(0,MAX_RECEIPTS):[]){
    if(!ids.has(t?.eventId)||!validTransitionId(t.incidentId)||!validTransitionId(t.operationKey)||!Number.isFinite(t.observedAt)||!['active','recovered'].includes(t.state)||!['detected','observed','recovered'].includes(t.transition))continue;
-   out.push({incidentId:t.incidentId,eventId:t.eventId,operationKey:t.operationKey,observedAt:t.observedAt,state:t.state,transition:t.transition});
+   out.push({incidentId:t.incidentId,eventId:t.eventId,operationKey:t.operationKey,observedAt:t.observedAt,state:t.state,transition:t.transition,...(validTransitionId(t.previousIncidentId)&&validTransitionId(t.lineageId)?{previousIncidentId:t.previousIncidentId,lineageId:t.lineageId}:{})});
  }
  return out;
 }

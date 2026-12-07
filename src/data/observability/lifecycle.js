@@ -84,7 +84,7 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
     s.consecutiveSuccesses=0;s.consecutiveFailures=receipt.reportedFailures!==null&&receipt.reportedFailures!==undefined?Math.max(1,receipt.reportedFailures):s.consecutiveFailures+1;
     s.firstFailureAt=s.firstFailureAt??sourceAt??t;
     s.phase=s.retired?'retired':s.consecutiveFailures>=p.failureThreshold?'unavailable':'suspect';
-    if(!s.incident||s.incident.state==='recovered')s.incident={id:'inc-'+receipt.eventId,firstDetectedAt:t,state:'active',lastObservedAt:t};
+    if(!s.incident||s.incident.state==='recovered'){const prior=s.incident,id='inc-'+receipt.eventId;s.incident={id,firstDetectedAt:t,state:'active',lastObservedAt:t,...(prior?{previousIncidentId:prior.id,lineageId:prior.lineageId||prior.id,recurrence:(prior.recurrence||0)+1}:{lineageId:id,recurrence:0})};}
     else s.incident={...s.incident,lastObservedAt:t,state:'active'};
   } else {
     s.consecutiveSuccesses=0;

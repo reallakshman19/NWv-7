@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   comparison:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -35,20 +35,17 @@ jobs:
           path: candidate
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.sha || 'main' }}
+          ref: '8a87dd2ee43e8c687722e6df9fd1953eba951ece' # pinned Main reference, not stacked PR base
           path: baseline
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Confirm D drive
-        shell: pwsh
+      - name: Browser environment
         run: |
-          if ((Get-Location).Drive.Name -ne 'D') { throw 'Browser workspace must be D:' }
-          $browserTemp = Join-Path $env:GITHUB_WORKSPACE 'browser-temp'
-          New-Item -ItemType Directory -Force -Path $browserTemp | Out-Null
-          "TEMP=$browserTemp" >> $env:GITHUB_ENV
-          "TMP=$browserTemp" >> $env:GITHUB_ENV
-          "PLAYWRIGHT_BROWSERS_PATH=$(Join-Path $browserTemp 'playwright-browsers')" >> $env:GITHUB_ENV
+          mkdir -p "$GITHUB_WORKSPACE/browser-temp"
+          echo "PLAYWRIGHT_BROWSERS_PATH=$GITHUB_WORKSPACE/browser-temp/playwright-browsers" >> "$GITHUB_ENV"
+          echo "Baseline: $(git -C baseline rev-parse HEAD)"
+          echo "Candidate: $(git -C candidate rev-parse HEAD)"
       - name: Compile baseline
         working-directory: baseline
         run: |
@@ -57,15 +54,17 @@ jobs:
       - name: Compile diagnostic configurations
         id: compile_candidate
         working-directory: candidate
-        shell: pwsh
+        shell: bash
         run: |
           npm ci --no-audit --no-fund
-          npx playwright install chromium
-          foreach ($mode in @('off','summary','detailed','full')) {
-            $env:VITE_OBSERVABILITY_BENCH_CAPTURE = $mode
-            npm run build -- --mode observability-benchmark --base / --outDir "dist-obs-$mode"
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
+          npx playwright install --with-deps chromium
+          for mode in off summary detailed full; do
+            VITE_OBSERVABILITY_BENCH_CAPTURE="$mode" npm run build -- --mode observability-benchmark --base / --outDir "dist-obs-$mode"
+          done
+      - name: Focused source regression tests
+        if: matrix.viewport == 1366 && matrix.repetition == 0
+        working-directory: candidate
+        run: npx vitest run --config vitest.config.js src/data/observability
       - name: Real volatile history and read-only legacy migration browser test
         if: matrix.viewport == 1366 && matrix.repetition == 0
         working-directory: candidate

@@ -90,6 +90,7 @@ function getDispatch(){
     return null;
   }
   dispatch=createDispatch({
+    recoverySeeds:()=>emergency.recoverySeeds(),
     createWorker:()=>new Worker(new URL('./worker.js',import.meta.url),{type:'module'}),
     idleHost:{win:window,profile:workerProfile,overrides:workerConfig.overrides,revision:workerConfig.revision,mobile:(navigator.hardwareConcurrency||4)<=4||!!window.matchMedia?.('(pointer: coarse)').matches},
     onStatus:s=>{

@@ -9,10 +9,12 @@ import {selectProjectionWork,needsFastProjection} from './projectionWork.js';
 import {createHistoryRequests} from './historyRequests.js';
 import {createWorkerMeasurements} from './workerMeasurements.js';
 import {createWorkerRoster} from './workerRoster.js';
+import {createIncidentHistory} from './incidentHistory.js';
+import {projectOperation} from './projection.js';
 import {createSessionHistory} from './sessionHistory.js';
 import {createPublicationCustody} from './publicationCustody.js';
 import {createGitHubHistory,readProducerHistory,filterPublishedEvents,pagePublishedFiles} from './githubHistory.js';
-const roster=createWorkerRoster(),measurements=createWorkerMeasurements(),states=new Map(),history=createSessionHistory(),github=createGitHubHistory();
+const incidents=createIncidentHistory(),roster=createWorkerRoster(),measurements=createWorkerMeasurements(),states=new Map(),history=createSessionHistory(),github=createGitHubHistory();
 const send=data=>self.postMessage(data),clock=()=>Date.now();
 let workload={mode:'startup'},networkController=null,legacy=null,projectionOverflow=0,projectionTimer=null,lastProjectionAt=0,projectionDueAt=0,pendingProjection=null,freshnessTimer=null,freshnessDueAt=Infinity,projectionJob=null,projectionDirty=false,projectionRevision=0,recoveredLiveFaults=0;
 const tasks=createIdleTaskEngine({request:g=>send({type:'idle-demand',...g}),withdraw:g=>send({type:'idle-withdraw',...g}),
@@ -36,7 +38,7 @@ function networkUnit(fn,signal,priority='interactive'){
    finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);if(networkController===controller)networkController=null;}
  },{priority,network:true,signal});
 }
-function decorated(value){return {...value,projectionOverflow,scopeRetirement:roster.summary(),continuity:{state:recoveredLiveFaults?'recovered-live-faults-partial':'session-only',overflow:false,recoveredLiveFaults},historicalIncidents:[]};}
+function decorated(value){return {...value,projectionOverflow,scopeRetirement:roster.summary(),continuity:{state:recoveredLiveFaults?'recovered-live-faults-partial':'session-only',overflow:false,recoveredLiveFaults},historicalIncidents:incidents.summary().rows,incidentHistoryCoverage:{evicted:incidents.summary().evicted,limit:96,basis:'volatile-observed-closures'}};}
 function emitProjection(value,at){lastProjectionAt=clock();send({type:'projection',projection:decorated(value)});measurements.record('projection',at);}
 async function deferredProjection(){
  if(projectionJob){projectionDirty=true;return;}
@@ -155,7 +157,7 @@ self.onmessage=({data})=>{
  }
  if(data?.type==='idle-grant'){void tasks.offer(data);return;}
  if(data?.type==='workload'){const hidden=workload.hidden;updateWorkload(data.workload);if(hidden!==workload.hidden){armFreshness();if(!workload.hidden)publishProjection(true,true);}return;}
- if(data?.type==='scope-roster'){roster.update(data.roster,states);publishProjection();armFreshness();return;}
+ if(data?.type==='scope-roster'){roster.update(data.roster,states,row=>incidents.record(row,'retired',clock()));publishProjection();armFreshness();return;}
  if(data?.type==='projection'){publishProjection(true,true);return;}
  if(data?.type==='history-cancel'){requests.get(data.requestId)?.abort();return;}
  if(data?.type==='history-request'){
@@ -179,7 +181,7 @@ self.onmessage=({data})=>{
        if(applyReceipt(states,event)===false){projectionOverflow++;changed=true;}
        const afterRow=states.get(key),state=afterRow?.state,current=state?.incident;
        if(afterRow!==beforeRow){changed=true;urgent=urgent||needsFastProjection(before,state,raw);}
-       if(current&&state.lastSequence===event.sequence&&state.lastResultAt===event.observedAt&&(current.state==='active'||prior?.state==='active'&&current.state==='recovered'))transition={incidentId:current.id,eventId:event.eventId,operationKey:key,observedAt:event.observedAt,state:current.state,transition:prior?.id!==current.id?'detected':prior?.state!==current.state?'recovered':'observed'};
+       if(current&&state.lastSequence===event.sequence&&state.lastResultAt===event.observedAt&&(current.state==='active'||prior?.state==='active'&&current.state==='recovered')){transition={incidentId:current.id,eventId:event.eventId,operationKey:key,observedAt:event.observedAt,state:current.state,transition:prior?.id!==current.id?'detected':prior?.state!==current.state?'recovered':'observed',...(current.previousIncidentId?{previousIncidentId:current.previousIncidentId,lineageId:current.lineageId}:{})};if(transition.transition==='recovered')incidents.record(projectOperation(afterRow,event.observedAt),'recovered',event.observedAt);}
      }
      if(!raw.liveOnly)history.append(event,transition);
    }
