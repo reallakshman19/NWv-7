@@ -14,12 +14,18 @@ export function uncroppedPublisherImage(value){
     url.search='';return url.href;
   }catch{return '';}
 }
+export function mediaResponseRank(row,url,now=Date.now()){
+  const observed=(Array.isArray(row?.imageObservations)?row.imageObservations:[]).filter(x=>x?.url===url).sort((a,b)=>(b.checkedAt||0)-(a.checkedAt||0))[0];
+  if(!observed)return 1;
+  const ttl=observed.state==='image_response'?10800000:1800000;
+  if(!Number.isFinite(observed.checkedAt)||observed.checkedAt>now||now-observed.checkedAt>=ttl)return 1;
+  return observed.state==='image_response'?0:['non_image','missing','restricted'].includes(observed.state)?2:1;
+}
 export function articleImageCandidates(row){
   const alternatives=Array.isArray(row?.imageAlternatives)?row.imageAlternatives:[];
   const supplied=[...new Set([row?.imageUrl,row?.image,row?.thumbnail?.url,row?.thumbnail,...alternatives].map(safeImageUrl).filter(Boolean))];
   const candidates=[...new Set([...supplied,...supplied.map(uncroppedPublisherImage).filter(Boolean)])];
-  const observed=new Map((Array.isArray(row?.imageObservations)?row.imageObservations:[]).filter(x=>x&&typeof x.url==='string').map(x=>[x.url,x.state]));
-  const rank=url=>observed.get(url)==='image_response'?0:['non_image','missing','restricted'].includes(observed.get(url))?2:1;
+  const now=Date.now(),rank=url=>mediaResponseRank(row,url,now);
   return candidates.sort((a,b)=>rank(a)-rank(b)).slice(0,3);
 }
 export function publisherExcerpt(row,maxLength=1000){

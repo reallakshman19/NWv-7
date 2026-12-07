@@ -41,8 +41,15 @@ export function mergeProviderRows(previous, incoming) {
     const preferred=!old||(row.publishedAt||0)>=(old.publishedAt||0)?row:old;
     const secondary=preferred===row?old:row;
     const primaryImages=articleImageCandidates(preferred),secondaryImages=articleImageCandidates(secondary);
-    const images=[...new Set([...primaryImages,...secondaryImages])].slice(0,3);
-    const next={...secondary,...preferred,imageUrl:images[0]||null,imageAlternatives:images.slice(1),imageSource:primaryImages.length?preferred.imageSource:secondary?.imageSource,summary:(preferred.summary||'').length>=(secondary?.summary||'').length?preferred.summary:secondary.summary,observedAt:old?.observedAt||row.observedAt};
+    const mergedObservations=new Map();
+    for(const observation of [...(secondary?.imageObservations||[]),...(preferred?.imageObservations||[])]){
+      if(!observation||typeof observation.url!=='string')continue;
+      if(!mergedObservations.has(observation.url)||(observation.checkedAt||0)>=(mergedObservations.get(observation.url).checkedAt||0))mergedObservations.set(observation.url,observation);
+    }
+    const mergedUrls=[...new Set([...primaryImages,...secondaryImages])];
+    const imageObservations=[...mergedObservations.values()];
+    const images=articleImageCandidates({imageUrl:mergedUrls[0],imageAlternatives:mergedUrls.slice(1),imageObservations});
+    const next={...secondary,...preferred,imageUrl:images[0]||null,imageAlternatives:images.slice(1),imageObservations:imageObservations.filter(item=>images.includes(item.url)),imageSource:primaryImages.length?preferred.imageSource:secondary?.imageSource,summary:(preferred.summary||'').length>=(secondary?.summary||'').length?preferred.summary:secondary.summary,observedAt:old?.observedAt||row.observedAt};
     if(!old||JSON.stringify(old)!==JSON.stringify(next))byKey.set(row.key,next);
   }
   return [...byKey.values()];

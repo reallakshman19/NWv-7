@@ -36,4 +36,8 @@ class MediaTests(unittest.TestCase):
         self.assertEqual(row['imageUrl'],good)
         self.assertEqual(row['imageAlternatives'],[bad])
         self.assertEqual(row['title'],'Report')
+        previous={'sections':{'world':[dict(row)]}}
+        with patch('story_media.inspect_image') as inspect, patch('story_media.enrich_sections'):
+            resolve_section_media({'world':[row]},previous,budget=6,now_ms=2000)
+            inspect.assert_not_called()
 if __name__=='__main__': unittest.main()

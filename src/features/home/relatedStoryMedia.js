@@ -1,4 +1,4 @@
-import {articleImageCandidates} from './articlePresentation.js';
+import {articleImageCandidates,mediaResponseRank} from './articlePresentation.js';
 import {canonicalNewsUrl,newsIdentityConflict} from '../../services/newsStoryIdentity.js';
 import {titleText,termOverlap} from './articleCandidates.js';
 // Only use members of the already composed event. A stricter identity check
@@ -13,13 +13,13 @@ export function confidentMediaRelation(article,other){
   return left===right||overlap.shared>=5&&overlap.ratio>=.94;
 }
 export function storyPhotoCandidates(article,related=[]){
-  const candidates=[],seen=new Set();
+  const candidates=[],seen=new Set(),now=Date.now();
   const add=(row,isRelated,max)=>{
     const source=String(row.source||'').trim(),link=canonicalNewsUrl(row.link||row.url);
     if(isRelated&&(!source||!link))return;
     for(const url of articleImageCandidates(row).slice(0,max)){
       if(seen.has(url))continue;
-      seen.add(url);candidates.push({url,source,link,related:isRelated});
+      seen.add(url);candidates.push({url,source,link,related:isRelated,rank:mediaResponseRank(row,url,now)});
     }
   };
   add(article,false,3);
@@ -27,5 +27,8 @@ export function storyPhotoCandidates(article,related=[]){
     if(confidentMediaRelation(article,row))add(row,true,1);
     if(candidates.length>=5)break;
   }
-  return candidates.slice(0,5);
+  // Never try a recently rejected original before a usable related photo.
+  // Still retain rejected originals as last-resort URLs, since collector and
+  // browser HTTP outcomes can differ. No extra network request is introduced.
+  return candidates.sort((a,b)=>(a.rank===2)-(b.rank===2)).slice(0,5).map(({rank:_,...candidate})=>candidate);
 }

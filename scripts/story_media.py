@@ -155,9 +155,9 @@ def enrich_sections(sections, budget=60, recover_urls=None):
 IMAGE_CDNS = (
     'ndtvimg.com', 'bbci.co.uk', 'bbc.co.uk', 'thehindu.com', 'thgim.com',
     'indianexpress.com', 'indianexpresscdn.com', 'indiatimes.com', 'toiimg.com',
-    'hindustantimes.com', 'livemint.com', 'moneycontrol.com', 'mcusercontent.com',
+    'hindustantimes.com', 'livemint.com', 'moneycontrol.com',
     'aljazeera.com', 'timesofoman.com', 'muscatdaily.com', 'omanobserver.om',
-    'dtnext.in', 'techcrunch.com', 'wp.com', 'espncdn.com', 'gadgets360.com',
+    'dtnext.in', 'techcrunch.com', 'techcrunch.wordpress.com', 'i0.wp.com', 'i1.wp.com', 'i2.wp.com', 'espncdn.com', 'gadgets360.com',
     'bollywoodhungama.com', 'cnbcfm.com', 'reuters.com', 'reutersmedia.net',
 )
 PROBE_TTL_MS = 3 * 3600 * 1000
@@ -228,12 +228,14 @@ def resolve_section_media(sections, previous=None, budget=96, now_ms=None):
         return len(pending)
     # Prefer observed-problem CDN candidates, then sample across all sections.
     primary = [u for row in rows for u in urls(row)]
-    ordered = sorted(dict.fromkeys(primary), key=lambda url: not ((urlsplit(url).hostname or '').endswith('.ndtvimg.com')))
-    spent = probe(ordered, budget*2//3)
+    ndtv = [u for u in primary if (urlsplit(u).hostname or '').endswith('.ndtvimg.com')]
+    spent = probe(ndtv, budget//3)
+    spent += probe(primary, max(0,budget*2//3-spent))
     bad = {'non_image','missing','restricted'}
     needs_recovery = {row.get('url') for row in rows if urls(row) and all(evidence.get(u,{}).get('state') in bad for u in urls(row))}
     enrich_sections(sections, recover_urls=needs_recovery)
-    spent += probe((u for row in rows for u in urls(row)), budget-spent)
+    refreshed = [u for row in rows if row.get('url') in needs_recovery for u in urls(row)]
+    spent += probe([*refreshed, *(u for row in rows for u in urls(row))], budget-spent)
     for row in rows:
         candidates = urls(row)
         if not candidates: continue

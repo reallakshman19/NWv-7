@@ -66,7 +66,7 @@ it('saves the displayed partial edition and retains its status until a complete 
 });
 
 it('orders observed image responses before rejected variants without losing unknown alternatives',()=>{
- const row={imageUrl:'https://example.com/a.jpg',imageAlternatives:['https://example.com/b.jpg','https://example.com/c.jpg'],imageObservations:[{url:'https://example.com/a.jpg',state:'non_image'},{url:'https://example.com/b.jpg',state:'image_response'}]};
+ const row={imageUrl:'https://example.com/a.jpg',imageAlternatives:['https://example.com/b.jpg','https://example.com/c.jpg'],imageObservations:[{url:'https://example.com/a.jpg',state:'non_image',checkedAt:Date.now()-1000},{url:'https://example.com/b.jpg',state:'image_response',checkedAt:Date.now()-1000}]};
  expect(articleImageCandidates(row)).toEqual([row.imageAlternatives[0],row.imageAlternatives[1],row.imageUrl]);
 });
 it('uses only confidently matched event photos with the alternate report attribution',()=>{
@@ -77,4 +77,12 @@ it('uses only confidently matched event photos with the alternate report attribu
  expect(confidentMediaRelation(main,unrelated)).toBe(false);
  expect(storyPhotoCandidates(main,[other,unrelated])).toEqual([{url:main.imageUrl,source:main.source,link:main.link,related:false},{url:other.imageUrl,source:other.source,link:other.link,related:true}]);
  expect(storyPhotoCandidates(main,[{...other,publishedAt:null}])).toHaveLength(1);
+});
+
+it('prefers attributed related coverage over a recently rejected primary image and expires old observations',()=>{
+ const main={...a,source:'Publisher A',eventId:'e1',imageObservations:[{url:a.imageUrl,state:'non_image',checkedAt:Date.now()-1000}]};
+ const other={...main,key:'b',link:'https://example.com/b',source:'Publisher B',imageUrl:'https://example.com/b.jpg',imageObservations:[]};
+ expect(storyPhotoCandidates(main,[other])[0].related).toBe(true);
+ main.imageObservations[0].checkedAt=Date.now()-1800001;
+ expect(storyPhotoCandidates(main,[other])[0].related).toBe(false);
 });
