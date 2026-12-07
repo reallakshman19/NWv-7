@@ -2,8 +2,8 @@ import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {acquireProviderArticles} from './providerArticles.js';
 import {beginOperation} from '../../data/diagnosticsStore.js';
 import {normalizeAcquisition} from './homeSettings.js';
-import {readHomeState,readHomeMemory,writeHomeState} from './homeStorage.js';
-import {emptyArticleState,normalizeArticleState,mergeArticleState,visibleArticleState,fallbackArticleState} from './homeArticleStore.js';
+import {readHomeState,readHomeMemory,writeHomeState,subscribeHomeState} from './homeStorage.js';
+import {emptyArticleState,normalizeArticleState,mergeArticleState,visibleArticleState,fallbackArticleState,reconcileArticleStates} from './homeArticleStore.js';
 
 export function useProviderResource(cacheKey,mode,acquisitionKey){
   const acquisition=useMemo(()=>normalizeAcquisition(JSON.parse(acquisitionKey)),[acquisitionKey]);
@@ -15,11 +15,11 @@ export function useProviderResource(cacheKey,mode,acquisitionKey){
   const persist=useCallback(()=>{
     const state=dataRef.current;
     if(!state.at)return Promise.resolve('memory');
-    return writeHomeState(cacheKey,state,{fallback:fallbackArticleState(state)});
+    return writeHomeState(cacheKey,state,{fallback:fallbackArticleState,merge:reconcileArticleStates});
   },[cacheKey]);
   const refresh=useCallback(async(force=true)=>{
     if(!force&&busy.current)return {ok:true,joined:true};
-    request.current?.abort();busy.current=true;
+    request.current?.abort();clearTimeout(pending.current);pending.current=null;busy.current=true;
     const controller=new AbortController();request.current=controller;
     const active=()=>request.current===controller&&!controller.signal.aborted;
     const finish=beginOperation({moduleId,scopeId:mode,operation:'home-acquisition',stage:'acquisition'});
@@ -49,18 +49,19 @@ export function useProviderResource(cacheKey,mode,acquisitionKey){
   },[acquisition,mode,moduleId,persist,warn]);
   useEffect(()=>{
     let active=true;
-    void readHomeState(cacheKey).then(saved=>{
+    const hydrate=saved=>{
       if(!active||!saved)return;
-      const cached=normalizeArticleState(saved);
-      const next=mergeArticleState(cached,dataRef.current.rows,dataRef.current.at);
+      const next=reconcileArticleStates(normalizeArticleState(saved),dataRef.current);
       dataRef.current=next;setData(next);
-    });
-    return()=>{active=false;};
+    };
+    void readHomeState(cacheKey).then(hydrate);
+    const unsubscribe=subscribeHomeState(cacheKey,hydrate);
+    return()=>{active=false;unsubscribe();};
   },[cacheKey]);
   useEffect(()=>{
     refresh(false);
     const online=()=>refresh(false);
-    const clock=setInterval(()=>{if(document.visibilityState==='visible')setNow(Date.now());},60000);
+    const clock=setInterval(()=>{if(document.visibilityState==='visible'){const stamp=Date.now();setNow(stamp);const next=mergeArticleState(dataRef.current,[],dataRef.current.at,stamp);if(next.rows.length!==dataRef.current.rows.length){dataRef.current=next;setData(next);void persist();}}},60000);
     const resume=()=>{if(document.visibilityState==='visible'){setNow(Date.now());if(Date.now()-dataRef.current.at>=acquisition.refreshMinutes*60000)refresh(false);}};
     document.addEventListener('visibilitychange',resume);
     const timer=setInterval(()=>{if(document.visibilityState==='visible')refresh(false);},acquisition.refreshMinutes*60000);

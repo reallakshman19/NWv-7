@@ -10,9 +10,11 @@ export function bindHomeWorker(steps,port=self){
     active?.controller.abort();
     const controller=new AbortController(),id=data.id;
     active={controller,id};
-    const rows=data.delta?applyRowDelta(rowsByKey,data.delta):data.rows;
     const before=cache.stats();
-    runCooperatively(steps(rows,data.preferences,data.now,cache),{signal:controller.signal,budgetMs:12})
+    Promise.resolve().then(()=>{
+      const rows=data.delta?applyRowDelta(rowsByKey,data.delta):data.rows;
+      return runCooperatively(steps(rows,data.preferences,data.now,cache),{signal:controller.signal,budgetMs:12});
+    })
       .then(value=>{if(!controller.signal.aborted){const after=cache.stats();port.postMessage({id,value,stats:{hits:after.hits-before.hits,misses:after.misses-before.misses}});}})
       .catch(error=>{if(!controller.signal.aborted)port.postMessage({id,error:String(error?.message||error)});});
   };

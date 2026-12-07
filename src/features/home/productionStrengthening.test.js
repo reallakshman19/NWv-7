@@ -35,3 +35,4 @@ it('keeps mode-specific health dependencies and publisher exclusions independent
 it('retains mode state when both IndexedDB and local storage are unavailable',async()=>{
  const state={rows:[a],at:now};await writeHomeState('test-home-memory',state);expect(await readHomeState('test-home-memory')).toEqual(state);
 });
+

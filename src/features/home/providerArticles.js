@@ -9,7 +9,7 @@ import { newsIdentityKey, newsUrl } from '../../services/newsStoryIdentity.js';
 
 export function publicationTime(article) {
   if (['missing','invalid','unknown','fetch_time_fallback'].includes(String(article?.publishedAtSource || article?.timestampSource || '').toLowerCase())) return null;
-  const value = article?.publishedAt ?? article?.pubDate ?? article?.date;
+  const value = article?.publishedAt === null && article?.observedAt ? null : article?.publishedAt ?? article?.pubDate ?? article?.date;
   const numeric = typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value));
   let ms = numeric ? Number(value) : Date.parse(value);
   if (numeric && ms > 0 && ms < 1e12) ms *= 1000;
@@ -23,7 +23,8 @@ export function normalizeProviderRows(rows, section) {
     if (!title) return [];
     const key = newsIdentityKey(row);
     if (!key) return [];
-    return [{ ...row, title, key, link: newsUrl(row), section: row.section || section, publishedAt: publicationTime(row), observedAt: Number(row.observedAt)||Date.now() }];
+    const {newsEvidenceRows:_newsEvidenceRows,topFeedEvidenceRows:_topFeedEvidenceRows,...report}=row;
+    return [{ ...report, title, key, link: newsUrl(row), section: row.section || section, publishedAt: publicationTime(row), observedAt: Number(row.observedAt)||Date.now() }];
   });
 }
 export function mergeProviderRows(previous, incoming) {
@@ -52,7 +53,7 @@ export async function acquireProviderArticles({ signal, force, onRows, onWarning
   const live = runtime.allowWideFeedFetch && (providerMode==='live'||(providerMode==='auto'&&getPreferredFetchMode() === FETCH_MODES.LIVE));
   if(providerMode==='live'&&!runtime.allowWideFeedFetch)onWarning('Live feeds unavailable on this host; using published providers.');
   const snapshot = async () => {
-    const result = await loadSectionsSnapshot({ force });
+    const result = await loadSectionsSnapshot({ force, hard:force });
     if (signal.aborted) return false;
     let count = 0;
     for (const [section, rows] of Object.entries(result?.sections || {})) {
@@ -93,6 +94,6 @@ export async function acquireProviderArticles({ signal, force, onRows, onWarning
       try { usable = await feeds(); } catch { onWarning('Live feeds unavailable.'); }
     }
   }
-  if (!usable && !signal.aborted) onWarning('No new articles received; retained articles remain available.');
+  if (!usable && !signal.aborted) onWarning('No matching articles received; retained articles remain available.');
   return usable;
 }

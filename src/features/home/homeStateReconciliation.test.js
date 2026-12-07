@@ -1,0 +1,23 @@
+import {expect,it} from 'vitest';
+import {reconcileArticleStates} from './homeArticleStore.js';
+import {mergeEditionEntries} from './newspaper/useEditionArchive.js';
+import {writeHomeState,readHomeState} from './homeStorage.js';
+const now=Date.now();
+const a={title:'Report A',link:'https://example.com/a',publishedAt:now-1000,section:'world'};
+const b={title:'Report B',link:'https://example.com/b',publishedAt:now-1000,section:'world'};
+it('preserves distinct reports from both tabs and the later revision of matching reports',()=>{
+ const value=reconcileArticleStates({rows:[a,b],at:now},{rows:[{...a,title:'older revision'}],at:now-100},now);
+ expect(value.rows.map(x=>x.title).sort()).toEqual(['Report A','Report B']);
+ expect(value.at).toBe(now);
+});
+it('merges saved edition slots without replacing a newer edition with an older save',()=>{
+ const first={day:'a',savedAt:now,edition:{headlines:[]}},second={day:'b',savedAt:now-1,edition:{headlines:[]}};
+ const value=mergeEditionEntries([first],[{...first,savedAt:now-100},second],7,now);
+ expect(value).toEqual([first,second]);
+});
+it('serializes competing writes and retains reconciled data even in memory-only environments',async()=>{
+ const key='test-reconciled-home';
+ const merge=(old,next)=>[...new Set([...old,...next])];
+ await Promise.all([writeHomeState(key,['a'],{merge}),writeHomeState(key,['b'],{merge})]);
+ expect(await readHomeState(key)).toEqual(['a','b']);
+});

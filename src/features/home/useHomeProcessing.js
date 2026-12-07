@@ -21,7 +21,8 @@ export function useHomeProcessing({mode,rows,preferences,now,makeWorker,steps,in
       const finish=beginOperation({moduleId:mode==='home-timeline'?'homeTimeline':'homeNewspaper',scopeId:mode,operation:'home-composition',stage:mode==='home-timeline'?'deduplication':'ranking'});
       session.current.run(input,{signal:controller.signal,onFallback:()=>{if(active())setState(old=>({...old,warning:'Background processing unavailable; using cooperative processing.'}));}})
         .then(({value,stats,fallback})=>{
-          finish({outcome:'success',usable:true,delivery:fallback?'fallback':'primary',metrics:{inputCount:rows.length,checkedCount:stats.misses||0,skippedCount:stats.hits||0}});
+          const count=Array.isArray(value)?value.length:(value.headlines?.length||0)+(value.leads?.length||0)+(value.briefs?.length||0);
+          finish({outcome:count?'success':'empty',usable:count>0,delivery:fallback?'fallback':'primary',metrics:{inputCount:rows.length,outputCount:count,checkedCount:stats.misses||0,skippedCount:stats.hits||0}});
           if(active())setState(old=>({value:reconcile?reconcile(old.value,value):value,processing:false,warning:old.warning}));
         }).catch(()=>{
           finish({outcome:active()?'failed':'cancelled',usable:active()?false:null,reasonCodes:active()?['PROC-05']:[]});

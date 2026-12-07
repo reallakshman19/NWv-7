@@ -5,7 +5,7 @@ export function createComparisonCache(maxPairs=20000,maxRows=6000){
   const versions=new Map(),pairs=new Map();let serial=0,hits=0,misses=0,policy=null,checkpoint=null;
   function version(row){
     const key=row.key;
-    const signature=JSON.stringify([row.title,row.headline,row.description,row.summary,row.text,row.publishedAt,row.pubDate,row.date,row.extractedDate,row.planDate,row.releaseDate,row.eventId,row.event_id,row.eventDate,row.eventStartAt,row.eventStartDate,row.city,row.location?.city,row.geo?.city,row.canonicalUrl,row.canonical_url,row.url,row.link,row.canonicalId,row.canonical_id,row.id,row.hiddenKey]);
+    const signature=JSON.stringify([row.title,row.headline,row.description,row.summary,row.text,row.publishedAt,row.pubDate,row.date,row.extractedDate,row.planDate,row.releaseDate,row.eventId,row.event_id,row.eventDate,row.eventStartAt,row.eventStartDate,row.city,row.location?.city,row.geo?.city,row.canonicalUrl,row.canonical_url,row.url,row.link,row.canonicalId,row.canonical_id,row.id,row.hiddenKey,row.content,row.snippet,row.keywords,row.tags,row.source,row.sourceGroup]);
     let entry=versions.get(key);
     if(!entry||entry.signature!==signature){
       entry={signature,version:++serial};versions.set(key,entry);
