@@ -1,3 +1,5 @@
+import { beginOperation, recordObservation } from '../data/diagnosticsStore.js';
+import { retailEvidence } from '../data/observability/retailEvidence.js';
 import { publicationUrls } from '../utils/publicationUrls.js';
 import policy from '../config/retailOfferSources.json';
 import { validateRetailOffer, retailProductKey, validateRetailFlyer, retailFlyerKey } from '../utils/retailOfferContract.js';
@@ -57,8 +59,9 @@ export async function loadRetailOffers({force=false}={}){
   const cached=readCache();
   if(!force&&cached&&Date.now()-lastRequestAt<CACHE_TTL)return{snapshot:validateRetailSnapshot(cached),error:null,fromCache:true};
   pending=(async()=>{
-    const urls=publicationUrls('data/retail_offers.json');
+    const finish=beginOperation({moduleId:'offers',operation:'snapshot-delivery',stage:'acquisition'});
     try{
+      const urls=publicationUrls('data/retail_offers.json');
       let lastError;
       for(const url of urls){
       try{
@@ -70,12 +73,17 @@ export async function loadRetailOffers({force=false}={}){
       if(cached&&snapshot.fetchedAt<cached.fetchedAt)throw Error('An older retailer update was received');
       memory=snapshot;lastRequestAt=Date.now();
       try{localStorage.setItem(CACHE_KEY,JSON.stringify(snapshot));}catch{/* prices remain usable without storage */}
+      // Observe actual validated delivery once at the coalesced loader owner.
+      finish({outcome:'success',usable:true,coverage:'full',delivery:'primary',metrics:{outputCount:snapshot.items.length+snapshot.flyers.length}});
+      try{const evidence=retailEvidence(snapshot,policy);for(const row of [...evidence.channels,evidence.aggregate])recordObservation({...row,traceId:finish.traceId,runId:finish.runId,parentSpanId:finish.spanId});}catch{/* advisory */}
       return{snapshot,error:null,fromCache:false};
       }catch(error){lastError=error;}
       }
       throw lastError || Error('Retailer update is unavailable');
     }catch(error){
       let snapshot=null;try{if(cached)snapshot=validateRetailSnapshot(cached);}catch{/* no usable last good update */}
+      const retained=(snapshot?.items.length||0)+(snapshot?.flyers.length||0);
+      finish({outcome:retained?'partial':'failed',usable:retained>0,coverage:'unknown',delivery:retained?'retained':'unknown',reasonCodes:['FEED-01'],metrics:{outputCount:retained}});
       return{snapshot,error:error.message||'Retailer update is unavailable',fromCache:Boolean(snapshot)};
     }finally{pending=null;}
   })();

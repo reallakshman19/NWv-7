@@ -8,11 +8,11 @@ const terminal=new Set(['failed','partial','success','empty','unknown']);
 const ignored=new Set(['audit-detail','audit-detail-limit','cache-read','join-acquisition','journal-delivery']);
 const rank={critical:3,major:2,degraded:1};
 const MAX_FAULTS=32;
-const advisory=new Set(['page-audit','page-projection','provider-transport','civic-source-check','weather-model','model-coverage','rss-feed','rss-proxy','rss-live-coverage','section-ranking','market-source-receipt','publisher-output','publisher-delivery','fx-reference','fx-cache-output','market-receipt-storage','topic-lookup','fund-nav','fund-history','instrument-quote','public-feed','refresh-lane','blacklist-write','removal-ledger-write','notice-ledger-write']);
+const advisory=new Set(['page-audit','page-projection','provider-transport','civic-source-check','weather-model','model-coverage','rss-feed','rss-proxy','rss-live-coverage','section-ranking','market-source-receipt','publisher-output','publisher-delivery','fx-reference','fx-cache-output','market-receipt-storage','topic-lookup','fund-nav','fund-history','instrument-quote','public-feed','refresh-lane','blacklist-write','removal-ledger-write','notice-ledger-write','retailer-channel']);
 export function createEmergencyHealth({clock=Date.now,limit=MAX_FAULTS}={}){
  const faults=new Map();let overflow=0,revision=0,cache=null;
  function observe(e){
-   if(!modules.has(e.moduleId)||e.moduleId==='diagnostics'||ignored.has(e.operation)||!terminal.has(e.outcome))return false;
+   if(!modules.has(e.moduleId)||e.moduleId==='diagnostics'||(ignored.has(e.operation)||e.operation==='banner-render')||!terminal.has(e.outcome))return false;
    const bad=e.usable===false||failure.has(e.outcome)||e.coverage==='partial'||e.delivery==='retained'||e.delivery==='fallback';
    if(!bad&&!faults.size)return false;
    const key=[e.moduleId,e.operation,e.scopeId||'default',e.providerId||'-'].join('|'),previous=faults.get(key);

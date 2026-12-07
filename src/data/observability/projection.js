@@ -4,10 +4,10 @@ import {evaluateMarketClock} from './marketClock.js';
 const rank={critical:7,major:6,degraded:5,unknown:4,updating:3,healthy:2,inactive:1};
 const MAX_OPERATIONS=256;
 const acceptedModules=new Set(MODULE_IDS);
-const diagnosticOperations=new Set(['route-render','banner-render','page-audit','page-projection','provider-transport','civic-source-check','weather-model','civic-producer-processing','forecast-consensus','model-coverage','rss-feed','rss-proxy','rss-live-coverage','section-ranking','market-source-receipt','publisher-output','publisher-delivery','snapshot-slot','fx-reference','fx-cache-output','market-receipt-storage','topic-lookup','fund-nav','fund-history','instrument-quote','public-feed','refresh-lane','blacklist-write','removal-ledger-write','notice-ledger-write']);
+const diagnosticOperations=new Set(['route-render','banner-render','page-audit','page-projection','provider-transport','civic-source-check','weather-model','civic-producer-processing','forecast-consensus','model-coverage','rss-feed','rss-proxy','rss-live-coverage','section-ranking','market-source-receipt','publisher-output','publisher-delivery','snapshot-slot','fx-reference','fx-cache-output','market-receipt-storage','topic-lookup','fund-nav','fund-history','instrument-quote','public-feed','refresh-lane','blacklist-write','removal-ledger-write','notice-ledger-write','retailer-channel']);
 export function operationPolicy(receipt){
   const diagnosticOnly=diagnosticOperations.has(receipt.operation);
-  const policy=receipt.moduleId==='breaking'&&receipt.operation==='snapshot-delivery'?{importance:'essential',staleAfterMs:null,expiredAfterMs:null,expectedIntervalMs:null}:receipt.operation==='publisher-delivery'?{importance:'essential',staleAfterMs:null,expiredAfterMs:48*3600000}:receipt.operation==='instrument-quote'?{importance:'optional',staleAfterMs:48*3600000,expiredAfterMs:null}:receipt.operation==='fund-nav'?{importance:'optional',staleAfterMs:null,expiredAfterMs:7*86400000}:diagnosticOnly?{importance:receipt.operation==='route-render'?'essential':'optional',staleAfterMs:null,expiredAfterMs:null,graceMs:receipt.operation==='civic-source-check'?30*60000:0}:receipt.stage==='ranking'?{staleAfterMs:null,expiredAfterMs:null}:{};
+  const policy=receipt.moduleId==='offers'&&receipt.operation==='retailer-channel'?{importance:'optional',staleAfterMs:24*3600000,expiredAfterMs:48*3600000}:receipt.moduleId==='offers'&&receipt.operation==='retailer-coverage'?{importance:'optional',staleAfterMs:24*3600000,expiredAfterMs:48*3600000}:receipt.moduleId==='breaking'&&receipt.operation==='snapshot-delivery'?{importance:'essential',staleAfterMs:null,expiredAfterMs:null,expectedIntervalMs:null}:receipt.operation==='publisher-delivery'?{importance:'essential',staleAfterMs:null,expiredAfterMs:48*3600000}:receipt.operation==='instrument-quote'?{importance:'optional',staleAfterMs:48*3600000,expiredAfterMs:null}:receipt.operation==='fund-nav'?{importance:'optional',staleAfterMs:null,expiredAfterMs:7*86400000}:diagnosticOnly?{importance:receipt.operation==='route-render'?'essential':'optional',staleAfterMs:null,expiredAfterMs:null,graceMs:receipt.operation==='civic-source-check'?30*60000:0}:receipt.stage==='ranking'?{staleAfterMs:null,expiredAfterMs:null}:{};
   return {diagnosticOnly,policy};
 }
 const advisoryImpact=new Set(['page-audit','page-projection','model-coverage','civic-source-check','publisher-output','publisher-delivery','fx-reference','fx-cache-output','market-receipt-storage','topic-lookup','fund-nav','fund-history','instrument-quote','public-feed','refresh-lane','blacklist-write','removal-ledger-write','notice-ledger-write']);
@@ -45,7 +45,7 @@ export function assembleProjection(operations,now=Date.now()){
   const groups=new Map(),renders=new Map();
   for(const row of operations){
     if(row.operation==='route-render'&&!renders.has(row.scopeId))renders.set(row.scopeId,row);
-    if(!['weather','civic','market','following','newspaper'].includes(row.moduleId)||!row.scopeId||row.scopeId==='default'||row.scopeId==='unknown')continue;
+    if(!['weather','civic','market','following','newspaper','offers'].includes(row.moduleId)||!row.scopeId||row.scopeId==='default'||row.scopeId==='unknown')continue;
     const id=row.moduleId+'|'+row.scopeId;
     if(!groups.has(id))groups.set(id,[]);
     groups.get(id).push(row);
@@ -96,6 +96,7 @@ export function aggregateModules(operations){
 // results must not outvote newer acquisitions. A retained/current cache can
 // support the selected instrument while its failed acquisition stays visible.
 export function aggregateScopedRows(rows,moduleId){
+ if(moduleId==='offers'){const channel=rows.find(r=>r.operation==='retailer-channel');return channel||null;}
  if(moduleId==='newspaper'){
   const delivered=rows.find(row=>row.operation==='publisher-delivery');
   if(delivered)return {...delivered,activity:rows.some(row=>row.activity)};

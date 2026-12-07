@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { recordObservation } from '../data/diagnosticsStore.js';
 import { newId } from '../data/observability/contracts.js';
+import { breakingBannerEvidence } from '../data/observability/breakingEvidence.js';
 import './BreakingNews.css';
 
 function BreakingHeadline({ item }) {
@@ -51,11 +52,12 @@ function BreakingBanner({ items }) {
 
 export default function BreakingNews({ items }) {
     const count = items?.length || 0;
+    const {identity,receipt}=breakingBannerEvidence(items);
 
     useEffect(() => {
         const id = newId('breaking-render');
-        recordObservation({moduleId:'breaking',operation:'banner-render',stage:'render',scopeId:'main',runId:id,traceId:id,spanId:id,outcome:count?'success':'empty',usable:true,coverage:'full',delivery:'primary',metrics:{visibleCount:count}});
-    }, [count]);
+        recordObservation({moduleId:'breaking',operation:'banner-render',stage:'render',scopeId:'main',runId:id,traceId:id,spanId:id,...receipt});
+    }, [identity]);
 
     return count ? <BreakingBanner items={items} /> : null;
 }
