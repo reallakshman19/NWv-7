@@ -1,0 +1,97 @@
+name: Deploy web app to GitHub Pages
+
+on:
+  pull_request:
+    branches: [main]
+    paths: &web_paths
+      - '.github/workflows/pages-web-deploy.yml'
+      - 'index.html'
+      - 'vite.config.js'
+      - 'package*.json'
+      - 'src/**'
+      - 'config/**'
+      - 'public/**'
+      - '!public/data/**'
+      - '!public/newsdata/**'
+      - 'scripts/check_market_publication_assets.mjs'
+      - 'scripts/prepare_netlify_release.mjs'
+      - 'scripts/public_release_identity.mjs'
+      - 'scripts/*pages_release.mjs'
+      - 'scripts/test_netlify_release.mjs'
+  push:
+    branches: [main]
+    paths: *web_paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Keep one Pages deployment at a time. A PR build has its own group.
+concurrency:
+  group: pages-web-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and inspect public Pages artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # GitHub Pages has no Netlify relay. Use the bundled snapshots;
+      # runtime static-host detection still enables the right capabilities.
+      VITE_SECTIONS_AUTHORITY: github
+    outputs:
+      entry: ${{ steps.release.outputs.entry }}
+      sha256: ${{ steps.release.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:netlify-release && npm run test:pages-release
+      - name: Build safe public assets
+        # Keep the source revision in Actions provenance only. This also
+        # protects Main builds before the runtime privacy cleanup is merged.
+        run: env -u GITHUB_SHA -u COMMIT_REF -u VITE_BUILD_SHA npm run build:public
+      - name: Capture entry fingerprint
+        id: release
+        run: node scripts/verify_pages_release.mjs artifact dist >> "$GITHUB_OUTPUT"
+      - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: dist
+
+  deploy:
+    name: Publish and verify Pages
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy artifact
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+      - name: Verify served entry bytes
+        env:
+          PAGES_URL: ${{ steps.deployment.outputs.page_url }}
+          ENTRY_PATH: ${{ needs.build.outputs.entry }}
+          ENTRY_SHA256: ${{ needs.build.outputs.sha256 }}
+        run: node scripts/verify_pages_release.mjs served "$PAGES_URL" "$ENTRY_PATH" "$ENTRY_SHA256"
