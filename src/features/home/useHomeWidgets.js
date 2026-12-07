@@ -6,9 +6,16 @@ import {useHomeTravel} from './useHomeTravel.js';
 import { useWeather } from '../../context/WeatherContext.jsx';
 import { useDailyDigestSectionViewModel } from '../../viewModels/useDailyDigestSectionViewModel.js';
 import { mergeBreakingNews,nextBreakingExpiry } from '../../services/breakingNewsService.js';
-import { evaluateBreakingRows } from '../../services/breakingNewsIntelligence.js';
+import { createBreakingRowProjection } from '../../services/breakingNewsIntelligence.js';
 import { expandNewsEvidenceRows } from '../../services/newsClusterEvidence.js';
 
+// Weak ownership follows the immutable mode row array, not reading page mounts.
+const breakingProjections=new WeakMap();
+function readingBreakingProjection(rows){
+  let projection=breakingProjections.get(rows);
+  if(!projection){projection=createBreakingRowProjection(expandNewsEvidenceRows(rows));breakingProjections.set(rows,projection);}
+  return projection;
+}
 // Widget services are independent of the three home article engines.
 export function useHomeWidgets(rows, refreshArticles) {
   const {snapshotBreaking,breakingObservedAt}=useNews();
@@ -20,7 +27,7 @@ export function useHomeWidgets(rows, refreshArticles) {
   const refreshDigest=digest.refresh;
   const [clock,setClock]=useState(Date.now);
   const breakingRows=useDeferredValue(rows);
-  const client=useMemo(()=>evaluateBreakingRows(expandNewsEvidenceRows(breakingRows),Math.max(clock,breakingObservedAt||0)).items,[breakingRows,clock,breakingObservedAt]);
+  const client=useMemo(()=>readingBreakingProjection(breakingRows)(Math.max(clock,breakingObservedAt||0)).items,[breakingRows,clock,breakingObservedAt]);
   const breaking=useMemo(()=>mergeBreakingNews(client,snapshotBreaking||[],8,Math.max(clock,breakingObservedAt||0)),[client,snapshotBreaking,clock,breakingObservedAt]);
   useEffect(()=>{
     const expiry=nextBreakingExpiry(breaking);

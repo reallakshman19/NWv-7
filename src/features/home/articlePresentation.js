@@ -28,12 +28,24 @@ export function articleImageCandidates(row,now=Date.now()){
   const rank=url=>mediaResponseRank(row,url,now);
   return candidates.sort((a,b)=>rank(a)-rank(b)).slice(0,3);
 }
-export function publisherExcerpt(row,maxLength=1000){
-  const title=sanitizeHtmlText(row?.title||row?.headline).toLowerCase();
-  const choices=[row?.summary,row?.description].map(x=>sanitizeHtmlText(x)).filter(x=>x&&x.toLowerCase()!==title);
+// Keep only the derived text for live report objects; detect edited content
+// by its actual fields. Never retain old publications in a global string map.
+const textProjection=new WeakMap();
+function projectText(row){
+  const titleValue=row?.title||row?.headline,summaryValue=row?.summary,descriptionValue=row?.description;
+  const cached=row&&typeof row==='object'?textProjection.get(row):null;
+  if(cached&&cached.titleValue===titleValue&&cached.summaryValue===summaryValue&&cached.descriptionValue===descriptionValue)return cached;
+  const title=sanitizeHtmlText(titleValue),lowerTitle=title.toLowerCase();
+  const choices=[summaryValue,descriptionValue].map(x=>sanitizeHtmlText(x)).filter(x=>x&&x.toLowerCase()!==lowerTitle);
   const summary=choices.sort((a,b)=>b.length-a.length)[0]||'';
-  if(!summary||/^(?:file (?:photo|image)|(?:a )?still from|photo:|image:|picture:|representational image)\b/i.test(summary)&&summary.length<100)return '';
-  return sanitizeHtmlText(summary,{maxLength});
+  const full=!summary||/^(?:file (?:photo|image)|(?:a )?still from|photo:|image:|picture:|representational image)\b/i.test(summary)&&summary.length<100?'':sanitizeHtmlText(summary);
+  const value={titleValue,summaryValue,descriptionValue,title,full};
+  if(row&&typeof row==='object')textProjection.set(row,value);
+  return value;
+}
+export function publisherExcerpt(row,maxLength=1000){
+  const {full}=projectText(row);
+  return maxLength>0&&full.length>maxLength?full.slice(0,maxLength).trimEnd()+'…':full;
 }
 // Divide a genuine publisher excerpt without repeating or synthesizing text.
 export function splitPublisherExcerpt(text,maxIntro=190){
@@ -47,10 +59,10 @@ export function splitPublisherExcerpt(text,maxIntro=190){
   return {intro:value.slice(0,boundary).trim(),rest:value.slice(boundary).trim()};
 }
 export function presentArticle(row,images=true,maxLength=240){
-  const title=sanitizeHtmlText(row?.title||row?.headline)||'Untitled report';
-  const summary=publisherExcerpt(row,maxLength);
+  const title=projectText(row).title||'Untitled report';
+  const summary=publisherExcerpt(row,maxLength),candidates=images?articleImageCandidates(row):[];
   const time=Number.isFinite(row?.publishedAt)&&row.publishedAt>0?new Date(row.publishedAt).toLocaleString():'Publication time unknown';
-  return {...row,...(!images?{image:null,thumbnail:null}:{}),title,summary:summary===title?'':summary,source:sanitizeHtmlText(row?.source||''),link:canonicalNewsUrl(row?.link),imageUrl:images?articleImageCandidates(row)[0]||'':'',imageAlternatives:images?articleImageCandidates(row).slice(1):[],time};
+  return {...row,...(!images?{image:null,thumbnail:null}:{}),title,summary:summary===title?'':summary,source:sanitizeHtmlText(row?.source||''),link:canonicalNewsUrl(row?.link),imageUrl:candidates[0]||'',imageAlternatives:candidates.slice(1),time};
 }
 export const SECTION_LABELS={world:'World',india:'India',chennai:'Chennai',trichy:'Trichy',local:'Local',business:'Business',technology:'Technology',entertainment:'Entertainment',sports:'Sports',social:'Social'};
 export function sectionLabel(section){return SECTION_LABELS[section]||sanitizeHtmlText(section)||'News';}

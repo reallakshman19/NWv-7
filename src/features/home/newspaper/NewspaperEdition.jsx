@@ -6,9 +6,13 @@ import {recordArticleRead} from '../readingHistory.js';
 import {presentArticle,sectionLabel,publisherExcerpt,splitPublisherExcerpt} from '../articlePresentation.js';
 
 function Coverage({article}){
+  const [open,setOpen]=useState(false);
   if(!article.relatedCoverage?.length)return null;
-  return <details className="home-paper-coverage"><summary>{article.relatedCoverage.length} related {article.relatedCoverage.length===1?'report':'reports'}</summary>
-    <ul>{article.relatedCoverage.map(row=><li key={row.key}><ArticleLink article={row}/><ArticleMeta article={row}/>{publisherExcerpt(row,360)&&<p>{publisherExcerpt(row,360)}</p>}</li>)}</ul>
+  return <details className="home-paper-coverage" onToggle={event=>setOpen(event.currentTarget.open)}><summary>{article.relatedCoverage.length} related {article.relatedCoverage.length===1?'report':'reports'}</summary>
+    {open&&<ul>{article.relatedCoverage.map(row=>{
+      const summary=publisherExcerpt(row,360);
+      return <li key={row.key}><ArticleLink article={row}/><ArticleMeta article={row}/>{summary&&<p>{summary}</p>}</li>;
+    })}</ul>}
   </details>;
 }
 function Excerpt({article,depth,photo}){

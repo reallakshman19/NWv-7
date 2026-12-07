@@ -118,15 +118,16 @@ function matches(a,b){
 }
 export function sameBreakingEvent(a,b){return matches(features(a),features(b));}
 const empty=()=>({isBreaking:false,breakingScore:0,breakingReasons:[],sourceCount:0,allSources:[],multiplier:1});
-export function evaluateBreakingRows(rows=[],now=Date.now()){
+// Prepare immutable evidence once, then compute clock-dependent scores separately.
+function prepareBreakingRows(rows,now){
   const ordered=rows.filter(row=>row&&freshPublication(row,now)).map(features).sort((a,b)=>b.stamp-a.stamp||compareText(a.title,b.title)||compareText(lower(a.row.sourceGroup),lower(b.row.sourceGroup))||compareText(newsUrl(a.row),newsUrl(b.row))||compareText(str(a.row.id),str(b.row.id)));
-  const clusters=[],byRow=new Map(rows.map(row=>[row,empty()]));
+  const clusters=[];
   for(const feature of ordered){
     // Newest-first complete link; stop comparing inactive time windows.
     const cluster=clusters.find(group=>group[0].stamp-feature.stamp<=policy.namedFatalMaxAgeMs&&group.every(other=>matches(other,feature)));
     if(cluster)cluster.push(feature);else clusters.push([feature]);
   }
-  const items=[];
+  const prepared=[];
   for(const group of clusters){
     // Eligibility comes from actual event reporting, not the latest follow-up.
     const evidence=group.filter(f=>!retrospective.test(f.body)&&!nonEventHeadline.test(str(f.row?.title||f.row?.headline))&&!entertainment.test(f.body));
@@ -136,12 +137,41 @@ export function evaluateBreakingRows(rows=[],now=Date.now()){
     if(origins.length>=policy.minSources&&rep.stamp-evidence.at(-1).stamp<=policy.velocityWindowMs){reasons.push('multi_source_velocity');score+=Math.min(origins.length,5);}
     const hitCount=Math.max(...evidence.map(f=>breakingSeverityHits(f.body).length));
     if(hitCount){reasons.push('severity_lexicon');score+=Math.min(hitCount,4)*1.5;}
+    prepared.push({evidence,rep,origins,reasons,score});
+  }
+  return prepared;
+}
+function materializeBreakingRows(rows,prepared,now){
+  const items=[],byRow=new Map(rows.map(row=>[row,empty()]));
+  for(const {evidence,rep,origins,reasons,score} of prepared){
     const isBreaking=reasons.length>0;
     const breakingScore=isBreaking?Math.round((score+Math.max(0,1-(now-rep.stamp)/(12*H)))*1000)/1000:0;
-    const verdict={isBreaking,breakingScore,breakingReasons:reasons,sourceCount:origins.length,allSources:origins,firstSeen:evidence.at(-1).stamp,multiplier:isBreaking?Math.min(3,Math.max(1,breakingScore)):1};
+    const verdict={isBreaking,breakingScore,breakingReasons:[...reasons],sourceCount:origins.length,allSources:[...origins],firstSeen:evidence.at(-1).stamp,multiplier:isBreaking?Math.min(3,Math.max(1,breakingScore)):1};
     for(const f of evidence)byRow.set(f.row,verdict);
     if(isBreaking)items.push({...rep.row,publishedAt:rep.stamp,...verdict});
   }
   items.sort((a,b)=>b.breakingScore-a.breakingScore||publicationTime(b.publishedAt)-publicationTime(a.publishedAt));
   return {byRow,items:items.slice(0,policy.maxItems)};
+}
+
+export function evaluateBreakingRows(rows=[],now=Date.now()){
+  return materializeBreakingRows(rows,prepareBreakingRows(rows,now),now);
+}
+// Only explicitly immutable reading-pool callers use this cache. Rebuild on
+// actual admission/expiry boundaries or backwards time, not arbitrary TTL.
+export function createBreakingRowProjection(rows=[]){
+  let prepared=null,observedAt=-Infinity,nextFuture=Infinity,validThrough=Infinity;
+  return (now=Date.now())=>{
+    if(!prepared||now<observedAt||now>=nextFuture||now>validThrough){
+      prepared=prepareBreakingRows(rows,now);
+      observedAt=now;nextFuture=Infinity;validThrough=Infinity;
+      for(const row of rows){
+        const stamp=publicationTime(row?.publishedAt);
+        if(stamp>now)nextFuture=Math.min(nextFuture,stamp);
+        else if(stamp>0&&stamp+policy.maxAgeMs>=now)validThrough=Math.min(validThrough,stamp+policy.maxAgeMs);
+      }
+    }
+    // Fresh verdict objects prevent a consumer from changing cached evidence.
+    return materializeBreakingRows(rows,prepared,now);
+  };
 }

@@ -4,11 +4,11 @@ import {isStoryImageAvailable,rememberImageFailure,rememberImageSuccess,subscrib
 const EMPTY=[];
 export default function StoryPhoto({article,relatedReports=EMPTY,variant='editorial',eager=false}){
   // Reset session on a genuine article identity change, not unrelated render.
-  return <PhotoSession key={article?.key||article?.link||article?.id||''} article={article} related={relatedReports} variant={variant} eager={eager}/>;
+  return <PhotoSession key={JSON.stringify([article?.key||article?.link||article?.id||'',article?.contentObservedAt||article?.observedAt||null])} article={article} related={relatedReports} variant={variant} eager={eager}/>;
 }
 function PhotoSession({article,related,variant,eager}){
-  const [decoded,setDecoded]=useState(null),[retry,setRetry]=useState(0);
-  const all=useMemo(()=>storyPhotoCandidates(article,related),[article,related,retry]);
+  const [decoded,setDecoded]=useState(null),[retryAt,setRetryAt]=useState(null);
+  const all=useMemo(()=>storyPhotoCandidates(article,related,retryAt??undefined),[article,related,retryAt]);
   const urlKey=JSON.stringify(all.map(candidate=>candidate.url));
   const urls=useMemo(()=>JSON.parse(urlKey),[urlKey]);
   const subscribe=useCallback(listener=>subscribeImageAvailability(urls,listener),[urls]);
@@ -20,18 +20,18 @@ function PhotoSession({article,related,variant,eager}){
   useEffect(()=>{
     // Retry an exhausted session once, only when the tab is visible and online.
     // A changed publication also re-evaluates the real candidate URLs.
-    if(candidate||retry>=1)return;
+    if(candidate||retryAt!==null)return;
     const now=Date.now(),due=Math.min(nextImageRetry(urls,now)??Infinity,nextPhotoObservationRetry(article,related,now)??Infinity);
     if(!Number.isFinite(due))return;
     let timer;
     const arm=()=>{
       clearTimeout(timer);
       if(document.visibilityState==='hidden'||globalThis.navigator?.onLine===false)return;
-      timer=setTimeout(()=>setRetry(value=>value+1),Math.max(1,due-Date.now()+5));
+      timer=setTimeout(()=>setRetryAt(Date.now()),Math.max(1,due-Date.now()+5));
     };
     arm();document.addEventListener('visibilitychange',arm);globalThis.addEventListener?.('online',arm);
     return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',arm);globalThis.removeEventListener?.('online',arm);};
-  },[candidate,retry,article,related,urls,revision]);
+  },[candidate,retryAt,article,related,urls,revision]);
   if(!candidate)return null;
   const {url:src,source,link,related:isRelated}=candidate;
   const failed=()=>{rememberImageFailure(src);setDecoded(value=>value===src?null:value);};

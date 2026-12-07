@@ -19,7 +19,7 @@ export function useHomeTravel(settings,city,rows){
   },[profile]);
   const localRows=useMemo(()=>{
     const additional=profile?.prioritizeStories&&payload?.locationKey===profile.key?normalizeProviderRows(payload.stories,'travelLocal'):[];
-    return mergeProviderRows(rows,additional);
+    return additional.length?mergeProviderRows(rows,additional):rows;
   },[rows,profile,payload]);
   return {profile,localRows};
 }

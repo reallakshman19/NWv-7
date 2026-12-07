@@ -35,9 +35,14 @@ function EventReports({event,expansion,onExpand,showImages,showSummaries,eager})
       </div>
       {event.reportCount>1&&<details className="home-event-reports" open={Boolean(expansion?.open)} onToggle={e=>onExpand({open:e.currentTarget.open})}>
         <summary>{event.reportCount} related reports · {event.sources.length} listed sources</summary>
-        {event.firstPublishedAt&&<small>Coverage since {new Date(event.firstPublishedAt).toLocaleString()}</small>}
-        <ol>{reports.map(row=><li key={row.key}><ArticleMeta article={row}/><ArticleLink article={row}/>{showSummaries&&presentArticle(row,false,240).summary&&<p className="home-event-summary">{presentArticle(row,false,240).summary}</p>}</li>)}</ol>
-        {event.hiddenReports>0&&<button type="button" onClick={()=>onExpand({all:!expanded})}>{expanded?'Show fewer reports':'Show '+event.hiddenReports+' more reports'}</button>}
+        {expansion?.open&&<>
+          {event.firstPublishedAt&&<small>Coverage since {new Date(event.firstPublishedAt).toLocaleString()}</small>}
+          <ol>{reports.map(row=>{
+            const summary=showSummaries?presentArticle(row,false,240).summary:'';
+            return <li key={row.key}><ArticleMeta article={row}/><ArticleLink article={row}/>{summary&&<p className="home-event-summary">{summary}</p>}</li>;
+          })}</ol>
+          {event.hiddenReports>0&&<button type="button" onClick={()=>onExpand({all:!expanded})}>{expanded?'Show fewer reports':'Show '+event.hiddenReports+' more reports'}</button>}
+        </>}
       </details>}
       <StoryIntelligence article={article}/>
     </article>
