@@ -7,8 +7,9 @@ export function routeHealthId(pathname){
  return root||'main';
 }
 export function conditionLabel(code){return code?condition(code).name.toLowerCase().replaceAll('_',' '):'No observation';}
-export function selectHealthView(projection,page,capture='summary',selection=null,roster={}){
- if(capture==='off')return {severity:'inactive',condition:'OBS-11',activity:false,count:0};
+export function selectHealthView(projection,page,...args){
+ const [,selection=null,roster={}]=args;
+ // Capture OFF disables history collection, never the operational projection.
  const p=scopedPageHealth(projection,page,selection,roster);
  if(!p)return {severity:'unknown',condition:'FEED-14',activity:false,count:0};
  const distinct=new Set((p.issues||[]).map(row=>row.incident?.id||row.key||row.moduleId));
@@ -22,11 +23,13 @@ export function applicationHealth(projection,roster={}){
  return {...top,activity:modules.some(x=>x.activity),count:new Set(modules.filter(x=>faults.has(x.severity)).map(x=>x.incident?.id||x.key||x.moduleId)).size};
 }
 export function observabilityHealth(status,projection){
+ if(projection?.emergency)return {severity:'degraded',condition:'OBS-02'};
  if(status?.workerUnsupported)return {severity:'degraded',condition:'OBS-02'};
  if(status?.failures>0)return {severity:'degraded',condition:'OBS-02'};
  if(status?.persistenceAvailable===false)return {severity:'degraded',condition:'OBS-03'};
+ if(status?.priorUncertainBatches>0||status?.priorCustodyEvictions>0||status?.github?.uncertainEvictions>0)return {severity:'degraded',condition:'OBS-05'};
  if(projection?.projectionOverflow>0)return {severity:'degraded',condition:'OBS-08'};
- if(status?.dropped>0||status?.totalDropped>0||status?.unpersisted>0)return {severity:'degraded',condition:'OBS-05'};
+ if(status?.dropped>0||status?.totalDropped>0||status?.unpersisted>0||status?.liveDropped>0||status?.storage?.dropped>0||status?.sessionLost>0||status?.priorSessionEvictions>0)return {severity:'degraded',condition:'OBS-05'};
  if(!status?.workerAvailable||!projection)return {severity:'unknown',condition:'FEED-14'};
- return {severity:status.persistenceAvailable===true?'healthy':'unknown',condition:status.persistenceAvailable===true?'OBS-12':'FEED-14'};
+ return {severity:'healthy',condition:'OBS-12'}; // worker health, not durable-storage success
 }

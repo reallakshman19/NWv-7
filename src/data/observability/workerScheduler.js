@@ -1,19 +1,23 @@
 // Pure scheduling policy, shared by production worker and deterministic tests.
-// A slice limits cooperative work, not OS CPU or noninterruptible IDB/crypto.
-export const WORKER_POLICY=Object.freeze({batchSize:100,busyBatchSize:20,queueLimit:500,maxDeferralMs:30000,maintenanceIntervalMs:60000,busyDelayMs:1000,idleDelayMs:0,hiddenDelayMs:2000});
-export function isUrgent(receipt){
-  return receipt?.outcome==='failed'||receipt?.usable===false||receipt?.reasonCodes?.some(code=>['FEED-01','FEED-02','FEED-05','FRESH-01','REC-01','APP-01','APP-02','STORE-01','STORE-02'].includes(code));
+// Deferred work never acquires permission because of age or queue pressure.
+// One transaction/maintenance unit per grant; IDB itself is not preemptible.
+export const WORKER_POLICY=Object.freeze({batchSize:20,queueLimit:500,maintenanceIntervalMs:60000,idleDelayMs:50,grantMs:8});
+export const canRunDeferred=workload=>workload?.mode==='idle'&&!workload.hidden&&workload.cpuAvailable!==false;
+export function createIdleGrantController({clock=Date.now,grantMs=WORKER_POLICY.grantMs}={}){
+  let workload={mode:'startup'},generation=0;
+  function update(next){const was=canRunDeferred(workload);workload=next||{mode:'startup'};if(was!==canRunDeferred(workload))generation++;}
+  function claim(){return canRunDeferred(workload)?{generation,expiresAt:clock()+grantMs}:null;}
+  function valid(grant){return !!grant&&canRunDeferred(workload)&&grant.generation===generation&&clock()<grant.expiresAt;}
+  return {update,claim,valid};
 }
-export function planWorkerTask({now,oldestAt=null,pending=0,workload={},maintenanceDue=false,policy={}}){
+export function isUrgent(receipt){
+  return !!(receipt?.healthPriority===true||receipt?.outcome==='failed'||receipt?.usable===false||receipt?.reasonCodes?.some(code=>['FEED-01','FEED-02','FEED-05','FRESH-01','REC-01','APP-01','APP-02','STORE-01','STORE-02'].includes(code)));
+}
+export function planWorkerTask({pending=0,workload={},maintenanceDue=false,policy={}}){
   const p={...WORKER_POLICY,...policy};
-  const idle=workload.mode==='idle'&&!workload.hidden;
-  const overdue=oldestAt!==null&&now-oldestAt>=p.maxDeferralMs;
-  if(pending){
-    if(idle)return {kind:'persist',count:Math.min(pending,p.batchSize),delay:0};
-    if(overdue||pending>=p.queueLimit-p.batchSize)return {kind:'persist',count:Math.min(pending,p.busyBatchSize),delay:0};
-    return {kind:'wait',delay:Math.max(1,Math.min(workload.hidden?p.hiddenDelayMs:p.busyDelayMs,oldestAt===null?p.maxDeferralMs:p.maxDeferralMs-(now-oldestAt)))};
-  }
-  return idle&&maintenanceDue?{kind:'maintenance',delay:0}:{kind:'wait',delay:p.maintenanceIntervalMs};
+  if(!canRunDeferred(workload))return {kind:'wait',delay:null};
+  if(pending)return {kind:'persist',count:Math.min(pending,p.batchSize),delay:0};
+  return maintenanceDue?{kind:'maintenance',delay:0}:{kind:'wait',delay:p.maintenanceIntervalMs};
 }
 // Preserve important failures preferentially under pressure; never claim
 // completeness after an eviction. Input is already canonical and bounded.

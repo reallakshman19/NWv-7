@@ -62,3 +62,36 @@ it('does not wake worker for lease-count-only changes; sends actual scheduling c
  expect(w.postMessage.mock.calls.at(-1)[0]).toMatchObject({type:'workload',workload:{hidden:true}});
  d.close();
 });
+
+it('does not treat intentional busy deferral as worker failure',()=>{
+ vi.useFakeTimers();try{
+ const w={postMessage:vi.fn(),terminate:vi.fn()};const d=createDispatch({createWorker:()=>w});
+ d.setWorkload({mode:'busy'});d.submit({sequence:1});d.flush();w.onmessage({data:{type:'ack',batchId:1,pending:1}});
+ vi.advanceTimersByTime(180000);expect(d.status()).toMatchObject({failures:0,unsettled:1});
+ d.setWorkload({mode:'idle'});vi.advanceTimersByTime(89000);expect(d.status().failures).toBe(0);
+ d.setWorkload({mode:'busy'});vi.advanceTimersByTime(180000);expect(d.status().failures).toBe(0);
+ d.setWorkload({mode:'idle'});w.onmessage({data:{type:'persist-result',sequences:[1],persisted:true,pending:0}});
+ vi.advanceTimersByTime(100000);expect(d.status()).toMatchObject({failures:0,unsettled:0});d.close();
+ }finally{vi.useRealTimers();}
+});
+
+it('settles live-only observations without falsely declaring durable persistence',()=>{
+ const w={postMessage:vi.fn(),terminate:vi.fn()};const d=createDispatch({createWorker:()=>w});d.submit({sequence:1,liveOnly:true});d.flush();w.onmessage({data:{type:'ack',batchId:1,pending:0}});w.onmessage({data:{type:'live-result',sequences:[1],pending:0}});
+ expect(d.status()).toMatchObject({unsettled:0,persistenceAvailable:null,totalDropped:0,liveDropped:0});d.submit({sequence:2,liveOnly:true});d.flush();w.onerror();expect(d.status()).toMatchObject({totalDropped:0,liveDropped:1});d.close();
+});
+it('cancellation propagates to the worker and cleans up the pending request',async()=>{
+ const w={postMessage:vi.fn(),terminate:vi.fn()};const d=createDispatch({createWorker:()=>w});const c=new AbortController();const p=d.requestHistory('search',{}, {signal:c.signal});c.abort();await expect(p).rejects.toThrow('HISTORY_CANCELLED');expect(w.postMessage.mock.calls.at(-1)[0]).toMatchObject({type:'history-cancel',requestId:'history-1'});d.close();
+});
+
+it('defers ordinary startup transfers on browser hosts but never requires a grant for critical delivery',()=>{
+ vi.useFakeTimers();try{
+  const worker={postMessage:vi.fn(),terminate:vi.fn()},createWorker=vi.fn(()=>worker);
+  const win={setTimeout,clearTimeout};
+  const d=createDispatch({createWorker,idleHost:{win}});
+  d.setWorkload({mode:'startup',cpuAvailable:false});d.submit({sequence:1,outcome:'success'});vi.advanceTimersByTime(10000);expect(createWorker).not.toHaveBeenCalled();
+  d.submit({sequence:2,outcome:'failed',usable:false});vi.advanceTimersByTime(1);expect(createWorker).toHaveBeenCalledTimes(1);expect(worker.postMessage.mock.calls.some(([msg])=>msg.type==='append'&&msg.events.length===1&&msg.events[0].sequence===2)).toBe(true);
+  d.close();
+ }finally{vi.useRealTimers();}
+});
+
+it('accounts for confirmed volatile loss separately from unsettled transfer on worker restart',()=>{const w={postMessage:vi.fn(),terminate:vi.fn()};const d=createDispatch({createWorker:()=>w});d.submit({sequence:1});d.flush();w.onmessage({data:{type:'ack',batchId:1}});w.onmessage({data:{type:'live-result',sequences:[1],pending:0}});w.onmessage({data:{type:'storage-status',storage:{retained:12,dropped:3,uploaded:5},github:{connected:true}}});w.onerror();expect(d.status()).toMatchObject({sessionLost:12,workerRestarts:1,priorSessionEvictions:3,priorPublished:5,unsettled:0});d.close();});

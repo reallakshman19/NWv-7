@@ -1,5 +1,5 @@
 import {resultTrace} from './observability/resultTrace.js';
-import { recordDiagnostic, recordOperation } from './diagnosticsStore.js';
+import { recordDiagnostic, recordObservation } from './diagnosticsStore.js';
 import { envelopeReceipt } from './observability/envelopeReceipt.js';
 import { newId } from './observability/contracts.js';
 
@@ -48,7 +48,7 @@ export function publishPageProvenance(page, envelope, extra = {}) {
   latestFingerprint.set(page, fingerprint);
   const attemptId = 'a10-' + page + '-' + (++sequence);
   const spanId=newId('projection');
-  recordOperation({moduleId:page,operation:'page-projection',stage:'render',traceId:spanId,runId:spanId,...parent,spanId,...observation});
+  recordObservation({moduleId:page,operation:'page-projection',stage:'render',traceId:spanId,runId:spanId,...parent,spanId,...observation});
   return recordDiagnostic({
     datasetId: page,
     event: PAGE_PROVENANCE_EVENT,
