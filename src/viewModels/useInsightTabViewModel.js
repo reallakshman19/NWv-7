@@ -599,7 +599,7 @@ export function useInsightTabViewModel() {
     // The dataset loader already ran the same pipeline. Keep its raw evidence
     // and terminal empty/degraded outcome instead of automatically rerunning it.
     // Manual refresh and unavailable-result fallback remain available.
-    if (datasetResult) {
+    if (datasetResult || datasetEnvelope?.datasetId==='insight') {
       setResult(datasetResult);
       setSource(datasetEnvelope?.data?.source || datasetEnvelope?.source || 'unknown');
       setLoading(false);

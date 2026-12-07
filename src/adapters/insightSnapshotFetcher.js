@@ -24,6 +24,19 @@ import INSIGHT_POLICY from '../../config/insight_policy.json';
 const H = 3_600_000;
 // INS-3 fix: freshness driven by policy file, not hardcoded constant
 const FRESH_MAX_AGE_MS = (INSIGHT_POLICY.freshMaxAgeHours || 8) * H;
+const STALE_MAX_AGE_MS = (INSIGHT_POLICY.staleMaxAgeHours || 48) * H;
+// A loaded candidate is reused only within the same acquisition. Re-evaluate
+// its age when a slower authority fallback finishes, rather than refetching.
+export function isFreshInsightCandidate(snapshot,now=Date.now()){
+  if(!snapshot?.stories?.length||!Number.isFinite(snapshot.freshnessMs)||!Number.isFinite(snapshot.artifactAgeMs))return false;
+  const elapsed=Math.max(0,now-(snapshot.validatedAt??now));
+  return snapshot.freshnessMs+elapsed<=FRESH_MAX_AGE_MS&&snapshot.artifactAgeMs+elapsed<=STALE_MAX_AGE_MS;
+}
+export function isUsableInsightCandidate(snapshot,now=Date.now()){
+  if(!snapshot?.stories?.length||!Number.isFinite(snapshot.fetchedAt)||snapshot.fetchedAt<=0||snapshot.fetchedAt>now+300000)return false;
+  const elapsed=Math.max(0,now-(snapshot.validatedAt??now));
+  return Number.isFinite(snapshot.freshnessMs)&&snapshot.freshnessMs+elapsed<=STALE_MAX_AGE_MS&&now-snapshot.fetchedAt<=STALE_MAX_AGE_MS;
+}
 
 const SNAPSHOT_URL = (() => {
   const base = (import.meta.env.BASE_URL ?? '/').replace(/\/$/, '');
@@ -37,8 +50,11 @@ const SNAPSHOT_URL = (() => {
  * @returns {Promise<object|null>}
  */
 export async function loadInsightSnapshot({ allowStale = false } = {}) {
+  // Network deadlines permit existing fallback paths to proceed; no change
+  // to editorial eligibility or ranking rules.
+  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);
   try {
-    const res = await fetch(SNAPSHOT_URL, { cache: 'no-cache' });
+    const res = await fetch(SNAPSHOT_URL, { cache: 'no-cache',signal:controller.signal });
     if (!res.ok) return null;
     const snapshot = await res.json();
     if (!isSupportedInsightSnapshotSchema(snapshot)) return null;
@@ -70,11 +86,12 @@ export async function loadInsightSnapshot({ allowStale = false } = {}) {
 
     return {
       ...snapshot,
+      validatedAt:nowMs,
       runtimeSummary: getInsightSnapshotRuntimeSummary(snapshot),
     };
   } catch {
     return null;
-  }
+  }finally{clearTimeout(timeout);}
 }
 
 /**

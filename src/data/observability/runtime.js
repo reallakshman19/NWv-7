@@ -23,7 +23,7 @@ export const getDiagnosticSchedulingStatus=()=>dispatch?.schedulingStatus()||nul
 let seq=0,dispatch=null,mode='summary',lastStatus=null,projection=null;
 const projectionListeners=new Set(),statusListeners=new Set(),captureListeners=new Set(),healthStatusListeners=new Set();
 let healthStatusKey='';
-function notifyHealthStatus(){const s=lastStatus||EMPTY_STATUS,key=[!!s.workerUnsupported,!!s.workerAvailable,s.failures>0,s.persistenceAvailable===false,s.dropped>0||s.totalDropped>0||s.unpersisted>0||s.liveDropped>0||s.storage?.dropped>0||s.sessionLost>0||s.priorSessionEvictions>0].join('|');if(key!==healthStatusKey){healthStatusKey=key;notify(healthStatusListeners);}}
+function notifyHealthStatus(){const s=lastStatus||EMPTY_STATUS,key=[!!s.workerUnsupported,!!s.workerAvailable,s.failures>0,s.persistenceAvailable===false,s.dropped>0||s.totalDropped>0||s.unpersisted>0||s.liveDropped>0||s.storage?.dropped>0||s.sessionLost>0||s.priorSessionEvictions>0,s.priorUncertainBatches>0||s.priorCustodyEvictions>0||s.github?.uncertainEvictions>0].join('|');if(key!==healthStatusKey){healthStatusKey=key;notify(healthStatusListeners);}}
 function notify(listeners){for(const listener of listeners){try{listener();}catch{/* advisory */}}}
 function rememberFault(event){const changed=emergency.observe(event);if(changed&&!projection)notify(projectionListeners);return changed;}
 const moduleModes=new Map();

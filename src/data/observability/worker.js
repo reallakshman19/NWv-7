@@ -14,7 +14,7 @@ import {createPublicationCustody} from './publicationCustody.js';
 import {createGitHubHistory,readProducerHistory,filterPublishedEvents,pagePublishedFiles} from './githubHistory.js';
 const roster=createWorkerRoster(),measurements=createWorkerMeasurements(),states=new Map(),history=createSessionHistory(),github=createGitHubHistory();
 const send=data=>self.postMessage(data),clock=()=>Date.now();
-let workload={mode:'startup'},networkController=null,legacy=null,projectionOverflow=0,projectionTimer=null,lastProjectionAt=0,projectionDueAt=0,pendingProjection=null,freshnessTimer=null,freshnessDueAt=Infinity,projectionJob=null,projectionDirty=false,projectionRevision=0;
+let workload={mode:'startup'},networkController=null,legacy=null,projectionOverflow=0,projectionTimer=null,lastProjectionAt=0,projectionDueAt=0,pendingProjection=null,freshnessTimer=null,freshnessDueAt=Infinity,projectionJob=null,projectionDirty=false,projectionRevision=0,recoveredLiveFaults=0;
 const tasks=createIdleTaskEngine({request:g=>send({type:'idle-demand',...g}),withdraw:g=>send({type:'idle-withdraw',...g}),
  withLock:fn=>globalThis.navigator?.locks?.request?navigator.locks.request('nw-diagnostics-deferred-unit',{ifAvailable:true},lock=>lock?fn():undefined):fn()});
 const database=()=>legacy||(legacy=openLegacyJournal().catch(error=>{legacy=null;throw error;}));
@@ -36,7 +36,7 @@ function networkUnit(fn,signal,priority='interactive'){
    finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);if(networkController===controller)networkController=null;}
  },{priority,network:true,signal});
 }
-function decorated(value){return {...value,projectionOverflow,scopeRetirement:roster.summary(),continuity:{state:'session-only',overflow:false},historicalIncidents:[]};}
+function decorated(value){return {...value,projectionOverflow,scopeRetirement:roster.summary(),continuity:{state:recoveredLiveFaults?'recovered-live-faults-partial':'session-only',overflow:false,recoveredLiveFaults},historicalIncidents:[]};}
 function emitProjection(value,at){lastProjectionAt=clock();send({type:'projection',projection:decorated(value)});measurements.record('projection',at);}
 async function deferredProjection(){
  if(projectionJob){projectionDirty=true;return;}
@@ -147,6 +147,12 @@ async function request(action,args,signal){
 }
 self.onmessage=({data})=>{
  if(data?.type==='worker-policy'){const p=data.policy;if(Number.isSafeInteger(p?.revision)&&p.revision>=workerPolicy.revision&&Number.isInteger(p.publicationBatch)&&p.publicationBatch>=1&&p.publicationBatch<=64&&Number.isInteger(p.publicationIntervalMs)&&p.publicationIntervalMs>=15000&&p.publicationIntervalMs<=300000)workerPolicy={publicationBatch:p.publicationBatch,publicationIntervalMs:p.publicationIntervalMs,revision:p.revision,version:'smart-worker-2'};return;}
+ if(data?.type==='restore-live-faults'){
+   // Recovery seeds restore actual unresolved live faults, never duplicate
+   // historical receipts or assert lost history is complete.
+   if(Array.isArray(data.events)){for(const event of data.events.slice(0,64))if(roster.accepts(event)&&applyReceipt(states,event)!==false)recoveredLiveFaults++;if(recoveredLiveFaults){publishProjection(true);armFreshness();}}
+   return;
+ }
  if(data?.type==='idle-grant'){void tasks.offer(data);return;}
  if(data?.type==='workload'){const hidden=workload.hidden;updateWorkload(data.workload);if(hidden!==workload.hidden){armFreshness();if(!workload.hidden)publishProjection(true,true);}return;}
  if(data?.type==='scope-roster'){roster.update(data.roster,states);publishProjection();armFreshness();return;}

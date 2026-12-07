@@ -6,7 +6,7 @@ import {createMemoryMailbox} from './memoryMailbox.js';
 import {createIdleOpportunityBroker} from './idleOpportunity.js';
 const LIMIT=500,BATCH=100,DELAY=2000,ACK_TIMEOUT=15000,MAX_CUSTODY=702;
 export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTimeout,
- clock=Date.now,onStatus=()=>{},onProjection=()=>{},gapFactory=()=>null,idleHost=null}={}){
+ clock=Date.now,onStatus=()=>{},onProjection=()=>{},gapFactory=()=>null,recoverySeeds=()=>[],idleHost=null}={}){
  let profile=idleHost?.profile||'balanced',overrides=idleHost?.overrides||{},revision=idleHost?.revision||0;const queue=createMemoryMailbox({capacity:LIMIT,isUrgent});
  let lastBusyTransfer=-Infinity,lastLossNotify=-Infinity,lossTimer=null;
  const protectedWork=()=>!!idleHost&&!canRunDeferred(workload);
@@ -123,6 +123,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
      for(const reset of [...projectionResets.values()].sort((a,b)=>a.revision-b.revision))instance.postMessage({type:'capture-reset',reset});
      if(roster)instance.postMessage({type:'scope-roster',roster});
      if(idleHost){broker=createIdleOpportunityBroker({...idleHost,profile,overrides,revision,clock,send:message=>{if(worker===instance)try{instance.postMessage(message);}catch{failure();}}});broker.update(workload);instance.postMessage({type:'worker-policy',policy:{publicationBatch:policy().publicationBatch,publicationIntervalMs:policy().publicationIntervalMs,revision,version:policy().version}});instance.postMessage({type:'workload',workload});}
+     if(workerRestarts>0){const seeds=recoverySeeds();if(seeds.length)instance.postMessage({type:'restore-live-faults',events:seeds.slice(0,64)});}
      return true;
    }catch{failure();return false;}
  }
