@@ -218,8 +218,18 @@ export function getDuplicateDiagnosticsSummary(
 /**
  * Cosine similarity between two dense vectors.
  */
-export function cosineSimilarity(a: number[], b: number[]): number {
+export function cosineSimilarity(a: number[], b: number[],magnitudes?:WeakMap<number[],number>): number {
   if (a.length !== b.length || a.length === 0) return 0;
+  if(magnitudes){
+    const magnitude=(vector:number[])=>{
+      let value=magnitudes.get(vector);
+      if(value===undefined){let sum=0;for(let i=0;i<vector.length;i++)sum+=vector[i]*vector[i];value=Math.sqrt(sum);magnitudes.set(vector,value);}
+      return value;
+    };
+    let dot=0;for(let i=0;i<a.length;i++)dot+=a[i]*b[i];
+    const denom=magnitude(a)*magnitude(b);
+    return denom===0?0:dot/denom;
+  }
   let dot = 0, na = 0, nb = 0;
   for (let i = 0; i < a.length; i++) {
     dot += a[i] * b[i];
@@ -371,6 +381,7 @@ export function removeHardDuplicates(
   // Features are content-keyed and owned by this invocation. Do not cache
   // pair decisions or retain corpus titles across acquisitions.
   const canonicalTitles=new Map<string,string>(),publisherFamilies=new Map<string,string>();
+  const magnitudes=new WeakMap<number[],number>(),occurrences=new WeakMap() as OccurrenceContext;
   const titleFor=(title:string)=>{let value=canonicalTitles.get(title);if(value===undefined){value=canonicalizeTitle(title);canonicalTitles.set(title,value);}return value;};
   const familyFor=(story:InsightStory)=>{const key=story.sourceGroup||story.source||'';let value=publisherFamilies.get(key);if(value===undefined){value=canonicalPublisherFamily(key);publisherFamilies.set(key,value);}return value;};
 
@@ -486,7 +497,7 @@ export function removeHardDuplicates(
     // by the 0.96 bar; this only adds recall, never lowers a threshold.
     const canonTitle = titleFor(story.title);
     const syndicationMatch = canonTitle.length >= 20
-      ? kept.find(k => titleMeetsThreshold(titleFor(k.title), canonTitle, cfg.HARD_DUP_TITLE_SIM) && !hasConflictingEventIdentity(k, story))
+      ? kept.find(k => titleMeetsThreshold(titleFor(k.title), canonTitle, cfg.HARD_DUP_TITLE_SIM) && !hasConflictingEventIdentity(k, story,occurrences))
       : undefined;
     if (syndicationMatch) {
       const score = titleSimilarity(titleFor(syndicationMatch.title), canonTitle);
@@ -510,7 +521,7 @@ export function removeHardDuplicates(
 
     const sameGroupMatch = kept.find(
       k => familyFor(k) === familyFor(story) &&
-           titleMeetsThreshold(k.title, story.title, cfg.HARD_DUP_TITLE_SIM) && !hasConflictingEventIdentity(k, story)
+           titleMeetsThreshold(k.title, story.title, cfg.HARD_DUP_TITLE_SIM) && !hasConflictingEventIdentity(k, story,occurrences)
     );
     if (sameGroupMatch) {
       const score = titleSimilarity(sameGroupMatch.title, story.title);
@@ -534,10 +545,10 @@ export function removeHardDuplicates(
 
     const embedMatch = kept.find(
       k => familyFor(k) === familyFor(story) &&
-        cosineSimilarity(k.embedding, story.embedding) >= cfg.HARD_DUP_EMBED_SIM && !hasConflictingEventIdentity(k, story)
+        cosineSimilarity(k.embedding, story.embedding,magnitudes) >= cfg.HARD_DUP_EMBED_SIM && !hasConflictingEventIdentity(k, story,occurrences)
     );
     if (embedMatch) {
-      const score = cosineSimilarity(embedMatch.embedding, story.embedding);
+      const score = cosineSimilarity(embedMatch.embedding, story.embedding,magnitudes);
 
       if (shouldKeepUsefulVariantOverEmbeddingDuplicate(story, embedMatch)) {
         recordUsefulVariantRescue(
@@ -573,8 +584,8 @@ export function removeHardDuplicates(
 
     const crossSourceEmbedMatch = kept.find(
       k => familyFor(k) !== familyFor(story) &&
-        cosineSimilarity(k.embedding, story.embedding) >= cfg.HARD_DUP_EMBED_SIM &&
-        !hasConflictingEventIdentity(k, story)
+        cosineSimilarity(k.embedding, story.embedding,magnitudes) >= cfg.HARD_DUP_EMBED_SIM &&
+        !hasConflictingEventIdentity(k, story,occurrences)
     );
     if (
       crossSourceEmbedMatch &&
@@ -584,7 +595,7 @@ export function removeHardDuplicates(
         diagnostics,
         story,
         crossSourceEmbedMatch,
-        cosineSimilarity(crossSourceEmbedMatch.embedding, story.embedding)
+        cosineSimilarity(crossSourceEmbedMatch.embedding, story.embedding,magnitudes)
       );
     }
 
@@ -682,7 +693,7 @@ function pickWinner(a: InsightStory, b: InsightStory): InsightStory {
 // All feature references belong to one synchronous clustering invocation.
 export function createClusterComparisonContext(){
  return {topics:createTopicFeatureContext(),occurrences:new WeakMap() as OccurrenceContext,
-  families:new WeakMap<InsightStory,string>(),sets:new WeakMap<string[],Set<string>>()};
+  families:new WeakMap<InsightStory,string>(),sets:new WeakMap<string[],Set<string>>(),magnitudes:new WeakMap<number[],number>()};
 }
 export type ClusterComparisonContext=ReturnType<typeof createClusterComparisonContext>;
 type TopicPair=ReturnType<typeof compareTopicFeatures>;
@@ -693,7 +704,7 @@ function comparisonFamily(story:InsightStory,context?:ClusterComparisonContext){
  return value;
 }
 export function eventSimilarity(a: InsightStory, b: InsightStory,context?:ClusterComparisonContext,pair?:TopicPair): number {
-  const embSim    = cosineSimilarity(a.embedding, b.embedding);
+  const embSim    = cosineSimilarity(a.embedding, b.embedding,context?.magnitudes);
   const entSim    = entityOverlap(a, b,context);
   const verbSim   = verbMatch(a, b,context);
   const numSim    = numberFactMatch(a, b,context);

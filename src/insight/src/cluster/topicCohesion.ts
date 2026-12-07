@@ -137,10 +137,23 @@ const NAMED_INCIDENT_SIGNALS = [
 // The caller owns this context for a synchronous clustering pass. Story
 // text and entity arrays are stable throughout that pass; centroid wrappers
 // are replaced when membership changes. No pair results survive a refresh.
+type NamedTitleFeatures={mask:number;names?:string[][];nameKeys?:Set<string>;tokens?:Set<string>;hazardWords?:Set<string>;hazardMention:boolean};
+function prepareNamedTitle(title:string):NamedTitleFeatures{
+ let mask=0;
+ for(let i=0;i<NAMED_INCIDENT_SIGNALS.length;i++)if(NAMED_INCIDENT_SIGNALS[i].test(title))mask|=1<<i;
+ return {mask,hazardMention:/\b(?:cyclone|hurricane|typhoon|storm)\b/i.test(title)};
+}
 export function createTopicFeatureContext(){
  const sets=new WeakMap<InsightStory,Set<string>>();
  const hazards=new Map<string,string[]>();
+ const named=new Map<string,NamedTitleFeatures>();
+ function namedFeatures(title:string){
+  let value=named.get(title);
+  if(!value){value=prepareNamedTitle(title);named.set(title,value);}
+  return value;
+ }
  return {
+  namedFeatures,
   tokens(story:InsightStory){let set=sets.get(story);if(!set){set=new Set(getStoryTopicTokens(story));sets.set(story,set);}return set;},
   hazards(title:string){let value=hazards.get(title);if(!value){value=namedHazardIdentities(title);hazards.set(title,value);}return value;},
  };
@@ -156,18 +169,20 @@ export function hasSharedNamedEventSignature(a: InsightStory, b: InsightStory, c
     if (aHazards.length === 1 && bHazards.length === 1) return aHazards[0] === bHazards[0];
     const name = aHazards[0] || bHazards[0];
     const otherTitle = aHazards.length ? b.title : a.title;
-    const words = new Set(String(otherTitle || "").toLowerCase().match(/[a-z-]+/g) || []);
-    return /\b(?:cyclone|hurricane|typhoon|storm)\b/i.test(otherTitle) && words.has(name);
+    const feature=context?.namedFeatures(otherTitle);
+    const words=feature?(feature.hazardWords??=new Set(String(otherTitle||"").toLowerCase().match(/[a-z-]+/g)||[])):new Set(String(otherTitle||"").toLowerCase().match(/[a-z-]+/g)||[]);
+    return (feature?feature.hazardMention:/\b(?:cyclone|hurricane|typhoon|storm)\b/i.test(otherTitle))&&words.has(name);
   }
 
   // A brand, institution or venue is not an event. Shared names opt in only
   // with the same explicit incident type, plus the separate wording test below.
   // Product launches and loosely related controversies stay on the normal path.
-  if (!NAMED_INCIDENT_SIGNALS.some(pattern => pattern.test(a.title) && pattern.test(b.title))) return false;
-  const aNames = headlineNames(a.title);
-  const bNameKeys = new Set(headlineNames(b.title).map(words => words.join(" ")));
-  const aTokens = new Set(tokenize(a.title).filter(word => !GENERIC_NAME_WORDS.has(word)));
-  const bTokens = new Set(tokenize(b.title).filter(word => !GENERIC_NAME_WORDS.has(word)));
+  const x=context?.namedFeatures(a.title),y=context?.namedFeatures(b.title);
+  if(x&&y?!(x.mask&y.mask):!NAMED_INCIDENT_SIGNALS.some(pattern=>pattern.test(a.title)&&pattern.test(b.title)))return false;
+  const aNames=x?(x.names??=headlineNames(a.title)):headlineNames(a.title);
+  const bNameKeys=y?(y.nameKeys??=new Set((y.names??=headlineNames(b.title)).map(words=>words.join(" ")))):new Set(headlineNames(b.title).map(words=>words.join(" ")));
+  const aTokens=x?(x.tokens??=new Set(tokenize(a.title).filter(word=>!GENERIC_NAME_WORDS.has(word)))):new Set(tokenize(a.title).filter(word=>!GENERIC_NAME_WORDS.has(word)));
+  const bTokens=y?(y.tokens??=new Set(tokenize(b.title).filter(word=>!GENERIC_NAME_WORDS.has(word)))):new Set(tokenize(b.title).filter(word=>!GENERIC_NAME_WORDS.has(word)));
   return aNames.some(words => bNameKeys.has(words.join(" ")) &&
     [...aTokens].filter(word => !words.includes(word) && bTokens.has(word)).length >= 2);
 }

@@ -170,6 +170,18 @@ export function sameRegionalNewsStory(a,b) {
   const pa=Number(a?.publishedAt),pb=Number(b?.publishedAt);
   return ta===tb && ta.split(' ').length>=5 && pa>0 && pb>0 && Math.abs(pa-pb)<=36*3600000;
 }
+// Used only by a synchronous regional overlap pass. Keep the exact existing
+// conflict, identity, headline length and 36-hour rules.
+export function prepareRegionalNewsIdentity(row){
+ const title=norm(row?.title||row?.headline).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+ return {identity:prepareNewsIdentity(row),title,words:title.split(' ').length,publishedAt:Number(row?.publishedAt)};
+}
+export function samePreparedRegionalNewsStory(a,b){
+ const result=comparePreparedNewsIdentity(a.identity,b.identity);
+ if(result.conflict)return false;
+ if(result.same)return true;
+ return a.title===b.title&&a.words>=5&&a.publishedAt>0&&b.publishedAt>0&&Math.abs(a.publishedAt-b.publishedAt)<=36*3600000;
+}
 export function stableNewsRowKey(s={}) {
   return [newsIdentityKey(s),text(s.id),text(s.sourceGroup||s.source),text(s.publishedAt),text(s.title||s.headline)].join('\u0000');
 }

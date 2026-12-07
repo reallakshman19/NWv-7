@@ -2,12 +2,15 @@ import {it,expect,vi} from 'vitest';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {performance} from 'node:perf_hooks';
+import {createHash} from 'node:crypto';
 import {mergeUpAheadItems,sameUpAheadOccurrence,sameUpAheadDisplayOccurrence} from './upAheadLifecycle.js';
 
 it.runIf(Boolean(process.env.NW_BASELINE_ROOT))('preserves complete real Up Ahead active/pending lifecycle output against Main',async()=>{
  const root=process.env.NW_BASELINE_ROOT;
  const baseline=await import(/* @vite-ignore */ path.resolve(root,'src/services/upAheadLifecycle.js'));
- const snapshot=JSON.parse(await readFile(path.resolve(root,'public/data/up_ahead.json'),'utf8'));
+ const bytes=await readFile(path.resolve(root,'public/data/up_ahead.json'));
+ const snapshot=JSON.parse(bytes);
+ console.log('UPAHEAD_CORPUS_IDENTITY '+JSON.stringify({sha256:createHash('sha256').update(bytes).digest('hex'),fetchedAt:snapshot.fetchedAt,contentHash:snapshot.contentHash,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,offset:new Date(Number(snapshot.fetchedAt)).getTimezoneOffset()}));
  const rows=[...snapshot.items,...snapshot.pendingItems];
  expect(rows.length).toBeGreaterThan(50);
  const clock=vi.spyOn(Date,'now').mockReturnValue(Number(snapshot.fetchedAt));
