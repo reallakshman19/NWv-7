@@ -9,7 +9,11 @@ const makeWorker=()=>new Worker(new URL('./timeline.worker.js',import.meta.url),
 const empty=[];
 export function useTimelineViewModel() {
   const { settings } = useSettings();
-  const preferences=useMemo(()=>normalizeTimelineSettings(settings?.timeline),[settings?.timeline]);
+  const normalized=normalizeTimelineSettings(settings?.timeline);
+  const {showImages,showSummaries,...engineSettings}=normalized;
+  // Display-only toggles cannot trigger acquisition or worker recomposition.
+  const engineKey=JSON.stringify(engineSettings);
+  const preferences=useMemo(()=>JSON.parse(engineKey),[engineKey]);
   const acquisitionKey=JSON.stringify(normalizeAcquisition(preferences));
   const resource = useProviderResource('nw.home.timeline.v1','home-timeline',acquisitionKey);
   const reading=useMemo(()=>resolveReadingWindow(resource.rows,preferences,resource.now),[resource.rows,preferences,resource.now]);
@@ -18,5 +22,5 @@ export function useTimelineViewModel() {
   const showingPreview=!result.value.length&&preview.length>0;
   const events=showingPreview?preview:result.value;
   const buckets=useMemo(()=>timelineBuckets(events,preferences.grouping),[events,preferences.grouping]);
-  return {...resource,buckets,processing:result.processing,processingWarning:result.warning,showingPreview,olderSince:reading.olderSince};
+  return {...resource,buckets,showImages,showSummaries,processing:result.processing,processingWarning:result.warning,showingPreview,olderSince:reading.olderSince};
 }

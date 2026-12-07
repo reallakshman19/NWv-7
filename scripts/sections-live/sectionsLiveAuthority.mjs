@@ -93,18 +93,20 @@ function safeFeedImage(value, base) {
     return url.href;
   } catch { return ''; }
 }
-function imageFromEntry(block,base) {
+function imagesFromEntry(block,base) {
+  const candidates=[];
   const attributes=tag=>Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*(["'])(.*?)\2/g)].map(m=>[m[1].toLowerCase(),m[3]]));
   for(const tag of block.match(/<(?:media:thumbnail|media:content|enclosure|link|nw:image)\b[^>]*>/gi)||[]){
     const a=attributes(tag),mime=(a.type||'').toLowerCase(),medium=(a.medium||'').toLowerCase(),name=tag.match(/^<([^\s>]+)/)[1].toLowerCase();
     if(mime&&!mime.startsWith('image/')||['audio','video','document'].includes(medium))continue;
     if(name==='link'&&a.rel!=='enclosure')continue;
     if((name==='enclosure'||name==='link')&&!mime.startsWith('image/')&&!/\.(jpg|jpeg|png|webp)([?#]|$)/i.test(a.url||a.href||''))continue;
-    const value=safeFeedImage(a.url||a.href,base);if(value)return value;
+    const value=safeFeedImage(a.url||a.href,base);if(value)candidates.push(value);
   }
   const description=childText(block,['description','summary','encoded','content']);
   const inline=description.match(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i);
-  return safeFeedImage(inline?.[1],base);
+  const value=safeFeedImage(inline?.[1],base);if(value)candidates.push(value);
+  return [...new Set(candidates)].slice(0,3);
 }
 function listEntryBlocks(xmlText) {
   const blocks = [];
@@ -252,8 +254,8 @@ export function parseLiveFeedText(xmlText, lane, nowMs, options = {}) {
       feedPosition: index + 1,
       feedLength: blocks.length,
     };
-    const imageUrl=imageFromEntry(block,url);
-    if(imageUrl){item.imageUrl=imageUrl;item.imageSource='publisher_feed';}
+    const images=imagesFromEntry(block,url);
+    if(images.length){item.imageUrl=images[0];item.imageSource='publisher_feed';if(images.length>1)item.imageAlternatives=images.slice(1);}
     item.id = makeStoryId(item);
     const legacyUrl = legacyCanonicalUrl(item.url);
     if (legacyUrl) { const legacyId = sha(legacyUrl,'sha1').slice(0,16); if (legacyId !== item.id) item.legacyId = legacyId; }
@@ -269,6 +271,10 @@ export function parseLiveFeedText(xmlText, lane, nowMs, options = {}) {
     }
     items.push(item);
   }
+  // Optional media must not make an otherwise usable lane exceed its existing payload budget.
+  const size=()=>new TextEncoder().encode(JSON.stringify({items,diagnostics})).byteLength;
+  if(size()>LIVE_MAX_LANE_PAYLOAD_BYTES){for(const item of [...items].reverse()){delete item.imageAlternatives;if(size()<=LIVE_MAX_LANE_PAYLOAD_BYTES)break;}}
+  if(size()>LIVE_MAX_LANE_PAYLOAD_BYTES){for(const item of [...items].reverse()){delete item.imageUrl;delete item.imageSource;if(size()<=LIVE_MAX_LANE_PAYLOAD_BYTES)break;}}
   return { items, diagnostics };
 }
 

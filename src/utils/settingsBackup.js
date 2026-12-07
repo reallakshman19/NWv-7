@@ -64,6 +64,8 @@ const rules = [
   ['timeline.limit', between(1, 500)],
   ['timeline.grouping', oneOf('day','hour','none')],
   ['timeline.groupEvents', bool],
+  ['timeline.showImages', bool],
+  ['timeline.showSummaries', bool],
   ['timeline.eventHours', between(1,168)],
   ['timeline.historyDepth', between(1,50)],
   ['timeline.similarity', between(.7,1,true)],

@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 sys.path.insert(0, os.path.dirname(__file__))
 
 from sections_news_identity import section_story_id
-from story_media import feed_media, enrich_sections
+from story_media import feed_media_candidates, enrich_sections
 import feedparser
 import requests
 from prefetch_common import (
@@ -182,10 +182,12 @@ def fetch_section(section: str, feeds: list, ts: int) -> tuple[list, dict]:
                     source_group,
                     allow_fetch_time_fallback=False,
                 )
-                image = feed_media(entry, entry.get('link') or url)
-                if image:
-                    item['imageUrl'] = image
+                images = feed_media_candidates(entry, entry.get('link') or url)
+                if images:
+                    item['imageUrl'] = images[0]
                     item['imageSource'] = 'publisher_feed'
+                    if len(images) > 1:
+                        item['imageAlternatives'] = images[1:]
                 legacy_id = item.get('id')
                 item['id'] = section_story_id(item)
                 if legacy_id and item['id'] != legacy_id:

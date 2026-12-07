@@ -46,7 +46,7 @@ class Metadata(HTMLParser):
         if tag == 'img':
             self.inline.append(a.get('data-src') or a.get('src'))
 
-def feed_media(entry, base):
+def feed_media_candidates(entry, base):
     candidates = []
     for field in ('media_content', 'media_thumbnail', 'enclosures'):
         for media in entry.get(field, []) or []:
@@ -63,7 +63,10 @@ def feed_media(entry, base):
         candidates += parser.inline
     except Exception:
         pass
-    return next((url for value in candidates if (url := safe_image(value, base))), '')
+    return list(dict.fromkeys(url for value in candidates if (url := safe_image(value, base))))[:3]
+
+def feed_media(entry, base):
+    return next(iter(feed_media_candidates(entry, base)), '')
 
 def publisher_metadata(url):
     try:
@@ -82,9 +85,10 @@ def publisher_metadata(url):
                 if b'</head>' in body.lower() or len(body) >= 262144:
                     break
             parser.feed(body[:262144].decode(response.encoding or 'utf-8', errors='replace'))
-            image = next((v for x in parser.images if (v := safe_image(x, url))), '')
+            images = list(dict.fromkeys(v for x in parser.images if (v := safe_image(x, url))))[:3]
+            image = next(iter(images), '')
             summary = next((parser.descriptions[k] for k in ('og:description','description','twitter:description') if parser.descriptions.get(k)), '')
-            return {'imageUrl': image, 'summary': re.sub(r'\s+', ' ', summary).strip()[:1000]}
+            return {'imageUrl': image, 'imageAlternatives': images[1:], 'summary': re.sub(r'\s+', ' ', summary).strip()[:1000]}
     except Exception:
         return {}
 
@@ -115,6 +119,11 @@ def enrich_sections(sections, budget=60):
             if not row.get('imageUrl') and extra.get('imageUrl'):
                 row['imageUrl'] = extra['imageUrl']
                 row['imageSource'] = 'publisher_metadata'
+            primary = row.get('imageUrl')
+            alternatives = list(dict.fromkeys([*(row.get('imageAlternatives') or []), extra.get('imageUrl'), *(extra.get('imageAlternatives') or [])]))
+            alternatives = [v for v in alternatives if v and v != primary][:2]
+            if alternatives:
+                row['imageAlternatives'] = alternatives
             if len(row.get('summary') or '') < 100 and len(extra.get('summary') or '') > len(row.get('summary') or ''):
                 row['summary'] = extra['summary']
                 row['summarySource'] = 'publisher_metadata'
