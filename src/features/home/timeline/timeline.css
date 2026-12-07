@@ -23,3 +23,13 @@
 .home-event-reports li small{display:block;color:var(--text-muted)}
 .home-event-reports button{background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border-default);border-radius:5px;padding:.35rem .6rem}
 @media(max-width:640px){.home-timeline-event{grid-template-columns:minmax(0,1fr);padding-inline-start:16px;gap:.35rem}.home-timeline-event::before{inset-inline-start:4px;top:.5rem}.home-event-clock{text-align:start;padding:0;font-size:.72rem}.home-event-clock::after{inset-inline-start:-16px;inset-inline-end:auto;top:.2rem;width:6px;height:6px}.home-event-card{padding:.65rem}.home-event-image{width:76px}.home-event-copy h3{font-size:.98rem}.home-event-summary{font-size:.8rem}.home-event-meta{font-size:.68rem}}
+
+@media(max-width:640px){
+ .mode-timeline .home-timeline-day{font-size:15px;line-height:1.3;margin:7px 0 5px}
+ .mode-timeline .home-event-clock{font-size:11px}
+ .mode-timeline .home-event-card{padding:8px}
+ .mode-timeline .home-event-copy h3{font-size:16px;line-height:1.3}
+ .mode-timeline .home-event-meta{font-size:11px;gap:3px 7px}
+ .mode-timeline .home-event-summary{font-size:13px;line-height:1.4}
+ .mode-timeline .home-event-reports{font-size:12px;margin-top:6px;padding-top:5px}
+}

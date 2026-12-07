@@ -1,5 +1,6 @@
 import React,{useMemo,useState} from 'react';
-import {Link} from 'react-router-dom';
+import HomeHeaderActions from '../HomeHeaderActions.jsx';
+import HomeUtilityJump from '../HomeUtilityJump.jsx';
 import TimelineHeader from '../../../components/TimelineHeader.jsx';
 import BreakingNews from '../../../components/BreakingNews.jsx';
 import SectionsDataSourceToggle from '../../../components/SectionsDataSourceToggle.jsx';
@@ -54,13 +55,13 @@ export default function TimelinePage(){
   const marketTickerProps=null;
   const {pullDistance,refreshing}=usePullToRefresh(widgets.refresh);
   return <div className="page-container mode-timeline">
-    <TimelineHeader title="Timeline" marketTickerProps={marketTickerProps} themeToggleProps={themeToggleProps} actions={<div className="header__actions"><button type="button" className="header__action-btn" aria-label="Refresh Timeline" onClick={widgets.refresh}>↻</button><Link to="/refresh" className="header__action-btn" aria-label="Refresh options">⏱</Link><Link to="/settings" className="header__action-btn" aria-label="Settings">⚙</Link></div>}/>
+    <TimelineHeader title="Timeline" marketTickerProps={marketTickerProps} themeToggleProps={themeToggleProps} actions={<HomeHeaderActions refresh={widgets.refresh} label="Timeline"/>}/>
     <SectionsDataSourceToggle/>
     <main className="main-content home-timeline">
       <div role="status" style={{height:refreshing?36:pullDistance,overflow:'hidden'}}>{refreshing?'Refreshing…':'Pull to refresh'}</div>
       <BreakingNews items={widgets.breaking}/>
-      <div className="home-reading-toolbar"><label>Category <select aria-label="Timeline category" value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All news</option>{categories.map(([key,count])=><option key={key} value={key}>{sectionLabel(key)} ({count})</option>)}{category!=='all'&&!categories.some(([key])=>key===category)&&<option value={category}>{sectionLabel(category)} (0)</option>}</select></label>
-        <button type="button" aria-pressed={showImages} onClick={()=>setShowImages(v=>!v)}>Images</button><button type="button" aria-pressed={showSummaries} onClick={()=>setShowSummaries(v=>!v)}>Summaries</button><span>Latest first</span>
+      <div className="home-reading-toolbar"><label className="home-category-control"><span className="home-category-label">Category</span> <select aria-label="Timeline category" value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All news</option>{categories.map(([key,count])=><option key={key} value={key}>{sectionLabel(key)} ({count})</option>)}{category!=='all'&&!categories.some(([key])=>key===category)&&<option value={category}>{sectionLabel(category)} (0)</option>}</select></label>
+        <button type="button" aria-pressed={showImages} onClick={()=>setShowImages(v=>!v)}>Images</button><button type="button" aria-pressed={showSummaries} onClick={()=>setShowSummaries(v=>!v)}>Summaries</button><HomeUtilityJump/><span className="home-reading-order">Latest first</span>
       </div>
       <HomeReadingStatus loading={loading} processing={processing} at={at} warnings={warnings} processingWarning={processingWarning} label="timeline"/>
       <div className="home-reading-grid">

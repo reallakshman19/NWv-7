@@ -74,6 +74,17 @@ try{
     // capture its actual terminal screen rather than manufacturing article data.
     if(mode!=='classic')await page.waitForFunction(mode=>!!document.querySelector(mode==='timeline'?'.home-event-card':'.home-editorial-edition .image-card')||/No articles|No reports/.test(document.querySelector('.home-reading-primary')?.textContent||''),mode,{timeout:30000}).catch(()=>{});
     await page.screenshot({path:'artifacts/observability/home-layouts/'+mode+'-'+width+'.png',fullPage:false});
+    if(mode!=='classic'&&width===390){
+      const headline=page.locator(mode==='timeline'?'.home-event-copy h3':'.headline-lead .image-card__headline').first();
+      if(await headline.count()){
+        const bounds=await headline.boundingBox();
+        const viewport=page.viewportSize();
+        assert.ok(bounds&&bounds.y<viewport.height-65,mode+' first headline should be within the mobile reading viewport');
+      }
+      await page.getByRole('button',{name:'Weather & digest',exact:true}).click();
+      await page.locator('#home-utilities summary').first().waitFor({state:'visible'});
+      assert.equal(await page.locator('#home-utilities summary').first().evaluate(el=>el===document.activeElement),true);
+    }
     await checkInspector(page);
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator(mode==='newspaper'?'.mode-newspaper-home':'.mode-'+mode).first().waitFor({state:'visible',timeout:90000});

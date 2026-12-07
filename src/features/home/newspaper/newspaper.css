@@ -31,3 +31,18 @@
 .home-newspaper .home-paper-edition-controls select{max-width:min(100%,270px)}
 @media(max-width:1024px){.home-editorial-edition .headlines-grid{grid-template-columns:minmax(0,1fr)}.home-editorial-edition .headline-lead,.home-editorial-edition .headline-supporting{grid-column:1}.home-editorial-edition .headline-supporting{display:flex;flex-direction:row;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:.4rem}.home-editorial-edition .headline-supporting>.home-editorial-card{flex:0 0 min(75vw,280px);scroll-snap-align:start}}
 @media(max-width:768px){.home-editorial-edition .leads-scroll{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:.4rem}.home-editorial-edition .leads-scroll>.home-editorial-card{flex:0 0 min(76vw,280px);scroll-snap-align:start}.home-editorial-edition .briefs-list{grid-template-columns:minmax(0,1fr)}.home-newspaper .masthead__header{flex-direction:row;align-items:center}.home-newspaper .masthead__meta{text-align:right}.home-editorial-edition .zone-title{font-size:1.15rem}}
+
+@media(max-width:640px){
+ .mode-newspaper-home .home-newspaper .newspaper-masthead{margin:0 0 5px;padding-bottom:6px}
+ .mode-newspaper-home .home-newspaper .masthead__header{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:6px}
+ .mode-newspaper-home .home-newspaper .masthead__title{min-width:0;flex:1}
+ .mode-newspaper-home .home-newspaper .masthead__logo{font-size:26px;line-height:1.1;letter-spacing:-.6px}
+ .mode-newspaper-home .home-newspaper .masthead__tagline{font-size:10px;line-height:1.2;margin-top:2px}
+ .mode-newspaper-home .home-newspaper .masthead__meta{flex:0 0 auto;max-width:44%;text-align:right}
+ .mode-newspaper-home .home-newspaper .masthead__date{font-size:11px;line-height:1.25}
+ .mode-newspaper-home .home-newspaper .masthead__segment{font-size:10px;line-height:1.2;letter-spacing:.25px;margin-top:2px}
+ .mode-newspaper-home .home-editorial-edition .zone-title{font-size:17px;margin:0 0 7px;padding:0 0 5px}
+ .mode-newspaper-home .home-editorial-edition .image-card__content{padding:9px}
+ .mode-newspaper-home .home-editorial-edition .image-card--large .image-card__headline{font-size:21px}
+ .mode-newspaper-home .home-editorial-edition .image-card__summary{font-size:13px}
+}

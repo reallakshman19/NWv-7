@@ -1,5 +1,6 @@
 import React from 'react';
-import {Link} from 'react-router-dom';
+import HomeHeaderActions from '../HomeHeaderActions.jsx';
+import HomeUtilityJump from '../HomeUtilityJump.jsx';
 import Header from '../../../components/Header.jsx';
 import BreakingNews from '../../../components/BreakingNews.jsx';
 import {NewspaperMasthead} from '../../../components/NewspaperMasthead.jsx';
@@ -21,16 +22,17 @@ export default function NewspaperHomePage(){
   const saved=archive.entries.find(entry=>entry.day===archive.selected);
   const sections=[{id:'paper-headlines',label:'Top Stories',count:edition.headlines.length},{id:'paper-leads',label:'More From Today',count:edition.leads.length},{id:'paper-briefs',label:'News Briefs',count:edition.briefs.length}].filter(x=>x.count);
   return <div className="page-container mode-newspaper-home">
-    <Header title="Newspaper" showMarket marketTickerProps={marketTickerProps} themeToggleProps={themeToggleProps} actions={<div className="header__actions"><button type="button" className="header__action-btn" aria-label="Refresh Newspaper" onClick={widgets.refresh}>↻</button><Link to="/refresh" className="header__action-btn" aria-label="Refresh options">⏱</Link><Link to="/settings" className="header__action-btn" aria-label="Settings">⚙</Link></div>}/>
+    <Header title="Newspaper" showMarket marketTickerProps={marketTickerProps} themeToggleProps={themeToggleProps} actions={<HomeHeaderActions refresh={widgets.refresh} label="Newspaper"/>}/>
     <SectionsDataSourceToggle/>
     <main className="main-content home-newspaper">
       <div role="status" style={{height:refreshing?36:pullDistance,overflow:'hidden'}}>{refreshing?'Refreshing…':'Pull to refresh'}</div>
-      <NewspaperMasthead headingLevel="h2" editionDate={saved?.savedAt} editionLabel={saved?saved.day.split(' · ')[1]||'Saved edition':undefined}/>
+      <NewspaperMasthead headingLevel="h2" editionDate={saved?.savedAt} editionLabel={saved?(saved.day.includes(' · ')?saved.day.split(' · ')[1]+' edition':'Saved edition'):'Current edition'}/>
       <BreakingNews items={widgets.breaking}/>
       <div className="home-reading-toolbar home-paper-edition-controls">
         <label>Edition <select aria-label="Select newspaper edition" value={archive.selected} onChange={e=>archive.setSelected(e.target.value)}><option value="live">Current edition</option>{archive.entries.map(entry=><option key={entry.day} value={entry.day}>{entry.day} · {new Date(entry.savedAt).toLocaleTimeString()}</option>)}</select></label>
-        <button type="button" onClick={archive.save}>Save current edition</button>
-        <span>{edition.distinctCoverageCount} stories · {edition.candidateCount} reports{saved?' · archived':''}</span>
+        <button type="button" onClick={archive.save}>Save edition</button>
+        <HomeUtilityJump/>
+        <span className="home-edition-count">{edition.distinctCoverageCount} stories · {edition.candidateCount} reports{saved?' · archived':''}</span>
       </div>
       <HomeReadingStatus loading={loading} processing={processing} at={at} warnings={warnings} processingWarning={processingWarning} extraWarning={archive.warning} label="edition"/>
       <div className="home-reading-grid">

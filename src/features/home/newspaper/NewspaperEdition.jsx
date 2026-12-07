@@ -1,6 +1,7 @@
 import React from 'react';
 import {ImageCard} from '../../../components/ImageCard.jsx';
-import ArticleLink,{ArticleMeta,recordArticleRead} from '../ArticleLink.jsx';
+import ArticleLink,{ArticleMeta} from '../ArticleLink.jsx';
+import {recordArticleRead} from '../readingHistory.js';
 import StoryIntelligence from '../StoryIntelligence.jsx';
 import {presentArticle,sectionLabel} from '../articlePresentation.js';
 function RelatedCoverage({article}){
