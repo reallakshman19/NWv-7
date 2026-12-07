@@ -11,6 +11,12 @@ import {createEmergencyHealth} from './emergencyHealth.js';
 // persisted automatically because they may contain arbitrary private values.
 const currentSession=createJournalSession();
 const emergency=createEmergencyHealth();
+let workerProfile='balanced';
+const workerPolicyListeners=new Set();
+export const getWorkerProfile=()=>workerProfile;
+export const subscribeWorkerProfile=fn=>{workerPolicyListeners.add(fn);return()=>workerPolicyListeners.delete(fn);};
+export function setWorkerProfile(value){if(!['conservative','balanced'].includes(value)||value===workerProfile)return;workerProfile=value;dispatch?.setWorkerProfile(value);notify(workerPolicyListeners);}
+export const getDiagnosticSchedulingStatus=()=>dispatch?.schedulingStatus()||null;
 let seq=0,dispatch=null,mode='summary',lastStatus=null,projection=null;
 const projectionListeners=new Set(),statusListeners=new Set(),captureListeners=new Set();
 function notify(listeners){for(const listener of listeners){try{listener();}catch{/* advisory */}}}
@@ -80,7 +86,7 @@ function getDispatch(){
   }
   dispatch=createDispatch({
     createWorker:()=>new Worker(new URL('./worker.js',import.meta.url),{type:'module'}),
-    idleHost:{win:window,mobile:(navigator.hardwareConcurrency||4)<=4||!!window.matchMedia?.('(pointer: coarse)').matches},
+    idleHost:{win:window,profile:workerProfile,mobile:(navigator.hardwareConcurrency||4)<=4||!!window.matchMedia?.('(pointer: coarse)').matches},
     onStatus:s=>{
       if(lastStatus&&Object.keys(s).length===Object.keys(lastStatus).length&&Object.keys(s).every(key=>Object.is(s[key],lastStatus[key])))return;
       lastStatus=s;notify(statusListeners);

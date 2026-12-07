@@ -1,3 +1,4 @@
+import {resolveSmartPolicy} from './smartWorkerPolicy.js';
 // Bounded ingress; ACK means worker accepted receipt, NOT persisted.
 // Pending custody is tracked until journal result. No producer waits.
 import {isUrgent,canRunDeferred} from './workerScheduler.js';
@@ -6,7 +7,10 @@ import {createIdleOpportunityBroker} from './idleOpportunity.js';
 const LIMIT=500,BATCH=100,DELAY=2000,ACK_TIMEOUT=15000,MAX_CUSTODY=702;
 export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTimeout,
  clock=Date.now,onStatus=()=>{},onProjection=()=>{},gapFactory=()=>null,idleHost=null}={}){
- const queue=createMemoryMailbox({capacity:LIMIT,isUrgent});
+ let profile=idleHost?.profile||'balanced';const queue=createMemoryMailbox({capacity:LIMIT,isUrgent});
+ let lastBusyTransfer=-Infinity;
+ const protectedWork=()=>!!idleHost&&!canRunDeferred(workload);
+ const policy=()=>resolveSmartPolicy({mobile:idleHost?.mobile,profile});
  let worker=null,inFlight=null,timer=null,timerAt=0,ackTimer=null,stopped=false,
  dropped=0,firstDropped=null,lastDropped=null,batchId=0,failures=0,nextRetryAt=0,
  unpersisted=0,totalDropped=0,liveDropped=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0,custodyTimer=null;
@@ -50,9 +54,9 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    // Production host never starts ordinary worker transfers during protected
    // startup/CPU work. Critical health and explicit flush remain available.
    if(idleHost&&!queue.hasUrgent&&!canRunDeferred(workload))return;
-   const at=clock()+delay;
+   const at=Math.max(clock()+delay,protectedWork()?lastBusyTransfer+policy().busyIntervalMs:0);
    if(timer!==null&&timerAt<=at)return;
-   clearTimer();timerAt=at;timer=schedule(()=>{timer=null;timerAt=0;if(!idleHost||queue.hasUrgent||canRunDeferred(workload))flush();},delay);
+   clearTimer();timerAt=at;timer=schedule(()=>{timer=null;timerAt=0;if(!idleHost||queue.hasUrgent||canRunDeferred(workload))flush();},Math.max(0,at-clock()));
  }
  function failure(){
    clearAck();clearCustodyTimer();rejectRequests('WORKER_UNAVAILABLE');
@@ -88,6 +92,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
      instance.onmessage=({data})=>{
        if(worker!==instance)return;
        if(data?.type==='idle-demand'){broker?.demand(data);return;}
+       if(data?.type==='idle-withdraw'){broker?.withdraw(data);return;}
        if(data?.type==='storage-status'){storage=data.storage;github=data.github;notify();return;}
        if(data?.projection){try{onProjection(data.projection);}catch{/* advisory */}}
        if(data?.type==='history-response'){
@@ -110,7 +115,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
      instance.onmessageerror=()=>{if(worker===instance)failure();};
      for(const reset of [...projectionResets.values()].sort((a,b)=>a.revision-b.revision))instance.postMessage({type:'capture-reset',reset});
      if(roster)instance.postMessage({type:'scope-roster',roster});
-     if(idleHost){broker=createIdleOpportunityBroker({...idleHost,clock,send:message=>{if(worker===instance)try{instance.postMessage(message);}catch{failure();}}});broker.update(workload);instance.postMessage({type:'workload',workload});}
+     if(idleHost){broker=createIdleOpportunityBroker({...idleHost,profile,clock,send:message=>{if(worker===instance)try{instance.postMessage(message);}catch{failure();}}});broker.update(workload);instance.postMessage({type:'workload',workload});}
      return true;
    }catch{failure();return false;}
  }
@@ -120,8 +125,13 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    // Bound custody even if a worker is accepting but not settling messages.
    if(custody.size+BATCH+1>MAX_CUSTODY)return; // settlement/workload transition re-arms
    if(!connect()){arm(Math.max(DELAY,nextRetryAt-clock()));return;}
-   const events=queue.take(BATCH);
-   if(dropped){
+   const busy=protectedWork();
+   // Explicit flush and urgent health transfer remain available, but protected
+   // periods never bulk-drain routine history. Preserve routine order for idle.
+   if(busy&&!queue.hasUrgent)return;
+   const events=busy?queue.takeUrgent(policy().busyBatch):queue.take(BATCH);
+   if(busy)lastBusyTransfer=clock();
+   if(dropped&&!busy){
      const gap=gapFactory({count:dropped,firstSequence:firstDropped,lastSequence:lastDropped});
      if(gap)events.push(gap);
      dropped=0;firstDropped=null;lastDropped=null;
@@ -166,7 +176,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    roster=value;
    try{worker?.postMessage({type:'scope-roster',roster});}catch{failure();}
  }
- function requestProjection(){try{if(queue.length&&!inFlight)flush();worker?.postMessage({type:'projection'});}catch{/* advisory */}}
+ function requestProjection(){try{if(queue.length&&!inFlight&&(!protectedWork()||queue.hasUrgent))flush();worker?.postMessage({type:'projection'});}catch{/* advisory */}}
  function requestHistory(action,args={},options={}){
    const signal=options.signal;
    if(signal?.aborted)return Promise.reject(Error('HISTORY_CANCELLED'));
@@ -187,5 +197,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    });
  }
  function close(){stopped=true;broker?.close();broker=null;clearTimer();clearAck();clearCustodyTimer();rejectRequests('WORKER_CLOSED');try{worker?.terminate();}catch{/* advisory */}worker=null;queue.clear();inFlight=null;custody.clear();}
- return {submit,flush,close,status,requestProjection,resetProjection,setWorkload,setRoster,requestHistory};
+ function setWorkerProfile(value){if(!['conservative','balanced'].includes(value))return;profile=value;broker?.setProfile(value);}
+ function schedulingStatus(){return broker?.status()||{...policy(),pending:false,browserIdle:null,workerNotStarted:true};}
+ return {submit,flush,close,status,setWorkerProfile,schedulingStatus,requestProjection,resetProjection,setWorkload,setRoster,requestHistory};
 }

@@ -89,7 +89,7 @@ it('defers ordinary startup transfers on browser hosts but never requires a gran
   const win={setTimeout,clearTimeout};
   const d=createDispatch({createWorker,idleHost:{win}});
   d.setWorkload({mode:'startup',cpuAvailable:false});d.submit({sequence:1,outcome:'success'});vi.advanceTimersByTime(10000);expect(createWorker).not.toHaveBeenCalled();
-  d.submit({sequence:2,outcome:'failed',usable:false});vi.advanceTimersByTime(1);expect(createWorker).toHaveBeenCalledTimes(1);expect(worker.postMessage.mock.calls.some(([msg])=>msg.type==='append'&&msg.events.length===2)).toBe(true);
+  d.submit({sequence:2,outcome:'failed',usable:false});vi.advanceTimersByTime(1);expect(createWorker).toHaveBeenCalledTimes(1);expect(worker.postMessage.mock.calls.some(([msg])=>msg.type==='append'&&msg.events.length===1&&msg.events[0].sequence===2)).toBe(true);
   d.close();
  }finally{vi.useRealTimers();}
 });

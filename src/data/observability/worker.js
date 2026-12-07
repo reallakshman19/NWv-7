@@ -13,7 +13,7 @@ import {createGitHubHistory,readProducerHistory,filterPublishedEvents,pagePublis
 const roster=createWorkerRoster(),measurements=createWorkerMeasurements(),states=new Map(),history=createSessionHistory(),github=createGitHubHistory();
 const send=data=>self.postMessage(data),clock=()=>Date.now();
 let workload={mode:'startup'},networkController=null,legacy=null,projectionOverflow=0,projectionTimer=null,lastProjectionAt=0,projectionDueAt=0,freshnessTimer=null,projectionJob=null,projectionDirty=false,projectionRevision=0;
-const tasks=createIdleTaskEngine({request:g=>send({type:'idle-demand',...g}),
+const tasks=createIdleTaskEngine({request:g=>send({type:'idle-demand',...g}),withdraw:g=>send({type:'idle-withdraw',...g}),
  withLock:fn=>globalThis.navigator?.locks?.request?navigator.locks.request('nw-diagnostics-deferred-unit',{ifAvailable:true},lock=>lock?fn():undefined):fn()});
 const database=()=>legacy||(legacy=openLegacyJournal().catch(error=>{legacy=null;throw error;}));
 const legacyHistory=createHistoryRequests({database,runUnit:(fn,options)=>tasks.enqueue(fn,options)});
@@ -98,8 +98,9 @@ async function publishNext(signal,priority='interactive'){
 async function request(action,args,signal){
  const unit=fn=>tasks.enqueue(fn,{priority:'interactive',signal});
  switch(action){
+ case 'scheduler-status':return tasks.status();
  case 'search':{
-   const job=await unit(()=>history.createSearch(args));while(!await unit(grant=>job.step(Math.max(16,(grant.maxOperations||4)*4)))){/* each slice requires a fresh idle grant */}return unit(()=>job.result());
+   const job=await unit(()=>history.createSearch(args));while(!await unit(grant=>job.step(Math.max(4,(grant.maxOperations||4)*4),grant.shouldYield))){/* each slice requires a fresh idle grant */}return unit(()=>job.result());
  }
  case 'aggregates':return unit(()=>history.aggregates(args));
  case 'storage-status':return {storage:history.status(),github:{...github.status(),...auto.state(),connectionRevision:github.connectionRevision(),uncertainTargetChanges}};
@@ -144,7 +145,7 @@ self.onmessage=({data})=>{
  if(data?.type==='history-request'){
    if(['metrics-start','metrics-read','metrics-stop'].includes(data.action)){
      const value=data.action==='metrics-start'?(measurements.start(),{started:true}):data.action==='metrics-stop'?measurements.stop():measurements.read();
-     send({type:'history-response',requestId:data.requestId,ok:true,value});return;
+     send({type:'history-response',requestId:data.requestId,ok:true,value:value?{...value,scheduler:tasks.status()}:value});return;
    }
    const controller=new AbortController();requests.set(data.requestId,controller);
    // User investigation takes precedence over autonomous transfer.

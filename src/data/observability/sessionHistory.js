@@ -33,10 +33,11 @@ export function createSessionHistory({capacity=1500,maxEstimatedBytes=4*1024*102
  function createSearch(raw={}){
    const q=normalizeHistoryQuery(raw),source=[...entries.values()],matched=[];let cursor=0;
    const coverage={evicted:dropped,published:uploaded},incomplete=coverage.evicted>0||coverage.published>0;
-   function step(max=64){
+   function step(max=64,shouldYield=()=>false){
      const end=Math.min(source.length,cursor+max);
-     for(;cursor<end;cursor++){
-       const {event:e,transition}=source[cursor];
+     for(;cursor<end;){
+       if(shouldYield())break;
+       const {event:e,transition}=source[cursor++];
        if(!eventMatches(e,q)||(q.dimension==='incident'&&transition?.incidentId!==q.value)||q.before&&(e.observedAt>q.before.createdAt||e.observedAt===q.before.createdAt&&e.eventId>=q.before.id))continue;
        matched.push({event:e,transition});matched.sort((a,b)=>compare(a.event,b.event));if(matched.length>q.limit+1)matched.pop();
      }

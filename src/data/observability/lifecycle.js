@@ -26,6 +26,8 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   if(t===null) return s;
   const span = receipt.spanId;
   if(receipt.outcome==='started') {
+    // Priority transfer can deliver a terminal receipt before its queued start.
+    if(s.lastResultAt!==null&&t<=s.lastResultAt&&span===s.lastResultSpan)return s;
     // Bounded active operations; the caller emits completion even on rejection.
     const previousStarts=s.activeSpanStarts||{};
     s.activeSpans=[...new Set([...s.activeSpans,span])].filter(id=>id===span||!previousStarts[id]||t-previousStarts[id]<120000).slice(-64);
@@ -44,7 +46,7 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   const startedAt=timestamp(receipt.startedAt)??t;
   if(s.lastResultStartedAt!==null&&startedAt<s.lastResultStartedAt)return s;
   if(sourceAt!==null){s.lastSourceObservedAt=sourceAt;s.nextExpectedAt=timestamp(receipt.nextExpectedAt);}
-  s.lastResultStartedAt=startedAt;s.lastResultAt=t;s.lastSequence=receipt.sequence??null;s.lastSessionId=receipt.sessionId??null;s.lastAttemptAt=Math.max(s.lastAttemptAt||0,t);
+  s.lastResultStartedAt=startedAt;s.lastResultAt=t;s.lastResultSpan=span;s.lastSequence=receipt.sequence??null;s.lastSessionId=receipt.sessionId??null;s.lastAttemptAt=Math.max(s.lastAttemptAt||0,t);
   s.lastOutcome=receipt.outcome;s.reasonCodes=receipt.reasonCodes||[];
   s.traceId=receipt.traceId;s.runId=receipt.runId;
   if(receipt.marketClockPolicy){s.marketClockPolicy=receipt.marketClockPolicy;s.producerClockLabel=receipt.producerClockLabel;}
