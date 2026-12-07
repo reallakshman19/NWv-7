@@ -4,6 +4,15 @@ on:
   pull_request:
     paths:
       - 'scripts/benchmark_observability_browser.mjs'
+      - 'scripts/observabilityBenchmarkContract.mjs'
+      - 'src/features/home/**'
+      - 'src/services/topStories/**'
+      - 'src/services/rssAggregator.js'
+      - 'src/utils/similarity.js'
+      - 'src/utils/newsAudit*'
+      - 'src/context/NewsContext.jsx'
+      - 'src/data/datasets/sectionsDataset.js'
+      - 'src/adapters/insight*'
       - '.github/workflows/observability-performance.yml'
       - 'scripts/test_breaking_browser.mjs'
       - 'src/components/BreakingNews.jsx'

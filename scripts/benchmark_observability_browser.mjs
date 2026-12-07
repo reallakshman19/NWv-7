@@ -3,7 +3,8 @@
 import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
 import {performance} from 'node:perf_hooks';
-import {mkdir,writeFile,readFile} from 'node:fs/promises';
+import {mkdir,writeFile,readFile,appendFile} from 'node:fs/promises';
+import {assessComparison,numericMedian} from './observabilityBenchmarkContract.mjs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 if(process.platform==='win32')assert.equal(path.parse(process.cwd()).root.toLowerCase(),'d:\\','Browser workspace must be D:');
@@ -39,14 +40,16 @@ async function start(spec){
  for(let i=0;i<120;i++){try{if((await fetch(url)).ok)return url;}catch{}await delay(250);}
  throw Error('Preview unavailable: '+spec.mode);
 }
-const median=arr=>{const s=arr.filter(Number.isFinite).sort((a,b)=>a-b);return s.length?s[Math.floor(s.length/2)]:null;};
+const median=numericMedian;
 try{
  for(const spec of runs)spec.url=await start(spec);
  browser=await chromium.launch({headless:true});
  for(const viewport of viewports){
   for(const rep of repetitions){
-   // Alternate order to reduce warm-run bias.
-   const order=rep%2?[...runs].reverse():runs;
+   // Rotate all five modes, so each occupies a different position on each
+   // repetition (three samples are not a fully balanced five-mode design).
+   const offset=(rep*2)%runs.length;
+   const order=[...runs.slice(offset),...runs.slice(0,offset)];
    for(const spec of order){
     const context=await browser.newContext({viewport,serviceWorkers:'block'});
     let local=0,external=0,dataRequests=0;const errors=[];
@@ -159,10 +162,14 @@ try{
  const summary=[];
  for(const {width} of viewports)for(const spec of runs){const samples=results.filter(x=>x.mode===spec.mode&&x.viewport.width===width);summary.push({width,mode:spec.mode,samples:samples.length,startupMedianMs:median(samples.map(x=>x.startupMs)),routeMedianMs:median(samples.flatMap(x=>x.nav.filter(n=>n.ok).map(n=>n.ms))),startupFailures:samples.filter(x=>x.startupFailure).length,navigationFailures:samples.flatMap(x=>x.nav.filter(n=>!n.ok)).length,unavailableTerminalCount:samples.flatMap(x=>x.nav.filter(n=>n.readiness==='terminal-unavailable')).length,emptyTerminalCount:samples.flatMap(x=>x.nav.filter(n=>n.readiness==='terminal-empty')).length,heapMedianBytes:median(samples.map(x=>x.heapBytes)),preGCHeapMedianBytes:median(samples.map(x=>x.preGCHeapBytes)),longTaskMedianMs:median(samples.map(x=>x.longTaskMs)),dataRequestsMedian:median(samples.map(x=>x.dataRequests)),externalAttemptsMedian:median(samples.map(x=>x.external)),browserErrors:samples.reduce((n,x)=>n+x.errors.length,0)});}
  await mkdir('artifacts/observability',{recursive:true});await writeFile('artifacts/observability/comparison.json',JSON.stringify({scope:'compiled builds with shared baseline public data/newsdata JSON fixtures, blocked external requests; shell timings plus targeted Insight/Newspaper/More mount and terminal-state timing; external/SW blocked; origin storage not journal-only; worker wall time and message counts, not CPU',results,summary},null,2));
- const failed=x=>Boolean(x.startupFailure||x.nav.some(n=>!n.ok)||x.errors.length);
- const failures={baseline:results.filter(x=>x.mode==='baseline'&&failed(x)).map(x=>({viewport:x.viewport,rep:x.rep,errors:x.errors})),candidate:results.filter(x=>x.mode!=='baseline'&&failed(x)).map(x=>({mode:x.mode,viewport:x.viewport,rep:x.rep,errors:x.errors}))};
+ const expectedSamples=viewports.flatMap(viewport=>repetitions.flatMap(rep=>runs.map(({mode})=>({viewport,rep,mode}))));
+ const assessment=assessComparison(results,expectedSamples);
+ const {failures}=assessment;
  await writeFile('artifacts/observability/failure-attribution.json',JSON.stringify(failures,null,2));
- console.log(JSON.stringify({summary,failures},null,2));
- // Keep incomplete baseline comparisons visible as failed, not candidate regressions.
- if(results.length!==expected||failures.baseline.length||failures.candidate.length)process.exitCode=1;
+ await writeFile('artifacts/observability/comparison-status.json',JSON.stringify(assessment,null,2));
+ console.log(JSON.stringify({summary,assessment},null,2));
+ const statusLine='Performance comparison: '+assessment.status+'; baseline failed samples '+failures.baseline.length+'; candidate failed samples '+failures.candidate.length;
+ if(process.env.GITHUB_STEP_SUMMARY)await appendFile(process.env.GITHUB_STEP_SUMMARY,'## '+statusLine+'\n\nBaseline-only timeouts make comparative conclusions inconclusive. They do not establish a candidate regression. All failure artifacts retained.\n');
+ if(assessment.status==='inconclusive-baseline')console.warn('::warning title=Baseline comparison inconclusive::'+statusLine);
+ if(assessment.exitCode)process.exitCode=assessment.exitCode;
 }finally{await browser?.close();for(const server of servers)server.kill();}

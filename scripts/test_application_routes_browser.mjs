@@ -6,6 +6,7 @@ import {spawn} from 'node:child_process';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import {fixtureTimezone} from './observabilityBenchmarkContract.mjs';
 if(process.platform==='win32')assert.equal(path.parse(process.cwd()).root.toLowerCase(),'d:\\','Browser workspace must be D:');
 const base='http://127.0.0.1:4221';
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','4221','--strictPort','--base','/'],{stdio:'ignore'});
@@ -139,8 +140,13 @@ try{
  await context.close();
  // Real publication, real workers and a same-route mode change. No hidden
  // reading pages or synthetic article result may satisfy this check.
+ const parallelPublication=JSON.parse(await readFile('public/newsdata/sections_latest.json','utf8'));
+ const parallelClock=Number(parallelPublication.fetchedAt)+3600000;
+ assert.ok(Number.isFinite(parallelClock),'Real publication reference time required');
  for(const width of [1366,390]){
-  const parallel=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});
+  // The regular-card oracle requires a normal news segment. Preserve the
+  // exact original UTC instant and age of the actual published reports.
+  const parallel=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',timezoneId:fixtureTimezone(parallelClock,12)});
   await parallel.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
   await parallel.addInitScript(()=>{
    localStorage.setItem('dailyEventAI_settings',JSON.stringify({uiMode:'timeline',homeExecution:'parallel',timeline:{showImages:false},newspaper:{enableImages:false}}));
@@ -158,12 +164,13 @@ try{
    };
   });
   const page=await parallel.newPage();
-  const source=JSON.parse(await readFile('public/newsdata/sections_latest.json','utf8'));
-  await page.clock.setFixedTime(new Date(Number(source.fetchedAt)+3600000));
+  await page.clock.setFixedTime(new Date(parallelClock));
   const cdp=await parallel.newCDPSession(page);
   if(width===390)await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
   await record({width,route:'parallel-home-independent-composition'},async()=>{
    await page.goto(base+'/?preferSnapshots=true#/',{waitUntil:'domcontentloaded'});
+   const segment=await page.evaluate(async()=>(await import('/src/utils/segmentScheduler.js')).getCurrentSegmentDefinition().id);
+   assert.notEqual(segment,'urgent_only','Regular Classic card oracle requires a non-urgent segment');
    await page.locator('.mode-timeline .home-event-copy h3').first().waitFor({state:'visible',timeout:90000});
    await page.waitForFunction(()=>window.__homeWorkers.timeline.results>0&&window.__homeWorkers.newspaper.results>0,null,{timeout:90000});
    const before=await page.evaluate(()=>JSON.parse(JSON.stringify(window.__homeWorkers)));
@@ -205,6 +212,32 @@ try{
   });
   await parallel.close();
  }
+ // Independent urgent-hours oracle: never demand hidden ordinary cards
+ // when actual Breaking News exists. Exercise the same publication instant.
+ const urgentContext=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',timezoneId:fixtureTimezone(parallelClock,2)});
+ await urgentContext.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
+ await urgentContext.addInitScript(()=>localStorage.setItem('dailyEventAI_settings',JSON.stringify({uiMode:'classic',homeExecution:'on-demand'})));
+ const urgentPage=await urgentContext.newPage();
+ await urgentPage.clock.setFixedTime(new Date(parallelClock));
+ await record({width:390,route:'classic-urgent-segment'},async()=>{
+  await urgentPage.goto(base+'/?preferSnapshots=true#/',{waitUntil:'domcontentloaded'});
+  await urgentPage.locator('.mode-classic main.main-content').waitFor({state:'visible',timeout:90000});
+  assert.equal(await urgentPage.evaluate(async()=>(await import('/src/utils/segmentScheduler.js')).getCurrentSegmentDefinition().id),'urgent_only');
+  // The banner is outside the data-state boundary, so wait for settled news
+  // content (ordinary cards OR real breaking headlines), not only the shell.
+  await urgentPage.locator('.mode-classic .breaking-news-banner__headline,.mode-classic .modern-news-card').first().waitFor({state:'visible',timeout:90000});
+  const breaking=await urgentPage.locator('.mode-classic .breaking-news-banner__headline').first().isVisible();
+  if(breaking){
+   assert.equal(await urgentPage.locator('.mode-classic .news-sections .modern-news-card').count(),0,'Urgent mobile intentionally hides regular sections');
+  }else{
+   assert.ok(await urgentPage.locator('.mode-classic .modern-news-card').first().isVisible(),'Without a breaking headline ordinary cards remain available');
+  }
+  assert.equal(await urgentPage.locator('.error-boundary').count(),0);
+  await mkdir('artifacts/observability/home-layouts',{recursive:true});
+  await writeFile('artifacts/observability/home-layouts/classic-urgent-390.json',JSON.stringify({referenceMs:parallelClock,breaking,branch:breaking?'urgent-with-breaking':'urgent-without-breaking'},null,2));
+  await urgentPage.screenshot({path:'artifacts/observability/home-layouts/classic-urgent-390.png'});
+ });
+ await urgentContext.close();
  // Compare the worker and original core on the same actual snapshot, not a
  // fabricated cluster. Independent cold module/worker caches are intentional.
  const parityContext=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
