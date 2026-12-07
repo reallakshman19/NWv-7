@@ -10,11 +10,14 @@ export function useProviderResource(cacheKey) {
   const [data, setData] = useState(() => readCache(cacheKey));
   const dataRef = useRef(data);
   const request = useRef(null);
+  const busy=useRef(false);
   const [loading, setLoading] = useState(false);
   const [now,setNow]=useState(Date.now);
   const [warnings, setWarnings] = useState([]);
   const refresh = useCallback(async (force = true) => {
+    if(!force&&busy.current)return;
     request.current?.abort();
+    busy.current=true;
     const controller = new AbortController();
     request.current = controller;
     const active = () => request.current === controller && !controller.signal.aborted;
@@ -33,6 +36,7 @@ export function useProviderResource(cacheKey) {
       if (active()) {
         try { localStorage.setItem(cacheKey, JSON.stringify(dataRef.current)); }
         catch { onWarning('Local cache unavailable; session reading remains available.'); }
+        busy.current=false;
         setLoading(false);
       }
     }
@@ -45,7 +49,7 @@ export function useProviderResource(cacheKey) {
     document.addEventListener('visibilitychange',resume);
     const timer = setInterval(() => { if (document.visibilityState === 'visible' && !request.current?.signal.aborted) refresh(false); }, 15 * 60000);
     window.addEventListener('online', online);
-    return () => { request.current?.abort(); clearInterval(timer); clearInterval(clock); document.removeEventListener('visibilitychange',resume); window.removeEventListener('online', online); };
+    return () => { request.current?.abort(); busy.current=false; clearInterval(timer); clearInterval(clock); document.removeEventListener('visibilitychange',resume); window.removeEventListener('online', online); };
   }, [refresh]);
   return { ...data, now, loading, warnings, refresh };
 }

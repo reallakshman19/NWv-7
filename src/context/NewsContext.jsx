@@ -88,7 +88,7 @@ function readBootNews() {
     });
 }
 
-export function NewsProvider({ children }) {
+export function NewsProvider({ children, autoSections = true }) {
     const { settingsVersion } = useSettings();
     const prevVersion = useRef(settingsVersion);
     const [bootNews] = useState(readBootNews);
@@ -108,7 +108,7 @@ export function NewsProvider({ children }) {
     const [snapshotBreaking, setSnapshotBreaking] = useState([]);
     const snapshotBreakingRef = useRef([]);
     const [breakingObservedAt, setBreakingObservedAt] = useState(Date.now);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(autoSections);
     const [loadedSections, setLoadedSections] = useState([]);
     const [errors, setErrors] = useState({});
     const [lastFetch, setLastFetch] = useState(0);
@@ -235,7 +235,7 @@ export function NewsProvider({ children }) {
     }, [refreshNews]);
 
     useEffect(() => {
-        if (lastFetch === 0) return undefined;
+        if (!autoSections || lastFetch === 0) return undefined;
 
         const timer = setTimeout(async () => {
             try {
@@ -248,16 +248,16 @@ export function NewsProvider({ children }) {
         }, 3000);
 
         return () => clearTimeout(timer);
-    }, [lastFetch]);
+    }, [lastFetch, autoSections]);
 
     useEffect(() => {
         if (prevVersion.current !== settingsVersion) {
             prevVersion.current = settingsVersion;
-            queueMicrotask(() => {
+            if (autoSections) queueMicrotask(() => {
                 refreshNews(null, { force: true, reason: 'settings-change' }).catch(() => {});
             });
         }
-    }, [settingsVersion, refreshNews]);
+    }, [settingsVersion, refreshNews, autoSections]);
 
     useEffect(() => {
         let cancelled = false;
@@ -320,8 +320,10 @@ export function NewsProvider({ children }) {
     }, []);
 
     useEffect(() => {
+        if (!autoSections) return undefined;
+        let active=true;
         queueMicrotask(() => {
-            refreshNews(null, { force: true, reason: 'boot' }).catch(() => {});
+            if(active) refreshNews(null, { force: true, reason: 'boot' }).catch(() => {});
         });
 
         const { isStaticHost } = getRuntimeCapabilities();
@@ -338,13 +340,14 @@ export function NewsProvider({ children }) {
         }, RESUME_SYNC_MIN_AGE_MS);
 
         return () => {
+            active=false;
             clearInterval(interval);
             clearInterval(recoveryInterval);
         };
-    }, [refreshNews]);
+    }, [refreshNews, autoSections]);
 
     useEffect(() => {
-        if (typeof window === 'undefined' || typeof document === 'undefined') return undefined;
+        if (!autoSections || typeof window === 'undefined' || typeof document === 'undefined') return undefined;
 
         const syncIfStale = (reason, force = false) => {
             if (document.visibilityState === 'hidden') return;
@@ -368,7 +371,7 @@ export function NewsProvider({ children }) {
             window.removeEventListener('pageshow', onPageShow);
             window.removeEventListener('online', onOnline);
         };
-    }, [refreshNews]);
+    }, [refreshNews, autoSections]);
 
     // Retain a bounded candidate pool. Main owns the displayed list and expiry clock.
     const breakingNews = useMemo(() => mergeBreakingNews(
@@ -385,6 +388,7 @@ export function NewsProvider({ children }) {
         refreshNews,
         recordStoryImpressions,
         breakingNews,
+        snapshotBreaking,
         breakingObservedAt,
         lastFetch,
         lastSyncReason,
@@ -399,6 +403,7 @@ export function NewsProvider({ children }) {
         refreshNews,
         recordStoryImpressions,
         breakingNews,
+        snapshotBreaking,
         breakingObservedAt,
         lastFetch,
         lastSyncReason,

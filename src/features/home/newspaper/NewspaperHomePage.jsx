@@ -1,6 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Header from '../../../components/Header.jsx';
+import BreakingNews from '../../../components/BreakingNews.jsx';
+import DailyDigestSection from '../../../components/DailyDigestSection.jsx';
+import SectionsDataSourceToggle from '../../../components/SectionsDataSourceToggle.jsx';
+import HomeCityNews from '../HomeCityNews.jsx';
+import { useHomeWidgets } from '../useHomeWidgets.js';
+import { usePullToRefresh } from '../../../hooks/usePullToRefresh.js';
 import QuickWeather from '../../../components/QuickWeather.jsx';
 import ArticleLink, { ArticleMeta } from '../ArticleLink.jsx';
 import { useNewspaperHomeViewModel } from './useNewspaperHomeViewModel.js';
@@ -11,11 +17,20 @@ function Story({ article, images }) {
   return <article>{images && image && !failed && <img src={image} alt="" loading="lazy" onError={() => setFailed(true)} />}<h2><ArticleLink article={article}/></h2><ArticleMeta article={article}/>{article.relatedCoverage?.length>0 && <details className="home-paper-coverage"><summary>{article.relatedCoverage.length} related reports</summary><ul>{article.relatedCoverage.map(row=><li key={row.key}><ArticleLink article={row}/><ArticleMeta article={row}/></li>)}</ul></details>}</article>;
 }
 export default function NewspaperHomePage() {
-  const { edition, loading, warnings, refresh, at } = useNewspaperHomeViewModel();
+  const { edition, loading, warnings, refresh, at, rows } = useNewspaperHomeViewModel();
+  const widgets=useHomeWidgets(rows,refresh);
+  const {themeToggleProps}=widgets;
+  const marketTickerProps=null; // Existing widget owns its MarketContext lifecycle.
+  const {pullDistance,refreshing}=usePullToRefresh(widgets.refresh);
   return <div className="page-container mode-newspaper-home">
-    <Header title="Newspaper" actions={<div className="header__actions"><button type="button" onClick={() => refresh()}>Refresh</button><Link to="/settings" aria-label="Settings">⚙</Link></div>} />
+    <Header title="Newspaper" showMarket marketTickerProps={marketTickerProps} themeToggleProps={themeToggleProps} actions={<div className="header__actions"><button type="button" onClick={widgets.refresh}>Refresh</button><Link to="/settings" aria-label="Settings">⚙</Link></div>} />
+    <SectionsDataSourceToggle />
     <main className="main-content home-newspaper">
+      <div role="status" style={{height:refreshing?36:pullDistance,overflow:'hidden'}}>{refreshing?'Refreshing…':'Pull to refresh'}</div>
+      <BreakingNews items={widgets.breaking}/>
       <QuickWeather />
+      <HomeCityNews rows={rows} city={widgets.activeCity}/>
+      <DailyDigestSection {...widgets.digest} onRefresh={widgets.digest.refresh}/>
       <div role="status">{loading ? 'Updating edition…' : at ? 'Last received ' + new Date(at).toLocaleTimeString() : 'No articles received yet.'}</div>
       {warnings.map(message => <p key={message} role="status">{message}</p>)}
       <p className="home-paper-edition-meta">{edition.distinctCoverageCount} distinct stories from {edition.candidateCount} available reports</p>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { FaHome } from 'react-icons/fa';
 import MarketTicker from './MarketTicker';
+import ThemeToggle from './ThemeToggle';
 import FetchModeToggle from './FetchModeToggle';
 import { toggleDevMobileViewOverride, useMediaQuery } from '../hooks/useMediaQuery';
 
@@ -10,14 +11,16 @@ const TimelineHeader = ({
     actions,
     loadingPhase,
     marketTickerProps = null,
+    themeToggleProps = null,
 }) => {
     const showTitle = title !== 'Market Brief';
-    const { isDevMobileView } = useMediaQuery();
+    const { isDevMobileView, isDesktop } = useMediaQuery();
     const isDevMode = import.meta.env.DEV;
 
     return (
         <header className="header timeline-header">
             <div className="header__identity">
+                {isDesktop && <ThemeToggle {...(themeToggleProps || {})} />}
                 {isDevMode && (
                     <button
                         type="button"
