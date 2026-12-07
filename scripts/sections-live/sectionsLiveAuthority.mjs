@@ -85,6 +85,27 @@ function entryLink(block) {
   return stripMarkup(childText(block, ['link']));
 }
 
+function safeFeedImage(value, base) {
+  if(!value)return '';
+  try {
+    const url=new URL(decodeXml(value),base);
+    if(url.protocol!=='https:'||url.username||url.password||url.href.length>LIVE_MAX_URL_CHARS||/favicon|spacer|tracking.pixel|transparent.gif|\/logo[./_-]/i.test(url.pathname))return '';
+    return url.href;
+  } catch { return ''; }
+}
+function imageFromEntry(block,base) {
+  const attributes=tag=>Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*(["'])(.*?)\2/g)].map(m=>[m[1].toLowerCase(),m[3]]));
+  for(const tag of block.match(/<(?:media:thumbnail|media:content|enclosure|link|nw:image)\b[^>]*>/gi)||[]){
+    const a=attributes(tag),mime=(a.type||'').toLowerCase(),medium=(a.medium||'').toLowerCase(),name=tag.match(/^<([^\s>]+)/)[1].toLowerCase();
+    if(mime&&!mime.startsWith('image/')||['audio','video','document'].includes(medium))continue;
+    if(name==='link'&&a.rel!=='enclosure')continue;
+    if((name==='enclosure'||name==='link')&&!mime.startsWith('image/')&&!/\.(jpg|jpeg|png|webp)([?#]|$)/i.test(a.url||a.href||''))continue;
+    const value=safeFeedImage(a.url||a.href,base);if(value)return value;
+  }
+  const description=childText(block,['description','summary','encoded','content']);
+  const inline=description.match(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i);
+  return safeFeedImage(inline?.[1],base);
+}
 function listEntryBlocks(xmlText) {
   const blocks = [];
   const expression = /<(?:[A-Za-z0-9_-]+:)?(item|entry)\b[^>]*>([\s\S]*?)<\/(?:[A-Za-z0-9_-]+:)?\1>/gi;
@@ -169,9 +190,10 @@ export function buildBoundedBrowserFeedXml(extraction, options = {}) {
     `<description>${escapeXml(compactText(entry?.summary, LIVE_MAX_SUMMARY_CHARS))}</description>`,
     `<link>${escapeXml(compactText(entry?.url, LIVE_MAX_URL_CHARS))}</link>`,
     `<pubDate>${escapeXml(compactText(entry?.publishedAt, LIVE_MAX_PUBLISHED_AT_CHARS))}</pubDate>`,
+    entry?.imageUrl ? `<media:thumbnail url="${escapeXml(compactText(entry.imageUrl,LIVE_MAX_URL_CHARS))}"/>` : '',
     '</item>',
   ].join('')).join('');
-  return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>${items}</channel></rss>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel>${items}</channel></rss>`;
 }
 
 export function parseLiveFeedText(xmlText, lane, nowMs, options = {}) {
@@ -230,6 +252,8 @@ export function parseLiveFeedText(xmlText, lane, nowMs, options = {}) {
       feedPosition: index + 1,
       feedLength: blocks.length,
     };
+    const imageUrl=imageFromEntry(block,url);
+    if(imageUrl){item.imageUrl=imageUrl;item.imageSource='publisher_feed';}
     item.id = makeStoryId(item);
     const legacyUrl = legacyCanonicalUrl(item.url);
     if (legacyUrl) { const legacyId = sha(legacyUrl,'sha1').slice(0,16); if (legacyId !== item.id) item.legacyId = legacyId; }

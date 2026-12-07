@@ -6,6 +6,7 @@ import {getStorySourceFamily} from '../../services/topStories/topStoriesSourceId
 import {expandNewsEvidenceRows} from '../../services/newsClusterEvidence.js';
 import {readBundledHomePublication} from './bundledPublication.js';
 import { HOME_SECTIONS, normalizeAcquisition } from './homeSettings.js';
+import {safeImageUrl} from './articlePresentation.js';
 import { canonicalNewsUrl, newsIdentityKey, newsUrl } from '../../services/newsStoryIdentity.js';
 
 export function publicationTime(article) {
@@ -27,7 +28,7 @@ export function normalizeProviderRows(rows, section) {
     if (!key) return [];
     const {newsEvidenceRows:_newsEvidenceRows,topFeedEvidenceRows:_topFeedEvidenceRows,...report}=row;
     const ownSection=homeSection(row.section);
-    return [{ ...report, title, key, link, section:HOME_SECTIONS.includes(ownSection)?ownSection:homeSection(section), imageUrl:row.imageUrl||row.image||null, summary:row.summary||row.description||'', publishedAt: publicationTime(row), observedAt: Number(row.observedAt)||Date.now() }];
+    return [{ ...report, title, key, link, section:HOME_SECTIONS.includes(ownSection)?ownSection:homeSection(section), imageUrl:safeImageUrl(row.imageUrl||row.image||row.thumbnail?.url||row.thumbnail)||null, summary:row.summary||row.description||'', publishedAt: publicationTime(row), observedAt: Number(row.observedAt)||Date.now() }];
   });
 }
 export function mergeProviderRows(previous, incoming) {
@@ -35,7 +36,7 @@ export function mergeProviderRows(previous, incoming) {
   for (const row of incoming) {
     const old = byKey.get(row.key);
     if (!old || (row.publishedAt || 0) >= (old.publishedAt || 0)) {
-      const next={...old,...row,observedAt:old?.observedAt||row.observedAt};
+      const next={...old,...row,imageUrl:row.imageUrl||old?.imageUrl||null,imageSource:row.imageUrl?row.imageSource:old?.imageSource,summary:row.summary||old?.summary||'',observedAt:old?.observedAt||row.observedAt};
       if(!old||JSON.stringify(old)!==JSON.stringify(next))byKey.set(row.key,next);
     }
   }

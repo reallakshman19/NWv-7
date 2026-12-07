@@ -9,6 +9,7 @@ on:
     paths:
       - '.github/workflows/sections_snapshot_recovery.yml'
       - 'scripts/fetch_sections_stories.py'
+      - 'scripts/story_media.py'
       - 'scripts/validate_sections_prefetch_output.py'
       - 'scripts/check_sections_recovery_gate.py'
       - 'scripts/test_check_sections_recovery_gate.py'
@@ -53,6 +54,8 @@ jobs:
           python-version: '3.12'
       - name: Install collector dependencies
         run: python -m pip install --disable-pip-version-check requests feedparser
+      - name: Test optional story media parsing
+        run: python -m unittest discover -s scripts -p 'test_story_media.py' -v
       - name: Collect publisher-dated RSS for read-only qualification
         run: python scripts/fetch_sections_stories.py
       - name: Fail if source is structurally wrong, stale, empty or single-source World
