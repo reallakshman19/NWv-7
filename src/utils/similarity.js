@@ -225,6 +225,7 @@ export function* clusterSimilarArticleSteps(articles, options = {}) {
 
     const config = resolveDedupeOptions(options);
     const clusters = [];
+    let comparisons=0;
 
     const ordered = config.newsIdentity ? [...articles].sort((a,b)=>stableNewsRowKey(a).localeCompare(stableNewsRowKey(b))) : articles;
     for (const article of ordered) {
@@ -235,7 +236,7 @@ export function* clusterSimilarArticleSteps(articles, options = {}) {
             for (const existing of cluster) {
                 const matches = isLikelyDuplicateStory(existing, article, config);
                 // Same all-member / any-member short-circuit rules as before.
-                yield;
+                if(++comparisons%16===0)yield;
                 if (config.newsIdentity ? !matches : matches) {
                     compatible = !config.newsIdentity;
                     break;
@@ -249,6 +250,7 @@ export function* clusterSimilarArticleSteps(articles, options = {}) {
         } else {
             clusters.push([article]);
         }
+        yield;
     }
 
     return clusters;

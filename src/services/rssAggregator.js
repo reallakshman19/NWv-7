@@ -299,7 +299,7 @@ function generateCriticsOneLiner(title, description) {
     return null;
 }
 
-export function computeImpactScore(item, section, viewCount = 0, overrideSettings = null, rankingSection = section, noveltyCorpus, breakingVerdict = null) {
+export function computeImpactScore(item, section, viewCount = 0, overrideSettings = null, rankingSection = section, noveltyCorpus, breakingVerdict = null, referenceMs=Date.now()) {
     const scoringSettings = overrideSettings || getSettings();
     const w = scoringSettings.rankingWeights || {};
     // Re-scoring cached items should replace its explanation, not accumulate
@@ -316,7 +316,7 @@ export function computeImpactScore(item, section, viewCount = 0, overrideSetting
 
     // 1. Freshness — unified exponential model (RC-6 fix: no more 12h cliff)
     const maxBoost = (w.freshness?.maxBoost || DEFAULT_RANKING_POLICY.weights.freshnessMaxBoost || 3);
-    const freshness = temporalScore(maxBoost, item.publishedAt, Date.now());
+    const freshness = temporalScore(maxBoost, item.publishedAt, referenceMs);
 
     // 2. Source Weight and Category Relevance (NEW)
     const sourceScore = calculateSourceScore(item.source);
@@ -353,7 +353,7 @@ export function computeImpactScore(item, section, viewCount = 0, overrideSetting
     const liveBoost = isLive ? 1.5 : 1.0;
 
     // Breaking News Detection (Phase 5)
-    const breakingResult = breakingVerdict || evaluateBreakingRows([item]).byRow.get(item);
+    const breakingResult = breakingVerdict || evaluateBreakingRows([item],referenceMs).byRow.get(item);
     item.isBreaking = breakingResult.isBreaking;
     item.breakingScore = breakingResult.breakingScore;
     item.breakingReasons = breakingResult.breakingReasons;
@@ -449,7 +449,7 @@ export function computeImpactScore(item, section, viewCount = 0, overrideSetting
     // --- TEMPORAL BOOSTS (Phase 9) ---
     // Apply configured boosts for Weekend and Entertainment
     let temporalMultiplier = 1.0;
-    const now = new Date();
+    const now = new Date(referenceMs);
     const day = now.getDay();
     const isWeekend = (day === 0 || day === 6 || day === 5); // Fri, Sat, Sun
 
@@ -1025,10 +1025,11 @@ async function rankAndFilter(items, section, limit, allowedSources, overrideSett
                 // Optimization: In Legacy mode, skip expensive scoring
                 // Default to 0, sorting will rely on pubDate
                 // Pass settings explicitly to computeImpactScore
-                const score = shouldScore ? computeImpactScore(item, itemSection, views, settings, section, noveltyCorpus, breakingByRow.get(item)) : 0;
+                const scoringRow={...item};
+                const score = shouldScore ? computeImpactScore(scoringRow, itemSection, views, settings, section, noveltyCorpus, breakingByRow.get(item),now) : 0;
 
                 scored.push({
-                    ...item,
+                    ...scoringRow,
                     isBreaking: breakingByRow.get(item).isBreaking,
                     breakingScore: breakingByRow.get(item).breakingScore,
                     breakingReasons: breakingByRow.get(item).breakingReasons,

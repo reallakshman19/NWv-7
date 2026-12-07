@@ -33,7 +33,7 @@ export function useProviderResource(cacheKey,mode,acquisitionKey,foreground=true
   },[cacheKey]);
   const refresh=useCallback(async function refresh(force=true){
     if(!force&&busy.current)return {ok:true,joined:true};
-    flush();request.current?.abort();clearTimeout(retryTimer.current);retryTimer.current=null;clearTimeout(pending.current);pending.current=null;busy.current=true;
+    flush();if(pending.current!==null)void persist();request.current?.abort();clearTimeout(retryTimer.current);retryTimer.current=null;clearTimeout(pending.current);pending.current=null;busy.current=true;
     const controller=new AbortController();request.current=controller;
     const active=()=>request.current===controller&&!controller.signal.aborted;
     const finish=beginOperation({moduleId,scopeId:mode,operation:'home-acquisition',stage:'acquisition'});
@@ -94,7 +94,7 @@ export function useProviderResource(cacheKey,mode,acquisitionKey,foreground=true
     document.addEventListener('visibilitychange',resume);
     const timer=setInterval(()=>{if(document.visibilityState==='visible')refresh(false);},acquisition.refreshMinutes*60000);
     window.addEventListener('online',online);
-    return()=>{const hadStaged=staged.current.length>0;flush(false);request.current?.abort();clearTimeout(retryTimer.current);retryTimer.current=null;busy.current=false;if(pending.current!==null||hadStaged){clearTimeout(pending.current);pending.current=null;void persist();}clearInterval(timer);clearInterval(clock);document.removeEventListener('visibilitychange',resume);window.removeEventListener('online',online);};
+    return()=>{const hadStaged=staged.current.length>0;flush(false);request.current?.abort();clearTimeout(retryTimer.current);retryTimer.current=null;busy.current=false;if(pending.current!==null||hadStaged||dataRef.current!==lastWrite.current?.state){clearTimeout(pending.current);pending.current=null;void persist();}clearInterval(timer);clearInterval(clock);document.removeEventListener('visibilitychange',resume);window.removeEventListener('online',online);};
   },[refresh,persist,flush,acquisition.refreshMinutes]);
   const allRows=data.rows;
   const rows=useMemo(()=>visibleArticleState({rows:allRows},acquisition),[allRows,acquisition]);
