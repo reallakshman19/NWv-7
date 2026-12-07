@@ -26,7 +26,15 @@ export function createProcessingSession(makeWorker,steps){
       try{
         worker??=makeWorker();
         worker.onmessage=({data})=>{if(done||local||data?.id!==input.id)return;if(data.error||!Object.hasOwn(data,'value'))recover();else finish(resolve,{value:data.value,stats:data.stats||{},fallback:false});};
-        worker.onerror=recover;worker.onmessageerror=recover;
+        const owned=worker;
+        const failed=()=>{
+          if(worker!==owned)return;
+          if(!done&&!local){recover();return;}
+          // A worker can fail after publishing a result. Its incremental row
+          // map is no longer authoritative; the next run must send full input.
+          stopWorker();
+        };
+        worker.onerror=failed;worker.onmessageerror=failed;
         const {next,delta}=createRowDelta(sent,input.rows);
         timer=setTimeout(recover,timeoutMs);worker.postMessage({id:input.id,preferences:input.preferences,now:input.now,delta});sent=next;
       }catch{recover();}

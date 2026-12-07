@@ -48,3 +48,20 @@ it('advisory callback failure cannot strand production worker-denial recovery',a
  const result=await session.run({id:1,rows:[a,b],preferences:{},now},{onFallback:()=>{throw Error('diagnostic failure');}});
  expect(result.value).toEqual(buildTimelineEvents([a,b],{},now));session.dispose();
 });
+
+
+it('recreates a worker and resends full rows after a between-request failure',async()=>{
+  const workers=[];
+  const make=()=>{
+    const w={terminate:vi.fn(),postMessage:vi.fn(input=>{if(!input.cancel)queueMicrotask(()=>w.onmessage({data:{id:input.id,value:[]}}));})};
+    workers.push(w);return w;
+  };
+  const session=createProcessingSession(make,timelineEventSteps);
+  await session.run({id:1,rows:[a,b],preferences:{},now});
+  workers[0].onerror(new Error('worker failed after result'));
+  expect(workers[0].terminate).toHaveBeenCalledTimes(1);
+  await session.run({id:2,rows:[a,b],preferences:{},now});
+  expect(workers).toHaveLength(2);
+  expect(workers[1].postMessage.mock.calls[0][0].delta.upserts).toEqual([a,b]);
+  session.dispose();
+});

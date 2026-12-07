@@ -5,11 +5,17 @@ import ErrorBoundary from '../../components/ErrorBoundary.jsx';
 import {useHealthScope} from '../../components/observability/useHealthScope.js';
 import { normalizeHomeMode } from './homeSettings.js';
 import {useHomeExecution} from './useHomeExecution.js';
+import {useProductionReadiness} from '../../hooks/useProductionReadiness.js';
 
 const Classic = lazy(() => loadLazyRoute(() => import('../../pages/MainPage.jsx')));
 const Timeline = lazy(() => loadLazyRoute(() => import('./timeline/TimelinePage.jsx')));
 const Newspaper = lazy(() => loadLazyRoute(() => import('./newspaper/NewspaperHomePage.jsx')));
 const pages = { classic: Classic, timeline: Timeline, newspaper: Newspaper };
+
+function HomeOpening({name}){
+  useProductionReadiness('home-route-'+name,true);
+  return <div className="route-loader" role="status">Opening {name}…</div>;
+}
 
 export default function HomePage() {
   const { settings } = useSettings();
@@ -23,7 +29,7 @@ export default function HomePage() {
     const Page=pages[name];
     const active=name===mode;
     return <ErrorBoundary key={name} label={active?'Main':name+' background'} silent={!active} resetKeys={[active]}>
-      <Suspense fallback={active?<div className="route-loader" role="status">Opening {name}…</div>:null}>
+      <Suspense fallback={active?<HomeOpening name={name}/>:null}>
         <Page active={active} executionPolicy={execution?.policy||'on-demand'}/>
       </Suspense>
     </ErrorBoundary>;
