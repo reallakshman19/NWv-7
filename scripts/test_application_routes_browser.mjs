@@ -88,14 +88,18 @@ try{
    await consoleRoot.getByRole('group',{name:'Incident scope'}).getByRole('button',{name:'Application',exact:true}).click();
    await consoleRoot.getByRole('group',{name:'Incident state'}).getByRole('button',{name:'All',exact:true}).click();
    await consoleRoot.getByRole('heading',{name:'Incident chronology',exact:true}).waitFor({state:'visible'});
-   await checkWidth();await screenshot('incidents');
+   await checkWidth();assert.ok(await consoleRoot.locator('.obs-issue').count()<=8,'Mobile incident page exceeds its eight-row budget');await screenshot('incidents');
+   const next=consoleRoot.getByRole('button',{name:'Next incidents',exact:true});
+   if(await next.count()&&await next.isEnabled()){await next.click();assert.ok(await consoleRoot.getByRole('button',{name:'Previous incidents',exact:true}).isEnabled(),'Incident pagination did not advance');await consoleRoot.getByRole('button',{name:'Previous incidents',exact:true}).click();}
    const issue=consoleRoot.locator('.obs-issue').first();
-   if(await issue.count()){await issue.click();await consoleRoot.getByLabel('Identifier',{exact:true}).waitFor({state:'visible'});assert.ok(await consoleRoot.getByLabel('Identifier',{exact:true}).inputValue(),'Incident investigation identity');}
+   if(await issue.count()){await issue.click();await consoleRoot.getByLabel('Identifier',{exact:true}).waitFor({state:'visible'});assert.ok(await consoleRoot.getByLabel('Identifier',{exact:true}).inputValue(),'Incident investigation identity');await consoleRoot.getByRole('heading',{name:'Incident chronology',exact:true}).waitFor({state:'visible'});await page.waitForFunction(()=>{const el=document.querySelector('.obs-investigation');if(!el)return false;const r=el.getBoundingClientRect();return r.top>=-2&&r.top<innerHeight-80;});await screenshot('incident-selection');}
    await consoleRoot.getByRole('button',{name:'Traces',exact:true}).click();
    await consoleRoot.getByRole('heading',{name:'Execution investigation',exact:true}).waitFor({state:'visible'});
    await checkWidth();await screenshot('traces');
    await consoleRoot.getByRole('button',{name:'Storage',exact:true}).click();
-   await consoleRoot.locator('input').first().waitFor({state:'visible'});
+   await consoleRoot.getByRole('heading',{name:'Recording and storage',exact:true}).waitFor({state:'visible'});
+   await consoleRoot.getByLabel('Repository',{exact:true}).waitFor({state:'visible'});
+   assert.equal(await consoleRoot.getByRole('button',{name:'Connect',exact:true}).isEnabled(),false,'Unspecified private target must not connect');
    await checkWidth();await screenshot('storage');
   });
   await record({width,route:'uncaught-page-errors'},async()=>assert.deepEqual(errors,[]));

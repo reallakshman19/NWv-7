@@ -1,4 +1,4 @@
-import React,{useState} from 'react';
+import React,{useState,useEffect,useRef} from 'react';
 import {requestDiagnosticHistory} from '../../data/observability/runtime.js';
 import {compareRuns,traceEvents,moduleLabel,operationLabel,scopeLabel,humanize} from '../../data/observability/consoleModel.js';
 import {useInvestigation,downloadJson} from './consoleHooks.js';
@@ -7,11 +7,14 @@ async function readRun(id,signal){let before=null,complete=true,events=[];for(le
 function DecisionRows({event}){return event.detail?.rows?.length?<details><summary>{humanize(event.detail.kind)} · {event.detail.rows.length} captured decisions</summary><div className="obs-list">{event.detail.rows.map((row,i)=><details key={i}><summary>#{row.ordinal??'—'} · {humanize(row.disposition)} · {row.reasons.join(', ')||'No recorded reason'}</summary><dl className="obs-facts">{Object.entries({...row.values,...row.contributions}).map(([k,v])=><React.Fragment key={k}><dt>{humanize(k)}</dt><dd>{Number.isFinite(v)?Number(v.toFixed(4)):v}</dd></React.Fragment>)}</dl></details>)}</div></details>:null;}
 export default function InvestigationPanel({initial,kind='trace'}){
  const [dimension,setDimension]=useState(initial?.dimension||(kind==='incident'?'incident':'trace')),[value,setValue]=useState(initial?.value||''),[result,setResult]=useState(null),[runA,setRunA]=useState(''),[runB,setRunB]=useState(''),[comparison,setComparison]=useState(null);
- const task=useInvestigation();
+ const task=useInvestigation(),sectionRef=useRef(null);
+ // Selecting a specific incident on mobile should reveal its investigation,
+ // rather than leaving the form beyond the bottom of the incident list.
+ useEffect(()=>{if(initial?.value&&window.matchMedia('(max-width:520px)').matches){sectionRef.current?.scrollIntoView({block:'start'});sectionRef.current?.focus({preventScroll:true});}},[initial?.value]);
  async function search(before=null){const data=await task.request('search',{dimension,value:value.trim(),before,limit:20});if(data)setResult(data);}
  async function compare(){const data=await task.run(async signal=>{const a=await readRun(runA.trim(),signal),b=await readRun(runB.trim(),signal);return {rows:compareRuns(a.events,b.events),complete:a.complete&&b.complete,a:a.events.length,b:b.events.length};});if(data)setComparison(data);}
  const events=traceEvents(result);
- return <section className="obs-section"><h3>{kind==='incident'?'Incident chronology':'Execution investigation'}</h3><form className="obs-filters" onSubmit={e=>{e.preventDefault();void search();}}>
+ return <section ref={sectionRef} tabIndex={-1} className="obs-section obs-investigation"><h3>{kind==='incident'?'Incident chronology':'Execution investigation'}</h3><form className="obs-filters" onSubmit={e=>{e.preventDefault();void search();}}>
  <label>Search by<select value={dimension} onChange={e=>setDimension(e.target.value)}>{['trace','run','incident','module','scope','provider','operation','condition','session'].map(x=><option key={x}>{x}</option>)}</select></label>
  <label>Identifier<input required value={value} onChange={e=>setValue(e.target.value)} maxLength={192}/></label><button disabled={task.busy}>Search retained session</button></form>
  {task.busy&&<div role="status">Waiting for idle execution… <button onClick={task.cancel}>Cancel</button></div>}{task.message&&<p role="status">{task.message}</p>}

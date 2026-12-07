@@ -62,3 +62,11 @@
  .obs-console .obs-facts{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
  .obs-console .obs-toolbar button{min-height:40px}
 }
+
+@media(max-width:520px){
+ .obs-console .obs-investigation{scroll-margin-top:12px;scroll-margin-bottom:80px}
+ .obs-console .obs-investigation .obs-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px}
+ .obs-console .obs-investigation .obs-filters>button{grid-column:1/-1;min-height:40px}
+ .obs-console .obs-toolbar[aria-label="Incident pages"]{justify-content:space-between}
+ .obs-health-main>details>summary{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+}
