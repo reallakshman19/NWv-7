@@ -64,11 +64,12 @@ export async function runInsightPipeline(
   previousClusterSizes: PreviousClusterSizes = new Map(),
   backgroundPrewarmCallback?: (slot: SnapshotSlot) => void,
   observe?: (event: { phase: string; [key: string]: any }) => void,
-  snapshotRun?: { referenceMs: number }
+  snapshotRun?: { referenceMs: number; signal?: AbortSignal; yieldControl?: () => Promise<void> }
 ): Promise<InsightRunResult> {
   // Complete publication runs own their historical slots. Never import cached
   // stories from a different authority or mutate the live incremental cache.
   const ownedStore = snapshotRun ? new Map() : undefined;
+  const checkpoint=async()=>{snapshotRun?.signal?.throwIfAborted();if(snapshotRun?.yieldControl)await snapshotRun.yieldControl();snapshotRun?.signal?.throwIfAborted();};
   const notify=(event: { phase: string; [key: string]: any })=>{try{observe?.(event);}catch{/* advisory */}};
 
   // ── Step 1: Resolve which slots need a fresh fetch ─────────────────────────
@@ -87,6 +88,7 @@ export async function runInsightPipeline(
     })
   );
 
+  await checkpoint();
   // ── Step 2: Merge cached + fresh stories ───────────────────────────────────
   const referenceMs = snapshotRun?.referenceMs ?? Date.now();
   const allStories = mergeSlotStories(freshBySlot, cfg, ownedStore, referenceMs);
@@ -103,6 +105,7 @@ export async function runInsightPipeline(
   const hiddenIds = new Set<string>();
   const deduped   = removeHardDuplicates(allStories, cfg, hiddenIds);
 
+  await checkpoint();
   // ── Step 5: Event clustering ────────────────────────────────────────────────
   const excludedEvidence = new Map<string, { reason: string; parentId: string | null }>();
   const eventReports = deduped.filter(story => {
@@ -111,6 +114,7 @@ export async function runInsightPipeline(
     return false;
   });
   const rawClusters = clusterIntoParentEvents(eventReports, cfg);
+  await checkpoint();
 
   // ── Step 6: Enforce event-specific evidence eligibility BEFORE parent
   // construction. Cluster member copies carry the real parentId; the deduped
@@ -139,15 +143,19 @@ export async function runInsightPipeline(
   for (const cluster of clusters) {
     for (const story of cluster.stories) storiesById.set(story.id, story);
   }
-  for (const parent of parents) {
+  for (const [index,parent] of parents.entries()) {
     enrichParentClusterForCE(parent, storiesById, cfg, snapshotRun?.referenceMs);
+    if(snapshotRun?.yieldControl && index%4===3)await checkpoint();
   }
+  await checkpoint();
 
   // ── Step 8: Score and rank parents ─────────────────────────────────────────
   const ranked = scoreAndRankParents(parents, storiesById, cfg, previousClusterSizes);
+  await checkpoint();
 
   // ── Step 9: Select top N parents, handle weak tree demotion ────────────────
   const topParents = selectTopParentsWithWeakTreeCheck(ranked, storiesById, cfg, hiddenIds, snapshotRun?.referenceMs);
+  await checkpoint();
   notify({phase:'selection',ranked,topParents,excludedEvidence,inputCount:allStories.length,dedupedCount:deduped.length,clusterCount:rawClusters.length,eligibleCount:eligibleStoryIds.size,hiddenCount:hiddenIds.size});
 
   // FIX M-5: do NOT pass topParents to setCachedSlot for "now" —

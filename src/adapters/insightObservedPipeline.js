@@ -48,7 +48,7 @@ export async function runInsightPipeline(fetcher,cfg,previousClusterSizes,backgr
     if(prepared.slots[slot]?.failed)throw new Error('Snapshot slot unavailable');
     return normalizeRawStories(prepared.slots[slot]?.rows||[],slot,cfg,prepared.referenceMs);
    }:fetcher;
-   result=await runCore(input,cfg,previousClusterSizes,prepared?undefined:backgroundPrewarmCallback,observe,prepared?{referenceMs:prepared.referenceMs}:undefined);
+   result=await runCore(input,cfg,previousClusterSizes,prepared?undefined:backgroundPrewarmCallback,observe,prepared?{referenceMs:prepared.referenceMs,signal,yieldControl:()=>new Promise(resolve=>setTimeout(resolve,0))}:undefined);
   }
   signal?.throwIfAborted();
   finish({outcome:result.parents.length?'success':'unknown',usable:result.parents.length?true:null,metrics:{inputCount:selection?.inputCount,outputCount:result.parents.length}});

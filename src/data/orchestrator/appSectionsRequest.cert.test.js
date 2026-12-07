@@ -25,3 +25,23 @@ it('does not join work running under different news preferences', async () => {
   expect(sectionPreferenceKey({ weather: { activeCity: 'Muscat' } })).toBe(sectionPreferenceKey({}));
   expect(sectionPreferenceKey({ filteringMode: 'keyword' })).not.toBe(sectionPreferenceKey({}));
 });
+
+it('replays progressive sections to a joining reader and ignores superseded producer output',async()=>{
+ let firstOptions,releaseFirst,releaseSecond;
+ const loader=vi.fn(options=>new Promise(resolve=>{
+  if(!firstOptions){firstOptions=options;releaseFirst=resolve;}
+  else releaseSecond=resolve;
+ }));
+ const a=vi.fn(),b=vi.fn(),c=vi.fn();
+ const first=loadAppSections(loader,{preferenceKey:'a',onSection:a});
+ await Promise.resolve();
+ firstOptions.onSection({section:'world',items:[{id:'real-row'}]});
+ expect(loadAppSections(loader,{preferenceKey:'a',reader:true,onSection:b})).toBe(first);
+ expect(a).toHaveBeenCalledTimes(1);expect(b).toHaveBeenCalledTimes(1);
+ const second=loadAppSections(loader,{preferenceKey:'b',onSection:c});
+ await Promise.resolve();
+ expect(firstOptions.signal.aborted).toBe(true);
+ firstOptions.onSection({section:'india',items:[]});
+ expect(a).toHaveBeenCalledTimes(1);expect(b).toHaveBeenCalledTimes(1);expect(c).not.toHaveBeenCalled();
+ releaseFirst({ok:true});releaseSecond({ok:true});await Promise.all([first,second]);
+});

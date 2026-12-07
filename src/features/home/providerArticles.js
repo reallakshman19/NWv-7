@@ -69,13 +69,25 @@ export function filterHomeSections(rows,sections,excludedPublishers=[]){
   const blocked=new Set(excludedPublishers);
   return rows.filter(row=>sections.includes(homeSection(row.section))&&!blocked.has(getStorySourceFamily(row)));
 }
+// One lane projection per immutable publication and clock window. Mode-specific
+// filters and merges remain independent; no Classic result is used as input.
+const snapshotLanes=new WeakMap();
+function normalizedSnapshotLane(snapshot,lane,items){
+  const now=Date.now(),bucket=Math.floor(now/60000);
+  let entry=snapshotLanes.get(snapshot);
+  if(!entry||entry.bucket!==bucket){entry={bucket,lanes:new Map()};snapshotLanes.set(snapshot,entry);}
+  if(!entry.lanes.has(lane)){
+    const reports=expandNewsEvidenceRows(items).filter(row=>row&&typeof row==='object').map(row=>({...row,observedAt:Number(row.observedAt)||Number(snapshot.fetchedAt)||now,contentObservedAt:Number(row.contentObservedAt)||Number(row.fetchedAt)||Number(snapshot.fetchedAt)||Number(row.observedAt)||now}));
+    entry.lanes.set(lane,normalizeProviderRows(reports,lane));
+  }
+  return entry.lanes.get(lane);
+}
 export function rowsFromHomeSnapshot(snapshot,preferences){
   const rows=[];
   const {sections,excludedPublishers}=normalizeAcquisition(preferences);
   for(const [lane,items] of Object.entries(snapshot?.sections||{})){
     if(!sections.includes(homeSection(lane))||!Array.isArray(items))continue;
-    const reports=expandNewsEvidenceRows(items).filter(row=>row&&typeof row==='object').map(row=>({...row,observedAt:Number(row.observedAt)||Number(snapshot.fetchedAt)||Date.now(),contentObservedAt:Number(row.contentObservedAt)||Number(row.fetchedAt)||Number(snapshot.fetchedAt)||Number(row.observedAt)||Date.now()}));
-    for(const row of filterHomeSections(normalizeProviderRows(reports,lane),sections,excludedPublishers))rows.push(row);
+    for(const row of filterHomeSections(normalizedSnapshotLane(snapshot,lane,items),sections,excludedPublishers))rows.push(row);
   }
   return mergeProviderRows([],rows);
 }
@@ -104,7 +116,7 @@ export async function acquireProviderArticles({ signal, force, onRows, onWarning
     if(!hasRetained)timer=setTimeout(startLocal,1000);
     let primaryFailed=false;
     try{
-      const result=await loadSectionsSnapshot({force:force||providerMode==='live'||(providerMode==='auto'&&getPreferredFetchMode()===FETCH_MODES.LIVE),hard:force});
+      const result=await loadSectionsSnapshot({force:force||providerMode==='live'||(providerMode==='auto'&&getPreferredFetchMode()===FETCH_MODES.LIVE),hard:force,signal});
       if(signal.aborted)return {primary:false,retained:false};
       const rows=rowsFromHomeSnapshot(result,preferences);
       if(rows.length){

@@ -156,6 +156,8 @@ const memoryCache = new Map();
 // In-flight deduplication: concurrent callers for the same section share one fetch
 // instead of each spawning a full 5-feed × 4-proxy flood independently.
 const inFlightFetches = new Map();
+const sectionOwners=new WeakMap();let nextSectionOwner=0;
+function sectionOwnerKey(signal){if(!signal)return '';if(!sectionOwners.has(signal))sectionOwners.set(signal,++nextSectionOwner);return ':owner-'+sectionOwners.get(signal);}
 
 /* ---------- Utility Functions (Moved to Top) ---------- */
 
@@ -585,7 +587,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
     const cacheKey = section;
     const hard = options?.hard === true;
     const force = hard || options?.force === true;
-    const inFlightKey = hard ? `${cacheKey}:hard` : cacheKey;
+    const inFlightKey = (hard ? `${cacheKey}:hard` : cacheKey)+sectionOwnerKey(options.signal);
     let items = [];
 
     // Check if cache is enabled in settings (Phase 6)
@@ -610,7 +612,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         return entry?.profile === cacheProfile && Date.now() - entry.timestamp < CACHE_TTL_MS ? entry : null;
     };
     const writeCache = (data, snapshot = null) => {
-        if (cacheEnabled) memoryCache.set(cacheKey, { timestamp: Date.now(), profile: cacheProfile, data, snapshot });
+        if (cacheEnabled&&!options.signal?.aborted) memoryCache.set(cacheKey, { timestamp: Date.now(), profile: cacheProfile, data, snapshot });
     };
 
     // Check cache first if enabled
@@ -662,7 +664,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
             const prefetched = await fetchPrefetchedSectionNews(
                 section,
                 Math.max(limit * 3, limit),
-                { force: forceAuthorityRefresh, hard }
+                { force: forceAuthorityRefresh, hard,signal:options.signal }
             );
 
             if (prefetched.stale) {
@@ -712,6 +714,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
 
             console.warn(`[RSS] Prefetched sections EMPTY for ${section}; falling back to live RSS`);
         } catch (error) {
+            options.signal?.throwIfAborted();
             if (!runtime.allowWideFeedFetch) {
                 console.warn(`[RSS] Prefetched sections unavailable for ${section}; live RSS disabled for static host:`, error.message);
                 const emptyPrefetched = [];
@@ -730,12 +733,14 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         try {
             const entertainmentSettings = settings?.entertainment || {};
             const articles = await fetchAllEntertainment(entertainmentSettings);
+            options.signal?.throwIfAborted();
             console.log(`[RSS] Entertainment: Got ${articles.length} articles with distribution`);
             if (articles.length > 0) {
                 return articles.slice(0, limit);
             }
             console.warn('[RSS] Entertainment service returned no items; trying section RSS fallbacks');
         } catch (error) {
+            options.signal?.throwIfAborted();
             console.error('[RSS] Entertainment service failed:', error);
             // Fallback to regular RSS feeds
         }
@@ -775,6 +780,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         if (failedFeeds.length > 0 && successfulResults.length > 0) {
             console.log(`[RSS] Retrying ${failedFeeds.length} failed feed(s) for ${section}...`);
             await new Promise(r => setTimeout(r, 2000)); // 2-second delay
+            options.signal?.throwIfAborted();
 
             const retryResults = await Promise.allSettled(
                 failedFeeds.map(url => fetchAndParseFeed(url, section, {signal:options.signal}, acquisition))

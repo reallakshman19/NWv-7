@@ -467,7 +467,14 @@ export function createViewCountReader(){
         return article=>{try{const legacy=provenLegacyViewKey(article,views,history);return (views[viewKey(article)]||0)+(legacy?views[legacy]:0);}catch{return 0;}};
     }catch{return()=>0;}
 }
-export function getViewCount(article){return createViewCountReader()(article);}
+export function getViewCount(article) {
+    try {
+        const stored=localStorage.getItem(STORAGE_KEYS.ARTICLE_VIEWS);
+        const views=stored?JSON.parse(stored):{};
+        const legacy=provenLegacyViewKey(article,views);
+        return (views[viewKey(article)]||0)+(legacy?views[legacy]:0);
+    }catch{return 0;}
+}
 
 function isSameReadArticle(entry, article) {
     if (!entry) return false;
