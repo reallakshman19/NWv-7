@@ -347,3 +347,23 @@ describe('Insight persistence evidence', () => {
     expect(projected.validation.warnings).toContain('insight_cached_membership_evidence_unavailable');
   });
 });
+
+describe('Insight presentation ownership',()=>{
+  const {selectInsightPresentation}=__insightViewModelInternalsForTest;
+  it('displays an accepted local result over the same retained dataset',()=>{
+    const dataset={result:{parents:[{parentId:'old'}]},snapshotTs:100};
+    const local={result:{parents:[{parentId:'accepted'}]},snapshotTs:100,against:dataset};
+    expect(selectInsightPresentation(dataset,local)).toBe(local);
+    expect(selectInsightPresentation({...dataset},local)).not.toBe(local);
+  });
+  it('retains newer actual publication and never adopts a known older one',()=>{
+    const dataset={snapshotTs:200},older={snapshotTs:100,against:dataset},newer={snapshotTs:300};
+    expect(selectInsightPresentation(dataset,older)).toBe(dataset);
+    expect(selectInsightPresentation(dataset,newer)).toBe(newer);
+    expect(selectInsightPresentation(null,newer)).toBe(newer);
+  });
+  it('does not let unknown-clock retained output outrank a new dataset',()=>{
+    const current={snapshotTs:200},old={snapshotTs:null,against:{snapshotTs:100}};
+    expect(selectInsightPresentation(current,old)).toBe(current);
+  });
+});

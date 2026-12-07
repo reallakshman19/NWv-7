@@ -4,7 +4,7 @@ import {beginOperation} from '../data/diagnosticsStore.js';
 import {detailLimit,publishAuditRows} from '../data/observability/rankingAudit.js';
 import {compactInsightSelection} from '../data/observability/insightSelectionAudit.js';
 const VERSION='insight-pipeline-post-tree-quality-v1';
-export async function runInsightPipeline(fetcher,cfg,previousClusterSizes,backgroundPrewarmCallback){
+export async function runInsightPipeline(fetcher,cfg,previousClusterSizes,backgroundPrewarmCallback,{signal}={}){
  const finish=beginOperation({moduleId:'insight',operation:'pipeline',stage:'acquisition',policyVersion:VERSION});
  let processing=null,selection=null;
  const observe=event=>{
@@ -29,17 +29,21 @@ export async function runInsightPipeline(fetcher,cfg,previousClusterSizes,backgr
   }
  };
  try{
+  signal?.throwIfAborted();
   let result;
   if(typeof Worker==='function'&&typeof fetcher?.snapshotRawFetcher==='function'&&!backgroundPrewarmCallback){
-   try{result=await runSnapshotInsightWorker(fetcher.snapshotRawFetcher,cfg,previousClusterSizes,observe,detailLimit('insight'));}
-   catch{
+   try{result=await runSnapshotInsightWorker(fetcher.snapshotRawFetcher,cfg,previousClusterSizes,observe,()=>detailLimit('insight'),signal);}
+   catch(error){
+    if(signal?.aborted)throw error;
     processing?.({outcome:'partial',reasonCodes:['PROC-02']});processing=null;
     const recover=beginOperation({moduleId:'insight',operation:'worker-recovery',stage:'ranking',traceId:finish.traceId,runId:finish.runId,parentSpanId:finish.spanId});
     recover({outcome:'partial',reasonCodes:['PROC-02']});
    }
   }
+  signal?.throwIfAborted();
   if(!result)result=await runCore(fetcher,cfg,previousClusterSizes,backgroundPrewarmCallback,observe);
+  signal?.throwIfAborted();
   finish({outcome:result.parents.length?'success':'unknown',usable:result.parents.length?true:null,metrics:{inputCount:selection?.inputCount,outputCount:result.parents.length}});
   return result;
- }catch(error){processing?.({outcome:'failed',reasonCodes:['PROC-02']});finish({outcome:'failed',reasonCodes:['PROC-01']});throw error;}
+ }catch(error){const aborted=signal?.aborted;processing?.({outcome:aborted?'superseded':'failed',reasonCodes:[aborted?'APP-10':'PROC-02']});finish({outcome:aborted?'superseded':'failed',reasonCodes:[aborted?'APP-10':'PROC-01']});throw error;}
 }

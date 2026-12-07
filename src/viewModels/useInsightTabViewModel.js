@@ -103,6 +103,15 @@ function extractInsightResultFromEnvelope(envelope) {
   return null;
 }
 
+// Preserve the selected reading result independently of transport state.
+function selectInsightPresentation(dataset, local) {
+  if (!dataset) return local;
+  if (!local) return dataset;
+  const a=Number(dataset.snapshotTs), b=Number(local.snapshotTs);
+  if(a>0&&b>0&&a!==b)return b>a?local:dataset;
+  return local.against===dataset?local:dataset;
+}
+
 function getInsightResultParentCount(result) {
   return Array.isArray(result?.parents) ? result.parents.length : 0;
 }
@@ -422,25 +431,22 @@ function getRefreshOutcome(results) {
   };
 }
 
-async function runInsightPipelineSafely(fetcherRef) {
-  if (!fetcherRef.current) {
-    fetcherRef.current = await createInsightFetcher();
-  }
-
-  const { fetcher, source: src, pipelineConfigOverrides, snapshotTs } = fetcherRef.current;
+async function runInsightPipelineSafely(signal) {
+  signal.throwIfAborted();
+  const {fetcher,source:src,pipelineConfigOverrides,snapshotTs}=await createInsightFetcher();
+  signal.throwIfAborted();
 
   const config = pipelineConfigOverrides
     ? { ...DEFAULT_CONFIG, ...pipelineConfigOverrides }
     : DEFAULT_CONFIG;
 
-  const runtimeQuality = recoverInsightRuntimeQuality(
-    repairInsightResult(await runInsightPipeline(fetcher, config)),
-    src,
-    config
-  );
+  const raw=await runInsightPipeline(fetcher,config,undefined,undefined,{signal});
+  signal.throwIfAborted();
+  // Runtime quality recovery already performs the output repair.
+  const runtimeQuality=recoverInsightRuntimeQuality(raw,src,config);
 
   return {
-    result: runtimeQuality.result,
+    result: {...runtimeQuality.result,sourceSnapshotTs:snapshotTs},
     source: src,
     snapshotTs,
   };
@@ -455,14 +461,15 @@ export function useInsightTabViewModel() {
   } = useDataset('insight');
 
   const mountedRef = useMountedRef();
-  const fetcherRef = useRef(null);
   const hiddenAtRef = useRef(null);
   const bootstrapStartedRef = useRef(false);
   const cacheReadRef=useRef(false);
   const pendingPipelineRef=useRef(null);
+  const requestOwner=useRef(0),latestDataset=useRef(null),latestPresentation=useRef(null);
 
   const [result, setResult] = useState(null);
   const [pendingResult, setPendingResult] = useState(null);
+  const [localPresentation,setLocalPresentation]=useState(null);
   const [loading, setLoading] = useState(true);
   const [source, setSource] = useState('unknown');
   const [pipelineError, setPipelineError] = useState(null);
@@ -476,129 +483,108 @@ export function useInsightTabViewModel() {
     ? datasetResult
     : null;
 
-  const resultToRender = renderableDatasetResult || result;
-
-  // The envelope source is a coarse transport family. Preserve the winning
-  // fetcher's more specific source (including stale-snapshot) for the visible UI.
-  const effectiveSource = renderableDatasetResult
-    ? (datasetEnvelope?.data?.source || datasetEnvelope?.source || 'unknown')
-    : source;
+  const datasetPresentation=useMemo(()=>renderableDatasetResult?{
+    result:renderableDatasetResult,
+    source:datasetEnvelope?.data?.source||datasetEnvelope?.source||'unknown',
+    snapshotTs:datasetEnvelope?.data?.raw?.fetcherInfo?.snapshotTs??renderableDatasetResult.sourceSnapshotTs,
+    envelope:datasetEnvelope,
+  }:null,[renderableDatasetResult,datasetEnvelope]);
+  const presentation=selectInsightPresentation(datasetPresentation,localPresentation);
+  latestDataset.current=datasetPresentation;
+  latestPresentation.current=presentation;
+  const resultToRender=presentation?.result||result;
+  const effectiveSource=presentation?.source||source;
+  const presentationEnvelope=presentation?(presentation.envelope||null):datasetEnvelope;
 
   const emptyReason = getInsightEmptyStateMessage(resultToRender, effectiveSource);
 
   const boundaryEnvelope = useMemo(() => makeInsightBoundaryEnvelope({
-    envelope: datasetEnvelope,
-    result: resultToRender,
-    source: effectiveSource,
+    envelope:presentationEnvelope,
+    result:resultToRender,
+    source:effectiveSource,
     emptyReason,
-  }), [datasetEnvelope, emptyReason, effectiveSource, resultToRender]);
+  }),[presentationEnvelope,emptyReason,effectiveSource,resultToRender]);
 
   const staleLabel = getInsightStaleLabel({
     source: effectiveSource,
-    fetcherSnapshotTs: fetcherRef.current?.snapshotTs,
-    envelope: datasetEnvelope,
+    fetcherSnapshotTs:presentation?.snapshotTs,
+    envelope:presentationEnvelope,
   });
 
-  const runPipeline = useCallback(async (background = false) => {
-    try {
+  const beginRequest=useCallback(()=>{
+    const owner=++requestOwner.current;
+    pendingPipelineRef.current?.abort();
+    pendingPipelineRef.current=null;
+    setPendingResult(null);
+    return owner;
+  },[]);
+  const commitLocal=useCallback(candidate=>{
+    latestPresentation.current=candidate;
+    setLocalPresentation(candidate);
+    setResult(candidate.result);
+    setSource(candidate.source);
+    if(hasCacheAcceptableInsightResult(candidate.result))writeInsightCache(candidate.result);
+  },[]);
+  useEffect(()=>()=>{requestOwner.current++;pendingPipelineRef.current?.abort();},[]);
+
+  const runPipeline=useCallback(async(background=false,owner=beginRequest())=>{
+    if(!mountedRef.current||owner!==requestOwner.current)return {ok:false,superseded:true};
+    const controller=new AbortController();
+    pendingPipelineRef.current=controller;
+    const against=latestDataset.current;
+    const current=latestPresentation.current?.result||resultToRender;
+    const isCurrent=()=>mountedRef.current&&owner===requestOwner.current&&!controller.signal.aborted;
+    try{
       setPipelineError(null);
-
-      if (!background && !resultToRender) {
-        setLoading(true);
+      if(!background&&!current)setLoading(true);
+      const next=await runInsightPipelineSafely(controller.signal);
+      if(!isCurrent())return {ok:false,superseded:true};
+      const candidate={...next,against,owner};
+      const dataset=latestDataset.current;
+      const visible=latestPresentation.current;
+      const oldClock=Number(visible?.snapshotTs),newClock=Number(candidate.snapshotTs);
+      if(selectInsightPresentation(dataset,candidate)!==candidate||
+         (oldClock>0&&newClock>0&&newClock<oldClock))return {ok:false,superseded:true};
+      const renderable=hasRenderableInsightResult(candidate.result);
+      const qualityAccepted=hasQualityAcceptedInsightResult(candidate.result);
+      if(renderable){
+        if(background&&hasRenderableInsightResult(current)&&hasMeaningfulInsightChange(current,candidate.result))
+          setPendingResult(candidate);
+        else commitLocal(candidate);
+      }else if(!hasRenderableInsightResult(latestPresentation.current?.result||current)){
+        setResult(candidate.result);setSource(candidate.source);
       }
-
-      const {
-        result: nextResult,
-        source: nextSource,
-      } = await (pendingPipelineRef.current ||= runInsightPipelineSafely(fetcherRef).finally(()=>{pendingPipelineRef.current=null;}));
-
-      if (!mountedRef.current) return null;
-
-      const renderable = hasRenderableInsightResult(nextResult);
-      const qualityAccepted = hasQualityAcceptedInsightResult(nextResult);
-
-      if (background && hasRenderableInsightResult(resultToRender)) {
-        if (hasMeaningfulInsightChange(resultToRender, nextResult)) {
-          setPendingResult({
-            result: nextResult,
-            source: nextSource,
-          });
-        } else if (!renderableDatasetResult) {
-          setResult(nextResult);
-          setSource(nextSource);
-        }
-
-        if (hasCacheAcceptableInsightResult(nextResult)) {
-          writeInsightCache(nextResult);
-        }
-      } else {
-        setResult(nextResult);
-        setSource(nextSource);
-
-        if (hasCacheAcceptableInsightResult(nextResult)) {
-          writeInsightCache(nextResult);
-        }
-      }
-
-      return {
-        ok: renderable,
-        degraded: renderable && !qualityAccepted,
-        result: nextResult,
-        source: nextSource,
-        qualityAccepted,
-        error: renderable ? null : 'Insight pipeline returned no renderable parents',
-      };
-    } catch (error) {
-      const message = error?.message || String(error);
-
-      console.error('[useInsightTabViewModel] Pipeline failed:', error);
-
-      if (mountedRef.current) {
-        setPipelineError(message);
-      }
-
-      return {
-        ok: false,
-        error: message,
-      };
-    } finally {
-      if (mountedRef.current) {
-        setLoading(false);
-      }
+      return {ok:renderable,degraded:renderable&&!qualityAccepted,result:candidate.result,
+        source:candidate.source,qualityAccepted,error:renderable?null:'Insight pipeline returned no renderable parents'};
+    }catch(error){
+      if(!isCurrent())return {ok:false,superseded:true};
+      const message=error?.message||String(error);
+      console.error('[useInsightTabViewModel] Pipeline failed:',error);
+      setPipelineError(message);return {ok:false,error:message};
+    }finally{
+      if(pendingPipelineRef.current===controller)pendingPipelineRef.current=null;
+      if(isCurrent())setLoading(false);
     }
-  }, [mountedRef, renderableDatasetResult, resultToRender]);
+  },[beginRequest,commitLocal,mountedRef,resultToRender]);
 
-  const refresh = useCallback(async (background = false, options = {}) => {
-    const { forcePipeline = false } = options;
-
-    const datasetRefresh = await reloadDataset(true).catch(error => ({
-      ok: false,
-      error: error?.message || String(error),
-    }));
-
-    const nextDatasetResult = extractInsightResultFromEnvelope(datasetRefresh);
-    if(nextDatasetResult&&!hasRenderableInsightResult(nextDatasetResult)&&!forcePipeline){
-      if(!hasRenderableInsightResult(resultToRender)){setResult(nextDatasetResult);setSource(datasetRefresh?.data?.source||datasetRefresh?.source||'unknown');}
+  const refresh=useCallback(async(background=false,options={})=>{
+    const owner=beginRequest();
+    // Explicit pipeline refresh must not run the same expensive dataset first.
+    if(options.forcePipeline)return runPipeline(background,owner);
+    const datasetRefresh=await reloadDataset(true).catch(error=>({ok:false,error:error?.message||String(error)}));
+    if(!mountedRef.current||owner!==requestOwner.current)return {ok:false,superseded:true};
+    const nextDatasetResult=extractInsightResultFromEnvelope(datasetRefresh);
+    if(nextDatasetResult){
+      if(hasRenderableInsightResult(nextDatasetResult))return {ok:true,source:'dataset',envelope:datasetRefresh};
+      if(!hasRenderableInsightResult(latestPresentation.current?.result||resultToRender)){
+        setResult(nextDatasetResult);setSource(datasetRefresh?.data?.source||datasetRefresh?.source||'unknown');
+      }
       setLoading(false);
       return {ok:false,source:'dataset',envelope:datasetRefresh,error:'No renderable Insight clusters in current publication'};
     }
-
-    if (hasRenderableInsightResult(nextDatasetResult) && !forcePipeline) {
-      return {
-        ok: true,
-        source: 'dataset',
-        envelope: datasetRefresh,
-      };
-    }
-
-    fetcherRef.current=null;
-    const pipelineRefresh = await runPipeline(background);
-
-    return getRefreshOutcome([
-      { status: 'fulfilled', value: datasetRefresh },
-      { status: 'fulfilled', value: pipelineRefresh },
-    ]);
-  }, [reloadDataset, runPipeline,resultToRender]);
+    const pipelineRefresh=await runPipeline(background,owner);
+    return getRefreshOutcome([{status:'fulfilled',value:datasetRefresh},{status:'fulfilled',value:pipelineRefresh}]);
+  },[beginRequest,reloadDataset,runPipeline,resultToRender,mountedRef]);
 
   // The saved usable result is independent of the current network/pipeline job.
   // Restore immediately, while the dataset refresh continues in the background.
@@ -606,7 +592,10 @@ export function useInsightTabViewModel() {
     if(cacheReadRef.current)return;
     cacheReadRef.current=true;
     const cached=readInsightCache();
-    if(cached?.data){setResult(cached.data);setSource('cached');setLoading(false);}
+    if(cached?.data){
+      setResult(cached.data);setSource('cached');setLoading(false);
+      setLocalPresentation({result:cached.data,source:'cached',snapshotTs:cached.data.sourceSnapshotTs,against:null});
+    }
   },[]);
 
   useEffect(() => {
@@ -643,13 +632,14 @@ export function useInsightTabViewModel() {
   }, [datasetLoading, datasetResult, datasetEnvelope?.data?.source, datasetEnvelope?.source, renderableDatasetResult, result, runPipeline]);
 
   useEffect(() => {
-    if (!renderableDatasetResult) return;
-
+    if(!renderableDatasetResult||localPresentation===datasetPresentation)return;
+    if(selectInsightPresentation(datasetPresentation,localPresentation)!==datasetPresentation)return;
+    setLocalPresentation(datasetPresentation);
     setResult(renderableDatasetResult);
     if(hasCacheAcceptableInsightResult(renderableDatasetResult))writeInsightCache(renderableDatasetResult);
-    setSource(datasetEnvelope?.data?.source || datasetEnvelope?.source || 'unknown');
-    setLoading(false);
-  }, [datasetEnvelope?.source, datasetEnvelope?.data?.source, renderableDatasetResult]);
+    setSource(datasetPresentation.source);setLoading(false);
+    setPendingResult(old=>old&&selectInsightPresentation(datasetPresentation,old)===old?old:null);
+  },[datasetPresentation,renderableDatasetResult,localPresentation]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -673,7 +663,6 @@ export function useInsightTabViewModel() {
       const hiddenMs = hiddenAtRef.current ? Date.now() - hiddenAtRef.current : 0;
 
       if (hiddenMs > HIDDEN_REFRESH) {
-        fetcherRef.current = null;
         refresh(true);
       }
 
@@ -686,17 +675,14 @@ export function useInsightTabViewModel() {
   }, [refresh]);
 
   const acceptPending = useCallback(() => {
-    if (pendingResult) {
-      setResult(pendingResult.result);
-      setSource(pendingResult.source);
-
-      if (hasCacheAcceptableInsightResult(pendingResult.result)) {
-        writeInsightCache(pendingResult.result);
-      }
+    if(pendingResult&&pendingResult.owner===requestOwner.current&&
+      selectInsightPresentation(latestDataset.current,pendingResult)===pendingResult&&
+      !(Number(latestPresentation.current?.snapshotTs)>0&&Number(pendingResult.snapshotTs)>0&&
+        Number(pendingResult.snapshotTs)<Number(latestPresentation.current.snapshotTs))){
+      commitLocal(pendingResult);
     }
-
     setPendingResult(null);
-  }, [pendingResult]);
+  },[pendingResult,commitLocal]);
 
   const dismissPending = useCallback(() => {
     setPendingResult(null);
@@ -759,6 +745,7 @@ export const __insightViewModelInternalsForTest = {
   writeInsightCache,
   extractInsightResultFromEnvelope,
   getInsightResultParentCount,
+  selectInsightPresentation,
   hasRenderableInsightResult,
   hasQualityAcceptedInsightResult,
   hasCacheAcceptableInsightResult,
