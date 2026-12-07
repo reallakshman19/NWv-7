@@ -91,7 +91,9 @@ function buildCanonicalSectionDiagnostics(cacheKey, startedAt, result) {
   const liveRssAttempted = servedFrom === SERVED_FROM.LIVE_RSS || servedFrom === SERVED_FROM.LIVE_FALLBACK;
   const details = {
     servedFrom,
-    fallbackReason: budgetExit?.fallbackReason || result?.staleReason || null,
+    fallbackReason: budgetExit?.fallbackReason || result?.fallbackReason || result?.staleReason || null,
+    staleReason: result?.staleReason || null,
+    ageMs: result?.snapshotRuntimeSummary?.ageMs ?? result?.ageMs ?? null,
     snapshotBudgetExceeded: Boolean(budgetExit?.snapshotBudgetExceeded),
     snapshotElapsedMs: budgetExit?.snapshotElapsedMs,
     snapshotBudgetMs: budgetExit?.snapshotBudgetMs,
@@ -167,12 +169,12 @@ export function attachFetchDiagnostics(result, trace, details = {}) {
   return result;
 }
 
-export async function withInFlightCleanup(inFlightMap, cacheKey, resolveInFlight, action) {
+export async function withInFlightCleanup(inFlightMap, cacheKey, resolveInFlight, action, sectionKey=cacheKey) {
   const startedAt = Date.now();
   try {
     const result = await action();
     if (shouldDecorateCanonicalResult(result)) {
-      const { trace, details } = buildCanonicalSectionDiagnostics(cacheKey, startedAt, result);
+      const { trace, details } = buildCanonicalSectionDiagnostics(sectionKey, startedAt, result);
       return attachFetchDiagnostics(result, trace, details);
     }
     return result;

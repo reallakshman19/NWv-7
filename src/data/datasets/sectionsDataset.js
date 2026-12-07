@@ -115,13 +115,14 @@ function selectRankingLanes(summaries, diagnostics) {
   return { epoch, lanes: summaries.filter(summary => !isSnapshotLane(summary) || knownLanes.has(summary)) };
 }
 
-async function getSnapshotRankingPool(epoch, diagnostics, settings) {
+async function getSnapshotRankingPool(epoch, diagnostics, settings,signal) {
   // Widget limits must not decide which headlines the Top Stories ranker sees.
   // Reuse the snapshot already fetched by the sections, retaining its epoch and
   // freshness rules, rather than acquiring another set of browser RSS feeds.
   if (!epoch) return { items: [], topFeedItems: [] };
   try {
-    const snapshot = await loadSectionsSnapshot();
+    const snapshot = await (signal?loadSectionsSnapshot({signal}):loadSectionsSnapshot());
+    signal?.throwIfAborted();
     const runtime = getSectionsSnapshotRuntimeSummary(snapshot);
     if (runtime.stale || snapshotEpoch(runtime) !== epoch) {
       return { items: [], topFeedItems: [] };
@@ -138,6 +139,7 @@ async function getSnapshotRankingPool(epoch, diagnostics, settings) {
       topFeedItems: selected.find(section => section.section === 'topStories')?.items || [],
     };
   } catch (error) {
+    signal?.throwIfAborted();
     diagnostics.push({
       event: 'sectionsDataset.top_stories_pool_unavailable',
       severity: 'warn',
@@ -389,10 +391,13 @@ export async function load(options = {}) {
   if(!options.signal?.aborted&&options.onSection)for(const summary of summaries)if(regional.has(summary.section)||!delivered.has(summary.section)){try{options.onSection(summary);}catch{/* advisory consumer */}}
   const failed = summaries.filter(summary => !summary.ok);
   const sectionItems = Object.fromEntries(summaries.map(summary => [summary.section, summary.items]));
+  let frontPage=[],duplicateHints=[],rankingError=null;
+  try{
   const { epoch, lanes } = selectRankingLanes(fetchedSummaries, diagnostics);
   const allItems = lanes.flatMap(summary =>
     filterEligibleSectionItems(summary.items, summary.section, settings, settings.newsSources));
-  const rankingPool = await getSnapshotRankingPool(epoch, diagnostics, settings);
+  const rankingPool = await getSnapshotRankingPool(epoch, diagnostics, settings,options.signal);
+  options.signal?.throwIfAborted();
   const topFeedRows = filterEligibleSectionItems(getTopFeedSnapshotRows({
     topFeedItems: [...rankingPool.topFeedItems, ...(options.topFeedItems || options.topFeedSnapshot || [])],
   }), 'topStories', settings, settings.newsSources);
@@ -405,8 +410,6 @@ export async function load(options = {}) {
   const eligibleRows = new Set(timeEligibleItems);
   const topFeedEvidence = topFeedRows.filter(item => eligibleRows.has(item));
   // The dedicated feed contributes evidence, never a second candidate.
-  let frontPage=[],duplicateHints=[],rankingError=null;
-  try{
     ({frontPage,duplicateHints}=await rankSectionPool({timeEligibleItems,topFeedEvidence,settings,nowMs},{limit:options.frontPageLimit||25},rankTopStories,{signal:options.signal}));
   }catch(error){
     // A genuine ranking failure cannot erase successfully acquired sections.

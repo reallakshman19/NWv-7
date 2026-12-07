@@ -1,3 +1,4 @@
+import {getSectionsDataSource} from '../utils/sectionsDataSource.js';
 /**
  * Centralized RSS aggregation & ranking service.
  * Designed for section-wise fetching and high-impact news extraction.
@@ -34,6 +35,7 @@ import { FETCH_MODES, getPreferredFetchMode, isLiveMode } from '../utils/fetchMo
 import { severityHits, matchesEntertainmentGuard, DEFAULT_RANKING_POLICY } from '../config/rankingPolicy.js';
 import { temporalScore } from './temporalScorer.js';
 import { withInFlightCleanup } from './fetchLifecycleDiagnostics.js';
+import { shareSectionRequest } from './sectionRequestSharing.js';
 import { belongsInRegionalSection } from './regionalSectionPolicy.js';
 import { getAgeHours } from './topStories/topStoriesSignals.js';
 import {
@@ -558,8 +560,8 @@ function describeSnapshotRows(prefetched) {
     };
 }
 
-async function rankSectionRows(rows, section, limit, sources, snapshot = null, fromCache = false,signal) {
-    const ranked = await rankAndFilter(rows, section, limit, sources,null,signal);
+async function rankSectionRows(rows, section, limit, sources, snapshot = null, fromCache = false,signal,settings) {
+    const ranked = await rankAndFilter(rows, section, limit, sources,settings,signal);
     if (snapshot) {
         const runtime = snapshot.snapshotRuntimeSummary;
         const ageMs = runtime?.fetchedAt ? Date.now() - runtime.fetchedAt : runtime?.ageMs;
@@ -587,7 +589,6 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
     const cacheKey = section;
     const hard = options?.hard === true;
     const force = hard || options?.force === true;
-    const inFlightKey = (hard ? `${cacheKey}:hard` : cacheKey)+sectionOwnerKey(options.signal);
     let items = [];
 
     // Check if cache is enabled in settings (Phase 6)
@@ -606,7 +607,10 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         force,
         runtime,
     });
-    const cacheProfile = JSON.stringify([useAuthoritySnapshot, runtime.allowWideFeedFetch, settings.sectionKeywords || {}]);
+    const cacheProfile = JSON.stringify([useAuthoritySnapshot, runtime.allowWideFeedFetch, getSectionsDataSource(), settings.sectionKeywords || {},useAuthoritySnapshot?limit:null]);
+    // Only identical logical requests may share a ranked result. Transport
+    // deduplication remains independent and shares across different readers.
+    const inFlightKey=JSON.stringify([cacheKey,hard,force,liveMode,cacheProfile,limit,allowedSources,sectionOwnerKey(options.signal),settings]);
     const readCache = () => {
         const entry = memoryCache.get(cacheKey);
         return entry?.profile === cacheProfile && Date.now() - entry.timestamp < CACHE_TTL_MS ? entry : null;
@@ -621,7 +625,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         if (cached) {
             const ageSeconds = Math.round((Date.now() - cached.timestamp) / 1000);
             console.log(`[RSS] ✅ Cache HIT for ${section} (age: ${ageSeconds}s)`);
-            return rankSectionRows(cached.data, section, limit, allowedSources, cached.snapshot, true,options.signal);
+            return rankSectionRows(cached.data, section, limit, allowedSources, cached.snapshot, true,options.signal,settings);
         }
         console.log(`[RSS] ⚠️ Cache MISS for ${section} - Fetching fresh data`);
     } else if (force) {
@@ -632,29 +636,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         console.log(`[RSS] ℹ️ Cache DISABLED by user settings for ${section}`);
     }
 
-    // In-flight deduplication: if another caller is already fetching this section,
-    // wait for it to complete and use whatever it cached rather than hammering
-    // the same proxies N times simultaneously (thundering herd / cache stampede).
-    if (inFlightFetches.has(inFlightKey)) {
-        console.log(`[RSS] ⏳ In-flight fetch already running for ${section} — waiting`);
-        try {
-            await inFlightFetches.get(inFlightKey);
-        } catch {
-            // ignore — we'll use the cache or return empty below
-        }
-        const cached = readCache();
-        if (cached) {
-            return rankSectionRows(cached.data, section, limit, allowedSources, cached.snapshot, true,options.signal);
-        }
-        return [];
-    }
-
-    // Mark this section as in-flight
-    let resolveInFlight;
-    const inFlightPromise = new Promise(resolve => { resolveInFlight = resolve; });
-    inFlightFetches.set(inFlightKey, inFlightPromise);
-
-    return withInFlightCleanup(inFlightFetches, inFlightKey, resolveInFlight, async () => {
+    return shareSectionRequest(inFlightFetches,inFlightKey,()=>withInFlightCleanup(new Map(),section,null,async()=>{
 
     // Static production hosts must stay on the configured Sections authority.
     // In Live mode this means force-refreshing Cloudflare/GitHub authority data,
@@ -672,7 +654,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
                     // Stale but has data — show it with a stale marker rather than nothing.
                     console.warn(`[RSS] Prefetched sections STALE for ${section} (${prefetched.staleReason}) — serving stale data as fallback`);
                     const snapshot = describeSnapshotRows(prefetched);
-                    const stalePrefetched = await rankSectionRows(prefetched.items, section, limit, allowedSources, snapshot,false,options.signal);
+                    const stalePrefetched = await rankSectionRows(prefetched.items, section, limit, allowedSources, snapshot,false,options.signal,settings);
                     writeCache(prefetched.items, snapshot);
                     return stalePrefetched;
                 }
@@ -692,7 +674,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
                 console.log(`[RSS] ✅ Prefetched sections HIT for ${section} via ${prefetched.sourceSection}: ${prefetched.items.length} items`);
 
                 const snapshot = describeSnapshotRows(prefetched);
-                const rankedPrefetched = await rankSectionRows(prefetched.items, section, limit, allowedSources, snapshot,false,options.signal);
+                const rankedPrefetched = await rankSectionRows(prefetched.items, section, limit, allowedSources, snapshot,false,options.signal,settings);
 
                 recordFetchCount(section, rankedPrefetched.length);
 
@@ -834,7 +816,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
     // Always apply filtering/ranking
     try {
         // Use specialized settings for Buzz (social) section
-        let rankingOverrides = null;
+        let rankingOverrides = settings;
         if (section === 'social') {
             if (settings.buzzRankingWeights) {
                 // Merge base weights with buzz specific overrides
@@ -877,7 +859,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         return fallbackItems;
     }
 
-    });
+    }));
 }
 
 /* ---------- Core Logic ---------- */
@@ -1025,7 +1007,7 @@ async function rankAndFilter(items, section, limit, allowedSources, overrideSett
         const noveltyCorpus = createNoveltyCorpus(eligible);
         const breakingByRow = evaluateBreakingRows(eligible, now).byRow;
         const getViewCount=createViewCountReader();
-        const proximitySettings=overrideSettings?getSettings():settings;
+        const proximitySettings=settings;
         function* scoreRows() {
             const scored=[];
             for(const item of eligible){

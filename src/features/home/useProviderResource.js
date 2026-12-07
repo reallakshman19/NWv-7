@@ -33,7 +33,7 @@ export function useProviderResource(cacheKey,mode,acquisitionKey,foreground=true
   },[cacheKey]);
   const refresh=useCallback(async function refresh(force=true){
     if(!force&&busy.current)return {ok:true,joined:true};
-    flush();if(pending.current!==null)void persist();request.current?.abort();clearTimeout(retryTimer.current);retryTimer.current=null;clearTimeout(pending.current);pending.current=null;busy.current=true;
+    flush();setData(dataRef.current);if(pending.current!==null)void persist();request.current?.abort();clearTimeout(retryTimer.current);retryTimer.current=null;clearTimeout(pending.current);pending.current=null;busy.current=true;
     const controller=new AbortController();request.current=controller;
     const active=()=>request.current===controller&&!controller.signal.aborted;
     const finish=beginOperation({moduleId,scopeId:mode,operation:'home-acquisition',stage:'acquisition'});

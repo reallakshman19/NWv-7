@@ -78,6 +78,13 @@ describe('Sections Top Stories candidate pool', () => {
     expect(envelope.data.rankingError).toContain('section reports retained');
   });
 
+  it('preserves acquired sections when preparation, rather than ranking itself, fails',async()=>{
+    const envelope=await load({sections:['world'],topFeedItems:{invalid:'not a list'}});
+    expect(envelope.ok).toBe(true);
+    expect(envelope.data.sections.world.map(row=>row.id)).toEqual(['widget']);
+    expect(envelope.data.rankingError).toContain('section reports retained');
+    expect(rankTopStories).not.toHaveBeenCalled();
+  });
   it('does not expand from a stale epoch', async () => {
     snapshot.fetchedAt = NOW - 13 * 60 * 60 * 1000;
     const { input } = await loadPool();
