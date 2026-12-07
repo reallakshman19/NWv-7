@@ -1,4 +1,4 @@
-import {makeReceipt,submitReceipt,captureMode,beginProductionActivity} from './observability/runtime.js';
+import {makeReceipt,submitReceipt,submitObservation,captureMode,beginProductionActivity} from './observability/runtime.js';
 import {newId} from './observability/contracts.js';
 
 const MAX_DIAGNOSTICS = 500;
@@ -49,9 +49,11 @@ export function __getMaxDiagnosticsForTest(){return MAX_DIAGNOSTICS;}
 
 // Canonical production receipts use the same public diagnostic service,
 // without pushing high-volume trace events through legacy React subscribers.
+// Use only when no receipt return value is needed.
+export function recordObservation(raw){submitObservation(raw);}
 export function recordOperation(raw){
   try {
-    if(captureMode(raw.moduleId)==='off')return null;
+    if(captureMode(raw.moduleId)==='off'){submitObservation(raw);return null;}
     const event=makeReceipt(raw);submitReceipt(event);return event;
   } catch {return null;}
 }
@@ -59,10 +61,9 @@ export function beginOperation(raw){
   try{
     const spanId=newId('span'),traceId=raw.traceId||spanId,runId=raw.runId||traceId;
     const release=beginProductionActivity(spanId,raw.stage);
-    if(captureMode(raw.moduleId)==='off')return()=>{release();return null;};
     const startedAt=Date.now(),startPerf=globalThis.performance?.now?.()??null;
     const base={...raw,spanId,traceId,runId,startedAt};
-    recordOperation({...base,outcome:'started'});
+    recordObservation({...base,outcome:'started'});
     let closed=false;
     const finish=(result={})=>{
       if(closed)return null;closed=true;release();

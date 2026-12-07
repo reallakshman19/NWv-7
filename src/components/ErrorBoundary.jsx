@@ -1,5 +1,5 @@
 import React from 'react';
-import { recordOperation } from '../data/diagnosticsStore.js';
+import { recordObservation } from '../data/diagnosticsStore.js';
 import { newId } from '../data/observability/contracts.js';
 import { recoverOutdatedAppBuild, RouteChunkLoadError } from '../runtime/routeChunkRecovery.js';
 
@@ -8,7 +8,7 @@ function observeRoute(label,ok,code){
  const scopeId=Object.hasOwn(routeScopes,label)?routeScopes[label]:null;
  if(!scopeId)return;
  const spanId=newId('render');
- recordOperation({moduleId:'application',operation:'route-render',scopeId,stage:'render',traceId:spanId,runId:spanId,spanId,outcome:ok?'success':'failed',usable:ok,reasonCodes:ok?[]:[code]});
+ recordObservation({moduleId:'application',operation:'route-render',scopeId,stage:'render',traceId:spanId,runId:spanId,spanId,outcome:ok?'success':'failed',usable:ok,reasonCodes:ok?[]:[code]});
 }
 function areArraysDifferent(a = [], b = []) {
   if (a.length !== b.length) return true;
