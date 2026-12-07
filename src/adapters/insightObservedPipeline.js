@@ -1,7 +1,8 @@
 import {runSnapshotInsightWorker} from './insightSnapshotWorker.js';
 import {runInsightPipeline as runCore} from '../insight/src/index.ts';
 import {beginOperation} from '../data/diagnosticsStore.js';
-import {detailLimit,publishAuditRows,insightParentAuditRow} from '../data/observability/rankingAudit.js';
+import {detailLimit,publishAuditRows} from '../data/observability/rankingAudit.js';
+import {compactInsightSelection} from '../data/observability/insightSelectionAudit.js';
 const VERSION='insight-pipeline-post-tree-quality-v1';
 export async function runInsightPipeline(fetcher,cfg,previousClusterSizes,backgroundPrewarmCallback){
  const finish=beginOperation({moduleId:'insight',operation:'pipeline',stage:'acquisition',policyVersion:VERSION});
@@ -14,22 +15,23 @@ export async function runInsightPipeline(fetcher,cfg,previousClusterSizes,backgr
    processing?.({outcome:'partial',reasonCodes:['PROC-02']});
    processing=beginOperation({moduleId:'insight',operation:'cluster-ranking',stage:'ranking',traceId:finish.traceId,runId:finish.runId,parentSpanId:finish.spanId,policyVersion:VERSION});
   }else if(event.phase==='selection'){
-   selection=event;
-   const invalid=event.ranked.some(p=>!Number.isFinite(p.finalParentScore));
-   processing?.({outcome:invalid?'partial':'success',usable:true,reasonCodes:invalid?['PROC-03']:[],metrics:{inputCount:event.inputCount,normalizedCount:event.eligibleCount,duplicateCount:Math.max(0,event.inputCount-event.dedupedCount),rejectedCount:event.excludedEvidence.size,outputCount:event.topParents.length}});
+   selection=event.compact?event:compactInsightSelection(event,detailLimit('insight'));
+   const {invalid,inputCount,normalizedCount,duplicateCount,rejectedCount,outputCount,rankedCount,parentRows,exclusionRows}=selection;
+   processing?.({outcome:invalid?'partial':'success',usable:true,reasonCodes:invalid?['PROC-03']:[],metrics:{inputCount,normalizedCount,duplicateCount,rejectedCount,outputCount}});
    processing=null;
-   if(detailLimit('insight'))try{
-    const chosen=new Map(event.topParents.map((p,i)=>[p.parentId,i+1]));
-    publishAuditRows(finish,'insight','insight-parent',event.ranked.length,i=>insightParentAuditRow(event.ranked[i],i,chosen.get(event.ranked[i].parentId)),{policyVersion:VERSION});
-    const exclusions=[...event.excludedEvidence.values()].slice(0,detailLimit('insight'));
-    publishAuditRows(finish,'insight','insight-exclusion',event.excludedEvidence.size,i=>({ordinal:i+1,disposition:'EXCLUDED',reasons:[exclusions[i]?.reason]}),{stage:'filter',policyVersion:VERSION});
+   // Existing journal dispatch owns bounded delivery and persistence. Only
+   // numeric audit rows reach it, never the complete unselected parent graph.
+   const activeLimit=detailLimit('insight');
+   if(activeLimit)try{
+    publishAuditRows(finish,'insight','insight-parent',rankedCount,i=>parentRows[i],{policyVersion:VERSION,limit:Math.min(activeLimit,parentRows.length)});
+    publishAuditRows(finish,'insight','insight-exclusion',rejectedCount,i=>exclusionRows[i],{stage:'filter',policyVersion:VERSION,limit:Math.min(activeLimit,exclusionRows.length)});
    }catch{/* optional */}
   }
  };
  try{
   let result;
   if(typeof Worker==='function'&&typeof fetcher?.snapshotRawFetcher==='function'&&!backgroundPrewarmCallback){
-   try{result=await runSnapshotInsightWorker(fetcher.snapshotRawFetcher,cfg,previousClusterSizes,observe,Boolean(detailLimit('insight')));}
+   try{result=await runSnapshotInsightWorker(fetcher.snapshotRawFetcher,cfg,previousClusterSizes,observe,detailLimit('insight'));}
    catch{
     processing?.({outcome:'partial',reasonCodes:['PROC-02']});processing=null;
     const recover=beginOperation({moduleId:'insight',operation:'worker-recovery',stage:'ranking',traceId:finish.traceId,runId:finish.runId,parentSpanId:finish.spanId});

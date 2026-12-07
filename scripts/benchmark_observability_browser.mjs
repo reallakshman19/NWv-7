@@ -60,11 +60,15 @@ try{
       window.Worker=class extends NativeWorker {
         constructor(...args){
           super(...args);
-          const send=super.postMessage.bind(this),row={sent:{},received:{},projectionRows:0,receiptCount:0,metrics:null,measured:false};
+          const send=super.postMessage.bind(this),row={sent:{},received:{},projectionRows:0,receiptCount:0,metrics:null,measured:false,insightSelections:[]};
           workers.push(row);
           this.addEventListener('message',({data})=>{
             const type=data?.type||'other';row.received[type]=(row.received[type]||0)+1;
             if(type==='projection')row.projectionRows+=data.projection?.operations?.length||0;
+            if(type==='progress'&&data.event?.phase==='selection'){
+              const e=data.event;
+              row.insightSelections.push({compact:e.compact===true,rankedCount:e.rankedCount??e.ranked?.length,outputCount:e.outputCount??e.topParents?.length,parentRows:e.parentRows?.length??null,exclusionRows:e.exclusionRows?.length??null,rawRankedGraph:Array.isArray(e.ranked),captureLimit:e.captureLimit??null});
+            }
             if(type==='history-response'&&data.requestId==='benchmark-metrics-read')row.metrics=data.value;
           });
           this.postMessage=(data,...rest)=>{

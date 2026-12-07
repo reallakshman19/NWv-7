@@ -27,12 +27,4 @@ export function topStoryAuditRow(candidate,trace,index){
      authoritativeRank:rank.authoritativeRank,selectedRank:trace?.selectedRank,displayedRank:trace?.displayedRank,sourceCount:rank.sourceCount},
    contributions:score.contributions,weights:score.weights};
 }
-export function insightParentAuditRow(parent,index,selectedRank){
- const debug=parent?.debug||{},base=debug.rankingFormulaDiagnostics||{},post=debug.postTreeQualityDiagnostics||{};
- const contributions=Object.fromEntries((base.contributionBreakdown||[]).map(x=>[x.key,x.weightedContribution]));
- for(const k of ['angleBonus','strongAngleBonus','childDepthBonus','sourceDiversityBonus','snapshotBonus','recoveryBonus','singleAnglePenalty','weakTreePenalty','thinChildPenalty'])if(Number.isFinite(post[k]))contributions[k]=k.endsWith('Penalty')?-post[k]:post[k];
- return {ordinal:index+1,disposition:selectedRank?'SELECTED':'NOT_SELECTED',reasons:parent.weakTree?['weak_tree']:[],
-   values:{baseScore:parent.finalParentScore,postTreeScore:post.postTreeQualityScore,authoritativeRank:index+1,selectedRank,
-     childCount:parent.childStoryIds?.length,angleCount:post.visibleAngleCount,sourceCount:post.childSourceGroupCount,weakTree:parent.weakTree?1:0},
-   contributions,weights:base.weights};
-}
+export {insightParentAuditRow} from './insightSelectionAudit.js';
