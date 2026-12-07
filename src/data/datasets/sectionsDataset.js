@@ -341,6 +341,7 @@ function getValidationWarnings(summaries) {
 }
 
 export async function load(options = {}) {
+  options.signal?.throwIfAborted();
   const diagnostics = [];
   const settings = safeGetSettings();
   const sections = getRequestedSections(settings, options, diagnostics);
@@ -354,6 +355,7 @@ export async function load(options = {}) {
     const withBudgetDiagnostics = attachBudgetExitDiagnostics(section, result);
     return summarizeSection(section, ensureSectionDiagnostics(section, withBudgetDiagnostics, durationMs));
   }));
+  options.signal?.throwIfAborted();
   const fetchedSummaries = settled.map((entry, index) => {
     if (entry.status === 'fulfilled') return entry.value;
     return summarizeFailure(sections[index], entry.reason);
@@ -393,7 +395,8 @@ export async function load(options = {}) {
   const eligibleRows = new Set(timeEligibleItems);
   const topFeedEvidence = topFeedRows.filter(item => eligibleRows.has(item));
   // The dedicated feed contributes evidence, never a second candidate.
-  const {frontPage,duplicateHints}=await rankSectionPool({timeEligibleItems,topFeedEvidence,settings,nowMs},{limit:options.frontPageLimit||25},rankTopStories);
+  const {frontPage,duplicateHints}=await rankSectionPool({timeEligibleItems,topFeedEvidence,settings,nowMs},{limit:options.frontPageLimit||25},rankTopStories,{signal:options.signal});
+  options.signal?.throwIfAborted();
   const authority = getAuthoritySummary(summaries);
   const source = getEnvelopeSource(summaries);
   const envelope = makeEnvelope({

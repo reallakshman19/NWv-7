@@ -198,11 +198,11 @@ export function NewsProvider({ children, autoSections = true }) {
                 hardRefresh: hard,
                 preferenceKey: key,
             })
-                .then(nextEnvelope => key === sectionPreferenceKey(getSettings())
+                .then(nextEnvelope => inFlightRef.current?.request===request && key === sectionPreferenceKey(getSettings())
                     ? applyEnvelope(nextEnvelope, reason) : { ok: false, superseded: true })
                 .catch(error => {
                     const message = error?.message || String(error);
-                    return key === sectionPreferenceKey(getSettings())
+                    return inFlightRef.current?.request===request && key === sectionPreferenceKey(getSettings())
                         ? applyEnvelope({ ok: false, error: message }, reason) : { ok: false, superseded: true };
                 })
                 .finally(() => {

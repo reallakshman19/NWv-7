@@ -220,7 +220,7 @@ export function isLikelyDuplicateStory(leftItem, rightItem, options = {}) {
  * Cluster similar articles by cleaned-title similarity and token overlap.
  * Returns array of clusters, where each cluster contains related stories.
  */
-export const clusterSimilarArticles = (articles, options = {}) => {
+export function* clusterSimilarArticleSteps(articles, options = {}) {
     if (!articles || articles.length === 0) return [];
 
     const config = resolveDedupeOptions(options);
@@ -231,11 +231,17 @@ export const clusterSimilarArticles = (articles, options = {}) => {
         let matchedCluster = null;
 
         for (const cluster of clusters) {
-            const matches = existing => isLikelyDuplicateStory(existing, article, config);
-            if (config.newsIdentity ? cluster.every(matches) : cluster.some(matches)) {
-                matchedCluster = cluster;
-                break;
+            let compatible = Boolean(config.newsIdentity);
+            for (const existing of cluster) {
+                const matches = isLikelyDuplicateStory(existing, article, config);
+                // Same all-member / any-member short-circuit rules as before.
+                yield;
+                if (config.newsIdentity ? !matches : matches) {
+                    compatible = !config.newsIdentity;
+                    break;
+                }
             }
+            if (compatible) { matchedCluster = cluster; break; }
         }
 
         if (matchedCluster) {
@@ -246,7 +252,11 @@ export const clusterSimilarArticles = (articles, options = {}) => {
     }
 
     return clusters;
-};
+}
+function drainSimilaritySteps(iterator) {
+    let step; do { step=iterator.next(); } while(!step.done); return step.value;
+}
+export const clusterSimilarArticles=(articles,options={})=>drainSimilaritySteps(clusterSimilarArticleSteps(articles,options));
 
 function selectRepresentative(cluster, options = {}) {
     return [...cluster].sort((left, right) => {
@@ -358,13 +368,17 @@ function exactDeduplicate(items) {
 /**
  * Deduplicate articles by exact identity first, then cluster related headlines.
  */
-export const deduplicateAndCluster = (articles, options = {}) => {
+export function* deduplicateAndClusterSteps(articles, options = {}) {
     const config = { ...resolveDedupeOptions(options), newsIdentity: true };
     // Keep exact duplicates until their evidence is merged. Exact ID drops
     // before clustering used to lose the newer article and the publisher family.
     const rows = disambiguateNewsIds(expandNewsEvidenceRows(articles || []).filter(item=>item && (getItemTitle(item)||getItemIdentity(item))));
-    return clusterSimilarArticles(rows, config).map(cluster => mergeCluster(cluster, config)).filter(Boolean);
-};
+    const clusters=yield* clusterSimilarArticleSteps(rows,config);
+    const merged=[];
+    for(const cluster of clusters){const row=mergeCluster(cluster,config);if(row)merged.push(row);yield;}
+    return merged;
+}
+export const deduplicateAndCluster=(articles,options={})=>drainSimilaritySteps(deduplicateAndClusterSteps(articles,options));
 
 /**
  * Deduplicate planner/timeline items while preserving the best representative

@@ -9,7 +9,8 @@ import { MAX_NEWS_AGE_HOURS, resolveNewsAgeLimit } from '../config/settings_news
 import { parsePublicationDate } from '../utils/dateKey.js';
 import { fetchAllEntertainment } from './entertainmentService.js';
 import { analyzeArticleSentiment } from '../utils/sentimentAnalyzer.js';
-import { deduplicateAndCluster } from '../utils/similarity.js';
+import { deduplicateAndClusterSteps } from '../utils/similarity.js';
+import {runCooperatively,drainSteps} from '../features/home/cooperativeProcessing.js';
 import { expandNewsEvidenceRows } from './newsClusterEvidence.js';
 import { evaluateBreakingRows } from './breakingNewsIntelligence.js';
 import { calculateSourceScore, getSourceWeightForCategory, SOURCE_METRICS } from '../data/sourceMetrics.js';
@@ -1011,8 +1012,9 @@ async function rankAndFilter(items, section, limit, allowedSources, overrideSett
         const eligible = filterEligibleSectionItems(expandNewsEvidenceRows(items), section, settings, allowedSources, now);
         const noveltyCorpus = createNoveltyCorpus(eligible);
         const breakingByRow = evaluateBreakingRows(eligible, now).byRow;
-        const preProcessed = eligible
-            .map(item => {
+        function* scoreRows() {
+            const scored=[];
+            for(const item of eligible){
                 // Use the item's section (which might have been re-classified)
                 // or fallback to the requested section if missing
                 const itemSection = item.section || section;
@@ -1025,20 +1027,21 @@ async function rankAndFilter(items, section, limit, allowedSources, overrideSett
                 // Pass settings explicitly to computeImpactScore
                 const score = shouldScore ? computeImpactScore(item, itemSection, views, settings, section, noveltyCorpus, breakingByRow.get(item)) : 0;
 
-                return {
+                scored.push({
                     ...item,
                     isBreaking: breakingByRow.get(item).isBreaking,
                     breakingScore: breakingByRow.get(item).breakingScore,
                     breakingReasons: breakingByRow.get(item).breakingReasons,
                     section: itemSection,
                     impactScore: score
-                };
-            });
-
-        const clustered = deduplicateAndCluster(
-            preProcessed,
-            settings.storyDeduplication ?? {}
-        );
+                });
+                yield;
+            }
+            return scored;
+        }
+        const run=typeof window==='undefined'?async steps=>drainSteps(steps):runCooperatively;
+        const preProcessed=await run(scoreRows());
+        const clustered=await run(deduplicateAndClusterSteps(preProcessed,settings.storyDeduplication??{}));
 
         // Ranking Mode
         if (settings.rankingMode === 'legacy') {

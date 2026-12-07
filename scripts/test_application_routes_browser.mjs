@@ -242,7 +242,7 @@ try{
    let fallback=false;
    const started=performance.now();
    const actual=await rankSectionPool(pool,{limit:25},(...args)=>{fallback=true;return rankTopStories(...args);});
-   return {inputCount:timeEligibleItems.length,workerMs:performance.now()-started,fallback,expected,actual:actual.frontPage,expectedHints:duplicateHints,actualHints:actual.duplicateHints};
+   return {inputCount:timeEligibleItems.length,workerMs:performance.now()-started,fallback:fallback||actual.fallback,expected,actual:actual.frontPage,expectedHints:duplicateHints,actualHints:actual.duplicateHints};
   },source);
   await writeFile('artifacts/observability/classic-worker-parity.json',JSON.stringify(actual,null,2));
   assert.ok(actual.inputCount>0,'real candidate population');

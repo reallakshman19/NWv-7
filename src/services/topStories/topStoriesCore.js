@@ -176,7 +176,7 @@ function withAuthoritativeRank(story, index) {
   };
 }
 
-export function evaluateTopStoriesCore(input = {}, options = {}) {
+export function* evaluateTopStoriesSteps(input = {}, options = {}) {
   const policy = getTopStoriesPolicy(options.policy || {});
   const nowMs = input.nowMs ?? options.nowMs ?? Date.now();
   const topFeedItems = expandTopFeedEvidenceRows(input.topFeedItems || []);
@@ -196,10 +196,10 @@ export function evaluateTopStoriesCore(input = {}, options = {}) {
     settings: input.settings || {},
     topFeedSignalMap: buildClusteredTopFeedSignalMap(candidateResult.candidates, usableTopFeedRows),
   };
-  const scoredCandidates = candidateResult.candidates
-    .map(story => scoreTopStoryCandidate(story, context))
-    .sort(compareRankedTopStories)
-    .map(withAuthoritativeRank);
+  const scored=[];
+  for(const story of candidateResult.candidates){scored.push(scoreTopStoryCandidate(story,context));yield;}
+  const scoredCandidates=scored.sort(compareRankedTopStories).map(withAuthoritativeRank);
+  yield;
   const displayDepth = resolveTopStoriesDisplayDepth(input, options);
   const selection = selectTopStorySlotsWithTrace(
     scoredCandidates,
@@ -232,6 +232,10 @@ export function evaluateTopStoriesCore(input = {}, options = {}) {
     rankedIds: selected.map(item => item.id || null),
     displayedTopNIds: displayed.map(item => item.id || null),
   };
+}
+
+export function evaluateTopStoriesCore(input={},options={}){
+  const iterator=evaluateTopStoriesSteps(input,options);let step;do{step=iterator.next();}while(!step.done);return step.value;
 }
 
 export function selectTopStorySlots(ranked = [], options = {}) {

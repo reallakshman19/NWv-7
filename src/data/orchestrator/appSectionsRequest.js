@@ -20,13 +20,18 @@ export function loadAppSections(loader, { forceRefresh = false, hardRefresh = fa
   if (samePreferences && reader && !forceRefresh && state.envelope?.ok &&
     Date.now() - state.finishedAt < REUSE_MS) return Promise.resolve(state.envelope);
 
-  const next = { preferenceKey, hard: hardRefresh, pending: null };
+  // A new incompatible acquisition owns publication; an older rank worker
+  // must not consume CPU or publish after ownership has changed.
+  if(state?.pending)state.controller?.abort();
+  const controller=new AbortController();
+  const next = { preferenceKey, hard: hardRefresh, pending: null, controller };
   const finish=beginOperation({moduleId:'sections',operation:'shared-sections-acquisition',stage:'acquisition'});
   const pending = Promise.resolve().then(() => loader({
     sections: APP_SECTION_IDS,
     maxSections: APP_SECTION_IDS.length,
     frontPageLimit: 25,
     forceRefresh,
+    signal: controller.signal,
     ...(hardRefresh ? { hardRefresh: true } : {}),
   })).then(envelope => {
     next.envelope = envelope;

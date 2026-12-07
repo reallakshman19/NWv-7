@@ -78,10 +78,12 @@ it('bounds physical feed concurrency, prioritizes foreground and eventually serv
  expect(started).toEqual(['active','foreground','background']);
  expect(feedTransportCapacity({hardwareConcurrency:2})).toBe(3);
  expect(feedTransportCapacity({hardwareConcurrency:12})).toBe(6);
- let releaseOld;const held=queue.schedule(()=>new Promise(r=>releaseOld=r));
+ let releaseOld,markStarted;const hasStarted=new Promise(r=>markStarted=r);
+ const held=queue.schedule(()=>new Promise(r=>{releaseOld=r;markStarted();}));
+ await hasStarted;
  const old=queue.schedule(()=>{started.push('old');return 'old';},{priority:()=>0});
  stamp+=13000;const later=queue.schedule(()=>{started.push('later');return 'later';});
- await Promise.resolve();releaseOld();await held;await later;await old;
+ releaseOld();await held;await later;await old;
  expect(started.slice(-2)).toEqual(['old','later']);
 });
 it('constrained parallel background processing cannot consume a second background slot',async()=>{

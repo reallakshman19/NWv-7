@@ -1,4 +1,4 @@
-import {deduplicateAndCluster} from '../../utils/similarity.js';
+import {deduplicateAndClusterSteps} from '../../utils/similarity.js';
 export function getDuplicateHints(items = []) {
   const seen = new Map();
   const duplicates = [];
@@ -11,11 +11,13 @@ export function getDuplicateHints(items = []) {
   return duplicates.slice(0, 20);
 }
 
-export function prepareSectionRanking({timeEligibleItems,topFeedEvidence,settings,nowMs}){
+export function* prepareSectionRankingSteps({timeEligibleItems,topFeedEvidence,settings,nowMs}){
  const dedupeOptions=settings.storyDeduplication??{};
- const dedupedItems=deduplicateAndCluster(timeEligibleItems,{
+ const dedupedItems=yield* deduplicateAndClusterSteps(timeEligibleItems,{
   ...(typeof dedupeOptions==='number'?{similarityThreshold:dedupeOptions}:dedupeOptions),
   freshnessFirst:true,
  });
  return {input:{sectionItems:{__all:dedupedItems},topFeedEvidence,settings,nowMs},duplicateHints:getDuplicateHints(dedupedItems)};
 }
+
+export function prepareSectionRanking(pool){const iterator=prepareSectionRankingSteps(pool);let step;do{step=iterator.next();}while(!step.done);return step.value;}
