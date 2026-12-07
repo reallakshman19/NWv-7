@@ -1,7 +1,7 @@
 import {openJournal,appendSegment,pruneJournal,readHistoryPage,readIncidentCheckpointSnapshot} from './journal.js';
 import {applyReceipt,getProjection} from './projection.js';
 import {mergeHistoricalCheckpoint,historicalIncidents} from './continuity.js';
-import {enqueueJournal,planWorkerTask,WORKER_POLICY,isUrgent,projectionDelay} from './workerScheduler.js';
+import {enqueueJournal,planWorkerTask,WORKER_POLICY,isUrgent,projectionDelay,canRunDeferred,createIdleGrantController} from './workerScheduler.js';
 import {backfillHistoryIndex} from './historyIndex.js';
 import {pruneAggregates} from './historyAggregates.js';
 import {compactRetentionAnchors} from './retentionPrefix.js';
@@ -13,6 +13,8 @@ import {createWorkerRoster} from './workerRoster.js';
 const workerRoster=createWorkerRoster();
 const captureBoundary=createCaptureBoundary();
 const measurements=createWorkerMeasurements();
+const grants=createIdleGrantController();
+let maintenanceCursor=0;
 let dbPromise=null,lastMaintenance=Date.now(),workload={mode:'startup'},timer=null,timerAt=0,running=false;
 const states=new Map(),queue=[];
 let historyState='pending',priorRows=[],recent=[],continuityOverflow=false,projectionOverflow=0;
@@ -42,6 +44,7 @@ function result(events,persisted){
  if(events.length)send({type:'persist-result',sequences:events.map(e=>e.sequence),persisted,pending:queue.length});
 }
 function schedule(delay=0){
+ if(!canRunDeferred(workload)){if(timer!==null)clearTimeout(timer);timer=null;timerAt=0;return;}
  const at=clock()+delay;
  if(timer!==null&&timerAt<=at)return;
  if(timer!==null)clearTimeout(timer);
@@ -51,50 +54,63 @@ function plan(){
  return planWorkerTask({now:clock(),oldestAt:queue[0]?.queuedAt??null,pending:queue.length,workload,
   maintenanceDue:clock()-lastMaintenance>=WORKER_POLICY.maintenanceIntervalMs});
 }
+// Every deferred turn owns one revocable grant. No busy polling and no
+// catch-up burst: the next turn always yields to worker control messages.
+const maintenanceSteps=[
+ db=>pruneJournal(db,clock(),{maxSegments:10}),
+ db=>backfillHistoryIndex(db,10),
+ db=>pruneAggregates(db,clock(),50),
+ db=>compactRetentionAnchors(db,20),
+ db=>compactExpiredSessions(db,20),
+ ()=>refreshSharedCheckpoint(),
+];
+function scheduleNext(){
+ if(!canRunDeferred(workload))return;
+ const next=plan();
+ if(next.kind==='wait'){
+   if(states.size||queue.length)schedule(Math.max(1,WORKER_POLICY.maintenanceIntervalMs-(clock()-lastMaintenance)));
+ }else schedule(WORKER_POLICY.idleDelayMs);
+}
 async function pump(){
  if(running)return;
+ const grant=grants.claim();
+ if(!grant)return;
  const task=plan();
- if(task.kind==='wait'){if(queue.length||(workload.mode==='idle'&&!workload.hidden))schedule(task.delay);return;}
+ if(task.kind==='wait'){scheduleNext();return;}
  running=true;
  try{
-   // Restore only in the deferred persistence/maintenance path; never delay
-   // urgent receipt acceptance or publish historical successes as live health.
+   const db=await database();
+   if(!grants.valid(grant))return;
    if(historyState==='pending'){
-     try{await hydrateContinuity(await database());}catch{historyState='unavailable';recent=[];}
+     await hydrateContinuity(db);
+     return; // hydration is a separate unit, never followed by a write
    }
-   // Workload may change while awaiting database opening or hydration.
-   // Recheck before starting deferred maintenance or a large write.
-   const currentTask=plan();
-   if(currentTask.kind==='wait')return;
-   if(currentTask.kind==='maintenance'){
-     // Cross-tab maintenance only when an idle worker can obtain the lock.
+   if(task.kind==='maintenance'){
      const measuredAt=measurements.time();
-     const prune=async()=>{const db=await database();if(workload.mode!=='idle'||workload.hidden)return;await pruneJournal(db,clock(),{maxSegments:10});if(workload.mode==='idle'&&!workload.hidden)await backfillHistoryIndex(db,10);if(workload.mode==='idle'&&!workload.hidden)await pruneAggregates(db,clock(),50);if(workload.mode==='idle'&&!workload.hidden)await compactRetentionAnchors(db,20);if(workload.mode==='idle'&&!workload.hidden)await compactExpiredSessions(db,20);};
-     if(globalThis.navigator?.locks?.request){
-       await navigator.locks.request('nw-observability-maintenance',{ifAvailable:true},lock=>lock?prune():undefined);
-     }else await prune();
-     lastMaintenance=clock();if(workload.mode==='idle'&&!workload.hidden)await refreshSharedCheckpoint();measurements.record('maintenance',measuredAt);
+     const step=async()=>{if(!grants.valid(grant))return false;await maintenanceSteps[maintenanceCursor](db);return true;};
+     const ran=globalThis.navigator?.locks?.request
+       ?await navigator.locks.request('nw-observability-maintenance',{ifAvailable:true},lock=>lock?step():false)
+       :await step();
+     if(ran){maintenanceCursor++;if(maintenanceCursor===maintenanceSteps.length){maintenanceCursor=0;lastMaintenance=clock();}}
+     measurements.record('maintenance',measuredAt);
    }else{
-     const entries=queue.splice(0,currentTask.count),events=entries.map(e=>e.event),age=clock()-(entries[0]?.queuedAt??clock());
-     for(const group of splitSessionRuns(events)){
-     const measuredAt=measurements.time();let persisted=false;
-     try{await appendSegment(await database(),group);persisted=true;result(group,true);}
-     catch{
-       // Retry cleanup only if idle. Busy app must not pay for an unbounded
-       // cleanup on quota failure; report missing history rather than block.
-       if(workload.mode==='idle'&&!workload.hidden){
-         try{const db=await database();await pruneJournal(db,clock(),{targetBytes:25*1024*1024,maxSegments:10});await appendSegment(db,group);persisted=true;result(group,true);}
-         catch{result(group,false);}
-       }else result(group,false);
-     }finally{measurements.record('persist',measuredAt,group.length,{ok:persisted,age});}
-     }
+     // Only one session/run group can enter the noninterruptible transaction.
+     const group=splitSessionRuns(queue.slice(0,task.count).map(e=>e.event))[0]||[];
+     if(!group.length||!grants.valid(grant))return;
+     const age=clock()-(queue[0]?.queuedAt??clock()),measuredAt=measurements.time();
+     queue.splice(0,group.length);
+     let persisted=false;
+     try{await appendSegment(db,group);persisted=true;result(group,true);}
+     catch{result(group,false);lastMaintenance=0;}
+     finally{measurements.record('persist',measuredAt,group.length,{ok:persisted,age});}
    }
- }catch{lastMaintenance=clock();}
- finally{
-   running=false;
-   // Always yield to worker message events (urgent observations/workload).
-   const next=plan();
-   if(queue.length||(workload.mode==='idle'&&!workload.hidden))schedule(next.kind==='wait'?next.delay:workload.mode==='idle'&&!workload.hidden?0:50);
+ }catch{
+   // Do not spin on a failed database open. Preserve queued work for a later
+   // idle opportunity, and expose unavailable persistence via delivery status.
+   const pending=queue.splice(0,task.count||0).map(e=>e.event);
+   result(pending,false);lastMaintenance=clock();maintenanceCursor=0;
+ }finally{
+   running=false;scheduleNext();
  }
 }
 let historyBusy=false,projectionTimer=null,projectionDueAt=0,lastProjectionAt=0,freshnessTimer=null;
@@ -113,7 +129,7 @@ function publishProjection(urgent=false,force=false){
  projectionTimer=setTimeout(emit,delay);
 }
 self.onmessage=({data})=>{
- if(data?.type==='workload'){const wasHidden=workload.hidden;workload=data.workload||workload;schedule();if(wasHidden!==workload.hidden){armFreshness();if(!workload.hidden)publishProjection(true,true);}return;}
+ if(data?.type==='workload'){const wasHidden=workload.hidden;workload=data.workload||workload;grants.update(workload);schedule();if(wasHidden!==workload.hidden){armFreshness();if(!workload.hidden)publishProjection(true,true);}return;}
  if(data?.type==='scope-roster'){
    workerRoster.update(data.roster,states);
    recent=recent.filter(event=>workerRoster.accepts(event));
@@ -128,7 +144,7 @@ self.onmessage=({data})=>{
    }
    return;
  }
- if(data?.type==='projection'){publishProjection(true,true);void refreshSharedCheckpoint();return;}
+ if(data?.type==='projection'){publishProjection(true,true);lastMaintenance=0;schedule();return;}
  if(data?.type==='history-request'){
    if(['metrics-start','metrics-read','metrics-stop'].includes(data.action)){
      const value=data.action==='metrics-start'?(measurements.start(),{started:true}):data.action==='metrics-stop'?measurements.stop():measurements.read();
@@ -143,7 +159,7 @@ self.onmessage=({data})=>{
      catch{send({type:'history-error',requestId:data.requestId});}finally{historyBusy=false;}})();return;
  }
  if(data?.type!=='append'||!Array.isArray(data.events)||!data.events.length||data.events.length>101)return;
- workload=data.workload||workload;
+ workload=data.workload||workload;grants.update(workload);
  // Fast path: update current health immediately, independent of hash/IDB.
  // Events stay in ingress order; no priority reordering within a trace.
  const measuredAt=measurements.time();

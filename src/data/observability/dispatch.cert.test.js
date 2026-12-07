@@ -62,3 +62,15 @@ it('does not wake worker for lease-count-only changes; sends actual scheduling c
  expect(w.postMessage.mock.calls.at(-1)[0]).toMatchObject({type:'workload',workload:{hidden:true}});
  d.close();
 });
+
+it('does not treat intentional busy deferral as worker failure',()=>{
+ vi.useFakeTimers();try{
+ const w={postMessage:vi.fn(),terminate:vi.fn()};const d=createDispatch({createWorker:()=>w});
+ d.setWorkload({mode:'busy'});d.submit({sequence:1});d.flush();w.onmessage({data:{type:'ack',batchId:1,pending:1}});
+ vi.advanceTimersByTime(180000);expect(d.status()).toMatchObject({failures:0,unsettled:1});
+ d.setWorkload({mode:'idle'});vi.advanceTimersByTime(89000);expect(d.status().failures).toBe(0);
+ d.setWorkload({mode:'busy'});vi.advanceTimersByTime(180000);expect(d.status().failures).toBe(0);
+ d.setWorkload({mode:'idle'});w.onmessage({data:{type:'persist-result',sequences:[1],persisted:true,pending:0}});
+ vi.advanceTimersByTime(100000);expect(d.status()).toMatchObject({failures:0,unsettled:0});d.close();
+ }finally{vi.useRealTimers();}
+});

@@ -1,6 +1,6 @@
 import {describe,it,expect,vi} from 'vitest';
 import {createActivityCoordinator} from './activityCoordinator.js';
-import {planWorkerTask,enqueueJournal,projectionDelay} from './workerScheduler.js';
+import {planWorkerTask,enqueueJournal,projectionDelay,createIdleGrantController} from './workerScheduler.js';
 describe('idle-first production workload coordination',()=>{
  it('protects startup and heavy work; network wait alone is not heavy',()=>{
    let now=0;const c=createActivityCoordinator({clock:()=>now});
@@ -15,10 +15,11 @@ describe('idle-first production workload coordination',()=>{
    let now=0;const c=createActivityCoordinator({clock:()=>now,policy:{startupMs:0,maxLeaseMs:100,idleConfirmationMs:10}});
    c.begin('x','ranking');now=200;expect(c.snapshot().heavy).toBe(0);c.close();
  });
- it('defers ordinary writes during heavy work but prevents starvation',()=>{
+ it('never forces deferred writes during heavy work, even under pressure',()=>{
    expect(planWorkerTask({now:2000,oldestAt:0,pending:100,workload:{mode:'busy'}}).kind).toBe('wait');
-   expect(planWorkerTask({now:30000,oldestAt:0,pending:100,workload:{mode:'busy'}})).toMatchObject({kind:'persist',count:20});
-   expect(planWorkerTask({now:2000,oldestAt:0,pending:100,workload:{mode:'idle'}})).toMatchObject({kind:'persist',count:100});
+   expect(planWorkerTask({now:30000,oldestAt:0,pending:500,workload:{mode:'busy'}})).toEqual({kind:'wait',delay:null});
+   expect(planWorkerTask({now:3600000,oldestAt:0,pending:500,workload:{mode:'idle',hidden:true}})).toEqual({kind:'wait',delay:null});
+   expect(planWorkerTask({now:2000,oldestAt:0,pending:100,workload:{mode:'idle'}})).toMatchObject({kind:'persist',count:20});
  });
  it('does not run maintenance during heavy or hidden work',()=>{
    expect(planWorkerTask({now:0,maintenanceDue:true,workload:{mode:'busy'}}).kind).toBe('wait');
@@ -43,4 +44,11 @@ it('bounds urgent projection bursts while keeping normal updates coalesced',()=>
  expect(projectionDelay(1000,900,false)).toBe(1900);
  expect(projectionDelay(1200,900,true)).toBe(0);
  expect(projectionDelay(3000,900,false)).toBe(0);
+});
+
+it('revokes an idle grant immediately on busy/hidden transitions and never revives an old generation',()=>{
+ let now=0;const g=createIdleGrantController({clock:()=>now,grantMs:8});
+ expect(g.claim()).toBeNull();g.update({mode:'idle'});const first=g.claim();expect(g.valid(first)).toBe(true);
+ g.update({mode:'busy'});expect(g.valid(first)).toBe(false);g.update({mode:'idle'});expect(g.valid(first)).toBe(false);
+ const second=g.claim();now=8;expect(g.valid(second)).toBe(false);const third=g.claim();g.update({mode:'idle',hidden:true});expect(g.valid(third)).toBe(false);
 });

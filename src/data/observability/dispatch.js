@@ -1,6 +1,6 @@
 // Bounded ingress; ACK means worker accepted receipt, NOT persisted.
 // Pending custody is tracked until journal result. No producer waits.
-import {isUrgent} from './workerScheduler.js';
+import {isUrgent,canRunDeferred} from './workerScheduler.js';
 const LIMIT=500,BATCH=100,DELAY=2000,ACK_TIMEOUT=15000,MAX_CUSTODY=702;
 export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTimeout,
  clock=Date.now,onStatus=()=>{},onProjection=()=>{},gapFactory=()=>null}={}){
@@ -36,10 +36,11 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  function clearAck(){if(ackTimer!==null){cancel(ackTimer);ackTimer=null;}}
  function clearCustodyTimer(){if(custodyTimer!==null){cancel(custodyTimer);custodyTimer=null;}}
  function watchCustody(){
-   if(!custody.size){clearCustodyTimer();return;}
+   // ACK timeout still detects a failed worker; accepted receipts are allowed
+   // to remain pending indefinitely while production owns the resources.
+   if(!custody.size||!canRunDeferred(workload)){clearCustodyTimer();return;}
    if(custodyTimer!==null)return;
-   const oldest=Math.min(...acceptedAt.values());
-   custodyTimer=schedule(()=>{custodyTimer=null;if(custody.size)failure();},Math.max(1,90000-(clock()-oldest)));
+   custodyTimer=schedule(()=>{custodyTimer=null;if(custody.size&&canRunDeferred(workload))failure();},90000);
  }
  function arm(delay=DELAY){
    if(stopped||inFlight||!queue.length)return;
@@ -138,6 +139,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    const schedulingChanged=value.mode!==workload.mode||!!value.hidden!==!!workload.hidden;
    workload=value;
    if(!schedulingChanged)return;
+   if(canRunDeferred(workload))watchCustody();else clearCustodyTimer();
    try{worker?.postMessage({type:'workload',workload});}catch{failure();}
    if(value.mode==='idle'&&!value.hidden)arm(0);
  }
