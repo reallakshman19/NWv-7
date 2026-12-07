@@ -69,7 +69,11 @@ try{
     assert.equal(await page.locator('.mode-classic,.mode-timeline,.mode-newspaper-home').count(),1);
     if(mode==='newspaper'){await page.locator('.home-newspaper .newspaper-masthead').waitFor({state:'visible'});await page.locator('[data-home-editorial-edition]').waitFor({state:'attached'});}
     if(mode==='timeline'){await page.getByRole('combobox',{name:'Timeline category'}).waitFor({state:'visible'});await page.getByRole('button',{name:'Images',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Images',exact:true}).getAttribute('aria-pressed'),'false');await page.getByRole('button',{name:'Images',exact:true}).click();}
-    await mkdir('artifacts/home-layouts',{recursive:true});await page.screenshot({path:'artifacts/home-layouts/'+mode+'-'+width+'.png',fullPage:false});
+    await mkdir('artifacts/observability/home-layouts',{recursive:true});
+    // Prefer populated reading content; if the real offline fixture has no rows,
+    // capture its actual terminal screen rather than manufacturing article data.
+    if(mode!=='classic')await page.waitForFunction(mode=>!!document.querySelector(mode==='timeline'?'.home-event-card':'.home-editorial-edition .image-card')||/No articles|No reports/.test(document.querySelector('.home-reading-primary')?.textContent||''),mode,{timeout:30000}).catch(()=>{});
+    await page.screenshot({path:'artifacts/observability/home-layouts/'+mode+'-'+width+'.png',fullPage:false});
     await checkInspector(page);
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator(mode==='newspaper'?'.mode-newspaper-home':'.mode-'+mode).first().waitFor({state:'visible',timeout:90000});
@@ -117,7 +121,7 @@ try{
   await page.locator('select').filter({has:page.locator('option[value="timeline"]')}).first().selectOption(mode);
   await page.goto(base+'/#/',{waitUntil:'domcontentloaded'});
   await page.locator(mode==='timeline'?'.mode-timeline':'.mode-newspaper-home').waitFor({state:'visible',timeout:90000});
-  await page.getByText('Background processing unavailable; using cooperative processing.',{exact:true}).waitFor({state:'visible',timeout:90000});
+  await page.locator('.home-reading-status summary').filter({hasText:'Background processing unavailable; using cooperative processing.'}).waitFor({state:'visible',timeout:90000});
   assert.equal(await page.locator('.error-boundary').count(),0);
  });
  await context.close();

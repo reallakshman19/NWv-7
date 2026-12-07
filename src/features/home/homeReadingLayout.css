@@ -17,3 +17,5 @@
 @media(min-width:1100px){.mode-timeline .home-reading-grid,.mode-newspaper-home .home-reading-grid{grid-template-columns:minmax(0,1fr) minmax(240px,300px)}}
 @media(max-width:1099px){.home-utility-rail{grid-row:1}.home-utility-panel{padding:.45rem .65rem}.home-reading-grid{gap:.65rem!important}}
 @media(prefers-reduced-motion:reduce){.home-reading-grid *{scroll-behavior:auto!important}}
+
+.home-story-intelligence{font-size:.75rem;color:var(--text-muted);margin:.4rem 0}.home-story-intelligence summary{cursor:pointer}.home-story-intelligence pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;margin:.4rem 0;padding:.5rem;background:var(--bg-secondary);border-radius:5px}

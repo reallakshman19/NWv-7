@@ -8,6 +8,7 @@ it('keeps text and publication metadata when images are disabled',()=>{
  const item=presentArticle(a,false);expect(item.title).toBe('Chennai updates');expect(item.summary).toContain('Reported developments');expect(item.imageUrl).toBe('');expect(item.link).toBe(a.link);
  expect(presentArticle({...a,link:'javascript:alert(1)',imageUrl:'javascript:alert(1)'}).link).toBe('');
  expect(presentArticle({...a,publishedAt:null}).time).toBe('Publication time unknown');
+ const signed='https://www.example.com/asset/amp?token=Z&sig=B&a=2';expect(presentArticle({...a,imageUrl:signed}).imageUrl).toBe(signed);
 });
 it('filters timeline by any event member category without reordering events',()=>{
  const event={key:'a',newest:a,allReports:[a,{...a,key:'b',section:'world'}]},other={key:'c',newest:{...a,section:'business'},allReports:[{...a,section:'business'}]};

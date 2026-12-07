@@ -9,6 +9,7 @@ import HomeReadingStatus from '../HomeReadingStatus.jsx';
 import {useHomeWidgets} from '../useHomeWidgets.js';
 import {usePullToRefresh} from '../../../hooks/usePullToRefresh.js';
 import ArticleLink,{ArticleMeta} from '../ArticleLink.jsx';
+import StoryIntelligence from '../StoryIntelligence.jsx';
 import {presentArticle,sectionLabel} from '../articlePresentation.js';
 import {eventCategories,timelineCategories,filterTimelineBuckets} from './timelinePresentation.js';
 import {useTimelineViewModel} from './useTimelineViewModel.js';
@@ -39,6 +40,7 @@ function EventReports({event,expansion,onExpand,showImages,showSummaries}){
         <ol>{reports.map(row=><li key={row.key}><ArticleMeta article={row}/><ArticleLink article={row}/></li>)}</ol>
         {event.hiddenReports>0&&<button type="button" onClick={()=>onExpand({all:!expanded})}>{expanded?'Show fewer reports':'Show '+event.hiddenReports+' more reports'}</button>}
       </details>}
+      <StoryIntelligence article={article}/>
     </article>
   </li>;
 }

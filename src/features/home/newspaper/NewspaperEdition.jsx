@@ -1,6 +1,7 @@
 import React from 'react';
 import {ImageCard} from '../../../components/ImageCard.jsx';
 import ArticleLink,{ArticleMeta,recordArticleRead} from '../ArticleLink.jsx';
+import StoryIntelligence from '../StoryIntelligence.jsx';
 import {presentArticle,sectionLabel} from '../articlePresentation.js';
 function RelatedCoverage({article}){
   if(!article.relatedCoverage?.length)return null;
@@ -11,6 +12,7 @@ function EditorialCard({article,images,size}){
   return <div className="home-editorial-card">
     <ImageCard key={display.key+'|'+display.imageUrl} article={display} size={size} href={display.link||undefined} badge={sectionLabel(article.section)} showSource onClick={display.link?()=>recordArticleRead(article):undefined}/>
     <RelatedCoverage article={article}/>
+    <StoryIntelligence article={article}/>
   </div>;
 }
 function Brief({article}){
