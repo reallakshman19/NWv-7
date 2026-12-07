@@ -14,10 +14,12 @@ function notify(listeners){for(const listener of listeners){try{listener();}catc
 const moduleModes=new Map(),captureResets=new Map();
 let captureRevision=0;
 const FULL_TRACE_MS=30*60000;
-const activity=createActivityCoordinator();
+const activity=createActivityCoordinator({explicitStartup:true});
 let detachActivity=null,unsubscribeActivity=null,unsubscribeRoster=null;
 export function beginProductionActivity(id,stage){try{return activity.begin(id,stage);}catch{return()=>{};}}
 export const getWorkloadStatus=()=>activity.snapshot();
+export function markProductionStartupSettled(){try{activity.markStartupSettled();}catch{/* advisory */}}
+export function noteProductionInteraction(){try{activity.interaction();}catch{/* advisory */}}
 export function setCaptureMode(value,moduleId=null){
   const next=['off','summary','detailed','full'].includes(value)?value:'summary';
   if(moduleId&&!MODULE_IDS.includes(moduleId))return;

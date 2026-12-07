@@ -2,7 +2,7 @@
 // Deferred work never acquires permission because of age or queue pressure.
 // One transaction/maintenance unit per grant; IDB itself is not preemptible.
 export const WORKER_POLICY=Object.freeze({batchSize:20,queueLimit:500,maintenanceIntervalMs:60000,idleDelayMs:50,grantMs:8});
-export const canRunDeferred=workload=>workload?.mode==='idle'&&!workload.hidden;
+export const canRunDeferred=workload=>workload?.mode==='idle'&&!workload.hidden&&workload.cpuAvailable!==false;
 export function createIdleGrantController({clock=Date.now,grantMs=WORKER_POLICY.grantMs}={}){
   let workload={mode:'startup'},generation=0;
   function update(next){const was=canRunDeferred(workload);workload=next||{mode:'startup'};if(was!==canRunDeferred(workload))generation++;}

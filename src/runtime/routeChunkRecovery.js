@@ -1,3 +1,4 @@
+import {beginProductionActivity} from '../data/observability/runtime.js';
 const BUILD_MARKER = 'meta[name="nw-app-build"]';
 const MODULE_LOAD_FAILURE = /failed to fetch dynamically imported module|error loading dynamically imported module|importing a module script failed|unable to preload css/i;
 
@@ -9,6 +10,7 @@ export class RouteChunkLoadError extends Error {
 }
 
 export async function loadLazyRoute(importRoute) {
+    const release=beginProductionActivity('route-chunk','navigation');
     try {
         return await importRoute();
     } catch (error) {
@@ -16,7 +18,7 @@ export async function loadLazyRoute(importRoute) {
             throw new RouteChunkLoadError(error);
         }
         throw error;
-    }
+    } finally {release();}
 }
 
 export async function recoverOutdatedAppBuild() {

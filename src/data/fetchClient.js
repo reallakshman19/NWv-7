@@ -3,6 +3,7 @@ import {
   ENVELOPE_SOURCES,
   ENVELOPE_FRESHNESS,
 } from './dataEnvelope.js';
+import { beginProductionActivity } from './observability/runtime.js';
 import { withTimeout } from '../utils/withTimeout.js';
 import { beginProviderAttempt,httpReceipt,exceptionReceipt } from './observability/providerReceipt.js';
 
@@ -58,6 +59,7 @@ export async function fetchJson(url, options = {}) {
   const startedAt = Date.now();
   const abortable = makeAbortableSignal(signal);
   const finish=beginProviderAttempt({moduleId:datasetId,...observability});
+  const releaseNetwork=beginProductionActivity('fetch-json','acquisition');
 
   try {
     const response = await withTimeout(
@@ -103,7 +105,9 @@ export async function fetchJson(url, options = {}) {
       });
     }
 
-    const data = await response.json();
+    const releaseParse=beginProductionActivity('fetch-json-parse','parse');
+    let data;
+    try { data = await response.json(); } finally { releaseParse(); }
 
     const producerTimestamp = numericTimestamp(data?.generatedAt) || numericTimestamp(data?.generated_at) || numericTimestamp(data?.timestamp) || null;
     const generatedAt =
@@ -165,6 +169,7 @@ export async function fetchJson(url, options = {}) {
       },
     });
   } finally {
+    releaseNetwork();
     abortable.cleanup();
   }
 }

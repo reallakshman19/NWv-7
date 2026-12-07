@@ -137,12 +137,12 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  function setWorkload(value){
    if(!value)return;
    // The worker scheduler consumes mode/visibility, not lease counts.
-   const schedulingChanged=value.mode!==workload.mode||!!value.hidden!==!!workload.hidden;
+   const schedulingChanged=value.mode!==workload.mode||!!value.hidden!==!!workload.hidden||value.cpuAvailable!==workload.cpuAvailable||value.networkAvailable!==workload.networkAvailable||value.opportunityGeneration!==workload.opportunityGeneration;
    workload=value;
    if(!schedulingChanged)return;
    if(canRunDeferred(workload))watchCustody();else clearCustodyTimer();
    try{worker?.postMessage({type:'workload',workload});}catch{failure();}
-   if(value.mode==='idle'&&!value.hidden)arm(0);
+   if(canRunDeferred(value))arm(0);
  }
  function resetProjection(reset){
    if(!reset.moduleId)projectionResets.clear();

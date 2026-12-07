@@ -1,5 +1,5 @@
 import {describe,it,expect,vi} from 'vitest';
-import {createActivityCoordinator} from './activityCoordinator.js';
+import {createActivityCoordinator,attachBrowserActivity} from './activityCoordinator.js';
 import {planWorkerTask,enqueueJournal,projectionDelay,createIdleGrantController} from './workerScheduler.js';
 describe('idle-first production workload coordination',()=>{
  it('protects startup and heavy work; network wait alone is not heavy',()=>{
@@ -51,4 +51,29 @@ it('revokes an idle grant immediately on busy/hidden transitions and never reviv
  expect(g.claim()).toBeNull();g.update({mode:'idle'});const first=g.claim();expect(g.valid(first)).toBe(true);
  g.update({mode:'busy'});expect(g.valid(first)).toBe(false);g.update({mode:'idle'});expect(g.valid(first)).toBe(false);
  const second=g.claim();now=8;expect(g.valid(second)).toBe(false);const third=g.claim();g.update({mode:'idle',hidden:true});expect(g.valid(third)).toBe(false);
+});
+
+it('explicit startup and real content ownership survive elapsed time until released',()=>{
+ let now=0;const c=createActivityCoordinator({clock:()=>now,explicitStartup:true,policy:{idleConfirmationMs:10,maxLeaseMs:100}});
+ now=1000000;expect(c.snapshot().mode).toBe('startup');const a=c.begin('same','content-readiness'),b=c.begin('same','content-readiness');c.markStartupSettled();
+ now+=1000000;expect(c.snapshot()).toMatchObject({mode:'busy',heavy:2});a();expect(c.snapshot().heavy).toBe(1);b();now+=11;
+ const s=c.snapshot();expect(s.mode).toBe('idle');expect(s.cpuAvailable).toBe(false);expect(c.confirmIdle(s.opportunityGeneration)).toBe(true);expect(c.snapshot().cpuAvailable).toBe(true);c.close();
+});
+it('separates network contention and rejects stale browser opportunity',()=>{
+ let now=0;const c=createActivityCoordinator({clock:()=>now,explicitStartup:true,policy:{idleConfirmationMs:0}});c.markStartupSettled();
+ const first=c.snapshot().opportunityGeneration;expect(c.confirmIdle(first)).toBe(true);const net=c.begin('provider','acquisition');expect(c.snapshot()).toMatchObject({cpuAvailable:true,networkAvailable:false});
+ const parse=c.begin('parse','parse');expect(c.snapshot().cpuAvailable).toBe(false);parse();expect(c.confirmIdle(first)).toBe(false);expect(c.confirmIdle(c.snapshot().opportunityGeneration)).toBe(true);net();expect(c.snapshot().networkAvailable).toBe(true);c.close();
+});
+it('waits for a browser-confirmed idle opportunity and cancels it on interaction',()=>{
+ let now=0,next=0;const callbacks=new Map();const listeners=new Map();
+ const win={requestIdleCallback:cb=>{callbacks.set(++next,cb);return next;},cancelIdleCallback:id=>callbacks.delete(id),addEventListener:(name,cb)=>listeners.set(name,cb),removeEventListener:name=>listeners.delete(name)};
+ const doc={hidden:false,addEventListener:()=>{},removeEventListener:()=>{}};
+ const c=createActivityCoordinator({clock:()=>now,explicitStartup:true,policy:{idleConfirmationMs:0,interactionQuietMs:1000}});
+ const cleanup=attachBrowserActivity(c,{win,doc,Observer:null});c.markStartupSettled();expect(callbacks.size).toBe(1);expect(c.snapshot().cpuAvailable).toBe(false);
+ const callback=[...callbacks.values()][0];listeners.get('pointerdown')();expect(callbacks.size).toBe(0);callback({timeRemaining:()=>10});expect(c.snapshot().cpuAvailable).toBe(false);
+ cleanup();c.close();
+});
+it('does not treat mode idle alone as an execution opportunity',()=>{
+ expect(planWorkerTask({pending:20,workload:{mode:'idle',cpuAvailable:false}})).toEqual({kind:'wait',delay:null});
+ expect(planWorkerTask({pending:20,workload:{mode:'idle',cpuAvailable:true}}).kind).toBe('persist');
 });

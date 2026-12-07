@@ -1,3 +1,4 @@
+import {useProductionReadiness} from '../hooks/useProductionReadiness.js';
 import {useManagedHealth,usePageAuditReceipt,usePageHealthAction} from '../components/observability/pageHealthActions.js';
 /* eslint-disable */
 import React, { useState } from 'react';
@@ -1676,6 +1677,7 @@ export default function InsightPage() {
     rawStoryCount,
     rawResult,
   } = useInsightTabViewModel();
+  useProductionReadiness('insight-content',loading);
 
   // Mode buttons indicate requested fetching mode; the status pill below must
   // describe the *winning* feed, never the selected mode or the host capability.
