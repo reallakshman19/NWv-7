@@ -6,3 +6,8 @@
 .home-newspaper article h2 { font-family:Georgia,serif; font-size:1.1rem; overflow-wrap:anywhere; margin:.35rem 0; }
 .home-paper-headlines article:first-child h2 { font-size:1.5rem; }
 .home-newspaper article small { color:var(--text-muted); }
+
+.home-paper-coverage { font-size:.8rem; margin:.5rem 0; }
+.home-paper-coverage summary { cursor:pointer; color:var(--text-muted); }
+.home-paper-coverage li small { display:block; }
+.home-paper-edition-meta { color:var(--text-muted); font-size:.8rem; }

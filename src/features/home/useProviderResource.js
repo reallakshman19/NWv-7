@@ -11,6 +11,7 @@ export function useProviderResource(cacheKey) {
   const dataRef = useRef(data);
   const request = useRef(null);
   const [loading, setLoading] = useState(false);
+  const [now,setNow]=useState(Date.now);
   const [warnings, setWarnings] = useState([]);
   const refresh = useCallback(async (force = true) => {
     request.current?.abort();
@@ -23,7 +24,7 @@ export function useProviderResource(cacheKey) {
     try {
       await acquireProviderArticles({ signal: controller.signal, force, onWarning, onRows: rows => {
         if (!active()) return;
-        const next = { rows: mergeProviderRows(dataRef.current.rows, rows).filter(row => !row.publishedAt || Date.now() - row.publishedAt < 168 * 3600000).sort((a,b) => (b.publishedAt || 0) - (a.publishedAt || 0) || a.key.localeCompare(b.key)).slice(0,3000), at: Date.now() };
+        const next = { rows: mergeProviderRows(dataRef.current.rows, rows).filter(row => Date.now() - (row.publishedAt || row.observedAt || Date.now()) < 168 * 3600000).sort((a,b) => (b.publishedAt || 0) - (a.publishedAt || 0) || a.key.localeCompare(b.key)).slice(0,3000), at: Date.now() };
         dataRef.current = next;
         setData(next);
       } });
@@ -39,9 +40,12 @@ export function useProviderResource(cacheKey) {
   useEffect(() => {
     refresh(false);
     const online = () => refresh(false);
+    const clock=setInterval(()=>{if(document.visibilityState==='visible')setNow(Date.now());},60000);
+    const resume=()=>{if(document.visibilityState==='visible')setNow(Date.now());};
+    document.addEventListener('visibilitychange',resume);
     const timer = setInterval(() => { if (document.visibilityState === 'visible' && !request.current?.signal.aborted) refresh(false); }, 15 * 60000);
     window.addEventListener('online', online);
-    return () => { request.current?.abort(); clearInterval(timer); window.removeEventListener('online', online); };
+    return () => { request.current?.abort(); clearInterval(timer); clearInterval(clock); document.removeEventListener('visibilitychange',resume); window.removeEventListener('online', online); };
   }, [refresh]);
-  return { ...data, loading, warnings, refresh };
+  return { ...data, now, loading, warnings, refresh };
 }

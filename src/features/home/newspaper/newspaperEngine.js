@@ -1,12 +1,60 @@
 import { normalizeNewspaperHomeSettings } from '../homeSettings.js';
+import { newsIdentityConflict } from '../../../services/newsStoryIdentity.js';
+import { compareStorySimilarity } from '../../../utils/similarity.js';
+import { createCandidateIndex, titleText, termOverlap } from '../articleCandidates.js';
 function score(row) {
   const value = row.impactScore ?? row.score ?? row.rankingScore;
-  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+function sameCoverage(a,b,settings) {
+  if(newsIdentityConflict(a,b)) return false;
+  const x=a.eventId||a.event_id,y=b.eventId||b.event_id;
+  if(x&&y) return String(x)===String(y);
+  if(!a.publishedAt||!b.publishedAt||Math.abs(a.publishedAt-b.publishedAt)>settings.hours*3600000) return false;
+  const left=titleText(a),right=titleText(b);
+  if(left&&left===right&&left.split(' ').length>=4) return true;
+  const {shared,ratio}=termOverlap(a,b);
+  return shared>=3&&ratio>=0.75&&compareStorySimilarity(a,b,{newsIdentity:true,similarityThreshold:settings.similarity}).titleSimilarity>=settings.similarity;
+}
+function family(row) { return String(row.sourceGroup||row.publisherFamily||row.source||'').trim().toLowerCase(); }
+function category(row) {
+  const key=String(row.section||'').toLowerCase();
+  return ({tn:'chennai',tamilnadu:'chennai',muscat:'local',oman:'local',social:'technology'})[key]||key;
 }
 export function composeNewspaper(rows, preferences, now = Date.now()) {
-  const settings = normalizeNewspaperHomeSettings(preferences);
-  const candidates = rows.filter(row => row.publishedAt == null || now - row.publishedAt <= 36 * 3600000)
-    .sort((a,b) => score(b) - score(a) || (b.publishedAt || 0) - (a.publishedAt || 0) || a.key.localeCompare(b.key));
-  const leadEnd = settings.headlinesCount + settings.leadsCount;
-  return { headlines: candidates.slice(0, settings.headlinesCount), leads: candidates.slice(settings.headlinesCount, leadEnd), briefs: candidates.slice(leadEnd, leadEnd + settings.briefsCount), enableImages: settings.enableImages };
+  const settings=normalizeNewspaperHomeSettings(preferences);
+  const candidates=rows.filter(row=>row.publishedAt==null||now-row.publishedAt<=settings.hours*3600000);
+  const ranking=candidates.map(score).filter(Number.isFinite);
+  const min=ranking.length?Math.min(...ranking):0,max=ranking.length?Math.max(...ranking):0;
+  const freshness=row=>row.publishedAt ? Math.max(0,Math.min(1,1-(now-row.publishedAt)/(settings.hours*3600000))) : 0;
+  const merit=row=>{
+    const rank=score(row);
+    if(rank==null||max===min) return freshness(row);
+    return settings.rankingWeight*(rank-min)/(max-min)+(1-settings.rankingWeight)*freshness(row);
+  };
+  const order=(a,b)=>merit(b)-merit(a)||(b.publishedAt||0)-(a.publishedAt||0)||a.key.localeCompare(b.key);
+  const groups=[],index=createCandidateIndex();
+  for(const article of candidates.sort(order)) {
+    let id=-1;
+    for(const candidate of index.find(article)) if(groups[candidate].every(row=>sameCoverage(row,article,settings))) {id=candidate;break;}
+    if(id<0) {id=groups.length;groups.push([]);}
+    groups[id].push(article);index.add(article,id);
+  }
+  const remaining=groups.map(group=>({...group[0],relatedCoverage:group.slice(1)}));
+  const sectionCounts=new Map(),sourceCounts=new Map(),selected=[];
+  const total=settings.headlinesCount+settings.leadsCount+settings.briefsCount;
+  // Soft diversity: no hard quota, unused space or dropped lead solely due to source/category.
+  const adjusted=row=>merit(row)-settings.diversity*(0.55*Math.log1p(sectionCounts.get(category(row))||0)+0.45*Math.log1p(sourceCounts.get(family(row))||0));
+  while(remaining.length&&selected.length<total) {
+    let best=0;
+    for(let i=1;i<remaining.length;i++) {
+      const delta=adjusted(remaining[i])-adjusted(remaining[best]);
+      if(delta>1e-9||(Math.abs(delta)<=1e-9&&order(remaining[i],remaining[best])<0)) best=i;
+    }
+    const [row]=remaining.splice(best,1);selected.push(row);
+    if(category(row))sectionCounts.set(category(row),(sectionCounts.get(category(row))||0)+1);
+    if(family(row))sourceCounts.set(family(row),(sourceCounts.get(family(row))||0)+1);
+  }
+  const leadEnd=settings.headlinesCount+settings.leadsCount;
+  return {headlines:selected.slice(0,settings.headlinesCount),leads:selected.slice(settings.headlinesCount,leadEnd),briefs:selected.slice(leadEnd),enableImages:settings.enableImages, candidateCount:candidates.length, distinctCoverageCount:groups.length};
 }

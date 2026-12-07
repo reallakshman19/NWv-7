@@ -20,7 +20,7 @@ export function normalizeProviderRows(rows, section) {
     if (!title) return [];
     const key = newsIdentityKey(row);
     if (!key) return [];
-    return [{ ...row, title, key, link: newsUrl(row), section: row.section || section, publishedAt: publicationTime(row) }];
+    return [{ ...row, title, key, link: newsUrl(row), section: row.section || section, publishedAt: publicationTime(row), observedAt: Number(row.observedAt)||Date.now() }];
   });
 }
 export function mergeProviderRows(previous, incoming) {

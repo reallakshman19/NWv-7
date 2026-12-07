@@ -4,3 +4,11 @@
 .home-timeline-list li::before { content:""; position:absolute; inset-inline-start:-1.35rem; top:1rem; width:.55rem; height:.55rem; border-radius:50%; background:var(--accent-primary,#0891b2); }
 .home-timeline-list h2 { font-size:1rem; margin:.25rem 0; overflow-wrap:anywhere; }
 .home-timeline-list small { color:var(--text-muted); }
+
+.home-timeline-day { font-size:1rem; margin:.5rem 0; }
+.home-timeline-list > li > h3 { font-size:1rem; margin:.25rem 0; overflow-wrap:anywhere; }
+.home-event-reports { margin:.4rem 0; font-size:.85rem; }
+.home-event-reports summary { cursor:pointer; color:var(--text-muted); }
+.home-event-reports ol { padding-inline-start:1.5rem; }
+.home-timeline-list .home-event-reports li::before { display:none; }
+.home-event-reports li small { display:block; }
