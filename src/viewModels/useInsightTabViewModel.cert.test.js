@@ -313,3 +313,19 @@ describe('Insight ViewModel internals', () => {
     expect(outcome.degraded).toBe(true);
   });
 });
+
+describe('Insight edition custody',()=>{
+ const {selectInsightDisplay,shouldRetainInsightResult}=__insightViewModelInternalsForTest;
+ const a={parents:[{parentId:'a'}]},b={parents:[{parentId:'b'}]},c={parents:[{parentId:'c'}]},empty={parents:[]};
+ it('accepts a pending edition over the currently displayed dataset, but not a newer dataset',()=>{
+  const accepted={base:a,result:b,source:'live'};
+  expect(selectInsightDisplay(a,a,'snapshot',accepted,'snapshot')).toEqual({result:b,source:'live',local:true});
+  expect(selectInsightDisplay(c,b,'live',accepted,'snapshot')).toEqual({result:c,source:'snapshot',local:false});
+ });
+ it('retains usable content after non-renderable refresh, without manufacturing a result on cold startup',()=>{
+  expect(shouldRetainInsightResult(a,empty)).toBe(true);expect(shouldRetainInsightResult(null,empty)).toBe(false);expect(shouldRetainInsightResult(a,b)).toBe(false);
+ });
+ it('does not manufacture a fresh producer clock for a locally selected stale edition',()=>{
+  expect(makeInsightBoundaryEnvelope({envelope:null,result:a,source:'stale-snapshot'})).toMatchObject({source:'stale-snapshot',freshness:'stale',data:{projectedHasRenderableInsight:true}});
+ });
+});

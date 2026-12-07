@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {makeConsoleModel,filterOperations,compareRuns,traceEvents,scopeLabel} from './consoleModel.js';
+import {makeConsoleModel,filterOperations,compareRuns,traceEvents,scopeLabel,incidentList} from './consoleModel.js';
 import {setScopeLabel} from './scopeLabels.js';
 describe('operations console model',()=>{
  it('uses page dependencies and deduplicates incidents rather than inflating counts',()=>{
@@ -25,3 +25,12 @@ it('does not substitute healthy global scope for unknown selected scope',()=>{
 });
 
 it('counts the unobserved worker on its dedicated page instead of showing misleading all-zero coverage',()=>{const model=makeConsoleModel(null,'data-health',null,{},'page');expect(model.counts.unknown).toBe(1);expect(model.modules.map(x=>x.moduleId)).toEqual(['diagnostics']);});
+
+it('keeps every bounded closed episode searchable, including retired scope and recurrent history',()=>{
+ const archive=Array.from({length:70},(_,i)=>({key:'a'+i,moduleId:'sections',operation:'dataset-load',severity:'major',historical:true,disposition:i%2?'retired':'recovered',incident:{id:'i'+i,state:i%2?'active':'recovered'},lastResultAt:i}));
+ const p={historicalIncidents:archive},live={...archive[0],historical:false,severity:'healthy'},model={rows:[live],modules:[{moduleId:'sections'}]};
+ expect(incidentList(model,p,{filter:'all'})).toHaveLength(70);
+ expect(incidentList(model,p,{filter:'recovered'})).toHaveLength(35);
+ expect(incidentList({...model,rows:[]},p,{scope:'retired',filter:'all'})).toHaveLength(35);
+ expect(incidentList(model,p,{filter:'all'}).find(x=>x.incident.id==='i0').historical).toBe(false);
+});

@@ -77,6 +77,27 @@ try{
    await page.getByRole('heading',{name:topic,exact:true}).waitFor({state:'visible',timeout:90000});
    await checkInspector(page);
   });
+  if(width===390)await record({width,route:'mobile-console-workflow'},async()=>{
+   await page.goto(base+'/#/data-health',{waitUntil:'domcontentloaded'});
+   const consoleRoot=page.locator('#operations-console-page .obs-inspector');
+   await consoleRoot.waitFor({state:'visible'});
+   const screenshot=async name=>{await mkdir('artifacts/observability',{recursive:true});await page.screenshot({path:'artifacts/observability/mobile-console-'+name+'.png',fullPage:true});};
+   const checkWidth=async()=>{const box=await consoleRoot.boundingBox();assert.ok(box&&box.x>=-1&&box.x+box.width<=width+1,'Console exceeds mobile viewport');};
+   await checkWidth();await screenshot('overview');
+   await consoleRoot.getByRole('button',{name:'Incidents',exact:true}).click();
+   await consoleRoot.getByRole('group',{name:'Incident scope'}).getByRole('button',{name:'Application',exact:true}).click();
+   await consoleRoot.getByRole('group',{name:'Incident state'}).getByRole('button',{name:'All',exact:true}).click();
+   await consoleRoot.getByRole('heading',{name:'Incident chronology',exact:true}).waitFor({state:'visible'});
+   await checkWidth();await screenshot('incidents');
+   const issue=consoleRoot.locator('.obs-issue').first();
+   if(await issue.count()){await issue.click();await consoleRoot.getByLabel('Identifier',{exact:true}).waitFor({state:'visible'});assert.ok(await consoleRoot.getByLabel('Identifier',{exact:true}).inputValue(),'Incident investigation identity');}
+   await consoleRoot.getByRole('button',{name:'Traces',exact:true}).click();
+   await consoleRoot.getByRole('heading',{name:'Execution investigation',exact:true}).waitFor({state:'visible'});
+   await checkWidth();await screenshot('traces');
+   await consoleRoot.getByRole('button',{name:'Storage',exact:true}).click();
+   await consoleRoot.locator('input').first().waitFor({state:'visible'});
+   await checkWidth();await screenshot('storage');
+  });
   await record({width,route:'uncaught-page-errors'},async()=>assert.deepEqual(errors,[]));
   await context.close();
  }

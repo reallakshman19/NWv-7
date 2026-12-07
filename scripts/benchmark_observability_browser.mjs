@@ -51,7 +51,7 @@ try{
     const context=await browser.newContext({viewport,serviceWorkers:'block'});
     let local=0,external=0,dataRequests=0;const errors=[];
     await context.route('**/*',async route=>{const url=route.request().url();if(url.startsWith(spec.url+'/')){local++;if(/\/(data|newsdata)\/|\.json(?:\?|$)/.test(url))dataRequests++;const fixture=await frozenFixture(new URL(url).pathname);if(fixture!==undefined)return fixture?route.fulfill({status:200,contentType:'application/json',body:fixture}):route.fulfill({status:404,body:'Frozen fixture unavailable'});return route.continue();}external++;return route.abort();});
-    await context.addInitScript(()=>{window.__obsBenchLong=[];try{new PerformanceObserver(list=>{for(const e of list.getEntries())if(window.__obsBenchLong.length<5000)window.__obsBenchLong.push({start:e.startTime,duration:e.duration});}).observe({type:'longtask',buffered:true});}catch{}});
+    await context.addInitScript(()=>{window.__obsBenchLong=[];window.__obsBenchShell=null;const mark=()=>{if(window.__obsBenchShell===null&&document.querySelector('nav.bottom-nav')){window.__obsBenchShell=performance.now();observer.disconnect();}};const observer=new MutationObserver(mark);observer.observe(document,{childList:true,subtree:true});try{new PerformanceObserver(list=>{for(const e of list.getEntries())if(window.__obsBenchLong.length<5000)window.__obsBenchLong.push({start:e.startTime,duration:e.duration});}).observe({type:'longtask',buffered:true});}catch{}});
     // Benchmark-only numeric message measurements, no payload retention.
     await context.addInitScript(()=>{
       const NativeWorker=window.Worker,workers=[];
@@ -60,17 +60,17 @@ try{
       window.Worker=class extends NativeWorker {
         constructor(...args){
           super(...args);
-          const send=super.postMessage.bind(this),row={sent:{},received:{},projectionRows:0,receiptCount:0,metrics:null,measured:false};
+          const send=super.postMessage.bind(this),row={sent:{},received:{},projectionRows:0,receiptCount:0,metrics:null,measured:false,createdAt:performance.now(),firstAppendAt:null,firstProjectionAt:null};
           workers.push(row);
           this.addEventListener('message',({data})=>{
             const type=data?.type||'other';row.received[type]=(row.received[type]||0)+1;
-            if(type==='projection')row.projectionRows+=data.projection?.operations?.length||0;
+            if(type==='projection'){row.firstProjectionAt??=performance.now();row.projectionRows+=data.projection?.operations?.length||0;}
             if(type==='history-response'&&data.requestId==='benchmark-metrics-read')row.metrics=data.value;
           });
           this.postMessage=(data,...rest)=>{
             const type=data?.type||'other';row.sent[type]=(row.sent[type]||0)+1;
             if(type==='append'){
-              row.receiptCount+=data.events?.length||0;
+              row.firstAppendAt??=performance.now();row.receiptCount+=data.events?.length||0;
               if(!row.measured){row.measured=true;send({type:'history-request',requestId:'benchmark-metrics-start',action:'metrics-start'});}
             }
             return send(data,...rest);
@@ -92,6 +92,7 @@ try{
     const startupMs=performance.now()-startAt,nav=[];
     const startupMetrics=Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
     const startupNavigation=await page.evaluate(()=>performance.getEntriesByType('navigation').map(x=>({responseEnd:x.responseEnd,domInteractive:x.domInteractive,domContentLoaded:x.domContentLoadedEventEnd,load:x.loadEventEnd})));
+    const startupAttribution=await page.evaluate(()=>({shellAttachedAt:window.__obsBenchShell,observedAt:performance.now(),workers:(window.__obsBenchWorkers||[]).map(({createdAt,firstAppendAt,firstProjectionAt})=>({createdAt,firstAppendAt,firstProjectionAt})),resources:performance.getEntriesByType('resource').slice(0,120).map(e=>({type:e.initiatorType,start:e.startTime,end:e.responseEnd,duration:e.duration,bytes:e.transferSize})),longTasks:[...(window.__obsBenchLong||[])]}));
     for(const route of routes.slice(1)){
      const routeStart=await page.evaluate(()=>performance.now()).catch(()=>null);
      const beforeRoute=Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
@@ -149,7 +150,7 @@ try{
     await cdp.send('HeapProfiler.collectGarbage');
     const metrics=Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
     const state=await page.evaluate(async()=>({longTasks:window.__obsBenchLong||[],workerMeasurements:(window.__obsBenchWorkers||[]).map(({read,...row})=>row),originStorage:await navigator.storage?.estimate?.().catch(()=>null),navigation:performance.getEntriesByType('navigation').map(x=>({domContentLoaded:x.domContentLoadedEventEnd,load:x.loadEventEnd}))}));
-    results.push({mode:spec.mode,viewport,rep,startupMs,startupMetrics,startupNavigation,nav,local,external,dataRequests,errors,workers:page.workers().length,heapBytes:metrics.JSHeapUsedSize,preGCHeapBytes:preGC.JSHeapUsedSize,mainTaskSeconds:preGC.TaskDuration,longTaskCount:state.longTasks.length,longTaskMs:state.longTasks.reduce((a,b)=>a+b.duration,0),longTasks:state.longTasks,workerMeasurements:state.workerMeasurements,originStorage:state.originStorage,navigation:state.navigation});
+    results.push({mode:spec.mode,viewport,rep,startupMs,startupMetrics,startupNavigation,startupAttribution,nav,local,external,dataRequests,errors,workers:page.workers().length,heapBytes:metrics.JSHeapUsedSize,preGCHeapBytes:preGC.JSHeapUsedSize,mainTaskSeconds:preGC.TaskDuration,longTaskCount:state.longTasks.length,longTaskMs:state.longTasks.reduce((a,b)=>a+b.duration,0),longTasks:state.longTasks,workerMeasurements:state.workerMeasurements,originStorage:state.originStorage,navigation:state.navigation});
     await savePartial();console.log('Completed',spec.mode,viewport.width,rep+1,'of 3');
     await context.close();
    }
