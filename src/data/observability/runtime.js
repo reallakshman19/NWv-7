@@ -31,8 +31,8 @@ const FULL_TRACE_MS=30*60000;
 let captureExpiryTimer=null;
 const activity=createActivityCoordinator({explicitStartup:true});
 let detachActivity=null,unsubscribeActivity=null,unsubscribeRoster=null,peerActivity=null;
-let localWorkload=null,peerWorkload={peerBusy:false,peerNetwork:false};
-function forwardWorkload(){if(!localWorkload)return;dispatch?.setWorkload({...localWorkload,...peerWorkload,cpuAvailable:localWorkload.cpuAvailable&&!peerWorkload.peerBusy&&!peerWorkload.peerNetwork,networkAvailable:localWorkload.networkAvailable&&!peerWorkload.peerBusy&&!peerWorkload.peerNetwork});}
+let localWorkload=null,peerWorkload={peerBusy:false,peerNetwork:false,peerDiscovering:false};
+function forwardWorkload(){if(!localWorkload)return;dispatch?.setWorkload({...localWorkload,...peerWorkload,cpuAvailable:localWorkload.cpuAvailable&&!peerWorkload.peerBusy&&!peerWorkload.peerNetwork&&!peerWorkload.peerDiscovering,networkAvailable:localWorkload.networkAvailable&&!peerWorkload.peerBusy&&!peerWorkload.peerNetwork&&!peerWorkload.peerDiscovering});}
 export function beginProductionActivity(id,stage){try{return activity.begin(id,stage);}catch{return()=>{};}}
 export const getWorkloadStatus=()=>activity.snapshot();
 export function markProductionStartupSettled(){try{activity.markStartupSettled();}catch{/* advisory */}}
@@ -127,7 +127,7 @@ export function subscribeCaptureMode(listener){captureListeners.add(listener);re
 export function subscribeHealthProjection(listener){projectionListeners.add(listener);return()=>projectionListeners.delete(listener);}
 export function refreshHealthProjection(){dispatch?.requestProjection();}
 
-export function closeObservability(){if(captureExpiryTimer!==null)clearTimeout(captureExpiryTimer);captureExpiryTimer=null;try{unsubscribeRoster?.();unsubscribeActivity?.();detachActivity?.();peerActivity?.close();dispatch?.close();}catch{/* advisory */}dispatch=null;peerActivity=null;localWorkload=null;peerWorkload={peerBusy:false,peerNetwork:false};unsubscribeRoster=null;unsubscribeActivity=null;detachActivity=null;projection=null;lastStatus=null;emergency.clear();notify(projectionListeners);notify(statusListeners);notifyHealthStatus();}
+export function closeObservability(){if(captureExpiryTimer!==null)clearTimeout(captureExpiryTimer);captureExpiryTimer=null;try{unsubscribeRoster?.();unsubscribeActivity?.();detachActivity?.();peerActivity?.close();dispatch?.close();}catch{/* advisory */}dispatch=null;peerActivity=null;localWorkload=null;peerWorkload={peerBusy:false,peerNetwork:false,peerDiscovering:false};unsubscribeRoster=null;unsubscribeActivity=null;detachActivity=null;projection=null;lastStatus=null;emergency.clear();notify(projectionListeners);notify(statusListeners);notifyHealthStatus();}
 
 // On-demand session, GitHub and read-only legacy inspection; available even when capture is off.
 export function requestDiagnosticHistory(action,args={},options={}){const d=getDispatch();return d?d.requestHistory(action,args,options):Promise.reject(Error('WORKER_UNAVAILABLE'));}

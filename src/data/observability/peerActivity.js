@@ -1,15 +1,17 @@
 // Same-origin, advisory resource ownership. Peer leases expire if a tab dies.
 // No history, receipt payloads, user identifiers or persistent browser writes.
-export function createPeerActivity({channel,clock=Date.now,schedule=setTimeout,cancel=clearTimeout,onChange=()=>{},id=Math.random().toString(36).slice(2),ttl=15000}={}){
+export function createPeerActivity({channel,clock=Date.now,schedule=setTimeout,cancel=clearTimeout,onChange=()=>{},id=Math.random().toString(36).slice(2),ttl=15000,discoveryMs=250}={}){
  const peers=new Map(),seen=new Map();let own=null,timer=null,closed=false,last='',published='',heartbeatAt=Infinity,sequence=0;
+ const discoveryUntil=channel?clock()+Math.max(0,discoveryMs):0;
  const post=value=>{try{channel?.postMessage({...value,id,sequence:++sequence,sentAt:clock()});}catch{/* optional */}};
  const active=s=>!!(s&&(s.mode==='startup'||s.mode==='busy'||s.mode==='settling'||s.heavy>0));
  function combined(){const now=clock();for(const [key,value] of peers)if(value.until<=now)peers.delete(key);
-   const values=[...peers.values()];return {peerBusy:values.some(x=>x.busy),peerNetwork:values.some(x=>x.network)};}
- function emit(){const state=combined(),sig=String(state.peerBusy)+String(state.peerNetwork);if(sig!==last){last=sig;onChange(state);}}
+   const values=[...peers.values()];return {peerBusy:values.some(x=>x.busy),peerNetwork:values.some(x=>x.network),peerDiscovering:now<discoveryUntil};}
+ function emit(){const state=combined(),sig=String(state.peerBusy)+String(state.peerNetwork)+String(state.peerDiscovering);if(sig!==last){last=sig;onChange(state);}}
  function arm(){if(timer!==null)cancel(timer);timer=null;if(closed)return;
    const deadlines=[...peers.values()].map(x=>x.until);
    if(Number.isFinite(heartbeatAt))deadlines.push(heartbeatAt);
+   if(discoveryUntil>clock())deadlines.push(discoveryUntil);
    if(deadlines.length)timer=schedule(()=>{timer=null;emit();if(clock()>=heartbeatAt)publish(true);arm();},Math.max(1,Math.min(...deadlines)-clock()));
  }
  function publish(force=false){if(!own)return;const busy=active(own),network=own.network>0,sig=String(busy)+String(network);
@@ -28,7 +30,7 @@ export function createPeerActivity({channel,clock=Date.now,schedule=setTimeout,c
    }else return;
    emit();arm();
  }
- channel?.addEventListener('message',receive);post({type:'hello'});
+ channel?.addEventListener('message',receive);post({type:'hello'});emit();arm();
  function close(){closed=true;if(timer!==null)cancel(timer);timer=null;post({type:'bye'});channel?.removeEventListener('message',receive);channel?.close();peers.clear();seen.clear();}
  return {update,combined,close};
 }
