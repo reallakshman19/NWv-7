@@ -90,3 +90,14 @@ it('constrained parallel background processing cannot consume a second backgroun
  const second=scheduler.schedule({mode:'newspaper',foreground:false,policy:'parallel',run:()=>{started.push('n');return 'n';}});
  await Promise.resolve();expect(started).toEqual(['t']);release();await first;await second;expect(started).toEqual(['t','n']);
 });
+
+it('reconciles the entire mode transition before admitting queued work',async()=>{
+ const scheduler=createHomeScheduler({constrained:()=>true}),started=[];let release;
+ const first=scheduler.schedule({mode:'classic',foreground:false,run:()=>new Promise(r=>release=r)});
+ const timeline=scheduler.schedule({mode:'home-timeline',foreground:false,run:()=>{started.push('timeline');return 'timeline';}});
+ const newspaper=scheduler.schedule({mode:'home-newspaper',foreground:false,run:()=>{started.push('newspaper');return 'newspaper';}});
+ await Promise.resolve();
+ scheduler.setPriorities({classic:{foreground:false,policy:'adaptive'},'home-timeline':{foreground:false,policy:'adaptive'},'home-newspaper':{foreground:true,policy:'adaptive'}});
+ expect(await newspaper).toBe('newspaper');expect(started).toEqual(['newspaper']);
+ release();await first;await timeline;expect(started).toEqual(['newspaper','timeline']);
+});

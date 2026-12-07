@@ -6,7 +6,8 @@ import {getWorkloadStatus} from '../../data/observability/runtime.js';
 export function HomeExecutionProvider({path,settings,children}){
   const active=normalizeHomeMode(settings?.uiMode),policy=normalizeHomeExecution(settings?.homeExecution);
   const [warmed,setWarmed]=useState([]);
-  useEffect(()=>{setHomeExecution(active,policy,path==='/');return()=>setHomeExecution('classic','on-demand',false);},[path,active,policy]);
+  useEffect(()=>{setHomeExecution(active,policy,path==='/');},[path,active,policy]);
+  useEffect(()=>()=>setHomeExecution('classic','on-demand',false),[]);
   // Active mode is always enabled synchronously; idle warming is optional.
   useEffect(()=>{
     if(path!=='/'||policy!=='adaptive'){setWarmed([]);return;}

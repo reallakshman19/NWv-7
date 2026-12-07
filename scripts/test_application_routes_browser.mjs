@@ -221,6 +221,36 @@ try{
   if(!parity.unavailable){assert.ok(parity.inputCount>0);assert.ok(parity.phases.includes('selection'));assert.deepEqual(parity.worker,parity.original,'worker must preserve real cluster membership and exclusion evidence');}
   else console.warn('Insight worker parity unavailable: no usable published snapshot');
  });
+ await record({width:390,route:'classic-ranking-worker-parity'},async()=>{
+  const source=JSON.parse(await readFile('public/newsdata/sections_latest.json','utf8'));
+  const actual=await parityPage.evaluate(async snapshot=>{
+   const {prepareSectionRanking}=await import('/src/services/topStories/sectionsRanking.js');
+   const {evaluateTopStoriesCore}=await import('/src/services/topStories/topStoriesCore.js');
+   const {rankSectionPool}=await import('/src/services/topStories/sectionsRankingWorker.js');
+   const {rankTopStories}=await import('/src/services/topStories/topStoriesRanker.js');
+   const {expandNewsEvidenceRows}=await import('/src/services/newsClusterEvidence.js');
+   const {getTopStoriesPolicy}=await import('/src/services/topStories/topStoriesPolicy.js');
+   const {getAgeBand}=await import('/src/services/topStories/topStoriesEvidenceAdmission.js');
+   const {getAgeHours,getTimestampConfidence}=await import('/src/services/topStories/topStoriesSignals.js');
+   const nowMs=Number(snapshot.fetchedAt),settings={},policy=getTopStoriesPolicy();
+   const eligible=row=>!['expired','rejected'].includes(getAgeBand({ageHours:getAgeHours(row,nowMs),timestampConfidence:getTimestampConfidence(row,nowMs)},policy));
+   const timeEligibleItems=expandNewsEvidenceRows(Object.values(snapshot.sections||{}).filter(Array.isArray).flat()).filter(eligible);
+   const topFeedEvidence=expandNewsEvidenceRows(snapshot.sections?.topStories||[]).filter(eligible);
+   const pool={timeEligibleItems,topFeedEvidence,settings,nowMs};
+   const {input,duplicateHints}=prepareSectionRanking(pool);
+   const expected=evaluateTopStoriesCore(input,{limit:25}).selected;
+   let fallback=false;
+   const started=performance.now();
+   const actual=await rankSectionPool(pool,{limit:25},(...args)=>{fallback=true;return rankTopStories(...args);});
+   return {inputCount:timeEligibleItems.length,workerMs:performance.now()-started,fallback,expected,actual:actual.frontPage,expectedHints:duplicateHints,actualHints:actual.duplicateHints};
+  },source);
+  await writeFile('artifacts/observability/classic-worker-parity.json',JSON.stringify(actual,null,2));
+  assert.ok(actual.inputCount>0,'real candidate population');
+  assert.equal(actual.fallback,false,'real browser ranking worker must execute');
+  assert.ok(actual.expected.length>0,'real ranked result');
+  assert.deepEqual(actual.actual,actual.expected,'ordered ranking and complete score evidence');
+  assert.deepEqual(actual.actualHints,actual.expectedHints);
+ });
  await parityContext.close();
  // Cold-start on the same real published file, with its original dates.
  // Advancing the browser clock reproduces an expired authority without

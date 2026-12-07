@@ -37,16 +37,21 @@ export function createHomeScheduler({constrained=()=>constrainedHomeDevice()}={}
       queued.push(job);signal?.addEventListener('abort',job.cancel,{once:true});pump();
     });
   }
-  function setPriority(mode,foreground,policy){
-    for(const job of [...queued,...running])if(job.mode===mode){job.foreground=foreground;job.policy=policy;}
+  function setPriorities(priorities){
+    // Apply the complete route transition before admitting any queued work.
+    for(const job of [...queued,...running]){
+      const priority=priorities[job.mode];
+      if(priority){job.foreground=priority.foreground;job.policy=priority.policy;}
+    }
     pump();
   }
-  return {schedule,setPriority};
+  function setPriority(mode,foreground,policy){setPriorities({[mode]:{foreground,policy}});}
+  return {schedule,setPriority,setPriorities};
 }
 export const homeScheduler=createHomeScheduler();
 let execution={active:'classic',policy:'on-demand',home:false};
 export function setHomeExecution(active,policy,home){
   execution={active,policy,home};
-  for(const mode of HOME_MODES)homeScheduler.setPriority(mode==='classic'?'classic':'home-'+mode,!home||mode===active,policy);
+  homeScheduler.setPriorities(Object.fromEntries(HOME_MODES.map(mode=>[mode==='classic'?'classic':'home-'+mode,{foreground:!home||mode===active,policy}])));
 }
 export function homePriority(mode){return {foreground:!execution.home||execution.active===mode,policy:execution.policy};}
