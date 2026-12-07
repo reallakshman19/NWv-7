@@ -14,7 +14,7 @@ export function HomeExecutionProvider({path,settings,children}){
     setWarmed(old=>old.includes(active)?old:[...old,active]);
     let disposed=false,timer=null,idle=null;
     const remaining=HOME_MODES.filter(name=>name!==active);
-    let index=0,firstAttempt=Date.now();
+    let index=0;
     const constrained=constrainedHomeDevice();
     const cancel=()=>{clearTimeout(timer);if(idle!=null)globalThis.cancelIdleCallback?.(idle);timer=null;idle=null;};
     const next=()=>{
@@ -23,8 +23,8 @@ export function HomeExecutionProvider({path,settings,children}){
         const warm=()=>{
           idle=null;if(disposed||document.visibilityState==='hidden')return;
           const status=getWorkloadStatus();
-          if(status.mode!=='idle'&&Date.now()-firstAttempt<20000){next();return;}
-          const name=remaining[index++];firstAttempt=Date.now();setWarmed(old=>old.includes(name)?old:[...old,name]);next();
+          if(status.mode!=='idle'||status.cpuAvailable===false||status.hidden){next();return;}
+          const name=remaining[index++];setWarmed(old=>old.includes(name)?old:[...old,name]);next();
         };
         if(typeof globalThis.requestIdleCallback==='function')idle=globalThis.requestIdleCallback(warm,{timeout:3000});
         else warm();

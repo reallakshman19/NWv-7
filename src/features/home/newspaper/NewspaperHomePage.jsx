@@ -10,6 +10,7 @@ import HomeNavigation from '../HomeNavigation.jsx';
 import HomeUtilityRail from '../HomeUtilityRail.jsx';
 import HomeReadingStatus from '../HomeReadingStatus.jsx';
 import {useHomeWidgets} from '../useHomeWidgets.js';
+import {useProductionReadiness} from '../../../hooks/useProductionReadiness.js';
 import {usePullToRefresh} from '../../../hooks/usePullToRefresh.js';
 import {useNewspaperHomeViewModel} from './useNewspaperHomeViewModel.js';
 import NewspaperEdition from './NewspaperEdition.jsx';
@@ -20,6 +21,7 @@ export default function NewspaperHomePage({active=true,executionPolicy='on-deman
 }
 function NewspaperReadingPage({model}){
   const {edition,loading,warnings,refresh,at,rows,processing,processingWarning,archive,delivery,showingPreview,olderSince,editorialRanking}=model;
+  useProductionReadiness('newspaper-content',Boolean((loading||processing)&&!edition.distinctCoverageCount));
   const {settings,updateSettings}=useSettings();
   const widgets=useHomeWidgets(rows,refresh);
   const {themeToggleProps}=widgets;

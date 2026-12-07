@@ -10,6 +10,7 @@ import HomeNavigation from '../HomeNavigation.jsx';
 import HomeUtilityRail from '../HomeUtilityRail.jsx';
 import HomeReadingStatus from '../HomeReadingStatus.jsx';
 import {useHomeWidgets} from '../useHomeWidgets.js';
+import {useProductionReadiness} from '../../../hooks/useProductionReadiness.js';
 import {usePullToRefresh} from '../../../hooks/usePullToRefresh.js';
 import ArticleLink,{ArticleMeta} from '../ArticleLink.jsx';
 import StoryIntelligence from '../StoryIntelligence.jsx';
@@ -54,6 +55,7 @@ export default function TimelinePage({active=true,executionPolicy='on-demand'}={
 }
 function TimelineReadingPage({model}){
   const {buckets,loading,warnings,refresh,at,rows,processing,processingWarning,delivery,showingPreview,olderSince,showImages:savedImages,showSummaries:savedSummaries}=model;
+  useProductionReadiness('timeline-content',Boolean((loading||processing)&&!buckets.length));
   const {settings,updateSettings}=useSettings();
   const widgets=useHomeWidgets(rows,refresh);
   const [expandedEvents,setExpandedEvents]=useState({}),[category,setCategory]=useState('all'),[sessionDisplay,setSessionDisplay]=useState({});

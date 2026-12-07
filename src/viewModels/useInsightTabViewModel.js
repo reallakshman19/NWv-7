@@ -112,6 +112,9 @@ function selectInsightPresentation(dataset, local) {
   return local.against===dataset?local:dataset;
 }
 
+function shouldRetainInsightResult(current,next){return hasRenderableInsightResult(current)&&!hasRenderableInsightResult(next);}
+function hasTerminalInsightDataset(envelope,result){return Boolean(result||envelope?.datasetId==='insight');}
+
 function getInsightResultParentCount(result) {
   return Array.isArray(result?.parents) ? result.parents.length : 0;
 }
@@ -543,6 +546,11 @@ export function useInsightTabViewModel() {
       const dataset=latestDataset.current;
       const visible=latestPresentation.current;
       const oldClock=Number(visible?.snapshotTs),newClock=Number(candidate.snapshotTs);
+      if(shouldRetainInsightResult(visible?.result||current,candidate.result)){
+        const error='Insight refresh returned no renderable parents; previous edition retained.';
+        setPipelineError(error);
+        return {ok:false,retained:true,error};
+      }
       if(selectInsightPresentation(dataset,candidate)!==candidate||
          (oldClock>0&&newClock>0&&newClock<oldClock))return {ok:false,superseded:true};
       const renderable=hasRenderableInsightResult(candidate.result);
@@ -569,18 +577,21 @@ export function useInsightTabViewModel() {
 
   const refresh=useCallback(async(background=false,options={})=>{
     const owner=beginRequest();
+    setPipelineError(null);
     // Explicit pipeline refresh must not run the same expensive dataset first.
     if(options.forcePipeline)return runPipeline(background,owner);
     const datasetRefresh=await reloadDataset(true).catch(error=>({ok:false,error:error?.message||String(error)}));
     if(!mountedRef.current||owner!==requestOwner.current)return {ok:false,superseded:true};
     const nextDatasetResult=extractInsightResultFromEnvelope(datasetRefresh);
-    if(nextDatasetResult){
+    if(hasTerminalInsightDataset(datasetRefresh,nextDatasetResult)){
       if(hasRenderableInsightResult(nextDatasetResult))return {ok:true,source:'dataset',envelope:datasetRefresh};
       if(!hasRenderableInsightResult(latestPresentation.current?.result||resultToRender)){
         setResult(nextDatasetResult);setSource(datasetRefresh?.data?.source||datasetRefresh?.source||'unknown');
       }
       setLoading(false);
-      return {ok:false,source:'dataset',envelope:datasetRefresh,error:'No renderable Insight clusters in current publication'};
+      const error='No renderable Insight clusters in current publication';
+      if(hasRenderableInsightResult(latestPresentation.current?.result||resultToRender))setPipelineError(error+'; previous edition retained.');
+      return {ok:false,source:'dataset',envelope:datasetRefresh,error};
     }
     const pipelineRefresh=await runPipeline(background,owner);
     return getRefreshOutcome([{status:'fulfilled',value:datasetRefresh},{status:'fulfilled',value:pipelineRefresh}]);
@@ -622,7 +633,7 @@ export function useInsightTabViewModel() {
     // The dataset loader already ran the same pipeline. Keep its raw evidence
     // and terminal empty/degraded outcome instead of automatically rerunning it.
     // Manual refresh and unavailable-result fallback remain available.
-    if (datasetResult) {
+    if (hasTerminalInsightDataset(datasetEnvelope,datasetResult)) {
       setResult(datasetResult);
       setSource(datasetEnvelope?.data?.source || datasetEnvelope?.source || 'unknown');
       setLoading(false);
@@ -697,6 +708,7 @@ export function useInsightTabViewModel() {
   return {
     envelope: boundaryEnvelope,
     datasetEnvelope,
+    refreshWarning: hasResult ? pipelineError : null,
     result: resultToRender,
     pendingResult,
     loading: combinedLoading,
@@ -726,6 +738,7 @@ export function useInsightTabViewModel() {
     warnings: [
       ...(Array.isArray(boundaryEnvelope?.validation?.warnings) ? boundaryEnvelope.validation.warnings : []),
       ...(Array.isArray(boundaryEnvelope?.slo?.warnings) ? boundaryEnvelope.slo.warnings : []),
+      ...(hasResult&&pipelineError?[pipelineError]:[]),
     ],
     diagnostics: boundaryEnvelope?.diagnostics || [],
   };
@@ -746,6 +759,8 @@ export const __insightViewModelInternalsForTest = {
   extractInsightResultFromEnvelope,
   getInsightResultParentCount,
   selectInsightPresentation,
+  shouldRetainInsightResult,
+  hasTerminalInsightDataset,
   hasRenderableInsightResult,
   hasQualityAcceptedInsightResult,
   hasCacheAcceptableInsightResult,

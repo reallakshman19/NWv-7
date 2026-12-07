@@ -367,3 +367,19 @@ describe('Insight presentation ownership',()=>{
     expect(selectInsightPresentation(current,old)).toBe(current);
   });
 });
+
+
+describe('reconciled terminal acquisition and retained reading',()=>{
+  const {shouldRetainInsightResult,hasTerminalInsightDataset}=__insightViewModelInternalsForTest;
+  it('does not discard a visible edition for an empty refresh',()=>{
+    const current={parents:[{id:'p1'}]},empty={parents:[]};
+    expect(shouldRetainInsightResult(current,empty)).toBe(true);
+    expect(shouldRetainInsightResult(null,empty)).toBe(false);
+    expect(shouldRetainInsightResult(current,{parents:[{id:'p2'}]})).toBe(false);
+  });
+  it('recognizes a terminal dataset envelope even without a pipeline payload',()=>{
+    expect(hasTerminalInsightDataset({datasetId:'insight',ok:false},null)).toBe(true);
+    expect(hasTerminalInsightDataset(null,{parents:[]})).toBe(true);
+    expect(hasTerminalInsightDataset({error:'transport exception'},null)).toBe(false);
+  });
+});
