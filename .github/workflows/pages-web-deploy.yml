@@ -3,7 +3,7 @@ name: Deploy web app to GitHub Pages
 on:
   pull_request:
     branches: [main]
-    paths: &web_paths
+    paths:
       - '.github/workflows/pages-web-deploy.yml'
       - 'index.html'
       - 'vite.config.js'
@@ -11,8 +11,6 @@ on:
       - 'src/**'
       - 'config/**'
       - 'public/**'
-      - '!public/data/**'
-      - '!public/newsdata/**'
       - 'scripts/check_market_publication_assets.mjs'
       - 'scripts/prepare_netlify_release.mjs'
       - 'scripts/public_release_identity.mjs'
@@ -20,7 +18,6 @@ on:
       - 'scripts/test_netlify_release.mjs'
   push:
     branches: [main]
-    paths: *web_paths
   workflow_dispatch:
 
 permissions:
