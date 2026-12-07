@@ -32,8 +32,8 @@
     // These listeners ensure we still catch critical startup failures before React mounts.
 
     // Global Error Handler for Synchronous Errors
-    window.onerror = function(message, source, lineno, colno, error) {
-      console.error('Global Error:', message, source, lineno, colno, error);
+    window.onerror = function() {
+      console.error('Application startup error.');
       // Fallback display if console is hidden or broken
       const root = document.getElementById('root');
       if (root && root.innerText.includes("Initializing")) {
@@ -45,14 +45,14 @@
     };
 
     // Global Error Handler for Unhandled Promise Rejections (Async)
-    window.addEventListener('unhandledrejection', function(event) {
-      console.error('Unhandled Rejection:', event.reason);
+    window.addEventListener('unhandledrejection', function() {
+      console.error('Application request failed.');
     });
 
     // Capture Resource Loading Errors
     window.addEventListener('error', function(event) {
       if (event.target && (event.target.tagName === 'SCRIPT' || event.target.tagName === 'LINK')) {
-        console.error('Resource Loading Error:', event.target.src || event.target.href);
+        console.error('Application asset could not load.');
       }
     }, true);
   </script>

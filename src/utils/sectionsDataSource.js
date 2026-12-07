@@ -21,12 +21,14 @@ function normalizeSource(value, fallback = SECTIONS_DATA_SOURCES.GITHUB) {
 }
 
 export function getCloudflareSectionsPreviewUrl() {
+  // Return before evaluating the optional client authority. A production
+  // bundler may otherwise retain the discarded string's .trim() call.
+  if (import.meta.env.VITE_STATIC_FRONTEND === 'true') return '/api/public/sections/latest';
   const configured = String(
     import.meta.env.VITE_SECTIONS_AUTHORITY_URL ||
     import.meta.env.VITE_SECTIONS_CLOUDFLARE_PREVIEW_URL ||
     ''
   ).trim();
-  if (import.meta.env.VITE_STATIC_FRONTEND === 'true') return '/api/public/sections/latest';
   if (configured) return configured;
   return import.meta.env.PROD ? PRODUCTION_RUNTIME_ENDPOINTS.sectionsAuthorityUrl : '';
 }

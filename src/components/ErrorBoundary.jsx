@@ -40,12 +40,16 @@ export default class ErrorBoundary extends React.Component {
     // Only allowlisted route scope, never persist private labels or stack traces.
     observeRoute(label,false,error instanceof RouteChunkLoadError?'APP-04':'APP-02');
 
-    console.error('[ErrorBoundary]', {
-      label,
-      message: error?.message || String(error),
-      stack: error?.stack,
-      componentStack: errorInfo?.componentStack,
-    });
+    if (import.meta.env.DEV) {
+      console.error('[ErrorBoundary]', {
+        label,
+        message: error?.message || String(error),
+        stack: error?.stack,
+        componentStack: errorInfo?.componentStack,
+      });
+    } else {
+      console.error('[ErrorBoundary] Application view unavailable.');
+    }
     if (error instanceof RouteChunkLoadError) void recoverOutdatedAppBuild();
   }
 
@@ -82,7 +86,7 @@ export default class ErrorBoundary extends React.Component {
     const chunkLoadFailed = this.state.error instanceof RouteChunkLoadError;
     const errorMessage = chunkLoadFailed
       ? 'Reload this page to try again. If you are offline, reconnect first.'
-      : this.state.error?.message || 'Unknown error';
+      : 'This view could not load. Try again.';
 
     return (
       <div

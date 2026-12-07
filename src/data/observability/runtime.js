@@ -10,7 +10,6 @@ const currentSession=createJournalSession();
 let seq=0,dispatch=null,mode='summary',lastStatus=null,projection=null;
 const projectionListeners=new Set(),statusListeners=new Set(),captureListeners=new Set();
 function notify(listeners){for(const listener of listeners){try{listener();}catch{/* advisory */}}}
-const buildSha=import.meta.env?.VITE_BUILD_SHA||null;
 const moduleModes=new Map(),captureResets=new Map();
 let captureRevision=0;
 const FULL_TRACE_MS=30*60000;
@@ -47,7 +46,7 @@ export function captureMode(moduleId){
 }
 export function makeReceipt(raw) {
   const sessionId=currentSession();
-  return normalizeReceipt(raw,{sessionId,sequence:++seq,eventId:sessionId+'-'+seq,observedAt:Date.now(),buildSha});
+  return normalizeReceipt(raw,{sessionId,sequence:++seq,eventId:sessionId+'-'+seq,observedAt:Date.now()});
 }
 function getDispatch(){
   if(dispatch)return dispatch;

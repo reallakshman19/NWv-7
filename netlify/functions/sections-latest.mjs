@@ -1,6 +1,7 @@
 // The browser never receives the private upstream URL, credentials or upstream errors.
+import { configuredSourceRevisions, inspectPublicText } from '../../scripts/public_release_identity.mjs';
+
 const MAX_BYTES = 10 * 1024 * 1024;
-const PRIVATE_IDENTITY = /reallakshman19|reallaksh19|lakshman81-ai|nwv[-_]?7/i;
 const reply = (status, code) => new Response(JSON.stringify({code}), {
   status, headers: {'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
 });
@@ -28,7 +29,8 @@ export async function serveSections(request, {endpoint, fetcher=fetch} = {}) {
     }
     const raw = new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks));
     const snapshot = JSON.parse(raw);
-    if (!snapshot || typeof snapshot !== 'object' || !snapshot.sections || PRIVATE_IDENTITY.test(raw))
+    const exposure = inspectPublicText(raw, { revisions: configuredSourceRevisions() });
+    if (!snapshot || typeof snapshot !== 'object' || !snapshot.sections || Object.values(exposure).some(Boolean))
       return reply(502,'live_source_invalid');
     return new Response(raw,{status:200,headers:{
       'Content-Type':'application/json; charset=utf-8',
