@@ -1,6 +1,6 @@
 import {DEFAULT_CONFIG,normalizeStory} from '../insight/src/index.ts';
 import {getEmbeddings} from './embeddingsAdapter.js';
-import {extractEntities,extractVerbs,extractNumbers,extractKeywords} from './nlpAdapter.js';
+import {extractLocalStorySignals} from './nlpAdapter.js';
 import {isValidSnapshotStory} from './insightSnapshotIntake.js';
 import INSIGHT_POLICY from '../../config/insight_policy.json';
 import {getInsightSnapshotSignals} from './insightSnapshotSignalAdapter.js';
@@ -45,12 +45,7 @@ export async function normalizeRawStories(rawStories, slot, cfg = DEFAULT_CONFIG
             collectorSignals.verbs,
             collectorSignals.numbers,
           ]
-        : await Promise.all([
-            extractEntities(text),
-            extractKeywords(text),
-            extractVerbs(text),
-            extractNumbers(text),
-          ]);
+        : await extractLocalStorySignals(text);
 
       return normalizeStory(
         {

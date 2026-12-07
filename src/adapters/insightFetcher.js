@@ -1,7 +1,7 @@
 import { applyIncrementalUpdate, DEFAULT_CONFIG } from '../insight/src/index.ts';
 import {runInsightPipeline} from './insightObservedPipeline.js';
 import { fetchStoriesForSlot as fetchRawStoriesForSlot } from './newsFetcher.js';
-import { loadInsightSnapshot, createSnapshotRawFetcher } from './insightSnapshotFetcher.js';
+import { loadInsightSnapshot, createSnapshotRawFetcher, isFreshInsightCandidate, isUsableInsightCandidate } from './insightSnapshotFetcher.js';
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities.js';
 import { isLiveMode } from '../utils/fetchMode.js';
 import {
@@ -36,7 +36,7 @@ function createNormalizedSectionsAuthorityFetcher(snapshot, cfg = DEFAULT_CONFIG
   return fetcher;
 }
 
-export { runInsightPipeline, applyIncrementalUpdate, DEFAULT_CONFIG };
+export { runInsightPipeline, applyIncrementalUpdate, DEFAULT_CONFIG, normalizeRawStories };
 
 // Reject a "stale" snapshot older than this — beyond the 36h story-retention window a
 // snapshot has no usable stories, so serving it as a "front page" is misleading.
@@ -115,7 +115,13 @@ export async function createInsightFetcher() {
   const { preferSnapshots, browserWideFeedFetchAllowed } = getRuntimeCapabilities();
   const snapshotOnly = preferSnapshots || browserWideFeedFetchAllowed === false;
   const liveMode = isLiveMode();
-  let fresh = liveMode ? null : await loadInsightSnapshot({ allowStale: false });
+  // One validated artifact per acquisition, reused across fresh/stale/live
+  // branches. Authority preference is unchanged; do not duplicate download,
+  // JSON parse or enrichment when the fresh candidate is ineligible.
+  let candidatePromise=null;
+  const candidate=()=>candidatePromise||(candidatePromise=loadInsightSnapshot({allowStale:true}));
+  const freshCandidate=async()=>{const value=await candidate();return isFreshInsightCandidate(value)?value:null;};
+  let fresh = liveMode ? null : await freshCandidate();
 
   if (!fresh?.stories.length && (!liveMode || snapshotOnly)) {
     const authorityFallback = await loadSectionsAuthorityInsightFallback({ force: liveMode });
@@ -136,7 +142,7 @@ export async function createInsightFetcher() {
 
     if (liveMode) {
       console.warn('[InsightFetcher] Static Live mode could not load a fresh Sections authority snapshot; falling back to Insight snapshot/live acquisition.');
-      fresh = await loadInsightSnapshot({ allowStale: false });
+      fresh = await freshCandidate();
     }
   }
 
@@ -151,9 +157,9 @@ export async function createInsightFetcher() {
   }
 
   if (snapshotOnly) {
-    const stale = await loadInsightSnapshot({ allowStale: true });
+    const stale = await candidate();
     const staleAgeMs = stale ? Date.now() - Number(stale.fetchedAt || 0) : Infinity;
-    if (stale && staleAgeMs <= MAX_STALE_SNAPSHOT_AGE_MS) {
+    if (isUsableInsightCandidate(stale) && staleAgeMs <= MAX_STALE_SNAPSHOT_AGE_MS) {
       console.warn('[InsightFetcher] Using stale snapshot — fresh snapshot unavailable');
       const staleConfig = { ...DEFAULT_CONFIG, ...STALE_PIPELINE_OVERRIDES };
       return {
@@ -186,9 +192,9 @@ export async function createInsightFetcher() {
   // Full-runtime: live slotFetcher, blended with a best-effort snapshot fallback.
   let snapshotFetcher = null;
   try {
-    const snapshot = await loadInsightSnapshot({ allowStale: true });
+    const snapshot = await candidate();
     const snapAgeMs = snapshot ? Date.now() - Number(snapshot.fetchedAt || 0) : Infinity;
-    if (snapshot && snapAgeMs <= MAX_STALE_SNAPSHOT_AGE_MS) {
+    if (isUsableInsightCandidate(snapshot) && snapAgeMs <= MAX_STALE_SNAPSHOT_AGE_MS) {
       snapshotFetcher = createNormalizedSnapshotFetcher(snapshot, DEFAULT_CONFIG);
     }
   } catch (error) {

@@ -33,15 +33,6 @@ function getSignalNumbers(story) {
   ]).slice(0, 16);
 }
 
-function getSignalKeywords(story) {
-  const topicTokens = getSignalTopicTokens(story);
-
-  return unique([
-    ...topicTokens,
-    ...safeArray(story?.keywords),
-  ]).slice(0, 12);
-}
-
 function getSignalEntities(story) {
   const existing = story?.entities || {};
   const extracted = extractLocalEntities(`${story?.title || ''} ${story?.summary || story?.description || ''}`);
@@ -60,15 +51,12 @@ export function isSupportedInsightSnapshotSchema(snapshot) {
   return SUPPORTED_SNAPSHOT_SCHEMAS.has(Number(snapshot?.schemaVersion));
 }
 
-export function getInsightSnapshotSignals(story) {
+function getCollectorMetadata(story) {
   const hasCollectorSignals = Boolean(story?.storySignals || story?.angleHints);
 
   if (!hasCollectorSignals) {
     return {
       hasCollectorSignals: false,
-      entities: null,
-      keywords: null,
-      verbs: null,
       numbers: null,
       angleHints: [],
       topicTokens: [],
@@ -93,8 +81,13 @@ export function getInsightSnapshotSignals(story) {
     })
     .filter(hint => hint.angle);
 
-  const keywords = getSignalKeywords(story);
-  const numbers = getSignalNumbers(story);
+  return {hasCollectorSignals:true,angleHints,numbers:getSignalNumbers(story),topicTokens:getSignalTopicTokens(story)};
+}
+
+export function getInsightSnapshotSignals(story){
+  const metadata=getCollectorMetadata(story);
+  if(!metadata.hasCollectorSignals)return {...metadata,entities:null,keywords:null,verbs:null};
+  const keywords = unique([...metadata.topicTokens,...safeArray(story?.keywords)]).slice(0,12);
   const entities = getSignalEntities(story);
   const verbs = unique([
     ...safeArray(story?.eventVerbs),
@@ -102,18 +95,17 @@ export function getInsightSnapshotSignals(story) {
   ]).slice(0, 10);
 
   return {
-    hasCollectorSignals: true,
+    ...metadata,
     entities,
     keywords,
     verbs,
-    numbers,
-    angleHints,
-    topicTokens: getSignalTopicTokens(story),
   };
 }
 
 export function enrichRawStoryWithSnapshotSignals(story, snapshot = null) {
-  const signals = getInsightSnapshotSignals(story);
+  // Raw transport only consumes collector metadata. Entity/verb extraction
+  // belongs to the later normalization of admitted rows, not every raw row.
+  const signals = getCollectorMetadata(story);
 
   return {
     ...story,
