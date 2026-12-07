@@ -86,11 +86,14 @@ export function filterHomeSections(rows,sections,excludedPublishers=[]){
 }
 // One lane projection per immutable publication and clock window. Mode-specific
 // filters and merges remain independent; no Classic result is used as input.
-const snapshotLanes=new WeakMap();
-function normalizedSnapshotLane(snapshot,lane,items){
-  const now=Date.now(),bucket=Math.floor(now/60000);
+const snapshotLanes=new WeakMap(),MAX_PROJECTIONS=16;
+function snapshotEntry(snapshot,now){
+  const bucket=Math.floor(now/60000);
   let entry=snapshotLanes.get(snapshot);
-  if(!entry||entry.bucket!==bucket){entry={bucket,lanes:new Map()};snapshotLanes.set(snapshot,entry);}
+  if(!entry||entry.bucket!==bucket){entry={bucket,lanes:new Map(),projections:new Map()};snapshotLanes.set(snapshot,entry);}
+  return entry;
+}
+function normalizedSnapshotLane(snapshot,lane,items,now,entry){
   if(!entry.lanes.has(lane)){
     const reports=expandNewsEvidenceRows(items).filter(row=>row&&typeof row==='object').map(row=>({...row,observedAt:Number(row.observedAt)||Number(snapshot.fetchedAt)||now,contentObservedAt:Number(row.contentObservedAt)||Number(row.fetchedAt)||Number(snapshot.fetchedAt)||Number(row.observedAt)||now}));
     entry.lanes.set(lane,normalizeProviderRows(reports,lane));
@@ -98,13 +101,22 @@ function normalizedSnapshotLane(snapshot,lane,items){
   return entry.lanes.get(lane);
 }
 export function rowsFromHomeSnapshot(snapshot,preferences){
+  if(!snapshot||typeof snapshot!=='object')return [];
   const rows=[];
   const {sections,excludedPublishers}=normalizeAcquisition(preferences);
-  for(const [lane,items] of Object.entries(snapshot?.sections||{})){
+  const now=Date.now(),entry=snapshotEntry(snapshot,now);
+  // Projection depends on membership and exclusions, not layout or refresh rate.
+  // Independent consumers retain their own acquisition and composition state.
+  const key=JSON.stringify([sections,excludedPublishers]);
+  if(entry.projections.has(key))return entry.projections.get(key).slice();
+  for(const [lane,items] of Object.entries(snapshot.sections||{})){
     if(!sections.includes(homeSection(lane))||!Array.isArray(items))continue;
-    for(const row of filterHomeSections(normalizedSnapshotLane(snapshot,lane,items),sections,excludedPublishers))rows.push(row);
+    for(const row of filterHomeSections(normalizedSnapshotLane(snapshot,lane,items,now,entry),sections,excludedPublishers))rows.push(row);
   }
-  return mergeProviderRows([],rows);
+  const projection=mergeProviderRows([],rows);
+  entry.projections.set(key,projection);
+  if(entry.projections.size>MAX_PROJECTIONS)entry.projections.delete(entry.projections.keys().next().value);
+  return projection.slice();
 }
 export async function acquireProviderArticles({ signal, force, onRows, onWarning, preferences, priority=()=>1, hasRetained=false }) {
   const {sections,providerMode,excludedPublishers}=normalizeAcquisition(preferences);

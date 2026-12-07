@@ -52,3 +52,23 @@ it('keeps normalized row and array identity across no-op merges and prunes expir
  expect(advanced.rows).toBe(state.rows);
  expect(mergeArticleState(state,[],now,now+169*3600000).rows).toEqual([]);
 });
+
+
+import {rowsFromHomeSnapshot} from './providerArticles.js';
+import {titleTerms,termOverlap} from './articleCandidates.js';
+it('shares identical publication projections without sharing layout policy or membership filters',()=>{
+ const snapshot={fetchedAt:now,sections:{world:[a],business:[{...b,section:'business'}]}};
+ const first=rowsFromHomeSnapshot(snapshot,{sections:['world'],providerMode:'auto'});
+ const second=rowsFromHomeSnapshot(snapshot,{sections:['world'],providerMode:'published',refreshMinutes:60});
+ expect(first).not.toBe(second);expect(first[0]).toBe(second[0]);
+ first.pop();expect(rowsFromHomeSnapshot(snapshot,{sections:['world']})).toHaveLength(1);
+ const other=rowsFromHomeSnapshot(snapshot,{sections:['business']});expect(other.map(r=>r.title)).toEqual(['Report B']);
+ const revision={...snapshot,sections:{world:[{...a,title:'Updated A'}]}};
+ expect(rowsFromHomeSnapshot(revision,{sections:['world']})[0].title).toBe('Updated A');
+});
+it('shares pure title features without returning mutable cached arrays or stale revisions',()=>{
+ const row={title:'Airport runway reopens after heavy rain'};
+ const terms=titleTerms(row);terms.push('invented');expect(titleTerms(row)).not.toContain('invented');
+ expect(termOverlap(row,{...row})).toMatchObject({ratio:1});
+ row.title='Different event';expect(titleTerms(row)).toEqual(['different','event']);
+});
