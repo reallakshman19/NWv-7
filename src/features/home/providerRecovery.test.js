@@ -40,3 +40,12 @@ it('retains newer report identity while recovering optional media from an older 
  const [merged]=mergeProviderRows([current],[earlier]);
  expect(merged.title).toBe(current.title);expect(merged.publishedAt).toBe(now);expect(merged.imageUrl).toBe(earlier.imageUrl);expect(merged.summary).toBe(earlier.summary);
 });
+
+it('uses source observation time instead of arrival order or excerpt length',()=>{
+ const current={key:'same',title:'Corrected headline',publishedAt:now-5000,observedAt:now-4000,contentObservedAt:now,summary:'Corrected excerpt',description:'Corrected excerpt'};
+ const stale={...current,title:'Old headline',contentObservedAt:now-2000,summary:'Longer stale publisher excerpt that must not be restored',description:'Longer stale publisher excerpt that must not be restored'};
+ for(const rows of [[current,stale],[stale,current]]){
+  const [merged]=mergeProviderRows([rows[0]],[rows[1]]);
+  expect(merged.title).toBe(current.title);expect(merged.summary).toBe(current.summary);expect(merged.description).toBe(current.description);expect(merged.contentObservedAt).toBe(now);expect(merged.observedAt).toBe(current.observedAt);
+ }
+});

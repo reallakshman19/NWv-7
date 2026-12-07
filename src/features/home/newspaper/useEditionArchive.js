@@ -21,15 +21,17 @@ export function useEditionArchive(liveEdition,days,schedule,now,processing,at){
   const selectedEntry=retained.find(entry=>entry.day===selected);
   const save=()=>{
     if(!liveEdition.headlines.length&&!liveEdition.leads.length&&!liveEdition.briefs.length){setWarning('No current articles to save. Existing editions remain available.');return;}
-    const next=saveEdition(retained,liveEdition,days,Date.now(),schedule);
-    setEntries(next);
-    void writeHomeState(key,next,{merge:mergeEditionEntries}).then(kind=>setWarning([liveEdition.partial?'Saved the currently available edition while reports are still updating.':null,kind==='memory'?'Edition retained for this session; device storage unavailable.':null].filter(Boolean).join(' ')||null));
+    const stamp=Date.now(),slot=editionSlot(stamp,schedule);
+    const next=saveEdition(retained,liveEdition,days,stamp,schedule);
+    const saved=next.find(entry=>entry.savedAt===stamp&&(entry.day===slot||entry.day===slot+' · Partial'));
+    setEntries(old=>mergeEditionEntries(old,next,days,stamp));
+    void writeHomeState(key,next,{merge:mergeEditionEntries}).then(kind=>setWarning([!saved?'A newer saved edition was retained; the current reading edition remains available.':saved.day.endsWith(' · Partial')?'Partial edition saved separately; the complete edition is retained.':liveEdition.partial?'Saved the currently available edition while reports are still updating.':null,kind==='memory'?'Edition retained for this session; device storage unavailable.':null].filter(Boolean).join(' ')||null));
   };
   useEffect(()=>{
     if(!hydrated||schedule==='manual'||processing||liveEdition.partial||!at||!liveEdition.headlines.length)return;
     const slot=editionSlot(now,schedule);if(entries.some(entry=>entry.day===slot&&!entry.edition?.partial))return;
     const timer=setTimeout(()=>{
-      const next=saveEdition(entries,liveEdition,days,now,schedule);setEntries(next);
+      const next=saveEdition(entries,liveEdition,days,now,schedule);setEntries(old=>mergeEditionEntries(old,next,days,now));
       void writeHomeState(key,next,{merge:mergeEditionEntries}).then(kind=>setWarning(kind==='memory'?'Edition retained for this session; device storage unavailable.':null));
     },250);
     return()=>clearTimeout(timer);

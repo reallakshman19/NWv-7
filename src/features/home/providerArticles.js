@@ -17,6 +17,7 @@ export function publicationTime(article) {
   if (numeric && ms > 0 && ms < 1e12) ms *= 1000;
   return Number.isFinite(ms) && ms > 0 && ms <= Date.now() + 300000 ? ms : null;
 }
+const observationTime = row => Number(row?.contentObservedAt)||Number(row?.observedAt)||Number(row?.fetchedAt)||0;
 export function normalizeProviderRows(rows, section) {
   if (!Array.isArray(rows)) return [];
   return rows.flatMap(row => {
@@ -29,16 +30,18 @@ export function normalizeProviderRows(rows, section) {
     const {newsEvidenceRows:_newsEvidenceRows,topFeedEvidenceRows:_topFeedEvidenceRows,...report}=row;
     const ownSection=homeSection(row.section);
     const images=articleImageCandidates(row);
-    return [{ ...report, title, key, link, section:HOME_SECTIONS.includes(ownSection)?ownSection:homeSection(section), imageUrl:images[0]||null,imageAlternatives:images.slice(1), summary:row.summary||row.description||'', publishedAt: publicationTime(row), observedAt: Number(row.observedAt)||Date.now() }];
+    return [{ ...report, title, key, link, section:HOME_SECTIONS.includes(ownSection)?ownSection:homeSection(section), imageUrl:images[0]||null,imageAlternatives:images.slice(1), summary:row.summary||row.description||'', publishedAt: publicationTime(row), observedAt: Number(row.observedAt)||observationTime(row)||Date.now(), contentObservedAt: observationTime(row)||Date.now() }];
   });
 }
 export function mergeProviderRows(previous, incoming) {
   const byKey = new Map(previous.map(row => [row.key, row]));
   for (const row of incoming) {
     const old = byKey.get(row.key);
-    // Preserve the newest report identity and publication timestamp, but allow
-    // older observations of that exact report to fill missing optional media.
-    const preferred=!old||(row.publishedAt||0)>=(old.publishedAt||0)?row:old;
+    // Publication time is not the revision clock for the text of a report.
+    const incomingClock=observationTime(row), oldClock=observationTime(old);
+    const newer=old&&incomingClock&&oldClock&&incomingClock!==oldClock
+      ?incomingClock>oldClock:(row.publishedAt||0)>=(old?.publishedAt||0);
+    const preferred=!old||newer?row:old;
     const secondary=preferred===row?old:row;
     const primaryImages=articleImageCandidates(preferred),secondaryImages=articleImageCandidates(secondary);
     const mergedObservations=new Map();
@@ -49,7 +52,10 @@ export function mergeProviderRows(previous, incoming) {
     const mergedUrls=[...new Set([...primaryImages,...secondaryImages])];
     const imageObservations=[...mergedObservations.values()];
     const images=articleImageCandidates({imageUrl:mergedUrls[0],imageAlternatives:mergedUrls.slice(1),imageObservations});
-    const next={...secondary,...preferred,imageUrl:images[0]||null,imageAlternatives:images.slice(1),imageObservations:imageObservations.filter(item=>images.includes(item.url)),imageSource:primaryImages.length?preferred.imageSource:secondary?.imageSource,summary:(preferred.summary||'').length>=(secondary?.summary||'').length?preferred.summary:secondary.summary,observedAt:old?.observedAt||row.observedAt};
+    const summary=preferred.summary||preferred.description||secondary?.summary||secondary?.description||'';
+    const description=preferred.description||preferred.summary||secondary?.description||secondary?.summary||'';
+    const firstSeen=[Number(old?.observedAt),Number(row.observedAt)].filter(n=>Number.isFinite(n)&&n>0);
+    const next={...secondary,...preferred,imageUrl:images[0]||null,imageAlternatives:images.slice(1),imageObservations:imageObservations.filter(item=>images.includes(item.url)),imageSource:primaryImages.length?preferred.imageSource:secondary?.imageSource,summary,description,observedAt:firstSeen.length?Math.min(...firstSeen):undefined,contentObservedAt:observationTime(preferred)||undefined};
     if(!old||JSON.stringify(old)!==JSON.stringify(next))byKey.set(row.key,next);
   }
   return [...byKey.values()];
@@ -67,7 +73,7 @@ export function rowsFromHomeSnapshot(snapshot,preferences){
   const {sections,excludedPublishers}=normalizeAcquisition(preferences);
   for(const [lane,items] of Object.entries(snapshot?.sections||{})){
     if(!sections.includes(homeSection(lane))||!Array.isArray(items))continue;
-    const reports=expandNewsEvidenceRows(items).filter(row=>row&&typeof row==='object').map(row=>({...row,observedAt:Number(row.observedAt)||Number(snapshot.fetchedAt)||Date.now()}));
+    const reports=expandNewsEvidenceRows(items).filter(row=>row&&typeof row==='object').map(row=>({...row,observedAt:Number(row.observedAt)||Number(snapshot.fetchedAt)||Date.now(),contentObservedAt:Number(row.contentObservedAt)||Number(row.fetchedAt)||Number(snapshot.fetchedAt)||Number(row.observedAt)||Date.now()}));
     rows=mergeProviderRows(rows,filterHomeSections(normalizeProviderRows(reports,lane),sections,excludedPublishers));
   }
   return rows;

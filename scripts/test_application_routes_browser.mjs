@@ -105,13 +105,14 @@ try{
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
  await context.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
  await context.addInitScript(()=>{
-  window.__diagnosticDenials=0;
+  window.__diagnosticDenials=0;window.__priceWorkerDenials=0;
   const Native=window.Worker;
   window.Worker=class extends Native{
    constructor(url,options){
     if(String(url).includes('/features/home/')&&String(url).includes('.worker.js')){window.__homeWorkerDenials=(window.__homeWorkerDenials||0)+1;throw new DOMException('Home worker denied by browser test','SecurityError');}
     if(String(url).includes('/data/observability/worker.js')){window.__diagnosticDenials++;throw new DOMException('Diagnostic worker denied by browser test','SecurityError');}
-    super(url,options);
+    if(String(url).includes('/priceAlertWorker.js'))window.__priceWorkerDenials++;
+     throw new DOMException('Worker denied by browser test','SecurityError');
    }
   };
  });
@@ -121,7 +122,7 @@ try{
    await page.goto(base+'/#'+route,{waitUntil:'domcontentloaded'});
    await page.locator(selector).first().waitFor({state:'visible',timeout:90000});
    assert.equal(await page.locator('.error-boundary').count(),0);
-   await page.waitForFunction(()=>window.__diagnosticDenials>0);
+   await page.waitForFunction(()=>window.__diagnosticDenials>0&&window.__priceWorkerDenials>0);
    await checkInspector(page);
   });
   if(!results.at(-1).ok)await page.goto('about:blank').catch(()=>{});

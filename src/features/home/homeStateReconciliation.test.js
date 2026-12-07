@@ -1,6 +1,7 @@
 import {expect,it} from 'vitest';
 import {reconcileArticleStates} from './homeArticleStore.js';
 import {mergeEditionEntries} from './newspaper/mergeEditionEntries.js';
+import {saveEdition,editionSlot} from './newspaper/editionArchive.js';
 import {writeHomeState,readHomeState,reconcileHomeCopies} from './homeStorage.js';
 const now=Date.now();
 const a={title:'Report A',link:'https://example.com/a',publishedAt:now-1000,section:'world'};
@@ -26,4 +27,17 @@ it('retains fallback records when IndexedDB becomes available again',()=>{
  const merge=(a,b)=>[...new Set([...a,...b])];
  expect(reconcileHomeCopies(['disk'],['fallback'],merge)).toEqual(['disk','fallback']);
  expect(reconcileHomeCopies(null,['fallback'],merge)).toEqual(['fallback']);
+});
+
+it('retains the complete edition and a later partial copy; rejects stale complete replacements',()=>{
+ const report={key:'a',title:'Complete',link:'https://example.com/a'};
+ const complete={headlines:[report],leads:[],briefs:[],contentAt:now-1000};
+ const initial=saveEdition([],complete,7,now,'daily');
+ const partial={...complete,headlines:[{...report,title:'Partial'}],partial:true,contentAt:now-2000};
+ const later=saveEdition(initial,partial,7,now+1,'daily');
+ expect(later.find(e=>e.day===editionSlot(now,'daily')).edition.headlines[0].title).toBe('Complete');
+ expect(later.find(e=>e.day.endsWith(' · Partial')).edition.headlines[0].title).toBe('Partial');
+ expect(mergeEditionEntries(later,initial,7,now+1)).toEqual(mergeEditionEntries(initial,later,7,now+1));
+ const oldComplete=saveEdition([], {...complete,headlines:[{...report,title:'Stale complete'}],contentAt:now-3000},7,now+2,'daily');
+ expect(mergeEditionEntries(later,oldComplete,7,now+2).find(e=>e.day===editionSlot(now,'daily')).edition.headlines[0].title).toBe('Complete');
 });
