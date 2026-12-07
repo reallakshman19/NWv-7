@@ -7,7 +7,8 @@ export function routeHealthId(pathname){
  return root||'main';
 }
 export function conditionLabel(code){return code?condition(code).name.toLowerCase().replaceAll('_',' '):'No observation';}
-export function selectHealthView(projection,page,_capture='summary',selection=null,roster={}){
+export function selectHealthView(projection,page,...args){
+ const [,selection=null,roster={}]=args;
  // Capture OFF disables history collection, never the operational projection.
  const p=scopedPageHealth(projection,page,selection,roster);
  if(!p)return {severity:'unknown',condition:'FEED-14',activity:false,count:0};
@@ -26,7 +27,7 @@ export function observabilityHealth(status,projection){
  if(status?.failures>0)return {severity:'degraded',condition:'OBS-02'};
  if(status?.persistenceAvailable===false)return {severity:'degraded',condition:'OBS-03'};
  if(projection?.projectionOverflow>0)return {severity:'degraded',condition:'OBS-08'};
- if(status?.dropped>0||status?.totalDropped>0||status?.unpersisted>0||status?.liveDropped>0)return {severity:'degraded',condition:'OBS-05'};
+ if(status?.dropped>0||status?.totalDropped>0||status?.unpersisted>0||status?.liveDropped>0||status?.storage?.dropped>0)return {severity:'degraded',condition:'OBS-05'};
  if(!status?.workerAvailable||!projection)return {severity:'unknown',condition:'FEED-14'};
  return {severity:status.persistenceAvailable===true?'healthy':'unknown',condition:status.persistenceAvailable===true?'OBS-12':'FEED-14'};
 }

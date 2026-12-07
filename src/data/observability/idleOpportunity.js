@@ -22,7 +22,7 @@ export function createIdleOpportunityBroker({send,clock=Date.now,win=globalThis.
    },delay);
  }
  function demand(value){if(closed||!Number.isSafeInteger(value?.id)||!Number.isSafeInteger(value?.generation))return;clear();request=value;arm();}
- function update(value){const was=eligible(),old=workload.opportunityGeneration;workload=value;if(was!==eligible()||old!==value.opportunityGeneration){clear();request=null;}arm();}
+ function update(value){const was=eligible(),old=workload.opportunityGeneration,network=workload.networkAvailable;workload=value;if(was!==eligible()||old!==value.opportunityGeneration||network!==value.networkAvailable){clear();request=null;}arm();}
  function close(){closed=true;clear();request=null;}
  return {demand,update,close};
 }

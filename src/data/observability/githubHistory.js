@@ -1,0 +1,76 @@
+import {normalizeReceipt} from './contracts.js';
+import {eventMatches,normalizeHistoryQuery} from './historyIndex.js';
+const API='https://api.github.com',MAX_BYTES=512*1024,MAX_RECEIPTS=100;
+export const PRODUCER_ROOT='https://raw.githubusercontent.com/reallakshman19/NWv-7/observability-history';
+const repoPattern=/^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
+const dayPattern=/^\d{4}-\d{2}-\d{2}$/;
+export function validRepository(repo){return typeof repo==='string'&&repoPattern.test(repo)&&!repo.split('/').some(x=>x==='.'||x==='..');}
+const utf8=s=>new TextEncoder().encode(s);
+function base64(bytes){let out='';for(let i=0;i<bytes.length;i+=8192)out+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(out);}
+async function sha256(bytes){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');}
+async function readBounded(response,max=MAX_BYTES){
+ if(Number(response.headers.get('content-length'))>max)throw Error('GITHUB_RESPONSE_LIMIT');
+ const reader=response.body?.getReader();if(!reader)throw Error('GITHUB_RESPONSE_UNAVAILABLE');
+ const decoder=new TextDecoder();let count=0,text='';
+ try{while(true){const {done,value}=await reader.read();if(done)break;count+=value.byteLength;if(count>max)throw Error('GITHUB_RESPONSE_LIMIT');text+=decoder.decode(value,{stream:true});}return JSON.parse(text+decoder.decode());}
+ finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+}
+function errorFor(status){return status===401?'GITHUB_AUTH_REQUIRED':status===403||status===429?'GITHUB_PERMISSION_OR_RATE_LIMIT':status===404?'GITHUB_HISTORY_NOT_FOUND':status===409||status===422?'GITHUB_CONFLICT':'GITHUB_UNAVAILABLE';}
+export function createGitHubHistory({fetcher=globalThis.fetch}={}){
+ let connection=null;
+ async function call(path,{signal,method='GET',body,raw=false,allowMissing=false,repo=connection?.repo,token=connection?.token}={}){
+   if(!validRepository(repo)||typeof token!=='string'||!token)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
+   const response=await fetcher(API+'/repos/'+repo+path,{method,signal,credentials:'omit',cache:'no-store',redirect:'error',headers:{Authorization:'Bearer '+token,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+   if(allowMissing&&response.status===404)return null;
+   if(!response.ok)throw Error(errorFor(response.status));
+   return readBounded(response,raw?MAX_BYTES:2*MAX_BYTES);
+ }
+ async function connect({repo,token},signal){
+   if(!validRepository(repo)||typeof token!=='string'||token.length<10||token.length>512)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
+   const meta=await call('',{repo,token,signal});
+   if(meta.private!==true||!meta.default_branch)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
+   connection={repo,token,branch:meta.default_branch};return status();
+ }
+ function status(){return {connected:!!connection,repo:connection?.repo??null,branch:connection?.branch??null};}
+ function disconnect(){connection=null;return status();}
+ async function verifyPrivate(signal){const meta=await call('',{signal});if(meta.private!==true)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');}
+ async function publish(events,signal){
+   if(!connection)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
+   if(!events.length||events.length>MAX_RECEIPTS)throw Error('GITHUB_BATCH_LIMIT');
+   const receipts=events.map(e=>normalizeReceipt(e,e));
+   // Canonical receipt sanitizer is applied again at the publication boundary.
+   const day=new Date(receipts[0].observedAt).toISOString().slice(0,10);
+   const payload={version:1,kind:'browser-observations',events:receipts};
+   const bytes=utf8(JSON.stringify(payload));if(bytes.length>MAX_BYTES)throw Error('GITHUB_BATCH_LIMIT');
+   const hash=await sha256(bytes),path='/contents/observations/'+day.replaceAll('-','/')+'/'+hash+'.json',ref='?ref='+encodeURIComponent(connection.branch);
+   await verifyPrivate(signal);
+   const existing=await call(path+ref,{signal,raw:true,allowMissing:true});
+   if(existing){if(await sha256(utf8(JSON.stringify(existing)))!==hash)throw Error('GITHUB_CONTENT_CONFLICT');}
+   else{
+     try{await call(path,{signal,method:'PUT',body:{message:'diagnostics: publish observation batch '+hash.slice(0,12),content:base64(bytes),branch:connection.branch}});}
+     catch(error){if(error.message!=='GITHUB_CONFLICT')throw error;const retry=await call(path+ref,{signal,raw:true,allowMissing:true});if(!retry||await sha256(utf8(JSON.stringify(retry)))!==hash)throw error;}
+   }
+   return {id:hash,day,count:receipts.length,eventIds:receipts.map(e=>e.eventId)};
+ }
+ async function list(day,signal){
+   if(!dayPattern.test(day))throw Error('GITHUB_DATE_REQUIRED');
+   await verifyPrivate(signal);const data=await call('/contents/observations/'+day.replaceAll('-','/')+'?ref='+encodeURIComponent(connection.branch),{signal,allowMissing:true});
+   if(data===null)return {files:[],truncated:false};
+   if(!Array.isArray(data))throw Error('GITHUB_HISTORY_FORMAT');
+   return {files:data.filter(x=>x.type==='file'&&/^[a-f0-9]{64}\.json$/.test(x.name)).map(x=>x.name).sort(),truncated:data.length>=1000};
+ }
+ async function read(day,name,signal){
+   if(!dayPattern.test(day)||!/^[a-f0-9]{64}\.json$/.test(name))throw Error('GITHUB_HISTORY_PATH');
+   const data=await call('/contents/observations/'+day.replaceAll('-','/')+'/'+name+'?ref='+encodeURIComponent(connection.branch),{signal,raw:true});
+   if(data.version!==1||data.kind!=='browser-observations'||!Array.isArray(data.events)||data.events.length>MAX_RECEIPTS||await sha256(utf8(JSON.stringify(data)))!==name.slice(0,-5))throw Error('GITHUB_HISTORY_FORMAT');
+   return data.events.map(e=>normalizeReceipt(e,e));
+ }
+ return {connect,disconnect,status,publish,list,read};
+}
+export async function readProducerHistory(day,signal,fetcher=globalThis.fetch){
+ const path=day?(dayPattern.test(day)?'/days/'+day+'.json':null):'/manifest.json';if(!path)throw Error('GITHUB_DATE_REQUIRED');
+ const response=await fetcher(PRODUCER_ROOT+path,{signal,cache:'no-store',credentials:'omit',redirect:'error'});
+ if(!response.ok)throw Error(errorFor(response.status));const data=await readBounded(response);
+ if(data.version!==1||data.kind!==(day?'producer-day':'producer-manifest'))throw Error('GITHUB_HISTORY_FORMAT');return data;
+}
+export function filterPublishedEvents(events,raw){const q=normalizeHistoryQuery(raw);return events.filter(e=>eventMatches(e,q));}

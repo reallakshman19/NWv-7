@@ -10,12 +10,12 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  let worker=null,inFlight=null,timer=null,timerAt=0,ackTimer=null,stopped=false,
  dropped=0,firstDropped=null,lastDropped=null,batchId=0,failures=0,nextRetryAt=0,
  unpersisted=0,totalDropped=0,liveDropped=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0,custodyTimer=null;
- const custody=new Map();let broker=null;
+ const custody=new Map();let broker=null,storage=null,github=null;
  const requests=new Map(),projectionResets=new Map();let requestSequence=0,roster=null;
  function rejectRequests(reason){for(const entry of requests.values()){cancel(entry.timer);entry.cleanup?.();entry.reject(Error(reason));}requests.clear();}
  const status=()=>({queued:queue.length,inFlight:inFlight?.sequences.length||0,dropped,
   workerAvailable:!!worker,failures,unpersisted,totalDropped,liveDropped,persistenceAvailable,workerPending,
-  unsettled:custody.size,workload:workload.mode});
+  unsettled:custody.size,workload:workload.mode,storage,github});
  const notify=()=>{try{onStatus(status());}catch{/* advisory */}};
  function drop(events){
    for(const event of events){
@@ -58,7 +58,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    inFlight=null;workerPending=0;
    broker?.close();broker=null;
    const old=worker;worker=null;try{old?.terminate();}catch{/* advisory */}
-   failures++;persistenceAvailable=null;
+   failures++;persistenceAvailable=null;storage=null;github=null;
    try{onProjection(null);}catch{/* stale projection must not stay green */}
    nextRetryAt=clock()+Math.min(60000,1000*2**Math.min(failures,6));notify();
    arm(Math.max(DELAY,nextRetryAt-clock()));
@@ -83,6 +83,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
      instance.onmessage=({data})=>{
        if(worker!==instance)return;
        if(data?.type==='idle-demand'){broker?.demand(data);return;}
+       if(data?.type==='storage-status'){storage=data.storage;github=data.github;notify();return;}
        if(data?.projection){try{onProjection(data.projection);}catch{/* advisory */}}
        if(data?.type==='history-response'){
          const entry=requests.get(data.requestId);if(!entry)return;

@@ -106,5 +106,5 @@ export function refreshHealthProjection(){dispatch?.requestProjection();}
 
 export function closeObservability(){try{unsubscribeRoster?.();unsubscribeActivity?.();detachActivity?.();peerActivity?.close();dispatch?.close();}catch{/* advisory */}dispatch=null;peerActivity=null;localWorkload=null;peerWorkload={peerBusy:false,peerNetwork:false};unsubscribeRoster=null;unsubscribeActivity=null;detachActivity=null;projection=null;lastStatus=null;notify(projectionListeners);notify(statusListeners);}
 
-// On-demand local history inspection; available even when capture is off.
+// On-demand session, GitHub and read-only legacy inspection; available even when capture is off.
 export function requestDiagnosticHistory(action,args={},options={}){const d=getDispatch();return d?d.requestHistory(action,args,options):Promise.reject(Error('WORKER_UNAVAILABLE'));}

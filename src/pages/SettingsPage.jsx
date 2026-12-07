@@ -490,7 +490,7 @@ function SettingsPage() {
                             <SettingItem label="Show developer health" subLabel="Display the unified health icon; does not change diagnostic capture">
                                 <Toggle checked={diagnosticVisible} onChange={value=>healthVisibility.set(value)} />
                             </SettingItem>
-                            <SettingItem label="Developer diagnostics" subLabel="Session recording level; Off retains live health without new history">
+                            <SettingItem label="Developer diagnostics" subLabel="Volatile recording; explicitly publish to GitHub; Off retains live health">
                                 <select aria-label="Diagnostic capture level" value={diagnosticCapture} onChange={event=>setCaptureMode(event.target.value)}>{['off','summary','detailed','full'].map(value=><option key={value}>{value}</option>)}</select>
                             </SettingItem>
                             <SettingItem label="Debug Logs">
