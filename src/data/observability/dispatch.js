@@ -2,16 +2,17 @@
 // Pending custody is tracked until journal result. No producer waits.
 import {isUrgent,canRunDeferred} from './workerScheduler.js';
 import {createMemoryMailbox} from './memoryMailbox.js';
+import {createIdleOpportunityBroker} from './idleOpportunity.js';
 const LIMIT=500,BATCH=100,DELAY=2000,ACK_TIMEOUT=15000,MAX_CUSTODY=702;
 export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTimeout,
- clock=Date.now,onStatus=()=>{},onProjection=()=>{},gapFactory=()=>null}={}){
+ clock=Date.now,onStatus=()=>{},onProjection=()=>{},gapFactory=()=>null,idleHost=null}={}){
  const queue=createMemoryMailbox({capacity:LIMIT,isUrgent});
  let worker=null,inFlight=null,timer=null,timerAt=0,ackTimer=null,stopped=false,
  dropped=0,firstDropped=null,lastDropped=null,batchId=0,failures=0,nextRetryAt=0,
  unpersisted=0,totalDropped=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0,custodyTimer=null;
- const custody=new Map();
+ const custody=new Map();let broker=null;
  const requests=new Map(),projectionResets=new Map();let requestSequence=0,roster=null;
- function rejectRequests(reason){for(const entry of requests.values()){cancel(entry.timer);entry.reject(Error(reason));}requests.clear();}
+ function rejectRequests(reason){for(const entry of requests.values()){cancel(entry.timer);entry.cleanup?.();entry.reject(Error(reason));}requests.clear();}
  const status=()=>({queued:queue.length,inFlight:inFlight?.sequences.length||0,dropped,
   workerAvailable:!!worker,failures,unpersisted,totalDropped,persistenceAvailable,workerPending,
   unsettled:custody.size,workload:workload.mode});
@@ -54,6 +55,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    // Unacknowledged and accepted-but-unsettled delivery is uncertain.
    drop([...custody.values()]);custody.clear();
    inFlight=null;workerPending=0;
+   broker?.close();broker=null;
    const old=worker;worker=null;try{old?.terminate();}catch{/* advisory */}
    failures++;persistenceAvailable=null;
    try{onProjection(null);}catch{/* stale projection must not stay green */}
@@ -79,10 +81,11 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
      const instance=createWorker();worker=instance;
      instance.onmessage=({data})=>{
        if(worker!==instance)return;
+       if(data?.type==='idle-demand'){broker?.demand(data);return;}
        if(data?.projection){try{onProjection(data.projection);}catch{/* advisory */}}
        if(data?.type==='history-response'){
          const entry=requests.get(data.requestId);if(!entry)return;
-         requests.delete(data.requestId);cancel(entry.timer);
+         requests.delete(data.requestId);cancel(entry.timer);entry.cleanup?.();
          if(data.ok)entry.resolve(data.value);else entry.reject(Error(data.reason||'HISTORY_UNAVAILABLE'));return;
        }
        if(data?.type==='ack'&&data.batchId===inFlight?.id){
@@ -100,6 +103,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
      instance.onmessageerror=()=>{if(worker===instance)failure();};
      for(const reset of [...projectionResets.values()].sort((a,b)=>a.revision-b.revision))instance.postMessage({type:'capture-reset',reset});
      if(roster)instance.postMessage({type:'scope-roster',roster});
+     if(idleHost){broker=createIdleOpportunityBroker({...idleHost,clock,send:message=>{if(worker===instance)try{instance.postMessage(message);}catch{failure();}}});broker.update(workload);instance.postMessage({type:'workload',workload});}
      return true;
    }catch{failure();return false;}
  }
@@ -140,6 +144,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    const schedulingChanged=value.mode!==workload.mode||!!value.hidden!==!!workload.hidden||value.cpuAvailable!==workload.cpuAvailable||value.networkAvailable!==workload.networkAvailable||value.opportunityGeneration!==workload.opportunityGeneration;
    workload=value;
    if(!schedulingChanged)return;
+   broker?.update(workload);
    if(canRunDeferred(workload))watchCustody();else clearCustodyTimer();
    try{worker?.postMessage({type:'workload',workload});}catch{failure();}
    if(canRunDeferred(value))arm(0);
@@ -154,15 +159,25 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    try{worker?.postMessage({type:'scope-roster',roster});}catch{failure();}
  }
  function requestProjection(){try{worker?.postMessage({type:'projection'});}catch{/* advisory */}}
- function requestHistory(action,args={}){
+ function requestHistory(action,args={},options={}){
+   const signal=options.signal;
+   if(signal?.aborted)return Promise.reject(Error('HISTORY_CANCELLED'));
    if(stopped||requests.size||!connect())return Promise.reject(Error(requests.size?'HISTORY_BUSY':'WORKER_UNAVAILABLE'));
    return new Promise((resolve,reject)=>{
      const requestId='history-'+(++requestSequence);
-     const timer=schedule(()=>{requests.delete(requestId);reject(Error('HISTORY_TIMEOUT'));},60000);
-     requests.set(requestId,{resolve,reject,timer});
-     try{worker.postMessage({type:'history-request',requestId,action,args});}catch{cancel(timer);requests.delete(requestId);reject(Error('HISTORY_UNAVAILABLE'));}
+     function abort(reason){
+       const entry=requests.get(requestId);if(!entry)return;
+       requests.delete(requestId);cancel(entry.timer);entry.cleanup?.();
+       try{worker?.postMessage({type:'history-cancel',requestId});}catch{/* advisory */}
+       reject(Error(reason));
+     }
+     const listener=()=>abort('HISTORY_CANCELLED');
+     const timer=schedule(()=>abort('HISTORY_TIMEOUT'),120000);
+     requests.set(requestId,{resolve,reject,timer,cleanup:()=>signal?.removeEventListener('abort',listener)});
+     signal?.addEventListener('abort',listener,{once:true});
+     try{worker.postMessage({type:'history-request',requestId,action,args});}catch{abort('HISTORY_UNAVAILABLE');}
    });
  }
- function close(){stopped=true;clearTimer();clearAck();clearCustodyTimer();rejectRequests('WORKER_CLOSED');try{worker?.terminate();}catch{/* advisory */}worker=null;queue.clear();inFlight=null;custody.clear();}
+ function close(){stopped=true;broker?.close();broker=null;clearTimer();clearAck();clearCustodyTimer();rejectRequests('WORKER_CLOSED');try{worker?.terminate();}catch{/* advisory */}worker=null;queue.clear();inFlight=null;custody.clear();}
  return {submit,flush,close,status,requestProjection,resetProjection,setWorkload,setRoster,requestHistory};
 }

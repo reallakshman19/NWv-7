@@ -5,6 +5,7 @@ import {createDispatch} from './dispatch.js';
 import {createActivityCoordinator,attachBrowserActivity} from './activityCoordinator.js';
 import {MODULE_IDS} from './policies.js';
 import {scopeRoster} from './scopeRoster.js';
+import {createPeerActivity} from './peerActivity.js';
 // Only canonical receipts use this path. Legacy diagnostic details are never
 // persisted automatically because they may contain arbitrary private values.
 const currentSession=createJournalSession();
@@ -15,7 +16,9 @@ const moduleModes=new Map(),captureResets=new Map();
 let captureRevision=0;
 const FULL_TRACE_MS=30*60000;
 const activity=createActivityCoordinator({explicitStartup:true});
-let detachActivity=null,unsubscribeActivity=null,unsubscribeRoster=null;
+let detachActivity=null,unsubscribeActivity=null,unsubscribeRoster=null,peerActivity=null;
+let localWorkload=null,peerWorkload={peerBusy:false,peerNetwork:false};
+function forwardWorkload(){if(!localWorkload)return;dispatch?.setWorkload({...localWorkload,cpuAvailable:localWorkload.cpuAvailable&&!peerWorkload.peerBusy,networkAvailable:localWorkload.networkAvailable&&!peerWorkload.peerBusy&&!peerWorkload.peerNetwork});}
 export function beginProductionActivity(id,stage){try{return activity.begin(id,stage);}catch{return()=>{};}}
 export const getWorkloadStatus=()=>activity.snapshot();
 export function markProductionStartupSettled(){try{activity.markStartupSettled();}catch{/* advisory */}}
@@ -72,6 +75,7 @@ function getDispatch(){
   }
   dispatch=createDispatch({
     createWorker:()=>new Worker(new URL('./worker.js',import.meta.url),{type:'module'}),
+    idleHost:{win:window,mobile:(navigator.hardwareConcurrency||4)<=4||!!window.matchMedia?.('(pointer: coarse)').matches},
     onStatus:s=>{
       if(lastStatus&&Object.keys(s).length===Object.keys(lastStatus).length&&Object.keys(s).every(key=>Object.is(s[key],lastStatus[key])))return;
       lastStatus=s;notify(statusListeners);
@@ -85,7 +89,8 @@ function getDispatch(){
   if(Object.keys(roster).length)dispatch.setRoster(roster);
   unsubscribeRoster=scopeRoster.subscribe(()=>dispatch?.setRoster(scopeRoster.getSnapshot()));
   try{detachActivity=attachBrowserActivity(activity);}catch{/* unsupported browser observer */}
-  unsubscribeActivity=activity.subscribe(s=>dispatch?.setWorkload(s));
+  try{if(typeof BroadcastChannel!=='undefined')peerActivity=createPeerActivity({channel:new BroadcastChannel('nw-diagnostic-workload-v1'),onChange:s=>{peerWorkload=s;forwardWorkload();}});}catch{/* optional browser facility */}
+  unsubscribeActivity=activity.subscribe(s=>{localWorkload=s;peerActivity?.update(s);forwardWorkload();});
   return dispatch;
 }
 export function submitReceipt(event) {
@@ -102,7 +107,7 @@ export function subscribeCaptureMode(listener){captureListeners.add(listener);re
 export function subscribeHealthProjection(listener){projectionListeners.add(listener);return()=>projectionListeners.delete(listener);}
 export function refreshHealthProjection(){dispatch?.requestProjection();}
 
-export function closeObservability(){try{unsubscribeRoster?.();unsubscribeActivity?.();detachActivity?.();dispatch?.close();}catch{/* advisory */}dispatch=null;unsubscribeRoster=null;unsubscribeActivity=null;detachActivity=null;projection=null;lastStatus=null;notify(projectionListeners);notify(statusListeners);}
+export function closeObservability(){try{unsubscribeRoster?.();unsubscribeActivity?.();detachActivity?.();peerActivity?.close();dispatch?.close();}catch{/* advisory */}dispatch=null;peerActivity=null;localWorkload=null;peerWorkload={peerBusy:false,peerNetwork:false};unsubscribeRoster=null;unsubscribeActivity=null;detachActivity=null;projection=null;lastStatus=null;notify(projectionListeners);notify(statusListeners);}
 
 // On-demand local history inspection; available even when capture is off.
-export function requestDiagnosticHistory(action,args={}){const d=getDispatch();return d?d.requestHistory(action,args):Promise.reject(Error('WORKER_UNAVAILABLE'));}
+export function requestDiagnosticHistory(action,args={},options={}){const d=getDispatch();return d?d.requestHistory(action,args,options):Promise.reject(Error('WORKER_UNAVAILABLE'));}

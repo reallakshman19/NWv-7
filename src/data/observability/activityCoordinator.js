@@ -89,7 +89,7 @@ export function attachBrowserActivity(coordinator,{doc=globalThis.document,win=g
     if(disposed||s.mode!=='idle'||s.hidden||s.idleConfirmed){cancelPending();return;}
     if(pending!==null&&pendingGeneration===s.opportunityGeneration)return;
     cancelPending();const generation=s.opportunityGeneration;pendingGeneration=generation;
-    const confirm=deadline=>{pending=null;pendingGeneration=null;if(disposed)return;
+    const confirm=deadline=>{if(disposed||pendingGeneration!==generation)return;pending=null;pendingGeneration=null;
       if(browserIdle&&deadline.timeRemaining()<2){const current=coordinator.snapshot();if(current.mode==='idle'&&!current.hidden&&current.opportunityGeneration===generation){pendingGeneration=generation;pending=win.requestIdleCallback(confirm);}return;}
       coordinator.confirmIdle(generation);
     };

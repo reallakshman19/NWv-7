@@ -1,8 +1,9 @@
 import {openJournal,appendSegment,pruneJournal,readHistoryPage,readIncidentCheckpointSnapshot} from './journal.js';
+import {createIdleTaskEngine} from './idleTaskEngine.js';
 import {expandObservation} from './compactObservation.js';
 import {applyReceipt,getProjection} from './projection.js';
 import {mergeHistoricalCheckpoint,historicalIncidents} from './continuity.js';
-import {enqueueJournal,planWorkerTask,WORKER_POLICY,isUrgent,projectionDelay,canRunDeferred,createIdleGrantController} from './workerScheduler.js';
+import {enqueueJournal,planWorkerTask,WORKER_POLICY,isUrgent,projectionDelay,canRunDeferred} from './workerScheduler.js';
 import {backfillHistoryIndex} from './historyIndex.js';
 import {pruneAggregates} from './historyAggregates.js';
 import {compactRetentionAnchors} from './retentionPrefix.js';
@@ -14,21 +15,21 @@ import {createWorkerRoster} from './workerRoster.js';
 const workerRoster=createWorkerRoster();
 const captureBoundary=createCaptureBoundary();
 const measurements=createWorkerMeasurements();
-const grants=createIdleGrantController();
+
 let maintenanceCursor=0;
 let dbPromise=null,lastMaintenance=Date.now(),workload={mode:'startup'},timer=null,timerAt=0,running=false;
 const states=new Map(),queue=[];
 let historyState='pending',priorRows=[],recent=[],continuityOverflow=false,projectionOverflow=0;
 let checkpointAt=null,checkpointReadAt=null,checkpointRefresh=null;
 const projection=()=>({...getProjection(states),captureRevision:captureBoundary.revision,projectionOverflow,scopeRetirement:workerRoster.summary(),continuity:{state:historyState,overflow:continuityOverflow,checkpointAt,checkpointReadAt},historicalIncidents:historicalIncidents(priorRows)});
-async function hydrateContinuity(db){
+async function hydrateContinuity(db,grant){
  if(historyState!=='pending')return;
  try{
-   const value=await readIncidentCheckpointSnapshot(db);priorRows=value.rows;checkpointAt=value.updatedAt;checkpointReadAt=Date.now();
+   const value=await readIncidentCheckpointSnapshot(db);if(grant&&!grant.valid())return;priorRows=value.rows;checkpointAt=value.updatedAt;checkpointReadAt=Date.now();
    const merged=mergeHistoricalCheckpoint(states,priorRows,recent,continuityOverflow);
    historyState=merged?'restored':'partial';
  }catch{historyState='unavailable';}
- finally{recent=[];publishProjection();}
+ finally{if(historyState!=='pending'){recent=[];publishProjection();}}
 }
 // Explicit inspection or idle maintenance refreshes shared committed history.
 // Never feed a different tab's observations into this tab's live projection.
@@ -40,7 +41,15 @@ async function refreshSharedCheckpoint(){
 const clock=()=>Date.now();
 const send=data=>self.postMessage(data);
 function database(){if(!dbPromise)dbPromise=openJournal().catch(error=>{dbPromise=null;throw error;});return dbPromise;}
-const handleHistory=createHistoryRequests({database,yieldTask:()=>new Promise(resolve=>setTimeout(resolve,workload.mode==='idle'&&!workload.hidden?0:50))});
+const tasks=createIdleTaskEngine({
+ request:grant=>send({type:'idle-demand',...grant}),
+ withLock:fn=>globalThis.navigator?.locks?.request
+   ?navigator.locks.request('nw-diagnostics-deferred-unit',{ifAvailable:true},lock=>lock?fn():undefined)
+   :fn()
+});
+const handleHistory=createHistoryRequests({database,runUnit:(fn,options)=>tasks.enqueue(fn,options)});
+const historyControllers=new Map();
+function setWorkload(next){workload=next||workload;tasks.update(workload);}
 function result(events,persisted){
  if(events.length)send({type:'persist-result',sequences:events.map(e=>e.sequence),persisted,pending:queue.length});
 }
@@ -73,46 +82,33 @@ function scheduleNext(){
  }else schedule(WORKER_POLICY.idleDelayMs);
 }
 async function pump(){
- if(running)return;
- const grant=grants.claim();
- if(!grant)return;
- const task=plan();
- if(task.kind==='wait'){scheduleNext();return;}
+ if(running||!canRunDeferred(workload))return;
+ const task=plan();if(task.kind==='wait'){scheduleNext();return;}
  running=true;
  try{
-   const db=await database();
-   if(!grants.valid(grant))return;
-   if(historyState==='pending'){
-     await hydrateContinuity(db);
-     return; // hydration is a separate unit, never followed by a write
-   }
-   if(task.kind==='maintenance'){
-     const measuredAt=measurements.time();
-     const step=async()=>{if(!grants.valid(grant))return false;await maintenanceSteps[maintenanceCursor](db);return true;};
-     const ran=globalThis.navigator?.locks?.request
-       ?await navigator.locks.request('nw-observability-maintenance',{ifAvailable:true},lock=>lock?step():false)
-       :await step();
-     if(ran){maintenanceCursor++;if(maintenanceCursor===maintenanceSteps.length){maintenanceCursor=0;lastMaintenance=clock();}}
-     measurements.record('maintenance',measuredAt);
-   }else{
-     // Only one session/run group can enter the noninterruptible transaction.
-     const group=splitSessionRuns(queue.slice(0,task.count).map(e=>e.event))[0]||[];
-     if(!group.length||!grants.valid(grant))return;
+   await tasks.enqueue(async grant=>{
+     const db=await database();
+     if(!grant.valid())return;
+     if(historyState==='pending'){await hydrateContinuity(db,grant);return;}
+     if(task.kind==='maintenance'){
+       const measuredAt=measurements.time();
+       await maintenanceSteps[maintenanceCursor](db);
+       maintenanceCursor++;if(maintenanceCursor===maintenanceSteps.length){maintenanceCursor=0;lastMaintenance=clock();}
+       measurements.record('maintenance',measuredAt);return;
+     }
+     const group=splitSessionRuns(queue.slice(0,Math.min(task.count,grant.maxOperations)).map(e=>e.event))[0]||[];
+     if(!group.length||!grant.valid())return;
      const age=clock()-(queue[0]?.queuedAt??clock()),measuredAt=measurements.time();
      queue.splice(0,group.length);
      let persisted=false;
      try{await appendSegment(db,group);persisted=true;result(group,true);}
      catch{result(group,false);lastMaintenance=0;}
      finally{measurements.record('persist',measuredAt,group.length,{ok:persisted,age});}
-   }
+   });
  }catch{
-   // Do not spin on a failed database open. Preserve queued work for a later
-   // idle opportunity, and expose unavailable persistence via delivery status.
    const pending=queue.splice(0,task.count||0).map(e=>e.event);
    result(pending,false);lastMaintenance=clock();maintenanceCursor=0;
- }finally{
-   running=false;scheduleNext();
- }
+ }finally{running=false;scheduleNext();}
 }
 let historyBusy=false,projectionTimer=null,projectionDueAt=0,lastProjectionAt=0,freshnessTimer=null;
 function armFreshness(){
@@ -130,7 +126,8 @@ function publishProjection(urgent=false,force=false){
  projectionTimer=setTimeout(emit,delay);
 }
 self.onmessage=({data})=>{
- if(data?.type==='workload'){const wasHidden=workload.hidden;workload=data.workload||workload;grants.update(workload);schedule();if(wasHidden!==workload.hidden){armFreshness();if(!workload.hidden)publishProjection(true,true);}return;}
+ if(data?.type==='idle-grant'){void tasks.offer(data);return;}
+ if(data?.type==='workload'){const wasHidden=workload.hidden;setWorkload(data.workload);schedule();if(wasHidden!==workload.hidden){armFreshness();if(!workload.hidden)publishProjection(true,true);}return;}
  if(data?.type==='scope-roster'){
    workerRoster.update(data.roster,states);
    recent=recent.filter(event=>workerRoster.accepts(event));
@@ -146,21 +143,23 @@ self.onmessage=({data})=>{
    return;
  }
  if(data?.type==='projection'){publishProjection(true,true);lastMaintenance=0;schedule();return;}
+ if(data?.type==='history-cancel'){historyControllers.get(data.requestId)?.abort();return;}
  if(data?.type==='history-request'){
    if(['metrics-start','metrics-read','metrics-stop'].includes(data.action)){
      const value=data.action==='metrics-start'?(measurements.start(),{started:true}):data.action==='metrics-stop'?measurements.stop():measurements.read();
      send({type:'history-response',requestId:data.requestId,ok:true,value});return;
    }
-   void handleHistory(data.action,data.args).then(value=>{if(data.action==='retention-set'){lastMaintenance=0;schedule();}send({type:'history-response',requestId:data.requestId,ok:true,value});},error=>send({type:'history-response',requestId:data.requestId,ok:false,reason:/^[A-Z_]{1,64}$/.test(error?.message)?error.message:'HISTORY_UNAVAILABLE'}));return;
+   const controller=new AbortController();historyControllers.set(data.requestId,controller);
+   void handleHistory(data.action,data.args,controller.signal).then(value=>{if(data.action==='retention-set'){lastMaintenance=0;schedule();}if(!controller.signal.aborted)send({type:'history-response',requestId:data.requestId,ok:true,value});},error=>{if(!controller.signal.aborted)send({type:'history-response',requestId:data.requestId,ok:false,reason:/^[A-Z_]{1,64}$/.test(error?.message)?error.message:'HISTORY_UNAVAILABLE'});}).finally(()=>historyControllers.delete(data.requestId));return;
  }
  if(data?.type==='history'){
    if(historyBusy){send({type:'history-error',requestId:data.requestId,reason:'BUSY'});return;}
    historyBusy=true;
-   void(async()=>{try{const page=await readHistoryPage(await database(),data.before,data.limit);send({type:'history',requestId:data.requestId,...page});}
+   void(async()=>{try{const page=await tasks.enqueue(async()=>readHistoryPage(await database(),data.before,data.limit),{priority:'interactive'});send({type:'history',requestId:data.requestId,...page});}
      catch{send({type:'history-error',requestId:data.requestId});}finally{historyBusy=false;}})();return;
  }
  if(data?.type!=='append'||!Array.isArray(data.events)||!data.events.length||data.events.length>101)return;
- workload=data.workload||workload;grants.update(workload);
+ setWorkload(data.workload);
  // Fast path: update current health immediately, independent of hash/IDB.
  // Events stay in ingress order; no priority reordering within a trace.
  const measuredAt=measurements.time();

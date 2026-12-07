@@ -1,0 +1,30 @@
+// Same-origin, advisory resource ownership. Peer leases expire if a tab dies.
+// No history, receipt payloads, user identifiers or persistent browser writes.
+export function createPeerActivity({channel,clock=Date.now,schedule=setTimeout,cancel=clearTimeout,onChange=()=>{},id=Math.random().toString(36).slice(2),ttl=15000}={}){
+ const peers=new Map();let own=null,timer=null,closed=false,last='',published='';
+ const post=value=>{try{channel?.postMessage({...value,id});}catch{/* optional */}};
+ const active=s=>!!(s&&(s.mode==='startup'||s.mode==='busy'||s.mode==='settling'||s.heavy>0));
+ function combined(){const now=clock();for(const [key,value] of peers)if(value.until<=now)peers.delete(key);
+   const values=[...peers.values()];return {peerBusy:values.some(x=>x.busy),peerNetwork:values.some(x=>x.network)};}
+ function emit(){const state=combined(),sig=String(state.peerBusy)+String(state.peerNetwork);if(sig!==last){last=sig;onChange(state);}}
+ function arm(){if(timer!==null)cancel(timer);timer=null;if(closed)return;
+   const deadlines=[...peers.values()].map(x=>x.until);
+   if(active(own)||own?.network>0)deadlines.push(clock()+Math.floor(ttl/3));
+   if(deadlines.length)timer=schedule(()=>{timer=null;emit();publish(true);arm();},Math.max(1,Math.min(...deadlines)-clock()));
+ }
+ function publish(force=false){if(!own)return;const busy=active(own),network=own.network>0,sig=String(busy)+String(network);
+   if(force||sig!==published){published=sig;post({type:'state',busy,network});}}
+ function update(value){own=value;publish();arm();}
+ function receive({data}){if(closed||!data||data.id===id||typeof data.id!=='string')return;
+   if(data.type==='hello'){publish(true);return;}
+   if(data.type==='bye')peers.delete(data.id);
+   else if(data.type==='state'&&typeof data.busy==='boolean'&&typeof data.network==='boolean'){
+     if(peers.size>=64&&!peers.has(data.id))return;
+     if(data.busy||data.network)peers.set(data.id,{busy:data.busy,network:data.network,until:clock()+ttl});else peers.delete(data.id);
+   }else return;
+   emit();arm();
+ }
+ channel?.addEventListener('message',receive);post({type:'hello'});
+ function close(){closed=true;if(timer!==null)cancel(timer);timer=null;post({type:'bye'});channel?.removeEventListener('message',receive);channel?.close();peers.clear();}
+ return {update,combined,close};
+}
