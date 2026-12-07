@@ -1,4 +1,5 @@
 import {normalizeReceipt} from './contracts.js';
+import {snapshotObservation} from './compactObservation.js';
 import {createJournalSession} from './sessionRetention.js';
 import {createDispatch} from './dispatch.js';
 import {createActivityCoordinator,attachBrowserActivity} from './activityCoordinator.js';
@@ -44,9 +45,21 @@ export function captureMode(moduleId){
  if(override?.expiresAt&&Date.now()>=override.expiresAt){moduleModes.delete(moduleId);return mode;}
  return override?.mode||mode;
 }
-export function makeReceipt(raw) {
-  const sessionId=currentSession();
-  return normalizeReceipt(raw,{sessionId,sequence:++seq,eventId:sessionId+'-'+seq,observedAt:Date.now()});
+function nextIdentity(){
+  const sessionId=currentSession(),sequence=++seq;
+  return {sessionId,sequence,eventId:sessionId+'-'+sequence,observedAt:Date.now()};
+}
+export function makeReceipt(raw) {return normalizeReceipt(raw,nextIdentity());}
+// Fire-and-forget observations do not need a fully materialized canonical
+// receipt on the production thread. Detailed captures keep the established
+// privacy sanitizer and callers needing a receipt keep makeReceipt unchanged.
+export function submitObservation(raw){
+  try{
+    if(captureMode(raw.moduleId)==='off')return;
+    const identity=nextIdentity();
+    const event=raw.detail?normalizeReceipt(raw,identity):snapshotObservation(raw,identity);
+    getDispatch()?.submit(event);
+  }catch{/* advisory */}
 }
 function getDispatch(){
   if(dispatch)return dispatch;

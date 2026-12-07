@@ -1,4 +1,4 @@
-import {makeReceipt,submitReceipt,captureMode,beginProductionActivity} from './observability/runtime.js';
+import {makeReceipt,submitReceipt,submitObservation,captureMode,beginProductionActivity} from './observability/runtime.js';
 import {newId} from './observability/contracts.js';
 
 const MAX_DIAGNOSTICS = 500;
@@ -49,6 +49,8 @@ export function __getMaxDiagnosticsForTest(){return MAX_DIAGNOSTICS;}
 
 // Canonical production receipts use the same public diagnostic service,
 // without pushing high-volume trace events through legacy React subscribers.
+// Use only when no receipt return value is needed.
+export function recordObservation(raw){submitObservation(raw);}
 export function recordOperation(raw){
   try {
     if(captureMode(raw.moduleId)==='off')return null;

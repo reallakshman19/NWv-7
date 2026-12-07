@@ -2,7 +2,7 @@ import {healthVisibility} from '../../data/observability/visibilityPreference.js
 import {useContext,useEffect,useRef,useSyncExternalStore} from 'react';
 import {UNSAFE_LocationContext} from 'react-router-dom';
 import {captureMode,subscribeCaptureMode} from '../../data/observability/runtime.js';
-import {recordOperation} from '../../data/diagnosticsStore.js';
+import {recordObservation} from '../../data/diagnosticsStore.js';
 import {newId} from '../../data/observability/contracts.js';
 import {routeHealthId} from '../../data/observability/healthView.js';
 import {PAGE_DEPENDENCIES} from '../../data/observability/policies.js';
@@ -40,7 +40,7 @@ export function usePageAuditReceipt(audit,enabled=true){
  useEffect(()=>{
   if(!enabled||!moduleId||!count)return;
   const id=newId('page-audit');
-  recordOperation({moduleId,operation:'page-audit',stage:'ranking',runId:id,traceId:id,spanId:id,outcome:failed||warn?'partial':'success',usable:true,coverage:failed||warn?'partial':'full',reasonCodes:failed?['DATA-03']:warn?['DATA-06']:[],metrics:{checkedCount:count,warningCount:warn,failedCount:failed}});
+  recordObservation({moduleId,operation:'page-audit',stage:'ranking',runId:id,traceId:id,spanId:id,outcome:failed||warn?'partial':'success',usable:true,coverage:failed||warn?'partial':'full',reasonCodes:failed?['DATA-03']:warn?['DATA-06']:[],metrics:{checkedCount:count,warningCount:warn,failedCount:failed}});
  },[moduleId,count,warn,failed,enabled]);
 }
 export function usePageProjectionReceipt(envelope,state){
@@ -50,7 +50,7 @@ export function usePageProjectionReceipt(envelope,state){
  useEffect(()=>{
   if(!moduleId||!outcome)return;
   const id=newId('page-view');
-  recordOperation({moduleId,operation:'page-projection',stage:'render',runId:id,traceId:id,spanId:id,outcome,usable:outcome==='failed'?false:outcome==='unknown'?null:true,coverage:outcome==='success'?'full':'unknown',delivery,producerTimestamp:stamp,reasonCodes:outcome==='failed'?['APP-05']:outcome==='partial'?['DATA-06']:[]});
+  recordObservation({moduleId,operation:'page-projection',stage:'render',runId:id,traceId:id,spanId:id,outcome,usable:outcome==='failed'?false:outcome==='unknown'?null:true,coverage:outcome==='success'?'full':'unknown',delivery,producerTimestamp:stamp,reasonCodes:outcome==='failed'?['APP-05']:outcome==='partial'?['DATA-06']:[]});
  },[moduleId,outcome,stamp,delivery]);
 }
 export const pageHealthActionCoverage=Object.keys(PAGE_DEPENDENCIES);

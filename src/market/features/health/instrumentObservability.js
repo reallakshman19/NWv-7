@@ -1,4 +1,4 @@
-import {beginOperation,recordOperation} from '../../../data/diagnosticsStore.js';
+import {beginOperation,recordObservation} from '../../../data/diagnosticsStore.js';
 import {newId} from '../../../data/observability/contracts.js';
 import {captureMode} from '../../../data/observability/runtime.js';
 import {canonicalFundCode,parseInstrumentKey} from '../../contracts/instrumentIdentity.js';
@@ -52,6 +52,6 @@ export function publishInstrumentView(scopeId,operation,build){
  try{
   if(!scopeId||captureMode('market')==='off')return;
   const spanId=newId('instrument-view');
-  recordOperation({moduleId:'market',operation,scopeId,stage:'render',spanId,traceId:spanId,runId:spanId,...build()});
+  recordObservation({moduleId:'market',operation,scopeId,stage:'render',spanId,traceId:spanId,runId:spanId,...build()});
  }catch{/* advisory */}
 }

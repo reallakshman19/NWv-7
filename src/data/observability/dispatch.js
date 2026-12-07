@@ -1,17 +1,18 @@
 // Bounded ingress; ACK means worker accepted receipt, NOT persisted.
 // Pending custody is tracked until journal result. No producer waits.
 import {isUrgent,canRunDeferred} from './workerScheduler.js';
+import {createMemoryMailbox} from './memoryMailbox.js';
 const LIMIT=500,BATCH=100,DELAY=2000,ACK_TIMEOUT=15000,MAX_CUSTODY=702;
 export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTimeout,
  clock=Date.now,onStatus=()=>{},onProjection=()=>{},gapFactory=()=>null}={}){
- let worker=null,queue=[],inFlight=null,timer=null,timerAt=0,ackTimer=null,stopped=false,
+ const queue=createMemoryMailbox({capacity:LIMIT,isUrgent});
+ let worker=null,inFlight=null,timer=null,timerAt=0,ackTimer=null,stopped=false,
  dropped=0,firstDropped=null,lastDropped=null,batchId=0,failures=0,nextRetryAt=0,
  unpersisted=0,totalDropped=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0,custodyTimer=null;
- const acceptedAt=new Map();
  const custody=new Map();
  const requests=new Map(),projectionResets=new Map();let requestSequence=0,roster=null;
  function rejectRequests(reason){for(const entry of requests.values()){cancel(entry.timer);entry.reject(Error(reason));}requests.clear();}
- const status=()=>({queued:queue.length,inFlight:inFlight?.events.length||0,dropped,
+ const status=()=>({queued:queue.length,inFlight:inFlight?.sequences.length||0,dropped,
   workerAvailable:!!worker,failures,unpersisted,totalDropped,persistenceAvailable,workerPending,
   unsettled:custody.size,workload:workload.mode});
  const notify=()=>{try{onStatus(status());}catch{/* advisory */}};
@@ -51,7 +52,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  function failure(){
    clearAck();clearCustodyTimer();rejectRequests('WORKER_UNAVAILABLE');
    // Unacknowledged and accepted-but-unsettled delivery is uncertain.
-   drop([...custody.values()]);custody.clear();acceptedAt.clear();
+   drop([...custody.values()]);custody.clear();
    inFlight=null;workerPending=0;
    const old=worker;worker=null;try{old?.terminate();}catch{/* advisory */}
    failures++;persistenceAvailable=null;
@@ -63,14 +64,14 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    const missing=[];
    for(const seq of data.sequences||[]){
      const e=custody.get(seq);if(!e)continue;
-     custody.delete(seq);acceptedAt.delete(seq);
+     custody.delete(seq);
      if(data.persisted===false)missing.push(e);
    }
    if(missing.length){unpersisted+=missing.length;drop(missing);}
    if(typeof data.persisted==='boolean')persistenceAvailable=data.persisted;
    if(Number.isFinite(data.pending))workerPending=data.pending;
    clearCustodyTimer();watchCustody();
-   notify();arm(queue.some(isUrgent)||queue.length>=BATCH?0:DELAY);
+   notify();arm(queue.hasUrgent||queue.length>=BATCH?0:DELAY);
  }
  function connect(){
    if(worker)return true;if(clock()<nextRetryAt)return false;
@@ -87,10 +88,10 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
        if(data?.type==='ack'&&data.batchId===inFlight?.id){
          clearAck();
          // Compatibility with prior combined acknowledgement protocol.
-         if(typeof data.persisted==='boolean')settle({...data,sequences:inFlight.events.map(e=>e.sequence)});
+         if(typeof data.persisted==='boolean')settle({...data,sequences:inFlight.sequences});
          if(Number.isFinite(data.pending))workerPending=data.pending;
          inFlight=null;failures=0;nextRetryAt=0;notify();
-         arm(queue.some(isUrgent)||queue.length>=BATCH?0:DELAY);
+         arm(queue.hasUrgent||queue.length>=BATCH?0:DELAY);
        }else if(data?.type==='persist-result')settle(data);
        else if(data?.type==='nack'&&data.batchId===inFlight?.id)failure();
        else if(data?.type==='worker-status'){workerPending=data.pending??workerPending;notify();}
@@ -106,18 +107,21 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    clearTimer();
    if(stopped||inFlight||!queue.length)return;
    // Bound custody even if a worker is accepting but not settling messages.
-   if(custody.size+BATCH+1>MAX_CUSTODY){arm(1000);return;}
+   if(custody.size+BATCH+1>MAX_CUSTODY)return; // settlement/workload transition re-arms
    if(!connect()){arm(Math.max(DELAY,nextRetryAt-clock()));return;}
-   const events=queue.splice(0,BATCH);
+   const events=queue.take(BATCH);
    if(dropped){
      const gap=gapFactory({count:dropped,firstSequence:firstDropped,lastSequence:lastDropped});
      if(gap)events.push(gap);
      dropped=0;firstDropped=null;lastDropped=null;
    }
    if(!events.length)return;
-   inFlight={id:++batchId,events};
-   const sentAt=clock();
-   for(const e of events){custody.set(e.sequence,e);acceptedAt.set(e.sequence,sentAt);}
+   inFlight={id:++batchId,sequences:events.map(e=>e.sequence)};
+   // Keep only the information necessary to account for loss after transfer.
+   // No duplicate detailed receipt payload is held in main-thread custody.
+   for(const e of events)custody.set(e.sequence,e.operation==='journal-delivery'
+     ?{sequence:e.sequence,operation:e.operation,metrics:e.metrics}
+     :{sequence:e.sequence});
    watchCustody();
    try{
      worker.postMessage({type:'append',batchId:inFlight.id,events,workload});
@@ -126,12 +130,9 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  }
  function submit(event){
    if(stopped)return;
-   if(queue.length>=LIMIT){
-     const i=queue.findIndex(e=>!isUrgent(e));
-     if(i===-1&&!isUrgent(event)){drop([event]);return;}
-     drop(queue.splice(i===-1?0:i,1));
-   }
-   queue.push(event);arm(isUrgent(event)||queue.length>=BATCH?0:DELAY);
+   const lost=queue.push(event);
+   if(lost)drop([lost]);
+   arm(queue.hasUrgent||queue.length>=BATCH?0:DELAY);
  }
  function setWorkload(value){
    if(!value)return;
@@ -162,6 +163,6 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
      try{worker.postMessage({type:'history-request',requestId,action,args});}catch{cancel(timer);requests.delete(requestId);reject(Error('HISTORY_UNAVAILABLE'));}
    });
  }
- function close(){stopped=true;clearTimer();clearAck();clearCustodyTimer();rejectRequests('WORKER_CLOSED');try{worker?.terminate();}catch{/* advisory */}worker=null;queue=[];inFlight=null;custody.clear();acceptedAt.clear();}
+ function close(){stopped=true;clearTimer();clearAck();clearCustodyTimer();rejectRequests('WORKER_CLOSED');try{worker?.terminate();}catch{/* advisory */}worker=null;queue.clear();inFlight=null;custody.clear();}
  return {submit,flush,close,status,requestProjection,resetProjection,setWorkload,setRoster,requestHistory};
 }

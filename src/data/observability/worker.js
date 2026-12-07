@@ -1,4 +1,5 @@
 import {openJournal,appendSegment,pruneJournal,readHistoryPage,readIncidentCheckpointSnapshot} from './journal.js';
+import {expandObservation} from './compactObservation.js';
 import {applyReceipt,getProjection} from './projection.js';
 import {mergeHistoricalCheckpoint,historicalIncidents} from './continuity.js';
 import {enqueueJournal,planWorkerTask,WORKER_POLICY,isUrgent,projectionDelay,canRunDeferred,createIdleGrantController} from './workerScheduler.js';
@@ -164,17 +165,18 @@ self.onmessage=({data})=>{
  // Events stay in ingress order; no priority reordering within a trace.
  const measuredAt=measurements.time();
  try{
-   for(const event of data.events){
+   const events=data.events.map(expandObservation);
+   for(const event of events){
      if(!captureBoundary.accepts(event)||!workerRoster.accepts(event))continue;
      if(applyReceipt(states,event)===false)projectionOverflow++;
      if(historyState==='pending'&&!continuityOverflow){
        if(recent.length>=500){recent=[];continuityOverflow=true;}else recent.push(event);
      }
    }
-   const lost=enqueueJournal(queue,data.events,clock());
+   const lost=enqueueJournal(queue,events,clock());
    measurements.record('ingest',measuredAt,data.events.length,{pending:queue.length});
    send({type:'ack',batchId:data.batchId,pending:queue.length});
    result(lost,false);
-   publishProjection(data.events.some(isUrgent));if(freshnessTimer===null)armFreshness();schedule();
+   publishProjection(events.some(isUrgent));if(freshnessTimer===null)armFreshness();schedule();
  }catch{send({type:'nack',batchId:data.batchId});}
 };

@@ -1,4 +1,4 @@
-import { recordDiagnostic, recordOperation } from './diagnosticsStore.js';
+import { recordDiagnostic, recordObservation } from './diagnosticsStore.js';
 import { envelopeReceipt } from './observability/envelopeReceipt.js';
 import { newId } from './observability/contracts.js';
 
@@ -26,8 +26,8 @@ function compactEdge(details) {
 export function publishDirectUpAheadEnvelope(envelope, { requestedPagePolicy = 'unknown',parent=null } = {}) {
   const attemptId = 'up-ahead-page-' + (++nextDirectAttempt);
   const spanId=newId('direct');
-  if(!parent)recordOperation({moduleId:'upAhead',operation:'direct-page-acquisition',stage:'acquisition',traceId:spanId,runId:spanId,spanId,...envelopeReceipt(envelope)});
-  else if(envelope?.ok===true)recordOperation({moduleId:'upAhead',operation:'page-projection',stage:'render',traceId:parent.traceId,runId:parent.runId,parentSpanId:parent.spanId,spanId,...envelopeReceipt(envelope)});
+  if(!parent)recordObservation({moduleId:'upAhead',operation:'direct-page-acquisition',stage:'acquisition',traceId:spanId,runId:spanId,spanId,...envelopeReceipt(envelope)});
+  else if(envelope?.ok===true)recordObservation({moduleId:'upAhead',operation:'page-projection',stage:'render',traceId:parent.traceId,runId:parent.runId,parentSpanId:parent.spanId,spanId,...envelopeReceipt(envelope)});
   const edge = (envelope?.diagnostics || []).findLast(
     item => item?.event === EDGE_EVENT && item?.details,
   );

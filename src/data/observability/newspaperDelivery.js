@@ -1,4 +1,4 @@
-import {recordOperation} from '../diagnosticsStore.js';
+import {recordObservation} from '../diagnosticsStore.js';
 import {resultTrace} from './resultTrace.js';
 import {newId,timestamp} from './contracts.js';
 const publishers=Object.freeze(['THE_HINDU','INDIAN_EXPRESS','DINAMANI','DAILY_THANTHI']);
@@ -20,7 +20,7 @@ export function publishNewspaperDelivery(edition,{partial=false,startedAt=null}=
    const status=edition?.sourceStatus?.[id];
    if(partial&&!status?.count)continue;
    const spanId=newId('publisher-delivery');
-   recordOperation({moduleId:'newspaper',operation:'publisher-delivery',stage:'render',scopeId:id,spanId,traceId:spanId,runId:spanId,...parent,startedAt,...publisherDeliveryReceipt(status)});
+   recordObservation({moduleId:'newspaper',operation:'publisher-delivery',stage:'render',scopeId:id,spanId,traceId:spanId,runId:spanId,...parent,startedAt,...publisherDeliveryReceipt(status)});
   }
  }catch{/* advisory */}
 }
