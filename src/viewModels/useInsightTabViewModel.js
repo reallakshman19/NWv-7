@@ -640,7 +640,7 @@ export function useInsightTabViewModel() {
       return;
     }
     runPipeline(false);
-  }, [datasetLoading, datasetResult, datasetEnvelope?.data?.source, datasetEnvelope?.source, renderableDatasetResult, result, runPipeline]);
+  }, [datasetLoading, datasetResult, datasetEnvelope, renderableDatasetResult, result, runPipeline]);
 
   useEffect(() => {
     if(!renderableDatasetResult||localPresentation===datasetPresentation)return;

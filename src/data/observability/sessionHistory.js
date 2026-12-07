@@ -72,6 +72,6 @@ export function createSessionHistory({capacity=1500,maxEstimatedBytes=4*1024*102
    function result(){const rows=[...buckets.values()].sort((a,b)=>b.bucketAt-a.bucketAt),max=Math.max(1,Math.min(500,Number(limit)||100));return {rows:rows.slice(0,max),truncated:rows.length>max||incomplete,coverage:'retained-session-observations-not-durable'};}
    return {step,result};
  }
- function aggregates(args){const job=createAggregateJob(args);while(!job.step()){}return job.result();}
+ function aggregates(args){const job=createAggregateJob(args);while(!job.step()){/* synchronous utility cursor */}return job.result();}
  return {append,snapshot,transitions,status,acknowledge,createSearch,search,aggregates,createAggregateJob,publicationBatch};
 }

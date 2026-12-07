@@ -13,7 +13,7 @@ import {createPublicationCustody} from './publicationCustody.js';
 import {createGitHubHistory,readProducerHistory,filterPublishedEvents,pagePublishedFiles} from './githubHistory.js';
 const incidents=createIncidentHistory(),roster=createWorkerRoster(),measurements=createWorkerMeasurements(),states=new Map(),history=createSessionHistory(),github=createGitHubHistory();
 const send=data=>self.postMessage(data),clock=()=>Date.now();
-let workload={mode:'startup'},networkController=null,legacy=null,projectionOverflow=0,projectionTimer=null,lastProjectionAt=0,projectionDueAt=0,pendingProjection=null,freshnessTimer=null,freshnessDueAt=Infinity,projectionJob=null,projectionDirty=false,projectionRevision=0,recoveredLiveFaults=0;
+let workload={mode:'startup'},networkController=null,legacy=null,projectionOverflow=0,projectionTimer=null,lastProjectionAt=0,pendingProjection=null,freshnessTimer=null,freshnessDueAt=Infinity,projectionJob=null,projectionDirty=false,projectionRevision=0,recoveredLiveFaults=0;
 const tasks=createIdleTaskEngine({request:g=>send({type:'idle-demand',...g}),withdraw:g=>send({type:'idle-withdraw',...g}),
  withLock:fn=>globalThis.navigator?.locks?.request?navigator.locks.request('nw-diagnostics-deferred-unit',{ifAvailable:true},lock=>lock?fn():undefined):fn()});
 // Legacy migration code is loaded only on explicit history inspection, never
@@ -65,9 +65,9 @@ function publishProjection(urgent=false,force=false){
  const selected=selectProjectionWork(pendingProjection,next);
  if(selected===pendingProjection)return;
  if(projectionTimer!==null)clearTimeout(projectionTimer);
- pendingProjection=selected;projectionDueAt=selected.due;
+ pendingProjection=selected;
  projectionTimer=setTimeout(()=>{
-   projectionTimer=null;projectionDueAt=0;pendingProjection=null;
+   projectionTimer=null;pendingProjection=null;
    if(selected.fast){const at=measurements.time();emitProjection(projectionCache.project(states,selected.force),at);}
    else void deferredProjection();
  },Math.max(0,selected.due-clock()));
@@ -116,7 +116,7 @@ async function request(action,args,signal){
  case 'search':{
    const job=await unit(()=>history.createSearch(args));while(!await unit(grant=>job.step(Math.max(4,(grant.maxOperations||4)*4),grant.shouldYield))){/* each slice requires a fresh idle grant */}return unit(()=>job.result());
  }
- case 'aggregates':{const job=await unit(()=>history.createAggregateJob(args));while(!await unit(grant=>job.step(Math.max(4,(grant.maxOperations||4)*4),grant.shouldYield))){}return unit(()=>job.result());}
+ case 'aggregates':{const job=await unit(()=>history.createAggregateJob(args));while(!await unit(grant=>job.step(Math.max(4,(grant.maxOperations||4)*4),grant.shouldYield))){/* each slice requires a renewed idle grant */}return unit(()=>job.result());}
  case 'storage-status':return {storage:history.status(),github:{...github.status(),...auto.state(),connectionRevision:github.connectionRevision(),...custody.status(targetKey())}};
  case 'github-connect':{
    const command=++targetCommand;auto.setEnabled(false);networkController?.abort();github.disconnect();status();

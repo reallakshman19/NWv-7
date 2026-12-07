@@ -55,7 +55,7 @@ describe('smart worker resource budget and nonblocking priority delivery',()=>{
  });
  it('resumes the same search cursor after cooperative yield',()=>{
   const history=createSessionHistory({capacity:20});for(let i=1;i<=12;i++)history.append({eventId:'e'+i,sequence:i,observedAt:1000,moduleId:'main',outcome:'success'});
-  const job=history.createSearch({to:1000,limit:20});let n=0;expect(job.step(12,()=>++n>3)).toBe(false);while(!job.step(4)){}
+  const job=history.createSearch({to:1000,limit:20});let n=0;expect(job.step(12,()=>++n>3)).toBe(false);while(!job.step(4)){/* resume search cursor */}
   expect(job.result().rows).toHaveLength(12);expect(new Set(job.result().rows.map(r=>r.segment.id)).size).toBe(12);
  });
  it('late starts cannot reopen completed or cancelled spans after urgent reordering',()=>{

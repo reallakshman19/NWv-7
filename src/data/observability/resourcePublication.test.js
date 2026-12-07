@@ -1,4 +1,4 @@
-import {describe,it,expect,vi} from 'vitest';
+import {describe,it,expect} from 'vitest';
 import {createPublicationCustody} from './publicationCustody.js';
 import {createSessionHistory} from './sessionHistory.js';
 import {createGitHubHistory} from './githubHistory.js';
@@ -24,7 +24,7 @@ describe('resource-aware publication and configurable worker',()=>{
   const h=createSessionHistory({capacity:100}),events=Array.from({length:100},(_,i)=>event(i+1,{observedAt:now+i*60000,moduleId:i%2?'weather':'main',durationMs:i,outcome:i%3?'success':'failed'}));
   events.forEach(e=>h.append(e));const q={from:now+60000,to:now+90*60000,period:'hour',moduleId:'main'};
   const job=h.createAggregateJob(q);expect(job.step(5)).toBe(false);h.append(event(101));
-  while(!job.step(7)){}
+  while(!job.step(7)){/* drain the bounded aggregate cursor */}
   const expected=aggregateDelta(events.filter(e=>e.observedAt>=q.from&&e.observedAt<=q.to&&e.moduleId==='main')).filter(x=>x.period==='hour').sort((a,b)=>b.bucketAt-a.bucketAt);
   expect(job.result()).toMatchObject({rows:expected,truncated:false});expect(h.aggregates(q).truncated).toBe(true);
  });
