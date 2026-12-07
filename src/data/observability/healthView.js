@@ -28,7 +28,7 @@ export function observabilityHealth(status,projection){
  if(status?.failures>0)return {severity:'degraded',condition:'OBS-02'};
  if(status?.persistenceAvailable===false)return {severity:'degraded',condition:'OBS-03'};
  if(projection?.projectionOverflow>0)return {severity:'degraded',condition:'OBS-08'};
- if(status?.dropped>0||status?.totalDropped>0||status?.unpersisted>0||status?.liveDropped>0||status?.storage?.dropped>0)return {severity:'degraded',condition:'OBS-05'};
+ if(status?.dropped>0||status?.totalDropped>0||status?.unpersisted>0||status?.liveDropped>0||status?.storage?.dropped>0||status?.sessionLost>0||status?.priorSessionEvictions>0)return {severity:'degraded',condition:'OBS-05'};
  if(!status?.workerAvailable||!projection)return {severity:'unknown',condition:'FEED-14'};
  return {severity:'healthy',condition:'OBS-12'}; // worker health, not durable-storage success
 }

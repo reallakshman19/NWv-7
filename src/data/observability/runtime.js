@@ -17,6 +17,7 @@ function notify(listeners){for(const listener of listeners){try{listener();}catc
 function rememberFault(event){if(emergency.observe(event)&&!projection)notify(projectionListeners);}
 const moduleModes=new Map();
 const FULL_TRACE_MS=30*60000;
+let captureExpiryTimer=null;
 const activity=createActivityCoordinator({explicitStartup:true});
 let detachActivity=null,unsubscribeActivity=null,unsubscribeRoster=null,peerActivity=null;
 let localWorkload=null,peerWorkload={peerBusy:false,peerNetwork:false};
@@ -31,13 +32,19 @@ export function setCaptureMode(value,moduleId=null){
   if(moduleId)moduleModes.set(moduleId,{mode:next,expiresAt:next==='full'?Date.now()+FULL_TRACE_MS:null});else {mode=next;globalFullUntil=next==='full'?Date.now()+FULL_TRACE_MS:null;}
   // Capture controls durable history, not live operational observations.
   // Already accepted historical work remains eligible for idle publication.
-  notify(captureListeners);notify(projectionListeners);
+  scheduleCaptureExpiry();notify(captureListeners);notify(projectionListeners);
 }
 let globalFullUntil=null;
+function scheduleCaptureExpiry(){
+ if(captureExpiryTimer!==null)clearTimeout(captureExpiryTimer);captureExpiryTimer=null;
+ const deadlines=[globalFullUntil,...[...moduleModes.values()].map(x=>x.expiresAt)].filter(Number.isFinite);
+ if(!deadlines.length)return;
+ captureExpiryTimer=setTimeout(()=>{captureExpiryTimer=null;const now=Date.now();if(mode==='full'&&globalFullUntil<=now){mode='summary';globalFullUntil=null;}for(const [id,value] of moduleModes)if(value.expiresAt&&value.expiresAt<=now)moduleModes.delete(id);notify(captureListeners);notify(projectionListeners);scheduleCaptureExpiry();},Math.max(1,Math.min(...deadlines)-Date.now()));
+}
 // Explicit benchmark builds only; normal deployment always starts in summary.
 if(import.meta.env?.MODE==='observability-benchmark'){
  const configured=import.meta.env?.VITE_OBSERVABILITY_BENCH_CAPTURE;
- if(['off','summary','detailed','full'].includes(configured)){mode=configured;globalFullUntil=configured==='full'?Date.now()+FULL_TRACE_MS:null;}
+ if(['off','summary','detailed','full'].includes(configured)){mode=configured;globalFullUntil=configured==='full'?Date.now()+FULL_TRACE_MS:null;scheduleCaptureExpiry();}
 }
 export function captureMode(moduleId){
  if(mode==='off')return 'off';
@@ -107,7 +114,7 @@ export function subscribeCaptureMode(listener){captureListeners.add(listener);re
 export function subscribeHealthProjection(listener){projectionListeners.add(listener);return()=>projectionListeners.delete(listener);}
 export function refreshHealthProjection(){dispatch?.requestProjection();}
 
-export function closeObservability(){try{unsubscribeRoster?.();unsubscribeActivity?.();detachActivity?.();peerActivity?.close();dispatch?.close();}catch{/* advisory */}dispatch=null;peerActivity=null;localWorkload=null;peerWorkload={peerBusy:false,peerNetwork:false};unsubscribeRoster=null;unsubscribeActivity=null;detachActivity=null;projection=null;lastStatus=null;emergency.clear();notify(projectionListeners);notify(statusListeners);}
+export function closeObservability(){if(captureExpiryTimer!==null)clearTimeout(captureExpiryTimer);captureExpiryTimer=null;try{unsubscribeRoster?.();unsubscribeActivity?.();detachActivity?.();peerActivity?.close();dispatch?.close();}catch{/* advisory */}dispatch=null;peerActivity=null;localWorkload=null;peerWorkload={peerBusy:false,peerNetwork:false};unsubscribeRoster=null;unsubscribeActivity=null;detachActivity=null;projection=null;lastStatus=null;emergency.clear();notify(projectionListeners);notify(statusListeners);}
 
 // On-demand session, GitHub and read-only legacy inspection; available even when capture is off.
 export function requestDiagnosticHistory(action,args={},options={}){const d=getDispatch();return d?d.requestHistory(action,args,options):Promise.reject(Error('WORKER_UNAVAILABLE'));}

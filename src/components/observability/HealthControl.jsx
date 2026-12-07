@@ -22,7 +22,7 @@ function HealthControlInner(){
  const [severity,code,activity,count,workerWarning]=useSyncExternalStore(subscribeHealthIndicator,snapshot,snapshot).split('|');
  const [panel,setPanel]=useState(null),trigger=useRef(null),closeButton=useRef(null);
  const open=panel?.path===locationKey,full=open&&panel.full;
- const close=useCallback(()=>{setPanel(null);trigger.current?.focus();},[]);
+ const close=useCallback(()=>{setPanel(null);trigger.current?.focus();},[setPanel]);
  useEffect(()=>{if(!open)return;closeButton.current?.focus();const handler=e=>{if(e.key==='Escape'){e.preventDefault();close();}};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler);},[open,close]);
  const label='Developer health: current page '+severity+' — '+conditionLabel(code)+(Number(count)?' · '+count+' affected dependencies':'')+(workerWarning?' · Diagnostics warning: '+conditionLabel(workerWarning):'');
  return <>

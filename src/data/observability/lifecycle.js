@@ -48,7 +48,7 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   s.lastOutcome=receipt.outcome;s.reasonCodes=receipt.reasonCodes||[];
   s.traceId=receipt.traceId;s.runId=receipt.runId;
   if(receipt.marketClockPolicy){s.marketClockPolicy=receipt.marketClockPolicy;s.producerClockLabel=receipt.producerClockLabel;}
-  else {s.marketClockPolicy=null;s.producerClockLabel=null;}
+  else {s.marketClockPolicy=null;s.producerClockLabel=receipt.producerClockLabel??null;}
   const confirmedRetirement=s.reasonCodes.includes('FEED-05');
   if(confirmedRetirement)s.retired=true;
   // Terminal receipts describe the current result, not a blend of old facts.
@@ -94,7 +94,7 @@ export function projectLifecycle(state, moduleId, now, override={}, scheduleExpe
   const prolonged=s.firstFailureAt!==null&&s.consecutiveFailures>=p.failureThreshold&&now-s.firstFailureAt>=p.prolongedOutageAfterMs;
   const phase=s.retired?'retired':prolonged?'prolonged-outage':s.phase;
   const impact=p.importance;
-  const make=(severity,condition)=>({severity,condition,activity,phase,ageMs:age,overdue,incident:s.incident,consecutiveFailures:s.consecutiveFailures,lastSuccessAt:s.lastSuccessAt,lastAttemptAt:s.lastAttemptAt,lastResultAt:s.lastResultAt,usable:s.usable,delivery:s.delivery,traceId:s.traceId||null,runId:s.runId||null});
+  const make=(severity,condition)=>({severity,condition,activity,phase,ageMs:age,overdue,incident:s.incident,consecutiveFailures:s.consecutiveFailures,lastSuccessAt:s.lastSuccessAt,lastAttemptAt:s.lastAttemptAt,lastResultAt:s.lastResultAt,usable:s.usable,delivery:s.delivery,coverage:s.coverage,lastProducerAt:s.lastProducerAt,lastSourceObservedAt:s.lastSourceObservedAt,nextExpectedAt:s.nextExpectedAt,producerClockLabel:s.producerClockLabel??null,traceId:s.traceId||null,runId:s.runId||null});
   if(s.usable===false||expired) {
     const reason=s.reasonCodes[0];
     // Preserve failure domain; storage writes are not dead feeds. A failed

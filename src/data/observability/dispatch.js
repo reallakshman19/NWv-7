@@ -10,12 +10,12 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  let worker=null,inFlight=null,timer=null,timerAt=0,ackTimer=null,stopped=false,
  dropped=0,firstDropped=null,lastDropped=null,batchId=0,failures=0,nextRetryAt=0,
  unpersisted=0,totalDropped=0,liveDropped=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0,custodyTimer=null;
- const custody=new Map();let broker=null,storage=null,github=null;
+ const custody=new Map();let broker=null,storage=null,github=null,sessionLost=0,workerRestarts=0,priorSessionEvictions=0,priorPublished=0;
  const requests=new Map(),projectionResets=new Map();let requestSequence=0,roster=null;
  function rejectRequests(reason){for(const entry of requests.values()){cancel(entry.timer);entry.cleanup?.();entry.reject(Error(reason));}requests.clear();}
  const status=()=>({queued:queue.length,inFlight:inFlight?.sequences.length||0,dropped,
   workerAvailable:!!worker,failures,unpersisted,totalDropped,liveDropped,persistenceAvailable,workerPending,
-  unsettled:custody.size,workload:workload.mode,storage,github});
+  unsettled:custody.size,workload:workload.mode,storage,github,sessionLost,workerRestarts,priorSessionEvictions,priorPublished});
  const notify=()=>{try{onStatus(status());}catch{/* advisory */}};
  function drop(events){
    for(const event of events){
@@ -61,7 +61,9 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    inFlight=null;workerPending=0;
    broker?.close();broker=null;
    const old=worker;worker=null;try{old?.terminate();}catch{/* advisory */}
-   failures++;persistenceAvailable=null;storage=null;github=null;
+   failures++;workerRestarts++;persistenceAvailable=null;
+   // Last confirmed retained records cannot survive worker termination.
+   sessionLost+=storage?.retained||0;priorSessionEvictions+=storage?.dropped||0;priorPublished+=storage?.uploaded||0;storage=null;github=null;
    try{onProjection(null);}catch{/* stale projection must not stay green */}
    nextRetryAt=clock()+Math.min(60000,1000*2**Math.min(failures,6));notify();
    arm(Math.max(DELAY,nextRetryAt-clock()));
@@ -152,6 +154,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    broker?.update(workload);
    if(canRunDeferred(workload))watchCustody();else clearCustodyTimer();
    try{worker?.postMessage({type:'workload',workload});}catch{failure();}
+   notify();
    if(canRunDeferred(value))arm(0);else if(idleHost&&!queue.hasUrgent)clearTimer();
  }
  function resetProjection(reset){
@@ -163,7 +166,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    roster=value;
    try{worker?.postMessage({type:'scope-roster',roster});}catch{failure();}
  }
- function requestProjection(){try{worker?.postMessage({type:'projection'});}catch{/* advisory */}}
+ function requestProjection(){try{if(queue.length&&!inFlight)flush();worker?.postMessage({type:'projection'});}catch{/* advisory */}}
  function requestHistory(action,args={},options={}){
    const signal=options.signal;
    if(signal?.aborted)return Promise.reject(Error('HISTORY_CANCELLED'));

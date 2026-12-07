@@ -32,7 +32,7 @@ export function createSessionHistory({capacity=1500,maxEstimatedBytes=4*1024*102
  // results rather than sorting all retained observations in a single task.
  function createSearch(raw={}){
    const q=normalizeHistoryQuery(raw),source=[...entries.values()],matched=[];let cursor=0;
-   const incomplete=dropped>0;
+   const incomplete=dropped>0||uploaded>0;
    function step(max=64){
      const end=Math.min(source.length,cursor+max);
      for(;cursor<end;cursor++){
@@ -45,14 +45,14 @@ export function createSessionHistory({capacity=1500,maxEstimatedBytes=4*1024*102
    function result(){
      const rows=matched.slice(0,q.limit).map(({event:e,transition})=>({segment:{id:e.eventId,createdAt:e.observedAt,ordinal:e.sequence,events:[e]},matchingEventIds:[e.eventId],incidentTransitions:transition?[transition]:[]}));
      const last=rows.at(-1)?.segment;
-     return {rows,next:matched.length>q.limit?{createdAt:last.createdAt,id:last.id}:null,indexComplete:!incomplete,timeBasis:'observation',storage:'memory-only',incidentIndexCoverage:q.dimension==='incident'?'captured-live-transitions':null};
+     return {rows,next:matched.length>q.limit?{createdAt:last.createdAt,id:last.id}:null,indexComplete:!incomplete,coverage:{evicted:dropped,published:uploaded},timeBasis:'observation',storage:'memory-only',incidentIndexCoverage:q.dimension==='incident'?'captured-live-transitions':null};
    }
    return {step,result};
  }
  function search(raw){const job=createSearch(raw);while(!job.step()){/* synchronous test/utility cursor */}return job.result();}
  function aggregates({from=0,to=clock(),period='day',moduleId=null,limit=100}={}){
    const rows=aggregateDelta(snapshot().filter(e=>e.observedAt>=from&&e.observedAt<=to)).filter(e=>e.period===period&&(!moduleId||e.moduleId===moduleId)).sort((a,b)=>b.bucketAt-a.bucketAt);
-   const max=Math.max(1,Math.min(500,Number(limit)||100));return {rows:rows.slice(0,max),truncated:rows.length>max||dropped>0,coverage:'retained-session-observations-not-durable'};
+   const max=Math.max(1,Math.min(500,Number(limit)||100));return {rows:rows.slice(0,max),truncated:rows.length>max||dropped>0||uploaded>0,coverage:'retained-session-observations-not-durable'};
  }
  return {append,snapshot,transitions,status,acknowledge,createSearch,search,aggregates};
 }

@@ -1,7 +1,6 @@
 import {healthVisibility} from '../../data/observability/visibilityPreference.js';
 import {useContext,useEffect,useRef,useSyncExternalStore} from 'react';
 import {UNSAFE_LocationContext} from 'react-router-dom';
-import {captureMode,subscribeCaptureMode} from '../../data/observability/runtime.js';
 import {recordObservation} from '../../data/diagnosticsStore.js';
 import {newId} from '../../data/observability/contracts.js';
 import {routeHealthId} from '../../data/observability/healthView.js';
@@ -20,9 +19,8 @@ export function subscribePageActions(fn){listeners.add(fn);return()=>listeners.d
 export function getPageActions(){return snapshot;}
 export function useManagedHealth(){
  const location=useContext(UNSAFE_LocationContext);
- const mode=useSyncExternalStore(subscribeCaptureMode,()=>captureMode(),()=> 'off');
  const visible=useSyncExternalStore(healthVisibility.subscribe,healthVisibility.get,()=>true);
- return Boolean(location&&visible&&mode!=='off');
+ return Boolean(location&&visible);
 }
 export function usePageHealthAction(id,label,run,enabled=true){
  const location=useContext(UNSAFE_LocationContext);
