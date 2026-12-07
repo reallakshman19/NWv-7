@@ -23,3 +23,10 @@ test('snapshot evidence preserves zero and never exports content or error text',
  const row=summarizePublication('breaking',{fetchedAt:123456,breaking:[],scan:{attemptedAt:123456,status:'partial',successfulFeeds:0,expectedFeeds:8,errors:'private text'}});
  assert.equal(row.outputCount,0);assert.equal(row.successfulCount,0);assert.equal(row.status,'partial');assert.equal(row.errors,undefined);assert.equal(row.breaking,undefined);
 });
+
+test('publication metadata follows current Insight, Sections, Newspaper, Up Ahead and offers contracts',()=>{
+ const insight=summarizePublication('insight',{stories:[{title:'not exported'},{}],acquisitionSummary:{successfulSources:15,failedSources:1}});assert.equal(insight.outputCount,2);assert.equal(insight.successfulCount,15);assert.equal(insight.stories,undefined);
+ assert.equal(summarizePublication('sections',{sections:{world:[{},{}],india:[{}]}}).outputCount,3);
+ const newspaper=summarizePublication('newspaper',{lastUpdated:'2026-12-07T08:24:28Z',sourceStatus:{THE_HINDU:{currentCount:29,previewCount:24},DAILY_THANTHI:{currentCount:10,previewCount:10},OTHER:{currentCount:900}}});assert.equal(newspaper.outputCount,39);assert.equal(newspaper.publishers.length,2);
+ assert.equal(summarizePublication('upAhead',{items:[{}],acquisitionSummary:{successfulSources:37,attemptedSources:38}}).expectedCount,38);assert.equal(summarizePublication('offers',{items:[],successfulRetailers:['a']}).outputCount,0);
+});

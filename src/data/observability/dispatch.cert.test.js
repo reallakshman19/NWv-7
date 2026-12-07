@@ -93,3 +93,5 @@ it('defers ordinary startup transfers on browser hosts but never requires a gran
   d.close();
  }finally{vi.useRealTimers();}
 });
+
+it('accounts for confirmed volatile loss separately from unsettled transfer on worker restart',()=>{const w={postMessage:vi.fn(),terminate:vi.fn()};const d=createDispatch({createWorker:()=>w});d.submit({sequence:1});d.flush();w.onmessage({data:{type:'ack',batchId:1}});w.onmessage({data:{type:'live-result',sequences:[1],pending:0}});w.onmessage({data:{type:'storage-status',storage:{retained:12,dropped:3,uploaded:5},github:{connected:true}}});w.onerror();expect(d.status()).toMatchObject({sessionLost:12,workerRestarts:1,priorSessionEvictions:3,priorPublished:5,unsettled:0});d.close();});

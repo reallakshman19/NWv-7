@@ -12,3 +12,5 @@ it('keeps live health independent of recording mode',()=>{
  expect(selectHealthView(p,'main','off')).toEqual(selectHealthView(p,'main','summary'));
  expect(selectHealthView(null,'main','off').severity).toBe('unknown');
 });
+
+it('does not conceal volatile history lost in a worker restart',()=>{expect(observabilityHealth({workerAvailable:true,sessionLost:4},{operations:[]})).toEqual({severity:'degraded',condition:'OBS-05'});});

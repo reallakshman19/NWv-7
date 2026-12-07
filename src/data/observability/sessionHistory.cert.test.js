@@ -58,3 +58,5 @@ it('publishes a content-addressed private batch once, rechecks privacy, and read
  expect(gh.status()).not.toHaveProperty('token');privateRepo=false;await expect(gh.publish([event(2)])).rejects.toThrow('GITHUB_PRIVATE_REPOSITORY_REQUIRED');expect(files.size).toBe(1);
  gh.disconnect();expect(gh.status().connected).toBe(false);
 });
+
+it('distinguishes published history from a complete volatile query',()=>{const h=createSessionHistory();h.append(event(1));h.append(event(2));h.acknowledge(['event-1'],'batch');const result=h.search({to:now+2});expect(result.rows).toHaveLength(1);expect(result.indexComplete).toBe(false);expect(result.coverage).toEqual({evicted:0,published:1});});

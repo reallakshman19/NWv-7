@@ -8,7 +8,7 @@ export const PRODUCERS=Object.freeze({
  'weather_refresh.yml':'weather','insight_refresh.yml':'insight',
  'buzz_rolling_retention.yml':'buzz','upahead_refresh.yml':'upAhead',
  'retail_offers_refresh.yml':'offers','market_economy_news.yml':'market',
- 'travel-local-news.yml':'sections','sections_snapshot_recovery.yml':'sections'
+ 'travel-local-news.yml':'sections','sections_snapshot_recovery.yml':'sections','daily_brief.yml':'newspaper'
 });
 const DAY=86400000,CONCLUSIONS=new Set(['success','failure','cancelled','timed_out','action_required','neutral','skipped','stale','startup_failure']);
 const failures=new Set(['failure','timed_out','action_required','startup_failure']);
@@ -103,13 +103,16 @@ export function summarizePublication(kind,data){
  if(kind==='civic'){const h=data.runReceipt||{};return {moduleId:'civic',scope:typeof data.cityId==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(data.cityId)?data.cityId:null,publishedAt:stamp(data.fetchedAt),attemptedAt:stamp(h.observedAt),offline:h.offline===true,expectedCount:numeric(h.expectedCount),checkedCount:numeric(h.checkedCount),successfulCount:numeric(h.successfulCount),failedCount:numeric(h.failedCount),skippedCount:numeric(h.skippedCount),inputCount:numeric(h.inputCount),outputCount:numeric(h.outputCount),visibleCount:numeric(h.visibleCount),acquisitionMs:numeric(h.acquisitionMs),processingMs:numeric(h.processingMs)};}
  if(kind==='buzz')return {moduleId:'buzz',generatedAt:stamp(data.generatedAt),sourceObservedAt:stamp(data.source?.fetchedAt),status:status(data.status),retainedAcrossSourceGap:numeric(data.retainedAcrossSourceGap),sourceReverifiedRows:numeric(data.sourceReverifiedRows)};
  if(kind==='market')return {moduleId:'market',scope:'economy-news',publishedAt:stamp(data.checkedAt),outputCount:count(data.items)};
- if(kind==='insight')return {moduleId:'insight',publishedAt:stamp(data.fetchedAt),generatedAt:stamp(data.generatedAt),outputCount:count(data.items)??count(data.articles)};
- if(kind==='sections')return {moduleId:'sections',publishedAt:stamp(data.fetchedAt),generatedAt:stamp(data.generatedAt),outputCount:count(data.frontPage)};
+ if(kind==='insight')return {moduleId:'insight',publishedAt:stamp(data.fetchedAt),generatedAt:stamp(data.generatedAt),attemptedAt:stamp(data.acquisitionSummary?.checkedAt),successfulCount:numeric(data.acquisitionSummary?.successfulSources),failedCount:numeric(data.acquisitionSummary?.failedSources),outputCount:count(data.stories)??count(data.items)??count(data.articles)};
+ if(kind==='sections'){const rows=Object.values(data.sections||{}).filter(Array.isArray);return {moduleId:'sections',publishedAt:stamp(data.fetchedAt),generatedAt:stamp(data.generatedAt),outputCount:rows.length?rows.reduce((n,x)=>n+x.length,0):count(data.frontPage),countBasis:'section entries (not unique stories)'};}
+ if(kind==='upAhead')return {moduleId:'upAhead',publishedAt:stamp(data.fetchedAt),generatedAt:stamp(data.generatedAt),successfulCount:numeric(data.acquisitionSummary?.successfulSources),failedCount:numeric(data.acquisitionSummary?.failedSources),expectedCount:numeric(data.acquisitionSummary?.attemptedSources),outputCount:count(data.items)};
+ if(kind==='offers')return {moduleId:'offers',publishedAt:stamp(data.fetchedAt),successfulCount:count(data.successfulRetailers),outputCount:count(data.items)};
+ if(kind==='newspaper'){const sources=data.sourceStatus||{},values=['THE_HINDU','INDIAN_EXPRESS','DINAMANI','DAILY_THANTHI'].filter(x=>Object.hasOwn(sources,x)).map(x=>numeric(sources[x]?.currentCount));return {moduleId:'newspaper',publishedAt:stamp(data.lastUpdated),outputCount:values.length&&values.every(x=>x!==null)?values.reduce((a,b)=>a+b,0):null,publishers:['THE_HINDU','INDIAN_EXPRESS','DINAMANI','DAILY_THANTHI'].filter(x=>Object.hasOwn(sources,x)).map(scope=>({scope,currentCount:numeric(sources[scope]?.currentCount),previewCount:numeric(sources[scope]?.previewCount)}))};}
  return null;
 }
 export async function readPublishedEvidence(root=process.cwd()){
- const specs=[['breaking','public/newsdata/breaking_latest.json'],['weather','public/data/weather_snapshot.json'],['buzz','public/newsdata/buzz_retention_report.json'],['market','public/data/market_economy_news.json'],['insight','public/newsdata/insight_latest.json'],['sections','public/newsdata/sections_latest.json']];
- try{for(const file of (await readdir(join(root,'public/data/civic'))).filter(x=>/^[A-Za-z0-9_-]+\.json$/.test(x)).slice(0,32))specs.push(['civic','public/data/civic/'+file]);}catch{/* source may not exist */}
+ const specs=[['breaking','public/newsdata/breaking_latest.json'],['weather','public/data/weather_snapshot.json'],['buzz','public/newsdata/buzz_retention_report.json'],['market','public/data/market_economy_news.json'],['insight','public/newsdata/insight_latest.json'],['sections','public/newsdata/sections_latest.json'],['upAhead','public/data/up_ahead.json'],['offers','public/data/retail_offers.json'],['newspaper','public/data/epaper_data.json']];
+ try{for(const file of (await readdir(join(root,'public/data/civic'))).filter(x=>x!=='manifest.json'&&/^[A-Za-z0-9_-]+\.json$/.test(x)).slice(0,32))specs.push(['civic','public/data/civic/'+file]);}catch{/* source may not exist */}
  const result=[];
  for(const [kind,path] of specs){try{const name=join(root,path);if((await stat(name)).size>30*1024*1024)throw Error('size');const row=summarizePublication(kind,JSON.parse(await readFile(name,'utf8')));if(row&&(kind!=='civic'||row.scope))result.push({...row,evidence:'published-snapshot-metadata'});}catch{result.push({moduleId:kind,evidence:'unavailable'});}}
  return result;
