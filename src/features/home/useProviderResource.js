@@ -9,7 +9,8 @@ export function useProviderResource(cacheKey,mode,acquisitionKey){
   const acquisition=useMemo(()=>normalizeAcquisition(JSON.parse(acquisitionKey)),[acquisitionKey]);
   const [data,setData]=useState(()=>readHomeMemory(cacheKey)||emptyArticleState());
   const dataRef=useRef(data),request=useRef(null),busy=useRef(false),pending=useRef(null);
-  const [loading,setLoading]=useState(false),[now,setNow]=useState(Date.now),[warnings,setWarnings]=useState([]);
+  const [loading,setLoading]=useState(true),[now,setNow]=useState(Date.now),[warnings,setWarnings]=useState([]),[delivery,setDelivery]=useState(null);
+  const retryTimer=useRef(null),retryCount=useRef(0);
   const moduleId=mode==='home-timeline'?'homeTimeline':'homeNewspaper';
   const warn=useCallback(message=>setWarnings(old=>old.includes(message)?old:[...old,message]),[]);
   const persist=useCallback(()=>{
@@ -17,19 +18,21 @@ export function useProviderResource(cacheKey,mode,acquisitionKey){
     if(!state.at)return Promise.resolve('memory');
     return writeHomeState(cacheKey,state,{fallback:fallbackArticleState,merge:reconcileArticleStates});
   },[cacheKey]);
-  const refresh=useCallback(async(force=true)=>{
+  const refresh=useCallback(async function refresh(force=true){
     if(!force&&busy.current)return {ok:true,joined:true};
-    request.current?.abort();clearTimeout(pending.current);pending.current=null;busy.current=true;
+    request.current?.abort();clearTimeout(retryTimer.current);retryTimer.current=null;clearTimeout(pending.current);pending.current=null;busy.current=true;
     const controller=new AbortController();request.current=controller;
     const active=()=>request.current===controller&&!controller.signal.aborted;
     const finish=beginOperation({moduleId,scopeId:mode,operation:'home-acquisition',stage:'acquisition'});
-    let received=0,warned=false,usable=false;
+    let received=0,warned=false,usable=false,primaryReceived=false;
     setLoading(true);setWarnings([]);
     const onWarning=message=>{warned=true;if(active())warn(message);};
     try{
-      usable=await acquireProviderArticles({signal:controller.signal,force,preferences:acquisition,onWarning,onRows:rows=>{
+      usable=await acquireProviderArticles({signal:controller.signal,force,preferences:acquisition,hasRetained:visibleArticleState(dataRef.current,acquisition).length>0,onWarning,onRows:(rows,source)=>{
         if(!active())return;
         received+=rows.length;
+        if(source?.kind==='published'||source?.kind==='live')primaryReceived=true;
+        if(source?.kind!=='retained-publication'||!primaryReceived)setDelivery(source||null);
         const next=mergeArticleState(dataRef.current,rows);dataRef.current=next;setData(next);
         if(pending.current===null)pending.current=setTimeout(()=>{
           pending.current=null;
@@ -38,11 +41,16 @@ export function useProviderResource(cacheKey,mode,acquisitionKey){
       }});
     }catch{onWarning('Refresh failed; retained articles remain available.');}
     finally{
-      finish({outcome:!active()?'cancelled':received?(warned?'partial':'success'):warned?'failed':'empty',usable:received>0||dataRef.current.rows.length>0,delivery:received?'primary':'retained',metrics:{outputCount:received}});
+      finish({outcome:!active()?'cancelled':received?(warned?'partial':'success'):warned?'failed':'empty',usable:received>0||dataRef.current.rows.length>0,delivery:primaryReceived?'primary':'retained',metrics:{outputCount:received}});
       if(active()){
         clearTimeout(pending.current);pending.current=null;
         void persist().then(kind=>{if(kind==='memory'&&active()&&dataRef.current.at)warn('Device cache unavailable; session reading remains available.');});
         busy.current=false;setLoading(false);
+        if(primaryReceived)retryCount.current=0;
+        else if(acquisition.sections.length&&warned&&document.visibilityState==='visible'){
+          const delay=Math.min(120000,10000*2**Math.min(retryCount.current++,4));
+          retryTimer.current=setTimeout(()=>{retryTimer.current=null;if(document.visibilityState==='visible')void refresh(false);},delay);
+        }
       }
     }
     return {ok:usable||dataRef.current.rows.length>0};
@@ -53,6 +61,7 @@ export function useProviderResource(cacheKey,mode,acquisitionKey){
       if(!active||!saved)return;
       const next=reconcileArticleStates(normalizeArticleState(saved),dataRef.current);
       dataRef.current=next;setData(next);
+      if(next.rows.length)setDelivery(old=>old||{kind:'device-cache',fetchedAt:null});
     };
     void readHomeState(cacheKey).then(hydrate);
     const unsubscribe=subscribeHomeState(cacheKey,hydrate);
@@ -66,8 +75,8 @@ export function useProviderResource(cacheKey,mode,acquisitionKey){
     document.addEventListener('visibilitychange',resume);
     const timer=setInterval(()=>{if(document.visibilityState==='visible')refresh(false);},acquisition.refreshMinutes*60000);
     window.addEventListener('online',online);
-    return()=>{request.current?.abort();busy.current=false;if(pending.current!==null){clearTimeout(pending.current);pending.current=null;void persist();}clearInterval(timer);clearInterval(clock);document.removeEventListener('visibilitychange',resume);window.removeEventListener('online',online);};
+    return()=>{request.current?.abort();clearTimeout(retryTimer.current);retryTimer.current=null;busy.current=false;if(pending.current!==null){clearTimeout(pending.current);pending.current=null;void persist();}clearInterval(timer);clearInterval(clock);document.removeEventListener('visibilitychange',resume);window.removeEventListener('online',online);};
   },[refresh,persist,acquisition.refreshMinutes]);
   const rows=useMemo(()=>visibleArticleState(data,acquisition),[data,acquisition]);
-  return {...data,rows,now,loading,warnings,refresh};
+  return {...data,rows,now,loading,warnings,refresh,delivery};
 }

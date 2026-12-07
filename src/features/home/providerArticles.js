@@ -4,11 +4,12 @@ import { getPreferredFetchMode, FETCH_MODES } from '../../utils/fetchMode.js';
 import { getRuntimeCapabilities } from '../../runtime/runtimeCapabilities.js';
 import {getStorySourceFamily} from '../../services/topStories/topStoriesSourceIdentity.js';
 import {expandNewsEvidenceRows} from '../../services/newsClusterEvidence.js';
-import { normalizeAcquisition } from './homeSettings.js';
-import { newsIdentityKey, newsUrl } from '../../services/newsStoryIdentity.js';
+import {readBundledHomePublication} from './bundledPublication.js';
+import { HOME_SECTIONS, normalizeAcquisition } from './homeSettings.js';
+import { canonicalNewsUrl, newsIdentityKey, newsUrl } from '../../services/newsStoryIdentity.js';
 
 export function publicationTime(article) {
-  if (['missing','invalid','unknown','fetch_time_fallback'].includes(String(article?.publishedAtSource || article?.timestampSource || '').toLowerCase())) return null;
+  if (['missing','invalid','unknown','fetch_time_fallback','fetch_fallback','fetchedat','updated_parsed'].includes(String(article?.publishedAtSource || article?.timestampSource || '').trim().toLowerCase()) || ['low','unknown','fallback'].includes(String(article?.timestampConfidence||article?.publishedAtConfidence||'').trim().toLowerCase())) return null;
   const value = article?.publishedAt === null && article?.observedAt ? null : article?.publishedAt ?? article?.pubDate ?? article?.date;
   const numeric = typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value));
   let ms = numeric ? Number(value) : Date.parse(value);
@@ -21,10 +22,12 @@ export function normalizeProviderRows(rows, section) {
     if (!row || typeof row !== 'object') return [];
     const title = String(row.title || row.headline || '').trim();
     if (!title) return [];
-    const key = newsIdentityKey(row);
+    const link=newsUrl(row)||canonicalNewsUrl(row.guid||row.sourceUrl||row.sourceLink);
+    const key = link||newsIdentityKey(row);
     if (!key) return [];
     const {newsEvidenceRows:_newsEvidenceRows,topFeedEvidenceRows:_topFeedEvidenceRows,...report}=row;
-    return [{ ...report, title, key, link: newsUrl(row), section: row.section || section, publishedAt: publicationTime(row), observedAt: Number(row.observedAt)||Date.now() }];
+    const ownSection=homeSection(row.section);
+    return [{ ...report, title, key, link, section:HOME_SECTIONS.includes(ownSection)?ownSection:homeSection(section), imageUrl:row.imageUrl||row.image||null, summary:row.summary||row.description||'', publishedAt: publicationTime(row), observedAt: Number(row.observedAt)||Date.now() }];
   });
 }
 export function mergeProviderRows(previous, incoming) {
@@ -46,25 +49,55 @@ export function filterHomeSections(rows,sections,excludedPublishers=[]){
   const blocked=new Set(excludedPublishers);
   return rows.filter(row=>sections.includes(homeSection(row.section))&&!blocked.has(getStorySourceFamily(row)));
 }
-export async function acquireProviderArticles({ signal, force, onRows, onWarning, preferences }) {
+export function rowsFromHomeSnapshot(snapshot,preferences){
+  let rows=[];
+  const {sections,excludedPublishers}=normalizeAcquisition(preferences);
+  for(const [lane,items] of Object.entries(snapshot?.sections||{})){
+    if(!sections.includes(homeSection(lane))||!Array.isArray(items))continue;
+    const reports=expandNewsEvidenceRows(items).filter(row=>row&&typeof row==='object').map(row=>({...row,observedAt:Number(row.observedAt)||Number(snapshot.fetchedAt)||Date.now()}));
+    rows=mergeProviderRows(rows,filterHomeSections(normalizeProviderRows(reports,lane),sections,excludedPublishers));
+  }
+  return rows;
+}
+export async function acquireProviderArticles({ signal, force, onRows, onWarning, preferences, hasRetained=false }) {
   const {sections,providerMode,excludedPublishers}=normalizeAcquisition(preferences);
   if(!sections.length)return false;
   const runtime = getRuntimeCapabilities();
   const live = runtime.allowWideFeedFetch && (providerMode==='live'||(providerMode==='auto'&&getPreferredFetchMode() === FETCH_MODES.LIVE));
   if(providerMode==='live'&&!runtime.allowWideFeedFetch)onWarning('Live feeds unavailable on this host; using published providers.');
   const snapshot = async () => {
-    const result = await loadSectionsSnapshot({ force, hard:force });
-    if (signal.aborted) return false;
-    let count = 0;
-    for (const [section, rows] of Object.entries(result?.sections || {})) {
-      if (section === 'frontPage' || section.toLowerCase() === 'topstories') continue;
-      if(!sections.includes(homeSection(section)))continue;
-      const normalized = filterHomeSections(normalizeProviderRows(expandNewsEvidenceRows(Array.isArray(rows)?rows:[]), section),sections,excludedPublishers);
-      count += normalized.length;
-      if (normalized.length) onRows(normalized);
-    }
-    if (result?.runtimeDataSource?.fallback) onWarning('Alternate published provider in use.');
-    return count > 0;
+    let primaryDelivered=false,started=false,timer=null,resolveLocal;
+    const controller=new AbortController(),cancel=()=>controller.abort();
+    signal.addEventListener('abort',cancel,{once:true});
+    const local=new Promise(resolve=>{resolveLocal=resolve;});
+    const startLocal=()=>{
+      if(started)return;
+      started=true;
+      void readBundledHomePublication(controller.signal).then(value=>{
+        if(signal.aborted||controller.signal.aborted||primaryDelivered||!value){resolveLocal(false);return;}
+        const rows=rowsFromHomeSnapshot(value,preferences);
+        if(rows.length)onRows(rows,{kind:'retained-publication',fetchedAt:Number(value.fetchedAt)});
+        resolveLocal(rows.length>0);
+      }).catch(()=>resolveLocal(false));
+    };
+    // Cold-start hedge: local publication need not wait through all retries.
+    if(!hasRetained)timer=setTimeout(startLocal,1000);
+    let primaryFailed=false;
+    try{
+      const result=await loadSectionsSnapshot({force:force||providerMode==='live'||(providerMode==='auto'&&getPreferredFetchMode()===FETCH_MODES.LIVE),hard:force});
+      if(signal.aborted)return {primary:false,retained:false};
+      const rows=rowsFromHomeSnapshot(result,preferences);
+      if(rows.length){
+        primaryDelivered=true;
+        onRows(rows,{kind:'published',fetchedAt:Number(result.fetchedAt)});
+        if(result.runtimeDataSource?.fallback)onWarning('Alternate published provider in use.');
+        return {primary:true,retained:false};
+      }
+    }catch{primaryFailed=true;}
+    finally{clearTimeout(timer);if(primaryDelivered||signal.aborted){cancel();resolveLocal(false);signal.removeEventListener('abort',cancel);}}
+    if(primaryFailed)onWarning('Published authority unavailable; checking the last available publication.');
+    try{startLocal();return {primary:false,retained:await local};}
+    finally{cancel();signal.removeEventListener('abort',cancel);}
   };
   const feeds = async () => {
     if (!runtime.allowWideFeedFetch || signal.aborted) return false;
@@ -76,24 +109,26 @@ export async function acquireProviderArticles({ signal, force, onRows, onWarning
         const { section, url } = tasks[cursor++];
         try {
           const rows = filterHomeSections(normalizeProviderRows(await fetchAndParseFeed(url, section, { signal }), section),sections,excludedPublishers);
-          if (!signal.aborted && rows.length) { delivered += rows.length; onRows(rows); }
+          if (!signal.aborted && rows.length) { delivered += rows.length; onRows(rows,{kind:'live',fetchedAt:Date.now()}); }
         } catch { if (!signal.aborted) failed++; }
       }
     }));
     if (failed) onWarning('Some live feeds did not respond.');
     return delivered > 0;
   };
-  let usable = false;
-  if (live) {
-    const results = await Promise.allSettled([snapshot(), feeds()]);
-    usable = results.some(result => result.status === 'fulfilled' && result.value);
-    if (results.some(result => result.status === 'rejected')) onWarning('One provider was unavailable.');
-  } else {
-    try { usable = await snapshot(); } catch { onWarning('Published provider unavailable.'); }
-    if (!usable && !signal.aborted) {
-      try { usable = await feeds(); } catch { onWarning('Live feeds unavailable.'); }
+  let usable=false;
+  if(live){
+    const results=await Promise.allSettled([snapshot(),feeds()]);
+    usable=results.some(result=>result.status==='fulfilled'&&(result.value===true||result.value?.primary||result.value?.retained));
+    if(results.some(result=>result.status==='rejected')&&!signal.aborted)onWarning('One provider was unavailable.');
+  }else{
+    let published={primary:false,retained:false};
+    try{published=await snapshot();}catch{if(!signal.aborted)onWarning('Published provider unavailable.');}
+    usable=published.primary||published.retained;
+    if(!published.primary&&!signal.aborted){
+      try{usable=(await feeds())||usable;}catch{onWarning('Live feeds unavailable.');}
     }
   }
-  if (!usable && !signal.aborted) onWarning('No matching articles received; retained articles remain available.');
+  if(!usable&&!signal.aborted)onWarning('No matching articles received; retained articles remain available.');
   return usable;
 }
