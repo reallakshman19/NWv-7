@@ -23,8 +23,8 @@ export function createIdleOpportunityBroker({send,clock=Date.now,win=globalThis.
      callback=ric?win.requestIdleCallback(confirm):win.setTimeout(()=>confirm(null),100);
    },delay);
  }
- function demand(value){if(closed||!Number.isSafeInteger(value?.id)||!Number.isSafeInteger(value?.generation))return;adaptive.feedback(value.feedback);clear();request=value;nextAt=Math.max(nextAt,clock()+(value.feedback?.lockMiss?adaptive.cooldown():0));arm();}
- function update(value){const was=eligible(),old=workload.opportunityGeneration,network=workload.networkAvailable,blocked=workload.blocked;workload=value;if((was&&!eligible())||(!blocked&&value.blocked))adaptive.pressure();if(was!==eligible()||old!==value.opportunityGeneration||network!==value.networkAvailable){clear();request=null;}arm();}
+ function demand(value){if(closed||!Number.isSafeInteger(value?.id)||!Number.isSafeInteger(value?.generation))return;const before=adaptive.cooldown();adaptive.feedback(value.feedback);clear();request=value;if(adaptive.cooldown()>before||value.feedback?.lockMiss)nextAt=Math.max(nextAt,clock()+adaptive.cooldown());arm();}
+ function update(value){const was=eligible(),old=workload.opportunityGeneration,network=workload.networkAvailable,blocked=workload.blocked;workload=value;if((was&&!eligible())||(!blocked&&value.blocked)){adaptive.pressure();nextAt=Math.max(nextAt,clock()+adaptive.cooldown());}if(was!==eligible()||old!==value.opportunityGeneration||network!==value.networkAvailable){clear();request=null;}arm();}
  function close(){closed=true;clear();request=null;}
  function withdraw(value){if(request?.id===value.id&&request?.generation===value.generation){clear();request=null;}}
  function setProfile(value){if(adaptive.setProfile(value)){nextAt=Math.max(nextAt,clock()+adaptive.cooldown());clear();arm();}}

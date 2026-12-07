@@ -8,9 +8,10 @@ const LIMIT=500,BATCH=100,DELAY=2000,ACK_TIMEOUT=15000,MAX_CUSTODY=702;
 export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTimeout,
  clock=Date.now,onStatus=()=>{},onProjection=()=>{},gapFactory=()=>null,idleHost=null}={}){
  let profile=idleHost?.profile||'balanced';const queue=createMemoryMailbox({capacity:LIMIT,isUrgent});
- let lastBusyTransfer=-Infinity;
+ let lastBusyTransfer=-Infinity,lastLossNotify=-Infinity,lossTimer=null;
  const protectedWork=()=>!!idleHost&&!canRunDeferred(workload);
- const policy=()=>resolveSmartPolicy({mobile:idleHost?.mobile,profile});
+ let effectivePolicy=resolveSmartPolicy({mobile:idleHost?.mobile,profile});
+ const policy=()=>effectivePolicy;
  let worker=null,inFlight=null,timer=null,timerAt=0,ackTimer=null,stopped=false,
  dropped=0,firstDropped=null,lastDropped=null,batchId=0,failures=0,nextRetryAt=0,
  unpersisted=0,totalDropped=0,liveDropped=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0,custodyTimer=null;
@@ -20,7 +21,13 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  const status=()=>({queued:queue.length,inFlight:inFlight?.sequences.length||0,dropped,
   workerAvailable:!!worker,failures,unpersisted,totalDropped,liveDropped,persistenceAvailable,workerPending,
   unsettled:custody.size,workload:workload.mode,storage,github,sessionLost,workerRestarts,priorSessionEvictions,priorPublished});
- const notify=()=>{try{onStatus(status());}catch{/* advisory */}};
+ const notify=()=>{if(lossTimer!==null){cancel(lossTimer);lossTimer=null;}lastLossNotify=clock();try{onStatus(status());}catch{/* advisory */}};
+ function notifyLoss(){
+   // Loss accounting is synchronous; React notifications are not proportional
+   // to every dropped receipt in a burst. First loss is immediately visible.
+   if(clock()-lastLossNotify>=250){notify();return;}
+   if(lossTimer===null)lossTimer=schedule(()=>{lossTimer=null;notify();},Math.max(1,250-(clock()-lastLossNotify)));
+ }
  function drop(events){
    for(const event of events){
      if(event?.liveOnly){liveDropped++;continue;}
@@ -122,13 +129,13 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  function flush(){
    clearTimer();
    if(stopped||inFlight||!queue.length)return;
+   const busy=protectedWork();
+   // Even repeated explicit flush calls cannot bypass the busy-period budget.
+   if(busy&&!queue.hasUrgent)return;
+   if(busy&&clock()<lastBusyTransfer+policy().busyIntervalMs){arm(0);return;}
    // Bound custody even if a worker is accepting but not settling messages.
    if(custody.size+BATCH+1>MAX_CUSTODY)return; // settlement/workload transition re-arms
    if(!connect()){arm(Math.max(DELAY,nextRetryAt-clock()));return;}
-   const busy=protectedWork();
-   // Explicit flush and urgent health transfer remain available, but protected
-   // periods never bulk-drain routine history. Preserve routine order for idle.
-   if(busy&&!queue.hasUrgent)return;
    const events=busy?queue.takeUrgent(policy().busyBatch):queue.take(BATCH);
    if(busy)lastBusyTransfer=clock();
    if(dropped&&!busy){
@@ -152,7 +159,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  function submit(event){
    if(stopped)return;
    const lost=queue.push(event);
-   if(lost){drop([lost]);notify();}
+   if(lost){const first=totalDropped===0&&liveDropped===0;drop([lost]);if(first)notify();else notifyLoss();}
    arm(queue.hasUrgent||queue.length>=BATCH?0:DELAY);
  }
  function setWorkload(value){
@@ -196,8 +203,8 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
      try{worker.postMessage({type:'history-request',requestId,action,args});}catch{abort('HISTORY_UNAVAILABLE');}
    });
  }
- function close(){stopped=true;broker?.close();broker=null;clearTimer();clearAck();clearCustodyTimer();rejectRequests('WORKER_CLOSED');try{worker?.terminate();}catch{/* advisory */}worker=null;queue.clear();inFlight=null;custody.clear();}
- function setWorkerProfile(value){if(!['conservative','balanced'].includes(value))return;profile=value;broker?.setProfile(value);}
+ function close(){stopped=true;if(lossTimer!==null){cancel(lossTimer);lossTimer=null;}broker?.close();broker=null;clearTimer();clearAck();clearCustodyTimer();rejectRequests('WORKER_CLOSED');try{worker?.terminate();}catch{/* advisory */}worker=null;queue.clear();inFlight=null;custody.clear();}
+ function setWorkerProfile(value){if(!['conservative','balanced'].includes(value))return;profile=value;effectivePolicy=resolveSmartPolicy({mobile:idleHost?.mobile,profile});broker?.setProfile(value);}
  function schedulingStatus(){return broker?.status()||{...policy(),pending:false,browserIdle:null,workerNotStarted:true};}
  return {submit,flush,close,status,setWorkerProfile,schedulingStatus,requestProjection,resetProjection,setWorkload,setRoster,requestHistory};
 }

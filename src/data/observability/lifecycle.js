@@ -4,7 +4,7 @@ import {evaluateMarketClock} from './marketClock.js';
 export const initialState = () => ({
   phase:'unknown', firstFailureAt:null, lastAttemptAt:null,lastSuccessAt:null,
   lastProducerAt:null,lastSequence:null,consecutiveFailures:0,consecutiveSuccesses:0,
-  usable:null,coverage:'unknown',delivery:'unknown',activeSpans:[],activeSpanStarts:{},incident:null,
+  usable:null,coverage:'unknown',delivery:'unknown',activeSpans:[],activeSpanStarts:{},recentCompletedSpans:[],incident:null,
   retired:false,lastResultAt:null,lastResultStartedAt:null,lastSourceObservedAt:null,nextExpectedAt:null,lastOutcome:'unknown',reasonCodes:[],
 });
 const terminal = new Set(['success','empty','partial','failed','unknown']);
@@ -27,7 +27,7 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   const span = receipt.spanId;
   if(receipt.outcome==='started') {
     // Priority transfer can deliver a terminal receipt before its queued start.
-    if(s.lastResultAt!==null&&t<=s.lastResultAt&&span===s.lastResultSpan)return s;
+    if((s.recentCompletedSpans||[]).some(row=>row.span===span&&row.session===receipt.sessionId&&row.at>=t)||s.lastResultAt!==null&&t<=s.lastResultAt-120000)return s;
     // Bounded active operations; the caller emits completion even on rejection.
     const previousStarts=s.activeSpanStarts||{};
     s.activeSpans=[...new Set([...s.activeSpans,span])].filter(id=>id===span||!previousStarts[id]||t-previousStarts[id]<120000).slice(-64);
@@ -37,6 +37,12 @@ export function reduceLifecycle(previous, receipt, policyOverride={}) {
   }
   s.activeSpans=s.activeSpans.filter(id=>id!==span);
   s.activeSpanStarts=Object.fromEntries(s.activeSpans.map(id=>[id,s.activeSpanStarts?.[id]??t]));
+  // Retain a small closure ledger even for a superseded/out-of-order result.
+  // An older queued start must not reopen a finished span after priority transfer.
+  if(span&&span!=='unknown'&&(terminal.has(receipt.outcome)||['cancelled','superseded','skipped'].includes(receipt.outcome))){
+    const closed=s.recentCompletedSpans||[],prior=closed.find(row=>row.span===span&&row.session===receipt.sessionId);
+    if(!prior||t>prior.at)s.recentCompletedSpans=[...closed.filter(row=>row!==prior),{span,session:receipt.sessionId,at:t}].slice(-64);
+  }
   if(!terminal.has(receipt.outcome)) return s;
   // An earlier completion is historical only; never replace a newer result.
   if(s.lastResultAt!==null && (t<s.lastResultAt || (t===s.lastResultAt&&receipt.sessionId===s.lastSessionId&&receipt.sequence!=null&&s.lastSequence!=null&&receipt.sequence<=s.lastSequence)))return s;
