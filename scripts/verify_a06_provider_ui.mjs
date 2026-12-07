@@ -119,7 +119,35 @@ async function check(browser, width, height, mode) {
   const health=page.getByTestId('unified-health-control');
   if(await health.count()!==1)throw Error('Expected exactly one shared health control');
   await health.click();
-  await page.getByRole('dialog',{name:'Developer health'}).waitFor({state:'visible'});
+  if(await page.getByRole('dialog',{name:'Developer health'}).count())throw Error('Full-page console must not duplicate itself');
+  await page.locator('#operations-console-page').waitFor({state:'visible'});
+  await page.goto(`${BASE}/#/up-ahead`, {waitUntil:'domcontentloaded'});
+  await assertText(page, mode==='fallback'?'Snapshot':'Worker API');
+  await health.click();
+  const healthDialog=page.getByRole('dialog',{name:'Developer health'});
+  await healthDialog.waitFor({state:'visible'});
+  if(await healthDialog.getAttribute('aria-modal')!=='false')throw Error('Health panel must not block production');
+  await healthDialog.getByRole('button',{name:'Operations console'}).waitFor({state:'visible'});
+  await page.screenshot({path:`artifacts/a06/operations-quick-${mode}-${width}.png`});
+  await healthDialog.getByRole('button',{name:'Operations console'}).click();
+  await healthDialog.getByRole('navigation',{name:'Operations console'}).waitFor({state:'visible'});
+  if(await page.getByRole('navigation',{name:'Operations console'}).count()!==1)throw Error('Duplicate console navigation');
+  const bounds=await healthDialog.boundingBox();if(!bounds||bounds.x<0||bounds.x+bounds.width>width+1)throw Error('Console exceeds viewport');
+  await healthDialog.getByRole('button',{name:'Refresh health'}).click();
+  await healthDialog.getByRole('button',{name:'Storage',exact:true}).click();
+  await healthDialog.getByRole('heading',{name:'Private GitHub history'}).waitFor({state:'visible'});
+  await page.screenshot({path: `artifacts/a06/operations-storage-${mode}-${width}.png`});
+  await healthDialog.getByRole('button',{name:'Overview',exact:true}).last().click();
+  await healthDialog.getByRole('navigation',{name:'Modules'}).waitFor({state:'visible'});
+  await page.screenshot({path: `artifacts/a06/operations-console-${mode}-${width}.png`});
+  if(width===390){
+    const operation=healthDialog.locator('button.obs-operation').first();
+    await operation.waitFor({state:'visible',timeout:25000});await operation.click();
+    await healthDialog.getByRole('button',{name:'Back to operations'}).waitFor({state:'visible'});
+    if(await healthDialog.locator('.obs-operation-list').isVisible())throw Error('Mobile operation detail must be a dedicated drilldown');
+    await page.screenshot({path:`artifacts/a06/operations-detail-${mode}-${width}.png`});
+    await healthDialog.getByRole('button',{name:'Back to operations'}).click();await operation.waitFor({state:'visible'});
+  }
   await page.getByRole('dialog',{name:'Developer health'}).getByRole('button',{name:'Close developer health'}).click();
   await page.getByRole('dialog',{name:'Developer health'}).waitFor({state:'hidden'});
   if (errors.length) throw new Error(`Browser errors (${mode}/${width}): ${errors.join('; ')}`);
@@ -142,6 +170,7 @@ try {
   const results = [];
   results.push(await check(browser, 1366, 900, 'success'));
   results.push(await check(browser, 820, 1180, 'success'));
+  results.push(await check(browser, 390, 844, 'success'));
   results.push(await check(browser, 1366, 900, 'fallback'));
   console.log(JSON.stringify({ suite: 'A06 Worker -> Up Ahead -> Data Health Chromium', results }, null, 2));
 } finally {

@@ -1,4 +1,4 @@
-import {recordOperation,beginOperation} from '../../data/diagnosticsStore.js';
+import {recordObservation,beginOperation} from '../../data/diagnosticsStore.js';
 import {safeId} from '../../data/observability/contracts.js';
 import {normalizeDetail,DETAIL_CHUNK} from '../../data/observability/detailContract.js';
 import {publishAuditRows,detailLimit} from '../../data/observability/rankingAudit.js';
@@ -57,17 +57,17 @@ export function publishCivicObservation(snapshot,now,retained=false){
   if(latest.size>=32&&!latest.has(key))return;
   latest.set(key,snapshot.fetchedAt);
   const aggregate=civicCoverageReceipt(snapshot,now,retained);
-  recordOperation(aggregate);
+  recordObservation(aggregate);
   for(const row of civicSourceReceipts(snapshot,now)){
    const sourceKey=key+'|'+row.providerId;
    if(latestSource.get(sourceKey)>=row.sourceObservedAt)continue;
    if(latestSource.size>=512&&!latestSource.has(sourceKey))continue;
-   latestSource.set(sourceKey,row.sourceObservedAt);recordOperation(row);
+   latestSource.set(sourceKey,row.sourceObservedAt);recordObservation(row);
   }
   const receipt=snapshot.runReceipt;
   if(receipt&&!receipt.offline){
    const metrics={};for(const k of receiptFields)if(k in receipt&&k!=='acquisitionMs'&&k!=='processingMs')metrics[k]=receipt[k];
-   recordOperation({moduleId:'civic',operation:'civic-producer-processing',stage:'normalization',scopeId:key,runId:receipt.runId,traceId:receipt.runId,spanId:receipt.runId+'-processing',sourceObservedAt:receipt.observedAt,durationMs:receipt.processingMs,outcome:'success',metrics,reasonCodes:[]});
+   recordObservation({moduleId:'civic',operation:'civic-producer-processing',stage:'normalization',scopeId:key,runId:receipt.runId,traceId:receipt.runId,spanId:receipt.runId+'-processing',sourceObservedAt:receipt.observedAt,durationMs:receipt.processingMs,outcome:'success',metrics,reasonCodes:[]});
    const audit=receipt.decisionAudit;
    if(audit&&detailLimit('civic')){
     // Stratified capture across phases; do not let join rows crowd out rejection/merge.

@@ -5,6 +5,7 @@ import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { registerSW } from './registerSW'
 import { publicReactErrorOptions, reportStartupFailure } from './runtime/publicRuntimeErrors.js';
+import { markProductionStartupSettled } from './data/observability/runtime.js';
 import { getRuntimeCapabilities } from './runtime/runtimeCapabilities.js';
 
 console.log('[Main] Application starting...');
@@ -41,6 +42,7 @@ try {
   );
 } catch (e) {
   reportStartupFailure(e, import.meta.env.PROD);
+  markProductionStartupSettled(); // terminal startup failure, not a success claim
   const root = document.getElementById('root');
   if (root) {
     const notice = document.createElement('p');

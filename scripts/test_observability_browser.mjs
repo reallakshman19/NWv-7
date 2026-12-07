@@ -26,21 +26,19 @@ try{
   await new Promise((resolve,reject)=>{const tx=old.transaction(['segments','heads','meta'],'readwrite');tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);tx.objectStore('segments').add(segment);tx.objectStore('heads').put({sessionId:segment.sessionId,ordinal:segment.ordinal,hash:segment.hash,lastSequence:1});tx.objectStore('meta').put({id:'size',bytes:segment.bytes});});old.close();
   const db=await J.openJournal();checks.push(check(db.version===3,'v2 to v3 migration'));
   await H.backfillHistoryIndex(db,20);const found=await H.searchJournal(db,{dimension:'trace',value:'legacy-trace'});checks.push(check(found.rows.length===1&&found.rows[0].segment.hash===segment.hash,'legacy segment indexed without modifying bytes'));db.close();
-  const R=await import('/src/data/observability/runtime.js');const request=R.requestDiagnosticHistory;
-  const policy=await request('retention-set',{days:14,targetMiB:15,hardMiB:30});checks.push(check(policy.policy.days===14&&policy.policy.targetMiB===15,'worker persists retention configuration'));
-  const manifest=await request('archive-manifest');const exported=await request('archive-page',{manifest});checks.push(check(exported.done&&exported.summary.verified===1,'worker verifies real retained journal'));
-  const before=await request('retention-get');const beforeOperations=JSON.stringify(R.getHealthProjection()?.operations||[]);await request('verify-start',{restore:true});const lines=[JSON.stringify(manifest),...exported.text.trimEnd().split('\n')];await request('verify-chunk',{lines});const restored=await request('verify-finish');checks.push(check(restored.complete&&restored.recovery.restored===1,'verified historical restore'));
-  const copy=await request('recovered-history',{dimension:'trace',value:'legacy-trace'});checks.push(check(copy.rows.length===1&&copy.rows[0].segment.hash===segment.hash,'restored segment original hash preserved'));
-  const after=await request('retention-get');checks.push(check(before.payloadBytes===after.payloadBytes&&JSON.stringify(R.getHealthProjection()?.operations||[])===beforeOperations,'restore leaves live payload and health untouched'));
-  await request('verify-start',{restore:true});await request('verify-chunk',{lines});await request('verify-cancel');const oldCopy=await request('recovered-history');checks.push(check(oldCopy.archive.archiveId===copy.archive.archiveId,'cancel preserves previous recovered copy'));
+  const R=await import('/src/data/observability/runtime.js');R.markProductionStartupSettled();const request=R.requestDiagnosticHistory;
+  const before=await request('retention-get');const manifest=await request('archive-manifest');const exported=await request('archive-page',{manifest});
+  checks.push(check(exported.done&&exported.summary.verified===1,'legacy journal exported through worker without write'));
+  await request('verify-start');const lines=[JSON.stringify(manifest),...exported.text.trimEnd().split('\n')];await request('verify-chunk',{lines});const verified=await request('verify-finish');checks.push(check(verified.complete,'legacy archive verified without restore'));
+  const after=await request('retention-get');checks.push(check(before.payloadBytes===after.payloadBytes,'legacy bytes unchanged'));
   R.submitReceipt(R.makeReceipt({moduleId:'sections',operation:'dataset-load',traceId:'fresh-trace',spanId:'fresh-span',outcome:'failed',usable:false,reasonCodes:['FEED-09']}));R.flushReceipts();
-  let persisted=false;for(let i=0;i<90;i++){await new Promise(resolve=>setTimeout(resolve,500));const data=await request('search',{dimension:'trace',value:'fresh-trace'});if(data.rows.length){persisted=true;break;}}
-  checks.push(check(persisted,'actual worker receipt persisted after restore'));
+  let captured=false;for(let i=0;i<30;i++){await new Promise(resolve=>setTimeout(resolve,250));const data=await request('search',{dimension:'trace',value:'fresh-trace'});if(data.rows.length){captured=true;break;}}
+  checks.push(check(captured,'actual worker retained observation in volatile history'));
   // Stress the actual worker in a controlled synthetic diagnostic workload.
   // The application remains nonblocking; no network or domain data mutations.
   const samples=[];
   const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-  async function drain(){for(let i=0;i<180;i++){const s=R.getDispatchStatus();if(!s.queued&&!s.inFlight&&!s.unsettled)return s;R.flushReceipts();await sleep(250);}throw Error('Worker did not settle bounded workload');}
+  async function drain(){for(let i=0;i<180;i++){const s=R.getDispatchStatus();if(!s.queued&&!s.inFlight&&!s.unsettled&&s.storage)return s;R.flushReceipts();await sleep(250);}throw Error('Worker did not settle bounded workload');}
   const initial=await drain();await request('metrics-start');
   for(let batch=0;batch<15;batch++){
    const t=performance.now();
@@ -49,7 +47,7 @@ try{
   }
   const settled=await drain();
   const timing=await request('metrics-stop');
-  checks.push(check(timing.receipts>=600&&timing.persisted===600&&timing.failed===0&&settled.totalDropped===initial.totalDropped,'600 sustained receipts settled without loss'));
+  checks.push(check(timing.receipts>=600&&timing.persisted===0&&timing.failed===0&&settled.totalDropped===initial.totalDropped&&settled.storage.retained>=600,'600 sustained receipts accepted in volatile history without durable writes'));
   const beforeBurst=R.getDispatchStatus();
   for(let i=0;i<800;i++)R.submitReceipt(R.makeReceipt({moduleId:'diagnostics',operation:'stress-overflow',scopeId:'synthetic',traceId:'overflow-trace',spanId:'overflow-'+i,outcome:'success',usable:true}));
   R.submitReceipt(R.makeReceipt({moduleId:'diagnostics',operation:'stress-critical',scopeId:'synthetic',traceId:'overflow-critical',spanId:'overflow-critical',outcome:'failed',usable:false,reasonCodes:['APP-02']}));
@@ -58,7 +56,7 @@ try{
   const critical=await request('search',{dimension:'trace',value:'overflow-critical'});
   checks.push(check(critical.rows.length>0,'critical receipt survives ordinary-event overflow'));
   const gap=await request('search',{dimension:'operation',value:'journal-delivery'});
-  checks.push(check(gap.rows.length>0,'explicit persisted loss declaration'));
+  checks.push(check(gap.rows.length>0,'explicit retained loss declaration'));
   const {scopeRoster}=await import('/src/data/observability/scopeRoster.js');
   const owner={},slot='custom-topic-browser-retirement';
   scopeRoster.update('following',[slot],owner);
@@ -76,25 +74,23 @@ try{
   R.submitReceipt(late);R.flushReceipts();await drain();
   const scopeHistory=await request('search',{dimension:'scope',value:'following|'+slot});
   const traces=scopeHistory.rows.flatMap(row=>row.segment.events.filter(e=>e.scopeId===slot).map(e=>e.traceId));
-  checks.push(check(traces.includes('retirement-before')&&traces.includes('retirement-late'),'Retired and delayed receipts remain searchable by exact scope'));
+  checks.push(check(traces.includes('retirement-before')&&traces.includes('retirement-late'),'Retired and delayed receipts remain searchable by exact scope in volatile history'));
   checks.push(check(!R.getHealthProjection()?.operations?.some(row=>row.scopeId===slot),'Delayed receipt does not recreate retired registry state'));
   scopeRoster.release('following',owner);
-  R.closeObservability();return {checks,restored:restored.recovery.restored,dbVersion:3,stress:{timing,samples,afterBurst}};
+  R.setCaptureMode('off');const liveOnly=R.makeReceipt({moduleId:'application',operation:'route-render',scopeId:'main',stage:'render',traceId:'off-live-only',spanId:'off-live-only',outcome:'failed',usable:false,reasonCodes:['APP-02']});R.submitReceipt(liveOnly);R.flushReceipts();await drain();
+  await waitProjection(p=>p?.operations?.some(row=>row.operation==='route-render'&&row.scopeId==='main'&&row.severity!=='healthy'),'Capture off hid live route failure');
+  const notRecorded=await request('search',{dimension:'trace',value:'off-live-only'});checks.push(check(notRecorded.rows.length===0,'capture off retains live health without persisting the observation'));
+  const legacyAfter=await request('retention-get');checks.push(check(legacyAfter.payloadBytes===before.payloadBytes,'new observations do not change legacy storage'));R.closeObservability();return {checks,dbVersion:3,stress:{timing,samples,afterBurst}};
  });
- assert.equal(report.checks.length,15);
- // Two real tabs, separate workers, one browser-origin IndexedDB. Foreign
- // persisted observations are searchable but cannot invent live tab health.
+ // A second tab has its own volatile receipts; old journal is still readable,
+ // but foreign browser observations do not become local or durable history.
  const second=await context.newPage();await second.goto(base+'/obs-browser-test');
  const crossTab=await second.evaluate(async()=>{
-  const R=await import('/src/data/observability/runtime.js');const request=R.requestDiagnosticHistory;
-  const found=await request('search',{dimension:'trace',value:'fresh-trace'});
-  if(!found.rows.length)throw Error('Other tab committed receipt missing');
-  if(R.getHealthProjection()?.operations?.some(x=>x.moduleId==='sections'))throw Error('Foreign committed data treated as live health');
-  R.submitReceipt(R.makeReceipt({moduleId:'sections',operation:'dataset-load',traceId:'cross-tab-recovery',spanId:'cross-tab-recovery',outcome:'success',usable:true,producerTimestamp:Date.now(),coverage:'full'}));R.flushReceipts();
-  for(let i=0;i<90;i++){await new Promise(r=>setTimeout(r,500));const data=await request('search',{dimension:'trace',value:'cross-tab-recovery'});if(data.rows.length){R.closeObservability();return {sharedRead:true,foreignLiveIsolation:true,secondWriter:true};}}
-  throw Error('Second tab receipt not persisted');
+  const R=await import('/src/data/observability/runtime.js');R.markProductionStartupSettled();const request=R.requestDiagnosticHistory;
+  const found=await request('search',{dimension:'trace',value:'fresh-trace'});if(found.rows.length)throw Error('Foreign volatile receipt leaked across tabs');
+  const manifest=await request('archive-manifest');if(!manifest.heads.some(x=>x.sessionId==='legacy-session'))throw Error('Legacy migration history unavailable');
+  R.closeObservability();return {foreignSessionIsolated:true,legacyReadOnly:true};
  });
- const checkpoint=await page.evaluate(async()=>{const J=await import('/src/data/observability/journal.js');const db=await J.openJournal();try{return (await J.readIncidentCheckpoint(db)).find(x=>x.moduleId==='sections'&&x.operation==='dataset-load')?.state?.incident?.state;}finally{db.close();}});
- assert.equal(checkpoint,'recovered','shared incident checkpoint reflects second writer');report.crossTab={...crossTab,checkpoint};report.checks.push('two real tab workers share persisted incident recovery without importing foreign live state');await second.close();
+ report.crossTab=crossTab;report.checks.push('cross-tab volatile isolation and read-only legacy access');await second.close();
  await mkdir('artifacts/observability',{recursive:true});await writeFile('artifacts/observability/browser-recovery.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));await context.close();
 }finally{await browser?.close();server.kill();}

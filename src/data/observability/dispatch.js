@@ -1,22 +1,25 @@
 // Bounded ingress; ACK means worker accepted receipt, NOT persisted.
 // Pending custody is tracked until journal result. No producer waits.
-import {isUrgent} from './workerScheduler.js';
+import {isUrgent,canRunDeferred} from './workerScheduler.js';
+import {createMemoryMailbox} from './memoryMailbox.js';
+import {createIdleOpportunityBroker} from './idleOpportunity.js';
 const LIMIT=500,BATCH=100,DELAY=2000,ACK_TIMEOUT=15000,MAX_CUSTODY=702;
 export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTimeout,
- clock=Date.now,onStatus=()=>{},onProjection=()=>{},gapFactory=()=>null}={}){
- let worker=null,queue=[],inFlight=null,timer=null,timerAt=0,ackTimer=null,stopped=false,
+ clock=Date.now,onStatus=()=>{},onProjection=()=>{},gapFactory=()=>null,idleHost=null}={}){
+ const queue=createMemoryMailbox({capacity:LIMIT,isUrgent});
+ let worker=null,inFlight=null,timer=null,timerAt=0,ackTimer=null,stopped=false,
  dropped=0,firstDropped=null,lastDropped=null,batchId=0,failures=0,nextRetryAt=0,
- unpersisted=0,totalDropped=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0,custodyTimer=null;
- const acceptedAt=new Map();
- const custody=new Map();
+ unpersisted=0,totalDropped=0,liveDropped=0,persistenceAvailable=null,workload={mode:'startup'},workerPending=0,custodyTimer=null;
+ const custody=new Map();let broker=null,storage=null,github=null,sessionLost=0,workerRestarts=0,priorSessionEvictions=0,priorPublished=0;
  const requests=new Map(),projectionResets=new Map();let requestSequence=0,roster=null;
- function rejectRequests(reason){for(const entry of requests.values()){cancel(entry.timer);entry.reject(Error(reason));}requests.clear();}
- const status=()=>({queued:queue.length,inFlight:inFlight?.events.length||0,dropped,
-  workerAvailable:!!worker,failures,unpersisted,totalDropped,persistenceAvailable,workerPending,
-  unsettled:custody.size,workload:workload.mode});
+ function rejectRequests(reason){for(const entry of requests.values()){cancel(entry.timer);entry.cleanup?.();entry.reject(Error(reason));}requests.clear();}
+ const status=()=>({queued:queue.length,inFlight:inFlight?.sequences.length||0,dropped,
+  workerAvailable:!!worker,failures,unpersisted,totalDropped,liveDropped,persistenceAvailable,workerPending,
+  unsettled:custody.size,workload:workload.mode,storage,github,sessionLost,workerRestarts,priorSessionEvictions,priorPublished});
  const notify=()=>{try{onStatus(status());}catch{/* advisory */}};
  function drop(events){
    for(const event of events){
+     if(event?.liveOnly){liveDropped++;continue;}
      if(event?.operation==='journal-delivery'){
        // If a gap declaration itself is lost, carry its reported count forward.
        dropped+=event.metrics?.droppedCount||0;
@@ -36,24 +39,31 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  function clearAck(){if(ackTimer!==null){cancel(ackTimer);ackTimer=null;}}
  function clearCustodyTimer(){if(custodyTimer!==null){cancel(custodyTimer);custodyTimer=null;}}
  function watchCustody(){
-   if(!custody.size){clearCustodyTimer();return;}
+   // ACK timeout still detects a failed worker; accepted receipts are allowed
+   // to remain pending indefinitely while production owns the resources.
+   if(!custody.size||!canRunDeferred(workload)){clearCustodyTimer();return;}
    if(custodyTimer!==null)return;
-   const oldest=Math.min(...acceptedAt.values());
-   custodyTimer=schedule(()=>{custodyTimer=null;if(custody.size)failure();},Math.max(1,90000-(clock()-oldest)));
+   custodyTimer=schedule(()=>{custodyTimer=null;if(custody.size&&canRunDeferred(workload))failure();},90000);
  }
  function arm(delay=DELAY){
    if(stopped||inFlight||!queue.length)return;
+   // Production host never starts ordinary worker transfers during protected
+   // startup/CPU work. Critical health and explicit flush remain available.
+   if(idleHost&&!queue.hasUrgent&&!canRunDeferred(workload))return;
    const at=clock()+delay;
    if(timer!==null&&timerAt<=at)return;
-   clearTimer();timerAt=at;timer=schedule(()=>{timer=null;timerAt=0;flush();},delay);
+   clearTimer();timerAt=at;timer=schedule(()=>{timer=null;timerAt=0;if(!idleHost||queue.hasUrgent||canRunDeferred(workload))flush();},delay);
  }
  function failure(){
    clearAck();clearCustodyTimer();rejectRequests('WORKER_UNAVAILABLE');
    // Unacknowledged and accepted-but-unsettled delivery is uncertain.
-   drop([...custody.values()]);custody.clear();acceptedAt.clear();
+   drop([...custody.values()]);custody.clear();
    inFlight=null;workerPending=0;
+   broker?.close();broker=null;
    const old=worker;worker=null;try{old?.terminate();}catch{/* advisory */}
-   failures++;persistenceAvailable=null;
+   failures++;workerRestarts++;persistenceAvailable=null;
+   // Last confirmed retained records cannot survive worker termination.
+   sessionLost+=storage?.retained||0;priorSessionEvictions+=storage?.dropped||0;priorPublished+=storage?.uploaded||0;storage=null;github=null;
    try{onProjection(null);}catch{/* stale projection must not stay green */}
    nextRetryAt=clock()+Math.min(60000,1000*2**Math.min(failures,6));notify();
    arm(Math.max(DELAY,nextRetryAt-clock()));
@@ -62,14 +72,14 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    const missing=[];
    for(const seq of data.sequences||[]){
      const e=custody.get(seq);if(!e)continue;
-     custody.delete(seq);acceptedAt.delete(seq);
+     custody.delete(seq);
      if(data.persisted===false)missing.push(e);
    }
    if(missing.length){unpersisted+=missing.length;drop(missing);}
    if(typeof data.persisted==='boolean')persistenceAvailable=data.persisted;
    if(Number.isFinite(data.pending))workerPending=data.pending;
    clearCustodyTimer();watchCustody();
-   notify();arm(queue.some(isUrgent)||queue.length>=BATCH?0:DELAY);
+   notify();arm(queue.hasUrgent||queue.length>=BATCH?0:DELAY);
  }
  function connect(){
    if(worker)return true;if(clock()<nextRetryAt)return false;
@@ -77,20 +87,22 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
      const instance=createWorker();worker=instance;
      instance.onmessage=({data})=>{
        if(worker!==instance)return;
+       if(data?.type==='idle-demand'){broker?.demand(data);return;}
+       if(data?.type==='storage-status'){storage=data.storage;github=data.github;notify();return;}
        if(data?.projection){try{onProjection(data.projection);}catch{/* advisory */}}
        if(data?.type==='history-response'){
          const entry=requests.get(data.requestId);if(!entry)return;
-         requests.delete(data.requestId);cancel(entry.timer);
+         requests.delete(data.requestId);cancel(entry.timer);entry.cleanup?.();
          if(data.ok)entry.resolve(data.value);else entry.reject(Error(data.reason||'HISTORY_UNAVAILABLE'));return;
        }
        if(data?.type==='ack'&&data.batchId===inFlight?.id){
          clearAck();
          // Compatibility with prior combined acknowledgement protocol.
-         if(typeof data.persisted==='boolean')settle({...data,sequences:inFlight.events.map(e=>e.sequence)});
+         if(typeof data.persisted==='boolean')settle({...data,sequences:inFlight.sequences});
          if(Number.isFinite(data.pending))workerPending=data.pending;
          inFlight=null;failures=0;nextRetryAt=0;notify();
-         arm(queue.some(isUrgent)||queue.length>=BATCH?0:DELAY);
-       }else if(data?.type==='persist-result')settle(data);
+         arm(queue.hasUrgent||queue.length>=BATCH?0:DELAY);
+       }else if(data?.type==='persist-result'||data?.type==='live-result')settle(data);
        else if(data?.type==='nack'&&data.batchId===inFlight?.id)failure();
        else if(data?.type==='worker-status'){workerPending=data.pending??workerPending;notify();}
      };
@@ -98,6 +110,7 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
      instance.onmessageerror=()=>{if(worker===instance)failure();};
      for(const reset of [...projectionResets.values()].sort((a,b)=>a.revision-b.revision))instance.postMessage({type:'capture-reset',reset});
      if(roster)instance.postMessage({type:'scope-roster',roster});
+     if(idleHost){broker=createIdleOpportunityBroker({...idleHost,clock,send:message=>{if(worker===instance)try{instance.postMessage(message);}catch{failure();}}});broker.update(workload);instance.postMessage({type:'workload',workload});}
      return true;
    }catch{failure();return false;}
  }
@@ -105,18 +118,21 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    clearTimer();
    if(stopped||inFlight||!queue.length)return;
    // Bound custody even if a worker is accepting but not settling messages.
-   if(custody.size+BATCH+1>MAX_CUSTODY){arm(1000);return;}
+   if(custody.size+BATCH+1>MAX_CUSTODY)return; // settlement/workload transition re-arms
    if(!connect()){arm(Math.max(DELAY,nextRetryAt-clock()));return;}
-   const events=queue.splice(0,BATCH);
+   const events=queue.take(BATCH);
    if(dropped){
      const gap=gapFactory({count:dropped,firstSequence:firstDropped,lastSequence:lastDropped});
      if(gap)events.push(gap);
      dropped=0;firstDropped=null;lastDropped=null;
    }
    if(!events.length)return;
-   inFlight={id:++batchId,events};
-   const sentAt=clock();
-   for(const e of events){custody.set(e.sequence,e);acceptedAt.set(e.sequence,sentAt);}
+   inFlight={id:++batchId,sequences:events.map(e=>e.sequence)};
+   // Keep only the information necessary to account for loss after transfer.
+   // No duplicate detailed receipt payload is held in main-thread custody.
+   for(const e of events)custody.set(e.sequence,e.operation==='journal-delivery'
+     ?{sequence:e.sequence,operation:e.operation,metrics:e.metrics}
+     :{sequence:e.sequence,liveOnly:e.liveOnly===true});
    watchCustody();
    try{
      worker.postMessage({type:'append',batchId:inFlight.id,events,workload});
@@ -125,21 +141,21 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
  }
  function submit(event){
    if(stopped)return;
-   if(queue.length>=LIMIT){
-     const i=queue.findIndex(e=>!isUrgent(e));
-     if(i===-1&&!isUrgent(event)){drop([event]);return;}
-     drop(queue.splice(i===-1?0:i,1));
-   }
-   queue.push(event);arm(isUrgent(event)||queue.length>=BATCH?0:DELAY);
+   const lost=queue.push(event);
+   if(lost)drop([lost]);
+   arm(queue.hasUrgent||queue.length>=BATCH?0:DELAY);
  }
  function setWorkload(value){
    if(!value)return;
    // The worker scheduler consumes mode/visibility, not lease counts.
-   const schedulingChanged=value.mode!==workload.mode||!!value.hidden!==!!workload.hidden;
+   const schedulingChanged=value.mode!==workload.mode||!!value.hidden!==!!workload.hidden||value.cpuAvailable!==workload.cpuAvailable||value.networkAvailable!==workload.networkAvailable||value.opportunityGeneration!==workload.opportunityGeneration;
    workload=value;
    if(!schedulingChanged)return;
+   broker?.update(workload);
+   if(canRunDeferred(workload))watchCustody();else clearCustodyTimer();
    try{worker?.postMessage({type:'workload',workload});}catch{failure();}
-   if(value.mode==='idle'&&!value.hidden)arm(0);
+   notify();
+   if(canRunDeferred(value))arm(0);else if(idleHost&&!queue.hasUrgent)clearTimer();
  }
  function resetProjection(reset){
    if(!reset.moduleId)projectionResets.clear();
@@ -150,16 +166,26 @@ export function createDispatch({createWorker,schedule=setTimeout,cancel=clearTim
    roster=value;
    try{worker?.postMessage({type:'scope-roster',roster});}catch{failure();}
  }
- function requestProjection(){try{worker?.postMessage({type:'projection'});}catch{/* advisory */}}
- function requestHistory(action,args={}){
+ function requestProjection(){try{if(queue.length&&!inFlight)flush();worker?.postMessage({type:'projection'});}catch{/* advisory */}}
+ function requestHistory(action,args={},options={}){
+   const signal=options.signal;
+   if(signal?.aborted)return Promise.reject(Error('HISTORY_CANCELLED'));
    if(stopped||requests.size||!connect())return Promise.reject(Error(requests.size?'HISTORY_BUSY':'WORKER_UNAVAILABLE'));
    return new Promise((resolve,reject)=>{
      const requestId='history-'+(++requestSequence);
-     const timer=schedule(()=>{requests.delete(requestId);reject(Error('HISTORY_TIMEOUT'));},60000);
-     requests.set(requestId,{resolve,reject,timer});
-     try{worker.postMessage({type:'history-request',requestId,action,args});}catch{cancel(timer);requests.delete(requestId);reject(Error('HISTORY_UNAVAILABLE'));}
+     function abort(reason){
+       const entry=requests.get(requestId);if(!entry)return;
+       requests.delete(requestId);cancel(entry.timer);entry.cleanup?.();
+       try{worker?.postMessage({type:'history-cancel',requestId});}catch{/* advisory */}
+       reject(Error(reason));
+     }
+     const listener=()=>abort('HISTORY_CANCELLED');
+     const timer=schedule(()=>abort('HISTORY_TIMEOUT'),120000);
+     requests.set(requestId,{resolve,reject,timer,cleanup:()=>signal?.removeEventListener('abort',listener)});
+     signal?.addEventListener('abort',listener,{once:true});
+     try{worker.postMessage({type:'history-request',requestId,action,args});}catch{abort('HISTORY_UNAVAILABLE');}
    });
  }
- function close(){stopped=true;clearTimer();clearAck();clearCustodyTimer();rejectRequests('WORKER_CLOSED');try{worker?.terminate();}catch{/* advisory */}worker=null;queue=[];inFlight=null;custody.clear();acceptedAt.clear();}
+ function close(){stopped=true;broker?.close();broker=null;clearTimer();clearAck();clearCustodyTimer();rejectRequests('WORKER_CLOSED');try{worker?.terminate();}catch{/* advisory */}worker=null;queue.clear();inFlight=null;custody.clear();}
  return {submit,flush,close,status,requestProjection,resetProjection,setWorkload,setRoster,requestHistory};
 }

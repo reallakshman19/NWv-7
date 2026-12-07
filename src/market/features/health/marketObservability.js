@@ -1,4 +1,4 @@
-import {recordOperation} from '../../../data/diagnosticsStore.js';
+import {recordObservation} from '../../../data/diagnosticsStore.js';
 import {safeId,newId} from '../../../data/observability/contracts.js';
 import {httpReceipt} from '../../../data/observability/providerReceipt.js';
 import {getMarketSource} from '../../registry/sourceRegistry.js';
@@ -19,8 +19,8 @@ export function marketReceiptObservation(r){
   reasonCodes:reasons,metrics:{httpStatus:http},marketState:r.state};
 }
 export function publishMarketReceipt(r){
- try{const receipt=marketReceiptObservation(r);if(receipt){const spanId=newId('market');recordOperation({...receipt,spanId,traceId:spanId,runId:spanId});}}catch{/* non-blocking */}
+ try{const receipt=marketReceiptObservation(r);if(receipt){const spanId=newId('market');recordObservation({...receipt,spanId,traceId:spanId,runId:spanId});}}catch{/* non-blocking */}
 }
 
-export function publishMarketReceiptStorage(ok){try{const spanId=newId('market-storage');recordOperation({moduleId:'market',operation:'market-receipt-storage',stage:'storage',spanId,traceId:spanId,runId:spanId,outcome:ok?'success':'failed',usable:ok,reasonCodes:ok?[]:['STORE-04']});}catch{/* advisory */}}
-export function publishRejectedMarketReceipt(record){try{const id=safeId(record?.sourceId,null);if(!id||!getMarketSource(id))return;const spanId=newId('market-rejected');recordOperation({moduleId:'market',operation:'market-source-receipt',stage:'acquisition',providerId:id,spanId,traceId:spanId,runId:spanId,outcome:'unknown',reasonCodes:['DATA-03']});}catch{/* advisory */}}
+export function publishMarketReceiptStorage(ok){try{const spanId=newId('market-storage');recordObservation({moduleId:'market',operation:'market-receipt-storage',stage:'storage',spanId,traceId:spanId,runId:spanId,outcome:ok?'success':'failed',usable:ok,reasonCodes:ok?[]:['STORE-04']});}catch{/* advisory */}}
+export function publishRejectedMarketReceipt(record){try{const id=safeId(record?.sourceId,null);if(!id||!getMarketSource(id))return;const spanId=newId('market-rejected');recordObservation({moduleId:'market',operation:'market-source-receipt',stage:'acquisition',providerId:id,spanId,traceId:spanId,runId:spanId,outcome:'unknown',reasonCodes:['DATA-03']});}catch{/* advisory */}}
