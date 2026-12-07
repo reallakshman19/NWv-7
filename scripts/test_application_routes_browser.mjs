@@ -67,6 +67,9 @@ try{
     await page.locator(mode==='newspaper'?'.mode-newspaper-home':'.mode-'+mode).first().waitFor({state:'visible',timeout:90000});
     assert.equal(await page.locator('.error-boundary').count(),0);
     assert.equal(await page.locator('.mode-classic,.mode-timeline,.mode-newspaper-home').count(),1);
+    if(mode==='newspaper'){await page.locator('.home-newspaper .newspaper-masthead').waitFor({state:'visible'});await page.locator('[data-home-editorial-edition]').waitFor({state:'attached'});}
+    if(mode==='timeline'){await page.getByRole('combobox',{name:'Timeline category'}).waitFor({state:'visible'});await page.getByRole('button',{name:'Images',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Images',exact:true}).getAttribute('aria-pressed'),'false');await page.getByRole('button',{name:'Images',exact:true}).click();}
+    await mkdir('artifacts/home-layouts',{recursive:true});await page.screenshot({path:'artifacts/home-layouts/'+mode+'-'+width+'.png',fullPage:false});
     await checkInspector(page);
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator(mode==='newspaper'?'.mode-newspaper-home':'.mode-'+mode).first().waitFor({state:'visible',timeout:90000});

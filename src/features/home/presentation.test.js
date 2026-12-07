@@ -1,0 +1,24 @@
+import {expect,it} from 'vitest';
+import {presentArticle} from './articlePresentation.js';
+import {timelineCategories,filterTimelineBuckets} from './timeline/timelinePresentation.js';
+import {saveEdition,readEditions,persistEditions} from './newspaper/editionArchive.js';
+const now=1700000000000;
+const a={key:'a',title:'<b>Chennai updates</b>',summary:'<p>Reported developments</p>',link:'https://example.com/a',imageUrl:'https://example.com/image.jpg',section:'chennai',publishedAt:now};
+it('keeps text and publication metadata when images are disabled',()=>{
+ const item=presentArticle(a,false);expect(item.title).toBe('Chennai updates');expect(item.summary).toContain('Reported developments');expect(item.imageUrl).toBe('');expect(item.link).toBe(a.link);
+ expect(presentArticle({...a,link:'javascript:alert(1)',imageUrl:'javascript:alert(1)'}).link).toBe('');
+ expect(presentArticle({...a,publishedAt:null}).time).toBe('Publication time unknown');
+});
+it('filters timeline by any event member category without reordering events',()=>{
+ const event={key:'a',newest:a,allReports:[a,{...a,key:'b',section:'world'}]},other={key:'c',newest:{...a,section:'business'},allReports:[{...a,section:'business'}]};
+ const buckets=[{key:'today',events:[event,other]}];
+ expect(timelineCategories(buckets)).toEqual([['business',1],['chennai',1],['world',1]]);
+ expect(filterTimelineBuckets(buckets,'world')[0].events).toEqual([event]);
+ expect(filterTimelineBuckets(buckets,'all')).toBe(buckets);
+});
+it('preserves editorial summary and image in a saved edition',()=>{
+ let value;const storage={getItem:()=>value,setItem:(_,v)=>{value=v;}};
+ const edition={headlines:[a],leads:[],briefs:[],enableImages:true};
+ expect(persistEditions(storage,saveEdition([],edition,7,now))).toBe(true);
+ const restored=readEditions(storage,7,now)[0].edition.headlines[0];expect(restored.summary).toBe(a.summary);expect(restored.imageUrl).toBe(a.imageUrl);
+});

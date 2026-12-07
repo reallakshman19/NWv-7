@@ -1,16 +1,25 @@
-.home-timeline { display:grid; gap:1rem; }
-.home-timeline-list { list-style:none; padding:0 0 0 1rem; margin:0; border-inline-start:2px solid var(--border-default, currentColor); }
-.home-timeline-list li { position:relative; padding:.65rem 0 .8rem .5rem; }
-.home-timeline-list li::before { content:""; position:absolute; inset-inline-start:-1.35rem; top:1rem; width:.55rem; height:.55rem; border-radius:50%; background:var(--accent-primary,#0891b2); }
-.home-timeline-list h2 { font-size:1rem; margin:.25rem 0; overflow-wrap:anywhere; }
-.home-timeline-list small { color:var(--text-muted); }
-
-.home-timeline-day { font-size:1rem; margin:.5rem 0; }
-.home-timeline-list > li > h3 { font-size:1rem; margin:.25rem 0; overflow-wrap:anywhere; }
-.home-event-reports { margin:.4rem 0; font-size:.85rem; }
-.home-event-reports summary { cursor:pointer; color:var(--text-muted); }
-.home-event-reports ol { padding-inline-start:1.5rem; }
-.home-timeline-list .home-event-reports li::before { display:none; }
-.home-event-reports li small { display:block; }
-
-.home-timeline {min-width:0;} .home-timeline-list > li {overflow-wrap:anywhere;} .home-event-reports ol li {padding:.35rem 0;}
+.home-timeline{width:100%;max-width:1360px;margin-inline:auto;min-width:0}
+.home-timeline-day{font-size:1rem;margin:1rem 0 .65rem;color:var(--text-secondary);font-weight:700}
+.home-timeline-list{list-style:none;margin:0;padding:0}
+.home-timeline-event{position:relative;display:grid;grid-template-columns:85px minmax(0,1fr);gap:.7rem;padding:0 0 .8rem;align-items:start}
+.home-timeline-event::before{content:"";position:absolute;inset-inline-start:78px;top:1rem;bottom:-1rem;width:1px;background:var(--border-default)}
+.home-timeline-event:last-child::before{bottom:1rem}
+.home-event-clock{font-size:.72rem;color:var(--text-muted);padding-top:.95rem;padding-inline-end:16px;position:relative;text-align:end;font-variant-numeric:tabular-nums}
+.home-event-clock::after{content:"";position:absolute;inset-inline-end:2px;top:1.05rem;width:9px;height:9px;border-radius:50%;background:var(--accent-primary);border:2px solid var(--bg-primary);box-sizing:content-box}
+.home-event-card{min-width:0;background:var(--bg-card);border:1px solid var(--border-default);border-radius:var(--radius-md,8px);padding:.8rem}
+.home-event-card-body{display:flex;align-items:flex-start;gap:.75rem;min-width:0}
+.home-event-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+.home-event-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .6rem;font-size:.72rem;color:var(--text-muted)}
+.home-event-category{color:var(--accent-primary);font-weight:650}
+.home-event-breaking{color:var(--accent-primary);font-weight:700}
+.home-event-copy h3{font-size:1.05rem;line-height:1.35;margin:.35rem 0;font-weight:650}
+.home-event-copy h3 a{color:var(--text-primary)}
+.home-event-summary{font-size:.85rem;color:var(--text-secondary);line-height:1.5;margin:.35rem 0 0}
+.home-event-image{width:110px;aspect-ratio:4/3;object-fit:cover;border-radius:var(--radius-sm,5px);flex:0 0 auto}
+.home-event-reports{font-size:.8rem;border-top:1px solid var(--border-default);margin-top:.65rem;padding-top:.55rem;color:var(--text-secondary)}
+.home-event-reports summary{cursor:pointer;font-weight:600}
+.home-event-reports ol{padding-inline-start:1.3rem;margin:.5rem 0}
+.home-event-reports li{padding:.35rem 0;overflow-wrap:anywhere}
+.home-event-reports li small{display:block;color:var(--text-muted)}
+.home-event-reports button{background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--border-default);border-radius:5px;padding:.35rem .6rem}
+@media(max-width:640px){.home-timeline-event{grid-template-columns:minmax(0,1fr);padding-inline-start:16px;gap:.35rem}.home-timeline-event::before{inset-inline-start:4px;top:.5rem}.home-event-clock{text-align:start;padding:0;font-size:.72rem}.home-event-clock::after{inset-inline-start:-16px;inset-inline-end:auto;top:.2rem;width:6px;height:6px}.home-event-card{padding:.65rem}.home-event-image{width:76px}.home-event-copy h3{font-size:.98rem}.home-event-summary{font-size:.8rem}.home-event-meta{font-size:.68rem}}

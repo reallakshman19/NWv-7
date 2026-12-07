@@ -1,0 +1,19 @@
+/* Scope the visual changes to the alternate home views. */
+.mode-timeline .home-reading-grid,.mode-newspaper-home .home-reading-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:start;min-width:0}
+.home-reading-primary,.home-utility-rail{min-width:0}
+.home-utility-rail{display:grid;gap:.65rem;scroll-margin-top:5rem}
+.home-utility-panel{background:var(--bg-card);border:1px solid var(--border-default);border-radius:var(--radius-md,8px);padding:.65rem;min-width:0}
+.home-utility-panel>summary{font-weight:600;font-size:.86rem;cursor:pointer;color:var(--text-secondary);padding:.2rem 0}
+.home-utility-panel[open]>summary{margin-bottom:.5rem}
+.home-reading-toolbar{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;font-size:.8rem;color:var(--text-muted);margin:.5rem 0}
+.home-reading-toolbar button,.home-reading-toolbar select,.home-reading-toolbar .home-utility-jump{font:inherit;color:var(--text-primary);background:var(--bg-secondary);border:1px solid var(--border-default);padding:.4rem .65rem;border-radius:var(--radius-sm,6px);min-height:34px}
+.home-reading-toolbar label{display:inline-flex;align-items:center;gap:.35rem}
+.home-reading-toolbar button[aria-pressed=true]{border-color:var(--accent-primary);color:var(--accent-primary)}
+.home-reading-toolbar button:focus-visible,.home-reading-toolbar select:focus-visible,.home-utility-panel summary:focus-visible{outline:2px solid var(--accent-primary);outline-offset:2px}
+.home-reading-status{font-size:.76rem;color:var(--text-muted);margin:.35rem 0}
+.home-reading-status p{margin:.3rem 0}
+.home-reading-status details>summary{cursor:pointer}
+.home-reading-grid .home-utility-jump{margin-inline-start:auto}
+@media(min-width:1100px){.mode-timeline .home-reading-grid,.mode-newspaper-home .home-reading-grid{grid-template-columns:minmax(0,1fr) minmax(240px,300px)}}
+@media(max-width:1099px){.home-utility-rail{grid-row:1}.home-utility-panel{padding:.45rem .65rem}.home-reading-grid{gap:.65rem!important}}
+@media(prefers-reduced-motion:reduce){.home-reading-grid *{scroll-behavior:auto!important}}
