@@ -48,6 +48,8 @@ describe('useInsightTabViewModel static checks', () => {
   it('waits for dataset loading before local pipeline fallback', () => {
     expect(src).toContain('bootstrapStartedRef');
     expect(src).toContain('if (datasetLoading)');
+    expect(src.indexOf('const cached=readInsightCache()')).toBeLessThan(src.indexOf('if (datasetLoading)'));
+    expect(src).toContain('writeInsightCache(renderableDatasetResult)');
   });
 
   it('guards browser and mounted state', () => {

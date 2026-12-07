@@ -425,6 +425,7 @@ export function useInsightTabViewModel() {
   const fetcherRef = useRef(null);
   const hiddenAtRef = useRef(null);
   const bootstrapStartedRef = useRef(false);
+  const cacheReadRef=useRef(false);
   const pendingPipelineRef=useRef(null);
 
   const [result, setResult] = useState(null);
@@ -543,6 +544,11 @@ export function useInsightTabViewModel() {
     }));
 
     const nextDatasetResult = extractInsightResultFromEnvelope(datasetRefresh);
+    if(nextDatasetResult&&!hasRenderableInsightResult(nextDatasetResult)&&!forcePipeline){
+      if(!hasRenderableInsightResult(resultToRender)){setResult(nextDatasetResult);setSource(datasetRefresh?.data?.source||datasetRefresh?.source||'unknown');}
+      setLoading(false);
+      return {ok:false,source:'dataset',envelope:datasetRefresh,error:'No renderable Insight clusters in current publication'};
+    }
 
     if (hasRenderableInsightResult(nextDatasetResult) && !forcePipeline) {
       return {
@@ -552,13 +558,23 @@ export function useInsightTabViewModel() {
       };
     }
 
+    fetcherRef.current=null;
     const pipelineRefresh = await runPipeline(background);
 
     return getRefreshOutcome([
       { status: 'fulfilled', value: datasetRefresh },
       { status: 'fulfilled', value: pipelineRefresh },
     ]);
-  }, [reloadDataset, runPipeline]);
+  }, [reloadDataset, runPipeline,resultToRender]);
+
+  // The saved usable result is independent of the current network/pipeline job.
+  // Restore immediately, while the dataset refresh continues in the background.
+  useEffect(()=>{
+    if(cacheReadRef.current)return;
+    cacheReadRef.current=true;
+    const cached=readInsightCache();
+    if(cached?.data){setResult(cached.data);setSource('cached');setLoading(false);}
+  },[]);
 
   useEffect(() => {
     if (bootstrapStartedRef.current) return;
@@ -569,18 +585,15 @@ export function useInsightTabViewModel() {
 
     bootstrapStartedRef.current = true;
 
-    const cached = readInsightCache();
-
     if (renderableDatasetResult) {
       setLoading(false);
       return;
     }
 
-    if (cached?.data && hasCacheAcceptableInsightResult(cached.data)) {
-      setResult(cached.data);
-      setSource('cached');
+    if (hasCacheAcceptableInsightResult(result)) {
+      // A completed dataset request is already the current refresh. Do not
+      // automatically launch the same pipeline again merely to refresh cache.
       setLoading(false);
-      refresh(true, { forcePipeline: false });
       return;
     }
 
@@ -594,12 +607,13 @@ export function useInsightTabViewModel() {
       return;
     }
     runPipeline(false);
-  }, [datasetLoading, datasetResult, datasetEnvelope?.data?.source, datasetEnvelope?.source, renderableDatasetResult, refresh, runPipeline]);
+  }, [datasetLoading, datasetResult, datasetEnvelope?.data?.source, datasetEnvelope?.source, renderableDatasetResult, result, runPipeline]);
 
   useEffect(() => {
     if (!renderableDatasetResult) return;
 
     setResult(renderableDatasetResult);
+    if(hasCacheAcceptableInsightResult(renderableDatasetResult))writeInsightCache(renderableDatasetResult);
     setSource(datasetEnvelope?.data?.source || datasetEnvelope?.source || 'unknown');
     setLoading(false);
   }, [datasetEnvelope?.source, datasetEnvelope?.data?.source, renderableDatasetResult]);

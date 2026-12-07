@@ -119,7 +119,11 @@ try{
              content=await page.evaluate(route=>{const root=document.querySelector(route==='/insight'?'.modern-container':'.mode-newspaper');return {cards:root?.querySelectorAll('.icard').length||0,links:root?.querySelectorAll('a[href]').length||0,empty:!!root?.querySelector('.empty-state'),unavailable:!!root?.querySelector('.data-retry-section')};},route);
              readiness=content.unavailable?'terminal-unavailable':content.empty?'terminal-empty':'terminal-content';
              if(readiness==='terminal-content')readyMs=terminalMs;
-           }catch{readiness='not-ready-in-window';}
+           }catch{
+             readiness='not-ready-in-window';
+             content=await page.evaluate(()=>({body:document.querySelector('.modern-container')?.innerText?.slice(0,800),workers:(window.__obsBenchWorkers||[]).map(row=>({sent:row.sent,received:row.received})),recentLongTasks:(window.__obsBenchLong||[]).slice(-10)})).catch(()=>null);
+             await page.screenshot({path:'artifacts/observability/readiness-'+spec.mode+'-'+viewport.width+'-'+rep+'-'+route.replaceAll('/','_')+'.png'}).catch(()=>{});
+           }
          }
        }
        const routeEnd=await page.evaluate(()=>performance.now()).catch(()=>null);
