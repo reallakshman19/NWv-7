@@ -1,8 +1,14 @@
 const KEY = /^\d{4}-\d{2}-\d{2}$/;
 export function isCalendarDateKey(value) {
-  if(typeof value!=='string'||!KEY.test(value)||value.startsWith('0000'))return false;
-  const date=new Date(`${value}T00:00:00Z`);
-  return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value;
+  // Exact proleptic Gregorian validation of YYYY-MM-DD without creating a
+  // Date object. Calendar keys are timezone-independent; parsing instants
+  // and venue-local midnight calculations still use the existing functions.
+  if(typeof value!=='string'||value.length!==10||!KEY.test(value))return false;
+  const y=Number(value.slice(0,4)),m=Number(value.slice(5,7)),d=Number(value.slice(8,10));
+  if(y===0||m<1||m>12||d<1)return false;
+  const leap=y%4===0&&(y%100!==0||y%400===0);
+  const days=m===2?(leap?29:28):[4,6,9,11].includes(m)?30:31;
+  return d<=days;
 }
 export function localDateFromKey(value){
   if(!isCalendarDateKey(value))return null;
