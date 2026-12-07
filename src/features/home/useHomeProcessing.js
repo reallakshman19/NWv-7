@@ -8,8 +8,11 @@ import {beginOperation} from '../../data/diagnosticsStore.js';
 export function useHomeProcessing({mode,rows,preferences,now,makeWorker,steps,initial,reconcile,foreground=true,executionPolicy='on-demand'}){
   const [state,setState]=useState(()=>({value:initial,processing:false,warning:null,committed:null,settled:null}));
   const serial=useRef(0),session=useRef(null);
-  const priority=useRef({foreground,policy:executionPolicy});priority.current={foreground,policy:executionPolicy};
-  useEffect(()=>{homeScheduler.setPriority(mode,foreground,executionPolicy);},[mode,foreground,executionPolicy]);
+  const priority=useRef({foreground,policy:executionPolicy});
+  useEffect(()=>{
+    priority.current={foreground,policy:executionPolicy};
+    homeScheduler.setPriority(mode,foreground,executionPolicy);
+  },[mode,foreground,executionPolicy]);
   useEffect(()=>{
     const owned=createProcessingSession(makeWorker,steps);session.current=owned;
     return()=>{owned.dispose();session.current=null;};
