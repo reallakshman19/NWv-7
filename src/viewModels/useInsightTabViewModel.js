@@ -253,6 +253,16 @@ function makeInsightBoundaryEnvelope({ envelope, result, source, emptyReason }) 
   const qualityAccepted = hasQualityAcceptedInsightResult(result);
   const degraded = renderable && !qualityAccepted;
 
+  if (source === 'cached' && renderable) {
+    return {
+      ok: qualityAccepted, datasetId:'insight', source:'cache', freshness:'stale', fallbackUsed:true,
+      data:{result,parents:result.parents,projectedHasRenderableInsight:true,projectedQualityAccepted:qualityAccepted},
+      error:envelope?.error||null,
+      validation:{passed:qualityAccepted,errors:[],warnings:['insight_cached_result']},
+      diagnostics:[...(envelope?.diagnostics||[]),{event:'insight.view_model.retained_cache',severity:'warn',message:'Previously accepted Insight cache retained; current acquisition is not asserted successful.'}],
+    };
+  }
+
   if (envelope) {
     const existingValidation = envelope.validation || {};
     const existingWarnings = Array.isArray(existingValidation.warnings)
@@ -425,6 +435,7 @@ export function useInsightTabViewModel() {
   const fetcherRef = useRef(null);
   const hiddenAtRef = useRef(null);
   const bootstrapStartedRef = useRef(false);
+  const bootstrapCacheRef = useRef({checked:false,value:null});
   const pendingPipelineRef=useRef(null);
 
   const [result, setResult] = useState(null);
@@ -563,26 +574,27 @@ export function useInsightTabViewModel() {
   useEffect(() => {
     if (bootstrapStartedRef.current) return;
 
-    if (datasetLoading) {
-      return;
-    }
-
-    bootstrapStartedRef.current = true;
-
-    const cached = readInsightCache();
-
+    // Do not make a previously accepted cache wait for network/pipeline work.
+    // The already-running dataset remains authoritative when it delivers content.
     if (renderableDatasetResult) {
+      bootstrapStartedRef.current = true;
       setLoading(false);
       return;
     }
-
-    if (cached?.data && hasCacheAcceptableInsightResult(cached.data)) {
-      setResult(cached.data);
-      setSource('cached');
-      setLoading(false);
-      refresh(true, { forcePipeline: false });
-      return;
+    if (!bootstrapCacheRef.current.checked) {
+      const cached = readInsightCache();
+      bootstrapCacheRef.current = {checked:true,value:cached};
+      if (cached?.data && hasCacheAcceptableInsightResult(cached.data)) {
+        setResult(cached.data);
+        setSource('cached');
+        setLoading(false);
+      }
     }
+    if (datasetLoading) return;
+    bootstrapStartedRef.current = true;
+    // One acquisition already ran. Retain usable cache instead of immediately
+    // starting a second forced acquisition; normal refresh/manual retry remain.
+    if (bootstrapCacheRef.current.value?.data) return;
 
     // The dataset loader already ran the same pipeline. Keep its raw evidence
     // and terminal empty/degraded outcome instead of automatically rerunning it.
@@ -664,6 +676,8 @@ export function useInsightTabViewModel() {
   return {
     envelope: boundaryEnvelope,
     datasetEnvelope,
+    datasetLoading,
+    pipelineLoading:loading,
     result: resultToRender,
     pendingResult,
     loading: combinedLoading,

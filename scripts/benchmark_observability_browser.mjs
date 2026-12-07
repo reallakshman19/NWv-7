@@ -117,7 +117,16 @@ try{
              },route,{timeout:30000});
              readyMs=performance.now()-t;readiness='terminal-content';
              content=await page.evaluate(route=>{const root=document.querySelector(route==='/insight'?'.modern-container':'.mode-newspaper');return {cards:root?.querySelectorAll('.icard').length||0,links:root?.querySelectorAll('a[href]').length||0,empty:!!root?.querySelector('.empty-state')};},route);
-           }catch{readiness='not-ready-in-window';}
+           }catch{
+             readiness='not-ready-in-window';
+             // Do not turn terminal error/empty diagnostics into usable-content success.
+             // Preserve the actual first divergence for both baseline and candidate.
+             content=await page.evaluate(route=>{
+               const root=document.querySelector(route==='/insight'?'.modern-container':'.mode-newspaper');
+               return {mounted:!!root,cards:root?.querySelectorAll('.icard').length||0,empty:!!root?.querySelector('.empty-state'),retry:!!root?.querySelector('.data-retry-section'),boundary:root?.querySelector('[data-state]')?.getAttribute('data-state')||null,dataset:root?.dataset.insightDataset||null,pipeline:root?.dataset.insightPipeline||null,view:root?.dataset.insightReadiness||null,source:root?.dataset.insightSource||null,loading:!!root?.textContent.includes('Running AI pipeline'),heading:root?.querySelector('h3')?.textContent?.slice(0,120)||null};
+             },route).catch(()=>null);
+             await page.screenshot({path:'artifacts/observability/readiness-'+spec.mode+'-'+viewport.width+'-'+rep+'-'+route.replaceAll('/','_')+'.png'}).catch(()=>{});
+           }
          }
        }
        const routeEnd=await page.evaluate(()=>performance.now()).catch(()=>null);

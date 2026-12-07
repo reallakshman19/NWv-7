@@ -1663,6 +1663,8 @@ export default function InsightPage() {
     envelope,
     result,
     pendingResult,
+    datasetLoading,
+    pipelineLoading,
     loading,
     source,
     staleLabel,
@@ -1701,7 +1703,7 @@ export default function InsightPage() {
           loadingPhase={1}
           shellRuntimeProps={shellRuntimeProps}
         />
-        <div className="modern-container">
+        <div className="modern-container" data-insight-dataset={datasetLoading?'loading':'settled'} data-insight-pipeline={pipelineLoading?'loading':'settled'} data-insight-readiness={loading?'loading':hasResult?'content':error?'unavailable':'empty'} data-insight-source={source}>
           <p style={{ textAlign: 'center', marginTop: '20px' }}>Running AI pipeline…</p>
         </div>
       </div>
@@ -1719,7 +1721,7 @@ export default function InsightPage() {
           shellRuntimeProps={shellRuntimeProps}
         />
 
-        <div className="modern-container">
+        <div className="modern-container" data-insight-dataset={datasetLoading?'loading':'settled'} data-insight-pipeline={pipelineLoading?'loading':'settled'} data-insight-readiness={loading?'loading':hasResult?'content':error?'unavailable':'empty'} data-insight-source={source}>
           <DataStateBoundary
             envelope={envelope}
             loading={loading}
@@ -1768,7 +1770,7 @@ export default function InsightPage() {
         <FreshBanner onAccept={acceptPending} onDismiss={dismissPending} />
       )}
 
-      <div className="modern-container">
+      <div className="modern-container" data-insight-dataset={datasetLoading?'loading':'settled'} data-insight-pipeline={pipelineLoading?'loading':'settled'} data-insight-readiness={loading?'loading':hasResult?'content':error?'unavailable':'empty'} data-insight-source={source}>
         <DataStateBoundary
           envelope={envelope}
           loading={loading}
