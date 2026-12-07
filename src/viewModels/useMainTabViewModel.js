@@ -380,7 +380,7 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
   const sections = useMemo(() => (
     rawSections || {}
   ), [rawSections]);
-  const uiMode = safeSettings.uiMode || DEFAULT_UI_MODE;
+  const uiMode = DEFAULT_UI_MODE; // Classic-only view model
 
   const [mainBreakingClock, setMainBreakingClock] = useState(Date.now);
   const displayClock = Math.max(mainBreakingClock, breakingObservedAt || 0);

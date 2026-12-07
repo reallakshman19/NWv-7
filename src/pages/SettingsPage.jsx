@@ -212,12 +212,20 @@ function SettingsPage() {
                         <SectionTitle icon="📱" title="Interface" />
                         <SettingCard>
                             <SettingItem label="Home Layout" subLabel="Timeline / Classic / Newspaper">
-                                <select value={settings.uiMode || 'timeline'} onChange={(e) => updateSettings({ ...settings, uiMode: e.target.value })} className="settings-select">
+                                <select value={settings.uiMode || 'classic'} onChange={(e) => updateSettings({ ...settings, uiMode: e.target.value })} className="settings-select">
                                     <option value="timeline">📱 Timeline</option>
                                     <option value="classic">📊 Classic</option>
                                     <option value="newspaper">📰 Newspaper</option>
                                 </select>
                             </SettingItem>
+                            {settings.uiMode === 'timeline' && <>
+                                <SettingItem label="Timeline hours"><input aria-label="Timeline hours" type="number" min="1" max="168" value={settings.timeline?.hours ?? 24} onChange={e => updateNested('timeline.hours', Number(e.target.value))} /></SettingItem>
+                                <SettingItem label="Timeline article limit"><input aria-label="Timeline article limit" type="number" min="1" max="500" value={settings.timeline?.limit ?? 100} onChange={e => updateNested('timeline.limit', Number(e.target.value))} /></SettingItem>
+                            </>}
+                            {settings.uiMode === 'newspaper' && <>
+                                <SettingItem label="Show newspaper images"><Toggle checked={settings.newspaper?.enableImages !== false} onChange={v => updateNested('newspaper.enableImages', v)} /></SettingItem>
+                                {[['headlinesCount', 'Headlines', 3], ['leadsCount', 'Supporting stories', 6], ['briefsCount', 'Briefs', 12]].map(([key, label, fallback]) => <SettingItem key={key} label={label}><input aria-label={label} type="number" min="1" max="100" value={settings.newspaper?.[key] ?? fallback} onChange={e => updateNested('newspaper.' + key, Number(e.target.value))} /></SettingItem>)}
+                            </>}
                             <SettingItem label="Font Size" subLabel={`${settings.fontSize || 26}px`}>
                                 <input type="range" min="14" max="34" step="1" value={settings.fontSize || 26} onChange={(e) => updateSettings({ ...settings, fontSize: parseInt(e.target.value) })} style={{ width: '100%' }} />
                             </SettingItem>

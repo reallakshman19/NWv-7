@@ -1,6 +1,7 @@
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities.js';
 import {observeLocalOperation} from '../data/observability/localOperations.js';
 import { hasLegacyNewsIdAmbiguity, newsUrl } from '../services/newsStoryIdentity.js';
+import { normalizeHomeMode, DEFAULT_TIMELINE_SETTINGS, normalizeTimelineSettings, normalizeNewspaperHomeSettings } from '../features/home/homeSettings.js';
 import { DEFAULT_NEWS_SETTINGS, DEFAULT_NEWSPAPER_SETTINGS, resolveNewsAgeLimit } from '../config/settings_news.js';
 import { DEFAULT_WEATHER_SETTINGS } from '../config/settings_weather.js';
 import { DEFAULT_MARKET_SETTINGS, normalizeMarketSettings } from '../config/settings_market.js';
@@ -145,6 +146,7 @@ export const DEFAULT_SETTINGS = {
     highImpactKeywords: ['Budget', 'Election', 'Summit', 'Treaty', 'War', 'Crash', 'Landfall', 'Verdict', 'Resigns', 'Assassination'],
     upAhead: DEFAULT_UPAHEAD_SETTINGS,
     sectionOverrides: {},
+    timeline: DEFAULT_TIMELINE_SETTINGS,
     newspaper: DEFAULT_NEWSPAPER_SETTINGS,
     enableNewScoring: DEFAULT_NEWS_SETTINGS.enableNewScoring,
     enableProximityScoring: DEFAULT_NEWS_SETTINGS.enableProximityScoring,
@@ -173,6 +175,9 @@ function normalizeSettings(stored) {
     if (!isSettingRecord(stored)) return defaults;
     const merged = deepMerge(defaults, migrateSettings(stored));
     merged.market = normalizeMarketSettings(merged.market);
+    merged.uiMode = normalizeHomeMode(merged.uiMode);
+    merged.timeline = normalizeTimelineSettings(merged.timeline);
+    merged.newspaper = { ...merged.newspaper, ...normalizeNewspaperHomeSettings(merged.newspaper) };
     merged.hideOlderThanHours = resolveNewsAgeLimit({ hideOlderThanHours: merged.hideOlderThanHours });
     return merged;
 }

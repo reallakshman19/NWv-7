@@ -1,0 +1,47 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { acquireProviderArticles, mergeProviderRows } from './providerArticles.js';
+
+// Each invocation owns independent state and cancellation; shared only as a transport lifecycle utility.
+function readCache(key) {
+  try { const saved = JSON.parse(localStorage.getItem(key)); return Array.isArray(saved?.rows) ? saved : { rows: [], at: 0 }; }
+  catch { return { rows: [], at: 0 }; }
+}
+export function useProviderResource(cacheKey) {
+  const [data, setData] = useState(() => readCache(cacheKey));
+  const dataRef = useRef(data);
+  const request = useRef(null);
+  const [loading, setLoading] = useState(false);
+  const [warnings, setWarnings] = useState([]);
+  const refresh = useCallback(async (force = true) => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    const active = () => request.current === controller && !controller.signal.aborted;
+    setLoading(true);
+    setWarnings([]);
+    const onWarning = message => { if (active()) setWarnings(old => old.includes(message) ? old : [...old, message]); };
+    try {
+      await acquireProviderArticles({ signal: controller.signal, force, onWarning, onRows: rows => {
+        if (!active()) return;
+        const next = { rows: mergeProviderRows(dataRef.current.rows, rows).filter(row => !row.publishedAt || Date.now() - row.publishedAt < 168 * 3600000).slice(-3000), at: Date.now() };
+        dataRef.current = next;
+        setData(next);
+      } });
+    } catch { onWarning('Refresh failed; retained articles remain available.'); }
+    finally {
+      if (active()) {
+        try { localStorage.setItem(cacheKey, JSON.stringify(dataRef.current)); }
+        catch { onWarning('Local cache unavailable; session reading remains available.'); }
+        setLoading(false);
+      }
+    }
+  }, [cacheKey]);
+  useEffect(() => {
+    refresh(false);
+    const online = () => refresh(false);
+    const timer = setInterval(() => { if (document.visibilityState === 'visible' && !request.current?.signal.aborted) refresh(false); }, 15 * 60000);
+    window.addEventListener('online', online);
+    return () => { request.current?.abort(); clearInterval(timer); window.removeEventListener('online', online); };
+  }, [refresh]);
+  return { ...data, loading, warnings, refresh };
+}

@@ -870,6 +870,10 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
 
 /* ---------- Core Logic ---------- */
 
+export function getSectionFeedUrls(section) {
+    return [...(SECTION_FEEDS[section] || [])];
+}
+
 export async function fetchAndParseFeed(feedUrl, section, options, parent) {
     const index=Object.hasOwn(SECTION_FEEDS,section)?SECTION_FEEDS[section].indexOf(feedUrl):-1;
     // Unknown/custom feeds may encode user queries. Do not persist their URLs or hashes.

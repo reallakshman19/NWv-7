@@ -53,6 +53,8 @@ const rules = [
   ['buzzRankingWeights.trending.threshold', between(5, 20, true)],
   ...group('topicSuggestions', Object.keys(DEFAULT_SETTINGS.topicSuggestions)),
   ...group('market', MARKET_VISIBILITY_CONTROLS.map(control => control.key)),
+  ['timeline.hours', between(1, 168)],
+  ['timeline.limit', between(1, 500)],
   ['newspaper.enableImages', bool],
   ...group('newspaper', ['headlinesCount', 'leadsCount', 'briefsCount'], between(1, 100)),
   ...group('upAhead.categories', Object.keys(DEFAULT_SETTINGS.upAhead.categories)),

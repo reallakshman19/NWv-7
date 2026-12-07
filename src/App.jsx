@@ -19,7 +19,7 @@ import './styles/desktopRevamp.css';
 import './styles/desktopPolish.css';
 import './styles/weatherProfessionalTheme.css';
 
-const MainPage = React.lazy(() => loadLazyRoute(() => import('./pages/MainPage')));
+const MainPage = React.lazy(() => loadLazyRoute(() => import('./features/home/HomePage.jsx')));
 const UpAheadPage = React.lazy(() => loadLazyRoute(() => import('./pages/UpAheadPage')));
 const MyPlannerPage = React.lazy(() => loadLazyRoute(() => import('./pages/MyPlannerPage')));
 const WeatherPage = React.lazy(() => loadLazyRoute(() => import('./pages/WeatherPage')));

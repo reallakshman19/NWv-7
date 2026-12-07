@@ -1,0 +1,6 @@
+.home-timeline { display:grid; gap:1rem; }
+.home-timeline-list { list-style:none; padding:0 0 0 1rem; margin:0; border-inline-start:2px solid var(--border-default, currentColor); }
+.home-timeline-list li { position:relative; padding:.65rem 0 .8rem .5rem; }
+.home-timeline-list li::before { content:""; position:absolute; inset-inline-start:-1.35rem; top:1rem; width:.55rem; height:.55rem; border-radius:50%; background:var(--accent-primary,#0891b2); }
+.home-timeline-list h2 { font-size:1rem; margin:.25rem 0; overflow-wrap:anywhere; }
+.home-timeline-list small { color:var(--text-muted); }
