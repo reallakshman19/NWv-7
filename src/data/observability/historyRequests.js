@@ -33,7 +33,7 @@ export function createHistoryRequests({database,runUnit=async fn=>fn(),yieldTask
      const {records:_ignored,...rest}=result;return {...rest,text};
     }
     case 'recovered-history':return await unit(async()=>recoveredHistory(await database(),args));
-    case 'verify-start':return await unit(async()=>{await cancel();verifier=createArchiveVerifier();return {started:true};});
+    case 'verify-start':return await unit(async()=>{if(args.restore)throw Error('LEGACY_READ_ONLY');await cancel();verifier=createArchiveVerifier();return {started:true};});
     case 'verify-chunk':{
      if(!verifier||!Array.isArray(args.lines)||args.lines.length>12)throw Error('INVALID_VERIFY_CHUNK');
      for(const line of args.lines){await unit(()=>verifier.push([line]));await yieldTask();}

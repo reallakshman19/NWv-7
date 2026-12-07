@@ -66,7 +66,7 @@ jobs:
             npm run build -- --mode observability-benchmark --base / --outDir "dist-obs-$mode"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-      - name: Real IndexedDB recovery and migration browser test
+      - name: Real volatile history and read-only legacy migration browser test
         if: matrix.viewport == 1366 && matrix.repetition == 0
         working-directory: candidate
         run: node scripts/test_observability_browser.mjs

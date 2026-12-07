@@ -65,9 +65,9 @@ export default function HealthInspector({page='data-health',embedded=false,onClo
   if(!active.current||signal.aborted)return;
   const url=URL.createObjectURL(report.blob);
   const a=document.createElement('a');a.href=url;a.download='newsweather-diagnostic-journal-'+new Date().toISOString().slice(0,10)+'.jsonl';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  setArchiveReport(report.summary);setMessage('Retained journal exported. Buffered observations may not be included.');
+  setArchiveReport(report.summary);setMessage('Legacy journal exported without modification. Upload the file to your private GitHub repository for migration.');
  });}
- function verifyFile(file,restore=false){if(!file)return;void run(async signal=>{const report=await verifyDiagnosticArchive(file,{signal,restore,onProgress:p=>active.current&&setProgress(p)});if(active.current){setArchiveReport(report);setMessage(restore?(report.recovery?.restored?'Recovered archive saved separately from live health.':'No recoverable segments; previous recovered copy retained.'):'Archive checked without changing the live journal.');}});}
+ function verifyFile(file){if(!file)return;void run(async signal=>{const report=await verifyDiagnosticArchive(file,{signal,onProgress:p=>active.current&&setProgress(p)});if(active.current){setArchiveReport(report);setMessage('Archive checked without changing legacy history.');}});}
  return <div className="obs-inspector">
  <div className="obs-toolbar" role="group" aria-label="Diagnostic view">
  {['current','history','trends','archive','capture'].map(id=><button key={id} type="button" aria-pressed={tab===id} disabled={busy} onClick={()=>{setTab(id);setMessage('');}}>{id[0].toUpperCase()+id.slice(1)}</button>)}
@@ -108,6 +108,7 @@ export default function HealthInspector({page='data-health',embedded=false,onClo
  </section>}
  {tab==='archive'&&<section><h3>Legacy journal migration</h3><p>Existing browser journal is read-only. Export it before deleting anything; no automatic local diagnostic writes or restoration. A hash chain is not independent authentication.</p>
  <button type="button" disabled={busy} onClick={exportArchive}>Export existing legacy journal</button>
+ <button type="button" disabled={busy} onClick={()=>run(async signal=>{const value=await requestDiagnosticHistory('session-export',{},{signal});if(!active.current)return;const url=URL.createObjectURL(new Blob([json(value)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='newsweather-session-diagnostics.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);})}>Export current session</button>
  <label>Verify archive<input type="file" accept=".jsonl,.ndjson,application/x-ndjson" disabled={busy} onChange={e=>{verifyFile(e.target.files?.[0]);e.target.value='';}}/></label>
  <button type="button" disabled={busy} onClick={()=>run(async signal=>{const value=await requestDiagnosticHistory('recovered-history',{limit:8},{signal});if(active.current)setRecovered(value);})}>Browse recovered history</button>
  {recovered&&<><p>{recovered.archive?'Recovered segments: '+recovered.archive.restored+' · omitted: '+recovered.archive.omitted:'No recovered archive'}</p>{recovered.rows.map(row=><details key={row.ordinal}><summary>{fmt(row.segment.createdAt)} · {row.segment.id} · {row.integrity}</summary><pre>{json(row.segment)}</pre></details>)}{recovered.next&&<button type="button" disabled={busy} onClick={()=>run(async signal=>{const value=await requestDiagnosticHistory('recovered-history',{after:recovered.next,limit:8},{signal});if(active.current)setRecovered(value);})}>Next recovered page</button>}</>}
@@ -130,10 +131,11 @@ export default function HealthInspector({page='data-health',embedded=false,onClo
  </div>
  <p>{worker.github?.connected?'Connected: '+worker.github.repo:'Not connected'} · {worker.storage?.retained||0} volatile · {worker.storage?.uploaded||0} published · {worker.storage?.dropped||0} evicted</p>
  <label>History date (UTC)<input type="date" value={day} onChange={e=>setDay(e.target.value)}/></label>
+ <label>Private history module (optional)<input value={filters.dimension==='module'?filters.value:''} onChange={e=>setFilters(f=>({...f,dimension:e.target.value?'module':'',value:e.target.value}))}/></label>
  <div className="obs-toolbar"><button type="button" disabled={busy} onClick={()=>run(async signal=>{const value=await requestDiagnosticHistory('producer-history',{day},{signal});if(active.current)setProducer(value);})}>Read producer day</button>
- <button type="button" disabled={busy||!worker.github?.connected} onClick={()=>run(async signal=>{const value=await requestDiagnosticHistory('github-search',{day,dimension:filters.dimension,value:filters.value||undefined},{signal});if(active.current)setRemote(value);})}>Read private day</button></div>
+ <button type="button" disabled={busy||!worker.github?.connected} onClick={()=>run(async signal=>{const value=await requestDiagnosticHistory('github-search',{day,dimension:filters.value?filters.dimension:undefined,value:filters.value||undefined},{signal});if(active.current)setRemote(value);})}>Read private day</button></div>
  {producer&&<details open><summary>Producer runs / observed reliability</summary><pre>{json(producer)}</pre></details>}
- {remote&&<><p>GitHub day {remote.day} · {remote.rows.length} matching batches{remote.truncated?' · listing limited':''}</p>{remote.rows.map(row=><details key={row.id}><summary>{row.events.length} matching observations</summary><pre>{json(row.events)}</pre></details>)}{remote.next!==null&&<button type="button" disabled={busy} onClick={()=>run(async signal=>{const value=await requestDiagnosticHistory('github-search',{day:remote.day,offset:remote.next,dimension:filters.dimension,value:filters.value||undefined},{signal});if(active.current)setRemote(value);})}>Next private page</button>}</>}
+ {remote&&<><p>GitHub day {remote.day} · {remote.rows.length} matching batches{remote.truncated?' · listing limited':''}</p>{remote.rows.map(row=><details key={row.id}><summary>{row.events.length} matching observations</summary><pre>{json(row.events)}</pre></details>)}{remote.next!==null&&<button type="button" disabled={busy} onClick={()=>run(async signal=>{const value=await requestDiagnosticHistory('github-search',{day:remote.day,offset:remote.next,dimension:filters.value?filters.dimension:undefined,value:filters.value||undefined},{signal});if(active.current)setRemote(value);})}>Next private page</button>}</>}
  <p className="obs-muted">GitHub is the only new persistent diagnostic destination. Session capture may be lost on reload, worker failure or overload. Legacy journal export is available under Archive.</p>
  </section>}
  </div>;

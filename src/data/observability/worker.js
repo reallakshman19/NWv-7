@@ -48,10 +48,11 @@ async function request(action,args,signal){
  case 'github-connect':{const value=await networkUnit(s=>github.connect(args,s),signal);status();return value;}
  case 'github-disconnect':{const value=github.disconnect();status();return value;}
  case 'github-publish':{
-   const snapshot=await unit(()=>history.snapshot().slice(0,100));
+   const snapshot=await unit(()=>{const rows=history.snapshot(),day=rows[0]&&new Date(rows[0].observedAt).toISOString().slice(0,10);return rows.filter(e=>new Date(e.observedAt).toISOString().slice(0,10)===day).slice(0,100);});
    if(!snapshot.length)return {count:0,remaining:history.status().retained};
-   const value=await networkUnit(s=>github.publish(snapshot,s),signal);
-   history.acknowledge(value.eventIds);status();return {...value,remaining:history.status().retained};
+   let batch=snapshot,value;
+   while(batch.length){try{value=await networkUnit(s=>github.publish(batch,s),signal);break;}catch(error){if(error.message!=='GITHUB_BATCH_LIMIT'||batch.length===1)throw error;batch=batch.slice(0,Math.ceil(batch.length/2));}}
+   await tasks.enqueue(()=>history.acknowledge(value.eventIds),{priority:'interactive'});status();return {...value,remaining:history.status().retained};
  }
  case 'github-search':{
    const day=args.day,{files,truncated}=await networkUnit(s=>github.list(day,s),signal);

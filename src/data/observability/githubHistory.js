@@ -38,8 +38,10 @@ export function createGitHubHistory({fetcher=globalThis.fetch}={}){
    if(!connection)throw Error('GITHUB_PRIVATE_REPOSITORY_REQUIRED');
    if(!events.length||events.length>MAX_RECEIPTS)throw Error('GITHUB_BATCH_LIMIT');
    const receipts=events.map(e=>normalizeReceipt(e,e));
+   if(receipts.some(e=>!Number.isFinite(e.observedAt)||!Number.isFinite(e.sequence)||e.eventId==='unknown'))throw Error('GITHUB_HISTORY_FORMAT');
    // Canonical receipt sanitizer is applied again at the publication boundary.
    const day=new Date(receipts[0].observedAt).toISOString().slice(0,10);
+   if(receipts.some(e=>new Date(e.observedAt).toISOString().slice(0,10)!==day))throw Error('GITHUB_BATCH_DATE_MISMATCH');
    const payload={version:1,kind:'browser-observations',events:receipts};
    const bytes=utf8(JSON.stringify(payload));if(bytes.length>MAX_BYTES)throw Error('GITHUB_BATCH_LIMIT');
    const hash=await sha256(bytes),path='/contents/observations/'+day.replaceAll('-','/')+'/'+hash+'.json',ref='?ref='+encodeURIComponent(connection.branch);
