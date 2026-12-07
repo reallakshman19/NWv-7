@@ -61,3 +61,7 @@
  .mode-timeline .breaking-news-banner .breaking-link,.mode-newspaper-home .breaking-news-banner .breaking-link{flex:1;min-width:0;font-size:12px;line-height:1.25}
  .mode-timeline .breaking-news-banner .breaking-time,.mode-newspaper-home .breaking-news-banner .breaking-time{font-size:10px;max-width:28%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 3px}
 }
+
+/* Main now owns the expandable breaking banner; old rotating-banner selectors
+ * are deliberately not used to override its new component. */
+@media(max-width:640px){.mode-timeline .breaking-news-banner__lead .breaking-news-banner__headline,.mode-newspaper-home .breaking-news-banner__lead .breaking-news-banner__headline{font-size:13px;line-height:1.25}.mode-timeline .breaking-news-banner__lead .breaking-news-banner__meta,.mode-newspaper-home .breaking-news-banner__lead .breaking-news-banner__meta{font-size:10px}.mode-timeline .breaking-news-banner__toggle,.mode-newspaper-home .breaking-news-banner__toggle{font-size:11px}}

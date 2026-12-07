@@ -1,7 +1,7 @@
 import {expect,it} from 'vitest';
 import {reconcileArticleStates} from './homeArticleStore.js';
 import {mergeEditionEntries} from './newspaper/mergeEditionEntries.js';
-import {writeHomeState,readHomeState} from './homeStorage.js';
+import {writeHomeState,readHomeState,reconcileHomeCopies} from './homeStorage.js';
 const now=Date.now();
 const a={title:'Report A',link:'https://example.com/a',publishedAt:now-1000,section:'world'};
 const b={title:'Report B',link:'https://example.com/b',publishedAt:now-1000,section:'world'};
@@ -20,4 +20,10 @@ it('serializes competing writes and retains reconciled data even in memory-only 
  const merge=(old,next)=>[...new Set([...old,...next])];
  await Promise.all([writeHomeState(key,['a'],{merge}),writeHomeState(key,['b'],{merge})]);
  expect(await readHomeState(key)).toEqual(['a','b']);
+});
+
+it('retains fallback records when IndexedDB becomes available again',()=>{
+ const merge=(a,b)=>[...new Set([...a,...b])];
+ expect(reconcileHomeCopies(['disk'],['fallback'],merge)).toEqual(['disk','fallback']);
+ expect(reconcileHomeCopies(null,['fallback'],merge)).toEqual(['fallback']);
 });

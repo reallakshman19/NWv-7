@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest';
 import {availableStoryImages,rememberImageFailure} from './storyImageResource.js';
-import {articleImageCandidates,presentArticle,publisherExcerpt,splitPublisherExcerpt} from './articlePresentation.js';
+import {articleImageCandidates,presentArticle,publisherExcerpt,splitPublisherExcerpt,uncroppedPublisherImage} from './articlePresentation.js';
 import {timelineCategories,filterTimelineBuckets} from './timeline/timelinePresentation.js';
 import {saveEdition,readEditions,persistEditions} from './newspaper/editionArchive.js';
 const now=1700000000000;
@@ -47,4 +47,11 @@ it('splits the publisher text at a readable boundary without duplicating the lea
  const text='The report provides an extensive update on the affected region and its residents. Officials explained the next steps in detail. Further information follows.';
  const {intro,rest}=splitPublisherExcerpt(text,100);
  expect(intro).toBe('The report provides an extensive update on the affected region and its residents.');expect(intro+' '+rest).toBe(text);
+});
+
+it('recovers only a recognized unsigned same-asset crop, never an access token or unrelated image',()=>{
+ const raw='https://c.ndtvimg.com/2026-12/story.jpg',crop=raw+'?im=FeatureCrop,algorithm=dnn,width=1280,height=720';
+ expect(uncroppedPublisherImage(crop)).toBe(raw);expect(articleImageCandidates({imageUrl:crop})).toEqual([crop,raw]);
+ expect(uncroppedPublisherImage(crop+'&sig=abc')).toBe('');expect(uncroppedPublisherImage(crop.replace('c.ndtvimg.com','example.com'))).toBe('');
+ expect(articleImageCandidates(presentArticle({...a,image:raw,thumbnail:{url:raw}},false))).toEqual([]);
 });

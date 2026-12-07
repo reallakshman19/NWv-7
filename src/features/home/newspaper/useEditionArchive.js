@@ -13,8 +13,8 @@ export function useEditionArchive(liveEdition,days,schedule,now,processing,at){
       const restored=readEditions({getItem:()=>JSON.stringify(raw)},30);
       setEntries(old=>mergeEditionEntries(restored,old,30,Date.now()));setHydrated(true);
     };
-    void readHomeState(key).then(hydrate);
-    const unsubscribe=subscribeHomeState(key,hydrate);
+    void readHomeState(key,mergeEditionEntries).then(hydrate);
+    const unsubscribe=subscribeHomeState(key,hydrate,mergeEditionEntries);
     return()=>{active=false;unsubscribe();};
   },[]);
   const retained=retainEditions(entries,days,now);

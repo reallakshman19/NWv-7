@@ -64,8 +64,8 @@ export function useProviderResource(cacheKey,mode,acquisitionKey){
       dataRef.current=next;setData(next);
       if(next.rows.length)setDelivery(old=>old||{kind:'device-cache',fetchedAt:null});
     };
-    void readHomeState(cacheKey).then(hydrate);
-    const unsubscribe=subscribeHomeState(cacheKey,hydrate);
+    void readHomeState(cacheKey,reconcileArticleStates).then(hydrate);
+    const unsubscribe=subscribeHomeState(cacheKey,hydrate,reconcileArticleStates);
     return()=>{active=false;unsubscribe();};
   },[cacheKey]);
   useEffect(()=>{
