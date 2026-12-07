@@ -170,6 +170,25 @@ export function NewsProvider({ children, autoSections = true }) {
         return applied;
     }, []);
 
+    const applySection = useCallback((summary) => {
+        const settings=getSettings(),lane=summary.section;
+        if(!SECTION_IDS.includes(lane)||settings.sections?.[lane]?.enabled===false)return;
+        const previous=newsDataRef.current;
+        const {news,status}=reconcileSectionRefresh(previous,{[lane]:summary.items},{
+            laneIds:[lane],observed:new Set([lane]),
+            failureFor:()=>summary.staleReason||(summary.ok===false?summary.error||'section unavailable':null),
+            isRetainable:(row,section,now)=>retainableArticle(row,section,now,settings),
+            previousStatus:refreshStatusRef.current,
+        });
+        const merged={...previous,...news};
+        refreshStatusRef.current={...refreshStatusRef.current,...status};
+        newsDataRef.current=merged;
+        setNewsData(merged);
+        setLoadedSections(old=>old.includes(lane)?old:[...old,lane]);
+        // Do not publish a complete dataset receipt or update lastFetch yet.
+        // Retain the original acquisition authority until final reconciliation.
+    },[]);
+
     const recordStoryImpressions = useCallback((stories) => {
         const firstViews = [];
         for (const story of stories) {
@@ -193,10 +212,13 @@ export function NewsProvider({ children, autoSections = true }) {
             if (key !== sectionPreferenceKey(getSettings())) return Promise.resolve({ ok: false, superseded: true });
             lastAttemptRef.current = Date.now();
             setLoading(true);
+            const ownership={key,hard,request:null};
+            inFlightRef.current=ownership;
             const request = loadAppSections(loadSectionsDataset, {
                 forceRefresh: force,
                 hardRefresh: hard,
                 preferenceKey: key,
+                onSection: summary=>{if(key===sectionPreferenceKey(getSettings())&&inFlightRef.current===ownership)applySection(summary);},
             })
                 .then(nextEnvelope => inFlightRef.current?.request===request && key === sectionPreferenceKey(getSettings())
                     ? applyEnvelope(nextEnvelope, reason) : { ok: false, superseded: true })
@@ -210,7 +232,7 @@ export function NewsProvider({ children, autoSections = true }) {
                     inFlightRef.current = null;
                     if (!queuedHardRefresh.current) setLoading(false);
                 });
-            inFlightRef.current = { request, hard, key };
+            ownership.request=request;
             return request;
         };
 
@@ -227,7 +249,7 @@ export function NewsProvider({ children, autoSections = true }) {
             queuedHardRefresh.current = active.request.then(run, run);
         }
         return queuedHardRefresh.current;
-    }, [applyEnvelope]);
+    }, [applyEnvelope,applySection]);
 
     const loadSection = useCallback(async (section) => {
         if (asArray(newsDataRef.current?.[section]).length > 0) return envelopeRef.current;

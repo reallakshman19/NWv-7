@@ -433,11 +433,11 @@ function viewKey(article) {
     return url ? 'news-url:' + url : article?.id;
 }
 
-function provenLegacyViewKey(article, views) {
+function provenLegacyViewKey(article, views,history) {
     const url = newsUrl(article);
     const legacyId = article?.legacyId;
     if (!url || !legacyId || !Object.hasOwn(views, legacyId) || hasLegacyNewsIdAmbiguity(url)) return null;
-    const matches = getSettings().readingHistory.filter(entry => entry?.id === legacyId);
+    const matches = (history??getSettings().readingHistory).filter(entry => entry?.id === legacyId);
     return matches.length && matches.every(entry => newsUrl(entry) === url) ? legacyId : null;
 }
 
@@ -459,16 +459,15 @@ export function incrementViewCount(articles) {
     }
 }
 
-export function getViewCount(article) {
-    try {
-        const stored = localStorage.getItem(STORAGE_KEYS.ARTICLE_VIEWS);
-        const views = stored ? JSON.parse(stored) : {};
-        const legacy = provenLegacyViewKey(article, views);
-        return (views[viewKey(article)] || 0) + (legacy ? views[legacy] : 0);
-    } catch {
-        return 0;
-    }
+export function createViewCountReader(){
+    try{
+        const stored=localStorage.getItem(STORAGE_KEYS.ARTICLE_VIEWS);
+        const views=stored?JSON.parse(stored):{};
+        const history=getSettings().readingHistory;
+        return article=>{try{const legacy=provenLegacyViewKey(article,views,history);return (views[viewKey(article)]||0)+(legacy?views[legacy]:0);}catch{return 0;}};
+    }catch{return()=>0;}
 }
+export function getViewCount(article){return createViewCountReader()(article);}
 
 function isSameReadArticle(entry, article) {
     if (!entry) return false;

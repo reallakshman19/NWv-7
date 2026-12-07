@@ -345,15 +345,23 @@ export async function load(options = {}) {
   const diagnostics = [];
   const settings = safeGetSettings();
   const sections = getRequestedSections(settings, options, diagnostics);
+  const regional=new Set(['india','chennai','tn','trichy']);
+  const delivered=new Map();
+  const publish=summary=>{
+    if(options.signal?.aborted||!options.onSection||regional.has(summary.section))return;
+    try{options.onSection({...summary,items:summary.items.slice(0,getSectionLimit(settings,summary.section))});}catch{/* progressive consumer cannot break acquisition */}
+  };
   const settled = await Promise.allSettled(sections.map(async section => {
     const startedAt = Date.now();
     const result = await fetchSectionNews(section, SECTION_RANKING_LIMIT, settings.newsSources, {
       force: Boolean(options.forceRefresh),
+      signal: options.signal,
       ...(options.hardRefresh ? { hard: true } : {}),
     });
     const durationMs = Date.now() - startedAt;
     const withBudgetDiagnostics = attachBudgetExitDiagnostics(section, result);
-    return summarizeSection(section, ensureSectionDiagnostics(section, withBudgetDiagnostics, durationMs));
+    const summary=summarizeSection(section, ensureSectionDiagnostics(section, withBudgetDiagnostics, durationMs));
+    delivered.set(section,summary);publish(summary);return summary;
   }));
   options.signal?.throwIfAborted();
   const fetchedSummaries = settled.map((entry, index) => {
@@ -377,6 +385,8 @@ export async function load(options = {}) {
       duplicateHints: getDuplicateHints(items),
     };
   });
+  // Regional lanes must retain the original cross-lane overlap policy.
+  if(!options.signal?.aborted&&options.onSection)for(const summary of summaries)if(regional.has(summary.section)||!delivered.has(summary.section)){try{options.onSection(summary);}catch{/* advisory consumer */}}
   const failed = summaries.filter(summary => !summary.ok);
   const sectionItems = Object.fromEntries(summaries.map(summary => [summary.section, summary.items]));
   const { epoch, lanes } = selectRankingLanes(fetchedSummaries, diagnostics);

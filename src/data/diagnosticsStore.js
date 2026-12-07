@@ -57,7 +57,6 @@ export function recordOperation(raw){
 }
 export function beginOperation(raw){
   try{
-    if(captureMode()==='off')return()=>null;
     const spanId=newId('span'),traceId=raw.traceId||spanId,runId=raw.runId||traceId;
     const release=beginProductionActivity(spanId,raw.stage);
     if(captureMode(raw.moduleId)==='off')return()=>{release();return null;};
