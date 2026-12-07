@@ -37,8 +37,10 @@ const SNAPSHOT_URL = (() => {
  * @returns {Promise<object|null>}
  */
 export async function loadInsightSnapshot({ allowStale = false } = {}) {
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),12000);
   try {
-    const res = await fetch(SNAPSHOT_URL, { cache: 'no-cache' });
+    const res = await fetch(SNAPSHOT_URL, { cache: 'no-cache',signal:controller.signal });
     if (!res.ok) return null;
     const snapshot = await res.json();
     if (!isSupportedInsightSnapshotSchema(snapshot)) return null;
@@ -74,7 +76,7 @@ export async function loadInsightSnapshot({ allowStale = false } = {}) {
     };
   } catch {
     return null;
-  }
+  }finally{clearTimeout(timer);}
 }
 
 /**
@@ -101,8 +103,9 @@ export function createSnapshotRawFetcher(snapshot) {
     };
     return {slots,intakeSummary};
   },()=>snapshot?.stories);
-  return async (slot) => {
-    const referenceMs=Date.now();
+  return async (slot, options) => {
+    // Array.map(fetcher) passes its numeric index as the second argument.
+    const referenceMs=Number.isFinite(options?.referenceMs)?options.referenceMs:Date.now();
     const {slots,intakeSummary}=project(referenceMs);
     const selected=slots[slot]||[];
     return selected.map(story => ({

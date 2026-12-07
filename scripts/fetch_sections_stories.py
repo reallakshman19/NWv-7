@@ -16,6 +16,7 @@ from urllib.parse import urlsplit
 sys.path.insert(0, os.path.dirname(__file__))
 
 from sections_news_identity import section_story_id
+from story_media import feed_media_candidates, resolve_section_media
 import feedparser
 import requests
 from prefetch_common import (
@@ -167,7 +168,7 @@ def fetch_section(section: str, feeds: list, ts: int) -> tuple[list, dict]:
                 pub_ms, timestamp_source, timestamp_confidence = parse_entry_timestamp(entry)
                 raw = {
                     'title':       entry.get('title', ''),
-                    'summary':     entry.get('summary', ''),
+                    'summary':     clean_story_text(entry.get('summary', '')) or clean_story_text(next((c.get('value','') for c in entry.get('content',[]) if c.get('value')), '')),
                     'url':         entry.get('link', ''),
                     'publishedAt': pub_ms,
                     'publishedAtSource': timestamp_source,
@@ -181,6 +182,12 @@ def fetch_section(section: str, feeds: list, ts: int) -> tuple[list, dict]:
                     source_group,
                     allow_fetch_time_fallback=False,
                 )
+                images = feed_media_candidates(entry, entry.get('link') or url)
+                if images:
+                    item['imageUrl'] = images[0]
+                    item['imageSource'] = 'publisher_feed'
+                    if len(images) > 1:
+                        item['imageAlternatives'] = images[1:]
                 legacy_id = item.get('id')
                 item['id'] = section_story_id(item)
                 if legacy_id and item['id'] != legacy_id:
@@ -260,7 +267,13 @@ def main():
                 new_sections[child_section] = current + extras
                 print(f'  [{child_section}] backfilled +{len(extras)} from [{parent_section}] → {len(new_sections[child_section])} total')
 
+    # Optional metadata recovery is bounded and cannot prevent publication.
+    try:
+        resolve_section_media(new_sections, read_json(SECTIONS_PATH, {}), now_ms=ts)
+    except Exception as error:
+        print(f'  [media-warning] {error}')
     all_stories_flat = [item for items in new_sections.values() for item in items]
+    print(f'  [media] {sum(bool(item.get("imageUrl")) for item in all_stories_flat)}/{len(all_stories_flat)} entries with publisher images')
     section_quality = build_section_quality(new_sections)
 
     snapshot = {

@@ -1,15 +1,17 @@
+import {getSectionsDataSource} from '../utils/sectionsDataSource.js';
 /**
  * Centralized RSS aggregation & ranking service.
  * Designed for section-wise fetching and high-impact news extraction.
  */
 
 import { GOOGLE_FEEDS } from './googleNewsService.js';
-import { getSettings, getViewCount } from '../utils/storage.js';
+import { getSettings, createViewCountReader } from '../utils/storage.js';
 import { MAX_NEWS_AGE_HOURS, resolveNewsAgeLimit } from '../config/settings_news.js';
 import { parsePublicationDate } from '../utils/dateKey.js';
 import { fetchAllEntertainment } from './entertainmentService.js';
 import { analyzeArticleSentiment } from '../utils/sentimentAnalyzer.js';
-import { deduplicateAndCluster } from '../utils/similarity.js';
+import { deduplicateAndClusterSteps } from '../utils/similarity.js';
+import {runCooperatively,drainSteps} from '../features/home/cooperativeProcessing.js';
 import { expandNewsEvidenceRows } from './newsClusterEvidence.js';
 import { evaluateBreakingRows } from './breakingNewsIntelligence.js';
 import { calculateSourceScore, getSourceWeightForCategory, SOURCE_METRICS } from '../data/sourceMetrics.js';
@@ -33,6 +35,7 @@ import { FETCH_MODES, getPreferredFetchMode, isLiveMode } from '../utils/fetchMo
 import { severityHits, matchesEntertainmentGuard, DEFAULT_RANKING_POLICY } from '../config/rankingPolicy.js';
 import { temporalScore } from './temporalScorer.js';
 import { withInFlightCleanup } from './fetchLifecycleDiagnostics.js';
+import { shareSectionRequest } from './sectionRequestSharing.js';
 import { belongsInRegionalSection } from './regionalSectionPolicy.js';
 import { getAgeHours } from './topStories/topStoriesSignals.js';
 import {
@@ -155,6 +158,8 @@ const memoryCache = new Map();
 // In-flight deduplication: concurrent callers for the same section share one fetch
 // instead of each spawning a full 5-feed × 4-proxy flood independently.
 const inFlightFetches = new Map();
+const sectionOwners=new WeakMap();let nextSectionOwner=0;
+function sectionOwnerKey(signal){if(!signal)return '';if(!sectionOwners.has(signal))sectionOwners.set(signal,++nextSectionOwner);return ':owner-'+sectionOwners.get(signal);}
 
 /* ---------- Utility Functions (Moved to Top) ---------- */
 
@@ -298,7 +303,7 @@ function generateCriticsOneLiner(title, description) {
     return null;
 }
 
-export function computeImpactScore(item, section, viewCount = 0, overrideSettings = null, rankingSection = section, noveltyCorpus, breakingVerdict = null) {
+export function computeImpactScore(item, section, viewCount = 0, overrideSettings = null, rankingSection = section, noveltyCorpus, breakingVerdict = null, referenceMs=Date.now(),proximitySettings) {
     const scoringSettings = overrideSettings || getSettings();
     const w = scoringSettings.rankingWeights || {};
     // Re-scoring cached items should replace its explanation, not accumulate
@@ -315,7 +320,7 @@ export function computeImpactScore(item, section, viewCount = 0, overrideSetting
 
     // 1. Freshness — unified exponential model (RC-6 fix: no more 12h cliff)
     const maxBoost = (w.freshness?.maxBoost || DEFAULT_RANKING_POLICY.weights.freshnessMaxBoost || 3);
-    const freshness = temporalScore(maxBoost, item.publishedAt, Date.now());
+    const freshness = temporalScore(maxBoost, item.publishedAt, referenceMs);
 
     // 2. Source Weight and Category Relevance (NEW)
     const sourceScore = calculateSourceScore(item.source);
@@ -352,7 +357,7 @@ export function computeImpactScore(item, section, viewCount = 0, overrideSetting
     const liveBoost = isLive ? 1.5 : 1.0;
 
     // Breaking News Detection (Phase 5)
-    const breakingResult = breakingVerdict || evaluateBreakingRows([item]).byRow.get(item);
+    const breakingResult = breakingVerdict || evaluateBreakingRows([item],referenceMs).byRow.get(item);
     item.isBreaking = breakingResult.isBreaking;
     item.breakingScore = breakingResult.breakingScore;
     item.breakingReasons = breakingResult.breakingReasons;
@@ -368,7 +373,7 @@ export function computeImpactScore(item, section, viewCount = 0, overrideSetting
     // Calculate new multipliers
     // PASS SETTINGS to impact scorer now
     const impactMultiplier = calculateImpactScore(item.title, item.description, scoringSettings);
-    const rawProximityMultiplier = calculateProximityScore(item.title, item.description);
+    const rawProximityMultiplier = calculateProximityScore(item.title, item.description,proximitySettings);
     // Being in a familiar city establishes relevance, not statewide/national
     // importance. Retain a modest local preference after public consequences.
     const proximityMultiplier = regionalRanking ? Math.min(rawProximityMultiplier, 1.3) : rawProximityMultiplier;
@@ -448,7 +453,7 @@ export function computeImpactScore(item, section, viewCount = 0, overrideSetting
     // --- TEMPORAL BOOSTS (Phase 9) ---
     // Apply configured boosts for Weekend and Entertainment
     let temporalMultiplier = 1.0;
-    const now = new Date();
+    const now = new Date(referenceMs);
     const day = now.getDay();
     const isWeekend = (day === 0 || day === 6 || day === 5); // Fri, Sat, Sun
 
@@ -555,8 +560,8 @@ function describeSnapshotRows(prefetched) {
     };
 }
 
-async function rankSectionRows(rows, section, limit, sources, snapshot = null, fromCache = false) {
-    const ranked = await rankAndFilter(rows, section, limit, sources);
+async function rankSectionRows(rows, section, limit, sources, snapshot = null, fromCache = false,signal,settings) {
+    const ranked = await rankAndFilter(rows, section, limit, sources,settings,signal);
     if (snapshot) {
         const runtime = snapshot.snapshotRuntimeSummary;
         const ageMs = runtime?.fetchedAt ? Date.now() - runtime.fetchedAt : runtime?.ageMs;
@@ -577,13 +582,13 @@ async function rankSectionRows(rows, section, limit, sources, snapshot = null, f
  */
 export async function fetchSectionNews(section, limit = 10, allowedSources = null, options = {}) {
     const _t0 = Date.now();
+    options.signal?.throwIfAborted();
     // Optimization: If limit is 0, don't fetch anything
     if (limit === 0) return [];
 
     const cacheKey = section;
     const hard = options?.hard === true;
     const force = hard || options?.force === true;
-    const inFlightKey = hard ? `${cacheKey}:hard` : cacheKey;
     let items = [];
 
     // Check if cache is enabled in settings (Phase 6)
@@ -602,13 +607,20 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         force,
         runtime,
     });
-    const cacheProfile = JSON.stringify([useAuthoritySnapshot, runtime.allowWideFeedFetch, settings.sectionKeywords || {}]);
+    const snapshotLimit=Math.max(limit*3,limit);
+    const cacheProfile = JSON.stringify([useAuthoritySnapshot, runtime.allowWideFeedFetch, getSectionsDataSource(), settings.sectionKeywords || {}]);
+    // Only identical logical requests may share a ranked result. Transport
+    // deduplication remains independent and shares across different readers.
+    const inFlightKey=JSON.stringify([cacheKey,hard,force,liveMode,cacheProfile,limit,allowedSources,sectionOwnerKey(options.signal),settings]);
     const readCache = () => {
         const entry = memoryCache.get(cacheKey);
-        return entry?.profile === cacheProfile && Date.now() - entry.timestamp < CACHE_TTL_MS ? entry : null;
+        // A short snapshot selection exhausted its available source rows; a
+        // saturated selection must expand for a larger requested ranking pool.
+        const covered=entry&&!entry.snapshot||entry?.complete||entry?.coverageLimit>=snapshotLimit;
+        return covered&&entry?.profile===cacheProfile&&Date.now()-entry.timestamp<CACHE_TTL_MS?entry:null;
     };
     const writeCache = (data, snapshot = null) => {
-        if (cacheEnabled) memoryCache.set(cacheKey, { timestamp: Date.now(), profile: cacheProfile, data, snapshot });
+        if(cacheEnabled&&!options.signal?.aborted)memoryCache.set(cacheKey,{timestamp:Date.now(),profile:cacheProfile,data,snapshot,coverageLimit:snapshot?snapshotLimit:Infinity,complete:!snapshot||data.length<snapshotLimit});
     };
 
     // Check cache first if enabled
@@ -617,7 +629,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         if (cached) {
             const ageSeconds = Math.round((Date.now() - cached.timestamp) / 1000);
             console.log(`[RSS] ✅ Cache HIT for ${section} (age: ${ageSeconds}s)`);
-            return rankSectionRows(cached.data, section, limit, allowedSources, cached.snapshot, true);
+            return rankSectionRows(cached.data, section, limit, allowedSources, cached.snapshot, true,options.signal,settings);
         }
         console.log(`[RSS] ⚠️ Cache MISS for ${section} - Fetching fresh data`);
     } else if (force) {
@@ -628,29 +640,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         console.log(`[RSS] ℹ️ Cache DISABLED by user settings for ${section}`);
     }
 
-    // In-flight deduplication: if another caller is already fetching this section,
-    // wait for it to complete and use whatever it cached rather than hammering
-    // the same proxies N times simultaneously (thundering herd / cache stampede).
-    if (inFlightFetches.has(inFlightKey)) {
-        console.log(`[RSS] ⏳ In-flight fetch already running for ${section} — waiting`);
-        try {
-            await inFlightFetches.get(inFlightKey);
-        } catch {
-            // ignore — we'll use the cache or return empty below
-        }
-        const cached = readCache();
-        if (cached) {
-            return rankSectionRows(cached.data, section, limit, allowedSources, cached.snapshot, true);
-        }
-        return [];
-    }
-
-    // Mark this section as in-flight
-    let resolveInFlight;
-    const inFlightPromise = new Promise(resolve => { resolveInFlight = resolve; });
-    inFlightFetches.set(inFlightKey, inFlightPromise);
-
-    return withInFlightCleanup(inFlightFetches, inFlightKey, resolveInFlight, async () => {
+    return shareSectionRequest(inFlightFetches,inFlightKey,()=>withInFlightCleanup(new Map(),section,null,async()=>{
 
     // Static production hosts must stay on the configured Sections authority.
     // In Live mode this means force-refreshing Cloudflare/GitHub authority data,
@@ -659,8 +649,8 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         try {
             const prefetched = await fetchPrefetchedSectionNews(
                 section,
-                Math.max(limit * 3, limit),
-                { force: forceAuthorityRefresh, hard }
+                snapshotLimit,
+                { force: forceAuthorityRefresh, hard,signal:options.signal }
             );
 
             if (prefetched.stale) {
@@ -668,7 +658,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
                     // Stale but has data — show it with a stale marker rather than nothing.
                     console.warn(`[RSS] Prefetched sections STALE for ${section} (${prefetched.staleReason}) — serving stale data as fallback`);
                     const snapshot = describeSnapshotRows(prefetched);
-                    const stalePrefetched = await rankSectionRows(prefetched.items, section, limit, allowedSources, snapshot);
+                    const stalePrefetched = await rankSectionRows(prefetched.items, section, limit, allowedSources, snapshot,false,options.signal,settings);
                     writeCache(prefetched.items, snapshot);
                     return stalePrefetched;
                 }
@@ -688,7 +678,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
                 console.log(`[RSS] ✅ Prefetched sections HIT for ${section} via ${prefetched.sourceSection}: ${prefetched.items.length} items`);
 
                 const snapshot = describeSnapshotRows(prefetched);
-                const rankedPrefetched = await rankSectionRows(prefetched.items, section, limit, allowedSources, snapshot);
+                const rankedPrefetched = await rankSectionRows(prefetched.items, section, limit, allowedSources, snapshot,false,options.signal,settings);
 
                 recordFetchCount(section, rankedPrefetched.length);
 
@@ -710,6 +700,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
 
             console.warn(`[RSS] Prefetched sections EMPTY for ${section}; falling back to live RSS`);
         } catch (error) {
+            options.signal?.throwIfAborted();
             if (!runtime.allowWideFeedFetch) {
                 console.warn(`[RSS] Prefetched sections unavailable for ${section}; live RSS disabled for static host:`, error.message);
                 const emptyPrefetched = [];
@@ -728,12 +719,14 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         try {
             const entertainmentSettings = settings?.entertainment || {};
             const articles = await fetchAllEntertainment(entertainmentSettings);
+            options.signal?.throwIfAborted();
             console.log(`[RSS] Entertainment: Got ${articles.length} articles with distribution`);
             if (articles.length > 0) {
                 return articles.slice(0, limit);
             }
             console.warn('[RSS] Entertainment service returned no items; trying section RSS fallbacks');
         } catch (error) {
+            options.signal?.throwIfAborted();
             console.error('[RSS] Entertainment service failed:', error);
             // Fallback to regular RSS feeds
         }
@@ -752,9 +745,10 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
 
         // Track failures per feed
         const results = await Promise.allSettled(
-            feeds.map(url => fetchAndParseFeed(url, section, undefined, acquisition))
+            feeds.map(url => fetchAndParseFeed(url, section, {signal:options.signal}, acquisition))
         );
 
+        options.signal?.throwIfAborted();
         const successfulResults = [];
         const failedFeeds = [];
 
@@ -772,9 +766,10 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         if (failedFeeds.length > 0 && successfulResults.length > 0) {
             console.log(`[RSS] Retrying ${failedFeeds.length} failed feed(s) for ${section}...`);
             await new Promise(r => setTimeout(r, 2000)); // 2-second delay
+            options.signal?.throwIfAborted();
 
             const retryResults = await Promise.allSettled(
-                failedFeeds.map(url => fetchAndParseFeed(url, section, undefined, acquisition))
+                failedFeeds.map(url => fetchAndParseFeed(url, section, {signal:options.signal}, acquisition))
             );
 
             retryResults.forEach((result, index) => {
@@ -787,6 +782,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
             });
         }
 
+        options.signal?.throwIfAborted();
         items = successfulResults.flat();
         acquisition({outcome:successfulResults.length===0?'failed':successfulResults.length<feeds.length?'partial':items.length?'success':'empty',usable:successfulResults.length>0,coverage:successfulResults.length===feeds.length?'full':successfulResults.length?'partial':'none',reasonCodes:successfulResults.length===0?['FEED-02']:successfulResults.length<feeds.length?['DATA-06']:[],metrics:{expectedCount:feeds.length,successfulCount:successfulResults.length,failedCount:feeds.length-successfulResults.length,outputCount:items.length}});
 
@@ -807,6 +803,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
 
 
     } catch (error) {
+        if(options.signal?.aborted){acquisition({outcome:'superseded',reasonCodes:['APP-10']});throw error;}
         acquisition({outcome:'failed',reasonCodes:['FEED-09']});
         console.error(`[RSS] Unexpected error fetching section ${section}:`, {
             errorMessage: error.message,
@@ -823,7 +820,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
     // Always apply filtering/ranking
     try {
         // Use specialized settings for Buzz (social) section
-        let rankingOverrides = null;
+        let rankingOverrides = settings;
         if (section === 'social') {
             if (settings.buzzRankingWeights) {
                 // Merge base weights with buzz specific overrides
@@ -837,7 +834,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
             }
         }
 
-        const rankedItems = await rankAndFilter(items, section, limit, allowedSources, rankingOverrides);
+        const rankedItems = await rankAndFilter(items, section, limit, allowedSources, rankingOverrides,options.signal);
 
         // Ensure sourceCount is populated (defensive check for consensus audit)
         rankedItems.forEach(item => {
@@ -855,6 +852,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         return rankedItems;
 
     } catch (error) {
+        options.signal?.throwIfAborted();
         console.error(`[RSS] Ranking failed for ${section}:`, error);
         // Fallback: return unsorted items rather than crashing
         const fallbackItems = filterEligibleSectionItems(items, section, settings, allowedSources).slice(0, limit);
@@ -865,10 +863,14 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         return fallbackItems;
     }
 
-    });
+    }));
 }
 
 /* ---------- Core Logic ---------- */
+
+export function getSectionFeedUrls(section) {
+    return [...(SECTION_FEEDS[section] || [])];
+}
 
 export async function fetchAndParseFeed(feedUrl, section, options, parent) {
     const index=Object.hasOwn(SECTION_FEEDS,section)?SECTION_FEEDS[section].indexOf(feedUrl):-1;
@@ -877,6 +879,7 @@ export async function fetchAndParseFeed(feedUrl, section, options, parent) {
     let servedFrom='unknown';
     const report=index<0?undefined:observation=>{
         if(observation.kind==='cache'){servedFrom='cache';return;}
+        if(observation.kind==='shared'){servedFrom='shared';return;}
         if(observation.kind==='network')servedFrom='network';
         if(observation.kind==='attempt'){
             const attempt=beginProviderAttempt({moduleId:'sections',operation:'rss-proxy',providerId:'feed-'+index+'-'+observation.proxy,scopeId:section,traceId:finish.traceId,runId:finish.runId,parentSpanId:finish.spanId});
@@ -887,7 +890,7 @@ export async function fetchAndParseFeed(feedUrl, section, options, parent) {
         const result=await proxyManager.fetchViaProxy(feedUrl,index<0?options:{...options,onDiagnostic:report});
         const {title:feedTitle,items}=result;
         const normalized=items.map(item=>normalizeItem(item,feedTitle,section));
-        finish({outcome:servedFrom==='cache'?'skipped':normalized.length?'success':result.verifiedFeed?'empty':'unknown',usable:servedFrom==='cache'?null:normalized.length>0||result.verifiedFeed===true?true:null,delivery:servedFrom==='cache'?'cache':'unknown',metrics:{inputCount:items.length,outputCount:normalized.length}});
+        finish({outcome:['cache','shared'].includes(servedFrom)?'skipped':normalized.length?'success':result.verifiedFeed?'empty':'unknown',usable:['cache','shared'].includes(servedFrom)?null:normalized.length>0||result.verifiedFeed===true?true:null,delivery:servedFrom==='cache'?'cache':'unknown',metrics:{inputCount:items.length,outputCount:normalized.length}});
         return normalized;
     }catch(error){finish(error?.timedOutFeedCount>0?{outcome:'failed',usable:null,reasonCodes:['FEED-10']}:exceptionReceipt(error,options?.signal));throw error;}
 }
@@ -991,9 +994,10 @@ export function filterEligibleSectionItems(items, section, settings, allowedSour
     });
 }
 
-async function rankAndFilter(items, section, limit, allowedSources, overrideSettings = null) {
+async function rankAndFilter(items, section, limit, allowedSources, overrideSettings = null,signal) {
     const finish=beginOperation({moduleId:'sections',operation:'section-ranking',stage:'ranking',scopeId:Object.hasOwn(SECTION_FEEDS,section)?section:'other'});
     try {
+        signal?.throwIfAborted();
         const now = Date.now();
 
         // Use override settings (e.g. for Buzz) if provided, else global settings
@@ -1006,8 +1010,11 @@ async function rankAndFilter(items, section, limit, allowedSources, overrideSett
         const eligible = filterEligibleSectionItems(expandNewsEvidenceRows(items), section, settings, allowedSources, now);
         const noveltyCorpus = createNoveltyCorpus(eligible);
         const breakingByRow = evaluateBreakingRows(eligible, now).byRow;
-        const preProcessed = eligible
-            .map(item => {
+        const getViewCount=createViewCountReader();
+        const proximitySettings=settings;
+        function* scoreRows() {
+            const scored=[];
+            for(const item of eligible){
                 // Use the item's section (which might have been re-classified)
                 // or fallback to the requested section if missing
                 const itemSection = item.section || section;
@@ -1018,22 +1025,25 @@ async function rankAndFilter(items, section, limit, allowedSources, overrideSett
                 // Optimization: In Legacy mode, skip expensive scoring
                 // Default to 0, sorting will rely on pubDate
                 // Pass settings explicitly to computeImpactScore
-                const score = shouldScore ? computeImpactScore(item, itemSection, views, settings, section, noveltyCorpus, breakingByRow.get(item)) : 0;
+                const scoringRow={...item};
+                const score = shouldScore ? computeImpactScore(scoringRow, itemSection, views, settings, section, noveltyCorpus, breakingByRow.get(item),now,proximitySettings) : 0;
 
-                return {
-                    ...item,
+                scored.push({
+                    ...scoringRow,
                     isBreaking: breakingByRow.get(item).isBreaking,
                     breakingScore: breakingByRow.get(item).breakingScore,
                     breakingReasons: breakingByRow.get(item).breakingReasons,
                     section: itemSection,
                     impactScore: score
-                };
-            });
-
-        const clustered = deduplicateAndCluster(
-            preProcessed,
-            settings.storyDeduplication ?? {}
-        );
+                });
+                yield;
+            }
+            return scored;
+        }
+        const run=typeof window==='undefined'?async steps=>drainSteps(steps):runCooperatively;
+        const preProcessed=await run(scoreRows(),{signal});
+        const clustered=await run(deduplicateAndClusterSteps(preProcessed,settings.storyDeduplication??{}),{signal});
+        signal?.throwIfAborted();
 
         // Ranking Mode
         if (settings.rankingMode === 'legacy') {
@@ -1084,7 +1094,7 @@ async function rankAndFilter(items, section, limit, allowedSources, overrideSett
         return selected;
 
     } catch (error) {
-        finish({outcome:'failed',reasonCodes:['PROC-02']});
+        finish({outcome:signal?.aborted?'superseded':'failed',reasonCodes:[signal?.aborted?'APP-10':'PROC-02']});
         console.error(`[RSS] Ranking error for ${section}:`, error);
         throw error;
     }

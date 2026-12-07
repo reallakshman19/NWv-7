@@ -13,7 +13,8 @@ import {
 
 // ── In-process store (swap for Redis/DB in production) ───────────────────────
 
-const store = new Map<SnapshotSlot, SnapshotCacheEntry>();
+export type InsightSlotStore = Map<SnapshotSlot, SnapshotCacheEntry>;
+const store: InsightSlotStore = new Map();
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
@@ -24,14 +25,16 @@ const store = new Map<SnapshotSlot, SnapshotCacheEntry>();
  */
 export function getCachedSlot(
   slot: SnapshotSlot,
-  cfg: InsightConfig
+  cfg: InsightConfig,
+  ownedStore: InsightSlotStore = store,
+  now = Date.now()
 ): SnapshotCacheEntry | null {
   if (slot === "now") return null; // "now" is never cached
 
-  const entry = store.get(slot);
+  const entry = ownedStore.get(slot);
   if (!entry) return null;
 
-  const ageMs   = Date.now() - entry.fetchedAt;
+  const ageMs   = now - entry.fetchedAt;
   const ttl     = cfg.CACHE_TTL[slot];
   const tol     = cfg.CACHE_TOLERANCE[slot];
 
@@ -62,11 +65,13 @@ export function setCachedSlot(
   slot: SnapshotSlot,
   stories: InsightStory[],
   cfg: InsightConfig,
-  parents?: InsightParent[]
+  parents?: InsightParent[],
+  ownedStore: InsightSlotStore = store,
+  now = Date.now()
 ): void {
-  store.set(slot, {
+  ownedStore.set(slot, {
     slot,
-    fetchedAt: Date.now(),
+    fetchedAt: now,
     stories,
     parents,
     ttlMs: cfg.CACHE_TTL[slot],
@@ -116,10 +121,11 @@ export function getPublicationSlot(publishedAt: number, now: number = Date.now()
 
 export function mergeSlotStories(
   freshBySlot: Partial<Record<SnapshotSlot, InsightStory[]>>,
-  cfg: InsightConfig
+  cfg: InsightConfig,
+  ownedStore: InsightSlotStore = store,
+  now = Date.now()
 ): InsightStory[] {
   const all: InsightStory[] = [];
-  const now = Date.now();
   const tag = (stories: InsightStory[], requested: SnapshotSlot): InsightStory[] => stories.flatMap(story => {
     const actual = getPublicationSlot(story.publishedAt, now);
     if (!actual || now - story.publishedAt > cfg.MAX_STORY_AGE_HOURS * 3_600_000) return [];
@@ -130,11 +136,11 @@ export function mergeSlotStories(
     if (freshBySlot[slot]) {
       // Fresh fetch result — tag and store
       const tagged = tag(freshBySlot[slot]!, slot);
-      if (slot !== "now") setCachedSlot(slot, tagged, cfg);
+      if (slot !== "now") setCachedSlot(slot, tagged, cfg, undefined, ownedStore, now);
       all.push(...tagged);
     } else {
       // Use cache
-      const cached = getCachedSlot(slot, cfg);
+      const cached = getCachedSlot(slot, cfg, ownedStore, now);
       if (cached) all.push(...tag(cached.stories, slot));
     }
   }
@@ -145,7 +151,7 @@ export function mergeSlotStories(
 /**
  * Returns a diagnostic snapshot of cache health across all slots.
  */
-export function cacheStatus(cfg: InsightConfig): Record<SnapshotSlot, {
+export function cacheStatus(cfg: InsightConfig, ownedStore: InsightSlotStore = store, now = Date.now()): Record<SnapshotSlot, {
   hit: boolean;
   ageMinutes: number | null;
   stale: boolean;
@@ -153,11 +159,11 @@ export function cacheStatus(cfg: InsightConfig): Record<SnapshotSlot, {
   const result = {} as ReturnType<typeof cacheStatus>;
 
   for (const slot of SNAPSHOT_SLOTS) {
-    const entry = store.get(slot);
+    const entry = ownedStore.get(slot);
     if (!entry) {
       result[slot] = { hit: false, ageMinutes: null, stale: false };
     } else {
-      const ageMs   = Date.now() - entry.fetchedAt;
+      const ageMs   = now - entry.fetchedAt;
       const stale   = ageMs > cfg.CACHE_TTL[slot];
       result[slot]  = {
         hit: true,

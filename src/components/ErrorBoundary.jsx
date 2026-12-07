@@ -50,7 +50,7 @@ export default class ErrorBoundary extends React.Component {
     } else {
       console.error('[ErrorBoundary] Application view unavailable.');
     }
-    if (error instanceof RouteChunkLoadError) void recoverOutdatedAppBuild();
+    if (!this.props.silent && error instanceof RouteChunkLoadError) void recoverOutdatedAppBuild();
   }
 
   componentDidMount(){if(!this.state.hasError)observeRoute(this.props.label,true);}
@@ -82,6 +82,7 @@ export default class ErrorBoundary extends React.Component {
       return this.props.children;
     }
 
+    if(this.props.silent)return null;
     const label = this.props.label || 'Page';
     const chunkLoadFailed = this.state.error instanceof RouteChunkLoadError;
     const errorMessage = chunkLoadFailed

@@ -154,9 +154,10 @@ export function inferEvolutionRole(
 export function enrichClusterEvolution(
   parent: InsightParent,
   clusterStories: InsightStory[],
-  cfg: InsightConfig
+  cfg: InsightConfig,
+  referenceMs = Date.now()
 ): InsightStory[] {
-  const anchor = computeEventAnchor(parent, cfg.MAX_STORY_AGE_HOURS);
+  const anchor = computeEventAnchor(parent, cfg.MAX_STORY_AGE_HOURS, referenceMs);
   const sortedByTime = [...clusterStories].sort((a, b) => a.publishedAt - b.publishedAt);
 
   for (const story of sortedByTime) {

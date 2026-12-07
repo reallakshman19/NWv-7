@@ -4,7 +4,7 @@ import { shortenSourceLabel } from '../utils/storyMeta';
 import { sanitizeHtmlText } from '../utils/htmlText.js';
 import './ImageCard.css';
 
-export function ImageCard({ article, size = 'medium', onClick, href, badge }) {
+export function ImageCard({ article, size = 'medium', onClick, href, badge, showSource = false }) {
     const { settings } = useSettings();
     const [imageError, setImageError] = useState(false);
     const [imageLoaded, setImageLoaded] = useState(false);
@@ -27,7 +27,7 @@ export function ImageCard({ article, size = 'medium', onClick, href, badge }) {
             style={{ position: 'relative' }}
         >
             {/* DEBUG OVERLAY */}
-            {settings?.debugLogs && article._scoreBreakdown && (
+            {settings?.debugLogs && !showSource && article._scoreBreakdown && (
                 <div
                     className="debug-badge"
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowDebug(!showDebug); }}
@@ -91,7 +91,7 @@ export function ImageCard({ article, size = 'medium', onClick, href, badge }) {
                     </p>
                 )}
                 <div className="image-card__meta">
-                    <span className="meta__time">{article.time}</span>
+                    <span className="meta__time">{showSource && <span title={article.source}>{article.source || 'Source unknown'} · </span>}{article.time}</span>
                     {article.sentiment && (
                         <span className={`meta__sentiment meta__sentiment--${article.sentiment.label}`}>
                             {article.sentiment.label === 'positive' ? '📈' :

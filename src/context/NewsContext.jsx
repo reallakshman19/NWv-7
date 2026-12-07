@@ -88,7 +88,7 @@ function readBootNews() {
     });
 }
 
-export function NewsProvider({ children }) {
+export function NewsProvider({ children, autoSections = true }) {
     const { settingsVersion } = useSettings();
     const prevVersion = useRef(settingsVersion);
     const [bootNews] = useState(readBootNews);
@@ -108,7 +108,7 @@ export function NewsProvider({ children }) {
     const [snapshotBreaking, setSnapshotBreaking] = useState([]);
     const snapshotBreakingRef = useRef([]);
     const [breakingObservedAt, setBreakingObservedAt] = useState(Date.now);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(autoSections);
     const [loadedSections, setLoadedSections] = useState([]);
     const [errors, setErrors] = useState({});
     const [lastFetch, setLastFetch] = useState(0);
@@ -134,7 +134,7 @@ export function NewsProvider({ children }) {
             laneIds: REFRESH_LANES,
             observed,
             failureFor: lane => totalFailure ? nextEnvelope?.error || 'sections_refresh_empty' :
-                nextErrors[lane] || failureByLane.get(lane),
+                nextErrors[lane] || (lane==='frontPage'?nextEnvelope?.data?.rankingError:null) || failureByLane.get(lane),
             isRetainable: (row, lane, now) => retainableArticle(row, lane, now, settings),
             previousStatus: refreshStatusRef.current,
         });
@@ -170,6 +170,25 @@ export function NewsProvider({ children }) {
         return applied;
     }, []);
 
+    const applySection = useCallback((summary) => {
+        const settings=getSettings(),lane=summary.section;
+        if(!SECTION_IDS.includes(lane)||settings.sections?.[lane]?.enabled===false)return;
+        const previous=newsDataRef.current;
+        const {news,status}=reconcileSectionRefresh(previous,{[lane]:summary.items},{
+            laneIds:[lane],observed:new Set([lane]),
+            failureFor:()=>summary.staleReason||(summary.ok===false?summary.error||'section unavailable':null),
+            isRetainable:(row,section,now)=>retainableArticle(row,section,now,settings),
+            previousStatus:refreshStatusRef.current,
+        });
+        const merged={...previous,...news};
+        refreshStatusRef.current={...refreshStatusRef.current,...status};
+        newsDataRef.current=merged;
+        setNewsData(merged);
+        setLoadedSections(old=>old.includes(lane)?old:[...old,lane]);
+        // Do not publish a complete dataset receipt or update lastFetch yet.
+        // Retain the original acquisition authority until final reconciliation.
+    },[]);
+
     const recordStoryImpressions = useCallback((stories) => {
         const firstViews = [];
         for (const story of stories) {
@@ -193,16 +212,19 @@ export function NewsProvider({ children }) {
             if (key !== sectionPreferenceKey(getSettings())) return Promise.resolve({ ok: false, superseded: true });
             lastAttemptRef.current = Date.now();
             setLoading(true);
+            const ownership={key,hard,request:null};
+            inFlightRef.current=ownership;
             const request = loadAppSections(loadSectionsDataset, {
                 forceRefresh: force,
                 hardRefresh: hard,
                 preferenceKey: key,
+                onSection: summary=>{if(key===sectionPreferenceKey(getSettings())&&inFlightRef.current===ownership)applySection(summary);},
             })
-                .then(nextEnvelope => key === sectionPreferenceKey(getSettings())
+                .then(nextEnvelope => inFlightRef.current?.request===request && key === sectionPreferenceKey(getSettings())
                     ? applyEnvelope(nextEnvelope, reason) : { ok: false, superseded: true })
                 .catch(error => {
                     const message = error?.message || String(error);
-                    return key === sectionPreferenceKey(getSettings())
+                    return inFlightRef.current?.request===request && key === sectionPreferenceKey(getSettings())
                         ? applyEnvelope({ ok: false, error: message }, reason) : { ok: false, superseded: true };
                 })
                 .finally(() => {
@@ -210,7 +232,7 @@ export function NewsProvider({ children }) {
                     inFlightRef.current = null;
                     if (!queuedHardRefresh.current) setLoading(false);
                 });
-            inFlightRef.current = { request, hard, key };
+            ownership.request=request;
             return request;
         };
 
@@ -227,7 +249,7 @@ export function NewsProvider({ children }) {
             queuedHardRefresh.current = active.request.then(run, run);
         }
         return queuedHardRefresh.current;
-    }, [applyEnvelope]);
+    }, [applyEnvelope,applySection]);
 
     const loadSection = useCallback(async (section) => {
         if (asArray(newsDataRef.current?.[section]).length > 0) return envelopeRef.current;
@@ -235,29 +257,35 @@ export function NewsProvider({ children }) {
     }, [refreshNews]);
 
     useEffect(() => {
-        if (lastFetch === 0) return undefined;
+        if (!autoSections || lastFetch === 0) return undefined;
 
-        const timer = setTimeout(async () => {
+        const controller=new AbortController();
+        let idle=null;
+        const run=async()=>{
+            if(controller.signal.aborted)return;
             try {
                 const settings = getSettings();
-                const results = await runFullAudit(newsDataRef.current, settings);
-                setAuditResults(prev => ({ ...prev, ...results }));
+                const results = await runFullAudit(newsDataRef.current, settings,{signal:controller.signal});
+                if(!controller.signal.aborted)setAuditResults(prev => ({ ...prev, ...results }));
             } catch (err) {
-                console.error('[NewsContext] Audit failed:', err);
+                if(!controller.signal.aborted)console.error('[NewsContext] Audit failed:', err);
             }
-        }, 3000);
-
-        return () => clearTimeout(timer);
-    }, [lastFetch]);
+        };
+        const timer=setTimeout(()=>{
+            if(typeof globalThis.requestIdleCallback==='function')idle=globalThis.requestIdleCallback(run,{timeout:15000});
+            else void run();
+        },3000);
+        return()=>{controller.abort();clearTimeout(timer);if(idle!==null)globalThis.cancelIdleCallback?.(idle);};
+    }, [lastFetch, autoSections]);
 
     useEffect(() => {
         if (prevVersion.current !== settingsVersion) {
             prevVersion.current = settingsVersion;
-            queueMicrotask(() => {
+            if (autoSections) queueMicrotask(() => {
                 refreshNews(null, { force: true, reason: 'settings-change' }).catch(() => {});
             });
         }
-    }, [settingsVersion, refreshNews]);
+    }, [settingsVersion, refreshNews, autoSections]);
 
     useEffect(() => {
         let cancelled = false;
@@ -320,8 +348,10 @@ export function NewsProvider({ children }) {
     }, []);
 
     useEffect(() => {
+        if (!autoSections) return undefined;
+        let active=true;
         queueMicrotask(() => {
-            refreshNews(null, { force: true, reason: 'boot' }).catch(() => {});
+            if(active) refreshNews(null, { force: true, reason: 'boot' }).catch(() => {});
         });
 
         const { isStaticHost } = getRuntimeCapabilities();
@@ -338,13 +368,14 @@ export function NewsProvider({ children }) {
         }, RESUME_SYNC_MIN_AGE_MS);
 
         return () => {
+            active=false;
             clearInterval(interval);
             clearInterval(recoveryInterval);
         };
-    }, [refreshNews]);
+    }, [refreshNews, autoSections]);
 
     useEffect(() => {
-        if (typeof window === 'undefined' || typeof document === 'undefined') return undefined;
+        if (!autoSections || typeof window === 'undefined' || typeof document === 'undefined') return undefined;
 
         const syncIfStale = (reason, force = false) => {
             if (document.visibilityState === 'hidden') return;
@@ -368,12 +399,12 @@ export function NewsProvider({ children }) {
             window.removeEventListener('pageshow', onPageShow);
             window.removeEventListener('online', onOnline);
         };
-    }, [refreshNews]);
+    }, [refreshNews, autoSections]);
 
     // Retain a bounded candidate pool. Main owns the displayed list and expiry clock.
     const breakingNews = useMemo(() => mergeBreakingNews(
-        deriveClientBreaking(newsData, breakingObservedAt), snapshotBreaking, 8, breakingObservedAt
-    ), [newsData, snapshotBreaking, breakingObservedAt]);
+        autoSections?deriveClientBreaking(newsData, breakingObservedAt):[], snapshotBreaking, 8, breakingObservedAt
+    ), [newsData, snapshotBreaking, breakingObservedAt,autoSections]);
 
     const value = useMemo(() => ({
         envelope,
@@ -385,6 +416,7 @@ export function NewsProvider({ children }) {
         refreshNews,
         recordStoryImpressions,
         breakingNews,
+        snapshotBreaking,
         breakingObservedAt,
         lastFetch,
         lastSyncReason,
@@ -399,6 +431,7 @@ export function NewsProvider({ children }) {
         refreshNews,
         recordStoryImpressions,
         breakingNews,
+        snapshotBreaking,
         breakingObservedAt,
         lastFetch,
         lastSyncReason,

@@ -4,7 +4,7 @@ import {currentScopeRow} from './scopeRoster.js';
 const unknown=(moduleId,scopeId)=>({moduleId,scopeId,severity:'unknown',condition:'FEED-14',activity:false});
 const rank={critical:7,major:6,degraded:5,unknown:4,updating:3,healthy:2,inactive:1};
 const allowedModules=new Set(['weather','civic','market','following','newspaper']);
-const allowedPages=new Set(['weather','up-ahead','markets','following','newspaper']);
+const allowedPages=new Set(['main','weather','up-ahead','markets','following','newspaper']);
 const safe=/^[A-Za-z0-9_.:-]{1,96}$/;
 // Selection is transient UI state, never a journal receipt or a new request.
 // A selected scope with no observation stays unknown. Never substitute another
@@ -15,7 +15,8 @@ export function normalizeSelection(raw={}){
   if(!allowedModules.has(moduleId)||!Array.isArray(values))continue;
   filters[moduleId]=[...new Set(values.filter(v=>typeof v==='string'&&safe.test(v)))].slice(0,32).sort();
  }
- return {filters,dependencies:(raw.dependencies==='civic-only'||Array.isArray(raw.dependencies)&&raw.dependencies.length===1&&raw.dependencies[0]==='civic')?['civic']:null};
+ const homeDeps=raw.dependencies==='home-timeline'||Array.isArray(raw.dependencies)&&raw.dependencies[0]==='homeTimeline'?['homeTimeline','weather','breaking']:raw.dependencies==='home-newspaper'||Array.isArray(raw.dependencies)&&raw.dependencies[0]==='homeNewspaper'?['homeNewspaper','weather','breaking']:null;
+ return {filters,dependencies:homeDeps||((raw.dependencies==='civic-only'||Array.isArray(raw.dependencies)&&raw.dependencies.length===1&&raw.dependencies[0]==='civic')?['civic']:null)};
 }
 function calculatePageHealth(projection,page,selection,roster){
  if(!selection&&!Object.keys(roster).length)return projection?.pages?.[page]||null;

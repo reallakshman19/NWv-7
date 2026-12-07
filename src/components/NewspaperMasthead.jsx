@@ -2,15 +2,16 @@ import React from 'react';
 import { getCurrentSegment } from '../utils/timeSegment';
 import './NewspaperMasthead.css';
 
-export function NewspaperMasthead({ breakingNews }) {
+export function NewspaperMasthead({ breakingNews, editionDate, editionLabel, headingLevel = 'h1' }) {
     const segment = getCurrentSegment();
-    const today = new Date();
+    const today = editionDate == null ? new Date() : new Date(editionDate);
+    const Heading = headingLevel;
 
     return (
         <div className="newspaper-masthead">
             <div className="masthead__header">
                 <div className="masthead__title">
-                    <h1 className="masthead__logo">Daily News AI</h1>
+                    <Heading className="masthead__logo">Daily News AI</Heading>
                     <div className="masthead__tagline">Your Intelligent News Digest</div>
                 </div>
                 <div className="masthead__meta">
@@ -22,7 +23,7 @@ export function NewspaperMasthead({ breakingNews }) {
                             day: 'numeric'
                         })}
                     </div>
-                    <div className="masthead__segment">{segment.name}</div>
+                    <div className="masthead__segment">{editionLabel || segment.name}</div>
                 </div>
             </div>
 

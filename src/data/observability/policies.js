@@ -13,6 +13,7 @@ const registry = {
   sections:{importance:'essential',staleAfterMs:12*hour,expiredAfterMs:24*hour},
   breaking:{importance:'essential',expectedIntervalMs:15*minute,graceMs:15*minute,staleAfterMs:30*minute,expiredAfterMs:3*hour,prolongedOutageAfterMs:3*hour},
   main:{importance:'essential',staleAfterMs:12*hour,expiredAfterMs:24*hour},
+  homeTimeline:{importance:'essential'},homeNewspaper:{importance:'essential'},
   insight:{importance:'essential',staleAfterMs:8*hour,expiredAfterMs:48*hour},
   upAhead:{importance:'important'}, civic:{importance:'essential',staleAfterMs:90*minute,expiredAfterMs:24*hour}, alerts:{importance:'essential'}, offers:{importance:'optional'},
   weather:{importance:'essential',staleAfterMs:4*hour,expiredAfterMs:12*hour},

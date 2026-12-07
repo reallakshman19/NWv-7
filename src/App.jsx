@@ -1,6 +1,6 @@
 /* eslint-disable */
 import React, { Suspense, useState, useEffect } from 'react';
-import { HashRouter, Routes, Route } from 'react-router-dom';
+import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
 import ErrorBoundary from './components/ErrorBoundary';
 import { loadLazyRoute } from './runtime/routeChunkRecovery.js';
 import BottomNav from './components/BottomNav';
@@ -11,7 +11,10 @@ import { useOnThisDayVisibilityViewModel } from './viewModels/useOnThisDayVisibi
 import { WeatherProvider, useWeather } from './context/WeatherContext';
 import { NewsProvider, useNews } from './context/NewsContext';
 import { MarketProvider } from './context/MarketContext';
-import { SettingsProvider } from './context/SettingsContext';
+import { needsGlobalSections } from './features/home/newsDemand.js';
+import {HomeExecutionProvider} from './features/home/HomeExecutionContext.jsx';
+import {useHomeExecution} from './features/home/useHomeExecution.js';
+import { SettingsProvider, useSettings } from './context/SettingsContext';
 import { SegmentProvider } from './context/SegmentContext';
 import { TopicProvider } from './context/TopicContext';
 import './index.css';
@@ -19,7 +22,7 @@ import './styles/desktopRevamp.css';
 import './styles/desktopPolish.css';
 import './styles/weatherProfessionalTheme.css';
 
-const MainPage = React.lazy(() => loadLazyRoute(() => import('./pages/MainPage')));
+const MainPage = React.lazy(() => loadLazyRoute(() => import('./features/home/HomePage.jsx')));
 const UpAheadPage = React.lazy(() => loadLazyRoute(() => import('./pages/UpAheadPage')));
 const MyPlannerPage = React.lazy(() => loadLazyRoute(() => import('./pages/MyPlannerPage')));
 const WeatherPage = React.lazy(() => loadLazyRoute(() => import('./pages/WeatherPage')));
@@ -107,6 +110,16 @@ function OnThisDayVisibilityBinding() {
   );
 }
 
+function ScheduledNewsProvider({children,path,settings}){
+  const execution=useHomeExecution();
+  return <NewsProvider autoSections={needsGlobalSections(path,settings)||execution.enabled.includes('classic')}>{children}</NewsProvider>;
+}
+function RouteNewsProvider({ children }) {
+  const { pathname }=useLocation();
+  const { settings }=useSettings();
+  return <HomeExecutionProvider path={pathname} settings={settings}><ScheduledNewsProvider path={pathname} settings={settings}>{children}</ScheduledNewsProvider></HomeExecutionProvider>;
+}
+
 function App() {
   console.log('[App] Rendering root component...');
 
@@ -114,10 +127,10 @@ function App() {
     <SettingsProvider>
       <SegmentProvider>
         <WeatherProvider lazy={true}>
-          <NewsProvider>
-            <MarketProvider>
-              <TopicProvider>
-                <HashRouter>
+          <HashRouter>
+            <RouteNewsProvider>
+              <MarketProvider>
+                <TopicProvider>
                   <ScrollToTop />
                   <GlobalLoader />
                   <DebugConsole />
@@ -256,10 +269,10 @@ function App() {
 
                     <BottomNav />
                   </div>
-                </HashRouter>
-              </TopicProvider>
-            </MarketProvider>
-          </NewsProvider>
+                </TopicProvider>
+              </MarketProvider>
+            </RouteNewsProvider>
+          </HashRouter>
         </WeatherProvider>
       </SegmentProvider>
     </SettingsProvider>
