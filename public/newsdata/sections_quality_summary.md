@@ -2,10 +2,10 @@
 
 - Status: **WARN**
 - Schema: `2`
-- Content hash: `958647bb64a1`
+- Content hash: `9a5bd94accb3`
 - Sections: `10`
-- Stories: `271`
-- Source groups: `15`
+- Stories: `289`
+- Source groups: `14`
 - Retain hours: `36`
 
 ## Section health
@@ -16,12 +16,12 @@
 | india | 30 | 3 | False |
 | tn | 30 | 2 | False |
 | trichy | 30 | 3 | False |
-| muscat | 30 | 3 | False |
+| muscat | 30 | 2 | False |
 | world | 30 | 4 | False |
 | business | 30 | 4 | False |
-| technology | 12 | 3 | False |
+| technology | 29 | 3 | False |
 | sports | 30 | 3 | False |
-| entertainment | 19 | 1 | True |
+| entertainment | 20 | 1 | True |
 
 ## Warnings
 
