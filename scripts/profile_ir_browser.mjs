@@ -12,11 +12,13 @@ const root=process.cwd(),out=path.join(root,'artifacts','ir-profile');
 assert.equal(process.platform,'win32','Owner requires Windows Chromium');
 assert.equal(path.parse(root).root.toLowerCase(),'d:\\','Owner requires D:');
 await mkdir(out,{recursive:true});
-const builds=[{id:'A',cwd:path.resolve(process.argv[2]),port:4310},{id:'B',cwd:path.resolve(process.argv[3]),port:4311},{id:'C',cwd:root,port:4312}];
+const consolidated=Boolean(process.argv[4]);
+const builds=[{id:'A',cwd:path.resolve(process.argv[2]),port:4310},{id:'B',cwd:path.resolve(process.argv[3]),port:4311},...(consolidated?[{id:'C',cwd:path.resolve(process.argv[4]),port:4312}]:[]),{id:consolidated?'D':'C',cwd:root,port:consolidated?4313:4312}];
 const git=cwd=>execFileSync('git',['rev-parse','HEAD'],{cwd,encoding:'utf8'}).trim();
 for(const b of builds){b.sha=git(b.cwd);b.url='http://127.0.0.1:'+b.port;}
-assert.equal(builds[0].sha,'8a87dd2ee43e8c687722e6df9fd1953eba951ece');
-assert.equal(builds[1].sha,'23ddda7ba7be00dc41a68a65270e62cafbfdbf08');
+assert.equal(builds[0].sha,consolidated?'0277b71da349104c9bb706246e509729b2583775':'8a87dd2ee43e8c687722e6df9fd1953eba951ece');
+assert.equal(builds[1].sha,consolidated?'a509a80c8a26d42a798c99f5158abb044d18c0c6':'23ddda7ba7be00dc41a68a65270e62cafbfdbf08');
+if(consolidated)assert.equal(builds[2].sha,'6c0330a61134d83ad43b57ec718bef3193432035');
 const fixtureRoot=path.resolve(builds[0].cwd,'public'),fixtures=new Map(),manifest={};
 const playwrightVersion=JSON.parse(await readFile(path.join(root,'node_modules','playwright','package.json'),'utf8')).version;
 const raw=await readFile(path.join(fixtureRoot,'newsdata','sections_latest.json'));
@@ -60,8 +62,9 @@ async function setup(b){
 }
 const metrics=async cdp=>Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
 async function readContent(page,b,route,warm=false){
+ if(warm)await page.goto(b.url+'/#'+route,{waitUntil:'domcontentloaded',timeout:90000});
  const started=performance.now();
- if(warm){await page.goto(b.url+'/#'+route,{waitUntil:'commit',timeout:90000});await page.reload({waitUntil:'domcontentloaded',timeout:90000});}
+ if(warm)await page.reload({waitUntil:'domcontentloaded',timeout:90000});
  else await page.goto(b.url+'/#'+route,{waitUntil:'domcontentloaded',timeout:90000});
  const selector=route==='/insight'?'.modern-container':'.main-content';
  await page.locator(selector).first().waitFor({state:'visible',timeout:90000});
@@ -172,9 +175,9 @@ async function profile(b){
 try{
  for(const b of builds)await start(b);
  browser=await chromium.launch({headless:true});
- // Three balanced rotations; cold and warm are recorded separately per trial.
- // Full 10-trial repetitions remain outstanding; endurance is a separate scenario.
- for(let rep=0;rep<3;rep++)for(const b of [...builds.slice(rep),...builds.slice(0,rep)])await trial(b,rep,'cold-and-warm');
+ // One balanced rotation per build; cold and warm recorded separately.
+ // Endurance is separate and profiles are not used as uninstrumented timings.
+ for(let rep=0;rep<builds.length;rep++)for(const b of [...builds.slice(rep),...builds.slice(0,rep)])await trial(b,rep,'cold-and-warm');
  for(const b of builds)await profile(b);
- await endurance(builds[2]);
+ await endurance(builds.at(-1));
 }finally{await save().catch(()=>{});await browser?.close();for(const server of servers)server.kill();}
