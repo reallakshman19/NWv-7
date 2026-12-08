@@ -15,7 +15,7 @@ import {
 const root = 'artifacts/a10-fix';
 const dist = resolve('dist');
 const base = 'http://127.0.0.1:4192/?preferSnapshots=true';
-const cloudflareUrl = 'https://nw-sections-shadow.reallaksh19.workers.dev/preview/sections/latest';
+const cloudflareUrl = process.env.SECTIONS_PREVIEW_URL || process.env.VITE_SECTIONS_AUTHORITY_URL;
 const modes = ['hybrid', 'live'];
 const routes = [
   ['main', '/', 'main .modern-news-card, main .news-section .empty-state, main .data-retry-section h3'],
@@ -56,6 +56,7 @@ export function evaluateCandidateGates({ browser, cloudflare, browserErrors = []
 }
 
 async function captureCloudflareReceipt() {
+  if (!cloudflareUrl) throw new Error('Configure SECTIONS_PREVIEW_URL for the optional live receipt.');
   const response = await fetch(cloudflareUrl, { signal: AbortSignal.timeout(25_000) });
   const bytes = Buffer.from(await response.arrayBuffer());
   // Preserve the exact receipt even when JSON decoding or qualification fails.

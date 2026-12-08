@@ -1,3 +1,4 @@
+# Historical evidence: repository address redacted; original record remains in Git history.
 check_id: A6.2-CI-WORKFLOW
 invariant: "A CI workflow runs the remediation locks + Insight cert suite + build, and passes on real CI."
 source_of_truth:
@@ -22,7 +23,7 @@ outcome_audit:
     status: completed
     conclusion: SUCCESS
     duration: "~96s (2026-06-23T02:47:53Z → 02:49:29Z)"
-    url: "https://github.com/reallaksh19/NWv-7/actions/runs/27998680836"
+    url: "[redacted repository]/actions/runs/27998680836"
 verdict: PASS
 notes: >
   Both the local replay of the workflow steps and the actual GitHub Actions run are green.
