@@ -17,7 +17,7 @@ vi.mock('../context/SettingsContext', () => ({ useSettings: () => state.settings
 vi.mock('../context/SegmentContext', () => ({ useSegment: () => state.segment }));
 vi.mock('../context/WeatherContext', () => ({ useWeather: () => state.weather }));
 vi.mock('../utils/toplineGenerator', () => ({
-    generateTopline: () => null, fetchOnThisDay: async () => null,
+    generateTopline: () => null,
 }));
 vi.mock('../services/travelLocationProfile.js', async original => ({
     ...await original(),

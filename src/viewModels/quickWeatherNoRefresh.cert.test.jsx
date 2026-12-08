@@ -20,7 +20,7 @@ vi.mock('../services/travelNewsIngestion.js', async original => ({
   ...await original(), fetchTravelNewsPayload: mocks.localNews,
 }));
 vi.mock('../context/SegmentContext', () => ({ useSegment: () => ({ currentSegment: { id: mocks.segmentId } }) }));
-vi.mock('../utils/toplineGenerator', () => ({ generateTopline: () => null, fetchOnThisDay: async () => null }));
+vi.mock('../utils/toplineGenerator', () => ({ generateTopline: () => null }));
 vi.mock('../runtime/runtimeCapabilities.js', async original => ({
   ...await original(), getRuntimeCapabilities: () => ({ allowRemoteSettingsSync: false, isStaticHost: true }),
 }));
@@ -102,6 +102,12 @@ describe('Quick Weather refresh isolation', () => {
     fireEvent.click(within(forecast).getByRole('button', { name: /Muscat/ }));
     expect(screen.getByTestId('active-city').textContent).toBe('muscat');
     expect(within(forecast).getByRole('button', { name: /Muscat/ }).getAttribute('aria-current')).toBe('true');
+    const selectedCity = document.querySelector('[data-quick-weather]');
+    expect(within(selectedCity).getByText('Muscat', { selector: '.qw-active-city strong' })).toBeTruthy();
+    expect(within(selectedCity).getByText(/Currently 25.*and clear/)).toBeTruthy();
+    expect(within(selectedCity).queryByText(/Currently 30.*and clear/)).toBeNull();
+    expect(forecast.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
+    expect(forecast.querySelector('[aria-current="true"] .wcs-chip__selected-mark')).not.toBeNull();
     expect(screen.getByTestId('settings-version').textContent).toBe('0');
     expect(getSettings().weather.activeCity).toBe('muscat');
     expect(getSettings().travelLocation.city).toBe('colombo');

@@ -131,20 +131,17 @@ function collectStaticEvidence() {
     ),
 
     check(
-      'MainPage strips On This Day at source',
-      mainPage.includes('stripOnThisDayFromNewsData') || mainPage.includes('includeOnThisDay: isOnThisDayEnabled') &&
-        !mainPage.includes('showOnThisDay(document)'),
-      'MainPage strips On This Day before topline and avoids boolean/function naming bug',
-      'MainPage still has On This Day source leak or naming bug'
+      'MainPage gates the optional trending section',
+      mainPage.includes('{toplineContent && (') && !mainPage.includes('fallbackTopline'),
+      'MainPage renders the topline only when trends are available',
+      'MainPage can show non-trending placeholders in the topline'
     ),
 
     check(
-      'Topline supports includeOnThisDay',
-      topline.includes('includeOnThisDay') &&
-        topline.includes('removeOnThisDaySections') &&
-        !topline.includes('const sourceData = includeOnThisDay ? sourceData'),
-      'generateTopline can disable On This Day safely',
-      'generateTopline missing source-level On This Day control or has sourceData self-reference'
+      'Topline is trending-only',
+      topline.includes("type: 'TRENDING'") && !/WEATHER INSIGHT|ON THIS DAY/.test(topline),
+      'Weather and On This Day are not part of the trending strip',
+      'Topline can display non-trending content'
     ),
 
     check(

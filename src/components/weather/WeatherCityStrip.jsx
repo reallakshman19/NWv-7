@@ -9,7 +9,6 @@ export default function WeatherCityStrip({ cities = [], weatherData = {}, active
   useEffect(() => {
     if (!compact || !activeCity) return;
     const frame = requestAnimationFrame(() => {
-      if (document.documentElement.dataset.layoutMode !== 'mobile') return;
       const rail = strip.current;
       const selected = rail?.querySelector('[aria-current="true"]');
       if (!selected || rail.scrollWidth <= rail.clientWidth) return;

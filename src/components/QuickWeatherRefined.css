@@ -300,3 +300,21 @@ section.quick-weather-card div.qw-highlight-text-container {
         width: 100% !important;
     }
 }
+
+.quick-weather-card .qw-active-city,
+.quick-weather-card .qw-weather-insight {
+    margin: 0;
+    color: #ccfbf1;
+    font-size: .8rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+.quick-weather-card .qw-active-city {
+    margin-top: .35rem;
+}
+@media (forced-colors: active) {
+    .quick-weather-card .weather-city-strip--compact .wcs-chip[aria-current='true'] {
+        outline: 2px solid SelectedItem;
+        outline-offset: -3px;
+    }
+}

@@ -16,19 +16,14 @@ const topicSearch = read('src/components/TopicSearch.jsx');
 const weatherManager = read('src/components/weather/WeatherLocationManager.jsx');
 
 assert(
-  !topline.includes('const sourceData = includeOnThisDay ? sourceData'),
-  'toplineGenerator has sourceData self-reference'
+  topline.includes("type: 'TRENDING'") &&
+    !/WEATHER INSIGHT|ON THIS DAY/.test(topline),
+  'Main topline must contain trending news only'
 );
 
 assert(
-  topline.includes('const sourceData = includeOnThisDay ? newsData : removeOnThisDaySections(newsData);'),
-  'toplineGenerator must derive sourceData from newsData'
-);
-
-assert(
-  mainPage.includes('includeOnThisDay: isOnThisDayEnabled') ||
-    mainPage.includes('stripOnThisDayFromNewsData(newsData'),
-  'MainPage must strip On This Day before generateTopline'
+  mainPage.includes('{toplineContent && (') && !mainPage.includes('fallbackTopline'),
+  'Main must hide the trending-only section when no trending content is available'
 );
 
 assert(
@@ -57,8 +52,8 @@ console.log(JSON.stringify({
   status: 'PASS',
   checked: 'weather closeout regression hardening',
   guarantees: [
-    'topline sourceData is not self-referential',
-    'On This Day is stripped at source before topline',
+    'topline is limited to trending news',
+    'Main does not substitute On This Day for trending news',
     'TimelineHeader mobile brief exists without dangling fragment close',
     'TopicSearch has country inference path',
     'Weather manager has force-refresh path'

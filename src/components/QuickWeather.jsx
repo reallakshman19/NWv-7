@@ -5,7 +5,8 @@ import WeatherIcon from './WeatherIcons';
 import WeatherHourIntervals from './weather/WeatherHourIntervals.jsx';
 import WeatherCityStrip from './weather/WeatherCityStrip.jsx';
 import WeatherSourceStatus from './weather/WeatherSourceStatus.jsx';
-import { getConfiguredWeatherCities } from '../services/weatherLocations.js';
+import { getConfiguredWeatherCities, getWeatherLocationLabel } from '../services/weatherLocations.js';
+import { getWeatherInsight } from '../utils/weatherInsight.js';
 import './QuickWeatherRefined.css';
 import './weather/WeatherCitywise.css';
 
@@ -15,6 +16,8 @@ export default function QuickWeather() {
   const cities = useMemo(() => getConfiguredWeatherCities(settings), [settings]);
   useEffect(() => { ensureBoot?.(); }, [ensureBoot]);
   const cityData = weatherData?.[activeCity], current = cityData?.current;
+  const insight = getWeatherInsight(cityData);
+  const cityLabel = activeCity ? getWeatherLocationLabel(activeCity) : '';
   const selectedStatus = cityForecastState?.[activeCity];
   const selectedChecking = selectedStatus === 'checking' || (!selectedStatus && (!booted || loading));
   return <section className="quick-weather-card" data-quick-weather>
@@ -29,11 +32,13 @@ export default function QuickWeather() {
       </div>
     </div>
     <WeatherCityStrip cities={cities} weatherData={weatherData || {}} activeCity={activeCity} onSelect={setActiveCity} compact />
+    {cityLabel && <p className="qw-active-city" aria-live="polite">Showing <strong>{cityLabel}</strong></p>}
     {current ? <div className="qw-highlight-text-container">
       <div className="qw-current-summary">
         <WeatherIcon id={current.iconId || 'day_cloudy'} size={27}/>
         <div><strong>{current.temp == null ? '—' : Math.round(current.temp) + '°C'}</strong><span>{current.condition || 'Forecast'} · Feels {current.feelsLike ?? '—'}°</span></div>
       </div>
+      {insight && <p className="qw-weather-insight">{insight.text}</p>}
       <WeatherHourIntervals cityData={cityData} compact />
     </div> : <p className="qw-empty">{selectedChecking ? 'Loading forecast…' : 'No forecast for selected city. Open Weather to retry.'}</p>}
   </section>;
