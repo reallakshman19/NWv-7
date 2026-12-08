@@ -97,6 +97,11 @@ test('only Sections nested completion reaches Pages and Netlify hooks require th
   assert.match(pages, /workflow_run\.name == 'Sections Snapshot Recovery'\s+&&\s+github\.event\.workflow_run\.event == 'workflow_run'/);
   assert.match(pages, /pages_data_release\.mjs needs "\$url" "\$input"/);
   const netlify = workflow('deploy.yml');
+  assert.match(netlify, /workflow_run\.conclusion == 'success'/);
+  assert.match(netlify, /workflow_run\.head_repository\.full_name == github\.repository/);
+  assert.match(netlify, /workflow_run\.head_branch == 'main'/);
+  assert.match(netlify, /\["schedule","workflow_dispatch"\]/);
+  assert.match(netlify, /workflow_run\.name == 'Sections Snapshot Recovery'\s+&&\s+github\.event\.workflow_run\.event == 'workflow_run'/);
   assert.match(netlify, /Section[s]-Recovery-Run: \$RECOVERY_RUN_ID/);
   assert.match(netlify, /steps\.sections\.outputs\.published == 'true'/);
   assert.match(netlify, /needs\.refresh\.outputs\.sections_published == 'true'/);
