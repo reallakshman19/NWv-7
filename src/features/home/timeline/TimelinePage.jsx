@@ -49,6 +49,7 @@ function EventReports({event,expansion,onExpand,showImages,showSummaries,eager})
     </article>
   </li>;
 }
+import SectionsReadingFallback from '../SectionsReadingFallback.jsx';
 export default function TimelinePage({active=true,executionPolicy='on-demand'}={}){
   const model=useTimelineViewModel({foreground:active,executionPolicy});
   return active?<TimelineReadingPage model={model}/>:null;
@@ -80,6 +81,7 @@ function TimelineReadingPage({model}){
         <div className="home-reading-primary">
           <HomeNavigation sections={visible.map(bucket=>({id:'timeline-bucket-'+bucket.key,label:bucket.label}))}/>
           <div data-home-event-stream>
+            <SectionsReadingFallback layout="timeline" top={!buckets.length && category === 'all'} world={!buckets.length && (category === 'all' || category === 'world')} loading={loading || processing} retry={widgets.refresh}/>
             {visible.map((bucket,bucketIndex)=><section id={'timeline-bucket-'+bucket.key} key={bucket.key}><h2 className="home-timeline-day">{bucket.label}</h2><ol className="home-timeline-list">{bucket.events.map((event,eventIndex)=><EventReports eager={bucketIndex===0&&eventIndex<2} key={event.key} event={event} showImages={showImages} showSummaries={showSummaries} expansion={expandedEvents[event.key]} onExpand={patch=>setExpandedEvents(old=>({...old,[event.key]:{...old[event.key],...patch}}))}/>)}</ol></section>)}
             {!visible.length&&!loading&&!processing&&<div className="home-retry"><p role="status">{category==='all'?'No reports are available from the selected providers. Check the data notice or retry.':'No reports in this category. Select another category or refresh.'}</p><button type="button" onClick={()=>refresh(true)}>Retry Timeline</button></div>}
           </div>

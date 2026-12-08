@@ -13,7 +13,7 @@ import { expandNewsEvidenceRows } from '../../services/newsClusterEvidence.js';
 const breakingProjections=new WeakMap();
 function readingBreakingProjection(rows){
   let projection=breakingProjections.get(rows);
-  if(!projection){projection=createBreakingRowProjection(expandNewsEvidenceRows(rows));breakingProjections.set(rows,projection);}
+  if(!projection){projection=createBreakingRowProjection(expandNewsEvidenceRows(rows.filter(row=>!row?.sectionsReadingOnly)));breakingProjections.set(rows,projection);}
   return projection;
 }
 // Widget services are independent of the three home article engines.

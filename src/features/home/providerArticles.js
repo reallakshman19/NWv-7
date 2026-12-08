@@ -4,6 +4,7 @@ import { getPreferredFetchMode, FETCH_MODES } from '../../utils/fetchMode.js';
 import { getRuntimeCapabilities } from '../../runtime/runtimeCapabilities.js';
 import {getStorySourceFamily} from '../../services/topStories/topStoriesSourceIdentity.js';
 import {expandNewsEvidenceRows} from '../../services/newsClusterEvidence.js';
+import {AUTHORITY_MAX_AGE_MS} from '../../adapters/sectionsSnapshotAuthority.js';
 import {readBundledHomePublication} from './bundledPublication.js';
 import { HOME_SECTIONS, normalizeAcquisition } from './homeSettings.js';
 import {articleImageCandidates} from './articlePresentation.js';
@@ -58,7 +59,7 @@ export function mergeProviderRows(previous, incoming) {
     const description=preferred.description||preferred.summary||secondary?.description||secondary?.summary||'';
     const firstSeen=[Number(old?.observedAt),Number(row.observedAt)].filter(n=>Number.isFinite(n)&&n>0);
     const homeSections=[...new Set([...articleHomeSections(secondary),...articleHomeSections(preferred)])].sort();
-    const next={...secondary,...preferred,homeSections,imageUrl:images[0]||null,imageAlternatives:images.slice(1),imageObservations:imageObservations.filter(item=>images.includes(item.url)),imageSource:primaryImages.length?preferred.imageSource:secondary?.imageSource,summary,description,observedAt:firstSeen.length?Math.min(...firstSeen):undefined,contentObservedAt:observationTime(preferred)||undefined};
+    const next={...secondary,...preferred,sectionsReadingOnly:preferred.sectionsReadingOnly,homeSections,imageUrl:images[0]||null,imageAlternatives:images.slice(1),imageObservations:imageObservations.filter(item=>images.includes(item.url)),imageSource:primaryImages.length?preferred.imageSource:secondary?.imageSource,summary,description,observedAt:firstSeen.length?Math.min(...firstSeen):undefined,contentObservedAt:observationTime(preferred)||undefined};
     if(!old||JSON.stringify(old)!==JSON.stringify(next))byKey.set(row.key,next);
   }
   return [...byKey.values()];
@@ -135,7 +136,11 @@ export async function acquireProviderArticles({ signal, force, onRows, onWarning
       void readBundledHomePublication(controller.signal).then(value=>{
         if(signal.aborted||controller.signal.aborted||primaryDelivered||!value){resolveLocal(false);return;}
         const rows=rowsFromHomeSnapshot(value,preferences);
-        if(rows.length)onRows(rows,{kind:'retained-publication',fetchedAt:Number(value.fetchedAt)});
+                if(rows.length){
+          const fetchedAt=Number(value.fetchedAt);
+          const readingOnly=Date.now()-fetchedAt>AUTHORITY_MAX_AGE_MS;
+          onRows(readingOnly?rows.map(row=>({...row,sectionsReadingOnly:true})):rows,{kind:'retained-publication',fetchedAt});
+        }
         resolveLocal(rows.length>0);
       }).catch(()=>resolveLocal(false));
     };
