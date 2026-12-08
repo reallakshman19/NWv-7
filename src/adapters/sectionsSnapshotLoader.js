@@ -7,6 +7,7 @@ import {
   SECTIONS_DATA_SOURCES,
 } from '../utils/sectionsDataSource.js';
 import { classifySectionsSnapshotAuthority } from './sectionsSnapshotAuthority.js';
+import {rememberSectionPublication} from './sectionsReadingFallback.js';
 
 const SECTION_SNAPSHOT_PATH = '/newsdata/sections_latest.json';
 const SECTION_SNAPSHOT_TTL_MS = 10 * 60 * 1000;
@@ -224,6 +225,7 @@ function completeSnapshotLoad(shared, snapshot, generation, requestedSource) {
   if (generation === cacheGeneration && activeSnapshotLoad === shared) {
     const now = Date.now();
     memorySnapshot = { loadedAt: now, requestedSource, snapshot };
+    rememberSectionPublication(snapshot);
     publishSectionsDataSourceStatus({
       ...snapshot.runtimeDataSource,
       failed: false,

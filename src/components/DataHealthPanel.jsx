@@ -262,9 +262,15 @@ function UpAheadEdgeActivationStatus({ envelope, diagnosticEvent, runtimeCapabil
   );
 }
 
-export default function DataHealthPanel() {
+export default function DataHealthPanel({onInvestigateSections} = {}) {
   const [diagnostics, setDiagnostics] = useState(() => listDiagnostics());
   const [, setCacheVersion] = useState(0);
+  const [sectionsProbe,setSectionsProbe] = useState(null);
+  const verifySections = async () => {
+    setSectionsProbe({pending:true});
+    try { const {readCurrentSectionsDelivery} = await import('../data/observability/sectionsPublicationEvidence.js');
+    setSectionsProbe(await readCurrentSectionsDelivery()); } catch {setSectionsProbe({checked:true,verified:false});}
+  };
 
   useEffect(() => {
     const unsubscribe = subscribeDiagnostics(nextDiagnostics => {
@@ -277,6 +283,8 @@ export default function DataHealthPanel() {
 
   const sectionStatuses = diagnostics.findLast(row =>
     row.event === 'sections.refresh_result')?.details?.statuses || {};
+  const readingByLane = ['topStories','world','timeline','newspaper'].map(lane => diagnostics.findLast(row =>
+    row.event === 'sections.reading_fallback' && row.details?.lane === lane)?.details).filter(Boolean);
   const cachedEnvelopes = getCacheSnapshot(diagnostics);
   const pageCoverage = getPageCoverage(cachedEnvelopes);
   const runtimeCapabilities = readRuntimeCapabilities();
@@ -289,6 +297,8 @@ export default function DataHealthPanel() {
     const payload = {
       exportedAt: exportTimestamp,
       sectionRefresh: sectionStatuses,
+      lastReadingFallbacks: readingByLane,
+      publicSectionsVerification: sectionsProbe?.checked ? sectionsProbe : null,
       diagnostics,
       datasets: cachedEnvelopes.map(({ datasetId, envelope }) => ({
         datasetId,
@@ -338,9 +348,25 @@ export default function DataHealthPanel() {
 
   return (
     <section className="modern-card" data-testid="data-health-panel" style={{ padding: '16px' }}>
-      {Object.keys(sectionStatuses).length > 0 && (
+      {(Object.keys(sectionStatuses).length > 0 || readingByLane.length > 0) && (
         <section aria-label="Latest Sections refresh">
           <h2>Latest Sections refresh</h2>
+          {readingByLane.length > 0 && <div>
+            <h3>Last reading fallback observed in this session</h3>
+            <p>This records what was shown during a fallback, not what the site currently serves.</p>
+            <ul>{readingByLane.map(row => <li key={row.lane}>
+              {({topStories:'Top Stories',world:'World',timeline:'Timeline',newspaper:'Newspaper'})[row.lane]}: {row.stale?'Refresh delayed':'Last available snapshot'} ·
+              {' '}{row.source==='bundled'?'Bundled snapshot':'Previously verified in this session'} ·
+              {' '}Last updated {formatTime(row.at)}
+            </li>)}</ul>
+          </div>}
+                    {onInvestigateSections && <button type="button" onClick={()=>onInvestigateSections(readingByLane.find(row=>row.traceId)?.traceId)}>Investigate Sections</button>}
+          <button type="button" onClick={verifySections} disabled={sectionsProbe?.pending}>Verify live snapshot</button>
+          {sectionsProbe && <p role="status">{sectionsProbe.pending ? 'Checking the public snapshot…'
+            : !sectionsProbe.verified ? 'Live Sections not verified against the Pages receipt. Collector health is not known from this check.'
+            : 'Public snapshot verified · '+(sectionsProbe.fresh?'Fresh':'Refresh delayed')+' · '+formatTime(sectionsProbe.at)
+              + (sectionsProbe.fresh && sectionsProbe.contentHash && readingByLane.some(row=>row.at<sectionsProbe.at && row.contentHash && row.contentHash!==sectionsProbe.contentHash)
+                ? ' · This is newer than the last fallback observed in this session.' : '')}</p>}
           <ul>
             {Object.entries(sectionStatuses).map(([key, row]) => (
               <li key={key}>{key === 'frontPage' ? 'Top Stories' : key}: {row.state}

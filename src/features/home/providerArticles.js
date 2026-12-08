@@ -4,7 +4,9 @@ import { getPreferredFetchMode, FETCH_MODES } from '../../utils/fetchMode.js';
 import { getRuntimeCapabilities } from '../../runtime/runtimeCapabilities.js';
 import {getStorySourceFamily} from '../../services/topStories/topStoriesSourceIdentity.js';
 import {expandNewsEvidenceRows} from '../../services/newsClusterEvidence.js';
-import {readBundledHomePublication} from './bundledPublication.js';
+import {AUTHORITY_MAX_AGE_MS} from '../../adapters/sectionsSnapshotAuthority.js';
+import {isPublicationArticleWithdrawn} from '../../adapters/sectionsReadingFallback.js';
+import {canReadBundledHomePublication,readBundledHomePublication} from './bundledPublication.js';
 import { HOME_SECTIONS, normalizeAcquisition } from './homeSettings.js';
 import {articleImageCandidates} from './articlePresentation.js';
 import { canonicalNewsUrl, newsIdentityKey, newsUrl } from '../../services/newsStoryIdentity.js';
@@ -58,10 +60,10 @@ export function mergeProviderRows(previous, incoming) {
     const description=preferred.description||preferred.summary||secondary?.description||secondary?.summary||'';
     const firstSeen=[Number(old?.observedAt),Number(row.observedAt)].filter(n=>Number.isFinite(n)&&n>0);
     const homeSections=[...new Set([...articleHomeSections(secondary),...articleHomeSections(preferred)])].sort();
-    const next={...secondary,...preferred,homeSections,imageUrl:images[0]||null,imageAlternatives:images.slice(1),imageObservations:imageObservations.filter(item=>images.includes(item.url)),imageSource:primaryImages.length?preferred.imageSource:secondary?.imageSource,summary,description,observedAt:firstSeen.length?Math.min(...firstSeen):undefined,contentObservedAt:observationTime(preferred)||undefined};
+    const next={...secondary,...preferred,sectionsReadingOnly:preferred.sectionsReadingOnly,sectionsPublicationAt:preferred.sectionsPublicationAt,homeSections,imageUrl:images[0]||null,imageAlternatives:images.slice(1),imageObservations:imageObservations.filter(item=>images.includes(item.url)),imageSource:primaryImages.length?preferred.imageSource:secondary?.imageSource,summary,description,observedAt:firstSeen.length?Math.min(...firstSeen):undefined,contentObservedAt:observationTime(preferred)||undefined};
     if(!old||JSON.stringify(old)!==JSON.stringify(next))byKey.set(row.key,next);
   }
-  return [...byKey.values()];
+  return [...byKey.values()].filter(row=>!isPublicationArticleWithdrawn(row,row.sectionsPublicationAt));
 }
 export function homeSection(section){
   const key=String(section||'').toLowerCase();
@@ -95,7 +97,7 @@ function snapshotEntry(snapshot,now){
 }
 function normalizedSnapshotLane(snapshot,lane,items,now,entry){
   if(!entry.lanes.has(lane)){
-    const reports=expandNewsEvidenceRows(items).filter(row=>row&&typeof row==='object').map(row=>({...row,observedAt:Number(row.observedAt)||Number(snapshot.fetchedAt)||now,contentObservedAt:Number(row.contentObservedAt)||Number(row.fetchedAt)||Number(snapshot.fetchedAt)||Number(row.observedAt)||now}));
+    const reports=expandNewsEvidenceRows(items).filter(row=>row&&typeof row==='object').map(row=>({...row,observedAt:Number(row.observedAt)||Number(snapshot.fetchedAt)||now,sectionsPublicationAt:Number(snapshot.fetchedAt)||undefined,contentObservedAt:Number(row.contentObservedAt)||Number(row.fetchedAt)||Number(snapshot.fetchedAt)||Number(row.observedAt)||now}));
     entry.lanes.set(lane,normalizeProviderRows(reports,lane));
   }
   return entry.lanes.get(lane);
@@ -108,10 +110,10 @@ export function rowsFromHomeSnapshot(snapshot,preferences){
   // Projection depends on membership and exclusions, not layout or refresh rate.
   // Independent consumers retain their own acquisition and composition state.
   const key=JSON.stringify([sections,excludedPublishers]);
-  if(entry.projections.has(key))return entry.projections.get(key).slice();
+  if(entry.projections.has(key))return entry.projections.get(key).filter(row=>!isPublicationArticleWithdrawn(row,row.sectionsPublicationAt));
   for(const [lane,items] of Object.entries(snapshot.sections||{})){
     if(!sections.includes(homeSection(lane))||!Array.isArray(items))continue;
-    for(const row of filterHomeSections(normalizedSnapshotLane(snapshot,lane,items,now,entry),sections,excludedPublishers))rows.push(row);
+    for(const row of filterHomeSections(normalizedSnapshotLane(snapshot,lane,items,now,entry).filter(row=>!isPublicationArticleWithdrawn(row,row.sectionsPublicationAt)),sections,excludedPublishers))rows.push(row);
   }
   const projection=mergeProviderRows([],rows);
   entry.projections.set(key,projection);
@@ -135,12 +137,16 @@ export async function acquireProviderArticles({ signal, force, onRows, onWarning
       void readBundledHomePublication(controller.signal).then(value=>{
         if(signal.aborted||controller.signal.aborted||primaryDelivered||!value){resolveLocal(false);return;}
         const rows=rowsFromHomeSnapshot(value,preferences);
-        if(rows.length)onRows(rows,{kind:'retained-publication',fetchedAt:Number(value.fetchedAt)});
+                if(rows.length){
+          const fetchedAt=Number(value.fetchedAt);
+          const readingOnly=Date.now()-fetchedAt>AUTHORITY_MAX_AGE_MS;
+          onRows(readingOnly?rows.map(row=>({...row,sectionsReadingOnly:true})):rows,{kind:'retained-publication',fetchedAt,readingOnly});
+        }
         resolveLocal(rows.length>0);
       }).catch(()=>resolveLocal(false));
     };
     // Cold-start hedge: local publication need not wait through all retries.
-    if(!hasRetained)timer=setTimeout(startLocal,1000);
+    if(!hasRetained)timer=setTimeout(()=>{if(canReadBundledHomePublication())startLocal();},1000);
     let primaryFailed=false;
     try{
       const result=await loadSectionsSnapshot({force:force||providerMode==='live'||(providerMode==='auto'&&getPreferredFetchMode()===FETCH_MODES.LIVE),hard:force,signal});

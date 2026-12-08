@@ -19,6 +19,7 @@ import TravelLocalStories from '../components/travel/TravelLocalStories.jsx';
 import { useMainTabViewModel } from '../viewModels/useMainTabViewModel.js';
 import { useDailyDigestSectionViewModel } from '../viewModels/useDailyDigestSectionViewModel.js';
 import SectionsDataSourceToggle from '../components/SectionsDataSourceToggle.jsx';
+import SectionsReadingFallback from '../features/home/SectionsReadingFallback.jsx';
 
 const MainPage = () => {
     const { isWebView } = useMediaQuery();
@@ -217,7 +218,8 @@ const MainPage = () => {
                                                 />
                                             )}
 
-                                            {worldNewsSection}
+                                            {newsData.world?.length ? worldNewsSection : null}
+                                            <SectionsReadingFallback top={!latestStories.length} world={!newsData.world?.length && sections.world?.enabled !== false} loading={isLoading} retry={refreshPage}/>
                                             {dailyDigestSection}
 
                                             {sections.india?.enabled && (
@@ -296,7 +298,8 @@ const MainPage = () => {
                                                     />
                                                 )}
 
-                                                {worldNewsSection}
+                                                {newsData.world?.length ? worldNewsSection : null}
+                                            <SectionsReadingFallback top={!latestStories.length} world={!newsData.world?.length && sections.world?.enabled !== false} loading={isLoading} retry={refreshPage}/>
                                                 {dailyDigestSection}
 
                                                 {sections.india?.enabled && (

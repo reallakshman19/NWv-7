@@ -15,6 +15,7 @@ import {usePullToRefresh} from '../../../hooks/usePullToRefresh.js';
 import {useNewspaperHomeViewModel} from './useNewspaperHomeViewModel.js';
 import NewspaperEdition from './NewspaperEdition.jsx';
 import './newspaper.css';
+import SectionsReadingFallback from '../SectionsReadingFallback.jsx';
 export default function NewspaperHomePage({active=true,executionPolicy='on-demand'}={}){
   const model=useNewspaperHomeViewModel({foreground:active,executionPolicy});
   return active?<NewspaperReadingPage model={model}/>:null;
@@ -43,11 +44,12 @@ function NewspaperReadingPage({model}){
         <HomeUtilityJump/>
         <span className="home-edition-count">{edition.distinctCoverageCount} stories · {edition.candidateCount} reports{saved?' · archived':''}{edition.editorialRanking==='classic'?' · Classic ranking':edition.editorialRanking==='chronological'?' · Latest first':''}{edition.partial?' · partial':''}</span>
       </div>
-      <HomeReadingStatus loading={loading} processing={processing} at={at} warnings={warnings} processingWarning={processingWarning} delivery={delivery} showingPreview={showingPreview} olderSince={olderSince} extraWarning={archive.warning} label="edition"/>
+      <HomeReadingStatus loading={loading} processing={processing} at={at} warnings={warnings} processingWarning={processingWarning} delivery={delivery} showingPreview={showingPreview} olderSince={olderSince} visibleCount={saved?0:edition.distinctCoverageCount} extraWarning={archive.warning} label="edition"/>
       <div className="home-reading-grid">
         <div className="home-reading-primary">
           <HomeNavigation sections={sections}/>
           <NewspaperEdition edition={edition}/>
+          <SectionsReadingFallback layout="newspaper" top={!sections.length && !saved} world={!sections.length && !saved} loading={loading || processing} retry={widgets.refresh}/>
           {!sections.length&&!loading&&!processing&&<div className="home-retry"><p role="status">No reports are available from the selected providers. Check the data notice or retry.</p><button type="button" onClick={()=>refresh(true)}>Retry Newspaper</button></div>}
         </div>
         <HomeUtilityRail widgets={widgets}/>
