@@ -82,10 +82,15 @@ try {
             await banner.getByRole('button', { name: 'Sources' }).click();
             await page.getByRole('dialog', { name: 'Sources' }).waitFor();
             await page.getByRole('button', { name: 'Close review' }).click();
-            await banner.getByRole('button', { name: 'Other views' }).click();
-            await page.getByRole('dialog', { name: 'Other views' }).waitFor();
-            await page.keyboard.press('Escape');
-            await page.getByRole('dialog', { name: 'Other views' }).waitFor({ state: 'hidden' });
+            const viewsButton = banner.getByRole('button', { name: /^Other views/ });
+            if (await viewsButton.isEnabled()) {
+                await viewsButton.click();
+                await page.getByRole('dialog', { name: 'Other views' }).waitFor();
+                await page.keyboard.press('Escape');
+                await page.getByRole('dialog', { name: 'Other views' }).waitFor({ state: 'hidden' });
+            } else {
+                assert.match(await viewsButton.getAttribute('aria-label'), /no distinct viewpoints/);
+            }
             await toggle.getByRole('button', { name: 'Live' }).click();
             const live = toggle.getByRole('button', { name: 'Live', pressed: true });
             await live.waitFor();

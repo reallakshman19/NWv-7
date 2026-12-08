@@ -1,28 +1,10 @@
-import { FiLink2, FiMessageSquare } from 'react-icons/fi';
-import { buildStoryCritique } from '../services/storyCritique.js';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { recordObservation } from '../data/diagnosticsStore.js';
 import { newId } from '../data/observability/contracts.js';
 import { breakingBannerEvidence } from '../data/observability/breakingEvidence.js';
 import './BreakingNews.css';
 import StoryCritique from './StoryCritique.jsx';
-
-function StoryEvidenceActions({ item, onReview }) {
-    const hasViews = useMemo(() => Boolean(buildStoryCritique(item)?.views.length), [item]);
-    return (
-        <span className="breaking-news-banner__evidence">
-            <button type="button" className="breaking-news-banner__toggle breaking-news-banner__icon"
-                aria-label="Sources" aria-haspopup="dialog" title="Sources" onClick={() => onReview(item, 'sources')}>
-                <FiLink2 aria-hidden="true" focusable="false" />
-            </button>
-            <button type="button" className="breaking-news-banner__toggle breaking-news-banner__icon"
-                aria-label="Other views" aria-haspopup="dialog" title={hasViews ? 'Other views' : 'Other views: none found'}
-                data-empty={!hasViews} onClick={() => onReview(item, 'views')}>
-                <FiMessageSquare aria-hidden="true" focusable="false" />
-            </button>
-        </span>
-    );
-}
+import StoryEvidenceActions from './StoryEvidenceActions.jsx';
 
 function BreakingHeadline({ item }) {
     const href = item.link || item.url;
@@ -58,7 +40,7 @@ function BreakingBanner({ items }) {
         <section className="breaking-news-banner" aria-label="Breaking news" data-expanded={expanded}>
             <div className="breaking-news-banner__header">
                 <span className="breaking-news-banner__badge"><span aria-hidden="true">⚡ </span>Breaking</span>
-                <StoryEvidenceActions item={items[0]} onReview={openReview} />
+                <StoryEvidenceActions story={items[0]} onOpen={(_, panel) => openReview(items[0], panel)} />
             </div>
             <div id={listId} className="breaking-news-banner__lead"><BreakingHeadline item={items[0]} /></div>
             <div className="breaking-news-banner__controls">
@@ -78,7 +60,7 @@ function BreakingBanner({ items }) {
                     {items.slice(1).map(item => (
                         <li key={reviewKeyFor(item)}>
                             <BreakingHeadline item={item} />
-                            {expanded && <StoryEvidenceActions item={item} onReview={openReview} />}
+                            {expanded && <StoryEvidenceActions story={item} onOpen={(_, panel) => openReview(item, panel)} />}
                         </li>
                     ))}
                 </ul>

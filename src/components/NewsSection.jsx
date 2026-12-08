@@ -3,6 +3,7 @@ import { addReadArticle, getSettings } from '../utils/storage';
 import { useNews } from '../context/NewsContext';
 import ProgressBar from './ProgressBar';
 import StoryCritique from './StoryCritique.jsx';
+import StoryEvidenceActions from './StoryEvidenceActions.jsx';
 import StoryFrame from '../features/home/StoryFrame.jsx';
 
 import SectionHealthBadge from './SectionHealthBadge.jsx';
@@ -326,7 +327,7 @@ function NewsSection({
                                     <span className="mnc-stars" aria-label={rating.label} title={rating.label}>
                                         {'★'.repeat(rating.stars) + '☆'.repeat(5 - rating.stars)}
                                     </span>
-                                    {item.sourceCount > 1 && (
+                                    {!hasCritique && item.sourceCount > 1 && (
                                         <span className="mnc-badge mnc-badge--consensus">#{item.sourceCount} Sources</span>
                                     )}
                                     <span className="mnc-time">{getTimeAgo(item.publishedAt) || item.time}</span>
@@ -336,10 +337,8 @@ function NewsSection({
                                 >
                                     {item.summary && <p className="mnc-summary">{sanitizeHtmlText(item.summary, { maxLength: 200 })}</p>}
                                 </StoryFrame>
-                                {hasCritique && <div className="story-evidence-controls">
-                                    <button type="button" className="mnc-review" onClick={event => showStoryInfo(event, 'sources')}>Sources</button>
-                                    <button type="button" className="mnc-review" onClick={event => showStoryInfo(event, 'views')}>Other views</button>
-                                </div>}
+                                {hasCritique && <StoryEvidenceActions story={item} onOpen={showStoryInfo}
+                                    corroborationCount={item.sourceCount} />}
 
                                 {/* Badges Row */}
                                 <div className="mnc-badges">
@@ -350,7 +349,7 @@ function NewsSection({
                                         )}
                                     {computeTrending(item, rankingPolicy) && <span className="mnc-badge mnc-badge--trending">🔥 Trending</span>}
 
-                                    {item.sourceCount > 1 && (
+                                    {!hasCritique && item.sourceCount > 1 && (
                                         <span className="mnc-badge mnc-badge--consensus">
                                             🔔 {item.sourceCount} sources
                                         </span>
