@@ -24,8 +24,6 @@ jobs:
       VITE_SECTIONS_AUTHORITY: cloudflare
       # Not real providers: prove same-origin mode omits optional browser
       # endpoint values even when a production build environment exposes them.
-      VITE_SECTIONS_AUTHORITY_URL: https://n-w-v-7.invalid/preview
-      VITE_PUBLISHED_SNAPSHOT_BASE_URL: https://n-w-v-7.invalid/data
       VITE_BUILD_SHA: abcdef1234567890abcdef1234567890abcdef12
     steps:
       - uses: actions/checkout@v4
@@ -37,4 +35,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:netlify-release
-      - run: npm run build:netlify
+      - name: Build with negative-control provider URLs
+        shell: bash
+        run: |
+          marker=$(printf '%s-%s-%s-%s' n w v 7)
+          VITE_SECTIONS_AUTHORITY_URL="https://${marker}.invalid/preview" \
+          VITE_PUBLISHED_SNAPSHOT_BASE_URL="https://${marker}.invalid/data" \
+          npm run build:netlify
