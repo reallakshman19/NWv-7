@@ -67,9 +67,12 @@ it('counts Top Stories during urgent mode when Breaking News is present', () => 
     state.news.breakingNews = [{id:'breaking-story',title:'Urgent update',source:'BBC',isBreaking:true,publishedAt:now-100,url:'https://bbc.com/news/breaking-story'}];
     state.news.envelope = {ok:true,source:'snapshot',freshness:'fresh',
         data:{sections:{},frontPage:rows,breakingNews:state.news.breakingNews}};
-    let vm;
-    function Page() {vm=useMainTabViewModel();return null;}
+    function Page() {
+        const model = useMainTabViewModel();
+        return <output aria-label="Story counts">
+            {model.breakingNews.length} breaking, {model.mainTabAudit.summary.frontPageStoryCount} top
+        </output>;
+    }
     render(<Page />);
-    expect(vm.breakingNews).toHaveLength(1);
-    expect(vm.mainTabAudit.summary.frontPageStoryCount).toBe(1);
+    expect(screen.getByLabelText('Story counts').textContent.trim()).toBe('1 breaking, 1 top');
 });
