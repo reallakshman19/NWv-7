@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useSyncExternalStore } from 'react';
-import { FiCloudOff } from 'react-icons/fi';
+import { FiCloudOff, FiLayers, FiRadio } from 'react-icons/fi';
 import {
     getFetchMode, getPreferredFetchMode, isCloudflareSectionsUnavailable,
     setFetchMode, subscribeFetchMode, FETCH_MODES,
@@ -34,6 +34,7 @@ export default function FetchModeToggle() {
                 title="Hybrid: prefer published data; eligible pages may refresh feeds. Up Ahead has its own Worker-first source policy."
                 aria-pressed={!isLive}
             >
+                {!isLive && <FiLayers className="fmt-active-icon" aria-hidden="true" focusable="false" />}
                 Hybrid
             </button>
             <button
@@ -43,6 +44,7 @@ export default function FetchModeToggle() {
                 title="Live: request fresh sources only where runtime permits; static hosts use published snapshots. Up Ahead follows its separate Worker-first policy."
                 aria-pressed={isLive}
             >
+                {isLive && <FiRadio className="fmt-active-icon" aria-hidden="true" focusable="false" />}
                 Live
             </button>
             {cloudflareUnavailable && (

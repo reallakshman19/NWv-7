@@ -20,10 +20,14 @@ it('shows Cloudflare failover as Live, returns to Hybrid after recovery, and pre
     const hybrid = screen.getByRole('button', { name: 'Hybrid' });
     const live = screen.getByRole('button', { name: 'Live' });
     expect(hybrid.getAttribute('aria-pressed')).toBe('true');
+    expect(hybrid.querySelector('.fmt-active-icon')).not.toBeNull();
+    expect(live.querySelector('.fmt-active-icon')).toBeNull();
     const requested = 'cloudflare_preview';
     act(() => publishSectionsDataSourceStatus({ requested, effective: 'github_static', fallback: true }));
     expect(screen.getByRole('status', { name: /Cloudflare Sections unavailable/ })).toBeTruthy();
     expect(live.getAttribute('aria-pressed')).toBe('true');
+    expect(live.querySelector('.fmt-active-icon')).not.toBeNull();
+    expect(hybrid.querySelector('.fmt-active-icon')).toBeNull();
     expect(getFetchMode()).toBe('live');
     expect(getPreferredFetchMode()).toBe('hybrid');
     act(() => publishSectionsDataSourceStatus({ requested, effective: 'unavailable', failed: true }));
@@ -31,6 +35,8 @@ it('shows Cloudflare failover as Live, returns to Hybrid after recovery, and pre
     act(() => publishSectionsDataSourceStatus({ requested, effective: requested }));
     expect(screen.queryByRole('status')).toBeNull();
     expect(hybrid.getAttribute('aria-pressed')).toBe('true');
+    expect(hybrid.querySelector('.fmt-active-icon')).not.toBeNull();
+    expect(live.querySelector('.fmt-active-icon')).toBeNull();
 });
 
 it('does not treat an explicit GitHub selection as a Cloudflare failure', () => {
@@ -39,5 +45,7 @@ it('does not treat an explicit GitHub selection as a Cloudflare failure', () => 
     publishSectionsDataSourceStatus({ requested: 'github_static', effective: 'unavailable', failed: true });
     render(<FetchModeToggle />);
     expect(screen.queryByRole('status')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Live' }).getAttribute('aria-pressed')).toBe('true');
+    const live = screen.getByRole('button', { name: 'Live' });
+    expect(live.getAttribute('aria-pressed')).toBe('true');
+    expect(live.querySelector('.fmt-active-icon')).not.toBeNull();
 });
