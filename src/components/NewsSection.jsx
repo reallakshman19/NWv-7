@@ -349,6 +349,10 @@ function NewsSection({
                                 {/* Badges Row */}
                                 <div className="mnc-badges">
                                     {item.isBreaking && <span className="mnc-badge mnc-badge--breaking">⚡ Breaking</span>}
+                                    {item.isBreaking && !(item.sourceCount > 1) &&
+                                        auditResults[item.id]?.consensus?.count === 1 && (
+                                            <span className="mnc-badge mnc-badge--consensus">No second source found</span>
+                                        )}
                                     {computeTrending(item, rankingPolicy) && <span className="mnc-badge mnc-badge--trending">🔥 Trending</span>}
 
                                     {item.sourceCount > 1 && (
@@ -371,10 +375,9 @@ function NewsSection({
                                     </div>
                                 )}
 
-                                {auditResults[item.id] && (
+                                {auditResults[item.id]?.consensus?.badge && (
                                     <div className="mnc-audit-row">
-                                        {auditResults[item.id].consensus?.badge && <span>{auditResults[item.id].consensus.badge}</span>}
-                                        {auditResults[item.id].breakingVerified && <span>{auditResults[item.id].breakingVerified}</span>}
+                                        <span>{auditResults[item.id].consensus.badge}</span>
                                     </div>
                                 )}
                             </article>

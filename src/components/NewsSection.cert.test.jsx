@@ -4,8 +4,10 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+const { auditResults } = vi.hoisted(() => ({ auditResults: {} }));
+
 vi.mock('../context/NewsContext', () => ({
-  useNews: () => ({ auditResults: {} }),
+  useNews: () => ({ auditResults }),
 }));
 
 vi.mock('../utils/storage', () => ({
@@ -61,6 +63,33 @@ function topStoryRank(overrides = {}) {
     ...overrides,
   };
 }
+
+describe('NewsSection breaking source coverage', () => {
+  const story = { title: 'Breaking update', source: 'BBC', publishedAt: 1725000000000 };
+
+  it('explains the single-source audit instead of rendering a question mark', () => {
+    auditResults.single = { consensus: { count: 1 }, breakingVerified: '❓' };
+    renderStory({ ...story, id: 'single', isBreaking: true, sourceCount: 1 });
+    expect(screen.getByText(/Breaking$/)).toBeTruthy();
+    expect(screen.getByText('No second source found')).toBeTruthy();
+    expect(screen.queryByText('❓')).toBeNull();
+  });
+
+  it('keeps the source count without claiming the report is verified', () => {
+    auditResults.multiple = { consensus: { count: 2 }, breakingVerified: '✅' };
+    renderStory({ ...story, id: 'multiple', isBreaking: true, sourceCount: 2 });
+    expect(screen.getByText(/2 sources/)).toBeTruthy();
+    expect(screen.queryByText('No second source found')).toBeNull();
+    expect(screen.queryByText('✅')).toBeNull();
+  });
+
+  it('does not claim missing corroboration before audit or for ordinary stories', () => {
+    auditResults.ordinary = { consensus: { count: 1 } };
+    renderStory({ ...story, id: 'ordinary', isBreaking: false, sourceCount: 1 });
+    renderStory({ ...story, id: 'pending', isBreaking: true, sourceCount: 1 });
+    expect(screen.queryByText('No second source found')).toBeNull();
+  });
+});
 
 describe('NewsSection area relevance story info', () => {
   it('renders area relevance label, score, evidence, and human-readable reasons', async () => {
