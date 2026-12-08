@@ -3,7 +3,7 @@
 ## Current recovery state
 
 - WORK_INTENT: REVIEW followed by authorized repair; CRITICALITY: STANDARD software and financial-calculation correctness.
-- Repository: reallakshman19/NWv-7; native task and evidence: https://github.com/reallakshman19/NWv-7/pull/218.
+- Repository: the application repository; native task and evidence: historical reference: pull/218.
 - Owner direction: independent review using Common OnBoard IR, fix, then merge. No source permission expansion is authorized.
 - Candidate reviewed: a2e33e74a1479aac38d94340314a3fd02835a154; original baseline: 3f3c31223d30283083bb35a412cecf5be439f504.
 - Grounding GE-IR218-01: main acead2494f23903fc039a29acdd4cadbf94139aa; drift is one weather snapshot commit, outside market code. Initial PR: draft, mergeable, no review threads. No AGENTS.md, master index or active claim records exist in the fetched tree.
@@ -14,7 +14,7 @@
 
 ## Independence and source basis
 
-The reviewer did not author the incoming candidate, but had already read the owner's Batch 3 selection, PR description and CI status. This is an exposed source-grounded review, not a blind Stage 1. The frozen baseline is https://github.com/reallakshman19/NWv-7/pull/218#issuecomment-7141436238. The Stage 2 findings and contributor-role disclosure are https://github.com/reallakshman19/NWv-7/pull/218#issuecomment-7141634445. Repairs in this report are SELF-ASSESSED; no independent approval of those contributions is claimed.
+The reviewer did not author the incoming candidate, but had already read the owner's Batch 3 selection, PR description and CI status. This is an exposed source-grounded review, not a blind Stage 1. The frozen baseline is historical reference: pull/218#issuecomment-7141436238. The Stage 2 findings and contributor-role disclosure are historical reference: pull/218#issuecomment-7141634445. Repairs in this report are SELF-ASSESSED; no independent approval of those contributions is claimed.
 
 The original authority is baseline docs/market/FREE_OPEN_ONLY_RELEASE.md, docs/market/R21_WP00_FOUNDATION.md, sourceRegistry.js, sourceReceipt.js and the original client/storage/math paths. The full original MP01–15 concept was not supplied. No whole-programme completion or legal/source-rights certification is inferred. 170 candidate source files were retrieved through GitHub and independently matched to their original Git blob SHAs before editing. Full local npm installation was blocked by the package network policy; GitHub CI must supply the full dependency-backed checks.
 

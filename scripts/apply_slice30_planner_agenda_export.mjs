@@ -87,7 +87,7 @@ export function getPlannerAgendaExport({ viewModel, controls = {}, now = Date.no
     .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
 
   return {
-    title: 'NWv7 Planner Agenda',
+    title: 'NewsnWeather Planner Agenda',
     generatedAt: new Date(now).toISOString(),
     totalCount: Number(viewModel?.totalCount || 0),
     filteredCount: Number(viewModel?.filteredCount || items.length),
@@ -110,7 +110,7 @@ export function buildPlannerAgendaText(agenda) {
   const data = agenda || getPlannerAgendaExport();
 
   const lines = [
-    data.title || 'NWv7 Planner Agenda',
+    data.title || 'NewsnWeather Planner Agenda',
     \`Generated: \${data.generatedAt}\`,
     \`Showing: \${data.filteredCount} of \${data.totalCount} item(s)\`,
     \`Filters: search="\${data.controls?.query || ''}", category=\${data.controls?.category || 'all'}, window=\${data.controls?.dateWindow || 'all'}, sort=\${data.controls?.sortMode || 'date'}\`,
@@ -142,11 +142,11 @@ export function buildPlannerAgendaJson(agenda) {
 }
 
 function sanitizeFilename(value) {
-  return String(value || 'nwv7_planner_agenda')
+  return String(value || 'newsnweather_planner_agenda')
     .replace(/[^a-z0-9]/gi, '_')
     .replace(/_+/g, '_')
     .replace(/^_|_$/g, '')
-    .toLowerCase() || 'nwv7_planner_agenda';
+    .toLowerCase() || 'newsnweather_planner_agenda';
 }
 
 export function downloadPlannerAgendaFile(filename, content, mimeType = 'text/plain;charset=utf-8') {
@@ -168,7 +168,7 @@ export function downloadPlannerAgendaFile(filename, content, mimeType = 'text/pl
 
 export function makePlannerAgendaFilename(extension = 'txt') {
   const cleanExtension = String(extension || 'txt').replace(/^\\./, '');
-  return \`\${sanitizeFilename('nwv7_planner_agenda')}.\${cleanExtension}\`;
+  return \`\${sanitizeFilename('newsnweather_planner_agenda')}.\${cleanExtension}\`;
 }
 
 export default getPlannerAgendaExport;
@@ -230,7 +230,7 @@ describe('Planner agenda export certification', () => {
       now: Date.parse('2026-01-01T00:00:00Z'),
     });
 
-    expect(agenda.title).toBe('NWv7 Planner Agenda');
+    expect(agenda.title).toBe('NewsnWeather Planner Agenda');
     expect(agenda.totalCount).toBe(3);
     expect(agenda.filteredCount).toBe(2);
     expect(agenda.groupCount).toBe(2);
@@ -243,7 +243,7 @@ describe('Planner agenda export certification', () => {
     const agenda = getPlannerAgendaExport({ viewModel, now: Date.parse('2026-01-01T00:00:00Z') });
     const text = buildPlannerAgendaText(agenda);
 
-    expect(text).toContain('NWv7 Planner Agenda');
+    expect(text).toContain('NewsnWeather Planner Agenda');
     expect(text).toContain('Concert');
     expect(text).toContain('Movie');
     expect(text).toContain('https://example.com/concert');
@@ -257,8 +257,8 @@ describe('Planner agenda export certification', () => {
   });
 
   it('creates predictable export filename', () => {
-    expect(makePlannerAgendaFilename('txt')).toBe('nwv7_planner_agenda.txt');
-    expect(makePlannerAgendaFilename('.json')).toBe('nwv7_planner_agenda.json');
+    expect(makePlannerAgendaFilename('txt')).toBe('newsnweather_planner_agenda.txt');
+    expect(makePlannerAgendaFilename('.json')).toBe('newsnweather_planner_agenda.json');
   });
 
   it('handles empty agenda safely', () => {

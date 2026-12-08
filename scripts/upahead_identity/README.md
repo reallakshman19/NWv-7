@@ -1,6 +1,6 @@
 # UpAhead occurrence identity v2 — shadow engine
 
-Source of authority: [NW-UPAHEAD-IDENTITY-V2 #200](https://github.com/reallakshman19/NWv-7/issues/200).
+Source of authority: NW-UPAHEAD-IDENTITY-V2 #200 (historical reference: issues/200).
 
 The first implementation separates **source record aliases** from **verified real-world occurrences**. All operations are pure deterministic Python; it does not modify `up_ahead.json`, the production publisher or user Planner state. It is intentionally safe to run against frozen input in shadow mode.
 

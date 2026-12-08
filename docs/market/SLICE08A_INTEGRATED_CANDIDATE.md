@@ -1,4 +1,4 @@
-# NWv-7 Market — Slice 8A integrated release candidate
+# News & Weather Market — Slice 8A integrated release candidate
 
 **Authority:** draft candidate only; no merge, deployment, Pages/Cloudflare mutation or third-party redistribution approval.
 
@@ -8,7 +8,7 @@ Integrated branch release/market-slice8a-integrated-20261119 starts from #175 he
 
 ## IPO source fidelity
 
-Live dry run [GitHub Actions 44569374051](https://github.com/reallakshman19/NWv-7/actions/runs/44569374051) observed 22 successful Yahoo charts, 2 AMFI source responses and **BSE IPO HTTP 403**. Failure is not evidence that there are no active IPOs.
+Live dry run GitHub Actions 44569374051 (historical reference: actions/runs/44569374051) observed 22 successful Yahoo charts, 2 AMFI source responses and **BSE IPO HTTP 403**. Failure is not evidence that there are no active IPOs.
 
 The new IPO policy requires a specific recent source receipt (24h maximum) and distinguishes:
 - **unavailable:** a failed/errored source; no claimed zero issues; official verification link

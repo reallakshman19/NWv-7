@@ -215,7 +215,7 @@ export function buildCalendarEvent(itemOrTitle, descriptionOrOptions = '', optio
         event.date.allDay ? event.date.dateKey : event.date.start?.toISOString()
     ].join('|');
 
-    const uid = \`\${hashString(uidSeed)}@nwv7.local\`;
+    const uid = \`\${hashString(uidSeed)}@newsnweather.local\`;
     const stamp = formatUTCDateTimeForICS(new Date()) || '19700101T000000Z';
 
     const lines = [
@@ -258,10 +258,10 @@ export function buildCalendarFile(events, options = {}) {
     return [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//NWv7//Planner Calendar Export//EN',
+        'PRODID:-//NewsnWeather//Planner Calendar Export//EN',
         'CALSCALE:GREGORIAN',
         'METHOD:PUBLISH',
-        \`X-WR-CALNAME:\${escapeICSText(options.calendarName || 'NWv7 Planner')}\`,
+        \`X-WR-CALNAME:\${escapeICSText(options.calendarName || 'NewsnWeather Planner')}\`,
         body,
         'END:VCALENDAR'
     ].join('\\n');
@@ -297,12 +297,12 @@ export const downloadCalendarEvent = (itemOrTitle, descriptionOrOptions = '', op
     downloadICS(\`\${sanitizeFilename(event.title)}.ics\`, content);
 };
 
-export const downloadCalendarEvents = (items, filename = 'nwv7_planner_selection.ics') => {
+export const downloadCalendarEvents = (items, filename = 'newsnweather_planner_selection.ics') => {
     const eventItems = Array.isArray(items) ? items : [];
     if (eventItems.length === 0) return false;
 
     const content = buildCalendarFile(eventItems, {
-        calendarName: 'NWv7 Planner Selection'
+        calendarName: 'NewsnWeather Planner Selection'
     });
 
     downloadICS(sanitizeFilename(filename).endsWith('.ics') ? sanitizeFilename(filename) : \`\${sanitizeFilename(filename)}.ics\`, content);
@@ -413,7 +413,7 @@ patchFile('src/pages/MyPlannerPage.jsx', source => {
     `    const exportSelectedPlannerItems = () => {
         downloadCalendarEvents(
             plannerBulkSummary.selectedItems.map(item => item.raw || item),
-            'nwv7_planner_selection.ics'
+            'newsnweather_planner_selection.ics'
         );
     };
 `,
@@ -448,7 +448,7 @@ for (const token of [
   'buildCalendarFile',
   'downloadCalendarEvents',
   'DTSTART;VALUE=DATE',
-  'PRODID:-//NWv7//Planner Calendar Export//EN',
+  'PRODID:-//NewsnWeather//Planner Calendar Export//EN',
   'legacy'
 ]) {
   assert(calendar.toLowerCase().includes(token.toLowerCase()), \`calendar.js missing token: \${token}\`);
@@ -468,7 +468,7 @@ for (const token of [
   'downloadCalendarEvent, downloadCalendarEvents',
   'downloadCalendarEvent(item.raw || item)',
   'downloadCalendarEvents(',
-  'nwv7_planner_selection.ics'
+  'newsnweather_planner_selection.ics'
 ]) {
   assert(plannerPage.includes(token), \`MyPlannerPage.jsx missing calendar quality token: \${token}\`);
 }

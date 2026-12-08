@@ -21,7 +21,7 @@ patchFile('src/utils/calendar.js', source => {
   const oldLine =
     "    downloadICS(sanitizeFilename(filename).endsWith('.ics') ? sanitizeFilename(filename) : `${sanitizeFilename(filename)}.ics`, content);";
 
-  const newBlock = `    const rawFilename = String(filename || 'nwv7_planner_selection.ics');
+  const newBlock = `    const rawFilename = String(filename || 'newsnweather_planner_selection.ics');
     const hasIcsExtension = rawFilename.toLowerCase().endsWith('.ics');
     const baseName = hasIcsExtension ? rawFilename.slice(0, -4) : rawFilename;
     const safeFilename = \`\${sanitizeFilename(baseName)}.ics\`;
@@ -39,7 +39,7 @@ patchFile('src/utils/calendar.js', source => {
 patchFile('scripts/test_calendar_export_quality_static.mjs', source => {
   let text = source;
 
-  const anchor = "  'PRODID:-//NWv7//Planner Calendar Export//EN',";
+  const anchor = "  'PRODID:-//NewsnWeather//Planner Calendar Export//EN',";
 
   if (!text.includes("'rawFilename'")) {
     text = text.replace(
