@@ -40,17 +40,17 @@ function BreakingBanner({ items }) {
             <span className="breaking-news-banner__badge">Breaking</span>
             <div id={listId} className="breaking-news-banner__lead"><BreakingHeadline item={items[0]} /></div>
             <div className="breaking-news-banner__controls">
-            <button type="button" className="breaking-news-banner__toggle" aria-label="Critique & sources" onClick={() => setReviewKey(reviewKeyFor(items[0]))}>Review</button>
-            <button
-                type="button"
-                className={`breaking-news-banner__toggle${extraCount ? '' : ' breaking-news-banner__toggle--mobile'}`}
-                aria-expanded={expanded}
-                aria-controls={extraCount ? `${listId} ${listId}-updates` : listId}
-                onClick={() => setExpanded(value => !value)}
-            >
-                {expanded ? 'Show less' : (extraCount ? `+${extraCount} more` : 'Details')}
-                <span aria-hidden="true" className="breaking-news-banner__chevron" />
-            </button>
+                <button type="button" className="breaking-news-banner__toggle" aria-label="Critique & sources" onClick={() => setReviewKey(reviewKeyFor(items[0]))}>Review</button>
+                <button
+                    type="button"
+                    className={`breaking-news-banner__toggle${extraCount ? '' : ' breaking-news-banner__toggle--details'}`}
+                    aria-expanded={expanded}
+                    aria-controls={extraCount ? `${listId} ${listId}-updates` : listId}
+                    onClick={() => setExpanded(value => !value)}
+                >
+                    {expanded ? 'Show less' : (extraCount ? `+${extraCount} more` : 'Details')}
+                    <span aria-hidden="true" className="breaking-news-banner__chevron" />
+                </button>
             </div>
             {extraCount > 0 && (
                 <ul id={`${listId}-updates`} className="breaking-news-banner__list" hidden={!expanded}>
@@ -81,5 +81,5 @@ export default function BreakingNews({ items }) {
         recordObservation({moduleId:'breaking',operation:'banner-render',stage:'render',scopeId:'main',runId:id,traceId:id,spanId:id,...receipt});
     }, [identity,receipt]);
 
-    return count ? <BreakingBanner items={items} /> : null;
+    return count ? <div className="breaking-news-frame"><BreakingBanner items={items} /></div> : null;
 }

@@ -413,6 +413,9 @@ body {
 }
 
 .fmt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
   padding: 2px 9px;
   border-radius: 16px;
   border: none;
@@ -424,6 +427,12 @@ body {
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
   white-space: nowrap;
+}
+
+.fmt-active-icon {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
 }
 
 .fmt-btn--active {
