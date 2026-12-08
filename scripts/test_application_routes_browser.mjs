@@ -285,8 +285,8 @@ try{
   });
   await parallel.close();
  }
- // Independent urgent-hours oracle: never demand hidden ordinary cards
- // when actual Breaking News exists. Exercise the same publication instant.
+ // Urgent hours must not hide the reading lanes. Use the same real snapshot
+ // and publication instant as the other Home layout checks.
  const urgentContext=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',timezoneId:fixtureTimezone(parallelClock,2)});
  await urgentContext.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
  await urgentContext.addInitScript(()=>localStorage.setItem('dailyEventAI_settings',JSON.stringify({uiMode:'classic',homeExecution:'on-demand'})));
@@ -296,18 +296,15 @@ try{
   await urgentPage.goto(base+'/?preferSnapshots=true#/',{waitUntil:'domcontentloaded'});
   await urgentPage.locator('.mode-classic main.main-content').waitFor({state:'visible',timeout:90000});
   assert.equal(await urgentPage.evaluate(async()=>(await import('/src/utils/segmentScheduler.js')).getCurrentSegmentDefinition().id),'urgent_only');
-  // The banner is outside the data-state boundary, so wait for settled news
-  // content (ordinary cards OR real breaking headlines), not only the shell.
-  await urgentPage.locator('.mode-classic .breaking-news-banner__headline,.mode-classic .modern-news-card').first().waitFor({state:'visible',timeout:90000});
+  // The banner may appear before Sections. Wait for actual reading content.
+  const readingCards=urgentPage.locator('.mode-classic .news-sections .modern-news-card');
+  await urgentPage.locator('.mode-classic .news-sections #top-stories .modern-news-card').first().waitFor({state:'visible',timeout:90000});
   const breaking=await urgentPage.locator('.mode-classic .breaking-news-banner__headline').first().isVisible();
-  if(breaking){
-   assert.equal(await urgentPage.locator('.mode-classic .news-sections .modern-news-card').count(),0,'Urgent mobile intentionally hides regular sections');
-  }else{
-   assert.ok(await urgentPage.locator('.mode-classic .modern-news-card').first().isVisible(),'Without a breaking headline ordinary cards remain available');
-  }
+  const regularCards=await readingCards.count();
+  assert.ok(regularCards>0,'Urgent mobile keeps regular sections visible, even with Breaking News');
   assert.equal(await urgentPage.locator('.error-boundary').count(),0);
   await mkdir('artifacts/observability/home-layouts',{recursive:true});
-  await writeFile('artifacts/observability/home-layouts/classic-urgent-390.json',JSON.stringify({referenceMs:parallelClock,breaking,branch:breaking?'urgent-with-breaking':'urgent-without-breaking'},null,2));
+  await writeFile('artifacts/observability/home-layouts/classic-urgent-390.json',JSON.stringify({referenceMs:parallelClock,breaking,regularCards,branch:breaking?'urgent-with-breaking':'urgent-without-breaking'},null,2));
   await urgentPage.screenshot({path:'artifacts/observability/home-layouts/classic-urgent-390.png'});
  });
  await urgentContext.close();
