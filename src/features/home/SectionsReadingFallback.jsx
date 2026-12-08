@@ -9,19 +9,21 @@ import {getStorySourceFamily} from '../../services/topStories/topStoriesSourceId
 function getLink(row) { return row.url || row.link || row.guid; }
 export default function SectionsReadingFallback({top=false,world=false,retry,layout='classic',loading=false}) {
   const {settings} = useSettings();
-  const [bundle,setBundle] = useState(null);
+    const [bundle,setBundle] = useState(null);
+  const [revision,setRevision] = useState(0);
+  const recheck=()=>{setRevision(value=>value+1);return retry?.();};
   const wants = top || world;
   useEffect(() => {
     if (!wants) return;
     const task = new AbortController();
-    const start=() => void readBundledHomePublication(task.signal).then(value => {
+    const start=() => void readBundledHomePublication(task.signal,5000,{bypassCache:revision>0}).then(value => {
       if (!task.signal.aborted) setBundle(value);
     });
     const hedge=setTimeout(start,loading?750:0);
     return () => {clearTimeout(hedge);task.abort();};
-  },[wants,loading]);
+  },[wants,loading,revision]);
   if (!wants) return null;
-  return <ReadingLanes {...{top,world,bundle,retry,layout,loading,settings}}/>;
+  return <ReadingLanes {...{top,world,bundle,layout,loading,settings}} retry={recheck}/>;
 }
 function ReadingLanes({top,world,bundle,retry,layout,loading,settings}) {
   // This component is mounted only when a reading lane is missing. It never

@@ -283,7 +283,7 @@ export default function DataHealthPanel({onInvestigateSections} = {}) {
 
   const sectionStatuses = diagnostics.findLast(row =>
     row.event === 'sections.refresh_result')?.details?.statuses || {};
-  const readingByLane = ['topStories','world'].map(lane => diagnostics.findLast(row =>
+  const readingByLane = ['topStories','world','timeline','newspaper'].map(lane => diagnostics.findLast(row =>
     row.event === 'sections.reading_fallback' && row.details?.lane === lane)?.details).filter(Boolean);
   const cachedEnvelopes = getCacheSnapshot(diagnostics);
   const pageCoverage = getPageCoverage(cachedEnvelopes);
@@ -355,7 +355,7 @@ export default function DataHealthPanel({onInvestigateSections} = {}) {
             <h3>Last reading fallback observed in this session</h3>
             <p>This records what was shown during a fallback, not what the site currently serves.</p>
             <ul>{readingByLane.map(row => <li key={row.lane}>
-              {row.lane==='topStories'?'Top Stories':'World'}: {row.stale?'Refresh delayed':'Last available snapshot'} ·
+              {({topStories:'Top Stories',world:'World',timeline:'Timeline',newspaper:'Newspaper'})[row.lane]}: {row.stale?'Refresh delayed':'Last available snapshot'} ·
               {' '}{row.source==='bundled'?'Bundled snapshot':'Previously verified in this session'} ·
               {' '}Last updated {formatTime(row.at)}
             </li>)}</ul>

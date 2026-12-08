@@ -76,7 +76,7 @@ function TimelineReadingPage({model}){
       <div className="home-reading-toolbar"><label className="home-category-control"><span className="home-category-label">Category</span> <select aria-label="Timeline category" value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All news</option>{categories.map(([key,count])=><option key={key} value={key}>{sectionLabel(key)} ({count})</option>)}{category!=='all'&&!categories.some(([key])=>key===category)&&<option value={category}>{sectionLabel(category)} (0)</option>}</select></label>
         <button type="button" aria-pressed={showImages} onClick={()=>toggleDisplay('showImages',!showImages)}>Images</button><button type="button" aria-pressed={showSummaries} onClick={()=>toggleDisplay('showSummaries',!showSummaries)}>Summaries</button><HomeUtilityJump/><span className="home-reading-order">Latest first</span>
       </div>
-      <HomeReadingStatus loading={loading} processing={processing} at={at} warnings={warnings} processingWarning={processingWarning} delivery={delivery} showingPreview={showingPreview} olderSince={olderSince} label="timeline"/>
+      <HomeReadingStatus loading={loading} processing={processing} at={at} warnings={warnings} processingWarning={processingWarning} delivery={delivery} showingPreview={showingPreview} olderSince={olderSince} visibleCount={visible.length} label="timeline"/>
       <div className="home-reading-grid">
         <div className="home-reading-primary">
           <HomeNavigation sections={visible.map(bucket=>({id:'timeline-bucket-'+bucket.key,label:bucket.label}))}/>

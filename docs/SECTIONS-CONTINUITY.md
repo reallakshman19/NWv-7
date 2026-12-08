@@ -6,6 +6,10 @@ start fallback. The published authority still has a 12-hour freshness cutoff.
 The reading-only copy has the existing 7-day retention bound, preserves original
 dates, respects current filters and explicit expiry/retraction, and does not
 participate in Top Stories ranking, story impressions, or Breaking alerts.
+A bounded session record of explicit withdrawals is keyed by canonical publisher
+URL and original snapshot time. A newer removal suppresses matching older
+copies across lanes, even if its own lane has no other rows; unrelated stories
+remain available. Absence alone is not treated as withdrawal.
 Timeline/Newspaper retain their own reading and composition paths; the shared
 reading-only panels are a last resort when those routes have no usable reports.
 

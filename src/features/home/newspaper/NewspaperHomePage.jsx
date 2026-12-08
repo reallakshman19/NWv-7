@@ -44,7 +44,7 @@ function NewspaperReadingPage({model}){
         <HomeUtilityJump/>
         <span className="home-edition-count">{edition.distinctCoverageCount} stories · {edition.candidateCount} reports{saved?' · archived':''}{edition.editorialRanking==='classic'?' · Classic ranking':edition.editorialRanking==='chronological'?' · Latest first':''}{edition.partial?' · partial':''}</span>
       </div>
-      <HomeReadingStatus loading={loading} processing={processing} at={at} warnings={warnings} processingWarning={processingWarning} delivery={delivery} showingPreview={showingPreview} olderSince={olderSince} extraWarning={archive.warning} label="edition"/>
+      <HomeReadingStatus loading={loading} processing={processing} at={at} warnings={warnings} processingWarning={processingWarning} delivery={delivery} showingPreview={showingPreview} olderSince={olderSince} visibleCount={saved?0:edition.distinctCoverageCount} extraWarning={archive.warning} label="edition"/>
       <div className="home-reading-grid">
         <div className="home-reading-primary">
           <HomeNavigation sections={sections}/>
