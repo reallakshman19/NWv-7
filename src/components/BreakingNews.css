@@ -5,7 +5,7 @@
 
 .breaking-news-banner {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(min-content, 1fr);
     grid-template-areas: "badge controls" "lead lead" "updates updates";
     align-items: center;
     gap: 0 0.625rem;
@@ -19,7 +19,6 @@
 }
 
 .breaking-news-banner__badge {
-    grid-area: badge;
     justify-self: start;
     border-radius: 0.25rem;
     padding: 0.125rem 0.375rem;
@@ -86,7 +85,28 @@ a.breaking-news-banner__headline:focus-visible {
     justify-content: flex-end;
     gap: 0.25rem;
 }
-.breaking-news-banner__critique { grid-column: 1 / -1; justify-self: start; }
+/* Stocky hit areas without sacrificing the title row at larger text sizes. */
+.breaking-news-banner__header {
+    grid-area: badge;
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    white-space: nowrap;
+}
+
+.breaking-news-banner__evidence {
+    display: inline-flex;
+    gap: 2px;
+}
+
+.breaking-news-banner__icon {
+    width: 28px;
+    min-height: 28px;
+    padding: 0;
+    font-size: 16px;
+}
+
+.breaking-news-banner__icon[data-empty="true"] { color: #e0b3b7; }
 
 .breaking-news-banner__toggle:hover {
     background: #962e38;
@@ -167,6 +187,16 @@ a.breaking-news-banner__headline:focus-visible {
         text-overflow: ellipsis;
         white-space: nowrap;
     }
+}
+
+/* At extreme text zoom, allow disclosure to wrap as a unit, not over the icons. */
+@container breaking-news (width < 11rem) {
+    .breaking-news-banner {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "badge" "controls" "lead" "updates";
+    }
+    .breaking-news-banner__header { justify-self: start; }
+    .breaking-news-banner__controls { justify-content: flex-start; }
 }
 
 /* Use the banner's space, not the viewport: a desktop reading column can be narrow too. */

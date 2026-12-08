@@ -59,7 +59,23 @@ try{
      matrix++;
     }
     if(mode==='newspaper')await page.locator('.headline-lead [data-story-frame=lead]').waitFor();
-    if(mode==='classic'&&width===390){const review=page.locator('#top-stories').getByRole('button',{name:'Critique & sources',exact:true}).first();await review.click();await page.getByRole('region',{name:'Critique & sources'}).waitFor();await page.getByRole('button',{name:'Close dialog'}).click();}
+    if(width===390){
+     if(mode==='classic'){
+      for(const label of ['Sources','Other views']){
+       await page.locator('#top-stories').getByRole('button',{name:label,exact:true}).first().click();
+       await page.getByRole('region',{name:label,exact:true}).waitFor();
+       await page.getByRole('button',{name:'Close dialog'}).click();
+      }
+     }else{
+      const evidence=page.locator(mode==='newspaper'?'#paper-headlines .story-evidence-controls':'.home-event-card .story-evidence-controls').first();
+      for(const label of ['Sources','Other views']){
+       const control=evidence.locator('summary').filter({hasText:new RegExp('^'+label+'$')});
+       await control.click();
+       await evidence.getByRole('region',{name:label,exact:true}).waitFor();
+       await control.click();
+      }
+     }
+    }
     if(width===390){
      rejectImages=true;
      // Force an image failure on the exact card already checked above; any

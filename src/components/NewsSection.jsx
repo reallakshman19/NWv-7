@@ -168,6 +168,7 @@ function NewsSection({
         : setLocalCollapsed(value);
     const [infoText, setInfoText] = useState('');
     const [critiqueStoryId, setCritiqueStoryId] = useState(null);
+    const [evidencePanel, setEvidencePanel] = useState('sources');
     const critiqueStory = critiqueStoryId == null ? null : news.find(row => row.id === critiqueStoryId);
     const [copyStatus, setCopyStatus] = useState('idle');
     const [showHealthPopover, setShowHealthPopover] = useState(false);
@@ -233,6 +234,7 @@ function NewsSection({
     };
 
     const handleInfoClick = (item, options = {}) => {
+        setEvidencePanel(options.evidencePanel || 'sources');
         setCritiqueStoryId((isTopStories || item.isBreaking) ? item.id : null);
         const baseInfo = buildStoryInfoText(item, options) || 'No source link available.';
         const areaInfo = buildAreaRelevanceInfoText(item?._areaRelevance);
@@ -297,9 +299,10 @@ function NewsSection({
                         const sourceLabel = shortenSourceLabel(item.source);
                         const rating = getCardRating(item, isTopStories);
                         const hasCritique = isTopStories || item.isBreaking;
-                        const showStoryInfo = (event) => {
+                        const showStoryInfo = (event, evidencePanel) => {
                             event.stopPropagation();
                             handleInfoClick(item, {
+                                evidencePanel,
                                 includeScoreBreakdown: isTopStories,
                                 expectTopStoryRank: isTopStories,
                                 groupTitle: title,
@@ -333,7 +336,10 @@ function NewsSection({
                                 >
                                     {item.summary && <p className="mnc-summary">{sanitizeHtmlText(item.summary, { maxLength: 200 })}</p>}
                                 </StoryFrame>
-                                {hasCritique && <button type="button" className="mnc-review" onClick={showStoryInfo}>Critique &amp; sources</button>}
+                                {hasCritique && <div className="story-evidence-controls">
+                                    <button type="button" className="mnc-review" onClick={event => showStoryInfo(event, 'sources')}>Sources</button>
+                                    <button type="button" className="mnc-review" onClick={event => showStoryInfo(event, 'views')}>Other views</button>
+                                </div>}
 
                                 {/* Badges Row */}
                                 <div className="mnc-badges">
@@ -460,7 +466,7 @@ function NewsSection({
                             </div>
                         </div>
                         <div className="news-info-modal__body">
-                            {critiqueStory && <StoryCritique story={critiqueStory} />}
+                            {critiqueStory && <StoryCritique story={critiqueStory} panel={evidencePanel} />}
                             {(() => {
                                 return infoText.split('\n').map((line, index) => {
                                     if (!line.trim()) return <div key={index} className="nim-separator" />;
