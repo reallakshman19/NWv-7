@@ -44,12 +44,11 @@ const MainPage = () => {
         refreshAll,
         isLoading,
         loadingPhase,
-        isUrgentMode,
         error,
         marketTickerProps,
         themeToggleProps,
         shellRuntimeProps,
-    } = useMainTabViewModel({ isWebView });
+    } = useMainTabViewModel();
     useProductionReadiness('main-content',isLoading);
     const dailyDigest = useDailyDigestSectionViewModel();
     const { refresh: refreshDailyDigest } = dailyDigest;
@@ -131,6 +130,65 @@ const MainPage = () => {
         />
     );
 
+    // Breaking news is a separate surface; it never suppresses the shared reading lanes.
+    const readingSections = (
+        <>
+            {latestStories.length > 0 && (
+                <NewsSection
+                    id="top-stories"
+                    title="Top Stories"
+                    icon="⭐"
+                    colorClass="news-section__title--world"
+                    news={latestStories}
+                    maxDisplay={10}
+                    presentation={topStoriesPresentation}
+                    onPresentationChange={setTopStoriesPresentation}
+                    healthSummary={getHealthSummary('topStories', 'top-stories', 'topstories', 'frontPage')}
+                />
+            )}
+
+            {newsData.world?.length ? worldNewsSection : null}
+            <SectionsReadingFallback top={!latestStories.length} world={!newsData.world?.length && sections.world?.enabled !== false} loading={isLoading} retry={refreshPage}/>
+            {dailyDigestSection}
+
+            {sections.india?.enabled && (
+                <NewsSection
+                    id="india-news"
+                    title={isWebView ? "India News" : "India"}
+                    icon="🇮🇳"
+                    colorClass="news-section__title--india"
+                    news={newsData.india}
+                    maxDisplay={sections.india.count || 5}
+                    healthSummary={getHealthSummary('india', 'india-news')}
+                />
+            )}
+
+            {sections.chennai?.enabled && (
+                <NewsSection
+                    id="chennai-news"
+                    title="Tamil Nadu"
+                    icon="🏛️"
+                    colorClass="news-section__title--chennai"
+                    news={chennaiSectionNews}
+                    maxDisplay={sections.chennai.count || 5}
+                    healthSummary={getHealthSummary('chennai', 'chennai-news', 'tn', 'tamilNadu')}
+                />
+            )}
+
+            {sections.local?.enabled && (
+                <NewsSection
+                    id="local-news"
+                    title={isWebView ? "Muscat / Local" : "Muscat"}
+                    icon="📍"
+                    colorClass="news-section__title--local"
+                    news={localSectionNews}
+                    maxDisplay={sections.local.count || 5}
+                    healthSummary={getHealthSummary('local', 'local-news', 'muscat', 'muscat-news')}
+                />
+            )}
+        </>
+    );
+
     return (
         <div className={`page-container mode-${uiMode} ${isWebView ? 'page-container--desktop' : ''}`}>
 
@@ -203,61 +261,7 @@ const MainPage = () => {
                                     </div>
 
                                     <div className="right-col">
-                                        <div className="news-sections">
-                                            {latestStories.length > 0 && (
-                                                <NewsSection
-                                                    id="top-stories"
-                                                    title="Top Stories"
-                                                    icon="⭐"
-                                                    colorClass="news-section__title--world"
-                                                    news={latestStories}
-                                                    maxDisplay={10}
-                                                    presentation={topStoriesPresentation}
-                                                    onPresentationChange={setTopStoriesPresentation}
-                                                    healthSummary={getHealthSummary('topStories', 'top-stories', 'topstories', 'frontPage')}
-                                                />
-                                            )}
-
-                                            {newsData.world?.length ? worldNewsSection : null}
-                                            <SectionsReadingFallback top={!latestStories.length} world={!newsData.world?.length && sections.world?.enabled !== false} loading={isLoading} retry={refreshPage}/>
-                                            {dailyDigestSection}
-
-                                            {sections.india?.enabled && (
-                                                <NewsSection
-                                                    id="india-news"
-                                                    title="India News"
-                                                    icon="🇮🇳"
-                                                    colorClass="news-section__title--india"
-                                                    news={newsData.india}
-                                                    maxDisplay={sections.india.count || 5}
-                                                    healthSummary={getHealthSummary('india', 'india-news')}
-                                                />
-                                            )}
-
-                                            {sections.chennai?.enabled && (
-                                                <NewsSection
-                                                    id="chennai-news"
-                                                    title="Tamil Nadu"
-                                                    icon="🏛️"
-                                                    colorClass="news-section__title--chennai"
-                                                    news={chennaiSectionNews}
-                                                    maxDisplay={sections.chennai.count || 5}
-                                                    healthSummary={getHealthSummary('chennai', 'chennai-news', 'tn', 'tamilNadu')}
-                                                />
-                                            )}
-
-                                            {sections.local?.enabled && (
-                                                <NewsSection
-                                                    id="local-news"
-                                                    title="Muscat / Local"
-                                                    icon="📍"
-                                                    colorClass="news-section__title--local"
-                                                    news={localSectionNews}
-                                                    maxDisplay={sections.local.count || 5}
-                                                    healthSummary={getHealthSummary('local', 'local-news', 'muscat', 'muscat-news')}
-                                                />
-                                            )}
-                                        </div>
+                                        <div className="news-sections">{readingSections}</div>
                                     </div>
                                 </div>
                             ) : (
@@ -275,66 +279,7 @@ const MainPage = () => {
 
                                     <TravelLocalStories newsData={prioritizedNewsData} profile={travelLocationProfile} />
 
-                                    <div className="news-sections">
-                                        {(!isUrgentMode || breakingNews.length === 0) && (
-                                            <>
-                                                {latestStories.length > 0 && (
-                                                    <NewsSection
-                                                        id="top-stories"
-                                                        title="Top Stories"
-                                                        icon="⭐"
-                                                        colorClass="news-section__title--world"
-                                                        news={latestStories}
-                                                        maxDisplay={10}
-                                                        presentation={topStoriesPresentation}
-                                                        onPresentationChange={setTopStoriesPresentation}
-                                                        healthSummary={getHealthSummary('topStories', 'top-stories', 'topstories', 'frontPage')}
-                                                    />
-                                                )}
-
-                                                {newsData.world?.length ? worldNewsSection : null}
-                                            <SectionsReadingFallback top={!latestStories.length} world={!newsData.world?.length && sections.world?.enabled !== false} loading={isLoading} retry={refreshPage}/>
-                                                {dailyDigestSection}
-
-                                                {sections.india?.enabled && (
-                                                    <NewsSection
-                                                        id="india-news"
-                                                        title="India"
-                                                        icon="🇮🇳"
-                                                        colorClass="news-section__title--india"
-                                                        news={newsData.india}
-                                                        maxDisplay={sections.india.count || 5}
-                                                        healthSummary={getHealthSummary('india', 'india-news')}
-                                                    />
-                                                )}
-
-                                                {sections.chennai?.enabled && (
-                                                    <NewsSection
-                                                        id="chennai-news"
-                                                        title="Tamil Nadu"
-                                                        icon="🏛️"
-                                                        colorClass="news-section__title--chennai"
-                                                        news={chennaiSectionNews}
-                                                        maxDisplay={sections.chennai.count || 5}
-                                                        healthSummary={getHealthSummary('chennai', 'chennai-news', 'tn', 'tamilNadu')}
-                                                    />
-                                                )}
-
-                                                {sections.local?.enabled && (
-                                                    <NewsSection
-                                                        id="local-news"
-                                                        title="Muscat"
-                                                        icon="📍"
-                                                        colorClass="news-section__title--local"
-                                                        news={localSectionNews}
-                                                        maxDisplay={sections.local.count || 5}
-                                                        healthSummary={getHealthSummary('local', 'local-news', 'muscat', 'muscat-news')}
-                                                    />
-                                                )}
-
-                                            </>
-                                        )}
-                                    </div>
+                                    <div className="news-sections">{readingSections}</div>
                                 </div>
                             )}
 

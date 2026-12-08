@@ -341,7 +341,7 @@ function getFirstNewsError(newsErrors) {
   return null;
 }
 
-export function useMainTabViewModel({ isWebView = false } = {}) {
+export function useMainTabViewModel() {
   const { settings, updateSettings } = useSettings();
   const { currentSegment } = useSegment();
 
@@ -488,11 +488,10 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
   ), [sections]);
 
   const isTimelineMode = uiMode === 'timeline';
-  const isUrgentMode = currentSegment?.id === 'urgent_only';
   const visibleTopStories = useMemo(() => {
-    if (topStoriesPresentation.collapsed || (!isWebView && isUrgentMode && projectedBreakingNews.length)) return [];
+    if (topStoriesPresentation.collapsed) return [];
     return topStoriesPresentation.expanded ? latestStories : latestStories.slice(0, 10);
-  }, [latestStories, topStoriesPresentation, isWebView, isUrgentMode, projectedBreakingNews]);
+  }, [latestStories, topStoriesPresentation]);
 
   const isLoading = Boolean(
     (weatherLoading && !projectedWeatherData) ||
@@ -674,7 +673,6 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
     isLoading,
     loadingPhase,
     isTimelineMode,
-    isUrgentMode,
     error,
     source: boundaryEnvelope?.source || null,
     freshness: boundaryEnvelope?.freshness || null,

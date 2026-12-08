@@ -56,3 +56,20 @@ it('grades exactly the personalized cards rendered before expansion and after ex
     await waitFor(() => expect(screen.queryAllByRole('article')).toHaveLength(0));
     expect(vm.mainTabAudit.summary.frontPageStoryCount).toBe(0);
 });
+
+
+it('counts Top Stories during urgent mode when Breaking News is present', () => {
+    const now = Date.now();
+    const rows = [{ id: 'main-story', title: 'Main reading story', publishedAt: now, source: 'BBC',
+        url: 'https://bbc.com/news/main-reading-story' }];
+    state.segment = {currentSegment:{id:'urgent_only'}};
+    state.news.newsData = {frontPage:rows};
+    state.news.breakingNews = [{id:'breaking-story',title:'Urgent update',source:'BBC',publishedAt:now,url:'https://bbc.com/news/breaking-story'}];
+    state.news.envelope = {ok:true,source:'snapshot',freshness:'fresh',
+        data:{sections:{},frontPage:rows,breakingNews:state.news.breakingNews}};
+    let vm;
+    function Page() {vm=useMainTabViewModel();return null;}
+    render(<Page />);
+    expect(vm.breakingNews).toHaveLength(1);
+    expect(vm.mainTabAudit.summary.frontPageStoryCount).toBe(1);
+});
