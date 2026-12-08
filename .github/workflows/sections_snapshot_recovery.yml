@@ -1,8 +1,7 @@
 name: Sections Snapshot Recovery
 
-# A safe GitHub fallback producer. This is deliberately NOT named "News Prefetch":
-# the existing Pages deploy.yml treats that name as an automatic release trigger.
-# A data-only GITHUB_TOKEN commit must not publish Pages or bypass release gates.
+# Primary cron and independent catch-up wakes use the same trusted collector,
+# publication checks and Pages receipt handoff.
 on:
   pull_request:
     branches: [main]
@@ -15,7 +14,19 @@ on:
       - 'scripts/validate_sections_prefetch_output.py'
       - 'scripts/check_sections_recovery_gate.py'
       - 'scripts/test_check_sections_recovery_gate.py'
+      - 'scripts/sections_recovery_due.mjs'
+      - 'scripts/test_sections_recovery_due.mjs'
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - Breaking Refresh
+      - Weather Refresh
+      - Daily News Brief
+      - Insight Refresh
+      - Retail Offers Refresh
+      - Buzz Rolling Retention
+    branches: [main]
+    types: [completed]
   schedule:
     - cron: '17 */3 * * *'
 
@@ -28,6 +39,12 @@ concurrency:
 
 jobs:
   certify:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.event == 'schedule')
     name: Verify publisher fail-closed negatives
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -40,6 +57,8 @@ jobs:
           python-version: '3.12'
       - name: Exercise fresh, stale and wrong-source counterexamples
         run: python -m unittest discover -s scripts -p 'test_check_sections_recovery_gate.py' -v
+      - name: Check scheduling, freshness and trust counterexamples
+        run: node --test scripts/test_sections_recovery_due.mjs
 
   probe:
     name: Sample real RSS and qualify Sections (PR only; no write)
@@ -153,9 +172,11 @@ jobs:
           if-no-files-found: warn
 
   refresh:
-    name: Acquire real Sections and update GitHub fallback (no Pages release)
+    name: Acquire real Sections and update GitHub fallback
     needs: certify
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      contains(fromJSON('["schedule","workflow_dispatch","workflow_run"]'), github.event_name)
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -167,23 +188,32 @@ jobs:
           ref: main
           fetch-depth: 1
           persist-credentials: true
+      - name: Check latest Sections under the collector lock
+        id: due
+        run: node scripts/sections_recovery_due.mjs
       - uses: actions/setup-python@v5
+        if: steps.due.outputs.collect == 'true'
         with:
           python-version: '3.12'
       - name: Install collector requirements
+        if: steps.due.outputs.collect == 'true'
         run: python -m pip install --disable-pip-version-check requests feedparser
       - name: Collect publisher-dated RSS, with no invented publication times
+        if: steps.due.outputs.collect == 'true'
         run: python scripts/fetch_sections_stories.py
       - name: Validate structure, then enforce real World freshness
+        if: steps.due.outputs.collect == 'true'
         run: |
           python scripts/validate_sections_prefetch_output.py
           python scripts/check_sections_recovery_gate.py public/newsdata/sections_latest.json
       - name: Preserve byte-identical GitHub / docs fallback snapshots
+        if: steps.due.outputs.collect == 'true'
         run: |
           mkdir -p docs/newsdata
           cp public/newsdata/sections_latest.json docs/newsdata/sections_latest.json
           cmp public/newsdata/sections_latest.json docs/newsdata/sections_latest.json
       - name: Commit only qualified fallback data
+        if: steps.due.outputs.collect == 'true'
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -199,7 +229,7 @@ jobs:
             echo "No qualifying snapshot changes to publish."
             exit 0
           fi
-          git commit -m "data(news): refresh verified Sections fallback [skip ci]"
+          git commit -m "data(news): refresh verified Sections fallback [skip ci]" -m "Sections-Recovery-Run: $GITHUB_RUN_ID"
           # Retry only when main advanced on unrelated paths. A newer writer
           # touching a Sections file wins; this workflow never force-pushes.
           base=$(git rev-parse HEAD^)
