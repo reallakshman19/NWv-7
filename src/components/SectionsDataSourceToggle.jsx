@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
+import { FaCloudDownloadAlt } from 'react-icons/fa';
+import './SectionsFallbackIcon.css';
 import { clearSectionsSnapshotCache } from '../adapters/sectionsSnapshotFetcher.js';
 import { clearEnvelopeCache } from '../data/orchestrator/useDataset.js';
 import { clearNewsCache } from '../services/rssAggregator.js';
@@ -13,6 +15,40 @@ import {
   setSectionsDataSource,
 } from '../utils/sectionsDataSource.js';
 
+
+// Compact public status; the source selector and true-outage warning stay separate.
+export function SectionsFallbackIcon() {
+  const [status, setStatus] = useState(getSectionsDataSourceRuntimeStatus);
+  const [open, setOpen] = useState(false);
+  const descriptionId = useId();
+  useEffect(() => {
+    const handleStatus = event => {
+      const next = event.detail || null;
+      setStatus(next);
+      if (!next?.fallback || next?.failed || next?.effective !== SECTIONS_DATA_SOURCES.GITHUB) setOpen(false);
+    };
+    window.addEventListener(SECTIONS_DATA_SOURCE_STATUS_EVENT, handleStatus);
+    return () => window.removeEventListener(SECTIONS_DATA_SOURCE_STATUS_EVENT, handleStatus);
+  }, []);
+  const usableFallback = status?.fallback && !status?.failed
+    && status?.effective === SECTIONS_DATA_SOURCES.GITHUB
+    && !isSectionsSourceOverrideEnabled();
+  if (!usableFallback) return null;
+
+  const description = statusCopy(SECTIONS_DATA_SOURCES.CLOUDFLARE_PREVIEW, status, true);
+  return (
+    <span className="sections-fallback-icon">
+      <button type="button" className="header__action-btn sections-fallback-icon__button"
+        aria-label="Sections fallback: using GitHub" aria-expanded={open}
+        aria-controls={open ? descriptionId : undefined} title={description}
+        onClick={() => setOpen(value => !value)} onBlur={() => setOpen(false)}
+        onKeyDown={event => { if (event.key === 'Escape') setOpen(false); }}>
+        <FaCloudDownloadAlt aria-hidden="true" />
+      </button>
+      {open && <span id={descriptionId} role="status" className="sections-fallback-icon__detail">{description}</span>}
+    </span>
+  );
+}
 
 export default function SectionsDataSourceToggle() {
   const [source, setSource] = useState(getSectionsDataSource);
@@ -40,8 +76,8 @@ export default function SectionsDataSourceToggle() {
   const cloudflareSelected = source === SECTIONS_DATA_SOURCES.CLOUDFLARE_PREVIEW;
 
   if (!overrideEnabled) {
-    // Normal authority selection is not a warning or a developer status label.
-    if (!runtimeStatus?.failed && runtimeStatus?.effective !== 'unavailable' && !runtimeStatus?.fallback) return null;
+    // A usable fallback is routine; keep source diagnostics in Developer Health.
+    if (!runtimeStatus?.failed && runtimeStatus?.effective !== 'unavailable') return null;
     return (
       <section className="sections-source-control" aria-label="Sections data authority">
         <div className="sections-source-control__label">

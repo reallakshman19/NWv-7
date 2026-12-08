@@ -1,0 +1,36 @@
+.sections-fallback-icon {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+.sections-fallback-icon__button {
+  color: #b7791f;
+  min-width: 32px;
+  min-height: 32px;
+}
+
+.sections-fallback-icon__button:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.sections-fallback-icon__detail {
+  position: absolute;
+  z-index: 1000;
+  top: calc(100% + 6px);
+  right: 0;
+  width: max-content;
+  max-width: min(200px, 65vw);
+  padding: 8px 10px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: 0 4px 12px #0002;
+}
