@@ -1,4 +1,4 @@
-# NWv-7 Market Desk R2.1 — WP-08 Agent Return Receipt
+# News & Weather Market Desk R2.1 — WP-08 Agent Return Receipt
 
 **Workpack:** WP-08 — Financial Math, SIP/XIRR & Investment Lab  
 **Contract:** `market-r21-contract-v1`  
@@ -11,12 +11,12 @@
 
 ## 1. Executive Summary & Deliverables
 
-WP-08 successfully implements the universal, pure mathematical engine and the dedicated **Investment Lab** workspace (`view: 'lab'`) for the NWv-7 Market Desk R2.1 revamp.
+WP-08 successfully implements the universal, pure mathematical engine and the dedicated **Investment Lab** workspace (`view: 'lab'`) for the News & Weather Market Desk R2.1 revamp.
 
 ### Core Mathematical Deliverables (`src/market/math/`)
 1. **`xirrSolver.js`:**
    - Transformed-domain numerical root-finder solving $\sum C_i \exp\left(-x \cdot \frac{d_i - d_0}{365.25}\right) = 0$ with $x = \ln(1 + R)$.
-   - Explicitly establishes **NWv7 XIRR (ACT/365.25)** ($1.1^{365.25/365} - 1 \approx 10.00718\%$), distinct from Excel's ACT/365 convention.
+   - Explicitly establishes **News & Weather XIRR (ACT/365.25)** ($1.1^{365.25/365} - 1 \approx 10.00718\%$), distinct from Excel's ACT/365 convention.
    - Multi-bracket root discovery over partitioned rate domain: successfully detects both roots ($10.00718\%$ and $20.01499\%$) for the canonical $[-100, +230, -132]$ series (`WP08-T31`), failing closed with `MULTIPLE_ROOTS` when uniqueness cannot be established.
    - Scale-aware residual tolerance: $|\text{NPV}| \le \epsilon_{\text{abs}} + \epsilon_{\text{rel}} \sum |C_i|$ ($\epsilon_{\text{abs}} = 10^{-7}, \epsilon_{\text{rel}} = 10^{-6}$).
    - Pre-flight checks: validates sign change (`NO_SIGN_CHANGE`), identical dates (`IDENTICAL_DATES`), coalesces same-day transactions, and rejects net-zero streams (`NET_ZERO_CASH_FLOWS`).

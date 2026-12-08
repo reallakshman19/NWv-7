@@ -1,4 +1,4 @@
-# NWv7 Market Desk R2.1 — WP-06 Currency and Macro Integration Instructions (WP-10)
+# News & Weather Market Desk R2.1 — WP-06 Currency and Macro Integration Instructions (WP-10)
 
 This document provides exact, bounded integration instructions for the WP-10 coordinator to wire WP-06's Currency and Macro Desk into shared surfaces (`MarketPage.jsx`, `MarketWorkspaceTools.jsx`, `marketWorkspaceRoute.js`, and `sourceRegistry.js`).
 

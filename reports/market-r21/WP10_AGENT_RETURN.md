@@ -1,4 +1,4 @@
-# NWv-7 Market Desk R2.1 — WP-10 Agent Return Receipt
+# News & Weather Market Desk R2.1 — WP-10 Agent Return Receipt
 
 **Workpack:** WP-10 Route Activation, Workspace Assembly & Final Integration  
 **Integration Branch:** `feat/market-r21-wp10-route-assembly`  
@@ -11,7 +11,7 @@
 
 ## 1. Executive Summary & Verification Matrix
 
-WP-10 serves as the authoritative integration and workspace assembly layer for the NWv-7 Market Desk R2.1 revamp. It unifies the 9 isolated workpacks (WP-01 through WP-09), activates the 9-workspace router with an `overview` landing default, binds cross-workpack math and storage adapters, renders the unified page shell with responsive desktop/mobile navigation, and enforces all free/open source-rights, zero-boot silence, and client-local privacy guarantees.
+WP-10 serves as the authoritative integration and workspace assembly layer for the News & Weather Market Desk R2.1 revamp. It unifies the 9 isolated workpacks (WP-01 through WP-09), activates the 9-workspace router with an `overview` landing default, binds cross-workpack math and storage adapters, renders the unified page shell with responsive desktop/mobile navigation, and enforces all free/open source-rights, zero-boot silence, and client-local privacy guarantees.
 
 | Verification Engine | Scope / Target | Tests Executed | Passed | Failed | Status |
 | :--- | :--- | :---: | :---: | :---: | :---: |
@@ -114,5 +114,5 @@ Visual inspection was performed by the headless browser subagent on `http://loca
 ## 5. Release Candidate Authority Notice
 
 - **Production Deployment Authority:** No merge to `main` or production deployment is performed by this agent.
-- **Custody State:** All changes are isolated on branch `feat/market-r21-wp10-route-assembly` in worktree `D:\CodeE\NWv7\NWv-7-wp10`.
+- **Custody State:** All changes are isolated on branch `feat/market-r21-wp10-route-assembly` in worktree `<checkout>/NewsWeather-wp10`.
 - **Verdict:** READY FOR COORDINATOR FINAL RELEASE REVIEW.

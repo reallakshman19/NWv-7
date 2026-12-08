@@ -1,4 +1,4 @@
-# NWv7 Market Desk R2.1 — WP-07 Events Desk Integration Instructions (WP-10)
+# News & Weather Market Desk R2.1 — WP-07 Events Desk Integration Instructions (WP-10)
 
 This document provides exact, bounded integration instructions for the WP-10 coordinator to wire WP-07's IPO, NFO & Finance Events Desk into shared surfaces (`MarketPage.jsx`, `MarketWorkspaceTools.jsx`, and `marketWorkspaceRoute.js`).
 

@@ -4,8 +4,8 @@ Status: **CORRECTIVE REVIEW IN VALIDATION**. The owner now explicitly requests r
 
 ## Verified historical evidence
 
-- MP01–08 automated CI passed on `68cabb371e176ae3ef037e62625895372e1a5fda`: https://github.com/reallakshman19/NWv-7/actions/runs/45458006330.
-- MP09–12 CI on `2e8ef18f9effda97eaa0b3fb19b9d2b3f367a5a7` failed lint (non-component export in FundCompareModal.jsx): https://github.com/reallakshman19/NWv-7/actions/runs/45459150092. WP00 and provider browser proof passed on that head; main CI did not reach unit tests/build.
+- MP01–08 automated CI passed on `68cabb371e176ae3ef037e62625895372e1a5fda`: historical reference: actions/runs/45458006330.
+- MP09–12 CI on `2e8ef18f9effda97eaa0b3fb19b9d2b3f367a5a7` failed lint (non-component export in FundCompareModal.jsx): historical reference: actions/runs/45459150092. WP00 and provider browser proof passed on that head; main CI did not reach unit tests/build.
 - Correction: pure fund comparison and chart range modules. Exact final-head CI must establish the correction; previous-head evidence cannot substitute.
 
 ## Final batch scope
