@@ -129,7 +129,7 @@ a.breaking-news-banner__headline:focus-visible {
 /* The lead stays compact; the existing disclosure reveals the full headline. */
 @container breaking-news (width < 44rem) {
     .breaking-news-banner {
-        column-gap: 0.5rem;
+        column-gap: 0.25rem;
         padding: 0.25rem 0.5rem;
     }
     .breaking-news-banner__lead .breaking-news-banner__headline {
@@ -140,7 +140,21 @@ a.breaking-news-banner__headline:focus-visible {
         font-size: 0.625rem;
     }
     .breaking-news-banner__badge {
+        padding-inline: 0.25rem;
         line-height: 1.15;
+    }
+    .breaking-news-banner__controls {
+        gap: 0.125rem;
+    }
+    .breaking-news-banner__controls .breaking-news-banner__toggle {
+        box-sizing: border-box;
+        gap: 0.25rem;
+        padding-inline: 0.2rem;
+        white-space: nowrap;
+    }
+    /* The text already describes the disclosure; keep the narrow row for labels. */
+    .breaking-news-banner__chevron {
+        display: none;
     }
     .breaking-news-banner[data-expanded="false"] .breaking-news-banner__lead .breaking-news-banner__headline {
         display: -webkit-box;
