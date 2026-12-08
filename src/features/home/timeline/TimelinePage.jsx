@@ -45,7 +45,7 @@ function EventReports({event,expansion,onExpand,showImages,showSummaries,eager})
           {event.hiddenReports>0&&<button type="button" onClick={()=>onExpand({all:!expanded})}>{expanded?'Show fewer reports':'Show '+event.hiddenReports+' more reports'}</button>}
         </>}
       </details>}
-      <StoryIntelligence article={article}/>
+      <StoryIntelligence article={article} coverage={event.allReports} showCritique={article.isBreaking === true || article.section === 'topStories' || eventCategories(event).includes('topStories')}/>
     </article>
   </li>;
 }

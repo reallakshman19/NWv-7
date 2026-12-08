@@ -70,6 +70,9 @@ a.breaking-news-banner__headline:focus-visible {
     cursor: pointer;
 }
 
+.breaking-news-banner__controls { display: flex; justify-content: flex-end; gap: .25rem; }
+.breaking-news-banner__critique { grid-column: 1 / -1; justify-self: start; }
+
 .breaking-news-banner__toggle:hover {
     background: #962e38;
 }
@@ -153,7 +156,7 @@ a.breaking-news-banner__headline:focus-visible {
         line-height: 1.15;
     }
 
-    .breaking-news-banner__toggle {
+    .breaking-news-banner__controls {
         grid-row: 1;
         grid-column: 2;
     }

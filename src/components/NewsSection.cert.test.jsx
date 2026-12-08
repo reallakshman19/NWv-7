@@ -91,6 +91,16 @@ describe('NewsSection breaking source coverage', () => {
   });
 });
 
+it('opens a source-linked critique for a breaking story without inventing a second source', async () => {
+  renderStory({ id: 'review', title: 'Coastal weather alert', source: 'BBC',
+    url: 'https://bbc.com/report', publishedAt: 1725000000000, isBreaking: true });
+  expect(screen.queryByRole('region', { name: 'Critique & sources' })).toBeNull();
+  await userEvent.click(screen.getByTitle('Story info'));
+  expect(screen.getByRole('region', { name: 'Critique & sources' })).toBeTruthy();
+  expect(screen.getByRole('link', {name: 'Coastal weather alert'}).getAttribute('href')).toBe('https://bbc.com/report');
+  expect(screen.getByText('No additional linked report is available in this review.')).toBeTruthy();
+});
+
 describe('NewsSection area relevance story info', () => {
   it('renders area relevance label, score, evidence, and human-readable reasons', async () => {
     renderStory({

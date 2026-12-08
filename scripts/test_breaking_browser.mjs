@@ -35,6 +35,13 @@ try {
         assert.ok(collapsed.height <= (width < 640 ? 100 : 46), `Collapsed height at ${width}: ${collapsed.height}`);
         assert.equal(await banner.getByRole('link').count(), 1, 'Only the lead is exposed before opening');
         assert.equal(await headline.getAttribute('href'), 'https://example.com/one');
+        await banner.getByRole('button', {name: 'Critique & sources', exact: true}).click();
+        const review = page.getByRole('dialog', {name: 'Critique & sources', exact: true});
+        await review.waitFor({state: 'visible'});
+        assert.equal(await review.getByRole('link', {name: 'Breaking one'}).getAttribute('href'), 'https://example.com/one');
+        assert.ok(await review.getByText('No additional linked report is available in this review.').isVisible());
+        await page.keyboard.press('Escape');
+        await review.waitFor({state: 'hidden'});
         await page.clock.fastForward(15_000);
         assert.ok(await headline.isVisible(), 'Lead must not rotate while being read');
 
@@ -69,7 +76,7 @@ try {
 
         await page.evaluate(() => window.setBreakingRows(['one']));
         await headline.waitFor();
-        if (width >= 640) await banner.getByRole('button').waitFor({state: 'hidden'});
+        if (width >= 640) await banner.getByRole('button', {name: 'Details', exact: true}).waitFor({state: 'hidden'});
         assert.equal(await banner.getByRole('link').count(), 1);
         await page.evaluate(() => window.setBreakingRows([]));
         await banner.waitFor({state: 'detached'});

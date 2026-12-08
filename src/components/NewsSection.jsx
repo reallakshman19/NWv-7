@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { addReadArticle, getSettings } from '../utils/storage';
 import { useNews } from '../context/NewsContext';
 import ProgressBar from './ProgressBar';
+import StoryCritique from './StoryCritique.jsx';
 import SectionHealthBadge from './SectionHealthBadge.jsx';
 import SectionHealthPopover from './SectionHealthPopover.jsx';
 import { buildStoryInfoText, getStoryUrl, shortenSourceLabel } from '../utils/storyMeta';
@@ -144,7 +145,6 @@ function NewsSection({
     error = null,
     extraContent = null,
     onArticleClick = null,
-    showCritics = true,
     loading = false,
     healthSummary = null,
     presentation = null,
@@ -161,6 +161,8 @@ function NewsSection({
         ? onPresentationChange({ expanded, collapsed: value })
         : setLocalCollapsed(value);
     const [infoText, setInfoText] = useState('');
+    const [critiqueStoryId, setCritiqueStoryId] = useState(null);
+    const critiqueStory = critiqueStoryId == null ? null : news.find(row => row.id === critiqueStoryId);
     const [copyStatus, setCopyStatus] = useState('idle');
     const [showHealthPopover, setShowHealthPopover] = useState(false);
     const { auditResults, recordStoryImpressions } = useNews();
@@ -225,6 +227,7 @@ function NewsSection({
     };
 
     const handleInfoClick = (item, options = {}) => {
+        setCritiqueStoryId((isTopStories || item.isBreaking) ? item.id : null);
         const baseInfo = buildStoryInfoText(item, options) || 'No source link available.';
         const areaInfo = buildAreaRelevanceInfoText(item?._areaRelevance);
         openInfoText([baseInfo, areaInfo].filter(Boolean).join('\n\n'));
@@ -369,12 +372,6 @@ function NewsSection({
                                     )}
                                 </div>
 
-                                {showCritics && item.criticsView && (
-                                    <div className="mnc-critics">
-                                        <strong>Critics Take:</strong> {item.criticsView}
-                                    </div>
-                                )}
-
                                 {auditResults[item.id]?.consensus?.badge && (
                                     <div className="mnc-audit-row">
                                         <span>{auditResults[item.id].consensus.badge}</span>
@@ -477,6 +474,7 @@ function NewsSection({
                             </div>
                         </div>
                         <div className="news-info-modal__body">
+                            {critiqueStory && <StoryCritique story={critiqueStory} />}
                             {(() => {
                                 return infoText.split('\n').map((line, index) => {
                                     if (!line.trim()) return <div key={index} className="nim-separator" />;

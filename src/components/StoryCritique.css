@@ -1,0 +1,9 @@
+.story-critique { padding: .75rem; border: 1px solid var(--border-color, currentColor); border-radius: .6rem; overflow-wrap: anywhere; }
+.story-critique h3, .story-critique h4 { margin: .45rem 0; }
+.story-critique p { margin: .35rem 0 .6rem; }
+.story-critique small { display: block; margin: .25rem 0; }
+.story-critique a { color: inherit; text-decoration: underline; }
+.story-critique__report + .story-critique__report { margin-top: .6rem; }
+.story-critique-dialog { width: min(calc(100vw - 2rem), 40rem); max-height: 85dvh; overflow: auto; color: var(--text-primary, CanvasText); background: var(--bg-card, Canvas); border-radius: .75rem; }
+.story-critique-dialog::backdrop { background: rgb(0 0 0 / 65%); }
+.story-critique-dialog__close { margin-bottom: .5rem; }
