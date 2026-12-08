@@ -47,7 +47,7 @@ try {
                     const border = el.getBoundingClientRect();
                     const headline = el.querySelector('.breaking-news-banner__headline');
                     const title = headline.getBoundingClientRect();
-                    const badge = el.querySelector('.breaking-news-banner__badge').getBoundingClientRect();
+                    const badge = el.querySelector('.breaking-news-banner__header').getBoundingClientRect();
                     const controls = el.querySelector('.breaking-news-banner__controls').getBoundingClientRect();
                     const h = getComputedStyle(headline);
                     return {
@@ -55,11 +55,15 @@ try {
                         lines: title.height / parseFloat(h.lineHeight), titleTop: title.top,
                         room: title.width / border.width, overflow: el.scrollWidth - el.clientWidth,
                         headerBottom: Math.max(badge.bottom, controls.bottom),
+                        headerIntersectsControls: controls.width > 0 && controls.height > 0 &&
+                            badge.right > controls.left + 1 && badge.left < controls.right - 1 &&
+                            badge.bottom > controls.top + 1 && badge.top < controls.bottom - 1,
                         controlsRight: controls.right, cardRight: border.right,
                     };
                 });
                 assert.equal(g.title, fullTitle);
                 assert.equal(g.clamp, 'none');
+                assert.equal(g.headerIntersectsControls, false, 'The disclosure must not cover either evidence icon');
                 assert.ok(g.lines < 15 && g.overflow <= 1 && g.controlsRight < g.cardRight, JSON.stringify({ mode, viewport, column, font, g }));
                 if (stacked) assert.ok(g.room > .85 && g.titleTop >= g.headerBottom - 1, 'Headline takes the full row below controls');
                 else assert.ok(g.titleTop < g.headerBottom, 'Wide banner keeps the lead in the header row');
@@ -75,9 +79,13 @@ try {
                 await banner.getByRole('button', { name: 'Show less' }).click();
                 assert.equal(await banner.getByRole('list').count(), 0);
             }
-            await banner.getByRole('button', { name: 'Critique & sources' }).click();
-            await page.getByRole('dialog', { name: 'Critique & sources' }).waitFor();
+            await banner.getByRole('button', { name: 'Sources' }).click();
+            await page.getByRole('dialog', { name: 'Sources' }).waitFor();
             await page.getByRole('button', { name: 'Close review' }).click();
+            await banner.getByRole('button', { name: 'Other views' }).click();
+            await page.getByRole('dialog', { name: 'Other views' }).waitFor();
+            await page.keyboard.press('Escape');
+            await page.getByRole('dialog', { name: 'Other views' }).waitFor({ state: 'hidden' });
             await toggle.getByRole('button', { name: 'Live' }).click();
             const live = toggle.getByRole('button', { name: 'Live', pressed: true });
             await live.waitFor();

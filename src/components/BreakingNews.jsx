@@ -1,3 +1,5 @@
+import { FiLink2, FiMessageSquare } from 'react-icons/fi';
+import { buildStoryCritique } from '../services/storyCritique.js';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { recordObservation } from '../data/diagnosticsStore.js';
 import { newId } from '../data/observability/contracts.js';
@@ -5,7 +7,24 @@ import { breakingBannerEvidence } from '../data/observability/breakingEvidence.j
 import './BreakingNews.css';
 import StoryCritique from './StoryCritique.jsx';
 
-function BreakingHeadline({ item, onReview }) {
+function StoryEvidenceActions({ item, onReview }) {
+    const hasViews = useMemo(() => Boolean(buildStoryCritique(item)?.views.length), [item]);
+    return (
+        <span className="breaking-news-banner__evidence">
+            <button type="button" className="breaking-news-banner__toggle breaking-news-banner__icon"
+                aria-label="Sources" aria-haspopup="dialog" title="Sources" onClick={() => onReview(item, 'sources')}>
+                <FiLink2 aria-hidden="true" focusable="false" />
+            </button>
+            <button type="button" className="breaking-news-banner__toggle breaking-news-banner__icon"
+                aria-label="Other views" aria-haspopup="dialog" title={hasViews ? 'Other views' : 'Other views: none found'}
+                data-empty={!hasViews} onClick={() => onReview(item, 'views')}>
+                <FiMessageSquare aria-hidden="true" focusable="false" />
+            </button>
+        </span>
+    );
+}
+
+function BreakingHeadline({ item }) {
     const href = item.link || item.url;
     const metadata = [item.source, item.time].filter(Boolean).join(' · ');
 
@@ -17,7 +36,6 @@ function BreakingHeadline({ item, onReview }) {
                 </a>
             ) : <span className="breaking-news-banner__headline">{item.title}</span>}
             {metadata && <span className="breaking-news-banner__meta">{metadata}</span>}
-            {onReview && <button type="button" className="breaking-news-banner__toggle breaking-news-banner__critique" aria-label="Critique & sources" onClick={() => onReview(item)}>Review</button>}
         </div>
     );
 }
@@ -25,9 +43,10 @@ function BreakingHeadline({ item, onReview }) {
 function BreakingBanner({ items }) {
     const [expanded, setExpanded] = useState(false);
     const listId = useId();
-    const [reviewKey, setReviewKey] = useState(null);
+    const [review, setReview] = useState(null);
     const reviewKeyFor = item => item.id || item.url || item.link || item.title;
-    const reviewStory = reviewKey == null ? null : items.find(item => reviewKeyFor(item) === reviewKey);
+    const reviewStory = review ? items.find(item => reviewKeyFor(item) === review.key) : null;
+    const openReview = (item, panel) => setReview({key: reviewKeyFor(item), panel});
     const dialogRef = useRef(null);
     useEffect(() => {
         const dialog = dialogRef.current;
@@ -37,10 +56,12 @@ function BreakingBanner({ items }) {
 
     return (
         <section className="breaking-news-banner" aria-label="Breaking news" data-expanded={expanded}>
-            <span className="breaking-news-banner__badge">Breaking</span>
+            <div className="breaking-news-banner__header">
+                <span className="breaking-news-banner__badge"><span aria-hidden="true">⚡ </span>Breaking</span>
+                <StoryEvidenceActions item={items[0]} onReview={openReview} />
+            </div>
             <div id={listId} className="breaking-news-banner__lead"><BreakingHeadline item={items[0]} /></div>
             <div className="breaking-news-banner__controls">
-                <button type="button" className="breaking-news-banner__toggle" aria-label="Critique & sources" onClick={() => setReviewKey(reviewKeyFor(items[0]))}>Review</button>
                 <button
                     type="button"
                     className={`breaking-news-banner__toggle${extraCount ? '' : ' breaking-news-banner__toggle--details'}`}
@@ -55,14 +76,17 @@ function BreakingBanner({ items }) {
             {extraCount > 0 && (
                 <ul id={`${listId}-updates`} className="breaking-news-banner__list" hidden={!expanded}>
                     {items.slice(1).map(item => (
-                        <li key={item.id || item.link || item.url || item.title}><BreakingHeadline item={item} onReview={row => setReviewKey(reviewKeyFor(row))} /></li>
+                        <li key={reviewKeyFor(item)}>
+                            <BreakingHeadline item={item} />
+                            {expanded && <StoryEvidenceActions item={item} onReview={openReview} />}
+                        </li>
                     ))}
                 </ul>
             )}
             {reviewStory && (
-                <dialog ref={dialogRef} className="story-critique-dialog" aria-label="Critique & sources" onClose={() => setReviewKey(null)}>
+                <dialog ref={dialogRef} className="story-critique-dialog" aria-label={review.panel === "views" ? "Other views" : "Sources"} onClose={() => setReview(null)}>
                     <form method="dialog"><button className="story-critique-dialog__close">Close review</button></form>
-                    <StoryCritique story={reviewStory} />
+                    <StoryCritique story={reviewStory} panel={review.panel} />
                 </dialog>
             )}
         </section>

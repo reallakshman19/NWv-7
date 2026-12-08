@@ -1,3 +1,4 @@
+import { findAttributedViews } from './storyViewEvidence.js';
 import { explicitWireOrigin, independentReportingOrigins, publicationTime, reportingOrigin, sameBreakingEvent } from './breakingNewsIntelligence.js';
 import { newsUrl } from './newsStoryIdentity.js';
 import { sanitizeHtmlText } from '../utils/htmlText.js';
@@ -41,13 +42,26 @@ function project(row) {
 }
 
 export function buildStoryCritique(story) {
-  if (!story) return null;
+  if (!story || /^(withdrawn|retracted|removed)$/i.test(String(story.status || ''))) return null;
   const original = project(story);
   const primaryKey = newsUrl(story);
   const seen = new Set(primaryKey ? [primaryKey] : []);
   const members = Array.isArray(story.newsEvidenceRows) ? story.newsEvidenceRows.slice(0, MAX_CANDIDATES) : [];
   const chosen = [];
   const onRecord = original ? [story] : [];
+  const views = [];
+  const seenViews = new Set();
+  const recordViews = (row, article, baseline) => {
+    if (!article || views.length >= MAX_REPORTS) return;
+    for (const view of findAttributedViews(row, article, baseline)) {
+      if (seenViews.has(view.key)) continue;
+      seenViews.add(view.key);
+      views.push(view);
+      if (views.length >= MAX_REPORTS) break;
+    }
+  };
+  recordViews(story, original);
+  const primary = original && text(story.summary || story.description || story.excerpt, 600);
   let repeated = 0;
   for (const item of members) {
     const key = newsUrl(item);
@@ -57,6 +71,7 @@ export function buildStoryCritique(story) {
     const article = project(item);
     if (!article) continue;
     seen.add(key);
+    recordViews(item, article, primary);
     const hasSameWire = article.wire && [original, ...chosen].some(other => other?.wire === article.wire);
     const duplicateCopy = article.origin && onRecord.some(prior => {
       const priorOrigin = reportingOrigin(prior);
@@ -68,8 +83,7 @@ export function buildStoryCritique(story) {
       continue;
     }
     onRecord.push(item);
-    chosen.push(article);
-    if (chosen.length >= MAX_REPORTS) break;
+    if (chosen.length < MAX_REPORTS) chosen.push(article);
   }
-  return { original, furtherReports: chosen, repeated };
+  return { original, furtherReports: chosen, repeated, views };
 }
