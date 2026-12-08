@@ -2,7 +2,7 @@
 
 - Status: **WARN**
 - Schema: `2`
-- Content hash: `84d498472786`
+- Content hash: `baa2b0d4fa4c`
 - Sections: `10`
 - Stories: `288`
 - Source groups: `15`
@@ -20,7 +20,7 @@
 | world | 30 | 4 | False |
 | business | 30 | 4 | False |
 | technology | 30 | 3 | False |
-| sports | 30 | 2 | False |
+| sports | 30 | 3 | False |
 | entertainment | 18 | 1 | True |
 
 ## Warnings
