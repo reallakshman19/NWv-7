@@ -3,7 +3,7 @@ import { FiLink2, FiMessageSquare } from 'react-icons/fi';
 import { buildStoryCritique } from '../services/storyCritique.js';
 import './StoryCritique.css';
 
-export default function StoryEvidenceActions({ story, onOpen, panel, panelId, corroborationCount }) {
+export default function StoryEvidenceActions({ story, onOpen, panel, panelId }) {
   const review = useMemo(() => buildStoryCritique(story), [story]);
   const count = review?.linkedSourceCount ?? 0;
   const hasViews = Boolean(review?.views.length);
@@ -23,9 +23,5 @@ export default function StoryEvidenceActions({ story, onOpen, panel, panelId, co
       disabled={!hasViews} {...state('views')} onClick={event => onOpen(event, 'views')}>
       <FiMessageSquare aria-hidden="true" focusable="false" />
     </button>
-    {corroborationCount > 1 && corroborationCount !== count && <span
-      className="mnc-badge mnc-badge--consensus" title="Corroborating sources recorded by the news feed; not all are linked">
-      {corroborationCount} corroborating sources
-    </span>}
   </span>;
 }

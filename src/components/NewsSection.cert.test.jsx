@@ -67,18 +67,25 @@ function topStoryRank(overrides = {}) {
 describe('NewsSection breaking source coverage', () => {
   const story = { title: 'Breaking update', source: 'BBC', publishedAt: 1725000000000 };
 
-  it('explains the single-source audit instead of rendering a question mark', () => {
+  it('groups the Breaking badge and controls without exposing a separate audit label', () => {
     auditResults.single = { consensus: { count: 1 }, breakingVerified: '❓' };
     renderStory({ ...story, id: 'single', isBreaking: true, sourceCount: 1 });
     expect(screen.getByText(/Breaking$/)).toBeTruthy();
-    expect(screen.getByText('No second source found')).toBeTruthy();
+    const row = screen.getByRole('button', { name: 'Sources (0 independent linked sources)' }).closest('.mnc-evidence-row');
+    expect(row.querySelector('.mnc-badge--breaking')).toBeTruthy();
+    expect(row.querySelectorAll('button')).toHaveLength(2);
+    expect(screen.queryByText('No second source found')).toBeNull();
+    expect(screen.queryByText('legacy consensus badge')).toBeNull();
     expect(screen.queryByText('❓')).toBeNull();
   });
 
-  it('keeps the source count without claiming the report is verified', () => {
+  it('separates feed corroboration from independent links inside Sources', async () => {
     auditResults.multiple = { consensus: { count: 2 }, breakingVerified: '✅' };
     renderStory({ ...story, id: 'multiple', isBreaking: true, sourceCount: 2 });
-    expect(screen.getByText(/2 corroborating sources/)).toBeTruthy();
+    expect(screen.queryByText(/Feed corroboration/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Sources (0 independent linked sources)' }));
+    expect(screen.getByText(/Feed corroboration: 2 sources reported by the feed/)).toBeTruthy();
+    expect(screen.getByText('No independent sources linked.')).toBeTruthy();
     expect(screen.queryByText('No second source found')).toBeNull();
     expect(screen.queryByText('✅')).toBeNull();
   });
@@ -100,7 +107,23 @@ it('opens a source-linked critique for a breaking story without inventing a seco
   await userEvent.click(screen.getByRole('button', { name: /^Sources \(/ }));
   expect(screen.getByRole('region', { name: 'Sources' })).toBeTruthy();
   expect(screen.getByRole('link', {name: 'Coastal weather alert'}).getAttribute('href')).toBe('https://bbc.com/report');
-  expect(screen.getByText('No additional linked report is available in this review.')).toBeTruthy();
+  expect(screen.getByText('Original report only. No additional independent report linked.')).toBeTruthy();
+});
+
+it('shows two independent links even when the old audit reported one', async () => {
+  const lead = { id: 'audit-disagrees', title: 'Major earthquake strikes coastal region as buildings collapse',
+    source: 'The Hindu', sourceGroup: 'the_hindu', url: 'https://thehindu.com/story',
+    publishedAt: 1725000000000, isBreaking: true,
+    summary: 'The publisher reported damage to buildings and cited local officials.' };
+  const other = { ...lead, id: 'bbc-report', source: 'BBC', sourceGroup: 'bbc',
+    url: 'https://bbc.com/report', summary: 'Emergency services told the broadcaster that they were assessing damage.' };
+  auditResults[lead.id] = { consensus: { count: 1, badge: 'audit says one' } };
+  renderStory({ ...lead, sourceCount: 1, newsEvidenceRows: [other] });
+  await userEvent.click(screen.getByRole('button', { name: 'Sources (2 independent linked sources)' }));
+  expect(screen.getByText('2 independent sources linked.')).toBeTruthy();
+  expect(screen.queryByText('audit says one')).toBeNull();
+  expect(screen.queryByText('No second source found')).toBeNull();
+  expect(screen.queryByText('Original report only. No additional independent report linked.')).toBeNull();
 });
 
 describe('NewsSection area relevance story info', () => {

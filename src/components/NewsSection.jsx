@@ -337,16 +337,12 @@ function NewsSection({
                                 >
                                     {item.summary && <p className="mnc-summary">{sanitizeHtmlText(item.summary, { maxLength: 200 })}</p>}
                                 </StoryFrame>
-                                {hasCritique && <StoryEvidenceActions story={item} onOpen={showStoryInfo}
-                                    corroborationCount={item.sourceCount} />}
-
-                                {/* Badges Row */}
-                                <div className="mnc-badges">
+                                {hasCritique && <div className="mnc-evidence-row">
                                     {item.isBreaking && <span className="mnc-badge mnc-badge--breaking">⚡ Breaking</span>}
-                                    {item.isBreaking && !(item.sourceCount > 1) &&
-                                        auditResults[item.id]?.consensus?.count === 1 && (
-                                            <span className="mnc-badge mnc-badge--consensus">No second source found</span>
-                                        )}
+                                    <StoryEvidenceActions story={item} onOpen={showStoryInfo} />
+                                </div>}
+
+                                <div className="mnc-badges">
                                     {computeTrending(item, rankingPolicy) && <span className="mnc-badge mnc-badge--trending">🔥 Trending</span>}
 
                                     {!hasCritique && item.sourceCount > 1 && (
@@ -363,7 +359,7 @@ function NewsSection({
                                     )}
                                 </div>
 
-                                {auditResults[item.id]?.consensus?.badge && (
+                                {!hasCritique && auditResults[item.id]?.consensus?.badge && (
                                     <div className="mnc-audit-row">
                                         <span>{auditResults[item.id].consensus.badge}</span>
                                     </div>

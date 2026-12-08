@@ -31,3 +31,40 @@
 .story-evidence-icon:disabled { cursor: default; opacity: .5; }
 .story-evidence-count { font-size: .75em; line-height: 1; font-variant-numeric: tabular-nums; }
 .story-evidence-inline { margin-block-start: .45rem; min-width: 0; }
+
+/* Keep the badge and primary controls together; lower-priority badges have their own row. */
+.mnc-evidence-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    min-inline-size: 0;
+    margin-block-start: .35rem;
+}
+.mnc-evidence-row > .mnc-badge,
+.mnc-evidence-row > .story-evidence-controls { flex: none; white-space: nowrap; }
+.mnc-evidence-row > .mnc-badge { letter-spacing: .05em; }
+.mnc-evidence-row > .story-evidence-controls { flex-wrap: nowrap; gap: 6px; }
+.mnc-evidence-row .story-evidence-icon { padding-inline: 5px; gap: 4px; }
+
+.mnc-evidence-row + .mnc-badges:empty { display: none; }
+
+/* Keep the Classic Sources dialog and its close control inside the viewport. */
+.news-info-modal:has(.story-critique) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    padding: 12px;
+}
+.news-info-modal__content:has(.story-critique) {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-block-size: calc(100dvh - 24px);
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+.news-info-modal__content:has(.story-critique) .news-info-modal__header { flex: none; gap: 8px; }
+.news-info-modal__content:has(.story-critique) .news-info-modal__header > div { flex: none; }
+.news-info-modal__content:has(.story-critique) .news-info-modal__body { min-block-size: 0; min-inline-size: 0; }
+.news-info-modal__content:has(.story-critique) .nim-row { flex-wrap: wrap; }

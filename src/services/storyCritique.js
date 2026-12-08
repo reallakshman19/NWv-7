@@ -49,7 +49,6 @@ export function buildStoryCritique(story) {
   const members = Array.isArray(story.newsEvidenceRows) ? story.newsEvidenceRows.slice(0, MAX_CANDIDATES) : [];
   const chosen = [];
   const onRecord = original ? [story] : [];
-  const linkedRows = [...onRecord];
   const views = [];
   const seenViews = new Set();
   const recordViews = (row, article, baseline) => {
@@ -72,7 +71,6 @@ export function buildStoryCritique(story) {
     const article = project(item);
     if (!article) continue;
     seen.add(key);
-    linkedRows.push(item);
     recordViews(item, article, primary);
     const hasSameWire = article.wire && [original, ...chosen].some(other => other?.wire === article.wire);
     const duplicateCopy = article.origin && onRecord.some(prior => {
@@ -85,7 +83,7 @@ export function buildStoryCritique(story) {
       continue;
     }
     onRecord.push(item);
-    if (chosen.length < MAX_REPORTS) chosen.push(article);
+    chosen.push(article);
   }
-  return { original, furtherReports: chosen, repeated, views, linkedSourceCount: independentReportingOrigins(linkedRows).length };
+  return { original, furtherReports: chosen, repeated, views, linkedSourceCount: independentReportingOrigins(onRecord).length };
 }
