@@ -34,7 +34,7 @@ async function check(page, label, expectedText, trace) {
     await page.reload({ waitUntil: 'domcontentloaded' });
   }
   try {
-    if(label==='cf-success'){
+    if(label!=='both-empty'){
       await page.getByTestId('unified-health-control').click();
       const dialog=page.getByRole('dialog',{name:'Developer health'});
       await dialog.getByRole('button',{name:'Operations console'}).click();
@@ -42,10 +42,34 @@ async function check(page, label, expectedText, trace) {
       await dialog.getByText('Sections acquisition authority',{exact:true}).click({timeout:30_000});
       const evidence=dialog.getByTestId('sections-authority-evidence');
       await evidence.waitFor({timeout:30_000});
-      const value=await evidence.innerText();
-      if(!/Effective\s+cloudflare_preview/.test(value)||!/Fallback\s+No/.test(value)||!/Failure\s+No/.test(value))throw Error('Healthy authority not confirmed: '+value);
+      const healthy = label === 'cf-success';
+      const expectedEffective = healthy ? 'cloudflare_preview' : 'github_static';
+      const expectedFallback = healthy ? 'No' : 'Yes';
+      await page.waitForFunction(({expectedEffective, expectedFallback}) => {
+        const evidence = document.querySelector('[data-testid="sections-authority-evidence"]');
+        const value = evidence?.innerText || '';
+        return value.includes(expectedEffective)
+          && new RegExp('Fallback\\s+' + expectedFallback).test(value)
+          && /Failure\s+No/.test(value);
+      }, {expectedEffective, expectedFallback}, {timeout:30_000});
       await dialog.getByRole('button',{name:'Close developer health'}).click();
-      if(await page.getByText('Cloudflare authority active',{exact:false}).count())throw Error('Routine authority label still displayed');
+      if(await page.getByText('Sections availability',{exact:true}).count()
+        || await page.getByText('Cloudflare authority active',{exact:false}).count()
+        || await page.getByText('showing GitHub',{exact:false}).count()) {
+        throw Error('Routine authority or fallback notice still displayed');
+      }
+      const fallbackIcon = page.getByRole('button', {name:'Sections fallback: using GitHub'});
+      if (healthy) {
+        if (await fallbackIcon.count()) throw Error('Fallback icon present during healthy Cloudflare operation');
+      } else {
+        await fallbackIcon.waitFor({state:'visible',timeout:30_000});
+        await fallbackIcon.click();
+        const detail = page.locator('.sections-fallback-icon__detail');
+        await detail.waitFor({state:'visible'});
+        if (!/showing GitHub/.test(await detail.innerText())) throw Error('Fallback details unavailable');
+        await fallbackIcon.press('Escape');
+        await detail.waitFor({state:'detached'});
+      }
     }else await page.getByText(expectedText, { exact: false }).first().waitFor({state:'visible',timeout:30_000});
   } catch (error) {
     await page.screenshot({ path: 'artifacts/a06/sections-' + label + '-failure.png', fullPage: true });
@@ -111,8 +135,8 @@ try {
   for (const [key, expected] of [
     ['cf-success', 'Cloudflare authority active'],
     ['both-empty', 'Sections authorities unavailable'],
-    ['cf-invalid', 'showing GitHub'],
-    ['cf-future', 'showing GitHub'],
+    ['cf-invalid', 'GitHub fallback (hidden)'],
+    ['cf-future', 'GitHub fallback (hidden)'],
   ]) {
     phase = key;
     trace = [];

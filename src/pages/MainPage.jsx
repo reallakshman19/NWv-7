@@ -18,7 +18,7 @@ import TravelLocationBanner from '../components/travel/TravelLocationBanner.jsx'
 import TravelLocalStories from '../components/travel/TravelLocalStories.jsx';
 import { useMainTabViewModel } from '../viewModels/useMainTabViewModel.js';
 import { useDailyDigestSectionViewModel } from '../viewModels/useDailyDigestSectionViewModel.js';
-import SectionsDataSourceToggle from '../components/SectionsDataSourceToggle.jsx';
+import SectionsDataSourceToggle, { SectionsFallbackIcon } from '../components/SectionsDataSourceToggle.jsx';
 import SectionsReadingFallback from '../features/home/SectionsReadingFallback.jsx';
 
 const MainPage = () => {
@@ -99,6 +99,7 @@ const MainPage = () => {
 
     const headerActions = (
         <div className="header__actions">
+            <SectionsFallbackIcon />
             <Link to="/refresh" className="header__action-btn">🔄</Link>
             <Link to="/settings" className="header__action-btn">⚙️</Link>
         </div>
