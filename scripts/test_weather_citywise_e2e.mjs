@@ -4,9 +4,9 @@ import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
-const HOST='127.0.0.1', PORT=4179, BASE='http://'+HOST+':'+PORT;
+const HOST='127.0.0.1', PORT=Number(process.env.WEATHER_TEST_PORT || 4179), BASE='http://'+HOST+':'+PORT;
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-const server=spawn('npm',['run',process.env.WEATHER_PREVIEW==='1'?'preview':'dev','--','--host',HOST,'--port',String(PORT)],{
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js', ...(process.env.WEATHER_PREVIEW==='1'?['preview']:[]),'--host',HOST,'--port',String(PORT),'--strictPort'],{
   stdio:'ignore',env:{...process.env,BROWSER:'none'}
 });
 function currentLocalParts(epoch,timezone){
@@ -49,7 +49,7 @@ async function ensureNoOverflow(page,label){
   const dims=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:window.innerWidth}));
   if(dims.scroll>dims.width+5)throw Error(label+' horizontal overflow '+JSON.stringify(dims));
 }
-async function assertQuickCityHighlight(page, mobile) {
+async function assertQuickCityHighlight(page) {
   const rail = page.locator('[data-quick-weather] [data-weather-city-strip]');
   const selected = rail.locator('button[aria-current="true"]');
   const other = rail.locator('button:not([aria-current])').first();
@@ -64,13 +64,13 @@ async function assertQuickCityHighlight(page, mobile) {
     return [css.backgroundColor,css.borderTopColor];
   });
   const mark=selected.locator('.wcs-chip__selected-mark');
-  if(mobile){
-    if(!await mark.isVisible() || selectedColors.some((color,i)=>color===otherColors[i]))
-      throw Error('Mobile current city must have a visible mark and distinct fill and border');
-  }else{
-    if(await mark.isVisible() || selectedColors.some((color,i)=>color!==otherColors[i]))
-      throw Error('Mobile-only Quick Weather styling leaked into desktop');
-  }
+  // The active Quick Weather city is highlighted at all viewport widths.
+  if(!await mark.isVisible() || selectedColors.some((color,i)=>color===otherColors[i]))
+    throw Error('Quick Weather must show a visible active-city mark and distinct fill and border');
+  const activeCity = (await selected.locator('.wcs-chip__name').textContent())?.trim();
+  const showing = (await page.locator('[data-quick-weather] .qw-active-city strong').textContent())?.trim();
+  if(!activeCity || activeCity !== showing)
+    throw Error('Quick Weather active chip does not match the city on display');
   if(await rail.locator('button:not([aria-current]) .wcs-chip__selected-mark').count())
     throw Error('Quick Weather marked an unselected city');
 }
@@ -167,7 +167,7 @@ try {
       await waitFor(page,'[data-weather-city-strip]');
       const selected=await page.locator('[data-quick-weather] [aria-current="true"]').textContent();
       if(!selected?.includes('London'))throw Error('Quick Weather did not retain Weather tab selection');
-      await assertQuickCityHighlight(page,false);
+      await assertQuickCityHighlight(page);
       const sharedHours=page.locator('[data-quick-weather]').getByRole('button',{name:'4h',exact:true});
       await sharedHours.waitFor({state:'visible'});
       if(await sharedHours.getAttribute('aria-pressed')!=='true')throw Error('Quick Weather lost the 4h choice from Weather');
@@ -200,12 +200,12 @@ try {
     if(width<=390){
       await page.goto(BASE+'/#/',{waitUntil:'domcontentloaded'});
       await waitFor(page,'[data-quick-weather]');
-      await assertQuickCityHighlight(page,true);
+      await assertQuickCityHighlight(page);
       const quick = page.locator('[data-quick-weather]');
       const city = quick.getByRole('button',{name:/Select Trichy weather/});
       await city.click();
       if(await city.getAttribute('aria-current')!=='true')throw Error('Mobile city selection did not transfer to Trichy');
-      await assertQuickCityHighlight(page,true);
+      await assertQuickCityHighlight(page);
       if(width===320){
         const muscat=quick.getByRole('button',{name:/Select Muscat weather/});
         await muscat.click();
@@ -217,7 +217,7 @@ try {
           const view=rail?.getBoundingClientRect();
           return chip && view && chip.left>=view.left-2 && chip.right<=view.right+2;
         },null,{timeout:5000});
-        await assertQuickCityHighlight(page,true);
+        await assertQuickCityHighlight(page);
       }
       await quick.screenshot({path:shots+'/quickweather-'+width+'.png'});
       await page.locator('[data-quick-weather] [data-weather-health-icon]').first().click();

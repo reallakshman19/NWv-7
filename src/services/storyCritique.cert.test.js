@@ -15,6 +15,8 @@ const second = {
 describe('story critique evidence', () => {
   it('preserves actual links through live Breaking instead of inferring evidence from the source count', () => {
     const [item] = evaluateBreakingRows([lead, second], now).items;
+    expect(buildStoryCritique(item).linkedSourceCount).toBe(2);
+    expect(buildStoryCritique({ ...lead, sourceCount: 99 }).linkedSourceCount).toBe(1);
     expect(buildStoryCritique(item).furtherReports.map(report => report.url)).toEqual([second.url]);
     expect(buildStoryCritique({ ...lead, sourceCount: 99 }).furtherReports).toEqual([]);
   });
@@ -32,6 +34,7 @@ describe('story critique evidence', () => {
     expect(review.original.wire).toBe('reuters');
     expect(review.furtherReports).toEqual([]);
     expect(review.repeated).toBe(1);
+    expect(review.linkedSourceCount).toBe(1);
   });
   it('preserves explicit corrections and leaves headline-only reports without a fabricated excerpt', () => {
     const revision = { ...second, title: 'Correction: ' + lead.title, summary: '' };

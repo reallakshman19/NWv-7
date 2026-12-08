@@ -67,8 +67,9 @@ describe('MainPage Release 6A migration', () => {
     expect(src).toContain('usePullToRefresh(refreshPage)');
   });
 
-  it('uses projected fallback topline instead of direct getTopline call', () => {
-    expect(src).toContain('fallbackTopline');
+  it('only shows the topline when the view model supplies trends', () => {
+    expect(src).toContain('{toplineContent && (');
+    expect(src).not.toContain('fallbackTopline');
     expect(src).not.toContain('getTopline(');
   });
 

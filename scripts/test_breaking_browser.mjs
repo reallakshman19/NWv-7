@@ -35,23 +35,20 @@ try {
         assert.ok(collapsed.height <= (width < 640 ? 100 : 46), `Collapsed height at ${width}: ${collapsed.height}`);
         assert.equal(await banner.getByRole('link').count(), 1, 'Only the lead is exposed before opening');
         assert.equal(await headline.getAttribute('href'), 'https://example.com/one');
-        await banner.getByRole('button', {name: 'Sources', exact: true}).click();
+        await banner.getByRole('button', {name: /^Sources \(/}).click();
         const review = page.getByRole('dialog', {name: 'Sources', exact: true});
         await review.waitFor({state: 'visible'});
         assert.equal(await review.getByRole('link', {name: 'Breaking one'}).getAttribute('href'), 'https://example.com/one');
         assert.ok(await review.getByText('No additional linked report is available in this review.').isVisible());
         await page.keyboard.press('Escape');
         await review.waitFor({state: 'hidden'});
-        const sourceButton = banner.getByRole('button', {name: 'Sources', exact: true});
+        const sourceButton = banner.getByRole('button', {name: /^Sources \(/});
         assert.equal(await sourceButton.evaluate(el => el === document.activeElement), true);
-        const viewButton = banner.getByRole('button', {name: 'Other views', exact: true});
-        await viewButton.click();
+        const viewButton = banner.getByRole('button', {name: /^Other views/});
         const views = page.getByRole('dialog', {name: 'Other views', exact: true});
-        await views.getByText('No distinct viewpoint found in the available coverage.').waitFor();
-        assert.equal(await views.getByRole('link').count(), 0);
-        await page.keyboard.press('Escape');
-        await views.waitFor({state: 'hidden'});
-        assert.equal(await viewButton.evaluate(el => el === document.activeElement), true);
+        assert.equal(await sourceButton.innerText(), '1');
+        assert.equal(await viewButton.isDisabled(), true);
+        assert.equal(await views.count(), 0);
 
         await page.clock.fastForward(15_000);
         assert.ok(await headline.isVisible(), 'Lead must not rotate while being read');
@@ -64,7 +61,7 @@ try {
         assert.equal(await banner.getByRole('list').getAttribute('id'), listId);
         assert.deepEqual(await banner.getByRole('link').allTextContents(), ['Breaking one', 'Breaking two', 'Breaking three']);
         const secondRow = banner.getByRole('listitem').nth(0);
-        await secondRow.getByRole('button', {name: 'Sources', exact: true}).click();
+        await secondRow.getByRole('button', {name: /^Sources \(/}).click();
         await review.getByRole('link', {name: 'Breaking two', exact: true}).waitFor();
         assert.equal(await review.getByRole('link', {name: 'Breaking one', exact: true}).count(), 0);
         await page.keyboard.press('Escape');
@@ -97,7 +94,7 @@ try {
         assert.equal(await banner.getByRole('link').count(), 1);
         await page.evaluate(() => window.setAttributedBreakingRow());
         await banner.getByRole('link',{name:'Waterfront road closure plan changes traffic'}).waitFor();
-        assert.equal(await viewButton.getAttribute('data-empty'), 'false');
+        assert.equal(await viewButton.isEnabled(), true);
         await viewButton.click();
         await views.getByText('Residents Association', { exact: true }).waitFor();
         assert.equal(await views.getByRole('link').getAttribute('href'), 'https://example.com/attributed');

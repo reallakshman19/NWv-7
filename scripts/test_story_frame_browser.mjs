@@ -61,18 +61,41 @@ try{
     if(mode==='newspaper')await page.locator('.headline-lead [data-story-frame=lead]').waitFor();
     if(width===390){
      if(mode==='classic'){
-      for(const label of ['Sources','Other views']){
-       await page.locator('#top-stories').getByRole('button',{name:label,exact:true}).first().click();
-       await page.getByRole('region',{name:label,exact:true}).waitFor();
+      const evidence=page.locator('#top-stories .story-evidence-controls').first();
+      const source=evidence.getByRole('button',{name:/^Sources \(/});
+      assert.match(await source.innerText(), /^\d+$/);
+      await source.click();
+      await page.getByRole('region',{name:'Sources',exact:true}).waitFor();
+      await page.getByRole('button',{name:'Close dialog'}).click();
+      const views=evidence.getByRole('button',{name:/^Other views/});
+      if(await views.isEnabled()){
+       await views.click();
+       await page.getByRole('region',{name:'Other views',exact:true}).waitFor();
        await page.getByRole('button',{name:'Close dialog'}).click();
-      }
+      }else{assert.match(await views.getAttribute('aria-label'), /no distinct viewpoints/);}
      }else{
       const evidence=page.locator(mode==='newspaper'?'#paper-headlines .story-evidence-controls':'.home-event-card .story-evidence-controls').first();
-      for(const label of ['Sources','Other views']){
-       const control=evidence.locator('summary').filter({hasText:new RegExp('^'+label+'$')});
-       await control.click();
-       await evidence.getByRole('region',{name:label,exact:true}).waitFor();
-       await control.click();
+      if(mode==='timeline' && !await page.getByRole('combobox',{name:'Timeline category'}).locator('option[value="topStories"]').count()
+          && !await evidence.count()){
+       // Some real snapshots have no qualifying timeline event in the visible window.
+       // The all-layout Breaking journey covers live controls; the inline disclosure has a focused positive fixture.
+       assert.ok(await page.locator('.home-event-card').count());
+      }else{
+       if(mode==='timeline' && !await evidence.count())await page.getByRole('combobox',{name:'Timeline category'}).selectOption('topStories');
+       for(const [label, name] of [['Sources',/^Sources \(/],['Other views',/^Other views/]]){
+        const control=evidence.getByRole('button',{name});
+        if(await control.isDisabled()){
+         assert.equal(label,'Other views');
+         assert.match(await control.getAttribute('aria-label'), /no distinct viewpoints/);
+         continue;
+        }
+        await control.click();
+        await page.getByRole('region',{name:label,exact:true}).waitFor();
+        assert.equal(await control.getAttribute('aria-expanded'),'true');
+        await control.click();
+        assert.equal(await control.getAttribute('aria-expanded'),'false');
+       }
+       if(mode==='timeline')await page.getByRole('combobox',{name:'Timeline category'}).selectOption('all');
       }
      }
     }

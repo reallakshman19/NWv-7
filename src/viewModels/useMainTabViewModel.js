@@ -6,9 +6,7 @@ import { useNews } from '../context/NewsContext';
 import { useSettings } from '../context/SettingsContext';
 import { useSegment } from '../context/SegmentContext';
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities.js';
-import { getTopline } from '../utils/timeSegment';
-import { generateTopline, fetchOnThisDay } from '../utils/toplineGenerator';
-import { shouldShowOnThisDay } from '../services/onThisDayPolicy.js';
+import { generateTopline } from '../utils/toplineGenerator';
 import { getViewCount, isArticleRead } from '../utils/storage';
 import { requestNotificationPermission } from '../utils/notifications';
 import { getTravelLocationProfile } from '../services/travelLocationProfile.js';
@@ -368,9 +366,7 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
   const lastSegmentId = useRef(currentSegment?.id);
   const [notifPermission, setNotifPermission] = useState(getBrowserNotificationPermission);
   const [travelNewsPayload, setTravelNewsPayload] = useState(null);
-  const [onThisDay, setOnThisDay] = useState(null);
   // Persists last non-null topline so it survives data refreshes
-  const [toplineContent, setToplineContent] = useState(null);
   const [topStoriesPresentation, setTopStoriesPresentation] = useState({ expanded: false, collapsed: false });
 
   const safeSettings = useMemo(() => (
@@ -537,52 +533,7 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
     if (previous && segmentId) refreshForSegment();
   }, [currentSegment?.id, refreshForSegment]);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    fetchOnThisDay()
-      .then(event => {
-        if (!cancelled && event) setOnThisDay(event);
-      })
-      .catch(error => {
-        console.warn('[useMainTabViewModel] On This Day fetch failed', {
-          message: error?.message || String(error),
-        });
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const generatedTopline = useMemo(() => {
-    const hasNews = projectedNewsData && Object.keys(projectedNewsData).length > 0;
-    const hasWeather = projectedWeatherData && Object.keys(asRecord(projectedWeatherData)).length > 0;
-
-    if (hasNews || hasWeather || onThisDay) {
-      const isOnThisDayEnabled = shouldShowOnThisDay(safeSettings);
-
-      return generateTopline(
-        prioritizedNewsData,
-        projectedWeatherData,
-        onThisDay,
-        { includeOnThisDay: isOnThisDayEnabled }
-      );
-    }
-
-    return null;
-  }, [projectedNewsData, projectedWeatherData, onThisDay, prioritizedNewsData, safeSettings]);
-
-  useEffect(() => {
-    if (generatedTopline) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setToplineContent(generatedTopline);
-    }
-  }, [generatedTopline]);
-
-  const fallbackTopline = useMemo(() => (
-    getTopline(currentSegment)
-  ), [currentSegment]);
+  const toplineContent = useMemo(() => generateTopline(prioritizedNewsData), [prioritizedNewsData]);
 
   const requestPermission = useCallback(async () => {
     const granted = await requestNotificationPermission();
@@ -717,8 +668,6 @@ export function useMainTabViewModel({ isWebView = false } = {}) {
     topStoriesPresentation,
     setTopStoriesPresentation,
     toplineContent,
-    fallbackTopline,
-    onThisDay,
     mainTabAudit,
     navSections,
     refreshAll,

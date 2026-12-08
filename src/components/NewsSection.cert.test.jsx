@@ -78,7 +78,7 @@ describe('NewsSection breaking source coverage', () => {
   it('keeps the source count without claiming the report is verified', () => {
     auditResults.multiple = { consensus: { count: 2 }, breakingVerified: '✅' };
     renderStory({ ...story, id: 'multiple', isBreaking: true, sourceCount: 2 });
-    expect(screen.getByText(/2 sources/)).toBeTruthy();
+    expect(screen.getByText(/2 corroborating sources/)).toBeTruthy();
     expect(screen.queryByText('No second source found')).toBeNull();
     expect(screen.queryByText('✅')).toBeNull();
   });
@@ -95,7 +95,9 @@ it('opens a source-linked critique for a breaking story without inventing a seco
   renderStory({ id: 'review', title: 'Coastal weather alert', source: 'BBC',
     url: 'https://bbc.com/report', publishedAt: 1725000000000, isBreaking: true });
   expect(screen.queryByRole('region', { name: 'Sources' })).toBeNull();
-  await userEvent.click(screen.getByRole('button', { name: 'Sources' }));
+  expect(screen.getByRole('button', { name: 'Sources (1 independent linked source)' }).textContent).toBe('1');
+  expect(screen.getByRole('button', { name: /^Other views/ }).disabled).toBe(true);
+  await userEvent.click(screen.getByRole('button', { name: /^Sources \(/ }));
   expect(screen.getByRole('region', { name: 'Sources' })).toBeTruthy();
   expect(screen.getByRole('link', {name: 'Coastal weather alert'}).getAttribute('href')).toBe('https://bbc.com/report');
   expect(screen.getByText('No additional linked report is available in this review.')).toBeTruthy();
@@ -183,7 +185,7 @@ describe('NW-RANK-011 Top Stories UI consistency', () => {
       _topStoryRank: topStoryRank(),
     }, { title: 'Top Stories' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Sources' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Sources \(/ }));
 
     expect(screen.getByText('Top Stories Diagnostics')).toBeTruthy();
     expect(screen.getByText('_topStoryRank')).toBeTruthy();
@@ -223,7 +225,7 @@ describe('NW-RANK-011 Top Stories UI consistency', () => {
 
     expect(screen.getByLabelText('Top Stories score unavailable; 0 of 5 stars').textContent).toBe('☆☆☆☆☆');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Sources' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Sources \(/ }));
 
     expect(screen.getByText('Top Stories Diagnostics')).toBeTruthy();
     expect(screen.getByText('unavailable')).toBeTruthy();

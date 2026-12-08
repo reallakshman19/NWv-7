@@ -39,7 +39,6 @@ const MainPage = () => {
         topStoriesPresentation,
         setTopStoriesPresentation,
         toplineContent,
-        fallbackTopline,
         mainTabAudit,
         navSections,
         refreshAll,
@@ -262,21 +261,15 @@ const MainPage = () => {
                                 </div>
                             ) : (
                                 <div className="content-wrapper">
-                                    <>
-                                            <div className="topline">
-                                                <div
-                                                    className="topline__label"
-                                                    style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-                                                >
-                                                    <span>{toplineContent?.icon || '📰'}</span>
-                                                    <span>{toplineContent?.type || 'TOPLINE'}</span>
-                                                </div>
-                                                <div className="topline__text">
-                                                    {toplineContent?.text || fallbackTopline}
-                                                </div>
+                                    {toplineContent && (
+                                        <div className="topline">
+                                            <div className="topline__label">
+                                                <span aria-hidden="true">{toplineContent.icon}</span>{' '}
+                                                <span>{toplineContent.type}</span>
                                             </div>
-
-                                    </>
+                                            <div className="topline__text">{toplineContent.text}</div>
+                                        </div>
+                                    )}
                                     <QuickWeather />
 
                                     <TravelLocalStories newsData={prioritizedNewsData} profile={travelLocationProfile} />

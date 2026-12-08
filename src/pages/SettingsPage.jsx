@@ -1,7 +1,7 @@
 import {healthVisibility} from '../data/observability/visibilityPreference.js';
 import {useSyncExternalStore} from 'react';
 import {captureMode,setCaptureMode,subscribeCaptureMode} from '../data/observability/runtime.js';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import Header from '../components/Header';
 import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
 import Toggle from '../components/Toggle';
@@ -20,6 +20,7 @@ import TravelLocationSettingsPanel from '../components/settings/TravelLocationSe
 import { useSettingsPreferenceViewModel } from '../viewModels/useSettingsPreferenceViewModel';
 import KeywordLibrary from '../components/settings/KeywordLibrary.jsx';
 import SettingsBackupPanel from '../components/settings/SettingsBackupPanel.jsx';
+import './SettingsPage.css';
 
 function MainRankingContent({ children }) {
     const [secKwTab, setSecKwTab] = useState('world');
@@ -218,13 +219,13 @@ function SettingsPage() {
                                     <option value="newspaper">📰 Newspaper</option>
                                 </select>
                             </SettingItem>
-                            <SettingItem label="Home processing"><select aria-label="Home processing" className="settings-select" value={settings.homeExecution||'adaptive'} onChange={e=>updateSettings({...settings,homeExecution:e.target.value})}><option value="adaptive">Adaptive (recommended)</option><option value="parallel">Parallel</option><option value="on-demand">Selected mode only</option></select></SettingItem>
+                            <SettingItem label="Home processing"><select aria-label="Home processing" className="settings-select" value={settings.homeExecution||'adaptive'} onChange={e=>updateSettings({...settings,homeExecution:e.target.value})}><option value="adaptive">Adaptive</option><option value="parallel">Parallel</option><option value="on-demand">Selected only</option></select></SettingItem>
                             <small>Adaptive prepares other layouts in the background; Parallel starts all three; Selected mode only saves resources. Reading never waits for another layout.</small>
                             {['timeline','newspaper'].includes(settings.uiMode) && <>
                                 <SettingItem label="Acquisition preference"><select aria-label="Acquisition preference" className="settings-select" value={settings[settings.uiMode]?.providerMode||'auto'} onChange={e=>updateNested(settings.uiMode+'.providerMode',e.target.value)}><option value="auto">App data mode</option><option value="published">Published first</option><option value="live">Live preferred</option></select></SettingItem>
                                 <SettingItem label="Refresh interval (minutes)"><input aria-label="Home refresh interval" type="number" min="1" max="180" value={settings[settings.uiMode]?.refreshMinutes??15} onChange={e=>updateNested(settings.uiMode+'.refreshMinutes',Number(e.target.value))}/></SettingItem>
-                                <fieldset><legend>Publisher exclusions (displayed reports)</legend>{['bbc','ndtv','the_hindu','times_of_india','al_jazeera','moneycontrol','economic_times','livemint','oman_observer','times_of_oman','muscat_daily','google_news','reuters','associated_press','unknown'].map(family=>{const excluded=settings[settings.uiMode]?.excludedPublishers||[];return <label key={family} style={{display:'inline-block',margin:'4px 8px'}}><input type="checkbox" checked={excluded.includes(family)} onChange={e=>updateNested(settings.uiMode+'.excludedPublishers',e.target.checked?[...excluded,family]:excluded.filter(x=>x!==family))}/>{family.replaceAll('_',' ')}</label>;})}</fieldset>
-                                <fieldset><legend>News source sections</legend>{['world','india','chennai','trichy','local','business','technology','entertainment','sports','social'].map(section=>{const enabled=settings[settings.uiMode]?.sections||['world','india','chennai','trichy','local','business','technology','entertainment','sports','social'];return <label key={section} style={{display:'inline-block',margin:'4px 8px'}}><input type="checkbox" checked={enabled.includes(section)} onChange={e=>updateNested(settings.uiMode+'.sections',e.target.checked?[...enabled,section]:enabled.filter(x=>x!==section))}/>{section}</label>;})}</fieldset>
+                                <fieldset className="settings-checklist"><legend>Publisher exclusions (displayed reports)</legend>{['bbc','ndtv','the_hindu','times_of_india','al_jazeera','moneycontrol','economic_times','livemint','oman_observer','times_of_oman','muscat_daily','google_news','reuters','associated_press','unknown'].map(family=>{const excluded=settings[settings.uiMode]?.excludedPublishers||[];return <label key={family} ><input type="checkbox" checked={excluded.includes(family)} onChange={e=>updateNested(settings.uiMode+'.excludedPublishers',e.target.checked?[...excluded,family]:excluded.filter(x=>x!==family))}/>{family.replaceAll('_',' ')}</label>;})}</fieldset>
+                                <fieldset className="settings-checklist"><legend>News source sections</legend>{['world','india','chennai','trichy','local','business','technology','entertainment','sports','social'].map(section=>{const enabled=settings[settings.uiMode]?.sections||['world','india','chennai','trichy','local','business','technology','entertainment','sports','social'];return <label key={section} ><input type="checkbox" checked={enabled.includes(section)} onChange={e=>updateNested(settings.uiMode+'.sections',e.target.checked?[...enabled,section]:enabled.filter(x=>x!==section))}/>{section}</label>;})}</fieldset>
                             </>}
                             {settings.uiMode === 'timeline' && <>
                                 <SettingItem label="Show timeline images"><Toggle checked={settings.timeline?.showImages!==false} onChange={v=>updateNested('timeline.showImages',v)}/></SettingItem>
@@ -237,11 +238,11 @@ function SettingsPage() {
                                 <SettingItem label="Timeline event limit"><input aria-label="Timeline event limit" type="number" min="1" max="500" value={settings.timeline?.limit ?? 100} onChange={e => updateNested('timeline.limit', Number(e.target.value))} /></SettingItem>
                             </>}
                             {settings.uiMode === 'newspaper' && <>
-                                <SettingItem label="Automatic edition saving"><select aria-label="Edition schedule" className="settings-select" value={settings.newspaper?.editionSchedule||'manual'} onChange={e=>updateNested('newspaper.editionSchedule',e.target.value)}><option value="manual">Manual</option><option value="daily">Daily (while open)</option><option value="twice-daily">Morning/evening (while open)</option></select></SettingItem>
+                                <SettingItem label="Automatic edition saving" subLabel="Runs while the app is open."><select aria-label="Edition schedule" className="settings-select" value={settings.newspaper?.editionSchedule||'manual'} onChange={e=>updateNested('newspaper.editionSchedule',e.target.value)}><option value="manual">Manual</option><option value="daily">Daily</option><option value="twice-daily">Morning/evening</option></select></SettingItem>
                                 <SettingItem label="Saved edition retention (days)"><input aria-label="Saved edition retention" type="number" min="1" max="30" value={settings.newspaper?.retentionDays??7} onChange={e=>updateNested('newspaper.retentionDays',Number(e.target.value))}/></SettingItem>
                                 <SettingItem label="Edition window (hours)"><input aria-label="Edition window" type="number" min="1" max="168" value={settings.newspaper?.hours??36} onChange={e=>updateNested('newspaper.hours',Number(e.target.value))}/></SettingItem>
                                 {[['diversity','Editorial diversity',.35,0],['rankingWeight','Ranking influence',.7,0],['similarity','Coverage similarity',.9,.7]].map(([key,label,fallback,min])=><SettingItem key={key} label={label}><input aria-label={label} type="range" min={min} max="1" step=".01" value={settings.newspaper?.[key]??fallback} onChange={e=>updateNested('newspaper.'+key,Number(e.target.value))}/></SettingItem>)}
-                                <SettingItem label="Newspaper story order"><select aria-label="Newspaper story order" className="settings-select" value={settings.newspaper?.editorialRanking||'publisher'} onChange={e=>updateNested('newspaper.editorialRanking',e.target.value)}><option value="publisher">Publisher scores + freshness</option><option value="classic">Classic editorial ranking</option><option value="chronological">Latest first</option></select></SettingItem>
+                                <SettingItem label="Newspaper story order"><select aria-label="Newspaper story order" className="settings-select" value={settings.newspaper?.editorialRanking||'publisher'} onChange={e=>updateNested('newspaper.editorialRanking',e.target.value)}><option value="publisher">Score + freshness</option><option value="classic">Classic ranking</option><option value="chronological">Latest first</option></select></SettingItem>
                                 <SettingItem label="Show newspaper images"><Toggle checked={settings.newspaper?.enableImages !== false} onChange={v => updateNested('newspaper.enableImages', v)} /></SettingItem>
                                 {[['headlinesCount', 'Headlines', 3], ['leadsCount', 'Supporting stories', 6], ['briefsCount', 'Briefs', 12]].map(([key, label, fallback]) => <SettingItem key={key} label={label}><input aria-label={label} type="number" min="1" max="100" value={settings.newspaper?.[key] ?? fallback} onChange={e => updateNested('newspaper.' + key, Number(e.target.value))} /></SettingItem>)}
                             </>}
@@ -582,20 +583,20 @@ function SettingsPage() {
     };
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
+        <div className="settings-page">
             <Header title="Settings" showBack backTo="/" compact={true} style={{ flex: '0 0 auto' }} shellRuntimeProps={shellRuntimeProps} />
             {settingsError && <p role="alert">{settingsError}</p>}
             <div className="settings-layout">
-                <div className="settings-sidebar">
+                <nav className="settings-sidebar" aria-label="Settings sections">
                     {tabs.map(tab => (
-                        <button key={tab.id} className={`settings-tab-btn ${activeTab === tab.id ? 'active' : ''}`} onClick={() => setActiveTab(tab.id)}>
-                            <span className="tab-icon">{tab.icon}</span>
-                            <span className="tab-label">{tab.label}</span>
+                        <button type="button" key={tab.id} aria-current={activeTab === tab.id ? "true" : undefined} className={`settings-tab-btn ${activeTab === tab.id ? 'active' : ''}`} onClick={() => setActiveTab(tab.id)}>
+                            <span className="settings-tab-icon" aria-hidden="true">{tab.icon}</span>
+                            <span className="settings-tab-label">{tab.label}</span>
                         </button>
                     ))}
-                </div>
+                </nav>
                 <div className="settings-content">
-                    <div className="settings-scroll-area" style={{ overflowY: (activeTab === 'ranking' || activeTab === 'keywords') ? 'hidden' : 'auto', padding: (activeTab === 'ranking' || activeTab === 'keywords') ? 0 : '15px' }}>{renderContent()}</div>
+                    <div className="settings-scroll-area" data-section={activeTab}>{renderContent()}</div>
                     <div className="settings-footer">
                         <div style={{display:'flex', gap:'10px', alignItems:'center'}}>
                             <button className="btn btn--danger" onClick={handleReset} style={{flex:1}}>Reset</button>
@@ -605,28 +606,6 @@ function SettingsPage() {
                     </div>
                 </div>
             </div>
-            <style>{`
-                .settings-layout { display: flex; flex: 1; overflow: hidden; background: var(--bg-primary); }
-                .settings-sidebar { width: 72px; background: var(--bg-secondary); border-right: 1px solid var(--border-default); display: flex; flex-direction: column; padding: 10px 5px; overflow-y: auto; flex-shrink: 0; }
-                .settings-tab-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 4px; border: none; background: transparent; color: var(--text-secondary); cursor: pointer; border-radius: 8px; margin-bottom: 8px; width: 100%; transition: background 0.2s; min-height: 50px; }
-                .settings-tab-btn.active { background: var(--accent-primary); color: #fff; }
-                .tab-icon { font-size: 1.5rem; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex-shrink: 0; }
-                .tab-label { font-size: 0.6rem; text-align: center; line-height: 1.1; display: none; }
-                @media (min-height: 600px) { .tab-label { display: block; } }
-                .settings-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-                .settings-scroll-area { flex: 1; overflow-y: auto; padding: 15px; }
-                .settings-footer { flex-shrink: 0; background: var(--bg-secondary); border-top: 1px solid var(--border-default); padding: 15px; }
-                .section-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 12px; color: var(--accent-primary); display: flex; align-items: center; gap: 8px; }
-                .settings-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
-                .settings-item:last-child { border-bottom: none; }
-                .settings-select, .settings-input, .settings-input-number { background: var(--bg-secondary); border: 1px solid var(--border-default); color: var(--text-primary); padding: 8px; border-radius: 4px; font-size: 0.85rem; }
-                .settings-input { width: 100%; }
-                .chip-checkbox { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 16px; border: 1px solid var(--border-default); background: var(--bg-secondary); color: var(--text-primary); font-size: 0.8rem; cursor: pointer; }
-                .chip-checkbox.active { background: var(--accent-primary); color: #fff; border-color: var(--accent-primary); }
-                .keyword-chip { display: inline-flex; align-items: center; padding: 4px 8px; background: var(--bg-tertiary); border-radius: 4px; margin: 2px; font-size: 0.75rem; }
-                .keyword-chip button { background: none; border: none; color: var(--accent-danger); margin-left: 6px; cursor: pointer; padding: 0; }
-                .version-tag { text-align: right; font-size: 0.7rem; color: var(--text-muted); margin-top: 8px; font-family: monospace; opacity: 0.7; }
-            `}</style>
         </div>
     );
 }
@@ -1204,7 +1183,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
             )}
 
             {/* Top Level Nav */}
-            <div style={{display:'flex', gap:'10px', marginBottom:'15px', padding:'15px 15px 0 15px', flexShrink:0}}>
+            <div className="settings-ranking-nav">
                 <button className={`btn ${topLevelTab === 'main' ? 'btn--primary' : 'btn--secondary'}`} onClick={() => setTopLevelTab('main')} style={{flex:1}}>
                     ⚙️ Main
                 </button>
@@ -1345,12 +1324,23 @@ const GenericRankingConfig = ({
 
 const SectionTitle = ({ icon, title }) => <div className="section-title"><span>{icon}</span> {title}</div>;
 const SettingCard = ({ children }) => <div className="modern-card" style={{padding: '16px', marginBottom: '20px', gap: '0'}}>{children}</div>;
-const SettingItem = ({ label, subLabel, children }) => (
-    <div className="settings-item">
-        <div className="settings-item__label"><span>{label}</span>{subLabel && <small>{subLabel}</small>}</div>
-        <div style={{ flex: '0 0 auto', marginLeft: '10px' }}>{children}</div>
-    </div>
-);
+const SettingItem = ({ label, subLabel, children }) => {
+    const id = useId();
+    const nativeControl = React.isValidElement(children) && ['input', 'select', 'textarea'].includes(children.type);
+    const controlId = nativeControl ? children.props.id || id : undefined;
+    return <div className="settings-item">
+        <div className="settings-item__label">
+            {nativeControl ? <label htmlFor={controlId}>{label}</label> : <span>{label}</span>}
+            {subLabel && <small id={id + '-help'}>{subLabel}</small>}
+        </div>
+        <div className="settings-item__control">
+            {nativeControl ? React.cloneElement(children, {
+                id: controlId,
+                'aria-describedby': [children.props['aria-describedby'], subLabel && id + '-help'].filter(Boolean).join(' ') || undefined,
+            }) : children}
+        </div>
+    </div>;
+};
 const KeywordInput = ({ label, placeholder, value, onChange, onAdd, items, onRemove }) => (
     <div style={{ marginBottom: '15px' }}>
         <div className="settings-item__label" style={{ marginBottom: '6px' }}>{label}</div>

@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { getWeatherInsight } from './toplineGenerator.js';
+import { getWeatherInsight } from './weatherInsight.js';
 
-describe('Topline weather insight', () => {
+describe('Selected-city weather insight', () => {
+  it('does not fabricate a temperature when the selected city has no current reading', () => {
+    expect(getWeatherInsight(undefined)).toBeNull();
+    expect(getWeatherInsight({ current: { condition: 'Clear', temp: null } })).toBeNull();
+  });
+
   it('does not call an overcast rain-prone day pleasant', () => {
     const result = getWeatherInsight({
-      chennai: {
         current: { temp: 29, condition: 'Overcast' },
         next8Hours: [
           { prob: 20, precip: 0 },
@@ -15,7 +19,6 @@ describe('Topline weather insight', () => {
           peakProbability: 97,
           forecastTotalMm: 26.6,
         },
-      },
     });
 
     expect(result.text).toContain('rain-prone');
@@ -24,7 +27,6 @@ describe('Topline weather insight', () => {
 
   it('uses near-term hourly rain risk before the daily aggregate', () => {
     const result = getWeatherInsight({
-      chennai: {
         current: { temp: 29, condition: 'Overcast' },
         next8Hours: [
           { prob: 35, precip: 0.3 },
@@ -35,7 +37,6 @@ describe('Topline weather insight', () => {
           peakProbability: 90,
           forecastTotalMm: 12,
         },
-      },
     });
 
     expect(result.text).toContain('Rain is likely in the next several hours.');
