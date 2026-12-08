@@ -88,7 +88,7 @@ Embed `FXQuickConverter` on the Market Overview tab for quick access to OMR/INR 
 ## 5. Storage Cache Keys (Contractual Alignment)
 
 WP-06 strictly adheres to existing application cache keys:
-- `nw7.omr-inr.frankfurter.v1`: `{ payload: { base, quote, rate, date }, checkedAt }`
-- `nw7.usd-inr.frankfurter.v1`: `{ payload: { base, quote, rate, date }, checkedAt }`
+- `legacy.omr-inr.frankfurter.v1`: `{ payload: { base, quote, rate, date }, checkedAt }`
+- `legacy.usd-inr.frankfurter.v1`: `{ payload: { base, quote, rate, date }, checkedAt }`
 
 No migration or data conversion is needed for existing user profiles or local storage.

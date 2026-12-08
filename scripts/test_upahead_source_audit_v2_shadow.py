@@ -14,7 +14,7 @@ from upahead_identity.source_audit import (
 )
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-PATH = ROOT / "public" / "data" / "up_ahead.json"
+PATH = ROOT / "scripts" / "upahead_identity" / "fixtures" / "historical_source_v1.json"
 # Exact file as published in the PR #201 branch; upstream Git content has NBSPs.
 # Never substitute the normalized Google Docs text or a parsed/re-serialized copy.
 SHA256 = "7bb3d491cf4df3c8ef1f57c479655e3e58141a5cd7bd95012bfc6b70f6d2d2f3"

@@ -36,8 +36,8 @@ def _blob_sha(raw: bytes) -> str:
 def read_pinned_git_blob(repo_root: str | Path, *, git_blob: str) -> bytes:
     """Read the historical original from Git without trusting today's moving snapshot.
 
-    CI checks out full repository history; this keeps the regression baseline
-    immutable after subsequent refresh-workflow commits to public/data.
+    CI checks out full repository history; a tracked original fixture also
+    supplies the same Git object in independent repository copies.
     """
     if not GIT_BLOB.fullmatch(git_blob):
         raise ValueError("Invalid pinned Git blob SHA")
