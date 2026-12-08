@@ -751,11 +751,7 @@ they don't block independent useful tools or get filled with invented data.
 
 ## Evidence and recovery pointers
 
-- [Owner-provided full-page PDF](NewsWeather_Market_Revamp_20261119/source-market-tab.pdf),
-  rendered into [numbered pages](NewsWeather_Market_Revamp_20261119/pdf-pages/).
-- [Currency screenshot](NewsWeather_Market_Revamp_20261119/01-current-currency.png),
-  [Equity/Funds screenshot](NewsWeather_Market_Revamp_20261119/02-current-equity-funds.png),
-  [SIP screenshot](NewsWeather_Market_Revamp_20261119/03-current-sip.png).
+- Original PDF, 11 rendered pages and three screenshots are archived out of the current checkout. The [custody manifest](NewsWeather_Market_Revamp_20261119/screenshot-manifest.json) records original Git blob identities, sizes and the available SHA-256 values; use authorized historical retrieval when needed. No pixel-level redaction is claimed.
 - Preserved local25-file checkpoint:
   `<checkout>/.audit-integration/market-revamp-checkpoint-20261119/manifest.json`.
 - Seven red reproductions:

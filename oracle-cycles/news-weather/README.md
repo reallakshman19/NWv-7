@@ -1,0 +1,3 @@
+# Historical release-review cycle
+
+The former repository-specific public handoff has been archived during identity cleanup. [Archive record](ARCHIVE.json) preserves the original source blob identities and unresolved review status without personal names, chat routing IDs or repository addresses. This is not an active `Cycle now` workspace. The original review assignment was not marked complete and no release or approval authority was changed. If the Owner wishes to resume it, restore the original state in an authorized private coordination workspace and supply the exact receipt and repository addresses there. Do not use issue numbers in this copied application as implicit destinations.
