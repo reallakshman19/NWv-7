@@ -2,7 +2,7 @@
 You are a Senior Content Strategy & React Feature Developer.
 
 # Context
-You are working on the "Up Ahead" module in NWv-7, which tracks upcoming events, festivals, and alerts. Currently, the static-host feed governor aggressively filters out medium-trust feeds, causing the events and shopping sections to be permanently empty on GitHub Pages. Additionally, the Festivals section needs a new UI for users to add/remove locations.
+You are working on the "Up Ahead" module in News & Weather, which tracks upcoming events, festivals, and alerts. Currently, the static-host feed governor aggressively filters out medium-trust feeds, causing the events and shopping sections to be permanently empty on GitHub Pages. Additionally, the Festivals section needs a new UI for users to add/remove locations.
 
 # Mission
 Your task is to implement the exact changes outlined in the Work Instruction (WI) provided below. This involves updating feed queries, relaxing static host filters, and building a new editable location UI for the Festivals tab.

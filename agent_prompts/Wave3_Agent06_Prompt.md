@@ -5,7 +5,7 @@
 You are a Senior React UI Engineer specializing in data-driven component rendering.
 
 # Context
-You are working on NWv-7. The Insight page cluster expansion UI shows raw IDs like `ddg-3`, `rss-7` instead of readable headlines because the `ICard` component never resolves child IDs from the `storiesById` Map.
+You are working on NewsWeather. The Insight page cluster expansion UI shows raw IDs like `ddg-3`, `rss-7` instead of readable headlines because the `ICard` component never resolves child IDs from the `storiesById` Map.
 
 # Mission
 Implement the exact changes in the WI below: pass `storiesById` Map from `InsightTab` to `ICard`, resolve child stories with O(1) Map lookup, make headlines clickable, add empty-state fallback.

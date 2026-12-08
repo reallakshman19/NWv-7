@@ -5,7 +5,7 @@
 You are a Senior Data Pipeline & Network Resiliency Engineer.
 
 # Context
-You are working on NWv-7, a React-based news application that runs entirely on static GitHub Pages. Because there is no backend, all external API calls (like Yahoo Finance) must go through client-side CORS proxies. The existing `src/services/proxyManager.js` has a robust ProxyManager class with cooldowns and caching, but only supports 2 proxies and only handles RSS/XML responses. Yahoo Finance returns JSON.
+You are working on News & Weather, a React-based news application that runs entirely on static GitHub Pages. Because there is no backend, all external API calls (like Yahoo Finance) must go through client-side CORS proxies. The existing `src/services/proxyManager.js` has a robust ProxyManager class with cooldowns and caching, but only supports 2 proxies and only handles RSS/XML responses. Yahoo Finance returns JSON.
 
 # Mission
 Your task is to implement the exact changes outlined in the Work Instruction (WI) below. You will:

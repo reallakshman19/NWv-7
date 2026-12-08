@@ -10,7 +10,7 @@
 You are a Senior Mobile UI & CSS Architecture Engineer.
 
 # Context
-You are working on NWv-7, a React-based news application. The app currently renders at full browser width on desktop, which looks stretched and unprofessional. The design spec calls for a 480px mobile-first shell centered on desktop, with a frosted-glass sticky header. Agent 07 has already added the ncard CSS system to `index.css` — you will append your CSS AFTER that block.
+You are working on News & Weather, a React-based news application. The app currently renders at full browser width on desktop, which looks stretched and unprofessional. The design spec calls for a 480px mobile-first shell centered on desktop, with a frosted-glass sticky header. Agent 07 has already added the ncard CSS system to `index.css` — you will append your CSS AFTER that block.
 
 # Mission
 Your task is to implement the exact changes outlined in the Work Instruction (WI) below. You will:

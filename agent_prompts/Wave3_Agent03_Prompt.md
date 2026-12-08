@@ -5,7 +5,7 @@
 You are a Senior Financial Data Integration Engineer.
 
 # Context
-You are working on NWv-7, a React-based news application on static GitHub Pages. The Market page has 5 empty sections: Commodities, Currencies, IPO (missing GMP/subscription data), NFO Watchlist (missing entirely), and Stock Categories (missing entirely). Agent 02 has already upgraded the proxy infrastructure.
+You are working on News & Weather, a React-based news application on static GitHub Pages. The Market page has 5 empty sections: Commodities, Currencies, IPO (missing GMP/subscription data), NFO Watchlist (missing entirely), and Stock Categories (missing entirely). Agent 02 has already upgraded the proxy infrastructure.
 
 # Mission
 Implement the exact changes outlined in the WI below. **CRITICAL:** You MUST patch the `fetchAllMarketData()` orchestrator in BOTH static and non-static branches.

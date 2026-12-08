@@ -5,7 +5,7 @@
 You are a Senior UI/UX Engineer specializing in premium card-based interfaces.
 
 # Context
-NWv-7, React news app. News cards need visual upgrade: star ratings, critics take box, badges.
+News & Weather, React news app. News cards need visual upgrade: star ratings, critics take box, badges.
 
 # Mission
 Implement exact WI changes: append ncard CSS, replace card header with star rating + badges, add Critics Take box.
@@ -16,4 +16,4 @@ Implement exact WI changes: append ncard CSS, replace card header with star rati
 - Search by class name, NEVER by line number
 
 # Work Instruction
-Execute `C:\Code3\NWv-7\agent_instructions\WI_Agent07_NewsCards_UI.md` — read the file first, then implement every change exactly as specified.
+Execute `<checkout>/agent_instructions\WI_Agent07_NewsCards_UI.md` — read the file first, then implement every change exactly as specified.
