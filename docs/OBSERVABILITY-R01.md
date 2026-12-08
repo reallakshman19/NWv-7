@@ -1,4 +1,4 @@
-# NWv-7 production observability R01
+# News & Weather production observability R01
 Baseline: 069f9859d3dfcb1fbf4c2c8b3e65a03923e21c13. Replacement for draft #260; #259 stays independent.
 ## Invariants
 Existing business logic remains authoritative. No provider calls for diagnostics, no Cloudflare or remote storage, no runtime qualification, no awaited telemetry in acquisition/ranking, no raw story bodies, private queries, URLs, settings or credentials persisted. Default summary. Capture gaps explicit. Do not interpret HTTP success as usable output or zero results as failure without policy evidence.

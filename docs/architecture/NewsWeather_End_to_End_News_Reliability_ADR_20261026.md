@@ -1,17 +1,17 @@
-# ADR-2026-10-26 — Verified NWv-7 news delivery, independent data publication and fail-closed serving
+# ADR-2026-10-26 — Verified News & Weather news delivery, independent data publication and fail-closed serving
 
 **Status:** PROPOSED — Owner approved an architecture recovery program, not this precise implementation or serving cutover.
-**Tracking:** [Architecture program #150](https://github.com/reallakshman19/NWv-7/issues/150).
+**Tracking:** Architecture program #150 (historical reference: issues/150).
 **Basis:** `main e0cbcfe3d0d1e1b207eb25e5a5c3d1447c087d1f`, observed 26 October 2026.
 **Non-goals:** A production patch, Pages release, Cloudflare mutation, immediate S2/S3 promotion, new Oracle authority or implied reviewer approval.
 
 ## 1. The failure we must eliminate
 
-On 26 October, both live public news sources lacked current World stories while Pages could build and deploy. The [read-only live source report](https://github.com/reallakshman19/NWv-7/actions/runs/39216612994) observed a Cloudflare preview epoch `live-1792774800000`, fetched 23 October 17:00 UTC, with 0 fresh World stories, and a served Pages snapshot fetched 21 July, also 0 fresh World. The Cloudflare `/health` response was nominal. [Pages run #40325704147](https://github.com/reallakshman19/NWv-7/actions/runs/40325704147) passed build, deploy and byte provenance, then failed World hydration after 90 seconds. The screenshot of Main showed India, Tamil Nadu, Muscat and World empty/critical, and Daily Digest reported an unconfigured backend.
+On 26 October, both live public news sources lacked current World stories while Pages could build and deploy. The read-only live source report (historical reference: actions/runs/39216612994) observed a Cloudflare preview epoch `live-1792774800000`, fetched 23 October 17:00 UTC, with 0 fresh World stories, and a served Pages snapshot fetched 21 July, also 0 fresh World. The Cloudflare `/health` response was nominal. Pages run #40325704147 (historical reference: actions/runs/40325704147) passed build, deploy and byte provenance, then failed World hydration after 90 seconds. The screenshot of Main showed India, Tamil Nadu, Muscat and World empty/critical, and Daily Digest reported an unconfigured backend.
 
-The new [scheduled GitHub fallback refresh](https://github.com/reallakshman19/NWv-7/actions/runs/40326706304) independently acquired 281 publisher-dated stories (30 World) and committed matching `public/` and `docs/` snapshots under `e0cbcfe3`. **This does not prove the deployed Pages site serves or selects these new bytes**: bot commits via GITHUB_TOKEN do not trigger the current Pages push workflow, and the refresh workflow intentionally does not match the deploy workflow's upstream trigger names.
+The new scheduled GitHub fallback refresh (historical reference: actions/runs/40326706304) independently acquired 281 publisher-dated stories (30 World) and committed matching `public/` and `docs/` snapshots under `e0cbcfe3`. **This does not prove the deployed Pages site serves or selects these new bytes**: bot commits via GITHUB_TOKEN do not trigger the current Pages push workflow, and the refresh workflow intentionally does not match the deploy workflow's upstream trigger names.
 
-The current Cloudflare [shadow contract](https://github.com/reallakshman19/NWv-7/issues/121) is **S1 GitHub-primary / Cloudflare-shadow**, while `.github/workflows/deploy.yml` currently sets `VITE_SECTIONS_AUTHORITY=cloudflare`. That is a source-authority inconsistency requiring explicit reconciliation, not a reason to pretend the shadow was promoted. PR #142 continues to be draft/unmerged with genuine browser qualification FAIL.
+The current Cloudflare shadow contract (historical reference: issues/121) is **S1 GitHub-primary / Cloudflare-shadow**, while `.github/workflows/deploy.yml` currently sets `VITE_SECTIONS_AUTHORITY=cloudflare`. That is a source-authority inconsistency requiring explicit reconciliation, not a reason to pretend the shadow was promoted. PR #142 continues to be draft/unmerged with genuine browser qualification FAIL.
 
 ## 2. Decision sought from the Owner and an independent reviewer
 
@@ -63,13 +63,13 @@ The boxes are **logical**. No new infrastructure is provisioned by this ADR.
 | Application deployment | Protected code release authority | Exact-head CI + actual Pages-origin browser + nonauthor review + explicit Owner release |
 | Domain products | Daily Digest, Insight and Up Ahead own their distinct dataset contracts | Share telemetry shape, not provider endpoints, databases or lifecycle windows |
 
-**Preferred data-delivery candidate for design validation:** dedicated GitHub-hosted static data publication endpoint, separated from the NWv-7 application Pages release (for example, a distinct protected repository/Pages data site). This minimizes coupling to Cloudflare when Cloudflare itself fails. **Owner must approve its repository, URL, credentials and cost/security model** before implementation. A separate Pages site may still require its *own* data publish artifact/deployment; this is permitted because it is not an NWv-7 UI code build. Verify actual CDN/cache and cross-origin behavior rather than assuming them.
+**Preferred data-delivery candidate for design validation:** dedicated GitHub-hosted static data publication endpoint, separated from the News & Weather application Pages release (for example, a distinct protected repository/Pages data site). This minimizes coupling to Cloudflare when Cloudflare itself fails. **Owner must approve its repository, URL, credentials and cost/security model** before implementation. A separate Pages site may still require its *own* data publish artifact/deployment; this is permitted because it is not an News & Weather UI code build. Verify actual CDN/cache and cross-origin behavior rather than assuming them.
 
-**Explicitly rejected alternatives:** continuously redeploying NWv-7 UI for every snapshot; treating `raw.githubusercontent.com` as an unverified public production API; storing the sole fallback behind the Cloudflare Worker that is being failed over; marking a fresh collector header as evidence every story is fresh; auto-promoting a shadow merely because the Worker responds; weakening #142's release gate.
+**Explicitly rejected alternatives:** continuously redeploying News & Weather UI for every snapshot; treating `raw.githubusercontent.com` as an unverified public production API; storing the sole fallback behind the Cloudflare Worker that is being failed over; marking a fresh collector header as evidence every story is fresh; auto-promoting a shadow merely because the Worker responds; weakening #142's release gate.
 
 ## 4. Canonical delivery contract (proposed v1)
 
-**NEWS SNAPSHOT:** `nwv7-sections-delivery/v1` with the existing `sections_latest.json` Section schema **preserved** during migration. A sidecar manifest binds:
+**NEWS SNAPSHOT:** `NewsWeather-sections-delivery/v1` with the existing `sections_latest.json` Section schema **preserved** during migration. A sidecar manifest binds:
 
 | Field | Required meaning |
 | --- | --- |
@@ -166,7 +166,7 @@ Each test must retain the **before-fails / after-passes** artifact and actual-so
 
 **M1 / ADR ratification:** decisions on S1 vs future S3, independent data host/provider, publish principal/security and source-age/core-section thresholds. Gate: independent technical review and Owner ratification; do not merge a design-only PR merely to record it while push-to-Pages remains ungated.
 
-**M2 / GitHub data-plane isolation:** dedicate an independent public data host, create verified immutable blobs + one pointer, staged public GET, strict manifest verifier, safe rollback, duplicate/missing card tests. Gate: two successive real end-to-end public releases with no NWv-7 app build; CI and hash evidence attached.
+**M2 / GitHub data-plane isolation:** dedicate an independent public data host, create verified immutable blobs + one pointer, staged public GET, strict manifest verifier, safe rollback, duplicate/missing card tests. Gate: two successive real end-to-end public releases with no News & Weather app build; CI and hash evidence attached.
 
 **M3 / Cloudflare repaired qualification:** read-only incident diagnosis first; then separately approved Cloudflare operational remedy. Gate: pointer advances through valid 41-lane SHADOW_COMMITTED epochs and existing #121 comparison window; no unqualified production flip.
 
@@ -181,7 +181,7 @@ Each test must retain the **before-fails / after-passes** artifact and actual-so
 | Decision needed | Proposed default | Who must approve |
 | --- | --- | --- |
 | Current serving authority | Maintain documented S1 GitHub-primary; treat deployed Cloudflare-default as a configuration discrepancy | Owner + independent reviewer |
-| Data host | Independent static-host data site, not NWv-7 app Pages artifact | Owner (hosting, credentials, URL, economics) |
+| Data host | Independent static-host data site, not News & Weather app Pages artifact | Owner (hosting, credentials, URL, economics) |
 | Publication boundary | Immutable blob GET first, externally verified SHA, CAS pointer second | Owner + security/reviewer |
 | Age/coverage thresholds | Snapshot <=6h and real publisher-date qualification, core-section gates as in §4 | Owner + editorial/reviewer |
 | Cloudflare promotion | None until #121 S2/S3 qualification and explicit separate Owner decision | Owner |
@@ -191,13 +191,13 @@ Each test must retain the **before-fails / after-passes** artifact and actual-so
 
 ## 12. Reproducible existing evidence and direct file references
 
-- [Issue #150 program](https://github.com/reallakshman19/NWv-7/issues/150)
-- [Cloudflare shadow contract #121](https://github.com/reallakshman19/NWv-7/issues/121)
-- [Cloudflare concept Rev0](https://github.com/reallakshman19/NWv-7/blob/main/docs/architecture/NW_Hybrid_Cloudflare_Sections_Shadow_Concept_Note_Rev0.md)
-- [October 26 public source failure](https://github.com/reallakshman19/NWv-7/actions/runs/39216612994)
-- [October 26 deployed World failure](https://github.com/reallakshman19/NWv-7/actions/runs/40325704147)
-- [Successful GitHub data collector after merge](https://github.com/reallakshman19/NWv-7/actions/runs/40326706304)
-- [Actual deployed Cloudflare default](https://github.com/reallakshman19/NWv-7/blob/main/.github/workflows/deploy.yml)
-- [Browser selection implementation](https://github.com/reallakshman19/NWv-7/blob/main/src/adapters/sectionsSnapshotLoader.js)
-- [Source data policy](https://github.com/reallakshman19/NWv-7/blob/main/scripts/check_sections_recovery_gate.py)
-- [Daily Digest API client](https://github.com/reallakshman19/NWv-7/blob/main/src/data/datasets/dailyDigestDatasetApiClient.js)
+- Issue #150 program (historical reference: issues/150)
+- Cloudflare shadow contract #121 (historical reference: issues/121)
+- Cloudflare concept Rev0 (historical reference: blob/main/docs/architecture/NW_Hybrid_Cloudflare_Sections_Shadow_Concept_Note_Rev0.md)
+- October 26 public source failure (historical reference: actions/runs/39216612994)
+- October 26 deployed World failure (historical reference: actions/runs/40325704147)
+- Successful GitHub data collector after merge (historical reference: actions/runs/40326706304)
+- Actual deployed Cloudflare default (historical reference: blob/main/.github/workflows/deploy.yml)
+- Browser selection implementation (historical reference: blob/main/src/adapters/sectionsSnapshotLoader.js)
+- Source data policy (historical reference: blob/main/scripts/check_sections_recovery_gate.py)
+- Daily Digest API client (historical reference: blob/main/src/data/datasets/dailyDigestDatasetApiClient.js)

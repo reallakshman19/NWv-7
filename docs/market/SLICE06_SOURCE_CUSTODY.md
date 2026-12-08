@@ -1,4 +1,4 @@
-# NWv-7 Market — Slice 6 source custody and publication readiness
+# News & Weather Market — Slice 6 source custody and publication readiness
 
 **Authority:** READ_ONLY qualification. No merge, deployment, Cloudflare mutation, external quote acquisition or redistribution is authorized by this work.
 

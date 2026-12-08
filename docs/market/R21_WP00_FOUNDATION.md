@@ -1,11 +1,11 @@
-# NWv-7 Market Desk R2.1 — WP-00 Contract Freeze
+# News & Weather Market Desk R2.1 — WP-00 Contract Freeze
 
 Contract **market-r21-contract-v1**. Source C0: main at 838339e5b6bd6696c4ea8a6dd2b7bb142ddc9421 (merged PR #179). Work on an isolated WP-00 branch. DO NOT MERGE OR DEPLOY without separate owner release authority.
 
 ## Verified baseline
 - Active MarketPage navigation imports src/services/marketWorkspaceRoute.js, currently four workspaces: indices, equity, funds, currency; initial default indices.
 - MarketContext.jsx and marketFreeOpenPolicy.js intentionally disable unlicensed native NSE/BSE quote publication and historic cached Yahoo/AMFI quote revival. Keep these protections.
-- BseMarketWidget.jsx loads an opt-in third-party TradingView BSE embed. The iframe never supplies native quote values to NWv7.
+- BseMarketWidget.jsx loads an opt-in third-party TradingView BSE embed. The iframe never supplies native quote values to NewsWeather.
 - Legacy keys: nw7.india-watchlist.v1, nw7.market-saved-funds.v1, nw7.market-index-pins.v1 and dailyEventAI_settings. No destructive migration.
 - No legacy source, MarketContext, MarketPage, public/data or publishing workflow changed by WP-00.
 

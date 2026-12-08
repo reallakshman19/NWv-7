@@ -1,4 +1,4 @@
-# NWv-7 Market — Slice 7: bounded live dry-run custody
+# News & Weather Market — Slice 7: bounded live dry-run custody
 
 **Role:** engineering source diagnostic, not data acquisition for release. **Authority:** no merge, deployment, public data export, Cloudflare mutation or provider-rights approval.
 
