@@ -1,6 +1,6 @@
 # NW-UPAHEAD-IDENTITY-V2 — Occurrence contract and gated delivery
 
-**Governing issue:** [#200](https://github.com/reallakshman19/NWv-7/issues/200)  
+**Governing issue:** #200 (historical reference: issues/200)  
 **Initial RCA baseline:** `c9c5420bdaa31fb5e91c4940d7af9b0b01347a82`  
 **Status:** P1/P2 shadow implementation in progress; **no production wire-up, merge or deploy**.  
 **Reviewer classification:** Exposed author/technical review; a separate genuine Stage-1 cold review must be frozen before design/PR disclosure.
@@ -64,7 +64,7 @@ Run the existing UpAhead retention / JS / browser suites at the exact PR head be
 
 
 ## P-CF — Cloudflare UpAhead serving plane (MANDATORY, before release)
-**Status:** NOT_IMPLEMENTED for v2; current Worker code exists, production activation remains UNVERIFIED. This is part of issue #200, not a separate untracked WBS. Cross-reference existing operational-only [#107](https://github.com/reallakshman19/NWv-7/issues/107), which must not be re-scoped by this work.
+**Status:** NOT_IMPLEMENTED for v2; current Worker code exists, production activation remains UNVERIFIED. This is part of issue #200, not a separate untracked WBS. Cross-reference existing operational-only #107 (historical reference: issues/107), which must not be re-scoped by this work.
 
 ### Actual source-first baseline
 - `cloudflare/upahead-dataset-api/src/index.js` serves `GET /api/datasets/upAhead`; `UP_AHEAD_DATASET_URL` fetches the static GitHub Pages publication per request. This is an **HTTP proxy**, not an independent UpAhead occurrence publisher, nor an R2/KV/D1 durable store. Existing Worker responds with `X-NW-UpAhead-Source/Reason/Freshness/Age-Seconds`, CORS and no-cache.
@@ -111,7 +111,7 @@ When explicitly configured, the probe reads two operator-configured same-origin 
 
 ## P3-A — Immutable publisher generation and local ledger (implemented shadow-only, 2026-11-22)
 
-**Implementation PR:** [#201](https://github.com/reallakshman19/NWv-7/pull/201). This is a completed **offline contract slice**, not P3 full operational acceptance.
+**Implementation PR:** #201 (historical reference: pull/201). This is a completed **offline contract slice**, not P3 full operational acceptance.
 
 1. **Source custody:** `scripts/build_upahead_v2_shadow.py` consumes a frozen JSON observation array and optional *external* binding registry, with explicit SHA-256 byte pins, source commit and observed/published clocks. A matching hash is not issuer authority; actual original organizer/session custody and verified source approvals are still outstanding.
 2. **Canonical generation:** `scripts/upahead_identity/generation.py` converts evidence-gated resolver output to a version-2 `payload.json`, `manifest.json` and durable `ledger.json`. The published collection admits only `VERIFIED_BINDING` identities. Unverified/review cases are *quarantined*, not silently deduped; expired/cancelled occurrences become retired/tombstoned. No feed field may self-declare binding authority.
@@ -134,7 +134,7 @@ When explicitly configured, the probe reads two operator-configured same-origin 
 
 **Review-only workshop candidates:** Five distinct three-record cohorts, 15 records in total: AI & Bioinformatics; AI in Film Making; Drone Technology; Ethical Hacking and Cyber Security; IoT and Robotics ROS. These are **hypotheses for original-organizer adjudication**, not 5 verified event sessions. Records stay separate in published shadow identities until organizer booking/session receipts identify the same physical event. A sixth workshop type, Master Generative AI, is not included in these candidate merges. Different explicit session IDs, different category/locale/time/source, or different titles are negative review controls.
 
-**Implementation:** `scripts/upahead_identity/source_audit.py`, `scripts/audit_upahead_v2_source_snapshot.py`, `scripts/test_upahead_source_audit_v2_shadow.py`, and [replay evidence](https://github.com/reallakshman19/NWv-7/blob/feat/upahead-identity-v2-issue-200/reports/UPAHEAD_P3B_FULL_SOURCE_REPLAY_20261122.json). The audit validates raw SHA-256 + Git blob, source schema and alias uniqueness, retired revision uniqueness and non-resurrection, deterministic source-order replay, original record counts and the no-unverified-promotion invariant. The review-index normalizes titles **only to suggest candidates**, never to emit trusted bindings. It outputs a bounded, sanitized audit report, not user-visible canonical cards.
+**Implementation:** `scripts/upahead_identity/source_audit.py`, `scripts/audit_upahead_v2_source_snapshot.py`, `scripts/test_upahead_source_audit_v2_shadow.py`, and replay evidence (historical reference: blob/feat/upahead-identity-v2-issue-200/reports/UPAHEAD_P3B_FULL_SOURCE_REPLAY_20261122.json). The audit validates raw SHA-256 + Git blob, source schema and alias uniqueness, retired revision uniqueness and non-resurrection, deterministic source-order replay, original record counts and the no-unverified-promotion invariant. The review-index normalizes titles **only to suggest candidates**, never to emit trusted bindings. It outputs a bounded, sanitized audit report, not user-visible canonical cards.
 
 **Executed locally:** **54 Python tests** (38 prior + 16 new exact-source/custody/negative tests) passed. Production publisher and Cloudflare remain unchanged. CI runs the same tests and a separately pinned historical Git-blob replay; no generated fixture overwrites `public/data/up_ahead.json`. GitHub exact-head CI status must be separately verified.
 

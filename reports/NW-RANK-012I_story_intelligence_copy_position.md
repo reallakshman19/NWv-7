@@ -119,7 +119,7 @@ The four required exact-head workflows remain the merge gates:
 Data Freshness Contracts
 CI Validation Gate
 Audit Regression
-NWv-7 Certification
+News & Weather Certification
 ```
 
 ## Boundaries

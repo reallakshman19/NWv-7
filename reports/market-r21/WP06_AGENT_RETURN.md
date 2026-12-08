@@ -1,4 +1,5 @@
-# NWv7 Market Desk R2.1 — WP-06 Currency and Macro Return Receipt
+<!-- Historical storage namespace anonymized as legacy.*; current runtime uses its migrated namespace. -->
+# News & Weather Market Desk R2.1 — WP-06 Currency and Macro Return Receipt
 
 **Workpack:** WP-06 — Currency and Macro Desk  
 **Branch:** `feat/market-r21-wp06-currency-macro`  
@@ -11,7 +12,7 @@
 
 ## 1. Executive Summary
 
-WP-06 implements the complete **Currency and Macro Desk** for NWv-7 Market Desk R2.1. The implementation strictly adheres to:
+WP-06 implements the complete **Currency and Macro Desk** for News & Weather Market Desk R2.1. The implementation strictly adheres to:
 1. **$0 Budget & Free Open Data Policy:** Only free, publicly documented APIs with confirmed license terms are utilized (`Frankfurter v2` for ECB/CBO indicative reference benchmark rates and `World Bank WDI` for annual macroeconomic indicators under CC BY-4.0). Strictly zero paid feeds or unauthorized real-time redistribution.
 2. **Reversible Currency Conversion (MKT-021):** Bidirectional currency conversion between OMR/INR and USD/INR using the exact same qualified reference rate ($1/rate$) with zero duplicate network calls.
 3. **Two-Tier Freshness Enforcement (MKT-022):** Strict two-tier freshness windows: $\le 36\text{h}$ is `READY` (Fresh), $36\text{h} - 72\text{h}$ is `READY, dated warning` (Dated Reference), and $> 72\text{h}$ is `HISTORICAL` (Expired for current conversion). Misleading "Real-time" and "Live Reference" language has been completely eradicated.
@@ -20,7 +21,7 @@ WP-06 implements the complete **Currency and Macro Desk** for NWv-7 Market Desk 
 6. **Independent Observation-Year Decoupling:** Countries and indicators maintain their authentic published observation years independently without false year conflation.
 7. **Component-Level Failure Isolation (MKT-032):** World Bank HTTP 403 or network timeouts never obscure the FX Converter; Frankfurter rate errors never crash or hide macroeconomic statistics.
 8. **Zero-Boot Network Silence:** Neither the Overview quick converter nor the workspace panel triggers automatic background network calls on initial page boot.
-9. **Legacy Cache Schema Preservation:** Exactly preserves `{ payload, checkedAt }` for `nw7.omr-inr.frankfurter.v1` and `nw7.usd-inr.frankfurter.v1`.
+9. **Legacy Cache Schema Preservation:** Exactly preserves `{ payload, checkedAt }` for `legacy.omr-inr.frankfurter.v1` and `legacy.usd-inr.frankfurter.v1`.
 10. **Strict Path Isolation:** Zero modifications to existing shared application files (`MarketPage.jsx`, `MarketWorkspaceTools.jsx`, `marketWorkspaceRoute.js`, etc.). All code is strictly self-contained within `src/market/features/macro/**`. Complete coordinator instructions are provided in `INTEGRATION_PATCH_WP10.md`.
 
 ---

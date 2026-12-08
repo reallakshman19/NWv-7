@@ -67,8 +67,8 @@ test('public market and browser cache never rehydrate legacy third-party quotes'
 test('FX uses only direct free open-source Frankfurter, never previous proprietary API',()=>{
   const service=file('src/services/indiaMarketTools.js');
   assert.match(service,/https:\/\/api\.frankfurter\.dev\/v2\/rate\/omr\/inr/);
-  assert.doesNotMatch(service,/open\.er-api\.com|nw7\.omr-inr\.v1/);
-  assert.match(service,/nw7\.omr-inr\.frankfurter\.v1/);
+  assert.doesNotMatch(service,/open\.er-api\.com|(?:nw\d+|newsapp)\.omr-inr\.v1/);
+  assert.match(service,/newsapp\.omr-inr\.frankfurter\.v1/);
 });
 test('official NSE/BSE IPO and equity verification links remain available',()=>{
   const service=file('src/services/indiaMarketTools.js');

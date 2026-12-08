@@ -27,7 +27,7 @@ DEFAULT_CONFIG_PATH = REPO_ROOT / "config" / "top_stories_rss_sources.json"
 DEFAULT_MAX_PER_SOURCE = 12
 DEFAULT_MAX_TOTAL = 36
 DEFAULT_FRESHNESS_HOURS = 24
-USER_AGENT = "NWv-7 Top Stories RSS Snapshot Producer/1.0"
+USER_AGENT = "News & Weather Top Stories RSS Snapshot Producer/1.0"
 
 
 @dataclass(frozen=True)

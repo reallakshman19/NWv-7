@@ -1,4 +1,4 @@
-# NWv-7 — Deep Source-Level WI Audit v2
+# News & Weather — Deep Source-Level WI Audit v2
 ## Independent Architectural Review Against Live Codebase
 
 > [!CAUTION]
@@ -25,7 +25,7 @@ For each WI, I traced the full call chain from the UI component through the cont
 
 The WI replaces `embeddingsAdapter.js` with a TF-IDF implementation that produces **variable-length vectors** (exactly 200 dimensions, or fewer if vocabulary is smaller). But the downstream pipeline **hard-compares vector lengths** in `cosineSimilarity`:
 
-**File:** [dedup.ts L12-13](file:///c:/Code3/NWv-7/src/insight/src/dedup/dedup.ts#L12-L13)
+**File:** [dedup.ts L12-13](../src/insight/src/dedup/dedup.ts#L12-L13)
 ```typescript
 export function cosineSimilarity(a: number[], b: number[]): number {
   if (a.length !== b.length || a.length === 0) return 0;
@@ -33,7 +33,7 @@ export function cosineSimilarity(a: number[], b: number[]): number {
 
 This returns `0` if lengths differ, which is correct. But the deeper problem is in `cluster.ts`:
 
-**File:** [cluster.ts L28-29](file:///c:/Code3/NWv-7/src/insight/src/cluster/cluster.ts#L28-L29)
+**File:** [cluster.ts L28-29](../src/insight/src/cluster/cluster.ts#L28-L29)
 ```typescript
 function updateCentroid(cluster: Cluster, newStory: InsightStory): void {
   const ce = cluster.centroidEmbedding;
@@ -93,7 +93,7 @@ This guarantees every vector is exactly 200 dimensions regardless of input corpu
 
 WI 05 changes `newsFetcher.js` to call `fetchNews(query)` with different queries per slot. But look at what `fetchNews` actually returns:
 
-**File:** [newsService.js L110-121](file:///c:/Code3/NWv-7/src/services/newsService.js#L110-L121)
+**File:** [newsService.js L110-121](../src/services/newsService.js#L110-L121)
 ```javascript
 return {
     id: `rss-${idx}`,          // ← sequential per call, will COLLIDE across slots
@@ -152,9 +152,9 @@ Also: `newsService.js` line 113 sets `summary: 'Latest coverage from Google News
 
 **Severity:** CRITICAL — wastes cycles and drops stories.
 
-The pipeline returns `result.storiesById` as a `Map<string, InsightStory>` ([pipeline.ts L103](file:///c:/Code3/NWv-7/src/insight/src/pipeline/pipeline.ts#L103)). The WI tells the agent to manually build a new plain object `storyMap` from the `parents` array. This:
+The pipeline returns `result.storiesById` as a `Map<string, InsightStory>` ([pipeline.ts L103](../src/insight/src/pipeline/pipeline.ts#L103)). The WI tells the agent to manually build a new plain object `storyMap` from the `parents` array. This:
 1. Converts a native `Map` (O(1) lookups) to a plain `Object` (property access, prototype chain)
-2. Only indexes stories that appear as parents or their clusterStoryIds — **misses** stories added during tier-C fallback ([normalize.ts L184-208](file:///c:/Code3/NWv-7/src/insight/src/pipeline/normalize.ts#L184-L208)) and incremental updates
+2. Only indexes stories that appear as parents or their clusterStoryIds — **misses** stories added during tier-C fallback ([normalize.ts L184-208](../src/insight/src/pipeline/normalize.ts#L184-L208)) and incremental updates
 3. Rebuilds on every render since it's inside the component body (no useMemo)
 
 ### Fix: WI 06 must instruct the agent to:
@@ -191,7 +191,7 @@ function ICard({ story, index, storiesById = new Map() }) {
 
 1. `MarketContext` mounts → `loading: false` (per WI), `marketData: null`
 2. `MarketPage` mounts → reads context → `loading` is false, `marketData` is null
-3. [MarketPage.jsx](file:///c:/Code3/NWv-7/src/pages/MarketPage.jsx) renders — the conditional rendering checks `loading` first. Since `loading: false` and `marketData: null`, it renders the error/empty state
+3. [MarketPage.jsx](../src/pages/MarketPage.jsx) renders — the conditional rendering checks `loading` first. Since `loading: false` and `marketData: null`, it renders the error/empty state
 4. `useEffect(() => ensureBoot())` fires (post-render) → sets `initialized: true`, calls `loadMarketData()`
 5. `loadMarketData` L36 sets `loading: true` → re-render → now shows spinner
 6. User sees: Empty state flash → spinner → data
@@ -271,7 +271,7 @@ Three proxies is sufficient with the existing retry logic.
 
 ### Additional Detail
 
-The `fetchAllMarketData` function at [indianMarketService.js L194](file:///c:/Code3/NWv-7/src/services/indianMarketService.js#L194) uses `Promise.allSettled` and extracts values:
+The `fetchAllMarketData` function at [indianMarketService.js L194](../src/services/indianMarketService.js#L194) uses `Promise.allSettled` and extracts values:
 ```javascript
 commodities: commodities.status === 'fulfilled' ? commodities.value : []
 ```
@@ -329,7 +329,7 @@ function computeTF(tokens) {
 
 **Severity:** LOW but important for agent confidence.
 
-The WI says "InsightPage is already imported at line 16." This is **correct** — [App.jsx L16](file:///c:/Code3/NWv-7/src/App.jsx#L16) has:
+The WI says "InsightPage is already imported at line 16." This is **correct** — [App.jsx L16](../src/App.jsx#L16) has:
 ```javascript
 import InsightPage from './pages/InsightPage';
 ```
@@ -342,7 +342,7 @@ import InsightPage from './pages/InsightPage';
 
 **Severity:** MODERATE — agent may edit the wrong line.
 
-The WI says to find `const finalSection = detectedSection || section;` at **line 654**. But the actual code shows this at [rssAggregator.js L654](file:///c:/Code3/NWv-7/src/services/rssAggregator.js#L654). Let me verify:
+The WI says to find `const finalSection = detectedSection || section;` at **line 654**. But the actual code shows this at [rssAggregator.js L654](../src/services/rssAggregator.js#L654). Let me verify:
 
 From the view output, `normalizeItem` is at line 640, and line 654 contains:
 ```javascript
@@ -366,7 +366,7 @@ This says: only reclassify if the ORIGINAL section is `'general'`. For world fee
 
 ### The Problem
 
-[feedSourceRegistry.js L174-176](file:///c:/Code3/NWv-7/src/intelligence/feedSourceRegistry.js#L174-L176):
+[feedSourceRegistry.js L174-176](../src/intelligence/feedSourceRegistry.js#L174-L176):
 ```javascript
 if (isStaticHost) {
     sources = sources.filter(s => s.priorityScore >= 3 || s.trust === 'high').slice(0, 2);
@@ -408,7 +408,7 @@ This is actually intentional — the new styles are meant to replace the old one
 
 **Severity:** LOW.
 
-The WI says to add `app-shell` to the wrapper div. The actual wrapper is at [App.jsx L98](file:///c:/Code3/NWv-7/src/App.jsx#L98):
+The WI says to add `app-shell` to the wrapper div. The actual wrapper is at [App.jsx L98](../src/App.jsx#L98):
 ```jsx
 <div className="app">
 ```

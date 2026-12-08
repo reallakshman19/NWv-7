@@ -5,7 +5,7 @@ import sys
 url=sys.argv[1]
 if urlparse(url).scheme!='https':raise ValueError('HTTPS required')
 with urlopen(Request(url,headers={
-    'User-Agent':'NWv7-RetailOffers/1.0 (public offer preview)',
+    'User-Agent':'NewsWeather-RetailOffers/1.0 (public offer preview)',
     'Accept':'text/html, application/json;q=0.9',
 }),timeout=12) as response:
     host=urlparse(response.url).hostname or ''

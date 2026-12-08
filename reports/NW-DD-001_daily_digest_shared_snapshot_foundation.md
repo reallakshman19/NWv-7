@@ -96,7 +96,7 @@ PASS: scripts/test_daily_digest_foundation_static.mjs in a reconstructed git wor
 Environment limitation encountered while attempting the required full checkout:
 
 ```text
-git clone https://github.com/reallaksh19/NWv-7.git
+git clone "$REPO_URL"
 -> Could not resolve host: github.com
 ```
 

@@ -151,7 +151,7 @@ console.log('\\n\\nCERTIFICATION RESULT');
 console.log('='.repeat(80));
 console.log(JSON.stringify({
   status: 'PASS',
-  checked: 'NWv-7 full certification gate',
+  checked: 'News & Weather full certification gate',
   manifestVersion: manifest.manifestVersion,
   commandCount: commands.length,
   results,

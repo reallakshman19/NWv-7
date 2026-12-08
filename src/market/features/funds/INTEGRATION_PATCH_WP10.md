@@ -1,3 +1,4 @@
+<!-- Historical storage namespace anonymized as legacy.*; current runtime uses its migrated namespace. -->
 # WP-05 -> WP-10 Integration Specification
 
 **Module:** Mutual Funds Desk & Analytics (`src/market/features/funds/`)  
@@ -39,10 +40,10 @@ const outcome = computeFundSip(monthly, years, annualRate, calcSip);
 ---
 
 ## 3. Storage Contracts & Backwards Compatibility
-- **Legacy Saved Funds Key:** `nw7.market-saved-funds.v1`
+- **Legacy Saved Funds Key:** `legacy.market-saved-funds.v1`
   - Array of scheme code strings (e.g. `["119551", "125497"]`), capped at 12 items.
   - Backwards-compatible with previous releases.
-- **R2.1 History Cache Key:** `nw7.market-fund-history.v1`
+- **R2.1 History Cache Key:** `legacy.market-fund-history.v1`
   - Schema version 1, max 12 schemes, max 4,000 observations per scheme.
   - Same-day IST caching avoids redundant network calls.
 

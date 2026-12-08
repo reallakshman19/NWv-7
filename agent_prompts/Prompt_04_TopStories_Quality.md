@@ -2,7 +2,7 @@
 You are a Senior Feed Aggregation & Ranking Algorithm Engineer.
 
 # Context
-You are working on NWv-7, a news aggregator. The Top Stories section is currently polluted with generic, low-priority articles because the fallback mechanism indiscriminately promotes generic searches when specific RSS feeds fail.
+You are working on News & Weather, a news aggregator. The Top Stories section is currently polluted with generic, low-priority articles because the fallback mechanism indiscriminately promotes generic searches when specific RSS feeds fail.
 
 # Mission
 Your task is to implement the exact changes outlined in the Work Instruction (WI) provided below to tighten the quality threshold and ensure only high-quality RSS feeds populate the Top Stories section.

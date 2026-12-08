@@ -31,7 +31,7 @@ BSE = "https://api.bseindia.com/BseIndiaAPI/api/IPOIssues/w?Type=UpcomingIPO&Cat
 NAV = "https://portal.amfiindia.com/spages/NAVAll.txt"
 NFO = "https://portal.amfiindia.com/rssNAV.aspx?nfo=y"
 IST = timezone(timedelta(hours=5, minutes=30))
-HEADERS = {"User-Agent": "Mozilla/5.0 NWv7IndiaMarket/1.0", "Accept": "application/json,text/plain,text/html"}
+HEADERS = {"User-Agent": "Mozilla/5.0 NewsWeatherIndiaMarket/1.0", "Accept": "application/json,text/plain,text/html"}
 
 
 def iso(value):

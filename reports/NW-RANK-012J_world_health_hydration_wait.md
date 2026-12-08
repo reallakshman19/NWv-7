@@ -119,7 +119,7 @@ Required exact-head workflows:
 Data Freshness Contracts
 CI Validation Gate
 Audit Regression
-NWv-7 Certification
+News & Weather Certification
 ```
 
 Post-merge acceptance additionally requires:

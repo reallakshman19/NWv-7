@@ -1,10 +1,11 @@
-# NWv7 Market Desk R2.1 — WP-09 Agent Return Receipt
+<!-- Historical storage namespace anonymized as legacy.*; current runtime uses its migrated namespace. -->
+# News & Weather Market Desk R2.1 — WP-09 Agent Return Receipt
 
 **Workpack:** WP-09 — Source Health, Rights, Cache & Privacy Desk  
 **Contract Version:** `market-r21-contract-v1`  
 **Base Commit:** `2510cac78e4ec177efaaedfb8de2ac3504415813`  
 **Target Branch:** `feat/market-r21-wp09-source-health-privacy`  
-**Worktree:** `D:\CodeE\NWv7\NWv-7-wp09`  
+**Worktree:** `<checkout>/NewsWeather-wp09`  
 **Authority:** Isolated implementation only; zero shared file modifications; no merge to `main` or production deployment without explicit coordinator release authority.
 
 ---
@@ -15,14 +16,14 @@ WP-09 implements the dedicated **Data Health, Source Rights, Cache & Privacy Des
 
 | Review Finding | Classification | Architectural Resolution in WP-09 | Evidence / Verification |
 |---|---|---|---|
-| **Watchlist Rollback Data Loss** | P0 | Pre-migration snapshot, post-migration fingerprint verification, and post-migration edit conflict detection. If new user edits exist in `nw7.market-watchlist.v2` (e.g. via WP-03), automatic rollback is **blocked** (`CONFLICT_NEW_EDITS_PRESENT`) to prevent permanent data loss. | WP09-T13, WP09-T14, WP09-T15, WP09-T34 |
-| **Saved-Funds Contract Contradiction** | P0 | Removed overwrite of `nw7.market-saved-funds.v1`. Saved funds normalization is exposed as a pure in-memory read adapter via `planLegacySavedFunds()`; legacy storage bytes remain 100% untouched. No unauthorized V2 keys created. | WP09-T16, WP09-T35 |
+| **Watchlist Rollback Data Loss** | P0 | Pre-migration snapshot, post-migration fingerprint verification, and post-migration edit conflict detection. If new user edits exist in `legacy.market-watchlist.v2` (e.g. via WP-03), automatic rollback is **blocked** (`CONFLICT_NEW_EDITS_PRESENT`) to prevent permanent data loss. | WP09-T13, WP09-T14, WP09-T15, WP09-T34 |
+| **Saved-Funds Contract Contradiction** | P0 | Removed overwrite of `legacy.market-saved-funds.v1`. Saved funds normalization is exposed as a pure in-memory read adapter via `planLegacySavedFunds()`; legacy storage bytes remain 100% untouched. No unauthorized V2 keys created. | WP09-T16, WP09-T35 |
 | **Unsupported Privacy Guarantees** | P0 | Replaced misleading "100% Zero Leakage" badge with honest disclosure acknowledging that third-party TradingView script executing in the document context has technical access to same-origin browser APIs. Replaced property blacklisting with a **strict schema allowlist-only serializer** that redacts query parameters from URLs. | WP09-T11, WP09-T12, WP09-T29, WP09-T30, WP09-T31, WP09-T32 |
 | **Forensic Audit Integrity Overstatement** | P0 | Renamed from "Forensic Audit Trail" to **Local Source Activity Log** bounded by 100 records via FIFO pruning. Separated records into distinct classes: `VALID_RECEIPT` vs `REJECTED_ATTEMPT` with genuine WP-00 error codes (`INVALID_PROVIDER_CLOCK`, `SOURCE_ACCESS_MISMATCH`, etc.). Clocks strictly separated. | WP09-T03, WP09-T04, WP09-T09, WP09-T10, WP09-T37 |
-| **Cache Purge Concurrency & In-Flight Races** | P0 | Purges only allowlisted temporary keys (`nw7.omr-inr.frankfurter.v1`, `nw7.usd-inr.frankfurter.v1`, `nw7.market-fund-nav.v1`, `nw7.market-fund-history.v1`, `nw7.market-source-receipts.v1`). Uses an `epoch` counter token to abort/discard in-flight fetch writes completing after a purge. Broadcasts window and storage invalidation events to live in-memory stores and peer tabs. | WP09-T18, WP09-T19, WP09-T20, WP09-T21, WP09-T22, WP09-T23 |
+| **Cache Purge Concurrency & In-Flight Races** | P0 | Purges only allowlisted temporary keys (`legacy.omr-inr.frankfurter.v1`, `legacy.usd-inr.frankfurter.v1`, `legacy.market-fund-nav.v1`, `legacy.market-fund-history.v1`, `legacy.market-source-receipts.v1`). Uses an `epoch` counter token to abort/discard in-flight fetch writes completing after a purge. Broadcasts window and storage invalidation events to live in-memory stores and peer tabs. | WP09-T18, WP09-T19, WP09-T20, WP09-T21, WP09-T22, WP09-T23 |
 | **Passive Health vs Live Monitor** | P0 | Zero-boot silence enforced. Decouples legal permissions (`LINK_ONLY`, `NO_PUBLICATION`) from reachability (`UNKNOWN`) and user trigger status (`NOT_REQUESTED`). Replaces premature "CORS" claims with generic request failure. World Bank remains fail-closed. | WP09-T01, WP09-T02, WP09-T05, WP09-T06, WP09-T07, WP09-T08, WP09-T24 |
 | **Multi-Dimensional Market Grading** | P1 | Delivered pure grading adapter `evaluateMarketQuality()` disaggregating into 5 orthogonal dimensions: Policy Compliance (100%), Data Availability (e.g. 0/16 quotes), Freshness, Functional Health, and Completeness. Eliminates legacy `ok !== false` false Grade A without penalizing legal compliance. | WP09-T25, WP09-T26 |
-| **Accurate Storage Measurements** | P1 | Distinguishes exact UTF-8 byte serialization of known NWv7 keys from approximate browser-wide origin quota estimates (`navigator.storage.estimate()`). Excludes portfolio transaction parsing from quota cards. | WP09-T27 |
+| **Accurate Storage Measurements** | P1 | Distinguishes exact UTF-8 byte serialization of known News & Weather keys from approximate browser-wide origin quota estimates (`navigator.storage.estimate()`). Excludes portfolio transaction parsing from quota cards. | WP09-T27 |
 
 ---
 
@@ -81,7 +82,7 @@ reports/market-r21/
   - `WP09-T10`: Malformed receipt storage handled gracefully without silent destructive wipe (`PASS`)
   - `WP09-T11`: Diagnostic export uses strict allowlist schema; contains zero portfolio records (`PASS`)
   - `WP09-T12`: URL sanitization: sensitive query parameters and paths stripped (`PASS`)
-  - `WP09-T13`: Watchlist migration preserves exact nw7.india-watchlist.v1 legacy bytes (`PASS`)
+  - `WP09-T13`: Watchlist migration preserves exact legacy.india-watchlist.v1 legacy bytes (`PASS`)
   - `WP09-T14`: Validated migration writes canonical V2, validates output, and reads back (`PASS`)
   - `WP09-T15`: Rollback conflict: blocked when new edits exist in V2; permits if unedited (`PASS`)
   - `WP09-T16`: Saved funds safe: normalization is in-memory only; never overwrites legacy storage key (`PASS`)
@@ -119,7 +120,7 @@ reports/market-r21/
   - `renders ClearCacheModal with purge targets, guarantee banner, and confirmation dialog` (`PASS`)
 
 ### D. Static Code Quality & Production Build
-* **ESLint:** 0 errors, 0 warnings (`cd D:\CodeE\NWv7\NWv-7-wp09 && npx eslint src/market/features/health/ scripts/test_market_r21_wp09_health.mjs`).
+* **ESLint:** 0 errors, 0 warnings (`cd <checkout>/NewsWeather-wp09 && npx eslint src/market/features/health/ scripts/test_market_r21_wp09_health.mjs`).
 * **Production Build:** `npm run build` succeeded; 420 modules transformed in 6.75s, exit code 0.
 
 ---

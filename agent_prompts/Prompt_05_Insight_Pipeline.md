@@ -2,7 +2,7 @@
 You are a Senior Machine Learning & Data Pipeline Architect.
 
 # Context
-You are working on NWv-7, a static news application. The "Insight" feature relies on a client-side NLP pipeline to group news into event clusters. Currently, it fails completely because mock embeddings generate identical vectors, resulting in 100% deduplication. Furthermore, time slots overlap with identical queries and ID collisions.
+You are working on News & Weather, a static news application. The "Insight" feature relies on a client-side NLP pipeline to group news into event clusters. Currently, it fails completely because mock embeddings generate identical vectors, resulting in 100% deduplication. Furthermore, time slots overlap with identical queries and ID collisions.
 
 # Mission
 Your task is to implement the exact changes outlined in the Work Instruction (WI) provided below. You must replace the mock embeddings with a **Fixed-Vocabulary TF-IDF** implementation, fix the fetch queries, and wire the benchmark runner.

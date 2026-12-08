@@ -1,10 +1,11 @@
 {
+  "identityRedacted": true,
   "scope": "Previously recorded isolated-browser verification; no user browser storage or production mutation",
   "before": {
     "scope": "Isolated localhost browser; only public Sections sources allowed externally",
     "requests": [
       {
-        "url": "https://nw-sections-shadow.reallaksh19.workers.dev/preview/sections/latest",
+        "url": "[redacted Cloudflare origin]/preview/sections/latest",
         "failure": {
           "errorText": "net::ERR_ABORTED"
         }
@@ -14,7 +15,7 @@
         "status": 200
       },
       {
-        "url": "https://raw.githubusercontent.com/reallakshman19/NWv-7/main/public/newsdata/sections_latest.json",
+        "url": "[redacted GitHub origin]/main/public/newsdata/sections_latest.json",
         "failure": {
           "errorText": "net::ERR_ABORTED"
         }
@@ -50,7 +51,7 @@
         "canonicalRequests": 1,
         "requests": [
           {
-            "url": "https://nw-sections-shadow.reallaksh19.workers.dev/preview/sections/latest",
+            "url": "[redacted Cloudflare origin]/preview/sections/latest",
             "canonical": false
           },
           {
@@ -58,7 +59,7 @@
             "canonical": false
           },
           {
-            "url": "https://nw-sections-shadow.reallaksh19.workers.dev/preview/sections/latest",
+            "url": "[redacted Cloudflare origin]/preview/sections/latest",
             "canonical": false
           },
           {
@@ -66,7 +67,7 @@
             "canonical": false
           },
           {
-            "url": "https://raw.githubusercontent.com/reallakshman19/NWv-7/main/public/newsdata/sections_latest.json",
+            "url": "[redacted GitHub origin]/main/public/newsdata/sections_latest.json",
             "canonical": true
           }
         ]
@@ -91,7 +92,7 @@
         "canonicalRequests": 2,
         "requests": [
           {
-            "url": "https://nw-sections-shadow.reallaksh19.workers.dev/preview/sections/latest",
+            "url": "[redacted Cloudflare origin]/preview/sections/latest",
             "canonical": false
           },
           {
@@ -99,7 +100,7 @@
             "canonical": false
           },
           {
-            "url": "https://nw-sections-shadow.reallaksh19.workers.dev/preview/sections/latest",
+            "url": "[redacted Cloudflare origin]/preview/sections/latest",
             "canonical": false
           },
           {
@@ -107,11 +108,11 @@
             "canonical": false
           },
           {
-            "url": "https://raw.githubusercontent.com/reallakshman19/NWv-7/main/public/newsdata/sections_latest.json",
+            "url": "[redacted GitHub origin]/main/public/newsdata/sections_latest.json",
             "canonical": true
           },
           {
-            "url": "https://nw-sections-shadow.reallaksh19.workers.dev/preview/sections/latest",
+            "url": "[redacted Cloudflare origin]/preview/sections/latest",
             "canonical": false
           },
           {
@@ -119,7 +120,7 @@
             "canonical": false
           },
           {
-            "url": "https://raw.githubusercontent.com/reallakshman19/NWv-7/main/public/newsdata/sections_latest.json",
+            "url": "[redacted GitHub origin]/main/public/newsdata/sections_latest.json",
             "canonical": true
           }
         ]
@@ -144,7 +145,7 @@
         "canonicalRequests": 0,
         "requests": [
           {
-            "url": "https://nw-sections-shadow.reallaksh19.workers.dev/preview/sections/latest",
+            "url": "[redacted Cloudflare origin]/preview/sections/latest",
             "canonical": false
           },
           {
@@ -152,7 +153,7 @@
             "canonical": false
           },
           {
-            "url": "https://raw.githubusercontent.com/reallakshman19/NWv-7/main/public/newsdata/sections_latest.json",
+            "url": "[redacted GitHub origin]/main/public/newsdata/sections_latest.json",
             "canonical": true
           }
         ]

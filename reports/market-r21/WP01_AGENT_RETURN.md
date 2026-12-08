@@ -3,7 +3,7 @@
 **Workpack ID:** WP-01 (Overview and Navigation)  
 **Agent / role:** Builder / Implementation Agent  
 **Authority:** BUILDER in assigned branch / no merge or deploy  
-**Repository and exact base SHA:** `reallakshman19/NWv-7` @ `2510cac78e4ec177efaaedfb8de2ac3504415813` (PR #180, `market-r21-contract-v1`)  
+**Repository and exact base SHA:** `the application repository` @ `2510cac78e4ec177efaaedfb8de2ac3504415813` (PR #180, `market-r21-contract-v1`)  
 **Candidate branch and exact head SHA:** `feat/market-r21-wp01-overview-navigation` @ `6199dadad8a09030162c556387ce00a64fdb94e4`  
 **Reference contract version:** `market-r21-contract-v1`  
 **Source custody / user constraint acknowledged:** $0 budget, zero paid quote feeds, no unauthorized quote redistribution, free/open-only policy preserved, shared files untouched.  

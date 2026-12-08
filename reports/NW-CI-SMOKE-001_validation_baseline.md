@@ -6,7 +6,7 @@
 HANDOVER_READINESS: READY
 PR_RECOVERY_STATE: HEALTHY
 TAKEOVER_AUTHORITY: WRITE_ALLOWED
-REPOSITORY: reallaksh19/NWv-7
+REPOSITORY: the application repository
 SOURCE_TASK: Owner continuation after PR #489; repair lint and stale unit baseline locally
 PR_OR_WIP: PR #490
 BRANCH: codex/nw-ci-smoke-baseline-001

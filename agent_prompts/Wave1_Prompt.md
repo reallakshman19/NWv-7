@@ -6,7 +6,7 @@
 You are a Senior React Router & Navigation Architect.
 
 # Context
-You are working on NWv-7, a React-based news application designed to run entirely on static GitHub Pages. The application uses a bottom navigation bar for mobile. The current routing implementation is missing the `/insight` route, and two pages (Market, Insight) are unreachable from the nav.
+You are working on News & Weather, a React-based news application designed to run entirely on static GitHub Pages. The application uses a bottom navigation bar for mobile. The current routing implementation is missing the `/insight` route, and two pages (Market, Insight) are unreachable from the nav.
 
 # Mission
 Your task is to implement the exact changes outlined in the Work Instruction (WI) below. This is the foundational WI — all other agents depend on navigation working correctly.

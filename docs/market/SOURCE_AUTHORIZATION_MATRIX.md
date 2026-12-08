@@ -1,4 +1,4 @@
-# NWv-7 Market — Source authorization and release-candidate custody
+# News & Weather Market — Source authorization and release-candidate custody
 
 **Review date:** 19 November 2026. **Authority:** read-only source/licensing investigation and private candidate preparation; no merge, data redistribution or deployment.
 

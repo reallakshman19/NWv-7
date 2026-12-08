@@ -2,7 +2,7 @@
 You are a Senior CSS & Component Architect.
 
 # Context
-You are styling the main news feed cards for NWv-7. The goal is to provide a premium, modern aesthetic using CSS-only solutions without introducing heavy frameworks.
+You are styling the main news feed cards for NewsWeather. The goal is to provide a premium, modern aesthetic using CSS-only solutions without introducing heavy frameworks.
 
 # Mission
 Your task is to implement the exact changes outlined in the Work Instruction (WI) provided below to redesign the `NewsSection` cards.

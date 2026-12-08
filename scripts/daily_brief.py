@@ -131,7 +131,7 @@ def qualify_entries(entries, domain, now_seconds):
 def acquire_feed(task, now_seconds):
     source_id, domain, page, url = task
     try:
-        with requests.get(url, timeout=(4, 8), stream=True, headers={"User-Agent": "NWv7-Personal-Headlines/1.0"}) as response:
+        with requests.get(url, timeout=(4, 8), stream=True, headers={"User-Agent": "NewsWeather-Personal-Headlines/1.0"}) as response:
             response.raise_for_status()
             chunks, size = [], 0
             for chunk in response.iter_content(16384):

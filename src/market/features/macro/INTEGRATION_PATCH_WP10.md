@@ -1,4 +1,4 @@
-# NWv7 Market Desk R2.1 — WP-06 Currency and Macro Integration Instructions (WP-10)
+# News & Weather Market Desk R2.1 — WP-06 Currency and Macro Integration Instructions (WP-10)
 
 This document provides exact, bounded integration instructions for the WP-10 coordinator to wire WP-06's Currency and Macro Desk into shared surfaces (`MarketPage.jsx`, `MarketWorkspaceTools.jsx`, `marketWorkspaceRoute.js`, and `sourceRegistry.js`).
 
@@ -88,7 +88,7 @@ Embed `FXQuickConverter` on the Market Overview tab for quick access to OMR/INR 
 ## 5. Storage Cache Keys (Contractual Alignment)
 
 WP-06 strictly adheres to existing application cache keys:
-- `nw7.omr-inr.frankfurter.v1`: `{ payload: { base, quote, rate, date }, checkedAt }`
-- `nw7.usd-inr.frankfurter.v1`: `{ payload: { base, quote, rate, date }, checkedAt }`
+- `legacy.omr-inr.frankfurter.v1`: `{ payload: { base, quote, rate, date }, checkedAt }`
+- `legacy.usd-inr.frankfurter.v1`: `{ payload: { base, quote, rate, date }, checkedAt }`
 
 No migration or data conversion is needed for existing user profiles or local storage.

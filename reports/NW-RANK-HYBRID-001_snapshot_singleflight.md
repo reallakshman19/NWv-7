@@ -9,7 +9,7 @@ HANDOVER_READINESS: READY
 PR_RECOVERY_STATE: RECOVERABLE
 TAKEOVER_AUTHORITY: WRITE_ALLOWED
 
-REPOSITORY: reallaksh19/NWv-7
+REPOSITORY: the application repository
 SOURCE_TASK: User-approved Top Stories/Live/Hybrid repair plan; auto mode
 PR_OR_WIP: PR#483
 BRANCH: agent/nw-rank-hybrid-001-snapshot-singleflight

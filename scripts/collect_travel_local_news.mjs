@@ -36,7 +36,7 @@ async function fetchWithRetry(url, attempts = 2) {
     try {
       const response = await fetch(url, {
         signal: AbortSignal.timeout(15000),
-        headers: { 'User-Agent': 'NWv7-TravelLocal-NewsCollector/2.0' },
+        headers: { 'User-Agent': 'NewsWeather-TravelLocal-NewsCollector/2.0' },
         redirect: 'follow',
       });
       if (!response.ok) throw new Error('RSS returned HTTP ' + response.status);

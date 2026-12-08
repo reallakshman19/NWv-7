@@ -1,4 +1,4 @@
-# NWv-7 Destination-Covered Static Pipeline — Controlling Implementation Plan (v3)
+# News & Weather Destination-Covered Static Pipeline — Controlling Implementation Plan (v3)
 
 > **This is the controlling plan.** It supersedes the original 22-phase draft
 > and the v2 outline. Every implementing agent follows the workstreams,

@@ -2,7 +2,7 @@
 You are a Senior React UI/UX Developer.
 
 # Context
-You are working on the Insight feature of NWv-7. The UI currently displays raw database IDs (e.g., `rss-4`) in the "Child Stories" view instead of human-readable headlines.
+You are working on the Insight feature of NewsWeather. The UI currently displays raw database IDs (e.g., `rss-4`) in the "Child Stories" view instead of human-readable headlines.
 
 # Mission
 Your task is to implement the exact changes outlined in the Work Instruction (WI) provided below. You will pass the `storiesById` Map from the pipeline result directly into the rendering components so they can resolve IDs into rich story objects in O(1) time.

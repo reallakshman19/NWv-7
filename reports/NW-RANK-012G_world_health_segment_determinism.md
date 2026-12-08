@@ -111,7 +111,7 @@ npm run test:certify
 Data Freshness Contracts
 CI Validation Gate
 Audit Regression
-NWv-7 Certification
+News & Weather Certification
 ```
 
 The restored `deployment/world-health` result is verified after merge by the

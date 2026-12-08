@@ -1,3 +1,4 @@
+<!-- Historical storage namespace anonymized as legacy.*; current runtime uses its migrated namespace. -->
 # Market Today
 
 **Market Today is the sole Market dashboard.** Open Markets directly; old preview bookmarks open the same dashboard. The workspace navigation still opens Indices, Funds, FX, Events, Portfolio, and other tools.
@@ -9,7 +10,7 @@ lookup is located in Funds. No data schema migration.
 - The pulse combines the existing macro store (ECB-derived USD/EUR/GBP + user-requested OMR/INR) and Option B's inline **India indices** strip (`Plenitude Connect` numeric quotes -> `TradingView BSE EOD` -> `Official NSE / BSE`), plus `SpotMetalsPanel` (`api.gold-api.com` + sandboxed fallbacks) and saved mutual funds hydration.
   Each card carries its own honest cadence badge (`LIVE`, `EOD`, `LAST TRADED`, `After Hours`, `Closed`, `CONNECT`, or `OFFLINE`) tied to actual observation freshness and the NSE 2026 regular session calendar (`09:15–15:30 IST`). Expired rates do not silently carry forward or show fake `LIVE` pulses.
 - USD/INR history is read from the existing qualified history adapter on request (or displayed if already loaded). It shows actual dated samples with an exact rate table. No native index or share prices are invented to fill empty cards.
-- **Optional live display**: a clean browser starts with `Live Feeds: Off`. Once enabled (`nw7.market.live-embeds.v1`), `MarketPulse` loads the sandboxed `Plenitude Connect` numeric index strip immediately (`sandbox="allow-scripts allow-same-origin allow-popups"`, `referrerPolicy="no-referrer"`). Toggling `Live Feeds: Off` unmounts all third-party iframes immediately and leaves zero external widget connections across reloads. Watchlist and Portfolio remain client-local summaries on Today without synthesizing unverified valuation totals on Overview.
+- **Optional live display**: a clean browser starts with `Live Feeds: Off`. Once enabled (`legacy.market.live-embeds.v1`), `MarketPulse` loads the sandboxed `Plenitude Connect` numeric index strip immediately (`sandbox="allow-scripts allow-same-origin allow-popups"`, `referrerPolicy="no-referrer"`). Toggling `Live Feeds: Off` unmounts all third-party iframes immediately and leaves zero external widget connections across reloads. Watchlist and Portfolio remain client-local summaries on Today without synthesizing unverified valuation totals on Overview.
 - Confirmed calendar records only; no unverified scraped IPO counts or static JSON quote publication.
 
 ## Reproduce

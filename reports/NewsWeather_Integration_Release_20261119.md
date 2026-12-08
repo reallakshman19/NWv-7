@@ -1,4 +1,4 @@
-# NWv-7 consolidated repair candidate — 19 November 2026
+# News & Weather consolidated repair candidate — 19 November 2026
 
 This candidate consolidates the audited ranking, identity, location, date,
 provider, settings, Insight, Up Ahead and Planner corrections with the recent

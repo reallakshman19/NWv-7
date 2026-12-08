@@ -89,7 +89,7 @@ console.log('='.repeat(80));
 console.log(JSON.stringify({
   status: 'PASS',
   profile: requestedProfile,
-  checked: `NWv-7 certification gate (${requestedProfile})`,
+  checked: `News & Weather certification gate (${requestedProfile})`,
   manifestVersion: manifest.manifestVersion,
   commandCount: commands.length,
   results,

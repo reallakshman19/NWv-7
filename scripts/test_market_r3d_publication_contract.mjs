@@ -55,7 +55,7 @@ test('R3D-S02 a legacy Yahoo FX file is rejected at the publication boundary', (
 });
 
 test('publication guard CLI checks a missing data root from a path containing spaces', () => {
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'nw7 market guard '));
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'news-app market guard '));
   const script = path.join(scratch, 'scripts', 'check_market_publication_assets.mjs');
   const policyDir = path.join(scratch, 'src', 'market', 'contracts');
   try {

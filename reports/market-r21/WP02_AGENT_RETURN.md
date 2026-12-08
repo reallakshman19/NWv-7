@@ -3,7 +3,7 @@
 **Workpack ID:** WP-02 (Provider Displays and Indices)
 **Agent / role:** Worker WP-02 (Builder)
 **Authority:** BUILDER in assigned branch `feat/market-r21-wp02-provider-displays` / READ_ONLY IR
-**Repository and exact base SHA:** `reallakshman19/NWv-7` @ `2510cac78e4ec177efaaedfb8de2ac3504415813`
+**Repository and exact base SHA:** `the application repository` @ `2510cac78e4ec177efaaedfb8de2ac3504415813`
 **Candidate branch and exact head SHA:** `feat/market-r21-wp02-provider-displays` @ `bc482bd2fa9d2d444e6cb73e7715126873425693`
 **Reference contract version:** `market-r21-contract-v1`
 **Source custody / user constraint acknowledged:**

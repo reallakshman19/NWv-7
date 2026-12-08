@@ -1,16 +1,17 @@
+<!-- Historical storage namespace anonymized as legacy.*; current runtime uses its migrated namespace. -->
 # WORKPACK RETURN — mandatory native response
 
 **Workpack ID:** WP-03 (Equity Research and Watchlist)
 **Agent / role:** Worker WP-03 (Builder)
 **Authority:** BUILDER in assigned branch `feat/market-r21-wp03-equity-watchlist` / READ_ONLY IR
-**Repository and exact base SHA:** `reallakshman19/NWv-7` @ `2510cac78e4ec177efaaedfb8de2ac3504415813`
+**Repository and exact base SHA:** `the application repository` @ `2510cac78e4ec177efaaedfb8de2ac3504415813`
 **Candidate branch and exact head SHA:** `feat/market-r21-wp03-equity-watchlist` @ `94c4aaa2052adde0005ec66ff75928e6f1ad74a7`
 **Reference contract version:** `market-r21-contract-v1`
 **Source custody / user constraint acknowledged:**
 - $0 budget; zero paid quote feeds; zero API keys required.
 - Free/open-only policy strictly enforced (`MARKET_FREE_OPEN_ONLY = true`).
-- Single authoritative versioned V2 record (`nw7.market-watchlist.v2`); dual-writing eliminated (P0-01).
-- Non-destructive in-memory migration of legacy `nw7.india-watchlist.v1` (`['INFY', 'TCS']` -> `['NSE:INFY', 'NSE:TCS']`), with zero disk writes to the legacy key.
+- Single authoritative versioned V2 record (`legacy.market-watchlist.v2`); dual-writing eliminated (P0-01).
+- Non-destructive in-memory migration of legacy `legacy.india-watchlist.v1` (`['INFY', 'TCS']` -> `['NSE:INFY', 'NSE:TCS']`), with zero disk writes to the legacy key.
 - Shared intra-document observable store (`watchlistStore.js` / `useWatchlist`) guarantees real-time synchronization between Overview and Equity workspace (P0-02).
 - Private research notes bounded to 2,000 characters, unencrypted profile disclosure, safe DOM text rendering, and truthful session fallback (P0-03).
 - Reconciled cross-workpack callbacks (`onNavigate`, `onOpenHolding`, `onFindNews`) with explicit disabled states when sibling integrations are absent (P0-04).
@@ -84,7 +85,7 @@
 
 ## 3. Negative controls
 1. **MKT-009 (Quote-Free UI Truthfulness):** Rendered `EquityResearchPanel` with empty quote data. Asserted that `0/16 quotes` and `market has zero shares` are null in DOM; verified 16 tracked symbols render as browseable cards with official quote links.
-2. **MKT-010 (Legacy Storage Protection):** Seeded `nw7.india-watchlist.v1` with `['INFY', 'TCS']`. Initialized store. Verified in-memory normalization to `['NSE:INFY', 'NSE:TCS']`. Asserted that `window.localStorage.getItem('nw7.india-watchlist.v1')` was not modified or overwritten on disk.
+2. **MKT-010 (Legacy Storage Protection):** Seeded `legacy.india-watchlist.v1` with `['INFY', 'TCS']`. Initialized store. Verified in-memory normalization to `['NSE:INFY', 'NSE:TCS']`. Asserted that `window.localStorage.getItem('legacy.india-watchlist.v1')` was not modified or overwritten on disk.
 3. **MKT-011 (Import Security & Formula Rejection):** Provided CSV payload containing `=cmd|calc`, `<script>alert(1)</script>`, and `BSE:RELIANCE`. Verified that `parseWatchlistFile` rejected all 3 malicious rows with specific diagnostic reasons while extracting the clean `NSE:INFY` row.
 4. **MKT-030 (Storage Exception Graceful Degradation):** Mocked `localStorage.setItem` to throw `QuotaExceededError`. Executed `addKey`. Verified that component remained fully interactive in session memory, set `isPersistent = false`, and displayed the truthful session-only warning banner.
 5. **P0-02 (Dual-Mount Desynchronization Control):** Rendered `WatchlistSummary` and `EquityResearchPanel` together. Added `NSE:INFY` in panel; asserted summary updated. Removed `NSE:INFY` via summary button; asserted panel updated immediately.

@@ -21,7 +21,7 @@
 |----|------|----------|----------|---------|----------------|
 | H0-1 | Hygiene | Medium | repo root | ~30+ one-off scripts (`fix_*.py`, `extract*.py`, `fixer.py`, `fix_*.cjs`) committed at root | Move to `/archive/` or delete; they are not part of the app or its build |
 | H0-2 | Hygiene / Integrity | Medium | repo root | Large raw dumps committed: `code update v2_2.txt` (477 KB), `code update v2_3.txt` (236 KB), `code update v2_1/_4.txt`, `DebugConsole.jsx46 [RSS] Prefetched.txt` (410 KB), `fixes.txt` (142 KB), `6T.txt`, `before 6p.txt` | These are transcripts/console dumps, not source. Quarantine. They also slow down repo-wide `grep` (the secret scan timed out until scoped). |
-| H0-3 | Hygiene | Low | repo root | Multiple archive blobs: `nwv-7.zip` (431 KB), `release6P/6Q/6R/6S_*.zip`, plus `zip_extracted/`, `backup file/`, `insight_files/` | Redundant with `src/`; remove or move out of tree |
+| H0-3 | Hygiene | Low | repo root | Multiple archive blobs: `NewsWeather.zip` (431 KB), `release6P/6Q/6R/6S_*.zip`, plus `zip_extracted/`, `backup file/`, `insight_files/` | Redundant with `src/`; remove or move out of tree |
 | H0-4 | Bug (build artifact) | Low | repo root | Zero-byte files `node` and `news-weather-app@1.0.0` — almost certainly accidental shell redirects (`… > node`) | Delete |
 | H0-5 | Hygiene | Low | repo root | Near-duplicate images: `UIupdate.jpg`, `UIupdate (1).jpg`, `UIupdate1.jpg` all 422,351 bytes (byte-identical); `UIupdate3.jpg` == `UIupdate3 and logiccheck.jpg` (556,066) | De-dupe; keep one canonical copy |
 | H0-6 | Hygiene | Low | repo root | Build/verify logs committed: `vite-verify.log`, `vite-verify-5174.log`, `*.err.log` | Add to ignore; not source |

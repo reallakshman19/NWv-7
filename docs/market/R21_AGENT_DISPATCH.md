@@ -1,4 +1,4 @@
-# NWv-7 Market Desk R2.1 — Agent Dispatch Matrix
+# News & Weather Market Desk R2.1 — Agent Dispatch Matrix
 
 Read R21_WP00_FOUNDATION.md first. Contract: market-r21-contract-v1.
 Original C0: 838339e5b6bd6696c4ea8a6dd2b7bb142ddc9421.

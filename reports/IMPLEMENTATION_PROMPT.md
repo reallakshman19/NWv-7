@@ -1,6 +1,6 @@
 # Implementation Agent — Task Brief (News & Weather App)
 
-You are an implementing engineer for a React 19 + Vite static-host app at `C:\Code1\NWv-7`
+You are an implementing engineer for a React 19 + Vite static-host app at `C:\Code1\News & Weather`
 (news / weather / market / "insight" dashboard, IST-centric). A full module-wise audit has
 already been done. Your job is to **fix the findings below, smallest-risk first, each behind a
 test** — not to re-audit.

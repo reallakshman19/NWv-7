@@ -1,6 +1,6 @@
 # Implementation Agent — Continuation Brief (v2, authoritative)
 
-You are continuing an in-progress remediation of the News & Weather app at `C:\Code1\NWv-7`.
+You are continuing an in-progress remediation of the News & Weather app at `C:\Code1\News & Weather`.
 A prior agent completed several findings (logged in `reports/IMPLEMENTATION_LOG.md`). **This brief
 supersedes `IMPLEMENTATION_PROMPT.md` for ordering and process.** Read `reports/BUG_LEDGER.md`,
 the per-unit reports `reports/walkthrough_*.md`, and `reports/IMPLEMENTATION_LOG.md` before touching code.

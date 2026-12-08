@@ -1,4 +1,4 @@
-# NWv-7 Market revamp: a working buddy guide
+# News & Weather Market revamp: a working buddy guide
 
 19 November 2026. **Planning only. Market coding is stopped.**
 
@@ -33,7 +33,7 @@ check the served **and loaded** build, rather than just the port or URL.
 
 Current implementation source:
 
-`D:/CodeD/NWv-7/.audit-integration/release-20261119`
+`<checkout>/.audit-integration/release-20261119`
 
 Committed base: `dab31fa6e1b8aae7eeae931c9ce99ea2efc8d5a5`, draft PR170.
 The local Market candidate is unfinished; seven newly added reproductions fail.
@@ -651,10 +651,10 @@ approval chain or silently choose paid infrastructure.
 
 ```text
 Work in Coder mode on ONE Market revamp slice named by the Owner. Follow the
-NWv7 Market Revamp Buddy Plan dated19 November2026. The plan does not itself
+News & Weather Market Revamp Buddy Plan dated19 November2026. The plan does not itself
 authorize resuming implementation, merge or deployment.
 
-Actual checkout: D:/CodeD/NWv-7/.audit-integration/release-20261119.
+Actual checkout: <checkout>/.audit-integration/release-20261119.
 Preserve PR170, existing Daily Digest fixes, unrelated local edits, saved
 watchlists, the Planner recovery archive and active compact Cloudflare D1.
 
@@ -751,16 +751,12 @@ they don't block independent useful tools or get filled with invented data.
 
 ## Evidence and recovery pointers
 
-- [Owner-provided full-page PDF](NWv7_Market_Revamp_20261119/source-market-tab.pdf),
-  rendered into [numbered pages](NWv7_Market_Revamp_20261119/pdf-pages/).
-- [Currency screenshot](NWv7_Market_Revamp_20261119/01-current-currency.png),
-  [Equity/Funds screenshot](NWv7_Market_Revamp_20261119/02-current-equity-funds.png),
-  [SIP screenshot](NWv7_Market_Revamp_20261119/03-current-sip.png).
+- Original PDF, 11 rendered pages and three screenshots are archived out of the current checkout. The [custody manifest](NewsWeather_Market_Revamp_20261119/screenshot-manifest.json) records original Git blob identities, sizes and the available SHA-256 values; use authorized historical retrieval when needed. No pixel-level redaction is claimed.
 - Preserved local25-file checkpoint:
-  `D:/CodeD/NWv-7/.audit-integration/market-revamp-checkpoint-20261119/manifest.json`.
+  `<checkout>/.audit-integration/market-revamp-checkpoint-20261119/manifest.json`.
 - Seven red reproductions:
-  `D:/CodeD/NWv-7/.audit-integration/digest-recovery-20261119/market-reproduction.log`.
+  `<checkout>/.audit-integration/digest-recovery-20261119/market-reproduction.log`.
 - Daily Digest before/after/source receipts:
-  `D:/CodeD/NWv-7/.audit-integration/digest-recovery-20261119/`.
+  `<checkout>/.audit-integration/digest-recovery-20261119/`.
 
 No Market product implementation, merge or deployment is performed by this plan.

@@ -5,7 +5,7 @@
 You are a Senior Feed Pipeline & Content Quality Engineer.
 
 # Context
-You are working on NWv-7, a React-based news application. The Up Ahead page has multiple empty categories on GitHub Pages because the static host filter aggressively prunes `trust: 'medium'` feeds — which includes ALL Google News search feeds.
+You are working on News & Weather, a React-based news application. The Up Ahead page has multiple empty categories on GitHub Pages because the static host filter aggressively prunes `trust: 'medium'` feeds — which includes ALL Google News search feeds.
 
 # Mission
 Implement the exact changes in the WI below: set all feed trust levels to `'high'`, relax the static host filter, create `feedHealthMonitor.js`, add festivals location editor, and integrate `recordFeedResult` calls.
@@ -170,7 +170,7 @@ sources = sources.filter(s => {
  * (capped at 50 events per URL) to prevent UI-thread blocking.
  */
 
-const STORAGE_KEY   = 'nwv7_feed_health';
+const STORAGE_KEY   = 'NewsWeather_feed_health';
 const WINDOW_MS     = 24 * 60 * 60 * 1000;  // 24-hour rolling window
 const DEMOTE_THRESH = 0.5;                    // pause if failure rate > 50%
 const MIN_SAMPLES   = 3;                      // need ≥3 attempts before judging
@@ -361,7 +361,7 @@ try {
 - [ ] **Festivals** — "🔄 Fetch Festivals" button triggers a data refresh
 - [ ] No items older than 7 days in the timeline
 - [ ] Console shows `[UpAheadService]` logs without errors
-- [ ] **Feed Health:** DevTools → Application → Local Storage → `nwv7_feed_health` key appears after feeds load
+- [ ] **Feed Health:** DevTools → Application → Local Storage → `NewsWeather_feed_health` key appears after feeds load
 - [ ] **Feed Health report:** In console run: `import('/src/intelligence/feedHealthMonitor.js').then(m => console.table(m.getFeedHealthReport()))` — shows per-source data
 - [ ] **Auto-demotion:** Call `recordFeedResult('test-url', false)` 4 times → `getFeedWeight('test-url')` returns `0`
 

@@ -9,7 +9,7 @@ HANDOVER_READINESS: READY
 PR_RECOVERY_STATE: HEALTHY
 TAKEOVER_AUTHORITY: WRITE_ALLOWED
 
-REPOSITORY: reallaksh19/NWv-7
+REPOSITORY: the application repository
 SOURCE_TASK: Continue the approved Top Stories/Live/Hybrid remediation plan; restore CI before further production batches
 PR_OR_WIP: PR#489
 BRANCH: agent/nw-ci-restore-001-validation-gate
@@ -283,7 +283,7 @@ Status: PASS
 Observation: LOCAL_EXECUTION
 Oracle: IMPLEMENTATION_COUPLED
 Tested HEAD: 127bae7b83842b0477ed195707686b45881eaaef
-Command/evidence: npm --cache /tmp/nwv7-npm-cache ci
+Command/evidence: npm --cache /tmp/NewsWeather-npm-cache ci
 Expected: package-lock resolves and installs without mutation
 Actual: exit 0; 299 packages installed in 10 seconds
 Limitations: two upstream deprecation warnings; no dependency or lockfile change in PR
