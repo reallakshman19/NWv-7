@@ -275,34 +275,6 @@ function cleanSource(sourceName) {
     return foundKey ? SOURCE_METRICS[foundKey].name : cleanName;
 }
 
-/**
- * Generates a "Critic's One Liner" heuristic from title/description
- */
-/**
- * Generates a "Critic's One Liner" heuristic from title/description
- */
-function generateCriticsOneLiner(title, description) {
-    if (!description) return null;
-
-    // Robust Quote Extraction
-    // Look for content inside quotation marks ("..." or “...”)
-    // Constraints: 30-150 characters to ensure substance but fit UI
-    const quoteMatch = description.match(/(?:["“])([^"”]{30,150})(?:["”])/);
-
-    if (quoteMatch && quoteMatch[1]) {
-        let quote = quoteMatch[1].trim();
-        // Ensure it starts with a capital letter (heuristic for a sentence start)
-        // or looks like a continuation of a thought
-        if (quote.length > 0) {
-            return `"${quote}"`;
-        }
-    }
-
-    // Fallback: If no high-quality quote is found, return null to hide the component.
-    // This avoids showing stale or generic "filler" text.
-    return null;
-}
-
 export function computeImpactScore(item, section, viewCount = 0, overrideSettings = null, rankingSection = section, noveltyCorpus, breakingVerdict = null, referenceMs=Date.now(),proximitySettings) {
     const scoringSettings = overrideSettings || getSettings();
     const w = scoringSettings.rankingWeights || {};
@@ -964,7 +936,6 @@ function normalizeItem(item, feedSource, section = 'general') {
         time: publishedDate?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) || null,
         impactScore: 0,
         section: finalSection, // Use the classified section
-        criticsView: generateCriticsOneLiner(item.title, cleanDescription(description), source),
         sentiment: sentimentData ? {
             label: sentimentData.label,
             comparative: sentimentData.comparative,

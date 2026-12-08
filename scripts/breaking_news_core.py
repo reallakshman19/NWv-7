@@ -309,6 +309,21 @@ def build_breaking_items(stories, now_ms):
             'sourceCount': verdict['sourceCount'],
             'allSources': verdict['sources'],
             'firstSeen': verdict['firstSeen'],
+            # Bounded, linkable original cluster members. No ranking fields are
+            # rewritten; old snapshots remain valid without this optional field.
+            'newsEvidenceRows': [
+                {k: row[k] for k in (
+                    'url', 'link', 'title', 'headline', 'source', 'sourceGroup',
+                    'sourceOrigin', 'wireService', 'wireOrigin', 'author', 'byline',
+                    'originalPublisher', 'sourceDistributionType', 'publishedAt',
+                    'publishedAtSource', 'timestampConfidence', 'status', 'city',
+                    'eventDate', 'eventStartAt'
+                ) if k in row} | {
+                    'summary': str(row.get('summary') or row.get('description') or '')[:600]
+                }
+                for row in sorted(cluster, key=event_order)[:16]
+                if row.get('url') or row.get('link')
+            ],
         })
         breaking.append(item)
 

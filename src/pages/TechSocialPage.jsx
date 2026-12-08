@@ -183,7 +183,6 @@ function TechSocialPage() {
                                     <NewsSection
                                         news={technologyStories}
                                         maxDisplay={technologyMaxDisplay}
-                                        showCritics={false}
                                         hideTitle={true}
                                     />
                                 </div>
@@ -198,7 +197,6 @@ function TechSocialPage() {
                                     <NewsSection
                                         news={aiInnovationStories}
                                         maxDisplay={6}
-                                        showCritics={false}
                                         hideTitle={true}
                                     />
                                 </div>

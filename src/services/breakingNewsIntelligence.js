@@ -148,7 +148,11 @@ function materializeBreakingRows(rows,prepared,now){
     const breakingScore=isBreaking?Math.round((score+Math.max(0,1-(now-rep.stamp)/(12*H)))*1000)/1000:0;
     const verdict={isBreaking,breakingScore,breakingReasons:[...reasons],sourceCount:origins.length,allSources:[...origins],firstSeen:evidence.at(-1).stamp,multiplier:isBreaking?Math.min(3,Math.max(1,breakingScore)):1};
     for(const f of evidence)byRow.set(f.row,verdict);
-    if(isBreaking)items.push({...rep.row,publishedAt:rep.stamp,...verdict});
+    if(isBreaking)items.push({...rep.row,publishedAt:rep.stamp,...verdict,
+      newsEvidenceRows:evidence.slice(0,16).map(({row})=>{
+        const {newsEvidenceRows:_evidence,topFeedEvidenceRows:_topEvidence,...report}=row;
+        return report;
+      })});
   }
   items.sort((a,b)=>b.breakingScore-a.breakingScore||publicationTime(b.publishedAt)-publicationTime(a.publishedAt));
   return {byRow,items:items.slice(0,policy.maxItems)};

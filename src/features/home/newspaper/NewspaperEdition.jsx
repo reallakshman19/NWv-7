@@ -23,7 +23,7 @@ function Excerpt({article,depth,photo}){
   const {intro,rest}=depth==='lead'?splitPublisherExcerpt(text):{intro:text,rest:'' };
   return <div className="home-paper-excerpt-block"><p className={'home-paper-excerpt'+(depth==='lead'?' home-paper-intro':'')}>{intro}</p>{photo}{rest&&<p className="home-paper-excerpt home-paper-body">{rest}</p>}{full.length>limit&&<button type="button" className="home-paper-expand" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Show less':'Show full publisher excerpt'}</button>}</div>;
 }
-function EditorialCard({article,images,depth='support'}){
+function EditorialCard({article,images,depth='support',featured=false}){
   const display=presentArticle(article,images,1000);
   // Related photos are restricted to confidently matched event members and attributed.
   return <article className={'home-editorial-card home-paper-article home-paper-article--'+depth}>
@@ -33,7 +33,7 @@ function EditorialCard({article,images,depth='support'}){
     <Excerpt article={display} depth={depth} photo={depth!=='brief'&&images?<StoryPhoto article={display} relatedReports={article.relatedCoverage} variant={depth==='lead'?'lead':'editorial'} eager={depth==='lead'}/>:null}/>
     {display.link&&<div className="home-paper-read"><a href={display.link} target="_blank" rel="noopener noreferrer" onClick={()=>recordArticleRead(article)} aria-label={'Read original report: '+display.title}>Read original report ↗</a></div>}
     <Coverage article={article}/>
-    <StoryIntelligence article={article}/>
+    <StoryIntelligence article={article} coverage={article.relatedCoverage} showCritique={featured || article.isBreaking === true}/>
   </article>;
 }
 // Preserve the independent editorial engine's selection and order.
@@ -43,8 +43,8 @@ export default function NewspaperEdition({edition}){
     {lead&&<section id="paper-headlines" className="headlines-zone" aria-label="Top Stories">
       <h2 className="zone-title">Top Stories</h2>
       <div className={'headlines-grid'+(support.length?'':' headlines-grid--solo')}>
-        <div className="headline-lead"><EditorialCard article={lead} depth="lead" images={edition.enableImages}/></div>
-        {support.length>0&&<div className="headline-supporting">{support.map(article=><EditorialCard key={article.key} article={article} images={edition.enableImages}/>)}</div>}
+        <div className="headline-lead"><EditorialCard article={lead} featured depth="lead" images={edition.enableImages}/></div>
+        {support.length>0&&<div className="headline-supporting">{support.map(article=><EditorialCard key={article.key} article={article} featured images={edition.enableImages}/>)}</div>}
       </div>
     </section>}
     {edition.leads.length>0&&<section id="paper-leads" className="leads-zone" aria-label="More From Today"><h2 className="zone-title">More From Today</h2><div className="leads-scroll">{edition.leads.map(article=><EditorialCard key={article.key} article={article} images={edition.enableImages}/>)}</div></section>}

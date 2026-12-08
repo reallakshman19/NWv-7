@@ -62,6 +62,20 @@ def test_multi_source_velocity_triggers_breaking():
     assert verdict['sourceCount'] == 2
 
 
+def test_breaking_snapshot_keeps_only_linkable_same_event_reports_for_critique():
+    a = dict(_story('Major earthquake strikes coastal region as buildings collapse', 'hindu', 15),
+             url='https://www.thehindu.com/news/lead/article123.ece')
+    b = dict(_story('Major earthquake strikes coastal region as buildings collapse', 'bbc', 20),
+             url='https://www.bbc.com/news/articles/c8x7z4e8w7yo', summary='Publisher detail', author='BBC reporters')
+    other = dict(_story('Local school wins state quiz championship', 'local', 23),
+                 url='https://example.com/unrelated')
+    result = build_breaking_items([other, a, b], NOW)
+    assert len(result) == 1
+    assert result[0]['sourceCount'] == 2
+    assert [row['url'] for row in result[0]['newsEvidenceRows']] == [a['url'], b['url']]
+    assert result[0]['newsEvidenceRows'][1]['author'] == 'BBC reporters'
+
+
 def test_severity_lexicon_triggers_single_source_breaking():
     cluster = [_story('Powerful earthquake kills dozens in coastal city', 'hindu', 30)]
     verdict = decide_breaking(cluster, NOW)
