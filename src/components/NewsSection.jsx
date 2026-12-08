@@ -3,6 +3,8 @@ import { addReadArticle, getSettings } from '../utils/storage';
 import { useNews } from '../context/NewsContext';
 import ProgressBar from './ProgressBar';
 import StoryCritique from './StoryCritique.jsx';
+import StoryFrame from '../features/home/StoryFrame.jsx';
+
 import SectionHealthBadge from './SectionHealthBadge.jsx';
 import SectionHealthPopover from './SectionHealthPopover.jsx';
 import { buildStoryInfoText, getStoryUrl, shortenSourceLabel } from '../utils/storyMeta';
@@ -11,6 +13,10 @@ import { getRankingPolicy } from '../config/rankingPolicy.js';
 import { computeTrending } from '../utils/trendingUtils.js';
 import { resolveSectionHealthSummary } from '../services/runtimeSectionHealthFallback.js';
 
+function ClassicStoryPhoto({src}) {
+    const [failed, setFailed] = useState(false);
+    return failed ? null : <img src={src} alt="" className="mnc-image" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />;
+}
 const AREA_RELEVANCE_LABEL_GUIDANCE = {
     'exact-area': 'strong local/area evidence',
     city: 'city-level evidence',
@@ -290,16 +296,29 @@ function NewsSection({
                         const storyUrl = getStoryUrl(item);
                         const sourceLabel = shortenSourceLabel(item.source);
                         const rating = getCardRating(item, isTopStories);
+                        const hasCritique = isTopStories || item.isBreaking;
+                        const showStoryInfo = (event) => {
+                            event.stopPropagation();
+                            handleInfoClick(item, {
+                                includeScoreBreakdown: isTopStories,
+                                expectTopStoryRank: isTopStories,
+                                groupTitle: title,
+                                groupPosition: idx + 1,
+                                groupTotal: news.length,
+                            });
+                        };
 
                         return (
                             <article
                                 key={item.id || idx}
                                 data-top-story-id={isTopStories && item.id ? item.id : undefined}
-                                className={`modern-news-card ${item.imageUrl ? 'modern-news-card--with-image' : ''}`}
+                                className="modern-news-card"
                                 onClick={() => handleStoryClick(item)}
                                 style={{ cursor: storyUrl ? 'pointer' : 'default' }}
                             >
-                                <div className="mnc-header">
+                                <StoryFrame
+                                    photo={item.imageUrl ? <ClassicStoryPhoto key={item.imageUrl} src={item.imageUrl} /> : null}
+                                    meta={<div className="mnc-header">
                                     <span className="mnc-source" title={item.source}>{sourceLabel}</span>
                                     <span className="mnc-stars" aria-label={rating.label} title={rating.label}>
                                         {'★'.repeat(rating.stars) + '☆'.repeat(5 - rating.stars)}
@@ -308,46 +327,13 @@ function NewsSection({
                                         <span className="mnc-badge mnc-badge--consensus">#{item.sourceCount} Sources</span>
                                     )}
                                     <span className="mnc-time">{getTimeAgo(item.publishedAt) || item.time}</span>
-                                    <button
-                                        type="button"
-                                        className="info-icon info-icon--story"
-                                        title="Story info"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleInfoClick(item, {
-                                                includeScoreBreakdown: isTopStories,
-                                                expectTopStoryRank: isTopStories,
-                                                groupTitle: title,
-                                                groupPosition: idx + 1,
-                                                groupTotal: news.length,
-                                            });
-                                        }}
-                                    >ⓘ</button>
-                                </div>
-
-                                <h3 className="mnc-headline">
-                                    {sanitizeHtmlText(item.headline || item.title)}
-                                </h3>
-
-                                {item.imageUrl && (
-                                    <img
-                                        src={item.imageUrl}
-                                        alt={sanitizeHtmlText(item.headline || item.title)}
-                                        className="mnc-image"
-                                        loading="lazy"
-                                        referrerPolicy="no-referrer"
-                                        onError={(e) => {
-                                            e.currentTarget.style.display = 'none';
-                                            e.currentTarget.closest('.modern-news-card')?.classList.remove('modern-news-card--with-image');
-                                        }}
-                                    />
-                                )}
-
-                                {item.summary && (
-                                    <p className="mnc-summary">
-                                        {sanitizeHtmlText(item.summary, { maxLength: 200 })}
-                                    </p>
-                                )}
+                                        {!hasCritique && <button type="button" className="info-icon info-icon--story" title="Story info" aria-label="Story info" onClick={showStoryInfo}>ⓘ</button>}
+                                    </div>}
+                                    headline={<h3 className="mnc-headline">{sanitizeHtmlText(item.headline || item.title)}</h3>}
+                                >
+                                    {item.summary && <p className="mnc-summary">{sanitizeHtmlText(item.summary, { maxLength: 200 })}</p>}
+                                </StoryFrame>
+                                {hasCritique && <button type="button" className="mnc-review" onClick={showStoryInfo}>Critique &amp; sources</button>}
 
                                 {/* Badges Row */}
                                 <div className="mnc-badges">

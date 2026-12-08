@@ -95,7 +95,7 @@ it('opens a source-linked critique for a breaking story without inventing a seco
   renderStory({ id: 'review', title: 'Coastal weather alert', source: 'BBC',
     url: 'https://bbc.com/report', publishedAt: 1725000000000, isBreaking: true });
   expect(screen.queryByRole('region', { name: 'Critique & sources' })).toBeNull();
-  await userEvent.click(screen.getByTitle('Story info'));
+  await userEvent.click(screen.getByRole('button', { name: 'Critique & sources' }));
   expect(screen.getByRole('region', { name: 'Critique & sources' })).toBeTruthy();
   expect(screen.getByRole('link', {name: 'Coastal weather alert'}).getAttribute('href')).toBe('https://bbc.com/report');
   expect(screen.getByText('No additional linked report is available in this review.')).toBeTruthy();
@@ -183,7 +183,7 @@ describe('NW-RANK-011 Top Stories UI consistency', () => {
       _topStoryRank: topStoryRank(),
     }, { title: 'Top Stories' });
 
-    await userEvent.click(screen.getByTitle('Story info'));
+    await userEvent.click(screen.getByRole('button', { name: 'Critique & sources' }));
 
     expect(screen.getByText('Top Stories Diagnostics')).toBeTruthy();
     expect(screen.getByText('_topStoryRank')).toBeTruthy();
@@ -223,7 +223,7 @@ describe('NW-RANK-011 Top Stories UI consistency', () => {
 
     expect(screen.getByLabelText('Top Stories score unavailable; 0 of 5 stars').textContent).toBe('☆☆☆☆☆');
 
-    await userEvent.click(screen.getByTitle('Story info'));
+    await userEvent.click(screen.getByRole('button', { name: 'Critique & sources' }));
 
     expect(screen.getByText('Top Stories Diagnostics')).toBeTruthy();
     expect(screen.getByText('unavailable')).toBeTruthy();

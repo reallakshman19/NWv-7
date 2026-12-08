@@ -70,12 +70,12 @@
 .home-paper-article--brief .home-paper-excerpt{font-size:.87rem;line-height:1.45}
 @media(max-width:768px){
  .home-editorial-edition .home-paper-article{padding:10px}
- .home-editorial-edition .home-paper-article--lead .image-card__headline{font-size:23px}
- .home-paper-article--lead .home-paper-excerpt{font-size:16px;line-height:1.55}
- .home-paper-excerpt{font-size:14px;line-height:1.5}
+ .home-editorial-edition .home-paper-article--lead .image-card__headline{font-size:1.4375rem}
+ .home-paper-article--lead .home-paper-excerpt{font-size:1rem;line-height:1.55}
+ .home-paper-excerpt{font-size:.875rem;line-height:1.5}
  .home-paper-photo img{max-height:230px}
  .home-paper-article--lead .home-paper-photo img{max-height:260px}
- .home-editorial-edition .home-paper-article--brief .home-paper-excerpt{font-size:13px}
+ .home-editorial-edition .home-paper-article--brief .home-paper-excerpt{font-size:.8125rem}
 }
 
 .home-editorial-edition .home-story-photo{margin:.7rem 0}
@@ -88,11 +88,8 @@
 .home-newspaper .home-paper-article .image-card__headline a{text-decoration:none}.home-newspaper .home-paper-article .image-card__headline a:hover,.home-newspaper .home-paper-article .image-card__headline a:focus-visible{text-decoration:underline;text-underline-offset:3px}
 .home-newspaper .home-paper-article--lead .home-paper-intro{font-weight:500;line-height:1.48;margin:.5rem 0 .65rem;color:var(--text-primary)}
 .home-newspaper .home-paper-article--lead .home-paper-body{line-height:1.65}
-.home-newspaper .home-paper-article--support .home-paper-excerpt-block{display:flow-root}
-.home-newspaper .home-paper-article--support .home-story-photo{margin:.55rem 0}
 .home-newspaper .headline-supporting .home-paper-article--support .home-story-photo{max-width:100%}
-.home-newspaper .headline-supporting .home-paper-article--support .home-story-photo img{max-height:155px;aspect-ratio:16/10}
 .home-newspaper .home-paper-article--support .home-paper-excerpt{font-size:.92rem;line-height:1.5}
 .home-newspaper .home-paper-excerpt--missing{font-style:italic;font-size:.78rem;font-family:inherit}
 @media(min-width:1025px){.home-newspaper .headlines-grid{gap:1.1rem}.home-newspaper .headline-supporting{gap:.7rem}.home-newspaper .headline-supporting .home-paper-article{padding:.7rem}}
-@media(max-width:768px){.home-newspaper .home-paper-article--lead .home-paper-intro{font-size:15px;line-height:1.45}.home-newspaper .home-paper-article--lead .home-story-photo img{max-height:205px}.home-newspaper .home-paper-article--support .home-paper-excerpt{font-size:14px}.home-newspaper .home-paper-article--support .home-story-photo img{max-height:160px}}
+@media(max-width:768px){.home-newspaper .home-paper-article--lead .home-paper-intro{font-size:.9375rem;line-height:1.45}.home-newspaper .home-paper-article--lead .home-story-photo img{max-height:205px}.home-newspaper .home-paper-article--support .home-paper-excerpt{font-size:.875rem}}
