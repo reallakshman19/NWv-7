@@ -1,3 +1,4 @@
+<!-- Historical storage namespace anonymized as legacy.*; current runtime uses its migrated namespace. -->
 # WP-10 Integration Specification: Equity Research and Watchlist (WP-03)
 
 This document specifies the exact, bounded integration diffs for WP-10 to connect WP-03 deliverables into the shared Market Desk entrypoints.
@@ -64,6 +65,6 @@ import { EquityResearchPanel } from '../market/features/equity/index.js';
 ---
 
 ## 4. Shared Storage Harmonization
-- WP-03 uses the versioned V2 schema: `nw7.market-watchlist.v2`.
-- When WP-10 retires the legacy `EquityWorkspace` in `MarketWorkspaceTools.jsx`, all watchlist reads and writes cleanly consolidate to `nw7.market-watchlist.v2`.
-- The legacy key `nw7.india-watchlist.v1` is never deleted or overwritten during automatic migration, preserving backward compatibility.
+- WP-03 uses the versioned V2 schema: `legacy.market-watchlist.v2`.
+- When WP-10 retires the legacy `EquityWorkspace` in `MarketWorkspaceTools.jsx`, all watchlist reads and writes cleanly consolidate to `legacy.market-watchlist.v2`.
+- The legacy key `legacy.india-watchlist.v1` is never deleted or overwritten during automatic migration, preserving backward compatibility.

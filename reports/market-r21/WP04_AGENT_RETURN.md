@@ -1,3 +1,4 @@
+<!-- Historical storage namespace anonymized as legacy.*; current runtime uses its migrated namespace. -->
 # WP-04 Deliverable Return & Evidence Receipt
 
 **Workpack:** WP-04 (Portfolio & Transactions Desk)  
@@ -22,7 +23,7 @@ WP-04 has delivered a self-contained, long-only equity portfolio accounting desk
    - Cash flows generated via `portfolioCashFlows.js` with terminal valuation date verification ($terminalDate \ge latestTxDate$) and support for fully liquidated portfolios.
    - Standardized to 365.25 day annualization convention ($1.1^{365.25/365} - 1 \approx 10.00718\%$).
 5. **Storage & Privacy:**
-   - Storage key: `nw7.market-portfolio.v1`.
+   - Storage key: `legacy.market-portfolio.v1`.
    - Formula injection protection on CSV import/export (`^[=+@\t\r|-]`).
    - JSON full fidelity backup vs CSV ledger export.
    - Zero telemetry leaks, zero unauthorized network calls.
@@ -37,7 +38,7 @@ WP-04 has delivered a self-contained, long-only equity portfolio accounting desk
 | `src/market/features/portfolio/portfolioAccounting.js` | Moving weighted-average cost basis, deterministic sorting, oversell detection |
 | `src/market/features/portfolio/portfolioCashFlows.js` | Cash flow builder for XIRR, terminal mark date consistency |
 | `src/market/features/portfolio/portfolioXirrAdapter.js` | WP-08 calcXirr consumer & reference solver with 365.25 day annualization |
-| `src/market/features/portfolio/portfolioStore.js` | `nw7.market-portfolio.v1` pub/sub store, JSON & CSV import/export with formula escaping |
+| `src/market/features/portfolio/portfolioStore.js` | `legacy.market-portfolio.v1` pub/sub store, JSON & CSV import/export with formula escaping |
 | `src/market/features/portfolio/TransactionModal.jsx` | Add/Edit trade modal with same-day sequence order & live flow preview |
 | `src/market/features/portfolio/PriceMarkModal.jsx` | Manual price mark entry dialog with zero-budget disclaimer |
 | `src/market/features/portfolio/PortfolioImportModal.jsx` | Transactional import dialog with row preview |

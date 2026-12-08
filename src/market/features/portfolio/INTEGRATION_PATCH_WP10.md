@@ -1,3 +1,4 @@
+<!-- Historical storage namespace anonymized as legacy.*; current runtime uses its migrated namespace. -->
 # WP-04 -> WP-10 Integration Specification
 
 **Module:** Portfolio & Transactions Desk (`src/market/features/portfolio/`)  
@@ -45,7 +46,7 @@ const outcome = computePortfolioXirr(cashFlows, calcXirr);
 ---
 
 ## 3. Storage Contract Registry
-- **Key:** `nw7.market-portfolio.v1`
+- **Key:** `legacy.market-portfolio.v1`
 - **Access Rule:** Local storage only. No telemetry export. No remote quote polling.
 - **Max Portfolios:** 5
 - **Backup Formats:** JSON (Full fidelity including marks), CSV (Transactions ledger only).

@@ -1,3 +1,4 @@
+<!-- Historical storage namespace anonymized as legacy.*; current runtime uses its migrated namespace. -->
 # News & Weather Market Desk R2.1 — WP-06 Currency and Macro Return Receipt
 
 **Workpack:** WP-06 — Currency and Macro Desk  
@@ -20,7 +21,7 @@ WP-06 implements the complete **Currency and Macro Desk** for News & Weather Mar
 6. **Independent Observation-Year Decoupling:** Countries and indicators maintain their authentic published observation years independently without false year conflation.
 7. **Component-Level Failure Isolation (MKT-032):** World Bank HTTP 403 or network timeouts never obscure the FX Converter; Frankfurter rate errors never crash or hide macroeconomic statistics.
 8. **Zero-Boot Network Silence:** Neither the Overview quick converter nor the workspace panel triggers automatic background network calls on initial page boot.
-9. **Legacy Cache Schema Preservation:** Exactly preserves `{ payload, checkedAt }` for `nw7.omr-inr.frankfurter.v1` and `nw7.usd-inr.frankfurter.v1`.
+9. **Legacy Cache Schema Preservation:** Exactly preserves `{ payload, checkedAt }` for `legacy.omr-inr.frankfurter.v1` and `legacy.usd-inr.frankfurter.v1`.
 10. **Strict Path Isolation:** Zero modifications to existing shared application files (`MarketPage.jsx`, `MarketWorkspaceTools.jsx`, `marketWorkspaceRoute.js`, etc.). All code is strictly self-contained within `src/market/features/macro/**`. Complete coordinator instructions are provided in `INTEGRATION_PATCH_WP10.md`.
 
 ---

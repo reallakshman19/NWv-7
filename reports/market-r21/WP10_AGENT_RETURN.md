@@ -1,3 +1,4 @@
+<!-- Historical storage namespace anonymized as legacy.*; current runtime uses its migrated namespace. -->
 # News & Weather Market Desk R2.1 — WP-10 Agent Return Receipt
 
 **Workpack:** WP-10 Route Activation, Workspace Assembly & Final Integration  
@@ -66,8 +67,8 @@ All 9 isolated feature packages were audited, integrated, and verified against t
 - Mutual fund SIP calculator in `src/market/features/funds/fundSipAdapter.js` delegates to `calcSip` from `src/market/math/index.js`. Golden case verified: ₹5,000 monthly for 12 months at 12% nominal annual return = ₹63,412.52.
 
 ### INT-02: Non-Destructive Storage Migration & Rollback
-- Watchlist management reads and writes exclusively to `nw7.market-watchlist.v2`.
-- Historical legacy keys `nw7.india-watchlist.v1`, `nw7.market-saved-funds.v1`, and `nw7.market-index-pins.v1` are preserved untouched.
+- Watchlist management reads and writes exclusively to `legacy.market-watchlist.v2`.
+- Historical legacy keys `legacy.india-watchlist.v1`, `legacy.market-saved-funds.v1`, and `legacy.market-index-pins.v1` are preserved untouched.
 - `storageManager.checkRollbackEligibility` verifies that if V2 contains edits not present in V1, rollback requires explicit user confirmation to prevent accidental data loss.
 
 ### INT-03: Zero-Boot Silence & Free/Open Attribution
@@ -76,7 +77,7 @@ All 9 isolated feature packages were audited, integrated, and verified against t
 - `MarketDataStatus` displays the certified `Policy: 100% Free/Open` compliance badge.
 
 ### INT-04: Strict Client-Local Privacy Boundary
-- Personal portfolio holdings and transactions stored under `nw7.market-portfolio.v1` are strictly sandboxed.
+- Personal portfolio holdings and transactions stored under `legacy.market-portfolio.v1` are strictly sandboxed.
 - `privacyGuard.serializeHealthDiagnostics` guarantees that holdings, quantities, cost basis, and notes are completely excluded from exported diagnostics, telemetry, and URL hash parameters.
 
 ### INT-05: Responsive Navigation & Route Activation

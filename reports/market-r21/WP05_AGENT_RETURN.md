@@ -1,3 +1,4 @@
+<!-- Historical storage namespace anonymized as legacy.*; current runtime uses its migrated namespace. -->
 # WP-05 Deliverable Return & Evidence Receipt
 
 **Workpack:** WP-05 (Mutual Funds Desk & Analytics)  
@@ -50,7 +51,7 @@ WP-05 delivers a complete, direct-source mutual funds research, risk analytics, 
 8. **Formula Injection Sanitization & Safe Portability (P1-02):**
    - Sanitizes CSV cells starting with `^[=+@\t\r|-]` with leading `'`.
    - Full fidelity JSON backup vs CSV watchlist export.
-   - Safe localStorage persistence under legacy key `nw7.market-saved-funds.v1` (max 12 schemes) and R2.1 cache key `nw7.market-fund-history.v1`.
+   - Safe localStorage persistence under legacy key `legacy.market-saved-funds.v1` (max 12 schemes) and R2.1 cache key `legacy.market-fund-history.v1`.
 
 9. **Path Isolation & Zero Shared File Modifications:**
    - Zero changes made to shared market files (`MarketPage.jsx`, `MarketWorkspaceTools.jsx`, `MarketContext.jsx`, `marketWorkspaceRoute.js`, `storagePolicy.js`, etc.).
@@ -64,7 +65,7 @@ WP-05 delivers a complete, direct-source mutual funds research, risk analytics, 
 | `src/market/features/funds/fundMath.js` | 338 lines / 14.4 kB | Pure financial math: 7-day lookback trailing returns, 365.25 CAGR, MDD, gap-filtered volatility, base-100 rebase, comparative alignment |
 | `src/market/features/funds/fundSipAdapter.js` | 74 lines / 2.7 kB | WP-08 calcSip contract consumer & conforming end-of-month ordinary annuity reference solver |
 | `src/market/features/funds/fundClient.js` | 336 lines / 12.3 kB | MFapi transport client, host allowlist check, strict scheme identity verification, source receipt builder, 429 cooldown |
-| `src/market/features/funds/fundStore.js` | 585 lines / 18.4 kB | Pub/sub manager for `nw7.market-saved-funds.v1` & `nw7.market-fund-history.v1`, same-day IST cache, max-3 queue, CSV/JSON portability |
+| `src/market/features/funds/fundStore.js` | 585 lines / 18.4 kB | Pub/sub manager for `legacy.market-saved-funds.v1` & `legacy.market-fund-history.v1`, same-day IST cache, max-3 queue, CSV/JSON portability |
 | `src/market/features/funds/FundNavChart.jsx` | 368 lines / 13.8 kB | Pure SVG trajectory chart, single-fund range selector, multi-fund base-100 overlay, screen-reader table fallback |
 | `src/market/features/funds/FundCompareModal.jsx` | 275 lines / 10.1 kB | Multi-scheme comparison dialog, common-date metrics alignment, side-by-side risk table |
 | `src/market/features/funds/FundSipModal.jsx` | 199 lines / 7.3 kB | SIP compounding calculator dialog with historical rate shortcut & regulatory disclaimers |

@@ -45,6 +45,11 @@ jobs:
           node-version: 22.x
           cache: npm
 
+      - name: Advisory tracked-source identity inventory
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: node scripts/audit_source_identity.mjs
+
       - name: Install dependencies
         run: npm ci
 
