@@ -33,7 +33,7 @@ def read_public(url, data=None):
     original = urlparse(url)
     if original.scheme != 'https' or original.username or original.password:
         raise ValueError('Public HTTPS source required')
-    headers = {'User-Agent': 'NWv7-UpAhead/1.1 (public calendars and local notices)',
+    headers = {'User-Agent': 'NewsWeather-UpAhead/1.1 (public calendars and local notices)',
                'Accept': 'text/html,application/json,application/xml,application/pdf'}
     if data is not None:
         headers['Content-Type'] = 'application/x-www-form-urlencoded'

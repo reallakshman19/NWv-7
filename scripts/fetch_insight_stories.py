@@ -110,7 +110,7 @@ def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None) -> tuple[list, di
                     # One bounded request per distinct URL per run. Redirects,
                     # TLS verification and publication clocks remain genuine.
                     with requests.get(url, timeout=12, stream=True, headers={
-                        'User-Agent': 'Mozilla/5.0 (compatible; NWv7Insight/1.0)',
+                        'User-Agent': 'Mozilla/5.0 (compatible; NewsWeatherInsight/1.0)',
                         'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml',
                     }) as response:
                         response.raise_for_status()

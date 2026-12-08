@@ -13,7 +13,7 @@ export function reader(fetchImpl=fetch){
    let target=url;const signal=AbortSignal.timeout(15000);
    for(let i=0;i<4;i++){
     if(!allowed(target,hosts))throw Error('redirect outside configured source');
-    const r=await fetchImpl(target,{signal,redirect:'manual',headers:{'User-Agent':'NWv7-Civic/1.0 (public notices)','Accept':'text/html, application/rss+xml, application/atom+xml, application/xml, text/xml, application/pdf, image/*'}});
+    const r=await fetchImpl(target,{signal,redirect:'manual',headers:{'User-Agent':'NewsWeather-Civic/1.0 (public notices)','Accept':'text/html, application/rss+xml, application/atom+xml, application/xml, text/xml, application/pdf, image/*'}});
     if(r.status>=300&&r.status<400){const loc=r.headers.get('location');await r.body?.cancel();if(!loc)throw Error('missing redirect');target=new URL(loc,target).href;continue;}
     if(!r.ok){await r.body?.cancel();throw Error('HTTP '+r.status);}
     if(Number(r.headers.get('content-length'))>MAX_BYTES){await r.body?.cancel();throw Error('response too large');}

@@ -50,7 +50,7 @@ def _safe_feed_parse(url, timeout=8):
     for attempt in range(2):
         try:
             response = requests.get(url, timeout=timeout, headers={
-                'User-Agent': 'NWv7-UpAhead/1.0 (public RSS planner)',
+                'User-Agent': 'NewsWeather-UpAhead/1.0 (public RSS planner)',
                 'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml',
             })
             response.raise_for_status()

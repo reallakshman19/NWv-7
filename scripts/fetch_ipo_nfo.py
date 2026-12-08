@@ -25,7 +25,7 @@ REQUEST_TIMEOUT = 14
 HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-        "(KHTML, like Gecko) Chrome/122 Safari/537.36 NWv7MarketBot/2.0"
+        "(KHTML, like Gecko) Chrome/122 Safari/537.36 NewsWeatherMarketBot/2.0"
     ),
     "Accept": "text/html,*/*",
 }

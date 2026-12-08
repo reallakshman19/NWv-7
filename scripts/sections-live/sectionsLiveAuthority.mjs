@@ -337,7 +337,7 @@ export async function acquireLiveLane(lane, options = {}) {
       headers: {
         Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9',
         'Accept-Language': 'en-IN,en;q=0.9',
-        'User-Agent': 'Mozilla/5.0 (compatible; NWv7SectionsShadow/1.0)',
+        'User-Agent': 'Mozilla/5.0 (compatible; NewsWeatherSectionsShadow/1.0)',
       },
     });
     if (!response.ok) {
