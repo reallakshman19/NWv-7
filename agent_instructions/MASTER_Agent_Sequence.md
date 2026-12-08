@@ -1,4 +1,4 @@
-# NWv-7 Agent Master Sequence
+# News & Weather Agent Master Sequence
 ## 10 Agent Work Instructions — Execution Order & Dependencies
 
 > [!IMPORTANT]

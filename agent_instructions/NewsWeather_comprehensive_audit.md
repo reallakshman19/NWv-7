@@ -1,4 +1,4 @@
-# NWv-7 Comprehensive Audit Report
+# News & Weather Comprehensive Audit Report
 ## For Multi-Agent Delegation
 
 > [!IMPORTANT]
@@ -60,7 +60,7 @@ graph TD
 
 **Root Cause:** The `frontPage` composition uses ALL fetched articles from ALL sections, not just genuinely "top" stories.
 
-**File:** [NewsContext.jsx](file:///c:/Code3/NWv-7/src/context/NewsContext.jsx#L131-L148)
+**File:** [NewsContext.jsx](../src/context/NewsContext.jsx#L131-L148)
 
 ```javascript
 // LINE 133: This grabs EVERYTHING — world, india, chennai, trichy, local, etc.
@@ -71,7 +71,7 @@ const frontPage = composeBalancedFeed(allCurrentArticles, 20, ...);
 
 **Problem:** `composeBalancedFeed` tries to balance by topic/geo diversity, but since the `world` section feeds include `BBC Top Stories` (line 40 of rssAggregator.js) which is BBC's **general** feed (not filtered for importance), random BBC articles like "Grammy Awards" or "How to watch" rank alongside actual breaking news.
 
-**File:** [rssAggregator.js](file:///c:/Code3/NWv-7/src/services/rssAggregator.js#L38-L44)
+**File:** [rssAggregator.js](../src/services/rssAggregator.js#L38-L44)
 ```javascript
 world: [
     GOOGLE_FEEDS.WORLD_IN,
@@ -99,7 +99,7 @@ function composeBalancedFeed(articles, maxCount, maxTopicPct, maxGeoPct) {
 
 ### Bug A2: Section classifier moves stories between sections incorrectly
 
-**File:** [sectionClassifier.js](file:///c:/Code3/NWv-7/src/utils/sectionClassifier.js) — The `classifySection` function in rssAggregator `normalizeItem` (line 652) can reclassify a "world" BBC article as "entertainment" or "business" based on keyword matching, removing it from world and placing it somewhere unexpected.
+**File:** [sectionClassifier.js](../src/utils/sectionClassifier.js) — The `classifySection` function in rssAggregator `normalizeItem` (line 652) can reclassify a "world" BBC article as "entertainment" or "business" based on keyword matching, removing it from world and placing it somewhere unexpected.
 
 **Fix:** Section classification should be additive (tag), not destructive (move).
 
@@ -113,7 +113,7 @@ const finalSection = (section === 'general' && detectedSection) ? detectedSectio
 
 ### Bug A3: Deduplication too aggressive — removes legitimate related stories
 
-**File:** [similarity.js](file:///c:/Code3/NWv-7/src/utils/similarity.js) — `deduplicateAndCluster` with default threshold `0.75` is too loose for title-only comparison, causing unrelated stories with common words to be merged.
+**File:** [similarity.js](../src/utils/similarity.js) — `deduplicateAndCluster` with default threshold `0.75` is too loose for title-only comparison, causing unrelated stories with common words to be merged.
 
 ---
 
@@ -121,7 +121,7 @@ const finalSection = (section === 'general' && detectedSection) ? detectedSectio
 
 ### Bug B1: CORS blocking on Yahoo Finance API (FATAL)
 
-**File:** [indianMarketService.js](file:///c:/Code3/NWv-7/src/services/indianMarketService.js#L6-L7)
+**File:** [indianMarketService.js](../src/services/indianMarketService.js#L6-L7)
 
 ```javascript
 const YAHOO_BASE = 'https://query1.finance.yahoo.com/v8/finance/chart/';
@@ -148,7 +148,7 @@ const PROXIES = [
 
 ### Bug B2: Commodities, Currency, FII/DII always empty on static host
 
-**File:** [indianMarketService.js](file:///c:/Code3/NWv-7/src/services/indianMarketService.js#L151-L174)
+**File:** [indianMarketService.js](../src/services/indianMarketService.js#L151-L174)
 
 ```javascript
 export async function fetchCommodities() {
@@ -192,7 +192,7 @@ export async function fetchCommodities() {
 
 ### Bug B3: IPO data disabled on static host
 
-**File:** [indianMarketService.js](file:///c:/Code3/NWv-7/src/services/indianMarketService.js#L105)
+**File:** [indianMarketService.js](../src/services/indianMarketService.js#L105)
 
 ```javascript
 export async function fetchIPOData() {
@@ -207,7 +207,7 @@ IPO scraping requires server-side HTML parsing. On GitHub Pages this is intentio
 
 ### Bug B4: MarketContext loads eagerly regardless of which page user is on
 
-**File:** [MarketContext.jsx](file:///c:/Code3/NWv-7/src/context/MarketContext.jsx#L95-L97)
+**File:** [MarketContext.jsx](../src/context/MarketContext.jsx#L95-L97)
 
 ```javascript
 useEffect(() => {
@@ -235,7 +235,7 @@ useEffect(() => { ensureBoot(); }, [ensureBoot]);
 
 ### Bug B5: No Insight or Market in Bottom Nav
 
-**File:** [BottomNav.jsx](file:///c:/Code3/NWv-7/src/components/BottomNav.jsx#L9-L15)
+**File:** [BottomNav.jsx](../src/components/BottomNav.jsx#L9-L15)
 
 ```javascript
 const navItems = [
@@ -274,13 +274,13 @@ const navItems = [
 
 ### Bug C1: Up Ahead fetches generic search results, not real events/alerts
 
-**File:** [upAheadService.js](file:///c:/Code3/NWv-7/src/services/upAheadService.js) — The service fetches from Google News RSS with search queries like "upcoming movies India" or "shopping deals". These return **news articles about events**, not structured event data.
+**File:** [upAheadService.js](../src/services/upAheadService.js) — The service fetches from Google News RSS with search queries like "upcoming movies India" or "shopping deals". These return **news articles about events**, not structured event data.
 
 **Consequence:** Results are generic news articles, not actionable alerts/offers with dates, prices, or location info. The "date-aware, location-aware" promise is not fulfilled because RSS doesn't provide structured event metadata.
 
 ### Bug C2: Planner settings confusion — "does it pick from respective or main app?"
 
-**File:** [SettingsPage.jsx](file:///c:/Code3/NWv-7/src/pages/SettingsPage.jsx) — At 74KB, this is the largest file in the project. Settings for Up Ahead keywords live in `settings.upAhead.keywords` but the fetcher reads from `settings_upahead.js` config which has its own defaults.
+**File:** [SettingsPage.jsx](../src/pages/SettingsPage.jsx) — At 74KB, this is the largest file in the project. Settings for Up Ahead keywords live in `settings.upAhead.keywords` but the fetcher reads from `settings_upahead.js` config which has its own defaults.
 
 **Root Cause:** Two separate config sources:
 1. `src/config/settings_upahead.js` — hardcoded default keywords
@@ -290,7 +290,7 @@ The fetcher should merge both, but often only reads one.
 
 ### Bug C3: Planner has no data pipeline — it only stores what user manually adds
 
-**File:** [MyPlannerPage.jsx](file:///c:/Code3/NWv-7/src/pages/MyPlannerPage.jsx#L99-L103)
+**File:** [MyPlannerPage.jsx](../src/pages/MyPlannerPage.jsx#L99-L103)
 
 ```javascript
 const loadPlan = () => {
@@ -308,7 +308,7 @@ The Planner is a **passive display** of manually-added items from Up Ahead. It d
 
 ### Bug D1: Embeddings are fake — clustering produces garbage
 
-**File:** [embeddingsAdapter.js](file:///c:/Code3/NWv-7/src/adapters/embeddingsAdapter.js)
+**File:** [embeddingsAdapter.js](../src/adapters/embeddingsAdapter.js)
 
 ```javascript
 export async function getEmbeddings(texts) {
@@ -335,7 +335,7 @@ export async function getEmbeddings(texts) {
 
 ### Bug D2: newsFetcher always queries "latest news" — ignores insight slots
 
-**File:** [newsFetcher.js](file:///c:/Code3/NWv-7/src/adapters/newsFetcher.js#L7)
+**File:** [newsFetcher.js](../src/adapters/newsFetcher.js#L7)
 
 ```javascript
 export async function fetchStoriesForSlot(slot) {
@@ -372,7 +372,7 @@ export async function fetchStoriesForSlot(slot) {
 
 ### Bug D3: Insight page shows raw cluster IDs instead of readable content
 
-**File:** [InsightPage.jsx](file:///c:/Code3/NWv-7/src/pages/InsightPage.jsx#L48-L53)
+**File:** [InsightPage.jsx](../src/pages/InsightPage.jsx#L48-L53)
 
 ```jsx
 story.childStoryIds.map((childId, i) => (
@@ -430,7 +430,7 @@ The wish page has a clean 5-tab nav (Main, Insight, Up Ahead, Planner, Market) b
 
 ### CSS Architecture Issue
 
-The current app uses [index.css](file:///c:/Code3/NWv-7/src/index.css) (42KB) with CSS custom properties. The wish page has its own complete CSS. These need to be merged, with the wish page's design system taking priority for mobile view.
+The current app uses [index.css](../src/index.css) (42KB) with CSS custom properties. The wish page has its own complete CSS. These need to be merged, with the wish page's design system taking priority for mobile view.
 
 ### Key UI Changes Needed (per your wish page + annotated screenshots)
 

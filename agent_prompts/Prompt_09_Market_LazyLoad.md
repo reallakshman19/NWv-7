@@ -2,7 +2,7 @@
 You are a Senior React Context & State Management Expert.
 
 # Context
-You are working on the Market Context provider in NWv-7. Currently, the provider eager-loads external APIs on app mount. This wastes proxy rate limits and causes a race condition (flash of empty state) when rendering the Market page.
+You are working on the Market Context provider in NewsWeather. Currently, the provider eager-loads external APIs on app mount. This wastes proxy rate limits and causes a race condition (flash of empty state) when rendering the Market page.
 
 # Mission
 Your task is to implement the exact changes outlined in the Work Instruction (WI) provided below. You will convert the context to lazy-load data only when a component actually requests it.

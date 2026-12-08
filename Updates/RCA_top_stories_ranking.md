@@ -1,7 +1,7 @@
 # RCA — "God of War" trailer outranking an active war in Top Stories
 
 **Date:** 2026-06-03
-**Reporter:** observed on `reallaksh19.github.io/NWv-7/` (Top Stories, snapshot updated 03 Jun 07:13 pm)
+**Reporter:** observed on `repository owner.github.io/News & Weather/` (Top Stories, snapshot updated 03 Jun 07:13 pm)
 **Severity:** High (editorial credibility) — a game-trailer "reveal" was ranked **#1**, above
 *"West Asia war LIVE: U.S. military says it has 'defeated' Iran missile, drone attacks in Gulf"*.
 

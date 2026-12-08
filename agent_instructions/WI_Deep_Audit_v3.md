@@ -1,4 +1,4 @@
-# NWv-7 — Deep Independent Audit: Insight, Up Ahead, Market, UI
+# News & Weather — Deep Independent Audit: Insight, Up Ahead, Market, UI
 ## Root-Cause Analysis From Page Mount To Network Call
 
 ---
@@ -29,7 +29,7 @@ InsightPage.jsx L130
 
 ### ROOT CAUSE 1: Mock embeddings make ALL stories look identical
 
-[embeddingsAdapter.js](file:///c:/Code3/NWv-7/src/adapters/embeddingsAdapter.js) L3-10:
+[embeddingsAdapter.js](../src/adapters/embeddingsAdapter.js) L3-10:
 ```javascript
 const vec = new Array(384).fill(0);
 vec[0] = text.length / 1000;
@@ -37,11 +37,11 @@ vec[1] = text.charCodeAt(0) / 255;
 ```
 
 **Impact chain:**
-- `cosineSimilarity` in [dedup.ts L12-22](file:///c:/Code3/NWv-7/src/insight/src/dedup/dedup.ts#L12-L22) compares these vectors
+- `cosineSimilarity` in [dedup.ts L12-22](../src/insight/src/dedup/dedup.ts#L12-L22) compares these vectors
 - Two articles with similar text lengths (e.g., both ~200 chars) produce nearly identical vectors: `[0.2, 0.X, 0, 0, 0, ...]`
 - Cosine similarity between them ≈ **0.99+** (because 382 out of 384 dimensions are zero, and dimension 0 is nearly identical)
 - `HARD_DUP_EMBED_SIM` threshold is **0.985** → almost every story pair passes the duplicate check
-- `removeHardDuplicates` at [dedup.ts L105-106](file:///c:/Code3/NWv-7/src/insight/src/dedup/dedup.ts#L105-L116) marks nearly all stories as duplicates
+- `removeHardDuplicates` at [dedup.ts L105-106](../src/insight/src/dedup/dedup.ts#L105-L116) marks nearly all stories as duplicates
 - After dedup, only **1-2 stories survive** per source group — not enough to form a cluster with 3+ children
 - `isWeakTree` requires `WEAK_TREE_CHILD_MIN: 3` children → every cluster fails this check
 - Pipeline returns **0 parents** → "No Insights Available"
@@ -50,7 +50,7 @@ vec[1] = text.charCodeAt(0) / 255;
 
 ### ROOT CAUSE 2: All 4 slots fetch the SAME query
 
-[newsFetcher.js](file:///c:/Code3/NWv-7/src/adapters/newsFetcher.js) L7:
+[newsFetcher.js](../src/adapters/newsFetcher.js) L7:
 ```javascript
 const news = await fetchNews('latest news', { newsApiKey: '' });
 ```
@@ -65,7 +65,7 @@ The `slot` parameter is **completely ignored**. Every slot ("now", "minus4h", "m
 
 ### ROOT CAUSE 3: ID collisions silently delete stories
 
-[newsService.js L103](file:///c:/Code3/NWv-7/src/services/newsService.js#L103) generates `id: 'rss-${idx}'`. Every slot call produces `rss-0, rss-1, ..., rss-9`. When the pipeline's `storiesById` Map is built in [pipeline.ts L82-84](file:///c:/Code3/NWv-7/src/insight/src/pipeline/pipeline.ts#L82-L84):
+[newsService.js L103](../src/services/newsService.js#L103) generates `id: 'rss-${idx}'`. Every slot call produces `rss-0, rss-1, ..., rss-9`. When the pipeline's `storiesById` Map is built in [pipeline.ts L82-84](../src/insight/src/pipeline/pipeline.ts#L82-L84):
 ```typescript
 for (const cluster of clusters) {
     for (const s of cluster.stories) storiesById.set(s.id, s);
@@ -75,7 +75,7 @@ The `minus4h` slot's `rss-0` **overwrites** the `now` slot's `rss-0`. If 10 arti
 
 ### ROOT CAUSE 4: Summary field is hardcoded garbage
 
-[newsService.js L113](file:///c:/Code3/NWv-7/src/services/newsService.js#L113):
+[newsService.js L113](../src/services/newsService.js#L113):
 ```javascript
 summary: 'Latest coverage from Google News',
 ```
@@ -103,7 +103,7 @@ This means `entityOverlap`, `verbMatch`, `numberFactMatch` all return 0 for ever
 
 ### 2A: "Data vanishes between mobile and desktop"
 
-**Root Cause:** The cache is **localStorage-based** ([upAheadService.js L309-321](file:///c:/Code3/NWv-7/src/services/upAheadService.js#L309-L321)):
+**Root Cause:** The cache is **localStorage-based** ([upAheadService.js L309-321](../src/services/upAheadService.js#L309-L321)):
 ```javascript
 export function loadFromCache() {
     const cached = localStorage.getItem(CACHE_KEY);
@@ -111,7 +111,7 @@ export function loadFromCache() {
 
 localStorage is **per-origin AND per-browser**. Your mobile browser's `localStorage` is a completely separate storage from your desktop browser's `localStorage`. They don't share data.
 
-Additionally, the insight pipeline uses an **in-memory `Map`** store ([cacheManager.ts L15](file:///c:/Code3/NWv-7/src/insight/src/cache/cacheManager.ts#L15)):
+Additionally, the insight pipeline uses an **in-memory `Map`** store ([cacheManager.ts L15](../src/insight/src/cache/cacheManager.ts#L15)):
 ```typescript
 const store = new Map<SnapshotSlot, SnapshotCacheEntry>();
 ```
@@ -126,7 +126,7 @@ This is wiped on every page refresh, tab close, or device switch. There is NO pe
 
 **Root Cause:** Static host feed pruning kills most feeds.
 
-[feedSourceRegistry.js L174-176](file:///c:/Code3/NWv-7/src/intelligence/feedSourceRegistry.js#L174-L176):
+[feedSourceRegistry.js L174-176](../src/intelligence/feedSourceRegistry.js#L174-L176):
 ```javascript
 if (isStaticHost) {
     sources = sources.filter(s => s.priorityScore >= 3 || s.trust === 'high').slice(0, 2);
@@ -162,9 +162,9 @@ Most feeds in the registry have `trust: 'medium'`, giving them `priorityScore: 2
 
 **Root Cause:** Traced to `canonicalItemBuilder.js` → `analyzeDateText()` → `dateAware.js`.
 
-The pipeline passes through `buildCanonicalItem` at [L70-177](file:///c:/Code3/NWv-7/src/intelligence/canonicalItemBuilder.js#L70-L177). The date analysis at L94 calls `analyzeDateText(baseText, ...)`. If the article text doesn't contain explicit date strings ("May 15", "next Friday", "tomorrow"), `dateConfidence` is set to `'none'`.
+The pipeline passes through `buildCanonicalItem` at [L70-177](../src/intelligence/canonicalItemBuilder.js#L70-L177). The date analysis at L94 calls `analyzeDateText(baseText, ...)`. If the article text doesn't contain explicit date strings ("May 15", "next Friday", "tomorrow"), `dateConfidence` is set to `'none'`.
 
-Then in [eligibilityWindowing.js L49-59](file:///c:/Code3/NWv-7/src/intelligence/eligibilityWindowing.js#L49-L59):
+Then in [eligibilityWindowing.js L49-59](../src/intelligence/eligibilityWindowing.js#L49-L59):
 ```javascript
 if (!eventDate) {
     const possible = item.routeHint === 'upahead_possible' || 
@@ -180,7 +180,7 @@ Items with `dateConfidence: 'none'` + `sourceTrust: 'medium'` (which is most Goo
 
 ### 2D: "Deduplication seems poor"
 
-`uniqByKey` in [upAheadService.js L23-33](file:///c:/Code3/NWv-7/src/services/upAheadService.js#L23-L33) uses `getItemKey` which falls back to `item.title`. Two articles with identical titles from different feeds ARE deduped. But articles about the same event with different titles (e.g., "Modi visits France" vs "PM arrives in Paris") are NOT deduped because there's no semantic similarity check — only exact key matching.
+`uniqByKey` in [upAheadService.js L23-33](../src/services/upAheadService.js#L23-L33) uses `getItemKey` which falls back to `item.title`. Two articles with identical titles from different feeds ARE deduped. But articles about the same event with different titles (e.g., "Modi visits France" vs "PM arrives in Paris") are NOT deduped because there's no semantic similarity check — only exact key matching.
 
 **This is a known limitation.** The `deDuplication.js` intelligence module DOES have Jaccard similarity, but it's only used in the dedup step, not in `upAheadService.js`'s `uniqByKey`. **The WIs don't address this gap.**
 
@@ -240,7 +240,7 @@ if (isStaticHostRuntime()) {
 
 ### "Either completely link with main page or show only in Up Ahead"
 
-[UpAheadPage.jsx L108-111](file:///c:/Code3/NWv-7/src/pages/UpAheadPage.jsx#L108-L111):
+[UpAheadPage.jsx L108-111](../src/pages/UpAheadPage.jsx#L108-L111):
 ```javascript
 const upAheadSettings = settings.upAhead || {
     categories: { movies: true, events: true, ... },
@@ -248,7 +248,7 @@ const upAheadSettings = settings.upAhead || {
 };
 ```
 
-`settings.upAhead` comes from `DEFAULT_UPAHEAD_SETTINGS` imported in [storage.js L5](file:///c:/Code3/NWv-7/src/utils/storage.js#L5). This is a **separate settings subtree** from `settings.newsSources` (the main page sources).
+`settings.upAhead` comes from `DEFAULT_UPAHEAD_SETTINGS` imported in [storage.js L5](../src/utils/storage.js#L5). This is a **separate settings subtree** from `settings.newsSources` (the main page sources).
 
 But the Settings page likely shows both in the same UI, making it confusing which controls what. There are TWO independent location lists:
 - `settings.weather.cities` — used by Weather

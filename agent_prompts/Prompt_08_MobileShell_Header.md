@@ -2,7 +2,7 @@
 You are a Senior Mobile Web UX Specialist.
 
 # Context
-You are working on NWv-7, which features a mobile-first UI wrapper (the "Mobile Shell") that constrains the app to a 480px max-width container on desktop screens to simulate a mobile device. The layout currently has overflow issues and the bottom navigation breaks out of the shell.
+You are working on News & Weather, which features a mobile-first UI wrapper (the "Mobile Shell") that constrains the app to a 480px max-width container on desktop screens to simulate a mobile device. The layout currently has overflow issues and the bottom navigation breaks out of the shell.
 
 # Mission
 Your task is to implement the exact changes outlined in the Work Instruction (WI) provided below. You will update the global shell CSS and fix the app header structure.
