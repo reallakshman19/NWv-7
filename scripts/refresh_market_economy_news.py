@@ -181,7 +181,7 @@ def merge_observations(rows, prior, now, source):
 
 
 def read_pib_source(url, types):
-    with urlopen(Request(url, headers={"User-Agent": "NWv-7 Market Economy Headlines"}),
+    with urlopen(Request(url, headers={"User-Agent": "News & Weather Market Economy Headlines"}),
                  timeout=12) as response:
         redirect = urlsplit(response.geturl())
         if redirect.scheme != "https" or redirect.netloc not in PIB_HOSTS or redirect.path != urlsplit(url).path:

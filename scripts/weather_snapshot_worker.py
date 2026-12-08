@@ -1,5 +1,5 @@
 """
-NWv-7 Weather Snapshot Worker
+News & Weather Weather Snapshot Worker
 
 Builds a fresh static-host weather snapshot from Open-Meteo for the app's
 default weather cities. The browser app can then use public/data/weather_snapshot.json

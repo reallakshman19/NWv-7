@@ -24,8 +24,8 @@ jobs:
       VITE_SECTIONS_AUTHORITY: cloudflare
       # Not real providers: prove same-origin mode omits optional browser
       # endpoint values even when a production build environment exposes them.
-      VITE_SECTIONS_AUTHORITY_URL: https://nwv-7.invalid/preview
-      VITE_PUBLISHED_SNAPSHOT_BASE_URL: https://nwv-7.invalid/data
+      VITE_SECTIONS_AUTHORITY_URL: https://news-app.invalid/preview
+      VITE_PUBLISHED_SNAPSHOT_BASE_URL: https://news-app.invalid/data
       VITE_BUILD_SHA: abcdef1234567890abcdef1234567890abcdef12
     steps:
       - uses: actions/checkout@v4

@@ -20,7 +20,7 @@ async function readFlyerPage(url){
   for(let redirects=0;redirects<=3;redirects++){
     const target=new URL(url);
     if(target.protocol!=='https:'||target.username||target.password||!['www.clicoffer.com','clicoffer.com'].includes(target.hostname))throw Error('FOREIGN_MARKET_REDIRECT');
-    const response=await fetch(target,{signal,redirect:'manual',headers:{'User-Agent':'NWv7-RetailOffers/1.0 (public flyer preview)','Accept':'text/html'}});
+    const response=await fetch(target,{signal,redirect:'manual',headers:{'User-Agent':'NewsWeather-RetailOffers/1.0 (public flyer preview)','Accept':'text/html'}});
     if(response.status>=300&&response.status<400){await response.body?.cancel();url=new URL(response.headers.get('location'),target).href;continue;}
     if(!response.ok){await response.body?.cancel();throw Error(`HTTP_${response.status}`);}
     const reader=response.body.getReader();const parts=[];let size=0;
@@ -59,7 +59,7 @@ async function readHtml(source){
     }finally{await context.close();}
   }
   const response=await fetch(source.url,{signal:AbortSignal.timeout(15000),headers:{
-    'User-Agent':'NWv7-RetailOffers/1.0 (public offer preview)','Accept':'text/html, application/xhtml+xml',
+    'User-Agent':'NewsWeather-RetailOffers/1.0 (public offer preview)','Accept':'text/html, application/xhtml+xml',
   }});
   if(!response.ok){await response.body?.cancel();throw Error(`HTTP_${response.status}`);}
   const url=new URL(response.url);
