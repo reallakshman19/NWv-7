@@ -38,6 +38,11 @@ try {
                     el.closest('.breaking-news-frame').style.maxInlineSize = column ? column + 'px' : '';
                     document.documentElement.style.fontSize = font + 'px';
                 }, { column, font });
+                const disclosure = banner.getByRole('button', { name: /more|details/i });
+                if (stacked) {
+                    assert.equal(await headline.evaluate(h => getComputedStyle(h).webkitLineClamp), '2');
+                    await disclosure.click();
+                }
                 const g = await banner.evaluate(el => {
                     const border = el.getBoundingClientRect();
                     const headline = el.querySelector('.breaking-news-banner__headline');
@@ -58,6 +63,7 @@ try {
                 assert.ok(g.lines < 15 && g.overflow <= 1 && g.controlsRight < g.cardRight, JSON.stringify({ mode, viewport, column, font, g }));
                 if (stacked) assert.ok(g.room > .85 && g.titleTop >= g.headerBottom - 1, 'Headline takes the full row below controls');
                 else assert.ok(g.titleTop < g.headerBottom, 'Wide banner keeps the lead in the header row');
+                if (stacked) await banner.getByRole('button', { name: 'Show less' }).click();
                 cases++;
             }
             const more = banner.getByRole('button', { name: /more/ });

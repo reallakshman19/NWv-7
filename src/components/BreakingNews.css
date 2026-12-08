@@ -8,7 +8,7 @@
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas: "badge controls" "lead lead" "updates updates";
     align-items: center;
-    gap: 0.25rem 0.625rem;
+    gap: 0 0.625rem;
     min-width: 0;
     margin-bottom: 0.625rem;
     padding: 0.375rem 0.625rem;
@@ -111,7 +111,7 @@ a.breaking-news-banner__headline:focus-visible {
 
 .breaking-news-banner__list {
     grid-area: updates;
-    margin: 0;
+    margin: 0.25rem 0 0;
     padding: 0;
     list-style: none;
 }
@@ -126,8 +126,41 @@ a.breaking-news-banner__headline:focus-visible {
     min-width: 0;
 }
 
+/* The lead stays compact; the existing disclosure reveals the full headline. */
+@container breaking-news (width < 44rem) {
+    .breaking-news-banner {
+        column-gap: 0.5rem;
+        padding: 0.25rem 0.5rem;
+    }
+    .breaking-news-banner__lead .breaking-news-banner__headline {
+        font-size: 0.75rem;
+        line-height: 1.2;
+    }
+    .breaking-news-banner__lead .breaking-news-banner__meta {
+        font-size: 0.625rem;
+    }
+    .breaking-news-banner__badge {
+        line-height: 1.15;
+    }
+    .breaking-news-banner[data-expanded="false"] .breaking-news-banner__lead .breaking-news-banner__headline {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+    }
+    .breaking-news-banner[data-expanded="false"] .breaking-news-banner__lead .breaking-news-banner__meta {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
 /* Use the banner's space, not the viewport: a desktop reading column can be narrow too. */
 @container breaking-news (min-width: 44rem) {
+    .breaking-news-banner__toggle--details { display: none; }
+    .breaking-news-banner__lead .breaking-news-banner__story {
+        grid-template-columns: minmax(0, 1fr) fit-content(30%);
+    }
     .breaking-news-banner {
         grid-template-columns: auto minmax(0, 1fr) auto;
         grid-template-areas: "badge lead controls" ". updates updates";

@@ -38,24 +38,22 @@ function BreakingBanner({ items }) {
     return (
         <section className="breaking-news-banner" aria-label="Breaking news" data-expanded={expanded}>
             <span className="breaking-news-banner__badge">Breaking</span>
-            <div className="breaking-news-banner__lead"><BreakingHeadline item={items[0]} /></div>
+            <div id={listId} className="breaking-news-banner__lead"><BreakingHeadline item={items[0]} /></div>
             <div className="breaking-news-banner__controls">
                 <button type="button" className="breaking-news-banner__toggle" aria-label="Critique & sources" onClick={() => setReviewKey(reviewKeyFor(items[0]))}>Review</button>
-                {extraCount > 0 && (
-                    <button
-                        type="button"
-                        className="breaking-news-banner__toggle"
-                        aria-expanded={expanded}
-                        aria-controls={listId}
-                        onClick={() => setExpanded(value => !value)}
-                    >
-                        {expanded ? 'Show less' : `+${extraCount} more`}
-                        <span aria-hidden="true" className="breaking-news-banner__chevron" />
-                    </button>
-                )}
+                <button
+                    type="button"
+                    className={`breaking-news-banner__toggle${extraCount ? '' : ' breaking-news-banner__toggle--details'}`}
+                    aria-expanded={expanded}
+                    aria-controls={extraCount ? `${listId} ${listId}-updates` : listId}
+                    onClick={() => setExpanded(value => !value)}
+                >
+                    {expanded ? 'Show less' : (extraCount ? `+${extraCount} more` : 'Details')}
+                    <span aria-hidden="true" className="breaking-news-banner__chevron" />
+                </button>
             </div>
             {extraCount > 0 && (
-                <ul id={listId} className="breaking-news-banner__list" hidden={!expanded}>
+                <ul id={`${listId}-updates`} className="breaking-news-banner__list" hidden={!expanded}>
                     {items.slice(1).map(item => (
                         <li key={item.id || item.link || item.url || item.title}><BreakingHeadline item={item} onReview={row => setReviewKey(reviewKeyFor(row))} /></li>
                     ))}
