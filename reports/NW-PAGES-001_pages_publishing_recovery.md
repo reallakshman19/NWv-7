@@ -9,7 +9,7 @@ HANDOVER_READINESS: READY
 PR_RECOVERY_STATE: HEALTHY
 TAKEOVER_AUTHORITY: WRITE_ALLOWED
 
-REPOSITORY: reallaksh19/NWv-7
+REPOSITORY: the application repository
 SOURCE_TASK: Repair Pages publishing configuration before further ranking/source work
 PR_OR_WIP: PR#491
 BRANCH: agent/nw-pages-001-pages-publishing-recovery

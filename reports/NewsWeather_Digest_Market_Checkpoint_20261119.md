@@ -28,7 +28,7 @@ Verification performed before this push:
 
 These are recorded earlier checks on unchanged product bytes, not a new full
 test run during publication. Browser evidence:
-[before/after receipt](evidence/NWv7_Daily_Digest_Recovery_20261119.json).
+[before/after receipt](evidence/NewsWeather_Daily_Digest_Recovery_20261119.json).
 The stale local Vite server was repointed at the verified build. An already-open
 SPA may still hold older loaded JavaScript; the served build alone does not
 identify an existing tab's loaded bundle.
@@ -49,7 +49,7 @@ The latest targeted run was **7 failed / 12 passed across two test files**:
 - In-memory service fallback bypassing the 24-hour limit.
 - A long-open Provider retaining expired data when refresh throws.
 
-[Reproduction log](evidence/NWv7_Market_Regression_Reproduction_20261119.txt)
+[Reproduction log](evidence/NewsWeather_Market_Regression_Reproduction_20261119.txt)
 (trailing empty lines trimmed for publication; the native log remains local).
 The tests are intentionally preserved as failure evidence. The buddy plan
 recommends per-instrument merging; some conservative whole-payload rejection
@@ -59,7 +59,7 @@ complete. No Market product repair followed the Owner's stop instruction.
 
 ## Revamp guide and supplied page evidence
 
-[Read the detailed working buddy guide](architecture/NWv7_Market_Revamp_Buddy_Plan_20261119.md).
+[Read the detailed working buddy guide](architecture/NewsWeather_Market_Revamp_Buddy_Plan_20261119.md).
 It covers Indices, Equity, Funds and Currency; source/data contracts; row-wise
 fallback and retention; ASCII UI; source limits; settings and migrations;
 implementation slices and acceptance journeys for a Low reasoning agent.
