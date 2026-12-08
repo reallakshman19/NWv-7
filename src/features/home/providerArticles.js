@@ -6,7 +6,7 @@ import {getStorySourceFamily} from '../../services/topStories/topStoriesSourceId
 import {expandNewsEvidenceRows} from '../../services/newsClusterEvidence.js';
 import {AUTHORITY_MAX_AGE_MS} from '../../adapters/sectionsSnapshotAuthority.js';
 import {isPublicationArticleWithdrawn} from '../../adapters/sectionsReadingFallback.js';
-import {readBundledHomePublication} from './bundledPublication.js';
+import {canReadBundledHomePublication,readBundledHomePublication} from './bundledPublication.js';
 import { HOME_SECTIONS, normalizeAcquisition } from './homeSettings.js';
 import {articleImageCandidates} from './articlePresentation.js';
 import { canonicalNewsUrl, newsIdentityKey, newsUrl } from '../../services/newsStoryIdentity.js';
@@ -146,7 +146,7 @@ export async function acquireProviderArticles({ signal, force, onRows, onWarning
       }).catch(()=>resolveLocal(false));
     };
     // Cold-start hedge: local publication need not wait through all retries.
-    if(!hasRetained)timer=setTimeout(startLocal,1000);
+    if(!hasRetained)timer=setTimeout(()=>{if(canReadBundledHomePublication())startLocal();},1000);
     let primaryFailed=false;
     try{
       const result=await loadSectionsSnapshot({force:force||providerMode==='live'||(providerMode==='auto'&&getPreferredFetchMode()===FETCH_MODES.LIVE),hard:force,signal});

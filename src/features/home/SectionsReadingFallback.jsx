@@ -1,11 +1,16 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useState,useSyncExternalStore} from 'react';
 import {useSettings} from '../../context/SettingsContext.jsx';
 import {chooseRetainedSections} from '../../adapters/sectionsReadingFallback.js';
-import {readBundledHomePublication} from './bundledPublication.js';
+import {SECTIONS_DATA_SOURCE_STATUS_EVENT} from '../../utils/sectionsDataSource.js';
+import {canReadBundledHomePublication,readBundledHomePublication} from './bundledPublication.js';
 import {recordDiagnostic,recordOperation} from '../../data/diagnosticsStore.js';
 import {filterEligibleSectionItems} from '../../services/rssAggregator.js';
 import {getStorySourceFamily} from '../../services/topStories/topStoriesSourceIdentity.js';
 
+const subscribeAuthority=listener=>{
+  window.addEventListener(SECTIONS_DATA_SOURCE_STATUS_EVENT,listener);
+  return ()=>window.removeEventListener(SECTIONS_DATA_SOURCE_STATUS_EVENT,listener);
+};
 function getLink(row) { return row.url || row.link || row.guid; }
 export default function SectionsReadingFallback({top=false,world=false,retry,layout='classic',loading=false}) {
   const {settings} = useSettings();
@@ -13,15 +18,16 @@ export default function SectionsReadingFallback({top=false,world=false,retry,lay
   const [revision,setRevision] = useState(0);
   const recheck=()=>{setRevision(value=>value+1);return retry?.();};
   const wants = top || world;
+  const canRead=useSyncExternalStore(subscribeAuthority,canReadBundledHomePublication,()=>false);
   useEffect(() => {
-    if (!wants) return;
+    if (!wants || !canRead) return;
     const task = new AbortController();
     const start=() => void readBundledHomePublication(task.signal,5000,{bypassCache:revision>0}).then(value => {
       if (!task.signal.aborted) setBundle(value);
     });
     const hedge=setTimeout(start,loading?750:0);
     return () => {clearTimeout(hedge);task.abort();};
-  },[wants,loading,revision]);
+  },[wants,loading,revision,canRead]);
   if (!wants) return null;
   return <ReadingLanes {...{top,world,bundle,layout,loading,settings}} retry={recheck}/>;
 }

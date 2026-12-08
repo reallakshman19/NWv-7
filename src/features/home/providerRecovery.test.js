@@ -1,9 +1,33 @@
-import {expect,it} from 'vitest';
-import {isRetainedHomePublication} from './bundledPublication.js';
+import {expect,it,vi} from 'vitest';
+import {canReadBundledHomePublication,isRetainedHomePublication,readBundledHomePublication} from './bundledPublication.js';
 import {resolveReadingWindow,firstReadingRows} from './readingWindow.js';
 import {buildTimelineEvents} from './timeline/timelineEngine.js';
 import {composeNewspaper} from './newspaper/newspaperEngine.js';
 import {rowsFromHomeSnapshot,publicationTime,mergeProviderRows,filterHomeSections,articleHomeSections} from './providerArticles.js';
+import {publishSectionsDataSourceStatus,SECTIONS_DATA_SOURCES} from '../../utils/sectionsDataSource.js';
+it('does not request the bundled feed while preferred Cloudflare is pending or healthy',async()=>{
+ vi.stubEnv('VITE_STATIC_FRONTEND','false');
+ vi.stubEnv('VITE_SECTIONS_AUTHORITY','cloudflare');
+ vi.stubEnv('VITE_SECTIONS_AUTHORITY_URL','https://preview.example.test/sections');
+ vi.stubEnv('VITE_SECTIONS_ALLOW_SOURCE_OVERRIDE','false');
+ const fetch=vi.fn();
+ vi.stubGlobal('fetch',fetch);
+ try {
+  const cf=SECTIONS_DATA_SOURCES.CLOUDFLARE_PREVIEW,gh=SECTIONS_DATA_SOURCES.GITHUB;
+  publishSectionsDataSourceStatus(null);
+  expect(await readBundledHomePublication()).toBeNull();
+  publishSectionsDataSourceStatus({requested:cf,effective:cf,failed:false,fallback:false});
+  expect(await readBundledHomePublication()).toBeNull();
+  expect(fetch).not.toHaveBeenCalled();
+  publishSectionsDataSourceStatus({requested:gh,effective:'unavailable',failed:true});
+  expect(canReadBundledHomePublication()).toBe(false);
+  publishSectionsDataSourceStatus({requested:cf,effective:gh,failed:false,fallback:true});
+  expect(canReadBundledHomePublication()).toBe(true);
+  fetch.mockResolvedValue(new Response(JSON.stringify(snapshot)));
+  expect(await readBundledHomePublication()).toEqual(snapshot);
+  expect(fetch).toHaveBeenCalledTimes(1);
+ } finally {publishSectionsDataSourceStatus(null);vi.unstubAllGlobals();vi.unstubAllEnvs();}
+});
 const now=Date.now();
 const row={title:'Actual report',url:'https://example.com/a',publishedAt:now-48*3600000};
 const snapshot={schemaVersion:2,fetchedAt:now-48*3600000,sections:{tn:[row],muscat:[{...row,url:'https://example.com/b'}],topStories:[{...row,url:'https://example.com/c'}]}};
