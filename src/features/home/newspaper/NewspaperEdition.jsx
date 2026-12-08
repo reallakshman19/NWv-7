@@ -1,5 +1,6 @@
 import React,{useState} from 'react';
 import StoryPhoto from '../StoryPhoto.jsx';
+import StoryFrame from '../StoryFrame.jsx';
 import ArticleLink,{ArticleMeta} from '../ArticleLink.jsx';
 import StoryIntelligence from '../StoryIntelligence.jsx';
 import {recordArticleRead} from '../readingHistory.js';
@@ -25,12 +26,16 @@ function Excerpt({article,depth,photo}){
 }
 function EditorialCard({article,images,depth='support',featured=false}){
   const display=presentArticle(article,images,1000);
+  const photo = depth!=='brief'&&images?<StoryPhoto article={display} relatedReports={article.relatedCoverage} variant={depth==='lead'?'lead':'editorial'} eager={depth==='lead'}/>:null;
   // Related photos are restricted to confidently matched event members and attributed.
   return <article className={'home-editorial-card home-paper-article home-paper-article--'+depth}>
-    <div className="home-paper-kicker">{sectionLabel(article.section)}</div>
-    <h3 className="image-card__headline"><ArticleLink article={display}/></h3>
-    <div className="home-paper-byline"><ArticleMeta article={display}/></div>
-    <Excerpt article={display} depth={depth} photo={depth!=='brief'&&images?<StoryPhoto article={display} relatedReports={article.relatedCoverage} variant={depth==='lead'?'lead':'editorial'} eager={depth==='lead'}/>:null}/>
+    <StoryFrame lead={depth==='lead'}
+      meta={<><div className="home-paper-kicker">{sectionLabel(article.section)}</div><div className="home-paper-byline"><ArticleMeta article={display}/></div></>}
+      headline={<h3 className="image-card__headline"><ArticleLink article={display}/></h3>}
+      photo={depth==='lead'?null:photo}
+    >
+      <Excerpt article={display} depth={depth} photo={depth==='lead'?photo:null}/>
+    </StoryFrame>
     {display.link&&<div className="home-paper-read"><a href={display.link} target="_blank" rel="noopener noreferrer" onClick={()=>recordArticleRead(article)} aria-label={'Read original report: '+display.title}>Read original report ↗</a></div>}
     <Coverage article={article}/>
     <StoryIntelligence article={article} coverage={article.relatedCoverage} showCritique={featured || article.isBreaking === true}/>

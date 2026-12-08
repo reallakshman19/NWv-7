@@ -1,6 +1,7 @@
 import React,{useMemo,useState} from 'react';
 import {useSettings} from '../../../context/SettingsContext.jsx';
 import StoryPhoto from '../StoryPhoto.jsx';
+import StoryFrame from '../StoryFrame.jsx';
 import HomeHeaderActions from '../HomeHeaderActions.jsx';
 import HomeUtilityJump from '../HomeUtilityJump.jsx';
 import TimelineHeader from '../../../components/TimelineHeader.jsx';
@@ -26,14 +27,13 @@ function EventReports({event,expansion,onExpand,showImages,showSummaries,eager})
   return <li className="home-timeline-event">
     <div className="home-event-clock">{event.latestPublishedAt?<time dateTime={new Date(event.latestPublishedAt).toISOString()}>{new Date(event.latestPublishedAt).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}</time>:<span>Time unknown</span>}</div>
     <article className="home-event-card">
-      <div className="home-event-card-body">
-        <div className="home-event-copy">
-          <div className="home-event-meta"><span className="home-event-category">{labels.join(' · ')||'News'}</span><span>{article.source||'Source unknown'}</span>{article.isBreaking===true&&<span className="home-event-breaking">Breaking</span>}{['positive','negative','neutral'].includes(article.sentiment?.label)&&<span>{article.sentiment.label}</span>}</div>
-          <h3><ArticleLink article={article}/></h3>
-          {showSummaries&&article.summary&&<p className="home-event-summary">{article.summary}</p>}
-        </div>
-        {showImages&&<StoryPhoto article={article} relatedReports={event.allReports} variant="timeline" eager={eager}/>}
-      </div>
+      <StoryFrame className="home-event-card-body home-event-copy"
+        photo={showImages ? <StoryPhoto article={article} relatedReports={event.allReports} variant="timeline" eager={eager}/> : null}
+        meta={<div className="home-event-meta"><span className="home-event-category">{labels.join(' · ')||'News'}</span><span>{article.source||'Source unknown'}</span>{article.isBreaking===true&&<span className="home-event-breaking">Breaking</span>}{['positive','negative','neutral'].includes(article.sentiment?.label)&&<span>{article.sentiment.label}</span>}</div>}
+        headline={<h3><ArticleLink article={article}/></h3>}
+      >
+        {showSummaries&&article.summary&&<p className="home-event-summary">{article.summary}</p>}
+      </StoryFrame>
       {event.reportCount>1&&<details className="home-event-reports" open={Boolean(expansion?.open)} onToggle={e=>onExpand({open:e.currentTarget.open})}>
         <summary>{event.reportCount} related reports · {event.sources.length} listed sources</summary>
         {expansion?.open&&<>

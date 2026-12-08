@@ -2462,18 +2462,6 @@ html[data-layout-mode='mobile'] .bottom-nav__label {
   border-color: rgba(0,212,170,0.35);
   transform: translateY(-1px);
 }
-.modern-news-card--with-image {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 110px;
-  grid-template-areas:
-    "meta image"
-    "title image"
-    "summary summary"
-    "badges badges"
-    "extra extra";
-  gap: 6px 14px;
-  align-items: start;
-}
 .mnc-header {
   display: flex;
   align-items: center;
@@ -2531,12 +2519,6 @@ html[data-layout-mode='mobile'] .bottom-nav__label {
   overflow: hidden;
 }
 
-@media (max-width: 760px) {
-  /* Keep the clean grid thumbnail layout on mobile view */
-  .modern-news-card--with-image {
-    display: grid;
-  }
-}
 .mnc-critics {
   margin-top: 8px;
   padding: 8px 10px;
