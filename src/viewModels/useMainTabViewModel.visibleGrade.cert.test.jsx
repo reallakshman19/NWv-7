@@ -64,7 +64,7 @@ it('counts Top Stories during urgent mode when Breaking News is present', () => 
         url: 'https://bbc.com/news/main-reading-story' }];
     state.segment = {currentSegment:{id:'urgent_only'}};
     state.news.newsData = {frontPage:rows};
-    state.news.breakingNews = [{id:'breaking-story',title:'Urgent update',source:'BBC',publishedAt:now,url:'https://bbc.com/news/breaking-story'}];
+    state.news.breakingNews = [{id:'breaking-story',title:'Urgent update',source:'BBC',isBreaking:true,publishedAt:now-100,url:'https://bbc.com/news/breaking-story'}];
     state.news.envelope = {ok:true,source:'snapshot',freshness:'fresh',
         data:{sections:{},frontPage:rows,breakingNews:state.news.breakingNews}};
     let vm;
