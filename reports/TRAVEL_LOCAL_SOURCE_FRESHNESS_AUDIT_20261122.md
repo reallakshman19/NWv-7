@@ -9,7 +9,7 @@
 1. Four canonical travel JSON inputs under `public/data/travel-local-{chennai,trichy,muscat,colombo}.json` were generated on **2026-07-21** and contained **zero stories**. The `docs/data` copies were also July snapshots, but `deploy.yml` publishes Vite `dist` from `public`; `docs` is not the deployment authority.
 2. The collector workflow `.github/workflows/travel-local-news.yml` was absent from the baseline tree even though `deploy.yml` named “Travel local news prefetch” as a downstream deployment trigger and a manifest expected the file.
 3. `scripts/collect_travel_local_news.mjs` used `/<item>([sS]*?)<\/item>/g`; `[sS]` only matches literal letters s/S, not multiline XML. The collector also populated `city` and `country` directly from the selected query, manufacturing event geography.
-4. The browser-side fetch default was `/data`, rooted at the domain rather than GitHub Pages' `/NWv-7/` subpath. `vite.config.js` uses `base: './'`, requiring a relative `./data` resource path.
+4. The browser-side fetch default was `/data`, rooted at the domain rather than GitHub Pages' `/News & Weather/` subpath. `vite.config.js` uses `base: './'`, requiring a relative `./data` resource path.
 5. `TravelLocalStories` required city matching but not a publication timestamp. `rankStoriesForLocation` could display older articles from general news datasets indefinitely.
 6. The source policy offered `maxAgeMinutes=180` and `staleAfterMinutes=360`, yet neither source receipt age nor individual story expiration was enforced. Queries could target general country news and `30d` windows.
 7. The workflow test used `it.skipIf(!fs.existsSync(TRAVEL_WORKFLOW))`, silently skipping the missing collector when it mattered most.
@@ -44,7 +44,7 @@
 
 ## First real-source acceptance and subsequent geographic correction
 
-**Collector run:** https://github.com/reallakshman19/NWv-7/actions/runs/44986353223
+**Collector run:** historical reference: actions/runs/44986353223
 **Published data commit:** `00312f03b7e7d18d572cf165d793fbb733369eee`
 **Collected 2026-11-22 04:44 UTC:** Chennai 30, Trichy 1, Muscat 14, Colombo 10; all four reported five successful Google News RSS queries and zero fetch errors. This closes the old empty/missing collection defect.
 

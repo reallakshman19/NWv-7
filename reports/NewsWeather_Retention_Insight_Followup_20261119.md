@@ -1,7 +1,7 @@
 # Up Ahead retention and Insight publication repair — 19 November 2026
 
 Later qualification and the additional intake/cache correction are recorded in
-[the Worker qualification follow-up](NWv7_Worker_Rollout_Qualification_20261119.md).
+[the Worker qualification follow-up](NewsWeather_Worker_Rollout_Qualification_20261119.md).
 Its verified 552-record result supersedes the current-state 300-row/D limitation
 below; the earlier 516-record evidence remains a historical receipt.
 
@@ -9,7 +9,7 @@ Implementation/reproduction by the current Coder; this is author verification,
 not independent acceptance. Base main: `077c1e5cbb25336d537076b50d8ee9509371e002`.
 Branch: `fix/upahead-retention-followup-20261119`. No Worker deployment, database
 mutation, migration, queue dispatch, merge or production acceptance is claimed.
-Draft review: https://github.com/reallakshman19/NWv-7/pull/170 . Implementation
+Draft review: historical reference: pull/170 . Implementation
 commit `694490756e29837ee56ab71aa4b13de9dadb666e` passed all four hosted workflows.
 
 ## Up Ahead correction
@@ -132,8 +132,8 @@ and passed. Initial Worker fan-out regression expected30direct lanes; replacing
 Google World with Al Jazeera correctly raises that to31; all41lanes remain.
 
 Private native evidence is retained under
-`D:/CodeD/NWv-7/.audit-integration/feed-insight-20261119/` and
-`D:/CodeD/NWv-7/.audit-integration/upahead-retention-20261119/`.
+`<checkout>/.audit-integration/feed-insight-20261119/` and
+`<checkout>/.audit-integration/upahead-retention-20261119/`.
 The516-row input is pinned by timestamp and hash. Earlier486-row replay results
 are intermediate receipts; their mutable collection alias was superseded, so the
 pinned516-row before/after comparison is the final reproducible comparison.

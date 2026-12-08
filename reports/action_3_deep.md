@@ -489,7 +489,7 @@ Move to `archive/` (do not delete — may contain historical notes):
 fix_*.py, extract*.py, fixer.py
 code update v2_*.txt (4 files)
 DebugConsole.jsx46 [RSS] Prefetched.txt
-nwv-7.zip, release6P/Q/R/S_*.zip
+NewsWeather.zip, release6P/Q/R/S_*.zip
 zip_extracted/, backup file/, insight_files/
 vite-verify*.log, *.err.log
 UIupdate*.jpg (keep 1, remove dupes)

@@ -1,4 +1,4 @@
-# NWv7 Market Desk R2.1 — WP-07 Events Desk Return Receipt
+# News & Weather Market Desk R2.1 — WP-07 Events Desk Return Receipt
 
 **Workpack ID:** WP-07 — IPO/NFO, Public Issue Events & Finance Briefing  
 **Branch:** `feat/market-r21-wp07-ipo-events`  
@@ -11,7 +11,7 @@
 
 ## 1. Executive Summary
 
-WP-07 delivers the complete **IPO, NFO, Public Issue Events & Finance Briefing Desk** for NWv-7 Market Desk R2.1. The implementation strictly incorporates all independent review mandates:
+WP-07 delivers the complete **IPO, NFO, Public Issue Events & Finance Briefing Desk** for News & Weather Market Desk R2.1. The implementation strictly incorporates all independent review mandates:
 1. **$0 Budget & Free Open Data Policy:** Uses free, official public portals (`NSE`, `BSE`, `AMFI`, `SEBI`) and local editorial news reuse. Strictly zero paid feeds or unauthorized web crawling.
 2. **False-Zero Prevention & Negative Assertion Rule (WP00-020):** Official links (`LINK_ONLY`) can never establish `state: 'NO_RESULTS'` or claim zero active issues. The UI clearly states that live bidding status, retail quotas, and allotments reside exclusively on official exchange books.
 3. **NFO Source Qualification vs. Date Classification (P0-01):** Decoupled the pure NFO date classifier from source verification. The Overview widget renders honest navigation actions (`"View official AMFI NFO announcements"`), never claiming unverified counts like `"3 open NFOs"`. Expired NFOs are filtered from active views while preserving historical audit custody.

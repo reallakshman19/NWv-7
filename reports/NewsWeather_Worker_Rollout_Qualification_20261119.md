@@ -133,10 +133,10 @@ it was excluded. The final harness anchors and records the real release checkout
 and policy digest before import.
 
 Public bounded evidence is in
-[NWv7_Worker_Source_Qualification_20261119.json](evidence/NWv7_Worker_Source_Qualification_20261119.json).
+[NewsWeather_Worker_Source_Qualification_20261119.json](evidence/NewsWeather_Worker_Source_Qualification_20261119.json).
 Complete native logs/captures remain under
-`D:/CodeD/NWv-7/.audit-integration/worker-qualification-20261119/` and
-`D:/CodeD/NWv-7/.audit-integration/feed-insight-20261119/`.
+`<checkout>/.audit-integration/worker-qualification-20261119/` and
+`<checkout>/.audit-integration/feed-insight-20261119/`.
 
 Independent review and an actual production v4 epoch remain unperformed. After
 review, rollout must preserve the compact binding/current pointer, recheck quota,

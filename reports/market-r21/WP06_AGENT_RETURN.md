@@ -1,4 +1,4 @@
-# NWv7 Market Desk R2.1 — WP-06 Currency and Macro Return Receipt
+# News & Weather Market Desk R2.1 — WP-06 Currency and Macro Return Receipt
 
 **Workpack:** WP-06 — Currency and Macro Desk  
 **Branch:** `feat/market-r21-wp06-currency-macro`  
@@ -11,7 +11,7 @@
 
 ## 1. Executive Summary
 
-WP-06 implements the complete **Currency and Macro Desk** for NWv-7 Market Desk R2.1. The implementation strictly adheres to:
+WP-06 implements the complete **Currency and Macro Desk** for News & Weather Market Desk R2.1. The implementation strictly adheres to:
 1. **$0 Budget & Free Open Data Policy:** Only free, publicly documented APIs with confirmed license terms are utilized (`Frankfurter v2` for ECB/CBO indicative reference benchmark rates and `World Bank WDI` for annual macroeconomic indicators under CC BY-4.0). Strictly zero paid feeds or unauthorized real-time redistribution.
 2. **Reversible Currency Conversion (MKT-021):** Bidirectional currency conversion between OMR/INR and USD/INR using the exact same qualified reference rate ($1/rate$) with zero duplicate network calls.
 3. **Two-Tier Freshness Enforcement (MKT-022):** Strict two-tier freshness windows: $\le 36\text{h}$ is `READY` (Fresh), $36\text{h} - 72\text{h}$ is `READY, dated warning` (Dated Reference), and $> 72\text{h}$ is `HISTORICAL` (Expired for current conversion). Misleading "Real-time" and "Live Reference" language has been completely eradicated.

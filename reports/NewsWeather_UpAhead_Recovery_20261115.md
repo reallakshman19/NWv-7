@@ -31,7 +31,7 @@ Validation is **WARN**, not complete coverage: Events, general Alerts, Shopping,
 
 The publisher operates within the existing GitHub path. Cloudflare requests/writes/deployments for this repair are zero. GitHub documents [standard public-runner usage](https://docs.github.com/en/actions/concepts/billing-and-usage) and the [GITHUB_TOKEN push recursion guard](https://docs.github.com/en/actions/concepts/security/github_token); the existing workflow-completion deployment route addresses that guard.
 
-Private evidence beside the task checkpoint: `NWv7-upahead-local-browser-20261115.json`, `NWv7-upahead-local-repaired-20261115.jpg`, `NWv7-upahead-old-publication-rejected-20261115.json`, staged acquisition output, and pre-fix test logs. Personal Planner records are excluded from the release.
+Private evidence beside the task checkpoint: `NewsWeather-upahead-local-browser-20261115.json`, `NewsWeather-upahead-local-repaired-20261115.jpg`, `NewsWeather-upahead-old-publication-rejected-20261115.json`, staged acquisition output, and pre-fix test logs. Personal Planner records are excluded from the release.
 
 ## Live cache upgrade follow-up
 

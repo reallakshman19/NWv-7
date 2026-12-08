@@ -60,11 +60,11 @@ The root audit also ran eight existing focused suites: 28 tests passed. Peer che
 
 Saved beside the existing session checkpoint under the authorized visualization folder:
 
-- `NWv7-upahead-deployed-20261114.json` and `NWv7-upahead-github-20261114.json`: actual public bytes.
-- `NWv7-upahead-live-tabs-20261114.json`: browser observations for all tabs.
-- `NWv7-upahead-live-audit-20261114.jpg`: live failure screenshot.
-- `NWv7-upahead-data-audit-replay-20261114.json` and `.py`: actual parser, validator and publisher-merge replays.
-- `NWv7-upahead-ui-audit-20261114.json`: seven actual ViewModel projection cases.
-- `NWv7-upahead-audit-validation/replay-results.json`: rolling lifecycle, nine categories, deployed expiry and ongoing-event Planner case.
+- `NewsWeather-upahead-deployed-20261114.json` and `NewsWeather-upahead-github-20261114.json`: actual public bytes.
+- `NewsWeather-upahead-live-tabs-20261114.json`: browser observations for all tabs.
+- `NewsWeather-upahead-live-audit-20261114.jpg`: live failure screenshot.
+- `NewsWeather-upahead-data-audit-replay-20261114.json` and `.py`: actual parser, validator and publisher-merge replays.
+- `NewsWeather-upahead-ui-audit-20261114.json`: seven actual ViewModel projection cases.
+- `NewsWeather-upahead-audit-validation/replay-results.json`: rolling lifecycle, nine categories, deployed expiry and ongoing-event Planner case.
 
 Limit: no full fresh-feed acquisition, live Planner save or recovery deployment was performed. Unavailable sources and missing categories still require end-to-end verification during repair. Recurring occurrences that share a URL/ID remain a separate reschedule/identity design ambiguity.
