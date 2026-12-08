@@ -13,6 +13,7 @@ for(const [mode,width] of [['classic',1366],['classic',390],['timeline',390],['n
 await page.addInitScript(m=>localStorage.setItem('dailyEventAI_settings',JSON.stringify({uiMode:m,homeExecutionPolicy:'on-demand'})),mode);
 await page.clock.setFixedTime(new Date(old.fetchedAt+14*3600000+1000));
 let served=raw; await page.route('**/*',async r=>{const url=new URL(r.request().url());if(url.origin!==origin)return r.abort();
+if(url.searchParams.has('health_check') && ![new URL('pages-data-receipt.json',base).pathname,new URL('newsdata/sections_latest.json',base).pathname].includes(url.pathname))return r.fulfill({status:404});
 if(url.pathname.endsWith('/pages-data-receipt.json'))return r.fulfill({json:{version:1,snapshots:{'newsdata/sections_latest.json':createHash('sha256').update(served).digest('hex')}}});
 if(url.pathname.endsWith('/newsdata/sections_latest.json'))return r.fulfill({contentType:'application/json',body:served});
 if(url.pathname.includes('/newsdata/')&& !url.pathname.endsWith('/newsdata/sections_latest.json'))return r.abort(); return r.continue();});

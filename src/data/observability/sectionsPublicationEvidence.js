@@ -16,7 +16,8 @@ export async function readCurrentSectionsDelivery(options={}) {
   const signal=options.signal||AbortSignal.timeout(10000), now=Date.now();
   const read=async file=>{
     const location=publicationUrls(file,{localFirst:true})[0];
-    const url=new URL(location,window.location.origin);
+    // The relative Vite base follows the deployed document, including a Pages project mount.
+    const url=new URL(location,window.location.href);
     url.searchParams.set('health_check',String(now));
     const r=await fetch(url,{signal,cache:'no-store',redirect:'error'});
     if(!r.ok) throw new Error('Public snapshot evidence unavailable');
