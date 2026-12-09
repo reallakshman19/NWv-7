@@ -59,8 +59,9 @@ class SectionsRoiTests(unittest.TestCase):
                     self.wfile.write(payload)
             def log_message(self, *args):
                 pass
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        server.request_queue_size = 32
+        class Server(ThreadingHTTPServer):
+            request_queue_size = 32
+        server = Server(("127.0.0.1", 0), Handler)
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         base = "http://127.0.0.1:%d" % server.server_address[1]
@@ -81,7 +82,7 @@ class SectionsRoiTests(unittest.TestCase):
             self.assertEqual(serial[base+"/0"][0], parallel[base+"/0"][0])
             self.assertEqual(parallel[base+"/0"][0], payload)
             self.assertIsNotNone(parallel[base+"/failed"][1])
-            self.assertGreater(serial_s/parallel_s, 2)
+            self.assertGreater(serial_s/parallel_s, 3)
         finally:
             server.shutdown()
             server.server_close()
