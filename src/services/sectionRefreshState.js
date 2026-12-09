@@ -6,6 +6,12 @@ const signature = rows => JSON.stringify(rows.map(row => [
   row?.title, row?.description, row?.summary, row?.updatedAt,
 ]));
 
+// Compare actual producer observations, not browser request completion times.
+// Live or legacy rows without an observation clock retain their existing policy.
+function publicationClock(rows){
+  const stamps=rows.map(row=>Number(row?.sectionsPublicationAt)||0);
+  return stamps.length&&stamps.every(at=>at>0)?Math.max(...stamps):0;
+}
 export function reconcileSectionRefresh(previous, incoming, {
   laneIds, observed, failureFor, isRetainable, previousStatus = {}, now = Date.now(),
 }) {
@@ -15,7 +21,8 @@ export function reconcileSectionRefresh(previous, incoming, {
     const old = array(previous[lane]);
     const next = array(incoming[lane]);
     const eligibleOld = old.filter(row => isRetainable(row, lane, now));
-    const failure = failureFor(lane);
+    const oldAt=publicationClock(eligibleOld),nextAt=publicationClock(next);
+    const failure = failureFor(lane) || (oldAt&&nextAt&&nextAt<oldAt?'older_publication_ignored':null);
     const attempted = observed.has(lane);
     const oldGoodAt = previousStatus[lane]?.lastSuccessAt ?? null;
     if (!attempted) continue; // Removed/disabled lanes do not leak old results.
@@ -86,6 +93,7 @@ export function writeSectionReloadCache(storage, preferenceKey, news, status, sa
         timestampConfidence: row.timestampConfidence, publishedAtConfidence: row.publishedAtConfidence,
         section: row.section, sourceSection: row.sourceSection, city: row.city,
         status: row.status, expiryAt: row.expiryAt, expiresAt: row.expiresAt,
+        sectionsPublicationAt: row.sectionsPublicationAt, sectionsReadingOnly: row.sectionsReadingOnly,
       }))]));
     const serialized = JSON.stringify({ preferenceKey: fingerprintPreference(preferenceKey), savedAt, news: rows, status });
     if (serialized.length <= MAX_CACHE_BYTES) storage?.setItem(SECTION_RELOAD_CACHE_KEY, serialized);
