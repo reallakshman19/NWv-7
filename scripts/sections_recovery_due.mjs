@@ -20,6 +20,8 @@ export function sectionsRecoveryDecision(snapshot, { event, nowMs = Date.now() }
     return { collect: true, reason: 'missing_content_hash' };
   }
   for (const section of ['topStories', 'world']) {
+    const lane = snapshot.sectionPublication?.[section];
+    if (lane && lane.status !== 'fresh') return { collect: true, reason: 'retained_core_section:' + section };
     if (!Array.isArray(snapshot.sections[section]) ||
         !snapshot.sections[section].some(story => isAuthorityStoryUsable(story, section, nowMs))) {
       return { collect: true, reason: 'missing_core_section:' + section };

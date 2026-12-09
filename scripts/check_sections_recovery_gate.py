@@ -79,7 +79,9 @@ def validate_recovery(snapshot: object, now_ms: int | None = None) -> list[str]:
 
 
 def main() -> int:
-    path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("public/newsdata/sections_latest.json")
+    advisory = "--advisory" in sys.argv[1:]
+    args = [arg for arg in sys.argv[1:] if arg != "--advisory"]
+    path = Path(args[0]) if args else Path("public/newsdata/sections_latest.json")
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -88,8 +90,8 @@ def main() -> int:
     errors = validate_recovery(data)
     if errors:
         for error in errors:
-            print(f"Sections publication BLOCKED: {error}", file=sys.stderr)
-        return 1
+            print(f"Sections publication {'WARNING' if advisory else 'BLOCKED'}: {error}", file=sys.stderr)
+        return 0 if advisory else 1
     print(f"Sections recovery qualified: {data['fetchedAt']} {data['contentHash']}; no publication yet")
     return 0
 

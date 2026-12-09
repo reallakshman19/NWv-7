@@ -45,12 +45,19 @@ export function publicationTime(value){
 }
 // Race independent transports, then compare validated producer clocks, never
 // arrival order. Callers own schema/editorial eligibility and request budgets.
-export async function newestPublication(urls,read,stamp,{signal,now=Date.now()}={}){
+export async function newestPublication(urls,read,stamp,{signal,now=Date.now(),onCandidate}={}){
  signal?.throwIfAborted();
+ let best=null;
  const results=await Promise.allSettled([...new Set(urls.filter(Boolean))].map(async url=>{
    const value=await read(url);
    const at=value?publicationTime(stamp(value)):0;
-   return value&&at>0&&at<=now+300000?{value,at,url}:null;
+   const candidate=value&&at>0&&at<=now+300000?{value,at,url}:null;
+   if(candidate&&!signal?.aborted&&(!best||candidate.at>best.at)){
+     best=candidate;
+     // A progressive display subscriber is not a transport dependency.
+     try{onCandidate?.(candidate);}catch{/* preserve the validated publication */}
+   }
+   return candidate;
  }));
  signal?.throwIfAborted();
  const valid=results.flatMap(r=>r.status==='fulfilled'&&r.value?[r.value]:[]);

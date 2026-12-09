@@ -4,7 +4,7 @@ import { getPreferredFetchMode, FETCH_MODES } from '../../utils/fetchMode.js';
 import { getRuntimeCapabilities } from '../../runtime/runtimeCapabilities.js';
 import {getStorySourceFamily} from '../../services/topStories/topStoriesSourceIdentity.js';
 import {expandNewsEvidenceRows} from '../../services/newsClusterEvidence.js';
-import {AUTHORITY_MAX_AGE_MS} from '../../adapters/sectionsSnapshotAuthority.js';
+import {AUTHORITY_MAX_AGE_MS,sectionPublicationTime,isSectionPublicationCurrent} from '../../adapters/sectionsSnapshotAuthority.js';
 import {isPublicationArticleWithdrawn} from '../../adapters/sectionsReadingFallback.js';
 import {canReadBundledHomePublication,readBundledHomePublication} from './bundledPublication.js';
 import { HOME_SECTIONS, normalizeAcquisition } from './homeSettings.js';
@@ -97,7 +97,9 @@ function snapshotEntry(snapshot,now){
 }
 function normalizedSnapshotLane(snapshot,lane,items,now,entry){
   if(!entry.lanes.has(lane)){
-    const reports=expandNewsEvidenceRows(items).filter(row=>row&&typeof row==='object').map(row=>({...row,observedAt:Number(row.observedAt)||Number(snapshot.fetchedAt)||now,sectionsPublicationAt:Number(snapshot.fetchedAt)||undefined,contentObservedAt:Number(row.contentObservedAt)||Number(row.fetchedAt)||Number(snapshot.fetchedAt)||Number(row.observedAt)||now}));
+    const at=sectionPublicationTime(snapshot,lane);
+    const readingOnly=snapshot.sectionPublication?.[lane]?.status==='retained'||!isSectionPublicationCurrent(snapshot,lane,now);
+    const reports=expandNewsEvidenceRows(items).filter(row=>row&&typeof row==='object').map(row=>({...row,observedAt:Number(row.observedAt)||at||now,sectionsPublicationAt:at||undefined,sectionsReadingOnly:readingOnly||row.sectionsReadingOnly,contentObservedAt:Number(row.contentObservedAt)||Number(row.fetchedAt)||at||Number(row.observedAt)||now}));
     entry.lanes.set(lane,normalizeProviderRows(reports,lane));
   }
   return entry.lanes.get(lane);

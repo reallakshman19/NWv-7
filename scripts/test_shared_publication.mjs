@@ -58,3 +58,25 @@ test('all 15 real committed public assets and receipt coverage use exactly the s
    assert.ok(JSON.parse(bytes.toString('utf8')),path);
  }
 });
+
+test('ROI: first eligible actual corpus reaches subscriber before slow peer; late older response never regresses it',async t=>{
+ const bytes=await readFile(new URL('../public/newsdata/sections_latest.json',import.meta.url));
+ const packet=JSON.parse(bytes);
+ const older={...packet,fetchedAt:Number(packet.fetchedAt)-60000};
+ const candidates=[];
+ let release;
+ const hold=new Promise(resolve=>{release=resolve;});
+ let earlyResolve;
+ const early=new Promise(resolve=>{earlyResolve=resolve;});
+ const base=await transport(t,async(req,res)=>{
+   if(req.url==='/slow'){await hold;reply(res,older);}else{res.setHeader('Content-Type','application/json');res.end(bytes);}
+ });
+ const pending=newestPublication([base+'/slow',base+'/fast'],read,x=>x.fetchedAt,{now:Number(packet.fetchedAt),onCandidate:c=>{candidates.push(c.at);earlyResolve(c);}});
+ try{
+   const first=await Promise.race([early,new Promise((_,reject)=>setTimeout(()=>reject(Error('eligible response was held behind peer')),1000))]);
+   assert.equal(first.at,Number(packet.fetchedAt));
+   assert.deepEqual(candidates,[first.at]);
+ }finally{release();}
+ const result=await pending;
+ assert.equal(result.at,Number(packet.fetchedAt));assert.deepEqual(candidates,[result.at]);
+});

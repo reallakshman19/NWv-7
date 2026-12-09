@@ -49,6 +49,16 @@ export function isAuthorityStoryUsable(item, section, nowMs = Date.now()) {
   return true;
 }
 
+// Legacy publications use the envelope clock. New producers preserve an
+// independent clock when a lane is retained after an unsuccessful acquisition.
+export function sectionPublicationTime(snapshot, section) {
+  const lane = snapshot?.sectionPublication?.[section];
+  return Number(lane ? lane.fetchedAt : snapshot?.fetchedAt) || 0;
+}
+export function isSectionPublicationCurrent(snapshot, section, nowMs = Date.now()) {
+  const at = sectionPublicationTime(snapshot, section);
+  return at > 0 && at <= nowMs + AUTHORITY_FUTURE_SKEW_MS && nowMs - at <= AUTHORITY_MAX_AGE_MS;
+}
 export function classifySectionsSnapshotAuthority(snapshot, nowMs = Date.now()) {
   if (!isRecord(snapshot) || ![1, 2].includes(Number(snapshot.schemaVersion))) {
     return { valid: false, reason: 'unsupported_snapshot_schema', usableStories: 0 };
@@ -68,7 +78,7 @@ export function classifySectionsSnapshotAuthority(snapshot, nowMs = Date.now()) 
   }
   let usableStories = 0;
   for (const [section, items] of Object.entries(snapshot.sections)) {
-    if (!KNOWN_SECTIONS.has(section) || !Array.isArray(items)) continue;
+    if (!KNOWN_SECTIONS.has(section) || !Array.isArray(items) || !isSectionPublicationCurrent(snapshot, section, nowMs)) continue;
     for (const item of items) {
       if (isAuthorityStoryUsable(item, section, nowMs)) usableStories += 1;
     }

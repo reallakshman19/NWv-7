@@ -8,6 +8,10 @@ on:
     paths:
       - '.github/workflows/sections_snapshot_recovery.yml'
       - 'scripts/fetch_sections_stories.py'
+      - 'scripts/sections_feed_transport.py'
+      - 'scripts/sections_lane_reconcile.py'
+      - 'scripts/test_sections_roi.py'
+      - 'config/section_sources.json'
       - 'scripts/story_media.py'
       - 'scripts/test_home_media_browser.mjs'
       - 'src/features/home/**'
@@ -52,6 +56,10 @@ jobs:
           python-version: '3.12'
       - name: Exercise fresh, stale and wrong-source counterexamples
         run: python -m unittest discover -s scripts -p 'test_check_sections_recovery_gate.py' -v
+      - name: Install transport test dependencies
+        run: python -m pip install --disable-pip-version-check requests
+      - name: Exercise real HTTP transport and committed corpus
+        run: python -m unittest discover -s scripts -p 'test_sections_roi.py' -v
       - name: Check scheduling, freshness and trust counterexamples
         run: node --test scripts/test_sections_recovery_due.mjs
 
@@ -77,7 +85,7 @@ jobs:
       - name: Fail if source is structurally wrong, stale, empty or single-source World
         run: |
           python scripts/validate_sections_prefetch_output.py
-          python scripts/check_sections_recovery_gate.py public/newsdata/sections_latest.json
+          python scripts/check_sections_recovery_gate.py --advisory public/newsdata/sections_latest.json
       - uses: actions/setup-node@v5
         with:
           node-version: 22.x
@@ -208,7 +216,7 @@ jobs:
         if: steps.due.outputs.collect == 'true'
         run: |
           python scripts/validate_sections_prefetch_output.py
-          python scripts/check_sections_recovery_gate.py public/newsdata/sections_latest.json
+          python scripts/check_sections_recovery_gate.py --advisory public/newsdata/sections_latest.json
       - name: Preserve byte-identical GitHub / docs fallback snapshots
         if: steps.due.outputs.collect == 'true'
         run: |

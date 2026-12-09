@@ -1,5 +1,5 @@
 // Reading-only recovery. Never passed to the dataset authority or ranker.
-import {AUTHORITY_FUTURE_SKEW_MS, AUTHORITY_MAX_AGE_MS, isAuthorityStoryUsable} from './sectionsSnapshotAuthority.js';
+import {AUTHORITY_FUTURE_SKEW_MS, AUTHORITY_MAX_AGE_MS, isAuthorityStoryUsable, sectionPublicationTime} from './sectionsSnapshotAuthority.js';
 import {canonicalNewsUrl} from '../services/newsStoryIdentity.js';
 
 export const RETAINED_SECTION_WINDOW_MS = 7 * 24 * 3600000;
@@ -68,16 +68,18 @@ export function isPublicationArticleWithdrawn(row,at,extra=null) {
 export function retainedSections(snapshot, now = Date.now(), extra=null) {
   const at=publicationTime(snapshot,now);
   if (!at) return null;
+  const laneAt = Object.fromEntries(lanes.map(lane => [lane,sectionPublicationTime(snapshot,lane)]));
   const sections = Object.fromEntries(lanes.map(lane => [lane, (Array.isArray(snapshot.sections[lane]) ? snapshot.sections[lane] : [])
     .filter(row => {
       const time = row?.publishedAt || row?.pubDate || row?.date;
       const n = Number(time);
       const publishedAt = Number.isFinite(n) && n > 0 ? (n < 1e10 ? n * 1000 : n) : 0;
       const expired = [row?.expiryAt,row?.expiresAt].some(value => value && (Number(value) || Date.parse(value)) <= now);
-      return !isPublicationArticleWithdrawn(row,at,extra) && !expired && publishedAt <= at + AUTHORITY_FUTURE_SKEW_MS && isAuthorityStoryUsable(row,lane,at);
+      const observed=laneAt[lane];
+      return observed>0 && observed<=now+AUTHORITY_FUTURE_SKEW_MS && now-observed<=RETAINED_SECTION_WINDOW_MS && !isPublicationArticleWithdrawn(row,observed,extra) && !expired && publishedAt <= observed + AUTHORITY_FUTURE_SKEW_MS && isAuthorityStoryUsable(row,lane,observed);
     }).slice(0,30)]));
   if (!lanes.some(lane => sections[lane].length)) return null;
-  return {at, sections, contentHash:typeof snapshot.contentHash === 'string' && /^[a-f0-9]{8,64}$/i.test(snapshot.contentHash) ? snapshot.contentHash : null,
+  return {at, laneAt, sections, contentHash:typeof snapshot.contentHash === 'string' && /^[a-f0-9]{8,64}$/i.test(snapshot.contentHash) ? snapshot.contentHash : null,
     stale:now - at > AUTHORITY_MAX_AGE_MS};
 }
 
@@ -87,8 +89,8 @@ export function rememberSectionPublication(snapshot,{source='session'}={}) {
   let changed = rememberSectionWithdrawals(snapshot);
   const candidate = retainedSections(snapshot);
   for (const lane of candidate ? lanes : []) {
-    if (candidate.sections[lane].length && candidate.at > (Number(retained.get(lane)?.fetchedAt) || 0)) {
-      retained.set(lane,{schemaVersion:snapshot.schemaVersion,fetchedAt:candidate.at,contentHash:candidate.contentHash,readingSource:source,sections:{[lane]:candidate.sections[lane]}});
+    if (candidate.sections[lane].length && candidate.laneAt[lane] > (Number(retained.get(lane)?.fetchedAt) || 0)) {
+      retained.set(lane,{schemaVersion:snapshot.schemaVersion,fetchedAt:candidate.laneAt[lane],contentHash:candidate.contentHash,readingSource:source,sections:{[lane]:candidate.sections[lane]}});
       changed = true;
     }
   }
@@ -100,10 +102,10 @@ export function chooseRetainedSections(bundled, now = Date.now()) {
   const shared = retainedSections(bundled,now,extra);
   return Object.fromEntries(lanes.flatMap(lane => {
     const candidates = [[retainedSections(retained.get(lane),now,extra),retained.get(lane)?.readingSource||'session'],[shared,'bundled']]
-      .filter(([row]) => row).sort(([a],[b]) => b.at - a.at);
+      .filter(([row]) => row).sort(([a],[b]) => b.laneAt[lane] - a.laneAt[lane]);
     const winner = candidates.find(([value]) => value.sections[lane].length);
     if (!winner) return [];
     const [value,source] = winner;
-    return [[lane,{at:value.at,stale:value.stale,contentHash:value.contentHash,source,items:value.sections[lane]}]];
+    return [[lane,{at:value.laneAt[lane],stale:now-value.laneAt[lane]>AUTHORITY_MAX_AGE_MS,contentHash:value.contentHash,source,items:value.sections[lane]}]];
   }));
 }

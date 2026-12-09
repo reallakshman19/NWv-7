@@ -8,7 +8,7 @@ import {
   SECTION_SNAPSHOT_FOREGROUND_BUDGET_MS,
   SECTION_SNAPSHOT_RETRY_BACKOFF_MS,
 } from './sectionsSnapshotLoader.js';
-import { isAuthorityStoryUsable, AUTHORITY_FUTURE_SKEW_MS } from './sectionsSnapshotAuthority.js';
+import { isAuthorityStoryUsable, AUTHORITY_FUTURE_SKEW_MS, isSectionPublicationCurrent, sectionPublicationTime } from './sectionsSnapshotAuthority.js';
 import { removeRegionalSectionOverlap } from '../services/regionalSectionPolicy.js';
 
 export {
@@ -104,7 +104,7 @@ function recordSnapshotBudgetExit(section, error) {
   snapshotBudgetExitBySection.set(normalizeSectionKey(section), budgetExit);
 }
 
-function normalizePrefetchedSectionItem(item, requestedSection, sourceSection) {
+function normalizePrefetchedSectionItem(item, requestedSection, sourceSection, publicationAt, readingOnly) {
   const title = safeText(item.title || item.headline, 'Untitled');
   const description = safeText(item.description || item.summary, '');
   const url = safeText(item.url || item.link || item.guid, '');
@@ -122,7 +122,9 @@ function normalizePrefetchedSectionItem(item, requestedSection, sourceSection) {
     source,
     sourceGroup: safeText(item.sourceGroup || source, source),
     publishedAt,
-    fetchedAt: Number(item.fetchedAt || Date.now()),
+    fetchedAt: Number(item.fetchedAt || publicationAt),
+    sectionsPublicationAt: publicationAt,
+    sectionsReadingOnly: readingOnly === true,
     time: publishedAt ? new Date(publishedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Unknown',
     section: requestedSection,
     sourceSection,
@@ -184,13 +186,15 @@ export function selectPrefetchedSectionItems(snapshot, section, limit = 10) {
   const sectionItems = removeRegionalSectionOverlap(
     safeArray(snapshot.sections[sourceSection]), sourceSection, safeArray(snapshot.sections[oppositeSection]),
   );
-  const snapshotStale = !isSectionsSnapshotFresh(snapshot);
+  const snapshotStale = !isSectionsSnapshotFresh(snapshot) || !isSectionPublicationCurrent(snapshot, sourceSection, now);
+  const laneRetained = snapshot?.sectionPublication?.[sourceSection]?.status === 'retained';
   const lowConfidenceTimestampCount = sectionItems.filter(isLowConfidenceTimestamp).length;
   const freshSectionItems = sectionItems.filter(item => isFreshSectionItem(item, sourceSection, now));
   const staleReason = snapshotStale
     ? (sourceSection === 'topStories' ? 'top_stories_snapshot_stale' : 'sections_snapshot_stale')
     : sectionItems.length > 0 && freshSectionItems.length === 0
       ? 'section_items_stale'
+      : laneRetained ? 'section_retained'
       : lowConfidenceTimestampCount > 0 && sourceSection === 'topStories'
         ? 'top_stories_low_confidence_timestamps'
         : null;
@@ -210,7 +214,7 @@ export function selectPrefetchedSectionItems(snapshot, section, limit = 10) {
   }
   // Do not reintroduce invalid or expired rows through a stale fallback.
   const items = freshSectionItems
-    .map(item => normalizePrefetchedSectionItem(item, requestedSection, sourceSection))
+    .map(item => normalizePrefetchedSectionItem(item, requestedSection, sourceSection, sectionPublicationTime(snapshot,sourceSection), snapshotStale || laneRetained))
     .sort((a, b) => Number(b.publishedAt || 0) - Number(a.publishedAt || 0))
     .slice(0, Math.max(0, Number(limit || 0)));
   return {
@@ -220,7 +224,7 @@ export function selectPrefetchedSectionItems(snapshot, section, limit = 10) {
     summary: getSectionsSnapshotRuntimeSummary(snapshot),
     stale: Boolean(staleReason),
     staleReason,
-    staleFallback: snapshotStale && items.length > 0,
+    staleFallback: (snapshotStale || laneRetained) && items.length > 0,
     staleItemCount: Math.max(0, sectionItems.length - freshSectionItems.length),
     lowConfidenceTimestampCount,
     itemMaxAgeMs: sourceSection === 'topStories' ? TOP_STORIES_ITEM_MAX_AGE_MS : SECTION_ITEM_MAX_AGE_MS,
