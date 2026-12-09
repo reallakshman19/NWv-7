@@ -56,6 +56,9 @@ jobs:
       - name: Concurrent dataset publication regression
         run: python3 scripts/test_publish_data_commit.py -v
 
+      - name: Dataset recovery policy regression
+        run: node --test scripts/test_dataset_recovery.mjs
+
       - name: Breaking News regression tests
         run: npx vitest run --config vitest.config.js src/adapters/breakingDelivery.cert.test.js src/adapters/breakingSnapshotFetcher.cert.test.js src/services/breakingNewsService.cert.test.js src/data/observability/breakingHealth.cert.test.js src/viewModels/useMainTabViewModel.cert.test.js src/context/NewsContext.sectionsAuthority.cert.test.js
 

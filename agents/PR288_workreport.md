@@ -10,12 +10,12 @@
 | Base commit | 42362a137a3417dbb6ded7d58d3557e1c28315f1 |
 | Current HEAD | Production implementation 041670e1e7751184af15227f5c66e4276eb687ba; subsequent report-only commit |
 | PR status | Draft OPEN; no merge |
-| Current stage | 2 — report renamed; implementation integrated; hosted CI pending |
+| Current stage | 3 — R02-A acquisition recovery implementation |
 | Last completed stage | Stage 1, production integration and local transaction tests |
 | Engineering status | IMPLEMENTED |
 | Validation status | Local 5/5; hosted CI and live browser NOT_RUN |
 | Current blocker | None to coding; live verification pending |
-| Exact next action | Inspect hosted CI, reconcile findings; R02 automatic re-acquisition and scheduler/browser proof |
+| Exact next action | Validate R02-A exact head, investigate scheduler-wide outage, prove live publication/browser |
 
 ### Handover in 60 seconds
 33 workflow definitions inspected; 12 explicit Main writers, 7 direct push, 2 single rebase, 3 retries. Two observed non-fast-forward failures. Prior PR #270 handled Sections only; #274 handled missed Sections cycles. No frontend rewrite; retain existing collectors, eligibility and Pages receipts. Highest risk: same dataset overlap and scheduler failure. All 12 producer workflow callers now use the same publisher on this branch. Never assume newer data reaches the browser from green workflow alone.
@@ -29,7 +29,7 @@ Parallel acquisition must produce atomic, scoped, auditable Git transactions wit
 | Shared publisher | Critical | IMPLEMENTED | 2 | 66-line shared script |
 | 12 integrations | Critical | IMPLEMENTED | 2 | 12 caller changes |
 | Real Git tests | Critical | VALIDATED | 2 | Local 5/5; exact script/test blobs verified |
-| Scheduler / browser | Critical | DEFERRED | R02 | live gap unresolved |
+| Scheduler / browser | Critical | IN_PROGRESS | R02 | common recovery implemented; hosted dispatch and browser pending |
 
 ## 3. Engineering Item Register
 | ID | Type | Severity | Status | Summary | Current PR? |
@@ -38,7 +38,7 @@ Parallel acquisition must produce atomic, scoped, auditable Git transactions wit
 | ISS-002 | Defect | High | IMPLEMENTED | Two single rebases | Yes |
 | ISS-003 | Defect | High | IMPLEMENTED | Three inconsistent retries | Yes |
 | ISS-004 | Defect | High | IMPLEMENTED | Shallow clone reconciliation | Yes |
-| ISS-005 | Defect | High | DEFERRED | Sections-only catch-up | R02 |
+| ISS-005 | Defect | High | IMPLEMENTED | Sections-only catch-up | R02 |
 | RISK-001 | Risk | Critical | IMPLEMENTED | Same-dataset overwrite / multi-file integrity | Yes |
 | RISK-002 | Risk | High | DEFERRED | Common scheduler outage | R02 |
 | DEC-001 | Decision | High | ACCEPTED | Reuse existing producers and readers | Yes |
@@ -66,3 +66,7 @@ All twelve explicit Main writers retain acquisition, staging, validation, origin
 
 ### Remaining risks / follow-up
 RISK-002: GitHub scheduler-wide interruption and automatic re-acquisition after overlap/retry exhaustion remain open. A conservative owned-group conflict intentionally returns a retriable failure, rather than inferring semantic freshness from Git commit timestamps. Operational recovery must catch this in R02. No force push, new data store or new release qualification workflow. No D-drive or live Chromium evidence in R01.
+
+## 5. R02-A — acquisition recovery
+R01 baseline 048b21a877f24f995975e800dbcf8f6add9c7b64. Exact-head R01 13/13 workflows success, CI transaction test and Chromium Weather steps executed.
+Shared config lists 12 existing producers with explicit intervals, stale timestamps and optional mirror policy. Recovery uses latest Main snapshots plus same-repository Main run history, dispatches only existing workflows with fresh Main, isolates per-producer errors, suppresses active-run duplicates and cooldown hot loops. The existing independent observability-history and Pages schedule/manual wake paths use the same job-level concurrency group; recovery is advisory and independent of data deployment. Existing Sections-specific recovery retained, not relied upon for other domains. No new scheduler workflow or storage; GitHub-wide event outage still not solved. No live dispatch during PR. Policy tests wired into existing CI; actual hosted execution pending. R02-B live browser not run (local DNS cannot reach deployed URLs).

@@ -156,3 +156,29 @@ jobs:
         run: |
           node scripts/verify_pages_release.mjs served "$PAGES_URL" "$ENTRY_PATH" "$ENTRY_SHA256"
           node scripts/pages_data_release.mjs verify "$PAGES_URL" "$DATA_INPUT"
+
+  recover-datasets:
+    name: Reconcile missed dataset acquisitions (advisory)
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: write
+    concurrency:
+      group: shared-dataset-recovery-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Reacquire due or failed datasets independently
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MIRROR_ENABLED: ${{ vars.SECTIONS_MIRROR_URL != '' }}
+        run: node scripts/dataset_recovery.mjs --apply
