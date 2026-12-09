@@ -60,7 +60,7 @@ function envelopeErrors(envelope) {
 
 function deriveClientBreaking(newsData, now = Date.now()) {
     const rows = [...asArray(newsData?.frontPage), ...['world','india','chennai','trichy','local'].flatMap(section => asArray(newsData?.[section]))];
-    const live = evaluateBreakingRows(expandNewsEvidenceRows(rows), now).items;
+    const live = evaluateBreakingRows(expandNewsEvidenceRows(rows.filter(row=>!row?.sectionsReadingOnly)), now).items;
     // Preserve previously published explicit decisions on older snapshot formats;
     // current live rows are evaluated from original report evidence.
     return mergeBreakingNews(live, rows.filter(row=>row?._fromBreakingSnapshot), 8, now);
