@@ -7,13 +7,26 @@ import {conditionLabel,healthSignature,routeHealthId} from '../../data/observabi
 import HealthGlyph from './HealthGlyph.jsx';
 import {scopeRoster} from '../../data/observability/scopeRoster.js';
 import {scopeSelectionStore} from '../../data/observability/scopeSelection.js';
+import {isModuleLoadFailure} from '../../runtime/routeChunkRecovery.js';
 import './observability.css';
 const Overview=lazy(()=>import('./HealthOverview.jsx')),Inspector=lazy(()=>import('./HealthInspector.jsx'));
 function subscribeHealthIndicator(listener){const a=subscribeHealthProjection(listener),b=subscribeHealthStatus(listener),c=scopeSelectionStore.subscribe(listener),d=scopeRoster.subscribe(listener);return()=>{a();b();c();d();};}
 class InspectorBoundary extends React.Component{
- state={failed:false};
- static getDerivedStateFromError(){return {failed:true};}
- render(){return this.state.failed?<p role="alert">Diagnostic view unavailable. Close and reopen; production remains available.</p>:this.props.children;}
+ state={error:null};
+ static getDerivedStateFromError(error){return {error};}
+ render(){return this.state.error?this.props.fallback(isModuleLoadFailure(this.state.error)):this.props.children;}
+}
+function HealthSummaryFallback({severity,code,count,workerWarning,assetFailed}){
+ return <div className="obs-quick">
+  <p role="alert">{assetFailed?'Health details could not load. Reload the app to fetch its current files.':'Health details could not be displayed. The current status is still available.'}</p>
+  <dl className="obs-facts">
+   <dt>Current page</dt><dd>{severity}</dd>
+   <dt>Condition</dt><dd>{conditionLabel(code)}</dd>
+   <dt>Affected dependencies</dt><dd>{Number(count)||0}</dd>
+   {workerWarning&&<><dt>Diagnostics warning</dt><dd>{conditionLabel(workerWarning)}</dd></>}
+  </dl>
+  {assetFailed&&<button type="button" onClick={()=>window.location.reload()}>Reload app</button>}
+ </div>;
 }
 export default function HealthControl(){const visible=useSyncExternalStore(healthVisibility.subscribe,healthVisibility.get,()=>true);return visible?<HealthControlInner/>:null;}
 function HealthControlInner(){
@@ -31,7 +44,7 @@ function HealthControlInner(){
  </button>
  {open&&createPortal(<aside role="dialog" aria-modal="false" aria-labelledby="obs-dialog-title" className={'obs-floating '+(full?'obs-console-window':'obs-quick-window')}>
  <header className="obs-dialog-header"><h2 id="obs-dialog-title">Developer health</h2><div className="obs-toolbar">{full&&<button onClick={()=>setPanel({path:locationKey,full:false})}>Quick view</button>}<button ref={closeButton} type="button" onClick={close} aria-label="Close developer health">Close</button></div></header>
- <InspectorBoundary><Suspense fallback={<p role="status">Loading diagnostics…</p>}>{full?<Inspector page={page} initialScope={panel.scope} initialRow={panel.row} onClose={close}/>:<Overview page={page} onClose={close} onOpen={(scope,row)=>setPanel({path:locationKey,full:true,scope,row})}/>}</Suspense></InspectorBoundary>
+ <InspectorBoundary key={full?'full':'quick'} fallback={assetFailed=><HealthSummaryFallback {...{severity,code,count,workerWarning,assetFailed}}/>}><Suspense fallback={<p role="status">Loading diagnostics…</p>}>{full?<Inspector page={page} initialScope={panel.scope} initialRow={panel.row} onClose={close}/>:<Overview page={page} onClose={close} onOpen={(scope,row)=>setPanel({path:locationKey,full:true,scope,row})}/>}</Suspense></InspectorBoundary>
  </aside>,document.body)}
  </>;
 }
