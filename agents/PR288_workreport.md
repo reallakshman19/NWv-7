@@ -10,12 +10,12 @@
 | Base commit | 42362a137a3417dbb6ded7d58d3557e1c28315f1 |
 | Current HEAD | Production implementation 041670e1e7751184af15227f5c66e4276eb687ba; subsequent report-only commit |
 | PR status | Draft OPEN; no merge |
-| Current stage | 6B — R05 browser correction, repeat exact-head tests |
+| Current stage | 7 — R06 deployment configuration integration |
 | Last completed stage | Stage 1, production integration and local transaction tests |
 | Engineering status | IMPLEMENTED |
 | Validation status | Local 5/5; hosted CI and live browser NOT_RUN |
 | Current blocker | None to coding; live verification pending |
-| Exact next action | Inspect repeated 24-case Chromium results; prepare deployment-wide public root configuration |
+| Exact next action | Inspect R05/R06 exact-head CI and configure neutral endpoint before activating consumer role |
 
 ### Handover in 60 seconds
 33 workflow definitions inspected; 12 explicit Main writers, 7 direct push, 2 single rebase, 3 retries. Two observed non-fast-forward failures. Prior PR #270 handled Sections only; #274 handled missed Sections cycles. No frontend rewrite; retain existing collectors, eligibility and Pages receipts. Highest risk: same dataset overlap and scheduler failure. All 12 producer workflow callers now use the same publisher on this branch. Never assume newer data reaches the browser from green workflow alone.
@@ -87,3 +87,6 @@ R04 NWv-7 exact candidate fab3ef7 completed 17/17 hosted workflows; V1.1a exact 
 
 ## 9. R05-B — real browser result and correction
 NWv-7 exact R05 HEAD 81bd85f3cdd8fc487b20296eeab3da5257a42027: run 48328611765 job 148392726989 executed all 24 scenarios; 16 passed, 8 failed. Four config/cache isolation, four shared-only Home and all 15 receipt checks, four actual HTTP 503 fallbacks and four independent-source restores passed. Four manual refresh and four recovery tests never clicked the action: exact accessible name mismatch. ISS-008: refresh icon was included in accessible name. Local real Chromium isolated exact HTML reproduction before aria-hidden: locator count 0, accessibility name '🔄Refresh Now'; after: locator count 1, name 'Refresh Now'. Correct production decorative icon semantics, retain exact test locator and actual action, assert enabled after selecting World, capture accessibility snapshot and screenshot on failure. Do not interpret interaction timeout as proven refresh handler failure or claim the handler fixed until full rerun. Exact prior hosted Git transactions 5/5, recovery/shared-publication suite 15/15, build, Weather Chromium and Windows D-drive route checks passed. V1.1a still no Actions, current external Netlify preview success is not browser proof. No merge, production role or account setting changes.
+
+## 10. R06 — deployment integration
+Pages job now forwards repository variable VITE_SHARED_PUBLICATION_BASE_URL and computes deterministic release input from tracked build trees and effective VITE configuration. Source-only, public-data-only, activation/change/rollback of configured shared root trigger existing receipt reconciliation. Unrelated agent-report commits and runner metadata do not trigger rebuild. Existing public identity policy is preserved: invalid or identity-bearing configured roots produce an advisory warning and use local source, rather than cause release failure. Public receipt contains digest, not environment values. Existing Pages test entry imports five new real-Git falsifier tests; no new scheduled runner. Prior R05-B NW unit/build completed successfully, corrected browser job was running at R06 start. V1.1a remains without Actions runs. No merge, actual endpoint, repository role or account changes. Neutral public root not provided; direct historical project URL is only suitable for explicit per-browser configuration under existing public identity policy. Deployment-wide activation and actual live receipt verification remain unfinished.

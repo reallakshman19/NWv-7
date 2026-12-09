@@ -16,6 +16,8 @@ on:
       - 'scripts/public_release_identity.mjs'
       - 'scripts/*pages_release.mjs'
       - 'scripts/pages_data_release.mjs'
+      - 'scripts/pages_release_inputs.mjs'
+      - 'scripts/test_pages_release_inputs.mjs'
       - 'scripts/test_netlify_release.mjs'
   push:
     branches: [main]
@@ -68,6 +70,7 @@ jobs:
     env:
       # GitHub Pages has no Netlify relay. Use the bundled snapshots.
       VITE_SECTIONS_AUTHORITY: github
+      VITE_SHARED_PUBLICATION_BASE_URL: ${{ vars.VITE_SHARED_PUBLICATION_BASE_URL }}
     outputs:
       entry: ${{ steps.release.outputs.entry }}
       sha256: ${{ steps.release.outputs.sha256 }}
@@ -87,7 +90,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          input=$(git rev-parse HEAD:public/data HEAD:public/newsdata | sha256sum | cut -d' ' -f1)
+          input=$(node scripts/pages_release_inputs.mjs)
           echo "input=$input" >> "$GITHUB_OUTPUT"
           echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           if [[ "$GITHUB_EVENT_NAME" == workflow_run || "$GITHUB_EVENT_NAME" == schedule ]]; then
