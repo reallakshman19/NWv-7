@@ -9,9 +9,11 @@ import {tmpdir} from 'node:os';
 import {join,resolve,extname,sep} from 'node:path';
 import {once} from 'node:events';
 import {createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
 
 const path='newsdata/sections_latest.json';
-const output=resolve('artifacts/sections-roi-browser');
+const variant=process.env.ROI_VARIANT||'candidate';
+const output=resolve('artifacts/sections-roi-browser',variant);
 const managed=process.env.ROI_MANAGED==='true';
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2','.ico':'image/x-icon'};
 const hash=b=>createHash('sha256').update(b).digest('hex');
@@ -34,13 +36,15 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const cases=['primary-only','alternate-only','slow-peer','same-document-recovery','late-older'];
 async function main(){
  await mkdir(output,{recursive:true});
- const pair=historicalPair(), now=Number(pair.current.fetchedAt)+15*60000;
- const meta={managed,replayClock:new Date(now).toISOString(),newer:{sha256:hash(pair.latest),at:pair.current.fetchedAt},older:{sha256:hash(pair.older),at:pair.old.fetchedAt,revision:pair.revision}};
+ let pair;
+ try{pair=historicalPair();}catch(error){await writeFile(join(output,'results.json'),JSON.stringify({variant,managed,attempted:0,passed:0,error:String(error)},null,2));throw error;}
+ const now=Number(pair.current.fetchedAt)+15*60000;
+ const meta={managed,variant,buildRevision:process.env.ROI_BUILD_REVISION||execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),replayClock:new Date(now).toISOString(),newer:{sha256:hash(pair.latest),at:pair.current.fetchedAt},older:{sha256:hash(pair.older),at:pair.old.fetchedAt,revision:pair.revision}};
  const freshLinks=Object.fromEntries(['topStories','world'].map(l=>[l,[...links(pair.current,l)].filter(u=>!links(pair.old,l).has(u))]));
  const allOld=Object.fromEntries(['topStories','world'].map(l=>[l,[...links(pair.old,l)]]));
- const dist=resolve('dist'),log=[],results=[];
+ const dist=resolve(process.env.ROI_DIST_DIR||'dist'),log=[],results=[];
  let phase={primary:'new',alternate:'off',bundle:'off'}, serial=0;
- const relay=managed?await import('../netlify/functions/publication.mjs'):null;
+ const relay=managed?await import(pathToFileURL(resolve(process.env.ROI_RELAY_MODULE||'netlify/functions/publication.mjs')).href):null;
  const stamp=()=>performance.now();
  const record=(route,state,status,ms,caseId)=>log.push({route,state,status,ms,caseId});
  const send=(res,status,body,type)=>{if(!res.destroyed){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','Access-Control-Allow-Origin':'*'});res.end(body);}};
@@ -70,7 +74,7 @@ async function main(){
      if(managed&&u.pathname.startsWith('/api/public/publication/')){
        const request=new Request(u,{method:req.method});
        const root=remote+'/pages/',commitRoot=remote+'/commit/';
-       const r=u.pathname.includes('/current/')?await relay.serveCurrentSections(request,{root,commitRoot,now}):await relay.servePublication(request,{root});
+       const r=u.pathname.includes('/current/')&&relay.serveCurrentSections?await relay.serveCurrentSections(request,{root,commitRoot,now}):await relay.servePublication(request,{root});
        return send(res,r.status,Buffer.from(await r.arrayBuffer()),'application/json');
      }
      if(u.pathname==='/'+path)return publication('bundle',res);
@@ -132,6 +136,7 @@ async function main(){
        }
        await display(page,mode,freshLinks);
        const firstMs=stamp()-start;
+       const readingFallback=await page.locator('.home-section-recovery').count()>0;
        if(scenario==='slow-peer'){
          assert.ok(!log.some(x=>x.caseId===id&&x.state==='slow-old'&&x.status===200),'Visible new links waited for slow peer');
        }
@@ -144,7 +149,7 @@ async function main(){
        const traffic=log.filter(x=>x.caseId===id);
        const expectedRoute=scenario==='alternate-only'?(managed?'alternate':'bundle'):scenario==='late-older'?'bundle':'primary';
        assert.ok(traffic.some(x=>x.route===expectedRoute&&x.status===200),'Expected healthy transport not observed');
-       results.push({id,mode,width,scenario,pass:true,firstMs:Math.round(firstMs),traffic});
+       results.push({id,mode,width,scenario,pass:true,firstMs:Math.round(firstMs),readingFallback,traffic});
      }catch(error){
        results.push({id,mode,width,scenario,pass:false,error:String(error),traffic:log.filter(x=>x.caseId===id),errors});
        await page.screenshot({path:join(output,'failure-'+id+'.png')}).catch(()=>{});
@@ -157,7 +162,7 @@ async function main(){
    for(const server of [app,upstream]){server.closeAllConnections?.();await new Promise(r=>server.close(r));}
    await writeFile(join(output,'results.json'),JSON.stringify({meta,results,passed:results.filter(r=>r.pass).length,attempted:results.length},null,2));
  }
- console.log('ROI-D: '+results.filter(r=>r.pass).length+'/'+results.length+' browser cases');
+ console.log('ROI-D '+variant+': '+results.filter(r=>r.pass).length+'/'+results.length+' browser cases');
  if(results.length!==30||results.some(r=>!r.pass))process.exitCode=1;
 }
 // Node's extra CA must be installed before module startup. Keep TLS verification
