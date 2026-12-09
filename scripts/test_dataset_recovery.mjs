@@ -20,9 +20,11 @@ test('C3: recent successful workflow does not make stale bytes fresh or trigger 
  assert.equal(check(insight,[run(181)],[400]).reason,'snapshot_overdue');
  assert.equal(check(insight,[run(181)],[10]).reason,'snapshot_recent');
 });
-test('G1: one stale travel city or missing timestamp is not hidden by other fresh cities',()=>{
+test('G1: stale Travel or Civic city or missing timestamp is not hidden by other fresh cities',()=>{
  const travel=policy.producers.find(p=>p.workflow==='travel-local-news.yml');
  assert.equal(check(travel,[],[10,10,500,10]).dispatch,true);
+ const civic=policy.producers.find(p=>p.workflow==='civic_refresh.yml');
+ assert.equal(check(civic,[],[5,5,90]).dispatch,true);
  assert.equal(decide(travel,[],[now,NaN,now,now],{repo,now,policy}).reason,'snapshot_missing_or_invalid');
 });
 test('G2: independent failures, optional mirror, foreign and PR runs, unavailable history',()=>{
@@ -39,4 +41,11 @@ test('configured twelve workflows exist and have schedule, manual dispatch, and 
    assert.match(yaml,/bash scripts\/publish_data_commit\.sh/,p.workflow);
    assert.equal((await snapshotStamps(p)).length,p.snapshots.length);
  }
+});
+test('reuse one existing trusted scheduled runner, do not add recovery jobs or give PR builds Actions write',async()=>{
+ const obs=await readFile(new URL('../.github/workflows/observability-history.yml',import.meta.url),'utf8');
+ const pages=await readFile(new URL('../.github/workflows/pages-web-deploy.yml',import.meta.url),'utf8');
+ assert.match(obs,/jobs:\s+publish:[\s\S]+actions: write[\s\S]+node scripts\/dataset_recovery\.mjs --apply/);
+ assert.doesNotMatch(obs,/^  recover-datasets:/m);
+ assert.doesNotMatch(pages,/dataset_recovery\.mjs|actions: write/);
 });

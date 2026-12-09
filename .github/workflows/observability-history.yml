@@ -14,6 +14,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      actions: write
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,6 +25,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Reconcile missed dataset acquisitions (advisory)
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MIRROR_ENABLED: ${{ vars.SECTIONS_MIRROR_URL != '' }}
+        run: node scripts/dataset_recovery.mjs --apply
       - name: Test producer history functions
         run: node --test scripts/observability_producer_history.test.mjs
       - name: Open separate data-only branch
@@ -54,29 +64,3 @@ jobs:
             git -C "$OBS_STORE" commit -m 'diagnostics: update producer run history'
             git -C "$OBS_STORE" push origin HEAD:refs/heads/observability-history
           fi
-
-  recover-datasets:
-    name: Reconcile missed dataset acquisitions (advisory)
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    continue-on-error: true
-    permissions:
-      contents: read
-      actions: write
-    concurrency:
-      group: shared-dataset-recovery-main
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          persist-credentials: false
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '22'
-      - name: Reacquire due or failed datasets independently
-        env:
-          GH_TOKEN: ${{ github.token }}
-          MIRROR_ENABLED: ${{ vars.SECTIONS_MIRROR_URL != '' }}
-        run: node scripts/dataset_recovery.mjs --apply
