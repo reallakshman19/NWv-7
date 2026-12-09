@@ -10,12 +10,12 @@
 | Base commit | 42362a137a3417dbb6ded7d58d3557e1c28315f1 |
 | Current HEAD | Production implementation 041670e1e7751184af15227f5c66e4276eb687ba; subsequent report-only commit |
 | PR status | Draft OPEN; no merge |
-| Current stage | 6 — R05 browser and cache-scope verification |
+| Current stage | 6B — R05 browser correction, repeat exact-head tests |
 | Last completed stage | Stage 1, production integration and local transaction tests |
 | Engineering status | IMPLEMENTED |
 | Validation status | Local 5/5; hosted CI and live browser NOT_RUN |
 | Current blocker | None to coding; live verification pending |
-| Exact next action | Verify new exact-head browser matrix, then deploy and activate shared root |
+| Exact next action | Inspect repeated 24-case Chromium results; prepare deployment-wide public root configuration |
 
 ### Handover in 60 seconds
 33 workflow definitions inspected; 12 explicit Main writers, 7 direct push, 2 single rebase, 3 retries. Two observed non-fast-forward failures. Prior PR #270 handled Sections only; #274 handled missed Sections cycles. No frontend rewrite; retain existing collectors, eligibility and Pages receipts. Highest risk: same dataset overlap and scheduler failure. All 12 producer workflow callers now use the same publisher on this branch. Never assume newer data reaches the browser from green workflow alone.
@@ -84,3 +84,6 @@ Owner authorized single public-data acquisition. Existing publicationUrls utilit
 
 ## 8. R05 — browser and deployment-scope verification
 R04 NWv-7 exact candidate fab3ef7 completed 17/17 hosted workflows; V1.1a exact candidate 7e9b4fe no Actions, external Netlify preview successful. Both production Pages URLs and Netlify preview unreachable from local runtime; no deployed browser claim. ISS-007 confirmed code-level origin-wide service-worker cache collision: use registration scope as cache namespace and only clean caches within own scope; preserve legacy unscoped caches rather than delete sibling caches; dev unregister only its own registration. R05 adds 24 checks (2 mounts x 2 widths x 6 stages) to existing browser job, real compiled build and 15 actual committed JSON assets over HTTP/HTTPS socket servers, temporary local TLS certificate, no fabricated positive provider data. Explicit HTTP outage and local fallback replay; actual settings UI, manual refresh, no document reload, recovery, source clear, scoped cache keys. This is two mounts of each repository's build, not two live deployments. Existing app settings unrelated to shared root retain their existing storage scope. CI pending; no production role or billing settings changed. R06 deployment activation not yet performed.
+
+## 9. R05-B — real browser result and correction
+NWv-7 exact R05 HEAD 81bd85f3cdd8fc487b20296eeab3da5257a42027: run 48328611765 job 148392726989 executed all 24 scenarios; 16 passed, 8 failed. Four config/cache isolation, four shared-only Home and all 15 receipt checks, four actual HTTP 503 fallbacks and four independent-source restores passed. Four manual refresh and four recovery tests never clicked the action: exact accessible name mismatch. ISS-008: refresh icon was included in accessible name. Local real Chromium isolated exact HTML reproduction before aria-hidden: locator count 0, accessibility name '🔄Refresh Now'; after: locator count 1, name 'Refresh Now'. Correct production decorative icon semantics, retain exact test locator and actual action, assert enabled after selecting World, capture accessibility snapshot and screenshot on failure. Do not interpret interaction timeout as proven refresh handler failure or claim the handler fixed until full rerun. Exact prior hosted Git transactions 5/5, recovery/shared-publication suite 15/15, build, Weather Chromium and Windows D-drive route checks passed. V1.1a still no Actions, current external Netlify preview success is not browser proof. No merge, production role or account setting changes.

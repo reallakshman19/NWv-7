@@ -156,7 +156,7 @@ function RefreshPage() {
                     onClick={refreshSelectedSections}
                     disabled={loading || selectedCount === 0}
                 >
-                    <span className="refresh-btn__icon">{loading ? '⟳' : '🔄'}</span>
+                    <span className="refresh-btn__icon" aria-hidden="true">{loading ? '⟳' : '🔄'}</span>
                     <span>{loading ? 'Refreshing...' : 'Refresh Now'}</span>
                 </button>
 

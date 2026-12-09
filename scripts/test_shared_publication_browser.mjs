@@ -53,13 +53,21 @@ try{
      await page.getByRole('button',{name:'Clear All',exact:true}).click();
      await page.locator('.refresh-page .settings-item').filter({hasText:'World News'}).locator('input[type=checkbox]').check();
      const start=servers.log.length;
-     await page.getByRole('button',{name:'Refresh Now',exact:true}).click();
+     const action=page.getByRole('button',{name:'Refresh Now',exact:true});
+     assert.equal(await action.count(),1,'exact accessible Refresh Now button: '+await page.locator('.refresh-btn').ariaSnapshot());
+     assert.ok(await action.isEnabled(),'selected World News must enable refresh');
+     await action.click();
      await page.getByRole('list',{name:'Refresh results'}).getByText(/^World News: /).waitFor({timeout:40000});
      return start;
    };
    const record=async(name,task)=>{
      try{await task();results.push({mount,width,name,pass:true});console.log(JSON.stringify(results.at(-1)));}
-     catch(e){results.push({mount,width,name,pass:false,error:e.message});console.error(JSON.stringify(results.at(-1)));}
+     catch(e){
+       const control=await page.locator('.refresh-btn').ariaSnapshot({timeout:1000}).catch(()=>null);
+       results.push({mount,width,name,pass:false,error:e.message,control});
+       await page.screenshot({path:root+'/failure-'+mount.slice(1,-1)+'-'+width+'-'+name+'.png'}).catch(()=>{});
+       console.error(JSON.stringify(results.at(-1)));
+     }
    };
    servers.setPhase('healthy');
    await page.goto(base+'#/settings',{waitUntil:'domcontentloaded'});
