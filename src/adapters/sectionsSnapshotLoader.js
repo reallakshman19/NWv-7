@@ -152,7 +152,7 @@ function addRefreshToken(url, token) {
   return url + (url.includes('?') ? '&' : '?') + 'nw_refresh=' + token;
 }
 
-async function requestGithubSnapshot(budgetMs, token) {
+async function requestGithubSnapshot(budgetMs, token, onCandidate) {
   const raw = getGithubSnapshotUrl();
   const pages = getGithubSnapshotUrl({ pages: true });
   const controller = new AbortController();
@@ -164,7 +164,12 @@ async function requestGithubSnapshot(budgetMs, token) {
   if (raw === pages) return read(raw);
   if(sharedPublicationUrl(SECTION_SNAPSHOT_PATH)){
     try{
-      const result=await newestPublication([raw,pages],read,value=>value.fetchedAt);
+      const result=await newestPublication([raw,pages],read,value=>value.fetchedAt,{
+        onCandidate: candidate=>{
+          if(Number(memorySnapshot?.snapshot?.fetchedAt||0)>candidate.at)return;
+          onCandidate?.({...candidate.value,publicationRoute:candidate.url===raw?'shared':'bundled'});
+        },
+      });
       if(!result)throw Error('Shared and local Sections publications unavailable');
       if(memorySnapshot?.snapshot?.fetchedAt>result.at&&classifySectionsSnapshotAuthority(memorySnapshot.snapshot).valid)
         return {...memorySnapshot.snapshot,publicationRoute:'retained'};
@@ -196,7 +201,7 @@ async function requestGithubSnapshot(budgetMs, token) {
   }
 }
 
-async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDataSource(), token = '') {
+async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDataSource(), token = '', onCandidate) {
   let cloudflareFailure;
   if (requestedSource === SECTIONS_DATA_SOURCES.CLOUDFLARE_PREVIEW) {
     const previewUrl = getCloudflareSectionsPreviewUrl();
@@ -219,7 +224,7 @@ async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDa
   const reason = cloudflareFailure?.code || cloudflareFailure?.message || null;
   const detail = cloudflareFailure?.validationReason || null;
   try {
-    const githubSnapshot = await requestGithubSnapshot(budgetMs, token);
+    const githubSnapshot = await requestGithubSnapshot(budgetMs, token, onCandidate);
     return withRuntimeSource(githubSnapshot, requestedSource, SECTIONS_DATA_SOURCES.GITHUB, reason, detail);
   } catch (error) {
     if (reason) {
@@ -278,7 +283,12 @@ function startSnapshotLoad(budgetMs, requestedSource, hard) {
   const generation = cacheGeneration;
   let shared;
   const token = hard ? `${Date.now()}-${++refreshSerial}` : '';
-  shared = requestSectionsSnapshot(budgetMs, requestedSource, token).then(
+  shared = requestSectionsSnapshot(budgetMs, requestedSource, token, snapshot=>{
+    // Cold Home lanes subscribe to this existing reading-only publication
+    // store; a healthy response can render before a slow peer settles.
+    // Superseded requests cannot mutate the visible reading revision.
+    if(generation===cacheGeneration&&activeSnapshotLoad===shared)rememberSectionPublication(snapshot);
+  }).then(
     snapshot => completeSnapshotLoad(shared, snapshot, generation, requestedSource),
     error => failSnapshotLoad(shared, error, generation),
   );
