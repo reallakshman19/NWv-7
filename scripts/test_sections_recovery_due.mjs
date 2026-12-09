@@ -88,7 +88,7 @@ test('write job uses trusted default-branch wakes only, after locking and withou
   assert.match(wf, /if: github\.event_name == 'pull_request'/);
   assert.match(wf, /needs: certify\s+if: >-\s+github\.ref == 'refs\/heads\/main'/);
   assert.doesNotMatch(wf, /workflow_run\.head_sha|actions: write|download-artifact[\s\S]*workflow_run\.id/);
-  assert.match(wf, /ref: main[\s\S]+steps\.due\.outputs\.collect == 'true'[\s\S]+check_sections_recovery_gate\.py[\s\S]+sections_latest\.json[\s\S]+git push origin HEAD:main/);
+  assert.match(wf, /ref: main[\s\S]+steps\.due\.outputs\.collect == 'true'[\s\S]+check_sections_recovery_gate\.py[\s\S]+sections_latest\.json[\s\S]+bash scripts\/publish_data_commit\.sh/);
   assert.doesNotMatch(wf.split('  workflow_run:')[1].split('  schedule:')[0], /Sections Snapshot Recovery|Deploy web app to GitHub Pages|Netlify data publication/);
 });
 

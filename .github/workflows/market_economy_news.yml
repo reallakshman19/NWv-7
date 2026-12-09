@@ -35,6 +35,9 @@ jobs:
           python scripts/refresh_market_economy_news.py
           node scripts/check_market_publication_assets.mjs public
       - name: Publish the validated headline feed
+        env:
+          DATA_PUBLISH_ATTEMPTS: ${{ vars.DATA_PUBLISH_ATTEMPTS }}
+          DATA_PUBLISH_RETRY_SECONDS: ${{ vars.DATA_PUBLISH_RETRY_SECONDS }}
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
@@ -42,4 +45,4 @@ jobs:
           git add -- public/data/market_economy_news.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'chore: refresh Market economy headlines'
-          git push origin HEAD:main
+          bash scripts/publish_data_commit.sh public/data/market_economy_news.json

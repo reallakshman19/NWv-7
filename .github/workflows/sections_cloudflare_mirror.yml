@@ -57,6 +57,9 @@ jobs:
           SECTIONS_MIRROR_URL: ${{ vars.SECTIONS_MIRROR_URL }}
         run: python scripts/mirror_cloudflare_sections.py
       - name: Commit only the paired immutable-evidence mirror files
+        env:
+          DATA_PUBLISH_ATTEMPTS: ${{ vars.DATA_PUBLISH_ATTEMPTS }}
+          DATA_PUBLISH_RETRY_SECONDS: ${{ vars.DATA_PUBLISH_RETRY_SECONDS }}
         run: |
           set -euo pipefail
           test -s public/newsdata/sections_cloudflare_latest.json
@@ -69,8 +72,7 @@ jobs:
             exit 0
           fi
           git commit -m "data(sections): mirror verified Cloudflare shadow preview [skip ci]"
-          # Never force-push or auto-publish Pages. Concurrent main change fails closed.
-          git push origin HEAD:main
+          bash scripts/publish_data_commit.sh public/newsdata/sections_cloudflare_latest.json public/newsdata/sections_cloudflare_manifest.json
       - name: Preserve mirror validation evidence
         if: always()
         uses: actions/upload-artifact@v4

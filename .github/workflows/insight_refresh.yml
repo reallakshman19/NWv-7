@@ -57,6 +57,9 @@ jobs:
         run: python scripts/validate_insight_prefetch_output.py --require-acquisition
       - name: Commit only the qualified Insight publication and bounded seven-day archives
         shell: bash
+        env:
+          DATA_PUBLISH_ATTEMPTS: ${{ vars.DATA_PUBLISH_ATTEMPTS }}
+          DATA_PUBLISH_RETRY_SECONDS: ${{ vars.DATA_PUBLISH_RETRY_SECONDS }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -65,8 +68,7 @@ jobs:
           git add -A -- 'public/newsdata/insight_20*.json'
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "data(insight): refresh source-dated 36-hour evidence [skip ci]"
-          # A concurrent main update fails safely; never overwrite newer data.
-          git push origin HEAD:main
+          bash scripts/publish_data_commit.sh public/newsdata/insight_latest.json public/newsdata/insight_quality_report.json public/newsdata/insight_quality_summary.md public/newsdata/insight_source_health.json public/newsdata/insight_source_policy_report.json 'public/newsdata/insight_20*.json'
       - name: Preserve native acquisition evidence
         if: always()
         uses: actions/upload-artifact@v4

@@ -76,6 +76,9 @@ jobs:
 
       - name: Publish current city snapshots to main
         shell: bash
+        env:
+          DATA_PUBLISH_ATTEMPTS: ${{ vars.DATA_PUBLISH_ATTEMPTS }}
+          DATA_PUBLISH_RETRY_SECONDS: ${{ vars.DATA_PUBLISH_RETRY_SECONDS }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -86,5 +89,4 @@ jobs:
             exit 0
           fi
           git commit -m "data(travel): refresh city news within 36-hour retention"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          bash scripts/publish_data_commit.sh 'public/data/travel-local-*.json' 'public/data/travel-source-policy*.json' 'docs/data/travel-local-*.json'

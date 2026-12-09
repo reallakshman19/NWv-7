@@ -214,6 +214,9 @@ jobs:
           cmp public/newsdata/sections_latest.json docs/newsdata/sections_latest.json
       - name: Commit only qualified fallback data
         if: steps.due.outputs.collect == 'true'
+        env:
+          DATA_PUBLISH_ATTEMPTS: ${{ vars.DATA_PUBLISH_ATTEMPTS }}
+          DATA_PUBLISH_RETRY_SECONDS: ${{ vars.DATA_PUBLISH_RETRY_SECONDS }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -230,25 +233,4 @@ jobs:
             exit 0
           fi
           git commit -m "data(news): refresh verified Sections fallback [skip ci]" -m "Sections-Recovery-Run: $GITHUB_RUN_ID"
-          # Retry only when main advanced on unrelated paths. A newer writer
-          # touching a Sections file wins; this workflow never force-pushes.
-          base=$(git rev-parse HEAD^)
-          mapfile -t changed < <(git diff-tree --no-commit-id --name-only -r HEAD)
-          for attempt in 1 2 3 4; do
-            git fetch origin main
-            latest=$(git rev-parse FETCH_HEAD)
-            if ! git diff --quiet "$base" "$latest" -- "${changed[@]}"; then
-              echo "::error::Sections data changed concurrently; leaving the newer snapshot untouched."
-              exit 1
-            fi
-            if [[ "$latest" != "$base" ]]; then
-              git rebase --onto "$latest" "$base"
-              base="$latest"
-            fi
-            if git push origin HEAD:main; then
-              echo "Updated verified Sections snapshots on main."
-              exit 0
-            fi
-            sleep $((attempt * 2))
-          done
-          exit 1
+          bash scripts/publish_data_commit.sh public/newsdata/sections_latest.json docs/newsdata/sections_latest.json public/newsdata/sections_quality_report.json public/newsdata/sections_quality_summary.md public/newsdata/source_health.json public/newsdata/section_source_policy_report.json
