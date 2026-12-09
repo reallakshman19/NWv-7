@@ -1,3 +1,4 @@
+import {sharedPublicationBase} from '../../utils/sharedPublication.js';
 import {publicationUrls} from '../../utils/publicationUrls.js';
 import {classifySectionsSnapshotAuthority,isAuthorityStoryUsable} from '../../adapters/sectionsSnapshotAuthority.js';
 const path='newsdata/sections_latest.json';
@@ -15,7 +16,8 @@ export function describeSectionsObservation({data,receipt,digest,now=Date.now()}
 export async function readCurrentSectionsDelivery(options={}) {
   const signal=options.signal||AbortSignal.timeout(10000), now=Date.now();
   const read=async file=>{
-    const location=publicationUrls(file,{localFirst:true})[0];
+    const root=sharedPublicationBase();
+    const location=root?new URL(file,root).href:publicationUrls(file,{localFirst:true})[0];
     // The relative Vite base follows the deployed document, including a Pages project mount.
     const url=new URL(location,window.location.href);
     url.searchParams.set('health_check',String(now));
@@ -27,6 +29,6 @@ export async function readCurrentSectionsDelivery(options={}) {
     const [dataResponse,receiptResponse]=await Promise.all([read(path),read('pages-data-receipt.json')]);
     const [bytes,receipt]=await Promise.all([dataResponse.arrayBuffer(),receiptResponse.json()]);
     const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(byte=>byte.toString(16).padStart(2,'0')).join('');
-    return describeSectionsObservation({data:JSON.parse(new TextDecoder().decode(bytes)),receipt,digest,now});
+    return {...describeSectionsObservation({data:JSON.parse(new TextDecoder().decode(bytes)),receipt,digest,now}),publicationRoute:sharedPublicationBase()?'shared':'bundled'};
   } catch {return {checked:true,verified:false};}
 }

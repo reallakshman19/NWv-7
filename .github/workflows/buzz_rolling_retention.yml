@@ -42,6 +42,7 @@ concurrency:
 
 jobs:
   certify:
+    if: github.event_name == 'pull_request' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
     name: Retention expiry, source custody and display admission
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -91,7 +92,11 @@ jobs:
     name: Qualify and commit rolling Buzz JSON only
     runs-on: ubuntu-latest
     needs: certify
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() && (needs.certify.result == 'success' ||
+        (needs.certify.result == 'skipped' && contains(fromJSON('["schedule","workflow_dispatch","workflow_run"]'), github.event_name))) &&
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      vars.DATA_ACQUISITION_MODE != 'consumer'
     timeout-minutes: 12
     permissions:
       contents: write
@@ -110,6 +115,9 @@ jobs:
         run: python scripts/validate_buzz_retained.py
       - name: Persist qualified snapshot and receipt (separate Netlify refresh)
         shell: bash
+        env:
+          DATA_PUBLISH_ATTEMPTS: ${{ vars.DATA_PUBLISH_ATTEMPTS }}
+          DATA_PUBLISH_RETRY_SECONDS: ${{ vars.DATA_PUBLISH_RETRY_SECONDS }}
         run: |
           set -euo pipefail
           test -s public/newsdata/buzz_retained_latest.json
@@ -122,7 +130,7 @@ jobs:
             exit 0
           fi
           git commit -m "data(buzz): retain qualified source-dated stories [skip ci]"
-          git push origin HEAD:main
+          bash scripts/publish_data_commit.sh public/newsdata/buzz_retained_latest.json public/newsdata/buzz_retention_report.json
       - name: Retain signed-off data artifacts for comparison
         if: always()
         uses: actions/upload-artifact@v4

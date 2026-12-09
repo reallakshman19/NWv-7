@@ -1,3 +1,4 @@
+import {sharedPublicationUrl,newestPublication} from '../../../utils/sharedPublication.js';
 import React, { useEffect, useId, useState } from 'react';
 import { publicDataUrl } from '../../../data/fetchClient.js';
 import { safeGetJson, safeSetJson } from '../../../data/safeStorage.js';
@@ -33,7 +34,15 @@ export function EconomyNews() {
     const controller = new AbortController();
     const startedAt = Date.now();
     const url = publicDataUrl('data/' + ECONOMY_NEWS_ASSET);
-    boundedMarketJson(url, { maxBytes: ECONOMY_NEWS_MAX_BYTES, signal: controller.signal })
+    const remote=sharedPublicationUrl('data/'+ECONOMY_NEWS_ASSET);
+    const read=endpoint=>boundedMarketJson(endpoint,{maxBytes:ECONOMY_NEWS_MAX_BYTES,signal:controller.signal});
+    (remote?newestPublication([remote,url],async endpoint=>{
+      const value=await read(endpoint);
+      return validateEconomyNews(value).length?null:value;
+    },value=>value.checkedAt,{signal:controller.signal}).then(result=>{
+      if(!result)throw Error('Official releases publication unavailable');
+      return result.value;
+    }):read(url))
       .then(payload => {
         if (controller.signal.aborted) return;
         if (validateEconomyNews(payload).length) throw new Error('Invalid official releases feed');

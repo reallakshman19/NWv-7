@@ -1,3 +1,5 @@
+import {sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
+import {readPublishedSnapshot} from '../utils/publishedSnapshotFetch.js';
 /**
  * insightSnapshotFetcher.js
  *
@@ -50,13 +52,18 @@ const SNAPSHOT_URL = (() => {
  * @returns {Promise<object|null>}
  */
 export async function loadInsightSnapshot({ allowStale = false } = {}) {
+  const shared=sharedPublicationUrl('newsdata/insight_latest.json');
+  if(!shared)return loadInsightPublication(SNAPSHOT_URL,allowStale);
+  return (await newestPublication([shared,SNAPSHOT_URL],url=>loadInsightPublication(url,allowStale),value=>value.fetchedAt))?.value??null;
+}
+async function loadInsightPublication(url,allowStale){
   // Network deadlines permit existing fallback paths to proceed; no change
   // to editorial eligibility or ranking rules.
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);
   try {
-    const res = await fetch(SNAPSHOT_URL, { cache: 'no-cache',signal:controller.signal });
+    const res = await fetch(url, { cache: 'no-cache',signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer' });
     if (!res.ok) return null;
-    const snapshot = await res.json();
+    const snapshot = await readPublishedSnapshot(res,3_000_000);
     if (!isSupportedInsightSnapshotSchema(snapshot)) return null;
     if (!Array.isArray(snapshot?.stories)) return null;
     // Transport age is not editorial age. Reject malformed/future artifacts and

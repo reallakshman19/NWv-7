@@ -23,6 +23,7 @@ concurrency:
 
 jobs:
   certify:
+    if: github.event_name == 'pull_request' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -40,7 +41,11 @@ jobs:
   refresh:
     name: Publish qualified rolling Up Ahead snapshot
     needs: certify
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() && (needs.certify.result == 'success' ||
+        (needs.certify.result == 'skipped' && contains(fromJSON('["schedule","workflow_dispatch","workflow_run"]'), github.event_name))) &&
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      vars.DATA_ACQUISITION_MODE != 'consumer'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -62,6 +67,9 @@ jobs:
       - name: Reject stale, empty, expired or failed acquisition output
         run: python scripts/validate_upahead_prefetch_output.py --require-acquisition
       - name: Commit only qualified Up Ahead output
+        env:
+          DATA_PUBLISH_ATTEMPTS: ${{ vars.DATA_PUBLISH_ATTEMPTS }}
+          DATA_PUBLISH_RETRY_SECONDS: ${{ vars.DATA_PUBLISH_RETRY_SECONDS }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -69,8 +77,7 @@ jobs:
           git add -- public/data/up_ahead.json public/data/up_ahead_quality_report.json public/data/up_ahead_quality_summary.md public/data/up_ahead_source_health.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "data(upahead): refresh verified rolling snapshot [skip ci]"
-          # Fail on a concurrent main update; never overwrite unrelated changes.
-          git push origin HEAD:main
+          bash scripts/publish_data_commit.sh public/data/up_ahead.json public/data/up_ahead_quality_report.json public/data/up_ahead_quality_summary.md public/data/up_ahead_source_health.json
       - name: Preserve acquisition and validation evidence
         if: always()
         uses: actions/upload-artifact@v4

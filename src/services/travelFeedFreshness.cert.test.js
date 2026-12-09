@@ -159,7 +159,7 @@ describe('Travel Local news freshness, retention and source custody', () => {
     expect(workflow).toContain("cron: '13 */3 * * *'");
     expect(workflow).toContain('validate_travel_local_news.mjs');
     expect(workflow).toContain('TRAVEL_LOCATION_KEY');
-    expect(workflow).toContain('git push origin HEAD:main');
+    expect(workflow).toContain('bash scripts/publish_data_commit.sh');
     expect(collector).toContain('hasCityEvidence');
     expect(collector).toContain('isFreshTravelStory');
     expect(collector).toContain('parseTravelRssItems');

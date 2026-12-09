@@ -55,3 +55,6 @@ test('Pages data verification detects old receipts and stale content individuall
  await assert.rejects(verifyDataOnce(base, input, async url =>
    url.pathname.endsWith('/breaking_latest.json') ? new Response('old') : live(url)), /breaking_latest.json/);
 });
+
+// Keep configuration fingerprint tests on the existing Pages test path.
+import './test_pages_release_inputs.mjs';

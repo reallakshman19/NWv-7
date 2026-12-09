@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "lookbackRuns": 30,
+  "failureCooldownMinutes": 30,
+  "clockSkewMinutes": 5,
+  "producers": [
+    {
+      "workflow": "breaking_refresh.yml",
+      "intervalMinutes": 15,
+      "staleMinutes": 30,
+      "snapshots": [
+        [
+          "public/newsdata/breaking_latest.json",
+          "fetchedAt"
+        ]
+      ]
+    },
+    {
+      "workflow": "civic_refresh.yml",
+      "intervalMinutes": 30,
+      "staleMinutes": 60,
+      "snapshots": [
+        [
+          "public/data/civic/manifest.json",
+          "fetchedAt"
+        ],
+        [
+          "public/data/civic/muscat.json",
+          "fetchedAt"
+        ],
+        [
+          "public/data/civic/chennai.json",
+          "fetchedAt"
+        ]
+      ]
+    },
+    {
+      "workflow": "weather_refresh.yml",
+      "intervalMinutes": 120,
+      "staleMinutes": 180,
+      "snapshots": [
+        [
+          "public/data/weather_snapshot.json",
+          "fetchedAt"
+        ]
+      ]
+    },
+    {
+      "workflow": "insight_refresh.yml",
+      "intervalMinutes": 180,
+      "staleMinutes": 240,
+      "snapshots": [
+        [
+          "public/newsdata/insight_latest.json",
+          "fetchedAt"
+        ]
+      ]
+    },
+    {
+      "workflow": "buzz_rolling_retention.yml",
+      "intervalMinutes": 180,
+      "staleMinutes": 240,
+      "snapshots": [
+        [
+          "public/newsdata/buzz_retention_report.json",
+          "generatedAt"
+        ]
+      ]
+    },
+    {
+      "workflow": "upahead_refresh.yml",
+      "intervalMinutes": 180,
+      "staleMinutes": 240,
+      "snapshots": [
+        [
+          "public/data/up_ahead.json",
+          "fetchedAt"
+        ]
+      ]
+    },
+    {
+      "workflow": "retail_offers_refresh.yml",
+      "intervalMinutes": 360,
+      "staleMinutes": 420,
+      "snapshots": [
+        [
+          "public/data/retail_offers.json",
+          "fetchedAt"
+        ]
+      ]
+    },
+    {
+      "workflow": "market_economy_news.yml",
+      "intervalMinutes": 360,
+      "staleMinutes": 420,
+      "snapshots": [
+        [
+          "public/data/market_economy_news.json",
+          "checkedAt"
+        ]
+      ]
+    },
+    {
+      "workflow": "travel-local-news.yml",
+      "intervalMinutes": 180,
+      "staleMinutes": 240,
+      "snapshots": [
+        [
+          "public/data/travel-local-chennai.json",
+          "generatedAt"
+        ],
+        [
+          "public/data/travel-local-colombo.json",
+          "generatedAt"
+        ],
+        [
+          "public/data/travel-local-muscat.json",
+          "generatedAt"
+        ],
+        [
+          "public/data/travel-local-trichy.json",
+          "generatedAt"
+        ]
+      ]
+    },
+    {
+      "workflow": "sections_snapshot_recovery.yml",
+      "intervalMinutes": 180,
+      "staleMinutes": 240,
+      "snapshots": [
+        [
+          "public/newsdata/sections_latest.json",
+          "fetchedAt"
+        ]
+      ]
+    },
+    {
+      "workflow": "daily_brief.yml",
+      "intervalMinutes": 360,
+      "staleMinutes": 420,
+      "snapshots": [
+        [
+          "public/data/epaper_data.json",
+          "lastUpdated"
+        ]
+      ]
+    },
+    {
+      "workflow": "sections_cloudflare_mirror.yml",
+      "intervalMinutes": 180,
+      "staleMinutes": 240,
+      "snapshots": [
+        [
+          "public/newsdata/sections_cloudflare_manifest.json",
+          "mirroredAt"
+        ]
+      ],
+      "optional": "mirror"
+    }
+  ]
+}

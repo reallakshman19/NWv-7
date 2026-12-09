@@ -1,3 +1,5 @@
+import {sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
+import {readPublishedSnapshot} from '../utils/publishedSnapshotFetch.js';
 /**
  * breakingSnapshotFetcher.js — browser ingestion of the workflow-computed
  * breaking-news mini-snapshot (public/newsdata/breaking_latest.json).
@@ -122,6 +124,17 @@ async function fetchBreakingSnapshot({ force = false } = {}) {
   }
 
   lastReadFailure = null;
+  const shared=sharedPublicationUrl(BREAKING_SNAPSHOT_PATH);
+  if(shared){
+    const result=await newestPublication([shared,getSnapshotUrl()],async url=>{
+      const response=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
+      const value=await readPublishedSnapshot(response);
+      return isSupportedBreakingSnapshot(value)?value:null;
+    },value=>value.fetchedAt);
+    if(!result||memorySnapshot?.snapshot?.fetchedAt>result.at){lastReadFailure='transport';return null;}
+    memorySnapshot={loadedAt:Date.now(),snapshot:result.value};
+    return result.value;
+  }
   let response;
   const backoffs = [1000, 2000];
   for (let attempt = 0; attempt < backoffs.length + 1; attempt += 1) {

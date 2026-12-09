@@ -20,6 +20,7 @@ import TravelLocationSettingsPanel from '../components/settings/TravelLocationSe
 import { useSettingsPreferenceViewModel } from '../viewModels/useSettingsPreferenceViewModel';
 import KeywordLibrary from '../components/settings/KeywordLibrary.jsx';
 import SettingsBackupPanel from '../components/settings/SettingsBackupPanel.jsx';
+import SharedPublicationPanel from '../components/settings/SharedPublicationPanel.jsx';
 import './SettingsPage.css';
 
 function MainRankingContent({ children }) {
@@ -569,6 +570,9 @@ function SettingsPage() {
                                 <input type="range" min="5" max="20" step="1" value={settings.buzzRankingWeights?.trending?.threshold || 10} onChange={(e) => updateNested('buzzRankingWeights.trending.threshold', parseFloat(e.target.value))} style={{ width: '100%' }} />
                             </SettingItem>
                         </SettingCard>
+
+                        <SectionTitle icon="↔" title="Shared data publication" />
+                        <SettingCard><SharedPublicationPanel /></SettingCard>
 
                         <SectionTitle icon="🔄" title="Settings backup" />
                         <SettingCard>

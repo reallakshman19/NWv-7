@@ -14,6 +14,9 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      actions: write
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,6 +25,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Reconcile missed dataset acquisitions (advisory)
+        if: vars.DATA_ACQUISITION_MODE != 'consumer'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MIRROR_ENABLED: ${{ vars.SECTIONS_MIRROR_URL != '' }}
+        run: node scripts/dataset_recovery.mjs --apply
       - name: Test producer history functions
         run: node --test scripts/observability_producer_history.test.mjs
       - name: Open separate data-only branch

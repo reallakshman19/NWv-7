@@ -1,3 +1,4 @@
+import {SHARED_PUBLICATION_PATHS} from '../src/utils/sharedPublication.js';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -5,11 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 const HASH = /^[0-9a-f]{64}$/;
 export const RECEIPT = 'pages-data-receipt.json';
-export const SNAPSHOTS = [
-  'newsdata/sections_latest.json', 'newsdata/breaking_latest.json',
-  'newsdata/insight_latest.json', 'newsdata/buzz_retained_latest.json',
-  'data/weather_snapshot.json',
-];
+export const SNAPSHOTS = SHARED_PUBLICATION_PATHS;
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const validHash = value => typeof value === 'string' && HASH.test(value);
 const request = () => ({ cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000) });
@@ -82,7 +79,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
       catch (error) { failure = error; if (attempt < 5) await new Promise(resolve => setTimeout(resolve, 5000)); }
     }
     if (failure) throw failure;
-    console.log('Live Pages Sections, Breaking, Insight, Buzz and weather match the release receipt.');
+    console.log('All 15 public snapshot files match the live Pages release receipt.');
   } else {
     throw new Error('Expected needs, write, or verify');
   }

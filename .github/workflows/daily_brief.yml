@@ -28,6 +28,7 @@ concurrency:
 
 jobs:
   certify:
+    if: github.event_name == 'pull_request' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -47,7 +48,11 @@ jobs:
         run: python scripts/daily_brief.py --probe-source DAILY_THANTHI
   refresh:
     needs: certify
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() && (needs.certify.result == 'success' ||
+        (needs.certify.result == 'skipped' && contains(fromJSON('["schedule","workflow_dispatch","workflow_run"]'), github.event_name))) &&
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      vars.DATA_ACQUISITION_MODE != 'consumer'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -64,6 +69,9 @@ jobs:
       - name: Publish only source-dated publisher headlines
         run: python scripts/daily_brief.py
       - name: Commit current publication
+        env:
+          DATA_PUBLISH_ATTEMPTS: ${{ vars.DATA_PUBLISH_ATTEMPTS }}
+          DATA_PUBLISH_RETRY_SECONDS: ${{ vars.DATA_PUBLISH_RETRY_SECONDS }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -71,7 +79,7 @@ jobs:
           git add -- public/data/epaper_data.json
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "data(newspaper): refresh current publisher headlines [skip ci]"
-          git push origin HEAD:main
+          bash scripts/publish_data_commit.sh public/data/epaper_data.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

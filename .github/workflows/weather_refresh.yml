@@ -44,7 +44,7 @@ jobs:
         run: python scripts/weather_snapshot_worker.py
 
   refresh:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DATA_ACQUISITION_MODE != 'consumer'
     permissions:
       contents: write
     runs-on: ubuntu-24.04
@@ -83,6 +83,9 @@ jobs:
           print('PASS: four complete, source-dated weather fallback cities')
           PY
       - name: Commit only validated snapshot
+        env:
+          DATA_PUBLISH_ATTEMPTS: ${{ vars.DATA_PUBLISH_ATTEMPTS }}
+          DATA_PUBLISH_RETRY_SECONDS: ${{ vars.DATA_PUBLISH_RETRY_SECONDS }}
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
@@ -92,5 +95,4 @@ jobs:
             echo 'No changes'; exit 0
           fi
           git commit -m 'data(weather): verified Open-Meteo snapshot'
-          git pull --rebase origin main
-          git push origin HEAD:main
+          bash scripts/publish_data_commit.sh public/data/weather_snapshot.json

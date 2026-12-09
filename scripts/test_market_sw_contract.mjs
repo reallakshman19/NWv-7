@@ -10,6 +10,7 @@ function workerFixture() {
     URL, Promise, Response,
     self: {
       location: {origin:'https://nwv.example'},
+      registration: {scope:'https://nwv.example/'},
       addEventListener(type, callback) {handlers.set(type,callback);},
     },
     caches: {
@@ -77,8 +78,9 @@ test('cross-origin market provider requests never pass through the shell cache',
 });
 
 
-test('free/open-only cache namespace invalidates older cache families',()=>{
+test('scope-specific cache namespace invalidates only older caches for that application',()=>{
   const source=fs.readFileSync('public/sw.js','utf8');
-  assert.match(source,/news-weather-app-v4-free-open-market/);
+  assert.match(source,/news-weather-app-scope-/);
+  assert.match(source,/encodeURIComponent\(SCOPE_PATH\)/);
   assert.match(source,/cacheName\.startsWith\(CACHE_PREFIX\) && cacheName !== CACHE_NAME/);
 });

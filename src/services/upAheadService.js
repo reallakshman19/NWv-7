@@ -1,3 +1,4 @@
+import {sharedPublicationUrl} from '../utils/sharedPublication.js';
 import { publicationUrls } from '../utils/publicationUrls.js';
 import { DEFAULT_SETTINGS } from '../utils/storage.js';
 import plannerStorage from '../utils/plannerStorage.js';
@@ -656,6 +657,7 @@ function getUpAheadSnapshotUrls() {
 export async function fetchStaticUpAheadData(upAheadSettings = {}) {
   let snapshot = null;
   const failures = [];
+  const shared=sharedPublicationUrl('data/up_ahead.json');
   for (const url of getUpAheadSnapshotUrls()) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 6000);
@@ -668,8 +670,9 @@ export async function fetchStaticUpAheadData(upAheadSettings = {}) {
         throw new Error('Unsupported Up Ahead snapshot');
       }
       const candidate = { ...parsed, sourceMode: parsed.sourceMode || 'snapshot', snapshotUrl: url };
+      if(shared&&(!upAheadTimeMs(candidate.fetchedAt)||upAheadTimeMs(candidate.fetchedAt)>Date.now()+300000||!sanitizeUpAheadData(candidate)))continue;
       if (!snapshot || upAheadTimeMs(candidate.fetchedAt) > upAheadTimeMs(snapshot.fetchedAt)) snapshot = candidate;
-      if (isUpAheadDataFresh(candidate) && sanitizeUpAheadData(candidate)) break;
+      if (!shared && isUpAheadDataFresh(candidate) && sanitizeUpAheadData(candidate)) break;
     } catch (error) {
       failures.push(error?.message || String(error));
     } finally {

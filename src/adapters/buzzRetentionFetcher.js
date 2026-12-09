@@ -1,3 +1,4 @@
+import {sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
 // Buzz-only supplemental retention source. Never becomes Sections authority or
 // a source of fresh Top Stories. The signed-off GitHub RSS snapshot remains separate.
 const H = 60 * 60 * 1000;
@@ -131,6 +132,11 @@ let sharedBuzzRetention = null;
 export function loadBuzzRetainedSnapshot(options) {
   if (options !== undefined) return readBuzzRetainedSnapshot(options);
   if (sharedBuzzRetention) return sharedBuzzRetention;
-  sharedBuzzRetention = readBuzzRetainedSnapshot().finally(() => { sharedBuzzRetention = null; });
+  const remote=sharedPublicationUrl('newsdata/buzz_retained_latest.json');
+  const read=remote?newestPublication([remote,buzzRetentionUrl()],async url=>{
+    const value=await readBuzzRetainedSnapshot({url});
+    return value.ok?value:null;
+  },value=>value.generatedAt).then(result=>result?.value??{ok:false,failed:true,reason:'buzz_retention_unavailable',sections:{},items:[]}):readBuzzRetainedSnapshot();
+  sharedBuzzRetention = read.finally(() => { sharedBuzzRetention = null; });
   return sharedBuzzRetention;
 }

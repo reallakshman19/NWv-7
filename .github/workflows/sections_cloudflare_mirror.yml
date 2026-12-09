@@ -22,6 +22,7 @@ concurrency:
 
 jobs:
   certify:
+    if: github.event_name == 'pull_request' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
     name: Fail-closed mirror contract tests
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -37,7 +38,11 @@ jobs:
 
   mirror:
     name: Record independently verified Cloudflare preview
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.SECTIONS_MIRROR_URL != ''
+    if: >-
+      !cancelled() && (needs.certify.result == 'success' ||
+        (needs.certify.result == 'skipped' && contains(fromJSON('["schedule","workflow_dispatch","workflow_run"]'), github.event_name))) &&
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.SECTIONS_MIRROR_URL != '' &&
+      vars.DATA_ACQUISITION_MODE != 'consumer'
     needs: certify
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -57,6 +62,9 @@ jobs:
           SECTIONS_MIRROR_URL: ${{ vars.SECTIONS_MIRROR_URL }}
         run: python scripts/mirror_cloudflare_sections.py
       - name: Commit only the paired immutable-evidence mirror files
+        env:
+          DATA_PUBLISH_ATTEMPTS: ${{ vars.DATA_PUBLISH_ATTEMPTS }}
+          DATA_PUBLISH_RETRY_SECONDS: ${{ vars.DATA_PUBLISH_RETRY_SECONDS }}
         run: |
           set -euo pipefail
           test -s public/newsdata/sections_cloudflare_latest.json
@@ -69,8 +77,7 @@ jobs:
             exit 0
           fi
           git commit -m "data(sections): mirror verified Cloudflare shadow preview [skip ci]"
-          # Never force-push or auto-publish Pages. Concurrent main change fails closed.
-          git push origin HEAD:main
+          bash scripts/publish_data_commit.sh public/newsdata/sections_cloudflare_latest.json public/newsdata/sections_cloudflare_manifest.json
       - name: Preserve mirror validation evidence
         if: always()
         uses: actions/upload-artifact@v4

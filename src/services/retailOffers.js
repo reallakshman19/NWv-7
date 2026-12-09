@@ -1,3 +1,4 @@
+import {sharedPublicationUrl} from '../utils/sharedPublication.js';
 import { beginOperation, recordObservation } from '../data/diagnosticsStore.js';
 import { setScopeLabel } from '../data/observability/scopeLabels.js';
 import { retailEvidence } from '../data/observability/retailEvidence.js';
@@ -63,7 +64,8 @@ export async function loadRetailOffers({force=false}={}){
     const finish=beginOperation({moduleId:'offers',operation:'snapshot-delivery',stage:'acquisition'});
     try{
       const urls=publicationUrls('data/retail_offers.json');
-      let lastError;
+      let lastError,selected=null,selectedUrl=null;
+      const shared=sharedPublicationUrl('data/retail_offers.json');
       for(const url of urls){
       try{
       const response=await fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(12000)});
@@ -72,15 +74,18 @@ export async function loadRetailOffers({force=false}={}){
       const text=await response.text();if(text.length>500000)throw Error('Retailer update is too large');
       const snapshot=validateRetailSnapshot(JSON.parse(text));
       if(cached&&snapshot.fetchedAt<cached.fetchedAt)throw Error('An older retailer update was received');
+      if(!selected||snapshot.fetchedAt>selected.fetchedAt){selected=snapshot;selectedUrl=url;}
+      if(!shared)break;
+      }catch(error){lastError=error;}
+      }
+      if(!selected)throw lastError || Error('Retailer update is unavailable');
+      const snapshot=selected;
       memory=snapshot;lastRequestAt=Date.now();
       try{localStorage.setItem(CACHE_KEY,JSON.stringify(snapshot));}catch{/* prices remain usable without storage */}
       // Observe actual validated delivery once at the coalesced loader owner.
-      finish({outcome:'success',usable:true,coverage:'full',delivery:'primary',metrics:{outputCount:snapshot.items.length+snapshot.flyers.length}});
+      finish({outcome:'success',usable:true,coverage:'full',delivery:shared&&selectedUrl!==shared?'fallback':'primary',metrics:{outputCount:snapshot.items.length+snapshot.flyers.length}});
       try{for(const source of policy.sources)for(const channel of source.channels)setScopeLabel('offers',source.id+':'+channel,source.name+' · '+channel);const evidence=retailEvidence(snapshot,policy);for(const row of [...evidence.channels,evidence.aggregate])recordObservation({...row,traceId:finish.traceId,runId:finish.runId,parentSpanId:finish.spanId});}catch{/* advisory */}
       return{snapshot,error:null,fromCache:false};
-      }catch(error){lastError=error;}
-      }
-      throw lastError || Error('Retailer update is unavailable');
     }catch(error){
       let snapshot=null;try{if(cached)snapshot=validateRetailSnapshot(cached);}catch{/* no usable last good update */}
       const retained=(snapshot?.items.length||0)+(snapshot?.flyers.length||0);

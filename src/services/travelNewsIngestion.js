@@ -1,3 +1,4 @@
+import {sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
 import {
   getTravelLocationProfile,
   isTravelLocationProfile,
@@ -140,10 +141,10 @@ export async function fetchTravelNewsPayload({ basePath = './data', profile, sig
   ];
 
   let staleOrWrongPayload = false;
-  for (const path of onlyCurrentPath ? paths.slice(0,1) : paths) {
+  const read=async path=>{
     try {
-      const response = await fetch(path, { cache: 'no-store', signal });
-      if (!response.ok) continue;
+      const response = await fetch(path, { cache: 'no-store', signal:signal?AbortSignal.any([signal,AbortSignal.timeout(10000)]):AbortSignal.timeout(10000),credentials:'omit',referrerPolicy:'no-referrer' });
+      if (!response.ok) return null;
 
       const payload = await response.json();
       if (payload?.locationKey !== resolvedProfile.key ||
@@ -155,7 +156,7 @@ export async function fetchTravelNewsPayload({ basePath = './data', profile, sig
           !Array.isArray(payload?.stories) || payload?.storyCount !== payload.stories.length ||
           !isFreshTravelPayload(payload)) {
         staleOrWrongPayload = true;
-        continue;
+        return null;
       }
       const normalized = normalizeTravelNewsPayload(payload, resolvedProfile);
       return {
@@ -166,7 +167,16 @@ export async function fetchTravelNewsPayload({ basePath = './data', profile, sig
     } catch (error) {
       if (signal?.aborted) throw error;
       // The next documented location-specific path may still be available.
+      return null;
     }
+  };
+  const remote=sharedPublicationUrl('data/travel-local-'+resolvedProfile.key+'.json');
+  if(remote){
+    const selected=await newestPublication([remote,paths[0]],read,value=>value.generatedAt,{signal});
+    if(selected)return selected.value;
+  }
+  for(const path of remote?(onlyCurrentPath?[]:paths.slice(1)):(onlyCurrentPath?paths.slice(0,1):paths)){
+    const value=await read(path);if(value)return value;
   }
 
   return normalizeTravelNewsPayload({
