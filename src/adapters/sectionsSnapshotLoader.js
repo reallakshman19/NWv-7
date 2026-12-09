@@ -22,6 +22,9 @@ const GITHUB_PAGES_HEDGE_MS = 1250;
 export const SECTION_SNAPSHOT_RETRY_BACKOFF_MS = Object.freeze([250, 500]);
 
 let memorySnapshot = null;
+// Transport failure invalidates the fetch cache, not the last accepted producer
+// revision. Source selection owns its independent revision history.
+const acceptedBySource = new Map();
 let activeSnapshotLoad = null;
 let activeSnapshotSource = null;
 let cacheGeneration = 0;
@@ -166,13 +169,10 @@ async function requestGithubSnapshot(budgetMs, token, onCandidate) {
     try{
       const result=await newestPublication([raw,pages],read,value=>value.fetchedAt,{
         onCandidate: candidate=>{
-          if(Number(memorySnapshot?.snapshot?.fetchedAt||0)>candidate.at)return;
           onCandidate?.({...candidate.value,publicationRoute:candidate.url===raw?'shared':'bundled'});
         },
       });
       if(!result)throw Error('Shared and local Sections publications unavailable');
-      if(memorySnapshot?.snapshot?.fetchedAt>result.at&&classifySectionsSnapshotAuthority(memorySnapshot.snapshot).valid)
-        return {...memorySnapshot.snapshot,publicationRoute:'retained'};
       return {...result.value,publicationRoute:result.url===raw?'shared':'bundled'};
     }finally{controller.abort();}
   }
@@ -239,13 +239,19 @@ function completeSnapshotLoad(shared, snapshot, generation, requestedSource) {
   // A superseded load may resolve, but must never overwrite authority status.
   if (generation === cacheGeneration && activeSnapshotLoad === shared) {
     const now = Date.now();
+    const accepted = acceptedBySource.get(requestedSource);
+    const older = accepted && Number(accepted.snapshot.fetchedAt)>Number(snapshot.fetchedAt) && classifySectionsSnapshotAuthority(accepted.snapshot,now).valid;
+    if(older){
+      // A successful HTTP read of older bytes is not a fresh publication.
+      snapshot={...accepted.snapshot,publicationRoute:'retained',runtimeDataSource:{...accepted.snapshot.runtimeDataSource,fallbackReason:'older_publication_ignored'}};
+    }else acceptedBySource.set(requestedSource,{snapshot,acceptedAt:now});
     memorySnapshot = { loadedAt: now, requestedSource, snapshot };
     rememberSectionPublication(snapshot);
     publishSectionsDataSourceStatus({
       ...snapshot.runtimeDataSource,
       failed: false,
-      successfulAt: now,
-      lastSuccessfulAt: now,
+      successfulAt: older ? accepted.acceptedAt : now,
+      lastSuccessfulAt: older ? accepted.acceptedAt : now,
       lastSuccessfulEffective: snapshot.runtimeDataSource?.effective || null,
     });
     activeSnapshotLoad = null;
@@ -287,7 +293,7 @@ function startSnapshotLoad(budgetMs, requestedSource, hard) {
     // Cold Home lanes subscribe to this existing reading-only publication
     // store; a healthy response can render before a slow peer settles.
     // Superseded requests cannot mutate the visible reading revision.
-    if(generation===cacheGeneration&&activeSnapshotLoad===shared)rememberSectionPublication(snapshot);
+    if(generation===cacheGeneration&&activeSnapshotLoad===shared&&Number(snapshot.fetchedAt)>=Number(acceptedBySource.get(requestedSource)?.snapshot?.fetchedAt||0))rememberSectionPublication(snapshot);
   }).then(
     snapshot => completeSnapshotLoad(shared, snapshot, generation, requestedSource),
     error => failSnapshotLoad(shared, error, generation),
@@ -338,6 +344,7 @@ export function loadSectionsSnapshot({
 
 export function clearSectionsSnapshotLoadCache() {
   cacheGeneration += 1;
+  acceptedBySource.clear();
   memorySnapshot = null;
   activeSnapshotLoad = null;
   activeSnapshotSource = null;
