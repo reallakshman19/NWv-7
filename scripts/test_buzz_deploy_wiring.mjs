@@ -34,7 +34,10 @@ test('reviewed main releases can bootstrap the first qualified rolling JSON', ()
 
 test('qualified Buzz publication triggers Netlify deployment from main', () => {
   assert.equal(hasQualifiedBuzzDeployTrigger(deployment), true);
-  assert.match(publisher, /if: github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/);
+  const job = publisher.split('\n  publish:\n')[1];
+  assert.match(job, /if: >-[\s\S]+!cancelled\(\)[\s\S]+needs\.certify\.result == 'success'/);
+  assert.match(job, /needs\.certify\.result == 'skipped' && contains\(fromJSON/);
+  assert.match(job, /github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main'/);
   assert.match(publisher,
     /git add -- public\/newsdata\/buzz_retained_latest\.json public\/newsdata\/buzz_retention_report\.json/);
   assert.match(adapter, /newsdata\/buzz_retained_latest\.json/);
