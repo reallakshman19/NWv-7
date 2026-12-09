@@ -201,7 +201,14 @@ html[data-layout-mode='desktop'] .main-content--desktop[style] {
   display: flex;
   overflow-x: auto;
   overflow-y: hidden;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
+}
+
+.bottom-nav--mobile .bottom-nav__cycle,
+.bottom-nav--mobile .bottom-nav__entry {
+  flex: none;
+  display: flex;
 }
 
 .bottom-nav--mobile .bottom-nav__items::-webkit-scrollbar {

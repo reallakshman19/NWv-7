@@ -1,5 +1,6 @@
 import React from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useLoopingNavRail } from '../hooks/useLoopingNavRail.js';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useTopics } from '../context/TopicContext.jsx';
 
@@ -21,17 +22,44 @@ function BottomNav() {
   } = useMediaQuery();
 
   const location = useLocation();
+  const navigate = useNavigate();
   const followingUnread = useTopics()?.unreadCount || 0;
 
   // Critical fix:
   // layoutMode is the resolved truth. isWebView alone is not enough because
   // the user can force desktop mode while viewport detection still reports mobile.
   const isDesktopNav = isWebView || layoutMode === 'desktop';
+  const rail = useLoopingNavRail(!isDesktopNav);
 
   const cycleLayoutMode = () => {
     if (layoutOverride === 'desktop') setLayoutModeOverride('auto');
     else setLayoutModeOverride('desktop');
   };
+
+  const renderItems = (mirror = false) => ALL_NAV_ITEMS.map(item => {
+    const unread = item.path === '/following' ? followingUnread : 0;
+    const active = isActivePath(location.pathname, item.path);
+    const contents = <>
+      <span className="bottom-nav__icon" aria-hidden="true">
+        {item.icon}
+        {unread > 0 && <span className="bottom-nav__unread">{unread > 99 ? '99+' : unread}</span>}
+      </span>
+      <span className="bottom-nav__label">{item.label}</span>
+    </>;
+    // The side copies provide the visual seam and touch targets only.
+    // Keyboard and assistive technology use the single, real link sequence.
+    if (mirror) return (
+      <span key={item.path} className={'bottom-nav__item' + (active ? ' active' : '')}
+        data-nav-path={item.path} onClick={() => navigate(item.path)}>{contents}</span>
+    );
+    const link = (
+      <NavLink key={item.path} to={item.path} data-nav-path={item.path}
+        className={({ isActive: navActive }) => 'bottom-nav__item' + (navActive || active ? ' active' : '')}
+        title={item.label} aria-label={unread ? 'Following, ' + unread + ' unread' : item.label}
+        role={isDesktopNav ? 'listitem' : undefined}>{contents}</NavLink>
+    );
+    return isDesktopNav ? link : <div key={item.path} role="listitem" className="bottom-nav__entry">{link}</div>;
+  });
 
   return (
     <nav
@@ -49,28 +77,12 @@ function BottomNav() {
         </div>
       )}
 
-      <div className="bottom-nav__items" role="list">
-        {ALL_NAV_ITEMS.map((item) => {
-          const unread = item.path === '/following' ? followingUnread : 0;
-          return (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              className={({ isActive: navActive }) =>
-                `bottom-nav__item${(navActive || isActivePath(location.pathname, item.path)) ? ' active' : ''}`
-              }
-              title={item.label}
-              aria-label={unread ? `Following, ${unread} unread` : item.label}
-              role="listitem"
-            >
-              <span className="bottom-nav__icon" aria-hidden="true">
-                {item.icon}
-                {unread > 0 && <span className="bottom-nav__unread">{unread > 99 ? '99+' : unread}</span>}
-              </span>
-              <span className="bottom-nav__label">{item.label}</span>
-            </NavLink>
-          );
-        })}
+      <div className="bottom-nav__items" ref={rail} role={isDesktopNav ? 'list' : undefined}>
+        {isDesktopNav ? renderItems() : <>
+          <div className="bottom-nav__cycle" data-nav-copy="before" aria-hidden="true">{renderItems(true)}</div>
+          <div className="bottom-nav__cycle" data-nav-cycle="primary" role="list">{renderItems()}</div>
+          <div className="bottom-nav__cycle" data-nav-copy="after" aria-hidden="true">{renderItems(true)}</div>
+        </>}
       </div>
 
       <HealthControl />
