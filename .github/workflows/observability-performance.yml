@@ -30,6 +30,10 @@ on:
       - 'src/components/observability/HealthControl.jsx'
       - 'src/viewModels/useMainTabViewModel.js'
       - 'src/viewModels/useNewspaperPageViewModel.js'
+      - 'scripts/test_mobile_nav_loop_browser.mjs'
+      - 'src/components/BottomNav.jsx'
+      - 'src/hooks/useLoopingNavRail.js'
+      - 'src/styles/desktopRevamp.css'
 permissions:
   contents: read
 concurrency:
@@ -104,6 +108,12 @@ jobs:
         if: matrix.viewport == 1366 && matrix.repetition == 0
         working-directory: candidate
         run: node scripts/test_market_local_ownership_browser.mjs
+      - name: Mobile navigation loops with native swipes and keyboard
+        if: matrix.viewport == 390 && matrix.repetition == 0
+        working-directory: candidate
+        env:
+          NAV_LOOP_DIST: dist-obs-summary
+        run: node scripts/test_mobile_nav_loop_browser.mjs
       - name: All route rendering and diagnostic failure recovery
         if: matrix.viewport == 1366 && matrix.repetition == 0
         working-directory: candidate
