@@ -10,6 +10,8 @@ import {join,resolve,extname,sep} from 'node:path';
 import {once} from 'node:events';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
+import {canonicalNewsUrl} from '../src/services/newsStoryIdentity.js';
+import {sanitizeHtmlText} from '../src/utils/htmlText.js';
 
 const path='newsdata/sections_latest.json';
 const variant=process.env.ROI_VARIANT||'candidate';
@@ -17,7 +19,9 @@ const output=resolve('artifacts/sections-roi-browser',variant);
 const managed=process.env.ROI_MANAGED==='true';
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2','.ico':'image/x-icon'};
 const hash=b=>createHash('sha256').update(b).digest('hex');
-const canonical=x=>{try{const u=new URL(x);return u.origin+u.pathname.replace(/\/$/,'');}catch{return '';}};
+const canonical=canonicalNewsUrl;
+const headline=value=>sanitizeHtmlText(value).normalize('NFKC').replace(/\s+/g,' ').trim();
+const evidence=rows=>({urls:[...new Set(rows.map(r=>canonical(r.url||r.link||r.guid)).filter(Boolean))],titles:[...new Set(rows.map(r=>headline(r.title||r.headline)).filter(Boolean))]});
 const links=(p,lane)=>new Set((p.sections[lane]||[]).map(r=>canonical(r.url||r.link||r.guid)).filter(Boolean));
 const readGit=ref=>Buffer.from(execFileSync('git',['show',ref+':public/'+path],{maxBuffer:20e6}));
 function historicalPair(){
@@ -40,8 +44,15 @@ async function main(){
  try{pair=historicalPair();}catch(error){await writeFile(join(output,'results.json'),JSON.stringify({variant,managed,attempted:0,passed:0,error:String(error)},null,2));throw error;}
  const now=Number(pair.current.fetchedAt)+15*60000;
  const meta={managed,variant,buildRevision:process.env.ROI_BUILD_REVISION||execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),replayClock:new Date(now).toISOString(),newer:{sha256:hash(pair.latest),at:pair.current.fetchedAt},older:{sha256:hash(pair.older),at:pair.old.fetchedAt,revision:pair.revision}};
- const freshLinks=Object.fromEntries(['topStories','world'].map(l=>[l,[...links(pair.current,l)].filter(u=>!links(pair.old,l).has(u))]));
- const allOld=Object.fromEntries(['topStories','world'].map(l=>[l,[...links(pair.old,l)]]));
+ // Classic Top Stories is a ranker across all ten lanes, not a direct
+ // projection of the dedicated feed. Match real unique headlines or URLs
+ // from the full publication, rather than require its exact RSS order.
+ const rowsFor=(packet,lane)=>lane==='topStories'?Object.values(packet.sections).flat():packet.sections.world||[];
+ const allOld=Object.fromEntries(['topStories','world'].map(l=>[l,evidence(rowsFor(pair.old,l))]));
+ const freshLinks=Object.fromEntries(['topStories','world'].map(l=>{
+   const current=evidence(rowsFor(pair.current,l)),old=allOld[l];
+   return [l,{urls:current.urls.filter(u=>!old.urls.includes(u)),titles:current.titles.filter(t=>!old.titles.includes(t))}];
+ }));
  const dist=resolve(process.env.ROI_DIST_DIR||'dist'),log=[],results=[];
  let phase={primary:'new',alternate:'off',bundle:'off'}, serial=0;
  const relay=managed?await import(pathToFileURL(resolve(process.env.ROI_RELAY_MODULE||'netlify/functions/publication.mjs')).href):null;
@@ -87,14 +98,23 @@ async function main(){
  origin=(managed?'https':'http')+'://127.0.0.1:'+app.address().port;remote='https://127.0.0.1:'+upstream.address().port;
  const browser=await chromium.launch({headless:true,...(process.env.NW_BROWSER?{executablePath:process.env.NW_BROWSER}:{})});
  const visible=async(page,mode,lane,expected)=>{
-   const scope=mode==='classic'?(lane==='topStories'?'#top-stories':'#world-news')+', [aria-label="'+(lane==='topStories'?'Top Stories':'World')+' reading fallback"]':'.home-'+mode;
-   await page.waitForFunction(({scope,expected})=>[...document.querySelectorAll(scope.split(',').map(x=>x.trim()+' a[href]').join(','))].some(a=>{
-     try{const u=new URL(a.href);const key=u.origin+u.pathname.replace(/\/$/,'');const rect=a.getBoundingClientRect();return expected.includes(key)&&!!a.textContent.trim()&&rect.width>0&&rect.height>0;}catch{return false;}
-   }),{scope,expected},{timeout:18000});
+   const scope=mode==='classic'?(lane==='topStories'?'#top-stories':'#world-news')+', [aria-label="'+(lane==='topStories'?'Top Stories':'World')+' reading fallback"]':'.home-'+mode+' .home-reading-primary';
+   const selectors=scope.split(',').flatMap(x=>[x.trim()+' a[href]',x.trim()+' article .mnc-headline']).join(',');
+   const until=Date.now()+18000;
+   let last=[];
+   do{
+     last=await page.locator(selectors).evaluateAll(nodes=>nodes.filter(n=>{const r=n.getBoundingClientRect();return r.width>0&&r.height>0;}).map(n=>({url:n.getAttribute('href'),title:n.textContent.trim()})));
+     const matches=last.filter(x=>expected.urls.includes(canonical(x.url))||expected.titles.includes(headline(x.title)));
+     if(matches.length)return {lane,matches:matches.length,visible: last.length,via:matches.some(x=>expected.urls.includes(canonical(x.url)))?'link':'headline'};
+     await wait(150);
+   }while(Date.now()<until);
+   throw Error('No expected publication article in '+mode+'/'+lane+'; visible '+last.length+'; titles '+JSON.stringify(last.slice(0,5).map(x=>x.title)));
  };
  const display=async(page,mode,expected)=>{
-   if(mode==='classic')await visible(page,mode,'topStories',expected.topStories);
-   await visible(page,mode,'world',expected.world);
+   const receipts=[];
+   if(mode==='classic')receipts.push(await visible(page,mode,'topStories',expected.topStories));
+   receipts.push(await visible(page,mode,'world',expected.world));
+   return receipts;
  };
  const refresh=async(page,mode)=>{
    if(mode!=='classic'){
@@ -135,22 +155,29 @@ async function main(){
          phase={primary:'new',alternate:'off',bundle:'off'};
          await refresh(page,mode);
        }
-       await display(page,mode,freshLinks);
+       const firstReceipt=await display(page,mode,freshLinks);
        const firstMs=stamp()-start;
+       let finalReceipt=firstReceipt;
        const readingFallback=await page.locator('.home-section-recovery').count()>0;
        if(scenario==='slow-peer'||scenario==='late-older'){
          assert.ok(!log.some(x=>x.caseId===id&&x.state==='slow-old'&&x.status===200),'Visible new links waited for slow peer');
        }
        if(scenario==='late-older'){
          await wait(5700);
-         await display(page,mode,freshLinks);
+         finalReceipt=await display(page,mode,freshLinks);
+         // A later explicit refresh can also return only an older revision.
+         // Verify the accepted newer publication survives this second request.
+         phase={primary:'old',alternate:'old',bundle:'old'};
+         await refresh(page,mode);
+         await wait(8000);
+         finalReceipt=await display(page,mode,freshLinks);
        }
        assert.equal(await page.evaluate(()=>performance.timeOrigin),doc,'Unexpected document reload');
        assert.deepEqual(errors,[]);
        const traffic=log.filter(x=>x.caseId===id);
        const expectedRoute=scenario==='alternate-only'?(managed?'alternate':'bundle'):scenario==='late-older'?(managed?'alternate':'bundle'):'primary';
        assert.ok(traffic.some(x=>x.route===expectedRoute&&x.status===200),'Expected healthy transport not observed');
-       results.push({id,mode,width,scenario,pass:true,firstMs:Math.round(firstMs),readingFallback,traffic});
+       results.push({id,mode,width,scenario,pass:true,firstMs:Math.round(firstMs),readingFallback,firstReceipt,finalReceipt,traffic});
      }catch(error){
        results.push({id,mode,width,scenario,pass:false,error:String(error),traffic:log.filter(x=>x.caseId===id),errors});
        await page.screenshot({path:join(output,'failure-'+id+'.png')}).catch(()=>{});
