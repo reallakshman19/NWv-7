@@ -68,7 +68,7 @@ async function main(){
    catch{return send(res,404,'Not found','text/plain');}
  }
  let origin,remote;
- const app=httpServer(async(req,res)=>{
+ const appHandler=async(req,res)=>{
    const u=new URL(req.url,origin);
    try{
      if(managed&&u.pathname.startsWith('/api/public/publication/')){
@@ -80,10 +80,11 @@ async function main(){
      if(u.pathname==='/'+path)return publication('bundle',res);
      return asset(u.pathname.slice(1),res);
    }catch(error){return send(res,500,String(error),'text/plain');}
- });
+ };
+ const app=managed?httpsServer({key:await readFile(join(process.env.ROI_CERT_DIR,'key.pem')),cert:await readFile(join(process.env.ROI_CERT_DIR,'cert.pem'))},appHandler):httpServer(appHandler);
  upstream.listen(0,'127.0.0.1');app.listen(0,'127.0.0.1');
  await Promise.all([once(upstream,'listening'),once(app,'listening')]);
- origin='http://127.0.0.1:'+app.address().port;remote='https://127.0.0.1:'+upstream.address().port;
+ origin=(managed?'https':'http')+'://127.0.0.1:'+app.address().port;remote='https://127.0.0.1:'+upstream.address().port;
  const browser=await chromium.launch({headless:true,...(process.env.NW_BROWSER?{executablePath:process.env.NW_BROWSER}:{})});
  const visible=async(page,mode,lane,expected)=>{
    const scope=mode==='classic'?(lane==='topStories'?'#top-stories':'#world-news')+', [aria-label="'+(lane==='topStories'?'Top Stories':'World')+' reading fallback"]':'.home-'+mode;
@@ -126,7 +127,7 @@ async function main(){
        if(scenario==='alternate-only')phase={primary:'off',alternate:'new',bundle:managed?'off':'new'};
        if(scenario==='slow-peer')phase={primary:'new',alternate:'slow-old',bundle:'slow-old'};
        if(oldStart)phase={primary:'off',alternate:'old',bundle:'old'};
-       if(scenario==='late-older')phase={primary:'slow-old',alternate:'new',bundle:'new'};
+       if(scenario==='late-older')phase={primary:'slow-old',alternate:'new',bundle:managed?'off':'new'};
        await page.goto(origin+'/#/',{waitUntil:'domcontentloaded'});
        const doc=await page.evaluate(()=>performance.timeOrigin);
        if(oldStart){
@@ -137,7 +138,7 @@ async function main(){
        await display(page,mode,freshLinks);
        const firstMs=stamp()-start;
        const readingFallback=await page.locator('.home-section-recovery').count()>0;
-       if(scenario==='slow-peer'){
+       if(scenario==='slow-peer'||scenario==='late-older'){
          assert.ok(!log.some(x=>x.caseId===id&&x.state==='slow-old'&&x.status===200),'Visible new links waited for slow peer');
        }
        if(scenario==='late-older'){
@@ -147,7 +148,7 @@ async function main(){
        assert.equal(await page.evaluate(()=>performance.timeOrigin),doc,'Unexpected document reload');
        assert.deepEqual(errors,[]);
        const traffic=log.filter(x=>x.caseId===id);
-       const expectedRoute=scenario==='alternate-only'?(managed?'alternate':'bundle'):scenario==='late-older'?'bundle':'primary';
+       const expectedRoute=scenario==='alternate-only'?(managed?'alternate':'bundle'):scenario==='late-older'?(managed?'alternate':'bundle'):'primary';
        assert.ok(traffic.some(x=>x.route===expectedRoute&&x.status===200),'Expected healthy transport not observed');
        results.push({id,mode,width,scenario,pass:true,firstMs:Math.round(firstMs),readingFallback,traffic});
      }catch(error){
