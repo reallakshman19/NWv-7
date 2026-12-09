@@ -33,7 +33,7 @@ try {
   });
   let missingModule = true;
   let failedRequests = 0;
-  await page.route('**/assets/HealthOverview-*.js', route => {
+  await page.route('**/assets/HealthInspector-*.js', route => {
     if (!missingModule) return route.fallback();
     failedRequests++;
     return route.fulfill({status:404,body:'Not found'});
@@ -47,10 +47,15 @@ try {
     const health = page.getByTestId('unified-health-control');
     await health.click();
     const panel = page.getByRole('dialog',{name:'Developer health'});
+    await panel.getByText('Active issues',{exact:true}).waitFor({timeout:10000});
+    assert.equal(failedRequests,0,'opening Quick Health does not fetch the advanced module');
+    await panel.getByRole('button',{name:'Operations console'}).click();
     await panel.getByRole('button',{name:'Reload app'}).waitFor({timeout:10000});
     assert.ok(failedRequests>0,'the production lazy module was actually requested and received 404');
     assert.equal(await panel.getByText('Affected dependencies',{exact:true}).count(),1);
     assert.ok(await panel.locator('dd').count()>=3,'the summary remains available');
+    await panel.getByRole('button',{name:'Quick view'}).click();
+    await panel.getByText('Active issues',{exact:true}).waitFor();
     await panel.getByRole('button',{name:'Close developer health'}).click();
     assert.ok(await top.isVisible(),'Health failure leaves the reading surface usable');
     releaseSnapshot();
@@ -60,14 +65,16 @@ try {
       return (ranked||retained)?.querySelector('a[href^="https://"]');
     },null,{timeout:25000});
     await health.click();
+    await panel.getByRole('button',{name:'Operations console'}).click();
     missingModule=false;
     await Promise.all([
       page.waitForEvent('framenavigated',{predicate:frame=>frame===page.mainFrame()}),
       panel.getByRole('button',{name:'Reload app'}).click()
     ]);
     await health.click();
-    await panel.getByText('Active issues',{exact:true}).waitFor({timeout:15000});
-    console.log('PASS: visible Top Stories while pending; published links without reload; useful Health summary on 404; full Health after reload');
+    await panel.getByRole('button',{name:'Operations console'}).click();
+    await panel.getByRole('navigation',{name:'Operations console'}).waitFor({timeout:15000});
+    console.log('PASS: published stories without reload; Quick Health stays available across advanced-module failure; console restores after reload');
   } finally {releaseSnapshot();}
 } finally {
   await browser?.close();

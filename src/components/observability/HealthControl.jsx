@@ -5,11 +5,13 @@ import {useLocation} from 'react-router-dom';
 import {captureMode,getHealthProjection,subscribeHealthProjection,getDispatchSnapshot,subscribeHealthStatus} from '../../data/observability/runtime.js';
 import {conditionLabel,healthSignature,routeHealthId} from '../../data/observability/healthView.js';
 import HealthGlyph from './HealthGlyph.jsx';
+import Overview from './HealthOverview.jsx';
 import {scopeRoster} from '../../data/observability/scopeRoster.js';
 import {scopeSelectionStore} from '../../data/observability/scopeSelection.js';
 import {isModuleLoadFailure} from '../../runtime/routeChunkRecovery.js';
 import './observability.css';
-const Overview=lazy(()=>import('./HealthOverview.jsx')),Inspector=lazy(()=>import('./HealthInspector.jsx'));
+// Quick Health is part of the app shell. Only the deeper console is on demand.
+const Inspector=lazy(()=>import('./HealthInspector.jsx'));
 function subscribeHealthIndicator(listener){const a=subscribeHealthProjection(listener),b=subscribeHealthStatus(listener),c=scopeSelectionStore.subscribe(listener),d=scopeRoster.subscribe(listener);return()=>{a();b();c();d();};}
 class InspectorBoundary extends React.Component{
  state={error:null};

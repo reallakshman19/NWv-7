@@ -28,6 +28,37 @@ it('does not request the bundled feed while preferred Cloudflare is pending or h
   expect(fetch).toHaveBeenCalledTimes(1);
  } finally {publishSectionsDataSourceStatus(null);vi.unstubAllGlobals();vi.unstubAllEnvs();}
 });
+it('shares a bundled flight across readers without letting navigation cancel delivery',async()=>{
+ vi.stubEnv('VITE_SECTIONS_AUTHORITY','github');
+ vi.stubEnv('VITE_SECTIONS_ALLOW_SOURCE_OVERRIDE','false');
+ let complete;
+ const fetch=vi.fn(()=>new Promise(resolve=>{complete=resolve;}));
+ vi.stubGlobal('fetch',fetch);
+ try {
+  const departing=new AbortController();
+  const first=readBundledHomePublication(departing.signal);
+  const second=readBundledHomePublication();
+  await Promise.resolve();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  departing.abort();
+  expect(await first).toBeNull();
+  expect(fetch.mock.calls[0][1].signal.aborted).toBe(false);
+  complete(new Response(JSON.stringify(snapshot)));
+  expect(await second).toEqual(snapshot);
+ } finally {vi.unstubAllGlobals();vi.unstubAllEnvs();}
+});
+
+it('does not join a first-load cache request when the reader explicitly refreshes',async()=>{
+ vi.stubEnv('VITE_SECTIONS_AUTHORITY','github');
+ vi.stubEnv('VITE_SECTIONS_ALLOW_SOURCE_OVERRIDE','false');
+ const fetch=vi.fn(async()=>new Response(JSON.stringify(snapshot)));
+ vi.stubGlobal('fetch',fetch);
+ try{
+  await Promise.all([readBundledHomePublication(),readBundledHomePublication(undefined,5000,{bypassCache:true})]);
+  expect(fetch.mock.calls.map(([,options])=>options.cache)).toEqual(['default','no-store']);
+ }finally{vi.unstubAllGlobals();vi.unstubAllEnvs();}
+});
+
 const now=Date.now();
 const row={title:'Actual report',url:'https://example.com/a',publishedAt:now-48*3600000};
 const snapshot={schemaVersion:2,fetchedAt:now-48*3600000,sections:{tn:[row],muscat:[{...row,url:'https://example.com/b'}],topStories:[{...row,url:'https://example.com/c'}]}};
