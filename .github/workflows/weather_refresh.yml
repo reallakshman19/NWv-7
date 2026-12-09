@@ -44,7 +44,7 @@ jobs:
         run: python scripts/weather_snapshot_worker.py
 
   refresh:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DATA_ACQUISITION_MODE != 'consumer'
     permissions:
       contents: write
     runs-on: ubuntu-24.04

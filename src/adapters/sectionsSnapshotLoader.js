@@ -1,3 +1,4 @@
+import {sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
 import { publicationUrls } from '../utils/publicationUrls.js';
 import {
   getCloudflareSectionsPreviewUrl,
@@ -161,6 +162,15 @@ async function requestGithubSnapshot(budgetMs, token) {
     return snapshot;
   };
   if (raw === pages) return read(raw);
+  if(sharedPublicationUrl(SECTION_SNAPSHOT_PATH)){
+    try{
+      const result=await newestPublication([raw,pages],read,value=>value.fetchedAt);
+      if(!result)throw Error('Shared and local Sections publications unavailable');
+      if(memorySnapshot?.snapshot?.fetchedAt>result.at&&classifySectionsSnapshotAuthority(memorySnapshot.snapshot).valid)
+        return {...memorySnapshot.snapshot,publicationRoute:'retained'};
+      return {...result.value,publicationRoute:result.url===raw?'shared':'bundled'};
+    }finally{controller.abort();}
+  }
   // The independently configured publication may be newer than the bundled copy. Give it a head start, but don't
   // make the browser wait another timeout to try its same-origin copy.
   let startPages;

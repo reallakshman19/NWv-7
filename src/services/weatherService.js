@@ -1,3 +1,4 @@
+import {sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
 /**
  * Multi-Model Weather Service
  * Static-host safe: prefer fresh complete cache, then live Open-Meteo for built-in cities,
@@ -110,8 +111,14 @@ function publicDataUrl(path) {
 }
 
 async function fetchWeatherSnapshot(locationKey, signal) {
+  const local=publicDataUrl('data/weather_snapshot.json');
+  const remote=sharedPublicationUrl('data/weather_snapshot.json');
+  if(!remote)return readWeatherPublication(local,locationKey,signal);
+  return (await newestPublication([remote,local],url=>readWeatherPublication(url,locationKey,signal),getWeatherPayloadTimestamp,{signal}))?.value??null;
+}
+async function readWeatherPublication(url,locationKey,signal){
   try {
-    const resp = await fetchWithTimeout(publicDataUrl('data/weather_snapshot.json'), { cache: 'no-cache', signal });
+    const resp = await fetchWithTimeout(url, { cache: 'no-cache', signal,credentials:'omit',referrerPolicy:'no-referrer' });
     if (!resp.ok) return null;
     const snapshot = await resp.json();
     const citySnapshot = snapshot?.[String(locationKey || '').toLowerCase()] || null;

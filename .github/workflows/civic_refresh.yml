@@ -81,7 +81,7 @@ jobs:
       - run: node scripts/civic/browser-smoke.mjs --compiled
       - run: node scripts/civic/browser-smoke.mjs --real-snapshots
   refresh:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DATA_ACQUISITION_MODE != 'consumer'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

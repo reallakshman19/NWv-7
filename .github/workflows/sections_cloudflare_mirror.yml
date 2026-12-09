@@ -41,7 +41,8 @@ jobs:
     if: >-
       !cancelled() && (needs.certify.result == 'success' ||
         (needs.certify.result == 'skipped' && contains(fromJSON('["schedule","workflow_dispatch","workflow_run"]'), github.event_name))) &&
-      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.SECTIONS_MIRROR_URL != ''
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.SECTIONS_MIRROR_URL != '' &&
+      vars.DATA_ACQUISITION_MODE != 'consumer'
     needs: certify
     runs-on: ubuntu-latest
     timeout-minutes: 8

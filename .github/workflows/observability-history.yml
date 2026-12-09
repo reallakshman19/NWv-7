@@ -26,6 +26,7 @@ jobs:
         with:
           node-version: '22'
       - name: Reconcile missed dataset acquisitions (advisory)
+        if: vars.DATA_ACQUISITION_MODE != 'consumer'
         continue-on-error: true
         timeout-minutes: 5
         env:

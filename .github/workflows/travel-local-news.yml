@@ -28,6 +28,7 @@ concurrency:
 
 jobs:
   collect:
+    if: github.ref == 'refs/heads/main' && (vars.DATA_ACQUISITION_MODE != 'consumer' || github.event_name == 'push')
     name: Refresh four city-specific RSS feeds
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -75,6 +76,7 @@ jobs:
           cp public/data/travel-local-*.json docs/data/
 
       - name: Publish current city snapshots to main
+        if: vars.DATA_ACQUISITION_MODE != 'consumer'
         shell: bash
         env:
           DATA_PUBLISH_ATTEMPTS: ${{ vars.DATA_PUBLISH_ATTEMPTS }}

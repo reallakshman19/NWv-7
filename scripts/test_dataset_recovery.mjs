@@ -67,3 +67,13 @@ test('R03: seven repeated software suites are code-change CI only, runtime check
  assert.match(refresh,/head_repository\.full_name == github\.repository/);
  assert.match(refresh,/check_sections_recovery_gate\.py/);
 });
+
+test('R04: all twelve producers and the recovery dispatcher respect explicit consumer-only mode',async()=>{
+ for(const p of policy.producers){
+   const yaml=await readFile(new URL('../.github/workflows/'+p.workflow,import.meta.url),'utf8');
+   assert.match(yaml,/vars\.DATA_ACQUISITION_MODE != 'consumer'/,p.workflow);
+   assert.match(yaml,/github\.ref == 'refs\/heads\/main'/,p.workflow);
+ }
+ const obs=await readFile(new URL('../.github/workflows/observability-history.yml',import.meta.url),'utf8');
+ assert.match(obs,/name: Reconcile missed dataset acquisitions \(advisory\)\s+if: vars\.DATA_ACQUISITION_MODE != 'consumer'/);
+});

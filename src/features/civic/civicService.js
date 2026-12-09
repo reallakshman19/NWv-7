@@ -1,3 +1,4 @@
+import {sharedPublicationUrl} from '../../utils/sharedPublication.js';
 import {publicationUrls} from '../../utils/publicationUrls.js';
 import {civicUpdateRecords} from './civicPlannerLinks.js';
 import {normalizeSourceStatus} from './civicFreshness.js';
@@ -60,7 +61,7 @@ export function createCivicLoader({fetcher=globalThis.fetch,storage=()=>globalTh
      if(!candidate||snap.fetchedAt>candidate.fetchedAt){candidate=snap;candidateIndex=index;}
      // An older successful response from the raw route is not authoritative
      // simply because it was first in the list; also try the published copy.
-     if(clock()-snap.fetchedAt<=90*60_000||index===endpoints.length-1)break;
+     if((!sharedPublicationUrl('data/civic/'+city.id+'.json')&&clock()-snap.fetchedAt<=90*60_000)||index===endpoints.length-1)break;
     }catch(e){finish(exceptionReceipt(e));error=String(e.message||e);}
    }
    if(candidate){

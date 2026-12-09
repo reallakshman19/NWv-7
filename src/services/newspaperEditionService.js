@@ -1,3 +1,4 @@
+import {sharedPublicationUrl} from '../utils/sharedPublication.js';
 import { publicationUrls } from '../utils/publicationUrls.js';
 import { loadSectionsSnapshot } from '../adapters/sectionsSnapshotFetcher.js';
 import { isLocalAppPreview, readPublishedSnapshot } from '../utils/publishedSnapshotFetch.js';
@@ -138,6 +139,8 @@ function fillMissingPublishers(primary, fallback, route) {
 
 export async function fetchCurrentNewspaperPublication({ fetchImpl = fetch, now = Date.now(), coverMissing = false, onPartial } = {}) {
   let lastError, accepted;
+  const shared=sharedPublicationUrl('data/epaper_data.json');
+  const candidates=[];
   for (const [index,url] of newspaperPublicationUrls().entries()) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
@@ -147,11 +150,17 @@ export async function fetchCurrentNewspaperPublication({ fetchImpl = fetch, now 
       if(!response.ok)finish(httpReceipt(response.status));
       const edition = { ...normalizeNewspaperEdition(await readPublishedSnapshot(response), now), publicationUrl:url };
       finish({outcome:'success',usable:true,producerTimestamp:edition.lastUpdated,metrics:{httpStatus:response.status}});
+      if(shared){candidates.push(edition);continue;}
       if (!coverMissing) return edition;
       accepted = fillMissingPublishers(accepted, edition, index ? 'alternate-publisher' : null);
       if (missingPaperSources(accepted).length === 0) return accepted;
       onPartial?.(accepted);
     } catch (error) { finish(controller.signal.aborted?{outcome:'failed',usable:false,reasonCodes:['FEED-10']}:exceptionReceipt(error));lastError = error; } finally { clearTimeout(timer); }
+  }
+  if(shared&&candidates.length){
+    candidates.sort((a,b)=>b.lastUpdated-a.lastUpdated);
+    if(!coverMissing)return candidates[0];
+    return candidates.reduce((edition,next,index)=>fillMissingPublishers(edition,next,index?'alternate-publisher':null),null);
   }
   if (accepted) return accepted;
   throw lastError || new Error('No verified newspaper publication.');

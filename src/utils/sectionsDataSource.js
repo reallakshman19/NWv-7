@@ -1,3 +1,4 @@
+import {sharedPublicationBase} from './sharedPublication.js';
 import { PRODUCTION_RUNTIME_ENDPOINTS } from '../config/runtimeEndpoints.js';
 
 export const SECTIONS_DATA_SOURCES = Object.freeze({
@@ -39,6 +40,7 @@ export function isCloudflareSectionsPreviewConfigured() {
 }
 
 export function getConfiguredSectionsAuthority() {
+  if(sharedPublicationBase())return SECTIONS_DATA_SOURCES.GITHUB;
   const configured = String(
     import.meta.env.VITE_SECTIONS_AUTHORITY ||
     (import.meta.env.PROD ? PRODUCTION_RUNTIME_ENDPOINTS.sectionsAuthority : '')
@@ -54,6 +56,7 @@ export function isSectionsSourceOverrideEnabled() {
 }
 
 export function getSectionsDataSource() {
+  if(sharedPublicationBase())return SECTIONS_DATA_SOURCES.GITHUB;
   const authority = getConfiguredSectionsAuthority();
   if (!isSectionsSourceOverrideEnabled() || typeof localStorage === 'undefined') return authority;
   try {
