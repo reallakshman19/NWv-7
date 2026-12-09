@@ -39,12 +39,7 @@ concurrency:
 
 jobs:
   certify:
-    if: >-
-      github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_repository.full_name == github.repository &&
-       github.event.workflow_run.head_branch == 'main' &&
-       github.event.workflow_run.event == 'schedule')
+    if: github.event_name == 'pull_request' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
     name: Verify publisher fail-closed negatives
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -175,8 +170,15 @@ jobs:
     name: Acquire real Sections and update GitHub fallback
     needs: certify
     if: >-
+      !cancelled() && (needs.certify.result == 'success' ||
+        (needs.certify.result == 'skipped' && contains(fromJSON('["schedule","workflow_dispatch","workflow_run"]'), github.event_name))) &&
       github.ref == 'refs/heads/main' &&
-      contains(fromJSON('["schedule","workflow_dispatch","workflow_run"]'), github.event_name)
+      contains(fromJSON('["schedule","workflow_dispatch","workflow_run"]'), github.event_name) &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.head_repository.full_name == github.repository &&
+         github.event.workflow_run.head_branch == 'main' &&
+         github.event.workflow_run.event == 'schedule'))
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:

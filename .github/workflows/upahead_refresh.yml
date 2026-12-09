@@ -23,6 +23,7 @@ concurrency:
 
 jobs:
   certify:
+    if: github.event_name == 'pull_request' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -40,7 +41,10 @@ jobs:
   refresh:
     name: Publish qualified rolling Up Ahead snapshot
     needs: certify
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() && (needs.certify.result == 'success' ||
+        (needs.certify.result == 'skipped' && contains(fromJSON('["schedule","workflow_dispatch","workflow_run"]'), github.event_name))) &&
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:

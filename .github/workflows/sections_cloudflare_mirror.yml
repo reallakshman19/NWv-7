@@ -22,6 +22,7 @@ concurrency:
 
 jobs:
   certify:
+    if: github.event_name == 'pull_request' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
     name: Fail-closed mirror contract tests
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -37,7 +38,10 @@ jobs:
 
   mirror:
     name: Record independently verified Cloudflare preview
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.SECTIONS_MIRROR_URL != ''
+    if: >-
+      !cancelled() && (needs.certify.result == 'success' ||
+        (needs.certify.result == 'skipped' && contains(fromJSON('["schedule","workflow_dispatch","workflow_run"]'), github.event_name))) &&
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.SECTIONS_MIRROR_URL != ''
     needs: certify
     runs-on: ubuntu-latest
     timeout-minutes: 8

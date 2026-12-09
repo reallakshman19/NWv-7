@@ -49,3 +49,21 @@ test('reuse one existing trusted scheduled runner, do not add recovery jobs or g
  assert.doesNotMatch(obs,/^  recover-datasets:/m);
  assert.doesNotMatch(pages,/dataset_recovery\.mjs|actions: write/);
 });
+
+test('R03: seven repeated software suites are code-change CI only, runtime checks and Main ownership remain',async()=>{
+ const files=["daily_brief.yml","buzz_rolling_retention.yml","insight_refresh.yml","retail_offers_refresh.yml","sections_cloudflare_mirror.yml","sections_snapshot_recovery.yml","upahead_refresh.yml"];
+ for(const name of files){
+   const yaml=await readFile(new URL('../.github/workflows/'+name,import.meta.url),'utf8');
+   const cert=yaml.split('\n  certify:\n')[1].split(/\n  [a-z-]+:\n/)[0];
+   assert.match(cert,/if: github\.event_name == 'pull_request' \|\| github\.event_name == 'push'/,name);
+   const production=yaml.split(/\n  (?:refresh|publish|mirror):\n/).at(-1);
+   assert.match(production,/!cancelled\(\) && \(needs\.certify\.result == 'success'/,name);
+   assert.match(production,/needs\.certify\.result == 'skipped' && contains\(fromJSON\('\["schedule","workflow_dispatch","workflow_run"\]'\), github\.event_name\)/,name);
+   assert.match(production,/github\.ref == 'refs\/heads\/main'/,name);
+   assert.match(production,/bash scripts\/publish_data_commit\.sh/,name);
+ }
+ const sections=await readFile(new URL('../.github/workflows/sections_snapshot_recovery.yml',import.meta.url),'utf8');
+ const refresh=sections.split('\n  refresh:\n')[1];
+ assert.match(refresh,/head_repository\.full_name == github\.repository/);
+ assert.match(refresh,/check_sections_recovery_gate\.py/);
+});

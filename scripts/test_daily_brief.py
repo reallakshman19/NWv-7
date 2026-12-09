@@ -189,7 +189,9 @@ def test_schedule_policy_skips_live_publisher_probe_outside_pull_requests():
         text,
     )
     assert "needs: certify" in text
-    assert "if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'" in text
+    assert "github.event_name != 'pull_request' && github.ref == 'refs/heads/main'" in text
+    assert "needs.certify.result == 'skipped'" in text
+    assert "!cancelled()" in text
 
 
 def test_direct_daily_thanthi_outage_does_not_suppress_healthy_the_hindu_edition():
