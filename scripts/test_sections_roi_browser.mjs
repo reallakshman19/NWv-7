@@ -83,7 +83,7 @@ async function main(){
  const browser=await chromium.launch({headless:true,...(process.env.NW_BROWSER?{executablePath:process.env.NW_BROWSER}:{})});
  const visible=async(page,mode,lane,expected)=>{
    const scope=mode==='classic'?(lane==='topStories'?'#top-stories':'#world-news')+', [aria-label="'+(lane==='topStories'?'Top Stories':'World')+' reading fallback"]':'.home-'+mode;
-   await page.waitForFunction(({scope,expected})=>[...document.querySelectorAll(scope+' a[href]')].some(a=>{
+   await page.waitForFunction(({scope,expected})=>[...document.querySelectorAll(scope.split(',').map(x=>x.trim()+' a[href]').join(','))].some(a=>{
      try{const u=new URL(a.href);const key=u.origin+u.pathname.replace(/\/$/,'');const rect=a.getBoundingClientRect();return expected.includes(key)&&!!a.textContent.trim()&&rect.width>0&&rect.height>0;}catch{return false;}
    }),{scope,expected},{timeout:18000});
  };
