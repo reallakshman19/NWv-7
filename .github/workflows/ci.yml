@@ -157,3 +157,39 @@ jobs:
           path: artifacts/weather-ui-compact/
           if-no-files-found: warn
           retention-days: 14
+
+
+  sections-roi-browser:
+    name: Sections ROI-D source-to-screen (advisory)
+    if: github.event_name == 'pull_request' && github.head_ref == 'fix/sections-roi-reliability'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Build this repository's candidate
+        env:
+          VITE_SECTIONS_AUTHORITY: github
+          VITE_STATIC_FRONTEND: 'true'
+        run: npm run build -- --base /
+      - name: Real historical revision and parallel route browser matrix
+        continue-on-error: true
+        env:
+          ROI_MANAGED: 'false'
+        run: node scripts/test_sections_roi_browser.mjs
+      - name: Preserve actual case results and failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sections-roi-browser
+          path: artifacts/sections-roi-browser/
+          if-no-files-found: warn
+          retention-days: 14
