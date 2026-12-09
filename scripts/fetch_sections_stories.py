@@ -16,6 +16,8 @@ from urllib.parse import urlsplit
 sys.path.insert(0, os.path.dirname(__file__))
 
 from sections_news_identity import section_story_id
+from sections_feed_transport import acquisition_settings, fetch_unique_feeds
+from sections_lane_reconcile import reconcile_lanes
 from story_media import feed_media_candidates, resolve_section_media
 import feedparser
 import requests
@@ -156,13 +158,19 @@ def filter_retained_stories(items: list, cutoff_ms: int) -> list:
     return [item for item in items if is_story_within_retain_window(item, cutoff_ms)]
 
 
-def fetch_section(section: str, feeds: list, ts: int) -> tuple[list, dict]:
+def fetch_section(section: str, feeds: list, ts: int, responses=None) -> tuple[list, dict]:
     results, source_health = [], {}
     for url, source, source_group in feeds:
         try:
-            response = requests.get(url, timeout=15)
-            response.raise_for_status()
-            feed = feedparser.parse(response.content)
+            if responses is None:
+                response = requests.get(url, timeout=acquisition_settings()[1])
+                response.raise_for_status()
+                raw = response.content
+            else:
+                raw, error = responses[url]
+                if error:
+                    raise RuntimeError(error)
+            feed = feedparser.parse(raw)
             feed_items = []
             for entry in feed.entries[:20]:
                 pub_ms, timestamp_source, timestamp_confidence = parse_entry_timestamp(entry)
@@ -232,8 +240,10 @@ def main():
     candidates: dict = {}
     all_health: dict   = {}
 
+    workers, timeout = acquisition_settings()
+    responses = fetch_unique_feeds(SECTION_FEEDS, workers=workers, timeout=timeout)
     for section, feeds in SECTION_FEEDS.items():
-        items, health = fetch_section(section, feeds, ts)
+        items, health = fetch_section(section, feeds, ts, responses)
         all_health.update(health)
         candidates[section] = filter_retained_stories(items, cutoff)
 
@@ -267,6 +277,9 @@ def main():
                 new_sections[child_section] = current + extras
                 print(f'  [{child_section}] backfilled +{len(extras)} from [{parent_section}] → {len(new_sections[child_section])} total')
 
+    previous = read_json(SECTIONS_PATH, {})
+    completed_at = now_ms()
+    new_sections, lane_publication, accepted = reconcile_lanes(new_sections, previous, completed_at)
     # Optional metadata recovery is bounded and cannot prevent publication.
     try:
         resolve_section_media(new_sections, read_json(SECTIONS_PATH, {}), now_ms=ts)
@@ -278,7 +291,8 @@ def main():
 
     snapshot = {
         'schemaVersion': 2,
-        'fetchedAt':     ts,
+        'fetchedAt':     completed_at,
+        'sectionPublication': lane_publication,
         'contentHash':   compute_content_hash(all_stories_flat),
         'window': {
             'retainHours': STORY_RETAIN_HOURS,
@@ -287,7 +301,10 @@ def main():
         'sectionQuality': section_quality,
         'sections':      new_sections,
     }
-    write_json(SECTIONS_PATH, snapshot)
+    if accepted:
+        write_json(SECTIONS_PATH, snapshot)
+    else:
+        print('[sections-warning] No eligible fresh lanes; preserving previous publication')
 
     from source_health import apply_source_health, zero_item_warnings
     existing_health = read_json(SOURCE_HEALTH_PATH, {'lastChecked': 0, 'sources': {}})
