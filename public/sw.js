@@ -1,6 +1,8 @@
 /* Service Worker for News & Weather App */
-const CACHE_PREFIX = 'news-weather-app-';
-const CACHE_NAME = 'news-weather-app-v5-independent-release';
+// CacheStorage is origin-wide, unlike service-worker registration scope.
+const SCOPE_PATH = new URL(self.registration.scope).pathname;
+const CACHE_PREFIX = 'news-weather-app-scope-' + encodeURIComponent(SCOPE_PATH) + '-';
+const CACHE_NAME = CACHE_PREFIX + 'v1-independent-release';
 const BASE_PATH = './';
 
 const PRECACHE_URLS = [
@@ -60,7 +62,7 @@ self.addEventListener('fetch', (event) => {
     if (isRuntimeDataRequest(url)) return;
 
     // Do not proxy or cache third-party requests.
-    if (url.origin !== self.location.origin) return;
+    if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE_PATH)) return;
 
     const staticAsset = /\.(?:js|css|svg|png|webp|ico|woff2?|html|json)$/i.test(url.pathname);
     if (request.mode !== 'navigate' && !staticAsset) return;

@@ -135,6 +135,20 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Test citywise Weather and Quick Weather in Chromium
         run: node scripts/test_weather_citywise_e2e.mjs
+      - name: Build candidate with relative Pages paths
+        env:
+          VITE_SECTIONS_AUTHORITY: github
+        run: npm run build
+      - name: Shared publication browser regression (two project mounts)
+        run: node scripts/test_shared_publication_browser.mjs
+      - name: Upload shared publication browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shared-publication-browser
+          path: artifacts/shared-publication-browser/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload desktop and mobile Weather UI screenshots
         if: always()
         uses: actions/upload-artifact@v4

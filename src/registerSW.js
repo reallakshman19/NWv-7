@@ -6,7 +6,9 @@ export function registerSW() {
     if (!import.meta.env.PROD) {
         window.addEventListener('load', () => {
             navigator.serviceWorker.getRegistrations().then((registrations) => {
-                registrations.forEach((registration) => registration.unregister());
+                const ownScope = new URL('./', window.location.href).href;
+                registrations.filter(registration => registration.scope === ownScope)
+                    .forEach(registration => registration.unregister());
             });
         });
         return;
