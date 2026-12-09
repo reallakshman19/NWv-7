@@ -8,7 +8,7 @@ import {
   SECTION_SNAPSHOT_FOREGROUND_BUDGET_MS,
   SECTION_SNAPSHOT_RETRY_BACKOFF_MS,
 } from './sectionsSnapshotLoader.js';
-import { isAuthorityStoryUsable, AUTHORITY_FUTURE_SKEW_MS, isSectionPublicationCurrent } from './sectionsSnapshotAuthority.js';
+import { isAuthorityStoryUsable, AUTHORITY_FUTURE_SKEW_MS, isSectionPublicationCurrent, sectionPublicationTime } from './sectionsSnapshotAuthority.js';
 import { removeRegionalSectionOverlap } from '../services/regionalSectionPolicy.js';
 
 export {
@@ -104,7 +104,7 @@ function recordSnapshotBudgetExit(section, error) {
   snapshotBudgetExitBySection.set(normalizeSectionKey(section), budgetExit);
 }
 
-function normalizePrefetchedSectionItem(item, requestedSection, sourceSection) {
+function normalizePrefetchedSectionItem(item, requestedSection, sourceSection, publicationAt, readingOnly) {
   const title = safeText(item.title || item.headline, 'Untitled');
   const description = safeText(item.description || item.summary, '');
   const url = safeText(item.url || item.link || item.guid, '');
@@ -122,7 +122,9 @@ function normalizePrefetchedSectionItem(item, requestedSection, sourceSection) {
     source,
     sourceGroup: safeText(item.sourceGroup || source, source),
     publishedAt,
-    fetchedAt: Number(item.fetchedAt || Date.now()),
+    fetchedAt: Number(item.fetchedAt || publicationAt),
+    sectionsPublicationAt: publicationAt,
+    sectionsReadingOnly: readingOnly === true,
     time: publishedAt ? new Date(publishedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Unknown',
     section: requestedSection,
     sourceSection,
@@ -212,7 +214,7 @@ export function selectPrefetchedSectionItems(snapshot, section, limit = 10) {
   }
   // Do not reintroduce invalid or expired rows through a stale fallback.
   const items = freshSectionItems
-    .map(item => normalizePrefetchedSectionItem(item, requestedSection, sourceSection))
+    .map(item => normalizePrefetchedSectionItem(item, requestedSection, sourceSection, sectionPublicationTime(snapshot,sourceSection), snapshotStale || laneRetained))
     .sort((a, b) => Number(b.publishedAt || 0) - Number(a.publishedAt || 0))
     .slice(0, Math.max(0, Number(limit || 0)));
   return {
