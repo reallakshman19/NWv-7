@@ -6,6 +6,22 @@ export const RETAINED_SECTION_WINDOW_MS = 7 * 24 * 3600000;
 const lanes = ['topStories','world'];
 const retained = new Map();
 const withdrawals = new Map();
+const readers = new Set();
+let revision = 0;
+
+// The acquisition layer owns the committed reading publication. A view can
+// subscribe, but cannot cancel a publication already delivered to this store.
+export const getReadingPublicationRevision = () => revision;
+export function subscribeReadingPublication(notify) {
+  readers.add(notify);
+  return () => readers.delete(notify);
+}
+function notifyReaders() {
+  revision++;
+  for (const notify of readers) {
+    try { notify(); } catch { /* a subscriber cannot interrupt acquisition */ }
+  }
+}
 const MAX_WITHDRAWALS=4096;
 const publicationLink = row => canonicalNewsUrl(row?.url || row?.link || row?.guid);
 const withdrawn = row => /^(withdrawn|removed|expired|retracted)$/i.test(String(row?.status || ''));
@@ -30,14 +46,16 @@ function explicitWithdrawals(snapshot,now) {
 }
 
 export function rememberSectionWithdrawals(snapshot,now=Date.now()) {
-  for (const [id,at] of withdrawals) if (now-at>RETAINED_SECTION_WINDOW_MS) withdrawals.delete(id);
+  let changed = false;
+  for (const [id,at] of withdrawals) if (now-at>RETAINED_SECTION_WINDOW_MS) { withdrawals.delete(id); changed = true; }
   for (const [id,at] of explicitWithdrawals(snapshot,now)) {
-    if (at>(withdrawals.get(id)||0)) withdrawals.set(id,at);
+    if (at>(withdrawals.get(id)||0)) { withdrawals.set(id,at); changed = true; }
   }
   if (withdrawals.size>MAX_WITHDRAWALS) {
     const oldest=[...withdrawals].sort((a,b)=>a[1]-b[1]).slice(0,withdrawals.size-MAX_WITHDRAWALS);
     for (const [id] of oldest) withdrawals.delete(id);
   }
+  return changed;
 }
 
 export function isPublicationArticleWithdrawn(row,at,extra=null) {
@@ -66,14 +84,15 @@ export function retainedSections(snapshot, now = Date.now(), extra=null) {
 export function rememberSectionPublication(snapshot,{source='session'}={}) {
   // Record explicit removals before filtering rows, including withdrawals in
   // lanes whose latest copy contains no remaining usable story.
-  rememberSectionWithdrawals(snapshot);
+  let changed = rememberSectionWithdrawals(snapshot);
   const candidate = retainedSections(snapshot);
-  if (!candidate) return;
-  for (const lane of lanes) {
+  for (const lane of candidate ? lanes : []) {
     if (candidate.sections[lane].length && candidate.at > (Number(retained.get(lane)?.fetchedAt) || 0)) {
       retained.set(lane,{schemaVersion:snapshot.schemaVersion,fetchedAt:candidate.at,contentHash:candidate.contentHash,readingSource:source,sections:{[lane]:candidate.sections[lane]}});
+      changed = true;
     }
   }
+  if (changed) notifyReaders();
 }
 
 export function chooseRetainedSections(bundled, now = Date.now()) {

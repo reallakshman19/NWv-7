@@ -31,15 +31,22 @@ describe('December 7 Sections incident: bounded reading-only continuity',()=>{
 
 it('does not resurrect a retracted canonical story when the next packet only advances World',async()=>{
   vi.resetModules();
-  const {chooseRetainedSections,rememberSectionPublication}=await import('./sectionsReadingFallback.js');
+  const {chooseRetainedSections,rememberSectionPublication,subscribeReadingPublication,getReadingPublicationRevision}=await import('./sectionsReadingFallback.js');
   vi.useFakeTimers();vi.setSystemTime(expiry+120000);
   const a=story('removed',expiry-60000), b=story('keep',expiry-60000);
   const previous=packet(expiry-60000,{topStories:[a,b],world:[story('other',expiry-60000)]});
   const newer=packet(expiry+60000,{topStories:[{url:a.url+'?utm_source=test',status:'retracted'}],world:[story('new-world',expiry+60000)]});
+  const onPublish=vi.fn();
+  const unsubscribe=subscribeReadingPublication(onPublish);
   rememberSectionPublication(previous);
+  expect(onPublish).toHaveBeenCalledTimes(1);
   expect(chooseRetainedSections(newer).topStories.items).toEqual([b]);
   rememberSectionPublication(newer);
   rememberSectionPublication(previous);
+  expect(onPublish).toHaveBeenCalledTimes(2);
+  expect(getReadingPublicationRevision()).toBe(2);
+  expect(chooseRetainedSections(null).topStories.items).toEqual([b]);
+  unsubscribe();
   expect(chooseRetainedSections(previous)).toMatchObject({
     topStories:{items:[b]},
     world:{items:[story('new-world',expiry+60000)]},

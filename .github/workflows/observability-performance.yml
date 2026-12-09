@@ -26,6 +26,8 @@ on:
       - 'src/market/**'
       - 'scripts/test_market_local_ownership_browser.mjs'
       - 'scripts/test_application_routes_browser.mjs'
+      - 'scripts/test_mobile_reading_health_browser.mjs'
+      - 'src/components/observability/HealthControl.jsx'
       - 'src/viewModels/useMainTabViewModel.js'
       - 'src/viewModels/useNewspaperPageViewModel.js'
 permissions:
@@ -106,6 +108,12 @@ jobs:
         if: matrix.viewport == 1366 && matrix.repetition == 0
         working-directory: candidate
         run: node scripts/test_application_routes_browser.mjs
+      - name: Mobile reading and Health module failure recovery
+        if: matrix.viewport == 390 && matrix.repetition == 0
+        working-directory: candidate
+        env:
+          MOBILE_RECOVERY_DIST: dist-obs-summary
+        run: node scripts/test_mobile_reading_health_browser.mjs
       - name: Measure compiled applications
         if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' }}
         working-directory: candidate

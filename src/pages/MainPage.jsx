@@ -147,8 +147,8 @@ const MainPage = () => {
                 />
             )}
 
-            {newsData.world?.length ? worldNewsSection : null}
             <SectionsReadingFallback top={!latestStories.length} world={!newsData.world?.length && sections.world?.enabled !== false} loading={isLoading} retry={refreshPage}/>
+            {newsData.world?.length ? worldNewsSection : null}
             {dailyDigestSection}
 
             {sections.india?.enabled && (

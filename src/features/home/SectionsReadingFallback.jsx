@@ -1,6 +1,6 @@
 import React,{useEffect,useState,useSyncExternalStore} from 'react';
 import {useSettings} from '../../context/SettingsContext.jsx';
-import {chooseRetainedSections} from '../../adapters/sectionsReadingFallback.js';
+import {chooseRetainedSections,getReadingPublicationRevision,subscribeReadingPublication} from '../../adapters/sectionsReadingFallback.js';
 import {SECTIONS_DATA_SOURCE_STATUS_EVENT} from '../../utils/sectionsDataSource.js';
 import {canReadBundledHomePublication,readBundledHomePublication} from './bundledPublication.js';
 import {recordDiagnostic,recordOperation} from '../../data/diagnosticsStore.js';
@@ -14,7 +14,7 @@ const subscribeAuthority=listener=>{
 function getLink(row) { return row.url || row.link || row.guid; }
 export default function SectionsReadingFallback({top=false,world=false,retry,layout='classic',loading=false}) {
   const {settings} = useSettings();
-    const [bundle,setBundle] = useState(null);
+  const [settledRevision,setSettledRevision] = useState(-1);
   const [revision,setRevision] = useState(0);
   const recheck=()=>{setRevision(value=>value+1);return retry?.();};
   const wants = top || world;
@@ -22,21 +22,25 @@ export default function SectionsReadingFallback({top=false,world=false,retry,lay
   useEffect(() => {
     if (!wants || !canRead) return;
     const task = new AbortController();
-    const start=() => void readBundledHomePublication(task.signal,5000,{bypassCache:revision>0}).then(value => {
-      if (!task.signal.aborted) setBundle(value);
+    const start=() => void readBundledHomePublication(task.signal,5000,{bypassCache:revision>0}).then(() => {
+      if (!task.signal.aborted) setSettledRevision(revision);
     });
-    const hedge=setTimeout(start,loading?750:0);
+    // Give the primary reader a head start without cancelling fallback I/O
+    // when unrelated loading flags change.
+    const hedge=setTimeout(start,750);
     return () => {clearTimeout(hedge);task.abort();};
-  },[wants,loading,revision,canRead]);
+  },[wants,revision,canRead]);
   if (!wants) return null;
-  return <ReadingLanes {...{top,world,bundle,layout,loading,settings}} retry={recheck}/>;
+  const checking = loading || (canRead && settledRevision !== revision);
+  return <ReadingLanes {...{top,world,layout,settings}} loading={checking} retry={recheck}/>;
 }
-function ReadingLanes({top,world,bundle,retry,layout,loading,settings}) {
+function ReadingLanes({top,world,retry,layout,loading,settings}) {
   // This component is mounted only when a reading lane is missing. It never
   // feeds the ranked edition, page readiness, or Breaking candidate pool.
   const [now,setNow] = useState(Date.now);
   useEffect(() => {const timer=setInterval(() => setNow(Date.now()),60000);return () => clearInterval(timer);},[]);
-  const selected=chooseRetainedSections(bundle,now);
+  useSyncExternalStore(subscribeReadingPublication,getReadingPublicationRevision,()=>0);
+  const selected=chooseRetainedSections(null,now);
   const layoutPrefs=settings?.[layout];
   const blocked=new Set(layoutPrefs?.excludedPublishers || []);
   const accepted=(lane, requested) => requested && settings?.sections?.[lane]?.enabled !== false
@@ -64,13 +68,12 @@ function ReadingLane({candidate,items,lane,label,layout,loading,retry}) {
         message:'Reading-only Sections snapshot displayed',details:{...info,traceId:trace?.traceId||null}});
     }
   },[key]);
-  if (!items.length && loading) return null;
   return <section className="modern-card home-section-recovery" aria-label={label+' reading fallback'}>
     <h2>{label}</h2>
     {items.length ? <>
       <p role="status">{candidate.stale?'Refresh delayed':'Showing last available snapshot'} · Last updated <time dateTime={new Date(candidate.at).toISOString()}>{new Date(candidate.at).toLocaleString()}</time></p>
       <ul>{items.map((row,index)=><li key={getLink(row)+'|'+index}><a href={getLink(row)} target="_blank" rel="noopener noreferrer">{row.title||row.headline}</a></li>)}</ul>
-    </> : <p role="status">No usable {label.toLowerCase()} snapshot. Try refreshing.</p>}
+    </> : <p role="status">{loading ? "Checking for " + label.toLowerCase() + "…" : "No usable " + label.toLowerCase() + " snapshot. Try refreshing."}</p>}
     <button type="button" onClick={retry} disabled={loading}>{loading?'Checking for updates':'Retry '+label}</button>
   </section>;
 }
