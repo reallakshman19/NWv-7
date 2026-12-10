@@ -1,6 +1,7 @@
 import { canonicalPublisherFamily, isVerifiedPublisherFamily } from '../insight/src/pipeline/publisherIdentity.ts';
 import { publicationTime } from './breakingNewsIntelligence.js';
 import { extractAttributedDevelopment, isExplicitCorrection } from './insightClaimTransitions.js';
+import {editorialEvidenceFor} from './insightEditorialBrief.js';
 import { sourceOriginEvidence } from './insightSourceOrigin.js';
 import {classifyNewsTopics,CONTEXT_KINDS} from './insightNewsFacets.js';
 import { catalogParents, groupResolvedLineage, reportKind, relatedEventIndex } from './insightEventCatalog.js';
@@ -30,6 +31,7 @@ function report(id, story, hidden) {
     category: text(story.category), region: text(story.region),
     role: text(story.evolutionRole || story.angle), hidden,
     kind: reportKind(story),
+    editorialEvidence:editorialEvidenceFor(story),
     occurrenceAnchorId:story.occurrenceAnchorId||null,
     threadReference:story.threadReference||null,
     topicEvidence:classifyNewsTopics(story),
@@ -67,7 +69,14 @@ export function buildEventBriefings(result) {
     const stamp=story=>/unknown|inferred|estimated/i.test(text(story.timestampConfidence))?0:publicationTime(story.publishedAt)||0;
     const order=(a,b)=>stamp(b.story)-stamp(a.story)||a.id.localeCompare(b.id);
     entries.sort(order);visible.sort(order);
-    const project=row=>row?{...report(row.id,row.story,row.hidden),...(row.alias?{suppressionReason:row.alias.reason,survivorId:row.alias.survivorId}:{})}:null;
+    // Materialize and analyse a report only when an existing detail consumer
+    // needs it; repeated reader views share the same immutable projection.
+    const projected=new Map();
+    const project=row=>{
+      if(!row)return null;
+      if(!projected.has(row.id))projected.set(row.id,{...report(row.id,row.story,row.hidden),...(row.alias?{suppressionReason:row.alias.reason,survivorId:row.alias.survivorId}:{})});
+      return projected.get(row.id);
+    };
     const headline=text(parent.canonicalHeadline);
     const exactLead=visible.find(row=>normalizeInsightText(row.story.title)===normalizeInsightText(headline)&&(safeReportUrl(row.story.canonicalUrl)||safeReportUrl(row.story.url)));
     const leadEntry=exactLead||visible.find(row=>safeReportUrl(row.story.canonicalUrl)||safeReportUrl(row.story.url))||visible[0];

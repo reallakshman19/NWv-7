@@ -13,3 +13,66 @@ function assertionKeys(a){return a?[...a.actor.map(x=>"assert:"+a.action+":actor
 export const readSourceAssertion=story=>readAssertion(story,policy);
 export const compareAssertionEvidence=(a,b)=>compareAssertions(a,b,policy);
 export {assertionKeys};
+
+
+// Editorial evidence uses the existing source-assertion policy. These are
+// publisher-local statements, not additional occurrence-admission rules.
+export const EDITORIAL_ASSERTION_VERSION=policy.editorialVersion;
+const editorialRules=policy.editorialActions.map(rule=>({...rule,re:new RegExp(rule.pattern,'iu')}));
+const normalized=value=>applyAliases(String(value||'').normalize('NFKC').toLowerCase().replace(/[’']s\b/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim(),policy.aliases);
+const words=value=>[...new Set(normalized(value).split(/\s+/).filter(word=>word.length>1&&!policy.ignoreObject.includes(word)&&!policy.ignoreActor.includes(word)&&!/^\d+$/.test(word)))].sort();
+export function cleanAssertionText(value){
+ return String(value||'').replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|#160);/gi,' ').replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/\s+/g,' ').trim();
+}
+const editorialSegmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'sentence'}):null;
+export function assertionSentences(value){
+ const source=cleanAssertionText(value);
+ if(!source)return [];
+ return editorialSegmenter?Array.from(editorialSegmenter.segment(source),part=>part.segment.trim()).filter(Boolean):[source];
+}
+function quantityKeys(text){
+ return [...new Set([...text.matchAll(/(?:[$₹€£]\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:million|billion|crore|lakh|thousand))?|\b\d[\d,]*(?:\.\d+)?\s*(?:per\s+cent|percent|basis points|million|billion|crore|lakh|thousand)\b|\b\d[\d,]*(?:\.\d+)?%|\b\d[\d,]*(?:\.\d+)?\b)/giu)].map(m=>m[0].toLowerCase().replace(/,/g,'').replace(/per\s+cent|percent/g,'%').replace(/\s+/g,'')))].sort();
+}
+function modality(text){
+ if(/\b(?:alleged|alleges?|allegedly|unconfirmed|rumou?r)\b/i.test(text))return 'allegation';
+ if(/\b(?:may|might|could|likely|forecast|predict(?:s|ed)?|expects?|expected|will|plans? to|proposed|potential)\b/i.test(text))return 'prospective';
+ return 'publisher assertion';
+}
+const polarity=text=>/\b(?:denies|denied|not|never|no longer|without)\b/i.test(text)?'negative or qualified':'affirmative';
+const dateScope=text=>[...new Set([...text.matchAll(/\b(?:\d{4}-\d{2}-\d{2}|(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}(?:,?\s+\d{4})?|\b(?:fiscal|FY)\s*\d{2,4}\b|\b(?:intraday|today|yesterday|this week|last week|this month|last month|in\s+\d+\s+(?:days?|weeks?|months?|years?)))\b/giu)].map(m=>normalized(m[0])))].sort();
+const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+// Compare the actual assertion scope, not the amounts and modality of a
+// subsequent cause, reaction, or second clause.
+const clauseScope=text=>text.split(/(?:,(?!\d)|[;|!?]|\s+\b(?:after|amid|because|following|despite|whereas|while|coinciding with|and warns?|and says?)\b)/iu)[0].trim();
+function claim(span,scope,field,rule,actor,object){
+ return {predicate:rule.predicate,state:rule.state,label:rule.label,actor,object,
+   modality:rule.state==='proposed'?'prospective':modality(scope),polarity:polarity(scope),
+   quantities:quantityKeys(scope),timeScope:dateScope(scope),span,scope,field};
+}
+function readEditorialSpan(span,field){
+ const out=[],scope=clauseScope(span);
+ for(const rule of editorialRules){
+   const m=rule.re.exec(scope);
+   if(!m?.groups)continue;
+   const actor=words(m.groups.actor),object=rule.objectKey?[rule.objectKey]:words(m.groups.object);
+   if(!actor.length||!object.length||/\b(?:after|before|while|amid|because|following|said|says|according to)\b/i.test(m.groups.actor))continue;
+   out.push(claim(span,scope,field,rule,actor,object));
+ }
+ const old=readSourceAssertion({title:scope});
+ if(old&&policy.editorialAssertionLabels[old.action])
+   out.push(claim(span,scope,field,{predicate:old.action,state:old.state,label:policy.editorialAssertionLabels[old.action]},[...old.actor].sort(),[...old.object].sort()));
+ return out;
+}
+export function readEditorialEvidence(report){
+ const title=cleanAssertionText(report?.title),excerpt=cleanAssertionText(report?.excerpt??report?.summary);
+ return {version:EDITORIAL_ASSERTION_VERSION,titleClaims:assertionSentences(title).flatMap(span=>readEditorialSpan(span,'title')),
+   excerptClaims:assertionSentences(excerpt).flatMap(span=>readEditorialSpan(span,'excerpt'))};
+}
+export function supportsEditorialClaim(a,b){
+ return Boolean(a&&b&&a.predicate===b.predicate&&a.state===b.state&&a.modality===b.modality&&a.polarity===b.polarity&&
+   a.actor.length&&a.object.length&&same(a.actor,b.actor)&&same(a.object,b.object)&&
+   same(a.quantities,b.quantities)&&same(a.timeScope,b.timeScope));
+}
+export function editorialClaimKey(c){
+ return JSON.stringify([c.predicate,c.state,c.modality,c.polarity,c.actor,c.object,c.quantities,c.timeScope]);
+}

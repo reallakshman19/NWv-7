@@ -2,14 +2,14 @@ import React from 'react';
 
 import InsightEditorialOverview,{ReportLink,Publication} from './InsightEditorialOverview.jsx';
 import {groupReportPerspectives,reportChronology} from '../../services/insightEditorialBrief.js';
-function ReportRow({row, excerpt=false}) {
+function ReportRow({row, excerpt=false, claims=[]}) {
   return <li className="ib-report">
     <div className="ib-meta">{row.publisher} · <Publication row={row}/>{row.hidden ? ' · Suppressed report (excluded from reading count)' : ''}</div>
     <ReportLink row={row}/>
     {row.threadReference&&<div className="ib-meta">{row.threadReference.relation==='same'?'Direct occurrence reference':'Story-thread reference; same occurrence not established'} · {row.threadReference.reason}</div>}
     {row.suppressionReason && <div className="ib-meta">{row.suppressionReason==='TIER_C_FALLBACK_SUPPRESSED'?'Associated coverage excluded from ranking by source policy; not classified as a duplicate.':'Suppression: '+row.suppressionReason.replaceAll('_',' ').toLowerCase()+' · linked to retained report'}</div>}
     {row.attributedOrigin && <div className="ib-meta">{row.originKind==='relay-label'?'Relay names agency':'Agency attribution'}: {row.attributedOrigin}{row.relay?' · Relay link, not direct agency source':''}</div>}
-    {excerpt && row.excerpt && <p>{row.excerpt}</p>}
+    {claims.length>0?<div className="ib-meta">{[...new Set(claims.map(claim=>claim.modality+(claim.polarity==='affirmative'?'':' · '+claim.polarity)))].join(' · ')} · Headline contribution</div>:excerpt && row.excerpt && <p>{row.excerpt}</p>}
     {row.revisionHistory?.length>0&&<details><summary>Earlier article versions ({row.revisionHistory.length})</summary><p className="ib-meta">Observed publisher text, not independent reports or verified factual changes.</p>{row.revisionHistory.map((revision,index)=><div key={revision.revisionId+'-'+index}><p className="ib-meta">Observed {new Date(revision.observedAt).toLocaleString()} · replaced {new Date(revision.replacedAt).toLocaleString()}</p><strong>{revision.title}</strong><p>{revision.summary}</p></div>)}</details>}
   </li>;
 }
@@ -27,8 +27,8 @@ export default function InsightBriefingDetail({event, view, setView, headingRef}
         <ul className="ib-reports">{reportChronology(event.reports).map(row=><ReportRow key={row.id} row={row}/>)}</ul>
       </>}
       {view==='Perspectives' && <>
-        <p className="ib-meta">Publisher-attributed excerpts, not inferred opinions or independently established facts.</p>
-        {groupReportPerspectives(event.reports).map(group=><section className="ib-perspective" key={group.kind}><h3>{group.kind} <span className="ib-meta">· {group.rows.length} reports</span></h3><ul className="ib-reports">{group.rows.map(row=><ReportRow key={row.id} row={row} excerpt/>)}</ul></section>)}
+        <p className="ib-meta">Source-assertion contributions and reporting formats are separate. Unknown contributions remain readable.</p>
+        {groupReportPerspectives(event.reports).map(group=><section className="ib-perspective" key={group.kind}><h3>{group.kind} <span className="ib-meta">· {group.rows.length} reports</span></h3><ul className="ib-reports">{group.rows.map(row=><ReportRow key={row.id} row={row} claims={group.evidenceById[row.id]} excerpt/>)}</ul></section>)}
       </>}
       {view==='Sources' && <>
         <p>{event.reports.length} available source records · {event.hiddenCount-(event.policyExcludedCount||0)} repeats · {event.policyExcludedCount||0} policy-excluded reports · {event.missingCount} referenced records unavailable</p>

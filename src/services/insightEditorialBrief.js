@@ -1,42 +1,87 @@
 import policy from '../../config/insight_editorial_policy.json';
-// Presentation-only: preserve source words, attribution, modality and chronology.
+import {cleanAssertionText,assertionSentences,readEditorialEvidence,supportsEditorialClaim,editorialClaimKey,EDITORIAL_ASSERTION_VERSION} from '../insight/src/cluster/sourceAssertion.js';
+import {extractLocalEntities} from '../adapters/nlpAdapter.js';
+// Extractive presentation: source wording, retrieval and direct assertion
+// matching are different evidence levels, never generated factual prose.
+export const cleanSourceText=cleanAssertionText;
 const stop=new Set(policy.stopWords);
-export const cleanSourceText=value=>String(value||'').replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|#160);/gi,' ').replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/\s+/g,' ').trim();
-const canonical=value=>cleanSourceText(value).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const canonical=value=>cleanSourceText(value).normalize('NFKC').toLowerCase().replace(/[’']s\b/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const terms=value=>new Set(canonical(value).split(' ').filter(word=>word.length>=policy.minTermLength&&!stop.has(word)&&!/^[0-9]+$/.test(word)));
-const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter(undefined,{granularity:'sentence'}):null;
-function sentences(value){
- const source=cleanSourceText(value);if(!source)return [];
- return segmenter?Array.from(segmenter.segment(source),part=>part.segment.trim()).filter(Boolean):[source];
+const intersection=(a,b)=>[...a].filter(x=>b.has(x));
+const entityTerms=value=>new Set(Object.values(extractLocalEntities(value)).flat().flatMap(name=>[...terms(name)]));
+const roundup=title=>/\b(?:morning brief|evening brief|news roundup|top headlines|and more)\b/i.test(title);
+export function editorialEvidenceFor(report){
+ const saved=report?.editorialEvidence;
+ return saved?.version===EDITORIAL_ASSERTION_VERSION&&Array.isArray(saved.titleClaims)&&Array.isArray(saved.excerptClaims)?saved:readEditorialEvidence(report);
+}
+function contextualScore(report,sentence,evidence){
+ if(roundup(report.title))return 0;
+ const shared=intersection(terms(report.title),terms(sentence));
+ if(shared.length<policy.minSharedHeadlineTerms)return 0;
+ const named=new Set([...entityTerms(report.title),...entityTerms(sentence)]);
+ const claims=evidence.excerptClaims.filter(c=>c.span===sentence);
+ for(const c of [...evidence.titleClaims,...claims])for(const token of c.actor)named.add(token);
+ const substantive=shared.filter(token=>!named.has(token));
+ // Same names without any shared object/content cannot select a sentence.
+ // Keep the original excerpt accessible in Sources even when not selected.
+ if(!substantive.length)return 0;
+ return substantive.length;
 }
 export function sourceExcerpt(report){
- if(!report?.url||!report.title)return {kind:'unavailable',sentences:[],source:report||null};
- const title=canonical(report.title),headlineTerms=terms(report.title);
- const selected=sentences(report.excerpt).filter(sentence=>{
-  const key=canonical(sentence);if(!key||key===title||key.length<=title.length&&title.includes(key))return false;
-  return [...terms(sentence)].filter(word=>headlineTerms.has(word)).length>=policy.minSharedHeadlineTerms;
- }).slice(0,policy.maxOverviewSentences);
- return {kind:selected.length?'source-excerpt':'headline-only',sentences:selected,source:report};
+ if(!report?.url||!report.title)return {kind:'unavailable',sentences:[],context:[],source:report||null};
+ const title=canonical(report.title),evidence=editorialEvidenceFor(report),direct=new Set(),context=[];
+ for(const sentence of assertionSentences(report.excerpt??report.summary)){
+   const key=canonical(sentence);if(!key||key===title||key.length<=title.length&&title.includes(key))continue;
+   const matches=evidence.excerptClaims.filter(c=>c.span===sentence&&evidence.titleClaims.some(lead=>supportsEditorialClaim(lead,c)));
+   // Only the matched clause is promoted. Its full source sentence may contain
+   // additional assertions that have not been compared.
+   if(matches.length){for(const c of matches)direct.add(c.scope);continue;}
+   const score=contextualScore(report,sentence,evidence);
+   if(score>0)context.push({sentence,score});
+ }
+ const sentences=[...direct].slice(0,policy.maxOverviewSentences);
+ const related=[...new Set(context.sort((a,b)=>b.score-a.score).map(c=>c.sentence))].slice(0,Math.max(0,policy.maxOverviewSentences-sentences.length));
+ return {kind:sentences.length?'source-excerpt':related.length?'source-context':'headline-only',sentences,context:related,source:report};
 }
 export function buildEditorialBrief(event){
- const primary=sourceExcerpt(event.lead),anchor=event.lead?.occurrenceAnchorId;
- const visible=event.reports.filter(row=>!row.hidden&&row.url&&row.id!==event.lead?.id);
+ const lead=event.lead,primary=sourceExcerpt(lead),anchor=lead?.occurrenceAnchorId;
+ const visible=event.reports.filter(row=>!row.hidden&&row.url&&row.id!==lead?.id);
  const same=visible.filter(row=>anchor&&row.occurrenceAnchorId===anchor);
- const seen=new Set([canonical(event.lead?.title),...primary.sentences.map(canonical)]);
+ const seen=new Set([canonical(lead?.title),...primary.sentences.map(canonical),...primary.context.map(canonical)]);
+ const keys=row=>editorialEvidenceFor(row).titleClaims.map(editorialClaimKey);
+ const covered=new Set(lead?keys(lead):[]);
+ const candidates=same.map(row=>({row,key:canonical(row.title),claims:keys(row)}));
  const supporting=[];
- for(const row of same){
-  const key=canonical(row.title);if(!key||seen.has(key))continue;
-  seen.add(key);supporting.push(sourceExcerpt(row));
-  if(supporting.length>=policy.maxSupportingSources)break;
+ while(candidates.length&&supporting.length<policy.maxSupportingSources){
+   let best=-1,gain=-1;
+   for(let i=0;i<candidates.length;i++){
+     const c=candidates[i];if(!c.key||seen.has(c.key))continue;
+     const novelty=c.claims.filter(key=>!covered.has(key)).length;
+     if(c.claims.length&&!novelty)continue;
+     if(novelty>gain){best=i;gain=novelty;}
+   }
+   if(best<0)break;
+   const [c]=candidates.splice(best,1);seen.add(c.key);
+   c.claims.forEach(key=>covered.add(key));supporting.push(sourceExcerpt(c.row));
  }
  return {primary,supporting,relatedCount:visible.length-same.length};
 }
 export function groupReportPerspectives(reports){
  const groups=new Map();
  for(const row of reports.filter(row=>!row.hidden)){
-  const key=row.kind||'unclassified';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);
+   const data=editorialEvidenceFor(row),byLabel=new Map();
+   // Headline contribution and publisher reporting format are distinct.
+   for(const claim of data.titleClaims){
+     if(!byLabel.has(claim.label))byLabel.set(claim.label,[]);
+     byLabel.get(claim.label).push(claim);
+   }
+   if(!byLabel.size)byLabel.set(row.kind==='reported perspective'?'Other reporting':row.kind||'unclassified',[]);
+   for(const [kind,claims] of byLabel){
+     if(!groups.has(kind))groups.set(kind,{kind,rows:[],evidenceById:{}});
+     const group=groups.get(kind);group.rows.push(row);group.evidenceById[row.id]=claims;
+   }
  }
- return [...groups].map(([kind,rows])=>({kind,rows}));
+ return [...groups.values()];
 }
 export function reportChronology(reports){
  return reports.filter(row=>!row.hidden).slice().sort((a,b)=>{

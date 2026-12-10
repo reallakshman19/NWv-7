@@ -112,5 +112,84 @@
       "pattern": "\\b(?:ratif(?:y|ies|ied)|passes?|adopts?)\\b",
       "objectPattern": "\\b(?:bill|amendment|resolution|act)\\b"
     }
+  ],
+  "editorialVersion": "r2-scoped-claims-1",
+  "editorialAssertionLabels": {
+    "attendance-decision": "Declared attendance position",
+    "rate-change": "Monetary policy",
+    "formal-decision": "Reported decision",
+    "legal-action": "Legal proceedings",
+    "legal-decision": "Legal decision",
+    "legislative-decision": "Legislative decision"
+  },
+  "editorialActions": [
+    {
+      "predicate": "market-price",
+      "state": "rise",
+      "label": "Market movement",
+      "objectKey": "market-price",
+      "pattern": "^(?:why\\s+)?(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<object>stock prices?|share prices?|shares?|stocks?|index|indices)\\s+(?<action>rose|rises?|rising|surged?|soared?|jumped?|gained?|climbed?|rallied)\\b"
+    },
+    {
+      "predicate": "market-price",
+      "state": "fall",
+      "label": "Market movement",
+      "objectKey": "market-price",
+      "pattern": "^(?:why\\s+)?(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<object>stock prices?|share prices?|shares?|stocks?|index|indices)\\s+(?<action>fell|falls?|fallen|dropped?|slid|slips?|slipped|declined?|tumbled?|plunged?)\\b"
+    },
+    {
+      "predicate": "compensation",
+      "state": "reduction",
+      "label": "Compensation and governance",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>cuts?|slashed|slashes|reduces?|reduced|lowers?|lowered)\\s+(?<object>[^;!?]*?\\b(?:salary|pay|compensation|bonuses|incentive awards)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "compensation",
+      "state": "agreement",
+      "label": "Compensation and governance",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>agrees? to|agreed to|accepts?|accepted)\\s+(?<object>[^;!?]*?\\b(?:salary|pay|compensation)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "compensation",
+      "state": "restriction",
+      "label": "Compensation and governance",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>will\\s+(?:also\\s+)?not receive|will receive no|ends?|ended|forfeits?|forfeited|loses?|lost)\\s+(?<object>[^;!?]*?\\b(?:salary|pay|bonus(?:es)?|equity|stock awards|incentive awards)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "compensation",
+      "state": "proposed",
+      "label": "Compensation and governance",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>to lead|will lead)\\s+(?<object>[^;!?]*?\\b(?:salary|pay|compensation)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "financial-filing",
+      "state": "filed",
+      "label": "Financial reporting",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>files?|filed|releases?|released|publishes?|published)\\s+(?<object>[^;!?]*?\\b(?:quarterly report|earnings report|financial report|financial results|10[- ]q|annual report)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "investigation",
+      "state": "reported",
+      "label": "Investigation and scrutiny",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>faces?|faced|launches?|launched|opens?|opened|has led to|led to)\\s+(?<object>[^;!?]*?\\b(?:investigations?|inquir(?:y|ies)|probes?|scrutiny)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "public-response",
+      "state": "reported",
+      "label": "Public response",
+      "pattern": "^(?<actor>(?:[^,;:!?]*?\\s+)?(?:residents|workers|unions|protesters|families|students|farmers|consumers))\\s+(?<action>protest(?:s|ed)?|oppose[sd]?|demands?|demanded|criticise[sd]?|criticize[sd]?)\\s+(?<object>[^;!?]+)"
+    },
+    {
+      "predicate": "expert-position",
+      "state": "reported",
+      "label": "Expert assessment",
+      "pattern": "^(?<actor>(?:[^,;:!?]*?\\s+)?(?:analysts?|economists?|scientists?|researchers?|experts?))\\s+(?<action>expect(?:s|ed)?|predict(?:s|ed)?|estimates?|estimated|warns?|warned|explains?|explained)\\s+(?<object>[^;!?]+)"
+    },
+    {
+      "predicate": "institutional-response",
+      "state": "reported",
+      "label": "Institutional response",
+      "pattern": "^(?<actor>(?:[^,;:!?]*?\\s+)?(?:ministry|government|minister|regulator|court|police|authority|commission|department))\\s+(?<action>announc(?:es|ed)|confirm(?:s|ed)?|warn(?:s|ed)?|den(?:ies|ied)|said|says|clarif(?:ies|ied))\\s+(?<object>[^;!?]+)"
+    }
   ]
 }

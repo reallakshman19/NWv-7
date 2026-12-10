@@ -15,7 +15,8 @@ export default function InsightEditorialOverview({event}){
   <section className="ib-editorial-section" aria-label="Executive summary">
    <div className="ib-eyebrow">Executive summary</div><h3>{event.contextOnly?'Analysis and context':'The reported event'}</h3>
    {lead?<><p className="ib-assertion">{event.leadMatchesHeadline?'Reported assertion: ':'Related report: '}<ReportLink row={lead}/></p>
-    {primary.sentences.length>0?<div className="ib-source-excerpt"><span className="ib-eyebrow">Source excerpt</span>{primary.sentences.map((sentence,i)=><p key={i}>{sentence}</p>)}</div>:<p className="ib-meta">The headline is the available event-specific statement. The supplied excerpt may describe background.</p>}
+    {primary.sentences.length>0?<div className="ib-source-excerpt"><span className="ib-eyebrow">Matching source assertion</span>{primary.sentences.map((sentence,i)=><p key={i}>{sentence}</p>)}</div>:<p className="ib-meta">The headline is the available event-specific statement. No equivalent typed assertion was established in the supplied excerpt.</p>}
+    {primary.context.length>0&&<div className="ib-source-excerpt"><span className="ib-eyebrow">Related source context — not confirmation</span>{primary.context.map((sentence,i)=><p key={i}>{sentence}</p>)}</div>}
     <Attribution row={lead}/>
     {!event.leadMatchesHeadline&&<p className="ib-meta">Exact headline source unavailable; the linked report is shown in its own wording.</p>}
     {lead.excerpt&&lead.excerpt!==lead.title&&<details className="ib-context"><summary>Full supplied excerpt</summary><p>{cleanSourceText(lead.excerpt)}</p></details>}
@@ -28,7 +29,7 @@ export default function InsightEditorialOverview({event}){
    {event.revisionCount>0&&<p className="ib-meta">{event.revisionCount} earlier article versions are available in Sources. Text revisions are not automatically factual developments.</p>}
   </section>
   {supporting.length>0&&<section className="ib-editorial-section" aria-label="Additional reporting"><div className="ib-eyebrow">Additional reporting</div><h3>Reports linked to the occurrence</h3>
-   {supporting.map(item=><div className="ib-support" key={item.source.id}><ReportLink row={item.source}/>{item.sentences.map((sentence,i)=><p key={i}>{sentence}</p>)}<Attribution row={item.source}/></div>)}
+   {supporting.map(item=><div className="ib-support" key={item.source.id}><ReportLink row={item.source}/>{item.sentences.map((sentence,i)=><p key={i}>{sentence}</p>)}{item.context.length>0&&<div><span className="ib-meta">Related source context</span>{item.context.map((sentence,i)=><p key={i}>{sentence}</p>)}</div>}<Attribution row={item.source}/></div>)}
    <p className="ib-meta">The engine associates these reports with the same occurrence; this is not independent confirmation.</p>
   </section>}
   <section className="ib-editorial-section" aria-label="Evidence and limitations">
