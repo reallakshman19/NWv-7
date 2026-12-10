@@ -21,11 +21,35 @@ function geographicActorAlias(title,actor,p){
  if(!tokens.length||actor.length-tokens.length<2||!tokens.every((token,index)=>actor[index]===token))return {};
  return {actorCore:actor.slice(tokens.length),actorQualifier:qualifier};
 }
-function readAssertion(story,p){const original=String(story?.title||"");const title=clauseScope(original.replace(/\s[-–—]\s(?:Reuters|Associated Press|AP News|AFP|PTI|ANI)$/i,""));const normalized=applyAliases(title.normalize("NFKC").toLowerCase().replace(/[’']s\b/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim(),p.aliases);if(/\b(?:may|might|could|likely|expected to|forecast|rumour|rumor|denies that|not confirmed)\b/.test(normalized))return null;for(const rule of p.actions){const match=new RegExp(rule.pattern,"u").exec(normalized);if(!match||match.index===0)continue;const actorText=normalized.slice(0,match.index).trim();if(/\b(?:not|never|if|whether|after|before)\b/.test(actorText))continue;const after=normalized.slice(match.index+match[0].length).trim();const date=after.match(/\b(?:on|dated)\s+((?:\d{4} \d{1,2} \d{1,2})|(?:(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?: \d{4})?))/)?.[1]||"";const objectText=applyAliases(after.split(/\b(?:amid|despite|after|ahead of|as|while|on|because|meet him|meet her|meet them)\b/u)[0].trim(),p.objectAliases[rule.id]||{});if(rule.objectPattern&&!new RegExp(rule.objectPattern,"u").test(objectText))continue;const actor=[...new Set(actorText.split(/\s+/).filter(x=>x.length>1&&!p.ignoreActor.includes(x)))];const object=[...new Set(objectText.split(/\s+/).filter(x=>x.length>1&&!p.ignoreObject.includes(x)&&!/^\d+$/.test(x)))];if(actor.length&&object.length>=p.minObjectTokens)return {action:rule.id,state:rule.state,actor,object,date,source:original,...geographicActorAlias(original,actor,p)};}return null;}
-function compareAssertions(a,b,p){
+function readAssertion(story,p){const original=String(story?.title||"");const title=clauseScope(original.replace(/^EXCLUSIVE:\s*/i,"").replace(/^[“‘"\u0027].*?[”’"\u0027]\s*:\s*/u,"").replace(/\s[-–—]\s(?:Reuters|Associated Press|AP News|AFP|PTI|ANI)$/i,""));const normalized=applyAliases(title.normalize("NFKC").toLowerCase().replace(/[’']s\b/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim(),p.aliases);if(/\b(?:may|might|could|likely|expected to|forecast|rumour|rumor|denies that|not confirmed)\b/.test(normalized))return null;for(const rule of p.actions){const match=new RegExp(rule.pattern,"u").exec(normalized);if(!match||match.index===0)continue;const actorText=normalized.slice(0,match.index).trim();if(/\b(?:not|never|if|whether|after|before)\b/.test(actorText))continue;const after=normalized.slice(match.index+match[0].length).trim();const date=after.match(/\b(?:on|dated)\s+((?:\d{4} \d{1,2} \d{1,2})|(?:(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?: \d{4})?))/)?.[1]||"";const objectText=applyAliases(after.split(/\b(?:amid|despite|after|ahead of|as|while|on|because|meet him|meet her|meet them)\b/u)[0].trim(),p.objectAliases[rule.id]||{});if(rule.objectPattern&&!new RegExp(rule.objectPattern,"u").test(objectText))continue;const actor=[...new Set(actorText.split(/\s+/).filter(x=>x.length>1&&!p.ignoreActor.includes(x)))];const object=[...new Set(objectText.split(/\s+/).filter(x=>x.length>1&&!p.ignoreObject.includes(x)&&!/^\d+$/.test(x)))];if(actor.length&&object.length>=p.minObjectTokens)return {action:rule.id,state:rule.state,actor,object,date,source:original,...geographicActorAlias(original,actor,p)};}return null;}
+// Edition-local abbreviation evidence: no global surname alias. A qualified
+// full actor, exact event object and unambiguous surname are all necessary.
+export function createAssertionActorIndex(assertions){
+ const names=new Map();
+ for(const a of assertions){
+  if(a?.action!=='attendance-decision')continue;
+  const core=a.actorCore||a.actor;
+  if(core.length<2)continue;
+  const surname=core.at(-1),key=core.join(' ');
+  if(!names.has(surname))names.set(surname,new Map());
+  const group=names.get(surname),prior=group.get(key)||new Set();
+  if(a.actorQualifier)prior.add(a.actorQualifier);
+  group.set(key,prior);
+ }
+ return names;
+}
+function resolveAttendanceActor(a,index){
+ const core=a.actorCore||a.actor;
+ if(a.action!=='attendance-decision'||core.length!==1||!index)return core;
+ const group=index.get(core[0]);
+ if(group?.size!==1)return core;
+ const [name,qualifiers]=group.entries().next().value;
+ return qualifiers.size===1?name.split(' '):core;
+}
+function compareAssertions(a,b,p,index){
  if(!a||!b||a.action!==b.action)return {relation:"unknown",evidence:[]};
  if(a.actorQualifier&&b.actorQualifier&&a.actorQualifier!==b.actorQualifier)return {relation:"unknown",evidence:[]};
- const left=a.actorCore||a.actor,right=b.actorCore||b.actor;
+ const left=resolveAttendanceActor(a,index),right=resolveAttendanceActor(b,index);
  const actor=left.filter(x=>right.includes(x)),object=a.object.filter(x=>b.object.includes(x));
  if(!actor.length||actor.length!==Math.min(left.length,right.length)||object.length<p.minObjectTokens||object.length!==Math.min(a.object.length,b.object.length))return {relation:"unknown",evidence:[]};
  const evidence=[...actor,a.action,...object];
@@ -37,7 +61,7 @@ function compareAssertions(a,b,p){
 }
 function assertionKeys(a){return a?[...a.actor.map(x=>"assert:"+a.action+":actor:"+x),...a.object.map(x=>"assert:"+a.action+":object:"+x)]:[];}
 export const readSourceAssertion=story=>readAssertion(story,policy);
-export const compareAssertionEvidence=(a,b)=>compareAssertions(a,b,policy);
+export const compareAssertionEvidence=(a,b,index)=>compareAssertions(a,b,policy,index);
 export {assertionKeys};
 
 

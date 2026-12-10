@@ -42,7 +42,14 @@ describe('INS-R01 complete event intelligence catalog, actual host edition',()=>
     expect(insightEvidenceRevisionSignature(result)).toBe(signature);
   });
   it('only exposes attributed developments and preserves source categories/place metadata',()=>{
-    for(const event of selectInsightLane(events,'developments',false)) expect(Boolean(event.development||event.correction)).toBe(true);
+    for(const event of selectInsightLane(events,'developments',false)){
+      expect(Boolean(event.development||event.correction||event.reportedChanges.length)).toBe(true);
+      for(const change of event.reportedChanges){
+        expect(event.reports.some(row=>row.id===change.source.id&&!row.hidden&&row.url===change.source.url)).toBe(true);
+        expect(change.source.title).toContain(change.excerpt);
+        expect(change.source.publishedAt).toBeGreaterThan(0);
+      }
+    }
     for(const event of events)for(const report of event.reports.filter(row=>!row.hidden)){
       if(report.category)expect(event.categories).toContain(report.category);
       for(const place of report.places)expect(event.places).toContain(place);

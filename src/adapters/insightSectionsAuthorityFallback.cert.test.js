@@ -114,5 +114,6 @@ describe('Insight Sections authority fallback', () => {
     expect((await fetcher('minus36h')).map(item => item.id)).toEqual(['older']);
     vi.setSystemTime(NOW + H + 1);
     expect(await fetcher('minus36h')).toEqual([]);
+    expect(await fetcher('minus48h')).toEqual([]);
   });
 });

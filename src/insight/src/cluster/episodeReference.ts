@@ -1,7 +1,7 @@
 import type { InsightStory } from "../types";
 import { BREAKING_POLICY } from "../../../services/breakingNewsIntelligence.js";
 import { explicitEventId, referencedObject, namedHazardIdentities } from "./eventOccurrenceIdentity";
-import {readSourceAssertion,assertionKeys} from "./sourceAssertion.js";
+import {readSourceAssertion,assertionKeys,createAssertionActorIndex} from "./sourceAssertion.js";
 import {readScopedReferences,scopedReferenceKeys} from "./scopedReferences.js";
 
 const stop=new Set<string>([...BREAKING_POLICY.stopwords,...BREAKING_POLICY.genericEventTokens,
@@ -51,10 +51,12 @@ export class EpisodeReferenceContext {
   private df=new Map<string,number>();
   private names=new Set<string>();
   private size:number;
+  readonly assertionActors:ReturnType<typeof createAssertionActorIndex>;
   constructor(rows:InsightStory[]){
     this.size=rows.length;
     for(const row of rows)for(const name of namedHazardIdentities(row.title))this.names.add(name);
     for(const row of rows)for(const word of this.get(row).body)this.df.set(word,(this.df.get(word)||0)+1);
+    this.assertionActors=createAssertionActorIndex(rows.map(row=>this.get(row).assertion));
   }
   get(row:InsightStory):Prepared {
     const cached=this.features.get(row);if(cached)return cached;

@@ -15,7 +15,7 @@ const SLOT_WINDOWS = {
 
 // Reuse a projected immutable snapshot pool until its next actual slot boundary.
 // Recheck on backward clock changes; no polling timer or publication mutation.
-export function createSlotProjectionCache(build, getRows) {
+export function createSlotProjectionCache(build, getRows, retentionMs=INSIGHT_SNAPSHOT_MS) {
   let cached=null,observedAt=0,expiresAt=0;
   return (now=Date.now())=>{
     if(cached && now>=observedAt && now<expiresAt)return cached;
@@ -23,7 +23,7 @@ export function createSlotProjectionCache(build, getRows) {
     for(const row of getRows()||[]){
       const stamp=Number(row?.publishedAt || row?.published_at || row?.pubDate || row?.date);
       if(!Number.isFinite(stamp)||stamp<=0)continue;
-      const boundary=[stamp,stamp+4*H,stamp+12*H,stamp+24*H,stamp+36*H,stamp+48*H,stamp+INSIGHT_SNAPSHOT_MS+1].find(at=>at>now);
+      const boundary=[stamp,stamp+4*H,stamp+12*H,stamp+24*H,stamp+36*H,stamp+48*H,stamp+retentionMs+1].filter(at=>at>now).sort((a,b)=>a-b)[0];
       if(boundary!==undefined)expiresAt=Math.min(expiresAt,boundary);
     }
     return cached;

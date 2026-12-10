@@ -27,7 +27,7 @@ export class OccurrenceAssociator {
     const directId=!!x.eventId&&x.eventId===y.eventId;
     const directObject=!!x.objectId&&x.objectId===y.objectId;
     const commonHazard=[...x.hazards].some(name=>y.hazards.has(name));
-    const assertion=compareAssertionEvidence(x.assertion,y.assertion);
+    const assertion=compareAssertionEvidence(x.assertion,y.assertion,this.references.assertionActors);
     const scoped=compareScopedReferences(x.scoped,y.scoped);
     // Cheap source-text necessary condition, before vector/topic/URL scoring.
     let common=0;for(const key of x.keys)if(y.keys.has(key)&&!key.includes(":")){common++;if(common>=2)break;}

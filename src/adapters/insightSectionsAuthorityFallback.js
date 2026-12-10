@@ -79,7 +79,7 @@ export function buildSectionsAuthorityInsightPool(snapshot, nowMs = Date.now()) 
 
       // Insight uses the active reading horizon independent of Top Stories ranking.
       if (!key || !title || !url || publishedAt <= 0 || publishedAt > nowMs ||
-          !isInsightReportCurrent({...item,publishedAt},nowMs) || !isAuthorityStoryUsable(item, 'insight', nowMs) || seen.has(key)) continue;
+          !isInsightReportCurrent({...item,publishedAt},nowMs) || !isAuthorityStoryUsable(item, 'insight', nowMs, INSIGHT_RETENTION_MS) || seen.has(key)) continue;
       seen.add(key);
 
       const source = normalizeText(item?.source || item?.publisher || item?.sourceGroup, 'Unknown');
@@ -127,7 +127,7 @@ export function buildSectionsAuthorityInsightPool(snapshot, nowMs = Date.now()) 
 }
 
 export function createSectionsAuthorityInsightRawFetcher(snapshot) {
-  const project=createSlotProjectionCache(now=>buildSectionsAuthorityInsightPool(snapshot,now),()=>SECTION_PRIORITY.flatMap(key=>asArray(snapshot?.sections?.[key]).slice(0,MAX_INPUT_ROWS_PER_SECTION)));
+  const project=createSlotProjectionCache(now=>buildSectionsAuthorityInsightPool(snapshot,now),()=>SECTION_PRIORITY.flatMap(key=>asArray(snapshot?.sections?.[key]).slice(0,MAX_INPUT_ROWS_PER_SECTION)),INSIGHT_RETENTION_MS);
   return async (slot, options) => {
     // Array.map(fetcher) passes its numeric index as the second argument.
     const referenceMs=Number.isFinite(options?.referenceMs)?options.referenceMs:Date.now();
