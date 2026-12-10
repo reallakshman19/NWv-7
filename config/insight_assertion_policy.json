@@ -490,9 +490,6 @@
         "reverses",
         "reversed",
         "reverse",
-        "overturns",
-        "overturned",
-        "overturn",
         "rescinds",
         "rescinded",
         "rescind",
@@ -500,6 +497,15 @@
         "revoked",
         "revoke"
       ]
+    },
+    {
+      "label": "Reported reversal",
+      "forms": [
+        "overturns",
+        "overturned",
+        "overturn"
+      ],
+      "objectPattern": "\\b(?:ruling|decision|verdict|order|judg(?:e)?ment|conviction|award|ban|law|policy|sentence|resolution|legislation|regulation|restriction|election result|case|appeal)\\b"
     },
     {
       "label": "Reported withdrawal or interruption",

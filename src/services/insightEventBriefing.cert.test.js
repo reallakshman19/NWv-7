@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import {describe,it,expect} from 'vitest';
 import {buildEventBriefings, resolveBriefingSelection, filterBriefings, insightEvidenceRevisionSignature} from './insightEventBriefing.js';
 import {extractReportedChanges} from './insightClaimTransitions.js';
+import {readExplicitChangeContributions} from '../insight/src/cluster/sourceAssertion.js';
 import {isGenericPublisherPage} from '../insight/src/cluster/eventOccurrenceIdentity.ts';
 const files=fs.readdirSync('public/newsdata').filter(name=>/^insight_\d{4}-\d\d-\d\d\.json$/.test(name)).sort().slice(-3);
 const snapshots=files.map(name=>JSON.parse(fs.readFileSync('public/newsdata/'+name,'utf8')));
@@ -88,4 +89,13 @@ it('retains explicit publisher-reported changes as a separate source-grounded la
   expect(change.actor.length).toBeGreaterThan(0);
   expect(change.object.length).toBeGreaterThan(0);
  }
+});
+
+it('keeps real intransitive accidents and prospective restoration projects out of the explicit-change lane',()=>{
+ const contrast=pool.filter(row=>/school van with 17 children overturns|tons of stone to help restore/i.test(row.title));
+ for(const row of contrast)expect(readExplicitChangeContributions(row)).toHaveLength(0);
+ // Shared host corpora can have different dates; actual source controls are
+ // exercised whenever present. The complete NW archived replay is recorded.
+ const reported=pool.filter(row=>/IRCTC rolls back mandatory Vande Bharat meal charges|court overturns ruling|appeals court overturns|FDA suspends licences|restores digital banking services|revises building rules|BCB cancels/i.test(row.title));
+ for(const row of reported)expect(readExplicitChangeContributions(row).length).toBeGreaterThan(0);
 });

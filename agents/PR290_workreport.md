@@ -7,7 +7,7 @@
 | PR | #290 draft |
 | Branch | feat/ins-r01-event-briefing |
 | Base | a0563d0ebbcc479c2b2bfcae9e5c89b1365c489b; Main 7c2a06997f7c1775700db4bab38e8280d1e965de advanced 2 data-only commits |
-| HEAD | c6ffaaef27dde5401a1cc8c547524c4ab19025bb (R5 parent; enclosing commit authoritative) |
+| HEAD | e4cc42565eef48cf1cffeff4a8dbf18bff8e850c (R5 reconciliation parent; enclosing commit authoritative) |
 | PR status | OPEN DRAFT — no merge |
 | Current stage | Stage 5 — R5 retention, semantic scope and reader timeline |
 | Last completed stage | Stage 3 — previous scoped-reference reconciliation |
@@ -198,3 +198,5 @@ Owner changed retention from 36h to 48h active / 60h snapshot; retain older snap
 
 ### R5 integrated reconciliation
 Executed exact R5 isolated JS against 3736 actual Dec7–10 report rows: 26177 checks, zero failures; generation+36h snapshot counts 605/636/663/823 vs active 263/282/485/362; eight sibling/expiry challenges and UpAhead 168h. Three adjacent URL transitions 247/452/616 overlap, 54 changed clocks (43 unchanged headlines); no native publisher/browser proof. Exact-set actor/object comparison alone reduced prior SAME 14→4, including likely genuine paraphrases, so not accepted as final. Reconciled geographic possessive actor alias through existing local entity extractor, primary clause boundary before normalization, and partial typed scope as related evidence (not an occurrence assertion). Extended existing compositional grammar with configurable generic change-action phrases, then reused existing development catalog, lazy event projection, and Overview/Timeline to expose explicit source-reported reversal/withdrawal/resumption/revision without invented prior state. Staged actual 2421 distinct URLs, 64 strict assertions, 620 same-action pair comparisons; immediate-prior SAME 4, revised SAME 9, partial related 6, recovered SAME 5, 11 explicit source change contributions, 0 span integrity failures; 0 prospective controls, 0 failures. These are isolated mechanism counts, not independent accuracy or native performance. Full 60 relationship/contrast adjudication, 300 clauses, 60 briefings, 15 developments, both browser apps and 60 timing pairs remain IN_PROGRESS. No merge/deploy.
+
+R5 actual semantic falsifier: initial explicit-action extraction 11 candidates included two physical vehicle-overturn headlines and a prospective 'to help restore' oyster reef report. Refined grammar with transitive object constraints for ambiguous overturn and unresolved embedded infinitive subject handling. Replayed 2,421 distinct URLs; 3/3 observed negative controls excluded, 7/7 observed positive controls retained; 8 source-reported change contributions remain. This is targeted isolated source evidence, not independently adjudicated complete editorial precision. Native execution remains pending.

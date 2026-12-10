@@ -112,7 +112,7 @@ export function readExplicitChangeContributions(report){
  const headline=cleanAssertionText(report?.title).replace(/\s[-–—]\s(?:Reuters|Associated Press|AP News|AFP|PTI|ANI)$/i,'');
  return assertionSentences(headline).flatMap(span=>span.split(/;\s*/u).flatMap(part=>{
   const scope=clauseScope(part.trim()),parsed=readCompositionalClause(scope);
-  if(!parsed?.transition||parsed.prospective||parsed.negative||parsed.subjectRole!=='grammatical subject'||modality(part)!=='publisher assertion'||polarity(part)!=='affirmative'||/\b(?:if|unless|whether|allegedly|unconfirmed)\b/i.test(part))return [];
+  if(!parsed?.transition||parsed.prospective||parsed.negative||parsed.subjectRole!=='grammatical subject'||/\bto\b/i.test(parsed.subject)||modality(part)!=='publisher assertion'||polarity(part)!=='affirmative'||/\b(?:if|unless|whether|allegedly|unconfirmed)\b/i.test(part))return [];
   const actor=words(parsed.subject),object=words(parsed.complement);
   if(!actor.length||!object.length)return [];
   return [{kind:parsed.transition,actor,object,action:normalized(parsed.action),scope,span:part.trim()}];

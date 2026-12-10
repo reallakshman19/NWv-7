@@ -6,7 +6,7 @@ const norm=value=>String(value||'').normalize('NFKC').toLowerCase();
 const families=policy.clauseGrammarFamilies;
 const actionLabels=new Map(families.flatMap(f=>f.forms.map(form=>[form,f.label])));
 const sourceVerbs=new Set([...actionLabels.keys()]);
-const transitions=new Map(policy.clauseTransitionActions.flatMap(group=>group.forms.map(form=>[form,group.label])));
+const transitions=new Map(policy.clauseTransitionActions.flatMap(group=>group.forms.map(form=>[form,{label:group.label,objectPattern:group.objectPattern?new RegExp(group.objectPattern,'iu'):null}])));
 const intention=new Set(policy.clauseIntentionForms);
 const modal=/^(?:may|might|could|would|will|should|must|can|cannot|to)$/i;
 const be=/^(?:is|are|was|were|be|been|being)$/i;
@@ -46,7 +46,11 @@ export function readCompositionalClause(text){
   // A bare past participle may be an omitted-copula headline, never assert its
   // subject is the acting party. Store the original wording and subject role.
   const subjectRole=passive||(!auxiliary.length&&/(?:ed|en)$/.test(word.value))?'unresolved grammatical subject':'grammatical subject';
-  return {subject,complement,action,label:transitions.get(transitionForm)||actionLabels.get(word.value)||'Reported action',transition:transitions.get(transitionForm)||null,subjectRole,prospective:auxiliary.some(x=>modal.test(x))||intention.has(word.value),negative:auxiliary.some(x=>negative.test(x))};
+  const transitionRule=transitions.get(transitionForm);
+  // An intransitive physical action or unqualified object does not establish
+  // a reported policy/state reversal. Preserve it as ordinary coverage.
+  const transition=transitionRule&&(!transitionRule.objectPattern||transitionRule.objectPattern.test(complement))&&!/^(?:on|in|at|near|over|under|into|from|during|after|before)\b/i.test(complement)?transitionRule.label:null;
+  return {subject,complement,action,label:transition||actionLabels.get(word.value)||'Reported action',transition,subjectRole,prospective:auxiliary.some(x=>modal.test(x))||intention.has(word.value),negative:auxiliary.some(x=>negative.test(x))};
  }
  return null;
 }
