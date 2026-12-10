@@ -7,13 +7,13 @@
 | PR | #290 draft |
 | Branch | feat/ins-r01-event-briefing |
 | Base | a0563d0ebbcc479c2b2bfcae9e5c89b1365c489b; Main 7c2a06997f7c1775700db4bab38e8280d1e965de advanced 2 data-only commits |
-| HEAD | 90b97d5d01cdb1c1337d32e3f925d0506c790718 failed measured parent; enclosing corrective architecture commit is current candidate (Git branch authoritative) |
+| HEAD | a0e96bb2cd2acd2b22a0fe3d3f81852c43d1c45e tested production parent; enclosing commit updates this report only (branch ref authoritative) |
 | PR status | OPEN DRAFT — no merge |
 | Current stage | 3 — integrated production development and verification |
 | Last completed stage | Stage 2 design and prior B3 catalog production checkpoint |
 | Engineering status | IN_PROGRESS |
-| Exact next action | Read exact-head non-advisory CI and raw benchmark logs; measure 180 labels, 100 topic labels, 8 revisions, 60 scales; inspect actual V1 relay/browser |
-**Handover in 60 seconds:** Prior head failed actual ingestion because sourceGroup metadata was indexed as an array, plus genuine multi-angle occurrence under-merging. Corrected typed entity projection, explicit ongoing-incident references, bounded candidate postings, source-version history in existing collector, multi-label headline topics and reporting-kind filtering. 100 manual topic labels, 180 pair labels (60 reserved evaluation), 8 real revisions captured. New tests/benchmarks pending; highest risk is semantic quality and full browser startup. V1 preview build alone is not runtime parity. Remaining durable event identity across seed replacement, incremental worker ownership, exact validation. Do not merge.
+| Exact next action | B3-R: unify occurrence vs thread reference evidence, durable continuity and recover 2 concept failures; then profile and rerun 60 timings and actual V1 host tests |
+**Handover in 60 seconds:** Schema crash corrected; NW 12/12 starts, 2/2 browser, 100 topic labels 95 hits, 8 real revisions. However 180-pair replay TP10 FP2 FN86 TN82, core grade D, 2 concept tests fail, 1000-row latency +94%. Heap improved. V1 preview success, actual host not verified. Highest risk: semantic under-merging and multi-hazard scope. Next: shared typed occurrence/thread reference model and identity reconciliation, profile before incremental optimization. No merge.
 ## 1. Mission and engineering intent
 Transform reports into traceable distinct occurrences and related coverage; preserve original publication, attributed claims, source origins and accessible full catalog. User consequence: avoid repetitive news, false event grouping and memory-heavy startup. Scope B3/C3/V1; reuse existing acquisition, ranking, worker, cache and four detail views; no new DB, parallel engine, paid API, mocked acceptance, artificial gate or unapproved merge. Existing policy thresholds reused; Balanced/Engine order selectable in UI. Keep legacy oversized files to integration-only changes; new modules <300 lines.
 ## 2. Mission status
@@ -21,12 +21,12 @@ Transform reports into traceable distinct occurrences and related coverage; pres
 |---|---|---|---|---|
 | B1/A1 | P0 | VALIDATED | 2 | Bounded NW projection/browser |
 | B2/A2/C2 | P0 | VALIDATED | 3 | Prior actual NW evidence; recall unchanged |
-| B3 typed occurrence | P0 | IMPLEMENTED | 3 | Prior head failed; corrected schema and reference semantics; 180 pair replay pending |
-| B3 revision continuity | P0 | IMPLEMENTED | 3 | Budgeted collector history, 8 actual revision observations; durable occurrence identity remains open |
-| C3 compact catalog and lazy projection | P0 | IMPLEMENTED | 3 | Enclosing code; matched heap/startup pending |
+| B3 typed occurrence | P0 | IN_PROGRESS | 3 | NW 180/180 observable; 10 TP/2 FP/86 FN/82 TN; semantic regression |
+| B3 revision continuity | P0 | IN_PROGRESS | 3 | 8 real revisions (5 unchanged timestamp), 3 Python tests pass; durable occurrence identity unresolved |
+| C3 compact catalog and lazy projection | P0 | VALIDATED | 3 | NW 2/2 actual browser, heap lower in 4 paired startup classes; scope bounded |
 | C3 editorial display | P0 | IMPLEMENTED | 3 | Balanced/Engine order configurable; reader benchmark pending |
-| C3 indexed retrieval | P0 | IMPLEMENTED | 3 | Corrected typed fields and reduced ordinary title postings; exhaustive equivalence pending |
-| V1 parity | P0 | IN_PROGRESS | 3 | Shared source; actual second host runtime outstanding |
+| C3 indexed retrieval | P0 | IN_PROGRESS | 3 | 60 matched runs; 1000-row median 1579->3064 ms, target missed |
+| V1 parity | P0 | IN_PROGRESS | 3 | 17/17 shared file hashes identical; Netlify preview success; actual Chromium host DNS unavailable |
 ## 3. Engineering item register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
@@ -66,6 +66,10 @@ Transform reports into traceable distinct occurrences and related coverage; pres
 | ISS-035 | defect | P0 | IMPLEMENTED | Same-ID source revisions lost during overwrite; bounded history in existing snapshot, hash and reader | yes |
 | RISK-036 | risk | P0 | INVESTIGATING | Previous candidate 0/12 startup and 0/2 browser; no new runtime evidence yet | yes |
 | RISK-037 | risk | P1 | INVESTIGATING | Label pairs correlated and same-edition reserve; independent IR needed | yes |
+| ISS-038 | defect | P0 | INVESTIGATING | Semantic regression, 2 failed 24h concept tests | yes |
+| IMP-039 | improvement | P0 | IN_PROGRESS | Indexed association +94% at 1000 records | yes |
+| RISK-040 | risk | P0 | INVESTIGATING | Independent thread/occurrence labels still required | yes |
+
 ## 4. Current evidence
 Exact prior NW head 2e5a157e7e1600374ba644c25e5a3fd4fdad3ff3: full CI 48501681971 success; dedicated 48501681978 success; all six observability jobs 48501681981 failed readiness /insight. Root cause old .icard selector; actual reader buttons present. Prior single desktop 3269ms, mobile 2634ms, 8 interactions <50ms, not paired improvement. Main advanced only civic data one commit. Real source labels: 40 positive and 20 distinct pair expectations. Four matching relay/publisher cases across hosts are not proof of common authorship. C1 origin labels, C2 membership/negative contrasts, C3 revision/stale races, G1 compact mobile, G2 acquisition count: full outcome pending. 30 developments and 10 verified wire chains still outstanding. Native tests and benchmarks are advisory evidence, not new gates. No independent acceptance of own code.
 ## Prior checkpoint history (preserved)
@@ -104,3 +108,9 @@ Changes: one existing worker, conservative inverted candidate index with exhaust
 
 ## 10. Owner-approved continued B3/C3/V1 checkpoint
 Measured parent NW 90b97d5, V1 4d34893. Actual NW CI 2904 passed, 3 failed, 18 skipped, 1 failed suite (five tests skipped by beforeAll); observability 0/6; actual browser 0/2 and candidate 0/12 vs baseline 12/12 starts. Annotated replay crashed at occurrenceAssociation.ts:24 values.map because collector entities.sourceGroup is string; real-snapshot alternative adapter ran grade D, avgAngles 1.3. Prior evidence ZIP SHA256 7d0664acfcfbee8018d866639031fa6c85d4ccc2c53e9befea92b8f9aa84fa57 at https://drive.google.com/file/d/1-uqSjU0ezrwGMXmE_GQDbWD4RHzuEIh5/view. V1 Netlify preview success but no Actions or actual runtime receipt. No new gate or test weakening. Correct actual entity contract via typed whitelist, reuse existing occurrence conflict veto, allow named ongoing reference across report/reaction/analysis (not general subject merging), improve candidate retrieval ordinary title overlap. Add 100 manually annotated headline topics from source-stratified actual edition, 120 additional explicitly grouped pair labels (180 total, 60 reserve; correlated pairs and same edition, not independent IR), 8 actual same-ID/URL revisions from pinned two publications, 5 same publication timestamp. Collector retains prior source text only within existing retention and byte budget; no additional news records, hash includes versions, reader distinguishes article revisions from factual developments and reporting types. Existing 60 scale and paired browser workflows reused. All new exact-head results NOT_RUN at commit creation. No merge. Detailed unresolved RISK-025 incremental full catalog, QST-031 identity reconciliation, RISK-026 heap, V1 managed relay, 30 development/20 origin cases remain open. Next exact-head CI and actual artifacts, then independent IR after cumulative >2000 LOC subject to owner confirmation.
+
+## Measured B3/C3/V1 checkpoint — 10 Dec 2026
+Exact measured NW production head a0e96bb2cd2acd2b22a0fe3d3f81852c43d1c45e; V1 production head 75d86c83ff864f1b184172de03005d39d5ad31ec. This report-only commit does not change executable code; no redundant CI intentionally requested. NW remains draft.
+NW CI 48526643383: 2912 pass, 2 fail, 13 skip; both 24h multi-angle concept failures. Observability 48526643381: six comparison jobs pass; IR profile skipped. Actual browser 2/2, 12/12 candidate startup, 24–47ms interactions, 1->1 acquisition requests. Real replay 180 labels, Main TP20 FP2 FN62 TN66 unknown30; candidate TP10 FP2 FN86 TN82 unknown0. Candidate precision 83.33%, recall 10.42%; Grade D. 100 topic primary matches 95/100 (not multilabel precision). Eight real revisions, five unchanged timestamps, Python history 3/3. 60 matched timings, 100/500/1000 medians Main 53/480/1579ms candidate 82/900/3064ms. Heap MB desktop cold/warm 30.5/37.6->20.1/29.3, mobile cold/warm 39.7/38.6->28.0/35.6. Startup slower despite lower heap. V1 deploy preview ready, actual host DNS failed. 17/17 shared source hashes identical.
+ISS-038 P0 INVESTIGATING: semantic regression and failed 24h concepts; distinguish episode-reference evidence from occurrence identity, preserve explicit compound scope; no threshold tuning to known labels. IMP-039 P0 IN_PROGRESS: 60 matched runs exposed +94% compute; profile repeated pair work, reuse evidence, incremental refresh. RISK-040 P0 INVESTIGATING: independent evaluation still needed; reserved pairs same edition and correlated. C1 revision PASS bounded, C2 semantic FAIL, C3 performance FAIL, G1 browser PASS bounded, G2 source parity PASS, host parity NOT_RUN. Next 3: B3-R 180 pairs + independent thread/occurrence labels, 2 regression tests; C3-R 60 paired timings, 24 actual distinct browser scenarios and incremental proof; V1-R 60 pairs,15 developments,10 origins,24 startups,five tabs. Independent IR recommended, owner confirmation pending. No merge.
+Evidence: https://drive.google.com/file/d/1ME6ufx3BA0HHV-QAVwWessV1KmnczQ6i/view (SHA256 704b0279d3540aff4535366e724bb1820e85dbc96de5126a3787d3636f38d639); shared report https://docs.google.com/document/d/1zDYOgm8joJ3hxbLFPGJbf4C3qBZE20TVwV-_RLta2Eo/edit
