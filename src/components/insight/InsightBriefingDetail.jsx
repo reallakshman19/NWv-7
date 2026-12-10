@@ -8,8 +8,9 @@ function Publication({row}) {
 }
 function ReportRow({row, excerpt=false}) {
   return <li className="ib-report">
-    <div className="ib-meta">{row.publisher} · <Publication row={row}/>{row.hidden ? ' · Repeat (excluded from reading count)' : ''}</div>
+    <div className="ib-meta">{row.publisher} · <Publication row={row}/>{row.hidden ? ' · Suppressed report (excluded from reading count)' : ''}</div>
     <ReportLink row={row}/>
+    {row.suppressionReason && <div className="ib-meta">Suppression: {row.suppressionReason.replaceAll('_',' ').toLowerCase()} · linked to retained report</div>}
     {row.attributedOrigin && <div className="ib-meta">{row.originKind==='relay-label'?'Relay names agency':'Agency attribution'}: {row.attributedOrigin}{row.relay?' · Relay link, not direct agency source':''}</div>}
     {excerpt && row.excerpt && <p>{row.excerpt}</p>}
   </li>;
@@ -23,7 +24,7 @@ export default function InsightBriefingDetail({event, view, setView, headingRef}
     </nav>
     <section aria-label={view}>
       {view==='Overview' && <>
-        <h3>What happened</h3>
+        <h3>{event.contextOnly?'Analysis and context':'What happened'}</h3>
         {event.lead ? <>
           <p className="ib-assertion">{event.leadMatchesHeadline?'Reported assertion: ':'Related report (exact headline source unavailable): '}<ReportLink row={event.lead}/></p>
           <div className="ib-meta">Reported by {event.lead.publisher} · <Publication row={event.lead}/>{event.lead.relay?' · Relay':''}</div>

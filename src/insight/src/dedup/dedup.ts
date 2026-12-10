@@ -3,6 +3,7 @@
 // ─────────────────────────────────────────────
 
 import { EvolutionRole, InsightConfig, InsightStory, AngleLabel } from "../types";
+import type { ReportSuppression } from "../pipeline/eventIntelligence";
 import { canonicalPublisherFamily } from "../pipeline/publisherIdentity";
 import { hasConflictingEventIdentity, type OccurrenceContext } from "../cluster/eventOccurrenceIdentity";
 import { hasSharedNamedEventSignature, compareTopicFeatures, createTopicFeatureContext } from "../cluster/topicCohesion";
@@ -33,6 +34,8 @@ export interface DuplicateDecisionDiagnostic {
 export interface DuplicateDiagnosticsAccumulator {
   reasonCounts: Record<DuplicateDecisionReason, number>;
   decisions: DuplicateDecisionDiagnostic[];
+  /** Complete suppression edges; the diagnostic sample below remains bounded. */
+  lineage?: Map<string, ReportSuppression>;
 }
 
 export function createDuplicateDiagnostics(): DuplicateDiagnosticsAccumulator {
@@ -75,6 +78,9 @@ function recordDuplicateDecision(
     note,
   };
 
+  if (hiddenStory.id !== keptStory.id && diagnostics.lineage) {
+    diagnostics.lineage.set(hiddenStory.id, { keptId: keptStory.id, reason, story: hiddenStory });
+  }
   if (diagnostics.decisions.length < 100) {
     diagnostics.decisions.push(decision);
   }

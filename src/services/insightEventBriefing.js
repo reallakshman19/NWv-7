@@ -2,12 +2,13 @@ import { canonicalPublisherFamily, isVerifiedPublisherFamily } from '../insight/
 import { publicationTime } from './breakingNewsIntelligence.js';
 import { extractAttributedDevelopment, isExplicitCorrection } from './insightClaimTransitions.js';
 import { sourceOriginEvidence } from './insightSourceOrigin.js';
+import { catalogParents, groupResolvedLineage, reportKind } from './insightEventCatalog.js';
 
 const text = value => typeof value === 'string' ? value.trim() : '';
 const ids = value => Array.isArray(value) ? value.filter(id => typeof id === 'string' && id) : [];
 const lookup = (map, id) => map instanceof Map ? map.get(id) : map?.[id];
 const uniq = values => [...new Set(values.filter(Boolean))];
-const normalize = value => text(value).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+export const normalizeInsightText = value => text(value).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 export function safeReportUrl(value) {
   try {
     const url = new URL(value);
@@ -27,8 +28,11 @@ function report(id, story, hidden) {
     publishedAt: uncertainTime ? null : (publicationTime(story.publishedAt)||null),
     category: text(story.category), region: text(story.region),
     role: text(story.evolutionRole || story.angle), hidden,
+    kind: reportKind(story),
+    places: uniq(story.entities?.places || []),
+    domain: text(story.sectionDomain || story.sourceContentDomain),
     correction: isExplicitCorrection({title:text(story.title),excerpt:text(story.summary)}),
-    contentKey: normalize(story.canonicalText || (text(story.title) + ' ' + text(story.summary))),
+    contentKey: normalizeInsightText(story.canonicalText || (text(story.title) + ' ' + text(story.summary))),
   };
 }
 // No generated proposition is inferred from lexical novelty. A correction is
@@ -39,19 +43,24 @@ function latestCorrection(reports) {
       && other.publishedAt && other.publishedAt <= row.publishedAt)) || null;
 }
 export function buildEventBriefings(result) {
-  return (Array.isArray(result?.parents) ? result.parents : []).map((parent, rank) => {
-    const hidden = new Set(ids(parent.hiddenDuplicateIds));
+  const lineage = groupResolvedLineage(result);
+  const featured = new Set((result?.parents || []).map(parent => parent.parentId));
+  return catalogParents(result).map((parent, rank) => {
+    const aliases = lineage.get(parent.parentId) || [];
+    const aliasById = new Map(aliases.map(row => [row.id, row]));
+    const hidden = new Set([...ids(parent.hiddenDuplicateIds), ...aliasById.keys()]);
     const memberIds = uniq([...ids(parent.clusterStoryIds), ...ids(parent.childStoryIds), ...hidden]);
     const reports = memberIds.flatMap(id => {
-      const story = lookup(result.storiesById, id);
-      return story ? [report(id, story, hidden.has(id))] : [];
+      const alias = aliasById.get(id);
+      const story = lookup(result.storiesById, id) || alias?.story;
+      return story ? [{...report(id, story, hidden.has(id)), ...(alias ? {suppressionReason:alias.reason, survivorId:alias.survivorId} : {})}] : [];
     }).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0) || a.id.localeCompare(b.id));
     const visible = reports.filter(row => !row.hidden);
     const headline = text(parent.canonicalHeadline);
-    const exactLead = visible.find(row => normalize(row.title) === normalize(headline) && row.url);
+    const exactLead = visible.find(row => normalizeInsightText(row.title) === normalizeInsightText(headline) && row.url);
     const lead = exactLead || visible.find(row => row.url) || visible[0] || null;
     return {
-      id: parent.parentId, rank, headline: headline || lead?.title || 'Untitled event',
+      id: parent.parentId, rank, featured: featured.has(parent.parentId), headline: headline || lead?.title || 'Untitled event',
       memberIds, reports, lead, leadMatchesHeadline:Boolean(exactLead), visibleCount: visible.length,
       publisherCount: uniq(visible.map(row => row.publisherFamily)).length,
       originCount: uniq(visible.map(row => row.attributedOrigin)).length,
@@ -62,9 +71,12 @@ export function buildEventBriefings(result) {
       latest: visible.find(row => row.publishedAt) || null,
       correction: latestCorrection(reports),
       development: extractAttributedDevelopment(visible),
-      searchText: normalize([headline,...visible.map(row=>row.title)].join(' ')),
-      categories: uniq(visible.map(row => row.category)),
+      searchText: normalizeInsightText([headline,...visible.flatMap(row=>[row.title,row.category,row.region,...row.places]),...(parent.keyEntities||[]),...(parent.keyPlaces||[]),...(parent.keyVerbs||[])].join(' ')),
+      categories: uniq(visible.map(row => row.category || (row.domain !== 'unknown' ? row.domain : ''))),
       regions: uniq(visible.map(row => row.region)),
+      places: uniq(visible.flatMap(row => row.places)),
+      reportKinds: uniq(visible.map(row => row.kind)),
+      contextOnly: visible.length > 0 && visible.every(row => row.kind === 'analysis' || row.kind === 'opinion' || row.kind === 'context'),
       weak: Boolean(parent.weakTree),
       score: parent.finalParentScore,
     };
@@ -80,7 +92,7 @@ export function resolveBriefingSelection(events, selection) {
   return {event: null, state: overlaps.length > 1 ? 'ambiguous' : 'absent'};
 }
 export function filterBriefings(events, query, category, region, sort) {
-  const q = normalize(query);
+  const q = normalizeInsightText(query);
   const filtered = events.filter(event => (!category || event.categories.includes(category))
     && (!region || event.regions.includes(region))
     && (!q || event.searchText.includes(q)));
@@ -89,10 +101,11 @@ export function filterBriefings(events, query, category, region, sort) {
   return filtered;
 }
 export function insightEvidenceRevisionSignature(result) {
-  const parents = Array.isArray(result?.parents) ? result.parents : [];
+  const parents = catalogParents(result);
   const membership = uniq(parents.flatMap(parent => [...ids(parent.clusterStoryIds), ...ids(parent.childStoryIds), ...ids(parent.hiddenDuplicateIds)])).sort();
   return JSON.stringify([
-    parents.map(parent => [parent.parentId, parent.canonicalSummary, parent.hiddenDuplicateIds]),
+    parents.map(parent => [parent.parentId, parent.canonicalHeadline, parent.canonicalSummary, parent.hiddenDuplicateIds, parent.finalParentScore]),
+    (result?.reportLineage || []).map(row => [row.id,row.survivorId,row.parentId,row.state,row.reason,row.story?.title,row.story?.summary,row.story?.url,row.story?.publishedAt]),
     membership.map(id => {
       const row = lookup(result?.storiesById, id);
       return row ? [id,row.title,row.summary,row.canonicalTextHash,row.publishedAt,row.timestampConfidence,row.url,row.canonicalUrl,row.source,row.sourceGroup,row.sourceDistributionType,row.sourceOrigin,row.wireService,row.wireOrigin,row.originalPublisher,row.storySignals?.wireOrigin,row.byline,row.author,row.category,row.region,row.canonicalText,row.correctionMarker,row.angle,row.evolutionRole,row.informationDelta] : [id,null];

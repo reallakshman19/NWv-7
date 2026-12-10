@@ -16,7 +16,7 @@ import {
   applyClusterOverrides,
   applyPostClusterDeltaDedup,
   eventSimilarity,
-  removeHardDuplicates,removeHardDuplicateSteps,
+  removeHardDuplicates,removeHardDuplicateSteps,createDuplicateDiagnostics,
 } from "../dedup/dedup";
 import { clusterIntoParentEvents, clusterIntoParentEventSteps, createCanonicalParent } from "../cluster/cluster";
 import { scoreAndRankParents } from "../ranking/ranking";
@@ -24,6 +24,7 @@ import { buildChildTree, isWeakTree, tryReplaceWeakestChild } from "../tree/tree
 import { enforceSourceDiverseChildSelection } from "../tree/sourceDiverseChildSelection";
 import { applyTierCFallback } from "../pipeline/normalize";
 import { extractInformationDelta } from "./deltaAtoms";
+import { resolveReportLineage, type ReportLineage, type ReportSuppression } from "./eventIntelligence";
 import {
   computeEventAnchor,
   computeTemporalTier,
@@ -40,6 +41,9 @@ const MIN_BALANCED_AVG_EVOLUTION_ROLE_COUNT = 1.6;
 
 export interface InsightRunResult {
   parents:       InsightParent[];
+  /** Full ranked discovery catalog; parents remains the featured legacy contract. */
+  rankedParents?: InsightParent[];
+  reportLineage?: ReportLineage[];
   storiesById:   Map<string, InsightStory>;
   hiddenIds:     Set<string>;
   /** Hard-ineligible evidence never participates in ranking, child selection or recovery. */
@@ -109,7 +113,10 @@ export async function runInsightPipeline(
   // ── Step 4: Hard duplicate removal ─────────────────────────────────────────
   notify({phase:'processing-start'});
   const hiddenIds = new Set<string>();
-  const deduped=snapshotRun?.yieldControl?await runSteps(removeHardDuplicateSteps(allStories,cfg,hiddenIds)):removeHardDuplicates(allStories,cfg,hiddenIds);
+  const duplicateDiagnostics = createDuplicateDiagnostics();
+  duplicateDiagnostics.lineage = new Map<string, ReportSuppression>();
+  const deduped=snapshotRun?.yieldControl?await runSteps(removeHardDuplicateSteps(allStories,cfg,hiddenIds,duplicateDiagnostics)):removeHardDuplicates(allStories,cfg,hiddenIds,duplicateDiagnostics);
+  const hardHidden = new Set(hiddenIds);
 
   if(snapshotRun?.signal||snapshotRun?.yieldControl)await checkpoint();
   // ── Step 5: Event clustering ────────────────────────────────────────────────
@@ -172,6 +179,8 @@ export async function runInsightPipeline(
 
   return {
     parents:        topParents,
+    rankedParents: ranked,
+    reportLineage: resolveReportLineage(duplicateDiagnostics.lineage, storiesById, hardHidden),
     storiesById,
     hiddenIds,
     excludedEvidence,
@@ -650,7 +659,8 @@ export function applyIncrementalUpdate(
       .filter(id => storiesById.get(id)?.capturedAtSnapshot === "now").length;
     parent.isRising = nowCount >= cfg.RISING_THRESHOLD;
   }
-  return { ...existingResult, parents, storiesById, hiddenIds, excludedEvidence, eligibleStoryIds };
+  return { ...existingResult, parents, storiesById, hiddenIds, excludedEvidence, eligibleStoryIds,
+    rankedParents: undefined, reportLineage: undefined };
 }
 
 function getClusterRepStory(

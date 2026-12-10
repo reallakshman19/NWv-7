@@ -39,3 +39,9 @@
  .ib-reader{padding:.55rem}
 }
 @media(max-width:340px){.ib-root .ib-views{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.ib-lanes{display:flex;flex-wrap:wrap;gap:.35rem;align-items:end;margin:.5rem 0}
+.ib-lanes button[aria-pressed=true]{border-color:var(--accent,#16866c);box-shadow:inset 0 0 0 1px var(--accent,#16866c)}
+.ib-place{display:flex;flex-direction:column;font-size:.8rem;min-width:0;max-width:100%}
+.ib-place select{max-width:100%;font:inherit;color:inherit;background:var(--surface,var(--card,transparent));border:1px solid var(--border,rgba(128,128,128,.4));border-radius:.5rem;padding:.5rem}
+@media(max-width:720px){.ib-lanes{gap:.25rem}.ib-lanes button{font-size:.78rem;padding:.4rem;min-height:44px}.ib-detail-open .ib-lanes{display:none}}

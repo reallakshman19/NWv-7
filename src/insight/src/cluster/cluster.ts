@@ -20,6 +20,7 @@ import {
 import { getTopicCohesionDiagnostics, compareTopicFeatures } from "./topicCohesion";
 import { countPublisherEvidenceFamilies } from "../pipeline/publisherIdentity";
 import { hasConflictingEventIdentity } from "./eventOccurrenceIdentity";
+import { accumulateEventEmbedding, normalizeEventEmbedding } from "../pipeline/eventIntelligence";
 
 // ── Cluster (internal working struct) ────────────────────────────────────────
 
@@ -29,22 +30,15 @@ interface Cluster {
   // FIX M-1: maintain a running mean embedding so comparisons use the centroid,
   // not just the first/highest-authority seed story
   centroidEmbedding: number[];
+  embeddingSum?: number[];
 }
 
 /** Update centroid in-place when a new story is added to the cluster. */
 function updateCentroid(cluster: Cluster, newStory: InsightStory): void {
-  const n  = cluster.stories.length; // count BEFORE push
-  const ce = cluster.centroidEmbedding;
-  const ne = newStory.embedding;
-  if (ce.length === 0 || ce.length !== ne.length) {
-    cluster.centroidEmbedding = [...ne];
-    return;
-  }
-  // Incremental mean: centroid = (centroid * n + new) / (n + 1)
-  const updated = ce.map((v, i) => (v * n + ne[i]) / (n + 1));
-  // Re-normalise to unit length
-  const mag = Math.sqrt(updated.reduce((s, x) => s + x * x, 0)) || 1;
-  cluster.centroidEmbedding = updated.map(x => x / mag);
+  const sum = cluster.embeddingSum ?? cluster.stories.reduce<number[]>((total, story) =>
+    accumulateEventEmbedding(total, story.embedding), []);
+  cluster.embeddingSum = accumulateEventEmbedding(sum, newStory.embedding);
+  cluster.centroidEmbedding = normalizeEventEmbedding(cluster.embeddingSum);
 }
 
 /** Cache a stable centroid wrapper until cluster membership/embedding changes. */
@@ -110,7 +104,7 @@ export function* clusterIntoParentEventSteps(
     const authorityDiff = b.sourceAuthority - a.sourceAuthority;
     if (authorityDiff !== 0) return authorityDiff;
 
-    return b.publishedAt - a.publishedAt;
+    return b.publishedAt - a.publishedAt || a.id.localeCompare(b.id);
   });
 
   for (const story of sorted) {
@@ -167,7 +161,8 @@ export function* clusterIntoParentEventSteps(
       const newCluster: Cluster = {
         id: `cluster_${clusters.length + 1}_${story.id}`,
         stories: [{ ...story, parentId: `cluster_${clusters.length + 1}_${story.id}` }],
-        centroidEmbedding: [...story.embedding],  // FIX M-1: seed centroid from first story
+        embeddingSum: [...story.embedding],
+        centroidEmbedding: normalizeEventEmbedding(story.embedding),
       };
       clusters.push(newCluster);
     }

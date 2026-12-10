@@ -1,6 +1,7 @@
 import React, {useMemo, useRef, useState, useEffect} from 'react';
 import {buildEventBriefings, filterBriefings, resolveBriefingSelection} from '../../services/insightEventBriefing.js';
 import InsightBriefingDetail from './InsightBriefingDetail.jsx';
+import {INSIGHT_LANES, selectInsightLane} from '../../services/insightEventCatalog.js';
 import '../../styles/InsightBriefing.css';
 
 const options = (events,key) => [...new Set(events.flatMap(event=>event[key]))].sort((a,b)=>a.localeCompare(b));
@@ -14,15 +15,25 @@ export default function InsightEventBriefing({result}) {
   const [category,setCategory] = useState('');
   const [region,setRegion] = useState('');
   const [sort,setSort] = useState('rank');
+  const [lane,setLane] = useState('briefing');
+  const [place,setPlace] = useState('');
+  const [windowState,setWindowState] = useState({key:'',count:0});
   const [detailOpen,setDetailOpen] = useState(false);
   const listRef = useRef(null);
   const selectedButton = useRef(null);
   const scrollRef = useRef(0);
   const focusBack = useRef(false);
   const headingRef=useRef(null);
-  const filtered = useMemo(()=>filterBriefings(events,query,category,region,sort),[events,query,category,region,sort]);
+  const hasFacet = Boolean(query.trim() || category || region || place || sort !== 'rank');
+  const filtered = useMemo(()=>filterBriefings(selectInsightLane(events,lane,hasFacet),query,category,region,sort)
+    .filter(event => !place || event.places.includes(place)),[events,lane,hasFacet,query,category,region,sort,place]);
+  const pageSize = result?.parents?.length || events.length;
+  const windowKey = JSON.stringify([lane,query,category,region,place,sort]);
+  const windowCount = windowState.key === windowKey ? Math.max(pageSize,windowState.count) : pageSize;
+  const displayed = filtered.slice(0,windowCount);
   const categories = useMemo(()=>options(events,'categories'),[events]);
   const regions = useMemo(()=>options(events,'regions'),[events]);
+  const places = useMemo(()=>options(events,'places'),[events]);
   const resolved = useMemo(()=>resolveBriefingSelection(events,selection),[events,selection]);
   const current = resolved.event;
   // Adjust selection only when a new edition arrives, not from an effect.
@@ -46,23 +57,32 @@ export default function InsightEventBriefing({result}) {
   };
   const back = () => {focusBack.current=true;setDetailOpen(false);};
   return <div className={'ib-root'+(detailOpen?' ib-detail-open':'')} data-insight-briefing>
+    <nav className="ib-lanes" aria-label="Insight reading scope">
+      {INSIGHT_LANES.map(item=><button key={item.id} type="button" aria-pressed={lane===item.id} onClick={()=>setLane(item.id)}>{item.label}</button>)}
+      {places.length>0 && <label className="ib-place">Mentioned place<select value={place} onChange={e=>setPlace(e.target.value)}><option value="">Any place</option>{places.map(x=><option key={x}>{x}</option>)}</select></label>}
+    </nav>
     <div className="ib-toolbar">
       <label>Search events<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label>
       <label>Topic<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All topics</option>{categories.map(x=><option key={x}>{x}</option>)}</select></label>
-      <label>Region<select value={region} onChange={e=>setRegion(e.target.value)}><option value="">All regions</option>{regions.map(x=><option key={x}>{x}</option>)}</select></label>
+      <label>Feed region<select value={region} onChange={e=>setRegion(e.target.value)}><option value="">All regions</option>{regions.map(x=><option key={x}>{x}</option>)}</select></label>
       <label>Sort<select value={sort} onChange={e=>setSort(e.target.value)}><option value="rank">Relevance</option><option value="latest">Latest report</option><option value="coverage">Coverage</option></select></label>
     </div>
     <div className="ib-layout">
       <section className="ib-list" aria-label="Ranked events" ref={listRef}>
         <h2>Events <span className="ib-meta">{filtered.length} of {events.length}</span></h2>
+        <p className="ib-meta">{lane==='briefing'&&!hasFacet?'Featured briefing · search or filter all eligible events':'Discovery across the available event catalog'}</p>
+        {!Array.isArray(result?.rankedParents) && <p className="ib-meta">This edition contains featured events only; full discovery is unavailable.</p>}
         {!filtered.length && <p>No events match the selected filters.</p>}
-        {filtered.map(event=><button className="ib-event" type="button" key={event.id} aria-current={current?.id===event.id?'true':undefined}
+        {displayed.map(event=><button className="ib-event" type="button" key={event.id} aria-current={current?.id===event.id?'true':undefined}
           ref={current?.id===event.id?selectedButton:null} onClick={()=>choose(event)}>
           <strong>{event.headline}</strong>
           {event.latest && <span className="ib-meta">{new Date(event.latest.publishedAt).toLocaleString()}</span>}
           <span className="ib-meta">{event.visibleCount} reports · {event.publisherCount} publisher families</span>
+          {event.contextOnly && <span className="ib-meta">Analysis / context</span>}
+          {(event.development || event.correction) && <span className="ib-meta">Attributed development</span>}
           {event.weak && <span className="ib-meta">Limited coverage</span>}
         </button>)}
+        {displayed.length<filtered.length && <button type="button" onClick={()=>setWindowState({key:windowKey,count:windowCount+pageSize})}>Show more ({filtered.length-displayed.length} remaining)</button>}
       </section>
       <div className="ib-reader">
         <button className="ib-back" type="button" onClick={back}>← Back to events</button>
