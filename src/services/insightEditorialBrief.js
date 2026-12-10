@@ -80,7 +80,7 @@ export function groupReportPerspectives(reports){
    const data=editorialEvidenceFor(row),byLabel=new Map();
    // Headline contribution and publisher reporting format are distinct.
    const ownContext=sourceExcerpt(row);
-   const eligibleExcerpt=data.excerptClaims.filter(claim=>ownContext.context.includes(claim.span)&&claim.basis!=='role-action');
+   const eligibleExcerpt=data.excerptClaims.filter(claim=>claim.basis!=='role-action'&&(ownContext.context.includes(claim.span)||ownContext.sentences.includes(claim.scope)));
    const contributions=[...data.titleClaims,...eligibleExcerpt];
    for(const claim of contributions){
      if(!byLabel.has(claim.label))byLabel.set(claim.label,[]);
@@ -185,4 +185,34 @@ export function buildAngleBriefing(event){
   const highlights=perspectiveHighlights(group).sort((a,b)=>Number(a.claim.basis==='role-action')-Number(b.claim.basis==='role-action')||b.reportIds.length-a.reportIds.length);
   return highlights.length?[{kind:group.kind,contribution:highlights[0],count:highlights.length}]:[];
  }).sort((a,b)=>Number(a.contribution.claim.basis==='role-action')-Number(b.contribution.claim.basis==='role-action')||b.count-a.count).slice(0,policy.maxSupportingSources);
+}
+
+// Read an explicitly bounded thread, retaining occurrence and observation clocks.
+// Historical source headlines are reported wording, not reconstructed facts.
+export function storyAngleHistory(event,continuity,eventsById){
+ const groups=new Map(),seen=new Set();
+ const add=(kind,item,row,observedAt,historical)=>{
+  const key=JSON.stringify([kind,row.id,item.row.url,item.text]);if(seen.has(key))return;seen.add(key);
+  if(!groups.has(kind))groups.set(kind,[]);
+  groups.get(kind).push({...item,occurrenceId:row.id,parentId:row.parentId,observedAt,historical,relatedOnly:row.relatedOnly||false});
+ };
+ const archived=(source,row,observedAt)=>{
+  if(!source?.url||!source.title)return;
+  const report={...source,id:source.reportId||source.url,hidden:false,excerpt:'',kind:'historical report'};
+  const groups=groupReportPerspectives([report]);
+  let count=0;for(const group of groups)for(const item of perspectiveHighlights(group)){add(group.kind,item,row,observedAt,true);count++;}
+  if(!count)add('Other reported coverage',{text:source.title,sourceSpan:source.title,row:report,claim:null},row,observedAt,true);
+ };
+ const members=new Map((continuity?.thread?.occurrences||[]).map(row=>[row.id,row]));
+ if(!members.has(continuity?.id)&&continuity?.id)members.set(continuity.id,{id:continuity.id,parentId:event.id,observedAt:continuity.firstObservedAt,observations:continuity.observations||[]});
+ // Related links may be unqualified: compare their reported coverage without
+ // silently joining them to the durable thread.
+ for(const link of continuity?.linked||[])if(!members.has(link.id))members.set(link.id,{...link,relatedOnly:true});
+ for(const row of members.values()){
+  for(const observation of row.observations||[])archived(observation.source,row,observation.observedAt);
+  const current=row.parentId?eventsById?.get(row.parentId):null;
+  if(current){const angles=buildAngleBriefing(current);for(const {kind,contribution} of angles)add(kind,contribution,row,row.observedAt,false);if(!angles.length&&current.lead?.url)add('Other reported coverage',{text:current.lead.title,sourceSpan:current.lead.title,row:current.lead,claim:null},row,row.observedAt,false);}
+  else archived(row.source,row,row.observedAt);
+ }
+ return [...groups].map(([kind,items])=>({kind,items:items.sort((a,b)=>(a.row.publishedAt||a.observedAt||0)-(b.row.publishedAt||b.observedAt||0))}));
 }

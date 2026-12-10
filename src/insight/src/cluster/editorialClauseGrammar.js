@@ -1,0 +1,47 @@
+// Candidate extraction is compositional: a reporting clause has a subject,
+// action and complement. This is not proof of event identity or factual support.
+import {isLocalNewsVerb} from '../../../adapters/nlpAdapter.js';
+import policy from '../../../../config/insight_assertion_policy.json';
+const norm=value=>String(value||'').normalize('NFKC').toLowerCase();
+const families=policy.clauseGrammarFamilies;
+const actionLabels=new Map(families.flatMap(f=>f.forms.map(form=>[form,f.label])));
+const sourceVerbs=new Set([...actionLabels.keys()]);
+const intention=new Set(policy.clauseIntentionForms);
+const modal=/^(?:may|might|could|would|will|should|must|can|cannot|to)$/i;
+const be=/^(?:is|are|was|were|be|been|being)$/i;
+const have=/^(?:has|have|had)$/i;
+const negative=/^(?:not|never)$/i;
+const weakSubject=/\b(?:after|before|while|amid|because|following|according to|if|whether|when|where|which|who|whose|as|says|said|that|and|or|but)\b/i;
+const intro=/^(?:how|why|what|when|where|who|can|could|will|would|should|is|are|does|do|did|has|have|watch|explained|analysis|opinion|live|latest|breaking|top|quote of the day)\b/i;
+const incomplete=/\b(?:a|an|the|of|to|for|in|on|from|by|with|and|or|as|at)\s*$/i;
+const tokens=text=>[...text.matchAll(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu)].map(m=>({value:norm(m[0]),start:m.index,end:m.index+m[0].length}));
+export function readCompositionalClause(text){
+ if(!text||intro.test(text)||/[\u0600-\u06ff]/u.test(text))return null;
+ const words=tokens(text);
+ // Existing local verb inventory, supplemented by grammatical action families.
+ for(let i=1;i<words.length;i++){
+  const word=words[i];if(!sourceVerbs.has(word.value)&&!isLocalNewsVerb(word.value))continue;
+  let start=i;
+  // Preserve modal/auxiliary/negation wording in the original clause.
+  while(start>0&&(modal.test(words[start-1].value)||be.test(words[start-1].value)||have.test(words[start-1].value)||negative.test(words[start-1].value)))start--;
+  if(!start)continue;
+  const subject=text.slice(0,words[start].start).trim();
+  const action=text.slice(words[start].start,word.end);
+  const complement=text.slice(word.end).trim();
+  // These word forms have noun/idiomatic readings; a noun object alone is
+  // insufficient for a change in the reporting subject's actual state.
+  if(/^(?:momentum|ground|behind|short|apart|into|out of)\b/i.test(complement)&&/^(?:gain|gains|gained|fell|falls|fall|drop|drops|dropped)$/i.test(word.value))continue;
+  if(/^(?:over|about|on)\b/i.test(complement)&&word.value==='questions')continue;
+  // Do not turn a noun phrase, embedded clause, or headline prefix into an actor.
+  if(!subject||weakSubject.test(subject)||incomplete.test(subject)||/[:;!?]/.test(subject)||!complement||/^[,;:|!?]/.test(complement))continue;
+  if(tokens(subject).every(t=>/^\d+$/.test(t.value)))continue;
+  if(tokens(complement).length===0)continue;
+  const auxiliary=words.slice(start,i).map(t=>t.value);
+  const passive=auxiliary.some(x=>be.test(x))&&/(?:ed|en|d)$/.test(word.value);
+  // A bare past participle may be an omitted-copula headline, never assert its
+  // subject is the acting party. Store the original wording and subject role.
+  const subjectRole=passive||(!auxiliary.length&&/(?:ed|en)$/.test(word.value))?'unresolved grammatical subject':'grammatical subject';
+  return {subject,complement,action,label:actionLabels.get(word.value)||'Reported action',subjectRole,prospective:auxiliary.some(x=>modal.test(x))||intention.has(word.value),negative:auxiliary.some(x=>negative.test(x))};
+ }
+ return null;
+}

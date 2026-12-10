@@ -8,6 +8,7 @@ import '../../styles/InsightBriefing.css';
 const options = (events,key) => [...new Set(events.flatMap(event=>event[key]))].sort((a,b)=>a.localeCompare(b));
 export default function InsightEventBriefing({result}) {
   const events = useMemo(()=>buildEventBriefings(result),[result]);
+  const eventsById=useMemo(()=>new Map(events.map(event=>[event.id,event])),[events]);
   const anchorFor = event => event ? {id:event.id,storyId:event.continuity?.id,threadId:event.continuity?.thread?.id,memberIds:event.memberIds,memberUrls:event.memberUrls} : null;
   const [selectionState,setSelectionState] = useState(()=>({events,anchor:anchorFor(events[0])}));
   const selection = selectionState.anchor;
@@ -103,7 +104,7 @@ export default function InsightEventBriefing({result}) {
         {resolved.state==='ambiguous' && <p role="status">The selected event overlaps several updated clusters. Select a current event to continue.</p>}
         {resolved.state==='absent' && <p role="status">The selected event is not present in this edition. Select a current event to continue.</p>}
         {current && !filtered.includes(current) && <p role="status">Selected event is outside the current filters.</p>}
-        {current && <><InsightBriefingDetail event={current} view={view} setView={setView} headingRef={headingRef} historyDays={historyDays} observedAt={result?.storyRegistry?.observedAt} onSelectOccurrence={id=>{const next=events.find(event=>event.id===id);if(next)choose(next);}}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Developing stories and related coverage</h3>{current.related.flatMap(link=>{const other=events.find(event=>event.id===link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other)}>{other.headline}<span className="ib-meta">{link.relation==='thread'?'Developing-story reference · ':''}{link.reason}</span></button>]:[];})}</section>}</>}
+        {current && <><InsightBriefingDetail event={current} view={view} setView={setView} headingRef={headingRef} historyDays={historyDays} observedAt={result?.storyRegistry?.observedAt} eventsById={eventsById} onSelectOccurrence={id=>{const next=eventsById.get(id);if(next)choose(next);}}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Developing stories and related coverage</h3>{current.related.flatMap(link=>{const other=events.find(event=>event.id===link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other)}>{other.headline}<span className="ib-meta">{link.relation==='thread'?'Developing-story reference · ':''}{link.reason}</span></button>]:[];})}</section>}</>}
       </div>
     </div>
   </div>;

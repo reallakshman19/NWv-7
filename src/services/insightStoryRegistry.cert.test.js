@@ -103,3 +103,56 @@ it('distinguishes discourse attribution from an idiomatic claim or embedded acto
  for(const id of ['138a7ed68f4a118f','d4c20ab5fff35827']){const row=byId.get(id);if(row)expect(readEditorialEvidence(row).titleClaims.some(c=>c.predicate==='attributed-position')).toBe(false);}
  for(const id of ['523cd0cb0571dfaa','4e73755f5a9ae35c','fc020ef4d35979cc']){const row=byId.get(id);if(row){const claims=readEditorialEvidence(row).titleClaims.filter(c=>c.predicate==='attributed-position');expect(claims.length).toBeGreaterThan(0);expect(claims.every(c=>c.basis==='role-action')).toBe(true);}}
 });
+
+import {storyRegistryIndex} from './insightStoryRegistry.js';
+import {storyAngleHistory} from './insightEditorialBrief.js';
+it('compositional candidates preserve original wording and never become direct proof',()=>{
+ const byId=new Map(rows.map(row=>[row.id,row]));
+ for(const id of ['e5e5cdaaafecfbef','24254ab27dd82d52','2de75af40dad7e54','138a7ed68f4a118f','d4c20ab5fff35827']){
+  const row=byId.get(id);if(row)expect(readEditorialEvidence(row).titleClaims.some(c=>c.predicate==='compositional-action')).toBe(false);
+ }
+ for(const id of ['68c8b6e73d6cf02a','ab3347cb823d8348','faf565e2b19a3c9c','560d233663ff5547','2fa4f96266bd06cb']){
+  const row=byId.get(id);if(!row)continue;
+  const claims=readEditorialEvidence(row).titleClaims.filter(c=>c.predicate==='compositional-action');
+  expect(claims.length).toBeGreaterThan(0);
+  expect(claims.every(c=>c.basis==='role-action'&&c.span.includes(c.scope))).toBe(true);
+  if(['faf565e2b19a3c9c','2fa4f96266bd06cb'].includes(id))expect(claims.every(c=>c.modality==='prospective')).toBe(true);
+ }
+});
+it('preserves the original source and observation clock when a representative changes',()=>{
+ const stamp=Number(edition.fetchedAt),a=make('actual-1',rows.slice(0,3));
+ a.storyRegistry=reconcileStoryRegistry(a,null,stamp);
+ const b=make('actual-2',rows.slice(1,4)),reg=reconcileStoryRegistry(b,a,stamp+1000);
+ const row=reg.records.find(r=>r.id===reg.active[0][1]);
+ expect(row.id).toBe(a.storyRegistry.active[0][1]);
+ expect(row.firstObservedAt).toBe(stamp);
+ expect(row.observations.some(x=>x.source.reportId===rows[0].id&&x.observedAt===stamp)).toBe(true);
+ const restored=JSON.parse(JSON.stringify(reg));
+ const projected=storyRegistryIndex({storyRegistry:restored}).get('actual-2');
+ expect(projected.observations[0].source.url).toBe(row.observations[0].source.url);
+ const lead={...rows[1],publisher:rows[1].source,excerpt:rows[1].summary,hidden:false};
+ const event={id:'actual-2',lead,reports:[lead]};
+ const groups=storyAngleHistory(event,projected,new Map([[event.id,event]]));
+ expect(groups.flatMap(g=>g.items).some(item=>item.historical&&item.row.url===projected.observations[0].source.url)).toBe(true);
+});
+it('replays available dated collector sketches without losing source provenance or assigning duplicate active identities',()=>{
+ const snapshots=['2026-12-07','2026-12-08','2026-12-09','2026-12-10'].filter(date=>fs.existsSync('public/newsdata/insight_'+date+'.json')).map(date=>JSON.parse(fs.readFileSync('public/newsdata/insight_'+date+'.json','utf8'))).sort((a,b)=>Number(a.fetchedAt)-Number(b.fetchedAt));
+ let previous=null,transitions=0;
+ for(const snapshot of snapshots){
+  const sourceRows=new Map(snapshot.stories.filter(r=>r.id&&r.url).map(r=>[r.id,{...r,canonicalUrl:r.url}]));
+  const parents=(snapshot.eventSketches||[]).map(s=>({parentId:s.id,clusterStoryIds:s.storyIds.filter(id=>sourceRows.has(id)),canonicalHeadline:s.representativeTitle})).filter(p=>p.clusterStoryIds.length);
+  if(!parents.length)continue;
+  const result={parents,storiesById:sourceRows},stamp=Number(snapshot.fetchedAt);
+  const reg=reconcileStoryRegistry(result,previous,stamp);
+  expect(new Set(reg.active.map(([,id])=>id)).size).toBe(reg.active.length);
+  const indexed=storyRegistryIndex({storyRegistry:reg});
+  expect(indexed.size).toBe(reg.active.length);
+  for(const row of reg.records){
+   expect(row.observedAt).toBeLessThanOrEqual(stamp);
+   for(const obs of row.observations||[]){expect(obs.source.url).toMatch(/^https?:\/\//);expect(obs.observedAt).toBeLessThanOrEqual(row.observedAt);}
+  }
+  if(previous)transitions++;
+  previous={storyRegistry:JSON.parse(JSON.stringify(reg))};
+ }
+ console.log('INS_R3_REGISTRY_REPLAY '+JSON.stringify({snapshots:snapshots.length,transitions,mode:'collector sketches, not independent story oracle'}));
+});

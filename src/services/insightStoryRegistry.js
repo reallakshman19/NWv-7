@@ -16,7 +16,7 @@ const linkKeys=(result,parent)=>{
   try{
    const url=new URL(row.canonicalUrl||row.url);
    if(!/^https?:$/.test(url.protocol)||url.username||url.password)return null;
-   return {key,reportId:row.id,url:url.href,title:row.title,publisher:row.source||row.sourceGroup||null,publishedAt:Number(row.publishedAt)||null};
+   return {key,reportId:row.id,url:url.href,title:row.title,publisher:row.source||row.sourceGroup||null,publishedAt:/unknown|inferred|estimated/i.test(String(row.timestampConfidence||''))?null:Number(row.publishedAt)||null};
   }catch{return null;}
  }
  function scopeReferences(result,parent){
@@ -64,7 +64,7 @@ export function reconcileStoryRegistry(result,previous,observedAt){
  const now=edition(result,stamp);
  const previousRecords=previous?.storyRegistry?.records||
   edition(previous,Number(previous?.sourceSnapshotTs)||0).map(row=>({...row,id:'story:'+recordKey(row),history:[],linked:[]}));
- const old=previousRecords.filter(row=>!stamp||!row.observedAt||row.observedAt>=cutoff);
+ const old=previousRecords.filter(row=>!stamp||!row.observedAt||(row.observedAt>=cutoff&&row.observedAt<=stamp));
  const index=new Map(),byId=new Map(old.map(row=>[row.id,row]));
  for(const row of old)if(!row.retiredAmbiguous)for(const key of row.keys)addIndex(index,key,row.id);
  const matched=now.map(row=>unique(row.keys.flatMap(key=>[...(index.get(key)||[])])));
@@ -75,9 +75,15 @@ export function reconcileStoryRegistry(result,previous,observedAt){
   if(prior)used.add(prior.id);
   const history=prior?[...(prior.history||[])]:[];
   if(prior&&prior.headline&&prior.headline!==row.headline)history.push({headline:prior.headline,observedAt:prior.observedAt});
-  return {...row,id,history:history.slice(-policy.storyHistoryMaxEntries),linked:[],linkEvidence:[],predecessors:prior?(prior.predecessors||[]):candidates,continuity:prior?'retained':candidates.length?'ambiguous':'new'};
+  const observations=[...(prior?.observations||[])];
+  if(prior?.source&&(prior.source.url!==row.source?.url||prior.source.title!==row.source?.title)&&(!observations.length||observations.at(-1).source?.url!==prior.source.url||observations.at(-1).source?.title!==prior.source.title)){
+   observations.push({observedAt:prior.observedAt,source:prior.source});
+  }
+  const historicalKeys=unique([...(prior?.historicalKeys||[]),...(prior?.keys||[])]).slice(-policy.storyHistoryMaxEntries);
+  return {...row,id,firstObservedAt:prior?.firstObservedAt||prior?.observedAt||stamp,observations:observations.slice(-policy.storyHistoryMaxEntries),historicalKeys,history:history.slice(-policy.storyHistoryMaxEntries),linked:[],linkEvidence:[],predecessors:prior?(prior.predecessors||[]):candidates,continuity:prior?'retained':candidates.length?'ambiguous':'new'};
  });
- const activeIndex=new Map(),scopeIndex=new Map();
+ const activeIndex=new Map(),scopeIndex=new Map(),historicalIndex=new Map();
+ for(const row of old)if(!row.retiredAmbiguous)for(const key of row.historicalKeys||[])addIndex(historicalIndex,key,row.id);
  // Index only a record's own source references, never its neighbors' keys.
  for(const row of [...old.filter(row=>!row.retiredAmbiguous),...records])for(const ref of row.scopeReferences||[])addIndex(scopeIndex,ref.key,row.id);
  const sourceRecords=new Map([...old,...records].map(row=>[row.id,row]));
@@ -86,7 +92,7 @@ export function reconcileStoryRegistry(result,previous,observedAt){
   const linked=new Set();
   for(const key of row.refs){
    const active=activeIndex.get(key),historic=index.get(key);
-   const candidates=active?.size?active:historic;
+   const candidates=active?.size?active:historic?.size?historic:historicalIndex.get(key);
    if(candidates?.size===1)for(const id of candidates)if(id!==row.id)linked.add(id);
   }
   const prior=byId.get(row.id);
@@ -99,8 +105,9 @@ export function reconcileStoryRegistry(result,previous,observedAt){
     if(!other||other.retiredAmbiguous||other.observedAt>stamp)continue;
     // A source shared by two current clusters is not a new historic relation.
     if(other.keys.some(key=>row.keys.includes(key)))continue;
-    const earlier=(other.scopeReferences||[]).find(item=>item.key===ref.key);
+    const earlier=(other.scopeReferences||[]).find(item=>item.key===ref.key&&(!ref.identityKey||!item.identityKey||item.identityKey===ref.identityKey));
     if(!earlier||earlier.url===ref.url)continue;
+    if(ref.identityKey&&earlier.identityKey&&ref.identityKey!==earlier.identityKey)continue;
     evidence.push({id:otherId,key:ref.key,current:ref,other:earlier});
    }
   }
@@ -128,8 +135,8 @@ export function storyRegistryIndex(result){
  const threads=indexStoryThreads(registry);
  return new Map((registry?.active||[]).flatMap(([parent,id])=>{
   const row=records.get(id);if(!row)return [];
-  return [[parent,{id:row.id,thread:threads.get(row.threadId)||null,threadAmbiguous:row.threadAmbiguous||false,history:row.history||[],continuity:row.continuity,
-    linked:(row.linked||[]).map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt})=>({id,headline,observedAt,evidence:(row.linkEvidence||[]).filter(item=>item.id===id)})),predecessors:(row.predecessors||[]).map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt})=>({id,headline,observedAt}))}]];
+  return [[parent,{id:row.id,thread:threads.get(row.threadId)||null,threadAmbiguous:row.threadAmbiguous||false,history:row.history||[],observations:row.observations||[],firstObservedAt:row.firstObservedAt||row.observedAt,continuity:row.continuity,
+    linked:(row.linked||[]).map(key=>records.get(key)).filter(Boolean) .map(({id,parentId,headline,observedAt,source,observations})=>({id,parentId:registry.active.find(([,activeId])=>activeId===id)?.[0]||null,headline,observedAt,source,observations:observations||[],evidence:(row.linkEvidence||[]).filter(item=>item.id===id)})),predecessors:(row.predecessors||[]).map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt})=>({id,headline,observedAt}))}]];
  }));
 }
 

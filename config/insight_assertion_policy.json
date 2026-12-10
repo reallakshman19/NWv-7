@@ -113,7 +113,7 @@
       "objectPattern": "\\b(?:bill|amendment|resolution|act)\\b"
     }
   ],
-  "editorialVersion": "r2-story-angle-6",
+  "editorialVersion": "r3-compositional-clause-2",
   "editorialAssertionLabels": {
     "attendance-decision": "Declared attendance position",
     "rate-change": "Monetary policy",
@@ -270,5 +270,214 @@
       "role": "unspecified",
       "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>announc(?:es|ed)|confirms?|confirmed|launch(?:es|ed)|opens?|opened|starts?|started|resumes?|resumed|delays?|delayed|halts?|halted|ends?|ended|wins?|won|loses?|lost|appoints?|appointed|resigns?|resigned|visits?|visited|meets?|met|signs?|signed|rejects?|rejected|approves?|approved|arrests?|arrested|files?|filed|orders?|ordered|reports?|reported)\\s+(?<object>[^;!?]+)"
     }
+  ],
+  "clauseGrammarFamilies": [
+    {
+      "label": "Reported ruling or enforcement",
+      "forms": [
+        "imposes",
+        "imposed",
+        "overturns",
+        "overturned",
+        "upholds",
+        "upheld",
+        "books",
+        "booked",
+        "prosecutes",
+        "prosecuted",
+        "suspends",
+        "suspended",
+        "revokes",
+        "revoked",
+        "fines",
+        "fined",
+        "sentences",
+        "sentenced",
+        "acquits",
+        "acquitted",
+        "seizes",
+        "seized"
+      ]
+    },
+    {
+      "label": "Reported decision or request",
+      "forms": [
+        "permits",
+        "permitted",
+        "allows",
+        "allowed",
+        "tightens",
+        "tightened",
+        "eases",
+        "eased",
+        "implements",
+        "implemented",
+        "revises",
+        "revised",
+        "mandates",
+        "mandated",
+        "orders",
+        "ordered",
+        "introduces",
+        "introduced"
+      ]
+    },
+    {
+      "label": "Reported change or amount",
+      "forms": [
+        "gains",
+        "gained",
+        "jumps",
+        "jumped",
+        "slips",
+        "slipped",
+        "surges",
+        "surged",
+        "rebounds",
+        "rebounded",
+        "tumbles",
+        "tumbled",
+        "grows",
+        "grew",
+        "shrinks",
+        "shrank",
+        "rises",
+        "rose",
+        "falls",
+        "fell",
+        "drops",
+        "dropped",
+        "climbs",
+        "climbed",
+        "cuts",
+        "cut",
+        "raises",
+        "raised"
+      ]
+    },
+    {
+      "label": "Reported discovery or test",
+      "forms": [
+        "discovers",
+        "discovered",
+        "detects",
+        "detected",
+        "tests",
+        "tested",
+        "test",
+        "develops",
+        "developed",
+        "demonstrates",
+        "demonstrated",
+        "measures",
+        "measured",
+        "observes",
+        "observed",
+        "identifies",
+        "identified"
+      ]
+    },
+    {
+      "label": "Reported activity or transaction",
+      "forms": [
+        "delivers",
+        "delivered",
+        "deliver",
+        "launches",
+        "launched",
+        "launch",
+        "constructs",
+        "constructed",
+        "builds",
+        "built",
+        "opens",
+        "opened",
+        "expands",
+        "expanded",
+        "invests",
+        "invested",
+        "acquires",
+        "acquired",
+        "supplies",
+        "supplied",
+        "recalls",
+        "recalled"
+      ]
+    },
+    {
+      "label": "Reported human impact",
+      "forms": [
+        "affects",
+        "affected",
+        "displaces",
+        "displaced",
+        "evacuates",
+        "evacuated",
+        "injures",
+        "injured",
+        "rescues",
+        "rescued",
+        "kills",
+        "killed",
+        "dies",
+        "died",
+        "assists",
+        "assisted",
+        "provides",
+        "provided"
+      ]
+    },
+    {
+      "label": "Reported response",
+      "forms": [
+        "opposes",
+        "opposed",
+        "supports",
+        "supported",
+        "criticises",
+        "criticised",
+        "criticizes",
+        "criticized",
+        "welcomes",
+        "welcomed",
+        "demands",
+        "demanded",
+        "urges",
+        "urged",
+        "condemns",
+        "condemned",
+        "rejects",
+        "rejected",
+        "challenges",
+        "challenged"
+      ]
+    },
+    {
+      "label": "Reported intention or request",
+      "forms": [
+        "promises",
+        "promised",
+        "proposes",
+        "proposed",
+        "seeks",
+        "sought",
+        "plans",
+        "planned",
+        "intends",
+        "intended"
+      ]
+    }
+  ],
+  "clauseIntentionForms": [
+    "promises",
+    "promised",
+    "proposes",
+    "proposed",
+    "seeks",
+    "sought",
+    "plans",
+    "planned",
+    "intends",
+    "intended"
   ]
 }

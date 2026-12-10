@@ -1,4 +1,5 @@
 import policy from '../../../../config/insight_assertion_policy.json';
+import {readCompositionalClause} from './editorialClauseGrammar.js';
 // Headline-local evidence, never a generated fact. No source-specific names.
 const decisionStageRules=policy.actions.filter(rule=>rule.id==='legal-decision').map(rule=>({state:rule.state,pattern:new RegExp(rule.pattern,'iu'),object:new RegExp(rule.objectPattern,'iu')}));
 /** A distinct reported decision stage must not be suppressed as a vector-only repeat. */
@@ -68,6 +69,18 @@ function readEditorialSpan(span,field){
  const old=readSourceAssertion({title:scope});
  if(old&&policy.editorialAssertionLabels[old.action]&&!/\b(?:decision to|urging|urge[sd]?|called for|appeal .* to|request .* to)\b/i.test(scope))
    out.push(claim(span,scope,field,{predicate:old.action,state:old.state,label:policy.editorialAssertionLabels[old.action]},[...old.actor].sort(),[...old.object].sort()));
+ if(!out.length){
+   const parsed=readCompositionalClause(scope);
+   if(parsed){
+     const actor=words(parsed.subject),object=words(parsed.complement);
+     if(actor.length&&object.length){
+       const item=claim(span,span,field,{predicate:'compositional-action',state:'reported',label:parsed.label,basis:'role-action',role:parsed.subjectRole,action:normalized(parsed.action)},actor,object);
+       if(parsed.prospective&&item.modality!=='allegation')item.modality='prospective';
+       if(parsed.negative)item.polarity='negative or qualified';
+       out.push(item);
+     }
+   }
+ }
  return out;
 }
 export function readEditorialEvidence(report){

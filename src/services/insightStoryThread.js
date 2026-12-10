@@ -22,10 +22,10 @@ export function assignStoryThreads(records,previous,activeIds){
  const eligible=records.filter(row=>!row.retiredAmbiguous);
  for(const row of eligible){
   byId.set(row.id,row);
-  for(const key of row.keys||[])add(byKey,key,row.id);
+  for(const key of [...(row.keys||[]),...(row.historicalKeys||[])])add(byKey,key,row.id);
   for(const key of scopes(row))add(candidates,row.id,'thread:scope:'+encodeURIComponent(key));
   const prior=old.get(row.id);
-  if(prior?.threadId)add(candidates,row.id,prior.threadId);
+  if(prior?.threadId&&(!scopes(row).length||scopes(row).some(key=>'thread:scope:'+encodeURIComponent(key)===prior.threadId)))add(candidates,row.id,prior.threadId);
  }
  for(const row of eligible){
   if(!active.has(row.id))continue;
@@ -53,7 +53,7 @@ export function indexStoryThreads(registry){
  for(const row of registry?.records||[]){
   if(!row.threadId||row.retiredAmbiguous)continue;
   if(!groups.has(row.threadId))groups.set(row.threadId,{id:row.threadId,basis:row.threadBasis,occurrences:[]});
-  groups.get(row.threadId).occurrences.push({id:row.id,parentId:active.get(row.id)||null,headline:row.headline,observedAt:row.observedAt,source:row.source||null});
+  groups.get(row.threadId).occurrences.push({id:row.id,parentId:active.get(row.id)||null,headline:row.headline,observedAt:row.observedAt,firstObservedAt:row.firstObservedAt||row.observedAt,source:row.source||null,observations:row.observations||[]});
  }
  for(const group of groups.values())group.occurrences.sort((a,b)=>a.observedAt-b.observedAt||a.id.localeCompare(b.id));
  return groups;
