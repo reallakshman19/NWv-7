@@ -23,6 +23,8 @@ export default function InsightBriefingDetail({event, view, setView, headingRef}
     <section aria-label={view}>
       {view==='Overview' && <InsightEditorialOverview event={event}/>}
       {view==='Timeline' && <>
+        {event.continuity?.history.length>0&&<section aria-label="Earlier observed story editions"><h3>Earlier observed coverage</h3>{event.continuity.history.map((row,i)=><p key={i}>{row.observedAt?new Date(row.observedAt).toLocaleString()+' · ':''}{row.headline}</p>)}<p className="ib-meta">Edition observations, not established factual changes.</p></section>}
+        {event.continuity?.linked.length>0&&<section aria-label="Related story history"><h3>Linked occurrences</h3>{event.continuity.linked.map(row=><p key={row.id}>{row.headline}{row.observedAt?' · observed '+new Date(row.observedAt).toLocaleString():''}</p>)}<p className="ib-meta">Explicit story references, not evidence of the same occurrence.</p></section>}
         <p className="ib-meta">Publication chronology · oldest to newest. These are publication times, not verified occurrence times.</p>
         <ul className="ib-reports">{reportChronology(event.reports).map(row=><ReportRow key={row.id} row={row}/>)}</ul>
       </>}

@@ -1,6 +1,7 @@
 import { canonicalPublisherFamily, isVerifiedPublisherFamily } from '../insight/src/pipeline/publisherIdentity.ts';
 import { publicationTime } from './breakingNewsIntelligence.js';
 import { extractAttributedDevelopment, isExplicitCorrection } from './insightClaimTransitions.js';
+import {storyRegistryIndex} from './insightStoryRegistry.js';
 import {editorialEvidenceFor} from './insightEditorialBrief.js';
 import { sourceOriginEvidence } from './insightSourceOrigin.js';
 import {classifyNewsTopics,CONTEXT_KINDS} from './insightNewsFacets.js';
@@ -31,7 +32,7 @@ function report(id, story, hidden) {
     category: text(story.category), region: text(story.region),
     role: text(story.evolutionRole || story.angle), hidden,
     kind: reportKind(story),
-    editorialEvidence:editorialEvidenceFor(story),
+    get editorialEvidence(){return editorialEvidenceFor(story);},
     occurrenceAnchorId:story.occurrenceAnchorId||null,
     threadReference:story.threadReference||null,
     topicEvidence:classifyNewsTopics(story),
@@ -50,6 +51,7 @@ function latestCorrection(reports) {
       && other.publishedAt && other.publishedAt <= row.publishedAt)) || null;
 }
 export function buildEventBriefings(result) {
+  const continuity=storyRegistryIndex(result);
   const lineage = groupResolvedLineage(result);
   const related=relatedEventIndex(result);
   const exclusions=new Map();
@@ -74,7 +76,7 @@ export function buildEventBriefings(result) {
     const projected=new Map();
     const project=row=>{
       if(!row)return null;
-      if(!projected.has(row.id))projected.set(row.id,{...report(row.id,row.story,row.hidden),...(row.alias?{suppressionReason:row.alias.reason,survivorId:row.alias.survivorId}:{})});
+      if(!projected.has(row.id))projected.set(row.id,Object.assign(report(row.id,row.story,row.hidden),row.alias?{suppressionReason:row.alias.reason,survivorId:row.alias.survivorId}:{}));
       return projected.get(row.id);
     };
     const headline=text(parent.canonicalHeadline);
@@ -103,7 +105,7 @@ export function buildEventBriefings(result) {
     };
     const origins=()=>visible.map(row=>sourceOriginEvidence(row.story));
     return {
-      id:parent.parentId,rank,featured:featured.has(parent.parentId),headline:headline||text(leadEntry?.story.title)||'Untitled event',
+      id:parent.parentId,continuity:continuity.get(parent.parentId)||null,rank,featured:featured.has(parent.parentId),headline:headline||text(leadEntry?.story.title)||'Untitled event',
       memberIds,memberUrls:uniq(entries.map(({story})=>safeReportUrl(story.canonicalUrl)||safeReportUrl(story.url))),get reports(){return getDetails();},get lead(){return project(leadEntry);},leadMatchesHeadline:Boolean(exactLead),visibleCount:visible.length,
       publisherCount:uniq(visible.map(row=>familyOf(row.story))).length,
       get originCount(){return uniq(origins().map(row=>row.agency)).length;},
@@ -130,6 +132,7 @@ export function buildEventBriefings(result) {
 // candidates overlap, require explicit reader selection instead of guessing.
 export function resolveBriefingSelection(events, selection) {
   if (!selection) return {event: events[0] || null, state: 'initial'};
+  if(selection.storyId){const exact=events.filter(event=>event.continuity?.id===selection.storyId);if(exact.length===1)return {event:exact[0],state:'retained'};}
   const prior = new Set(selection.memberIds||[]),urls=new Set(selection.memberUrls||[]);
   const overlaps = events.filter(event => event.memberIds.some(id => prior.has(id))||(event.memberUrls||[]).some(url=>urls.has(url)));
   if (overlaps.length === 1) return {event: overlaps[0], state: 'retained'};

@@ -113,7 +113,7 @@
       "objectPattern": "\\b(?:bill|amendment|resolution|act)\\b"
     }
   ],
-  "editorialVersion": "r2-scoped-claims-1",
+  "editorialVersion": "r2-multiaxis-2",
   "editorialAssertionLabels": {
     "attendance-decision": "Declared attendance position",
     "rate-change": "Monetary policy",
@@ -190,6 +190,78 @@
       "state": "reported",
       "label": "Institutional response",
       "pattern": "^(?<actor>(?:[^,;:!?]*?\\s+)?(?:ministry|government|minister|regulator|court|police|authority|commission|department))\\s+(?<action>announc(?:es|ed)|confirm(?:s|ed)?|warn(?:s|ed)?|den(?:ies|ied)|said|says|clarif(?:ies|ied))\\s+(?<object>[^;!?]+)"
+    },
+    {
+      "predicate": "legal-process",
+      "state": "review",
+      "label": "Legal proceedings",
+      "basis": "role-action",
+      "role": "legal",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>hears?|heard|reviews?|reviewed|orders?|ordered|directs?|directed|seeks?|sought|challenges?|challenged|rules?|ruled)\\s+(?<object>[^;!?]*?\\b(?:court|appeal|petition|case|hearing|order|bail|trial|investigation|law)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "policy-action",
+      "state": "decision",
+      "label": "Policy and administration",
+      "basis": "role-action",
+      "role": "institutional",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>announc(?:es|ed)|approves?|approved|rejects?|rejected|launch(?:es|ed)|implement(?:s|ed)|introduc(?:es|ed)|extends?|extended|suspends?|suspended|bans?|banned|revises?|revised)\\s+(?<object>[^;!?]*?\\b(?:policy|scheme|regulation|rules?|law|bill|funding|subsidy|tariffs?|tax|programme|program|licen[cs]e|permit|service)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "business-transaction",
+      "state": "action",
+      "label": "Business and industry",
+      "basis": "role-action",
+      "role": "organization",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>acquires?|acquired|buys?|bought|sells?|sold|signs?|signed|wins?|won|invests?|invested|raises?|raised|secures?|secured|launch(?:es|ed)|opens?|opened|expands?|expanded)\\s+(?<object>[^;!?]*?\\b(?:contract|deal|stake|investment|funding|facility|plant|factory|product|service|project|order|company|partnership|agreement)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "economic-indicator",
+      "state": "movement",
+      "label": "Economic conditions",
+      "basis": "role-action",
+      "role": "economic",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>rises?|rose|falls?|fell|increases?|increased|declines?|declined|drops?|dropped|grows?|grew|shrinks?|shrank|reaches?|reached)\\s+(?<object>[^;!?]*?\\b(?:percent|per cent|rate|index|output|inflation|growth|exports?|imports?|prices?|demand|supply|revenue|profit)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "public-service",
+      "state": "operation",
+      "label": "Local services and infrastructure",
+      "basis": "role-action",
+      "role": "service",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>opens?|opened|closes?|closed|suspends?|suspended|resumes?|resumed|delays?|delayed|diverts?|diverted|extends?|extended|completes?|completed)\\s+(?<object>[^;!?]*?\\b(?:road|route|train|flight|airport|station|school|hospital|bridge|metro|transport|water|electricity|service|project)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "weather-science",
+      "state": "assessment",
+      "label": "Weather and scientific assessment",
+      "basis": "role-action",
+      "role": "scientific",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>forecasts?|forecast|predicts?|predicted|warns?|warned|expects?|expected|detects?|detected|finds?|found|observes?|observed|records?|recorded)\\s+(?<object>[^;!?]*?\\b(?:rain|storm|cyclone|weather|temperature|flood|climate|earthquake|study|research|species|discovery|findings)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "health",
+      "state": "reported-action",
+      "label": "Health and public safety",
+      "basis": "role-action",
+      "role": "health",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>reports?|reported|confirms?|confirmed|detects?|detected|warns?|warned|recalls?|recalled|approves?|approved)\\s+(?<object>[^;!?]*?\\b(?:health|disease|infection|outbreak|vaccine|medicine|drug|hospital|patient|food safety|advisory)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "stakeholder-position",
+      "state": "position",
+      "label": "Stakeholder response",
+      "basis": "role-action",
+      "role": "stakeholder",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>opposes?|opposed|supports?|supported|criticis(?:es|ed)|criticiz(?:es|ed)|urges?|urged|demands?|demanded|welcomes?|welcomed|condemns?|condemned|calls? for|called for)\\s+(?<object>[^;!?]+)"
+    },
+    {
+      "predicate": "public-event",
+      "state": "reported-action",
+      "label": "Reported action",
+      "basis": "role-action",
+      "role": "unspecified",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>announc(?:es|ed)|confirms?|confirmed|launch(?:es|ed)|opens?|opened|starts?|started|resumes?|resumed|delays?|delayed|halts?|halted|ends?|ended|wins?|won|loses?|lost|appoints?|appointed|resigns?|resigned|visits?|visited|meets?|met|signs?|signed|rejects?|rejected|approves?|approved|arrests?|arrested|files?|filed|orders?|ordered|reports?|reported)\\s+(?<object>[^;!?]+)"
     }
   ]
 }

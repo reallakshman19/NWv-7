@@ -45,7 +45,7 @@ const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
 // subsequent cause, reaction, or second clause.
 const clauseScope=text=>text.split(/(?:,(?!\d)|[;|!?]|\s+\b(?:after|amid|because|following|despite|whereas|while|coinciding with|and warns?|and says?)\b)/iu)[0].trim();
 function claim(span,scope,field,rule,actor,object){
- return {predicate:rule.predicate,state:rule.state,label:rule.label,actor,object,
+ return {predicate:rule.predicate,state:rule.state,label:rule.label,actor,object,basis:rule.basis||'typed',role:rule.role||'unspecified',
    modality:rule.state==='proposed'?'prospective':modality(scope),polarity:polarity(scope),
    quantities:quantityKeys(scope),timeScope:dateScope(scope),span,scope,field};
 }
@@ -55,7 +55,8 @@ function readEditorialSpan(span,field){
    const m=rule.re.exec(scope);
    if(!m?.groups)continue;
    const actor=words(m.groups.actor),object=rule.objectKey?[rule.objectKey]:words(m.groups.object);
-   if(!actor.length||!object.length||/\b(?:after|before|while|amid|because|following|said|says|according to)\b/i.test(m.groups.actor))continue;
+   if(!actor.length||!object.length||/\b(?:after|before|while|amid|because|following|said|says|according to|not|never|may|might|could|will|if|whether)\b/i.test(m.groups.actor))continue;
+   if(rule.predicate==='public-event'&&out.length)continue;
    out.push(claim(span,scope,field,rule,actor,object));
  }
  const old=readSourceAssertion({title:scope});
@@ -69,10 +70,10 @@ export function readEditorialEvidence(report){
    excerptClaims:assertionSentences(excerpt).flatMap(span=>readEditorialSpan(span,'excerpt'))};
 }
 export function supportsEditorialClaim(a,b){
- return Boolean(a&&b&&a.predicate===b.predicate&&a.state===b.state&&a.modality===b.modality&&a.polarity===b.polarity&&
+ return Boolean(a&&b&&a.basis!=='role-action'&&b.basis!=='role-action'&&a.predicate===b.predicate&&a.state===b.state&&a.modality===b.modality&&a.polarity===b.polarity&&
    a.actor.length&&a.object.length&&same(a.actor,b.actor)&&same(a.object,b.object)&&
    same(a.quantities,b.quantities)&&same(a.timeScope,b.timeScope));
 }
 export function editorialClaimKey(c){
- return JSON.stringify([c.predicate,c.state,c.modality,c.polarity,c.actor,c.object,c.quantities,c.timeScope]);
+ return JSON.stringify([c.predicate,c.state,c.basis,c.modality,c.polarity,c.actor,c.object,c.quantities,c.timeScope]);
 }

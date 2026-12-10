@@ -7,7 +7,7 @@ import '../../styles/InsightBriefing.css';
 const options = (events,key) => [...new Set(events.flatMap(event=>event[key]))].sort((a,b)=>a.localeCompare(b));
 export default function InsightEventBriefing({result}) {
   const events = useMemo(()=>buildEventBriefings(result),[result]);
-  const anchorFor = event => event ? {id:event.id,memberIds:event.memberIds,memberUrls:event.memberUrls} : null;
+  const anchorFor = event => event ? {id:event.id,storyId:event.continuity?.id,memberIds:event.memberIds,memberUrls:event.memberUrls} : null;
   const [selectionState,setSelectionState] = useState(()=>({events,anchor:anchorFor(events[0])}));
   const selection = selectionState.anchor;
   const [view,setView] = useState('Overview');
@@ -85,7 +85,7 @@ export default function InsightEventBriefing({result}) {
           <span className="ib-meta">{event.visibleCount} reports · {event.publisherCount} publisher families</span>
           <span className="ib-meta">{event.topics.filter(x=>x!=='Unclassified').join(' · ')||'Unclassified topic'}</span>
           {event.contextOnly && <span className="ib-meta">Analysis / context / forecast</span>}
-          {event.referenceCount>0&&<span className="ib-meta">Developing story · related reports</span>}
+          {(event.referenceCount>0||event.continuity?.linked.length>0)&&<span className="ib-meta">Developing story · related occurrences</span>}{event.continuity?.history.length>0&&<span className="ib-meta">{event.continuity.history.length} earlier observed headlines</span>}
           {event.revisionCount>0&&<span className="ib-meta">{event.revisionCount} earlier article versions</span>}
           {(event.development || event.correction) && <span className="ib-meta">Attributed development</span>}
           {event.weak && <span className="ib-meta">Limited coverage</span>}
