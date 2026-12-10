@@ -104,19 +104,19 @@
       "id": "legal-decision",
       "state": "restriction",
       "pattern": "\\b(?:bars?|prohibits?|restricts?)\\b",
-      "objectPattern": "\\b(?:flag|flag hoisting|sacrifice|festival|ceremony|assembly|protest|prayer)\\b"
+      "objectPattern": "\\b(?:flag|flag hoisting|sacrifice|festival|urs|uroos|ceremony|assembly|protest|prayer)\\b"
     },
     {
       "id": "legal-decision",
       "state": "assurance",
       "pattern": "\\b(?:assures?|promises?)\\b",
-      "objectPattern": "\\b(?:festival|ceremony|panel|committee|permission|assembly|prayer)\\b"
+      "objectPattern": "\\b(?:festival|urs|uroos|ceremony|panel|committee|permission|assembly|prayer)\\b"
     },
     {
       "id": "legal-decision",
       "state": "permission",
       "pattern": "\\b(?:allows?|permits?|grants?)\\b",
-      "objectPattern": "\\b(?:festival|ceremony|flag|permission|assembly|prayer)\\b"
+      "objectPattern": "\\b(?:festival|urs|uroos|ceremony|flag|permission|assembly|prayer)\\b"
     },
     {
       "id": "legislative-decision",
@@ -125,7 +125,7 @@
       "objectPattern": "\\b(?:bill|amendment|resolution|act)\\b"
     }
   ],
-  "editorialVersion": "r6-typed-action-scope-1",
+  "editorialVersion": "r7-legal-clause-scope-1",
   "editorialAssertionLabels": {
     "attendance-decision": "Declared attendance position",
     "rate-change": "Monetary policy",

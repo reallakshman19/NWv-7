@@ -3,10 +3,32 @@ import {readCompositionalClause} from './editorialClauseGrammar.js';
 import {extractLocalEntities} from '../../../adapters/nlpAdapter.js';
 // Headline-local evidence, never a generated fact. No source-specific names.
 const decisionStageRules=policy.actions.filter(rule=>rule.id==='legal-decision').map(rule=>({state:rule.state,pattern:new RegExp(rule.pattern,'iu'),object:new RegExp(rule.objectPattern,'iu')}));
-/** A distinct reported decision stage must not be suppressed as a vector-only repeat. */
+/** A legal-stage veto protects distinct wording from vector-only suppression.
+ * It is not an event identity assertion; compare actions in their own clauses. */
+export function reportedLegalDecisionStages(story){
+ const title=String(story?.title||'').normalize('NFKC');
+ const authority=/\b(?:court|tribunal|judge|judicial bench|bench)\b/i;
+ const stages=new Set();
+ let inherited=false;
+ for(const part of title.split(/;|\s*,?\s+but\s+/iu)){
+  const match=authority.exec(part)||/\bSC\b/.exec(part);
+  let scope=match?part.slice(match.index+match[0].length).trim():part.trim();
+  if(!match&&!inherited)continue;
+  scope=scope.replace(/^(?:has|have|had)\s+/iu,'');
+  let found=false;
+  for(const rule of decisionStageRules){
+   const action=rule.pattern.exec(scope);
+   if(action?.index!==0)continue;
+   found=true;
+   if(rule.object.test(scope.slice(action[0].length)))stages.add(rule.state);
+  }
+  inherited=found;
+ }
+ return [...stages].sort();
+}
 export function hasDistinctDecisionStage(a,b){
- const read=story=>{const title=String(story?.title||'').normalize('NFKC').toLowerCase();if(!/\b(?:court|tribunal|judge|judicial|bench)\b/.test(title))return [];return decisionStageRules.filter(rule=>rule.pattern.test(title)&&rule.object.test(title)).map(rule=>rule.state);};
- const x=read(a),y=read(b);return x.length>0&&y.length>0&&!x.some(state=>y.includes(state));
+ const x=reportedLegalDecisionStages(a),y=reportedLegalDecisionStages(b);
+ return x.length>0&&y.length>0&&(x.length!==y.length||x.some(state=>!y.includes(state)));
 }
 function applyAliases(s,aliases){for(const [from,to] of Object.entries(aliases))s=s.replace(new RegExp("\\b"+from+"\\b","gu"),to);return s;}
 // A geographic possessive can qualify a named actor, not replace it. Never

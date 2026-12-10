@@ -14,11 +14,11 @@ export function editorialEvidenceFor(report){
  const saved=report?.editorialEvidence;
  return saved?.version===EDITORIAL_ASSERTION_VERSION&&Array.isArray(saved.titleClaims)&&Array.isArray(saved.excerptClaims)?saved:readEditorialEvidence(report);
 }
-function contextualScore(report,sentence,evidence){
- if(roundup(report.title))return 0;
- const shared=intersection(terms(report.title),terms(sentence));
+function contextualScore(report,sentence,evidence,headline){
+ if(headline.roundup)return 0;
+ const shared=intersection(headline.terms,terms(sentence));
  if(shared.length<policy.minSharedHeadlineTerms)return 0;
- const named=new Set([...entityTerms(report.title),...entityTerms(sentence)]);
+ const named=new Set([...(headline.entities??=entityTerms(report.title)),...entityTerms(sentence)]);
  const claims=evidence.excerptClaims.filter(c=>c.span===sentence);
  for(const c of [...evidence.titleClaims,...claims])if(c.basis!=='role-action')for(const token of c.actor)named.add(token);
  const substantive=shared.filter(token=>!named.has(token));
@@ -27,9 +27,11 @@ function contextualScore(report,sentence,evidence){
  if(!substantive.length)return 0;
  return substantive.length;
 }
-export function sourceExcerpt(report,preparedEvidence){
- if(!report?.url||!report.title)return {kind:'unavailable',sentences:[],context:[],source:report||null};
- const title=canonical(report.title),evidence=preparedEvidence||editorialEvidenceFor(report),direct=new Set(),context=[];
+// Full evidence selection is separate from the compact Overview presentation.
+function analyzeSourceExcerpt(report,preparedEvidence){
+ if(!report?.url||!report.title)return {direct:[],context:[],source:report||null};
+ const title=canonical(report.title),evidence=preparedEvidence?.version===EDITORIAL_ASSERTION_VERSION?preparedEvidence:editorialEvidenceFor(report),direct=new Set(),context=[];
+ const headline={terms:terms(report.title),roundup:roundup(report.title),entities:null};
  const scopes=new Set(evidence.titleClaims.map(editorialScopeKey).filter(Boolean));
  for(const sentence of assertionSentences(report.excerpt??report.summary)){
    const key=canonical(sentence);if(!key||key===title||key.length<=title.length&&title.includes(key))continue;
@@ -38,12 +40,20 @@ export function sourceExcerpt(report,preparedEvidence){
    // additional assertions that have not been compared.
    if(matches.length){for(const c of matches)direct.add(c.scope);continue;}
    const typed=evidence.excerptClaims.some(c=>c.span===sentence&&scopes.has(editorialScopeKey(c)));
-   const score=contextualScore(report,sentence,evidence);
+   const score=contextualScore(report,sentence,evidence,headline);
    if(typed||score>0)context.push({sentence,score,typed});
  }
- const sentences=[...direct].slice(0,policy.maxOverviewSentences);
- const related=[...new Set(context.sort((a,b)=>Number(b.typed)-Number(a.typed)||b.score-a.score).map(c=>c.sentence))].slice(0,Math.max(0,policy.maxOverviewSentences-sentences.length));
- return {kind:sentences.length?'source-excerpt':related.length?'source-context':'headline-only',sentences,context:related,source:report};
+ return {direct:[...direct],context:[...new Set(context.sort((a,b)=>Number(b.typed)-Number(a.typed)||b.score-a.score).map(c=>c.sentence))],source:report};
+}
+export function sourceExcerpt(report,preparedEvidence){
+ const full=analyzeSourceExcerpt(report,preparedEvidence);
+ const sentences=full.direct.slice(0,policy.maxOverviewSentences);
+ const context=full.context.slice(0,Math.max(0,policy.maxOverviewSentences-sentences.length));
+ return {kind:!report?.url||!report.title?'unavailable':sentences.length?'source-excerpt':context.length?'source-context':'headline-only',sentences,context,source:full.source};
+}
+function eligibleSourceClaims(row,data){
+ const full=analyzeSourceExcerpt(row,data);
+ return data.excerptClaims.filter(claim=>claim.basis!=='role-action'&&(full.context.includes(claim.span)||full.direct.includes(claim.scope)));
 }
 export function buildEditorialBrief(event){
  const lead=event.lead,primary=sourceExcerpt(lead),anchor=lead?.occurrenceAnchorId;
@@ -82,8 +92,7 @@ export function groupReportPerspectives(reports){
  for(const row of reports.filter(row=>!row.hidden)){
    const data=editorialEvidenceFor(row),byLabel=new Map();
    // Headline contribution and publisher reporting format are distinct.
-   const ownContext=sourceExcerpt(row,data);
-   const eligibleExcerpt=data.excerptClaims.filter(claim=>claim.basis!=='role-action'&&(ownContext.context.includes(claim.span)||ownContext.sentences.includes(claim.scope)));
+   const eligibleExcerpt=eligibleSourceClaims(row,data);
    const contributions=[...data.titleClaims,...eligibleExcerpt];
    for(const claim of contributions){
      if(!byLabel.has(claim.label))byLabel.set(claim.label,[]);
@@ -114,13 +123,13 @@ export function perspectiveHighlights(group){
    const claims=group.evidenceById[row.id]||[];
    for(const claim of claims){
      const key=editorialClaimKey(claim);
-     if(!selected.has(key))selected.set(key,{claim,row,reportIds:[],origins:new Set()});
+     if(!selected.has(key))selected.set(key,{claim,row,reportIds:[],origins:new Set(),observations:[]});
      const item=selected.get(key);
-     if(!item.reportIds.includes(row.id))item.reportIds.push(row.id);
+     if(!item.reportIds.includes(row.id)){item.reportIds.push(row.id);item.observations.push({row,claim});}
      if(row.attributedOrigin)item.origins.add(row.attributedOrigin);
    }
  }
- return [...selected.values()].map(({claim,row,reportIds,origins})=>({text:claim.scope,sourceSpan:claim.span,claim,row,reportIds,attributedOrigins:[...origins]}));
+ return [...selected.values()].map(({claim,row,reportIds,origins,observations})=>({text:claim.scope,sourceSpan:claim.span,claim,row,reportIds,attributedOrigins:[...origins],observations}));
 }
 export function storyThreadBrief(event){
  const visible=event.reports.filter(row=>!row.hidden&&row.url&&row.id!==event.lead?.id);
@@ -128,7 +137,7 @@ export function storyThreadBrief(event){
  const leadIds=new Set([event.lead?.id,...visible.filter(row=>anchor&&row.occurrenceAnchorId===anchor).map(row=>row.id)]);
  const rows=visible.filter(row=>row.threadReference?.relation==='thread'&&leadIds.has(row.threadReference.anchorReportId));
  const seen=new Set([canonical(event.lead?.title)]);
- return reportChronology(rows).filter(row=>{const key=canonical(row.title);if(!key||seen.has(key))return false;seen.add(key);return true;}).map(sourceExcerpt);
+ return reportChronology(rows).filter(row=>{const key=canonical(row.title);if(!key||seen.has(key))return false;seen.add(key);return true;}).map(row=>sourceExcerpt(row));
 }
 /** Existing snapshot worker prepares only currently featured reading rows.
  * Other catalog entries remain lazy; the revision-qualified reuse ledger
@@ -155,8 +164,8 @@ export function prepareFeaturedEditorialEvidence(result,prior){
 export function compareReportedContributions(event){
  const groups=new Map();
  for(const row of event.reports.filter(row=>!row.hidden&&row.url&&row.occurrenceAnchorId)){
-  const data=editorialEvidenceFor(row),context=sourceExcerpt(row,data);
-  const eligible=data.excerptClaims.filter(c=>context.context.includes(c.span)||context.sentences.includes(c.scope));
+  const data=editorialEvidenceFor(row);
+  const eligible=eligibleSourceClaims(row,data);
   for(const claim of [...data.titleClaims,...eligible]){
    const scope=editorialScopeKey(claim);if(!scope)continue;
    const key=JSON.stringify([row.occurrenceAnchorId,scope]);
@@ -214,7 +223,7 @@ export function storyAngleHistory(event,continuity,eventsById){
  for(const link of continuity?.linked||[])if(!members.has(link.id))members.set(link.id,{...link,relatedOnly:true});
  for(const row of members.values()){
   for(const observation of row.observations||[])archived(observation.source,row,observation.observedAt);
-  const current=row.parentId?eventsById?.get(row.parentId):null;
+  const current=row.parentId===event.id?event:row.parentId?eventsById?.get(row.parentId):null;
   if(current){
    // The Overview is intentionally compact; it must never truncate the historical evidence matrix.
    if(!currentAngles.has(current.id))currentAngles.set(current.id,occurrenceAngleGroups(current));
@@ -233,9 +242,14 @@ export function storyAngleHistory(event,continuity,eventsById){
 export function compareStoryAngleHistory(groups){
  const byScope=new Map();
  for(const group of groups)for(const item of group.items){
-  const c=item.claim,scope=editorialScopeKey(c);
-  if(item.relatedOnly||!scope||!item.row?.url||!item.row.publishedAt)continue;
-  const list=byScope.get(scope)||[];list.push(item);byScope.set(scope,list);
+  if(item.relatedOnly)continue;
+  // Repeated contributions remain one perspective but retain their actual clocks.
+  for(const observation of item.observations?.length?item.observations:[item]){
+   const c=observation.claim,scope=editorialScopeKey(c);
+   if(!scope||!observation.row?.url||!observation.row.publishedAt)continue;
+   const list=byScope.get(scope)||[];
+   list.push({...item,...observation,text:c.scope,sourceSpan:c.span});byScope.set(scope,list);
+  }
  }
  const out=[];
  for(const items of byScope.values()){

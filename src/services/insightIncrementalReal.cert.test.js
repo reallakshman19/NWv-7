@@ -35,8 +35,11 @@ describe('actual consecutive publication refresh',()=>{
   const out=process.env.INSIGHT_BENCHMARK_OUTPUT_DIR||'artifacts/ins-r01';fs.mkdirSync(out,{recursive:true});fs.writeFileSync(out+'/incremental-refresh.json',JSON.stringify(receipts,null,2));
   expect(receipts).toHaveLength(3);expect(receipts.every(row=>row.identical)).toBe(true);
  },180000);
- it.runIf(available)('preserves distinct reported legal decision stages',()=>{
-  const rows=new Map(JSON.parse(fs.readFileSync(editions.at(-1),'utf8')).stories.map(row=>[row.id,row]));
+ it('preserves distinct reported legal decision stages in the immutable original source pair',()=>{
+  // Daily publication files legitimately rotate; preserve actual original source rows.
+  const rows=new Map(JSON.parse(fs.readFileSync('benchmarks/insight/r7-frozen-source-cases.json','utf8')).records.map(row=>[row.id,row]));
+  expect(rows.get('4b7491b936852938')).toBeTruthy();
+  expect(rows.get('c61eae021602a19d')).toBeTruthy();
   expect(hasDistinctDecisionStage(rows.get('4b7491b936852938'),rows.get('c61eae021602a19d'))).toBe(true);
  });
 });
