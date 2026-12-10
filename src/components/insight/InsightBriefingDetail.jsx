@@ -1,7 +1,7 @@
 import React from 'react';
 
 import InsightEditorialOverview,{ReportLink,Publication} from './InsightEditorialOverview.jsx';
-import {groupReportPerspectives,reportChronology} from '../../services/insightEditorialBrief.js';
+import {groupReportPerspectives,reportChronology,perspectiveHighlights} from '../../services/insightEditorialBrief.js';
 function ReportRow({row, excerpt=false, claims=[]}) {
   return <li className="ib-report">
     <div className="ib-meta">{row.publisher} · <Publication row={row}/>{row.hidden ? ' · Suppressed report (excluded from reading count)' : ''}</div>
@@ -24,13 +24,14 @@ export default function InsightBriefingDetail({event, view, setView, headingRef}
       {view==='Overview' && <InsightEditorialOverview event={event}/>}
       {view==='Timeline' && <>
         {event.continuity?.history.length>0&&<section aria-label="Earlier observed story editions"><h3>Earlier observed coverage</h3>{event.continuity.history.map((row,i)=><p key={i}>{row.observedAt?new Date(row.observedAt).toLocaleString()+' · ':''}{row.headline}</p>)}<p className="ib-meta">Edition observations, not established factual changes.</p></section>}
+        {event.continuity?.predecessors.length>0&&<section aria-label="Ambiguous story lineage"><h3>Earlier related clusters</h3><p className="ib-meta">Membership changed across more than one cluster; no identity was silently inherited.</p>{event.continuity.predecessors.map(row=><p key={row.id}>{row.headline}</p>)}</section>}
         {event.continuity?.linked.length>0&&<section aria-label="Related story history"><h3>Linked occurrences</h3>{event.continuity.linked.map(row=><p key={row.id}>{row.headline}{row.observedAt?' · observed '+new Date(row.observedAt).toLocaleString():''}</p>)}<p className="ib-meta">Explicit story references, not evidence of the same occurrence.</p></section>}
         <p className="ib-meta">Publication chronology · oldest to newest. These are publication times, not verified occurrence times.</p>
         <ul className="ib-reports">{reportChronology(event.reports).map(row=><ReportRow key={row.id} row={row}/>)}</ul>
       </>}
       {view==='Perspectives' && <>
         <p className="ib-meta">Source-assertion contributions and reporting formats are separate. Unknown contributions remain readable.</p>
-        {groupReportPerspectives(event.reports).map(group=><section className="ib-perspective" key={group.kind}><h3>{group.kind} <span className="ib-meta">· {group.rows.length} reports</span></h3><ul className="ib-reports">{group.rows.map(row=><ReportRow key={row.id} row={row} claims={group.evidenceById[row.id]} excerpt/>)}</ul></section>)}
+        {groupReportPerspectives(event.reports).map(group=><section className="ib-perspective" key={group.kind}><h3>{group.kind} <span className="ib-meta">· {group.rows.length} reports</span></h3>{perspectiveHighlights(group).map((item,i)=><div className="ib-support" key={i}><p>{item.text}</p><div className="ib-meta"><ReportLink row={item.row}>{item.row.publisher}</ReportLink> · <Publication row={item.row}/> · {item.claim.modality}{item.reportIds.length>1?' · '+item.reportIds.length+' matching extracted records':''}</div></div>)}<details open={!perspectiveHighlights(group).length}><summary>Original reports ({group.rows.length})</summary><ul className="ib-reports">{group.rows.map(row=><ReportRow key={row.id} row={row} claims={group.evidenceById[row.id]} excerpt/>)}</ul></details></section>)}
       </>}
       {view==='Sources' && <>
         <p>{event.reports.length} available source records · {event.hiddenCount-(event.policyExcludedCount||0)} repeats · {event.policyExcludedCount||0} policy-excluded reports · {event.missingCount} referenced records unavailable</p>

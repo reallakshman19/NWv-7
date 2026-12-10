@@ -17,7 +17,7 @@ function edition(result,observedAt){
  });
 }
 const addIndex=(map,key,id)=>{if(!map.has(key))map.set(key,new Set());map.get(key).add(id);};
-const recordKey=row=>row.parentId+'|'+row.keys.slice().sort().join('|');
+const recordKey=row=>encodeURIComponent(row.parentId)+'|'+encodeURIComponent(row.keys.find(key=>key.startsWith('id:'))||'');
 /** Compact continuity metadata piggybacks on the existing edition cache.
  * Only unique one-to-one source identity carries an ID forward. Thread edges
  * connect distinct occurrences, never merge them or become factual chronology. */
@@ -28,7 +28,7 @@ export function reconcileStoryRegistry(result,previous,observedAt){
   edition(previous,Number(previous?.sourceSnapshotTs)||0).map(row=>({...row,id:'story:'+recordKey(row),history:[],linked:[]}));
  const old=previousRecords.filter(row=>!stamp||!row.observedAt||row.observedAt>=cutoff);
  const index=new Map(),byId=new Map(old.map(row=>[row.id,row]));
- for(const row of old)for(const key of row.keys)addIndex(index,key,row.id);
+ for(const row of old)if(!row.retiredAmbiguous)for(const key of row.keys)addIndex(index,key,row.id);
  const matched=now.map(row=>unique(row.keys.flatMap(key=>[...(index.get(key)||[])])));
  const claims=new Map();matched.forEach((ids,i)=>ids.forEach(id=>addIndex(claims,id,i)));
  const used=new Set(),records=now.map((row,i)=>{
@@ -37,7 +37,7 @@ export function reconcileStoryRegistry(result,previous,observedAt){
   if(prior)used.add(prior.id);
   const history=prior?[...(prior.history||[])]:[];
   if(prior&&prior.headline&&prior.headline!==row.headline)history.push({headline:prior.headline,observedAt:prior.observedAt});
-  return {...row,id,history:history.slice(-policy.storyHistoryMaxEntries),linked:[],predecessors:prior?[]:candidates,continuity:prior?'retained':candidates.length?'ambiguous':'new'};
+  return {...row,id,history:history.slice(-policy.storyHistoryMaxEntries),linked:[],predecessors:prior?(prior.predecessors||[]):candidates,continuity:prior?'retained':candidates.length?'ambiguous':'new'};
  });
  const activeIndex=new Map();
  for(const row of records)for(const key of row.keys)addIndex(activeIndex,key,row.id);
@@ -54,7 +54,7 @@ export function reconcileStoryRegistry(result,previous,observedAt){
  }
  // Keep inactive historical entries only inside the configured horizon. Do not
  // duplicate a current record or let a retired split reattach by ambiguous key.
- const retired=old.filter(row=>!used.has(row.id)&&!claims.has(row.id));
+ const retired=old.filter(row=>!used.has(row.id)).map(row=>claims.has(row.id)?{...row,retiredAmbiguous:true}:row).sort((a,b)=>b.observedAt-a.observedAt).slice(0,policy.storyHistoryMaxRetiredRecords);
  const all=[...records,...retired];
  const known=new Set(all.map(row=>row.id));
  for(const row of records)row.linked=row.linked.filter(id=>known.has(id));
@@ -70,6 +70,6 @@ export function storyRegistryIndex(result){
  return new Map((registry?.active||[]).flatMap(([parent,id])=>{
   const row=records.get(id);if(!row)return [];
   return [[parent,{id:row.id,history:row.history||[],continuity:row.continuity,
-    linked:(row.linked||[]).map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt})=>({id,headline,observedAt})),predecessors:row.predecessors||[]}]];
+    linked:(row.linked||[]).map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt})=>({id,headline,observedAt})),predecessors:(row.predecessors||[]).map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt})=>({id,headline,observedAt}))}]];
  }));
 }

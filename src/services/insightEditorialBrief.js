@@ -90,3 +90,44 @@ export function reportChronology(reports){
   return a.publishedAt-b.publishedAt||a.id.localeCompare(b.id);
  });
 }
+
+
+/** Compact source-attributed perspective projection; rows remain available in
+ * Sources and a reader can inspect every original report. No inferred stance. */
+export function perspectiveHighlights(group){
+ const selected=new Map();
+ for(const row of group.rows){
+   const claims=group.evidenceById[row.id]||[];
+   for(const claim of claims){
+     const key=editorialClaimKey(claim);
+     if(!selected.has(key))selected.set(key,{claim,row,reportIds:[],origins:new Set()});
+     const item=selected.get(key);
+     if(!item.reportIds.includes(row.id))item.reportIds.push(row.id);
+     if(row.attributedOrigin)item.origins.add(row.attributedOrigin);
+   }
+ }
+ return [...selected.values()].map(({claim,row,reportIds,origins})=>({text:claim.scope,claim,row,reportIds,attributedOrigins:[...origins]}));
+}
+export function storyThreadBrief(event){
+ const visible=event.reports.filter(row=>!row.hidden&&row.url&&row.id!==event.lead?.id);
+ const anchor=event.lead?.occurrenceAnchorId;
+ const leadIds=new Set([event.lead?.id,...visible.filter(row=>anchor&&row.occurrenceAnchorId===anchor).map(row=>row.id)]);
+ const rows=visible.filter(row=>row.threadReference?.relation==='thread'&&leadIds.has(row.threadReference.anchorReportId));
+ const seen=new Set([canonical(event.lead?.title)]);
+ return reportChronology(rows).filter(row=>{const key=canonical(row.title);if(!key||seen.has(key))return false;seen.add(key);return true;}).map(sourceExcerpt);
+}
+/** Existing snapshot worker prepares only currently featured reading rows.
+ * Other catalog entries remain lazy; the revision-qualified reuse ledger
+ * avoids repeating this work on unchanged records. */
+export function prepareFeaturedEditorialEvidence(result,prior){
+ const rows=result?.storiesById instanceof Map?result.storiesById:null;
+ if(!rows)return result;
+ const ids=new Set((result.parents||[]).flatMap(parent=>[...(parent.childStoryIds||[]),...(parent.clusterStoryIds||[])]));
+ for(const id of ids){
+   const row=rows.get(id);if(!row)continue;
+   const cached=prior?.get(id);
+   const reused=cached?.title===row.title&&cached?.summary===row.summary?cached.editorialEvidence:null;
+   row.editorialEvidence=editorialEvidenceFor({...row,editorialEvidence:reused||row.editorialEvidence});
+ }
+ return result;
+}

@@ -45,7 +45,7 @@ const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
 // subsequent cause, reaction, or second clause.
 const clauseScope=text=>text.split(/(?:,(?!\d)|[;|!?]|\s+\b(?:after|amid|because|following|despite|whereas|while|coinciding with|and warns?|and says?)\b)/iu)[0].trim();
 function claim(span,scope,field,rule,actor,object){
- return {predicate:rule.predicate,state:rule.state,label:rule.label,actor,object,basis:rule.basis||'typed',role:rule.role||'unspecified',
+ return {predicate:rule.predicate,state:rule.state,label:rule.label,actor,object,basis:rule.basis||'typed',role:rule.role||'unspecified',action:rule.action||rule.state,
    modality:rule.state==='proposed'?'prospective':modality(scope),polarity:polarity(scope),
    quantities:quantityKeys(scope),timeScope:dateScope(scope),span,scope,field};
 }
@@ -57,7 +57,7 @@ function readEditorialSpan(span,field){
    const actor=words(m.groups.actor),object=rule.objectKey?[rule.objectKey]:words(m.groups.object);
    if(!actor.length||!object.length||/\b(?:after|before|while|amid|because|following|said|says|according to|not|never|may|might|could|will|if|whether)\b/i.test(m.groups.actor))continue;
    if(rule.predicate==='public-event'&&out.length)continue;
-   out.push(claim(span,scope,field,rule,actor,object));
+   out.push(claim(span,scope,field,{...rule,action:normalized(m.groups.action)},actor,object));
  }
  const old=readSourceAssertion({title:scope});
  if(old&&policy.editorialAssertionLabels[old.action])
@@ -75,5 +75,5 @@ export function supportsEditorialClaim(a,b){
    same(a.quantities,b.quantities)&&same(a.timeScope,b.timeScope));
 }
 export function editorialClaimKey(c){
- return JSON.stringify([c.predicate,c.state,c.basis,c.modality,c.polarity,c.actor,c.object,c.quantities,c.timeScope]);
+ return JSON.stringify([c.predicate,c.state,c.basis,c.basis==='role-action'?c.action:null,c.modality,c.polarity,c.actor,c.object,c.quantities,c.timeScope]);
 }

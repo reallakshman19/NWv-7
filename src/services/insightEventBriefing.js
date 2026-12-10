@@ -24,6 +24,7 @@ function report(id, story, hidden) {
   const knownPublisher = isVerifiedPublisherFamily(story) && !/^(unknown(?:_.*)?|source|publisher|unattributed)$/.test(family);
   const origin = sourceOriginEvidence(story);
   const uncertainTime = /unknown|inferred|estimated/i.test(text(story.timestampConfidence));
+  let evidence;
   return {
     id, publisher, publisherFamily: knownPublisher ? (family==='ndtv_profit'?'ndtv':family) : null,
     attributedOrigin: origin.agency, originKind: origin.kind, relay: origin.relay, title: text(story.title), excerpt: text(story.summary),
@@ -32,7 +33,7 @@ function report(id, story, hidden) {
     category: text(story.category), region: text(story.region),
     role: text(story.evolutionRole || story.angle), hidden,
     kind: reportKind(story),
-    get editorialEvidence(){return editorialEvidenceFor(story);},
+    get editorialEvidence(){return evidence??=editorialEvidenceFor(story);},
     occurrenceAnchorId:story.occurrenceAnchorId||null,
     threadReference:story.threadReference||null,
     topicEvidence:classifyNewsTopics(story),
@@ -153,6 +154,7 @@ export function insightEvidenceRevisionSignature(result) {
   return JSON.stringify([
     parents.map(parent => [parent.parentId, parent.canonicalHeadline, parent.canonicalSummary, parent.hiddenDuplicateIds, parent.finalParentScore]),
     result?.relatedOccurrences||[],
+    result?.storyRegistry?.records?.map(row=>[row.id,row.parentId,row.headline,row.history,row.linked,row.predecessors])||[],
     (result?.excludedReports||[]).map(row=>[row.id,row.parentId,row.reason,row.story?.title,row.story?.summary,row.story?.url,row.story?.revisionHistory,row.story?.occurrenceAnchorId]),
     (result?.reportLineage || []).map(row => [row.id,row.survivorId,row.parentId,row.state,row.reason,row.story?.title,row.story?.summary,row.story?.url,row.story?.publishedAt]),
     membership.map(id => {

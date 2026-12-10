@@ -1,5 +1,6 @@
 import {runInsightPipeline} from '../insight/src/index.ts';
 import {normalizeRawStories} from './insightNormalizeRows.js';
+import {prepareFeaturedEditorialEvidence} from '../services/insightEditorialBrief.js';
 import {featureReuseIndex} from './insightFeatureReuse.js';
 import {compactInsightSelection} from '../data/observability/insightSelectionAudit.js';
 // Retain the ranked graph inside the worker; choose capture at completion.
@@ -30,6 +31,7 @@ self.onmessage=async({data})=>{
       else self.postMessage({type:'progress',event});
     };
     const result=await runInsightPipeline(fetcher,cfg,previousClusterSizes,undefined,observe,{referenceMs});
+    try{prepareFeaturedEditorialEvidence(result,prior);}catch(error){console.warn('[Insight] editorial precomputation unavailable; lazy reader retained',error);}
     completed={result,selection};
     self.postMessage({type:'selection-ready'});
   }catch(error){self.postMessage({type:'error',message:error?.message||String(error)});}

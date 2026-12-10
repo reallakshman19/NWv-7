@@ -1,5 +1,5 @@
 import React from 'react';
-import {buildEditorialBrief,cleanSourceText} from '../../services/insightEditorialBrief.js';
+import {buildEditorialBrief,cleanSourceText,storyThreadBrief} from '../../services/insightEditorialBrief.js';
 export function ReportLink({row,children}){
  return row?.url?<a href={row.url} target="_blank" rel="noopener noreferrer">{children||row.title||row.publisher}</a>:<span>{children||row?.title||'Source link unavailable'}</span>;
 }
@@ -10,7 +10,7 @@ function Attribution({row}){
  return <span className="ib-meta"><ReportLink row={row}>{row.publisher}</ReportLink> · <Publication row={row}/>{row.attributedOrigin?' · Agency: '+row.attributedOrigin:''}{row.relay?' · Relay link':''}</span>;
 }
 export default function InsightEditorialOverview({event}){
- const {primary,supporting,relatedCount}=buildEditorialBrief(event),lead=primary.source;
+ const {primary,supporting,relatedCount}=buildEditorialBrief(event),lead=primary.source,thread=storyThreadBrief(event);
  return <>
   <section className="ib-editorial-section" aria-label="Executive summary">
    <div className="ib-eyebrow">Executive summary</div><h3>{event.contextOnly?'Analysis and context':'The reported event'}</h3>
@@ -32,6 +32,7 @@ export default function InsightEditorialOverview({event}){
    {supporting.map(item=><div className="ib-support" key={item.source.id}><ReportLink row={item.source}/>{item.sentences.map((sentence,i)=><p key={i}>{sentence}</p>)}{item.context.length>0&&<div><span className="ib-meta">Related source context</span>{item.context.map((sentence,i)=><p key={i}>{sentence}</p>)}</div>}<Attribution row={item.source}/></div>)}
    <p className="ib-meta">The engine associates these reports with the same occurrence; this is not independent confirmation.</p>
   </section>}
+  {thread.length>0&&<section className="ib-editorial-section" aria-label="Developing story coverage"><h3>Related developments</h3><p className="ib-meta">Explicit story references; these reports are not necessarily the same occurrence or a new factual change.</p>{thread.map(item=><div className="ib-support" key={item.source.id}><ReportLink row={item.source}/>{item.sentences.map((sentence,i)=><p key={i}>{sentence}</p>)}<Attribution row={item.source}/></div>)}</section>}
   <section className="ib-editorial-section" aria-label="Evidence and limitations">
    <div className="ib-eyebrow">Evidence and limitations</div><h3>Reporting coverage</h3>
    <dl className="ib-evidence-grid"><div><dt>Reports</dt><dd>{event.visibleCount}</dd></div><div><dt>Publisher families</dt><dd>{event.publisherCount}</dd></div><div><dt>Attributed agencies</dt><dd>{event.originCount}</dd></div><div><dt>Relay records</dt><dd>{event.relayCount}</dd></div></dl>

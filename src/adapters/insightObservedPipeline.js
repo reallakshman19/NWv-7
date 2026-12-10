@@ -1,3 +1,4 @@
+import {attachStoryRegistry} from '../services/insightStoryRegistry.js';
 import {runSnapshotInsightWorker,collectSnapshotInput} from './insightSnapshotWorker.js';
 import {normalizeRawStories} from './insightNormalizeRows.js';
 import {buildFeatureReuse,featureReuseIndex} from './insightFeatureReuse.js';
@@ -55,6 +56,7 @@ export async function runInsightPipeline(fetcher,cfg,previousClusterSizes,backgr
   }
   signal?.throwIfAborted();
   finish({outcome:result.parents.length?'success':'unknown',usable:result.parents.length?true:null,metrics:{inputCount:selection?.inputCount,outputCount:result.parents.length}});
-  return result;
+  // The manual/live recovery pipeline gets the same continuity projection.
+  return attachStoryRegistry(result,previousResult,prepared?.referenceMs||Date.now());
  }catch(error){const aborted=signal?.aborted;processing?.({outcome:aborted?'superseded':'failed',reasonCodes:[aborted?'APP-10':'PROC-02']});finish({outcome:aborted?'superseded':'failed',reasonCodes:[aborted?'APP-10':'PROC-01']});throw error;}
 }
