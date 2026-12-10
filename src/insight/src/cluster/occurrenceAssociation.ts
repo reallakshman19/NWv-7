@@ -5,9 +5,10 @@ import { hasConflictingEventIdentity } from "./eventOccurrenceIdentity";
 import { createBreakingEventComparator } from "../../../services/breakingNewsIntelligence.js";
 import { EpisodeReferenceContext } from "./episodeReference";
 import {compareAssertionEvidence} from "./sourceAssertion.js";
+import {compareScopedReferences} from "./scopedReferences.js";
 
 export type OccurrenceRelation="same"|"thread"|"related"|"distinct"|"uncertain";
-export interface OccurrenceComparison {relation:OccurrenceRelation;score:number;reason:string;raw:number;evidence:string[]}
+export interface OccurrenceComparison {relation:OccurrenceRelation;score:number;reason:string;raw:number;evidence:string[];scopedThread?:boolean}
 export interface AssociationProfile {
   articles:number;candidatePairs:number;referencePairs:number;scoredPairs:number;
   breakingPairs:number;conflictChecks:number;preparationMs:number;associationMs:number;
@@ -27,10 +28,11 @@ export class OccurrenceAssociator {
     const directObject=!!x.objectId&&x.objectId===y.objectId;
     const commonHazard=[...x.hazards].some(name=>y.hazards.has(name));
     const assertion=compareAssertionEvidence(x.assertion,y.assertion);
+    const scoped=compareScopedReferences(x.scoped,y.scoped);
     // Cheap source-text necessary condition, before vector/topic/URL scoring.
     let common=0;for(const key of x.keys)if(y.keys.has(key)&&!key.includes(":")){common++;if(common>=2)break;}
     const commonSubject=[...x.subjects].some(name=>y.subjects.has(name));
-    if(common<2&&!directId&&!directObject&&!commonHazard&&!commonSubject&&assertion.relation==="unknown")return done("uncertain",0,"no specific shared source reference");
+    if(common<2&&!directId&&!directObject&&!commonHazard&&!commonSubject&&assertion.relation==="unknown"&&!scoped.direct.length&&!scoped.thread.length)return done("uncertain",0,"no specific shared source reference");
     this.profile.referencePairs++;
     const ref=this.references.compare(a,b);
     if(ref.scope==="compound-versus-single")return done("related",ref.containment,"compound report and individual occurrence remain separate",0,[...x.hazards,...y.hazards]);
@@ -40,9 +42,11 @@ export class OccurrenceAssociator {
     if(directId)return done("same",1,"source occurrence identity",1,[x.eventId]);
     if(!Number.isFinite(a.publishedAt)||!Number.isFinite(b.publishedAt)||Math.abs(a.publishedAt-b.publishedAt)>cfg.MAX_STORY_AGE_HOURS*3600000)
       return done("related",ref.containment,"shared reference outside current edition window",0,ref.shared);
-    if(assertion.relation==="thread")return done("thread",ref.containment,"shared assertion scope with different reported state or date",0,assertion.evidence);
+    if(scoped.direct.length)return done("same",1,"same specific source reference and action",1,scoped.direct);
+    if(assertion.relation==="thread")return {...done("related",ref.containment,"Different reported states within a shared assertion scope",0,assertion.evidence),scopedThread:true};
     if(assertion.relation==="same")return done("same",1,"compatible source-attributed action and object",1,assertion.evidence);
     if(commonHazard&&!x.compound&&!y.compound)return done("same",1,"same named hazard reference",1,[...x.hazards].filter(name=>y.hazards.has(name)));
+    if(scoped.thread.length)return {...done("related",ref.containment,"Shared named developing-story reference; occurrence identity remains separate",0,scoped.thread),scopedThread:true};
     if(ref.shared.length<2&&!directObject)return done("uncertain",0,"insufficient headline-to-report reference");
     // Only reference-bearing pairs reach the existing engine. Its overrides
     // propose a thread; they are not proof that two reported actions coincide.

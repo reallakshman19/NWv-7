@@ -59,15 +59,15 @@ export function compactCatalog(parents:InsightParent[]):CatalogParent[]{
     keyEntities,keyPlaces,keyVerbs,finalParentScore,weakTree,impactScore,
   }));
 }
-export interface RelatedOccurrence {leftId:string;rightId:string;leftParentId:string;rightParentId:string;reason:string}
+export interface RelatedOccurrence {leftId:string;rightId:string;leftParentId:string;rightParentId:string;reason:string;relation?:"thread"|"related";evidence?:string[]}
 export function resolveRelatedOccurrences(
-  links:Array<{leftId:string;rightId:string;reason:string}>,eligible:Map<string,InsightStory>
+  links:Array<{leftId:string;rightId:string;reason:string;relation?:"thread"|"related";evidence?:string[]}>,eligible:Map<string,InsightStory>
 ):RelatedOccurrence[]{
   const result=new Map<string,RelatedOccurrence>();
   for(const link of links){
     const leftParentId=eligible.get(link.leftId)?.parentId,rightParentId=eligible.get(link.rightId)?.parentId;
     if(!leftParentId||!rightParentId||leftParentId===rightParentId)continue;
-    const key=[leftParentId,rightParentId].sort().join("|");
+    const key=link.relation==="thread"?"thread:"+[link.leftId,link.rightId].sort().join("|"):"related:"+[leftParentId,rightParentId].sort().join("|");
     if(!result.has(key))result.set(key,{...link,leftParentId,rightParentId});
   }
   return [...result.values()];

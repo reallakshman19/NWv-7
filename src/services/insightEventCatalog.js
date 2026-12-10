@@ -62,7 +62,9 @@ export function relatedEventIndex(result) {
   for(const link of result?.relatedOccurrences||[]){
     for(const [id,otherId] of [[link.leftParentId,link.rightParentId],[link.rightParentId,link.leftParentId]]){
       if(!index.has(id))index.set(id,[]);
-      index.get(id).push({id:otherId,reason:link.reason});
+      const links=index.get(id),existing=links.find(row=>row.id===otherId);
+      const next={id:otherId,reason:link.reason,relation:link.relation||'related'};
+      if(!existing)links.push(next);else if(next.relation==='thread'&&existing.relation!=='thread')Object.assign(existing,next);
     }
   }
   return index;

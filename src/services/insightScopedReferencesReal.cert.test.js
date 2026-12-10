@@ -1,0 +1,22 @@
+import fs from 'node:fs';
+import {describe,it,expect} from 'vitest';
+import {readScopedReferences,compareScopedReferences} from '../insight/src/cluster/scopedReferences.js';
+const oracle=JSON.parse(fs.readFileSync('benchmarks/insight/ins-r01-source-labels.json','utf8'));
+const byId=new Map(oracle.editions.flatMap(file=>JSON.parse(fs.readFileSync(file,'utf8')).stories).map(row=>[row.id,row]));
+const compare=(a,b)=>compareScopedReferences(readScopedReferences(byId.get(a)),readScopedReferences(byId.get(b)));
+describe('actual source-scoped reference comparisons',()=>{
+ it('recognizes named objects and executive compensation without sharing generic market subjects',()=>{
+  expect(compare('cf12ad6b27330552','e3b827c20262e8f1').direct.length).toBeGreaterThan(0);
+  expect(compare('c7132f7f2a9416b0','37ba0dd8b9d20f5c').direct.length).toBeGreaterThan(0);
+  expect(compare('c7132f7f2a9416b0','9efe2c4593d40265').direct).toEqual([]);
+ });
+ it('keeps filing reports related without making the stock movement or filing the same occurrence',()=>{
+  const pair=compare('5e7ba8c9aa31c2d5','9efe2c4593d40265');
+  expect(pair.thread.length).toBeGreaterThan(0);expect(pair.direct).toEqual([]);
+ });
+ it('records typed evidence against the original source labels without an accuracy gate',()=>{
+  const observations=[...oracle.pairs,...oracle.additionalPairs].filter(row=>byId.has(row.a)&&byId.has(row.b)).map(row=>({a:row.a,b:row.b,expectedRelation:row.expectedRelation,...compare(row.a,row.b)}));
+  const out=process.env.INSIGHT_BENCHMARK_OUTPUT_DIR||'artifacts/ins-r01';fs.mkdirSync(out,{recursive:true});fs.writeFileSync(out+'/scoped-references.json',JSON.stringify(observations,null,2));
+  expect(observations.length).toBe(210);
+ });
+});

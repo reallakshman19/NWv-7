@@ -1,0 +1,114 @@
+{
+  "minExactHeadlineTokens": 7,
+  "exactHeadlineExclude": "^(?:latest|top|breaking|morning|evening|news|live updates|watch|explained|analysis|opinion)\\b",
+  "wireSuffix": "\\s[-–—]\\s(?:Reuters|Associated Press|AP News|AFP|PTI|ANI|Hindustan Times|The Guardian|BBC News)$",
+  "scopeRules": [
+    {
+      "family": "named-object-sale",
+      "scope": "headline",
+      "mode": "direct",
+      "pattern": "[‘’“”\"']([\\p{L}\\p{N}][\\p{L}\\p{N} -]{3,70})[‘’“”\"']\\s+(?:sells?|sold|fetches?|fetched|goes? under the hammer)\\b",
+      "required": "\\b(?:auction|sells?|sold|fetches?|fetched)\\b",
+      "groups": [
+        1
+      ],
+      "state": "sale"
+    },
+    {
+      "family": "executive-compensation",
+      "scope": "headline",
+      "mode": "direct",
+      "pattern": "^([\\p{L}\\p{N}.-]+)\\s+(?:cuts?|reduces?|slashes?)\\s+([\\p{L}][\\p{L} .-]{2,60})[’']s\\s+(?:pay|salary)\\s+to\\s+(\\$\\s*[\\d.,]+)\\b",
+      "groups": [
+        1,
+        2,
+        3
+      ],
+      "state": "reduction"
+    },
+    {
+      "family": "executive-compensation",
+      "scope": "headline",
+      "mode": "direct",
+      "pattern": "^([\\p{L}\\p{N}.-]+)\\s+(?:boss|chief executive|ceo|chief)\\s+([\\p{L}][\\p{L} .-]{2,60})\\s+agrees?\\s+to\\s+(\\$\\s*[\\d.,]+)\\s+(?:salary|pay)\\b",
+      "groups": [
+        1,
+        2,
+        3
+      ],
+      "state": "reduction"
+    },
+    {
+      "family": "market-trading-suspension",
+      "scope": "source",
+      "mode": "direct",
+      "pattern": "\\b([\\p{L}\\p{N}.-]{3,40})\\s+shares\\s+(?:are\\s+|were\\s+)?(?:barred|suspended)\\s+from\\s+trading\\b",
+      "required": "\\b(?:bse|nse|exchange)\\b",
+      "groups": [
+        1
+      ],
+      "state": "suspension"
+    },
+    {
+      "family": "regulatory-filing",
+      "scope": "headline",
+      "mode": "thread",
+      "pattern": "^([\\p{L}\\p{N}.-]+)\\s+(?:stock|shares)\\b.*?\\b(10[- ]q)\\s+filing\\b",
+      "groups": [
+        1,
+        2
+      ],
+      "state": "reporting"
+    },
+    {
+      "family": "named-wildlife-search",
+      "scope": "source",
+      "mode": "thread",
+      "pattern": "\\b([\\p{L}][\\p{L}-]{3,40})\\s+(?:tiger|leopard|lion|elephant)\\b",
+      "required": "\\b(?:search|capture|escaped|escape|elusive|spotted|camera trap)\\b",
+      "groups": [
+        1
+      ],
+      "state": "search"
+    },
+    {
+      "family": "named-wildlife-search",
+      "scope": "source",
+      "mode": "thread",
+      "pattern": "\\b(?:in|near|at)\\s+([\\p{L}][\\p{L}-]{3,40})\\s+to\\s+aid\\s+search\\b",
+      "required": "\\b(?:tiger|leopard|lion|elephant)\\b",
+      "groups": [
+        1
+      ],
+      "state": "support"
+    },
+    {
+      "family": "named-legal-site",
+      "scope": "source",
+      "mode": "thread",
+      "pattern": "\\b([\\p{L}][\\p{L}-]{3,50})\\s+(?:dargah|temple|mosque|church|shrine)\\b",
+      "required": "\\b(?:court|tribunal|judge|hearing|bench|ruling|order)\\b",
+      "groups": [
+        1
+      ],
+      "state": "proceeding"
+    }
+  ],
+  "excludedScopeWords": [
+    "escaped",
+    "missing",
+    "elusive",
+    "trained",
+    "wild",
+    "twin",
+    "tropical",
+    "rare",
+    "disputed",
+    "ceremonial",
+    "the",
+    "another",
+    "former",
+    "report",
+    "reports"
+  ]
+}

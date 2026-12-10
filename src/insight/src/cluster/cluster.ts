@@ -30,7 +30,7 @@ interface Cluster {
   // not just the first/highest-authority seed story
   centroidEmbedding: number[];
   embeddingSum?: number[];
-  relatedReports?: Array<{leftId:string;rightId:string;reason:string}>;
+  relatedReports?: Array<{leftId:string;rightId:string;reason:string;relation?:"thread"|"related";evidence?:string[]}>;
 }
 
 /** Update centroid in-place when a new story is added to the cluster. */
@@ -107,7 +107,8 @@ export function* clusterIntoParentEventSteps(
   for (const story of sorted) {
     yield;
     type Match={index:number;member:InsightStory;relation:OccurrenceComparison};
-    const bestByCluster=new Map<number,Match>();
+    const bestByOccurrence=new Map<string,Match>();
+    const threadLinks:Array<{leftId:string;rightId:string;reason:string;relation:"thread";evidence:string[]}>=[];
     const evaluated=new Map<string,OccurrenceComparison>();
     let related:Match|undefined;
     const compare=(member:InsightStory)=>{
@@ -126,12 +127,15 @@ export function* clusterIntoParentEventSteps(
       const relation=compare(candidate.story);
       const match={index:candidate.cluster,member:candidate.story,relation};
       if(relation.relation==="related"&&(!related||relation.score>related.relation.score))related=match;
+      if(relation.scopedThread)threadLinks.push({leftId:story.id,rightId:candidate.story.id,reason:relation.reason,relation:"thread",evidence:relation.evidence});
       if(relation.relation!=="same"&&relation.relation!=="thread")continue;
-      const prior=bestByCluster.get(match.index);
-      if(!prior||better(match,prior))bestByCluster.set(match.index,match);
+      const member=clusters[match.index].stories.find(row=>row.id===candidate.story.id);
+      const key=match.index+":"+(member?.occurrenceAnchorId||candidate.story.id);
+      const prior=bestByOccurrence.get(key);
+      if(!prior||better(match,prior))bestByOccurrence.set(key,match);
     }
-    const matches=[...bestByCluster.values()].sort((x,y)=>priority(y)-priority(x)||y.relation.score-x.relation.score||x.index-y.index||x.member.id.localeCompare(y.member.id));
-    let accepted:Match|undefined;
+    const matches=[...bestByOccurrence.values()].sort((x,y)=>priority(y)-priority(x)||y.relation.score-x.relation.score||x.index-y.index||x.member.id.localeCompare(y.member.id));
+    let accepted:Match|undefined,fallback:Match|undefined;
     for(const match of matches){
       const cluster=clusters[match.index];
       // All-member explicit conflict and compound-scope veto. A broad article
@@ -148,8 +152,13 @@ export function* clusterIntoParentEventSteps(
         if(!related||match.relation.score>related.relation.score)related=match;
         continue;
       }
+      // Try all complete-link occurrence groups before falling back to a parent-only link.
+      const candidateAnchor=cluster.stories.find(member=>member.id===match.member.id)?.occurrenceAnchorId;
+      const group=cluster.stories.filter(member=>member.occurrenceAnchorId===candidateAnchor);
+      if(match.relation.relation!=="same"||!group.every(member=>compare(member).relation==="same")){fallback??=match;continue;}
       accepted=match;break;
     }
+    accepted??=fallback;
     if(accepted){
       const cluster=clusters[accepted.index];
       const anchor=cluster.stories.find(member=>member.id===accepted!.member.id)!;
@@ -165,11 +174,13 @@ export function* clusterIntoParentEventSteps(
         resolvedScore:accepted.relation.score,rule:relation,reason:accepted.relation.reason,
         topicDiagnostics:getTopicCohesionDiagnostics(story,anchor)};
       index.add(accepted.index,story);
+      if(threadLinks.length)(cluster.relatedReports??=[]).push(...threadLinks);
       if(related&&related.index!==accepted.index)(cluster.relatedReports??=[]).push({leftId:story.id,rightId:related.member.id,reason:related.relation.reason});
     }else{
       const cluster:Cluster={id:"cluster_"+story.id,stories:[{...story,parentId:"cluster_"+story.id,occurrenceAnchorId:story.id}],
         embeddingSum:[...story.embedding],centroidEmbedding:normalizeEventEmbedding(story.embedding)};
       if(related)cluster.relatedReports=[{leftId:story.id,rightId:related.member.id,reason:related.relation.reason}];
+      if(threadLinks.length)(cluster.relatedReports??=[]).push(...threadLinks);
       index.add(clusters.length,story);clusters.push(cluster);
     }
   }

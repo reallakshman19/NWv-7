@@ -97,7 +97,7 @@ export default function InsightEventBriefing({result}) {
         {resolved.state==='ambiguous' && <p role="status">The selected event overlaps several updated clusters. Select a current event to continue.</p>}
         {resolved.state==='absent' && <p role="status">The selected event is not present in this edition. Select a current event to continue.</p>}
         {current && !filtered.includes(current) && <p role="status">Selected event is outside the current filters.</p>}
-        {current && <><InsightBriefingDetail event={current} view={view} setView={setView} headingRef={headingRef}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Related coverage — occurrence identity not established</h3>{current.related.flatMap(link=>{const other=events.find(event=>event.id===link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other)}>{other.headline}<span className="ib-meta">{link.reason}</span></button>]:[];})}</section>}</>}
+        {current && <><InsightBriefingDetail event={current} view={view} setView={setView} headingRef={headingRef}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Developing stories and related coverage</h3>{current.related.flatMap(link=>{const other=events.find(event=>event.id===link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other)}>{other.headline}<span className="ib-meta">{link.relation==='thread'?'Developing-story reference · ':''}{link.reason}</span></button>]:[];})}</section>}</>}
       </div>
     </div>
   </div>;
