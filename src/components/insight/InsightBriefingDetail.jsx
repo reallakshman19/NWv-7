@@ -1,7 +1,7 @@
 import React from 'react';
 
 import InsightEditorialOverview,{ReportLink,Publication} from './InsightEditorialOverview.jsx';
-import {groupReportPerspectives,reportChronology,perspectiveHighlights} from '../../services/insightEditorialBrief.js';
+import {groupReportPerspectives,reportChronology,perspectiveHighlights,compareReportedContributions} from '../../services/insightEditorialBrief.js';
 function ReportRow({row, excerpt=false, claims=[]}) {
   return <li className="ib-report">
     <div className="ib-meta">{row.publisher} · <Publication row={row}/>{row.hidden ? ' · Suppressed report (excluded from reading count)' : ''}</div>
@@ -9,28 +9,32 @@ function ReportRow({row, excerpt=false, claims=[]}) {
     {row.threadReference&&<div className="ib-meta">{row.threadReference.relation==='same'?'Direct occurrence reference':'Story-thread reference; same occurrence not established'} · {row.threadReference.reason}</div>}
     {row.suppressionReason && <div className="ib-meta">{row.suppressionReason==='TIER_C_FALLBACK_SUPPRESSED'?'Associated coverage excluded from ranking by source policy; not classified as a duplicate.':'Suppression: '+row.suppressionReason.replaceAll('_',' ').toLowerCase()+' · linked to retained report'}</div>}
     {row.attributedOrigin && <div className="ib-meta">{row.originKind==='relay-label'?'Relay names agency':'Agency attribution'}: {row.attributedOrigin}{row.relay?' · Relay link, not direct agency source':''}</div>}
-    {claims.length>0?<div className="ib-meta">{[...new Set(claims.map(claim=>claim.modality+(claim.polarity==='affirmative'?'':' · '+claim.polarity)))].join(' · ')} · Headline contribution</div>:excerpt && row.excerpt && <p>{row.excerpt}</p>}
+    {claims.length>0?<div className="ib-meta">{[...new Set(claims.map(claim=>claim.modality+(claim.polarity==='affirmative'?'':' · '+claim.polarity)))].join(' · ')} · Source contribution</div>:excerpt && row.excerpt && <p>{row.excerpt}</p>}
     {row.revisionHistory?.length>0&&<details><summary>Earlier article versions ({row.revisionHistory.length})</summary><p className="ib-meta">Observed publisher text, not independent reports or verified factual changes.</p>{row.revisionHistory.map((revision,index)=><div key={revision.revisionId+'-'+index}><p className="ib-meta">Observed {new Date(revision.observedAt).toLocaleString()} · replaced {new Date(revision.replacedAt).toLocaleString()}</p><strong>{revision.title}</strong><p>{revision.summary}</p></div>)}</details>}
   </li>;
 }
 const BRIEFING_VIEWS = ['Overview','Timeline','Perspectives','Sources'];
-export default function InsightBriefingDetail({event, view, setView, headingRef}) {
+export default function InsightBriefingDetail({event, view, setView, headingRef,historyDays,observedAt}) {
+  const cutoff=Number(observedAt)-Number(historyDays)*86400000;
+  const within=row=>!Number.isFinite(cutoff)||!row.observedAt||row.observedAt>=cutoff;
+  const continuity=event.continuity?{...event.continuity,history:event.continuity.history.filter(within),linked:event.continuity.linked.filter(within),predecessors:event.continuity.predecessors.filter(within)}:null;
   return <article className="ib-detail" aria-label="Event briefing">
     <h2 ref={headingRef} tabIndex={-1}>{event.headline}</h2>
     <nav className="ib-views" aria-label="Event information">
       {BRIEFING_VIEWS.map(name => <button key={name} type="button" aria-pressed={view===name} onClick={()=>setView(name)}>{name}</button>)}
     </nav>
     <section aria-label={view}>
-      {view==='Overview' && <InsightEditorialOverview event={event}/>}
+      {view==='Overview' && <InsightEditorialOverview event={event} continuity={continuity}/>}
       {view==='Timeline' && <>
-        {event.continuity?.history.length>0&&<section aria-label="Earlier observed story editions"><h3>Earlier observed coverage</h3>{event.continuity.history.map((row,i)=><p key={i}>{row.observedAt?new Date(row.observedAt).toLocaleString()+' · ':''}{row.headline}</p>)}<p className="ib-meta">Edition observations, not established factual changes.</p></section>}
-        {event.continuity?.predecessors.length>0&&<section aria-label="Ambiguous story lineage"><h3>Earlier related clusters</h3><p className="ib-meta">Membership changed across more than one cluster; no identity was silently inherited.</p>{event.continuity.predecessors.map(row=><p key={row.id}>{row.headline}</p>)}</section>}
-        {event.continuity?.linked.length>0&&<section aria-label="Related story history"><h3>Linked occurrences</h3>{event.continuity.linked.map(row=><p key={row.id}>{row.headline}{row.observedAt?' · observed '+new Date(row.observedAt).toLocaleString():''}</p>)}<p className="ib-meta">Explicit story references, not evidence of the same occurrence.</p></section>}
+        {continuity?.history.length>0&&<section aria-label="Earlier observed story editions"><h3>Earlier observed coverage</h3>{continuity.history.map((row,i)=><p key={i}>{row.observedAt?new Date(row.observedAt).toLocaleString()+' · ':''}{row.headline}</p>)}<p className="ib-meta">Edition observations, not established factual changes.</p></section>}
+        {continuity?.predecessors.length>0&&<section aria-label="Ambiguous story lineage"><h3>Earlier related clusters</h3><p className="ib-meta">Membership changed across more than one cluster; no identity was silently inherited.</p>{continuity.predecessors.map(row=><p key={row.id}>{row.headline}</p>)}</section>}
+        {continuity?.linked.length>0&&<section aria-label="Related story history"><h3>Linked occurrences</h3>{continuity.linked.map(row=><div key={row.id}><p>{row.headline}{row.observedAt?' · observed '+new Date(row.observedAt).toLocaleString():''}</p>{(row.evidence||[]).map((item,i)=><details key={i}><summary>Source reference: {item.key.replaceAll('|',' / ')}</summary><p><ReportLink row={item.current}/> · {item.current.publisher}</p><p><ReportLink row={item.other}/> · {item.other.publisher}</p><p className="ib-meta">Shared scoped reference; distinct occurrences remain separate.</p></details>)}</div>)}<p className="ib-meta">Explicit story references, not evidence of the same occurrence.</p></section>}
         <p className="ib-meta">Publication chronology · oldest to newest. These are publication times, not verified occurrence times.</p>
         <ul className="ib-reports">{reportChronology(event.reports).map(row=><ReportRow key={row.id} row={row}/>)}</ul>
       </>}
       {view==='Perspectives' && <>
         <p className="ib-meta">Source-assertion contributions and reporting formats are separate. Unknown contributions remain readable.</p>
+        {compareReportedContributions(event).map((group,i)=><section className="ib-perspective" key={'difference-'+i}><h3>Reported differences — {group.label}</h3><p className="ib-meta">Different {group.axes.join(', ')}; source scope may differ, not an established contradiction.</p>{group.variants.map(({row,claim},j)=><div className="ib-support" key={row.id+'-'+j}><p>{claim.span}</p><div className="ib-meta"><ReportLink row={row}>{row.publisher}</ReportLink> · <Publication row={row}/> · {claim.modality}</div></div>)}</section>)}
         {groupReportPerspectives(event.reports).map(group=><section className="ib-perspective" key={group.kind}><h3>{group.kind} <span className="ib-meta">· {group.rows.length} reports</span></h3>{perspectiveHighlights(group).map((item,i)=><div className="ib-support" key={i}><p>{item.text}</p><div className="ib-meta"><ReportLink row={item.row}>{item.row.publisher}</ReportLink> · <Publication row={item.row}/> · {item.claim.modality}{item.claim.basis==='role-action'?' · Candidate contribution':''}{item.reportIds.length>1?' · '+item.reportIds.length+' matching extracted records':''}</div></div>)}<details open={!perspectiveHighlights(group).length}><summary>Original reports ({group.rows.length})</summary><ul className="ib-reports">{group.rows.map(row=><ReportRow key={row.id} row={row} claims={group.evidenceById[row.id]} excerpt/>)}</ul></details></section>)}
       </>}
       {view==='Sources' && <>

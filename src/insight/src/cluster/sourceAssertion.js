@@ -50,7 +50,11 @@ function claim(span,scope,field,rule,actor,object){
    quantities:quantityKeys(scope),timeScope:dateScope(scope),span,scope,field};
 }
 function readEditorialSpan(span,field){
- const out=[],scope=clauseScope(span);
+ const out=[];
+ // A quoted introduction followed by a colon is not the grammatical actor.
+ // Keep the full span, compare only the source's own post-quote statement.
+ const quotedPrefix=/^[“‘"'].*?[”’"']\s*:\s*/u.exec(span);
+ const scope=clauseScope(quotedPrefix?span.slice(quotedPrefix[0].length):span);
  for(const rule of editorialRules){
    const m=rule.re.exec(scope);
    if(!m?.groups)continue;

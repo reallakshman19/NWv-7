@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import {describe,it,expect} from 'vitest';
 import {prepareFeaturedEditorialEvidence} from './insightEditorialBrief.js';
+import {readScopedReferences} from '../insight/src/cluster/scopedReferences.js';
 import {reconcileStoryRegistry} from './insightStoryRegistry.js';
 import {readEditorialEvidence} from '../insight/src/cluster/sourceAssertion.js';
 const edition=JSON.parse(fs.readFileSync('public/newsdata/insight_latest.json','utf8'));
@@ -38,4 +39,27 @@ describe('reader preparation and chronology scope',()=>{
   const matching=rows.filter(row=>/to skip|to attend|plans to attend/i.test(row.title)).flatMap(row=>readEditorialEvidence(row).titleClaims).filter(c=>c.predicate==='attendance-decision');
   for(const claim of matching)expect(claim.modality).toBe('prospective');
  });
+});
+
+
+describe('historical scoped-reference continuity on genuine archived reports',()=>{
+ it('links disjoint filing reports without transferring occurrence identity',()=>{
+  const paths=['2026-12-08','2026-12-09','2026-12-10'].filter(date=>fs.existsSync('public/newsdata/insight_'+date+'.json'));
+  const actual=new Map(paths.flatMap(date=>JSON.parse(fs.readFileSync('public/newsdata/insight_'+date+'.json','utf8')).stories).map(row=>[row.id,row]));
+  const a=actual.get('5e7ba8c9aa31c2d5'),b=actual.get('9efe2c4593d40265');
+  if(!a||!b)return; // companion corpus can differ; no invented records
+  const stamp=Number(a.publishedAt),old=make('earlier-filing',[a]);
+  old.storyRegistry=reconcileStoryRegistry(old,null,stamp);
+  const next=reconcileStoryRegistry(make('later-filing',[b]),old,Math.max(stamp+1,Number(b.publishedAt)));
+  expect(next.active[0][1]).not.toBe(old.storyRegistry.active[0][1]);
+  expect(next.records[0].linkEvidence.some(link=>link.other.reportId===a.id&&link.current.reportId===b.id)).toBe(true);
+  expect(readScopedReferences(a).thread.some(key=>readScopedReferences(b).thread.includes(key))).toBe(true);
+ });
+});
+
+it('does not persist generic site words as historical scope',()=>{
+ const row=rows.find(row=>readScopedReferences(row).thread.some(key=>key==='named-legal-site:outside'||key==='named-wildlife-search:track'));
+ if(!row)return;
+ const registry=reconcileStoryRegistry(make('actual-generic-scope',[row]),null,Number(edition.fetchedAt));
+ expect(registry.records[0].scopeReferences.every(ref=>!ref.key.endsWith(':outside')&&!ref.key.endsWith(':track'))).toBe(true);
 });

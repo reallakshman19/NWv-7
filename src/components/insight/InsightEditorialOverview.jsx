@@ -1,7 +1,9 @@
 import React from 'react';
+import {safeReportUrl} from '../../services/insightEventBriefing.js';
 import {buildEditorialBrief,cleanSourceText,storyThreadBrief} from '../../services/insightEditorialBrief.js';
 export function ReportLink({row,children}){
- return row?.url?<a href={row.url} target="_blank" rel="noopener noreferrer">{children||row.title||row.publisher}</a>:<span>{children||row?.title||'Source link unavailable'}</span>;
+ const url=safeReportUrl(row?.url);
+ return url?<a href={url} target="_blank" rel="noopener noreferrer">{children||row.title||row.publisher}</a>:<span>{children||row?.title||'Source link unavailable'}</span>;
 }
 export function Publication({row}){
  return row?.publishedAt?<time dateTime={new Date(row.publishedAt).toISOString()}>{new Date(row.publishedAt).toLocaleString()}</time>:<span>Publication time unknown</span>;
@@ -9,13 +11,13 @@ export function Publication({row}){
 function Attribution({row}){
  return <span className="ib-meta"><ReportLink row={row}>{row.publisher}</ReportLink> · <Publication row={row}/>{row.attributedOrigin?' · Agency: '+row.attributedOrigin:''}{row.relay?' · Relay link':''}</span>;
 }
-export default function InsightEditorialOverview({event}){
+export default function InsightEditorialOverview({event,continuity=event.continuity}){
  const {primary,supporting,relatedCount}=buildEditorialBrief(event),lead=primary.source,thread=storyThreadBrief(event);
  return <>
   <section className="ib-editorial-section" aria-label="Executive summary">
    <div className="ib-eyebrow">Executive summary</div><h3>{event.contextOnly?'Analysis and context':'The reported event'}</h3>
    {lead?<><p className="ib-assertion">{event.leadMatchesHeadline?'Reported assertion: ':'Related report: '}<ReportLink row={lead}/></p>
-    {primary.sentences.length>0?<div className="ib-source-excerpt"><span className="ib-eyebrow">Matching source assertion</span>{primary.sentences.map((sentence,i)=><p key={i}>{sentence}</p>)}</div>:<p className="ib-meta">The headline is the available event-specific statement. No equivalent typed assertion was established in the supplied excerpt.</p>}
+    {primary.sentences.length>0?<div className="ib-source-excerpt"><span className="ib-eyebrow">Matching source assertion</span>{primary.sentences.map((sentence,i)=><p key={i}>{sentence}</p>)}</div>:<p className="ib-meta">No equivalent typed assertion was established in the supplied excerpt.</p>}
     {primary.context.length>0&&<div className="ib-source-excerpt"><span className="ib-eyebrow">Related source context — not confirmation</span>{primary.context.map((sentence,i)=><p key={i}>{sentence}</p>)}</div>}
     <Attribution row={lead}/>
     {!event.leadMatchesHeadline&&<p className="ib-meta">Exact headline source unavailable; the linked report is shown in its own wording.</p>}
@@ -33,6 +35,7 @@ export default function InsightEditorialOverview({event}){
    <p className="ib-meta">The engine associates these reports with the same occurrence; this is not independent confirmation.</p>
   </section>}
   {thread.length>0&&<section className="ib-editorial-section" aria-label="Developing story coverage"><h3>Related developments</h3><p className="ib-meta">Explicit story references; these reports are not necessarily the same occurrence or a new factual change.</p>{thread.map(item=><div className="ib-support" key={item.source.id}><ReportLink row={item.source}/>{item.sentences.map((sentence,i)=><p key={i}>{sentence}</p>)}<Attribution row={item.source}/></div>)}</section>}
+  {continuity?.linked.length>0&&<section className="ib-editorial-section" aria-label="Earlier and related coverage"><h3>Story coverage over time</h3>{continuity.linked.map(row=><div className="ib-support" key={row.id}><p>{row.headline}</p>{row.evidence?.map((item,i)=><p className="ib-meta" key={i}><ReportLink row={item.other}>{item.other.publisher||'Earlier source'}</ReportLink> · <Publication row={item.other}/></p>)}</div>)}<p className="ib-meta">Related source references, not independently established new facts.</p></section>}
   <section className="ib-editorial-section" aria-label="Evidence and limitations">
    <div className="ib-eyebrow">Evidence and limitations</div><h3>Reporting coverage</h3>
    <dl className="ib-evidence-grid"><div><dt>Reports</dt><dd>{event.visibleCount}</dd></div><div><dt>Publisher families</dt><dd>{event.publisherCount}</dd></div><div><dt>Attributed agencies</dt><dd>{event.originCount}</dd></div><div><dt>Relay records</dt><dd>{event.relayCount}</dd></div></dl>

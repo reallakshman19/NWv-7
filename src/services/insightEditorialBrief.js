@@ -77,7 +77,10 @@ export function groupReportPerspectives(reports){
  for(const row of reports.filter(row=>!row.hidden)){
    const data=editorialEvidenceFor(row),byLabel=new Map();
    // Headline contribution and publisher reporting format are distinct.
-   for(const claim of data.titleClaims){
+   const ownContext=sourceExcerpt(row);
+   const eligibleExcerpt=data.excerptClaims.filter(claim=>ownContext.context.includes(claim.span)&&claim.basis!=='role-action');
+   const contributions=[...data.titleClaims,...eligibleExcerpt];
+   for(const claim of contributions){
      if(!byLabel.has(claim.label))byLabel.set(claim.label,[]);
      byLabel.get(claim.label).push(claim);
    }
@@ -138,4 +141,33 @@ export function prepareFeaturedEditorialEvidence(result,prior){
  }
  result.editorialEvidenceById=evidence;
  return result;
+}
+
+
+// Compare publisher assertions only within an established occurrence anchor.
+// Same actor/object and predicate are necessary; different time/number/state
+// are exposed as reported variation, never an inferred contradiction.
+export function compareReportedContributions(event){
+ const groups=new Map();
+ for(const row of event.reports.filter(row=>!row.hidden&&row.url&&row.occurrenceAnchorId)){
+  for(const claim of editorialEvidenceFor(row).titleClaims){
+   if(claim.basis==='role-action'||!claim.actor.length||!claim.object.length)continue;
+   const key=JSON.stringify([row.occurrenceAnchorId,claim.predicate,claim.actor,claim.object]);
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push({row,claim});
+  }
+ }
+ const out=[];
+ for(const group of groups.values()){
+  const distinct=new Map();
+  for(const item of group){
+   const key=editorialClaimKey(item.claim);
+   if(!distinct.has(key))distinct.set(key,item);
+  }
+  const variants=[...distinct.values()].sort((a,b)=>(a.row.publishedAt||0)-(b.row.publishedAt||0));
+  if(variants.length<2||new Set(variants.map(item=>item.row.id)).size<2)continue;
+  const axes=['state','modality','polarity','quantities','timeScope'].filter(key=>new Set(variants.map(item=>JSON.stringify(item.claim[key]))).size>1);
+  if(axes.length)out.push({label:variants[0].claim.label,axes,variants:variants.slice(0,policy.maxSupportingSources)});
+ }
+ return out.slice(0,policy.maxSupportingSources);
 }
