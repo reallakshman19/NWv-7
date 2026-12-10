@@ -2,6 +2,7 @@ import {useProductionReadiness} from '../hooks/useProductionReadiness.js';
 import {useManagedHealth,usePageAuditReceipt,usePageHealthAction} from '../components/observability/pageHealthActions.js';
 /* eslint-disable */
 import React, { useState } from 'react';
+import InsightEventBriefing from '../components/insight/InsightEventBriefing.jsx';
 import Header from '../components/Header.jsx';
 import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
 // getRuntimeCapabilities is consumed via useShellRuntimeProps (showStaticHostBadge === isStaticHost)
@@ -1276,6 +1277,9 @@ function InsightTab({ result, source }) {
 
   return (
     <div className="scroll insight-page">
+      <InsightEventBriefing result={result} />
+      <details className="insight-reader-diagnostics">
+      <summary>Insight diagnostics and ranking evidence</summary>
       <div className="ins-pulse">
         <div className="ins-ring">
           <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -1412,11 +1416,7 @@ function InsightTab({ result, source }) {
         </div>
       </div>
 
-      {parents.map((p, i) => (
-        <ErrorBoundary key={p.parentId} label={`Cluster ${i + 1}`} resetKeys={[p.parentId]}>
-          <ICard story={p} index={i} storiesById={storiesById} source={source} />
-        </ErrorBoundary>
-      ))}
+      </details>
 
       {activeSec && (
         <>

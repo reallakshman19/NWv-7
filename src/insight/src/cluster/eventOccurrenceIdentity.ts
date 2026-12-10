@@ -35,7 +35,9 @@ export function isGenericPublisherPage(story: Pick<InsightStory, "title" | "summ
     || /^(?:india|world) news \d{1,2} [a-z]+ 20\d{2}\b/.test(title)
     || /^letters to (?:the )?editor\b/.test(title);
   const quoteTracker = /\bshare price live updates\b/.test(title) && !summary;
-  return roundup || quoteTracker || navigation.test(title) && (!summary || summary === title);
+  // Observed NDTV navigation page, not a dedicated event report.
+  const ndtvNavigation = /^latest news india news breaking news business bollywood cricket videos photos ndtv$/.test(title) && (!summary || summary === title);
+  return roundup || quoteTracker || ndtvNavigation || navigation.test(title) && (!summary || summary === title);
 }
 
 function token(value: unknown): string {

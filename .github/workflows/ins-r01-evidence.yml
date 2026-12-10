@@ -1,0 +1,45 @@
+name: INS-R01 advisory real-data evidence
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evidence:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/ins-r01-event-briefing'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Real-source projection checks
+        continue-on-error: true
+        run: npx vitest run --config vitest.config.js src/services/insightEventBriefing.cert.test.js
+      - name: Existing real-corpus engine replay
+        continue-on-error: true
+        env:
+          INSIGHT_BENCHMARK_OUTPUT_DIR: artifacts/ins-r01
+        run: npx vitest run --config vitest.config.js src/insight/src/quality/insightRealSnapshotQuality.cert.test.ts
+      - run: npx playwright install --with-deps chromium
+      - name: Compile actual application
+        env:
+          VITE_STATIC_FRONTEND: 'true'
+        run: npm run build -- --base /
+      - name: Actual compiled browser replay
+        continue-on-error: true
+        run: node scripts/test_ins_r01_briefing_browser.mjs
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ins-r01-evidence
+          path: artifacts/ins-r01/
+          if-no-files-found: warn

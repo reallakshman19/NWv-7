@@ -1,0 +1,103 @@
+import { canonicalPublisherFamily, explicitWireOrigin, publisherEvidenceFamily } from '../insight/src/pipeline/publisherIdentity.ts';
+
+const text = value => typeof value === 'string' ? value.trim() : '';
+const ids = value => Array.isArray(value) ? value.filter(id => typeof id === 'string' && id) : [];
+const lookup = (map, id) => map instanceof Map ? map.get(id) : map?.[id];
+const uniq = values => [...new Set(values.filter(Boolean))];
+const normalize = value => text(value).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+export function safeReportUrl(value) {
+  try {
+    const url = new URL(value);
+    return /^https?:$/.test(url.protocol) && !url.username && !url.password ? url.href : null;
+  } catch { return null; }
+}
+function timestamp(value) {
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
+  if (typeof value === 'string' && !value.trim()) return null;
+  const n = typeof value === 'number' || /^\d+$/.test(value) ? Number(value) : Date.parse(value);
+  const ms = n < 1e10 ? n * 1000 : n;
+  return Number.isFinite(ms) && ms > 0 && ms <= 8640000000000000 ? ms : null;
+}
+function report(id, story, hidden) {
+  const publisher = text(story.source || story.sourceGroup) || 'Unknown publisher';
+  const family = publisherEvidenceFamily(story);
+  const wire = explicitWireOrigin(story);
+  // A named outlet is a publisher label, not proof that it independently gathered facts.
+  const agency = wire || (family && story.sourceDistributionType === 'wire' ? family : null);
+  const uncertainTime = /unknown|inferred|estimated/i.test(text(story.timestampConfidence));
+  return {
+    id, publisher, publisherFamily: family ? canonicalPublisherFamily(story) : null,
+    attributedOrigin: agency || null, title: text(story.title), excerpt: text(story.summary),
+    url: safeReportUrl(story.canonicalUrl) || safeReportUrl(story.url),
+    publishedAt: uncertainTime ? null : timestamp(story.publishedAt),
+    category: text(story.category), region: text(story.region),
+    role: text(story.evolutionRole || story.angle), hidden,
+    correction: story.correctionMarker === true || story.angle === 'correction',
+    contentKey: normalize(story.canonicalText || (text(story.title) + ' ' + text(story.summary))),
+  };
+}
+// No generated proposition is inferred from lexical novelty. A correction is
+// displayed as a source-marked correction, not as independently verified truth.
+function latestCorrection(reports) {
+  return reports.find(row => !row.hidden && row.correction && row.url && row.publishedAt && row.title
+    && !reports.some(other => other.id !== row.id && other.contentKey && other.contentKey === row.contentKey
+      && other.publishedAt && other.publishedAt <= row.publishedAt)) || null;
+}
+export function buildEventBriefings(result) {
+  return (Array.isArray(result?.parents) ? result.parents : []).map((parent, rank) => {
+    const hidden = new Set(ids(parent.hiddenDuplicateIds));
+    const memberIds = uniq([...ids(parent.clusterStoryIds), ...ids(parent.childStoryIds), ...hidden]);
+    const reports = memberIds.flatMap(id => {
+      const story = lookup(result.storiesById, id);
+      return story ? [report(id, story, hidden.has(id))] : [];
+    }).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0) || a.id.localeCompare(b.id));
+    const visible = reports.filter(row => !row.hidden);
+    const headline = text(parent.canonicalHeadline);
+    const lead = visible.find(row => normalize(row.title) === normalize(headline) && row.url)
+      || visible.find(row => row.url) || visible[0] || null;
+    return {
+      id: parent.parentId, rank, headline: headline || lead?.title || 'Untitled event',
+      memberIds, reports, lead, visibleCount: visible.length,
+      publisherCount: uniq(visible.map(row => row.publisherFamily)).length,
+      originCount: uniq(visible.map(row => row.attributedOrigin)).length,
+      unknownOriginCount: visible.filter(row => !row.attributedOrigin).length,
+      missingCount: memberIds.length - reports.length,
+      hiddenCount: reports.length - visible.length,
+      latest: visible.find(row => row.publishedAt) || null,
+      correction: latestCorrection(reports),
+      categories: uniq(visible.map(row => row.category)),
+      regions: uniq(visible.map(row => row.region)),
+      weak: Boolean(parent.weakTree),
+      score: parent.finalParentScore,
+    };
+  });
+}
+// The parent ID is rank/seed-derived. Reconcile on actual membership; if two
+// candidates overlap, require explicit reader selection instead of guessing.
+export function resolveBriefingSelection(events, selection) {
+  if (!selection) return {event: events[0] || null, state: 'initial'};
+  const prior = new Set(selection.memberIds);
+  const overlaps = events.filter(event => event.memberIds.some(id => prior.has(id)));
+  if (overlaps.length === 1) return {event: overlaps[0], state: 'retained'};
+  return {event: null, state: overlaps.length > 1 ? 'ambiguous' : 'absent'};
+}
+export function filterBriefings(events, query, category, region, sort) {
+  const q = normalize(query);
+  const filtered = events.filter(event => (!category || event.categories.includes(category))
+    && (!region || event.regions.includes(region))
+    && (!q || normalize([event.headline, ...event.reports.map(row => row.title)].join(' ')).includes(q)));
+  if (sort === 'latest') filtered.sort((a,b) => (b.latest?.publishedAt || 0) - (a.latest?.publishedAt || 0) || a.rank-b.rank);
+  if (sort === 'coverage') filtered.sort((a,b) => b.visibleCount-a.visibleCount || a.rank-b.rank);
+  return filtered;
+}
+export function insightEvidenceRevisionSignature(result) {
+  const parents = Array.isArray(result?.parents) ? result.parents : [];
+  const membership = uniq(parents.flatMap(parent => [...ids(parent.clusterStoryIds), ...ids(parent.childStoryIds), ...ids(parent.hiddenDuplicateIds)])).sort();
+  return JSON.stringify([
+    parents.map(parent => [parent.parentId, parent.canonicalSummary, parent.hiddenDuplicateIds]),
+    membership.map(id => {
+      const row = lookup(result?.storiesById, id);
+      return row ? [id,row.title,row.summary,row.canonicalTextHash,row.publishedAt,row.timestampConfidence,row.url,row.canonicalUrl,row.source,row.sourceGroup,row.sourceDistributionType,row.byline,row.author,row.correctionMarker,row.angle,row.evolutionRole,row.informationDelta] : [id,null];
+    }),
+  ]);
+}

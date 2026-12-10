@@ -1,3 +1,4 @@
+import { insightEvidenceRevisionSignature } from '../services/insightEventBriefing.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDataset } from '../data/orchestrator/useDataset.js';
 import { useMountedRef } from '../hooks/useMountedRef.js';
@@ -205,7 +206,7 @@ function getInsightResultSignature(result) {
     (parent.childStoryIds || []).join('|'),
     (parent.clusterStoryIds || []).join('|'),
     Boolean(parent.weakTree),
-  ].join(':')).join('||');
+  ].join(':')).join('||') + '::' + insightEvidenceRevisionSignature(result);
 }
 
 function hasMeaningfulInsightChange(currentResult, nextResult) {

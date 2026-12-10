@@ -1,0 +1,30 @@
+.ib-root{color:var(--txt,inherit);min-width:0}
+.ib-toolbar{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:.55rem;margin:.5rem 0 1rem}
+.ib-toolbar label{display:flex;flex-direction:column;gap:.25rem;font-size:.8rem;min-width:0}
+.ib-toolbar input,.ib-toolbar select,.ib-root button{font:inherit;color:inherit;background:var(--surface,var(--card,transparent));border:1px solid var(--border,rgba(128,128,128,.4));border-radius:.5rem;padding:.6rem;min-width:0}
+.ib-toolbar input,.ib-toolbar select{width:100%;box-sizing:border-box}
+.ib-root button{cursor:pointer}
+.ib-root button:focus-visible,.ib-root a:focus-visible,.ib-toolbar input:focus-visible,.ib-toolbar select:focus-visible{outline:2px solid var(--accent,#16866c);outline-offset:2px}
+.ib-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:1rem;align-items:start}
+.ib-list{min-width:0;max-height:75vh;overflow:auto;padding:.2rem;scrollbar-gutter:stable}
+.ib-list h2,.ib-detail h2{font-size:1.15rem;margin:.25rem 0 .75rem;overflow-wrap:anywhere}
+.ib-event{display:flex;flex-direction:column;text-align:start;gap:.4rem;width:100%;margin:0 0 .55rem;overflow-wrap:anywhere}
+.ib-event[aria-current=true],.ib-views button[aria-pressed=true]{border-color:var(--accent,#16866c);box-shadow:inset 0 0 0 1px var(--accent,#16866c)}
+.ib-reader{min-width:0;padding:.7rem;border:1px solid var(--border,rgba(128,128,128,.35));border-radius:.7rem;overflow-wrap:anywhere}
+.ib-views{display:flex;flex-wrap:wrap;gap:.35rem;margin:.6rem 0 1rem}
+.ib-meta{font-size:.8rem;color:var(--muted,inherit)}
+.ib-detail h3{font-size:1rem;margin:1rem 0 .4rem}
+.ib-detail p{line-height:1.5;margin:.45rem 0}
+.ib-detail a{color:var(--accent,inherit);text-decoration:underline;overflow-wrap:anywhere}
+.ib-reports{list-style:none;padding:0;margin:0}
+.ib-report{padding:.65rem 0;border-bottom:1px solid var(--border,rgba(128,128,128,.25))}
+.ib-back{display:none}
+@media(max-width:720px){
+  .ib-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ib-layout{display:block}
+  .ib-list{max-height:65vh}
+  .ib-reader{display:none}
+  .ib-detail-open .ib-reader{display:block}
+  .ib-detail-open .ib-list,.ib-detail-open .ib-toolbar{display:none}
+  .ib-back{display:block;margin-bottom:.65rem}
+}
