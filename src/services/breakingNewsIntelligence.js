@@ -117,6 +117,13 @@ function matches(a,b){
   return related&&!newsIdentityConflict(a.row,b.row);
 }
 export function sameBreakingEvent(a,b){return matches(features(a),features(b));}
+// The caller owns one immutable processing pass. Do not retain old articles
+// or their pair decisions after an edition is replaced.
+export function createBreakingEventComparator(){
+  const memo=new WeakMap();
+  const prepared=row=>{let value=memo.get(row);if(!value){value=features(row);memo.set(row,value);}return value;};
+  return (a,b)=>matches(prepared(a),prepared(b));
+}
 const empty=()=>({isBreaking:false,breakingScore:0,breakingReasons:[],sourceCount:0,allSources:[],multiplier:1});
 // Prepare immutable evidence once, then compute clock-dependent scores separately.
 function prepareBreakingRows(rows,now){

@@ -169,6 +169,9 @@ export interface InsightStory extends RawStory {
   angle?: AngleLabel;
   bucket?: StoryBucket;
   parentId?: string;
+  /** Edition-local reference grouping, not a source-issued occurrence ID. */
+  occurrenceAnchorId?: string;
+  threadReference?: {anchorReportId:string;relation:"same"|"thread";reason:string;evidence:string[]};
   temporalTier?: TemporalTier;
   temporalTierConfidence?: number;
   evolutionRole?: EvolutionRole;

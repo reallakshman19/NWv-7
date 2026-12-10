@@ -14,20 +14,21 @@ async function replay(snapshot,limit){
  const input={...snapshot,stories:snapshot.stories.slice(0,limit)};
  const pool=buildInsightSnapshotPool(input,ref).pool,slots=new Map();
  for(const story of pool){const key=getSnapshotStorySlot(story,ref);if(!slots.has(key))slots.set(key,[]);slots.get(key).push(story);}
- const t=performance.now();let selection=null,processingAt=null;
+ const t=performance.now();let selection=null,processingAt=null,profile=null;
  const slotTimings=[];
  const result=await runInsightPipeline(async slot=>{
    const start=performance.now(),rows=await normalizeRawStories(slots.get(slot)||[],slot,DEFAULT_CONFIG,ref);
    slotTimings.push({slot,rows:rows.length,ms:performance.now()-start});return rows;
- },DEFAULT_CONFIG,undefined,undefined,event=>{if(event.phase==='processing-start')processingAt=performance.now();if(event.phase==='selection')selection=event;},{referenceMs:ref});
+ },DEFAULT_CONFIG,undefined,undefined,event=>{if(event.phase==='processing-start')processingAt=performance.now();if(event.phase==='selection')selection=event;if(event.phase==='timing')profile=event;},{referenceMs:ref});
  const finished=performance.now();
- return {result,summary:{raw:input.stories.length,pooled:pool.length,eligible:result.eligibleStoryIds?.size??result.storiesById.size,hidden:result.hiddenIds?.size??0,excluded:result.excludedEvidence?.size??0,clusters:selection?.clusterCount??null,ranked:selection?.ranked?.length??null,displayed:result.parents.length,elapsedMs:finished-t,normalizationAndIntakeMs:processingAt===null?null:processingAt-t,coreMs:processingAt===null?null:finished-processingAt,slotTimings,parents:result.parents.map(p=>({id:p.parentId,headline:p.canonicalHeadline,memberIds:p.clusterStoryIds}))}};
+ return {result,summary:{raw:input.stories.length,pooled:pool.length,eligible:result.eligibleStoryIds?.size??result.storiesById.size,hidden:result.hiddenIds?.size??0,excluded:result.excludedEvidence?.size??0,clusters:selection?.clusterCount??null,ranked:selection?.ranked?.length??null,displayed:result.parents.length,elapsedMs:finished-t,normalizationAndIntakeMs:processingAt===null?null:processingAt-t,coreMs:processingAt===null?null:finished-processingAt,profile,slotTimings,parents:result.parents.map(p=>({id:p.parentId,headline:p.canonicalHeadline,memberIds:p.clusterStoryIds}))}};
 }
 function classify(result,a,b){
  const parentFor=id=>result.storiesById.get(id)?.parentId||(result.reportLineage||[]).find(row=>row.id===id&&row.state==='resolved')?.parentId;
  const left=parentFor(a),right=parentFor(b);
  if(!left||!right)return {actual:'unobserved',reason:[a,b].map(id=>result.excludedEvidence?.get(id)?.reason||(result.hiddenIds?.has(id)?'hard-duplicate':result.storiesById.has(id)?'missing-parent':'not-admitted'))};
- return {actual:left===right?'same':'distinct',reason:null};
+ const leftStory=result.storiesById.get(a)||result.storiesById.get((result.reportLineage||[]).find(row=>row.id===a)?.survivorId),rightStory=result.storiesById.get(b)||result.storiesById.get((result.reportLineage||[]).find(row=>row.id===b)?.survivorId);
+ return {actual:left===right?'same':'distinct',reason:null,referenceRelation:left!==right?'separate-threads':leftStory?.occurrenceAnchorId&&rightStory?.occurrenceAnchorId?(leftStory.occurrenceAnchorId===rightStory.occurrenceAnchorId?'direct-occurrence':'thread-only'):'legacy-unresolved'};
 }
 describe('Source-labelled actual engine replay',()=>{
  it('reports actual membership and scale without a new quality gate',async()=>{

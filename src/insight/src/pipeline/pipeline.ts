@@ -1,5 +1,6 @@
 import { hasConflictingEventIdentity, isGenericPublisherPage } from "../cluster/eventOccurrenceIdentity";
-import { compareOccurrence } from "../cluster/occurrenceAssociation";
+import { OccurrenceAssociator, createAssociationProfile } from "../cluster/occurrenceAssociation";
+import { EpisodeReferenceContext } from "../cluster/episodeReference";
 import { countPublisherEvidenceFamilies } from "./publisherIdentity";
 // ─────────────────────────────────────────────
 //  INSIGHT TAB — Main Pipeline Orchestrator
@@ -112,11 +113,13 @@ export async function runInsightPipeline(
 
   // ── Step 4: Hard duplicate removal ─────────────────────────────────────────
   notify({phase:'processing-start'});
+  const processingStarted=performance.now();
   const hiddenIds = new Set<string>();
   const duplicateDiagnostics = createDuplicateDiagnostics();
   duplicateDiagnostics.lineage = new Map<string, ReportSuppression>();
   const deduped=snapshotRun?.yieldControl?await runSteps(removeHardDuplicateSteps(allStories,cfg,hiddenIds,duplicateDiagnostics)):removeHardDuplicates(allStories,cfg,hiddenIds,duplicateDiagnostics);
   const hardHidden = new Set(hiddenIds);
+  const dedupMs=performance.now()-processingStarted;
 
   if(snapshotRun?.signal||snapshotRun?.yieldControl)await checkpoint();
   // ── Step 5: Event clustering ────────────────────────────────────────────────
@@ -126,7 +129,9 @@ export async function runInsightPipeline(
     excludedEvidence.set(story.id, { reason: "GENERIC_PUBLISHER_PAGE", parentId: null });
     return false;
   });
-  const rawClusters=snapshotRun?.yieldControl?await runSteps(clusterIntoParentEventSteps(eventReports,cfg,snapshotRun?.exhaustiveClustering)):clusterIntoParentEvents(eventReports,cfg,snapshotRun?.exhaustiveClustering);
+  const association=createAssociationProfile(eventReports.length);
+  const rawClusters=snapshotRun?.yieldControl?await runSteps(clusterIntoParentEventSteps(eventReports,cfg,snapshotRun?.exhaustiveClustering,association)):clusterIntoParentEvents(eventReports,cfg,snapshotRun?.exhaustiveClustering,association);
+  const enrichmentStarted=performance.now();
   if(snapshotRun?.signal||snapshotRun?.yieldControl)await checkpoint();
 
   // ── Step 6: Enforce event-specific evidence eligibility BEFORE parent
@@ -163,13 +168,18 @@ export async function runInsightPipeline(
   if(snapshotRun?.signal||snapshotRun?.yieldControl)await checkpoint();
 
   // ── Step 8: Score and rank parents ─────────────────────────────────────────
+  const enrichmentMs=performance.now()-enrichmentStarted;
+  const rankStarted=performance.now();
   const ranked = scoreAndRankParents(parents, storiesById, cfg, previousClusterSizes);
+  const rankMs=performance.now()-rankStarted;
   if(snapshotRun?.signal||snapshotRun?.yieldControl)await checkpoint();
 
   // ── Step 9: Select top N parents, handle weak tree demotion ────────────────
+  const selectionStarted=performance.now();
   const topParents = selectTopParentsWithWeakTreeCheck(ranked, storiesById, cfg, hiddenIds, snapshotRun?.referenceMs);
   if(snapshotRun?.signal||snapshotRun?.yieldControl)await checkpoint();
   notify({phase:'selection',ranked,topParents,excludedEvidence,inputCount:allStories.length,dedupedCount:deduped.length,clusterCount:rawClusters.length,eligibleCount:eligibleStoryIds.size,hiddenCount:hiddenIds.size});
+  notify({phase:'timing',dedupMs,association,enrichmentMs,rankMs,selectionMs:performance.now()-selectionStarted});
 
   // FIX M-5: do NOT pass topParents to setCachedSlot for "now" —
   // getCachedSlot("now") always returns null so the parents were never read back.
@@ -587,6 +597,7 @@ export function applyIncrementalUpdate(
   if (trulyNew.length === 0) return existingResult;
 
   const occurrenceContext=createClusterComparisonContext();
+  const incrementalAssociator=new OccurrenceAssociator(new EpisodeReferenceContext([...storiesById.values(),...trulyNew]));
   for (const incoming of trulyNew) {
     if (isGenericPublisherPage(incoming)) {
       excludedEvidence.set(incoming.id, { reason: "GENERIC_PUBLISHER_PAGE", parentId: null });
@@ -600,10 +611,11 @@ export function applyIncrementalUpdate(
       // authoritative representative. Prevent a bridge between occurrences.
       const previous = getParentClusterStories(parent, storiesById);
       if (previous.some(member => hasConflictingEventIdentity(member, incoming))) continue;
-      const relation=compareOccurrence(incoming,rep,cfg,occurrenceContext);
-      if(relation.relation!=="same")continue;
+      const relation=incrementalAssociator.compare(incoming,rep,cfg,occurrenceContext);
+      if(relation.relation!=="same"&&relation.relation!=="thread")continue;
       matched = true;
-      const story = { ...incoming, parentId: parent.parentId };
+      const story:InsightStory = { ...incoming, parentId: parent.parentId,occurrenceAnchorId:incoming.id,
+        threadReference:{anchorReportId:rep.id,relation:"thread",reason:"Incremental reference; direct occurrence not re-established",evidence:relation.evidence} };
       if (cfg.TIER_D_EXCLUDE && story.sourceTier === "D") {
         excludedEvidence.set(story.id, { reason: "TIER_D_EXCLUDED", parentId: parent.parentId });
         break;

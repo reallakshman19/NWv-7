@@ -30,6 +30,8 @@ function report(id, story, hidden) {
     category: text(story.category), region: text(story.region),
     role: text(story.evolutionRole || story.angle), hidden,
     kind: reportKind(story),
+    occurrenceAnchorId:story.occurrenceAnchorId||null,
+    threadReference:story.threadReference||null,
     topicEvidence:classifyNewsTopics(story),
     revisionHistory:Array.isArray(story.revisionHistory)?story.revisionHistory:[],
     places: uniq(story.entities?.places || []),
@@ -69,6 +71,8 @@ export function buildEventBriefings(result) {
     const latestEntry=visible.find(row=>stamp(row.story));
     const kinds=uniq(visible.map(row=>reportKind(row.story)));
     const topics=uniq(visible.flatMap(row=>classifyNewsTopics(row.story).map(item=>item.label)));
+    const directGroups=new Set(visible.map(row=>row.story.occurrenceAnchorId).filter(Boolean));
+    const referenceCount=visible.filter(row=>row.story.threadReference?.relation==='thread').length;
     const revisionCount=visible.reduce((n,row)=>n+(Array.isArray(row.story.revisionHistory)?row.story.revisionHistory.length:0),0);
     // List/index stays lightweight. Full report rows are only materialized when
     // a reader opens details. Development lane computes facts without retaining
@@ -99,7 +103,7 @@ export function buildEventBriefings(result) {
       get development(){return getFacts().development;},
       searchText:normalizeInsightText([headline,...visible.flatMap(({story})=>[story.title,story.category,story.region,...(story.entities?.places||[])]),...(parent.keyEntities||[]),...(parent.keyPlaces||[]),...(parent.keyVerbs||[])].join(' ')),
       categories:uniq(visible.map(({story})=>text(story.category)||text((story.sectionDomain||story.sourceContentDomain)==='unknown'?'':(story.sectionDomain||story.sourceContentDomain)))),
-      topics,revisionCount,
+      topics,revisionCount,referenceCount,occurrenceGroupCount:directGroups.size,
       regions:uniq(visible.map(({story})=>text(story.region))),
       places:uniq(visible.flatMap(({story})=>story.entities?.places||[])),
       reportKinds:kinds,
@@ -136,7 +140,7 @@ export function insightEvidenceRevisionSignature(result) {
     (result?.reportLineage || []).map(row => [row.id,row.survivorId,row.parentId,row.state,row.reason,row.story?.title,row.story?.summary,row.story?.url,row.story?.publishedAt]),
     membership.map(id => {
       const row = lookup(result?.storiesById, id);
-      return row ? [id,row.title,row.summary,row.canonicalTextHash,row.publishedAt,row.timestampConfidence,row.url,row.canonicalUrl,row.source,row.sourceGroup,row.sourceDistributionType,row.sourceOrigin,row.wireService,row.wireOrigin,row.originalPublisher,row.storySignals?.wireOrigin,row.byline,row.author,row.category,row.region,row.canonicalText,row.correctionMarker,row.angle,row.evolutionRole,row.informationDelta,row.revisionHistory,row.revisionObservedAt] : [id,null];
+      return row ? [id,row.title,row.summary,row.canonicalTextHash,row.publishedAt,row.timestampConfidence,row.url,row.canonicalUrl,row.source,row.sourceGroup,row.sourceDistributionType,row.sourceOrigin,row.wireService,row.wireOrigin,row.originalPublisher,row.storySignals?.wireOrigin,row.byline,row.author,row.category,row.region,row.canonicalText,row.correctionMarker,row.angle,row.evolutionRole,row.informationDelta,row.revisionHistory,row.revisionObservedAt,row.occurrenceAnchorId,row.threadReference] : [id,null];
     }),
   ]);
 }

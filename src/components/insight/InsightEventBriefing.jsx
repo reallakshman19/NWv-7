@@ -85,6 +85,7 @@ export default function InsightEventBriefing({result}) {
           <span className="ib-meta">{event.visibleCount} reports · {event.publisherCount} publisher families</span>
           <span className="ib-meta">{event.topics.filter(x=>x!=='Unclassified').join(' · ')||'Unclassified topic'}</span>
           {event.contextOnly && <span className="ib-meta">Analysis / context / forecast</span>}
+          {event.referenceCount>0&&<span className="ib-meta">Developing story · related reports</span>}
           {event.revisionCount>0&&<span className="ib-meta">{event.revisionCount} earlier article versions</span>}
           {(event.development || event.correction) && <span className="ib-meta">Attributed development</span>}
           {event.weak && <span className="ib-meta">Limited coverage</span>}

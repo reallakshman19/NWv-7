@@ -10,6 +10,7 @@ function ReportRow({row, excerpt=false}) {
   return <li className="ib-report">
     <div className="ib-meta">{row.publisher} · <Publication row={row}/>{row.hidden ? ' · Suppressed report (excluded from reading count)' : ''}</div>
     <ReportLink row={row}/>
+    {row.threadReference&&<div className="ib-meta">{row.threadReference.relation==='same'?'Direct occurrence reference':'Story-thread reference; same occurrence not established'} · {row.threadReference.reason}</div>}
     {row.suppressionReason && <div className="ib-meta">Suppression: {row.suppressionReason.replaceAll('_',' ').toLowerCase()} · linked to retained report</div>}
     {row.attributedOrigin && <div className="ib-meta">{row.originKind==='relay-label'?'Relay names agency':'Agency attribution'}: {row.attributedOrigin}{row.relay?' · Relay link, not direct agency source':''}</div>}
     {excerpt && row.excerpt && <p>{row.excerpt}</p>}
@@ -35,6 +36,7 @@ export default function InsightBriefingDetail({event, view, setView, headingRef}
         {event.correction ? <><p>Source-marked correction; not independently verified.</p><ReportLink row={event.correction}/><p>{event.correction.excerpt}</p></> : event.development ? <><p>{event.development.after.excerpt}</p><p className="ib-meta">{event.development.limitation}</p><div>Later report: <ReportLink row={event.development.after.source}/></div><div>Earlier report: <ReportLink row={event.development.before.source}/></div></> : <p>No distinct factual update established from the available evidence.</p>}
         {event.latest && event.latest.id!==event.lead?.id && <><h3>Latest report</h3><Publication row={event.latest}/><div><ReportLink row={event.latest}/></div></>}
         {event.revisionCount>0&&<p className="ib-meta">{event.revisionCount} earlier article versions available in Sources and Timeline. A text revision is not automatically a factual development.</p>}
+        {event.referenceCount>0&&<p className="ib-meta">{event.referenceCount} reports linked through developing-story references, not asserted to describe the identical occurrence.</p>}
         <h3>Reporting coverage</h3>
         <p>{event.visibleCount} reports · {event.publisherCount} publisher families · {event.originCount} attributed agency origins</p>
         <p className="ib-meta">{event.unknownOriginCount} reports without attributed agency · {event.relayCount} relay records. An agency name or publisher label does not establish independent corroboration.</p>
