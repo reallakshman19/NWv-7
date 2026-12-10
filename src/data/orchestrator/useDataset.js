@@ -133,12 +133,14 @@ function readInFlightEnvelope(context) {
 function startLoaderRequest(context) {
   const owner = {};
   requestOwners.set(context.cacheKey, owner);
+  // The prior Insight envelope supplies immutable article features only.
+  const previousInsight=context.datasetId==='insight'?envelopeCache.get(context.cacheKey)?.data?.insight:undefined;
   // Forced refresh supersedes the cache and pending acquisition for this key.
   envelopeCache.delete(context.cacheKey);
   cacheMetadata.delete(context.cacheKey);
   const finish = beginOperation({moduleId:context.datasetId,operation:'dataset-load',stage:'acquisition'});
   let loaded;
-  try { loaded = context.loader.load(context.normalizedOptions); }
+  try { loaded = previousInsight?context.loader.load(context.normalizedOptions,{previousResult:previousInsight}):context.loader.load(context.normalizedOptions); }
   catch (error) { finish({outcome:'failed',usable:null,reasonCodes:['PROC-01']}); if(requestOwners.get(context.cacheKey)===owner)requestOwners.delete(context.cacheKey); throw error; }
   const promise = Promise.resolve(loaded)
     .then(env => {

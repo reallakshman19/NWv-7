@@ -68,7 +68,7 @@ describe('Source-labelled actual engine replay',()=>{
   const unique=[...new Map(pairs.map(p=>[p.a+'|'+p.b,p])).values()],observed=unique.filter(p=>p.actual!=='unobserved');
   const tp=observed.filter(p=>p.expected==='same'&&p.actual==='same').length,fp=observed.filter(p=>p.expected==='distinct'&&p.actual==='same').length,fn=observed.filter(p=>p.expected==='same'&&p.actual==='distinct').length,tn=observed.filter(p=>p.expected==='distinct'&&p.actual==='distinct').length;
   const relationCounts=Object.fromEntries(['direct-occurrence','thread-only','separate-threads','legacy-unresolved'].map(relation=>[relation,observed.filter(p=>p.referenceRelation===relation).length]));
- const typedPairs=unique.filter(p=>p.expectedRelation),added=[...new Map(additional.map(p=>[p.a+'|'+p.b,p])).values()];
+ const typedPairs=unique.filter(p=>p.expectedRelation),seenAdded=new Map(additional.map(p=>[p.a+'|'+p.b,p])),added=(oracle.additionalPairs||[]).map(p=>seenAdded.get(p.a+'|'+p.b)||{...p,actual:'unobserved',actualTypedRelation:'unobserved',reason:'not co-published in replay editions'});
  const typedConfusion=typedMetrics(typedPairs),typedPreEligibility=typedMetrics(typedPairs,'preEligibilityRelation'),additionalTyped=typedMetrics(added);
  const direct=typedPairs.filter(p=>p.expectedRelation==='same-occurrence'&&p.actualTypedRelation==='same-occurrence');
  const mutated=typedMetrics(typedPairs.map(p=>direct.includes(p)?{...p,actualTypedRelation:'same-thread'}:p));

@@ -32,7 +32,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p artifacts/ins-r01
-          npx vitest run --config vitest.config.js src/services/insightEventBriefing.cert.test.js src/services/insightCatalogRealCorpus.cert.test.js src/services/insightNewsFacets.cert.test.js src/services/insightEditorialBriefReal.cert.test.js src/services/insightSourceAssertionReal.cert.test.js 2>&1 | tee artifacts/ins-r01/projection.log
+          npx vitest run --config vitest.config.js src/services/insightEventBriefing.cert.test.js src/services/insightCatalogRealCorpus.cert.test.js src/services/insightNewsFacets.cert.test.js src/services/insightEditorialBriefReal.cert.test.js src/services/insightSourceAssertionReal.cert.test.js src/services/insightIncrementalReal.cert.test.js 2>&1 | tee artifacts/ins-r01/projection.log
       - name: Source attribution and headline evidence
         continue-on-error: true
         run: |

@@ -435,7 +435,7 @@ function getRefreshOutcome(results) {
   };
 }
 
-async function runInsightPipelineSafely(signal) {
+async function runInsightPipelineSafely(signal,previousResult) {
   signal.throwIfAborted();
   const {fetcher,source:src,pipelineConfigOverrides,snapshotTs}=await createInsightFetcher();
   signal.throwIfAborted();
@@ -444,7 +444,7 @@ async function runInsightPipelineSafely(signal) {
     ? { ...DEFAULT_CONFIG, ...pipelineConfigOverrides }
     : DEFAULT_CONFIG;
 
-  const raw=await runInsightPipeline(fetcher,config,undefined,undefined,{signal});
+  const raw=await runInsightPipeline(fetcher,config,undefined,undefined,{signal,previousResult});
   signal.throwIfAborted();
   // Runtime quality recovery already performs the output repair.
   const runtimeQuality=recoverInsightRuntimeQuality(raw,src,config);
@@ -541,7 +541,7 @@ export function useInsightTabViewModel() {
     try{
       setPipelineError(null);
       if(!background&&!current)setLoading(true);
-      const next=await runInsightPipelineSafely(controller.signal);
+      const next=await runInsightPipelineSafely(controller.signal,current);
       if(!isCurrent())return {ok:false,superseded:true};
       const candidate={...next,against,owner};
       const dataset=latestDataset.current;

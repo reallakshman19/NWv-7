@@ -45,6 +45,8 @@ export interface InsightRunResult {
   rankedParents?: CatalogParent[];
   relatedOccurrences?: RelatedOccurrence[];
   reportLineage?: ReportLineage[];
+  /** Associated source text excluded from ranking by Tier-C policy; not a duplicate. */
+  excludedReports?: Array<{id:string;parentId:string;story:InsightStory;reason:string}>;
   storiesById:   Map<string, InsightStory>;
   hiddenIds:     Set<string>;
   /** Hard-ineligible evidence never participates in ranking, child selection or recovery. */
@@ -193,6 +195,7 @@ export async function runInsightPipeline(
     rankedParents: compactCatalog(ranked),
     relatedOccurrences: resolveRelatedOccurrences(rawClusters.flatMap(cluster=>cluster.relatedReports||[]),storiesById),
     reportLineage: resolveReportLineage(duplicateDiagnostics.lineage, storiesById, hardHidden),
+    excludedReports: tagged.filter(row=>row.sourceTier==='C'&&!eligibleStoryIds.has(row.id)&&row.parentId&&clusters.some(cluster=>cluster.id===row.parentId)).map(story=>({id:story.id,parentId:story.parentId!,story,reason:'TIER_C_FALLBACK_SUPPRESSED'})),
     storiesById,
     hiddenIds,
     excludedEvidence,

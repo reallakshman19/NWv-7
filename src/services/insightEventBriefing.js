@@ -50,10 +50,13 @@ function latestCorrection(reports) {
 export function buildEventBriefings(result) {
   const lineage = groupResolvedLineage(result);
   const related=relatedEventIndex(result);
+  const exclusions=new Map();
+  for(const row of result?.excludedReports||[]){if(!exclusions.has(row.parentId))exclusions.set(row.parentId,[]);exclusions.get(row.parentId).push(row);}
   const featured = new Set((result?.parents || []).map(parent => parent.parentId));
   return catalogParents(result).map((parent, rank) => {
     const aliases = lineage.get(parent.parentId) || [];
-    const aliasById = new Map(aliases.map(row => [row.id, row]));
+    const excluded=exclusions.get(parent.parentId)||[];
+    const aliasById = new Map([...aliases,...excluded].map(row => [row.id, row]));
     const hidden = new Set([...ids(parent.hiddenDuplicateIds), ...aliasById.keys()]);
     const memberIds = uniq([...ids(parent.clusterStoryIds), ...ids(parent.childStoryIds), ...hidden]);
     const entries=memberIds.flatMap(id=>{
@@ -97,7 +100,7 @@ export function buildEventBriefings(result) {
       get originCount(){return uniq(origins().map(row=>row.agency)).length;},
       get relayCount(){return origins().filter(row=>row.relay).length;},
       get unknownOriginCount(){return origins().filter(row=>!row.agency).length;},
-      missingCount:memberIds.length-entries.length,hiddenCount:entries.length-visible.length,
+      missingCount:memberIds.length-entries.length,hiddenCount:entries.length-visible.length,policyExcludedCount:excluded.length,
       get latest(){return project(latestEntry);},
       get correction(){return getFacts().correction;},
       get development(){return getFacts().development;},
@@ -138,6 +141,7 @@ export function insightEvidenceRevisionSignature(result) {
   return JSON.stringify([
     parents.map(parent => [parent.parentId, parent.canonicalHeadline, parent.canonicalSummary, parent.hiddenDuplicateIds, parent.finalParentScore]),
     result?.relatedOccurrences||[],
+    (result?.excludedReports||[]).map(row=>[row.id,row.parentId,row.reason,row.story?.title,row.story?.summary,row.story?.url,row.story?.revisionHistory,row.story?.occurrenceAnchorId]),
     (result?.reportLineage || []).map(row => [row.id,row.survivorId,row.parentId,row.state,row.reason,row.story?.title,row.story?.summary,row.story?.url,row.story?.publishedAt]),
     membership.map(id => {
       const row = lookup(result?.storiesById, id);

@@ -77,7 +77,7 @@ function summarizeInsight(insight) {
   };
 }
 
-export async function load() {
+export async function load(_options,{previousResult}={}) {
   const diagnostics = [];
 
   try {
@@ -98,7 +98,7 @@ export async function load() {
       ? { ...DEFAULT_CONFIG, ...fetcherInfo.pipelineConfigOverrides }
       : DEFAULT_CONFIG;
 
-    const rawInsight = await runInsightPipeline(fetcherInfo.fetcher, cfg);
+    const rawInsight = await runInsightPipeline(fetcherInfo.fetcher, cfg,undefined,undefined,{previousResult});
     const runtimeQuality = recoverInsightRuntimeQuality(
       rawInsight,
       fetcherInfo.source,

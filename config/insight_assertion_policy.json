@@ -4,7 +4,9 @@
     "united states": "us",
     "federal reserve": "fed",
     "prime minister": "pm",
-    "interest rates": "interest rate"
+    "interest rates": "interest rate",
+    "top court": "supreme court",
+    "sc tells": "supreme court tells"
   },
   "objectAliases": {
     "attendance-decision": {
@@ -85,6 +87,30 @@
       "state": "dismissed",
       "pattern": "\\b(?:dismisses?|throws? out)\\b",
       "objectPattern": "\\b(?:case|suit|lawsuit|petition|appeal|complaint)\\b"
+    },
+    {
+      "id": "legal-decision",
+      "state": "restriction",
+      "pattern": "\\b(?:bars?|prohibits?|restricts?)\\b",
+      "objectPattern": "\\b(?:flag|flag hoisting|sacrifice|festival|ceremony|assembly|protest|prayer)\\b"
+    },
+    {
+      "id": "legal-decision",
+      "state": "assurance",
+      "pattern": "\\b(?:assures?|promises?)\\b",
+      "objectPattern": "\\b(?:festival|ceremony|panel|committee|permission|assembly|prayer)\\b"
+    },
+    {
+      "id": "legal-decision",
+      "state": "permission",
+      "pattern": "\\b(?:allows?|permits?|grants?)\\b",
+      "objectPattern": "\\b(?:festival|ceremony|flag|permission|assembly|prayer)\\b"
+    },
+    {
+      "id": "legislative-decision",
+      "state": "ratification",
+      "pattern": "\\b(?:ratif(?:y|ies|ied)|passes?|adopts?)\\b",
+      "objectPattern": "\\b(?:bill|amendment|resolution|act)\\b"
     }
   ]
 }

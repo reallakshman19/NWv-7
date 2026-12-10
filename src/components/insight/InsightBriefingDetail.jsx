@@ -7,7 +7,7 @@ function ReportRow({row, excerpt=false}) {
     <div className="ib-meta">{row.publisher} · <Publication row={row}/>{row.hidden ? ' · Suppressed report (excluded from reading count)' : ''}</div>
     <ReportLink row={row}/>
     {row.threadReference&&<div className="ib-meta">{row.threadReference.relation==='same'?'Direct occurrence reference':'Story-thread reference; same occurrence not established'} · {row.threadReference.reason}</div>}
-    {row.suppressionReason && <div className="ib-meta">Suppression: {row.suppressionReason.replaceAll('_',' ').toLowerCase()} · linked to retained report</div>}
+    {row.suppressionReason && <div className="ib-meta">{row.suppressionReason==='TIER_C_FALLBACK_SUPPRESSED'?'Associated coverage excluded from ranking by source policy; not classified as a duplicate.':'Suppression: '+row.suppressionReason.replaceAll('_',' ').toLowerCase()+' · linked to retained report'}</div>}
     {row.attributedOrigin && <div className="ib-meta">{row.originKind==='relay-label'?'Relay names agency':'Agency attribution'}: {row.attributedOrigin}{row.relay?' · Relay link, not direct agency source':''}</div>}
     {excerpt && row.excerpt && <p>{row.excerpt}</p>}
     {row.revisionHistory?.length>0&&<details><summary>Earlier article versions ({row.revisionHistory.length})</summary><p className="ib-meta">Observed publisher text, not independent reports or verified factual changes.</p>{row.revisionHistory.map((revision,index)=><div key={revision.revisionId+'-'+index}><p className="ib-meta">Observed {new Date(revision.observedAt).toLocaleString()} · replaced {new Date(revision.replacedAt).toLocaleString()}</p><strong>{revision.title}</strong><p>{revision.summary}</p></div>)}</details>}
@@ -31,7 +31,7 @@ export default function InsightBriefingDetail({event, view, setView, headingRef}
         {groupReportPerspectives(event.reports).map(group=><section className="ib-perspective" key={group.kind}><h3>{group.kind} <span className="ib-meta">· {group.rows.length} reports</span></h3><ul className="ib-reports">{group.rows.map(row=><ReportRow key={row.id} row={row} excerpt/>)}</ul></section>)}
       </>}
       {view==='Sources' && <>
-        <p>{event.reports.length} available source records · {event.hiddenCount} repeats · {event.missingCount} referenced records unavailable</p>
+        <p>{event.reports.length} available source records · {event.hiddenCount-(event.policyExcludedCount||0)} repeats · {event.policyExcludedCount||0} policy-excluded reports · {event.missingCount} referenced records unavailable</p>
         <ul className="ib-reports">{event.reports.map(row=><ReportRow key={row.id} row={row}/>)}</ul>
         <details><summary>Ranking information</summary><p>Existing engine rank {event.rank+1}. {Number.isFinite(event.score) ? 'Ranking score '+event.score.toFixed(3)+'. ' : ''}Ranking does not establish factual accuracy.</p></details>
       </>}

@@ -5,6 +5,7 @@
 import { EvolutionRole, InsightConfig, InsightStory, AngleLabel } from "../types";
 import {RetainedCandidateIndex} from "./retainedCandidateIndex";
 import {createSparseCosineComparator} from "./sparseCosine";
+import {hasDistinctDecisionStage} from "../cluster/sourceAssertion.js";
 import type { ReportSuppression } from "../pipeline/eventIntelligence";
 import { canonicalPublisherFamily } from "../pipeline/publisherIdentity";
 import { hasConflictingEventIdentity, type OccurrenceContext } from "../cluster/eventOccurrenceIdentity";
@@ -575,7 +576,7 @@ export function* removeHardDuplicateSteps(
     for(const index of retainedIndex.familyPositions(familyFor(story))){
       if(index%32===0)yield;
       const k=kept[index];
-      if(exactCosine(k.embedding,story.embedding)>=cfg.HARD_DUP_EMBED_SIM&&!hasConflictingEventIdentity(k,story,occurrences)){embedMatch=k;break;}
+      if(exactCosine(k.embedding,story.embedding)>=cfg.HARD_DUP_EMBED_SIM&&!hasConflictingEventIdentity(k,story,occurrences)&&!hasDistinctDecisionStage(k,story)){embedMatch=k;break;}
     }
     if (embedMatch) {
       const score = exactCosine(embedMatch.embedding,story.embedding);

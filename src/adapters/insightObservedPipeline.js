@@ -1,11 +1,12 @@
 import {runSnapshotInsightWorker,collectSnapshotInput} from './insightSnapshotWorker.js';
 import {normalizeRawStories} from './insightNormalizeRows.js';
+import {buildFeatureReuse,featureReuseIndex} from './insightFeatureReuse.js';
 import {runInsightPipeline as runCore} from '../insight/src/index.ts';
 import {beginOperation} from '../data/diagnosticsStore.js';
 import {detailLimit,publishAuditRows} from '../data/observability/rankingAudit.js';
 import {compactInsightSelection} from '../data/observability/insightSelectionAudit.js';
 const VERSION='insight-pipeline-post-tree-quality-v1';
-export async function runInsightPipeline(fetcher,cfg,previousClusterSizes,backgroundPrewarmCallback,{signal}={}){
+export async function runInsightPipeline(fetcher,cfg,previousClusterSizes,backgroundPrewarmCallback,{signal,previousResult}={}){
  const finish=beginOperation({moduleId:'insight',operation:'pipeline',stage:'acquisition',policyVersion:VERSION});
  let processing=null,selection=null;
  const observe=event=>{
@@ -33,8 +34,9 @@ export async function runInsightPipeline(fetcher,cfg,previousClusterSizes,backgr
   signal?.throwIfAborted();
   let result;
   const prepared=typeof fetcher?.snapshotRawFetcher==='function'?await collectSnapshotInput(fetcher.snapshotRawFetcher,signal):null;
+  const reuse=prepared?buildFeatureReuse(previousResult):[];
   if(typeof Worker==='function'&&prepared){
-   try{result=await runSnapshotInsightWorker(fetcher.snapshotRawFetcher,cfg,previousClusterSizes,observe,()=>detailLimit('insight'),signal,prepared);}
+   try{result=await runSnapshotInsightWorker(fetcher.snapshotRawFetcher,cfg,previousClusterSizes,observe,()=>detailLimit('insight'),signal,prepared,reuse);}
    catch(error){
     if(signal?.aborted)throw error;
     processing?.({outcome:'partial',reasonCodes:['PROC-02']});processing=null;
@@ -44,9 +46,10 @@ export async function runInsightPipeline(fetcher,cfg,previousClusterSizes,backgr
   }
   signal?.throwIfAborted();
   if(!result){
+   const reuseIndex=featureReuseIndex(reuse);
    const input=prepared?async slot=>{
     if(prepared.slots[slot]?.failed)throw new Error('Snapshot slot unavailable');
-    return normalizeRawStories(prepared.slots[slot]?.rows||[],slot,cfg,prepared.referenceMs);
+    return normalizeRawStories(prepared.slots[slot]?.rows||[],slot,cfg,prepared.referenceMs,reuseIndex);
    }:fetcher;
    result=await runCore(input,cfg,previousClusterSizes,prepared?undefined:backgroundPrewarmCallback,observe,prepared?{referenceMs:prepared.referenceMs,signal,yieldControl:()=>new Promise(resolve=>setTimeout(resolve,0))}:undefined);
   }

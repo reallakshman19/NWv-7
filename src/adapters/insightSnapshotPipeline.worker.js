@@ -1,5 +1,6 @@
 import {runInsightPipeline} from '../insight/src/index.ts';
 import {normalizeRawStories} from './insightNormalizeRows.js';
+import {featureReuseIndex} from './insightFeatureReuse.js';
 import {compactInsightSelection} from '../data/observability/insightSelectionAudit.js';
 // Retain the ranked graph inside the worker; choose capture at completion.
 let completed=null;
@@ -16,11 +17,12 @@ self.onmessage=async({data})=>{
   }
   if(data?.type!=='run')return;
   try{
-    const {snapshot,cfg,previousClusterSizes}=data;
+    const {snapshot,cfg,previousClusterSizes,reuse}=data;
+    const prior=featureReuseIndex(reuse);
     const {slots,referenceMs}=snapshot;
     const fetcher=async slot=>{
       if(slots[slot]?.failed)throw new Error('Snapshot slot unavailable');
-      return normalizeRawStories(slots[slot]?.rows||[],slot,cfg,referenceMs);
+      return normalizeRawStories(slots[slot]?.rows||[],slot,cfg,referenceMs,prior);
     };
     let selection=null;
     const observe=event=>{

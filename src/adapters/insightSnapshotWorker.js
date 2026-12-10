@@ -11,7 +11,7 @@ export async function collectSnapshotInput(rawFetcher,signal,referenceMs=Date.no
   return {referenceMs,slots:Object.fromEntries(entries)};
 }
 // One worker per snapshot computation; cancellation owns its lifetime.
-export async function runSnapshotInsightWorker(rawFetcher,cfg,previousClusterSizes,observe,detailRowLimit=0,signal,prepared){
+export async function runSnapshotInsightWorker(rawFetcher,cfg,previousClusterSizes,observe,detailRowLimit=0,signal,prepared,reuse=[]){
   const snapshot=prepared||await collectSnapshotInput(rawFetcher,signal);
   signal?.throwIfAborted();
   const worker=new Worker(new URL('./insightSnapshotPipeline.worker.js',import.meta.url),{type:'module'});
@@ -39,7 +39,7 @@ export async function runSnapshotInsightWorker(rawFetcher,cfg,previousClusterSiz
       };
       worker.onerror=event=>finish(reject,new Error(event.message||'Insight worker unavailable'));
       worker.onmessageerror=()=>finish(reject,new Error('Insight worker message could not be decoded'));
-      try{worker.postMessage({type:'run',snapshot,cfg,previousClusterSizes});}catch(error){finish(reject,error);}
+      try{worker.postMessage({type:'run',snapshot,cfg,previousClusterSizes,reuse});}catch(error){finish(reject,error);}
     });
   }finally{worker.terminate();}
 }

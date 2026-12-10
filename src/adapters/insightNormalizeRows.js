@@ -4,7 +4,8 @@ import {extractLocalStorySignals} from './nlpAdapter.js';
 import {isValidSnapshotStory} from './insightSnapshotIntake.js';
 import INSIGHT_POLICY from '../../config/insight_policy.json';
 import {getInsightSnapshotSignals} from './insightSnapshotSignalAdapter.js';
-export async function normalizeRawStories(rawStories, slot, cfg = DEFAULT_CONFIG, referenceTime = undefined) {
+import {featureSignalKey,reusableFeatures} from './insightFeatureReuse.js';
+export async function normalizeRawStories(rawStories, slot, cfg = DEFAULT_CONFIG, referenceTime = undefined, reuse = undefined) {
   if (!Array.isArray(rawStories) || rawStories.length === 0) return [];
 
   const observedAt = referenceTime ?? Date.now();
@@ -24,12 +25,15 @@ export async function normalizeRawStories(rawStories, slot, cfg = DEFAULT_CONFIG
 
   // Defensive: a failed embedding batch must not blank the whole slot. Fall back to
   // an empty embedding array; normalizeStory tolerates a missing/short vector.
-  let embeddings = [];
+  const prior=validRawStories.map(raw=>reusableFeatures(raw,reuse));
+  const changed=texts.flatMap((text,index)=>prior[index]?[]:[{text,index}]);
+  const embeddings=new Map();
   try {
-    embeddings = await getEmbeddings(texts);
+    const vectors=await getEmbeddings(changed.map(row=>row.text));
+    changed.forEach((row,i)=>embeddings.set(row.index,vectors[i]));
   } catch (error) {
     console.warn('[InsightFetcher] getEmbeddings failed; continuing without embeddings:', error?.message || error);
-    embeddings = [];
+    // Keep the original empty-vector recovery path.
   }
 
   const enriched = await Promise.all(validRawStories.map(async (raw, index) => {
@@ -37,8 +41,9 @@ export async function normalizeRawStories(rawStories, slot, cfg = DEFAULT_CONFIG
     // whole Promise.all batch — return null and let the filter below drop it.
     try {
       const text = texts[index];
-      const collectorSignals = getInsightSnapshotSignals(raw);
-      const [entities, keywords, verbs, numbers] = collectorSignals.hasCollectorSignals
+      const cached=prior[index];
+      const collectorSignals = cached||getInsightSnapshotSignals(raw);
+      const [entities, keywords, verbs, numbers] = cached?[cached.entities,cached.keywords,cached.verbs,cached.numbers]:collectorSignals.hasCollectorSignals
         ? [
             collectorSignals.entities,
             collectorSignals.keywords,
@@ -50,6 +55,7 @@ export async function normalizeRawStories(rawStories, slot, cfg = DEFAULT_CONFIG
       return normalizeStory(
         {
           ...raw,
+          normalizationSignalKey:featureSignalKey(raw),
           angleHints: collectorSignals.angleHints,
           storySignals: {
             ...(raw.storySignals || {}),
@@ -60,7 +66,7 @@ export async function normalizeRawStories(rawStories, slot, cfg = DEFAULT_CONFIG
         },
         slot,
         cfg,
-        embeddings[index] || [],
+        cached?.embedding ?? embeddings.get(index) ?? [],
         entities,
         keywords,
         verbs,
