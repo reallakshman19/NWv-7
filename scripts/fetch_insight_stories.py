@@ -34,7 +34,8 @@ from prefetch_common import (
     normalize_basic_story, is_suppressed, compute_content_hash
 )
 from insight_source_policy import get_active_slot_feeds_map, get_slot_feeds_map, write_source_policy_report
-from insight_json_contract import optimize_insight_snapshot
+from insight_json_contract import optimize_insight_snapshot, compute_snapshot_content_hash
+from insight_revisions import attach_revision_history
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 INSIGHT_PATH       = 'public/newsdata/insight_latest.json'
@@ -255,6 +256,8 @@ def refresh_insight_snapshot(old_snapshot: dict, ts: int) -> tuple[dict, dict]:
     }
 
     optimized_snapshot = optimize_insight_snapshot(snapshot, ts)
+    optimized_snapshot = attach_revision_history(old_snapshot, optimized_snapshot, ts, INSIGHT_RETAIN_HOURS, MAX_SNAPSHOT_BYTES)
+    optimized_snapshot['contentHash'] = compute_snapshot_content_hash(optimized_snapshot['stories'])
     if len(json.dumps(optimized_snapshot, ensure_ascii=False).encode('utf8')) > MAX_SNAPSHOT_BYTES:
         raise ValueError('Insight snapshot exceeds 3 MB publication limit')
     return optimized_snapshot, all_source_health

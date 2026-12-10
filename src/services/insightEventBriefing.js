@@ -2,6 +2,7 @@ import { canonicalPublisherFamily, isVerifiedPublisherFamily } from '../insight/
 import { publicationTime } from './breakingNewsIntelligence.js';
 import { extractAttributedDevelopment, isExplicitCorrection } from './insightClaimTransitions.js';
 import { sourceOriginEvidence } from './insightSourceOrigin.js';
+import {classifyNewsTopics,CONTEXT_KINDS} from './insightNewsFacets.js';
 import { catalogParents, groupResolvedLineage, reportKind, relatedEventIndex } from './insightEventCatalog.js';
 
 const text = value => typeof value === 'string' ? value.trim() : '';
@@ -29,6 +30,8 @@ function report(id, story, hidden) {
     category: text(story.category), region: text(story.region),
     role: text(story.evolutionRole || story.angle), hidden,
     kind: reportKind(story),
+    topicEvidence:classifyNewsTopics(story),
+    revisionHistory:Array.isArray(story.revisionHistory)?story.revisionHistory:[],
     places: uniq(story.entities?.places || []),
     domain: text(story.sectionDomain || story.sourceContentDomain),
     correction: isExplicitCorrection({title:text(story.title),excerpt:text(story.summary)}),
@@ -65,6 +68,8 @@ export function buildEventBriefings(result) {
     const leadEntry=exactLead||visible.find(row=>safeReportUrl(row.story.canonicalUrl)||safeReportUrl(row.story.url))||visible[0];
     const latestEntry=visible.find(row=>stamp(row.story));
     const kinds=uniq(visible.map(row=>reportKind(row.story)));
+    const topics=uniq(visible.flatMap(row=>classifyNewsTopics(row.story).map(item=>item.label)));
+    const revisionCount=visible.reduce((n,row)=>n+(Array.isArray(row.story.revisionHistory)?row.story.revisionHistory.length:0),0);
     // List/index stays lightweight. Full report rows are only materialized when
     // a reader opens details. Development lane computes facts without retaining
     // every event's report graph.
@@ -94,10 +99,11 @@ export function buildEventBriefings(result) {
       get development(){return getFacts().development;},
       searchText:normalizeInsightText([headline,...visible.flatMap(({story})=>[story.title,story.category,story.region,...(story.entities?.places||[])]),...(parent.keyEntities||[]),...(parent.keyPlaces||[]),...(parent.keyVerbs||[])].join(' ')),
       categories:uniq(visible.map(({story})=>text(story.category)||text((story.sectionDomain||story.sourceContentDomain)==='unknown'?'':(story.sectionDomain||story.sourceContentDomain)))),
+      topics,revisionCount,
       regions:uniq(visible.map(({story})=>text(story.region))),
       places:uniq(visible.flatMap(({story})=>story.entities?.places||[])),
       reportKinds:kinds,
-      contextOnly:visible.length>0&&kinds.every(kind=>['analysis','opinion','context'].includes(kind)),
+      contextOnly:visible.length>0&&kinds.every(kind=>CONTEXT_KINDS.includes(kind)),
       related:related.get(parent.parentId)||[],
       weak:Boolean(parent.weakTree),score:parent.finalParentScore,
     };
@@ -114,7 +120,7 @@ export function resolveBriefingSelection(events, selection) {
 }
 export function filterBriefings(events, query, category, region, sort) {
   const q = normalizeInsightText(query);
-  const filtered = events.filter(event => (!category || event.categories.includes(category))
+  const filtered = events.filter(event => (!category || (event.topics||event.categories).includes(category) || event.categories.includes(category))
     && (!region || event.regions.includes(region))
     && (!q || event.searchText.includes(q)));
   if (sort === 'latest') filtered.sort((a,b) => (b.latest?.publishedAt || 0) - (a.latest?.publishedAt || 0) || a.rank-b.rank);
@@ -130,7 +136,7 @@ export function insightEvidenceRevisionSignature(result) {
     (result?.reportLineage || []).map(row => [row.id,row.survivorId,row.parentId,row.state,row.reason,row.story?.title,row.story?.summary,row.story?.url,row.story?.publishedAt]),
     membership.map(id => {
       const row = lookup(result?.storiesById, id);
-      return row ? [id,row.title,row.summary,row.canonicalTextHash,row.publishedAt,row.timestampConfidence,row.url,row.canonicalUrl,row.source,row.sourceGroup,row.sourceDistributionType,row.sourceOrigin,row.wireService,row.wireOrigin,row.originalPublisher,row.storySignals?.wireOrigin,row.byline,row.author,row.category,row.region,row.canonicalText,row.correctionMarker,row.angle,row.evolutionRole,row.informationDelta] : [id,null];
+      return row ? [id,row.title,row.summary,row.canonicalTextHash,row.publishedAt,row.timestampConfidence,row.url,row.canonicalUrl,row.source,row.sourceGroup,row.sourceDistributionType,row.sourceOrigin,row.wireService,row.wireOrigin,row.originalPublisher,row.storySignals?.wireOrigin,row.byline,row.author,row.category,row.region,row.canonicalText,row.correctionMarker,row.angle,row.evolutionRole,row.informationDelta,row.revisionHistory,row.revisionObservedAt] : [id,null];
     }),
   ]);
 }

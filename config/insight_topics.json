@@ -1,0 +1,41 @@
+{
+  "version": "insight-title-facets-v1",
+  "topics": {
+    "Politics & government": [
+      "\\b(?:election|elections|voter|voters|parliament|assembly|government|minister|ministers|president|prime minister|lok sabha|delimitation|council|diplomacy|summit|bilateral|g20|policy|opposition|republicans|congress|bnp|afd|stalin|kharge|carney|sultan)\\b"
+    ],
+    "Economy & business": [
+      "\\b(?:shares?|stocks?|ipo|valuation|investment|investors?|earnings|profit|markets?|bonds?|rupee|dollar|gold price|silver price|mutual funds?|rates?|franchising|trade|tariffs?|company|salary|pay|debt|wages?|funds?|auction|discounts?|retailers?|business|shareholders?|dividend)\\b"
+    ],
+    "Law & justice": [
+      "\\b(?:court|judge|judges|judicial|ruling|lawsuit|hearing|law|legal|petition|tribunal|lokayukta|arrested|charged|fines?|penalty|penalties|seized|ban|bans|suspension|ruling|regulator)\\b"
+    ],
+    "Environment & weather": [
+      "\\b(?:weather|storms?|cyclones?|hurricanes?|typhoons?|floods?|climate|temperatures?|el ni[ñn]o|birds?|wildlife|tigers?|wetlands?|heatwave|environment|conservation)\\b"
+    ],
+    "Science & technology": [
+      "\\b(?:technology|tech|iphone|smartphones?|apple|xiaomi|vivo|nvidia|chips?|microsoft|windows|google|quantum|nasa|isro|satellite|orbiter|black hole|cyberattacks?|internet|tiktok|instagram|social media|ai|openai|chatgpt|gaming|robotic|computer|fighter aircraft)\\b"
+    ],
+    "Sports": [
+      "\\b(?:cricket|t20i?|test match|football|wimbledon|tennis|bbl|icc|wtc|captain|championship|tyson fury|anthony joshua|delhi capitals|perth scorchers|melbourne renegades|jack clayton|athletes?)\\b"
+    ],
+    "Health": [
+      "\\b(?:health|measles|nipah|cancer|drug trial|pediatricians?|cpr|babies|baby|virus|hospital|vaccine|paramedic|drug abuse|disease|medical)\\b"
+    ],
+    "Society": [
+      "\\b(?:children|families|family|tourism|voters|customers|teenager|teen|residents|home|homes|mosque|dargah|religion|prayers|lottery|schools?|community|people|hostage|mourning|privacy|gaza)\\b"
+    ],
+    "Transport & infrastructure": [
+      "\\b(?:airline|flights?|spicejet|airport|rail|railway|bus|bridge|toll|parking|road|highway|truck|car crash|crashes|transport|infrastructure|building materials|land acquisition)\\b"
+    ],
+    "Education": [
+      "\\b(?:schools?|students?|teachers?|educator|education|exam|exams|neet|jee|testing agency|university)\\b"
+    ],
+    "Culture & entertainment": [
+      "\\b(?:film|movie|teaser|star wars|spaceballs|ott|releases|bollywood|celebrity|glamour|fashion|quote of the day|auction|napoleon|grand theft auto|gta)\\b"
+    ],
+    "Security & conflict": [
+      "\\b(?:war|conflict|military|defen[cs]e|raids?|hostage|cyberattacks?|spy|espionage|smuggling|security|fighter aircraft|occupied|terror|strikes?)\\b"
+    ]
+  }
+}

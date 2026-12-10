@@ -18,6 +18,7 @@ export default function InsightEventBriefing({result}) {
   const [lane,setLane] = useState('briefing');
   const [briefingMode,setBriefingMode]=useState('balanced');
   const [place,setPlace] = useState('');
+  const [kind,setKind]=useState('');
   const [windowState,setWindowState] = useState({key:'',count:0});
   const [detailOpen,setDetailOpen] = useState(false);
   const listRef = useRef(null);
@@ -25,16 +26,17 @@ export default function InsightEventBriefing({result}) {
   const scrollRef = useRef(0);
   const focusBack = useRef(false);
   const headingRef=useRef(null);
-  const hasFacet = Boolean(query.trim() || category || region || place || sort !== 'rank');
+  const hasFacet = Boolean(query.trim() || category || region || place || kind || sort !== 'rank');
   const filtered = useMemo(()=>filterBriefings(selectInsightLane(events,lane,hasFacet,briefingMode),query,category,region,sort)
-    .filter(event => !place || event.places.includes(place)),[events,lane,hasFacet,query,category,region,sort,place,briefingMode]);
+    .filter(event => (!place || event.places.includes(place))&&(!kind||event.reportKinds.includes(kind))),[events,lane,hasFacet,query,category,region,sort,place,kind,briefingMode]);
   const pageSize = result?.parents?.length || events.length;
-  const windowKey = JSON.stringify([lane,query,category,region,place,sort,briefingMode]);
+  const windowKey = JSON.stringify([lane,query,category,region,place,kind,sort,briefingMode]);
   const windowCount = windowState.key === windowKey ? Math.max(pageSize,windowState.count) : pageSize;
   const displayed = filtered.slice(0,windowCount);
-  const categories = useMemo(()=>options(events,'categories'),[events]);
+  const categories = useMemo(()=>options(events,'topics'),[events]);
   const regions = useMemo(()=>options(events,'regions'),[events]);
   const places = useMemo(()=>options(events,'places'),[events]);
+  const kinds=useMemo(()=>options(events,'reportKinds'),[events]);
   const resolved = useMemo(()=>resolveBriefingSelection(events,selection),[events,selection]);
   const current = resolved.event;
   // Adjust selection only when a new edition arrives, not from an effect.
@@ -61,6 +63,7 @@ export default function InsightEventBriefing({result}) {
     <nav className="ib-lanes" aria-label="Insight reading scope">
       {INSIGHT_LANES.map(item=><button key={item.id} type="button" aria-pressed={lane===item.id} onClick={()=>setLane(item.id)}>{item.label}</button>)}
       <label className="ib-place">Briefing style<select value={briefingMode} onChange={e=>setBriefingMode(e.target.value)}><option value="balanced">Balanced</option><option value="featured">Engine order</option></select></label>
+      <label className="ib-place">Reporting type<select value={kind} onChange={e=>setKind(e.target.value)}><option value="">All types</option>{kinds.map(x=><option key={x}>{x}</option>)}</select></label>
       {places.length>0 && <label className="ib-place">Mentioned place<select value={place} onChange={e=>setPlace(e.target.value)}><option value="">Any place</option>{places.map(x=><option key={x}>{x}</option>)}</select></label>}
     </nav>
     <div className="ib-toolbar">
@@ -80,7 +83,9 @@ export default function InsightEventBriefing({result}) {
           <strong>{event.headline}</strong>
           {event.latest && <span className="ib-meta">{new Date(event.latest.publishedAt).toLocaleString()}</span>}
           <span className="ib-meta">{event.visibleCount} reports · {event.publisherCount} publisher families</span>
-          {event.contextOnly && <span className="ib-meta">Analysis / context</span>}
+          <span className="ib-meta">{event.topics.filter(x=>x!=='Unclassified').join(' · ')||'Unclassified topic'}</span>
+          {event.contextOnly && <span className="ib-meta">Analysis / context / forecast</span>}
+          {event.revisionCount>0&&<span className="ib-meta">{event.revisionCount} earlier article versions</span>}
           {(event.development || event.correction) && <span className="ib-meta">Attributed development</span>}
           {event.weak && <span className="ib-meta">Limited coverage</span>}
         </button>)}

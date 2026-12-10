@@ -13,6 +13,7 @@ function ReportRow({row, excerpt=false}) {
     {row.suppressionReason && <div className="ib-meta">Suppression: {row.suppressionReason.replaceAll('_',' ').toLowerCase()} · linked to retained report</div>}
     {row.attributedOrigin && <div className="ib-meta">{row.originKind==='relay-label'?'Relay names agency':'Agency attribution'}: {row.attributedOrigin}{row.relay?' · Relay link, not direct agency source':''}</div>}
     {excerpt && row.excerpt && <p>{row.excerpt}</p>}
+    {row.revisionHistory?.length>0&&<details><summary>Earlier article versions ({row.revisionHistory.length})</summary><p className="ib-meta">Observed publisher text, not independent reports or verified factual changes.</p>{row.revisionHistory.map((revision,index)=><div key={revision.revisionId+'-'+index}><p className="ib-meta">Observed {new Date(revision.observedAt).toLocaleString()} · replaced {new Date(revision.replacedAt).toLocaleString()}</p><strong>{revision.title}</strong><p>{revision.summary}</p></div>)}</details>}
   </li>;
 }
 const BRIEFING_VIEWS = ['Overview','Timeline','Perspectives','Sources'];
@@ -33,6 +34,7 @@ export default function InsightBriefingDetail({event, view, setView, headingRef}
         <h3>What changed</h3>
         {event.correction ? <><p>Source-marked correction; not independently verified.</p><ReportLink row={event.correction}/><p>{event.correction.excerpt}</p></> : event.development ? <><p>{event.development.after.excerpt}</p><p className="ib-meta">{event.development.limitation}</p><div>Later report: <ReportLink row={event.development.after.source}/></div><div>Earlier report: <ReportLink row={event.development.before.source}/></div></> : <p>No distinct factual update established from the available evidence.</p>}
         {event.latest && event.latest.id!==event.lead?.id && <><h3>Latest report</h3><Publication row={event.latest}/><div><ReportLink row={event.latest}/></div></>}
+        {event.revisionCount>0&&<p className="ib-meta">{event.revisionCount} earlier article versions available in Sources and Timeline. A text revision is not automatically a factual development.</p>}
         <h3>Reporting coverage</h3>
         <p>{event.visibleCount} reports · {event.publisherCount} publisher families · {event.originCount} attributed agency origins</p>
         <p className="ib-meta">{event.unknownOriginCount} reports without attributed agency · {event.relayCount} relay records. An agency name or publisher label does not establish independent corroboration.</p>

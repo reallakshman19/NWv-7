@@ -1,3 +1,4 @@
+import {classifyReportingKind,CONTEXT_KINDS} from "./insightNewsFacets.js";
 // One catalog over the existing event result, not another acquisition or ranker.
 // Legacy featured parents take precedence after existing runtime repair/recovery.
 export function catalogParents(result) {
@@ -17,27 +18,20 @@ export function groupResolvedLineage(result) {
 }
 // Classification is source/engine-evidence based. A source label never proves a
 // factual update, and unknown reporting kind stays unknown rather than invented.
-export function reportKind(story) {
-  const angle = story.angle;
-  if (story.correctionMarker || angle === 'correction') return 'correction';
-  if (angle === 'opinion_editorial') return 'opinion';
-  if (angle === 'expert_analysis' || story.temporalTier === 'analysis') return 'analysis';
-  if (angle === 'background_context' || story.evolutionRole === 'background_context') return 'context';
-  if (angle === 'base_report' || story.evolutionRole === 'first_report' || story.evolutionRole === 'corroboration') return 'report';
-  if (angle && angle !== 'unknown') return 'reported perspective';
-  return 'unclassified';
-}
+export const reportKind=classifyReportingKind;
 export const INSIGHT_LANES = [
   {id:'briefing',label:'Briefing'},
   {id:'developments',label:'Developments'},
   {id:'context',label:'Analysis & context'},
+  {id:'revisions',label:'Article revisions'},
   {id:'all',label:'All events'},
 ];
 // A query or facet opens full discovery, never silently restricts search to
 // the featured frontier. Development membership uses attributed transitions.
 export function selectInsightLane(events, lane, hasFacet, briefingMode='featured') {
   if (lane === 'developments') return events.filter(event => event.development || event.correction);
-  if (lane === 'context') return events.filter(event => event.reportKinds.some(kind => ['analysis','opinion','context'].includes(kind)));
+  if (lane === 'context') return events.filter(event => event.reportKinds.some(kind => CONTEXT_KINDS.includes(kind)));
+  if (lane === 'revisions') return events.filter(event => event.revisionCount>0);
   if (lane === 'briefing' && !hasFacet) return briefingMode==='balanced'?balancedBriefing(events):events.filter(event => event.featured);
   return events;
 }
@@ -53,12 +47,13 @@ export function balancedBriefing(events) {
   while(selected.length<count&&pool.length){
     let best=0,bestCost=Infinity;
     for(let i=0;i<pool.length;i++){
-      const event=pool[i],key=event.categories[0]||null;
-      const cost=event.rank+(key?(topics.get(key)||0)*count:0);
+      const event=pool[i],keys=(event.topics||event.categories).filter(key=>key!=='Unclassified');
+      const repeat=keys.length?Math.min(...keys.map(key=>topics.get(key)||0)):0;
+      const cost=event.rank+repeat*count;
       if(cost<bestCost){best=i;bestCost=cost;}
     }
     const [event]=pool.splice(best,1);selected.push(event);
-    const key=event.categories[0];if(key)topics.set(key,(topics.get(key)||0)+1);
+    for(const key of selected.at(-1).topics||selected.at(-1).categories)if(key!=='Unclassified')topics.set(key,(topics.get(key)||0)+1);
   }
   return selected;
 }
