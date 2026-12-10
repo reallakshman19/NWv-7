@@ -195,3 +195,39 @@ it('prunes expired member and retains current sibling with real source wording',
  const again=pruneInsightResult(projected,at+1);
  expect(again.storiesById.has(older.id)).toBe(false);
 });
+
+ 
+// R6: archive-backed source mechanism tests. Controlled membership is not an independent association label.
+import {readSourceAssertion,editorialClaimKey,supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
+import {pruneInsightRegistry} from './insightRetention.js';
+const r6Archive='public/newsdata/insight_2026-12-10.json';
+const r6Rows=fs.existsSync(r6Archive)?JSON.parse(fs.readFileSync(r6Archive,'utf8')).stories:[];
+const r6ById=new Map(r6Rows.map(row=>[row.id,row]));
+it.runIf(['8dba21bd6df4a743','e5bf6a3a7380637c','92134afafd81eb9f','a0b2a1cc4327d17b','05f8d06a0a4219e9'].every(id=>r6ById.has(id)))('distinguishes explicit proposals from prospective commentary or requests for withdrawal',()=>{
+ for(const id of ['8dba21bd6df4a743','e5bf6a3a7380637c'])expect(readSourceAssertion(r6ById.get(id))?.state).toBe('proposed');
+ for(const id of ['92134afafd81eb9f','a0b2a1cc4327d17b','05f8d06a0a4219e9'])expect(['proposed','withdrawn']).not.toContain(readSourceAssertion(r6ById.get(id))?.state);
+});
+it.runIf(r6Rows.length>0)('keeps the entire source contribution history, independent of compact Overview limit',()=>{
+ const reports=r6Rows.filter(row=>/Carney.*(?:attend|skip)|(?:attend|skip).*Carney/i.test(row.title)&&/Toronto|Modi/i.test(row.title)).map(row=>({...row,excerpt:row.summary,publisher:row.source,hidden:false,occurrenceAnchorId:'reviewed-attendance'}));
+ expect(reports.length).toBeGreaterThan(1);
+ const event={id:'reviewed-attendance',lead:reports[0],reports},continuity={id:'reviewed-attendance',firstObservedAt:Math.max(...reports.map(row=>row.publishedAt)),observations:[]};
+ const expected=groupReportPerspectives(reports).flatMap(group=>perspectiveHighlights(group));
+ const actual=storyAngleHistory(event,continuity,new Map([[event.id,event]])).flatMap(group=>group.items);
+ expect(actual.map(item=>editorialClaimKey(item.claim)).sort()).toEqual(expected.map(item=>editorialClaimKey(item.claim)).sort());
+ expect(actual.every(item=>item.sourceSpan.includes(item.text))).toBe(true);
+ for(const row of reports)for(const c of readEditorialEvidence(row).titleClaims)if(c.basis==='role-action')expect(supportsEditorialClaim(c,c)).toBe(false);
+});
+it.runIf(['b13c84abb2432636','516b18510ce6b6aa'].every(id=>r6ById.has(id)))('retains the existing identity when its same-occurrence source expires and a current sibling survives',()=>{
+ const [older,newer]=['b13c84abb2432636','516b18510ce6b6aa'].map(id=>({...r6ById.get(id),occurrenceAnchorId:'reviewed-fed-rate'})).sort((a,b)=>a.publishedAt-b.publishedAt);
+ const result=make('reviewed-fed',[older,newer]),stamp=newer.publishedAt,cut=older.publishedAt+INSIGHT_RETENTION_MS+1;
+ result.storyRegistry=reconcileStoryRegistry(result,null,stamp);
+ const identity=result.storyRegistry.active[0][1],pruned=pruneInsightRegistry(result.storyRegistry,cut);
+ expect(pruned.active[0][1]).toBe(identity);
+ expect(pruned.records[0].source.reportId).toBe(newer.id);
+ expect(pruned.records[0].memberSources.map(row=>row.reportId)).toEqual([newer.id]);
+ expect(JSON.stringify(pruned)).not.toContain(older.url);
+ const restored=pruneInsightRegistry(JSON.parse(JSON.stringify(pruned)),cut+1);
+ expect(restored.records[0].id).toBe(identity);
+ const distinct=make('reviewed-distinct',[older,{...newer,occurrenceAnchorId:'distinct'}]);
+ expect(pruneInsightRegistry(reconcileStoryRegistry(distinct,null,stamp),cut).active).toHaveLength(0);
+});

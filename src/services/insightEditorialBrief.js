@@ -27,9 +27,9 @@ function contextualScore(report,sentence,evidence){
  if(!substantive.length)return 0;
  return substantive.length;
 }
-export function sourceExcerpt(report){
+export function sourceExcerpt(report,preparedEvidence){
  if(!report?.url||!report.title)return {kind:'unavailable',sentences:[],context:[],source:report||null};
- const title=canonical(report.title),evidence=editorialEvidenceFor(report),direct=new Set(),context=[];
+ const title=canonical(report.title),evidence=preparedEvidence||editorialEvidenceFor(report),direct=new Set(),context=[];
  const scopes=new Set(evidence.titleClaims.map(editorialScopeKey).filter(Boolean));
  for(const sentence of assertionSentences(report.excerpt??report.summary)){
    const key=canonical(sentence);if(!key||key===title||key.length<=title.length&&title.includes(key))continue;
@@ -82,7 +82,7 @@ export function groupReportPerspectives(reports){
  for(const row of reports.filter(row=>!row.hidden)){
    const data=editorialEvidenceFor(row),byLabel=new Map();
    // Headline contribution and publisher reporting format are distinct.
-   const ownContext=sourceExcerpt(row);
+   const ownContext=sourceExcerpt(row,data);
    const eligibleExcerpt=data.excerptClaims.filter(claim=>claim.basis!=='role-action'&&(ownContext.context.includes(claim.span)||ownContext.sentences.includes(claim.scope)));
    const contributions=[...data.titleClaims,...eligibleExcerpt];
    for(const claim of contributions){
@@ -155,7 +155,7 @@ export function prepareFeaturedEditorialEvidence(result,prior){
 export function compareReportedContributions(event){
  const groups=new Map();
  for(const row of event.reports.filter(row=>!row.hidden&&row.url&&row.occurrenceAnchorId)){
-  const data=editorialEvidenceFor(row),context=sourceExcerpt(row);
+  const data=editorialEvidenceFor(row),context=sourceExcerpt(row,data);
   const eligible=data.excerptClaims.filter(c=>context.context.includes(c.span)||context.sentences.includes(c.scope));
   for(const claim of [...data.titleClaims,...eligible]){
    const scope=editorialScopeKey(claim);if(!scope)continue;
@@ -181,21 +181,22 @@ export function compareReportedContributions(event){
 
 // Overview contributions use only the lead or established same-occurrence
 // reports. Unresolved neighbors remain in the complete Perspectives/Sources.
-export function buildAngleBriefing(event){
+function occurrenceAngleGroups(event){
  const lead=event.lead,anchor=lead?.occurrenceAnchorId;
  const rows=event.reports.filter(row=>!row.hidden&&row.url&&(row.id===lead?.id||(anchor&&row.occurrenceAnchorId===anchor)));
- return groupReportPerspectives(rows).flatMap(group=>{
-  const highlights=perspectiveHighlights(group).sort((a,b)=>Number(a.claim.basis==='role-action')-Number(b.claim.basis==='role-action')||b.reportIds.length-a.reportIds.length);
-  return highlights.length?[{kind:group.kind,contribution:highlights[0],count:highlights.length}]:[];
- }).sort((a,b)=>Number(a.contribution.claim.basis==='role-action')-Number(b.contribution.claim.basis==='role-action')||b.count-a.count).slice(0,policy.maxSupportingSources);
+ return groupReportPerspectives(rows).map(group=>({kind:group.kind,items:perspectiveHighlights(group).sort((a,b)=>Number(a.claim.basis==='role-action')-Number(b.claim.basis==='role-action')||b.reportIds.length-a.reportIds.length)})).filter(group=>group.items.length);
+}
+export function buildAngleBriefing(event){
+ return occurrenceAngleGroups(event).map(group=>({kind:group.kind,contribution:group.items[0],count:group.items.length}))
+  .sort((a,b)=>Number(a.contribution.claim.basis==='role-action')-Number(b.contribution.claim.basis==='role-action')||b.count-a.count).slice(0,policy.maxSupportingSources);
 }
 
 // Read an explicitly bounded thread, retaining occurrence and observation clocks.
 // Historical source headlines are reported wording, not reconstructed facts.
 export function storyAngleHistory(event,continuity,eventsById){
- const groups=new Map(),seen=new Set();
+ const groups=new Map(),seen=new Set(),currentAngles=new Map();
  const add=(kind,item,row,observedAt,historical)=>{
-  const key=JSON.stringify([kind,row.id,item.row.url,item.text]);if(seen.has(key))return;seen.add(key);
+  const key=JSON.stringify([kind,row.id,item.row.url,item.claim?editorialClaimKey(item.claim):item.text]);if(seen.has(key))return;seen.add(key);
   if(!groups.has(kind))groups.set(kind,[]);
   groups.get(kind).push({...item,occurrenceId:row.id,parentId:row.parentId,observedAt,historical,relatedOnly:row.relatedOnly||false});
  };
@@ -214,7 +215,13 @@ export function storyAngleHistory(event,continuity,eventsById){
  for(const row of members.values()){
   for(const observation of row.observations||[])archived(observation.source,row,observation.observedAt);
   const current=row.parentId?eventsById?.get(row.parentId):null;
-  if(current){const angles=buildAngleBriefing(current);for(const {kind,contribution} of angles)add(kind,contribution,row,row.observedAt,false);if(!angles.length&&current.lead?.url)add('Other reported coverage',{text:current.lead.title,sourceSpan:current.lead.title,row:current.lead,claim:null},row,row.observedAt,false);}
+  if(current){
+   // The Overview is intentionally compact; it must never truncate the historical evidence matrix.
+   if(!currentAngles.has(current.id))currentAngles.set(current.id,occurrenceAngleGroups(current));
+   const angles=currentAngles.get(current.id);
+   for(const group of angles)for(const item of group.items)add(group.kind,item,row,row.observedAt,false);
+   if(!angles.length&&current.lead?.url)add('Other reported coverage',{text:current.lead.title,sourceSpan:current.lead.title,row:current.lead,claim:null},row,row.observedAt,false);
+  }
   else archived(row.source,row,row.observedAt);
  }
  return [...groups].map(([kind,items])=>({kind,items:items.sort((a,b)=>(a.row.publishedAt||a.observedAt||0)-(b.row.publishedAt||b.observedAt||0))}));

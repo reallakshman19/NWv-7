@@ -68,6 +68,18 @@
     },
     {
       "id": "formal-decision",
+      "state": "proposed",
+      "pattern": "\\b(?:proposes?|proposed)\\b",
+      "objectPattern": "\\b(?:bills?|amendments?|proposals?|polic(?:y|ies)|schemes?|packages?|programmes?|programs?|rules?|regulations?|frameworks?|plans?|permits?|licen[cs]es?|contracts?|projects?|orders?|certifications?|zones?|applications?|resolutions?)\\b"
+    },
+    {
+      "id": "formal-decision",
+      "state": "withdrawn",
+      "pattern": "\\b(?:withdraws?|withdrew)\\b",
+      "objectPattern": "\\b(?:bills?|amendments?|proposals?|polic(?:y|ies)|schemes?|packages?|programmes?|programs?|rules?|regulations?|frameworks?|plans?|permits?|licen[cs]es?|contracts?|projects?|orders?|certifications?|zones?|applications?|resolutions?)\\b"
+    },
+    {
+      "id": "formal-decision",
       "state": "approval",
       "pattern": "\\b(?:approves?|clears?|authorizes?|authorises?)\\b"
     },
@@ -113,7 +125,7 @@
       "objectPattern": "\\b(?:bill|amendment|resolution|act)\\b"
     }
   ],
-  "editorialVersion": "r3-compositional-clause-2",
+  "editorialVersion": "r6-typed-action-scope-1",
   "editorialAssertionLabels": {
     "attendance-decision": "Declared attendance position",
     "rate-change": "Monetary policy",
@@ -554,5 +566,67 @@
         "revise"
       ]
     }
-  ]
+  ],
+  "editorialActionDiscriminators": {
+    "investigation": {
+      "faces": "faces",
+      "faced": "faces",
+      "launches": "opens",
+      "launched": "opens",
+      "opens": "opens",
+      "opened": "opens",
+      "has led to": "leads-to",
+      "led to": "leads-to"
+    },
+    "public-response": {
+      "protest": "protests",
+      "protests": "protests",
+      "protested": "protests",
+      "oppose": "opposes",
+      "opposes": "opposes",
+      "opposed": "opposes",
+      "demand": "demands",
+      "demands": "demands",
+      "demanded": "demands",
+      "criticise": "criticizes",
+      "criticises": "criticizes",
+      "criticised": "criticizes",
+      "criticize": "criticizes",
+      "criticizes": "criticizes",
+      "criticized": "criticizes"
+    },
+    "expert-position": {
+      "expect": "forecast",
+      "expects": "forecast",
+      "expected": "forecast",
+      "predict": "forecast",
+      "predicts": "forecast",
+      "predicted": "forecast",
+      "estimate": "estimate",
+      "estimates": "estimate",
+      "estimated": "estimate",
+      "warn": "warns",
+      "warns": "warns",
+      "warned": "warns",
+      "explain": "explains",
+      "explains": "explains",
+      "explained": "explains"
+    },
+    "institutional-response": {
+      "announces": "announces",
+      "announced": "announces",
+      "confirm": "confirms",
+      "confirms": "confirms",
+      "confirmed": "confirms",
+      "warn": "warns",
+      "warns": "warns",
+      "warned": "warns",
+      "denies": "denies",
+      "denied": "denies",
+      "said": "says",
+      "says": "says",
+      "clarifies": "clarifies",
+      "clarified": "clarifies"
+    }
+  }
 }

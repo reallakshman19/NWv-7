@@ -7,13 +7,13 @@
 | PR | #290 draft |
 | Branch | feat/ins-r01-event-briefing |
 | Base | a0563d0ebbcc479c2b2bfcae9e5c89b1365c489b; Main 7c2a06997f7c1775700db4bab38e8280d1e965de advanced 2 data-only commits |
-| HEAD | 0a31f3703b26aae12d2939282bc5df0dde3cbeee (R5 runtime parent; enclosing commit authoritative) |
+| HEAD | a2b7f9eea639a2554603dadac1965f3693051815 (R6 parent; enclosing candidate commit authoritative) |
 | PR status | OPEN DRAFT — no merge |
-| Current stage | Stage 5 — R5 retention, semantic scope and reader timeline |
+| Current stage | Stage 6 — R6-A/B/C consolidated editorial intelligence |
 | Last completed stage | Stage 3 — previous scoped-reference reconciliation |
 | Engineering status | IN_PROGRESS |
-| Exact next action | Verify R5 exact head and reconcile remaining semantic/runtime work |
-**Handover in 60 seconds:** Owner revised Insight active reading to 48h and snapshots to 60h maximum; UpAhead 168h unchanged. R5 consolidated implementation reuses existing pipeline, corrects clocks/slots, strict assertion scope and comparative timeline. Exact-head native execution remains pending. No merge.
+| Exact next action | Check enclosing R6 exact-head CI, full native refresh, source adjudication and reader timings |
+**Handover in 60 seconds:** R6 extends existing assertion, occurrence, angle and registry logic. Isolated archive replay complete; native exact-head and two-app editorial/runtime evidence remain pending. No merge or deployment.
 ## 1. Mission and engineering intent
 Transform reports into traceable distinct occurrences and related coverage; preserve original publication, attributed claims, source origins and accessible full catalog. User consequence: avoid repetitive news, false event grouping and memory-heavy startup. Scope B3/C3/V1; reuse existing acquisition, ranking, worker, cache and four detail views; no new DB, parallel engine, paid API, mocked acceptance, artificial gate or unapproved merge. Existing policy thresholds reused; Balanced/Engine order selectable in UI. Keep legacy oversized files to integration-only changes; new modules <300 lines.
 ## 2. Mission status
@@ -30,6 +30,10 @@ Transform reports into traceable distinct occurrences and related coverage; pres
 | R2 B4 source policy / claims | P0 | IN_PROGRESS | 4 | Owner superseded exclusion: preserve all fallbacks; preference isolation and expiry reuse implemented; semantic foundation pending |
 | R2 B5 summary and angles | P0 | ACCEPTED | 4 | R2 plan and source counterexample |
 | R2 C4 integrated measurements | P1 | NOT_STARTED | 4 | Preserve exact prior evidence |
+| R6-A typed action/occurrence | P0 | IMPLEMENTED | 6 | 12 prior labels, 5 proposal controls, 66 mechanism contrasts |
+| R6-B full longitudinal contributions | P0 | IMPLEMENTED | 6 | Actual attendance reporting 2→6 contributions |
+| R6-C expiry continuity and reader clock | P1 | IMPLEMENTED | 6 | 14944 boundary checks, 4 sibling controls; native pending |
+
 ## 3. Engineering item register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
@@ -203,3 +207,7 @@ R5 actual semantic falsifier: initial explicit-action extraction 11 candidates i
 
 ### R5 native runtime reconciliation
 NW exact parent CI 48612305914: lint passed; 2942 unit tests passed, 3 failed, 13 skipped. Collector certification 48612305822 passed (actual publication job skipped); advisory 48612305767 passed. Root cause ISS-R5-01: shared Sections validator retained 36h consumer cap and slot cache invalidated at 60h instead of active 48h; now pass configured Insight-specific cap, preserve all other callers, invalidate at actual consumer expiry. ISS-R5-02: edition-local uniquely qualified actor abbreviation, existing reference context supplies index; no global surname alias; raw comparison remains related; exact object and scope still necessary. 12/12 actual prior source labels passed isolated staged replay with edition context. ISS-R5-03: old catalog test omitted explicit reported-change contract; retain existing requirement and assert actual visible source URL, wording and publication timestamp. Isolated full adapter replay unavailable because execution environment does not provide URL constructor; native boundary verification pending. No merge.
+
+
+## Stage 6 — R6-A/B/C production increment — 10 December 2026
+Owner authorized all three MCDA priorities; existing PR #290 preserved. R6-A disambiguates coarse typed assertion actions through existing config, recognizes explicit scoped proposals/withdrawals, prioritizes differing reported states over shared reference matching. R6-B separates full history evidence from compact Overview limit and reuses extracted evidence within report grouping; all retained contribution keys and source spans remain attributed. R6-C records explicit same-occurrence current source siblings within existing registry, prunes expired representative without losing established identity, keeps unrelated siblings separate, and maintains a monotonic reader expiry clock. No parallel worker, engine, DB, provider or gate. Owner retention 48h reader, 60h snapshot, UpAhead unchanged. Existing real-corpus test extended; no fake source data. Isolated actual module replay (ES imports resolved from exact source, not native app): 3736 archived report rows; strict assertions 93→99; recognized headlines 1039→1037; 8 explicit proposals, 0 genuine withdrawal samples; 2220 claims/2220 intact source spans; 14944 retention checks; 12 prior labelled pair checks, 5 proposal controls, 66 controlled action comparisons, 7 actual attendance reports with controlled occurrence membership, history contributions 2→6 (6 expected); 4 sibling/serialization checks; 60 isolated 100-row matched timings, median 25→25ms; zero observed failures. Controlled membership/action perturbations are mechanism challenges, not independent semantic labels. Native tests, 60 independent relationships/60 hard contrasts, 300 independent clauses, 60 stories/15 developments, 24 browser journeys, 60 native end-to-end timings and real refresh transitions remain IN_PROGRESS. Prior NW exact R5 head seven workflow conclusions success; actual R6 result pending. ISS-R6-01 coarse action conflation IMPLEMENTED; ISS-R6-02 compact history truncation IMPLEMENTED; ISS-R6-03 expiry sibling identity loss IMPLEMENTED; RISK-R6-04 previously evicted or legacy unanchored source remains unavailable; RISK-R6-05 native performance/semantic quality pending. Next: reconcile exact candidate CI and native refresh, extend source-adjudicated relationship accuracy, complete two-host UI/performance. Code-author self-review, not independent acceptance; no merge or manual deployment.

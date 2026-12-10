@@ -13,7 +13,7 @@ const get=(result,id)=>result?.storiesById instanceof Map?result.storiesById.get
   try{
    const url=new URL(row.canonicalUrl||row.url);
    if(!/^https?:$/.test(url.protocol)||url.username||url.password||!hasInsightPublicationTime(row))return null;
-   return {key,reportId:row.id,url:url.href,title:row.title,publisher:row.source||row.sourceGroup||null,publishedAt:Number(row.publishedAt)};
+   return {key,reportId:row.id,url:url.href,title:row.title,publisher:row.source||row.sourceGroup||null,publishedAt:Number(row.publishedAt),...(row.occurrenceAnchorId?{occurrenceAnchorId:row.occurrenceAnchorId}:{})};
   }catch{return null;}
  }
  function scopeReferences(result,parent,observedAt){
@@ -47,10 +47,13 @@ function edition(result,observedAt){
    const ref=row.threadReference;
    return ref?.relation==='thread'&&ref.anchorReportId?['id:'+ref.anchorReportId]:[];
   }));
-  const sourceRows=members;
+  const hidden=new Set(parent.hiddenDuplicateIds||[]);
+  const sourceRows=members.filter(row=>!hidden.has(row.id)&&!result.excludedEvidence?.has?.(row.id)&&(!result.eligibleStoryIds?.has||result.eligibleStoryIds.has(row.id)));
   const lead=sourceRows.find(row=>row.title===parent.canonicalHeadline);
   const source=[lead,...sourceRows].filter(Boolean).map(row=>sourceReference(row,null)).find(Boolean)||null;
-  return source?[{parentId:parent.parentId,keys,keyObservations,refs,scopeReferences:scopeReferences(result,parent,observedAt),source,headline:source.title,observedAt}]:[];
+  // Only explicit same-occurrence siblings may replace a representative after expiry.
+  const memberSources=source?.occurrenceAnchorId?sourceRows.filter(row=>row.occurrenceAnchorId===source.occurrenceAnchorId).map(row=>sourceReference(row,null)).filter(Boolean):[];
+  return source?[{parentId:parent.parentId,keys,keyObservations,refs,scopeReferences:scopeReferences(result,parent,observedAt),source,memberSources,headline:source.title,observedAt}]:[];
  });
 }
 const addIndex=(map,key,id)=>{if(!map.has(key))map.set(key,new Set());map.get(key).add(id);};

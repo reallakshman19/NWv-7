@@ -43,6 +43,6 @@ export function nextInsightExpiry(result,now){
  const source=row=>{time(row?.publishedAt);for(const item of array(row?.revisionHistory)){time(item.publishedAt);time(item.observedAt);time(item.replacedAt);}};
  for(const [,row] of entries(result?.storiesById))source(row);
  for(const row of [...array(result?.reportLineage),...array(result?.excludedReports)])source(row.story);
- for(const row of array(result?.storyRegistry?.records)){source(row.source);time(row.observedAt);time(row.firstObservedAt);for(const item of array(row.observations)){source(item.source);time(item.observedAt);}for(const item of array(row.keyObservations)){time(item.publishedAt);time(item.observedAt);}for(const ref of array(row.scopeReferences))source(ref);for(const edge of array(row.linkEvidence)){source(edge.current);source(edge.other);}}
+ for(const row of array(result?.storyRegistry?.records)){source(row.source);for(const member of array(row.memberSources))source(member);time(row.observedAt);time(row.firstObservedAt);for(const item of array(row.observations)){source(item.source);time(item.observedAt);}for(const item of array(row.keyObservations)){time(item.publishedAt);time(item.observedAt);}for(const ref of array(row.scopeReferences))source(ref);for(const edge of array(row.linkEvidence)){source(edge.current);source(edge.other);}}
  return next;
 }

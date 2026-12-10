@@ -36,7 +36,13 @@ export function pruneInsightRevisions(row,now,snapshot=false){
 export function pruneInsightRegistry(registry,now){
  if(!registry||!Array.isArray(registry.records)||!Array.isArray(registry.active))return registry;
  const current=source=>isInsightReportCurrent(source,now);
- const records=registry.records.filter(row=>withinInsightWindow(row.observedAt,now)&&current(row.source)).map(row=>{
+ const records=registry.records.flatMap(record=>{
+   if(!withinInsightWindow(record.observedAt,now))return [];
+   const memberSources=(record.memberSources||[]).filter(source=>current(source)&&record.source?.occurrenceAnchorId&&source.occurrenceAnchorId===record.source.occurrenceAnchorId);
+   const source=current(record.source)?record.source:memberSources.slice().sort((a,b)=>b.publishedAt-a.publishedAt||String(a.reportId).localeCompare(String(b.reportId)))[0];
+   if(!source)return [];
+   const row=source===record.source?record:{...record,source,headline:source.title};
+
    const observations=(row.observations||[]).filter(item=>withinInsightWindow(item.observedAt,now)&&current(item.source));
    const keyObservations=(row.keyObservations||[]).filter(item=>withinInsightWindow(item.publishedAt,now)&&withinInsightWindow(item.observedAt,now));
    const scopeReferences=(row.scopeReferences||[]).filter(current);
@@ -47,7 +53,7 @@ export function pruneInsightRegistry(registry,now){
    const firstObservedAt=withinInsightWindow(row.firstObservedAt,now)?row.firstObservedAt:Math.min(Number(row.observedAt),...observations.map(x=>Number(x.observedAt)));
    // Rebuild membership from retained evidence rather than keeping a ghost anchor.
    const threadId=row.threadId?.startsWith('thread:scope:')&&scopeReferences.some(ref=>'thread:scope:'+encodeURIComponent(ref.identityKey)===row.threadId)?row.threadId:null;
-   return {...row,keys,keyObservations,historicalKeys,scopeReferences,history,observations,firstObservedAt,threadId,threadBasis:threadId?row.threadBasis:null,threadAmbiguous:false,linkEvidence:(row.linkEvidence||[]).filter(e=>current(e.current)&&current(e.other))};
+   return [{...row,memberSources,keys,keyObservations,historicalKeys,scopeReferences,history,observations,firstObservedAt,threadId,threadBasis:threadId?row.threadBasis:null,threadAmbiguous:false,linkEvidence:(row.linkEvidence||[]).filter(e=>current(e.current)&&current(e.other))}];
  });
  const byId=new Map(records.map(row=>[row.id,row]));
  const active=registry.active.filter(([,id])=>byId.has(id));

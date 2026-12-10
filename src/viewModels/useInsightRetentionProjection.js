@@ -5,8 +5,11 @@ export function useInsightRetentionProjection(result){
  const projected=useMemo(()=>pruneInsightResult(result,Math.max(clock,result?.retentionReferenceMs??clock)),[result,clock]);
  useEffect(()=>{
   const now=Date.now(),next=nextInsightExpiry(projected,projected?.retentionReferenceMs??now);
-  const tick=()=>setClock(Date.now());
-  const timer=Number.isFinite(next)?setTimeout(tick,Math.max(0,next-now)):null;
+  const reference=Math.max(now,projected?.retentionReferenceMs??now);
+  // A backward wall-clock adjustment cannot restore already expired evidence.
+  const tick=()=>setClock(prior=>Math.max(prior,reference,Date.now()));
+  const expire=()=>setClock(prior=>Math.max(prior,reference,next,Date.now()));
+  const timer=Number.isFinite(next)?setTimeout(expire,Math.max(0,next-reference)):null;
   if(typeof document==='undefined')return ()=>{if(timer!==null)clearTimeout(timer);};
   const resume=()=>{if(!document.hidden)tick();};
   document.addEventListener('visibilitychange',resume);

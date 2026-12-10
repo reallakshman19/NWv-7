@@ -42,8 +42,9 @@ export class OccurrenceAssociator {
     if(directId)return done("same",1,"source occurrence identity",1,[x.eventId]);
     if(!Number.isFinite(a.publishedAt)||!Number.isFinite(b.publishedAt)||Math.abs(a.publishedAt-b.publishedAt)>cfg.MAX_STORY_AGE_HOURS*3600000)
       return done("related",ref.containment,"shared reference outside current edition window",0,ref.shared);
-    if(scoped.direct.length)return done("same",1,"same specific source reference and action",1,scoped.direct);
+    // A shared reference must not erase an explicitly different reported state.
     if(assertion.relation==="thread")return {...done("related",ref.containment,"Different reported states within a shared assertion scope",0,assertion.evidence),scopedThread:true};
+    if(scoped.direct.length)return done("same",1,"same specific source reference and action",1,scoped.direct);
     if(assertion.relation==="same")return done("same",1,"compatible source-attributed action and object",1,assertion.evidence);
     if(commonHazard&&!x.compound&&!y.compound)return done("same",1,"same named hazard reference",1,[...x.hazards].filter(name=>y.hazards.has(name)));
     if(scoped.thread.length)return {...done("related",ref.containment,"Shared named developing-story reference; occurrence identity remains separate",0,scoped.thread),scopedThread:true};

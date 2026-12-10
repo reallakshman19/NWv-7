@@ -21,7 +21,7 @@ function geographicActorAlias(title,actor,p){
  if(!tokens.length||actor.length-tokens.length<2||!tokens.every((token,index)=>actor[index]===token))return {};
  return {actorCore:actor.slice(tokens.length),actorQualifier:qualifier};
 }
-function readAssertion(story,p){const original=String(story?.title||"");const title=clauseScope(original.replace(/^EXCLUSIVE:\s*/i,"").replace(/^[“‘"\u0027].*?[”’"\u0027]\s*:\s*/u,"").replace(/\s[-–—]\s(?:Reuters|Associated Press|AP News|AFP|PTI|ANI)$/i,""));const normalized=applyAliases(title.normalize("NFKC").toLowerCase().replace(/[’']s\b/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim(),p.aliases);if(/\b(?:may|might|could|likely|expected to|forecast|rumour|rumor|denies that|not confirmed)\b/.test(normalized))return null;for(const rule of p.actions){const match=new RegExp(rule.pattern,"u").exec(normalized);if(!match||match.index===0)continue;const actorText=normalized.slice(0,match.index).trim();if(/\b(?:not|never|if|whether|after|before)\b/.test(actorText))continue;const after=normalized.slice(match.index+match[0].length).trim();const date=after.match(/\b(?:on|dated)\s+((?:\d{4} \d{1,2} \d{1,2})|(?:(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?: \d{4})?))/)?.[1]||"";const objectText=applyAliases(after.split(/\b(?:amid|despite|after|ahead of|as|while|on|because|meet him|meet her|meet them)\b/u)[0].trim(),p.objectAliases[rule.id]||{});if(rule.objectPattern&&!new RegExp(rule.objectPattern,"u").test(objectText))continue;const actor=[...new Set(actorText.split(/\s+/).filter(x=>x.length>1&&!p.ignoreActor.includes(x)))];const object=[...new Set(objectText.split(/\s+/).filter(x=>x.length>1&&!p.ignoreObject.includes(x)&&!/^\d+$/.test(x)))];if(actor.length&&object.length>=p.minObjectTokens)return {action:rule.id,state:rule.state,actor,object,date,source:original,...geographicActorAlias(original,actor,p)};}return null;}
+function readAssertion(story,p){const original=String(story?.title||"");const title=clauseScope(original.replace(/^EXCLUSIVE:\s*/i,"").replace(/^[“‘"\u0027].*?[”’"\u0027]\s*:\s*/u,"").replace(/\s[-–—]\s(?:Reuters|Associated Press|AP News|AFP|PTI|ANI)$/i,""));const normalized=applyAliases(title.normalize("NFKC").toLowerCase().replace(/[’']s\b/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim(),p.aliases);if(/\b(?:may|might|could|likely|expected to|forecast|rumour|rumor|denies that|not confirmed)\b/.test(normalized))return null;for(const rule of p.actions){const match=new RegExp(rule.pattern,"u").exec(normalized);if(!match||match.index===0)continue;const actorText=normalized.slice(0,match.index).trim();if(/\b(?:not|never|if|whether|after|before)\b/.test(actorText))continue;if(rule.id==='formal-decision'&&(/\b(?:asks?|asked|urges?|urged|demands?|demanded|seeks?|sought|wants?|wanted|hopes?|hoped|plans?|planned|says?|said|claims?|claimed|request|appeal)\b/.test(actorText)||/\b(?:to|was|were|is|are|be|been)\s*$/.test(actorText)))continue;const after=normalized.slice(match.index+match[0].length).trim();const date=after.match(/\b(?:on|dated)\s+((?:\d{4} \d{1,2} \d{1,2})|(?:(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?: \d{4})?))/)?.[1]||"";const objectText=applyAliases(after.split(/\b(?:amid|despite|after|ahead of|as|while|on|because|meet him|meet her|meet them)\b/u)[0].trim(),p.objectAliases[rule.id]||{});if(rule.objectPattern&&!new RegExp(rule.objectPattern,"u").test(objectText))continue;const actor=[...new Set(actorText.split(/\s+/).filter(x=>x.length>1&&!p.ignoreActor.includes(x)))];const object=[...new Set(objectText.split(/\s+/).filter(x=>x.length>1&&!p.ignoreObject.includes(x)&&!/^\d+$/.test(x)))];if(actor.length&&object.length>=p.minObjectTokens)return {action:rule.id,state:rule.state,actor,object,date,source:original,...geographicActorAlias(original,actor,p)};}return null;}
 // Edition-local abbreviation evidence: no global surname alias. A qualified
 // full actor, exact event object and unambiguous surname are all necessary.
 export function createAssertionActorIndex(assertions){
@@ -148,16 +148,22 @@ export function readEditorialEvidence(report){
  const read=(source,field)=>assertionSentences(source).flatMap(span=>span.split(/;\s*/u).flatMap(part=>readEditorialSpan(part.trim(),field).map(item=>({...item,span}))));
  return {version:EDITORIAL_ASSERTION_VERSION,titleClaims:read(title,'title'),excerptClaims:read(excerpt,'excerpt')};
 }
+// Coarse typed families must distinguish the action, not merely their label.
+// Canonical forms are explicit in the existing assertion policy.
+function actionDiscriminator(c){
+ const forms=policy.editorialActionDiscriminators[c.predicate];
+ return forms?(forms[c.action]||c.action):null;
+}
 export function supportsEditorialClaim(a,b){
  return Boolean(a&&b&&a.basis!=='role-action'&&b.basis!=='role-action'&&a.predicate===b.predicate&&a.state===b.state&&a.modality===b.modality&&a.polarity===b.polarity&&
-   a.actor.length&&a.object.length&&same(a.actor,b.actor)&&same(a.object,b.object)&&
+   a.actor.length&&a.object.length&&same(a.actor,b.actor)&&same(a.object,b.object)&&actionDiscriminator(a)===actionDiscriminator(b)&&
    same(a.quantities,b.quantities)&&same(a.timeScope,b.timeScope));
 }
 export function editorialClaimKey(c){
- return JSON.stringify([c.predicate,c.state,c.basis,c.basis==='role-action'?c.action:null,c.modality,c.polarity,c.actor,c.object,c.quantities,c.timeScope]);
+ return JSON.stringify([c.predicate,c.state,c.basis,c.basis==='role-action'?c.action:actionDiscriminator(c),c.modality,c.polarity,c.actor,c.object,c.quantities,c.timeScope]);
 }
 
 // Shared proposition scope, not equality of state, polarity, amount or time.
 export function editorialScopeKey(c){
- return c&&c.basis!=='role-action'&&c.actor?.length&&c.object?.length?JSON.stringify([c.predicate,c.actor,c.object]):null;
+ return c&&c.basis!=='role-action'&&c.actor?.length&&c.object?.length?JSON.stringify([c.predicate,actionDiscriminator(c),c.actor,c.object]):null;
 }
