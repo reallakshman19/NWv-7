@@ -23,6 +23,7 @@ function createNormalizedSnapshotFetcher(snapshot, cfg = DEFAULT_CONFIG) {
     return normalizeRawStories(rows, slot, cfg, rows[0]?._snapshotObservedAt ?? Date.now());
   };
   fetcher.snapshotRawFetcher=rawFetcher;
+  fetcher.publishedStoryRegistry=snapshot.storyRegistry;
   return fetcher;
 }
 

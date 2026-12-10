@@ -18,7 +18,7 @@ export function safeReportUrl(value) {
     return /^https?:$/.test(url.protocol) && !url.username && !url.password ? url.href : null;
   } catch { return null; }
 }
-function report(id, story, hidden) {
+function report(id, story, hidden, prepared) {
   const publisher = text(story.source || story.sourceGroup) || 'Unknown publisher';
   const family = canonicalPublisherFamily(story);
   const knownPublisher = isVerifiedPublisherFamily(story) && !/^(unknown(?:_.*)?|source|publisher|unattributed)$/.test(family);
@@ -33,7 +33,7 @@ function report(id, story, hidden) {
     category: text(story.category), region: text(story.region),
     role: text(story.evolutionRole || story.angle), hidden,
     kind: reportKind(story),
-    get editorialEvidence(){return evidence??=editorialEvidenceFor(story);},
+    get editorialEvidence(){return evidence??=editorialEvidenceFor(prepared?{...story,editorialEvidence:prepared}:story);},
     occurrenceAnchorId:story.occurrenceAnchorId||null,
     threadReference:story.threadReference||null,
     topicEvidence:classifyNewsTopics(story),
@@ -77,7 +77,7 @@ export function buildEventBriefings(result) {
     const projected=new Map();
     const project=row=>{
       if(!row)return null;
-      if(!projected.has(row.id))projected.set(row.id,Object.assign(report(row.id,row.story,row.hidden),row.alias?{suppressionReason:row.alias.reason,survivorId:row.alias.survivorId}:{}));
+      if(!projected.has(row.id))projected.set(row.id,Object.assign(report(row.id,row.story,row.hidden,result.editorialEvidenceById?.[row.id]),row.alias?{suppressionReason:row.alias.reason,survivorId:row.alias.survivorId}:{}));
       return projected.get(row.id);
     };
     const headline=text(parent.canonicalHeadline);

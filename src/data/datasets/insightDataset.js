@@ -9,7 +9,7 @@ import {
   runInsightPipeline,
   DEFAULT_CONFIG,
 } from '../../adapters/insightFetcher.js';
-import {attachStoryRegistry} from '../../services/insightStoryRegistry.js';
+import {attachStoryRegistry,chooseStoryHistory} from '../../services/insightStoryRegistry.js';
 import { recoverInsightRuntimeQuality } from '../../insight/src/diagnostics/insightRuntimeQualityGate.ts';
 
 // Expensive dataset. Do not call from mainDataset unless includeInsight=true.
@@ -99,13 +99,14 @@ export async function load(_options,{previousResult}={}) {
       ? { ...DEFAULT_CONFIG, ...fetcherInfo.pipelineConfigOverrides }
       : DEFAULT_CONFIG;
 
-    const rawInsight = await runInsightPipeline(fetcherInfo.fetcher, cfg,undefined,undefined,{previousResult});
+    const rawInsight = await runInsightPipeline(fetcherInfo.fetcher, cfg,undefined,undefined,{previousResult,observedAt:fetcherInfo.snapshotTs,attachRegistry:false});
     const runtimeQuality = recoverInsightRuntimeQuality(
       rawInsight,
       fetcherInfo.source,
       cfg
     );
-    const insight=attachStoryRegistry({...runtimeQuality.result,sourceSnapshotTs:fetcherInfo.snapshotTs},previousResult,fetcherInfo.snapshotTs||Date.now());
+    const stamp=Number(fetcherInfo.snapshotTs)||Date.now();
+    const insight=attachStoryRegistry({...runtimeQuality.result,sourceSnapshotTs:fetcherInfo.snapshotTs},chooseStoryHistory(previousResult,fetcherInfo.fetcher.publishedStoryRegistry,stamp),stamp);
     const quality = summarizeInsight(insight);
     const staleLabel = getStaleLabel(fetcherInfo.source, fetcherInfo.snapshotTs);
 

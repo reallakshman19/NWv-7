@@ -1,5 +1,6 @@
 import policy from '../../config/insight_editorial_policy.json';
 import {catalogParents} from './insightEventCatalog.js';
+const STORAGE_KEY='insight_pipeline_cache_story_registry';
 const unique=values=>[...new Set(values.filter(Boolean))];
 const get=(result,id)=>result?.storiesById instanceof Map?result.storiesById.get(id):result?.storiesById?.[id];
 const linkKeys=(result,parent)=>{
@@ -72,4 +73,28 @@ export function storyRegistryIndex(result){
   return [[parent,{id:row.id,history:row.history||[],continuity:row.continuity,
     linked:(row.linked||[]).map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt})=>({id,headline,observedAt})),predecessors:(row.predecessors||[]).map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt})=>({id,headline,observedAt}))}]];
  }));
+}
+
+
+// Bounded continuity metadata in the existing presentation storage.
+function usableRegistry(value){
+ return value?.version===1&&Number.isFinite(value.observedAt)&&Array.isArray(value.records)&&
+   Array.isArray(value.active)&&value.records.every(row=>row&&typeof row.id==='string'&&Array.isArray(row.keys)&&Array.isArray(row.history)&&Array.isArray(row.linked));
+}
+export function readStoredStoryRegistry(){
+ try{const value=JSON.parse(globalThis.localStorage?.getItem(STORAGE_KEY)||'null');return usableRegistry(value)?value:null;}catch{return null;}
+}
+export function storeStoryRegistry(value){
+ if(!usableRegistry(value))return false;
+ try{
+  const storage=globalThis.localStorage;if(!storage)return false;
+  const prior=readStoredStoryRegistry();
+  if(prior&&prior.observedAt>value.observedAt)return false;
+  storage.setItem(STORAGE_KEY,JSON.stringify(value));return true;
+ }catch{return false;}
+}
+export function chooseStoryHistory(previous,published,observedAt){
+ const candidates=[previous?.storyRegistry,published,readStoredStoryRegistry()].filter(value=>usableRegistry(value)&&value.observedAt<=observedAt);
+ candidates.sort((a,b)=>b.observedAt-a.observedAt);
+ return candidates.length?{...previous,storyRegistry:candidates[0]}:previous;
 }

@@ -332,7 +332,9 @@ try{
     if(slots[slot]?.failed)throw new Error('Snapshot slot unavailable');
     return normalizeRawStories(slots[slot]?.rows||[],slot,DEFAULT_CONFIG,referenceMs);
    },DEFAULT_CONFIG,undefined,undefined,undefined,{referenceMs});
-   const projection=result=>({parents:result.parents,stories:[...result.storiesById.entries()],excluded:[...result.excludedEvidence.entries()],eligible:[...result.eligibleStoryIds],hidden:[...result.hiddenIds],slots:result.slotsRefetched,ranAt:result.ranAt});
+   const {prepareFeaturedEditorialEvidence}=await import('/src/services/insightEditorialBrief.js');
+   prepareFeaturedEditorialEvidence(original);
+   const projection=result=>({editorialEvidence:result.editorialEvidenceById,parents:result.parents,stories:[...result.storiesById.entries()],excluded:[...result.excludedEvidence.entries()],eligible:[...result.eligibleStoryIds],hidden:[...result.hiddenIds],slots:result.slotsRefetched,ranAt:result.ranAt});
    return {snapshotHash:snapshot.contentHash,inputCount:Object.values(slots).reduce((n,slot)=>n+slot.rows.length,0),workerMs,originalMs:performance.now()-originalStart,phases,worker:projection(worker),original:projection(original)};
   });
   await mkdir('artifacts/observability',{recursive:true});

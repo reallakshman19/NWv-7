@@ -1,3 +1,4 @@
+import {storeStoryRegistry} from '../services/insightStoryRegistry.js';
 import { insightEvidenceRevisionSignature } from '../services/insightEventBriefing.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDataset } from '../data/orchestrator/useDataset.js';
@@ -184,6 +185,7 @@ function writeInsightCache(data, now = Date.now()) {
     const storage = safeGetLocalStorage();
     if (!storage) return false;
 
+    storeStoryRegistry(data.storyRegistry);
     storage.setItem(CACHE_KEY, JSON.stringify({
       ts: now,
       schemaVersion: CACHE_SCHEMA_VERSION,
@@ -444,7 +446,7 @@ async function runInsightPipelineSafely(signal,previousResult) {
     ? { ...DEFAULT_CONFIG, ...pipelineConfigOverrides }
     : DEFAULT_CONFIG;
 
-  const raw=await runInsightPipeline(fetcher,config,undefined,undefined,{signal,previousResult});
+  const raw=await runInsightPipeline(fetcher,config,undefined,undefined,{signal,previousResult,observedAt:snapshotTs});
   signal.throwIfAborted();
   // Runtime quality recovery already performs the output repair.
   const runtimeQuality=recoverInsightRuntimeQuality(raw,src,config);

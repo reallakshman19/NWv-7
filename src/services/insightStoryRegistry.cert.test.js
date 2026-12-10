@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import {describe,it,expect} from 'vitest';
+import {prepareFeaturedEditorialEvidence} from './insightEditorialBrief.js';
 import {reconcileStoryRegistry} from './insightStoryRegistry.js';
 import {readEditorialEvidence} from '../insight/src/cluster/sourceAssertion.js';
 const edition=JSON.parse(fs.readFileSync('public/newsdata/insight_latest.json','utf8'));
@@ -19,5 +20,22 @@ describe('actual-source continuity and editorial contributions',()=>{
   let broad=0;
   for(const row of rows){const e=readEditorialEvidence(row);for(const c of [...e.titleClaims,...e.excerptClaims]){expect(c.span).toContain(c.scope);if(c.basis==='role-action')broad++;}}
   expect(broad).toBeGreaterThan(0);
+ });
+});
+
+describe('reader preparation and chronology scope',()=>{
+ it('prepares source evidence without altering core membership, preserving reuse',()=>{
+  const result=make('actual',rows.slice(0,12));
+  const original=JSON.stringify([...result.storiesById]);
+  prepareFeaturedEditorialEvidence(result);
+  expect(JSON.stringify([...result.storiesById])).toBe(original);
+  const prior=new Map([...result.storiesById].map(([id,row])=>[id,{title:row.title,summary:row.summary,editorialEvidence:result.editorialEvidenceById[id]}]));
+  const later=make('actual',rows.slice(0,12));prepareFeaturedEditorialEvidence(later,prior);
+  expect(later.editorialEvidenceById).toEqual(result.editorialEvidenceById);
+  for(const id of Object.keys(later.editorialEvidenceById))expect(later.editorialEvidenceById[id]).toBe(result.editorialEvidenceById[id]);
+ });
+ it('retains prospective wording of genuine declared attendance reports',()=>{
+  const matching=rows.filter(row=>/to skip|to attend|plans to attend/i.test(row.title)).flatMap(row=>readEditorialEvidence(row).titleClaims).filter(c=>c.predicate==='attendance-decision');
+  for(const claim of matching)expect(claim.modality).toBe('prospective');
  });
 });

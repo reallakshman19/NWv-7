@@ -4,7 +4,7 @@ export function featureSignalKey(raw){
 }
 export function buildFeatureReuse(result){
  const rows=result?.storiesById instanceof Map?[...result.storiesById.values()]:Object.values(result?.storiesById||{});
- return rows.filter(row=>typeof row.normalizationSignalKey==='string'&&Array.isArray(row.embedding)&&row.embedding.length&&row.entities&&Array.isArray(row.keywords)&&Array.isArray(row.eventVerbs)&&Array.isArray(row.numbers)).map(row=>({id:row.id,title:row.title,summary:row.summary,signalKey:row.normalizationSignalKey,editorialEvidence:row.editorialEvidence,embedding:row.embedding,entities:row.entities,keywords:row.keywords,verbs:row.eventVerbs,numbers:row.numbers,topicTokens:row.storySignals?.topicTokens||[],angleHints:row.storySignals?.angleHints||[]}));
+ return rows.filter(row=>typeof row.normalizationSignalKey==='string'&&Array.isArray(row.embedding)&&row.embedding.length&&row.entities&&Array.isArray(row.keywords)&&Array.isArray(row.eventVerbs)&&Array.isArray(row.numbers)).map(row=>({id:row.id,title:row.title,summary:row.summary,signalKey:row.normalizationSignalKey,editorialEvidence:result?.editorialEvidenceById?.[row.id]||row.editorialEvidence,embedding:row.embedding,entities:row.entities,keywords:row.keywords,verbs:row.eventVerbs,numbers:row.numbers,topicTokens:row.storySignals?.topicTokens||[],angleHints:row.storySignals?.angleHints||[]}));
 }
 export function featureReuseIndex(rows=[]){return new Map(rows.map(row=>[row.id,row]));}
 export function reusableFeatures(raw,index){

@@ -35,7 +35,7 @@ function quantityKeys(text){
 }
 function modality(text){
  if(/\b(?:alleged|alleges?|allegedly|unconfirmed|rumou?r)\b/i.test(text))return 'allegation';
- if(/\b(?:may|might|could|likely|forecast|predict(?:s|ed)?|expects?|expected|will|plans? to|proposed|potential)\b/i.test(text))return 'prospective';
+ if(/\b(?:may|might|could|likely|forecast|predict(?:s|ed)?|expects?|expected|will|plans? to|proposed|potential|anticipated|scheduled|intends? to|set (?:to|for)|due to (?:meet|visit|attend)|to (?:skip|attend|visit|meet|launch|open|announce))\b/i.test(text))return 'prospective';
  return 'publisher assertion';
 }
 const polarity=text=>/\b(?:denies|denied|not|never|no longer|without)\b/i.test(text)?'negative or qualified':'affirmative';
@@ -46,7 +46,7 @@ const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
 const clauseScope=text=>text.split(/(?:,(?!\d)|[;|!?]|\s+\b(?:after|amid|because|following|despite|whereas|while|coinciding with|and warns?|and says?)\b)/iu)[0].trim();
 function claim(span,scope,field,rule,actor,object){
  return {predicate:rule.predicate,state:rule.state,label:rule.label,actor,object,basis:rule.basis||'typed',role:rule.role||'unspecified',action:rule.action||rule.state,
-   modality:rule.state==='proposed'?'prospective':modality(scope),polarity:polarity(scope),
+   modality:rule.state==='proposed'||rule.predicate==='attendance-decision'?'prospective':modality(scope),polarity:polarity(scope),
    quantities:quantityKeys(scope),timeScope:dateScope(scope),span,scope,field};
 }
 function readEditorialSpan(span,field){
@@ -57,17 +57,19 @@ function readEditorialSpan(span,field){
    const actor=words(m.groups.actor),object=rule.objectKey?[rule.objectKey]:words(m.groups.object);
    if(!actor.length||!object.length||/\b(?:after|before|while|amid|because|following|said|says|according to|not|never|may|might|could|will|if|whether)\b/i.test(m.groups.actor))continue;
    if(rule.predicate==='public-event'&&out.length)continue;
+   if(rule.basis==='role-action'&&/\b(?:a|an|the|of|to|for|in|on|from|by|unusually|very|particularly)\s*$/iu.test(m.groups.actor))continue;
    out.push(claim(span,scope,field,{...rule,action:normalized(m.groups.action)},actor,object));
  }
  const old=readSourceAssertion({title:scope});
- if(old&&policy.editorialAssertionLabels[old.action])
+ if(old&&policy.editorialAssertionLabels[old.action]&&!/\b(?:decision to|urging|urge[sd]?|called for|appeal .* to|request .* to)\b/i.test(scope))
    out.push(claim(span,scope,field,{predicate:old.action,state:old.state,label:policy.editorialAssertionLabels[old.action]},[...old.actor].sort(),[...old.object].sort()));
  return out;
 }
 export function readEditorialEvidence(report){
  const title=cleanAssertionText(report?.title),excerpt=cleanAssertionText(report?.excerpt??report?.summary);
- return {version:EDITORIAL_ASSERTION_VERSION,titleClaims:assertionSentences(title).flatMap(span=>readEditorialSpan(span,'title')),
-   excerptClaims:assertionSentences(excerpt).flatMap(span=>readEditorialSpan(span,'excerpt'))};
+ // Independent semicolon clauses; never invent the missing subject.
+ const read=(source,field)=>assertionSentences(source).flatMap(span=>span.split(/;\s*/u).flatMap(part=>readEditorialSpan(part.trim(),field).map(item=>({...item,span}))));
+ return {version:EDITORIAL_ASSERTION_VERSION,titleClaims:read(title,'title'),excerptClaims:read(excerpt,'excerpt')};
 }
 export function supportsEditorialClaim(a,b){
  return Boolean(a&&b&&a.basis!=='role-action'&&b.basis!=='role-action'&&a.predicate===b.predicate&&a.state===b.state&&a.modality===b.modality&&a.polarity===b.polarity&&

@@ -20,7 +20,7 @@ function contextualScore(report,sentence,evidence){
  if(shared.length<policy.minSharedHeadlineTerms)return 0;
  const named=new Set([...entityTerms(report.title),...entityTerms(sentence)]);
  const claims=evidence.excerptClaims.filter(c=>c.span===sentence);
- for(const c of [...evidence.titleClaims,...claims])for(const token of c.actor)named.add(token);
+ for(const c of [...evidence.titleClaims,...claims])if(c.basis!=='role-action')for(const token of c.actor)named.add(token);
  const substantive=shared.filter(token=>!named.has(token));
  // Same names without any shared object/content cannot select a sentence.
  // Keep the original excerpt accessible in Sources even when not selected.
@@ -50,7 +50,9 @@ export function buildEditorialBrief(event){
  const seen=new Set([canonical(lead?.title),...primary.sentences.map(canonical),...primary.context.map(canonical)]);
  const keys=row=>editorialEvidenceFor(row).titleClaims.map(editorialClaimKey);
  const covered=new Set(lead?keys(lead):[]);
- const candidates=same.map(row=>({row,key:canonical(row.title),claims:keys(row)}));
+ const candidates=same.map(row=>({row,key:canonical(row.title),claims:keys(row),brief:sourceExcerpt(row),terms:terms(row.title)}));
+ const selectedTerms=[terms(lead?.title)];
+ const usedOrigins=new Set(lead?.attributedOrigin?[lead.attributedOrigin]:[]);
  const supporting=[];
  while(candidates.length&&supporting.length<policy.maxSupportingSources){
    let best=-1,gain=-1;
@@ -58,11 +60,15 @@ export function buildEditorialBrief(event){
      const c=candidates[i];if(!c.key||seen.has(c.key))continue;
      const novelty=c.claims.filter(key=>!covered.has(key)).length;
      if(c.claims.length&&!novelty)continue;
-     if(novelty>gain){best=i;gain=novelty;}
+     const extra=c.brief.context.flatMap(s=>[...terms(s)]).filter(token=>!selectedTerms.some(t=>t.has(token)));
+     const redundancy=Math.max(0,...selectedTerms.map(t=>intersection(c.terms,t).length/Math.max(1,c.terms.size)));
+     const originRepeat=c.row.attributedOrigin&&usedOrigins.has(c.row.attributedOrigin);
+     const score=novelty+(extra.length?1:0)+(originRepeat?0:1)-redundancy;
+     if(score>gain){best=i;gain=score;}
    }
    if(best<0)break;
    const [c]=candidates.splice(best,1);seen.add(c.key);
-   c.claims.forEach(key=>covered.add(key));supporting.push(sourceExcerpt(c.row));
+   c.claims.forEach(key=>covered.add(key));selectedTerms.push(c.terms,...c.brief.context.map(terms));if(c.row.attributedOrigin)usedOrigins.add(c.row.attributedOrigin);supporting.push(c.brief);
  }
  return {primary,supporting,relatedCount:visible.length-same.length};
 }
@@ -106,7 +112,7 @@ export function perspectiveHighlights(group){
      if(row.attributedOrigin)item.origins.add(row.attributedOrigin);
    }
  }
- return [...selected.values()].map(({claim,row,reportIds,origins})=>({text:claim.scope,claim,row,reportIds,attributedOrigins:[...origins]}));
+ return [...selected.values()].map(({claim,row,reportIds,origins})=>({text:claim.span,claim,row,reportIds,attributedOrigins:[...origins]}));
 }
 export function storyThreadBrief(event){
  const visible=event.reports.filter(row=>!row.hidden&&row.url&&row.id!==event.lead?.id);
@@ -122,12 +128,14 @@ export function storyThreadBrief(event){
 export function prepareFeaturedEditorialEvidence(result,prior){
  const rows=result?.storiesById instanceof Map?result.storiesById:null;
  if(!rows)return result;
+ const evidence={};
  const ids=new Set((result.parents||[]).flatMap(parent=>[...(parent.childStoryIds||[]),...(parent.clusterStoryIds||[])]));
  for(const id of ids){
    const row=rows.get(id);if(!row)continue;
    const cached=prior?.get(id);
    const reused=cached?.title===row.title&&cached?.summary===row.summary?cached.editorialEvidence:null;
-   row.editorialEvidence=editorialEvidenceFor({...row,editorialEvidence:reused||row.editorialEvidence});
+   evidence[id]=editorialEvidenceFor({...row,editorialEvidence:reused||row.editorialEvidence});
  }
+ result.editorialEvidenceById=evidence;
  return result;
 }

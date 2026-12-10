@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {storeStoryRegistry} from '../../services/insightStoryRegistry.js';
 import { getDatasetLoader } from '../datasets/index.js';
 import { recordDiagnostic, beginOperation } from '../diagnosticsStore.js';
 import { envelopeReceipt } from '../observability/envelopeReceipt.js';
@@ -147,6 +148,7 @@ function startLoaderRequest(context, previousInsight) {
       const decorated = decorateFromContext(env, context, servedFrom);
       if (requestOwners.get(context.cacheKey) === owner) {
         cacheEnvelope(context.cacheKey, context.datasetId, decorated, context.normalizedOptions);
+        if(context.datasetId==='insight')storeStoryRegistry(decorated.data?.insight?.storyRegistry);
         recordDatasetLoaded(context.datasetId, decorated);
         finish(envelopeReceipt(decorated,{servedFrom}));
         linkResult(decorated,finish);
