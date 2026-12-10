@@ -4,6 +4,7 @@
 
 import { EvolutionRole, InsightConfig, InsightStory, AngleLabel } from "../types";
 import {RetainedCandidateIndex} from "./retainedCandidateIndex";
+import {createSparseCosineComparator} from "./sparseCosine";
 import type { ReportSuppression } from "../pipeline/eventIntelligence";
 import { canonicalPublisherFamily } from "../pipeline/publisherIdentity";
 import { hasConflictingEventIdentity, type OccurrenceContext } from "../cluster/eventOccurrenceIdentity";
@@ -402,6 +403,7 @@ export function* removeHardDuplicateSteps(
   const familyFor=(story:InsightStory)=>{const key=story.sourceGroup||story.source||'';let value=publisherFamilies.get(key);if(value===undefined){value=canonicalPublisherFamily(key);publisherFamilies.set(key,value);}return value;};
 
   const retainedIndex=new RetainedCandidateIndex();
+  const exactCosine=createSparseCosineComparator((a,b)=>cosineSimilarity(a,b,magnitudes));
   const indexAt=(position:number,story:InsightStory)=>retainedIndex.set(position,ngrams(titleFor(story.title)).size,familyFor(story));
   const appendKept=(story:InsightStory)=>{indexAt(kept.length,story);kept.push(story);};
 
@@ -573,10 +575,10 @@ export function* removeHardDuplicateSteps(
     for(const index of retainedIndex.familyPositions(familyFor(story))){
       if(index%32===0)yield;
       const k=kept[index];
-      if(cosineSimilarity(k.embedding,story.embedding,magnitudes)>=cfg.HARD_DUP_EMBED_SIM&&!hasConflictingEventIdentity(k,story,occurrences)){embedMatch=k;break;}
+      if(exactCosine(k.embedding,story.embedding)>=cfg.HARD_DUP_EMBED_SIM&&!hasConflictingEventIdentity(k,story,occurrences)){embedMatch=k;break;}
     }
     if (embedMatch) {
-      const score = cosineSimilarity(embedMatch.embedding, story.embedding,magnitudes);
+      const score = exactCosine(embedMatch.embedding,story.embedding);
 
       if (shouldKeepUsefulVariantOverEmbeddingDuplicate(story, embedMatch)) {
         recordUsefulVariantRescue(
@@ -612,7 +614,7 @@ export function* removeHardDuplicateSteps(
 
     const crossSourceEmbedMatch = kept.find(
       k => familyFor(k) !== familyFor(story) &&
-        cosineSimilarity(k.embedding, story.embedding,magnitudes) >= cfg.HARD_DUP_EMBED_SIM &&
+        exactCosine(k.embedding,story.embedding) >= cfg.HARD_DUP_EMBED_SIM &&
         !hasConflictingEventIdentity(k, story,occurrences)
     );
     if (
@@ -623,7 +625,7 @@ export function* removeHardDuplicateSteps(
         diagnostics,
         story,
         crossSourceEmbedMatch,
-        cosineSimilarity(crossSourceEmbedMatch.embedding, story.embedding,magnitudes)
+        exactCosine(crossSourceEmbedMatch.embedding,story.embedding)
       );
     }
 

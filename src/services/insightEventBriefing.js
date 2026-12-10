@@ -92,7 +92,7 @@ export function buildEventBriefings(result) {
     const origins=()=>visible.map(row=>sourceOriginEvidence(row.story));
     return {
       id:parent.parentId,rank,featured:featured.has(parent.parentId),headline:headline||text(leadEntry?.story.title)||'Untitled event',
-      memberIds,get reports(){return getDetails();},get lead(){return project(leadEntry);},leadMatchesHeadline:Boolean(exactLead),visibleCount:visible.length,
+      memberIds,memberUrls:uniq(entries.map(({story})=>safeReportUrl(story.canonicalUrl)||safeReportUrl(story.url))),get reports(){return getDetails();},get lead(){return project(leadEntry);},leadMatchesHeadline:Boolean(exactLead),visibleCount:visible.length,
       publisherCount:uniq(visible.map(row=>familyOf(row.story))).length,
       get originCount(){return uniq(origins().map(row=>row.agency)).length;},
       get relayCount(){return origins().filter(row=>row.relay).length;},
@@ -101,6 +101,7 @@ export function buildEventBriefings(result) {
       get latest(){return project(latestEntry);},
       get correction(){return getFacts().correction;},
       get development(){return getFacts().development;},
+      matchesExcerpt:query=>visible.some(({story})=>normalizeInsightText(story.summary).includes(query)),
       searchText:normalizeInsightText([headline,...visible.flatMap(({story})=>[story.title,story.category,story.region,...(story.entities?.places||[])]),...(parent.keyEntities||[]),...(parent.keyPlaces||[]),...(parent.keyVerbs||[])].join(' ')),
       categories:uniq(visible.map(({story})=>text(story.category)||text((story.sectionDomain||story.sourceContentDomain)==='unknown'?'':(story.sectionDomain||story.sourceContentDomain)))),
       topics,revisionCount,referenceCount,occurrenceGroupCount:directGroups.size,
@@ -117,8 +118,8 @@ export function buildEventBriefings(result) {
 // candidates overlap, require explicit reader selection instead of guessing.
 export function resolveBriefingSelection(events, selection) {
   if (!selection) return {event: events[0] || null, state: 'initial'};
-  const prior = new Set(selection.memberIds);
-  const overlaps = events.filter(event => event.memberIds.some(id => prior.has(id)));
+  const prior = new Set(selection.memberIds||[]),urls=new Set(selection.memberUrls||[]);
+  const overlaps = events.filter(event => event.memberIds.some(id => prior.has(id))||(event.memberUrls||[]).some(url=>urls.has(url)));
   if (overlaps.length === 1) return {event: overlaps[0], state: 'retained'};
   return {event: null, state: overlaps.length > 1 ? 'ambiguous' : 'absent'};
 }
@@ -126,7 +127,7 @@ export function filterBriefings(events, query, category, region, sort) {
   const q = normalizeInsightText(query);
   const filtered = events.filter(event => (!category || (event.topics||event.categories).includes(category) || event.categories.includes(category))
     && (!region || event.regions.includes(region))
-    && (!q || event.searchText.includes(q)));
+    && (!q || event.searchText.includes(q) || event.matchesExcerpt?.(q)));
   if (sort === 'latest') filtered.sort((a,b) => (b.latest?.publishedAt || 0) - (a.latest?.publishedAt || 0) || a.rank-b.rank);
   if (sort === 'coverage') filtered.sort((a,b) => b.visibleCount-a.visibleCount || a.rank-b.rank);
   return filtered;

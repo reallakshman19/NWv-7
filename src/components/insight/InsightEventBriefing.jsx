@@ -7,7 +7,7 @@ import '../../styles/InsightBriefing.css';
 const options = (events,key) => [...new Set(events.flatMap(event=>event[key]))].sort((a,b)=>a.localeCompare(b));
 export default function InsightEventBriefing({result}) {
   const events = useMemo(()=>buildEventBriefings(result),[result]);
-  const anchorFor = event => event ? {id:event.id,memberIds:event.memberIds} : null;
+  const anchorFor = event => event ? {id:event.id,memberIds:event.memberIds,memberUrls:event.memberUrls} : null;
   const [selectionState,setSelectionState] = useState(()=>({events,anchor:anchorFor(events[0])}));
   const selection = selectionState.anchor;
   const [view,setView] = useState('Overview');

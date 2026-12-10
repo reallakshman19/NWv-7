@@ -1,0 +1,42 @@
+import React from 'react';
+import {buildEditorialBrief,cleanSourceText} from '../../services/insightEditorialBrief.js';
+export function ReportLink({row,children}){
+ return row?.url?<a href={row.url} target="_blank" rel="noopener noreferrer">{children||row.title||row.publisher}</a>:<span>{children||row?.title||'Source link unavailable'}</span>;
+}
+export function Publication({row}){
+ return row?.publishedAt?<time dateTime={new Date(row.publishedAt).toISOString()}>{new Date(row.publishedAt).toLocaleString()}</time>:<span>Publication time unknown</span>;
+}
+function Attribution({row}){
+ return <span className="ib-meta"><ReportLink row={row}>{row.publisher}</ReportLink> · <Publication row={row}/>{row.attributedOrigin?' · Agency: '+row.attributedOrigin:''}{row.relay?' · Relay link':''}</span>;
+}
+export default function InsightEditorialOverview({event}){
+ const {primary,supporting,relatedCount}=buildEditorialBrief(event),lead=primary.source;
+ return <>
+  <section className="ib-editorial-section" aria-label="Executive summary">
+   <div className="ib-eyebrow">Executive summary</div><h3>{event.contextOnly?'Analysis and context':'The reported event'}</h3>
+   {lead?<><p className="ib-assertion">{event.leadMatchesHeadline?'Reported assertion: ':'Related report: '}<ReportLink row={lead}/></p>
+    {primary.sentences.length>0?<div className="ib-source-excerpt"><span className="ib-eyebrow">Source excerpt</span>{primary.sentences.map((sentence,i)=><p key={i}>{sentence}</p>)}</div>:<p className="ib-meta">The headline is the available event-specific statement. The supplied excerpt may describe background.</p>}
+    <Attribution row={lead}/>
+    {!event.leadMatchesHeadline&&<p className="ib-meta">Exact headline source unavailable; the linked report is shown in its own wording.</p>}
+    {lead.excerpt&&lead.excerpt!==lead.title&&<details className="ib-context"><summary>Full supplied excerpt</summary><p>{cleanSourceText(lead.excerpt)}</p></details>}
+   </>:<p>Source evidence unavailable in this edition.</p>}
+  </section>
+  <section className="ib-editorial-section" aria-label="Developments">
+   <div className="ib-eyebrow">Developments</div><h3>What has changed</h3>
+   {event.correction?<><p>Source-marked correction or withdrawal.</p><ReportLink row={event.correction}/><p>{event.correction.excerpt}</p><Attribution row={event.correction}/></>:event.development?<><div className="ib-transition"><div><span className="ib-eyebrow">Earlier report</span><p>{event.development.before.excerpt}</p><Attribution row={event.development.before.source}/></div><div><span className="ib-eyebrow">Later report</span><p>{event.development.after.excerpt}</p><Attribution row={event.development.after.source}/></div></div><p className="ib-meta">{event.development.limitation}</p></>:<p>No distinct factual development established from the supplied reports.</p>}
+   {event.latest&&event.latest.id!==lead?.id&&<div className="ib-latest"><span className="ib-eyebrow">Most recent publication</span><p><ReportLink row={event.latest}/></p><Attribution row={event.latest}/><p className="ib-meta">A later publication is not necessarily a new development.</p></div>}
+   {event.revisionCount>0&&<p className="ib-meta">{event.revisionCount} earlier article versions are available in Sources. Text revisions are not automatically factual developments.</p>}
+  </section>
+  {supporting.length>0&&<section className="ib-editorial-section" aria-label="Additional reporting"><div className="ib-eyebrow">Additional reporting</div><h3>Reports linked to the occurrence</h3>
+   {supporting.map(item=><div className="ib-support" key={item.source.id}><ReportLink row={item.source}/>{item.sentences.map((sentence,i)=><p key={i}>{sentence}</p>)}<Attribution row={item.source}/></div>)}
+   <p className="ib-meta">The engine associates these reports with the same occurrence; this is not independent confirmation.</p>
+  </section>}
+  <section className="ib-editorial-section" aria-label="Evidence and limitations">
+   <div className="ib-eyebrow">Evidence and limitations</div><h3>Reporting coverage</h3>
+   <dl className="ib-evidence-grid"><div><dt>Reports</dt><dd>{event.visibleCount}</dd></div><div><dt>Publisher families</dt><dd>{event.publisherCount}</dd></div><div><dt>Attributed agencies</dt><dd>{event.originCount}</dd></div><div><dt>Relay records</dt><dd>{event.relayCount}</dd></div></dl>
+   <p className="ib-meta">{event.unknownOriginCount} reports without attributed agency. Publisher and agency counts do not establish independent corroboration.</p>
+   {relatedCount>0&&<p className="ib-meta">{relatedCount} additional reports have related or unresolved occurrence identity. See Timeline and Perspectives.</p>}
+   {event.weak&&<p className="ib-meta">Limited coverage: the evidence may change as more reports become available.</p>}
+  </section>
+ </>;
+}

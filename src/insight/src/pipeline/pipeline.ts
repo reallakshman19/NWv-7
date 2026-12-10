@@ -69,7 +69,7 @@ export async function runInsightPipeline(
   previousClusterSizes: PreviousClusterSizes = new Map(),
   backgroundPrewarmCallback?: (slot: SnapshotSlot) => void,
   observe?: (event: { phase: string; [key: string]: any }) => void,
-  snapshotRun?: { referenceMs: number; signal?: AbortSignal; yieldControl?: () => Promise<void>; exhaustiveClustering?: boolean }
+  snapshotRun?: { referenceMs: number; signal?: AbortSignal; yieldControl?: () => Promise<void>; exhaustiveClustering?: boolean; collectAssociationEvidence?: boolean }
 ): Promise<InsightRunResult> {
   // Complete publication runs own their historical slots. Never import cached
   // stories from a different authority or mutate the live incremental cache.
@@ -139,6 +139,7 @@ export async function runInsightPipeline(
   // input list does not. Retain a reason ledger, never the excluded rows in a
   // visible parent or its story lookup map.
   const tagged = rawClusters.flatMap(cluster => cluster.stories);
+  if(snapshotRun?.collectAssociationEvidence)notify({phase:'association-evidence',members:tagged.map(story=>({id:story.id,parentId:story.parentId,occurrenceAnchorId:story.occurrenceAnchorId})),aliases:[...(duplicateDiagnostics.lineage||[])].map(([id,edge])=>[id,edge.keptId])});
   const admitted = applyTierCFallback(
     tagged.filter(story => !cfg.TIER_D_EXCLUDE || story.sourceTier !== "D"), cfg
   );
