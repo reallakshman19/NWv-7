@@ -511,5 +511,97 @@
       "1ab549e67cefce85",
       "baa90330f82f6f91"
     ]
+  ],
+  "developmentCases": [
+    {
+      "a": "5e7ba8c9aa31c2d5",
+      "b": "9efe2c4593d40265",
+      "expected": "reported-state-transition",
+      "reason": "Awaited 10-Q and later reported filing"
+    },
+    {
+      "a": "88fa05d277134d7f",
+      "b": "28363fc12fbc6d0a",
+      "expected": "reported-stance-transition",
+      "reason": "Earlier silence on attendance and later explicit declared intention not to attend same rally"
+    },
+    {
+      "a": "1c6052730417afe4",
+      "b": "5c64ad3e35e7c851",
+      "expected": null,
+      "reason": "Repeated announced absence"
+    },
+    {
+      "a": "5c64ad3e35e7c851",
+      "b": "812e07f229fef6ca",
+      "expected": null,
+      "reason": "Same announced absence, not actual attendance"
+    },
+    {
+      "a": "1ab549e67cefce85",
+      "b": "baa90330f82f6f91",
+      "expected": null,
+      "reason": "Identical equity-market forecast"
+    },
+    {
+      "a": "4ea6fddb9aac1bf0",
+      "b": "86dc1536d8290619",
+      "expected": null,
+      "reason": "Identical rupee-market closing report"
+    },
+    {
+      "a": "cf12ad6b27330552",
+      "b": "37b909eea33d8bb2",
+      "expected": null,
+      "reason": "Auction values differ; pricing basis not established"
+    },
+    {
+      "a": "e3b827c20262e8f1",
+      "b": "eb45a55d5560381a",
+      "expected": null,
+      "reason": "Auction headline plus historical dress context, not correction"
+    },
+    {
+      "a": "bfeb975a3d71e171",
+      "b": "31b8d1212630eb40",
+      "expected": null,
+      "reason": "Same survey"
+    },
+    {
+      "a": "e7ebca215f30b680",
+      "b": "31b8d1212630eb40",
+      "expected": null,
+      "reason": "Different penalty and survey occurrences"
+    },
+    {
+      "a": "be3ae9f07006b220",
+      "b": "4e6bc3aab93a8d47",
+      "expected": null,
+      "reason": "Attribution remains likely, no confirmed new action"
+    },
+    {
+      "a": "74668ae1645ddb7b",
+      "b": "fde798d32219e8d2",
+      "expected": null,
+      "reason": "Related drone report; actor identity not established by summaries"
+    },
+    {
+      "a": "5ed56f4ef533bac3",
+      "b": "dc3057de3f3678f6",
+      "expected": null,
+      "reason": "Rejection of casualty claim is not independent correction of entire operation"
+    },
+    {
+      "a": "91f5af970e547de0",
+      "b": "0d7f543fe0da649a",
+      "expected": null,
+      "reason": "Same tribunal document order"
+    },
+    {
+      "a": "516b18510ce6b6aa",
+      "b": "b13c84abb2432636",
+      "expected": null,
+      "reason": "Same monetary policy decision"
+    }
   ]
 }

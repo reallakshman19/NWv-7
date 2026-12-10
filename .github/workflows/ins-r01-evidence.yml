@@ -39,7 +39,7 @@ jobs:
           INSIGHT_BENCHMARK_OUTPUT_DIR: artifacts/ins-r01
         run: |
           set -o pipefail
-          npx vitest run --config vitest.config.js benchmarks/insight/insR01AnnotatedReplay.cert.test.js 2>&1 | tee artifacts/ins-r01/annotated.log
+          npx vitest run --config vitest.ins-r01.config.js benchmarks/insight/insR01AnnotatedReplay.cert.test.js 2>&1 | tee artifacts/ins-r01/annotated.log
       - name: Existing real-corpus engine replay
         continue-on-error: true
         env:
@@ -73,8 +73,10 @@ jobs:
           mkdir -p benchmarks/insight
           cp "$ROOT/benchmarks/insight/insR01AnnotatedReplay.cert.test.js" benchmarks/insight/
           cp "$ROOT/benchmarks/insight/ins-r01-source-labels.json" benchmarks/insight/
+          cp "$ROOT/vitest.ins-r01.config.js" .
           echo "INS_R01_BASELINE_DIR=$PWD" >> "$GITHUB_ENV"
-          INS_R01_SOURCE_ROOT="$ROOT" INSIGHT_BENCHMARK_OUTPUT_DIR="$ROOT/artifacts/ins-r01/baseline" npx vitest run --config vitest.config.js benchmarks/insight/insR01AnnotatedReplay.cert.test.js
+          mkdir -p "$ROOT/artifacts/ins-r01/baseline"
+          INS_R01_SOURCE_ROOT="$ROOT" INSIGHT_BENCHMARK_OUTPUT_DIR="$ROOT/artifacts/ins-r01/baseline" npx vitest run --config vitest.ins-r01.config.js benchmarks/insight/insR01AnnotatedReplay.cert.test.js 2>&1 | tee "$ROOT/artifacts/ins-r01/baseline/annotated.log"
       - name: Same-publication paired startup benchmark
         continue-on-error: true
         run: node scripts/measure_ins_r01_browser.mjs

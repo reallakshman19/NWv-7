@@ -13,6 +13,15 @@ describe('Source assertions and relay attribution',()=>{
  it('credits named relay agency without inventing publisher independence',()=>{
   for(const id of oracle.relayCases){const row=input.get(id);expect(row).toBeTruthy();expect(sourceOriginEvidence(row)).toMatchObject({agency:'reuters',relay:true});const e=project([row]);expect(e.originCount).toBe(1);expect(e.publisherCount).toBe(0);}
  });
+ it('tests annotated actual source developments and difficult negative controls',()=>{
+  for(const c of oracle.developmentCases){
+   const rows=[input.get(c.a),input.get(c.b)];
+   expect(rows.every(Boolean),c.reason).toBe(true);
+   const e=project(rows);
+   expect(e.development?.kind??null,c.reason).toBe(c.expected);
+   if(e.development){expect(e.development.before.source.url).toBeTruthy();expect(e.development.after.source.url).toBeTruthy();}
+  }
+ });
  it('keeps the matching uncredited publisher distinct from the named agency',()=>{
   for(const [a,b] of oracle.relayPairs){expect(input.get(a)&&input.get(b)).toBeTruthy();const e=project([input.get(a),input.get(b)]);expect(e.originCount).toBe(1);expect(e.publisherCount).toBe(1);expect(e.reports.find(r=>r.id===b).attributedOrigin).toBeNull();}
  });

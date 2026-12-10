@@ -15,13 +15,30 @@ function filingClaim(row) {
   if(filed && normalize(filed[1])===normalize(subject)) return {subject:normalize(subject),predicate:'filing-status',object:'10-Q',state:'filed',source:row,excerpt:filed[0]};
   return null;
 }
-const claimExtractors=[filingClaim];
+// A declared future attendance position is not proof that attendance occurred.
+function attendanceClaim(row){
+ if(!row.url||!row.publishedAt||row.hidden)return null;
+ const title=row.title.replace(/\s[-–—]\s(?:Reuters|Associated Press|AP News|AFP|PTI|ANI)$/i,'').replace(/^EXCLUSIVE:\s*/i,'');
+ const match=/^([\p{L}][\p{L}.'’ -]*?)\s+(silent on attending|plans to attend|says (?:he|she|they) will (?:not )?attend)\s+(.+)$/iu.exec(title);
+ if(!match)return null;
+ const action=match[2].toLowerCase(),subject=normalize(match[1]);
+ const objectText=match[3].replace(/\s+amid\s+.+$/i,'').replace(/,\s*(?:sources? say|officials? say|report says).*$/i,'').replace(/[’']s\b/gi,'');
+ const tokens=normalize(objectText).split(' ').filter(t=>!['the','a','an','in','at','with'].includes(t));
+ if(!subject||tokens.length<2)return null;
+ const state=action==='silent on attending'?'unannounced':action==='plans to attend'?'planned':action.includes(' not ')?'declared-not-attend':'declared-attend';
+ return {subject,predicate:'attendance-position',object:[...new Set(tokens)].sort().join(' '),state,source:row,excerpt:title};
+}
+const claimExtractors=[filingClaim,attendanceClaim];
 export function extractAttributedDevelopment(reports) {
-  const claims=reports.flatMap(row=>claimExtractors.map(extract=>extract(row)).filter(Boolean));
+  const claims=reports.flatMap(row=>claimExtractors.map(extract=>extract(row)).filter(Boolean)).sort((a,b)=>b.source.publishedAt-a.source.publishedAt);
   for(const after of claims){
-    if(after.state!=='filed')continue;
-    const before=claims.find(prior=>prior.state==='awaited'&&prior.subject===after.subject&&prior.predicate===after.predicate&&prior.object===after.object&&prior.source.publishedAt<after.source.publishedAt);
-    if(before)return {kind:'reported-state-transition',before,after,limitation:'Source reports describe a change of state; filing period and independent confirmation are not established.'};
+    const filing=after.predicate==='filing-status'&&after.state==='filed';
+    const stance=after.predicate==='attendance-position'&&after.state.startsWith('declared-');
+    if(!filing&&!stance)continue;
+    const before=claims.find(prior=>prior.subject===after.subject&&prior.predicate===after.predicate&&prior.object===after.object&&prior.source.publishedAt<after.source.publishedAt&&(filing?prior.state==='awaited':['unannounced','planned'].includes(prior.state)));
+    if(before)return filing
+      ?{kind:'reported-state-transition',before,after,limitation:'Source reports describe a change of state; filing period and independent confirmation are not established.'}
+      :{kind:'reported-stance-transition',before,after,limitation:'The sources report a change from an unannounced or planned position to a declared intention. Actual attendance is not established.'};
   }
   return null;
 }

@@ -14,9 +14,14 @@ async function replay(snapshot,limit){
  const input={...snapshot,stories:snapshot.stories.slice(0,limit)};
  const pool=buildInsightSnapshotPool(input,ref).pool,slots=new Map();
  for(const story of pool){const key=getSnapshotStorySlot(story,ref);if(!slots.has(key))slots.set(key,[]);slots.get(key).push(story);}
- const t=performance.now();let selection=null;
- const result=await runInsightPipeline(slot=>normalizeRawStories(slots.get(slot)||[],slot,DEFAULT_CONFIG,ref),DEFAULT_CONFIG,undefined,undefined,event=>{if(event.phase==='selection')selection=event;},{referenceMs:ref});
- return {result,summary:{raw:input.stories.length,pooled:pool.length,eligible:result.eligibleStoryIds?.size??result.storiesById.size,hidden:result.hiddenIds?.size??0,excluded:result.excludedEvidence?.size??0,clusters:selection?.clusterCount??null,ranked:selection?.ranked?.length??null,displayed:result.parents.length,elapsedMs:performance.now()-t,parents:result.parents.map(p=>({id:p.parentId,headline:p.canonicalHeadline,memberIds:p.clusterStoryIds}))}};
+ const t=performance.now();let selection=null,processingAt=null;
+ const slotTimings=[];
+ const result=await runInsightPipeline(async slot=>{
+   const start=performance.now(),rows=await normalizeRawStories(slots.get(slot)||[],slot,DEFAULT_CONFIG,ref);
+   slotTimings.push({slot,rows:rows.length,ms:performance.now()-start});return rows;
+ },DEFAULT_CONFIG,undefined,undefined,event=>{if(event.phase==='processing-start')processingAt=performance.now();if(event.phase==='selection')selection=event;},{referenceMs:ref});
+ const finished=performance.now();
+ return {result,summary:{raw:input.stories.length,pooled:pool.length,eligible:result.eligibleStoryIds?.size??result.storiesById.size,hidden:result.hiddenIds?.size??0,excluded:result.excludedEvidence?.size??0,clusters:selection?.clusterCount??null,ranked:selection?.ranked?.length??null,displayed:result.parents.length,elapsedMs:finished-t,normalizationAndIntakeMs:processingAt===null?null:processingAt-t,coreMs:processingAt===null?null:finished-processingAt,slotTimings,parents:result.parents.map(p=>({id:p.parentId,headline:p.canonicalHeadline,memberIds:p.clusterStoryIds}))}};
 }
 function classify(result,a,b){
  const left=result.storiesById.get(a),right=result.storiesById.get(b);

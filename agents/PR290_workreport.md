@@ -7,7 +7,7 @@
 | PR | #290 draft |
 | Branch | feat/ins-r01-event-briefing |
 | Base | a0563d0ebbcc479c2b2bfcae9e5c89b1365c489b |
-| HEAD | 2e5a157e7e1600374ba644c25e5a3fd4fdad3ff3 measured checkpoint; enclosing commit is B2/A2/C2 |
+| HEAD | ec1409312698c33c89ceaffd9e7eb60b2903d358 measured B2/A2/C2 checkpoint; enclosing commit corrects replay discovery and adds factual development cases |
 | Stage | 3 |
 | Last completed | Stage 2 implementation and NW browser checkpoint |
 | Engineering status | IN_PROGRESS |
@@ -39,9 +39,9 @@ Reuse existing engine and publication; no fabricated claims, new gates, mocks, p
 | DEC-012 | decision | P1 | ACCEPTED | Conservative claims | yes |
 | DEBT-013 | debt | P2 | DEFERRED | Legacy oversized modules | yes |
 | RISK-014 | risk | P1 | IN_PROGRESS | Legacy card consumers | yes |
-| ISS-015 | defect | P0 | IMPLEMENTED | Historical summary incorrectly shown as occurrence; distinguish linked headline and context | yes |
-| IMP-016 | improvement | P1 | IMPLEMENTED | 390px compact controls | yes |
-| ISS-017 | defect | P1 | IMPLEMENTED | Six observability jobs use obsolete card selector; support both actual interfaces | yes |
+| ISS-015 | defect | P0 | VALIDATED (NW) | Historical summary incorrectly shown as occurrence; distinguish linked headline and context | yes |
+| IMP-016 | improvement | P1 | VALIDATED | 390px compact controls | yes |
+| ISS-017 | defect | P1 | IN_PROGRESS | Six observability jobs use obsolete card selector; support both actual interfaces | yes |
 | ISS-018 | defect | P1 | IMPLEMENTED | Health action must reveal enclosing collapsed details | yes |
 | ISS-019 | defect | P1 | IMPLEMENTED | Missing explicit Reuters relay suffix; no inferred independent source | yes |
 | RISK-020 | risk | P1 | INVESTIGATING | V1 Actions absent | yes |
@@ -60,3 +60,6 @@ Register dispositions: ISS-002 code implemented, real predicate execution pendin
 
 ## 6. Exact checkpoint evidence and corrective action
 NW candidate 7780caa0ac70e87c2c2a6fc7f368da16a0725e9e: workflow 48501177038, six new real-source projection tests passed; existing real-corpus engine replay 1/1 passed. Workflow 48501176948: 60 Breaking News regression tests passed; smoke lint failed on two new UI issues (exported constant in component file and synchronous effect setState). Browser setup failed before compile because ubuntu-latest resolved to unsupported Ubuntu 26.04. Fixes in this enclosing commit: localize constant; conditional derived state on edition change instead of effect setState; pin advisory workflow to supported Ubuntu 24.04 as existing browser CI. No lint suppression or test weakening. V1 CI results not yet visible. Separate source-function evaluation across six editions: 21/21 observed NDTV navigation rows recognized, 43/43 naturally revised same-ID records produce different revision signatures, 5,446 raw edition rows projected by controlled ledger with no ID loss, filter leaves signature unchanged. This is source-level evidence, not actual clustered membership. Source corpus had no explicit wire credits under current shared parser; real wire chain falsifier still NOT_RUN. Gold pair: no new claim or correction, two publisher families, zero attributed agency origins. Native CI positive filing test passed. Browser evidence pending exact enclosing commit. Keep all remaining risks and planned annotation/benchmark scope open. No merge/deploy.
+
+## 7. B2/A2/C2 actual evidence and corrective action
+Exact head ec1409312698c33c89ceaffd9e7eb60b2903d358, advisory run 48507967864 artifact 16385137429: actual compiled Chromium desktop/mobile both PASS (10 events each, 1000 rows). One Insight snapshot request before and after search and all four views. Source assertion now linked headline with separate historical context; mobile controls single row. 6/6 earlier projection and 3/3 new source assertions/relay tests passed, existing real-corpus test 1/1 passed. 24/24 paired startup measurements pass. Desktop cold median 2563.9→2562.2 ms, warm 2466.7→2457.1; mobile cold 2150→2118, warm 2440.1→2456.3. 30% target NOT met. No false claim of startup improvement. Annotated-replay.log explicitly shows no tests discovered because normal vitest.config only includes src; advisory workflow green is NOT proof of engine pair accuracy. ISS-021: test discovery defect, corrected in enclosing commit by dedicated config (no new production gate), baseline replay log retained, actual normalization/core phase measurement added. INS-B2 further 15 source-labelled claim comparisons, two positive cases (reported Nvidia filing state and Carney declared intention after previously unannounced stance) and 13 negative; actual new test execution pending. No fabricated actual attendance or independent confirmation. Remaining V1 actual browser and pair replay, full 48 measurements, genuine syndication provenance, stale/withdrawal runtime tests, durable occurrence identity and performance profile. Do not merge. 
