@@ -140,7 +140,7 @@ export function storyRegistryIndex(result){
  return new Map((registry?.active||[]).flatMap(([parent,id])=>{
   const row=records.get(id);if(!row)return [];
   return [[parent,{id:row.id,thread:threads.get(row.threadId)||null,threadAmbiguous:row.threadAmbiguous||false,history:row.history||[],observations:row.observations||[],firstObservedAt:row.firstObservedAt||row.observedAt,continuity:row.continuity,
-    linked:(row.linked||[]).map(key=>records.get(key)).filter(Boolean) .map(({id,parentId,headline,observedAt,source,observations})=>({id,parentId:registry.active.find(([,activeId])=>activeId===id)?.[0]||null,headline,observedAt,source,observations:observations||[],evidence:(row.linkEvidence||[]).filter(item=>item.id===id)})),predecessors:(row.predecessors||[]).map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt})=>({id,headline,observedAt}))}]];
+    linked:(row.linked||[]).map(key=>records.get(key)).filter(Boolean) .map(({id,headline,observedAt,source,observations})=>({id,parentId:registry.active.find(([,activeId])=>activeId===id)?.[0]||null,headline,observedAt,source,observations:observations||[],evidence:(row.linkEvidence||[]).filter(item=>item.id===id)})),predecessors:(row.predecessors||[]).map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt})=>({id,headline,observedAt}))}]];
  }));
 }
 

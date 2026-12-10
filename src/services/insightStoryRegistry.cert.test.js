@@ -157,9 +157,9 @@ it('replays available dated collector sketches without losing source provenance 
  console.log('INS_R3_REGISTRY_REPLAY '+JSON.stringify({snapshots:snapshots.length,transitions,mode:'collector sketches, not independent story oracle'}));
 });
 
-import {INSIGHT_RETENTION_MS,INSIGHT_SNAPSHOT_MS,isInsightReportCurrent,isInsightSnapshotReportCurrent,pruneInsightRegistry,pruneInsightRevisions} from './insightRetention.js';
+import {INSIGHT_RETENTION_MS,INSIGHT_SNAPSHOT_MS,isInsightReportCurrent,isInsightSnapshotReportCurrent} from './insightRetention.js';
 import {pruneInsightResult,nextInsightExpiry} from './insightRetentionResult.js';
-import {getSnapshotStorySlot,selectSnapshotStoriesForSlot,createSlotProjectionCache,getSnapshotPoolHealth} from '../adapters/insightSnapshotIntake.js';
+import {getSnapshotStorySlot,selectSnapshotStoriesForSlot} from '../adapters/insightSnapshotIntake.js';
 import upahead from '../../config/upahead_retention_policy.json';
 it('enforces separate inclusive 48h reader and 60h snapshot boundaries on genuine archived source reports and preserves UpAhead',()=>{
  expect(INSIGHT_RETENTION_MS).toBe(48*3600000);
