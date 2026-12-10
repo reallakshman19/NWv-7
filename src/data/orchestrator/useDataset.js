@@ -4,7 +4,7 @@ import { recordDiagnostic, beginOperation } from '../diagnosticsStore.js';
 import { envelopeReceipt } from '../observability/envelopeReceipt.js';
 import {linkResult,resultTrace} from '../observability/resultTrace.js';
 import { useMountedRef } from '../../hooks/useMountedRef.js';
-import { getFetchMode, isLiveMode } from '../../utils/fetchMode.js';
+import { getDatasetFetchMode, FETCH_MODES } from '../../utils/fetchMode.js';
 import {
   buildDatasetCacheKey,
   mergeDatasetOptions,
@@ -97,11 +97,12 @@ function recordDatasetLoaded(datasetId, envelope) {
 }
 
 function createLoadContext(datasetId, options) {
-  const normalizedOptions = normalizeDatasetOptions(options, { liveMode: isLiveMode() });
+  const fetchMode=getDatasetFetchMode(datasetId);
+  const normalizedOptions = normalizeDatasetOptions(options, { liveMode: fetchMode===FETCH_MODES.LIVE });
   return {
     datasetId,
     startedAt: Date.now(),
-    fetchMode: getFetchMode(),
+    fetchMode,
     loader: getDatasetLoader(datasetId),
     normalizedOptions,
     cacheKey: buildDatasetCacheKey(datasetId, normalizedOptions),
@@ -130,11 +131,9 @@ function readInFlightEnvelope(context) {
   return inFlight.get(context.cacheKey).then(env => decorateFromContext(env, context, 'in-flight'));
 }
 
-function startLoaderRequest(context) {
+function startLoaderRequest(context, previousInsight) {
   const owner = {};
   requestOwners.set(context.cacheKey, owner);
-  // The prior Insight envelope supplies immutable article features only.
-  const previousInsight=context.datasetId==='insight'?envelopeCache.get(context.cacheKey)?.data?.insight:undefined;
   // Forced refresh supersedes the cache and pending acquisition for this key.
   envelopeCache.delete(context.cacheKey);
   cacheMetadata.delete(context.cacheKey);
@@ -165,7 +164,7 @@ function startLoaderRequest(context) {
 }
 
 function getInitialEnvelope(datasetId, options) {
-  const normalizedOptions = normalizeDatasetOptions(options, { liveMode: isLiveMode() });
+  const normalizedOptions = normalizeDatasetOptions(options, { liveMode: getDatasetFetchMode(datasetId)===FETCH_MODES.LIVE });
   const key = buildDatasetCacheKey(datasetId, normalizedOptions);
   const envelope = envelopeCache.get(key);
   return envelope?.ok && envelope.freshness === 'fresh' && Date.now() < (cacheMetadata.get(key)?.expiresAt || 0) ? envelope : null;
@@ -182,6 +181,9 @@ export async function loadDataset(datasetId, options = {}) {
   const context = createLoadContext(datasetId, options);
   if (!context.loader?.load) throw new Error(`Unknown dataset: ${datasetId}`);
 
+  // Capture immutable reusable features before expiry removes the envelope.
+  // Expiry invalidates the presentation, not the original article features.
+  const previousInsight=datasetId==='insight'?envelopeCache.get(context.cacheKey)?.data?.insight:undefined;
   const cached = readCachedEnvelope(context);
   if (cached) {
     const finish=beginOperation({moduleId:datasetId,operation:'cache-read',stage:'storage',...resultTrace(cached)});
@@ -192,7 +194,7 @@ export async function loadDataset(datasetId, options = {}) {
   if(pending){
     return pending.then(env=>{const finish=beginOperation({moduleId:datasetId,operation:'join-acquisition',stage:'acquisition',...resultTrace(env)});finish({outcome:'skipped',payloadHash:env?.payloadHash});return env;});
   }
-  return startLoaderRequest(context);
+  return startLoaderRequest(context, previousInsight);
 }
 
 export function useDataset(datasetId, options = {}) {

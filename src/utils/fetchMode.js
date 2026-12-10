@@ -34,6 +34,12 @@ export function getFetchMode() {
   return isCloudflareSectionsUnavailable() ? FETCH_MODES.LIVE : getPreferredFetchMode();
 }
 
+// Insight has its own snapshot-first acquisition and recovery chain. A
+// Sections-provider outage must not invalidate its healthy snapshot/cache.
+export function getDatasetFetchMode(datasetId) {
+  return datasetId === 'insight' ? getPreferredFetchMode() : getFetchMode();
+}
+
 export function subscribeFetchMode(onChange) {
   if (typeof window === 'undefined') return () => {};
   window.addEventListener(SECTIONS_DATA_SOURCE_STATUS_EVENT, onChange);

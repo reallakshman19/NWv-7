@@ -3,7 +3,7 @@ import {runInsightPipeline} from './insightObservedPipeline.js';
 import { fetchStoriesForSlot as fetchRawStoriesForSlot } from './newsFetcher.js';
 import { loadInsightSnapshot, createSnapshotRawFetcher, isFreshInsightCandidate, isUsableInsightCandidate } from './insightSnapshotFetcher.js';
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities.js';
-import { isLiveMode } from '../utils/fetchMode.js';
+import { getDatasetFetchMode, FETCH_MODES } from '../utils/fetchMode.js';
 import {
   createSectionsAuthorityInsightRawFetcher,
   loadSectionsAuthorityInsightFallback,
@@ -114,7 +114,7 @@ function withSnapshotFallback(primary, fallback, minPerSlot = MIN_LIVE_PER_SLOT)
 export async function createInsightFetcher() {
   const { preferSnapshots, browserWideFeedFetchAllowed } = getRuntimeCapabilities();
   const snapshotOnly = preferSnapshots || browserWideFeedFetchAllowed === false;
-  const liveMode = isLiveMode();
+  const liveMode = getDatasetFetchMode('insight') === FETCH_MODES.LIVE;
   // One validated artifact per acquisition, reused across fresh/stale/live
   // branches. Authority preference is unchanged; do not duplicate download,
   // JSON parse or enrichment when the fresh candidate is ineligible.
