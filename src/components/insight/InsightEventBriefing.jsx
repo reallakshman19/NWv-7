@@ -6,7 +6,9 @@ import '../../styles/InsightBriefing.css';
 const options = (events,key) => [...new Set(events.flatMap(event=>event[key]))].sort((a,b)=>a.localeCompare(b));
 export default function InsightEventBriefing({result}) {
   const events = useMemo(()=>buildEventBriefings(result),[result]);
-  const [selection,setSelection] = useState(null);
+  const anchorFor = event => event ? {id:event.id,memberIds:event.memberIds} : null;
+  const [selectionState,setSelectionState] = useState(()=>({events,anchor:anchorFor(events[0])}));
+  const selection = selectionState.anchor;
   const [view,setView] = useState('Overview');
   const [query,setQuery] = useState('');
   const [category,setCategory] = useState('');
@@ -22,12 +24,11 @@ export default function InsightEventBriefing({result}) {
   const regions = useMemo(()=>options(events,'regions'),[events]);
   const resolved = useMemo(()=>resolveBriefingSelection(events,selection),[events,selection]);
   const current = resolved.event;
-  // Remember the exact membership when an event is shown; carry its new
-  // membership forward only on unique reconciliation, not on rank changes.
-  useEffect(()=>{
-    if (!current) return;
-    setSelection(prior => prior?.id===current.id && prior.memberIds.join('|')===current.memberIds.join('|') ? prior : {id:current.id,memberIds:current.memberIds});
-  },[current]);
+  // Adjust selection only when a new edition arrives, not from an effect.
+  // Retain the previous anchor if no unique successor exists.
+  if(selectionState.events !== events) {
+    setSelectionState({events,anchor:current ? anchorFor(current) : selection});
+  }
   useEffect(()=>{
     if(!detailOpen && focusBack.current) {
       focusBack.current=false;
@@ -37,7 +38,7 @@ export default function InsightEventBriefing({result}) {
   },[detailOpen]);
   const choose = event => {
     scrollRef.current=listRef.current?.scrollTop || 0;
-    setSelection({id:event.id,memberIds:event.memberIds});
+    setSelectionState({events,anchor:anchorFor(event)});
     setView('Overview'); setDetailOpen(true);
   };
   const back = () => {focusBack.current=true;setDetailOpen(false);};

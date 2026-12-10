@@ -14,7 +14,7 @@ function ReportRow({row, excerpt=false}) {
     {excerpt && row.excerpt && <p>{row.excerpt}</p>}
   </li>;
 }
-export const BRIEFING_VIEWS = ['Overview','Timeline','Perspectives','Sources'];
+const BRIEFING_VIEWS = ['Overview','Timeline','Perspectives','Sources'];
 export default function InsightBriefingDetail({event, view, setView}) {
   return <article className="ib-detail" aria-label="Event briefing">
     <h2>{event.headline}</h2>
