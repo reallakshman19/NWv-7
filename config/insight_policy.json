@@ -1,7 +1,8 @@
 {
   "freshMaxAgeHours": 8,
-  "staleMaxAgeHours": 36,
+  "staleMaxAgeHours": 48,
   "heartbeatMaxAgeHours": 3,
   "freshnessBasis": "maxStoryPublishedAt",
-  "retentionHours": 36
+  "retentionHours": 48,
+  "snapshotRetentionHours": 60
 }

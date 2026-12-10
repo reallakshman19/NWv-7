@@ -2,12 +2,20 @@ import policy from '../../config/insight_policy.json';
 export const INSIGHT_RETENTION_HOURS=policy.retentionHours;
 export const INSIGHT_HOUR_MS=3600000;
 export const INSIGHT_RETENTION_MS=INSIGHT_RETENTION_HOURS*INSIGHT_HOUR_MS;
+export const INSIGHT_SNAPSHOT_HOURS=policy.snapshotRetentionHours;
+export const INSIGHT_SNAPSHOT_MS=INSIGHT_SNAPSHOT_HOURS*INSIGHT_HOUR_MS;
 // Never use fetch time, observation time, or revision time as publication evidence.
 const unknownConfidence=/^(?:low|unknown|fallback|inferred|estimated)$/i;
 const unknownSource=/^(?:missing|invalid|unknown|fetch_time_fallback|fetch_fallback|fetchedat|updated_parsed)$/i;
-export function withinInsightWindow(stamp,now,hours=INSIGHT_RETENTION_HOURS){
- const n=Number(stamp),clock=Number(now),window=Math.min(Number(hours),INSIGHT_RETENTION_HOURS)*INSIGHT_HOUR_MS;
+function withinBoundedWindow(stamp,now,hours,cap){
+ const n=Number(stamp),clock=Number(now),window=Math.min(Number(hours),cap)*INSIGHT_HOUR_MS;
  return Number.isFinite(n)&&n>0&&Number.isFinite(clock)&&Number.isFinite(window)&&window>=0&&n<=clock&&clock-n<=window;
+}
+export function withinInsightWindow(stamp,now,hours=INSIGHT_RETENTION_HOURS){
+ return withinBoundedWindow(stamp,now,hours,INSIGHT_RETENTION_HOURS);
+}
+export function withinInsightSnapshotWindow(stamp,now,hours=INSIGHT_SNAPSHOT_HOURS){
+ return withinBoundedWindow(stamp,now,hours,INSIGHT_SNAPSHOT_HOURS);
 }
 export function hasInsightPublicationTime(row){
  return !unknownConfidence.test(String(row?.timestampConfidence||row?.publishedAtConfidence||''))&&!unknownSource.test(String(row?.publishedAtSource||row?.timestampSource||''))&&Number.isFinite(Number(row?.publishedAt))&&Number(row?.publishedAt)>0;
@@ -15,9 +23,14 @@ export function hasInsightPublicationTime(row){
 export function isInsightReportCurrent(row,now,hours=INSIGHT_RETENTION_HOURS){
  return hasInsightPublicationTime(row)&&withinInsightWindow(row.publishedAt,now,hours);
 }
-export function pruneInsightRevisions(row,now){
+export function isInsightSnapshotReportCurrent(row,now,hours=INSIGHT_SNAPSHOT_HOURS){
+ return hasInsightPublicationTime(row)&&withinInsightSnapshotWindow(row.publishedAt,now,hours);
+}
+export function pruneInsightRevisions(row,now,snapshot=false){
  if(!Array.isArray(row?.revisionHistory))return row;
- const history=row.revisionHistory.filter(item=>isInsightReportCurrent(item,now)&&withinInsightWindow(item.observedAt,now)&&withinInsightWindow(item.replacedAt,now)&&Number(item.observedAt)<=Number(item.replacedAt));
+ const current=snapshot?isInsightSnapshotReportCurrent:isInsightReportCurrent;
+ const within=snapshot?withinInsightSnapshotWindow:withinInsightWindow;
+ const history=row.revisionHistory.filter(item=>current(item,now)&&within(item.observedAt,now)&&within(item.replacedAt,now)&&Number(item.observedAt)<=Number(item.replacedAt));
  return history.length===row.revisionHistory.length?row:{...row,revisionHistory:history};
 }
 export function pruneInsightRegistry(registry,now){

@@ -62,10 +62,13 @@ export function buildEditorialBrief(event){
      const c=candidates[i];if(!c.key||seen.has(c.key))continue;
      const novelty=c.claims.filter(key=>!covered.has(key)).length;
      if(c.claims.length&&!novelty)continue;
+     // Different outlets/headline wording do not establish new evidence.
+     if(!novelty&&!c.brief.context.length&&!c.brief.sentences.length)continue;
      const extra=c.brief.context.flatMap(s=>[...terms(s)]).filter(token=>!selectedTerms.some(t=>t.has(token)));
      const redundancy=Math.max(0,...selectedTerms.map(t=>intersection(c.terms,t).length/Math.max(1,c.terms.size)));
      const originRepeat=c.row.attributedOrigin&&usedOrigins.has(c.row.attributedOrigin);
      const score=novelty+(extra.length?1:0)+(originRepeat?0:1)-redundancy;
+     if(!novelty&&!extra.length)continue;
      if(score>gain){best=i;gain=score;}
    }
    if(best<0)break;
@@ -230,11 +233,15 @@ export function compareStoryAngleHistory(groups){
  const out=[];
  for(const items of byScope.values()){
   items.sort((a,b)=>a.row.publishedAt-b.row.publishedAt);
-  const seen=new Set();let previous=null;
+  let previous=null;
   for(const item of items){
-   const key=editorialClaimKey(item.claim);if(seen.has(key))continue;seen.add(key);
+   const key=editorialClaimKey(item.claim);
+   // Collapse adjacent repeats, not every earlier state: A→B→A may be a reversal.
+   if(previous&&editorialClaimKey(previous.claim)===key)continue;
    if(previous&&previous.row.url!==item.row.url&&previous.row.publishedAt<item.row.publishedAt){
-    const axes=['state','modality','polarity','quantities','timeScope'].filter(axis=>JSON.stringify(previous.claim[axis])!==JSON.stringify(item.claim[axis]));
+    const axes=['state','modality','polarity','quantities'].filter(axis=>JSON.stringify(previous.claim[axis])!==JSON.stringify(item.claim[axis]));
+    // Different reporting periods alone do not prove a changed state.
+    if(JSON.stringify(previous.claim.timeScope)!==JSON.stringify(item.claim.timeScope)){previous=item;continue;}
     if(axes.length)out.push({before:previous,after:item,axes});
    }
    previous=item;

@@ -77,7 +77,7 @@ export function buildSectionsAuthorityInsightPool(snapshot, nowMs = Date.now()) 
       const url = normalizeText(item?.url || item?.link || item?.guid);
       const key = canonicalStoryKey(item);
 
-      // Insight has a 36h horizon independent of Top Stories ranking.
+      // Insight uses the active reading horizon independent of Top Stories ranking.
       if (!key || !title || !url || publishedAt <= 0 || publishedAt > nowMs ||
           !isInsightReportCurrent({...item,publishedAt},nowMs) || !isAuthorityStoryUsable(item, 'insight', nowMs) || seen.has(key)) continue;
       seen.add(key);
@@ -108,7 +108,7 @@ export function buildSectionsAuthorityInsightPool(snapshot, nowMs = Date.now()) 
 
   // Oversized authorities retain evidence from every usable time window.
   // Total normalization work stays bounded, with no publisher-credit change.
-  const buckets = Object.values(SLOT_WINDOWS).map(window => stories.filter(story => {
+  const buckets = Object.values(SLOT_WINDOWS).filter(window=>window.minAgeMs<INSIGHT_RETENTION_MS).map(window => stories.filter(story => {
     const age = nowMs - story.publishedAt;
     return age >= window.minAgeMs && (age < window.maxAgeMs||window.maxAgeMs===INSIGHT_RETENTION_MS&&age===INSIGHT_RETENTION_MS);
   }));
@@ -133,11 +133,11 @@ export function createSectionsAuthorityInsightRawFetcher(snapshot) {
     const referenceMs=Number.isFinite(options?.referenceMs)?options.referenceMs:Date.now();
     const pool = project(referenceMs);
     const window = SLOT_WINDOWS[slot];
-    if (!window||slot==='minus36h'||slot==='minus48h') return [];
+    if (!window||window.minAgeMs>=INSIGHT_RETENTION_MS) return [];
 
     const inWindow = pool.filter(story => {
       const ageMs = referenceMs - Number(story.publishedAt || 0);
-      return ageMs >= window.minAgeMs && (ageMs < window.maxAgeMs||slot==='minus24h'&&ageMs===INSIGHT_RETENTION_MS);
+      return ageMs >= window.minAgeMs && (ageMs < window.maxAgeMs||window.maxAgeMs===INSIGHT_RETENTION_MS&&ageMs===INSIGHT_RETENTION_MS);
     });
     return inWindow.map(story => ({ ...story, _snapshotObservedAt: referenceMs }));
   };

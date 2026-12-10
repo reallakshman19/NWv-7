@@ -120,7 +120,7 @@ export function needsPrewarm(slot: SnapshotSlot, cfg: InsightConfig): boolean {
 export function getPublicationSlot(publishedAt: number, now: number = Date.now()): SnapshotSlot | null {
   const age = (now - publishedAt) / 3_600_000;
   if (!withinInsightWindow(publishedAt,now,INSIGHT_RETENTION_HOURS)) return null;
-  return age < 4 ? "now" : age < 12 ? "minus4h" : age < 24 ? "minus12h" : "minus24h";
+  return age < 4 ? "now" : age < 12 ? "minus4h" : age < 24 ? "minus12h" : age < 36 ? "minus24h" : "minus36h";
 }
 
 export function mergeSlotStories(

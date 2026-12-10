@@ -1,4 +1,4 @@
-import {INSIGHT_RETENTION_MS,isInsightReportCurrent,pruneInsightRevisions} from '../services/insightRetention.js';
+import {INSIGHT_RETENTION_MS,isInsightReportCurrent,isInsightSnapshotReportCurrent,pruneInsightRevisions} from '../services/insightRetention.js';
 import {sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
 import {readPublishedSnapshot} from '../utils/publishedSnapshotFetch.js';
 /**
@@ -84,9 +84,9 @@ async function loadInsightPublication(url,allowStale){
     snapshot.freshnessMs = storyAge;
     snapshot.artifactAgeMs = fileAge;
     snapshot.heartbeatStale = fileAge > (INSIGHT_POLICY.heartbeatMaxAgeHours || 3) * H;
-    const pool = (snapshot?.stories ?? []).filter(row=>isInsightReportCurrent(row,nowMs)).map((story, index) => (
+    const pool = (snapshot?.stories ?? []).filter(row=>isInsightSnapshotReportCurrent(row,nowMs)).map((story, index) => (
       enrichRawStoryWithSnapshotSignals({
-        ...pruneInsightRevisions(story,nowMs),
+        ...pruneInsightRevisions(story,nowMs,true),
         id: story?.id || story?.url || `snapshot-story-${index}`,
       }, snapshot)
     ));
@@ -149,7 +149,7 @@ export function buildInsightSnapshotPool(snapshot, nowMs = Date.now()) {
   // reports within that bound rather than trimming away event corroboration.
   const health = getSnapshotPoolHealth({ ...snapshot,
     stories: Array.isArray(snapshot?.stories) ? snapshot.stories.slice(0, MAX_INSIGHT_SNAPSHOT_STORIES) : [] }, nowMs);
-  const slots = ['now', 'minus4h', 'minus12h', 'minus24h'];
+  const slots = ['now', 'minus4h', 'minus12h', 'minus24h', 'minus36h', 'minus48h'];
   const buckets = slots.map(slot => {
     const bySource = new Map();
     for (const story of (health.bySlot[slot] || [])

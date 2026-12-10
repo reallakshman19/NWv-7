@@ -1,4 +1,4 @@
-import {INSIGHT_RETENTION_HOURS,INSIGHT_RETENTION_MS,isInsightReportCurrent,pruneInsightRevisions} from '../services/insightRetention.js';
+import {INSIGHT_SNAPSHOT_HOURS,INSIGHT_SNAPSHOT_MS,isInsightSnapshotReportCurrent,pruneInsightRevisions} from '../services/insightRetention.js';
 const H = 3_600_000;
 
 export const INSIGHT_SNAPSHOT_SLOT_NAMES = ['now', 'minus4h', 'minus12h', 'minus24h', 'minus36h', 'minus48h'];
@@ -23,7 +23,7 @@ export function createSlotProjectionCache(build, getRows) {
     for(const row of getRows()||[]){
       const stamp=Number(row?.publishedAt || row?.published_at || row?.pubDate || row?.date);
       if(!Number.isFinite(stamp)||stamp<=0)continue;
-      const boundary=[stamp,stamp+4*H,stamp+12*H,stamp+24*H,stamp+INSIGHT_RETENTION_MS+1].find(at=>at>now);
+      const boundary=[stamp,stamp+4*H,stamp+12*H,stamp+24*H,stamp+36*H,stamp+48*H,stamp+INSIGHT_SNAPSHOT_MS+1].find(at=>at>now);
       if(boundary!==undefined)expiresAt=Math.min(expiresAt,boundary);
     }
     return cached;
@@ -33,7 +33,7 @@ export function createSlotProjectionCache(build, getRows) {
 const DEFAULT_INTAKE_OPTIONS = {
   minStoriesPerSlot: 12,
   maxStoriesPerSlot: INSIGHT_SNAPSHOT_MAX_STORIES_PER_SLOT,
-  maxFallbackAgeHours: INSIGHT_RETENTION_HOURS,
+  maxFallbackAgeHours: INSIGHT_SNAPSHOT_HOURS,
 };
 
 function safeArray(value) {
@@ -100,8 +100,8 @@ export function getSnapshotStoryAgeMs(story, nowMs = Date.now()) {
 export function getSnapshotStorySlot(story, nowMs = Date.now()) {
   const ageMs = getSnapshotStoryAgeMs(story, nowMs);
 
-  if(ageMs>INSIGHT_RETENTION_MS)return 'older';
-  if(ageMs===INSIGHT_RETENTION_MS)return 'minus24h';
+  if(ageMs>INSIGHT_SNAPSHOT_MS)return 'older';
+  if(ageMs===INSIGHT_SNAPSHOT_MS)return 'minus48h';
   for (const slot of INSIGHT_SNAPSHOT_SLOT_NAMES) {
     const win = SLOT_WINDOWS[slot];
     if (ageMs >= win.min && ageMs < win.max) return slot;
@@ -158,7 +158,7 @@ function uniqueStories(stories) {
 export function getSnapshotPoolHealth(snapshot, nowMs = Date.now()) {
   const normalizedStories = safeArray(snapshot?.stories)
     .map((story, index) => normalizeSnapshotStory(story, index))
-    .filter(isValidSnapshotStory).map(row=>pruneInsightRevisions(row,nowMs));
+    .filter(isValidSnapshotStory).filter(row=>isInsightSnapshotReportCurrent(row,nowMs)).map(row=>pruneInsightRevisions(row,nowMs,true));
 
   const bySlot = {
     now: [],
@@ -204,9 +204,8 @@ export function selectSnapshotStoriesForSlot(snapshot, slot, options = {}) {
   const nowMs = asNumber(opts.nowMs, Date.now());
   if (!INSIGHT_SNAPSHOT_SLOT_NAMES.includes(slot)) return [];
   const health = getSnapshotPoolHealth(snapshot, nowMs);
-  const maxFallbackAgeMs = Math.min(opts.maxFallbackAgeHours,INSIGHT_RETENTION_HOURS) * H;
-  const withinRetention = story => isInsightReportCurrent(story,nowMs)&&getSnapshotStoryAgeMs(story, nowMs) <= maxFallbackAgeMs;
-  if(slot==='minus36h'||slot==='minus48h')return [];
+  const maxFallbackAgeMs = Math.min(opts.maxFallbackAgeHours,INSIGHT_SNAPSHOT_HOURS) * H;
+  const withinRetention = story => isInsightSnapshotReportCurrent(story,nowMs)&&getSnapshotStoryAgeMs(story, nowMs) <= maxFallbackAgeMs;
   const direct = (health.bySlot[slot] || []).filter(withinRetention);
   const fallbackPool = health.bySlot.now
     .concat(health.bySlot.minus4h)

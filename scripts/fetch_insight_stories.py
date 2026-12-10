@@ -2,7 +2,7 @@
 fetch_insight_stories.py — smart-TTL Insight story scraper.
 
 Smart-TTL merge: a slot is only re-fetched when its TTL has expired.
-Old stories are retained for 36 h from publishedAt.
+Snapshot stories are retained up to the configured snapshot horizon from publishedAt.
 
 Run via GitHub Actions (insight_refresh.yml):
   python scripts/fetch_insight_stories.py
@@ -52,7 +52,7 @@ SLOT_TTL_HOURS = {
     'minus24h': 4,  # was 12 — prevents 12h stale content in 24–36h bucket
 }
 
-INSIGHT_RETAIN_HOURS = int(json.loads((Path(__file__).resolve().parents[1] / 'config' / 'insight_policy.json').read_text(encoding='utf-8'))['retentionHours'])
+INSIGHT_RETAIN_HOURS = int(json.loads((Path(__file__).resolve().parents[1] / 'config' / 'insight_policy.json').read_text(encoding='utf-8'))['snapshotRetentionHours'])
 INSIGHT_ARCHIVE_KEEP_DAYS = 7
 MAX_FEED_BYTES = 1_000_000
 MAX_FEED_ITEMS = 40
@@ -214,8 +214,22 @@ def refresh_insight_snapshot(old_snapshot: dict, ts: int) -> tuple[dict, dict]:
             print(f'  [{slot}] re-fetched — {len(normalized)} stories')
 
     # Merge retained + fresh by ID (fresh wins on fetchedForSlots union)
+    # Preserve the original clock for a known article, even when the feed
+    # republishes or revises its text. No observation clock substitutes for it.
+    prior_by_url = {row.get('url'): row for row in old_snapshot.get('stories', []) if row.get('url') and row.get('publishedAt')}
     all_by_id = {**retained_by_id}
     for item in fresh_items:
+        prior = prior_by_url.get(item.get('url'))
+        if prior and str(prior.get('publishedAtSource') or '').lower() not in {'missing', 'invalid', 'unknown', 'fetch_time_fallback', 'fetch_fallback', 'fetchedat', 'updated_parsed'} and str(prior.get('timestampConfidence') or '').lower() not in {'low', 'unknown', 'fallback', 'inferred', 'estimated'}:
+            try:
+                original = int(prior['publishedAt'])
+                if 0 < original < int(item.get('publishedAt') or 0) and original <= ts:
+                    item['publishedAt'] = original
+                    for field in ('publishedAtSource', 'timestampConfidence', 'publishedAtConfidence', 'timestampSource'):
+                        if field in prior:
+                            item[field] = prior[field]
+            except (ValueError, TypeError, OverflowError):
+                pass
         sid = item.get('id')
         if not sid:
             continue
@@ -227,11 +241,11 @@ def refresh_insight_snapshot(old_snapshot: dict, ts: int) -> tuple[dict, dict]:
             all_by_id[sid] = item
 
     all_stories = sorted(keep_recent_stories(list(all_by_id.values()), ts), key=lambda row: row['publishedAt'], reverse=True)
-    # Preserve older temporal evidence under an oversized intake; the four
-    # buckets are publication ages, not the feed's acquisition-slot labels.
-    bounds = [(0, 4), (4, 12), (12, 24), (24, 36)]
+    # Preserve temporal evidence under the existing publication budget.
+    # Age buckets are not extra network acquisition requests.
+    bounds = [(0, 4), (4, 12), (12, 24), (24, 36), (36, 48), (48, INSIGHT_RETAIN_HOURS)]
     buckets = [[row for row in all_stories if low * H_MS <= ts - row['publishedAt'] < high * H_MS or (high == INSIGHT_RETAIN_HOURS and ts - row['publishedAt'] == high * H_MS)] for low, high in bounds]
-    bounded = [row for bucket in buckets for row in bucket[:MAX_SNAPSHOT_STORIES // 4]]
+    bounded = [row for bucket in buckets for row in bucket[:MAX_SNAPSHOT_STORIES // len(bounds)]]
     if len(all_stories) > len(bounded):
         kept = {row['id'] for row in bounded}
         bounded.extend(row for row in all_stories if row['id'] not in kept)
