@@ -1,0 +1,60 @@
+// Continuing-story identity is separate from occurrence identity. Only
+// qualified source scopes and direct explicit report anchors create a group.
+export function qualifiedThreadKey(key,row){
+ const title=String(row?.title||'');
+ if(key.startsWith('regulatory-filing:')){
+  const period=String.raw`(?:Q([1-4])\s*(?:FY\s*)?(20\d{2})|(20\d{2})\s*Q([1-4]))`;
+  const patterns=[new RegExp(String.raw`\b`+period+String.raw`\s+(?:delayed\s+)?10[- ]Q\b`,'gi'),new RegExp(String.raw`\b10[- ]Q(?:\s+(?:filing|report))?\s+(?:for|of)\s+`+period+String.raw`\b`,'gi')];
+  const periods=[...new Set(patterns.flatMap(pattern=>[...title.matchAll(pattern)].map(m=>(m[2]||m[3])+'-Q'+(m[1]||m[4]))))];
+  return periods.length===1?key+'|'+periods[0]:null;
+ }
+ if(key.startsWith('named-hazard:')){
+  const basins=[...new Set([...title.matchAll(/\b(?:north atlantic|south atlantic|north pacific|south pacific|bay of bengal|arabian sea|indian ocean)\b/gi)].map(m=>m[0].toLowerCase()))];
+  return basins.length===1?key+'|'+basins[0]:null;
+ }
+ return null;
+}
+const add=(map,key,id)=>{if(!map.has(key))map.set(key,new Set());map.get(key).add(id);};
+const scopes=row=>[...new Set((row.scopeReferences||[]).map(ref=>ref.identityKey).filter(Boolean))];
+export function assignStoryThreads(records,previous,activeIds){
+ const old=new Map(previous.map(row=>[row.id,row])),active=new Set(activeIds);
+ const candidates=new Map(),byKey=new Map(),byId=new Map();
+ const eligible=records.filter(row=>!row.retiredAmbiguous);
+ for(const row of eligible){
+  byId.set(row.id,row);
+  for(const key of row.keys||[])add(byKey,key,row.id);
+  for(const key of scopes(row))add(candidates,row.id,'thread:scope:'+encodeURIComponent(key));
+  const prior=old.get(row.id);
+  if(prior?.threadId)add(candidates,row.id,prior.threadId);
+ }
+ for(const row of eligible){
+  if(!active.has(row.id))continue;
+  for(const ref of row.refs||[]){
+   const ids=byKey.get(ref);
+   if(ids?.size!==1)continue;
+   const [anchorId]=ids;
+   if(anchorId===row.id)continue;
+   const anchor=byId.get(anchorId);
+   if(!anchor||anchor.scopeReferences?.length||row.scopeReferences?.length)continue;
+   // Do not inherit an anchor's neighbor identity or apply transitive closure.
+   const key='thread:anchor:'+encodeURIComponent(anchorId);
+   add(candidates,row.id,key);add(candidates,anchorId,key);
+  }
+ }
+ return records.map(row=>{
+  const keys=candidates.get(row.id);
+  const threadId=!row.retiredAmbiguous&&keys?.size===1?[...keys][0]:null;
+  return {...row,threadId,threadBasis:threadId?(threadId.startsWith('thread:scope:')?'qualified scope':'engine-linked report reference'):null,threadAmbiguous:Boolean(!row.retiredAmbiguous&&keys?.size>1)};
+ });
+}
+export function indexStoryThreads(registry){
+ const active=new Map((registry?.active||[]).map(([parent,id])=>[id,parent]));
+ const groups=new Map();
+ for(const row of registry?.records||[]){
+  if(!row.threadId||row.retiredAmbiguous)continue;
+  if(!groups.has(row.threadId))groups.set(row.threadId,{id:row.threadId,basis:row.threadBasis,occurrences:[]});
+  groups.get(row.threadId).occurrences.push({id:row.id,parentId:active.get(row.id)||null,headline:row.headline,observedAt:row.observedAt,source:row.source||null});
+ }
+ for(const group of groups.values())group.occurrences.sort((a,b)=>a.observedAt-b.observedAt||a.id.localeCompare(b.id));
+ return groups;
+}

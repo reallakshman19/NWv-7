@@ -21,6 +21,7 @@ export function groupResolvedLineage(result) {
 export const reportKind=classifyReportingKind;
 export const INSIGHT_LANES = [
   {id:'briefing',label:'Briefing'},
+  {id:'stories',label:'Developing stories'},
   {id:'developments',label:'Developments'},
   {id:'context',label:'Analysis & context'},
   {id:'revisions',label:'Article revisions'},
@@ -29,6 +30,11 @@ export const INSIGHT_LANES = [
 // A query or facet opens full discovery, never silently restricts search to
 // the featured frontier. Development membership uses attributed transitions.
 export function selectInsightLane(events, lane, hasFacet, briefingMode='featured') {
+  if(lane==='stories'){
+    const candidates=events.filter(event=>event.continuity?.thread?.occurrences.length>1||event.continuity?.linked.length>0||event.referenceCount>0);
+    if(hasFacet)return candidates;
+    const seen=new Set();return candidates.filter(event=>{const thread=event.continuity?.thread;if(!thread||thread.occurrences.length<2)return true;if(seen.has(thread.id))return false;seen.add(thread.id);return true;});
+  }
   if (lane === 'developments') return events.filter(event => event.development || event.correction);
   if (lane === 'context') return events.filter(event => event.reportKinds.some(kind => CONTEXT_KINDS.includes(kind)));
   if (lane === 'revisions') return events.filter(event => event.revisionCount>0);

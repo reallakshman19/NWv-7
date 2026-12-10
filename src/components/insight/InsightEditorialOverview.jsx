@@ -1,6 +1,6 @@
 import React from 'react';
 import {safeReportUrl} from '../../services/insightEventBriefing.js';
-import {buildEditorialBrief,cleanSourceText,storyThreadBrief} from '../../services/insightEditorialBrief.js';
+import {buildEditorialBrief,cleanSourceText,storyThreadBrief,buildAngleBriefing} from '../../services/insightEditorialBrief.js';
 export function ReportLink({row,children}){
  const url=safeReportUrl(row?.url);
  return url?<a href={url} target="_blank" rel="noopener noreferrer">{children||row.title||row.publisher}</a>:<span>{children||row?.title||'Source link unavailable'}</span>;
@@ -12,7 +12,7 @@ function Attribution({row}){
  return <span className="ib-meta"><ReportLink row={row}>{row.publisher}</ReportLink> · <Publication row={row}/>{row.attributedOrigin?' · Agency: '+row.attributedOrigin:''}{row.relay?' · Relay link':''}</span>;
 }
 export default function InsightEditorialOverview({event,continuity=event.continuity}){
- const {primary,supporting,relatedCount}=buildEditorialBrief(event),lead=primary.source,thread=storyThreadBrief(event);
+ const {primary,supporting,relatedCount}=buildEditorialBrief(event),lead=primary.source,thread=storyThreadBrief(event),angles=buildAngleBriefing(event);
  return <>
   <section className="ib-editorial-section" aria-label="Executive summary">
    <div className="ib-eyebrow">Executive summary</div><h3>{event.contextOnly?'Analysis and context':'The reported event'}</h3>
@@ -30,6 +30,10 @@ export default function InsightEditorialOverview({event,continuity=event.continu
    {event.latest&&event.latest.id!==lead?.id&&<div className="ib-latest"><span className="ib-eyebrow">Most recent publication</span><p><ReportLink row={event.latest}/></p><Attribution row={event.latest}/><p className="ib-meta">A later publication is not necessarily a new development.</p></div>}
    {event.revisionCount>0&&<p className="ib-meta">{event.revisionCount} earlier article versions are available in Sources. Text revisions are not automatically factual developments.</p>}
   </section>
+  {angles.length>0&&<section className="ib-editorial-section" aria-label="Editorial angles"><h3>What the angles contribute</h3>
+   {angles.map(({kind,contribution:item,count})=><div className="ib-support" key={kind}><strong>{kind}</strong><p>{item.text}</p><Attribution row={item.row}/><p className="ib-meta">{item.claim.modality} · {item.claim.polarity}{item.claim.basis==='role-action'?' · Candidate contribution':''}{count>1?' · '+count+' extracted contributions':''}</p>{item.sourceSpan!==item.text&&<details><summary>Source wording in context</summary><p>{item.sourceSpan}</p></details>}</div>)}
+   <p className="ib-meta">Source-attributed extracts, not independently verified facts. Open Perspectives for all available contributions.</p>
+  </section>}
   {supporting.length>0&&<section className="ib-editorial-section" aria-label="Additional reporting"><div className="ib-eyebrow">Additional reporting</div><h3>Reports linked to the occurrence</h3>
    {supporting.map(item=><div className="ib-support" key={item.source.id}><ReportLink row={item.source}/>{item.sentences.map((sentence,i)=><p key={i}>{sentence}</p>)}{item.context.length>0&&<div><span className="ib-meta">Related source context</span>{item.context.map((sentence,i)=><p key={i}>{sentence}</p>)}</div>}<Attribution row={item.source}/></div>)}
    <p className="ib-meta">The engine associates these reports with the same occurrence; this is not independent confirmation.</p>

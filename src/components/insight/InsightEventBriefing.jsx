@@ -8,7 +8,7 @@ import '../../styles/InsightBriefing.css';
 const options = (events,key) => [...new Set(events.flatMap(event=>event[key]))].sort((a,b)=>a.localeCompare(b));
 export default function InsightEventBriefing({result}) {
   const events = useMemo(()=>buildEventBriefings(result),[result]);
-  const anchorFor = event => event ? {id:event.id,storyId:event.continuity?.id,memberIds:event.memberIds,memberUrls:event.memberUrls} : null;
+  const anchorFor = event => event ? {id:event.id,storyId:event.continuity?.id,threadId:event.continuity?.thread?.id,memberIds:event.memberIds,memberUrls:event.memberUrls} : null;
   const [selectionState,setSelectionState] = useState(()=>({events,anchor:anchorFor(events[0])}));
   const selection = selectionState.anchor;
   const [view,setView] = useState('Overview');
@@ -23,6 +23,7 @@ export default function InsightEventBriefing({result}) {
   const [kind,setKind]=useState('');
   const [windowState,setWindowState] = useState({key:'',count:0});
   const [detailOpen,setDetailOpen] = useState(false);
+  const [threadNotice,setThreadNotice]=useState(false);
   const listRef = useRef(null);
   const selectedButton = useRef(null);
   const scrollRef = useRef(0);
@@ -45,6 +46,7 @@ export default function InsightEventBriefing({result}) {
   // Retain the previous anchor if no unique successor exists.
   if(selectionState.events !== events) {
     setSelectionState({events,anchor:current ? anchorFor(current) : selection});
+    setThreadNotice(resolved.state==='thread-retained');
   }
   useEffect(()=>{
     if(!detailOpen && focusBack.current) {
@@ -58,7 +60,7 @@ export default function InsightEventBriefing({result}) {
   const choose = event => {
     scrollRef.current=listRef.current?.scrollTop || 0;
     setSelectionState({events,anchor:anchorFor(event)});
-    setView('Overview'); setDetailOpen(true);
+    setView('Overview'); setDetailOpen(true);setThreadNotice(false);
   };
   const back = () => {focusBack.current=true;setDetailOpen(false);};
   return <div className={'ib-root'+(detailOpen?' ib-detail-open':'')} data-insight-briefing>
@@ -88,7 +90,7 @@ export default function InsightEventBriefing({result}) {
           <span className="ib-meta">{event.visibleCount} reports · {event.publisherCount} publisher families</span>
           <span className="ib-meta">{event.topics.filter(x=>x!=='Unclassified').join(' · ')||'Unclassified topic'}</span>
           {event.contextOnly && <span className="ib-meta">Analysis / context / forecast</span>}
-          {(event.referenceCount>0||event.continuity?.linked.length>0)&&<span className="ib-meta">Developing story · related occurrences</span>}{event.continuity?.history.length>0&&<span className="ib-meta">{event.continuity.history.length} earlier observed headlines</span>}
+          {event.continuity?.thread?.occurrences.length>1&&<span className="ib-meta">{event.continuity.thread.occurrences.length} occurrence records in {event.continuity.thread.basis==='qualified scope'?'continuing story':'engine-linked coverage'}</span>}{(event.referenceCount>0||event.continuity?.linked.length>0)&&<span className="ib-meta">Developing story · related occurrences</span>}{event.continuity?.history.length>0&&<span className="ib-meta">{event.continuity.history.length} earlier observed headlines</span>}
           {event.revisionCount>0&&<span className="ib-meta">{event.revisionCount} earlier article versions</span>}
           {(event.development || event.correction) && <span className="ib-meta">Attributed development</span>}
           {event.weak && <span className="ib-meta">Limited coverage</span>}
@@ -97,10 +99,11 @@ export default function InsightEventBriefing({result}) {
       </section>
       <div className="ib-reader">
         <button className="ib-back" type="button" onClick={back}>← Back to events</button>
+        {threadNotice&&<p role="status">The previous occurrence is no longer present; showing another occurrence in the same continuing story.</p>}
         {resolved.state==='ambiguous' && <p role="status">The selected event overlaps several updated clusters. Select a current event to continue.</p>}
         {resolved.state==='absent' && <p role="status">The selected event is not present in this edition. Select a current event to continue.</p>}
         {current && !filtered.includes(current) && <p role="status">Selected event is outside the current filters.</p>}
-        {current && <><InsightBriefingDetail event={current} view={view} setView={setView} headingRef={headingRef} historyDays={historyDays} observedAt={result?.storyRegistry?.observedAt}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Developing stories and related coverage</h3>{current.related.flatMap(link=>{const other=events.find(event=>event.id===link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other)}>{other.headline}<span className="ib-meta">{link.relation==='thread'?'Developing-story reference · ':''}{link.reason}</span></button>]:[];})}</section>}</>}
+        {current && <><InsightBriefingDetail event={current} view={view} setView={setView} headingRef={headingRef} historyDays={historyDays} observedAt={result?.storyRegistry?.observedAt} onSelectOccurrence={id=>{const next=events.find(event=>event.id===id);if(next)choose(next);}}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Developing stories and related coverage</h3>{current.related.flatMap(link=>{const other=events.find(event=>event.id===link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other)}>{other.headline}<span className="ib-meta">{link.relation==='thread'?'Developing-story reference · ':''}{link.reason}</span></button>]:[];})}</section>}</>}
       </div>
     </div>
   </div>;

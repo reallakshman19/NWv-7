@@ -113,7 +113,7 @@
       "objectPattern": "\\b(?:bill|amendment|resolution|act)\\b"
     }
   ],
-  "editorialVersion": "r2-scoped-continuity-5",
+  "editorialVersion": "r2-story-angle-6",
   "editorialAssertionLabels": {
     "attendance-decision": "Declared attendance position",
     "rate-change": "Monetary policy",
@@ -254,6 +254,13 @@
       "basis": "role-action",
       "role": "stakeholder",
       "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>opposes?|opposed|supports?|supported|criticis(?:es|ed)|criticiz(?:es|ed)|urges?|urged|demands?|demanded|welcomes?|welcomed|condemns?|condemned|calls? for|called for)\\s+(?<object>[^;!?]+)"
+    },
+    {
+      "predicate": "attributed-position",
+      "state": "reported",
+      "label": "Attributed statement",
+      "basis": "role-action",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>says|said|claims? that|claimed that|alleges?|alleged|denies that|denied that|denies allegations?|denied allegations?|warns? of|warned of|warns? that|warned that|argues?|argued|maintains?|maintained|insists?|insisted)\\s+(?<object>[^;!?]+)"
     },
     {
       "predicate": "public-event",

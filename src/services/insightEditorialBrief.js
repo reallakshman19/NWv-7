@@ -1,5 +1,5 @@
 import policy from '../../config/insight_editorial_policy.json';
-import {cleanAssertionText,assertionSentences,readEditorialEvidence,supportsEditorialClaim,editorialClaimKey,EDITORIAL_ASSERTION_VERSION} from '../insight/src/cluster/sourceAssertion.js';
+import {cleanAssertionText,assertionSentences,readEditorialEvidence,supportsEditorialClaim,editorialClaimKey,editorialScopeKey,EDITORIAL_ASSERTION_VERSION} from '../insight/src/cluster/sourceAssertion.js';
 import {extractLocalEntities} from '../adapters/nlpAdapter.js';
 // Extractive presentation: source wording, retrieval and direct assertion
 // matching are different evidence levels, never generated factual prose.
@@ -30,17 +30,19 @@ function contextualScore(report,sentence,evidence){
 export function sourceExcerpt(report){
  if(!report?.url||!report.title)return {kind:'unavailable',sentences:[],context:[],source:report||null};
  const title=canonical(report.title),evidence=editorialEvidenceFor(report),direct=new Set(),context=[];
+ const scopes=new Set(evidence.titleClaims.map(editorialScopeKey).filter(Boolean));
  for(const sentence of assertionSentences(report.excerpt??report.summary)){
    const key=canonical(sentence);if(!key||key===title||key.length<=title.length&&title.includes(key))continue;
    const matches=evidence.excerptClaims.filter(c=>c.span===sentence&&evidence.titleClaims.some(lead=>supportsEditorialClaim(lead,c)));
    // Only the matched clause is promoted. Its full source sentence may contain
    // additional assertions that have not been compared.
    if(matches.length){for(const c of matches)direct.add(c.scope);continue;}
+   const typed=evidence.excerptClaims.some(c=>c.span===sentence&&scopes.has(editorialScopeKey(c)));
    const score=contextualScore(report,sentence,evidence);
-   if(score>0)context.push({sentence,score});
+   if(typed||score>0)context.push({sentence,score,typed});
  }
  const sentences=[...direct].slice(0,policy.maxOverviewSentences);
- const related=[...new Set(context.sort((a,b)=>b.score-a.score).map(c=>c.sentence))].slice(0,Math.max(0,policy.maxOverviewSentences-sentences.length));
+ const related=[...new Set(context.sort((a,b)=>Number(b.typed)-Number(a.typed)||b.score-a.score).map(c=>c.sentence))].slice(0,Math.max(0,policy.maxOverviewSentences-sentences.length));
  return {kind:sentences.length?'source-excerpt':related.length?'source-context':'headline-only',sentences,context:related,source:report};
 }
 export function buildEditorialBrief(event){
@@ -115,7 +117,7 @@ export function perspectiveHighlights(group){
      if(row.attributedOrigin)item.origins.add(row.attributedOrigin);
    }
  }
- return [...selected.values()].map(({claim,row,reportIds,origins})=>({text:claim.span,claim,row,reportIds,attributedOrigins:[...origins]}));
+ return [...selected.values()].map(({claim,row,reportIds,origins})=>({text:claim.scope,sourceSpan:claim.span,claim,row,reportIds,attributedOrigins:[...origins]}));
 }
 export function storyThreadBrief(event){
  const visible=event.reports.filter(row=>!row.hidden&&row.url&&row.id!==event.lead?.id);
@@ -150,9 +152,11 @@ export function prepareFeaturedEditorialEvidence(result,prior){
 export function compareReportedContributions(event){
  const groups=new Map();
  for(const row of event.reports.filter(row=>!row.hidden&&row.url&&row.occurrenceAnchorId)){
-  for(const claim of editorialEvidenceFor(row).titleClaims){
-   if(claim.basis==='role-action'||!claim.actor.length||!claim.object.length)continue;
-   const key=JSON.stringify([row.occurrenceAnchorId,claim.predicate,claim.actor,claim.object]);
+  const data=editorialEvidenceFor(row),context=sourceExcerpt(row);
+  const eligible=data.excerptClaims.filter(c=>context.context.includes(c.span)||context.sentences.includes(c.scope));
+  for(const claim of [...data.titleClaims,...eligible]){
+   const scope=editorialScopeKey(claim);if(!scope)continue;
+   const key=JSON.stringify([row.occurrenceAnchorId,scope]);
    if(!groups.has(key))groups.set(key,[]);
    groups.get(key).push({row,claim});
   }
@@ -170,4 +174,15 @@ export function compareReportedContributions(event){
   if(axes.length)out.push({label:variants[0].claim.label,axes,variants:variants.slice(0,policy.maxSupportingSources)});
  }
  return out.slice(0,policy.maxSupportingSources);
+}
+
+// Overview contributions use only the lead or established same-occurrence
+// reports. Unresolved neighbors remain in the complete Perspectives/Sources.
+export function buildAngleBriefing(event){
+ const lead=event.lead,anchor=lead?.occurrenceAnchorId;
+ const rows=event.reports.filter(row=>!row.hidden&&row.url&&(row.id===lead?.id||(anchor&&row.occurrenceAnchorId===anchor)));
+ return groupReportPerspectives(rows).flatMap(group=>{
+  const highlights=perspectiveHighlights(group).sort((a,b)=>Number(a.claim.basis==='role-action')-Number(b.claim.basis==='role-action')||b.reportIds.length-a.reportIds.length);
+  return highlights.length?[{kind:group.kind,contribution:highlights[0],count:highlights.length}]:[];
+ }).sort((a,b)=>Number(a.contribution.claim.basis==='role-action')-Number(b.contribution.claim.basis==='role-action')||b.count-a.count).slice(0,policy.maxSupportingSources);
 }

@@ -137,6 +137,7 @@ export function resolveBriefingSelection(events, selection) {
   const prior = new Set(selection.memberIds||[]),urls=new Set(selection.memberUrls||[]);
   const overlaps = events.filter(event => event.memberIds.some(id => prior.has(id))||(event.memberUrls||[]).some(url=>urls.has(url)));
   if (overlaps.length === 1) return {event: overlaps[0], state: 'retained'};
+  if(!overlaps.length&&selection.threadId){const successors=events.filter(event=>event.continuity?.thread?.id===selection.threadId&&event.continuity.thread.basis==='qualified scope');if(successors.length===1)return {event:successors[0],state:'thread-retained'};if(successors.length>1)return {event:null,state:'ambiguous'};}
   return {event: null, state: overlaps.length > 1 ? 'ambiguous' : 'absent'};
 }
 export function filterBriefings(events, query, category, region, sort) {
@@ -154,7 +155,7 @@ export function insightEvidenceRevisionSignature(result) {
   return JSON.stringify([
     parents.map(parent => [parent.parentId, parent.canonicalHeadline, parent.canonicalSummary, parent.hiddenDuplicateIds, parent.finalParentScore]),
     result?.relatedOccurrences||[],
-    result?.storyRegistry?.records?.map(row=>[row.id,row.parentId,row.headline,row.history,row.linked,row.predecessors,row.linkEvidence])||[],
+    result?.storyRegistry?.records?.map(row=>[row.id,row.parentId,row.headline,row.history,row.linked,row.predecessors,row.linkEvidence,row.threadId,row.threadAmbiguous,row.source])||[],
     (result?.excludedReports||[]).map(row=>[row.id,row.parentId,row.reason,row.story?.title,row.story?.summary,row.story?.url,row.story?.revisionHistory,row.story?.occurrenceAnchorId]),
     (result?.reportLineage || []).map(row => [row.id,row.survivorId,row.parentId,row.state,row.reason,row.story?.title,row.story?.summary,row.story?.url,row.story?.publishedAt]),
     membership.map(id => {

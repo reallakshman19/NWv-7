@@ -60,7 +60,8 @@ function readEditorialSpan(span,field){
    if(!m?.groups)continue;
    const actor=words(m.groups.actor),object=rule.objectKey?[rule.objectKey]:words(m.groups.object);
    if(!actor.length||!object.length||/\b(?:after|before|while|amid|because|following|said|says|according to|not|never|may|might|could|will|if|whether)\b/i.test(m.groups.actor))continue;
-   if(rule.predicate==='public-event'&&out.length)continue;
+   if((rule.predicate==='public-event'||rule.predicate==='attributed-position')&&out.length)continue;
+   if(rule.predicate==='attributed-position'&&/\b(?:as|when|which|who|whose|that|but|and|or|to|for|with|from)\b/iu.test(m.groups.actor))continue;
    if(rule.basis==='role-action'&&/\b(?:a|an|the|of|to|for|in|on|from|by|unusually|very|particularly)\s*$/iu.test(m.groups.actor))continue;
    out.push(claim(span,scope,field,{...rule,action:normalized(m.groups.action)},actor,object));
  }
@@ -82,4 +83,9 @@ export function supportsEditorialClaim(a,b){
 }
 export function editorialClaimKey(c){
  return JSON.stringify([c.predicate,c.state,c.basis,c.basis==='role-action'?c.action:null,c.modality,c.polarity,c.actor,c.object,c.quantities,c.timeScope]);
+}
+
+// Shared proposition scope, not equality of state, polarity, amount or time.
+export function editorialScopeKey(c){
+ return c&&c.basis!=='role-action'&&c.actor?.length&&c.object?.length?JSON.stringify([c.predicate,c.actor,c.object]):null;
 }

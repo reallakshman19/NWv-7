@@ -63,3 +63,43 @@ it('does not persist generic site words as historical scope',()=>{
  const registry=reconcileStoryRegistry(make('actual-generic-scope',[row]),null,Number(edition.fetchedAt));
  expect(registry.records[0].scopeReferences.every(ref=>!ref.key.endsWith(':outside')&&!ref.key.endsWith(':track'))).toBe(true);
 });
+
+// Genuine archived source records; explicit graph inputs below challenge the
+// membership mechanics, not the correctness of automatic semantic labelling.
+import {assignStoryThreads,qualifiedThreadKey,indexStoryThreads} from './insightStoryThread.js';
+import {groupReportPerspectives,perspectiveHighlights,buildAngleBriefing} from './insightEditorialBrief.js';
+it('does not turn an unqualified recurring filing into a unique thread',()=>{
+ const actual=rows.filter(row=>/10[- ]q/i.test(row.title));
+ for(const row of actual)for(const key of readScopedReferences(row).thread.filter(k=>k.startsWith('regulatory-filing:'))){
+  if(!/\b(?:Q[1-4]\s*(?:FY\s*)?20\d{2}|20\d{2}\s*Q[1-4])\b/i.test(row.title))expect(qualifiedThreadKey(key,row)).toBeNull();
+ }
+ const registry=reconcileStoryRegistry(make('actual',rows.slice(0,12)),null,Number(edition.fetchedAt));
+ expect(registry.records.every(row=>!row.threadId||row.threadBasis)).toBe(true);
+});
+it('preserves explicit reference membership without inheriting an ambiguous anchor',()=>{
+ const [a,b,c]=rows;
+ const stamp=Number(edition.fetchedAt);
+ const record=(row,refs=[])=>({id:row.id,parentId:row.id,keys:['id:'+row.id],refs,scopeReferences:[],headline:row.title,observedAt:stamp});
+ const first=assignStoryThreads([record(a),record(b,['id:'+a.id])],[],[a.id,b.id]);
+ expect(first[0].threadId).toBeTruthy();expect(first[0].threadId).toBe(first[1].threadId);expect(first[0].id).not.toBe(first[1].id);
+ const next=assignStoryThreads([first[0],record(c,['id:'+a.id])],first,[c.id]);
+ expect(next[1].threadId).toBe(first[0].threadId);
+ const ambiguous=assignStoryThreads([record(a),record(b),record(c,['id:'+a.id,'id:'+b.id])],[],[a.id,b.id,c.id]);
+ expect(ambiguous[2].threadId).toBeNull();expect(ambiguous[2].threadAmbiguous).toBe(true);
+ expect(indexStoryThreads({records:first,active:first.map(row=>[row.parentId,row.id])}).get(first[0].threadId).occurrences).toHaveLength(2);
+});
+it('presents attributable clause scopes without promoting unanchored neighbors into the overview',()=>{
+ const reports=rows.map(row=>({...row,excerpt:row.summary,publisher:row.source,hidden:false}));
+ let highlights=0;
+ for(const group of groupReportPerspectives(reports))for(const item of perspectiveHighlights(group)){expect(item.sourceSpan).toContain(item.text);expect(item.reportIds).toContain(item.row.id);highlights++;}
+ expect(highlights).toBeGreaterThan(0);
+ const lead=reports.find(row=>readEditorialEvidence(row).titleClaims.length>0);expect(lead).toBeTruthy();
+ for(const item of buildAngleBriefing({lead,reports}))expect(item.contribution.row.id).toBe(lead.id);
+});
+
+// Real negative controls discovered in the archived NW source corpus.
+it('distinguishes discourse attribution from an idiomatic claim or embedded actor',()=>{
+ const byId=new Map(rows.map(row=>[row.id,row]));
+ for(const id of ['138a7ed68f4a118f','d4c20ab5fff35827']){const row=byId.get(id);if(row)expect(readEditorialEvidence(row).titleClaims.some(c=>c.predicate==='attributed-position')).toBe(false);}
+ for(const id of ['523cd0cb0571dfaa','4e73755f5a9ae35c','fc020ef4d35979cc']){const row=byId.get(id);if(row){const claims=readEditorialEvidence(row).titleClaims.filter(c=>c.predicate==='attributed-position');expect(claims.length).toBeGreaterThan(0);expect(claims.every(c=>c.basis==='role-action')).toBe(true);}}
+});
