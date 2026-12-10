@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import {describe,it,expect} from 'vitest';
 import {buildEventBriefings, resolveBriefingSelection, filterBriefings, insightEvidenceRevisionSignature} from './insightEventBriefing.js';
+import {extractReportedChanges} from './insightClaimTransitions.js';
 import {isGenericPublisherPage} from '../insight/src/cluster/eventOccurrenceIdentity.ts';
 const files=fs.readdirSync('public/newsdata').filter(name=>/^insight_\d{4}-\d\d-\d\d\.json$/.test(name)).sort().slice(-3);
 const snapshots=files.map(name=>JSON.parse(fs.readFileSync('public/newsdata/'+name,'utf8')));
@@ -74,4 +75,17 @@ describe('INS-R01 actual source-record evidence projection',()=>{
     result.storiesById.set(row.id,{...row,summary:sample.find(s=>s.summary && s.summary!==row.summary)?.summary||sample[1].title});
     expect(insightEvidenceRevisionSignature(result)).not.toBe(before);
   });
+});
+
+it('retains explicit publisher-reported changes as a separate source-grounded lane',()=>{
+ const reports=pool.map(row=>({...row,excerpt:row.summary||'',hidden:false}));
+ const changes=extractReportedChanges(reports);
+ expect(changes.length).toBeGreaterThan(0);
+ for(const change of changes){
+  expect(change.source.title).toContain(change.excerpt);
+  expect(change.source.url).toBeTruthy();
+  expect(change.source.publishedAt).toBeGreaterThan(0);
+  expect(change.actor.length).toBeGreaterThan(0);
+  expect(change.object.length).toBeGreaterThan(0);
+ }
 });

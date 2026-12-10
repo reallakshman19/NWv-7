@@ -1,3 +1,4 @@
+import {readExplicitChangeContributions} from '../insight/src/cluster/sourceAssertion.js';
 // Source-first typed transitions. The extractors only return a claim when an
 // explicit subject, reporting object and state are present in the source text.
 // Add other claim families with independently annotated real examples, not
@@ -45,4 +46,17 @@ export function extractAttributedDevelopment(reports) {
 export function isExplicitCorrection(row) {
   return /^(?:correction|corrected|retraction|withdrawal)\b/i.test(row.title)
     || /^(?:correction|retraction|withdrawal)\s*[:—-]/i.test(row.excerpt);
+}
+
+// Explicitly reported changes do not require inventing an earlier report.
+// Preserve source wording and collapse equivalent extracted contributions.
+export function extractReportedChanges(reports){
+ const seen=new Set(),changes=[];
+ const ordered=reports.filter(row=>!row.hidden&&row.url&&row.publishedAt).slice().sort((a,b)=>b.publishedAt-a.publishedAt||String(a.id).localeCompare(String(b.id)));
+ for(const row of ordered)for(const claim of readExplicitChangeContributions(row)){
+  const key=JSON.stringify([row.occurrenceAnchorId||row.id,claim.kind,claim.actor,claim.object]);
+  if(seen.has(key))continue;seen.add(key);
+  changes.push({...claim,source:row,excerpt:claim.scope});
+ }
+ return changes;
 }

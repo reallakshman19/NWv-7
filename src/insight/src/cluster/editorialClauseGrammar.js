@@ -6,6 +6,7 @@ const norm=value=>String(value||'').normalize('NFKC').toLowerCase();
 const families=policy.clauseGrammarFamilies;
 const actionLabels=new Map(families.flatMap(f=>f.forms.map(form=>[form,f.label])));
 const sourceVerbs=new Set([...actionLabels.keys()]);
+const transitions=new Map(policy.clauseTransitionActions.flatMap(group=>group.forms.map(form=>[form,group.label])));
 const intention=new Set(policy.clauseIntentionForms);
 const modal=/^(?:may|might|could|would|will|should|must|can|cannot|to)$/i;
 const be=/^(?:is|are|was|were|be|been|being)$/i;
@@ -20,14 +21,18 @@ export function readCompositionalClause(text){
  const words=tokens(text);
  // Existing local verb inventory, supplemented by grammatical action families.
  for(let i=1;i<words.length;i++){
-  const word=words[i];if(!sourceVerbs.has(word.value)&&!isLocalNewsVerb(word.value))continue;
+  const word=words[i];
+  const phrase=word.value+' '+(words[i+1]?.value||'');
+  const transitionForm=transitions.has(phrase)?phrase:transitions.has(word.value)?word.value:null;
+  if(!transitionForm&&!sourceVerbs.has(word.value)&&!isLocalNewsVerb(word.value))continue;
+  const end=transitionForm===phrase?words[i+1].end:word.end;
   let start=i;
   // Preserve modal/auxiliary/negation wording in the original clause.
   while(start>0&&(modal.test(words[start-1].value)||be.test(words[start-1].value)||have.test(words[start-1].value)||negative.test(words[start-1].value)))start--;
   if(!start)continue;
   const subject=text.slice(0,words[start].start).trim();
-  const action=text.slice(words[start].start,word.end);
-  const complement=text.slice(word.end).trim();
+  const action=text.slice(words[start].start,end);
+  const complement=text.slice(end).trim();
   // These word forms have noun/idiomatic readings; a noun object alone is
   // insufficient for a change in the reporting subject's actual state.
   if(/^(?:momentum|ground|behind|short|apart|into|out of)\b/i.test(complement)&&/^(?:gain|gains|gained|fell|falls|fall|drop|drops|dropped)$/i.test(word.value))continue;
@@ -41,7 +46,7 @@ export function readCompositionalClause(text){
   // A bare past participle may be an omitted-copula headline, never assert its
   // subject is the acting party. Store the original wording and subject role.
   const subjectRole=passive||(!auxiliary.length&&/(?:ed|en)$/.test(word.value))?'unresolved grammatical subject':'grammatical subject';
-  return {subject,complement,action,label:actionLabels.get(word.value)||'Reported action',subjectRole,prospective:auxiliary.some(x=>modal.test(x))||intention.has(word.value),negative:auxiliary.some(x=>negative.test(x))};
+  return {subject,complement,action,label:transitions.get(transitionForm)||actionLabels.get(word.value)||'Reported action',transition:transitions.get(transitionForm)||null,subjectRole,prospective:auxiliary.some(x=>modal.test(x))||intention.has(word.value),negative:auxiliary.some(x=>negative.test(x))};
  }
  return null;
 }

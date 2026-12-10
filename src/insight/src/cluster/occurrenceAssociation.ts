@@ -47,7 +47,7 @@ export class OccurrenceAssociator {
     if(assertion.relation==="same")return done("same",1,"compatible source-attributed action and object",1,assertion.evidence);
     if(commonHazard&&!x.compound&&!y.compound)return done("same",1,"same named hazard reference",1,[...x.hazards].filter(name=>y.hazards.has(name)));
     if(scoped.thread.length)return {...done("related",ref.containment,"Shared named developing-story reference; occurrence identity remains separate",0,scoped.thread),scopedThread:true};
-    if(ref.shared.length<2&&!directObject)return done("uncertain",0,"insufficient headline-to-report reference");
+    if(ref.shared.length<2&&!directObject)return assertion.relation==="related"?done("related",ref.containment,"Partial source assertion scope; occurrence identity unresolved",0,assertion.evidence):done("uncertain",0,"insufficient headline-to-report reference");
     // Only reference-bearing pairs reach the existing engine. Its overrides
     // propose a thread; they are not proof that two reported actions coincide.
     const pair=compareTopicFeatures(a,b,context.topics);
@@ -58,6 +58,8 @@ export class OccurrenceAssociator {
       this.profile.breakingPairs++;
       if(this.breaking(a,b))return done("same",1,"shared direct news occurrence evidence",raw,ref.shared);
     }
+    // A shared phrase alone must not silently resolve an incomplete typed scope.
+    if(assertion.relation==="related")return done("related",Math.max(raw,ref.containment),"Partial source assertion scope; occurrence identity unresolved",raw,assertion.evidence);
     if(raw>=cfg.SAME_EVENT_THRESHOLD&&ref.phrases.length>0)return done("same",raw,"strong direct article reference",raw,ref.phrases);
     const legacy=applyClusterOverrides(a,b,raw,cfg,context,pair);
     const explicitReference=directObject||ref.phrases.length>0||ref.subject||

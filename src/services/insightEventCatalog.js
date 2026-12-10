@@ -35,7 +35,7 @@ export function selectInsightLane(events, lane, hasFacet, briefingMode='featured
     if(hasFacet)return candidates;
     const seen=new Set();return candidates.filter(event=>{const thread=event.continuity?.thread;if(!thread||thread.occurrences.length<2)return true;if(seen.has(thread.id))return false;seen.add(thread.id);return true;});
   }
-  if (lane === 'developments') return events.filter(event => event.development || event.correction);
+  if (lane === 'developments') return events.filter(event => event.development || event.correction || event.reportedChanges?.length);
   if (lane === 'context') return events.filter(event => event.reportKinds.some(kind => CONTEXT_KINDS.includes(kind)));
   if (lane === 'revisions') return events.filter(event => event.revisionCount>0);
   if (lane === 'briefing' && !hasFacet) return briefingMode==='balanced'?balancedBriefing(events):events.filter(event => event.featured);

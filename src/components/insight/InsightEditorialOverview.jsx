@@ -11,6 +11,11 @@ export function Publication({row}){
 function Attribution({row}){
  return <span className="ib-meta"><ReportLink row={row}>{row.publisher}</ReportLink> · <Publication row={row}/>{row.attributedOrigin?' · Agency: '+row.attributedOrigin:''}{row.relay?' · Relay link':''}</span>;
 }
+export function ReportedChanges({event}){
+ const changes=event.reportedChanges||[];
+ if(!changes.length)return null;
+ return <section aria-label="Explicitly reported changes"><h4>Explicitly reported changes</h4>{changes.map((change,i)=><div className="ib-support" key={change.source.id+'-'+i}><strong>{change.kind}</strong><p>{change.excerpt}</p><Attribution row={change.source}/>{change.span!==change.excerpt&&<details><summary>Source wording in context</summary><p>{change.span}</p></details>}</div>)}<p className="ib-meta">Publisher-reported actions, not independently verified state transitions. No earlier state has been invented.</p></section>;
+}
 export default function InsightEditorialOverview({event,continuity=event.continuity}){
  const {primary,supporting,relatedCount}=buildEditorialBrief(event),lead=primary.source,thread=storyThreadBrief(event),angles=buildAngleBriefing(event);
  return <>
@@ -26,7 +31,8 @@ export default function InsightEditorialOverview({event,continuity=event.continu
   </section>
   <section className="ib-editorial-section" aria-label="Developments">
    <div className="ib-eyebrow">Developments</div><h3>What has changed</h3>
-   {event.correction?<><p>Source-marked correction or withdrawal.</p><ReportLink row={event.correction}/><p>{event.correction.excerpt}</p><Attribution row={event.correction}/></>:event.development?<><div className="ib-transition"><div><span className="ib-eyebrow">Earlier report</span><p>{event.development.before.excerpt}</p><Attribution row={event.development.before.source}/></div><div><span className="ib-eyebrow">Later report</span><p>{event.development.after.excerpt}</p><Attribution row={event.development.after.source}/></div></div><p className="ib-meta">{event.development.limitation}</p></>:<p>No distinct factual development established from the supplied reports.</p>}
+   {event.correction?<><p>Source-marked correction or withdrawal.</p><ReportLink row={event.correction}/><p>{event.correction.excerpt}</p><Attribution row={event.correction}/></>:event.development?<><div className="ib-transition"><div><span className="ib-eyebrow">Earlier report</span><p>{event.development.before.excerpt}</p><Attribution row={event.development.before.source}/></div><div><span className="ib-eyebrow">Later report</span><p>{event.development.after.excerpt}</p><Attribution row={event.development.after.source}/></div></div><p className="ib-meta">{event.development.limitation}</p></>:event.reportedChanges?.length>0?<p>Sources explicitly report a change; see the attributed wording below.</p>:<p>No distinct factual development established from the supplied reports.</p>}
+   <ReportedChanges event={event}/>
    {event.latest&&event.latest.id!==lead?.id&&<div className="ib-latest"><span className="ib-eyebrow">Most recent publication</span><p><ReportLink row={event.latest}/></p><Attribution row={event.latest}/><p className="ib-meta">A later publication is not necessarily a new development.</p></div>}
    {event.revisionCount>0&&<p className="ib-meta">{event.revisionCount} earlier article versions are available in Sources. Text revisions are not automatically factual developments.</p>}
   </section>

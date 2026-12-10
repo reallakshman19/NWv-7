@@ -1,5 +1,6 @@
 import policy from '../../../../config/insight_assertion_policy.json';
 import {readCompositionalClause} from './editorialClauseGrammar.js';
+import {extractLocalEntities} from '../../../adapters/nlpAdapter.js';
 // Headline-local evidence, never a generated fact. No source-specific names.
 const decisionStageRules=policy.actions.filter(rule=>rule.id==='legal-decision').map(rule=>({state:rule.state,pattern:new RegExp(rule.pattern,'iu'),object:new RegExp(rule.objectPattern,'iu')}));
 /** A distinct reported decision stage must not be suppressed as a vector-only repeat. */
@@ -8,8 +9,32 @@ export function hasDistinctDecisionStage(a,b){
  const x=read(a),y=read(b);return x.length>0&&y.length>0&&!x.some(state=>y.includes(state));
 }
 function applyAliases(s,aliases){for(const [from,to] of Object.entries(aliases))s=s.replace(new RegExp("\\b"+from+"\\b","gu"),to);return s;}
-function readAssertion(story,p){const original=String(story?.title||"");const title=original.replace(/\s[-–—]\s(?:Reuters|Associated Press|AP News|AFP|PTI|ANI)$/i,"").split(/[,;](?=\s*[A-Z])/)[0];const normalized=applyAliases(title.normalize("NFKC").toLowerCase().replace(/[’']s\b/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim(),p.aliases);if(/\b(?:may|might|could|likely|expected to|forecast|rumour|rumor|denies that|not confirmed)\b/.test(normalized))return null;for(const rule of p.actions){const match=new RegExp(rule.pattern,"u").exec(normalized);if(!match||match.index===0)continue;const actorText=normalized.slice(0,match.index).trim();if(/\b(?:not|never|if|whether|after|before)\b/.test(actorText))continue;const after=normalized.slice(match.index+match[0].length).trim();const date=after.match(/\b(?:on|dated)\s+((?:\d{4} \d{1,2} \d{1,2})|(?:(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?: \d{4})?))/)?.[1]||"";const objectText=applyAliases(after.split(/\b(?:amid|despite|after|ahead of|as|while|on|because|meet him|meet her|meet them)\b/u)[0].trim(),p.objectAliases[rule.id]||{});if(rule.objectPattern&&!new RegExp(rule.objectPattern,"u").test(objectText))continue;const actor=[...new Set(actorText.split(/\s+/).filter(x=>x.length>1&&!p.ignoreActor.includes(x)))];const object=[...new Set(objectText.split(/\s+/).filter(x=>x.length>1&&!p.ignoreObject.includes(x)&&!/^\d+$/.test(x)))];if(actor.length&&object.length>=p.minObjectTokens)return {action:rule.id,state:rule.state,actor,object,date,source:original};}return null;}
-function compareAssertions(a,b,p){if(!a||!b||a.action!==b.action)return {relation:"unknown",evidence:[]};const actor=a.actor.filter(x=>b.actor.includes(x)),object=a.object.filter(x=>b.object.includes(x));if(!actor.length||actor.length!==a.actor.length||actor.length!==b.actor.length||object.length<p.minObjectTokens||object.length!==a.object.length||object.length!==b.object.length)return {relation:"unknown",evidence:[]};const evidence=[...actor,a.action,...object];return {relation:a.state!==b.state||(a.date&&b.date&&a.date!==b.date)?"thread":"same",evidence};}
+// A geographic possessive can qualify a named actor, not replace it. Never
+// collapse different institutions or infer a single-surname identity.
+function geographicActorAlias(title,actor,p){
+ const prefix=/^([\p{L}\p{N}. -]+?)[’']s\s+/u.exec(title)?.[1];
+ if(!prefix)return {};
+ const canon=value=>applyAliases(String(value).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim(),p.aliases);
+ const qualifier=canon(prefix);
+ if(!extractLocalEntities(prefix).places.some(place=>canon(place)===qualifier))return {};
+ const tokens=qualifier.split(/\s+/).filter(x=>x.length>1&&!p.ignoreActor.includes(x));
+ if(!tokens.length||actor.length-tokens.length<2||!tokens.every((token,index)=>actor[index]===token))return {};
+ return {actorCore:actor.slice(tokens.length),actorQualifier:qualifier};
+}
+function readAssertion(story,p){const original=String(story?.title||"");const title=clauseScope(original.replace(/\s[-–—]\s(?:Reuters|Associated Press|AP News|AFP|PTI|ANI)$/i,""));const normalized=applyAliases(title.normalize("NFKC").toLowerCase().replace(/[’']s\b/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim(),p.aliases);if(/\b(?:may|might|could|likely|expected to|forecast|rumour|rumor|denies that|not confirmed)\b/.test(normalized))return null;for(const rule of p.actions){const match=new RegExp(rule.pattern,"u").exec(normalized);if(!match||match.index===0)continue;const actorText=normalized.slice(0,match.index).trim();if(/\b(?:not|never|if|whether|after|before)\b/.test(actorText))continue;const after=normalized.slice(match.index+match[0].length).trim();const date=after.match(/\b(?:on|dated)\s+((?:\d{4} \d{1,2} \d{1,2})|(?:(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?: \d{4})?))/)?.[1]||"";const objectText=applyAliases(after.split(/\b(?:amid|despite|after|ahead of|as|while|on|because|meet him|meet her|meet them)\b/u)[0].trim(),p.objectAliases[rule.id]||{});if(rule.objectPattern&&!new RegExp(rule.objectPattern,"u").test(objectText))continue;const actor=[...new Set(actorText.split(/\s+/).filter(x=>x.length>1&&!p.ignoreActor.includes(x)))];const object=[...new Set(objectText.split(/\s+/).filter(x=>x.length>1&&!p.ignoreObject.includes(x)&&!/^\d+$/.test(x)))];if(actor.length&&object.length>=p.minObjectTokens)return {action:rule.id,state:rule.state,actor,object,date,source:original,...geographicActorAlias(original,actor,p)};}return null;}
+function compareAssertions(a,b,p){
+ if(!a||!b||a.action!==b.action)return {relation:"unknown",evidence:[]};
+ if(a.actorQualifier&&b.actorQualifier&&a.actorQualifier!==b.actorQualifier)return {relation:"unknown",evidence:[]};
+ const left=a.actorCore||a.actor,right=b.actorCore||b.actor;
+ const actor=left.filter(x=>right.includes(x)),object=a.object.filter(x=>b.object.includes(x));
+ if(!actor.length||actor.length!==Math.min(left.length,right.length)||object.length<p.minObjectTokens||object.length!==Math.min(a.object.length,b.object.length))return {relation:"unknown",evidence:[]};
+ const evidence=[...actor,a.action,...object];
+ const exact=actor.length===left.length&&actor.length===right.length&&object.length===a.object.length&&object.length===b.object.length;
+ // An abbreviated actor or missing object qualifier is a retrieval/reference
+ // signal, not proof of the same occurrence.
+ if(!exact)return {relation:"related",evidence};
+ return {relation:a.state!==b.state||(a.date&&b.date&&a.date!==b.date)?"thread":"same",evidence};
+}
 function assertionKeys(a){return a?[...a.actor.map(x=>"assert:"+a.action+":actor:"+x),...a.object.map(x=>"assert:"+a.action+":object:"+x)]:[];}
 export const readSourceAssertion=story=>readAssertion(story,policy);
 export const compareAssertionEvidence=(a,b)=>compareAssertions(a,b,policy);
@@ -82,6 +107,16 @@ function readEditorialSpan(span,field){
    }
  }
  return out;
+}
+export function readExplicitChangeContributions(report){
+ const headline=cleanAssertionText(report?.title).replace(/\s[-–—]\s(?:Reuters|Associated Press|AP News|AFP|PTI|ANI)$/i,'');
+ return assertionSentences(headline).flatMap(span=>span.split(/;\s*/u).flatMap(part=>{
+  const scope=clauseScope(part.trim()),parsed=readCompositionalClause(scope);
+  if(!parsed?.transition||parsed.prospective||parsed.negative||parsed.subjectRole!=='grammatical subject'||modality(part)!=='publisher assertion'||polarity(part)!=='affirmative'||/\b(?:if|unless|whether|allegedly|unconfirmed)\b/i.test(part))return [];
+  const actor=words(parsed.subject),object=words(parsed.complement);
+  if(!actor.length||!object.length)return [];
+  return [{kind:parsed.transition,actor,object,action:normalized(parsed.action),scope,span:part.trim()}];
+ }));
 }
 export function readEditorialEvidence(report){
  const title=cleanAssertionText(report?.title),excerpt=cleanAssertionText(report?.excerpt??report?.summary);

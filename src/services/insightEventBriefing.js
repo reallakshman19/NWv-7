@@ -1,6 +1,6 @@
 import { canonicalPublisherFamily, isVerifiedPublisherFamily } from '../insight/src/pipeline/publisherIdentity.ts';
 import { publicationTime } from './breakingNewsIntelligence.js';
-import { extractAttributedDevelopment, isExplicitCorrection } from './insightClaimTransitions.js';
+import { extractAttributedDevelopment, extractReportedChanges, isExplicitCorrection } from './insightClaimTransitions.js';
 import {storyRegistryIndex} from './insightStoryRegistry.js';
 import {editorialEvidenceFor} from './insightEditorialBrief.js';
 import { sourceOriginEvidence } from './insightSourceOrigin.js';
@@ -92,7 +92,7 @@ export function buildEventBriefings(result) {
     // List/index stays lightweight. Full report rows are only materialized when
     // a reader opens details. Development lane computes facts without retaining
     // every event's report graph.
-    let detailed=null,facts=null;
+    let detailed=null,facts=null,reportedChanges=null;
     const getDetails=()=>detailed??=entries.map(project);
     const getFacts=()=>{
       if(facts)return facts;
@@ -116,6 +116,7 @@ export function buildEventBriefings(result) {
       get latest(){return project(latestEntry);},
       get correction(){return getFacts().correction;},
       get development(){return getFacts().development;},
+      get reportedChanges(){return reportedChanges??=extractReportedChanges(visible.map(project));},
       matchesExcerpt:query=>visible.some(({story})=>normalizeInsightText(story.summary).includes(query)),
       searchText:normalizeInsightText([headline,...visible.flatMap(({story})=>[story.title,story.category,story.region,...(story.entities?.places||[])]),...(parent.keyEntities||[]),...(parent.keyPlaces||[]),...(parent.keyVerbs||[])].join(' ')),
       categories:uniq(visible.map(({story})=>text(story.category)||text((story.sectionDomain||story.sourceContentDomain)==='unknown'?'':(story.sectionDomain||story.sourceContentDomain)))),

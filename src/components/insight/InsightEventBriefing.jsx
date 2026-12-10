@@ -94,7 +94,7 @@ export default function InsightEventBriefing({result}) {
           {event.contextOnly && <span className="ib-meta">Analysis / context / forecast</span>}
           {event.continuity?.thread?.occurrences.length>1&&<span className="ib-meta">{event.continuity.thread.occurrences.length} occurrence records in {event.continuity.thread.basis==='qualified scope'?'continuing story':'engine-linked coverage'}</span>}{(event.referenceCount>0||event.continuity?.linked.length>0)&&<span className="ib-meta">Developing story · related occurrences</span>}{event.continuity?.history.length>0&&<span className="ib-meta">{event.continuity.history.length} earlier observed headlines</span>}
           {event.revisionCount>0&&<span className="ib-meta">{event.revisionCount} earlier article versions</span>}
-          {(event.development || event.correction) && <span className="ib-meta">Attributed development</span>}
+          {(event.development || event.correction) ? <span className="ib-meta">Attributed development</span> : event.reportedChanges?.length>0 && <span className="ib-meta">Reported change</span>}
           {event.weak && <span className="ib-meta">Limited coverage</span>}
         </button>)}
         {displayed.length<filtered.length && <button type="button" onClick={()=>setWindowState({key:windowKey,count:windowCount+pageSize})}>Show more ({filtered.length-displayed.length} remaining)</button>}
