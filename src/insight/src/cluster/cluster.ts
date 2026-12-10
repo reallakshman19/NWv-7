@@ -13,14 +13,14 @@ import {
   eventSimilarity,
   createClusterComparisonContext,
   type ClusterComparisonContext,
-  applyClusterOverrides,
   classifyAngle,
   cosineSimilarity,
 } from "../dedup/dedup";
-import { getTopicCohesionDiagnostics, compareTopicFeatures } from "./topicCohesion";
+import { getTopicCohesionDiagnostics } from "./topicCohesion";
 import { countPublisherEvidenceFamilies } from "../pipeline/publisherIdentity";
 import { hasConflictingEventIdentity } from "./eventOccurrenceIdentity";
 import { accumulateEventEmbedding, normalizeEventEmbedding } from "../pipeline/eventIntelligence";
+import { compareOccurrence, OccurrenceCandidateIndex } from "./occurrenceAssociation";
 
 // ── Cluster (internal working struct) ────────────────────────────────────────
 
@@ -31,6 +31,7 @@ interface Cluster {
   // not just the first/highest-authority seed story
   centroidEmbedding: number[];
   embeddingSum?: number[];
+  relatedReports?: Array<{leftId:string;rightId:string;reason:string}>;
 }
 
 /** Update centroid in-place when a new story is added to the cluster. */
@@ -84,17 +85,19 @@ export function computeParentRepresentativeScore(story: InsightStory): number {
  * Stories are sorted by sourceAuthority desc before clustering so the
  * most authoritative story seeds each cluster.
  */
-export function clusterIntoParentEvents(stories: InsightStory[],cfg: InsightConfig): Cluster[] {
-  const steps=clusterIntoParentEventSteps(stories,cfg);let step;
+export function clusterIntoParentEvents(stories: InsightStory[],cfg: InsightConfig,exhaustive=false): Cluster[] {
+  const steps=clusterIntoParentEventSteps(stories,cfg,exhaustive);let step;
   do{step=steps.next();}while(!step.done);return step.value;
 }
 export function* clusterIntoParentEventSteps(
   stories: InsightStory[],
-  cfg: InsightConfig
+  cfg: InsightConfig,
+  exhaustive=false
 ): Generator<void,Cluster[],void> {
   const clusters: Cluster[] = [];
   let comparisons=0;
   const context=createClusterComparisonContext();
+  const index=new OccurrenceCandidateIndex();
 
   // Process highest-authority stories first — they become cluster seeds
   const sorted = [...stories].sort((a, b) => {
@@ -112,58 +115,43 @@ export function* clusterIntoParentEventSteps(
     let bestCluster: Cluster | null = null;
     let bestScore = -1;
 
-    for (const cluster of clusters) {
+    let bestIndex=-1;
+    let related:{leftId:string;rightId:string;reason:string;score:number;clusterIndex:number}|null=null;
+    for (const clusterIndex of index.candidates(story,clusters.length,cfg,exhaustive)) {
       if(++comparisons%16===0)yield;
-      // A centroid alone cannot protect against bridge-merging two distinct
-      // identified occurrences. A negative conflict with ANY member vetoes it.
-      // FIX M-1: compare against centroid story, not just the seeding representative
-      const rep   = centroidStory(cluster);
-      const pair=compareTopicFeatures(story,rep,context.topics);
-      const raw   = eventSimilarity(story, rep,context,pair);
-      const rule  = applyClusterOverrides(story, rep, raw, cfg,context,pair);
-
-      let score: number;
-      if (rule === "SAME")       score = 1.0;
-      else if (rule === "DIFFERENT") score = 0.0;
-      else score = raw;
-
-      if (score <= bestScore || score < cfg.POSSIBLE_EVENT_THRESHOLD) continue;
-      if (cluster.stories.some(member => hasConflictingEventIdentity(story, member,context.occurrences))) continue;
-
-      if (score >= cfg.SAME_EVENT_THRESHOLD && score > bestScore) {
-        bestScore   = score;
-        bestCluster = cluster;
-        (story as any).clusterMatchDiagnostics = {
-          matchedClusterId: cluster.id,
-          rawSimilarity: raw,
-          resolvedScore: score,
-          rule,
-          topicDiagnostics: getTopicCohesionDiagnostics(story, rep),
-        };
-      }
-
-      // If in possible range but no rule override, do deeper multi-story check
-      if (score >= cfg.POSSIBLE_EVENT_THRESHOLD && score < cfg.SAME_EVENT_THRESHOLD) {
-        if (passesMultiStoryCheck(story, cluster, cfg,context)) {
-          if (score > bestScore) {
-            bestScore   = score;
-            bestCluster = cluster;
-          }
-        }
-      }
+      const cluster=clusters[clusterIndex];
+      const rep=centroidStory(cluster);
+      const relation=compareOccurrence(story,rep,cfg,context);
+      if(relation.relation==="related"&&(!related||relation.score>related.score))
+        related={leftId:story.id,rightId:rep.id,reason:relation.reason,score:relation.score,clusterIndex};
+      if(relation.relation!=="same"&&relation.relation!=="possible")continue;
+      if(relation.score<=bestScore)continue;
+      // Conflict veto applies to every member, not just the centroid.
+      if(cluster.stories.some(member=>hasConflictingEventIdentity(story,member,context.occurrences)))continue;
+      if(relation.relation==="possible"&&!passesMultiStoryCheck(story,cluster,cfg,context))continue;
+      bestScore=relation.score;
+      bestCluster=cluster;bestIndex=clusterIndex;
+      (story as any).clusterMatchDiagnostics={
+        matchedClusterId:cluster.id,rawSimilarity:relation.raw,resolvedScore:relation.score,
+        rule:relation.relation,reason:relation.reason,topicDiagnostics:getTopicCohesionDiagnostics(story,rep),
+      };
     }
 
     if (bestCluster) {
       // FIX M-1: update centroid before pushing so subsequent comparisons reflect the new member
       updateCentroid(bestCluster, story);
       bestCluster.stories.push({ ...story, parentId: bestCluster.id });
+      index.add(bestIndex,story);
+      if(related&&related.clusterIndex!==bestIndex)(bestCluster.relatedReports??=[]).push({leftId:related.leftId,rightId:related.rightId,reason:related.reason});
     } else {
       const newCluster: Cluster = {
-        id: `cluster_${clusters.length + 1}_${story.id}`,
-        stories: [{ ...story, parentId: `cluster_${clusters.length + 1}_${story.id}` }],
+        id: `cluster_${story.id}`,
+        stories: [{ ...story, parentId: `cluster_${story.id}` }],
         embeddingSum: [...story.embedding],
         centroidEmbedding: normalizeEventEmbedding(story.embedding),
       };
+      if(related)newCluster.relatedReports=[{leftId:related.leftId,rightId:related.rightId,reason:related.reason}];
+      index.add(clusters.length,story);
       clusters.push(newCluster);
     }
   }
@@ -202,7 +190,7 @@ function getClusterRepresentative(cluster: Cluster): InsightStory {
       return story.sourceAuthority > best.sourceAuthority ? story : best;
     }
 
-    return story.publishedAt > best.publishedAt ? story : best;
+    return story.publishedAt > best.publishedAt || (story.publishedAt===best.publishedAt&&story.id.localeCompare(best.id)<0) ? story : best;
   });
 }
 

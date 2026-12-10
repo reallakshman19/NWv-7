@@ -16,6 +16,7 @@ export default function InsightEventBriefing({result}) {
   const [region,setRegion] = useState('');
   const [sort,setSort] = useState('rank');
   const [lane,setLane] = useState('briefing');
+  const [briefingMode,setBriefingMode]=useState('balanced');
   const [place,setPlace] = useState('');
   const [windowState,setWindowState] = useState({key:'',count:0});
   const [detailOpen,setDetailOpen] = useState(false);
@@ -25,10 +26,10 @@ export default function InsightEventBriefing({result}) {
   const focusBack = useRef(false);
   const headingRef=useRef(null);
   const hasFacet = Boolean(query.trim() || category || region || place || sort !== 'rank');
-  const filtered = useMemo(()=>filterBriefings(selectInsightLane(events,lane,hasFacet),query,category,region,sort)
-    .filter(event => !place || event.places.includes(place)),[events,lane,hasFacet,query,category,region,sort,place]);
+  const filtered = useMemo(()=>filterBriefings(selectInsightLane(events,lane,hasFacet,briefingMode),query,category,region,sort)
+    .filter(event => !place || event.places.includes(place)),[events,lane,hasFacet,query,category,region,sort,place,briefingMode]);
   const pageSize = result?.parents?.length || events.length;
-  const windowKey = JSON.stringify([lane,query,category,region,place,sort]);
+  const windowKey = JSON.stringify([lane,query,category,region,place,sort,briefingMode]);
   const windowCount = windowState.key === windowKey ? Math.max(pageSize,windowState.count) : pageSize;
   const displayed = filtered.slice(0,windowCount);
   const categories = useMemo(()=>options(events,'categories'),[events]);
@@ -59,6 +60,7 @@ export default function InsightEventBriefing({result}) {
   return <div className={'ib-root'+(detailOpen?' ib-detail-open':'')} data-insight-briefing>
     <nav className="ib-lanes" aria-label="Insight reading scope">
       {INSIGHT_LANES.map(item=><button key={item.id} type="button" aria-pressed={lane===item.id} onClick={()=>setLane(item.id)}>{item.label}</button>)}
+      <label className="ib-place">Briefing style<select value={briefingMode} onChange={e=>setBriefingMode(e.target.value)}><option value="balanced">Balanced</option><option value="featured">Engine order</option></select></label>
       {places.length>0 && <label className="ib-place">Mentioned place<select value={place} onChange={e=>setPlace(e.target.value)}><option value="">Any place</option>{places.map(x=><option key={x}>{x}</option>)}</select></label>}
     </nav>
     <div className="ib-toolbar">
@@ -70,7 +72,7 @@ export default function InsightEventBriefing({result}) {
     <div className="ib-layout">
       <section className="ib-list" aria-label="Ranked events" ref={listRef}>
         <h2>Events <span className="ib-meta">{filtered.length} of {events.length}</span></h2>
-        <p className="ib-meta">{lane==='briefing'&&!hasFacet?'Featured briefing · search or filter all eligible events':'Discovery across the available event catalog'}</p>
+        <p className="ib-meta">{lane==='briefing'&&!hasFacet?(briefingMode==='balanced'?'Balanced briefing · search or filter all eligible events':'Engine briefing · search or filter all eligible events'):'Discovery across the available event catalog'}</p>
         {!Array.isArray(result?.rankedParents) && <p className="ib-meta">This edition contains featured events only; full discovery is unavailable.</p>}
         {!filtered.length && <p>No events match the selected filters.</p>}
         {displayed.map(event=><button className="ib-event" type="button" key={event.id} aria-current={current?.id===event.id?'true':undefined}
@@ -89,7 +91,7 @@ export default function InsightEventBriefing({result}) {
         {resolved.state==='ambiguous' && <p role="status">The selected event overlaps several updated clusters. Select a current event to continue.</p>}
         {resolved.state==='absent' && <p role="status">The selected event is not present in this edition. Select a current event to continue.</p>}
         {current && !filtered.includes(current) && <p role="status">Selected event is outside the current filters.</p>}
-        {current && <InsightBriefingDetail event={current} view={view} setView={setView} headingRef={headingRef}/>}
+        {current && <><InsightBriefingDetail event={current} view={view} setView={setView} headingRef={headingRef}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Related coverage — separate occurrences</h3>{current.related.flatMap(link=>{const other=events.find(event=>event.id===link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other)}>{other.headline}<span className="ib-meta">{link.reason}</span></button>]:[];})}</section>}</>}
       </div>
     </div>
   </div>;

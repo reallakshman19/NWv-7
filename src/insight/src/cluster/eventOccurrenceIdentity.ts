@@ -45,12 +45,12 @@ function token(value: unknown): string {
 }
 
 /** Explicit event identity provided by a source. Article ID is NEVER event ID. */
-function explicitEventId(story: InsightStory): string {
+export function explicitEventId(story: InsightStory): string {
   const raw = story as any;
   return token(raw.eventOccurrenceId ?? raw.occurrenceId ?? raw.storySignals?.eventOccurrenceId);
 }
 
-function referencedObject(story: InsightStory): string {
+export function referencedObject(story: InsightStory): string {
   const raw = story as any;
   const fromSource = token(raw?.storySignals?.caseId || raw?.storySignals?.eventObjectId || raw?.incidentId);
   if (fromSource) return fromSource;

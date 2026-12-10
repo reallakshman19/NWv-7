@@ -24,9 +24,10 @@ async function replay(snapshot,limit){
  return {result,summary:{raw:input.stories.length,pooled:pool.length,eligible:result.eligibleStoryIds?.size??result.storiesById.size,hidden:result.hiddenIds?.size??0,excluded:result.excludedEvidence?.size??0,clusters:selection?.clusterCount??null,ranked:selection?.ranked?.length??null,displayed:result.parents.length,elapsedMs:finished-t,normalizationAndIntakeMs:processingAt===null?null:processingAt-t,coreMs:processingAt===null?null:finished-processingAt,slotTimings,parents:result.parents.map(p=>({id:p.parentId,headline:p.canonicalHeadline,memberIds:p.clusterStoryIds}))}};
 }
 function classify(result,a,b){
- const left=result.storiesById.get(a),right=result.storiesById.get(b);
- if(!left?.parentId||!right?.parentId)return {actual:'unobserved',reason:[a,b].map(id=>result.excludedEvidence?.get(id)?.reason||(result.hiddenIds?.has(id)?'hard-duplicate':result.storiesById.has(id)?'missing-parent':'not-admitted'))};
- return {actual:left.parentId===right.parentId?'same':'distinct',reason:null};
+ const parentFor=id=>result.storiesById.get(id)?.parentId||(result.reportLineage||[]).find(row=>row.id===id&&row.state==='resolved')?.parentId;
+ const left=parentFor(a),right=parentFor(b);
+ if(!left||!right)return {actual:'unobserved',reason:[a,b].map(id=>result.excludedEvidence?.get(id)?.reason||(result.hiddenIds?.has(id)?'hard-duplicate':result.storiesById.has(id)?'missing-parent':'not-admitted'))};
+ return {actual:left===right?'same':'distinct',reason:null};
 }
 describe('Source-labelled actual engine replay',()=>{
  it('reports actual membership and scale without a new quality gate',async()=>{
@@ -38,10 +39,11 @@ describe('Source-labelled actual engine replay',()=>{
    for(const pair of oracle.pairs)if(observed.has(pair.a)&&observed.has(pair.b))pairs.push({...pair,file,...classify(result,pair.a,pair.b)});
   }
   const latest=data.at(-1).snapshot,scales=[];
-  for(const n of [100,500,latest.stories.length]){const {summary}=await replay(latest,n);scales.push({requested:n,...summary});}
+  const repetitions=Number(process.env.INS_R01_SCALE_REPETITIONS||1);
+  for(let repetition=0;repetition<repetitions;repetition++)for(const n of [100,500,latest.stories.length]){const {summary}=await replay(latest,n);scales.push({requested:n,repetition,...summary});}
   const unique=[...new Map(pairs.map(p=>[p.a+'|'+p.b,p])).values()],observed=unique.filter(p=>p.actual!=='unobserved');
   const tp=observed.filter(p=>p.expected==='same'&&p.actual==='same').length,fp=observed.filter(p=>p.expected==='distinct'&&p.actual==='same').length,fn=observed.filter(p=>p.expected==='same'&&p.actual==='distinct').length,tn=observed.filter(p=>p.expected==='distinct'&&p.actual==='distinct').length;
   fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'annotated-replay.json'),JSON.stringify({labelledPairs:oracle.pairs.length,presentPairs:unique.length,observablePairs:observed.length,unobservedPairs:unique.length-observed.length,tp,fp,fn,tn,precision:tp+fp?tp/(tp+fp):null,recall:tp+fn?tp/(tp+fn):null,editions,scales,pairs:unique,editionObservations:pairs},null,2));
   expect(editions.length).toBe(3);expect(unique.length).toBeGreaterThan(0);
- },240000);
+ },420000);
 });

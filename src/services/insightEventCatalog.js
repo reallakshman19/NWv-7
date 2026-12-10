@@ -3,8 +3,8 @@
 export function catalogParents(result) {
   const parents = Array.isArray(result?.parents) ? result.parents : [];
   const ranked = Array.isArray(result?.rankedParents) ? result.rankedParents : [];
-  return [...new Map([...parents, ...ranked.filter(row => !parents.some(p => p.parentId === row.parentId))]
-    .map(parent => [parent.parentId, parent])).values()];
+  const featured = new Map(parents.map(parent => [parent.parentId,parent]));
+  return [...parents,...ranked.filter(row=>!featured.has(row.parentId))];
 }
 export function groupResolvedLineage(result) {
   const grouped = new Map();
@@ -35,9 +35,40 @@ export const INSIGHT_LANES = [
 ];
 // A query or facet opens full discovery, never silently restricts search to
 // the featured frontier. Development membership uses attributed transitions.
-export function selectInsightLane(events, lane, hasFacet) {
+export function selectInsightLane(events, lane, hasFacet, briefingMode='featured') {
   if (lane === 'developments') return events.filter(event => event.development || event.correction);
   if (lane === 'context') return events.filter(event => event.reportKinds.some(kind => ['analysis','opinion','context'].includes(kind)));
-  if (lane === 'briefing' && !hasFacet) return events.filter(event => event.featured);
+  if (lane === 'briefing' && !hasFacet) return briefingMode==='balanced'?balancedBriefing(events):events.filter(event => event.featured);
   return events;
+}
+
+/** Soft diversity: use the existing rank as the base, never hide the highest
+ * ranked event, and derive the repetition penalty from the selected list size.
+ * Unknown topics carry no penalty. Reader can select engine order instead. */
+export function balancedBriefing(events) {
+  const count=events.filter(event=>event.featured).length;
+  const pool=events.filter(event=>!event.contextOnly).map(event=>event);
+  if(pool.length<count)for(const event of events)if(event.contextOnly)pool.push(event);
+  const selected=[],topics=new Map();
+  while(selected.length<count&&pool.length){
+    let best=0,bestCost=Infinity;
+    for(let i=0;i<pool.length;i++){
+      const event=pool[i],key=event.categories[0]||null;
+      const cost=event.rank+(key?(topics.get(key)||0)*count:0);
+      if(cost<bestCost){best=i;bestCost=cost;}
+    }
+    const [event]=pool.splice(best,1);selected.push(event);
+    const key=event.categories[0];if(key)topics.set(key,(topics.get(key)||0)+1);
+  }
+  return selected;
+}
+export function relatedEventIndex(result) {
+  const index=new Map();
+  for(const link of result?.relatedOccurrences||[]){
+    for(const [id,otherId] of [[link.leftParentId,link.rightParentId],[link.rightParentId,link.leftParentId]]){
+      if(!index.has(id))index.set(id,[]);
+      index.get(id).push({id:otherId,reason:link.reason});
+    }
+  }
+  return index;
 }

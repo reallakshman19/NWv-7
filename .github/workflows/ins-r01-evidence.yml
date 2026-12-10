@@ -26,7 +26,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p artifacts/ins-r01
-          npx vitest run --config vitest.config.js src/services/insightEventBriefing.cert.test.js 2>&1 | tee artifacts/ins-r01/projection.log
+          npx vitest run --config vitest.config.js src/services/insightEventBriefing.cert.test.js src/services/insightCatalogRealCorpus.cert.test.js 2>&1 | tee artifacts/ins-r01/projection.log
       - name: Source attribution and headline evidence
         continue-on-error: true
         run: |
@@ -37,6 +37,7 @@ jobs:
         continue-on-error: true
         env:
           INSIGHT_BENCHMARK_OUTPUT_DIR: artifacts/ins-r01
+          INS_R01_SCALE_REPETITIONS: '10'
         run: |
           set -o pipefail
           npx vitest run --config vitest.ins-r01.config.js benchmarks/insight/insR01AnnotatedReplay.cert.test.js 2>&1 | tee artifacts/ins-r01/annotated.log
@@ -76,7 +77,7 @@ jobs:
           cp "$ROOT/vitest.ins-r01.config.js" .
           echo "INS_R01_BASELINE_DIR=$PWD" >> "$GITHUB_ENV"
           mkdir -p "$ROOT/artifacts/ins-r01/baseline"
-          INS_R01_SOURCE_ROOT="$ROOT" INSIGHT_BENCHMARK_OUTPUT_DIR="$ROOT/artifacts/ins-r01/baseline" npx vitest run --config vitest.ins-r01.config.js benchmarks/insight/insR01AnnotatedReplay.cert.test.js 2>&1 | tee "$ROOT/artifacts/ins-r01/baseline/annotated.log"
+          INS_R01_SCALE_REPETITIONS=10 INS_R01_SOURCE_ROOT="$ROOT" INSIGHT_BENCHMARK_OUTPUT_DIR="$ROOT/artifacts/ins-r01/baseline" npx vitest run --config vitest.ins-r01.config.js benchmarks/insight/insR01AnnotatedReplay.cert.test.js 2>&1 | tee "$ROOT/artifacts/ins-r01/baseline/annotated.log"
       - name: Same-publication paired startup benchmark
         continue-on-error: true
         run: node scripts/measure_ins_r01_browser.mjs

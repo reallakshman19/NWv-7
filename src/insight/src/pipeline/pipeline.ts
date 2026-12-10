@@ -1,4 +1,5 @@
 import { hasConflictingEventIdentity, isGenericPublisherPage } from "../cluster/eventOccurrenceIdentity";
+import { compareOccurrence } from "../cluster/occurrenceAssociation";
 import { countPublisherEvidenceFamilies } from "./publisherIdentity";
 // ─────────────────────────────────────────────
 //  INSIGHT TAB — Main Pipeline Orchestrator
@@ -13,10 +14,8 @@ import {
   slotsNeedingFetch, needsPrewarm, cacheStatus,
 } from "../cache/cacheManager";
 import {
-  applyClusterOverrides,
   applyPostClusterDeltaDedup,
-  eventSimilarity,
-  removeHardDuplicates,removeHardDuplicateSteps,createDuplicateDiagnostics,
+  removeHardDuplicates,removeHardDuplicateSteps,createDuplicateDiagnostics,createClusterComparisonContext,
 } from "../dedup/dedup";
 import { clusterIntoParentEvents, clusterIntoParentEventSteps, createCanonicalParent } from "../cluster/cluster";
 import { scoreAndRankParents } from "../ranking/ranking";
@@ -24,7 +23,7 @@ import { buildChildTree, isWeakTree, tryReplaceWeakestChild } from "../tree/tree
 import { enforceSourceDiverseChildSelection } from "../tree/sourceDiverseChildSelection";
 import { applyTierCFallback } from "../pipeline/normalize";
 import { extractInformationDelta } from "./deltaAtoms";
-import { resolveReportLineage, type ReportLineage, type ReportSuppression } from "./eventIntelligence";
+import { resolveReportLineage, compactCatalog, resolveRelatedOccurrences, type CatalogParent, type RelatedOccurrence, type ReportLineage, type ReportSuppression } from "./eventIntelligence";
 import {
   computeEventAnchor,
   computeTemporalTier,
@@ -42,7 +41,8 @@ const MIN_BALANCED_AVG_EVOLUTION_ROLE_COUNT = 1.6;
 export interface InsightRunResult {
   parents:       InsightParent[];
   /** Full ranked discovery catalog; parents remains the featured legacy contract. */
-  rankedParents?: InsightParent[];
+  rankedParents?: CatalogParent[];
+  relatedOccurrences?: RelatedOccurrence[];
   reportLineage?: ReportLineage[];
   storiesById:   Map<string, InsightStory>;
   hiddenIds:     Set<string>;
@@ -68,7 +68,7 @@ export async function runInsightPipeline(
   previousClusterSizes: PreviousClusterSizes = new Map(),
   backgroundPrewarmCallback?: (slot: SnapshotSlot) => void,
   observe?: (event: { phase: string; [key: string]: any }) => void,
-  snapshotRun?: { referenceMs: number; signal?: AbortSignal; yieldControl?: () => Promise<void> }
+  snapshotRun?: { referenceMs: number; signal?: AbortSignal; yieldControl?: () => Promise<void>; exhaustiveClustering?: boolean }
 ): Promise<InsightRunResult> {
   // Complete publication runs own their historical slots. Never import cached
   // stories from a different authority or mutate the live incremental cache.
@@ -126,7 +126,7 @@ export async function runInsightPipeline(
     excludedEvidence.set(story.id, { reason: "GENERIC_PUBLISHER_PAGE", parentId: null });
     return false;
   });
-  const rawClusters=snapshotRun?.yieldControl?await runSteps(clusterIntoParentEventSteps(eventReports,cfg)):clusterIntoParentEvents(eventReports,cfg);
+  const rawClusters=snapshotRun?.yieldControl?await runSteps(clusterIntoParentEventSteps(eventReports,cfg,snapshotRun?.exhaustiveClustering)):clusterIntoParentEvents(eventReports,cfg,snapshotRun?.exhaustiveClustering);
   if(snapshotRun?.signal||snapshotRun?.yieldControl)await checkpoint();
 
   // ── Step 6: Enforce event-specific evidence eligibility BEFORE parent
@@ -179,7 +179,8 @@ export async function runInsightPipeline(
 
   return {
     parents:        topParents,
-    rankedParents: ranked,
+    rankedParents: compactCatalog(ranked),
+    relatedOccurrences: resolveRelatedOccurrences(rawClusters.flatMap(cluster=>cluster.relatedReports||[]),storiesById),
     reportLineage: resolveReportLineage(duplicateDiagnostics.lineage, storiesById, hardHidden),
     storiesById,
     hiddenIds,
@@ -585,6 +586,7 @@ export function applyIncrementalUpdate(
   );
   if (trulyNew.length === 0) return existingResult;
 
+  const occurrenceContext=createClusterComparisonContext();
   for (const incoming of trulyNew) {
     if (isGenericPublisherPage(incoming)) {
       excludedEvidence.set(incoming.id, { reason: "GENERIC_PUBLISHER_PAGE", parentId: null });
@@ -598,10 +600,8 @@ export function applyIncrementalUpdate(
       // authoritative representative. Prevent a bridge between occurrences.
       const previous = getParentClusterStories(parent, storiesById);
       if (previous.some(member => hasConflictingEventIdentity(member, incoming))) continue;
-      const rawSimilarity = eventSimilarity(incoming, rep);
-      const rule = applyClusterOverrides(incoming, rep, rawSimilarity, cfg);
-      const sim = rule === "SAME" ? 1 : rule === "DIFFERENT" ? 0 : rawSimilarity;
-      if (sim < cfg.SAME_EVENT_THRESHOLD) continue;
+      const relation=compareOccurrence(incoming,rep,cfg,occurrenceContext);
+      if(relation.relation!=="same")continue;
       matched = true;
       const story = { ...incoming, parentId: parent.parentId };
       if (cfg.TIER_D_EXCLUDE && story.sourceTier === "D") {
@@ -660,7 +660,7 @@ export function applyIncrementalUpdate(
     parent.isRising = nowCount >= cfg.RISING_THRESHOLD;
   }
   return { ...existingResult, parents, storiesById, hiddenIds, excludedEvidence, eligibleStoryIds,
-    rankedParents: undefined, reportLineage: undefined };
+    rankedParents: undefined, reportLineage: undefined, relatedOccurrences: undefined };
 }
 
 function getClusterRepStory(

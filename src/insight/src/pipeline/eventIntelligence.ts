@@ -1,4 +1,4 @@
-import type { InsightStory } from "../types";
+import type { InsightStory, InsightParent } from "../types";
 import type { DuplicateDecisionReason } from "../dedup/dedup";
 
 // Store a directed suppression relation, separate from eligible ranking evidence.
@@ -46,4 +46,29 @@ export function accumulateEventEmbedding(sum: number[], vector: number[]): numbe
 export function normalizeEventEmbedding(sum: number[]): number[] {
   const length = Math.sqrt(sum.reduce((total, value) => total + value * value, 0));
   return length > 0 ? sum.map(value => value / length) : [...sum];
+}
+
+/** Reader transport deliberately excludes per-parent ranking debug graphs. */
+export type CatalogParent = Pick<InsightParent,"parentId"|"canonicalHeadline"|"canonicalSummary"|
+  "clusterStoryIds"|"childStoryIds"|"hiddenDuplicateIds"|"keyEntities"|"keyPlaces"|"keyVerbs"|
+  "finalParentScore"|"weakTree"|"impactScore">;
+export function compactCatalog(parents:InsightParent[]):CatalogParent[]{
+  return parents.map(({parentId,canonicalHeadline,canonicalSummary,clusterStoryIds,childStoryIds,
+    hiddenDuplicateIds,keyEntities,keyPlaces,keyVerbs,finalParentScore,weakTree,impactScore})=>({
+    parentId,canonicalHeadline,canonicalSummary,clusterStoryIds,childStoryIds,hiddenDuplicateIds,
+    keyEntities,keyPlaces,keyVerbs,finalParentScore,weakTree,impactScore,
+  }));
+}
+export interface RelatedOccurrence {leftId:string;rightId:string;leftParentId:string;rightParentId:string;reason:string}
+export function resolveRelatedOccurrences(
+  links:Array<{leftId:string;rightId:string;reason:string}>,eligible:Map<string,InsightStory>
+):RelatedOccurrence[]{
+  const result=new Map<string,RelatedOccurrence>();
+  for(const link of links){
+    const leftParentId=eligible.get(link.leftId)?.parentId,rightParentId=eligible.get(link.rightId)?.parentId;
+    if(!leftParentId||!rightParentId||leftParentId===rightParentId)continue;
+    const key=[leftParentId,rightParentId].sort().join("|");
+    if(!result.has(key))result.set(key,{...link,leftParentId,rightParentId});
+  }
+  return [...result.values()];
 }

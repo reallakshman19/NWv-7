@@ -2,26 +2,31 @@
 ## 0. PR Mission Control
 | Field | Current |
 |---|---|
-| Mission | Source-grounded event briefing |
-| Source | Owner authorized INS-B2/A2/C2, 10 Dec 2026 |
+| Mission | Core news segregation, occurrence and reader intelligence |
+| Source issue/task | INS-R01 Owner explicitly confirmed full hygiene and all B3/C3/V1 tasks, 10 Dec 2026 |
 | PR | #290 draft |
 | Branch | feat/ins-r01-event-briefing |
-| Base | a0563d0ebbcc479c2b2bfcae9e5c89b1365c489b |
-| HEAD | ec1409312698c33c89ceaffd9e7eb60b2903d358 measured B2/A2/C2 checkpoint; enclosing commit corrects replay discovery and adds factual development cases |
-| Stage | 3 |
-| Last completed | Stage 2 implementation and NW browser checkpoint |
+| Base | a0563d0ebbcc479c2b2bfcae9e5c89b1365c489b; Main 7c2a06997f7c1775700db4bab38e8280d1e965de advanced 2 data-only commits |
+| HEAD | 1e254e48ee5c34f77e58fcc029e193c927a6fd8f measured parent; enclosing architecture commit is current candidate (Git branch authoritative) |
+| PR status | OPEN DRAFT — no merge |
+| Current stage | 3 — integrated production development and verification |
+| Last completed stage | Stage 2 design and prior B3 catalog production checkpoint |
 | Engineering status | IN_PROGRESS |
-| Exact next action | Inspect exact-head CI, annotated replay and paired startup; fix actual failures |
-Handover: source assertion/context separation, relay attribution, mobile compact views, Health reveal, observability readiness contract and comparative evidence implemented. Full claim transitions, durable occurrence identity, V1 runtime and verification remain. No merge/deploy.
+| Exact next action | Reconcile exact-head CI, 60 matched scale replays and indexed/exhaustive corpus comparison; inspect V1 actual host evidence |
+**Handover in 60 seconds:** Prior catalog introduced heap growth and no pair recall gain. This batch adds typed occurrence comparison, indexed retrieval, related occurrence links, compact catalog transport, lazy reader details and balanced briefing option; source-labelled replay follows suppression lineage. Remaining highest risk: new occurrence policy may under-merge or over-merge and catalog still retains normalized story map. Next inspect actual CI, compare labelled outcomes, profile memory and complete revision/incremental ownership and host parity. No independent acceptance or merge.
 ## 1. Mission and engineering intent
-Reuse existing engine and publication; no fabricated claims, new gates, mocks, parallel ranker or new data storage. Preserve source links and existing reading access. 
+Transform reports into traceable distinct occurrences and related coverage; preserve original publication, attributed claims, source origins and accessible full catalog. User consequence: avoid repetitive news, false event grouping and memory-heavy startup. Scope B3/C3/V1; reuse existing acquisition, ranking, worker, cache and four detail views; no new DB, parallel engine, paid API, mocked acceptance, artificial gate or unapproved merge. Existing policy thresholds reused; Balanced/Engine order selectable in UI. Keep legacy oversized files to integration-only changes; new modules <300 lines.
 ## 2. Mission status
-| Item | Priority | Status | Stage | Evidence |
+| Work Item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| B1/A1 | P0 | VALIDATED (bounded NW) | 2 | 6 projection tests, 2 Chromium viewports |
-| B2 | P0 | IMPLEMENTED | 3 | 17 labelled episode groups, 60 pairs, 10 relay cases, 3 matching relay/publisher pairs; native tests pending |
-| A2 | P0 | IMPLEMENTED | 3 | Compact controls, headline and contextual excerpt, Health action |
-| C2 | P0 | IN_PROGRESS | 3 | 3 actual editions, 3 scale sizes, 24 paired startup observations scripted |
+| B1/A1 | P0 | VALIDATED | 2 | Bounded NW projection/browser |
+| B2/A2/C2 | P0 | VALIDATED | 3 | Prior actual NW evidence; recall unchanged |
+| B3 typed occurrence | P0 | IMPLEMENTED | 3 | Enclosing code; real replay pending |
+| B3 revision continuity | P0 | IN_PROGRESS | 3 | Stable seed ID, full revision history outstanding |
+| C3 compact catalog and lazy projection | P0 | IMPLEMENTED | 3 | Enclosing code; matched heap/startup pending |
+| C3 editorial display | P0 | IMPLEMENTED | 3 | Balanced/Engine order configurable; reader benchmark pending |
+| C3 indexed retrieval | P0 | IMPLEMENTED | 3 | Same-policy exhaustive test pending |
+| V1 parity | P0 | IN_PROGRESS | 3 | Shared source; actual second host runtime outstanding |
 ## 3. Engineering item register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
@@ -45,6 +50,16 @@ Reuse existing engine and publication; no fabricated claims, new gates, mocks, p
 | ISS-018 | defect | P1 | IMPLEMENTED | Health action must reveal enclosing collapsed details | yes |
 | ISS-019 | defect | P1 | IMPLEMENTED | Missing explicit Reuters relay suffix; no inferred independent source | yes |
 | RISK-020 | risk | P1 | INVESTIGATING | V1 Actions absent | yes |
+| ISS-022 | defect | P0 | IMPLEMENTED | Duplicate lineage; replay now resolves aliases | yes |
+| ISS-023 | defect | P0 | IMPLEMENTED | Correct centroid, actual arithmetic check pending | yes |
+| IMP-024 | improvement | P0 | IMPLEMENTED | Full discovery, compact transport and lazy projection | yes |
+| RISK-025 | risk | P0 | INVESTIGATING | Legacy incremental full catalog invalidation | yes |
+| RISK-026 | risk | P0 | IN_PROGRESS | Prior 123MB desktop median vs 15.9MB; compact payload and lazy detail candidate | yes |
+| ISS-027 | defect | P0 | IMPLEMENTED | Broad topic-only SAME conflates related coverage; typed comparison and explicit links | yes |
+| ISS-028 | defect | P1 | IMPLEMENTED | Label replay ignored hard duplicate lineage | yes |
+| RISK-029 | risk | P0 | INVESTIGATING | Frozen full parity fails due intended new contract/centroid; preserve exact dedup and compare same-policy exhaustive retrieval; new replay pending | yes |
+| DEC-030 | decision | P1 | ACCEPTED | Balanced/engine briefing selectable, no new ranking engine | yes |
+| QST-031 | question | P0 | INVESTIGATING | Stable event ID under seed replacement and durable revision observations | yes |
 ## 4. Current evidence
 Exact prior NW head 2e5a157e7e1600374ba644c25e5a3fd4fdad3ff3: full CI 48501681971 success; dedicated 48501681978 success; all six observability jobs 48501681981 failed readiness /insight. Root cause old .icard selector; actual reader buttons present. Prior single desktop 3269ms, mobile 2634ms, 8 interactions <50ms, not paired improvement. Main advanced only civic data one commit. Real source labels: 40 positive and 20 distinct pair expectations. Four matching relay/publisher cases across hosts are not proof of common authorship. C1 origin labels, C2 membership/negative contrasts, C3 revision/stale races, G1 compact mobile, G2 acquisition count: full outcome pending. 30 developments and 10 verified wire chains still outstanding. Native tests and benchmarks are advisory evidence, not new gates. No independent acceptance of own code.
 ## Prior checkpoint history (preserved)
@@ -76,3 +91,7 @@ Mission: replace top-ten-only discovery and capped duplicate diagnostics with a 
 | ISS-003 | IN_PROGRESS | Occurrence IDs/thread registry and revisions not solved by this checkpoint |
 | RISK-009 | IN_PROGRESS | Editorial diversity and action/object matching remain open |
 Handover: next verify exact-head CI and run real held-out corpora; then implement constrained occurrence/thread model and revision-aware incremental ownership before performance claims. No independent acceptance, no merge or deploy. Five new tests committed but not yet executed. No claim of improved recall or 30% speed.
+
+## 9. Architecture checkpoint B3/C3/V1 — 10 December 2026
+Prior head 1e254e48: exact artifact 16387159718, SHA-256 d2f7e5b301b443e08a7e9c5ae45bbcea96e070f13e99e0d95257d1ea2170adfc, shared https://drive.google.com/file/d/1j445S5fpWzQECsZvoRgQD2LFB2zxDFFf/view. Same 17 TP, 0 FP, 20 FN, 15 TN, 8 unobserved (replay ignored duplicate lineage). Desktop cold median heap 15.9→123MB, startup 3174→3244ms; mobile cold 2649→3317ms. 2/2 viewports, request count 1→1, 24/24 startup rows. Observability 5/6 jobs pass; exact pipeline deep parity fails on changed output/centroid (72 test files pass, 1 fails). CI validation job success. V1 no Actions runs returned.
+Changes: one existing worker, conservative inverted candidate index with exhaustive reference (score bound .38 when no shared keys), explicit typed occurrence relations and source/subject/action/named evidence; shared Breaking News matcher reused without urgency logic; broad topic alone becomes related rather than same; related links retain source IDs; all-member occurrence conflict veto maintained; seed ID removes ordinal but durable replacement/merge/split unresolved. Compact ranked catalog drops per-parent debug payload, lazy detail/factual projection, related occurrence navigation and UI selectable balanced/engine briefing. No hardcoded 20 missed-match patches. Existing exact dedup parity retained; legacy full-output comparison now logs intentional changes against Main and proves indexed vs exhaustive same-policy membership, lineage and links (not claim of quality gain). Advisory workflow explicitly includes real catalog tests and 10 repetitions per size per variant. All five production falsifiers pending new head; previous artifact is bounded negative evidence, not validation of new code. No claim of target 80% recall/30% speed. Next inspect new CI and artifacts, complete held-out labels, bounded revision history, exact incremental reconciliation, actual V1 relay/browser and unrelated tabs. No merge.
