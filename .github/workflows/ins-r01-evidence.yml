@@ -22,12 +22,18 @@ jobs:
       - run: npm ci
       - name: Real-source projection checks
         continue-on-error: true
-        run: npx vitest run --config vitest.config.js src/services/insightEventBriefing.cert.test.js
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/ins-r01
+          npx vitest run --config vitest.config.js src/services/insightEventBriefing.cert.test.js 2>&1 | tee artifacts/ins-r01/projection.log
       - name: Existing real-corpus engine replay
         continue-on-error: true
         env:
           INSIGHT_BENCHMARK_OUTPUT_DIR: artifacts/ins-r01
-        run: npx vitest run --config vitest.config.js src/insight/src/quality/insightRealSnapshotQuality.cert.test.ts
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/ins-r01
+          npx vitest run --config vitest.config.js src/insight/src/quality/insightRealSnapshotQuality.cert.test.ts 2>&1 | tee artifacts/ins-r01/engine.log
       - run: npx playwright install --with-deps chromium
       - name: Compile actual application
         env:

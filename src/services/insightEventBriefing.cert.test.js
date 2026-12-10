@@ -49,13 +49,29 @@ describe('INS-R01 actual source-record evidence projection',()=>{
       expect(events[0].reports.length).toBe(new Set(members.map(r=>r.id)).size);
     }
   });
+  it('recognizes the independently selected filing progression or rejects later gold paraphrase in the real host corpus',()=>{
+    const byId=new Map(pool.map(row=>[row.id,row]));
+    const filing=['5e7ba8c9aa31c2d5','9efe2c4593d40265'].map(id=>byId.get(id));
+    const gold=['11bd38c667c5d6c8','ad95fffd09f376c4'].map(id=>byId.get(id));
+    expect(filing.every(Boolean)||gold.every(Boolean)).toBe(true);
+    if(filing.every(Boolean)){
+      const [event]=buildEventBriefings(makeResult(filing));
+      expect(event.development?.before.source.id).toBe(filing[0].id);
+      expect(event.development?.after.source.id).toBe(filing[1].id);
+    }
+    if(gold.every(Boolean)){
+      const [event]=buildEventBriefings(makeResult(gold));
+      expect(event.development).toBeNull();
+      expect(event.correction).toBeNull();
+    }
+  });
   it('revision signature includes source evidence even when parent ID and headline remain the same',()=>{
     const result=makeResult(sample);
     const before=insightEvidenceRevisionSignature(result);
     const row=sample[0];
     // Controlled revision falsifier derived from an actual second source record,
     // not a fabricated article or production acceptance substitute.
-    result.storiesById.set(row.id,{...row,summary:sample[1].summary||sample[1].title});
+    result.storiesById.set(row.id,{...row,summary:sample.find(s=>s.summary && s.summary!==row.summary)?.summary||sample[1].title});
     expect(insightEvidenceRevisionSignature(result)).not.toBe(before);
   });
 });

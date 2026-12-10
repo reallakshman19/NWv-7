@@ -1,4 +1,6 @@
-import { canonicalPublisherFamily, explicitWireOrigin, publisherEvidenceFamily } from '../insight/src/pipeline/publisherIdentity.ts';
+import { canonicalPublisherFamily, explicitWireOrigin, isVerifiedPublisherFamily } from '../insight/src/pipeline/publisherIdentity.ts';
+import { publicationTime } from './breakingNewsIntelligence.js';
+import { extractAttributedDevelopment, isExplicitCorrection } from './insightClaimTransitions.js';
 
 const text = value => typeof value === 'string' ? value.trim() : '';
 const ids = value => Array.isArray(value) ? value.filter(id => typeof id === 'string' && id) : [];
@@ -11,28 +13,22 @@ export function safeReportUrl(value) {
     return /^https?:$/.test(url.protocol) && !url.username && !url.password ? url.href : null;
   } catch { return null; }
 }
-function timestamp(value) {
-  if (typeof value !== 'number' && typeof value !== 'string') return null;
-  if (typeof value === 'string' && !value.trim()) return null;
-  const n = typeof value === 'number' || /^\d+$/.test(value) ? Number(value) : Date.parse(value);
-  const ms = n < 1e10 ? n * 1000 : n;
-  return Number.isFinite(ms) && ms > 0 && ms <= 8640000000000000 ? ms : null;
-}
 function report(id, story, hidden) {
   const publisher = text(story.source || story.sourceGroup) || 'Unknown publisher';
-  const family = publisherEvidenceFamily(story);
+  const family = canonicalPublisherFamily(story);
+  const knownPublisher = isVerifiedPublisherFamily(story) && !/^(unknown(?:_.*)?|source|publisher|unattributed)$/.test(family);
   const wire = explicitWireOrigin(story);
   // A named outlet is a publisher label, not proof that it independently gathered facts.
-  const agency = wire || (family && story.sourceDistributionType === 'wire' ? family : null);
+  const agency = wire || (knownPublisher && story.sourceDistributionType === 'wire' ? family : null);
   const uncertainTime = /unknown|inferred|estimated/i.test(text(story.timestampConfidence));
   return {
-    id, publisher, publisherFamily: family ? canonicalPublisherFamily(story) : null,
+    id, publisher, publisherFamily: knownPublisher ? (family==='ndtv_profit'?'ndtv':family) : null,
     attributedOrigin: agency || null, title: text(story.title), excerpt: text(story.summary),
     url: safeReportUrl(story.canonicalUrl) || safeReportUrl(story.url),
-    publishedAt: uncertainTime ? null : timestamp(story.publishedAt),
+    publishedAt: uncertainTime ? null : (publicationTime(story.publishedAt)||null),
     category: text(story.category), region: text(story.region),
     role: text(story.evolutionRole || story.angle), hidden,
-    correction: story.correctionMarker === true || story.angle === 'correction',
+    correction: isExplicitCorrection({title:text(story.title),excerpt:text(story.summary)}),
     contentKey: normalize(story.canonicalText || (text(story.title) + ' ' + text(story.summary))),
   };
 }
@@ -65,6 +61,7 @@ export function buildEventBriefings(result) {
       hiddenCount: reports.length - visible.length,
       latest: visible.find(row => row.publishedAt) || null,
       correction: latestCorrection(reports),
+      development: extractAttributedDevelopment(visible),
       categories: uniq(visible.map(row => row.category)),
       regions: uniq(visible.map(row => row.region)),
       weak: Boolean(parent.weakTree),
@@ -97,7 +94,7 @@ export function insightEvidenceRevisionSignature(result) {
     parents.map(parent => [parent.parentId, parent.canonicalSummary, parent.hiddenDuplicateIds]),
     membership.map(id => {
       const row = lookup(result?.storiesById, id);
-      return row ? [id,row.title,row.summary,row.canonicalTextHash,row.publishedAt,row.timestampConfidence,row.url,row.canonicalUrl,row.source,row.sourceGroup,row.sourceDistributionType,row.byline,row.author,row.correctionMarker,row.angle,row.evolutionRole,row.informationDelta] : [id,null];
+      return row ? [id,row.title,row.summary,row.canonicalTextHash,row.publishedAt,row.timestampConfidence,row.url,row.canonicalUrl,row.source,row.sourceGroup,row.sourceDistributionType,row.sourceOrigin,row.wireService,row.wireOrigin,row.originalPublisher,row.storySignals?.wireOrigin,row.byline,row.author,row.category,row.region,row.canonicalText,row.correctionMarker,row.angle,row.evolutionRole,row.informationDelta] : [id,null];
     }),
   ]);
 }
