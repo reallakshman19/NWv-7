@@ -1,0 +1,46 @@
+import policy from '../../config/insight_policy.json';
+export const INSIGHT_RETENTION_HOURS=policy.retentionHours;
+export const INSIGHT_HOUR_MS=3600000;
+export const INSIGHT_RETENTION_MS=INSIGHT_RETENTION_HOURS*INSIGHT_HOUR_MS;
+// Never use fetch time, observation time, or revision time as publication evidence.
+const unknownConfidence=/^(?:low|unknown|fallback|inferred|estimated)$/i;
+const unknownSource=/^(?:missing|invalid|unknown|fetch_time_fallback|fetch_fallback|fetchedat|updated_parsed)$/i;
+export function withinInsightWindow(stamp,now,hours=INSIGHT_RETENTION_HOURS){
+ const n=Number(stamp),clock=Number(now),window=Math.min(Number(hours),INSIGHT_RETENTION_HOURS)*INSIGHT_HOUR_MS;
+ return Number.isFinite(n)&&n>0&&Number.isFinite(clock)&&Number.isFinite(window)&&window>=0&&n<=clock&&clock-n<=window;
+}
+export function hasInsightPublicationTime(row){
+ return !unknownConfidence.test(String(row?.timestampConfidence||row?.publishedAtConfidence||''))&&!unknownSource.test(String(row?.publishedAtSource||row?.timestampSource||''))&&Number.isFinite(Number(row?.publishedAt))&&Number(row?.publishedAt)>0;
+}
+export function isInsightReportCurrent(row,now,hours=INSIGHT_RETENTION_HOURS){
+ return hasInsightPublicationTime(row)&&withinInsightWindow(row.publishedAt,now,hours);
+}
+export function pruneInsightRevisions(row,now){
+ if(!Array.isArray(row?.revisionHistory))return row;
+ const history=row.revisionHistory.filter(item=>isInsightReportCurrent(item,now)&&withinInsightWindow(item.observedAt,now)&&withinInsightWindow(item.replacedAt,now)&&Number(item.observedAt)<=Number(item.replacedAt));
+ return history.length===row.revisionHistory.length?row:{...row,revisionHistory:history};
+}
+export function pruneInsightRegistry(registry,now){
+ if(!registry||!Array.isArray(registry.records)||!Array.isArray(registry.active))return registry;
+ const current=source=>isInsightReportCurrent(source,now);
+ const records=registry.records.filter(row=>withinInsightWindow(row.observedAt,now)&&current(row.source)).map(row=>{
+   const observations=(row.observations||[]).filter(item=>withinInsightWindow(item.observedAt,now)&&current(item.source));
+   const keyObservations=(row.keyObservations||[]).filter(item=>withinInsightWindow(item.publishedAt,now)&&withinInsightWindow(item.observedAt,now));
+   const scopeReferences=(row.scopeReferences||[]).filter(current);
+   // A legacy undated key or headline cannot be used to revive expired history.
+   const keys=(row.keyObservations||[]).length?row.keys.filter(key=>keyObservations.some(item=>item.key===key)):row.keys.filter(key=>key==='id:'+row.source.reportId||key==='url:'+row.source.url);
+   const historicalKeys=keyObservations.filter(item=>!keys.includes(item.key)).map(item=>item.key);
+   const history=(row.history||[]).filter(item=>withinInsightWindow(item.observedAt,now)&&current(item.source));
+   const firstObservedAt=withinInsightWindow(row.firstObservedAt,now)?row.firstObservedAt:Math.min(Number(row.observedAt),...observations.map(x=>Number(x.observedAt)));
+   // Rebuild membership from retained evidence rather than keeping a ghost anchor.
+   const threadId=row.threadId?.startsWith('thread:scope:')&&scopeReferences.some(ref=>'thread:scope:'+encodeURIComponent(ref.identityKey)===row.threadId)?row.threadId:null;
+   return {...row,keys,keyObservations,historicalKeys,scopeReferences,history,observations,firstObservedAt,threadId,threadBasis:threadId?row.threadBasis:null,threadAmbiguous:false,linkEvidence:(row.linkEvidence||[]).filter(e=>current(e.current)&&current(e.other))};
+ });
+ const byId=new Map(records.map(row=>[row.id,row]));
+ const active=registry.active.filter(([,id])=>byId.has(id));
+ for(const row of records){
+  row.linked=(row.linked||[]).filter(id=>byId.has(id)&&!byId.get(id).retiredAmbiguous&&(row.linkEvidence.some(e=>e.id===id)||(row.refs||[]).some(key=>[...byId.get(id).keys,...byId.get(id).historicalKeys].includes(key))));
+  row.predecessors=(row.predecessors||[]).filter(id=>byId.has(id));
+ }
+ return {...registry,records,active};
+}

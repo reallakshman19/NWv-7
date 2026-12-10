@@ -1,3 +1,4 @@
+import {hasInsightPublicationTime,isInsightReportCurrent,withinInsightWindow,pruneInsightRegistry} from './insightRetention.js';
 import policy from '../../config/insight_editorial_policy.json';
 import {readHazardScope} from '../insight/src/cluster/episodeReference.ts';
 import {readScopedReferences} from '../insight/src/cluster/scopedReferences.js';
@@ -6,23 +7,19 @@ import {qualifiedThreadKey,assignStoryThreads,indexStoryThreads} from './insight
 const STORAGE_KEY='insight_pipeline_cache_story_registry';
 const unique=values=>[...new Set(values.filter(Boolean))];
 const get=(result,id)=>result?.storiesById instanceof Map?result.storiesById.get(id):result?.storiesById?.[id];
-const linkKeys=(result,parent)=>{
- const ids=unique([...(parent.clusterStoryIds||[]),...(parent.childStoryIds||[])]);
- return unique(ids.flatMap(id=>{const row=get(result,id);return row?['id:'+id,...(row.canonicalUrl?['url:'+row.canonicalUrl]:[])]:[];}));
-};
 // Historical associations reuse the occurrence engine's scoped thread keys.
  // They never carry occurrence IDs across disjoint reports or through a chain.
  function sourceReference(row,key){
   try{
    const url=new URL(row.canonicalUrl||row.url);
-   if(!/^https?:$/.test(url.protocol)||url.username||url.password)return null;
-   return {key,reportId:row.id,url:url.href,title:row.title,publisher:row.source||row.sourceGroup||null,publishedAt:/unknown|inferred|estimated/i.test(String(row.timestampConfidence||''))?null:Number(row.publishedAt)||null};
+   if(!/^https?:$/.test(url.protocol)||url.username||url.password||!hasInsightPublicationTime(row))return null;
+   return {key,reportId:row.id,url:url.href,title:row.title,publisher:row.source||row.sourceGroup||null,publishedAt:Number(row.publishedAt)};
   }catch{return null;}
  }
- function scopeReferences(result,parent){
+ function scopeReferences(result,parent,observedAt){
   const found=new Map();
   for(const id of unique([...(parent.clusterStoryIds||[]),...(parent.childStoryIds||[])])){
-   const row=get(result,id);if(!row)continue;
+   const row=get(result,id);if(!isInsightReportCurrent(row,observedAt))continue;
    // Broad site/wildlife heuristics may be useful in an edition, but do not
    // carry them into a month of historical links. Keep explicit scoped keys.
    const keys=readScopedReferences(row).thread.filter(key=>policy.storyHistoryReferenceFamilies.includes(key.split(':')[0]));
@@ -42,16 +39,18 @@ const linkKeys=(result,parent)=>{
   return [...found.values()];
  }
 function edition(result,observedAt){
- return catalogParents(result).map(parent=>{
-  const keys=linkKeys(result,parent);
-  const refs=unique((parent.clusterStoryIds||[]).flatMap(id=>{
-   const ref=get(result,id)?.threadReference;
+ return catalogParents(result).flatMap(parent=>{
+  const members=unique([...(parent.clusterStoryIds||[]),...(parent.childStoryIds||[])]).map(id=>get(result,id)).filter(row=>isInsightReportCurrent(row,observedAt));
+  const keyObservations=members.flatMap(row=>['id:'+row.id,...(row.canonicalUrl?['url:'+row.canonicalUrl]:[])].map(key=>({key,publishedAt:Number(row.publishedAt),observedAt})));
+  const keys=unique(keyObservations.map(row=>row.key));
+  const refs=unique(members.flatMap(row=>{
+   const ref=row.threadReference;
    return ref?.relation==='thread'&&ref.anchorReportId?['id:'+ref.anchorReportId]:[];
   }));
-  const sourceRows=unique([...(parent.clusterStoryIds||[]),...(parent.childStoryIds||[])]).map(id=>get(result,id)).filter(Boolean);
+  const sourceRows=members;
   const lead=sourceRows.find(row=>row.title===parent.canonicalHeadline);
   const source=[lead,...sourceRows].filter(Boolean).map(row=>sourceReference(row,null)).find(Boolean)||null;
-  return {parentId:parent.parentId,keys,refs,scopeReferences:scopeReferences(result,parent),source,headline:parent.canonicalHeadline||'',observedAt};
+  return source?[{parentId:parent.parentId,keys,keyObservations,refs,scopeReferences:scopeReferences(result,parent,observedAt),source,headline:source.title,observedAt}]:[];
  });
 }
 const addIndex=(map,key,id)=>{if(!map.has(key))map.set(key,new Set());map.get(key).add(id);};
@@ -60,11 +59,11 @@ const recordKey=row=>encodeURIComponent(row.parentId)+'|'+encodeURIComponent(row
  * Only unique one-to-one source identity carries an ID forward. Thread edges
  * connect distinct occurrences, never merge them or become factual chronology. */
 export function reconcileStoryRegistry(result,previous,observedAt){
- const stamp=Number(observedAt)||0,cutoff=stamp-policy.storyHistoryRetentionDays*86400000;
+ const stamp=Number(observedAt)||0;
  const now=edition(result,stamp);
  const previousRecords=previous?.storyRegistry?.records||
   edition(previous,Number(previous?.sourceSnapshotTs)||0).map(row=>({...row,id:'story:'+recordKey(row),history:[],linked:[]}));
- const old=previousRecords.filter(row=>!stamp||!row.observedAt||(row.observedAt>=cutoff&&row.observedAt<=stamp));
+ const old=pruneInsightRegistry({records:previousRecords,active:previous?.storyRegistry?.active||[]},stamp).records;
  const index=new Map(),byId=new Map(old.map(row=>[row.id,row]));
  for(const row of old)if(!row.retiredAmbiguous)for(const key of row.keys)addIndex(index,key,row.id);
  const matched=now.map(row=>unique(row.keys.flatMap(key=>[...(index.get(key)||[])])));
@@ -74,13 +73,16 @@ export function reconcileStoryRegistry(result,previous,observedAt){
   const id=prior?.id||'story:'+recordKey(row)+'@'+stamp;
   if(prior)used.add(prior.id);
   const history=prior?[...(prior.history||[])]:[];
-  if(prior&&prior.headline&&prior.headline!==row.headline)history.push({headline:prior.headline,observedAt:prior.observedAt});
+  if(prior&&prior.headline&&prior.headline!==row.headline)history.push({headline:prior.headline,observedAt:prior.observedAt,source:prior.source});
   const observations=[...(prior?.observations||[])];
   if(prior?.source&&(prior.source.url!==row.source?.url||prior.source.title!==row.source?.title)&&(!observations.length||observations.at(-1).source?.url!==prior.source.url||observations.at(-1).source?.title!==prior.source.title)){
    observations.push({observedAt:prior.observedAt,source:prior.source});
   }
-  const historicalKeys=unique([...(prior?.historicalKeys||[]),...(prior?.keys||[])]).slice(-policy.storyHistoryMaxEntries);
-  return {...row,id,firstObservedAt:prior?.firstObservedAt||prior?.observedAt||stamp,observations:observations.slice(-policy.storyHistoryMaxEntries),historicalKeys,history:history.slice(-policy.storyHistoryMaxEntries),linked:[],linkEvidence:[],predecessors:prior?(prior.predecessors||[]):candidates,continuity:prior?'retained':candidates.length?'ambiguous':'new'};
+  const priorKeys=new Map((prior?.keyObservations||[]).filter(item=>withinInsightWindow(item.publishedAt,stamp)&&withinInsightWindow(item.observedAt,stamp)).map(item=>[item.key,item]));
+  for(const item of row.keyObservations)priorKeys.set(item.key,item);
+  const historical=Array.from(priorKeys.values()).filter(item=>!row.keys.includes(item.key)).sort((a,b)=>b.publishedAt-a.publishedAt).slice(0,policy.storyHistoryMaxEntries);
+  const keyObservations=[...row.keyObservations,...historical],historicalKeys=historical.map(item=>item.key);
+  return {...row,id,firstObservedAt:prior?.firstObservedAt||prior?.observedAt||stamp,observations:observations.slice(-policy.storyHistoryMaxEntries),keyObservations,historicalKeys,history:history.slice(-policy.storyHistoryMaxEntries),linked:[],linkEvidence:[],predecessors:prior?(prior.predecessors||[]):candidates,continuity:prior?'retained':candidates.length?'ambiguous':'new'};
  });
  const activeIndex=new Map(),scopeIndex=new Map(),historicalIndex=new Map();
  for(const row of old)if(!row.retiredAmbiguous)for(const key of row.historicalKeys||[])addIndex(historicalIndex,key,row.id);
@@ -130,7 +132,9 @@ export function attachStoryRegistry(result,previous,observedAt){
  return {...result,storyRegistry:reconcileStoryRegistry(result,previous,observedAt)};
 }
 export function storyRegistryIndex(result){
- const registry=result?.storyRegistry;
+ const raw=result?.storyRegistry;
+ const cleaned=pruneInsightRegistry(raw,result?.retentionReferenceMs??raw?.observedAt??result?.ranAt);
+ const registry=cleaned?{...cleaned,records:assignStoryThreads(cleaned.records,cleaned.records,cleaned.active.map(([,id])=>id))}:null;
  const records=new Map((registry?.records||[]).map(row=>[row.id,row]));
  const threads=indexStoryThreads(registry);
  return new Map((registry?.active||[]).flatMap(([parent,id])=>{
@@ -146,8 +150,8 @@ function usableRegistry(value){
  return value?.version===1&&Number.isFinite(value.observedAt)&&Array.isArray(value.records)&&
    Array.isArray(value.active)&&value.records.every(row=>row&&typeof row.id==='string'&&Array.isArray(row.keys)&&Array.isArray(row.history)&&Array.isArray(row.linked));
 }
-export function readStoredStoryRegistry(){
- try{const value=JSON.parse(globalThis.localStorage?.getItem(STORAGE_KEY)||'null');return usableRegistry(value)?value:null;}catch{return null;}
+export function readStoredStoryRegistry(now=Date.now()){
+ try{const value=JSON.parse(globalThis.localStorage?.getItem(STORAGE_KEY)||'null');if(!usableRegistry(value))return null;const clean=pruneInsightRegistry(value,now);if(JSON.stringify(clean)!==JSON.stringify(value))globalThis.localStorage?.setItem(STORAGE_KEY,JSON.stringify(clean));return clean;}catch{return null;}
 }
 export function storeStoryRegistry(value){
  if(!usableRegistry(value))return false;
@@ -155,11 +159,11 @@ export function storeStoryRegistry(value){
   const storage=globalThis.localStorage;if(!storage)return false;
   const prior=readStoredStoryRegistry();
   if(prior&&prior.observedAt>value.observedAt)return false;
-  storage.setItem(STORAGE_KEY,JSON.stringify(value));return true;
+  storage.setItem(STORAGE_KEY,JSON.stringify(pruneInsightRegistry(value,Date.now())));return true;
  }catch{return false;}
 }
 export function chooseStoryHistory(previous,published,observedAt){
- const candidates=[previous?.storyRegistry,published,readStoredStoryRegistry()].filter(value=>usableRegistry(value)&&value.observedAt<=observedAt);
+ const candidates=[previous?.storyRegistry,published,readStoredStoryRegistry()].filter(value=>usableRegistry(value)&&value.observedAt<=observedAt).map(value=>pruneInsightRegistry(value,observedAt));
  candidates.sort((a,b)=>b.observedAt-a.observedAt);
  return candidates.length?{...previous,storyRegistry:candidates[0]}:previous;
 }

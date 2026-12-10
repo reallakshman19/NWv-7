@@ -1,3 +1,4 @@
+import {isInsightReportCurrent,INSIGHT_RETENTION_MS,pruneInsightRevisions} from '../services/insightRetention.js';
 import {
   getSectionsSnapshotRuntimeSummary,
   loadSectionsSnapshot,
@@ -78,14 +79,14 @@ export function buildSectionsAuthorityInsightPool(snapshot, nowMs = Date.now()) 
 
       // Insight has a 36h horizon independent of Top Stories ranking.
       if (!key || !title || !url || publishedAt <= 0 || publishedAt > nowMs ||
-          !isAuthorityStoryUsable(item, 'insight', nowMs) || seen.has(key)) continue;
+          !isInsightReportCurrent({...item,publishedAt},nowMs) || !isAuthorityStoryUsable(item, 'insight', nowMs) || seen.has(key)) continue;
       seen.add(key);
 
       const source = normalizeText(item?.source || item?.publisher || item?.sourceGroup, 'Unknown');
       const sourceGroup = normalizeText(item?.sourceGroup || source, 'unknown');
 
       stories.push({
-        ...item,
+        ...pruneInsightRevisions(item,nowMs),
         id: normalizeText(item?.id || key),
         title,
         headline: title,
@@ -109,7 +110,7 @@ export function buildSectionsAuthorityInsightPool(snapshot, nowMs = Date.now()) 
   // Total normalization work stays bounded, with no publisher-credit change.
   const buckets = Object.values(SLOT_WINDOWS).map(window => stories.filter(story => {
     const age = nowMs - story.publishedAt;
-    return age >= window.minAgeMs && age < window.maxAgeMs;
+    return age >= window.minAgeMs && (age < window.maxAgeMs||window.maxAgeMs===INSIGHT_RETENTION_MS&&age===INSIGHT_RETENTION_MS);
   }));
   const selected = [];
   for (let index = 0; selected.length < MAX_AUTHORITY_STORIES; index += 1) {
@@ -132,11 +133,11 @@ export function createSectionsAuthorityInsightRawFetcher(snapshot) {
     const referenceMs=Number.isFinite(options?.referenceMs)?options.referenceMs:Date.now();
     const pool = project(referenceMs);
     const window = SLOT_WINDOWS[slot];
-    if (!window) return [];
+    if (!window||slot==='minus36h'||slot==='minus48h') return [];
 
     const inWindow = pool.filter(story => {
       const ageMs = referenceMs - Number(story.publishedAt || 0);
-      return ageMs >= window.minAgeMs && ageMs < window.maxAgeMs;
+      return ageMs >= window.minAgeMs && (ageMs < window.maxAgeMs||slot==='minus24h'&&ageMs===INSIGHT_RETENTION_MS);
     });
     return inWindow.map(story => ({ ...story, _snapshotObservedAt: referenceMs }));
   };
@@ -151,7 +152,7 @@ export async function loadSectionsAuthorityInsightFallback({ force = true } = {}
 
     const referenceMs = Date.now();
     const pool = buildSectionsAuthorityInsightPool(snapshot, referenceMs);
-    if (!pool.some(story => referenceMs - story.publishedAt < SLOT_WINDOWS.minus24h.maxAgeMs)) return null;
+    if (!pool.some(story => referenceMs - story.publishedAt <= INSIGHT_RETENTION_MS)) return null;
 
     return {
       snapshot,

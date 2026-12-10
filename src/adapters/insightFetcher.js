@@ -1,3 +1,4 @@
+import {INSIGHT_RETENTION_MS} from '../services/insightRetention.js';
 import { applyIncrementalUpdate, DEFAULT_CONFIG } from '../insight/src/index.ts';
 import {runInsightPipeline} from './insightObservedPipeline.js';
 import { fetchStoriesForSlot as fetchRawStoriesForSlot } from './newsFetcher.js';
@@ -41,7 +42,7 @@ export { runInsightPipeline, applyIncrementalUpdate, DEFAULT_CONFIG, normalizeRa
 
 // Reject a "stale" snapshot older than this — beyond the 36h story-retention window a
 // snapshot has no usable stories, so serving it as a "front page" is misleading.
-const MAX_STALE_SNAPSHOT_AGE_MS = 48 * 60 * 60 * 1000;
+const MAX_STALE_SNAPSHOT_AGE_MS = INSIGHT_RETENTION_MS;
 // Minimum live stories per slot before we blend in snapshot stories (live can be sparse
 // at night or when proxies fail; we never want a blank front page).
 const MIN_LIVE_PER_SLOT = 5;
@@ -104,7 +105,7 @@ function withSnapshotFallback(primary, fallback, minPerSlot = MIN_LIVE_PER_SLOT)
  * On github.io (preferSnapshots = true):
  *   Live mode: fresh selected Sections authority first (Cloudflare/GitHub routing).
  *   Hybrid mode: fresh Insight snapshot, then the selected Sections authority.
- *   Then: stale Insight snapshot (≤ 48 h), best-effort browser live, empty state.
+ *   Then: stale Insight snapshot (≤ 36 h), best-effort browser live, empty state.
  *
  * On full-runtime (local / self-hosted):
  *   Live slotFetcher, blended with a best-effort snapshot fallback so sparse/failed

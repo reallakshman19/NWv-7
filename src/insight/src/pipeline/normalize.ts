@@ -1,3 +1,4 @@
+import {isInsightReportCurrent} from '../../../services/insightRetention.js';
 // ─────────────────────────────────────────────
 //  INSIGHT TAB — Story Normalization
 // ─────────────────────────────────────────────
@@ -256,8 +257,7 @@ export function normalizeStory(
   referenceTime?: number,
 ): InsightStory | null {
   const refTime = referenceTime ?? Date.now();
-  const ageHours = (refTime - raw.publishedAt) / (60 * 60 * 1000);
-  if (!Number.isFinite(raw.publishedAt) || raw.publishedAt <= 0 || ageHours < 0 || ageHours > cfg.MAX_STORY_AGE_HOURS) return null;
+  if (!isInsightReportCurrent(raw,refTime,cfg.MAX_STORY_AGE_HOURS)) return null;
 
   if (cfg.TIER_D_EXCLUDE && isTierD(raw)) return null;
 

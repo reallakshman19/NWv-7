@@ -156,3 +156,37 @@ it('replays available dated collector sketches without losing source provenance 
  }
  console.log('INS_R3_REGISTRY_REPLAY '+JSON.stringify({snapshots:snapshots.length,transitions,mode:'collector sketches, not independent story oracle'}));
 });
+
+import {INSIGHT_RETENTION_MS,isInsightReportCurrent,pruneInsightRegistry,pruneInsightRevisions} from './insightRetention.js';
+import {pruneInsightResult,nextInsightExpiry} from './insightRetentionResult.js';
+import {getSnapshotStorySlot,selectSnapshotStoriesForSlot,createSlotProjectionCache,getSnapshotPoolHealth} from '../adapters/insightSnapshotIntake.js';
+import upahead from '../../config/upahead_retention_policy.json';
+it('enforces inclusive 36h boundaries on genuine archived source reports and preserves UpAhead',()=>{
+ expect(INSIGHT_RETENTION_MS).toBe(36*3600000);
+ expect(upahead.maximumActiveWindowHours).toBe(168);
+ for(const row of rows){
+  const at=Number(row.publishedAt)+INSIGHT_RETENTION_MS;
+  if(!isInsightReportCurrent(row,Number(row.publishedAt)))continue;
+  expect(isInsightReportCurrent(row,at)).toBe(true);
+  expect(isInsightReportCurrent(row,at+1)).toBe(false);
+  expect(getSnapshotStorySlot(row,at)).toBe('minus24h');
+  expect(getSnapshotStorySlot(row,at+1)).toBe('older');
+ }
+ const stamp=Number(edition.fetchedAt)+24*3600000;
+ for(const slot of ['now','minus4h','minus12h','minus24h','minus36h','minus48h']){
+  const selected=selectSnapshotStoriesForSlot(edition,slot,{nowMs:stamp,maxFallbackAgeHours:168});
+  expect(selected.every(row=>isInsightReportCurrent(row,stamp))).toBe(true);
+  if(slot==='minus36h'||slot==='minus48h')expect(selected).toHaveLength(0);
+ }
+});
+it('prunes expired member and retains current sibling with real source wording',()=>{
+ const actual=rows.filter(r=>isInsightReportCurrent(r,r.publishedAt)).sort((a,b)=>a.publishedAt-b.publishedAt);
+ const older=actual[0],newer=actual.at(-1),at=older.publishedAt+INSIGHT_RETENTION_MS+1;
+ const result=make('retention',[older,newer]),projected=pruneInsightResult(result,at);
+ expect(projected.storiesById.has(older.id)).toBe(false);
+ expect(projected.storiesById.has(newer.id)).toBe(true);
+ expect(projected.parents[0].canonicalHeadline).toBe(newer.title);
+ expect(nextInsightExpiry(projected,at)).toBe(newer.publishedAt+INSIGHT_RETENTION_MS+1);
+ const again=pruneInsightResult(projected,at+1);
+ expect(again.storiesById.has(older.id)).toBe(false);
+});

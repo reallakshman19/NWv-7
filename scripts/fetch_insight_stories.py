@@ -52,7 +52,7 @@ SLOT_TTL_HOURS = {
     'minus24h': 4,  # was 12 — prevents 12h stale content in 24–36h bucket
 }
 
-INSIGHT_RETAIN_HOURS    = 36  # 36h retention window (stories visible up to 36h from publishedAt)
+INSIGHT_RETAIN_HOURS = int(json.loads((Path(__file__).resolve().parents[1] / 'config' / 'insight_policy.json').read_text(encoding='utf-8'))['retentionHours'])
 INSIGHT_ARCHIVE_KEEP_DAYS = 7
 MAX_FEED_BYTES = 1_000_000
 MAX_FEED_ITEMS = 40
@@ -92,7 +92,7 @@ def keep_recent_stories(stories: list, ts: int) -> list:
     def usable(story):
         try:
             published = int(story.get('publishedAt') or 0)
-            return cutoff <= published <= ts and story.get('publishedAtSource') != 'fetch_time_fallback'
+            return cutoff <= published <= ts and str(story.get('publishedAtSource') or '').lower() not in {'missing','invalid','unknown','fetch_time_fallback','fetch_fallback','fetchedat','updated_parsed'} and str(story.get('timestampConfidence') or '').lower() not in {'low','unknown','fallback','inferred','estimated'}
         except (ValueError, TypeError, OverflowError):
             return False
     return [s for s in stories if isinstance(s, dict) and usable(s)]
@@ -230,7 +230,7 @@ def refresh_insight_snapshot(old_snapshot: dict, ts: int) -> tuple[dict, dict]:
     # Preserve older temporal evidence under an oversized intake; the four
     # buckets are publication ages, not the feed's acquisition-slot labels.
     bounds = [(0, 4), (4, 12), (12, 24), (24, 36)]
-    buckets = [[row for row in all_stories if low * H_MS <= ts - row['publishedAt'] < high * H_MS] for low, high in bounds]
+    buckets = [[row for row in all_stories if low * H_MS <= ts - row['publishedAt'] < high * H_MS or (high == INSIGHT_RETAIN_HOURS and ts - row['publishedAt'] == high * H_MS)] for low, high in bounds]
     bounded = [row for bucket in buckets for row in bucket[:MAX_SNAPSHOT_STORIES // 4]]
     if len(all_stories) > len(bounded):
         kept = {row['id'] for row in bounded}

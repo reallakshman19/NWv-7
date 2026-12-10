@@ -1,3 +1,4 @@
+import {INSIGHT_RETENTION_HOURS} from '../../services/insightRetention.js';
 import historyPolicy from '../../../config/insight_editorial_policy.json';
 import React, {useMemo, useRef, useState, useEffect} from 'react';
 import {buildEventBriefings, filterBriefings, resolveBriefingSelection} from '../../services/insightEventBriefing.js';
@@ -13,7 +14,7 @@ export default function InsightEventBriefing({result}) {
   const [selectionState,setSelectionState] = useState(()=>({events,anchor:anchorFor(events[0])}));
   const selection = selectionState.anchor;
   const [view,setView] = useState('Overview');
-  const [historyDays,setHistoryDays]=useState(historyPolicy.storyHistoryRetentionDays);
+  const [historyHours,setHistoryHours]=useState(INSIGHT_RETENTION_HOURS);
   const [query,setQuery] = useState('');
   const [category,setCategory] = useState('');
   const [region,setRegion] = useState('');
@@ -68,7 +69,7 @@ export default function InsightEventBriefing({result}) {
     <nav className="ib-lanes" aria-label="Insight reading scope">
       {INSIGHT_LANES.map(item=><button key={item.id} type="button" aria-pressed={lane===item.id} onClick={()=>setLane(item.id)}>{item.label}</button>)}
       <label className="ib-place">Briefing style<select value={briefingMode} onChange={e=>setBriefingMode(e.target.value)}><option value="balanced">Balanced</option><option value="featured">Engine order</option></select></label>
-      <label className="ib-place">History window<select value={historyDays} onChange={e=>setHistoryDays(Number(e.target.value))}>{historyPolicy.storyHistoryWindowOptionsDays.map(days=><option key={days} value={days}>{days} {days===1?'day':'days'}</option>)}</select></label>
+      <label className="ib-place">History window<select value={historyHours} onChange={e=>setHistoryHours(Number(e.target.value))}>{historyPolicy.storyHistoryWindowOptionsHours.filter(hours=>hours<=INSIGHT_RETENTION_HOURS).map(hours=><option key={hours} value={hours}>{hours}h</option>)}</select></label>
       <label className="ib-place">Reporting type<select value={kind} onChange={e=>setKind(e.target.value)}><option value="">All types</option>{kinds.map(x=><option key={x}>{x}</option>)}</select></label>
       {places.length>0 && <label className="ib-place">Mentioned place<select value={place} onChange={e=>setPlace(e.target.value)}><option value="">Any place</option>{places.map(x=><option key={x}>{x}</option>)}</select></label>}
     </nav>
@@ -104,7 +105,7 @@ export default function InsightEventBriefing({result}) {
         {resolved.state==='ambiguous' && <p role="status">The selected event overlaps several updated clusters. Select a current event to continue.</p>}
         {resolved.state==='absent' && <p role="status">The selected event is not present in this edition. Select a current event to continue.</p>}
         {current && !filtered.includes(current) && <p role="status">Selected event is outside the current filters.</p>}
-        {current && <><InsightBriefingDetail event={current} view={view} setView={setView} headingRef={headingRef} historyDays={historyDays} observedAt={result?.storyRegistry?.observedAt} eventsById={eventsById} onSelectOccurrence={id=>{const next=eventsById.get(id);if(next)choose(next);}}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Developing stories and related coverage</h3>{current.related.flatMap(link=>{const other=events.find(event=>event.id===link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other)}>{other.headline}<span className="ib-meta">{link.relation==='thread'?'Developing-story reference · ':''}{link.reason}</span></button>]:[];})}</section>}</>}
+        {current && <><InsightBriefingDetail event={current} view={view} setView={setView} headingRef={headingRef} historyHours={historyHours} observedAt={result?.retentionReferenceMs??Date.now()} eventsById={eventsById} onSelectOccurrence={id=>{const next=eventsById.get(id);if(next)choose(next);}}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Developing stories and related coverage</h3>{current.related.flatMap(link=>{const other=events.find(event=>event.id===link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other)}>{other.headline}<span className="ib-meta">{link.relation==='thread'?'Developing-story reference · ':''}{link.reason}</span></button>]:[];})}</section>}</>}
       </div>
     </div>
   </div>;

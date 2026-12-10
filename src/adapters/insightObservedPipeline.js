@@ -1,3 +1,4 @@
+import {pruneInsightResult} from '../services/insightRetentionResult.js';
 import {prepareFeaturedEditorialEvidence} from '../services/insightEditorialBrief.js';
 import {attachStoryRegistry,chooseStoryHistory} from '../services/insightStoryRegistry.js';
 import {runSnapshotInsightWorker,collectSnapshotInput} from './insightSnapshotWorker.js';
@@ -60,6 +61,7 @@ export async function runInsightPipeline(fetcher,cfg,previousClusterSizes,backgr
   finish({outcome:result.parents.length?'success':'unknown',usable:result.parents.length?true:null,metrics:{inputCount:selection?.inputCount,outputCount:result.parents.length}});
   // The manual/live recovery pipeline gets the same continuity projection.
   const stamp=Number(observedAt)||prepared?.referenceMs||Date.now();
-  return attachRegistry?attachStoryRegistry(result,chooseStoryHistory(previousResult,fetcher.publishedStoryRegistry,stamp),stamp):result;
+  const projected=attachRegistry?attachStoryRegistry(result,chooseStoryHistory(previousResult,fetcher.publishedStoryRegistry,stamp),stamp):result;
+  return pruneInsightResult(projected,prepared?.referenceMs??Date.now());
  }catch(error){const aborted=signal?.aborted;processing?.({outcome:aborted?'superseded':'failed',reasonCodes:[aborted?'APP-10':'PROC-02']});finish({outcome:aborted?'superseded':'failed',reasonCodes:[aborted?'APP-10':'PROC-01']});throw error;}
 }

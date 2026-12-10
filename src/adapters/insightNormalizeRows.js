@@ -2,7 +2,7 @@ import {DEFAULT_CONFIG,normalizeStory} from '../insight/src/index.ts';
 import {getEmbeddings} from './embeddingsAdapter.js';
 import {extractLocalStorySignals} from './nlpAdapter.js';
 import {isValidSnapshotStory} from './insightSnapshotIntake.js';
-import INSIGHT_POLICY from '../../config/insight_policy.json';
+import {isInsightReportCurrent,pruneInsightRevisions} from '../services/insightRetention.js';
 import {getInsightSnapshotSignals} from './insightSnapshotSignalAdapter.js';
 import {featureSignalKey,reusableFeatures} from './insightFeatureReuse.js';
 export async function normalizeRawStories(rawStories, slot, cfg = DEFAULT_CONFIG, referenceTime = undefined, reuse = undefined) {
@@ -17,7 +17,7 @@ export async function normalizeRawStories(rawStories, slot, cfg = DEFAULT_CONFIG
       summary: story?.summary || story?.description || '',
       url: story?.url || story?.link || '',
     }))
-    .filter((story) => story.title && story.url && isValidSnapshotStory(story) && story.publishedAt <= observedAt && observedAt - story.publishedAt <= (INSIGHT_POLICY.staleMaxAgeHours || 48) * 3_600_000);
+    .filter((story) => story.title && story.url && isValidSnapshotStory(story) && isInsightReportCurrent(story,observedAt,cfg.MAX_STORY_AGE_HOURS));
 
   if (validRawStories.length === 0) return [];
 
@@ -54,7 +54,7 @@ export async function normalizeRawStories(rawStories, slot, cfg = DEFAULT_CONFIG
 
       return normalizeStory(
         {
-          ...raw,
+          ...pruneInsightRevisions(raw,observedAt),
           normalizationSignalKey:featureSignalKey(raw),
           angleHints: collectorSignals.angleHints,
           storySignals: {

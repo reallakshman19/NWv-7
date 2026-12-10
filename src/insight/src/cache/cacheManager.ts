@@ -1,3 +1,4 @@
+import {INSIGHT_RETENTION_HOURS,isInsightReportCurrent,pruneInsightRevisions,withinInsightWindow} from '../../../services/insightRetention.js';
 // ─────────────────────────────────────────────
 //  INSIGHT TAB — Cache Manager
 // ─────────────────────────────────────────────
@@ -31,8 +32,11 @@ export function getCachedSlot(
 ): SnapshotCacheEntry | null {
   if (slot === "now") return null; // "now" is never cached
 
-  const entry = ownedStore.get(slot);
-  if (!entry) return null;
+  const original = ownedStore.get(slot);
+  if (!original) return null;
+  const stories=original.stories.filter(row=>isInsightReportCurrent(row,now,cfg.MAX_STORY_AGE_HOURS)).map(row=>pruneInsightRevisions(row,now));
+  if(!stories.length){ownedStore.delete(slot);return null;}
+  const entry={...original,stories};ownedStore.set(slot,entry);
 
   const ageMs   = now - entry.fetchedAt;
   const ttl     = cfg.CACHE_TTL[slot];
@@ -72,7 +76,7 @@ export function setCachedSlot(
   ownedStore.set(slot, {
     slot,
     fetchedAt: now,
-    stories,
+    stories: stories.filter(row=>isInsightReportCurrent(row,now,cfg.MAX_STORY_AGE_HOURS)).map(row=>pruneInsightRevisions(row,now)),
     parents,
     ttlMs: cfg.CACHE_TTL[slot],
   });
@@ -115,8 +119,8 @@ export function needsPrewarm(slot: SnapshotSlot, cfg: InsightConfig): boolean {
  */
 export function getPublicationSlot(publishedAt: number, now: number = Date.now()): SnapshotSlot | null {
   const age = (now - publishedAt) / 3_600_000;
-  if (!Number.isFinite(age) || publishedAt <= 0 || age < 0 || age >= 60) return null;
-  return age < 4 ? "now" : age < 12 ? "minus4h" : age < 24 ? "minus12h" : age < 36 ? "minus24h" : age < 48 ? "minus36h" : "minus48h";
+  if (!withinInsightWindow(publishedAt,now,INSIGHT_RETENTION_HOURS)) return null;
+  return age < 4 ? "now" : age < 12 ? "minus4h" : age < 24 ? "minus12h" : "minus24h";
 }
 
 export function mergeSlotStories(
@@ -128,8 +132,8 @@ export function mergeSlotStories(
   const all: InsightStory[] = [];
   const tag = (stories: InsightStory[], requested: SnapshotSlot): InsightStory[] => stories.flatMap(story => {
     const actual = getPublicationSlot(story.publishedAt, now);
-    if (!actual || now - story.publishedAt > cfg.MAX_STORY_AGE_HOURS * 3_600_000) return [];
-    return [{ ...story, requestedSnapshotSlot: requested, capturedAtSnapshot: actual }];
+    if (!actual || !isInsightReportCurrent(story,now,cfg.MAX_STORY_AGE_HOURS)) return [];
+    return [{ ...pruneInsightRevisions(story,now), requestedSnapshotSlot: requested, capturedAtSnapshot: actual }];
   });
 
   for (const slot of SNAPSHOT_SLOTS) {

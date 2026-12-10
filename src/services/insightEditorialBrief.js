@@ -203,7 +203,7 @@ export function storyAngleHistory(event,continuity,eventsById){
   let count=0;for(const group of groups)for(const item of perspectiveHighlights(group)){add(group.kind,item,row,observedAt,true);count++;}
   if(!count)add('Other reported coverage',{text:source.title,sourceSpan:source.title,row:report,claim:null},row,observedAt,true);
  };
- const members=new Map((continuity?.thread?.occurrences||[]).map(row=>[row.id,row]));
+ const members=new Map((continuity?.thread?.occurrences||[]).map(row=>[row.id,{...row,relatedOnly:row.id!==continuity?.id&&continuity.thread.basis!=='qualified scope'}]));
  if(!members.has(continuity?.id)&&continuity?.id)members.set(continuity.id,{id:continuity.id,parentId:event.id,observedAt:continuity.firstObservedAt,observations:continuity.observations||[]});
  // Related links may be unqualified: compare their reported coverage without
  // silently joining them to the durable thread.
@@ -215,4 +215,30 @@ export function storyAngleHistory(event,continuity,eventsById){
   else archived(row.source,row,row.observedAt);
  }
  return [...groups].map(([kind,items])=>({kind,items:items.sort((a,b)=>(a.row.publishedAt||a.observedAt||0)-(b.row.publishedAt||b.observedAt||0))}));
+}
+
+// A material change requires a comparable strict proposition, a retained
+// identity and independent source wording. Related-only coverage may inform
+// context but never supplies a claim-state transition.
+export function compareStoryAngleHistory(groups){
+ const byScope=new Map();
+ for(const group of groups)for(const item of group.items){
+  const c=item.claim,scope=editorialScopeKey(c);
+  if(item.relatedOnly||!scope||!item.row?.url||!item.row.publishedAt)continue;
+  const list=byScope.get(scope)||[];list.push(item);byScope.set(scope,list);
+ }
+ const out=[];
+ for(const items of byScope.values()){
+  items.sort((a,b)=>a.row.publishedAt-b.row.publishedAt);
+  const seen=new Set();let previous=null;
+  for(const item of items){
+   const key=editorialClaimKey(item.claim);if(seen.has(key))continue;seen.add(key);
+   if(previous&&previous.row.url!==item.row.url&&previous.row.publishedAt<item.row.publishedAt){
+    const axes=['state','modality','polarity','quantities','timeScope'].filter(axis=>JSON.stringify(previous.claim[axis])!==JSON.stringify(item.claim[axis]));
+    if(axes.length)out.push({before:previous,after:item,axes});
+   }
+   previous=item;
+  }
+ }
+ return out.sort((a,b)=>b.after.row.publishedAt-a.after.row.publishedAt);
 }

@@ -28,12 +28,13 @@ def attach_revision_history(previous, current, observed_at, retain_hours, max_by
             continue
         history = [dict(item) for item in prior.get("revisionHistory", [])
                    if isinstance(item, dict) and cutoff <= (item.get("replacedAt") or 0) <= observed_at
-                   and item.get("observedAt") and item.get("revisionId")]
+                   and cutoff <= (item.get("observedAt") or 0) <= (item.get("replacedAt") or 0)
+                   and cutoff <= (item.get("publishedAt") or 0) <= observed_at and item.get("revisionId")]
         current_id = revision_id(row)
         previous_id = revision_id(prior)
         prior_observed = prior.get("revisionObservedAt") or previous_clock
         changed = current_id != previous_id
-        if changed and isinstance(prior_observed, (int, float)) and 0 < prior_observed < observed_at:
+        if changed and isinstance(prior_observed, (int, float)) and cutoff <= prior_observed < observed_at and cutoff <= (prior.get("publishedAt") or 0) <= observed_at:
             history.append({"revisionId": previous_id, "observedAt": prior_observed,
                             "replacedAt": observed_at, "publishedAt": prior.get("publishedAt"),
                             "title": prior.get("title") or "", "summary": prior.get("summary") or ""})

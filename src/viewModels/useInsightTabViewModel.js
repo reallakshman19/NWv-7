@@ -1,3 +1,5 @@
+import {pruneInsightResult} from '../services/insightRetentionResult.js';
+import {useInsightRetentionProjection} from './useInsightRetentionProjection.js';
 import {storeStoryRegistry} from '../services/insightStoryRegistry.js';
 import { insightEvidenceRevisionSignature } from '../services/insightEventBriefing.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -163,11 +165,12 @@ function readInsightCache(now = Date.now()) {
       return null;
     }
 
-    const repaired = normalizeInsightResult(data);
+    const repaired = pruneInsightResult(normalizeInsightResult(data),now);
 
     if (!repaired || !hasCacheAcceptableInsightResult(repaired)) {
-      return null;
+      storage.removeItem(CACHE_KEY);return null;
     }
+    storage.setItem(CACHE_KEY,JSON.stringify({ts,schemaVersion,data:serializeInsightResult(repaired)}));
 
     return {
       ts: Number(ts || now),
@@ -180,6 +183,7 @@ function readInsightCache(now = Date.now()) {
 
 function writeInsightCache(data, now = Date.now()) {
   try {
+    data=pruneInsightResult(data,now);
     if (!hasCacheAcceptableInsightResult(data)) return false;
 
     const storage = safeGetLocalStorage();
@@ -498,7 +502,7 @@ export function useInsightTabViewModel() {
   const presentation=selectInsightPresentation(datasetPresentation,localPresentation);
   latestDataset.current=datasetPresentation;
   latestPresentation.current=presentation;
-  const resultToRender=presentation?.result||result;
+  const resultToRender=useInsightRetentionProjection(presentation?.result||result);
   const effectiveSource=presentation?.source||source;
   const presentationEnvelope=presentation?(presentation.envelope||null):datasetEnvelope;
 
@@ -729,8 +733,8 @@ export function useInsightTabViewModel() {
     degraded,
     // Expose raw pipeline result for partial rendering when clustering fails.
     // Only populated when hasResult is false so callers don't need to guard.
-    rawStoryCount: hasResult ? 0 : (result?.storiesById?.size || 0),
-    rawResult: hasResult ? null : result,
+    rawStoryCount: hasResult ? 0 : (resultToRender?.storiesById?.size || 0),
+    rawResult: hasResult ? null : resultToRender,
     sourceInfo: {
       source: effectiveSource,
       label: getInsightSourceLabel(effectiveSource),
@@ -742,6 +746,7 @@ export function useInsightTabViewModel() {
       ...(Array.isArray(boundaryEnvelope?.validation?.warnings) ? boundaryEnvelope.validation.warnings : []),
       ...(Array.isArray(boundaryEnvelope?.slo?.warnings) ? boundaryEnvelope.slo.warnings : []),
       ...(hasResult&&pipelineError?[pipelineError]:[]),
+      ...(resultToRender?.retentionPruned?['Expired Insight coverage removed; ranking will update with the next edition.']:[]),
     ],
     diagnostics: boundaryEnvelope?.diagnostics || [],
   };
