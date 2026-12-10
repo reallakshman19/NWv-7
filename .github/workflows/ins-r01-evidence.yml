@@ -10,11 +10,12 @@ jobs:
   evidence:
     if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/ins-r01-event-briefing'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
@@ -26,6 +27,19 @@ jobs:
           set -o pipefail
           mkdir -p artifacts/ins-r01
           npx vitest run --config vitest.config.js src/services/insightEventBriefing.cert.test.js 2>&1 | tee artifacts/ins-r01/projection.log
+      - name: Source attribution and headline evidence
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/ins-r01
+          npx vitest run --config vitest.config.js src/services/insightSourceOrigin.cert.test.js 2>&1 | tee artifacts/ins-r01/source-assertion.log
+      - name: Annotated candidate engine replay
+        continue-on-error: true
+        env:
+          INSIGHT_BENCHMARK_OUTPUT_DIR: artifacts/ins-r01
+        run: |
+          set -o pipefail
+          npx vitest run --config vitest.config.js benchmarks/insight/insR01AnnotatedReplay.cert.test.js 2>&1 | tee artifacts/ins-r01/annotated.log
       - name: Existing real-corpus engine replay
         continue-on-error: true
         env:
@@ -42,6 +56,28 @@ jobs:
       - name: Actual compiled browser replay
         continue-on-error: true
         run: node scripts/test_ins_r01_briefing_browser.mjs
+      - name: Build pinned baseline with the same actual publication
+        continue-on-error: true
+        env:
+          VITE_STATIC_FRONTEND: 'true'
+          BASE_REF: ${{ github.event.pull_request.base.sha || 'main' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/ins-r01-baseline" "$BASE_REF"
+          ROOT="$PWD"
+          cd "$RUNNER_TEMP/ins-r01-baseline"
+          npm ci
+          npm run build -- --base /
+          cp -a "$ROOT/dist/newsdata/." dist/newsdata/
+          mkdir -p benchmarks/insight
+          cp "$ROOT/benchmarks/insight/insR01AnnotatedReplay.cert.test.js" benchmarks/insight/
+          cp "$ROOT/benchmarks/insight/ins-r01-source-labels.json" benchmarks/insight/
+          echo "INS_R01_BASELINE_DIR=$PWD" >> "$GITHUB_ENV"
+          INS_R01_SOURCE_ROOT="$ROOT" INSIGHT_BENCHMARK_OUTPUT_DIR="$ROOT/artifacts/ins-r01/baseline" npx vitest run --config vitest.config.js benchmarks/insight/insR01AnnotatedReplay.cert.test.js
+      - name: Same-publication paired startup benchmark
+        continue-on-error: true
+        run: node scripts/measure_ins_r01_browser.mjs
       - name: Preserve evidence
         if: always()
         uses: actions/upload-artifact@v4

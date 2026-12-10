@@ -1,39 +1,53 @@
-| HEAD | 7780caa0ac70e87c2c2a6fc7f368da16a0725e9e (tested checkpoint; enclosing commit fixes lint and runner compatibility) |
+# INS-R01 — PR #290 workreport
+## 0. PR Mission Control
 | Field | Current |
 |---|---|
-| Mission | Source-grounded Insight event briefing |
-| Source | Owner 10 Dec 2026; Stage 2 assignment 1zDYOgm8joJ3hxbLFPGJbf4C3qBZE20TVwV-_RLta2Eo |
-| PR | PENDING |
+| Mission | Source-grounded event briefing |
+| Source | Owner authorized INS-B2/A2/C2, 10 Dec 2026 |
+| PR | #290 draft |
 | Branch | feat/ins-r01-event-briefing |
 | Base | a0563d0ebbcc479c2b2bfcae9e5c89b1365c489b |
-| HEAD | base before report commit |
-| Stage | 2 — contributor initialization |
-| Last stage | Independent design return (separate Drive doc) |
-| Status | IN_PROGRESS |
-| Exact next action | Integrate evidence projection, reader UI, and revision continuity, then real-corpus validation |
-Handover: implementation not yet written; highest risk misleading claim/origin semantics. No merge or deploy. Existing Main already includes comparison-context and cache continuity work also in PR269 diff; do not reimplement those paths. PR268/269/260 touch InsightPage; recheck overlap before merge.
+| HEAD | 2e5a157e7e1600374ba644c25e5a3fd4fdad3ff3 measured checkpoint; enclosing commit is B2/A2/C2 |
+| Stage | 3 |
+| Last completed | Stage 2 implementation and NW browser checkpoint |
+| Engineering status | IN_PROGRESS |
+| Exact next action | Inspect exact-head CI, annotated replay and paired startup; fix actual failures |
+Handover: source assertion/context separation, relay attribution, mobile compact views, Health reveal, observability readiness contract and comparative evidence implemented. Full claim transitions, durable occurrence identity, V1 runtime and verification remain. No merge/deploy.
 ## 1. Mission and engineering intent
-Use existing pipeline and delivery, not parallel engine; keep reading available with warnings. Distinguish publisher labels from explicitly attributed origin; do not assert factual developments from keywords. No new DB, paid APIs, gates or unrelated tabs. Owner asked all three packages now; full hygiene assumed in absence of separate answer.
+Reuse existing engine and publication; no fabricated claims, new gates, mocks, parallel ranker or new data storage. Preserve source links and existing reading access. 
 ## 2. Mission status
 | Item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| INS-B evidence / revision semantics | P0 | IN_PROGRESS | 2 | frozen independent report |
-| INS-A reader projection | P0 | IN_PROGRESS | 2 | approved design |
-| INS-C actual replay / browsers | P0 | NOT_STARTED | 2 | pending candidate |
+| B1/A1 | P0 | VALIDATED (bounded NW) | 2 | 6 projection tests, 2 Chromium viewports |
+| B2 | P0 | IMPLEMENTED | 3 | 17 labelled episode groups, 60 pairs, 10 relay cases, 3 matching relay/publisher pairs; native tests pending |
+| A2 | P0 | IMPLEMENTED | 3 | Compact controls, headline and contextual excerpt, Health action |
+| C2 | P0 | IN_PROGRESS | 3 | 3 actual editions, 3 scale sizes, 24 paired startup observations scripted |
 ## 3. Engineering item register
-| ID | Type | Priority | Status | Summary | Current PR |
+| ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
 | ISS-001 | defect | P1 | INVESTIGATING | V1 bundled freshness vs relay | yes |
-| ISS-002 | defect | P1 | ACCEPTED | Generic NDTV navigation | yes |
-| ISS-003 | defect | P1 | ACCEPTED | Ordinal/seed cluster identity | yes |
-| ISS-004 | defect | P0 | ACCEPTED | Lexical delta presented as fact | yes |
-| RISK-005 | risk | P0 | ACCEPTED | Publisher labels not independent origins | yes |
-| ISS-006 | defect | P1 | ACCEPTED | Revision-only signature omissions | yes |
-| RISK-007 | risk | P1 | INVESTIGATING | Independent clocks | yes |
-| IMP-008 | improvement | P1 | ACCEPTED | Reader-focused UI | yes |
-| RISK-009 | risk | P1 | INVESTIGATING | Ranking prioritizes tree richness | yes |
-| QST-010 | question | P0 | INVESTIGATING | Actual integrated output/relay/browser | yes |
-| DEC-011 | decision | P1 | ACCEPTED | Reuse existing compare context/cache ownership; no duplicate PR269 changes | yes |
+| ISS-002 | defect | P1 | VALIDATED | Generic NDTV 21/21 source predicate | yes |
+| ISS-003 | defect | P1 | IN_PROGRESS | Durable event identity unresolved | yes |
+| ISS-004 | defect | P0 | IN_PROGRESS | Factual claim transitions narrow | yes |
+| RISK-005 | risk | P0 | IMPLEMENTED | Agency vs independent origin | yes |
+| ISS-006 | defect | P1 | VALIDATED | 43/43 natural revision signatures | yes |
+| RISK-007 | risk | P1 | IMPLEMENTED | Shared reference, race pending | yes |
+| IMP-008 | improvement | P1 | IN_PROGRESS | Reader UI | yes |
+| RISK-009 | risk | P1 | INVESTIGATING | Ranking importance | yes |
+| QST-010 | question | P0 | INVESTIGATING | V1 actual integrated runtime | yes |
+| DEC-011 | decision | P1 | ACCEPTED | Reuse cache/comparison context | yes |
+| DEC-012 | decision | P1 | ACCEPTED | Conservative claims | yes |
+| DEBT-013 | debt | P2 | DEFERRED | Legacy oversized modules | yes |
+| RISK-014 | risk | P1 | IN_PROGRESS | Legacy card consumers | yes |
+| ISS-015 | defect | P0 | IMPLEMENTED | Historical summary incorrectly shown as occurrence; distinguish linked headline and context | yes |
+| IMP-016 | improvement | P1 | IMPLEMENTED | 390px compact controls | yes |
+| ISS-017 | defect | P1 | IMPLEMENTED | Six observability jobs use obsolete card selector; support both actual interfaces | yes |
+| ISS-018 | defect | P1 | IMPLEMENTED | Health action must reveal enclosing collapsed details | yes |
+| ISS-019 | defect | P1 | IMPLEMENTED | Missing explicit Reuters relay suffix; no inferred independent source | yes |
+| RISK-020 | risk | P1 | INVESTIGATING | V1 Actions absent | yes |
+## 4. Current evidence
+Exact prior NW head 2e5a157e7e1600374ba644c25e5a3fd4fdad3ff3: full CI 48501681971 success; dedicated 48501681978 success; all six observability jobs 48501681981 failed readiness /insight. Root cause old .icard selector; actual reader buttons present. Prior single desktop 3269ms, mobile 2634ms, 8 interactions <50ms, not paired improvement. Main advanced only civic data one commit. Real source labels: 40 positive and 20 distinct pair expectations. Four matching relay/publisher cases across hosts are not proof of common authorship. C1 origin labels, C2 membership/negative contrasts, C3 revision/stale races, G1 compact mobile, G2 acquisition count: full outcome pending. 30 developments and 10 verified wire chains still outstanding. Native tests and benchmarks are advisory evidence, not new gates. No independent acceptance of own code.
+## Prior checkpoint history (preserved)
 ## 4. Validation
 Five falsifiers C1 wire, C2 occurrence/delta, C3 stale/revision, G1 browser/accessibility, G2 membership and compute isolation: NOT_RUN. Source-level Stage 1 checks remain separate. No independent acceptance of own work.
 

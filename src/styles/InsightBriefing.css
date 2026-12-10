@@ -28,3 +28,14 @@
   .ib-detail-open .ib-list,.ib-detail-open .ib-toolbar{display:none}
   .ib-back{display:block;margin-bottom:.65rem}
 }
+
+.ib-assertion{font-weight:600}
+.ib-context{margin:.65rem 0;font-size:.88rem}
+.ib-context summary{cursor:pointer;color:var(--muted,inherit)}
+@media(max-width:720px){
+ .ib-root .ib-views{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:.45rem 0 .8rem}
+ .ib-root .ib-views button{width:100%;min-height:44px;padding:4px 1px;font-size:clamp(11px,3.05vw,14px);line-height:1.2;white-space:nowrap}
+ .ib-root .ib-back{font-size:.85rem;padding:.35rem .55rem;min-height:44px}
+ .ib-reader{padding:.55rem}
+}
+@media(max-width:340px){.ib-root .ib-views{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -1,6 +1,7 @@
-import { canonicalPublisherFamily, explicitWireOrigin, isVerifiedPublisherFamily } from '../insight/src/pipeline/publisherIdentity.ts';
+import { canonicalPublisherFamily, isVerifiedPublisherFamily } from '../insight/src/pipeline/publisherIdentity.ts';
 import { publicationTime } from './breakingNewsIntelligence.js';
 import { extractAttributedDevelopment, isExplicitCorrection } from './insightClaimTransitions.js';
+import { sourceOriginEvidence } from './insightSourceOrigin.js';
 
 const text = value => typeof value === 'string' ? value.trim() : '';
 const ids = value => Array.isArray(value) ? value.filter(id => typeof id === 'string' && id) : [];
@@ -17,13 +18,11 @@ function report(id, story, hidden) {
   const publisher = text(story.source || story.sourceGroup) || 'Unknown publisher';
   const family = canonicalPublisherFamily(story);
   const knownPublisher = isVerifiedPublisherFamily(story) && !/^(unknown(?:_.*)?|source|publisher|unattributed)$/.test(family);
-  const wire = explicitWireOrigin(story);
-  // A named outlet is a publisher label, not proof that it independently gathered facts.
-  const agency = wire || (knownPublisher && story.sourceDistributionType === 'wire' ? family : null);
+  const origin = sourceOriginEvidence(story);
   const uncertainTime = /unknown|inferred|estimated/i.test(text(story.timestampConfidence));
   return {
     id, publisher, publisherFamily: knownPublisher ? (family==='ndtv_profit'?'ndtv':family) : null,
-    attributedOrigin: agency || null, title: text(story.title), excerpt: text(story.summary),
+    attributedOrigin: origin.agency, originKind: origin.kind, relay: origin.relay, title: text(story.title), excerpt: text(story.summary),
     url: safeReportUrl(story.canonicalUrl) || safeReportUrl(story.url),
     publishedAt: uncertainTime ? null : (publicationTime(story.publishedAt)||null),
     category: text(story.category), region: text(story.region),
@@ -49,19 +48,21 @@ export function buildEventBriefings(result) {
     }).sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0) || a.id.localeCompare(b.id));
     const visible = reports.filter(row => !row.hidden);
     const headline = text(parent.canonicalHeadline);
-    const lead = visible.find(row => normalize(row.title) === normalize(headline) && row.url)
-      || visible.find(row => row.url) || visible[0] || null;
+    const exactLead = visible.find(row => normalize(row.title) === normalize(headline) && row.url);
+    const lead = exactLead || visible.find(row => row.url) || visible[0] || null;
     return {
       id: parent.parentId, rank, headline: headline || lead?.title || 'Untitled event',
-      memberIds, reports, lead, visibleCount: visible.length,
+      memberIds, reports, lead, leadMatchesHeadline:Boolean(exactLead), visibleCount: visible.length,
       publisherCount: uniq(visible.map(row => row.publisherFamily)).length,
       originCount: uniq(visible.map(row => row.attributedOrigin)).length,
+      relayCount: visible.filter(row => row.relay).length,
       unknownOriginCount: visible.filter(row => !row.attributedOrigin).length,
       missingCount: memberIds.length - reports.length,
       hiddenCount: reports.length - visible.length,
       latest: visible.find(row => row.publishedAt) || null,
       correction: latestCorrection(reports),
       development: extractAttributedDevelopment(visible),
+      searchText: normalize([headline,...visible.map(row=>row.title)].join(' ')),
       categories: uniq(visible.map(row => row.category)),
       regions: uniq(visible.map(row => row.region)),
       weak: Boolean(parent.weakTree),
@@ -82,7 +83,7 @@ export function filterBriefings(events, query, category, region, sort) {
   const q = normalize(query);
   const filtered = events.filter(event => (!category || event.categories.includes(category))
     && (!region || event.regions.includes(region))
-    && (!q || normalize([event.headline, ...event.reports.map(row => row.title)].join(' ')).includes(q)));
+    && (!q || event.searchText.includes(q)));
   if (sort === 'latest') filtered.sort((a,b) => (b.latest?.publishedAt || 0) - (a.latest?.publishedAt || 0) || a.rank-b.rank);
   if (sort === 'coverage') filtered.sort((a,b) => b.visibleCount-a.visibleCount || a.rank-b.rank);
   return filtered;

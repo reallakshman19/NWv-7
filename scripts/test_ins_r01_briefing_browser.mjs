@@ -16,6 +16,7 @@ try{
   const context=await browser.newContext({viewport,serviceWorkers:'block'});
   const page=await context.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  const requests=[];page.on('request',r=>{if(/\/newsdata\/insight_latest\.json(?:\?|$)/.test(r.url()))requests.push(r.url());});
   await page.clock.setFixedTime(new Date(Number(snapshot.fetchedAt)+120000));
   const start=performance.now();
   try{
@@ -24,21 +25,39 @@ try{
    await list.getByRole('button').first().waitFor({timeout:120000});
    const initialMs=performance.now()-start;
    const count=await list.getByRole('button').count();
-   await list.getByRole('button').first().click();
+   const first=list.getByRole('button').first();
+   const title=(await first.locator('strong').innerText()).trim();
+   const sourceRequests=requests.length;
+   const search=page.getByRole('searchbox',{name:'Search events'});
+   await search.fill(title);
+   await list.getByRole('button').first().waitFor();
+   assert.equal(await list.getByRole('button').count(),1);
+   await search.fill('');
+   await first.click();
    const detail=page.getByRole('article',{name:'Event briefing'});
    const timings=[];
    for(const view of ['Overview','Timeline','Perspectives','Sources']){
     const t=performance.now();
     await detail.getByRole('button',{name:view,exact:true}).click();
     await detail.getByRole('region',{name:view,exact:true}).waitFor();
+    if(view==='Overview'){
+      const assertion=detail.locator('.ib-assertion');
+      await assertion.waitFor();
+      assert.match(await assertion.innerText(),/^(Reported assertion|Related report)/);
+      if(viewport.width===390){
+        const bounds=await detail.locator('.ib-views button').evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect().top));
+        assert.equal(new Set(bounds.map(n=>Math.round(n))).size,1,'four view controls occupy one row');
+      }
+    }
     timings.push({view,ms:performance.now()-t});
     await page.screenshot({path:dir+'/'+viewport.width+'-'+view+'.png',fullPage:true});
    }
    for(const link of await detail.getByRole('link').all())assert.match(await link.getAttribute('href'),/^https?:\/\//);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'page overflow');
    if(viewport.width<720){await page.getByRole('button',{name:'Back to events'}).click();await list.getByRole('button').first().waitFor();}
+   assert.equal(requests.length,sourceRequests,'local interactions triggered new Insight acquisition');
    assert.deepEqual(errors,[]);
-   outcomes.push({viewport,count,initialMs,timings,status:'PASS'});
+   outcomes.push({viewport,count,initialMs,timings,sourceRequests,afterInteractionRequests:requests.length,status:'PASS'});
   }catch(error){outcomes.push({viewport,status:'FAIL',error:String(error),pageErrors:errors});await page.screenshot({path:dir+'/'+viewport.width+'-failure.png',fullPage:true}).catch(()=>{});}
   finally{await context.close();}
  }

@@ -1,0 +1,515 @@
+{
+  "method": "Contributor source-first episode labels based on actual source titles/excerpts; not external truth or independent acceptance. Pair labels derived from these groups.",
+  "editions": [
+    "public/newsdata/insight_2026-12-08.json",
+    "public/newsdata/insight_2026-12-09.json",
+    "public/newsdata/insight_2026-12-10.json"
+  ],
+  "groups": [
+    [
+      "carney-decision",
+      "diplomacy",
+      "1c6052730417afe4",
+      "bf3cd5d0aef6e027",
+      "5c64ad3e35e7c851",
+      "812e07f229fef6ca",
+      "28363fc12fbc6d0a"
+    ],
+    [
+      "fed-rate-decision",
+      "markets",
+      "516b18510ce6b6aa",
+      "b13c84abb2432636",
+      "9c7c2c5611ecb588"
+    ],
+    [
+      "equity-open-forecast",
+      "markets",
+      "1ab549e67cefce85",
+      "baa90330f82f6f91"
+    ],
+    [
+      "rupee-flat-session",
+      "markets",
+      "4ea6fddb9aac1bf0",
+      "86dc1536d8290619"
+    ],
+    [
+      "diana-auction",
+      "auction",
+      "cf12ad6b27330552",
+      "37b909eea33d8bb2",
+      "e3b827c20262e8f1",
+      "eb45a55d5560381a"
+    ],
+    [
+      "australia-survey",
+      "social",
+      "bfeb975a3d71e171",
+      "31b8d1212630eb40"
+    ],
+    [
+      "australia-anniversary-analysis",
+      "social",
+      "d2015b31ffc9bda2",
+      "41d4e18294c61a30"
+    ],
+    [
+      "australia-tiktok-penalty",
+      "social",
+      "e7ebca215f30b680"
+    ],
+    [
+      "iran-cyber-attribution",
+      "security",
+      "53659fa6b4ccbe19",
+      "be3ae9f07006b220",
+      "4e6bc3aab93a8d47"
+    ],
+    [
+      "colombia-drone-report",
+      "security",
+      "74668ae1645ddb7b",
+      "fde798d32219e8d2"
+    ],
+    [
+      "hezbollah-road-protest",
+      "security",
+      "71ab709a718bff49",
+      "cc3306814a558be9"
+    ],
+    [
+      "afghanistan-strike-claims",
+      "security",
+      "5ed56f4ef533bac3",
+      "7f56d7003ed1c8d2",
+      "ee743a35c47d1152",
+      "dc3057de3f3678f6"
+    ],
+    [
+      "jane-street-order",
+      "legal-market",
+      "91f5af970e547de0",
+      "4bd4a6ac52b90340",
+      "0d7f543fe0da649a"
+    ],
+    [
+      "nvidia-filing-episode",
+      "legal-market",
+      "5e7ba8c9aa31c2d5",
+      "9efe2c4593d40265"
+    ],
+    [
+      "rosatom-lithium-talks",
+      "diplomacy",
+      "1034277a02246409",
+      "0742ec1accf9adee"
+    ],
+    [
+      "carney-unconfirmed-earlier",
+      "diplomacy",
+      "88fa05d277134d7f"
+    ],
+    [
+      "rupee-high-session",
+      "markets",
+      "5e0ec93a8d623d06",
+      "7b0c99699a1aa1d3"
+    ]
+  ],
+  "pairs": [
+    {
+      "a": "1c6052730417afe4",
+      "b": "bf3cd5d0aef6e027",
+      "expected": "same",
+      "reason": "Same reported episode: carney-decision"
+    },
+    {
+      "a": "1c6052730417afe4",
+      "b": "5c64ad3e35e7c851",
+      "expected": "same",
+      "reason": "Same reported episode: carney-decision"
+    },
+    {
+      "a": "1c6052730417afe4",
+      "b": "812e07f229fef6ca",
+      "expected": "same",
+      "reason": "Same reported episode: carney-decision"
+    },
+    {
+      "a": "1c6052730417afe4",
+      "b": "28363fc12fbc6d0a",
+      "expected": "same",
+      "reason": "Same reported episode: carney-decision"
+    },
+    {
+      "a": "bf3cd5d0aef6e027",
+      "b": "5c64ad3e35e7c851",
+      "expected": "same",
+      "reason": "Same reported episode: carney-decision"
+    },
+    {
+      "a": "bf3cd5d0aef6e027",
+      "b": "812e07f229fef6ca",
+      "expected": "same",
+      "reason": "Same reported episode: carney-decision"
+    },
+    {
+      "a": "bf3cd5d0aef6e027",
+      "b": "28363fc12fbc6d0a",
+      "expected": "same",
+      "reason": "Same reported episode: carney-decision"
+    },
+    {
+      "a": "5c64ad3e35e7c851",
+      "b": "812e07f229fef6ca",
+      "expected": "same",
+      "reason": "Same reported episode: carney-decision"
+    },
+    {
+      "a": "5c64ad3e35e7c851",
+      "b": "28363fc12fbc6d0a",
+      "expected": "same",
+      "reason": "Same reported episode: carney-decision"
+    },
+    {
+      "a": "812e07f229fef6ca",
+      "b": "28363fc12fbc6d0a",
+      "expected": "same",
+      "reason": "Same reported episode: carney-decision"
+    },
+    {
+      "a": "516b18510ce6b6aa",
+      "b": "b13c84abb2432636",
+      "expected": "same",
+      "reason": "Same reported episode: fed-rate-decision"
+    },
+    {
+      "a": "516b18510ce6b6aa",
+      "b": "9c7c2c5611ecb588",
+      "expected": "same",
+      "reason": "Same reported episode: fed-rate-decision"
+    },
+    {
+      "a": "b13c84abb2432636",
+      "b": "9c7c2c5611ecb588",
+      "expected": "same",
+      "reason": "Same reported episode: fed-rate-decision"
+    },
+    {
+      "a": "1ab549e67cefce85",
+      "b": "baa90330f82f6f91",
+      "expected": "same",
+      "reason": "Same reported episode: equity-open-forecast"
+    },
+    {
+      "a": "4ea6fddb9aac1bf0",
+      "b": "86dc1536d8290619",
+      "expected": "same",
+      "reason": "Same reported episode: rupee-flat-session"
+    },
+    {
+      "a": "cf12ad6b27330552",
+      "b": "37b909eea33d8bb2",
+      "expected": "same",
+      "reason": "Same reported episode: diana-auction"
+    },
+    {
+      "a": "cf12ad6b27330552",
+      "b": "e3b827c20262e8f1",
+      "expected": "same",
+      "reason": "Same reported episode: diana-auction"
+    },
+    {
+      "a": "cf12ad6b27330552",
+      "b": "eb45a55d5560381a",
+      "expected": "same",
+      "reason": "Same reported episode: diana-auction"
+    },
+    {
+      "a": "37b909eea33d8bb2",
+      "b": "e3b827c20262e8f1",
+      "expected": "same",
+      "reason": "Same reported episode: diana-auction"
+    },
+    {
+      "a": "37b909eea33d8bb2",
+      "b": "eb45a55d5560381a",
+      "expected": "same",
+      "reason": "Same reported episode: diana-auction"
+    },
+    {
+      "a": "e3b827c20262e8f1",
+      "b": "eb45a55d5560381a",
+      "expected": "same",
+      "reason": "Same reported episode: diana-auction"
+    },
+    {
+      "a": "bfeb975a3d71e171",
+      "b": "31b8d1212630eb40",
+      "expected": "same",
+      "reason": "Same reported episode: australia-survey"
+    },
+    {
+      "a": "d2015b31ffc9bda2",
+      "b": "41d4e18294c61a30",
+      "expected": "same",
+      "reason": "Same reported episode: australia-anniversary-analysis"
+    },
+    {
+      "a": "53659fa6b4ccbe19",
+      "b": "be3ae9f07006b220",
+      "expected": "same",
+      "reason": "Same reported episode: iran-cyber-attribution"
+    },
+    {
+      "a": "53659fa6b4ccbe19",
+      "b": "4e6bc3aab93a8d47",
+      "expected": "same",
+      "reason": "Same reported episode: iran-cyber-attribution"
+    },
+    {
+      "a": "be3ae9f07006b220",
+      "b": "4e6bc3aab93a8d47",
+      "expected": "same",
+      "reason": "Same reported episode: iran-cyber-attribution"
+    },
+    {
+      "a": "74668ae1645ddb7b",
+      "b": "fde798d32219e8d2",
+      "expected": "same",
+      "reason": "Same reported episode: colombia-drone-report"
+    },
+    {
+      "a": "71ab709a718bff49",
+      "b": "cc3306814a558be9",
+      "expected": "same",
+      "reason": "Same reported episode: hezbollah-road-protest"
+    },
+    {
+      "a": "5ed56f4ef533bac3",
+      "b": "7f56d7003ed1c8d2",
+      "expected": "same",
+      "reason": "Same reported episode: afghanistan-strike-claims"
+    },
+    {
+      "a": "5ed56f4ef533bac3",
+      "b": "ee743a35c47d1152",
+      "expected": "same",
+      "reason": "Same reported episode: afghanistan-strike-claims"
+    },
+    {
+      "a": "5ed56f4ef533bac3",
+      "b": "dc3057de3f3678f6",
+      "expected": "same",
+      "reason": "Same reported episode: afghanistan-strike-claims"
+    },
+    {
+      "a": "7f56d7003ed1c8d2",
+      "b": "ee743a35c47d1152",
+      "expected": "same",
+      "reason": "Same reported episode: afghanistan-strike-claims"
+    },
+    {
+      "a": "7f56d7003ed1c8d2",
+      "b": "dc3057de3f3678f6",
+      "expected": "same",
+      "reason": "Same reported episode: afghanistan-strike-claims"
+    },
+    {
+      "a": "ee743a35c47d1152",
+      "b": "dc3057de3f3678f6",
+      "expected": "same",
+      "reason": "Same reported episode: afghanistan-strike-claims"
+    },
+    {
+      "a": "91f5af970e547de0",
+      "b": "4bd4a6ac52b90340",
+      "expected": "same",
+      "reason": "Same reported episode: jane-street-order"
+    },
+    {
+      "a": "91f5af970e547de0",
+      "b": "0d7f543fe0da649a",
+      "expected": "same",
+      "reason": "Same reported episode: jane-street-order"
+    },
+    {
+      "a": "4bd4a6ac52b90340",
+      "b": "0d7f543fe0da649a",
+      "expected": "same",
+      "reason": "Same reported episode: jane-street-order"
+    },
+    {
+      "a": "5e7ba8c9aa31c2d5",
+      "b": "9efe2c4593d40265",
+      "expected": "same",
+      "reason": "Same reported episode: nvidia-filing-episode"
+    },
+    {
+      "a": "1034277a02246409",
+      "b": "0742ec1accf9adee",
+      "expected": "same",
+      "reason": "Same reported episode: rosatom-lithium-talks"
+    },
+    {
+      "a": "5e0ec93a8d623d06",
+      "b": "7b0c99699a1aa1d3",
+      "expected": "same",
+      "reason": "Same reported episode: rupee-high-session"
+    },
+    {
+      "a": "1c6052730417afe4",
+      "b": "1034277a02246409",
+      "expected": "distinct",
+      "reason": "Distinct episodes: carney-decision vs rosatom-lithium-talks"
+    },
+    {
+      "a": "5c64ad3e35e7c851",
+      "b": "1034277a02246409",
+      "expected": "distinct",
+      "reason": "Distinct episodes: carney-decision vs rosatom-lithium-talks"
+    },
+    {
+      "a": "28363fc12fbc6d0a",
+      "b": "1034277a02246409",
+      "expected": "distinct",
+      "reason": "Distinct episodes: carney-decision vs rosatom-lithium-talks"
+    },
+    {
+      "a": "b13c84abb2432636",
+      "b": "1ab549e67cefce85",
+      "expected": "distinct",
+      "reason": "Distinct episodes: fed-rate-decision vs equity-open-forecast"
+    },
+    {
+      "a": "516b18510ce6b6aa",
+      "b": "4ea6fddb9aac1bf0",
+      "expected": "distinct",
+      "reason": "Distinct episodes: fed-rate-decision vs rupee-flat-session"
+    },
+    {
+      "a": "9c7c2c5611ecb588",
+      "b": "4ea6fddb9aac1bf0",
+      "expected": "distinct",
+      "reason": "Distinct episodes: fed-rate-decision vs rupee-flat-session"
+    },
+    {
+      "a": "baa90330f82f6f91",
+      "b": "4ea6fddb9aac1bf0",
+      "expected": "distinct",
+      "reason": "Distinct episodes: equity-open-forecast vs rupee-flat-session"
+    },
+    {
+      "a": "86dc1536d8290619",
+      "b": "5e0ec93a8d623d06",
+      "expected": "distinct",
+      "reason": "Distinct episodes: rupee-flat-session vs rupee-high-session"
+    },
+    {
+      "a": "53659fa6b4ccbe19",
+      "b": "74668ae1645ddb7b",
+      "expected": "distinct",
+      "reason": "Distinct episodes: iran-cyber-attribution vs colombia-drone-report"
+    },
+    {
+      "a": "4e6bc3aab93a8d47",
+      "b": "74668ae1645ddb7b",
+      "expected": "distinct",
+      "reason": "Distinct episodes: iran-cyber-attribution vs colombia-drone-report"
+    },
+    {
+      "a": "be3ae9f07006b220",
+      "b": "71ab709a718bff49",
+      "expected": "distinct",
+      "reason": "Distinct episodes: iran-cyber-attribution vs hezbollah-road-protest"
+    },
+    {
+      "a": "53659fa6b4ccbe19",
+      "b": "5ed56f4ef533bac3",
+      "expected": "distinct",
+      "reason": "Distinct episodes: iran-cyber-attribution vs afghanistan-strike-claims"
+    },
+    {
+      "a": "be3ae9f07006b220",
+      "b": "5ed56f4ef533bac3",
+      "expected": "distinct",
+      "reason": "Distinct episodes: iran-cyber-attribution vs afghanistan-strike-claims"
+    },
+    {
+      "a": "4e6bc3aab93a8d47",
+      "b": "5ed56f4ef533bac3",
+      "expected": "distinct",
+      "reason": "Distinct episodes: iran-cyber-attribution vs afghanistan-strike-claims"
+    },
+    {
+      "a": "74668ae1645ddb7b",
+      "b": "71ab709a718bff49",
+      "expected": "distinct",
+      "reason": "Distinct episodes: colombia-drone-report vs hezbollah-road-protest"
+    },
+    {
+      "a": "74668ae1645ddb7b",
+      "b": "5ed56f4ef533bac3",
+      "expected": "distinct",
+      "reason": "Distinct episodes: colombia-drone-report vs afghanistan-strike-claims"
+    },
+    {
+      "a": "fde798d32219e8d2",
+      "b": "5ed56f4ef533bac3",
+      "expected": "distinct",
+      "reason": "Distinct episodes: colombia-drone-report vs afghanistan-strike-claims"
+    },
+    {
+      "a": "71ab709a718bff49",
+      "b": "5ed56f4ef533bac3",
+      "expected": "distinct",
+      "reason": "Distinct episodes: hezbollah-road-protest vs afghanistan-strike-claims"
+    },
+    {
+      "a": "cc3306814a558be9",
+      "b": "5ed56f4ef533bac3",
+      "expected": "distinct",
+      "reason": "Distinct episodes: hezbollah-road-protest vs afghanistan-strike-claims"
+    },
+    {
+      "a": "91f5af970e547de0",
+      "b": "5e7ba8c9aa31c2d5",
+      "expected": "distinct",
+      "reason": "Distinct episodes: jane-street-order vs nvidia-filing-episode"
+    }
+  ],
+  "leadCases": [
+    "1c6052730417afe4",
+    "37b909eea33d8bb2",
+    "e3b827c20262e8f1",
+    "be3ae9f07006b220",
+    "9efe2c4593d40265"
+  ],
+  "relayCases": [
+    "1ab549e67cefce85",
+    "0c7abfc21166eb51",
+    "28363fc12fbc6d0a",
+    "1034277a02246409",
+    "95722cc938452334",
+    "0bca21eeba8e4cd2",
+    "2159d406a2bde761",
+    "ff17a99f581984f1",
+    "c03f8c2d8e5a9fe1",
+    "b2df6c2d77145039"
+  ],
+  "relayPairs": [
+    [
+      "5e0ec93a8d623d06",
+      "7b0c99699a1aa1d3"
+    ],
+    [
+      "4ea6fddb9aac1bf0",
+      "86dc1536d8290619"
+    ],
+    [
+      "1ab549e67cefce85",
+      "baa90330f82f6f91"
+    ]
+  ]
+}

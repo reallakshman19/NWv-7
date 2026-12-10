@@ -19,6 +19,7 @@ export default function InsightEventBriefing({result}) {
   const selectedButton = useRef(null);
   const scrollRef = useRef(0);
   const focusBack = useRef(false);
+  const headingRef=useRef(null);
   const filtered = useMemo(()=>filterBriefings(events,query,category,region,sort),[events,query,category,region,sort]);
   const categories = useMemo(()=>options(events,'categories'),[events]);
   const regions = useMemo(()=>options(events,'regions'),[events]);
@@ -34,6 +35,8 @@ export default function InsightEventBriefing({result}) {
       focusBack.current=false;
       if(listRef.current) listRef.current.scrollTop=scrollRef.current;
       selectedButton.current?.focus({preventScroll:true});
+    }else if(detailOpen&&window.matchMedia('(max-width:720px)').matches){
+      headingRef.current?.focus({preventScroll:true});
     }
   },[detailOpen]);
   const choose = event => {
@@ -66,7 +69,7 @@ export default function InsightEventBriefing({result}) {
         {resolved.state==='ambiguous' && <p role="status">The selected event overlaps several updated clusters. Select a current event to continue.</p>}
         {resolved.state==='absent' && <p role="status">The selected event is not present in this edition. Select a current event to continue.</p>}
         {current && !filtered.includes(current) && <p role="status">Selected event is outside the current filters.</p>}
-        {current && <InsightBriefingDetail event={current} view={view} setView={setView}/>}
+        {current && <InsightBriefingDetail event={current} view={view} setView={setView} headingRef={headingRef}/>}
       </div>
     </div>
   </div>;

@@ -1,0 +1,42 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {describe,it,expect} from 'vitest';
+import {DEFAULT_CONFIG,runInsightPipeline} from '../../src/insight/src/index.ts';
+import {normalizeRawStories} from '../../src/adapters/insightNormalizeRows.js';
+import {buildInsightSnapshotPool} from '../../src/adapters/insightSnapshotFetcher.js';
+import {getSnapshotStorySlot} from '../../src/adapters/insightSnapshotIntake.js';
+const oracle=JSON.parse(fs.readFileSync('benchmarks/insight/ins-r01-source-labels.json','utf8'));
+const root=process.env.INS_R01_SOURCE_ROOT||process.cwd();
+const out=process.env.INSIGHT_BENCHMARK_OUTPUT_DIR||'artifacts/ins-r01';
+const data=oracle.editions.map(file=>({file,snapshot:JSON.parse(fs.readFileSync(path.resolve(root,file),'utf8'))}));
+async function replay(snapshot,limit){
+ const ref=Number(snapshot.fetchedAt);
+ const input={...snapshot,stories:snapshot.stories.slice(0,limit)};
+ const pool=buildInsightSnapshotPool(input,ref).pool,slots=new Map();
+ for(const story of pool){const key=getSnapshotStorySlot(story,ref);if(!slots.has(key))slots.set(key,[]);slots.get(key).push(story);}
+ const t=performance.now();let selection=null;
+ const result=await runInsightPipeline(slot=>normalizeRawStories(slots.get(slot)||[],slot,DEFAULT_CONFIG,ref),DEFAULT_CONFIG,undefined,undefined,event=>{if(event.phase==='selection')selection=event;},{referenceMs:ref});
+ return {result,summary:{raw:input.stories.length,pooled:pool.length,eligible:result.eligibleStoryIds?.size??result.storiesById.size,hidden:result.hiddenIds?.size??0,excluded:result.excludedEvidence?.size??0,clusters:selection?.clusterCount??null,ranked:selection?.ranked?.length??null,displayed:result.parents.length,elapsedMs:performance.now()-t,parents:result.parents.map(p=>({id:p.parentId,headline:p.canonicalHeadline,memberIds:p.clusterStoryIds}))}};
+}
+function classify(result,a,b){
+ const left=result.storiesById.get(a),right=result.storiesById.get(b);
+ if(!left?.parentId||!right?.parentId)return {actual:'unobserved',reason:[a,b].map(id=>result.excludedEvidence?.get(id)?.reason||(result.hiddenIds?.has(id)?'hard-duplicate':result.storiesById.has(id)?'missing-parent':'not-admitted'))};
+ return {actual:left.parentId===right.parentId?'same':'distinct',reason:null};
+}
+describe('Source-labelled actual engine replay',()=>{
+ it('reports actual membership and scale without a new quality gate',async()=>{
+  const editions=[],pairs=[];
+  for(const {file,snapshot} of data){
+   const {result,summary}=await replay(snapshot,snapshot.stories.length);
+   editions.push({file,...summary});
+   const observed=new Set(snapshot.stories.map(r=>r.id));
+   for(const pair of oracle.pairs)if(observed.has(pair.a)&&observed.has(pair.b))pairs.push({...pair,file,...classify(result,pair.a,pair.b)});
+  }
+  const latest=data.at(-1).snapshot,scales=[];
+  for(const n of [100,500,latest.stories.length]){const {summary}=await replay(latest,n);scales.push({requested:n,...summary});}
+  const unique=[...new Map(pairs.map(p=>[p.a+'|'+p.b,p])).values()],observed=unique.filter(p=>p.actual!=='unobserved');
+  const tp=observed.filter(p=>p.expected==='same'&&p.actual==='same').length,fp=observed.filter(p=>p.expected==='distinct'&&p.actual==='same').length,fn=observed.filter(p=>p.expected==='same'&&p.actual==='distinct').length,tn=observed.filter(p=>p.expected==='distinct'&&p.actual==='distinct').length;
+  fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'annotated-replay.json'),JSON.stringify({labelledPairs:oracle.pairs.length,presentPairs:unique.length,observablePairs:observed.length,unobservedPairs:unique.length-observed.length,tp,fp,fn,tn,precision:tp+fp?tp/(tp+fp):null,recall:tp+fn?tp/(tp+fn):null,editions,scales,pairs:unique,editionObservations:pairs},null,2));
+  expect(editions.length).toBe(3);expect(unique.length).toBeGreaterThan(0);
+ },240000);
+});
