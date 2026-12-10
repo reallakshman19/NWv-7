@@ -1,6 +1,7 @@
 import type { InsightStory } from "../types";
 import { BREAKING_POLICY } from "../../../services/breakingNewsIntelligence.js";
 import { explicitEventId, referencedObject, namedHazardIdentities } from "./eventOccurrenceIdentity";
+import {readSourceAssertion,assertionKeys} from "./sourceAssertion.js";
 
 const stop=new Set<string>([...BREAKING_POLICY.stopwords,...BREAKING_POLICY.genericEventTokens,
   "this","that","these","those","their","there","have","had","been","being","about","from",
@@ -18,7 +19,7 @@ const intersection=(a:Set<string>,b:Set<string>)=>[...a].filter(x=>b.has(x));
 export interface ReferenceFeatures {
   title:Set<string>; body:Set<string>; subjects:Set<string>; numbers:Set<string>;
   eventId:string; objectId:string; hazards:Set<string>; compound:boolean;
-  keys:Set<string>; text:string;
+  keys:Set<string>; text:string; assertion:ReturnType<typeof readSourceAssertion>;
 }
 export interface ReferenceEvidence {
   shared:string[]; head:string[]; phrases:string[]; subject:boolean; number:boolean;
@@ -62,13 +63,13 @@ export class EpisodeReferenceContext {
     const text=canonical((row.title||"")+" "+(row.summary||""));
     const subjects=new Set(namedSubjects(row).filter(x=>(" "+text+" ").includes(" "+x+" ")));
     const {names:hazards,compound}=readHazardScope(row.title,this.names);
-    const eventId=explicitEventId(row),objectId=referencedObject(row);
+    const eventId=explicitEventId(row),objectId=referencedObject(row),assertion=readSourceAssertion(row);
     const keys=new Set([
-      ...body,...Array.from(subjects,x=>"subject:"+x),...Array.from(hazards,x=>"hazard:"+x),
+      ...body,...assertionKeys(assertion),...Array.from(subjects,x=>"subject:"+x),...Array.from(hazards,x=>"hazard:"+x),
       ...(eventId?["event:"+eventId]:[]),...(objectId?["object:"+objectId]:[]),
     ]);
     const value={title,body,subjects,numbers:new Set(list(row.numbers).map(canonical)),eventId,objectId,
-      hazards,compound,keys,text,headPhrases:pairs(titleWords),bodyPhrases:new Set([...pairs(titleWords),...pairs(summaryWords)])};
+      hazards,compound,keys,text,assertion,headPhrases:pairs(titleWords),bodyPhrases:new Set([...pairs(titleWords),...pairs(summaryWords)])};
     this.features.set(row,value);return value;
   }
   scope(a:ReferenceFeatures,b:ReferenceFeatures):ReferenceEvidence["scope"] {

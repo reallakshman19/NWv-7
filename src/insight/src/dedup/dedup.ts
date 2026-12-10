@@ -3,6 +3,7 @@
 // ─────────────────────────────────────────────
 
 import { EvolutionRole, InsightConfig, InsightStory, AngleLabel } from "../types";
+import {RetainedCandidateIndex} from "./retainedCandidateIndex";
 import type { ReportSuppression } from "../pipeline/eventIntelligence";
 import { canonicalPublisherFamily } from "../pipeline/publisherIdentity";
 import { hasConflictingEventIdentity, type OccurrenceContext } from "../cluster/eventOccurrenceIdentity";
@@ -400,13 +401,17 @@ export function* removeHardDuplicateSteps(
   const titleFor=(title:string)=>{let value=canonicalTitles.get(title);if(value===undefined){value=canonicalizeTitle(title);canonicalTitles.set(title,value);}return value;};
   const familyFor=(story:InsightStory)=>{const key=story.sourceGroup||story.source||'';let value=publisherFamilies.get(key);if(value===undefined){value=canonicalPublisherFamily(key);publisherFamilies.set(key,value);}return value;};
 
+  const retainedIndex=new RetainedCandidateIndex();
+  const indexAt=(position:number,story:InsightStory)=>retainedIndex.set(position,ngrams(titleFor(story.title)).size,familyFor(story));
+  const appendKept=(story:InsightStory)=>{indexAt(kept.length,story);kept.push(story);};
+
   // One canonical winner must be shared by retained rows and BOTH identity maps.
   // Otherwise a later authoritative duplicate only updates an index while the
   // lower-authority row remains visible to cluster/rank/child selection.
   const promote = (previous: InsightStory, winner: InsightStory, candidate: InsightStory): void => {
     if (winner !== previous) {
       const position = kept.indexOf(previous);
-      if (position >= 0) kept[position] = winner;
+      if (position >= 0) {kept[position] = winner;indexAt(position,winner);}
       for (const [key, mapped] of seenUrls) if (mapped === previous) seenUrls.set(key, winner);
       for (const [key, mapped] of seenHashes) if (mapped === previous) seenHashes.set(key, winner);
     }
@@ -513,8 +518,9 @@ export function* removeHardDuplicateSteps(
     // by the 0.96 bar; this only adds recall, never lowers a threshold.
     const canonTitle = titleFor(story.title);
     let syndicationMatch:InsightStory|undefined;
-    if(canonTitle.length>=20)for(const [index,k] of kept.entries()){
+    if(canonTitle.length>=20)for(const index of retainedIndex.titlePositions(ngrams(canonTitle).size,cfg.HARD_DUP_TITLE_SIM)){
       if(index%32===0)yield;
+      const k=kept[index];
       if(titleMeetsThreshold(titleFor(k.title), canonTitle, cfg.HARD_DUP_TITLE_SIM)&&!hasConflictingEventIdentity(k,story,occurrences)){syndicationMatch=k;break;}
     }
     if (syndicationMatch) {
@@ -538,9 +544,10 @@ export function* removeHardDuplicateSteps(
     }
 
     let sameGroupMatch:InsightStory|undefined;
-    for(const [index,k] of kept.entries()){
+    for(const index of retainedIndex.familyPositions(familyFor(story))){
       if(index%32===0)yield;
-      if(familyFor(k)===familyFor(story)&&titleMeetsThreshold(k.title, story.title, cfg.HARD_DUP_TITLE_SIM)&&!hasConflictingEventIdentity(k,story,occurrences)){sameGroupMatch=k;break;}
+      const k=kept[index];
+      if(titleMeetsThreshold(k.title, story.title, cfg.HARD_DUP_TITLE_SIM)&&!hasConflictingEventIdentity(k,story,occurrences)){sameGroupMatch=k;break;}
     }
     if (sameGroupMatch) {
       const score = titleSimilarity(sameGroupMatch.title, story.title);
@@ -563,9 +570,10 @@ export function* removeHardDuplicateSteps(
     }
 
     let embedMatch:InsightStory|undefined;
-    for(const [index,k] of kept.entries()){
+    for(const index of retainedIndex.familyPositions(familyFor(story))){
       if(index%32===0)yield;
-      if(familyFor(k)===familyFor(story)&&cosineSimilarity(k.embedding,story.embedding,magnitudes)>=cfg.HARD_DUP_EMBED_SIM&&!hasConflictingEventIdentity(k,story,occurrences)){embedMatch=k;break;}
+      const k=kept[index];
+      if(cosineSimilarity(k.embedding,story.embedding,magnitudes)>=cfg.HARD_DUP_EMBED_SIM&&!hasConflictingEventIdentity(k,story,occurrences)){embedMatch=k;break;}
     }
     if (embedMatch) {
       const score = cosineSimilarity(embedMatch.embedding, story.embedding,magnitudes);
@@ -580,7 +588,7 @@ export function* removeHardDuplicateSteps(
 
         if (story.canonicalUrl) seenUrls.set(story.canonicalUrl, story);
         if (story.canonicalTextHash) seenHashes.set(story.canonicalTextHash, story);
-        kept.push(story);
+        appendKept(story);
         continue;
       }
 
@@ -621,7 +629,7 @@ export function* removeHardDuplicateSteps(
 
     if (story.canonicalUrl) seenUrls.set(story.canonicalUrl, story);
     if (story.canonicalTextHash) seenHashes.set(story.canonicalTextHash, story);
-    kept.push(story);
+    appendKept(story);
   }
 
   // The ledger identifies excluded records, never the retained identity.

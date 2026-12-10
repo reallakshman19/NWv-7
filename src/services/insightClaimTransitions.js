@@ -35,7 +35,7 @@ export function extractAttributedDevelopment(reports) {
     const filing=after.predicate==='filing-status'&&after.state==='filed';
     const stance=after.predicate==='attendance-position'&&after.state.startsWith('declared-');
     if(!filing&&!stance)continue;
-    const before=claims.find(prior=>prior.subject===after.subject&&prior.predicate===after.predicate&&prior.object===after.object&&prior.source.publishedAt<after.source.publishedAt&&(filing?prior.state==='awaited':['unannounced','planned'].includes(prior.state)));
+    const before=claims.find(prior=>!(prior.source.occurrenceAnchorId&&after.source.occurrenceAnchorId&&prior.source.occurrenceAnchorId!==after.source.occurrenceAnchorId)&&prior.subject===after.subject&&prior.predicate===after.predicate&&prior.object===after.object&&prior.source.publishedAt<after.source.publishedAt&&(filing?prior.state==='awaited':['unannounced','planned'].includes(prior.state)));
     if(before)return filing
       ?{kind:'reported-state-transition',before,after,limitation:'Source reports describe a change of state; filing period and independent confirmation are not established.'}
       :{kind:'reported-stance-transition',before,after,limitation:'The sources report a change from an unannounced or planned position to a declared intention. Actual attendance is not established.'};

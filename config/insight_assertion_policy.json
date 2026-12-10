@@ -1,0 +1,90 @@
+{
+  "aliases": {
+    "u s": "us",
+    "united states": "us",
+    "federal reserve": "fed",
+    "prime minister": "pm",
+    "interest rates": "interest rate"
+  },
+  "objectAliases": {
+    "attendance-decision": {
+      "reception": "rally"
+    }
+  },
+  "ignoreActor": [
+    "the",
+    "a",
+    "an",
+    "pm",
+    "president",
+    "minister",
+    "prime",
+    "says",
+    "said"
+  ],
+  "ignoreObject": [
+    "the",
+    "a",
+    "an",
+    "pm",
+    "with",
+    "in",
+    "at",
+    "of",
+    "for",
+    "on",
+    "to",
+    "its",
+    "his",
+    "her",
+    "their",
+    "indian"
+  ],
+  "minObjectTokens": 2,
+  "actions": [
+    {
+      "id": "attendance-decision",
+      "state": "declared-not-attend",
+      "pattern": "\\b(?:says? (?:he|she|they) will not attend|will not attend|to skip|skips?|declines? to attend)\\b"
+    },
+    {
+      "id": "attendance-decision",
+      "state": "declared-attend",
+      "pattern": "\\b(?:says? (?:he|she|they) will attend|will attend|to attend|plans? to attend)\\b"
+    },
+    {
+      "id": "rate-change",
+      "state": "raise",
+      "pattern": "\\b(?:raises?|hikes?|increases?)\\b",
+      "objectPattern": "\\b(?:interest rate|policy rate|benchmark rate)\\b"
+    },
+    {
+      "id": "rate-change",
+      "state": "cut",
+      "pattern": "\\b(?:cuts?|lowers?|reduces?)\\b",
+      "objectPattern": "\\b(?:interest rate|policy rate|benchmark rate)\\b"
+    },
+    {
+      "id": "formal-decision",
+      "state": "approval",
+      "pattern": "\\b(?:approves?|clears?|authorizes?|authorises?)\\b"
+    },
+    {
+      "id": "formal-decision",
+      "state": "rejection",
+      "pattern": "\\b(?:rejects?|denies?|blocks?)\\b"
+    },
+    {
+      "id": "legal-action",
+      "state": "filed",
+      "pattern": "\\b(?:files?|lodges?)\\b",
+      "objectPattern": "\\b(?:case|suit|lawsuit|petition|appeal|complaint)\\b"
+    },
+    {
+      "id": "legal-action",
+      "state": "dismissed",
+      "pattern": "\\b(?:dismisses?|throws? out)\\b",
+      "objectPattern": "\\b(?:case|suit|lawsuit|petition|appeal|complaint)\\b"
+    }
+  ]
+}
