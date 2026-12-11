@@ -14,7 +14,6 @@ import {buildEventBriefings, filterBriefings, resolveBriefingSelection} from '..
 import InsightBriefingDetail from './InsightBriefingDetail.jsx';
 import InsightReaderMedia from './InsightReaderMedia.jsx';
 import {useInsightPublishedMedia} from '../../hooks/useInsightPublishedMedia.js';
-import {principalStoryAngleEvidence} from '../../services/insightOverviewIntelligence.js';
 import {assignInsightMedia} from '../../services/insightReaderPresentation.js';
 import {INSIGHT_LANES, selectInsightLane} from '../../services/insightEventCatalog.js';
 import '../../styles/InsightBriefing.css';
@@ -121,7 +120,7 @@ export default function InsightEventBriefing({result}) {
     <div className="ib-layout">
       <section className="ib-list" aria-label="Ranked events" ref={listRef}>
         <h2>Top {INSIGHT_RANK_POLICY.storyLimit} Insight <span className="ib-meta">{filtered.length} of {events.length}</span></h2>
-        <p className="ib-meta">From the Top {INSIGHT_RANK_POLICY.candidateLimit} ranked news stories</p>
+        <p className="ib-meta">From the Top {INSIGHT_RANK_POLICY.candidateLimit} ranked news stories · {authority?.rows?.length??0} ranked candidates</p>
         {!authority&&<InsightQualification kind="warning">Top Stories ranking is not yet available. Source reports are retained for the next shared edition.</InsightQualification>}
         {!Array.isArray(result?.rankedParents) && <InsightQualification>Only featured stories are available in this edition.</InsightQualification>}
         {!filtered.length && authority&&<p>{events.length?'No selected stories match the filters.':'No multi-angle stories identified in this edition.'}</p>}
@@ -131,8 +130,8 @@ export default function InsightEventBriefing({result}) {
           ref={current?.id===event.id?selectedButton:null} onClick={()=>choose(event)}>
           <span className="ib-category">{event.topics.find(x=>x!=='Unclassified')||'News'}</span>
           <strong className="ib-story-headline">{event.insightRank}. {event.headline}</strong>
-          <span className="ib-meta">Top Stories #{event.topStoryRank} · {event.distinctAngleCount} angles</span>
-          <InsightAngleLabel evidence={principalStoryAngleEvidence(event)} passive/>
+          <span className="ib-meta" data-top-story-rank={event.topStoryRank} data-insight-angle-count={event.distinctAngleCount}>Top Stories #{event.topStoryRank} · {event.distinctAngleCount} angles</span>
+          <span className="ib-headline-angles">{event.rankedAngleEvidence.map(({evidence})=><InsightAngleLabel key={evidence.label} evidence={evidence} passive/>)}</span>
           <span className="ib-meta">{event.latest?.publishedAt?new Date(event.latest.publishedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' · ':''}{event.visibleCount} {event.visibleCount===1?'report':'reports'}{(event.contextOnly||event.weak||event.continuity?.thread?.occurrences.length>1)&&<InsightQualification passive kind={event.weak?'warning':'related'}>{event.contextOnly?'Analysis / context':event.weak?'Limited coverage':'Related coverage'}</InsightQualification>}</span>
           
         </button></div>)}

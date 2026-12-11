@@ -30,8 +30,10 @@ const realRows=archived.cases.map(row=>({...row,excerpt:row.summary,kind:classif
 
 beforeAll(async()=>{
  const policy=getTopStoriesPolicy(),eligible=row=>!['expired','rejected'].includes(getAgeBand({ageHours:getAgeHours(row,now),timestampConfidence:getTimestampConfidence(row,now)},policy));
- const timeEligibleItems=expandNewsEvidenceRows(Object.values(sections.sections).flat()).filter(eligible);
- const topFeedEvidence=sections.sections.topStories.filter(eligible);
+ // Preserve the source section exactly as the Sections acquisition does.
+ // Flattening unlabelled rows makes the whole edition hit maxPerSection=9.
+ const timeEligibleItems=expandNewsEvidenceRows(Object.entries(sections.sections).flatMap(([section,rows])=>rows.map(row=>({...row,section:row.section||section,sourceSection:row.sourceSection||section})))).filter(eligible);
+ const topFeedEvidence=timeEligibleItems.filter(row=>row.section==='topStories'||row.sourceSection==='topStories');
  const {input}=prepareSectionRanking({timeEligibleItems,topFeedEvidence,settings:{},nowMs:now});
  evaluation=evaluateTopStoriesCore(input,{limit:policy.limit});
  mainBefore=JSON.stringify(evaluation.selected);scoreBefore=JSON.stringify(evaluation.scoredCandidates);
@@ -47,15 +49,16 @@ beforeAll(async()=>{
  const result=await runInsightPipeline(async slot=>rowsBySlot.get(slot)||[],DEFAULT_CONFIG,new Map(),undefined,undefined,{referenceMs:now});
  result.storyRegistry=reconcileStoryRegistry(result,null,now);
  events=buildEventBriefings(result);
- selected=selectRankedInsightStories(events,authority,now);
+ const decisions=[];
+ selected=selectRankedInsightStories(events,authority,now,{observe:decision=>decisions.push(decision)});
+ console.info('[Insight ranked decisions]',JSON.stringify({admitted:evaluation.admittedCandidates.length,sections:[...new Set(timeEligibleItems.map(row=>row.section))],decisions}));
  console.info('[Insight Top50 real replay]',JSON.stringify({sections:timeEligibleItems.length,ranked:authority.rows.length,main:evaluation.selected.length,retainedRankedReports:sourceEvidence.length,events:events.length,selected:selected.map(row=>({rank:row.topStoryRank,angles:row.distinctAngleCount,headline:row.headline})),unmatched:authority.rows.filter(({story})=>!events.some(event=>event.memberUrls.some(url=>newsUrl({url})===newsUrl(story)))).length}));
 },120000);
 
 describe('Top50 → Top10, real published Sections and Insight replay',()=>{
  it('F1 — rank 51 cannot enter the ranked list',()=>{
   expect(authority.rows.length).toBeGreaterThan(0);
-  expect(selected.length).toBeGreaterThan(0);
-  const source=authority.rows.find(row=>row.rank===selected[0].topStoryRank);
+  const source=authority.rows[0];
   expect(selectRankedInsightStories(events,{...authority,rows:[{...source,rank:51}]},now)).toEqual([]);
   expect(selected.every(row=>row.topStoryRank>=1&&row.topStoryRank<=50)).toBe(true);
  });

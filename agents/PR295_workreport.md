@@ -63,3 +63,11 @@ Original roadmap: https://docs.google.com/document/d/1biMRtUSr0KtsZkJ_Mu3a-_svp2
 - NWv-7 run 48838722014 failed at smoke lint (two unused destructured evidence bindings in insightRankedEvidence.js); corrected with existing underscore naming convention. No computation or ranker changes.
 - Seven targeted falsifiers remain pending execution; no runtime pass claimed. 60 earlier smoke tests passed before lint.
 - V1.1a transferred 37 files with exact blob parity before this identical correction. No merge. Next: native CI and real replay.
+
+## R06–R10 checkpoint — 11 December 2026
+- Previous candidate d0c7691a: CI 48839709163 success; 3060 unit tests and all 7 ranked falsifiers passed. Previous replay 271 input reports, 9 ranks, 1 selected, 0 unmatched. This is NOT editorial accuracy.
+- ISS-R06: replay omitted acquisition section labels; maxPerSection=9 applied to the entire pool. Corrected replay section metadata, retaining untouched production ranker and selection policy.
+- ISS-R07: direct in-parent thread witnesses were missed; now reuse direct report references only. Qualified retained historical sources can supplement current angle evidence with expiry and separate occurrence custody.
+- ISS-R08: compact reader excerpt limit constrained curation; now inspect full existing source-linked evidence and existing reported context roles. No new generic NLP engine. Repeated labels and comparable claims still deduplicated.
+- R09: original source observations, not inferred event times; historic evidence cannot create a synthetic correction or transition. Current changes retain existing engine.
+- R10: actual compiled Chromium workflow for three widths × five journeys, advisory only. Two hosts planned. Existing 180+30 labelled pairs and 15 annotated developments replay reused. Seven additional witness falsifiers added. Independent 300 clause semantic annotation remains outstanding; no accuracy claim. Candidate runtime results pending. No merge.
