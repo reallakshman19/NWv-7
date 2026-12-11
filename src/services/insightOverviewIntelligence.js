@@ -46,13 +46,15 @@ export function principalStoryAngle(event){return principalStoryAngleEvidence(ev
 export function editorialStoryAngles(event){
  const groups=new Map(),seen=new Set();
  for(const row of event?.reports||[]){
-  if(!row?.url||!row.title||row.hidden||seen.has(row.id))continue;
+  if(!row?.id||!row.url||!row.title||row.hidden||seen.has(row.id))continue;
   seen.add(row.id);
   const evidence=readerAngleEvidence(row,publisherHeadlineBody(row));
   if(genericLabels.has(evidence.label))continue;
   const relation=event.lead?.occurrenceAnchorId&&row.occurrenceAnchorId===event.lead.occurrenceAnchorId?'same-occurrence':'related-coverage';
-  const key=JSON.stringify([evidence.label,relation,evidence.modality||null,evidence.polarity||null]);
-  if(!groups.has(key))groups.set(key,{key,evidence,relation,rows:[]});
+  // Group within actual occurrence identity only; unresolved reports remain separate.
+  const occurrence=row.occurrenceAnchorId||'report:'+row.id;
+  const key=JSON.stringify([occurrence,evidence.label,relation,evidence.stage||null,evidence.modality||null,evidence.polarity||null]);
+  if(!groups.has(key))groups.set(key,{key,evidence,relation,occurrence,rows:[]});
   groups.get(key).rows.push({row,evidence});
  }
  return [...groups.values()];
