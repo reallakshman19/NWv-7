@@ -25,3 +25,6 @@ H1 inspect exact candidate 48809447124 / 48809447022, 90 briefings/229 associati
 
 ## Final pre-merge sequence
 Owner directs last production batch, then merge. Final scope: nine original source controls; 5 critical + 2 general falsifiers; 90 briefings/229 associations/24 Chromium checks and full CI. Review 15 known omissions, six repetition cases and 32 histories/49 entries without claiming independent adjudication. Remaining accuracy assessment: 200 reports/100 pairs/60 negative contrasts, 30 histories, 90 expectations. Next action is merge assessment and explicit owner approval, then deploy, smoke test, and record actual post-merge evidence. No automatic merge or new qualification infrastructure.
+
+## Final pre-merge reconciliation
+Owner requested remove visible image credit prose and merge. Icon-only correction implemented; 7/7 static checks, exact new-head runtime pending. Inspect final CI and browser results, obtain exact Approved, merge PR293, confirm deployment and smoke 10 stories at four widths; compare 30 deployed briefings. No automatic merge. Independent accuracy and material development remain follow-up work, not runtime gates.
