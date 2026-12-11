@@ -29,8 +29,8 @@ export function completeReaderPassage(row,value){
  return match||text;
 }
 export function incompleteReaderPassage(row,value){
- const text=cleanAssertionText(value),complete=completeReaderPassage(row,text);
- return Boolean(honorific.test(text)||complete!==text&&honorific.test(text));
+ const text=cleanAssertionText(value);
+ return honorific.test(text)&&completeReaderPassage(row,text)!==text||honorific.test(text);
 }
 // A reader presentation repeat is not claim equality or occurrence identity.
 // Suppress an already visible full phrase or a pure reordering of the same
@@ -43,5 +43,9 @@ export function repeatsReaderPassage(candidate,prior){
  const words=a.split(' ');
  if(words.length>=6&&(' '+b+' ').includes(' '+a+' '))return true;
  if(!/\?/u.test(candidate)||!/\?/u.test(prior))return false;
- return words.length>=6&&words.slice().sort().join(' ')===b.split(' ').sort().join(' ');
+ // Only relocate the same explicit temporal adjunct, never reorder actors
+ // or predicates (e.g. a question reversing who did what).
+ const adjunct=/\b(?:one|two|three|four|five|\d+)\s+years?\s+on\b/u;
+ const left=adjunct.exec(a),right=adjunct.exec(b);
+ return Boolean(left&&right&&left[0]===right[0]&&a.replace(adjunct,'').replace(/\s+/g,' ').trim()===b.replace(adjunct,'').replace(/\s+/g,' ').trim());
 }
