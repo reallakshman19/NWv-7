@@ -19,6 +19,7 @@ import {selectRankedInsightStories,distinctRankedAngles} from './insightRankedSe
 import {classifyReportingKind} from './insightNewsFacets.js';
 import {ownSourceText} from './insightStoryContext.js';
 import {isInsightReportCurrent} from './insightRetention.js';
+import {collectInsightSupportPool} from './insightSupportPool.js';
 
 const read=file=>JSON.parse(fs.readFileSync(file,'utf8'));
 const sections=read('public/newsdata/sections_latest.json');
@@ -37,7 +38,7 @@ beforeAll(async()=>{
  const {input}=prepareSectionRanking({timeEligibleItems,topFeedEvidence,settings:{},nowMs:now});
  evaluation=evaluateTopStoriesCore(input,{limit:policy.limit});
  mainBefore=JSON.stringify(evaluation.selected);scoreBefore=JSON.stringify(evaluation.scoredCandidates);
- authority=buildInsightRankAuthority(evaluation);
+ authority={...buildInsightRankAuthority(evaluation),supportingReports:collectInsightSupportPool(timeEligibleItems,now)};
  sourceEvidence=SNAPSHOT_SLOTS.flatMap(slot=>rankedEvidenceForSlot(authority,slot,now));
  rowsBySlot=new Map();
  for(const slot of SNAPSHOT_SLOTS){
@@ -102,8 +103,11 @@ describe('Top50 → Top10, real published Sections and Insight replay',()=>{
  });
  it('G2 — retained sources and compact authority replay preserve original URLs, clocks, and rank membership',()=>{
   expect(sourceEvidence.length).toBeGreaterThan(0);
+  const rankedUrls=new Set(authority.rows.map(({story})=>newsUrl(story)));
+  expect(sourceEvidence.some(row=>!rankedUrls.has(newsUrl(row)))).toBe(true);
   for(const row of sourceEvidence)expect(isInsightReportCurrent(row,now)).toBe(true);
   const compact=JSON.parse(JSON.stringify(compactInsightRankAuthority(authority)));
+  expect(compact.supportingReports).toBeUndefined();
   expect(rankedInsightAnchors(compact,now).map(row=>row.rank)).toEqual(rankedInsightAnchors(authority,now).map(row=>row.rank));
   expect(selectRankedInsightStories(events,compact,now).map(row=>row.id)).toEqual(selected.map(row=>row.id));
  });

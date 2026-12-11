@@ -9,6 +9,7 @@ import { getSettings } from '../../utils/storage.js';
 import { getDuplicateHints } from '../../services/topStories/sectionsRanking.js';
 import { rankSectionPool } from '../../services/topStories/sectionsRankingWorker.js';
 import { expandNewsEvidenceRows } from '../../services/newsClusterEvidence.js';
+import {collectInsightSupportPool} from '../../services/insightSupportPool.js';
 import {
   consumeSectionsSnapshotBudgetExit,
   getSectionsSnapshotRuntimeSummary,
@@ -405,7 +406,8 @@ export async function load(options = {}) {
   }), 'topStories', settings, settings.newsSources);
   const nowMs = Date.now();
   const policy = getTopStoriesPolicy();
-  const timeEligibleItems = [...expandNewsEvidenceRows([...allItems, ...rankingPool.items]), ...topFeedRows].filter(item => {
+  const originalReports=[...expandNewsEvidenceRows([...allItems, ...rankingPool.items]), ...topFeedRows];
+  const timeEligibleItems = originalReports.filter(item => {
     const ageBand = getAgeBand({ ageHours: getAgeHours(item, nowMs), timestampConfidence: getTimestampConfidence(item, nowMs) }, policy);
     return ageBand !== 'expired' && ageBand !== 'rejected';
   });
@@ -413,6 +415,9 @@ export async function load(options = {}) {
   const topFeedEvidence = topFeedRows.filter(item => eligibleRows.has(item));
   // The dedicated feed contributes evidence, never a second candidate.
     ({frontPage,duplicateHints,insightRankAuthority}=await rankSectionPool({timeEligibleItems,topFeedEvidence,settings,nowMs},{limit:options.frontPageLimit||25},rankTopStories,{signal:options.signal}));
+    // Supporting reports are from the same acquisition, not a second ranking.
+    // Their retention is independent of the 12-hour parent-admission window.
+    if(insightRankAuthority)try{insightRankAuthority={...insightRankAuthority,supportingReports:collectInsightSupportPool(originalReports,nowMs)};}catch(error){console.warn('[Insight] supplemental source pool unavailable',error?.message||error);}
   }catch(error){
     // A genuine ranking failure cannot erase successfully acquired sections.
     options.signal?.throwIfAborted();

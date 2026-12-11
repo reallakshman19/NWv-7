@@ -22,8 +22,8 @@ export async function loadInsightRankAuthority(){
 const stamp=value=>typeof value==='number'?value:Date.parse(value);
 export function rankedEvidenceForSlot(authority,slot,referenceMs){
  const seen=new Set(),rows=[];
- for(const {story} of rankedInsightAnchors(authority,referenceMs)){
-  for(const original of [...expandNewsEvidenceRows([story]),story]){
+ const ranked=rankedInsightAnchors(authority,referenceMs).flatMap(({story})=>[...expandNewsEvidenceRows([story]),story]);
+ for(const original of [...ranked,...(authority?.supportingReports||[])]){
    const url=newsUrl(original);
    if(!url||seen.has(url))continue;
    const { newsEvidenceRows: _newsEvidenceRows, topFeedEvidenceRows: _topFeedEvidenceRows,_topStoryRank,...fields}=original;
@@ -31,7 +31,6 @@ export function rankedEvidenceForSlot(authority,slot,referenceMs){
     publishedAt:stamp(original.publishedAt),title:original.title||original.headline});
    if(!isValidSnapshotStory(row)||!isInsightReportCurrent(row,referenceMs)||getSnapshotStorySlot(row,referenceMs)!==slot)continue;
    seen.add(url);rows.push(row);
-  }
  }
  return rows;
 }

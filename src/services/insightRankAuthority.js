@@ -23,7 +23,8 @@ export function safeInsightRankAuthority(evaluation){
 // Store the compact parent authority, not a duplicate of every source report.
 export function compactInsightRankAuthority(authority){
  if(!authority||!Array.isArray(authority.rows))return null;
- return {...authority,rows:authority.rows.map(({rank,story})=>({rank,story:{
+ const {supportingReports:_supportingReports,...metadata}=authority;
+ return {...metadata,rows:authority.rows.map(({rank,story})=>({rank,story:{
   id:story.id,title:story.title,canonicalUrl:newsUrl(story),publishedAt:story.publishedAt,
   timestampConfidence:story.timestampConfidence||story.publishedAtConfidence,
   publishedAtSource:story.publishedAtSource||story.timestampSource,
