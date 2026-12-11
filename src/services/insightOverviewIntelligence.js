@@ -1,0 +1,79 @@
+import {editorialEvidenceFor,cleanSourceText,reportChronology,sourceExcerpt} from './insightEditorialBrief.js';
+import {editorialClaimKey,supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
+const normalized=value=>cleanSourceText(value).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const genericLabels=new Set(['Other reporting','Related reporting','Reported action']);
+// Use existing typed and compositional claims only as source-local labels.
+ // A compositional label does not establish equality, corroboration or a new event.
+export function readerAngleEvidence(row,text,claim){
+ const target=normalized(text||row?.title);
+ if(!row||!target)return {label:'Other reporting',basis:'unknown'};
+ const data=editorialEvidenceFor(row);
+ const contained=c=>[c.scope,c.span].some(value=>normalized(value)&&(' '+target+' ').includes(' '+normalized(value)+' '));
+ const candidates=[claim,...data.titleClaims,...data.excerptClaims].filter(c=>c?.label&&contained(c));
+ const specific=candidates.filter(c=>!genericLabels.has(c.label));
+ // Prefer a specific supported angle over generic action wording. A typed
+ // claim remains higher priority within equally informative candidates.
+ const selected=specific.find(c=>c.basis!=='role-action')||specific.find(c=>c.basis==='role-action');
+ if(selected)return {label:selected.label,basis:selected.basis,scope:selected.scope,modality:selected.modality,polarity:selected.polarity};
+ // Reporting kind is already source-evidenced in the existing facets engine.
+ const kinds={correction:'Correction',opinion:'Opinion',analysis:'Analysis',context:'Context','forecast / possibility':'Outlook','live coverage':'Live coverage'};
+ if(normalized(row.title)===target&&kinds[row.kind])return {label:kinds[row.kind],basis:'report-kind'};
+ const fallback=candidates[0];
+ return fallback?{label:fallback.label,basis:fallback.basis,scope:fallback.scope,modality:fallback.modality,polarity:fallback.polarity}:{label:'Other reporting',basis:'unknown'};
+}
+export function readerAngle(row,text,claim){return readerAngleEvidence(row,text,claim).label;}
+export function principalStoryAngleEvidence(event){
+ if(!event.leadMatchesHeadline)return {label:'Related reporting',basis:'related'};
+ const row=event.lead,headline=readerAngleEvidence(row,event.headline);
+ if(!genericLabels.has(headline.label)||!row?.url)return headline;
+ // Only an excerpt already selected by the shared source-grounded summary
+ // can supply a context angle. Do not infer a headline assertion from it.
+ const brief=sourceExcerpt(row);
+ for(const sentence of [...brief.sentences,...brief.context]){
+  const angle=readerAngleEvidence(row,sentence);
+  if(!genericLabels.has(angle.label)&&angle.scope)return {...angle,basis:'excerpt-'+angle.basis,sourceContext:true};
+ }
+ return headline;
+}
+export function principalStoryAngle(event){return principalStoryAngleEvidence(event).label;}
+// Compact timeline is a projection of the existing explicit changes and
+// published reports. Repeated reports of one occurrence are not new events.
+export function compactStoryTimeline(event,limit){
+ const visible=reportChronology(event.reports).filter(row=>row.url&&row.publishedAt&&row.title);
+ const byId=new Map(visible.map(row=>[row.id,row])),entries=[],seen=new Set(),seenText=new Set();
+ const push=(source,text,kind,claimKey)=>{
+  const row=byId.get(source?.id);
+  if(!row||!text)return;
+  const key=claimKey||normalized(text);
+  const textKey=JSON.stringify([row.occurrenceAnchorId||row.id,normalized(text)]);
+  if(!key||seen.has(key)||seenText.has(textKey))return;
+  seen.add(key);seenText.add(textKey);entries.push({row,text,kind});
+ };
+ const correction=event.correction,change=event.development;
+ if(correction)push(correction,correction.title,'Source correction');
+ if(change)for(const item of [change.after,change.before])push(item.source,item.excerpt,'Reported change');
+ for(const item of event.reportedChanges||[])push(item.source,item.excerpt,'Reported change');
+ const occurrenceFirst=new Map(),claimed=new Map();
+ for(const row of visible){
+  const identity=row.occurrenceAnchorId||row.id;
+  const first=!occurrenceFirst.has(identity);
+  if(first)occurrenceFirst.set(identity,row);
+  const claims=editorialEvidenceFor(row).titleClaims.filter(c=>c.basis!=='role-action');
+  // Full typed proposition equality is safe; lexical similarity is not proof.
+  const prior=claimed.get(identity)||[];
+  if(!first&&(!claims.length||claims.every(a=>prior.some(b=>supportsEditorialClaim(a,b)))))continue;
+  if(claims.length)claimed.set(identity,[...prior,...claims]);
+  push(row,row.title,row.id===visible[0]?.id?'First available report':'Other reported coverage',JSON.stringify([identity,claims.length?claims.map(editorialClaimKey).sort():normalized(row.title)]));
+ }
+ // Preserve the earliest available report when the compact limit permits.
+ const ordered=entries.sort((a,b)=>b.row.publishedAt-a.row.publishedAt||a.row.id.localeCompare(b.row.id));
+ if(ordered.length<=limit)return ordered;
+ // A correction or explicit reported change is more useful than a repeated
+ // headline. Preserve chronology after selecting the most useful entries.
+ const selected=new Set();
+ for(const item of ordered.filter(x=>x.kind==='Source correction'))if(selected.size<limit)selected.add(item);
+ for(const item of ordered.filter(x=>x.kind==='Reported change'))if(selected.size<limit)selected.add(item);
+ if(limit>1&&selected.size<limit)selected.add(ordered.at(-1));
+ for(const item of ordered)if(selected.size<limit)selected.add(item);
+ return ordered.filter(item=>selected.has(item));
+}

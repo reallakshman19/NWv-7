@@ -36,6 +36,8 @@ from prefetch_common import (
 from insight_source_policy import get_active_slot_feeds_map, get_slot_feeds_map, write_source_policy_report
 from insight_json_contract import optimize_insight_snapshot, compute_snapshot_content_hash
 from insight_revisions import attach_revision_history
+from story_media import feed_media_candidates
+from insight_media_recovery import enrich_insight_media
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 INSIGHT_PATH       = 'public/newsdata/insight_latest.json'
@@ -52,7 +54,8 @@ SLOT_TTL_HOURS = {
     'minus24h': 4,  # was 12 — prevents 12h stale content in 24–36h bucket
 }
 
-INSIGHT_RETAIN_HOURS = int(json.loads((Path(__file__).resolve().parents[1] / 'config' / 'insight_policy.json').read_text(encoding='utf-8'))['snapshotRetentionHours'])
+INSIGHT_POLICY = json.loads((Path(__file__).resolve().parents[1] / 'config' / 'insight_policy.json').read_text(encoding='utf-8'))
+INSIGHT_RETAIN_HOURS = int(INSIGHT_POLICY['snapshotRetentionHours'])
 INSIGHT_ARCHIVE_KEEP_DAYS = 7
 MAX_FEED_BYTES = 1_000_000
 MAX_FEED_ITEMS = 40
@@ -151,9 +154,16 @@ def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None) -> tuple[list, di
                 # A search wrapper is never authenticated Reuters or another
                 # wire origin merely because the query mentions that outlet.
                 wrapper = urlsplit(url).hostname == 'news.google.com'
-                items.append(normalize_basic_story(raw, 'Google News' if wrapper else source,
-                                                   'google_news' if wrapper else source_group,
-                                                   allow_fetch_time_fallback=False))
+                item = normalize_basic_story(raw, 'Google News' if wrapper else source,
+                                             'google_news' if wrapper else source_group,
+                                             allow_fetch_time_fallback=False)
+                # Retain only media supplied with the actual publisher entry.
+                media = [] if wrapper else feed_media_candidates(entry, link)
+                if media:
+                    item['imageUrl'] = media[0]
+                    item['imageSource'] = 'publisher_feed'
+                    item['imageAlternatives'] = media[1:]
+                items.append(item)
             source_health[source_group] = {
                 'ok':      True,
                 'items':   len(items),
@@ -250,6 +260,14 @@ def refresh_insight_snapshot(old_snapshot: dict, ts: int) -> tuple[dict, dict]:
         kept = {row['id'] for row in bounded}
         bounded.extend(row for row in all_stories if row['id'] not in kept)
     all_stories = bounded[:MAX_SNAPSHOT_STORIES]
+    # Media-only recovery must never change the publication clock or textual evidence.
+    media_summary = None
+    if any(row.get('ok') for row in all_source_health.values()):
+        try:
+            media_summary = enrich_insight_media(all_stories, read_json('public/newsdata/sections_latest.json', {}), ts, INSIGHT_POLICY)
+            print(f'  [media] {json.dumps(media_summary)}')
+        except Exception as error:
+            print(f'  [media-warning] {error}')
     valid_ids   = {row['id'] for row in all_stories}
 
     # Clean stale IDs from slotMeta
@@ -264,6 +282,7 @@ def refresh_insight_snapshot(old_snapshot: dict, ts: int) -> tuple[dict, dict]:
         'contentHash':   compute_content_hash(all_stories),
         'slotMeta':      new_slot_meta,
         'stories':       all_stories,
+        **({'mediaRecovery': media_summary} if media_summary is not None else {}),
         'acquisitionSummary': {'checkedAt': ts, 'successfulSources': sum(bool(row.get('ok')) for row in all_source_health.values()),
                                'failedSources': sum(not row.get('ok') for row in all_source_health.values()),
                                'uniqueFeedRequests': len(feed_cache), 'maxStories': MAX_SNAPSHOT_STORIES},

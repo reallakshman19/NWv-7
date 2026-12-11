@@ -4,5 +4,8 @@
   "heartbeatMaxAgeHours": 3,
   "freshnessBasis": "maxStoryPublishedAt",
   "retentionHours": 48,
-  "snapshotRetentionHours": 60
+  "snapshotRetentionHours": 60,
+  "mediaMetadataBudget": 60,
+  "mediaMetadataRetryHours": 12,
+  "mediaDeliveryProbeBudget": 96
 }

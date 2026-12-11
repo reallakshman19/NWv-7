@@ -1,3 +1,4 @@
+import {publisherHeadlineBody} from '../insight/src/cluster/publisherHeadline.js';
 import { canonicalPublisherFamily, isVerifiedPublisherFamily } from '../insight/src/pipeline/publisherIdentity.ts';
 import { publicationTime } from './breakingNewsIntelligence.js';
 import { extractAttributedDevelopment, extractReportedChanges } from './insightClaimTransitions.js';
@@ -5,6 +6,7 @@ import {storyRegistryIndex} from './insightStoryRegistry.js';
 import {editorialEvidenceFor} from './insightEditorialBrief.js';
 import { sourceOriginEvidence } from './insightSourceOrigin.js';
 import {classifyNewsTopics,CONTEXT_KINDS} from './insightNewsFacets.js';
+import {articleImageCandidates} from '../features/home/articlePresentation.js';
 import { catalogParents, groupResolvedLineage, reportKind, relatedEventIndex } from './insightEventCatalog.js';
 
 const text = value => typeof value === 'string' ? value.trim() : '';
@@ -28,9 +30,12 @@ function report(id, story, hidden, prepared, facets) {
   return {
     id, publisher, publisherFamily: knownPublisher ? (family==='ndtv_profit'?'ndtv':family) : null,
     attributedOrigin: origin.agency, originKind: origin.kind, relay: origin.relay, title: text(story.title), excerpt: text(story.summary),
-    url: safeReportUrl(story.canonicalUrl) || safeReportUrl(story.url),
+    url: safeReportUrl(story.canonicalUrl) || safeReportUrl(story.url), originalReportUrl: safeReportUrl(story.url),
     publishedAt: uncertainTime ? null : (publicationTime(story.publishedAt)||null),
     category: text(story.category), region: text(story.region),
+    source: publisher, imageUrl: story.imageUrl, image: story.image, thumbnail: story.thumbnail,
+    imageAlternatives: story.imageAlternatives, imageObservations: story.imageObservations,
+    imageSource: text(story.imageSource), imagePublisher: text(story.imagePublisher), imageArticleUrl: safeReportUrl(story.imageArticleUrl), imageWidth: story.imageWidth, imageHeight: story.imageHeight,
     role: text(story.evolutionRole || story.angle), hidden,
     kind: facets.kind,
     get editorialEvidence(){return evidence??=editorialEvidenceFor(prepared?{...story,editorialEvidence:prepared}:story);},
@@ -65,7 +70,7 @@ export function buildEventBriefings(result) {
     let value=sourceMemo.get(story);
     if(!value){
       const stamp=/unknown|inferred|estimated/i.test(text(story.timestampConfidence))?0:publicationTime(story.publishedAt)||0;
-      value={stamp,url:safeReportUrl(story.canonicalUrl)||safeReportUrl(story.url),headline:normalizeInsightText(story.title)};
+      value={stamp,url:safeReportUrl(story.canonicalUrl)||safeReportUrl(story.url),headline:normalizeInsightText(story.title),bodyHeadline:normalizeInsightText(publisherHeadlineBody(story))};
       sourceMemo.set(story,value);
     }
     return value;
@@ -102,7 +107,7 @@ export function buildEventBriefings(result) {
     };
     const headline=text(parent.canonicalHeadline);
     const headlineKey=normalizeInsightText(headline);
-    const exactLead=visible.find(row=>sourceFields(row.story).headline===headlineKey&&sourceFields(row.story).url);
+    const exactLead=visible.find(row=>sourceFields(row.story).headline===headlineKey&&sourceFields(row.story).url)||visible.find(row=>headlineKey&&sourceFields(row.story).bodyHeadline===headlineKey&&sourceFields(row.story).url);
     const leadEntry=exactLead||visible.find(row=>sourceFields(row.story).url)||visible[0];
     const latestEntry=visible.find(row=>stamp(row.story));
     const kinds=uniq(visible.map(row=>facets(row.story).kind));
@@ -130,7 +135,7 @@ export function buildEventBriefings(result) {
     const origins=()=>originRows??=visible.map(row=>sourceOriginEvidence(row.story));
     return {
       id:parent.parentId,continuity:continuity.get(parent.parentId)||null,rank,featured:featured.has(parent.parentId),headline:headline||text(leadEntry?.story.title)||'Untitled event',
-      memberIds,memberUrls:uniq(entries.map(({story})=>sourceFields(story).url)),get reports(){return getDetails();},get lead(){return project(leadEntry);},leadMatchesHeadline:Boolean(exactLead),visibleCount:visible.length,
+      memberIds,memberUrls:uniq(entries.map(({story})=>sourceFields(story).url)),get reports(){return getDetails();},get lead(){return project(leadEntry);},get leadHasMedia(){return Boolean(exactLead&&articleImageCandidates(exactLead.story).length);},leadMatchesHeadline:Boolean(exactLead),visibleCount:visible.length,
       publisherCount:uniq(visible.map(row=>familyOf(row.story))).length,
       get originCount(){return uniq(origins().map(row=>row.agency)).length;},
       get relayCount(){return origins().filter(row=>row.relay).length;},
@@ -184,7 +189,7 @@ export function insightEvidenceRevisionSignature(result) {
     (result?.reportLineage || []).map(row => [row.id,row.survivorId,row.parentId,row.state,row.reason,row.story?.title,row.story?.summary,row.story?.url,row.story?.publishedAt]),
     membership.map(id => {
       const row = lookup(result?.storiesById, id);
-      return row ? [id,row.title,row.summary,row.canonicalTextHash,row.publishedAt,row.timestampConfidence,row.url,row.canonicalUrl,row.source,row.sourceGroup,row.sourceDistributionType,row.sourceOrigin,row.wireService,row.wireOrigin,row.originalPublisher,row.storySignals?.wireOrigin,row.byline,row.author,row.category,row.region,row.canonicalText,row.correctionMarker,row.angle,row.evolutionRole,row.informationDelta,row.revisionHistory,row.revisionObservedAt,row.revisionId,row.occurrenceAnchorId,row.threadReference] : [id,null];
+      return row ? [id,row.title,row.summary,row.canonicalTextHash,row.publishedAt,row.timestampConfidence,row.url,row.canonicalUrl,row.source,row.sourceGroup,row.sourceDistributionType,row.sourceOrigin,row.wireService,row.wireOrigin,row.originalPublisher,row.storySignals?.wireOrigin,row.byline,row.author,row.category,row.region,row.canonicalText,row.correctionMarker,row.angle,row.evolutionRole,row.informationDelta,row.revisionHistory,row.revisionObservedAt,row.revisionId,row.occurrenceAnchorId,row.threadReference,row.imageUrl,row.imageAlternatives,row.imageObservations,row.imagePublisher,row.imageArticleUrl,row.imageWidth,row.imageHeight] : [id,null];
     }),
   ]);
 }

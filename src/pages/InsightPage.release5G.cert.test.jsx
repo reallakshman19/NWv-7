@@ -64,7 +64,8 @@ describe('InsightPage Release 5G migration', () => {
   it('preserves empty and fresh-result UX', () => {
     expect(src).toContain('No Insights Available');
     expect(src).toContain('FreshBanner');
-    expect(src).toContain('Running AI pipeline');
+    expect(src).toContain('Loading stories');
+    expect(src).not.toContain('Running AI pipeline');
   });
 
   it('does not label an empty Insight result as up to date', () => {

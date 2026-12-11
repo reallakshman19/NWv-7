@@ -211,6 +211,9 @@ def canonical_story_for_hash(story: dict[str, Any]) -> dict[str, Any]:
         "fetchedForSlots": story.get("fetchedForSlots", []),
         "angleHints": story.get("angleHints", []),
         "topicTokens": story.get("storySignals", {}).get("topicTokens", []),
+        **({"imageUrl": story["imageUrl"], "imageSource": story.get("imageSource"),
+            "imageAlternatives": story.get("imageAlternatives", []), "imagePublisher": story.get("imagePublisher"),
+            "imageArticleUrl": story.get("imageArticleUrl")} if story.get("imageUrl") else {}),
         **({"revisionHistory": story["revisionHistory"], "revisionId": story.get("revisionId"),
             "revisionObservedAt": story.get("revisionObservedAt")} if story.get("revisionHistory") else {}),
     }

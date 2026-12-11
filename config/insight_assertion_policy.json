@@ -130,7 +130,7 @@
       "objectPattern": "\\b(?:bill|amendment|resolution|act)\\b"
     }
   ],
-  "editorialVersion": "r13-clause-source-identity-1",
+  "editorialVersion": "r13-clause-source-identity-5",
   "editorialAssertionLabels": {
     "attendance-decision": "Declared attendance position",
     "rate-change": "Monetary policy",
@@ -140,6 +140,95 @@
     "legislative-decision": "Legislative decision"
   },
   "editorialActions": [
+    {
+      "predicate": "market-direction-source",
+      "state": "reported",
+      "label": "Market movement",
+      "basis": "role-action",
+      "role": "source-local reporting",
+      "pattern": "^(?<actor>[\\p{L}][\\p{L} .’'-]{0,80}\\b(?:stocks|shares|markets|indices|equities))\\s+(?<action>slide|slides|slid|fall|falls|fell|drop|drops|dropped|rise|rises|rose|rally|rallies|rallied|decline|declines|declined)\\b(?<object>\\s+[^;!?]+|$)"
+    },
+    {
+      "predicate": "bilateral-partnership",
+      "state": "reported",
+      "label": "Bilateral partnership",
+      "basis": "role-action",
+      "role": "coordinated reporting subjects",
+      "coordinatedSubject": true,
+      "pattern": "^(?:ahead of [^,;:!?]{1,100},\\s*|[^,;:!?]{1,100}\\bupdates:\\s*)?(?<actor>[\\p{L}][\\p{L} .’'-]{0,55},\\s*[\\p{L}][\\p{L} .’'-]{0,55}?)\\s+(?<action>launch|launches|launched|elevate|elevates|elevated|establish|establishes|established|form|forms|formed)\\s+(?<object>[^,;:!?]{0,100}?\\b(?:energy security|strategic|bilateral|economic|trade|defence|defense)\\s+partnership)\\b"
+    },
+    {
+      "predicate": "market-reaction",
+      "state": "reported",
+      "label": "Market reaction",
+      "basis": "role-action",
+      "role": "source-local reporting",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>stages?|staged|mounts?|mounted)\\s+(?<object>[^;!?]*?\\b(?:rally|rebound|sell[- ]off|recovery)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "leadership-appointment",
+      "state": "reported",
+      "label": "Leadership appointment",
+      "basis": "role-action",
+      "role": "source-local reporting",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>approves?|approved|appoints?|appointed|elects?|elected|confirms?|confirmed)\\s+(?<object>[^;!?]*?\\b(?:as\\s+(?:the\\s+)?(?:PM|prime minister|president|premier|chancellor|chief minister|mayor)|nomination for (?:prime minister|president))\\b[^;!?]*)"
+    },
+    {
+      "predicate": "immigration-policy",
+      "state": "reported",
+      "label": "Immigration policy",
+      "basis": "role-action",
+      "role": "source-local reporting",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>ends?|ended|terminates?|terminated|extends?|extended|revokes?|revoked|renews?|renewed)\\s+(?<object>[^;!?]*?\\b(?:TPS|temporary protected status|visa(?:s)?|asylum protection|residency permits?)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "listing-plan",
+      "state": "proposed",
+      "label": "Corporate listing plans",
+      "basis": "role-action",
+      "role": "source-local reporting",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>to tell|tells?|told|plans? to tell|plans? to inform)\\s+(?<object>[^;!?]*?\\b(?:RBI|regulator|exchange|shareholders?)\\b[^;!?]*?\\b(?:list|listing|IPO)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "diplomatic-response",
+      "state": "reported",
+      "label": "Diplomatic response",
+      "basis": "role-action",
+      "role": "source-local reporting",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>congratulates?|congratulated|welcomes?|welcomed)\\s+(?<object>[^;!?]*?\\b(?:PM|prime minister|president|premier|chancellor|chief minister|head of state)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "investment-strategy",
+      "state": "reported",
+      "label": "Investment strategy",
+      "basis": "role-action",
+      "role": "source-local reporting",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>hunts?|hunted|targets?|targeted|steps? up|stepped up|increases?|increased)\\s+(?<object>[^;!?]*?\\b(?:AI trade names|investment(?:s)?|bets|portfolio|fund holdings?|equity exposure)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "regulatory-notice",
+      "state": "reported",
+      "label": "Regulatory scrutiny",
+      "basis": "role-action",
+      "role": "source-local reporting",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>issues?|issued|serves?|served|sends?|sent)\\s+(?<object>[^;!?]*?\\b(?:notice|show[- ]cause notice|summons)\\b[^;!?]*?\\b(?:government|authority|company|firm|ministry|agency|regulator)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "leadership-transition",
+      "state": "reported",
+      "label": "Leadership change",
+      "basis": "role-action",
+      "role": "office holder",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>ousts?|ousted|replaces?|replaced|resigns?|resigned|steps? down|stepped down)\\s+(?<object>[^;!?]*?\\b(?:PM|prime minister|president|premier|chancellor|chief minister|mayor|cabinet|office)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "auction-transaction",
+      "state": "reported",
+      "label": "Auction and sale",
+      "basis": "role-action",
+      "role": "reported transaction",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>sells?|sold|fetches?|fetched|auctioned)\\s+(?<object>[^;!?]*?(?:\\bauction\\b|[$£€₹]\\s*\\d)[^;!?]*)"
+    },
     {
       "predicate": "market-price",
       "state": "rise",
@@ -637,5 +726,11 @@
       "clarifies": "clarifies",
       "clarified": "clarifies"
     }
-  }
+  },
+  "publisherHeadlinePrefixes": [
+    {
+      "host": "economictimes.indiatimes.com",
+      "prefix": "Global Market Today:"
+    }
+  ]
 }
