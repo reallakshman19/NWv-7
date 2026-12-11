@@ -4,6 +4,7 @@ import {describe,it,expect} from 'vitest';
 import {normalizeRawStories} from '../adapters/insightNormalizeRows.js';
 import {runInsightPipeline,DEFAULT_CONFIG} from '../insight/src/index.ts';
 import {buildEventBriefings} from './insightEventBriefing.js';
+import {extractReportedChanges} from './insightClaimTransitions.js';
 import {buildStoryBriefing} from './insightStoryBriefing.js';
 import {createEditorialViewProjection} from './insightEditorialBrief.js';
 import {conciseInsightBrief} from './insightReaderPresentation.js';
@@ -63,6 +64,19 @@ describe('Actual publication editorial thread projection',()=>{
    groupsOut.push({eventId:event.id,headline:event.headline,visible:visible.length,principal:principalStoryAngleEvidence(event),groups:groups.map(g=>({occurrence:g.occurrence,relation:g.relation,label:g.evidence.label,reportIds:g.rows.map(x=>x.row.id)}))});
    sourceRows.push({eventId:event.id,headline:event.headline,reports:visible.map(r=>({id:r.id,title:r.title,excerpt:r.excerpt,url:r.url,publishedAt:r.publishedAt,occurrenceAnchorId:r.occurrenceAnchorId,threadReference:r.threadReference}))});
   }
+  const positiveControls=[];
+  for(const event of events){
+   if(positiveControls.length>=5)break;
+   const changes=event.reportedChanges;
+   if(!event.leadMatchesHeadline||!changes.length)continue;
+   const digest=buildStoryBriefing(event,{limit:2});
+   if(event.correction)continue;
+   expect(digest.developments.length).toBeGreaterThan(0);
+   for(const item of digest.developments)expect(changes.some(c=>c.source.id===item.row.id&&norm(c.excerpt)===norm(item.text))||event.development?.after?.source?.id===item.row.id).toBe(true);
+   positiveControls.push(event.id);
+  }
+  const actualSourceControls=publication.stories.filter(row=>extractReportedChanges([{...row,excerpt:row.summary}]).length).length;
+  console.log('INS_STORY_CHANGE_CONTROLS '+JSON.stringify({observed:positiveControls.length,availableSourceRecords:actualSourceControls,eventIds:positiveControls}));
   const edges=(result.relatedOccurrences||[]).filter(e=>e.relation==='thread').map(e=>({leftId:e.leftId,rightId:e.rightId,leftParentId:e.leftParentId,rightParentId:e.rightParentId,relation:e.relation}));
   const metrics={file,fetchedAt:publication.fetchedAt,records:publication.stories.length,events:events.length,selected:selected.length,associations,angleAssociations,threadEdges:edges.length};
   console.log('INS_ANGLE_THREAD_REPLAY '+JSON.stringify(metrics));
