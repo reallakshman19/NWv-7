@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   reader:
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/ins-ui-r01-editorial-reader'
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/ins-ui-r01-editorial-reader' || github.head_ref == 'fix/insight-mobile-reader-layout'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -30,6 +30,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Real publisher media recovery audit (advisory, no publication)
+        if: github.head_ref != 'fix/insight-mobile-reader-layout'
         continue-on-error: true
         run: |
           python -m pip install --disable-pip-version-check requests
@@ -38,6 +39,10 @@ jobs:
       - run: npm run build -- --base /
         env:
           VITE_STATIC_FRONTEND: 'true'
+      - name: Actual mobile user walkthrough (advisory)
+        if: github.head_ref == 'fix/insight-mobile-reader-layout' || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        run: node scripts/audit_insight_mobile_walkthrough.mjs
       - name: Actual compiled desktop and mobile browser matrix
         continue-on-error: true
         run: |
