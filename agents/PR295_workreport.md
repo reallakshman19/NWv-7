@@ -57,3 +57,9 @@ Authored executable real-source replay: src/services/insightRankedSelection.cert
 5. Reconcile V1.1a #9 dependencies and perform 30 Chromium walkthroughs across two hosts and three screen widths.
 
 Original roadmap: https://docs.google.com/document/d/1biMRtUSr0KtsZkJ_Mu3a-_svp2bZj1p1/edit
+
+
+## Shared Top50 integration — lint correction
+- NWv-7 run 48838722014 failed at smoke lint (two unused destructured evidence bindings in insightRankedEvidence.js); corrected with existing underscore naming convention. No computation or ranker changes.
+- Seven targeted falsifiers remain pending execution; no runtime pass claimed. 60 earlier smoke tests passed before lint.
+- V1.1a transferred 37 files with exact blob parity before this identical correction. No merge. Next: native CI and real replay.

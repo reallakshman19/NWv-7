@@ -26,7 +26,7 @@ export function rankedEvidenceForSlot(authority,slot,referenceMs){
   for(const original of [...expandNewsEvidenceRows([story]),story]){
    const url=newsUrl(original);
    if(!url||seen.has(url))continue;
-   const {newsEvidenceRows,topFeedEvidenceRows,_topStoryRank,...fields}=original;
+   const { newsEvidenceRows: _newsEvidenceRows, topFeedEvidenceRows: _topFeedEvidenceRows,_topStoryRank,...fields}=original;
    const row=normalizeSnapshotStory({...fields,id:url,url,canonicalUrl:url,
     publishedAt:stamp(original.publishedAt),title:original.title||original.headline});
    if(!isValidSnapshotStory(row)||!isInsightReportCurrent(row,referenceMs)||getSnapshotStorySlot(row,referenceMs)!==slot)continue;
