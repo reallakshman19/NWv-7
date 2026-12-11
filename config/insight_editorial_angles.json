@@ -1,0 +1,185 @@
+{
+  "version": "editorial-frame-1",
+  "frames": [
+    {
+      "id": "leadership-prospect",
+      "label": "Prospective leadership transition",
+      "domain": "politics",
+      "stage": "outlook",
+      "action": "(?:on course|inches? closer|inching closer|set|poised|expected|likely|could|may|would|bid|aims?)\\b.{0,85}\\b(?:become|be|succeed|replace|take office|prime minister|president|PM\\b)",
+      "context": "\\b(?:prime minister|president|PM|premier|chancellor|head of government)\\b"
+    },
+    {
+      "id": "coalition",
+      "label": "Coalition formation",
+      "domain": "politics",
+      "stage": "negotiation",
+      "action": "\\b(?:coalition|minority government|governing alliance|parliamentary majority)\\b",
+      "context": "\\b(?:expand\\w*|form\\w*|assemble\\w*|cobbl\\w*|deal|agreemen\\w*|negotiat\\w*|partner\\w*|join\\w*)\\b"
+    },
+    {
+      "id": "inauguration",
+      "label": "Leadership inauguration",
+      "domain": "politics",
+      "stage": "completed",
+      "action": "\\b(?:sworn in|takes? (?:the )?oath|took (?:the )?oath|inaugurat\\w*|assumes? office)\\b",
+      "context": "\\b(?:prime minister|president|PM|premier|chancellor|governor|office)\\b"
+    },
+    {
+      "id": "confidence",
+      "label": "Parliamentary confidence vote",
+      "domain": "politics",
+      "stage": "decision",
+      "action": "\\b(?:confidence vote|vote of confidence|wins? (?:the )?vote|won (?:the )?vote|parliament approves)\\b",
+      "context": "\\b(?:parliament|Knesset|government|prime minister|PM|coalition|cabinet)\\b"
+    },
+    {
+      "id": "cabinet",
+      "label": "Cabinet appointments",
+      "domain": "politics",
+      "stage": "decision",
+      "action": "\\b(?:names?|appoints?|nominat\\w*|selects?|inducts?)\\b.{0,100}\\b(?:ministers?|cabinet|ministerial)\\b",
+      "context": "\\b(?:ministers?|cabinet|ministerial)\\b"
+    },
+    {
+      "id": "diplomatic",
+      "label": "Diplomatic response",
+      "domain": "politics",
+      "stage": "reaction",
+      "action": "\\b(?:congratulat\\w*|welcom\\w*|commend\\w*|condemn\\w*|hails?|express\\w* (?:support|concern))\\b",
+      "context": "\\b(?:PM|prime minister|president|foreign minister|government|diplomatic|bilateral|ties|ambassador)\\b"
+    },
+    {
+      "id": "leadership-profile",
+      "label": "Leadership profile",
+      "domain": "politics",
+      "stage": "background",
+      "action": "^\\s*(?:who is|who was|meet|profile of|what to know about)\\b",
+      "context": "\\b(?:PM|prime minister|president|premier|chancellor|leader)\\b"
+    },
+    {
+      "id": "leadership-change",
+      "label": "Leadership transition",
+      "domain": "politics",
+      "stage": "reported",
+      "action": "\\b(?:becomes?|became|replaces?|replaced|ousts?|ousted|succeeds?|succeeded|(?:is|was) (?:the )?new)\\b",
+      "context": "\\b(?:PM|prime minister|president|premier|chancellor)\\b"
+    },
+    {
+      "id": "immigration",
+      "label": "Immigration policy",
+      "domain": "government",
+      "stage": "decision",
+      "action": "\\b(?:blocks?|bans?|restrict\\w*|suspend\\w*|revok\\w*|deport\\w*|reinstat\\w*|end\\w*|grant\\w*|denies|denied|reset)\\b",
+      "context": "\\b(?:visas?|immigration|deportation|asylum|temporary protected status|residency permits?)\\b"
+    },
+    {
+      "id": "market",
+      "label": "Market movement",
+      "domain": "economy",
+      "stage": "reported",
+      "action": "\\b(?:stocks?|shares?|equities|indices|markets?|futures|sensex|nifty|bitcoin|gold|oil prices?)\\b.{0,65}\\b(?:slide\\w*|rise\\w*|rose|rally|rallies|fall\\w*|fell|sink\\w*|surge\\w*|plung\\w*|drop\\w*|gain\\w*|declin\\w*|climb\\w*|stalls?)\\b",
+      "context": "\\b(?:stocks?|shares?|equities|indices|markets?|futures|sensex|nifty|bitcoin|gold|oil prices?)\\b"
+    },
+    {
+      "id": "listing",
+      "label": "Corporate listing plans",
+      "domain": "economy",
+      "stage": "outlook",
+      "action": "\\b(?:plans?|intends?|seeks?|proposes?|to tell|tells?|prepares?|files?|applies)\\b.{0,110}\\b(?:list(?:ing)?|IPO|public offering)\\b",
+      "context": "\\b(?:company|corporate|central bank|shareholders?|RBI|stock exchange|IPO|public offering)\\b"
+    },
+    {
+      "id": "earthquake",
+      "label": "Earthquake report",
+      "domain": "environment",
+      "stage": "reported",
+      "action": "\\b(?:earthquake|tremor|seismic)\\b",
+      "context": "\\b(?:magnitude|strikes?|hits?|recorded|shook|aftershock|epicentre|epicenter)\\b"
+    },
+    {
+      "id": "flood",
+      "label": "Flooding and impact",
+      "domain": "environment",
+      "stage": "reported",
+      "action": "\\b(?:flood\\w*|inundat\\w*|deluge\\w*)\\b",
+      "context": "\\b(?:hits?|strikes?|submerg\\w*|deluge\\w*|displac\\w*|rescu\\w*|evacuat\\w*|damage\\w*|raging|rain\\w*)\\b"
+    },
+    {
+      "id": "weather-restriction",
+      "label": "Weather-related restrictions",
+      "domain": "environment",
+      "stage": "decision",
+      "action": "\\b(?:fishing|fishermen|fishers|marine|coastal|sea)\\b",
+      "context": "\\b(?:restriction\\w*|warn\\w*|advisory|ban\\w*|prohibit\\w*|suspend\\w*)\\b"
+    },
+    {
+      "id": "public-service",
+      "label": "Public administration changes",
+      "domain": "government",
+      "stage": "decision",
+      "action": "\\b(?:government|legislature|ministry|department|state administration)\\b",
+      "context": "\\b(?:land records?|pahani|public services?|citizen services?|administrative records?)\\b"
+    },
+    {
+      "id": "enforcement",
+      "label": "Law enforcement action",
+      "domain": "justice",
+      "stage": "reported",
+      "action": "\\b(?:arrest\\w*|detain\\w*|deport\\w*|extradit\\w*|charg\\w*|seiz\\w*|raid\\w*)\\b",
+      "context": "\\b(?:police|cops|suspects?|criminals?|accused|court|authorities|investigat\\w*)\\b"
+    },
+    {
+      "id": "obituary",
+      "label": "Death and remembrance",
+      "domain": "society",
+      "stage": "reported",
+      "action": "\\b(?:dies|died|passes away|passed away|death|mourning|obituary)\\b",
+      "context": "\\b(?:former|minister|actor|author|leader|founder|mourning|aged|family)\\b"
+    },
+    {
+      "id": "security-incident",
+      "label": "Reported security incident",
+      "domain": "security",
+      "stage": "reported",
+      "action": "\\b(?:attack\\w*|target\\w*|strike\\w*|bomb\\w*|shoot\\w*|drone)\\b",
+      "context": "\\b(?:military|army|police|helicopter|drone|security|armed|soldiers?|forces|president)\\b"
+    }
+  ],
+  "ambiguousLabels": [
+    "Other reporting",
+    "Related reporting",
+    "Reported action",
+    "Attributed statement",
+    "Stakeholder response",
+    "Reported decision",
+    "Reported decision or request",
+    "Reported intention or request",
+    "Reported discovery or test",
+    "Reported activity or transaction",
+    "Reported change or amount"
+  ],
+  "domainConflicts": [
+    {
+      "label": "Business and industry",
+      "domains": [
+        "politics",
+        "government"
+      ]
+    },
+    {
+      "label": "Reported discovery or test",
+      "domains": [
+        "government"
+      ]
+    }
+  ],
+  "formatLabels": {
+    "correction": "Correction",
+    "opinion": "Opinion",
+    "analysis": "Analysis",
+    "context": "Context",
+    "forecast / possibility": "Outlook",
+    "live coverage": "Live coverage"
+  }
+}
