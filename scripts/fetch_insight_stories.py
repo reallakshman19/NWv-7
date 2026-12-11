@@ -36,6 +36,7 @@ from prefetch_common import (
 from insight_source_policy import get_active_slot_feeds_map, get_slot_feeds_map, write_source_policy_report
 from insight_json_contract import optimize_insight_snapshot, compute_snapshot_content_hash
 from insight_revisions import attach_revision_history
+from story_media import feed_media_candidates
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 INSIGHT_PATH       = 'public/newsdata/insight_latest.json'
@@ -151,9 +152,16 @@ def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None) -> tuple[list, di
                 # A search wrapper is never authenticated Reuters or another
                 # wire origin merely because the query mentions that outlet.
                 wrapper = urlsplit(url).hostname == 'news.google.com'
-                items.append(normalize_basic_story(raw, 'Google News' if wrapper else source,
-                                                   'google_news' if wrapper else source_group,
-                                                   allow_fetch_time_fallback=False))
+                item = normalize_basic_story(raw, 'Google News' if wrapper else source,
+                                             'google_news' if wrapper else source_group,
+                                             allow_fetch_time_fallback=False)
+                # Retain only media supplied with the actual publisher entry.
+                media = [] if wrapper else feed_media_candidates(entry, link)
+                if media:
+                    item['imageUrl'] = media[0]
+                    item['imageSource'] = 'publisher_feed'
+                    item['imageAlternatives'] = media[1:]
+                items.append(item)
             source_health[source_group] = {
                 'ok':      True,
                 'items':   len(items),

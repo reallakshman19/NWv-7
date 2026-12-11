@@ -1,0 +1,46 @@
+import fs from 'node:fs';
+import {describe,it,expect} from 'vitest';
+import {sourceExcerpt,cleanSourceText} from './insightEditorialBrief.js';
+import {conciseInsightBrief,assignInsightMedia,insightMediaVariant} from './insightReaderPresentation.js';
+import {articleImageCandidates} from '../features/home/articlePresentation.js';
+const read=path=>JSON.parse(fs.readFileSync(path,'utf8'));
+const edition=read('public/newsdata/insight_latest.json');
+const real=edition.stories.filter(row=>row.id&&row.url&&row.title&&row.summary).slice(0,20).map(row=>({...row,excerpt:row.summary,publisher:row.source,hidden:false,kind:'report'}));
+const sections=read('public/newsdata/sections_latest.json');
+const mediaRows=Object.values(sections.sections||{}).flat().filter(row=>row?.id&&(row.url||row.link)&&row.source).map(row=>({...row,url:row.url||row.link,publisher:row.source}));
+describe('INS-UI-R01 actual publisher corpus',()=>{
+ it('critical: twenty source summaries preserve intact source wording',()=>{
+  expect(real).toHaveLength(20);
+  for(const row of real){
+   const primary=sourceExcerpt(row);
+   const out=conciseInsightBrief({headline:row.title,leadMatchesHeadline:true},{synthesis:{primary,angles:[]}},2);
+   expect(out.lead.length).toBeLessThanOrEqual(2);
+   for(const item of out.lead){expect(item.source.id).toBe(row.id);expect(item.source.url).toBe(row.url);expect(cleanSourceText(row.excerpt)).toContain(item.text);}
+  }
+ });
+ it('critical: nonmatching lead is explicitly related, not confirmation',()=>{
+  const [row,other]=real;
+  const out=conciseInsightBrief({headline:other.title,leadMatchesHeadline:false},{synthesis:{primary:sourceExcerpt(row),angles:[]}},2);
+  expect(out.contextOnly).toBe(true);
+  expect(out.lead.every(item=>item.contextOnly&&item.source.id===row.id)).toBe(true);
+ });
+ it('critical: media never travels across reports or duplicates within a view',()=>{
+  const clock=Date.now(),map=assignInsightMedia(mediaRows,clock),seen=new Set();
+  expect(mediaRows.length).toBeGreaterThan(0);
+  expect(map.size).toBeGreaterThan(0);
+  for(const [id,row] of map){
+   const source=mediaRows.find(item=>item.id===id);
+   expect(row.link).toBe(source.url);expect(row.source).toBe(source.publisher);
+   for(const url of [row.imageUrl,...row.imageAlternatives]){expect(articleImageCandidates(source,clock)).toContain(url);expect(seen.has(url)).toBe(false);seen.add(url);}
+  }
+ });
+ it('general: layout roles resolve without requiring an image',()=>{
+  const row=mediaRows.find(item=>articleImageCandidates(item).length);
+  expect(row).toBeTruthy();
+  expect(['lead','thumb','timeline','perspective','text']).toEqual([insightMediaVariant(row,'list',true),insightMediaVariant(row,'list'),insightMediaVariant(row,'timeline'),insightMediaVariant(row,'perspective'),insightMediaVariant(null,'detail')]);
+  expect(['feature','portrait']).toContain(insightMediaVariant(row,'detail'));
+ });
+ it('general: presentation does not mutate source rows',()=>{
+  const before=JSON.stringify(mediaRows);assignInsightMedia(mediaRows);expect(JSON.stringify(mediaRows)).toBe(before);
+ });
+});

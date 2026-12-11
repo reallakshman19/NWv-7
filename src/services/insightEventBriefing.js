@@ -5,6 +5,7 @@ import {storyRegistryIndex} from './insightStoryRegistry.js';
 import {editorialEvidenceFor} from './insightEditorialBrief.js';
 import { sourceOriginEvidence } from './insightSourceOrigin.js';
 import {classifyNewsTopics,CONTEXT_KINDS} from './insightNewsFacets.js';
+import {articleImageCandidates} from '../features/home/articlePresentation.js';
 import { catalogParents, groupResolvedLineage, reportKind, relatedEventIndex } from './insightEventCatalog.js';
 
 const text = value => typeof value === 'string' ? value.trim() : '';
@@ -31,6 +32,9 @@ function report(id, story, hidden, prepared, facets) {
     url: safeReportUrl(story.canonicalUrl) || safeReportUrl(story.url),
     publishedAt: uncertainTime ? null : (publicationTime(story.publishedAt)||null),
     category: text(story.category), region: text(story.region),
+    source: publisher, imageUrl: story.imageUrl, image: story.image, thumbnail: story.thumbnail,
+    imageAlternatives: story.imageAlternatives, imageObservations: story.imageObservations,
+    imageSource: text(story.imageSource), imageWidth: story.imageWidth, imageHeight: story.imageHeight,
     role: text(story.evolutionRole || story.angle), hidden,
     kind: facets.kind,
     get editorialEvidence(){return evidence??=editorialEvidenceFor(prepared?{...story,editorialEvidence:prepared}:story);},
@@ -130,7 +134,7 @@ export function buildEventBriefings(result) {
     const origins=()=>originRows??=visible.map(row=>sourceOriginEvidence(row.story));
     return {
       id:parent.parentId,continuity:continuity.get(parent.parentId)||null,rank,featured:featured.has(parent.parentId),headline:headline||text(leadEntry?.story.title)||'Untitled event',
-      memberIds,memberUrls:uniq(entries.map(({story})=>sourceFields(story).url)),get reports(){return getDetails();},get lead(){return project(leadEntry);},leadMatchesHeadline:Boolean(exactLead),visibleCount:visible.length,
+      memberIds,memberUrls:uniq(entries.map(({story})=>sourceFields(story).url)),get reports(){return getDetails();},get lead(){return project(leadEntry);},get leadHasMedia(){return Boolean(exactLead&&articleImageCandidates(exactLead.story).length);},leadMatchesHeadline:Boolean(exactLead),visibleCount:visible.length,
       publisherCount:uniq(visible.map(row=>familyOf(row.story))).length,
       get originCount(){return uniq(origins().map(row=>row.agency)).length;},
       get relayCount(){return origins().filter(row=>row.relay).length;},
