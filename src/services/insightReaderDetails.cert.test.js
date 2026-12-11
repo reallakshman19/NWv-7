@@ -1,6 +1,7 @@
 import {describe,it,expect} from 'vitest';
 import archive from '../../audit/evidence/insight-reader-detail-replay-20261211.json';
 import selection from '../../audit/evidence/insight-reader-selection-controls-20261211.json';
+import premerge from '../../audit/evidence/insight-premerge-detail-controls-20261211.json';
 import {readerDetailEvidence} from './insightReaderDetails.js';
 import {readerSourceSentences,incompleteReaderPassage} from './insightReaderPassages.js';
 const row=id=>{const source=archive.cases.find(c=>c.id===id);if(!source)throw Error('Missing archived source '+id);return {...source,excerpt:source.summary};};
@@ -25,5 +26,31 @@ describe('Actual reader selection contrasts',()=>{
   expect(selected?.text).toContain('appear again on December 17');
   expect(selected?.evidence.label).toBe('Reported decision and next steps');
   expect(readerDetailEvidence(caption,selected.text,[])).toBeNull();
+ });
+});
+
+describe('Final pre-merge original publication omission controls',()=>{
+ const rows=premerge.cases.map(source=>({...source,excerpt:source.summary}));
+ const by=id=>rows.find(source=>source.id===id);
+ const extract=source=>readerSourceSentences(source).map(text=>({text,evidence:readerDetailEvidence(source,text,[source.title])})).filter(x=>x.evidence);
+ it('C1 retains revised economic projections',()=>expect(extract(by('9c7c2c5611ecb588')).some(x=>/raised its projections/.test(x.text))).toBe(true));
+ it('C2 retains prospective testimony without asserting it happened',()=>expect(extract(by('fc08c942db4162ee')).some(x=>x.evidence.qualified&&/expected to testify/.test(x.text))).toBe(true));
+ it('C3 retains explicitly scheduled itinerary dates',()=>expect(extract(by('afe0d04aa9b6eb9e')).some(x=>x.evidence.qualified&&/December 10 and 11/.test(x.text))).toBe(true));
+ it('C4 retains attributed allegations, not an independent finding',()=>expect(extract(by('dd5334c7294ced45')).some(x=>x.evidence.qualified&&/alleged that/.test(x.text)&&/accusing/.test(x.text))).toBe(true));
+ it('C5 retains complete original vote and investment details',()=>{
+  expect(extract(by('77957745439295d6')).some(x=>/58 lawmakers/.test(x.text)&&/50 against/.test(x.text)&&/12 lawmakers/.test(x.text))).toBe(true);
+  expect(extract(by('ec95262d10023745')).some(x=>/6\.70 lakh crore/.test(x.text))).toBe(true);
+ });
+ it('G1 rejects unrelated passages and retains original sentence custody',()=>{
+  let checked=0;
+  for(const source of rows)for(const item of extract(source)){
+   expect(readerSourceSentences(source)).toContain(item.text);
+   for(const other of rows){if(other.id===source.id||readerSourceSentences(other).includes(item.text))continue;expect(readerDetailEvidence(other,item.text,[])).toBeNull();checked++;}
+  }
+  expect(checked).toBeGreaterThan(0);
+ });
+ it('G2 rejects exact duplicates and background-only file captions',()=>{
+  for(const source of rows)for(const item of extract(source))expect(readerDetailEvidence(source,item.text,[item.text])).toBeNull();
+  expect(extract(by('10bffdd15ce195eb'))).toHaveLength(0);
  });
 });
