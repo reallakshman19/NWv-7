@@ -8,6 +8,7 @@ import InsightQualification from './InsightQualification.jsx';
 function EvidenceLine({item,onSelectOccurrence}){
  return <div className="ib-support" data-story-role={item.role}>
   {item.role==='report'||item.role==='context'?<InsightAngleLabel evidence={item.evidence}/>:null}
+  {item.detail&&<span className="ib-meta">{item.detail.label}</span>}
   {item.context&&<span className="ib-meta">{item.context.label}</span>}
   {item.role==='reported-sequence'&&<span className="ib-meta">Reported sequence <InsightQualification kind="clock">The source describes an order of actions; this is not an independently established state transition.</InsightQualification></span>}
   {item.role==='reported-stage-progression'&&<span className="ib-meta">{item.stage} <InsightQualification kind="clock">Earlier source reported a prospect; later source reported a decision. Taking office or independent confirmation is not established.</InsightQualification></span>}
@@ -32,7 +33,7 @@ export default function InsightStoryBriefing({event,projection,continuity,events
  return <div className="ib-story-digest" aria-label="Story intelligence">
   {section('What changed in reporting',[...digest.developments,...digest.progressions,...digest.sequences])}
   {section('Why it matters — reported context',digest.significance)}
-  {section('Different reporting angles',digest.angles)}
+  {section('Additional reporting',digest.angles)}
   {section('Story coverage over time',digest.history)}
   {digest.unresolved&&<InsightQualification kind="clock">Related reports do not establish a material change.</InsightQualification>}
  </div>;
