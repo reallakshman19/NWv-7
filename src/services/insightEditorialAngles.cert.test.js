@@ -1,4 +1,5 @@
 import {describe,it,expect} from 'vitest';
+import {compositionFrame} from './insightEditorialComposition.js';
 import archive from '../../audit/evidence/insight-angle-20261211.json';
 import {classifyReportingKind} from './insightNewsFacets.js';
 import {principalStoryAngleEvidence,readerAngleEvidence,editorialStoryAngles} from './insightOverviewIntelligence.js';
@@ -15,4 +16,45 @@ describe('Actual 2026-12-11 editorial-angle contrasts',()=>{
  it('G2 maintains source scope and distinct actual report IDs',()=>{const norm=s=>String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();const reports=archive.cases.map(x=>row(x.id));for(const source of reports){const x=angle(source.id);if(x.scope)expect(norm(source.title+' '+source.summary)).toContain(norm(x.scope));}
  const groups=editorialStoryAngles({lead:reports[0],reports});for(const group of groups)for(const {row:source,evidence} of group.rows){expect(reports.some(x=>x.id===source.id&&x.url===source.url)).toBe(true);expect(group.relation).toBe('related-coverage');expect(evidence.label).toBe(group.evidence.label);}
  });
+});
+
+// Actual edition records, frozen from blob bda327c540a100f63778f33552c55a310c9bed4e.
+const compositionCases=[
+  {
+    "name": "C1 judicial review",
+    "id": "4ab91ca31931c284",
+    "title": "Indiana court orders review of wife's decade-old request to sell home after divorce",
+    "format": null
+  },
+  {
+    "name": "C2 question",
+    "id": "6a25811fa3584167",
+    "title": "Will India, US Sign Trade Deal During PM Modi's G20 Visit? What Marco Rubio Said",
+    "format": null
+  },
+  {
+    "name": "C3 comma subject",
+    "id": "97855f6e19fef311",
+    "title": "Proceedings relating to division of Bengal missing, CM urges Speaker to start probe",
+    "format": null
+  },
+  {
+    "name": "C4 action-local modality",
+    "id": "57c02dfd0bd3eca2",
+    "title": "Illinois appeals court cuts motorcyclist's $27.5m award by $10m, with new damages trial may follow",
+    "format": "Outlook"
+  },
+  {
+    "name": "C5 nominal exploitation",
+    "id": "88d46dfe3d006937",
+    "title": "Critical Windows vulnerability is under mass exploitation by a hacker free-for-all",
+    "format": null
+  }
+];
+describe('Compositional editorial falsifiers',()=>{
+ it('keeps judicial review in justice',()=>expect(compositionFrame(compositionCases[0].title,null)?.label).toBe('Judicial decision'));
+ it('does not convert a question into a completed action',()=>expect(compositionFrame(compositionCases[1].title,null)).toBeNull());
+ it('binds the actual clause subject rather than an earlier clause',()=>expect(compositionFrame(compositionCases[2].title,null)?.roles.subject).toBe('CM'));
+ it('does not transfer a later possible consequence to an already reported ruling',()=>expect(compositionFrame(compositionCases[3].title,'Outlook')).toMatchObject({modality:'reported',stage:'decision'}));
+ it('does not invent a finite verb from a nominal action',()=>expect(compositionFrame(compositionCases[4].title,null)).toBeNull());
 });
