@@ -31,9 +31,8 @@ export function readerAngleEvidence(row,text,claim){
  return fallback?{label:fallback.label,basis:fallback.basis,scope:fallback.scope,modality:fallback.modality,polarity:fallback.polarity}:{label:'Other reporting',basis:'unknown'};
 }
 export function readerAngle(row,text,claim){return readerAngleEvidence(row,text,claim).label;}
-export function principalStoryAngleEvidence(event){
- if(!event.leadMatchesHeadline)return {label:'Related reporting',basis:'related'};
- const row=event.lead,headline=readerAngleEvidence(row,event.headline);
+export function reportAngleEvidence(row,text){
+ const headline=readerAngleEvidence(row,text);
  if(!genericLabels.has(headline.label)||!row?.url)return headline;
  // Only an excerpt already selected by the shared source-grounded summary
  // can supply a context angle. Do not infer a headline assertion from it.
@@ -44,6 +43,10 @@ export function principalStoryAngleEvidence(event){
  }
  return headline;
 }
+export function principalStoryAngleEvidence(event){
+ if(!event.leadMatchesHeadline)return {label:'Related reporting',basis:'related'};
+ return reportAngleEvidence(event.lead,event.headline);
+}
 export function principalStoryAngle(event){return principalStoryAngleEvidence(event).label;}
 // Story coverage describes distinct source-reported angles, never corroboration.
 // Only materialize on reader demand; do not classify the entire feed at startup.
@@ -52,12 +55,12 @@ export function editorialStoryAngles(event){
  for(const row of event?.reports||[]){
   if(!row?.id||!row.url||!row.title||row.hidden||seen.has(row.id))continue;
   seen.add(row.id);
-  const evidence=readerAngleEvidence(row,publisherHeadlineBody(row));
+  const evidence=reportAngleEvidence(row,publisherHeadlineBody(row));
   if(genericLabels.has(evidence.label))continue;
   const relation=event.lead?.occurrenceAnchorId&&row.occurrenceAnchorId===event.lead.occurrenceAnchorId?'same-occurrence':'related-coverage';
   // Group within actual occurrence identity only; unresolved reports remain separate.
   const occurrence=row.occurrenceAnchorId||'report:'+row.id;
-  const key=JSON.stringify([occurrence,evidence.label,relation,evidence.stage||null,evidence.modality||null,evidence.polarity||null]);
+  const key=JSON.stringify([occurrence,evidence.label,relation,evidence.stage||null,evidence.modality||null,evidence.polarity||null,Boolean(evidence.sourceContext)]);
   if(!groups.has(key))groups.set(key,{key,evidence,relation,occurrence,rows:[]});
   groups.get(key).rows.push({row,evidence});
  }

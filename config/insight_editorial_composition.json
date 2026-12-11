@@ -1,5 +1,5 @@
 {
-  "version": "editorial-composition-3",
+  "version": "editorial-composition-4",
   "roles": [
     {
       "id": "judgment",
@@ -120,5 +120,132 @@
       "pattern": "^\\s*(?:analysis|opinion|editorial|commentary)\\b"
     }
   ],
-  "modalAction": "\\b(?:may|might|could|would|will|expected|likely|considers?|proposes?|plans?|seeks?|urges?|demands?|calls?)\\b"
+  "modalAction": "\\b(?:may|might|could|would|will|expected|likely|considers?|proposes?|plans?|seeks?|urges?|demands?|calls?)\\b",
+  "constructions": [
+    {
+      "id": "appointment",
+      "label": "Public office appointment",
+      "domain": "government",
+      "stage": "decision",
+      "pattern": "^(?<subject>[^;!?]{2,125}?)\\s+(?<action>appointed|named|designated|to be(?:come)?|to succeed|will succeed|will replace|chosen|nominated)\\s+(?<object>[^;!?]{0,100}\\b(?:foreign secretary|cabinet secretary|chief secretary|ambassador|commissioner|director general|DGP|minister|governor|chief justice|secretary[- ]designate)\\b[^;!?]*)",
+      "prospective": "\\b(?:to be|to succeed|will|designate|next)\\b"
+    },
+    {
+      "id": "office-profile",
+      "label": "Public office profile",
+      "domain": "government",
+      "stage": "background",
+      "pattern": "^(?:[^:!?]{1,85}:\\s*)?(?:who is|who was|meet|profile of|the diplomat who)\\s+(?<object>[^!?]{0,110}\\b(?:foreign secretary|diplomat|ambassador|cabinet secretary|governor|chief justice)\\b[^!?]*)",
+      "format": "Explainer"
+    },
+    {
+      "id": "market-yield",
+      "label": "Currency or bond market movement",
+      "domain": "economy",
+      "stage": "reported",
+      "pattern": "^(?<subject>[^;!?]{0,45}\\b(?:rupee|dollar|euro|yen|bond yields?|treasury yields?|government bond yields?)\\b)\\s+(?<action>buoyed|edges? (?:higher|lower)|edged (?:higher|lower)|strengthens?|weakens?|rises?|falls?|gains?|slips?|retreats?)\\b(?<object>[^;!?]*)"
+    },
+    {
+      "id": "market-opening",
+      "label": "Market opening outlook",
+      "domain": "economy",
+      "stage": "prospective",
+      "pattern": "^(?<subject>[^;!?]{0,45}\\b(?:shares|stocks|markets|equities|Sensex|Nifty)\\b)\\s+(?<action>set for|poised for|expected to|seen opening)\\b(?<object>[^;!?]{0,65}\\b(?:start|opening|open|gains?|losses?|rise|fall)\\b[^;!?]*)"
+    },
+    {
+      "id": "investment-commitment",
+      "label": "Investment commitments",
+      "domain": "economy",
+      "stage": "reported",
+      "pattern": "^(?<subject>[^;!?]{2,65}?)\\s+(?<action>attracts?|attracted|inks?|inked|secures?|secured|signs?|signed)\\s+(?<object>[^;!?]{0,100}\\b(?:investments?|investment deals?|investment proposals?)\\b[^;!?]*)",
+      "exclude": "\\b(?:will|may|could|expected|plans? to)\\b"
+    },
+    {
+      "id": "judicial-restriction",
+      "label": "Judicial restriction",
+      "domain": "justice",
+      "stage": "decision",
+      "pattern": "^(?<subject>[^;!?]{0,50}\\b(?:court|tribunal|judge|bench|SC|HC)\\b[^;!?]{0,25})\\s+(?<action>bars?|barred|restricts?|restricted|prohibits?|prohibited|bans?|banned)\\s+(?<object>[^;!?]+)"
+    },
+    {
+      "id": "legal-notice",
+      "label": "Police case registration",
+      "domain": "justice",
+      "stage": "reported",
+      "pattern": "^(?<action>FIR|police case|criminal complaint)\\s+(?:filed|registered|lodged)?\\s*(?:against|over)\\s+(?<object>[^;!?]+)",
+      "exclude": "\\b(?:seeks?|demands?|calls for|may|could|will)\\b"
+    },
+    {
+      "id": "treaty-explainer",
+      "label": "Treaty explainer",
+      "domain": "government",
+      "stage": "background",
+      "pattern": "^(?:what is|what was|how does|why is|what to know about)\\s+(?<object>[^!?]{0,125}\\b(?:treaty|trade pact|trade agreement)\\b[^!?]*)",
+      "format": "Explainer"
+    },
+    {
+      "id": "policy-evaluation",
+      "label": "Policy effectiveness review",
+      "domain": "government",
+      "stage": "background",
+      "pattern": "^(?:one year on,?\\s*)?(?:has|have|did|does|is)\\s+(?<object>[^!?]{0,100}\\b(?:ban|policy|law|scheme|regulation)\\b[^!?]{0,65})\\b(?<action>worked|effective|failed|working|succeeded)\\b[^!]*\\?",
+      "format": "Analysis"
+    },
+    {
+      "id": "treaty-renewal",
+      "label": "Treaty renewal negotiations",
+      "domain": "government",
+      "stage": "negotiation",
+      "pattern": "^(?<subject>[^;!?]{0,65}\\b(?:treaty|trade agreement|water agreement)\\b)\\s+(?<action>nears expiry|expires soon|up for renewal|renegotiated|renegotiation)\\b(?<object>[^;!?]*)"
+    },
+    {
+      "id": "diplomatic-visit",
+      "label": "Diplomatic visit",
+      "domain": "politics",
+      "stage": "reported",
+      "pattern": "^(?<subject>[^;!?]{0,45}\\b(?:PM|prime minister|president|foreign minister|ambassador)\\b[^;!?]{0,50}?)\\s+(?<action>begins?|began|arrives?|arrived|starts?|started|embarks?|embarked|leaves?|left)\\b(?<object>[^;!?]{0,100}\\b(?:visit|tour|summit|talks)\\b[^;!?]*)"
+    },
+    {
+      "id": "cyclone-outlook",
+      "label": "Severe weather outlook",
+      "domain": "environment",
+      "stage": "prospective",
+      "pattern": "^(?<subject>[^;!?]{2,70}?)\\s+(?<action>braces? for|prepares? for|warns? of|expects?)\\s+(?<object>[^;!?]{0,80}\\b(?:cyclone|hurricane|storm|typhoon|gale-force winds)\\b[^;!?]*)"
+    },
+    {
+      "id": "scientific-candidate",
+      "label": "Potential scientific discovery",
+      "domain": "science",
+      "stage": "prospective",
+      "pattern": "^(?<subject>[^;!?]{2,70}?)\\s+(?<action>helped find|helps? find|identified|identifies|detects?|detected|finds?|found|discovers?|discovered)\\s+(?<object>[^;!?]{0,70}\\b(?:dwarf planet candidate|planet candidate|potential planet|possible new species|candidate exoplanet)\\b[^;!?]*)"
+    },
+    {
+      "id": "public-health-response",
+      "label": "Disease response",
+      "domain": "health",
+      "stage": "reported",
+      "pattern": "^(?<subject>[^;!?]{0,65}\\b(?:state|government|health officials?|authorities|ministry|region|city|country)\\b[^;!?]{0,30})\\s+(?<action>races? to fight|steps? up|works? to contain|mobilizes?|battles?|fights?|responds? to)\\s+(?<object>[^;!?]{0,75}\\b(?:virus|outbreak|infection|disease|epidemic)\\b[^;!?]*)"
+    },
+    {
+      "id": "constitutional-ratification",
+      "label": "Constitutional ratification",
+      "domain": "government",
+      "stage": "decision",
+      "pattern": "^(?<subject>[^;!?]{0,100}\\b(?:assemblies|assembly|parliament|legislatures?|senate|states?)\\b)\\s+(?<action>ratif(?:y|ies|ied)|approve[sd]?)\\s+(?<object>[^;!?]{0,70}\\bconstitutional amendment\\b[^;!?]*)"
+    },
+    {
+      "id": "award-receipt",
+      "label": "Award recognition",
+      "domain": "society",
+      "stage": "reported",
+      "pattern": "^(?<subject>[^;!?]{2,90}?)\\s+(?<action>receives?|received|awarded|accepts?|accepted|wins?|won)\\s+(?<object>[^;!?]{0,75}\\b(?:Nobel Peace Prize|Nobel Prize|literary prize|lifetime achievement award)\\b[^;!?]*)"
+    },
+    {
+      "id": "sports-record",
+      "label": "Sporting record",
+      "domain": "sports",
+      "stage": "reported",
+      "pattern": "^(?<subject>[^;!?]{2,80}?)\\s+(?<action>breaks?|broke|sets?|set|equals?|equalled|surpasses?|surpassed)\\s+(?<object>[^;!?]{0,80}\\b(?:Champions League record|world record|Olympic record|league record|tournament record)\\b[^;!?]*)"
+    }
+  ]
 }

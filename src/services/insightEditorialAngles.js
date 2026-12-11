@@ -2,7 +2,7 @@
 // occurrence matching and reported-change extraction.
 import policy from '../../config/insight_editorial_angles.json';
 import {cleanAssertionText} from '../insight/src/cluster/sourceAssertion.js';
-import {compositionFrame,editorialFormat} from './insightEditorialComposition.js';
+import {compositionFrame,constructionFrame,editorialFormat} from './insightEditorialComposition.js';
 import {publisherHeadlineBody} from '../insight/src/cluster/publisherHeadline.js';
 const normal=value=>cleanAssertionText(value).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const has=(text,part)=>Boolean(part)&&(' '+text+' ').includes(' '+part+' ');
@@ -10,7 +10,7 @@ const rules=policy.frames.map(rule=>({...rule,action:new RegExp(rule.action,'iu'
 const ambiguous=new Set(policy.ambiguousLabels);
 const modal=/\b(?:may|might|could|would|likely|expected|on course|poised|set to|plans? to|ahead of|inches closer)\b/iu;
 const negative=/\b(?:not|never|denies|denied|false|no evidence|ruled out)\b/iu;
-const reported=/\b(?:alleged|allegedly|claims?|reportedly|according to|source says)\b/iu;
+const reported=/\b(?:alleged|allegedly|claims?|reportedly|according to|says|said)\b/iu;
 // Only label wording actually present in this exact publisher record.
 // A different headline from the same cluster is not authorized text.
 export function editorialFrame(row,text){
@@ -21,6 +21,8 @@ export function editorialFrame(row,text){
  const excerpt=normal(row.excerpt??row.summary);
  if(!has(title,key)&&!has(original,key)&&!has(excerpt,key))return null;
  const format=policy.formatLabels[row.kind]||editorialFormat(scope)||null;
+ const construction=constructionFrame(scope,format);
+ if(construction)return construction;
  const composed=compositionFrame(scope,format);
  for(const rule of rules){
   const action=rule.action.exec(scope),context=rule.context.exec(scope);
