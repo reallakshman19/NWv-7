@@ -42,8 +42,8 @@ export function compositionFrame(scope,format){
    return parsed?[{rule,parsed}]:[];
   });
   if(matches.length!==1)continue; // don't choose an arbitrary domain on ambiguity
-  const {rule,parsed}=matches[0],prospective=parsed.prospective||modal.test(parsed.action)||format==='Outlook'||question.test(text);
-  return {label:rule.label,basis:'editorial-composition',scope:text.trim(),domain:rule.domain,stage:prospective?'prospective':rule.stage,format,modality:parsed.negative||adverse.test(text)?'negative or qualified':assertionLike.test(text)?'attributed or alleged':prospective?'prospective':'reported',polarity:parsed.negative||adverse.test(text)?'negative or qualified':'affirmative',frameId:rule.id,policyVersion:policy.version,roles:{subject:parsed.subject,action:parsed.action,object:parsed.complement,subjectRole:parsed.subjectRole}};
+  const {rule,parsed}=matches[0],prospective=parsed.prospective||modal.test(parsed.action);
+  return {label:rule.label,basis:'editorial-composition',scope:text.trim(),domain:rule.domain,stage:prospective?'prospective':rule.stage,format,modality:parsed.negative||adverse.test(parsed.action)?'negative or qualified':assertionLike.test(parsed.action)?'attributed or alleged':prospective?'prospective':'reported',polarity:parsed.negative||adverse.test(parsed.action)?'negative or qualified':'affirmative',scopeQualification:assertionLike.test(text)||adverse.test(text)?'source wording contains attributed or qualified material':null,frameId:rule.id,policyVersion:policy.version,roles:{subject:parsed.subject,action:parsed.action,object:parsed.complement,subjectRole:parsed.subjectRole}};
  }
  return null;
 }
