@@ -1,259 +1,315 @@
 {
-  "stats": {
-    "n": 1000,
-    "blob": "bda327c540a100f63778f33552c55a310c9bed4e",
-    "previousGeneric": 634,
-    "currentGeneric": 625,
-    "compositions": 13,
-    "changed": 13,
-    "genericImproved": 9,
-    "regressed": 0
+  "latest": {
+    "testedProduction": "e072fa96f3abf81baeb5b8c146e0f9518283c0f3",
+    "priorProduction": "7af5092c7d462c16d18a0173a242e336718951cf",
+    "editions": [
+      {
+        "blob": "bda327c540a100f63778f33552c55a310c9bed4e",
+        "fetchedAt": 1796949922468,
+        "records": 1000,
+        "previousGeneric": 634,
+        "currentGeneric": 627,
+        "compositions": 11,
+        "changed": 11,
+        "genericImproved": 7,
+        "regressed": 0,
+        "scopeOk": true
+      },
+      {
+        "blob": "791f623d0feb52e59726c85d87d8081804b1e265",
+        "fetchedAt": 1796928002170,
+        "records": 1000,
+        "previousGeneric": 650,
+        "currentGeneric": 647,
+        "compositions": 4,
+        "changed": 4,
+        "genericImproved": 3,
+        "regressed": 0,
+        "scopeOk": true
+      },
+      {
+        "blob": "d3ac738ba2b1a7ff3a954b3a98eae5242470d46f",
+        "fetchedAt": 1796888470609,
+        "records": 1000,
+        "previousGeneric": 650,
+        "currentGeneric": 645,
+        "compositions": 8,
+        "changed": 8,
+        "genericImproved": 5,
+        "regressed": 0,
+        "scopeOk": true
+      }
+    ],
+    "negative": {
+      "count": 60,
+      "passed": 60,
+      "method": "20 actual foreign source titles per edition, exact text excluded from source record"
+    },
+    "difficult": {
+      "count": 120,
+      "sourceScopePassed": 120,
+      "genericResolved": 1,
+      "method": "40 previous generic reports sampled every fifth generic per edition; not independent semantic annotations"
+    },
+    "limits": "Overlapping editions, not 3000 distinct articles. Source-function replay, not full integrated pipeline. Later modality-scope correction 9b0d7da and label qualification f548ebc not yet rerun. Earlier per-row output preserved below and is superseded by exact tested checkpoint above."
   },
-  "checks": {
-    "sourceScope": true,
-    "courtReview": "Judicial decision",
-    "clauseSubject": {
-      "subject": "CM",
-      "action": "urges",
-      "object": "Speaker to start probe",
-      "subjectRole": "grammatical subject"
+  "earlierCheckpoint": {
+    "stats": {
+      "n": 1000,
+      "blob": "bda327c540a100f63778f33552c55a310c9bed4e",
+      "previousGeneric": 634,
+      "currentGeneric": 625,
+      "compositions": 13,
+      "changed": 13,
+      "genericImproved": 9,
+      "regressed": 0
     },
-    "owner": 1
-  },
-  "changes": [
-    {
-      "id": "57c02dfd0bd3eca2",
-      "title": "Illinois appeals court cuts motorcyclist's $27.5m award by $10m, with new damages trial may follow",
-      "source": "Times of India",
-      "url": "https://timesofindia.indiatimes.com/world/us/an-illinois-motorcyclist-injured-in-a-2023-crash-was-awarded-nearly-27-5-million-by-a-jury-appeals-judges-have-now-ordered-a-10-million-reduction-with-a-new-damages-trial-possible-if-he-refuses-it/articleshow/136616650.cms",
-      "before": "Reported change or amount",
-      "after": "Judicial decision",
-      "basis": "editorial-composition",
-      "scope": "Illinois appeals court cuts motorcyclist's $27.5m award by $10m, with new damages trial may follow",
-      "roles": {
-        "subject": "Illinois appeals court",
-        "action": "cuts",
-        "object": "motorcyclist's $27.5m award by $10m, with new damages trial may follow",
-        "subjectRole": "grammatical subject"
-      },
-      "summary": "In a notable ruling, Illinois resident Grayson Klucker was initially awarded almost $27.5 million for his severe motorcycle accident. However, an appeals court subsequently trimmed this amount, affecting his compensation for disfigurement and loss of normal life. After sustaining multiple leg fractures and extensive medical treatment, Klucker must now decide whether to accept the reduced compensation or pursue a new trial, while other damages, including punitive awards, remain intact.",
-      "publishedAt": 1796945400000
-    },
-    {
-      "id": "59a54aa920b74952",
-      "title": "US House Blocks $1.15 Trillion Defence Bill Amid Iran War Dispute",
-      "source": "NDTV",
-      "url": "https://www.ndtv.com/world-news/us-house-blocks-1-15-trillion-defence-bill-amid-iran-war-dispute-12447623#publisher=newsstand",
-      "before": "Reported decision",
-      "after": "Legislative decision",
-      "basis": "editorial-composition",
-      "scope": "US House Blocks $1.15 Trillion Defence Bill Amid Iran War Dispute",
-      "roles": {
-        "subject": "US House",
-        "action": "Blocks",
-        "object": "$1.15 Trillion Defence Bill Amid Iran War Dispute",
-        "subjectRole": "unresolved grammatical subject"
-      },
-      "summary": "At least 14 Republicans also joined Democrats to block consideration of the legislation.",
-      "publishedAt": 1796939175000
-    },
-    {
-      "id": "407fce8e82d42c15",
-      "title": "US Muslim group demands federal probe after emailed threats sent to mosques",
-      "source": "Al Jazeera",
-      "url": "https://www.aljazeera.com/news/2026/12/10/us-muslim-group-demands-federal-probe-after-emailed-threats-sent-to-mosques?traffic_source=rss",
-      "before": "Stakeholder response",
-      "after": "Investigation and accountability",
-      "basis": "editorial-composition",
-      "scope": "US Muslim group demands federal probe after emailed threats sent to mosques",
-      "roles": {
-        "subject": "US Muslim group",
-        "action": "demands",
-        "object": "federal probe after emailed threats sent to mosques",
-        "subjectRole": "grammatical subject"
-      },
-      "summary": "More than a dozen Islamic centres are on high alert after synchronised threats were logged across multiple states.",
-      "publishedAt": 1796938618000
-    },
-    {
-      "id": "92356611e607d613",
-      "title": "US Air Force Restricts Software Platform After Chinese Code Discovery: Report",
-      "source": "NDTV",
-      "url": "https://www.ndtv.com/world-news/us-air-force-restricts-software-platform-after-chinese-code-discovery-report-12447569#publisher=newsstand",
-      "before": "Other reporting",
-      "after": "Cybersecurity and mitigation",
-      "basis": "editorial-composition",
-      "scope": "US Air Force Restricts Software Platform After Chinese Code Discovery: Report",
-      "roles": {
-        "subject": "US Air Force",
-        "action": "Restricts",
-        "object": "Software Platform After Chinese Code Discovery: Report",
-        "subjectRole": "unresolved grammatical subject"
-      },
-      "summary": "According to report, an AI firm discovered Chinese-made code inside some of its programs.",
-      "publishedAt": 1796937367000
-    },
-    {
-      "id": "88d46dfe3d006937",
-      "title": "Critical Windows vulnerability is under mass exploitation by a hacker free-for-all",
-      "source": "Ars Technica",
-      "url": "https://arstechnica.com/security/2026/12/critical-windows-vulnerability-is-under-mass-exploitation-by-dozens-of-adversaries/",
-      "before": "Other reporting",
-      "after": "Cybersecurity and mitigation",
-      "basis": "editorial-composition",
-      "scope": "Critical Windows vulnerability is under mass exploitation by a hacker free-for-all",
-      "roles": {
-        "subject": "Critical Windows vulnerability is under mass",
-        "action": "exploitation",
-        "object": "by a hacker free-for-all",
-        "subjectRole": "unresolved grammatical subject"
-      },
-      "summary": "Thousands of organizations have already been hit by NemesIIS exploits. Many may not know it.",
-      "publishedAt": 1796936573000
-    },
-    {
-      "id": "286acecfac859f6b",
-      "title": "Youth Congress leader seeks probe into alleged irregularities in Ayurveda research centre project in Keralam’s Kannur",
-      "source": "The Hindu",
-      "url": "https://www.thehindu.com/news/national/kerala/youth-congress-leader-seeks-probe-into-alleged-irregularities-in-ayurveda-research-centre-project-in-keralams-kannur/article71799981.ece",
-      "before": "Attributed statement",
-      "after": "Investigation and accountability",
-      "basis": "editorial-composition",
-      "scope": "Youth Congress leader seeks probe into alleged irregularities in Ayurveda research centre project in Keralam’s Kannur",
-      "roles": {
-        "subject": "Youth Congress leader",
-        "action": "seeks",
-        "object": "probe into alleged irregularities in Ayurveda research centre project in Keralam’s Kannur",
-        "subjectRole": "grammatical subject"
-      },
-      "summary": "",
-      "publishedAt": 1796934652000
-    },
-    {
-      "id": "97855f6e19fef311",
-      "title": "Proceedings relating to division of Bengal missing, CM urges Speaker to start probe",
-      "source": "The Hindu",
-      "url": "https://www.thehindu.com/news/national/west-bengal/proceedings-relating-to-division-of-bengal-missing-cm-urges-speaker-to-start-probe/article71800361.ece",
-      "before": "Other reporting",
-      "after": "Investigation and accountability",
-      "basis": "editorial-composition",
-      "scope": "CM urges Speaker to start probe",
-      "roles": {
+    "checks": {
+      "sourceScope": true,
+      "courtReview": "Judicial decision",
+      "clauseSubject": {
         "subject": "CM",
         "action": "urges",
         "object": "Speaker to start probe",
         "subjectRole": "grammatical subject"
       },
-      "summary": "Chief Minister Suvendu Adhikari read out the names of all the 58 legislators, including Jana Sangh founder Syama Prasad Mookerjee who voted in favour of division of the State on June 20, 1947",
-      "publishedAt": 1796933556000
+      "owner": 1
     },
-    {
-      "id": "bd9c49ce4ff45c47",
-      "title": "Women in Yemen face growing hardship as war rages on",
-      "source": "Al Jazeera",
-      "url": "https://www.aljazeera.com/video/newsfeed/2026/12/10/women-in-yemen-face-growing-hardship-as-war-rages-on?traffic_source=rss",
-      "before": "Other reporting",
-      "after": "Human and community impact",
-      "basis": "editorial-composition",
-      "scope": "Women in Yemen face growing hardship as war rages on",
-      "roles": {
-        "subject": "Women in Yemen",
-        "action": "face",
-        "object": "growing hardship as war rages on",
-        "subjectRole": "unresolved grammatical subject"
+    "changes": [
+      {
+        "id": "57c02dfd0bd3eca2",
+        "title": "Illinois appeals court cuts motorcyclist's $27.5m award by $10m, with new damages trial may follow",
+        "source": "Times of India",
+        "url": "https://timesofindia.indiatimes.com/world/us/an-illinois-motorcyclist-injured-in-a-2023-crash-was-awarded-nearly-27-5-million-by-a-jury-appeals-judges-have-now-ordered-a-10-million-reduction-with-a-new-damages-trial-possible-if-he-refuses-it/articleshow/136616650.cms",
+        "before": "Reported change or amount",
+        "after": "Judicial decision",
+        "basis": "editorial-composition",
+        "scope": "Illinois appeals court cuts motorcyclist's $27.5m award by $10m, with new damages trial may follow",
+        "roles": {
+          "subject": "Illinois appeals court",
+          "action": "cuts",
+          "object": "motorcyclist's $27.5m award by $10m, with new damages trial may follow",
+          "subjectRole": "grammatical subject"
+        },
+        "summary": "In a notable ruling, Illinois resident Grayson Klucker was initially awarded almost $27.5 million for his severe motorcycle accident. However, an appeals court subsequently trimmed this amount, affecting his compensation for disfigurement and loss of normal life. After sustaining multiple leg fractures and extensive medical treatment, Klucker must now decide whether to accept the reduced compensation or pursue a new trial, while other damages, including punitive awards, remain intact.",
+        "publishedAt": 1796945400000
       },
-      "summary": "Millions of people in Yemen are enduring a humanitarian crisis as fighting escalates.",
-      "publishedAt": 1796933548000
-    },
-    {
-      "id": "d6fcee066656ae9b",
-      "title": "UK considers extending BBC licence fee to streaming-only viewers",
-      "source": "Al Jazeera",
-      "url": "https://www.aljazeera.com/video/newsfeed/2026/12/10/uk-considers-extending-bbc-licence-fee-to-streaming-only-viewers?traffic_source=rss",
-      "before": "Other reporting",
-      "after": "Public policy and regulation",
-      "basis": "editorial-composition",
-      "scope": "UK considers extending BBC licence fee to streaming-only viewers",
-      "roles": {
-        "subject": "UK",
-        "action": "considers",
-        "object": "extending BBC licence fee to streaming-only viewers",
-        "subjectRole": "unresolved grammatical subject"
+      {
+        "id": "59a54aa920b74952",
+        "title": "US House Blocks $1.15 Trillion Defence Bill Amid Iran War Dispute",
+        "source": "NDTV",
+        "url": "https://www.ndtv.com/world-news/us-house-blocks-1-15-trillion-defence-bill-amid-iran-war-dispute-12447623#publisher=newsstand",
+        "before": "Reported decision",
+        "after": "Legislative decision",
+        "basis": "editorial-composition",
+        "scope": "US House Blocks $1.15 Trillion Defence Bill Amid Iran War Dispute",
+        "roles": {
+          "subject": "US House",
+          "action": "Blocks",
+          "object": "$1.15 Trillion Defence Bill Amid Iran War Dispute",
+          "subjectRole": "unresolved grammatical subject"
+        },
+        "summary": "At least 14 Republicans also joined Democrats to block consideration of the legislation.",
+        "publishedAt": 1796939175000
       },
-      "summary": "A proposal to extend the BBC licence fee to households that only use streaming services has sparked a public backlash.",
-      "publishedAt": 1796933262000
-    },
-    {
-      "id": "1491a65d1c732bb4",
-      "title": "SC upholds M.P. HC order unseating Congress MLA, declares BJP rival elected",
-      "source": "The Hindu",
-      "url": "https://www.thehindu.com/news/national/madhya-pradesh/sc-upholds-mp-hc-order-unseating-congress-mla-declares-bjp-rival-elected/article71795581.ece",
-      "before": "Reported action",
-      "after": "Judicial decision",
-      "basis": "editorial-composition",
-      "scope": "SC upholds M.P. HC order unseating Congress MLA, declares BJP rival elected",
-      "roles": {
-        "subject": "SC",
-        "action": "upholds",
-        "object": "M.P. HC order unseating Congress MLA, declares BJP rival elected",
-        "subjectRole": "grammatical subject"
+      {
+        "id": "407fce8e82d42c15",
+        "title": "US Muslim group demands federal probe after emailed threats sent to mosques",
+        "source": "Al Jazeera",
+        "url": "https://www.aljazeera.com/news/2026/12/10/us-muslim-group-demands-federal-probe-after-emailed-threats-sent-to-mosques?traffic_source=rss",
+        "before": "Stakeholder response",
+        "after": "Investigation and accountability",
+        "basis": "editorial-composition",
+        "scope": "US Muslim group demands federal probe after emailed threats sent to mosques",
+        "roles": {
+          "subject": "US Muslim group",
+          "action": "demands",
+          "object": "federal probe after emailed threats sent to mosques",
+          "subjectRole": "grammatical subject"
+        },
+        "summary": "More than a dozen Islamic centres are on high alert after synchronised threats were logged across multiple states.",
+        "publishedAt": 1796938618000
       },
-      "summary": "BJP’s Ramniwas Rawat has been declared winner after Mukesh Malhotra’s bypoll win was annulled over undisclosed criminal records.",
-      "publishedAt": 1796882326000
-    },
-    {
-      "id": "699713f42e715eb0",
-      "title": "Retired paramedic risked losing home over $7,764 debt; judge awards him $120,000",
-      "source": "Times of India",
-      "url": "https://timesofindia.indiatimes.com/world/australia/a-retired-australian-paramedic-faced-losing-his-right-to-live-in-a-home-worth-a785000-because-his-late-wifes-estate-owed-a7764-a-judge-ruled-he-should-receive-a120000-and-a-loan-to-buy-another-home/articleshow/136611559.cms",
-      "before": "Other reporting",
-      "after": "Judicial decision",
-      "basis": "excerpt-editorial-composition",
-      "scope": "The court granted him the right to remain in his home for life, honoring Danuta's wishes.",
-      "roles": {
-        "subject": "The court",
-        "action": "granted",
-        "object": "him the right to remain in his home for life, honoring Danuta's wishes.",
-        "subjectRole": "unresolved grammatical subject"
+      {
+        "id": "92356611e607d613",
+        "title": "US Air Force Restricts Software Platform After Chinese Code Discovery: Report",
+        "source": "NDTV",
+        "url": "https://www.ndtv.com/world-news/us-air-force-restricts-software-platform-after-chinese-code-discovery-report-12447569#publisher=newsstand",
+        "before": "Other reporting",
+        "after": "Cybersecurity and mitigation",
+        "basis": "editorial-composition",
+        "scope": "US Air Force Restricts Software Platform After Chinese Code Discovery: Report",
+        "roles": {
+          "subject": "US Air Force",
+          "action": "Restricts",
+          "object": "Software Platform After Chinese Code Discovery: Report",
+          "subjectRole": "unresolved grammatical subject"
+        },
+        "summary": "According to report, an AI firm discovered Chinese-made code inside some of its programs.",
+        "publishedAt": 1796937367000
       },
-      "summary": "Facing the prospect of losing his home tied to his late wife's estate debts, Christopher Pettit found hope in a Supreme Court of New South Wales ruling. The court granted him the right to remain in his home for life, honoring Danuta's wishes. While financial strains threatened his living arrangement, this decision skillfully navigated the complexities of estate management, balancing Christopher's need for stability with the interests of Danuta's children.",
-      "publishedAt": 1796880780000
-    },
-    {
-      "id": "4ab91ca31931c284",
-      "title": "Indiana court orders review of wife's decade-old request to sell home after divorce",
-      "source": "Times of India",
-      "url": "https://timesofindia.indiatimes.com/world/us/an-indiana-couple-agreed-in-their-2016-divorce-that-their-home-would-be-refinanced-or-sold-with-the-proceeds-shared-equally-a-decade-later-judges-ordered-a-court-to-rule-on-the-wifes-request-for-a-sale/articleshow/136570184.cms",
-      "before": "Reported action",
-      "after": "Judicial decision",
-      "basis": "editorial-composition",
-      "scope": "Indiana court orders review of wife's decade-old request to sell home after divorce",
-      "roles": {
-        "subject": "Indiana court",
-        "action": "orders",
-        "object": "review of wife's decade-old request to sell home after divorce",
-        "subjectRole": "grammatical subject"
+      {
+        "id": "88d46dfe3d006937",
+        "title": "Critical Windows vulnerability is under mass exploitation by a hacker free-for-all",
+        "source": "Ars Technica",
+        "url": "https://arstechnica.com/security/2026/12/critical-windows-vulnerability-is-under-mass-exploitation-by-dozens-of-adversaries/",
+        "before": "Other reporting",
+        "after": "Cybersecurity and mitigation",
+        "basis": "editorial-composition",
+        "scope": "Critical Windows vulnerability is under mass exploitation by a hacker free-for-all",
+        "roles": {
+          "subject": "Critical Windows vulnerability is under mass",
+          "action": "exploitation",
+          "object": "by a hacker free-for-all",
+          "subjectRole": "unresolved grammatical subject"
+        },
+        "summary": "Thousands of organizations have already been hit by NemesIIS exploits. Many may not know it.",
+        "publishedAt": 1796936573000
       },
-      "summary": "After their divorce in 2016, Peggy and Gregory Malanoski came to an agreement about their marital home, deciding to sell or refinance it. However, Gregory failed to follow through with the refinancing after Peggy signed a quitclaim deed. Subsequently, Peggy sought the court’s help to appoint a commissioner for the sale, but the trial court denied her petition.",
-      "publishedAt": 1796855340000
-    },
-    {
-      "id": "6a25811fa3584167",
-      "title": "Will India, US Sign Trade Deal During PM Modi's G20 Visit? What Marco Rubio Said",
-      "source": "NDTV",
-      "url": "https://www.ndtv.com/world-news/will-india-us-sign-trade-deal-during-pm-modis-g20-visit-what-marco-rubio-said-12442460#publisher=newsstand",
-      "before": "Other reporting",
-      "after": "Trade policy and negotiations",
-      "basis": "editorial-composition",
-      "scope": "US Sign Trade Deal During PM Modi's G20 Visit? What Marco Rubio Said",
-      "roles": {
-        "subject": "US",
-        "action": "Sign",
-        "object": "Trade Deal During PM Modi's G20 Visit? What Marco Rubio Said",
-        "subjectRole": "unresolved grammatical subject"
+      {
+        "id": "286acecfac859f6b",
+        "title": "Youth Congress leader seeks probe into alleged irregularities in Ayurveda research centre project in Keralam’s Kannur",
+        "source": "The Hindu",
+        "url": "https://www.thehindu.com/news/national/kerala/youth-congress-leader-seeks-probe-into-alleged-irregularities-in-ayurveda-research-centre-project-in-keralams-kannur/article71799981.ece",
+        "before": "Attributed statement",
+        "after": "Investigation and accountability",
+        "basis": "editorial-composition",
+        "scope": "Youth Congress leader seeks probe into alleged irregularities in Ayurveda research centre project in Keralam’s Kannur",
+        "roles": {
+          "subject": "Youth Congress leader",
+          "action": "seeks",
+          "object": "probe into alleged irregularities in Ayurveda research centre project in Keralam’s Kannur",
+          "subjectRole": "grammatical subject"
+        },
+        "summary": "",
+        "publishedAt": 1796934652000
       },
-      "summary": "Rubio noted that he had travelled to India twice this year",
-      "publishedAt": 1796866996000
-    }
-  ]
+      {
+        "id": "97855f6e19fef311",
+        "title": "Proceedings relating to division of Bengal missing, CM urges Speaker to start probe",
+        "source": "The Hindu",
+        "url": "https://www.thehindu.com/news/national/west-bengal/proceedings-relating-to-division-of-bengal-missing-cm-urges-speaker-to-start-probe/article71800361.ece",
+        "before": "Other reporting",
+        "after": "Investigation and accountability",
+        "basis": "editorial-composition",
+        "scope": "CM urges Speaker to start probe",
+        "roles": {
+          "subject": "CM",
+          "action": "urges",
+          "object": "Speaker to start probe",
+          "subjectRole": "grammatical subject"
+        },
+        "summary": "Chief Minister Suvendu Adhikari read out the names of all the 58 legislators, including Jana Sangh founder Syama Prasad Mookerjee who voted in favour of division of the State on June 20, 1947",
+        "publishedAt": 1796933556000
+      },
+      {
+        "id": "bd9c49ce4ff45c47",
+        "title": "Women in Yemen face growing hardship as war rages on",
+        "source": "Al Jazeera",
+        "url": "https://www.aljazeera.com/video/newsfeed/2026/12/10/women-in-yemen-face-growing-hardship-as-war-rages-on?traffic_source=rss",
+        "before": "Other reporting",
+        "after": "Human and community impact",
+        "basis": "editorial-composition",
+        "scope": "Women in Yemen face growing hardship as war rages on",
+        "roles": {
+          "subject": "Women in Yemen",
+          "action": "face",
+          "object": "growing hardship as war rages on",
+          "subjectRole": "unresolved grammatical subject"
+        },
+        "summary": "Millions of people in Yemen are enduring a humanitarian crisis as fighting escalates.",
+        "publishedAt": 1796933548000
+      },
+      {
+        "id": "d6fcee066656ae9b",
+        "title": "UK considers extending BBC licence fee to streaming-only viewers",
+        "source": "Al Jazeera",
+        "url": "https://www.aljazeera.com/video/newsfeed/2026/12/10/uk-considers-extending-bbc-licence-fee-to-streaming-only-viewers?traffic_source=rss",
+        "before": "Other reporting",
+        "after": "Public policy and regulation",
+        "basis": "editorial-composition",
+        "scope": "UK considers extending BBC licence fee to streaming-only viewers",
+        "roles": {
+          "subject": "UK",
+          "action": "considers",
+          "object": "extending BBC licence fee to streaming-only viewers",
+          "subjectRole": "unresolved grammatical subject"
+        },
+        "summary": "A proposal to extend the BBC licence fee to households that only use streaming services has sparked a public backlash.",
+        "publishedAt": 1796933262000
+      },
+      {
+        "id": "1491a65d1c732bb4",
+        "title": "SC upholds M.P. HC order unseating Congress MLA, declares BJP rival elected",
+        "source": "The Hindu",
+        "url": "https://www.thehindu.com/news/national/madhya-pradesh/sc-upholds-mp-hc-order-unseating-congress-mla-declares-bjp-rival-elected/article71795581.ece",
+        "before": "Reported action",
+        "after": "Judicial decision",
+        "basis": "editorial-composition",
+        "scope": "SC upholds M.P. HC order unseating Congress MLA, declares BJP rival elected",
+        "roles": {
+          "subject": "SC",
+          "action": "upholds",
+          "object": "M.P. HC order unseating Congress MLA, declares BJP rival elected",
+          "subjectRole": "grammatical subject"
+        },
+        "summary": "BJP’s Ramniwas Rawat has been declared winner after Mukesh Malhotra’s bypoll win was annulled over undisclosed criminal records.",
+        "publishedAt": 1796882326000
+      },
+      {
+        "id": "699713f42e715eb0",
+        "title": "Retired paramedic risked losing home over $7,764 debt; judge awards him $120,000",
+        "source": "Times of India",
+        "url": "https://timesofindia.indiatimes.com/world/australia/a-retired-australian-paramedic-faced-losing-his-right-to-live-in-a-home-worth-a785000-because-his-late-wifes-estate-owed-a7764-a-judge-ruled-he-should-receive-a120000-and-a-loan-to-buy-another-home/articleshow/136611559.cms",
+        "before": "Other reporting",
+        "after": "Judicial decision",
+        "basis": "excerpt-editorial-composition",
+        "scope": "The court granted him the right to remain in his home for life, honoring Danuta's wishes.",
+        "roles": {
+          "subject": "The court",
+          "action": "granted",
+          "object": "him the right to remain in his home for life, honoring Danuta's wishes.",
+          "subjectRole": "unresolved grammatical subject"
+        },
+        "summary": "Facing the prospect of losing his home tied to his late wife's estate debts, Christopher Pettit found hope in a Supreme Court of New South Wales ruling. The court granted him the right to remain in his home for life, honoring Danuta's wishes. While financial strains threatened his living arrangement, this decision skillfully navigated the complexities of estate management, balancing Christopher's need for stability with the interests of Danuta's children.",
+        "publishedAt": 1796880780000
+      },
+      {
+        "id": "4ab91ca31931c284",
+        "title": "Indiana court orders review of wife's decade-old request to sell home after divorce",
+        "source": "Times of India",
+        "url": "https://timesofindia.indiatimes.com/world/us/an-indiana-couple-agreed-in-their-2016-divorce-that-their-home-would-be-refinanced-or-sold-with-the-proceeds-shared-equally-a-decade-later-judges-ordered-a-court-to-rule-on-the-wifes-request-for-a-sale/articleshow/136570184.cms",
+        "before": "Reported action",
+        "after": "Judicial decision",
+        "basis": "editorial-composition",
+        "scope": "Indiana court orders review of wife's decade-old request to sell home after divorce",
+        "roles": {
+          "subject": "Indiana court",
+          "action": "orders",
+          "object": "review of wife's decade-old request to sell home after divorce",
+          "subjectRole": "grammatical subject"
+        },
+        "summary": "After their divorce in 2016, Peggy and Gregory Malanoski came to an agreement about their marital home, deciding to sell or refinance it. However, Gregory failed to follow through with the refinancing after Peggy signed a quitclaim deed. Subsequently, Peggy sought the court’s help to appoint a commissioner for the sale, but the trial court denied her petition.",
+        "publishedAt": 1796855340000
+      },
+      {
+        "id": "6a25811fa3584167",
+        "title": "Will India, US Sign Trade Deal During PM Modi's G20 Visit? What Marco Rubio Said",
+        "source": "NDTV",
+        "url": "https://www.ndtv.com/world-news/will-india-us-sign-trade-deal-during-pm-modis-g20-visit-what-marco-rubio-said-12442460#publisher=newsstand",
+        "before": "Other reporting",
+        "after": "Trade policy and negotiations",
+        "basis": "editorial-composition",
+        "scope": "US Sign Trade Deal During PM Modi's G20 Visit? What Marco Rubio Said",
+        "roles": {
+          "subject": "US",
+          "action": "Sign",
+          "object": "Trade Deal During PM Modi's G20 Visit? What Marco Rubio Said",
+          "subjectRole": "unresolved grammatical subject"
+        },
+        "summary": "Rubio noted that he had travelled to India twice this year",
+        "publishedAt": 1796866996000
+      }
+    ]
+  }
 }
