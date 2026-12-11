@@ -7,12 +7,12 @@
 | PR | #290 draft |
 | Branch | feat/ins-r01-event-briefing |
 | Base | a0563d0ebbcc479c2b2bfcae9e5c89b1365c489b; Main 7c2a06997f7c1775700db4bab38e8280d1e965de advanced 2 data-only commits |
-| HEAD | 9a5e2992c4e6c0e222121c024c7f70fb8928ba92 (R14 parent; enclosing commit authoritative) |
+| HEAD | 73ead9dca83bb4c1eb0c1e1e4a39d356bf93d1f2 (R15 parent; enclosing commit authoritative) |
 | PR status | OPEN DRAFT — no merge |
-| Current stage | R14 — B4/B5/C4 integrated production continuation |
+| Current stage | R15 — source-bound story edges and occurrence-local editorial continuity |
 | Last completed stage | Stage 3 — previous scoped-reference reconciliation |
-| Engineering status | IN_PROGRESS — bounded R14 candidate; full native and independent evaluation pending |
-| Exact next action | Reconcile R14 exact-head native CI and execute full-engine semantic/editorial and browser benchmark |
+| Engineering status | IN_PROGRESS — bounded R15 increment |
+| Exact next action | Reconcile R15 CI, full B4/B5/C4 and reviewer evidence |
 **Handover in 60 seconds:** R14 weak-bridge fallback correction, directed cross-parent typed edge continuity, source-attributed novel Overview contributions and reused occurrence evidence projection. Exact-head native execution pending; no independent certification, merge or deployment.
 ## 1. Mission and engineering intent
 Transform reports into traceable distinct occurrences and related coverage; preserve original publication, attributed claims, source origins and accessible full catalog. User consequence: avoid repetitive news, false event grouping and memory-heavy startup. Scope B3/C3/V1; reuse existing acquisition, ranking, worker, cache and four detail views; no new DB, parallel engine, paid API, mocked acceptance, artificial gate or unapproved merge. Existing policy thresholds reused; Balanced/Engine order selectable in UI. Keep legacy oversized files to integration-only changes; new modules <300 lines.
@@ -243,3 +243,7 @@ Owner authorized next three; exact R12 parent d27cd3f04b6652a489979fd232d66e6ebe
 
 ## R14 — Integrated B4/B5/C4 continuation — 11 December 2026
 Owner authorized next three. Exact R13 parent 9a5e2992c4e6c0e222121c024c7f70fb8928ba92. ISS-R14-01: incomplete complete-link occurrence match no longer falls back to a parent-only thread when seed has no direct same/thread association; retain related reference instead. IMP-R14-02: edition registry consumes current directed typed cross-parent edges with actual source membership; no related-only promotion or occurrence-ID inheritance. IMP-R14-03: selected Overview integrates only additional claim keys and source wording not already displayed in the lead; all Perspectives and Sources retained; compact synthesis remains extractive and attributed, not a verified narrative. IMP-R14-04: share lazy occurrence-angle projection across Overview and history, and index active parents once instead of repeated scans. Existing engine, retention, provider, storage and worker preserved. Existing actual-host corpus native suite extended for typed-edge registry and up to 60 reader projections, but native execution NOT_RUN at commit. Full-engine 83/84 leads, 120 independent cases, 300 clauses, 60 independently adjudicated stories, 15 genuine developments, 24 journeys, 60 native timings, three refreshes and five other tabs remain. CF1 CODE_INSPECTED, CF2/CF3/GF1/GF2 NOT_RUN at commit. No product-level pass or merge. Code-author review; no independent acceptance.
+
+
+## R15 — B4/B5/C4 source-bound reader intelligence — 11 December 2026
+R14 NW 7/7 workflows succeeded; companion no runs returned. ISS-R15-01 direct thread references bind both original source clocks and observation; prune expired witnesses even when representative survives; legacy undated refs are not durable thread authority. ISS-R15-02 perspective evidence grouped within occurrence or unresolved individual source, not across unrelated occurrences. ISS-R15-03 outgoing/incoming direct story links both displayed without transitive closure. IMP-R15-04 share edition-local topic/reporting classification, include direct witness revision in UI signature and expiry scheduling. Existing actual-source native tests extended; not yet run at commit. Stage 1 and withheld Stage 2 OnBoard-IR prepared in shared folder, no reviewer receipt. Full B4/B5/C4 remain IN_PROGRESS. No merge or manual deployment.

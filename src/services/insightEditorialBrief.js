@@ -156,7 +156,9 @@ export function perspectiveHighlights(group){
  for(const row of group.rows){
    const claims=group.evidenceById[row.id]||[];
    for(const claim of claims){
-     const key=editorialClaimKey(claim);
+     // Identical wording across distinct occurrences is not shared evidence.
+     // Unresolved identity remains scoped to the individual source report.
+     const key=JSON.stringify([row.occurrenceAnchorId||'report:'+row.id,editorialClaimKey(claim)]);
      if(!selected.has(key))selected.set(key,{claim,row,reportIds:[],origins:new Set(),observations:[]});
      const item=selected.get(key);
      if(!item.reportIds.includes(row.id)){item.reportIds.push(row.id);item.observations.push({row,claim});}
@@ -169,9 +171,20 @@ export function storyThreadBrief(event){
  const visible=event.reports.filter(row=>!row.hidden&&row.url&&row.id!==event.lead?.id);
  const anchor=event.lead?.occurrenceAnchorId;
  const leadIds=new Set([event.lead?.id,...visible.filter(row=>anchor&&row.occurrenceAnchorId===anchor).map(row=>row.id)]);
- const rows=visible.filter(row=>row.threadReference?.relation==='thread'&&leadIds.has(row.threadReference.anchorReportId));
- const seen=new Set([canonical(event.lead?.title)]);
- return reportChronology(rows).filter(row=>{const key=canonical(row.title);if(!key||seen.has(key))return false;seen.add(key);return true;}).map(row=>sourceExcerpt(row));
+ // Direct links can be incoming or outgoing from the chosen occurrence.
+ const byId=new Map([event.lead,...visible].filter(Boolean).map(row=>[row.id,row]));
+ const relatedIds=new Set();
+ for(const row of byId.values()){
+  const ref=row.threadReference;
+  if(ref?.relation!=='thread'||!byId.has(ref.anchorReportId))continue;
+  if(leadIds.has(row.id)&&!leadIds.has(ref.anchorReportId))relatedIds.add(ref.anchorReportId);
+  if(leadIds.has(ref.anchorReportId)&&!leadIds.has(row.id))relatedIds.add(row.id);
+ }
+ const seen=new Set([JSON.stringify([anchor||event.lead?.id,canonical(event.lead?.title)])]);
+ return reportChronology(visible.filter(row=>relatedIds.has(row.id))).filter(row=>{
+  const key=JSON.stringify([row.occurrenceAnchorId||row.id,canonical(row.title)]);
+  if(!row.title||seen.has(key))return false;seen.add(key);return true;
+ }).map(row=>sourceExcerpt(row));
 }
 /** Existing snapshot worker prepares only currently featured reading rows.
  * Other catalog entries remain lazy; the revision-qualified reuse ledger

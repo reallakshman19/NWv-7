@@ -1,6 +1,6 @@
 import { canonicalPublisherFamily, isVerifiedPublisherFamily } from '../insight/src/pipeline/publisherIdentity.ts';
 import { publicationTime } from './breakingNewsIntelligence.js';
-import { extractAttributedDevelopment, extractReportedChanges, isExplicitCorrection } from './insightClaimTransitions.js';
+import { extractAttributedDevelopment, extractReportedChanges } from './insightClaimTransitions.js';
 import {storyRegistryIndex} from './insightStoryRegistry.js';
 import {editorialEvidenceFor} from './insightEditorialBrief.js';
 import { sourceOriginEvidence } from './insightSourceOrigin.js';
@@ -18,7 +18,7 @@ export function safeReportUrl(value) {
     return /^https?:$/.test(url.protocol) && !url.username && !url.password ? url.href : null;
   } catch { return null; }
 }
-function report(id, story, hidden, prepared) {
+function report(id, story, hidden, prepared, facets) {
   const publisher = text(story.source || story.sourceGroup) || 'Unknown publisher';
   const family = canonicalPublisherFamily(story);
   const knownPublisher = isVerifiedPublisherFamily(story) && !/^(unknown(?:_.*)?|source|publisher|unattributed)$/.test(family);
@@ -32,16 +32,16 @@ function report(id, story, hidden, prepared) {
     publishedAt: uncertainTime ? null : (publicationTime(story.publishedAt)||null),
     category: text(story.category), region: text(story.region),
     role: text(story.evolutionRole || story.angle), hidden,
-    kind: reportKind(story),
+    kind: facets.kind,
     get editorialEvidence(){return evidence??=editorialEvidenceFor(prepared?{...story,editorialEvidence:prepared}:story);},
     occurrenceAnchorId:story.occurrenceAnchorId||null,
     threadReference:story.threadReference||null,
-    topicEvidence:classifyNewsTopics(story),
+    topicEvidence:facets.topics,
     revisionHistory:Array.isArray(story.revisionHistory)?story.revisionHistory:[],
     revisionObservedAt:story.revisionObservedAt??null,revisionId:story.revisionId??null,
     places: uniq(story.entities?.places || []),
     domain: text(story.sectionDomain || story.sourceContentDomain),
-    correction: isExplicitCorrection({title:text(story.title),excerpt:text(story.summary)}),
+    correction: facets.kind==='correction',
     contentKey: normalizeInsightText(story.canonicalText || (text(story.title) + ' ' + text(story.summary))),
   };
 }
@@ -59,6 +59,13 @@ export function buildEventBriefings(result) {
   const exclusions=new Map();
   for(const row of result?.excludedReports||[]){if(!exclusions.has(row.parentId))exclusions.set(row.parentId,[]);exclusions.get(row.parentId).push(row);}
   const featured = new Set((result?.parents || []).map(parent => parent.parentId));
+  // Edition-local classification reuse, shared by list and lazy details.
+  const facetMemo=new WeakMap();
+  const facets=story=>{
+    let value=facetMemo.get(story);
+    if(!value){value={kind:reportKind(story),topics:classifyNewsTopics(story)};facetMemo.set(story,value);}
+    return value;
+  };
   return catalogParents(result).map((parent, rank) => {
     const aliases = lineage.get(parent.parentId) || [];
     const excluded=exclusions.get(parent.parentId)||[];
@@ -78,15 +85,15 @@ export function buildEventBriefings(result) {
     const projected=new Map();
     const project=row=>{
       if(!row)return null;
-      if(!projected.has(row.id))projected.set(row.id,Object.assign(report(row.id,row.story,row.hidden,result.editorialEvidenceById?.[row.id]),row.alias?{suppressionReason:row.alias.reason,survivorId:row.alias.survivorId}:{}));
+      if(!projected.has(row.id))projected.set(row.id,Object.assign(report(row.id,row.story,row.hidden,result.editorialEvidenceById?.[row.id],facets(row.story)),row.alias?{suppressionReason:row.alias.reason,survivorId:row.alias.survivorId}:{}));
       return projected.get(row.id);
     };
     const headline=text(parent.canonicalHeadline);
     const exactLead=visible.find(row=>normalizeInsightText(row.story.title)===normalizeInsightText(headline)&&(safeReportUrl(row.story.canonicalUrl)||safeReportUrl(row.story.url)));
     const leadEntry=exactLead||visible.find(row=>safeReportUrl(row.story.canonicalUrl)||safeReportUrl(row.story.url))||visible[0];
     const latestEntry=visible.find(row=>stamp(row.story));
-    const kinds=uniq(visible.map(row=>reportKind(row.story)));
-    const topics=uniq(visible.flatMap(row=>classifyNewsTopics(row.story).map(item=>item.label)));
+    const kinds=uniq(visible.map(row=>facets(row.story).kind));
+    const topics=uniq(visible.flatMap(row=>facets(row.story).topics.map(item=>item.label)));
     const directGroups=new Set(visible.map(row=>row.story.occurrenceAnchorId).filter(Boolean));
     const referenceCount=visible.filter(row=>row.story.threadReference?.relation==='thread').length;
     const revisionCount=visible.reduce((n,row)=>n+(Array.isArray(row.story.revisionHistory)?row.story.revisionHistory.length:0),0);
@@ -158,7 +165,7 @@ export function insightEvidenceRevisionSignature(result) {
   return JSON.stringify([
     parents.map(parent => [parent.parentId, parent.canonicalHeadline, parent.canonicalSummary, parent.hiddenDuplicateIds, parent.finalParentScore]),
     result?.relatedOccurrences||[],
-    result?.storyRegistry?.records?.map(row=>[row.id,row.parentId,row.headline,row.history,row.linked,row.predecessors,row.linkEvidence,row.threadId,row.threadAmbiguous,row.source,row.observations,row.firstObservedAt,row.keyObservations])||[],
+    result?.storyRegistry?.records?.map(row=>[row.id,row.parentId,row.headline,row.history,row.linked,row.predecessors,row.linkEvidence,row.threadId,row.threadAmbiguous,row.source,row.observations,row.firstObservedAt,row.keyObservations,row.threadWitnesses,row.refs])||[],
     (result?.excludedReports||[]).map(row=>[row.id,row.parentId,row.reason,row.story?.title,row.story?.summary,row.story?.url,row.story?.revisionHistory,row.story?.occurrenceAnchorId]),
     (result?.reportLineage || []).map(row => [row.id,row.survivorId,row.parentId,row.state,row.reason,row.story?.title,row.story?.summary,row.story?.url,row.story?.publishedAt]),
     membership.map(id => {

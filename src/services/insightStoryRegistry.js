@@ -43,30 +43,38 @@ function edition(result,observedAt){
  // Only the directed source anchor is indexed; related-only edges never
  // become thread identity and expired witnesses cannot carry continuity.
  const directLinks=new Map();
+ const eligible=row=>isInsightReportCurrent(row,observedAt)&&!result.excludedEvidence?.has?.(row.id)&&(!result.eligibleStoryIds?.has||result.eligibleStoryIds.has(row.id));
+ const witness=(left,right)=>{
+  if(!eligible(left)||!eligible(right)||left.id===right.id)return null;
+  const current=sourceReference(left,null),other=sourceReference(right,null);
+  return current&&other?{key:'id:'+right.id,current,other,observedAt}:null;
+ };
  for(const link of result?.relatedOccurrences||[]){
   if(link.relation!=='thread'||link.leftParentId===link.rightParentId)continue;
   const left=get(result,link.leftId),right=get(result,link.rightId);
-  if(!isInsightReportCurrent(left,observedAt)||!isInsightReportCurrent(right,observedAt))continue;
-  if(left.parentId!==link.leftParentId||right.parentId!==link.rightParentId)continue;
+  if(!left||!right||left.parentId!==link.leftParentId||right.parentId!==link.rightParentId)continue;
+  const edge=witness(left,right);if(!edge)continue;
   if(!directLinks.has(link.leftParentId))directLinks.set(link.leftParentId,[]);
-  directLinks.get(link.leftParentId).push({leftId:link.leftId,anchor:'id:'+link.rightId});
+  directLinks.get(link.leftParentId).push(edge);
  }
  return catalogParents(result).flatMap(parent=>{
   const members=unique([...(parent.clusterStoryIds||[]),...(parent.childStoryIds||[])]).map(id=>get(result,id)).filter(row=>isInsightReportCurrent(row,observedAt));
   const keyObservations=members.flatMap(row=>['id:'+row.id,...(row.canonicalUrl?['url:'+row.canonicalUrl]:[])].map(key=>({key,publishedAt:Number(row.publishedAt),observedAt})));
   const keys=unique(keyObservations.map(row=>row.key));
-  const memberIds=new Set(members.map(row=>row.id));
-  const refs=unique([...members.flatMap(row=>{
-   const ref=row.threadReference;
-   return ref?.relation==='thread'&&ref.anchorReportId?['id:'+ref.anchorReportId]:[];
-  }),...(directLinks.get(parent.parentId)||[]).filter(link=>memberIds.has(link.leftId)).map(link=>link.anchor)]);
   const hidden=new Set(parent.hiddenDuplicateIds||[]);
-  const sourceRows=members.filter(row=>!hidden.has(row.id)&&!result.excludedEvidence?.has?.(row.id)&&(!result.eligibleStoryIds?.has||result.eligibleStoryIds.has(row.id)));
+  const sourceRows=members.filter(row=>!hidden.has(row.id)&&eligible(row));
+  const memberIds=new Set(sourceRows.map(row=>row.id));
+  const threadWitnesses=[...sourceRows.flatMap(row=>{
+   const ref=row.threadReference,anchor=ref?.relation==='thread'?get(result,ref.anchorReportId):null;
+   const edge=anchor?witness(row,anchor):null;
+   return edge?[edge]:[];
+  }),...(directLinks.get(parent.parentId)||[]).filter(edge=>memberIds.has(edge.current.reportId))];
+  const refs=unique(threadWitnesses.map(edge=>edge.key));
   const lead=sourceRows.find(row=>row.title===parent.canonicalHeadline);
   const source=[lead,...sourceRows].filter(Boolean).map(row=>sourceReference(row,null)).find(Boolean)||null;
   // Only explicit same-occurrence siblings may replace a representative after expiry.
   const memberSources=source?.occurrenceAnchorId?sourceRows.filter(row=>row.occurrenceAnchorId===source.occurrenceAnchorId).map(row=>sourceReference(row,null)).filter(Boolean):[];
-  return source?[{parentId:parent.parentId,keys,keyObservations,refs,scopeReferences:scopeReferences(result,parent,observedAt),source,memberSources,headline:source.title,observedAt}]:[];
+  return source?[{parentId:parent.parentId,keys,keyObservations,refs,threadWitnesses,scopeReferences:scopeReferences(result,parent,observedAt),source,memberSources,headline:source.title,observedAt}]:[];
  });
 }
 const addIndex=(map,key,id)=>{if(!map.has(key))map.set(key,new Set());map.get(key).add(id);};

@@ -231,3 +231,27 @@ it.runIf(['b13c84abb2432636','516b18510ce6b6aa'].every(id=>r6ById.has(id)))('ret
  const distinct=make('reviewed-distinct',[older,{...newer,occurrenceAnchorId:'distinct'}]);
  expect(pruneInsightRegistry(reconcileStoryRegistry(distinct,null,stamp),cut).active).toHaveLength(0);
 });
+
+
+import {pruneInsightRegistry} from './insightRetention.js';
+import {storyThreadBrief} from './insightEditorialBrief.js';
+it('retires a direct thread witness even when its actual newer representative survives',()=>{
+ const genuine=rows.filter(row=>isInsightReportCurrent(row,Number(edition.fetchedAt))).sort((a,b)=>a.publishedAt-b.publishedAt);
+ const older=genuine[0],newer=genuine.find(row=>row.publishedAt>older.publishedAt),target=genuine.find(row=>row.id!==newer.id&&row.publishedAt>older.publishedAt);
+ expect(older&&newer&&target).toBeTruthy();
+ const left={...older,parentId:'left',occurrenceAnchorId:older.id},sibling={...newer,parentId:'left',occurrenceAnchorId:older.id},right={...target,parentId:'right',occurrenceAnchorId:target.id};
+ const result={parents:[...make('left',[sibling,left]).parents,...make('right',[right]).parents],storiesById:new Map([left,sibling,right].map(row=>[row.id,row])),relatedOccurrences:[{leftId:left.id,rightId:right.id,leftParentId:'left',rightParentId:'right',relation:'thread'}]};
+ const at=left.publishedAt+INSIGHT_RETENTION_MS;
+ const registry=reconcileStoryRegistry(result,null,Math.max(...[left,sibling,right].map(row=>row.publishedAt)));
+ const record=r=>r.records.find(row=>row.parentId==='left');
+ expect(record(pruneInsightRegistry(registry,at)).refs).toContain('id:'+right.id);
+ const after=record(pruneInsightRegistry(registry,at+1));
+ expect(after.source.reportId).toBe(sibling.id);expect(after.refs).toEqual([]);expect(after.threadWitnesses).toEqual([]);
+});
+it('shows direct story references in either direction without transitive expansion',()=>{
+ const [a,b,c]=rows.filter(row=>row.url&&row.title).slice(0,3).map(row=>({...row,excerpt:row.summary,occurrenceAnchorId:row.id,hidden:false}));
+ b.threadReference={relation:'thread',anchorReportId:a.id};c.threadReference={relation:'thread',anchorReportId:b.id};
+ const reports=[a,b,c];expect(storyThreadBrief({lead:a,reports}).map(x=>x.source.id)).toEqual([b.id]);
+ expect(storyThreadBrief({lead:c,reports}).map(x=>x.source.id)).toEqual([b.id]);
+ expect(storyThreadBrief({lead:b,reports}).map(x=>x.source.id).sort()).toEqual([a.id,c.id].sort());
+});

@@ -46,6 +46,10 @@ export function pruneInsightRegistry(registry,now){
    const observations=(row.observations||[]).filter(item=>withinInsightWindow(item.observedAt,now)&&current(item.source));
    const keyObservations=(row.keyObservations||[]).filter(item=>withinInsightWindow(item.publishedAt,now)&&withinInsightWindow(item.observedAt,now));
    const scopeReferences=(row.scopeReferences||[]).filter(current);
+   // Both original witnesses must remain eligible, independently of the lead.
+   // Legacy undated references cannot establish fresh durable story identity.
+   const threadWitnesses=(row.threadWitnesses||[]).filter(edge=>current(edge.current)&&current(edge.other)&&withinInsightWindow(edge.observedAt,now));
+   const refs=[...new Set(threadWitnesses.map(edge=>edge.key))];
    // A legacy undated key or headline cannot be used to revive expired history.
    const keys=(row.keyObservations||[]).length?row.keys.filter(key=>keyObservations.some(item=>item.key===key)):row.keys.filter(key=>key==='id:'+row.source.reportId||key==='url:'+row.source.url);
    const historicalKeys=keyObservations.filter(item=>!keys.includes(item.key)).map(item=>item.key);
@@ -53,7 +57,7 @@ export function pruneInsightRegistry(registry,now){
    const firstObservedAt=withinInsightWindow(row.firstObservedAt,now)?row.firstObservedAt:Math.min(Number(row.observedAt),...observations.map(x=>Number(x.observedAt)));
    // Rebuild membership from retained evidence rather than keeping a ghost anchor.
    const threadId=row.threadId?.startsWith('thread:scope:')&&scopeReferences.some(ref=>'thread:scope:'+encodeURIComponent(ref.identityKey)===row.threadId)?row.threadId:null;
-   return [{...row,memberSources,keys,keyObservations,historicalKeys,scopeReferences,history,observations,firstObservedAt,threadId,threadBasis:threadId?row.threadBasis:null,threadAmbiguous:false,linkEvidence:(row.linkEvidence||[]).filter(e=>current(e.current)&&current(e.other))}];
+   return [{...row,memberSources,keys,keyObservations,historicalKeys,scopeReferences,threadWitnesses,refs,history,observations,firstObservedAt,threadId,threadBasis:threadId?row.threadBasis:null,threadAmbiguous:false,linkEvidence:(row.linkEvidence||[]).filter(e=>current(e.current)&&current(e.other))}];
  });
  const byId=new Map(records.map(row=>[row.id,row]));
  const active=registry.active.filter(([,id])=>byId.has(id));
