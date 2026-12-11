@@ -39,8 +39,14 @@ export function reportedSequence(row,text){
  const marker=connectors.exec(scope);
  if(!marker)return null;
  const current=scope.slice(0,marker.index).trim(),prior=scope.slice(marker.index+marker[0].length).trim();
- if(tokens(current).length<3||tokens(prior).length<2||!material.test(current)||!earlier.test(prior))return null;
- if(negative.test(current)||future.test(current))return null;
+ const earlierClause=prior.split(/[;|]/u)[0].trim();
+ if(tokens(current).length<3||tokens(earlierClause).length<2||!material.test(current)||!earlier.test(earlierClause)||/[:;|]/u.test(current))return null;
+ const clause=readCompositionalClause(current);
+ // A topic noun such as 'rate hike impact' is not a material predicate.
+ // Nominal case-registration headlines are a bounded editorial construction.
+ const nominalCase=/^FIR\s+against\s+\S+/iu.test(current);
+ if(!nominalCase&&(!clause||!material.test(clause.action)))return null;
+ if(negative.test(current)||future.test(current)||clause?.negative||clause?.prospective)return null;
  // Preserve full source sentence, not synthetic before/after assertions.
  return {scope,current,prior,marker:marker[0],role:'reported-sequence',policyVersion:policy.version};
 }
