@@ -26,7 +26,8 @@ function EvidenceLine({item,onSelectOccurrence}){
 export default function InsightStoryBriefing({event,projection,continuity,eventsById,limit,onSelectOccurrence,historyChanges}){
  const digest=useMemo(()=>{
   const brief=conciseInsightBrief(event,projection,limit);
-  return buildStoryBriefing(event,{limit,continuity,eventsById,historyChanges,shown:[...brief.lead,...brief.highlights].map(item=>item.text)});
+  const findings=[...brief.lead,...brief.highlights];
+  return buildStoryBriefing(event,{limit,continuity,eventsById,historyChanges,shown:findings.map(item=>item.text),shownSources:findings.map(item=>({row:item.source,text:item.text}))});
  },[event,projection,continuity,eventsById,limit,historyChanges]);
  if(!digest.significance.length&&!digest.developments.length&&!digest.progressions.length&&!digest.sequences.length&&!digest.angles.length&&!digest.history.length)return null;
  const section=(title,items)=>items.length>0&&<section aria-label={title}><h3>{title}</h3>{items.map(item=><EvidenceLine key={item.row.id+'|'+item.text} item={item} onSelectOccurrence={onSelectOccurrence}/>)}</section>;
