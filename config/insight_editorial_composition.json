@@ -1,11 +1,11 @@
 {
-  "version": "editorial-composition-1",
+  "version": "editorial-composition-2",
   "roles": [
     {
       "id": "judgment",
       "action": "\\b(?:rules?|ruled|upholds?|upheld|overturn\\w*|orders?|ordered|sentenc\\w*|convicts?|convicted|acquits?|acquitted|dismiss\\w*|cuts?|cut|grants?|granted|rejects?|rejected|allows?|allowed)\\b",
       "subject": "\\b(?:court|judge|tribunal|jury|judicial|HC|SC|magistrate)\\b",
-      "object": "\\b(?:case|appeal|award|damages|support|petition|bail|sentence|prison|conviction|ruling|law|fees?|rights?|order|claim|trial)\\b",
+      "object": "\\b(?:case|appeal|award|damages|support|petition|bail|sentence|prison|conviction|ruling|law|fees?|rights?|order|claim|trial|review|request)\\b",
       "label": "Judicial decision",
       "domain": "justice",
       "stage": "decision"
@@ -31,7 +31,7 @@
     {
       "id": "inquiry",
       "action": "\\b(?:seeks?|sought|demands?|demanded|calls?|called|urges?|urged|orders?|ordered|launch\\w*|opens?|opened|starts?|started|requests?|requested)\\b",
-      "subject": "\\b(?:leader|minister|government|group|party|police|court|agency|commission|committee|authority|officials?|Congress|CM)\\b",
+      "subject": "\\b(?:leader|minister|government|group|party|police|agency|commission|committee|authority|officials?|Congress|CM)\\b",
       "object": "\\b(?:probe|investigation|inquiry|audit|review)\\b",
       "label": "Investigation and accountability",
       "domain": "government",
@@ -67,7 +67,7 @@
     {
       "id": "service-disruption",
       "action": "\\b(?:closes?|closed|shuts?|shut|suspends?|suspended|cancels?|cancelled|canceled|halts?|halted|delays?|delayed|disrupt\\w*)\\b",
-      "subject": "\\b(?:schools?|airlines?|airport|railway|authority|government|city|operator|service|flights?|trains?)\\b",
+      "subject": "\\b(?:schools?|airlines?|airport|railway|authority|government|city|operator|service|flights?|trains?|administration)\\b",
       "object": "\\b(?:schools?|classes|flights?|services?|trains?|roads?|operations?|energy|shortages?|weather|transport)\\b",
       "label": "Public service disruption",
       "domain": "infrastructure",
@@ -89,6 +89,24 @@
       "object": "\\b(?:war|conflict|hardship|shortage|housing|health|food|water|jobs?|disaster|flood|violence|homes?)\\b",
       "label": "Human and community impact",
       "domain": "society",
+      "stage": "reported"
+    },
+    {
+      "id": "public-health",
+      "action": "\\b(?:warns?|warned|reports?|reported|confirms?|confirmed|detects?|detected|records?|recorded|announces?|announced|approves?|approved)\\b",
+      "subject": "\\b(?:health|hospital|doctors?|medical|WHO|CDC|ministry|researchers?|officials?)\\b",
+      "object": "\\b(?:outbreak|cases?|infections?|vaccine|virus|disease|treatment|patients?|health alert)\\b",
+      "label": "Public health update",
+      "domain": "health",
+      "stage": "reported"
+    },
+    {
+      "id": "trade-policy",
+      "action": "\\b(?:signs?|signed|agrees?|agreed|backs?|backed|imposes?|imposed|cuts?|cut|raises?|raised|negotiat\\w*|lift\\w*)\\b",
+      "subject": "\\b(?:government|minister|president|trade|administration|EU|US|India|Canada|China)\\b",
+      "object": "\\b(?:trade pact|trade deal|tariffs?|trade agreement|import duties|export restrictions)\\b",
+      "label": "Trade policy and negotiations",
+      "domain": "economy",
       "stage": "reported"
     }
   ],
