@@ -12,3 +12,6 @@ Insight is a knowledgeable, skeptical editor, not an angle-label classifier or h
 
 ## Editorial completeness — source meaning
 A useful briefing explains explicit purpose, consequences, affected scope, responses and milestones where the source supports them. Distinguish the reported sequence of actions from a verified material state transition. Keep quoted/conditional statements attributed and avoid treating topical nouns or questions as completed actions. A reader should see substantively useful context rather than repeated labels or duplicate text. This is a product expectation, not a candidate result.
+
+## Reader accuracy and editorial relevance
+Judge editorial usefulness separately from label coverage and technical source custody. A reported prospect, appointment decision and actual assumption of office are distinct; related topics and repeated headlines do not establish a change. Preserve complete source passages, qualifiers and quantities, including sentences containing honorific abbreviations. Prefer meaningful additions to repeated wording. Independent expected judgments must be derived from original publication records only.
