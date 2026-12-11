@@ -24,6 +24,7 @@ export function isEmbeddedNameAction(actor,action,object){
  return /^[A-Z][a-z]+$/.test(previous)&&/^[A-Z][a-z]+$/.test(next)&&
    /^(?:[A-Z][\p{L}.'-]*\s+){1,5}(?:Committee|Commission|Council|Authority|Department|Ministry|Board|Court|Institute|Bank|Agency)\b/u.test(String(object||'').trim());
 }
+const infinitiveAction=(words,start,i)=>words.slice(start,i).some(token=>token.value==='to');
 const tokens=text=>[...text.matchAll(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu)].map(m=>({value:norm(m[0]),start:m.index,end:m.index+m[0].length}));
 export function readCompositionalClause(text){
  if(!text||intro.test(text)||/[\u0600-\u06ff]/u.test(text))return null;
@@ -47,14 +48,17 @@ export function readCompositionalClause(text){
   if(/^(?:momentum|ground|behind|short|apart|into|out of)\b/i.test(complement)&&/^(?:gain|gains|gained|fell|falls|fall|drop|drops|dropped)$/i.test(word.value))continue;
   if(/^(?:over|about|on)\b/i.test(complement)&&word.value==='questions')continue;
   // Do not turn a noun phrase, embedded clause, or headline prefix into an actor.
-  if(!subject||weakSubject.test(subject)||incomplete.test(subject)||/[:;!?]/.test(subject)||!complement||/^[,;:|!?]/.test(complement))continue;
+  if(!subject||(infinitiveAction(words,start,i)&&/\b(?:urging|asking|calling|seeking|encouraging|requesting|appealing)\b/i.test(subject))||weakSubject.test(subject)||incomplete.test(subject)||/[:;!?]/.test(subject)||!complement||/^[,;:|!?]/.test(complement))continue;
   if(tokens(subject).every(t=>/^\d+$/.test(t.value))||isEmbeddedNameAction(subject,action,complement))continue;
   if(tokens(complement).length===0)continue;
   const auxiliary=words.slice(start,i).map(t=>t.value);
   const passive=auxiliary.some(x=>be.test(x))&&/(?:ed|en|d)$/.test(word.value);
   // A bare past participle may be an omitted-copula headline, never assert its
   // subject is the acting party. Store the original wording and subject role.
-  const subjectRole=passive||(!auxiliary.length&&/(?:ed|en)$/.test(word.value))?'unresolved grammatical subject':'grammatical subject';
+  // An active past decision followed by its infinitive is not a passive
+  // participle headline. The original clause still governs the modality.
+  const activeInfinitive=/^\s*(?:unanimously\s+)?to\b/i.test(complement)&&/^(?:voted|agreed|decided|resolved|pledged|promised|opted)$/i.test(word.value);
+  const subjectRole=passive||(!auxiliary.length&&/(?:ed|en)$/.test(word.value)&&!activeInfinitive)?'unresolved grammatical subject':'grammatical subject';
   const transitionRule=transitions.get(transitionForm);
   // An intransitive physical action or unqualified object does not establish
   // a reported policy/state reversal. Preserve it as ordinary coverage.

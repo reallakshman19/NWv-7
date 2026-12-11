@@ -15,7 +15,7 @@ const roundup=title=>/\b(?:morning brief|evening brief|news roundup|top headline
 const evidenceMemo=new WeakMap(),excerptMemo=new WeakMap();
 export function editorialEvidenceFor(report){
  const saved=report?.editorialEvidence;
- if(saved?.version===EDITORIAL_ASSERTION_VERSION&&Array.isArray(saved.titleClaims)&&Array.isArray(saved.excerptClaims))return saved;
+ if(saved?.version===EDITORIAL_ASSERTION_VERSION&&saved.sourceTitle===String(report?.title||'')&&saved.sourceExcerpt===String(report?.excerpt??report?.summary??'')&&Array.isArray(saved.titleClaims)&&Array.isArray(saved.excerptClaims))return saved;
  if(!report||typeof report!=='object')return readEditorialEvidence(report);
  const title=report.title,excerpt=report.excerpt??report.summary,cached=evidenceMemo.get(report);
  if(cached&&cached.title===title&&cached.excerpt===excerpt)return cached.evidence;

@@ -52,7 +52,12 @@
     {
       "id": "attendance-decision",
       "state": "declared-attend",
-      "pattern": "\\b(?:says? (?:he|she|they) will attend|will attend|to attend|plans? to attend)\\b"
+      "pattern": "\\b(?:says? (?:he|she|they) will attend|will attend)\\b"
+    },
+    {
+      "id": "attendance-decision",
+      "state": "planned-attend",
+      "pattern": "\\b(?:plans? to attend|to attend)\\b"
     },
     {
       "id": "rate-change",
@@ -125,7 +130,7 @@
       "objectPattern": "\\b(?:bill|amendment|resolution|act)\\b"
     }
   ],
-  "editorialVersion": "r11-attribution-scope-1",
+  "editorialVersion": "r13-clause-source-identity-1",
   "editorialAssertionLabels": {
     "attendance-decision": "Declared attendance position",
     "rate-change": "Monetary policy",
