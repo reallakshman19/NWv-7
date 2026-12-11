@@ -49,7 +49,7 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[]}=
  const candidates=rows.flatMap(row=>reportCandidates(row,identity(row)===anchor?'same-occurrence':'related-coverage'));
  // The lead publisher's own summary can supply reported reasons even when
  // strict claim matching abstains. Never use another occurrence's summary.
- const leadContext=assertionSentences(lead.excerpt??lead.summary).filter(text=>grounded(lead,text)&&hasReportedSignificance(text)).map(text=>sourceContribution(lead,text,'context','same-occurrence'));
+ const localContext=rows.filter(row=>identity(row)===anchor).flatMap(row=>assertionSentences(row.excerpt??row.summary).filter(text=>grounded(row,text)&&hasReportedSignificance(text)).map(text=>sourceContribution(row,text,'context','same-occurrence')));
  const used=[],angles=[],significance=[],developments=[],history=[];
  const add=(list,item,explicit=false)=>{
   if(!item||!grounded(item.row,item.text)||used.some(x=>key(x.text)===key(item.text))||(!explicit&&seenText.has(key(item.text)))||!distinct(used,item))return false;
@@ -71,7 +71,7 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[]}=
   add(developments,exactChange(change.source,change.excerpt,'reported-development',byId),true);
  }
  // Significance is explicitly attributed reason, effect or purpose, not generated causal inference.
- for(const item of [...candidates,...leadContext]){
+ for(const item of [...candidates,...localContext]){
   if(significance.length>=limit)break;
   if(item.relation!=='same-occurrence'||!consequence.test(item.text))continue;
   add(significance,{...item,role:'significance'});
@@ -90,7 +90,8 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[]}=
  }
  // Only the existing explicit thread/registry witnesses authorize history.
  // A cross-occurrence report never becomes a factual state transition.
- const members=new Map((continuity?.thread?.occurrences||[]).filter(x=>x.id!==continuity.id).map(x=>[x.id,x]));
+ const qualifiedThread=continuity?.thread?.basis==='qualified scope';
+ const members=new Map((continuity?.thread?.occurrences||[]).filter(x=>x.id!==continuity.id).map(x=>[x.id,{...x,qualifiedThread}]));
  for(const link of continuity?.linked||[])if(!members.has(link.id))members.set(link.id,link);
  const historySeen=new Set(rows.map(row=>row.url));
  for(const member of members.values()){
@@ -102,8 +103,8 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[]}=
   const row={...source,id:source.id||source.reportId};
   if(!visible(row)||byId.has(row.id)||historySeen.has(row.url)||seenText.has(key(row.title))||!row.publishedAt)continue;
   historySeen.add(row.url);
-  history.push({...sourceContribution(row,row.title,'related-history','related-coverage'),parentId:current?related.id:null,observedAt:member.observedAt});
+  history.push({...sourceContribution(row,row.title,'related-history','related-coverage'),parentId:current?related.id:null,observedAt:member.observedAt,historyRelation:member.qualifiedThread?'qualified-thread':'related-reference'});
  }
- history.sort((a,b)=>b.row.publishedAt-a.row.publishedAt);
+ history.sort((a,b)=>Number(b.historyRelation==='qualified-thread')-Number(a.historyRelation==='qualified-thread')||b.row.publishedAt-a.row.publishedAt);
  return {angles,significance,developments,history:history.slice(0,limit),unresolved:!developments.length&&history.length>0};
 }
