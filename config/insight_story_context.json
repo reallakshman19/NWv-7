@@ -1,0 +1,38 @@
+{
+  "version": "story-context-1",
+  "roles": [
+    {
+      "id": "purpose",
+      "label": "Reported purpose",
+      "pattern": "\\b(?:citing|in order to|so that|aims? to|intended to|seeks? to|seek to|designed to|to accommodate|to rein in|to support)\\b"
+    },
+    {
+      "id": "effect",
+      "label": "Reported consequence",
+      "pattern": "\\b(?:because|due to|as a result|resulting in|led to|leads to|leading to|driven by|attributed to|influenced its value|weakening demand|benefit(?:s|ing)? from|could lead to|could affect|will affect|impact on|consequences? for|means that)\\b"
+    },
+    {
+      "id": "response",
+      "label": "Reported response",
+      "pattern": "\\b(?:in response to|ordered (?:a|an) (?:judicial |independent )?(?:probe|inquiry|investigation)|(?:police|authorities|government|court) (?:has |have )?(?:initiated|launched|ordered) (?:a|an) (?:probe|inquiry|investigation))\\b"
+    },
+    {
+      "id": "milestone",
+      "label": "Reported milestone",
+      "pattern": "\\b(?:first(?:-ever)?\\s+(?:[\\p{L}-]+\\s+){0,5}(?:visit|meeting|agreement|election|appointment|decision|ruling)\\b.{0,100}\\b(?:since|after|in \\d+ years)|marks? (?:a|the) (?:thaw|milestone|turning point))\\b"
+    },
+    {
+      "id": "scope",
+      "label": "Reported scope",
+      "pattern": "\\b(?:account for|covering|to accommodate|will be extended to|will be rolled out|will come up on|allowed to remain|gives?\\s+[^.;]{2,60}\\s+days to|linking\\s+[^.;]{2,90}\\s+with access to|voted in favour|voted against)\\b"
+    }
+  ],
+  "progression": {
+    "connectors": "\\b(?:after|following)\\b",
+    "materialAction": "\\b(?:approv\\w*|ratif\\w*|sworn in|took oath|appoint\\w*|resign\\w*|oust\\w*|suspend\\w*|revers\\w*|rolls? back|rolled back|allows?|allowed|bars?|barred|blocks?|blocked|filed|files?|register\\w*|FIR against|arrest\\w*|detain\\w*|sentenc\\w*|releas\\w*|signs?|signed|reach\\w* (?:an? )?agreement|cuts?|raised?|raises?|hikes?|lift\\w*|withdraw\\w*|ends?|ended|orders?|ordered|launch\\w*|wins?|won)\\b",
+    "earlierAction": "\\b(?:vot\\w*|detention|detain\\w*|arrest\\w*|criticism|criticis\\w*|protest\\w*|negotiat\\w*|elections?|rul\\w*|order\\w*|decision|approv\\w*|reject\\w*|allegation\\w*|miss\\w* (?:a |the )?deadline|charges?|sentenc\\w*|rate hike|rate increase|hiked|raised|signed|filing|filed|suspension|ban|withdrawal|announc\\w*|resign\\w*)\\b"
+  },
+  "negative": "\\b(?:not|never|denied|denies|false|ruled out)\\b",
+  "prospective": "\\b(?:may|might|could|would|expected|likely|plans? to|aims? to|set to|will|on course|poised|ahead of)\\b",
+  "retrospective": "\\b(?:I grew up|in my lifetime|when I was|in my childhood|looking back|remember(?:s|ed)? when)\\b"
+}
