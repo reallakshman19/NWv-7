@@ -1,12 +1,12 @@
 {
-  "version": "editorial-frame-2",
+  "version": "editorial-frame-3",
   "frames": [
     {
       "id": "leadership-prospect",
       "label": "Prospective leadership transition",
       "domain": "politics",
       "stage": "outlook",
-      "action": "(?:on course|inches? closer|inching closer|set|poised|expected|likely|could|may|would|bid|aims?)\\b.{0,85}\\b(?:become|be|succeed|replace|take office|prime minister|president|PM\\b)",
+      "action": "(?:\\b(?:on course|poised|set|expected|likely|could|may|would|aims?)\\b(?:\\s+to)?\\s+(?:become|be|succeed|replace|take office as|take over as)\\b[^,;:!?]{0,55}\\b(?:prime minister|president|PM|premier|chancellor|head of government)\\b|\\b(?:inches? closer|inching closer)\\b[^,;:!?]{0,65}\\b(?:prime minister|president|PM|premier|chancellor)\\b(?:\\s+dream|\\s+post|\\s+role))",
       "context": "\\b(?:prime minister|president|PM|premier|chancellor|head of government)\\b"
     },
     {

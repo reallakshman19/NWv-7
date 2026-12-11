@@ -60,7 +60,7 @@ export function constructionFrame(scope,format){
   const match=rule.pattern.exec(scope);
   if(!match?.groups)continue;
   const {subject,action,object}=match.groups;
-  if(subject&&rule.subjectExclude?.test(subject))continue;
+  if(subject&&(rule.subjectExclude?.test(subject)||dangling.test(subject.trim())))continue;
   const asked=/\?/u.test(scope);
   if(asked&&!rule.format)continue;
   const actionScope=[action,object].filter(Boolean).join(' ');

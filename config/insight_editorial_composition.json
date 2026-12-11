@@ -1,5 +1,5 @@
 {
-  "version": "editorial-composition-5",
+  "version": "editorial-composition-6",
   "roles": [
     {
       "id": "judgment",
@@ -160,14 +160,15 @@
       "stage": "reported",
       "pattern": "^(?<subject>[^;!?]{2,65}?)\\s+(?<action>attracts?|attracted|inks?|inked|secures?|secured|signs?|signed)\\s+(?<object>[^;!?]{0,100}\\b(?:investments?|investment deals?|investment proposals?)\\b[^;!?]*)",
       "exclude": "\\b(?:will|may|could|expected|plans? to)\\b",
-      "subjectExclude": "\\b(?:after|before|while|amid|as (?:he|she|they)|said|says|who|whether)\\b"
+      "subjectExclude": "\\b(?:after|before|while|amid|as (?:he|she|they)|said|says|who|whether|to\\s*$)\\b"
     },
     {
       "id": "judicial-restriction",
       "label": "Judicial restriction",
       "domain": "justice",
       "stage": "decision",
-      "pattern": "^(?<subject>[^;!?]{0,50}\\b(?:court|tribunal|judge|bench|SC|HC)\\b[^;!?]{0,25})\\s+(?<action>bars?|barred|restricts?|restricted|prohibits?|prohibited|bans?|banned)\\s+(?<object>[^;!?]+)"
+      "pattern": "^(?<subject>[^;!?]{0,50}\\b(?:court|tribunal|judge|bench|SC|HC)\\b[^;!?]{0,25})\\s+(?<action>bars|barred|restricts?|restricted|prohibits?|prohibited|bans?|banned)\\s+(?<object>[^;!?]+)",
+      "exclude": "\\b(?:bar association|bar council)\\b"
     },
     {
       "id": "legal-notice",
