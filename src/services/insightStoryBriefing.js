@@ -39,7 +39,7 @@ function exactChange(row,text,role,byId){
  const source=byId.get(row?.id);
  return source&&source.url===row?.url&&grounded(source,text)?sourceContribution(source,text,role,'source-reported'):null;
 }
-export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],historyChanges=[]}={}){
+export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],shownSources=[],historyChanges=[]}={}){
  const rows=(event?.reports||[]).filter(visible);
  const byId=new Map(rows.map(r=>[r.id,r]));
  const lead=byId.get(event?.lead?.id);
@@ -50,11 +50,13 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],h
  // The lead publisher's own summary can supply reported reasons even when
  // strict claim matching abstains. Never use another occurrence's summary.
  const localContext=rows.filter(row=>identity(row)===anchor).flatMap(row=>readerSourceSentences(row).filter(text=>grounded(row,text)).map(text=>sourceContribution(row,text,'context','same-occurrence')));
+ const priorContributions=[{row:lead,text:event.headline},...shownSources.filter(item=>visible(item.row)&&grounded(item.row,item.text))];
  const used=[],angles=[],significance=[],developments=[],progressions=[],sequences=[],history=[];
  const add=(list,item,explicit=false)=>{
-  if(!item||!grounded(item.row,item.text)||used.some(x=>key(x.text)===key(item.text))||(!explicit&&(seenText.has(key(item.text))||displayedPassages.some(prior=>repeatsReaderPassage(item.text,prior))))||!distinct(used,item))return false;
+  if(!item||!grounded(item.row,item.text)||used.some(x=>key(x.text)===key(item.text))||(!explicit&&(seenText.has(key(item.text))||displayedPassages.some(prior=>repeatsReaderPassage(item.text,prior))))||!distinct(used,item)||(!explicit&&!distinct(priorContributions,item)))return false;
   seenText.add(key(item.text));displayedPassages.push(item.text);used.push(item);list.push(item);return true;
  };
+ const retainEarlier=item=>{if(!item)return;seenText.add(key(item.text));displayedPassages.push(item.text);priorContributions.push(item);};
  const correction=event.correction;
  if(correction)add(developments,exactChange(correction,correction.title,'correction',byId),true);
  const development=event.development;
@@ -63,7 +65,7 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],h
   const after=exactChange(development.after?.source,development.after?.excerpt,'reported-development',byId);
   if(before&&after&&before.row.url!==after.row.url&&before.row.publishedAt>0&&before.row.publishedAt<after.row.publishedAt){
    // Preserve the earlier witness even if it already appeared in the headline.
-   if(add(developments,after,true))developments.at(-1).before=before;
+   if(add(developments,after,true)){developments.at(-1).before=before;retainEarlier(before);}
   }
  }
  for(const change of event.reportedChanges||[]){
@@ -96,7 +98,7 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],h
   if(!sameAnchor&&!qualifiedPair)continue;
   const earlier=sourceContribution(before,change.before.text,'earlier-report','source-reported');
   const later=sourceContribution(after,change.after.text,'reported-comparison','source-reported');
-  if(add(developments,later,true))Object.assign(developments.at(-1),{before:earlier,axes:change.axes});
+  if(add(developments,later,true)){Object.assign(developments.at(-1),{before:earlier,axes:change.axes});retainEarlier(earlier);}
  }
  // A directly linked prospective report followed by an explicit decision
  // is a reported stage progression, not an independently verified change.
@@ -104,7 +106,7 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],h
   if(developments.length+progressions.length>=limit)break;
   const before=sourceContribution(item.before.row,item.before.text,'earlier-report','source-reported');
   const after=sourceContribution(item.after.row,item.after.text,'reported-stage-progression','source-reported');
-  if(add(progressions,after,true))Object.assign(progressions.at(-1),{before,stage:item.stage,family:item.family});
+  if(add(progressions,after,true)){Object.assign(progressions.at(-1),{before,stage:item.stage,family:item.family});retainEarlier(before);}
  }
  // Explicit source-described sequences are useful context, not a comparable state transition.
  for(const item of [...candidates,...localContext]){
@@ -157,7 +159,7 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],h
   const source=current||witness;
   if(!source?.url||!source.title||source.hidden)continue;
   const row={...source,id:source.id||source.reportId};
-  if(!visible(row)||byId.has(row.id)||historySeen.has(row.url)||seenText.has(key(row.title))||displayedPassages.some(prior=>repeatsReaderPassage(row.title,prior))||!row.publishedAt)continue;
+  if(!visible(row)||byId.has(row.id)||historySeen.has(row.url)||seenText.has(key(row.title))||displayedPassages.some(prior=>repeatsReaderPassage(row.title,prior))||!Number.isFinite(Number(row.publishedAt))||Number(row.publishedAt)<=0)continue;
   historySeen.add(row.url);
   history.push({...sourceContribution(row,row.title,'related-history','related-coverage'),parentId:current?related.id:null,observedAt:member.observedAt,historyRelation:member.qualifiedThread?'qualified-thread':'related-reference'});
  }
