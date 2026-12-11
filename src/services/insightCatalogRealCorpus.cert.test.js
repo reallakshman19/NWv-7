@@ -124,9 +124,13 @@ it('applies fallback within the occurrence, not a different development in the p
  const high=rows.find(row=>row.id===ids[0]),low=rows.find(row=>row.id===ids[1]);
  expect(high?.sourceTier).toBe('A');expect(low?.sourceTier).toBe('C');
  const parentId='controlled:'+high.id, cfg={...DEFAULT_CONFIG,TIER_C_FALLBACK:true};
- const a={...high,parentId,occurrenceAnchorId:high.id},b={...low,parentId,occurrenceAnchorId:low.id};
+ // Keep the real source identities; explicitly control the domain so this
+ // assertion isolates occurrence membership from the existing diversity policy.
+ const a={...high,parentId,occurrenceAnchorId:high.id,sourceContentDomain:'general'};
+ const b={...low,parentId,occurrenceAnchorId:low.id,sourceContentDomain:'general'};
  expect(applyTierCFallback([a,b],cfg).map(row=>row.id)).toEqual(ids);
- const competing={...b,occurrenceAnchorId:a.occurrenceAnchorId,sourceContentDomain:a.sourceContentDomain};
+ const competing={...b,occurrenceAnchorId:a.occurrenceAnchorId};
  expect(applyTierCFallback([a,competing],cfg).map(row=>row.id)).toEqual([a.id]);
+ expect(applyTierCFallback([a,{...competing,sourceContentDomain:'business'}],cfg).map(row=>row.id)).toEqual(ids);
  expect(applyTierCFallback([a,competing],{...cfg,TIER_C_FALLBACK:false}).map(row=>row.id)).toEqual(ids);
 });

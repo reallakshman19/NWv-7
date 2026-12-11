@@ -6,8 +6,11 @@ import {createServer} from 'vite';
 const path='public/newsdata/insight_latest.json',maxBytes=3000000;
 const arg=name=>{const pos=process.argv.indexOf(name);return pos<0?null:process.argv[pos+1];};
 const check=process.argv.includes('--check');
-const previousPath=arg('--previous'),currentPath=arg('--current');
-if(!check&&(previousPath||currentPath))throw Error('Replay input is read-only; use --check');
+const previousPath=arg('--previous'),currentPath=arg('--current'),outputPath=arg('--output');
+if(!check&&(previousPath||currentPath||outputPath))throw Error('Replay input is read-only; use --check');
+// Explicit exclusive-create output for independent consumer replay. Never
+// overwrite an existing publication or archive in read-only replay mode.
+if(process.argv.includes('--output')&&!outputPath)throw Error('--output requires a new file path');
 const current=JSON.parse(await readFile(currentPath||path,'utf8'));
 const prior=previousPath?JSON.parse(await readFile(previousPath,'utf8')):JSON.parse(execFileSync('git',['show','HEAD:'+path],{encoding:'utf8',maxBuffer:maxBytes*2}));
 const server=await createServer({configFile:false,server:{middlewareMode:true,watch:null},appType:'custom',logLevel:'error'});
@@ -34,6 +37,7 @@ try{
  let output=JSON.stringify({...current,storyRegistry});
  while(Buffer.byteLength(output)>maxBytes&&trim())output=JSON.stringify({...current,storyRegistry});
  if(Buffer.byteLength(output)>maxBytes)throw Error('Continuity metadata exceeds existing snapshot budget; original publication retained');
+ if(check&&outputPath)await writeFile(outputPath,output,{flag:'wx'});
  if(!check){
   await writeFile(path+'.registry.tmp',output);
   await rename(path+'.registry.tmp',path);
