@@ -1,6 +1,7 @@
 import {cleanSourceText,sourceExcerpt,editorialEvidenceFor} from './insightEditorialBrief.js';
 import {readerAngleEvidence,reportAngleEvidence} from './insightOverviewIntelligence.js';
-import {supportsEditorialClaim,assertionSentences} from '../insight/src/cluster/sourceAssertion.js';
+import {supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
+import {readerSourceSentences,completeReaderPassage,repeatsReaderPassage} from './insightReaderPassages.js';
 import {reportedContextRole,reportedSequence} from './insightStoryContext.js';
 import {publisherHeadlineBody} from '../insight/src/cluster/publisherHeadline.js';
 
@@ -26,9 +27,9 @@ function reportCandidates(row,relation){
  const selected=sourceExcerpt(row);
  // A source-selected excerpt may give a meaningful angle without a strict
  // comparable proposition. Do not infer that it corroborates the headline.
- const body=[...new Set([...selected.sentences,...selected.context])];
+ const body=[...new Set([...selected.sentences,...selected.context].map(text=>completeReaderPassage(row,text)))];
  const angle=reportAngleEvidence(row,publisherHeadlineBody(row));
- const headline=angle.sourceContext&&grounded(row,angle.scope)?sourceContribution(row,angle.scope,'context',relation,angle):sourceContribution(row,row.title,'report',relation,angle);
+ const headline=angle.sourceContext&&grounded(row,angle.scope)?sourceContribution(row,completeReaderPassage(row,angle.scope),'context',relation,angle):sourceContribution(row,row.title,'report',relation,angle);
  return [headline,
   ...body.filter(text=>grounded(row,text)).map(text=>sourceContribution(row,text,'context',relation))];
 }
@@ -42,15 +43,15 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],h
  const lead=byId.get(event?.lead?.id);
  const empty={angles:[],significance:[],developments:[],sequences:[],history:[],unresolved:false};
  if(!lead||!event.leadMatchesHeadline||!Number.isInteger(limit)||limit<1)return empty;
- const anchor=identity(lead),seenText=new Set([key(event.headline),...shown.map(key)].filter(Boolean));
+ const anchor=identity(lead),seenText=new Set([key(event.headline),...shown.map(key)].filter(Boolean)),displayedPassages=[event.headline,...shown];
  const candidates=rows.flatMap(row=>reportCandidates(row,identity(row)===anchor?'same-occurrence':'related-coverage'));
  // The lead publisher's own summary can supply reported reasons even when
  // strict claim matching abstains. Never use another occurrence's summary.
- const localContext=rows.filter(row=>identity(row)===anchor).flatMap(row=>assertionSentences(row.excerpt??row.summary).filter(text=>grounded(row,text)).map(text=>sourceContribution(row,text,'context','same-occurrence')));
+ const localContext=rows.filter(row=>identity(row)===anchor).flatMap(row=>readerSourceSentences(row).filter(text=>grounded(row,text)).map(text=>sourceContribution(row,text,'context','same-occurrence')));
  const used=[],angles=[],significance=[],developments=[],sequences=[],history=[];
  const add=(list,item,explicit=false)=>{
-  if(!item||!grounded(item.row,item.text)||used.some(x=>key(x.text)===key(item.text))||(!explicit&&seenText.has(key(item.text)))||!distinct(used,item))return false;
-  seenText.add(key(item.text));used.push(item);list.push(item);return true;
+  if(!item||!grounded(item.row,item.text)||used.some(x=>key(x.text)===key(item.text))||(!explicit&&(seenText.has(key(item.text))||displayedPassages.some(prior=>repeatsReaderPassage(item.text,prior))))||!distinct(used,item))return false;
+  seenText.add(key(item.text));displayedPassages.push(item.text);used.push(item);list.push(item);return true;
  };
  const correction=event.correction;
  if(correction)add(developments,exactChange(correction,correction.title,'correction',byId),true);
@@ -136,7 +137,7 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],h
   const source=current||witness;
   if(!source?.url||!source.title||source.hidden)continue;
   const row={...source,id:source.id||source.reportId};
-  if(!visible(row)||byId.has(row.id)||historySeen.has(row.url)||seenText.has(key(row.title))||!row.publishedAt)continue;
+  if(!visible(row)||byId.has(row.id)||historySeen.has(row.url)||seenText.has(key(row.title))||displayedPassages.some(prior=>repeatsReaderPassage(row.title,prior))||!row.publishedAt)continue;
   historySeen.add(row.url);
   history.push({...sourceContribution(row,row.title,'related-history','related-coverage'),parentId:current?related.id:null,observedAt:member.observedAt,historyRelation:member.qualifiedThread?'qualified-thread':'related-reference'});
  }
