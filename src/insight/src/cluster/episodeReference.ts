@@ -49,6 +49,8 @@ type Prepared=ReferenceFeatures&{headPhrases:Set<string>;bodyPhrases:Set<string>
 export class EpisodeReferenceContext {
   private features=new WeakMap<InsightStory,Prepared>();
   private df=new Map<string,number>();
+  private weights=new Map<string,number>();
+  private titleWeights=new WeakMap<Prepared,number>();
   private names=new Set<string>();
   private size:number;
   readonly assertionActors:ReturnType<typeof createAssertionActorIndex>;
@@ -56,6 +58,7 @@ export class EpisodeReferenceContext {
     this.size=rows.length;
     for(const row of rows)for(const name of namedHazardIdentities(row.title))this.names.add(name);
     for(const row of rows)for(const word of this.get(row).body)this.df.set(word,(this.df.get(word)||0)+1);
+    for(const [word,count] of this.df)this.weights.set(word,Math.log((1+this.size)/(1+count))+1);
     this.assertionActors=createAssertionActorIndex(rows.map(row=>this.get(row).assertion));
   }
   get(row:InsightStory):Prepared {
@@ -88,13 +91,15 @@ export class EpisodeReferenceContext {
     const ab=intersection(x.title,y.body),ba=intersection(y.title,x.body);
     const shared=[...new Set([...ab,...ba])];
     const phrases=[...new Set([...intersection(x.headPhrases,y.bodyPhrases),...intersection(y.headPhrases,x.bodyPhrases)])];
-    const weight=(word:string)=>Math.log((1+this.size)/(1+(this.df.get(word)||0)))+1;
-    const cover=(all:Set<string>,common:string[])=>{
-      let n=0,d=0;for(const word of all)d+=weight(word);for(const word of common)n+=weight(word);
+    const weight=(word:string)=>this.weights.get(word)??(Math.log(1+this.size)+1);
+    const cover=(all:Prepared,common:string[])=>{
+      let d=this.titleWeights.get(all);
+      if(d===undefined){d=0;for(const word of all.title)d+=weight(word);this.titleWeights.set(all,d);}
+      let n=0;for(const word of common)n+=weight(word);
       return d?Math.min(1,n/d):0;
     };
     return {shared,head,phrases,subject:intersection(x.subjects,y.subjects).length>0,
-      number:intersection(x.numbers,y.numbers).length>0,containment:Math.max(cover(x.title,ab),cover(y.title,ba)),scope:this.scope(x,y)};
+      number:intersection(x.numbers,y.numbers).length>0,containment:Math.max(cover(x,ab),cover(y,ba)),scope:this.scope(x,y)};
   }
 }
 /** Inverted index over actual source-text references. Candidate retrieval and

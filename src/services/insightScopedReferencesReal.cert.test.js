@@ -20,3 +20,12 @@ describe('actual source-scoped reference comparisons',()=>{
   expect(observations.length).toBe(210);
  });
 });
+
+
+it('uses exact venue-qualified suspension and recognized relay navigation instead of company-only occurrence identity',()=>{
+ const suspension=compare('cbb482bdb9dbfac1','35c5dfc01c792bba');
+ expect(suspension.direct.some(key=>key==='market-trading-suspension:spicejet|bse:suspension')).toBe(true);
+ expect(compare('eb2850ae933ec37b','35c5dfc01c792bba').direct).toEqual([]);
+ expect(compare('35c5dfc01c792bba','ad058e10815b4232').direct).toEqual([]);
+ expect(compare('664949715ebb8be9','6f84f7a36de64a7e').direct.some(key=>key.startsWith('exact-headline:'))).toBe(true);
+});

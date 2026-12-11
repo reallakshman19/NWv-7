@@ -3,24 +3,31 @@ import policy from '../../../../config/insight_scoped_reference_policy.json';
 // Thread-only keys never merge occurrences or promote source evidence.
 const normalize=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/[’']s\b/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const wire=new RegExp(policy.wireSuffix,'i'),excluded=new RegExp(policy.exactHeadlineExclude,'i');
+const relaySection=new RegExp(policy.relaySectionSuffix,'i');
 const ignored=new Set(policy.excludedScopeWords);
 const rules=policy.scopeRules.map(rule=>({...rule,compiled:new RegExp(rule.pattern,'giu'),required:rule.required?new RegExp(rule.required,'iu'):null}));
 export function readScopedReferences(story){
- const original=String(story?.title||'').replace(wire,'').replace(/^EXCLUSIVE:\s*/i,'').trim();
- const title=normalize(original),text=original+' '+String(story?.summary||'');
+ const raw=String(story?.title||'');
+ const original=raw.replace(wire,'').replace(/^EXCLUSIVE:\s*/i,'').trim();
+ // Only a recognized publisher suffix permits dropping a trailing navigation
+ // label. Never strip an arbitrary substantive pipe-separated headline.
+ const relayHeadline=wire.test(raw)?original.replace(relaySection,'').trim():original;
+ const title=normalize(relayHeadline),text=original+' '+String(story?.summary||'');
  const direct=new Set(),thread=new Set();
  if(title.split(' ').length>=policy.minExactHeadlineTokens&&!excluded.test(title))direct.add('exact-headline:'+title);
  for(const rule of rules){
-  const input=rule.scope==='headline'?original:text;
-  if(rule.required&&!rule.required.test(input))continue;
-  for(const match of input.matchAll(rule.compiled)){
-   const parts=rule.groups.map(index=>normalize(match[index]));
+  const inputs=rule.scope==='headline'?[original]:rule.scope==='source-clause'?[original,...String(story?.summary||'').split(/(?:;|[.!?]\s+|<[^>]+>)/u)]:[text];
+  for(const input of inputs){
+   if(rule.required&&!rule.required.test(input))continue;
+   for(const match of input.matchAll(rule.compiled)){
+   const parts=rule.groups.map(index=>normalize(match[index])).map(value=>rule.aliases?.[value]||value);
    if(parts.some(value=>!value||ignored.has(value)))continue;
    // State and named identity are both part of direct identity. Thread keys
    // describe only a shared scoped subject/proceeding, not same occurrence.
    const key=rule.family+':'+parts.join('|');
    if(rule.mode==='direct')direct.add(key+':'+rule.state);
    else thread.add(key);
+   }
   }
  }
  return {direct:[...direct],thread:[...thread]};

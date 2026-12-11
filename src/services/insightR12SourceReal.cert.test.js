@@ -39,3 +39,14 @@ it('exposes a real attributed prospective position variation across linked occur
  expect(changes.some(c=>c.before.row.id===rows[0].id&&c.after.row.id===rows[1].id&&c.axes.includes('state'))).toBe(true);
  expect(compareStoryAngleHistory(groups.map(g=>({...g,items:g.items.map(item=>({...item,relatedOnly:true}))})))).toEqual([]);
 });
+
+
+it('does not infer a temporal change from genuine opposed positions assigned the same publication clock or URL',()=>{
+ const rows=fixture.groups[0].map(id=>report(byId.get(id),id));
+ const groupFor=reports=>groupReportPerspectives(reports).map(g=>({kind:g.kind,items:perspectiveHighlights(g).map(item=>({...item,occurrenceId:item.row.id,relatedOnly:false}))}));
+ expect(compareStoryAngleHistory(groupFor(rows)).length).toBeGreaterThan(0);
+ const simultaneous=rows.map(row=>({...row,publishedAt:rows[0].publishedAt}));
+ expect(compareStoryAngleHistory(groupFor(simultaneous))).toEqual([]);
+ const revision=rows.map(row=>({...row,url:rows[0].url}));
+ expect(compareStoryAngleHistory(groupFor(revision))).toEqual([]);
+});

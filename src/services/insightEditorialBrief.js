@@ -319,25 +319,40 @@ export function compareStoryAngleHistory(groups){
   for(const observation of item.observations?.length?item.observations:[item]){
    const c=observation.claim,scope=editorialScopeKey(c);
    if(!scope||!observation.row?.url||!observation.row.publishedAt)continue;
-   const list=byScope.get(scope)||[];
-   list.push({...item,...observation,text:c.scope,sourceSpan:c.span});byScope.set(scope,list);
+   // Interleaved reports for different explicit periods cannot overwrite
+   // one another's prior state. Relative periods retain occurrence scope.
+   const times=c.timeScope||[],relative=times.some(t=>/\b(?:today|yesterday|tomorrow|this|last|next)\b/i.test(t));
+   const period=JSON.stringify([scope,times,relative?(item.occurrenceId||observation.row.occurrenceAnchorId||observation.row.id):null]);
+   const list=byScope.get(period)||[];
+   list.push({...item,...observation,text:c.scope,sourceSpan:c.span});byScope.set(period,list);
   }
  }
  const out=[];
  for(const items of byScope.values()){
-  items.sort((a,b)=>a.row.publishedAt-b.row.publishedAt);
-  let previous=null;
-  for(const item of items){
-   const key=editorialClaimKey(item.claim);
-   // Collapse adjacent repeats, not every earlier state: A→B→A may be a reversal.
-   if(previous&&editorialClaimKey(previous.claim)===key)continue;
-   if(previous&&previous.row.url!==item.row.url&&previous.row.publishedAt<item.row.publishedAt){
-    const axes=['state','modality','polarity','quantities'].filter(axis=>JSON.stringify(previous.claim[axis])!==JSON.stringify(item.claim[axis]));
-    // Different reporting periods alone do not prove a changed state.
-    if(JSON.stringify(previous.claim.timeScope)!==JSON.stringify(item.claim.timeScope)){previous=item;continue;}
-    if(axes.length)out.push({before:previous,after:item,axes});
-   }
-   previous=item;
+  items.sort((a,b)=>a.row.publishedAt-b.row.publishedAt||String(a.row.id).localeCompare(String(b.row.id)));
+  let previous=[];
+  for(let start=0;start<items.length;){
+   let end=start+1;while(end<items.length&&items[end].row.publishedAt===items[start].row.publishedAt)end++;
+   const current=items.slice(start,end);start=end;
+   const keys=new Set(current.map(item=>editorialClaimKey(item.claim)));
+   // Same-publication-time disagreement has no chronology. It belongs in
+   // reporting differences, not a manufactured A→B sequence.
+   if(keys.size!==1){previous=[];continue;}
+   const key=keys.values().next().value;
+   if(previous.length&&editorialClaimKey(previous[0].claim)!==key){
+    const pair=current.flatMap(after=>previous.filter(before=>before.row.url!==after.row.url).map(before=>({before,after}))).sort((a,b)=>b.before.row.publishedAt-a.before.row.publishedAt)[0];
+    if(pair){
+     const axes=['state','modality','polarity','quantities'].filter(axis=>JSON.stringify(pair.before.claim[axis])!==JSON.stringify(pair.after.claim[axis]));
+     if(axes.length)out.push({...pair,axes});
+    }
+    previous=current;
+   }else if(previous.length){
+    // Retain the most recent witness per URL so a revision of one article
+    // cannot hide a distinct prior source with the same reported state.
+    const byUrl=new Map(previous.map(item=>[item.row.url,item]));
+    for(const item of current)byUrl.set(item.row.url,item);
+    previous=[...byUrl.values()];
+   }else previous=current;
   }
  }
  return out.sort((a,b)=>b.after.row.publishedAt-a.after.row.publishedAt);

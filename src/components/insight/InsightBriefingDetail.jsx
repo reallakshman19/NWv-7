@@ -23,7 +23,8 @@ export default function InsightBriefingDetail({event, view, setView, headingRef,
   },[event,observedAt,historyHours]);
   const projection=useMemo(()=>createEditorialViewProjection(event),[event]);
   const comparisonView=view==='Perspectives'||view==='Timeline';
-  const historyView=comparisonView||view==='Overview';
+  const hasEarlierCoverage=Boolean(continuity&&(continuity.observations?.length||continuity.linked?.length||continuity.thread?.occurrences.length>1));
+  const historyView=(comparisonView||view==='Overview')&&(hasEarlierCoverage||event.visibleCount>1);
   const historyGroups=useMemo(()=>{
     if(!historyView||!continuity)return [];
     const eligible=row=>isInsightReportCurrent(row,observedAt,historyHours);

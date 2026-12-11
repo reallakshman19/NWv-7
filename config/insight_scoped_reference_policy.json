@@ -40,13 +40,27 @@
     },
     {
       "family": "market-trading-suspension",
-      "scope": "source",
-      "mode": "direct",
+      "scope": "source-clause",
+      "mode": "thread",
       "pattern": "\\b([\\p{L}\\p{N}.-]{3,40})\\s+shares\\s+(?:are\\s+|were\\s+)?(?:barred|suspended)\\s+from\\s+trading\\b",
-      "required": "\\b(?:bse|nse|exchange)\\b",
       "groups": [
         1
       ],
+      "state": "suspension"
+    },
+    {
+      "family": "market-trading-suspension",
+      "scope": "source-clause",
+      "mode": "direct",
+      "pattern": "\\b([\\p{L}\\p{N}.-]{3,40})\\s+shares\\s+(?:are\\s+|were\\s+)?(?:barred|suspended)\\s+from\\s+trading\\s+(?:on|at|by)\\s+(?:the\\s+)?(BSE|NSE|Bombay Stock Exchange|National Stock Exchange)\\b",
+      "groups": [
+        1,
+        2
+      ],
+      "aliases": {
+        "bombay stock exchange": "bse",
+        "national stock exchange": "nse"
+      },
       "state": "suspension"
     },
     {
@@ -110,5 +124,6 @@
     "former",
     "report",
     "reports"
-  ]
+  ],
+  "relaySectionSuffix": "\\s*\\|\\s*(?:India News|World News|Business News|Markets|Latest News|News)$"
 }

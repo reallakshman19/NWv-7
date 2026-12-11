@@ -7,13 +7,13 @@
 | PR | #290 draft |
 | Branch | feat/ins-r01-event-briefing |
 | Base | a0563d0ebbcc479c2b2bfcae9e5c89b1365c489b; Main 7c2a06997f7c1775700db4bab38e8280d1e965de advanced 2 data-only commits |
-| HEAD | 6c844f0c649f89754efb76524a1d90c4f765ffc7 (R16 parent; enclosing commit authoritative) |
+| HEAD | e725a6ad244743f55d6e1103415afed64a1a490f (R17 parent; enclosing commit authoritative) |
 | PR status | OPEN DRAFT — no merge |
-| Current stage | R16 — integrated source evidence and expiry-safe relationships |
+| Current stage | R17 — scoped occurrence authority, chronological evidence and reference computation |
 | Last completed stage | Stage 3 — previous scoped-reference reconciliation |
-| Engineering status | IN_PROGRESS — bounded R16 increment |
-| Exact next action | Reconcile R16 CI and full B4/B5/C4 native results; retain frozen IR source assignment |
-**Handover in 60 seconds:** R15 lint failure duplicate import corrected in R16. R16 preserves live edge witnesses when sibling expires, drops stale anchor identity, integrates one Overview evidence projection and explicit original source witnesses; native CI and independent adjudication pending. No merge.
+| Engineering status | IN_PROGRESS — bounded R17 production candidate |
+| Exact next action | Reconcile R17 native artifacts; continue full B4/B5/C4 and independent review |
+**Handover in 60 seconds:** R16 native NW lint/unit/build 2971 tests passed,14 skipped. Exact native advisory artifact 25 direct TP/0 FP/35 FN, 9/22 thread links; browser 24 bounded NW scenarios; paired starts 12 pairs and startup regression. R17 venue-local identity, relay normalization, period-local publication comparison, reference weight/grammar reuse; native validation pending. IR stage 1 frozen, stage 2 updated. No merge.
 ## 1. Mission and engineering intent
 Transform reports into traceable distinct occurrences and related coverage; preserve original publication, attributed claims, source origins and accessible full catalog. User consequence: avoid repetitive news, false event grouping and memory-heavy startup. Scope B3/C3/V1; reuse existing acquisition, ranking, worker, cache and four detail views; no new DB, parallel engine, paid API, mocked acceptance, artificial gate or unapproved merge. Existing policy thresholds reused; Balanced/Engine order selectable in UI. Keep legacy oversized files to integration-only changes; new modules <300 lines.
 ## 2. Mission status
@@ -251,3 +251,7 @@ R14 NW 7/7 workflows succeeded; companion no runs returned. ISS-R15-01 direct th
 
 ## R16 — B4/B5/C4 integrated source evidence — 11 December 2026
 ISS-R16-01 R15 exact-head CI lint failed duplicate pruneInsightRegistry import (NW run 48707973837 job 149723836521); removed duplicate without disabling tests. ISS-R16-02 expiry of unrelated sibling erased valid direct edge, now retain only exact eligible member pairs and clear dangling thread references. ISS-R16-03 prior thread identifier alone could recreate withdrawn/expired anchor; rebuild from retained scope/direct evidence. IMP-R16-04 unified Overview evidence budget suppresses repeated typed and exact textual contributions across summary/support, preserves remaining context, explicit source witnesses and full Sources/Perspectives; no invented factual prose. IMP-R16-05 reader counts only live direct references, unresolved report groups remain distinct. Existing worker/storage/retention unchanged. Actual archived source tests authored; native R16 execution pending. OnBoard-IR frozen Stage 1 verified and Stage 2 updated with R15 reconciliation. No independent return, merge or manual deployment. Full B4/B5/C4 IN_PROGRESS.
+
+
+## R17 — integrated B4/B5/C4 from actual native evidence — 11 December 2026
+R16 actual native run 48708909037 lint/unit/build succeeded 2971/2985 Vitest,14 skipped; advisory artifact 16484943778: direct TP25 FP0 FN35 TN92, precision 100%, recall41.67% observed direct subset; 5 unobserved,2 unknown; explicit thread 9/22. NW 24 scenarios across two viewports, 12 paired startup timing comparisons, cold medians desktop 4.88s versus 2.58s, mobile 4.77s versus 2.06s; 3 feature reuse transitions output-identical. Not independent labels or companion browser. ISS-R17-01 market suspension direct identity now venue-specific in same clause, unqualified issuer only thread; known publisher relay suffix and navigation trailer normalized without erasing substantive pipes. ISS-R17-02 chronology groups comparable periods, disallows simultaneous opposed assertions and same-URL-only transitions, preserves most recent distinct witnesses. IMP-R17-03 precompile assertion regex/alias maps and reference weights, reuse title denominators; avoid history projection for singleton with no earlier coverage. Source-based controls added to existing suites. No new engine/storage/worker/provider/gates or retention changes. R17 native execution pending. Stage 1 frozen; Stage 2 ledger updated after replay. Full roadmap remains IN_PROGRESS; no merge or manual deployment.
