@@ -53,9 +53,11 @@ try {
     const headline=await button.locator('strong').innerText();
     await button.click();
     const detail=page.getByRole('article',{name:'Event briefing'});await detail.waitFor();
+    await page.waitForTimeout(150);
     await screenshot('03-reader');
+    if(mobile){const top=await detail.locator('h2').evaluate(n=>{const b=n.getBoundingClientRect();return {y:b.top,bottom:b.bottom,viewport:innerHeight};});require(top.y>=0&&top.bottom<=top.viewport,'reader headline starts outside viewport '+JSON.stringify(top));}
     require((await detail.locator('h2').innerText()).trim()===headline.trim(),'wrong headline');
-    if(mobile){await page.getByRole('button',{name:'All stories'}).click();await button.waitFor();await page.waitForTimeout(150);const after=await button.evaluate(n=>n.getBoundingClientRect().top);require(Math.abs(after-before)<=40,'scroll restore '+before+' -> '+after);return {headline,before,after};}
+    if(mobile){await page.getByRole('button',{name:'All stories'}).click();await button.waitFor();await page.waitForTimeout(150);await screenshot('03b-return');const after=await button.evaluate(n=>n.getBoundingClientRect().top);require(Math.abs(after-before)<=40,'scroll restore '+before+' -> '+after);return {headline,before,after};}
     return {headline,before};
    });
    await check('C4 six scope buttons respond',async()=>{
@@ -75,12 +77,16 @@ try {
     return {searched:title,filters:values};
    });
    await check('G1 image credit is symbol-only, attribution retained',async()=>{
-    const figures=list.locator('figure[data-story-photo]');
-    for(const f of (await figures.all()).slice(0,10)){await f.scrollIntoViewIfNeeded();try{await f.locator('img').evaluate(n=>n.decode());}catch{}}
-    const credits=await page.locator('figure[data-photo-state="decoded"] figcaption').evaluateAll(ns=>ns.map(n=>({text:n.textContent,aria:n.querySelector('[aria-label]')?.getAttribute('aria-label'),url:n.querySelector('a')?.href,position:getComputedStyle(n).position})));
+    const figures=page.locator('.ib-root figure[data-story-photo]:visible');
+    const probes=[];
+    for(let i=0;i<Math.min(10,await figures.count());i++){
+      const f=figures.nth(i);
+      try{await f.scrollIntoViewIfNeeded({timeout:2000});await f.locator('img').evaluate(n=>n.decode(),undefined,{timeout:2000});}catch(e){probes.push(String(e));}
+    }
+    const credits=await page.locator('figure[data-photo-state="decoded"]:visible figcaption').evaluateAll(ns=>ns.map(n=>({text:n.textContent,aria:n.querySelector('[aria-label]')?.getAttribute('aria-label'),url:n.querySelector('a')?.href,position:getComputedStyle(n).position})));
     require(credits.every(x=>x.text.trim()==='ⓘ'&&x.aria&&x.position==='absolute'),'visible prose or missing attribution');
     require(credits.length>0,'no decoded publisher photo observed; attribution not proven');
-    return credits;
+    return {credits,probes};
    });
    await check('G2 viewport and errors',async()=>{
     const value=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,diagnosticOpen:document.querySelector('.insight-reader-diagnostics')?.open}));
