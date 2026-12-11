@@ -76,3 +76,9 @@
 .ib-root .ib-angle-label>span:first-child{min-width:0}
 .ib-root .ib-angle-label .ib-qualification-detail{max-width:min(32ch,100%);overflow-wrap:anywhere}
 .ib-root .ib-story-card .ib-meta{display:flex;align-items:center;gap:.2rem;flex-wrap:wrap}
+
+/* Source attribution remains reachable without a full-width prose caption. */
+.ib-root figure[class*="home-story-photo--insight-"]{position:relative}
+.ib-root figure[class*="home-story-photo--insight-"] figcaption.ib-photo-credit{position:absolute;inset-block-end:4px;inset-inline-end:4px;padding:0;margin:0;background:rgba(0,0,0,.78);border-radius:5px;color:#fff;line-height:1}
+.ib-root figure[class*="home-story-photo--insight-"] .ib-photo-credit>a,.ib-root figure[class*="home-story-photo--insight-"] .ib-photo-credit>span{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:#fff;text-decoration:none;font-size:16px}
+.ib-root .ib-photo-credit a:focus-visible{outline-offset:-3px}
