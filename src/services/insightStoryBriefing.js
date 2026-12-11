@@ -1,6 +1,6 @@
 import {cleanSourceText,sourceExcerpt,editorialEvidenceFor} from './insightEditorialBrief.js';
 import {readerAngleEvidence,reportAngleEvidence} from './insightOverviewIntelligence.js';
-import {supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
+import {supportsEditorialClaim,assertionSentences} from '../insight/src/cluster/sourceAssertion.js';
 import {publisherHeadlineBody} from '../insight/src/cluster/publisherHeadline.js';
 
 const key=value=>cleanSourceText(value).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -13,6 +13,7 @@ const grounded=(row,text)=>Boolean(key(text)&&[row.title,row.excerpt??row.summar
 const consequence=/\b(?:because|due to|as a result|resulting in|led to|leads to|leading to|means that|could lead to|could affect|will affect|impact on|consequences? for|in response to|in order to|so that|aims? to|intended to)\b/iu;
 const qualified=/\b(?:may|might|could|would|if|unless|expected|plans? to|aims? to|alleged|reportedly|according to|claims? that)\b/iu;
 
+export function hasReportedSignificance(text){return consequence.test(text);}
 function sourceContribution(row,text,role,relation,evidence=readerAngleEvidence(row,text)){
  return {row,text,role,relation,evidence,qualified:qualified.test(text)};
 }
@@ -44,6 +45,9 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[]}=
  if(!lead||!event.leadMatchesHeadline||!Number.isInteger(limit)||limit<1)return empty;
  const anchor=identity(lead),seenText=new Set([key(event.headline),...shown.map(key)].filter(Boolean));
  const candidates=rows.flatMap(row=>reportCandidates(row,identity(row)===anchor?'same-occurrence':'related-coverage'));
+ // The lead publisher's own summary can supply reported reasons even when
+ // strict claim matching abstains. Never use another occurrence's summary.
+ const leadContext=assertionSentences(lead.excerpt??lead.summary).filter(text=>grounded(lead,text)&&hasReportedSignificance(text)).map(text=>sourceContribution(lead,text,'context','same-occurrence'));
  const used=[],angles=[],significance=[],developments=[],history=[];
  const add=(list,item,explicit=false)=>{
   if(!item||!grounded(item.row,item.text)||(!explicit&&seenText.has(key(item.text)))||!distinct(used,item))return false;
@@ -65,7 +69,7 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[]}=
   add(developments,exactChange(change.source,change.excerpt,'reported-development',byId),true);
  }
  // Significance is explicitly attributed reason, effect or purpose, not generated causal inference.
- for(const item of candidates){
+ for(const item of [...candidates,...leadContext]){
   if(significance.length>=limit)break;
   if(item.relation!=='same-occurrence'||!consequence.test(item.text))continue;
   add(significance,{...item,role:'significance'});
