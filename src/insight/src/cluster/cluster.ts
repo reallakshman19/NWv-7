@@ -87,6 +87,8 @@ export function* clusterIntoParentEventSteps(
   const clusters: Cluster[] = [];
   // Assigned copies own occurrence membership; source index keeps original features.
   const assigned=new Map<string,InsightStory>();
+  const originals=new Map(stories.map(row=>[row.id,row]));
+  const occurrenceMembers=new Map<string,InsightStory[]>();
   let comparisons=0;
   const started=performance.now();
   const context=createClusterComparisonContext();
@@ -96,8 +98,9 @@ export function* clusterIntoParentEventSteps(
   profile.preparationMs=performance.now()-started;
 
   // Process highest-authority stories first — they become cluster seeds
+  const seedScores=new Map(stories.map(row=>[row.id,computeClusterSeedScore(row)]));
   const sorted = [...stories].sort((a, b) => {
-    const scoreDiff = computeClusterSeedScore(b) - computeClusterSeedScore(a);
+    const scoreDiff = seedScores.get(b.id)! - seedScores.get(a.id)!;
     if (scoreDiff !== 0) return scoreDiff;
 
     const authorityDiff = b.sourceAuthority - a.sourceAuthority;
@@ -115,7 +118,7 @@ export function* clusterIntoParentEventSteps(
     let related:Match|undefined;
     const compare=(member:InsightStory)=>{
       let value=evaluated.get(member.id);
-      if(!value){value=associator.compare(story,member,cfg,context);evaluated.set(member.id,value);}
+      if(!value){value=associator.compare(story,originals.get(member.id)??member,cfg,context);evaluated.set(member.id,value);}
       return value;
     };
     const priority=(m:Match)=>m.relation.relation==="same"?2:1;
@@ -147,7 +150,7 @@ export function* clusterIntoParentEventSteps(
       // Direct admission belongs to the proven occurrence group, not unrelated
       // sibling occurrences in a parent. Complete-link still checks every pair.
       const candidateAnchor=assigned.get(match.member.id)?.occurrenceAnchorId;
-      const group=cluster.stories.filter(member=>member.occurrenceAnchorId===candidateAnchor);
+      const group=candidateAnchor?occurrenceMembers.get(candidateAnchor)||[]:[];
       if(match.relation.relation==="same"&&group.length&&group.every(member=>compare(member).relation==="same")){
         accepted=match;acceptedSame=true;break;
       }
@@ -156,8 +159,9 @@ export function* clusterIntoParentEventSteps(
       if(conflict===undefined){
         conflict=cluster.stories.some(member=>{
           profile.conflictChecks++;
-          return references.scope(references.get(story),references.get(member))!=="compatible"||
-            hasConflictingEventIdentity(story,member,context.occurrences);
+          const original=originals.get(member.id)??member;
+          return references.scope(references.get(story),references.get(original))!=="compatible"||
+            hasConflictingEventIdentity(story,original,context.occurrences);
         });
         parentConflicts.set(match.index,conflict);
       }
@@ -184,6 +188,10 @@ export function* clusterIntoParentEventSteps(
         resolvedScore:accepted.relation.score,rule:relation,reason:accepted.relation.reason,
         topicDiagnostics:getTopicCohesionDiagnostics(story,anchor)};
       assigned.set(story.id,cluster.stories[cluster.stories.length-1]);
+      if(occurrenceAnchorId){
+        const group=occurrenceMembers.get(occurrenceAnchorId);
+        if(group)group.push(story);else occurrenceMembers.set(occurrenceAnchorId,[story]);
+      }
       index.add(accepted.index,story);
       if(threadLinks.length)(cluster.relatedReports??=[]).push(...threadLinks);
       if(related&&related.index!==accepted.index)(cluster.relatedReports??=[]).push({leftId:story.id,rightId:related.member.id,reason:related.relation.reason});
@@ -193,6 +201,7 @@ export function* clusterIntoParentEventSteps(
       if(related)cluster.relatedReports=[{leftId:story.id,rightId:related.member.id,reason:related.relation.reason}];
       if(threadLinks.length)(cluster.relatedReports??=[]).push(...threadLinks);
       assigned.set(story.id,cluster.stories[0]);
+      occurrenceMembers.set(story.id,[story]);
       index.add(clusters.length,story);clusters.push(cluster);
     }
   }

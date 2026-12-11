@@ -244,6 +244,12 @@ it('retires a direct thread witness even when its actual newer representative su
  const registry=reconcileStoryRegistry(result,null,Math.max(...[left,sibling,right].map(row=>row.publishedAt)));
  const record=r=>r.records.find(row=>row.parentId==='left');
  expect(record(pruneInsightRegistry(registry,at)).refs).toContain('id:'+right.id);
+ const beforeView=storyRegistryIndex({storyRegistry:registry,retentionReferenceMs:at});
+ const leftView=beforeView.get('left'),rightView=beforeView.get('right');
+ expect(leftView.linked.some(item=>item.parentId==='right'&&item.evidence.some(edge=>edge.current.reportId===left.id&&edge.other.reportId===right.id))).toBe(true);
+ expect(rightView.linked.some(item=>item.parentId==='left'&&item.evidence.some(edge=>edge.current.reportId===right.id&&edge.other.reportId===left.id))).toBe(true);
+ const afterView=storyRegistryIndex({storyRegistry:registry,retentionReferenceMs:at+1});
+ expect(afterView.get('right').linked.some(item=>item.evidence.some(edge=>edge.other.reportId===left.id))).toBe(false);
  const after=record(pruneInsightRegistry(registry,at+1));
  expect(after.source.reportId).toBe(sibling.id);expect(after.refs).toEqual([]);expect(after.threadWitnesses).toEqual([]);
 });

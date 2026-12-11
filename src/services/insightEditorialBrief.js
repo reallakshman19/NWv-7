@@ -199,8 +199,9 @@ export function storyThreadBrief(event){
  return [...linkedGroups].map(([key,lead])=>{
   const reports=members.get(key)||[lead];
   const primary=sourceExcerpt(lead);
-  const contributions=reports.length>1?buildAngleBriefing({lead,reports},undefined,primary):[];
-  return {...primary,reports,contributions};
+  // Keep the original sourceExcerpt contract for a single report.
+  if(reports.length===1)return primary;
+  return {...primary,reports,contributions:buildAngleBriefing({lead,reports},undefined,primary)};
  });
 }
 /** Existing snapshot worker prepares only currently featured reading rows.

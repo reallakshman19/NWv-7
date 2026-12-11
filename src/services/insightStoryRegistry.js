@@ -168,10 +168,34 @@ export function storyRegistryIndex(result){
  const records=new Map((registry?.records||[]).map(row=>[row.id,row]));
  const threads=indexStoryThreads(registry);
  const parentByRecord=new Map((registry?.active||[]).map(([parent,id])=>[id,parent]));
+ // Directed engine witnesses retain their original orientation in storage.
+ // Reading is reciprocal, but never transitive or a new occurrence identity.
+ const direct=new Map();
+ const add=(from,to,witness)=>{
+  if(!direct.has(from))direct.set(from,new Map());
+  const peers=direct.get(from);
+  if(!peers.has(to))peers.set(to,[]);
+  peers.get(to).push(witness);
+ };
+ for(const row of records.values()){
+  if(row.retiredAmbiguous)continue;
+  for(const id of row.linked||[]){
+   const other=records.get(id);
+   if(!other||other.retiredAmbiguous)continue;
+   const keys=new Set([...(other.keys||[]),...(other.historicalKeys||[])]);
+   for(const edge of row.threadWitnesses||[]){
+    if(!keys.has(edge.key))continue;
+    add(row.id,id,{id,key:edge.key,current:edge.current,other:edge.other});
+    add(id,row.id,{id:row.id,key:'id:'+edge.current.reportId,current:edge.other,other:edge.current});
+   }
+  }
+ }
  return new Map((registry?.active||[]).flatMap(([parent,id])=>{
   const row=records.get(id);if(!row)return [];
+  const peers=direct.get(id);
+  const linkedIds=unique([...(row.linked||[]),...(peers?.keys()||[])]);
   return [[parent,{id:row.id,thread:threads.get(row.threadId)||null,threadAmbiguous:row.threadAmbiguous||false,history:row.history||[],observations:row.observations||[],firstObservedAt:row.firstObservedAt||row.observedAt,continuity:row.continuity,
-    linked:(row.linked||[]).map(key=>records.get(key)).filter(Boolean) .map(({id,headline,observedAt,source,observations})=>({id,parentId:parentByRecord.get(id)||null,headline,observedAt,source,observations:observations||[],evidence:(row.linkEvidence||[]).filter(item=>item.id===id)})),predecessors:(row.predecessors||[]).map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt})=>({id,headline,observedAt}))}]];
+    linked:linkedIds.map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt,source,observations})=>({id,parentId:parentByRecord.get(id)||null,headline,observedAt,source,observations:observations||[],evidence:[...(row.linkEvidence||[]).filter(item=>item.id===id),...(peers?.get(id)||[])]})),predecessors:(row.predecessors||[]).map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt})=>({id,headline,observedAt}))}]];
  }));
 }
 
