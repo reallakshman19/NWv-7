@@ -70,13 +70,13 @@
       "id": "formal-decision",
       "state": "proposed",
       "pattern": "\\b(?:proposes?|proposed)\\b",
-      "objectPattern": "\\b(?:bills?|amendments?|proposals?|polic(?:y|ies)|schemes?|packages?|programmes?|programs?|rules?|regulations?|frameworks?|plans?|permits?|licen[cs]es?|contracts?|projects?|orders?|certifications?|zones?|applications?|resolutions?)\\b"
+      "objectPattern": "\\b(?:bills?|amendments?|proposals?|polic(?:y|ies)|schemes?|packages?|programmes?|programs?|rules?|regulations?|frameworks?|plans?|permits?|licen[cs]es?|contracts?|projects?|orders?|certifications?|zones?|applications?|resolutions?|tax(?:es)?|lev(?:y|ies)|tariffs?|charges?|fees?)\\b"
     },
     {
       "id": "formal-decision",
       "state": "withdrawn",
       "pattern": "\\b(?:withdraws?|withdrew)\\b",
-      "objectPattern": "\\b(?:bills?|amendments?|proposals?|polic(?:y|ies)|schemes?|packages?|programmes?|programs?|rules?|regulations?|frameworks?|plans?|permits?|licen[cs]es?|contracts?|projects?|orders?|certifications?|zones?|applications?|resolutions?)\\b"
+      "objectPattern": "\\b(?:bills?|amendments?|proposals?|polic(?:y|ies)|schemes?|packages?|programmes?|programs?|rules?|regulations?|frameworks?|plans?|permits?|licen[cs]es?|contracts?|projects?|orders?|certifications?|zones?|applications?|resolutions?|tax(?:es)?|lev(?:y|ies)|tariffs?|charges?|fees?)\\b"
     },
     {
       "id": "formal-decision",
@@ -125,7 +125,7 @@
       "objectPattern": "\\b(?:bill|amendment|resolution|act)\\b"
     }
   ],
-  "editorialVersion": "r7-legal-clause-scope-1",
+  "editorialVersion": "r11-attribution-scope-1",
   "editorialAssertionLabels": {
     "attendance-decision": "Declared attendance position",
     "rate-change": "Monetary policy",
@@ -331,7 +331,9 @@
         "orders",
         "ordered",
         "introduces",
-        "introduced"
+        "introduced",
+        "votes",
+        "voted"
       ]
     },
     {
@@ -476,7 +478,9 @@
         "plans",
         "planned",
         "intends",
-        "intended"
+        "intended",
+        "aims",
+        "aimed"
       ]
     }
   ],

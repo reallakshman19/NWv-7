@@ -1,6 +1,6 @@
 import React,{useMemo} from 'react';
 import {safeReportUrl} from '../../services/insightEventBriefing.js';
-import {buildEditorialBrief,cleanSourceText,storyThreadBrief,buildAngleBriefing} from '../../services/insightEditorialBrief.js';
+import {createEditorialViewProjection,cleanSourceText} from '../../services/insightEditorialBrief.js';
 export function ReportLink({row,children}){
  const url=safeReportUrl(row?.url);
  return url?<a href={url} target="_blank" rel="noopener noreferrer">{children||row.title||row.publisher}</a>:<span>{children||row?.title||'Source link unavailable'}</span>;
@@ -16,8 +16,9 @@ export function ReportedChanges({event}){
  if(!changes.length)return null;
  return <section aria-label="Explicitly reported changes"><h4>Explicitly reported changes</h4>{changes.map((change,i)=><div className="ib-support" key={change.source.id+'-'+i}><strong>{change.kind}</strong><p>{change.excerpt}</p><Attribution row={change.source}/>{change.span!==change.excerpt&&<details><summary>Source wording in context</summary><p>{change.span}</p></details>}</div>)}<p className="ib-meta">Publisher-reported actions, not independently verified state transitions. No earlier state has been invented.</p></section>;
 }
-export default function InsightEditorialOverview({event,continuity=event.continuity}){
- const {brief,thread,angles}=useMemo(()=>({brief:buildEditorialBrief(event),thread:storyThreadBrief(event),angles:buildAngleBriefing(event)}),[event]);
+export default function InsightEditorialOverview({event,continuity=event.continuity,projection}){
+ const view=useMemo(()=>projection||createEditorialViewProjection(event),[event,projection]);
+ const {brief,thread,angles}=view;
  const {primary,supporting,relatedCount}=brief,lead=primary.source;
  return <>
   <section className="ib-editorial-section" aria-label="Executive summary">
@@ -38,7 +39,7 @@ export default function InsightEditorialOverview({event,continuity=event.continu
    {event.revisionCount>0&&<p className="ib-meta">{event.revisionCount} earlier article versions are available in Sources. Text revisions are not automatically factual developments.</p>}
   </section>
   {angles.length>0&&<section className="ib-editorial-section" aria-label="Editorial angles"><h3>What the angles contribute</h3>
-   {angles.map(({kind,contribution:item,count})=><div className="ib-support" key={kind}><strong>{kind}</strong><p>{item.text}</p><Attribution row={item.row}/><p className="ib-meta">{item.claim.modality} · {item.claim.polarity}{item.claim.basis==='role-action'?' · Candidate contribution':''}{count>1?' · '+count+' extracted contributions':''}</p>{item.sourceSpan!==item.text&&<details><summary>Source wording in context</summary><p>{item.sourceSpan}</p></details>}</div>)}
+   {angles.map(({kind,contribution:item,count,key})=><div className="ib-support" key={key}><strong>{kind}</strong><p>{item.text}</p><Attribution row={item.row}/><p className="ib-meta">{item.claim.modality} · {item.claim.polarity}{item.claim.basis==='role-action'?' · Candidate contribution':''}{count>1?' · '+count+' extracted contributions':''}</p>{item.sourceSpan!==item.text&&<details><summary>Source wording in context</summary><p>{item.sourceSpan}</p></details>}</div>)}
    <p className="ib-meta">Source-attributed extracts, not independently verified facts. Open Perspectives for all available contributions.</p>
   </section>}
   {supporting.length>0&&<section className="ib-editorial-section" aria-label="Additional reporting"><div className="ib-eyebrow">Additional reporting</div><h3>Reports linked to the occurrence</h3>

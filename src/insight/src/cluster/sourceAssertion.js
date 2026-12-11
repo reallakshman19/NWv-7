@@ -1,5 +1,5 @@
 import policy from '../../../../config/insight_assertion_policy.json';
-import {readCompositionalClause} from './editorialClauseGrammar.js';
+import {readCompositionalClause,isEmbeddedNameAction} from './editorialClauseGrammar.js';
 import {extractLocalEntities} from '../../../adapters/nlpAdapter.js';
 // Headline-local evidence, never a generated fact. No source-specific names.
 const decisionStageRules=policy.actions.filter(rule=>rule.id==='legal-decision').map(rule=>({state:rule.state,pattern:new RegExp(rule.pattern,'iu'),object:new RegExp(rule.objectPattern,'iu')}));
@@ -43,7 +43,7 @@ function geographicActorAlias(title,actor,p){
  if(!tokens.length||actor.length-tokens.length<2||!tokens.every((token,index)=>actor[index]===token))return {};
  return {actorCore:actor.slice(tokens.length),actorQualifier:qualifier};
 }
-function readAssertion(story,p){const original=String(story?.title||"");const title=clauseScope(original.replace(/^EXCLUSIVE:\s*/i,"").replace(/^[“‘"\u0027].*?[”’"\u0027]\s*:\s*/u,"").replace(/\s[-–—]\s(?:Reuters|Associated Press|AP News|AFP|PTI|ANI)$/i,""));const normalized=applyAliases(title.normalize("NFKC").toLowerCase().replace(/[’']s\b/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim(),p.aliases);if(/\b(?:may|might|could|likely|expected to|forecast|rumour|rumor|denies that|not confirmed)\b/.test(normalized))return null;for(const rule of p.actions){const match=new RegExp(rule.pattern,"u").exec(normalized);if(!match||match.index===0)continue;const actorText=normalized.slice(0,match.index).trim();if(/\b(?:not|never|if|whether|after|before)\b/.test(actorText))continue;if(rule.id==='formal-decision'&&(/\b(?:asks?|asked|urges?|urged|demands?|demanded|seeks?|sought|wants?|wanted|hopes?|hoped|plans?|planned|says?|said|claims?|claimed|request|appeal)\b/.test(actorText)||/\b(?:to|was|were|is|are|be|been)\s*$/.test(actorText)))continue;const after=normalized.slice(match.index+match[0].length).trim();const date=after.match(/\b(?:on|dated)\s+((?:\d{4} \d{1,2} \d{1,2})|(?:(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?: \d{4})?))/)?.[1]||"";const objectText=applyAliases(after.split(/\b(?:amid|despite|after|ahead of|as|while|on|because|meet him|meet her|meet them)\b/u)[0].trim(),p.objectAliases[rule.id]||{});if(rule.objectPattern&&!new RegExp(rule.objectPattern,"u").test(objectText))continue;const actor=[...new Set(actorText.split(/\s+/).filter(x=>x.length>1&&!p.ignoreActor.includes(x)))];const object=[...new Set(objectText.split(/\s+/).filter(x=>x.length>1&&!p.ignoreObject.includes(x)&&!/^\d+$/.test(x)))];if(actor.length&&object.length>=p.minObjectTokens)return {action:rule.id,state:rule.state,actor,object,date,source:original,...geographicActorAlias(original,actor,p)};}return null;}
+function readAssertion(story,p){const original=String(story?.title||"");const title=clauseScope(original.replace(/^EXCLUSIVE:\s*/i,"").replace(/^[“‘"\u0027].*?[”’"\u0027]\s*:\s*/u,"").replace(/\s[-–—]\s(?:Reuters|Associated Press|AP News|AFP|PTI|ANI)$/i,""));const normalized=applyAliases(title.normalize("NFKC").toLowerCase().replace(/[’']s\b/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim(),p.aliases);if(/\b(?:may|might|could|likely|expected to|forecast|rumour|rumor|denies that|not confirmed)\b/.test(normalized))return null;for(const rule of p.actions){const match=new RegExp(rule.pattern,"u").exec(normalized);if(!match||match.index===0)continue;const actorText=normalized.slice(0,match.index).trim();if(/\b(?:not|never|if|whether|after|before)\b/.test(actorText))continue;if(rule.id==='formal-decision'&&(/\b(?:asks?|asked|urges?|urged|demands?|demanded|seeks?|sought|wants?|wanted|hopes?|hoped|plans?|planned|says?|said|claims?|claimed|request|appeal)\b/.test(actorText)||/\b(?:to|was|were|is|are|be|been)\s*$/.test(actorText)))continue;const after=normalized.slice(match.index+match[0].length).trim();if(rule.id==='formal-decision'&&/^(?:block|blocks)$/.test(match[0])&&/^(?:roads?|streets?|highways?|traffic|entrances?|gates?|paths?)\b/.test(after))continue;if(rule.id!=='attendance-decision'&&/\b(?:will|would|should|can|cannot|plans?|intends?|aims?)\s*$/.test(actorText))continue;const date=after.match(/\b(?:on|dated)\s+((?:\d{4} \d{1,2} \d{1,2})|(?:(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}(?: \d{4})?))/)?.[1]||"";const objectText=applyAliases(after.split(/\b(?:amid|despite|after|ahead of|as|while|on(?=\s+(?:\d|january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b)|because|meet him|meet her|meet them)\b/u)[0].trim(),p.objectAliases[rule.id]||{});if(rule.objectPattern&&!new RegExp(rule.objectPattern,"u").test(objectText))continue;const actor=[...new Set(actorText.split(/\s+/).filter(x=>x.length>1&&!p.ignoreActor.includes(x)))];const object=[...new Set(objectText.split(/\s+/).filter(x=>x.length>1&&!p.ignoreObject.includes(x)&&!/^\d+$/.test(x)))];if(actor.length&&object.length>=p.minObjectTokens)return {action:rule.id,state:rule.state,actor,object,date,source:original,...geographicActorAlias(original,actor,p)};}return null;}
 // Edition-local abbreviation evidence: no global surname alias. A qualified
 // full actor, exact event object and unambiguous surname are all necessary.
 export function createAssertionActorIndex(assertions){
@@ -107,7 +107,7 @@ function quantityKeys(text){
 }
 function modality(text){
  if(/\b(?:alleged|alleges?|allegedly|unconfirmed|rumou?r)\b/i.test(text))return 'allegation';
- if(/\b(?:may|might|could|likely|forecast|predict(?:s|ed)?|expects?|expected|will|plans? to|proposed|potential|anticipated|scheduled|intends? to|set (?:to|for)|due to (?:meet|visit|attend)|to (?:skip|attend|visit|meet|launch|open|announce))\b/i.test(text))return 'prospective';
+ if(/\b(?:may|might|could|likely|forecast|predict(?:s|ed)?|expects?|expected|will|plans? to|proposed|potential|anticipated|scheduled|intends? to|aims? to|set (?:to|for)|due to (?:meet|visit|attend)|to (?:skip|attend|visit|meet|launch|open|announce))\b/i.test(text))return 'prospective';
  return 'publisher assertion';
 }
 const polarity=text=>/\b(?:denies|denied|not|never|no longer|without)\b/i.test(text)?'negative or qualified':'affirmative';
@@ -129,7 +129,7 @@ function readEditorialSpan(span,field){
  const scope=clauseScope(quotedPrefix?span.slice(quotedPrefix[0].length):span);
  for(const rule of editorialRules){
    const m=rule.re.exec(scope);
-   if(!m?.groups)continue;
+   if(!m?.groups||isEmbeddedNameAction(m.groups.actor,m.groups.action,m.groups.object))continue;
    const actor=words(m.groups.actor),object=rule.objectKey?[rule.objectKey]:words(m.groups.object);
    if(!actor.length||!object.length||/\b(?:after|before|while|amid|because|following|said|says|according to|not|never|may|might|could|will|if|whether)\b/i.test(m.groups.actor))continue;
    if((rule.predicate==='public-event'||rule.predicate==='attributed-position')&&out.length)continue;
@@ -152,6 +152,15 @@ function readEditorialSpan(span,field){
      }
    }
  }
+ // Coordinated speech with an omitted subject retains the complete source
+ // wording. This is a candidate attributed statement, not a new fact.
+ if(out.length&&span.startsWith(scope)){
+   const continuation=/^,\s*(?<action>says|said|adds|added)\s+(?<object>.+)$/iu.exec(span.slice(scope.length));
+   if(continuation?.groups&&words(continuation.groups.object).length){
+     const item=claim(span,span,field,{predicate:'attributed-position',state:'reported',label:'Attributed statement',basis:'role-action',role:'coordinated source statement',action:normalized(continuation.groups.action)},out[0].actor,words(continuation.groups.object));
+     item.modality=modality(continuation.groups.object);item.polarity=polarity(continuation.groups.object);out.push(item);
+   }
+ }
  return out;
 }
 export function readExplicitChangeContributions(report){
@@ -167,7 +176,7 @@ export function readExplicitChangeContributions(report){
 export function readEditorialEvidence(report){
  const title=cleanAssertionText(report?.title),excerpt=cleanAssertionText(report?.excerpt??report?.summary);
  // Independent semicolon clauses; never invent the missing subject.
- const read=(source,field)=>assertionSentences(source).flatMap(span=>span.split(/;\s*/u).flatMap(part=>readEditorialSpan(part.trim(),field).map(item=>({...item,span}))));
+ const read=(source,field)=>(field==='title'?(source?[source]:[]):assertionSentences(source)).flatMap(span=>span.split(/;\s*/u).flatMap(part=>readEditorialSpan(part.trim(),field).map(item=>({...item,span}))));
  return {version:EDITORIAL_ASSERTION_VERSION,titleClaims:read(title,'title'),excerptClaims:read(excerpt,'excerpt')};
 }
 // Coarse typed families must distinguish the action, not merely their label.

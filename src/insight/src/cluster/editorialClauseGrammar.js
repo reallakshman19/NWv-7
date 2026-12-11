@@ -15,6 +15,15 @@ const negative=/^(?:not|never)$/i;
 const weakSubject=/\b(?:after|before|while|amid|because|following|according to|if|whether|when|where|which|who|whose|as|says|said|that|and|or|but)\b/i;
 const intro=/^(?:how|why|what|when|where|who|can|could|will|would|should|is|are|does|do|did|has|have|watch|explained|analysis|opinion|live|latest|breaking|top|quote of the day)\b/i;
 const incomplete=/\b(?:a|an|the|of|to|for|in|on|from|by|with|and|or|as|at)\s*$/i;
+// A capitalized base-form word within an institution name is not a verb.
+export function isEmbeddedNameAction(actor,action,object){
+ const verb=String(action||'');
+ if(!/^[A-Z][a-z]+$/.test(verb)||/(?:s|ed|ing)$/.test(verb))return false;
+ const previous=String(actor||'').trim().split(/\s+/).at(-1)||'';
+ const next=String(object||'').trim().split(/\s+/)[0]||'';
+ return /^[A-Z][a-z]+$/.test(previous)&&/^[A-Z][a-z]+$/.test(next)&&
+   /^(?:[A-Z][\p{L}.'-]*\s+){1,5}(?:Committee|Commission|Council|Authority|Department|Ministry|Board|Court|Institute|Bank|Agency)\b/u.test(String(object||'').trim());
+}
 const tokens=text=>[...text.matchAll(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu)].map(m=>({value:norm(m[0]),start:m.index,end:m.index+m[0].length}));
 export function readCompositionalClause(text){
  if(!text||intro.test(text)||/[\u0600-\u06ff]/u.test(text))return null;
@@ -39,7 +48,7 @@ export function readCompositionalClause(text){
   if(/^(?:over|about|on)\b/i.test(complement)&&word.value==='questions')continue;
   // Do not turn a noun phrase, embedded clause, or headline prefix into an actor.
   if(!subject||weakSubject.test(subject)||incomplete.test(subject)||/[:;!?]/.test(subject)||!complement||/^[,;:|!?]/.test(complement))continue;
-  if(tokens(subject).every(t=>/^\d+$/.test(t.value)))continue;
+  if(tokens(subject).every(t=>/^\d+$/.test(t.value))||isEmbeddedNameAction(subject,action,complement))continue;
   if(tokens(complement).length===0)continue;
   const auxiliary=words.slice(start,i).map(t=>t.value);
   const passive=auxiliary.some(x=>be.test(x))&&/(?:ed|en|d)$/.test(word.value);

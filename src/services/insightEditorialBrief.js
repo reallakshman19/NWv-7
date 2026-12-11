@@ -67,7 +67,10 @@ export function sourceExcerpt(report,preparedEvidence){
 }
 function eligibleSourceClaims(row,data){
  const full=analyzeSourceExcerpt(row,data);
- return data.excerptClaims.filter(claim=>claim.basis!=='role-action'&&(full.context.includes(claim.span)||full.direct.includes(claim.scope)));
+ return data.excerptClaims.filter(claim=>{
+  const contextual=full.context.includes(claim.span),direct=full.direct.includes(claim.scope);
+  return claim.basis==='role-action'?contextual&&(claim.predicate==='attributed-position'||claim.predicate==='stakeholder-position'||claim.role==='grammatical subject')&&!/\b(?:according to|after|before|amid)\b/i.test(claim.scope):contextual||direct;
+ });
 }
 export function buildEditorialBrief(event){
  const lead=event.lead,primary=sourceExcerpt(lead),anchor=lead?.occurrenceAnchorId;
@@ -85,7 +88,7 @@ export function buildEditorialBrief(event){
      ?assertionSentences(row.excerpt??row.summary).filter(s=>canonical(s)&&canonical(s)!==key&&!key.includes(canonical(s))).slice(0,policy.maxOverviewSentences):[];
    return {row,key,claims:keys(row,data),brief:{...brief,unmatchedContext},terms:terms(row.title)};
  });
- const selectedTerms=[terms(lead?.title)];
+ const selectedTerms=[terms(lead?.title),...primary.sentences.map(terms),...primary.context.map(terms)];
  const usedOrigins=new Set(lead?.attributedOrigin?[lead.attributedOrigin]:[]);
  const supporting=[];
  while(candidates.length&&supporting.length<policy.maxSupportingSources){
@@ -214,7 +217,10 @@ export function compareReportedContributions(event){
   const variants=[...distinct.values()].sort((a,b)=>(a.row.publishedAt||0)-(b.row.publishedAt||0));
   if(variants.length<2||new Set(variants.map(item=>item.row.id)).size<2)continue;
   const axes=['state','modality','polarity','quantities','timeScope'].filter(key=>new Set(variants.map(item=>JSON.stringify(item.claim[key]))).size>1);
-  if(axes.length)out.push({label:variants[0].claim.label,axes,variants:variants.slice(0,policy.maxSupportingSources)});
+  if(axes.length){
+   const opposed=axes.includes('polarity')&&variants.some(a=>variants.some(b=>a.row.url!==b.row.url&&a.claim.polarity!==b.claim.polarity&&a.claim.state===b.claim.state&&a.claim.modality===b.claim.modality&&JSON.stringify(a.claim.quantities)===JSON.stringify(b.claim.quantities)&&a.claim.timeScope.length>0&&JSON.stringify(a.claim.timeScope)===JSON.stringify(b.claim.timeScope)));
+   out.push({label:variants[0].claim.label,axes,possibleConflict:opposed,variants:variants.slice(0,policy.maxSupportingSources)});
+  }
  }
  return out.slice(0,policy.maxSupportingSources);
 }
@@ -227,8 +233,17 @@ function occurrenceAngleGroups(event){
  return groupReportPerspectives(rows).map(group=>({kind:group.kind,items:perspectiveHighlights(group).sort((a,b)=>Number(a.claim.basis==='role-action')-Number(b.claim.basis==='role-action')||b.reportIds.length-a.reportIds.length)})).filter(group=>group.items.length);
 }
 export function buildAngleBriefing(event){
- return occurrenceAngleGroups(event).map(group=>({kind:group.kind,contribution:group.items[0],count:group.items.length}))
-  .sort((a,b)=>Number(a.contribution.claim.basis==='role-action')-Number(b.contribution.claim.basis==='role-action')||b.count-a.count).slice(0,policy.maxSupportingSources);
+ const lead=event.lead,known=new Set(lead?editorialEvidenceFor(lead).titleClaims.map(editorialClaimKey):[]);
+ const candidates=occurrenceAngleGroups(event).flatMap(group=>group.items.map(item=>({kind:group.kind,contribution:item,count:group.items.length,key:editorialClaimKey(item.claim),novel:!known.has(editorialClaimKey(item.claim))})));
+ // Select additional evidence instead of ranking repeated reports by volume.
+ candidates.sort((a,b)=>Number(b.novel)-Number(a.novel)||Number(a.contribution.claim.basis==='role-action')-Number(b.contribution.claim.basis==='role-action')||Number(b.contribution.claim.field==='excerpt')-Number(a.contribution.claim.field==='excerpt')||b.contribution.attributedOrigins.length-a.contribution.attributedOrigins.length);
+ const usedKinds=new Set(),usedKeys=new Set(),selected=[];
+ for(const diverse of [true,false])for(const item of candidates){
+   if(selected.length>=policy.maxSupportingSources)break;
+   if(usedKeys.has(item.key)||(diverse&&usedKinds.has(item.kind)))continue;
+   usedKinds.add(item.kind);usedKeys.add(item.key);selected.push(item);
+ }
+ return selected;
 }
 
 // Read an explicitly bounded thread, retaining occurrence and observation clocks.
@@ -300,4 +315,14 @@ export function compareStoryAngleHistory(groups){
   }
  }
  return out.sort((a,b)=>b.after.row.publishedAt-a.after.row.publishedAt);
+}
+
+// Selected detail owns the lazy view projection, not a global cache.
+export function createEditorialViewProjection(event){
+ let brief,thread,angles,perspectives,differences;
+ return {get brief(){return brief??=buildEditorialBrief(event);},
+   get thread(){return thread??=storyThreadBrief(event);},
+   get angles(){return angles??=buildAngleBriefing(event);},
+   get perspectives(){return perspectives??=groupReportPerspectives(event.reports).map(group=>({...group,highlights:perspectiveHighlights(group)}));},
+   get differences(){return differences??=compareReportedContributions(event);}};
 }

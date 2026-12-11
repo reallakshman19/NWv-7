@@ -1,0 +1,283 @@
+{
+  "archiveRows": 3736,
+  "distinctUrls": 2421,
+  "producerPairs": 210,
+  "beforeDirect": {
+    "same-occurrence|same": 13,
+    "same-report|unknown": 3,
+    "same-occurrence|unknown": 52,
+    "uncertain|unknown": 2,
+    "same-thread|unknown": 26,
+    "distinct-occurrence|unknown": 114
+  },
+  "afterDirect": {
+    "same-occurrence|same": 13,
+    "same-report|unknown": 3,
+    "same-occurrence|unknown": 52,
+    "uncertain|unknown": 2,
+    "same-thread|unknown": 26,
+    "distinct-occurrence|unknown": 114
+  },
+  "sourceSpanChecks": 2246,
+  "claimsBefore": 2220,
+  "claimsAfter": 2246,
+  "changedRows": 111,
+  "rowsWithClaims": 1698,
+  "controlledWorkloads": 60,
+  "distinctProducerGroups": 15,
+  "projections": 180,
+  "stableViewChecks": 60,
+  "overviewExcerptContributionsBefore": 8,
+  "overviewExcerptContributionsAfter": 36,
+  "carneyBefore": 1,
+  "carneyAfter": 3,
+  "timing": {
+    "baselineP50": 3,
+    "candidateP50": 0,
+    "baselineP90": 8,
+    "candidateP90": 0
+  },
+  "timings": [
+    [
+      10,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      5,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      8,
+      0
+    ],
+    [
+      8,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      6,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      10,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      7,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      8,
+      0
+    ],
+    [
+      12,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      7,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      6,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      8,
+      0
+    ],
+    [
+      12,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      6,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      10,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      9,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      4,
+      0
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      4,
+      0
+    ],
+    [
+      8,
+      0
+    ],
+    [
+      6,
+      0
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      1,
+      0
+    ]
+  ],
+  "limitations": "Actual pinned source text; producer labels and rotated controlled story memberships, not 60 independently adjudicated stories. Isolated JS modules, not full TypeScript pipeline/browser. Warm repeated view reads include memoization; not native end-to-end."
+}
