@@ -30,8 +30,8 @@ export function completeReaderPassage(row,value){
 }
 export function incompleteReaderPassage(value){return honorific.test(cleanAssertionText(value));}
 // A reader presentation repeat is not claim equality or occurrence identity.
-// Suppress an already visible full phrase or a pure reordering of the same
-// question tokens. No broad fuzzy score, no loss of added quantities or
+// Suppress an already visible full phrase or relocation of the same explicit temporal
+// adjunct in an otherwise identical question. No broad fuzzy score, no loss of added quantities or
 // qualifications, no changes to the Sources or occurrence store.
 export function repeatsReaderPassage(candidate,prior){
  const a=wordKey(candidate),b=wordKey(prior);
