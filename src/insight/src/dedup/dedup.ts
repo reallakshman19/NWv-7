@@ -6,6 +6,7 @@ import { EvolutionRole, InsightConfig, InsightStory, AngleLabel } from "../types
 import {RetainedCandidateIndex} from "./retainedCandidateIndex";
 import {createSparseCosineComparator} from "./sparseCosine";
 import {hasDistinctDecisionStage} from "../cluster/sourceAssertion.js";
+import {sourceHeadlineText} from "../cluster/scopedReferences.js";
 import type { ReportSuppression } from "../pipeline/eventIntelligence";
 import { canonicalPublisherFamily } from "../pipeline/publisherIdentity";
 import { hasConflictingEventIdentity, type OccurrenceContext } from "../cluster/eventOccurrenceIdentity";
@@ -358,22 +359,14 @@ export function getAngleVariantDecision(
   return { eligible: true };
 }
 
-/**
- * Strip source-attribution / syndication tails so near-identical syndicated copies
- * canonicalize to the same title. Conservative: only removes trailing " - X" / " | X"
- * / " — X" segments and a trailing "(... )" parenthetical (e.g. "(Google)"), plus
- * common live/update prefixes. Does NOT touch the semantic body of the headline.
- */
+/** Normalize recognized source navigation for near-title comparisons. */
 function canonicalizeTitle(title: string): string {
-  let t = String(title || "").trim();
-  // drop a trailing parenthetical source tag e.g. "... - Reuters India (Google)"
-  t = t.replace(/\s*\([^)]*\)\s*$/, "");
-  // drop a trailing " - Source" / " | Source" / " — Source" attribution (<= 5 words)
-  t = t.replace(/\s*[-|–—]\s*[A-Za-z0-9.&'’ ]{2,40}$/, "");
-  return t
+  // Normalize only recognized source navigation; a trailing qualifier may be
+  // the distinction between two real occurrences, not a publisher suffix.
+  return sourceHeadlineText(title)
     .toLowerCase()
     .replace(/^(live|breaking|watch|video|update|updated)\b[:\s-]*/i, "")
-    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
 }

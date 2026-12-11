@@ -60,7 +60,16 @@ export function buildEventBriefings(result) {
   for(const row of result?.excludedReports||[]){if(!exclusions.has(row.parentId))exclusions.set(row.parentId,[]);exclusions.get(row.parentId).push(row);}
   const featured = new Set((result?.parents || []).map(parent => parent.parentId));
   // Edition-local classification reuse, shared by list and lazy details.
-  const facetMemo=new WeakMap();
+  const facetMemo=new WeakMap(),sourceMemo=new WeakMap();
+  const sourceFields=story=>{
+    let value=sourceMemo.get(story);
+    if(!value){
+      const stamp=/unknown|inferred|estimated/i.test(text(story.timestampConfidence))?0:publicationTime(story.publishedAt)||0;
+      value={stamp,url:safeReportUrl(story.canonicalUrl)||safeReportUrl(story.url),headline:normalizeInsightText(story.title)};
+      sourceMemo.set(story,value);
+    }
+    return value;
+  };
   const facets=story=>{
     let value=facetMemo.get(story);
     if(!value){value={kind:reportKind(story),topics:classifyNewsTopics(story)};facetMemo.set(story,value);}
@@ -77,9 +86,12 @@ export function buildEventBriefings(result) {
       return story?[{id,story,alias,hidden:hidden.has(id)}]:[];
     });
     const visible=entries.filter(row=>!row.hidden);
-    const stamp=story=>/unknown|inferred|estimated/i.test(text(story.timestampConfidence))?0:publicationTime(story.publishedAt)||0;
+    const stamp=story=>sourceFields(story).stamp;
     const order=(a,b)=>stamp(b.story)-stamp(a.story)||a.id.localeCompare(b.id);
-    entries.sort(order);visible.sort(order);
+    entries.sort(order);
+    // Subsequence of the sorted entries is already in identical order.
+    visible.length=0;
+    for(const row of entries)if(!row.hidden)visible.push(row);
     // Materialize and analyse a report only when an existing detail consumer
     // needs it; repeated reader views share the same immutable projection.
     const projected=new Map();
@@ -89,8 +101,9 @@ export function buildEventBriefings(result) {
       return projected.get(row.id);
     };
     const headline=text(parent.canonicalHeadline);
-    const exactLead=visible.find(row=>normalizeInsightText(row.story.title)===normalizeInsightText(headline)&&(safeReportUrl(row.story.canonicalUrl)||safeReportUrl(row.story.url)));
-    const leadEntry=exactLead||visible.find(row=>safeReportUrl(row.story.canonicalUrl)||safeReportUrl(row.story.url))||visible[0];
+    const headlineKey=normalizeInsightText(headline);
+    const exactLead=visible.find(row=>sourceFields(row.story).headline===headlineKey&&sourceFields(row.story).url);
+    const leadEntry=exactLead||visible.find(row=>sourceFields(row.story).url)||visible[0];
     const latestEntry=visible.find(row=>stamp(row.story));
     const kinds=uniq(visible.map(row=>facets(row.story).kind));
     const topics=uniq(visible.flatMap(row=>facets(row.story).topics.map(item=>item.label)));
@@ -117,7 +130,7 @@ export function buildEventBriefings(result) {
     const origins=()=>originRows??=visible.map(row=>sourceOriginEvidence(row.story));
     return {
       id:parent.parentId,continuity:continuity.get(parent.parentId)||null,rank,featured:featured.has(parent.parentId),headline:headline||text(leadEntry?.story.title)||'Untitled event',
-      memberIds,memberUrls:uniq(entries.map(({story})=>safeReportUrl(story.canonicalUrl)||safeReportUrl(story.url))),get reports(){return getDetails();},get lead(){return project(leadEntry);},leadMatchesHeadline:Boolean(exactLead),visibleCount:visible.length,
+      memberIds,memberUrls:uniq(entries.map(({story})=>sourceFields(story).url)),get reports(){return getDetails();},get lead(){return project(leadEntry);},leadMatchesHeadline:Boolean(exactLead),visibleCount:visible.length,
       publisherCount:uniq(visible.map(row=>familyOf(row.story))).length,
       get originCount(){return uniq(origins().map(row=>row.agency)).length;},
       get relayCount(){return origins().filter(row=>row.relay).length;},

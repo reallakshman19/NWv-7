@@ -6,12 +6,17 @@ const wire=new RegExp(policy.wireSuffix,'i'),excluded=new RegExp(policy.exactHea
 const relaySection=new RegExp(policy.relaySectionSuffix,'i');
 const ignored=new Set(policy.excludedScopeWords);
 const rules=policy.scopeRules.map(rule=>({...rule,compiled:new RegExp(rule.pattern,'giu'),required:rule.required?new RegExp(rule.required,'iu'):null}));
+// The same recognized publisher navigation normalization is used by the
+// association and hard-dedup paths. Substantive suffixes remain untouched.
+export function sourceHeadlineText(value){
+ const raw=String(value||'').trim();
+ const stripped=raw.replace(wire,'').trim();
+ return (stripped!==raw?stripped.replace(relaySection,'').trim():stripped).replace(/^EXCLUSIVE:\s*/i,'').trim();
+}
 export function readScopedReferences(story){
  const raw=String(story?.title||'');
  const original=raw.replace(wire,'').replace(/^EXCLUSIVE:\s*/i,'').trim();
- // Only a recognized publisher suffix permits dropping a trailing navigation
- // label. Never strip an arbitrary substantive pipe-separated headline.
- const relayHeadline=wire.test(raw)?original.replace(relaySection,'').trim():original;
+ const relayHeadline=sourceHeadlineText(raw);
  const title=normalize(relayHeadline),text=original+' '+String(story?.summary||'');
  const direct=new Set(),thread=new Set();
  if(title.split(' ').length>=policy.minExactHeadlineTokens&&!excluded.test(title))direct.add('exact-headline:'+title);

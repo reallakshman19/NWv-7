@@ -415,7 +415,20 @@ export function buildOverviewSynthesis(event,brief=buildEditorialBrief(event),an
   if(!repeatedTitle&&titleKey){coveredText.add(titleKey);for(const claim of titleClaims)coveredClaims.add(editorialClaimKey(claim));}
   if(!repeatedTitle||sentences.length||contextLines.length||unmatchedContext.length)context.push({...item,showHeadline:!repeatedTitle,sentences,context:contextLines,unmatchedContext});
  }
- return {primary,angles,context,relatedCount};
+ // Retain matching source witnesses without treating repeated reporting as
+ // independent confirmation. Only the selected occurrence and full strict
+ // headline propositions qualify; incomplete clauses are not agreement.
+ const lead=event.lead,matching=[];
+ if(lead?.occurrenceAnchorId&&leadData){
+  const complete=(row,data)=>data.titleClaims.filter(c=>c.basis!=='role-action'&&canonical(c.scope)===canonical(row.title));
+  const claims=complete(lead,leadData);
+  if(claims.length)for(const row of event.reports){
+   if(row.hidden||!row.url||row.id===lead.id||row.occurrenceAnchorId!==lead.occurrenceAnchorId)continue;
+   const other=complete(row,editorialEvidenceFor(row));
+   if(other.length&&claims.every(a=>other.some(b=>supportsEditorialClaim(a,b)))&&other.every(b=>claims.some(a=>supportsEditorialClaim(a,b))))matching.push(row);
+  }
+ }
+ return {primary,angles,context,relatedCount,matching};
 }
 
 // Selected detail owns the lazy view projection, not a global cache.

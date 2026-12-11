@@ -88,6 +88,14 @@ describe('INS-R01 complete event intelligence catalog, actual host edition',()=>
       const continuity={id:event.id,observations:[]};
       expect(storyAngleHistory(event,continuity,new Map([[event.id,event]]),view)).toEqual(storyAngleHistory(event,continuity,new Map([[event.id,event]])));
       expect(view.occurrenceAngles).toBe(groups);
+      for(const row of view.synthesis.matching){
+        expect(row.id).not.toBe(event.lead.id);
+        expect(row.hidden).toBe(false);
+        expect(row.occurrenceAnchorId).toBe(event.lead.occurrenceAnchorId);
+        expect(event.reports.some(report=>report.id===row.id&&report.url===row.url)).toBe(true);
+      }
+      const visible=event.reports.filter(row=>!row.hidden);
+      for(let i=1;i<visible.length;i++)expect(visible[i-1].publishedAt||0).toBeGreaterThanOrEqual(visible[i].publishedAt||0);
       checked++;
     }
     expect(checked).toBeGreaterThan(0);

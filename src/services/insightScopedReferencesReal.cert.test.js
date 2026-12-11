@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import {describe,it,expect} from 'vitest';
-import {readScopedReferences,compareScopedReferences} from '../insight/src/cluster/scopedReferences.js';
+import {readScopedReferences,compareScopedReferences,sourceHeadlineText} from '../insight/src/cluster/scopedReferences.js';
 const oracle=JSON.parse(fs.readFileSync('benchmarks/insight/ins-r01-source-labels.json','utf8'));
 const byId=new Map(oracle.editions.flatMap(file=>JSON.parse(fs.readFileSync(file,'utf8')).stories).map(row=>[row.id,row]));
 const compare=(a,b)=>compareScopedReferences(readScopedReferences(byId.get(a)),readScopedReferences(byId.get(b)));
@@ -31,4 +31,16 @@ it('uses exact venue-qualified suspension and recognized relay navigation instea
  expect(pinned('eb2850ae933ec37b','35c5dfc01c792bba').direct).toEqual([]);
  expect(pinned('35c5dfc01c792bba','ad058e10815b4232').direct).toEqual([]);
  expect(pinned('664949715ebb8be9','6f84f7a36de64a7e').direct.some(key=>key.startsWith('exact-headline:'))).toBe(true);
+});
+
+// Source navigation is not a licence to erase a substantive final qualifier.
+it('uses the same source-qualified headline normalization without deleting editorial scope',()=>{
+ const rows=JSON.parse(fs.readFileSync('benchmarks/insight/r18-immutable-source-excerpts.json','utf8')).records;
+ const byId=new Map(rows.map(row=>[row.id,row]));
+ expect(sourceHeadlineText(byId.get('6f84f7a36de64a7e').title)).toBe(byId.get('664949715ebb8be9').title);
+ const actual=JSON.parse(fs.readFileSync('public/newsdata/insight_2026-12-10.json','utf8')).stories;
+ for(const row of actual){const normalized=sourceHeadlineText(row.title);expect(sourceHeadlineText(normalized)).toBe(normalized);}
+ for(const id of ['89b0b856aded243f','ab3347cb823d8348','89f18d70b5030441']){
+   const row=byId.get(id);expect(row).toBeDefined();expect(sourceHeadlineText(row.title)).toBe(row.title);
+ }
 });

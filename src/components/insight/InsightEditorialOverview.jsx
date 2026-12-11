@@ -19,7 +19,7 @@ export function ReportedChanges({event}){
 export default function InsightEditorialOverview({event,continuity=event.continuity,projection,revisionCount,storyChanges=[]}){
  const view=useMemo(()=>projection||createEditorialViewProjection(event),[event,projection]);
  const {thread,synthesis}=view;
- const {primary,context:supporting,angles,relatedCount}=synthesis,lead=primary.source;
+ const {primary,context:supporting,angles,relatedCount,matching=[]}=synthesis,lead=primary.source;
  return <>
   <section className="ib-editorial-section" aria-label="Executive summary">
    <div className="ib-eyebrow">Executive summary</div><h3>{event.contextOnly?'Analysis and context':'The reported event'}</h3>
@@ -27,6 +27,7 @@ export default function InsightEditorialOverview({event,continuity=event.continu
     {primary.sentences.length>0?<div className="ib-source-excerpt"><span className="ib-eyebrow">Matching source assertion</span>{primary.sentences.map((sentence,i)=><p key={i}>{sentence}</p>)}</div>:<p className="ib-meta">No equivalent typed assertion was established in the supplied excerpt.</p>}
     {primary.context.length>0&&<div className="ib-source-excerpt"><span className="ib-eyebrow">Related source context — not confirmation</span>{primary.context.map((sentence,i)=><p key={i}>{sentence}</p>)}</div>}
     <Attribution row={lead}/>
+    {matching.length>0&&<details className="ib-context"><summary>Other reports of the same assertion ({matching.length})</summary>{matching.map(row=><div key={row.id}><ReportLink row={row}/><p><Attribution row={row}/></p></div>)}<p className="ib-meta">Matching attributed assertions; independence and factual confirmation have not been established.</p></details>}
     {!event.leadMatchesHeadline&&<p className="ib-meta">Exact headline source unavailable; the linked report is shown in its own wording.</p>}
     {lead.excerpt&&lead.excerpt!==lead.title&&<details className="ib-context"><summary>Full supplied excerpt</summary><p>{cleanSourceText(lead.excerpt)}</p></details>}
    </>:<p>Source evidence unavailable in this edition.</p>}
