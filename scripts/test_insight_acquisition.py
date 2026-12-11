@@ -32,7 +32,7 @@ class Response:
 def test_publication_dates_are_utc_and_missing_or_future_dates_are_not_fabricated(monkeypatch):
     monkeypatch.setattr(collector, 'get_active_slot_feeds', lambda: {'now': [('https://publisher.example/feed', 'Publisher', 'publisher')]})
     monkeypatch.setattr(collector.requests, 'get', lambda *a, **k: Response(feed([
-        ('valid', NOW_MS - 1000), ('clockless', None), ('future', NOW_MS + 1000), ('expired', NOW_MS - 37 * collector.H_MS),
+        ('valid', NOW_MS - 1000), ('clockless', None), ('future', NOW_MS + 1000), ('expired', NOW_MS - 61 * collector.H_MS),
     ])))
     monkeypatch.setattr(collector.time, 'mktime', lambda *_: (_ for _ in ()).throw(AssertionError('Local timezone must not parse an RFC UTC feed clock')))
     rows, health = collector.fetch_slot_stories('now', ts=NOW_MS)

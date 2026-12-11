@@ -1,3 +1,7 @@
+import {pruneInsightResult} from '../services/insightRetentionResult.js';
+import {useInsightRetentionProjection} from './useInsightRetentionProjection.js';
+import {storeStoryRegistry} from '../services/insightStoryRegistry.js';
+import { insightEvidenceRevisionSignature } from '../services/insightEventBriefing.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDataset } from '../data/orchestrator/useDataset.js';
 import { useMountedRef } from '../hooks/useMountedRef.js';
@@ -161,11 +165,12 @@ function readInsightCache(now = Date.now()) {
       return null;
     }
 
-    const repaired = normalizeInsightResult(data);
+    const repaired = pruneInsightResult(normalizeInsightResult(data),now);
 
     if (!repaired || !hasCacheAcceptableInsightResult(repaired)) {
-      return null;
+      storage.removeItem(CACHE_KEY);return null;
     }
+    storage.setItem(CACHE_KEY,JSON.stringify({ts,schemaVersion,data:serializeInsightResult(repaired)}));
 
     return {
       ts: Number(ts || now),
@@ -178,11 +183,13 @@ function readInsightCache(now = Date.now()) {
 
 function writeInsightCache(data, now = Date.now()) {
   try {
+    data=pruneInsightResult(data,now);
     if (!hasCacheAcceptableInsightResult(data)) return false;
 
     const storage = safeGetLocalStorage();
     if (!storage) return false;
 
+    storeStoryRegistry(data.storyRegistry);
     storage.setItem(CACHE_KEY, JSON.stringify({
       ts: now,
       schemaVersion: CACHE_SCHEMA_VERSION,
@@ -205,7 +212,7 @@ function getInsightResultSignature(result) {
     (parent.childStoryIds || []).join('|'),
     (parent.clusterStoryIds || []).join('|'),
     Boolean(parent.weakTree),
-  ].join(':')).join('||');
+  ].join(':')).join('||') + '::' + insightEvidenceRevisionSignature(result);
 }
 
 function hasMeaningfulInsightChange(currentResult, nextResult) {
@@ -434,7 +441,7 @@ function getRefreshOutcome(results) {
   };
 }
 
-async function runInsightPipelineSafely(signal) {
+async function runInsightPipelineSafely(signal,previousResult) {
   signal.throwIfAborted();
   const {fetcher,source:src,pipelineConfigOverrides,snapshotTs}=await createInsightFetcher();
   signal.throwIfAborted();
@@ -443,7 +450,7 @@ async function runInsightPipelineSafely(signal) {
     ? { ...DEFAULT_CONFIG, ...pipelineConfigOverrides }
     : DEFAULT_CONFIG;
 
-  const raw=await runInsightPipeline(fetcher,config,undefined,undefined,{signal});
+  const raw=await runInsightPipeline(fetcher,config,undefined,undefined,{signal,previousResult,observedAt:snapshotTs});
   signal.throwIfAborted();
   // Runtime quality recovery already performs the output repair.
   const runtimeQuality=recoverInsightRuntimeQuality(raw,src,config);
@@ -495,7 +502,7 @@ export function useInsightTabViewModel() {
   const presentation=selectInsightPresentation(datasetPresentation,localPresentation);
   latestDataset.current=datasetPresentation;
   latestPresentation.current=presentation;
-  const resultToRender=presentation?.result||result;
+  const resultToRender=useInsightRetentionProjection(presentation?.result||result);
   const effectiveSource=presentation?.source||source;
   const presentationEnvelope=presentation?(presentation.envelope||null):datasetEnvelope;
 
@@ -540,7 +547,7 @@ export function useInsightTabViewModel() {
     try{
       setPipelineError(null);
       if(!background&&!current)setLoading(true);
-      const next=await runInsightPipelineSafely(controller.signal);
+      const next=await runInsightPipelineSafely(controller.signal,current);
       if(!isCurrent())return {ok:false,superseded:true};
       const candidate={...next,against,owner};
       const dataset=latestDataset.current;
@@ -726,8 +733,8 @@ export function useInsightTabViewModel() {
     degraded,
     // Expose raw pipeline result for partial rendering when clustering fails.
     // Only populated when hasResult is false so callers don't need to guard.
-    rawStoryCount: hasResult ? 0 : (result?.storiesById?.size || 0),
-    rawResult: hasResult ? null : result,
+    rawStoryCount: hasResult ? 0 : (resultToRender?.storiesById?.size || 0),
+    rawResult: hasResult ? null : resultToRender,
     sourceInfo: {
       source: effectiveSource,
       label: getInsightSourceLabel(effectiveSource),
@@ -739,6 +746,7 @@ export function useInsightTabViewModel() {
       ...(Array.isArray(boundaryEnvelope?.validation?.warnings) ? boundaryEnvelope.validation.warnings : []),
       ...(Array.isArray(boundaryEnvelope?.slo?.warnings) ? boundaryEnvelope.slo.warnings : []),
       ...(hasResult&&pipelineError?[pipelineError]:[]),
+      ...(resultToRender?.retentionPruned?['Expired Insight coverage removed; ranking will update with the next edition.']:[]),
     ],
     diagnostics: boundaryEnvelope?.diagnostics || [],
   };

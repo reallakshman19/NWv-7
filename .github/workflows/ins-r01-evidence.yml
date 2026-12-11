@@ -1,0 +1,131 @@
+name: INS-R01 advisory real-data evidence
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evidence:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/ins-r01-event-briefing'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Actual production publisher replay (read only)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/ins-r01
+          node scripts/publish_insight_story_registry.mjs --check --previous public/newsdata/insight_2026-12-08.json --current public/newsdata/insight_2026-12-09.json 2>&1 | tee artifacts/ins-r01/publisher-replay-1.log
+          node scripts/publish_insight_story_registry.mjs --check --previous public/newsdata/insight_2026-12-09.json --current public/newsdata/insight_2026-12-10.json 2>&1 | tee artifacts/ins-r01/publisher-replay-2.log
+      - name: Real article revision history
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/ins-r01
+          python3 scripts/test_insight_revisions.py 2>&1 | tee artifacts/ins-r01/revisions.log
+      - name: Real-source projection checks
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/ins-r01
+          npx vitest run --config vitest.config.js src/services/insightEventBriefing.cert.test.js src/services/insightCatalogRealCorpus.cert.test.js src/services/insightNewsFacets.cert.test.js src/services/insightEditorialBriefReal.cert.test.js src/services/insightSourceAssertionReal.cert.test.js src/services/insightIncrementalReal.cert.test.js src/services/insightScopedReferencesReal.cert.test.js src/services/insightStoryRegistry.cert.test.js 2>&1 | tee artifacts/ins-r01/projection.log
+      - name: Source attribution and headline evidence
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/ins-r01
+          npx vitest run --config vitest.config.js src/services/insightSourceOrigin.cert.test.js 2>&1 | tee artifacts/ins-r01/source-assertion.log
+      - name: Annotated candidate engine replay
+        continue-on-error: true
+        env:
+          INSIGHT_BENCHMARK_OUTPUT_DIR: artifacts/ins-r01
+          INS_R01_SCALE_REPETITIONS: '10'
+        run: |
+          set -o pipefail
+          npx vitest run --config vitest.ins-r01.config.js benchmarks/insight/insR01AnnotatedReplay.cert.test.js 2>&1 | tee artifacts/ins-r01/annotated.log
+      - name: Existing real-corpus engine replay
+        continue-on-error: true
+        env:
+          INSIGHT_BENCHMARK_OUTPUT_DIR: artifacts/ins-r01
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/ins-r01
+          npx vitest run --config vitest.config.js src/insight/src/quality/insightRealSnapshotQuality.cert.test.ts 2>&1 | tee artifacts/ins-r01/engine.log
+      - run: npx playwright install --with-deps chromium
+      - name: Compile actual application
+        env:
+          VITE_STATIC_FRONTEND: 'true'
+        run: npm run build -- --base /
+      - name: Actual compiled browser replay
+        continue-on-error: true
+        run: node scripts/test_ins_r01_briefing_browser.mjs
+      - name: Build pinned baseline with the same actual publication
+        continue-on-error: true
+        env:
+          VITE_STATIC_FRONTEND: 'true'
+          BASE_REF: ${{ github.event.pull_request.base.sha || 'main' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/ins-r01-baseline" "$BASE_REF"
+          ROOT="$PWD"
+          cd "$RUNNER_TEMP/ins-r01-baseline"
+          npm ci
+          npm run build -- --base /
+          cp -a "$ROOT/dist/newsdata/." dist/newsdata/
+          mkdir -p benchmarks/insight
+          cp "$ROOT/benchmarks/insight/insR01AnnotatedReplay.cert.test.js" benchmarks/insight/
+          cp "$ROOT/benchmarks/insight/ins-r01-source-labels.json" benchmarks/insight/
+          cp "$ROOT/vitest.ins-r01.config.js" .
+          echo "INS_R01_BASELINE_DIR=$PWD" >> "$GITHUB_ENV"
+          mkdir -p "$ROOT/artifacts/ins-r01/baseline"
+          INS_R01_SCALE_REPETITIONS=10 INS_R01_SOURCE_ROOT="$ROOT" INSIGHT_BENCHMARK_OUTPUT_DIR="$ROOT/artifacts/ins-r01/baseline" npx vitest run --config vitest.ins-r01.config.js benchmarks/insight/insR01AnnotatedReplay.cert.test.js 2>&1 | tee "$ROOT/artifacts/ins-r01/baseline/annotated.log"
+      - name: Byte-identical legacy consumer browser replay and live publication probes
+        continue-on-error: true
+        env:
+          NETLIFY_PUBLIC_URL: ${{ vars.NETLIFY_PUBLIC_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/ins-r01/consumer
+          export LEGACY_REPLAY_DIR="$PWD/artifacts/ins-r01/consumer"
+          for day in 08 09 10; do
+            prior=$(printf '%02d' "$((10#$day - 1))")
+            previous="public/newsdata/insight_2026-12-$prior.json"
+            current="public/newsdata/insight_2026-12-$day.json"
+            target="$LEGACY_REPLAY_DIR/revised-$day.json"
+            PYTHONPATH=scripts python - "$previous" "$current" "$target" <<'PY'
+          import json, sys
+          from pathlib import Path
+          from insight_revisions import attach_revision_history
+          from insight_json_contract import compute_snapshot_content_hash
+          previous, current = [json.loads(Path(p).read_text()) for p in sys.argv[1:3]]
+          retention = json.loads(Path('config/insight_policy.json').read_text())['snapshotRetentionHours']
+          result = attach_revision_history(previous, current, current['fetchedAt'], retention, 3000000)
+          result['contentHash'] = compute_snapshot_content_hash(result['stories'])
+          Path(sys.argv[3]).write_text(json.dumps(result, ensure_ascii=False))
+          PY
+            node scripts/publish_insight_story_registry.mjs --check --previous "$previous" --current "$target" --output "$LEGACY_REPLAY_DIR/edition-$day.json" 2>&1 | tee "$LEGACY_REPLAY_DIR/publisher-$day.log" || true
+          done
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$RUNNER_TEMP/legacy-key.pem" -out "$RUNNER_TEMP/legacy-cert.pem" -subj /CN=localhost -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+          LEGACY_TLS_KEY="$RUNNER_TEMP/legacy-key.pem" LEGACY_TLS_CERT="$RUNNER_TEMP/legacy-cert.pem" node scripts/test_ins_r01_legacy_consumer_browser.mjs
+      - name: Same-publication paired startup benchmark
+        continue-on-error: true
+        run: node scripts/measure_ins_r01_browser.mjs
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ins-r01-evidence
+          path: artifacts/ins-r01/
+          if-no-files-found: warn

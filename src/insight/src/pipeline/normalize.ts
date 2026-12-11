@@ -1,3 +1,4 @@
+import {isInsightReportCurrent} from '../../../services/insightRetention.js';
 // ─────────────────────────────────────────────
 //  INSIGHT TAB — Story Normalization
 // ─────────────────────────────────────────────
@@ -256,8 +257,7 @@ export function normalizeStory(
   referenceTime?: number,
 ): InsightStory | null {
   const refTime = referenceTime ?? Date.now();
-  const ageHours = (refTime - raw.publishedAt) / (60 * 60 * 1000);
-  if (!Number.isFinite(raw.publishedAt) || raw.publishedAt <= 0 || ageHours < 0 || ageHours > cfg.MAX_STORY_AGE_HOURS) return null;
+  if (!isInsightReportCurrent(raw,refTime,cfg.MAX_STORY_AGE_HOURS)) return null;
 
   if (cfg.TIER_D_EXCLUDE && isTierD(raw)) return null;
 
@@ -310,9 +310,9 @@ export function normalizeStory(
 
 /**
  * Tier C fallback filter:
- * If TIER_C_FALLBACK is true, remove Tier C stories for any event
- * cluster that already has at least one Tier A or B story.
- * Applied after clustering.
+ * Apply Tier-C fallback to actual occurrence groups, not unrelated sibling
+ * occurrences in a developing-story parent. Legacy untyped parents retain
+ * their existing fallback semantics. Applied after clustering.
  */
 export function applyTierCFallback(
   stories: InsightStory[],
@@ -333,13 +333,20 @@ export function applyTierCFallback(
 
   const result: InsightStory[] = [];
   for (const [, group] of byParent) {
-    const hasHighTier = group.some(s => s.sourceTier === "A" || s.sourceTier === "B");
-    if (hasHighTier) {
-      const higherTierStories = group.filter(s => s.sourceTier === "A" || s.sourceTier === "B");
-      result.push(...group.filter(s => s.sourceTier !== "C" || isDiversityProtectedTierC(s, higherTierStories)));
-    } else {
-      result.push(...group);
+    const higherByOccurrence = new Map<string, InsightStory[]>();
+    // Preserve parent iteration and report order; only change eligibility scope.
+    const key = (row: InsightStory) => row.occurrenceAnchorId ? "occurrence:" + row.occurrenceAnchorId : "legacy-parent";
+    for (const row of group) {
+      if (row.sourceTier !== "A" && row.sourceTier !== "B") continue;
+      const scope = key(row);
+      if (!higherByOccurrence.has(scope)) higherByOccurrence.set(scope, []);
+      higherByOccurrence.get(scope)!.push(row);
     }
+    result.push(...group.filter(row => {
+      if (row.sourceTier !== "C") return true;
+      const higher = higherByOccurrence.get(key(row));
+      return !higher?.length || isDiversityProtectedTierC(row, higher);
+    }));
   }
   return result;
 }

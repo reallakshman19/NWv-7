@@ -121,10 +121,10 @@ try{
              await page.waitForFunction(route=>{
                if(route==='/newspaper')return !!document.querySelector('.mode-newspaper .newspaper-content,.mode-newspaper .empty-state,.mode-newspaper .data-retry-section')&&!document.querySelector('.mode-newspaper .loading__spinner');
                const root=document.querySelector('.modern-container');
-               return !!root&&!root.textContent.includes('Running AI pipeline')&&!!root.querySelector('.icard,.empty-state,.data-retry-section');
+               return !!root&&!root.textContent.includes('Running AI pipeline')&&!!root.querySelector('[data-insight-briefing] .ib-event,.icard,.empty-state,.data-retry-section');
              },route,{timeout:30000});
              terminalMs=performance.now()-t;
-             content=await page.evaluate(route=>{const root=document.querySelector(route==='/insight'?'.modern-container':'.mode-newspaper');return {cards:root?.querySelectorAll('.icard').length||0,links:root?.querySelectorAll('a[href]').length||0,empty:!!root?.querySelector('.empty-state'),unavailable:!!root?.querySelector('.data-retry-section')};},route);
+             content=await page.evaluate(route=>{const root=document.querySelector(route==='/insight'?'.modern-container':'.mode-newspaper');return {cards:root?.querySelectorAll('[data-insight-briefing] .ib-event,.icard').length||0,links:root?.querySelectorAll('a[href]').length||0,empty:!!root?.querySelector('.empty-state'),unavailable:!!root?.querySelector('.data-retry-section')};},route);
              readiness=content.unavailable?'terminal-unavailable':content.empty?'terminal-empty':'terminal-content';
              if(readiness==='terminal-content')readyMs=terminalMs;
            }catch{

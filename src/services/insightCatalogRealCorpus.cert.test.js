@@ -1,0 +1,136 @@
+import fs from 'node:fs';
+import {beforeAll,describe,it,expect} from 'vitest';
+import {normalizeRawStories} from '../adapters/insightNormalizeRows.js';
+import {runInsightPipeline,DEFAULT_CONFIG} from '../insight/src/index.ts';
+import {applyTierCFallback} from '../insight/src/pipeline/normalize.ts';
+import {accumulateEventEmbedding,normalizeEventEmbedding} from '../insight/src/pipeline/eventIntelligence.ts';
+import {buildEventBriefings,filterBriefings,insightEvidenceRevisionSignature} from './insightEventBriefing.js';
+import {selectInsightLane} from './insightEventCatalog.js';
+import {reconcileStoryRegistry} from './insightStoryRegistry.js';
+import {createEditorialViewProjection,editorialEvidenceFor,storyAngleHistory} from './insightEditorialBrief.js';
+import {editorialClaimKey} from '../insight/src/cluster/sourceAssertion.js';
+
+let result, events, normalized;
+beforeAll(async()=>{
+  const edition=JSON.parse(fs.readFileSync('public/newsdata/insight_latest.json','utf8'));
+  const reference=Math.max(...edition.stories.map(row=>Number(row.publishedAt)||0));
+  normalized=await normalizeRawStories(edition.stories,'now',DEFAULT_CONFIG,reference);
+  result=await runInsightPipeline(async slot=>slot==='now'?normalized:[],DEFAULT_CONFIG,new Map(),undefined,undefined,{referenceMs:reference});
+  events=buildEventBriefings(result);
+},120000);
+describe('INS-R01 complete event intelligence catalog, actual host edition',()=>{
+  it('exposes all ranked parents once without altering the featured contract',()=>{
+    expect(result.rankedParents.length).toBeGreaterThan(result.parents.length);
+    expect(events.length).toBe(result.rankedParents.length);
+    expect(new Set(events.map(row=>row.id)).size).toBe(events.length);
+    expect(selectInsightLane(events,'briefing',false).map(row=>row.id)).toEqual(result.parents.map(row=>row.parentId));
+  });
+  it('retains duplicate provenance separately from eligible ranking records',()=>{
+    expect(result.reportLineage.length).toBeGreaterThan(0);
+    for(const edge of result.reportLineage){
+      expect(result.eligibleStoryIds.has(edge.id)).toBe(false);
+      if(edge.state==='resolved'){
+        expect(result.storiesById.get(edge.survivorId)?.parentId).toBe(edge.parentId);
+        const alias=events.find(row=>row.id===edge.parentId)?.reports.find(row=>row.id===edge.id);
+        expect(alias?.hidden).toBe(true);
+        expect(alias?.survivorId).toBe(edge.survivorId);
+      }
+    }
+  });
+  it('discovers a real nonfeatured event and keeps local filtering pure',()=>{
+    const event=events.find(row=>!row.featured&&row.headline);
+    expect(event).toBeTruthy();
+    const signature=insightEvidenceRevisionSignature(result);
+    const found=filterBriefings(selectInsightLane(events,'briefing',true),event.headline,'','','rank');
+    expect(found.some(row=>row.id===event.id)).toBe(true);
+    expect(insightEvidenceRevisionSignature(result)).toBe(signature);
+  });
+  it('only exposes attributed developments and preserves source categories/place metadata',()=>{
+    for(const event of selectInsightLane(events,'developments',false)){
+      expect(Boolean(event.development||event.correction||event.reportedChanges.length)).toBe(true);
+      for(const change of event.reportedChanges){
+        expect(event.reports.some(row=>row.id===change.source.id&&!row.hidden&&row.url===change.source.url)).toBe(true);
+        expect(change.source.title).toContain(change.excerpt);
+        expect(change.source.publishedAt).toBeGreaterThan(0);
+      }
+    }
+    for(const event of events)for(const report of event.reports.filter(row=>!row.hidden)){
+      if(report.category)expect(event.categories).toContain(report.category);
+      for(const place of report.places)expect(event.places).toContain(place);
+    }
+  });
+  it('keeps real cross-parent typed edges in the registry without inheriting occurrence identity',()=>{
+    const clock=Math.max(...normalized.map(row=>row.publishedAt));
+    const registry=reconcileStoryRegistry(result,null,clock);
+    const byParent=new Map(registry.records.map(row=>[row.parentId,row]));
+    let checked=0;
+    for(const edge of result.relatedOccurrences||[]){
+      if(edge.relation!=='thread')continue;
+      const left=byParent.get(edge.leftParentId),right=byParent.get(edge.rightParentId);
+      if(!left||!right||!left.keys.includes('id:'+edge.leftId)||!right.keys.includes('id:'+edge.rightId))continue;
+      expect(left.refs).toContain('id:'+edge.rightId);
+      expect(left.id).not.toBe(right.id);
+      checked++;
+    }
+    console.log('INS_R14_TYPED_EDGE_COUNT '+checked);
+  });
+  it('uses one occurrence evidence projection for overview and history without repeating the lead',()=>{
+    let checked=0,additional=0;
+    for(const event of events.filter(event=>event.lead?.url).slice(0,60)){
+      const view=createEditorialViewProjection(event),groups=view.occurrenceAngles;
+      const primary=view.brief.primary,data=editorialEvidenceFor(event.lead);
+      const covered=new Set([...data.titleClaims,...data.excerptClaims.filter(c=>primary.sentences.includes(c.scope)||primary.context.includes(c.span))].map(editorialClaimKey));
+      for(const angle of view.angles){
+        expect(covered.has(angle.key)).toBe(false);
+        expect(angle.contribution.row.occurrenceAnchorId).toBe(event.lead.occurrenceAnchorId);
+        expect(angle.contribution.claim.span).toContain(angle.contribution.text);
+        additional++;
+      }
+      const continuity={id:event.id,observations:[]};
+      expect(storyAngleHistory(event,continuity,new Map([[event.id,event]]),view)).toEqual(storyAngleHistory(event,continuity,new Map([[event.id,event]])));
+      expect(view.occurrenceAngles).toBe(groups);
+      for(const row of view.synthesis.matching){
+        expect(row.id).not.toBe(event.lead.id);
+        expect(row.hidden).toBe(false);
+        expect(row.occurrenceAnchorId).toBe(event.lead.occurrenceAnchorId);
+        expect(event.reports.some(report=>report.id===row.id&&report.url===row.url)).toBe(true);
+      }
+      const visible=event.reports.filter(row=>!row.hidden);
+      for(let i=1;i<visible.length;i++)expect(visible[i-1].publishedAt||0).toBeGreaterThanOrEqual(visible[i].publishedAt||0);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(0);
+    console.log('INS_R14_READER_PROJECTION '+JSON.stringify({checked,additional}));
+  });
+  it('accumulates actual article vectors without normalization bias',()=>{
+    const vectors=normalized.map(row=>row.embedding).filter(row=>row.length>0).slice(0,12);
+    expect(vectors.length).toBeGreaterThan(2);
+    const sum=vectors.reduce(accumulateEventEmbedding,[]);
+    const expected=vectors[0].map((_,i)=>vectors.reduce((total,row)=>total+row[i],0));
+    expect(sum).toEqual(expected);
+    const reversed=normalizeEventEmbedding([...vectors].reverse().reduce(accumulateEventEmbedding,[]));
+    normalizeEventEmbedding(sum).forEach((value,i)=>expect(value).toBeCloseTo(reversed[i],10));
+  });
+});
+
+// Actual archive source rows; controlled parent/occurrence assignments isolate
+// eligibility, rather than treating a producer label as independent truth.
+it('applies fallback within the occurrence, not a different development in the parent',async()=>{
+ const source=JSON.parse(fs.readFileSync('public/newsdata/insight_2026-12-10.json','utf8'));
+ const ids=['1c6052730417afe4','28363fc12fbc6d0a'];
+ const selected=ids.map(id=>source.stories.find(row=>row.id===id));
+ expect(selected.every(Boolean)).toBe(true);
+ const rows=await normalizeRawStories(selected,'now',DEFAULT_CONFIG,Number(source.fetchedAt));
+ const high=rows.find(row=>row.id===ids[0]),low=rows.find(row=>row.id===ids[1]);
+ expect(high?.sourceTier).toBe('A');expect(low?.sourceTier).toBe('C');
+ const parentId='controlled:'+high.id, cfg={...DEFAULT_CONFIG,TIER_C_FALLBACK:true};
+ // Keep the real source identities; explicitly control the domain so this
+ // assertion isolates occurrence membership from the existing diversity policy.
+ const a={...high,parentId,occurrenceAnchorId:high.id,sourceContentDomain:'general'};
+ const b={...low,parentId,occurrenceAnchorId:low.id,sourceContentDomain:'general'};
+ expect(applyTierCFallback([a,b],cfg).map(row=>row.id)).toEqual(ids);
+ const competing={...b,occurrenceAnchorId:a.occurrenceAnchorId};
+ expect(applyTierCFallback([a,competing],cfg).map(row=>row.id)).toEqual([a.id]);
+ expect(applyTierCFallback([a,{...competing,sourceContentDomain:'business'}],cfg).map(row=>row.id)).toEqual(ids);
+ expect(applyTierCFallback([a,competing],{...cfg,TIER_C_FALLBACK:false}).map(row=>row.id)).toEqual(ids);
+});

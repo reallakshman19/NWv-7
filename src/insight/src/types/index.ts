@@ -1,3 +1,4 @@
+import INSIGHT_POLICY from '../../../../config/insight_policy.json';
 // ─────────────────────────────────────────────
 //  INSIGHT TAB — Core Types
 // ─────────────────────────────────────────────
@@ -169,6 +170,9 @@ export interface InsightStory extends RawStory {
   angle?: AngleLabel;
   bucket?: StoryBucket;
   parentId?: string;
+  /** Edition-local reference grouping, not a source-issued occurrence ID. */
+  occurrenceAnchorId?: string;
+  threadReference?: {anchorReportId:string;relation:"same"|"thread";reason:string;evidence:string[]};
   temporalTier?: TemporalTier;
   temporalTierConfidence?: number;
   evolutionRole?: EvolutionRole;
@@ -324,7 +328,7 @@ export const DEFAULT_CONFIG: InsightConfig = {
 
   STALE_PENALTY_PER_HOUR: 0.08,
   PREWARM_BEFORE_TTL_MS: 55 * 60 * 1000,
-  MAX_STORY_AGE_HOURS: 48,
+  MAX_STORY_AGE_HOURS: INSIGHT_POLICY.retentionHours,
 
   CACHE_TTL: {
     now:       0,

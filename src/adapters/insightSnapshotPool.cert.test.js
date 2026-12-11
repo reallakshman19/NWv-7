@@ -21,9 +21,10 @@ it('keeps publication slots honest rather than borrowing reports into empty olde
 
 it('keeps every valid report below the publisher bound, including a sparse older source window', () => {
   const snapshot = { stories: [...Array.from({ length: 600 }, (_, i) => story(`new-${i}`, 2)), story('older', 30),
-    story('future', -1), story('expired', 50)] };
+    story('future', -1), story('snapshot-only', 50), story('expired', 61)] };
   const { pool } = buildInsightSnapshotPool(snapshot, NOW);
-  expect(pool).toHaveLength(601);
+  expect(pool).toHaveLength(602);
+  expect(pool.some(row => row.id === 'snapshot-only')).toBe(true);
   expect(pool.some(row => row.id === 'older')).toBe(true);
   expect(pool.some(row => ['future', 'expired'].includes(row.id))).toBe(false);
 });

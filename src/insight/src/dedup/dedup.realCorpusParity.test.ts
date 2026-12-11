@@ -35,7 +35,7 @@ describe('deduplication against pinned Main on the retained real corpus',()=>{
  },120000);
 });
 
-it.runIf(Boolean(process.env.NW_BASELINE_ROOT))('preserves full Insight pipeline and selected parent/child order on the frozen real corpus',async()=>{
+it.runIf(Boolean(process.env.NW_BASELINE_ROOT))('compares intentional architecture changes to Main and proves indexed/exhaustive equivalence on the frozen real corpus',async()=>{
  const root=process.env.NW_BASELINE_ROOT!;
  const baseline=await import(/* @vite-ignore */ path.resolve(root,'src/insight/src/pipeline/pipeline.ts'));
  const baselineCache=await import(/* @vite-ignore */ path.resolve(root,'src/insight/src/cache/cacheManager.ts'));
@@ -52,8 +52,19 @@ it.runIf(Boolean(process.env.NW_BASELINE_ROOT))('preserves full Insight pipeline
   };
   const a=await run(baseline.runInsightPipeline),b=await run(runInsightPipeline);
   expect(a.result.parents.length).toBeGreaterThan(0);
-  expect(b.result).toEqual(a.result);
-  console.log('REAL_INSIGHT_PIPELINE_PARITY '+JSON.stringify({input:rows.length,parents:b.result.parents.length,stories:b.result.storiesById.size,baselineMs:a.ms,candidateMs:b.ms}));
+  const reference=await runInsightPipeline(async slot=>slot==='now'?structuredClone(rows):[],DEFAULT_CONFIG,undefined,undefined,undefined,{referenceMs:now,exhaustiveClustering:true});
+  const indexed=await runInsightPipeline(async slot=>slot==='now'?structuredClone(rows):[],DEFAULT_CONFIG,undefined,undefined,undefined,{referenceMs:now});
+  const membership=(result:typeof indexed)=>result.rankedParents?.map(parent=>[parent.parentId,[...parent.clusterStoryIds].sort(),parent.childStoryIds,parent.hiddenDuplicateIds]);
+  // The prior full equality test intentionally detects semantic changes; the
+  // approved centroid/catalog/occurrence change is not a dedup optimization.
+  // Preserve exact dedup parity above and compare same-policy retrieval here.
+  expect(membership(indexed)).toEqual(membership(reference));
+  expect(indexed.relatedOccurrences).toEqual(reference.relatedOccurrences);
+  expect(indexed.reportLineage?.map(row=>[row.id,row.survivorId,row.parentId,row.state])).toEqual(reference.reportLineage?.map(row=>[row.id,row.survivorId,row.parentId,row.state]));
+  expect(indexed.rankedParents?.length).toBeGreaterThan(0);
+  const eligible=[...(indexed.eligibleStoryIds||[])].sort();
+  expect(indexed.rankedParents?.flatMap(parent=>parent.clusterStoryIds).sort()).toEqual(eligible);
+  console.log('REAL_INSIGHT_ARCHITECTURE_COMPARISON '+JSON.stringify({input:rows.length,baselineFeatured:a.result.parents.map(p=>p.canonicalHeadline),candidateFeatured:b.result.parents.map(p=>p.canonicalHeadline),baselineStories:a.result.storiesById.size,candidateStories:b.result.storiesById.size,baselineMs:a.ms,candidateMs:b.ms,indexedExhaustiveMembershipEqual:true}));
  }finally{
   clock.mockRestore();
   for(const slot of SNAPSHOT_SLOTS){invalidateSlot(slot);baselineCache.invalidateSlot(slot);}

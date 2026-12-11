@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {storeStoryRegistry} from '../../services/insightStoryRegistry.js';
 import { getDatasetLoader } from '../datasets/index.js';
 import { recordDiagnostic, beginOperation } from '../diagnosticsStore.js';
 import { envelopeReceipt } from '../observability/envelopeReceipt.js';
 import {linkResult,resultTrace} from '../observability/resultTrace.js';
 import { useMountedRef } from '../../hooks/useMountedRef.js';
-import { getFetchMode, isLiveMode } from '../../utils/fetchMode.js';
+import { getDatasetFetchMode, FETCH_MODES } from '../../utils/fetchMode.js';
 import {
   buildDatasetCacheKey,
   mergeDatasetOptions,
@@ -97,11 +98,12 @@ function recordDatasetLoaded(datasetId, envelope) {
 }
 
 function createLoadContext(datasetId, options) {
-  const normalizedOptions = normalizeDatasetOptions(options, { liveMode: isLiveMode() });
+  const fetchMode=getDatasetFetchMode(datasetId);
+  const normalizedOptions = normalizeDatasetOptions(options, { liveMode: fetchMode===FETCH_MODES.LIVE });
   return {
     datasetId,
     startedAt: Date.now(),
-    fetchMode: getFetchMode(),
+    fetchMode,
     loader: getDatasetLoader(datasetId),
     normalizedOptions,
     cacheKey: buildDatasetCacheKey(datasetId, normalizedOptions),
@@ -130,7 +132,7 @@ function readInFlightEnvelope(context) {
   return inFlight.get(context.cacheKey).then(env => decorateFromContext(env, context, 'in-flight'));
 }
 
-function startLoaderRequest(context) {
+function startLoaderRequest(context, previousInsight) {
   const owner = {};
   requestOwners.set(context.cacheKey, owner);
   // Forced refresh supersedes the cache and pending acquisition for this key.
@@ -138,7 +140,7 @@ function startLoaderRequest(context) {
   cacheMetadata.delete(context.cacheKey);
   const finish = beginOperation({moduleId:context.datasetId,operation:'dataset-load',stage:'acquisition'});
   let loaded;
-  try { loaded = context.loader.load(context.normalizedOptions); }
+  try { loaded = previousInsight?context.loader.load(context.normalizedOptions,{previousResult:previousInsight}):context.loader.load(context.normalizedOptions); }
   catch (error) { finish({outcome:'failed',usable:null,reasonCodes:['PROC-01']}); if(requestOwners.get(context.cacheKey)===owner)requestOwners.delete(context.cacheKey); throw error; }
   const promise = Promise.resolve(loaded)
     .then(env => {
@@ -146,6 +148,7 @@ function startLoaderRequest(context) {
       const decorated = decorateFromContext(env, context, servedFrom);
       if (requestOwners.get(context.cacheKey) === owner) {
         cacheEnvelope(context.cacheKey, context.datasetId, decorated, context.normalizedOptions);
+        if(context.datasetId==='insight')storeStoryRegistry(decorated.data?.insight?.storyRegistry);
         recordDatasetLoaded(context.datasetId, decorated);
         finish(envelopeReceipt(decorated,{servedFrom}));
         linkResult(decorated,finish);
@@ -163,7 +166,7 @@ function startLoaderRequest(context) {
 }
 
 function getInitialEnvelope(datasetId, options) {
-  const normalizedOptions = normalizeDatasetOptions(options, { liveMode: isLiveMode() });
+  const normalizedOptions = normalizeDatasetOptions(options, { liveMode: getDatasetFetchMode(datasetId)===FETCH_MODES.LIVE });
   const key = buildDatasetCacheKey(datasetId, normalizedOptions);
   const envelope = envelopeCache.get(key);
   return envelope?.ok && envelope.freshness === 'fresh' && Date.now() < (cacheMetadata.get(key)?.expiresAt || 0) ? envelope : null;
@@ -180,6 +183,9 @@ export async function loadDataset(datasetId, options = {}) {
   const context = createLoadContext(datasetId, options);
   if (!context.loader?.load) throw new Error(`Unknown dataset: ${datasetId}`);
 
+  // Capture immutable reusable features before expiry removes the envelope.
+  // Expiry invalidates the presentation, not the original article features.
+  const previousInsight=datasetId==='insight'?envelopeCache.get(context.cacheKey)?.data?.insight:undefined;
   const cached = readCachedEnvelope(context);
   if (cached) {
     const finish=beginOperation({moduleId:datasetId,operation:'cache-read',stage:'storage',...resultTrace(cached)});
@@ -190,7 +196,7 @@ export async function loadDataset(datasetId, options = {}) {
   if(pending){
     return pending.then(env=>{const finish=beginOperation({moduleId:datasetId,operation:'join-acquisition',stage:'acquisition',...resultTrace(env)});finish({outcome:'skipped',payloadHash:env?.payloadHash});return env;});
   }
-  return startLoaderRequest(context);
+  return startLoaderRequest(context, previousInsight);
 }
 
 export function useDataset(datasetId, options = {}) {

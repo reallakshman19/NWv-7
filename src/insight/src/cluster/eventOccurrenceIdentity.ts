@@ -1,5 +1,6 @@
 /** Bounded high-confidence occurrence veto, not generic topic similarity. */
 import type { InsightStory } from "../types";
+import {readDatedHeadlineScope,conflictingDatedHeadlineScopes} from "./datedHeadlineScope.js";
 
 const HAZARD_NAME_STOP_WORDS = new Set([
   "warning", "warnings", "alert", "alerts", "weather", "landfall", "rain",
@@ -35,7 +36,9 @@ export function isGenericPublisherPage(story: Pick<InsightStory, "title" | "summ
     || /^(?:india|world) news \d{1,2} [a-z]+ 20\d{2}\b/.test(title)
     || /^letters to (?:the )?editor\b/.test(title);
   const quoteTracker = /\bshare price live updates\b/.test(title) && !summary;
-  return roundup || quoteTracker || navigation.test(title) && (!summary || summary === title);
+  // Observed NDTV navigation page, not a dedicated event report.
+  const ndtvNavigation = /^latest news india news breaking news business bollywood cricket videos photos ndtv$/.test(title) && (!summary || summary === title);
+  return roundup || quoteTracker || ndtvNavigation || navigation.test(title) && (!summary || summary === title);
 }
 
 function token(value: unknown): string {
@@ -43,12 +46,12 @@ function token(value: unknown): string {
 }
 
 /** Explicit event identity provided by a source. Article ID is NEVER event ID. */
-function explicitEventId(story: InsightStory): string {
+export function explicitEventId(story: InsightStory): string {
   const raw = story as any;
   return token(raw.eventOccurrenceId ?? raw.occurrenceId ?? raw.storySignals?.eventOccurrenceId);
 }
 
-function referencedObject(story: InsightStory): string {
+export function referencedObject(story: InsightStory): string {
   const raw = story as any;
   const fromSource = token(raw?.storySignals?.caseId || raw?.storySignals?.eventObjectId || raw?.incidentId);
   if (fromSource) return fromSource;
@@ -75,6 +78,7 @@ function namedAssets(text: string): string[] {
 type OccurrenceFeatures = {
   hazards: string[]; eventId: string; objectId: string; date: string;
   separate: string; assets: string[]; products: string[];
+  datedScope: ReturnType<typeof readDatedHeadlineScope>;
 };
 // Stories and centroid wrappers reuse content. Cache only extracted immutable
 // features, not pair decisions. Include every input that affects the veto.
@@ -95,6 +99,7 @@ function occurrenceFeatures(story: InsightStory): OccurrenceFeatures {
     eventId: explicitEventId(story),
     objectId: referencedObject(story),
     date: explicitEventDate(story),
+    datedScope:readDatedHeadlineScope(story.title),
     separate: match ? token(match[1]) : "",
     assets: namedAssets(text),
     products: (story.entities?.products || []).map(token),
@@ -125,5 +130,8 @@ export function hasConflictingEventIdentity(a: InsightStory,b: InsightStory,cont
   if (x.eventId && y.eventId && x.eventId!==y.eventId) return true;
   if (x.objectId && y.objectId && x.objectId!==y.objectId) return true;
   if (x.date && y.date && x.date!==y.date) return true;
+  // Same source URL or authoritative event ID may instead be a revised report.
+  const aUrl=String((a as any).canonicalUrl||a.url||""),bUrl=String((b as any).canonicalUrl||b.url||"");
+  if(!(aUrl&&aUrl===bUrl)&&!(x.eventId&&x.eventId===y.eventId)&&conflictingDatedHeadlineScopes(x.datedScope,y.datedScope))return true;
   return false;
 }

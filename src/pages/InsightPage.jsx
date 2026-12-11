@@ -2,6 +2,7 @@ import {useProductionReadiness} from '../hooks/useProductionReadiness.js';
 import {useManagedHealth,usePageAuditReceipt,usePageHealthAction} from '../components/observability/pageHealthActions.js';
 /* eslint-disable */
 import React, { useState } from 'react';
+import InsightEventBriefing from '../components/insight/InsightEventBriefing.jsx';
 import Header from '../components/Header.jsx';
 import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
 // getRuntimeCapabilities is consumed via useShellRuntimeProps (showStaticHostBadge === isStaticHost)
@@ -1082,11 +1083,12 @@ function InsightQualityPopupButton({
   auditRows,
   rankingRows,
   behaviorEvidence,
+  revealDiagnostics,
 }) {
   const [open, setOpen] = useState(false);
   const managedHealth=useManagedHealth();
   usePageAuditReceipt(audit);
-  usePageHealthAction('insight-ranking','Open detailed Insight ranking and cluster diagnostics',()=>setOpen(true));
+  usePageHealthAction('insight-ranking','Open detailed Insight ranking and cluster diagnostics',()=>{revealDiagnostics?.();setOpen(true);});
 
   return (
     <div
@@ -1217,14 +1219,15 @@ function InsightQualityPopupButton({
 
 function InsightTab({ result, source }) {
   const [activeSec, setActiveSec] = React.useState(null);
+  const diagnosticsRef=React.useRef(null);
   const parents = result?.parents || [];
-  const storiesById = normalizeStoriesById(result?.storiesById);
-  const diagnostics = getInsightDiagnostics(result, source);
+  const storiesById=React.useMemo(()=>normalizeStoriesById(result?.storiesById),[result?.storiesById]);
+  const diagnostics=React.useMemo(()=>getInsightDiagnostics(result, source),[result,source]);
   const sourceLabel = diagnostics.sourceLabel;
   const ringDash = (diagnostics.signalScore / 100) * 251.2;
-  const auditRows = getInsightAuditRows(result);
-  const rankingRows = getInsightRankingDiagnosticRows(result);
-  const behaviorEvidence = getInsightBehaviorEvidence(result);
+  const auditRows=React.useMemo(()=>getInsightAuditRows(result),[result]);
+  const rankingRows=React.useMemo(()=>getInsightRankingDiagnosticRows(result),[result]);
+  const behaviorEvidence=React.useMemo(()=>getInsightBehaviorEvidence(result),[result]);
   const runtimeQualityGate = result?.runtimeQualityGate || null;
 
   const newestStoryTs = React.useMemo(() => {
@@ -1276,6 +1279,9 @@ function InsightTab({ result, source }) {
 
   return (
     <div className="scroll insight-page">
+      <InsightEventBriefing result={result} />
+      <details className="insight-reader-diagnostics" ref={diagnosticsRef}>
+      <summary>Insight diagnostics and ranking evidence</summary>
       <div className="ins-pulse">
         <div className="ins-ring">
           <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -1408,15 +1414,12 @@ function InsightTab({ result, source }) {
             auditRows={auditRows}
             rankingRows={rankingRows}
             behaviorEvidence={behaviorEvidence}
+            revealDiagnostics={()=>{if(diagnosticsRef.current)diagnosticsRef.current.open=true;}}
           />
         </div>
       </div>
 
-      {parents.map((p, i) => (
-        <ErrorBoundary key={p.parentId} label={`Cluster ${i + 1}`} resetKeys={[p.parentId]}>
-          <ICard story={p} index={i} storiesById={storiesById} source={source} />
-        </ErrorBoundary>
-      ))}
+      </details>
 
       {activeSec && (
         <>

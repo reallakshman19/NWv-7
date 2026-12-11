@@ -33,7 +33,7 @@ function isLiveStory(item) {
     || String(item?.url || item?.link || '').includes('/live/'));
 }
 
-export function isAuthorityStoryUsable(item, section, nowMs = Date.now()) {
+export function isAuthorityStoryUsable(item, section, nowMs = Date.now(), consumerMaxAgeMs) {
   if (!isRecord(item)) return false;
   const headline = String(item.title || item.headline || '').trim();
   if (!headline || !isHttpUrl(item.url || item.link || item.guid)) return false;
@@ -41,7 +41,7 @@ export function isAuthorityStoryUsable(item, section, nowMs = Date.now()) {
   if (!publishedAt || publishedAt > nowMs + AUTHORITY_FUTURE_SKEW_MS) return false;
   const maxAge = section === 'topStories' && !isLiveStory(item)
     ? AUTHORITY_MAX_AGE_MS : OTHER_STORY_MAX_AGE_MS;
-  if (nowMs - publishedAt > maxAge) return false;
+  if (nowMs - publishedAt > (section === 'insight' && Number.isFinite(consumerMaxAgeMs) ? consumerMaxAgeMs : maxAge)) return false;
   const confidence = String(item.timestampConfidence || item.publishedAtConfidence || '').trim().toLowerCase();
   const source = String(item.publishedAtSource || item.timestampSource || '').trim().toLowerCase();
   if (['low', 'unknown', 'fallback'].includes(confidence)

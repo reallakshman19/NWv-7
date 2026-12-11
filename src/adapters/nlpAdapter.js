@@ -76,6 +76,8 @@ const phrasePattern=phrase=>new RegExp(`\\b${escapeRegExp(phrase)}\\b`,'i');
 const PLACE_PATTERNS=KNOWN_PLACES.map(value=>[value,phrasePattern(value)]);
 const ORG_PATTERNS=KNOWN_ORGS.map(value=>[value,phrasePattern(value)]);
 const VERB_PATTERNS=NEWS_VERBS.map(value=>[value,phrasePattern(value)]);
+const LOCAL_NEWS_VERBS=new Set(NEWS_VERBS);
+export const isLocalNewsVerb=value=>LOCAL_NEWS_VERBS.has(value);
 
 function normalizeSymbol(value) {
     return String(value || '').replace(/^[$#]/, '').trim().toUpperCase();

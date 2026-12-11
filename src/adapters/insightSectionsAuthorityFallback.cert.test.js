@@ -94,7 +94,7 @@ describe('Insight Sections authority fallback', () => {
     const snapshot = { sections: {
       topStories: Array.from({ length: 2000 }, (_, index) => story(`top-${index}`, 1)),
       india: Array.from({ length: 300 }, (_, index) => story(`in-${index}`, 6)),
-      world: [story('twelve',18),story('older',30),story('expired',40)],
+      world: [story('twelve',18),story('older',30),story('expired',49)],
     } };
     const pool = buildSectionsAuthorityInsightPool(snapshot);
     expect(pool).toHaveLength(300);
@@ -106,11 +106,14 @@ describe('Insight Sections authority fallback', () => {
     expect((await fetcher('minus24h')).map(item=>item.id)).toEqual(['older']);
   });
 
-  it('expires an item when observation reaches the end of the 36h slot', async () => {
-    const snapshot = { sections: { world: [story('older', 35, 'world')] } };
+  it('expires an item immediately after the inclusive 48h reader boundary', async () => {
+    const snapshot = { sections: { world: [story('older', 47, 'world')] } };
     const fetcher = createSectionsAuthorityInsightRawFetcher(snapshot);
-    expect((await fetcher('minus24h')).map(item => item.id)).toEqual(['older']);
+    expect((await fetcher('minus36h')).map(item => item.id)).toEqual(['older']);
     vi.setSystemTime(NOW + H);
-    expect(await fetcher('minus24h')).toEqual([]);
+    expect((await fetcher('minus36h')).map(item => item.id)).toEqual(['older']);
+    vi.setSystemTime(NOW + H + 1);
+    expect(await fetcher('minus36h')).toEqual([]);
+    expect(await fetcher('minus48h')).toEqual([]);
   });
 });

@@ -3,6 +3,11 @@
 // ─────────────────────────────────────────────
 
 import { EvolutionRole, InsightConfig, InsightStory, AngleLabel } from "../types";
+import {RetainedCandidateIndex} from "./retainedCandidateIndex";
+import {createSparseCosineComparator} from "./sparseCosine";
+import {hasDistinctDecisionStage} from "../cluster/sourceAssertion.js";
+import {sourceHeadlineText} from "../cluster/scopedReferences.js";
+import type { ReportSuppression } from "../pipeline/eventIntelligence";
 import { canonicalPublisherFamily } from "../pipeline/publisherIdentity";
 import { hasConflictingEventIdentity, type OccurrenceContext } from "../cluster/eventOccurrenceIdentity";
 import { hasSharedNamedEventSignature, compareTopicFeatures, createTopicFeatureContext } from "../cluster/topicCohesion";
@@ -33,6 +38,8 @@ export interface DuplicateDecisionDiagnostic {
 export interface DuplicateDiagnosticsAccumulator {
   reasonCounts: Record<DuplicateDecisionReason, number>;
   decisions: DuplicateDecisionDiagnostic[];
+  /** Complete suppression edges; the diagnostic sample below remains bounded. */
+  lineage?: Map<string, ReportSuppression>;
 }
 
 export function createDuplicateDiagnostics(): DuplicateDiagnosticsAccumulator {
@@ -75,6 +82,9 @@ function recordDuplicateDecision(
     note,
   };
 
+  if (hiddenStory.id !== keptStory.id && diagnostics.lineage) {
+    diagnostics.lineage.set(hiddenStory.id, { keptId: keptStory.id, reason, story: hiddenStory });
+  }
   if (diagnostics.decisions.length < 100) {
     diagnostics.decisions.push(decision);
   }
@@ -349,22 +359,14 @@ export function getAngleVariantDecision(
   return { eligible: true };
 }
 
-/**
- * Strip source-attribution / syndication tails so near-identical syndicated copies
- * canonicalize to the same title. Conservative: only removes trailing " - X" / " | X"
- * / " — X" segments and a trailing "(... )" parenthetical (e.g. "(Google)"), plus
- * common live/update prefixes. Does NOT touch the semantic body of the headline.
- */
+/** Normalize recognized source navigation for near-title comparisons. */
 function canonicalizeTitle(title: string): string {
-  let t = String(title || "").trim();
-  // drop a trailing parenthetical source tag e.g. "... - Reuters India (Google)"
-  t = t.replace(/\s*\([^)]*\)\s*$/, "");
-  // drop a trailing " - Source" / " | Source" / " — Source" attribution (<= 5 words)
-  t = t.replace(/\s*[-|–—]\s*[A-Za-z0-9.&'’ ]{2,40}$/, "");
-  return t
+  // Normalize only recognized source navigation; a trailing qualifier may be
+  // the distinction between two real occurrences, not a publisher suffix.
+  return sourceHeadlineText(title)
     .toLowerCase()
     .replace(/^(live|breaking|watch|video|update|updated)\b[:\s-]*/i, "")
-    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -394,13 +396,18 @@ export function* removeHardDuplicateSteps(
   const titleFor=(title:string)=>{let value=canonicalTitles.get(title);if(value===undefined){value=canonicalizeTitle(title);canonicalTitles.set(title,value);}return value;};
   const familyFor=(story:InsightStory)=>{const key=story.sourceGroup||story.source||'';let value=publisherFamilies.get(key);if(value===undefined){value=canonicalPublisherFamily(key);publisherFamilies.set(key,value);}return value;};
 
+  const retainedIndex=new RetainedCandidateIndex();
+  const exactCosine=createSparseCosineComparator((a,b)=>cosineSimilarity(a,b,magnitudes));
+  const indexAt=(position:number,story:InsightStory)=>retainedIndex.set(position,ngrams(titleFor(story.title)).size,familyFor(story));
+  const appendKept=(story:InsightStory)=>{indexAt(kept.length,story);kept.push(story);};
+
   // One canonical winner must be shared by retained rows and BOTH identity maps.
   // Otherwise a later authoritative duplicate only updates an index while the
   // lower-authority row remains visible to cluster/rank/child selection.
   const promote = (previous: InsightStory, winner: InsightStory, candidate: InsightStory): void => {
     if (winner !== previous) {
       const position = kept.indexOf(previous);
-      if (position >= 0) kept[position] = winner;
+      if (position >= 0) {kept[position] = winner;indexAt(position,winner);}
       for (const [key, mapped] of seenUrls) if (mapped === previous) seenUrls.set(key, winner);
       for (const [key, mapped] of seenHashes) if (mapped === previous) seenHashes.set(key, winner);
     }
@@ -507,8 +514,9 @@ export function* removeHardDuplicateSteps(
     // by the 0.96 bar; this only adds recall, never lowers a threshold.
     const canonTitle = titleFor(story.title);
     let syndicationMatch:InsightStory|undefined;
-    if(canonTitle.length>=20)for(const [index,k] of kept.entries()){
+    if(canonTitle.length>=20)for(const index of retainedIndex.titlePositions(ngrams(canonTitle).size,cfg.HARD_DUP_TITLE_SIM)){
       if(index%32===0)yield;
+      const k=kept[index];
       if(titleMeetsThreshold(titleFor(k.title), canonTitle, cfg.HARD_DUP_TITLE_SIM)&&!hasConflictingEventIdentity(k,story,occurrences)){syndicationMatch=k;break;}
     }
     if (syndicationMatch) {
@@ -531,10 +539,13 @@ export function* removeHardDuplicateSteps(
       continue;
     }
 
+    // Both exact-order same-family passes reuse the immutable position list.
+    const family=familyFor(story),familyPositions=retainedIndex.familyPositions(family);
     let sameGroupMatch:InsightStory|undefined;
-    for(const [index,k] of kept.entries()){
+    for(const index of familyPositions){
       if(index%32===0)yield;
-      if(familyFor(k)===familyFor(story)&&titleMeetsThreshold(k.title, story.title, cfg.HARD_DUP_TITLE_SIM)&&!hasConflictingEventIdentity(k,story,occurrences)){sameGroupMatch=k;break;}
+      const k=kept[index];
+      if(titleMeetsThreshold(k.title, story.title, cfg.HARD_DUP_TITLE_SIM)&&!hasConflictingEventIdentity(k,story,occurrences)){sameGroupMatch=k;break;}
     }
     if (sameGroupMatch) {
       const score = titleSimilarity(sameGroupMatch.title, story.title);
@@ -557,12 +568,13 @@ export function* removeHardDuplicateSteps(
     }
 
     let embedMatch:InsightStory|undefined;
-    for(const [index,k] of kept.entries()){
+    for(const index of familyPositions){
       if(index%32===0)yield;
-      if(familyFor(k)===familyFor(story)&&cosineSimilarity(k.embedding,story.embedding,magnitudes)>=cfg.HARD_DUP_EMBED_SIM&&!hasConflictingEventIdentity(k,story,occurrences)){embedMatch=k;break;}
+      const k=kept[index];
+      if(exactCosine(k.embedding,story.embedding)>=cfg.HARD_DUP_EMBED_SIM&&!hasConflictingEventIdentity(k,story,occurrences)&&!hasDistinctDecisionStage(k,story)){embedMatch=k;break;}
     }
     if (embedMatch) {
-      const score = cosineSimilarity(embedMatch.embedding, story.embedding,magnitudes);
+      const score = exactCosine(embedMatch.embedding,story.embedding);
 
       if (shouldKeepUsefulVariantOverEmbeddingDuplicate(story, embedMatch)) {
         recordUsefulVariantRescue(
@@ -574,7 +586,7 @@ export function* removeHardDuplicateSteps(
 
         if (story.canonicalUrl) seenUrls.set(story.canonicalUrl, story);
         if (story.canonicalTextHash) seenHashes.set(story.canonicalTextHash, story);
-        kept.push(story);
+        appendKept(story);
         continue;
       }
 
@@ -597,8 +609,8 @@ export function* removeHardDuplicateSteps(
     }
 
     const crossSourceEmbedMatch = kept.find(
-      k => familyFor(k) !== familyFor(story) &&
-        cosineSimilarity(k.embedding, story.embedding,magnitudes) >= cfg.HARD_DUP_EMBED_SIM &&
+      k => familyFor(k) !== family &&
+        exactCosine(k.embedding,story.embedding) >= cfg.HARD_DUP_EMBED_SIM &&
         !hasConflictingEventIdentity(k, story,occurrences)
     );
     if (
@@ -609,13 +621,13 @@ export function* removeHardDuplicateSteps(
         diagnostics,
         story,
         crossSourceEmbedMatch,
-        cosineSimilarity(crossSourceEmbedMatch.embedding, story.embedding,magnitudes)
+        exactCosine(crossSourceEmbedMatch.embedding,story.embedding)
       );
     }
 
     if (story.canonicalUrl) seenUrls.set(story.canonicalUrl, story);
     if (story.canonicalTextHash) seenHashes.set(story.canonicalTextHash, story);
-    kept.push(story);
+    appendKept(story);
   }
 
   // The ledger identifies excluded records, never the retained identity.

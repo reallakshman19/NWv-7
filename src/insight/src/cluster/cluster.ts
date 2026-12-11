@@ -10,16 +10,16 @@ import {
   SnapshotSlot,
 } from "../types";
 import {
-  eventSimilarity,
   createClusterComparisonContext,
-  type ClusterComparisonContext,
-  applyClusterOverrides,
   classifyAngle,
   cosineSimilarity,
 } from "../dedup/dedup";
-import { getTopicCohesionDiagnostics, compareTopicFeatures } from "./topicCohesion";
+import { getTopicCohesionDiagnostics } from "./topicCohesion";
 import { countPublisherEvidenceFamilies } from "../pipeline/publisherIdentity";
 import { hasConflictingEventIdentity } from "./eventOccurrenceIdentity";
+import { accumulateEventEmbedding, normalizeEventEmbedding } from "../pipeline/eventIntelligence";
+import { OccurrenceAssociator, createAssociationProfile, type AssociationProfile, type OccurrenceComparison } from "./occurrenceAssociation";
+import { EpisodeReferenceContext, EpisodeReferenceIndex } from "./episodeReference";
 
 // ── Cluster (internal working struct) ────────────────────────────────────────
 
@@ -29,32 +29,16 @@ interface Cluster {
   // FIX M-1: maintain a running mean embedding so comparisons use the centroid,
   // not just the first/highest-authority seed story
   centroidEmbedding: number[];
+  embeddingSum?: number[];
+  relatedReports?: Array<{leftId:string;rightId:string;reason:string;relation?:"thread"|"related";evidence?:string[]}>;
 }
 
 /** Update centroid in-place when a new story is added to the cluster. */
 function updateCentroid(cluster: Cluster, newStory: InsightStory): void {
-  const n  = cluster.stories.length; // count BEFORE push
-  const ce = cluster.centroidEmbedding;
-  const ne = newStory.embedding;
-  if (ce.length === 0 || ce.length !== ne.length) {
-    cluster.centroidEmbedding = [...ne];
-    return;
-  }
-  // Incremental mean: centroid = (centroid * n + new) / (n + 1)
-  const updated = ce.map((v, i) => (v * n + ne[i]) / (n + 1));
-  // Re-normalise to unit length
-  const mag = Math.sqrt(updated.reduce((s, x) => s + x * x, 0)) || 1;
-  cluster.centroidEmbedding = updated.map(x => x / mag);
-}
-
-/** Cache a stable centroid wrapper until cluster membership/embedding changes. */
-const centroidMemo = new WeakMap<Cluster,{count:number;embedding:number[];story:InsightStory}>();
-function centroidStory(cluster: Cluster): InsightStory {
-  const cached=centroidMemo.get(cluster);
-  if(cached && cached.count===cluster.stories.length && cached.embedding===cluster.centroidEmbedding)return cached.story;
-  const story={...getClusterRepresentative(cluster),embedding:cluster.centroidEmbedding};
-  centroidMemo.set(cluster,{count:cluster.stories.length,embedding:cluster.centroidEmbedding,story});
-  return story;
+  const sum = cluster.embeddingSum ?? cluster.stories.reduce<number[]>((total, story) =>
+    accumulateEventEmbedding(total, story.embedding), []);
+  cluster.embeddingSum = accumulateEventEmbedding(sum, newStory.embedding);
+  cluster.centroidEmbedding = normalizeEventEmbedding(cluster.embeddingSum);
 }
 
 function clamp01(value: number): number {
@@ -86,109 +70,152 @@ export function computeParentRepresentativeScore(story: InsightStory): number {
 
 /**
  * Groups stories into event clusters using a greedy single-pass approach.
- * Each new story is tested against existing cluster centroids.
+ * Each new story is tested against indexed actual report references.
  * Stories are sorted by sourceAuthority desc before clustering so the
  * most authoritative story seeds each cluster.
  */
-export function clusterIntoParentEvents(stories: InsightStory[],cfg: InsightConfig): Cluster[] {
-  const steps=clusterIntoParentEventSteps(stories,cfg);let step;
+export function clusterIntoParentEvents(stories: InsightStory[],cfg: InsightConfig,exhaustive=false,profile=createAssociationProfile(stories.length)): Cluster[] {
+  const steps=clusterIntoParentEventSteps(stories,cfg,exhaustive,profile);let step;
   do{step=steps.next();}while(!step.done);return step.value;
 }
 export function* clusterIntoParentEventSteps(
   stories: InsightStory[],
-  cfg: InsightConfig
+  cfg: InsightConfig,
+  exhaustive=false,
+  profile=createAssociationProfile(stories.length)
 ): Generator<void,Cluster[],void> {
   const clusters: Cluster[] = [];
+  // Assigned copies own occurrence membership; source index keeps original features.
+  const assigned=new Map<string,InsightStory>();
+  const originals=new Map(stories.map(row=>[row.id,row]));
+  const occurrenceMembers=new Map<string,InsightStory[]>();
   let comparisons=0;
+  const started=performance.now();
   const context=createClusterComparisonContext();
+  const references=new EpisodeReferenceContext(stories);
+  const index=new EpisodeReferenceIndex(references);
+  const associator=new OccurrenceAssociator(references,profile);
+  profile.preparationMs=performance.now()-started;
 
   // Process highest-authority stories first — they become cluster seeds
+  const seedScores=new Map(stories.map(row=>[row.id,computeClusterSeedScore(row)]));
   const sorted = [...stories].sort((a, b) => {
-    const scoreDiff = computeClusterSeedScore(b) - computeClusterSeedScore(a);
+    const scoreDiff = seedScores.get(b.id)! - seedScores.get(a.id)!;
     if (scoreDiff !== 0) return scoreDiff;
 
     const authorityDiff = b.sourceAuthority - a.sourceAuthority;
     if (authorityDiff !== 0) return authorityDiff;
 
-    return b.publishedAt - a.publishedAt;
+    return b.publishedAt - a.publishedAt || a.id.localeCompare(b.id);
   });
 
   for (const story of sorted) {
     yield;
-    let bestCluster: Cluster | null = null;
-    let bestScore = -1;
-
-    for (const cluster of clusters) {
+    type Match={index:number;member:InsightStory;relation:OccurrenceComparison};
+    const bestByOccurrence=new Map<string,Match>();
+    const threadLinks:Array<{leftId:string;rightId:string;reason:string;relation:"thread";evidence:string[]}>=[];
+    const evaluated=new Map<string,OccurrenceComparison>();
+    let related:Match|undefined;
+    const compare=(member:InsightStory)=>{
+      let value=evaluated.get(member.id);
+      if(!value){value=associator.compare(story,originals.get(member.id)??member,cfg,context);evaluated.set(member.id,value);}
+      return value;
+    };
+    const priority=(m:Match)=>m.relation.relation==="same"?2:1;
+    const better=(x:Match,y:Match)=>priority(x)>priority(y)||
+      (priority(x)===priority(y)&&(x.relation.score>y.relation.score||
+       (x.relation.score===y.relation.score&&x.member.id.localeCompare(y.member.id)<0)));
+    const candidates=index.candidates(story,exhaustive);
+    const targets=profile.traceTargets?.get(story.id);
+    const retrieved=targets?new Set(candidates.filter(row=>targets.has(row.story.id)).map(row=>row.story.id)):null;
+    profile.candidatePairs+=candidates.length;
+    for(const candidate of candidates){
       if(++comparisons%16===0)yield;
-      // A centroid alone cannot protect against bridge-merging two distinct
-      // identified occurrences. A negative conflict with ANY member vetoes it.
-      // FIX M-1: compare against centroid story, not just the seeding representative
-      const rep   = centroidStory(cluster);
-      const pair=compareTopicFeatures(story,rep,context.topics);
-      const raw   = eventSimilarity(story, rep,context,pair);
-      const rule  = applyClusterOverrides(story, rep, raw, cfg,context,pair);
-
-      let score: number;
-      if (rule === "SAME")       score = 1.0;
-      else if (rule === "DIFFERENT") score = 0.0;
-      else score = raw;
-
-      if (score <= bestScore || score < cfg.POSSIBLE_EVENT_THRESHOLD) continue;
-      if (cluster.stories.some(member => hasConflictingEventIdentity(story, member,context.occurrences))) continue;
-
-      if (score >= cfg.SAME_EVENT_THRESHOLD && score > bestScore) {
-        bestScore   = score;
-        bestCluster = cluster;
-        (story as any).clusterMatchDiagnostics = {
-          matchedClusterId: cluster.id,
-          rawSimilarity: raw,
-          resolvedScore: score,
-          rule,
-          topicDiagnostics: getTopicCohesionDiagnostics(story, rep),
-        };
-      }
-
-      // If in possible range but no rule override, do deeper multi-story check
-      if (score >= cfg.POSSIBLE_EVENT_THRESHOLD && score < cfg.SAME_EVENT_THRESHOLD) {
-        if (passesMultiStoryCheck(story, cluster, cfg,context)) {
-          if (score > bestScore) {
-            bestScore   = score;
-            bestCluster = cluster;
-          }
-        }
-      }
+      const relation=compare(candidate.story);
+      const match={index:candidate.cluster,member:candidate.story,relation};
+      if(relation.relation==="related"&&(!related||relation.score>related.relation.score))related=match;
+      // Preserve the pair-level thread witness even when complete-link parent admission rejects it.
+      // The final resolver still excludes same-parent and ineligible endpoints.
+      if(relation.scopedThread||(relation.relation==="thread"&&relation.evidence.length>0))threadLinks.push({leftId:story.id,rightId:candidate.story.id,reason:relation.reason,relation:"thread",evidence:relation.evidence});
+      if(relation.relation!=="same"&&relation.relation!=="thread")continue;
+      const member=assigned.get(candidate.story.id);
+      const key=match.index+":"+(member?.occurrenceAnchorId||candidate.story.id);
+      const prior=bestByOccurrence.get(key);
+      if(!prior||better(match,prior))bestByOccurrence.set(key,match);
     }
-
-    if (bestCluster) {
-      // FIX M-1: update centroid before pushing so subsequent comparisons reflect the new member
-      updateCentroid(bestCluster, story);
-      bestCluster.stories.push({ ...story, parentId: bestCluster.id });
-    } else {
-      const newCluster: Cluster = {
-        id: `cluster_${clusters.length + 1}_${story.id}`,
-        stories: [{ ...story, parentId: `cluster_${clusters.length + 1}_${story.id}` }],
-        centroidEmbedding: [...story.embedding],  // FIX M-1: seed centroid from first story
-      };
-      clusters.push(newCluster);
+    const matches=[...bestByOccurrence.values()].sort((x,y)=>priority(y)-priority(x)||y.relation.score-x.relation.score||x.index-y.index||x.member.id.localeCompare(y.member.id));
+    let accepted:Match|undefined,fallback:Match|undefined;
+    let acceptedSame=false;
+    const parentConflicts=new Map<number,boolean>();
+    for(const match of matches){
+      const cluster=clusters[match.index];
+      // Direct admission belongs to the proven occurrence group, not unrelated
+      // sibling occurrences in a parent. Complete-link still checks every pair.
+      const candidateAnchor=assigned.get(match.member.id)?.occurrenceAnchorId;
+      const group=candidateAnchor?occurrenceMembers.get(candidateAnchor)||[]:[];
+      if(match.relation.relation==="same"&&group.length&&group.every(member=>compare(member).relation==="same")){
+        accepted=match;acceptedSame=true;break;
+      }
+      // Parent-only admission retains all-member conflict and direct seed checks.
+      let conflict=parentConflicts.get(match.index);
+      if(conflict===undefined){
+        conflict=cluster.stories.some(member=>{
+          profile.conflictChecks++;
+          const original=originals.get(member.id)??member;
+          return references.scope(references.get(story),references.get(original))!=="compatible"||
+            hasConflictingEventIdentity(story,original,context.occurrences);
+        });
+        parentConflicts.set(match.index,conflict);
+      }
+      if(conflict)continue;
+      const seedRelation=compare(cluster.stories[0]);
+      if(!["same","thread"].includes(seedRelation.relation)){
+        if(!related||match.relation.score>related.relation.score)related=match;
+        continue;
+      }
+      fallback??=match;
+    }
+    accepted??=fallback;
+    if(accepted){
+      const cluster=clusters[accepted.index];
+      const anchor=assigned.get(accepted.member.id)!;
+      // Acceptance above already proved complete-link; fallback never has that proof.
+      const sameOccurrence=acceptedSame;
+      const occurrenceAnchorId=sameOccurrence?anchor.occurrenceAnchorId:story.id;
+      const relation=sameOccurrence?"same":"thread";
+      updateCentroid(cluster,story);
+      cluster.stories.push({...story,parentId:cluster.id,occurrenceAnchorId,
+        threadReference:{anchorReportId:anchor.id,relation,reason:sameOccurrence?accepted.relation.reason:"Shared story reference; same occurrence not established",evidence:accepted.relation.evidence}});
+      (story as any).clusterMatchDiagnostics={matchedClusterId:cluster.id,rawSimilarity:accepted.relation.raw,
+        resolvedScore:accepted.relation.score,rule:relation,reason:accepted.relation.reason,
+        topicDiagnostics:getTopicCohesionDiagnostics(story,anchor)};
+      assigned.set(story.id,cluster.stories[cluster.stories.length-1]);
+      if(occurrenceAnchorId){
+        const group=occurrenceMembers.get(occurrenceAnchorId);
+        if(group)group.push(story);else occurrenceMembers.set(occurrenceAnchorId,[story]);
+      }
+      index.add(accepted.index,story);
+      if(threadLinks.length)(cluster.relatedReports??=[]).push(...threadLinks);
+      if(related&&related.index!==accepted.index)(cluster.relatedReports??=[]).push({leftId:story.id,rightId:related.member.id,reason:related.relation.reason});
+    }else{
+      const cluster:Cluster={id:"cluster_"+story.id,stories:[{...story,parentId:"cluster_"+story.id,occurrenceAnchorId:story.id}],
+        embeddingSum:[...story.embedding],centroidEmbedding:normalizeEventEmbedding(story.embedding)};
+      if(related)cluster.relatedReports=[{leftId:story.id,rightId:related.member.id,reason:related.relation.reason}];
+      if(threadLinks.length)(cluster.relatedReports??=[]).push(...threadLinks);
+      assigned.set(story.id,cluster.stories[0]);
+      occurrenceMembers.set(story.id,[story]);
+      index.add(clusters.length,story);clusters.push(cluster);
+    }
+    if(targets&&profile.pairTrace)for(const id of targets){
+      const other=originals.get(id),previous=assigned.get(id);
+      if(!other||!previous||id===story.id)continue;
+      const source=(row:InsightStory)=>({title:row.title,summary:row.summary||"",scoped:references.get(row).scoped});
+      profile.pairTrace.push({leftId:story.id,rightId:id,retrieved:retrieved!.has(id),comparison:evaluated.get(id)||null,chosenId:accepted?.member.id||null,chosenSame:acceptedSame,leftAnchor:assigned.get(story.id)?.occurrenceAnchorId||null,rightAnchor:previous.occurrenceAnchorId||null,leftSource:source(story),rightSource:source(other)});
     }
   }
+  profile.associationMs=performance.now()-started-profile.preparationMs;
 
   return clusters;
-}
-
-/**
- * For ambiguous cases (0.75–0.88), compare the candidate against
- * multiple stories in the cluster to reduce false positives.
- */
-function passesMultiStoryCheck(
-  story: InsightStory,
-  cluster: Cluster,
-  cfg: InsightConfig,context:ClusterComparisonContext
-): boolean {
-  const sample = cluster.stories.slice(0, 5); // avoid O(n²) on large clusters
-  const scores = sample.map(s => eventSimilarity(story, s,context));
-  const avg    = scores.reduce((a, b) => a + b, 0) / scores.length;
-  return avg >= cfg.POSSIBLE_EVENT_THRESHOLD;
 }
 
 /**
@@ -207,7 +234,7 @@ function getClusterRepresentative(cluster: Cluster): InsightStory {
       return story.sourceAuthority > best.sourceAuthority ? story : best;
     }
 
-    return story.publishedAt > best.publishedAt ? story : best;
+    return story.publishedAt > best.publishedAt || (story.publishedAt===best.publishedAt&&story.id.localeCompare(best.id)<0) ? story : best;
   });
 }
 
