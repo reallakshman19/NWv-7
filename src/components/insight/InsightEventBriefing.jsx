@@ -2,7 +2,7 @@ import InsightQualification from './InsightQualification.jsx';
 import InsightAngleLabel from './InsightAngleLabel.jsx';
 import {INSIGHT_RETENTION_HOURS} from '../../services/insightRetention.js';
 import historyPolicy from '../../../config/insight_editorial_policy.json';
-import React, {useMemo, useRef, useState, useEffect} from 'react';
+import React, {useMemo, useRef, useState, useLayoutEffect} from 'react';
 import {buildEventBriefings, filterBriefings, resolveBriefingSelection} from '../../services/insightEventBriefing.js';
 import InsightBriefingDetail from './InsightBriefingDetail.jsx';
 import InsightReaderMedia from './InsightReaderMedia.jsx';
@@ -14,6 +14,34 @@ import '../../styles/InsightBriefing.css';
 import '../../styles/InsightReaderTypography.css';
 
 const options = (events,key) => [...new Set(events.flatMap(event=>event[key]))].sort((a,b)=>a.localeCompare(b));
+// Save the full scroll chain: the shell and page can both scroll on phones.
+function storyScrollChain(list) {
+  const owners=[];
+  for(let el=list;el;el=el.parentElement){
+    if(/^(auto|scroll|overlay)$/.test(getComputedStyle(el).overflowY)) owners.push(el);
+  }
+  const documentOwner=document.scrollingElement;
+  if(documentOwner&&!owners.includes(documentOwner))owners.push(documentOwner);
+  return owners;
+}
+function restoreStoryScroll(saved) {
+  if(!saved)return;
+  for(const {owner,top} of saved.positions){
+    if(owner.isConnected)owner.scrollTop=top;
+  }
+  // Media layout and scroll clamping can change the saved absolute offsets.
+  // Correct against the original clicked card's viewport position instead.
+  const button=saved.button;
+  if(!button?.isConnected||!button.getClientRects().length)return;
+  let delta=button.getBoundingClientRect().top-saved.y;
+  for(const owner of storyScrollChain(button)){
+    if(Math.abs(delta)<1)break;
+    if(owner.scrollHeight<=owner.clientHeight)continue;
+    const before=owner.scrollTop;
+    owner.scrollTop=before+delta;
+    delta=button.getBoundingClientRect().top-saved.y;
+  }
+}
 export default function InsightEventBriefing({result}) {
   const [initialObservedAt] = useState(()=>Date.now());
   const events = useMemo(()=>buildEventBriefings(result),[result]);
@@ -41,9 +69,9 @@ export default function InsightEventBriefing({result}) {
   const [detailOpen,setDetailOpen] = useState(false);
   const [threadNotice,setThreadNotice]=useState(false);
   const listRef = useRef(null);
-  const selectedButton = useRef(null);
-  const scrollRef = useRef(0);
+  const scrollRef = useRef(null);
   const focusBack = useRef(false);
+  const readerEntry = useRef(false);
   const headingRef=useRef(null);
   const hasFacet = Boolean(query.trim() || category || region || place || kind || sort !== 'rank');
   const filtered = useMemo(()=>filterBriefings(selectInsightLane(events,lane,hasFacet,briefingMode),query,category,region,sort)
@@ -66,18 +94,41 @@ export default function InsightEventBriefing({result}) {
     setSelectionState({events,anchor:current ? anchorFor(current) : selection});
     setThreadNotice(resolved.state==='thread-retained');
   }
-  useEffect(()=>{
-    if(!detailOpen && focusBack.current) {
+  useLayoutEffect(()=>{
+    if(!window.matchMedia('(max-width:720px)').matches)return;
+    let frame=0,second=0;
+    if(!detailOpen && focusBack.current){
+      const saved=scrollRef.current;
       focusBack.current=false;
-      if(listRef.current) listRef.current.scrollTop=scrollRef.current;
-      selectedButton.current?.focus({preventScroll:true});
-    }else if(detailOpen&&window.matchMedia('(max-width:720px)').matches){
-      headingRef.current?.focus({preventScroll:true});
-      headingRef.current?.scrollIntoView({block:'start'});
+      saved?.button?.focus({preventScroll:true});
+      restoreStoryScroll(saved);
+      frame=requestAnimationFrame(()=>{
+        restoreStoryScroll(saved);
+        second=requestAnimationFrame(()=>restoreStoryScroll(saved));
+      });
+    }else if(detailOpen&&readerEntry.current){
+      readerEntry.current=false;
+      const heading=headingRef.current;
+      const top=()=>{
+        for(const owner of storyScrollChain(heading))owner.scrollTop=0;
+      };
+      heading?.focus({preventScroll:true});
+      top();
+      frame=requestAnimationFrame(()=>{
+        top();
+        second=requestAnimationFrame(top);
+      });
     }
-  },[detailOpen]);
-  const choose = event => {
-    scrollRef.current=listRef.current?.scrollTop || 0;
+    return()=>{cancelAnimationFrame(frame);cancelAnimationFrame(second);};
+  },[detailOpen,current?.id]);
+  const choose = (event,button) => {
+    if(!detailOpen&&button){
+      scrollRef.current={
+        button,y:button.getBoundingClientRect().top,
+        positions:storyScrollChain(button).map(owner=>({owner,top:owner.scrollTop}))
+      };
+    }
+    readerEntry.current=true;
     setSelectionState({events,anchor:anchorFor(event)});
     setView('Overview'); setDetailOpen(true);setThreadNotice(false);
   };
@@ -111,7 +162,7 @@ export default function InsightEventBriefing({result}) {
         {displayed.map(event=><div key={event.id} className={'ib-story-card'+(event.id===featuredImageId?' ib-story-card-lead':'')+(current?.id===event.id?' ib-story-card-selected':'')}>
           <InsightReaderMedia row={listMedia.get(event.lead?.id)} placement="list" featured={event.id===featuredImageId}/>
           <button className="ib-event" type="button" aria-current={current?.id===event.id?'true':undefined}
-          ref={current?.id===event.id?selectedButton:null} onClick={()=>choose(event)}>
+          onClick={e=>choose(event,e.currentTarget)}>
           <span className="ib-category">{event.topics.find(x=>x!=='Unclassified')||'News'}</span>
           <strong className="ib-story-headline">{event.headline}</strong>
           <InsightAngleLabel evidence={principalStoryAngleEvidence(event)} passive/>

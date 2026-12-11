@@ -22,7 +22,6 @@
 @media(max-width:720px){
   .ib-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ib-layout{display:block}
-  .ib-list{max-height:65vh}
   .ib-reader{display:none}
   .ib-detail-open .ib-reader{display:block}
   .ib-detail-open .ib-list,.ib-detail-open .ib-toolbar{display:none}
@@ -44,7 +43,7 @@
 .ib-lanes button[aria-pressed=true]{border-color:var(--accent,#16866c);box-shadow:inset 0 0 0 1px var(--accent,#16866c)}
 .ib-place{display:flex;flex-direction:column;font-size:.8rem;min-width:0;max-width:100%}
 .ib-place select{max-width:100%;font:inherit;color:inherit;background:var(--surface,var(--card,transparent));border:1px solid var(--border,rgba(128,128,128,.4));border-radius:.5rem;padding:.5rem}
-@media(max-width:720px){.ib-lanes{gap:.25rem}.ib-lanes button{font-size:.78rem;padding:.4rem;min-height:44px}.ib-detail-open .ib-lanes{display:none}}
+@media(max-width:720px){.ib-detail-open .ib-lanes{display:none}}
 
 .ib-detail h2{font-size:clamp(1.22rem,2vw,1.65rem);line-height:1.3;font-weight:700}
 .ib-editorial-section{border-top:1px solid var(--border,rgba(128,128,128,.35));padding:1rem 0 .85rem}
@@ -97,7 +96,7 @@
 @media(max-width:720px){
  .ib-layout{display:block}
  .ib-reader{border:0;padding:0}
- .ib-list{padding:0;max-height:65vh}
+ .ib-list{padding:0;max-height:none;overflow:visible;scrollbar-gutter:auto}
  .ib-story-card:has(.home-story-photo--insight-thumb){grid-template-columns:minmax(0,1fr) minmax(72px,28%)}
  .ib-detail h2{font-size:clamp(1.35rem,5.7vw,1.65rem)}
  .ib-root .ib-views button{padding:.4rem 1px}
@@ -163,3 +162,31 @@
 .ib-host-status{display:flex;align-items:flex-start;justify-content:flex-end;gap:.3rem;flex-wrap:wrap;padding:.1rem .4rem}
 .ib-host-meta summary,.insight-reader-diagnostics>summary{cursor:pointer;list-style:none;font-size:16px;color:var(--muted,inherit);min-height:24px;min-width:24px}
 .ib-host-meta summary::-webkit-details-marker,.insight-reader-diagnostics>summary::-webkit-details-marker{display:none}
+
+/* Phone reader: one scroll owner and compact, accessible navigation. */
+@media (max-width:720px){
+ .scroll.insight-page:has(> .ib-root[data-insight-briefing]){min-height:0;padding-inline:12px;padding-top:0}
+ .ib-root .ib-lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:4px;margin:4px 0}
+ .ib-root .ib-lanes > button{font-size:13px;line-height:1.2;font-weight:550;min-height:44px;padding:4px 5px;white-space:normal;overflow-wrap:anywhere;border-radius:6px}
+ .ib-root.ib-detail-open .ib-lanes{display:none}
+ .ib-root .ib-reading-options{grid-column:1/-1}
+ .ib-root .ib-reading-options > summary{font-size:13px;line-height:1.3;min-height:44px;padding:12px 0}
+ .ib-root .ib-toolbar{gap:6px 8px;margin:4px 0 8px}
+ .ib-root .ib-toolbar label{font-size:12px;line-height:1.3;gap:3px}
+ .ib-root .ib-toolbar input,.ib-root .ib-toolbar select,.ib-root .ib-reading-controls select{font-size:16px;line-height:1.25;min-height:44px;padding:6px 8px;max-width:100%}
+ .ib-root .ib-list{max-height:none;overflow:visible;scrollbar-gutter:auto}
+ .scroll.insight-page > .insight-reader-diagnostics:not([open]){min-height:0;height:auto;padding:0;margin:4px 0;flex:none}
+}
+
+/* The mobile list/reader swap must not let browser scroll anchoring override
+   the explicitly restored card position. */
+@media(max-width:720px){
+ .scroll.insight-page:has(> .ib-root[data-insight-briefing]){overflow-anchor:none}
+ .ib-root .ib-list,.ib-root .ib-reader{overflow-anchor:none}
+ .ib-root .ib-reader-actions button{white-space:nowrap;overflow-wrap:normal;min-width:0}
+}
+@media(max-width:340px){
+ .ib-root .ib-lanes > button{font-size:12px;padding-inline:2px;overflow-wrap:normal}
+ .ib-root .ib-reader-actions button{font-size:12px;gap:2px;padding-inline:2px}
+ .ib-root .ib-reader-actions button svg{flex-basis:12px;width:12px;height:12px}
+}

@@ -28,15 +28,15 @@ try{
    const first=list.locator('.ib-event').first();await first.waitFor({timeout:120000});await first.click();
    const detail=page.getByRole('article',{name:'Event briefing'});await detail.waitFor();
    async function observeRoles(scope,name){
-    const decoded=await scope.locator('figure[data-photo-state="decoded"]:visible').evaluateAll(nodes=>nodes.map(n=>({src:n.querySelector('img')?.getAttribute('src'),role:n.className.match(/home-story-photo--insight-([a-z]+)/)?.[1],shape:n.dataset.photoShape,credit:n.querySelector('figcaption')?.textContent||'',origin:n.dataset.photoOrigin})));
-    for(const image of decoded){assert.ok(/Image supplied by|Related coverage photo:/.test(image.credit),'missing credit '+name);if(!row.roles.some(x=>x.role===image.role&&x.src===image.src))row.roles.push({...image,view:name});}
+    const decoded=await scope.locator('figure[data-photo-state="decoded"]:visible').evaluateAll(nodes=>nodes.map(n=>({src:n.querySelector('img')?.getAttribute('src'),role:n.className.match(/home-story-photo--insight-([a-z]+)/)?.[1],shape:n.dataset.photoShape,credit:n.querySelector('figcaption [aria-label]')?.getAttribute('aria-label')||'',origin:n.dataset.photoOrigin})));
+    for(const image of decoded){assert.ok(/Image source:|Related coverage photo:/.test(image.credit),'missing credit '+name);if(!row.roles.some(x=>x.role===image.role&&x.src===image.src))row.roles.push({...image,view:name});}
    }
    async function capture(name){
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'page overflow '+name);
     assert.ok(await detail.locator('h2').isVisible());
-    const images=await detail.locator('figure[data-story-photo]').evaluateAll(nodes=>nodes.map(n=>({state:n.dataset.photoState,src:n.querySelector('img')?.getAttribute('src'),credit:n.querySelector('figcaption')?.textContent||''})));
+    const images=await detail.locator('figure[data-story-photo]').evaluateAll(nodes=>nodes.map(n=>({state:n.dataset.photoState,src:n.querySelector('img')?.getAttribute('src'),credit:n.querySelector('figcaption [aria-label]')?.getAttribute('aria-label')||''})));
     assert.equal(new Set(images.filter(i=>i.src).map(i=>i.src)).size,images.filter(i=>i.src).length,'duplicate photo within reader');
-    for(const i of images.filter(i=>i.state==='decoded'))assert.ok(/Image supplied by|Related coverage photo:/.test(i.credit),'missing photo credit');
+    for(const i of images.filter(i=>i.state==='decoded'))assert.ok(/Image source:|Related coverage photo:/.test(i.credit),'missing photo credit');
     await observeRoles(detail,name);
     row.imageStats.push({name,images});row.checks.push(name);
     await page.screenshot({path:dir+'/'+width+'-'+name+'.png',fullPage:true});
@@ -125,22 +125,28 @@ try{
     if(!await card.count())continue;
     const photo=card.locator('figure[data-story-photo]');
     try{await photo.waitFor({state:'attached',timeout:4000});row.mediaProbe.found++;}catch{continue;}
-    if(await photo.isVisible()){await photo.scrollIntoViewIfNeeded();try{await card.locator('figure[data-photo-state="decoded"]').first().waitFor({timeout:2000});}catch{}await observeRoles(card,'List');}
+    if(await photo.isVisible()){try{await photo.scrollIntoViewIfNeeded({timeout:2000});await card.locator('figure[data-photo-state="decoded"]').first().waitFor({timeout:2000});}catch(error){(row.mediaChurn??=[]).push({view:'List',error:String(error)});}await observeRoles(card,'List');}
     await card.locator('button.ib-event').click();
     const readerPhoto=detail.locator('figure[data-story-photo]').first();
     let decoded=false;
     try{await readerPhoto.waitFor({timeout:3000});await readerPhoto.scrollIntoViewIfNeeded();await detail.locator('figure[data-photo-state="decoded"]').first().waitFor({timeout:6000});decoded=true;}catch{}
     if(decoded){row.mediaProbe.decoded++;
-      const actual=await detail.locator('figure[data-photo-state="decoded"]').first().evaluate(node=>({src:node.querySelector('img')?.getAttribute('src'),role:node.className,shape:node.dataset.photoShape,credit:node.querySelector('figcaption')?.textContent}));
+      const actual=await detail.locator('figure[data-photo-state="decoded"]').first().evaluate(node=>({src:node.querySelector('img')?.getAttribute('src'),role:node.className,shape:node.dataset.photoShape,credit:node.querySelector('figcaption [aria-label]')?.getAttribute('aria-label')}));
       row.mediaProbe.roles.push(actual);
       if(story.imageSource==='publisher_metadata'&&[story.imageUrl,...(story.imageAlternatives||[])].includes(actual.src))row.mediaProbe.recoveredDecoded++;
-      assert.ok(/Image supplied by|Related coverage photo:/.test(actual.credit||''),'missing publisher credit');
+      assert.ok(/Image source:|Related coverage photo:/.test(actual.credit||''),'missing publisher credit');
       await observeRoles(detail,'Image overview');
       for(const view of ['Timeline','Perspectives']){
        await detail.getByRole('button',{name:view,exact:true}).click();
        const region=detail.getByRole('region',{name:view,exact:true});
        const figures=region.locator('figure[data-story-photo]:visible');
-       for(const figure of (await figures.all()).slice(0,3)){await figure.scrollIntoViewIfNeeded();try{await figure.locator('img').waitFor({timeout:1500});await figure.waitFor({state:'visible',timeout:1500});}catch{}}
+       // Failed publisher images legitimately disappear while the live DOM updates.
+       // Re-query current visible slots, record churn, and still require decoded credit evidence.
+       for(let index=0;index<Math.min(3,await figures.count());index++){
+        const figure=figures.nth(index);
+        try{await figure.scrollIntoViewIfNeeded({timeout:2000});await figure.locator('img').waitFor({timeout:1500});}
+        catch(error){(row.mediaChurn??=[]).push({view,index,error:String(error)});}
+       }
        await observeRoles(region,view);
        await detail.getByRole('button',{name:view,exact:true}).click();
       }
@@ -153,7 +159,7 @@ try{
    // Browse the normal ranked briefing without search: capture real featured media.
    await search.fill('');
    const featured=list.locator('.ib-story-card-lead figure[data-story-photo]:visible').first();
-   if(await featured.count()){await featured.scrollIntoViewIfNeeded();try{await list.locator('.ib-story-card-lead figure[data-photo-state="decoded"]:visible').first().waitFor({timeout:4000});}catch{}await observeRoles(list,'Featured list');}
+   if(await featured.count()){try{await featured.scrollIntoViewIfNeeded({timeout:2000});await list.locator('.ib-story-card-lead figure[data-photo-state="decoded"]:visible').first().waitFor({timeout:4000});}catch(error){(row.mediaChurn??=[]).push({view:'Featured list',error:String(error)});}await observeRoles(list,'Featured list');}
    console.log('INS_UI_MEDIA',JSON.stringify({width,...row.mediaProbe,observedRoles:[...new Set(row.roles.map(x=>x.role))]}));
    assert.deepEqual(errors,[]);
    if(width===390||width===1440){
@@ -165,7 +171,7 @@ try{
     console.log('INS_UI_ADJACENT',JSON.stringify({width,results:row.adjacent}));
     assert.ok(row.adjacent.every(item=>item.status==='PASS'),'adjacent route failure');
    }
-   row.falsifiers.sourceCredit=row.roles.length>0&&row.roles.every(image=>/Image supplied by|Related coverage photo:/.test(image.credit));
+   row.falsifiers.sourceCredit=row.roles.length>0&&row.roles.every(image=>/Image source:|Related coverage photo:/.test(image.credit));
    row.falsifiers.symbolOnly=row.checks.includes('Perspectives')&&row.checks.includes('Sources');
    row.falsifiers.navigation=row.checks.length===6&&(!row.adjacent||row.adjacent.every(item=>item.status==='PASS'));
    row.status='PASS';
