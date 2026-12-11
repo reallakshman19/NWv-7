@@ -36,7 +36,7 @@ from prefetch_common import (
 from insight_source_policy import get_active_slot_feeds_map, get_slot_feeds_map, write_source_policy_report
 from insight_json_contract import optimize_insight_snapshot, compute_snapshot_content_hash
 from insight_revisions import attach_revision_history
-from story_media import feed_media_candidates
+from story_media import feed_media_candidates, enrich_sections
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 INSIGHT_PATH       = 'public/newsdata/insight_latest.json'
@@ -258,6 +258,19 @@ def refresh_insight_snapshot(old_snapshot: dict, ts: int) -> tuple[dict, dict]:
         kept = {row['id'] for row in bounded}
         bounded.extend(row for row in all_stories if row['id'] not in kept)
     all_stories = bounded[:MAX_SNAPSHOT_STORIES]
+    # Reuse the shared bounded publisher metadata resolver for new direct reports.
+    # Its existing request budget and allowlist apply; textual evidence is immutable.
+    fresh_ids = {row.get('id') for row in fresh_items}
+    media_rows = [dict(row) for row in all_stories if row.get('id') in fresh_ids and not row.get('imageUrl') and row.get('sourceGroup') != 'google_news']
+    if media_rows:
+        enrich_sections({'insight': media_rows})
+        recovered = {row['id']: row for row in media_rows if row.get('imageUrl')}
+        for row in all_stories:
+            if extra := recovered.get(row['id']):
+                for field in ('imageUrl', 'imageAlternatives', 'imageSource'):
+                    if field in extra:
+                        row[field] = extra[field]
+        print(f'  [media] recovered {len(recovered)} publisher images from {len(media_rows)} eligible new reports')
     valid_ids   = {row['id'] for row in all_stories}
 
     # Clean stale IDs from slotMeta

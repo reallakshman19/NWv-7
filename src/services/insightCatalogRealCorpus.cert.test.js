@@ -8,6 +8,8 @@ import {buildEventBriefings,filterBriefings,insightEvidenceRevisionSignature} fr
 import {selectInsightLane} from './insightEventCatalog.js';
 import {reconcileStoryRegistry} from './insightStoryRegistry.js';
 import {createEditorialViewProjection,editorialEvidenceFor,storyAngleHistory} from './insightEditorialBrief.js';
+import {compactStoryTimeline,principalStoryAngle} from './insightOverviewIntelligence.js';
+import {conciseInsightBrief} from './insightReaderPresentation.js';
 import {editorialClaimKey} from '../insight/src/cluster/sourceAssertion.js';
 
 let result, events, normalized;
@@ -101,6 +103,19 @@ describe('INS-R01 complete event intelligence catalog, actual host edition',()=>
     }
     expect(checked).toBeGreaterThan(0);
     console.log('INS_R14_READER_PROJECTION '+JSON.stringify({checked,additional}));
+  });
+  it('projects twenty actual event overviews with source-backed labels and publication timeline',()=>{
+    const chosen=events.filter(event=>event.lead?.url).slice(0,20);
+    expect(chosen).toHaveLength(20);
+    for(const event of chosen){
+      const brief=conciseInsightBrief(event,createEditorialViewProjection(event),2),timeline=compactStoryTimeline(event,3);
+      expect(principalStoryAngle(event)).toBeTruthy();
+      expect(brief.lead.length+brief.highlights.length).toBeLessThanOrEqual(2);
+      for(const item of [...brief.lead,...brief.highlights]){expect(item.angle).toBeTruthy();expect(event.reports.some(row=>row.id===item.source.id&&row.url===item.source.url&&!row.hidden)).toBe(true);}
+      expect(timeline.length).toBeLessThanOrEqual(3);
+      for(let i=0;i<timeline.length;i++){const {row,text}=timeline[i];expect(event.reports.some(report=>report.id===row.id&&report.url===row.url&&!report.hidden)).toBe(true);expect(row.publishedAt).toBeGreaterThan(0);expect((row.title+' '+row.excerpt).includes(text)).toBe(true);if(i)expect(timeline[i-1].row.publishedAt).toBeGreaterThanOrEqual(row.publishedAt);}
+    }
+    console.log('INS_UI_CONTINUOUS_OVERVIEWS',chosen.length);
   });
   it('accumulates actual article vectors without normalization bias',()=>{
     const vectors=normalized.map(row=>row.embedding).filter(row=>row.length>0).slice(0,12);

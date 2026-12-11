@@ -29,18 +29,20 @@ try{
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'page overflow '+name);
     assert.ok(await detail.locator('h2').isVisible());
     const images=await detail.locator('figure[data-story-photo]').evaluateAll(nodes=>nodes.map(n=>({state:n.dataset.photoState,src:n.querySelector('img')?.getAttribute('src'),credit:n.querySelector('figcaption')?.textContent||''})));
-    assert.equal(new Set(images.map(i=>i.src)).size,images.length,'duplicate photo within reader');
+    assert.equal(new Set(images.filter(i=>i.src).map(i=>i.src)).size,images.filter(i=>i.src).length,'duplicate photo within reader');
     for(const i of images.filter(i=>i.state==='decoded'))assert.ok(i.credit.includes('Image supplied by'),'missing photo credit');
     row.imageStats.push({name,images});row.checks.push(name);
     await page.screenshot({path:dir+'/'+width+'-'+name+'.png',fullPage:true});
    }
    for(const view of ['Overview','Timeline','Perspectives','Sources']){
-    await detail.getByRole('button',{name:view,exact:true}).click();
+    if(view!=='Overview')await detail.getByRole('button',{name:view,exact:true}).click();
+    assert.ok(await detail.getByRole('region',{name:'Overview',exact:true}).isVisible(),'overview disappeared');
     await detail.getByRole('region',{name:view,exact:true}).waitFor();
     if(view==='Overview')assert.ok((await detail.locator('.ib-finding').count())<=2,'brief exceeds two findings');
+    assert.ok(await detail.getByRole('region',{name:'Story timeline',exact:true}).isVisible());
     await capture(view);
+    if(view!=='Overview'){await detail.getByRole('button',{name:view,exact:true}).click();assert.equal(await detail.getByRole('button',{name:view,exact:true}).getAttribute('aria-expanded'),'false');}
    }
-   await detail.getByRole('button',{name:'Overview',exact:true}).click();
    await detail.getByText('Full reporting and evidence',{exact:true}).click();
    await detail.getByRole('region',{name:'Evidence and limitations'}).waitFor();await capture('evidence');
    if(width<720){await page.getByRole('button',{name:'All stories'}).click();await first.waitFor();}
@@ -65,7 +67,7 @@ try{
     const card=cards.filter({hasText:story.title}).first();
     if(!await card.count())continue;
     const photo=card.locator('figure[data-story-photo]');
-    try{await photo.waitFor({timeout:4000});row.mediaProbe.found++;}catch{continue;}
+    try{await photo.waitFor({state:'attached',timeout:4000});row.mediaProbe.found++;}catch{continue;}
     await card.locator('button.ib-event').click();
     const readerPhoto=detail.locator('figure[data-story-photo]').first();
     try{await readerPhoto.waitFor({timeout:3000});await readerPhoto.scrollIntoViewIfNeeded();await detail.locator('figure[data-photo-state="decoded"]').first().waitFor({timeout:8000});row.mediaProbe.decoded++;}catch{}

@@ -1,6 +1,7 @@
 import {articleImageCandidates,mediaResponseRank,uncroppedPublisherImage} from '../features/home/articlePresentation.js';
 import {cleanSourceText,editorialEvidenceFor} from './insightEditorialBrief.js';
 import {assertionSentences,supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
+import {readerAngle} from './insightOverviewIntelligence.js';
 import {withPublishedInsightMedia} from './insightPublishedMedia.js';
 const key=value=>cleanSourceText(String(value||'')).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
@@ -16,17 +17,28 @@ export function conciseInsightBrief(event,projection,limit){
    if(claim&&known.some(prior=>supportsEditorialClaim(prior,claim)))return;
    if(claim&&claim.basis!=='role-action')known.push(claim);
    seen.add(key(text));
-   target.push({text,source,kind,contextOnly,modality:claim?.modality,polarity:claim?.polarity,candidate:claim?.basis==='role-action'});
+   target.push({text,source,kind,angle:readerAngle(source,text,claim),contextOnly,modality:claim?.modality,polarity:claim?.polarity,candidate:claim?.basis==='role-action'});
  };
  if(!event.leadMatchesHeadline)add(lead,row.title,row,'Related report',true);
  // One primary finding first, then a genuinely distinct attributed angle.
- const direct=primary.sentences;
+ const excerpt=cleanSourceText(row.excerpt??row.summary);
+ const complete=text=>{
+   const segments=assertionSentences(excerpt),index=segments.findIndex(segment=>segment.includes(text));
+   if(index<0)return text;
+   let sentence=segments[index];
+   if(/\b(?:Mr|Mrs|Ms|Dr|Prof|St)\.$/u.test(sentence)&&segments[index+1]){
+     const start=excerpt.indexOf(sentence),end=excerpt.indexOf(segments[index+1],start+sentence.length);
+     if(start>=0&&end>=0)sentence=excerpt.slice(start,end+segments[index+1].length);
+   }
+   return sentence;
+ };
+ const direct=primary.sentences.map(complete);
  for(const text of direct){if(lead.length)break;add(lead,text,row,'Reported finding',!event.leadMatchesHeadline);}
- if(!lead.length)for(const text of primary.context){add(lead,text,row,'Related context',true);if(lead.length)break;}
+ if(!lead.length)for(const text of primary.context.map(complete)){add(lead,text,row,'Related context',true);if(lead.length)break;}
  // A publisher excerpt is not an independently verified finding. Keep its
  // original wording and attribution even when strict extraction has no match.
  if(!lead.length&&event.leadMatchesHeadline)for(const sentence of assertionSentences(row.excerpt??row.summary)){
-   add(lead,sentence,row,'Publisher summary',true);if(lead.length)break;
+   add(lead,complete(sentence),row,'Publisher summary',true);if(lead.length)break;
  }
  for(const {kind,contribution} of projection.synthesis.angles){
    if(!remaining())break;
@@ -36,7 +48,7 @@ export function conciseInsightBrief(event,projection,limit){
    add(highlights,contribution.text,contribution.row,kind,false,contribution.claim);
  }
  for(const text of direct)add(lead,text,row,'Reported finding',!event.leadMatchesHeadline);
- for(const text of primary.context)add(lead,text,row,'Related context',true);
+ for(const text of primary.context.map(complete))add(lead,text,row,'Related context',true);
  // The existing synthesis already removes covered claims; never relabel its
  // contextual excerpts as corroboration. Fill only remaining reader slots.
  for(const item of projection.synthesis.context||[]){
