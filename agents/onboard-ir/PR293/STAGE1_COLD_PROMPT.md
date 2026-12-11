@@ -24,3 +24,6 @@ From the original frozen editions, independently identify indispensable source d
 
 ## Final review instruction
 Work from original publisher records and the source-only packet, without seeing candidate classifications. Judge 200 reports, 100 source pairs, 30 histories and 90 briefing expectations; distinguish complete information, legitimate abstention, attribution, actual development, and repeated or genuinely additional context. Do not mistake a scheduled action for completion or an allegation for established fact. Return precision/recall only where the denominator and expected labels are independently adjudicated.
+
+## Reader presentation check
+Without inspecting the candidate, derive an accessible symbol-only image-source presentation from the owner requirement; check genuine article and related-source photos, keyboard and touch access, original links and mobile layout. Do not disclose solution until Stage1 is returned.
