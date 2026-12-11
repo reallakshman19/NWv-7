@@ -28,10 +28,7 @@ export function completeReaderPassage(row,value){
  const match=readerSourceSentences(row).find(sentence=>sentence.includes(text));
  return match||text;
 }
-export function incompleteReaderPassage(row,value){
- const text=cleanAssertionText(value);
- return honorific.test(text)&&completeReaderPassage(row,text)!==text||honorific.test(text);
-}
+export function incompleteReaderPassage(value){return honorific.test(cleanAssertionText(value));}
 // A reader presentation repeat is not claim equality or occurrence identity.
 // Suppress an already visible full phrase or a pure reordering of the same
 // question tokens. No broad fuzzy score, no loss of added quantities or
