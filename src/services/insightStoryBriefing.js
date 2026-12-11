@@ -162,5 +162,5 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],h
   history.push({...sourceContribution(row,row.title,'related-history','related-coverage'),parentId:current?related.id:null,observedAt:member.observedAt,historyRelation:member.qualifiedThread?'qualified-thread':'related-reference'});
  }
  history.sort((a,b)=>Number(b.historyRelation==='qualified-thread')-Number(a.historyRelation==='qualified-thread')||b.row.publishedAt-a.row.publishedAt);
- return {angles,significance,developments,progressions,sequences,history:history.slice(0,limit),unresolved:!developments.length&&!progressions.length&&history.length>0};
+ return {angles,significance,developments,progressions,sequences,history:history.slice(0,limit).sort((a,b)=>b.row.publishedAt-a.row.publishedAt||String(a.row.id).localeCompare(String(b.row.id))),unresolved:!developments.length&&!progressions.length&&history.length>0};
 }
