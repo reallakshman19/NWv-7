@@ -1,0 +1,34 @@
+import React,{useMemo} from 'react';
+import {buildStoryBriefing} from '../../services/insightStoryBriefing.js';
+import {conciseInsightBrief} from '../../services/insightReaderPresentation.js';
+import {ReportLink,Publication} from './InsightEditorialOverview.jsx';
+import InsightAngleLabel from './InsightAngleLabel.jsx';
+import InsightQualification from './InsightQualification.jsx';
+
+function EvidenceLine({item,onSelectOccurrence}){
+ return <div className="ib-support" data-story-role={item.role}>
+  {item.role==='report'||item.role==='context'?<InsightAngleLabel evidence={item.evidence}/>:null}
+  {item.before&&<><p>{item.before.text}</p><span className="ib-meta"><ReportLink row={item.before.row}>{item.before.row.publisher||'Source'}</ReportLink> · <Publication row={item.before.row}/></span></>}
+  <p>{item.text}</p>
+  <span className="ib-meta"><ReportLink row={item.row}>{item.row.publisher||'Source'}</ReportLink> · <Publication row={item.row}/>
+   {item.relation==='related-coverage'&&<InsightQualification kind="related">Related reporting; not established as the same occurrence.</InsightQualification>}
+   {item.qualified&&<InsightQualification>Conditional or attributed source wording; no completed outcome inferred.</InsightQualification>}
+  </span>
+  {item.parentId&&onSelectOccurrence&&<button type="button" onClick={()=>onSelectOccurrence(item.parentId)}>Read related story</button>}
+ </div>;
+}
+export default function InsightStoryBriefing({event,projection,continuity,eventsById,limit,onSelectOccurrence}){
+ const digest=useMemo(()=>{
+  const brief=conciseInsightBrief(event,projection,limit);
+  return buildStoryBriefing(event,{limit,continuity,eventsById,shown:[...brief.lead,...brief.highlights].map(item=>item.text)});
+ },[event,projection,continuity,eventsById,limit]);
+ if(!digest.significance.length&&!digest.developments.length&&!digest.angles.length&&!digest.history.length)return null;
+ const section=(title,items)=>items.length>0&&<section aria-label={title}><h3>{title}</h3>{items.map(item=><EvidenceLine key={item.row.id+'|'+item.text} item={item} onSelectOccurrence={onSelectOccurrence}/>)}</section>;
+ return <div className="ib-story-digest" aria-label="Story intelligence">
+  {section('What changed in reporting',digest.developments)}
+  {section('Why it matters — reported context',digest.significance)}
+  {section('Different reporting angles',digest.angles)}
+  {section('Related story history',digest.history)}
+  {digest.unresolved&&<InsightQualification kind="clock">Related reports do not establish a material change.</InsightQualification>}
+ </div>;
+}
