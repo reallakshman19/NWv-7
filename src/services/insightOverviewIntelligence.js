@@ -29,16 +29,17 @@ export function compactStoryTimeline(event,limit){
  if(correction)push(correction,correction.title,'Source correction');
  if(change)for(const item of [change.after,change.before])push(item.source,item.excerpt,'Reported change');
  for(const item of event.reportedChanges||[])push(item.source,item.excerpt,'Reported change');
- const occurrenceFirst=new Map(),claimed=[];
+ const occurrenceFirst=new Map(),claimed=new Map();
  for(const row of visible){
   const identity=row.occurrenceAnchorId||row.id;
-  if(occurrenceFirst.has(identity))continue;
-  occurrenceFirst.set(identity,row);
+  const first=!occurrenceFirst.has(identity);
+  if(first)occurrenceFirst.set(identity,row);
   const claims=editorialEvidenceFor(row).titleClaims.filter(c=>c.basis!=='role-action');
   // Full typed proposition equality is safe; lexical similarity is not proof.
-  if(claims.length&&claimed.some(other=>claims.every(a=>other.some(b=>supportsEditorialClaim(a,b)))&&other.every(b=>claims.some(a=>supportsEditorialClaim(a,b)))))continue;
-  if(claims.length)claimed.push(claims);
-  push(row,row.title,row.id===visible[0]?.id?'First available report':'Other reported coverage',claims.length?JSON.stringify(claims.map(editorialClaimKey).sort()):undefined);
+  const prior=claimed.get(identity)||[];
+  if(!first&&(!claims.length||claims.every(a=>prior.some(b=>supportsEditorialClaim(a,b)))))continue;
+  if(claims.length)claimed.set(identity,[...prior,...claims]);
+  push(row,row.title,row.id===visible[0]?.id?'First available report':'Other reported coverage',JSON.stringify([identity,claims.length?claims.map(editorialClaimKey).sort():normalized(row.title)]));
  }
  // Preserve the earliest available report when the compact limit permits.
  const ordered=entries.sort((a,b)=>b.row.publishedAt-a.row.publishedAt||a.row.id.localeCompare(b.row.id));

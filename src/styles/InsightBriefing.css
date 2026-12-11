@@ -142,3 +142,13 @@
 #ib-expanded-information[hidden]{display:none}
 @media(min-width:721px){.ib-story-card-selected figure[class*="home-story-photo--insight-"]{display:none!important}.ib-story-card-selected{grid-template-columns:minmax(0,1fr)!important}.ib-story-card-selected .ib-event{grid-row:1!important}}
 @media(max-width:720px){.ib-root .ib-reader-actions button{font-size:.76rem;gap:.2rem}.ib-root .ib-reader-actions button svg{flex:0 0 17px}}
+
+/* The host app typography must not enlarge the continuous article's compact data. */
+.ib-root .ib-detail .ib-crisp h3,.ib-root .ib-detail .ib-compact-timeline h3{font-size:17px;line-height:1.25;margin:.75rem 0 .4rem;font-weight:650}
+.ib-root .ib-detail .ib-angle-label{font-size:12px;line-height:1.35;font-weight:650}
+.ib-root .ib-detail .ib-compact-timeline .ib-time,.ib-root .ib-detail .ib-compact-timeline time{font-size:12px;line-height:1.45;font-weight:600}
+.ib-root .ib-detail .ib-compact-timeline li p{font-size:14px;line-height:1.45;margin:.25rem 0}
+.ib-root .ib-detail .ib-compact-timeline li{padding-bottom:.6rem}
+.ib-root .ib-detail .ib-finding{padding:.2rem 0 .45rem}
+.ib-root .ib-detail figure.home-story-photo--insight-feature img,.ib-root .ib-detail figure.home-story-photo--insight-portrait img{max-height:350px;object-fit:contain}
+@media(max-width:720px){.ib-root .ib-detail figure.home-story-photo--insight-feature img,.ib-root .ib-detail figure.home-story-photo--insight-portrait img{max-height:200px}.ib-root .ib-detail .ib-crisp h3,.ib-root .ib-detail .ib-compact-timeline h3{font-size:16px}}

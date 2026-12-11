@@ -34,7 +34,7 @@ function report(id, story, hidden, prepared, facets) {
     category: text(story.category), region: text(story.region),
     source: publisher, imageUrl: story.imageUrl, image: story.image, thumbnail: story.thumbnail,
     imageAlternatives: story.imageAlternatives, imageObservations: story.imageObservations,
-    imageSource: text(story.imageSource), imageWidth: story.imageWidth, imageHeight: story.imageHeight,
+    imageSource: text(story.imageSource), imagePublisher: text(story.imagePublisher), imageArticleUrl: safeReportUrl(story.imageArticleUrl), imageWidth: story.imageWidth, imageHeight: story.imageHeight,
     role: text(story.evolutionRole || story.angle), hidden,
     kind: facets.kind,
     get editorialEvidence(){return evidence??=editorialEvidenceFor(prepared?{...story,editorialEvidence:prepared}:story);},

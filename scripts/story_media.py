@@ -110,6 +110,14 @@ def publisher_metadata(url):
     except Exception:
         return {}
 
+def supported_publisher_metadata_url(url):
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname or ''
+        return parts.scheme == 'https' and not parts.username and not parts.password and parts.port in (None, 443) and any(host == h or host.endswith('.'+h) for h in PUBLISHERS)
+    except (ValueError, TypeError):
+        return False
+
 def enrich_sections(sections, budget=60, recover_urls=None):
     # Round robin over sections; share a result only for the same article URL.
     recover_urls = set(recover_urls or ())
@@ -123,13 +131,7 @@ def enrich_sections(sections, budget=60, recover_urls=None):
             url = row.get('url')
             if url and (url in recover_urls or not row.get('imageUrl') or len(row.get('summary') or '') < 100):
                 unique.setdefault(url, None)
-    def supported(url):
-        try:
-            host = urlsplit(url).hostname or ''
-            return any(host == h or host.endswith('.'+h) for h in PUBLISHERS)
-        except ValueError:
-            return False
-    urls = sorted((url for url in unique if supported(url)), key=lambda url: url not in recover_urls)[:max(0, budget)]
+    urls = sorted((url for url in unique if supported_publisher_metadata_url(url)), key=lambda url: url not in recover_urls)[:max(0, budget)]
     with ThreadPoolExecutor(max_workers=8) as executor:
         found = dict(zip(urls, executor.map(publisher_metadata, urls)))
     for pool in pools:
@@ -149,6 +151,7 @@ def enrich_sections(sections, budget=60, recover_urls=None):
             if len(row.get('summary') or '') < 100 and len(extra.get('summary') or '') > len(row.get('summary') or ''):
                 row['summary'] = extra['summary']
                 row['summarySource'] = 'publisher_metadata'
+    return urls
 
 # Inspect only explicitly supported public image CDN suffixes. DNS is resolved
 # by HTTPS with certificate validation; redirects and credentials are disallowed.

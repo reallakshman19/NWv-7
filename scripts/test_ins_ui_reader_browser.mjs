@@ -38,7 +38,13 @@ try{
     if(view!=='Overview')await detail.getByRole('button',{name:view,exact:true}).click();
     assert.ok(await detail.getByRole('region',{name:'Overview',exact:true}).isVisible(),'overview disappeared');
     await detail.getByRole('region',{name:view,exact:true}).waitFor();
-    if(view==='Overview')assert.ok((await detail.locator('.ib-finding').count())<=2,'brief exceeds two findings');
+    if(view==='Overview'){
+      assert.ok((await detail.locator('.ib-finding').count())<=2,'brief exceeds two findings');
+      const sizes=await detail.locator('.ib-crisp h3,.ib-compact-timeline h3,.ib-compact-timeline time,.ib-compact-timeline li p').evaluateAll(nodes=>nodes.map(n=>({tag:n.tagName,size:parseFloat(getComputedStyle(n).fontSize)})));
+      assert.ok(sizes.every(n=>n.size<=18),'oversized compact reader typography');
+      assert.ok((await detail.locator('.ib-compact-timeline li').count())<=3,'compact timeline exceeds configured size');
+      assert.equal(await detail.locator('.ib-reader-actions button').count(),3);
+    }
     assert.ok(await detail.getByRole('region',{name:'Story timeline',exact:true}).isVisible());
     await capture(view);
     if(view!=='Overview'){await detail.getByRole('button',{name:view,exact:true}).click();assert.equal(await detail.getByRole('button',{name:view,exact:true}).getAttribute('aria-expanded'),'false');}

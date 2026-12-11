@@ -22,13 +22,14 @@ export function conciseInsightBrief(event,projection,limit){
  if(!event.leadMatchesHeadline)add(lead,row.title,row,'Related report',true);
  // One primary finding first, then a genuinely distinct attributed angle.
  const excerpt=cleanSourceText(row.excerpt??row.summary);
- const complete=text=>{
-   const segments=assertionSentences(excerpt),index=segments.findIndex(segment=>segment.includes(text));
+ const complete=(text,source=row)=>{
+   const full=source===row?excerpt:cleanSourceText(source.excerpt??source.summary);
+   const segments=assertionSentences(full),index=segments.findIndex(segment=>segment.includes(text));
    if(index<0)return text;
    let sentence=segments[index];
    if(/\b(?:Mr|Mrs|Ms|Dr|Prof|St)\.$/u.test(sentence)&&segments[index+1]){
-     const start=excerpt.indexOf(sentence),end=excerpt.indexOf(segments[index+1],start+sentence.length);
-     if(start>=0&&end>=0)sentence=excerpt.slice(start,end+segments[index+1].length);
+     const start=full.indexOf(sentence),end=full.indexOf(segments[index+1],start+sentence.length);
+     if(start>=0&&end>=0)sentence=full.slice(start,end+segments[index+1].length);
    }
    return sentence;
  };
@@ -45,7 +46,7 @@ export function conciseInsightBrief(event,projection,limit){
    // Headline-only variations belong in Sources, not in a compact reading
    // brief. Retain them unchanged in Perspectives and full evidence.
    if(contribution.claim?.field!=='excerpt'||contribution.claim.basis==='role-action')continue;
-   add(highlights,contribution.text,contribution.row,kind,false,contribution.claim);
+   add(highlights,complete(contribution.text,contribution.row),contribution.row,kind,false,contribution.claim);
  }
  for(const text of direct)add(lead,text,row,'Reported finding',!event.leadMatchesHeadline);
  for(const text of primary.context.map(complete))add(lead,text,row,'Related context',true);
@@ -54,9 +55,9 @@ export function conciseInsightBrief(event,projection,limit){
  for(const item of projection.synthesis.context||[]){
    for(const text of item.sentences||[]){
      const claim=editorialEvidenceFor(item.source).excerptClaims.find(c=>c.basis!=='role-action'&&key(c.scope)===key(text));
-     if(claim)add(highlights,text,item.source,'Other reporting',false,claim);
+     if(claim)add(highlights,complete(text,item.source),item.source,'Other reporting',false,claim);
    }
-   for(const text of item.context||[])add(highlights,text,item.source,'Related context',true);
+   for(const text of item.context||[])add(highlights,complete(text,item.source),item.source,'Related context',true);
    if(!remaining())break;
  }
  return {lead,highlights,contextOnly:!event.leadMatchesHeadline||event.contextOnly};
