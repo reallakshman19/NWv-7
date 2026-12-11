@@ -7,12 +7,12 @@
 | PR | https://github.com/reallakshman19/NWv-7/pull/292 |
 | Branch | fix/insight-mobile-reader-layout |
 | Base | 09ff43a9fe128c326f2209948223fc9cebf21b7f |
-| Production HEAD | cf4b3017492a75f53809fe7a11a72394ec2ad8d2 |
+| Production HEAD | e5fa2551aabd738cf058623524285fdc737af511 |
 | PR status | Draft open, not merged |
-| Current stage | Stage 3 implementation / actual walkthrough running |
+| Current stage | Stage 4 runtime RCA and correction |
 | Last completed stage | Stage 1 investigation |
-| Engineering status | IMPLEMENTED; runtime not yet validated |
-| Exact next action | Inspect running actual Chromium walkthrough and rectify observed failures |
+| Engineering status | Runtime first run 30/35; corrected candidate pending retest |
+| Exact next action | Inspect latest exact-head Chromium screenshots and per-check outcomes |
 
 Handover in 60 seconds: compact lane and filter CSS implemented; list max-height removed for mobile; restore actual scroll owner on article back. Screenshot rectangle causal attribution still needs browser reproduction. Local Chromium navigation blocked; actual candidate workflow running. No mocks, no additional gate. Desktop list retains scroll behavior.
 
@@ -54,3 +54,9 @@ Owner feedback: remove visible “Image supplied by The Hindu International” p
 DEC-002: Insight-only photo credit now an absolute-positioned information icon with accessible publisher name and original publisher link, including distinct related-coverage attribution. Home photo caption untouched. No caption row or duplicated source prose. Production commits 5a24109 and 26ae4c7; existing Chromium assertions updated in 1acc810.
 ISS-003: prior test workflow skipped this repair branch. Reuse existing advisory ins-ui-evidence workflow (cf4b301), no new gate; walk compiled application with actual archived publication, no interception or mocked data. Script 626b6ad: 320/360/390/430/1280 CSS px; record entry, ten story scroll samples with hit-testing, story open/back restoration, six scopes, filters, reading options, diagnostics, photo credit, viewport/error checks. Screenshots and per-check JSON; failures recorded individually. Browser freezes only publication clock as existing workflow does, not a live deployed test.
 Direct Playwright Chromium navigation to owner URL from local environment failed ERR_BLOCKED_BY_ADMINISTRATOR; git and curl cannot resolve GitHub. No local actual UI audit claim. Actual candidate workflow https://github.com/reallakshman19/NWv-7/actions/runs/48765565505 was running at report update; npm ci and publication checks passed, browser install in progress, walkthrough not executed yet. Exact production + audit head cf4b3017492a75f53809fe7a11a72394ec2ad8d2. No merge. Status IMPLEMENTED, actual browser verification pending. Next five tasks remain the earlier five browser-oriented tasks; add source-icon and no-prose observation to filter/diagnostic interactions. No further UI conclusions until actual observed measurements.
+
+## 7. Stage 4 — actual user audit and corrective work
+Exact first audited head cf4b3017492a75f53809fe7a11a72394ec2ad8d2, run 48765565505. Actual 30/35 checks; C1/C2/C4/C5/G2 5/5 each, C3 1/5, G1 4/5. Ten real cards per width (40 mobile and 10 desktop); no hit-test obstruction, no horizontal overflow in observed states. All four mobile return positions displaced +496/+463/+478/+478 px. Separate wider browser matrix 0/4 complete: detached dynamic image nodes, after six views captured per width; do not infer actual product image failure from test termination. 20 walkthrough screenshots visually inspected: opening reader starts midway; 320px splits button labels; no comparable blank rectangle in observed candidate list. Exact evidence zip SHA256 2635d6cd578ebc1d5f975c769f7c21f70f80d219084baeffe364a9ef3033ab69, Drive https://drive.google.com/file/d/1guVPPBI8Z9EcxidhBya9NcnbcC4GO6mD/view . Original screenshots also uploaded, hashes/links in concept note.
+ISS-004 P0: observed mobile open/back displacement. Candidate captures full scroll chain and original clicked card viewport anchor; layout effect plus two frames, explicit reader top only on user selection, no automatic reset on edition refresh. ISS-005 P1: narrow word break, scoped control sizing. ISS-006 P1: image probe fails on intentionally hidden desktop selected image or disappearing publisher candidate. Probe only visible figures, bounded retries and churn evidence; decoded real attribution still required. New production head e5fa2551; modified audit C3 additionally measures heading in viewport and captures returned position. Audit revisions c4c30ba and 685e9c7. No additional qualification gate; no merge. Corrected candidate not yet independently validated.
+Onboard-IR source-first files agents/onboard-ir/PR292/{CONCEPT_NOTE,STAGE1_COLD_PROMPT,STAGE2_SOLUTION_PROMPT,ROADMAP}.md. Prepared, not dispatched, no Stage1 return or independent acceptance. Cold reviewer receives only concept/original screenshots/baseline and Stage1; withhold candidate details until recorded native return.
+Next: exact corrected-head Chromium, inspect 24+ screenshots, resolve any remaining open/back/320px issues, validate 5 critical/2 general falsifiers, then reconcile desktop/5 adjacent tabs; owner decides merge.
