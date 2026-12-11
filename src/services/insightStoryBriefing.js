@@ -34,14 +34,14 @@ function reportCandidates(row,relation){
 }
 function exactChange(row,text,role,byId){
  const source=byId.get(row?.id);
- return source?.url===row?.url&&grounded(source,text)?sourceContribution(source,text,role,'source-reported'):null;
+ return source&&source.url===row?.url&&grounded(source,text)?sourceContribution(source,text,role,'source-reported'):null;
 }
 export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[]}={}){
  const rows=(event?.reports||[]).filter(visible);
  const byId=new Map(rows.map(r=>[r.id,r]));
  const lead=byId.get(event?.lead?.id);
  const empty={angles:[],significance:[],developments:[],history:[],unresolved:false};
- if(!lead||!Number.isInteger(limit)||limit<1)return empty;
+ if(!lead||!event.leadMatchesHeadline||!Number.isInteger(limit)||limit<1)return empty;
  const anchor=identity(lead),seenText=new Set([key(event.headline),...shown.map(key)].filter(Boolean));
  const candidates=rows.flatMap(row=>reportCandidates(row,identity(row)===anchor?'same-occurrence':'related-coverage'));
  const used=[],angles=[],significance=[],developments=[],history=[];
@@ -55,7 +55,7 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[]}=
  if(development&&developments.length<limit){
   const before=exactChange(development.before?.source,development.before?.excerpt,'earlier-report',byId);
   const after=exactChange(development.after?.source,development.after?.excerpt,'reported-development',byId);
-  if(before&&after&&before.row.publishedAt<after.row.publishedAt){
+  if(before&&after&&before.row.url!==after.row.url&&before.row.publishedAt>0&&before.row.publishedAt<after.row.publishedAt){
    // Preserve the earlier witness even if it already appeared in the headline.
    if(add(developments,after,true))developments.at(-1).before=before;
   }
@@ -86,7 +86,7 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[]}=
  // A cross-occurrence report never becomes a factual state transition.
  const members=new Map((continuity?.thread?.occurrences||[]).filter(x=>x.id!==continuity.id).map(x=>[x.id,x]));
  for(const link of continuity?.linked||[])if(!members.has(link.id))members.set(link.id,link);
- const historySeen=new Set();
+ const historySeen=new Set(rows.map(row=>row.url));
  for(const member of members.values()){
   const related=member.parentId&&eventsById?.get(member.parentId);
   const witness=member.source;
