@@ -1,10 +1,12 @@
 import InsightQualification from './InsightQualification.jsx';
+import InsightAngleLabel from './InsightAngleLabel.jsx';
+import {readerAngleEvidence} from '../../services/insightOverviewIntelligence.js';
 import {claimQualification} from '../../services/insightQualification.js';
 import React,{useMemo} from 'react';
 import {conciseInsightBrief} from '../../services/insightReaderPresentation.js';
 import {ReportLink,Publication} from './InsightEditorialOverview.jsx';
 function Finding({item}){
- return <div className="ib-finding"><span className="ib-angle-label">{item.angle}</span><p>{item.contextOnly&&<InsightQualification kind="related">{item.kind}</InsightQualification>}{item.text}</p>
+ return <div className="ib-finding"><InsightAngleLabel evidence={{...readerAngleEvidence(item.source,item.text),label:item.angle}}/><p>{item.contextOnly&&<InsightQualification kind="related">{item.kind}</InsightQualification>}{item.text}</p>
  <span className="ib-meta"><ReportLink row={item.source}>{item.source.publisher}</ReportLink>{item.source.attributedOrigin?' · '+item.source.attributedOrigin:''}{item.source.relay&&<InsightQualification kind="related">Relayed report</InsightQualification>} · <Publication row={item.source}/><InsightQualification>{claimQualification({...item,basis:item.candidate?'role-action':undefined})}</InsightQualification></span></div>;
 }
 export default function InsightCrispSummary({event,projection,limit}){

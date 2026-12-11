@@ -1,4 +1,5 @@
 import InsightQualification from './InsightQualification.jsx';
+import InsightAngleLabel from './InsightAngleLabel.jsx';
 import {INSIGHT_RETENTION_HOURS} from '../../services/insightRetention.js';
 import historyPolicy from '../../../config/insight_editorial_policy.json';
 import React, {useMemo, useRef, useState, useEffect} from 'react';
@@ -10,6 +11,7 @@ import {principalStoryAngleEvidence} from '../../services/insightOverviewIntelli
 import {assignInsightMedia} from '../../services/insightReaderPresentation.js';
 import {INSIGHT_LANES, selectInsightLane} from '../../services/insightEventCatalog.js';
 import '../../styles/InsightBriefing.css';
+import '../../styles/InsightReaderTypography.css';
 
 const options = (events,key) => [...new Set(events.flatMap(event=>event[key]))].sort((a,b)=>a.localeCompare(b));
 export default function InsightEventBriefing({result}) {
@@ -21,6 +23,7 @@ export default function InsightEventBriefing({result}) {
   const selection = selectionState.anchor;
   const [view,setView] = useState('Overview');
   const [showImages,setShowImages]=useState(true);
+  const [readingSize,setReadingSize]=useState('standard');
   const [summaryLimit,setSummaryLimit]=useState(2);
   const [timelineLimit,setTimelineLimit]=useState(3);
   const publishedMedia=useInsightPublishedMedia(showImages,result);
@@ -79,10 +82,11 @@ export default function InsightEventBriefing({result}) {
     setView('Overview'); setDetailOpen(true);setThreadNotice(false);
   };
   const back = () => {focusBack.current=true;setDetailOpen(false);};
-  return <div className={'ib-root'+(detailOpen?' ib-detail-open':'')} data-insight-briefing>
+  return <div className={'ib-root'+(detailOpen?' ib-detail-open':'')} data-reading-size={readingSize} data-insight-briefing>
     <nav className="ib-lanes" aria-label="Insight reading scope">
       {INSIGHT_LANES.map(item=><button key={item.id} type="button" aria-pressed={lane===item.id} onClick={()=>setLane(item.id)}>{item.label}</button>)}
       <details className="ib-reading-options"><summary>Reading options</summary><div className="ib-reading-controls">
+      <label className="ib-place">Text size<select aria-label="Text size" value={readingSize} onChange={e=>setReadingSize(e.target.value)}><option value="compact">Compact</option><option value="standard">Standard</option><option value="large">Large</option></select></label>
       <label className="ib-place">Images<select aria-label="Images" value={showImages?'on':'off'} onChange={e=>setShowImages(e.target.value==='on')}><option value="on">Show</option><option value="off">Hide</option></select></label>
       <label className="ib-place">Summary<select aria-label="Summary" value={summaryLimit} onChange={e=>setSummaryLimit(Number(e.target.value))}><option value={2}>Brief</option><option value={4}>Expanded</option></select></label>
       <label className="ib-place">Timeline entries<select aria-label="Timeline entries" value={timelineLimit} onChange={e=>setTimelineLimit(Number(e.target.value))}><option value={1}>1</option><option value={3}>3</option><option value={5}>5</option></select></label>
@@ -109,10 +113,10 @@ export default function InsightEventBriefing({result}) {
           <button className="ib-event" type="button" aria-current={current?.id===event.id?'true':undefined}
           ref={current?.id===event.id?selectedButton:null} onClick={()=>choose(event)}>
           <span className="ib-category">{event.topics.find(x=>x!=='Unclassified')||'News'}</span>
-          <strong>{event.headline}</strong>
-          <span className="ib-angle-label">{principalStoryAngleEvidence(event).label}{principalStoryAngleEvidence(event).basis==='role-action'&&<InsightQualification passive>Source wording suggests this angle; not a verified proposition.</InsightQualification>}</span>
-          <span className="ib-meta">{event.latest?.publishedAt?new Date(event.latest.publishedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' · ':''}{event.visibleCount} {event.visibleCount===1?'report':'reports'}</span>
-          {(event.contextOnly||event.weak||event.continuity?.thread?.occurrences.length>1)&&<InsightQualification passive kind={event.weak?'warning':'related'}>{event.contextOnly?'Analysis / context':event.weak?'Limited coverage':'Related coverage'}</InsightQualification>}
+          <strong className="ib-story-headline">{event.headline}</strong>
+          <InsightAngleLabel evidence={principalStoryAngleEvidence(event)} passive/>
+          <span className="ib-meta">{event.latest?.publishedAt?new Date(event.latest.publishedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' · ':''}{event.visibleCount} {event.visibleCount===1?'report':'reports'}{(event.contextOnly||event.weak||event.continuity?.thread?.occurrences.length>1)&&<InsightQualification passive kind={event.weak?'warning':'related'}>{event.contextOnly?'Analysis / context':event.weak?'Limited coverage':'Related coverage'}</InsightQualification>}</span>
+          
         </button></div>)}
         {displayed.length<filtered.length && <button type="button" onClick={()=>setWindowState({key:windowKey,count:windowCount+pageSize})}>Show more ({filtered.length-displayed.length} remaining)</button>}
       </section>

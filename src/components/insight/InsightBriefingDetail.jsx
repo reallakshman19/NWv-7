@@ -1,4 +1,6 @@
 import InsightQualification from './InsightQualification.jsx';
+import InsightAngleLabel from './InsightAngleLabel.jsx';
+import {principalStoryAngleEvidence} from '../../services/insightOverviewIntelligence.js';
 import {claimQualification} from '../../services/insightQualification.js';
 import {withinInsightWindow,isInsightReportCurrent} from '../../services/insightRetention.js';
 import React,{useMemo} from 'react';
@@ -59,6 +61,7 @@ export default function InsightBriefingDetail({event, view, setView, headingRef,
   return <article className="ib-detail" aria-label="Event briefing">
     <div className="ib-category">{event.topics?.find(x=>x!=='Unclassified')||'News'}</div>
     <h2 ref={headingRef} tabIndex={-1}>{event.headline}</h2>
+    <div className="ib-headline-angles"><InsightAngleLabel evidence={principalStoryAngleEvidence(event)}/></div>
     <section aria-label="Overview">
       <InsightReaderMedia row={media.hero} placement="detail" eager/>
       <InsightCrispSummary event={event} projection={projection} limit={summaryLimit}/>

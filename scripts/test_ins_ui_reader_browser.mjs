@@ -50,6 +50,10 @@ try{
       assert.ok(sizes.every(n=>n.size<=18),'oversized compact reader typography');
       assert.ok((await detail.locator('.ib-compact-timeline li').count())<=3,'compact timeline exceeds configured size');
       assert.equal(await detail.locator('.ib-reader-actions button').count(),3);
+      assert.equal(await detail.locator('.ib-headline-angles .ib-angle-label').count(),1);
+      assert.equal(await detail.locator('.ib-compact-timeline li .ib-angle-label').count(),await detail.locator('.ib-compact-timeline li').count());
+      row.typography=await detail.locator('h2,.ib-finding p,.ib-angle-label,.ib-compact-timeline li p').evaluateAll(nodes=>nodes.map(n=>{const st=getComputedStyle(n);return {tag:n.tagName,cls:n.className,size:parseFloat(st.fontSize),line:st.lineHeight,color:st.color,background:st.backgroundColor};}));
+      assert.ok(row.typography.every(n=>n.size>=12&&n.size<=32),'unexpected editorial text size');
     }
     assert.ok(await detail.getByRole('region',{name:'Story timeline',exact:true}).isVisible());
     const visibleQualifications=await detail.locator('.ib-qualification-detail:visible').count();
@@ -66,6 +70,12 @@ try{
    if(width<720){await page.getByRole('button',{name:'All stories'}).click();await first.waitFor();}
    const options=page.locator('.ib-reading-options');
    if(!(await options.getAttribute('open')!==null))await options.locator('summary').click();
+   const textSize=page.getByLabel('Text size',{exact:true});
+   await textSize.selectOption('large');
+   assert.equal(await page.locator('.ib-root[data-reading-size]').getAttribute('data-reading-size'),'large');
+   await textSize.selectOption('compact');
+   assert.equal(await page.locator('.ib-root[data-reading-size]').getAttribute('data-reading-size'),'compact');
+   await textSize.selectOption('standard');
    await page.getByLabel('Images',{exact:true}).selectOption('off');
    if(width<720)await first.click();
    await detail.getByRole('region',{name:'Overview',exact:true}).waitFor();
