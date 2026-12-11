@@ -1,3 +1,4 @@
+import InsightQualification from './InsightQualification.jsx';
 import {INSIGHT_RETENTION_HOURS} from '../../services/insightRetention.js';
 import historyPolicy from '../../../config/insight_editorial_policy.json';
 import React, {useMemo, useRef, useState, useEffect} from 'react';
@@ -100,7 +101,7 @@ export default function InsightEventBriefing({result}) {
       <section className="ib-list" aria-label="Ranked events" ref={listRef}>
         <h2>Stories <span className="ib-meta">{filtered.length} of {events.length}</span></h2>
         <p className="ib-meta">{lane==='briefing'&&!hasFacet?(briefingMode==='balanced'?'Today’s briefing':'Featured stories'):'Explore stories'}</p>
-        {!Array.isArray(result?.rankedParents) && <p className="ib-meta">This edition contains featured events only; full discovery is unavailable.</p>}
+        {!Array.isArray(result?.rankedParents) && <InsightQualification>Only featured stories are available in this edition.</InsightQualification>}
         {!filtered.length && <p>No events match the selected filters.</p>}
         {displayed.map((event,index)=><div key={event.id} className={'ib-story-card'+(index===0&&event.featured?' ib-story-card-lead':'')+(current?.id===event.id?' ib-story-card-selected':'')}>
           <InsightReaderMedia row={listMedia.get(event.lead?.id)} placement="list" featured={index===0&&event.featured}/>
@@ -110,15 +111,15 @@ export default function InsightEventBriefing({result}) {
           <strong>{event.headline}</strong>
           <span className="ib-angle-label">{principalStoryAngle(event)}</span>
           <span className="ib-meta">{event.latest?.publishedAt?new Date(event.latest.publishedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' · ':''}{event.visibleCount} {event.visibleCount===1?'report':'reports'}</span>
-          {(event.contextOnly||event.weak||event.continuity?.thread?.occurrences.length>1)&&<span className="ib-meta">{event.contextOnly?'Analysis / context':event.weak?'Limited coverage':'Related coverage'}</span>}
+          {(event.contextOnly||event.weak||event.continuity?.thread?.occurrences.length>1)&&<InsightQualification passive kind={event.weak?'warning':'related'}>{event.contextOnly?'Analysis / context':event.weak?'Limited coverage':'Related coverage'}</InsightQualification>}
         </button></div>)}
         {displayed.length<filtered.length && <button type="button" onClick={()=>setWindowState({key:windowKey,count:windowCount+pageSize})}>Show more ({filtered.length-displayed.length} remaining)</button>}
       </section>
       <div className="ib-reader">
         <button className="ib-back" type="button" onClick={back}>← All stories</button>
-        {threadNotice&&<p role="status">The previous occurrence is no longer present; showing another occurrence in the same continuing story.</p>}
-        {resolved.state==='ambiguous' && <p role="status">The selected event overlaps several updated clusters. Select a current event to continue.</p>}
-        {resolved.state==='absent' && <p role="status">The selected event is not present in this edition. Select a current event to continue.</p>}
+        {threadNotice&&<p role="status">Showing related coverage.</p>}
+        {resolved.state==='ambiguous' && <p role="status">Select an updated story.</p>}
+        {resolved.state==='absent' && <p role="status">Story unavailable. Select another story.</p>}
         {current && !filtered.includes(current) && <p role="status" className="ib-meta">Outside current filters</p>}
         {current && <><InsightBriefingDetail mediaClock={mediaClock} publishedMedia={publishedMedia} showImages={showImages} summaryLimit={summaryLimit} timelineLimit={timelineLimit} event={current} view={view} setView={setView} headingRef={headingRef} historyHours={historyHours} observedAt={result?.retentionReferenceMs??initialObservedAt} eventsById={eventsById} onSelectOccurrence={id=>{const next=eventsById.get(id);if(next)choose(next);}}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Related stories</h3>{current.related.flatMap(link=>{const other=events.find(event=>event.id===link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other)}>{other.headline}<span className="ib-meta">{link.relation==='thread'?'Related reporting':'Related story'}</span></button>]:[];})}</section>}</>}
       </div>

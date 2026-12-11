@@ -33,9 +33,9 @@ export function conciseInsightBrief(event,projection,limit){
    }
    return sentence;
  };
- const direct=primary.sentences.map(complete);
+ const direct=primary.sentences.map(text=>complete(text));
  for(const text of direct){if(lead.length)break;add(lead,text,row,'Reported finding',!event.leadMatchesHeadline);}
- if(!lead.length)for(const text of primary.context.map(complete)){add(lead,text,row,'Related context',true);if(lead.length)break;}
+ if(!lead.length)for(const text of primary.context.map(text=>complete(text))){add(lead,text,row,'Related context',true);if(lead.length)break;}
  // A publisher excerpt is not an independently verified finding. Keep its
  // original wording and attribution even when strict extraction has no match.
  if(!lead.length&&event.leadMatchesHeadline)for(const sentence of assertionSentences(row.excerpt??row.summary)){
@@ -49,7 +49,7 @@ export function conciseInsightBrief(event,projection,limit){
    add(highlights,complete(contribution.text,contribution.row),contribution.row,kind,false,contribution.claim);
  }
  for(const text of direct)add(lead,text,row,'Reported finding',!event.leadMatchesHeadline);
- for(const text of primary.context.map(complete))add(lead,text,row,'Related context',true);
+ for(const text of primary.context.map(text=>complete(text)))add(lead,text,row,'Related context',true);
  // The existing synthesis already removes covered claims; never relabel its
  // contextual excerpts as corroboration. Fill only remaining reader slots.
  for(const item of projection.synthesis.context||[]){

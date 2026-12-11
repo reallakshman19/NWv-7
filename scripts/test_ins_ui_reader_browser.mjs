@@ -46,6 +46,10 @@ try{
       assert.equal(await detail.locator('.ib-reader-actions button').count(),3);
     }
     assert.ok(await detail.getByRole('region',{name:'Story timeline',exact:true}).isVisible());
+    const visibleQualifications=await detail.locator('.ib-qualification-detail:visible').count();
+    assert.equal(visibleQualifications,0,'technical qualification prose expanded by default');
+    const qualifier=detail.locator('button.ib-qualification-mark:visible').first();
+    if(await qualifier.count()){await qualifier.click();assert.equal(await qualifier.getAttribute('aria-expanded'),'true');await qualifier.press('Escape');assert.equal(await qualifier.getAttribute('aria-expanded'),'false');}
     await capture(view);
     if(view!=='Overview'){await detail.getByRole('button',{name:view,exact:true}).click();assert.equal(await detail.getByRole('button',{name:view,exact:true}).getAttribute('aria-expanded'),'false');}
    }

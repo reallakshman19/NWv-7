@@ -152,3 +152,10 @@
 .ib-root .ib-detail .ib-finding{padding:.2rem 0 .45rem}
 .ib-root .ib-detail figure.home-story-photo--insight-feature img,.ib-root .ib-detail figure.home-story-photo--insight-portrait img{max-height:350px;object-fit:contain}
 @media(max-width:720px){.ib-root .ib-detail figure.home-story-photo--insight-feature img,.ib-root .ib-detail figure.home-story-photo--insight-portrait img{max-height:200px}.ib-root .ib-detail .ib-crisp h3,.ib-root .ib-detail .ib-compact-timeline h3{font-size:16px}}
+
+/* Compact, accessible technical qualifications; never a permanent prose block. */
+.ib-qualification{display:inline;position:relative;margin-inline:.2rem;vertical-align:baseline}
+.ib-root button.ib-qualification-mark,.ib-qualification-mark{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;padding:0 .16rem;border:0;background:transparent;box-shadow:none;color:var(--muted,inherit);font-size:15px;font-weight:600;line-height:1;vertical-align:middle;cursor:help}
+.ib-root button.ib-qualification-mark[aria-expanded=true]{color:var(--accent,inherit)}
+.ib-qualification-detail{display:block;white-space:normal;font-size:12px;line-height:1.45;padding:.45rem .6rem;margin:.25rem 0;border-inline-start:2px solid var(--accent,#16866c);color:var(--muted,inherit)}
+.ib-qualification-detail[hidden]{display:none!important}
