@@ -4,6 +4,10 @@ import {describe,it,expect} from 'vitest';
 import {normalizeRawStories} from '../adapters/insightNormalizeRows.js';
 import {runInsightPipeline,DEFAULT_CONFIG} from '../insight/src/index.ts';
 import {buildEventBriefings} from './insightEventBriefing.js';
+import {buildStoryBriefing} from './insightStoryBriefing.js';
+import {createEditorialViewProjection} from './insightEditorialBrief.js';
+import {conciseInsightBrief} from './insightReaderPresentation.js';
+import {reconcileStoryRegistry} from './insightStoryRegistry.js';
 import {editorialStoryAngles,principalStoryAngleEvidence} from './insightOverviewIntelligence.js';
 const files=process.env.INSIGHT_AUDIT_EDITIONS?.split(':').filter(Boolean)||['public/newsdata/insight_latest.json'];
 const norm=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -13,10 +17,12 @@ describe('Actual publication editorial thread projection',()=>{
   const reference=Math.max(...publication.stories.map(row=>Number(row.publishedAt)||0));
   const normalized=await normalizeRawStories(publication.stories,'now',DEFAULT_CONFIG,reference);
   const result=await runInsightPipeline(async slot=>slot==='now'?normalized:[],DEFAULT_CONFIG,new Map(),undefined,undefined,{referenceMs:reference});
-  const events=buildEventBriefings(result);
+  result.storyRegistry=reconcileStoryRegistry(result,null,reference);
+  const events=buildEventBriefings(result),eventsById=new Map(events.map(event=>[event.id,event]));
   // Select multi-report stories for an association stress test, not an accuracy sample.
   const selected=events.filter(event=>event.lead?.url).sort((a,b)=>b.reports.filter(r=>!r.hidden).length-a.reports.filter(r=>!r.hidden).length).slice(0,30);
-  const sourceRows=[],groupsOut=[];let associations=0,angleAssociations=0;
+  const sourceRows=[],groupsOut=[],briefings=[];let associations=0,angleAssociations=0;
+  const digestMetrics={briefings:0,withAngles:0,withSignificance:0,withDevelopments:0,withHistory:0,angles:0,significance:0,developments:0,history:0};
   for(const event of selected){
    const visible=event.reports.filter(row=>!row.hidden&&row.url&&row.title),byId=new Map(visible.map(row=>[row.id,row]));
    associations+=visible.length;
@@ -31,15 +37,40 @@ describe('Actual publication editorial thread projection',()=>{
      if(evidence.scope)expect(norm(row.title+' '+(row.excerpt||row.summary||''))).toContain(norm(evidence.scope));
     }
    }
+   const compact=conciseInsightBrief(event,createEditorialViewProjection(event),2);
+   const shown=[...compact.lead,...compact.highlights].map(item=>item.text);
+   const digest=buildStoryBriefing(event,{limit:2,continuity:event.continuity,eventsById,shown});
+   digestMetrics.briefings++;
+   const original=new Set([event.headline,...shown].map(norm)),displayed=new Set();
+   for(const name of ['angles','significance','developments','history']){
+    const items=digest[name];expect(items.length).toBeLessThanOrEqual(2);
+    digestMetrics[name]+=items.length;
+    if(items.length)digestMetrics['with'+name[0].toUpperCase()+name.slice(1)]++;
+    for(const item of items){
+     expect(norm(item.row.title+' '+(item.row.excerpt||''))).toContain(norm(item.text));
+     expect(item.row.hidden).not.toBe(true);
+     if(name!=='history'){
+      expect(byId.get(item.row.id)?.url).toBe(item.row.url);
+      expect(displayed.has(norm(item.text))).toBe(false);displayed.add(norm(item.text));
+     }
+     if(name==='angles'||name==='significance')expect(original.has(norm(item.text))).toBe(false);
+     if(name==='significance')expect(item.relation).toBe('same-occurrence');
+     if(name==='history'){expect(item.relation).toBe('related-coverage');expect(byId.has(item.row.id)).toBe(false);}
+     if(item.before){expect(byId.get(item.before.row.id)?.url).toBe(item.before.row.url);expect(item.before.row.publishedAt).toBeLessThan(item.row.publishedAt);expect(item.before.row.url).not.toBe(item.row.url);}
+    }
+   }
+   briefings.push({id:event.id,headline:event.headline,digest:Object.fromEntries(['angles','significance','developments','history'].map(name=>[name,digest[name].map(item=>({id:item.row.id,url:item.row.url,text:item.text,relation:item.relation,role:item.role,before:item.before&&{id:item.before.row.id,text:item.before.text}}))]))});
    groupsOut.push({eventId:event.id,headline:event.headline,visible:visible.length,principal:principalStoryAngleEvidence(event),groups:groups.map(g=>({occurrence:g.occurrence,relation:g.relation,label:g.evidence.label,reportIds:g.rows.map(x=>x.row.id)}))});
    sourceRows.push({eventId:event.id,headline:event.headline,reports:visible.map(r=>({id:r.id,title:r.title,excerpt:r.excerpt,url:r.url,publishedAt:r.publishedAt,occurrenceAnchorId:r.occurrenceAnchorId,threadReference:r.threadReference}))});
   }
   const edges=(result.relatedOccurrences||[]).filter(e=>e.relation==='thread').map(e=>({leftId:e.leftId,rightId:e.rightId,leftParentId:e.leftParentId,rightParentId:e.rightParentId,relation:e.relation}));
   const metrics={file,fetchedAt:publication.fetchedAt,records:publication.stories.length,events:events.length,selected:selected.length,associations,angleAssociations,threadEdges:edges.length};
   console.log('INS_ANGLE_THREAD_REPLAY '+JSON.stringify(metrics));
+  console.log('INS_STORY_BRIEFING_REPLAY '+JSON.stringify({...metrics,...digestMetrics}));
   if(process.env.INSIGHT_ANGLE_ARTIFACT_DIR){
     const dir=process.env.INSIGHT_ANGLE_ARTIFACT_DIR;fs.mkdirSync(dir,{recursive:true});
     fs.writeFileSync(path.join(dir,'thread-'+publication.fetchedAt+'.json'),JSON.stringify({metrics,groups:groupsOut},null,2));
+    fs.writeFileSync(path.join(dir,'briefings-'+publication.fetchedAt+'.json'),JSON.stringify({metrics:digestMetrics,briefings},null,2));
     // Keep source-only handover separate from producer classifications.
     fs.writeFileSync(path.join(dir,'thread-source-'+publication.fetchedAt+'.json'),JSON.stringify({fetchedAt:publication.fetchedAt,edges,stories:sourceRows},null,2));
   }
