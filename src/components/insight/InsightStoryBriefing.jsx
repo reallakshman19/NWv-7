@@ -9,9 +9,10 @@ function EvidenceLine({item,onSelectOccurrence}){
  return <div className="ib-support" data-story-role={item.role}>
   {item.role==='report'||item.role==='context'?<InsightAngleLabel evidence={item.evidence}/>:null}
   {item.before&&<><p>{item.before.text}</p><span className="ib-meta"><ReportLink row={item.before.row}>{item.before.row.publisher||'Source'}</ReportLink> · <Publication row={item.before.row}/></span></>}
+  {item.historyRelation&&<span className="ib-meta">{item.historyRelation==='qualified-thread'?'Continuing story coverage':'Related coverage'}</span>}
   <p>{item.text}</p>
   <span className="ib-meta"><ReportLink row={item.row}>{item.row.publisher||'Source'}</ReportLink> · <Publication row={item.row}/>
-   {item.relation==='related-coverage'&&<InsightQualification kind="related">Related reporting; not established as the same occurrence.</InsightQualification>}
+   {item.relation==='related-coverage'&&<InsightQualification kind="related">Related reporting; not established as the same occurrence or a material development.</InsightQualification>}
    {item.qualified&&<InsightQualification>Conditional or attributed source wording; no completed outcome inferred.</InsightQualification>}
   </span>
   {item.parentId&&onSelectOccurrence&&<button type="button" onClick={()=>onSelectOccurrence(item.parentId)}>Read related story</button>}
@@ -28,7 +29,7 @@ export default function InsightStoryBriefing({event,projection,continuity,events
   {section('What changed in reporting',digest.developments)}
   {section('Why it matters — reported context',digest.significance)}
   {section('Different reporting angles',digest.angles)}
-  {section('Related story history',digest.history)}
+  {section('Story coverage over time',digest.history)}
   {digest.unresolved&&<InsightQualification kind="clock">Related reports do not establish a material change.</InsightQualification>}
  </div>;
 }
