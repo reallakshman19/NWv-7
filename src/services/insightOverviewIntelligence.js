@@ -10,9 +10,13 @@ export function readerAngleEvidence(row,text,claim){
  const sourceText=text||row?.title;
  const target=normalized(sourceText);
  if(!row||!target)return {label:'Other reporting',basis:'unknown'};
+ const sourceTexts=[row.title,publisherHeadlineBody(row),row.excerpt??row.summary].map(normalized);
+ if(!sourceTexts.some(value=>(' '+value+' ').includes(' '+target+' ')))return {label:'Other reporting',basis:'unknown'};
  const data=editorialEvidenceFor(row);
  const contained=c=>[c.scope,c.span].some(value=>normalized(value)&&(' '+target+' ').includes(' '+normalized(value)+' '));
- const candidates=[claim,...data.titleClaims,...data.excerptClaims].filter(c=>c?.label&&contained(c));
+ const ownClaims=[...data.titleClaims,...data.excerptClaims];
+ const supplied=claim&&ownClaims.find(c=>editorialClaimKey(c)===editorialClaimKey(claim)&&c.scope===claim.scope&&c.span===claim.span);
+ const candidates=[supplied,...ownClaims].filter(c=>c?.label&&contained(c));
  const specific=candidates.filter(c=>!genericLabels.has(c.label));
  // Prefer a specific supported angle over generic action wording. A typed
  // claim remains higher priority within equally informative candidates.
