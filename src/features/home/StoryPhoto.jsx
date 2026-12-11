@@ -43,6 +43,11 @@ function PhotoSession({article,related,variant,eager}){
     <img key={src} src={src} alt={relatedCredit?'Photograph from related coverage':''} width={variant==='timeline'?128:640} height={variant==='timeline'?96:360}
       loading={eager?'eager':'lazy'} fetchPriority={eager?'high':'auto'} decoding="async" referrerPolicy="strict-origin-when-cross-origin"
       onLoad={event=>{if(event.currentTarget.naturalWidth>1&&event.currentTarget.naturalHeight>1){if(insight)setDimensions({url:src,width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight});setDecoded(src);rememberImageSuccess(src);}else failed();}} onError={failed}/>
-    {loaded&&(relatedCredit||variant!=='timeline')&&<figcaption>{relatedCredit?<>Related coverage photo: <a href={link} target="_blank" rel="noopener noreferrer">{source}</a></>:insight&&link?<>Image supplied by <a href={link} target="_blank" rel="noopener noreferrer">{source||'the publisher'}</a></>:'Image supplied by '+(source||'the publisher')}</figcaption>}
+    {loaded&&(insight
+      ? <figcaption className="ib-photo-credit">
+          {link?<a href={link} target="_blank" rel="noopener noreferrer" aria-label={(relatedCredit?'Related coverage photo: ':'Image source: ')+(source||'the publisher')} title={(relatedCredit?'Related coverage photo: ':'Image source: ')+(source||'the publisher')}><span aria-hidden="true">ⓘ</span></a>
+          :<span role="img" aria-label={(relatedCredit?'Related coverage photo: ':'Image source: ')+(source||'the publisher')} title={(relatedCredit?'Related coverage photo: ':'Image source: ')+(source||'the publisher')}>ⓘ</span>}
+        </figcaption>
+      : (relatedCredit||variant!=='timeline')&&<figcaption>{relatedCredit?<>Related coverage photo: <a href={link} target="_blank" rel="noopener noreferrer">{source}</a></>:'Image supplied by '+(source||'the publisher')}</figcaption>)}
   </figure>;
 }
