@@ -14,6 +14,13 @@ import '../../styles/InsightBriefing.css';
 import '../../styles/InsightReaderTypography.css';
 
 const options = (events,key) => [...new Set(events.flatMap(event=>event[key]))].sort((a,b)=>a.localeCompare(b));
+// Capture the real scroll owner: the list on desktop, its host on mobile.
+function storyScrollOwner(list) {
+  for(let el=list;el;el=el.parentElement){
+    if(/^(auto|scroll|overlay)$/.test(getComputedStyle(el).overflowY) && el.scrollHeight>el.clientHeight) return el;
+  }
+  return document.scrollingElement;
+}
 export default function InsightEventBriefing({result}) {
   const [initialObservedAt] = useState(()=>Date.now());
   const events = useMemo(()=>buildEventBriefings(result),[result]);
@@ -42,7 +49,7 @@ export default function InsightEventBriefing({result}) {
   const [threadNotice,setThreadNotice]=useState(false);
   const listRef = useRef(null);
   const selectedButton = useRef(null);
-  const scrollRef = useRef(0);
+  const scrollRef = useRef(null);
   const focusBack = useRef(false);
   const headingRef=useRef(null);
   const hasFacet = Boolean(query.trim() || category || region || place || kind || sort !== 'rank');
@@ -69,7 +76,8 @@ export default function InsightEventBriefing({result}) {
   useEffect(()=>{
     if(!detailOpen && focusBack.current) {
       focusBack.current=false;
-      if(listRef.current) listRef.current.scrollTop=scrollRef.current;
+      const saved=scrollRef.current;
+      if(saved?.owner?.isConnected) saved.owner.scrollTop=saved.top;
       selectedButton.current?.focus({preventScroll:true});
     }else if(detailOpen&&window.matchMedia('(max-width:720px)').matches){
       headingRef.current?.focus({preventScroll:true});
@@ -77,7 +85,10 @@ export default function InsightEventBriefing({result}) {
     }
   },[detailOpen]);
   const choose = event => {
-    scrollRef.current=listRef.current?.scrollTop || 0;
+    if(!detailOpen){
+      const owner=storyScrollOwner(listRef.current);
+      scrollRef.current=owner?{owner,top:owner.scrollTop}:null;
+    }
     setSelectionState({events,anchor:anchorFor(event)});
     setView('Overview'); setDetailOpen(true);setThreadNotice(false);
   };
