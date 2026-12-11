@@ -10,7 +10,7 @@ const quotePrefix=/^[“‘"'].*?[”’"']\s*:\s*/u;
 const leadPrefix=/^(?:[^:;!?]{1,90}:\s+)(?=[\p{L}\p{N}])/u;
 const split=/;\s+|,\s+(?=(?:[\p{Lu}][\p{L}.'’-]*\s+){1,5}[\p{L}])|\s+(?=—\s+)/u;
 const assertionLike=/\b(?:according to|allegedly|reportedly|claims?|said|says)\b/iu;
-const question=/\?\s*$/u;
+const question=/\?/u;
 const unsafeSubject=/\b(?:after|before|while|amid|because|following|according to|if|whether|when|where|which|who|whose|as|says|said|that|and|or|but)\b|[,;:!?]/iu;
 const dangling=/\b(?:a|an|the|of|to|for|in|on|from|by|with|and|or|as|at)\s*$/iu;
 const auxiliary=/\b(?:may|might|could|would|will|should|must|can|cannot|is|are|was|were|has|have|had|not|never|to)\s*$/iu;
@@ -25,11 +25,13 @@ function boundedRole(text,rule){
  for(let match=auxiliary.exec(subject);match;match=auxiliary.exec(subject)){
   action=match[0].trim()+' '+action;subject=subject.slice(0,match.index).trim();
  }
- if(!subject||!object||unsafeSubject.test(subject)||dangling.test(subject)||/^[,;:!?]/u.test(object))return null;
+ if(!subject||!object||unsafeSubject.test(subject)||dangling.test(subject)||/\b(?:under|over|during|after|before|amid)\s+(?:[\p{L}]+\s*)?$/iu.test(subject)||/^[,;:!?]/u.test(object))return null;
  if(!rule.subject.test(subject)||!rule.object.test(object))return null;
  return {subject,action,complement:object,subjectRole:'unresolved grammatical subject',prospective:modal.test(action),negative:adverse.test(action)};
 }
 export function compositionFrame(scope,format){
+ // A question cannot become a completed action by dropping its introduction.
+ if(question.test(scope))return null;
  const options=[scope,scope.replace(quotePrefix,''),scope.replace(leadPrefix,'')];
  for(const raw of new Set(options.flatMap(t=>[...t.split(split),t]))){
   const text=raw.trim();
