@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   reader:
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/ins-ui-r01-editorial-reader'
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/ins-ui-r01-editorial-reader' || github.head_ref == 'fix/insight-editorial-angle-intelligence'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -25,7 +25,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p artifacts/ins-ui
-          npx vitest run --config vitest.config.js src/services/insightReaderPresentation.cert.test.js 2>&1 | tee artifacts/ins-ui/unit.log
+          npx vitest run --config vitest.config.js src/services/insightReaderPresentation.cert.test.js src/services/insightEditorialAngles.cert.test.js 2>&1 | tee artifacts/ins-ui/unit.log
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
