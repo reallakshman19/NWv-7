@@ -4,7 +4,7 @@
   "minimumNovelWords": 3,
   "quantityWeight": 3,
   "quantityLabel": "Reported figures",
-  "quantity": "(?:[₹$€£]\\s*\\d[\\d,.]*(?:\\s*(?:lakh crore|lakh|crore|million|billion|trillion))?|\\b\\d[\\d,.]*\\s*(?:%|per cent|lakh crore|lakh|crore|million|billion|trillion|lawmakers|votes?|days?|months?|years?|acres?|agreements?|trains?|people|personnel|bps|basis points|rupees|dollars|against|in favour|abstaining)\\b)",
+  "quantity": "(?:[₹$€£]\\s*\\d[\\d,.]*(?:\\s*(?:lakh crore|lakh|crore|million|billion|trillion))?|\\b\\d[\\d,.]*\\s*(?:%|per cent|lakh crore|lakh|crore|million|billion|trillion|lawmakers|votes?|days?|months?|years?|acres?|agreements?|trains?|people|personnel|bps|basis points|rupees|dollars|against|in favour|abstaining)(?=\\s|[.,;:!?\\u201d\\u2019]|$))",
   "excluded": "\\?|\\b(?:the post .{0,120} appeared first on|subscribe to|click here|read more|watch live|check latest|all you need to know|as an ai)\\b|^\\s*(?:image|photo|file photo|representational image|read also)\\s*[:—-]",
   "attributed": "\\b(?:said|says|told|tells|according to|alleged|allegations?|claims?|believe|reported|contend)\\b",
   "prospective": "\\b(?:may|might|could|would|will|expected|plans?|proposed|seeks?|needs?|can become|scheduled|intends?)\\b",
@@ -12,7 +12,7 @@
     {
       "label": "Reported terms and scope",
       "weight": 3,
-      "pattern": "\\b(?:account for|guarantee clause|environmental flow|ecological flow|provided a guarantee|include[sd]?|does not include|covering|applicable to|eligible for|allowed to remain|to accommodate|will be extended|will be rolled out|staggered manner|deadline|conditions? of|provisions?|requirements?)\\b"
+      "pattern": "\\b(?:account for|guarantee clause|environmental flow|ecological flow|provided a guarantee|include[sd]?|does not include|covering|applicable to|eligible for|allowed to remain|to accommodate|will be extended|will be rolled out|staggered manner|deadline|conditions? of|provisions?|requirements?|linking\\s+[^.;]{2,100}\\s+with access to)\\b"
     },
     {
       "label": "Reported decision and next steps",
@@ -22,7 +22,7 @@
     {
       "label": "Reported position",
       "weight": 2,
-      "pattern": "\\b(?:finds? .{0,80} (?:unfeasible|regressive)|does not have|calls? for|object(?:s|ed|ion)|urged|allegations? that|alleges?|authorities believe|said .{0,120} (?:needs?|should|must|would|could|will)|look(?:s|ed)? forward to)\\b"
+      "pattern": "\\b(?:finds? .{0,80} (?:unfeasible|regressive)|does not have|calls? for|object(?:s|ed|ion)|urged|allegations? that|alleges?|authorities believe|said .{0,120} (?:needs?|should|must|would|could|will)|look(?:s|ed)? forward to|has led to|have led to)\\b"
     },
     {
       "label": "Reported background",
