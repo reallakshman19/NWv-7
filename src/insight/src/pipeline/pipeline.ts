@@ -24,7 +24,7 @@ import { buildChildTree, isWeakTree, tryReplaceWeakestChild } from "../tree/tree
 import { enforceSourceDiverseChildSelection } from "../tree/sourceDiverseChildSelection";
 import { applyTierCFallback } from "../pipeline/normalize";
 import { extractInformationDelta } from "./deltaAtoms";
-import { resolveReportLineage, compactCatalog, resolveRelatedOccurrences, type CatalogParent, type RelatedOccurrence, type ReportLineage, type ReportSuppression } from "./eventIntelligence";
+import { resolveReportLineage, compactCatalog, resolveRelatedOccurrences, resolveInternalThreadWitnesses, type CatalogParent, type RelatedOccurrence, type ReportLineage, type ReportSuppression } from "./eventIntelligence";
 import {
   computeEventAnchor,
   computeTemporalTier,
@@ -44,6 +44,7 @@ export interface InsightRunResult {
   /** Full ranked discovery catalog; parents remains the featured legacy contract. */
   rankedParents?: CatalogParent[];
   relatedOccurrences?: RelatedOccurrence[];
+  internalThreadWitnesses?: RelatedOccurrence[];
   reportLineage?: ReportLineage[];
   /** Associated source text excluded from ranking by Tier-C policy; not a duplicate. */
   excludedReports?: Array<{id:string;parentId:string;story:InsightStory;reason:string}>;
@@ -205,6 +206,7 @@ export async function runInsightPipeline(
     parents:        topParents,
     rankedParents: compactCatalog(ranked),
     relatedOccurrences: resolveRelatedOccurrences(rawClusters.flatMap(cluster=>cluster.relatedReports||[]),storiesById),
+    internalThreadWitnesses: resolveInternalThreadWitnesses(rawClusters.flatMap(cluster=>cluster.relatedReports||[]),storiesById),
     reportLineage: resolveReportLineage(duplicateDiagnostics.lineage, storiesById, hardHidden),
     excludedReports: tagged.filter(row=>row.sourceTier==='C'&&!eligibleStoryIds.has(row.id)&&row.parentId&&clusters.some(cluster=>cluster.id===row.parentId)).map(story=>({id:story.id,parentId:story.parentId!,story,reason:'TIER_C_FALLBACK_SUPPRESSED'})),
     storiesById,
@@ -687,7 +689,7 @@ export function applyIncrementalUpdate(
     parent.isRising = nowCount >= cfg.RISING_THRESHOLD;
   }
   return { ...existingResult, parents, storiesById, hiddenIds, excludedEvidence, eligibleStoryIds,
-    rankedParents: undefined, reportLineage: undefined, relatedOccurrences: undefined };
+    rankedParents: undefined, reportLineage: undefined, relatedOccurrences: undefined, internalThreadWitnesses: undefined };
 }
 
 function getClusterRepStory(

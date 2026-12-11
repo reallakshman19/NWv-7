@@ -66,12 +66,24 @@ export function resolveRelatedOccurrences(
   const result=new Map<string,RelatedOccurrence>();
   for(const link of links){
     const leftParentId=eligible.get(link.leftId)?.parentId,rightParentId=eligible.get(link.rightId)?.parentId;
-    if(!leftParentId||!rightParentId||link.leftId===link.rightId)continue;
-    // Intra-parent direct thread witnesses are needed by ranked occurrence
-    // projection; ordinary related edges still never link a parent to itself.
-    if(leftParentId===rightParentId&&(link.relation!=="thread"||eligible.get(link.leftId)?.occurrenceAnchorId===eligible.get(link.rightId)?.occurrenceAnchorId))continue;
+    if(!leftParentId||!rightParentId||leftParentId===rightParentId)continue;
     const key=link.relation==="thread"?"thread:"+[link.leftId,link.rightId].sort().join("|"):"related:"+[leftParentId,rightParentId].sort().join("|");
     if(!result.has(key))result.set(key,{...link,leftParentId,rightParentId});
   }
   return [...result.values()];
+}
+
+// Separate internal witnesses from the longstanding cross-parent contract.
+export function resolveInternalThreadWitnesses(
+ links:Parameters<typeof resolveRelatedOccurrences>[0],eligible:Map<string,InsightStory>
+):RelatedOccurrence[]{
+ const result=new Map<string,RelatedOccurrence>();
+ for(const link of links){
+  if(link.relation!=="thread"||link.leftId===link.rightId)continue;
+  const left=eligible.get(link.leftId),right=eligible.get(link.rightId);
+  if(!left?.parentId||left.parentId!==right?.parentId||!left.occurrenceAnchorId||!right.occurrenceAnchorId||left.occurrenceAnchorId===right.occurrenceAnchorId)continue;
+  const key=[link.leftId,link.rightId].sort().join("|");
+  if(!result.has(key))result.set(key,{...link,leftParentId:left.parentId,rightParentId:right.parentId});
+ }
+ return [...result.values()];
 }

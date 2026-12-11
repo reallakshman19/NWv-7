@@ -37,6 +37,7 @@ export function pruneInsightResult(result,now){
  const set=value=>value instanceof Set?new Set([...value].filter(alive)):value;
  return {...result,parents:featured,...(Array.isArray(result.rankedParents)?{rankedParents:ranked}:{}),storiesById:stories,retentionReferenceMs:now,
   relatedOccurrences:array(result.relatedOccurrences).filter(retainedEdge),
+  internalThreadWitnesses:array(result.internalThreadWitnesses).filter(retainedEdge),
   reportLineage:aliases(result.reportLineage),excludedReports:aliases(result.excludedReports),
   hiddenIds:set(result.hiddenIds),eligibleStoryIds:set(result.eligibleStoryIds),
   excludedEvidence:result.excludedEvidence instanceof Map?new Map([...result.excludedEvidence].filter(([id])=>alive(id))):result.excludedEvidence,

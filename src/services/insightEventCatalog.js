@@ -65,7 +65,7 @@ export function balancedBriefing(events) {
 }
 export function internalThreadWitnessIndex(result){
  const index=new Map();
- for(const link of result?.relatedOccurrences||[]){
+ for(const link of result?.internalThreadWitnesses||[]){
   if(link.relation!=='thread'||link.leftParentId!==link.rightParentId||link.leftId===link.rightId)continue;
   if(!index.has(link.leftParentId))index.set(link.leftParentId,[]);
   index.get(link.leftParentId).push({localId:link.leftId,peerId:link.rightId,reason:link.reason,evidence:link.evidence||[]});

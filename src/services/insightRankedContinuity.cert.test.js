@@ -7,7 +7,7 @@ import {combineRetainedRawFetchers,mergeRetainedHistory} from '../adapters/insig
 import {getSnapshotStorySlot} from '../adapters/insightSnapshotIntake.js';
 import {newsUrl} from './newsStoryIdentity.js';
 import {isInsightReportCurrent} from './insightRetention.js';
-import {resolveRelatedOccurrences} from '../insight/src/pipeline/eventIntelligence.ts';
+import {resolveRelatedOccurrences,resolveInternalThreadWitnesses} from '../insight/src/pipeline/eventIntelligence.ts';
 import {internalThreadWitnessIndex,relatedEventIndex} from './insightEventCatalog.js';
 import {internalRankedWitnesses} from './insightRankedWitnesses.js';
 import {rankedClauseAngles} from './insightRankedClauseAngles.js';
@@ -46,9 +46,11 @@ describe('Real publication retention, exact witness and editorial falsifiers',()
   const [a,b,c]=sourceRows.map(row=>({...row,parentId:'parent',occurrenceAnchorId:row.id}));
   const eligible=new Map([a,b,c].map(row=>[row.id,row]));
   const edge={leftId:a.id,rightId:b.id,relation:'thread',reason:'explicit witnessed reference',evidence:['source reference']};
-  const links=resolveRelatedOccurrences([edge,{leftId:b.id,rightId:c.id,relation:'related',reason:'topic only'}],eligible);
+  const candidates=[edge,{leftId:b.id,rightId:c.id,relation:'related',reason:'topic only'}];
+  expect(resolveRelatedOccurrences(candidates,eligible)).toEqual([]);
+  const links=resolveInternalThreadWitnesses(candidates,eligible);
   expect(links).toHaveLength(1);
-  const result={relatedOccurrences:links};
+  const result={relatedOccurrences:[],internalThreadWitnesses:links};
   expect(relatedEventIndex(result).size).toBe(0);
   const witnesses=internalThreadWitnessIndex(result).get('parent');
   expect(witnesses).toHaveLength(1);
@@ -59,8 +61,8 @@ describe('Real publication retention, exact witness and editorial falsifiers',()
  it('F4 — a missing source endpoint and a generic relation cannot become thread evidence',()=>{
   const [a,b]=sourceRows.map(row=>({...row,parentId:'parent',occurrenceAnchorId:row.id}));
   const edge={leftId:a.id,rightId:b.id,relation:'thread',reason:'explicit reference',evidence:['source reference']};
-  expect(resolveRelatedOccurrences([edge],new Map([[a.id,a]]))).toEqual([]);
-  expect(resolveRelatedOccurrences([{...edge,relation:'related'}],new Map([[a.id,a],[b.id,b]]))).toEqual([]);
+  expect(resolveInternalThreadWitnesses([edge],new Map([[a.id,a]]))).toEqual([]);
+  expect(resolveInternalThreadWitnesses([{...edge,relation:'related'}],new Map([[a.id,a],[b.id,b]]))).toEqual([]);
  });
  it('F5 — extracted clauses cannot borrow an unrelated source',()=>{
   for(let i=0;i<sourceRows.length;i++){
