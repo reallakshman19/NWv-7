@@ -2,6 +2,7 @@ import {cleanSourceText,sourceExcerpt,editorialEvidenceFor} from './insightEdito
 import {readerAngleEvidence,reportAngleEvidence} from './insightOverviewIntelligence.js';
 import {supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
 import {readerSourceSentences,completeReaderPassage,repeatsReaderPassage} from './insightReaderPassages.js';
+import {reportedStageProgressions} from './insightStoryProgression.js';
 import {reportedContextRole,reportedSequence} from './insightStoryContext.js';
 import {publisherHeadlineBody} from '../insight/src/cluster/publisherHeadline.js';
 
@@ -41,14 +42,14 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],h
  const rows=(event?.reports||[]).filter(visible);
  const byId=new Map(rows.map(r=>[r.id,r]));
  const lead=byId.get(event?.lead?.id);
- const empty={angles:[],significance:[],developments:[],sequences:[],history:[],unresolved:false};
+ const empty={angles:[],significance:[],developments:[],progressions:[],sequences:[],history:[],unresolved:false};
  if(!lead||!event.leadMatchesHeadline||!Number.isInteger(limit)||limit<1)return empty;
  const anchor=identity(lead),seenText=new Set([key(event.headline),...shown.map(key)].filter(Boolean)),displayedPassages=[event.headline,...shown];
  const candidates=rows.flatMap(row=>reportCandidates(row,identity(row)===anchor?'same-occurrence':'related-coverage'));
  // The lead publisher's own summary can supply reported reasons even when
  // strict claim matching abstains. Never use another occurrence's summary.
  const localContext=rows.filter(row=>identity(row)===anchor).flatMap(row=>readerSourceSentences(row).filter(text=>grounded(row,text)).map(text=>sourceContribution(row,text,'context','same-occurrence')));
- const used=[],angles=[],significance=[],developments=[],sequences=[],history=[];
+ const used=[],angles=[],significance=[],developments=[],progressions=[],sequences=[],history=[];
  const add=(list,item,explicit=false)=>{
   if(!item||!grounded(item.row,item.text)||used.some(x=>key(x.text)===key(item.text))||(!explicit&&(seenText.has(key(item.text))||displayedPassages.some(prior=>repeatsReaderPassage(item.text,prior))))||!distinct(used,item))return false;
   seenText.add(key(item.text));displayedPassages.push(item.text);used.push(item);list.push(item);return true;
@@ -96,9 +97,17 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],h
   const later=sourceContribution(after,change.after.text,'reported-comparison','source-reported');
   if(add(developments,later,true))Object.assign(developments.at(-1),{before:earlier,axes:change.axes});
  }
+ // A directly linked prospective report followed by an explicit decision
+ // is a reported stage progression, not an independently verified change.
+ for(const item of reportedStageProgressions(event)){
+  if(developments.length+progressions.length>=limit)break;
+  const before=sourceContribution(item.before.row,item.before.text,'earlier-report','source-reported');
+  const after=sourceContribution(item.after.row,item.after.text,'reported-stage-progression','source-reported');
+  if(add(progressions,after,true))Object.assign(progressions.at(-1),{before,stage:item.stage,family:item.family});
+ }
  // Explicit source-described sequences are useful context, not a comparable state transition.
  for(const item of [...candidates,...localContext]){
-  if(developments.length+sequences.length>=limit)break;
+  if(developments.length+progressions.length+sequences.length>=limit)break;
   if(item.relation!=='same-occurrence')continue;
   const sequence=reportedSequence(item.row,item.text);
   if(sequence)add(sequences,{...item,role:'reported-sequence',sequence});
@@ -142,5 +151,5 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],h
   history.push({...sourceContribution(row,row.title,'related-history','related-coverage'),parentId:current?related.id:null,observedAt:member.observedAt,historyRelation:member.qualifiedThread?'qualified-thread':'related-reference'});
  }
  history.sort((a,b)=>Number(b.historyRelation==='qualified-thread')-Number(a.historyRelation==='qualified-thread')||b.row.publishedAt-a.row.publishedAt);
- return {angles,significance,developments,sequences,history:history.slice(0,limit),unresolved:!developments.length&&history.length>0};
+ return {angles,significance,developments,progressions,sequences,history:history.slice(0,limit),unresolved:!developments.length&&!progressions.length&&history.length>0};
 }
