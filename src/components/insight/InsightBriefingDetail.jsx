@@ -67,7 +67,7 @@ export default function InsightBriefingDetail({event, view, setView, headingRef,
     <section aria-label="Overview">
       <InsightReaderMedia row={media.hero} placement="detail" eager/>
       <InsightCrispSummary event={event} projection={projection} limit={summaryLimit}/>
-      <InsightStoryBriefing event={event} projection={projection} continuity={continuity} eventsById={eventsById} limit={summaryLimit} onSelectOccurrence={onSelectOccurrence}/>
+      <InsightStoryBriefing event={event} projection={projection} continuity={continuity} eventsById={eventsById} limit={summaryLimit} onSelectOccurrence={onSelectOccurrence} historyChanges={changes}/>
       <InsightCompactTimeline event={event} limit={timelineLimit}/>
       <InsightReaderActions view={view} setView={setView}/>
       <details className="ib-evidence"><summary>Full reporting and evidence</summary><InsightEditorialOverview event={event} continuity={continuity} projection={projection} revisionCount={sourceVersionProjection.count} storyChanges={changes}/></details>
