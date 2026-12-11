@@ -2,11 +2,12 @@ import InsightQualification from './InsightQualification.jsx';
 import InsightAngleLabel from './InsightAngleLabel.jsx';
 import {claimQualification} from '../../services/insightQualification.js';
 import React,{useMemo} from 'react';
-import {hasReportedSignificance} from '../../services/insightStoryBriefing.js';
+import {reportedContextRole,reportedSequence} from '../../services/insightStoryContext.js';
 import {conciseInsightBrief} from '../../services/insightReaderPresentation.js';
 import {ReportLink,Publication} from './InsightEditorialOverview.jsx';
 function Finding({item}){
- return <div className="ib-finding" data-story-role={hasReportedSignificance(item.text)?"reported-context":undefined}>{hasReportedSignificance(item.text)&&<span className="ib-meta">Reported context</span>}<InsightAngleLabel evidence={item.angleEvidence}/><p>{item.contextOnly&&<InsightQualification kind="related">{item.kind}</InsightQualification>}{item.text}</p>
+ const sequence=reportedSequence(item.source,item.text),context=reportedContextRole(item.source,item.text);
+ return <div className="ib-finding" data-story-role={sequence?'reported-sequence':context?'reported-context':undefined}>{(sequence||context)&&<span className="ib-meta">{sequence?'Reported sequence':context.label}</span>}<InsightAngleLabel evidence={item.angleEvidence}/><p>{item.contextOnly&&<InsightQualification kind="related">{item.kind}</InsightQualification>}{item.text}</p>
  <span className="ib-meta"><ReportLink row={item.source}>{item.source.publisher}</ReportLink>{item.source.attributedOrigin?' · '+item.source.attributedOrigin:''}{item.source.relay&&<InsightQualification kind="related">Relayed report</InsightQualification>} · <Publication row={item.source}/><InsightQualification>{claimQualification({...item,basis:item.candidate?'role-action':undefined})}</InsightQualification></span></div>;
 }
 export default function InsightCrispSummary({event,projection,limit}){
