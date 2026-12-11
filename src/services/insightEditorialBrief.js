@@ -218,11 +218,19 @@ export function compareReportedContributions(event){
   if(variants.length<2||new Set(variants.map(item=>item.row.id)).size<2)continue;
   const axes=['state','modality','polarity','quantities','timeScope'].filter(key=>new Set(variants.map(item=>JSON.stringify(item.claim[key]))).size>1);
   if(axes.length){
-   const opposed=axes.includes('polarity')&&variants.some(a=>variants.some(b=>a.row.url!==b.row.url&&a.claim.polarity!==b.claim.polarity&&a.claim.state===b.claim.state&&a.claim.modality===b.claim.modality&&JSON.stringify(a.claim.quantities)===JSON.stringify(b.claim.quantities)&&a.claim.timeScope.length>0&&JSON.stringify(a.claim.timeScope)===JSON.stringify(b.claim.timeScope)));
-   out.push({label:variants[0].claim.label,axes,possibleConflict:opposed,variants:variants.slice(0,policy.maxSupportingSources)});
+   // Keep the opposed witnesses together even when the preview is capped.
+   // Relative terms alone ("today", "last week") are not a common event clock.
+   let opposition=null;
+   if(axes.includes('polarity'))for(const a of group){
+    const b=group.find(b=>a.row.url!==b.row.url&&a.claim.polarity!==b.claim.polarity&&a.claim.state===b.claim.state&&a.claim.modality===b.claim.modality&&JSON.stringify(a.claim.quantities)===JSON.stringify(b.claim.quantities)&&
+      a.claim.timeScope.some(t=>/^(?:20\d{2} |(?:january|february|march|april|may|june|july|august|september|october|november|december) |(?:fiscal|fy) )/i.test(t))&&JSON.stringify(a.claim.timeScope)===JSON.stringify(b.claim.timeScope));
+    if(b){opposition=[a,b];break;}
+   }
+   const prioritized=opposition?[...opposition,...variants.filter(item=>!opposition.some(other=>editorialClaimKey(other.claim)===editorialClaimKey(item.claim)))]:variants;
+   out.push({label:variants[0].claim.label,axes,possibleConflict:Boolean(opposition),variants:prioritized.slice(0,Math.max(policy.maxSupportingSources,opposition?2:0))});
   }
  }
- return out.slice(0,policy.maxSupportingSources);
+ return out.sort((a,b)=>Number(b.possibleConflict)-Number(a.possibleConflict)).slice(0,policy.maxSupportingSources);
 }
 
 // Overview contributions use only the lead or established same-occurrence

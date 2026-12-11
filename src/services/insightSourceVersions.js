@@ -17,3 +17,12 @@ export function sourceRevisionChronology(event,now,historyHours){
  }
  return out;
 }
+
+// Share retained version authority across reader views; an expired version must
+// not reappear through an unpruned event prop or a different view projection.
+export function projectSourceVersions(event,now,historyHours){
+ const chronology=sourceRevisionChronology(event,now,historyHours);
+ const byReportId=new Map(chronology.map(item=>[item.row.id,item.versions.filter(version=>!version.current)]));
+ const count=[...byReportId.values()].reduce((total,items)=>total+items.length,0);
+ return {chronology,byReportId,count};
+}

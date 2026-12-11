@@ -46,8 +46,11 @@ export class OccurrenceAssociator {
     if(assertion.relation==="thread")return {...done("related",ref.containment,"Different reported states within a shared assertion scope",0,assertion.evidence),scopedThread:true};
     if(scoped.direct.length)return done("same",1,"same specific source reference and action",1,scoped.direct);
     if(assertion.relation==="same")return done("same",1,"compatible source-attributed action and object",1,assertion.evidence);
-    if(commonHazard&&!x.compound&&!y.compound)return done("same",1,"same named hazard reference",1,[...x.hazards].filter(name=>y.hazards.has(name)));
     if(scoped.thread.length)return {...done("related",ref.containment,"Shared named developing-story reference; occurrence identity remains separate",0,scoped.thread),scopedThread:true};
+    // A partial typed assertion is a related reference, not occurrence proof.
+    // Apply this before lexical shortcuts, but retain authoritative direct keys.
+    if(assertion.relation==="related")return done("related",ref.containment,"Partial source assertion scope; occurrence identity unresolved",0,assertion.evidence);
+    if(commonHazard&&!x.compound&&!y.compound)return done("same",1,"same named hazard reference",1,[...x.hazards].filter(name=>y.hazards.has(name)));
     if(ref.shared.length<2&&!directObject)return assertion.relation==="related"?done("related",ref.containment,"Partial source assertion scope; occurrence identity unresolved",0,assertion.evidence):done("uncertain",0,"insufficient headline-to-report reference");
     // Only reference-bearing pairs reach the existing engine. Its overrides
     // propose a thread; they are not proof that two reported actions coincide.
@@ -59,8 +62,7 @@ export class OccurrenceAssociator {
       this.profile.breakingPairs++;
       if(this.breaking(a,b))return done("same",1,"shared direct news occurrence evidence",raw,ref.shared);
     }
-    // A shared phrase alone must not silently resolve an incomplete typed scope.
-    if(assertion.relation==="related")return done("related",Math.max(raw,ref.containment),"Partial source assertion scope; occurrence identity unresolved",raw,assertion.evidence);
+    // Partial typed scope has already been handled before heuristic scoring.
     if(raw>=cfg.SAME_EVENT_THRESHOLD&&ref.phrases.length>0)return done("same",raw,"strong direct article reference",raw,ref.phrases);
     const legacy=applyClusterOverrides(a,b,raw,cfg,context,pair);
     const explicitReference=directObject||ref.phrases.length>0||ref.subject||
