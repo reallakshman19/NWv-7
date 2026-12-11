@@ -1,4 +1,4 @@
-import {editorialEvidenceFor,cleanSourceText,reportChronology} from './insightEditorialBrief.js';
+import {editorialEvidenceFor,cleanSourceText,reportChronology,sourceExcerpt} from './insightEditorialBrief.js';
 import {editorialClaimKey,supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
 const normalized=value=>cleanSourceText(value).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 // Use existing typed and compositional claims only as source-local labels.
@@ -17,8 +17,19 @@ export function readerAngleEvidence(row,text,claim){
  return {label:'Other reporting',basis:'unknown'};
 }
 export function readerAngle(row,text,claim){return readerAngleEvidence(row,text,claim).label;}
+const genericLabels=new Set(['Other reporting','Related reporting','Reported action']);
 export function principalStoryAngleEvidence(event){
- return event.leadMatchesHeadline?readerAngleEvidence(event.lead,event.headline):{label:'Related reporting',basis:'related'};
+ if(!event.leadMatchesHeadline)return {label:'Related reporting',basis:'related'};
+ const row=event.lead,headline=readerAngleEvidence(row,event.headline);
+ if(!genericLabels.has(headline.label)||!row?.url)return headline;
+ // Only an excerpt already selected by the shared source-grounded summary
+ // can supply a context angle. Do not infer a headline assertion from it.
+ const brief=sourceExcerpt(row);
+ for(const sentence of [...brief.sentences,...brief.context]){
+  const angle=readerAngleEvidence(row,sentence);
+  if(!genericLabels.has(angle.label)&&angle.scope)return {...angle,basis:'excerpt-'+angle.basis,sourceContext:true};
+ }
+ return headline;
 }
 export function principalStoryAngle(event){return principalStoryAngleEvidence(event).label;}
 // Compact timeline is a projection of the existing explicit changes and

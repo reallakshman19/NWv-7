@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import {describe,it,expect} from 'vitest';
-import {sourceExcerpt,cleanSourceText} from './insightEditorialBrief.js';
+import {sourceExcerpt,cleanSourceText,editorialEvidenceFor} from './insightEditorialBrief.js';
+import {readerAngleEvidence,principalStoryAngleEvidence} from './insightOverviewIntelligence.js';
 import {conciseInsightBrief,assignInsightMedia,insightMediaVariant} from './insightReaderPresentation.js';
 import {directArticleMediaKey,indexPublishedInsightMedia,withPublishedInsightMedia} from './insightPublishedMedia.js';
 import {articleImageCandidates} from '../features/home/articlePresentation.js';
@@ -72,4 +73,20 @@ it('twenty actual source excerpts remain attributable, and no headline-only vari
   }
   expect(out.lead.length+out.highlights.length).toBeLessThanOrEqual(2);
  }
+});
+
+it('uses source-local action evidence for actual leadership and auction headlines from the owner screenshot',()=>{
+ const archived=read('public/newsdata/insight_2026-12-11.json').stories;
+ const cases=[['1cef4d712047e8ec','Leadership change'],['37b909eea33d8bb2','Auction and sale'],['e3b827c20262e8f1','Auction and sale']];
+ for(const [id,label] of cases){
+  const raw=archived.find(row=>row.id===id);expect(raw).toBeTruthy();
+  const row={...raw,excerpt:raw.summary,publisher:raw.source};
+  const angle=readerAngleEvidence(row,row.title);
+  expect(angle.label).toBe(label);
+  expect(angle.basis).toBe('role-action');
+  expect(editorialEvidenceFor(row).titleClaims.some(claim=>claim.label===label&&claim.basis==='role-action')).toBe(true);
+  expect(readerAngleEvidence(row,'Unrelated weather report').label).toBe('Other reporting');
+ }
+ const row=archived.find(row=>row.id===cases[0][0]);
+ expect(principalStoryAngleEvidence({leadMatchesHeadline:false,lead:row,headline:cases[1][0]})).toEqual({label:'Related reporting',basis:'related'});
 });

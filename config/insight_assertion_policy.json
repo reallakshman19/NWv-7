@@ -130,7 +130,7 @@
       "objectPattern": "\\b(?:bill|amendment|resolution|act)\\b"
     }
   ],
-  "editorialVersion": "r13-clause-source-identity-1",
+  "editorialVersion": "r13-clause-source-identity-2",
   "editorialAssertionLabels": {
     "attendance-decision": "Declared attendance position",
     "rate-change": "Monetary policy",
@@ -140,6 +140,22 @@
     "legislative-decision": "Legislative decision"
   },
   "editorialActions": [
+    {
+      "predicate": "leadership-transition",
+      "state": "reported",
+      "label": "Leadership change",
+      "basis": "role-action",
+      "role": "office holder",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>ousts?|ousted|replaces?|replaced|resigns?|resigned|steps? down|stepped down)\\s+(?<object>[^;!?]*?\\b(?:PM|prime minister|president|premier|chancellor|chief minister|mayor|cabinet|office)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "auction-transaction",
+      "state": "reported",
+      "label": "Auction and sale",
+      "basis": "role-action",
+      "role": "reported transaction",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>sells?|sold|fetches?|fetched|auctioned)\\s+(?<object>[^;!?]*?(?:\\bauction\\b|[$£€₹]\\s*\\d)[^;!?]*)"
+    },
     {
       "predicate": "market-price",
       "state": "rise",

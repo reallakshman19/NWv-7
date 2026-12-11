@@ -115,8 +115,8 @@ describe('INS-R01 complete event intelligence catalog, actual host edition',()=>
       const brief=conciseInsightBrief(event,createEditorialViewProjection(event),2),timeline=compactStoryTimeline(event,3);
       const angle=principalStoryAngleEvidence(event);expect(principalStoryAngle(event)).toBeTruthy();
       labelBases[angle.basis]=(labelBases[angle.basis]||0)+1;
-      if(angle.scope)expect(cleanSourceText(event.headline).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()).toContain(cleanSourceText(angle.scope).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim());
-      if(principalStoryAngle(event)!=='Other reporting'&&principalStoryAngle(event)!=='Related reporting')labels++;
+      if(angle.scope)expect(cleanSourceText(angle.sourceContext?event.lead.excerpt:event.headline).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()).toContain(cleanSourceText(angle.scope).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim());
+      if(!['Other reporting','Related reporting','Reported action'].includes(principalStoryAngle(event)))labels++;
       const photo=selectInsightHeroMedia(event,result.retentionReferenceMs,media);
       if(photo){photos++;expect(event.reports.some(row=>row.id===photo.id&&row.url===photo.url&&!row.hidden)).toBe(true);if(photo.imageRelatedCoverage){relatedPhotos++;expect(photo.occurrenceAnchorId).toBe(event.lead.occurrenceAnchorId);expect(photo.title===event.lead.title||editorialEvidenceFor(photo).titleClaims.some(c=>editorialEvidenceFor(event.lead).titleClaims.some(a=>supportsEditorialClaim(a,c)))).toBe(true);}}
       expect(brief.lead.length+brief.highlights.length).toBeLessThanOrEqual(2);
