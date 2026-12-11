@@ -45,31 +45,30 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[]}=
  const anchor=identity(lead),seenText=new Set([key(event.headline),...shown.map(key)].filter(Boolean));
  const candidates=rows.flatMap(row=>reportCandidates(row,identity(row)===anchor?'same-occurrence':'related-coverage'));
  const used=[],angles=[],significance=[],developments=[],history=[];
- const add=(list,item)=>{
-  if(!item||!grounded(item.row,item.text)||seenText.has(key(item.text))||!distinct(used,item))return false;
+ const add=(list,item,explicit=false)=>{
+  if(!item||!grounded(item.row,item.text)||(!explicit&&seenText.has(key(item.text)))||!distinct(used,item))return false;
   seenText.add(key(item.text));used.push(item);list.push(item);return true;
  };
- // Significance is an explicitly attributed reason, effect or purpose,
- // not a generated explanation. Only the lead occurrence is eligible.
- for(const item of candidates){
-  if(significance.length>=limit)break;
-  if(item.relation!=='same-occurrence'||!consequence.test(item.text))continue;
-  add(significance,{...item,role:'significance'});
- }
  const correction=event.correction;
- if(correction)add(developments,exactChange(correction,correction.title,'correction',byId));
+ if(correction)add(developments,exactChange(correction,correction.title,'correction',byId),true);
  const development=event.development;
- if(development){
+ if(development&&developments.length<limit){
   const before=exactChange(development.before?.source,development.before?.excerpt,'earlier-report',byId);
   const after=exactChange(development.after?.source,development.after?.excerpt,'reported-development',byId);
   if(before&&after&&before.row.publishedAt<after.row.publishedAt){
    // Preserve the earlier witness even if it already appeared in the headline.
-   if(add(developments,after))developments.at(-1).before=before;
+   if(add(developments,after,true))developments.at(-1).before=before;
   }
  }
  for(const change of event.reportedChanges||[]){
   if(developments.length>=limit)break;
-  add(developments,exactChange(change.source,change.excerpt,'reported-development',byId));
+  add(developments,exactChange(change.source,change.excerpt,'reported-development',byId),true);
+ }
+ // Significance is explicitly attributed reason, effect or purpose, not generated causal inference.
+ for(const item of candidates){
+  if(significance.length>=limit)break;
+  if(item.relation!=='same-occurrence'||!consequence.test(item.text))continue;
+  add(significance,{...item,role:'significance'});
  }
  // Prefer distinct meaning, not another label or another publisher alone.
  const domains=new Set();
@@ -90,12 +89,13 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[]}=
  const historySeen=new Set();
  for(const member of members.values()){
   const related=member.parentId&&eventsById?.get(member.parentId);
-  const source=related&&related.id!==event.id?related.lead:member.source;
+  const witness=member.source;
+  const source=related&&related.id!==event.id&&witness?.url?related.reports.find(r=>visible(r)&&r.url===witness.url&&(r.id===witness.reportId||r.id===witness.id))||witness:witness;
   if(!source?.url||!source.title||source.hidden)continue;
   const row={...source,id:source.id||source.reportId};
   if(!visible(row)||byId.has(row.id)||historySeen.has(row.url)||!row.publishedAt)continue;
   historySeen.add(row.url);
-  history.push({...sourceContribution(row,row.title,'related-history','related-coverage'),parentId:related?.id||null,observedAt:member.observedAt});
+  history.push({...sourceContribution(row,row.title,'related-history','related-coverage'),parentId:related&&related.id!==event.id?related.id:null,observedAt:member.observedAt});
  }
  history.sort((a,b)=>b.row.publishedAt-a.row.publishedAt);
  return {angles,significance,developments,history:history.slice(0,limit),unresolved:!developments.length&&history.length>0};
