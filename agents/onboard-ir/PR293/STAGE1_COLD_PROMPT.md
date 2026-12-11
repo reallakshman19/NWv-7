@@ -3,3 +3,6 @@ Read concept note and owner originals. Baseline ONLY https://github.com/reallaks
 
 ## Source-only review corpus
 From the frozen first edition of 1000 records, select 200 in original edition order at zero-based indices floor((i+0.5)*1000/200), i=0..199. Preserve raw id/title/summary/source/url/publishedAt; do not read the candidate branch or producer metrics. Derive expected angles, allowed uncertainty and rejected alternatives yourself. Inspect actual thread relations across the three immutable editions in the concept note; record up to 100 available distinct source pairs and disclose if fewer exist. Keep your own labels and judgments separate from producer tests. Return Stage 1 to the native coordinator before Stage 2 exposure.
+
+## Source-only packet update
+Read https://docs.google.com/document/d/1n46_B1K3YuByTd7D3hEaGZ7DJPERLhJnADTwurAeojs/edit or the single source-only file audit/evidence/insight-angle-review-thread-sources-20261211.json. The packet contains 200 original reports (article sample) and 100 actual report pairs. Independently derive article angles and classify each pair as same occurrence, related distinct occurrence, unrelated, or insufficient evidence. No candidate labels or selection ledger in Stage 1; return the adjudication, source IDs, rationale and confidence before any candidate disclosure.

@@ -4,8 +4,7 @@ import {describe,it,expect} from 'vitest';
 import {normalizeRawStories} from '../adapters/insightNormalizeRows.js';
 import {runInsightPipeline,DEFAULT_CONFIG} from '../insight/src/index.ts';
 import {buildEventBriefings} from './insightEventBriefing.js';
-import {editorialStoryAngles,principalStoryAngleEvidence,readerAngleEvidence} from './insightOverviewIntelligence.js';
-import {editorialEvidenceFor} from './insightEditorialBrief.js';
+import {editorialStoryAngles,principalStoryAngleEvidence} from './insightOverviewIntelligence.js';
 const files=process.env.INSIGHT_AUDIT_EDITIONS?.split(':').filter(Boolean)||['public/newsdata/insight_latest.json'];
 const norm=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 describe('Actual publication editorial thread projection',()=>{

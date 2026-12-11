@@ -3,3 +3,6 @@ Owner outcome: Insight acts like a knowledgeable, skeptical editor, distinguishi
 
 ## Original-source extension — edition continuity
 Use three genuine editions, not synthetic news: baseline current publication blob bda327c540a100f63778f33552c55a310c9bed4e; earlier commits 38350903dc833a41179cfe5ee3f38bd858e90806 (blob 791f623d0feb52e59726c85d87d8081804b1e265) and cc089484becfa598c656b6aa14c63bde42944495 (blob d3ac738ba2b1a7ff3a954b3a98eae5242470d46f). These are overlapping editions, not independent articles. Evaluate distinguishable reporting angles and subject-action-object bindings, questions versus statements, quoted/conditional language, and continuity between actual source records. Keep factual claims and editorial labels distinct. This is original-source context, not candidate results.
+
+## Original source custody update
+The publisher source-only packet https://docs.google.com/document/d/1n46_B1K3YuByTd7D3hEaGZ7DJPERLhJnADTwurAeojs/edit and audit/evidence/insight-angle-review-thread-sources-20261211.json preserve original titles, supplied summaries, publisher, URL, publication timestamp and edition identity. No expected classifications supplied. Reviewer must distinguish reported content, interrogative format, action stage, attribution and actual occurrence; no independent return yet.
