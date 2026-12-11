@@ -23,7 +23,7 @@ export function reportedContextRole(row,text){
   const left=scope.slice(0,match.index),right=scope.slice(match.index+match[0].length);
   // Both sides must carry a substantive source phrase. A headline label or
   // trailing causal marker alone is insufficient.
-  if(tokens(left).length<2||tokens(right).length<2)continue;
+  if(tokens(left).length<2||tokens(right).length<(role.id==='milestone'?1:2))continue;
   const clause=readCompositionalClause(scope);
   return {id:role.id,label:role.label,scope,qualified:negative.test(scope)||future.test(scope),roles:clause?{subject:clause.subject,action:clause.action,object:clause.complement}:null,policyVersion:policy.version};
  }
@@ -35,7 +35,7 @@ export function reportedContextRole(row,text){
 export function reportedSequence(row,text){
  if(!ownSourceText(row,text))return null;
  const scope=cleanSourceText(text);
- if(!sufficientlyComplete(scope)||memoir.test(scope)||/\?/u.test(scope))return null;
+ if(!sufficientlyComplete(scope)||memoir.test(scope)||/\?/u.test(scope)||/^[“‘"']/u.test(scope))return null;
  const marker=connectors.exec(scope);
  if(!marker)return null;
  const current=scope.slice(0,marker.index).trim(),prior=scope.slice(marker.index+marker[0].length).trim();
