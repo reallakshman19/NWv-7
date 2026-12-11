@@ -96,12 +96,13 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[]}=
  for(const member of members.values()){
   const related=member.parentId&&eventsById?.get(member.parentId);
   const witness=member.source;
-  const source=related&&related.id!==event.id&&witness?.url?related.reports.find(r=>visible(r)&&r.url===witness.url&&(r.id===witness.reportId||r.id===witness.id))||witness:witness;
+  const current=related&&related.id!==event.id&&witness?.url?related.reports.find(r=>visible(r)&&r.url===witness.url&&(r.id===witness.reportId||r.id===witness.id)):null;
+  const source=current||witness;
   if(!source?.url||!source.title||source.hidden)continue;
   const row={...source,id:source.id||source.reportId};
-  if(!visible(row)||byId.has(row.id)||historySeen.has(row.url)||!row.publishedAt)continue;
+  if(!visible(row)||byId.has(row.id)||historySeen.has(row.url)||seenText.has(key(row.title))||!row.publishedAt)continue;
   historySeen.add(row.url);
-  history.push({...sourceContribution(row,row.title,'related-history','related-coverage'),parentId:related&&related.id!==event.id?related.id:null,observedAt:member.observedAt});
+  history.push({...sourceContribution(row,row.title,'related-history','related-coverage'),parentId:current?related.id:null,observedAt:member.observedAt});
  }
  history.sort((a,b)=>b.row.publishedAt-a.row.publishedAt);
  return {angles,significance,developments,history:history.slice(0,limit),unresolved:!developments.length&&history.length>0};
