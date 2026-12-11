@@ -1,0 +1,1002 @@
+{
+  "head": "27d327a97e7713bddf8dd6ee9767996ea472a995",
+  "fetchedAt": 1796949922468,
+  "method": "Actual source functions on 1000 frozen raw publisher reports; not full clustering, not independent semantic annotation. Negative contrasts selected by question and prospective main-clause wording before classification.",
+  "metrics": {
+    "records": 1000,
+    "contextPassages": 75,
+    "contextReports": 5,
+    "sequencePassages": 2,
+    "sequenceReports": 2,
+    "semanticNegatives": 36,
+    "semanticPass": 36,
+    "foreignNegatives": 60,
+    "checks": [
+      {
+        "name": "C1 reported policy purpose",
+        "pass": false
+      },
+      {
+        "name": "C2 planned milestone and quantified scope",
+        "pass": false
+      },
+      {
+        "name": "C3 actual follow-on response, reject retrospective speech",
+        "pass": false
+      },
+      {
+        "name": "C4 distinguish material action sequence from topic nouns",
+        "pass": true
+      },
+      {
+        "name": "C5 preserve uncertainty and do not promote question/future",
+        "pass": false
+      },
+      {
+        "name": "G1 original scope custody",
+        "pass": false
+      },
+      {
+        "name": "G2 foreign-source contamination",
+        "pass": true
+      }
+    ]
+  },
+  "contexts": [
+    {
+      "id": "effect",
+      "text": "Asian stock markets plummeted as US equity-index futures took a hit due to escalating worries over funding for the artificial-intelligence expansion.",
+      "label": "Reported consequence",
+      "scope": "Asian stock markets plummeted as US equity-index futures took a hit due to escalating worries over funding for the artificial-intelligence expansion.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "The dollar soared to its highest since April 2025, driven by a surge in demand for safe-haven assets.",
+      "label": "Reported consequence",
+      "scope": "The dollar soared to its highest since April 2025, driven by a surge in demand for safe-haven assets.",
+      "qualified": false,
+      "roles": {
+        "subject": "The dollar",
+        "action": "soared",
+        "object": "to its highest since April 2025, driven by a surge in demand for safe-haven assets."
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "scope",
+      "text": "The two sides also signed seven agreements covering nuclear energy, health, sports, defence and people-to-people mobility; in addition, they announced plans for a joint working group on mining, a bilateral defence cooperation plan and a working group on education.",
+      "label": "Reported scope",
+      "scope": "The two sides also signed seven agreements covering nuclear energy, health, sports, defence and people-to-people mobility; in addition, they announced plans for a joint working group on mining, a bilateral defence cooperation plan and a working group on education.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "The initiative allows human remains to support forest restoration, with one person's compost estimated to nourish around 20 trees.",
+      "label": "Reported purpose",
+      "scope": "The initiative allows human remains to support forest restoration, with one person's compost estimated to nourish around 20 trees.",
+      "qualified": false,
+      "roles": {
+        "subject": "The initiative",
+        "action": "allows",
+        "object": "human remains to support forest restoration, with one person's compost estimated to nourish around 20 trees."
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "As Bob fought through severe brain trauma with the help of healthcare professionals, they made a promise to support other veterans and their families.",
+      "label": "Reported purpose",
+      "scope": "As Bob fought through severe brain trauma with the help of healthcare professionals, they made a promise to support other veterans and their families.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "scope",
+      "text": "Gadi Eisenkot took oath to become Israel’s new Prime Minister; 58 lawmakers voted in favour and 50 against Mr.",
+      "label": "Reported scope",
+      "scope": "Gadi Eisenkot took oath to become Israel’s new Prime Minister; 58 lawmakers voted in favour and 50 against Mr.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "response",
+      "text": "The government has ordered a judicial probe under a sitting judge into the circumstances surrounding the death of the former Minister.",
+      "label": "Reported response",
+      "scope": "The government has ordered a judicial probe under a sitting judge into the circumstances surrounding the death of the former Minister.",
+      "qualified": false,
+      "roles": {
+        "subject": "The government",
+        "action": "has ordered",
+        "object": "a judicial probe under a sitting judge into the circumstances surrounding the death of the former Minister."
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "Fedeli said the two sides had a great future together because they had a great past.",
+      "label": "Reported consequence",
+      "scope": "Fedeli said the two sides had a great future together because they had a great past.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "scope",
+      "text": "Chief Minister Suvendu Adhikari read out the names of all the 58 legislators, including Jana Sangh founder Syama Prasad Mookerjee who voted in favour of division of the State on June 20, 1947",
+      "label": "Reported scope",
+      "scope": "Chief Minister Suvendu Adhikari read out the names of all the 58 legislators, including Jana Sangh founder Syama Prasad Mookerjee who voted in favour of division of the State on June 20, 1947",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "scope",
+      "text": "Trump administration ends Lebanon's TPS despite ongoing armed conflict, gives immigrants 60 days to leave US",
+      "label": "Reported scope",
+      "scope": "Trump administration ends Lebanon's TPS despite ongoing armed conflict, gives immigrants 60 days to leave US",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "In Odisha House, resolution was passed amid protest by BJD and Congress MLAs over hooch tragedy; West Bengal CM Suvendu Adhikari says they will construct a new Assembly building to accommodate more MLAs; Uttarakhand CM Dhami says proposed amendments are significant for enhancing women’s participation in legislative institutions",
+      "label": "Reported purpose",
+      "scope": "In Odisha House, resolution was passed amid protest by BJD and Congress MLAs over hooch tragedy; West Bengal CM Suvendu Adhikari says they will construct a new Assembly building to accommodate more MLAs; Uttarakhand CM Dhami says proposed amendments are significant for enhancing women’s participation in legislative institutions",
+      "qualified": true,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "scope",
+      "text": "Prashant Bhushan tells court that while deleted voters wait for their appeals to be heard, the State has issued notifications linking their post-SIR electoral roll status with access to welfare benefits",
+      "label": "Reported scope",
+      "scope": "Prashant Bhushan tells court that while deleted voters wait for their appeals to be heard, the State has issued notifications linking their post-SIR electoral roll status with access to welfare benefits",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "Chief Minister Suvendu Adhikari, while participating in the debate, said the resolution will get necessary approval from the Union government because the State has a ‘double-engine government’",
+      "label": "Reported consequence",
+      "scope": "Chief Minister Suvendu Adhikari, while participating in the debate, said the resolution will get necessary approval from the Union government because the State has a ‘double-engine government’",
+      "qualified": true,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "Ratifying it is a step ahead of signing the treaty, which India did in September 2024; the treaty envisages the creation of marine protected areas in international waters, regulating activities that could damage marine ecosystems, sharing benefits from marine genetic resources, etc.",
+      "label": "Reported consequence",
+      "scope": "Ratifying it is a step ahead of signing the treaty, which India did in September 2024; the treaty envisages the creation of marine protected areas in international waters, regulating activities that could damage marine ecosystems, sharing benefits from marine genetic resources, etc.",
+      "qualified": true,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "ECINET review panel includes DEC Maneesh Garg, whose oversight order had led to EC’s complaint",
+      "label": "Reported consequence",
+      "scope": "ECINET review panel includes DEC Maneesh Garg, whose oversight order had led to EC’s complaint",
+      "qualified": false,
+      "roles": {
+        "subject": "ECINET",
+        "action": "review",
+        "object": "panel includes DEC Maneesh Garg, whose oversight order had led to EC’s complaint"
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "The homeowners contend that Tropical Storm Debby caused significant flooding in August 2024 due to a breach in a county-owned dike.",
+      "label": "Reported consequence",
+      "scope": "The homeowners contend that Tropical Storm Debby caused significant flooding in August 2024 due to a breach in a county-owned dike.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "The Bill seeks to repeal the 2022 law introduced by the previous BJP government.",
+      "label": "Reported purpose",
+      "scope": "The Bill seeks to repeal the 2022 law introduced by the previous BJP government.",
+      "qualified": false,
+      "roles": {
+        "subject": "The Bill",
+        "action": "seeks",
+        "object": "to repeal the 2022 law introduced by the previous BJP government."
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "scope",
+      "text": "Suvendu Adhikari said the ₹2,000-crore project will come up on 90 acres in New Town and include an Assembly building, MLA hostel and judges’ quarters.",
+      "label": "Reported scope",
+      "scope": "Suvendu Adhikari said the ₹2,000-crore project will come up on 90 acres in New Town and include an Assembly building, MLA hostel and judges’ quarters.",
+      "qualified": true,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "The death of Liang Jie Cai, who was attacked at a subway station, has led to a renewed focus on crime in the city's transit system.",
+      "label": "Reported consequence",
+      "scope": "The death of Liang Jie Cai, who was attacked at a subway station, has led to a renewed focus on crime in the city's transit system.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "milestone",
+      "text": "This marks the first visit by an Indian Prime Minister since 1993.",
+      "label": "Reported milestone",
+      "scope": "This marks the first visit by an Indian Prime Minister since 1993.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "Qatar expects a $5.4bn budget deficit in 2027 due to conflicts in the Middle East and the Strait of Hormuz blockade.",
+      "label": "Reported consequence",
+      "scope": "Qatar expects a $5.4bn budget deficit in 2027 due to conflicts in the Middle East and the Strait of Hormuz blockade.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "Sebi proposes new ESG rating framework; seeks to lower entry barriers",
+      "label": "Reported purpose",
+      "scope": "Sebi proposes new ESG rating framework; seeks to lower entry barriers",
+      "qualified": false,
+      "roles": {
+        "subject": "Sebi",
+        "action": "proposes",
+        "object": "new ESG rating framework; seeks to lower entry barriers"
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "milestone",
+      "text": "This is the first-ever visit by an Indian Prime Minister to the Czech Republic after its independence in 1993.",
+      "label": "Reported milestone",
+      "scope": "This is the first-ever visit by an Indian Prime Minister to the Czech Republic after its independence in 1993.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "After spending over seven months in detention due to an expired visitor visa, Muzammil Amjad was apprehended without a warrant at a Walmart in Oneida, New York.",
+      "label": "Reported consequence",
+      "scope": "After spending over seven months in detention due to an expired visitor visa, Muzammil Amjad was apprehended without a warrant at a Walmart in Oneida, New York.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "U.K. bars Eritrean nationals, citing refusal to accept deportations",
+      "label": "Reported purpose",
+      "scope": "U.K. bars Eritrean nationals, citing refusal to accept deportations",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "The collaborative efforts of both nations aim to resolve these trade issues efficiently.",
+      "label": "Reported purpose",
+      "scope": "The collaborative efforts of both nations aim to resolve these trade issues efficiently.",
+      "qualified": true,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "Ethereum Foundation Introduces Kernel to Support Critical Blockchain Operations",
+      "label": "Reported purpose",
+      "scope": "Ethereum Foundation Introduces Kernel to Support Critical Blockchain Operations",
+      "qualified": false,
+      "roles": {
+        "subject": "Ethereum Foundation",
+        "action": "Introduces",
+        "object": "Kernel to Support Critical Blockchain Operations"
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "Huang's conduct has led to several investigations into Nvidia's operations.",
+      "label": "Reported consequence",
+      "scope": "Huang's conduct has led to several investigations into Nvidia's operations.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "Spotify Lays Off About 5 Percent of Its Workforce Citing ‘Biggest’ Industry Shift Since Piracy",
+      "label": "Reported purpose",
+      "scope": "Spotify Lays Off About 5 Percent of Its Workforce Citing ‘Biggest’ Industry Shift Since Piracy",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "Muscat plans more green spaces as it aims to triple area per resident",
+      "label": "Reported purpose",
+      "scope": "Muscat plans more green spaces as it aims to triple area per resident",
+      "qualified": true,
+      "roles": {
+        "subject": "Muscat",
+        "action": "plans",
+        "object": "more green spaces as it aims to triple area per resident"
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "MUSCAT : Muscat Municipality aims to increase green space across the governorate to 9 square metres per resident from about 2.9 square metres, a senior municipal official said.",
+      "label": "Reported purpose",
+      "scope": "MUSCAT : Muscat Municipality aims to increase green space across the governorate to 9 square metres per resident from about 2.9 square metres, a senior municipal official said.",
+      "qualified": true,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "Hanan bint Abdullah Al Shariqi, a senior agricultural engineer who heads the municipality’s nurseries section, said more than 12 projects were underway, including new parks and upgrades … The post Muscat plans more green spaces as it aims to triple area per resident appeared first on The Arabian Stories News .",
+      "label": "Reported purpose",
+      "scope": "Hanan bint Abdullah Al Shariqi, a senior agricultural engineer who heads the municipality’s nurseries section, said more than 12 projects were underway, including new parks and upgrades … The post Muscat plans more green spaces as it aims to triple area per resident appeared first on The Arabian Stories News .",
+      "qualified": true,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "At least 15 people have died as a result of the winds and rain lashing the enclave.",
+      "label": "Reported consequence",
+      "scope": "At least 15 people have died as a result of the winds and rain lashing the enclave.",
+      "qualified": false,
+      "roles": {
+        "subject": "At least 15 people",
+        "action": "have died",
+        "object": "as a result of the winds and rain lashing the enclave."
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "Trident shares jumped as much as 13.2%, extending a four-session rally after the company received a US patent for fitted bedsheet technology designed to improve fit and prevent shifting.",
+      "label": "Reported purpose",
+      "scope": "Trident shares jumped as much as 13.2%, extending a four-session rally after the company received a US patent for fitted bedsheet technology designed to improve fit and prevent shifting.",
+      "qualified": false,
+      "roles": {
+        "subject": "Trident shares",
+        "action": "jumped",
+        "object": "as much as 13.2%, extending a four-session rally after the company received a US patent for fitted bedsheet technology designed to improve fit and prevent shifting."
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "The ticker page of SpiceJet on BSE said that trading has been suspended due to penal reason.",
+      "label": "Reported consequence",
+      "scope": "The ticker page of SpiceJet on BSE said that trading has been suspended due to penal reason.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "Seven states took their systems offline, according to a report citing a federal briefing, while Maryland confirmed its outage was linked to a cybersecurity incident.",
+      "label": "Reported purpose",
+      "scope": "Seven states took their systems offline, according to a report citing a federal briefing, while Maryland confirmed its outage was linked to a cybersecurity incident.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "milestone",
+      "text": "PM Modi's trip will be the first bilateral visit to Canada by an Indian prime minister since 2015.",
+      "label": "Reported milestone",
+      "scope": "PM Modi's trip will be the first bilateral visit to Canada by an Indian prime minister since 2015.",
+      "qualified": true,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "In an unexpected twist of fate, Nick from Ohio found himself the lucky winner of $484,145 due to a lottery machine mishap.",
+      "label": "Reported consequence",
+      "scope": "In an unexpected twist of fate, Nick from Ohio found himself the lucky winner of $484,145 due to a lottery machine mishap.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "Traders are exercising caution due to liquidity challenges and the Reserve Bank of India's absence of supportive measures.",
+      "label": "Reported consequence",
+      "scope": "Traders are exercising caution due to liquidity challenges and the Reserve Bank of India's absence of supportive measures.",
+      "qualified": false,
+      "roles": {
+        "subject": "Traders are exercising caution due to liquidity",
+        "action": "challenges",
+        "object": "and the Reserve Bank of India's absence of supportive measures."
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "He listed the demands, including the release of booth-wise Form-9 lists so that objections can be filed in time",
+      "label": "Reported purpose",
+      "scope": "He listed the demands, including the release of booth-wise Form-9 lists so that objections can be filed in time",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "In a Manchester court, a familial dispute over a father's will led to a significant legal battle between his two daughters.",
+      "label": "Reported consequence",
+      "scope": "In a Manchester court, a familial dispute over a father's will led to a significant legal battle between his two daughters.",
+      "qualified": true,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "Bridal fashion show on wheels seeks to showcase local talent amid years of conflict in eastern Congo.",
+      "label": "Reported purpose",
+      "scope": "Bridal fashion show on wheels seeks to showcase local talent amid years of conflict in eastern Congo.",
+      "qualified": false,
+      "roles": {
+        "subject": "Bridal fashion show on wheels",
+        "action": "seeks",
+        "object": "to showcase local talent amid years of conflict in eastern Congo."
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "milestone",
+      "text": "The visit by Modi marks a thaw in relations ahead of a new trade agreement as many in Canada's Sikh community object.",
+      "label": "Reported milestone",
+      "scope": "The visit by Modi marks a thaw in relations ahead of a new trade agreement as many in Canada's Sikh community object.",
+      "qualified": true,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "Timothy Carl Lawrence received a sentence of 145 years to life due to his heinous sexual offenses against children.",
+      "label": "Reported consequence",
+      "scope": "Timothy Carl Lawrence received a sentence of 145 years to life due to his heinous sexual offenses against children.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "The Bill piloted by Minor Irrigation and Science & Technology Minister Ajay Dharam Singh seeks to strengthen the regulatory framework governing groundwater extraction and registration of borewells across Karnataka",
+      "label": "Reported purpose",
+      "scope": "The Bill piloted by Minor Irrigation and Science & Technology Minister Ajay Dharam Singh seeks to strengthen the regulatory framework governing groundwater extraction and registration of borewells across Karnataka",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "US Fed rate hike meeting: Seema Srivastava, Senior Research Analyst at SMC Global Securities, said the 25-bps rate hike was largely priced in by the markets, limiting the immediate negative impact on Indian equities.",
+      "label": "Reported consequence",
+      "scope": "US Fed rate hike meeting: Seema Srivastava, Senior Research Analyst at SMC Global Securities, said the 25-bps rate hike was largely priced in by the markets, limiting the immediate negative impact on Indian equities.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "US Fed meeting 25 bps rate hike decision impact on gold, silver rates - check latest price movement",
+      "label": "Reported consequence",
+      "scope": "US Fed meeting 25 bps rate hike decision impact on gold, silver rates - check latest price movement",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "Gold fell 0.8% and silver slipped 0.25% after the Federal Reserve raised interest rates by 25 basis points and signalled further increases in 2027, weakening demand for precious metals.",
+      "label": "Reported consequence",
+      "scope": "Gold fell 0.8% and silver slipped 0.25% after the Federal Reserve raised interest rates by 25 basis points and signalled further increases in 2027, weakening demand for precious metals.",
+      "qualified": false,
+      "roles": {
+        "subject": "Gold",
+        "action": "fell",
+        "object": "0.8% and silver slipped 0.25% after the Federal Reserve raised interest rates by 25 basis points and signalled further increases in 2027, weakening demand for precious metals."
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "Manal al-Tamimi reflects on her role in the first Intifada and its enduring impact on Palestinian resistance today.",
+      "label": "Reported consequence",
+      "scope": "Manal al-Tamimi reflects on her role in the first Intifada and its enduring impact on Palestinian resistance today.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "US stocks remained lower after the Federal Reserve raised interest rates by 25 basis points to 4%-4.5%, citing persistent inflation and resilient economic data.",
+      "label": "Reported purpose",
+      "scope": "US stocks remained lower after the Federal Reserve raised interest rates by 25 basis points to 4%-4.5%, citing persistent inflation and resilient economic data.",
+      "qualified": false,
+      "roles": {
+        "subject": "US stocks remained",
+        "action": "lower",
+        "object": "after the Federal Reserve raised interest rates by 25 basis points to 4%-4.5%, citing persistent inflation and resilient economic data."
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "Billy Johnson faced a heartbreaking situation in Henry County, Georgia, after being misled by Home Saver 911, resulting in the loss of his home.",
+      "label": "Reported consequence",
+      "scope": "Billy Johnson faced a heartbreaking situation in Henry County, Georgia, after being misled by Home Saver 911, resulting in the loss of his home.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "However, the Minnesota Court of Appeals dismissed Anderson's case, citing that his claims lacked concrete evidence of damages.",
+      "label": "Reported purpose",
+      "scope": "However, the Minnesota Court of Appeals dismissed Anderson's case, citing that his claims lacked concrete evidence of damages.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "During this period, the public’s fascination with the artwork intensified, leading to its global fame.",
+      "label": "Reported consequence",
+      "scope": "During this period, the public’s fascination with the artwork intensified, leading to its global fame.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "Technical analysts recommend four stocks for Thursday: Aether Industries, Raymond, Eternal and HCL Technologies, citing bullish breakouts and strengthening momentum.",
+      "label": "Reported purpose",
+      "scope": "Technical analysts recommend four stocks for Thursday: Aether Industries, Raymond, Eternal and HCL Technologies, citing bullish breakouts and strengthening momentum.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "The National Stock Exchange (NSE) has raised Rs 50 crore through its Social Stock Exchange (NSE-SSE) to support 19 projects, marking a milestone in fundraising for social impact initiatives.",
+      "label": "Reported purpose",
+      "scope": "The National Stock Exchange (NSE) has raised Rs 50 crore through its Social Stock Exchange (NSE-SSE) to support 19 projects, marking a milestone in fundraising for social impact initiatives.",
+      "qualified": false,
+      "roles": {
+        "subject": "The National Stock Exchange (NSE)",
+        "action": "has raised",
+        "object": "Rs 50 crore through its Social Stock Exchange (NSE-SSE) to support 19 projects, marking a milestone in fundraising for social impact initiatives."
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "Police say lapses in PNG installation and supply led to the Guruvayur apartment blast that killed three, with six people, including an IOAGPL official, held.",
+      "label": "Reported consequence",
+      "scope": "Police say lapses in PNG installation and supply led to the Guruvayur apartment blast that killed three, with six people, including an IOAGPL official, held.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "The court affirmed a prior decision based on a promissory note, dismissing the couple’s claims about a supposed forgiveness agreement due to lack of evidence.",
+      "label": "Reported consequence",
+      "scope": "The court affirmed a prior decision based on a promissory note, dismissing the couple’s claims about a supposed forgiveness agreement due to lack of evidence.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "The agency is rushing because the Centre has set a March 31, 2029 deadline to dismantle drug networks in India.",
+      "label": "Reported consequence",
+      "scope": "The agency is rushing because the Centre has set a March 31, 2029 deadline to dismantle drug networks in India.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "“RSI trending up” means that the Relative Strength Index (RSI) values are increasing, indicating strengthening momentum in the stock's price.",
+      "label": "Reported consequence",
+      "scope": "“RSI trending up” means that the Relative Strength Index (RSI) values are increasing, indicating strengthening momentum in the stock's price.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "This inspiring initiative has led to the sale of over 1,450 units globally, with 20% of profits benefiting St.",
+      "label": "Reported consequence",
+      "scope": "This inspiring initiative has led to the sale of over 1,450 units globally, with 20% of profits benefiting St.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "Fed rate hike impact on Indian stock market: Analysts said that US Federal Reserve's decision was largely in line with market expectations.",
+      "label": "Reported consequence",
+      "scope": "Fed rate hike impact on Indian stock market: Analysts said that US Federal Reserve's decision was largely in line with market expectations.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "Iraq’s media regulator says the ban aims to protect children, with retailers facing fines of up to $20,000.",
+      "label": "Reported purpose",
+      "scope": "Iraq’s media regulator says the ban aims to protect children, with retailers facing fines of up to $20,000.",
+      "qualified": true,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "The community rallied to support Grinch's recovery, leading up to a heartwarming reunion with his family, symbolizing closure for everyone affected by the incident.",
+      "label": "Reported purpose",
+      "scope": "The community rallied to support Grinch's recovery, leading up to a heartwarming reunion with his family, symbolizing closure for everyone affected by the incident.",
+      "qualified": false,
+      "roles": {
+        "subject": "The community rallied to support Grinch's recovery, leading up to a heartwarming reunion with his family, symbolizing closure for everyone",
+        "action": "affected",
+        "object": "by the incident."
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "The Indian rupee is anticipated to open with modest gains as it benefits from lower US Treasury yields.",
+      "label": "Reported consequence",
+      "scope": "The Indian rupee is anticipated to open with modest gains as it benefits from lower US Treasury yields.",
+      "qualified": false,
+      "roles": {
+        "subject": "The Indian rupee is anticipated to open with modest",
+        "action": "gains",
+        "object": "as it benefits from lower US Treasury yields."
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "An official said PM Carney looked forward to welcoming Modi to Ottawa on December 12 as the two countries seek to finalise a free trade agreement; Sikhs for Justice plans to protest during Friday rally",
+      "label": "Reported purpose",
+      "scope": "An official said PM Carney looked forward to welcoming Modi to Ottawa on December 12 as the two countries seek to finalise a free trade agreement; Sikhs for Justice plans to protest during Friday rally",
+      "qualified": true,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "Gold prices have seen a dip after reaching a peak not seen in three weeks, largely due to recent moves from the US Federal Reserve.",
+      "label": "Reported consequence",
+      "scope": "Gold prices have seen a dip after reaching a peak not seen in three weeks, largely due to recent moves from the US Federal Reserve.",
+      "qualified": true,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "This decision led to a surge in the US dollar against significant currencies, especially the Japanese yen, marking its peak since July.",
+      "label": "Reported consequence",
+      "scope": "This decision led to a surge in the US dollar against significant currencies, especially the Japanese yen, marking its peak since July.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "scope",
+      "text": "On December 7, the IRCTC clarified that the compulsory meal-charge facility will be rolled out in a staggered manner, beginning with one or two trains by March 31, 2027",
+      "label": "Reported scope",
+      "scope": "On December 7, the IRCTC clarified that the compulsory meal-charge facility will be rolled out in a staggered manner, beginning with one or two trains by March 31, 2027",
+      "qualified": true,
+      "roles": {
+        "subject": "On December 7, the IRCTC",
+        "action": "clarified",
+        "object": "that the compulsory meal-charge facility will be rolled out in a staggered manner, beginning with one or two trains by March 31, 2027"
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "CERT-In’s software inventory guidelines aim to improve visibility into software components, but experts say identifying vulnerabilities, securing applications and monitoring them throughout development remain major challenges",
+      "label": "Reported purpose",
+      "scope": "CERT-In’s software inventory guidelines aim to improve visibility into software components, but experts say identifying vulnerabilities, securing applications and monitoring them throughout development remain major challenges",
+      "qualified": true,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "purpose",
+      "text": "The 12-member Federal Open Market Committee (FOMC) voted unanimously to raise rates to a target range between 4.00 and 4.25%, citing \"elevated\" inflation and saying the rate hike will support a \"timely return\" to its long-term two-percent target",
+      "label": "Reported purpose",
+      "scope": "The 12-member Federal Open Market Committee (FOMC) voted unanimously to raise rates to a target range between 4.00 and 4.25%, citing \"elevated\" inflation and saying the rate hike will support a \"timely return\" to its long-term two-percent target",
+      "qualified": true,
+      "roles": {
+        "subject": "The 12-member Federal Open Market Committee (FOMC)",
+        "action": "voted",
+        "object": "unanimously to raise rates to a target range between 4.00 and 4.25%, citing \"elevated\" inflation and saying the rate hike will support a \"timely return\" to its long-term two-percent target"
+      },
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "While the Fed's decision included hints at future rate increases, worries linger about Nvidia's compliance challenges, which could affect overall investor sentiment.",
+      "label": "Reported consequence",
+      "scope": "While the Fed's decision included hints at future rate increases, worries linger about Nvidia's compliance challenges, which could affect overall investor sentiment.",
+      "qualified": true,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "Amid scrutiny over personal and governance issues, the company initially postponed filing its report due to financial control lapses.",
+      "label": "Reported consequence",
+      "scope": "Amid scrutiny over personal and governance issues, the company initially postponed filing its report due to financial control lapses.",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "scope",
+      "text": "Data centres and power investment proposals together account for ₹6.70 lakh crore",
+      "label": "Reported scope",
+      "scope": "Data centres and power investment proposals together account for ₹6.70 lakh crore",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "effect",
+      "text": "‘Is it because we are born in Dalit community’: Chandra Shekhar Azad counters Rahul over ‘traitor’ remark",
+      "label": "Reported consequence",
+      "scope": "‘Is it because we are born in Dalit community’: Chandra Shekhar Azad counters Rahul over ‘traitor’ remark",
+      "qualified": false,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "scope",
+      "text": "The proposed facility will come up on eight acres allotted by the State government in the Telangana Mobility Valley",
+      "label": "Reported scope",
+      "scope": "The proposed facility will come up on eight acres allotted by the State government in the Telangana Mobility Valley",
+      "qualified": true,
+      "roles": null,
+      "policyVersion": "story-context-1"
+    }
+  ],
+  "sequences": [
+    {
+      "id": "435d53c2d5f7252d",
+      "text": "FIR against Neha Bora after detention over anti-SIR protest in Delhi today",
+      "scope": "FIR against Neha Bora after detention over anti-SIR protest in Delhi today",
+      "current": "FIR against Neha Bora",
+      "prior": "detention over anti-SIR protest in Delhi today",
+      "marker": "after",
+      "role": "reported-sequence",
+      "policyVersion": "story-context-1"
+    },
+    {
+      "id": "5801b34e0af433ec",
+      "text": "IRCTC allows passengers to opt out of meals on 39 Vande Bharat trains after criticism over compulsory charges",
+      "scope": "IRCTC allows passengers to opt out of meals on 39 Vande Bharat trains after criticism over compulsory charges",
+      "current": "IRCTC allows passengers to opt out of meals on 39 Vande Bharat trains",
+      "prior": "criticism over compulsory charges",
+      "marker": "after",
+      "role": "reported-sequence",
+      "policyVersion": "story-context-1"
+    }
+  ],
+  "semantic": [
+    {
+      "id": "efa4c1ebcdd0d109",
+      "text": "Can Brazil’s ‘panda bonds’ in China undercut the US dollar?",
+      "pass": true
+    },
+    {
+      "id": "aa1fb0e254e6c99c",
+      "text": "Why is the UK blocking visitor visas for Eritreans?",
+      "pass": true
+    },
+    {
+      "id": "3be8779fa362ffdc",
+      "text": "Who is Israel’s new prime minister, Gadi Eisenkot?",
+      "pass": true
+    },
+    {
+      "id": "7d97cdb0500ea682",
+      "text": "Putin’s year-end news conference: What are the key takeaways?",
+      "pass": true
+    },
+    {
+      "id": "2e8bae0cb043459f",
+      "text": "Is India ready for a super El Niño?",
+      "pass": true
+    },
+    {
+      "id": "a525eb8cd92ca276",
+      "text": "What’s the impact of renewed violence in Somalia?",
+      "pass": true
+    },
+    {
+      "id": "79f70b0cb4a44b25",
+      "text": "What happens if the UN is left without a leader?",
+      "pass": true
+    },
+    {
+      "id": "07ae956dcfe3e527",
+      "text": "How much crime is there on the New York City subway?",
+      "pass": true
+    },
+    {
+      "id": "dfb26dcb1a356a75",
+      "text": "What can Germany's far-right AfD do with its new power in east?",
+      "pass": true
+    },
+    {
+      "id": "6b682a39fcc98226",
+      "text": "Delimitation is set to begin but the debate now is: how big should state Assemblies be, actually?",
+      "pass": true
+    },
+    {
+      "id": "60b86a36b4f69a46",
+      "text": "Why has Egypt raised petrol prices by 10 percent again?",
+      "pass": true
+    },
+    {
+      "id": "268d999641cca3ae",
+      "text": "Germany’s far-right AfD now has a state government: What’s next?",
+      "pass": true
+    },
+    {
+      "id": "45029111fb385462",
+      "text": "What is the ‘Netflix tax’ row brewing in the UK over BBC funding?",
+      "pass": true
+    },
+    {
+      "id": "b527e3bbb69b6954",
+      "text": "Why Reliance Industries shares plunged 3%? ₹64,800 crore wiped out in a day! What’s next for RIL shareholders?",
+      "pass": true
+    },
+    {
+      "id": "98327bf00f36f129",
+      "text": "What’s behind growing US-Ukraine tensions?",
+      "pass": true
+    },
+    {
+      "id": "c48b70e9503da47a",
+      "text": "Are you US citizens, US nationals or aliens lawfully authorized to work? Four groups sue Trump administration over new IRS citizenship question on tax forms, say it could intimidate immigrants",
+      "pass": true
+    },
+    {
+      "id": "5c1088f852a5ecd4",
+      "text": "Itllu Arjuna OTT Release Date: When and Where to Watch Aniesh Reddy, Anaswara Rajan's Telugu Romantic Thriller Online?",
+      "pass": true
+    },
+    {
+      "id": "b3d96b561737320b",
+      "text": "Gold price forecast: Can bullion rally to ₹1.36 lakh/10g after US Fed rate hike? FXEmpire identifies 3 upside targets",
+      "pass": true
+    },
+    {
+      "id": "bf16dd61db6b0897",
+      "text": "Bonus, stock split-bound Bosch shares retrace after hitting a new peak ahead of record date; should you buy?",
+      "pass": true
+    },
+    {
+      "id": "051f0a22b6449831",
+      "text": "KEC International shares rise 8% despite 57% fall in 2026 so far | What should investors do? Target, stop-loss",
+      "pass": true
+    },
+    {
+      "id": "00022bc4a879c5b1",
+      "text": "John Doe OTT Release Date: When and Where to Watch Arjun Das' Tamil Thriller Online?",
+      "pass": true
+    },
+    {
+      "id": "4354c61fc51cd772",
+      "text": "Why is a U.S. government shutdown looming on December 12?",
+      "pass": true
+    },
+    {
+      "id": "4843910016c94baa",
+      "text": "US markets today: Why Dow Jones slipped despite Nasdaq and S&P 500 end in green after US Fed rate hike? Explained",
+      "pass": true
+    },
+    {
+      "id": "05684d6d60fef9c6",
+      "text": "CWC Debates INDIA Bloc Future; Calls To Expel RJD, NCP (SP) ? | Rahul Gandhi | News18 - News18",
+      "pass": true
+    },
+    {
+      "id": "05684d6d60fef9c6",
+      "text": "CWC Debates INDIA Bloc Future; Calls To Expel RJD, NCP (SP) ?",
+      "pass": true
+    },
+    {
+      "id": "e19cad428f631673",
+      "text": "Gold price prediction 2027: 10% downside or 20% rally for MCX gold rate as US Fed signals 50 bps rate hike in 2027?",
+      "pass": true
+    },
+    {
+      "id": "155154c14a5c9b11",
+      "text": "Kitex, Gokaldas Exports, Trident among textile stocks that gained up to 33% in one month. Do you own any?",
+      "pass": true
+    },
+    {
+      "id": "81e3b7b30750ff48",
+      "text": "Small-cap stock under ₹100: Textile stock jumps 15% despite 38% fall in 2026 | What's behind the rally? Check returns",
+      "pass": true
+    },
+    {
+      "id": "d830c3d0eb497d8c",
+      "text": "Glass Wall Systems share price jumps 17%; stock rallies 65% from IPO price — What’s driving the surge?",
+      "pass": true
+    },
+    {
+      "id": "32f81884ffba3324",
+      "text": "Swiggy, Eternal rally: is quick commerce finally turning a corner?",
+      "pass": true
+    },
+    {
+      "id": "bfc14c5648fc7a73",
+      "text": "A 79-year-old Washington woman who survived childhood leukaemia plans to have her body converted into compost after death and spread across a forest protected by a local land trust.",
+      "pass": true
+    },
+    {
+      "id": "b3f0a089d9144b08",
+      "text": "Ahead of the G20 gathering, tension remains high between the world's two biggest economies with Beijing warning it could take \"necessary measures\" after Washington unveiled new tariffs that also impact China",
+      "pass": true
+    },
+    {
+      "id": "b21b123786ae1837",
+      "text": "The court ruled that the government could not take control of the property without following the legal process.",
+      "pass": true
+    },
+    {
+      "id": "28cf9983d3bd400b",
+      "text": "One team has built a BBL legacy while the other is likely to look very different next season after being sold",
+      "pass": true
+    },
+    {
+      "id": "baa90330f82f6f91",
+      "text": "Indian shares may open marginally lower after Fed rate hike",
+      "pass": true
+    },
+    {
+      "id": "29b1d36a29ee3935",
+      "text": "Modi and Trump are likely to meet again next week in Florida after months of back-and-forth over tariffs.",
+      "pass": true
+    }
+  ]
+}
