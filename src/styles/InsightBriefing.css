@@ -177,3 +177,16 @@
  .ib-root .ib-list{max-height:none;overflow:visible;scrollbar-gutter:auto}
  .scroll.insight-page > .insight-reader-diagnostics:not([open]){min-height:0;height:auto;padding:0;margin:4px 0;flex:none}
 }
+
+/* The mobile list/reader swap must not let browser scroll anchoring override
+   the explicitly restored card position. */
+@media(max-width:720px){
+ .scroll.insight-page:has(> .ib-root[data-insight-briefing]){overflow-anchor:none}
+ .ib-root .ib-list,.ib-root .ib-reader{overflow-anchor:none}
+ .ib-root .ib-reader-actions button{white-space:nowrap;overflow-wrap:normal;min-width:0}
+}
+@media(max-width:340px){
+ .ib-root .ib-lanes > button{font-size:12px;padding-inline:2px;overflow-wrap:normal}
+ .ib-root .ib-reader-actions button{font-size:12px;gap:2px;padding-inline:2px}
+ .ib-root .ib-reader-actions button svg{flex-basis:12px;width:12px;height:12px}
+}
