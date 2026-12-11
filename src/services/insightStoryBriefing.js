@@ -2,6 +2,7 @@ import {cleanSourceText,sourceExcerpt,editorialEvidenceFor} from './insightEdito
 import {readerAngleEvidence,reportAngleEvidence} from './insightOverviewIntelligence.js';
 import {supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
 import {readerSourceSentences,completeReaderPassage,repeatsReaderPassage} from './insightReaderPassages.js';
+import {readerDetailEvidence} from './insightReaderDetails.js';
 import {reportedStageProgressions} from './insightStoryProgression.js';
 import {reportedContextRole,reportedSequence} from './insightStoryContext.js';
 import {publisherHeadlineBody} from '../insight/src/cluster/publisherHeadline.js';
@@ -121,8 +122,18 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],h
   if(!context||contextRoles.has(context.id))continue;
   if(add(significance,{...item,role:'significance',context,qualified:item.qualified||context.qualified}))contextRoles.add(context.id);
  }
+ // Recover concrete source details before redundant angle-only headlines.
+ // Both share the existing reader limit; no extra tab or unbounded content.
+ const detailCandidates=rows.flatMap(row=>readerSourceSentences(row).map(text=>({row,text,detail:readerDetailEvidence(row,text,displayedPassages)}))).filter(item=>item.detail).sort((a,b)=>b.detail.score-a.detail.score||Number(identity(b.row)===anchor)-Number(identity(a.row)===anchor));
+ for(const item of detailCandidates){
+  if(angles.length>=limit)break;
+  const detail=readerDetailEvidence(item.row,item.text,displayedPassages);
+  if(!detail)continue;
+  const candidate=sourceContribution(item.row,item.text,'reported-detail',identity(item.row)===anchor?'same-occurrence':'related-coverage');
+  add(angles,{...candidate,detail,qualified:candidate.qualified||detail.qualified});
+ }
  // Prefer distinct meaning, not another label or another publisher alone.
- const domains=new Set();
+ const domains=new Set(angles.filter(item=>!generic.has(item.evidence.label)).map(item=>JSON.stringify([identity(item.row),item.evidence.label,item.evidence.stage||null,item.evidence.modality||null,item.evidence.polarity||null])));
  const ordered=candidates.slice().sort((a,b)=>Number(b.relation==='same-occurrence')-Number(a.relation==='same-occurrence')||Number(generic.has(a.evidence.label))-Number(generic.has(b.evidence.label))||Number(b.role==='context')-Number(a.role==='context'));
  for(const item of ordered){
   if(angles.length>=limit)break;
