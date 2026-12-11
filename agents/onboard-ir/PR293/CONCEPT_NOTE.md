@@ -21,3 +21,6 @@ Reader must see material terms, numerical scope, timelines, stakeholder position
 
 ## Editorial reading fidelity
 A useful briefing should retain significant original details (including quantities, explicit dates, decision terms and attributed positions) without repeating a source passage already used to establish an earlier/later progression. A caption marker must not obscure actual reported scheduling, but caption-only background should not consume limited editorial space. Histories retain original publication clocks, and publication order alone does not establish event order or material change. Independent assessment must distinguish a useful substantive detail from an incidental number or quote.
+
+## Final pre-merge scope
+Release objective is a source-faithful, compact editorial briefing, not a claim of independent editorial accuracy. Preserve quantities, attributed allegations, prospective testimony, forecasts and scheduled dates. The owner requested the last production batch, with merge as the next action; no merge without explicit Approved. Semantic recall and material-development detection remain documented limitations, not new runtime gates.
