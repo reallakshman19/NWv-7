@@ -33,6 +33,7 @@ export function readerAngleEvidence(row,text,claim){
 export function readerAngle(row,text,claim){return readerAngleEvidence(row,text,claim).label;}
 export function reportAngleEvidence(row,text){
  const headline=readerAngleEvidence(row,text);
+ if(!row||![normalized(row.title),normalized(publisherHeadlineBody(row))].includes(normalized(text)))return headline;
  if(!genericLabels.has(headline.label)||!row?.url)return headline;
  // Only an excerpt already selected by the shared source-grounded summary
  // can supply a context angle. Do not infer a headline assertion from it.

@@ -1,5 +1,5 @@
 {
-  "version": "editorial-composition-4",
+  "version": "editorial-composition-5",
   "roles": [
     {
       "id": "judgment",
@@ -127,8 +127,9 @@
       "label": "Public office appointment",
       "domain": "government",
       "stage": "decision",
-      "pattern": "^(?<subject>[^;!?]{2,125}?)\\s+(?<action>appointed|named|designated|to be(?:come)?|to succeed|will succeed|will replace|chosen|nominated)\\s+(?<object>[^;!?]{0,100}\\b(?:foreign secretary|cabinet secretary|chief secretary|ambassador|commissioner|director general|DGP|minister|governor|chief justice|secretary[- ]designate)\\b[^;!?]*)",
-      "prospective": "\\b(?:to be|to succeed|will|designate|next)\\b"
+      "pattern": "^(?<subject>[^;!?]{2,125}?)\\s+(?<action>appointed|named|designated|to be(?:come)?|to succeed|will succeed|will replace|chosen|nominated)\\s+(?<object>[^;!?]{0,100}\\b(?:foreign secretary|cabinet secretary|chief secretary|ambassador|commissioner|director general|DGP|governor|chief justice|secretary[- ]designate)\\b[^;!?]*)",
+      "prospective": "\\b(?:to be|to succeed|will|designate|next)\\b",
+      "subjectExclude": "\\b(?:wins?|won|approves?|approved|votes?|voted|after|before|while|amid|as (?:he|she|they)|said|says|who|whether)\\b"
     },
     {
       "id": "office-profile",
@@ -158,7 +159,8 @@
       "domain": "economy",
       "stage": "reported",
       "pattern": "^(?<subject>[^;!?]{2,65}?)\\s+(?<action>attracts?|attracted|inks?|inked|secures?|secured|signs?|signed)\\s+(?<object>[^;!?]{0,100}\\b(?:investments?|investment deals?|investment proposals?)\\b[^;!?]*)",
-      "exclude": "\\b(?:will|may|could|expected|plans? to)\\b"
+      "exclude": "\\b(?:will|may|could|expected|plans? to)\\b",
+      "subjectExclude": "\\b(?:after|before|while|amid|as (?:he|she|they)|said|says|who|whether)\\b"
     },
     {
       "id": "judicial-restriction",
@@ -203,7 +205,8 @@
       "label": "Diplomatic visit",
       "domain": "politics",
       "stage": "reported",
-      "pattern": "^(?<subject>[^;!?]{0,45}\\b(?:PM|prime minister|president|foreign minister|ambassador)\\b[^;!?]{0,50}?)\\s+(?<action>begins?|began|arrives?|arrived|starts?|started|embarks?|embarked|leaves?|left)\\b(?<object>[^;!?]{0,100}\\b(?:visit|tour|summit|talks)\\b[^;!?]*)"
+      "pattern": "^(?<subject>[^;!?]{0,45}\\b(?:PM|prime minister|president|foreign minister|ambassador)\\b[^;!?]{0,50}?)\\s+(?<action>begins?|began|arrives?|arrived|starts?|started|embarks?|embarked|leaves?|left)\\b(?<object>[^;!?]{0,100}\\b(?:visit|tour|summit|talks)\\b[^;!?]*)",
+      "exclude": "\\b\\d{1,2}(?::\\d{2})?\\s*(?:a\\.?m\\.?|p\\.?m\\.?)\\b"
     },
     {
       "id": "cyclone-outlook",
@@ -217,7 +220,8 @@
       "label": "Potential scientific discovery",
       "domain": "science",
       "stage": "prospective",
-      "pattern": "^(?<subject>[^;!?]{2,70}?)\\s+(?<action>helped find|helps? find|identified|identifies|detects?|detected|finds?|found|discovers?|discovered)\\s+(?<object>[^;!?]{0,70}\\b(?:dwarf planet candidate|planet candidate|potential planet|possible new species|candidate exoplanet)\\b[^;!?]*)"
+      "pattern": "^(?<subject>[^;!?]{2,70}?)\\s+(?<action>helped find|helps? find|identified|identifies|detects?|detected|finds?|found|discovers?|discovered)\\s+(?<object>[^;!?]{0,70}\\b(?:dwarf planet candidate|planet candidate|potential planet|possible new species|candidate exoplanet)\\b[^;!?]*)",
+      "subjectExclude": "\\b(?:after|before|while|amid|as (?:he|she|they)|said|says|who|whether)\\b"
     },
     {
       "id": "public-health-response",
@@ -238,14 +242,15 @@
       "label": "Award recognition",
       "domain": "society",
       "stage": "reported",
-      "pattern": "^(?<subject>[^;!?]{2,90}?)\\s+(?<action>receives?|received|awarded|accepts?|accepted|wins?|won)\\s+(?<object>[^;!?]{0,75}\\b(?:Nobel Peace Prize|Nobel Prize|literary prize|lifetime achievement award)\\b[^;!?]*)"
+      "pattern": "^(?<subject>[^;!?]{2,90}?)\\s+(?<action>receives?|received|awarded|accepts?|accepted|wins?|won)\\s+(?<object>[^;!?]{0,75}\\b(?:Nobel Peace Prize|Nobel Prize|literary prize|lifetime achievement award)\\b[^;!?]*)",
+      "subjectExclude": "\\b(?:as (?:he|she|they)|after|before|while|amid|when|said|says|defends?|defended|criticises?|criticizes?|criticised|criticized)\\b"
     },
     {
       "id": "sports-record",
       "label": "Sporting record",
       "domain": "sports",
       "stage": "reported",
-      "pattern": "^(?<subject>[^;!?]{2,80}?)\\s+(?<action>breaks?|broke|sets?|set|equals?|equalled|surpasses?|surpassed)\\s+(?<object>[^;!?]{0,80}\\b(?:Champions League record|world record|Olympic record|league record|tournament record)\\b[^;!?]*)"
+      "pattern": "^(?<subject>[^;!?]{2,80}?)\\s+(?<action>breaks?|broke|sets?|set|equals?|equalled|surpasses?|surpassed)\\s+(?<object>[^;!?]{0,80}\\b(?:Champions League record|Olympic record|league record|tournament record)\\b[^;!?]*)"
     }
   ]
 }

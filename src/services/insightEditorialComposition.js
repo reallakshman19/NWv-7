@@ -3,7 +3,7 @@
 import policy from '../../config/insight_editorial_composition.json';
 import {readCompositionalClause} from '../insight/src/cluster/editorialClauseGrammar.js';
 const compile=(x)=>new RegExp(x,'iu');
-const constructions=(policy.constructions||[]).map(r=>({...r,pattern:compile(r.pattern),exclude:r.exclude?compile(r.exclude):null,prospective:r.prospective?compile(r.prospective):null}));
+const constructions=(policy.constructions||[]).map(r=>({...r,pattern:compile(r.pattern),exclude:r.exclude?compile(r.exclude):null,prospective:r.prospective?compile(r.prospective):null,subjectExclude:r.subjectExclude?compile(r.subjectExclude):null}));
 const rules=policy.roles.map(r=>({...r,action:compile(r.action),subject:compile(r.subject),object:compile(r.object)}));
 const formats=policy.formatPatterns.map(r=>({...r,pattern:compile(r.pattern)}));
 const modal=compile(policy.modalAction);
@@ -60,6 +60,7 @@ export function constructionFrame(scope,format){
   const match=rule.pattern.exec(scope);
   if(!match?.groups)continue;
   const {subject,action,object}=match.groups;
+  if(subject&&rule.subjectExclude?.test(subject))continue;
   const asked=/\?/u.test(scope);
   if(asked&&!rule.format)continue;
   const actionScope=[action,object].filter(Boolean).join(' ');
@@ -67,7 +68,7 @@ export function constructionFrame(scope,format){
   const qualified=adverse.test(actionScope),attributed=assertionLike.test(scope);
   const stage=asked?'background':future?'prospective':rule.stage;
   const modality=asked?'question':qualified?'negative or qualified':attributed?'attributed or alleged':future?'prospective':'reported';
-  matches.push({label:rule.label,basis:'editorial-construction',scope:match[0].trim(),domain:rule.domain,stage,format:rule.format||format,modality,polarity:qualified?'negative or qualified':'affirmative',frameId:rule.id,policyVersion:policy.version,roles:{subject:subject||null,action:action||null,object:object||null,subjectRole:'editorial source wording'}});
+  matches.push({label:rule.label,basis:'editorial-construction',scope:match[0].trim(),domain:rule.domain,stage,format:rule.format||format,modality,polarity:asked?'unresolved':qualified?'negative or qualified':'affirmative',frameId:rule.id,policyVersion:policy.version,roles:{subject:subject||null,action:action||null,object:object||null,subjectRole:'editorial source wording'}});
  }
  return matches.length===1?matches[0]:null;
 }

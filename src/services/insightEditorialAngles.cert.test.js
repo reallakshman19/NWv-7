@@ -58,3 +58,16 @@ describe('Compositional editorial falsifiers',()=>{
  it('does not transfer a later possible consequence to an already reported ruling',()=>expect(compositionFrame(compositionCases[3].title,'Outlook')).toMatchObject({modality:'reported',stage:'decision'}));
  it('does not invent a finite verb from a nominal action',()=>expect(compositionFrame(compositionCases[4].title,null)).toBeNull());
 });
+
+import realConstructions from '../../audit/evidence/insight-angle-construction-source-20261211.json';
+const constructionSource=id=>{const r=realConstructions.records.find(row=>row.id===id);return {...r,excerpt:r.summary,kind:classifyReportingKind(r)};};
+describe('Source-local nominal, interrogative and omitted-copula editorial constructions',()=>{
+ for(const x of realConstructions.expectations)it(x.id+' — '+x.label,()=>{
+  const lead=constructionSource(x.id);
+  expect(principalStoryAngleEvidence({leadMatchesHeadline:true,lead,headline:publisherHeadlineBody(lead)})).toMatchObject({label:x.label,stage:x.stage,modality:x.modality});
+ });
+ for(const x of realConstructions.contrasts)it('does not conflate '+x.title,()=>{
+  const lead=constructionSource(x.id);
+  expect(principalStoryAngleEvidence({leadMatchesHeadline:true,lead,headline:publisherHeadlineBody(lead)}).label).not.toBe(x.excluded);
+ });
+});
