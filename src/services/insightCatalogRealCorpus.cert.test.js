@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import {beforeAll,describe,it,expect} from 'vitest';
 import {normalizeRawStories} from '../adapters/insightNormalizeRows.js';
 import {runInsightPipeline,DEFAULT_CONFIG} from '../insight/src/index.ts';
+import {applyTierCFallback} from '../insight/src/pipeline/normalize.ts';
 import {accumulateEventEmbedding,normalizeEventEmbedding} from '../insight/src/pipeline/eventIntelligence.ts';
 import {buildEventBriefings,filterBriefings,insightEvidenceRevisionSignature} from './insightEventBriefing.js';
 import {selectInsightLane} from './insightEventCatalog.js';
@@ -110,4 +111,22 @@ describe('INS-R01 complete event intelligence catalog, actual host edition',()=>
     const reversed=normalizeEventEmbedding([...vectors].reverse().reduce(accumulateEventEmbedding,[]));
     normalizeEventEmbedding(sum).forEach((value,i)=>expect(value).toBeCloseTo(reversed[i],10));
   });
+});
+
+// Actual archive source rows; controlled parent/occurrence assignments isolate
+// eligibility, rather than treating a producer label as independent truth.
+it('applies fallback within the occurrence, not a different development in the parent',async()=>{
+ const source=JSON.parse(fs.readFileSync('public/newsdata/insight_2026-12-10.json','utf8'));
+ const ids=['1c6052730417afe4','28363fc12fbc6d0a'];
+ const selected=ids.map(id=>source.stories.find(row=>row.id===id));
+ expect(selected.every(Boolean)).toBe(true);
+ const rows=await normalizeRawStories(selected,'now',DEFAULT_CONFIG,Number(source.fetchedAt));
+ const high=rows.find(row=>row.id===ids[0]),low=rows.find(row=>row.id===ids[1]);
+ expect(high?.sourceTier).toBe('A');expect(low?.sourceTier).toBe('C');
+ const parentId='controlled:'+high.id, cfg={...DEFAULT_CONFIG,TIER_C_FALLBACK:true};
+ const a={...high,parentId,occurrenceAnchorId:high.id},b={...low,parentId,occurrenceAnchorId:low.id};
+ expect(applyTierCFallback([a,b],cfg).map(row=>row.id)).toEqual(ids);
+ const competing={...b,occurrenceAnchorId:a.occurrenceAnchorId,sourceContentDomain:a.sourceContentDomain};
+ expect(applyTierCFallback([a,competing],cfg).map(row=>row.id)).toEqual([a.id]);
+ expect(applyTierCFallback([a,competing],{...cfg,TIER_C_FALLBACK:false}).map(row=>row.id)).toEqual(ids);
 });

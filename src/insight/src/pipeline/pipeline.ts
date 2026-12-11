@@ -71,7 +71,7 @@ export async function runInsightPipeline(
   previousClusterSizes: PreviousClusterSizes = new Map(),
   backgroundPrewarmCallback?: (slot: SnapshotSlot) => void,
   observe?: (event: { phase: string; [key: string]: any }) => void,
-  snapshotRun?: { referenceMs: number; signal?: AbortSignal; yieldControl?: () => Promise<void>; exhaustiveClustering?: boolean; collectAssociationEvidence?: boolean }
+  snapshotRun?: { referenceMs: number; signal?: AbortSignal; yieldControl?: () => Promise<void>; exhaustiveClustering?: boolean; collectAssociationEvidence?: boolean; associationTracePairs?: Array<[string,string]> }
 ): Promise<InsightRunResult> {
   // Complete publication runs own their historical slots. Never import cached
   // stories from a different authority or mutate the live incremental cache.
@@ -132,6 +132,15 @@ export async function runInsightPipeline(
     return false;
   });
   const association=createAssociationProfile(eventReports.length);
+  if(snapshotRun?.collectAssociationEvidence&&snapshotRun.associationTracePairs?.length){
+    const resolve=(id:string)=>{const visited=new Set<string>();while(duplicateDiagnostics.lineage?.has(id)&&!visited.has(id)){visited.add(id);id=duplicateDiagnostics.lineage.get(id)!.keptId;}return id;};
+    const targets=new Map<string,Set<string>>();
+    for(const [left,right] of snapshotRun.associationTracePairs){
+      const a=resolve(left),b=resolve(right);if(a===b)continue;
+      for(const [from,to] of [[a,b],[b,a]]){if(!targets.has(from))targets.set(from,new Set());targets.get(from)!.add(to);}
+    }
+    association.traceTargets=targets;association.pairTrace=[];
+  }
   const rawClusters=snapshotRun?.yieldControl?await runSteps(clusterIntoParentEventSteps(eventReports,cfg,snapshotRun?.exhaustiveClustering,association)):clusterIntoParentEvents(eventReports,cfg,snapshotRun?.exhaustiveClustering,association);
   const enrichmentStarted=performance.now();
   if(snapshotRun?.signal||snapshotRun?.yieldControl)await checkpoint();
@@ -141,7 +150,9 @@ export async function runInsightPipeline(
   // input list does not. Retain a reason ledger, never the excluded rows in a
   // visible parent or its story lookup map.
   const tagged = rawClusters.flatMap(cluster => cluster.stories);
-  if(snapshotRun?.collectAssociationEvidence)notify({phase:'association-evidence',members:tagged.map(story=>({id:story.id,parentId:story.parentId,occurrenceAnchorId:story.occurrenceAnchorId})),aliases:[...(duplicateDiagnostics.lineage||[])].map(([id,edge])=>[id,edge.keptId]),threadLinks:rawClusters.flatMap(cluster=>(cluster.relatedReports||[]).filter(link=>link.relation==='thread'))});
+  if(snapshotRun?.collectAssociationEvidence)notify({phase:'association-evidence',members:tagged.map(story=>({id:story.id,parentId:story.parentId,occurrenceAnchorId:story.occurrenceAnchorId})),aliases:[...(duplicateDiagnostics.lineage||[])].map(([id,edge])=>[id,edge.keptId]),threadLinks:rawClusters.flatMap(cluster=>(cluster.relatedReports||[]).filter(link=>link.relation==='thread')),pairTrace:association.pairTrace||[]});
+  // Do not copy diagnostic source text into routine performance payloads.
+  delete association.traceTargets;delete association.pairTrace;
   const admitted = applyTierCFallback(
     tagged.filter(story => !cfg.TIER_D_EXCLUDE || story.sourceTier !== "D"), cfg
   );

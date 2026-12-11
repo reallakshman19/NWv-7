@@ -330,6 +330,19 @@ export function storyAngleHistory(event,continuity,eventsById,projection){
   }
   else archived(row.source,row,row.observedAt);
  }
+ // A parent can contain several distinct occurrences. Its registry entry
+ // describes the lead, so include directly linked sibling occurrences using
+ // the same existing Overview projection. They remain related-only and may
+ // not create a factual state transition.
+ for(const linked of (projection?projection.thread:storyThreadBrief(event))){
+  const lead=linked.source;if(!lead?.url)continue;
+  const reports=linked.reports||[lead];
+  const occurrenceId=lead.occurrenceAnchorId||lead.id;
+  const row={id:occurrenceId,parentId:event.id,relatedOnly:true};
+  const angles=occurrenceAngleGroups({lead,reports});
+  for(const group of angles)for(const item of group.items)add(group.kind,item,row,undefined,false);
+  if(!angles.length)add('Other reported coverage',{text:lead.title,sourceSpan:lead.title,row:lead,claim:null},row,undefined,false);
+ }
  return [...groups].map(([kind,items])=>({kind,items:items.sort((a,b)=>(a.row.publishedAt||a.observedAt||0)-(b.row.publishedAt||b.observedAt||0))}));
 }
 

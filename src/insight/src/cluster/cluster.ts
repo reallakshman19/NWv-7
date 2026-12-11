@@ -126,6 +126,8 @@ export function* clusterIntoParentEventSteps(
       (priority(x)===priority(y)&&(x.relation.score>y.relation.score||
        (x.relation.score===y.relation.score&&x.member.id.localeCompare(y.member.id)<0)));
     const candidates=index.candidates(story,exhaustive);
+    const targets=profile.traceTargets?.get(story.id);
+    const retrieved=targets?new Set(candidates.filter(row=>targets.has(row.story.id)).map(row=>row.story.id)):null;
     profile.candidatePairs+=candidates.length;
     for(const candidate of candidates){
       if(++comparisons%16===0)yield;
@@ -203,6 +205,12 @@ export function* clusterIntoParentEventSteps(
       assigned.set(story.id,cluster.stories[0]);
       occurrenceMembers.set(story.id,[story]);
       index.add(clusters.length,story);clusters.push(cluster);
+    }
+    if(targets&&profile.pairTrace)for(const id of targets){
+      const other=originals.get(id),previous=assigned.get(id);
+      if(!other||!previous||id===story.id)continue;
+      const source=(row:InsightStory)=>({title:row.title,summary:row.summary||"",scoped:references.get(row).scoped});
+      profile.pairTrace.push({leftId:story.id,rightId:id,retrieved:retrieved!.has(id),comparison:evaluated.get(id)||null,chosenId:accepted?.member.id||null,chosenSame:acceptedSame,leftAnchor:assigned.get(story.id)?.occurrenceAnchorId||null,rightAnchor:previous.occurrenceAnchorId||null,leftSource:source(story),rightSource:source(other)});
     }
   }
   profile.associationMs=performance.now()-started-profile.preparationMs;

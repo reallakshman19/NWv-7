@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import {describe,it,expect} from 'vitest';
-import {sourceExcerpt,buildEditorialBrief,reportChronology,groupReportPerspectives,cleanSourceText,editorialEvidenceFor,storyThreadBrief} from './insightEditorialBrief.js';
+import {sourceExcerpt,buildEditorialBrief,reportChronology,groupReportPerspectives,cleanSourceText,editorialEvidenceFor,storyThreadBrief,storyAngleHistory,compareStoryAngleHistory,createEditorialViewProjection} from './insightEditorialBrief.js';
 import {supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
 import {getEmbeddings} from '../adapters/embeddingsAdapter.js';
 import {cosineSimilarity} from '../insight/src/dedup/dedup.ts';
@@ -83,4 +83,22 @@ it('summarizes a directly linked occurrence once without transitive expansion',(
  }
  unlinked.threadReference={relation:'thread',anchorReportId:related[0].id};
  expect(storyThreadBrief({lead,reports:[lead,...related,unlinked]}).flatMap(item=>item.reports.map(row=>row.id)).sort()).toEqual(related.map(row=>row.id).sort());
+});
+
+it('exposes directly linked real-source sibling contributions as related-only history',()=>{
+ const records=JSON.parse(fs.readFileSync('benchmarks/insight/r18-immutable-source-excerpts.json','utf8')).records;
+ const byId=new Map(records.map(row=>[row.id,row]));
+ const report=(id,anchor)=>{const row=byId.get(id);return {...row,excerpt:row.summary,publisher:row.source,hidden:false,kind:'report',occurrenceAnchorId:anchor};};
+ const lead=report('481b47179ce9a6eb','481b47179ce9a6eb');
+ const sibling=report('1386b60f7b7a0972','1386b60f7b7a0972');
+ const same=report('813c103a104905f4',sibling.id);
+ const unrelated=report('a6b00f15de8ca05e','a6b00f15de8ca05e');
+ sibling.threadReference={relation:'thread',anchorReportId:lead.id};
+ unrelated.threadReference={relation:'thread',anchorReportId:sibling.id};
+ const event={id:lead.id,lead,reports:[lead,sibling,same,unrelated]};
+ const history=storyAngleHistory(event,null,new Map([[event.id,event]]),createEditorialViewProjection(event));
+ const related=history.flatMap(group=>group.items).filter(item=>item.relatedOnly);
+ expect(related.length).toBeGreaterThan(0);
+ expect(related.every(item=>[sibling.id,same.id].includes(item.row.id)&&item.occurrenceId===sibling.id)).toBe(true);
+ expect(compareStoryAngleHistory(history.map(group=>({...group,items:group.items.filter(item=>item.relatedOnly)})))).toEqual([]);
 });

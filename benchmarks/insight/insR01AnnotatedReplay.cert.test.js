@@ -9,17 +9,19 @@ const oracle=JSON.parse(fs.readFileSync('benchmarks/insight/ins-r01-source-label
 const root=process.env.INS_R01_SOURCE_ROOT||process.cwd();
 const out=process.env.INSIGHT_BENCHMARK_OUTPUT_DIR||'artifacts/ins-r01';
 const data=oracle.editions.map(file=>({file,snapshot:JSON.parse(fs.readFileSync(path.resolve(root,file),'utf8'))}));
-async function replay(snapshot,limit){
+async function replay(snapshot,limit,trace=false){
  const ref=Number(snapshot.fetchedAt);
  const input={...snapshot,stories:snapshot.stories.slice(0,limit)};
  const pool=buildInsightSnapshotPool(input,ref).pool,slots=new Map();
  for(const story of pool){const key=getSnapshotStorySlot(story,ref);if(!slots.has(key))slots.set(key,[]);slots.get(key).push(story);}
  const t=performance.now();let selection=null,processingAt=null,profile=null,associationEvidence=null;
  const slotTimings=[];
+ const ids=trace?new Set(input.stories.map(row=>row.id)):null;
+ const associationTracePairs=ids?[...oracle.pairs,...(oracle.additionalPairs||[])].filter(pair=>ids.has(pair.a)&&ids.has(pair.b)).map(pair=>[pair.a,pair.b]):undefined;
  const result=await runInsightPipeline(async slot=>{
    const start=performance.now(),rows=await normalizeRawStories(slots.get(slot)||[],slot,DEFAULT_CONFIG,ref);
    slotTimings.push({slot,rows:rows.length,ms:performance.now()-start});return rows;
- },DEFAULT_CONFIG,undefined,undefined,event=>{if(event.phase==='processing-start')processingAt=performance.now();if(event.phase==='selection')selection=event;if(event.phase==='timing')profile=event;if(event.phase==='association-evidence')associationEvidence=event;},{referenceMs:ref,collectAssociationEvidence:true});
+ },DEFAULT_CONFIG,undefined,undefined,event=>{if(event.phase==='processing-start')processingAt=performance.now();if(event.phase==='selection')selection=event;if(event.phase==='timing')profile=event;if(event.phase==='association-evidence')associationEvidence=event;},{referenceMs:ref,collectAssociationEvidence:true,associationTracePairs});
  const finished=performance.now();
  return {result,associationEvidence,summary:{raw:input.stories.length,pooled:pool.length,eligible:result.eligibleStoryIds?.size??result.storiesById.size,hidden:result.hiddenIds?.size??0,excluded:result.excludedEvidence?.size??0,clusters:selection?.clusterCount??null,ranked:selection?.ranked?.length??null,displayed:result.parents.length,elapsedMs:finished-t,normalizationAndIntakeMs:processingAt===null?null:processingAt-t,coreMs:processingAt===null?null:finished-processingAt,profile,slotTimings,parents:result.parents.map(p=>({id:p.parentId,headline:p.canonicalHeadline,memberIds:p.clusterStoryIds}))}};
 }
@@ -28,6 +30,7 @@ function makeClassifier(result,evidence){
  const resolve=id=>{const seen=new Set();while(aliases.has(id)&&!seen.has(id)){seen.add(id);id=aliases.get(id);}return id;};
  const threadKeys=new Set((result.relatedOccurrences||[]).filter(link=>link.relation==='thread').map(link=>[link.leftId,link.rightId].sort().join('|')));
  const preThreadKeys=new Set((evidence?.threadLinks||[]).map(link=>[link.leftId,link.rightId].sort().join('|')));
+ const traces=new Map((evidence?.pairTrace||[]).map(row=>[[row.leftId,row.rightId].sort().join('|'),row]));
  const relation=(a,b)=>!a?.parentId||!b?.parentId?'unobserved':a.parentId!==b.parentId?'unassociated':a.id===b.id?'same-report':a.occurrenceAnchorId&&b.occurrenceAnchorId?(a.occurrenceAnchorId===b.occurrenceAnchorId?'same-occurrence':'same-thread'):'legacy-unresolved';
  return (a,b)=>{
   const story=id=>result.storiesById.get(id)||(lineage.get(id)?.state==='resolved'?result.storiesById.get(lineage.get(id).survivorId):null);
@@ -36,7 +39,9 @@ function makeClassifier(result,evidence){
   const reason=actual==='unobserved'?[a,b].map(id=>result.excludedEvidence?.get(id)?.reason||(result.hiddenIds?.has(id)?'hard-duplicate':result.storiesById.has(id)?'missing-parent':'not-admitted')):null;
   const explicitThread=!!x&&!!y&&threadKeys.has([x.id,y.id].sort().join('|'));
   const preExplicitThread=preThreadKeys.has([resolve(a),resolve(b)].sort().join('|'));
-  return {actual,reason,explicitThread,preExplicitThread,actualTypedRelation:typed,referenceRelation:typed==='same-occurrence'||typed==='same-report'?'direct-occurrence':typed==='same-thread'?'thread-only':typed==='unassociated'?'separate-threads':typed,preEligibilityRelation:pre};
+  const resolvedIds=[resolve(a),resolve(b)];
+  const trace={resolvedIds,preMembers:resolvedIds.map(id=>members.get(id)||null),exclusion:resolvedIds.map(id=>result.excludedEvidence?.get(id)?.reason||null),comparison:traces.get([...resolvedIds].sort().join('|'))||null};
+  return {actual,reason,explicitThread,preExplicitThread,trace,actualTypedRelation:typed,referenceRelation:typed==='same-occurrence'||typed==='same-report'?'direct-occurrence':typed==='same-thread'?'thread-only':typed==='unassociated'?'separate-threads':typed,preEligibilityRelation:pre};
  };
 }
 export function typedMetrics(pairs,field='actualTypedRelation'){
@@ -57,7 +62,7 @@ describe('Source-labelled actual engine replay',()=>{
  it('reports actual membership and scale without a new quality gate',async()=>{
   const editions=[],pairs=[],additional=[],continuity=[];let previous=null;
   for(const {file,snapshot} of data){
-   const {result,summary,associationEvidence}=await replay(snapshot,snapshot.stories.length);
+   const {result,summary,associationEvidence}=await replay(snapshot,snapshot.stories.length,true);
    const classify=makeClassifier(result,associationEvidence);
    const current=new Map((result.rankedParents||result.parents).map(p=>[p.parentId,p.clusterStoryIds]));
    if(previous){const inverse=new Map();for(const [id,ids] of current)for(const member of ids){if(!inverse.has(member))inverse.set(member,new Set());inverse.get(member).add(id);}const transitions=[...previous].map(([id,ids])=>({id,successors:[...new Set(ids.flatMap(member=>[...(inverse.get(member)||[])]))]}));continuity.push({from:editions.at(-1)?.file,to:file,retained:transitions.filter(x=>x.successors.length===1).length,split:transitions.filter(x=>x.successors.length>1).length,absent:transitions.filter(x=>!x.successors.length).length,transitions});}previous=current;
