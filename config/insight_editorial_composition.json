@@ -40,7 +40,7 @@
     {
       "id": "sport-result",
       "action": "\\b(?:beats?|beat|defeats?|defeated|wins?|won|clinches?|clinched|loses?|lost|draws?|drew|secures?|secured)\\b",
-      "subject": "\\b(?:team|player|champion|club|India|Australia|England|Bangladesh|Pakistan|Gukesh|Sindarov)\\b",
+      "subject": "\\b(?:team|player|champion|club|athlete|skipper|captain|runner|striker|bowler)\\b",
       "object": "\\b(?:champion\\w*|title|match|tournament|final|series|cup|medal|game|wicket|runs?)\\b",
       "label": "Sporting result",
       "domain": "sports",
