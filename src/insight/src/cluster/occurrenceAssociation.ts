@@ -49,7 +49,11 @@ export class OccurrenceAssociator {
     if(scoped.thread.length)return {...done("related",ref.containment,"Shared named developing-story reference; occurrence identity remains separate",0,scoped.thread),scopedThread:true};
     // A partial typed assertion is a related reference, not occurrence proof.
     // Apply this before lexical shortcuts, but retain authoritative direct keys.
-    if(assertion.relation==="related")return done("related",ref.containment,"Partial source assertion scope; occurrence identity unresolved",0,assertion.evidence);
+    if(assertion.relation==="related"){
+      if((ref.subject||ref.phrases.length>0||directObject)&&this.references.completeHeadlineAgreement(a,b))
+        return done("same",1,"Matching complete source headline proposition",1,assertion.evidence);
+      return done("related",ref.containment,"Partial source assertion scope; occurrence identity unresolved",0,assertion.evidence);
+    }
     if(commonHazard&&!x.compound&&!y.compound)return done("same",1,"same named hazard reference",1,[...x.hazards].filter(name=>y.hazards.has(name)));
     if(ref.shared.length<2&&!directObject)return assertion.relation==="related"?done("related",ref.containment,"Partial source assertion scope; occurrence identity unresolved",0,assertion.evidence):done("uncertain",0,"insufficient headline-to-report reference");
     // Only reference-bearing pairs reach the existing engine. Its overrides

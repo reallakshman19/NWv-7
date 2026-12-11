@@ -85,6 +85,8 @@ export function* clusterIntoParentEventSteps(
   profile=createAssociationProfile(stories.length)
 ): Generator<void,Cluster[],void> {
   const clusters: Cluster[] = [];
+  // Assigned copies own occurrence membership; source index keeps original features.
+  const assigned=new Map<string,InsightStory>();
   let comparisons=0;
   const started=performance.now();
   const context=createClusterComparisonContext();
@@ -131,7 +133,7 @@ export function* clusterIntoParentEventSteps(
       // The final resolver still excludes same-parent and ineligible endpoints.
       if(relation.scopedThread||(relation.relation==="thread"&&relation.evidence.length>0))threadLinks.push({leftId:story.id,rightId:candidate.story.id,reason:relation.reason,relation:"thread",evidence:relation.evidence});
       if(relation.relation!=="same"&&relation.relation!=="thread")continue;
-      const member=clusters[match.index].stories.find(row=>row.id===candidate.story.id);
+      const member=assigned.get(candidate.story.id);
       const key=match.index+":"+(member?.occurrenceAnchorId||candidate.story.id);
       const prior=bestByOccurrence.get(key);
       if(!prior||better(match,prior))bestByOccurrence.set(key,match);
@@ -139,40 +141,38 @@ export function* clusterIntoParentEventSteps(
     const matches=[...bestByOccurrence.values()].sort((x,y)=>priority(y)-priority(x)||y.relation.score-x.relation.score||x.index-y.index||x.member.id.localeCompare(y.member.id));
     let accepted:Match|undefined,fallback:Match|undefined;
     let acceptedSame=false;
+    const parentConflicts=new Map<number,boolean>();
     for(const match of matches){
       const cluster=clusters[match.index];
-      // All-member explicit conflict and compound-scope veto. A broad article
-      // may link to another thread but must never bridge disjoint occurrences.
-      if(cluster.stories.some(member=>{
-        profile.conflictChecks++;
-        return references.scope(references.get(story),references.get(member))!=="compatible"||
-          hasConflictingEventIdentity(story,member,context.occurrences);
-      }))continue;
-      // A thread needs a direct reference to its seed OR an actual member
-      // with stronger direct occurrence evidence. Prevent weak topical chains.
+      // Direct admission belongs to the proven occurrence group, not unrelated
+      // sibling occurrences in a parent. Complete-link still checks every pair.
+      const candidateAnchor=assigned.get(match.member.id)?.occurrenceAnchorId;
+      const group=cluster.stories.filter(member=>member.occurrenceAnchorId===candidateAnchor);
+      if(match.relation.relation==="same"&&group.length&&group.every(member=>compare(member).relation==="same")){
+        accepted=match;acceptedSame=true;break;
+      }
+      // Parent-only admission retains all-member conflict and direct seed checks.
+      let conflict=parentConflicts.get(match.index);
+      if(conflict===undefined){
+        conflict=cluster.stories.some(member=>{
+          profile.conflictChecks++;
+          return references.scope(references.get(story),references.get(member))!=="compatible"||
+            hasConflictingEventIdentity(story,member,context.occurrences);
+        });
+        parentConflicts.set(match.index,conflict);
+      }
+      if(conflict)continue;
       const seedRelation=compare(cluster.stories[0]);
-      if(match.relation.relation==="thread"&&!["same","thread"].includes(seedRelation.relation)){
+      if(!["same","thread"].includes(seedRelation.relation)){
         if(!related||match.relation.score>related.relation.score)related=match;
         continue;
       }
-      // Try all complete-link occurrence groups before falling back to a parent-only link.
-      const candidateAnchor=cluster.stories.find(member=>member.id===match.member.id)?.occurrenceAnchorId;
-      const group=cluster.stories.filter(member=>member.occurrenceAnchorId===candidateAnchor);
-      if(match.relation.relation!=="same"||!group.every(member=>compare(member).relation==="same")){
-        // A failed complete-link match is not stronger evidence than a thread.
-        // Keep the direct related reference without admitting a weak bridge.
-        if(!["same","thread"].includes(seedRelation.relation)){
-          if(!related||match.relation.score>related.relation.score)related=match;
-          continue;
-        }
-        fallback??=match;continue;
-      }
-      accepted=match;acceptedSame=true;break;
+      fallback??=match;
     }
     accepted??=fallback;
     if(accepted){
       const cluster=clusters[accepted.index];
-      const anchor=cluster.stories.find(member=>member.id===accepted!.member.id)!;
+      const anchor=assigned.get(accepted.member.id)!;
       // Acceptance above already proved complete-link; fallback never has that proof.
       const sameOccurrence=acceptedSame;
       const occurrenceAnchorId=sameOccurrence?anchor.occurrenceAnchorId:story.id;
@@ -183,6 +183,7 @@ export function* clusterIntoParentEventSteps(
       (story as any).clusterMatchDiagnostics={matchedClusterId:cluster.id,rawSimilarity:accepted.relation.raw,
         resolvedScore:accepted.relation.score,rule:relation,reason:accepted.relation.reason,
         topicDiagnostics:getTopicCohesionDiagnostics(story,anchor)};
+      assigned.set(story.id,cluster.stories[cluster.stories.length-1]);
       index.add(accepted.index,story);
       if(threadLinks.length)(cluster.relatedReports??=[]).push(...threadLinks);
       if(related&&related.index!==accepted.index)(cluster.relatedReports??=[]).push({leftId:story.id,rightId:related.member.id,reason:related.relation.reason});
@@ -191,6 +192,7 @@ export function* clusterIntoParentEventSteps(
         embeddingSum:[...story.embedding],centroidEmbedding:normalizeEventEmbedding(story.embedding)};
       if(related)cluster.relatedReports=[{leftId:story.id,rightId:related.member.id,reason:related.relation.reason}];
       if(threadLinks.length)(cluster.relatedReports??=[]).push(...threadLinks);
+      assigned.set(story.id,cluster.stories[0]);
       index.add(clusters.length,story);clusters.push(cluster);
     }
   }

@@ -1,7 +1,7 @@
 import type { InsightStory } from "../types";
 import { BREAKING_POLICY } from "../../../services/breakingNewsIntelligence.js";
 import { explicitEventId, referencedObject, namedHazardIdentities } from "./eventOccurrenceIdentity";
-import {readSourceAssertion,assertionKeys,createAssertionActorIndex} from "./sourceAssertion.js";
+import {readSourceAssertion,assertionKeys,createAssertionActorIndex,readEditorialEvidence,supportsEditorialClaim,cleanAssertionText} from "./sourceAssertion.js";
 import {readScopedReferences,scopedReferenceKeys} from "./scopedReferences.js";
 
 const stop=new Set<string>([...BREAKING_POLICY.stopwords,...BREAKING_POLICY.genericEventTokens,
@@ -51,6 +51,7 @@ export class EpisodeReferenceContext {
   private df=new Map<string,number>();
   private weights=new Map<string,number>();
   private titleWeights=new WeakMap<Prepared,number>();
+  private headlineAssertions=new WeakMap<InsightStory,ReturnType<typeof readEditorialEvidence>["titleClaims"]>();
   private names=new Set<string>();
   private size:number;
   readonly assertionActors:ReturnType<typeof createAssertionActorIndex>;
@@ -77,6 +78,20 @@ export class EpisodeReferenceContext {
     const value={title,body,subjects,numbers:new Set(list(row.numbers).map(canonical)),eventId,objectId,
       hazards,compound,keys,text,assertion,scoped,headPhrases:pairs(titleWords),bodyPhrases:new Set([...pairs(titleWords),...pairs(summaryWords)])};
     this.features.set(row,value);return value;
+  }
+  // A complete strict headline proposition may resolve partial source scope.
+  // An embedded or contextual claim is insufficient.
+  completeHeadlineAgreement(a:InsightStory,b:InsightStory):boolean {
+    const read=(row:InsightStory)=>{
+      let claims=this.headlineAssertions.get(row);
+      if(!claims){
+        const title=cleanAssertionText(row.title);
+        claims=readEditorialEvidence({title}).titleClaims.filter(claim=>claim.basis!=="role-action"&&cleanAssertionText(claim.scope)===title);
+        this.headlineAssertions.set(row,claims);
+      }
+      return claims;
+    };
+    return read(a).some(left=>read(b).some(right=>supportsEditorialClaim(left,right)));
   }
   scope(a:ReferenceFeatures,b:ReferenceFeatures):ReferenceEvidence["scope"] {
     if(a.compound!==b.compound&&(a.compound||b.compound)&&(a.hazards.size||b.hazards.size))

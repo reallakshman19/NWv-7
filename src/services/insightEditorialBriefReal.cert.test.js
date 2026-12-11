@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import {describe,it,expect} from 'vitest';
-import {sourceExcerpt,buildEditorialBrief,reportChronology,groupReportPerspectives,cleanSourceText,editorialEvidenceFor} from './insightEditorialBrief.js';
+import {sourceExcerpt,buildEditorialBrief,reportChronology,groupReportPerspectives,cleanSourceText,editorialEvidenceFor,storyThreadBrief} from './insightEditorialBrief.js';
 import {supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
 import {getEmbeddings} from '../adapters/embeddingsAdapter.js';
 import {cosineSimilarity} from '../insight/src/dedup/dedup.ts';
@@ -60,4 +60,27 @@ describe('R2 actual source claims and attributed context',()=>{
   }
   expect(observed).toBeGreaterThan(0);
  });
+});
+
+// Actual archived reports with controlled graph metadata; projection control,
+// not an independent association benchmark.
+it('summarizes a directly linked occurrence once without transitive expansion',()=>{
+ const frozen=JSON.parse(fs.readFileSync('benchmarks/insight/r18-immutable-source-excerpts.json','utf8'));
+ const records=new Map(frozen.records.map(row=>[row.id,row]));
+ const report=(id,anchor)=>{const row=records.get(id);return {...row,excerpt:row.summary,publisher:row.source,hidden:false,kind:'report',occurrenceAnchorId:anchor};};
+ const lead=report('481b47179ce9a6eb','481b47179ce9a6eb');
+ const anchor='1386b60f7b7a0972';
+ const related=[report(anchor,anchor),report('813c103a104905f4',anchor),report('b33ace1e54d287a7',anchor)];
+ related[0].threadReference={relation:'thread',anchorReportId:lead.id};
+ const unlinked=report('a6b00f15de8ca05e','a6b00f15de8ca05e');
+ const result=storyThreadBrief({lead,reports:[lead,...related,unlinked]});
+ expect(result).toHaveLength(1);
+ expect(result[0].reports.map(row=>row.id).sort()).toEqual(related.map(row=>row.id).sort());
+ expect(result[0].source.id).toBe(anchor);
+ for(const {contribution} of result[0].contributions){
+  expect(related.some(row=>row.id===contribution.row.id)).toBe(true);
+  expect(cleanSourceText(contribution.claim.field==='title'?contribution.row.title:contribution.row.excerpt)).toContain(contribution.text);
+ }
+ unlinked.threadReference={relation:'thread',anchorReportId:related[0].id};
+ expect(storyThreadBrief({lead,reports:[lead,...related,unlinked]}).flatMap(item=>item.reports.map(row=>row.id)).sort()).toEqual(related.map(row=>row.id).sort());
 });

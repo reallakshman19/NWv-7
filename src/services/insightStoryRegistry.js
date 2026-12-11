@@ -16,10 +16,9 @@ const get=(result,id)=>result?.storiesById instanceof Map?result.storiesById.get
    return {key,reportId:row.id,url:url.href,title:row.title,publisher:row.source||row.sourceGroup||null,publishedAt:Number(row.publishedAt),...(row.occurrenceAnchorId?{occurrenceAnchorId:row.occurrenceAnchorId}:{})};
   }catch{return null;}
  }
- function scopeReferences(result,parent,observedAt){
+ function scopeReferences(members,reference){
   const found=new Map();
-  for(const id of unique([...(parent.clusterStoryIds||[]),...(parent.childStoryIds||[])])){
-   const row=get(result,id);if(!isInsightReportCurrent(row,observedAt))continue;
+  for(const row of members){
    // Broad site/wildlife heuristics may be useful in an edition, but do not
    // carry them into a month of historical links. Keep explicit scoped keys.
    const keys=readScopedReferences(row).thread.filter(key=>policy.storyHistoryReferenceFamilies.includes(key.split(':')[0]));
@@ -31,7 +30,7 @@ const get=(result,id)=>result?.storiesById instanceof Map?result.storiesById.get
     keys.push('named-hazard:'+new Date(published).getUTCFullYear()+'|'+[...hazards.names][0]);
    }
    for(const key of keys){
-    const ref=sourceReference(row,key);
+    const ref=reference(row,key);
     const identityKey=qualifiedThreadKey(key,row),indexKey=identityKey||key;
     if(ref&&!found.has(indexKey))found.set(indexKey,{...ref,identityKey});
    }
@@ -42,11 +41,17 @@ function edition(result,observedAt){
  // Preserve actual cross-parent typed thread edges from the existing engine.
  // Only the directed source anchor is indexed; related-only edges never
  // become thread identity and expired witnesses cannot carry continuity.
- const directLinks=new Map();
+ const directLinks=new Map(),references=new WeakMap();
+ // Edition-local reuse: parse source URL and publication authority once.
+ const reference=(row,key)=>{
+  if(!references.has(row))references.set(row,sourceReference(row,null));
+  const base=references.get(row);
+  return base&&key!==null?{...base,key}:base;
+ };
  const eligible=row=>isInsightReportCurrent(row,observedAt)&&!result.excludedEvidence?.has?.(row.id)&&(!result.eligibleStoryIds?.has||result.eligibleStoryIds.has(row.id));
  const witness=(left,right)=>{
   if(!eligible(left)||!eligible(right)||left.id===right.id)return null;
-  const current=sourceReference(left,null),other=sourceReference(right,null);
+  const current=reference(left,null),other=reference(right,null);
   return current&&other?{key:'id:'+right.id,current,other,observedAt}:null;
  };
  for(const link of result?.relatedOccurrences||[]){
@@ -71,10 +76,11 @@ function edition(result,observedAt){
   }),...(directLinks.get(parent.parentId)||[]).filter(edge=>memberIds.has(edge.current.reportId))];
   const refs=unique(threadWitnesses.map(edge=>edge.key));
   const lead=sourceRows.find(row=>row.title===parent.canonicalHeadline);
-  const source=[lead,...sourceRows].filter(Boolean).map(row=>sourceReference(row,null)).find(Boolean)||null;
+  let source=lead?reference(lead,null):null;
+  if(!source)for(const row of sourceRows){source=reference(row,null);if(source)break;}
   // Only explicit same-occurrence siblings may replace a representative after expiry.
-  const memberSources=source?.occurrenceAnchorId?sourceRows.filter(row=>row.occurrenceAnchorId===source.occurrenceAnchorId).map(row=>sourceReference(row,null)).filter(Boolean):[];
-  return source?[{parentId:parent.parentId,keys,keyObservations,refs,threadWitnesses,scopeReferences:scopeReferences(result,parent,observedAt),source,memberSources,headline:source.title,observedAt}]:[];
+  const memberSources=source?.occurrenceAnchorId?sourceRows.filter(row=>row.occurrenceAnchorId===source.occurrenceAnchorId).map(row=>reference(row,null)).filter(Boolean):[];
+  return source?[{parentId:parent.parentId,keys,keyObservations,refs,threadWitnesses,scopeReferences:scopeReferences(members,reference),source,memberSources,headline:source.title,observedAt}]:[];
  });
 }
 const addIndex=(map,key,id)=>{if(!map.has(key))map.set(key,new Set());map.get(key).add(id);};

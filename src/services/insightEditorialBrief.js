@@ -180,11 +180,28 @@ export function storyThreadBrief(event){
   if(leadIds.has(row.id)&&!leadIds.has(ref.anchorReportId))relatedIds.add(ref.anchorReportId);
   if(leadIds.has(ref.anchorReportId)&&!leadIds.has(row.id))relatedIds.add(row.id);
  }
- const seen=new Set([JSON.stringify([anchor||event.lead?.id,canonical(event.lead?.title)])]);
- return reportChronology(visible.filter(row=>relatedIds.has(row.id))).filter(row=>{
-  const key=JSON.stringify([row.occurrenceAnchorId||row.id,canonical(row.title)]);
-  if(!row.title||seen.has(key))return false;seen.add(key);return true;
- }).map(row=>sourceExcerpt(row));
+ // Summarize each directly linked occurrence once without traversing links.
+ // Unanchored reports remain individually scoped.
+ const linkedGroups=new Map();
+ const groupKey=row=>row.occurrenceAnchorId||'report:'+row.id;
+ for(const row of reportChronology(visible.filter(row=>relatedIds.has(row.id)))){
+  if(!row.title||leadIds.has(row.id))continue;
+  const key=groupKey(row);
+  if(!linkedGroups.has(key))linkedGroups.set(key,row);
+ }
+ const members=new Map();
+ for(const row of reportChronology(visible)){
+  const key=groupKey(row);
+  if(!linkedGroups.has(key)||leadIds.has(row.id))continue;
+  if(!members.has(key))members.set(key,[]);
+  members.get(key).push(row);
+ }
+ return [...linkedGroups].map(([key,lead])=>{
+  const reports=members.get(key)||[lead];
+  const primary=sourceExcerpt(lead);
+  const contributions=reports.length>1?buildAngleBriefing({lead,reports},undefined,primary):[];
+  return {...primary,reports,contributions};
+ });
 }
 /** Existing snapshot worker prepares only currently featured reading rows.
  * Other catalog entries remain lazy; the revision-qualified reuse ledger

@@ -7,13 +7,13 @@
 | PR | #290 draft |
 | Branch | feat/ins-r01-event-briefing |
 | Base | a0563d0ebbcc479c2b2bfcae9e5c89b1365c489b; Main 7c2a06997f7c1775700db4bab38e8280d1e965de advanced 2 data-only commits |
-| HEAD | c34825ac0664eb2ffe95abdc97b66b853c3860b4 (R18 parent; enclosing commit authoritative) |
+| HEAD | 61adacf0f615bc389356436ae3ec95335a35dd55 (R19 parent; enclosing commit authoritative) |
 | PR status | OPEN DRAFT — no merge |
-| Current stage | R18 — retain explicit thread witnesses and consolidate complete source claims |
+| Current stage | R19 — occurrence-local admission, linked occurrence synthesis, registry reuse |
 | Last completed stage | Stage 3 — previous scoped-reference reconciliation |
-| Engineering status | IN_PROGRESS — R18 bounded production continuation, full native replay pending |
-| Exact next action | Inspect R18 full-engine and browser receipts; diagnose remaining 35 direct FN and 13 thread misses |
-**Handover in 60 seconds:** R17 native 25 TP/0 FP/35 FN; 9/22 thread. R17 smoke failed venue assertion on mutable edition; original immutable rows pass all four exact controls. R18 retains explicit cross-parent pair witnesses, shares displayed complete claim coverage and removes repeated complete-link pass. Native R18 pending; no merge.
+| Engineering status | IN_PROGRESS — bounded R19 production; native validation pending |
+| Exact next action | Reconcile R19 exact native replay and optimize remaining semantic and startup causes |
+**Handover in 60 seconds:** R18 native 25 TP/0 FP/35 FN, 9/22 explicit thread, 50 projection passed/1 skipped, 24 NW browser scenarios, 3/3 refresh parity; startup cold 4920/4837 ms vs baseline 2518/2049. R19 occurrence-local complete-link admission, strict headline proposition check, grouped direct-link contributions and edition-local registry reuse. Native R19 pending. No merge.
 ## 1. Mission and engineering intent
 Transform reports into traceable distinct occurrences and related coverage; preserve original publication, attributed claims, source origins and accessible full catalog. User consequence: avoid repetitive news, false event grouping and memory-heavy startup. Scope B3/C3/V1; reuse existing acquisition, ranking, worker, cache and four detail views; no new DB, parallel engine, paid API, mocked acceptance, artificial gate or unapproved merge. Existing policy thresholds reused; Balanced/Engine order selectable in UI. Keep legacy oversized files to integration-only changes; new modules <300 lines.
 ## 2. Mission status
@@ -259,3 +259,7 @@ R16 actual native run 48708909037 lint/unit/build succeeded 2971/2985 Vitest,14 
 
 ## R18 — B4/B5/C4 coordinated production continuation
 ISS-R18-01: R17 native advisory 16486195987 unchanged direct 25/60 and thread 9/22; smoke job 149730677029 failed source-custody-sensitive venue assertion, 2972 passed/14 skipped/1 failed. Four exact controls executed on original Dec 10 blob d3ac738ba2b1a7ff3a954b3a98eae5242470d46f; all passed. Narrow actual excerpt receipt pins the relevant source rows; no mocks or weakened assertion. ISS-R18-02 preserve pair-level explicit thread evidence even when parent admission rejects merge; no same-occurrence threshold relaxation. IMP-R18-03 incorporate visible lead strict claims and previously rendered complete propositions into Overview dedup; incomplete and role-action evidence not treated as duplicate authority. IMP-R18-04 reuse already-proven complete-link admission rather than scan the group again; native performance impact unknown. CF1/2 four actual scoped controls pass in isolation; full native association, CF3 editorial completeness, GF1 refresh and GF2 two-host/runtime pending. Existing worker, storage and 48/60/168h authority unchanged. Continue full B4/B5/C4; no merge or manual deployment.
+
+
+## R19 — B4/B5/C4 occurrence authority and linked editorial projection
+R18 native artifact 16486243782 SHA256 654711a8d6fbe2ff737c7cd875f3a0a64dcd35de5640dedd4740086f7e7de66b; 28 CRC-clean entries. Direct 25 TP/0 FP/35 FN/92 TN, 9/22 explicit thread; three new explicit links on same-occurrence labels did not improve scores. Projection 50 passed/1 skipped, NW 24/24 bounded browser scenarios, 3/3 refresh parity. Startup desktop cold 2518→4920 ms, mobile 2049→4837 ms, warm 2464→3141 and 1963→3047 ms; unequal card counts 10 vs17. ISS-R19-01 complete-link occurrence admission no longer vetoed by unrelated sibling outside that occurrence; parent fallback retains all-member conflict and seed checks. IMP-R19-02 existing strict editorial headline proposition used only to resolve partial assertion with specific shared reference after vetoes; no threshold changes; benefit unproven. IMP-R19-03 Overview groups directly linked occurrence once with distinct source-attributed contributions and full witness list; no transitive expansion. IMP-R19-04 assigned membership index, per-story parent veto reuse and edition-local source reference reuse avoid scans/URL parsing; timing unproven. Fixture extends by five original Vandalur records; projection control uses genuine reports with controlled relation metadata. R19 tests authored, not executed yet. Full CF1/2/3/GF1/GF2 open; existing worker/cache/storage and 48/60/168h unchanged. No merge/manual deployment.
