@@ -5,7 +5,7 @@ import {cleanAssertionText} from '../insight/src/cluster/sourceAssertion.js';
 import {publisherHeadlineBody} from '../insight/src/cluster/publisherHeadline.js';
 const normal=value=>cleanAssertionText(value).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const has=(text,part)=>Boolean(part)&&(' '+text+' ').includes(' '+part+' ');
-const rules=policy.frames.map(rule=>({...rule,action:new RegExp(rule.action,'iu'),context:new RegExp(rule.context,'iu')}));
+const rules=policy.frames.map(rule=>({...rule,action:new RegExp(rule.action,'iu'),context:new RegExp(rule.context,'iu'),exclude:rule.exclude?new RegExp(rule.exclude,'iu'):null}));
 const ambiguous=new Set(policy.ambiguousLabels);
 const modal=/\b(?:may|might|could|would|likely|expected|on course|poised|set to|plans? to|ahead of|inches closer)\b/iu;
 const negative=/\b(?:not|never|denies|denied|false|no evidence|ruled out)\b/iu;
@@ -22,12 +22,14 @@ export function editorialFrame(row,text){
  const format=policy.formatLabels[row.kind]||null;
  for(const rule of rules){
   const action=rule.action.exec(scope),context=rule.context.exec(scope);
-  if(!action||!context)continue;
+  if(!action||!context||rule.exclude?.test(scope))continue;
   // The matched action and its domain must occur within the same clause
   // neighborhood; distant context words are not a semantic relationship.
   if(Math.abs(action.index-context.index)>125)continue;
-  const modality=negative.test(scope)?'negative or qualified':reported.test(scope)?'attributed or alleged':modal.test(scope)||rule.stage==='outlook'?'prospective':'reported';
-  return {label:rule.label,basis:'editorial-frame',scope,domain:rule.domain,stage:rule.stage,format,modality,polarity:negative.test(scope)?'negative or qualified':'affirmative',frameId:rule.id,policyVersion:policy.version};
+  const prospective=modal.test(scope)||rule.stage==='outlook'||format==='Outlook';
+  const modality=negative.test(scope)?'negative or qualified':reported.test(scope)?'attributed or alleged':prospective?'prospective':'reported';
+  const stage=prospective&&['completed','decision','reported'].includes(rule.stage)?'prospective':rule.stage;
+  return {label:rule.label,basis:'editorial-frame',scope,domain:rule.domain,stage,format,modality,polarity:negative.test(scope)?'negative or qualified':'affirmative',frameId:rule.id,policyVersion:policy.version};
  }
  return null;
 }
