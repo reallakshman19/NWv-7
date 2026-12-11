@@ -1,5 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import archive from '../../audit/evidence/insight-reader-detail-replay-20261211.json';
+import selection from '../../audit/evidence/insight-reader-selection-controls-20261211.json';
 import {readerDetailEvidence} from './insightReaderDetails.js';
 import {readerSourceSentences,incompleteReaderPassage} from './insightReaderPassages.js';
 const row=id=>{const source=archive.cases.find(c=>c.id===id);if(!source)throw Error('Missing archived source '+id);return {...source,excerpt:source.summary};};
@@ -12,4 +13,17 @@ describe('Source details omitted by angle-only selection',()=>{
  it('C5 does not duplicate visible source passages',()=>{for(const c of archive.cases)for(const item of details(c.id))expect(readerDetailEvidence(row(c.id),item.text,[item.text])).toBeNull();});
  it('G1 keeps complete source sentences',()=>{for(const c of archive.cases)for(const item of details(c.id)){expect(readerSourceSentences(row(c.id))).toContain(item.text);expect(incompleteReaderPassage(item.text)).toBe(false);}});
  it('G2 rejects foreign source passages',()=>{let tested=0;for(const c of archive.cases)for(const item of details(c.id))for(const other of archive.cases){if(c.id===other.id||readerSourceSentences(row(other.id)).includes(item.text))continue;expect(readerDetailEvidence(row(other.id),item.text,[])).toBeNull();tested++;}expect(tested).toBeGreaterThan(0);});
+});
+
+describe('Actual reader selection contrasts',()=>{
+ it('rejects caption-only background without dropping a source-reported court appearance date',()=>{
+  const rows=selection.cases.map(source=>({...source,excerpt:source.summary}));
+  const caption=rows.find(source=>source.id==='10bffdd15ce195eb'),court=rows.find(source=>source.id==='43b24367cb984c29');
+  expect(readerSourceSentences(caption).length).toBeGreaterThan(0);
+  expect(readerSourceSentences(caption).every(text=>!readerDetailEvidence(caption,text,[caption.title]))).toBe(true);
+  const selected=readerSourceSentences(court).map(text=>({text,evidence:readerDetailEvidence(court,text,[court.title])})).find(item=>item.evidence);
+  expect(selected?.text).toContain('appear again on December 17');
+  expect(selected?.evidence.label).toBe('Reported decision and next steps');
+  expect(readerDetailEvidence(caption,selected.text,[])).toBeNull();
+ });
 });
