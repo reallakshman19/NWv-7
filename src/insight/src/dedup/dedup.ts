@@ -539,8 +539,10 @@ export function* removeHardDuplicateSteps(
       continue;
     }
 
+    // Both exact-order same-family passes reuse the immutable position list.
+    const family=familyFor(story),familyPositions=retainedIndex.familyPositions(family);
     let sameGroupMatch:InsightStory|undefined;
-    for(const index of retainedIndex.familyPositions(familyFor(story))){
+    for(const index of familyPositions){
       if(index%32===0)yield;
       const k=kept[index];
       if(titleMeetsThreshold(k.title, story.title, cfg.HARD_DUP_TITLE_SIM)&&!hasConflictingEventIdentity(k,story,occurrences)){sameGroupMatch=k;break;}
@@ -566,7 +568,7 @@ export function* removeHardDuplicateSteps(
     }
 
     let embedMatch:InsightStory|undefined;
-    for(const index of retainedIndex.familyPositions(familyFor(story))){
+    for(const index of familyPositions){
       if(index%32===0)yield;
       const k=kept[index];
       if(exactCosine(k.embedding,story.embedding)>=cfg.HARD_DUP_EMBED_SIM&&!hasConflictingEventIdentity(k,story,occurrences)&&!hasDistinctDecisionStage(k,story)){embedMatch=k;break;}
@@ -607,7 +609,7 @@ export function* removeHardDuplicateSteps(
     }
 
     const crossSourceEmbedMatch = kept.find(
-      k => familyFor(k) !== familyFor(story) &&
+      k => familyFor(k) !== family &&
         exactCosine(k.embedding,story.embedding) >= cfg.HARD_DUP_EMBED_SIM &&
         !hasConflictingEventIdentity(k, story,occurrences)
     );

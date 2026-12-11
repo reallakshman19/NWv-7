@@ -44,3 +44,13 @@ it('uses the same source-qualified headline normalization without deleting edito
    const row=byId.get(id);expect(row).toBeDefined();expect(sourceHeadlineText(row.title)).toBe(row.title);
  }
 });
+
+// The actual retained June corpus exposed this regression in R21 Main parity.
+it('recognizes the NDTV relay without erasing substantive suffixes',()=>{
+ const actual=JSON.parse(fs.readFileSync('benchmarks/corpora/insight_2026-06-23/snapshot.json','utf8')).stories;
+ const original=actual.find(row=>row.id==='2efcbac01f6ec7fa'),relay=actual.find(row=>row.id==='9c29632e2393a03f');
+ expect(original).toBeDefined();expect(relay).toBeDefined();
+ expect(sourceHeadlineText(relay.title)).toBe(original.title);
+ expect(compareScopedReferences(readScopedReferences(original),readScopedReferences(relay)).direct).toContain('exact-headline:neet takes another political turn after students miss exam in bengaluru');
+ for(const row of actual)expect(sourceHeadlineText(sourceHeadlineText(row.title))).toBe(sourceHeadlineText(row.title));
+});

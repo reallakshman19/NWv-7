@@ -50,7 +50,14 @@ function analyzeSourceExcerpt(report,preparedEvidence){
    const matches=evidence.excerptClaims.filter(c=>c.span===sentence&&evidence.titleClaims.some(lead=>supportsEditorialClaim(lead,c)));
    // Only the matched clause is promoted. Its full source sentence may contain
    // additional assertions that have not been compared.
-   if(matches.length){for(const c of matches)direct.add(c.scope);continue;}
+   if(matches.length){
+     for(const c of matches)direct.add(c.scope);
+     // A matched clause does not exhaust its source sentence. Preserve another
+     // strict, distinct proposition as context, not corroboration of the lead.
+     const unmatched=evidence.excerptClaims.filter(c=>c.span===sentence&&c.basis!=='role-action'&&!matches.some(m=>editorialClaimKey(m)===editorialClaimKey(c)));
+     if(unmatched.length&&!direct.has(sentence))context.push({sentence,score:0,typed:true});
+     continue;
+   }
    const typed=evidence.excerptClaims.some(c=>c.span===sentence&&scopes.has(editorialScopeKey(c)));
    const score=contextualScore(report,sentence,evidence,headline);
    if(typed||score>0)context.push({sentence,score,typed});
