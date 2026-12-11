@@ -69,9 +69,9 @@ export default function InsightEventBriefing({result}) {
   const [detailOpen,setDetailOpen] = useState(false);
   const [threadNotice,setThreadNotice]=useState(false);
   const listRef = useRef(null);
-  const selectedButton = useRef(null);
   const scrollRef = useRef(null);
   const focusBack = useRef(false);
+  const readerEntry = useRef(false);
   const headingRef=useRef(null);
   const hasFacet = Boolean(query.trim() || category || region || place || kind || sort !== 'rank');
   const filtered = useMemo(()=>filterBriefings(selectInsightLane(events,lane,hasFacet,briefingMode),query,category,region,sort)
@@ -106,7 +106,8 @@ export default function InsightEventBriefing({result}) {
         restoreStoryScroll(saved);
         second=requestAnimationFrame(()=>restoreStoryScroll(saved));
       });
-    }else if(detailOpen){
+    }else if(detailOpen&&readerEntry.current){
+      readerEntry.current=false;
       const heading=headingRef.current;
       const top=()=>{
         for(const owner of storyScrollChain(heading))owner.scrollTop=0;
@@ -127,6 +128,7 @@ export default function InsightEventBriefing({result}) {
         positions:storyScrollChain(button).map(owner=>({owner,top:owner.scrollTop}))
       };
     }
+    readerEntry.current=true;
     setSelectionState({events,anchor:anchorFor(event)});
     setView('Overview'); setDetailOpen(true);setThreadNotice(false);
   };
@@ -160,7 +162,7 @@ export default function InsightEventBriefing({result}) {
         {displayed.map(event=><div key={event.id} className={'ib-story-card'+(event.id===featuredImageId?' ib-story-card-lead':'')+(current?.id===event.id?' ib-story-card-selected':'')}>
           <InsightReaderMedia row={listMedia.get(event.lead?.id)} placement="list" featured={event.id===featuredImageId}/>
           <button className="ib-event" type="button" aria-current={current?.id===event.id?'true':undefined}
-          ref={current?.id===event.id?selectedButton:null} onClick={e=>choose(event,e.currentTarget)}>
+          onClick={e=>choose(event,e.currentTarget)}>
           <span className="ib-category">{event.topics.find(x=>x!=='Unclassified')||'News'}</span>
           <strong className="ib-story-headline">{event.headline}</strong>
           <InsightAngleLabel evidence={principalStoryAngleEvidence(event)} passive/>
