@@ -1,6 +1,7 @@
 /* Scoped editorial typography. No global heading/colour overrides. */
 .ib-root{
- --ib-ink:var(--text-primary,#f1f5f9);
+ --ib-ink:#f1f5f9;
+ --ib-paper:#0a0d11;
  --ib-body:#d4dde7;
  --ib-secondary:#a9bacb;
  --ib-topic:#72bdae;
@@ -10,17 +11,21 @@
  --ib-rule:#303c48;
  --ib-selection:#18252c;
  --ib-link:#a9d1ff;
- --ib-headline:1.75rem;
- --ib-story:1rem;
- --ib-copy:1rem;
- --ib-timeline:.9375rem;
- --ib-section:1.0625rem;
- --ib-label:.8125rem;
- --ib-small:.8125rem;
+ --ib-headline:28px;
+ --ib-story:16px;
+ --ib-copy:16px;
+ --ib-timeline:15px;
+ --ib-section:17px;
+ --ib-label:13px;
+ --ib-small:13px;
  color:var(--ib-ink);
+ background:var(--ib-paper);
+ font-size:16px;
  font-family:var(--font-family,Inter,system-ui,sans-serif);
 }
 [data-theme="light"] .ib-root,.ib-root[data-theme="light"]{
+ --ib-ink:#172433;
+ --ib-paper:#f0f2f5;
  --ib-body:#263648;
  --ib-secondary:#536477;
  --ib-topic:#226b5d;
@@ -31,15 +36,15 @@
  --ib-selection:#e4efed;
  --ib-link:#175693;
 }
-.ib-root[data-reading-size="compact"]{--ib-headline:1.5rem;--ib-story:.9375rem;--ib-copy:.9375rem;--ib-timeline:.875rem;--ib-small:.75rem}
-.ib-root[data-reading-size="large"]{--ib-headline:2rem;--ib-story:1.125rem;--ib-copy:1.125rem;--ib-timeline:1.0625rem;--ib-section:1.125rem;--ib-label:.875rem;--ib-small:.875rem}
+.ib-root[data-reading-size="compact"]{--ib-headline:24px;--ib-story:15px;--ib-copy:15px;--ib-timeline:14px;--ib-small:12px}
+.ib-root[data-reading-size="large"]{--ib-headline:32px;--ib-story:18px;--ib-copy:18px;--ib-timeline:17px;--ib-section:18px;--ib-label:14px;--ib-small:14px}
 .ib-root .ib-story-card .ib-event{font-family:inherit;color:var(--ib-ink);gap:.42rem;padding:.7rem .65rem}
 .ib-root .ib-story-card .ib-event[aria-current=true]{background:var(--ib-selection);border-inline-start-color:var(--ib-topic)}
 .ib-root .ib-story-card,.ib-root .ib-reader,.ib-root .ib-compact-timeline,.ib-root .ib-evidence{border-color:var(--ib-rule)}
 .ib-root .ib-story-card .ib-story-headline{font-size:var(--ib-story);font-weight:600;line-height:1.42;letter-spacing:-.012em;overflow-wrap:break-word}
-.ib-root .ib-list h2{font-size:1.125rem;line-height:1.4;font-weight:650;color:var(--ib-ink)}
+.ib-root .ib-list h2{font-size:18px;line-height:1.4;font-weight:650;color:var(--ib-ink)}
 .ib-root .ib-detail h2{font-family:inherit;color:var(--ib-ink);font-size:var(--ib-headline);font-weight:700;line-height:1.27;letter-spacing:-.022em;overflow-wrap:break-word;margin:.35rem 0 .55rem}
-.ib-root .ib-category,.ib-root .ib-detail .ib-category{font-size:.75rem;font-weight:650;line-height:1.4;letter-spacing:.065em;color:var(--ib-topic)}
+.ib-root .ib-category,.ib-root .ib-detail .ib-category{font-size:12px;font-weight:650;line-height:1.4;letter-spacing:.065em;color:var(--ib-topic)}
 .ib-root .ib-angle-label,.ib-root .ib-detail .ib-angle-label{display:inline-flex;align-items:center;gap:.2rem;max-width:100%;width:fit-content;box-sizing:border-box;padding:.22rem .5rem;border:1px solid var(--ib-angle-edge);border-radius:.35rem;background:var(--ib-angle-bg);color:var(--ib-angle-ink);font-family:inherit;font-size:var(--ib-label);line-height:1.35;font-weight:600;letter-spacing:0;overflow-wrap:break-word;white-space:normal}
 .ib-root .ib-angle-label[data-angle-basis="unknown"],.ib-root .ib-angle-label[data-angle-basis="related"]{background:transparent;color:var(--ib-secondary);border-color:var(--ib-rule)}
 .ib-root .ib-angle-label .ib-qualification,.ib-root .ib-angle-label .ib-qualification-mark{margin:0;color:inherit}
@@ -53,14 +58,21 @@
 .ib-root .ib-detail .ib-compact-timeline .ib-angle-label{margin-top:.25rem}
 .ib-root .ib-detail .ib-finding{padding:.35rem 0 .7rem}
 .ib-root .ib-detail a,.ib-root figure[class*="home-story-photo--insight-"] figcaption a{color:var(--ib-link);text-decoration:underline;text-underline-offset:2px}
-.ib-root figure[class*="home-story-photo--insight-"] figcaption{color:var(--ib-secondary);font-size:.75rem;line-height:1.4}
-.ib-root .ib-reader-actions button{font-size:.875rem;color:var(--ib-body);font-weight:550}
+.ib-root figure[class*="home-story-photo--insight-"] figcaption{color:var(--ib-secondary);font-size:12px;line-height:1.4}
+.ib-root .ib-reader-actions button{font-size:14px;color:var(--ib-body);font-weight:550}
 .ib-root .ib-reader-actions button[aria-expanded=true]{color:var(--ib-angle-ink);border-color:var(--ib-angle-edge);background:var(--ib-angle-bg)}
 .ib-root .ib-qualification-detail,.ib-root .ib-qualification-mark{color:var(--ib-secondary)}
 @media(max-width:720px){
- .ib-root{--ib-headline:1.5rem;--ib-story:1rem;--ib-copy:1rem}
- .ib-root[data-reading-size="compact"]{--ib-headline:1.3125rem;--ib-story:.9375rem;--ib-copy:.9375rem}
- .ib-root[data-reading-size="large"]{--ib-headline:1.75rem;--ib-story:1.125rem;--ib-copy:1.125rem}
+ .ib-root{--ib-headline:24px;--ib-story:16px;--ib-copy:16px}
+ .ib-root[data-reading-size="compact"]{--ib-headline:21px;--ib-story:15px;--ib-copy:15px}
+ .ib-root[data-reading-size="large"]{--ib-headline:28px;--ib-story:18px;--ib-copy:18px}
  .ib-root .ib-story-card .ib-event{padding:.65rem .35rem}
- .ib-root .ib-reader-actions button{font-size:.8125rem}
+ .ib-root .ib-reader-actions button{font-size:13px}
 }
+
+/* Candidate qualification must remain a small symbol; expanded detail wraps
+   below the label instead of widening the reader. */
+.ib-root .ib-angle-label{flex-wrap:wrap}
+.ib-root .ib-angle-label>span:first-child{min-width:0}
+.ib-root .ib-angle-label .ib-qualification-detail{max-width:min(32ch,100%);overflow-wrap:anywhere}
+.ib-root .ib-story-card .ib-meta{display:flex;align-items:center;gap:.2rem;flex-wrap:wrap}

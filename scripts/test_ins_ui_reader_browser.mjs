@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import {chromium} from 'playwright';
+import {auditReaderTypography} from './insight_reader_typography.mjs';
 const base='http://127.0.0.1:4197/',dir='artifacts/ins-ui';
 const snapshot=JSON.parse(await fs.readFile(process.env.INSIGHT_PREVIEW_PUBLICATION||'public/newsdata/insight_latest.json','utf8'));
 const sections=JSON.parse(await fs.readFile('public/newsdata/sections_latest.json','utf8'));
@@ -47,13 +48,16 @@ try{
     if(view==='Overview'){
       assert.ok((await detail.locator('.ib-finding').count())<=2,'brief exceeds two findings');
       const sizes=await detail.locator('.ib-crisp h3,.ib-compact-timeline h3,.ib-compact-timeline time,.ib-compact-timeline li p').evaluateAll(nodes=>nodes.map(n=>({tag:n.tagName,size:parseFloat(getComputedStyle(n).fontSize)})));
-      assert.ok(sizes.every(n=>n.size<=18),'oversized compact reader typography');
+      row.compactSizes=sizes;
+      assert.ok(sizes.every(n=>n.size<=18),'oversized compact reader typography '+JSON.stringify(sizes));
       assert.ok((await detail.locator('.ib-compact-timeline li').count())<=3,'compact timeline exceeds configured size');
       assert.equal(await detail.locator('.ib-reader-actions button').count(),3);
       assert.equal(await detail.locator('.ib-headline-angles .ib-angle-label').count(),1);
       assert.equal(await detail.locator('.ib-compact-timeline li .ib-angle-label').count(),await detail.locator('.ib-compact-timeline li').count());
       row.typography=await detail.locator('h2,.ib-finding p,.ib-angle-label,.ib-compact-timeline li p').evaluateAll(nodes=>nodes.map(n=>{const st=getComputedStyle(n);return {tag:n.tagName,cls:n.className,size:parseFloat(st.fontSize),line:st.lineHeight,color:st.color,background:st.backgroundColor};}));
       assert.ok(row.typography.every(n=>n.size>=12&&n.size<=32),'unexpected editorial text size');
+      row.themeTypography=await auditReaderTypography(page,detail,width,dir);
+      console.log('INS_UI_TYPOGRAPHY',JSON.stringify({width,themes:row.themeTypography}));
     }
     assert.ok(await detail.getByRole('region',{name:'Story timeline',exact:true}).isVisible());
     const visibleQualifications=await detail.locator('.ib-qualification-detail:visible').count();
@@ -71,17 +75,23 @@ try{
    const options=page.locator('.ib-reading-options');
    if(!(await options.getAttribute('open')!==null))await options.locator('summary').click();
    const textSize=page.getByLabel('Text size',{exact:true});
+   const normalSize=await first.locator('.ib-story-headline').evaluate(n=>parseFloat(getComputedStyle(n).fontSize));
    await textSize.selectOption('large');
    assert.equal(await page.locator('.ib-root[data-reading-size]').getAttribute('data-reading-size'),'large');
+   const largeSize=await first.locator('.ib-story-headline').evaluate(n=>parseFloat(getComputedStyle(n).fontSize));
+   assert.ok(largeSize>normalSize,'large reading option must change rendered size');
    await textSize.selectOption('compact');
    assert.equal(await page.locator('.ib-root[data-reading-size]').getAttribute('data-reading-size'),'compact');
+   const compactSize=await first.locator('.ib-story-headline').evaluate(n=>parseFloat(getComputedStyle(n).fontSize));
+   assert.ok(compactSize<normalSize,'compact reading option must change rendered size');
+   row.readingSizes={normalSize,largeSize,compactSize};
    await textSize.selectOption('standard');
    await page.getByLabel('Images',{exact:true}).selectOption('off');
    if(width<720)await first.click();
    await detail.getByRole('region',{name:'Overview',exact:true}).waitFor();
    assert.equal(await detail.locator('figure[data-story-photo]').count(),0);
    await capture('text-only');
-   assert.deepEqual(errors,[]);row.status='PASS';
+   assert.deepEqual(errors,[]);
    // Find a real image-bearing story, not a mock or a forced image injection.
    if(width<720){await page.getByRole('button',{name:'All stories'}).click();await first.waitFor();}
    if(!(await options.getAttribute('open')!==null))await options.locator('summary').click();
@@ -134,7 +144,9 @@ try{
      try{await page.goto(base+'#'+route,{waitUntil:'domcontentloaded'});await page.locator(selector).first().waitFor({state:'visible',timeout:45000});assert.equal(await page.locator('.error-boundary').count(),0);assert.equal(errors.length,before);result.status='PASS';}catch(error){result.status='FAIL';result.error=String(error);}
     }
     console.log('INS_UI_ADJACENT',JSON.stringify({width,results:row.adjacent}));
+    assert.ok(row.adjacent.every(item=>item.status==='PASS'),'adjacent route failure');
    }
+   row.status='PASS';
   }catch(e){row.status='FAIL';row.error=String(e);await page.screenshot({path:dir+'/'+width+'-failure.png',fullPage:true}).catch(()=>{});}
   finally{await context.close();}
  }
