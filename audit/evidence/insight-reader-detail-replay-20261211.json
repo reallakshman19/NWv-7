@@ -1,0 +1,412 @@
+{
+  "method": "Actual source sentence selection on frozen three overlapping editions, not integrated or independent accuracy. Actual targeted original report IDs selected from producer omissions review.",
+  "productionHead": "cf77260a3d6afddc706e3eddd13cfaa9f69fb219",
+  "counts": [
+    {
+      "blob": "bda327c540a100f63778f33552c55a310c9bed4e",
+      "fetchedAt": 1796949922468,
+      "reports": 216,
+      "passages": 234
+    },
+    {
+      "blob": "791f623d0feb52e59726c85d87d8081804b1e265",
+      "fetchedAt": 1796928002170,
+      "reports": 213,
+      "passages": 231
+    },
+    {
+      "blob": "d3ac738ba2b1a7ff3a954b3a98eae5242470d46f",
+      "fetchedAt": 1796888470609,
+      "reports": 205,
+      "passages": 221
+    }
+  ],
+  "checks": [
+    {
+      "name": "C1 investment allocation",
+      "pass": true
+    },
+    {
+      "name": "C2 vote quantities",
+      "pass": true
+    },
+    {
+      "name": "C3 treaty attributed conditions",
+      "pass": true
+    },
+    {
+      "name": "C4 scheduled implementation and signed agreements",
+      "pass": true
+    },
+    {
+      "name": "C5 question rejection and no duplicate text",
+      "pass": true
+    },
+    {
+      "name": "G1 source wording and exact sentence",
+      "pass": true
+    },
+    {
+      "name": "G2 foreign passage rejection",
+      "pass": true
+    }
+  ],
+  "questionControls": 8,
+  "cases": [
+    {
+      "id": "ec95262d10023745",
+      "title": "Telangana inks investment deals worth ₹9.7 lakh crore in Invest Telangana Global Summit 2026",
+      "summary": "Data centres and power investment proposals together account for ₹6.70 lakh crore",
+      "url": "https://www.thehindubusinessline.com/news/telangana-inks-investment-deals-worth-97-lakh-crore-in-invest-telangana-global-summit-2026/article71795607.ece",
+      "details": [
+        {
+          "text": "Data centres and power investment proposals together account for ₹6.70 lakh crore",
+          "evidence": {
+            "label": "Reported terms and scope",
+            "score": 6,
+            "newQuantities": [
+              "6 70 lakh crore"
+            ],
+            "qualified": false,
+            "policyVersion": "reader-detail-1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "5801b34e0af433ec",
+      "title": "IRCTC allows passengers to opt out of meals on 39 Vande Bharat trains after criticism over compulsory charges",
+      "summary": "On December 7, the IRCTC clarified that the compulsory meal-charge facility will be rolled out in a staggered manner, beginning with one or two trains by March 31, 2027",
+      "url": "https://www.thehindu.com/news/national/irctc-allows-passengers-to-opt-out-of-meals-on-39-vande-bharat-trains-rolls-back-compulsory-charges/article71798164.ece",
+      "details": [
+        {
+          "text": "On December 7, the IRCTC clarified that the compulsory meal-charge facility will be rolled out in a staggered manner, beginning with one or two trains by March 31, 2027",
+          "evidence": {
+            "label": "Reported terms and scope",
+            "score": 3,
+            "newQuantities": [],
+            "qualified": true,
+            "policyVersion": "reader-detail-1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ae1ad6df180ee9a2",
+      "title": "Ganga Water Treaty is ‘flawed’, needs to be updated: Bangladesh river expert",
+      "summary": "“The Ganga Water Treaty is three decades old and flawed as it does not include a guarantee clause. It also does not have ecological flow and environmental flow considerations,” Manjur A. Chowdhury, chairman of Bangladesh River Conservation Commission told The Hindu",
+      "url": "https://www.thehindu.com/news/international/ganga-water-treaty-is-flawed-needs-to-be-updated-bangladesh-river-expert/article71552590.ece",
+      "details": [
+        {
+          "text": "“The Ganga Water Treaty is three decades old and flawed as it does not include a guarantee clause.",
+          "evidence": {
+            "label": "Reported terms and scope",
+            "score": 3,
+            "newQuantities": [],
+            "qualified": false,
+            "policyVersion": "reader-detail-1"
+          }
+        },
+        {
+          "text": "It also does not have ecological flow and environmental flow considerations,” Manjur A.",
+          "evidence": {
+            "label": "Reported terms and scope",
+            "score": 5,
+            "newQuantities": [],
+            "qualified": false,
+            "policyVersion": "reader-detail-1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "4d541a03107547a0",
+      "title": "Bangladesh seeks new Ganga Water Treaty with guarantee clause from 1977 pact",
+      "summary": "The 1977 pact provided a “guarantee to Bangladesh of 80% of its share for each 10-day period”; Bangladesh Water Minister says this is needed to prevent Dhaka’s deprivation of fair share; India finds guarantee clause demand “unfeasible and regressive”",
+      "url": "https://www.thehindu.com/news/international/bangladesh-proposes-new-ganges-water-pact-seeks-guarantee-clause-to-prevent-deprivation/article71795069.ece",
+      "details": [
+        {
+          "text": "The 1977 pact provided a “guarantee to Bangladesh of 80% of its share for each 10-day period”; Bangladesh Water Minister says this is needed to prevent Dhaka’s deprivation of fair share; India finds guarantee clause demand “unfeasible and regressive”",
+          "evidence": {
+            "label": "Reported terms and scope",
+            "score": 5,
+            "newQuantities": [],
+            "qualified": true,
+            "policyVersion": "reader-detail-1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "4d9cc511036b3df5",
+      "title": "Israel's Eisenkot expands coalition ahead of vote as deal agreed with ultra-Orthodox party",
+      "summary": "The opposition leader needs a simple majority in a confidence vote currently scheduled for Thursday to succeed Prime Minister Benjamin Netanyahu.",
+      "url": "https://www.bbc.co.uk/news/articles/c54gn4yvp32jo?at_medium=RSS&at_campaign=rss",
+      "details": [
+        {
+          "text": "The opposition leader needs a simple majority in a confidence vote currently scheduled for Thursday to succeed Prime Minister Benjamin Netanyahu.",
+          "evidence": {
+            "label": "Reported decision and next steps",
+            "score": 3,
+            "newQuantities": [],
+            "qualified": true,
+            "policyVersion": "reader-detail-1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "d4d054a6888b71ed",
+      "title": "West Bengal ratifies delimitation Bill; Suvendu Adhikari plans new Assembly campus for 441 MLAs",
+      "summary": "Suvendu Adhikari said the ₹2,000-crore project will come up on 90 acres in New Town and include an Assembly building, MLA hostel and judges’ quarters.",
+      "url": "https://www.hindustantimes.com/india-news/west-bengal-ratifies-delimitation-bill-suvendu-adhikari-plans-new-assembly-campus-for-441-mlas-101796921452096.html",
+      "details": [
+        {
+          "text": "Suvendu Adhikari said the ₹2,000-crore project will come up on 90 acres in New Town and include an Assembly building, MLA hostel and judges’ quarters.",
+          "evidence": {
+            "label": "Reported terms and scope",
+            "score": 14,
+            "newQuantities": [
+              "2 000",
+              "90 acres"
+            ],
+            "qualified": true,
+            "policyVersion": "reader-detail-1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "97455d8b09b19099",
+      "title": "Supreme Court seeks Bengal’s response on plea alleging denial of benefits to deleted voters",
+      "summary": "Prashant Bhushan tells court that while deleted voters wait for their appeals to be heard, the State has issued notifications linking their post-SIR electoral roll status with access to welfare benefits",
+      "url": "https://www.thehindu.com/news/national/west-bengal/supreme-court-seeks-bengals-response-on-plea-alleging-denial-of-benefits-to-deleted-voters/article71800894.ece",
+      "details": []
+    },
+    {
+      "id": "9c60ca210ce6d16d",
+      "title": "SC seeks Bengal government’s response over welfare benefits denied to voters deleted in SIR",
+      "summary": "The Supreme Court will hear the matter on December 18 after allegations that voters deleted from Bengal’s SIR rolls are being denied welfare benefits and detained.",
+      "url": "https://www.hindustantimes.com/india-news/sc-seeks-bengal-government-s-response-over-welfare-benefits-denied-to-voters-deleted-in-sir-101796920731860.html",
+      "details": [
+        {
+          "text": "The Supreme Court will hear the matter on December 18 after allegations that voters deleted from Bengal’s SIR rolls are being denied welfare benefits and detained.",
+          "evidence": {
+            "label": "Reported decision and next steps",
+            "score": 5,
+            "newQuantities": [],
+            "qualified": true,
+            "policyVersion": "reader-detail-1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "6dbf30a6b2d3ea93",
+      "title": "Modi begins four-nation tour: India-EU FTA signing, Canada CEPA push, G20 in Miami on agenda",
+      "summary": "PM leaves for Czech Republic, Canada, US and Belgium on eight-day tour; EU Council has cleared the trade pact for expected signing in Brussels on Dec 16",
+      "url": "https://www.thehindubusinessline.com/economy/modi-begins-four-nation-tour-india-eu-fta-signing-canada-cepa-push-g20-in-miami-on-agenda/article71798995.ece",
+      "details": [
+        {
+          "text": "PM leaves for Czech Republic, Canada, US and Belgium on eight-day tour; EU Council has cleared the trade pact for expected signing in Brussels on Dec 16",
+          "evidence": {
+            "label": "Reported decision and next steps",
+            "score": 3,
+            "newQuantities": [],
+            "qualified": true,
+            "policyVersion": "reader-detail-1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "3e3d1c160e7f9836",
+      "title": "Nvidia cuts Jensen Huang's pay to $1 and warns of potential fines after alleged China spy scandal",
+      "summary": "Huang's conduct has led to several investigations into Nvidia's operations.",
+      "url": "https://www.bbc.co.uk/news/articles/cw62pd2vdv0go?at_medium=RSS&at_campaign=rss",
+      "details": []
+    },
+    {
+      "id": "1c6052730417afe4",
+      "title": "Canada’s Mark Carney to skip Modi's Toronto rally amid backlash",
+      "summary": "Canada and India expelled each other’s top diplomats in October 2024 after Canadian police said they had evidence linking Indian government agents to killings, extortion and intimidation in Canada",
+      "url": "https://www.thehindubusinessline.com/news/world/canadas-mark-carney-to-skip-modis-toronto-rally-amid-backlash/article71798161.ece",
+      "details": []
+    },
+    {
+      "id": "5c64ad3e35e7c851",
+      "title": "Canada’s Mark Carney to skip PM Modi's Toronto rally on December 11",
+      "summary": "An official said PM Carney looked forward to welcoming Modi to Ottawa on December 12 as the two countries seek to finalise a free trade agreement; Sikhs for Justice plans to protest during Friday rally",
+      "url": "https://www.thehindu.com/news/international/canadas-mark-carney-to-skip-pm-modis-toronto-rally-on-december-11/article71798177.ece",
+      "details": [
+        {
+          "text": "An official said PM Carney looked forward to welcoming Modi to Ottawa on December 12 as the two countries seek to finalise a free trade agreement; Sikhs for Justice plans to protest during Friday rally",
+          "evidence": {
+            "label": "Reported position",
+            "score": 2,
+            "newQuantities": [],
+            "qualified": true,
+            "policyVersion": "reader-detail-1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "5e0dd024197e3eeb",
+      "title": "Pavan Kapoor, Deputy NSA and former Ambassador to Russia, appointed Foreign Secretary",
+      "summary": "Mr. Kapoor will replace Misri on December 30, will travel from Thursday with PM Modi on four-nation tour",
+      "url": "https://www.thehindu.com/news/national/pavan-kapoor-succeeds-vikram-misri-as-next-foreign-secretary/article71796597.ece",
+      "details": [
+        {
+          "text": "Mr. Kapoor will replace Misri on December 30, will travel from Thursday with PM Modi on four-nation tour",
+          "evidence": {
+            "label": "Reported decision and next steps",
+            "score": 3,
+            "newQuantities": [],
+            "qualified": true,
+            "policyVersion": "reader-detail-1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "77957745439295d6",
+      "title": "Israel Parliament approves Eisenkot as Prime Minister, ousting Netanyahu",
+      "summary": "Gadi Eisenkot took oath to become Israel’s new Prime Minister; 58 lawmakers voted in favour and 50 against Mr. Eisenkot's government, with 12 lawmakers abstaining or absent",
+      "url": "https://www.thehindu.com/news/international/israel-parliament-approves-eisenkot-as-prime-minister-ousting-netanyahu/article71801511.ece",
+      "details": [
+        {
+          "text": "Gadi Eisenkot took oath to become Israel’s new Prime Minister; 58 lawmakers voted in favour and 50 against Mr. Eisenkot's government, with 12 lawmakers abstaining or absent",
+          "evidence": {
+            "label": "Reported decision and next steps",
+            "score": 12,
+            "newQuantities": [
+              "58 lawmakers",
+              "50 against",
+              "12 lawmakers"
+            ],
+            "qualified": false,
+            "policyVersion": "reader-detail-1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c099b21f99af0aae",
+      "title": "India, Czech Republic elevate ties to strategic partnership, set five-year goal to triple bilateral trade",
+      "summary": "The two sides also signed seven agreements covering nuclear energy, health, sports, defence and people-to-people mobility; in addition, they announced plans for a joint working group on mining, a bilateral defence cooperation plan and a working group on education.",
+      "url": "https://www.thehindu.com/news/national/india-czech-republic-elevate-ties-to-strategic-partnership-set-five-year-goal-to-triple-bilateral-trade/article71802506.ece",
+      "details": [
+        {
+          "text": "The two sides also signed seven agreements covering nuclear energy, health, sports, defence and people-to-people mobility; in addition, they announced plans for a joint working group on mining, a bilateral defence cooperation plan and a working group on education.",
+          "evidence": {
+            "label": "Reported terms and scope",
+            "score": 6,
+            "newQuantities": [],
+            "qualified": true,
+            "policyVersion": "reader-detail-1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "24dec4e4e38ea716",
+      "title": "Tata Investment, Tata Chemicals shares in focus; Tata Sons plans IPO within 6 months of shareholder nod, says report",
+      "summary": "Tata Sons plans to tell the RBI it intends to list within six months of shareholder approval, Reuters reported. The move could focus investor attention on listed group companies Tata Investment Corporation and Tata Chemicals, as Tata Sons faces regulatory requirements and legal challenges.",
+      "url": "https://www.livemint.com/market/stock-market-news/tata-investment-tata-chemicals-shares-in-focus-tata-sons-plans-ipo-within-6-months-of-shareholder-nod-says-report-11796824772413.html",
+      "details": [
+        {
+          "text": "The move could focus investor attention on listed group companies Tata Investment Corporation and Tata Chemicals, as Tata Sons faces regulatory requirements and legal challenges.",
+          "evidence": {
+            "label": "Reported terms and scope",
+            "score": 3,
+            "newQuantities": [],
+            "qualified": true,
+            "policyVersion": "reader-detail-1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "d4c23f758af64323",
+      "title": "PM Modi begins landmark Czech Republic visit - what's on the agend",
+      "summary": "Prime Minister Narendra Modi has arrived in Prague for a two-day visit to the Czech Republic. This marks the first visit by an Indian Prime Minister since 1993. Meetings with Czech Prime Minister Andrej Babiš and President are scheduled, as well as interactions with business leaders. Modi's four-nation tour includes stops in Canada, the United States, and Belgium.",
+      "url": "https://timesofindia.indiatimes.com/india/pm-modi-begins-landmark-czech-republic-visit-whats-on-the-agend/articleshow/136629605.cms",
+      "details": [
+        {
+          "text": "This marks the first visit by an Indian Prime Minister since 1993.",
+          "evidence": {
+            "label": "Reported background",
+            "score": 1,
+            "newQuantities": [],
+            "qualified": false,
+            "policyVersion": "reader-detail-1"
+          }
+        },
+        {
+          "text": "Meetings with Czech Prime Minister Andrej Babiš and President are scheduled, as well as interactions with business leaders.",
+          "evidence": {
+            "label": "Reported decision and next steps",
+            "score": 3,
+            "newQuantities": [],
+            "qualified": true,
+            "policyVersion": "reader-detail-1"
+          }
+        },
+        {
+          "text": "Modi's four-nation tour includes stops in Canada, the United States, and Belgium.",
+          "evidence": {
+            "label": "Reported terms and scope",
+            "score": 3,
+            "newQuantities": [],
+            "qualified": false,
+            "policyVersion": "reader-detail-1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bc02c9316f099d84",
+      "title": "Indian state races to fight spread of deadly Nipah virus",
+      "summary": "At least five people have died from the virus and nearly 700 have been quarantined in Telangana state.",
+      "url": "https://www.bbc.co.uk/news/articles/cm5y1zrpzre8o?at_medium=RSS&at_campaign=rss",
+      "details": []
+    },
+    {
+      "id": "9a4b400e93d6bef4",
+      "title": "Nipah virus outbreak in India kills five, nearly 700 quarantined",
+      "summary": "Authorities believe the outbreak may have been caused by people consuming a contaminated alcoholic drink at a gathering.",
+      "url": "https://www.aljazeera.com/news/2026/12/9/nipah-virus-outbreak-kills-five-people-in-southern-india?traffic_source=rss",
+      "details": [
+        {
+          "text": "Authorities believe the outbreak may have been caused by people consuming a contaminated alcoholic drink at a gathering.",
+          "evidence": {
+            "label": "Reported position",
+            "score": 2,
+            "newQuantities": [],
+            "qualified": true,
+            "policyVersion": "reader-detail-1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "adde324c53e6cf33",
+      "title": "PM Modi congratulates Eisenkot on becoming Israel's PM, calls for stronger ties with India",
+      "summary": "Narendra Modi congratulates Gadi Eisenkot on becoming Israel's prime minister and calls for stronger India-Israel ties and regional cooperation.",
+      "url": "https://www.hindustantimes.com/india-news/pm-modi-congratulates-gadi-eisenkot-on-becoming-israels-pm-backs-stronger-ties-with-india-101796944195553.html",
+      "details": [
+        {
+          "text": "Narendra Modi congratulates Gadi Eisenkot on becoming Israel's prime minister and calls for stronger India-Israel ties and regional cooperation.",
+          "evidence": {
+            "label": "Reported position",
+            "score": 2,
+            "newQuantities": [],
+            "qualified": false,
+            "policyVersion": "reader-detail-1"
+          }
+        }
+      ]
+    }
+  ]
+}
