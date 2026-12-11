@@ -1,13 +1,13 @@
 {
-  "method": "Actual production functions executed with original raw publication and eight source membership/anchor assignments from prior real full-engine artifact 48781419577. No full-engine rerun, no mock source.",
-  "sourceRecords": 1000,
+  "method": "Current production functions; eight original full-engine event memberships and five actual single-source explicit change controls selected from same publication; not an integrated full engine or independent accuracy result.",
+  "head": "b1ecb62d3afd4a2a71101d3f11a13d60c9a0044d",
   "stories": 8,
+  "actualSingleReportPositiveControls": 5,
   "associations": 25,
-  "outputs": 12,
   "counts": {
-    "angles": 12,
-    "significance": 0,
-    "developments": 0
+    "angles": 13,
+    "significance": 1,
+    "developments": 5
   },
   "checks": [
     {
@@ -16,18 +16,18 @@
     },
     {
       "name": "C2 same-occurrence significance",
-      "pass": false
-    },
-    {
-      "name": "C3 related coverage not silently promoted",
       "pass": true
     },
     {
-      "name": "C4 explicit reported changes only",
+      "name": "C3 related coverage distinct",
       "pass": true
     },
     {
-      "name": "C5 no duplicate digest text",
+      "name": "C4 explicit changes positive controls",
+      "pass": true
+    },
+    {
+      "name": "C5 duplicate suppression",
       "pass": true
     },
     {
@@ -35,146 +35,162 @@
       "pass": true
     },
     {
-      "name": "G2 configured limit and ambiguous lead",
+      "name": "G2 configured limit and unmatched lead",
       "pass": true
     }
   ],
-  "observations": [
+  "examples": [
     {
-      "id": "cluster_3e3d1c160e7f9836",
-      "headline": "Nvidia cuts Jensen Huang's pay to $1 and warns of potential fines after alleged China spy scandal",
-      "angles": [
-        {
-          "text": "Nvidia boss Jensen Huang agrees to $1 salary, forfeits $189 million in stock",
-          "id": "c7132f7f2a9416b0",
-          "relation": "same-occurrence",
-          "label": "Compensation and governance"
-        }
-      ],
-      "significance": [],
-      "developments": []
+      "event": "cluster_3e3d1c160e7f9836",
+      "kind": "angles",
+      "report": "c7132f7f2a9416b0",
+      "text": "Nvidia boss Jensen Huang agrees to $1 salary, forfeits $189 million in stock",
+      "relation": "same-occurrence",
+      "angle": "Compensation and governance"
     },
     {
-      "id": "cluster_1c6052730417afe4",
-      "headline": "Canada’s Mark Carney to skip Modi's Toronto rally amid backlash",
-      "angles": [
-        {
-          "text": "An official said PM Carney looked forward to welcoming Modi to Ottawa on December 12 as the two countries seek to finalise a free trade agreement; Sikhs for Justice plans to protest during Friday rally",
-          "id": "5c64ad3e35e7c851",
-          "relation": "same-occurrence",
-          "label": "Diplomatic response"
-        },
-        {
-          "text": "Mark Carney To Skip PM Modi's Toronto Reception, Meet Him In Ottawa",
-          "id": "bf3cd5d0aef6e027",
-          "relation": "same-occurrence",
-          "label": "Declared attendance position"
-        }
-      ],
-      "significance": [],
-      "developments": []
+      "event": "cluster_3e3d1c160e7f9836",
+      "kind": "significance",
+      "report": "3e3d1c160e7f9836",
+      "text": "Huang's conduct has led to several investigations into Nvidia's operations.",
+      "relation": "same-occurrence",
+      "angle": "Investigation and scrutiny"
     },
     {
-      "id": "cluster_37b909eea33d8bb2",
-      "headline": "Diana's iconic 'revenge dress' sells for $5.8m at New York auction",
-      "angles": [
-        {
-          "text": "Princess Diana's black silk 'revenge dress' has sold at auction for just under $7.2m, including fees.",
-          "id": "cf12ad6b27330552",
-          "relation": "same-occurrence",
-          "label": "Auction and sale"
-        }
-      ],
-      "significance": [],
-      "developments": []
+      "event": "cluster_1c6052730417afe4",
+      "kind": "angles",
+      "report": "5c64ad3e35e7c851",
+      "text": "An official said PM Carney looked forward to welcoming Modi to Ottawa on December 12 as the two countries seek to finalise a free trade agreement; Sikhs for Justice plans to protest during Friday rally",
+      "relation": "same-occurrence",
+      "angle": "Diplomatic response"
     },
     {
-      "id": "cluster_1cef4d712047e8ec",
-      "headline": "Netanyahu ousted as Israel's PM after Gadi Eisenkot wins confidence vote",
-      "angles": [
-        {
-          "text": "Opposition leader and former military chief Gadi Eisenkot has become the new prime minister of Israel.",
-          "id": "3813d1987a8fdeee",
-          "relation": "related-coverage",
-          "label": "Leadership transition"
-        },
-        {
-          "text": "Opposition leader and former military chief Gadi Eisenkot addressed the Israeli Knesset ahead of a confidence vote.",
-          "id": "f6a2d4b9ba6fac3c",
-          "relation": "related-coverage",
-          "label": "Parliamentary confidence vote"
-        }
-      ],
-      "significance": [],
-      "developments": []
+      "event": "cluster_1c6052730417afe4",
+      "kind": "angles",
+      "report": "bf3cd5d0aef6e027",
+      "text": "Mark Carney To Skip PM Modi's Toronto Reception, Meet Him In Ottawa",
+      "relation": "same-occurrence",
+      "angle": "Declared attendance position"
     },
     {
-      "id": "cluster_77957745439295d6",
-      "headline": "Israel Parliament approves Eisenkot as Prime Minister, ousting Netanyahu",
-      "angles": [
-        {
-          "text": "Eisenkot on course to become Israel PM, ousting Netanyahu",
-          "id": "f5d718c8eb806de1",
-          "relation": "related-coverage",
-          "label": "Prospective leadership transition"
-        }
-      ],
-      "significance": [],
-      "developments": []
+      "event": "cluster_37b909eea33d8bb2",
+      "kind": "angles",
+      "report": "cf12ad6b27330552",
+      "text": "Princess Diana's black silk 'revenge dress' has sold at auction for just under $7.2m, including fees.",
+      "relation": "same-occurrence",
+      "angle": "Auction and sale"
     },
     {
-      "id": "cluster_346c95fa75af2829",
-      "headline": "\"He'll Do Great Job\": Trump Congratulates Israel's New PM Gadi Eisenkot",
-      "angles": [
-        {
-          "text": "Yashar party leader Gadi Eisenkot, 66, was officially sworn in as Israel’s 15th prime minister on Thursday.",
-          "id": "c1a38f5430d12195",
-          "relation": "related-coverage",
-          "label": "Leadership inauguration"
-        },
-        {
-          "text": "Gadi Eisenkot, the former IDF chief is Israel’s new prime minister.",
-          "id": "3be8779fa362ffdc",
-          "relation": "related-coverage",
-          "label": "Leadership transition"
-        }
-      ],
-      "significance": [],
-      "developments": []
+      "event": "cluster_1cef4d712047e8ec",
+      "kind": "angles",
+      "report": "3813d1987a8fdeee",
+      "text": "Opposition leader and former military chief Gadi Eisenkot has become the new prime minister of Israel.",
+      "relation": "related-coverage",
+      "angle": "Leadership transition"
     },
     {
-      "id": "cluster_bec236749c16a0f3",
-      "headline": "Modi congratulates Israel’s new Prime Minister Eisenkot, hails India’s ‘enduring friendship’",
-      "angles": [
-        {
-          "text": "In a post on X, PM Modi extended his congratulations and best wishes to Eisenkot.",
-          "id": "bf555d64a36dfab6",
-          "relation": "related-coverage",
-          "label": "Diplomatic response"
-        },
-        {
-          "text": "Narendra Modi congratulates Gadi Eisenkot on becoming Israel's prime minister and calls for stronger India-Israel ties and regional cooperation.",
-          "id": "adde324c53e6cf33",
-          "relation": "related-coverage",
-          "label": "Diplomatic response"
-        }
-      ],
-      "significance": [],
-      "developments": []
+      "event": "cluster_1cef4d712047e8ec",
+      "kind": "angles",
+      "report": "f6a2d4b9ba6fac3c",
+      "text": "Opposition leader and former military chief Gadi Eisenkot addressed the Israeli Knesset ahead of a confidence vote.",
+      "relation": "related-coverage",
+      "angle": "Parliamentary confidence vote"
     },
     {
-      "id": "cluster_5801b34e0af433ec",
-      "headline": "IRCTC allows passengers to opt out of meals on 39 Vande Bharat trains after criticism over compulsory charges",
-      "angles": [
-        {
-          "text": "The Ministry of Railways has introduced a new catering framework for 39 pairs of Vande Bharat trains, which will also be extended to upcoming services in phases",
-          "id": "732bedba8d4e8288",
-          "relation": "related-coverage",
-          "label": "Reported decision or request"
-        }
-      ],
-      "significance": [],
-      "developments": []
+      "event": "cluster_77957745439295d6",
+      "kind": "angles",
+      "report": "f5d718c8eb806de1",
+      "text": "Eisenkot on course to become Israel PM, ousting Netanyahu",
+      "relation": "related-coverage",
+      "angle": "Prospective leadership transition"
+    },
+    {
+      "event": "cluster_346c95fa75af2829",
+      "kind": "angles",
+      "report": "c1a38f5430d12195",
+      "text": "Yashar party leader Gadi Eisenkot, 66, was officially sworn in as Israel’s 15th prime minister on Thursday.",
+      "relation": "related-coverage",
+      "angle": "Leadership inauguration"
+    },
+    {
+      "event": "cluster_346c95fa75af2829",
+      "kind": "angles",
+      "report": "3be8779fa362ffdc",
+      "text": "Gadi Eisenkot, the former IDF chief is Israel’s new prime minister.",
+      "relation": "related-coverage",
+      "angle": "Leadership transition"
+    },
+    {
+      "event": "cluster_bec236749c16a0f3",
+      "kind": "angles",
+      "report": "bf555d64a36dfab6",
+      "text": "In a post on X, PM Modi extended his congratulations and best wishes to Eisenkot.",
+      "relation": "related-coverage",
+      "angle": "Diplomatic response"
+    },
+    {
+      "event": "cluster_bec236749c16a0f3",
+      "kind": "angles",
+      "report": "adde324c53e6cf33",
+      "text": "Narendra Modi congratulates Gadi Eisenkot on becoming Israel's prime minister and calls for stronger India-Israel ties and regional cooperation.",
+      "relation": "related-coverage",
+      "angle": "Diplomatic response"
+    },
+    {
+      "event": "cluster_5801b34e0af433ec",
+      "kind": "angles",
+      "report": "732bedba8d4e8288",
+      "text": "The Ministry of Railways has introduced a new catering framework for 39 pairs of Vande Bharat trains, which will also be extended to upcoming services in phases",
+      "relation": "related-coverage",
+      "angle": "Reported decision or request"
+    },
+    {
+      "event": "cluster_19e9b33834ec7026",
+      "kind": "developments",
+      "report": "19e9b33834ec7026",
+      "text": "Govt rolls back mandatory SIM-binding rule for WhatsApp",
+      "relation": "source-reported",
+      "angle": "Reported reversal"
+    },
+    {
+      "event": "cluster_9f9e1b3a995e5436",
+      "kind": "developments",
+      "report": "9f9e1b3a995e5436",
+      "text": "Madhya Pradesh CM suspends 11 police personnel",
+      "relation": "source-reported",
+      "angle": "Reported withdrawal or interruption"
+    },
+    {
+      "event": "cluster_293029b9596b9467",
+      "kind": "angles",
+      "report": "293029b9596b9467",
+      "text": "Citizens have been urged to report suspected food adulteration or food safety violations through the FDA grievance portal (complaints.mahafda.in) or its toll-free helpline, 1800-222-365",
+      "relation": "same-occurrence",
+      "angle": "Stakeholder response"
+    },
+    {
+      "event": "cluster_293029b9596b9467",
+      "kind": "developments",
+      "report": "293029b9596b9467",
+      "text": "Maharashtra FDA suspends licences of 18 food establishments including Zepto",
+      "relation": "source-reported",
+      "angle": "Reported withdrawal or interruption"
+    },
+    {
+      "event": "cluster_a3702e4dca618903",
+      "kind": "developments",
+      "report": "a3702e4dca618903",
+      "text": "India's BSE suspends trading in shares of cash-strapped SpiceJet",
+      "relation": "source-reported",
+      "angle": "Other reporting"
+    },
+    {
+      "event": "cluster_efc818f2ceeb158d",
+      "kind": "developments",
+      "report": "efc818f2ceeb158d",
+      "text": "IRCTC rolls back mandatory Vande Bharat meal charges: All you need to know",
+      "relation": "source-reported",
+      "angle": "Reported reversal"
     }
   ]
 }
