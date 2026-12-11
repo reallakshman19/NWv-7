@@ -1,8 +1,8 @@
 """Optional media-only enrichment of the existing Insight publication."""
 from urllib.parse import urlsplit, urlunsplit
-from story_media import safe_image, add_renditions, enrich_sections, supported_publisher_metadata_url
+from story_media import safe_image, add_renditions, enrich_sections, supported_publisher_metadata_url, resolve_section_media
 
-MEDIA_FIELDS = ('imageUrl', 'imageAlternatives', 'imageSource', 'imagePublisher', 'imageArticleUrl')
+MEDIA_FIELDS = ('imageUrl', 'imageAlternatives', 'imageSource', 'imagePublisher', 'imageArticleUrl', 'imageObservations')
 
 def article_key(value):
     try:
@@ -49,4 +49,13 @@ def enrich_insight_media(rows, section_snapshot, ts, policy):
         if not row.get('imageUrl') and (extra := found.get(row.get('id'))):
             row.update({field: extra[field] for field in MEDIA_FIELDS if field in extra})
             recovered += 1
-    return {'total':len(rows), 'before':before, 'reused':reused, 'eligibleMetadata':len(eligible), 'due':len(due), 'attempted':len(attempted), 'metadataRecovered':recovered, 'after':sum(bool(row.get('imageUrl')) for row in rows)}
+    delivery_rows = [dict(row) for row in rows if row.get('imageUrl')]
+    delivery = {}
+    if delivery_rows and policy.get('mediaDeliveryProbeBudget', 0) > 0:
+        # Shared response inspection only; never alter article text or delete a URL.
+        delivery = resolve_section_media({'insight':delivery_rows}, previous={'sections':{'insight':delivery_rows}}, budget=int(policy['mediaDeliveryProbeBudget']), now_ms=ts, metadata_budget=0)
+        by_id = {row['id']:row for row in delivery_rows}
+        for row in rows:
+            if extra := by_id.get(row.get('id')):
+                row.update({field:extra[field] for field in MEDIA_FIELDS if field in extra})
+    return {'deliveryStates':delivery, 'total':len(rows), 'before':before, 'reused':reused, 'eligibleMetadata':len(eligible), 'due':len(due), 'attempted':len(attempted), 'metadataRecovered':recovered, 'after':sum(bool(row.get('imageUrl')) for row in rows)}

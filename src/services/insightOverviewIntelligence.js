@@ -1,21 +1,26 @@
 import {editorialEvidenceFor,cleanSourceText,reportChronology} from './insightEditorialBrief.js';
 import {editorialClaimKey,supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
 const normalized=value=>cleanSourceText(value).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-// Labels come from the actual claim engine, never the feed category.
-export function readerAngle(row,text,claim){
- if(claim?.label&&claim.basis!=='role-action')return claim.label;
- if(!row)return 'Other reporting';
- const data=editorialEvidenceFor(row),target=normalized(text||row.title);
- const claims=[...data.titleClaims,...data.excerptClaims].filter(c=>c.basis!=='role-action');
- const matches=claims.filter(c=>[c.scope,c.span].some(value=>normalized(value)===target));
- // Whole-headline labels may use a fully contained typed title claim, but
- // never a generic feed category or an unrelated excerpt claim.
- const titleMatches=normalized(row.title)===target?data.titleClaims.filter(c=>c.basis!=='role-action'&&normalized(c.scope)&&(' '+target+' ').includes(' '+normalized(c.scope)+' ')):[];
- return matches[0]?.label||titleMatches[0]?.label||'Other reporting';
+// Use existing typed and compositional claims only as source-local labels.
+ // A compositional label does not establish equality, corroboration or a new event.
+export function readerAngleEvidence(row,text,claim){
+ const target=normalized(text||row?.title);
+ if(!row||!target)return {label:'Other reporting',basis:'unknown'};
+ const data=editorialEvidenceFor(row);
+ const contained=c=>[c.scope,c.span].some(value=>normalized(value)&&(' '+target+' ').includes(' '+normalized(value)+' '));
+ const candidates=[claim,...data.titleClaims,...data.excerptClaims].filter(c=>c?.label&&contained(c));
+ const selected=candidates.find(c=>c.basis!=='role-action')||candidates.find(c=>c.basis==='role-action');
+ if(selected)return {label:selected.label,basis:selected.basis,scope:selected.scope};
+ // Reporting kind is already source-evidenced in the existing facets engine.
+ const kinds={correction:'Correction',opinion:'Opinion',analysis:'Analysis',context:'Context','forecast / possibility':'Outlook','live coverage':'Live coverage'};
+ if(normalized(row.title)===target&&kinds[row.kind])return {label:kinds[row.kind],basis:'report-kind'};
+ return {label:'Other reporting',basis:'unknown'};
 }
-export function principalStoryAngle(event){
- return event.leadMatchesHeadline?readerAngle(event.lead,event.headline):'Related reporting';
+export function readerAngle(row,text,claim){return readerAngleEvidence(row,text,claim).label;}
+export function principalStoryAngleEvidence(event){
+ return event.leadMatchesHeadline?readerAngleEvidence(event.lead,event.headline):{label:'Related reporting',basis:'related'};
 }
+export function principalStoryAngle(event){return principalStoryAngleEvidence(event).label;}
 // Compact timeline is a projection of the existing explicit changes and
 // published reports. Repeated reports of one occurrence are not new events.
 export function compactStoryTimeline(event,limit){

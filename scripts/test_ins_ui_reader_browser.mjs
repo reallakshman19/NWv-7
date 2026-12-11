@@ -111,8 +111,20 @@ try{
     if(new Set(row.roles.map(x=>x.role)).size>=6&&row.mediaProbe.recoveredDecoded)break;
     if(row.mediaProbe.attempted>=6&&row.mediaProbe.recoveredDecoded&&width!==1440)break;
    }
+   // Browse the normal ranked briefing without search: capture real featured media.
+   await search.fill('');
+   const featured=list.locator('.ib-story-card-lead figure[data-story-photo]:visible').first();
+   if(await featured.count()){await featured.scrollIntoViewIfNeeded();try{await list.locator('.ib-story-card-lead figure[data-photo-state="decoded"]:visible').first().waitFor({timeout:4000});}catch{}await observeRoles(list,'Featured list');}
    console.log('INS_UI_MEDIA',JSON.stringify({width,...row.mediaProbe,observedRoles:[...new Set(row.roles.map(x=>x.role))]}));
    assert.deepEqual(errors,[]);
+   if(width===390||width===1440){
+    row.adjacent=[];
+    for(const [route,selector] of [['/','.main-content'],['/weather','.weather-page'],['/up-ahead','.up-ahead-page'],['/markets','#market-workspace'],['/following','.following-page__content']]){
+     const before=errors.length;const result={route};row.adjacent.push(result);
+     try{await page.goto(base+'#'+route,{waitUntil:'domcontentloaded'});await page.locator(selector).first().waitFor({state:'visible',timeout:45000});assert.equal(await page.locator('.error-boundary').count(),0);assert.equal(errors.length,before);result.status='PASS';}catch(error){result.status='FAIL';result.error=String(error);}
+    }
+    console.log('INS_UI_ADJACENT',JSON.stringify({width,results:row.adjacent}));
+   }
   }catch(e){row.status='FAIL';row.error=String(e);await page.screenshot({path:dir+'/'+width+'-failure.png',fullPage:true}).catch(()=>{});}
   finally{await context.close();}
  }

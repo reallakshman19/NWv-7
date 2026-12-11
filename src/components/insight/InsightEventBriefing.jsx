@@ -6,7 +6,7 @@ import {buildEventBriefings, filterBriefings, resolveBriefingSelection} from '..
 import InsightBriefingDetail from './InsightBriefingDetail.jsx';
 import InsightReaderMedia from './InsightReaderMedia.jsx';
 import {useInsightPublishedMedia} from '../../hooks/useInsightPublishedMedia.js';
-import {principalStoryAngle} from '../../services/insightOverviewIntelligence.js';
+import {principalStoryAngleEvidence} from '../../services/insightOverviewIntelligence.js';
 import {assignInsightMedia} from '../../services/insightReaderPresentation.js';
 import {INSIGHT_LANES, selectInsightLane} from '../../services/insightEventCatalog.js';
 import '../../styles/InsightBriefing.css';
@@ -50,6 +50,7 @@ export default function InsightEventBriefing({result}) {
   const windowCount = windowState.key === windowKey ? Math.max(pageSize,windowState.count) : pageSize;
   const displayed = useMemo(()=>filtered.slice(0,windowCount),[filtered,windowCount]);
   const listMedia=useMemo(()=>showImages?assignInsightMedia(displayed.filter(event=>event.leadMatchesHeadline).map(event=>event.lead),mediaClock,publishedMedia):new Map(),[displayed,showImages,publishedMedia,mediaClock]);
+  const featuredImageId=useMemo(()=>displayed.find(event=>event.featured&&listMedia.has(event.lead?.id))?.id,[displayed,listMedia]);
   const categories = useMemo(()=>options(events,'topics'),[events]);
   const regions = useMemo(()=>options(events,'regions'),[events]);
   const places = useMemo(()=>options(events,'places'),[events]);
@@ -103,13 +104,13 @@ export default function InsightEventBriefing({result}) {
         <p className="ib-meta">{lane==='briefing'&&!hasFacet?(briefingMode==='balanced'?'Today’s briefing':'Featured stories'):'Explore stories'}</p>
         {!Array.isArray(result?.rankedParents) && <InsightQualification>Only featured stories are available in this edition.</InsightQualification>}
         {!filtered.length && <p>No events match the selected filters.</p>}
-        {displayed.map((event,index)=><div key={event.id} className={'ib-story-card'+(index===0&&event.featured?' ib-story-card-lead':'')+(current?.id===event.id?' ib-story-card-selected':'')}>
-          <InsightReaderMedia row={listMedia.get(event.lead?.id)} placement="list" featured={index===0&&event.featured}/>
+        {displayed.map(event=><div key={event.id} className={'ib-story-card'+(event.id===featuredImageId?' ib-story-card-lead':'')+(current?.id===event.id?' ib-story-card-selected':'')}>
+          <InsightReaderMedia row={listMedia.get(event.lead?.id)} placement="list" featured={event.id===featuredImageId}/>
           <button className="ib-event" type="button" aria-current={current?.id===event.id?'true':undefined}
           ref={current?.id===event.id?selectedButton:null} onClick={()=>choose(event)}>
           <span className="ib-category">{event.topics.find(x=>x!=='Unclassified')||'News'}</span>
           <strong>{event.headline}</strong>
-          <span className="ib-angle-label">{principalStoryAngle(event)}</span>
+          <span className="ib-angle-label">{principalStoryAngleEvidence(event).label}{principalStoryAngleEvidence(event).basis==='role-action'&&<InsightQualification passive>Source wording suggests this angle; not a verified proposition.</InsightQualification>}</span>
           <span className="ib-meta">{event.latest?.publishedAt?new Date(event.latest.publishedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' · ':''}{event.visibleCount} {event.visibleCount===1?'report':'reports'}</span>
           {(event.contextOnly||event.weak||event.continuity?.thread?.occurrences.length>1)&&<InsightQualification passive kind={event.weak?'warning':'related'}>{event.contextOnly?'Analysis / context':event.weak?'Limited coverage':'Related coverage'}</InsightQualification>}
         </button></div>)}

@@ -8,7 +8,7 @@ import {buildEventBriefings,filterBriefings,insightEvidenceRevisionSignature} fr
 import {selectInsightLane} from './insightEventCatalog.js';
 import {reconcileStoryRegistry} from './insightStoryRegistry.js';
 import {createEditorialViewProjection,editorialEvidenceFor,storyAngleHistory,cleanSourceText} from './insightEditorialBrief.js';
-import {compactStoryTimeline,principalStoryAngle} from './insightOverviewIntelligence.js';
+import {compactStoryTimeline,principalStoryAngle,principalStoryAngleEvidence} from './insightOverviewIntelligence.js';
 import {conciseInsightBrief,selectInsightHeroMedia} from './insightReaderPresentation.js';
 import {indexPublishedInsightMedia} from './insightPublishedMedia.js';
 import {supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
@@ -109,11 +109,13 @@ describe('INS-R01 complete event intelligence catalog, actual host edition',()=>
   it('projects twenty actual event overviews with source-backed labels and publication timeline',()=>{
     const chosen=events.filter(event=>event.lead?.url).slice(0,20);
     expect(chosen).toHaveLength(20);
-    let findings=0,entries=0,labels=0,relatedPhotos=0,photos=0;
+    let findings=0,entries=0,labels=0,relatedPhotos=0,photos=0;const labelBases={};
     const media=indexPublishedInsightMedia(JSON.parse(fs.readFileSync('public/newsdata/sections_latest.json','utf8')));
     for(const event of chosen){
       const brief=conciseInsightBrief(event,createEditorialViewProjection(event),2),timeline=compactStoryTimeline(event,3);
-      expect(principalStoryAngle(event)).toBeTruthy();
+      const angle=principalStoryAngleEvidence(event);expect(principalStoryAngle(event)).toBeTruthy();
+      labelBases[angle.basis]=(labelBases[angle.basis]||0)+1;
+      if(angle.scope)expect(cleanSourceText(event.headline).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()).toContain(cleanSourceText(angle.scope).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim());
       if(principalStoryAngle(event)!=='Other reporting'&&principalStoryAngle(event)!=='Related reporting')labels++;
       const photo=selectInsightHeroMedia(event,result.retentionReferenceMs,media);
       if(photo){photos++;expect(event.reports.some(row=>row.id===photo.id&&row.url===photo.url&&!row.hidden)).toBe(true);if(photo.imageRelatedCoverage){relatedPhotos++;expect(photo.occurrenceAnchorId).toBe(event.lead.occurrenceAnchorId);expect(photo.title===event.lead.title||editorialEvidenceFor(photo).titleClaims.some(c=>editorialEvidenceFor(event.lead).titleClaims.some(a=>supportsEditorialClaim(a,c)))).toBe(true);}}
@@ -124,7 +126,7 @@ describe('INS-R01 complete event intelligence catalog, actual host edition',()=>
       expect(new Set(timeline.map(({row,text})=>JSON.stringify([row.occurrenceAnchorId||row.id,text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()]))).size).toBe(timeline.length);
       for(let i=0;i<timeline.length;i++){const {row,text}=timeline[i];expect(event.reports.some(report=>report.id===row.id&&report.url===row.url&&!report.hidden)).toBe(true);expect(row.publishedAt).toBeGreaterThan(0);expect((row.title+' '+row.excerpt).includes(text)).toBe(true);if(i)expect(timeline[i-1].row.publishedAt).toBeGreaterThanOrEqual(row.publishedAt);}
     }
-    console.log('INS_UI_CONTINUOUS_OVERVIEWS',JSON.stringify({stories:chosen.length,findings,entries,labels,photos,relatedPhotos}));
+    console.log('INS_UI_CONTINUOUS_OVERVIEWS',JSON.stringify({stories:chosen.length,findings,entries,labels,labelBases,photos,relatedPhotos}));
   });
   it('accumulates actual article vectors without normalization bias',()=>{
     const vectors=normalized.map(row=>row.embedding).filter(row=>row.length>0).slice(0,12);

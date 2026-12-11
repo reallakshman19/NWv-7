@@ -206,7 +206,7 @@ def inspect_image(url, now_ms):
     except requests.RequestException:
         return {'state':'unconfirmed', 'checkedAt':now_ms}
 
-def resolve_section_media(sections, previous=None, budget=96, now_ms=None):
+def resolve_section_media(sections, previous=None, budget=96, now_ms=None, metadata_budget=60):
     """Bounded, advisory GitHub publication metadata; never download image bodies."""
     now_ms = int(time.time()*1000) if now_ms is None else now_ms
     evidence = {}
@@ -236,7 +236,8 @@ def resolve_section_media(sections, previous=None, budget=96, now_ms=None):
     spent += probe(primary, max(0,budget*2//3-spent))
     bad = {'non_image','missing','restricted'}
     needs_recovery = {row.get('url') for row in rows if urls(row) and all(evidence.get(u,{}).get('state') in bad for u in urls(row))}
-    enrich_sections(sections, recover_urls=needs_recovery)
+    if metadata_budget > 0:
+        enrich_sections(sections, budget=metadata_budget, recover_urls=needs_recovery)
     refreshed = [u for row in rows if row.get('url') in needs_recovery for u in urls(row)]
     spent += probe([*refreshed, *(u for row in rows for u in urls(row))], budget-spent)
     for row in rows:
