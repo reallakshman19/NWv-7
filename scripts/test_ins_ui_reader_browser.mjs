@@ -102,7 +102,22 @@ try{
    await page.getByRole('combobox',{name:'Images',exact:true}).selectOption('on');
    const search=page.getByRole('searchbox',{name:'Search stories'});
    row.mediaProbe={candidates:imageStories.length,recoveredCandidates:recoveredStories.length,attempted:0,decoded:0,recoveredDecoded:0,found:0,roles:[]};
-   for(const story of imageStories.slice(0,12)){
+   // On the wide reader, use a bounded dimension survey of real published
+   // image URLs to prioritize a genuine portrait candidate, not a fabricated one.
+   let probeStories=imageStories.slice(0,12);
+   if(width===1440){
+    const candidates=imageStories.map(story=>({id:story.id,url:story.imageUrl||images.get(direct(story.url))})).filter(row=>row.url);
+    const measured=await page.evaluate(async rows=>{
+     const output=[];let cursor=0;
+     const worker=async()=>{while(cursor<rows.length){const row=rows[cursor++];const result=await new Promise(resolve=>{const photo=new Image();const timer=setTimeout(()=>{photo.onload=null;photo.onerror=null;photo.src='';resolve(null);},2500);const finish=value=>{clearTimeout(timer);resolve(value)};photo.onload=()=>finish({id:row.id,width:photo.naturalWidth,height:photo.naturalHeight});photo.onerror=()=>finish(null);photo.src=row.url;});if(result)output.push(result);}};
+     await Promise.all(Array.from({length:6},worker));return output;
+    },candidates);
+    const portraitIds=new Set(measured.filter(item=>item.height>item.width&&item.width>1).map(item=>item.id));
+    row.dimensionSurvey={attempted:candidates.length,decoded:measured.length,portraits:portraitIds.size};
+    probeStories=[...imageStories.filter(story=>portraitIds.has(story.id)),...probeStories.filter(story=>!portraitIds.has(story.id))].slice(0,16);
+    console.log('INS_UI_PORTRAIT_SURVEY',JSON.stringify(row.dimensionSurvey));
+   }
+   for(const story of probeStories){
     row.mediaProbe.attempted++;
     await search.fill(story.title);
     const cards=list.locator('.ib-story-card');

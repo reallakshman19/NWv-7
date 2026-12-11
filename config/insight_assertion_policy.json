@@ -130,7 +130,7 @@
       "objectPattern": "\\b(?:bill|amendment|resolution|act)\\b"
     }
   ],
-  "editorialVersion": "r13-clause-source-identity-2",
+  "editorialVersion": "r13-clause-source-identity-3",
   "editorialAssertionLabels": {
     "attendance-decision": "Declared attendance position",
     "rate-change": "Monetary policy",
@@ -140,6 +140,62 @@
     "legislative-decision": "Legislative decision"
   },
   "editorialActions": [
+    {
+      "predicate": "market-reaction",
+      "state": "reported",
+      "label": "Market reaction",
+      "basis": "role-action",
+      "role": "source-local reporting",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>stages?|staged|mounts?|mounted)\\s+(?<object>[^;!?]*?\\b(?:rally|rebound|sell[- ]off|recovery)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "leadership-appointment",
+      "state": "reported",
+      "label": "Leadership appointment",
+      "basis": "role-action",
+      "role": "source-local reporting",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>approves?|approved|appoints?|appointed|elects?|elected|confirms?|confirmed)\\s+(?<object>[^;!?]*?\\b(?:as\\s+(?:the\\s+)?(?:PM|prime minister|president|premier|chancellor|chief minister|mayor)|nomination for (?:prime minister|president))\\b[^;!?]*)"
+    },
+    {
+      "predicate": "immigration-policy",
+      "state": "reported",
+      "label": "Immigration policy",
+      "basis": "role-action",
+      "role": "source-local reporting",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>ends?|ended|terminates?|terminated|extends?|extended|revokes?|revoked|renews?|renewed)\\s+(?<object>[^;!?]*?\\b(?:TPS|temporary protected status|visa(?:s)?|asylum protection|residency permits?)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "listing-plan",
+      "state": "proposed",
+      "label": "Corporate listing plans",
+      "basis": "role-action",
+      "role": "source-local reporting",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>to tell|tells?|told|plans? to tell|plans? to inform)\\s+(?<object>[^;!?]*?\\b(?:RBI|regulator|exchange|shareholders?)\\b[^;!?]*?\\b(?:list|listing|IPO)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "diplomatic-response",
+      "state": "reported",
+      "label": "Diplomatic response",
+      "basis": "role-action",
+      "role": "source-local reporting",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>congratulates?|congratulated|welcomes?|welcomed)\\s+(?<object>[^;!?]*?\\b(?:PM|prime minister|president|premier|chancellor|chief minister|head of state)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "investment-strategy",
+      "state": "reported",
+      "label": "Investment strategy",
+      "basis": "role-action",
+      "role": "source-local reporting",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>hunts?|hunted|targets?|targeted|steps? up|stepped up|increases?|increased)\\s+(?<object>[^;!?]*?\\b(?:AI trade names|investment(?:s)?|bets|portfolio|fund holdings?|equity exposure)\\b[^;!?]*)"
+    },
+    {
+      "predicate": "regulatory-notice",
+      "state": "reported",
+      "label": "Regulatory scrutiny",
+      "basis": "role-action",
+      "role": "source-local reporting",
+      "pattern": "^(?<actor>[\\p{L}\\p{N}][^,;:!?]*?)\\s+(?<action>issues?|issued|serves?|served|sends?|sent)\\s+(?<object>[^;!?]*?\\b(?:notice|show[- ]cause notice|summons)\\b[^;!?]*?\\b(?:government|authority|company|firm|ministry|agency|regulator)\\b[^;!?]*)"
+    },
     {
       "predicate": "leadership-transition",
       "state": "reported",

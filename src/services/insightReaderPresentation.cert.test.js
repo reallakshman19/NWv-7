@@ -105,3 +105,28 @@ it('retains the selected claim evidence with the displayed finding in the actual
   }
  }
 });
+
+it('projects source-local angles for the observed unresolved archived headlines without asserting equivalence',()=>{
+ const archived=read('public/newsdata/insight_2026-12-11.json').stories;
+ const cases=[
+ ['1436510c10f8a2cc','Market reaction'],
+ ['77957745439295d6','Leadership appointment'],
+ ['cad65e7f2e0b515f','Immigration policy'],
+ ['6186b072c0c8a874','Corporate listing plans'],
+ ['bec236749c16a0f3','Diplomatic response'],
+ ['c31fe61f91c97180','Investment strategy'],
+ ['346c95fa75af2829','Diplomatic response'],
+ ['31df694cd22af8a8','Regulatory scrutiny'],
+ ['2516ee7d98846bc0','Investment strategy']
+ ];
+ for(const [id,label] of cases){
+  const raw=archived.find(row=>row.id===id);expect(raw, id).toBeTruthy();
+  const row={...raw,excerpt:raw.summary,publisher:raw.source};
+  const angle=readerAngleEvidence(row,row.title);
+  expect(angle.label,id).toBe(label);
+  expect(angle.basis).toBe('role-action');
+  expect(editorialEvidenceFor(row).titleClaims.some(c=>c.label===label&&c.basis==='role-action')).toBe(true);
+  expect(readerAngleEvidence(row,'Unrelated sporting result').label).toBe('Other reporting');
+  expect(principalStoryAngleEvidence({leadMatchesHeadline:false,lead:row,headline:row.title}).basis).toBe('related');
+ }
+});
