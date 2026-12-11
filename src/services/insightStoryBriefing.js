@@ -30,7 +30,9 @@ function reportCandidates(row,relation){
  // A source-selected excerpt may give a meaningful angle without a strict
  // comparable proposition. Do not infer that it corroborates the headline.
  const body=[...new Set([...selected.sentences,...selected.context])];
- return [sourceContribution(row,row.title,'report',relation,reportAngleEvidence(row,publisherHeadlineBody(row))),
+ const angle=reportAngleEvidence(row,publisherHeadlineBody(row));
+ const headline=angle.sourceContext&&grounded(row,angle.scope)?sourceContribution(row,angle.scope,'context',relation,angle):sourceContribution(row,row.title,'report',relation,angle);
+ return [headline,
   ...body.filter(text=>grounded(row,text)).map(text=>sourceContribution(row,text,'context',relation))];
 }
 function exactChange(row,text,role,byId){
@@ -50,7 +52,7 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[]}=
  const leadContext=assertionSentences(lead.excerpt??lead.summary).filter(text=>grounded(lead,text)&&hasReportedSignificance(text)).map(text=>sourceContribution(lead,text,'context','same-occurrence'));
  const used=[],angles=[],significance=[],developments=[],history=[];
  const add=(list,item,explicit=false)=>{
-  if(!item||!grounded(item.row,item.text)||(!explicit&&seenText.has(key(item.text)))||!distinct(used,item))return false;
+  if(!item||!grounded(item.row,item.text)||used.some(x=>key(x.text)===key(item.text))||(!explicit&&seenText.has(key(item.text)))||!distinct(used,item))return false;
   seenText.add(key(item.text));used.push(item);list.push(item);return true;
  };
  const correction=event.correction;
