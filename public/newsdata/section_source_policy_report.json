@@ -1,5 +1,5 @@
 {
-  "generatedAt": 1796968256332,
+  "generatedAt": 1796986426515,
   "policyVersion": "section-source-policy-v4-direct-publishers",
   "reportVersion": "section-source-policy-report-v1",
   "schemaVersion": 1,
@@ -17,15 +17,15 @@
       "topSources": [
         {
           "count": 13,
+          "sourceGroup": "business_line"
+        },
+        {
+          "count": 11,
           "sourceGroup": "mint"
         },
         {
-          "count": 8,
+          "count": 4,
           "sourceGroup": "economic_times"
-        },
-        {
-          "count": 7,
-          "sourceGroup": "business_line"
         },
         {
           "count": 2,
@@ -35,17 +35,17 @@
     },
     "entertainment": {
       "sourceGroupCount": 1,
-      "storyCount": 20,
+      "storyCount": 18,
       "thin": true,
       "topCategories": [
         {
           "category": "entertainment",
-          "count": 20
+          "count": 18
         }
       ],
       "topSources": [
         {
-          "count": 20,
+          "count": 18,
           "sourceGroup": "ndtv"
         }
       ]
@@ -66,11 +66,11 @@
           "sourceGroup": "the_hindu"
         },
         {
-          "count": 13,
+          "count": 14,
           "sourceGroup": "ndtv"
         },
         {
-          "count": 2,
+          "count": 1,
           "sourceGroup": "times_of_india"
         }
       ]
@@ -91,11 +91,11 @@
           "sourceGroup": "times_of_oman"
         },
         {
-          "count": 8,
+          "count": 7,
           "sourceGroup": "oman_observer"
         },
         {
-          "count": 2,
+          "count": 3,
           "sourceGroup": "the_arabian_stories"
         }
       ]
@@ -116,11 +116,11 @@
           "sourceGroup": "ndtv"
         },
         {
-          "count": 6,
+          "count": 8,
           "sourceGroup": "bbc"
         },
         {
-          "count": 5,
+          "count": 3,
           "sourceGroup": "the_hindu"
         }
       ]
@@ -137,16 +137,16 @@
       ],
       "topSources": [
         {
-          "count": 13,
+          "count": 18,
           "sourceGroup": "gadgets360"
         },
         {
-          "count": 9,
-          "sourceGroup": "ars_technica"
+          "count": 7,
+          "sourceGroup": "the_hindu"
         },
         {
-          "count": 8,
-          "sourceGroup": "the_hindu"
+          "count": 5,
+          "sourceGroup": "ars_technica"
         }
       ]
     },
@@ -162,11 +162,11 @@
       ],
       "topSources": [
         {
-          "count": 19,
+          "count": 18,
           "sourceGroup": "dtnext"
         },
         {
-          "count": 11,
+          "count": 12,
           "sourceGroup": "the_hindu"
         }
       ]
@@ -183,7 +183,7 @@
       ],
       "topSources": [
         {
-          "count": 19,
+          "count": 20,
           "sourceGroup": "the_hindu"
         },
         {
@@ -191,7 +191,7 @@
           "sourceGroup": "ndtv"
         },
         {
-          "count": 2,
+          "count": 1,
           "sourceGroup": "economic_times"
         }
       ]
@@ -208,11 +208,11 @@
       ],
       "topSources": [
         {
-          "count": 19,
+          "count": 18,
           "sourceGroup": "dtnext"
         },
         {
-          "count": 6,
+          "count": 7,
           "sourceGroup": "the_hindu"
         },
         {
@@ -223,25 +223,25 @@
     },
     "world": {
       "sourceGroupCount": 3,
-      "storyCount": 27,
+      "storyCount": 26,
       "thin": false,
       "topCategories": [
         {
           "category": "world",
-          "count": 27
+          "count": 26
         }
       ],
       "topSources": [
         {
-          "count": 11,
-          "sourceGroup": "al_jazeera"
-        },
-        {
-          "count": 10,
+          "count": 14,
           "sourceGroup": "the_hindu"
         },
         {
-          "count": 6,
+          "count": 7,
+          "sourceGroup": "al_jazeera"
+        },
+        {
+          "count": 5,
           "sourceGroup": "bbc"
         }
       ]
@@ -455,7 +455,7 @@
       "configuredFeeds": 1,
       "health": {
         "feedUrl": "https://rss.dw.com/rdf/rss-en-all",
-        "items": 20,
+        "items": 19,
         "ok": true,
         "section": "world"
       },
@@ -621,7 +621,7 @@
       "configuredFeeds": 2,
       "health": {
         "feedUrl": "https://www.dtnext.in/feed",
-        "items": 20,
+        "items": 19,
         "ok": true,
         "section": "trichy"
       },
@@ -681,7 +681,7 @@
       "configuredFeeds": 4,
       "health": {
         "feedUrl": "https://feeds.feedburner.com/ndtvmovies-latest",
-        "items": 20,
+        "items": 18,
         "ok": true,
         "section": "entertainment"
       },
