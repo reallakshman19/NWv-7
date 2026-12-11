@@ -77,7 +77,7 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],h
  const historyWitness=item=>{
   if(!item||item.relatedOnly||!visible(item.row)||!grounded(item.row,item.text)||!item.row.publishedAt)return null;
   const local=byId.get(item.row.id);
-  if(local?.url===item.row.url)return local;
+  if(local?.url===item.row.url&&grounded(local,item.text))return local;
   const member=qualifiedMembers.get(item.occurrenceId);
   if(!member)return null;
   const current=member.parentId&&eventsById?.get(member.parentId);
@@ -90,7 +90,10 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],h
   if(developments.length>=limit)break;
   if(!change.axes?.length)continue;
   const before=historyWitness(change.before),after=historyWitness(change.after);
-  if(!before||!after||before.url===after.url||before.publishedAt>=after.publishedAt)continue;
+  if(!before||!after||before.url===after.url||!before.publishedAt||before.publishedAt>=after.publishedAt)continue;
+  const sameAnchor=before.occurrenceAnchorId&&before.occurrenceAnchorId===after.occurrenceAnchorId;
+  const qualifiedPair=change.before.occurrenceId!==change.after.occurrenceId&&qualifiedMembers.has(change.before.occurrenceId)&&qualifiedMembers.has(change.after.occurrenceId);
+  if(!sameAnchor&&!qualifiedPair)continue;
   const earlier=sourceContribution(before,change.before.text,'earlier-report','source-reported');
   const later=sourceContribution(after,change.after.text,'reported-comparison','source-reported');
   if(add(developments,later,true))Object.assign(developments.at(-1),{before:earlier,axes:change.axes});
