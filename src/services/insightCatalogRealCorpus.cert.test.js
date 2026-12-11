@@ -115,7 +115,7 @@ describe('INS-R01 complete event intelligence catalog, actual host edition',()=>
       const brief=conciseInsightBrief(event,createEditorialViewProjection(event),2),timeline=compactStoryTimeline(event,3);
       const angle=principalStoryAngleEvidence(event);expect(principalStoryAngle(event)).toBeTruthy();
       labelBases[angle.basis]=(labelBases[angle.basis]||0)+1;
-      const audit={id:event.id,headline:event.headline,label:angle.label,basis:angle.basis,scope:angle.scope||null,source:event.lead.publisher};
+      const audit={id:event.id,reportId:event.lead.id,sourceUrl:event.lead.url,sourceTitle:event.lead.title,headline:event.headline,label:angle.label,basis:angle.basis,scope:angle.scope||null,source:event.lead.publisher};
       angleAudit.push(audit);if(['Other reporting','Related reporting','Reported action'].includes(angle.label))unresolved.push(audit);
       if(angle.scope)expect(cleanSourceText(angle.sourceContext?event.lead.excerpt:event.headline).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()).toContain(cleanSourceText(angle.scope).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim());
       if(!['Other reporting','Related reporting','Reported action'].includes(principalStoryAngle(event)))labels++;

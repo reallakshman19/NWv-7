@@ -107,9 +107,11 @@ it('retains the selected claim evidence with the displayed finding in the actual
 });
 
 it('projects source-local angles for the observed unresolved archived headlines without asserting equivalence',()=>{
+ // Source row IDs, not parent cluster IDs: the rally is a Mint article,
+ // whereas cluster_1436510c10f8a2cc names an Economic Times bond report.
  const archived=read('public/newsdata/insight_2026-12-11.json').stories;
  const cases=[
- ['1436510c10f8a2cc','Market reaction'],
+ ['77a2483b468c4110','Market reaction'],
  ['77957745439295d6','Leadership appointment'],
  ['cad65e7f2e0b515f','Immigration policy'],
  ['6186b072c0c8a874','Corporate listing plans'],
@@ -117,7 +119,10 @@ it('projects source-local angles for the observed unresolved archived headlines 
  ['c31fe61f91c97180','Investment strategy'],
  ['346c95fa75af2829','Diplomatic response'],
  ['31df694cd22af8a8','Regulatory scrutiny'],
- ['2516ee7d98846bc0','Investment strategy']
+ ['2516ee7d98846bc0','Investment strategy'],
+ ['e913ec4d226d4d83','Bilateral partnership'],
+ ['c099b21f99af0aae','Bilateral partnership'],
+ ['bfc8c76811203887','Bilateral partnership']
  ];
  for(const [id,label] of cases){
   const raw=archived.find(row=>row.id===id);expect(raw, id).toBeTruthy();
@@ -129,4 +134,13 @@ it('projects source-local angles for the observed unresolved archived headlines 
   expect(readerAngleEvidence(row,'Unrelated sporting result').label).toBe('Other reporting');
   expect(principalStoryAngleEvidence({leadMatchesHeadline:false,lead:row,headline:row.title}).basis).toBe('related');
  }
+});
+
+it('does not transfer a market rally label to the actual bond article used as a parent identifier',()=>{
+ const archived=read('public/newsdata/insight_2026-12-11.json').stories;
+ const bond=archived.find(row=>row.id==='1436510c10f8a2cc'),rally=archived.find(row=>row.id==='77a2483b468c4110');
+ expect(bond.title).toMatch(/Eurozone bond yields/i);expect(rally.title).toMatch(/Asia markets stage relief rally/i);
+ expect(bond.url).not.toBe(rally.url);
+ expect(readerAngleEvidence({...bond,excerpt:bond.summary},rally.title).label).toBe('Other reporting');
+ expect(principalStoryAngleEvidence({leadMatchesHeadline:false,lead:bond,headline:rally.title}).basis).toBe('related');
 });

@@ -130,7 +130,7 @@
       "objectPattern": "\\b(?:bill|amendment|resolution|act)\\b"
     }
   ],
-  "editorialVersion": "r13-clause-source-identity-3",
+  "editorialVersion": "r13-clause-source-identity-4",
   "editorialAssertionLabels": {
     "attendance-decision": "Declared attendance position",
     "rate-change": "Monetary policy",
@@ -140,6 +140,15 @@
     "legislative-decision": "Legislative decision"
   },
   "editorialActions": [
+    {
+      "predicate": "bilateral-partnership",
+      "state": "reported",
+      "label": "Bilateral partnership",
+      "basis": "role-action",
+      "role": "coordinated reporting subjects",
+      "coordinatedSubject": true,
+      "pattern": "^(?:ahead of [^,;:!?]{1,100},\\s*|[^,;:!?]{1,100}\\bupdates:\\s*)?(?<actor>[\\p{L}][\\p{L} .’'-]{0,55},\\s*[\\p{L}][\\p{L} .’'-]{0,55}?)\\s+(?<action>launch|launches|launched|elevate|elevates|elevated|establish|establishes|established|form|forms|formed)\\s+(?<object>[^,;:!?]{0,100}?\\b(?:energy security|strategic|bilateral|economic|trade|defence|defense)\\s+partnership)\\b"
+    },
     {
       "predicate": "market-reaction",
       "state": "reported",

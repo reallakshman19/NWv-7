@@ -136,14 +136,18 @@ function readEditorialSpan(span,field){
  const quotedPrefix=/^[“‘"'].*?[”’"']\s*:\s*/u.exec(span);
  const scope=clauseScope(quotedPrefix?span.slice(quotedPrefix[0].length):span);
  for(const rule of editorialRules){
-   const m=rule.re.exec(scope);
+   // Only explicitly configured source-local role-action rules may inspect
+   // a coordinated subject across commas. Ordinary typed claims still use
+   // the original conservative clause boundary.
+   const coordinated=rule.coordinatedSubject===true&&rule.basis==='role-action';
+   const m=rule.re.exec(coordinated?span:scope);
    if(!m?.groups||isEmbeddedNameAction(m.groups.actor,m.groups.action,m.groups.object))continue;
    const actor=words(m.groups.actor),object=rule.objectKey?[rule.objectKey]:words(m.groups.object);
    if(!actor.length||!object.length||/\b(?:after|before|while|amid|because|following|said|says|according to|not|never|may|might|could|will|if|whether)\b/i.test(m.groups.actor))continue;
    if((rule.predicate==='public-event'||rule.predicate==='attributed-position')&&out.length)continue;
    if(rule.predicate==='attributed-position'&&/\b(?:as|when|which|who|whose|that|but|and|or|to|for|with|from)\b/iu.test(m.groups.actor))continue;
    if(rule.basis==='role-action'&&/\b(?:a|an|the|of|to|for|in|on|from|by|unusually|very|particularly)\s*$/iu.test(m.groups.actor))continue;
-   out.push(claim(span,scope,field,{...rule,action:normalized(m.groups.action)},actor,object));
+   out.push(claim(span,coordinated?m[0]:scope,field,{...rule,action:normalized(m.groups.action)},actor,object));
  }
  const old=readSourceAssertion({title:scope});
  if(old&&policy.editorialAssertionLabels[old.action]&&!/\b(?:decision to|urging|urge[sd]?|called for|appeal .* to|request .* to)\b/i.test(scope))
