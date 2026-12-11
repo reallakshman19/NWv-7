@@ -25,7 +25,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p artifacts/ins-ui
-          npx vitest run --config vitest.config.js src/services/insightReaderPresentation.cert.test.js src/services/insightEditorialAngles.cert.test.js src/services/insightStoryContext.cert.test.js src/services/insightStoryProgression.cert.test.js 2>&1 | tee artifacts/ins-ui/unit.log
+          npx vitest run --config vitest.config.js src/services/insightReaderPresentation.cert.test.js src/services/insightEditorialAngles.cert.test.js src/services/insightStoryContext.cert.test.js src/services/insightStoryProgression.cert.test.js src/services/insightReaderDetails.cert.test.js 2>&1 | tee artifacts/ins-ui/unit.log
       - name: Actual historical edition replay (advisory)
         if: github.head_ref == 'fix/insight-editorial-angle-intelligence'
         continue-on-error: true
