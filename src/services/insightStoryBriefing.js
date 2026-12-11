@@ -39,7 +39,7 @@ function exactChange(row,text,role,byId){
  const source=byId.get(row?.id);
  return source&&source.url===row?.url&&grounded(source,text)?sourceContribution(source,text,role,'source-reported'):null;
 }
-export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[]}={}){
+export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],historyChanges=[]}={}){
  const rows=(event?.reports||[]).filter(visible);
  const byId=new Map(rows.map(r=>[r.id,r]));
  const lead=byId.get(event?.lead?.id);
@@ -69,6 +69,31 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[]}=
  for(const change of event.reportedChanges||[]){
   if(developments.length>=limit)break;
   add(developments,exactChange(change.source,change.excerpt,'reported-development',byId),true);
+ }
+ // Reuse the strict comparable-claim history projection already used in Timeline.
+ // Cross-parent changes require qualified continuity, exact source custody and
+ // distinct publication clocks. A related-reference link is never enough.
+ const qualifiedMembers=new Map((continuity?.thread?.basis==='qualified scope'?continuity.thread.occurrences||[]:[]).map(item=>[item.id,item]));
+ const historyWitness=item=>{
+  if(!item||item.relatedOnly||!visible(item.row)||!grounded(item.row,item.text)||!item.row.publishedAt)return null;
+  const local=byId.get(item.row.id);
+  if(local?.url===item.row.url)return local;
+  const member=qualifiedMembers.get(item.occurrenceId);
+  if(!member)return null;
+  const current=member.parentId&&eventsById?.get(member.parentId);
+  const original=current?.reports.find(row=>visible(row)&&row.id===item.row.id&&row.url===item.row.url);
+  if(original&&grounded(original,item.text))return original;
+  const archived=[member.source,...(member.observations||[]).map(observation=>observation.source)].find(source=>source?.url===item.row.url&&(source.reportId||source.id)===item.row.id);
+  return archived&&grounded(archived,item.text)?{...archived,id:archived.reportId||archived.id}:null;
+ };
+ for(const change of historyChanges){
+  if(developments.length>=limit)break;
+  if(!change.axes?.length)continue;
+  const before=historyWitness(change.before),after=historyWitness(change.after);
+  if(!before||!after||before.url===after.url||before.publishedAt>=after.publishedAt)continue;
+  const earlier=sourceContribution(before,change.before.text,'earlier-report','source-reported');
+  const later=sourceContribution(after,change.after.text,'reported-comparison','source-reported');
+  if(add(developments,later,true))Object.assign(developments.at(-1),{before:earlier,axes:change.axes});
  }
  // Significance is explicitly attributed reason, effect or purpose, not generated causal inference.
  for(const item of [...candidates,...localContext]){
