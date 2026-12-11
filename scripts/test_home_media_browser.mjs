@@ -60,8 +60,17 @@ try{
     const intro=root.locator('.headline-lead .home-paper-intro'),photo=root.locator('.headline-lead [data-story-photo]');
     if(await intro.count()&&await photo.count())assert.equal(await intro.evaluate(el=>Boolean(el.compareDocumentPosition(el.parentElement.querySelector('[data-story-photo]'))&Node.DOCUMENT_POSITION_FOLLOWING)),true,'intro precedes the photo');
    }
-   result.headlineDecoration=await title.locator('a').evaluate(el=>getComputedStyle(el).textDecorationLine).catch(()=>null);
-   if(result.headlineDecoration!==null)assert.equal(result.headlineDecoration,'none');
+   // Live publication refresh can replace the first headline between locator
+   // resolution and style read. Empty computed style is not a real measurement.
+   const titleLink=title.locator('a').first();
+   await titleLink.waitFor({state:'visible',timeout:15000});
+   const deadline=Date.now()+5000;
+   do{
+    result.headlineDecoration=await titleLink.evaluate(el=>el.isConnected?getComputedStyle(el).textDecorationLine:'').catch(()=> '');
+    if(result.headlineDecoration)break;
+    await page.waitForTimeout(100);
+   }while(Date.now()<deadline);
+   assert.equal(result.headlineDecoration,'none','connected headline must not have resting underline');
    assert.ok(result.excerptLength>0,'publisher excerpt is readable');
    // Scroll a bounded group of stories into view, allowing native lazy loading.
    const photos=root.locator('[data-story-photo]');

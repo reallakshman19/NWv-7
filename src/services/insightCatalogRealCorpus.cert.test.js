@@ -109,24 +109,27 @@ describe('INS-R01 complete event intelligence catalog, actual host edition',()=>
   it('projects twenty actual event overviews with source-backed labels and publication timeline',()=>{
     const chosen=events.filter(event=>event.lead?.url).slice(0,20);
     expect(chosen).toHaveLength(20);
-    let findings=0,entries=0,labels=0,relatedPhotos=0,photos=0;const labelBases={},timelineLabelBases={},findingLabelBases={};
+    let findings=0,entries=0,labels=0,relatedPhotos=0,photos=0;const labelBases={},timelineLabelBases={},findingLabelBases={},unresolved=[],angleAudit=[];
     const media=indexPublishedInsightMedia(JSON.parse(fs.readFileSync('public/newsdata/sections_latest.json','utf8')));
     for(const event of chosen){
       const brief=conciseInsightBrief(event,createEditorialViewProjection(event),2),timeline=compactStoryTimeline(event,3);
       const angle=principalStoryAngleEvidence(event);expect(principalStoryAngle(event)).toBeTruthy();
       labelBases[angle.basis]=(labelBases[angle.basis]||0)+1;
+      const audit={id:event.id,headline:event.headline,label:angle.label,basis:angle.basis,scope:angle.scope||null,source:event.lead.publisher};
+      angleAudit.push(audit);if(['Other reporting','Related reporting','Reported action'].includes(angle.label))unresolved.push(audit);
       if(angle.scope)expect(cleanSourceText(angle.sourceContext?event.lead.excerpt:event.headline).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()).toContain(cleanSourceText(angle.scope).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim());
       if(!['Other reporting','Related reporting','Reported action'].includes(principalStoryAngle(event)))labels++;
       const photo=selectInsightHeroMedia(event,result.retentionReferenceMs,media);
       if(photo){photos++;expect(event.reports.some(row=>row.id===photo.id&&row.url===photo.url&&!row.hidden)).toBe(true);if(photo.imageRelatedCoverage){relatedPhotos++;expect(photo.occurrenceAnchorId).toBe(event.lead.occurrenceAnchorId);expect(photo.title===event.lead.title||editorialEvidenceFor(photo).titleClaims.some(c=>editorialEvidenceFor(event.lead).titleClaims.some(a=>supportsEditorialClaim(a,c)))).toBe(true);}}
       expect(brief.lead.length+brief.highlights.length).toBeLessThanOrEqual(2);
       findings+=brief.lead.length+brief.highlights.length;entries+=timeline.length;
-      for(const item of [...brief.lead,...brief.highlights]){const angle=readerAngleEvidence(item.source,item.text);findingLabelBases[angle.basis]=(findingLabelBases[angle.basis]||0)+1;expect(item.angle).toBeTruthy();expect(event.reports.some(row=>row.id===item.source.id&&row.url===item.source.url&&!row.hidden)).toBe(true);expect(cleanSourceText(item.source.title+' '+item.source.excerpt)).toContain(item.text);}
+      for(const item of [...brief.lead,...brief.highlights]){const angle=item.angleEvidence;expect(angle.label).toBe(item.angle);if(angle.scope)expect(cleanSourceText(item.text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()).toContain(cleanSourceText(angle.scope).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim());findingLabelBases[angle.basis]=(findingLabelBases[angle.basis]||0)+1;expect(item.angle).toBeTruthy();expect(event.reports.some(row=>row.id===item.source.id&&row.url===item.source.url&&!row.hidden)).toBe(true);expect(cleanSourceText(item.source.title+' '+item.source.excerpt)).toContain(item.text);}
       expect(timeline.length).toBeLessThanOrEqual(3);
       expect(new Set(timeline.map(({row,text})=>JSON.stringify([row.occurrenceAnchorId||row.id,text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()]))).size).toBe(timeline.length);
       for(let i=0;i<timeline.length;i++){const {row,text}=timeline[i];const angle=readerAngleEvidence(row,text);timelineLabelBases[angle.basis]=(timelineLabelBases[angle.basis]||0)+1;if(angle.scope)expect(cleanSourceText(text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()).toContain(cleanSourceText(angle.scope).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim());expect(event.reports.some(report=>report.id===row.id&&report.url===row.url&&!report.hidden)).toBe(true);expect(row.publishedAt).toBeGreaterThan(0);expect((row.title+' '+row.excerpt).includes(text)).toBe(true);if(i)expect(timeline[i-1].row.publishedAt).toBeGreaterThanOrEqual(row.publishedAt);}
     }
     console.log('INS_UI_CONTINUOUS_OVERVIEWS',JSON.stringify({stories:chosen.length,findings,entries,labels,labelBases,timelineLabelBases,findingLabelBases,photos,relatedPhotos}));
+    console.log('INS_UI_ANGLE_AUDIT',JSON.stringify({angleAudit,unresolved}));
   });
   it('accumulates actual article vectors without normalization bias',()=>{
     const vectors=normalized.map(row=>row.embedding).filter(row=>row.length>0).slice(0,12);

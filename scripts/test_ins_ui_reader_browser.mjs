@@ -21,7 +21,7 @@ try{
   const page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   await page.clock.setFixedTime(new Date(Number(snapshot.fetchedAt)+120000));
-  const row={width,checks:[],imageStats:[],roles:[],errors};results.push(row);
+  const row={width,checks:[],imageStats:[],roles:[],errors,falsifiers:{sourceCredit:false,chronology:false,readability:false,navigation:false,symbolOnly:false}};results.push(row);
   try{
    await page.goto(base+'#/insight',{waitUntil:'domcontentloaded',timeout:90000});
    const list=page.getByRole('region',{name:'Ranked events'});
@@ -57,6 +57,10 @@ try{
       row.typography=await detail.locator('h2,.ib-finding p,.ib-angle-label,.ib-compact-timeline li p').evaluateAll(nodes=>nodes.map(n=>{const st=getComputedStyle(n);return {tag:n.tagName,cls:n.className,size:parseFloat(st.fontSize),line:st.lineHeight,color:st.color,background:st.backgroundColor};}));
       assert.ok(row.typography.every(n=>n.size>=12&&n.size<=32),'unexpected editorial text size');
       row.themeTypography=await auditReaderTypography(page,detail,width,dir);
+      row.falsifiers.readability=row.themeTypography.length===2;
+      const chronology=await detail.locator('.ib-compact-timeline li time').evaluateAll(nodes=>nodes.map(n=>Date.parse(n.dateTime)));
+      assert.ok(chronology.every(Number.isFinite),'invalid publication date');
+      assert.ok(chronology.every((stamp,i)=>i===0||chronology[i-1]>=stamp),'timeline out of order');row.falsifiers.chronology=true;
       console.log('INS_UI_TYPOGRAPHY',JSON.stringify({width,themes:row.themeTypography}));
     }
     assert.ok(await detail.getByRole('region',{name:'Story timeline',exact:true}).isVisible());
@@ -146,6 +150,9 @@ try{
     console.log('INS_UI_ADJACENT',JSON.stringify({width,results:row.adjacent}));
     assert.ok(row.adjacent.every(item=>item.status==='PASS'),'adjacent route failure');
    }
+   row.falsifiers.sourceCredit=row.roles.length>0&&row.roles.every(image=>/Image supplied by|Related coverage photo:/.test(image.credit));
+   row.falsifiers.symbolOnly=row.checks.includes('Perspectives')&&row.checks.includes('Sources');
+   row.falsifiers.navigation=row.checks.length===6&&(!row.adjacent||row.adjacent.every(item=>item.status==='PASS'));
    row.status='PASS';
   }catch(e){row.status='FAIL';row.error=String(e);await page.screenshot({path:dir+'/'+width+'-failure.png',fullPage:true}).catch(()=>{});}
   finally{await context.close();}
@@ -153,5 +160,6 @@ try{
 }finally{await browser?.close();preview.kill();await fs.writeFile(dir+'/browser.json',JSON.stringify({snapshotFetchedAt:snapshot.fetchedAt,results},null,2));}
 console.log('INS_UI_BROWSER',JSON.stringify(results.map(r=>({width:r.width,checks:r.checks.length,status:r.status,error:r.error}))));
 const observed=[...new Set(results.flatMap(r=>r.roles.map(x=>x.role)))];
+console.log('INS_UI_FALSIFIERS',JSON.stringify(results.map(row=>({width:row.width,...row.falsifiers}))));
 console.log('INS_UI_LAYOUT_ROLES',JSON.stringify({observed,unobserved:['lead','thumb','feature','portrait','timeline','perspective'].filter(role=>!observed.includes(role))}));
 assert.equal(results.filter(r=>r.status==='PASS').length,4);

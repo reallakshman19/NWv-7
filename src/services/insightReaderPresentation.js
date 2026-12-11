@@ -1,7 +1,7 @@
 import {articleImageCandidates,mediaResponseRank,uncroppedPublisherImage} from '../features/home/articlePresentation.js';
 import {cleanSourceText,editorialEvidenceFor} from './insightEditorialBrief.js';
 import {assertionSentences,supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
-import {readerAngle} from './insightOverviewIntelligence.js';
+import {readerAngleEvidence} from './insightOverviewIntelligence.js';
 import {withPublishedInsightMedia} from './insightPublishedMedia.js';
 const key=value=>cleanSourceText(String(value||'')).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
@@ -20,7 +20,8 @@ export function conciseInsightBrief(event,projection,limit){
    if(exactClaims.length&&exactClaims.every(c=>known.some(prior=>supportsEditorialClaim(prior,c))))return;
    known.push(...exactClaims);
    seen.add(key(text));
-   target.push({text,source,kind,angle:readerAngle(source,text,claim),contextOnly,modality:claim?.modality,polarity:claim?.polarity,candidate:claim?.basis==='role-action'});
+   const angleEvidence=readerAngleEvidence(source,text,claim);
+   target.push({text,source,kind,angle:angleEvidence.label,angleEvidence,contextOnly,modality:claim?.modality??angleEvidence.modality,polarity:claim?.polarity??angleEvidence.polarity,candidate:angleEvidence.basis==='role-action'});
  };
  if(!event.leadMatchesHeadline)add(lead,row.title,row,'Related report',true);
  // One primary finding first, then a genuinely distinct attributed angle.

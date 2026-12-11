@@ -90,3 +90,18 @@ it('uses source-local action evidence for actual leadership and auction headline
  const row=archived.find(row=>row.id===cases[0][0]);
  expect(principalStoryAngleEvidence({leadMatchesHeadline:false,lead:row,headline:cases[1][0]})).toEqual({label:'Related reporting',basis:'related'});
 });
+
+it('retains the selected claim evidence with the displayed finding in the actual corpus',()=>{
+ for(const row of real){
+  const primary=sourceExcerpt(row);
+  const brief=conciseInsightBrief({headline:row.title,leadMatchesHeadline:true},{synthesis:{primary,angles:[]}},2);
+  for(const item of [...brief.lead,...brief.highlights]){
+   expect(item.angleEvidence.label).toBe(item.angle);
+   expect(item.source.url).toBe(row.url);
+   if(item.angleEvidence.scope){
+    const norm=value=>cleanSourceText(value).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+    expect(norm(item.text)).toContain(norm(item.angleEvidence.scope));
+   }
+  }
+ }
+});

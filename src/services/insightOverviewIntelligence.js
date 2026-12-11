@@ -1,6 +1,7 @@
 import {editorialEvidenceFor,cleanSourceText,reportChronology,sourceExcerpt} from './insightEditorialBrief.js';
 import {editorialClaimKey,supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
 const normalized=value=>cleanSourceText(value).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const genericLabels=new Set(['Other reporting','Related reporting','Reported action']);
 // Use existing typed and compositional claims only as source-local labels.
  // A compositional label does not establish equality, corroboration or a new event.
 export function readerAngleEvidence(row,text,claim){
@@ -9,15 +10,18 @@ export function readerAngleEvidence(row,text,claim){
  const data=editorialEvidenceFor(row);
  const contained=c=>[c.scope,c.span].some(value=>normalized(value)&&(' '+target+' ').includes(' '+normalized(value)+' '));
  const candidates=[claim,...data.titleClaims,...data.excerptClaims].filter(c=>c?.label&&contained(c));
- const selected=candidates.find(c=>c.basis!=='role-action')||candidates.find(c=>c.basis==='role-action');
- if(selected)return {label:selected.label,basis:selected.basis,scope:selected.scope};
+ const specific=candidates.filter(c=>!genericLabels.has(c.label));
+ // Prefer a specific supported angle over generic action wording. A typed
+ // claim remains higher priority within equally informative candidates.
+ const selected=specific.find(c=>c.basis!=='role-action')||specific.find(c=>c.basis==='role-action');
+ if(selected)return {label:selected.label,basis:selected.basis,scope:selected.scope,modality:selected.modality,polarity:selected.polarity};
  // Reporting kind is already source-evidenced in the existing facets engine.
  const kinds={correction:'Correction',opinion:'Opinion',analysis:'Analysis',context:'Context','forecast / possibility':'Outlook','live coverage':'Live coverage'};
  if(normalized(row.title)===target&&kinds[row.kind])return {label:kinds[row.kind],basis:'report-kind'};
- return {label:'Other reporting',basis:'unknown'};
+ const fallback=candidates[0];
+ return fallback?{label:fallback.label,basis:fallback.basis,scope:fallback.scope,modality:fallback.modality,polarity:fallback.polarity}:{label:'Other reporting',basis:'unknown'};
 }
 export function readerAngle(row,text,claim){return readerAngleEvidence(row,text,claim).label;}
-const genericLabels=new Set(['Other reporting','Related reporting','Reported action']);
 export function principalStoryAngleEvidence(event){
  if(!event.leadMatchesHeadline)return {label:'Related reporting',basis:'related'};
  const row=event.lead,headline=readerAngleEvidence(row,event.headline);
