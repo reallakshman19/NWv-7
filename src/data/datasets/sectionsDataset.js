@@ -15,6 +15,7 @@ import {
   loadSectionsSnapshot,
   selectPrefetchedSectionItems,
 } from '../../adapters/sectionsSnapshotFetcher.js';
+import {sectionPreferenceKey} from '../orchestrator/appSectionsRequest.js';
 import { rankTopStories } from '../../services/topStories/topStoriesRanker.js';
 import { getAgeBand } from '../../services/topStories/topStoriesEvidenceAdmission.js';
 import { getTopStoriesPolicy } from '../../services/topStories/topStoriesPolicy.js';
@@ -391,7 +392,7 @@ export async function load(options = {}) {
   if(!options.signal?.aborted&&options.onSection)for(const summary of summaries)if(regional.has(summary.section)||!delivered.has(summary.section)){try{options.onSection(summary);}catch{/* advisory consumer */}}
   const failed = summaries.filter(summary => !summary.ok);
   const sectionItems = Object.fromEntries(summaries.map(summary => [summary.section, summary.items]));
-  let frontPage=[],duplicateHints=[],rankingError=null;
+  let frontPage=[],duplicateHints=[],rankingError=null,insightRankAuthority=null;
   try{
   const { epoch, lanes } = selectRankingLanes(fetchedSummaries, diagnostics);
   const allItems = lanes.flatMap(summary =>
@@ -410,7 +411,7 @@ export async function load(options = {}) {
   const eligibleRows = new Set(timeEligibleItems);
   const topFeedEvidence = topFeedRows.filter(item => eligibleRows.has(item));
   // The dedicated feed contributes evidence, never a second candidate.
-    ({frontPage,duplicateHints}=await rankSectionPool({timeEligibleItems,topFeedEvidence,settings,nowMs},{limit:options.frontPageLimit||25},rankTopStories,{signal:options.signal}));
+    ({frontPage,duplicateHints,insightRankAuthority}=await rankSectionPool({timeEligibleItems,topFeedEvidence,settings,nowMs},{limit:options.frontPageLimit||25},rankTopStories,{signal:options.signal}));
   }catch(error){
     // A genuine ranking failure cannot erase successfully acquired sections.
     options.signal?.throwIfAborted();
@@ -430,6 +431,7 @@ export async function load(options = {}) {
     data: {
       sections: sectionItems,
       frontPage,
+      insightRankAuthority:insightRankAuthority?{...insightRankAuthority,preferenceKey:sectionPreferenceKey(settings)}:null,
       summaries,
       performanceSummary: getPerformanceSummary(summaries),
       authority,

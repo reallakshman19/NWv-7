@@ -143,11 +143,14 @@ export function NewsProvider({ children, autoSections = true }) {
         const retainedLastKnownGood = outcomes.some(row => row.state === 'retained');
         const hasSuccessfulLane = outcomes.some(row => row.state === 'updated' || row.state === 'unchanged');
         const { frontPage, ...sections } = news;
+        const priorAuthority=envelopeRef.current?.data?.insightRankAuthority;
+        const currentAuthority=nextEnvelope?.data?.insightRankAuthority;
+        const retainedAuthority=status.frontPage?.state==='retained'&&priorAuthority?.preferenceKey===sectionPreferenceKey(settings)?priorAuthority:null;
         const applied = {
             ...nextEnvelope,
             ...(!hasSuccessfulLane ? { ok: false, error: nextEnvelope?.error || 'sections_refresh_empty' } : {}),
             ...(retainedLastKnownGood ? { freshness: 'stale', retainedLastKnownGood: true } : {}),
-            data: { ...nextEnvelope?.data, frontPage, sections, refreshStatus: status },
+            data: { ...nextEnvelope?.data, frontPage, sections, insightRankAuthority:currentAuthority||retainedAuthority, refreshStatus: status },
         };
         inheritResultTrace(applied,nextEnvelope);
         refreshStatusRef.current = status;

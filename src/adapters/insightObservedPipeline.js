@@ -62,6 +62,6 @@ export async function runInsightPipeline(fetcher,cfg,previousClusterSizes,backgr
   // The manual/live recovery pipeline gets the same continuity projection.
   const stamp=Number(observedAt)||prepared?.referenceMs||Date.now();
   const projected=attachRegistry?attachStoryRegistry(result,chooseStoryHistory(previousResult,fetcher.publishedStoryRegistry,stamp),stamp):result;
-  return pruneInsightResult(projected,prepared?.referenceMs??Date.now());
+  return pruneInsightResult(fetcher.topStoriesAuthority?{...projected,topStoriesAuthority:fetcher.topStoriesAuthority}:projected,prepared?.referenceMs??Date.now());
  }catch(error){const aborted=signal?.aborted;processing?.({outcome:aborted?'superseded':'failed',reasonCodes:[aborted?'APP-10':'PROC-02']});finish({outcome:aborted?'superseded':'failed',reasonCodes:[aborted?'APP-10':'PROC-01']});throw error;}
 }

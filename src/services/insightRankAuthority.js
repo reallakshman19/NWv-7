@@ -1,0 +1,40 @@
+import policy from '../../config/insight_ranked_briefing.json';
+import {selectTopStorySlots} from './topStories/topStoriesCore.js';
+import {getTopStoriesPolicy} from './topStories/topStoriesPolicy.js';
+import {isTopStoryTimeEligible} from './topStories/topStoriesSignals.js';
+import {newsUrl} from './newsStoryIdentity.js';
+
+export {policy as INSIGHT_RANK_POLICY};
+
+// Reuse the same already-scored candidates and existing slot selector. The
+// original evaluation, selected Main rows, score trace and display depth are
+// never mutated. Position in the selected Top 50 is the published rank, not
+// the raw score position before editorial slot admission.
+export function buildInsightRankAuthority(evaluation){
+ if(!evaluation||!Array.isArray(evaluation.scoredCandidates)||!Number.isFinite(evaluation.nowMs))return null;
+ const extended=getTopStoriesPolicy({...evaluation.policySnapshot,limit:policy.candidateLimit});
+ const selected=selectTopStorySlots(evaluation.scoredCandidates,{policy:extended,limit:policy.candidateLimit});
+ return {version:1,rankedAt:evaluation.nowMs,rows:selected.map((story,index)=>({rank:index+1,story}))};
+}
+export function safeInsightRankAuthority(evaluation){
+ try{return buildInsightRankAuthority(evaluation);}
+ catch(error){console.warn('[Insight] shared ranking extension unavailable:',error?.message||error);return null;}
+}
+// Store the compact parent authority, not a duplicate of every source report.
+export function compactInsightRankAuthority(authority){
+ if(!authority||!Array.isArray(authority.rows))return null;
+ return {...authority,rows:authority.rows.map(({rank,story})=>({rank,story:{
+  id:story.id,title:story.title,canonicalUrl:newsUrl(story),publishedAt:story.publishedAt,
+  timestampConfidence:story.timestampConfidence||story.publishedAtConfidence,
+  publishedAtSource:story.publishedAtSource||story.timestampSource,
+  fetchedAt:story.fetchedAt,status:story.status,expiresAt:story.expiresAt,expiryAt:story.expiryAt
+ }}))};
+}
+export function rankedInsightAnchors(authority,now){
+ if(authority?.version!==1||!Array.isArray(authority.rows)||!Number.isFinite(authority.rankedAt)||authority.rankedAt>now)return [];
+ const rankPolicy=getTopStoriesPolicy();
+ return authority.rows.filter(({rank,story})=>Number.isInteger(rank)&&rank>=1&&rank<=policy.candidateLimit&&newsUrl(story)&&
+  isTopStoryTimeEligible(story,now,rankPolicy)&&! /^(withdrawn|removed|expired|retracted)$/i.test(String(story.status||''))&&
+  ![story.expiresAt,story.expiryAt].some(value=>value&&(typeof value==='number'?value:Date.parse(value))<=now))
+  .sort((a,b)=>a.rank-b.rank);
+}

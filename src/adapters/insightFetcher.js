@@ -1,3 +1,4 @@
+import {loadInsightRankAuthority,withRankedInsightEvidence} from './insightRankedEvidence.js';
 import {INSIGHT_RETENTION_MS} from '../services/insightRetention.js';
 import { applyIncrementalUpdate, DEFAULT_CONFIG } from '../insight/src/index.ts';
 import {runInsightPipeline} from './insightObservedPipeline.js';
@@ -113,7 +114,7 @@ function withSnapshotFallback(primary, fallback, minPerSlot = MIN_LIVE_PER_SLOT)
  *
  * @returns {Promise<{ fetcher: Function, source: string, snapshotTs: number, contentHash: string }>}
  */
-export async function createInsightFetcher() {
+async function createInsightSourceFetcher() {
   const { preferSnapshots, browserWideFeedFetchAllowed } = getRuntimeCapabilities();
   const snapshotOnly = preferSnapshots || browserWideFeedFetchAllowed === false;
   const liveMode = getDatasetFetchMode('insight') === FETCH_MODES.LIVE;
@@ -209,6 +210,12 @@ export async function createInsightFetcher() {
     snapshotTs:  Date.now(),
     contentHash: '',
   };
+}
+
+export async function createInsightFetcher(){
+  const [info,authority]=await Promise.all([createInsightSourceFetcher(),loadInsightRankAuthority()]);
+  const cfg={...DEFAULT_CONFIG,...info.pipelineConfigOverrides};
+  return {...info,fetcher:withRankedInsightEvidence(info.fetcher,authority,cfg)};
 }
 
 import { buildInsightBenchmarkArticles } from '../benchmarks/insightBenchmark.js';

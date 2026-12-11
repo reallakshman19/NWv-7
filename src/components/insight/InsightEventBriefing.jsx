@@ -1,3 +1,8 @@
+import {useNews} from '../../context/NewsContext.jsx';
+import {getSettings} from '../../utils/storage.js';
+import {sectionPreferenceKey} from '../../data/orchestrator/appSectionsRequest.js';
+import {selectRankedInsightStories} from '../../services/insightRankedSelection.js';
+import {INSIGHT_RANK_POLICY} from '../../services/insightRankAuthority.js';
 import InsightQualification from './InsightQualification.jsx';
 import InsightAngleLabel from './InsightAngleLabel.jsx';
 import {INSIGHT_RETENTION_HOURS} from '../../services/insightRetention.js';
@@ -16,8 +21,15 @@ import '../../styles/InsightReaderTypography.css';
 const options = (events,key) => [...new Set(events.flatMap(event=>event[key]))].sort((a,b)=>a.localeCompare(b));
 export default function InsightEventBriefing({result}) {
   const [initialObservedAt] = useState(()=>Date.now());
-  const events = useMemo(()=>buildEventBriefings(result),[result]);
-  const eventsById=useMemo(()=>new Map(events.map(event=>[event.id,event])),[events]);
+  const news=useNews();
+  const preferenceKey=sectionPreferenceKey(getSettings());
+  const liveAuthority=news?.envelope?.data?.insightRankAuthority;
+  const cachedAuthority=result?.topStoriesAuthority;
+  const authority=[liveAuthority,cachedAuthority].filter(value=>value?.preferenceKey===preferenceKey).sort((a,b)=>b.rankedAt-a.rankedAt)[0]||null;
+  const allEvents = useMemo(()=>buildEventBriefings(result),[result]);
+  const rankClock=result?.retentionReferenceMs??initialObservedAt;
+  const events=useMemo(()=>selectRankedInsightStories(allEvents,authority,Math.max(rankClock,authority?.rankedAt||0)),[allEvents,authority,rankClock]);
+  const eventsById=useMemo(()=>new Map(allEvents.map(event=>[event.id,event])),[allEvents]);
   const anchorFor = event => event ? {id:event.id,storyId:event.continuity?.id,threadId:event.continuity?.thread?.id,memberIds:event.memberIds,memberUrls:event.memberUrls} : null;
   const [selectionState,setSelectionState] = useState(()=>({events,anchor:anchorFor(events[0])}));
   const selection = selectionState.anchor;
@@ -34,10 +46,8 @@ export default function InsightEventBriefing({result}) {
   const [region,setRegion] = useState('');
   const [sort,setSort] = useState('rank');
   const [lane,setLane] = useState('briefing');
-  const [briefingMode,setBriefingMode]=useState('balanced');
   const [place,setPlace] = useState('');
   const [kind,setKind]=useState('');
-  const [windowState,setWindowState] = useState({key:'',count:0});
   const [detailOpen,setDetailOpen] = useState(false);
   const [threadNotice,setThreadNotice]=useState(false);
   const listRef = useRef(null);
@@ -46,19 +56,16 @@ export default function InsightEventBriefing({result}) {
   const focusBack = useRef(false);
   const headingRef=useRef(null);
   const hasFacet = Boolean(query.trim() || category || region || place || kind || sort !== 'rank');
-  const filtered = useMemo(()=>filterBriefings(selectInsightLane(events,lane,hasFacet,briefingMode),query,category,region,sort)
-    .filter(event => (!place || event.places.includes(place))&&(!kind||event.reportKinds.includes(kind))),[events,lane,hasFacet,query,category,region,sort,place,kind,briefingMode]);
-  const pageSize = result?.parents?.length || events.length;
-  const windowKey = JSON.stringify([lane,query,category,region,place,kind,sort,briefingMode]);
-  const windowCount = windowState.key === windowKey ? Math.max(pageSize,windowState.count) : pageSize;
-  const displayed = useMemo(()=>filtered.slice(0,windowCount),[filtered,windowCount]);
+  const filtered = useMemo(()=>filterBriefings(selectInsightLane(events,lane,hasFacet,'featured'),query,category,region,sort)
+    .filter(event => (!place || event.places.includes(place))&&(!kind||event.reportKinds.includes(kind))),[events,lane,hasFacet,query,category,region,sort,place,kind]);
+  const displayed=filtered;
   const listMedia=useMemo(()=>showImages?assignInsightMedia(displayed.filter(event=>event.leadMatchesHeadline).map(event=>event.lead),mediaClock,publishedMedia):new Map(),[displayed,showImages,publishedMedia,mediaClock]);
   const featuredImageId=useMemo(()=>displayed.find(event=>event.featured&&listMedia.has(event.lead?.id))?.id,[displayed,listMedia]);
   const categories = useMemo(()=>options(events,'topics'),[events]);
   const regions = useMemo(()=>options(events,'regions'),[events]);
   const places = useMemo(()=>options(events,'places'),[events]);
   const kinds=useMemo(()=>options(events,'reportKinds'),[events]);
-  const resolved = useMemo(()=>resolveBriefingSelection(events,selection),[events,selection]);
+  const resolved = useMemo(()=>selection?resolveBriefingSelection(allEvents,selection):{event:events[0]||null,state:'initial'},[allEvents,events,selection]);
   const current = resolved.event;
   // Adjust selection only when a new edition arrives, not from an effect.
   // Retain the previous anchor if no unique successor exists.
@@ -84,13 +91,12 @@ export default function InsightEventBriefing({result}) {
   const back = () => {focusBack.current=true;setDetailOpen(false);};
   return <div className={'ib-root'+(detailOpen?' ib-detail-open':'')} data-reading-size={readingSize} data-insight-briefing>
     <nav className="ib-lanes" aria-label="Insight reading scope">
-      {INSIGHT_LANES.map(item=><button key={item.id} type="button" aria-pressed={lane===item.id} onClick={()=>setLane(item.id)}>{item.label}</button>)}
+      {INSIGHT_LANES.map(item=><button key={item.id} type="button" aria-pressed={lane===item.id} onClick={()=>setLane(item.id)}>{item.id==='all'?'All selected':item.label}</button>)}
       <details className="ib-reading-options"><summary>Reading options</summary><div className="ib-reading-controls">
       <label className="ib-place">Text size<select aria-label="Text size" value={readingSize} onChange={e=>setReadingSize(e.target.value)}><option value="compact">Compact</option><option value="standard">Standard</option><option value="large">Large</option></select></label>
       <label className="ib-place">Images<select aria-label="Images" value={showImages?'on':'off'} onChange={e=>setShowImages(e.target.value==='on')}><option value="on">Show</option><option value="off">Hide</option></select></label>
       <label className="ib-place">Summary<select aria-label="Summary" value={summaryLimit} onChange={e=>setSummaryLimit(Number(e.target.value))}><option value={2}>Brief</option><option value={4}>Expanded</option></select></label>
       <label className="ib-place">Timeline entries<select aria-label="Timeline entries" value={timelineLimit} onChange={e=>setTimelineLimit(Number(e.target.value))}><option value={1}>1</option><option value={3}>3</option><option value={5}>5</option></select></label>
-      <label className="ib-place">Briefing style<select aria-label="Briefing style" value={briefingMode} onChange={e=>setBriefingMode(e.target.value)}><option value="balanced">Balanced</option><option value="featured">Featured</option></select></label>
       <label className="ib-place">History window<select value={historyHours} onChange={e=>setHistoryHours(Number(e.target.value))}>{historyPolicy.storyHistoryWindowOptionsHours.filter(hours=>hours<=INSIGHT_RETENTION_HOURS).map(hours=><option key={hours} value={hours}>{hours}h</option>)}</select></label>
       <label className="ib-place">Reporting type<select value={kind} onChange={e=>setKind(e.target.value)}><option value="">All types</option>{kinds.map(x=><option key={x}>{x}</option>)}</select></label>
       {places.length>0 && <label className="ib-place">Mentioned place<select value={place} onChange={e=>setPlace(e.target.value)}><option value="">Any place</option>{places.map(x=><option key={x}>{x}</option>)}</select></label>}
@@ -104,21 +110,22 @@ export default function InsightEventBriefing({result}) {
     </div>
     <div className="ib-layout">
       <section className="ib-list" aria-label="Ranked events" ref={listRef}>
-        <h2>Stories <span className="ib-meta">{filtered.length} of {events.length}</span></h2>
-        <p className="ib-meta">{lane==='briefing'&&!hasFacet?(briefingMode==='balanced'?'Today’s briefing':'Featured stories'):'Explore stories'}</p>
+        <h2>Top {INSIGHT_RANK_POLICY.storyLimit} Insight <span className="ib-meta">{filtered.length} of {events.length}</span></h2>
+        <p className="ib-meta">From the Top {INSIGHT_RANK_POLICY.candidateLimit} ranked news stories</p>
+        {!authority&&<InsightQualification kind="warning">Top Stories ranking is not yet available. Source reports are retained for the next shared edition.</InsightQualification>}
         {!Array.isArray(result?.rankedParents) && <InsightQualification>Only featured stories are available in this edition.</InsightQualification>}
-        {!filtered.length && <p>No events match the selected filters.</p>}
+        {!filtered.length && authority&&<p>{events.length?'No selected stories match the filters.':'No multi-angle stories identified in this edition.'}</p>}
         {displayed.map(event=><div key={event.id} className={'ib-story-card'+(event.id===featuredImageId?' ib-story-card-lead':'')+(current?.id===event.id?' ib-story-card-selected':'')}>
           <InsightReaderMedia row={listMedia.get(event.lead?.id)} placement="list" featured={event.id===featuredImageId}/>
           <button className="ib-event" type="button" aria-current={current?.id===event.id?'true':undefined}
           ref={current?.id===event.id?selectedButton:null} onClick={()=>choose(event)}>
           <span className="ib-category">{event.topics.find(x=>x!=='Unclassified')||'News'}</span>
-          <strong className="ib-story-headline">{event.headline}</strong>
+          <strong className="ib-story-headline">{event.insightRank}. {event.headline}</strong>
+          <span className="ib-meta">Top Stories #{event.topStoryRank} · {event.distinctAngleCount} angles</span>
           <InsightAngleLabel evidence={principalStoryAngleEvidence(event)} passive/>
           <span className="ib-meta">{event.latest?.publishedAt?new Date(event.latest.publishedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' · ':''}{event.visibleCount} {event.visibleCount===1?'report':'reports'}{(event.contextOnly||event.weak||event.continuity?.thread?.occurrences.length>1)&&<InsightQualification passive kind={event.weak?'warning':'related'}>{event.contextOnly?'Analysis / context':event.weak?'Limited coverage':'Related coverage'}</InsightQualification>}</span>
           
         </button></div>)}
-        {displayed.length<filtered.length && <button type="button" onClick={()=>setWindowState({key:windowKey,count:windowCount+pageSize})}>Show more ({filtered.length-displayed.length} remaining)</button>}
       </section>
       <div className="ib-reader">
         <button className="ib-back" type="button" onClick={back}>← All stories</button>
