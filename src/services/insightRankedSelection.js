@@ -5,11 +5,16 @@ import {editorialEvidenceFor,sourceExcerpt} from './insightEditorialBrief.js';
 import {supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
 import {publisherHeadlineBody} from '../insight/src/cluster/publisherHeadline.js';
 import {angleIsGeneric} from './insightEditorialAngles.js';
+import {latestCorrection} from './insightEventBriefing.js';
+import {extractAttributedDevelopment,extractReportedChanges} from './insightClaimTransitions.js';
+import {articleImageCandidates} from '../features/home/articlePresentation.js';
 import {ownSourceText} from './insightStoryContext.js';
 
 const norm=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const generic=new Set(['Other reporting','Related reporting','Reported action','Attributed statement','Unknown']);
 const visible=row=>Boolean(row?.id&&row.url&&row.title&&!row.hidden&&row.publishedAt>0);
+const uniq=values=>[...new Set(values.filter(Boolean))];
+const occurrence=row=>row?.occurrenceAnchorId||'report:'+row?.id;
 const byUrl=rows=>new Set(rows.map(value=>newsUrl({url:value})).filter(Boolean));
 
 function matchingAnchor(event,url){
@@ -30,8 +35,9 @@ export function distinctRankedAngles(rows){
  for(const row of rows.filter(visible)){
   const headline=reportAngleEvidence(row,publisherHeadlineBody(row));
   const excerpt=sourceExcerpt(row);
-  const candidates=[headline,...[...excerpt.sentences,...excerpt.context].map(text=>readerAngleEvidence(row,text))];
-  const data=editorialEvidenceFor(row);
+  const data=editorialEvidenceFor(row),passages=[...excerpt.sentences,...excerpt.context];
+  const eligibleClaims=[...data.titleClaims,...data.excerptClaims.filter(claim=>passages.some(text=>(' '+norm(text)+' ').includes(' '+norm(claim.scope)+' ')))];
+  const candidates=[headline,...passages.map(text=>readerAngleEvidence(row,text)),...eligibleClaims.map(claim=>readerAngleEvidence(row,claim.scope,claim))];
   for(const evidence of candidates){
    if(!evidence?.scope||generic.has(evidence.label)||angleIsGeneric(evidence.label)||evidence.basis==='report-kind'||!ownSourceText(row,evidence.scope))continue;
    const scope=norm(evidence.scope);
@@ -43,9 +49,12 @@ export function distinctRankedAngles(rows){
  }
  return findings;
 }
+function anchoredContinuity(event,anchor){
+ return occurrence(event.lead)===occurrence(anchor)?event.continuity:null;
+}
 function relatedOccurrences(event,anchor,byId){
  const peers=new Map();
- const thread=event.continuity?.thread;
+ const thread=anchoredContinuity(event,anchor)?.thread;
  if(thread?.basis==='qualified scope'){
   for(const member of thread.occurrences||[]){
    const peer=byId.get(member.parentId);
@@ -63,12 +72,36 @@ function relatedOccurrences(event,anchor,byId){
   const local=occurrenceRows(event,anchor);
   const others=(peer.reports||[]).filter(visible);
   const witnesses=others.filter(other=>local.some(row=>
-   row.threadReference?.relation==='thread'&&row.threadReference.anchorReportId===other.id||
-   other.threadReference?.relation==='thread'&&other.threadReference.anchorReportId===row.id));
+   (row.threadReference?.relation==='thread'&&row.threadReference.anchorReportId===other.id)||
+   (other.threadReference?.relation==='thread'&&other.threadReference.anchorReportId===row.id)||
+   (link.witnesses||[]).some(w=>w.localId===row.id&&w.peerId===other.id)));
   const keys=new Set(witnesses.map(row=>row.occurrenceAnchorId||'report:'+row.id));
   if(keys.size===1)peers.set(peer.id,{peer,witness:witnesses[0]});
  }
  return [...peers.values()];
+}
+// Project the ranked anchor rather than an unrelated canonical headline from
+// a broader engine parent. Only same-occurrence or witnessed thread reports
+// contribute to the selected story. Reuse the existing transition extractors.
+function projectRankedStory(event,anchor,rows,angles,rank,url,authority,index){
+ const reports=Array.from(new Map(rows.map(row=>[row.id,row])).values()).sort((a,b)=>b.publishedAt-a.publishedAt||String(a.id).localeCompare(String(b.id)));
+ const known=new Set(reports.map(row=>row.id));
+ const hidden=(event.reports||[]).filter(row=>row.hidden&&known.has(row.survivorId)&&row.suppressionReason!=='TIER_C_FALLBACK_SUPPRESSED');
+ const topics=uniq(reports.flatMap(row=>(row.topicEvidence||[]).map(item=>item.label)));
+ const kinds=uniq(reports.map(row=>row.kind));
+ return {...event,featured:true,headline:anchor.title,lead:anchor,leadMatchesHeadline:true,leadHasMedia:articleImageCandidates(anchor).length>0,
+  continuity:anchoredContinuity(event,anchor),reports:[...reports,...hidden],latest:reports[0],visibleCount:reports.length,
+  memberIds:uniq([...reports,...hidden].map(row=>row.id)),memberUrls:uniq([url,...reports.map(row=>row.url),...hidden.map(row=>row.url)]),
+  publisherCount:uniq(reports.map(row=>row.publisherFamily)).length,
+  originCount:uniq(reports.map(row=>row.attributedOrigin)).length,relayCount:reports.filter(row=>row.relay).length,
+  unknownOriginCount:reports.filter(row=>!row.attributedOrigin).length,
+  topics:topics.length?topics:event.topics,categories:uniq(reports.map(row=>row.category||row.domain)),
+  regions:uniq(reports.map(row=>row.region)),places:uniq(reports.flatMap(row=>row.places||[])),reportKinds:kinds,
+  searchText:norm(reports.map(row=>[row.title,row.excerpt,row.category,row.region].join(' ')).join(' ')),
+  matchesExcerpt:query=>reports.some(row=>norm(row.excerpt).includes(query)),
+  correction:latestCorrection(reports),development:extractAttributedDevelopment(reports),reportedChanges:extractReportedChanges(reports),
+  revisionCount:reports.reduce((n,row)=>n+(row.revisionHistory?.length||0),0),
+  topStoryRank:rank,insightRank:index,distinctAngleCount:angles.length,rankedAngleEvidence:angles,rankedAnchorUrl:url,rankedAt:authority.rankedAt};
 }
 export function selectRankedInsightStories(events,authority,now){
  const anchors=rankedInsightAnchors(authority,now);
@@ -86,7 +119,7 @@ export function selectRankedInsightStories(events,authority,now){
   const matches=(index.get(url)||[]).flatMap(event=>{const anchor=matchingAnchor(event,url);return anchor?[{event,anchor}]:[];});
   if(matches.length!==1)continue;
   const {event,anchor}=matches[0];
-  const thread=event.continuity?.thread;
+  const thread=anchoredContinuity(event,anchor)?.thread;
   const threadId=thread?.id;
   if(seenEvents.has(event.id)||(threadId&&seenThreads.has(threadId)))continue;
   const related=relatedOccurrences(event,anchor,byId);
@@ -95,8 +128,7 @@ export function selectRankedInsightStories(events,authority,now){
   if(angles.length<INSIGHT_RANK_POLICY.minimumDistinctAngles)continue;
   seenEvents.add(event.id);for(const {peer} of related)seenEvents.add(peer.id);
   if(threadId)seenThreads.add(threadId);
-  selected.push({...event,featured:true,topStoryRank:rank,insightRank:selected.length+1,distinctAngleCount:angles.length,
-    rankedAngleEvidence:angles,rankedAnchorUrl:url,rankedAt:authority.rankedAt});
+  selected.push(projectRankedStory(event,anchor,rows,angles,rank,url,authority,selected.length+1));
  }
  return selected;
 }

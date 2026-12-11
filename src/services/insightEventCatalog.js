@@ -69,8 +69,12 @@ export function relatedEventIndex(result) {
     for(const [id,otherId] of [[link.leftParentId,link.rightParentId],[link.rightParentId,link.leftParentId]]){
       if(!index.has(id))index.set(id,[]);
       const links=index.get(id),existing=links.find(row=>row.id===otherId);
-      const next={id:otherId,reason:link.reason,relation:link.relation||'related'};
-      if(!existing)links.push(next);else if(next.relation==='thread'&&existing.relation!=='thread')Object.assign(existing,next);
+      const witness=link.relation==='thread'?{localId:id===link.leftParentId?link.leftId:link.rightId,peerId:id===link.leftParentId?link.rightId:link.leftId}:null;
+      const next={id:otherId,reason:link.reason,relation:link.relation||'related',witnesses:witness?[witness]:[]};
+      if(!existing)links.push(next);else if(next.relation==='thread'){
+        if(existing.relation!=='thread')Object.assign(existing,next);
+        else if(witness&&!existing.witnesses.some(row=>row.localId===witness.localId&&row.peerId===witness.peerId))existing.witnesses.push(witness);
+      }
     }
   }
   return index;

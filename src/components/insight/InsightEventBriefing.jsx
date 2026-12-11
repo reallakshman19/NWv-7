@@ -66,7 +66,7 @@ export default function InsightEventBriefing({result}) {
   const places = useMemo(()=>options(events,'places'),[events]);
   const kinds=useMemo(()=>options(events,'reportKinds'),[events]);
   const resolved = useMemo(()=>selection?resolveBriefingSelection(allEvents,selection):{event:events[0]||null,state:'initial'},[allEvents,events,selection]);
-  const current = resolved.event;
+  const current = events.find(event=>event.id===resolved.event?.id)||resolved.event;
   // Adjust selection only when a new edition arrives, not from an effect.
   // Retain the previous anchor if no unique successor exists.
   if(selectionState.events !== events) {
@@ -106,7 +106,7 @@ export default function InsightEventBriefing({result}) {
       <label>Search stories<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label>
       <label>Topic<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">All topics</option>{categories.map(x=><option key={x}>{x}</option>)}</select></label>
       <label>Feed region<select value={region} onChange={e=>setRegion(e.target.value)}><option value="">All regions</option>{regions.map(x=><option key={x}>{x}</option>)}</select></label>
-      <label>Sort<select value={sort} onChange={e=>setSort(e.target.value)}><option value="rank">Relevance</option><option value="latest">Latest report</option><option value="coverage">Coverage</option></select></label>
+      <label>Sort<select value={sort} onChange={e=>setSort(e.target.value)}><option value="rank">Top Stories rank</option><option value="latest">Latest report</option><option value="coverage">Coverage</option></select></label>
     </div>
     <div className="ib-layout">
       <section className="ib-list" aria-label="Ranked events" ref={listRef}>
@@ -133,7 +133,7 @@ export default function InsightEventBriefing({result}) {
         {resolved.state==='ambiguous' && <p role="status">Select an updated story.</p>}
         {resolved.state==='absent' && <p role="status">Story unavailable. Select another story.</p>}
         {current && !filtered.includes(current) && <InsightQualification>Selected story is outside current filters.</InsightQualification>}
-        {current && <><InsightBriefingDetail mediaClock={mediaClock} publishedMedia={publishedMedia} showImages={showImages} summaryLimit={summaryLimit} timelineLimit={timelineLimit} event={current} view={view} setView={setView} headingRef={headingRef} historyHours={historyHours} observedAt={result?.retentionReferenceMs??initialObservedAt} eventsById={eventsById} onSelectOccurrence={id=>{const next=eventsById.get(id);if(next)choose(next);}}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Related stories</h3>{current.related.flatMap(link=>{const other=events.find(event=>event.id===link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other)}>{other.headline}<span className="ib-meta">{link.relation==='thread'?'Related reporting':'Related story'}</span></button>]:[];})}</section>}</>}
+        {current && <><InsightBriefingDetail mediaClock={mediaClock} publishedMedia={publishedMedia} showImages={showImages} summaryLimit={summaryLimit} timelineLimit={timelineLimit} event={current} view={view} setView={setView} headingRef={headingRef} historyHours={historyHours} observedAt={result?.retentionReferenceMs??initialObservedAt} eventsById={eventsById} onSelectOccurrence={id=>{const next=eventsById.get(id);if(next)choose(next);}}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Related stories</h3>{current.related.flatMap(link=>{const other=eventsById.get(link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other)}>{other.headline}<span className="ib-meta">{link.relation==='thread'?'Related reporting':'Related story'}</span></button>]:[];})}</section>}</>}
       </div>
     </div>
   </div>;

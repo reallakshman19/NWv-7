@@ -52,7 +52,7 @@ function report(id, story, hidden, prepared, facets) {
 }
 // No generated proposition is inferred from lexical novelty. A correction is
 // displayed as a source-marked correction, not as independently verified truth.
-function latestCorrection(reports) {
+export function latestCorrection(reports) {
   return reports.find(row => !row.hidden && row.correction && row.url && row.publishedAt && row.title
     && !reports.some(other => other.id !== row.id && other.contentKey && other.contentKey === row.contentKey
       && other.publishedAt && other.publishedAt <= row.publishedAt)) || null;

@@ -33,7 +33,7 @@ export function compactInsightRankAuthority(authority){
 export function rankedInsightAnchors(authority,now){
  if(authority?.version!==1||!Array.isArray(authority.rows)||!Number.isFinite(authority.rankedAt)||authority.rankedAt>now)return [];
  const rankPolicy=getTopStoriesPolicy();
- return authority.rows.filter(({rank,story})=>Number.isInteger(rank)&&rank>=1&&rank<=policy.candidateLimit&&newsUrl(story)&&
+ return authority.rows.filter(entry=>entry?.story).filter(({rank,story})=>Number.isInteger(rank)&&rank>=1&&rank<=policy.candidateLimit&&newsUrl(story)&&
   isTopStoryTimeEligible(story,now,rankPolicy)&&! /^(withdrawn|removed|expired|retracted)$/i.test(String(story.status||''))&&
   ![story.expiresAt,story.expiryAt].some(value=>value&&(typeof value==='number'?value:Date.parse(value))<=now))
   .sort((a,b)=>a.rank-b.rank);
