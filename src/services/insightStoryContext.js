@@ -17,11 +17,12 @@ export function ownSourceText(row,text){
 export function reportedContextRole(row,text){
  if(!ownSourceText(row,text))return null;
  const scope=cleanSourceText(text);
- if(!sufficientlyComplete(scope)||memoir.test(scope)||/\?/u.test(scope)||incompleteReaderPassage(row,scope))return null;
+ if(!sufficientlyComplete(scope)||memoir.test(scope)||/\?/u.test(scope)||incompleteReaderPassage(scope))return null;
  // Publisher boilerplate, definitions and a topic-only 'impact' headline are
  // not evidence of significance. Quoted interrogatives retain their format.
  if(/\bthe post\b.{0,250}\bappeared first on\b/iu.test(scope)||/^\s*[“‘"']?\s*(?:is it|was it|why is|how can|what is)\b/iu.test(scope)||/\b(?:means that|refers to)\b/iu.test(scope)&&/^[“‘"']/u.test(scope))return null;
  if(/\bimpact on\b/iu.test(scope)&&/(?:check latest|check live|what to know|what it means)\b/iu.test(scope))return null;
+ if(/^[^:]{1,100}\bimpact on\b[^:]*:\s*/iu.test(scope)&&!/(?:resulting in|led to|due to|because|demand|affect|fell|rose|declined|increased|decreased)/iu.test(scope.split(':').slice(1).join(':')))return null;
  for(const role of roles){
   const match=role.pattern.exec(scope);
   if(!match)continue;
@@ -40,7 +41,7 @@ export function reportedContextRole(row,text){
 export function reportedSequence(row,text){
  if(!ownSourceText(row,text))return null;
  const scope=cleanSourceText(text);
- if(!sufficientlyComplete(scope)||memoir.test(scope)||incompleteReaderPassage(row,scope)||/\?/u.test(scope)||/^[“‘"']/u.test(scope))return null;
+ if(!sufficientlyComplete(scope)||memoir.test(scope)||incompleteReaderPassage(scope)||/\?/u.test(scope)||/^[“‘"']/u.test(scope))return null;
  const marker=connectors.exec(scope);
  if(!marker)return null;
  const current=scope.slice(0,marker.index).trim(),prior=scope.slice(marker.index+marker[0].length).trim();
