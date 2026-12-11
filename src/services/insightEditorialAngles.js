@@ -2,6 +2,7 @@
 // occurrence matching and reported-change extraction.
 import policy from '../../config/insight_editorial_angles.json';
 import {cleanAssertionText} from '../insight/src/cluster/sourceAssertion.js';
+import {compositionFrame,editorialFormat} from './insightEditorialComposition.js';
 import {publisherHeadlineBody} from '../insight/src/cluster/publisherHeadline.js';
 const normal=value=>cleanAssertionText(value).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const has=(text,part)=>Boolean(part)&&(' '+text+' ').includes(' '+part+' ');
@@ -19,7 +20,8 @@ export function editorialFrame(row,text){
  const title=normal(publisherHeadlineBody(row)),original=normal(row.title);
  const excerpt=normal(row.excerpt??row.summary);
  if(!has(title,key)&&!has(original,key)&&!has(excerpt,key))return null;
- const format=policy.formatLabels[row.kind]||null;
+ const format=policy.formatLabels[row.kind]||editorialFormat(scope)||null;
+ const composed=compositionFrame(scope,format);
  for(const rule of rules){
   const action=rule.action.exec(scope),context=rule.context.exec(scope);
   if(!action||!context||rule.exclude?.test(scope))continue;
@@ -31,7 +33,7 @@ export function editorialFrame(row,text){
   const stage=prospective&&['completed','decision','reported'].includes(rule.stage)?'prospective':rule.stage;
   return {label:rule.label,basis:'editorial-frame',scope,domain:rule.domain,stage,format,modality,polarity:negative.test(scope)?'negative or qualified':'affirmative',frameId:rule.id,policyVersion:policy.version};
  }
- return null;
+ return composed;
 }
 export function preferEditorialFrame(frame,existing){
  if(!frame)return false;
