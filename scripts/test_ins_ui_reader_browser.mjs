@@ -125,7 +125,7 @@ try{
     if(!await card.count())continue;
     const photo=card.locator('figure[data-story-photo]');
     try{await photo.waitFor({state:'attached',timeout:4000});row.mediaProbe.found++;}catch{continue;}
-    if(await photo.isVisible()){await photo.scrollIntoViewIfNeeded();try{await card.locator('figure[data-photo-state="decoded"]').first().waitFor({timeout:2000});}catch{}await observeRoles(card,'List');}
+    if(await photo.isVisible()){try{await photo.scrollIntoViewIfNeeded({timeout:2000});await card.locator('figure[data-photo-state="decoded"]').first().waitFor({timeout:2000});}catch(error){(row.mediaChurn??=[]).push({view:'List',error:String(error)});}await observeRoles(card,'List');}
     await card.locator('button.ib-event').click();
     const readerPhoto=detail.locator('figure[data-story-photo]').first();
     let decoded=false;
@@ -140,7 +140,13 @@ try{
        await detail.getByRole('button',{name:view,exact:true}).click();
        const region=detail.getByRole('region',{name:view,exact:true});
        const figures=region.locator('figure[data-story-photo]:visible');
-       for(const figure of (await figures.all()).slice(0,3)){await figure.scrollIntoViewIfNeeded();try{await figure.locator('img').waitFor({timeout:1500});await figure.waitFor({state:'visible',timeout:1500});}catch{}}
+       // Failed publisher images legitimately disappear while the live DOM updates.
+       // Re-query current visible slots, record churn, and still require decoded credit evidence.
+       for(let index=0;index<Math.min(3,await figures.count());index++){
+        const figure=figures.nth(index);
+        try{await figure.scrollIntoViewIfNeeded({timeout:2000});await figure.locator('img').waitFor({timeout:1500});}
+        catch(error){(row.mediaChurn??=[]).push({view,index,error:String(error)});}
+       }
        await observeRoles(region,view);
        await detail.getByRole('button',{name:view,exact:true}).click();
       }
@@ -153,7 +159,7 @@ try{
    // Browse the normal ranked briefing without search: capture real featured media.
    await search.fill('');
    const featured=list.locator('.ib-story-card-lead figure[data-story-photo]:visible').first();
-   if(await featured.count()){await featured.scrollIntoViewIfNeeded();try{await list.locator('.ib-story-card-lead figure[data-photo-state="decoded"]:visible').first().waitFor({timeout:4000});}catch{}await observeRoles(list,'Featured list');}
+   if(await featured.count()){try{await featured.scrollIntoViewIfNeeded({timeout:2000});await list.locator('.ib-story-card-lead figure[data-photo-state="decoded"]:visible').first().waitFor({timeout:4000});}catch(error){(row.mediaChurn??=[]).push({view:'Featured list',error:String(error)});}await observeRoles(list,'Featured list');}
    console.log('INS_UI_MEDIA',JSON.stringify({width,...row.mediaProbe,observedRoles:[...new Set(row.roles.map(x=>x.role))]}));
    assert.deepEqual(errors,[]);
    if(width===390||width===1440){
