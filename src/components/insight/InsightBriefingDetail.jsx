@@ -7,6 +7,7 @@ import {withinInsightWindow,isInsightReportCurrent} from '../../services/insight
 import React,{useMemo} from 'react';
 import InsightReaderMedia from './InsightReaderMedia.jsx';
 import InsightCrispSummary from './InsightCrispSummary.jsx';
+import InsightStoryBriefing from './InsightStoryBriefing.jsx';
 import InsightCompactTimeline from './InsightCompactTimeline.jsx';
 import InsightReaderActions from './InsightReaderActions.jsx';
 import {assignInsightMedia,selectInsightHeroMedia} from '../../services/insightReaderPresentation.js';
@@ -66,6 +67,7 @@ export default function InsightBriefingDetail({event, view, setView, headingRef,
     <section aria-label="Overview">
       <InsightReaderMedia row={media.hero} placement="detail" eager/>
       <InsightCrispSummary event={event} projection={projection} limit={summaryLimit}/>
+      <InsightStoryBriefing event={event} projection={projection} continuity={continuity} eventsById={eventsById} limit={summaryLimit} onSelectOccurrence={onSelectOccurrence}/>
       <InsightCompactTimeline event={event} limit={timelineLimit}/>
       <InsightReaderActions view={view} setView={setView}/>
       <details className="ib-evidence"><summary>Full reporting and evidence</summary><InsightEditorialOverview event={event} continuity={continuity} projection={projection} revisionCount={sourceVersionProjection.count} storyChanges={changes}/></details>
