@@ -28,7 +28,7 @@ try{
    const first=list.getByRole('button').first();
    const title=(await first.locator('strong').innerText()).trim();
    const sourceRequests=requests.length;
-   const search=page.getByRole('searchbox',{name:'Search events'});
+   const search=page.getByRole('searchbox',{name:'Search stories'});
    await search.fill(title);
    await list.getByRole('button').first().waitFor();
    assert.equal(await list.getByRole('button').count(),1);
@@ -43,6 +43,8 @@ try{
     await detail.getByRole('button',{name:view,exact:true}).click();
     await detail.getByRole('region',{name:view,exact:true}).waitFor();
     if(view==='Overview'){
+      await detail.locator('.ib-crisp').waitFor();
+      await detail.getByText('Full reporting and evidence',{exact:true}).click();
       const assertion=detail.locator('.ib-assertion');
       await assertion.waitFor();
       assert.match(await assertion.innerText(),/^(Reported assertion|Related report)/);
@@ -60,7 +62,7 @@ try{
    for(const link of await detail.getByRole('link').all())assert.match(await link.getAttribute('href'),/^https?:\/\//);
    record('valid source links');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'page overflow');record('no horizontal overflow');
-   if(viewport.width<720){await page.getByRole('button',{name:'Back to events'}).click();await list.getByRole('button').first().waitFor();}else{await detail.getByRole('button',{name:'Overview',exact:true}).click();await detail.getByRole('region',{name:'Overview',exact:true}).waitFor();}record('return navigation');
+   if(viewport.width<720){await page.getByRole('button',{name:'All stories'}).click();await list.getByRole('button').first().waitFor();}else{await detail.getByRole('button',{name:'Overview',exact:true}).click();await detail.getByRole('region',{name:'Overview',exact:true}).waitFor();}record('return navigation');
    assert.equal(requests.length,sourceRequests,'local interactions triggered new Insight acquisition');
    assert.deepEqual(errors,[]);record('no extra acquisition or page errors');
    outcomes.push({viewport,count,initialMs,timings,scenarios,sourceRequests,afterInteractionRequests:requests.length,status:'PASS'});

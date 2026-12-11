@@ -1,5 +1,6 @@
-import {articleImageCandidates,mediaResponseRank} from '../features/home/articlePresentation.js';
+import {articleImageCandidates,mediaResponseRank,uncroppedPublisherImage} from '../features/home/articlePresentation.js';
 import {cleanSourceText} from './insightEditorialBrief.js';
+import {withPublishedInsightMedia} from './insightPublishedMedia.js';
 const key=value=>cleanSourceText(String(value||'')).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
 // Present complete source statements, not synthesized or truncated assertions.
@@ -7,30 +8,44 @@ export function conciseInsightBrief(event,projection,limit){
  const primary=projection.synthesis.primary,row=primary.source;
  if(!row)return {lead:[],highlights:[],contextOnly:false};
  const seen=new Set([key(event.headline)]),lead=[],highlights=[];
- const add=(text,source,kind,contextOnly=false)=>{
-   if(!source?.url||!key(text)||seen.has(key(text)))return null;
-   seen.add(key(text));return {text,source,kind,contextOnly};
+ const remaining=()=>limit-lead.length-highlights.length;
+ const add=(target,text,source,kind,contextOnly=false,claim=null)=>{
+   if(remaining()<=0||!source?.url||!key(text)||seen.has(key(text)))return;
+   seen.add(key(text));
+   target.push({text,source,kind,contextOnly,modality:claim?.modality,polarity:claim?.polarity,candidate:claim?.basis==='role-action'});
  };
- if(!event.leadMatchesHeadline){const item=add(row.title,row,'Related report',true);if(item)lead.push(item);}
- for(const text of primary.sentences){if(lead.length>=limit)break;const item=add(text,row,'Reported finding',!event.leadMatchesHeadline);if(item)lead.push(item);}
- if(!lead.length)for(const text of primary.context){const item=add(text,row,'Related context',true);if(item)lead.push(item);if(lead.length>=limit)break;}
+ if(!event.leadMatchesHeadline)add(lead,row.title,row,'Related report',true);
+ // One primary finding first, then a genuinely distinct attributed angle.
+ const direct=primary.sentences;
+ for(const text of direct){if(lead.length)break;add(lead,text,row,'Reported finding',!event.leadMatchesHeadline);}
+ if(!lead.length)for(const text of primary.context){add(lead,text,row,'Related context',true);if(lead.length)break;}
  for(const {kind,contribution} of projection.synthesis.angles){
-   if(highlights.length>=limit)break;
-   const item=add(contribution.text,contribution.row,kind);
-   if(item)highlights.push({...item,modality:contribution.claim?.modality,polarity:contribution.claim?.polarity,candidate:contribution.claim?.basis==='role-action'});
+   if(!remaining())break;
+   add(highlights,contribution.text,contribution.row,kind,false,contribution.claim);
+ }
+ for(const text of direct)add(lead,text,row,'Reported finding',!event.leadMatchesHeadline);
+ for(const text of primary.context)add(lead,text,row,'Related context',true);
+ // The existing synthesis already removes covered claims; never relabel its
+ // contextual excerpts as corroboration. Fill only remaining reader slots.
+ for(const item of projection.synthesis.context||[]){
+   for(const text of item.sentences||[])add(highlights,text,item.source,'Other reporting');
+   for(const text of item.context||[])add(highlights,text,item.source,'Related context',true);
+   if(!remaining())break;
  }
  return {lead,highlights,contextOnly:!event.leadMatchesHeadline||event.contextOnly};
 }
 
 // Reuse the common publisher media resolver, without borrowing unrelated imagery.
-export function assignInsightMedia(rows,now=Date.now()){
+export function assignInsightMedia(rows,now=Date.now(),publishedMedia){
  const seen=new Set(),assigned=new Map();
- for(const row of rows){
+ for(const input of rows){
+  const row=withPublishedInsightMedia(input,publishedMedia,now);
   if(!row?.id||row.hidden||!row.url||!row.publisher||assigned.has(row.id))continue;
-  const urls=articleImageCandidates(row,now).filter(url=>mediaResponseRank(row,url,now)!==2&&!seen.has(url));
+  const identity=url=>uncroppedPublisherImage(url)||url;
+  const urls=articleImageCandidates(row,now).filter(url=>mediaResponseRank(row,url,now)!==2&&!seen.has(identity(url)));
   if(!urls.length)continue;
-  for(const url of urls)seen.add(url);
-  assigned.set(row.id,{...row,source:row.publisher,link:row.url,imageUrl:urls[0],image:null,thumbnail:null,imageAlternatives:urls.slice(1)});
+  for(const url of urls)seen.add(identity(url));
+  assigned.set(row.id,{...row,source:row.imagePublisher||row.publisher,link:row.imageArticleUrl||row.url,imageUrl:urls[0],image:null,thumbnail:null,imageAlternatives:urls.slice(1)});
  }
  return assigned;
 }

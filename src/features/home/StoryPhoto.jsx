@@ -7,7 +7,7 @@ export default function StoryPhoto({article,relatedReports=EMPTY,variant='editor
   return <PhotoSession key={JSON.stringify([article?.key||article?.link||article?.id||'',article?.contentObservedAt||article?.observedAt||null])} article={article} related={relatedReports} variant={variant} eager={eager}/>;
 }
 function PhotoSession({article,related,variant,eager}){
-  const [decoded,setDecoded]=useState(null),[retryAt,setRetryAt]=useState(null);
+  const [decoded,setDecoded]=useState(null),[retryAt,setRetryAt]=useState(null),[dimensions,setDimensions]=useState(null);
   const all=useMemo(()=>storyPhotoCandidates(article,related,retryAt??undefined),[article,related,retryAt]);
   const urlKey=JSON.stringify(all.map(candidate=>candidate.url));
   const urls=useMemo(()=>JSON.parse(urlKey),[urlKey]);
@@ -17,6 +17,8 @@ function PhotoSession({article,related,variant,eager}){
   // A browser-confirmed image stays visible, even if another request fails.
   const candidate=all.find(row=>row.url===decoded)||all.find(row=>isStoryImageAvailable(row.url));
   const loaded=Boolean(candidate&&candidate.url===decoded);
+  const insight=variant.startsWith('insight-');
+  const shape=insight&&loaded&&dimensions?.url===candidate.url?(dimensions.height>dimensions.width?'portrait':'landscape'):undefined;
   useEffect(()=>{
     // Retry an exhausted session once, only when the tab is visible and online.
     // A changed publication also re-evaluates the real candidate URLs.
@@ -35,10 +37,10 @@ function PhotoSession({article,related,variant,eager}){
   if(!candidate)return null;
   const {url:src,source,link,related:isRelated}=candidate;
   const failed=()=>{rememberImageFailure(src);setDecoded(value=>value===src?null:value);};
-  return <figure className={'home-story-photo home-story-photo--'+variant+(loaded?' home-story-photo--loaded':'')} data-story-photo data-photo-state={loaded?'decoded':'loading'} data-photo-origin={isRelated?'related':'article'}>
+  return <figure className={'home-story-photo home-story-photo--'+variant+(loaded?' home-story-photo--loaded':'')} data-story-photo data-photo-state={loaded?'decoded':'loading'} data-photo-origin={isRelated?'related':'article'} data-photo-shape={shape}>
     <img key={src} src={src} alt={isRelated?'Photograph from related coverage':''} width={variant==='timeline'?128:640} height={variant==='timeline'?96:360}
       loading={eager?'eager':'lazy'} fetchPriority={eager?'high':'auto'} decoding="async" referrerPolicy="strict-origin-when-cross-origin"
-      onLoad={event=>{if(event.currentTarget.naturalWidth>1&&event.currentTarget.naturalHeight>1){setDecoded(src);rememberImageSuccess(src);}else failed();}} onError={failed}/>
-    {loaded&&(isRelated||variant!=='timeline')&&<figcaption>{isRelated?<>Related coverage photo: <a href={link} target="_blank" rel="noopener noreferrer">{source}</a></>:'Image supplied by '+(source||'the publisher')}</figcaption>}
+      onLoad={event=>{if(event.currentTarget.naturalWidth>1&&event.currentTarget.naturalHeight>1){if(insight)setDimensions({url:src,width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight});setDecoded(src);rememberImageSuccess(src);}else failed();}} onError={failed}/>
+    {loaded&&(isRelated||variant!=='timeline')&&<figcaption>{isRelated?<>Related coverage photo: <a href={link} target="_blank" rel="noopener noreferrer">{source}</a></>:insight&&link?<>Image supplied by <a href={link} target="_blank" rel="noopener noreferrer">{source||'the publisher'}</a></>:'Image supplied by '+(source||'the publisher')}</figcaption>}
   </figure>;
 }

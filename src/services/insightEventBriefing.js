@@ -29,7 +29,7 @@ function report(id, story, hidden, prepared, facets) {
   return {
     id, publisher, publisherFamily: knownPublisher ? (family==='ndtv_profit'?'ndtv':family) : null,
     attributedOrigin: origin.agency, originKind: origin.kind, relay: origin.relay, title: text(story.title), excerpt: text(story.summary),
-    url: safeReportUrl(story.canonicalUrl) || safeReportUrl(story.url),
+    url: safeReportUrl(story.canonicalUrl) || safeReportUrl(story.url), originalReportUrl: safeReportUrl(story.url),
     publishedAt: uncertainTime ? null : (publicationTime(story.publishedAt)||null),
     category: text(story.category), region: text(story.region),
     source: publisher, imageUrl: story.imageUrl, image: story.image, thumbnail: story.thumbnail,

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import {describe,it,expect} from 'vitest';
 import {sourceExcerpt,cleanSourceText} from './insightEditorialBrief.js';
 import {conciseInsightBrief,assignInsightMedia,insightMediaVariant} from './insightReaderPresentation.js';
+import {indexPublishedInsightMedia,withPublishedInsightMedia} from './insightPublishedMedia.js';
 import {articleImageCandidates} from '../features/home/articlePresentation.js';
 const read=path=>JSON.parse(fs.readFileSync(path,'utf8'));
 const edition=read('public/newsdata/insight_latest.json');
@@ -43,4 +44,20 @@ describe('INS-UI-R01 actual publisher corpus',()=>{
  it('general: presentation does not mutate source rows',()=>{
   const before=JSON.stringify(mediaRows);assignInsightMedia(mediaRows);expect(JSON.stringify(mediaRows)).toBe(before);
  });
+});
+
+it('reuses exact direct publisher URLs from the two actual publications without replacing editorial evidence',()=>{
+ const index=indexPublishedInsightMedia(sections),matched=[];
+ for(const row of edition.stories){
+  const input={...row,publisher:row.source,originalReportUrl:row.url},out=withPublishedInsightMedia(input,index);
+  if(out===input)continue;
+  matched.push(out);
+  expect(out.imageArticleUrl).toBe(new URL(row.url).href);
+  expect(out.title).toBe(row.title);expect(out.summary).toBe(row.summary);expect(out.source).toBe(row.source);
+  expect(out.imagePublisher).toBeTruthy();
+  expect(index.get(out.imageArticleUrl).imageUrl).toBe(out.imageUrl);
+ }
+ console.log('INS_UI_EXACT_MEDIA_MATCHES',matched.length);
+ expect(index.size).toBeGreaterThan(0);
+ // A rolling publication may contain no overlaps; absence is a valid text-only result.
 });

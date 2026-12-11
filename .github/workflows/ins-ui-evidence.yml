@@ -1,0 +1,41 @@
+name: Insight reader browser evidence
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reader:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/ins-ui-r01-editorial-reader'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Actual publication checks
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/ins-ui
+          npx vitest run --config vitest.config.js src/services/insightReaderPresentation.cert.test.js 2>&1 | tee artifacts/ins-ui/unit.log
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build -- --base /
+        env:
+          VITE_STATIC_FRONTEND: 'true'
+      - name: Actual compiled desktop and mobile browser matrix
+        continue-on-error: true
+        run: node scripts/test_ins_ui_reader_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ins-ui-reader-evidence
+          path: artifacts/ins-ui/
+          if-no-files-found: warn

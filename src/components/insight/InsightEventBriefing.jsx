@@ -4,6 +4,7 @@ import React, {useMemo, useRef, useState, useEffect} from 'react';
 import {buildEventBriefings, filterBriefings, resolveBriefingSelection} from '../../services/insightEventBriefing.js';
 import InsightBriefingDetail from './InsightBriefingDetail.jsx';
 import InsightReaderMedia from './InsightReaderMedia.jsx';
+import {useInsightPublishedMedia} from '../../hooks/useInsightPublishedMedia.js';
 import {assignInsightMedia} from '../../services/insightReaderPresentation.js';
 import {INSIGHT_LANES, selectInsightLane} from '../../services/insightEventCatalog.js';
 import '../../styles/InsightBriefing.css';
@@ -19,6 +20,7 @@ export default function InsightEventBriefing({result}) {
   const [view,setView] = useState('Overview');
   const [showImages,setShowImages]=useState(true);
   const [summaryLimit,setSummaryLimit]=useState(2);
+  const publishedMedia=useInsightPublishedMedia(showImages,result);
   const [historyHours,setHistoryHours]=useState(INSIGHT_RETENTION_HOURS);
   const [query,setQuery] = useState('');
   const [category,setCategory] = useState('');
@@ -43,7 +45,7 @@ export default function InsightEventBriefing({result}) {
   const windowKey = JSON.stringify([lane,query,category,region,place,kind,sort,briefingMode]);
   const windowCount = windowState.key === windowKey ? Math.max(pageSize,windowState.count) : pageSize;
   const displayed = useMemo(()=>filtered.slice(0,windowCount),[filtered,windowCount]);
-  const listMedia=useMemo(()=>showImages?assignInsightMedia(displayed.filter(event=>event.leadMatchesHeadline&&event.leadHasMedia).map(event=>event.lead)):new Map(),[displayed,showImages]);
+  const listMedia=useMemo(()=>showImages?assignInsightMedia(displayed.filter(event=>event.leadMatchesHeadline).map(event=>event.lead),Date.now(),publishedMedia):new Map(),[displayed,showImages,publishedMedia]);
   const categories = useMemo(()=>options(events,'topics'),[events]);
   const regions = useMemo(()=>options(events,'regions'),[events]);
   const places = useMemo(()=>options(events,'places'),[events]);
@@ -63,6 +65,7 @@ export default function InsightEventBriefing({result}) {
       selectedButton.current?.focus({preventScroll:true});
     }else if(detailOpen&&window.matchMedia('(max-width:720px)').matches){
       headingRef.current?.focus({preventScroll:true});
+      headingRef.current?.scrollIntoView({block:'start'});
     }
   },[detailOpen]);
   const choose = event => {
@@ -74,12 +77,14 @@ export default function InsightEventBriefing({result}) {
   return <div className={'ib-root'+(detailOpen?' ib-detail-open':'')} data-insight-briefing>
     <nav className="ib-lanes" aria-label="Insight reading scope">
       {INSIGHT_LANES.map(item=><button key={item.id} type="button" aria-pressed={lane===item.id} onClick={()=>setLane(item.id)}>{item.label}</button>)}
+      <details className="ib-reading-options"><summary>Reading options</summary><div className="ib-reading-controls">
       <label className="ib-place">Images<select value={showImages?'on':'off'} onChange={e=>setShowImages(e.target.value==='on')}><option value="on">Show</option><option value="off">Hide</option></select></label>
       <label className="ib-place">Summary<select value={summaryLimit} onChange={e=>setSummaryLimit(Number(e.target.value))}><option value={2}>Brief</option><option value={4}>Expanded</option></select></label>
       <label className="ib-place">Briefing style<select value={briefingMode} onChange={e=>setBriefingMode(e.target.value)}><option value="balanced">Balanced</option><option value="featured">Featured</option></select></label>
       <label className="ib-place">History window<select value={historyHours} onChange={e=>setHistoryHours(Number(e.target.value))}>{historyPolicy.storyHistoryWindowOptionsHours.filter(hours=>hours<=INSIGHT_RETENTION_HOURS).map(hours=><option key={hours} value={hours}>{hours}h</option>)}</select></label>
       <label className="ib-place">Reporting type<select value={kind} onChange={e=>setKind(e.target.value)}><option value="">All types</option>{kinds.map(x=><option key={x}>{x}</option>)}</select></label>
       {places.length>0 && <label className="ib-place">Mentioned place<select value={place} onChange={e=>setPlace(e.target.value)}><option value="">Any place</option>{places.map(x=><option key={x}>{x}</option>)}</select></label>}
+      </div></details>
     </nav>
     <div className="ib-toolbar">
       <label>Search stories<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label>
@@ -110,7 +115,7 @@ export default function InsightEventBriefing({result}) {
         {resolved.state==='ambiguous' && <p role="status">The selected event overlaps several updated clusters. Select a current event to continue.</p>}
         {resolved.state==='absent' && <p role="status">The selected event is not present in this edition. Select a current event to continue.</p>}
         {current && !filtered.includes(current) && <p role="status" className="ib-meta">Outside current filters</p>}
-        {current && <><InsightBriefingDetail showImages={showImages} summaryLimit={summaryLimit} event={current} view={view} setView={setView} headingRef={headingRef} historyHours={historyHours} observedAt={result?.retentionReferenceMs??initialObservedAt} eventsById={eventsById} onSelectOccurrence={id=>{const next=eventsById.get(id);if(next)choose(next);}}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Related stories</h3>{current.related.flatMap(link=>{const other=events.find(event=>event.id===link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other)}>{other.headline}<span className="ib-meta">{link.relation==='thread'?'Related reporting':'Related story'}</span></button>]:[];})}</section>}</>}
+        {current && <><InsightBriefingDetail publishedMedia={publishedMedia} showImages={showImages} summaryLimit={summaryLimit} event={current} view={view} setView={setView} headingRef={headingRef} historyHours={historyHours} observedAt={result?.retentionReferenceMs??initialObservedAt} eventsById={eventsById} onSelectOccurrence={id=>{const next=eventsById.get(id);if(next)choose(next);}}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Related stories</h3>{current.related.flatMap(link=>{const other=events.find(event=>event.id===link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other)}>{other.headline}<span className="ib-meta">{link.relation==='thread'?'Related reporting':'Related story'}</span></button>]:[];})}</section>}</>}
       </div>
     </div>
   </div>;
