@@ -25,7 +25,7 @@ export function reportedContextRole(row,text){
   // trailing causal marker alone is insufficient.
   if(tokens(left).length<2||tokens(right).length<(role.id==='milestone'?1:2))continue;
   const clause=readCompositionalClause(scope);
-  return {id:role.id,label:role.label,scope,qualified:negative.test(scope)||future.test(scope),roles:clause?{subject:clause.subject,action:clause.action,object:clause.complement}:null,policyVersion:policy.version};
+  return {id:role.id,label:role.label,scope,qualified:negative.test(scope)||future.test(scope)||/\b(?:said|says|tells?|according to|alleges?|alleged|claims?)\b/iu.test(scope),roles:clause?{subject:clause.subject,action:clause.action,object:clause.complement}:null,policyVersion:policy.version};
  }
  return null;
 }
@@ -42,10 +42,14 @@ export function reportedSequence(row,text){
  const earlierClause=prior.split(/[;|]/u)[0].trim();
  if(tokens(current).length<3||tokens(earlierClause).length<2||!material.test(current)||!earlier.test(earlierClause)||/[:;|]/u.test(current))return null;
  const clause=readCompositionalClause(current);
+ const match=material.exec(current);
+ const subject=match?current.slice(0,match.index).trim():'';
+ const object=match?current.slice(match.index+match[0].length).trim():'';
+ const finite=Boolean(match&&/(?:s|ed|en)$|^(?:took oath|won|cut)$/iu.test(match[0])&&tokens(subject).length&&tokens(object).length&&!/\b(?:after|before|while|amid|because|according to|if|whether|when|where|which|who|as|said|says)\b/iu.test(subject)&&!/\b(?:a|an|the|of|to|for|in|on|from|by|with|and|or|as|at)\s*$/iu.test(subject));
  // A topic noun such as 'rate hike impact' is not a material predicate.
  // Nominal case-registration headlines are a bounded editorial construction.
  const nominalCase=/^FIR\s+against\s+\S+/iu.test(current);
- if(!nominalCase&&(!clause||!material.test(clause.action)))return null;
+ if(!nominalCase&&!finite&&(!clause||!material.test(clause.action)))return null;
  if(negative.test(current)||future.test(current)||clause?.negative||clause?.prospective)return null;
  // Preserve full source sentence, not synthetic before/after assertions.
  return {scope,current,prior,marker:marker[0],role:'reported-sequence',policyVersion:policy.version};
