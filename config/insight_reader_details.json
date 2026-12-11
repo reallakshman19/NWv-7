@@ -1,5 +1,5 @@
 {
-  "version": "reader-detail-1",
+  "version": "reader-detail-2",
   "minimumWords": 7,
   "minimumNovelWords": 3,
   "quantityWeight": 3,
@@ -17,7 +17,7 @@
     {
       "label": "Reported decision and next steps",
       "weight": 3,
-      "pattern": "\\b(?:signed|approved|cleared|ratified|voted|will hear|will replace|scheduled|has asked|had asked|set to|will attend|plans for|to submit|ordered|declared|agreed to|will come up|will travel)\\b"
+      "pattern": "\\b(?:signed|approved|cleared|ratified|voted|will hear|will replace|scheduled|has asked|had asked|set to|will attend|plans for|to submit|ordered|declared|agreed to|will come up|will travel|(?:directed|ordered)\\b.{0,90}\\b(?:appear|return|report)\\b|(?:hear|hearing|appear|appearance)\\b.{0,70}\\b(?:on|by)\\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\\s+\\d{1,2})\\b"
     },
     {
       "label": "Reported position",
@@ -29,5 +29,6 @@
       "weight": 1,
       "pattern": "\\b(?:negotiated in|first(?:-ever)? .{0,80} visit|since \\d{4}|had served|served as|previously|former .{0,70} (?:was|served)|lodged at|marks? the first)\\b"
     }
-  ]
+  ],
+  "captionMarker": "\\(\\s*(?:file(?: photo| image)?|representational (?:photo|image)|photo for representation)\\s*\\)\\s*[.!]?\\s*$"
 }
