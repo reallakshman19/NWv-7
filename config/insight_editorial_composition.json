@@ -1,0 +1,106 @@
+{
+  "version": "editorial-composition-1",
+  "roles": [
+    {
+      "id": "judgment",
+      "action": "\\b(?:rules?|ruled|upholds?|upheld|overturn\\w*|orders?|ordered|sentenc\\w*|convicts?|convicted|acquits?|acquitted|dismiss\\w*|cuts?|cut|grants?|granted|rejects?|rejected|allows?|allowed)\\b",
+      "subject": "\\b(?:court|judge|tribunal|jury|judicial|HC|SC|magistrate)\\b",
+      "object": "\\b(?:case|appeal|award|damages|support|petition|bail|sentence|prison|conviction|ruling|law|fees?|rights?|order|claim|trial)\\b",
+      "label": "Judicial decision",
+      "domain": "justice",
+      "stage": "decision"
+    },
+    {
+      "id": "legislation",
+      "action": "\\b(?:passes?|passed|blocks?|blocked|rejects?|rejected|approves?|approved|adopts?|adopted|introduc\\w*|tables?|tabled|debates?|debated)\\b",
+      "subject": "\\b(?:house|senate|parliament|assembly|legislature|congress|council|lawmakers?)\\b",
+      "object": "\\b(?:bill|bills|legislation|motion|amendment|budget|resolution)\\b",
+      "label": "Legislative decision",
+      "domain": "government",
+      "stage": "decision"
+    },
+    {
+      "id": "public-policy",
+      "action": "\\b(?:considers?|considered|proposes?|proposed|plans?|announces?|announced|extend\\w*|introduc\\w*|restrict\\w*|ban\\w*|review\\w*|reform\\w*)\\b",
+      "subject": "\\b(?:government|ministry|minister|department|authority|administration|state|UK|US|India|council|regulator)\\b",
+      "object": "\\b(?:fees?|licen[cs]e|scheme|policy|regulation|rules?|tax|subsid\\w*|benefits?|public services?|permits?|standards?)\\b",
+      "label": "Public policy and regulation",
+      "domain": "government",
+      "stage": "reported"
+    },
+    {
+      "id": "inquiry",
+      "action": "\\b(?:seeks?|sought|demands?|demanded|calls?|called|urges?|urged|orders?|ordered|launch\\w*|opens?|opened|starts?|started|requests?|requested)\\b",
+      "subject": "\\b(?:leader|minister|government|group|party|police|court|agency|commission|committee|authority|officials?|Congress|CM)\\b",
+      "object": "\\b(?:probe|investigation|inquiry|audit|review)\\b",
+      "label": "Investigation and accountability",
+      "domain": "government",
+      "stage": "reported"
+    },
+    {
+      "id": "sport-result",
+      "action": "\\b(?:beats?|beat|defeats?|defeated|wins?|won|clinches?|clinched|loses?|lost|draws?|drew|secures?|secured)\\b",
+      "subject": "\\b(?:team|player|champion|club|India|Australia|England|Bangladesh|Pakistan|Gukesh|Sindarov)\\b",
+      "object": "\\b(?:champion\\w*|title|match|tournament|final|series|cup|medal|game|wicket|runs?)\\b",
+      "label": "Sporting result",
+      "domain": "sports",
+      "stage": "reported"
+    },
+    {
+      "id": "cyber",
+      "action": "\\b(?:exploit\\w*|attack\\w*|hack\\w*|breach\\w*|patch\\w*|fix\\w*|restrict\\w*|disclos\\w*|warn\\w*)\\b",
+      "subject": "\\b(?:software|platform|system|windows|security|hackers?|vulnerabilit\\w*|cyber\\w*|company|agency|air force)\\b",
+      "object": "\\b(?:vulnerabilit\\w*|software|code|malware|exploit\\w*|data|security|hackers?|platform|breach)\\b",
+      "label": "Cybersecurity and mitigation",
+      "domain": "technology",
+      "stage": "reported"
+    },
+    {
+      "id": "research",
+      "action": "\\b(?:finds?|found|reveals?|revealed|shows?|showed|discovers?|discovered|identif\\w*|develop\\w*|tests?|tested|reports?|reported)\\b",
+      "subject": "\\b(?:researchers?|scientists?|study|research|team|university|laboratory|trial|NASA|ISRO)\\b",
+      "object": "\\b(?:evidence|data|risk|treatment|method|discovery|species|disease|technology|model|test|planet|star|climate|effect)\\b",
+      "label": "Research findings",
+      "domain": "science",
+      "stage": "reported"
+    },
+    {
+      "id": "service-disruption",
+      "action": "\\b(?:closes?|closed|shuts?|shut|suspends?|suspended|cancels?|cancelled|canceled|halts?|halted|delays?|delayed|disrupt\\w*)\\b",
+      "subject": "\\b(?:schools?|airlines?|airport|railway|authority|government|city|operator|service|flights?|trains?)\\b",
+      "object": "\\b(?:schools?|classes|flights?|services?|trains?|roads?|operations?|energy|shortages?|weather|transport)\\b",
+      "label": "Public service disruption",
+      "domain": "infrastructure",
+      "stage": "reported"
+    },
+    {
+      "id": "corporate-performance",
+      "action": "\\b(?:posts?|posted|reports?|reported|records?|recorded|raises?|raised|cuts?|cut|misses?|missed|beats?|beat)\\b",
+      "subject": "\\b(?:company|group|bank|firm|corporation|business|retailer|manufacturer)\\b",
+      "object": "\\b(?:profit|revenue|earnings|sales|guidance|forecast|margin|dividend)\\b",
+      "label": "Corporate performance",
+      "domain": "economy",
+      "stage": "reported"
+    },
+    {
+      "id": "community-impact",
+      "action": "\\b(?:faces?|faced|struggl\\w*|suffers?|suffered|displac\\w*|evacuat\\w*|loses?|lost|shortages?|hardship)\\b",
+      "subject": "\\b(?:families|residents|women|children|communities|workers|students|patients|civilians|people)\\b",
+      "object": "\\b(?:war|conflict|hardship|shortage|housing|health|food|water|jobs?|disaster|flood|violence|homes?)\\b",
+      "label": "Human and community impact",
+      "domain": "society",
+      "stage": "reported"
+    }
+  ],
+  "formatPatterns": [
+    {
+      "label": "Explainer",
+      "pattern": "^\\s*(?:how|why|what (?:is|are|causes?|does|to know)|who is)\\b"
+    },
+    {
+      "label": "Analysis",
+      "pattern": "^\\s*(?:analysis|opinion|editorial|commentary)\\b"
+    }
+  ],
+  "modalAction": "\\b(?:may|might|could|would|will|expected|likely|considers?|proposes?|plans?|seeks?|urges?|demands?|calls?)\\b"
+}
