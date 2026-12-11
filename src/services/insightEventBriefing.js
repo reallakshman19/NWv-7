@@ -94,8 +94,9 @@ export function buildEventBriefings(result) {
     const latestEntry=visible.find(row=>stamp(row.story));
     const kinds=uniq(visible.map(row=>facets(row.story).kind));
     const topics=uniq(visible.flatMap(row=>facets(row.story).topics.map(item=>item.label)));
-    const directGroups=new Set(visible.map(row=>row.story.occurrenceAnchorId).filter(Boolean));
-    const referenceCount=visible.filter(row=>row.story.threadReference?.relation==='thread').length;
+    const directGroups=new Set(visible.map(row=>row.story.occurrenceAnchorId||'report:'+row.id));
+    const visibleIds=new Set(visible.map(row=>row.id));
+    const referenceCount=visible.filter(row=>row.story.threadReference?.relation==='thread'&&visibleIds.has(row.story.threadReference.anchorReportId)).length;
     const revisionCount=visible.reduce((n,row)=>n+(Array.isArray(row.story.revisionHistory)?row.story.revisionHistory.length:0),0);
     // List/index stays lightweight. Full report rows are only materialized when
     // a reader opens details. Development lane computes facts without retaining

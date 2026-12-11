@@ -233,7 +233,6 @@ it.runIf(['b13c84abb2432636','516b18510ce6b6aa'].every(id=>r6ById.has(id)))('ret
 });
 
 
-import {pruneInsightRegistry} from './insightRetention.js';
 import {storyThreadBrief} from './insightEditorialBrief.js';
 it('retires a direct thread witness even when its actual newer representative survives',()=>{
  const genuine=rows.filter(row=>isInsightReportCurrent(row,Number(edition.fetchedAt))).sort((a,b)=>a.publishedAt-b.publishedAt);
@@ -254,4 +253,15 @@ it('shows direct story references in either direction without transitive expansi
  const reports=[a,b,c];expect(storyThreadBrief({lead:a,reports}).map(x=>x.source.id)).toEqual([b.id]);
  expect(storyThreadBrief({lead:c,reports}).map(x=>x.source.id)).toEqual([b.id]);
  expect(storyThreadBrief({lead:b,reports}).map(x=>x.source.id).sort()).toEqual([a.id,c.id].sort());
+});
+
+
+it('retains only live direct witnesses when a different member expires',()=>{
+ const actual=rows.filter(row=>isInsightReportCurrent(row,Number(edition.fetchedAt))).sort((a,b)=>a.publishedAt-b.publishedAt);
+ const older=actual[0],a=actual.find(row=>row.publishedAt>older.publishedAt),b=actual.find(row=>row.id!==a.id&&row.publishedAt>older.publishedAt);
+ const left={...a,parentId:'left'},right={...b,parentId:'right'},expired={...older,parentId:'left'};
+ const result={parents:[...make('left',[expired,left]).parents,...make('right',[right]).parents],storiesById:new Map([expired,left,right].map(row=>[row.id,row])),relatedOccurrences:[{leftId:left.id,rightId:right.id,leftParentId:'left',rightParentId:'right',relation:'thread'},{leftId:expired.id,rightId:right.id,leftParentId:'left',rightParentId:'right',relation:'thread'}]};
+ const out=pruneInsightResult(result,older.publishedAt+INSIGHT_RETENTION_MS+1);
+ expect(out.relatedOccurrences.map(edge=>edge.leftId)).toEqual([left.id]);
+ expect(out.storiesById.has(expired.id)).toBe(false);
 });

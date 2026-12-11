@@ -343,13 +343,46 @@ export function compareStoryAngleHistory(groups){
  return out.sort((a,b)=>b.after.row.publishedAt-a.after.row.publishedAt);
 }
 
+// A single reader projection owns the Overview evidence budget. Typed
+// contributions take priority; additional source context fills remaining gaps.
+// Every quoted clause keeps its original witness and no source is removed
+// from the full Perspectives or Sources projections.
+export function buildOverviewSynthesis(event,brief=buildEditorialBrief(event),angles=buildAngleBriefing(event)){
+ const {primary,supporting,relatedCount}=brief;
+ const coveredText=new Set([canonical(event.lead?.title),...primary.sentences.map(canonical),...primary.context.map(canonical)].filter(Boolean));
+ const coveredClaims=new Set(angles.map(item=>item.key));
+ for(const angle of angles)coveredText.add(canonical(angle.contribution.text));
+ const context=[];
+ for(const item of supporting){
+  const row=item.source,data=editorialEvidenceFor(row);
+  const keep=sentence=>{
+   const key=canonical(sentence);if(!key||coveredText.has(key))return false;
+   // A source sentence containing an already displayed clause may still
+   // contain a different claim or additional context. Drop only exact
+   // duplicates or a whole sentence that is itself a covered typed clause.
+   const exact=data.excerptClaims.filter(c=>canonical(c.scope)===key);
+   if(exact.length&&exact.every(c=>coveredClaims.has(editorialClaimKey(c))))return false;
+   coveredText.add(key);return true;
+  };
+  const titleKey=canonical(row.title);
+  // A partial parse is not evidence that the whole headline was covered.
+  const titleClaims=data.titleClaims.filter(c=>canonical(c.scope)===titleKey);
+  const repeatedTitle=coveredText.has(titleKey)||(titleClaims.length>0&&titleClaims.every(c=>coveredClaims.has(editorialClaimKey(c))));
+  const sentences=item.sentences.filter(keep),contextLines=item.context.filter(keep),unmatchedContext=(item.unmatchedContext||[]).filter(keep);
+  if(!repeatedTitle&&titleKey)coveredText.add(titleKey);
+  if(!repeatedTitle||sentences.length||contextLines.length||unmatchedContext.length)context.push({...item,showHeadline:!repeatedTitle,sentences,context:contextLines,unmatchedContext});
+ }
+ return {primary,angles,context,relatedCount};
+}
+
 // Selected detail owns the lazy view projection, not a global cache.
 export function createEditorialViewProjection(event){
- let brief,thread,angles,perspectives,differences,occurrenceAngles;
+ let brief,thread,angles,perspectives,differences,occurrenceAngles,synthesis;
  return {get brief(){return brief??=buildEditorialBrief(event);},
    get thread(){return thread??=storyThreadBrief(event);},
    get occurrenceAngles(){return occurrenceAngles??=occurrenceAngleGroups(event);},
    get angles(){return angles??=buildAngleBriefing(event,this.occurrenceAngles,this.brief.primary);},
+   get synthesis(){return synthesis??=buildOverviewSynthesis(event,this.brief,this.angles);},
    get perspectives(){return perspectives??=groupReportPerspectives(event.reports).map(group=>({...group,highlights:perspectiveHighlights(group)}));},
    get differences(){return differences??=compareReportedContributions(event);}};
 }

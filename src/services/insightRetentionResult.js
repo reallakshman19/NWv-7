@@ -23,11 +23,20 @@ export function pruneInsightResult(result,now){
     debug:parent.debug?{...parent.debug,clusterSize:clusterStoryIds.length,hiddenCount:hiddenDuplicateIds.length,replacements:[],representativeDiagnostics:undefined}:parent.debug}];
  });
  const featured=parents(result.parents),ranked=parents(result.rankedParents);
- const known=new Set([...featured,...ranked].map(row=>row.parentId));
+ const retainedParents=new Map([...ranked,...featured].map(row=>[row.parentId,row]));
+ const known=new Set(retainedParents.keys());
+ const memberIndex=new Map([...retainedParents].map(([id,parent])=>[id,new Set([...array(parent.clusterStoryIds),...array(parent.childStoryIds)].filter(member=>!array(parent.hiddenDuplicateIds).includes(member)&&!result.excludedEvidence?.has?.(member)&&(!result.eligibleStoryIds?.has||result.eligibleStoryIds.has(member))))]));
+ // Preserve a direct edge only while both original eligible members remain.
+ // Expiry of an unrelated sibling must not erase a genuine retained relationship.
+ const retainedEdge=edge=>memberIndex.get(edge.leftParentId)?.has(edge.leftId)&&memberIndex.get(edge.rightParentId)?.has(edge.rightId)&&alive(edge.leftId)&&alive(edge.rightId);
+ for(const [id,row] of stories){
+  const ref=row.threadReference;
+  if(ref?.anchorReportId&&!alive(ref.anchorReportId))stories.set(id,{...row,threadReference:undefined});
+ }
  const aliases=rows=>array(rows).filter(row=>known.has(row.parentId)&&isInsightReportCurrent(row.story,now)).map(row=>({...row,story:pruneInsightRevisions(row.story,now)}));
  const set=value=>value instanceof Set?new Set([...value].filter(alive)):value;
  return {...result,parents:featured,...(Array.isArray(result.rankedParents)?{rankedParents:ranked}:{}),storiesById:stories,retentionReferenceMs:now,
-  relatedOccurrences:array(result.relatedOccurrences).filter(row=>known.has(row.leftParentId)&&known.has(row.rightParentId)&&!changedParents.has(row.leftParentId)&&!changedParents.has(row.rightParentId)),
+  relatedOccurrences:array(result.relatedOccurrences).filter(retainedEdge),
   reportLineage:aliases(result.reportLineage),excludedReports:aliases(result.excludedReports),
   hiddenIds:set(result.hiddenIds),eligibleStoryIds:set(result.eligibleStoryIds),
   excludedEvidence:result.excludedEvidence instanceof Map?new Map([...result.excludedEvidence].filter(([id])=>alive(id))):result.excludedEvidence,

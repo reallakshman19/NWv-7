@@ -7,13 +7,13 @@
 | PR | #290 draft |
 | Branch | feat/ins-r01-event-briefing |
 | Base | a0563d0ebbcc479c2b2bfcae9e5c89b1365c489b; Main 7c2a06997f7c1775700db4bab38e8280d1e965de advanced 2 data-only commits |
-| HEAD | 73ead9dca83bb4c1eb0c1e1e4a39d356bf93d1f2 (R15 parent; enclosing commit authoritative) |
+| HEAD | 6c844f0c649f89754efb76524a1d90c4f765ffc7 (R16 parent; enclosing commit authoritative) |
 | PR status | OPEN DRAFT — no merge |
-| Current stage | R15 — source-bound story edges and occurrence-local editorial continuity |
+| Current stage | R16 — integrated source evidence and expiry-safe relationships |
 | Last completed stage | Stage 3 — previous scoped-reference reconciliation |
-| Engineering status | IN_PROGRESS — bounded R15 increment |
-| Exact next action | Reconcile R15 CI, full B4/B5/C4 and reviewer evidence |
-**Handover in 60 seconds:** R14 weak-bridge fallback correction, directed cross-parent typed edge continuity, source-attributed novel Overview contributions and reused occurrence evidence projection. Exact-head native execution pending; no independent certification, merge or deployment.
+| Engineering status | IN_PROGRESS — bounded R16 increment |
+| Exact next action | Reconcile R16 CI and full B4/B5/C4 native results; retain frozen IR source assignment |
+**Handover in 60 seconds:** R15 lint failure duplicate import corrected in R16. R16 preserves live edge witnesses when sibling expires, drops stale anchor identity, integrates one Overview evidence projection and explicit original source witnesses; native CI and independent adjudication pending. No merge.
 ## 1. Mission and engineering intent
 Transform reports into traceable distinct occurrences and related coverage; preserve original publication, attributed claims, source origins and accessible full catalog. User consequence: avoid repetitive news, false event grouping and memory-heavy startup. Scope B3/C3/V1; reuse existing acquisition, ranking, worker, cache and four detail views; no new DB, parallel engine, paid API, mocked acceptance, artificial gate or unapproved merge. Existing policy thresholds reused; Balanced/Engine order selectable in UI. Keep legacy oversized files to integration-only changes; new modules <300 lines.
 ## 2. Mission status
@@ -247,3 +247,7 @@ Owner authorized next three. Exact R13 parent 9a5e2992c4e6c0e222121c024c7f70fb89
 
 ## R15 — B4/B5/C4 source-bound reader intelligence — 11 December 2026
 R14 NW 7/7 workflows succeeded; companion no runs returned. ISS-R15-01 direct thread references bind both original source clocks and observation; prune expired witnesses even when representative survives; legacy undated refs are not durable thread authority. ISS-R15-02 perspective evidence grouped within occurrence or unresolved individual source, not across unrelated occurrences. ISS-R15-03 outgoing/incoming direct story links both displayed without transitive closure. IMP-R15-04 share edition-local topic/reporting classification, include direct witness revision in UI signature and expiry scheduling. Existing actual-source native tests extended; not yet run at commit. Stage 1 and withheld Stage 2 OnBoard-IR prepared in shared folder, no reviewer receipt. Full B4/B5/C4 remain IN_PROGRESS. No merge or manual deployment.
+
+
+## R16 — B4/B5/C4 integrated source evidence — 11 December 2026
+ISS-R16-01 R15 exact-head CI lint failed duplicate pruneInsightRegistry import (NW run 48707973837 job 149723836521); removed duplicate without disabling tests. ISS-R16-02 expiry of unrelated sibling erased valid direct edge, now retain only exact eligible member pairs and clear dangling thread references. ISS-R16-03 prior thread identifier alone could recreate withdrawn/expired anchor; rebuild from retained scope/direct evidence. IMP-R16-04 unified Overview evidence budget suppresses repeated typed and exact textual contributions across summary/support, preserves remaining context, explicit source witnesses and full Sources/Perspectives; no invented factual prose. IMP-R16-05 reader counts only live direct references, unresolved report groups remain distinct. Existing worker/storage/retention unchanged. Actual archived source tests authored; native R16 execution pending. OnBoard-IR frozen Stage 1 verified and Stage 2 updated with R15 reconciliation. No independent return, merge or manual deployment. Full B4/B5/C4 IN_PROGRESS.

@@ -16,16 +16,16 @@ export function qualifiedThreadKey(key,row){
 }
 const add=(map,key,id)=>{if(!map.has(key))map.set(key,new Set());map.get(key).add(id);};
 const scopes=row=>[...new Set((row.scopeReferences||[]).map(ref=>ref.identityKey).filter(Boolean))];
-export function assignStoryThreads(records,previous,activeIds){
- const old=new Map(previous.map(row=>[row.id,row])),active=new Set(activeIds);
+export function assignStoryThreads(records,_previous,activeIds){
+ const active=new Set(activeIds);
  const candidates=new Map(),byKey=new Map(),byId=new Map();
  const eligible=records.filter(row=>!row.retiredAmbiguous);
  for(const row of eligible){
   byId.set(row.id,row);
   for(const key of [...(row.keys||[]),...(row.historicalKeys||[])])add(byKey,key,row.id);
   for(const key of scopes(row))add(candidates,row.id,'thread:scope:'+encodeURIComponent(key));
-  const prior=old.get(row.id);
-  if(prior?.threadId&&(!scopes(row).length||scopes(row).some(key=>'thread:scope:'+encodeURIComponent(key)===prior.threadId)))add(candidates,row.id,prior.threadId);
+  // Rebuild identity only from retained scope or direct witnesses below.
+  // A prior identifier alone must not resurrect an expired or withdrawn edge.
  }
  for(const row of eligible){
   if(!active.has(row.id))continue;
