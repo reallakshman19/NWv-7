@@ -15,6 +15,7 @@ import {
   loadSectionsSnapshot,
   selectPrefetchedSectionItems,
 } from '../../adapters/sectionsSnapshotFetcher.js';
+import {fingerprintPreference} from '../../services/sectionRefreshState.js';
 import {sectionPreferenceKey} from '../orchestrator/appSectionsRequest.js';
 import { rankTopStories } from '../../services/topStories/topStoriesRanker.js';
 import { getAgeBand } from '../../services/topStories/topStoriesEvidenceAdmission.js';
@@ -431,7 +432,7 @@ export async function load(options = {}) {
     data: {
       sections: sectionItems,
       frontPage,
-      insightRankAuthority:insightRankAuthority?{...insightRankAuthority,preferenceKey:sectionPreferenceKey(settings)}:null,
+      insightRankAuthority:insightRankAuthority?{...insightRankAuthority,preferenceFingerprint:fingerprintPreference(sectionPreferenceKey(settings))}:null,
       summaries,
       performanceSummary: getPerformanceSummary(summaries),
       authority,

@@ -1,5 +1,6 @@
 import {load as loadSections} from '../data/datasets/sectionsDataset.js';
 import {loadAppSections,sectionPreferenceKey} from '../data/orchestrator/appSectionsRequest.js';
+import {fingerprintPreference} from '../services/sectionRefreshState.js';
 import {getSettings} from '../utils/storage.js';
 import {expandNewsEvidenceRows} from '../services/newsClusterEvidence.js';
 import {newsUrl} from '../services/newsStoryIdentity.js';
@@ -15,14 +16,14 @@ export async function loadInsightRankAuthority(){
   const preferenceKey=sectionPreferenceKey(getSettings());
   const envelope=await loadAppSections(loadSections,{reader:true,preferenceKey});
   const authority=envelope?.data?.insightRankAuthority;
-  return authority?.preferenceKey===preferenceKey?authority:null;
+  return authority?.preferenceFingerprint===fingerprintPreference(preferenceKey)?{...authority,source:envelope.source,freshness:envelope.freshness}:null;
  }catch(error){console.warn('[Insight] Top Stories authority unavailable:',error?.message||error);return null;}
 }
 const stamp=value=>typeof value==='number'?value:Date.parse(value);
 export function rankedEvidenceForSlot(authority,slot,referenceMs){
  const seen=new Set(),rows=[];
  for(const {story} of rankedInsightAnchors(authority,referenceMs)){
-  for(const original of [story,...expandNewsEvidenceRows([story])]){
+  for(const original of [...expandNewsEvidenceRows([story]),story]){
    const url=newsUrl(original);
    if(!url||seen.has(url))continue;
    const {newsEvidenceRows,topFeedEvidenceRows,_topStoryRank,...fields}=original;

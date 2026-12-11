@@ -9,7 +9,7 @@ import { newsIdentityKey } from '../services/newsStoryIdentity.js';
 import { useSettings } from './SettingsContext';
 import { APP_SECTION_IDS, loadAppSections, sectionPreferenceKey } from '../data/orchestrator/appSectionsRequest.js';
 import { beginOperation, recordDiagnostic } from '../data/diagnosticsStore.js';
-import { readSectionReloadCache, reconcileSectionRefresh, writeSectionReloadCache } from '../services/sectionRefreshState.js';
+import { readSectionReloadCache, reconcileSectionRefresh, writeSectionReloadCache, fingerprintPreference } from '../services/sectionRefreshState.js';
 import { filterEligibleSectionItems } from '../services/rssAggregator.js';
 import { isTopStoryTimeEligible } from '../services/topStories/topStoriesSignals.js';
 import { getTopStoriesPolicy } from '../services/topStories/topStoriesPolicy.js';
@@ -145,12 +145,15 @@ export function NewsProvider({ children, autoSections = true }) {
         const { frontPage, ...sections } = news;
         const priorAuthority=envelopeRef.current?.data?.insightRankAuthority;
         const currentAuthority=nextEnvelope?.data?.insightRankAuthority;
-        const retainedAuthority=status.frontPage?.state==='retained'&&priorAuthority?.preferenceKey===sectionPreferenceKey(settings)?priorAuthority:null;
+        const retainedAuthority=status.frontPage?.state==='retained'&&priorAuthority?.preferenceFingerprint===fingerprintPreference(sectionPreferenceKey(settings))?priorAuthority:null;
+        // When Main retains the last good edition, its Insight authority must
+        // retain that same edition, not an older or empty incoming ranking.
+        const appliedRankAuthority=status.frontPage?.state==='retained'?retainedAuthority:currentAuthority;
         const applied = {
             ...nextEnvelope,
             ...(!hasSuccessfulLane ? { ok: false, error: nextEnvelope?.error || 'sections_refresh_empty' } : {}),
             ...(retainedLastKnownGood ? { freshness: 'stale', retainedLastKnownGood: true } : {}),
-            data: { ...nextEnvelope?.data, frontPage, sections, insightRankAuthority:currentAuthority||retainedAuthority, refreshStatus: status },
+            data: { ...nextEnvelope?.data, frontPage, sections, insightRankAuthority:appliedRankAuthority||null, refreshStatus: status },
         };
         inheritResultTrace(applied,nextEnvelope);
         refreshStatusRef.current = status;

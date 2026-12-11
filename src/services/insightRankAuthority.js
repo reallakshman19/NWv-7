@@ -30,6 +30,19 @@ export function compactInsightRankAuthority(authority){
   fetchedAt:story.fetchedAt,status:story.status,expiresAt:story.expiresAt,expiryAt:story.expiryAt
  }}))};
 }
+// The reader prefers the actual Main edition. Cached Insight evidence may
+// fill startup only when it is compatible with current Main membership.
+export function chooseInsightRankAuthority(live,cached,frontPage,preferenceFingerprint){
+ const valid=value=>value?.version===1&&value.preferenceFingerprint===preferenceFingerprint&&Array.isArray(value.rows);
+ if(valid(live))return live;
+ if(!valid(cached))return null;
+ if(Array.isArray(frontPage)&&frontPage.length){
+  const ranked=cached.rows.map(row=>newsUrl(row.story));
+  let cursor=-1;
+  for(const row of frontPage){const next=ranked.indexOf(newsUrl(row),cursor+1);if(next<0)return null;cursor=next;}
+ }
+ return cached;
+}
 export function rankedInsightAnchors(authority,now){
  if(authority?.version!==1||!Array.isArray(authority.rows)||!Number.isFinite(authority.rankedAt)||authority.rankedAt>now)return [];
  const rankPolicy=getTopStoriesPolicy();

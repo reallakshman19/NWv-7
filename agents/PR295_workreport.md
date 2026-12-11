@@ -1,0 +1,59 @@
+# Insight — PR 295 — Top 50 authority, Top 10 multi-angle stories
+
+## 0. PR Mission Control
+| Item | Value |
+|---|---|
+| Mission | Top 10 genuine multi-angle stories exclusively from Top Stories ranks 1–50 |
+| Source | Owner revised concept 2026-12-11; no Top Stories core changes |
+| PR | [#295](https://github.com/reallakshman19/NWv-7/pull/295) |
+| Branch | feat/insight-top50-top10-authority |
+| Base | 8fde60c6016b2675e7a25a4cffe5702cca97c40e |
+| Production checkpoint | e02c8ccbc5ebe3731fbf6946a449e6929fe7a8a9; follow-up integration corrections in this commit |
+| PR status | Draft / open / unmerged |
+| Current stage | 2 — integrated candidate, targeted real-data validation |
+| Last completed | Source integration and reader scope |
+| Engineering status | IMPLEMENTED, NOT VALIDATED |
+| Exact next action | Run real-data falsifiers; inspect actual selected count and misses, then browser walk and reconcile V1.1a #9 |
+
+### Handover in 60 seconds
+The existing Main ranking evaluation remains intact; derive the expanded authority with its existing scored candidates and slot selector. Reuse retained source rows in Insight acquisition, exact URL and resolved lineage matching, source-local angle evidence and directly witnessed occurrence/thread links. Only selected parents appear in ranked reader; explicit related reading stays inside a selected story. No ranking core or Main UI edits. Highest risk: actual cross-feed identity and semantic angle recall, plus timing of shared edition and Insight refresh. The replay test is authored, not yet executed in this environment. GitHub DNS unavailable in local container. Do not merge without Owner approval.
+
+## 1. Mission and Engineering Intent
+Maintain one authority for news significance; allow broader historical source acquisition only as evidence for admitted parent stories. Preserve current NWv-7 presentation, existing Top Stories core policy/weights and Main output. Up to 50 eligible parent candidates; up to 10 qualified unique selected stories, no artificial fill. Order by existing Top Stories selection position, not a new score. Count source-grounded editorial distinctions, not publisher count, format or repetition. Use existing retention, chronology, claim transitions, and directly witnessed links. Persist only compact authority and fingerprint, not raw preferences. No new deployment or qualification gate.
+
+## 2. Mission Status
+| Item | Priority | Status | Stage | Evidence |
+|---|---|---|---|---|
+| R01 shared rank authority | P0 | IMPLEMENTED | 2 | existing rank scores, second existing slot selection; worker/cooperative/node paths |
+| R02 occurrence identity | P0 | IMPLEMENTED | 2 | exact report URL and resolved lineage; direct witnesses, no fuzzy match |
+| R03 genuine multi-angle selection | P0 | IMPLEMENTED | 2 | distinct source-local evidence; max ten; no filler |
+| R04 historical continuity | P0 | IMPLEMENTED | 2 | existing source slots, qualified thread links, existing reported change extraction |
+| R05 integration | P1 | IN_PROGRESS | 2 | NWv-7 reader wired; V1.1a #9 dependency reconciliation / browser evidence pending |
+| Independent corpus 120 pairs / 300 clauses / 15 developments | P0 | NOT_STARTED | 3 | targeted replay authored; annotations not yet executed |
+| Browser matrix | P1 | NOT_STARTED | 3 | Chromium and two-host walkthrough pending |
+
+## 3. Engineering Item Register
+| ID | Type | Severity | Status | Summary | Current PR? |
+|---|---|---|---|---|---|
+| ISS-001 | Defect | P0 | IMPLEMENTED | Insight ranked independently | Yes |
+| ISS-002 | Defect | P0 | IMPLEMENTED | Average angle count permitted single-angle selection | Yes |
+| DEC-001 | Decision | P0 | ACCEPTED | Preserve core, weights, Main selection; reuse existing slot selector | Yes |
+| DEC-002 | Decision | P0 | ACCEPTED | Top Stories selected order among eligible multi-angle stories; no forced fill | Yes |
+| DEC-003 | Decision | P0 | ACCEPTED | Exact URL / engine lineage and direct story witness; unrelated context not eligibility | Yes |
+| RISK-001 | Risk | P0 | INVESTIGATING | Cross-feed URL match and angle recall in actual data | Yes |
+| RISK-002 | Risk | P0 | INVESTIGATING | Authority freshness, source failures, stale cache and direct route | Yes |
+| RISK-003 | Risk | P1 | INVESTIGATING | Strict generic-label exclusion can reduce recall; measure rather than fabricate | Yes |
+| RISK-004 | Risk | P1 | INVESTIGATING | Additional ranked evidence on cached live historical slots; measure actual refresh | Yes |
+| RISK-005 | Risk | P0 | INVESTIGATING | V1.1a #9 semantic modules/config version reconciliation | Yes |
+
+## 4. Falsifiers
+Authored executable real-source replay: src/services/insightRankedSelection.cert.test.js. F1 rank 51; F2 single-angle; F3 duplicated reports; F4 unrelated identity; F5 no filler; G1 immutable Main ranking/prefix; G2 source custody and compact authority replay. Real sections_latest and insight_latest publication data; original 2026-12-11 archived source cases. No mock production code. Source audit confirmed 0 core Top Stories files and 0 Main reader/view-model changes at checkpoint. Runtime results pending.
+
+## 5. Next five tasks
+1. Execute seven falsifiers and quantify rank population/matches/selected/false exclusions.
+2. Replay 120 independent identity pairs against ranked source anchor mapping.
+3. Annotate 300 real clauses and improve angle discrimination in existing engine.
+4. Inspect 15 real temporal developments in five domains; preserve occurrence/claim attribution.
+5. Reconcile V1.1a #9 dependencies and perform 30 Chromium walkthroughs across two hosts and three screen widths.
+
+Original roadmap: https://docs.google.com/document/d/1biMRtUSr0KtsZkJ_Mu3a-_svp2bZj1p1/edit

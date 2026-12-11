@@ -25,7 +25,7 @@ const sections=read('public/newsdata/sections_latest.json');
 const publication=read('public/newsdata/insight_latest.json');
 const archived=read('audit/evidence/insight-angle-20261211.json');
 const now=Number(sections.fetchedAt);
-let evaluation,authority,events,selected,rowsBySlot,sourceEvidence;
+let evaluation,authority,events,selected,rowsBySlot,sourceEvidence,mainBefore,scoreBefore;
 const realRows=archived.cases.map(row=>({...row,excerpt:row.summary,kind:classifyReportingKind(row)}));
 
 beforeAll(async()=>{
@@ -34,6 +34,7 @@ beforeAll(async()=>{
  const topFeedEvidence=sections.sections.topStories.filter(eligible);
  const {input}=prepareSectionRanking({timeEligibleItems,topFeedEvidence,settings:{},nowMs:now});
  evaluation=evaluateTopStoriesCore(input,{limit:policy.limit});
+ mainBefore=JSON.stringify(evaluation.selected);scoreBefore=JSON.stringify(evaluation.scoredCandidates);
  authority=buildInsightRankAuthority(evaluation);
  sourceEvidence=SNAPSHOT_SLOTS.flatMap(slot=>rankedEvidenceForSlot(authority,slot,now));
  rowsBySlot=new Map();
@@ -53,7 +54,8 @@ beforeAll(async()=>{
 describe('Top50 → Top10, real published Sections and Insight replay',()=>{
  it('F1 — rank 51 cannot enter the ranked list',()=>{
   expect(authority.rows.length).toBeGreaterThan(0);
-  const source=authority.rows[0];
+  expect(selected.length).toBeGreaterThan(0);
+  const source=authority.rows.find(row=>row.rank===selected[0].topStoryRank);
   expect(selectRankedInsightStories(events,{...authority,rows:[{...source,rank:51}]},now)).toEqual([]);
   expect(selected.every(row=>row.topStoryRank>=1&&row.topStoryRank<=50)).toBe(true);
  });
@@ -62,7 +64,7 @@ describe('Top50 → Top10, real published Sections and Insight replay',()=>{
   for(const row of selected)for(const angle of row.rankedAngleEvidence)expect(ownSourceText(angle.row,angle.evidence.scope)).toBe(true);
   // A real single-report event whose report provides fewer than two angles
   // must not be promoted merely because it has a high rank.
-  const single=events.find(event=>event.visibleCount===1&&distinctRankedAngles(event.reports).length<2&&event.lead?.url);
+  const single=events.find(event=>event.visibleCount===1&&distinctRankedAngles(event.reports).length<2&&event.lead?.url&&!(event.related||[]).some(link=>link.relation==='thread')&&!(event.continuity?.thread?.occurrences?.length>1)&&rankedInsightAnchors({...authority,rows:[{rank:1,story:event.lead}]},now).length===1);
   expect(single).toBeTruthy();
   const singleAuthority={...authority,rows:[{rank:1,story:single.lead}]};
   expect(selectRankedInsightStories(events,singleAuthority,now)).toEqual([]);
@@ -92,7 +94,8 @@ describe('Top50 → Top10, real published Sections and Insight replay',()=>{
  it('G1 — Main selected prefix and existing ranking trace are unchanged',()=>{
   expect(authority.rows.length).toBeLessThanOrEqual(50);
   expect(authority.rows.slice(0,evaluation.selected.length).map(({story})=>newsUrl(story))).toEqual(evaluation.selected.map(newsUrl));
-  expect(evaluateTopStoriesCore({sectionItems:{__all:evaluation.candidates},nowMs:now},{limit:25}).selected.length).toBeLessThanOrEqual(25);
+  expect(JSON.stringify(evaluation.selected)).toBe(mainBefore);
+  expect(JSON.stringify(evaluation.scoredCandidates)).toBe(scoreBefore);
  });
  it('G2 — retained sources and compact authority replay preserve original URLs, clocks, and rank membership',()=>{
   expect(sourceEvidence.length).toBeGreaterThan(0);

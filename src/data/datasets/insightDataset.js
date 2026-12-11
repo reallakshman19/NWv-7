@@ -9,6 +9,7 @@ import {
   runInsightPipeline,
   DEFAULT_CONFIG,
 } from '../../adapters/insightFetcher.js';
+import {loadInsightRankAuthority} from '../../adapters/insightRankedEvidence.js';
 import {attachStoryRegistry,chooseStoryHistory} from '../../services/insightStoryRegistry.js';
 import { recoverInsightRuntimeQuality } from '../../insight/src/diagnostics/insightRuntimeQualityGate.ts';
 
@@ -82,7 +83,7 @@ export async function load(_options,{previousResult}={}) {
   const diagnostics = [];
 
   try {
-    const fetcherInfo = await createInsightFetcher();
+    const fetcherInfo = await createInsightFetcher({rankAuthority:loadInsightRankAuthority()});
 
     diagnostics.push({
       event: 'insightDataset.fetcher_created',
@@ -105,7 +106,7 @@ export async function load(_options,{previousResult}={}) {
       fetcherInfo.source,
       cfg
     );
-    const stamp=Number(fetcherInfo.snapshotTs)||Date.now();
+    const stamp=Math.max(Number(fetcherInfo.snapshotTs)||0,Number(rawInsight.topStoriesAuthority?.rankedAt)||0)||Date.now();
     const insight=attachStoryRegistry({...runtimeQuality.result,sourceSnapshotTs:fetcherInfo.snapshotTs},chooseStoryHistory(previousResult,fetcherInfo.fetcher.publishedStoryRegistry,stamp),stamp);
     const quality = summarizeInsight(insight);
     const staleLabel = getStaleLabel(fetcherInfo.source, fetcherInfo.snapshotTs);

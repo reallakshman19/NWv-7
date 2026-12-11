@@ -1,5 +1,7 @@
 import {useNews} from '../../context/NewsContext.jsx';
 import {getSettings} from '../../utils/storage.js';
+import {fingerprintPreference} from '../../services/sectionRefreshState.js';
+import {chooseInsightRankAuthority} from '../../services/insightRankAuthority.js';
 import {sectionPreferenceKey} from '../../data/orchestrator/appSectionsRequest.js';
 import {selectRankedInsightStories} from '../../services/insightRankedSelection.js';
 import {INSIGHT_RANK_POLICY} from '../../services/insightRankAuthority.js';
@@ -22,16 +24,16 @@ const options = (events,key) => [...new Set(events.flatMap(event=>event[key]))].
 export default function InsightEventBriefing({result}) {
   const [initialObservedAt] = useState(()=>Date.now());
   const news=useNews();
-  const preferenceKey=sectionPreferenceKey(getSettings());
+  const preferenceFingerprint=fingerprintPreference(sectionPreferenceKey(getSettings()));
   const liveAuthority=news?.envelope?.data?.insightRankAuthority;
   const cachedAuthority=result?.topStoriesAuthority;
-  const authority=[liveAuthority,cachedAuthority].filter(value=>value?.preferenceKey===preferenceKey).sort((a,b)=>b.rankedAt-a.rankedAt)[0]||null;
+  const authority=chooseInsightRankAuthority(liveAuthority,cachedAuthority,news?.newsData?.frontPage,preferenceFingerprint);
   const allEvents = useMemo(()=>buildEventBriefings(result),[result]);
   const rankClock=result?.retentionReferenceMs??initialObservedAt;
   const events=useMemo(()=>selectRankedInsightStories(allEvents,authority,Math.max(rankClock,authority?.rankedAt||0)),[allEvents,authority,rankClock]);
   const eventsById=useMemo(()=>new Map(allEvents.map(event=>[event.id,event])),[allEvents]);
-  const anchorFor = event => event ? {id:event.id,storyId:event.continuity?.id,threadId:event.continuity?.thread?.id,memberIds:event.memberIds,memberUrls:event.memberUrls} : null;
-  const [selectionState,setSelectionState] = useState(()=>({events,anchor:anchorFor(events[0])}));
+  const anchorFor = event => event ? {id:event.id,rankedAnchorUrl:event.rankedAnchorUrl,storyId:event.continuity?.id,threadId:event.continuity?.thread?.id,memberIds:event.memberIds,memberUrls:event.memberUrls} : null;
+  const [selectionState,setSelectionState] = useState(()=>({events,anchor:anchorFor(events[0]),contextRoot:null}));
   const selection = selectionState.anchor;
   const [view,setView] = useState('Overview');
   const [showImages,setShowImages]=useState(true);
@@ -65,12 +67,20 @@ export default function InsightEventBriefing({result}) {
   const regions = useMemo(()=>options(events,'regions'),[events]);
   const places = useMemo(()=>options(events,'places'),[events]);
   const kinds=useMemo(()=>options(events,'reportKinds'),[events]);
-  const resolved = useMemo(()=>selection?resolveBriefingSelection(allEvents,selection):{event:events[0]||null,state:'initial'},[allEvents,events,selection]);
+  const contextRoot=selectionState.contextRoot&&events.some(event=>event.rankedAnchorUrl===selectionState.contextRoot)?selectionState.contextRoot:null;
+  const resolved = useMemo(()=>{
+    const pool=contextRoot?allEvents:events;
+    if(!selection)return {event:events[0]||null,state:'initial'};
+    const exact=pool.find(event=>event.id===selection.id&&(!selection.rankedAnchorUrl||event.rankedAnchorUrl===selection.rankedAnchorUrl));
+    if(exact)return {event:exact,state:'retained'};
+    const matched=resolveBriefingSelection(pool,selection);
+    return matched.event||contextRoot?matched:{event:events[0]||null,state:'initial'};
+  },[allEvents,events,selection,contextRoot]);
   const current = events.find(event=>event.id===resolved.event?.id)||resolved.event;
   // Adjust selection only when a new edition arrives, not from an effect.
   // Retain the previous anchor if no unique successor exists.
   if(selectionState.events !== events) {
-    setSelectionState({events,anchor:current ? anchorFor(current) : selection});
+    setSelectionState({events,anchor:current ? anchorFor(current) : null,contextRoot});
     setThreadNotice(resolved.state==='thread-retained');
   }
   useEffect(()=>{
@@ -83,9 +93,9 @@ export default function InsightEventBriefing({result}) {
       headingRef.current?.scrollIntoView({block:'start'});
     }
   },[detailOpen]);
-  const choose = event => {
+  const choose = (event,related=false) => {
     scrollRef.current=listRef.current?.scrollTop || 0;
-    setSelectionState({events,anchor:anchorFor(event)});
+    setSelectionState({events,anchor:anchorFor(event),contextRoot:related?(contextRoot||current?.rankedAnchorUrl||null):null});
     setView('Overview'); setDetailOpen(true);setThreadNotice(false);
   };
   const back = () => {focusBack.current=true;setDetailOpen(false);};
@@ -133,7 +143,7 @@ export default function InsightEventBriefing({result}) {
         {resolved.state==='ambiguous' && <p role="status">Select an updated story.</p>}
         {resolved.state==='absent' && <p role="status">Story unavailable. Select another story.</p>}
         {current && !filtered.includes(current) && <InsightQualification>Selected story is outside current filters.</InsightQualification>}
-        {current && <><InsightBriefingDetail mediaClock={mediaClock} publishedMedia={publishedMedia} showImages={showImages} summaryLimit={summaryLimit} timelineLimit={timelineLimit} event={current} view={view} setView={setView} headingRef={headingRef} historyHours={historyHours} observedAt={result?.retentionReferenceMs??initialObservedAt} eventsById={eventsById} onSelectOccurrence={id=>{const next=eventsById.get(id);if(next)choose(next);}}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Related stories</h3>{current.related.flatMap(link=>{const other=eventsById.get(link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other)}>{other.headline}<span className="ib-meta">{link.relation==='thread'?'Related reporting':'Related story'}</span></button>]:[];})}</section>}</>}
+        {current && <><InsightBriefingDetail mediaClock={mediaClock} publishedMedia={publishedMedia} showImages={showImages} summaryLimit={summaryLimit} timelineLimit={timelineLimit} event={current} view={view} setView={setView} headingRef={headingRef} historyHours={historyHours} observedAt={result?.retentionReferenceMs??initialObservedAt} eventsById={eventsById} onSelectOccurrence={id=>{const next=eventsById.get(id);if(next)choose(next,true);}}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Related stories</h3>{current.related.flatMap(link=>{const other=eventsById.get(link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other,true)}>{other.headline}<span className="ib-meta">{link.relation==='thread'?'Related reporting':'Related story'}</span></button>]:[];})}</section>}</>}
       </div>
     </div>
   </div>;

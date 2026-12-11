@@ -1,4 +1,4 @@
-import {loadInsightRankAuthority,withRankedInsightEvidence} from './insightRankedEvidence.js';
+import {withRankedInsightEvidence} from './insightRankedEvidence.js';
 import {INSIGHT_RETENTION_MS} from '../services/insightRetention.js';
 import { applyIncrementalUpdate, DEFAULT_CONFIG } from '../insight/src/index.ts';
 import {runInsightPipeline} from './insightObservedPipeline.js';
@@ -212,10 +212,14 @@ async function createInsightSourceFetcher() {
   };
 }
 
-export async function createInsightFetcher(){
-  const [info,authority]=await Promise.all([createInsightSourceFetcher(),loadInsightRankAuthority()]);
+export async function createInsightFetcher({rankAuthority}={}){
+  // Application callers explicitly share the existing Sections request. Pure
+  // Insight source-adapter callers keep their existing acquisition contract.
+  const [info,authority]=await Promise.all([createInsightSourceFetcher(),rankAuthority]);
   const cfg={...DEFAULT_CONFIG,...info.pipelineConfigOverrides};
-  return {...info,fetcher:withRankedInsightEvidence(info.fetcher,authority,cfg)};
+  const source=info.source==='unavailable'&&authority?.rows?.length?
+    (authority.source==='live'?'live':authority.freshness==='stale'?'stale-snapshot':'snapshot'):info.source;
+  return {...info,source,fetcher:withRankedInsightEvidence(info.fetcher,authority,cfg)};
 }
 
 import { buildInsightBenchmarkArticles } from '../benchmarks/insightBenchmark.js';
