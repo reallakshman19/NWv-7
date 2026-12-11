@@ -21,6 +21,7 @@ export default function InsightEventBriefing({result}) {
   const [showImages,setShowImages]=useState(true);
   const [summaryLimit,setSummaryLimit]=useState(2);
   const publishedMedia=useInsightPublishedMedia(showImages,result);
+  const mediaClock=result?.retentionReferenceMs??initialObservedAt;
   const [historyHours,setHistoryHours]=useState(INSIGHT_RETENTION_HOURS);
   const [query,setQuery] = useState('');
   const [category,setCategory] = useState('');
@@ -45,7 +46,7 @@ export default function InsightEventBriefing({result}) {
   const windowKey = JSON.stringify([lane,query,category,region,place,kind,sort,briefingMode]);
   const windowCount = windowState.key === windowKey ? Math.max(pageSize,windowState.count) : pageSize;
   const displayed = useMemo(()=>filtered.slice(0,windowCount),[filtered,windowCount]);
-  const listMedia=useMemo(()=>showImages?assignInsightMedia(displayed.filter(event=>event.leadMatchesHeadline).map(event=>event.lead),Date.now(),publishedMedia):new Map(),[displayed,showImages,publishedMedia]);
+  const listMedia=useMemo(()=>showImages?assignInsightMedia(displayed.filter(event=>event.leadMatchesHeadline).map(event=>event.lead),mediaClock,publishedMedia):new Map(),[displayed,showImages,publishedMedia,mediaClock]);
   const categories = useMemo(()=>options(events,'topics'),[events]);
   const regions = useMemo(()=>options(events,'regions'),[events]);
   const places = useMemo(()=>options(events,'places'),[events]);
@@ -78,9 +79,9 @@ export default function InsightEventBriefing({result}) {
     <nav className="ib-lanes" aria-label="Insight reading scope">
       {INSIGHT_LANES.map(item=><button key={item.id} type="button" aria-pressed={lane===item.id} onClick={()=>setLane(item.id)}>{item.label}</button>)}
       <details className="ib-reading-options"><summary>Reading options</summary><div className="ib-reading-controls">
-      <label className="ib-place">Images<select value={showImages?'on':'off'} onChange={e=>setShowImages(e.target.value==='on')}><option value="on">Show</option><option value="off">Hide</option></select></label>
-      <label className="ib-place">Summary<select value={summaryLimit} onChange={e=>setSummaryLimit(Number(e.target.value))}><option value={2}>Brief</option><option value={4}>Expanded</option></select></label>
-      <label className="ib-place">Briefing style<select value={briefingMode} onChange={e=>setBriefingMode(e.target.value)}><option value="balanced">Balanced</option><option value="featured">Featured</option></select></label>
+      <label className="ib-place">Images<select aria-label="Images" value={showImages?'on':'off'} onChange={e=>setShowImages(e.target.value==='on')}><option value="on">Show</option><option value="off">Hide</option></select></label>
+      <label className="ib-place">Summary<select aria-label="Summary" value={summaryLimit} onChange={e=>setSummaryLimit(Number(e.target.value))}><option value={2}>Brief</option><option value={4}>Expanded</option></select></label>
+      <label className="ib-place">Briefing style<select aria-label="Briefing style" value={briefingMode} onChange={e=>setBriefingMode(e.target.value)}><option value="balanced">Balanced</option><option value="featured">Featured</option></select></label>
       <label className="ib-place">History window<select value={historyHours} onChange={e=>setHistoryHours(Number(e.target.value))}>{historyPolicy.storyHistoryWindowOptionsHours.filter(hours=>hours<=INSIGHT_RETENTION_HOURS).map(hours=><option key={hours} value={hours}>{hours}h</option>)}</select></label>
       <label className="ib-place">Reporting type<select value={kind} onChange={e=>setKind(e.target.value)}><option value="">All types</option>{kinds.map(x=><option key={x}>{x}</option>)}</select></label>
       {places.length>0 && <label className="ib-place">Mentioned place<select value={place} onChange={e=>setPlace(e.target.value)}><option value="">Any place</option>{places.map(x=><option key={x}>{x}</option>)}</select></label>}
@@ -115,7 +116,7 @@ export default function InsightEventBriefing({result}) {
         {resolved.state==='ambiguous' && <p role="status">The selected event overlaps several updated clusters. Select a current event to continue.</p>}
         {resolved.state==='absent' && <p role="status">The selected event is not present in this edition. Select a current event to continue.</p>}
         {current && !filtered.includes(current) && <p role="status" className="ib-meta">Outside current filters</p>}
-        {current && <><InsightBriefingDetail publishedMedia={publishedMedia} showImages={showImages} summaryLimit={summaryLimit} event={current} view={view} setView={setView} headingRef={headingRef} historyHours={historyHours} observedAt={result?.retentionReferenceMs??initialObservedAt} eventsById={eventsById} onSelectOccurrence={id=>{const next=eventsById.get(id);if(next)choose(next);}}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Related stories</h3>{current.related.flatMap(link=>{const other=events.find(event=>event.id===link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other)}>{other.headline}<span className="ib-meta">{link.relation==='thread'?'Related reporting':'Related story'}</span></button>]:[];})}</section>}</>}
+        {current && <><InsightBriefingDetail mediaClock={mediaClock} publishedMedia={publishedMedia} showImages={showImages} summaryLimit={summaryLimit} event={current} view={view} setView={setView} headingRef={headingRef} historyHours={historyHours} observedAt={result?.retentionReferenceMs??initialObservedAt} eventsById={eventsById} onSelectOccurrence={id=>{const next=eventsById.get(id);if(next)choose(next);}}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Related stories</h3>{current.related.flatMap(link=>{const other=events.find(event=>event.id===link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other)}>{other.headline}<span className="ib-meta">{link.relation==='thread'?'Related reporting':'Related story'}</span></button>]:[];})}</section>}</>}
       </div>
     </div>
   </div>;

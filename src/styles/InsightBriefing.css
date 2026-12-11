@@ -112,3 +112,17 @@
 .ib-root figure.home-story-photo--insight-feature[data-photo-shape="portrait"] img{aspect-ratio:3/4}
 .ib-root figure[class*="home-story-photo--insight-"] figcaption a{color:inherit}
 @media(max-width:720px){.ib-reading-options{flex-basis:100%}.ib-reading-controls select{min-height:44px}}
+
+/* Screenshot review: preserve the first mobile viewport for actual news. */
+.ib-root .ib-reading-options summary{list-style:revert;display:list-item;padding:.6rem 0;min-height:44px;box-sizing:border-box}
+.ib-root .ib-detail .ib-meta{font-size:13px;line-height:1.4}
+.ib-root .ib-detail .ib-finding p{font-size:16px;line-height:1.55}
+.ib-root .ib-detail h2{font-size:30px;line-height:1.15}
+@media(max-width:720px){
+ .ib-root .ib-detail h2{font-size:24px;line-height:1.2;margin:.3rem 0 .6rem}
+ .ib-root .ib-detail .ib-category{font-size:12px;letter-spacing:.03em}
+ .ib-root .ib-back{font-size:14px;padding:.4rem .65rem;margin-bottom:.4rem}
+ .ib-root .ib-crisp{font-size:15px;line-height:1.5}
+ .ib-root .ib-detail .ib-finding p{font-size:16px}
+ .ib-root .ib-views{margin:.4rem 0 .65rem}
+}

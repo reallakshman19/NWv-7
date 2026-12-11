@@ -1,5 +1,6 @@
 import {articleImageCandidates,mediaResponseRank,uncroppedPublisherImage} from '../features/home/articlePresentation.js';
-import {cleanSourceText} from './insightEditorialBrief.js';
+import {cleanSourceText,editorialEvidenceFor} from './insightEditorialBrief.js';
+import {assertionSentences,supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
 import {withPublishedInsightMedia} from './insightPublishedMedia.js';
 const key=value=>cleanSourceText(String(value||'')).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
@@ -8,9 +9,12 @@ export function conciseInsightBrief(event,projection,limit){
  const primary=projection.synthesis.primary,row=primary.source;
  if(!row)return {lead:[],highlights:[],contextOnly:false};
  const seen=new Set([key(event.headline)]),lead=[],highlights=[];
+ const known=event.leadMatchesHeadline?editorialEvidenceFor(row).titleClaims.filter(c=>c.basis!=='role-action'):[];
  const remaining=()=>limit-lead.length-highlights.length;
  const add=(target,text,source,kind,contextOnly=false,claim=null)=>{
    if(remaining()<=0||!source?.url||!key(text)||seen.has(key(text)))return;
+   if(claim&&known.some(prior=>supportsEditorialClaim(prior,claim)))return;
+   if(claim&&claim.basis!=='role-action')known.push(claim);
    seen.add(key(text));
    target.push({text,source,kind,contextOnly,modality:claim?.modality,polarity:claim?.polarity,candidate:claim?.basis==='role-action'});
  };
@@ -19,8 +23,16 @@ export function conciseInsightBrief(event,projection,limit){
  const direct=primary.sentences;
  for(const text of direct){if(lead.length)break;add(lead,text,row,'Reported finding',!event.leadMatchesHeadline);}
  if(!lead.length)for(const text of primary.context){add(lead,text,row,'Related context',true);if(lead.length)break;}
+ // A publisher excerpt is not an independently verified finding. Keep its
+ // original wording and attribution even when strict extraction has no match.
+ if(!lead.length&&event.leadMatchesHeadline)for(const sentence of assertionSentences(row.excerpt??row.summary)){
+   add(lead,sentence,row,'Publisher summary',true);if(lead.length)break;
+ }
  for(const {kind,contribution} of projection.synthesis.angles){
    if(!remaining())break;
+   // Headline-only variations belong in Sources, not in a compact reading
+   // brief. Retain them unchanged in Perspectives and full evidence.
+   if(contribution.claim?.field!=='excerpt'||contribution.claim.basis==='role-action')continue;
    add(highlights,contribution.text,contribution.row,kind,false,contribution.claim);
  }
  for(const text of direct)add(lead,text,row,'Reported finding',!event.leadMatchesHeadline);
@@ -28,7 +40,10 @@ export function conciseInsightBrief(event,projection,limit){
  // The existing synthesis already removes covered claims; never relabel its
  // contextual excerpts as corroboration. Fill only remaining reader slots.
  for(const item of projection.synthesis.context||[]){
-   for(const text of item.sentences||[])add(highlights,text,item.source,'Other reporting');
+   for(const text of item.sentences||[]){
+     const claim=editorialEvidenceFor(item.source).excerptClaims.find(c=>c.basis!=='role-action'&&key(c.scope)===key(text));
+     if(claim)add(highlights,text,item.source,'Other reporting',false,claim);
+   }
    for(const text of item.context||[])add(highlights,text,item.source,'Related context',true);
    if(!remaining())break;
  }

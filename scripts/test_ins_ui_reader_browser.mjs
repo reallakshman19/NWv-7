@@ -4,6 +4,10 @@ import {spawn} from 'node:child_process';
 import {chromium} from 'playwright';
 const base='http://127.0.0.1:4197/',dir='artifacts/ins-ui';
 const snapshot=JSON.parse(await fs.readFile('public/newsdata/insight_latest.json','utf8'));
+const sections=JSON.parse(await fs.readFile('public/newsdata/sections_latest.json','utf8'));
+const direct=value=>{try{const u=new URL(value);u.hash='';return u.href;}catch{return '';}};
+const images=new Map(Object.values(sections.sections||{}).flat().filter(row=>row.imageUrl&&row.url).map(row=>[direct(row.url),row.imageUrl]));
+const imageStories=snapshot.stories.filter(row=>images.has(direct(row.url)));
 await fs.mkdir(dir,{recursive:true});
 const preview=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4197','--strictPort','--base','/'],{stdio:'inherit'});
 const results=[];let browser;
@@ -40,13 +44,36 @@ try{
    await detail.getByText('Full reporting and evidence',{exact:true}).click();
    await detail.getByRole('region',{name:'Evidence and limitations'}).waitFor();await capture('evidence');
    if(width<720){await page.getByRole('button',{name:'All stories'}).click();await first.waitFor();}
-   await page.getByText('Reading options',{exact:true}).click();
+   const options=page.locator('.ib-reading-options');
+   if(!(await options.getAttribute('open')!==null))await options.locator('summary').click();
    await page.getByLabel('Images',{exact:true}).selectOption('off');
    if(width<720)await first.click();
    await detail.getByRole('region',{name:'Overview',exact:true}).waitFor();
    assert.equal(await detail.locator('figure[data-story-photo]').count(),0);
    await capture('text-only');
    assert.deepEqual(errors,[]);row.status='PASS';
+   // Find a real image-bearing story, not a mock or a forced image injection.
+   if(width<720){await page.getByRole('button',{name:'All stories'}).click();await first.waitFor();}
+   if(!(await options.getAttribute('open')!==null))await options.locator('summary').click();
+   await page.getByRole('combobox',{name:'Images',exact:true}).selectOption('on');
+   const search=page.getByRole('searchbox',{name:'Search stories'});
+   row.mediaProbe={candidates:imageStories.length,attempted:0,decoded:0,found:0};
+   for(const story of imageStories.slice(0,8)){
+    row.mediaProbe.attempted++;
+    await search.fill(story.title);
+    const cards=list.locator('.ib-story-card');
+    const card=cards.filter({hasText:story.title}).first();
+    if(!await card.count())continue;
+    const photo=card.locator('figure[data-story-photo]');
+    try{await photo.waitFor({timeout:4000});row.mediaProbe.found++;}catch{continue;}
+    await card.locator('button.ib-event').click();
+    const readerPhoto=detail.locator('figure[data-story-photo]').first();
+    try{await readerPhoto.waitFor({timeout:3000});await readerPhoto.scrollIntoViewIfNeeded();await detail.locator('figure[data-photo-state="decoded"]').first().waitFor({timeout:8000});row.mediaProbe.decoded++;}catch{}
+    await page.screenshot({path:dir+'/'+width+'-publisher-image.png',fullPage:true});
+    if(width<720)await page.getByRole('button',{name:'All stories'}).click();
+    if(row.mediaProbe.decoded)break;
+   }
+   console.log('INS_UI_MEDIA',JSON.stringify({width,...row.mediaProbe}));
   }catch(e){row.status='FAIL';row.error=String(e);await page.screenshot({path:dir+'/'+width+'-failure.png',fullPage:true}).catch(()=>{});}
   finally{await context.close();}
  }

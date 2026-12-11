@@ -16,7 +16,7 @@ export function indexPublishedInsightMedia(snapshot,now=Date.now()){
   for(const row of rows){
    const link=directArticleMediaKey(row?.url||row?.link);
    const credit=String(row?.source||row?.publisher||'').trim();
-   if(!link||!credit||index.has(link))continue;
+   if(!link||!credit||index.has(link)||/^(withdrawn|removed|expired|retracted)$/i.test(String(row.status||'')))continue;
    const images=articleImageCandidates(row,now).filter(url=>mediaResponseRank(row,url,now)!==2);
    if(images.length)index.set(link,{imageUrl:images[0],imageAlternatives:images.slice(1),imageObservations:row.imageObservations,imageWidth:row.imageWidth,imageHeight:row.imageHeight,imagePublisher:credit,imageSource:'same_article_publication',imageArticleUrl:link});
   }

@@ -20,7 +20,7 @@ function ReportRow({row, excerpt=false, claims=[], versions=[], media}) {
   </li>;
 }
 const BRIEFING_VIEWS = ['Overview','Timeline','Perspectives','Sources'];
-export default function InsightBriefingDetail({event, view, setView, headingRef,historyHours,observedAt,onSelectOccurrence,eventsById,showImages,summaryLimit=2,publishedMedia}) {
+export default function InsightBriefingDetail({event, view, setView, headingRef,historyHours,observedAt,onSelectOccurrence,eventsById,showImages,summaryLimit=2,publishedMedia,mediaClock=observedAt}) {
   const continuity=useMemo(()=>{
     const within=row=>withinInsightWindow(row.observedAt,observedAt,historyHours)&&(!row.source||isInsightReportCurrent(row.source,observedAt,historyHours));
     return event.continuity?{...event.continuity,history:event.continuity.history.filter(within),linked:event.continuity.linked.filter(within).map(row=>({...row,observations:(row.observations||[]).filter(within)})),predecessors:event.continuity.predecessors.filter(within),observations:(event.continuity.observations||[]).filter(within),thread:event.continuity.thread?{...event.continuity.thread,occurrences:event.continuity.thread.occurrences.filter(row=>row.id===event.continuity.id||within(row)).map(row=>({...row,observations:(row.observations||[]).filter(within)}))}:null}:null;
@@ -46,11 +46,11 @@ export default function InsightBriefingDetail({event, view, setView, headingRef,
   const perspectiveGroups=view==='Perspectives'?projection.perspectives:[];
   const media=useMemo(()=>{
     if(!showImages)return new Map();
-    if(view==='Overview')return assignInsightMedia(event.leadMatchesHeadline?[event.lead]:[],Date.now(),publishedMedia);
-    if(view==='Timeline')return assignInsightMedia(reportChronology(event.reports),Date.now(),publishedMedia);
-    if(view==='Perspectives')return assignInsightMedia(projection.perspectives.flatMap(group=>group.highlights.map(item=>item.row)),Date.now(),publishedMedia);
+    if(view==='Overview')return assignInsightMedia(event.leadMatchesHeadline?[event.lead]:[],mediaClock,publishedMedia);
+    if(view==='Timeline')return assignInsightMedia(reportChronology(event.reports),mediaClock,publishedMedia);
+    if(view==='Perspectives')return assignInsightMedia(projection.perspectives.flatMap(group=>group.highlights.map(item=>item.row)),mediaClock,publishedMedia);
     return new Map();
-  },[event,projection,showImages,view,publishedMedia]);
+  },[event,projection,showImages,view,publishedMedia,mediaClock]);
   const renderedPerspectiveImages=new Set();
   return <article className="ib-detail" aria-label="Event briefing">
     <div className="ib-category">{event.topics?.find(x=>x!=='Unclassified')||'News'}</div>

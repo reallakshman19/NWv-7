@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import {describe,it,expect} from 'vitest';
 import {sourceExcerpt,cleanSourceText} from './insightEditorialBrief.js';
 import {conciseInsightBrief,assignInsightMedia,insightMediaVariant} from './insightReaderPresentation.js';
-import {indexPublishedInsightMedia,withPublishedInsightMedia} from './insightPublishedMedia.js';
+import {directArticleMediaKey,indexPublishedInsightMedia,withPublishedInsightMedia} from './insightPublishedMedia.js';
 import {articleImageCandidates} from '../features/home/articlePresentation.js';
 const read=path=>JSON.parse(fs.readFileSync(path,'utf8'));
 const edition=read('public/newsdata/insight_latest.json');
@@ -15,7 +15,7 @@ describe('INS-UI-R01 actual publisher corpus',()=>{
   for(const row of real){
    const primary=sourceExcerpt(row);
    const out=conciseInsightBrief({headline:row.title,leadMatchesHeadline:true},{synthesis:{primary,angles:[]}},2);
-   expect(out.lead.length).toBeLessThanOrEqual(2);
+   expect(out.lead.length+out.highlights.length).toBeLessThanOrEqual(2);
    for(const item of out.lead){expect(item.source.id).toBe(row.id);expect(item.source.url).toBe(row.url);expect(cleanSourceText(row.excerpt)).toContain(item.text);}
   }
  });
@@ -52,7 +52,7 @@ it('reuses exact direct publisher URLs from the two actual publications without 
   const input={...row,publisher:row.source,originalReportUrl:row.url},out=withPublishedInsightMedia(input,index);
   if(out===input)continue;
   matched.push(out);
-  expect(out.imageArticleUrl).toBe(new URL(row.url).href);
+  expect(out.imageArticleUrl).toBe(directArticleMediaKey(row.url));
   expect(out.title).toBe(row.title);expect(out.summary).toBe(row.summary);expect(out.source).toBe(row.source);
   expect(out.imagePublisher).toBeTruthy();
   expect(index.get(out.imageArticleUrl).imageUrl).toBe(out.imageUrl);
@@ -60,4 +60,16 @@ it('reuses exact direct publisher URLs from the two actual publications without 
  console.log('INS_UI_EXACT_MEDIA_MATCHES',matched.length);
  expect(index.size).toBeGreaterThan(0);
  // A rolling publication may contain no overlaps; absence is a valid text-only result.
+});
+
+it('twenty actual source excerpts remain attributable, and no headline-only variation consumes a reporting angle',()=>{
+ for(const row of real){
+  const primary=sourceExcerpt(row);
+  const out=conciseInsightBrief({headline:row.title,leadMatchesHeadline:true},{synthesis:{primary,angles:[],context:[]}},2);
+  for(const item of [...out.lead,...out.highlights]){
+   expect(item.source.url).toBe(row.url);
+   expect(cleanSourceText(row.excerpt)).toContain(item.text);
+  }
+  expect(out.lead.length+out.highlights.length).toBeLessThanOrEqual(2);
+ }
 });
