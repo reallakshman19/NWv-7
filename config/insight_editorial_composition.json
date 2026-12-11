@@ -1,5 +1,5 @@
 {
-  "version": "editorial-composition-2",
+  "version": "editorial-composition-3",
   "roles": [
     {
       "id": "judgment",
@@ -48,7 +48,7 @@
     },
     {
       "id": "cyber",
-      "action": "\\b(?:exploit\\w*|attack\\w*|hack\\w*|breach\\w*|patch\\w*|fix\\w*|restrict\\w*|disclos\\w*|warn\\w*)\\b",
+      "action": "\\b(?:exploit(?:s|ed|ing)?|attack(?:s|ed|ing)?|hack(?:s|ed|ing)?|breach(?:es|ed|ing)?|patch(?:es|ed|ing)?|fix(?:es|ed|ing)?|restrict(?:s|ed|ing)?|disclos(?:e|es|ed|ing)|warn(?:s|ed|ing)?)\\b",
       "subject": "\\b(?:software|platform|system|windows|security|hackers?|vulnerabilit\\w*|cyber\\w*|company|agency|air force)\\b",
       "object": "\\b(?:vulnerabilit\\w*|software|code|malware|exploit\\w*|data|security|hackers?|platform|breach)\\b",
       "label": "Cybersecurity and mitigation",
