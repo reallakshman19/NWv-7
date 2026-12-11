@@ -7,13 +7,13 @@
 | PR | #290 draft |
 | Branch | feat/ins-r01-event-briefing |
 | Base | a0563d0ebbcc479c2b2bfcae9e5c89b1365c489b; Main 7c2a06997f7c1775700db4bab38e8280d1e965de advanced 2 data-only commits |
-| HEAD | e725a6ad244743f55d6e1103415afed64a1a490f (R17 parent; enclosing commit authoritative) |
+| HEAD | c34825ac0664eb2ffe95abdc97b66b853c3860b4 (R18 parent; enclosing commit authoritative) |
 | PR status | OPEN DRAFT — no merge |
-| Current stage | R17 — scoped occurrence authority, chronological evidence and reference computation |
+| Current stage | R18 — retain explicit thread witnesses and consolidate complete source claims |
 | Last completed stage | Stage 3 — previous scoped-reference reconciliation |
-| Engineering status | IN_PROGRESS — bounded R17 production candidate |
-| Exact next action | Reconcile R17 native artifacts; continue full B4/B5/C4 and independent review |
-**Handover in 60 seconds:** R16 native NW lint/unit/build 2971 tests passed,14 skipped. Exact native advisory artifact 25 direct TP/0 FP/35 FN, 9/22 thread links; browser 24 bounded NW scenarios; paired starts 12 pairs and startup regression. R17 venue-local identity, relay normalization, period-local publication comparison, reference weight/grammar reuse; native validation pending. IR stage 1 frozen, stage 2 updated. No merge.
+| Engineering status | IN_PROGRESS — R18 bounded production continuation, full native replay pending |
+| Exact next action | Inspect R18 full-engine and browser receipts; diagnose remaining 35 direct FN and 13 thread misses |
+**Handover in 60 seconds:** R17 native 25 TP/0 FP/35 FN; 9/22 thread. R17 smoke failed venue assertion on mutable edition; original immutable rows pass all four exact controls. R18 retains explicit cross-parent pair witnesses, shares displayed complete claim coverage and removes repeated complete-link pass. Native R18 pending; no merge.
 ## 1. Mission and engineering intent
 Transform reports into traceable distinct occurrences and related coverage; preserve original publication, attributed claims, source origins and accessible full catalog. User consequence: avoid repetitive news, false event grouping and memory-heavy startup. Scope B3/C3/V1; reuse existing acquisition, ranking, worker, cache and four detail views; no new DB, parallel engine, paid API, mocked acceptance, artificial gate or unapproved merge. Existing policy thresholds reused; Balanced/Engine order selectable in UI. Keep legacy oversized files to integration-only changes; new modules <300 lines.
 ## 2. Mission status
@@ -255,3 +255,7 @@ ISS-R16-01 R15 exact-head CI lint failed duplicate pruneInsightRegistry import (
 
 ## R17 — integrated B4/B5/C4 from actual native evidence — 11 December 2026
 R16 actual native run 48708909037 lint/unit/build succeeded 2971/2985 Vitest,14 skipped; advisory artifact 16484943778: direct TP25 FP0 FN35 TN92, precision 100%, recall41.67% observed direct subset; 5 unobserved,2 unknown; explicit thread 9/22. NW 24 scenarios across two viewports, 12 paired startup timing comparisons, cold medians desktop 4.88s versus 2.58s, mobile 4.77s versus 2.06s; 3 feature reuse transitions output-identical. Not independent labels or companion browser. ISS-R17-01 market suspension direct identity now venue-specific in same clause, unqualified issuer only thread; known publisher relay suffix and navigation trailer normalized without erasing substantive pipes. ISS-R17-02 chronology groups comparable periods, disallows simultaneous opposed assertions and same-URL-only transitions, preserves most recent distinct witnesses. IMP-R17-03 precompile assertion regex/alias maps and reference weights, reuse title denominators; avoid history projection for singleton with no earlier coverage. Source-based controls added to existing suites. No new engine/storage/worker/provider/gates or retention changes. R17 native execution pending. Stage 1 frozen; Stage 2 ledger updated after replay. Full roadmap remains IN_PROGRESS; no merge or manual deployment.
+
+
+## R18 — B4/B5/C4 coordinated production continuation
+ISS-R18-01: R17 native advisory 16486195987 unchanged direct 25/60 and thread 9/22; smoke job 149730677029 failed source-custody-sensitive venue assertion, 2972 passed/14 skipped/1 failed. Four exact controls executed on original Dec 10 blob d3ac738ba2b1a7ff3a954b3a98eae5242470d46f; all passed. Narrow actual excerpt receipt pins the relevant source rows; no mocks or weakened assertion. ISS-R18-02 preserve pair-level explicit thread evidence even when parent admission rejects merge; no same-occurrence threshold relaxation. IMP-R18-03 incorporate visible lead strict claims and previously rendered complete propositions into Overview dedup; incomplete and role-action evidence not treated as duplicate authority. IMP-R18-04 reuse already-proven complete-link admission rather than scan the group again; native performance impact unknown. CF1/2 four actual scoped controls pass in isolation; full native association, CF3 editorial completeness, GF1 refresh and GF2 two-host/runtime pending. Existing worker, storage and 48/60/168h authority unchanged. Continue full B4/B5/C4; no merge or manual deployment.

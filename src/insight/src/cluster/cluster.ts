@@ -127,7 +127,9 @@ export function* clusterIntoParentEventSteps(
       const relation=compare(candidate.story);
       const match={index:candidate.cluster,member:candidate.story,relation};
       if(relation.relation==="related"&&(!related||relation.score>related.relation.score))related=match;
-      if(relation.scopedThread)threadLinks.push({leftId:story.id,rightId:candidate.story.id,reason:relation.reason,relation:"thread",evidence:relation.evidence});
+      // Preserve the pair-level thread witness even when complete-link parent admission rejects it.
+      // The final resolver still excludes same-parent and ineligible endpoints.
+      if(relation.scopedThread||(relation.relation==="thread"&&relation.evidence.length>0))threadLinks.push({leftId:story.id,rightId:candidate.story.id,reason:relation.reason,relation:"thread",evidence:relation.evidence});
       if(relation.relation!=="same"&&relation.relation!=="thread")continue;
       const member=clusters[match.index].stories.find(row=>row.id===candidate.story.id);
       const key=match.index+":"+(member?.occurrenceAnchorId||candidate.story.id);
@@ -136,6 +138,7 @@ export function* clusterIntoParentEventSteps(
     }
     const matches=[...bestByOccurrence.values()].sort((x,y)=>priority(y)-priority(x)||y.relation.score-x.relation.score||x.index-y.index||x.member.id.localeCompare(y.member.id));
     let accepted:Match|undefined,fallback:Match|undefined;
+    let acceptedSame=false;
     for(const match of matches){
       const cluster=clusters[match.index];
       // All-member explicit conflict and compound-scope veto. A broad article
@@ -164,15 +167,14 @@ export function* clusterIntoParentEventSteps(
         }
         fallback??=match;continue;
       }
-      accepted=match;break;
+      accepted=match;acceptedSame=true;break;
     }
     accepted??=fallback;
     if(accepted){
       const cluster=clusters[accepted.index];
       const anchor=cluster.stories.find(member=>member.id===accepted!.member.id)!;
-      const sameGroup=cluster.stories.filter(member=>member.occurrenceAnchorId===anchor.occurrenceAnchorId);
-      // Direct occurrence groups are complete-link, not transitive chains.
-      const sameOccurrence=accepted.relation.relation==="same"&&sameGroup.every(member=>compare(member).relation==="same");
+      // Acceptance above already proved complete-link; fallback never has that proof.
+      const sameOccurrence=acceptedSame;
       const occurrenceAnchorId=sameOccurrence?anchor.occurrenceAnchorId:story.id;
       const relation=sameOccurrence?"same":"thread";
       updateCentroid(cluster,story);

@@ -366,6 +366,14 @@ export function buildOverviewSynthesis(event,brief=buildEditorialBrief(event),an
  const {primary,supporting,relatedCount}=brief;
  const coveredText=new Set([canonical(event.lead?.title),...primary.sentences.map(canonical),...primary.context.map(canonical)].filter(Boolean));
  const coveredClaims=new Set(angles.map(item=>item.key));
+ // Only complete, displayed source propositions may suppress a later paraphrase.
+ // The lead may contain several claims; its complete headline is already visible.
+ const leadData=event.lead?editorialEvidenceFor(event.lead):null;
+ if(leadData){
+  for(const claim of leadData.titleClaims)if(claim.basis!=='role-action')coveredClaims.add(editorialClaimKey(claim));
+  const displayedLead=new Set([...primary.sentences,...primary.context].map(canonical));
+  for(const claim of leadData.excerptClaims)if(claim.basis!=='role-action'&&(displayedLead.has(canonical(claim.scope))||displayedLead.has(canonical(claim.span))))coveredClaims.add(editorialClaimKey(claim));
+ }
  for(const angle of angles)coveredText.add(canonical(angle.contribution.text));
  const context=[];
  for(const item of supporting){
@@ -375,16 +383,18 @@ export function buildOverviewSynthesis(event,brief=buildEditorialBrief(event),an
    // A source sentence containing an already displayed clause may still
    // contain a different claim or additional context. Drop only exact
    // duplicates or a whole sentence that is itself a covered typed clause.
-   const exact=data.excerptClaims.filter(c=>canonical(c.scope)===key);
+   const exact=data.excerptClaims.filter(c=>canonical(c.scope)===key&&c.basis!=='role-action');
    if(exact.length&&exact.every(c=>coveredClaims.has(editorialClaimKey(c))))return false;
-   coveredText.add(key);return true;
+   coveredText.add(key);
+   for(const claim of exact)coveredClaims.add(editorialClaimKey(claim));
+   return true;
   };
   const titleKey=canonical(row.title);
   // A partial parse is not evidence that the whole headline was covered.
-  const titleClaims=data.titleClaims.filter(c=>canonical(c.scope)===titleKey);
+  const titleClaims=data.titleClaims.filter(c=>canonical(c.scope)===titleKey&&c.basis!=='role-action');
   const repeatedTitle=coveredText.has(titleKey)||(titleClaims.length>0&&titleClaims.every(c=>coveredClaims.has(editorialClaimKey(c))));
   const sentences=item.sentences.filter(keep),contextLines=item.context.filter(keep),unmatchedContext=(item.unmatchedContext||[]).filter(keep);
-  if(!repeatedTitle&&titleKey)coveredText.add(titleKey);
+  if(!repeatedTitle&&titleKey){coveredText.add(titleKey);for(const claim of titleClaims)coveredClaims.add(editorialClaimKey(claim));}
   if(!repeatedTitle||sentences.length||contextLines.length||unmatchedContext.length)context.push({...item,showHeadline:!repeatedTitle,sentences,context:contextLines,unmatchedContext});
  }
  return {primary,angles,context,relatedCount};
