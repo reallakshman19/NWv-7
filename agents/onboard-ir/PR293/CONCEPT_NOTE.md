@@ -15,3 +15,6 @@ A useful briefing explains explicit purpose, consequences, affected scope, respo
 
 ## Reader accuracy and editorial relevance
 Judge editorial usefulness separately from label coverage and technical source custody. A reported prospect, appointment decision and actual assumption of office are distinct; related topics and repeated headlines do not establish a change. Preserve complete source passages, qualifiers and quantities, including sentences containing honorific abbreviations. Prefer meaningful additions to repeated wording. Independent expected judgments must be derived from original publication records only.
+
+## Source-first briefing completeness
+Reader must see material terms, numerical scope, timelines, stakeholder positions, conditions and limitations even when a passage has no specific angle label. An informative quoted statement must retain full speaker attribution. Separate source-reported facts, plans and allegations, and keep related history chronological by publisher timestamp. Repetition suppression must not lose quantities or qualifications. Do not require every report to become an angle, every linked report to become a development, or every available sentence to be displayed. Use existing reader settings and source links, not new tabs. These are editorial expectations, not candidate claims.
