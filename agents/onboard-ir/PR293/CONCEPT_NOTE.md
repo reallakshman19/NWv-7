@@ -24,3 +24,6 @@ A useful briefing should retain significant original details (including quantiti
 
 ## Final pre-merge scope
 Release objective is a source-faithful, compact editorial briefing, not a claim of independent editorial accuracy. Preserve quantities, attributed allegations, prospective testimony, forecasts and scheduled dates. The owner requested the last production batch, with merge as the next action; no merge without explicit Approved. Semantic recall and material-development detection remain documented limitations, not new runtime gates.
+
+## Final reader presentation requirement
+Owner explicitly requested removing the visible image-supplier prose. Retain original photo attribution through a compact accessible symbol, distinguish related-source images, and preserve other application sections. No additional caption row or reader clutter.
