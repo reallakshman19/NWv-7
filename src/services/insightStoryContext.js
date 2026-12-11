@@ -1,0 +1,46 @@
+import policy from '../../config/insight_story_context.json';
+import {cleanSourceText} from './insightEditorialBrief.js';
+import {readCompositionalClause} from '../insight/src/cluster/editorialClauseGrammar.js';
+const compile=value=>new RegExp(value,'iu');
+const roles=policy.roles.map(rule=>({...rule,pattern:compile(rule.pattern)}));
+const connectors=compile(policy.progression.connectors),material=compile(policy.progression.materialAction),earlier=compile(policy.progression.earlierAction),negative=compile(policy.negative),future=compile(policy.prospective),memoir=compile(policy.retrospective);
+const tokens=text=>String(text||'').match(/[\p{L}\p{N}]+/gu)||[];
+const sufficientlyComplete=text=>tokens(text).length>=6&&!/^[\s,;:!?]*$/.test(text);
+const normalize=text=>cleanSourceText(text).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+export function ownSourceText(row,text){
+ const scope=normalize(text);
+ return Boolean(scope&&[row?.title,row?.excerpt??row?.summary].some(value=>(' '+normalize(value)+' ').includes(' '+scope+' ')));
+}
+// This is editorial context attribution, not independently established
+// causality. Retain the complete source wording including attribution.
+export function reportedContextRole(row,text){
+ if(!ownSourceText(row,text))return null;
+ const scope=cleanSourceText(text);
+ if(!sufficientlyComplete(scope)||memoir.test(scope)||/\?/u.test(scope))return null;
+ for(const role of roles){
+  const match=role.pattern.exec(scope);
+  if(!match)continue;
+  const left=scope.slice(0,match.index),right=scope.slice(match.index+match[0].length);
+  // Both sides must carry a substantive source phrase. A headline label or
+  // trailing causal marker alone is insufficient.
+  if(tokens(left).length<2||tokens(right).length<2)continue;
+  const clause=readCompositionalClause(scope);
+  return {id:role.id,label:role.label,scope,qualified:negative.test(scope)||future.test(scope),roles:clause?{subject:clause.subject,action:clause.action,object:clause.complement}:null,policyVersion:policy.version};
+ }
+ return null;
+}
+// A source may explicitly report a sequence of consequential actions without
+// supplying a comparable state transition. Keep this a distinct evidence
+// role; never construct a pair by sorting unrelated publisher timestamps.
+export function reportedSequence(row,text){
+ if(!ownSourceText(row,text))return null;
+ const scope=cleanSourceText(text);
+ if(!sufficientlyComplete(scope)||memoir.test(scope)||/\?/u.test(scope))return null;
+ const marker=connectors.exec(scope);
+ if(!marker)return null;
+ const current=scope.slice(0,marker.index).trim(),prior=scope.slice(marker.index+marker[0].length).trim();
+ if(tokens(current).length<3||tokens(prior).length<2||!material.test(current)||!earlier.test(prior))return null;
+ if(negative.test(current)||future.test(current))return null;
+ // Preserve full source sentence, not synthetic before/after assertions.
+ return {scope,current,prior,marker:marker[0],role:'reported-sequence',policyVersion:policy.version};
+}
