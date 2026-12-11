@@ -71,3 +71,5 @@ Original roadmap: https://docs.google.com/document/d/1biMRtUSr0KtsZkJ_Mu3a-_svp2
 - ISS-R08: compact reader excerpt limit constrained curation; now inspect full existing source-linked evidence and existing reported context roles. No new generic NLP engine. Repeated labels and comparable claims still deduplicated.
 - R09: original source observations, not inferred event times; historic evidence cannot create a synthetic correction or transition. Current changes retain existing engine.
 - R10: actual compiled Chromium workflow for three widths × five journeys, advisory only. Two hosts planned. Existing 180+30 labelled pairs and 15 annotated developments replay reused. Seven additional witness falsifiers added. Independent 300 clause semantic annotation remains outstanding; no accuracy claim. Candidate runtime results pending. No merge.
+
+- Additional correction: list rank now follows shared authority even when chronological or coverage sorting ties; history timeline is explicitly labelled; removed unused import. Added 300-clause source-custody stress sample (not a new manual gold annotation).

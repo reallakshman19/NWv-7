@@ -58,7 +58,7 @@ beforeAll(async()=>{
 describe('Top50 → Top10, real published Sections and Insight replay',()=>{
  it('F1 — rank 51 cannot enter the ranked list',()=>{
   expect(authority.rows.length).toBeGreaterThan(0);
-  const source=authority.rows[0];
+  const source=authority.rows.find(row=>row.rank===selected[0]?.topStoryRank)||authority.rows[0];
   expect(selectRankedInsightStories(events,{...authority,rows:[{...source,rank:51}]},now)).toEqual([]);
   expect(selected.every(row=>row.topStoryRank>=1&&row.topStoryRank<=50)).toBe(true);
  });
@@ -67,7 +67,7 @@ describe('Top50 → Top10, real published Sections and Insight replay',()=>{
   for(const row of selected)for(const angle of row.rankedAngleEvidence)expect(ownSourceText(angle.row,angle.evidence.scope)).toBe(true);
   // A real single-report event whose report provides fewer than two angles
   // must not be promoted merely because it has a high rank.
-  const single=events.find(event=>event.visibleCount===1&&distinctRankedAngles(event.reports).length<2&&event.lead?.url&&!(event.related||[]).some(link=>link.relation==='thread')&&!(event.continuity?.thread?.occurrences?.length>1)&&rankedInsightAnchors({...authority,rows:[{rank:1,story:event.lead}]},now).length===1);
+  const single=events.find(event=>event.visibleCount===1&&distinctRankedAngles(event.reports).length<2&&event.lead?.url&&!(event.related||[]).some(link=>link.relation==='thread')&&!(event.continuity?.thread?.occurrences?.length>1)&&!event.continuity?.observations?.length&&rankedInsightAnchors({...authority,rows:[{rank:1,story:event.lead}]},now).length===1);
   expect(single).toBeTruthy();
   const singleAuthority={...authority,rows:[{rank:1,story:single.lead}]};
   expect(selectRankedInsightStories(events,singleAuthority,now)).toEqual([]);
