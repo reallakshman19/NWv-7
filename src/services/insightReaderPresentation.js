@@ -1,6 +1,7 @@
 import {articleImageCandidates,mediaResponseRank,uncroppedPublisherImage} from '../features/home/articlePresentation.js';
 import {cleanSourceText,editorialEvidenceFor} from './insightEditorialBrief.js';
-import {assertionSentences,supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
+import {supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
+import {completeReaderPassage,readerSourceSentences,repeatsReaderPassage} from './insightReaderPassages.js';
 import {readerAngleEvidence} from './insightOverviewIntelligence.js';
 import {withPublishedInsightMedia} from './insightPublishedMedia.js';
 const key=value=>cleanSourceText(String(value||'')).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -9,42 +10,29 @@ const key=value=>cleanSourceText(String(value||'')).toLowerCase().replace(/[^\p{
 export function conciseInsightBrief(event,projection,limit){
  const primary=projection.synthesis.primary,row=primary.source;
  if(!row)return {lead:[],highlights:[],contextOnly:false};
- const seen=new Set([key(event.headline)]),lead=[],highlights=[];
+ const seen=new Set([key(event.headline)]),displayed=[event.headline],lead=[],highlights=[];
  const known=event.leadMatchesHeadline?editorialEvidenceFor(row).titleClaims.filter(c=>c.basis!=='role-action'):[];
  const remaining=()=>limit-lead.length-highlights.length;
  const add=(target,text,source,kind,contextOnly=false,claim=null)=>{
-   if(remaining()<=0||!source?.url||!key(text)||seen.has(key(text)))return;
+   if(remaining()<=0||!source?.url||!key(text)||seen.has(key(text))||displayed.some(prior=>repeatsReaderPassage(text,prior)))return;
    // Claim equality is narrower than sentence equality. Do not hide a full
    // source sentence carrying additional quantities, reasons or qualifiers.
    const exactClaims=claim&&key(claim.scope)===key(text)?[claim]:editorialEvidenceFor(source).excerptClaims.filter(c=>c.basis!=='role-action'&&key(c.scope)===key(text));
    if(exactClaims.length&&exactClaims.every(c=>known.some(prior=>supportsEditorialClaim(prior,c))))return;
    known.push(...exactClaims);
-   seen.add(key(text));
+   seen.add(key(text));displayed.push(text);
    const angleEvidence=readerAngleEvidence(source,text,claim);
    target.push({text,source,kind,angle:angleEvidence.label,angleEvidence,contextOnly,modality:claim?.modality??angleEvidence.modality,polarity:claim?.polarity??angleEvidence.polarity,candidate:angleEvidence.basis==='role-action'});
  };
  if(!event.leadMatchesHeadline)add(lead,row.title,row,'Related report',true);
  // One primary finding first, then a genuinely distinct attributed angle.
- const excerpt=cleanSourceText(row.excerpt??row.summary);
- const complete=(text,source=row)=>{
-   const full=source===row?excerpt:cleanSourceText(source.excerpt??source.summary);
-   const segments=assertionSentences(full),index=segments.findIndex(segment=>segment.includes(text));
-   if(index<0)return text;
-   let sentence=segments[index];
-   const start=full.indexOf(sentence);
-   for(let next=index+1;start>=0&&next<segments.length&&/\b(?:Mr|Mrs|Ms|Dr|Prof|St)\.$/u.test(sentence);next++){
-     const end=full.indexOf(segments[next],start+sentence.length);
-     if(end<0)break;
-     sentence=full.slice(start,end+segments[next].length);
-   }
-   return sentence;
- };
+ const complete=(text,source=row)=>completeReaderPassage(source,text);
  const direct=primary.sentences.map(text=>complete(text));
  for(const text of direct){if(lead.length)break;add(lead,text,row,'Reported finding',!event.leadMatchesHeadline);}
  if(!lead.length)for(const text of primary.context.map(text=>complete(text))){add(lead,text,row,'Related context',true);if(lead.length)break;}
  // A publisher excerpt is not an independently verified finding. Keep its
  // original wording and attribution even when strict extraction has no match.
- if(!lead.length&&event.leadMatchesHeadline)for(const sentence of assertionSentences(row.excerpt??row.summary)){
+ if(!lead.length&&event.leadMatchesHeadline)for(const sentence of readerSourceSentences(row)){
    add(lead,complete(sentence),row,'Publisher summary',true);if(lead.length)break;
  }
  for(const {kind,contribution} of projection.synthesis.angles){

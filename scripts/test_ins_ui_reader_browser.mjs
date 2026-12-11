@@ -47,7 +47,13 @@ try{
     await detail.getByRole('region',{name:view,exact:true}).waitFor();
     if(view==='Overview'){
       assert.ok((await detail.locator('.ib-finding').count())<=2,'brief exceeds two findings');
-      const sizes=await detail.locator('.ib-crisp h3,.ib-compact-timeline h3,.ib-compact-timeline time,.ib-compact-timeline li p').evaluateAll(nodes=>nodes.map(n=>({tag:n.tagName,size:parseFloat(getComputedStyle(n).fontSize)})));
+      const digest=detail.locator('.ib-story-digest');
+      const digestItems=await digest.locator('[data-story-role]').evaluateAll(nodes=>nodes.map(n=>({role:n.dataset.storyRole,text:n.innerText,links:[...n.querySelectorAll('a[href]')].map(a=>a.href)})));
+      assert.ok(digestItems.every(item=>item.links.some(url=>/^https?:/.test(url))),'story digest item lacks original source');
+      const roles=await digest.locator('section[aria-label]').evaluateAll(nodes=>nodes.map(n=>({role:n.getAttribute('aria-label'),items:n.querySelectorAll('[data-story-role]').length})));
+      assert.ok(roles.every(item=>item.items<=2),'digest exceeds configured per-section reading limit');
+      row.storyDigest={items:digestItems,roles};
+      const sizes=await detail.locator('.ib-crisp h3,.ib-compact-timeline h3,.ib-compact-timeline time,.ib-compact-timeline li p,.ib-story-digest h3,.ib-story-digest p').evaluateAll(nodes=>nodes.map(n=>({tag:n.tagName,size:parseFloat(getComputedStyle(n).fontSize)})));
       row.compactSizes=sizes;
       assert.ok(sizes.every(n=>n.size<=18),'oversized compact reader typography '+JSON.stringify(sizes));
       assert.ok((await detail.locator('.ib-compact-timeline li').count())<=3,'compact timeline exceeds configured size');

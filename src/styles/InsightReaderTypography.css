@@ -51,7 +51,7 @@
 .ib-root .ib-headline-angles{margin:0 0 .7rem;display:flex;flex-wrap:wrap;gap:.35rem}
 .ib-root .ib-meta,.ib-root .ib-detail .ib-meta,.ib-root .ib-detail .ib-compact-timeline time,.ib-root .ib-detail .ib-compact-timeline .ib-time{font-family:inherit;color:var(--ib-secondary);font-size:var(--ib-small);line-height:1.5;font-weight:450}
 .ib-root .ib-meta .ib-qualification-mark{color:var(--ib-secondary);vertical-align:middle}
-.ib-root .ib-detail .ib-crisp h3,.ib-root .ib-detail .ib-compact-timeline h3,.ib-root .ib-detail .ib-perspective h3,.ib-root .ib-detail .ib-editorial-section h3{font-family:inherit;color:var(--ib-ink);font-size:var(--ib-section);line-height:1.4;font-weight:650;letter-spacing:-.01em;margin:.85rem 0 .5rem}
+.ib-root .ib-detail .ib-crisp h3,.ib-root .ib-detail .ib-story-digest h3,.ib-root .ib-detail .ib-compact-timeline h3,.ib-root .ib-detail .ib-perspective h3,.ib-root .ib-detail .ib-editorial-section h3{font-family:inherit;color:var(--ib-ink);font-size:var(--ib-section);line-height:1.4;font-weight:650;letter-spacing:-.01em;margin:.85rem 0 .5rem}
 .ib-root .ib-detail p,.ib-root .ib-detail .ib-finding p{font-family:inherit;color:var(--ib-body);font-size:var(--ib-copy);line-height:1.6;font-weight:400;overflow-wrap:break-word}
 .ib-root .ib-detail .ib-compact-timeline li p{font-size:var(--ib-timeline);line-height:1.55;margin:.35rem 0}
 .ib-root .ib-detail .ib-compact-timeline li{padding-bottom:.95rem}
@@ -76,3 +76,9 @@
 .ib-root .ib-angle-label>span:first-child{min-width:0}
 .ib-root .ib-angle-label .ib-qualification-detail{max-width:min(32ch,100%);overflow-wrap:anywhere}
 .ib-root .ib-story-card .ib-meta{display:flex;align-items:center;gap:.2rem;flex-wrap:wrap}
+
+/* Use the existing user-selected reader scale throughout the story digest. */
+.ib-root .ib-story-digest>section{min-width:0;margin-block:.8rem;padding-block-start:.2rem;border-top:1px solid var(--ib-rule)}
+.ib-root .ib-story-digest .ib-support{padding:.35rem 0 .7rem;min-width:0;overflow-wrap:break-word}
+.ib-root .ib-story-digest .ib-support p{margin:.3rem 0;line-height:1.6}
+.ib-root .ib-story-digest .ib-support .ib-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem}

@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   reader:
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/ins-ui-r01-editorial-reader'
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/ins-ui-r01-editorial-reader' || github.head_ref == 'fix/insight-editorial-angle-intelligence'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -25,7 +25,19 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p artifacts/ins-ui
-          npx vitest run --config vitest.config.js src/services/insightReaderPresentation.cert.test.js 2>&1 | tee artifacts/ins-ui/unit.log
+          npx vitest run --config vitest.config.js src/services/insightReaderPresentation.cert.test.js src/services/insightEditorialAngles.cert.test.js src/services/insightStoryContext.cert.test.js src/services/insightStoryProgression.cert.test.js src/services/insightReaderDetails.cert.test.js 2>&1 | tee artifacts/ins-ui/unit.log
+      - name: Actual historical edition replay (advisory)
+        if: github.head_ref == 'fix/insight-editorial-angle-intelligence'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/ins-ui/angle /tmp/insight-angle-editions
+          git fetch --no-tags --depth=1 origin 38350903dc833a41179cfe5ee3f38bd858e90806 cc089484becfa598c656b6aa14c63bde42944495
+          git show 38350903dc833a41179cfe5ee3f38bd858e90806:public/newsdata/insight_latest.json > /tmp/insight-angle-editions/edition-2.json
+          git show cc089484becfa598c656b6aa14c63bde42944495:public/newsdata/insight_latest.json > /tmp/insight-angle-editions/edition-3.json
+          export INSIGHT_AUDIT_EDITIONS="public/newsdata/insight_latest.json:/tmp/insight-angle-editions/edition-2.json:/tmp/insight-angle-editions/edition-3.json"
+          export INSIGHT_ANGLE_ARTIFACT_DIR=artifacts/ins-ui/angle
+          npx vitest run --config vitest.config.js src/services/insightEditorialThreadReplay.cert.test.js 2>&1 | tee artifacts/ins-ui/angle/replay.log
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

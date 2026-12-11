@@ -1,0 +1,208 @@
+{
+  "sourceBlob": "bda327c540a100f63778f33552c55a310c9bed4e",
+  "fetchedAt": 1796949922468,
+  "stats": {
+    "sourceBlob": "bda327c540a100f63778f33552c55a310c9bed4e",
+    "n": 1000,
+    "baselineGeneric": 688,
+    "candidateGeneric": 634,
+    "improved": 54,
+    "regressed": 0,
+    "changed": 90,
+    "frames": 92,
+    "ownerBaselineGeneric": 10,
+    "ownerCandidateGeneric": 1,
+    "checks": [
+      {
+        "name": "C1 prospective leadership",
+        "pass": true
+      },
+      {
+        "name": "C2 distinct inauguration and parliamentary vote",
+        "pass": true
+      },
+      {
+        "name": "C3 political coalition not business",
+        "pass": true
+      },
+      {
+        "name": "C4 diplomatic response and profile",
+        "pass": true
+      },
+      {
+        "name": "C5 domain contrasts",
+        "pass": true
+      },
+      {
+        "name": "G1 no source borrowing",
+        "pass": true
+      },
+      {
+        "name": "G2 scope integrity",
+        "pass": true
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "b39467ee8857aba0",
+      "title": "Global Market Today: Asian stocks slide as AI jitters sink tech firms",
+      "summary": "Asian stock markets plummeted as US equity-index futures took a hit due to escalating worries over funding for the artificial-intelligence expansion. The dollar soared to its highest since April 2025, driven by a surge in demand for safe-haven assets. Notably, technology shares, especially in South Korea and Japan, faced substantial declines following a drop in US semiconductor stocks.",
+      "source": "Economic Times",
+      "url": "https://economictimes.indiatimes.com/markets/us-stocks/news/global-market-today-asian-stocks-slide-as-ai-jitters-sink-tech-firms/articleshow/136639469.cms",
+      "publishedAt": 1796949665000,
+      "observedBaseline": "Other reporting",
+      "observedCandidate": "Market movement"
+    },
+    {
+      "id": "77957745439295d6",
+      "title": "Israel Parliament approves Eisenkot as Prime Minister, ousting Netanyahu",
+      "summary": "Gadi Eisenkot took oath to become Israel’s new Prime Minister; 58 lawmakers voted in favour and 50 against Mr. Eisenkot's government, with 12 lawmakers abstaining or absent",
+      "source": "The Hindu Intl",
+      "url": "https://www.thehindu.com/news/international/israel-parliament-approves-eisenkot-as-prime-minister-ousting-netanyahu/article71801511.ece",
+      "publishedAt": 1796948163000,
+      "observedBaseline": "Leadership appointment",
+      "observedCandidate": "Leadership appointment"
+    },
+    {
+      "id": "1cef4d712047e8ec",
+      "title": "Netanyahu ousted as Israel's PM after Gadi Eisenkot wins confidence vote",
+      "summary": "The former military chief vowed to \"change the course\" of the country after replacing Israel's longest-serving prime minister.",
+      "source": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/cvj6lg1nk2p2o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": 1796947885000,
+      "observedBaseline": "Leadership change",
+      "observedCandidate": "Leadership change"
+    },
+    {
+      "id": "bf555d64a36dfab6",
+      "title": "\"Look Forward To Working With Him\": PM Modi Congratulates Israel's Eisenkot",
+      "summary": "In a post on X, PM Modi extended his congratulations and best wishes to Eisenkot.",
+      "source": "NDTV India",
+      "url": "https://www.ndtv.com/india-news/pm-modi-congratulates-gadi-eisenkot-on-becoming-israel-new-prime-minister-12447710#publisher=newsstand",
+      "publishedAt": 1796946705000,
+      "observedBaseline": "Other reporting",
+      "observedCandidate": "Diplomatic response"
+    },
+    {
+      "id": "5e6bbc579ada261d",
+      "title": "Haryana Police brings back 17 criminals through deportation, extradition in 2026",
+      "summary": "Among the high-profile detentions and extraditions facilitated by the Haryana Special Task Force (STF) are those of Himanshu Bhau, Neeraj Faridpuria, Lakhwinder Singh alias Lakha and Sunil Sardhania.",
+      "source": "The Hindu",
+      "url": "https://www.thehindu.com/news/national/haryana/haryana-police-brings-back-17-criminals-through-deportation-extradition-in-2026/article71800470.ece",
+      "publishedAt": 1796941251000,
+      "observedBaseline": "Other reporting",
+      "observedCandidate": "Law enforcement action"
+    },
+    {
+      "id": "6c2df91e2d558b82",
+      "title": "4.3 Magnitude Earthquake Hits Venezuela",
+      "summary": "Residents of the capital, Caracas, evacuated buildings in various neighborhoods.",
+      "source": "NDTV",
+      "url": "https://www.ndtv.com/world-news/4-3-magnitude-earthquake-hits-venezuela-12447673#publisher=newsstand",
+      "publishedAt": 1796940980000,
+      "observedBaseline": "Other reporting",
+      "observedCandidate": "Earthquake report"
+    },
+    {
+      "id": "fdf25a417a8c7164",
+      "title": "Looking back at the career of American Pie singer Don McLean",
+      "summary": "US folk singer Don McLean, whose songs include the 1971 hit American Pie, has died aged 81.",
+      "source": "BBC World",
+      "url": "https://www.bbc.co.uk/news/videos/c95y1zjd23r0o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": 1796940970000,
+      "observedBaseline": "Other reporting",
+      "observedCandidate": "Death and remembrance"
+    },
+    {
+      "id": "29e48ef89564f3de",
+      "title": "Karnataka legislature Winter Session: New pahani to include farmers’ photographs, complete land details",
+      "summary": "The State government has developed software to incorporate farmers’ photographs and comprehensive land details, including survey maps, ‘Akarband’ and encumbrance certificates into Records of Rights, Tenancy and Crops (RTC), popularly known as pahani, Deputy Chief Minister G. Parameshwara informed the Legislative Council on Thursday.",
+      "source": "The Hindu",
+      "url": "https://www.thehindu.com/news/national/karnataka/karnataka-legislature-winter-session-new-pahani-to-include-farmers-photographs-complete-land-details/article71800319.ece",
+      "publishedAt": 1796939540000,
+      "observedBaseline": "Reported discovery or test",
+      "observedCandidate": "Public administration changes"
+    },
+    {
+      "id": "c1a38f5430d12195",
+      "title": "Gadi Eisenkot sworn in as Israel’s next prime minister",
+      "summary": "Yashar party leader Gadi Eisenkot, 66, was officially sworn in as Israel’s 15th prime minister on Thursday.",
+      "source": "Al Jazeera",
+      "url": "https://www.aljazeera.com/video/newsfeed/2026/12/10/gadi-eisenkot-sworn-in-as-israels-next-prime-minister?traffic_source=rss",
+      "publishedAt": 1796939083000,
+      "observedBaseline": "Other reporting",
+      "observedCandidate": "Leadership inauguration"
+    },
+    {
+      "id": "3813d1987a8fdeee",
+      "title": "Gadi Eisenkot wins vote to become new prime minister of Israel",
+      "summary": "Opposition leader and former military chief Gadi Eisenkot has become the new prime minister of Israel.",
+      "source": "Al Jazeera",
+      "url": "https://www.aljazeera.com/video/newsfeed/2026/12/10/gadi-eisenkot-wins-vote-to-become-new-prime-minister-of-israel?traffic_source=rss",
+      "publishedAt": 1796936914000,
+      "observedBaseline": "Reported action",
+      "observedCandidate": "Parliamentary confidence vote"
+    },
+    {
+      "id": "3be8779fa362ffdc",
+      "title": "Who is Israel’s new prime minister, Gadi Eisenkot?",
+      "summary": "Gadi Eisenkot, the former IDF chief is Israel’s new prime minister.",
+      "source": "Al Jazeera",
+      "url": "https://www.aljazeera.com/video/newsfeed/2026/12/10/who-is-israels-new-prime-minister-gadi-eisenkot?traffic_source=rss",
+      "publishedAt": 1796934162000,
+      "observedBaseline": "Other reporting",
+      "observedCandidate": "Leadership profile"
+    },
+    {
+      "id": "6919c4acd2b999f0",
+      "title": "Florida homeowners win right to pursue two legal claims over 2024 floods after homes were damaged",
+      "summary": "A Florida judge has ruled in favor of 56 homeowners from Laurel Meadows, allowing them to file legal claims against Sarasota County. The homeowners contend that Tropical Storm Debby caused significant flooding in August 2024 due to a breach in a county-owned dike. They are seeking between $15 million to $20 million for recovery efforts, with county officials now obligated to respond to the allegations as the case progresses.",
+      "source": "Times of India",
+      "url": "https://timesofindia.indiatimes.com/world/us/a-florida-man-had-just-remodelled-his-home-when-18-inches-of-floodwater-forced-him-to-dip-into-his-retirement-savings-he-and-55-other-homeowners-can-now-pursue-two-legal-claims-against-their-county-over-the-2024-floods/articleshow/136586431.cms",
+      "publishedAt": 1796923800000,
+      "observedBaseline": "Reported action",
+      "observedCandidate": "Disaster-related litigation"
+    },
+    {
+      "id": "662e4f76e4319ada",
+      "title": "UK blocks visitor visas for Eritreans over refusal to ‘take back’ deportees",
+      "summary": "'Let this stand as a warning to other countries,' British Home Secretary Shabana Mahmood says about the ban.",
+      "source": "Al Jazeera",
+      "url": "https://www.aljazeera.com/news/2026/12/10/uk-blocks-visitor-visas-for-eritreans-over-refusal-to-take-back-deportees?traffic_source=rss",
+      "publishedAt": 1796918126000,
+      "observedBaseline": "Reported decision",
+      "observedCandidate": "Immigration policy"
+    },
+    {
+      "id": "b3d96b561737320b",
+      "title": "Gold price forecast: Can bullion rally to ₹1.36 lakh/10g after US Fed rate hike? FXEmpire identifies 3 upside targets",
+      "summary": "Gold fell after the US Federal Reserve raised interest rates by 25 basis points, but technical indicators point to a possible recovery. FXEmpire analyst Bruce Powers sees upside targets at $3,849, $3,870 and $3,925 an ounce, with support at $3,737 and resistance near $3,925-$3,933.",
+      "source": "Mint Markets",
+      "url": "https://www.livemint.com/market/commodities/gold-price-forecast-can-bullion-rally-to-rs-1-36-lakh-10g-after-us-fed-rate-hike-fxempire-identifies-3-upside-targets-11796899274060.html",
+      "publishedAt": 1796901025000,
+      "observedBaseline": "Outlook",
+      "observedCandidate": "Market outlook"
+    },
+    {
+      "id": "4d9cc511036b3df5",
+      "title": "Israel's Eisenkot expands coalition ahead of vote as deal agreed with ultra-Orthodox party",
+      "summary": "The opposition leader needs a simple majority in a confidence vote currently scheduled for Thursday to succeed Prime Minister Benjamin Netanyahu.",
+      "source": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/c54gn4yvp32jo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": 1796852494000,
+      "observedBaseline": "Business and industry",
+      "observedCandidate": "Coalition formation"
+    },
+    {
+      "id": "f5d718c8eb806de1",
+      "title": "Eisenkot on course to become Israel PM, ousting Netanyahu",
+      "summary": "After inconclusive elections on October 27, Eisenkot cobbled together a diverse coalition that ranges from left to right, includes secular and ultra-Orthodox Jews and enjoys outside support from Arab-Israelis",
+      "source": "The Hindu Intl",
+      "url": "https://www.thehindu.com/news/international/eisenkot-on-course-to-become-israel-pm-ousting-netanyahu/article71799726.ece",
+      "publishedAt": 1796907404000,
+      "observedBaseline": "Other reporting",
+      "observedCandidate": "Prospective leadership transition"
+    }
+  ]
+}
