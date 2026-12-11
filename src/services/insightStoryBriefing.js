@@ -1,6 +1,7 @@
 import {cleanSourceText,sourceExcerpt,editorialEvidenceFor} from './insightEditorialBrief.js';
 import {readerAngleEvidence,reportAngleEvidence} from './insightOverviewIntelligence.js';
 import {supportsEditorialClaim,assertionSentences} from '../insight/src/cluster/sourceAssertion.js';
+import {reportedContextRole,reportedSequence} from './insightStoryContext.js';
 import {publisherHeadlineBody} from '../insight/src/cluster/publisherHeadline.js';
 
 const key=value=>cleanSourceText(value).normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -8,12 +9,8 @@ const visible=row=>Boolean(row?.id&&row.url&&row.title&&!row.hidden);
 const generic=new Set(['Other reporting','Related reporting','Reported action','Attributed statement']);
 const identity=row=>row.occurrenceAnchorId||'report:'+row.id;
 const grounded=(row,text)=>Boolean(key(text)&&[row.title,row.excerpt??row.summary].some(s=>(' '+key(s)+' ').includes(' '+key(text)+' ')));
-// The whole source sentence remains visible: a causal conjunction alone
-// never establishes a cause independently of the publisher.
-const consequence=/\b(?:because|due to|as a result|resulting in|led to|leads to|leading to|means that|could lead to|could affect|will affect|impact on|consequences? for|in response to|in order to|so that|aims? to|intended to)\b/iu;
 const qualified=/\b(?:may|might|could|would|if|unless|expected|plans? to|aims? to|alleged|reportedly|according to|claims? that)\b/iu;
 
-export function hasReportedSignificance(text){return consequence.test(text);}
 function sourceContribution(row,text,role,relation,evidence=readerAngleEvidence(row,text)){
  return {row,text,role,relation,evidence,qualified:qualified.test(text)};
 }
@@ -43,14 +40,14 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],h
  const rows=(event?.reports||[]).filter(visible);
  const byId=new Map(rows.map(r=>[r.id,r]));
  const lead=byId.get(event?.lead?.id);
- const empty={angles:[],significance:[],developments:[],history:[],unresolved:false};
+ const empty={angles:[],significance:[],developments:[],sequences:[],history:[],unresolved:false};
  if(!lead||!event.leadMatchesHeadline||!Number.isInteger(limit)||limit<1)return empty;
  const anchor=identity(lead),seenText=new Set([key(event.headline),...shown.map(key)].filter(Boolean));
  const candidates=rows.flatMap(row=>reportCandidates(row,identity(row)===anchor?'same-occurrence':'related-coverage'));
  // The lead publisher's own summary can supply reported reasons even when
  // strict claim matching abstains. Never use another occurrence's summary.
- const localContext=rows.filter(row=>identity(row)===anchor).flatMap(row=>assertionSentences(row.excerpt??row.summary).filter(text=>grounded(row,text)&&hasReportedSignificance(text)).map(text=>sourceContribution(row,text,'context','same-occurrence')));
- const used=[],angles=[],significance=[],developments=[],history=[];
+ const localContext=rows.filter(row=>identity(row)===anchor).flatMap(row=>assertionSentences(row.excerpt??row.summary).filter(text=>grounded(row,text)).map(text=>sourceContribution(row,text,'context','same-occurrence')));
+ const used=[],angles=[],significance=[],developments=[],sequences=[],history=[];
  const add=(list,item,explicit=false)=>{
   if(!item||!grounded(item.row,item.text)||used.some(x=>key(x.text)===key(item.text))||(!explicit&&seenText.has(key(item.text)))||!distinct(used,item))return false;
   seenText.add(key(item.text));used.push(item);list.push(item);return true;
@@ -98,11 +95,21 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],h
   const later=sourceContribution(after,change.after.text,'reported-comparison','source-reported');
   if(add(developments,later,true))Object.assign(developments.at(-1),{before:earlier,axes:change.axes});
  }
- // Significance is explicitly attributed reason, effect or purpose, not generated causal inference.
+ // Explicit source-described sequences are useful context, not a comparable state transition.
+ for(const item of [...candidates,...localContext]){
+  if(developments.length+sequences.length>=limit)break;
+  if(item.relation!=='same-occurrence')continue;
+  const sequence=reportedSequence(item.row,item.text);
+  if(sequence)add(sequences,{...item,role:'reported-sequence',sequence});
+ }
+ // Significance is source-reported purpose, consequence, response, milestone or scope.
+ const contextRoles=new Set();
  for(const item of [...candidates,...localContext]){
   if(significance.length>=limit)break;
-  if(item.relation!=='same-occurrence'||!consequence.test(item.text))continue;
-  add(significance,{...item,role:'significance'});
+  if(item.relation!=='same-occurrence')continue;
+  const context=reportedContextRole(item.row,item.text);
+  if(!context||contextRoles.has(context.id))continue;
+  if(add(significance,{...item,role:'significance',context,qualified:item.qualified||context.qualified}))contextRoles.add(context.id);
  }
  // Prefer distinct meaning, not another label or another publisher alone.
  const domains=new Set();
@@ -134,5 +141,5 @@ export function buildStoryBriefing(event,{limit,continuity,eventsById,shown=[],h
   history.push({...sourceContribution(row,row.title,'related-history','related-coverage'),parentId:current?related.id:null,observedAt:member.observedAt,historyRelation:member.qualifiedThread?'qualified-thread':'related-reference'});
  }
  history.sort((a,b)=>Number(b.historyRelation==='qualified-thread')-Number(a.historyRelation==='qualified-thread')||b.row.publishedAt-a.row.publishedAt);
- return {angles,significance,developments,history:history.slice(0,limit),unresolved:!developments.length&&history.length>0};
+ return {angles,significance,developments,sequences,history:history.slice(0,limit),unresolved:!developments.length&&history.length>0};
 }
