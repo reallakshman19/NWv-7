@@ -7,14 +7,14 @@
 | PR | https://github.com/reallakshman19/NWv-7/pull/292 |
 | Branch | fix/insight-mobile-reader-layout |
 | Base | 09ff43a9fe128c326f2209948223fc9cebf21b7f |
-| Production HEAD | b84aedb37a5c10974bf2d3df2764e4b344eed465 |
+| Production HEAD | cf4b3017492a75f53809fe7a11a72394ec2ad8d2 |
 | PR status | Draft open, not merged |
-| Current stage | Stage 2 implementation / source verification |
+| Current stage | Stage 3 implementation / actual walkthrough running |
 | Last completed stage | Stage 1 investigation |
 | Engineering status | IMPLEMENTED; runtime not yet validated |
-| Exact next action | Build exact candidate and run actual mobile browser journeys |
+| Exact next action | Inspect running actual Chromium walkthrough and rectify observed failures |
 
-Handover in 60 seconds: compact lane and filter CSS implemented; list max-height removed for mobile; restore actual scroll owner on article back. Screenshot rectangle causal attribution still needs browser reproduction. Local sandbox has Chromium but cannot resolve github.com; no runnable repository checkout. No mocks, no additional gate. Desktop list retains scroll behavior.
+Handover in 60 seconds: compact lane and filter CSS implemented; list max-height removed for mobile; restore actual scroll owner on article back. Screenshot rectangle causal attribution still needs browser reproduction. Local Chromium navigation blocked; actual candidate workflow running. No mocks, no additional gate. Desktop list retains scroll behavior.
 
 ## 1. Mission and Engineering Intent
 Give readers usable mobile controls and continuous editorial content, without changing the news engine. All six scopes, four filters, reading options and diagnostic access retained. Changes limited to Insight CSS and reader navigation. Desktop typography untouched. Alternative of merely shrinking text rejected because nested scrolling would remain.
@@ -48,3 +48,9 @@ Static checks executed against branch content: C1 specific selector, C2 six scop
 5. Desktop 1280px and 5 unrelated tabs; review exact-head CI and request owner approval before merge.
 
 Status: implemented, source-checked, browser validation pending, not merged.
+
+## 6. Stage 3 — Owner-requested user walkthrough and image credit
+Owner feedback: remove visible “Image supplied by The Hindu International” prose and perform actual Chromium walkthrough as a user; prior source-only assessment insufficient.
+DEC-002: Insight-only photo credit now an absolute-positioned information icon with accessible publisher name and original publisher link, including distinct related-coverage attribution. Home photo caption untouched. No caption row or duplicated source prose. Production commits 5a24109 and 26ae4c7; existing Chromium assertions updated in 1acc810.
+ISS-003: prior test workflow skipped this repair branch. Reuse existing advisory ins-ui-evidence workflow (cf4b301), no new gate; walk compiled application with actual archived publication, no interception or mocked data. Script 626b6ad: 320/360/390/430/1280 CSS px; record entry, ten story scroll samples with hit-testing, story open/back restoration, six scopes, filters, reading options, diagnostics, photo credit, viewport/error checks. Screenshots and per-check JSON; failures recorded individually. Browser freezes only publication clock as existing workflow does, not a live deployed test.
+Direct Playwright Chromium navigation to owner URL from local environment failed ERR_BLOCKED_BY_ADMINISTRATOR; git and curl cannot resolve GitHub. No local actual UI audit claim. Actual candidate workflow https://github.com/reallakshman19/NWv-7/actions/runs/48765565505 was running at report update; npm ci and publication checks passed, browser install in progress, walkthrough not executed yet. Exact production + audit head cf4b3017492a75f53809fe7a11a72394ec2ad8d2. No merge. Status IMPLEMENTED, actual browser verification pending. Next five tasks remain the earlier five browser-oriented tasks; add source-icon and no-prose observation to filter/diagnostic interactions. No further UI conclusions until actual observed measurements.
