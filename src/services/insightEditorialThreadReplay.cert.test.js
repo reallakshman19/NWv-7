@@ -49,12 +49,15 @@ describe('Actual publication editorial thread projection',()=>{
    if(shownSources.some(item=>reportedContextRole(item.row,item.text)))digestMetrics.withDisplayedContext++;
    if(shownSources.some(item=>reportedSequence(item.row,item.text)))digestMetrics.withDisplayedSequence++;
    const historyChanges=compareStoryAngleHistory(storyAngleHistory(event,event.continuity,eventsById,projection));
-   const digest=buildStoryBriefing(event,{limit:2,continuity:event.continuity,eventsById,shown,historyChanges});
+   const digest=buildStoryBriefing(event,{limit:2,continuity:event.continuity,eventsById,shown,shownSources,historyChanges});
    digestMetrics.briefings++;
    const details=digest.angles.filter(item=>item.role==='reported-detail');
    digestMetrics.details+=details.length;if(details.length)digestMetrics.withDetails++;
    expect(digest.history.every((item,index)=>!index||digest.history[index-1].row.publishedAt>=item.row.publishedAt)).toBe(true);
    const original=new Set([event.headline,...shown].map(norm)),displayed=new Set();
+   const earlier=new Set([...digest.developments,...digest.progressions].filter(item=>item.before).map(item=>norm(item.before.text)));
+   for(const item of [...digest.angles,...digest.significance,...digest.sequences,...digest.history])expect(earlier.has(norm(item.text))).toBe(false);
+   for(const item of digest.history)expect(Number.isFinite(Number(item.row.publishedAt))&&Number(item.row.publishedAt)>0).toBe(true);
    for(const name of ['angles','significance','developments','progressions','sequences','history']){
     const items=digest[name];expect(items.length).toBeLessThanOrEqual(2);
     digestMetrics[name]+=items.length;
