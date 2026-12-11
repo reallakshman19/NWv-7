@@ -6,7 +6,7 @@ import {runInsightPipeline,DEFAULT_CONFIG} from '../insight/src/index.ts';
 import {buildEventBriefings} from './insightEventBriefing.js';
 import {extractReportedChanges} from './insightClaimTransitions.js';
 import {buildStoryBriefing} from './insightStoryBriefing.js';
-import {createEditorialViewProjection} from './insightEditorialBrief.js';
+import {createEditorialViewProjection,storyAngleHistory,compareStoryAngleHistory} from './insightEditorialBrief.js';
 import {conciseInsightBrief} from './insightReaderPresentation.js';
 import {reconcileStoryRegistry} from './insightStoryRegistry.js';
 import {editorialStoryAngles,principalStoryAngleEvidence} from './insightOverviewIntelligence.js';
@@ -38,9 +38,11 @@ describe('Actual publication editorial thread projection',()=>{
      if(evidence.scope)expect(norm(row.title+' '+(row.excerpt||row.summary||''))).toContain(norm(evidence.scope));
     }
    }
-   const compact=conciseInsightBrief(event,createEditorialViewProjection(event),2);
+   const projection=createEditorialViewProjection(event);
+   const compact=conciseInsightBrief(event,projection,2);
    const shown=[...compact.lead,...compact.highlights].map(item=>item.text);
-   const digest=buildStoryBriefing(event,{limit:2,continuity:event.continuity,eventsById,shown});
+   const historyChanges=compareStoryAngleHistory(storyAngleHistory(event,event.continuity,eventsById,projection));
+   const digest=buildStoryBriefing(event,{limit:2,continuity:event.continuity,eventsById,shown,historyChanges});
    digestMetrics.briefings++;
    const original=new Set([event.headline,...shown].map(norm)),displayed=new Set();
    for(const name of ['angles','significance','developments','history']){
@@ -51,13 +53,15 @@ describe('Actual publication editorial thread projection',()=>{
      expect(norm(item.row.title+' '+(item.row.excerpt||''))).toContain(norm(item.text));
      expect(item.row.hidden).not.toBe(true);
      if(name!=='history'){
-      expect(byId.get(item.row.id)?.url).toBe(item.row.url);
+      if(item.role==='reported-comparison'){
+       expect(historyChanges.some(c=>c.after.row.id===item.row.id&&c.after.row.url===item.row.url&&norm(c.after.text)===norm(item.text)&&c.before.row.id===item.before?.row.id&&!c.after.relatedOnly&&!c.before.relatedOnly)).toBe(true);
+      }else expect(byId.get(item.row.id)?.url).toBe(item.row.url);
       expect(displayed.has(norm(item.text))).toBe(false);displayed.add(norm(item.text));
      }
      if(name==='angles'||name==='significance')expect(original.has(norm(item.text))).toBe(false);
      if(name==='significance')expect(item.relation).toBe('same-occurrence');
      if(name==='history'){expect(item.relation).toBe('related-coverage');expect(byId.has(item.row.id)).toBe(false);}
-     if(item.before){expect(byId.get(item.before.row.id)?.url).toBe(item.before.row.url);expect(item.before.row.publishedAt).toBeLessThan(item.row.publishedAt);expect(item.before.row.url).not.toBe(item.row.url);}
+     if(item.before){if(item.role!=='reported-comparison')expect(byId.get(item.before.row.id)?.url).toBe(item.before.row.url);expect(norm(item.before.row.title+' '+(item.before.row.excerpt||''))).toContain(norm(item.before.text));expect(item.before.row.publishedAt).toBeLessThan(item.row.publishedAt);expect(item.before.row.url).not.toBe(item.row.url);}
     }
    }
    briefings.push({id:event.id,headline:event.headline,digest:Object.fromEntries(['angles','significance','developments','history'].map(name=>[name,digest[name].map(item=>({id:item.row.id,url:item.row.url,text:item.text,relation:item.relation,role:item.role,before:item.before&&{id:item.before.row.id,text:item.before.text}}))]))});
