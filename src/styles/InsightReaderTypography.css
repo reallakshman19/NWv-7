@@ -82,3 +82,9 @@
 .ib-root .ib-story-digest .ib-support{padding:.35rem 0 .7rem;min-width:0;overflow-wrap:break-word}
 .ib-root .ib-story-digest .ib-support p{margin:.3rem 0;line-height:1.6}
 .ib-root .ib-story-digest .ib-support .ib-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem}
+
+/* Source remains accessible without a prose caption or additional reader row. */
+.ib-root figure[class*="home-story-photo--insight-"]{position:relative}
+.ib-root figure[class*="home-story-photo--insight-"] figcaption.ib-photo-credit{position:absolute;inset:auto .2rem .2rem auto;display:flex;justify-content:flex-end;padding:0;margin:0;line-height:1;background:transparent}
+.ib-root figure[class*="home-story-photo--insight-"] .ib-photo-credit>a,.ib-root figure[class*="home-story-photo--insight-"] .ib-photo-credit>span{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;border-radius:50%;background:#18252c;color:#f1f5f9;text-decoration:none;font-size:18px;line-height:1;box-shadow:0 1px 4px #0006}
+.ib-root figure[class*="home-story-photo--insight-"] .ib-photo-credit>a:focus-visible{outline:2px solid #fff;outline-offset:1px}
