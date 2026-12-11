@@ -7,7 +7,7 @@ import {editorialEvidenceFor} from './insightEditorialBrief.js';
 import { sourceOriginEvidence } from './insightSourceOrigin.js';
 import {classifyNewsTopics,CONTEXT_KINDS} from './insightNewsFacets.js';
 import {articleImageCandidates} from '../features/home/articlePresentation.js';
-import { catalogParents, groupResolvedLineage, reportKind, relatedEventIndex } from './insightEventCatalog.js';
+import { catalogParents, groupResolvedLineage, reportKind, relatedEventIndex, internalThreadWitnessIndex } from './insightEventCatalog.js';
 
 const text = value => typeof value === 'string' ? value.trim() : '';
 const ids = value => Array.isArray(value) ? value.filter(id => typeof id === 'string' && id) : [];
@@ -60,7 +60,7 @@ export function latestCorrection(reports) {
 export function buildEventBriefings(result) {
   const continuity=storyRegistryIndex(result);
   const lineage = groupResolvedLineage(result);
-  const related=relatedEventIndex(result);
+  const related=relatedEventIndex(result),internalWitnesses=internalThreadWitnessIndex(result);
   const exclusions=new Map();
   for(const row of result?.excludedReports||[]){if(!exclusions.has(row.parentId))exclusions.set(row.parentId,[]);exclusions.get(row.parentId).push(row);}
   const featured = new Set((result?.parents || []).map(parent => parent.parentId));
@@ -153,7 +153,7 @@ export function buildEventBriefings(result) {
       places:uniq(visible.flatMap(({story})=>story.entities?.places||[])),
       reportKinds:kinds,
       contextOnly:visible.length>0&&kinds.every(kind=>CONTEXT_KINDS.includes(kind)),
-      related:related.get(parent.parentId)||[],
+      related:related.get(parent.parentId)||[],internalThreadWitnesses:internalWitnesses.get(parent.parentId)||[],
       weak:Boolean(parent.weakTree),score:parent.finalParentScore,
     };
   });

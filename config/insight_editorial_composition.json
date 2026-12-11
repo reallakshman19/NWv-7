@@ -1,5 +1,5 @@
 {
-  "version": "editorial-composition-6",
+  "version": "editorial-composition-4",
   "roles": [
     {
       "id": "judgment",
@@ -23,7 +23,7 @@
       "id": "public-policy",
       "action": "\\b(?:considers?|considered|proposes?|proposed|plans?|announces?|announced|extend\\w*|introduc\\w*|restrict\\w*|ban\\w*|review\\w*|reform\\w*)\\b",
       "subject": "\\b(?:government|ministry|minister|department|authority|administration|state|UK|US|India|council|regulator)\\b",
-      "object": "\\b(?:fees?|licen[cs]e|scheme|policy|regulation|rules?|tax|subsid\\w*|benefits?|public services?|permits?|standards?)\\b",
+      "object": "\\b(?:fees?|licen[cs]e|scheme|policy|regulation|rules?|tax|subsid\\w*|benefits?|public services?|permits?|standards?|laws?|legislation|bills?)\\b",
       "label": "Public policy and regulation",
       "domain": "government",
       "stage": "reported"

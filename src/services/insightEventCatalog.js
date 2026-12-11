@@ -63,9 +63,19 @@ export function balancedBriefing(events) {
   }
   return selected;
 }
+export function internalThreadWitnessIndex(result){
+ const index=new Map();
+ for(const link of result?.relatedOccurrences||[]){
+  if(link.relation!=='thread'||link.leftParentId!==link.rightParentId||link.leftId===link.rightId)continue;
+  if(!index.has(link.leftParentId))index.set(link.leftParentId,[]);
+  index.get(link.leftParentId).push({localId:link.leftId,peerId:link.rightId,reason:link.reason,evidence:link.evidence||[]});
+ }
+ return index;
+}
 export function relatedEventIndex(result) {
   const index=new Map();
   for(const link of result?.relatedOccurrences||[]){
+    if(link.leftParentId===link.rightParentId)continue;
     for(const [id,otherId] of [[link.leftParentId,link.rightParentId],[link.rightParentId,link.leftParentId]]){
       if(!index.has(id))index.set(id,[]);
       const links=index.get(id),existing=links.find(row=>row.id===otherId);

@@ -66,7 +66,10 @@ export function resolveRelatedOccurrences(
   const result=new Map<string,RelatedOccurrence>();
   for(const link of links){
     const leftParentId=eligible.get(link.leftId)?.parentId,rightParentId=eligible.get(link.rightId)?.parentId;
-    if(!leftParentId||!rightParentId||leftParentId===rightParentId)continue;
+    if(!leftParentId||!rightParentId||link.leftId===link.rightId)continue;
+    // Intra-parent direct thread witnesses are needed by ranked occurrence
+    // projection; ordinary related edges still never link a parent to itself.
+    if(leftParentId===rightParentId&&(link.relation!=="thread"||eligible.get(link.leftId)?.occurrenceAnchorId===eligible.get(link.rightId)?.occurrenceAnchorId))continue;
     const key=link.relation==="thread"?"thread:"+[link.leftId,link.rightId].sort().join("|"):"related:"+[leftParentId,rightParentId].sort().join("|");
     if(!result.has(key))result.set(key,{...link,leftParentId,rightParentId});
   }

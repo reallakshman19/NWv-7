@@ -80,6 +80,7 @@ describe('Source-labelled actual engine replay',()=>{
  const typedPairs=unique.filter(p=>p.expectedRelation),seenAdded=new Map(additional.map(p=>[p.a+'|'+p.b,p])),added=(oracle.additionalPairs||[]).map(p=>seenAdded.get(p.a+'|'+p.b)||{...p,actual:'unobserved',actualTypedRelation:'unobserved',reason:'not co-published in replay editions'});
  const threadGraphMetrics={expected:typedPairs.filter(p=>p.expectedRelation==='same-thread').length,matched:typedPairs.filter(p=>p.expectedRelation==='same-thread'&&(p.actualTypedRelation==='same-thread'||p.explicitThread)).length,falseDirect:typedPairs.filter(p=>p.expectedRelation==='distinct-occurrence'&&p.explicitThread).length,scope:'explicit report links; does not change legacy parent or direct metrics; distinct occurrence can be a related story'};
  const typedConfusion=typedMetrics(typedPairs),typedPreEligibility=typedMetrics(typedPairs,'preEligibilityRelation'),additionalTyped=typedMetrics(added);
+ console.info('[Insight labelled identity metrics]',JSON.stringify({labels:oracle.pairs.length,additionalLabels:added.length,developmentControls:oracle.developmentCases?.length||0,observed:observed.length,typedConfusion,threadGraphMetrics,additionalTyped}));
  const direct=typedPairs.filter(p=>p.expectedRelation==='same-occurrence'&&p.actualTypedRelation==='same-occurrence');
  const mutated=typedMetrics(typedPairs.map(p=>direct.includes(p)?{...p,actualTypedRelation:'same-thread'}:p));
  if(direct.length)expect(mutated.directTP).toBe(typedConfusion.directTP-direct.length);

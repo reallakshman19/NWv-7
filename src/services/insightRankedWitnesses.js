@@ -12,13 +12,13 @@ export function directRankedWitness(left,right,links=[]){
  return Boolean(left?.id&&right?.id&&left.id!==right.id&&(
   (left.threadReference?.relation==='thread'&&left.threadReference.anchorReportId===right.id)||
   (right.threadReference?.relation==='thread'&&right.threadReference.anchorReportId===left.id)||
-  links.some(w=>w.localId===left.id&&w.peerId===right.id)));
+  links.some(w=>(w.localId===left.id&&w.peerId===right.id)||(w.localId===right.id&&w.peerId===left.id))));
 }
 // Internal parent membership alone is insufficient: only an actual direct
 // thread witness can bring another occurrence into the ranked story.
 export function internalRankedWitnesses(event,anchor){
  const own=occurrenceRows(event,anchor),members=(event.reports||[]).filter(visibleRankedReport);
- const keys=new Set(members.filter(row=>own.some(left=>directRankedWitness(left,row))).map(rankedOccurrence));
+ const keys=new Set(members.filter(row=>own.some(left=>directRankedWitness(left,row,event.internalThreadWitnesses||[]))).map(rankedOccurrence));
  return members.filter(row=>keys.has(rankedOccurrence(row))&&rankedOccurrence(row)!==rankedOccurrence(anchor));
 }
 // Registry entries are source observations, not fresh events. Only retained

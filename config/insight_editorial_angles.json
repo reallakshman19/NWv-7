@@ -1,5 +1,5 @@
 {
-  "version": "editorial-frame-3",
+  "version": "editorial-frame-4",
   "frames": [
     {
       "id": "leadership-prospect",
@@ -165,6 +165,63 @@
       "stage": "reported",
       "action": "\\b(?:attack\\w*|target\\w*|strike\\w*|bomb\\w*|shoot\\w*|drone)\\b",
       "context": "\\b(?:military|army|police|helicopter|drone|security|armed|soldiers?|forces|president)\\b"
+    },
+    {
+      "id": "policy-proposal",
+      "label": "Policy proposal or reform",
+      "domain": "government",
+      "stage": "outlook",
+      "action": "\\b(?:will bring in|plans? to introduce|proposes?|seeks? to repeal|should be revised|to amend|to repeal)\\b",
+      "context": "\\b(?:government|minister|assembly|parliament|laws?|legislation|bill|regulation)\\b"
+    },
+    {
+      "id": "legislative-reaction",
+      "label": "Political response to legislation",
+      "domain": "politics",
+      "stage": "reaction",
+      "action": "\\b(?:opposes?|opposed|criticis\\w*|calls? it|walks? out|walked out|alleges?)\\b",
+      "context": "\\b(?:bill|legislation|law|delimitation|resolution|assembly|parliament)\\b"
+    },
+    {
+      "id": "negotiation-process",
+      "label": "Diplomatic or budget consultations",
+      "domain": "politics",
+      "stage": "negotiation",
+      "action": "\\b(?:discuss(?:es|ed)?|consult(?:s|ed)?|delays?|delayed|resumes?|resumed|agree(?:s|d)? to)\\b",
+      "context": "\\b(?:ambassadors?|foreign minister|EU|diplomatic|consultations?|negotiations?|budget talks|funding talks)\\b"
+    },
+    {
+      "id": "implementation-obligation",
+      "label": "Implementation and payment obligations",
+      "domain": "government",
+      "stage": "decision",
+      "action": "\\b(?:directed to|ordered to|required to|must|shall)\\b.{0,100}\\b(?:pay|revise|implement|comply|refund|submit)\\b",
+      "context": "\\b(?:arrears|pensions?|compensation|refund|ruling|court|regulation|order|settlement)\\b"
+    },
+    {
+      "id": "case-proceedings",
+      "label": "Court proceedings and jurisdiction",
+      "domain": "justice",
+      "stage": "proceedings",
+      "action": "\\b(?:transfers?|transferred|moves?|moved|sets? hearing|adjourns?|adjourned)\\b",
+      "context": "\\b(?:trial|hearing|case|court|tribunal)\\b",
+      "exclude": "\\b(?:transfer window|football|player transfer)\\b"
+    },
+    {
+      "id": "weather-advisory",
+      "label": "Weather outlook and warning",
+      "domain": "environment",
+      "stage": "outlook",
+      "action": "\\b(?:expected|warns?|warned|possibility|forecast)\\b",
+      "context": "\\b(?:frost|gale-force winds|snowfall|rainfall|cyclone|temperature|mountainous areas)\\b"
+    },
+    {
+      "id": "institutional-dispute",
+      "label": "Attributed institutional dispute",
+      "domain": "government",
+      "stage": "reaction",
+      "action": "\\b(?:denies|denied|disputes?|disputed|rejects? claims?|rejects? allegations?|doubts?)\\b",
+      "context": "\\b(?:hospital|government|agency|minister|officials?|authorities|claims?|allegations?)\\b"
     }
   ],
   "ambiguousLabels": [
