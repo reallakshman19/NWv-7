@@ -37,10 +37,12 @@ function PhotoSession({article,related,variant,eager}){
   if(!candidate)return null;
   const {url:src,source,link,related:isRelated}=candidate;
   const failed=()=>{rememberImageFailure(src);setDecoded(value=>value===src?null:value);};
-  return <figure className={'home-story-photo home-story-photo--'+variant+(loaded?' home-story-photo--loaded':'')} data-story-photo data-photo-state={loaded?'decoded':'loading'} data-photo-origin={isRelated?'related':'article'} data-photo-shape={shape}>
-    <img key={src} src={src} alt={isRelated?'Photograph from related coverage':''} width={variant==='timeline'?128:640} height={variant==='timeline'?96:360}
+  const actualVariant=insight&&(variant==='insight-feature'||variant==='insight-portrait')&&shape?'insight-'+(shape==='portrait'?'portrait':'feature'):variant;
+  const relatedCredit=isRelated||(insight&&article?.imageRelatedCoverage===true);
+  return <figure className={'home-story-photo home-story-photo--'+actualVariant+(loaded?' home-story-photo--loaded':'')} data-story-photo data-photo-state={loaded?'decoded':'loading'} data-photo-origin={relatedCredit?'related':'article'} data-photo-shape={shape}>
+    <img key={src} src={src} alt={relatedCredit?'Photograph from related coverage':''} width={variant==='timeline'?128:640} height={variant==='timeline'?96:360}
       loading={eager?'eager':'lazy'} fetchPriority={eager?'high':'auto'} decoding="async" referrerPolicy="strict-origin-when-cross-origin"
       onLoad={event=>{if(event.currentTarget.naturalWidth>1&&event.currentTarget.naturalHeight>1){if(insight)setDimensions({url:src,width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight});setDecoded(src);rememberImageSuccess(src);}else failed();}} onError={failed}/>
-    {loaded&&(isRelated||variant!=='timeline')&&<figcaption>{isRelated?<>Related coverage photo: <a href={link} target="_blank" rel="noopener noreferrer">{source}</a></>:insight&&link?<>Image supplied by <a href={link} target="_blank" rel="noopener noreferrer">{source||'the publisher'}</a></>:'Image supplied by '+(source||'the publisher')}</figcaption>}
+    {loaded&&(relatedCredit||variant!=='timeline')&&<figcaption>{relatedCredit?<>Related coverage photo: <a href={link} target="_blank" rel="noopener noreferrer">{source}</a></>:insight&&link?<>Image supplied by <a href={link} target="_blank" rel="noopener noreferrer">{source||'the publisher'}</a></>:'Image supplied by '+(source||'the publisher')}</figcaption>}
   </figure>;
 }

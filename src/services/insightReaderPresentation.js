@@ -14,8 +14,11 @@ export function conciseInsightBrief(event,projection,limit){
  const remaining=()=>limit-lead.length-highlights.length;
  const add=(target,text,source,kind,contextOnly=false,claim=null)=>{
    if(remaining()<=0||!source?.url||!key(text)||seen.has(key(text)))return;
-   if(claim&&known.some(prior=>supportsEditorialClaim(prior,claim)))return;
-   if(claim&&claim.basis!=='role-action')known.push(claim);
+   // Claim equality is narrower than sentence equality. Do not hide a full
+   // source sentence carrying additional quantities, reasons or qualifiers.
+   const exactClaims=claim&&key(claim.scope)===key(text)?[claim]:editorialEvidenceFor(source).excerptClaims.filter(c=>c.basis!=='role-action'&&key(c.scope)===key(text));
+   if(exactClaims.length&&exactClaims.every(c=>known.some(prior=>supportsEditorialClaim(prior,c))))return;
+   known.push(...exactClaims);
    seen.add(key(text));
    target.push({text,source,kind,angle:readerAngle(source,text,claim),contextOnly,modality:claim?.modality,polarity:claim?.polarity,candidate:claim?.basis==='role-action'});
  };
@@ -27,9 +30,11 @@ export function conciseInsightBrief(event,projection,limit){
    const segments=assertionSentences(full),index=segments.findIndex(segment=>segment.includes(text));
    if(index<0)return text;
    let sentence=segments[index];
-   if(/\b(?:Mr|Mrs|Ms|Dr|Prof|St)\.$/u.test(sentence)&&segments[index+1]){
-     const start=full.indexOf(sentence),end=full.indexOf(segments[index+1],start+sentence.length);
-     if(start>=0&&end>=0)sentence=full.slice(start,end+segments[index+1].length);
+   const start=full.indexOf(sentence);
+   for(let next=index+1;start>=0&&next<segments.length&&/\b(?:Mr|Mrs|Ms|Dr|Prof|St)\.$/u.test(sentence);next++){
+     const end=full.indexOf(segments[next],start+sentence.length);
+     if(end<0)break;
+     sentence=full.slice(start,end+segments[next].length);
    }
    return sentence;
  };
@@ -82,4 +87,20 @@ export function insightMediaVariant(row,placement,featured=false){
  if(placement==='timeline'||placement==='perspective')return placement;
  if(placement==='list')return featured?'lead':'thumb';
  return Number(row.imageWidth)>0&&Number(row.imageHeight)>Number(row.imageWidth)?'portrait':'feature';
+}
+
+ // A related photo is admitted only from an explicitly same occurrence with
+ // matching title evidence. Its credit/link remain that of the photo supplier.
+export function selectInsightHeroMedia(event,now,publishedMedia){
+ const lead=event.leadMatchesHeadline?event.lead:null;
+ if(!lead)return null;
+ const primary=assignInsightMedia([lead],now,publishedMedia).get(lead.id);
+ if(primary)return primary;
+ if(!lead.occurrenceAnchorId)return null;
+ const leadClaims=editorialEvidenceFor(lead).titleClaims;
+ const candidates=event.reports.filter(row=>!row.hidden&&row.id!==lead.id&&row.occurrenceAnchorId===lead.occurrenceAnchorId&&
+   (key(row.title)===key(lead.title)||editorialEvidenceFor(row).titleClaims.some(claim=>leadClaims.some(prior=>supportsEditorialClaim(prior,claim)))));
+ const related=assignInsightMedia(candidates,now,publishedMedia);
+ const photo=related.values().next().value;
+ return photo?{...photo,imageRelatedCoverage:true}:null;
 }

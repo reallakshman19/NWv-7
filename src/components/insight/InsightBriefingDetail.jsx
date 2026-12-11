@@ -6,7 +6,7 @@ import InsightReaderMedia from './InsightReaderMedia.jsx';
 import InsightCrispSummary from './InsightCrispSummary.jsx';
 import InsightCompactTimeline from './InsightCompactTimeline.jsx';
 import InsightReaderActions from './InsightReaderActions.jsx';
-import {assignInsightMedia} from '../../services/insightReaderPresentation.js';
+import {assignInsightMedia,selectInsightHeroMedia} from '../../services/insightReaderPresentation.js';
 import {projectSourceVersions} from '../../services/insightSourceVersions.js';
 
 import InsightEditorialOverview,{ReportLink,Publication,ReportedChanges} from './InsightEditorialOverview.jsx';
@@ -49,11 +49,10 @@ export default function InsightBriefingDetail({event, view, setView, headingRef,
   const perspectiveGroups=view==='Perspectives'?projection.perspectives:[];
   const media=useMemo(()=>{
     if(!showImages)return {hero:null,details:new Map()};
-    const lead=event.leadMatchesHeadline?event.lead:null;
+    const hero=selectInsightHeroMedia(event,mediaClock,publishedMedia);
     const rows=view==='Timeline'?reportChronology(event.reports):view==='Perspectives'?projection.perspectives.flatMap(group=>group.highlights.map(item=>item.row)):[];
-    const assigned=assignInsightMedia([lead,...rows].filter(Boolean),mediaClock,publishedMedia);
-    const hero=assigned.get(lead?.id)||null;
-    if(hero)assigned.delete(lead.id);
+    const assigned=assignInsightMedia([hero,...rows].filter(Boolean),mediaClock,publishedMedia);
+    if(hero)assigned.delete(hero.id);
     return {hero,details:assigned};
   },[event,projection,showImages,view,publishedMedia,mediaClock]);
   const renderedPerspectiveImages=new Set();

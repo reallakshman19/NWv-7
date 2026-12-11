@@ -188,7 +188,7 @@ export function insightEvidenceRevisionSignature(result) {
     (result?.reportLineage || []).map(row => [row.id,row.survivorId,row.parentId,row.state,row.reason,row.story?.title,row.story?.summary,row.story?.url,row.story?.publishedAt]),
     membership.map(id => {
       const row = lookup(result?.storiesById, id);
-      return row ? [id,row.title,row.summary,row.canonicalTextHash,row.publishedAt,row.timestampConfidence,row.url,row.canonicalUrl,row.source,row.sourceGroup,row.sourceDistributionType,row.sourceOrigin,row.wireService,row.wireOrigin,row.originalPublisher,row.storySignals?.wireOrigin,row.byline,row.author,row.category,row.region,row.canonicalText,row.correctionMarker,row.angle,row.evolutionRole,row.informationDelta,row.revisionHistory,row.revisionObservedAt,row.revisionId,row.occurrenceAnchorId,row.threadReference] : [id,null];
+      return row ? [id,row.title,row.summary,row.canonicalTextHash,row.publishedAt,row.timestampConfidence,row.url,row.canonicalUrl,row.source,row.sourceGroup,row.sourceDistributionType,row.sourceOrigin,row.wireService,row.wireOrigin,row.originalPublisher,row.storySignals?.wireOrigin,row.byline,row.author,row.category,row.region,row.canonicalText,row.correctionMarker,row.angle,row.evolutionRole,row.informationDelta,row.revisionHistory,row.revisionObservedAt,row.revisionId,row.occurrenceAnchorId,row.threadReference,row.imageUrl,row.imageAlternatives,row.imageObservations,row.imagePublisher,row.imageArticleUrl,row.imageWidth,row.imageHeight] : [id,null];
     }),
   ]);
 }
