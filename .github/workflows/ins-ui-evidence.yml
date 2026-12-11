@@ -33,14 +33,19 @@ jobs:
         continue-on-error: true
         run: |
           python -m pip install --disable-pip-version-check requests
-          python scripts/audit_insight_media.py --metadata --output artifacts/ins-ui/media-audit.json
+          python scripts/audit_insight_media.py --metadata --output artifacts/ins-ui/media-audit.json --recovered-publication artifacts/ins-ui/recovered-publication.json
       - run: npx playwright install --with-deps chromium
       - run: npm run build -- --base /
         env:
           VITE_STATIC_FRONTEND: 'true'
       - name: Actual compiled desktop and mobile browser matrix
         continue-on-error: true
-        run: node scripts/test_ins_ui_reader_browser.mjs
+        run: |
+          if test -s artifacts/ins-ui/recovered-publication.json; then
+            cp artifacts/ins-ui/recovered-publication.json dist/newsdata/insight_latest.json
+            export INSIGHT_PREVIEW_PUBLICATION=artifacts/ins-ui/recovered-publication.json
+          fi
+          node scripts/test_ins_ui_reader_browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

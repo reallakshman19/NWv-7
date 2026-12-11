@@ -159,3 +159,7 @@
 .ib-root button.ib-qualification-mark[aria-expanded=true]{color:var(--accent,inherit)}
 .ib-qualification-detail{display:block;white-space:normal;font-size:12px;line-height:1.45;padding:.45rem .6rem;margin:.25rem 0;border-inline-start:2px solid var(--accent,#16866c);color:var(--muted,inherit)}
 .ib-qualification-detail[hidden]{display:none!important}
+
+.ib-host-status{display:flex;align-items:flex-start;justify-content:flex-end;gap:.3rem;flex-wrap:wrap;padding:.1rem .4rem}
+.ib-host-meta summary,.insight-reader-diagnostics>summary{cursor:pointer;list-style:none;font-size:16px;color:var(--muted,inherit);min-height:24px;min-width:24px}
+.ib-host-meta summary::-webkit-details-marker,.insight-reader-diagnostics>summary::-webkit-details-marker{display:none}

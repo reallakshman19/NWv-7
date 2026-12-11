@@ -17,13 +17,14 @@ export function principalStoryAngle(event){
 // published reports. Repeated reports of one occurrence are not new events.
 export function compactStoryTimeline(event,limit){
  const visible=reportChronology(event.reports).filter(row=>row.url&&row.publishedAt&&row.title);
- const byId=new Map(visible.map(row=>[row.id,row])),entries=[],seen=new Set();
+ const byId=new Map(visible.map(row=>[row.id,row])),entries=[],seen=new Set(),seenText=new Set();
  const push=(source,text,kind,claimKey)=>{
   const row=byId.get(source?.id);
   if(!row||!text)return;
   const key=claimKey||normalized(text);
-  if(!key||seen.has(key))return;
-  seen.add(key);entries.push({row,text,kind});
+  const textKey=JSON.stringify([row.occurrenceAnchorId||row.id,normalized(text)]);
+  if(!key||seen.has(key)||seenText.has(textKey))return;
+  seen.add(key);seenText.add(textKey);entries.push({row,text,kind});
  };
  const correction=event.correction,change=event.development;
  if(correction)push(correction,correction.title,'Source correction');

@@ -3,6 +3,9 @@ import {useManagedHealth,usePageAuditReceipt,usePageHealthAction} from '../compo
 /* eslint-disable */
 import React, { useState } from 'react';
 import InsightEventBriefing from '../components/insight/InsightEventBriefing.jsx';
+import InsightQualification from '../components/insight/InsightQualification.jsx';
+import {getBannerMessage,getBannerTone} from '../components/data-state/DataStateBanner.internals.js';
+import DataStateMeta from '../components/data-state/DataStateMeta.jsx';
 import Header from '../components/Header.jsx';
 import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
 // getRuntimeCapabilities is consumed via useShellRuntimeProps (showStaticHostBadge === isStaticHost)
@@ -1281,7 +1284,7 @@ function InsightTab({ result, source }) {
     <div className="scroll insight-page">
       <InsightEventBriefing result={result} />
       <details className="insight-reader-diagnostics" ref={diagnosticsRef}>
-      <summary>Insight diagnostics and ranking evidence</summary>
+      <summary aria-label="Insight diagnostics and ranking evidence" title="Insight diagnostics and ranking evidence">ⓘ</summary>
       <div className="ins-pulse">
         <div className="ins-ring">
           <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -1636,7 +1639,7 @@ function FreshBanner({ onAccept, onDismiss }) {
       padding: '10px 16px', display: 'flex', alignItems: 'center',
       justifyContent: 'space-between', fontSize: '13px', fontWeight: 600,
     }}>
-      <span>🔄 New clusters available · Refresh now</span>
+      <span>🔄 New stories available</span>
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={onAccept}
           style={{ background: '#000', color: '#fff', border: 'none', borderRadius: 4,
@@ -1707,7 +1710,7 @@ export default function InsightPage() {
           shellRuntimeProps={shellRuntimeProps}
         />
         <div className="modern-container" data-insight-dataset={datasetLoading?'loading':'settled'} data-insight-pipeline={pipelineLoading?'loading':'settled'} data-insight-readiness={loading?'loading':hasResult?'content':error?'unavailable':'empty'} data-insight-source={source}>
-          <p style={{ textAlign: 'center', marginTop: '20px' }}>Running AI pipeline…</p>
+          <p style={{ textAlign: 'center', marginTop: '20px' }}>Loading stories…</p>
         </div>
       </div>
     );
@@ -1786,11 +1789,20 @@ export default function InsightPage() {
           errorMessage={error || 'Unable to load Insight.'}
           allowDegraded={true}
           treatEmptyAsReady={false}
-          showMeta={true}
-          showBanner={true}
+          showMeta={false}
+          showBanner={false}
         >
-          {() => (
-            <InsightTab result={result} source={source} />
+          {({state}) => (
+            <>
+              <div className="ib-root ib-host-status">
+                {(state==='degraded'||state==='refreshing'||envelope?.fallbackUsed||envelope?.freshness==='stale')&&
+                  <InsightQualification kind={getBannerTone({envelope,error,loading:state==='refreshing'})==='danger'?'warning':'info'}>
+                    {getBannerMessage({envelope,error,loading:state==='refreshing',label:'Insight'})}
+                  </InsightQualification>}
+                <details className="ib-host-meta"><summary aria-label="Detailed data status" title="Detailed data status">ⓘ</summary><DataStateMeta envelope={envelope}/></details>
+              </div>
+              <InsightTab result={result} source={source} />
+            </>
           )}
         </DataStateBoundary>
       </div>

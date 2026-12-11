@@ -113,6 +113,7 @@ describe('INS-R01 complete event intelligence catalog, actual host edition',()=>
       expect(brief.lead.length+brief.highlights.length).toBeLessThanOrEqual(2);
       for(const item of [...brief.lead,...brief.highlights]){expect(item.angle).toBeTruthy();expect(event.reports.some(row=>row.id===item.source.id&&row.url===item.source.url&&!row.hidden)).toBe(true);}
       expect(timeline.length).toBeLessThanOrEqual(3);
+      expect(new Set(timeline.map(({row,text})=>JSON.stringify([row.occurrenceAnchorId||row.id,text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()]))).size).toBe(timeline.length);
       for(let i=0;i<timeline.length;i++){const {row,text}=timeline[i];expect(event.reports.some(report=>report.id===row.id&&report.url===row.url&&!report.hidden)).toBe(true);expect(row.publishedAt).toBeGreaterThan(0);expect((row.title+' '+row.excerpt).includes(text)).toBe(true);if(i)expect(timeline[i-1].row.publishedAt).toBeGreaterThanOrEqual(row.publishedAt);}
     }
     console.log('INS_UI_CONTINUOUS_OVERVIEWS',chosen.length);

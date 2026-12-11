@@ -4,11 +4,13 @@ import argparse
 import json
 from pathlib import Path
 from insight_media_recovery import enrich_insight_media
+from insight_json_contract import compute_snapshot_content_hash
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--metadata', action='store_true')
     parser.add_argument('--output', required=True)
+    parser.add_argument('--recovered-publication', help='Optional isolated preview publication, never a production write')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     snapshot = json.loads((root/'public/newsdata/insight_latest.json').read_text())
@@ -25,6 +27,12 @@ def main():
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, indent=2)+'\n')
+    if args.recovered_publication:
+        snapshot['contentHash'] = compute_snapshot_content_hash(rows)
+        snapshot['mediaRecovery'] = result
+        preview = Path(args.recovered_publication)
+        preview.parent.mkdir(parents=True, exist_ok=True)
+        preview.write_text(json.dumps(snapshot, ensure_ascii=False)+'\n')
     print('INS_UI_MEDIA_AUDIT '+json.dumps(result))
 
 if __name__ == '__main__':

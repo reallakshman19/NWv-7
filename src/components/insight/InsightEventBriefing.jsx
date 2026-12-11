@@ -117,10 +117,10 @@ export default function InsightEventBriefing({result}) {
       </section>
       <div className="ib-reader">
         <button className="ib-back" type="button" onClick={back}>← All stories</button>
-        {threadNotice&&<p role="status">Showing related coverage.</p>}
+        {threadNotice&&<InsightQualification kind="related">Showing related coverage after an edition update.</InsightQualification>}
         {resolved.state==='ambiguous' && <p role="status">Select an updated story.</p>}
         {resolved.state==='absent' && <p role="status">Story unavailable. Select another story.</p>}
-        {current && !filtered.includes(current) && <p role="status" className="ib-meta">Outside current filters</p>}
+        {current && !filtered.includes(current) && <InsightQualification>Selected story is outside current filters.</InsightQualification>}
         {current && <><InsightBriefingDetail mediaClock={mediaClock} publishedMedia={publishedMedia} showImages={showImages} summaryLimit={summaryLimit} timelineLimit={timelineLimit} event={current} view={view} setView={setView} headingRef={headingRef} historyHours={historyHours} observedAt={result?.retentionReferenceMs??initialObservedAt} eventsById={eventsById} onSelectOccurrence={id=>{const next=eventsById.get(id);if(next)choose(next);}}/>{current.related.length>0&&<section aria-label="Related occurrences"><h3>Related stories</h3>{current.related.flatMap(link=>{const other=events.find(event=>event.id===link.id);return other?[<button key={link.id} type="button" className="ib-event" onClick={()=>choose(other)}>{other.headline}<span className="ib-meta">{link.relation==='thread'?'Related reporting':'Related story'}</span></button>]:[];})}</section>}</>}
       </div>
     </div>

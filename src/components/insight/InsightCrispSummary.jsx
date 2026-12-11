@@ -1,4 +1,5 @@
-import InsightQualification,{claimQualification} from './InsightQualification.jsx';
+import InsightQualification from './InsightQualification.jsx';
+import {claimQualification} from '../../services/insightQualification.js';
 import React,{useMemo} from 'react';
 import {conciseInsightBrief} from '../../services/insightReaderPresentation.js';
 import {ReportLink,Publication} from './InsightEditorialOverview.jsx';

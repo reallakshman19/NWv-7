@@ -12,7 +12,3 @@ export default function InsightQualification({kind='info',children,passive=false
   <span id={id} className="ib-qualification-detail" hidden={!open}>{children}</span>
  </span>;
 }
-export function claimQualification(claim){
- if(!claim)return '';
- return [claim.modality!=='publisher assertion'?claim.modality:null,claim.polarity&&claim.polarity!=='affirmative'?claim.polarity:null,claim.basis==='role-action'?'Candidate contribution':null].filter(Boolean).join(' · ');
-}
