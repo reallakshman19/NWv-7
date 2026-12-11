@@ -8,6 +8,7 @@ import InsightQualification from './InsightQualification.jsx';
 function EvidenceLine({item,onSelectOccurrence}){
  return <div className="ib-support" data-story-role={item.role}>
   {item.role==='report'||item.role==='context'?<InsightAngleLabel evidence={item.evidence}/>:null}
+  {item.role==='reported-comparison'&&<InsightQualification kind="clock">Comparable source-reported variation; not an independently established change or contradiction.</InsightQualification>}
   {item.before&&<><p>{item.before.text}</p><span className="ib-meta"><ReportLink row={item.before.row}>{item.before.row.publisher||'Source'}</ReportLink> · <Publication row={item.before.row}/></span></>}
   {item.historyRelation&&<span className="ib-meta">{item.historyRelation==='qualified-thread'?'Continuing story coverage':'Related coverage'}</span>}
   <p>{item.text}</p>
@@ -18,11 +19,11 @@ function EvidenceLine({item,onSelectOccurrence}){
   {item.parentId&&onSelectOccurrence&&<button type="button" onClick={()=>onSelectOccurrence(item.parentId)}>Read related story</button>}
  </div>;
 }
-export default function InsightStoryBriefing({event,projection,continuity,eventsById,limit,onSelectOccurrence}){
+export default function InsightStoryBriefing({event,projection,continuity,eventsById,limit,onSelectOccurrence,historyChanges}){
  const digest=useMemo(()=>{
   const brief=conciseInsightBrief(event,projection,limit);
-  return buildStoryBriefing(event,{limit,continuity,eventsById,shown:[...brief.lead,...brief.highlights].map(item=>item.text)});
- },[event,projection,continuity,eventsById,limit]);
+  return buildStoryBriefing(event,{limit,continuity,eventsById,historyChanges,shown:[...brief.lead,...brief.highlights].map(item=>item.text)});
+ },[event,projection,continuity,eventsById,limit,historyChanges]);
  if(!digest.significance.length&&!digest.developments.length&&!digest.angles.length&&!digest.history.length)return null;
  const section=(title,items)=>items.length>0&&<section aria-label={title}><h3>{title}</h3>{items.map(item=><EvidenceLine key={item.row.id+'|'+item.text} item={item} onSelectOccurrence={onSelectOccurrence}/>)}</section>;
  return <div className="ib-story-digest" aria-label="Story intelligence">
