@@ -3,6 +3,9 @@ import {cleanAssertionText,assertionSentences} from '../insight/src/cluster/sour
 // Reader-only sentence reconstruction. Do not change factual extraction or
 // claim equality. Preserve the exact contiguous publisher passage.
 const honorific=/\b(?:Mr|Mrs|Ms|Dr|Prof|St|Rev|Gen|Capt)\.$/u;
+const personalInitial=/\b\p{Lu}[\p{L}'’-]+\s+\p{Lu}\.$/u;
+const unfinishedQuote=text=>((text.match(/“/gu)||[]).length>(text.match(/”/gu)||[]).length)||((text.match(/"/gu)||[]).length%2===1);
+const incomplete=text=>honorific.test(text)||personalInitial.test(text)||unfinishedQuote(text);
 const wordKey=text=>cleanAssertionText(text).normalize('NFKC').toLowerCase().replace(/[’']s\b/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 export function readerSourceSentences(row){
  const full=cleanAssertionText(row?.excerpt??row?.summary);
@@ -12,9 +15,9 @@ export function readerSourceSentences(row){
   let sentence=segments[index],start=full.indexOf(sentence,cursor);
   if(start<0)continue;
   cursor=start+sentence.length;
-  while(honorific.test(sentence)&&index+1<segments.length){
+  while(incomplete(sentence)&&index+1<segments.length){
    const next=segments[index+1],offset=full.indexOf(next,cursor);
-   if(offset<0||!/^\s*$/u.test(full.slice(cursor,offset))||!/^\p{Lu}/u.test(next))break;
+   if(offset<0||!/^\s*$/u.test(full.slice(cursor,offset))||(!unfinishedQuote(sentence)&&!/^\p{Lu}/u.test(next)))break;
    sentence=full.slice(start,offset+next.length);
    cursor=offset+next.length;index++;
   }
@@ -28,7 +31,7 @@ export function completeReaderPassage(row,value){
  const match=readerSourceSentences(row).find(sentence=>sentence.includes(text));
  return match||text;
 }
-export function incompleteReaderPassage(value){return honorific.test(cleanAssertionText(value));}
+export function incompleteReaderPassage(value){return incomplete(cleanAssertionText(value));}
 // A reader presentation repeat is not claim equality or occurrence identity.
 // Suppress an already visible full phrase or relocation of the same explicit temporal
 // adjunct in an otherwise identical question. No broad fuzzy score, no loss of added quantities or
