@@ -1,4 +1,5 @@
 import policy from '../../../../config/insight_assertion_policy.json';
+import {publisherHeadlineBody} from './publisherHeadline.js';
 import {readCompositionalClause,isEmbeddedNameAction} from './editorialClauseGrammar.js';
 import {extractLocalEntities} from '../../../adapters/nlpAdapter.js';
 // Headline-local evidence, never a generated fact. No source-specific names.
@@ -187,7 +188,7 @@ export function readExplicitChangeContributions(report){
 }
 export function readEditorialEvidence(report){
  const sourceTitle=String(report?.title||''),sourceExcerpt=String(report?.excerpt??report?.summary??'');
- const title=cleanAssertionText(sourceTitle),excerpt=cleanAssertionText(sourceExcerpt);
+ const title=cleanAssertionText(publisherHeadlineBody(report)),excerpt=cleanAssertionText(sourceExcerpt);
  // Independent semicolon clauses; never invent the missing subject.
  const read=(source,field)=>(field==='title'?(source?[source]:[]):assertionSentences(source)).flatMap(span=>span.split(/;\s*/u).flatMap(part=>readEditorialSpan(part.trim(),field).map(item=>({...item,span}))));
  return {version:EDITORIAL_ASSERTION_VERSION,sourceTitle,sourceExcerpt,titleClaims:read(title,'title'),excerptClaims:read(excerpt,'excerpt')};

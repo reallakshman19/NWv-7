@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {publisherHeadlineBody} from '../insight/src/cluster/publisherHeadline.js';
 import {describe,it,expect} from 'vitest';
 import {sourceExcerpt,cleanSourceText,editorialEvidenceFor} from './insightEditorialBrief.js';
 import {readerAngleEvidence,principalStoryAngleEvidence} from './insightOverviewIntelligence.js';
@@ -143,4 +144,17 @@ it('does not transfer a market rally label to the actual bond article used as a 
  expect(bond.url).not.toBe(rally.url);
  expect(readerAngleEvidence({...bond,excerpt:bond.summary},rally.title).label).toBe('Other reporting');
  expect(principalStoryAngleEvidence({leadMatchesHeadline:false,lead:bond,headline:rally.title}).basis).toBe('related');
+});
+
+it('recognizes only the configured publisher masthead on the real market report',()=>{
+ const raw=read('public/newsdata/insight_2026-12-11.json').stories.find(row=>row.id==='b39467ee8857aba0');
+ expect(raw.title).toBe('Global Market Today: Asian stocks slide as AI jitters sink tech firms');
+ const row={...raw,excerpt:raw.summary,publisher:raw.source};
+ const body=publisherHeadlineBody(row);
+ expect(body).toBe('Asian stocks slide as AI jitters sink tech firms');
+ expect(readerAngleEvidence(row,body).label).toBe('Market movement');
+ expect(publisherHeadlineBody({...row,url:'https://example.com/report'})).toBe(row.title);
+ expect(publisherHeadlineBody({...row,title:'Asian stocks slide: Global Market Today: AI jitters'})).toBe('Asian stocks slide: Global Market Today: AI jitters');
+ expect(readerAngleEvidence(row,body.replace('slide','rise')).label).not.toBe('Market movement');
+ expect(row.title).toBe(raw.title);
 });

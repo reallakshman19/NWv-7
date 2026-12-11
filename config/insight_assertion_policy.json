@@ -130,7 +130,7 @@
       "objectPattern": "\\b(?:bill|amendment|resolution|act)\\b"
     }
   ],
-  "editorialVersion": "r13-clause-source-identity-4",
+  "editorialVersion": "r13-clause-source-identity-5",
   "editorialAssertionLabels": {
     "attendance-decision": "Declared attendance position",
     "rate-change": "Monetary policy",
@@ -140,6 +140,14 @@
     "legislative-decision": "Legislative decision"
   },
   "editorialActions": [
+    {
+      "predicate": "market-direction-source",
+      "state": "reported",
+      "label": "Market movement",
+      "basis": "role-action",
+      "role": "source-local reporting",
+      "pattern": "^(?<actor>[\\p{L}][\\p{L} .’'-]{0,80}\\b(?:stocks|shares|markets|indices|equities))\\s+(?<action>slide|slides|slid|fall|falls|fell|drop|drops|dropped|rise|rises|rose|rally|rallies|rallied|decline|declines|declined)\\b(?<object>\\s+[^;!?]+|$)"
+    },
     {
       "predicate": "bilateral-partnership",
       "state": "reported",
@@ -718,5 +726,11 @@
       "clarifies": "clarifies",
       "clarified": "clarifies"
     }
-  }
+  },
+  "publisherHeadlinePrefixes": [
+    {
+      "host": "economictimes.indiatimes.com",
+      "prefix": "Global Market Today:"
+    }
+  ]
 }

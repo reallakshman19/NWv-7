@@ -1,3 +1,4 @@
+import {publisherHeadlineBody} from '../insight/src/cluster/publisherHeadline.js';
 import { canonicalPublisherFamily, isVerifiedPublisherFamily } from '../insight/src/pipeline/publisherIdentity.ts';
 import { publicationTime } from './breakingNewsIntelligence.js';
 import { extractAttributedDevelopment, extractReportedChanges } from './insightClaimTransitions.js';
@@ -69,7 +70,7 @@ export function buildEventBriefings(result) {
     let value=sourceMemo.get(story);
     if(!value){
       const stamp=/unknown|inferred|estimated/i.test(text(story.timestampConfidence))?0:publicationTime(story.publishedAt)||0;
-      value={stamp,url:safeReportUrl(story.canonicalUrl)||safeReportUrl(story.url),headline:normalizeInsightText(story.title)};
+      value={stamp,url:safeReportUrl(story.canonicalUrl)||safeReportUrl(story.url),headline:normalizeInsightText(story.title),bodyHeadline:normalizeInsightText(publisherHeadlineBody(story))};
       sourceMemo.set(story,value);
     }
     return value;
@@ -106,7 +107,7 @@ export function buildEventBriefings(result) {
     };
     const headline=text(parent.canonicalHeadline);
     const headlineKey=normalizeInsightText(headline);
-    const exactLead=visible.find(row=>sourceFields(row.story).headline===headlineKey&&sourceFields(row.story).url);
+    const exactLead=visible.find(row=>sourceFields(row.story).headline===headlineKey&&sourceFields(row.story).url)||visible.find(row=>headlineKey&&sourceFields(row.story).bodyHeadline===headlineKey&&sourceFields(row.story).url);
     const leadEntry=exactLead||visible.find(row=>sourceFields(row.story).url)||visible[0];
     const latestEntry=visible.find(row=>stamp(row.story));
     const kinds=uniq(visible.map(row=>facets(row.story).kind));

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {publisherHeadlineBody} from '../insight/src/cluster/publisherHeadline.js';
 import {beforeAll,describe,it,expect} from 'vitest';
 import {normalizeRawStories} from '../adapters/insightNormalizeRows.js';
 import {runInsightPipeline,DEFAULT_CONFIG} from '../insight/src/index.ts';
@@ -105,6 +106,14 @@ describe('INS-R01 complete event intelligence catalog, actual host edition',()=>
     }
     expect(checked).toBeGreaterThan(0);
     console.log('INS_R14_READER_PROJECTION '+JSON.stringify({checked,additional}));
+  });
+  it('preserves the exact source for the publisher-masthead market headline',()=>{
+    const event=events.find(item=>item.id==='cluster_b39467ee8857aba0');
+    expect(event).toBeTruthy();expect(event.lead.id).toBe('b39467ee8857aba0');
+    expect(event.leadMatchesHeadline).toBe(true);
+    expect(publisherHeadlineBody(event.lead)).toBe(event.headline);
+    expect(event.lead.title).not.toBe(event.headline);
+    expect(principalStoryAngle(event)).toBe('Market movement');
   });
   it('projects twenty actual event overviews with source-backed labels and publication timeline',()=>{
     const chosen=events.filter(event=>event.lead?.url).slice(0,20);
