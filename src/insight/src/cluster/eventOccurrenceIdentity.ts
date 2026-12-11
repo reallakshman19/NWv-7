@@ -1,5 +1,6 @@
 /** Bounded high-confidence occurrence veto, not generic topic similarity. */
 import type { InsightStory } from "../types";
+import {readDatedHeadlineScope,conflictingDatedHeadlineScopes} from "./datedHeadlineScope.js";
 
 const HAZARD_NAME_STOP_WORDS = new Set([
   "warning", "warnings", "alert", "alerts", "weather", "landfall", "rain",
@@ -77,6 +78,7 @@ function namedAssets(text: string): string[] {
 type OccurrenceFeatures = {
   hazards: string[]; eventId: string; objectId: string; date: string;
   separate: string; assets: string[]; products: string[];
+  datedScope: ReturnType<typeof readDatedHeadlineScope>;
 };
 // Stories and centroid wrappers reuse content. Cache only extracted immutable
 // features, not pair decisions. Include every input that affects the veto.
@@ -97,6 +99,7 @@ function occurrenceFeatures(story: InsightStory): OccurrenceFeatures {
     eventId: explicitEventId(story),
     objectId: referencedObject(story),
     date: explicitEventDate(story),
+    datedScope:readDatedHeadlineScope(story.title),
     separate: match ? token(match[1]) : "",
     assets: namedAssets(text),
     products: (story.entities?.products || []).map(token),
@@ -127,5 +130,8 @@ export function hasConflictingEventIdentity(a: InsightStory,b: InsightStory,cont
   if (x.eventId && y.eventId && x.eventId!==y.eventId) return true;
   if (x.objectId && y.objectId && x.objectId!==y.objectId) return true;
   if (x.date && y.date && x.date!==y.date) return true;
+  // Same source URL or authoritative event ID may instead be a revised report.
+  const aUrl=String((a as any).canonicalUrl||a.url||""),bUrl=String((b as any).canonicalUrl||b.url||"");
+  if(!(aUrl&&aUrl===bUrl)&&!(x.eventId&&x.eventId===y.eventId)&&conflictingDatedHeadlineScopes(x.datedScope,y.datedScope))return true;
   return false;
 }

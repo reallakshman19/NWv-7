@@ -38,6 +38,7 @@ function report(id, story, hidden, prepared) {
     threadReference:story.threadReference||null,
     topicEvidence:classifyNewsTopics(story),
     revisionHistory:Array.isArray(story.revisionHistory)?story.revisionHistory:[],
+    revisionObservedAt:story.revisionObservedAt??null,revisionId:story.revisionId??null,
     places: uniq(story.entities?.places || []),
     domain: text(story.sectionDomain || story.sourceContentDomain),
     correction: isExplicitCorrection({title:text(story.title),excerpt:text(story.summary)}),
@@ -104,7 +105,8 @@ export function buildEventBriefings(result) {
       const family=canonicalPublisherFamily(story);
       return isVerifiedPublisherFamily(story)&&!/^(unknown(?:_.*)?|source|publisher|unattributed)$/.test(family)?(family==='ndtv_profit'?'ndtv':family):null;
     };
-    const origins=()=>visible.map(row=>sourceOriginEvidence(row.story));
+    let originRows;
+    const origins=()=>originRows??=visible.map(row=>sourceOriginEvidence(row.story));
     return {
       id:parent.parentId,continuity:continuity.get(parent.parentId)||null,rank,featured:featured.has(parent.parentId),headline:headline||text(leadEntry?.story.title)||'Untitled event',
       memberIds,memberUrls:uniq(entries.map(({story})=>safeReportUrl(story.canonicalUrl)||safeReportUrl(story.url))),get reports(){return getDetails();},get lead(){return project(leadEntry);},leadMatchesHeadline:Boolean(exactLead),visibleCount:visible.length,
@@ -161,7 +163,7 @@ export function insightEvidenceRevisionSignature(result) {
     (result?.reportLineage || []).map(row => [row.id,row.survivorId,row.parentId,row.state,row.reason,row.story?.title,row.story?.summary,row.story?.url,row.story?.publishedAt]),
     membership.map(id => {
       const row = lookup(result?.storiesById, id);
-      return row ? [id,row.title,row.summary,row.canonicalTextHash,row.publishedAt,row.timestampConfidence,row.url,row.canonicalUrl,row.source,row.sourceGroup,row.sourceDistributionType,row.sourceOrigin,row.wireService,row.wireOrigin,row.originalPublisher,row.storySignals?.wireOrigin,row.byline,row.author,row.category,row.region,row.canonicalText,row.correctionMarker,row.angle,row.evolutionRole,row.informationDelta,row.revisionHistory,row.revisionObservedAt,row.occurrenceAnchorId,row.threadReference] : [id,null];
+      return row ? [id,row.title,row.summary,row.canonicalTextHash,row.publishedAt,row.timestampConfidence,row.url,row.canonicalUrl,row.source,row.sourceGroup,row.sourceDistributionType,row.sourceOrigin,row.wireService,row.wireOrigin,row.originalPublisher,row.storySignals?.wireOrigin,row.byline,row.author,row.category,row.region,row.canonicalText,row.correctionMarker,row.angle,row.evolutionRole,row.informationDelta,row.revisionHistory,row.revisionObservedAt,row.revisionId,row.occurrenceAnchorId,row.threadReference] : [id,null];
     }),
   ]);
 }

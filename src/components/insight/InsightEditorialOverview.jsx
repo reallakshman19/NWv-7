@@ -1,4 +1,4 @@
-import React from 'react';
+import React,{useMemo} from 'react';
 import {safeReportUrl} from '../../services/insightEventBriefing.js';
 import {buildEditorialBrief,cleanSourceText,storyThreadBrief,buildAngleBriefing} from '../../services/insightEditorialBrief.js';
 export function ReportLink({row,children}){
@@ -17,7 +17,8 @@ export function ReportedChanges({event}){
  return <section aria-label="Explicitly reported changes"><h4>Explicitly reported changes</h4>{changes.map((change,i)=><div className="ib-support" key={change.source.id+'-'+i}><strong>{change.kind}</strong><p>{change.excerpt}</p><Attribution row={change.source}/>{change.span!==change.excerpt&&<details><summary>Source wording in context</summary><p>{change.span}</p></details>}</div>)}<p className="ib-meta">Publisher-reported actions, not independently verified state transitions. No earlier state has been invented.</p></section>;
 }
 export default function InsightEditorialOverview({event,continuity=event.continuity}){
- const {primary,supporting,relatedCount}=buildEditorialBrief(event),lead=primary.source,thread=storyThreadBrief(event),angles=buildAngleBriefing(event);
+ const {brief,thread,angles}=useMemo(()=>({brief:buildEditorialBrief(event),thread:storyThreadBrief(event),angles:buildAngleBriefing(event)}),[event]);
+ const {primary,supporting,relatedCount}=brief,lead=primary.source;
  return <>
   <section className="ib-editorial-section" aria-label="Executive summary">
    <div className="ib-eyebrow">Executive summary</div><h3>{event.contextOnly?'Analysis and context':'The reported event'}</h3>
@@ -41,7 +42,7 @@ export default function InsightEditorialOverview({event,continuity=event.continu
    <p className="ib-meta">Source-attributed extracts, not independently verified facts. Open Perspectives for all available contributions.</p>
   </section>}
   {supporting.length>0&&<section className="ib-editorial-section" aria-label="Additional reporting"><div className="ib-eyebrow">Additional reporting</div><h3>Reports linked to the occurrence</h3>
-   {supporting.map(item=><div className="ib-support" key={item.source.id}><ReportLink row={item.source}/>{item.sentences.map((sentence,i)=><p key={i}>{sentence}</p>)}{item.context.length>0&&<div><span className="ib-meta">Related source context</span>{item.context.map((sentence,i)=><p key={i}>{sentence}</p>)}</div>}<Attribution row={item.source}/></div>)}
+   {supporting.map(item=><div className="ib-support" key={item.source.id}><ReportLink row={item.source}/>{item.sentences.map((sentence,i)=><p key={i}>{sentence}</p>)}{item.context.length>0&&<div><span className="ib-meta">Related source context</span>{item.context.map((sentence,i)=><p key={i}>{sentence}</p>)}</div>}{item.unmatchedContext?.length>0&&<div><span className="ib-meta">Additional supplied excerpt — contextual relationship not established</span>{item.unmatchedContext.map((sentence,i)=><p key={i}>{sentence}</p>)}</div>}<Attribution row={item.source}/></div>)}
    <p className="ib-meta">The engine associates these reports with the same occurrence; this is not independent confirmation.</p>
   </section>}
   {thread.length>0&&<section className="ib-editorial-section" aria-label="Developing story coverage"><h3>Related developments</h3><p className="ib-meta">Explicit story references; these reports are not necessarily the same occurrence or a new factual change.</p>{thread.map(item=><div className="ib-support" key={item.source.id}><ReportLink row={item.source}/>{item.sentences.map((sentence,i)=><p key={i}>{sentence}</p>)}<Attribution row={item.source}/></div>)}</section>}
