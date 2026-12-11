@@ -1,49 +1,49 @@
 {
   "method": "Actual source sentence selection on frozen three overlapping editions, not integrated or independent accuracy. Actual targeted original report IDs selected from producer omissions review.",
-  "productionHead": "cf77260a3d6afddc706e3eddd13cfaa9f69fb219",
+  "productionHead": "8585eaf2cee9d76de98972c860d392b5d2f45916",
   "counts": [
     {
       "blob": "bda327c540a100f63778f33552c55a310c9bed4e",
       "fetchedAt": 1796949922468,
-      "reports": 216,
-      "passages": 234
+      "reports": 239,
+      "passages": 260
     },
     {
       "blob": "791f623d0feb52e59726c85d87d8081804b1e265",
       "fetchedAt": 1796928002170,
-      "reports": 213,
-      "passages": 231
+      "reports": 237,
+      "passages": 258
     },
     {
       "blob": "d3ac738ba2b1a7ff3a954b3a98eae5242470d46f",
       "fetchedAt": 1796888470609,
-      "reports": 205,
-      "passages": 221
+      "reports": 227,
+      "passages": 246
     }
   ],
   "checks": [
     {
-      "name": "C1 investment allocation",
+      "name": "C1 investment and quantitative vote detail",
       "pass": true
     },
     {
-      "name": "C2 vote quantities",
+      "name": "C2 complete treaty quotation with attribution",
       "pass": true
     },
     {
-      "name": "C3 treaty attributed conditions",
+      "name": "C3 preserve future schedule and contested conditions",
       "pass": true
     },
     {
-      "name": "C4 scheduled implementation and signed agreements",
+      "name": "C4 signed agreements and welfare provision",
       "pass": true
     },
     {
-      "name": "C5 question rejection and no duplicate text",
+      "name": "C5 reject actual question and repeated passage",
       "pass": true
     },
     {
-      "name": "G1 source wording and exact sentence",
+      "name": "G1 complete source sentence custody",
       "pass": true
     },
     {
@@ -51,7 +51,7 @@
       "pass": true
     }
   ],
-  "questionControls": 8,
+  "questionControls": 9,
   "cases": [
     {
       "id": "ec95262d10023745",
@@ -98,22 +98,12 @@
       "url": "https://www.thehindu.com/news/international/ganga-water-treaty-is-flawed-needs-to-be-updated-bangladesh-river-expert/article71552590.ece",
       "details": [
         {
-          "text": "“The Ganga Water Treaty is three decades old and flawed as it does not include a guarantee clause.",
-          "evidence": {
-            "label": "Reported terms and scope",
-            "score": 3,
-            "newQuantities": [],
-            "qualified": false,
-            "policyVersion": "reader-detail-1"
-          }
-        },
-        {
-          "text": "It also does not have ecological flow and environmental flow considerations,” Manjur A.",
+          "text": "“The Ganga Water Treaty is three decades old and flawed as it does not include a guarantee clause. It also does not have ecological flow and environmental flow considerations,” Manjur A. Chowdhury, chairman of Bangladesh River Conservation Commission told The Hindu",
           "evidence": {
             "label": "Reported terms and scope",
             "score": 5,
             "newQuantities": [],
-            "qualified": false,
+            "qualified": true,
             "policyVersion": "reader-detail-1"
           }
         }
@@ -129,8 +119,10 @@
           "text": "The 1977 pact provided a “guarantee to Bangladesh of 80% of its share for each 10-day period”; Bangladesh Water Minister says this is needed to prevent Dhaka’s deprivation of fair share; India finds guarantee clause demand “unfeasible and regressive”",
           "evidence": {
             "label": "Reported terms and scope",
-            "score": 5,
-            "newQuantities": [],
+            "score": 8,
+            "newQuantities": [
+              "80"
+            ],
             "qualified": true,
             "policyVersion": "reader-detail-1"
           }
@@ -181,7 +173,18 @@
       "title": "Supreme Court seeks Bengal’s response on plea alleging denial of benefits to deleted voters",
       "summary": "Prashant Bhushan tells court that while deleted voters wait for their appeals to be heard, the State has issued notifications linking their post-SIR electoral roll status with access to welfare benefits",
       "url": "https://www.thehindu.com/news/national/west-bengal/supreme-court-seeks-bengals-response-on-plea-alleging-denial-of-benefits-to-deleted-voters/article71800894.ece",
-      "details": []
+      "details": [
+        {
+          "text": "Prashant Bhushan tells court that while deleted voters wait for their appeals to be heard, the State has issued notifications linking their post-SIR electoral roll status with access to welfare benefits",
+          "evidence": {
+            "label": "Reported terms and scope",
+            "score": 3,
+            "newQuantities": [],
+            "qualified": true,
+            "policyVersion": "reader-detail-1"
+          }
+        }
+      ]
     },
     {
       "id": "9c60ca210ce6d16d",
@@ -224,7 +227,18 @@
       "title": "Nvidia cuts Jensen Huang's pay to $1 and warns of potential fines after alleged China spy scandal",
       "summary": "Huang's conduct has led to several investigations into Nvidia's operations.",
       "url": "https://www.bbc.co.uk/news/articles/cw62pd2vdv0go?at_medium=RSS&at_campaign=rss",
-      "details": []
+      "details": [
+        {
+          "text": "Huang's conduct has led to several investigations into Nvidia's operations.",
+          "evidence": {
+            "label": "Reported position",
+            "score": 2,
+            "newQuantities": [],
+            "qualified": false,
+            "policyVersion": "reader-detail-1"
+          }
+        }
+      ]
     },
     {
       "id": "1c6052730417afe4",
@@ -408,5 +422,8 @@
         }
       ]
     }
-  ]
+  ],
+  "foreignControls": 380,
+  "foreignFailures": 0,
+  "casePassages": 20
 }
