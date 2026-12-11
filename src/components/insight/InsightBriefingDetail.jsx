@@ -27,13 +27,13 @@ export default function InsightBriefingDetail({event, view, setView, headingRef,
   const historyGroups=useMemo(()=>{
     if(!historyView||!continuity)return [];
     const eligible=row=>isInsightReportCurrent(row,observedAt,historyHours);
-    return storyAngleHistory(event,continuity,eventsById).map(group=>({...group,items:group.items.flatMap(item=>{
+    return storyAngleHistory(event,continuity,eventsById,projection).map(group=>({...group,items:group.items.flatMap(item=>{
       const observations=(item.observations||[]).filter(observation=>eligible(observation.row));
       if(!eligible(item.row)&&!observations.length)return [];
       const representative=eligible(item.row)?item:observations[0];
       return [{...item,...representative,text:representative.claim?.scope||item.text,sourceSpan:representative.claim?.span||item.sourceSpan,observations}];
     })})).filter(group=>group.items.length);
-  },[event,continuity,eventsById,observedAt,historyHours,historyView]);
+  },[event,continuity,eventsById,observedAt,historyHours,historyView,projection]);
   const changes=useMemo(()=>compareStoryAngleHistory(historyGroups),[historyGroups]);
   const reportedDifferences=comparisonView?projection.differences:[];
   const sourceVersionProjection=useMemo(()=>projectSourceVersions(event,observedAt,historyHours),[event,observedAt,historyHours]);

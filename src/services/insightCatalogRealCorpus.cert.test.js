@@ -5,6 +5,9 @@ import {runInsightPipeline,DEFAULT_CONFIG} from '../insight/src/index.ts';
 import {accumulateEventEmbedding,normalizeEventEmbedding} from '../insight/src/pipeline/eventIntelligence.ts';
 import {buildEventBriefings,filterBriefings,insightEvidenceRevisionSignature} from './insightEventBriefing.js';
 import {selectInsightLane} from './insightEventCatalog.js';
+import {reconcileStoryRegistry} from './insightStoryRegistry.js';
+import {createEditorialViewProjection,editorialEvidenceFor,storyAngleHistory} from './insightEditorialBrief.js';
+import {editorialClaimKey} from '../insight/src/cluster/sourceAssertion.js';
 
 let result, events, normalized;
 beforeAll(async()=>{
@@ -54,6 +57,41 @@ describe('INS-R01 complete event intelligence catalog, actual host edition',()=>
       if(report.category)expect(event.categories).toContain(report.category);
       for(const place of report.places)expect(event.places).toContain(place);
     }
+  });
+  it('keeps real cross-parent typed edges in the registry without inheriting occurrence identity',()=>{
+    const clock=Math.max(...normalized.map(row=>row.publishedAt));
+    const registry=reconcileStoryRegistry(result,null,clock);
+    const byParent=new Map(registry.records.map(row=>[row.parentId,row]));
+    let checked=0;
+    for(const edge of result.relatedOccurrences||[]){
+      if(edge.relation!=='thread')continue;
+      const left=byParent.get(edge.leftParentId),right=byParent.get(edge.rightParentId);
+      if(!left||!right||!left.keys.includes('id:'+edge.leftId)||!right.keys.includes('id:'+edge.rightId))continue;
+      expect(left.refs).toContain('id:'+edge.rightId);
+      expect(left.id).not.toBe(right.id);
+      checked++;
+    }
+    console.log('INS_R14_TYPED_EDGE_COUNT '+checked);
+  });
+  it('uses one occurrence evidence projection for overview and history without repeating the lead',()=>{
+    let checked=0,additional=0;
+    for(const event of events.filter(event=>event.lead?.url).slice(0,60)){
+      const view=createEditorialViewProjection(event),groups=view.occurrenceAngles;
+      const primary=view.brief.primary,data=editorialEvidenceFor(event.lead);
+      const covered=new Set([...data.titleClaims,...data.excerptClaims.filter(c=>primary.sentences.includes(c.scope)||primary.context.includes(c.span))].map(editorialClaimKey));
+      for(const angle of view.angles){
+        expect(covered.has(angle.key)).toBe(false);
+        expect(angle.contribution.row.occurrenceAnchorId).toBe(event.lead.occurrenceAnchorId);
+        expect(angle.contribution.claim.span).toContain(angle.contribution.text);
+        additional++;
+      }
+      const continuity={id:event.id,observations:[]};
+      expect(storyAngleHistory(event,continuity,new Map([[event.id,event]]),view)).toEqual(storyAngleHistory(event,continuity,new Map([[event.id,event]])));
+      expect(view.occurrenceAngles).toBe(groups);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(0);
+    console.log('INS_R14_READER_PROJECTION '+JSON.stringify({checked,additional}));
   });
   it('accumulates actual article vectors without normalization bias',()=>{
     const vectors=normalized.map(row=>row.embedding).filter(row=>row.length>0).slice(0,12);

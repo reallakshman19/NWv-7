@@ -39,14 +39,27 @@ const get=(result,id)=>result?.storiesById instanceof Map?result.storiesById.get
   return [...found.values()];
  }
 function edition(result,observedAt){
+ // Preserve actual cross-parent typed thread edges from the existing engine.
+ // Only the directed source anchor is indexed; related-only edges never
+ // become thread identity and expired witnesses cannot carry continuity.
+ const directLinks=new Map();
+ for(const link of result?.relatedOccurrences||[]){
+  if(link.relation!=='thread'||link.leftParentId===link.rightParentId)continue;
+  const left=get(result,link.leftId),right=get(result,link.rightId);
+  if(!isInsightReportCurrent(left,observedAt)||!isInsightReportCurrent(right,observedAt))continue;
+  if(left.parentId!==link.leftParentId||right.parentId!==link.rightParentId)continue;
+  if(!directLinks.has(link.leftParentId))directLinks.set(link.leftParentId,[]);
+  directLinks.get(link.leftParentId).push({leftId:link.leftId,anchor:'id:'+link.rightId});
+ }
  return catalogParents(result).flatMap(parent=>{
   const members=unique([...(parent.clusterStoryIds||[]),...(parent.childStoryIds||[])]).map(id=>get(result,id)).filter(row=>isInsightReportCurrent(row,observedAt));
   const keyObservations=members.flatMap(row=>['id:'+row.id,...(row.canonicalUrl?['url:'+row.canonicalUrl]:[])].map(key=>({key,publishedAt:Number(row.publishedAt),observedAt})));
   const keys=unique(keyObservations.map(row=>row.key));
-  const refs=unique(members.flatMap(row=>{
+  const memberIds=new Set(members.map(row=>row.id));
+  const refs=unique([...members.flatMap(row=>{
    const ref=row.threadReference;
    return ref?.relation==='thread'&&ref.anchorReportId?['id:'+ref.anchorReportId]:[];
-  }));
+  }),...(directLinks.get(parent.parentId)||[]).filter(link=>memberIds.has(link.leftId)).map(link=>link.anchor)]);
   const hidden=new Set(parent.hiddenDuplicateIds||[]);
   const sourceRows=members.filter(row=>!hidden.has(row.id)&&!result.excludedEvidence?.has?.(row.id)&&(!result.eligibleStoryIds?.has||result.eligibleStoryIds.has(row.id)));
   const lead=sourceRows.find(row=>row.title===parent.canonicalHeadline);
@@ -140,10 +153,11 @@ export function storyRegistryIndex(result){
  const registry=cleaned?{...cleaned,records:assignStoryThreads(cleaned.records,cleaned.records,cleaned.active.map(([,id])=>id))}:null;
  const records=new Map((registry?.records||[]).map(row=>[row.id,row]));
  const threads=indexStoryThreads(registry);
+ const parentByRecord=new Map((registry?.active||[]).map(([parent,id])=>[id,parent]));
  return new Map((registry?.active||[]).flatMap(([parent,id])=>{
   const row=records.get(id);if(!row)return [];
   return [[parent,{id:row.id,thread:threads.get(row.threadId)||null,threadAmbiguous:row.threadAmbiguous||false,history:row.history||[],observations:row.observations||[],firstObservedAt:row.firstObservedAt||row.observedAt,continuity:row.continuity,
-    linked:(row.linked||[]).map(key=>records.get(key)).filter(Boolean) .map(({id,headline,observedAt,source,observations})=>({id,parentId:registry.active.find(([,activeId])=>activeId===id)?.[0]||null,headline,observedAt,source,observations:observations||[],evidence:(row.linkEvidence||[]).filter(item=>item.id===id)})),predecessors:(row.predecessors||[]).map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt})=>({id,headline,observedAt}))}]];
+    linked:(row.linked||[]).map(key=>records.get(key)).filter(Boolean) .map(({id,headline,observedAt,source,observations})=>({id,parentId:parentByRecord.get(id)||null,headline,observedAt,source,observations:observations||[],evidence:(row.linkEvidence||[]).filter(item=>item.id===id)})),predecessors:(row.predecessors||[]).map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt})=>({id,headline,observedAt}))}]];
  }));
 }
 

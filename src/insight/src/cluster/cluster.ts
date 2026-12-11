@@ -155,7 +155,15 @@ export function* clusterIntoParentEventSteps(
       // Try all complete-link occurrence groups before falling back to a parent-only link.
       const candidateAnchor=cluster.stories.find(member=>member.id===match.member.id)?.occurrenceAnchorId;
       const group=cluster.stories.filter(member=>member.occurrenceAnchorId===candidateAnchor);
-      if(match.relation.relation!=="same"||!group.every(member=>compare(member).relation==="same")){fallback??=match;continue;}
+      if(match.relation.relation!=="same"||!group.every(member=>compare(member).relation==="same")){
+        // A failed complete-link match is not stronger evidence than a thread.
+        // Keep the direct related reference without admitting a weak bridge.
+        if(!["same","thread"].includes(seedRelation.relation)){
+          if(!related||match.relation.score>related.relation.score)related=match;
+          continue;
+        }
+        fallback??=match;continue;
+      }
       accepted=match;break;
     }
     accepted??=fallback;
