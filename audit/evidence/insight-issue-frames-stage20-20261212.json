@@ -1,0 +1,490 @@
+{
+  "scope": "Exact committed issue-frame module and actual source entity extractor executed in connector JS on raw pinned archive IDs; historical name/place projection recreated from source, before graph occurrence checks. Historical contributor labels only, not independent gold. Conflict flag perturbed on actual matched pairs. Not end-to-end graph or runtime proof.",
+  "productionCommit": "172383904f9d1f65bf2d23788866c725e41e2c1a",
+  "moduleBlob": "294b9f0fc432dd6717915467cb84de830c1ce9bb",
+  "policyBlob": "d05541474926b835263b2bba8c1453eb609672d7",
+  "sourceBlobs": [
+    {
+      "day": "07",
+      "sha": "686a2768f80e93d48c1b67eb8d3e370606bddff0"
+    },
+    {
+      "day": "08",
+      "sha": "11189fb7aecb49bba62aab9f7a52fde489dacaaf"
+    },
+    {
+      "day": "09",
+      "sha": "bbfbea6717b103009daffb2bddd6b822d9f1555e"
+    },
+    {
+      "day": "10",
+      "sha": "791f623d0feb52e59726c85d87d8081804b1e265"
+    },
+    {
+      "day": "11",
+      "sha": "bda327c540a100f63778f33552c55a310c9bed4e"
+    }
+  ],
+  "entityBlob": "1d5a61b57c81cde0259da72ba6883c2f3e7de800",
+  "rows": 2854,
+  "frameRows": 166,
+  "frames": 606,
+  "postings": 4972,
+  "evaluated": 210,
+  "counts": {
+    "same-occurrence => unmatched": 63,
+    "same-report => unmatched": 3,
+    "uncertain => unmatched": 2,
+    "same-thread => unmatched": 23,
+    "same-thread => matched": 3,
+    "distinct-occurrence => unmatched": 114,
+    "same-occurrence => matched": 2
+  },
+  "checks": {
+    "C1_historical_thread_witness": true,
+    "C2_more_than_one_named_issue": true,
+    "C3_no_historical_distinct_occurrence_controls": true,
+    "C4_occurrence_conflict_veto": true,
+    "C5_exact_source_clause_custody": true,
+    "G1_reverse_relationship": true,
+    "G2_index_candidate_reach": true
+  },
+  "matched": [
+    {
+      "a": "5e7ba8c9aa31c2d5",
+      "b": "9efe2c4593d40265",
+      "expected": "same-thread",
+      "leftUrl": "https://www.livemint.com/market/stock-market-news/nvidia-stock-rebounds-3-after-five-day-losing-streak-as-investors-await-delayed-10-q-filing-check-stock-returns-11796833336469.html",
+      "rightUrl": "https://www.livemint.com/market/stock-market-news/nvidia-stock-after-delayed-10-q-filing-shares-down-39-since-october-will-shares-bounce-back-or-slide-further-11796871240246.html",
+      "leftPublishedAt": 1796835896000,
+      "rightPublishedAt": 1796872721000,
+      "leftTitle": "Nvidia stock rebounds 3% after five-day losing streak as investors await delayed 10-Q filing | Check stock returns",
+      "rightTitle": "Nvidia stock after delayed 10-Q filing: Shares down 39% since October; will shares bounce back or slide further?",
+      "evidence": [
+        {
+          "name": "nvidia",
+          "process": "filing",
+          "terms": [
+            "filing",
+            "stock"
+          ],
+          "titleTerms": [
+            "filing",
+            "stock"
+          ],
+          "left": {
+            "name": "nvidia",
+            "process": "filing",
+            "context": [
+              "filing",
+              "investors",
+              "losing",
+              "stock",
+              "streak"
+            ],
+            "titleContext": [
+              "filing",
+              "investors",
+              "losing",
+              "stock",
+              "streak"
+            ],
+            "roles": [
+              "development",
+              "impact",
+              "prospective"
+            ],
+            "actions": [
+              "await",
+              "delayed",
+              "rebounds"
+            ],
+            "clause": "Nvidia stock rebounds 3% after five-day losing streak as investors await delayed 10-Q filing",
+            "field": "title"
+          },
+          "right": {
+            "name": "nvidia",
+            "process": "filing",
+            "context": [
+              "down",
+              "filing",
+              "shares",
+              "stock"
+            ],
+            "titleContext": [
+              "down",
+              "filing",
+              "shares",
+              "stock"
+            ],
+            "roles": [
+              "development"
+            ],
+            "actions": [
+              "delayed"
+            ],
+            "clause": "Nvidia stock after delayed 10-Q filing: Shares down 39% since October",
+            "field": "title"
+          },
+          "limitation": "Source-reported continuing issue, not identical occurrence or independent confirmation."
+        }
+      ],
+      "reverse": true,
+      "candidate": true,
+      "conflictRejected": true
+    },
+    {
+      "a": "46c093b300743a93",
+      "b": "a6b00f15de8ca05e",
+      "expected": "same-thread",
+      "leftUrl": "https://www.thehindu.com/news/cities/chennai/vandalur-tiger-escaped-key-day-wise-updates-massive-search-gfd-22-chennai/article71794899.ece",
+      "rightUrl": "https://www.thehindu.com/news/cities/chennai/two-kumki-elephants-arrive-in-vandalur-to-aid-search-for-elusive-tiger/article71794377.ece",
+      "leftPublishedAt": 1796885463000,
+      "rightPublishedAt": 1796815373000,
+      "leftTitle": "Vandalur tiger trail: Day-wise updates as massive search is on to capture the big cat near Chennai",
+      "rightTitle": "Two kumki elephants arrive in Vandalur to aid search for elusive tiger",
+      "evidence": [
+        {
+          "name": "vandalur",
+          "process": "search",
+          "terms": [
+            "elusive",
+            "search",
+            "tiger"
+          ],
+          "titleTerms": [
+            "search",
+            "tiger"
+          ],
+          "left": {
+            "name": "vandalur",
+            "process": "search",
+            "context": [
+              "commandos",
+              "commissionerate",
+              "elusive",
+              "gfd",
+              "includes",
+              "local",
+              "massive",
+              "nadu",
+              "nsg",
+              "operation",
+              "personnel",
+              "remains",
+              "search",
+              "tambaram",
+              "tamil",
+              "tiger",
+              "which"
+            ],
+            "titleContext": [
+              "massive",
+              "search",
+              "tiger"
+            ],
+            "roles": [
+              "development"
+            ],
+            "actions": [
+              "enters"
+            ],
+            "clause": "The massive search operation, which includes NSG commandos, Tamil Nadu Police commandos, and local police personnel from Tambaram Commissionerate, enters day 6 on December 10, 2026, as the Vandalur tiger GFD-22 remains elusive",
+            "field": "lead"
+          },
+          "right": {
+            "name": "vandalur",
+            "process": "search",
+            "context": [
+              "aid",
+              "elephants",
+              "elusive",
+              "kumki",
+              "search",
+              "tiger"
+            ],
+            "titleContext": [
+              "aid",
+              "elephants",
+              "elusive",
+              "kumki",
+              "search",
+              "tiger"
+            ],
+            "roles": [
+              "development"
+            ],
+            "actions": [
+              "arrive"
+            ],
+            "clause": "Two kumki elephants arrive in Vandalur to aid search for elusive tiger",
+            "field": "title"
+          },
+          "limitation": "Source-reported continuing issue, not identical occurrence or independent confirmation."
+        }
+      ],
+      "reverse": true,
+      "candidate": true,
+      "conflictRejected": true
+    },
+    {
+      "a": "1386b60f7b7a0972",
+      "b": "b33ace1e54d287a7",
+      "expected": "same-occurrence",
+      "leftUrl": "https://www.thehindu.com/news/cities/chennai/escaped-vandalur-tiger-spotted-inside-forest-search-operation-to-resume-with-kumki-elephants/article71798194.ece",
+      "rightUrl": "https://www.hindustantimes.com/india-news/vandalur-tiger-escape-live-updates-arinagar-anna-vandalur-zoo-tiger-t37-chennai-schools-closed-tamil-nadu-cm-vijay-101796867613277.html",
+      "leftPublishedAt": 1796883198000,
+      "rightPublishedAt": 1796869420000,
+      "leftTitle": "Escaped Vandalur tiger spotted inside forest on day 6; search operation to resume with kumki elephants",
+      "rightTitle": "Vandalur tiger escape LIVE: T37 within forest premises, say officials as CCTV spots elusive tiger again",
+      "evidence": [
+        {
+          "name": "vandalur",
+          "process": "search",
+          "terms": [
+            "forest",
+            "tiger"
+          ],
+          "titleTerms": [
+            "forest",
+            "tiger"
+          ],
+          "left": {
+            "name": "vandalur",
+            "process": "search",
+            "context": [
+              "escaped",
+              "forest",
+              "tiger"
+            ],
+            "titleContext": [
+              "escaped",
+              "forest",
+              "tiger"
+            ],
+            "roles": [
+              "development"
+            ],
+            "actions": [
+              "spotted"
+            ],
+            "clause": "Escaped Vandalur tiger spotted inside forest on day 6",
+            "field": "title"
+          },
+          "right": {
+            "name": "vandalur",
+            "process": "search",
+            "context": [
+              "camera",
+              "confirming",
+              "department",
+              "escape",
+              "forest",
+              "his",
+              "missing",
+              "presence",
+              "region",
+              "through",
+              "tiger",
+              "trap"
+            ],
+            "titleContext": [
+              "escape",
+              "forest",
+              "tiger"
+            ],
+            "roles": [
+              "response",
+              "development"
+            ],
+            "actions": [
+              "detected",
+              "said"
+            ],
+            "clause": "Vandalur tiger escape LIVE: The forest department officials on Thursday said the missing tiger has been detected through a camera trap, confirming his presence in the forest region.",
+            "field": "lead"
+          },
+          "limitation": "Source-reported continuing issue, not identical occurrence or independent confirmation."
+        }
+      ],
+      "reverse": true,
+      "candidate": true,
+      "conflictRejected": true
+    },
+    {
+      "a": "1386b60f7b7a0972",
+      "b": "a6b00f15de8ca05e",
+      "expected": "same-thread",
+      "leftUrl": "https://www.thehindu.com/news/cities/chennai/escaped-vandalur-tiger-spotted-inside-forest-search-operation-to-resume-with-kumki-elephants/article71798194.ece",
+      "rightUrl": "https://www.thehindu.com/news/cities/chennai/two-kumki-elephants-arrive-in-vandalur-to-aid-search-for-elusive-tiger/article71794377.ece",
+      "leftPublishedAt": 1796883198000,
+      "rightPublishedAt": 1796815373000,
+      "leftTitle": "Escaped Vandalur tiger spotted inside forest on day 6; search operation to resume with kumki elephants",
+      "rightTitle": "Two kumki elephants arrive in Vandalur to aid search for elusive tiger",
+      "evidence": [
+        {
+          "name": "vandalur",
+          "process": "search",
+          "terms": [
+            "forest",
+            "tiger"
+          ],
+          "titleTerms": [
+            "tiger"
+          ],
+          "left": {
+            "name": "vandalur",
+            "process": "search",
+            "context": [
+              "escaped",
+              "forest",
+              "tiger"
+            ],
+            "titleContext": [
+              "escaped",
+              "forest",
+              "tiger"
+            ],
+            "roles": [
+              "development"
+            ],
+            "actions": [
+              "spotted"
+            ],
+            "clause": "Escaped Vandalur tiger spotted inside forest on day 6",
+            "field": "title"
+          },
+          "right": {
+            "name": "vandalur",
+            "process": "search",
+            "context": [
+              "centre",
+              "early",
+              "elephants",
+              "enclosure",
+              "forest",
+              "hours",
+              "kumki",
+              "officer",
+              "range",
+              "rescue",
+              "tiger"
+            ],
+            "titleContext": [
+              "elephants",
+              "kumki",
+              "tiger"
+            ],
+            "roles": [
+              "development",
+              "impact"
+            ],
+            "actions": [
+              "attacked",
+              "hospitalised",
+              "spotted"
+            ],
+            "clause": "The tiger was spotted near an enclosure at Vandalur rescue centre in the early hours on December 9; one of the kumki elephants attacked a forest range officer, and he has been hospitalised",
+            "field": "lead"
+          },
+          "limitation": "Source-reported continuing issue, not identical occurrence or independent confirmation."
+        }
+      ],
+      "reverse": true,
+      "candidate": true,
+      "conflictRejected": true
+    },
+    {
+      "a": "8b9e1b948e48e10f",
+      "b": "0448d8553c368321",
+      "expected": "same-occurrence",
+      "leftUrl": "https://www.ndtv.com/india-news/flag-cant-be-hoisted-on-tree-at-dargah-in-madurai-says-supreme-court-12443595#publisher=newsstand",
+      "rightUrl": "https://www.hindustantimes.com/india-news/madurai-dargah-crescent-moon-flag-hoisting-case-live-thiruparankundram-hill-supreme-court-order-urs-tamil-nadu-101796875165233.html",
+      "leftPublishedAt": 1796887531000,
+      "rightPublishedAt": 1796876304000,
+      "leftTitle": "Hoist Flag Inside Madurai Dargah, Not At Disputed Site: Top Court's Big Order",
+      "rightTitle": "Madurai dargah hearing LIVE: ‘Do it elsewhere,’ SC tells dargah on Urs festival flag-hoisting at disputed post",
+      "evidence": [
+        {
+          "name": "madurai",
+          "process": "proceeding",
+          "terms": [
+            "dargah",
+            "disputed",
+            "flag",
+            "site"
+          ],
+          "titleTerms": [
+            "dargah",
+            "disputed",
+            "flag"
+          ],
+          "left": {
+            "name": "madurai",
+            "process": "proceeding",
+            "context": [
+              "big",
+              "dargah",
+              "disputed",
+              "flag",
+              "order",
+              "site",
+              "top"
+            ],
+            "titleContext": [
+              "big",
+              "dargah",
+              "disputed",
+              "flag",
+              "order",
+              "site",
+              "top"
+            ],
+            "roles": [
+              "development"
+            ],
+            "actions": [
+              "hoist"
+            ],
+            "clause": "Hoist Flag Inside Madurai Dargah, Not At Disputed Site: Top Court's Big Order",
+            "field": "title"
+          },
+          "right": {
+            "name": "madurai",
+            "process": "proceeding",
+            "context": [
+              "cannot",
+              "ceremonial",
+              "dargah",
+              "disputed",
+              "flag",
+              "hearing",
+              "site",
+              "supreme"
+            ],
+            "titleContext": [
+              "dargah",
+              "disputed",
+              "flag",
+              "hearing"
+            ],
+            "roles": [
+              "decision",
+              "development"
+            ],
+            "actions": [
+              "hoisted",
+              "ruled"
+            ],
+            "clause": "Madurai dargah hearing LIVE: The Supreme Court has ruled that the ceremonial flag cannot be hoisted at the disputed site outside the Dargah.",
+            "field": "lead"
+          },
+          "limitation": "Source-reported continuing issue, not identical occurrence or independent confirmation."
+        }
+      ],
+      "reverse": true,
+      "candidate": true,
+      "conflictRejected": true
+    }
+  ]
+}
