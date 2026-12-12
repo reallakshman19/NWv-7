@@ -1,3 +1,5 @@
+import {reconcileRankLedger,rankCandidateIndex,storyRankEvidence,readArchivedRankObservations} from './insight-story-first/rolling-rank-ledger.mjs';
+import {buildIssueKnowledge} from './insight-story-first/knowledge-state.mjs';
 import {incrementalCache,digest} from './insight-story-first/incremental-cache.mjs';
 import {storyIdentityRegistry} from './insight-story-first/story-identity.mjs';
 import {observedSourceRevisions} from './insight-story-first/source-revisions.mjs';
@@ -25,12 +27,14 @@ const entities=buildEntityIndex(records,await optional(join(root,'entity-index.j
 const recoverCache=async name=>{try{return await optional(join(root,name));}catch(error){console.warn('[Insight] rebuilding invalid cache',name,error.message);return null;}};
 const priorRetrieval=await recoverCache('retrieval-cache.json'),priorScores=await recoverCache('semantic-score-cache.json'),priorRelationships=await recoverCache('relationship-cache.json');
 const priorProjection=await recoverCache('story-projection-cache.json');
-const projectionCache=incrementalCache(priorProjection,digest(['story-projection-v4',policy,rankPolicy]));
+const projectionCache=incrementalCache(priorProjection,digest(['story-projection-v5-lsie',policy,rankPolicy]));
 const retrieve=createCachedHybridRetriever(lexical,entities,semantic,records,policy,manifest.index,priorRetrieval,priorScores);
 const server=await createServer({configFile:false,server:{middlewareMode:true,watch:null},appType:'custom',logLevel:'error'});
 try{
  const {buildEvidenceGraph}=await server.ssrLoadModule('/scripts/insight-story-first/evidence-graph.mjs');
  const {buildPublishedRankAuthority}=await server.ssrLoadModule('/src/services/insightPublishedRankHistory.js');
+ const {compactRankObservation}=await server.ssrLoadModule('/src/services/insightRankHistory.js');
+ const {buildPublishedRankObservation}=await server.ssrLoadModule('/src/services/insightPublishedRankHistory.js');
  const {rankedInsightAnchors}=await server.ssrLoadModule('/src/services/insightRankAuthority.js');
  const {getDefaultSettings}=await server.ssrLoadModule('/src/utils/storage.js');
  const {sectionPreferenceKey}=await server.ssrLoadModule('/src/data/orchestrator/appSectionsRequest.js');
@@ -51,6 +55,11 @@ try{
  const settings=getDefaultSettings(),fingerprint=fingerprintPreference(sectionPreferenceKey(settings));
  const authority=buildPublishedRankAuthority(snapshot,settings,fingerprint);
  if(!authority)throw Error('No genuine ranked snapshot authority; retain previous publication');
+ const historical=await readArchivedRankObservations(source,snapshot=>buildPublishedRankObservation(snapshot,settings,fingerprint));
+ const rankLedger=reconcileRankLedger({current:compactRankObservation(authority),previous:await recoverCache('rank-ledger.json'),observations:historical.observations,referenceMs:manifest.referenceMs,historyHours:policy.historyHours,candidateLimit:rankPolicy.candidateLimit});
+ const rankIndex=rankCandidateIndex(rankLedger);
+ const rankCoverage={editionCount:rankLedger.editions.length,candidateCount:rankIndex.size,editionClocks:rankLedger.editions.map(e=>e.rankedAt),conflictingClocks:rankLedger.conflictingClocks};
+ for(const warning of historical.warnings)console.warn('[Insight rank archive]',warning.file,warning.message);
  const priorPublication=await optional(join(output,'manifest.json'));
  const anchors=rankedInsightAnchors(authority,authority.rankedAt),details=new Map(),audits=[];
  const rankedUrls=new Set(anchors.map(a=>newsUrl(a.story)));
@@ -67,16 +76,18 @@ try{
   const cutoff=manifest.referenceMs-policy.historyHours*3600000;
   const projectionCutoff=rows.some(row=>row.publishedAt<cutoff)?cutoff:null;
   const projectionKey=digest([projectionCutoff,rows.map(({firstObservedAt,lastObservedAt,observedAt,...row})=>row)]);
-  const {days,angleLabels,angleCount,reportingOrigins,originSummary}=projectionCache.get(projectionKey,()=>{
+  const {days,angleLabels,angleCount,reportingOrigins,originSummary,knowledge}=projectionCache.get(projectionKey,()=>{
    const angles=distinctRankedAngles(rows),claimKey=c=>canonicalPropositionKey(editorialClaimKey(c));
    const rawDays=projectDailyAngles(angles,claimKey,(text,row)=>proceduralClaimIdentity(text,row,policy.referenceIdentity),reportingOrigin,sourceOriginEvidence);
    // The producer applies the same retention projection as the reader, even
    // for a full window. Null means every contributing row is in-window.
    const days=filterPublishedDays(rawDays,projectionCutoff??-Infinity);
-   return {days,angleLabels:[...new Set(days.flatMap(day=>day.angles.map(a=>a.label)))],angleCount:countPublishedAngles(days),reportingOrigins:independentReportingOrigins(rows),originSummary:summarizeInsightOrigins(rows.map(row=>({...row,reportingOrigin:reportingOrigin(row),originEvidence:sourceOriginEvidence(row)})))};
+   return {days,knowledge:buildIssueKnowledge(days),angleLabels:[...new Set(days.flatMap(day=>day.angles.map(a=>a.label)))],angleCount:countPublishedAngles(days),reportingOrigins:independentReportingOrigins(rows),originSummary:summarizeInsightOrigins(rows.map(row=>({...row,reportingOrigin:reportingOrigin(row),originEvidence:sourceOriginEvidence(row)})))};
   });
   const memberUrls=[...new Set(rows.map(row=>row.url))];
-  audits.push({rank,anchorUrl,storyId:result.storyId,storyIdentity:result.storyIdentity,status:angleCount>=rankPolicy.minimumDistinctAngles?'selected-candidate':'insufficient-angles',candidateCount:candidates.total,verifiedMembers:rows.length,angleCount,angleLabels,reportingOrigins,dayCounts:days.map(d=>({day:d.day,angles:d.angleCount,claims:d.claimCount})),memberUrls,edges:result.edges,evolution:result.evolution,extended:result.extended,occurrenceWitnesses:result.occurrenceWitnesses,historicalOutsideRank:memberUrls.filter(url=>!rankedUrls.has(url)).length});
+   const historicalRankEvidence=storyRankEvidence(memberUrls,rankIndex);
+   const knowledgeState={version:knowledge.version,typedTrackCount:knowledge.typedTrackCount,untypedContributionCount:knowledge.untypedContributionCount,reportedDifferenceCount:knowledge.reportedDifferenceCount,differences:knowledge.differences};
+  audits.push({rank,anchorUrl,storyId:result.storyId,storyIdentity:result.storyIdentity,status:angleCount>=rankPolicy.minimumDistinctAngles?'selected-candidate':'insufficient-angles',candidateCount:candidates.total,verifiedMembers:rows.length,angleCount,angleLabels,reportingOrigins,dayCounts:days.map(d=>({day:d.day,angles:d.angleCount,claims:d.claimCount})),memberUrls,edges:result.edges,evolution:result.evolution,extended:result.extended,occurrenceWitnesses:result.occurrenceWitnesses,historicalOutsideRank:memberUrls.filter(url=>!rankedUrls.has(url)).length,historicalRankEvidence,knowledge});
   if(angleCount<rankPolicy.minimumDistinctAngles||!days.length)continue;
   // The first ten genuinely eligible ranked stories are the publication.
   // Continue auditing anchors, but never let unbounded publication exceed
@@ -89,7 +100,7 @@ try{
   const priorScope=details.get(idKey);
   if(priorScope&&(!priorScope.detail.memberUrls.includes(anchorUrl)||!priorScope.rankAnchors.every(a=>memberUrls.includes(a.url))||(!priorScope.detail.memberUrls.every(url=>memberUrls.includes(url))&&!memberUrls.every(url=>priorScope.detail.memberUrls.includes(url)))))idKey='report:'+hash(anchorUrl);
   const revisions=observedSourceRevisions(memberUrls.map(url=>recordsByUrl.get(graph.lookup(url))).filter(Boolean),manifest.referenceMs,policy.historyHours);
-  const detail={id:idKey,title:story.title,anchorUrl,memberUrls,historyHours:policy.historyHours,fullWindowProjected:true,reportDayCount:new Set(rows.map(r=>new Date(r.publishedAt).toISOString().slice(0,10))).size,evolution:result.evolution,days,angleLabels,angleCount,reportingOrigins,originSummary,reportCount:rows.length,...(revisions.length?{revisions}:{})};
+  const detail={id:idKey,title:story.title,anchorUrl,memberUrls,historyHours:policy.historyHours,fullWindowProjected:true,reportDayCount:new Set(rows.map(r=>new Date(r.publishedAt).toISOString().slice(0,10))).size,evolution:result.evolution,knowledgeState,historicalRankEvidence,days,angleLabels,angleCount,reportingOrigins,originSummary,reportCount:rows.length,...(revisions.length?{revisions}:{})};
   // Only a source-verified direct scope may group ranked anchors; unrelated
   // reports cannot become a group through a chain of semantic neighbours.
   const prior=details.get(idKey);
@@ -107,9 +118,9 @@ try{
  const summaries=[];
  for(const {detail,rankAnchors,imageUrl} of details.values()){
   const file='detail-'+hash(detail)+'.json';await atomicIfChanged(join(output,file),detail);
-  summaries.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,originCount:detail.reportingOrigins.length,originSummary:detail.originSummary,dayCount:detail.days.length,reportDayCount:detail.reportDayCount,detail:file,imageUrl});
+  summaries.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,originCount:detail.reportingOrigins.length,originSummary:detail.originSummary,dayCount:detail.days.length,reportDayCount:detail.reportDayCount,reportedDifferenceCount:detail.knowledgeState.reportedDifferenceCount,historicalRankEditionCount:detail.historicalRankEvidence.length,detail:file,imageUrl});
  }
- const publication={version:1,rankedAt:authority.rankedAt,referenceMs:manifest.referenceMs,rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,rankedCount:authority.rows.length,rankDiagnostics:authority.rankDiagnostics||null,semanticAvailable,stories:summaries};
+ const publication={version:1,rankedAt:authority.rankedAt,referenceMs:manifest.referenceMs,rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,rankedCount:authority.rows.length,rankDiagnostics:authority.rankDiagnostics||null,semanticAvailable,rankCoverage,stories:summaries};
  // Publish full reader edition as one Git transaction. The rank trace and
  // unresolved evidence remain in producer storage, never in browser payload.
  if(graph.cache!==priorClaims)await atomic(join(root,'editorial-claim-cache.json'),graph.cache);
@@ -119,8 +130,9 @@ try{
  if(relationships!==priorRelationships)await atomic(join(root,'relationship-cache.json'),relationships);
  if(retrievalCache!==priorRetrieval)await atomic(join(root,'retrieval-cache.json'),retrievalCache);
  if(scoreSnapshot!==priorScores)await atomic(join(root,'semantic-score-cache.json'),scoreSnapshot);
+ await atomicIfChanged(join(root,'rank-ledger.json'),rankLedger);
  await atomicIfChanged(join(root,'story-identity-registry.json'),storyIdentityRegistry(audits,manifest.referenceMs));
- await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:{...graph.metrics,storyProjection:projectionCache.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started)},rankDiagnostics:authority.rankDiagnostics||null,anchors:audits});
+ await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:{...graph.metrics,storyProjection:projectionCache.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started)},rankDiagnostics:authority.rankDiagnostics||null,rankCoverage,anchors:audits});
  await atomicIfChanged(join(output,'manifest.json'),publication);
  const keep=new Set([...summaries,...(previousPublication?.stories||[])].map(x=>x.detail));
  for(const name of await readdir(output))if(/^detail-[a-f0-9]{64}\.json$/.test(name)&&!keep.has(name))await unlink(join(output,name));
