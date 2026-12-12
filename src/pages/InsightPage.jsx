@@ -3,6 +3,8 @@ import {useManagedHealth,usePageAuditReceipt,usePageHealthAction} from '../compo
 /* eslint-disable */
 import React, { useState } from 'react';
 import InsightEventBriefing from '../components/insight/InsightEventBriefing.jsx';
+import InsightStoryFirstReader from '../components/insight/InsightStoryFirstReader.jsx';
+import {useStoryFirstPublication} from '../hooks/useStoryFirstPublication.js';
 import InsightQualification from '../components/insight/InsightQualification.jsx';
 import {getBannerMessage,getBannerTone} from '../components/data-state/DataStateBanner.internals.js';
 import DataStateMeta from '../components/data-state/DataStateMeta.jsx';
@@ -1658,7 +1660,7 @@ function FreshBanner({ onAccept, onDismiss }) {
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
-export default function InsightPage() {
+export function LegacyInsightPage() {
   const shellRuntimeProps = useShellRuntimeProps();
   // showStaticHostBadge mirrors getRuntimeCapabilities().isStaticHost, owned by useShellRuntimeProps
   const isStaticHost = shellRuntimeProps?.showStaticHostBadge ?? false;
@@ -1808,4 +1810,11 @@ export default function InsightPage() {
       </div>
     </div>
   );
+}
+
+export default function InsightPage(){
+  const publication=useStoryFirstPublication();
+  if(publication.manifest)return <InsightStoryFirstReader publication={publication}/>;
+  if(publication.loading)return <div className="page-container insight-page"><p role="status">Loading Insight publication…</p></div>;
+  return <LegacyInsightPage/>;
 }

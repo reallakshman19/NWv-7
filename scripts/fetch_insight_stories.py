@@ -71,8 +71,8 @@ def get_current_source_health() -> dict:
     return read_json(SOURCE_HEALTH_PATH, {'lastChecked': 0, 'sources': {}}).get('sources', {})
 
 
-def get_active_slot_feeds() -> dict:
-    return get_active_slot_feeds_map(get_current_source_health())
+def get_active_slot_feeds(ts=None) -> dict:
+    return get_active_slot_feeds_map(get_current_source_health(), ts=ts)
 
 
 DEFAULT_SNAPSHOT = {
@@ -102,6 +102,22 @@ def keep_recent_stories(stories: list, ts: int) -> list:
 
 
 # ── Feed fetch ────────────────────────────────────────────────────────────────
+def merge_acquisition_health(target: dict, source_group: str, result: dict) -> None:
+    # Multiple configured feeds may share a publisher. A failed sibling must
+    # not erase a real successful acquisition or suppress the entire group.
+    prior = target.get(source_group, {})
+    feeds = {**prior.get('feeds', {}), **result.get('feeds', {})}
+    if result.get('feedUrl') and not result.get('feeds'):
+        feeds[result['feedUrl']] = {k: v for k, v in result.items() if k != 'feeds'}
+    outcomes = list(feeds.values())
+    if not outcomes:
+        return
+    best = max(outcomes, key=lambda row: (bool(row.get('ok')), int(row.get('items', 0))))
+    target[source_group] = {**best, 'ok': any(row.get('ok') for row in outcomes),
+                            'items': sum(int(row.get('items', 0)) for row in outcomes),
+                            'feeds': feeds}
+
+
 def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None) -> tuple[list, dict]:
     results, source_health = [], {}
     ts = int(ts if ts is not None else now_ms())
@@ -133,15 +149,25 @@ def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None) -> tuple[list, di
             if isinstance(feed, Exception):
                 raise feed
             items = []
-            slot_entries = feed.entries[:MAX_FEED_ITEMS]
+            slot_entries = feed.entries
+            # Bound accepted genuine articles, rather than discarding all
+            # valid later entries because early feed entries have bad clocks.
+            eligible = []
             for idx, entry in enumerate(slot_entries):
-                pub = entry.get('published_parsed')
-                if not pub:
+                try:
+                    pub = entry.get('published_parsed')
+                    if not pub:
+                        continue
+                    pub_ms = int(calendar.timegm(pub) * 1000)
+                    link = entry.get('link', '')
+                    if not ts - INSIGHT_RETAIN_HOURS * H_MS <= pub_ms <= ts or urlsplit(link).scheme not in ('http', 'https'):
+                        continue
+                except (ValueError, TypeError, OverflowError, OSError):
                     continue
-                pub_ms = int(calendar.timegm(pub) * 1000)
-                link = entry.get('link', '')
-                if not ts - INSIGHT_RETAIN_HOURS * H_MS <= pub_ms <= ts or urlsplit(link).scheme not in ('http', 'https'):
+                if not _strip_html(entry.get('title', '')):
                     continue
+                eligible.append((pub_ms, idx, entry, link))
+            for pub_ms, idx, entry, link in sorted(eligible, key=lambda v: (-v[0], v[1]))[:MAX_FEED_ITEMS]:
                 raw = {
                     'title':       _strip_html(entry.get('title', ''))[:500],
                     'summary':     _strip_html(entry.get('summary', ''))[:2000],
@@ -157,6 +183,15 @@ def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None) -> tuple[list, di
                 item = normalize_basic_story(raw, 'Google News' if wrapper else source,
                                              'google_news' if wrapper else source_group,
                                              allow_fetch_time_fallback=False)
+                # Preserve actual feed-supplied attribution, never infer a wire
+                # service from a search query or the configured feed name.
+                if not wrapper:
+                    author = _strip_html(str(entry.get('author') or '')).strip()[:500]
+                    if author:
+                        item['author'] = author
+                # Endpoint custody is acquisition provenance, never proof of
+                # independently gathered reporting or original wire authorship.
+                item['acquisitionFeedUrls'] = [url]
                 # Retain only media supplied with the actual publisher entry.
                 media = [] if wrapper else feed_media_candidates(entry, link)
                 if media:
@@ -164,21 +199,21 @@ def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None) -> tuple[list, di
                     item['imageSource'] = 'publisher_feed'
                     item['imageAlternatives'] = media[1:]
                 items.append(item)
-            source_health[source_group] = {
+            merge_acquisition_health(source_health, source_group, {
                 'ok':      True,
                 'items':   len(items),
                 'feedUrl': url,
                 'checkedAt': ts,
-            }
+            })
             results.extend(items)
         except Exception as e:
-            source_health[source_group] = {
+            merge_acquisition_health(source_health, source_group, {
                 'ok':      False,
                 'error':   str(e),
                 'items':   0,
                 'feedUrl': url,
                 'checkedAt': ts,
-            }
+            })
     return results, source_health
 
 
@@ -207,7 +242,8 @@ def refresh_insight_snapshot(old_snapshot: dict, ts: int) -> tuple[dict, dict]:
         else:
             # Slot TTL expired — re-fetch
             raw_items, health = fetch_slot_stories(slot, ts=ts, feed_cache=feed_cache)
-            all_source_health.update(health)
+            for group, outcome in health.items():
+                merge_acquisition_health(all_source_health, group, outcome)
             normalized = []
             for item in raw_items:
                 if is_suppressed(item, 'any'):
@@ -219,7 +255,7 @@ def refresh_insight_snapshot(old_snapshot: dict, ts: int) -> tuple[dict, dict]:
             fresh_items.extend(normalized)
             new_slot_meta[slot] = {
                 'fetchedAt': ts if any(row.get('ok') for row in health.values()) else old_slot_meta.get(slot, {}).get('fetchedAt', 0),
-                'storyIds':  [x['id'] for x in normalized],
+                'storyIds':  list(dict.fromkeys([x['id'] for x in normalized] + [sid for sid in old_slot_meta.get(slot, {}).get('storyIds', []) if sid in retained_by_id])),
             }
             print(f'  [{slot}] re-fetched — {len(normalized)} stories')
 
@@ -246,7 +282,10 @@ def refresh_insight_snapshot(old_snapshot: dict, ts: int) -> tuple[dict, dict]:
         if sid in all_by_id:
             existing = set(all_by_id[sid].get('fetchedForSlots', []))
             new      = set(item.get('fetchedForSlots', []))
+            feed_urls = sorted(set(all_by_id[sid].get('acquisitionFeedUrls', [])) | set(item.get('acquisitionFeedUrls', [])))
             all_by_id[sid] = {**all_by_id[sid], **item, 'fetchedForSlots': sorted(existing | new)}
+            if feed_urls:
+                all_by_id[sid]['acquisitionFeedUrls'] = feed_urls
         else:
             all_by_id[sid] = item
 
@@ -298,10 +337,10 @@ def refresh_insight_snapshot(old_snapshot: dict, ts: int) -> tuple[dict, dict]:
 
 # ── Source health ─────────────────────────────────────────────────────────────
 def update_source_health(new_health: dict) -> None:
-    from source_health import apply_source_health
+    from insight_endpoint_health import persist_endpoint_health
     ts = now_ms()
     existing = read_json(SOURCE_HEALTH_PATH, {'lastChecked': 0, 'sources': {}})
-    existing['sources'] = apply_source_health(existing.get('sources', {}), new_health, ts)
+    existing['sources'] = persist_endpoint_health(existing.get('sources', {}), new_health, ts)
     existing['lastChecked'] = ts
     write_json(SOURCE_HEALTH_PATH, existing)
 
@@ -332,6 +371,10 @@ def main() -> None:
     if not health and all(slot_is_fresh(old.get('slotMeta', {}), slot, ts) for slot in SLOTS):
         print('All slots remain within TTL; publication clock is unchanged')
         return
+    # Persist actual endpoint failures even when no publication can advance.
+    # Otherwise each retry forgets the outage and repeatedly calls failed URLs.
+    update_source_health(health)
+    write_source_policy_report(get_active_slot_feeds(), get_current_source_health(), report_path=Path(SOURCE_POLICY_REPORT_PATH))
     if not any(row.get('ok') for row in health.values()):
         raise RuntimeError('No source acquisition succeeded; prior publication is preserved')
     write_json(INSIGHT_PATH, new_snap)
@@ -341,8 +384,6 @@ def main() -> None:
     archive_path = f"public/newsdata/insight_{datetime.now(timezone.utc).strftime('%Y-%m-%d')}.json"
     write_json(archive_path, new_snap)
 
-    update_source_health(health)
-    write_source_policy_report(get_active_slot_feeds(), health, report_path=Path(SOURCE_POLICY_REPORT_PATH))
     prune_old_archives()
 
     from source_health import zero_item_warnings

@@ -1,0 +1,27 @@
+{
+  "scope": "Targeted local Python execution; five archived snapshots, 25 actual observed publisher outcomes, six known feed endpoints. Production module and shared merge module verified byte-for-byte with git hash-object; no fake outage or network simulation. Does not verify live probe or workflow integration.",
+  "productionModuleBlob": "d7a195c48e70b4aaf5e33ce0bd0fec16ebdeeb5f",
+  "sharedMergeModuleBlob": "c3f071d81abe4a37e35f328d4e792f6e457ea4cb",
+  "sourceBlobs": [
+    "79286ae6e1d2459c51e107e52522699b68686264",
+    "1f080a5fe44d8bb168fdf38ea9ce40208b4dd2d4",
+    "ea8238ef86a40230851954ed8935e15a86a0b92b",
+    "3f0cce25088bc6d5ac5387452e13336230843a17",
+    "056b8daa13e9010c7bc3941eee4944d4d8fe0737"
+  ],
+  "observations": 25,
+  "uniqueEndpoints": 6,
+  "checks": {
+    "C1_sibling_histories": true,
+    "C2_observed_recovery": true,
+    "C3_repeated_failure_retains_success": true,
+    "C4_idempotent": true,
+    "C5_stale_ignored": true,
+    "C6_empty_endpoint_clock": true,
+    "G1_no_invented_endpoints": true,
+    "G2_unknown_actual_sibling_not_inherited": true,
+    "G3_legacy_migration": true
+  },
+  "passed": 9,
+  "total": 9
+}

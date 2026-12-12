@@ -6,13 +6,13 @@ import {rankedClauseAngles} from './insightRankedClauseAngles.js';
 import {rankedContextPassages,rankedAngleFamily,nestedRankedScope} from './insightRankedSourceScope.js';
 import {readerAngleEvidence,reportAngleEvidence} from './insightOverviewIntelligence.js';
 import {editorialEvidenceFor,sourceAnglePassages} from './insightEditorialBrief.js';
-import {supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
+import {supportsEditorialClaim,editorialClaimKey} from '../insight/src/cluster/sourceAssertion.js';
 import {publisherHeadlineBody} from '../insight/src/cluster/publisherHeadline.js';
 import {angleIsGeneric} from './insightEditorialAngles.js';
 import {latestCorrection} from './insightEventBriefing.js';
 import {extractAttributedDevelopment,extractReportedChanges} from './insightClaimTransitions.js';
 import {articleImageCandidates} from '../features/home/articlePresentation.js';
-import {ownSourceText,reportedContextRole} from './insightStoryContext.js';
+import {ownSourceText,reportedContextRole,reportedSequence} from './insightStoryContext.js';
 import {visibleRankedReport as visible,anchoredContinuity,occurrenceRows,directRankedWitness,internalRankedWitnesses,historicalRankedWitnesses} from './insightRankedWitnesses.js';
 import {compactRankObservation,storyRankHistory} from './insightRankHistory.js';
 import {INSIGHT_HISTORY_HOURS} from './insightHistoryPolicy.js';
@@ -35,34 +35,60 @@ function matchingAnchor(event,url){
 // Use source-local editorial claims, never the count of publishers, generic
 // reporting categories, timestamps or occurrence IDs as angle count.
 export function distinctRankedAngles(rows){
- const findings=[];
+ const findings=[],byFamily=new Map(),byTyped=new Map(),byScope=new Map(),byRow=new Map(),byCorrection=new Map();
+ const put=(map,key,value)=>{if(!map.has(key))map.set(key,[]);map.get(key).push(value);};
+ let ordinal=0;
+ const typedKey=claims=>JSON.stringify([...new Set(claims.map(c=>{const key=JSON.parse(editorialClaimKey(c));key[2]=null;return JSON.stringify(key);}))].sort());
  for(const row of rows.filter(visible)){
   const headline=reportAngleEvidence(row,publisherHeadlineBody(row));
   const data=editorialEvidenceFor(row),passages=[...new Set([...sourceAnglePassages(row),...rankedContextPassages(row)])];
-  const eligibleClaims=[...data.titleClaims,...data.excerptClaims.filter(claim=>passages.some(text=>(' '+norm(text)+' ').includes(' '+norm(claim.scope)+' ')))];
+  const normalizedPassages=passages.map(text=>' '+norm(text)+' '),claimsByScope=new Map();
+  for(const claim of [...data.titleClaims,...data.excerptClaims])if(claim.basis!=='role-action'){const key=norm(claim.scope);if(!claimsByScope.has(key))claimsByScope.set(key,[]);claimsByScope.get(key).push(claim);}
+  const eligibleClaims=[...data.titleClaims,...data.excerptClaims.filter(claim=>normalizedPassages.some(text=>text.includes(' '+norm(claim.scope)+' ')))];
   const contextual=passages.flatMap(text=>{
    const angles=rankedClauseAngles(row,text);
    if(angles.length)return angles;
    const role=reportedContextRole(row,text);
    return role?[{label:role.label,scope:role.scope,basis:'reported-context',sourceContext:true,modality:role.qualified?'qualified':'reported'}]:[];
   });
-  const candidates=[...rankedClauseAngles(row,publisherHeadlineBody(row)),headline,...eligibleClaims.map(claim=>readerAngleEvidence(row,claim.scope,claim)),...contextual];
+  // Explicit publisher correction notices must survive generic-angle filters.
+  // A changed article or a market 'correction' is not a correction notice.
+  const corrections=[publisherHeadlineBody(row),...passages].filter(text=>/^(?:correction|corrected|retraction|withdrawal)\s*[:—–-]\s*\S/iu.test(text)).map(scope=>({scope,label:'Correction / retraction',basis:'explicit-source-correction',modality:'publisher notice'}));
+  const headlineText=publisherHeadlineBody(row),sequence=reportedSequence(row,headlineText),context=reportedContextRole(row,headlineText);
+  const headlineContext=sequence?{label:'Reported sequence',scope:sequence.scope,basis:'reported-context',modality:'reported',sourceContext:true}:context?{label:context.label,scope:context.scope,basis:'reported-context',modality:context.qualified?'qualified':'reported',sourceContext:true}:null;
+  const candidates=[...corrections,...rankedClauseAngles(row,headlineText),headline,headlineContext,...eligibleClaims.map(claim=>readerAngleEvidence(row,claim.scope,claim)),...contextual];
   for(const evidence of candidates){
    if(!evidence?.scope||generic.has(evidence.label)||angleIsGeneric(evidence.label)||evidence.basis==='report-kind'||!ownSourceText(row,evidence.scope))continue;
    const scope=norm(evidence.scope);
-   const claims=[...data.titleClaims,...data.excerptClaims].filter(c=>c.basis!=='role-action'&&norm(c.scope)===scope);
-   const repeated=findings.flatMap(prior=>prior.contributions).find(prior=>prior.scope===scope||(prior.row.id===row.id&&nestedRankedScope(prior.evidence.scope,evidence.scope))||
-      (claims.length&&prior.claims.length&&claims.every(c=>prior.claims.some(d=>supportsEditorialClaim(c,d)))&&prior.claims.every(c=>claims.some(d=>supportsEditorialClaim(c,d)))));
+   const claims=claimsByScope.get(scope)||[];
+   const correction=evidence.basis==='explicit-source-correction';
+   const matching=correction?(byCorrection.get(scope)||[]):claims.length?(byTyped.get(typedKey(claims))||[]):[...new Set([...(byScope.get(scope)||[]),...(byRow.get(row.id)||[])])].sort((a,b)=>a.order-b.order);
+   const repeated=matching.find(prior=>{
+    // A nested or identical sentence must not suppress a newly asserted
+    // quantity, date, action, polarity or other typed proposition.
+    const correction=evidence.basis==='explicit-source-correction',priorCorrection=prior.evidence.basis==='explicit-source-correction';
+    if(correction||priorCorrection)return correction===priorCorrection&&prior.scope===scope;
+    if(claims.length||prior.claims.length){
+     return Boolean(claims.length&&prior.claims.length&&
+       claims.every(c=>prior.claims.some(d=>supportsEditorialClaim(c,d)))&&
+       prior.claims.every(c=>claims.some(d=>supportsEditorialClaim(c,d))));
+    }
+    return prior.scope===scope||(prior.row.id===row.id&&nestedRankedScope(prior.evidence.scope,evidence.scope));
+   });
    if(repeated){
-    if(newsUrl(repeated.row)!==newsUrl(row)&&!repeated.observations?.some(o=>newsUrl(o.row)===newsUrl(row)&&o.scope===scope)){
-     (repeated.observations??=[]).push({row,evidence,scope,claims});
+    if(newsUrl(repeated.row)!==newsUrl(row)&&!repeated.contribution.observations?.some(o=>newsUrl(o.row)===newsUrl(row)&&o.scope===scope)){
+     (repeated.contribution.observations??=[]).push({row,evidence,scope,claims});
     }
     continue;
    }
    const family=rankedAngleFamily(evidence);
-   const representative=findings.find(prior=>rankedAngleFamily(prior.evidence)===family);
-   if(representative){representative.contributions.push({row,evidence,scope,claims});continue;}
-   findings.push({row,evidence,scope,claims,contributions:[{row,evidence,scope,claims}]});
+   const contribution={row,evidence,scope,claims};
+   const entry={...contribution,contribution,order:ordinal++};
+   if(correction)put(byCorrection,scope,entry);else if(claims.length)put(byTyped,typedKey(claims),entry);else {put(byScope,scope,entry);put(byRow,row.id,entry);}
+   const representative=byFamily.get(family);
+   if(representative){representative.contributions.push(contribution);continue;}
+   const group={row,evidence,scope,claims,contributions:[contribution]};
+   findings.push(group);byFamily.set(family,group);
   }
  }
  return findings;

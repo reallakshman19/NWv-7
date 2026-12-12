@@ -1,0 +1,128 @@
+import {incrementalCache,digest} from './insight-story-first/incremental-cache.mjs';
+import {storyIdentityRegistry} from './insight-story-first/story-identity.mjs';
+import {observedSourceRevisions} from './insight-story-first/source-revisions.mjs';
+import {proceduralClaimIdentity} from './insight-story-first/event-references.mjs';
+import {readFile,writeFile,mkdir,rename,readdir,unlink} from 'node:fs/promises';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {gzipSync} from 'node:zlib';
+import {createServer} from 'vite';
+import {buildEntityIndex,createCachedHybridRetriever} from './insight-story-first/hybrid-retrieval.mjs';
+import {performance} from 'node:perf_hooks';
+const arg=name=>{const at=process.argv.indexOf(name);return at<0?null:process.argv[at+1];};
+const root=arg('--store')||'data/insight-story-first',source=arg('--source')||'public/newsdata',output=arg('--output')||'public/newsdata/insight_story_first';
+const read=async path=>JSON.parse(await readFile(path,'utf8'));
+const optional=async path=>{try{return await read(path);}catch(e){if(e.code==='ENOENT')return null;throw e;}};
+const atomic=async(path,data)=>{await writeFile(path+'.tmp',JSON.stringify(data));await rename(path+'.tmp',path);};
+const atomicIfChanged=async(path,data)=>{const serialized=JSON.stringify(data);try{if(await readFile(path,'utf8')===serialized)return false;}catch(error){if(error.code!=='ENOENT')throw error;}await writeFile(path+'.tmp',serialized);await rename(path+'.tmp',path);return true;};
+const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const started=performance.now();
+const policy=await read('config/insight_story_first.json'),rankPolicy=await read('config/insight_ranked_briefing.json');
+const manifest=await read(join(root,'manifest.json'));
+const records=(await Promise.all(manifest.shards.map(name=>read(join(root,name))))).flat();
+const lexical=await read(join(root,manifest.index)),semantic=await optional(join(root,'semantic-index.json'));
+const entities=buildEntityIndex(records,await optional(join(root,'entity-index.json')),policy.relationshipVersion);
+const recoverCache=async name=>{try{return await optional(join(root,name));}catch(error){console.warn('[Insight] rebuilding invalid cache',name,error.message);return null;}};
+const priorRetrieval=await recoverCache('retrieval-cache.json'),priorScores=await recoverCache('semantic-score-cache.json'),priorRelationships=await recoverCache('relationship-cache.json');
+const priorProjection=await recoverCache('story-projection-cache.json');
+const projectionCache=incrementalCache(priorProjection,digest(['story-projection-v4',policy,rankPolicy]));
+const retrieve=createCachedHybridRetriever(lexical,entities,semantic,records,policy,manifest.index,priorRetrieval,priorScores);
+const server=await createServer({configFile:false,server:{middlewareMode:true,watch:null},appType:'custom',logLevel:'error'});
+try{
+ const {buildEvidenceGraph}=await server.ssrLoadModule('/scripts/insight-story-first/evidence-graph.mjs');
+ const {buildPublishedRankAuthority}=await server.ssrLoadModule('/src/services/insightPublishedRankHistory.js');
+ const {rankedInsightAnchors}=await server.ssrLoadModule('/src/services/insightRankAuthority.js');
+ const {getDefaultSettings}=await server.ssrLoadModule('/src/utils/storage.js');
+ const {sectionPreferenceKey}=await server.ssrLoadModule('/src/data/orchestrator/appSectionsRequest.js');
+ const {fingerprintPreference}=await server.ssrLoadModule('/src/services/sectionRefreshState.js');
+ const {distinctRankedAngles}=await server.ssrLoadModule('/src/services/insightRankedSelection.js');
+ const {projectDailyAngles,countPublishedAngles,filterPublishedDays}=await server.ssrLoadModule('/src/services/insightDailyAngles.js');
+ const {independentReportingOrigins,reportingOrigin}=await server.ssrLoadModule('/src/services/breakingNewsIntelligence.js');
+ const {newsUrl}=await server.ssrLoadModule('/src/services/newsStoryIdentity.js');
+ const {sourceOriginEvidence}=await server.ssrLoadModule('/src/services/insightSourceOrigin.js');
+ const {summarizeInsightOrigins}=await server.ssrLoadModule('/src/services/insightOriginSummary.js');
+ const {classifyReportingKind}=await server.ssrLoadModule('/src/services/insightNewsFacets.js');
+ const {editorialClaimKey}=await server.ssrLoadModule('/src/insight/src/cluster/sourceAssertion.js');
+ const {canonicalPropositionKey}=await server.ssrLoadModule('/src/services/insightPropositionSemantics.js');
+ let priorClaims=null;
+ try{priorClaims=await optional(join(root,'editorial-claim-cache.json'));}catch(error){console.warn('[Insight] rebuilding invalid editorial cache:',error.message);}
+ const graph=buildEvidenceGraph(records,manifest.referenceMs,policy.historyHours,policy,priorClaims,priorRelationships);
+ const snapshot=await read(join(source,'sections_latest.json'));
+ const settings=getDefaultSettings(),fingerprint=fingerprintPreference(sectionPreferenceKey(settings));
+ const authority=buildPublishedRankAuthority(snapshot,settings,fingerprint);
+ if(!authority)throw Error('No genuine ranked snapshot authority; retain previous publication');
+ const priorPublication=await optional(join(output,'manifest.json'));
+ const anchors=rankedInsightAnchors(authority,authority.rankedAt),details=new Map(),audits=[];
+ const rankedUrls=new Set(anchors.map(a=>newsUrl(a.story)));
+ const recordsByUrl=new Map(records.map(r=>[r.url,r]));
+ let semanticAvailable=false;
+ for(const {rank,story} of anchors){
+  const anchorUrl=newsUrl(story),id=graph.lookup(anchorUrl);
+  if(!id){audits.push({rank,anchorUrl,status:'missing-or-ambiguous-source'});continue;}
+  const candidates=retrieve.query(id);semanticAvailable||=candidates.semanticAvailable;
+  const result=graph.evolve(graph.query(id,candidates.rows));
+  const rows=result.members.map(row=>({...row,kind:classifyReportingKind(row)}));
+  // Cache only the pure editorial projection by its exact member content
+  // and metadata. Revisions, rank and evolution evidence are rebuilt.
+  const cutoff=manifest.referenceMs-policy.historyHours*3600000;
+  const projectionCutoff=rows.some(row=>row.publishedAt<cutoff)?cutoff:null;
+  const projectionKey=digest([projectionCutoff,rows.map(({firstObservedAt,lastObservedAt,observedAt,...row})=>row)]);
+  const {days,angleLabels,angleCount,reportingOrigins,originSummary}=projectionCache.get(projectionKey,()=>{
+   const angles=distinctRankedAngles(rows),claimKey=c=>canonicalPropositionKey(editorialClaimKey(c));
+   const rawDays=projectDailyAngles(angles,claimKey,(text,row)=>proceduralClaimIdentity(text,row,policy.referenceIdentity),reportingOrigin,sourceOriginEvidence);
+   // The producer applies the same retention projection as the reader, even
+   // for a full window. Null means every contributing row is in-window.
+   const days=filterPublishedDays(rawDays,projectionCutoff??-Infinity);
+   return {days,angleLabels:[...new Set(days.flatMap(day=>day.angles.map(a=>a.label)))],angleCount:countPublishedAngles(days),reportingOrigins:independentReportingOrigins(rows),originSummary:summarizeInsightOrigins(rows.map(row=>({...row,reportingOrigin:reportingOrigin(row),originEvidence:sourceOriginEvidence(row)})))};
+  });
+  const memberUrls=[...new Set(rows.map(row=>row.url))];
+  audits.push({rank,anchorUrl,storyId:result.storyId,storyIdentity:result.storyIdentity,status:angleCount>=rankPolicy.minimumDistinctAngles?'selected-candidate':'insufficient-angles',candidateCount:candidates.total,verifiedMembers:rows.length,angleCount,angleLabels,reportingOrigins,dayCounts:days.map(d=>({day:d.day,angles:d.angleCount,claims:d.claimCount})),memberUrls,edges:result.edges,evolution:result.evolution,extended:result.extended,occurrenceWitnesses:result.occurrenceWitnesses,historicalOutsideRank:memberUrls.filter(url=>!rankedUrls.has(url)).length});
+  if(angleCount<rankPolicy.minimumDistinctAngles||!days.length)continue;
+  // The first ten genuinely eligible ranked stories are the publication.
+  // Continue auditing anchors, but never let unbounded publication exceed
+  // the configured story limit. Reciprocal duplicates may still add ranks.
+  // Stable issue keys require a current unambiguous direct witness. Do not
+  // inherit an old publication ID merely from member URL overlap.
+  let idKey=result.storyId;
+  const reciprocal=[...details.entries()].filter(([,entry])=>entry.detail.memberUrls.includes(anchorUrl)&&entry.rankAnchors.every(a=>memberUrls.includes(a.url))&&(entry.detail.memberUrls.every(url=>memberUrls.includes(url))||memberUrls.every(url=>entry.detail.memberUrls.includes(url))));
+  if(reciprocal.length===1)idKey=reciprocal[0][0];
+  const priorScope=details.get(idKey);
+  if(priorScope&&(!priorScope.detail.memberUrls.includes(anchorUrl)||!priorScope.rankAnchors.every(a=>memberUrls.includes(a.url))||(!priorScope.detail.memberUrls.every(url=>memberUrls.includes(url))&&!memberUrls.every(url=>priorScope.detail.memberUrls.includes(url)))))idKey='report:'+hash(anchorUrl);
+  const revisions=observedSourceRevisions(memberUrls.map(url=>recordsByUrl.get(graph.lookup(url))).filter(Boolean),manifest.referenceMs,policy.historyHours);
+  const detail={id:idKey,title:story.title,anchorUrl,memberUrls,historyHours:policy.historyHours,fullWindowProjected:true,reportDayCount:new Set(rows.map(r=>new Date(r.publishedAt).toISOString().slice(0,10))).size,evolution:result.evolution,days,angleLabels,angleCount,reportingOrigins,originSummary,reportCount:rows.length,...(revisions.length?{revisions}:{})};
+  // Only a source-verified direct scope may group ranked anchors; unrelated
+  // reports cannot become a group through a chain of semantic neighbours.
+  const prior=details.get(idKey);
+  if(prior){
+   // Preserve the higher-ranked lead and rank, but retain a strictly larger
+   // directly supported reciprocal edition instead of dropping its reports.
+   if(memberUrls.length>prior.detail.memberUrls.length&&prior.detail.memberUrls.every(url=>memberUrls.includes(url)))prior.detail={...detail,title:prior.detail.title};
+   prior.rankAnchors.push({url:anchorUrl,rank});continue;
+  }
+  if(details.size>=rankPolicy.storyLimit)continue;
+  details.set(idKey,{detail,rankAnchors:[{url:anchorUrl,rank}],imageUrl:story.imageUrl||null});
+ }
+ await mkdir(output,{recursive:true});
+ const previousPublication=priorPublication;
+ const summaries=[];
+ for(const {detail,rankAnchors,imageUrl} of details.values()){
+  const file='detail-'+hash(detail)+'.json';await atomicIfChanged(join(output,file),detail);
+  summaries.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,originCount:detail.reportingOrigins.length,originSummary:detail.originSummary,dayCount:detail.days.length,reportDayCount:detail.reportDayCount,detail:file,imageUrl});
+ }
+ const publication={version:1,rankedAt:authority.rankedAt,referenceMs:manifest.referenceMs,rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,rankedCount:authority.rows.length,rankDiagnostics:authority.rankDiagnostics||null,semanticAvailable,stories:summaries};
+ // Publish full reader edition as one Git transaction. The rank trace and
+ // unresolved evidence remain in producer storage, never in browser payload.
+ if(graph.cache!==priorClaims)await atomic(join(root,'editorial-claim-cache.json'),graph.cache);
+ const projected=projectionCache.snapshot();if(projected!==priorProjection)await atomic(join(root,'story-projection-cache.json'),projected);
+ await atomicIfChanged(join(root,'entity-index.json'),{version:entities.version,documents:entities.documents});
+ const relationships=graph.relationshipCache(),retrievalCache=retrieve.snapshot(),scoreSnapshot=retrieve.scoreSnapshot();
+ if(relationships!==priorRelationships)await atomic(join(root,'relationship-cache.json'),relationships);
+ if(retrievalCache!==priorRetrieval)await atomic(join(root,'retrieval-cache.json'),retrievalCache);
+ if(scoreSnapshot!==priorScores)await atomic(join(root,'semantic-score-cache.json'),scoreSnapshot);
+ await atomicIfChanged(join(root,'story-identity-registry.json'),storyIdentityRegistry(audits,manifest.referenceMs));
+ await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:{...graph.metrics,storyProjection:projectionCache.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started)},rankDiagnostics:authority.rankDiagnostics||null,anchors:audits});
+ await atomicIfChanged(join(output,'manifest.json'),publication);
+ const keep=new Set([...summaries,...(previousPublication?.stories||[])].map(x=>x.detail));
+ for(const name of await readdir(output))if(/^detail-[a-f0-9]{64}\.json$/.test(name)&&!keep.has(name))await unlink(join(output,name));
+ console.log(JSON.stringify({ledger:manifest.metrics,entity:entities.metrics,graph:graph.metrics,storyProjection:projectionCache.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started),ranked:anchors.length,selected:summaries.length,semanticAvailable,manifestGzip:gzipSync(JSON.stringify(publication)).length,detailGzipMax:Math.max(0,...[...details.values()].map(x=>gzipSync(JSON.stringify(x.detail)).length))}));
+}finally{await server.close();}

@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {readFile,readdir} from 'node:fs/promises';
+import {reconcileLedger,canonicalReportUrl} from './insight-story-first/ledger.mjs';
+import {buildIndex,createRetriever} from './insight-story-first/retrieval.mjs';
+const policy=JSON.parse(await readFile('config/insight_story_first.json','utf8'));
+const files=(await readdir('public/newsdata')).filter(n=>/^insight_20\d{2}-\d{2}-\d{2}\.json$/.test(n)).sort().slice(-5);
+assert.ok(files.length,'No real archive');
+const snapshots=await Promise.all(files.map(async n=>JSON.parse(await readFile('public/newsdata/'+n,'utf8'))));
+const reference=Math.max(...snapshots.map(s=>s.fetchedAt));
+const ledger=reconcileLedger(snapshots,[],reference,policy.historyHours);
+assert.ok(ledger.records.length>0,'Empty replay is not a pass');
+const index=buildIndex(ledger.records,null,policy);
+const replay=buildIndex(ledger.records,index,policy);
+const cutoff=reference-policy.historyHours*3600000;
+assert.ok(ledger.records.every(r=>r.versions.every(v=>v.publishedAt>=cutoff&&v.publishedAt<=v.firstObservedAt&&v.lastObservedAt<=reference)));
+assert.equal(new Set(ledger.records.map(r=>r.url)).size,ledger.records.length);
+assert.deepEqual(reconcileLedger(snapshots,ledger.records,reference,policy.historyHours).records,ledger.records);
+assert.deepEqual(reconcileLedger([...snapshots].reverse(),[],reference,policy.historyHours).records,ledger.records);
+assert.equal(replay.metrics.computed,0);assert.equal(replay.metrics.reused,ledger.records.length);
+const changed=ledger.records.find(r=>r.versions.length>1&&r.versions[0].content!==r.versions.at(-1).content);
+if(changed){
+ const before=buildIndex([{...changed,versions:[changed.versions[0]]}],null,policy);
+ assert.equal(buildIndex([changed],before,policy).metrics.computed,1);
+}
+const retrieve=createRetriever(index,policy);
+const record=ledger.records.find(r=>r.versions.at(-1).title.length>20);
+assert.ok(record);
+const all=retrieve(record.versions.at(-1).title);
+assert.ok(all.length>0);
+assert.ok(all.every(x=>ledger.records.some(r=>r.url===x.url)));
+assert.deepEqual(retrieve(record.versions.at(-1).title,{limit:policy.initialCandidateCount}),all.slice(0,policy.initialCandidateCount));
+assert.equal(canonicalReportUrl(record.versions.at(-1).originalUrl),record.url);
+console.log(JSON.stringify({archiveFiles:files,ledger:ledger.metrics,index:index.metrics,reuse:replay.metrics,changedContentCase:Boolean(changed),queryCandidates:all.length}));

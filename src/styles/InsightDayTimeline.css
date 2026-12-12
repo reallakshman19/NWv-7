@@ -1,0 +1,11 @@
+.ib-day-disclosure>summary{list-style:none;cursor:pointer;display:flex;align-items:flex-start;gap:.75rem;justify-content:space-between}
+.ib-day-disclosure>summary::-webkit-details-marker{display:none}
+.ib-day-summary>span:first-child{min-width:0}
+.ib-day-headline{display:block;margin-top:.25rem;overflow-wrap:anywhere}
+.ib-day-icon{flex:0 0 auto;border:1px solid currentColor;border-radius:.3rem;width:2rem;height:2rem;display:grid;place-items:center;font-size:1.2rem;line-height:1}
+.ib-day-minus,.ib-day-disclosure[open]>summary .ib-day-plus{display:none}
+.ib-day-disclosure[open]>summary .ib-day-minus{display:inline}
+.ib-day-angle{margin:.65rem 0;padding-inline-start:.75rem;border-inline-start:1px solid currentColor}
+.ib-day-claim{margin:.45rem 0;overflow-wrap:anywhere}
+.ib-day-claim p{margin:.2rem 0}
+.ib-day-summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}

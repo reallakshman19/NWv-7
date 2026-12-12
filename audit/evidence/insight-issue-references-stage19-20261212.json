@@ -1,0 +1,156 @@
+{
+  "scope": "Exact candidate issue-reference module executed in connector JS, source original pinned five-day snapshot rows; actual entity extraction, historical name/place extraction recreated from source (no Vite/ledger), classifier invoked separately with occurrence-conflict false and true as explicit veto perturbation; contributor labels not independent gold; not full graph, production reader, or measured speed.",
+  "parent": "9942e73c2c2d06e6ad829aea8c562b4ce114484d",
+  "nlpBlob": "1d5a61b57c81cde0259da72ba6883c2f3e7de800",
+  "policyBlob": "760fad3a96d73d2469269168e0b40c02f4e05157",
+  "sources": [
+    {
+      "day": "07",
+      "sha": "686a2768f80e93d48c1b67eb8d3e370606bddff0"
+    },
+    {
+      "day": "08",
+      "sha": "11189fb7aecb49bba62aab9f7a52fde489dacaaf"
+    },
+    {
+      "day": "09",
+      "sha": "bbfbea6717b103009daffb2bddd6b822d9f1555e"
+    },
+    {
+      "day": "10",
+      "sha": "791f623d0feb52e59726c85d87d8081804b1e265"
+    },
+    {
+      "day": "11",
+      "sha": "bda327c540a100f63778f33552c55a310c9bed4e"
+    }
+  ],
+  "rows": 2854,
+  "referenceRows": 10,
+  "keys": 21,
+  "evaluated": 210,
+  "counts": {
+    "same-occurrence => unmatched": 64,
+    "same-report => unmatched": 3,
+    "uncertain => unmatched": 2,
+    "same-thread => unmatched": 23,
+    "same-thread => matched": 3,
+    "distinct-occurrence => unmatched": 114,
+    "same-occurrence => matched": 1
+  },
+  "checks": {
+    "C1_actual_episode_threads": true,
+    "C2_qualified_document_threads": true,
+    "C3_no_added_membership_in_historical_distinct_occurrence_controls": true,
+    "C4_conflict_veto_on_real_matched_pairs": true,
+    "C5_source_clause_custody": true,
+    "G1_reverse_pair_key": true,
+    "G2_full_index_candidate_reachability": true
+  },
+  "matched": [
+    {
+      "a": "5e7ba8c9aa31c2d5",
+      "b": "9efe2c4593d40265",
+      "expected": "same-thread",
+      "key": "[\"qualified-document\",\"nvidia\",\"10-Q\",\"delayed\"]",
+      "leftUrl": "https://www.livemint.com/market/stock-market-news/nvidia-stock-rebounds-3-after-five-day-losing-streak-as-investors-await-delayed-10-q-filing-check-stock-returns-11796833336469.html",
+      "rightUrl": "https://www.livemint.com/market/stock-market-news/nvidia-stock-after-delayed-10-q-filing-shares-down-39-since-october-will-shares-bounce-back-or-slide-further-11796871240246.html",
+      "leftTitle": "Nvidia stock rebounds 3% after five-day losing streak as investors await delayed 10-Q filing | Check stock returns",
+      "rightTitle": "Nvidia stock after delayed 10-Q filing: Shares down 39% since October; will shares bounce back or slide further?",
+      "leftPublishedAt": 1796835896000,
+      "rightPublishedAt": 1796872721000,
+      "evidence": [
+        {
+          "kind": "qualified-document",
+          "reference": "10-Q",
+          "left": "Nvidia stock rebounds 3% after five-day losing streak as investors await delayed 10-Q filing | Check stock returns",
+          "right": "Nvidia stock after delayed 10-Q filing",
+          "leftField": "title",
+          "rightField": "title",
+          "limitation": "Source-reported issue continuity; not identical occurrence, established fact, or independent corroboration."
+        }
+      ],
+      "reverse": true,
+      "candidate": true,
+      "conflictRejected": true
+    },
+    {
+      "a": "46c093b300743a93",
+      "b": "1386b60f7b7a0972",
+      "expected": "same-thread",
+      "key": "[\"episode-day\",\"vandalur tiger\",6,\"2026-12-10\"]",
+      "leftUrl": "https://www.thehindu.com/news/cities/chennai/vandalur-tiger-escaped-key-day-wise-updates-massive-search-gfd-22-chennai/article71794899.ece",
+      "rightUrl": "https://www.thehindu.com/news/cities/chennai/escaped-vandalur-tiger-spotted-inside-forest-search-operation-to-resume-with-kumki-elephants/article71798194.ece",
+      "leftTitle": "Vandalur tiger trail: Day-wise updates as massive search is on to capture the big cat near Chennai",
+      "rightTitle": "Escaped Vandalur tiger spotted inside forest on day 6; search operation to resume with kumki elephants",
+      "leftPublishedAt": 1796885463000,
+      "rightPublishedAt": 1796883198000,
+      "evidence": [
+        {
+          "kind": "episode-day",
+          "reference": "vandalur tiger",
+          "left": "The massive search operation, which includes NSG commandos, Tamil Nadu Police commandos, and local police personnel from Tambaram Commissionerate, enters day 6 on December 10, 2026, as the Vandalur tiger GFD-22 remains elusive",
+          "right": "Escaped Vandalur tiger spotted inside forest on day 6; search operation to resume with kumki elephants",
+          "leftField": "lead",
+          "rightField": "title",
+          "limitation": "Source-reported issue continuity; not identical occurrence, established fact, or independent corroboration."
+        }
+      ],
+      "reverse": true,
+      "candidate": true,
+      "conflictRejected": true
+    },
+    {
+      "a": "46c093b300743a93",
+      "b": "813c103a104905f4",
+      "expected": "same-thread",
+      "key": "[\"episode-day\",\"vandalur tiger\",6,\"2026-12-10\"]",
+      "leftUrl": "https://www.thehindu.com/news/cities/chennai/vandalur-tiger-escaped-key-day-wise-updates-massive-search-gfd-22-chennai/article71794899.ece",
+      "rightUrl": "https://www.thehindubusinessline.com/news/vandalur-tiger-still-on-forest-premises-say-officials-as-search-enters-sixth-day/article71798434.ece",
+      "leftTitle": "Vandalur tiger trail: Day-wise updates as massive search is on to capture the big cat near Chennai",
+      "rightTitle": "Vandalur Tiger still on forest premises, say officials as search enters sixth day",
+      "leftPublishedAt": 1796885463000,
+      "rightPublishedAt": 1796882083000,
+      "evidence": [
+        {
+          "kind": "episode-day",
+          "reference": "vandalur tiger",
+          "left": "The massive search operation, which includes NSG commandos, Tamil Nadu Police commandos, and local police personnel from Tambaram Commissionerate, enters day 6 on December 10, 2026, as the Vandalur tiger GFD-22 remains elusive",
+          "right": "Vandalur Tiger still on forest premises, say officials as search enters sixth day",
+          "leftField": "lead",
+          "rightField": "title",
+          "limitation": "Source-reported issue continuity; not identical occurrence, established fact, or independent corroboration."
+        }
+      ],
+      "reverse": true,
+      "candidate": true,
+      "conflictRejected": true
+    },
+    {
+      "a": "1386b60f7b7a0972",
+      "b": "813c103a104905f4",
+      "expected": "same-occurrence",
+      "key": "[\"episode-day\",\"vandalur tiger\",6,\"2026-12-10\"]",
+      "leftUrl": "https://www.thehindu.com/news/cities/chennai/escaped-vandalur-tiger-spotted-inside-forest-search-operation-to-resume-with-kumki-elephants/article71798194.ece",
+      "rightUrl": "https://www.thehindubusinessline.com/news/vandalur-tiger-still-on-forest-premises-say-officials-as-search-enters-sixth-day/article71798434.ece",
+      "leftTitle": "Escaped Vandalur tiger spotted inside forest on day 6; search operation to resume with kumki elephants",
+      "rightTitle": "Vandalur Tiger still on forest premises, say officials as search enters sixth day",
+      "leftPublishedAt": 1796883198000,
+      "rightPublishedAt": 1796882083000,
+      "evidence": [
+        {
+          "kind": "episode-day",
+          "reference": "vandalur tiger",
+          "left": "Escaped Vandalur tiger spotted inside forest on day 6; search operation to resume with kumki elephants",
+          "right": "Vandalur Tiger still on forest premises, say officials as search enters sixth day",
+          "leftField": "title",
+          "rightField": "title",
+          "limitation": "Source-reported issue continuity; not identical occurrence, established fact, or independent corroboration."
+        }
+      ],
+      "reverse": true,
+      "candidate": true,
+      "conflictRejected": true
+    }
+  ]
+}
