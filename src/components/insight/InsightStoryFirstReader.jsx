@@ -59,7 +59,7 @@ function StoryReader({publication,authority}){
  const choose=story=>{setSelected(story.id);setMobileDetail(true);setFocusAngle(null);setAlternate(null);};
  const back=()=>{setMobileDetail(false);requestAnimationFrame(()=>listRef.current?.querySelector('[aria-current="true"]')?.focus({preventScroll:true}));};
  const published=edition.provenance!=='current-rank';
- const stale=Date.now()-manifest.referenceMs>insightPolicy.freshMaxAgeHours*3600000;
+ const stale=publication.observedAt-manifest.referenceMs>insightPolicy.freshMaxAgeHours*3600000;
  return <div className="page-container insight-page">
   <Header title="Insight" stateLabel={published?'Published intelligence':'Current ranking'} stateType={published?'stale':'live'} shellRuntimeProps={shellRuntimeProps} actions={<button type="button" className="header__action-btn" aria-label="Refresh Insight publication" onClick={publication.refresh}>↻</button>}/>
   <div className="modern-container" data-insight-readiness="content" data-insight-source="story-first-publication" data-insight-provenance={edition.provenance}>

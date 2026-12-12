@@ -30,13 +30,14 @@ async function request(name,signal,immutable,validate){
  throw error||Error('No publication source');
 }
 export function useStoryFirstPublication(){
- const [state,setState]=useState(()=>{const manifest=cachedManifest();return {manifest,loading:!manifest,cached:Boolean(manifest),error:null};});
+ const [state,setState]=useState(()=>{const manifest=cachedManifest();return {manifest,loading:!manifest,cached:Boolean(manifest),error:null,observedAt:Date.now()};});
  const [revision,setRevision]=useState(0);
  const refresh=useCallback(()=>setRevision(r=>r+1),[]);
  useEffect(()=>{
   const controller=new AbortController();
   request('manifest.json',controller.signal,false,isStoryFirstManifest).then(value=>{
    if(controller.signal.aborted)return;
+   const observedAt=Date.now();
    const current=cachedManifest();
    const older=Boolean(current&&(current.referenceMs>value.referenceMs||current.stories.length&&!value.stories.length));
    const identical=Boolean(current&&JSON.stringify(current)===JSON.stringify(value));
@@ -44,9 +45,9 @@ export function useStoryFirstPublication(){
    inMemory=newest;if(current!==newest)safeSetJson(MANIFEST_KEY,newest);
    // Keep the same manifest object when an unchanged network publication
    // arrives, avoiding rebuilding the ranked edition and open timeline.
-   setState(old=>old.manifest===newest&&!old.loading&&old.cached===older&&!old.error?old:{manifest:newest,loading:false,cached:older,error:null});
+   setState({manifest:newest,loading:false,cached:older,error:null,observedAt});
   }).catch(error=>{
-   if(!controller.signal.aborted)setState(old=>({...old,loading:false,cached:Boolean(old.manifest),error:error.message}));
+   if(!controller.signal.aborted){const observedAt=Date.now();setState(old=>({...old,loading:false,cached:Boolean(old.manifest),error:error.message,observedAt}));}
   });
   return()=>controller.abort();
  },[revision]);

@@ -47,3 +47,6 @@ Original failure artifact and R08 artifact hashes, actual numerical results and 
 3. R09-B/C: 300 independent claims, 50 same-day comparisons, 65 original briefings; preserve source custody and distinguish novel detail from changed state.
 4. R09-D: seven actual viewports, all six milestone source links, cache/alternate/first-visit scenarios.
 5. R09-E: 200 actual reports, 70+ expansion samples, 30 paired timings; <=4000ms producer, <=150ms warm p95, <=50ms expansion p95, zero Main work.
+
+## 6. CI reconciliation
+Production subject 1dc7ace4 failed general CI run 49002209208 at lint (impure Date.now() in StoryReader render); existing dataset recovery tests passed. Move freshness clock into publication hook initialization and fetch callbacks, render only observed clock. Exact successor CI pending. Pages PR artifact inspection passed; no production deployment. No merge.
