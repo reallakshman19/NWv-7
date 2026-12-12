@@ -1,0 +1,49 @@
+# PR #299 — LSIE R09 production recovery
+## 0. PR Mission Control
+|Field|State|
+|---|---|
+|Mission|Restore production LSIE and continue R09 without redesign|
+|Source issue|Owner outage screenshot and direction; PR298 concept note and run 48999127775|
+|PR|#299 draft OPEN|
+|Branch|fix/lsie-r09-production-continuity|
+|Base|b1f571b183eabec4d067b050ad87a707d8e7e951|
+|Production HEAD|1dc7ace4d25ed5bf02618c80843119d75e52717b|
+|PR status|Open, unmerged|
+|Current stage|2 production implementation + targeted actual source replay|
+|Last completed stage|1 RCA and initialized workreport|
+|Engineering status|Implemented; integrated/hosted validation pending|
+|Exact next action|Inspect exact candidate CI, repair real failures, compare all 210 pair controls, then owner approval before production release|
+### Handover in 60 seconds
+Main refresh generated ten stories but failed legacy 36h validator. Artifact 16627931590: all 1000 high-confidence genuine reports within configured 60h window; 511 valid older reports rejected. Fixed native contract, independent LSIE commit and Pages follow-up; preserve previous usable edition. R08 artifact 16626781609 exposed 2-member oil scope replaced with 8-member stock scope; exact membership consolidation prevents the substitution. Five actual Fed typed statements replayed against exact committed knowledge-state module, 3→2 tracks, 0→1 new quantity detail, no invented state change. Exact milestones module 65 briefings, 5→6 comparisons, seven checks pass. Highest-risk remaining: production restore requires owner-approved merge plus actual hosted data; 14 unresolved thread cases and independent gold remain. No merge.
+## 1. Mission and Engineering Intent
+Preserve LSIE 120h history, actual source clocks, existing Main rank, lightweight browser and GitHub-only storage. Reuse existing acquisition, producer, publication transaction, reader, semantic cache and rank authority. No new qualification gate, model, database, fake news, or Main request. Production errors advisory; invalid data does not overwrite valid editions. Existing user roadmap R09-A/B/C/D/E remains.
+## 2. Mission Status
+|Work item|Priority|Status|Stage|Evidence|
+|---|---|---|---|---|
+|R09-P0|P0|IMPLEMENTED|2|1000 actual reports/511 false rejections; production recovery pending|
+|R09-A|P0|IMPLEMENTED|2|2 vs 8 member scope mismatch; full 210 replay pending|
+|R09-B/C|P0|IMPLEMENTED|2|5 actual typed witnesses; 65 actual briefings 5→6 milestones; independent labels pending|
+|R09-D|P1|IMPLEMENTED|2|Source fallback, prior edition, stale warning; candidate Chromium pending|
+|R09-E|P1|IN_PROGRESS|2|Removed redundant semantic-score lookup, R08 baseline 5670ms and 181/134ms; candidate profiling pending|
+## 3. Engineering Item Register
+|ID|Type|Priority|Status|Summary|Current PR?|
+|---|---|---|---|---|---|
+|ISS-001|Defect|P0|IMPLEMENTED|36h hard-coded gate rejects 60h pool|Yes|
+|ISS-002|Defect|P0|IMPLEMENTED|Legacy validator blocks independent LSIE commit|Yes|
+|ISS-003|Defect|P0|IMPLEMENTED|Push refresh completion not deployed|Yes|
+|ISS-004|Defect|P1|IMPLEMENTED|Validate alternate transport and retain usable reader|Yes|
+|ISS-005|Defect|P0|IMPLEMENTED|Broader scope substituted under narrower story lead|Yes|
+|ISS-006|Defect|P0|IMPLEMENTED|Numeric adjunct pollutes typed object identity|Yes|
+|IMP-001|Improvement|P1|IMPLEMENTED|Exact judicial relief milestone|Yes|
+|IMP-002|Improvement|P1|IMPLEMENTED|Bounded semantic score lookup reuse|Yes|
+|RISK-001|Risk|P0|INVESTIGATING|Hosted publication absent until approved production release|Yes|
+|RISK-002|Risk|P0|INVESTIGATING|Independent source identity/claim correctness unproven|Yes|
+|DEC-001|Decision|P0|ACCEPTED|Reuse LSIE; no redesign|Yes|
+## 4. Stage 2 evidence
+Original failure artifact and R08 artifact hashes, actual numerical results and targeted falsifiers: benchmarks/insight/lsie-r09-production-artifact-replay.json. 7/7 artifact checks, 7/7 standalone milestone checks, exact committed milestone blob 7320b67bd97ac0975bf3c0239c31e7b40b1e8fb2; exact knowledge module blob 3c8147c2d9f4cc047c0ad5f50f66d9c5303babc0 five real source statements, deterministic. These do not prove candidate integration or independent editorial accuracy. R08 browser 132/132 from existing actual archive, not PR299. No local network/D: access. No live deployment or merge.
+## 5. Next five substantial tasks
+1. R09-P0: exact-head CI + source publication closure; verify one real edition/100% referenced files after authorized release.
+2. R09-A: all 14 unresolved thread pairs and 210 controls; verify oil/stock and Fed scope.
+3. R09-B/C: 300 independent claims, 50 same-day comparisons, 65 original briefings; preserve source custody and distinguish novel detail from changed state.
+4. R09-D: seven actual viewports, all six milestone source links, cache/alternate/first-visit scenarios.
+5. R09-E: 200 actual reports, 70+ expansion samples, 30 paired timings; <=4000ms producer, <=150ms warm p95, <=50ms expansion p95, zero Main work.
