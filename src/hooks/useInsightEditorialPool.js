@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useState} from 'react';
+import {useCallback,useEffect,useMemo,useState} from 'react';
 import {safeGetJson,safeSetJson,safeRemove} from '../data/safeStorage.js';
 import {publicationUrls} from '../utils/publicationUrls.js';
 import {readPublishedSnapshot} from '../utils/publishedSnapshotFetch.js';
@@ -32,6 +32,7 @@ export function useInsightEditorialPool(manifest,compatible){
   return()=>controller.abort();
  },[enabled,file,manifest,retry]);
  const active=enabled&&state?.file===file?state:null;
- const stories=active?.pool?rankEditorialPool(active.pool,weights):null;
+ const pool=active?.pool;
+ const stories=useMemo(()=>pool?rankEditorialPool(pool,weights):null,[pool,weights]);
  return {stories,weights:stories?weights:null,loading:enabled&&!active,error:active?.error,apply,reset};
 }
