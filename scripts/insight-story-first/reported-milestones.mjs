@@ -12,13 +12,20 @@ const rules=[
   ['ratified',/\b(?:ratif(?:y|ies|ied)|ratification)\b/iu],
   ['assent',/\b(?:gives? assent|gave assent|receives? assent|received assent|grants? assent|granted assent|signed into law|becomes law)\b/iu]]}
 ];
-function witnessScope(text,anchor,family){
+function witnessScope(text,anchor,family,stage,match){
  const t=words(text),a=words(anchor);
  const tokens=common(t,a).filter(x=>x.length>=3&&!generic.has(x));
  // Leadership identity requires a literal proper-name witness in both
  // statements; legislation needs two distinctive subject tokens.
- const proper=[...String(text).matchAll(/\b\p{Lu}[\p{L}\p{M}-]{2,}\b/gu)].flatMap(m=>words(m[0]));
- return family==='leadership'?tokens.filter(x=>proper.includes(x)):tokens;
+ if(family!=='leadership')return tokens;
+ // Restrict names to the grammatical side of the milestone verb, not a
+ // predecessor, commentator, or country mentioned later in the headline.
+ const side=stage==='approved'?text.slice(match.index+match[0].length):text.slice(0,match.index);
+ const name=stage==='approved'?/^\s*(\p{Lu}[\p{L}\p{M}-]+(?:\s+\p{Lu}[\p{L}\p{M}-]+){0,3})/u.exec(side):
+ /(\p{Lu}[\p{L}\p{M}-]+(?:\s+\p{Lu}[\p{L}\p{M}-]+){0,3})\s*(?:(?:was|is|has been|had been)\s*)?$/u.exec(side);
+ const subject=words(name?.[1]);
+ const last=subject.at(-1);
+ return last&&tokens.includes(last)?[last]:[];
 }
 export function buildReportedMilestones(days,anchorTitle){
  const observations=[];
@@ -28,7 +35,7 @@ export function buildReportedMilestones(days,anchorTitle){
    if(!rule.scope.test(st.text)||/\b(?:denied|denies|not yet|unlikely|rumou?r|allegedly)\b/iu.test(st.text))continue;
    const matches=rule.stages.map(([stage,re],order)=>({stage,order,match:re.exec(st.text)})).filter(x=>x.match);
    if(matches.length!==1)continue;
-   const {stage,order,match}=matches[0],scope=witnessScope(st.text,anchorTitle,rule.family);
+   const {stage,order,match}=matches[0],scope=witnessScope(st.text,anchorTitle,rule.family,stage,match);
    if(scope.length<(rule.family==='leadership'?1:2))continue;
    observations.push({family:rule.family,stage,order,scope,verb:match[0],key:c.key,text:st.text,url:st.url,reportedAt:st.publishedAt});
   }
