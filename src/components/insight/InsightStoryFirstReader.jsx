@@ -92,7 +92,7 @@ function StoryReader({publication,authority}){
        <div className="ib-headline-angles">{(detail?.angleLabels||shownStory.angleLabels||[]).map(label=><button type="button" key={label} className="ib-angle-label" onClick={()=>setFocusAngle(old=>old===label?null:label)}>{label}</button>)}</div>
        {loading&&<p role="status">Loading story details…</p>}
        {error&&<p role="status">Story details unavailable. <button type="button" onClick={retry}>Retry</button></p>}
-       {detail&&<InsightDayTimeline key={shownStory.id+':'+cutoff} days={visibleDays} focusAngle={focusAngle} timelineLimit={prefs.timelineLimit} summaryLimit={prefs.summaryLimit}/>}
+       {detail&&<InsightDayTimeline key={shownStory.id+':'+cutoff} days={visibleDays} information={detail.information} cutoff={cutoff} focusAngle={focusAngle} timelineLimit={prefs.timelineLimit} summaryLimit={prefs.summaryLimit}/>}
        {detail&&<InsightEvolutionEvidence evolution={detail.evolution} days={visibleDays}/>}
        {detail&&<InsightSourceRevisions revisions={detail.revisions} cutoff={cutoff}/>}
       </article>}
