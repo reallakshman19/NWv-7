@@ -1,0 +1,2681 @@
+{
+  "codeSha": "ebe87c50ddef282770b354b134bfa60b0d8c291c",
+  "runId": 48955503566,
+  "jobId": 150572418866,
+  "artifactId": 16608669062,
+  "cache": {
+    "checks": {
+      "C1_nonempty": true,
+      "C2_relationship_reuse": true,
+      "C3_retrieval_reuse": true,
+      "C4_editorial_reuse": true,
+      "C5_exact_edges": true,
+      "C6_exact_publication": true,
+      "G1_rank_prefix": true,
+      "G2_exact_bounded_heap": true
+    },
+    "cold": {
+      "reports": 2551,
+      "qualifiedScopes": 4,
+      "propositionObjects": 1420,
+      "eventReferenceKeys": 613,
+      "editorialCache": {
+        "reused": 0,
+        "computed": 2551
+      },
+      "relationshipCache": {
+        "reused": 0,
+        "computed": 678
+      },
+      "ambiguousCanonical": 0,
+      "retrieval": {
+        "reused": 0,
+        "computed": 17
+      },
+      "semanticScores": {
+        "reused": 0,
+        "computed": 43503
+      },
+      "projectionMs": 3551
+    },
+    "warm": {
+      "reports": 2551,
+      "qualifiedScopes": 4,
+      "propositionObjects": 1420,
+      "eventReferenceKeys": 613,
+      "editorialCache": {
+        "reused": 2551,
+        "computed": 0
+      },
+      "relationshipCache": {
+        "reused": 678,
+        "computed": 0
+      },
+      "ambiguousCanonical": 0,
+      "retrieval": {
+        "reused": 17,
+        "computed": 0
+      },
+      "semanticScores": {
+        "reused": 0,
+        "computed": 0
+      },
+      "projectionMs": 1750
+    },
+    "ranked": 17,
+    "selected": 3,
+    "scope": "identical actual archive; not incremental change or independent editorial label proof"
+  },
+  "incremental": {
+    "scope": "controlled withheld cohort of genuine retained source reports, not observed live arrival",
+    "available": 2570,
+    "requested": 200,
+    "referenceMs": 1797063298711,
+    "stages": {
+      "initial_projection": {
+        "elapsedMs": 2354,
+        "result": {
+          "ledger": {
+            "urls": 2370
+          },
+          "entity": {
+            "reused": 0,
+            "computed": 2370
+          },
+          "graph": {
+            "reports": 2351,
+            "qualifiedScopes": 4,
+            "propositionObjects": 1322,
+            "eventReferenceKeys": 567,
+            "editorialCache": {
+              "reused": 0,
+              "computed": 2351
+            },
+            "relationshipCache": {
+              "reused": 0,
+              "computed": 120
+            },
+            "ambiguousCanonical": 0
+          },
+          "retrieval": {
+            "reused": 0,
+            "computed": 3
+          },
+          "semanticScores": {
+            "reused": 0,
+            "computed": 7077
+          },
+          "projectionMs": 2232,
+          "ranked": 17,
+          "selected": 1,
+          "semanticAvailable": true,
+          "manifestGzip": 799,
+          "detailGzipMax": 716
+        }
+      },
+      "incremental_ledger": {
+        "elapsedMs": 376,
+        "result": {
+          "ledger": {
+            "invalid": 516,
+            "unchanged": 7116,
+            "changed": 70,
+            "added": 2570,
+            "urls": 2570,
+            "versions": 2640
+          },
+          "index": {
+            "reused": 2370,
+            "computed": 200
+          }
+        }
+      },
+      "incremental_embeddings": {
+        "elapsedMs": 1921,
+        "result": {
+          "documents": 2570,
+          "uniqueContent": 2560,
+          "reused": 2360,
+          "computed": 200
+        }
+      },
+      "incremental_projection": {
+        "elapsedMs": 2226,
+        "result": {
+          "ledger": {
+            "invalid": 516,
+            "unchanged": 7116,
+            "changed": 70,
+            "added": 2570,
+            "urls": 2570,
+            "versions": 2640
+          },
+          "entity": {
+            "reused": 2370,
+            "computed": 200
+          },
+          "graph": {
+            "reports": 2551,
+            "qualifiedScopes": 4,
+            "propositionObjects": 1420,
+            "eventReferenceKeys": 613,
+            "editorialCache": {
+              "reused": 2351,
+              "computed": 200
+            },
+            "relationshipCache": {
+              "reused": 111,
+              "computed": 567
+            },
+            "ambiguousCanonical": 0
+          },
+          "retrieval": {
+            "reused": 0,
+            "computed": 17
+          },
+          "semanticScores": {
+            "reused": 7077,
+            "computed": 36426
+          },
+          "projectionMs": 2096,
+          "ranked": 17,
+          "selected": 3,
+          "semanticAvailable": true,
+          "manifestGzip": 1464,
+          "detailGzipMax": 975
+        }
+      },
+      "full_control_projection": {
+        "elapsedMs": 2572,
+        "result": {
+          "ledger": {
+            "invalid": 516,
+            "unchanged": 7116,
+            "changed": 70,
+            "added": 2570,
+            "urls": 2570,
+            "versions": 2640
+          },
+          "entity": {
+            "reused": 0,
+            "computed": 2570
+          },
+          "graph": {
+            "reports": 2551,
+            "qualifiedScopes": 4,
+            "propositionObjects": 1420,
+            "eventReferenceKeys": 613,
+            "editorialCache": {
+              "reused": 0,
+              "computed": 2551
+            },
+            "relationshipCache": {
+              "reused": 0,
+              "computed": 678
+            },
+            "ambiguousCanonical": 0
+          },
+          "retrieval": {
+            "reused": 0,
+            "computed": 17
+          },
+          "semanticScores": {
+            "reused": 0,
+            "computed": 43503
+          },
+          "projectionMs": 2444,
+          "ranked": 17,
+          "selected": 3,
+          "semanticAvailable": true,
+          "manifestGzip": 1464,
+          "detailGzipMax": 975
+        }
+      }
+    },
+    "checks": {
+      "C1_real200": true,
+      "C2_exact_ledger": true,
+      "C3_lexical_reuse": true,
+      "C4_embedding_work": true,
+      "C5_exact_relationships": true,
+      "C6_exact_publication": true,
+      "C7_pair_reuse": true,
+      "G1_rank_unchanged": true,
+      "G2_no_archive_expansion": true
+    },
+    "incrementalTotalMs": 4534,
+    "heldOut": 200,
+    "metrics": {
+      "initial": 2370,
+      "updated": 2570,
+      "incremental": {
+        "ledger": {
+          "invalid": 516,
+          "unchanged": 7116,
+          "changed": 70,
+          "added": 2570,
+          "urls": 2570,
+          "versions": 2640
+        },
+        "entity": {
+          "reused": 2370,
+          "computed": 200
+        },
+        "graph": {
+          "reports": 2551,
+          "qualifiedScopes": 4,
+          "propositionObjects": 1420,
+          "eventReferenceKeys": 613,
+          "editorialCache": {
+            "reused": 2351,
+            "computed": 200
+          },
+          "relationshipCache": {
+            "reused": 111,
+            "computed": 567
+          },
+          "ambiguousCanonical": 0
+        },
+        "retrieval": {
+          "reused": 0,
+          "computed": 17
+        },
+        "semanticScores": {
+          "reused": 7077,
+          "computed": 36426
+        },
+        "projectionMs": 2096,
+        "ranked": 17,
+        "selected": 3,
+        "semanticAvailable": true,
+        "manifestGzip": 1464,
+        "detailGzipMax": 975
+      },
+      "originalFullRecords": 2570,
+      "above3k": false,
+      "above10k": false
+    }
+  },
+  "browser": [
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "errors": [],
+      "journeys": [
+        {
+          "name": "main-startup",
+          "passed": true,
+          "elapsedMs": 2275
+        },
+        {
+          "name": "cold-reader",
+          "passed": true,
+          "elapsedMs": 338
+        },
+        {
+          "name": "story-0",
+          "passed": true,
+          "elapsedMs": 147
+        },
+        {
+          "name": "story-1",
+          "passed": true,
+          "elapsedMs": 160
+        },
+        {
+          "name": "story-2",
+          "passed": true,
+          "elapsedMs": 162
+        },
+        {
+          "name": "warm-reader",
+          "passed": true,
+          "elapsedMs": 823
+        }
+      ],
+      "manifestStories": 3,
+      "mainMs": 2275,
+      "mainInsightRequests": 0,
+      "mainLegacyRequests": 0,
+      "readerMs": 335,
+      "count": 3,
+      "stories": [
+        {
+          "i": 0,
+          "days": 1,
+          "expandMs": 66,
+          "sourceLinks": 1,
+          "expansionRequests": 0
+        },
+        {
+          "i": 1,
+          "days": 2,
+          "expandMs": 62,
+          "sourceLinks": 3,
+          "expansionRequests": 0
+        },
+        {
+          "i": 2,
+          "days": 1,
+          "expandMs": 62,
+          "sourceLinks": 1,
+          "expansionRequests": 0
+        }
+      ],
+      "warmReaderMs": 822,
+      "warmRouteSamples": [
+        144,
+        99,
+        80,
+        38,
+        154,
+        93,
+        128,
+        178,
+        137,
+        49,
+        92,
+        128,
+        100,
+        95,
+        83,
+        109,
+        97,
+        103,
+        138,
+        73,
+        107,
+        42,
+        146,
+        143,
+        110,
+        42,
+        133,
+        153,
+        32,
+        82
+      ],
+      "warmRouteP95": 154,
+      "legacyRequests": 0
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "errors": [],
+      "journeys": [
+        {
+          "name": "main-startup",
+          "passed": true,
+          "elapsedMs": 1581
+        },
+        {
+          "name": "cold-reader",
+          "passed": true,
+          "elapsedMs": 810
+        },
+        {
+          "name": "story-0",
+          "passed": true,
+          "elapsedMs": 173
+        },
+        {
+          "name": "mobile-back-0",
+          "passed": true,
+          "elapsedMs": 50
+        },
+        {
+          "name": "story-1",
+          "passed": true,
+          "elapsedMs": 1026
+        },
+        {
+          "name": "mobile-back-1",
+          "passed": true,
+          "elapsedMs": 251
+        },
+        {
+          "name": "story-2",
+          "passed": true,
+          "elapsedMs": 1077
+        },
+        {
+          "name": "mobile-back-2",
+          "passed": true,
+          "elapsedMs": 913
+        },
+        {
+          "name": "warm-reader",
+          "passed": true,
+          "elapsedMs": 735
+        }
+      ],
+      "manifestStories": 3,
+      "mainMs": 1581,
+      "mainInsightRequests": 0,
+      "mainLegacyRequests": 0,
+      "readerMs": 809,
+      "count": 3,
+      "stories": [
+        {
+          "i": 0,
+          "days": 1,
+          "expandMs": 82,
+          "sourceLinks": 1,
+          "expansionRequests": 0
+        },
+        {
+          "i": 1,
+          "days": 2,
+          "expandMs": 61,
+          "sourceLinks": 3,
+          "expansionRequests": 0
+        },
+        {
+          "i": 2,
+          "days": 1,
+          "expandMs": 98,
+          "sourceLinks": 1,
+          "expansionRequests": 0
+        }
+      ],
+      "warmReaderMs": 735,
+      "warmRouteSamples": [
+        138,
+        87,
+        34,
+        75,
+        115,
+        124,
+        67,
+        72,
+        73,
+        129,
+        109,
+        35,
+        69,
+        67,
+        115,
+        86,
+        72,
+        70,
+        70,
+        114,
+        93,
+        64,
+        65,
+        66,
+        110,
+        131,
+        32,
+        68,
+        78,
+        115
+      ],
+      "warmRouteP95": 131,
+      "legacyRequests": 0
+    }
+  ],
+  "rank": {
+    "editions": [
+      {
+        "id": "dec07",
+        "blob": "f31c73be6d02a3ddb44622ecc6b1ab19faa0c83f",
+        "clock": 1796649503137,
+        "mainBefore": "93c3557e496b1140781662cb935820c24d9fc53a6a5ff75ac6f66b8d1cc3a486",
+        "mainAfter": "93c3557e496b1140781662cb935820c24d9fc53a6a5ff75ac6f66b8d1cc3a486",
+        "evaluationUnchanged": true,
+        "mainUnchanged": true,
+        "prefixPreserved": true,
+        "rankDiagnostics": {
+          "scored": 233,
+          "admitted": 15,
+          "mainSelected": 15,
+          "extendedSelected": 15,
+          "prefixPreserved": true,
+          "underfill": 35,
+          "slotBands": {
+            "primary": 12,
+            "rejected": 218,
+            "secondary": 3
+          }
+        },
+        "underfill": {
+          "sourceRows": 282,
+          "rawInput": 233,
+          "scored": 233,
+          "admitted": 15,
+          "ranked": 15,
+          "reasons": {
+            "admitted": 15,
+            "unqualified_without_independent_evidence": 199,
+            "below_primary_threshold": 16,
+            "below_secondary_threshold": 3
+          },
+          "rejectedExamples": {
+            "unqualified_without_independent_evidence": [
+              {
+                "url": "https://thehindu.com/news/national/telangana/invest-telangana-global-summit-hyderabad-live-updates-december-7-2026/article71785729.ece",
+                "title": "Invest Telangana Global Summit in Hyderabad LIVE: Investment proposals worth ₹1.35 lakh crore mark opening session",
+                "ageHours": 0.4053158333333333,
+                "score": 0.5591917588797813,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://ndtv.com/india-news/ndtv-indian-of-the-year-2026-live-updates-12429367",
+                "title": "LIVE: Countdown To NDTV's Indian Of The Year 2026 Begins",
+                "ageHours": 0.9294825,
+                "score": 0.5336623872950819,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://timesofoman.com//article/180062-hm-the-sultan-issues-two-royal-decrees-41",
+                "title": "HM the Sultan issues two Royal decrees",
+                "ageHours": 0.10420472222222223,
+                "score": 0.46946953665755925,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "below_primary_threshold": [
+              {
+                "url": "https://thehindubusinessline.com/news/ladakh-launches-100-crore-startup-fund-targets-200-ventures-annually/article71787051.ece",
+                "title": "Ladakh launches ₹100-crore startup fund, targets 200 ventures annually",
+                "ageHours": 0.20503805555555554,
+                "score": 0.4914948098816029,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://bbc.co.uk/sport/football/articles/c6pv9x1yzwlzo",
+                "title": "Who are the nine Man City officials in 'sham' funding 'circle of trust'?",
+                "ageHours": 0.25864916666666665,
+                "score": 0.4899567862021858,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thearabianstories.com/2026/12/07/oman-named-guest-of-honour-at-arab-film-festival-in-algeria",
+                "title": "Oman named Guest of Honour at Arab Film Festival in Algeria",
+                "ageHours": 0.4280936111111111,
+                "score": 0.46695551623461823,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 0
+              }
+            ],
+            "below_secondary_threshold": [
+              {
+                "url": "https://livemint.com/market/stock-market-news/pc-jeweller-shares-up-72-in-6-months-stock-jumps-5-gold-prices-rebound-q2-profit-surge-in-focus-buy-or-sell-11796632846015.html",
+                "title": "PC Jeweller shares: Up 72% in 6 months! Stock jumps 5%: Gold prices rebound; Q2 profit surge in focus | Buy or sell?",
+                "ageHours": 4.130038055555556,
+                "score": 0.3447939902094718,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://gadgets360.com/tablets/news/oneplus-pad-go-2r-india-launch-date-features-specifications-12428175",
+                "title": "OnePlus Pad Go 2r India Launch Date Announced; Key Features Revealed",
+                "ageHours": 5.5900380555555556,
+                "score": 0.32258087545537345,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://ndtv.com/entertainment/baseer-ali-takes-a-dig-at-abhishek-malhan-after-unfair-allegations-in-roadies-rebirth-task-12428058",
+                "title": "Roadies Rebirth: Baseer Ali Hits Back At Abhishek Malhan For Calling His Gameplay \"Unfair\"",
+                "ageHours": 4.792815833333333,
+                "score": 0.13823889002732245,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ]
+          }
+        },
+        "elapsedMs": 254,
+        "ranked": 15
+      },
+      {
+        "id": "dec08",
+        "blob": "0bc284b1af203348835631be8a0bf2cef2817a44",
+        "clock": 1796773199853,
+        "mainBefore": "126b579d44ac4077b245e7f01c62768c74af43311aac9db39ad777b89be87fde",
+        "mainAfter": "126b579d44ac4077b245e7f01c62768c74af43311aac9db39ad777b89be87fde",
+        "evaluationUnchanged": true,
+        "mainUnchanged": true,
+        "prefixPreserved": true,
+        "rankDiagnostics": {
+          "scored": 224,
+          "admitted": 16,
+          "mainSelected": 14,
+          "extendedSelected": 14,
+          "prefixPreserved": true,
+          "underfill": 36,
+          "slotBands": {
+            "primary": 10,
+            "secondary": 3,
+            "rejected": 208,
+            "fallback": 3
+          }
+        },
+        "underfill": {
+          "sourceRows": 281,
+          "rawInput": 224,
+          "scored": 224,
+          "admitted": 16,
+          "ranked": 14,
+          "reasons": {
+            "admitted": 16,
+            "below_primary_threshold": 3,
+            "mature_nonlocal_critical_without_evidence": 3,
+            "unqualified_without_independent_evidence": 192,
+            "below_secondary_threshold": 6,
+            "below_fallback_threshold": 4
+          },
+          "rejectedExamples": {
+            "below_primary_threshold": [
+              {
+                "url": "https://arstechnica.com/tech-policy/2026/12/trump-admin-cant-block-utah-gambling-laws-us-judge-rules-in-kalshi-case",
+                "title": "Trump admin can't block Utah gambling laws, US judge rules in Kalshi case",
+                "ageHours": 3.589403611111111,
+                "score": 0.4940744865664845,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thehindu.com/news/international/afghanistan-strikes-pakistans-balochistan-in-retaliation-for-airstrikes/article71793274.ece",
+                "title": "Afghanistan says it struck targets in Pakistan’s Balochistan in retaliation for airstrikes",
+                "ageHours": 1.5410702777777778,
+                "score": 0.4494520872728696,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 2.5645750340535796
+              },
+              {
+                "url": "https://aljazeera.com/sports/2026/12/8/raphinha-hands-barcelona-champions-league-win-over-man-city?traffic_source=rss",
+                "title": "Raphinha hands Barcelona 2-1 Champions League win over Manchester City",
+                "ageHours": 0.6921813888888889,
+                "score": 0.43970709638033767,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 0
+              }
+            ],
+            "mature_nonlocal_critical_without_evidence": [
+              {
+                "url": "https://timesofindia.indiatimes.com/world/us/indian-origin-princeton-student-aditi-rao-under-fire-for-comments-on-jacky-liangs-death-cops-would-have-killed-the-teens-who-attacked-him/articleshow/136568653.cms",
+                "title": "Indian-origin Princeton student Aditi Rao under fire for comments on Jacky Liang's death: Cops would have killed the teens who attacked him",
+                "ageHours": 6.781070277777777,
+                "score": 0.4693955248178507,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://ndtv.com/world-news/benjamin-netanyahu-calls-for-anti-eisenkot-protest-outside-israeli-parliament-today-12436719",
+                "title": "Netanyahu Calls For Anti-Eisenkot Protest Outside Israeli Parliament Today",
+                "ageHours": 4.714959166666667,
+                "score": 0.46080035177595635,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://aljazeera.com/news/2026/12/8/netanyahu-vows-to-lead-protest-against-eisenkot-government-of-disaster?traffic_source=rss",
+                "title": "Netanyahu pledges to lead protest against Eisenkot ‘government of disaster’",
+                "ageHours": 4.969681388888889,
+                "score": 0.43775504212204014,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "unqualified_without_independent_evidence": [
+              {
+                "url": "https://bbc.co.uk/sport/formula1/articles/cxyvd2n44mjzo",
+                "title": "Hamilton to keep speaking up despite Musk's 'hypocrite' comment",
+                "ageHours": 0.14745916666666667,
+                "score": 0.44855649931693986,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thehindu.com/news/international/cuba-calls-on-us-to-prevent-unauthorised-incursions-into-its-airspace/article71793281.ece",
+                "title": "Cuba calls on U.S. to prevent unauthorised incursions into its airspace",
+                "ageHours": 0.8524591666666667,
+                "score": 0.42833108948087434,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://thehindu.com/sport/cricket/performance-has-boosted-my-confidence-akash-deep/article71792466.ece",
+                "title": "‘Performance has boosted my confidence’: Akash Deep",
+                "ageHours": 1.3866258333333332,
+                "score": 0.4130066359289618,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "below_secondary_threshold": [
+              {
+                "url": "https://thehindu.com/news/cities/Tiruchirapalli/fishermen-protest-against-trawling-in-palk-strait/article71792225.ece",
+                "title": "Fishermen protest against trawling in Palk Strait",
+                "ageHours": 7.742181388888889,
+                "score": 0.3811669273679417,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://timesofoman.com//article/180136-over-3600-job-opportunities-offered-to-omanis-under-second-edition-of-we-qualify-to-empower-initiative",
+                "title": "Over 3,600 job opportunities offered to Omanis under second edition of 'We Qualify to Empower' initiative",
+                "ageHours": 6.294959166666667,
+                "score": 0.3327421601326146,
+                "threshold": 0.4,
+                "independent": 1,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thehindu.com/sport/tennis/tennis-premier-league-strikers-edge-royals-panthers-beat-blazers/article71793061.ece",
+                "title": "Tennis Premier League: Strikers edge Royals, Panthers beat Blazers",
+                "ageHours": 4.9988480555555554,
+                "score": 0.3316723918488161,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "below_fallback_threshold": [
+              {
+                "url": "https://thehindu.com/news/cities/Tiruchirapalli/dmk-members-protest-at-thuraiyur-against-deputy-speaker-for-assaulting-man/article71689951.ece",
+                "title": "DMK members protest at Thuraiyur against Deputy Speaker for ‘assaulting’ man",
+                "ageHours": 11.71690361111111,
+                "score": 0.2671380111566485,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thehindu.com/news/cities/Tiruchirapalli/aiadmk-stages-protest-against-tvk-mla-in-thuraiyur/article71715774.ece",
+                "title": "AIADMK stages protest against TVK MLA in Thuraiyur",
+                "ageHours": 11.763014722222222,
+                "score": 0.2658151514116575,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://omanobserver.om/article/1200876/oman/ncsi-launches-ai-platform-for-media-content-production",
+                "title": "NCSI launches AI platform for media content production",
+                "ageHours": 11.605236944444444,
+                "score": 0.146299764868498,
+                "threshold": 0.33,
+                "independent": 1,
+                "topFeedHits": 0
+              }
+            ]
+          }
+        },
+        "elapsedMs": 195,
+        "ranked": 14
+      },
+      {
+        "id": "dec09",
+        "blob": "d9e6d32655327bf1f07dd453b16edb98565b7f76",
+        "clock": 1796849600023,
+        "mainBefore": "b71483fdb82bfa460301191c88c9af9cb597bf4c4a74efa0ff655587c6efa18b",
+        "mainAfter": "b71483fdb82bfa460301191c88c9af9cb597bf4c4a74efa0ff655587c6efa18b",
+        "evaluationUnchanged": true,
+        "mainUnchanged": true,
+        "prefixPreserved": true,
+        "rankDiagnostics": {
+          "scored": 235,
+          "admitted": 28,
+          "mainSelected": 22,
+          "extendedSelected": 22,
+          "prefixPreserved": true,
+          "underfill": 28,
+          "slotBands": {
+            "primary": 25,
+            "secondary": 2,
+            "rejected": 207,
+            "fallback": 1
+          }
+        },
+        "underfill": {
+          "sourceRows": 285,
+          "rawInput": 235,
+          "scored": 235,
+          "admitted": 28,
+          "ranked": 22,
+          "reasons": {
+            "admitted": 28,
+            "below_primary_threshold": 3,
+            "unqualified_without_independent_evidence": 194,
+            "below_secondary_threshold": 6,
+            "below_fallback_threshold": 4
+          },
+          "rejectedExamples": {
+            "below_primary_threshold": [
+              {
+                "url": "https://thehindu.com/news/national/pavan-kapoor-succeeds-vikram-misri-as-next-foreign-secretary/article71796597.ece",
+                "title": "Pavan Kapoor, Deputy NSA and former Ambassador to Russia, appointed Foreign Secretary",
+                "ageHours": 2.5336175,
+                "score": 0.432780650569773,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://ndtv.com/world-news/megaspeed-denies-link-to-intermediary-in-chinese-nvidia-chip-scam-12441933",
+                "title": "Megaspeed Denies Link To Intermediary In Chinese Nvidia Chip Scam",
+                "ageHours": 1.850006388888889,
+                "score": 0.42222851031476394,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://sports.ndtv.com/cricket/sayali-satghares-4-wicket-haul-helps-india-bowl-out-south-africa-for-276-on-day-1-of-one-off-womens-test-12441423",
+                "title": "Sayali Satghare's 4-Wicket Haul Helps India Bowl Out South Africa For 276 On Day 1 Of One-Off Women's Test",
+                "ageHours": 3.647506388888889,
+                "score": 0.37175186589253184,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "unqualified_without_independent_evidence": [
+              {
+                "url": "https://thehindu.com/news/national/tamil-nadu/dmk-to-hold-explanatory-meetings-on-delimitation-on-december-12-and-13/article71796181.ece",
+                "title": "DMK to hold explanatory meetings on delimitation on December 12 and 13",
+                "ageHours": 0.8433397222222222,
+                "score": 0.42859271288706746,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://thehindu.com/news/national/maharashtra/maharashtra-makes-free-pads-menstrual-hygiene-facilities-mandatory-in-all-schools/article71796970.ece",
+                "title": "Maharashtra makes free pads, menstrual hygiene facilities mandatory in all schools",
+                "ageHours": 0.8447286111111111,
+                "score": 0.42855286771402556,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://bbc.co.uk/news/articles/cwlympel47pjo",
+                "title": "Authorities warn adding BBC levy to council tax could see non-payment rise",
+                "ageHours": 0.8466730555555556,
+                "score": 0.4284970844717669,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "below_secondary_threshold": [
+              {
+                "url": "https://omanobserver.om/article/1200945/oman/community/the-beauty-trap",
+                "title": "The beauty trap",
+                "ageHours": 4.4761175,
+                "score": 0.35453761270491807,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://timesofoman.com//article/180179-sayyid-bilarab-patronises-launch-of-muscat-downtown",
+                "title": "Sayyid Bilarab patronises launch of Muscat Downtown",
+                "ageHours": 6.164728611111111,
+                "score": 0.33647828262806084,
+                "threshold": 0.4,
+                "independent": 1,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://economictimes.indiatimes.com/markets/stocks/news/nse-to-introduce-fo-contracts-on-seven-individual-securities-from-december-30/articleshow/136598014.cms",
+                "title": "NSE to introduce F&amp;O contracts on seven individual securities from December 30",
+                "ageHours": 5.3600063888888885,
+                "score": 0.3252457183515483,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "below_fallback_threshold": [
+              {
+                "url": "https://gadgets360.com/tablets/reviews/oneplus-pad-go-2r-review-12438734",
+                "title": "OnePlus Pad Go 2r Review: A Budget Tablet With Its Priorities Set Straight",
+                "ageHours": 10.7686175,
+                "score": 0.3022117930327869,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://gadgets360.com/entertainment/news/donga-naa-koduku-ott-release-date-when-and-where-to-watch-online-netflix-12439890",
+                "title": "Donga Naa Koduku OTT Release Date: When and Where to Watch Mouli Tanuj Prasanth-Starrer Comedy Online",
+                "ageHours": 8.917228611111112,
+                "score": 0.004177867714025484,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://gadgets360.com/entertainment/news/ghost-of-tsushima-legends-anime-ott-release-date-cast-plot-when-where-to-watch-online-12439671",
+                "title": "Ghost of Tsushima: Legends Anime OTT Release: Everything We Know About the PlayStation Game Adaptation",
+                "ageHours": 8.926673055555556,
+                "score": 0.003906920537340596,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ]
+          }
+        },
+        "elapsedMs": 211,
+        "ranked": 22
+      },
+      {
+        "id": "early",
+        "blob": "17738eddddc33789ca2f8f9d669982b96e683df7",
+        "clock": 1796943419354,
+        "mainBefore": "d73a515e916e0265a2764da12d69a2d58572ad499839e06c64b4c588612315d7",
+        "mainAfter": "d73a515e916e0265a2764da12d69a2d58572ad499839e06c64b4c588612315d7",
+        "evaluationUnchanged": true,
+        "mainUnchanged": true,
+        "prefixPreserved": true,
+        "rankDiagnostics": {
+          "scored": 206,
+          "admitted": 20,
+          "mainSelected": 15,
+          "extendedSelected": 15,
+          "prefixPreserved": true,
+          "underfill": 35,
+          "slotBands": {
+            "primary": 14,
+            "secondary": 5,
+            "rejected": 186,
+            "fallback": 1
+          }
+        },
+        "underfill": {
+          "sourceRows": 276,
+          "rawInput": 206,
+          "scored": 206,
+          "admitted": 20,
+          "ranked": 15,
+          "reasons": {
+            "admitted": 20,
+            "unqualified_without_independent_evidence": 175,
+            "below_primary_threshold": 3,
+            "below_secondary_threshold": 5,
+            "below_fallback_threshold": 3
+          },
+          "rejectedExamples": {
+            "unqualified_without_independent_evidence": [
+              {
+                "url": "https://aljazeera.com/news/2026/12/10/us-ends-temporary-legal-status-for-lebanon-despite-ongoing-israeli-invasion?traffic_source=rss",
+                "title": "US ends temporary legal status for Lebanon despite ongoing Israeli invasion",
+                "ageHours": 1.5587094444444445,
+                "score": 0.4802009585610201,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thehindu.com/news/national/modi-congratulates-israels-new-prime-minister-eisenkot-hails-indias-enduring-friendship/article71801664.ece",
+                "title": "Modi congratulates Israel’s new Prime Minister Eisenkot, hails India’s ‘enduring friendship’",
+                "ageHours": 0.37287611111111113,
+                "score": 0.46176175091074684,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://bbc.co.uk/sport/boxing/articles/cqe85jnz0054o",
+                "title": "Khelif considered quitting boxing after Olympic gender row",
+                "ageHours": 0.4362094444444444,
+                "score": 0.44027267987249546,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "below_primary_threshold": [
+              {
+                "url": "https://ndtv.com/world-news/israel-prime-minister-gadi-eisenkot-approved-as-israels-new-prime-minister-ousting-netanyahu-12447463",
+                "title": "Netanyahu Out, Ex-Army Chief Gadi Eisenkot Is Israel's New PM",
+                "ageHours": 1.900376111111111,
+                "score": 0.4325867559887166,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://livemint.com/market/bitcoins-rebound-stalls-as-ai-funding-fears-hit-risk-appetite-11796937997743.html",
+                "title": "Bitcoin’s Rebound Stalls as AI Funding Fears Hit Risk Appetite",
+                "ageHours": 1.5062094444444445,
+                "score": 0.42006776183970856,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://aljazeera.com/video/newsfeed/2026/12/10/10-12-clip-javokhir-sindarov-world-chess-champion?traffic_source=rss",
+                "title": "Sindarov beats Gukesh to become world chess champion",
+                "ageHours": 2.244265,
+                "score": 0.41485223868452714,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 0
+              }
+            ],
+            "below_secondary_threshold": [
+              {
+                "url": "https://bbc.co.uk/sport/football/articles/c6kgvyp91vwwo",
+                "title": "Sutton's predictions v The Twang frontman Phil Etheridge",
+                "ageHours": 5.360931666666667,
+                "score": 0.3212847472677596,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thehindu.com/sport/tennis/tennis-premier-league-honours-even-between-rangers-grand-slammers/article71800930.ece",
+                "title": "Tennis Premier League: Honours even between Rangers, Grand Slammers",
+                "ageHours": 5.745098333333333,
+                "score": 0.31026357240437163,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://timesofoman.com//article/180216-sustainable-district-cooling-plant-inaugurated-begins-operations-at-innovation-park-muscat",
+                "title": "Sustainable district cooling plant inaugurated, begins operations at Innovation Park Muscat",
+                "ageHours": 7.355098333333333,
+                "score": 0.302328331580702,
+                "threshold": 0.4,
+                "independent": 1,
+                "topFeedHits": 0
+              }
+            ],
+            "below_fallback_threshold": [
+              {
+                "url": "https://thearabianstories.com/2026/12/10/irish-ambassador-designate-presents-credentials-to-omans-foreign-ministry",
+                "title": "Irish Ambassador-designate presents credentials to Oman’s Foreign Ministry",
+                "ageHours": 11.899265,
+                "score": 0.28649649590163934,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thehindu.com/news/cities/Tiruchirapalli/farm-workers-union-stages-protest-in-pudukottai/article71796651.ece",
+                "title": "Farm workers’ union stages protest in Pudukottai",
+                "ageHours": 11.478153888888889,
+                "score": 0.2739873884335155,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://gadgets360.com/entertainment/news/itllu-arjuna-ott-release-date-cast-plot-when-where-to-watch-online-12444874",
+                "title": "Itllu Arjuna OTT Release Date: When and Where to Watch Aniesh Reddy, Anaswara Rajan's Telugu Romantic Thriller Online?",
+                "ageHours": 11.636765,
+                "score": 0,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ]
+          }
+        },
+        "elapsedMs": 165,
+        "ranked": 15
+      },
+      {
+        "id": "mid",
+        "blob": "05634bb5ca24a9645e265330e3083368009f2d23",
+        "clock": 1797002202038,
+        "mainBefore": "62d9526a492cd6cf3f9975bae65eeba0cb27709f96657aefc492f0d6db5bd92c",
+        "mainAfter": "62d9526a492cd6cf3f9975bae65eeba0cb27709f96657aefc492f0d6db5bd92c",
+        "evaluationUnchanged": true,
+        "mainUnchanged": true,
+        "prefixPreserved": true,
+        "rankDiagnostics": {
+          "scored": 228,
+          "admitted": 25,
+          "mainSelected": 21,
+          "extendedSelected": 21,
+          "prefixPreserved": true,
+          "underfill": 29,
+          "slotBands": {
+            "primary": 24,
+            "rejected": 203,
+            "secondary": 1
+          }
+        },
+        "underfill": {
+          "sourceRows": 280,
+          "rawInput": 228,
+          "scored": 228,
+          "admitted": 25,
+          "ranked": 21,
+          "reasons": {
+            "admitted": 25,
+            "unqualified_without_independent_evidence": 189,
+            "below_primary_threshold": 8,
+            "mature_nonlocal_critical_without_evidence": 1,
+            "below_secondary_threshold": 3,
+            "below_fallback_threshold": 2
+          },
+          "rejectedExamples": {
+            "unqualified_without_independent_evidence": [
+              {
+                "url": "https://thehindu.com/news/international/pm-nanrendra-modi-four-nation-tour-canada-mark-carney-czech-republic-prague-us-belgium-live-updates-december-11-2026/article71802979.ece",
+                "title": "PM Modi four-nation tour LIVE: India, Canada sign series of agreements ahead of PM Modi's visit",
+                "ageHours": 0.821955,
+                "score": 0.5551078483606557,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://aljazeera.com/sports/liveblog/2026/12/11/live-fifa-womens-world-up-2027-draw?traffic_source=rss",
+                "title": "LIVE: FIFA Women’s World Cup 2027 draw",
+                "ageHours": 1.3158438888888888,
+                "score": 0.49897169171220407,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thehindu.com/news/national/kerala/call-for-ecologically-sensitive-development-to-protect-mountain-ecosystems/article71803987.ece",
+                "title": "Call for ecologically sensitive development to protect mountain ecosystems",
+                "ageHours": 0.11362166666666666,
+                "score": 0.4691993784153005,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              }
+            ],
+            "below_primary_threshold": [
+              {
+                "url": "https://bbc.co.uk/sport/football/articles/cmly797zdpy9o",
+                "title": "Man Utd 'on a race to believe' - Pochettino",
+                "ageHours": 0.451955,
+                "score": 0.4844111270491804,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://livemint.com/market/stock-market-news/ipo-jackpots-of-2026-5-ipos-that-rewarded-investors-with-465-return-indo-mim-accretion-nutraveda-to-devson-catalyst-11796998220812.html",
+                "title": "IPO jackpots of 2026: 5 IPOs that rewarded investors with 465% return - Indo-MIM, Accretion Nutraveda to Devson Catalyst",
+                "ageHours": 0.11389944444444444,
+                "score": 0.47968321265938074,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thehindu.com/sport/races/frederika-claims-the-ashoka-chakra-cup/article71804505.ece",
+                "title": "Frederika claims the Ashoka Chakra Cup",
+                "ageHours": 0.7305661111111111,
+                "score": 0.47641818533697633,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "mature_nonlocal_critical_without_evidence": [
+              {
+                "url": "https://dtnext.in/news/tamilnadu/suspect-in-8-year-old-girls-murder-shot-dead-in-police-encounter-in-tamil-nadu",
+                "title": "Suspect in 8-year-old girl's rape-murder shot dead in police encounter in Tiruvarur",
+                "ageHours": 7.795010555555556,
+                "score": 0.4403070742258653,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "below_secondary_threshold": [
+              {
+                "url": "https://economictimes.indiatimes.com/markets/us-stocks/wall-street-guide/deepseek-ipo-ai-pioneer-eyes-250-billion-valuation-likely-to-file-papers-by-feb-2027/slideshow/136652338.cms",
+                "title": "DeepSeek IPO: AI pioneer eyes $250 billion valuation, likely to file papers by Feb 2027",
+                "ageHours": 4.472788333333333,
+                "score": 0.35069869535519127,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://ndtv.com/entertainment/a-little-disappointed-namit-malhotra-questions-discussions-around-ramayana-s-earnings-12449629",
+                "title": "'Why Do We Measure Everything In Money?': Namit Malhotra On Talks About Ramayana's Budget, Box Office",
+                "ageHours": 4.889732777777778,
+                "score": 0.13545848588342446,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://gadgets360.com/entertainment/news/ramayana-ott-release-date-when-and-where-to-watch-online-jio-hotstar-12449507",
+                "title": "Ramayana OTT Release Date Confirmed: When and Where to Watch Extended Cut of Ranbir Kapoor, Yash's Mythological Epic",
+                "ageHours": 6.242788333333333,
+                "score": 0.08090361338797812,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "below_fallback_threshold": [
+              {
+                "url": "https://omanobserver.om/article/1200993/oman/tourism/mht-crackdowns-on-a-site-offering-accommodation-to-tourists",
+                "title": "MHT crackdowns on a site offering accommodation to tourists",
+                "ageHours": 9.980566111111111,
+                "score": 0.3136722836976321,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://ndtv.com/entertainment/as-ramayana-nears-rs-1-950-crore-worldwide-extended-version-gets-ott-release-date-12449017",
+                "title": "As Ramayana Nears Rs 1,950 Crore Worldwide, Extended Version Gets OTT Release Date",
+                "ageHours": 8.187788333333334,
+                "score": 0.040842137978142026,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ]
+          }
+        },
+        "elapsedMs": 191,
+        "ranked": 21
+      },
+      {
+        "id": "late",
+        "blob": "ed7ac0639cf634c097d9d8b60a6d006f8f4bd7eb",
+        "clock": 1797031552951,
+        "mainBefore": "bde78d0c8319d4ef2548c271fba64f3a4a2189baf92ed3473f1a92f7dbc3b933",
+        "mainAfter": "bde78d0c8319d4ef2548c271fba64f3a4a2189baf92ed3473f1a92f7dbc3b933",
+        "evaluationUnchanged": true,
+        "mainUnchanged": true,
+        "prefixPreserved": true,
+        "rankDiagnostics": {
+          "scored": 203,
+          "admitted": 26,
+          "mainSelected": 22,
+          "extendedSelected": 22,
+          "prefixPreserved": true,
+          "underfill": 28,
+          "slotBands": {
+            "primary": 15,
+            "secondary": 4,
+            "rejected": 177,
+            "fallback": 7
+          }
+        },
+        "underfill": {
+          "sourceRows": 280,
+          "rawInput": 203,
+          "scored": 203,
+          "admitted": 26,
+          "ranked": 22,
+          "reasons": {
+            "admitted": 26,
+            "unqualified_without_independent_evidence": 165,
+            "below_primary_threshold": 3,
+            "below_secondary_threshold": 2,
+            "below_fallback_threshold": 7
+          },
+          "rejectedExamples": {
+            "unqualified_without_independent_evidence": [
+              {
+                "url": "https://thehindu.com/news/international/pm-nanrendra-modi-four-nation-tour-canada-mark-carney-czech-republic-prague-us-belgium-live-updates-december-11-2026/article71802979.ece",
+                "title": "PM Modi four-nation tour updates: Modi arrives in Canada for two-day visit",
+                "ageHours": 1.209708611111111,
+                "score": 0.5439837693533698,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://bbc.co.uk/sport/darts/articles/c3qj51jk1dx4o",
+                "title": "Littler sweeps past Kist to start Worlds title defence",
+                "ageHours": 0.5608197222222222,
+                "score": 0.4485010735428051,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://timesofindia.indiatimes.com/city/trichy/two-newborn-infants-found-dead-on-roadsides-in-trichy-pudukottai/articleshow/136665026.cms",
+                "title": "Two newborn infants found dead on roadsides in Trichy, Pudukottai",
+                "ageHours": 0.19804194444444445,
+                "score": 0.4326791245446266,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "below_primary_threshold": [
+              {
+                "url": "https://aljazeera.com/sports/liveblog/2026/12/11/tyson-fury-vs-anthony-joshua-live-heavyweight-boxing-bout?traffic_source=rss",
+                "title": "Tyson Fury vs Anthony Joshua LIVE: WBA Heavyweight boxing title fight",
+                "ageHours": 3.404708611111111,
+                "score": 0.46811820066084775,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://ndtv.com/world-news/worlds-oldest-person-ethel-caterham-dies-in-uk-at-117-12452534",
+                "title": "World's Oldest Person, Ethel Caterham, Dies In UK At 117",
+                "ageHours": 1.1752641666666668,
+                "score": 0.4533891478375326,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://aljazeera.com/sports/2026/12/11/netflix-wins-us-broadcasting-rights-for-world-cup-as-fox-loses-deal?traffic_source=rss",
+                "title": "Netflix wins US broadcasting rights for men’s World Cup as Fox loses deal",
+                "ageHours": 2.8227641666666665,
+                "score": 0.3903870986572047,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 0
+              }
+            ],
+            "below_secondary_threshold": [
+              {
+                "url": "https://economictimes.indiatimes.com/markets/us-stocks/wall-street-guide/four-takeaways-from-all-night-stock-markets-first-week/articleshow/136665286.cms",
+                "title": "Four takeaways from all-night stock market’s first week",
+                "ageHours": 4.772486388888889,
+                "score": 0.34210080031876133,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://timesofoman.com//article/180244-his-majesty-hosts-dinner-on-sultans-armed-forces-day",
+                "title": "His Majesty hosts dinner on Sultan’s Armed Forces Day.",
+                "ageHours": 5.861653055555555,
+                "score": 0.325500942008753,
+                "threshold": 0.4,
+                "independent": 1,
+                "topFeedHits": 0
+              }
+            ],
+            "below_fallback_threshold": [
+              {
+                "url": "https://timesofoman.com//article/180239-indian-markets-rebound-sharply-on-falling-crude-sensex-jumps-752-points-nifty-gains-202-points-by-closing",
+                "title": "Indian markets rebound sharply on falling crude, Sensex jumps 752 points, Nifty gains 202 points by closing",
+                "ageHours": 11.464986388888889,
+                "score": 0.29666022654826957,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://livemint.com/market/stock-market-news/ipo-jackpots-of-2026-5-ipos-that-rewarded-investors-with-465-return-indo-mim-accretion-nutraveda-to-devson-catalyst-11796998220812.html",
+                "title": "IPO jackpots of 2026: 5 stocks that delivered up to 465% returns — Indo-MIM, Accretion Nutraveda to Devson Catalyst",
+                "ageHours": 8.266930833333333,
+                "score": 0.24578477117486341,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://economictimes.indiatimes.com/markets/ipos/fpos/agrum-foods-plans-to-raise-rs-180-200-cr-via-ipo/articleshow/136658677.cms",
+                "title": "Agrum Foods plans to raise Rs 180-200 cr via IPO",
+                "ageHours": 9.079430833333333,
+                "score": 0.23821304986338795,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ]
+          }
+        },
+        "elapsedMs": 166,
+        "ranked": 22
+      },
+      {
+        "id": "rank-extra-1",
+        "blob": "3ad385bdec549efe852e2e841d5befecb2f1a716",
+        "clock": 1796610732361,
+        "mainBefore": "49328ddf428a229fad3d809201b69467f35dd79c806c024431f0fc6c07459318",
+        "mainAfter": "49328ddf428a229fad3d809201b69467f35dd79c806c024431f0fc6c07459318",
+        "evaluationUnchanged": true,
+        "mainUnchanged": true,
+        "prefixPreserved": true,
+        "rankDiagnostics": {
+          "scored": 154,
+          "admitted": 14,
+          "mainSelected": 14,
+          "extendedSelected": 14,
+          "prefixPreserved": true,
+          "underfill": 36,
+          "slotBands": {
+            "primary": 12,
+            "rejected": 140,
+            "secondary": 1,
+            "fallback": 1
+          }
+        },
+        "underfill": {
+          "sourceRows": 269,
+          "rawInput": 154,
+          "scored": 154,
+          "admitted": 14,
+          "ranked": 14,
+          "reasons": {
+            "admitted": 14,
+            "unqualified_without_independent_evidence": 124,
+            "below_primary_threshold": 9,
+            "mature_nonlocal_critical_without_evidence": 2,
+            "below_secondary_threshold": 3,
+            "below_fallback_threshold": 2
+          },
+          "rejectedExamples": {
+            "unqualified_without_independent_evidence": [
+              {
+                "url": "https://economictimes.indiatimes.com/markets/stocks/live-blog/bse-sensex-today-nifty50-stock-market-live-updates-gift-nifty-adani-enterprises-iocl-share-price-07-december-2026/liveblog/136512124.cms",
+                "title": "Sensex Today | Nifty 50 | Stock Market Live Updates: GIFT Nifty signals a positive start; Asian shares trade lower",
+                "ageHours": 0.8698225,
+                "score": 0.5157018135245902,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://ndtv.com/education/ibps-clerk-prelims-result-2026-live-updates-csa-scorecard-releasing-shortly-mains-exam-date-12427032",
+                "title": "IBPS Clerk Prelims Result 2026 Live Updates: CSA Scorecard Releasing Shortly, Mains Exam Date",
+                "ageHours": 0.9703780555555556,
+                "score": 0.512817022996357,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thehindu.com/news/the-hindu-morning-digest-december-7-2026/article71785003.ece",
+                "title": "Morning Digest: Eisenkot stakes claim to form new Israel govt; Trinamool says NCP(SP), RJD out of INDIA bloc’s strategy talks, and more",
+                "ageHours": 1.1126002777777777,
+                "score": 0.4405401559653916,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              }
+            ],
+            "below_primary_threshold": [
+              {
+                "url": "https://bbc.co.uk/news/articles/c6z9d0gqe2pno",
+                "title": "Eisenkot says he's ready to form Israeli government",
+                "ageHours": 0.9945447222222222,
+                "score": 0.48904216351616675,
+                "threshold": 0.5,
+                "independent": 2,
+                "topFeedHits": 2.5645750340535796
+              },
+              {
+                "url": "https://thehindu.com/news/international/pakistan-accuses-indian-spy-agency-of-orchestrating-deadly-mine-attack/article71784517.ece",
+                "title": "India rejects Pakistan’s accusation of its role in deadly mine attack",
+                "ageHours": 1.0484336111111112,
+                "score": 0.4832572375460936,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://economictimes.indiatimes.com/markets/us-stocks/news/cyberattack-disrupts-bain-backed-software-firm-whis-ipo-plan-sources/articleshow/136512464.cms",
+                "title": "Cyberattack disrupts Bain-backed software firm WHI's IPO plan: Sources",
+                "ageHours": 0.36398916666666664,
+                "score": 0.468574081284153,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              }
+            ],
+            "mature_nonlocal_critical_without_evidence": [
+              {
+                "url": "https://ndtv.com/india-news/bengal-cop-found-dead-at-home-mamata-banerjees-party-alleges-cover-up-12426502",
+                "title": "Bengal Cop Found Dead At Home, Mamata Banerjee's Party Alleges \"Cover-Up\"",
+                "ageHours": 8.436766944444445,
+                "score": 0.4376337352003643,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://ndtv.com/india-news/car-plunges-into-gujarat-canal-4-cops-killed-ex-armyman-swims-to-safety-12426308",
+                "title": "Car Plunges Into Gujarat Canal, 4 Cops Killed, Ex-Armyman Swims To Safety",
+                "ageHours": 9.5998225,
+                "score": 0.404267387295082,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "below_secondary_threshold": [
+              {
+                "url": "https://livemint.com/market/stock-market-news/us-markets-week-ahead-federal-reserve-rate-decision-november-inflation-data-broadcom-results-to-drive-wall-street-11796582618269.html",
+                "title": "US markets week ahead: Federal Reserve rate decision, November inflation data, Broadcom results to drive Wall Street",
+                "ageHours": 7.569266944444444,
+                "score": 0.37432430897085606,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://aljazeera.com/news/2026/12/6/the-gambias-incumbent-barrow-re-elected-for-third-presidential-term?traffic_source=rss",
+                "title": "The Gambia’s incumbent Barrow re-elected for third presidential term",
+                "ageHours": 5.219266944444445,
+                "score": 0.313545620446266,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://bbc.co.uk/sport/football/videos/c32l5g5n952eo",
+                "title": "Late Gabriel header rescues point for Arsenal against Spurs",
+                "ageHours": 6.5337113888888885,
+                "score": 0.3062205799868951,
+                "threshold": 0.4,
+                "independent": 1,
+                "topFeedHits": 0
+              }
+            ],
+            "below_fallback_threshold": [
+              {
+                "url": "https://ndtv.com/india-news/punjab-government-bus-stolen-in-chief-ministers-constituency-12426172",
+                "title": "Punjab Government Bus Stolen In Chief Minister's Constituency",
+                "ageHours": 10.288155833333333,
+                "score": 0.3287824146174864,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://timesofoman.com//article/180027-hm-hosts-state-banquet-in-honour-of-singaporean-president",
+                "title": "HM hosts state banquet in honour of Singaporean President",
+                "ageHours": 8.361211388888888,
+                "score": 0.2734644324459115,
+                "threshold": 0.33,
+                "independent": 1,
+                "topFeedHits": 0
+              }
+            ]
+          }
+        },
+        "elapsedMs": 122,
+        "ranked": 14
+      },
+      {
+        "id": "rank-extra-2",
+        "blob": "9e467db7f0348f2c7fd88a0865874896100d7486",
+        "clock": 1796727817121,
+        "mainBefore": "084bc82ec5557968cb34e1a4d5a91b524482ad85dfb19c27b5f528b2b17bcc45",
+        "mainAfter": "084bc82ec5557968cb34e1a4d5a91b524482ad85dfb19c27b5f528b2b17bcc45",
+        "evaluationUnchanged": true,
+        "mainUnchanged": true,
+        "prefixPreserved": true,
+        "rankDiagnostics": {
+          "scored": 229,
+          "admitted": 31,
+          "mainSelected": 25,
+          "extendedSelected": 25,
+          "prefixPreserved": true,
+          "underfill": 25,
+          "slotBands": {
+            "primary": 28,
+            "secondary": 2,
+            "rejected": 198,
+            "fallback": 1
+          }
+        },
+        "underfill": {
+          "sourceRows": 279,
+          "rawInput": 229,
+          "scored": 229,
+          "admitted": 31,
+          "ranked": 25,
+          "reasons": {
+            "admitted": 31,
+            "below_primary_threshold": 12,
+            "unqualified_without_independent_evidence": 185,
+            "mature_nonlocal_critical_without_evidence": 1
+          },
+          "rejectedExamples": {
+            "below_primary_threshold": [
+              {
+                "url": "https://timesofoman.com//article/180104-singapore-president-briefed-on-greater-muscat-structure-plan-at-sultan-haitham-city",
+                "title": "Singapore President briefed on Greater Muscat Structure Plan at Sultan Haitham City",
+                "ageHours": 0.5480891666666666,
+                "score": 0.49761138144409,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://livemint.com/market/stock-market-news/titan-kalyan-jewellers-pc-jeweller-to-thangamayil-jewellery-stocks-rise-ahead-of-us-fed-meeting-should-you-buy-11796721762702.html",
+                "title": "Titan, Kalyan Jewellers, PC Jeweller to Thangamayil: Jewellery stocks rise ahead of US Fed meeting; should you buy?",
+                "ageHours": 0.6486447222222222,
+                "score": 0.4643421596083789,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://bbc.co.uk/news/articles/ckn90qz0e4lyo",
+                "title": "How will the under-16s social media ban work?",
+                "ageHours": 1.0661447222222222,
+                "score": 0.46307700075192243,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 0
+              }
+            ],
+            "unqualified_without_independent_evidence": [
+              {
+                "url": "https://thehindu.com/news/national/inside-delhis-1500-crore-secret-drug-factory-how-cartel-hid-mdma-inside-metal-pistons-to-smuggle-it-to-nz/article71790926.ece",
+                "title": "Inside Delhi’s ₹1,500-crore secret drug factory: how cartel hid MDMA inside metal pistons to smuggle it to NZ",
+                "ageHours": 0.2217002777777778,
+                "score": 0.46609876252276866,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://timesofoman.com//article/180106-spouse-of-singapore-president-visits-association-of-early-intervention-for-children-with-disability",
+                "title": "Spouse of Singapore President visits Association of Early Intervention for Children with Disability",
+                "ageHours": 0.43836694444444446,
+                "score": 0.4598829155282332,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://bbc.co.uk/sport/american-football/videos/c615e238z83po",
+                "title": "Seahawks breeze past Cowboys in hunt for the playoffs",
+                "ageHours": 0.06420027777777777,
+                "score": 0.4509450739981785,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "mature_nonlocal_critical_without_evidence": [
+              {
+                "url": "https://timesofindia.indiatimes.com/city/trichy/school-van-runs-over-elderly-man-relatives-protest/articleshow/136540422.cms",
+                "title": "School van runs over elderly man, relatives protest",
+                "ageHours": 8.193644722222222,
+                "score": 0.3452642907559199,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ]
+          }
+        },
+        "elapsedMs": 202,
+        "ranked": 25
+      },
+      {
+        "id": "rank-extra-3",
+        "blob": "60a35c4b398ec30c02a0da4531792cfc3308c055",
+        "clock": 1796747812557,
+        "mainBefore": "7814a7550094fe35a9fe158c01b842dea57aa7df7fecafc1c33dfe5fa06fc3ae",
+        "mainAfter": "7814a7550094fe35a9fe158c01b842dea57aa7df7fecafc1c33dfe5fa06fc3ae",
+        "evaluationUnchanged": true,
+        "mainUnchanged": true,
+        "prefixPreserved": true,
+        "rankDiagnostics": {
+          "scored": 235,
+          "admitted": 14,
+          "mainSelected": 14,
+          "extendedSelected": 14,
+          "prefixPreserved": true,
+          "underfill": 36,
+          "slotBands": {
+            "primary": 14,
+            "rejected": 221
+          }
+        },
+        "underfill": {
+          "sourceRows": 281,
+          "rawInput": 235,
+          "scored": 235,
+          "admitted": 14,
+          "ranked": 14,
+          "reasons": {
+            "admitted": 14,
+            "unqualified_without_independent_evidence": 211,
+            "below_primary_threshold": 5,
+            "below_secondary_threshold": 5
+          },
+          "rejectedExamples": {
+            "unqualified_without_independent_evidence": [
+              {
+                "url": "https://thehindu.com/sport/world-chess-championship-game-12-live-updates-gukesh-vs-sindarov-december-8-2026/article71791149.ece",
+                "title": "World Chess Championship LIVE: Gukesh opens with King's Pawn, Sindarov plays Petroff Defence",
+                "ageHours": 0.8987658333333334,
+                "score": 0.5450354064207651,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://timesofoman.com//article/180135-1000-job-opportunities-for-omanis-announced",
+                "title": "1,000 job opportunities for Omanis announced",
+                "ageHours": 0.16071027777777777,
+                "score": 0.4678484756375228,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thehindu.com/news/cities/Mangalore/dyfi-seeks-judicial-probe-into-autorickshaw-drivers-suicide-arrest-of-bjp-mla/article71791699.ece",
+                "title": "DYFI seeks judicial probe into autorickshaw driver’s suicide, arrest of BJP MLA",
+                "ageHours": 0.1940436111111111,
+                "score": 0.46689219148451727,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              }
+            ],
+            "below_primary_threshold": [
+              {
+                "url": "https://thehindu.com/news/international/far-right-party-will-lead-german-state-for-first-time-since-nazi-era/article71791879.ece",
+                "title": "Far-right party will lead German State for first time since Nazi era",
+                "ageHours": 1.3526547222222223,
+                "score": 0.4787685159751831,
+                "threshold": 0.5,
+                "independent": 2,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://thehindubusinessline.com/news/real-estate/elivaas-atharva-realty-to-launch-80-managed-homes-in-north-alibaug/article71791374.ece",
+                "title": "ELIVAAS, Atharva Realty to launch 80 managed homes in North Alibaug",
+                "ageHours": 2.529321388888889,
+                "score": 0.42481455031876136,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://dtnext.in/news/tamilnadu/dt-next-campus-mahindra-saarthi-abhiyaan-2026-27-here-is-how-to-apply",
+                "title": "DT Next Campus | Mahindra Saarthi Abhiyaan 2026-27; here is how to apply",
+                "ageHours": 2.4793213888888888,
+                "score": 0.4118227470400729,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "below_secondary_threshold": [
+              {
+                "url": "https://omanobserver.om/article/1200876/oman/ncsi-launches-ai-platform-for-media-content-production",
+                "title": "NCSI launches AI platform for media content production",
+                "ageHours": 4.553210277777778,
+                "score": 0.3486120053056565,
+                "threshold": 0.4,
+                "independent": 1,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://gadgets360.com/entertainment/news/fall-2-deadpoint-ott-release-date-plot-cast-when-where-to-watch-online-12434749",
+                "title": "Fall 2: Deadpoint OTT Release: Harriet Slater-Starrer Survival Film Gets India Streaming Date",
+                "ageHours": 4.292099166666667,
+                "score": 0.1565381386612022,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://gadgets360.com/entertainment/news/once-more-ott-release-date-plot-cast-when-where-to-watch-romantic-drama-online-12434421",
+                "title": "Once More OTT Release Date: When and Where to Watch Arjun Das-Starrer Romantic Drama Online?",
+                "ageHours": 5.032654722222222,
+                "score": 0.11562056124772316,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ]
+          }
+        },
+        "elapsedMs": 186,
+        "ranked": 14
+      },
+      {
+        "id": "rank-extra-4",
+        "blob": "381114e6dc3406e0d237409e5a648e61711cfad0",
+        "clock": 1796816103762,
+        "mainBefore": "7b5ec60275353ad1ccc874181e21e8c5db02ce4f5850de4be3df808899bb296e",
+        "mainAfter": "7b5ec60275353ad1ccc874181e21e8c5db02ce4f5850de4be3df808899bb296e",
+        "evaluationUnchanged": true,
+        "mainUnchanged": true,
+        "prefixPreserved": true,
+        "rankDiagnostics": {
+          "scored": 219,
+          "admitted": 25,
+          "mainSelected": 18,
+          "extendedSelected": 18,
+          "prefixPreserved": true,
+          "underfill": 32,
+          "slotBands": {
+            "primary": 22,
+            "secondary": 3,
+            "rejected": 194
+          }
+        },
+        "underfill": {
+          "sourceRows": 281,
+          "rawInput": 219,
+          "scored": 219,
+          "admitted": 25,
+          "ranked": 18,
+          "reasons": {
+            "admitted": 25,
+            "below_primary_threshold": 18,
+            "unqualified_without_independent_evidence": 173,
+            "below_secondary_threshold": 1,
+            "below_fallback_threshold": 2
+          },
+          "rejectedExamples": {
+            "below_primary_threshold": [
+              {
+                "url": "https://economictimes.indiatimes.com/markets/stocks/news/investors-pile-into-adanis-latest-retail-bond-sale-on-first-day/articleshow/136590737.cms",
+                "title": "Investors pile into Adani’s latest retail bond sale on first day",
+                "ageHours": 0.1849338888888889,
+                "score": 0.4933830441712205,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://dtnext.in/news/business/apple-outage-iphone-maker-faces-disruption-as-users-report-service-issues",
+                "title": "Apple outage: iPhone maker faces disruption as users report service issues",
+                "ageHours": 3.3016005555555554,
+                "score": 0.4856098201275046,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://timesofoman.com//article/180154-ey-defeat-deloitte-to-lift-oman-auditors-cup",
+                "title": "EY defeat Deloitte to lift Oman Auditor’s Cup",
+                "ageHours": 0.9868783333333333,
+                "score": 0.4664420150273224,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "unqualified_without_independent_evidence": [
+              {
+                "url": "https://thehindu.com/news/cities/chennai/complaints-against-personnel-of-greater-chennai-police-decline/article71794826.ece",
+                "title": "Complaints against personnel of Greater Chennai Police decline",
+                "ageHours": 0.03993388888888889,
+                "score": 0.4713133720400729,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://timesofoman.com//article/180164-oman-marks-international-anti-corruption-day",
+                "title": "Oman marks International Anti-Corruption Day",
+                "ageHours": 0.07632277777777778,
+                "score": 0.4702694285063752,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thehindu.com/books/let-everything-survive-shashi-tharoor-on-why-the-ramayana-belongs-to-everyone/article71794317.ece",
+                "title": "‘Let everything survive’: Shashi Tharoor on why the Ramayana belongs to everyone",
+                "ageHours": 0.1271561111111111,
+                "score": 0.46881109517304187,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              }
+            ],
+            "below_secondary_threshold": [
+              {
+                "url": "https://thehindu.com/sci-tech/technology/gadgets/motorola-launches-signature-27-with-snapdragon-8-elite-extreme-gen-6-in-india/article71794458.ece",
+                "title": "Motorola launches Signature 27 with Snapdragon 8 Elite Extreme Gen 6 in India",
+                "ageHours": 4.6613227777777775,
+                "score": 0.3796087778466401,
+                "threshold": 0.4,
+                "independent": 1,
+                "topFeedHits": 0
+              }
+            ],
+            "below_fallback_threshold": [
+              {
+                "url": "https://ndtv.com/entertainment/eetha-box-office-collection-day-5-films-india-net-collection-is-higher-than-maatrubhimis-worldwide-gross-12437426",
+                "title": "Eetha Box Office Collection Day 5: Film's India Net Collection Is Higher Than Maatrubhumi's Worldwide Gross",
+                "ageHours": 8.115489444444444,
+                "score": 0.0625884175774135,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://ndtv.com/entertainment/maatrubhumi-box-office-collection-day-5-no-signs-of-growth-for-salman-khans-film-amid-eetha-supremacy-12437369",
+                "title": "Maatrubhumi Box Office Collection Day 5: No Signs Of Growth For Salman Khan's Film Amid Eetha Supremacy",
+                "ageHours": 8.461045,
+                "score": 0.03300280737704914,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ]
+          }
+        },
+        "elapsedMs": 183,
+        "ranked": 18
+      },
+      {
+        "id": "rank-extra-5",
+        "blob": "5e5e29af4f222eac5087f0a21c85eb3fdc2de3bc",
+        "clock": 1796839085472,
+        "mainBefore": "4cc43b3bf7fe3b3ad814d6b3594d27a43f9cb087842becfe01408a691a91b2d1",
+        "mainAfter": "4cc43b3bf7fe3b3ad814d6b3594d27a43f9cb087842becfe01408a691a91b2d1",
+        "evaluationUnchanged": true,
+        "mainUnchanged": true,
+        "prefixPreserved": true,
+        "rankDiagnostics": {
+          "scored": 250,
+          "admitted": 18,
+          "mainSelected": 14,
+          "extendedSelected": 14,
+          "prefixPreserved": true,
+          "underfill": 36,
+          "slotBands": {
+            "primary": 13,
+            "rejected": 232,
+            "secondary": 4,
+            "fallback": 1
+          }
+        },
+        "underfill": {
+          "sourceRows": 297,
+          "rawInput": 250,
+          "scored": 250,
+          "admitted": 18,
+          "ranked": 14,
+          "reasons": {
+            "admitted": 18,
+            "unqualified_without_independent_evidence": 216,
+            "below_primary_threshold": 9,
+            "below_secondary_threshold": 6,
+            "below_fallback_threshold": 1
+          },
+          "rejectedExamples": {
+            "unqualified_without_independent_evidence": [
+              {
+                "url": "https://aljazeera.com/sports/liveblog/2026/12/9/arsenal-vs-real-madrid-live-uefa-champions-league?traffic_source=rss",
+                "title": "Arsenal vs Real Madrid LIVE: UEFA Champions League",
+                "ageHours": 0.9692977777777778,
+                "score": 0.4971103096539162,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thehindu.com/news/cities/Visakhapatnam/cricket-fever-grips-visakhapatnam-as-india-set-to-take-on-sri-lanka-in-first-odi/article71796827.ece",
+                "title": "Cricket fever grips Visakhapatnam as India set to take on Sri Lanka in first ODI",
+                "ageHours": 0.10207555555555556,
+                "score": 0.4695306193078324,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://thehindu.com/news/national/andhra-pradesh/goddess-padmavati-blesses-devotees-on-kalpavriksha-vahanam-hanumantha-vahanam-at-tiruchanur/article71795953.ece",
+                "title": "Goddess Padmavati blesses devotees on ‘Kalpavriksha Vahanam’, ‘Hanumantha Vahanam’ at Tiruchanur",
+                "ageHours": 0.2929088888888889,
+                "score": 0.4640558925318762,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              }
+            ],
+            "below_primary_threshold": [
+              {
+                "url": "https://thehindu.com/news/national/pavan-kapoor-succeeds-vikram-misri-as-next-foreign-secretary/article71796597.ece",
+                "title": "Pavan Kapoor to succeed Vikram Misri as Foreign Secretary",
+                "ageHours": 0.72902,
+                "score": 0.4966596760389354,
+                "threshold": 0.5,
+                "independent": 2,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thehindu.com/news/national/mod-signs-650-crore-contract-with-hal-to-upgrade-eoir-systems-on-32-coast-guard-aircraft/article71796130.ece",
+                "title": "MoD signs ₹650-crore contract with HAL to upgrade EO/IR systems on 32 Coast Guard aircraft",
+                "ageHours": 0.3776311111111111,
+                "score": 0.48282944041494613,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://timesofoman.com//article/180185-dhofar-governorate-launches-frankincense-street-project-in-mirbat-for-planting-3000-trees",
+                "title": "Dhofar Governorate launches Frankincense Street project in Mirbat for planting 3,000 trees",
+                "ageHours": 1.8276311111111112,
+                "score": 0.4412310797592084,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 0
+              }
+            ],
+            "below_secondary_threshold": [
+              {
+                "url": "https://gadgets360.com/tablets/reviews/oneplus-pad-go-2r-review-12438734",
+                "title": "OnePlus Pad Go 2r Review: A Budget Tablet With Its Priorities Set Straight",
+                "ageHours": 7.847908888888889,
+                "score": 0.3860026138433515,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://timesofoman.com//article/180168-wilayat-of-rakhyut-records-first-appearance-of-oman-anemonefish",
+                "title": "Wilayat of Rakhyut records first appearance of Oman anemonefish",
+                "ageHours": 5.853464444444445,
+                "score": 0.34912192167577416,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://indianexpress.com/article/entertainment/tamil/actor-sj-suryahs-car-collides-with-two-wheeler-in-chennai-elderly-woman-sustains-head-injury-10998377",
+                "title": "Actor SJ Suryah’s car collides with two-wheeler in Chennai, elderly woman sustains head injury",
+                "ageHours": 7.070964444444445,
+                "score": 0.276381352983252,
+                "threshold": 0.4,
+                "independent": 1,
+                "topFeedHits": 0
+              }
+            ],
+            "below_fallback_threshold": [
+              {
+                "url": "https://gadgets360.com/mobiles/news/lava-bold-n4-5g-n4-pro-price-india-launch-availability-specifications-features-12438793",
+                "title": "Lava Bold N4 5G With Vayu AI, Bold N4 Pro With 7,000mAh Battery Launched in India: Price, Features",
+                "ageHours": 8.114575555555556,
+                "score": 0.2464416899595726,
+                "threshold": 0.33,
+                "independent": 1,
+                "topFeedHits": 0
+              }
+            ]
+          }
+        },
+        "elapsedMs": 203,
+        "ranked": 14
+      },
+      {
+        "id": "rank-extra-6",
+        "blob": "684b9ba8d1fa97d1a7a9ae5b9b2290e51eca80c7",
+        "clock": 1796888481237,
+        "mainBefore": "05598951fc7f3d168109d3f0115c460d1c6ca19f3976735afbd1482671ed894f",
+        "mainAfter": "05598951fc7f3d168109d3f0115c460d1c6ca19f3976735afbd1482671ed894f",
+        "evaluationUnchanged": true,
+        "mainUnchanged": true,
+        "prefixPreserved": true,
+        "rankDiagnostics": {
+          "scored": 205,
+          "admitted": 21,
+          "mainSelected": 19,
+          "extendedSelected": 19,
+          "prefixPreserved": true,
+          "underfill": 31,
+          "slotBands": {
+            "primary": 21,
+            "rejected": 184
+          }
+        },
+        "underfill": {
+          "sourceRows": 283,
+          "rawInput": 205,
+          "scored": 205,
+          "admitted": 21,
+          "ranked": 19,
+          "reasons": {
+            "admitted": 21,
+            "unqualified_without_independent_evidence": 163,
+            "below_primary_threshold": 17,
+            "below_fallback_threshold": 2,
+            "below_secondary_threshold": 2
+          },
+          "rejectedExamples": {
+            "unqualified_without_independent_evidence": [
+              {
+                "url": "https://thehindu.com/news/cities/chennai/vandalur-tiger-escaped-key-day-wise-updates-massive-search-gfd-22-chennai/article71794899.ece",
+                "title": "Vandalur tiger trail: Day-wise updates as massive search is on to capture the big cat near Chennai",
+                "ageHours": 0.8383991666666667,
+                "score": 0.5546360894808744,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://ndtv.com/education/ntas-new-website-nta-gov-in-is-live-now-national-testing-agency-launches-new-website-for-neet-jee-other-major-exam-updates-12443465",
+                "title": "Testing Agency Launches New Website For NEET, JEE, Other Major Exam Updates",
+                "ageHours": 1.0333991666666666,
+                "score": 0.5110090403005464,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thehindu.com/news/cities/chennai/government-doctors-oppose-plans-for-public-plaza-around-omandurar-campus/article71787712.ece",
+                "title": "Government doctors oppose plans for public plaza around Chennai Omandurar campus",
+                "ageHours": 0.0667325,
+                "score": 0.4705445594262295,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              }
+            ],
+            "below_primary_threshold": [
+              {
+                "url": "https://thehindu.com/news/international/us-state-secretary-rubio-on-trade-deal-with-india/article71797393.ece",
+                "title": "No announcement on India trade deal during Modi’s G20 visit: Rubio",
+                "ageHours": 0.7642325,
+                "score": 0.4914105481107567,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thehindu.com/news/national/cwc-meeting-delimitation-bill-discussion/article71798803.ece",
+                "title": "Modi government using delimitation to weaken Opposition; 850-seat Lok Sabha will resemble Chinese legislature: Kharge",
+                "ageHours": 0.1317325,
+                "score": 0.48988390876649435,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://timesofoman.com//article/180199-his-majesty-begins-visit-to-south-and-north-al-batinah-governorates",
+                "title": "His Majesty begins visit to South and North Al Batinah governorates",
+                "ageHours": 1.6111769444444444,
+                "score": 0.4671129615898095,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 0
+              }
+            ],
+            "below_fallback_threshold": [
+              {
+                "url": "https://timesofoman.com//article/180188-central-bank-of-oman-raises-repo-rate-by-25-basis-points",
+                "title": "Central Bank of Oman raises repo rate by 25 basis points",
+                "ageHours": 11.837010277777777,
+                "score": 0.30565954121129324,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://arstechnica.com/tech-policy/2026/12/scotus-adopts-broad-definition-of-consumer-making-it-easier-to-sue-video-firms",
+                "title": "Supreme Court's 9-0 ruling against Paramount helps users fight privacy violations",
+                "ageHours": 11.271454722222222,
+                "score": 0.27368777436247727,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "below_secondary_threshold": [
+              {
+                "url": "https://ndtv.com/entertainment/eetha-box-office-collection-day-6-shraddha-kapoors-film-inches-closer-to-rs-50-crore-in-india-12442727",
+                "title": "Eetha Box Office Collection Day 6: Shraddha Kapoor's Film Inches Closer To Rs 50 Crore In India",
+                "ageHours": 4.122288055555556,
+                "score": 0.17714747381602913,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://ndtv.com/entertainment/maatrubhumi-box-office-collection-day-6-salman-khans-film-dips-earns-rs-28-crore-in-india-12442646",
+                "title": "Maatrubhumi Box Office Collection Day 6: Salman Khan's Film Dips, Earns Rs 28 Crore In India",
+                "ageHours": 4.566454722222222,
+                "score": 0.16440498747723137,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ]
+          }
+        },
+        "elapsedMs": 171,
+        "ranked": 19
+      },
+      {
+        "id": "rank-extra-7",
+        "blob": "f6d6cd73f0814615eb5975829426eec6d237d784",
+        "clock": 1796928047339,
+        "mainBefore": "1605390b25f769e6be10f42c989ba680d176e3a7ceb217614f4df8fc87cfd930",
+        "mainAfter": "1605390b25f769e6be10f42c989ba680d176e3a7ceb217614f4df8fc87cfd930",
+        "evaluationUnchanged": true,
+        "mainUnchanged": true,
+        "prefixPreserved": true,
+        "rankDiagnostics": {
+          "scored": 240,
+          "admitted": 16,
+          "mainSelected": 13,
+          "extendedSelected": 13,
+          "prefixPreserved": true,
+          "underfill": 37,
+          "slotBands": {
+            "primary": 13,
+            "rejected": 224,
+            "secondary": 2,
+            "fallback": 1
+          }
+        },
+        "underfill": {
+          "sourceRows": 289,
+          "rawInput": 240,
+          "scored": 240,
+          "admitted": 16,
+          "ranked": 13,
+          "reasons": {
+            "admitted": 16,
+            "unqualified_without_independent_evidence": 208,
+            "mature_nonlocal_critical_without_evidence": 1,
+            "below_primary_threshold": 8,
+            "below_secondary_threshold": 6,
+            "below_fallback_threshold": 1
+          },
+          "rejectedExamples": {
+            "unqualified_without_independent_evidence": [
+              {
+                "url": "https://thehindu.com/sport/gukesh-vs-sinarov-world-chess-championship-game-13-live-updates/article71799994.ece",
+                "title": "World Chess Championship game 13 LIVE: Sindarov only a draw away from dethroning Gukesh",
+                "ageHours": 0.21537194444444444,
+                "score": 0.5646409688069217,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://sports.ndtv.com/chess/d-gukesh-vs-javokhir-sindarov-live-updates-world-chess-championship-2026-game-13-result-analysis-moves-12445814",
+                "title": "D Gukesh vs Javokhir Sindarov LIVE Updates, World Chess Championship Game 13: Gukesh Takes Nearly 40 Minutes For A Move, Registers Unwanted Feat",
+                "ageHours": 1.6659275,
+                "score": 0.5046660143442623,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thehindu.com/news/national/telangana/gut-bacteria-may-hold-key-to-conserving-indias-slender-loris/article71798952.ece",
+                "title": "Gut bacteria may hold key to conserving India’s Slender Loris",
+                "ageHours": 0.3067608333333333,
+                "score": 0.4636585006830601,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              }
+            ],
+            "mature_nonlocal_critical_without_evidence": [
+              {
+                "url": "https://ndtv.com/india-news/mirzapur-like-wedding-horror-in-bihar-gangsters-brother-shot-dead-2-injured-12445816",
+                "title": "Mirzapur-Like Wedding Horror In Bihar: Gangster's Brother Shot Dead, 2 Injured",
+                "ageHours": 4.821205277777778,
+                "score": 0.5413588649817851,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "below_primary_threshold": [
+              {
+                "url": "https://dtnext.in/news/tamilnadu/fresh-grounds-must-for-arrest-after-bnss-notice-says-madras-hc",
+                "title": "Fresh grounds must for arrest after BNSS notice, says Madras HC",
+                "ageHours": 3.8839830555555555,
+                "score": 0.48562343693078325,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://thehindu.com/news/international/trump-says-will-extend-china-trade-truce/article71801264.ece",
+                "title": "Trump says will extend China trade truce",
+                "ageHours": 0.9659275,
+                "score": 0.47775536368452715,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://dtnext.in/news/business/tvs-family-partition-row-venu-srinivasan-son-decline-court-appointed-mediation",
+                "title": "TVS family partition row: Venu Srinivasan, son decline court-appointed mediation",
+                "ageHours": 1.1698163888888888,
+                "score": 0.4456765840852557,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 0
+              }
+            ],
+            "below_secondary_threshold": [
+              {
+                "url": "https://thehindu.com/news/cities/Tiruchirapalli/farm-workers-union-stages-protest-in-pudukottai/article71796651.ece",
+                "title": "Farm workers’ union stages protest in Pudukottai",
+                "ageHours": 7.208149722222222,
+                "score": 0.3964875079690346,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://omanobserver.om/article/1200990/oman/armed-forces-day-today-hm-receives-greetings-from-sayyid-shihab",
+                "title": "Armed Forces Day today: HM receives greetings from Sayyid Shihab",
+                "ageHours": 5.6359275,
+                "score": 0.3175504456517403,
+                "threshold": 0.4,
+                "independent": 1,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://livemint.com/market/stock-market-news/nifty-prediction-for-tomorrow-experts-warn-of-more-profit-booking-rsi-below-60-check-support-resistance-levels-11796908591465.html",
+                "title": "Nifty prediction for tomorrow: Experts warn of more profit-booking; RSI below 60. Check support, resistance levels",
+                "ageHours": 5.204538611111111,
+                "score": 0.3139681545992714,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "below_fallback_threshold": [
+              {
+                "url": "https://gadgets360.com/entertainment/news/niram-ott-release-date-when-and-where-to-watch-online-amazon-prime-video-12444269",
+                "title": "Niram OTT Release Date: When and Where to Watch the Preethi Asrani-Starrer Crime Thriller Online",
+                "ageHours": 9.038983055555555,
+                "score": 0.02035704348816032,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ]
+          }
+        },
+        "elapsedMs": 187,
+        "ranked": 13
+      },
+      {
+        "id": "rank-extra-8",
+        "blob": "531df219650100e43acd85982d1b9467879c5521",
+        "clock": 1796968253750,
+        "mainBefore": "45b9626309f13cc2162cd5830501ff89d60dcce585c8ee95dd28388c0b255416",
+        "mainAfter": "45b9626309f13cc2162cd5830501ff89d60dcce585c8ee95dd28388c0b255416",
+        "evaluationUnchanged": true,
+        "mainUnchanged": true,
+        "prefixPreserved": true,
+        "rankDiagnostics": {
+          "scored": 190,
+          "admitted": 18,
+          "mainSelected": 18,
+          "extendedSelected": 18,
+          "prefixPreserved": true,
+          "underfill": 32,
+          "slotBands": {
+            "primary": 16,
+            "rejected": 172,
+            "secondary": 2
+          }
+        },
+        "underfill": {
+          "sourceRows": 285,
+          "rawInput": 190,
+          "scored": 190,
+          "admitted": 18,
+          "ranked": 18,
+          "reasons": {
+            "admitted": 18,
+            "unqualified_without_independent_evidence": 162,
+            "below_primary_threshold": 8,
+            "below_secondary_threshold": 1,
+            "below_fallback_threshold": 1
+          },
+          "rejectedExamples": {
+            "unqualified_without_independent_evidence": [
+              {
+                "url": "https://thehindu.com/news/cities/chennai/vandalur-tiger-escaped-key-day-wise-updates-massive-search-gfd-22-chennai/article71794899.ece",
+                "title": "Vandalur tiger trail: Day-wise updates as massive search is on to capture the big cat near Chennai",
+                "ageHours": 1.0082638888888888,
+                "score": 0.5497629212204007,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://thehindu.com/news/national/at-unsc-india-condemns-pakistan-weaponising-afghanistans-access-to-world-in-breach-of-international-standards/article71802796.ece",
+                "title": "At UNSC, India condemns Pakistan \"weaponising\" Afghanistan's access to world in breach of international standards",
+                "ageHours": 0.09104166666666667,
+                "score": 0.46984716530054643,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://thehindubusinessline.com/news/cyclone-kaani-fishing-restrictions-in-southern-keralam-lakshadweep-coasts/article71802719.ece",
+                "title": "Cyclone Kaani: Fishing restrictions in southern Keralam, Lakshadweep coasts",
+                "ageHours": 0.3682638888888889,
+                "score": 0.4618940687613843,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "below_primary_threshold": [
+              {
+                "url": "https://ndtv.com/world-news/saudi-crown-prince-mohammed-bin-salman-to-skip-g20-summit-amid-houthi-conflict-12448282",
+                "title": "Saudi Crown Prince To Skip G20 Summit Amid Houthi Conflict",
+                "ageHours": 0.29381944444444447,
+                "score": 0.4668732177373504,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://economictimes.indiatimes.com/markets/us-stocks/news/ride-hailing-company-indrive-eyes-ipo-in-early-2027/articleshow/136642930.cms",
+                "title": "Ride-hailing company InDrive eyes IPO in early 2027",
+                "ageHours": 0.9707638888888889,
+                "score": 0.45116660974499095,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://livemint.com/market/stock-market-news/multibagger-stock-sterlite-technologies-shares-plunge-30-in-3-months-whats-behind-fall-and-what-should-investors-do-11796964517581.html",
+                "title": "Multibagger stock: Sterlite Technologies shares plunge 30% in 3 months; what's behind fall and what should investors do?",
+                "ageHours": 0.7810416666666666,
+                "score": 0.44087175546448093,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "below_secondary_threshold": [
+              {
+                "url": "https://thehindu.com/data/champions-in-blue-strangers-in-white-womens-cricket-at-50/article71801133.ece",
+                "title": "Champions in blue, strangers in white: women’s cricket at 50",
+                "ageHours": 4.192152777777777,
+                "score": 0.36661856785063757,
+                "threshold": 0.4,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ],
+            "below_fallback_threshold": [
+              {
+                "url": "https://timesofindia.indiatimes.com/life-style/people/at-6-he-found-an-injured-turtle-in-the-paddy-fields-of-telangana-30-years-later-sujeeth-anne-thalwar-has-rescued-over-10000-turtles-and-tortoises-and-rediscovered-freshwater-otters-in-his-home-district/articleshow/136591899.cms",
+                "title": "At 6, he rescued a turtle. Today, he has saved 10,000",
+                "ageHours": 9.348263888888889,
+                "score": 0.19509079007285973,
+                "threshold": 0.33,
+                "independent": 0,
+                "topFeedHits": 0
+              }
+            ]
+          }
+        },
+        "elapsedMs": 172,
+        "ranked": 18
+      },
+      {
+        "id": "rank-extra-9",
+        "blob": "9814da4158fe4aa3b22aa1448ee55df27417c4df",
+        "clock": 1796986424836,
+        "mainBefore": "733353c1afd77db9f26708b71cfb2844308881d3ac8b2ab72b6aee8e4064eb71",
+        "mainAfter": "733353c1afd77db9f26708b71cfb2844308881d3ac8b2ab72b6aee8e4064eb71",
+        "evaluationUnchanged": true,
+        "mainUnchanged": true,
+        "prefixPreserved": true,
+        "rankDiagnostics": {
+          "scored": 211,
+          "admitted": 27,
+          "mainSelected": 19,
+          "extendedSelected": 19,
+          "prefixPreserved": true,
+          "underfill": 31,
+          "slotBands": {
+            "primary": 24,
+            "rejected": 184,
+            "secondary": 3
+          }
+        },
+        "underfill": {
+          "sourceRows": 280,
+          "rawInput": 211,
+          "scored": 211,
+          "admitted": 27,
+          "ranked": 19,
+          "reasons": {
+            "admitted": 27,
+            "unqualified_without_independent_evidence": 173,
+            "below_primary_threshold": 11
+          },
+          "rejectedExamples": {
+            "unqualified_without_independent_evidence": [
+              {
+                "url": "https://thehindu.com/news/cities/chennai/vandalur-tiger-escape-live-updates-arignar-anna-zoological-park-vandalur-chennai-december-11-2026/article71802670.ece",
+                "title": "Tranquillised Vandalur tiger remains elusive; search operations temporarily halted | LIVE",
+                "ageHours": 0.3382877777777778,
+                "score": 0.5493114162112932,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              },
+              {
+                "url": "https://sports.ndtv.com/us/us-streamers/nickeh30-reacts-after-fortnite-loses-best-ongoing-game-award-to-the-witcher-3-12449698",
+                "title": "NickEh30 Reacts After Fortnite Loses Best Ongoing Game Award To The Witcher 3",
+                "ageHours": 0.6896766666666667,
+                "score": 0.5208699316939891,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://ndtv.com/business-news/stock-market-sensex-share-market-nifty-live-updates-today-11-december-oil-prices-12448145",
+                "title": "Stock Market Highlights, Sensex Today: Sensex Closes 500 Points Higher Amid Tech Stock Sell-Off",
+                "ageHours": 0.81301,
+                "score": 0.5173316803278689,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 1.3562071871080221
+              }
+            ],
+            "below_primary_threshold": [
+              {
+                "url": "https://thehindu.com/sport/cricket/big-bash-league-in-chennai-leveraging-cricket-for-india-australia-bilateral-ties/article71803424.ece",
+                "title": "Big Bash League in Chennai: Leveraging cricket for India-Australia bilateral ties",
+                "ageHours": 0.6546766666666667,
+                "score": 0.47597239071038244,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://bbc.co.uk/sport/football/articles/cw7725yz0pvzo",
+                "title": "207? 77? 42? Calculating how many points Man City could be deducted",
+                "ageHours": 1.0857877777777778,
+                "score": 0.4662273998178507,
+                "threshold": 0.5,
+                "independent": 0,
+                "topFeedHits": 0
+              },
+              {
+                "url": "https://dtnext.in/news/chennai/kumki-elephant-saves-the-day-helps-veterinarian-tranquilise-elusive-tiger",
+                "title": "Kumki elephant saves the day, helps veterinarian tranquilise elusive tiger",
+                "ageHours": 0.8521766666666667,
+                "score": 0.45478919906704085,
+                "threshold": 0.5,
+                "independent": 1,
+                "topFeedHits": 0
+              }
+            ]
+          }
+        },
+        "elapsedMs": 173,
+        "ranked": 19
+      }
+    ],
+    "reasonCounts": {
+      "admitted": 314,
+      "unqualified_without_independent_evidence": 2729,
+      "below_primary_threshold": 133,
+      "below_secondary_threshold": 49,
+      "mature_nonlocal_critical_without_evidence": 8,
+      "below_fallback_threshold": 29
+    }
+  },
+  "labels": {
+    "labelled": 210,
+    "counts": {
+      "same-occurrence => related-context": 29,
+      "same-occurrence => same-story": 9,
+      "same-report => uncertain": 1,
+      "same-report => related-context": 2,
+      "same-occurrence => uncertain": 27,
+      "uncertain => uncertain": 2,
+      "same-thread => uncertain": 15,
+      "same-thread => related-context": 11,
+      "distinct-occurrence => uncertain": 114
+    },
+    "claimInventoryCount": 300
+  },
+  "limitations": [
+    "Historical contributor labels are not independent ground truth; distinct occurrence may be same story.",
+    "300 extracted claims are not human-labelled.",
+    "Development server single reload sample and 30 warm route samples; no production baseline comparator.",
+    "Actual 2570 reports; 3k/10k not available.",
+    "The incremental cohort removed 14 of 17 rank anchors initially, limiting vector reuse.",
+    "No live deployment or merge."
+  ]
+}
