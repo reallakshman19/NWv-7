@@ -4,6 +4,13 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '27 */3 * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/insight_refresh.yml'
+      - 'scripts/publish_insight_story_first_reader.mjs'
+      - 'scripts/insight-story-first/**'
+      - 'config/insight_story_first.json'
   pull_request:
     branches: [main]
     paths:
@@ -27,7 +34,7 @@ concurrency:
 
 jobs:
   certify:
-    if: github.event_name == 'pull_request' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -54,6 +61,12 @@ jobs:
       - name: Replay producer manifest, shard identity and cache reuse (advisory)
         continue-on-error: true
         run: node scripts/test_insight_story_first_publication.mjs
+      - name: Recover pinned historical rank sources for actual producer replay (advisory)
+        continue-on-error: true
+        run: |
+          node scripts/materialize_insight_ranked_editions.mjs "$RUNNER_TEMP/pinned-insight"
+          node scripts/insight-story-first/stage-pinned-rank-archive.mjs "$RUNNER_TEMP/pinned-insight" "$RUNNER_TEMP/rank-archive"
+          echo "INSIGHT_RANK_ARCHIVE=$RUNNER_TEMP/rank-archive" >> "$GITHUB_ENV"
       - name: Replay semantic producer and ranked projection from actual archive (advisory)
         continue-on-error: true
         run: |
@@ -85,7 +98,6 @@ jobs:
       - name: Replay immutable rank editions (advisory)
         continue-on-error: true
         run: |
-          node scripts/materialize_insight_ranked_editions.mjs "$RUNNER_TEMP/pinned-insight"
           node scripts/insight-story-first/rank-replay.mjs "$RUNNER_TEMP/pinned-insight" "$RUNNER_TEMP/insight-story-first"
           node scripts/insight-story-first/source-label-replay.mjs "$RUNNER_TEMP/pinned-insight/labelled/public/newsdata" "$RUNNER_TEMP/insight-story-first"
           node scripts/insight-story-first/lsie-replay.mjs "$RUNNER_TEMP/insight-story-first" "$RUNNER_TEMP/insight-story-first-reader"
@@ -102,6 +114,8 @@ jobs:
             ${{ runner.temp }}/insight-story-first/cache-replay.json
             ${{ runner.temp }}/insight-story-first/rank-replay.json
             ${{ runner.temp }}/insight-story-first/lsie-replay.json
+            ${{ runner.temp }}/insight-story-first/rank-ledger.json
+            ${{ runner.temp }}/insight-story-first/issue-memory.json
             ${{ runner.temp }}/insight-story-first/source-label-replay.json
             ${{ runner.temp }}/insight-story-first/incremental-replay.json
             ${{ runner.temp }}/insight-story-first/manifest.json
@@ -116,7 +130,7 @@ jobs:
     needs: certify
     if: >-
       !cancelled() && (needs.certify.result == 'success' ||
-        (needs.certify.result == 'skipped' && contains(fromJSON('["schedule","workflow_dispatch","workflow_run"]'), github.event_name))) &&
+        (needs.certify.result == 'skipped' && contains(fromJSON('["schedule","workflow_dispatch","workflow_run","push"]'), github.event_name))) &&
       github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
       vars.DATA_ACQUISITION_MODE != 'consumer'
     runs-on: ubuntu-latest
@@ -170,6 +184,14 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check -r scripts/insight-story-first/requirements.txt
           python scripts/insight-story-first/semantic_embeddings.py
+      - name: Recover bounded original rank editions from Git history (advisory)
+        if: steps.story_first_ledger.outcome == 'success'
+        continue-on-error: true
+        run: |
+          cutoff=$(node -e "const p=require('./config/insight_story_first.json'); const s=require('./public/newsdata/sections_latest.json'); console.log(new Date(s.fetchedAt-p.historyHours*3600000).toISOString())")
+          git fetch --no-tags --shallow-since="$cutoff" origin +refs/heads/main:refs/remotes/origin/main
+          node scripts/insight-story-first/recover-ranked-snapshots.mjs "$RUNNER_TEMP/rank-archive" origin/main
+          echo "INSIGHT_RANK_ARCHIVE=$RUNNER_TEMP/rank-archive" >> "$GITHUB_ENV"
       - name: Publish lightweight story reader projection (advisory)
         id: story_first_reader
         if: steps.story_first_ledger.outcome == 'success'
