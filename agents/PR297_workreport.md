@@ -3,6 +3,64 @@
 | Field | State |
 |---|---|
 | Mission | INS-N01–05: persistent story intelligence and lightweight reader |
+| Source | Owner five-day proof, same-day + expansion, performance plan |
+| PR | #297 draft OPEN |
+| Branch | feat/insight-story-first-producer |
+| Base | 0ffd19cb694ff4be1f3921b9289f049c7cc2235f |
+| Current code HEAD | f80400c1e2563963ed93d81c603c4eea7b1d3def (following commit documentation only) |
+| PR status | Open; unmerged |
+| Current stage | 3 — functional reconciliation and IR preparation |
+| Last completed stage | 2 — producer/reader implementation checkpoint |
+| Engineering status | Partial; functional replay 0 selected / 14 admitted |
+| Exact next action | N03-R1: retain per-anchor audit; independently label 200 relationships and repair generalized identity |
+Handover in 60 seconds: real ONNX/cache executed; current narrow scopes fail to produce eligible stories. Main untouched; reader wired but no actual browser. Highest risk: false positives if similarity promoted to identity and false negatives from legacy scope restrictions. Do not loosen threshold blindly. Next action above.
+## 1. Mission and engineering intent
+Owner outcome: show ten highest eligible multi-angle stories drawn from Top50 Top Stories; five-day evolving timeline, multiple distinct angles within each day, '+' expands same-day details; limit repetition of the same angle, not genuine developments. Preserve Main core ranking, no new filters or unnecessary tabs, no paid API.
+
+Scope includes producer ledger, semantic/entity retrieval, typed graph, claim projection and cached reader. No paid APIs, forced daily quota, new artificial gates, mocks or merge without approval.
+## 2. Mission status
+| Item | Priority | Status | Stage | Evidence |
+|---|---|---|---|---|
+| N01 ledger and publication replay | P0 | VALIDATED | 3 | 2771 URLs, 2840 versions, hash replay pass |
+| N02 embedding and lexical/entity indexing | P0 | IMPLEMENTED | 3 | 2760 vectors cold / 0 repeat; accuracy not verified |
+| N03 typed graph | P0 | IN_PROGRESS | 3 | 4 qualified scopes, 14 ranked, 0 selected |
+| N04 claim/day projection | P0 | IMPLEMENTED | 3 | 7 checks, manual labels only |
+| N05 lightweight reader | P0 | IMPLEMENTED | 3 | wired; browser not run |
+| IR prompts and roadmap | P1 | DONE | 3 | agents/onboard-ir/PR297/ |
+## 3. Engineering item register
+| ID | Type | Priority | Status | Summary | Current PR? |
+|---|---|---|---|---|---|
+| ISS-001 | defect | P0 | ACCEPTED | incomplete Dec11 archive | yes |
+| RISK-001 | risk | P0 | INVESTIGATING | similarity cannot prove identity | yes |
+| DEC-001 | decision | P0 | ACCEPTED | independent producer | yes |
+| RISK-002 | risk | P1 | INVESTIGATING | local Git DNS unavailable; browser not executed | yes |
+| ISS-002 | defect | P0 | VALIDATED | earlier empty connector replay corrected | yes |
+| RISK-003 | risk | P1 | INVESTIGATING | real scheduled publication not executed | yes |
+| QST-001 | question | P0 | INVESTIGATING | shared Top50 authority supplies only 14 anchors | yes |
+| ISS-003 | defect | P0 | INVESTIGATING | zero selected; four qualified scopes | yes |
+| ISS-004 | defect | P1 | ACCEPTED | relation audit not uploaded from CI temp | yes |
+| RISK-004 | risk | P1 | INVESTIGATING | English model multilingual coverage unproved | yes |
+| DEBT-001 | debt | P1 | ACCEPTED | legacy page exceeds 600 lines, settings UI incomplete | yes |
+| DEC-002 | decision | P1 | ACCEPTED | pinned local ONNX exact cosine, content-address reuse | yes |
+## 4. Validation
+See audit/evidence/insight-story-first-n03-n05-20261212.json; exact code subject f80400c1e2563963ed93d81c603c4eea7b1d3def. Real archive producer and CI pass, editorial selection FAIL. Projection only: seven checks with manually labelled source inputs. No independent review executed, no live deploy, no actual browser. 
+## 5. Next five
+
+| Task | Scope and quantitative objective | Why now; alternative rejected |
+|---|---|---|
+| N03-R1 | Capture 14 anchor decision trails; 200 independently labelled positive/hard-negative held-out relationships; precision >=95%, recall >=80%; generalized identity | Zero selections and only four explicit scopes; reject loosening similarity threshold or story-specific keywords |
+| N02/N05-R1 | Read-only shared rank extension over 15 editions, up to 50 genuine admitted anchors; exact Main selected prefix and byte parity | Existing rank authority supplies 14 only; reject fabricating ranks or altering Main diversity caps |
+| N04-R1 | 300 independent claim labels, >=50 same-day cases, preserve contradictions, repeated syndicated facts and genuinely new claims | Human-labelled projection is not automatic extraction; reject count-based angle heuristics |
+| N01/N02-R2 | Real 3k/10k if archive available, 200-report increment; audit artifact retention; verify time window and nonempty payload; <=120 s target | Cache verified only identical replay; reject synthetic scale or empty payload benchmark |
+| N05-R2 | 90 actual edition/mode/viewport cases; 200 ms cached, 1.5 s cold, 100 ms expansion targets; no Main regression | UI integration and fallback not proved; reject green unit suite as substitute for real browser |
+Continue with warnings; no artificial gates; no forced count or merge without owner Approved.
+
+## 6. Prior checkpoint (historical, superseded current status)
+# PR297 — Insight story-first producer
+## 0. PR Mission Control
+| Field | State |
+|---|---|
+| Mission | INS-N01–05: persistent story intelligence and lightweight reader |
 | Source | Owner five-day proof, same-day plus expansion, performance plan |
 | PR | #297 draft OPEN |
 | Branch | feat/insight-story-first-producer |
@@ -44,3 +102,4 @@ Actual exact function execution in connector JS: 4,736 source observations, 2,85
 4. Claims and angle projection; 300 claims including 50 same-day cases; preserve contradictions and changes.
 5. Lightweight ranked reader, + disclosure, 15 editions × 3 modes × 2 viewports and cold/warm measurements.
 No merge. Owner approval required.
+

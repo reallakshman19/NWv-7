@@ -1,0 +1,131 @@
+{
+  "codeSha": "f80400c1e2563963ed93d81c603c4eea7b1d3def",
+  "baseSha": "0ffd19cb694ff4be1f3921b9289f049c7cc2235f",
+  "date": "2026-12-12",
+  "sources": [
+    {
+      "name": "insight_2026-12-07.json",
+      "blob": "686a2768f80e93d48c1b67eb8d3e370606bddff0"
+    },
+    {
+      "name": "insight_2026-12-08.json",
+      "blob": "11189fb7aecb49bba62aab9f7a52fde489dacaaf"
+    },
+    {
+      "name": "insight_2026-12-09.json",
+      "blob": "bbfbea6717b103009daffb2bddd6b822d9f1555e"
+    },
+    {
+      "name": "insight_2026-12-10.json",
+      "blob": "791f623d0feb52e59726c85d87d8081804b1e265"
+    },
+    {
+      "name": "insight_2026-12-11.json",
+      "blob": "bda327c540a100f63778f33552c55a310c9bed4e"
+    },
+    {
+      "name": "sections_latest.json",
+      "blob": "ca08c78abbcc1fe92a565efca3c125b693406801"
+    }
+  ],
+  "runs": {
+    "producer": 48946668864,
+    "ci": 48946668882,
+    "pagesInspection": 48946668845,
+    "netlifyInspection": 48946668832
+  },
+  "archiveReplay": {
+    "urls": 2854,
+    "versions": 2921,
+    "reused": 2854,
+    "recomputed": 0
+  },
+  "publicationReplay": {
+    "urls": 2771,
+    "versions": 2840,
+    "rejectedObservations": 316,
+    "shards": 6,
+    "repeatLexicalReused": 2771,
+    "repeatLexicalComputed": 0,
+    "manifestReplay": "pass"
+  },
+  "semantic": {
+    "uniqueTexts": 2760,
+    "computedCold": 2760,
+    "reusedRepeat": 2760,
+    "computedRepeat": 0
+  },
+  "graph": {
+    "reports": 2751,
+    "qualifiedScopes": 4,
+    "rankedAnchors": 14,
+    "selected": 0,
+    "result": "CONTRADICTED_FUNCTIONAL_OUTCOME",
+    "manifestGzip": 171,
+    "detailGzipMax": 0
+  },
+  "projection": {
+    "method": "Exact committed projectDailyAngles function executed in connector JS with 11 actual archive reports and manually assigned angle/claim grouping; not automatic extraction or independent labelling",
+    "days": [
+      {
+        "date": "2026-12-08",
+        "angles": 1,
+        "claims": 2
+      },
+      {
+        "date": "2026-12-09",
+        "angles": 6,
+        "claims": 6
+      },
+      {
+        "date": "2026-12-10",
+        "angles": 2,
+        "claims": 3
+      }
+    ],
+    "checks": [
+      [
+        "C1",
+        "Six distinct same-day angles retained",
+        true
+      ],
+      [
+        "C2",
+        "Two distinct same-label claims retained",
+        true
+      ],
+      [
+        "C3",
+        "Repeated actual observation did not create new claim",
+        true
+      ],
+      [
+        "C4",
+        "Manually grouped similar-source observations consolidated with both links",
+        true
+      ],
+      [
+        "C5",
+        "Distinct same-day public-health developments retained",
+        true
+      ],
+      [
+        "G1",
+        "Descending chronology without forced empty days",
+        true
+      ],
+      [
+        "G2",
+        "Projected claim/source links trace to archive input",
+        true
+      ]
+    ]
+  },
+  "limitations": [
+    "No independent labels or measured automatic extraction accuracy",
+    "No browser walkthrough or measured nonempty payload performance",
+    "Scheduled publication skipped on PR",
+    "Relationship audit temporary artifact not retained",
+    "Local Git DNS unavailable"
+  ]
+}

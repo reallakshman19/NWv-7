@@ -1,0 +1,17 @@
+# Stage 1 — cold independent source derivation (PR297)
+READ ONLY. Independent reviewer: do not inspect candidate changes, producer diagnosis, results, concept note, Stage2, or PR description before recording your Stage1 response. If exposed, declare exactly what was seen and use a different unexposed reviewer where possible. This prompt is not a request to approve or change code.
+## Original owner outcome
+Insight should tell evolving angles of the same stories across a rolling five-day span, including multiple distinct same-day angles; '+' expands within a day; repeated same angle should be limited without losing genuinely different developments. Display up to ten multi-angle stories from shared Top50 Top Stories, preserving existing Main core ranking. No artificial gates, paid APIs, mocks or forced quota; fast reader; all defaults configurable. 
+## Original source and custody
+Repository https://github.com/reallakshman19/NWv-7; checkout baseline exactly 0ffd19cb694ff4be1f3921b9289f049c7cc2235f. Verify Git blob identities (not SHA256) against actual files:
+- public/newsdata/insight_2026-12-07.json — Git blob 686a2768f80e93d48c1b67eb8d3e370606bddff0
+- public/newsdata/insight_2026-12-08.json — Git blob 11189fb7aecb49bba62aab9f7a52fde489dacaaf
+- public/newsdata/insight_2026-12-09.json — Git blob bbfbea6717b103009daffb2bddd6b822d9f1555e
+- public/newsdata/insight_2026-12-10.json — Git blob 791f623d0feb52e59726c85d87d8081804b1e265
+- public/newsdata/insight_2026-12-11.json — Git blob bda327c540a100f63778f33552c55a310c9bed4e
+- public/newsdata/sections_latest.json — Git blob ca08c78abbcc1fe92a565efca3c125b693406801
+Read original acquisition timestamps and source fields directly. No invented news, labels or gold answers. The original screenshot is not included; derive from stated owner outcome and actual source, report missing source. Publisher assertions are source claims, not independent fact verification.
+## Assignment
+Derive the intended observable contract from sources before viewing any candidate: story identity vs occurrence vs article vs claim; same-day distinct vs syndicated duplicate, contradiction and timeline; Top50 eligibility and relation to Main; rolling clock and incomplete acquisition; expected rank/angle/story outputs and why. Locate baseline code paths and run available original execution without modifying repo. Independently annotate at least 200 relationship pairs (positive/hard negatives and held-out split), 300 source claims including >=50 same-day cases where available; explicitly report actual counts and unavailable data rather than fill. Select at least five critical falsifiers and two general controls, including a wrong case capable of overturning your own hypothesis. Record exact URL, timestamp, original excerpt, relation and reason for labels; distinguish unknown from negative. Record tools, commands, SHA, source completeness, observed baseline behavior and uncertainty.
+## Return format
+Owner outcome/scope; reviewer identity and prior exposure; original evidence/custody; independently derived model and alternative explanation; baseline code path; independent benchmark labels and wrong case; surviving-error challenge; blocked observations; initial verdict (SUPPORTED/CONTRADICTED/UNKNOWN_SOURCE/NOT_RUN); native return locator. Save dated Stage1 response as a comment on PR297 through the assigned reviewer or supply its document link to owner, WITHOUT viewing its title/body/diff first (use direct comment endpoint if available). Do not view Stage2 until this response is recorded. 
