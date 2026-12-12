@@ -4,6 +4,7 @@ import policy from '../../../../config/insight_scoped_reference_policy.json';
 const normalize=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/[’']s\b/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const wire=new RegExp(policy.wireSuffix,'i'),excluded=new RegExp(policy.exactHeadlineExclude,'i');
 const relaySection=new RegExp(policy.relaySectionSuffix,'i');
+const reportedRelayAttribution=new RegExp(policy.reportedRelayAttributionSuffix,'iu');
 const ignored=new Set(policy.excludedScopeWords);
 const rules=policy.scopeRules.map(rule=>({...rule,compiled:new RegExp(rule.pattern,'giu'),required:rule.required?new RegExp(rule.required,'iu'):null}));
 // The same recognized publisher navigation normalization is used by the
@@ -20,6 +21,13 @@ export function readScopedReferences(story){
  const title=normalize(relayHeadline),text=original+' '+String(story?.summary||'');
  const direct=new Set(),thread=new Set();
  if(title.split(' ').length>=policy.minExactHeadlineTokens&&!excluded.test(title))direct.add('exact-headline:'+title);
+ // Only an identified wire relay with a neutral trailing attribution may
+ // match the same reported episode. Keep original text, attribution and
+ // hard-dedup normalization untouched; this is an association key only.
+ if(wire.test(raw)){
+  const stripped=normalize(relayHeadline.replace(reportedRelayAttribution,''));
+  if(stripped!==title&&stripped.split(' ').length>=policy.minExactHeadlineTokens&&!excluded.test(stripped))direct.add('exact-headline:'+stripped);
+ }
  for(const rule of rules){
   const inputs=rule.scope==='headline'?[original]:rule.scope==='source-clause'?[original,...String(story?.summary||'').split(/(?:;|[.!?]\s+|<[^>]+>)/u)]:[text];
   for(const input of inputs){

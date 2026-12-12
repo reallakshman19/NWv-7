@@ -40,7 +40,7 @@ export function distinctRankedAngles(rows){
    const role=reportedContextRole(row,text);
    return role?[{label:role.label,scope:role.scope,basis:'reported-context',sourceContext:true,modality:role.qualified?'qualified':'reported'}]:[];
   });
-  const candidates=[headline,...rankedClauseAngles(row,publisherHeadlineBody(row)),...eligibleClaims.map(claim=>readerAngleEvidence(row,claim.scope,claim)),...contextual];
+  const candidates=[...rankedClauseAngles(row,publisherHeadlineBody(row)),headline,...eligibleClaims.map(claim=>readerAngleEvidence(row,claim.scope,claim)),...contextual];
   for(const evidence of candidates){
    if(!evidence?.scope||generic.has(evidence.label)||angleIsGeneric(evidence.label)||evidence.basis==='report-kind'||!ownSourceText(row,evidence.scope))continue;
    const scope=norm(evidence.scope);
@@ -96,7 +96,7 @@ function projectRankedStory(event,anchor,rows,angles,rank,url,authority,index){
   regions:uniq(reports.map(row=>row.region)),places:uniq(reports.flatMap(row=>row.places||[])),reportKinds:kinds,rank:rank-1,
   searchText:norm(reports.map(row=>[row.title,row.excerpt,row.category,row.region].join(' ')).join(' ')),
   matchesExcerpt:query=>reports.some(row=>norm(row.excerpt).includes(query)),
-  correction:latestCorrection(reports.filter(row=>!row.rankedHistorical)),development:extractAttributedDevelopment(reports.filter(row=>!row.rankedHistorical)),reportedChanges:extractReportedChanges(reports.filter(row=>!row.rankedHistorical)),
+  correction:latestCorrection(reports.filter(row=>!row.rankedHistorical)),development:extractAttributedDevelopment(reports.filter(row=>!row.rankedHistorical),{witnesses:[...(event.internalThreadWitnesses||[]),...(event.related||[]).filter(link=>link.relation==='thread').flatMap(link=>link.witnesses||[])]}),reportedChanges:extractReportedChanges(reports.filter(row=>!row.rankedHistorical)),
   hiddenCount:hidden.length,occurrenceGroupCount:new Set(reports.map(row=>row.occurrenceAnchorId||'report:'+row.id)).size,
   revisionCount:reports.reduce((n,row)=>n+(row.revisionHistory?.length||0),0),
   topStoryRank:rank,insightRank:index,distinctAngleCount:angles.length,rankedAngleEvidence:angles,rankedAnchorUrl:url,rankedAt:authority.rankedAt};
