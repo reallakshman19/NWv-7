@@ -36,7 +36,7 @@ const actualRanked=new Map(actualAnchors.map(a=>[a.url,a]));
 const reportedDifferences=details.flatMap(d=>(d.knowledgeState?.differences||[]).map(x=>({detail:d,change:x})));
 const reportedPerspectives=details.flatMap(d=>(d.knowledgeState?.distinctPerspectives||[]).map(group=>({detail:d,group})));
 const newDetails=details.flatMap(d=>(d.knowledgeState?.newDetails||[]).map(change=>({detail:d,change})));
-const grouped=groupIssueCandidates(pool.stories,audit.anchors);
+const grouped=groupIssueCandidates(pool.stories,audit.anchors,new Map(allDetails.map(d=>[d.id,d])));
 const milestones=details.flatMap(detail=>(detail.reportedMilestones||[]).map(change=>({detail,change})));
 const checks={
  C16_procedural_milestones:allDetails.every(d=>isDeepStrictEqual(d.reportedMilestones,buildReportedMilestones(d.days,d.title)))&&milestones.every(({detail,change})=>change.before.reportedAt<change.after.reportedAt&&change.before.order<change.after.order&&sourceFor(detail,change.before)&&sourceFor(detail,change.after)),
