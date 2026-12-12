@@ -50,7 +50,10 @@ export function useStoryFirstPublication(){
  return {...state,refresh};
 }
 function validDetail(value,story){return Boolean(story&&value?.id===story.id&&Array.isArray(value.days)&&value.days.every(day=>typeof day.day==='string'&&Array.isArray(day.angles)&&day.angles.every(a=>typeof a.label==='string'&&Array.isArray(a.contributions)&&a.contributions.every(c=>typeof c.text==='string'&&Array.isArray(c.sources)&&c.sources.every(s=>typeof s.url==='string'&&Number.isFinite(s.publishedAt))))));}
-function readCachedDetail(story){if(!story)return null;const match=detailList().find(r=>r.file===story.detail);return validDetail(match?.value,story)?match.value:null;}
+// Immutable detail objects are checked once per file and story identity.
+const validatedDetails=new WeakMap();
+function checkedDetail(value,story){if(!value||typeof value!=='object'||!story)return false;const k=story.detail+'\\n'+story.id;const prior=validatedDetails.get(value);if(prior?.key===k)return prior.valid;const valid=validDetail(value,story);validatedDetails.set(value,{key:k,valid});return valid;}
+function readCachedDetail(story){if(!story)return null;const match=detailList().find(r=>r.file===story.detail);return checkedDetail(match?.value,story)?match.value:null;}
 export function useStoryFirstDetail(story){
  const [state,setState]=useState(null);
  const [retryVersion,setRetryVersion]=useState(0);
@@ -63,7 +66,7 @@ export function useStoryFirstDetail(story){
   const cached=readCachedDetail(requested);
   if(cached){/* already returned synchronously below; no redundant render */}
   else request(file,controller.signal,true).then(value=>{
-   if(!validDetail(value,requested))throw Error('Invalid story detail');
+   if(!checkedDetail(value,requested))throw Error('Invalid story detail');
    if(controller.signal.aborted)return;
    const next=[{file,value},...detailList().filter(row=>row.file!==file)].slice(0,rankPolicy.storyLimit);
    detailMemory=next;persistDetails();
