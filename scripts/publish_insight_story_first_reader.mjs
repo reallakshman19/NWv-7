@@ -5,6 +5,7 @@ import {historicalAnchors,editorialEvidence,compareEditorial} from './insight-st
 import {reconcileIssueMemory} from './insight-story-first/issue-memory.mjs';
 import {supplementTypedClaims,attachTypedStatements} from './insight-story-first/typed-claim-contributions.mjs';
 import {buildIssueInformation} from './insight-story-first/issue-information.mjs';
+import {buildReportedMilestones} from './insight-story-first/reported-milestones.mjs';
 import {buildIssueKnowledge} from './insight-story-first/knowledge-state.mjs';
 import {incrementalCache,digest} from './insight-story-first/incremental-cache.mjs';
 import {storyIdentityRegistry} from './insight-story-first/story-identity.mjs';
@@ -110,7 +111,8 @@ try{
   const priorScope=details.get(idKey);
   if(priorScope&&(!priorScope.detail.memberUrls.includes(anchorUrl)||!priorScope.rankAnchors.every(a=>memberUrls.includes(a.url))||(!priorScope.detail.memberUrls.every(url=>memberUrls.includes(url))&&!memberUrls.every(url=>priorScope.detail.memberUrls.includes(url)))))idKey='report:'+hash(anchorUrl);
   const revisions=observedSourceRevisions(memberUrls.map(url=>recordsByUrl.get(graph.lookup(url))).filter(Boolean),manifest.referenceMs,policy.historyHours);
-  const detail={id:idKey,title:rows.find(row=>row.url===anchorUrl)?.title||story.title,anchorUrl,memberUrls,historyHours:policy.historyHours,fullWindowProjected:true,reportDayCount:new Set(rows.map(r=>new Date(r.publishedAt).toISOString().slice(0,10))).size,evolution:result.evolution,knowledgeState,information,historicalRankEvidence,editorialEvidence:editorial,days,angleLabels,angleCount,reportingOrigins,originSummary,reportCount:rows.length,...(revisions.length?{revisions}:{})};
+  const leadTitle=rows.find(row=>row.url===anchorUrl)?.title||story.title;
+  const detail={id:idKey,title:leadTitle,reportedMilestones:buildReportedMilestones(days,leadTitle),anchorUrl,memberUrls,historyHours:policy.historyHours,fullWindowProjected:true,reportDayCount:new Set(rows.map(r=>new Date(r.publishedAt).toISOString().slice(0,10))).size,evolution:result.evolution,knowledgeState,information,historicalRankEvidence,editorialEvidence:editorial,days,angleLabels,angleCount,reportingOrigins,originSummary,reportCount:rows.length,...(revisions.length?{revisions}:{})};
   // Only a source-verified direct scope may group ranked anchors; unrelated
   // reports cannot become a group through a chain of semantic neighbours.
   const prior=details.get(idKey);
