@@ -22,10 +22,20 @@ const mobileQuery='(max-width:720px)';
 const mobileSnapshot=()=>typeof window!=='undefined'&&window.matchMedia(mobileQuery).matches;
 function subscribeMobile(notify){const media=window.matchMedia(mobileQuery);media.addEventListener('change',notify);return()=>media.removeEventListener('change',notify);}
 export default function InsightStoryFirstReader({publication}){
- const news=useNews(),{settings}=useSettings(),shellRuntimeProps=useShellRuntimeProps();
+ // Rolling intelligence is authoritative on its own. Only the old manifest
+ // contract subscribes to the changing Main news envelope.
+ return publication.manifest.selectionMode==='rolling-evidence'
+  ?<StoryReader publication={publication}/>
+  :<LegacyRankReader publication={publication}/>;
+}
+function LegacyRankReader({publication}){
+ const news=useNews();
+ return <StoryReader publication={publication} authority={news?.envelope?.data?.insightRankAuthority}/>;
+}
+function StoryReader({publication,authority}){
+ const {settings}=useSettings(),shellRuntimeProps=useShellRuntimeProps();
  const prefs=insightReaderSettings(settings.insight);
  const fingerprint=fingerprintPreference(sectionPreferenceKey(settings));
- const authority=news?.envelope?.data?.insightRankAuthority;
  const manifest=publication.manifest;
  const edition=useMemo(()=>selectStoryFirstEdition(manifest,authority,fingerprint),[manifest,authority,fingerprint]);
  const [selected,setSelected]=useState(null),[mobileDetail,setMobileDetail]=useState(false),[focusAngle,setFocusAngle]=useState(null);
