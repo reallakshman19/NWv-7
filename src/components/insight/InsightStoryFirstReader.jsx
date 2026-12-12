@@ -14,6 +14,8 @@ import {filterPublishedDays} from '../../services/insightDailyAngles.js';
 import '../../styles/InsightBriefing.css';
 import '../../styles/InsightReaderTypography.css';
 import InsightSourceRevisions from './InsightSourceRevisions.jsx';
+import './InsightStoryEvolution.css';
+import InsightEvolutionEvidence from './InsightEvolutionEvidence.jsx';
 // Same layout breakpoint as InsightBriefing.css; no user-agent guessing.
 const mobileQuery='(max-width:720px)';
 const mobileSnapshot=()=>typeof window!=='undefined'&&window.matchMedia(mobileQuery).matches;
@@ -43,7 +45,7 @@ export default function InsightStoryFirstReader({publication}){
    <div className={'ib-root'+(mobileDetail?' ib-detail-open':'')} data-reading-size={prefs.readingSize} data-insight-briefing>
     <div className="ib-layout">
      <section ref={listRef} className="ib-list" aria-label="Ranked events">
-      <h2>Top 10 Insight <span className="ib-meta">{edition.stories.length} selected</span></h2>
+      <h2>Ranked Insight <span className="ib-meta">{edition.stories.length} selected</span></h2>
       <p className="ib-meta">{published?'Published rank reference':'Current Top Stories rank'} · {edition.rankedAt?new Date(edition.rankedAt).toLocaleString():''} · {edition.rankedCount} ranked candidates</p>
       {(publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.error|| (publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition')} aria-label="Publication warning">⚠</span>}
       {edition.provenance==='incompatible-preferences'&&<p>Published ranking uses a different news preference profile. Current evidence is not yet available.</p>}
@@ -51,7 +53,7 @@ export default function InsightStoryFirstReader({publication}){
       {edition.stories.map((story,i)=><div key={story.id} className={'ib-story-card'+(current?.id===story.id?' ib-story-card-selected':'')}>
        <button type="button" className="ib-event" aria-current={current?.id===story.id?'true':undefined} onClick={()=>choose(story)}>
         <strong className="ib-story-headline">{i+1}. {story.rankedTitle||story.title}</strong>
-        <span className="ib-meta" data-top-story-rank={story.topRank} data-insight-angle-count={story.angleCount}>Top Stories #{story.topRank} · {story.angleCount} angles{Number.isInteger(story.dayCount)?' · '+story.dayCount+' days':''}</span>
+        <span className="ib-meta" data-top-story-rank={story.topRank} data-insight-angle-count={story.angleCount}>Top Stories #{story.topRank} · {story.angleCount} angles{Number.isInteger(story.dayCount)?' · '+story.dayCount+' contribution days':''}</span>
         <span className="ib-headline-angles">{story.angleLabels.map(label=><span key={label} className="ib-angle-label">{label}</span>)}</span>
        </button>
       </div>)}
@@ -61,11 +63,13 @@ export default function InsightStoryFirstReader({publication}){
       {current&&showReader&&<article className="ib-detail" aria-label="Event briefing">
        <h2>{current.rankedTitle||current.title}</h2>
        {current.originSummary?<span className="ib-meta">{current.originSummary.creditedAgencies.length} credited agencies · {current.originSummary.publisherEstimates.length} publisher-origin estimates · {current.originSummary.unverifiedReports} unverified reports · {current.reportCount} reports <span title="These are source-evidence categories, not proof of independent journalism">ⓘ</span></span>:Number.isInteger(current.originCount)&&<span className="ib-meta">{current.originCount} reported-origin estimates · {current.reportCount} reports</span>}
-       {prefs.showImages&&/^https?:\/\//i.test(current.imageUrl||'')&&<img src={current.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" style={{maxWidth:'100%',height:'auto'}}/>}
+       {prefs.showImages&&/^https?:\/\//i.test(current.imageUrl||'')&&<img className="ib-story-image" src={current.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer"/>}
+       {detail&&<p className="ib-coverage-note">{visibleDays.length} contribution day{visibleDays.length===1?'':'s'} in the selected history{visibleDays.length<=1?' — cross-day development not established.':'. Dates reflect publication, not necessarily event occurrence.'}</p>}
        <div className="ib-headline-angles">{current.angleLabels.map(label=><button type="button" key={label} className="ib-angle-label" onClick={()=>setFocusAngle(old=>old===label?null:label)}>{label}</button>)}</div>
        {loading&&<p role="status">Loading story details…</p>}
        {error&&<p role="status">Story details unavailable. <button type="button" onClick={retry}>Retry</button></p>}
        {detail&&<InsightDayTimeline key={current.id+':'+cutoff} days={visibleDays} focusAngle={focusAngle} timelineLimit={prefs.timelineLimit} summaryLimit={prefs.summaryLimit}/>}
+       {detail&&<InsightEvolutionEvidence evolution={detail.evolution} days={visibleDays}/>}
        {detail&&<InsightSourceRevisions revisions={detail.revisions} cutoff={cutoff}/>}
       </article>}
      </section>

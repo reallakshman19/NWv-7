@@ -15,6 +15,7 @@ const checks={
  C2_relationship_reuse:warm.metrics.relationshipCache.reused>0&&warm.metrics.relationshipCache.computed===0,
  C3_retrieval_reuse:warm.metrics.retrieval.reused>0&&warm.metrics.retrieval.computed===0,
  C4_editorial_reuse:warm.metrics.editorialCache.reused>0&&warm.metrics.editorialCache.computed===0,
+ C7_story_projection_reuse:warm.metrics.storyProjection.reused>0&&warm.metrics.storyProjection.computed===0,
  C5_exact_edges:JSON.stringify(cold.anchors)===JSON.stringify(warm.anchors),
  C6_exact_publication:JSON.stringify(before)===JSON.stringify(after),
  G1_rank_prefix:before.rankDiagnostics?.prefixPreserved===true&&after.rankDiagnostics?.prefixPreserved===true,

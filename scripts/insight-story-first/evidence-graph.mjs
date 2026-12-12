@@ -18,6 +18,7 @@ import {attributedTransitionClaims} from '../../src/services/insightClaimTransit
 import {threadEvidence,threadCandidates,buildThreadIndex,prepareThreadWitness,threadDependencies} from './thread-witness.mjs';
 import {prepareReportedContinuity,buildReportedContinuityIndex,reportedContinuityDependencies,reportedContinuityCandidates,compareReportedContinuity} from './reported-continuity.mjs';
 
+import {evolveStory} from './story-evolution.mjs';
 import {prepareSourceSequences,buildSourceSequenceIndex,sequenceDependencies,sequenceCandidates,compareSourceSequences} from './source-sequences.mjs';
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const normalized=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
@@ -171,7 +172,17 @@ export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previ
     }
     return {anchor:anchor.row,storyId:anchor.scopes.length===1?'scope:'+hash(anchor.scopes[0]):anchor.explicitId?'event:'+hash(anchor.explicitId):'report:'+hash(id),edges,members};
   }
+  // Compare using exactly the same production classifier and cache. No
+  // new similarity threshold; direct expansion uses full archive indexes.
+  const compare=(leftUrl,rightUrl)=>{
+    const leftId=lookup(leftUrl),rightId=lookup(rightUrl),left=prepared.get(leftId),right=prepared.get(rightId);
+    if(!left||!right||leftId===rightId)return null;
+    return relationCache.get(digest([dependency(leftId,left),dependency(rightId,right),false]),()=>classifyEvidence(left,right,null,objectIndex,policy?.identity,referenceIndex,threadIndex,reportedIndex,sequenceIndex));
+  };
+  const directQueries=new Map();
+  const queryDirect=id=>{if(!directQueries.has(id))directQueries.set(id,query(id,[]));return directQueries.get(id);};
+  const evolve=result=>evolveStory(result,{lookup,queryDirect,compare});
   const unchanged=previousCache?.entries?.length===entries.length&&entries.every(([key,value],i)=>previousCache.entries[i][0]===key&&previousCache.entries[i][1]===value);
   const cache=unchanged?previousCache:{version:policy?.relationshipVersion,digest:hash(entries),entries};
-  return {lookup,query,prepared,scopeGroups,relationshipCache:()=>relationCache.snapshot(),cache,metrics:{reports:prepared.size,qualifiedScopes:scopeGroups.size,propositionObjects:objectIndex.postings.size,eventReferenceKeys:referenceIndex.postings.size,editorialCache:{reused,computed},relationshipCache:relationCache.metrics,ambiguousCanonical:[...byCanonical.values()].filter(v=>v.size>1).length}};
+  return {lookup,query,evolve,prepared,scopeGroups,relationshipCache:()=>relationCache.snapshot(),cache,metrics:{reports:prepared.size,qualifiedScopes:scopeGroups.size,propositionObjects:objectIndex.postings.size,eventReferenceKeys:referenceIndex.postings.size,editorialCache:{reused,computed},relationshipCache:relationCache.metrics,ambiguousCanonical:[...byCanonical.values()].filter(v=>v.size>1).length}};
 }

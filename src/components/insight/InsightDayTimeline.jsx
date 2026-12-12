@@ -19,6 +19,7 @@ export default function InsightDayTimeline({days,focusAngle,timelineLimit,summar
      <strong className="ib-category">{group.label}</strong>
      {group.contributions.map(claim=><div className="ib-day-claim" key={claim.key}>
       <p>{claim.text}</p>
+      {claim.developments?.map(change=><div className="ib-material-change" key={change.priorKey+change.fields.join(',')}><span className="ib-meta">Different reported {change.fields.join(', ')} · compare earlier source ({new Date(change.priorReportedAt).toISOString().slice(0,10)})</span><p>{change.priorText}</p>{safeReportUrl(change.priorUrl)&&<a href={safeReportUrl(change.priorUrl)} target="_blank" rel="noopener noreferrer">Earlier report</a>}</div>)}
       {claim.differingPosition&&<span className="ib-meta" title="Source assertions differ; independent verification is not established">↔ Differing reported position</span>}
       {(claim.modality||claim.polarity)&&<span className="ib-meta">{[claim.modality,claim.polarity==='negative or qualified'?claim.polarity:null].filter(Boolean).join(' · ')}</span>}
       <SourceDisclosure key={claim.key} claim={claim}/>

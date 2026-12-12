@@ -16,7 +16,7 @@ let browser;const results=[];
 try{
  browser=await chromium.launch({headless:true});
  const base=server.resolvedUrls.local[0];
- for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+ for(const viewport of [{width:1440,height:900},{width:390,height:844},{width:1024,height:768},{width:1920,height:1080},{width:320,height:740},{width:360,height:800},{width:430,height:932}]){
   const context=await browser.newContext({viewport}),page=await context.newPage(),errors=[],requests=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
   const row={viewport,errors,journeys:[],manifestStories:manifest.stories.length};results.push(row);
@@ -59,6 +59,7 @@ try{
     const sourceLinks=await sources.locator('a[href^="http"]').count();
     row.stories??=[];row.stories.push({i,days:await timeline.locator('.ib-day-disclosure').count(),expandMs,sourceLinks,expansionRequests:publicationRequests()-before});
     if(!sourceLinks||publicationRequests()!==before)throw Error('Missing source links or expansion network regression');
+    if(await root.locator('.ib-story-image').count()&&await root.locator('.ib-story-image').evaluate(el=>el.getBoundingClientRect().height>(innerWidth<=720?84:132)+2))throw Error('Story image exceeds compact layout');
     if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Reader horizontal overflow');
    });
    if(viewport.width<=720)await capture('mobile-back-'+i,async()=>{await root.getByRole('button',{name:/All stories/}).click();await cards.nth(i).waitFor();});
@@ -67,7 +68,7 @@ try{
    const at=performance.now();await page.reload({waitUntil:'domcontentloaded'});await root.waitFor({timeout:30000});row.warmReaderMs=Math.round(performance.now()-at);
   });
   row.warmRouteSamples=[];
-  for(let i=0;i<repetitions;i++){
+  for(let i=0;i<([1440,390].includes(viewport.width)?repetitions:0);i++){
    try{
     await page.evaluate(()=>{location.hash='#/';});await page.locator('main.main-content').waitFor({timeout:30000});
     const at=performance.now();

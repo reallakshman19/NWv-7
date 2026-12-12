@@ -1,6 +1,7 @@
 // Pure reader projection: no NLP, rank scoring or network access.
 // Upstream evidence groups retain modality, polarity, changed quantities and
 // distinct source claims. Consolidation here is only exact claim identity.
+import {annotateMaterialDevelopments} from './insightMaterialDevelopments.js';
 const normalize=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
 const dateOf=stamp=>Number.isFinite(Number(stamp))&&Number(stamp)>0?new Date(Number(stamp)).toISOString().slice(0,10):null;
 function source(row,origin,originEvidence){const credit=originEvidence?.(row);return {url:row.url,title:row.title,publisher:row.publisher||row.source||null,publishedAt:Number(row.publishedAt),...(origin?{reportingOrigin:origin(row)||null}:{}),...(credit?{originEvidence:{agency:credit.agency||null,kind:credit.kind,relay:Boolean(credit.relay)}}:{}),...(Array.isArray(row.acquisitionFeedUrls)&&row.acquisitionFeedUrls.length?{acquisitionFeedUrls:row.acquisitionFeedUrls}: {})};}
@@ -33,10 +34,13 @@ export function projectDailyAngles(groups,claimKey,procedureKey,origin,originEvi
   // Flag source positions that differ on the exact same typed dated
   // proposition. Negative/qualified is not automatically a contradiction.
   markDifferingPositions([...claims.values()]);
-  const days=new Map();
   for(const item of claims.values()){
     item.sources.sort((a,b)=>a.publishedAt-b.publishedAt||a.url.localeCompare(b.url));
     item.sourceStatements.sort((a,b)=>a.publishedAt-b.publishedAt||a.url.localeCompare(b.url)||a.text.localeCompare(b.text));
+  }
+  annotateMaterialDevelopments([...claims.values()]);
+  const days=new Map();
+  for(const item of claims.values()){
     const day=dateOf(item.sources[0]?.publishedAt);if(!day)continue;
     if(!days.has(day))days.set(day,new Map());
     const angles=days.get(day);if(!angles.has(item.label))angles.set(item.label,[]);
@@ -102,7 +106,8 @@ export function filterPublishedDays(days,cutoff){
   const groups=grouped.get(key);if(!groups.has(angle.label))groups.set(angle.label,[]);
   groups.get(angle.label).push({...claim,text,sources,sourceStatements:statements,differingPosition:false});
  }
- markDifferingPositions([...grouped.values()].flatMap(groups=>[...groups.values()].flat()));
+ const retained=[...grouped.values()].flatMap(groups=>[...groups.values()].flat());
+ markDifferingPositions(retained);annotateMaterialDevelopments(retained);
  return [...grouped].sort(([a],[b])=>b.localeCompare(a)).map(([day,groups])=>{
   const angles=[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([label,contributions])=>({label,contributions:contributions.sort((a,b)=>a.sources[0].publishedAt-b.sources[0].publishedAt||a.key.localeCompare(b.key))}));
   const claims=angles.flatMap(a=>a.contributions),first=[...claims].sort((a,b)=>b.sources[0].publishedAt-a.sources[0].publishedAt||a.key.localeCompare(b.key))[0];
