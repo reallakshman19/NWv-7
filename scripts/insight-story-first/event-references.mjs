@@ -1,0 +1,83 @@
+// Source-local event references complement exact proposition identity.
+// Relationships are continuing-story witnesses, never occurrence proof.
+const norm=value=>String(value||'').normalize('NFKC').replace(/[’']s\b/giu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const has=(text,value)=>(' '+text+' ').includes(' '+value+' ');
+function aliasText(text,p){
+ let value=norm(text);
+ for(const [from,to] of Object.entries(p.jurisdictions))value=(' '+value+' ').replaceAll(' '+from+' ',' '+to+' ').trim();
+ return value;
+}
+function sourceNames(text,p,skip){
+ const normalized=aliasText(text,p),jurisdictions=p.jurisdictionNames.filter(v=>has(normalized,v)),geoTerms=new Set(jurisdictions.flatMap(v=>v.split(' ')));
+ const names=[...new Set([...text.matchAll(/[\p{Lu}][\p{L}\p{M}-]+/gu)].flatMap(m=>norm(m[0]).split(' ')).filter(t=>t.length>=p.minNameLength&&!skip.has(t)&&!geoTerms.has(t)&&!p.jurisdictions[t]))].sort();
+ return {normalized,jurisdictions,names};
+}
+export function prepareEventReferences(row,p){
+ if(!p)return [];
+ const skip=new Set(p.ignoredNames),title=String(row.title||''),summary=String(row.summary||row.excerpt||'').replace(/<[^>]*>/g,' '),headline=sourceNames(title,p,skip);
+ const leads=[...new Set(summary.slice(0,p.maxLeadCharacters).split(/(?<=[.!?])\s+(?=[\p{Lu}“"'])/u))].slice(0,p.maxLeadSentences);
+ const out=[];
+ for(const [i,clause] of [title,...leads].entries()){
+  const {normalized,jurisdictions,names}=sourceNames(clause,p,skip);
+  if(!normalized)continue;
+  for(const family of p.families){
+   const match=new RegExp(family.pattern,'iu').exec(normalized);
+   if(!match)continue;
+   const marker=match[0],object=family.scope==='legislation'?new RegExp(p.legislationObjectPattern,'iu').exec(normalized)?.[0]||null:null;
+   if(family.scope==='legislation'&&!object)continue;
+   if(family.scope==='leadership'&&!new RegExp(p.leadershipRolePattern,'iu').test(normalized))continue;
+   const before=normalized.slice(0,match.index).trim().split(' ');
+   const instrument=family.scope==='instrument'?before.slice(-2).filter(t=>!skip.has(t)||t==='water'):null;
+   const instrumentKey=instrument?.length&&instrument.some(t=>names.includes(t))?instrument.join(' ')+' '+marker:null;
+   if(family.scope==='instrument'&&!instrumentKey)continue;
+   // Bridge a participant from the lead only when both source clauses explicitly describe a visit.
+   const visitBridge=i>0&&family.scope==='visit'&&new RegExp(family.pattern,'iu').test(headline.normalized);
+   const geo=visitBridge&&jurisdictions.length===0?headline.jurisdictions:jurisdictions;
+   out.push({family:family.id,scope:family.scope,marker,object,instrumentKey,names,jurisdictions:geo,headlineNames:headline.names,clause,headline:visitBridge?title:null,field:i===0?'title':'lead'});
+  }
+ }
+ return out;
+}
+function keys(r){
+ if(r.scope==='instrument')return [r.family+':'+r.instrumentKey];
+ if(r.scope==='jurisdiction')return r.jurisdictions.map(j=>r.family+':'+j);
+ if(r.scope==='legislation')return [r.family+':'+r.object];
+ return r.names.map(n=>r.family+':'+n);
+}
+export function buildEventReferenceIndex(prepared,p){
+ const frequency=new Map(),postings=new Map();
+ for(const [id,value] of prepared){
+  for(const name of new Set(value.references.flatMap(r=>r.names)))frequency.set(name,(frequency.get(name)||0)+1);
+  for(const r of value.references)for(const key of keys(r)){
+   if(!postings.has(key))postings.set(key,new Set());
+   postings.get(key).add(id);
+  }
+ }
+ return {frequency,postings,size:prepared.size,policy:p};
+}
+export function referenceCandidates(value,index){
+ const out=new Set();
+ for(const r of value.references)for(const key of keys(r))for(const id of index.postings.get(key)||[])out.add(id);
+ return out;
+}
+export function compareEventReferences(left,right,index){
+ if(!index?.size||!index.policy)return null;
+ const p=index.policy,hours=Math.abs(Number(left.row.publishedAt)-Number(right.row.publishedAt))/3600000,matches=[];
+ for(const a of left.references)for(const b of right.references){
+  if(a.family!==b.family)continue;
+  const family=p.families.find(f=>f.id===a.family);
+  if(!Number.isFinite(hours)||hours>family.maxHours)continue;
+  const sharedNames=a.names.filter(n=>b.names.includes(n)&&(index.frequency.get(n)||0)/index.size<=p.maxDocumentFraction);
+  const jurisdictions=a.jurisdictions.filter(n=>b.jurisdictions.includes(n));
+  if(a.field!=='title'&&b.field!=='title'&&!(a.scope==='leadership'&&sharedNames.some(n=>a.headlineNames.includes(n)&&b.headlineNames.includes(n))))continue;
+  let identity=[];
+  if(a.scope==='instrument'&&a.instrumentKey===b.instrumentKey&&sharedNames.length>=family.minNames)identity=[a.instrumentKey];
+  else if(a.scope==='jurisdiction'&&jurisdictions.length===1)identity=jurisdictions;
+  else if(a.scope==='leadership'&&sharedNames.length>=family.minNames&&jurisdictions.length===1)identity=[...jurisdictions,...sharedNames];
+  else if(a.scope==='visit'&&sharedNames.length>=family.minNames&&jurisdictions.length>=1)identity=[...jurisdictions,...sharedNames];
+  else if(a.scope==='incident'&&sharedNames.length>=family.minNames&&a.field==='title'&&b.field==='title')identity=sharedNames;
+  else if(a.scope==='legislation'&&a.object===b.object&&sharedNames.length+jurisdictions.length>=family.minNames)identity=[a.object,...jurisdictions,...sharedNames];
+  if(identity.length)matches.push({type:'same-story',basis:'typed source-local event reference',evidence:{family:a.family,identity,left:a,right:b},priority:Number(a.field==='title')+Number(b.field==='title')});
+ }
+ return matches.sort((a,b)=>b.priority-a.priority||b.evidence.identity.length-a.evidence.identity.length)[0]||null;
+}

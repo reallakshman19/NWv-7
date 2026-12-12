@@ -21,7 +21,7 @@ export default function InsightStoryFirstReader({publication}){
  const edition=useMemo(()=>selectStoryFirstEdition(manifest,authority,fingerprint),[manifest,authority,fingerprint]);
  const [selected,setSelected]=useState(null),[mobileDetail,setMobileDetail]=useState(false),[focusAngle,setFocusAngle]=useState(null);
  const current=edition.stories.find(s=>s.id===selected)||edition.stories[0];
- const {detail,loading,error}=useStoryFirstDetail(current);
+ const {detail,loading,error,retry}=useStoryFirstDetail(current);
  const cutoff=manifest.referenceMs-prefs.historyHours*3600000;
  const visibleDays=useMemo(()=>detail?.days?.map(day=>{
   const angles=day.angles.map(group=>({...group,contributions:group.contributions.filter(c=>c.sources.some(s=>s.publishedAt>=cutoff))})).filter(g=>g.contributions.length);
@@ -57,7 +57,7 @@ export default function InsightStoryFirstReader({publication}){
        {prefs.showImages&&/^https?:\/\//i.test(current.imageUrl||'')&&<img src={current.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" style={{maxWidth:'100%',height:'auto'}}/>}
        <div className="ib-headline-angles">{current.angleLabels.map(label=><button type="button" key={label} className="ib-angle-label" onClick={()=>setFocusAngle(old=>old===label?null:label)}>{label}</button>)}</div>
        {loading&&<p role="status">Loading story details…</p>}
-       {error&&<p role="status">Story details unavailable. Try refreshing Insight.</p>}
+       {error&&<p role="status">Story details unavailable. <button type="button" onClick={retry}>Retry</button></p>}
        {detail&&<InsightDayTimeline days={visibleDays} focusAngle={focusAngle}/>}
       </article>}
      </section>

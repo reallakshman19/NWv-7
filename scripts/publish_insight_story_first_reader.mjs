@@ -47,11 +47,11 @@ try{
   const candidates=retrieve(id);semanticAvailable||=candidates.semanticAvailable;
   const result=graph.query(id,candidates.rows);
   const rows=result.members.map(row=>({...row,kind:classifyReportingKind(row)}));
-  const angles=distinctRankedAngles(rows),days=projectDailyAngles(angles);
+  const angles=distinctRankedAngles(rows),claimKey=c=>canonicalPropositionKey(editorialClaimKey(c)),days=projectDailyAngles(angles,claimKey);
   const angleLabels=[...new Set(days.flatMap(day=>day.angles.map(a=>a.label)))];
-  const angleCount=countEditorialAngles(angles,c=>canonicalPropositionKey(editorialClaimKey(c)));
+  const angleCount=countEditorialAngles(angles,claimKey);
   const memberUrls=[...new Set(rows.map(row=>row.url))];
-  audits.push({rank,anchorUrl,storyId:result.storyId,status:angleCount>=rankPolicy.minimumDistinctAngles?'selected-candidate':'insufficient-angles',candidateCount:candidates.total,verifiedMembers:rows.length,angleCount,edges:result.edges});
+  audits.push({rank,anchorUrl,storyId:result.storyId,status:angleCount>=rankPolicy.minimumDistinctAngles?'selected-candidate':'insufficient-angles',candidateCount:candidates.total,verifiedMembers:rows.length,angleCount,angleLabels,dayCounts:days.map(d=>({day:d.day,angles:d.angleCount,claims:d.claimCount})),memberUrls,edges:result.edges});
   if(angleCount<rankPolicy.minimumDistinctAngles||!days.length)continue;
   // Reuse prior identity only through surviving direct ranked witnesses.
   const priorMatches=previousStories.filter(s=>s.rankAnchors?.some(a=>memberUrls.includes(a.url))&&s.memberUrls?.includes(anchorUrl));

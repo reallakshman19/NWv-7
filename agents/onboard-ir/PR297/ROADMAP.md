@@ -11,3 +11,10 @@ Current evidence at f80400c1e2563963ed93d81c603c4eea7b1d3def: N01 validated real
 | N01/N02-R2 | Real 3k/10k if archive available, 200-report increment; audit artifact retention; verify time window and nonempty payload; <=120 s target | Cache verified only identical replay; reject synthetic scale or empty payload benchmark |
 | N05-R2 | 90 actual edition/mode/viewport cases; 200 ms cached, 1.5 s cold, 100 ms expansion targets; no Main regression | UI integration and fallback not proved; reject green unit suite as substitute for real browser |
 Continue with warnings; no artificial gates; no forced count or merge without owner Approved.
+
+## Stage5 next batch
+1. Inspect 14 actual rank traces and selected timelines; repair generalized identity precision/recall against 200 independent pairs.
+2. Verify 15 actual rank editions where available and prefix parity; no forced Top50.
+3. Compare canonical claims to 300 independent labels, 50 same-day where available, including revisions and paraphrases.
+4. Measure warm and 200-report incremental producer; 3k/10k if available, target <=120s.
+5. Inspect actual two-viewport Chromium screenshots and extend to 90 available edition/mode/viewport scenarios; measure nonempty cached/cold/expand.

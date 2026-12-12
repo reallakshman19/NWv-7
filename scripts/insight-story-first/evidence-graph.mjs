@@ -8,6 +8,7 @@ import {explicitEventId,hasConflictingEventIdentity,isGenericPublisherPage} from
 import {qualifiedThreadKey} from '../../src/services/insightStoryThread.js';
 import {sourceOriginEvidence} from '../../src/services/insightSourceOrigin.js';
 
+import {prepareEventReferences,buildEventReferenceIndex,referenceCandidates,compareEventReferences} from './event-references.mjs';
 import {canonicalPropositionKey} from '../../src/services/insightPropositionSemantics.js';
 import {propositionIdentity,buildObjectIndex,comparePropositions} from './claim-relationships.mjs';
 
@@ -17,19 +18,19 @@ export function projectLedgerSource(record){
   const v=record.versions.at(-1),url=newsUrl({url:v.originalUrl||record.url});
   return {...v,id:'report:'+hash(record.url),url,canonicalUrl:url,excerpt:v.summary,publisher:v.source,hidden:false};
 }
-export function prepareEvidence(row,editorial=readEditorialEvidence(row)) {
+export function prepareEvidence(row,editorial=readEditorialEvidence(row),referencePolicy) {
   const refs=readScopedReferences(row),succession=readLeadershipSuccession(row);
   const claims=editorial.titleClaims.filter(c=>c.basis!=='role-action'&&c.actor?.length&&c.object?.length);
   const headlinePropositions=editorial.titleClaims.map(c=>propositionIdentity(c,canonicalPropositionKey(editorialClaimKey(c)))).filter(Boolean);
   const propositions=[...headlinePropositions,...editorial.excerptClaims.map(c=>propositionIdentity(c,canonicalPropositionKey(editorialClaimKey(c)))).filter(Boolean)];
   const scopes=refs.thread.map(key=>qualifiedThreadKey(key,row)).filter(Boolean);
   if(succession)scopes.push(succession.key);
-  return {row,refs,propositions,headlinePropositions,scopes:[...new Set(scopes)],succession,assertion:readSourceAssertion(row),claims,origin:sourceOriginEvidence(row),explicitId:explicitEventId(row)};
+  return {row:{...row,editorialEvidence:editorial},refs,references:prepareEventReferences(row,referencePolicy),propositions,headlinePropositions,scopes:[...new Set(scopes)],succession,assertion:readSourceAssertion(row),claims,origin:sourceOriginEvidence(row),explicitId:explicitEventId(row)};
 }
 const relation=(type,basis,left,right,evidence=[],storyKey=null)=>({type,basis,storyKey,evidence,leftUrl:left.row.url,rightUrl:right.row.url,leftTitle:left.row.title,rightTitle:right.row.title});
 // These are bounded, inspectable source relationships, not inferred facts.
 // Retrieval similarity is never accepted as membership or occurrence proof.
-export function classifyEvidence(left,right,retrieval=null,objectIndex=null,policy=null){
+export function classifyEvidence(left,right,retrieval=null,objectIndex=null,policy=null,referenceIndex=null){
   const a=left.row,b=right.row;
   if(a.url&&a.url===b.url)return relation('same-report','canonical article identity',left,right);
   if(left.origin.agency&&left.origin.agency===right.origin.agency&&normalized(a.title)===normalized(b.title)&&normalized(a.summary)===normalized(b.summary))return relation('same-report','exact text with same attributed wire origin',left,right,[left.origin.agency]);
@@ -44,6 +45,12 @@ export function classifyEvidence(left,right,retrieval=null,objectIndex=null,poli
   if(policy&&!occurrenceConflict&&!shared.length){
     const witness=comparePropositions(left,right,objectIndex,policy);
     if(witness)return relation(witness.type,witness.basis,left,right,[witness.evidence]);
+  }
+  if(referenceIndex&&!shared.length){
+    const witness=compareEventReferences(left,right,referenceIndex);
+    // Distinct occurrences can belong to a named proceeding, not an incident or visit.
+    if(witness&&(!occurrenceConflict||['named-instrument','government-funding','legislative-process'].includes(witness.evidence.family)))
+      return relation(witness.type,witness.basis,left,right,[witness.evidence]);
   }
   if(shared.length>0)return relation('uncertain','multiple source scopes require disambiguation',left,right,shared);
   // A conflicting event identity does not by itself prove two events are
@@ -69,13 +76,14 @@ export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previ
     const editorial=prior||readEditorialEvidence(row);
     if(prior)reused++;else computed++;
     entries.push([key,editorial]);
-    const value=prepareEvidence(row,editorial);prepared.set(record.url,value);
+    const value=prepareEvidence(row,editorial,policy?.referenceIdentity);prepared.set(record.url,value);
     add(byCanonical,row.url,record.url);
     if(value.scopes.length===1)add(scopeGroups,value.scopes[0],record.url);
     if(value.explicitId)add(direct,'event:'+value.explicitId,record.url);
     for(const claim of value.claims)add(direct,'claim:'+editorialClaimKey(claim),record.url);
   }
   const objectIndex=buildObjectIndex(prepared);
+  const referenceIndex=buildEventReferenceIndex(prepared,policy?.referenceIdentity);
   const lookup=url=>{const ids=byCanonical.get(newsUrl({url}));return ids?.size===1?[...ids][0]:null;};
   function query(id,retrieved=[]){
     const anchor=prepared.get(id);if(!anchor)return {anchor:null,edges:[],members:[]};
@@ -84,14 +92,15 @@ export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previ
     if(anchor.explicitId)for(const peer of direct.get('event:'+anchor.explicitId)||[])if(!candidates.has(peer))candidates.set(peer,null);
     for(const claim of anchor.claims)for(const peer of direct.get('claim:'+editorialClaimKey(claim))||[])if(!candidates.has(peer))candidates.set(peer,null);
     for(const claim of anchor.propositions)for(const peer of objectIndex.postings.get(JSON.stringify(claim.object))||[])if(!candidates.has(peer))candidates.set(peer,null);
+    for(const peer of referenceCandidates(anchor,referenceIndex))if(!candidates.has(peer))candidates.set(peer,null);
     const edges=[],members=[anchor.row];
     for(const [other,signal] of candidates){
       const peer=prepared.get(other);if(!peer||other===id)continue;
-      const edge=classifyEvidence(anchor,peer,signal,objectIndex,policy?.identity);
+      const edge=classifyEvidence(anchor,peer,signal,objectIndex,policy?.identity,referenceIndex);
       edges.push({...edge,retrieval:signal?.channels||null});
       if(['same-occurrence','same-story','same-report'].includes(edge.type))members.push(peer.row);
     }
     return {anchor:anchor.row,storyId:anchor.scopes.length===1?'scope:'+hash(anchor.scopes[0]):anchor.explicitId?'event:'+hash(anchor.explicitId):'report:'+hash(id),edges,members};
   }
-  return {lookup,query,prepared,scopeGroups,cache:{version:policy?.relationshipVersion,digest:hash(entries),entries},metrics:{reports:prepared.size,qualifiedScopes:scopeGroups.size,propositionObjects:objectIndex.postings.size,editorialCache:{reused,computed},ambiguousCanonical:[...byCanonical.values()].filter(v=>v.size>1).length}};
+  return {lookup,query,prepared,scopeGroups,cache:{version:policy?.relationshipVersion,digest:hash(entries),entries},metrics:{reports:prepared.size,qualifiedScopes:scopeGroups.size,propositionObjects:objectIndex.postings.size,eventReferenceKeys:referenceIndex.postings.size,editorialCache:{reused,computed},ambiguousCanonical:[...byCanonical.values()].filter(v=>v.size>1).length}};
 }

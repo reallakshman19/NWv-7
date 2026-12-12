@@ -18,7 +18,7 @@ export function buildInsightRankAuthority(evaluation){
  const prefixPreserved=main.every((story,i)=>newsUrl(story)===newsUrl(extendedRows[i]));
  // Underfill is informative: retain Main's actual order if the extension differs.
  const selected=prefixPreserved?extendedRows:main.slice(0,policy.candidateLimit);
- const rankDiagnostics={scored:evaluation.scoredCandidates.length,admitted:evaluation.admittedCandidates?.length??null,mainSelected:main.length,extendedSelected:extendedRows.length,prefixPreserved,slotBands:evaluation.scoredCandidates.reduce((out,row)=>{const band=row._topStoryRank?.slotBand||'unknown';out[band]=(out[band]||0)+1;return out;},{})};
+ const rankDiagnostics={scored:evaluation.scoredCandidates.length,admitted:evaluation.admittedCandidates?.length??null,mainSelected:main.length,extendedSelected:extendedRows.length,prefixPreserved,underfill:Math.max(0,policy.candidateLimit-selected.length),slotBands:evaluation.scoredCandidates.reduce((out,row)=>{const band=row._topStoryRank?.slotBand||'unknown';out[band]=(out[band]||0)+1;return out;},{})};
  return {version:1,rankingPolicyVersion:TOP_STORIES_RANKER_VERSION,rankedAt:evaluation.nowMs,rankDiagnostics,rows:selected.map((story,index)=>({rank:index+1,story}))};
 }
 export function safeInsightRankAuthority(evaluation){

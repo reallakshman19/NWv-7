@@ -57,6 +57,14 @@ jobs:
           python scripts/insight-story-first/semantic_embeddings.py --store "$RUNNER_TEMP/insight-story-first"
           python scripts/insight-story-first/semantic_embeddings.py --store "$RUNNER_TEMP/insight-story-first"
           node scripts/publish_insight_story_first_reader.mjs --store "$RUNNER_TEMP/insight-story-first" --output "$RUNNER_TEMP/insight-story-first-reader"
+      - name: Replay warm editorial parse cache on identical archive (advisory)
+        continue-on-error: true
+        run: node scripts/publish_insight_story_first_reader.mjs --store "$RUNNER_TEMP/insight-story-first" --output "$RUNNER_TEMP/insight-story-first-reader"
+      - name: Actual Chromium reader from produced archive (advisory)
+        continue-on-error: true
+        run: |
+          npx playwright install --with-deps chromium
+          node scripts/insight-story-first/browser-replay.mjs "$RUNNER_TEMP/insight-story-first-reader" "$RUNNER_TEMP/insight-story-first-browser"
       - name: Preserve actual relationship replay and publication evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -66,6 +74,7 @@ jobs:
             ${{ runner.temp }}/insight-story-first/relationship-audit.json
             ${{ runner.temp }}/insight-story-first/manifest.json
             ${{ runner.temp }}/insight-story-first-reader/*.json
+            ${{ runner.temp }}/insight-story-first-browser/*
           retention-days: 7
           if-no-files-found: warn
       - name: Verify genuine dates, source identities, retention and failed-acquisition guards

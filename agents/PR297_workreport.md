@@ -7,13 +7,13 @@
 | PR | #297 draft OPEN |
 | Branch | feat/insight-story-first-producer |
 | Base | 0ffd19cb694ff4be1f3921b9289f049c7cc2235f |
-| Current code HEAD | Stage 4 commit containing this report; previous code f80400c1e2563963ed93d81c603c4eea7b1d3def |
+| Current code HEAD | Stage 5 commit containing this report; previous verified 863b1f002c2d542b7d0c5b7c464b0d6309a2a62c |
 | PR status | Open; unmerged |
-| Current stage | 4 — generalized identity / rank / claim candidate |
-| Last completed stage | 2 — producer/reader implementation checkpoint |
-| Engineering status | Stage 4 candidate; prior replay 0 selected / 14 admitted; new replay pending |
-| Exact next action | Run actual five-day replay and inspect retained anchor traces |
-Handover in 60 seconds: real ONNX/cache executed; current narrow scopes fail to produce eligible stories. Main untouched; reader wired but no actual browser. Highest risk: false positives if similarity promoted to identity and false negatives from legacy scope restrictions. Do not loosen threshold blindly. Next action above.
+| Current stage | 5 — source-local reference intelligence and real reader replay |
+| Last completed stage | 4 — targeted proposition computation |
+| Engineering status | Stage 4 full replay selected 0/14; stage 5 candidate replay pending |
+| Exact next action | Read stage 5 actual replay, warm-cache and browser artifacts; compare selected stories with independent editorial labels |
+Handover in 60 seconds: actual 863b1f00 producer replay classified 560 of 560 retrieved pairs uncertain, 14 anchors (159 scored, 22 admitted), zero selection; prefix true. Stage 5 adds source-local reference paths, canonical typed claim dedup, warm parse reuse and actual archive Chromium replay. Full candidate replay and independent labels outstanding. No merge.
 ## 1. Mission and engineering intent
 Owner outcome: show ten highest eligible multi-angle stories drawn from Top50 Top Stories; five-day evolving timeline, multiple distinct angles within each day, '+' expands same-day details; limit repetition of the same angle, not genuine developments. Preserve Main core ranking, no new filters or unnecessary tabs, no paid API.
 
@@ -38,7 +38,7 @@ Scope includes producer ledger, semantic/entity retrieval, typed graph, claim pr
 | RISK-003 | risk | P1 | INVESTIGATING | real scheduled publication not executed | yes |
 | QST-001 | question | P0 | INVESTIGATING | shared Top50 authority supplies only 14 anchors | yes |
 | ISS-003 | defect | P0 | INVESTIGATING | zero selected; four qualified scopes | yes |
-| ISS-004 | defect | P1 | ACCEPTED | relation audit not uploaded from CI temp | yes |
+| ISS-004 | defect | P1 | VALIDATED | audit artifact 16605774686 retained | yes |
 | RISK-004 | risk | P1 | INVESTIGATING | English model multilingual coverage unproved | yes |
 | DEBT-001 | debt | P1 | ACCEPTED | legacy page exceeds 600 lines, settings UI incomplete | yes |
 | DEC-002 | decision | P1 | ACCEPTED | pinned local ONNX exact cosine, content-address reuse | yes |
@@ -61,6 +61,8 @@ N03-R1 partial: exact actor/object propositions, corpus specificity, explicit da
 Read all five dated blobs; exact production source assertion and proposition functions executed in connector JS with imports bound to original modules (URL constructor absent, publisher prefix cleanup fallback). 4,736 observations, 2,854 raw URLs, 1,312 with parsed propositions, 1,778 proposition outputs, 1,604 object keys; 956 same-object pairs, 19 accepted, 6 initially marked developments. False novelty found on Carney reports repeating skip decision with different wording/date detail. This is not independent ground truth, full graph, or end-to-end ranking. Corrected typed action normalization, date/quantity enrichment handling, and count one dimension per distinct source contribution rather than parser variants. Added checksum-verified per-content editorial parse cache; new/revised reports reparse, corpus index rebuilt for correct specificity. Added polarity label to timeline. Exact replay after this follow-up still needed; no claim of accuracy or completion. 
 ### Follow-up targeted replay on 834d5d9e
 Same 4,736 observations / 2,854 raw URLs; 1,312 parsed reports, 1,778 proposition outputs, 1,604 object keys, 956 candidate pairs, 19 accepted, 4 labelled developments (previous 6). Five targeted critical examples and two general local controls passed: unrelated Nvidia/Black Box, Carney attendance reversal, same skip decision with date enrichment, rupee quantity change, Brazil duplicated tax proposal, duplicate claim count 1, all accepted witnesses carry source scopes. One additional false novelty survived: skip vs will not attend share the exact typed declared-not-attend state but surface polarity differs. Normalize typed states encoding negation and keep lexical polarity otherwise; apply in producer angle count too. Guard malformed cache envelope. Independent labels and full graph/rank/reader checks remain pending. 
+## Stage 5 — actual replay reconciliation and production changes
+Code input 863b1f00; run 48949955796, artifact 16605774686 inspected: 159 scored, 22 admitted, 14 Main and extended, prefix true, 14 x 40 uncertain edges, 0 selected. CI green does not mean editorial output. N03-R2: source-local named event references across speakers/actions for instruments, funding, leadership, visits, incidents and legislation; no semantic score admission or transitive union. N02/N05-R2: explicit genuine rank underfill retained, 15 editions unverified. N04-R2: producer projects full canonical typed claim keys across labels, preserving dates, amounts, state and modality; source parse reused in projection. N01/N02-R3: repeat actual producer for warm cache evidence. N05-R3: existing advisory workflow launches actual Chromium using actual generated publication, two viewports and screenshots; explicit detail retry. New config not exposed in settings UI; exact named references still limited, ambiguous multi-event articles possible; full replay and selected-source counterexamples required.
 ## 6. Prior checkpoint (historical, superseded current status)
 # PR297 — Insight story-first producer
 ## 0. PR Mission Control

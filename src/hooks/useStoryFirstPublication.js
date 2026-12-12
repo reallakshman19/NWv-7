@@ -41,6 +41,8 @@ function validDetail(value,story){return Boolean(story&&value?.id===story.id&&Ar
 function readCachedDetail(story){if(!story)return null;const list=safeGetJson(DETAIL_KEY,[]);const match=Array.isArray(list)?list.find(r=>r.file===story.detail):null;return validDetail(match?.value,story)?match.value:null;}
 export function useStoryFirstDetail(story){
  const [state,setState]=useState(null);
+ const [retryVersion,setRetryVersion]=useState(0);
+ const retry=useCallback(()=>{setState(null);setRetryVersion(x=>x+1);},[]);
  const file=story?.detail,id=story?.id;
  useEffect(()=>{
   if(!file||!id)return;
@@ -57,7 +59,7 @@ export function useStoryFirstDetail(story){
    setState({file,value,error:null});
   }).catch(error=>{if(!controller.signal.aborted)setState({file,value:null,error:error.message});});
   return()=>controller.abort();
- },[file,id]);
+ },[file,id,retryVersion]);
  const cached=state?.file===file?state.value:readCachedDetail(story);
- return {detail:cached,error:state?.file===file?state.error:null,loading:Boolean(file&&!cached&&!(state?.file===file&&state.error))};
+ return {detail:cached,retry,error:state?.file===file?state.error:null,loading:Boolean(file&&!cached&&!(state?.file===file&&state.error))};
 }
