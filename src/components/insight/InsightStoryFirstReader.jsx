@@ -15,6 +15,7 @@ import '../../styles/InsightBriefing.css';
 import '../../styles/InsightReaderTypography.css';
 import InsightSourceRevisions from './InsightSourceRevisions.jsx';
 import './InsightStoryEvolution.css';
+import InsightKnowledgeSummary from './InsightKnowledgeSummary.jsx';
 import InsightEvolutionEvidence from './InsightEvolutionEvidence.jsx';
 // Same layout breakpoint as InsightBriefing.css; no user-agent guessing.
 const mobileQuery='(max-width:720px)';
@@ -49,6 +50,7 @@ export default function InsightStoryFirstReader({publication}){
      <section ref={listRef} className="ib-list" aria-label="Ranked events">
       <h2>Ranked Insight <span className="ib-meta">{edition.stories.length} selected</span></h2>
       <p className="ib-meta">{published?'Published rank reference':'Current Top Stories rank'} · {edition.rankedAt?new Date(edition.rankedAt).toLocaleString():''} · {edition.rankedCount} ranked candidates</p>
+      {manifest.rankCoverage&&<p className="ib-meta">{manifest.rankCoverage.editionCount} retained rank editions · {manifest.rankCoverage.candidateCount} historical rank URLs (current ranking still used for selection)</p>}
       {(publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.error|| (publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition')} aria-label="Publication warning">⚠</span>}
       {edition.provenance==='incompatible-preferences'&&<p>Published ranking uses a different news preference profile. Current evidence is not yet available.</p>}
       {!edition.stories.length&&<p>No source-supported multi-angle stories in this available edition.</p>}
@@ -65,6 +67,7 @@ export default function InsightStoryFirstReader({publication}){
       {current&&showReader&&<article className="ib-detail" aria-label="Event briefing">
        <h2>{current.rankedTitle||current.title}</h2>
        {current.originSummary?<span className="ib-meta">{current.originSummary.creditedAgencies.length} credited agencies · {current.originSummary.publisherEstimates.length} publisher-origin estimates · {current.originSummary.unverifiedReports} unverified reports · {current.reportCount} reports <span title="These are source-evidence categories, not proof of independent journalism">ⓘ</span></span>:Number.isInteger(current.originCount)&&<span className="ib-meta">{current.originCount} reported-origin estimates · {current.reportCount} reports</span>}
+       {detail&&<InsightKnowledgeSummary knowledge={detail.knowledgeState} cutoff={cutoff}/>}
        {prefs.showImages&&/^https?:\/\//i.test(current.imageUrl||'')&&<img className="ib-story-image" src={current.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer"/>}
        {detail&&<p className="ib-coverage-note">{visibleDays.length} contribution day{visibleDays.length===1?'':'s'} in the selected history{visibleDays.length<=1?' — cross-day development not established.':'. Dates reflect publication, not necessarily event occurrence.'}</p>}
        <div className="ib-headline-angles">{current.angleLabels.map(label=><button type="button" key={label} className="ib-angle-label" onClick={()=>setFocusAngle(old=>old===label?null:label)}>{label}</button>)}</div>
