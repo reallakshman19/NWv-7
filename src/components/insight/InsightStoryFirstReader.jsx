@@ -15,6 +15,8 @@ import '../../styles/InsightBriefing.css';
 import '../../styles/InsightReaderTypography.css';
 import InsightSourceRevisions from './InsightSourceRevisions.jsx';
 import './InsightStoryEvolution.css';
+import InsightEditorialSettings from './InsightEditorialSettings.jsx';
+import {useInsightEditorialPool} from '../../hooks/useInsightEditorialPool.js';
 import InsightKnowledgeSummary from './InsightKnowledgeSummary.jsx';
 import InsightEvolutionEvidence from './InsightEvolutionEvidence.jsx';
 // Same layout breakpoint as InsightBriefing.css; no user-agent guessing.
@@ -37,7 +39,8 @@ function StoryReader({publication,authority}){
  const prefs=insightReaderSettings(settings.insight);
  const fingerprint=fingerprintPreference(sectionPreferenceKey(settings));
  const manifest=publication.manifest;
- const edition=useMemo(()=>selectStoryFirstEdition(manifest,authority,fingerprint),[manifest,authority,fingerprint]);
+ const personal=useInsightEditorialPool(manifest,manifest.selectionMode==='rolling-evidence'&&manifest.preferenceFingerprint===fingerprint);
+ const edition=useMemo(()=>selectStoryFirstEdition(personal.stories?{...manifest,stories:personal.stories}:manifest,authority,fingerprint),[manifest,authority,fingerprint,personal.stories]);
  const [selected,setSelected]=useState(null),[mobileDetail,setMobileDetail]=useState(false),[focusAngle,setFocusAngle]=useState(null);
  const listRef=useRef(null);
  const current=edition.stories.find(s=>s.id===selected)||edition.stories[0];
@@ -63,6 +66,7 @@ function StoryReader({publication,authority}){
       {manifest.rankCoverage&&<p className="ib-meta">{manifest.rankCoverage.editionCount} retained rank editions · {manifest.rankCoverage.candidateCount} historical rank URLs</p>}
       {(publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.error|| (publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition')} aria-label="Publication warning">⚠</span>}
       {edition.provenance==='incompatible-preferences'&&<p>Published ranking uses a different news preference profile. Current evidence is not yet available.</p>}
+      {manifest.candidatePool&&manifest.editorialPolicy&&edition.provenance==='rolling-reference'&&<InsightEditorialSettings publishedWeights={manifest.editorialPolicy.weights} activeWeights={personal.weights} count={manifest.candidatePool.count} loading={personal.loading} error={personal.error} onApply={personal.apply} onReset={personal.reset}/>}
       {!edition.stories.length&&<p>No source-supported distinct contributions in this available edition.</p>}
       {edition.stories.map((story,i)=><div key={story.id} className={'ib-story-card'+(current?.id===story.id?' ib-story-card-selected':'')}>
        <button type="button" className="ib-event" aria-current={current?.id===story.id?'true':undefined} onClick={()=>choose(story)}>
@@ -77,7 +81,7 @@ function StoryReader({publication,authority}){
       {current&&showReader&&<article className="ib-detail" aria-label="Event briefing">
        <h2>{current.rankedTitle||current.title}</h2>
        {current.originSummary?<span className="ib-meta">{current.originSummary.creditedAgencies.length} credited agencies · {current.originSummary.publisherEstimates.length} publisher-origin estimates · {current.originSummary.unverifiedReports} unverified reports · {current.reportCount} reports <span title="These are source-evidence categories, not proof of independent journalism">ⓘ</span></span>:Number.isInteger(current.originCount)&&<span className="ib-meta">{current.originCount} reported-origin estimates · {current.reportCount} reports</span>}
-       {current.editorialScore&&manifest.editorialPolicy&&<details className="ib-coverage-note"><summary>Why selected · editorial score {(current.editorialScore.score*100).toFixed(0)}/100</summary>{Object.entries(current.editorialScore.values).map(([name,value])=><p key={name} className="ib-meta">{name.replace(/([A-Z])/g,' $1')} · {Math.round(value*100)}% evidence score × {Math.round((manifest.editorialPolicy.weights[name]||0)*100)}% weight</p>)}<p className="ib-meta">Editorial prioritization, not factual confidence or independent source quality.</p></details>}
+       {current.editorialScore&&manifest.editorialPolicy&&<details className="ib-coverage-note"><summary>Why selected · editorial score {(current.editorialScore.score*100).toFixed(0)}/100</summary>{Object.entries(current.editorialScore.values).map(([name,value])=><p key={name} className="ib-meta">{name.replace(/([A-Z])/g,' $1')} · {Math.round(value*100)}% evidence score × {Math.round(((personal.weights||manifest.editorialPolicy.weights)[name]||0)*100)}% weight</p>)}<p className="ib-meta">Editorial prioritization, not factual confidence or independent source quality.</p></details>}
        {detail&&<InsightKnowledgeSummary knowledge={detail.knowledgeState} information={detail.information} cutoff={cutoff}/>}
        {prefs.showImages&&/^https?:\/\//i.test(current.imageUrl||'')&&<img className="ib-story-image" src={current.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer"/>}
        {detail&&<p className="ib-coverage-note">{visibleDays.length} contribution day{visibleDays.length===1?'':'s'} in the selected history{visibleDays.length<=1?' — cross-day development not established.':'. Dates reflect publication, not necessarily event occurrence.'}</p>}
