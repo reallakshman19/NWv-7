@@ -18,12 +18,12 @@ export function editorialEvidence(days){
  }
  return {contributions:contributions.size,typed:[...contributions.values()].filter(x=>x.typed).length,days:new Set([...contributions.values()].map(x=>x.day)).size};
 }
-// No configurable scoring weights invented. Rank authority plus observed
-// continuity and claim evidence are explicit lexicographic criteria.
+// Weighted producer score when present; legacy evidence order breaks ties.
 export function compareEditorial(a,b){
  const x=a.detail,y=b.detail;
  const best=d=>Math.min(...d.historicalRankEvidence.map(r=>r.rank));
- return y.knowledgeState.reportedDifferenceCount-x.knowledgeState.reportedDifferenceCount||
+ return (Number.isFinite(x.editorialScore?.score)&&Number.isFinite(y.editorialScore?.score)?y.editorialScore.score-x.editorialScore.score:0)||
+ y.knowledgeState.reportedDifferenceCount-x.knowledgeState.reportedDifferenceCount||
  (y.knowledgeState.distinctPerspectives?.length||0)-(x.knowledgeState.distinctPerspectives?.length||0)||
  y.editorialEvidence.days-x.editorialEvidence.days||
  y.editorialEvidence.typed-x.editorialEvidence.typed||
