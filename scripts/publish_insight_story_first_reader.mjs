@@ -18,7 +18,7 @@ import {gzipSync} from 'node:zlib';
 import {createServer} from 'vite';
 import {buildEntityIndex,createCachedHybridRetriever} from './insight-story-first/hybrid-retrieval.mjs';
 import {performance} from 'node:perf_hooks';
-import {preparePreviousEdition} from './insight-story-first/reader-edition.mjs';
+import {preparePreviousEdition,recoverReaderEdition} from './insight-story-first/reader-edition.mjs';
 const arg=name=>{const at=process.argv.indexOf(name);return at<0?null:process.argv[at+1];};
 const root=arg('--store')||'data/insight-story-first',source=arg('--source')||'public/newsdata',output=arg('--output')||'public/newsdata/insight_story_first';
 const read=async path=>JSON.parse(await readFile(path,'utf8'));
@@ -160,8 +160,10 @@ try{
  await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:{...graph.metrics,rankSnapshots:rankCache.metrics,storyProjection:projectionCache.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started)},rankDiagnostics:authority.rankDiagnostics||null,rankCoverage,anchors:audits});
  // No eligible new contribution is a real diagnostic, not permission to
  // replace a previously readable edition. Preserve its original clock.
- if(!summaries.length||previousPublication?.stories?.length&&previousPublication.referenceMs>publication.referenceMs){
-  console.warn('[Insight] Empty or older projection; retaining previous complete edition');
+ const recovery=!summaries.length||!previousPublication?.stories?.length||previousPublication.referenceMs>publication.referenceMs
+  ?await recoverReaderEdition(output,publication,atomicIfChanged):null;
+ if(!summaries.length||recovery?.retained){
+  console.warn('[Insight] Empty or older projection; retaining available complete edition, if any');
  }else{
  const rotation=await preparePreviousEdition(output,previousPublication,publication,atomicIfChanged);
  await atomicIfChanged(join(output,'manifest.json'),publication);

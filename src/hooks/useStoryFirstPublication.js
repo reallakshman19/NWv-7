@@ -8,7 +8,13 @@ const ROOT='/newsdata/insight_story_first/';
 const MANIFEST_KEY='nw.insight.story-first.manifest.v1';
 const DETAIL_KEY='nw.insight.story-first.details.v1';
 let inMemory=null,manifestRead=false,detailMemory=null;
-let pendingDetailWrite=false;
+let pendingDetailWrite=false,pendingManifestWrite=false;
+// Coalesce synchronous storage work off the reader's immediate paint path.
+function persistManifest(){
+ if(pendingManifestWrite)return;pendingManifestWrite=true;
+ const write=()=>{pendingManifestWrite=false;if(inMemory)safeSetJson(MANIFEST_KEY,inMemory);};
+ if(typeof globalThis.requestIdleCallback==='function')globalThis.requestIdleCallback(write);else setTimeout(write,0);
+}
 // Keep synchronous JSON serialization/storage off the immediate story-selection path.
 function persistDetails(){
  if(pendingDetailWrite)return;pendingDetailWrite=true;
@@ -54,12 +60,12 @@ export function useStoryFirstPublication(){
    const identical=Boolean(current&&JSON.stringify(current)===JSON.stringify(value));
    const newest=previousRequested?value:older||identical?current:value;
    // An explicit historical view must not overwrite the newest cache.
-   if(!previousRequested){inMemory=newest;if(current!==newest)safeSetJson(MANIFEST_KEY,newest);}
+   if(!previousRequested){inMemory=newest;if(current!==newest)persistManifest();}
    // Keep the same manifest object when an unchanged network publication
    // arrives, avoiding rebuilding the ranked edition and open timeline.
    setState({manifest:newest,loading:false,cached:older||previous,previous,error,observedAt});
   }).catch(error=>{
-   if(!controller.signal.aborted){const observedAt=Date.now();setState(old=>({...old,loading:false,cached:Boolean(old.manifest),error:error.message,observedAt}));}
+   if(!controller.signal.aborted){const observedAt=Date.now();setState(old=>{const manifest=previousRequested?old.manifest:cachedManifest()||old.manifest;return {...old,manifest,loading:false,cached:Boolean(manifest),previous:previousRequested?old.previous:old.previous&&manifest===old.manifest,error:error.message,observedAt};});}
   });
   return()=>controller.abort();
  },[revision,previousRequested]);

@@ -56,3 +56,17 @@ export async function preparePreviousEdition(directory,current,next,write){
  }
  return {unchanged:false,keep:new Set(retained?Object.keys(retained.files).filter(file=>detailName.test(file)||poolName.test(file)):[])};
 }
+
+// Recover a complete pointer without changing any source clocks. Do not
+// let an incomplete current manifest suppress a valid newer projection.
+export async function recoverReaderEdition(directory,next,write){
+ const current=await inspectReaderEdition(directory);
+ const previous=await inspectReaderEdition(directory,previousManifestName);
+ const complete=[current,previous].filter(e=>e.status==='available').sort((a,b)=>b.manifest.referenceMs-a.manifest.referenceMs);
+ const best=complete[0];
+ if(best&&(!next?.stories?.length||best.manifest.referenceMs>next.referenceMs)){
+  if(best!==current)await write(join(directory,'manifest.json'),best.manifest);
+  return {retained:true,referenceMs:best.manifest.referenceMs};
+ }
+ return {retained:false};
+}

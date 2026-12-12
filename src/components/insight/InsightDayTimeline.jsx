@@ -20,8 +20,8 @@ function InsightDayTimeline({days,information,cutoff,evidenceMode,focusAngle,tim
 const TimelineDay=React.memo(function TimelineDay({day,briefing,hasBriefing,evidenceMode,summaryLimit}){
  const [open,setOpen]=useState(false);
  const lead=briefing?.lead?.text||(hasBriefing?'Additional reporting; no distinct contribution identified for this day.':day.summary);
- const newKeys=new Set(briefing?.firstContributionKeys||[]);
- const newAngles=new Map((briefing?.firstAngles||[]).filter(a=>day.angles.some(g=>g.label===a.label&&g.contributions.some(c=>c.key===a.key&&c.sources.some(s=>s.url===a.url&&s.publishedAt===a.reportedAt)))).map(a=>[a.label,a]));
+ const newKeys=useMemo(()=>new Set(briefing?.firstContributionKeys||[]),[briefing]);
+ const newAngles=useMemo(()=>new Map((briefing?.firstAngles||[]).filter(a=>day.angles.some(g=>g.label===a.label&&g.contributions.some(c=>c.key===a.key&&c.sources.some(s=>s.url===a.url&&s.publishedAt===a.reportedAt)))).map(a=>[a.label,a])),[briefing,day]);
  const angleLabels=[...newAngles.keys()];
  return <details className="ib-day-disclosure" data-day={day.day} onToggle={event=>setOpen(event.currentTarget.open)}>
     <summary className="ib-day-summary" onClick={event=>{if(!event.defaultPrevented)setOpen(!event.currentTarget.parentElement.open);}}>
