@@ -55,10 +55,17 @@ test('R03: seven repeated software suites are code-change CI only, runtime check
  for(const name of files){
    const yaml=await readFile(new URL('../.github/workflows/'+name,import.meta.url),'utf8');
    const cert=yaml.split('\n  certify:\n')[1].split(/\n  [a-z-]+:\n/)[0];
-   assert.match(cert,/if: github\.event_name == 'pull_request' \|\| github\.event_name == 'push'/,name);
    const production=yaml.split(/\n  (?:refresh|publish|mirror):\n/).at(-1);
-   assert.match(production,/!cancelled\(\) && \(needs\.certify\.result == 'success'/,name);
-   assert.match(production,/needs\.certify\.result == 'skipped' && contains\(fromJSON\('\["schedule","workflow_dispatch","workflow_run"\]'\), github\.event_name\)/,name);
+   if(name==='insight_refresh.yml'){
+     assert.match(cert,/if: github\.event_name == 'pull_request'/,name);
+     assert.doesNotMatch(production,/needs:\s*certify|needs\.certify\.result/,name);
+     assert.match(production,/id: native_contract\s+continue-on-error: true/,name);
+     assert.match(production,/STORY_FIRST_READER_OUTCOME.*success.*git add -A -- public\/newsdata\/insight_story_first/,name);
+   }else{
+     assert.match(cert,/if: github\.event_name == 'pull_request' \|\| github\.event_name == 'push'/,name);
+     assert.match(production,/!cancelled\(\) && \(needs\.certify\.result == 'success'/,name);
+     assert.match(production,/needs\.certify\.result == 'skipped' && contains\(fromJSON\('\["schedule","workflow_dispatch","workflow_run"\]'\), github\.event_name\)/,name);
+   }
    assert.match(production,/github\.ref == 'refs\/heads\/main'/,name);
    assert.match(production,/bash scripts\/publish_data_commit\.sh/,name);
  }

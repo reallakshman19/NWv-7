@@ -26,6 +26,7 @@ const atomic=async(path,data)=>{await writeFile(path+'.tmp',JSON.stringify(data)
 const atomicIfChanged=async(path,data)=>{const serialized=JSON.stringify(data);try{if(await readFile(path,'utf8')===serialized)return false;}catch(error){if(error.code!=='ENOENT')throw error;}await writeFile(path+'.tmp',serialized);await rename(path+'.tmp',path);return true;};
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const started=performance.now();
+const sameMemberScope=(a,b)=>a.length===b.length&&a.every(url=>b.includes(url));
 const policy=await read('config/insight_story_first.json'),rankPolicy=await read('config/insight_ranked_briefing.json');
 const manifest=await read(join(root,'manifest.json'));
 const records=(await Promise.all(manifest.shards.map(name=>read(join(root,name))))).flat();
@@ -106,10 +107,10 @@ try{
   // Stable issue keys require a current unambiguous direct witness. Do not
   // inherit an old publication ID merely from member URL overlap.
   let idKey=result.storyId;
-  const reciprocal=[...details.entries()].filter(([,entry])=>entry.detail.memberUrls.includes(anchorUrl)&&entry.rankAnchors.every(a=>memberUrls.includes(a.url))&&(entry.detail.memberUrls.every(url=>memberUrls.includes(url))||memberUrls.every(url=>entry.detail.memberUrls.includes(url))));
+  const reciprocal=[...details.entries()].filter(([,entry])=>entry.detail.memberUrls.includes(anchorUrl)&&entry.rankAnchors.every(a=>memberUrls.includes(a.url))&&sameMemberScope(entry.detail.memberUrls,memberUrls));
   if(reciprocal.length===1)idKey=reciprocal[0][0];
   const priorScope=details.get(idKey);
-  if(priorScope&&(!priorScope.detail.memberUrls.includes(anchorUrl)||!priorScope.rankAnchors.every(a=>memberUrls.includes(a.url))||(!priorScope.detail.memberUrls.every(url=>memberUrls.includes(url))&&!memberUrls.every(url=>priorScope.detail.memberUrls.includes(url)))))idKey='report:'+hash(anchorUrl);
+  if(priorScope&&(!priorScope.detail.memberUrls.includes(anchorUrl)||!priorScope.rankAnchors.every(a=>memberUrls.includes(a.url))||!sameMemberScope(priorScope.detail.memberUrls,memberUrls)))idKey='report:'+hash(anchorUrl);
   const revisions=observedSourceRevisions(memberUrls.map(url=>recordsByUrl.get(graph.lookup(url))).filter(Boolean),manifest.referenceMs,policy.historyHours);
   const leadTitle=rows.find(row=>row.url===anchorUrl)?.title||story.title;
   const detail={id:idKey,title:leadTitle,anchorUrl,memberUrls,historyHours:policy.historyHours,fullWindowProjected:true,reportDayCount:new Set(rows.map(r=>new Date(r.publishedAt).toISOString().slice(0,10))).size,evolution:result.evolution,knowledgeState,information,historicalRankEvidence,editorialEvidence:editorial,days,angleLabels,angleCount,reportingOrigins,originSummary,reportCount:rows.length,...(revisions.length?{revisions}:{})};
@@ -117,9 +118,9 @@ try{
   // reports cannot become a group through a chain of semantic neighbours.
   const prior=details.get(idKey);
   if(prior){
-   // Preserve the higher-ranked lead and rank, but retain a strictly larger
-   // directly supported reciprocal edition instead of dropping its reports.
-   if(memberUrls.length>prior.detail.memberUrls.length&&prior.detail.memberUrls.every(url=>memberUrls.includes(url)))prior.detail={...detail,title:prior.detail.title};
+   // Never substitute a broader anchor's source set under the earlier lead.
+   // Different scopes remain separately inspectable; the existing presentation
+   // grouping may associate supported variants without unioning their claims.
    prior.rankAnchors.push({url:anchorUrl,rank,rankedAt,sourceSnapshotHash,provenance});continue;
   }
   details.set(idKey,{detail,rankAnchors:[{url:anchorUrl,rank,rankedAt,sourceSnapshotHash,provenance}],imageUrl:story.imageUrl||null});

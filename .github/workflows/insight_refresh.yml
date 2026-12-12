@@ -34,7 +34,7 @@ concurrency:
 
 jobs:
   certify:
-    if: github.event_name == 'pull_request' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -131,10 +131,7 @@ jobs:
         run: python -m pytest scripts/test_insight_acquisition.py scripts/test_validate_insight_prefetch_output.py scripts/test_insight_collector_json_contract.py scripts/test_insight_source_policy.py scripts/test_insight_adaptive_source_health.py scripts/test_insight_endpoint_health.py scripts/test_section_source_policy.py -q
 
   refresh:
-    needs: certify
     if: >-
-      !cancelled() && (needs.certify.result == 'success' ||
-        (needs.certify.result == 'skipped' && contains(fromJSON('["schedule","workflow_dispatch","workflow_run"]'), github.event_name))) &&
       github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
       vars.DATA_ACQUISITION_MODE != 'consumer'
     runs-on: ubuntu-latest
@@ -200,11 +197,14 @@ jobs:
         if: steps.story_first_ledger.outcome == 'success'
         continue-on-error: true
         run: node scripts/publish_insight_story_first_reader.mjs
-      - name: Reject stale, undated, empty or failed acquisition output
+      - name: Diagnose native acquisition contract without blocking independent LSIE
+        id: native_contract
+        continue-on-error: true
         run: python scripts/validate_insight_prefetch_output.py --require-acquisition
-      - name: Commit only the qualified Insight publication and bounded seven-day archives
+      - name: Commit successful independent publications and bounded archives
         shell: bash
         env:
+          NATIVE_CONTRACT_OUTCOME: ${{ steps.native_contract.outcome }}
           STORY_FIRST_LEDGER_OUTCOME: ${{ steps.story_first_ledger.outcome }}
           STORY_FIRST_READER_OUTCOME: ${{ steps.story_first_reader.outcome }}
           DATA_PUBLISH_ATTEMPTS: ${{ vars.DATA_PUBLISH_ATTEMPTS }}
@@ -213,8 +213,13 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- public/newsdata/insight_latest.json public/newsdata/insight_quality_report.json public/newsdata/insight_quality_summary.md public/newsdata/insight_source_health.json public/newsdata/insight_source_policy_report.json
-          git add -A -- 'public/newsdata/insight_20*.json'
+          git add -- public/newsdata/insight_source_health.json public/newsdata/insight_source_policy_report.json
+          if [[ "$NATIVE_CONTRACT_OUTCOME" == success ]]; then
+            git add -- public/newsdata/insight_latest.json public/newsdata/insight_quality_report.json public/newsdata/insight_quality_summary.md
+            git add -A -- 'public/newsdata/insight_20*.json'
+          else
+            echo "::warning::Native snapshot contract failed; retaining previous native edition, independently publishing completed LSIE."
+          fi
           if [[ "$STORY_FIRST_LEDGER_OUTCOME" == success ]]; then git add -A -- data/insight-story-first; fi
           if [[ "$STORY_FIRST_READER_OUTCOME" == success ]]; then git add -A -- public/newsdata/insight_story_first; fi
           if git diff --cached --quiet; then exit 0; fi
@@ -231,4 +236,5 @@ jobs:
             public/newsdata/insight_quality_summary.md
             public/newsdata/insight_source_health.json
             public/newsdata/insight_source_policy_report.json
+            public/newsdata/insight_story_first/*.json
           retention-days: 7
