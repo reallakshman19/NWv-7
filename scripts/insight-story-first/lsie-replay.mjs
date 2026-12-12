@@ -29,6 +29,7 @@ const checks={
  C6_full_producer_union:manifest.selectionMode==='rolling-evidence'&&actualAnchors.length>0&&audit.anchors.length===actualAnchors.length&&audit.anchors.every(a=>{const r=actualRanked.get(a.anchorUrl);return r&&r.rank===a.rank&&r.rankedAt===a.rankedAt&&r.sourceSnapshotHash===a.sourceSnapshotHash;}),
  C7_published_rank_custody:manifest.stories.length>0&&manifest.stories.every(s=>s.rankAnchors.every(a=>actualIndex.get(a.url)?.some(x=>x.rank===a.rank&&x.rankedAt===a.rankedAt&&x.sourceSnapshotHash===a.sourceSnapshotHash))),
  C8_contribution_custody:details.length>0&&details.every(d=>isDeepStrictEqual(d.editorialEvidence,editorialEvidence(d.days))&&d.editorialEvidence.contributions>=rankPolicy.minimumDistinctAngles),
+ C9_rank_highlight_custody:manifest.stories.every(s=>s.rankHighlight&&s.memberUrls.includes(s.rankHighlight.url)&&actualIndex.get(s.rankHighlight.url)?.some(x=>x.rank===s.rankHighlight.rank&&x.rankedAt===s.rankHighlight.rankedAt&&x.sourceSnapshotHash===s.rankHighlight.sourceSnapshotHash)),
  G3_editorial_order:details.every((d,i)=>!i||compareEditorial({detail:details[i-1]},{detail:d})<=0)&&details.length<=rankPolicy.storyLimit,
  C1_actual_edition_provenance:ledger.editions.length>0&&ledger.editions.every(e=>expected.some(x=>isDeepStrictEqual(x,e))),
  C2_exact_union:index.size===expectedUrls.size&&[...index.keys()].every(u=>expectedUrls.has(u)),
