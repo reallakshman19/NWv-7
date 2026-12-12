@@ -2,6 +2,8 @@
 // Relationships are continuing-story witnesses, never occurrence proof.
 const norm=value=>String(value||'').normalize('NFKC').replace(/[’']s\b/giu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const has=(text,value)=>(' '+text+' ').includes(' '+value+' ');
+const compiledPolicies=new WeakMap();
+function compilePolicy(p){let v=compiledPolicies.get(p);if(!v){v={skip:new Set(p.ignoredNames),families:new Map(p.families.map(f=>[f.id,new RegExp(f.pattern,'iu')])),site:new RegExp(p.siteDescriptorPattern,'iu'),legislation:new RegExp(p.legislationObjectPattern,'iu'),leadership:new RegExp(p.leadershipRolePattern,'iu'),national:new RegExp(p.legislationNationalPattern,'iu')};compiledPolicies.set(p,v);}return v;}
 function aliasText(text,p){
  let value=norm(text);
  for(const [from,to] of Object.entries(p.jurisdictions))value=(' '+value+' ').replaceAll(' '+from+' ',' '+to+' ').trim();
@@ -20,7 +22,7 @@ function destinations(normalized,p){
  });
 }
 function namedSites(clause,normalized,names,p){
- if(!new RegExp(p.siteDescriptorPattern,'iu').test(normalized))return [];
+ if(!compilePolicy(p).site.test(normalized))return [];
  const out=[];
  for(const m of clause.matchAll(/([\p{Lu}][\p{L}\p{M}-]+)\s+([\p{Lu}][\p{L}\p{M}-]+)/gu)){
   const a=norm(m[1]),b=norm(m[2]);if(names.includes(a)&&names.includes(b)&&a!==b)out.push(a+' '+b);
@@ -29,29 +31,29 @@ function namedSites(clause,normalized,names,p){
 }
 export function prepareEventReferences(row,p){
  if(!p)return [];
- const skip=new Set(p.ignoredNames),title=String(row.title||''),summary=String(row.summary||row.excerpt||'').replace(/<[^>]*>/g,' '),headline=sourceNames(title,p,skip);
+ const compiled=compilePolicy(p),skip=compiled.skip,title=String(row.title||''),summary=String(row.summary||row.excerpt||'').replace(/<[^>]*>/g,' '),headline=sourceNames(title,p,skip);
  const leads=[...new Set(summary.slice(0,p.maxLeadCharacters).split(/(?<=[.!?])\s+(?=[\p{Lu}“"'])/u))].slice(0,p.maxLeadSentences);
  const out=[];
  for(const [i,clause] of [title,...leads].entries()){
   const {normalized,jurisdictions,names}=sourceNames(clause,p,skip);
   if(!normalized)continue;
   for(const family of p.families){
-   const match=new RegExp(family.pattern,'iu').exec(normalized);
+   const match=compiled.families.get(family.id).exec(normalized);
    if(!match)continue;
-   const marker=match[0],object=family.scope==='legislation'?new RegExp(p.legislationObjectPattern,'iu').exec(normalized)?.[0]||null:null;
+   const marker=match[0],object=family.scope==='legislation'?compiled.legislation.exec(normalized)?.[0]||null:null;
    if(family.scope==='legislation'&&!object)continue;
-   if(family.scope==='leadership'&&!new RegExp(p.leadershipRolePattern,'iu').test(normalized))continue;
+   if(family.scope==='leadership'&&!compiled.leadership.test(normalized))continue;
    const before=normalized.slice(0,match.index).trim().split(' ');
    const instrument=family.scope==='instrument'?before.slice(-2).filter(t=>!skip.has(t)||t==='water'):null;
    const instrumentKey=instrument?.length&&instrument.some(t=>names.includes(t))?instrument.join(' ')+' '+marker:null;
    if(family.scope==='instrument'&&!instrumentKey)continue;
    // Bridge a participant from the lead only when both source clauses explicitly describe a visit.
-   const visitBridge=i>0&&family.scope==='visit'&&new RegExp(family.pattern,'iu').test(headline.normalized);
+   const visitBridge=i>0&&family.scope==='visit'&&compiled.families.get(family.id).test(headline.normalized);
    const geo=visitBridge&&jurisdictions.length===0?headline.jurisdictions:jurisdictions;
    const ownDestinations=family.scope==='visit'?destinations(normalized,p):[];
    const headlineDestinations=visitBridge?destinations(headline.normalized,p):[];
    const visitDestinations=ownDestinations.length?ownDestinations:headlineDestinations.length===1?headlineDestinations:[];
-   const nationalLegislation=family.scope==='legislation'&&new RegExp(p.legislationNationalPattern,'iu').test(normalized);
+   const nationalLegislation=family.scope==='legislation'&&compiled.national.test(normalized);
    const sites=family.scope==='incident'?namedSites(clause,normalized,names,p):[];
    out.push({family:family.id,scope:family.scope,marker,object,instrumentKey,names,jurisdictions:geo,visitDestinations,nationalLegislation,sites,headlineNames:headline.names,clause,headline:visitBridge?title:null,field:i===0?'title':'lead'});
   }

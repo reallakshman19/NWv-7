@@ -16,6 +16,7 @@ import {historicalRetrievalFeatures,exactHistoricalClaim} from '../../src/servic
 import {INSIGHT_RANK_INTERVAL_MS} from '../../src/services/insightHistoryPolicy.js';
 import {attributedTransitionClaims} from '../../src/services/insightClaimTransitions.js';
 import {threadEvidence,threadCandidates,buildThreadIndex,prepareThreadWitness,threadDependencies} from './thread-witness.mjs';
+import {prepareReportedContinuity,buildReportedContinuityIndex,reportedContinuityDependencies,reportedContinuityCandidates,compareReportedContinuity} from './reported-continuity.mjs';
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const normalized=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
@@ -33,12 +34,13 @@ export function prepareEvidence(row,editorial=readEditorialEvidence(row),referen
   const propositions=[...headlinePropositions,...editorial.excerptClaims.map(c=>propositionIdentity(c,canonicalPropositionKey(editorialClaimKey(c)))).filter(Boolean)];
   const scopes=refs.thread.map(key=>qualifiedThreadKey(key,row)).filter(Boolean);
   if(succession)scopes.push(succession.key);
-  return {row:{...row,editorialEvidence:editorial},historical:historicalRetrievalFeatures(row,editorial),thread:prepareThreadWitness(row,refs,scopes,attributedTransitionClaims(row)),refs,references:prepareEventReferences(row,referencePolicy),propositions,headlinePropositions,scopes:[...new Set(scopes)],succession,assertion:readSourceAssertion(row),claims,origin:sourceOriginEvidence(row),explicitId:explicitEventId(row)};
+  const historical=historicalRetrievalFeatures(row,editorial);
+  return {row:{...row,editorialEvidence:editorial},historical,reportedContinuity:prepareReportedContinuity(row,historical,referencePolicy),thread:prepareThreadWitness(row,refs,scopes,attributedTransitionClaims(row)),refs,references:prepareEventReferences(row,referencePolicy),propositions,headlinePropositions,scopes:[...new Set(scopes)],succession,assertion:readSourceAssertion(row),claims,origin:sourceOriginEvidence(row),explicitId:explicitEventId(row)};
 }
 const relation=(type,basis,left,right,evidence=[],storyKey=null)=>({type,basis,storyKey,evidence,leftUrl:left.row.url,rightUrl:right.row.url,leftTitle:left.row.title,rightTitle:right.row.title});
 // These are bounded, inspectable source relationships, not inferred facts.
 // Retrieval similarity is never accepted as membership or occurrence proof.
-export function classifyEvidence(left,right,retrieval=null,objectIndex=null,policy=null,referenceIndex=null,threadIndex=null){
+export function classifyEvidence(left,right,retrieval=null,objectIndex=null,policy=null,referenceIndex=null,threadIndex=null,reportedIndex=null){
   const a=left.row,b=right.row;
   if(a.url&&a.url===b.url)return relation('same-report','canonical article identity',left,right);
   if(left.origin.agency&&left.origin.agency===right.origin.agency&&normalized(a.title)===normalized(b.title)&&normalized(a.summary)===normalized(b.summary))return relation('same-report','exact text with same attributed wire origin',left,right,[left.origin.agency]);
@@ -72,6 +74,7 @@ export function classifyEvidence(left,right,retrieval=null,objectIndex=null,poli
   // occurrences stay separate; a direct typed development is story-level.
   const continuing=threadEvidence(left,right,threadIndex,INSIGHT_RANK_INTERVAL_MS,occurrenceConflict);
   if(continuing&&!shared.length)return relation('same-story',continuing.basis,left,right,continuing.evidence);
+  if(!shared.length){const response=compareReportedContinuity(left,right,reportedIndex,INSIGHT_RANK_INTERVAL_MS,occurrenceConflict);if(response)return relation('same-story',response.basis,left,right,response.evidence);}
   if(!occurrenceConflict&&!shared.length){
     if(age<=INSIGHT_RANK_INTERVAL_MS&&directScopes.length===1)return relation('same-story','direct source-scoped action',left,right,directScopes);
     if(left.historical&&right.historical&&exactHistoricalClaim(left.historical,right.historical,age))return relation('same-story','exact source-local historical claim',left,right,equalClaims.map(c=>c.scope));
@@ -129,15 +132,16 @@ export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previ
   const objectIndex=buildObjectIndex(prepared);
   const referenceIndex=buildEventReferenceIndex(prepared,policy?.referenceIdentity);
   const threadIndex=buildThreadIndex(prepared,policy?.identity,policy);
+  const reportedIndex=buildReportedContinuityIndex(prepared,policy);
   // Pair classification depends on both source rows, policy and corpus rarity
   // decisions. Invalidate affected pairs if a name/object crosses a threshold.
-  const relationCache=incrementalCache(previousRelationships,digest(['pair-v7',policy]));
+  const relationCache=incrementalCache(previousRelationships,digest(['pair-v8',policy]));
   const dependencies=new Map();
   function dependency(id,value){
     if(dependencies.has(id))return dependencies.get(id);
     const objectRarity=[...new Set(value.propositions.flatMap(p=>p.object))].sort().map(t=>[t,(objectIndex.frequency.get(t)||0)/objectIndex.size<=policy?.identity?.maxObjectDocumentFraction]);
     const referenceRarity=[...new Set(value.references.flatMap(r=>r.names))].sort().map(n=>[n,(referenceIndex.frequency.get(n)||0)/referenceIndex.size<=policy?.referenceIdentity?.maxDocumentFraction]);
-    const result=digest([id,sourceKeys.get(id),objectRarity,referenceRarity,threadDependencies(value,threadIndex)]);dependencies.set(id,result);return result;
+    const result=digest([id,sourceKeys.get(id),objectRarity,referenceRarity,threadDependencies(value,threadIndex),reportedContinuityDependencies(value,reportedIndex)]);dependencies.set(id,result);return result;
   }
   const lookup=url=>{const ids=byCanonical.get(newsUrl({url}));return ids?.size===1?[...ids][0]:null;};
   function query(id,retrieved=[]){
@@ -149,13 +153,14 @@ export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previ
     for(const claim of anchor.claims)for(const peer of direct.get('claim:'+editorialClaimKey(claim))||[])if(!candidates.has(peer))candidates.set(peer,null);
     for(const claim of anchor.propositions)for(const peer of objectIndex.postings.get(JSON.stringify(claim.object))||[])if(!candidates.has(peer))candidates.set(peer,null);
     for(const peer of namedObjectCandidates(anchor,objectIndex,policy?.identity))if(!candidates.has(peer))candidates.set(peer,null);
+    for(const peer of reportedContinuityCandidates(anchor,reportedIndex))if(!candidates.has(peer))candidates.set(peer,null);
     for(const peer of threadCandidates(anchor,threadIndex))if(!candidates.has(peer))candidates.set(peer,null);
     for(const peer of referenceCandidates(anchor,referenceIndex))if(!candidates.has(peer))candidates.set(peer,null);
     const edges=[],members=[anchor.row];
     for(const [other,signal] of candidates){
       const peer=prepared.get(other);if(!peer||other===id)continue;
       const pairKey=digest([dependency(id,anchor),dependency(other,peer),Boolean(signal)]);
-      const edge=relationCache.get(pairKey,()=>classifyEvidence(anchor,peer,signal,objectIndex,policy?.identity,referenceIndex,threadIndex));
+      const edge=relationCache.get(pairKey,()=>classifyEvidence(anchor,peer,signal,objectIndex,policy?.identity,referenceIndex,threadIndex,reportedIndex));
       edges.push({...edge,retrieval:signal?.channels||null});
       if(['same-occurrence','same-story','same-report'].includes(edge.type))members.push(peer.row);
     }

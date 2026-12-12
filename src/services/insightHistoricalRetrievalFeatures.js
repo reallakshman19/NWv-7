@@ -17,7 +17,7 @@ export function historicalRetrievalFeatures(row,editorial){
  const data=editorial||readEditorialEvidence({title,excerpt});
  const claims=[...data.titleClaims,...data.excerptClaims].filter(c=>c.basis!=='role-action'&&c.actor?.length&&c.object?.length&&c.action&&c.modality==='publisher assertion'&&c.polarity==='affirmative');
  const keys=[...names.map(n=>'entity:'+n),...words.map(t=>'word:'+t),...claims.map(c=>'claim:'+editorialClaimKey(c))];
- return {keys:unique(keys),names,words,claims};
+ return {keys:unique(keys),names,places:unique(entities.places.map(normalize)),words,claims};
 }
 // An exact source-local claim is not a generic theme. Require an explicit
 // named subject in both original texts plus meaningful actor/object scope.
