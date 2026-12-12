@@ -80,3 +80,24 @@ export function countPublishedAngles(days){
  }
  return seen.size+[...fallbackLabels].filter(label=>!typedLabels.has(label)).length;
 }
+
+// Re-anchor a consolidated claim to its earliest retained actual source
+// when the configured history excludes the initial reporting day.
+export function filterPublishedDays(days,cutoff){
+ const grouped=new Map();
+ for(const day of days||[])for(const angle of day.angles)for(const claim of angle.contributions){
+  const sources=claim.sources.filter(s=>s.publishedAt>=cutoff);
+  if(!sources.length)continue;
+  const statements=(claim.sourceStatements||[]).filter(s=>sources.some(r=>r.url===s.url&&r.publishedAt===s.publishedAt));
+  const text=statements.some(s=>s.text===claim.text)?claim.text:statements[0]?.text||claim.text;
+  const key=dateOf(sources[0].publishedAt);
+  if(!grouped.has(key))grouped.set(key,new Map());
+  const groups=grouped.get(key);if(!groups.has(angle.label))groups.set(angle.label,[]);
+  groups.get(angle.label).push({...claim,text,sources,sourceStatements:statements});
+ }
+ return [...grouped].sort(([a],[b])=>b.localeCompare(a)).map(([day,groups])=>{
+  const angles=[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([label,contributions])=>({label,contributions:contributions.sort((a,b)=>a.sources[0].publishedAt-b.sources[0].publishedAt||a.key.localeCompare(b.key))}));
+  const claims=angles.flatMap(a=>a.contributions),first=[...claims].sort((a,b)=>b.sources[0].publishedAt-a.sources[0].publishedAt||a.key.localeCompare(b.key))[0];
+  return {day,angles,angleCount:angles.length,claimCount:claims.length,summary:first.text};
+ });
+}

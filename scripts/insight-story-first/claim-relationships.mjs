@@ -58,7 +58,9 @@ function namedExtensionWitness(left,right,a,b,index,policy){
  if(a.timeScope.length&&b.timeScope.length&&!same(a.timeScope,b.timeScope))return null;
  const short=a.object.length<=b.object.length?a.object:b.object,long=short===a.object?b.object:a.object;
  if(short.length===long.length||!short.every(t=>long.includes(t)))return null;
- if(!left.headlinePropositions.includes(a)||!right.headlinePropositions.includes(b))return null;
+ // Prepared evidence is persisted as JSON: structural identity survives reload.
+ const has=(items,value)=>items.some(item=>JSON.stringify(item)===JSON.stringify(value));
+ if(!has(left.headlinePropositions,a)||!has(right.headlinePropositions,b))return null;
  const leftSpans=namedObjectSpans(left.row.title,a.object,a.actor),rightSpans=namedObjectSpans(right.row.title,b.object,b.actor);
  const match=leftSpans.find(s=>rightSpans.some(t=>t.key===s.key)&&s.key.split(' ').every(t=>(index.frequency.get(t)||0)/index.size<=policy.maxObjectDocumentFraction));
  if(!match)return null;

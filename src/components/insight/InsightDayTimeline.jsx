@@ -1,15 +1,19 @@
-import React,{useEffect,useRef} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import '../../styles/InsightDayTimeline.css';
 function safeReportUrl(value){try{const url=new URL(value);return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password?url.href:null;}catch{return null;}}
 export default function InsightDayTimeline({days,focusAngle,timelineLimit,summaryLimit}){
- const root=useRef(null);
- useEffect(()=>{if(!focusAngle)return;const target=[...(root.current?.querySelectorAll('.ib-day-disclosure')||[])].find(el=>[...el.querySelectorAll('.ib-day-angle')].some(a=>a.getAttribute('aria-label')===focusAngle));if(target){target.open=true;target.querySelector('summary')?.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});}},[focusAngle,days]);
+ const root=useRef(null),[showAll,setShowAll]=useState(false);
+ useEffect(()=>{setShowAll(false);},[days]);
+ const focusedIndex=focusAngle?days.findIndex(day=>day.angles.some(a=>a.label===focusAngle)):-1;
+ const limit=Number.isInteger(timelineLimit)&&timelineLimit>0?timelineLimit:days.length;
+ const shown=showAll||focusedIndex>=limit?days:days.slice(0,limit);
+ useEffect(()=>{if(!focusAngle)return;const target=[...(root.current?.querySelectorAll('.ib-day-disclosure')||[])].find(el=>[...el.querySelectorAll('.ib-day-angle')].some(a=>a.getAttribute('aria-label')===focusAngle));if(target){target.open=true;target.querySelector('summary')?.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});}},[focusAngle,days,showAll]);
  return <section ref={root} className="ib-compact-timeline" aria-label="Story timeline">
   <h3>Story timeline <span className="ib-meta" title="Publication dates in UTC, not verified event dates">ⓘ</span></h3>
-  {days.length?<ol>{days.map((day,index)=><li key={day.day}>
+  {shown.length?<ol>{shown.map(day=><li key={day.day}>
    <details className="ib-day-disclosure">
     <summary className="ib-day-summary">
-     <span><time dateTime={day.day}>{day.day}</time><span className="ib-meta"> · {day.angleCount} angles · {day.claimCount} contributions</span><span className="ib-day-headline">{day.summary}</span>{index<timelineLimit&&summaryLimit>2&&day.angles.flatMap(a=>a.contributions).filter(c=>c.text!==day.summary).slice(0,summaryLimit-1).map(c=><span key={c.key} className="ib-meta ib-day-headline">{c.text}</span>)}</span>
+     <span><time dateTime={day.day}>{day.day}</time><span className="ib-meta"> · {day.angleCount} angles · {day.claimCount} contributions</span><span className="ib-day-headline">{day.summary}</span>{summaryLimit>2&&day.angles.flatMap(a=>a.contributions).filter(c=>c.text!==day.summary).slice(0,summaryLimit-1).map(c=><span key={c.key} className="ib-meta ib-day-headline">{c.text}</span>)}</span>
      <span aria-hidden="true" className="ib-day-icon"><span className="ib-day-plus">+</span><span className="ib-day-minus">−</span></span>
     </summary>
     {day.angles.map(group=><section key={group.label} className="ib-day-angle" aria-label={group.label}>
@@ -24,5 +28,6 @@ export default function InsightDayTimeline({days,focusAngle,timelineLimit,summar
     </section>)}
    </details>
   </li>)}</ol>:<span className="ib-meta">No dated distinct contributions in this edition.</span>}
+  {days.length>limit&&focusedIndex<limit&&<button className="ib-meta" type="button" aria-expanded={showAll} onClick={()=>setShowAll(old=>!old)}>{showAll?'Show fewer days':'Show all '+days.length+' days'}</button>}
  </section>;
 }

@@ -10,6 +10,7 @@ import {selectStoryFirstEdition} from '../../services/insightStoryFirstPublicati
 import {useStoryFirstDetail} from '../../hooks/useStoryFirstPublication.js';
 import {useProductionReadiness} from '../../hooks/useProductionReadiness.js';
 import InsightDayTimeline from './InsightDayTimeline.jsx';
+import {filterPublishedDays} from '../../services/insightDailyAngles.js';
 import '../../styles/InsightBriefing.css';
 import '../../styles/InsightReaderTypography.css';
 export default function InsightStoryFirstReader({publication}){
@@ -24,11 +25,7 @@ export default function InsightStoryFirstReader({publication}){
  const current=edition.stories.find(s=>s.id===selected)||edition.stories[0];
  const {detail,loading,error,retry}=useStoryFirstDetail(current);
  const cutoff=manifest.referenceMs-prefs.historyHours*3600000;
- const visibleDays=useMemo(()=>detail?.days?.map(day=>{
-  const angles=day.angles.map(group=>({...group,contributions:group.contributions.map(c=>({...c,sources:c.sources.filter(s=>s.publishedAt>=cutoff)})).filter(c=>c.sources.length)})).filter(g=>g.contributions.length);
-  const contributions=angles.flatMap(g=>g.contributions);
-  return {...day,angles,angleCount:angles.length,claimCount:contributions.length,summary:contributions.some(c=>c.text===day.summary)?day.summary:contributions[0]?.text};
- }).filter(day=>day.claimCount>0&&day.day>=new Date(cutoff).toISOString().slice(0,10))||[],[detail,cutoff]);
+ const visibleDays=useMemo(()=>filterPublishedDays(detail?.days,cutoff),[detail,cutoff]);
  useProductionReadiness('insight-content',false);
  const choose=story=>{setSelected(story.id);setMobileDetail(true);setFocusAngle(null);};
  const back=()=>{setMobileDetail(false);requestAnimationFrame(()=>listRef.current?.querySelector('[aria-current="true"]')?.focus({preventScroll:true}));};
