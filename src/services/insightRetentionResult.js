@@ -56,6 +56,7 @@ export function nextInsightExpiry(result,now){
  for(const [,row] of entries(result?.storiesById))source(row);
  for(const row of [...array(result?.reportLineage),...array(result?.excludedReports)])source(row.story);
  if(result?.storyRegistry?.historyHours)horizon=INSIGHT_HISTORY_MS;
+ for(const item of array(result?.storyRegistry?.indexedSources)){source(item.source);time(item.observedAt);}
  for(const row of array(result?.storyRegistry?.records)){source(row.source);for(const member of array(row.memberSources))source(member);time(row.observedAt);time(row.firstObservedAt);for(const item of [...array(row.observations),...array(row.sourceObservations)]){source(item.source);time(item.observedAt);}for(const item of array(row.keyObservations)){time(item.publishedAt);time(item.observedAt);}for(const ref of array(row.scopeReferences))source(ref);for(const edge of array(row.linkEvidence)){source(edge.current);source(edge.other);}for(const edge of array(row.threadWitnesses)){source(edge.current);source(edge.other);time(edge.observedAt);}}
  return next;
 }

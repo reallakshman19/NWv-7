@@ -75,5 +75,6 @@ export function pruneInsightRegistry(registry,now){
   row.linked=(row.linked||[]).filter(id=>byId.has(id)&&!byId.get(id).retiredAmbiguous&&(row.linkEvidence.some(e=>e.id===id)||(row.refs||[]).some(key=>[...byId.get(id).keys,...byId.get(id).historicalKeys].includes(key))));
   row.predecessors=(row.predecessors||[]).filter(id=>byId.has(id));
  }
- return {...registry,records,active};
+ const indexedSources=(registry.indexedSources||[]).filter(item=>current(item.source)&&within(item.observedAt,now)&&Number(item.source.publishedAt)<=Number(item.observedAt));
+ return {...registry,records,active,...(registry.indexedSources?{indexedSources}: {})};
 }

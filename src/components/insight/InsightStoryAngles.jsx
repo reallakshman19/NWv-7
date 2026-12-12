@@ -12,7 +12,7 @@ export default function InsightStoryAngles({event}){
   {groups.map(group=><details className="ib-perspective" key={group.key}>
    <summary><InsightAngleLabel evidence={group.evidence} passive/> <span className="ib-meta">· {new Set(group.rows.map(item=>item.row.url)).size} reports</span></summary>
    {group.rows.some(({row})=>row.occurrenceAnchorId!==event.lead?.occurrenceAnchorId)&&<InsightQualification kind="related">Related coverage; shared occurrence is not established.</InsightQualification>}
-   {group.rows.map(({row,evidence})=><div className="ib-support" key={row.id+'-'+evidence.scope}><ReportLink row={row}/>{(event.rankedAngleEvidence||evidence.sourceContext)&&evidence.scope&&<p>{evidence.scope}</p>}<div className="ib-meta">{row.publisher} · <Publication row={row}/></div></div>)}
+   {group.rows.map(({row,evidence})=><div className="ib-support" key={row.id+'-'+evidence.scope}><ReportLink row={row}/>{(event.rankedAngleEvidence||evidence.sourceContext)&&evidence.scope&&<p>{evidence.scope}</p>}<div className="ib-meta">{row.publisher} · <Publication row={row}/>{row.indexedHistorical&&<span> · Earlier observed source</span>}</div></div>)}
   </details>)}
  </section>;
 }

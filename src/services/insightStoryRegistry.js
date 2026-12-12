@@ -1,3 +1,5 @@
+import {newsUrl} from './newsStoryIdentity.js';
+import {reconcileHistoricalSources} from './insightHistoricalSourceIndex.js';
 import {encodeInsightRegistry,decodeInsightRegistry} from './insightRegistryWire.js';
 import {INSIGHT_RETENTION_HOURS} from './insightRetention.js';
 import historyPolicy from '../../config/insight_history.json';
@@ -17,7 +19,7 @@ const get=(result,id)=>result?.storiesById instanceof Map?result.storiesById.get
   try{
    const url=new URL(row.canonicalUrl||row.url);
    if(!/^https?:$/.test(url.protocol)||url.username||url.password||!hasInsightPublicationTime(row))return null;
-   return {key,reportId:row.id,url:url.href,title:row.title,publisher:row.source||row.sourceGroup||null,sourceGroup:row.sourceGroup,sourceDistributionType:row.sourceDistributionType,publishedAt:Number(row.publishedAt),...(archive?{excerpt:String(row.summary||row.excerpt||'').slice(0,historyPolicy.maxSourceExcerptChars),timestampConfidence:row.timestampConfidence,publishedAtSource:row.publishedAtSource,status:row.status,expiresAt:row.expiresAt,expiryAt:row.expiryAt}:{}),...(row.occurrenceAnchorId?{occurrenceAnchorId:row.occurrenceAnchorId}:{})};
+   return {key,reportId:row.id,url:url.href,title:row.title,publisher:row.source||row.sourceGroup||null,sourceGroup:row.sourceGroup,sourceDistributionType:row.sourceDistributionType,publishedAt:Number(row.publishedAt),eventDate:row.eventDate,eventOccurrenceId:row.eventOccurrenceId,incidentId:row.incidentId,...(archive?{excerpt:String(row.summary||row.excerpt||'').slice(0,historyPolicy.maxSourceExcerptChars),timestampConfidence:row.timestampConfidence,publishedAtSource:row.publishedAtSource,status:row.status,expiresAt:row.expiresAt,expiryAt:row.expiryAt}:{}),...(row.occurrenceAnchorId?{occurrenceAnchorId:row.occurrenceAnchorId}:{})};
   }catch{return null;}
  }
  function scopeReferences(members,reference){
@@ -97,6 +99,11 @@ export function reconcileStoryRegistry(result,previous,observedAt,{historyHours}
  const within=(stamp,reference)=>withinInsightHistoryWindow(stamp,reference,archive?INSIGHT_HISTORY_HOURS:INSIGHT_RETENTION_HOURS);
  const stamp=Number(observedAt)||0;
  const now=edition(result,stamp,archive);
+ const allRows=result?.storiesById instanceof Map?[...result.storiesById.values()]:Object.values(result?.storiesById||{});
+ const hidden=new Set(catalogParents(result).flatMap(parent=>parent.hiddenDuplicateIds||[]));
+ const currentSources=archive?allRows.filter(row=>!hidden.has(row.id)&&isInsightReportCurrent(row,stamp)&&!result.excludedEvidence?.has?.(row.id)&&(!result.eligibleStoryIds?.has||result.eligibleStoryIds.has(row.id))).map(row=>({source:sourceReference(row,null,true),observedAt:stamp})):[];
+ const invalidUrls=new Set(allRows.filter(row=>/^(withdrawn|removed|expired|retracted)$/i.test(String(row.status||''))).map(row=>newsUrl(row)));
+ const indexedSources=archive?reconcileHistoricalSources(previous?.storyRegistry?.indexedSources,currentSources,stamp,historyHours,invalidUrls):[];
  const previousRecords=previous?.storyRegistry?.records||
   edition(previous,Number(previous?.sourceSnapshotTs)||0,archive).map(row=>({...row,id:'story:'+recordKey(row),history:[],linked:[]}));
  const old=pruneInsightRegistry({records:previousRecords,active:previous?.storyRegistry?.active||[],...(archive?{historyHours}: {})},stamp).records;
@@ -166,7 +173,7 @@ export function reconcileStoryRegistry(result,previous,observedAt,{historyHours}
  const all=[...records,...retired];
  const known=new Set(all.map(row=>row.id));
  for(const row of records){row.linked=row.linked.filter(id=>known.has(id));row.linkEvidence=row.linkEvidence.filter(item=>row.linked.includes(item.id));}
- return {version:1,...(archive?{historyHours}:{}),observedAt:stamp,records:assignStoryThreads(all,old,records.map(row=>row.id)),active:records.map(row=>[row.parentId,row.id])};
+ return {version:1,...(archive?{historyHours,indexedSources}:{}),observedAt:stamp,records:assignStoryThreads(all,old,records.map(row=>row.id)),active:records.map(row=>[row.parentId,row.id])};
 }
 export function attachStoryRegistry(result,previous,observedAt){
  if(!result||!Array.isArray(result.parents)||!result.parents.length)return result;

@@ -1,3 +1,4 @@
+import {fitHistoricalSources} from './insightHistoricalSourceIndex.js';
 import policy from '../../config/insight_history.json';
 import {encodeInsightRegistry} from './insightRegistryWire.js';
 import {newsUrl} from './newsStoryIdentity.js';
@@ -32,6 +33,9 @@ export function projectRegistryRecords(registry,records){
   active};
 }
 export function fitInsightRegistryPublication(snapshot,registry,rankHistory,maxBytes=policy.maxPublicationBytes){
+ const indexedTotal=registry.indexedSources?.length||0;
+ const indexedSources=fitHistoricalSources(registry.indexedSources||[],rankHistory,registry.observedAt);
+ registry={...registry,...(registry.indexedSources?{indexedSources}: {})};
  const ordered=prioritizeRegistryRecords(registry,rankHistory);
  const activeIds=new Set(registry.active.map(([,id])=>id));
  const rankUrls=new Set((rankHistory||[]).flatMap(e=>(e.rows||[]).map(r=>r.url)));
@@ -41,7 +45,7 @@ export function fitInsightRegistryPublication(snapshot,registry,rankHistory,maxB
   const output=JSON.stringify({...snapshot,storyRegistry:wire,publishedRankHistory:history});
   const ids=new Set((records||[]).map(row=>row.id));
   return {output,bytes:bytes(output),registry:wire,recordCount:records?.length||0,rankEditions:history?.length||0,
-   activeRetained:(records||[]).filter(row=>activeIds.has(row.id)).length,activeTotal:activeIds.size,
+   activeRetained:(records||[]).filter(row=>activeIds.has(row.id)).length,activeTotal:activeIds.size,indexedTotal,indexedRetained:wire?indexedSources.length:0,
    rankedRetained:relevant.filter(row=>ids.has(row.id)).length,rankedTotal:relevant.length};
  };
  let best=serialize(registry.records);

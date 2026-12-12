@@ -35,14 +35,7 @@ export function historicalRankedWitnesses(event,anchor,now,currentRows,hours){
  function add(source,recordId,observedAt){
   const url=newsUrl(source);
   if(!url||found.has(url)||!source.title||!(continuity.historyHours?isInsightHistoricalReport(source,now,horizon):isInsightReportCurrent(source,now,horizon))||!withinInsightHistoryWindow(observedAt,now,horizon))return;
-  found.add(url);
-  const publisher=source.publisher||source.source;
-  const row={...source,id:'history:'+recordId+':'+(source.reportId||url),url,title:source.title,excerpt:source.excerpt??source.summary??'',publisher,source:publisher,
-   // Historical occurrence IDs are record-scoped, never assumed equal to
-   // current engine anchor IDs; source chronology remains explicit.
-   occurrenceAnchorId:'history:'+recordId,hidden:false,rankedHistorical:true,observedAt:Number(observedAt)};
-  const origin=sourceOriginEvidence(row);
-  out.push({...row,publisherFamily:isVerifiedPublisherFamily(row)?canonicalPublisherFamily(row):null,attributedOrigin:origin.agency,originKind:origin.kind,relay:origin.relay,kind:classifyReportingKind(row)});
+  found.add(url);out.push(projectHistoricalReport(source,recordId,observedAt));
  }
  for(const observation of continuity.historyHours?[]:continuity.observations||[])add(observation.source,continuity.id,observation.observedAt);
  for(const observation of continuity.sourceObservations||[])add(observation.source,continuity.id,observation.observedAt);
@@ -60,4 +53,15 @@ export function historicalRankedWitnesses(event,anchor,now,currentRows,hours){
   }
  }
  return out;
+}
+
+export function projectHistoricalReport(source,recordId,observedAt){
+ const url=newsUrl(source);
+  const publisher=source.publisher||source.source;
+  const row={...source,id:'history:'+recordId+':'+(source.reportId||url),url,title:source.title,excerpt:source.excerpt??source.summary??'',publisher,source:publisher,
+   // Historical occurrence IDs are record-scoped, never assumed equal to
+   // current engine anchor IDs; source chronology remains explicit.
+   occurrenceAnchorId:'history:'+recordId,hidden:false,rankedHistorical:true,observedAt:Number(observedAt)};
+  const origin=sourceOriginEvidence(row);
+  return {...row,publisherFamily:isVerifiedPublisherFamily(row)?canonicalPublisherFamily(row):null,attributedOrigin:origin.agency,originKind:origin.kind,relay:origin.relay,kind:classifyReportingKind(row)};
 }

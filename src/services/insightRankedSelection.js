@@ -1,3 +1,5 @@
+import {buildHistoricalSourceIndex} from './insightHistoricalSourceIndex.js';
+import {projectHistoricalReport} from './insightRankedWitnesses.js';
 import {newsUrl} from './newsStoryIdentity.js';
 import {INSIGHT_RANK_POLICY,rankedInsightAnchors} from './insightRankAuthority.js';
 import {rankedClauseAngles} from './insightRankedClauseAngles.js';
@@ -113,10 +115,12 @@ function projectRankedStory(event,anchor,rows,angles,rank,url,authority,index,hi
   hiddenCount:hidden.length,occurrenceGroupCount:new Set(reports.map(row=>row.occurrenceAnchorId||'report:'+row.id)).size,
   revisionCount:reports.reduce((n,row)=>n+(row.revisionHistory?.length||0),0),
   rankHistory:storyRankHistory(compactRankObservation(authority),[...(authority.rankHistory||[]),...(authority.publishedRankHistory||[])],[url,...reports.map(newsUrl),...hidden.map(newsUrl)],historyHours,{anchor}),
+  indexedHistoricalCount:reports.filter(row=>row.indexedHistorical).length,
   topStoryRank:rank,insightRank:index,distinctAngleCount:angles.length,rankedAngleEvidence:angles,rankedAnchorUrl:url,rankedAt:authority.rankedAt};
 }
-export function selectRankedInsightStories(events,authority,now,{observe,historyHours=INSIGHT_HISTORY_HOURS}={}){
+export function selectRankedInsightStories(events,authority,now,{observe,historyHours=INSIGHT_HISTORY_HOURS,registry}={}){
  const anchors=rankedInsightAnchors(authority,now);
+ const historicalIndex=buildHistoricalSourceIndex(registry,now,historyHours);
  const index=new Map(),byId=new Map(events.map(event=>[event.id,event]));
  for(const event of events)for(const url of byUrl(event.memberUrls||[])){
   if(!index.has(url))index.set(url,[]);
@@ -140,9 +144,11 @@ export function selectRankedInsightStories(events,authority,now,{observe,history
   const semantic=rankedSemanticPeers(anchor,candidates.filter(c=>c.event.id!==event.id),now,historyHours);
   for(const peer of semantic)if(!related.some(x=>x.peer.id===peer.event.id))related.push({peer:peer.event,witness:peer.anchor});
   const currentRows=[...occurrenceRows(event,anchor),...internalRankedWitnesses(event,anchor),...related.flatMap(({peer,witness})=>occurrenceRows(peer,witness))].filter(row=>isInsightReportCurrent(row,now,historyHours)&&isInsightHistoricalReport(row,now,historyHours));
-  const rows=[...new Map([...semantic.flatMap(c=>historicalRankedWitnesses(c.event,c.anchor,now,currentRows,historyHours)),...historicalRankedWitnesses(event,anchor,now,currentRows,historyHours),...currentRows].map(row=>[newsUrl(row),row])).values()];
+  const indexed=historicalIndex.query(anchor,currentRows);
+  const indexedRows=indexed.matches.map(item=>({...projectHistoricalReport(item.source,'source:'+item.source.reportId,item.observedAt),indexedHistorical:true}));
+  const rows=[...new Map([...indexedRows,...semantic.flatMap(c=>historicalRankedWitnesses(c.event,c.anchor,now,currentRows,historyHours)),...historicalRankedWitnesses(event,anchor,now,currentRows,historyHours),...currentRows].map(row=>[newsUrl(row),row])).values()];
   const angles=distinctRankedAngles(rows);
-  observe?.({rank,url,reason:angles.length<INSIGHT_RANK_POLICY.minimumDistinctAngles?'insufficient-angles':'selected',reportCount:rows.length,labels:angles.map(item=>item.evidence.label),distinctPublishers:uniq(rows.map(row=>row.publisherFamily)).length,threadWitnesses:(event.internalThreadWitnesses||[]).length,sourceReportIds:rows.map(row=>row.id),scopes:angles.map(item=>({reportId:item.row.id,label:item.evidence.label,scope:item.evidence.scope}))});
+  observe?.({rank,url,reason:angles.length<INSIGHT_RANK_POLICY.minimumDistinctAngles?'insufficient-angles':'selected',reportCount:rows.length,indexedCandidates:indexed.retrieved,indexedMatches:indexedRows.length,labels:angles.map(item=>item.evidence.label),distinctPublishers:uniq(rows.map(row=>row.publisherFamily)).length,threadWitnesses:(event.internalThreadWitnesses||[]).length,sourceReportIds:rows.map(row=>row.id),scopes:angles.map(item=>({reportId:item.row.id,label:item.evidence.label,scope:item.evidence.scope}))});
   if(angles.length<INSIGHT_RANK_POLICY.minimumDistinctAngles)continue;
   seenEvents.add(event.id);for(const {peer} of related)seenEvents.add(peer.id);
   if(threadId)seenThreads.add(threadId);

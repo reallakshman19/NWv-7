@@ -31,7 +31,7 @@ export default function InsightEventBriefing({result}) {
   const authority=useMemo(()=>{const current=chooseInsightRankAuthority(liveAuthority,cachedAuthority,frontPage,preferenceFingerprint);return current?{...current,publishedRankHistory:cachedAuthority?.publishedRankHistory||[]}:null;},[liveAuthority,cachedAuthority,frontPage,preferenceFingerprint]);
   const allEvents = useMemo(()=>buildEventBriefings(result),[result]);
   const rankClock=result?.retentionReferenceMs??initialObservedAt;
-  const events=useMemo(()=>selectRankedInsightStories(allEvents,authority,Math.max(rankClock,authority?.rankedAt||0),{historyHours}),[allEvents,authority,rankClock,historyHours]);
+  const events=useMemo(()=>selectRankedInsightStories(allEvents,authority,Math.max(rankClock,authority?.rankedAt||0),{historyHours,registry:result?.storyRegistry}),[allEvents,authority,rankClock,historyHours,result?.storyRegistry]);
   const eventsById=useMemo(()=>new Map(allEvents.map(event=>[event.id,event])),[allEvents]);
   const anchorFor = event => event ? {id:event.id,rankedAnchorUrl:event.rankedAnchorUrl,storyId:event.continuity?.id,threadId:event.continuity?.thread?.id,memberIds:event.memberIds,memberUrls:event.memberUrls} : null;
   const [selectionState,setSelectionState] = useState(()=>({events,anchor:anchorFor(events[0]),contextRoot:null}));
@@ -96,7 +96,7 @@ export default function InsightEventBriefing({result}) {
           <span className="ib-category">{event.topics.find(x=>x!=='Unclassified')||'News'}</span>
           <strong className="ib-story-headline">{event.insightRank}. {event.headline}</strong>
           <span className="ib-meta" data-top-story-rank={event.topStoryRank} data-insight-angle-count={event.distinctAngleCount}>Top Stories #{event.topStoryRank} · {event.distinctAngleCount} angles</span>
-          <InsightRankPresence history={event.rankHistory}/>
+          <InsightRankPresence history={event.rankHistory}/>{event.indexedHistoricalCount>0&&<span className="ib-meta">{event.indexedHistoricalCount} earlier source{event.indexedHistoricalCount===1?'':'s'}</span>}
           <span className="ib-headline-angles">{event.rankedAngleEvidence.map(({evidence})=><InsightAngleLabel key={evidence.label} evidence={evidence} passive/>)}</span>
           <span className="ib-meta">{event.latest?.publishedAt?new Date(event.latest.publishedAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' · ':''}{event.visibleCount} {event.visibleCount===1?'report':'reports'}{(event.contextOnly||event.weak||event.continuity?.thread?.occurrences.length>1)&&<InsightQualification passive kind={event.weak?'warning':'related'}>{event.contextOnly?'Analysis / context':event.weak?'Limited coverage':'Related coverage'}</InsightQualification>}</span>
           

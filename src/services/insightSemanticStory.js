@@ -28,6 +28,11 @@ export function rankedSemanticPeers(anchor,candidates,now,hours){
  if(possible.some((a,i)=>possible.slice(i+1).some(b=>!semanticStoryWitness(a.anchor,b.anchor,now,hours))))return [];
  return possible;
 }
+export function historicalSourceKeys(row){
+ const source={...row,summary:row?.summary||row?.excerpt};
+ const refs=readScopedReferences(source),succession=readLeadershipSuccession(source);
+ return [...new Set([...(succession?['succession:'+succession.key]:[]),...refs.direct.filter(key=>!key.startsWith('exact-headline:')).map(key=>'direct:'+key),...refs.thread.flatMap(key=>{const qualified=qualifiedThreadKey(key,source);return qualified?['thread:'+qualified]:key.startsWith('tribunal-disclosure-order:')?['thread:'+key]:[];})])];
+}
 export function rankedStorySource(row){
  const summary=String(row?.summary||row?.excerpt||'').slice(0,policy.maxSourceExcerptChars);
  const refs=readScopedReferences({...row,summary});
