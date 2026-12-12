@@ -21,12 +21,33 @@ export function buildObjectIndex(prepared){
  }
  return {postings,frequency,size:prepared.size};
 }
+// Generic named object, not an event-family pattern. Require identical
+// distinctive headline-local name, explicit matching time and typed action.
+function namedObjectSpans(title,object,actors){
+ const out=[];
+ for(const match of String(title||'').matchAll(/\p{Lu}[\p{L}\p{M}\p{N}-]*(?:\s+\p{Lu}[\p{L}\p{M}\p{N}-]*)+/gu)){
+  const terms=keys(match[0].split(/\s+/u));
+  if(terms.length>=2&&terms.every(t=>object.includes(t)&&!actors.includes(t)))out.push({key:terms.join(' '),text:match[0]});
+ }
+ return out;
+}
+function namedProceedingWitness(left,right,a,b,distinctive){
+ if(a.basis==='role-action'||b.basis==='role-action'||!a.timeScope.length||!same(a.timeScope,b.timeScope)||a.predicate!==b.predicate||a.action!==b.action)return null;
+ const actors=[...a.actor,...b.actor],names=namedObjectSpans(left.row.title,a.object,actors),others=namedObjectSpans(right.row.title,b.object,actors);
+ const match=names.find(n=>others.some(o=>o.key===n.key)&&n.key.split(' ').every(t=>distinctive.includes(t)));
+ return match?{type:'same-story',basis:'dated headline-local named object',evidence:{object:a.object,explicitTime:a.timeScope,leftSpan:match.text,rightSpan:others.find(o=>o.key===match.key).text,left:a,right:b}}:null;
+}
 export function comparePropositions(left,right,index,policy){
  if(!index?.size)return null;
  for(const a of left.propositions)for(const b of right.propositions){
-  if(!same(a.actor,b.actor)||!same(a.object,b.object))continue;
+  if(!same(a.object,b.object))continue;
   const distinctive=a.object.filter(t=>(index.frequency.get(t)||0)/index.size<=policy.maxObjectDocumentFraction);
   if(distinctive.length<policy.minDistinctiveObjectTerms)continue;
+  if(!same(a.actor,b.actor)){
+   const named=namedProceedingWitness(left,right,a,b,distinctive);
+   if(named)return named;
+   continue;
+  }
   // Different explicit dates may denote distinct recurring occurrences.
   if(a.timeScope.length&&b.timeScope.length&&!same(a.timeScope,b.timeScope))continue;
   // Cross-action continuity requires independent headline-local witnesses.

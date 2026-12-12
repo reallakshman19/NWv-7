@@ -41,20 +41,19 @@ export function projectDailyAngles(groups,claimKey,procedureKey){
 // Count editorial dimensions, not parser variants or new date/number details.
 // Keep source contributions separately in the timeline, including revisions.
 export function countEditorialAngles(groups,claimKey){
- const seen=new Set();let count=0;
+ const seen=new Set(),typedLabels=new Set(),fallbackLabels=new Set();let count=0;
  for(const group of groups||[]){
   let typed=false;
   for(const item of group.contributions||[]){
    const signatures=(item.claims||[]).filter(c=>c.basis!=='role-action'&&c.actor?.length&&c.object?.length&&c.predicate).map(c=>JSON.stringify(JSON.parse(claimKey(c)).slice(0,8)));
    if(!signatures.length)continue;
    typed=true;
-   const duplicate=signatures.some(s=>seen.has(s));
+   typedLabels.add(group.evidence?.label);
+   const novel=signatures.some(s=>!seen.has(s));
    for(const s of signatures)seen.add(s);
-   if(!duplicate)count++;
+   if(novel)count++;
   }
-  if(!typed&&group.evidence?.label&&!seen.has('family:'+group.evidence.label)){
-   seen.add('family:'+group.evidence.label);count++;
-  }
+  if(!typed&&group.evidence?.label&&(group.contributions||[]).length)fallbackLabels.add(group.evidence.label);
  }
- return count;
+ return count+[...fallbackLabels].filter(label=>!typedLabels.has(label)).length;
 }

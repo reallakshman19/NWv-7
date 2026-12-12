@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {extractLocalEntities} from '../../src/adapters/nlpAdapter.js';
 import {createRetriever} from './retrieval.mjs';
+import {bestRanked,digest,incrementalCache} from './incremental-cache.mjs';
 
 const canonical=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 export function entityKeys(text) {
@@ -85,8 +86,20 @@ export function createHybridRetriever(lexical,entities,semantic,records,policy,l
         fused.set(row.url,prior);
       }
     }
-    const rows=[...fused.values()].sort((a,b)=>b.score-a.score||a.url.localeCompare(b.url));
+    const total=fused.size;
+    const rows=bestRanked([...fused.values()],limit,(a,b)=>b.score-a.score||a.url.localeCompare(b.url));
     // Explicit null retrieves full combined candidate population for recall audits.
-    return {rows:limit===null?rows:rows.slice(0,limit),total:rows.length,semanticAvailable:Boolean(semanticQuery)};
+    return {rows,total,semanticAvailable:Boolean(semanticQuery)};
   };
+}
+
+// Identical corpus and policy only: corpus changes may alter fusion ranks.
+export function createCachedHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex,previous){
+ const version=digest(['hybrid-exact-v1',ledgerIndex,digest(lexical),digest(semantic),digest(entities.documents),policy]);
+ const cache=incrementalCache(previous,version);
+ let retrieve;
+ return {query(url){return cache.get(url,()=>{
+  retrieve??=createHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex);
+  return retrieve(url);
+ });},metrics:cache.metrics,snapshot:()=>cache.snapshot()};
 }

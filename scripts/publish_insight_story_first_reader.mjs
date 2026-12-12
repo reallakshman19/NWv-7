@@ -4,19 +4,22 @@ import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {createServer} from 'vite';
-import {buildEntityIndex,createHybridRetriever} from './insight-story-first/hybrid-retrieval.mjs';
+import {buildEntityIndex,createCachedHybridRetriever} from './insight-story-first/hybrid-retrieval.mjs';
+import {performance} from 'node:perf_hooks';
 const arg=name=>{const at=process.argv.indexOf(name);return at<0?null:process.argv[at+1];};
 const root=arg('--store')||'data/insight-story-first',source=arg('--source')||'public/newsdata',output=arg('--output')||'public/newsdata/insight_story_first';
 const read=async path=>JSON.parse(await readFile(path,'utf8'));
 const optional=async path=>{try{return await read(path);}catch(e){if(e.code==='ENOENT')return null;throw e;}};
 const atomic=async(path,data)=>{await writeFile(path+'.tmp',JSON.stringify(data));await rename(path+'.tmp',path);};
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const started=performance.now();
 const policy=await read('config/insight_story_first.json'),rankPolicy=await read('config/insight_ranked_briefing.json');
 const manifest=await read(join(root,'manifest.json'));
 const records=(await Promise.all(manifest.shards.map(name=>read(join(root,name))))).flat();
 const lexical=await read(join(root,manifest.index)),semantic=await optional(join(root,'semantic-index.json'));
 const entities=buildEntityIndex(records,await optional(join(root,'entity-index.json')),policy.relationshipVersion);
-const retrieve=createHybridRetriever(lexical,entities,semantic,records,policy,manifest.index);
+const recoverCache=async name=>{try{return await optional(join(root,name));}catch(error){console.warn('[Insight] rebuilding invalid cache',name,error.message);return null;}};
+const retrieve=createCachedHybridRetriever(lexical,entities,semantic,records,policy,manifest.index,await recoverCache('retrieval-cache.json'));
 const server=await createServer({configFile:false,server:{middlewareMode:true,watch:null},appType:'custom',logLevel:'error'});
 try{
  const {buildEvidenceGraph}=await server.ssrLoadModule('/scripts/insight-story-first/evidence-graph.mjs');
@@ -33,7 +36,7 @@ try{
  const {canonicalPropositionKey}=await server.ssrLoadModule('/src/services/insightPropositionSemantics.js');
  let priorClaims=null;
  try{priorClaims=await optional(join(root,'editorial-claim-cache.json'));}catch(error){console.warn('[Insight] rebuilding invalid editorial cache:',error.message);}
- const graph=buildEvidenceGraph(records,manifest.referenceMs,policy.historyHours,policy,priorClaims);
+ const graph=buildEvidenceGraph(records,manifest.referenceMs,policy.historyHours,policy,priorClaims,await recoverCache('relationship-cache.json'));
  const snapshot=await read(join(source,'sections_latest.json'));
  const settings=getDefaultSettings(),fingerprint=fingerprintPreference(sectionPreferenceKey(settings));
  const authority=buildPublishedRankAuthority(snapshot,settings,fingerprint);
@@ -45,7 +48,7 @@ try{
  for(const {rank,story} of anchors){
   const anchorUrl=newsUrl(story),id=graph.lookup(anchorUrl);
   if(!id){audits.push({rank,anchorUrl,status:'missing-or-ambiguous-source'});continue;}
-  const candidates=retrieve(id);semanticAvailable||=candidates.semanticAvailable;
+  const candidates=retrieve.query(id);semanticAvailable||=candidates.semanticAvailable;
   const result=graph.query(id,candidates.rows);
   const rows=result.members.map(row=>({...row,kind:classifyReportingKind(row)}));
   const angles=distinctRankedAngles(rows),claimKey=c=>canonicalPropositionKey(editorialClaimKey(c)),days=projectDailyAngles(angles,claimKey,(text,row)=>proceduralClaimIdentity(text,row,policy.referenceIdentity));
@@ -80,9 +83,11 @@ try{
  // unresolved evidence remain in producer storage, never in browser payload.
  await atomic(join(root,'editorial-claim-cache.json'),graph.cache);
  await atomic(join(root,'entity-index.json'),{version:entities.version,documents:entities.documents});
- await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:graph.metrics,rankDiagnostics:authority.rankDiagnostics||null,anchors:audits});
+ await atomic(join(root,'relationship-cache.json'),graph.relationshipCache());
+ await atomic(join(root,'retrieval-cache.json'),retrieve.snapshot());
+ await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:{...graph.metrics,retrieval:retrieve.metrics,projectionMs:Math.round(performance.now()-started)},rankDiagnostics:authority.rankDiagnostics||null,anchors:audits});
  await atomic(join(output,'manifest.json'),publication);
  const keep=new Set([...summaries,...(previousPublication?.stories||[])].map(x=>x.detail));
  for(const name of await readdir(output))if(/^detail-[a-f0-9]{64}\.json$/.test(name)&&!keep.has(name))await unlink(join(output,name));
- console.log(JSON.stringify({ledger:manifest.metrics,entity:entities.metrics,graph:graph.metrics,ranked:anchors.length,selected:summaries.length,semanticAvailable,manifestGzip:gzipSync(JSON.stringify(publication)).length,detailGzipMax:Math.max(0,...[...details.values()].map(x=>gzipSync(JSON.stringify(x.detail)).length))}));
+ console.log(JSON.stringify({ledger:manifest.metrics,entity:entities.metrics,graph:graph.metrics,retrieval:retrieve.metrics,projectionMs:Math.round(performance.now()-started),ranked:anchors.length,selected:summaries.length,semanticAvailable,manifestGzip:gzipSync(JSON.stringify(publication)).length,detailGzipMax:Math.max(0,...[...details.values()].map(x=>gzipSync(JSON.stringify(x.detail)).length))}));
 }finally{await server.close();}

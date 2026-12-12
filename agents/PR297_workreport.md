@@ -9,10 +9,10 @@
 | Base | 0ffd19cb694ff4be1f3921b9289f049c7cc2235f |
 | Current code HEAD | Stage 5 commit containing this report; previous verified 863b1f002c2d542b7d0c5b7c464b0d6309a2a62c |
 | PR status | Open; unmerged |
-| Current stage | 5 — source-local reference intelligence and real reader replay |
+| Current stage | 6 — coordinated performance-first production |
 | Last completed stage | 4 — targeted proposition computation |
 | Engineering status | Stage 5 actual run selected 3/17; warm parses 2551/2551; browser install OS mismatch corrected in subsequent candidate |
-| Exact next action | Confirm latest procedural dedup replay and Chromium screenshots; reconcile actual ranked threads/claim labels |
+| Exact next action | Complete rank and reader changes in coordinated batch; inspect actual producer, rank and Chromium evidence |
 Handover in 60 seconds: Stage 5 actual producer selected 3/17, 2551 editorial parses reused warm, Main prefix true. Browser installer rejected ubuntu26.04; runner now pinned to supported ubuntu24.04. Actual selected timeline repeated two equivalent Senate procedure reports; added bounded procedure key, no fuzzy suppression. Full latest replay pending; 200/300 independent labels outstanding. No merge.
 ## 1. Mission and engineering intent
 Owner outcome: show ten highest eligible multi-angle stories drawn from Top50 Top Stories; five-day evolving timeline, multiple distinct angles within each day, '+' expands same-day details; limit repetition of the same angle, not genuine developments. Preserve Main core ranking, no new filters or unnecessary tabs, no paid API.
@@ -115,3 +115,6 @@ Actual exact function execution in connector JS: 4,736 source observations, 2,85
 5. Lightweight ranked reader, + disclosure, 15 editions × 3 modes × 2 viewports and cold/warm measurements.
 No merge. Owner approval required.
 
+
+## Stage 6 — performance-first batch
+Implemented exact bounded final ranking and identical-corpus retrieval cache; pair cache keys include full source evidence, policy and relevant rarity classifications. Added generalized dated proper-object witness and fixed mixed duplicate/novel claim counting. Exact semantic scan on changed corpus remains. CI and independent labels not yet executed; no performance or accuracy claim. No merge.

@@ -11,6 +11,7 @@ import {sourceOriginEvidence} from '../../src/services/insightSourceOrigin.js';
 import {prepareEventReferences,buildEventReferenceIndex,referenceCandidates,compareEventReferences} from './event-references.mjs';
 import {canonicalPropositionKey} from '../../src/services/insightPropositionSemantics.js';
 import {propositionIdentity,buildObjectIndex,comparePropositions} from './claim-relationships.mjs';
+import {digest,incrementalCache} from './incremental-cache.mjs';
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const normalized=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
@@ -63,7 +64,7 @@ export function classifyEvidence(left,right,retrieval=null,objectIndex=null,poli
 // Full ledger scope index is built independently of ranked anchors. No
 // connected-component or transitive merge: a shared scope is an explicit
 // identity, ambiguous multi-scope reports are never used as bridge members.
-export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previousCache) {
+export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previousCache,previousRelationships) {
   const prepared=new Map(),byCanonical=new Map(),scopeGroups=new Map(),direct=new Map();
   const cached=previousCache&&Array.isArray(previousCache.entries)&&previousCache.version===policy?.relationshipVersion&&previousCache.digest===hash(previousCache.entries)?new Map(previousCache.entries):new Map();
   const entries=[];let reused=0,computed=0;
@@ -84,6 +85,16 @@ export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previ
   }
   const objectIndex=buildObjectIndex(prepared);
   const referenceIndex=buildEventReferenceIndex(prepared,policy?.referenceIdentity);
+  // Pair classification depends on both source rows, policy and corpus rarity
+  // decisions. Invalidate affected pairs if a name/object crosses a threshold.
+  const relationCache=incrementalCache(previousRelationships,digest(['pair-v1',policy]));
+  const dependencies=new Map();
+  function dependency(id,value){
+    if(dependencies.has(id))return dependencies.get(id);
+    const objectRarity=[...new Set(value.propositions.flatMap(p=>p.object))].sort().map(t=>[t,(objectIndex.frequency.get(t)||0)/objectIndex.size<=policy?.identity?.maxObjectDocumentFraction]);
+    const referenceRarity=[...new Set(value.references.flatMap(r=>r.names))].sort().map(n=>[n,(referenceIndex.frequency.get(n)||0)/referenceIndex.size<=policy?.referenceIdentity?.maxDocumentFraction]);
+    const result=digest([id,value.row,objectRarity,referenceRarity]);dependencies.set(id,result);return result;
+  }
   const lookup=url=>{const ids=byCanonical.get(newsUrl({url}));return ids?.size===1?[...ids][0]:null;};
   function query(id,retrieved=[]){
     const anchor=prepared.get(id);if(!anchor)return {anchor:null,edges:[],members:[]};
@@ -96,11 +107,12 @@ export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previ
     const edges=[],members=[anchor.row];
     for(const [other,signal] of candidates){
       const peer=prepared.get(other);if(!peer||other===id)continue;
-      const edge=classifyEvidence(anchor,peer,signal,objectIndex,policy?.identity,referenceIndex);
+      const pairKey=digest([dependency(id,anchor),dependency(other,peer),Boolean(signal)]);
+      const edge=relationCache.get(pairKey,()=>classifyEvidence(anchor,peer,signal,objectIndex,policy?.identity,referenceIndex));
       edges.push({...edge,retrieval:signal?.channels||null});
       if(['same-occurrence','same-story','same-report'].includes(edge.type))members.push(peer.row);
     }
     return {anchor:anchor.row,storyId:anchor.scopes.length===1?'scope:'+hash(anchor.scopes[0]):anchor.explicitId?'event:'+hash(anchor.explicitId):'report:'+hash(id),edges,members};
   }
-  return {lookup,query,prepared,scopeGroups,cache:{version:policy?.relationshipVersion,digest:hash(entries),entries},metrics:{reports:prepared.size,qualifiedScopes:scopeGroups.size,propositionObjects:objectIndex.postings.size,eventReferenceKeys:referenceIndex.postings.size,editorialCache:{reused,computed},ambiguousCanonical:[...byCanonical.values()].filter(v=>v.size>1).length}};
+  return {lookup,query,prepared,scopeGroups,relationshipCache:()=>relationCache.snapshot(),cache:{version:policy?.relationshipVersion,digest:hash(entries),entries},metrics:{reports:prepared.size,qualifiedScopes:scopeGroups.size,propositionObjects:objectIndex.postings.size,eventReferenceKeys:referenceIndex.postings.size,editorialCache:{reused,computed},relationshipCache:relationCache.metrics,ambiguousCanonical:[...byCanonical.values()].filter(v=>v.size>1).length}};
 }
