@@ -25,23 +25,27 @@ export function prepareReportedContinuity(row,historical,policy){
    if(x.split(' ').some(w=>y.split(' ').includes(w)))continue;
    pairs.push(pairKey(x,y));
   }
-  if(!pairs.length)continue;
-  const words=text.split(' '),phrases=unique(words.slice(1).map((w,j)=>words[j]+' '+w));
   const reference=explicitReference.exec(clause);
   const targets=reference?quotedPassages(clause.slice(reference.index+reference[0].length)):[];
-  results.push({field:i===0?'title':'lead',clause,pairs:unique(pairs),phrases,response:response.test(clause),targets});
+  // A literal full-headline reference may identify a prior development even
+  // when only one named participant is repeated; keep other rules unchanged.
+  if(!pairs.length&&!(present.length&&(i===0||targets.length)))continue;
+  const words=text.split(' '),phrases=unique(words.slice(1).map((w,j)=>words[j]+' '+w));
+  results.push({field:i===0?'title':'lead',clause,pairs:unique(pairs),phrases,names:present,headlineKey:i===0?text:null,response:response.test(clause),targets});
  }
  return results;
 }
 export function buildReportedContinuityIndex(prepared,policy){
- const postings=new Map(),frequency=new Map(),stop=new Set(policy.stopWords||[]),historyMs=policy.historyHours*3600000;
+ const postings=new Map(),frequency=new Map(),headlines=new Map(),quotes=new Map(),stop=new Set(policy.stopWords||[]),historyMs=policy.historyHours*3600000;
  const eligible=p=>p.split(' ').every(w=>w.length>=policy.minTokenLength&&!stop.has(w)&&!/^\d+$/u.test(w));
  const add=(map,k,id)=>{if(!map.has(k))map.set(k,new Set());map.get(k).add(id);};
  for(const [id,value] of prepared)for(const c of value.reportedContinuity){
   for(const pair of c.pairs)add(postings,pair,id);
+  if(c.headlineKey)add(headlines,c.headlineKey,id);
+  for(const target of c.targets)add(quotes,target,id);
   for(const p of c.phrases.filter(eligible))add(frequency,p,id);
  }
- return {postings,frequency,size:prepared.size,fraction:policy.identity.maxObjectDocumentFraction,eligible,historyMs};
+ return {postings,frequency,headlines,quotes,size:prepared.size,fraction:policy.identity.maxObjectDocumentFraction,eligible,historyMs,minTerms:policy.identity.minDistinctiveObjectTerms};
 }
 const rare=(map,key,index)=>index.size>0&&map.has(key)&&map.get(key).size/index.size<=index.fraction;
 export function reportedContinuityDependencies(value,index){
@@ -49,7 +53,11 @@ export function reportedContinuityDependencies(value,index){
 }
 export function reportedContinuityCandidates(value,index){
  const result=new Set();
- for(const c of value.reportedContinuity)for(const p of c.pairs)if(rare(index.postings,p,index))for(const id of index.postings.get(p))result.add(id);
+ for(const c of value.reportedContinuity){
+  for(const p of c.pairs)if(rare(index.postings,p,index))for(const id of index.postings.get(p))result.add(id);
+  if(c.headlineKey)for(const id of index.quotes.get(c.headlineKey)||[])result.add(id);
+  for(const target of c.targets)for(const id of index.headlines.get(target)||[])result.add(id);
+ }
  return result;
 }
 export function compareReportedContinuity(left,right,index,interval,conflict){
@@ -60,6 +68,13 @@ export function compareReportedContinuity(left,right,index,interval,conflict){
   // The later report must explicitly refer back/respond; at least one
   // original headline has to contain the same local event witness.
   if(!(dt>=0?b.response:a.response)||(a.field!=='title'&&b.field!=='title'))continue;
+  const earlier=dt>0?a:b,later=dt>0?b:a;
+  if(dt!==0&&earlier.headlineKey&&later.targets.includes(earlier.headlineKey)){
+   const named=earlier.names.filter(n=>later.names.includes(n));
+   const nameWords=new Set(named.flatMap(n=>n.split(' ')));
+   const terms=unique(earlier.phrases.filter(p=>index.eligible(p)&&rare(index.frequency,p,index)).flatMap(p=>p.split(' ')).filter(w=>!nameWords.has(w)));
+   if(named.length&&Number.isInteger(index.minTerms)&&index.minTerms>=2&&terms.length>=index.minTerms)return {basis:'explicit full-headline quotation referring to prior source',evidence:[{named,terms,earlier:earlier.clause,later:later.clause,limitation:'Source-reported development; not an independently verified occurrence.'}]};
+  }
   const common=a.pairs.filter(k=>b.pairs.includes(k)&&rare(index.postings,k,index));
   if(!common.length)continue;
   const named=unique(common.flatMap(key=>JSON.parse(key))),terms=new Set(named.flatMap(n=>n.split(' ')));

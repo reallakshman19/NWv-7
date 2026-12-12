@@ -46,7 +46,10 @@ export function distinctRankedAngles(rows){
    const role=reportedContextRole(row,text);
    return role?[{label:role.label,scope:role.scope,basis:'reported-context',sourceContext:true,modality:role.qualified?'qualified':'reported'}]:[];
   });
-  const candidates=[...rankedClauseAngles(row,publisherHeadlineBody(row)),headline,...eligibleClaims.map(claim=>readerAngleEvidence(row,claim.scope,claim)),...contextual];
+  // Explicit publisher correction notices must survive generic-angle filters.
+  // A changed article or a market 'correction' is not a correction notice.
+  const corrections=[publisherHeadlineBody(row),...passages].filter(text=>/^(?:correction|corrected|retraction|withdrawal)\s*[:—–-]\s*\S/iu.test(text)).map(scope=>({scope,label:'Correction / retraction',basis:'explicit-source-correction',modality:'publisher notice'}));
+  const candidates=[...corrections,...rankedClauseAngles(row,publisherHeadlineBody(row)),headline,...eligibleClaims.map(claim=>readerAngleEvidence(row,claim.scope,claim)),...contextual];
   for(const evidence of candidates){
    if(!evidence?.scope||generic.has(evidence.label)||angleIsGeneric(evidence.label)||evidence.basis==='report-kind'||!ownSourceText(row,evidence.scope))continue;
    const scope=norm(evidence.scope);
@@ -54,6 +57,8 @@ export function distinctRankedAngles(rows){
    const repeated=contributions.find(prior=>{
     // A nested or identical sentence must not suppress a newly asserted
     // quantity, date, action, polarity or other typed proposition.
+    const correction=evidence.basis==='explicit-source-correction',priorCorrection=prior.evidence.basis==='explicit-source-correction';
+    if(correction||priorCorrection)return correction===priorCorrection&&prior.scope===scope;
     if(claims.length||prior.claims.length){
      return Boolean(claims.length&&prior.claims.length&&
        claims.every(c=>prior.claims.some(d=>supportsEditorialClaim(c,d)))&&

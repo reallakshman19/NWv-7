@@ -12,7 +12,7 @@ export function incrementalCache(previous,version){
    if(prior.has(key)){const value=prior.get(key);next.set(key,value);metrics.reused++;return value;}
    const value=compute();next.set(key,value);metrics.computed++;return value;
   },
-  snapshot(){const entries=[...next];return {version,digest:digest(entries),entries};},
+  snapshot(){const current=[...next];if(valid&&entries.length===current.length&&current.every(([k,v],i)=>entries[i][0]===k&&entries[i][1]===v))return previous;return {version,digest:digest(current),entries:current};},
   metrics
  };
 }

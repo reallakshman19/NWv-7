@@ -39,6 +39,7 @@ try{
    const at=performance.now();await page.goto(base+'#/insight',{waitUntil:'domcontentloaded'});await root.waitFor({timeout:30000});
    row.readerMs=Math.round(performance.now()-at);row.count=await cards.count();
    if(!row.count)throw Error('No selected stories in actual reader edition');
+   if(viewport.width<=720){row.hiddenDetailRequests=requests.filter(url=>/\/insight_story_first\/detail-[a-f0-9]+\.json/.test(url)).length;if(row.hiddenDetailRequests||await root.locator('.ib-detail').count())throw Error('Mobile list fetched or rendered hidden detail');}
   });
   for(let i=0;i<(row.count||0);i++){
    await capture('story-'+i,async()=>{

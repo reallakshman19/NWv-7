@@ -20,7 +20,8 @@ const records=(await Promise.all(manifest.shards.map(name=>read(join(root,name))
 const lexical=await read(join(root,manifest.index)),semantic=await optional(join(root,'semantic-index.json'));
 const entities=buildEntityIndex(records,await optional(join(root,'entity-index.json')),policy.relationshipVersion);
 const recoverCache=async name=>{try{return await optional(join(root,name));}catch(error){console.warn('[Insight] rebuilding invalid cache',name,error.message);return null;}};
-const retrieve=createCachedHybridRetriever(lexical,entities,semantic,records,policy,manifest.index,await recoverCache('retrieval-cache.json'),await recoverCache('semantic-score-cache.json'));
+const priorRetrieval=await recoverCache('retrieval-cache.json'),priorScores=await recoverCache('semantic-score-cache.json'),priorRelationships=await recoverCache('relationship-cache.json');
+const retrieve=createCachedHybridRetriever(lexical,entities,semantic,records,policy,manifest.index,priorRetrieval,priorScores);
 const server=await createServer({configFile:false,server:{middlewareMode:true,watch:null},appType:'custom',logLevel:'error'});
 try{
  const {buildEvidenceGraph}=await server.ssrLoadModule('/scripts/insight-story-first/evidence-graph.mjs');
@@ -33,12 +34,13 @@ try{
  const {projectDailyAngles,countPublishedAngles}=await server.ssrLoadModule('/src/services/insightDailyAngles.js');
  const {independentReportingOrigins,reportingOrigin}=await server.ssrLoadModule('/src/services/breakingNewsIntelligence.js');
  const {newsUrl}=await server.ssrLoadModule('/src/services/newsStoryIdentity.js');
+ const {sourceOriginEvidence}=await server.ssrLoadModule('/src/services/insightSourceOrigin.js');
  const {classifyReportingKind}=await server.ssrLoadModule('/src/services/insightNewsFacets.js');
  const {editorialClaimKey}=await server.ssrLoadModule('/src/insight/src/cluster/sourceAssertion.js');
  const {canonicalPropositionKey}=await server.ssrLoadModule('/src/services/insightPropositionSemantics.js');
  let priorClaims=null;
  try{priorClaims=await optional(join(root,'editorial-claim-cache.json'));}catch(error){console.warn('[Insight] rebuilding invalid editorial cache:',error.message);}
- const graph=buildEvidenceGraph(records,manifest.referenceMs,policy.historyHours,policy,priorClaims,await recoverCache('relationship-cache.json'));
+ const graph=buildEvidenceGraph(records,manifest.referenceMs,policy.historyHours,policy,priorClaims,priorRelationships);
  const snapshot=await read(join(source,'sections_latest.json'));
  const settings=getDefaultSettings(),fingerprint=fingerprintPreference(sectionPreferenceKey(settings));
  const authority=buildPublishedRankAuthority(snapshot,settings,fingerprint);
@@ -54,7 +56,7 @@ try{
   const candidates=retrieve.query(id);semanticAvailable||=candidates.semanticAvailable;
   const result=graph.query(id,candidates.rows);
   const rows=result.members.map(row=>({...row,kind:classifyReportingKind(row)}));
-  const angles=distinctRankedAngles(rows),claimKey=c=>canonicalPropositionKey(editorialClaimKey(c)),days=projectDailyAngles(angles,claimKey,(text,row)=>proceduralClaimIdentity(text,row,policy.referenceIdentity),reportingOrigin);
+  const angles=distinctRankedAngles(rows),claimKey=c=>canonicalPropositionKey(editorialClaimKey(c)),days=projectDailyAngles(angles,claimKey,(text,row)=>proceduralClaimIdentity(text,row,policy.referenceIdentity),reportingOrigin,sourceOriginEvidence);
   const angleLabels=[...new Set(days.flatMap(day=>day.angles.map(a=>a.label)))];
   const angleCount=countPublishedAngles(days);
   const reportingOrigins=independentReportingOrigins(rows);
@@ -92,9 +94,10 @@ try{
  // unresolved evidence remain in producer storage, never in browser payload.
  if(graph.cache!==priorClaims)await atomic(join(root,'editorial-claim-cache.json'),graph.cache);
  await atomic(join(root,'entity-index.json'),{version:entities.version,documents:entities.documents});
- await atomic(join(root,'relationship-cache.json'),graph.relationshipCache());
- await atomic(join(root,'retrieval-cache.json'),retrieve.snapshot());
- await atomic(join(root,'semantic-score-cache.json'),retrieve.scoreSnapshot());
+ const relationships=graph.relationshipCache(),retrievalCache=retrieve.snapshot(),scoreSnapshot=retrieve.scoreSnapshot();
+ if(relationships!==priorRelationships)await atomic(join(root,'relationship-cache.json'),relationships);
+ if(retrievalCache!==priorRetrieval)await atomic(join(root,'retrieval-cache.json'),retrievalCache);
+ if(scoreSnapshot!==priorScores)await atomic(join(root,'semantic-score-cache.json'),scoreSnapshot);
  await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:{...graph.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started)},rankDiagnostics:authority.rankDiagnostics||null,anchors:audits});
  await atomic(join(output,'manifest.json'),publication);
  const keep=new Set([...summaries,...(previousPublication?.stories||[])].map(x=>x.detail));

@@ -30,9 +30,9 @@ try{
     const shellMs=performance.now()-start;
     await page.waitForFunction(()=>document.querySelector('main.main-content')?.innerText.trim().length>0,{timeout:30000});
     const contentMs=performance.now()-start;
-    const startup=await page.evaluate(()=>({navigation:performance.getEntriesByType('navigation').map(x=>({domContentLoaded:x.domContentLoadedEventEnd,responseEnd:x.responseEnd})),resources:performance.getEntriesByType('resource').map(x=>({path:new URL(x.name).pathname,type:x.initiatorType,bytes:x.transferSize,elapsed:x.duration}))}));
     let rankedMs=null,rankedIds=[];
     try{await page.locator('#top-stories [data-top-story-id]').first().waitFor({timeout:30000});rankedMs=performance.now()-start;rankedIds=await page.locator('#top-stories [data-top-story-id]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-top-story-id')));}catch(error){row.rankedUnavailable=(row.rankedUnavailable||0)+1;}
+    const startup=await page.evaluate(()=>({navigation:performance.getEntriesByType('navigation').map(x=>({domContentLoaded:x.domContentLoadedEventEnd,responseEnd:x.responseEnd})),resources:performance.getEntriesByType('resource').map(x=>({path:new URL(x.name).pathname,type:x.initiatorType,bytes:x.transferSize,elapsed:x.duration}))}));
     row[index?'candidate':'baseline'].push({shellMs,contentMs,rankedMs,rankedIds,startup,insightRequests:requests.filter(u=>/insight_story_first|InsightStoryFirstPage|InsightPage-/.test(u)).length});
    }finally{await context.close();}
   }
