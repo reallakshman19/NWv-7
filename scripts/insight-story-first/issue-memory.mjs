@@ -8,7 +8,7 @@ export function reconcileIssueMemory(previous,audits,referenceMs,historyHours){
   if(identity?.status!=='source-scoped'||!identity.scope||!identity.witnessUrls?.length)continue;
   const old=prior.get(identity.id);
   const compatible=old?.scope===identity.scope&&old.lastSeenAt>=cutoff&&old.lastSeenAt<=referenceMs;
-  const entry=entries.get(identity.id)||{id:identity.id,scope:identity.scope,firstSeenAt:compatible?old.firstSeenAt:referenceMs,lastSeenAt:referenceMs,anchors:[],witnessUrls:[]};
+  const entry=entries.get(identity.id)||{id:identity.id,scope:identity.scope,firstSeenAt:compatible&&Number.isFinite(old.firstSeenAt)&&old.firstSeenAt<=referenceMs?old.firstSeenAt:referenceMs,lastSeenAt:referenceMs,anchors:[],witnessUrls:[]};
   entry.anchors.push(a.anchorUrl);
   entry.witnessUrls.push(...identity.witnessUrls.filter(url=>a.memberUrls.includes(url)));
   entries.set(entry.id,entry);
