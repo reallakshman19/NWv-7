@@ -1,5 +1,5 @@
 {
-  "generatedAt": 1797031556405,
+  "generatedAt": 1797047393716,
   "policyVersion": "section-source-policy-v4-direct-publishers",
   "reportVersion": "section-source-policy-report-v1",
   "schemaVersion": 1,
@@ -16,12 +16,12 @@
       ],
       "topSources": [
         {
-          "count": 11,
-          "sourceGroup": "business_line"
+          "count": 12,
+          "sourceGroup": "mint"
         },
         {
-          "count": 10,
-          "sourceGroup": "mint"
+          "count": 9,
+          "sourceGroup": "business_line"
         },
         {
           "count": 5,
@@ -51,7 +51,7 @@
       ]
     },
     "india": {
-      "sourceGroupCount": 3,
+      "sourceGroupCount": 2,
       "storyCount": 30,
       "thin": false,
       "topCategories": [
@@ -62,27 +62,23 @@
       ],
       "topSources": [
         {
-          "count": 15,
-          "sourceGroup": "ndtv"
-        },
-        {
-          "count": 12,
+          "count": 17,
           "sourceGroup": "the_hindu"
         },
         {
-          "count": 3,
-          "sourceGroup": "times_of_india"
+          "count": 13,
+          "sourceGroup": "ndtv"
         }
       ]
     },
     "muscat": {
-      "sourceGroupCount": 2,
-      "storyCount": 29,
+      "sourceGroupCount": 3,
+      "storyCount": 25,
       "thin": false,
       "topCategories": [
         {
           "category": "muscat",
-          "count": 29
+          "count": 25
         }
       ],
       "topSources": [
@@ -91,7 +87,11 @@
           "sourceGroup": "times_of_oman"
         },
         {
-          "count": 9,
+          "count": 3,
+          "sourceGroup": "the_arabian_stories"
+        },
+        {
+          "count": 2,
           "sourceGroup": "oman_observer"
         }
       ]
@@ -143,18 +143,22 @@
       ]
     },
     "tn": {
-      "sourceGroupCount": 1,
-      "storyCount": 26,
-      "thin": true,
+      "sourceGroupCount": 2,
+      "storyCount": 30,
+      "thin": false,
       "topCategories": [
         {
           "category": "tn",
-          "count": 26
+          "count": 30
         }
       ],
       "topSources": [
         {
-          "count": 26,
+          "count": 20,
+          "sourceGroup": "dtnext"
+        },
+        {
+          "count": 10,
           "sourceGroup": "the_hindu"
         }
       ]
@@ -171,17 +175,17 @@
       ],
       "topSources": [
         {
-          "count": 19,
+          "count": 20,
           "sourceGroup": "the_hindu"
         },
         {
-          "count": 11,
+          "count": 10,
           "sourceGroup": "ndtv"
         }
       ]
     },
     "trichy": {
-      "sourceGroupCount": 2,
+      "sourceGroupCount": 3,
       "storyCount": 30,
       "thin": false,
       "topCategories": [
@@ -192,12 +196,16 @@
       ],
       "topSources": [
         {
-          "count": 16,
-          "sourceGroup": "the_hindu"
+          "count": 20,
+          "sourceGroup": "dtnext"
         },
         {
-          "count": 14,
+          "count": 7,
           "sourceGroup": "times_of_india"
+        },
+        {
+          "count": 3,
+          "sourceGroup": "the_hindu"
         }
       ]
     },
@@ -213,16 +221,16 @@
       ],
       "topSources": [
         {
-          "count": 15,
-          "sourceGroup": "al_jazeera"
+          "count": 12,
+          "sourceGroup": "the_hindu"
         },
         {
           "count": 10,
           "sourceGroup": "bbc"
         },
         {
-          "count": 2,
-          "sourceGroup": "the_hindu"
+          "count": 5,
+          "sourceGroup": "al_jazeera"
         }
       ]
     }
@@ -601,7 +609,7 @@
       "configuredFeeds": 2,
       "health": {
         "feedUrl": "https://www.dtnext.in/feed",
-        "items": 0,
+        "items": 20,
         "ok": true,
         "section": "trichy"
       },
@@ -703,7 +711,7 @@
       "configuredFeeds": 1,
       "health": {
         "feedUrl": "https://www.thearabianstories.com/category/oman-news/feed/",
-        "items": 0,
+        "items": 10,
         "ok": true,
         "section": "muscat"
       },
