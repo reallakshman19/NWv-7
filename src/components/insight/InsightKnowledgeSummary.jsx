@@ -4,6 +4,7 @@ const linkable=url=>typeof url==='string'&&/^https?:\/\//i.test(url);
 export default function InsightKnowledgeSummary({knowledge,cutoff}){
  if(knowledge?.version!==1||!Array.isArray(knowledge.differences))return null;
  const changes=knowledge.differences.filter(d=>d.before?.reportedAt>=cutoff&&d.after?.reportedAt>=cutoff&&d.before.reportedAt<d.after.reportedAt&&linkable(d.before.url)&&linkable(d.after.url));
+ const perspectives=(knowledge.distinctPerspectives||[]).map(g=>({...g,positions:g.positions.filter(p=>p.reportedAt>=cutoff&&linkable(p.url))})).filter(g=>new Set(g.positions.map(p=>JSON.stringify(p.actor))).size>1);
  return <section aria-label="Reported knowledge differences">
   <h3>What has changed</h3>
   {!changes.length?<p className="ib-meta">No comparable material difference established from the available source claims.</p>:<>
@@ -16,5 +17,6 @@ export default function InsightKnowledgeSummary({knowledge,cutoff}){
     </div>)}
    </details>
   </>}
+  {perspectives.length>0&&<details><summary>Different reported stakeholder positions ({perspectives.length} shared scopes)</summary>{perspectives.map(g=><div key={g.scope} className="ib-coverage-note">{g.positions.map(p=><p key={p.url+p.key+p.reportedAt}><strong>{p.actor.join(' ')}</strong> — <a href={p.url} target="_blank" rel="noreferrer">{p.text}</a></p>)}</div>)}<p className="ib-meta">Source assertions about shared stated scope; not proof of disagreement or independent confirmation.</p></details>}
  </section>;
 }
