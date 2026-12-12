@@ -3,6 +3,14 @@
 const unique=values=>[...new Set(values)];
 const normalize=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const transitionKey=c=>JSON.stringify([c.subject,c.predicate,c.object]);
+// Exact adjacent source words are secondary discriminators, never identity
+// by themselves. Keep clause boundaries; no fuzzy matching or global union.
+function sourcePhrases(text){
+ return unique(String(text||'').split(/[.!?;:\n]+/u).flatMap(clause=>{
+  const words=normalize(clause).split(' ').filter(Boolean);
+  return words.slice(1).map((word,i)=>words[i]+' '+word);
+ }));
+}
 export function prepareThreadWitness(row,refs,scopes,claims){
  const text=[row.title,row.summary].filter(Boolean).join(' ');
  // A numbered progression must be asserted in the source, not estimated
@@ -11,16 +19,22 @@ export function prepareThreadWitness(row,refs,scopes,claims){
  const day=unique(days).length===1?days[0]:null;
  const stamp=Number(row.publishedAt),origin=day&&Number.isFinite(stamp)?Math.floor(stamp/86400000)-day+1:null;
  const transitions=claims.map(({source,...claim})=>claim);
- return {scopes:refs.thread||[],qualified:scopes,day,origin,transitions};
+ const headlinePhrases=refs.thread?.length?sourcePhrases(row.title):[];
+ const phrases=refs.thread?.length?unique([...headlinePhrases,...sourcePhrases(row.summary)]):[];
+ return {scopes:refs.thread||[],qualified:scopes,day,origin,transitions,headlinePhrases,phrases};
 }
-export function buildThreadIndex(prepared,policy){
+export function buildThreadIndex(prepared,policy,lexicalPolicy){
  const postings=new Map(),add=(k,id)=>{if(!postings.has(k))postings.set(k,new Set());postings.get(k).add(id);};
  for(const [id,value] of prepared){for(const key of value.thread.scopes)add('scope:'+key,id);for(const c of value.thread.transitions)add('state:'+transitionKey(c),id);}
- return {postings,size:prepared.size,fraction:policy?.maxObjectDocumentFraction};
+ const stop=new Set(lexicalPolicy?.stopWords||[]),phraseFrequency=new Map();
+ const eligible=phrase=>phrase.split(' ').every(word=>word.length>=lexicalPolicy?.minTokenLength&&!stop.has(word)&&!/^\d+$/u.test(word));
+ for(const value of prepared.values())for(const phrase of value.thread.phrases.filter(eligible))phraseFrequency.set(phrase,(phraseFrequency.get(phrase)||0)+1);
+ return {postings,size:prepared.size,fraction:policy?.maxObjectDocumentFraction,phraseFrequency,eligible};
 }
 const keys=v=>unique([...v.thread.scopes.map(k=>'scope:'+k),...v.thread.transitions.map(c=>'state:'+transitionKey(c))]);
 const rare=(k,index)=>index?.size>0&&Number.isFinite(index.fraction)&&(index.postings.get(k)?.size||0)/index.size<=index.fraction;
-export function threadDependencies(value,index){return keys(value).sort().map(k=>[k,rare(k,index)]);}
+const rarePhrase=(p,index)=>index?.eligible(p)&&index.phraseFrequency.has(p)&&index.phraseFrequency.get(p)/index.size<=index.fraction;
+export function threadDependencies(value,index){return [keys(value).sort().map(k=>[k,rare(k,index)]),value.thread.phrases.filter(p=>rarePhrase(p,index)).sort()];}
 export function threadCandidates(value,index){const result=new Set();for(const k of keys(value))if(rare(k,index))for(const id of index.postings.get(k)||[])result.add(id);return result;}
 export function threadEvidence(left,right,index,interval,conflict){
  const a=left.thread,b=right.thread;if(!a||!b)return null;
@@ -31,6 +45,15 @@ export function threadEvidence(left,right,index,interval,conflict){
  if(common.length===1&&a.origin!==null&&a.origin===b.origin)
   return {basis:'shared source scope and explicit progression clock',evidence:[{scope:common[0],leftDay:a.day,rightDay:b.day,derivedOrigin:a.origin}]};
  if(conflict||age>interval)return null;
+ // An explicitly shared scoped subject plus a rare matching source phrase
+ // outside that subject can establish local development, not occurrence.
+ // At least one source headline must contain the actual phrase. A shared
+ // day counter with different inferred starts cannot use this fallback.
+ if(common.length===1&&!(a.origin!==null&&b.origin!==null&&a.origin!==b.origin)){
+  const scopeWords=new Set(normalize(common[0].split(':').slice(1).join(':')).split(' '));
+  const shared=a.phrases.filter(p=>b.phrases.includes(p)&&rarePhrase(p,index)&&p.split(' ').every(w=>!scopeWords.has(w))&&(a.headlinePhrases.includes(p)||b.headlinePhrases.includes(p)));
+  if(shared.length)return {basis:'shared source-local scope and explicit common development phrase',evidence:[{scope:common[0],phrases:shared,leftDay:a.day,rightDay:b.day}]};
+ }
  // Known typed prospective/completed transitions need the exact named
  // subject and object, chronological publication and compatible states.
  for(const x of a.transitions)for(const y of b.transitions){

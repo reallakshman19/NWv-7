@@ -24,12 +24,15 @@ export function projectDailyAngles(groups,claimKey,procedureKey,origin){
       // attribution must not imply that every report used the same wording.
       for(const observation of [{row:item.row,evidence:item.evidence},...(item.observations||[])]){
        const statement=observation.evidence?.scope, url=observation.row?.url;
-       if(statement&&url&&!prior.sourceStatements.some(s=>s.url===url&&s.text===statement))prior.sourceStatements.push({url,text:statement,publishedAt:Number(observation.row.publishedAt)});
+       if(statement&&url&&!prior.sourceStatements.some(s=>s.url===url&&s.text===statement&&s.publishedAt===Number(observation.row.publishedAt)))prior.sourceStatements.push({url,text:statement,publishedAt:Number(observation.row.publishedAt)});
       }
       for(const row of sources){const s=source(row,origin);if(!prior.sources.some(v=>v.url===s.url&&v.publishedAt===s.publishedAt))prior.sources.push(s);}
       claims.set(key,prior);
     }
   }
+  // Flag source positions that differ on the exact same typed dated
+  // proposition. Negative/qualified is not automatically a contradiction.
+  markDifferingPositions([...claims.values()]);
   const days=new Map();
   for(const item of claims.values()){
     item.sources.sort((a,b)=>a.publishedAt-b.publishedAt||a.url.localeCompare(b.url));
@@ -93,11 +96,30 @@ export function filterPublishedDays(days,cutoff){
   const key=dateOf(sources[0].publishedAt);
   if(!grouped.has(key))grouped.set(key,new Map());
   const groups=grouped.get(key);if(!groups.has(angle.label))groups.set(angle.label,[]);
-  groups.get(angle.label).push({...claim,text,sources,sourceStatements:statements});
+  groups.get(angle.label).push({...claim,text,sources,sourceStatements:statements,differingPosition:false});
  }
+ markDifferingPositions([...grouped.values()].flatMap(groups=>[...groups.values()].flat()));
  return [...grouped].sort(([a],[b])=>b.localeCompare(a)).map(([day,groups])=>{
   const angles=[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([label,contributions])=>({label,contributions:contributions.sort((a,b)=>a.sources[0].publishedAt-b.sources[0].publishedAt||a.key.localeCompare(b.key))}));
   const claims=angles.flatMap(a=>a.contributions),first=[...claims].sort((a,b)=>b.sources[0].publishedAt-a.sources[0].publishedAt||a.key.localeCompare(b.key))[0];
   return {day,angles,angleCount:angles.length,claimCount:claims.length,summary:first.text};
  });
+}
+
+function markDifferingPositions(items){
+ const positions=new Map();
+ for(const item of items){
+  const key=JSON.parse(item.key);if(key[0]!=='typed')continue;
+  for(const raw of key[1]){
+   const fields=JSON.parse(raw);
+   // Only an exact common proposition AND explicit time scope; preserve
+   // amounts, state, speaker, attribution modality and all original text.
+   if(!fields[9]?.length||!['affirmative','negative or qualified'].includes(fields[5]))continue;
+   const id=JSON.stringify(fields.map((v,i)=>i===5?null:v));
+   const entry=positions.get(id)||new Map();
+   if(!entry.has(fields[5]))entry.set(fields[5],new Set());
+   entry.get(fields[5]).add(item);positions.set(id,entry);
+  }
+ }
+ for(const entry of positions.values())if(entry.size>1)for(const group of entry.values())for(const item of group)item.differingPosition=true;
 }

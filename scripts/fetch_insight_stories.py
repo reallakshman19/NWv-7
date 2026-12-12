@@ -102,6 +102,22 @@ def keep_recent_stories(stories: list, ts: int) -> list:
 
 
 # ── Feed fetch ────────────────────────────────────────────────────────────────
+def merge_acquisition_health(target: dict, source_group: str, result: dict) -> None:
+    # Multiple configured feeds may share a publisher. A failed sibling must
+    # not erase a real successful acquisition or suppress the entire group.
+    prior = target.get(source_group, {})
+    feeds = {**prior.get('feeds', {}), **result.get('feeds', {})}
+    if result.get('feedUrl') and not result.get('feeds'):
+        feeds[result['feedUrl']] = {k: v for k, v in result.items() if k != 'feeds'}
+    outcomes = list(feeds.values())
+    if not outcomes:
+        return
+    best = max(outcomes, key=lambda row: (bool(row.get('ok')), int(row.get('items', 0))))
+    target[source_group] = {**best, 'ok': any(row.get('ok') for row in outcomes),
+                            'items': sum(int(row.get('items', 0)) for row in outcomes),
+                            'feeds': feeds}
+
+
 def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None) -> tuple[list, dict]:
     results, source_health = [], {}
     ts = int(ts if ts is not None else now_ms())
@@ -170,21 +186,21 @@ def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None) -> tuple[list, di
                     item['imageSource'] = 'publisher_feed'
                     item['imageAlternatives'] = media[1:]
                 items.append(item)
-            source_health[source_group] = {
+            merge_acquisition_health(source_health, source_group, {
                 'ok':      True,
                 'items':   len(items),
                 'feedUrl': url,
                 'checkedAt': ts,
-            }
+            })
             results.extend(items)
         except Exception as e:
-            source_health[source_group] = {
+            merge_acquisition_health(source_health, source_group, {
                 'ok':      False,
                 'error':   str(e),
                 'items':   0,
                 'feedUrl': url,
                 'checkedAt': ts,
-            }
+            })
     return results, source_health
 
 
@@ -213,7 +229,8 @@ def refresh_insight_snapshot(old_snapshot: dict, ts: int) -> tuple[dict, dict]:
         else:
             # Slot TTL expired — re-fetch
             raw_items, health = fetch_slot_stories(slot, ts=ts, feed_cache=feed_cache)
-            all_source_health.update(health)
+            for group, outcome in health.items():
+                merge_acquisition_health(all_source_health, group, outcome)
             normalized = []
             for item in raw_items:
                 if is_suppressed(item, 'any'):
@@ -225,7 +242,7 @@ def refresh_insight_snapshot(old_snapshot: dict, ts: int) -> tuple[dict, dict]:
             fresh_items.extend(normalized)
             new_slot_meta[slot] = {
                 'fetchedAt': ts if any(row.get('ok') for row in health.values()) else old_slot_meta.get(slot, {}).get('fetchedAt', 0),
-                'storyIds':  [x['id'] for x in normalized],
+                'storyIds':  list(dict.fromkeys([x['id'] for x in normalized] + [sid for sid in old_slot_meta.get(slot, {}).get('storyIds', []) if sid in retained_by_id])),
             }
             print(f'  [{slot}] re-fetched — {len(normalized)} stories')
 

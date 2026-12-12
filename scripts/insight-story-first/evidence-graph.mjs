@@ -56,6 +56,15 @@ export function classifyEvidence(left,right,retrieval=null,objectIndex=null,poli
     const headlineOnly=(row,origin)=>origin.relay&&(!row.summary||relayText(row)===headlineText(row)||relayText(row)===headlineText(row)+' '+origin.agency||relayText(row)===relayText({...row,summary:row.title}));
     if(relayText(a)===relayText(b)||headlineOnly(a,left.origin)||headlineOnly(b,right.origin))return relation('same-report','same credited wire headline and source text or headline-only relay',left,right,[left.origin.agency]);
   }
+  // A credited headline-only wrapper may support story association with an
+  // exact direct headline even if its original agency is unknown. Do not
+  // call it the same report or independent corroboration without credit.
+  if(!occurrenceConflict&&age<=INSIGHT_RANK_INTERVAL_MS&&exactHeadline&&left.origin.relay!==right.origin.relay){
+    const relay=left.origin.relay?left:right,original=left.origin.relay?right:left;
+    const normText=s=>normalized(s).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+    const headline=normText(sourceHeadlineText(relay.row.title)),summary=normText(relay.row.summary);
+    if(relay.origin.agency&&!original.origin.agency&&(!summary||summary===headline||summary===headline+' '+relay.origin.agency||summary===normText(relay.row.title)))return relation('same-story','credited relay and exact direct headline; original agency unverified',left,right,[relay.origin.agency]);
+  }
   if(!occurrenceConflict&&left.explicitId&&left.explicitId===right.explicitId)return relation('same-occurrence','explicit source occurrence identifier',left,right,[left.explicitId]);
   if(!occurrenceConflict&&typed.relation==='same'&&left.assertion?.date&&left.assertion.date===right.assertion?.date&&equalClaims.length)return relation('same-occurrence','same dated typed assertion',left,right,equalClaims.map(c=>c.scope));
   if(shared.length===1&&left.scopes.length===1&&right.scopes.length===1)return relation('same-story','qualified shared source scope',left,right,shared,shared[0]);
@@ -93,7 +102,7 @@ export function classifyEvidence(left,right,retrieval=null,objectIndex=null,poli
 // connected-component or transitive merge: a shared scope is an explicit
 // identity, ambiguous multi-scope reports are never used as bridge members.
 export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previousCache,previousRelationships) {
-  const prepared=new Map(),byCanonical=new Map(),scopeGroups=new Map(),direct=new Map();
+  const prepared=new Map(),byCanonical=new Map(),scopeGroups=new Map(),direct=new Map(),sourceKeys=new Map();
   const cached=previousCache&&Array.isArray(previousCache.entries)&&previousCache.version===policy?.relationshipVersion&&previousCache.digest===hash(previousCache.entries)?new Map(previousCache.entries):new Map();
   const entries=[];let reused=0,computed=0;
   const evidencePolicy=digest(policy||null);
@@ -108,7 +117,7 @@ export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previ
     if(prior?.prepared)reused++;else computed++;
     const {row:preparedRow,...features}=value;
     entries.push([key,{editorial:preparedRow.editorialEvidence,prepared:features}]);
-    prepared.set(record.url,value);
+    prepared.set(record.url,value);sourceKeys.set(record.url,key);
     add(byCanonical,row.url,record.url);
     if(value.scopes.length===1)add(scopeGroups,value.scopes[0],record.url);
     if(value.explicitId)add(direct,'event:'+value.explicitId,record.url);
@@ -119,16 +128,16 @@ export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previ
   }
   const objectIndex=buildObjectIndex(prepared);
   const referenceIndex=buildEventReferenceIndex(prepared,policy?.referenceIdentity);
-  const threadIndex=buildThreadIndex(prepared,policy?.identity);
+  const threadIndex=buildThreadIndex(prepared,policy?.identity,policy);
   // Pair classification depends on both source rows, policy and corpus rarity
   // decisions. Invalidate affected pairs if a name/object crosses a threshold.
-  const relationCache=incrementalCache(previousRelationships,digest(['pair-v6',policy]));
+  const relationCache=incrementalCache(previousRelationships,digest(['pair-v7',policy]));
   const dependencies=new Map();
   function dependency(id,value){
     if(dependencies.has(id))return dependencies.get(id);
     const objectRarity=[...new Set(value.propositions.flatMap(p=>p.object))].sort().map(t=>[t,(objectIndex.frequency.get(t)||0)/objectIndex.size<=policy?.identity?.maxObjectDocumentFraction]);
     const referenceRarity=[...new Set(value.references.flatMap(r=>r.names))].sort().map(n=>[n,(referenceIndex.frequency.get(n)||0)/referenceIndex.size<=policy?.referenceIdentity?.maxDocumentFraction]);
-    const result=digest([id,stableSource(value.row),objectRarity,referenceRarity,threadDependencies(value,threadIndex)]);dependencies.set(id,result);return result;
+    const result=digest([id,sourceKeys.get(id),objectRarity,referenceRarity,threadDependencies(value,threadIndex)]);dependencies.set(id,result);return result;
   }
   const lookup=url=>{const ids=byCanonical.get(newsUrl({url}));return ids?.size===1?[...ids][0]:null;};
   function query(id,retrieved=[]){
