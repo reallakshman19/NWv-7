@@ -44,7 +44,7 @@ jobs:
           INSIGHT_FIVE_DAY_INPUT_ROOT: ${{ github.workspace }}/artifacts/insight-ranked-browser/pinned-inputs
         run: |
           set -o pipefail
-          npx vitest run --config vitest.config.js src/services/insightFiveDayReplay.cert.test.js 2>&1 | tee artifacts/insight-ranked-browser/five-day.log
+          npx vitest run --config vitest.config.js src/services/insightFiveDayReplay.cert.test.js src/services/insightR07RankHistoryReplay.cert.test.js 2>&1 | tee artifacts/insight-ranked-browser/five-day.log
       - name: Native publisher payload replay (read-only)
         continue-on-error: true
         run: |

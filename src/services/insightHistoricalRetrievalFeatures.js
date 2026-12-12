@@ -26,7 +26,7 @@ export function exactHistoricalClaim(left,right,ageMs){
  const shared=left.names.filter(n=>right.names.includes(n));
  if(!shared.length)return false;
  return left.claims.some(a=>right.claims.some(b=>{
-  if(!supportsEditorialClaim(a,b)||a.object.length<2)return false;
+  if(!supportsEditorialClaim(a,b)||a.action!==b.action||a.object.length<2)return false;
   if(!shared.some(n=>n.split(' ').every(t=>a.actor.includes(t))))return false;
   if(ageMs<=policy.intervalHours*3600000)return true;
   return a.timeScope.some(t=>/20\d{2}/.test(t)&&!/\b(?:today|yesterday|last|this|next)\b/.test(t));

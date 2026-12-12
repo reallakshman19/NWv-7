@@ -41,6 +41,7 @@ for(const item of manifest.editions){
   verified.push({edition:item.id,...copy(item.commit,source,item[name],path.join(target,item.id,source))});
  }
 }
+for(const item of manifest.rankOnlyEditions||[]){const source='public/newsdata/sections_latest.json';verified.push({edition:item.id,...copy(item.commit,source,item.sections,path.join(target,item.id,source))});}
 for(const item of manifest.labelled)verified.push({edition:'labelled',...copy(manifest.labelledCommit,item.path,item.blob,path.join(target,'labelled',item.path))});
 fs.writeFileSync(path.join(target,'verified.json'),JSON.stringify(verified,null,2));
 console.info('[Ranked Insight pinned source]',JSON.stringify(verified));
