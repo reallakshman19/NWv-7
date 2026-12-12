@@ -8,15 +8,15 @@
 | PR | [#296 draft](https://github.com/reallakshman19/NWv-7/pull/296) |
 | Branch | feat/insight-five-day-r02 |
 | Base | 11a0b7f00b044dc98bfbe821d1c2195b2fb8bc33 |
-| Tested production HEAD | R07 9c54e3d7 focused/pinned/original browser only; 77f8843be5ba0009f5986591b0e024f31b23f947 corrective runtime receipts pending |
+| Tested production HEAD | 77f8843be5ba0009f5986591b0e024f31b23f947 (R07 targeted runtime verified) |
 | Current HEAD | Documentation follow-on to 77f8843be5ba0009f5986591b0e024f31b23f947; resolve exact branch ref |
 | PR status | OPEN DRAFT; NOT MERGED |
 | Current stage | Stage 3 author validation and IR handover |
 | Last completed stage | Stage 2 implementation and PR creation; first candidate and revised production candidate tested |
-| Engineering status | PARTIAL: expanded 263/15 rank reference replay, 0 prior rank matches, sequential decoder regression corrected pending final receipt |
-| Exact next action | Reconcile final R07 raw logs; investigate actual candidate/match yields and independent labels |
+| Engineering status | PARTIAL: 5/5 serialized registry, 47/88 retrieved anchors, zero historical admission; recall 27/64 |
+| Exact next action | Diagnose actual 359 retrieved source pairs and 37 direct / 13 graph misses; prioritize semantic admission evidence, not wider storage |
 
-Handover in 60 seconds: R07 generalized retrieval, 263 rank positions/15 publications, zero prior-rank matches, decoder regression detected and corrected. First 80 focused/21 pinned/18 original browser passed; 509/1039 native indexed sources. Corrective final raw logs pending; IR cold 159 pairs, 300 clauses/15 developments saved. Direct recall 27/64 unchanged. No merge.
+Handover in 60 seconds: R07 final 81/81 focused, 21/21 pinned, 36/36 Chromium, 5/5 serialization, 263 rank positions/15 editions. 47/88 anchors retrieved 359 wire candidate pairs, zero admitted. Final 456 indexed sources, 6x R06. Direct recall 27/64 unchanged. Decoder fixed; IR cold source packets saved, independent review pending. No merge.
 
 ## 1. Mission and Engineering Intent
 Current rank order is authoritative; archive supplies source-grounded angles and developments, not a second significance ranking. Preserve original clocks and source links; unknown coverage remains unknown. Existing GitHub publication and registry; no database or paid API, no mocks, no extra release gates, configurable reader options via Settings. Explicit non-goals: redesign Top Stories ranking, force fill 10 cards, silently reconstruct user/device ranks. Existing large SettingsPage only integration change; new modules modular. Basic hygiene initialized before edits without separate confirmation to honor direct proceed. No merge.
@@ -24,11 +24,11 @@ Current rank order is authoritative; archive supplies source-grounded angles and
 ## 2. Mission Status
 | Work item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| INS-5D01 120h custody | P0 | IN_PROGRESS | 3 | R07 initial sequential decoder failure; corrected exact byte accounting, final replay pending |
+| INS-5D01 120h custody | P0 | VALIDATED | 3 | final 5/5 sequential emitted registry, 3MB/16MB limits maintained; 456 indexed sources |
 | INS-5D02 association | P0 | IN_PROGRESS | 3 | 27 TP/37 FN, graph 9/22, 263 rank positions zero prior-rank matches; broader retrieval |
 | INS-5D03 temporal angles | P0 | IN_PROGRESS | 3 | 159 cold pairs, 300 cold clauses and 15 development pairs prepared, zero independent labels |
-| INS-5D04 reader | P1 | IN_PROGRESS | 3 | first R07 18/18, emitted matrix not exercised, corrective pending |
-| INS-5D05 replay | P1 | IN_PROGRESS | 3 | 80 focused/21 pinned, expanded rank-only replay 263/15; sequential correction pending |
+| INS-5D04 reader | P1 | VALIDATED | 3 | 36/36, 6/6 Settings, zero errors; positive historical source label not exercised |
+| INS-5D05 replay | P1 | VALIDATED | 3 | 81 focused/21 pinned, two integrated replays, 263 rank positions, 36 browser |
 | Onboard IR | P1 | DONE | 3 | prompts and concept saved; actual reviewer not dispatched/no frozen return |
 
 ## 3. Engineering Item Register
@@ -44,6 +44,9 @@ Current rank order is authoritative; archive supplies source-grounded angles and
 | RISK-003 | risk | P0 | ACCEPTED | author tests not independent; no actual cold reviewer yet | yes |
 
 ## 4. Executed evidence
+### R07 final verified receipt
+R07 final verified 77f8843be5ba0009f5986591b0e024f31b23f947: targeted run 48940059944 job 150522581238; 81/81 focused (six critical and two general R07 checks), 21/21 pinned, two integrated replay tests passed, 36/36 Chromium (six journeys at each of six width/edition combinations), 6/6 Settings, zero page errors. Same emitted late edition ranks 1/9/15/22, angles 2/4/2/2 at 390/1024/1440; earlier-source label zero. 15 immutable reference editions, 263 positions, 263/263 source rows, final five rolling buckets, zero prior-rank matches. Five sequential serialized registry publications retained 5/5; bytes 2573278/2999804/2999605/2998583/2998472; decoded bytes 3523677/3913043/3521160/3491602/3576540, below 16MB. Indexed archive retained 450/479/461/461/456 of 925/1358/1431/1469/1214; final 456 vs R06 76 (6x), 47/88 anchors with retrieved candidates; full 376 versus emitted 359 candidate pair opportunities, 95.48% retained; 280 candidates evaluated in actual ranked reader, zero admitted archived reports, zero genuine prior rank overlap. All exact ranked-URL registry records kept 13/27/46/45/67; active trim 0/0/140/163/46, final 841 registry records. Native publisher 2,999,956 bytes, 509/1039 indexed sources, 13/13 ranked URL records. Direct TP27 FN37 FP0 TN93; recall 42.1875%, graph 9/22. Existing 300 replay clauses,144 original reports,54 extracted angles; independent labels zero; separate cold packet 300 clauses/150 original reports/15 development pairs and 159 identity pairs saved. CI [{"name":"Lint, unit tests, and build","status":"completed","conclusion":"success"},{"name":"Sections ROI-D source-to-screen (${{ matrix.variant }}, advisory)","status":"completed","conclusion":"skipped"},{"name":"Citywise Weather browser acceptance","status":"in_progress","conclusion":null}]. The decoder regression is resolved on actual serialized editions, but semantic admission and occurrence recall remain deficient. No merge.
+
 ### R07 checkpoint
 R07 first 9c54e3d7 [run](https://github.com/reallakshman19/NWv-7/actions/runs/48939651702): 80/80 focused, 21/21 pinned, 18/18 original Chromium, zero errors. Native publication 2,999,956 bytes, 966 records, 509/1039 indexed sources, 13/13 ranked-URL records. Sequential replay failed conservative decoded-size estimate; late emitted file absent, expanded browser not exercised. Intermediate e1066894 [run](https://github.com/reallakshman19/NWv-7/actions/runs/48939858175): rank-only replay passed, 263 rank positions across 15 immutable reference publications, original source text 263/263, final 5/5 buckets, zero witnessed prior-rank matches. Sequential roundtrip still failed; do not count advisory workflow green as pass. Association TP27/FP0/FN37/TN93, 42.1875% recall, graph 9/22 unchanged. Corrective 77f8843be5ba0009f5986591b0e024f31b23f947: exact UTF-8 JSON byte accounting, both decoded/wire limits unchanged, actual emitted registry required to decode; latest [run](https://github.com/reallakshman19/NWv-7/actions/runs/48940059944), [CI](https://github.com/reallakshman19/NWv-7/actions/runs/48940059950), focused/pinned/sequential/native/annotated steps finished, raw final receipts not yet retrieved. New independent-review cold source packet 300 clauses/150 original sources/15 development pairs, no independent labels. No merge.
 
@@ -90,4 +93,4 @@ No reviewer named or receipt; do not claim independence. Stage 1 only original b
 5. R08-05 validate 36 actual Chromium journeys; positive earlier-source label when supported, Settings/focus and source links; maintain current Top50/max10 and unchanged Main.
 
 ## Status
-IN_PROGRESS. R07 targeted final raw receipts and independent review outstanding; no merge.
+IN_PROGRESS. R07 targeted final raw receipts verified; independent review and actual historical contribution outstanding; no merge.
