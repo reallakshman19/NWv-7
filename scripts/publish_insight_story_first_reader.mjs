@@ -133,7 +133,7 @@ try{
   const file='detail-'+hash(detail)+'.json';await atomicIfChanged(join(output,file),detail);
   candidates.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,originCount:detail.reportingOrigins.length,originSummary:detail.originSummary,dayCount:detail.days.length,reportDayCount:detail.reportDayCount,reportedDifferenceCount:detail.knowledgeState.reportedDifferenceCount,perspectiveCount:detail.knowledgeState.distinctPerspectives.length,historicalRankEditionCount:detail.historicalRankEvidence.length,editorialEvidence:detail.editorialEvidence,editorialScore:detail.editorialScore,rankHighlight:[...detail.historicalRankEvidence].sort((a,b)=>a.rank-b.rank||b.rankedAt-a.rankedAt)[0]||null,detail:file,imageUrl});
  }
- const grouped=groupIssueCandidates(candidates,audits);
+ const grouped=groupIssueCandidates(candidates,audits,new Map([...details.values()].map(x=>[x.detail.id,x.detail])));
  const issueCount=new Set(grouped.map(s=>s.issueGroup)).size;
  const summaries=selectDistinctIssues(grouped,rankPolicy.storyLimit);
  const pool={version:1,referenceMs:manifest.referenceMs,preferenceFingerprint:authority.preferenceFingerprint,rankingPolicyVersion:authority.rankingPolicyVersion,stories:grouped};
