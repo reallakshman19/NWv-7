@@ -2,9 +2,9 @@
 
 - Status: **WARN**
 - Schema: `2`
-- Content hash: `c7a09213ff49`
+- Content hash: `38c112fa90dd`
 - Sections: `10`
-- Stories: `284`
+- Stories: `285`
 - Source groups: `14`
 - Retain hours: `36`
 
@@ -12,12 +12,12 @@
 
 | Section | Stories | Sources | Thin |
 |---|---:|---:|---|
-| topStories | 30 | 3 | False |
+| topStories | 30 | 2 | False |
 | india | 30 | 3 | False |
 | tn | 30 | 2 | False |
 | trichy | 30 | 3 | False |
 | muscat | 30 | 3 | False |
-| world | 26 | 3 | False |
+| world | 27 | 3 | False |
 | business | 30 | 4 | False |
 | technology | 30 | 3 | False |
 | sports | 30 | 3 | False |
