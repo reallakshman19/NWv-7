@@ -3,13 +3,13 @@
 const normalize=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[’']s\b/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const tokens=s=>normalize(s).split(' ').filter(Boolean);
 const contains=(s,t)=>(' '+normalize(s)+' ').includes(' '+t+' ');
-const key=(a,b)=>JSON.stringify([a,b]);
 const unique=a=>[...new Set(a)].sort();
 const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('en',{granularity:'sentence'}):null;
 const sentences=s=>segmenter?[...segmenter.segment(s)].map(v=>v.segment.trim()):s.split(/(?<=[.!?])\s+/u);
 export function buildEpisodeIndex(prepared,policy){
  const frames=new Map(),frequency=new Map(),postings=new Map();
  const add=(map,k,id)=>{if(!map.has(k))map.set(k,new Set());map.get(k).add(id);};
+ if(!policy?.identity||!policy.referenceIdentity||!policy.issueFrame)return null;
  const stop=new Set([...policy.stopWords,...policy.referenceIdentity.ignoredNames,...policy.issueFrame.ignoredContext]);
  const useful=t=>t.length>=policy.minTokenLength&&!stop.has(t)&&/\p{L}/u.test(t);
  const span=text=>({text,words:unique(tokens(text).filter(useful))});
@@ -25,6 +25,7 @@ export function buildEpisodeIndex(prepared,policy){
   frames.set(v,frame);
   for(const t of words)add(frequency,t,id);
   for(const phrase of allPhrases)add(postings,'phrase:'+phrase,id);
+  for(const phrase of titlePhrases)add(postings,'title:'+phrase,id);
   for(const name of names)add(postings,'name:'+name,id);
  }
  return {frames,frequency,postings,size:prepared.size,policy};
@@ -32,12 +33,13 @@ export function buildEpisodeIndex(prepared,policy){
 function rare(t,index){return index.size>0&&(index.frequency.get(t)?.size||0)/index.size<=index.policy.identity.maxObjectDocumentFraction;}
 function rarePhrase(p,index){return tokens(p).every(t=>rare(t,index));}
 export function episodeDependencies(v,index){
- const f=index.frames.get(v);if(!f)return [];
+ const f=index?.frames.get(v);if(!f)return [];
  return [f.words.filter(t=>rare(t,index)),f.allPhrases.filter(p=>rarePhrase(p,index))];
 }
 export function episodeCandidates(v,index){
- const f=index.frames.get(v),ids=new Set();if(!f)return ids;
+ const f=index?.frames.get(v),ids=new Set();if(!f)return ids;
  for(const p of f.titlePhrases)if(rarePhrase(p,index))for(const id of index.postings.get('phrase:'+p)||[])ids.add(id);
+ for(const p of f.allPhrases)if(!f.titlePhrases.includes(p)&&rarePhrase(p,index))for(const id of index.postings.get('title:'+p)||[])ids.add(id);
  for(const n of f.names)if(tokens(n).some(t=>rare(t,index)))for(const id of index.postings.get('name:'+n)||[])ids.add(id);
  return ids;
 }
@@ -51,6 +53,8 @@ export function compareEpisodeNucleus(left,right,index,occurrenceConflict){
  // Require a rare literal phrase plus an independent rare contextual term
  // in both source-local clauses. A bare name, geography or topic is insufficient.
  const matches=[];
+ const nameWords=new Set(sharedNames.flatMap(tokens));
+ const commonHeadline=a.title.words.filter(t=>b.title.words.includes(t)&&rare(t,index));
  for(const phrase of phrases){
   const terms=tokens(phrase);
   for(const x of a.spans.filter(s=>contains(s.text,phrase)))for(const y of b.spans.filter(s=>contains(s.text,phrase))){
@@ -59,12 +63,19 @@ export function compareEpisodeNucleus(left,right,index,occurrenceConflict){
    const headlineSupport=context.some(t=>a.title.words.includes(t)&&b.title.words.includes(t))||
     sharedNames.some(n=>contains(x.text,n)&&contains(y.text,n)&&tokens(n).some(t=>!terms.includes(t)));
    if(!headlineSupport)continue;
-   matches.push({phrase,context,sharedNames,leftSpan:x.text,rightSpan:y.text});
+   const bothTitles=a.titlePhrases.includes(phrase)&&b.titlePhrases.includes(phrase);
+   const namedOnly=sharedNames.some(n=>terms.every(t=>tokens(n).includes(t)));
+   const nonNameContext=context.filter(t=>!nameWords.has(t));
+   const independentHeadline=commonHeadline.filter(t=>!terms.includes(t)&&!nameWords.has(t));
+   const substantive=(!namedOnly||nonNameContext.length>=index.policy.identity.minDistinctiveObjectTerms)&&
+    (bothTitles||independentHeadline.length>0)&&
+    !/[?？]/u.test(a.title.text)&&!/[?？]/u.test(b.title.text);
+   matches.push({phrase,context,sharedNames,bothTitles,substantive,leftSpan:x.text,rightSpan:y.text});
   }
  }
  if(!matches.length)return null;
  // Distinct rare tokens are cumulative evidence, not a confidence probability.
- matches.sort((x,y)=>y.context.length-x.context.length||y.phrase.length-x.phrase.length||x.phrase.localeCompare(y.phrase)||x.leftSpan.localeCompare(y.leftSpan)||x.rightSpan.localeCompare(y.rightSpan));
+ matches.sort((x,y)=>Number(y.substantive)-Number(x.substantive)||y.context.length-x.context.length||y.phrase.length-x.phrase.length||x.phrase.localeCompare(y.phrase)||x.leftSpan.localeCompare(y.leftSpan)||x.rightSpan.localeCompare(y.rightSpan));
  const w=matches[0];
- return {type:'same-story',basis:'distinctive episode phrase with separate source-local context',storyKey:null,evidence:[{...w,limitation:'Shared reported episode context; not occurrence equivalence or independent factual confirmation.'}]};
+ return {type:w.substantive?'same-story':'related-context',basis:w.substantive?'distinctive episode phrase with separate source-local context':'shared source context without sufficient issue identity',storyKey:null,evidence:[{...w,limitation:'Shared reported episode context; not occurrence equivalence or independent factual confirmation.'}]};
 }
