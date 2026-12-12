@@ -1,3 +1,4 @@
+import {historicalRetrievalFeatures,exactHistoricalClaim} from './insightHistoricalRetrievalFeatures.js';
 import {readSourceAssertion,compareAssertionEvidence} from '../insight/src/cluster/sourceAssertion.js';
 import {readScopedReferences,compareScopedReferences} from '../insight/src/cluster/scopedReferences.js';
 import {qualifiedThreadKey} from './insightStoryThread.js';
@@ -16,6 +17,7 @@ export function semanticStoryWitness(left,right,now,hours){
  // actions only match within the hot evidence window; qualified ongoing
  // references keep different occurrences separate.
  const age=Math.abs(Number(left.publishedAt)-Number(right.publishedAt));
+ if(exactHistoricalClaim(historicalRetrievalFeatures(left),historicalRetrievalFeatures(right),age))return true;
  const x=readSourceAssertion(left),y=readSourceAssertion(right);
  // Reuse the engine's exact actor/action/object comparison, never a partial
  // surname or topic match. Repeating decisions need an explicit date beyond
@@ -49,7 +51,7 @@ export function historicalSourceKeys(row){
 }
 export function rankedStorySource(row){
  const summary=String(row?.summary||row?.excerpt||'').slice(0,policy.maxSourceExcerptChars);
- if(!historicalSourceKeys({...row,summary}).length)return null;
+ if(!row?.title||!newsUrl(row))return null;
  return {title:row.title||row.headline,summary,url:newsUrl(row),publishedAt:row.publishedAt,
  timestampConfidence:row.timestampConfidence||row.publishedAtConfidence,publishedAtSource:row.publishedAtSource||row.timestampSource,status:row.status,expiresAt:row.expiresAt,expiryAt:row.expiryAt,
  eventDate:row.eventDate,eventOccurrenceId:row.eventOccurrenceId,incidentId:row.incidentId};

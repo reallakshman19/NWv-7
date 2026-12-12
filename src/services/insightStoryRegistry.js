@@ -102,7 +102,7 @@ export function reconcileStoryRegistry(result,previous,observedAt,{historyHours}
  const allRows=result?.storiesById instanceof Map?[...result.storiesById.values()]:Object.values(result?.storiesById||{});
  const hidden=new Set(catalogParents(result).flatMap(parent=>parent.hiddenDuplicateIds||[]));
  const currentSources=archive?allRows.filter(row=>!hidden.has(row.id)&&isInsightReportCurrent(row,stamp)&&!result.excludedEvidence?.has?.(row.id)&&(!result.eligibleStoryIds?.has||result.eligibleStoryIds.has(row.id))).map(row=>({source:sourceReference(row,null,true),observedAt:stamp})):[];
- const invalidUrls=new Set(allRows.filter(row=>/^(withdrawn|removed|expired|retracted)$/i.test(String(row.status||''))).map(row=>newsUrl(row)));
+ const invalidUrls=new Set(allRows.filter(row=>/^(withdrawn|removed|expired|retracted)$/i.test(String(row.status||''))||result.excludedEvidence?.has?.(row.id)).map(row=>newsUrl(row)));
  const priorRegistry=previous?.storyRegistry;
  const priorSources=priorRegistry?.indexedSources??(priorRegistry?.records||[]).filter(row=>!row.retiredAmbiguous).flatMap(row=>[{source:row.source,observedAt:row.observedAt},...(row.sourceObservations||[]),...(row.observations||[])]);
  const indexedSources=archive?reconcileHistoricalSources(priorSources,currentSources,stamp,historyHours,invalidUrls):[];
