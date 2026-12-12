@@ -18,8 +18,10 @@ def main(output):
             merge_acquisition_health(health, group, result)
         for row in rows:
             if row.get('url'):
+                prior = reports.get(row['url'], {})
                 reports[row['url']] = {key: row.get(key) for key in
-                    ('url', 'publishedAt', 'publishedAtSource', 'sourceGroup', 'source', 'author')}
+                    ('url', 'publishedAt', 'publishedAtSource', 'sourceGroup', 'source', 'author', 'acquisitionFeedUrls')}
+                reports[row['url']]['acquisitionFeedUrls'] = sorted(set(prior.get('acquisitionFeedUrls') or []) | set(row.get('acquisitionFeedUrls') or []))
     summary = {
         'checkedAt': ts, 'configuredFeeds': len(configured), 'activeFeeds': len(active),
         'attemptedDistinctFeeds': len(cache), 'notAttempted': sorted(configured - set(cache)),

@@ -55,6 +55,7 @@ export function createSemanticRetriever(semantic,records,ledgerIndex,scoreCache)
     decoded.set(url,entry);
   }
   if(decoded.size!==expected.size)return null;
+  const corpusKeys=[...unique.values()].map(e=>e.key);
   return url=>{
     const anchor=decoded.get(url);
     if(!anchor)return [];
@@ -62,7 +63,7 @@ export function createSemanticRetriever(semantic,records,ledgerIndex,scoreCache)
     const scoreFor=entry=>{
       let score=0;for(let i=0;i<dimension;i++)score+=anchor.vector[i]*entry.vector[i];return score;
     };
-    const cached=scoreCache?.forAnchor(anchor.key,[...unique.values()].map(e=>e.key));
+    const cached=scoreCache?.forAnchor(anchor.key,corpusKeys);
     for(const [other,entry] of decoded){
       if(other===url)continue;
       if(!byContent.has(entry.key))byContent.set(entry.key,cached?cached.get(entry.key,()=>scoreFor(entry)):scoreFor(entry));

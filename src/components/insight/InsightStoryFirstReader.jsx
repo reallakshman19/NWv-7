@@ -1,4 +1,4 @@
-import React,{useMemo,useState,useRef} from 'react';
+import React,{useMemo,useState,useRef,useSyncExternalStore} from 'react';
 import Header from '../Header.jsx';
 import {useNews} from '../../context/NewsContext.jsx';
 import {useSettings} from '../../context/SettingsContext.jsx';
@@ -13,6 +13,11 @@ import InsightDayTimeline from './InsightDayTimeline.jsx';
 import {filterPublishedDays} from '../../services/insightDailyAngles.js';
 import '../../styles/InsightBriefing.css';
 import '../../styles/InsightReaderTypography.css';
+import InsightSourceRevisions from './InsightSourceRevisions.jsx';
+// Same layout breakpoint as InsightBriefing.css; no user-agent guessing.
+const mobileQuery='(max-width:720px)';
+const mobileSnapshot=()=>typeof window!=='undefined'&&window.matchMedia(mobileQuery).matches;
+function subscribeMobile(notify){const media=window.matchMedia(mobileQuery);media.addEventListener('change',notify);return()=>media.removeEventListener('change',notify);}
 export default function InsightStoryFirstReader({publication}){
  const news=useNews(),{settings}=useSettings(),shellRuntimeProps=useShellRuntimeProps();
  const prefs=insightReaderSettings(settings.insight);
@@ -23,7 +28,9 @@ export default function InsightStoryFirstReader({publication}){
  const [selected,setSelected]=useState(null),[mobileDetail,setMobileDetail]=useState(false),[focusAngle,setFocusAngle]=useState(null);
  const listRef=useRef(null);
  const current=edition.stories.find(s=>s.id===selected)||edition.stories[0];
- const {detail,loading,error,retry}=useStoryFirstDetail(current);
+ const mobile=useSyncExternalStore(subscribeMobile,mobileSnapshot,()=>false);
+ const showReader=!mobile||mobileDetail;
+ const {detail,loading,error,retry}=useStoryFirstDetail(showReader?current:null);
  const cutoff=manifest.referenceMs-prefs.historyHours*3600000;
  const visibleDays=useMemo(()=>filterPublishedDays(detail?.days,cutoff),[detail,cutoff]);
  useProductionReadiness('insight-content',false);
@@ -51,7 +58,7 @@ export default function InsightStoryFirstReader({publication}){
      </section>
      <section className="ib-reader">
       <button className="ib-back" type="button" onClick={back}>← All stories</button>
-      {current&&<article className="ib-detail" aria-label="Event briefing">
+      {current&&showReader&&<article className="ib-detail" aria-label="Event briefing">
        <h2>{current.rankedTitle||current.title}</h2>
        {Number.isInteger(current.originCount)&&<span className="ib-meta">{current.originCount} identified reporting origins · {current.reportCount} reports</span>}
        {prefs.showImages&&/^https?:\/\//i.test(current.imageUrl||'')&&<img src={current.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" style={{maxWidth:'100%',height:'auto'}}/>}
@@ -59,6 +66,7 @@ export default function InsightStoryFirstReader({publication}){
        {loading&&<p role="status">Loading story details…</p>}
        {error&&<p role="status">Story details unavailable. <button type="button" onClick={retry}>Retry</button></p>}
        {detail&&<InsightDayTimeline key={current.id+':'+cutoff} days={visibleDays} focusAngle={focusAngle} timelineLimit={prefs.timelineLimit} summaryLimit={prefs.summaryLimit}/>}
+       {detail&&<InsightSourceRevisions revisions={detail.revisions} cutoff={cutoff}/>}
       </article>}
      </section>
     </div>

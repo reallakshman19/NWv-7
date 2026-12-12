@@ -1,3 +1,4 @@
+import {observedSourceRevisions} from './insight-story-first/source-revisions.mjs';
 import {proceduralClaimIdentity} from './insight-story-first/event-references.mjs';
 import {readFile,writeFile,mkdir,rename,readdir,unlink} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -45,6 +46,7 @@ try{
  const priorPublication=await optional(join(output,'manifest.json'));
  const previousStories=priorPublication?.stories||[];
  const anchors=rankedInsightAnchors(authority,authority.rankedAt),details=new Map(),audits=[];
+ const recordsByUrl=new Map(records.map(r=>[r.url,r]));
  let semanticAvailable=false;
  for(const {rank,story} of anchors){
   const anchorUrl=newsUrl(story),id=graph.lookup(anchorUrl);
@@ -69,7 +71,8 @@ try{
   if(reciprocal.length===1)idKey=reciprocal[0][0];
   const priorScope=details.get(idKey);
   if(priorScope&&!priorScope.detail.memberUrls.includes(anchorUrl))idKey='report:'+hash(anchorUrl);
-  const detail={id:idKey,title:story.title,anchorUrl,memberUrls,days,angleLabels,angleCount,reportingOrigins,reportCount:rows.length};
+  const revisions=observedSourceRevisions(memberUrls.map(url=>recordsByUrl.get(graph.lookup(url))).filter(Boolean),manifest.referenceMs,policy.historyHours);
+  const detail={id:idKey,title:story.title,anchorUrl,memberUrls,days,angleLabels,angleCount,reportingOrigins,reportCount:rows.length,...(revisions.length?{revisions}:{})};
   // Only a source-verified direct scope may group ranked anchors; unrelated
   // reports cannot become a group through a chain of semantic neighbours.
   const prior=details.get(idKey);

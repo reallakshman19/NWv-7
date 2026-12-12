@@ -189,6 +189,9 @@ def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None) -> tuple[list, di
                     author = _strip_html(str(entry.get('author') or '')).strip()[:500]
                     if author:
                         item['author'] = author
+                # Endpoint custody is acquisition provenance, never proof of
+                # independently gathered reporting or original wire authorship.
+                item['acquisitionFeedUrls'] = [url]
                 # Retain only media supplied with the actual publisher entry.
                 media = [] if wrapper else feed_media_candidates(entry, link)
                 if media:
@@ -279,7 +282,10 @@ def refresh_insight_snapshot(old_snapshot: dict, ts: int) -> tuple[dict, dict]:
         if sid in all_by_id:
             existing = set(all_by_id[sid].get('fetchedForSlots', []))
             new      = set(item.get('fetchedForSlots', []))
+            feed_urls = sorted(set(all_by_id[sid].get('acquisitionFeedUrls', [])) | set(item.get('acquisitionFeedUrls', [])))
             all_by_id[sid] = {**all_by_id[sid], **item, 'fetchedForSlots': sorted(existing | new)}
+            if feed_urls:
+                all_by_id[sid]['acquisitionFeedUrls'] = feed_urls
         else:
             all_by_id[sid] = item
 
