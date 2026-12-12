@@ -1,6 +1,7 @@
 import {reconcileRankLedger,rankCandidateIndex,storyRankEvidence,readArchivedRankObservations} from './insight-story-first/rolling-rank-ledger.mjs';
 import {historicalAnchors,editorialEvidence,compareEditorial} from './insight-story-first/historical-anchors.mjs';
 import {reconcileIssueMemory} from './insight-story-first/issue-memory.mjs';
+import {supplementTypedClaims} from './insight-story-first/typed-claim-contributions.mjs';
 import {buildIssueKnowledge} from './insight-story-first/knowledge-state.mjs';
 import {incrementalCache,digest} from './insight-story-first/incremental-cache.mjs';
 import {storyIdentityRegistry} from './insight-story-first/story-identity.mjs';
@@ -29,7 +30,7 @@ const entities=buildEntityIndex(records,await optional(join(root,'entity-index.j
 const recoverCache=async name=>{try{return await optional(join(root,name));}catch(error){console.warn('[Insight] rebuilding invalid cache',name,error.message);return null;}};
 const priorRetrieval=await recoverCache('retrieval-cache.json'),priorScores=await recoverCache('semantic-score-cache.json'),priorRelationships=await recoverCache('relationship-cache.json');
 const priorProjection=await recoverCache('story-projection-cache.json');
-const projectionCache=incrementalCache(priorProjection,digest(['story-projection-v6-lsie',policy,rankPolicy]));
+const projectionCache=incrementalCache(priorProjection,digest(['story-projection-v7-lsie',policy,rankPolicy]));
 const retrieve=createCachedHybridRetriever(lexical,entities,semantic,records,policy,manifest.index,priorRetrieval,priorScores);
 const server=await createServer({configFile:false,server:{middlewareMode:true,watch:null},appType:'custom',logLevel:'error'});
 try{
@@ -48,6 +49,7 @@ try{
  const {sourceOriginEvidence}=await server.ssrLoadModule('/src/services/insightSourceOrigin.js');
  const {summarizeInsightOrigins}=await server.ssrLoadModule('/src/services/insightOriginSummary.js');
  const {classifyReportingKind}=await server.ssrLoadModule('/src/services/insightNewsFacets.js');
+ const {ownSourceText}=await server.ssrLoadModule('/src/services/insightStoryContext.js');
  const {editorialClaimKey}=await server.ssrLoadModule('/src/insight/src/cluster/sourceAssertion.js');
  const {canonicalPropositionKey}=await server.ssrLoadModule('/src/services/insightPropositionSemantics.js');
  let priorClaims=null;
@@ -80,7 +82,8 @@ try{
   const projectionCutoff=rows.some(row=>row.publishedAt<cutoff)?cutoff:null;
   const projectionKey=digest([projectionCutoff,rows.map(({firstObservedAt,lastObservedAt,observedAt,...row})=>row)]);
   const {days,angleLabels,angleCount,reportingOrigins,originSummary,knowledge,editorial}=projectionCache.get(projectionKey,()=>{
-   const angles=distinctRankedAngles(rows),claimKey=c=>canonicalPropositionKey(editorialClaimKey(c));
+   const claimKey=c=>canonicalPropositionKey(editorialClaimKey(c));
+   const angles=supplementTypedClaims(distinctRankedAngles(rows),rows,{claimKey,ownSourceText});
    const rawDays=projectDailyAngles(angles,claimKey,(text,row)=>proceduralClaimIdentity(text,row,policy.referenceIdentity),reportingOrigin,sourceOriginEvidence);
    // The producer applies the same retention projection as the reader, even
    // for a full window. Null means every contributing row is in-window.
