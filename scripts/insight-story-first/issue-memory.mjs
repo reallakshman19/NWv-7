@@ -2,7 +2,7 @@
 // Only a current qualified source scope can preserve an issue across anchors.
 export function reconcileIssueMemory(previous,audits,referenceMs,historyHours){
  const cutoff=referenceMs-historyHours*3600000,entries=new Map();
- const prior=new Map((previous?.version===1?previous.entries:[]||[]).map(x=>[x.id,x]));
+ const prior=new Map((previous?.version===1&&Array.isArray(previous.entries)?previous.entries:[]).map(x=>[x.id,x]));
  for(const a of audits){
   const identity=a.storyIdentity;
   if(identity?.status!=='source-scoped'||!identity.scope||!identity.witnessUrls?.length)continue;
