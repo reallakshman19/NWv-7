@@ -7,10 +7,11 @@ const edition=process.env.INSIGHT_RANKED_EDITION_ROOT;
 const directory=process.env.INSIGHT_RANKED_BROWSER_OUTPUT||'artifacts/insight-ranked-browser';
 const source=name=>(edition?edition+'/':'')+'public/newsdata/'+name+'_latest.json';
 const sections=JSON.parse(await fs.readFile(source('sections'),'utf8'));
-const insight=JSON.parse(await fs.readFile(source('insight'),'utf8'));
+const published=process.env.INSIGHT_RANKED_BROWSER_PUBLICATION;
+const insight=JSON.parse(await fs.readFile(published||source('insight'),'utf8'));
 // The real immutable source files replace ONLY compiled test assets, not
 // production sources, network responses or application code.
-if(edition){await fs.mkdir('dist/newsdata',{recursive:true});for(const name of ['sections','insight'])await fs.copyFile(source(name),'dist/newsdata/'+name+'_latest.json');}
+if(edition){await fs.mkdir('dist/newsdata',{recursive:true});for(const name of ['sections','insight'])await fs.copyFile(name==='insight'&&published?published:source(name),'dist/newsdata/'+name+'_latest.json');}
 const observedAt=Math.max(Number(sections.fetchedAt),Number(insight.fetchedAt))+120000;
 await fs.mkdir(directory,{recursive:true});
 const preview=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4197','--strictPort','--base','/'],{stdio:'inherit'});
@@ -40,6 +41,7 @@ try{
    await page.waitForFunction(()=>document.querySelector('[data-top-story-rank]')||document.body.innerText.includes('No multi-angle stories identified'),null,{timeout:120000});
    const ranks=await list.locator('[data-top-story-rank]').evaluateAll(nodes=>nodes.map(n=>({rank:+n.dataset.topStoryRank,angles:+n.dataset.insightAngleCount})));
    row.ranks=ranks;
+   row.earlierSourceLabels=await list.getByText(/\d+ earlier sources?/).count();
    assert.equal(await page.locator('.ib-lanes,.ib-toolbar,.ib-reading-options').count(),0);
    assert.ok(ranks.length<=10);
    assert.ok(ranks.every(x=>x.rank>=1&&x.rank<=50&&x.angles>=2));

@@ -98,6 +98,12 @@ describe('Source-labelled actual engine replay',()=>{
    const subset=unique.filter(p=>(p.split||'existing')===split),seen=subset.filter(p=>p.actual!=='unobserved');
    return [split,{labels:subset.length,observed:seen.length,unobserved:subset.length-seen.length,tp:seen.filter(p=>p.expected==='same'&&p.actual==='same').length,fp:seen.filter(p=>p.expected==='distinct'&&p.actual==='same').length,fn:seen.filter(p=>p.expected==='same'&&p.actual==='distinct').length,tn:seen.filter(p=>p.expected==='distinct'&&p.actual==='distinct').length}];
   }));
+  fs.mkdirSync(out,{recursive:true});
+  // Review packet intentionally excludes expected labels, candidate relation,
+  // retrieval diagnostics and scores. Freeze independent answers separately.
+  const cold=typedPairs.filter(p=>p.trace?.leftSource&&p.trace?.rightSource).map((p,i)=>({reviewId:i+1,a:p.a,b:p.b,left:p.trace.leftSource,right:p.trace.rightSource})).map(({reviewId,a,b,left,right})=>({reviewId,a,b,left:{title:left.title,summary:left.summary},right:{title:right.title,summary:right.summary}}));
+  fs.writeFileSync(path.join(out,'r06-cold-identity-pairs.json'),JSON.stringify(cold,null,2));
+  console.info('[Insight cold identity packet]',JSON.stringify({pairs:cold.length,independentLabels:0}));
   fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'annotated-replay.json'),JSON.stringify({labelledPairs:oracle.pairs.length,metricScope:'parent-association',relationCounts,typedLabelCount:typedPairs.length,typedConfusion,typedPreEligibility,threadGraphMetrics,sourceDrift,additionalTyped,additionalPairs:added,continuity,scorerMutation:{mutatedDirect:direct.length,originalTP:typedConfusion.directTP,mutatedTP:mutated.directTP},splitMetrics,presentPairs:unique.length,observablePairs:observed.length,unobservedPairs:unique.length-observed.length,tp,fp,fn,tn,precision:tp+fp?tp/(tp+fp):null,recall:tp+fn?tp/(tp+fn):null,editions,scales,pairs:unique,editionObservations:pairs},null,2));
   expect(editions.length).toBe(3);expect(unique.length).toBeGreaterThan(0);
  },420000);

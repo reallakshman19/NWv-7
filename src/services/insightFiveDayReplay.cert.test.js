@@ -41,6 +41,7 @@ describe.skipIf(!root)('Five-day immutable source replay',()=>{
    const wire=encodeInsightRegistry(registry);expect(decodeInsightRegistry(JSON.parse(JSON.stringify(wire)))).toEqual(JSON.parse(JSON.stringify(registry)));
    const fitted=fitInsightRegistryPublication(snapshot,registry,archive);expect(fitted.bytes).toBeLessThanOrEqual(3000000);
    const publication=JSON.parse(fitted.output),decoded=decodeInsightRegistry(publication.storyRegistry);
+   const emittedDir=process.env.INSIGHT_BENCHMARK_OUTPUT_DIR||'artifacts/insight-ranked-browser';fs.mkdirSync(emittedDir,{recursive:true});fs.writeFileSync(emittedDir+'/r06-published-'+id+'.json',fitted.output);
    expect(publication.stories).toEqual(snapshot.stories);
    if(decoded){const ids=new Set(decoded.records.map(row=>row.id));expect(decoded.active.every(([,id])=>ids.has(id))).toBe(true);expect(decoded.records.every(row=>(row.linked||[]).every(id=>ids.has(id))&&(row.predecessors||[]).every(id=>ids.has(id)))).toBe(true);}
    previous=decoded?{storyRegistry:decoded}:null;

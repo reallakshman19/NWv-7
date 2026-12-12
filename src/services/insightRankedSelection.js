@@ -145,8 +145,8 @@ export function selectRankedInsightStories(events,authority,now,{observe,history
   for(const peer of semantic)if(!related.some(x=>x.peer.id===peer.event.id))related.push({peer:peer.event,witness:peer.anchor});
   const currentRows=[...occurrenceRows(event,anchor),...internalRankedWitnesses(event,anchor),...related.flatMap(({peer,witness})=>occurrenceRows(peer,witness))].filter(row=>isInsightReportCurrent(row,now,historyHours)&&isInsightHistoricalReport(row,now,historyHours));
   const indexed=historicalIndex.query(anchor,currentRows);
-  const indexedRows=indexed.matches.map(item=>({...projectHistoricalReport(item.source,'source:'+item.source.reportId,item.observedAt),indexedHistorical:true}));
-  const rows=[...new Map([...indexedRows,...semantic.flatMap(c=>historicalRankedWitnesses(c.event,c.anchor,now,currentRows,historyHours)),...historicalRankedWitnesses(event,anchor,now,currentRows,historyHours),...currentRows].map(row=>[newsUrl(row),row])).values()];
+  const indexedRows=indexed.matches.map(item=>({...projectHistoricalReport(item.source,'source:'+(item.source.reportId||newsUrl(item.source)),item.observedAt),indexedHistorical:true}));
+  const rows=[...new Map([...semantic.flatMap(c=>historicalRankedWitnesses(c.event,c.anchor,now,currentRows,historyHours)),...historicalRankedWitnesses(event,anchor,now,currentRows,historyHours),...indexedRows,...currentRows].map(row=>[newsUrl(row),row])).values()];
   const angles=distinctRankedAngles(rows);
   observe?.({rank,url,reason:angles.length<INSIGHT_RANK_POLICY.minimumDistinctAngles?'insufficient-angles':'selected',reportCount:rows.length,indexedCandidates:indexed.retrieved,indexedMatches:indexedRows.length,labels:angles.map(item=>item.evidence.label),distinctPublishers:uniq(rows.map(row=>row.publisherFamily)).length,threadWitnesses:(event.internalThreadWitnesses||[]).length,sourceReportIds:rows.map(row=>row.id),scopes:angles.map(item=>({reportId:item.row.id,label:item.evidence.label,scope:item.evidence.scope}))});
   if(angles.length<INSIGHT_RANK_POLICY.minimumDistinctAngles)continue;

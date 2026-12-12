@@ -75,6 +75,10 @@ jobs:
             INSIGHT_RANKED_EDITION_ROOT="$PWD/artifacts/insight-ranked-browser/pinned-inputs/$edition" INSIGHT_RANKED_BROWSER_WIDTHS="$width" INSIGHT_RANKED_BROWSER_OUTPUT="artifacts/insight-ranked-browser/browser-$edition" node scripts/test_insight_ranked_browser.mjs || status=1
           done
           exit "$status"
+      - name: Same emitted historical edition at all three viewport widths
+        continue-on-error: true
+        run: |
+          INSIGHT_RANKED_EDITION_ROOT="$PWD/artifacts/insight-ranked-browser/pinned-inputs/late" INSIGHT_RANKED_BROWSER_PUBLICATION="$PWD/artifacts/insight-ranked-browser/r06-published-late.json" INSIGHT_RANKED_BROWSER_WIDTHS="390,1024,1440" INSIGHT_RANKED_BROWSER_OUTPUT="artifacts/insight-ranked-browser/browser-r06-emitted" node scripts/test_insight_ranked_browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

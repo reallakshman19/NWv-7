@@ -9,7 +9,10 @@ const valid=(item,now,hours)=>Boolean(newsUrl(item?.source)&&item.source.title&&
 // Source versions are not independent reports; latest observed wording wins.
 export function reconcileHistoricalSources(previous,current,now,hours,invalidUrls=new Set()){
  const map=new Map();
+ const latest=new Map(current.filter(item=>newsUrl(item?.source)).map(item=>[newsUrl(item.source),item]));
  for(const item of [...(previous||[]),...current]){
+  const fresh=latest.get(newsUrl(item?.source));
+  if(fresh&&fresh!==item&&(!valid(fresh,now,hours)||!scoped(fresh.source).length))continue;
   if(!valid(item,now,hours)||invalidUrls.has(newsUrl(item.source))||!scoped(item.source).length)continue;
   const key=newsUrl(item.source),prior=map.get(key);
   if(prior&&prior.observedAt>item.observedAt)continue;
@@ -36,12 +39,14 @@ export function buildHistoricalSourceIndex(registry,now,hours){
  };
  if(registry?.historyHours){
   for(const item of registry.indexedSources||[])add(item);
-  for(const row of registry.records||[]){if(row.retiredAmbiguous)continue;
+  // Legacy migration only. A present independent archive is authoritative;
+  // older parent records must not resurrect removed or superseded sources.
+  if(!Array.isArray(registry.indexedSources))for(const row of registry.records||[]){if(row.retiredAmbiguous)continue;
    add({source:row.source,observedAt:row.observedAt});for(const item of [...(row.sourceObservations||[]),...(row.observations||[])])add(item);
   }
  }
  for(const item of all.values())for(const key of scoped(item.source)){if(!index.has(key))index.set(key,[]);index.get(key).push(item);}
- return {size:all.size,query(anchor,currentRows=[]){
+ return {size:all.size,scopedSize:new Set([...index.values()].flat().map(item=>newsUrl(item.source))).size,query(anchor,currentRows=[]){
   const seen=new Set([newsUrl(anchor),...currentRows.map(newsUrl)]),candidates=new Map();
   for(const key of scoped(anchor))for(const item of index.get(key)||[])if(!seen.has(newsUrl(item.source)))candidates.set(newsUrl(item.source),item);
   const matches=[...candidates.values()].filter(item=>item.source.publishedAt<=anchor.publishedAt&&semanticStoryWitness(anchor,item.source,now,hours));

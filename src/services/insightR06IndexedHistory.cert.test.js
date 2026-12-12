@@ -37,6 +37,13 @@ describe('R06 original-source archive independent of parent identity',()=>{
  it('F5 publisher withdrawal removes old source and replay cannot reintroduce it from the independent archive',()=>{
   expect(reconcileHistoricalSources([observation(b)],[],clock,120,new Set([newsUrl(b)]))).toEqual([]);
  });
+ it('F6 superseded source wording cannot resurrect an older scoped claim through parent fallback',()=>{
+  const replacement={...other,url:b.url,publishedAt:b.publishedAt};
+  const prior=[observation(b)];
+  const current=reconcileHistoricalSources(prior,[{source:replacement,observedAt:clock}],clock,120);
+  const legacy={...registry(current),records:[{id:'old',source:b,observedAt:b.publishedAt+1}]};
+  expect(buildHistoricalSourceIndex(legacy,clock,120).query(a).matches).toEqual([]);
+ });
  it('G1 repeated edition observation does not inflate original-source custody',()=>{
   const items=reconcileHistoricalSources([observation(b)],[{source:b,observedAt:clock}],clock,120);
   expect(items).toHaveLength(1);expect(items[0].observedAt).toBe(b.publishedAt+1);
