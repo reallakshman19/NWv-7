@@ -10,19 +10,27 @@ export function buildIssueKnowledge(days){
  const observations=new Map(),context=new Set();
  for(const day of days||[])for(const angle of day.angles||[])for(const item of angle.contributions||[]){
   const key=parse(item.key);
-  const source=(item.sources||[]).find(s=>Number.isFinite(s.publishedAt)&&s.url&&item.sourceStatements?.some(t=>t.url===s.url&&t.publishedAt===s.publishedAt&&t.text===item.text));
-  if(!source)continue;
-  const witness={key:item.key,text:item.text,url:source.url,reportedAt:source.publishedAt};
-  if(key?.[0]!=='typed'){context.add(item.key);continue;}
-  for(const raw of key[1]||[]){
+  const witnesses=[];
+  // The explicit source-local typed evidence takes precedence over the
+  // editorial grouping key. It survives procedure and context deduplication.
+  for(const t of item.typedStatements||[]){
+   if(!item.sources?.some(s=>s.url===t.url&&s.publishedAt===t.publishedAt)||!item.sourceStatements?.some(s=>s.url===t.url&&s.publishedAt===t.publishedAt&&s.text===t.text))continue;
+   witnesses.push({raw:t.key,key:item.key,text:t.text,url:t.url,reportedAt:t.publishedAt});
+  }
+  if(!witnesses.length&&key?.[0]==='typed'){
+   const source=(item.sources||[]).find(s=>Number.isFinite(s.publishedAt)&&s.url&&item.sourceStatements?.some(t=>t.url===s.url&&t.publishedAt===s.publishedAt&&t.text===item.text));
+   if(source)for(const raw of key[1]||[])witnesses.push({raw,key:item.key,text:item.text,url:source.url,reportedAt:source.publishedAt});
+  }
+  if(!witnesses.length){context.add(item.key);continue;}
+  for(const {raw,...witness} of witnesses){
    const f=parse(raw);
-   // Preserve exact actor, object, predicate, scope and basis. A change of
-   // time, state or quantity is a reported difference, not a causal conclusion.
-   if(!Array.isArray(f)||!f[0]||!f[6]?.length||!f[7]?.length||f[2]==='role-action')continue;
-   const track=encode([f[0],f[2],f[3],f[6],f[7]]);
+   if(!Array.isArray(f)||!f[0]||!f[6]?.length||!f[7]?.length||f[2]==='role-action'||!Number.isFinite(witness.reportedAt))continue;
+   // The extractor's grammar basis is not an issue dimension. Keep the
+   // actual actor/object/predicate/action discriminator instead.
+   const track=encode([f[0],f[3],f[6],f[7]]);
    const signature=[f[1],f[4],f[5],f[8],f[9]];
    const list=observations.get(track)||[];
-   list.push({...witness,signature});
+   if(!list.some(x=>x.url===witness.url&&x.reportedAt===witness.reportedAt&&encode(x.signature)===encode(signature)))list.push({...witness,signature});
    observations.set(track,list);
   }
  }
