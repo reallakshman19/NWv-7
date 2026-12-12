@@ -70,7 +70,7 @@ try{
    return {days,angleLabels:[...new Set(days.flatMap(day=>day.angles.map(a=>a.label)))],angleCount:countPublishedAngles(days),reportingOrigins:independentReportingOrigins(rows),originSummary:summarizeInsightOrigins(rows.map(row=>({...row,reportingOrigin:reportingOrigin(row),originEvidence:sourceOriginEvidence(row)})))};
   });
   const memberUrls=[...new Set(rows.map(row=>row.url))];
-  audits.push({rank,anchorUrl,storyId:result.storyId,status:angleCount>=rankPolicy.minimumDistinctAngles?'selected-candidate':'insufficient-angles',candidateCount:candidates.total,verifiedMembers:rows.length,angleCount,angleLabels,reportingOrigins,dayCounts:days.map(d=>({day:d.day,angles:d.angleCount,claims:d.claimCount})),memberUrls,edges:result.edges,evolution:result.evolution,extended:result.extended,historicalOutsideRank:memberUrls.filter(url=>!anchors.some(a=>newsUrl(a.story)===url)).length});
+  audits.push({rank,anchorUrl,storyId:result.storyId,status:angleCount>=rankPolicy.minimumDistinctAngles?'selected-candidate':'insufficient-angles',candidateCount:candidates.total,verifiedMembers:rows.length,angleCount,angleLabels,reportingOrigins,dayCounts:days.map(d=>({day:d.day,angles:d.angleCount,claims:d.claimCount})),memberUrls,edges:result.edges,evolution:result.evolution,extended:result.extended,occurrenceWitnesses:result.occurrenceWitnesses,historicalOutsideRank:memberUrls.filter(url=>!anchors.some(a=>newsUrl(a.story)===url)).length});
   if(angleCount<rankPolicy.minimumDistinctAngles||!days.length)continue;
   // The first ten genuinely eligible ranked stories are the publication.
   // Continue auditing anchors, but never let unbounded publication exceed

@@ -31,7 +31,8 @@ const structural={
  C2_source_membership:warm.anchors.every(a=>(a.memberUrls||[]).every(url=>known.has(url))),
  C3_direct_or_two_witnesses:warm.anchors.every(a=>!a.evolution||a.evolution.paths.every(p=>p.via?a.extended.some(x=>x.url===p.url&&x.first?.rightUrl===p.via&&x.second?.leftUrl===p.via&&x.second?.rightUrl===p.url&&memberTypes.has(x.first.type)&&memberTypes.has(x.second.type)):a.edges.some(e=>e.rightUrl===p.url&&memberTypes.has(e.type))||a.extended.some(x=>x.url===p.url&&memberTypes.has(x.direct?.type)))),
  C4_occurrence_partition:warm.anchors.every(a=>!a.evolution||JSON.stringify(a.evolution.occurrenceGroups.flatMap(g=>g.reportUrls).sort())===JSON.stringify([...a.memberUrls].sort())),
- C5_material_source_custody:publishedDetails.every(detail=>detail.days.every(d=>d.angles.every(a=>a.contributions.every(c=>(c.developments||[]).every(x=>x.priorReportedAt<c.sources[0].publishedAt&&hasSource(x.priorUrl,detail))))),
+ C4b_complete_link:warm.anchors.every(a=>!a.evolution||a.evolution.occurrenceGroups.every(g=>g.reportUrls.every((url,i)=>g.reportUrls.slice(i+1).every(other=>a.occurrenceWitnesses?.some(e=>e.type==='same-occurrence'&&((e.leftUrl===url&&e.rightUrl===other)||(e.leftUrl===other&&e.rightUrl===url))))))),
+ C5_material_source_custody:publishedDetails.every(detail=>detail.days.every(d=>d.angles.every(a=>a.contributions.every(c=>(c.developments||[]).every(x=>x.priorReportedAt<c.sources[0].publishedAt&&hasSource(x.priorUrl,detail)))))),
  C6_outside_rank_count:warm.anchors.every(a=>!a.memberUrls||a.historicalOutsideRank===a.memberUrls.filter(url=>!actualRankUrls.has(url)).length),
  G1_rank_anchor_membership:after.stories.every(s=>s.rankAnchors.every(a=>actualRankUrls.has(a.url)&&s.memberUrls.includes(a.url))),
  G2_no_story_quota:after.stories.length<=JSON.parse(await readFile('config/insight_ranked_briefing.json','utf8')).storyLimit

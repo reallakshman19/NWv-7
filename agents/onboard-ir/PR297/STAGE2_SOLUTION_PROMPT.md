@@ -67,3 +67,5 @@ Review L1 compact reader at seven actual widths, source link and same-day '+' di
 
 
 Stage 17 follow-up: constrain same-scope bridge expansion to a unique qualified direct scope (ambiguous multiple scopes do not propagate); retain complete-link pair witnesses in graph return, validate external source URLs before rendering. Extended actual warm replay now verifies source custody, direct/two-witness paths, occurrence partition, material prior source custody, outside-rank counts and genuine rank anchor membership, reports actual bridge/change counts without inventing successes. These are advisory actual archive checks, not independent editorial labels. First candidate db008d6712cf54f67eea928f8068b53be0cfd89b run 48973109529 and CI 48973109512. Current corrected HEAD actual replay pending.
+
+Stage 17 CI correction: 48973271583 smoke lint failed on missing closing parenthesis in newly added structural actual-archive replay, not a confirmed production runtime defect. Fixed syntax and persist actual complete-link occurrence pair witnesses into audit, added exact pair custody check. Latest runtime/CI not yet established.
