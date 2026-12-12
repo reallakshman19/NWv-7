@@ -12,6 +12,21 @@ function sourceNames(text,p,skip){
  const names=[...new Set([...text.matchAll(/[\p{Lu}][\p{L}\p{M}-]+/gu)].flatMap(m=>norm(m[0]).split(' ')).filter(t=>t.length>=p.minNameLength&&!skip.has(t)&&!geoTerms.has(t)&&!p.jurisdictions[t]))].sort();
  return {normalized,jurisdictions,names};
 }
+function destinations(normalized,p){
+ return p.jurisdictionNames.filter(place=>{
+  const literal=norm(place);
+  if(!literal||literal!==place)return false;
+  return new RegExp('(?:^|\\s)'+literal+'\\s+(?:official\\s+)?'+p.visitDestinationPattern+'(?:\\s|$)|(?:^|\\s)'+p.visitDestinationPattern+'\\s+(?:to|in|at)\\s+'+literal+'(?:\\s|$)','iu').test(normalized);
+ });
+}
+function namedSites(clause,normalized,names,p){
+ if(!new RegExp(p.siteDescriptorPattern,'iu').test(normalized))return [];
+ const out=[];
+ for(const m of clause.matchAll(/([\p{Lu}][\p{L}\p{M}-]+)\s+([\p{Lu}][\p{L}\p{M}-]+)/gu)){
+  const a=norm(m[1]),b=norm(m[2]);if(names.includes(a)&&names.includes(b)&&a!==b)out.push(a+' '+b);
+ }
+ return [...new Set(out)];
+}
 export function prepareEventReferences(row,p){
  if(!p)return [];
  const skip=new Set(p.ignoredNames),title=String(row.title||''),summary=String(row.summary||row.excerpt||'').replace(/<[^>]*>/g,' '),headline=sourceNames(title,p,skip);
@@ -33,7 +48,12 @@ export function prepareEventReferences(row,p){
    // Bridge a participant from the lead only when both source clauses explicitly describe a visit.
    const visitBridge=i>0&&family.scope==='visit'&&new RegExp(family.pattern,'iu').test(headline.normalized);
    const geo=visitBridge&&jurisdictions.length===0?headline.jurisdictions:jurisdictions;
-   out.push({family:family.id,scope:family.scope,marker,object,instrumentKey,names,jurisdictions:geo,headlineNames:headline.names,clause,headline:visitBridge?title:null,field:i===0?'title':'lead'});
+   const ownDestinations=family.scope==='visit'?destinations(normalized,p):[];
+   const headlineDestinations=visitBridge?destinations(headline.normalized,p):[];
+   const visitDestinations=ownDestinations.length?ownDestinations:headlineDestinations.length===1?headlineDestinations:[];
+   const nationalLegislation=family.scope==='legislation'&&new RegExp(p.legislationNationalPattern,'iu').test(normalized);
+   const sites=family.scope==='incident'?namedSites(clause,normalized,names,p):[];
+   out.push({family:family.id,scope:family.scope,marker,object,instrumentKey,names,jurisdictions:geo,visitDestinations,nationalLegislation,sites,headlineNames:headline.names,clause,headline:visitBridge?title:null,field:i===0?'title':'lead'});
   }
  }
  return out;
@@ -57,7 +77,13 @@ export function buildEventReferenceIndex(prepared,p){
 }
 export function referenceCandidates(value,index){
  const out=new Set();
- for(const r of value.references)for(const key of keys(r))for(const id of index.postings.get(key)||[])out.add(id);
+ for(const r of value.references)for(const key of keys(r)){
+  if(!['instrument','jurisdiction','legislation'].includes(r.scope)){
+   const name=key.slice(r.family.length+1);
+   if((index.frequency.get(name)||0)/index.size>index.policy.maxDocumentFraction)continue;
+  }
+  for(const id of index.postings.get(key)||[])out.add(id);
+ }
  return out;
 }
 export function compareEventReferences(left,right,index){
@@ -74,9 +100,21 @@ export function compareEventReferences(left,right,index){
   if(a.scope==='instrument'&&a.instrumentKey===b.instrumentKey&&sharedNames.length>=family.minNames)identity=[a.instrumentKey];
   else if(a.scope==='jurisdiction'&&jurisdictions.length===1)identity=jurisdictions;
   else if(a.scope==='leadership'&&sharedNames.length>=family.minNames&&jurisdictions.length===1)identity=[...jurisdictions,...sharedNames];
-  else if(a.scope==='visit'&&sharedNames.length>=family.minNames&&jurisdictions.length>=1)identity=[...jurisdictions,...sharedNames];
-  else if(a.scope==='incident'&&sharedNames.length>=family.minNames&&a.field==='title'&&b.field==='title')identity=sharedNames;
-  else if(a.scope==='legislation'&&a.object===b.object&&sharedNames.length+jurisdictions.length>=family.minNames)identity=[a.object,...jurisdictions,...sharedNames];
+  else if(a.scope==='visit'&&sharedNames.length>=family.minNames){
+   const sharedDestinations=a.visitDestinations.filter(v=>b.visitDestinations.includes(v));
+   if(sharedDestinations.length===1)identity=[...sharedDestinations,...sharedNames];
+  }
+  else if(a.scope==='incident'&&sharedNames.length>=family.minNames){
+   const sameSite=a.sites.filter(v=>b.sites.includes(v)&&v.split(' ').every(n=>sharedNames.includes(n)));
+   if(sameSite.length===1)identity=sameSite;
+   else if(a.field==='title'&&b.field==='title'&&a.marker===b.marker&&jurisdictions.length===1)identity=[...jurisdictions,...sharedNames];
+  }
+  else if(a.scope==='legislation'&&a.object===b.object){
+   // National measure with distinct regional responses: bare subject words
+   // do not establish that the same legislative object is being discussed.
+   const numbered=/\b\d+(?:st|nd|rd|th)?\b/u.test(a.object);
+   if(numbered||jurisdictions.length===1||a.nationalLegislation&&b.nationalLegislation)identity=[a.object,...jurisdictions];
+  }
   if(identity.length)matches.push({type:'same-story',basis:'typed source-local event reference',evidence:{family:a.family,identity,left:a,right:b},priority:Number(a.field==='title')+Number(b.field==='title')});
  }
  return matches.sort((a,b)=>b.priority-a.priority||b.evidence.identity.length-a.evidence.identity.length)[0]||null;

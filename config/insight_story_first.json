@@ -87,7 +87,7 @@
     "semanticWeight": 1,
     "initialCandidateCount": 40
   },
-  "relationshipVersion": 4,
+  "relationshipVersion": 5,
   "identity": {
     "minDistinctiveObjectTerms": 2,
     "maxObjectDocumentFraction": 0.03
@@ -216,7 +216,17 @@
       "this",
       "will",
       "was",
-      "were"
+      "were",
+      "assembly",
+      "delimitation",
+      "constitutional",
+      "constitution",
+      "amendment",
+      "ratification",
+      "funding",
+      "shutdown",
+      "stopgap",
+      "governance"
     ],
     "jurisdictions": {
       "u s": "us",
@@ -302,6 +312,9 @@
       }
     ],
     "leadershipRolePattern": "\\b(?:prime minister|pm|president|government|coalition|knesset|parliament|leader)\\b",
-    "legislationObjectPattern": "\\b(?:delimitation|(?:\\d{1,3}(?:st|nd|rd|th)? )?(?:constitution|constitutional) amendment|anti conversion law)\\b"
+    "legislationObjectPattern": "\\b(?:delimitation|(?:\\d{1,3}(?:st|nd|rd|th)? )?(?:constitution|constitutional) amendment|anti conversion law)\\b",
+    "visitDestinationPattern": "(?:visit(?:s|ed|ing)?|trip|tour|official delegation)",
+    "legislationNationalPattern": "\\b(?:constitution(?:al)? amendment|parliamentary legislation|national legislation|parliamentary bill|central legislation|national bill)\\b",
+    "siteDescriptorPattern": "\\b(?:mine|mining|project|camp|mosque|hospital|station|airport|bridge|plant|facility|district|village|school|market|terminal|port|complex|centre|center)\\b"
   }
 }
