@@ -32,7 +32,7 @@ const run=(name,program,args)=>{
  report.stages[name]={elapsedMs:Math.round(performance.now()-at),result:data};
  return data;
 };
-const incAnchorUrls=audit=>audit.anchors.map(a=>a.anchorUrl);
+const incAnchorUrls=audit=>{const latest=Math.max(...audit.anchors.map(a=>a.rankedAt||0));return audit.anchors.filter(a=>(a.rankedAt||0)===latest).map(a=>a.anchorUrl);};
 const publish=(name,where,dest)=>run(name,process.execPath,['scripts/publish_insight_story_first_reader.mjs','--store',where,'--source',source,'--output',dest]);
 try{
  await mkdir(store,{recursive:true});

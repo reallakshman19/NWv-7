@@ -1,0 +1,31 @@
+{
+  "scope": "Standalone exact episode-nucleus module on original pinned source files, raw URL dedup and actual local entity extraction; not full graph or independent same-issue oracle. Explicit occurrence veto exercised separately.",
+  "pinnedCommit": "c4d16637df40ead52aa43f451ab056f4fc0c42a7",
+  "moduleCommit": "38030a95580b323a058de4c87ace709710fce5ad",
+  "reports": 2124,
+  "pairs": 210,
+  "counts": {
+    "same-occurrence => same-story": 38,
+    "same-occurrence => none": 22,
+    "same-report => none": 1,
+    "same-report => same-story": 2,
+    "uncertain => related-context": 1,
+    "same-thread => same-story": 9,
+    "same-thread => none": 17,
+    "distinct-occurrence => none": 104,
+    "same-occurrence => related-context": 5,
+    "uncertain => none": 1,
+    "distinct-occurrence => same-story": 2,
+    "distinct-occurrence => related-context": 8
+  },
+  "checks": {
+    "C1_spanCustody": true,
+    "C2_conflictVeto": true,
+    "C3_candidateSymmetry": true,
+    "C4_contextNotAdmission": true,
+    "C5_distinctOccurrenceControls": false,
+    "G1_deterministic": true,
+    "G2_actualSources": true
+  },
+  "remainingControl": "Two multi-hazard versus individual hazard report pairs; investigate integrated veto and source scope; distinct occurrence is not automatically distinct issue."
+}

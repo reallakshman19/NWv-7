@@ -8,6 +8,13 @@ const ROOT='/newsdata/insight_story_first/';
 const MANIFEST_KEY='nw.insight.story-first.manifest.v1';
 const DETAIL_KEY='nw.insight.story-first.details.v1';
 let inMemory=null,manifestRead=false,detailMemory=null;
+let pendingDetailWrite=false;
+// Keep synchronous JSON serialization/storage off the immediate story-selection path.
+function persistDetails(){
+ if(pendingDetailWrite)return;pendingDetailWrite=true;
+ const write=()=>{pendingDetailWrite=false;if(detailMemory!==null)safeSetJson(DETAIL_KEY,detailMemory);};
+ if(typeof globalThis.requestIdleCallback==='function')globalThis.requestIdleCallback(write);else setTimeout(write,0);
+}
 function cachedManifest(){if(!manifestRead){manifestRead=true;const value=safeGetJson(MANIFEST_KEY);inMemory=isStoryFirstManifest(value)?value:null;}return inMemory;}
 function detailList(){if(detailMemory===null){const value=safeGetJson(DETAIL_KEY,[]);detailMemory=Array.isArray(value)?value:[];}return detailMemory;}
 async function request(name,signal,immutable){
@@ -43,7 +50,10 @@ export function useStoryFirstPublication(){
  return {...state,refresh};
 }
 function validDetail(value,story){return Boolean(story&&value?.id===story.id&&Array.isArray(value.days)&&value.days.every(day=>typeof day.day==='string'&&Array.isArray(day.angles)&&day.angles.every(a=>typeof a.label==='string'&&Array.isArray(a.contributions)&&a.contributions.every(c=>typeof c.text==='string'&&Array.isArray(c.sources)&&c.sources.every(s=>typeof s.url==='string'&&Number.isFinite(s.publishedAt))))));}
-function readCachedDetail(story){if(!story)return null;const match=detailList().find(r=>r.file===story.detail);return validDetail(match?.value,story)?match.value:null;}
+// Immutable detail objects are checked once per file and story identity.
+const validatedDetails=new WeakMap();
+function checkedDetail(value,story){if(!value||typeof value!=='object'||!story)return false;const k=story.detail+'\\n'+story.id;const prior=validatedDetails.get(value);if(prior?.key===k)return prior.valid;const valid=validDetail(value,story);validatedDetails.set(value,{key:k,valid});return valid;}
+function readCachedDetail(story){if(!story)return null;const match=detailList().find(r=>r.file===story.detail);return checkedDetail(match?.value,story)?match.value:null;}
 export function useStoryFirstDetail(story){
  const [state,setState]=useState(null);
  const [retryVersion,setRetryVersion]=useState(0);
@@ -54,19 +64,19 @@ export function useStoryFirstDetail(story){
   const requested={detail:file,id};
   const controller=new AbortController();
   const cached=readCachedDetail(requested);
-  if(cached){Promise.resolve().then(()=>{if(!controller.signal.aborted)setState({file,value:cached,error:null});});}
+  if(cached){/* already returned synchronously below; no redundant render */}
   else request(file,controller.signal,true).then(value=>{
-   if(!validDetail(value,requested))throw Error('Invalid story detail');
+   if(!checkedDetail(value,requested))throw Error('Invalid story detail');
    if(controller.signal.aborted)return;
    const next=[{file,value},...detailList().filter(row=>row.file!==file)].slice(0,rankPolicy.storyLimit);
-   detailMemory=next;safeSetJson(DETAIL_KEY,next);
+   detailMemory=next;persistDetails();
    setState({file,value,error:null});
   }).catch(error=>{if(!controller.signal.aborted)setState({file,value:null,error:error.message});});
   return()=>controller.abort();
  },[file,id,retryVersion]);
  // No selected story is a normal mobile list state, not a detail error.
  const active=Boolean(file&&id&&state?.file===file);
- const cached=file&&id?(active?state.value:readCachedDetail(story)):null;
- const error=active?state.error:null;
+ const cached=file&&id?(active&&state.value?state.value:readCachedDetail(story)):null;
+ const error=active&&!cached?state.error:null;
  return {detail:cached,retry,error,loading:Boolean(file&&id&&!cached&&!error)};
 }

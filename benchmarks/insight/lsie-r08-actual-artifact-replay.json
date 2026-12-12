@@ -1,0 +1,86 @@
+{
+  "scope": "Exact committed Git blob modules executed on R07 actual artifact 16625483338 (run 48995033632, head 44f4f43e4e05003ad3bf5244ac43621fd9c4c0f7). Standalone; not independent semantic truth or R08 integrated output.",
+  "grouping": {
+    "moduleBlob": "ce8c92546724c119577a164e8dde9aa1426e5ef8",
+    "original": 65,
+    "previousGroups": 57,
+    "groups": 56,
+    "pairs": 12,
+    "newGroup": [
+      "Rupee rises 18 paise to 92.54 against US dollar",
+      "Rupee rises 12 paise to 92.46 against US dollar in early trade",
+      "Rupee gains on week as oil prices drop, AI worries draw foreign flows"
+    ],
+    "witness": "The Indian rupee strengthened 0.4% to 92.42 against the US dollar on Friday, gaining 0.6% for the week, supported by falling crude oil prices and foreign fund inflows into domestic equities.",
+    "checks": {
+      "C1_originalCustody": true,
+      "C2_completeLink": true,
+      "C3_sharedMajority": true,
+      "C4_rupee": true,
+      "C5_allAlternates": true,
+      "G1_determinism": true,
+      "G2_groupCount": true
+    },
+    "remaining": "Fed policy and market-impact groups remain separate; do not infer complete identity from topic overlap."
+  },
+  "milestones": {
+    "moduleBlob": "c659349746cc73e7357ee76f859250aa3949a9bc",
+    "candidateCount": 65,
+    "briefingsWithMilestones": 3,
+    "comparisons": 5,
+    "previousTop10Comparisons": 4,
+    "previousTop10Briefings": 2,
+    "examples": [
+      {
+        "scope": [
+          "eisenkot"
+        ],
+        "from": "prospective",
+        "to": "approved",
+        "before": "Gadi Eisenkot could be Israel’s next PM. What does he think about Iran war, Gaza",
+        "after": "Israel Parliament approves Eisenkot as Prime Minister"
+      },
+      {
+        "scope": [
+          "eisenkot"
+        ],
+        "from": "approved",
+        "to": "inaugurated",
+        "before": "Israel Parliament approves Eisenkot as Prime Minister",
+        "after": "Gadi Eisenkot sworn in as Israel's 15th PM after Knesset backs minority govt 58-50, ending Netanyahu's tenure"
+      },
+      {
+        "scope": [
+          "quota",
+          "women"
+        ],
+        "from": "ratified",
+        "to": "assent",
+        "before": "Gujarat Ratifies 132nd Constitution Amendment Bill Linked To Women's Quota",
+        "after": "Women's Quota-Linked Delimitation Move Becomes Law As President Gives Assent"
+      }
+    ],
+    "checks": {
+      "C1_custody": true,
+      "C2_chronology": true,
+      "C3_phaseOrder": true,
+      "C4_subject": true,
+      "C5_noDuplicates": true,
+      "G1_determinism": true,
+      "G2_allCandidates": true
+    }
+  },
+  "r07Browser": {
+    "scenarios": 133,
+    "viewports": 7,
+    "paintSamples": 70,
+    "paintP95": 52.2,
+    "paintMax": 54.4,
+    "automationMax": 130,
+    "desktopWarmP95": 140,
+    "mobileWarmP95": 122,
+    "mainRequests": 0,
+    "incrementalMs": 4033
+  },
+  "limits": "14 unresolved thread relationships remain; no independent labels or R08 integrated browser proof. Milestones are scoped reported comparisons, not proof of factual sequence."
+}

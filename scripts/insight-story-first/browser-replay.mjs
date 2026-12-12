@@ -1,4 +1,5 @@
 // Actual generated publication and real browser requests; no mocks.
+import {selectDistinctIssues} from '../../src/services/insightIssuePresentation.mjs';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
 import {cp,mkdir,readFile,writeFile} from 'node:fs/promises';
@@ -46,24 +47,41 @@ try{
     await cards.nth(i).locator('button').click();await timeline.waitFor({timeout:30000});
     const day=timeline.locator('details.ib-day-disclosure').first();
     await day.waitFor({timeout:15000});
-    const before=publicationRequests(),at=performance.now();
+    const before=publicationRequests();
     const toggle=day.locator(':scope > summary.ib-day-summary');
     if(await day.evaluate(el=>el.open))await toggle.click();
-    await toggle.click();if(!await day.evaluate(el=>el.open))throw Error('Day did not expand');
-    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    await toggle.evaluate(el=>{delete el.closest('details').dataset.expandPaintMs;el.addEventListener('click',()=>{
+     const start=performance.now(),day=el.closest('details');
+     const done=()=>{if(!day.querySelector('.ib-day-claim'))return false;requestAnimationFrame(()=>requestAnimationFrame(()=>{day.dataset.expandPaintMs=String(performance.now()-start);}));return true;};
+     if(!done()){const observer=new MutationObserver(()=>{if(done())observer.disconnect();});observer.observe(day,{childList:true,subtree:true});}
+    },{once:true});});
+    const at=performance.now();await toggle.click();if(!await day.evaluate(el=>el.open))throw Error('Day did not expand');
+    await timeline.locator('details.ib-day-disclosure[open][data-expand-paint-ms]').first().waitFor({timeout:15000});
     const expandMs=Math.round(performance.now()-at);
+    const expandPaintMs=Number(await day.getAttribute('data-expand-paint-ms'));
     const sources=day.locator('.ib-day-claim details').first();
     if(!await sources.evaluate(el=>el.open))await sources.locator(':scope > summary').click();
     if(!await sources.evaluate(el=>el.open))throw Error('Source disclosure did not expand');
     await sources.locator('a[href^="http"]').first().waitFor({timeout:15000});
     const sourceLinks=await sources.locator('a[href^="http"]').count();
-    row.stories??=[];row.stories.push({i,days:await timeline.locator('.ib-day-disclosure').count(),expandMs,sourceLinks,expansionRequests:publicationRequests()-before});
+    row.stories??=[];row.stories.push({i,days:await timeline.locator('.ib-day-disclosure').count(),expandMs,expandPaintMs,sourceLinks,expansionRequests:publicationRequests()-before});
     if(!sourceLinks||publicationRequests()!==before)throw Error('Missing source links or expansion network regression');
     if(await root.locator('.ib-story-image').count()&&await root.locator('.ib-story-image').evaluate(el=>el.getBoundingClientRect().height>(innerWidth<=720?84:132)+2))throw Error('Story image exceeds compact layout');
     if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Reader horizontal overflow');
    });
    if(viewport.width<=720)await capture('mobile-back-'+i,async()=>{await root.getByRole('button',{name:/All stories/}).click();await cards.nth(i).waitFor();});
   }
+  if(viewport.width===1440&&manifest.stories[0]?.alternateBriefings?.length)await capture('alternate-briefing',async()=>{
+   await cards.first().locator('button').click();
+   await timeline.waitFor({timeout:30000});
+   const section=root.locator('details').filter({has:page.getByText(/Other angles on this issue/)}).first();
+   await section.locator(':scope > summary').click();
+   const alt=manifest.stories[0].alternateBriefings[0];
+   await section.getByRole('button',{name:alt.title,exact:true}).click();
+   await page.waitForFunction(title=>document.querySelector('.ib-detail h2')?.textContent===title,alt.title,{timeout:15000});
+   await timeline.waitFor({timeout:30000});
+   await section.getByRole('button',{name:manifest.stories[0].title,exact:true}).click();
+  });
   await capture('warm-reader',async()=>{
    const at=performance.now();await page.reload({waitUntil:'domcontentloaded'});await root.waitFor({timeout:30000});row.warmReaderMs=Math.round(performance.now()-at);
   });
@@ -78,6 +96,22 @@ try{
   }
   const sorted=[...row.warmRouteSamples].sort((a,b)=>a-b);
   row.warmRouteP95=sorted.length?sorted[Math.ceil(sorted.length*.95)-1]:null;
+  if(manifest.candidatePool&&viewport.width===1440)await capture('personal-editorial-weights',async()=>{
+   const settings=root.locator('details').filter({has:page.getByText('Editorial ranking settings',{exact:true})}).first();
+   const before=publicationRequests();
+   await settings.locator(':scope > summary').click();
+   for(const input of await settings.locator('input[type=number]').all())await input.fill('0');
+   await settings.getByRole('spinbutton',{name:'Recency weight'}).fill('100');
+   const response=page.waitForResponse(r=>r.url().includes(manifest.candidatePool.file)&&r.ok(),{timeout:15000});
+   await settings.getByRole('button',{name:'Apply ranking'}).click();
+   await response;
+   const pool=JSON.parse(await readFile(join(publication,manifest.candidatePool.file),'utf8'));
+   const ranked=pool.stories.map((s,i)=>({s,i})).sort((a,b)=>b.s.editorialScore.values.recency-a.s.editorialScore.values.recency||a.i-b.i).map(x=>x.s);
+   const expected=selectDistinctIssues(ranked,manifest.stories.length).map(s=>s.title);
+   await page.waitForFunction(titles=>[...document.querySelectorAll('.ib-story-headline')].map(el=>el.textContent.replace(/^\d+\.\s*/, '')).join('\n')===titles.join('\n'),expected,{timeout:15000});
+   row.personalPoolCount=pool.stories.length;row.personalPoolRequests=publicationRequests()-before;
+   await settings.getByRole('button',{name:'Use published ranking'}).click();
+  });
   row.legacyRequests=legacyRequests();await context.close();
  }
 }finally{

@@ -1,0 +1,29 @@
+{
+  "scope": "Standalone exact module; raw URL dedup, original pinned source snapshots, actual local entity extraction; not integrated or independent truth",
+  "pinnedCommit": "c4d16637df40ead52aa43f451ab056f4fc0c42a7",
+  "moduleCommit": "5072aeb941d75faca82836ae436a0781d1b1c4cb",
+  "reports": 2124,
+  "pairs": 210,
+  "counts": {
+    "same-occurrence => same-story": 38,
+    "same-occurrence => none": 22,
+    "same-report => none": 1,
+    "same-report => same-story": 2,
+    "uncertain => related-context": 1,
+    "same-thread => same-story": 9,
+    "same-thread => none": 17,
+    "distinct-occurrence => none": 104,
+    "same-occurrence => related-context": 5,
+    "uncertain => none": 1,
+    "distinct-occurrence => related-context": 10
+  },
+  "checks": {
+    "C1_spanCustody": true,
+    "C2_conflictVeto": true,
+    "C3_candidateSymmetry": true,
+    "C4_contextNotAdmission": true,
+    "C5_distinctOccurrenceControls": true,
+    "G1_deterministic": true,
+    "G2_actualSources": true
+  }
+}

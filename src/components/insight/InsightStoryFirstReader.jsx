@@ -15,30 +15,47 @@ import '../../styles/InsightBriefing.css';
 import '../../styles/InsightReaderTypography.css';
 import InsightSourceRevisions from './InsightSourceRevisions.jsx';
 import './InsightStoryEvolution.css';
+import InsightEditorialSettings from './InsightEditorialSettings.jsx';
+import {useInsightEditorialPool} from '../../hooks/useInsightEditorialPool.js';
+import InsightKnowledgeSummary from './InsightKnowledgeSummary.jsx';
 import InsightEvolutionEvidence from './InsightEvolutionEvidence.jsx';
 // Same layout breakpoint as InsightBriefing.css; no user-agent guessing.
 const mobileQuery='(max-width:720px)';
 const mobileSnapshot=()=>typeof window!=='undefined'&&window.matchMedia(mobileQuery).matches;
 function subscribeMobile(notify){const media=window.matchMedia(mobileQuery);media.addEventListener('change',notify);return()=>media.removeEventListener('change',notify);}
 export default function InsightStoryFirstReader({publication}){
- const news=useNews(),{settings}=useSettings(),shellRuntimeProps=useShellRuntimeProps();
+ // Rolling intelligence is authoritative on its own. Only the old manifest
+ // contract subscribes to the changing Main news envelope.
+ return publication.manifest.selectionMode==='rolling-evidence'
+  ?<StoryReader publication={publication}/>
+  :<LegacyRankReader publication={publication}/>;
+}
+function LegacyRankReader({publication}){
+ const news=useNews();
+ return <StoryReader publication={publication} authority={news?.envelope?.data?.insightRankAuthority}/>;
+}
+function StoryReader({publication,authority}){
+ const {settings}=useSettings(),shellRuntimeProps=useShellRuntimeProps();
  const prefs=insightReaderSettings(settings.insight);
  const fingerprint=fingerprintPreference(sectionPreferenceKey(settings));
- const authority=news?.envelope?.data?.insightRankAuthority;
  const manifest=publication.manifest;
- const edition=useMemo(()=>selectStoryFirstEdition(manifest,authority,fingerprint),[manifest,authority,fingerprint]);
+ const personal=useInsightEditorialPool(manifest,manifest.selectionMode==='rolling-evidence'&&manifest.preferenceFingerprint===fingerprint);
+ const edition=useMemo(()=>selectStoryFirstEdition(personal.stories?{...manifest,stories:personal.stories}:manifest,authority,fingerprint),[manifest,authority,fingerprint,personal.stories]);
  const [selected,setSelected]=useState(null),[mobileDetail,setMobileDetail]=useState(false),[focusAngle,setFocusAngle]=useState(null);
+ const [alternate,setAlternate]=useState(null);
  const listRef=useRef(null);
  const current=edition.stories.find(s=>s.id===selected)||edition.stories[0];
  const mobile=useSyncExternalStore(subscribeMobile,mobileSnapshot,()=>false);
  const showReader=!mobile||mobileDetail;
- const {detail,loading,error,retry}=useStoryFirstDetail(showReader?current:null);
+ const alternateStory=current?.alternateBriefings?.find(s=>s.id===alternate);
+ const shownStory=alternateStory||current;
+ const {detail,loading,error,retry}=useStoryFirstDetail(showReader?shownStory:null);
  const cutoff=manifest.referenceMs-prefs.historyHours*3600000;
  // Producer already projected the full configured window. Only a shorter
  // or legacy publication needs local retention projection (no NLP/model).
  const visibleDays=useMemo(()=>detail?.fullWindowProjected===true&&detail.historyHours===prefs.historyHours?detail.days:filterPublishedDays(detail?.days,cutoff),[detail,cutoff,prefs.historyHours]);
  useProductionReadiness('insight-content',false);
- const choose=story=>{setSelected(story.id);setMobileDetail(true);setFocusAngle(null);};
+ const choose=story=>{setSelected(story.id);setMobileDetail(true);setFocusAngle(null);setAlternate(null);};
  const back=()=>{setMobileDetail(false);requestAnimationFrame(()=>listRef.current?.querySelector('[aria-current="true"]')?.focus({preventScroll:true}));};
  const published=edition.provenance!=='current-rank';
  return <div className="page-container insight-page">
@@ -48,29 +65,34 @@ export default function InsightStoryFirstReader({publication}){
     <div className="ib-layout">
      <section ref={listRef} className="ib-list" aria-label="Ranked events">
       <h2>Ranked Insight <span className="ib-meta">{edition.stories.length} selected</span></h2>
-      <p className="ib-meta">{published?'Published rank reference':'Current Top Stories rank'} · {edition.rankedAt?new Date(edition.rankedAt).toLocaleString():''} · {edition.rankedCount} ranked candidates</p>
+      <p className="ib-meta">{edition.provenance==='rolling-reference'?'Rolling rank reference':published?'Published rank reference':'Current Top Stories rank'} · {edition.rankedAt?new Date(edition.rankedAt).toLocaleString():''} · {edition.rankedCount} ranked reports</p>
+      {manifest.rankCoverage&&<details className="ib-meta"><summary>Publication coverage</summary>{manifest.rankCoverage.editionCount} retained rank editions · {manifest.rankCoverage.candidateCount} historical rank URLs · {manifest.candidatePool?.issueCount??manifest.candidatePool?.count} issue cards available</details>}
       {(publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.error|| (publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition')} aria-label="Publication warning">⚠</span>}
       {edition.provenance==='incompatible-preferences'&&<p>Published ranking uses a different news preference profile. Current evidence is not yet available.</p>}
-      {!edition.stories.length&&<p>No source-supported multi-angle stories in this available edition.</p>}
+      {manifest.candidatePool&&manifest.editorialPolicy&&edition.provenance==='rolling-reference'&&<InsightEditorialSettings publishedWeights={manifest.editorialPolicy.weights} activeWeights={personal.requestedWeights} count={manifest.candidatePool.count} loading={personal.loading} error={personal.error} onApply={personal.apply} onReset={personal.reset}/>}
+      {!edition.stories.length&&<p>No source-supported distinct contributions in this available edition.</p>}
       {edition.stories.map((story,i)=><div key={story.id} className={'ib-story-card'+(current?.id===story.id?' ib-story-card-selected':'')}>
        <button type="button" className="ib-event" aria-current={current?.id===story.id?'true':undefined} onClick={()=>choose(story)}>
         <strong className="ib-story-headline">{i+1}. {story.rankedTitle||story.title}</strong>
-        <span className="ib-meta" data-top-story-rank={story.topRank} data-insight-angle-count={story.angleCount}>Top Stories #{story.topRank} · {story.angleCount} angles{Number.isInteger(story.dayCount)?' · '+story.dayCount+' contribution days':''}</span>
-        <span className="ib-headline-angles">{story.angleLabels.map(label=><span key={label} className="ib-angle-label">{label}</span>)}</span>
+        <span className="ib-meta" data-top-story-rank={story.topRank} data-insight-angle-count={story.angleCount}>{story.topRankAt?'Historical Top Stories #'+story.topRank+' ('+new Date(story.topRankAt).toLocaleDateString()+')':'Top Stories #'+story.topRank} · {story.editorialEvidence?story.editorialEvidence.contributions+' contributions':story.angleCount+' angles'}{Number.isInteger(story.dayCount)?' · '+story.dayCount+' days':''}{story.alternateBriefings?.length?' · '+(story.alternateBriefings.length+1)+' briefings':''}</span>
+
        </button>
       </div>)}
      </section>
      <section className="ib-reader">
       <button className="ib-back" type="button" onClick={back}>← All stories</button>
       {current&&showReader&&<article className="ib-detail" aria-label="Event briefing">
-       <h2>{current.rankedTitle||current.title}</h2>
-       {current.originSummary?<span className="ib-meta">{current.originSummary.creditedAgencies.length} credited agencies · {current.originSummary.publisherEstimates.length} publisher-origin estimates · {current.originSummary.unverifiedReports} unverified reports · {current.reportCount} reports <span title="These are source-evidence categories, not proof of independent journalism">ⓘ</span></span>:Number.isInteger(current.originCount)&&<span className="ib-meta">{current.originCount} reported-origin estimates · {current.reportCount} reports</span>}
-       {prefs.showImages&&/^https?:\/\//i.test(current.imageUrl||'')&&<img className="ib-story-image" src={current.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer"/>}
+       <h2>{shownStory.title}</h2>
+       {current.alternateBriefings?.length>0&&<details className="ib-coverage-note"><summary>Other angles on this issue ({current.alternateBriefings.length})</summary><p className="ib-meta">Original source-backed briefings; membership is not merged.</p>{[current,...current.alternateBriefings].map(s=><p key={s.id}><button type="button" aria-pressed={shownStory.id===s.id} onClick={()=>{setAlternate(s.id===current.id?null:s.id);setFocusAngle(null);}}>{s.title}</button></p>)}</details>}
+       {!alternateStory&&current.originSummary?<details className="ib-meta"><summary>{current.reportCount} reports · source coverage</summary><span className="ib-meta">{current.originSummary.creditedAgencies.length} credited agencies · {current.originSummary.publisherEstimates.length} publisher-origin estimates · {current.originSummary.unverifiedReports} unverified reports · {current.reportCount} reports <span title="These are source-evidence categories, not proof of independent journalism">ⓘ</span></span></details>:!alternateStory&&Number.isInteger(current.originCount)&&<span className="ib-meta">{current.originCount} reported-origin estimates · {current.reportCount} reports</span>}
+       {!alternateStory&&current.editorialScore&&manifest.editorialPolicy&&<details className="ib-coverage-note"><summary>Why selected · editorial score {(current.editorialScore.score*100).toFixed(0)}/100</summary>{Object.entries(current.editorialScore.values).map(([name,value])=><p key={name} className="ib-meta">{name.replace(/([A-Z])/g,' $1')} · {Math.round(value*100)}% evidence score × {Math.round(((personal.weights||manifest.editorialPolicy.weights)[name]||0)*100)}% weight</p>)}<p className="ib-meta">Editorial prioritization, not factual confidence or independent source quality.</p></details>}
+       {detail&&<InsightKnowledgeSummary knowledge={detail.knowledgeState} milestones={detail.reportedMilestones} cutoff={cutoff}/>}
+       {!alternateStory&&prefs.showImages&&/^https?:\/\//i.test(current.imageUrl||'')&&<img className="ib-story-image" src={current.imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"/>}
        {detail&&<p className="ib-coverage-note">{visibleDays.length} contribution day{visibleDays.length===1?'':'s'} in the selected history{visibleDays.length<=1?' — cross-day development not established.':'. Dates reflect publication, not necessarily event occurrence.'}</p>}
-       <div className="ib-headline-angles">{current.angleLabels.map(label=><button type="button" key={label} className="ib-angle-label" onClick={()=>setFocusAngle(old=>old===label?null:label)}>{label}</button>)}</div>
+       <details className="ib-meta"><summary>Find an angle</summary><div className="ib-headline-angles">{(detail?.angleLabels||shownStory.angleLabels||[]).map(label=><button type="button" key={label} className="ib-angle-label" onClick={()=>setFocusAngle(old=>old===label?null:label)}>{label}</button>)}</div></details>
        {loading&&<p role="status">Loading story details…</p>}
        {error&&<p role="status">Story details unavailable. <button type="button" onClick={retry}>Retry</button></p>}
-       {detail&&<InsightDayTimeline key={current.id+':'+cutoff} days={visibleDays} focusAngle={focusAngle} timelineLimit={prefs.timelineLimit} summaryLimit={prefs.summaryLimit}/>}
+       {detail&&<InsightDayTimeline key={shownStory.id+':'+cutoff} days={visibleDays} information={detail.information} cutoff={cutoff} evidenceMode="source-witnessed" focusAngle={focusAngle} timelineLimit={prefs.timelineLimit} summaryLimit={prefs.summaryLimit}/>}
        {detail&&<InsightEvolutionEvidence evolution={detail.evolution} days={visibleDays}/>}
        {detail&&<InsightSourceRevisions revisions={detail.revisions} cutoff={cutoff}/>}
       </article>}

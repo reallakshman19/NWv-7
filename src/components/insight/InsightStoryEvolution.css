@@ -1,6 +1,6 @@
 /* Story-first layout, scoped to the Insight route. Existing reading-size
    preferences remain the authority for text. No global navigation changes. */
-.ib-root .ib-story-image{float:inline-end;width:min(30%,220px);height:auto;max-height:132px;object-fit:contain;border-radius:.35rem;margin:.1rem 0 .45rem .7rem}
+.ib-root .ib-story-image{float:inline-end;width:min(30%,220px);height:132px;max-height:132px;object-fit:contain;border-radius:.35rem;margin:.1rem 0 .45rem .7rem}
 .ib-root .ib-detail .ib-coverage-note{font-size:var(--ib-small);color:var(--ib-secondary);margin:.3rem 0 .55rem;line-height:1.45}
 .ib-root .ib-compact-timeline{clear:both}
 .ib-root .ib-detail .ib-compact-timeline li{padding-bottom:.6rem}
@@ -11,7 +11,7 @@
 .ib-root .ib-evolution-evidence{margin:.5rem 0;border-top:1px solid var(--ib-rule);padding:.5rem 0}
 .ib-root .ib-evolution-evidence summary{cursor:pointer;font-size:var(--ib-small)}
 .ib-root .ib-evolution-evidence li{overflow-wrap:anywhere;font-size:var(--ib-small)}
-@media(max-width:720px){.ib-root .ib-list{max-height:none}.ib-root .ib-story-image{width:min(28%,120px);max-height:84px;margin:.1rem 0 .35rem .5rem}}
+@media(max-width:720px){.ib-root .ib-list{max-height:none}.ib-root .ib-story-image{width:min(28%,120px);height:84px;max-height:84px;margin:.1rem 0 .35rem .5rem}}
 
 /* Actual Stage18 screenshot corrections: scoped gutters, readable measure,
    and source citations are not timeline-day nodes. */

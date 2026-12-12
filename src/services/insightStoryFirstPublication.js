@@ -1,10 +1,19 @@
 import {newsUrl} from './newsStoryIdentity.js';
 import rankPolicy from '../../config/insight_ranked_briefing.json';
+const validAlternate=s=>s.alternateBriefings===undefined||Array.isArray(s.alternateBriefings)&&s.alternateBriefings.every(a=>typeof a.id==='string'&&a.id!==s.id&&typeof a.title==='string'&&typeof a.detail==='string'&&/^detail-[a-f0-9]{64}\.json$/.test(a.detail))&&new Set(s.alternateBriefings.map(a=>a.id)).size===s.alternateBriefings.length;
 export function isStoryFirstManifest(value){
- return Boolean(value?.version===1&&Number.isFinite(value.rankedAt)&&value.rankedAt>0&&Number.isFinite(value.referenceMs)&&value.referenceMs>=value.rankedAt&&typeof value.preferenceFingerprint==='string'&&typeof value.rankingPolicyVersion==='string'&&Array.isArray(value.stories)&&value.stories.every(s=>typeof s.id==='string'&&typeof s.title==='string'&&/^detail-[a-f0-9]{64}\.json$/.test(s.detail)&&Array.isArray(s.memberUrls)&&Array.isArray(s.rankAnchors)&&s.rankAnchors.every(a=>Number.isInteger(a.rank)&&a.rank>=1&&a.rank<=rankPolicy.candidateLimit&&s.memberUrls.includes(a.url))&&Array.isArray(s.angleLabels)&&s.angleCount>=rankPolicy.minimumDistinctAngles)&&new Set(value.stories.map(s=>s.id)).size===value.stories.length);
+ return Boolean(value?.version===1&&Number.isFinite(value.rankedAt)&&value.rankedAt>0&&Number.isFinite(value.referenceMs)&&value.referenceMs>=value.rankedAt&&typeof value.preferenceFingerprint==='string'&&typeof value.rankingPolicyVersion==='string'&&Array.isArray(value.stories)&&value.stories.every(s=>typeof s.id==='string'&&typeof s.title==='string'&&/^detail-[a-f0-9]{64}\.json$/.test(s.detail)&&Array.isArray(s.memberUrls)&&Array.isArray(s.rankAnchors)&&s.rankAnchors.every(a=>Number.isInteger(a.rank)&&a.rank>=1&&a.rank<=rankPolicy.candidateLimit&&s.memberUrls.includes(a.url))&&validAlternate(s)&&Array.isArray(s.angleLabels)&&(value.selectionMode==='rolling-evidence'?s.editorialEvidence?.contributions>=rankPolicy.minimumDistinctAngles&&s.rankAnchors.length>0&&s.rankAnchors.every(a=>Number.isFinite(a.rankedAt)&&a.rankedAt<=value.referenceMs&&a.provenance==='snapshot-reference'&&typeof a.sourceSnapshotHash==='string'&&a.sourceSnapshotHash.length>0):s.angleCount>=rankPolicy.minimumDistinctAngles))&&new Set(value.stories.map(s=>s.id)).size===value.stories.length);
 }
 export function selectStoryFirstEdition(manifest,authority,fingerprint){
  if(!isStoryFirstManifest(manifest))return {stories:[],provenance:'unavailable',rankedAt:null,rankedCount:0};
+ if(manifest.selectionMode==='rolling-evidence'){
+  if(manifest.preferenceFingerprint!==fingerprint)return {stories:[],provenance:'incompatible-preferences',rankedAt:manifest.rankedAt,rankedCount:manifest.rankedCount};
+  const stories=manifest.stories.map(s=>{
+   const witness=s.rankHighlight&&s.memberUrls.includes(s.rankHighlight.url)&&Number.isInteger(s.rankHighlight.rank)&&s.rankHighlight.rank>=1&&s.rankHighlight.rank<=rankPolicy.candidateLimit&&Number.isFinite(s.rankHighlight.rankedAt)&&s.rankHighlight.rankedAt<=manifest.referenceMs?s.rankHighlight:[...s.rankAnchors].sort((a,b)=>a.rank-b.rank||b.rankedAt-a.rankedAt)[0];
+   return {...s,topRank:witness.rank,topRankAt:witness.rankedAt};
+  }).slice(0,rankPolicy.storyLimit);
+  return {stories,provenance:'rolling-reference',rankedAt:manifest.rankedAt,rankedCount:manifest.rankCoverage?.candidateCount??manifest.rankedCount};
+ }
  const matching=authority?.version===1&&authority.preferenceFingerprint===fingerprint&&authority.rankingPolicyVersion===manifest.rankingPolicyVersion&&Array.isArray(authority.rows)&&Number.isFinite(authority.rankedAt);
  const byUrl=new Map();
  for(const story of manifest.stories)for(const url of story.memberUrls){if(!byUrl.has(url))byUrl.set(url,[]);byUrl.get(url).push(story);}
