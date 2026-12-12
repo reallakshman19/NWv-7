@@ -1,6 +1,7 @@
 // Producer-only source-backed issue knowledge. This is a reported-knowledge
 // projection, not proof of actual event transitions or independent verification.
 // Reuse the existing typed proposition schema; no new story-specific patterns.
+import {interpretedClaim} from './issue-claim-identity.mjs';
 const encode=JSON.stringify;
 const fields=['state','modality','polarity','quantity','stated time'];
 const parse=value=>{try{return JSON.parse(value);}catch{return null;}};
@@ -25,7 +26,7 @@ export function buildIssueKnowledge(days){
   }
   if(!witnesses.length){context.add(item.key);continue;}
   for(const {raw,...witness} of witnesses){
-   const f=parse(raw);
+   const f=interpretedClaim(raw,witness.text);
    if(!Array.isArray(f)||!f[0]||!f[6]?.length||!f[7]?.length||f[2]==='role-action'||!Number.isFinite(witness.reportedAt))continue;
    // The extractor's grammar basis is not an issue dimension. Keep the
    // actual actor/object/predicate/action discriminator instead.
