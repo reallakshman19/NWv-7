@@ -17,7 +17,7 @@ export function editorialScore(detail,{weights,candidateLimit,referenceMs,histor
  const scale=n=>n/(1+n);
  const values={
   importance:Number.isFinite(best)?clamp((candidateLimit+1-best)/candidateLimit):0,
-  materialDifferences:scale(k.reportedDifferenceCount),
+  materialDifferences:scale(k.reportedDifferenceCount+(detail.reportedMilestones?.length||0)),
   perspectives:scale(k.distinctPerspectives?.length||0),
   continuity:clamp((detail.information?.contributionDays||0)/Math.ceil(historyHours/24)),
   sourceCustody:e.contributions?clamp(e.typed/e.contributions):0,
