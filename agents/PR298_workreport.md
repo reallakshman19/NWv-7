@@ -7,23 +7,23 @@
 | PR / branch | #298 (draft) / feat/insight-living-story-engine |
 | Base | c6ea16eac2745b276062160b6b84e0e01bbc126e |
 | PR status | OPEN / DRAFT / unmerged |
-| Current HEAD (production code and replay) | e5c53da5d1d20ee2a22fc0f63d7b0acbb53bffa3 |
-| Current stage | 4: R03 consolidated candidate, replay pending |
-| Last completed stage | 3: R02 actual archive and Chromium replay |
+| Current HEAD (production code and replay) | b7b7cf7026c81d6483f697bb31fa6450b443dfcf |
+| Current stage | 5: R04 production increment, integrated replay pending |
+| Last completed stage | 4: R03 actual archive and Chromium replay |
 | Engineering status | IN_PROGRESS |
-| Exact next action | Inspect R03 real archive replay; reconcile historical source coverage, relationship accuracy and reader performance; continue R04-B/C |
+| Exact next action | Reconcile R04 integrated graph and model replay; resolve two standalone multi-event controls; continue R05 |
 
-Handover in 60 seconds: R02 demonstrated 10 displayed stories, 7 multi-day, but same-thread recognition stayed 8/26 and only 1 material comparison. R03 ingests original dated Sections source rows, adds generalized clause/issue object and participant alignment, source-backed stakeholder differences and novelty, deferred detail cache persistence. Highest risk: false issue association or negligible recall gain, and unmeasured expanded archive cost. Next: read exact R03 CI outputs (not green badges), reconcile 210 historical relationships and source-eligible anchors; independently annotate new evidence via prepared OnBoard IR. No merge.
+Handover in 60 seconds: R03 recovered all 240 historical ranked source anchors, 10 multi-day stories; same-thread recall unchanged and 1 reported material difference. R04 adds parser-independent episode witness, extractive first contribution, three-model advisory replay, explicit reader recovery and removes rolling reader direct Main news subscription. Standalone 210-pair replay 9/26 thread witnesses, two distinct-occurrence controls remain; integrated and independent accuracy pending. Highest risk: over-association and weak material novelty. Next: inspect R04 replay and refine issue/occurrence boundaries. No merge.
 ## 1. Mission and Engineering Intent
 Reader sees what changed and why, not related headline labels. Preserve original evidence, timestamps, rank provenance, source uncertainty, no paid APIs, GitHub storage, no browser inference, no forced quotas. No artificial gates.
 ## 2. Mission Status
 | Work item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| Historical authority | P0 | IMPLEMENTED | 4 | R02 240 anchors/124 eligible sources; R03 historical Sections source ingest pending replay |
-| Knowledge-state projection | P0 | IMPLEMENTED | 4 | R02 13 typed tracks/1 comparison; R03 novelty and stakeholder projection pending |
-| Generalized semantic inference | P0 | IN_PROGRESS | 4 | generic clause issue alignment implemented; three algorithm replay comparisons pending; distinct model and cold labels outstanding |
-| Editorial selection | P0 | IMPLEMENTED | 4 | provisional material/position/continuity order; configurable MCDA pending |
-| Hosted verification | P1 | IN_PROGRESS | 4 | R02 7 candidate Chromium viewports, zero Main Insight requests; hosted recovery and R03 performance unverified |
+| Historical authority | P0 | IMPLEMENTED | 4 | R03 validated 240/240 source eligibility |
+| Knowledge-state projection | P0 | IMPLEMENTED | 4 | R03 14 typed tracks/1 comparison/0 perspectives; R04 extractive digest implemented |
+| Generalized semantic inference | P0 | IN_PROGRESS | 4 | R03 clause-only no improvement; R04 episode witness standalone 6/7, model/integrated replay pending |
+| Editorial selection | P0 | IMPLEMENTED | 4 | R04 extractive briefing implemented; configurable MCDA pending |
+| Hosted verification | P1 | IN_PROGRESS | 4 | R03 seven candidate viewports, zero Main Insight requests; R04 recovery and performance pending |
 ## 3. Engineering Item Register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
@@ -66,3 +66,24 @@ R03 production SHA e5c53da5d1d20ee2a22fc0f63d7b0acbb53bffa3; 13 code/workflow/re
 | RISK-004 | Risk | P1 | INVESTIGATING | R02 warm desktop latency 199 ms and expansion outlier | yes |
 | DEC-003 | Decision | P0 | ACCEPTED | Algorithm comparison first; no semantic score-only admission | yes |
 Shared concept and IR prompts created/updated with readback: https://docs.google.com/document/d/1nSJ2Zp7rlcqNLmymvqKphewJpXyTxRi1TqnkLCcxnN8/edit ; Stage 1 https://docs.google.com/document/d/1HmF-swDeTnRgq8SptXhY9y6MUQ29KIkC-w0Pn-pY6h0/edit ; Stage 2 https://docs.google.com/document/d/1w4U8lSAMTD83KGxgJebdv8AHUDC4p41L9UoYISekjkw/edit ; assignment https://docs.google.com/document/d/1H0VdgAnXQqzF30MIqQPS-gWDHlyqEU5Yuj_-MSBvI0k/edit . IR PREPARED only, not dispatched, no independent verdict; disclose Stage 2 only after Stage 1 cold return. R03 falsifiers pending actual replay. Next five R04-A–E in concept note.
+
+## Stage 5 — R04
+
+## R04 production increment — 2026-12-12
+R03 actual raw run https://github.com/reallakshman19/NWv-7/actions/runs/48986611558/job/150671445684 : 15 editions, 240/240 source-eligible anchors, 4278 archived URLs, 41 eligible candidates, 10 displayed/multi-day, 14 typed tracks, one reported difference, zero perspectives. 210 historical contributor labels unchanged (same-thread 8/26; clause-only zero new associations). Cold/warm projection 11033/1856 ms, restored-200 projection 3870 ms, manifest/detail gzip 5828/7084 B, desktop/mobile p95 179/132 ms, 911 ms expansion outlier, zero Main Insight requests. Structural checks do not establish independent editorial correctness.
+R04 production SHA b7b7cf7026c81d6483f697bb31fa6450b443dfcf: parser-independent rare source phrase + independent context index, bounded source-local witnesses, separate weak related context, explicit occurrence veto retained, deterministic cache dependencies. Standalone exact module replay on 2124 original raw-URL-deduplicated reports and 210 contributor pairs: 9/26 same-thread witnesses, 38/65 same-occurrence witnesses, 2/3 same-report, 2/114 distinct-occurrence same-story witnesses (8 related context, 104 none), 1/2 uncertain related context. Not combined graph results. 6/7 checks passed; two multi-hazard controls remain unresolved, C5 failed. Evidence benchmarks/insight/lsie-r04-standalone-episode-replay.json. New source-first daily extractive digest, not verified material change or semantic novelty, preserves source link when typed comparison absent. Actual three-model advisory replay wired: existing MiniLM sentence embeddings plus pinned local DeBERTa and MiniLM2 NLI, both directions; no NLI-to-story equivalence or production score-only admission. Runtime model execution not yet measured; no independent label claim. Reader rolling-mode no longer subscribes directly to Main news envelope, absent publication offers explicit recovery/legacy choice rather than automatic expensive fallback. No Main source change, no merge, no new gate. Configurable MCDA, independent labels, model inference results and hosted recovery remain outstanding.
+## R05 next five substantial tasks
+1. R05-A: reconcile actual full graph on 240/240 ranked anchors and 210 historical labels, including two unresolved multi-event controls; compare actual member changes, not raw witness counts.
+2. R05-B: evaluate the three pinned semantic models on the 210 actual pairs and 200 cold independent pairs where provided; use source-backed issue identity and negative controls; reject direct entailment-to-issue mapping.
+3. R05-C: 300 independent claim annotations and 50 same-day comparisons across >=10 real issues if available; distinguish new information, repetition, attribution and genuine material changes; no invented novelty.
+4. R05-D: configurable six-criterion MCDA and rank explanation with source-linked briefings, up to ten eligible stories; avoid artificial quota and fixed weights without settings.
+5. R05-E: 200 restored real reports; seven actual browser viewports and 30 paired samples each desktop/mobile; target <=150 ms warm p95, <=50 ms expansion, zero Main requests; investigate 911 ms outlier, verify lightweight recovery and eventual hosted publication only after authorized merge. No full archive recomputation or browser NLP.
+
+| ID | Type | Priority | Status | Summary | Current PR? |
+|---|---|---|---|---|---|
+| ISS-006 | Defect | P0 | INVESTIGATING | R03 clause alignment no new relation on 210 actual contributor labels | yes |
+| RISK-005 | Risk | P0 | INVESTIGATING | Two multi-event distinct-occurrence controls survive standalone episode matching | yes |
+| IMP-003 | Improvement | P0 | IMPLEMENTED | Parser-independent source episode witness and distinct extractive contribution digest | yes |
+| IMP-004 | Improvement | P1 | IMPLEMENTED | Rolling reader direct Main context isolation; explicit legacy recovery | yes |
+| QST-002 | Question | P0 | INVESTIGATING | Pinned model runtime utility and independent same-issue truth | yes |
+Stage 1 preserved to protect cold review, Stage 2 updated; IR remains PREPARED. R04 local standalone replay actually executed through connector JS on original pinned reports, not full graph; no mock. No merge.
