@@ -50,6 +50,26 @@ def nli(pairs, name, revision, policy):
     return output
 
 
+def diagnostics(rows):
+    # Within each contributor relation class report distributions, not an
+    # issue precision estimate. Entailment and issue continuity differ.
+    def distribution(values):
+        return {"n": len(values), "median": float(np.median(values)),
+                "p10": float(np.quantile(values, .1)),
+                "p90": float(np.quantile(values, .9))} if values else {"n": 0}
+    result = {}
+    for relation in sorted({r["expectedRelation"] for r in rows}):
+        subset = [r for r in rows if r["expectedRelation"] == relation]
+        item = {"cosine": distribution([r["embeddingCosine"] for r in subset if "embeddingCosine" in r])}
+        for name, _ in MODELS:
+            available = [r["nli"][name] for r in subset if name in r.get("nli", {})]
+            item[name] = {label: distribution([max(x["forward"][label], x["reverse"][label])
+                                               for x in available])
+                          for label in ("entailment", "neutral", "contradiction")}
+        result[relation] = item
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("replay", type=Path)
@@ -91,7 +111,9 @@ def main():
         except Exception as exc:
             report["models"].append({"name": name, "revision": revision, "status": "unavailable", "error": str(exc)})
         save()
-    print(json.dumps({"pairs": len(pairs), "models": report["models"]}))
+    report["relationDiagnostics"] = diagnostics(results)
+    save()
+    print(json.dumps({"pairs": len(pairs), "models": report["models"], "relationDiagnostics": report["relationDiagnostics"]}))
 
 
 if __name__ == "__main__":
