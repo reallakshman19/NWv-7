@@ -1,0 +1,233 @@
+{
+  "date": "2026-12-12",
+  "initial": {
+    "commit": "9c54e3d70358b5a999dccd09395246929dd1a193",
+    "run": 48939651702,
+    "job": 150521237384,
+    "focused": 80,
+    "pinned": 21,
+    "browser": 18,
+    "sequential": "failed: decoder null on unbounded registry roundtrip",
+    "emittedBrowser": "not exercised: late payload absent",
+    "native": {
+      "bytes": 2999956,
+      "records": 966,
+      "active": 844,
+      "indexedTotal": 1039,
+      "indexedRetained": 509,
+      "rankedTotal": 13,
+      "rankedRetained": 13
+    },
+    "association": {
+      "labels": 180,
+      "additionalLabels": 30,
+      "developmentControls": 15,
+      "observed": 159,
+      "typedConfusion": {
+        "confusion": {
+          "same-occurrence|unassociated": 27,
+          "same-thread|unassociated": 22,
+          "same-report|same-report": 2,
+          "same-occurrence|same-occurrence": 24,
+          "same-occurrence|same-thread": 9,
+          "distinct-occurrence|unassociated": 71,
+          "same-occurrence|same-report": 1,
+          "same-report|unassociated": 1
+        },
+        "directTP": 27,
+        "directFP": 0,
+        "directFN": 37,
+        "directTN": 93,
+        "unknown": 2,
+        "unobserved": 0,
+        "threadExpected": 22,
+        "threadMatched": 0,
+        "reportExpected": 3,
+        "reportMatched": 2,
+        "precision": 1,
+        "recall": 0.421875
+      },
+      "threadGraphMetrics": {
+        "expected": 22,
+        "matched": 9,
+        "falseDirect": 0,
+        "scope": "explicit report links; does not change legacy parent or direct metrics; distinct occurrence can be a related story"
+      },
+      "additionalTyped": {
+        "confusion": {
+          "distinct-occurrence|unobserved": 17,
+          "distinct-occurrence|unassociated": 13
+        },
+        "directTP": 0,
+        "directFP": 0,
+        "directFN": 0,
+        "directTN": 13,
+        "unknown": 0,
+        "unobserved": 17,
+        "threadExpected": 0,
+        "threadMatched": 0,
+        "reportExpected": 0,
+        "reportMatched": 0,
+        "precision": null,
+        "recall": null
+      }
+    }
+  },
+  "intermediate": {
+    "commit": "e1066894eb5fe8db5b8b426adbc7342dcb6abe50",
+    "run": 48939858175,
+    "job": 150521905090,
+    "focused": 80,
+    "pinned": 21,
+    "browser": 18,
+    "sequential": "failed: decoder null; emitted matrix not exercised",
+    "expandedRank": {
+      "positions": 263,
+      "editions": [
+        {
+          "id": "rank-extra-1",
+          "clock": 1796610732361,
+          "ranked": 14,
+          "sourceRows": 14,
+          "availableDays": 1,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "dec07",
+          "clock": 1796649503137,
+          "ranked": 15,
+          "sourceRows": 15,
+          "availableDays": 1,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "rank-extra-2",
+          "clock": 1796727817121,
+          "ranked": 25,
+          "sourceRows": 25,
+          "availableDays": 2,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "rank-extra-3",
+          "clock": 1796747812557,
+          "ranked": 14,
+          "sourceRows": 14,
+          "availableDays": 2,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "dec08",
+          "clock": 1796773199853,
+          "ranked": 14,
+          "sourceRows": 14,
+          "availableDays": 2,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "rank-extra-4",
+          "clock": 1796816103762,
+          "ranked": 18,
+          "sourceRows": 18,
+          "availableDays": 3,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "rank-extra-5",
+          "clock": 1796839085472,
+          "ranked": 14,
+          "sourceRows": 14,
+          "availableDays": 3,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "dec09",
+          "clock": 1796849600023,
+          "ranked": 22,
+          "sourceRows": 22,
+          "availableDays": 3,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "rank-extra-6",
+          "clock": 1796888481237,
+          "ranked": 19,
+          "sourceRows": 19,
+          "availableDays": 4,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "rank-extra-7",
+          "clock": 1796928047339,
+          "ranked": 13,
+          "sourceRows": 13,
+          "availableDays": 4,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "early",
+          "clock": 1796943419354,
+          "ranked": 15,
+          "sourceRows": 15,
+          "availableDays": 4,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "rank-extra-8",
+          "clock": 1796968253750,
+          "ranked": 18,
+          "sourceRows": 18,
+          "availableDays": 5,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "rank-extra-9",
+          "clock": 1796986424836,
+          "ranked": 19,
+          "sourceRows": 19,
+          "availableDays": 5,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "mid",
+          "clock": 1797002202038,
+          "ranked": 21,
+          "sourceRows": 21,
+          "availableDays": 5,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "late",
+          "clock": 1797031552951,
+          "ranked": 22,
+          "sourceRows": 22,
+          "availableDays": 5,
+          "priorRankMatches": 0
+        }
+      ],
+      "positive": 0
+    }
+  },
+  "corrective": {
+    "commit": "77f8843be5ba0009f5986591b0e024f31b23f947",
+    "run": 48940059944,
+    "job": 150522581238,
+    "ci": 48940059950,
+    "atObservation": "focused/pinned/five-day/native/annotated steps finished; raw logs and browser/CI not yet complete"
+  },
+  "coldPackets": {
+    "identity": {
+      "pairs": 159,
+      "records": 104,
+      "url": "https://docs.google.com/document/d/1c_T-_8gmDefYjmHGqS8xjOx_rNmm3rUshNc1rUyYax4/edit"
+    },
+    "clause": {
+      "clauses": 300,
+      "reports": 150,
+      "developmentPairs": 15,
+      "url": "https://docs.google.com/document/d/1ZjlvgiET6lZ24HhsApXvl6s9qybQt4kCl5W5PCkvmaA/edit"
+    },
+    "independentLabels": 0
+  },
+  "merged": false
+}

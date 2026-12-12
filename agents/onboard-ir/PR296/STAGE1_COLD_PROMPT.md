@@ -6,3 +6,5 @@ R03 cold extension: independently derive scoped actor/action/office/jurisdiction
 Cold extension: original Dec9 publication at c4d16637df40ead52aa43f451ab056f4fc0c42a7; independently adjudicate tribunal disclosure vs unrelated filings and requests, wildlife search and compound hazard scope, temporal witness and serialized publication survival. Source-only balanced clause sample, no candidate outputs. Freeze before Stage 2.
 
 R06 source-only cold packet: https://docs.google.com/document/d/1c_T-_8gmDefYjmHGqS8xjOx_rNmm3rUshNc1rUyYax4/edit. 159 original co-published pairs, classify independently; freeze before candidate exposure. Do not inspect candidate results, source labels or this branch beyond the isolated cold prompt.
+
+R07 cold extension: source-only 159 pairs and 300 clauses/15 developments: https://docs.google.com/document/d/1c_T-_8gmDefYjmHGqS8xjOx_rNmm3rUshNc1rUyYax4/edit and https://docs.google.com/document/d/1ZjlvgiET6lZ24HhsApXvl6s9qybQt4kCl5W5PCkvmaA/edit. Independently classify original source claims/relations/time and rank provenance; freeze before candidate exposure.
