@@ -1,8 +1,8 @@
 {
-  "contentHash": "76ae0e09bbc1",
+  "contentHash": "c7a09213ff49",
   "errors": [],
-  "fetchedAt": 1797063298711,
-  "generatedAt": 1797063302461,
+  "fetchedAt": 1797086759424,
+  "generatedAt": 1797086764499,
   "schemaVersion": 2,
   "sectionCount": 10,
   "sectionHealth": {
@@ -14,15 +14,15 @@
       "thin": false,
       "topSources": [
         {
-          "count": 13,
-          "sourceGroup": "mint"
-        },
-        {
-          "count": 11,
+          "count": 20,
           "sourceGroup": "business_line"
         },
         {
-          "count": 5,
+          "count": 6,
+          "sourceGroup": "mint"
+        },
+        {
+          "count": 3,
           "sourceGroup": "economic_times"
         },
         {
@@ -45,39 +45,43 @@
       ]
     },
     "india": {
-      "qualitySourceGroupCount": 2,
+      "qualitySourceGroupCount": 3,
       "qualityStoryCount": 30,
-      "sourceGroupCount": 2,
+      "sourceGroupCount": 3,
       "storyCount": 30,
       "thin": false,
       "topSources": [
         {
-          "count": 19,
+          "count": 20,
           "sourceGroup": "the_hindu"
         },
         {
-          "count": 11,
+          "count": 9,
           "sourceGroup": "ndtv"
+        },
+        {
+          "count": 1,
+          "sourceGroup": "times_of_india"
         }
       ]
     },
     "muscat": {
       "qualitySourceGroupCount": 3,
-      "qualityStoryCount": 28,
+      "qualityStoryCount": 30,
       "sourceGroupCount": 3,
-      "storyCount": 28,
+      "storyCount": 30,
       "thin": false,
       "topSources": [
         {
-          "count": 20,
+          "count": 19,
           "sourceGroup": "times_of_oman"
         },
         {
-          "count": 5,
+          "count": 7,
           "sourceGroup": "the_arabian_stories"
         },
         {
-          "count": 3,
+          "count": 4,
           "sourceGroup": "oman_observer"
         }
       ]
@@ -90,16 +94,16 @@
       "thin": false,
       "topSources": [
         {
-          "count": 19,
+          "count": 20,
           "sourceGroup": "ndtv"
         },
         {
           "count": 9,
-          "sourceGroup": "bbc"
+          "sourceGroup": "the_hindu"
         },
         {
-          "count": 2,
-          "sourceGroup": "the_hindu"
+          "count": 1,
+          "sourceGroup": "bbc"
         }
       ]
     },
@@ -111,12 +115,12 @@
       "thin": false,
       "topSources": [
         {
-          "count": 16,
-          "sourceGroup": "gadgets360"
+          "count": 15,
+          "sourceGroup": "ars_technica"
         },
         {
-          "count": 13,
-          "sourceGroup": "ars_technica"
+          "count": 14,
+          "sourceGroup": "gadgets360"
         },
         {
           "count": 1,
@@ -132,11 +136,11 @@
       "thin": false,
       "topSources": [
         {
-          "count": 19,
+          "count": 18,
           "sourceGroup": "dtnext"
         },
         {
-          "count": 11,
+          "count": 12,
           "sourceGroup": "the_hindu"
         }
       ]
@@ -185,29 +189,29 @@
     },
     "world": {
       "qualitySourceGroupCount": 3,
-      "qualityStoryCount": 27,
+      "qualityStoryCount": 26,
       "sourceGroupCount": 3,
-      "storyCount": 27,
+      "storyCount": 26,
       "thin": false,
       "topSources": [
         {
-          "count": 11,
+          "count": 12,
           "sourceGroup": "al_jazeera"
         },
         {
           "count": 9,
-          "sourceGroup": "the_hindu"
+          "sourceGroup": "bbc"
         },
         {
-          "count": 7,
-          "sourceGroup": "bbc"
+          "count": 5,
+          "sourceGroup": "the_hindu"
         }
       ]
     }
   },
   "sourceGroupCount": 14,
   "status": "WARN",
-  "storyCount": 283,
+  "storyCount": 284,
   "thresholds": {
     "expectedRetainHours": 36,
     "minSectionSourceGroups": 2,
@@ -230,7 +234,7 @@
     "Section entertainment has weak source diversity: 1 source group(s)"
   ],
   "window": {
-    "cutoffAt": 1796933695593,
+    "cutoffAt": 1796957156026,
     "retainHours": 36
   }
 }
