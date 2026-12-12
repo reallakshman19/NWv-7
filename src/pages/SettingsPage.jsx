@@ -252,6 +252,8 @@ function SettingsPage() {
                                 <input type="range" min="14" max="34" step="1" value={settings.fontSize || 26} onChange={(e) => updateSettings({ ...settings, fontSize: parseInt(e.target.value) })} style={{ width: '100%' }} />
                             </SettingItem>
                         </SettingCard>
+                        <SectionTitle icon="📰" title="Insight reading" />
+                        <SettingCard><InsightReaderPreferences /></SettingCard>
                         <SectionTitle icon="🤖" title="AI Configuration" />
                         <SettingCard>
                             <div className="settings-item" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
@@ -295,7 +297,7 @@ function SettingsPage() {
                         <SectionTitle icon="🧩" title="Display Preferences" />
                         <SettingCard>
                             <DisplayPreferencesPanel {...displayPreferencesProps} />
-                            <InsightReaderPreferences />
+                            
                             <TravelLocationSettingsPanel {...travelLocationSettingsProps} />
                         </SettingCard>
 

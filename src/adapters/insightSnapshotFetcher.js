@@ -1,5 +1,7 @@
 import {INSIGHT_RETENTION_MS,isInsightReportCurrent,isInsightSnapshotReportCurrent,pruneInsightRevisions} from '../services/insightRetention.js';
 import {sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
+import {decodeInsightRegistry} from '../services/insightRegistryWire.js';
+import historyPolicy from '../../config/insight_history.json';
 import {readPublishedSnapshot} from '../utils/publishedSnapshotFetch.js';
 /**
  * insightSnapshotFetcher.js
@@ -64,7 +66,7 @@ async function loadInsightPublication(url,allowStale){
   try {
     const res = await fetch(url, { cache: 'no-cache',signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer' });
     if (!res.ok) return null;
-    const snapshot = await readPublishedSnapshot(res,3_000_000);
+    const snapshot = await readPublishedSnapshot(res,historyPolicy.maxPublicationBytes);
     if (!isSupportedInsightSnapshotSchema(snapshot)) return null;
     if (!Array.isArray(snapshot?.stories)) return null;
     // Transport age is not editorial age. Reject malformed/future artifacts and
@@ -91,6 +93,7 @@ async function loadInsightPublication(url,allowStale){
       }, snapshot)
     ));
     snapshot.stories = pool;
+    if(snapshot.storyRegistry){const decoded=decodeInsightRegistry(snapshot.storyRegistry);if(!decoded)console.warn('[Insight] optional story registry unavailable');snapshot.storyRegistry=decoded;}
 
     return {
       ...snapshot,

@@ -3,7 +3,8 @@
 import {readFile,writeFile,rename,readdir} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {createServer} from 'vite';
-const path='public/newsdata/insight_latest.json',maxBytes=3000000;
+const path='public/newsdata/insight_latest.json';
+const maxBytes=JSON.parse(await readFile('config/insight_history.json','utf8')).maxPublicationBytes;
 const arg=name=>{const pos=process.argv.indexOf(name);return pos<0?null:process.argv[pos+1];};
 const check=process.argv.includes('--check');
 const previousPath=arg('--previous'),currentPath=arg('--current'),outputPath=arg('--output');
@@ -19,6 +20,9 @@ try{
  const {normalizeRawStories}=await server.ssrLoadModule('/src/adapters/insightNormalizeRows.js');
  const {createSnapshotRawFetcher}=await server.ssrLoadModule('/src/adapters/insightSnapshotFetcher.js');
  const {reconcileStoryRegistry}=await server.ssrLoadModule('/src/services/insightStoryRegistry.js');
+ const {decodeInsightRegistry}=await server.ssrLoadModule('/src/services/insightRegistryWire.js');
+ const {fitInsightRegistryPublication}=await server.ssrLoadModule('/src/services/insightRegistryPublication.js');
+ prior.storyRegistry=decodeInsightRegistry(prior.storyRegistry);
  const {INSIGHT_HISTORY_HOURS,INSIGHT_HISTORY_MS}=await server.ssrLoadModule('/src/services/insightHistoryPolicy.js');
  const run=async snapshot=>{
    const referenceMs=Number(snapshot.fetchedAt);
@@ -45,8 +49,6 @@ try{
  const storyRegistry=reconcileStoryRegistry(result,previous,Number(current.fetchedAt),{historyHours:INSIGHT_HISTORY_HOURS});
  const priorIds=new Set(previous?.storyRegistry?.records?.map(row=>row.id)||[]);
  const retained=storyRegistry.records.filter(row=>row.continuity==='retained').length;
- const active=new Set(storyRegistry.active.map(([,id])=>id));
- const trim=()=>{const i=storyRegistry.records.findLastIndex(row=>!active.has(row.id));if(i<0)return false;storyRegistry.records.splice(i,1);return true;};
  let publishedRankHistory=Array.isArray(prior.publishedRankHistory)?prior.publishedRankHistory:[];
  try{
   const {buildPublishedRankObservation}=await server.ssrLoadModule('/src/services/insightPublishedRankHistory.js');
@@ -60,21 +62,15 @@ try{
   const observation=sections&&Number(sections.fetchedAt)<=Number(current.fetchedAt)?buildPublishedRankObservation(sections,settings,fingerprintPreference(sectionPreferenceKey(settings))):null;
   publishedRankHistory=mergePublishedRankHistory(publishedRankHistory,observation,Number(current.fetchedAt));
  }catch(error){console.warn('[Insight snapshot reference]',error.message);}
- let output=JSON.stringify({...current,storyRegistry,publishedRankHistory});
- while(Buffer.byteLength(output)>maxBytes&&trim())output=JSON.stringify({...current,storyRegistry,publishedRankHistory});
- if(Buffer.byteLength(output)>maxBytes){
-  // Preserve the acquired edition and rank references even when the optional
-  // continuity payload cannot fit. The reader can rebuild from live sources.
-  console.warn('[Insight archive] Registry exceeds publication budget; retaining native source edition and compatible rank references');
-  output=JSON.stringify({...current,storyRegistry:undefined,publishedRankHistory});
-  if(Buffer.byteLength(output)>maxBytes)output=JSON.stringify({...current,storyRegistry:undefined,publishedRankHistory:undefined});
-  if(Buffer.byteLength(output)>maxBytes){throw Error('Native source edition exceeds existing payload budget; original publication retained');}
- }
+ const packed=fitInsightRegistryPublication(current,storyRegistry,publishedRankHistory,maxBytes);
+ const output=packed.output;
+ if(packed.bytes>maxBytes)throw Error('Native source edition exceeds existing payload budget; original publication retained');
+ if(!packed.registry)console.warn('[Insight archive] Optional registry omitted; native edition retained');
  if(check&&outputPath)await writeFile(outputPath,output,{flag:'wx'});
  if(!check){
   await writeFile(path+'.registry.tmp',output);
   await rename(path+'.registry.tmp',path);
  }
- const emitted=JSON.parse(output);
- console.log(JSON.stringify({active:emitted.storyRegistry?.active.length||0,records:emitted.storyRegistry?.records.length||0,bytes:Buffer.byteLength(output),registryBytes:emitted.storyRegistry?Buffer.byteLength(JSON.stringify(emitted.storyRegistry)):0,rankEditions:emitted.publishedRankHistory?.length||0,nativeStories:emitted.stories?.length||0,registryOmitted:!emitted.storyRegistry,retained,scopedLinks:storyRegistry.records.reduce((n,row)=>n+(row.linkEvidence?.length||0),0),previousRegistryRecords:priorIds.size}));
+ const emitted=JSON.parse(output),decoded=decodeInsightRegistry(emitted.storyRegistry);
+ console.log(JSON.stringify({active:decoded?.active.length||0,records:decoded?.records.length||0,bytes:packed.bytes,registryBytes:emitted.storyRegistry?Buffer.byteLength(JSON.stringify(emitted.storyRegistry)):0,uncompressedRegistryBytes:Buffer.byteLength(JSON.stringify(storyRegistry)),trimmedRecords:packed.trimmed,rankEditions:emitted.publishedRankHistory?.length||0,nativeStories:emitted.stories?.length||0,registryOmitted:!decoded,retained,scopedLinks:storyRegistry.records.reduce((n,row)=>n+(row.linkEvidence?.length||0),0),previousRegistryRecords:priorIds.size}));
 }finally{await server.close();}

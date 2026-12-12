@@ -65,7 +65,7 @@ jobs:
         env:
           VITE_STATIC_FRONTEND: 'true'
           VITE_SECTIONS_AUTHORITY: github
-      - name: Three pinned editions and five ranked reader journeys per width
+      - name: Three pinned editions and six ranked reader journeys per width
         continue-on-error: true
         run: |
           status=0

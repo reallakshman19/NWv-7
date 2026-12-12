@@ -5,7 +5,7 @@ import InsightAngleLabel from './InsightAngleLabel.jsx';
 import InsightQualification from './InsightQualification.jsx';
 
 export default function InsightStoryAngles({event}){
- const groups=useMemo(()=>event.rankedAngleEvidence?event.rankedAngleEvidence.map(({row,evidence},index)=>({key:'ranked-'+index,evidence,relation:row.occurrenceAnchorId===event.lead?.occurrenceAnchorId?'same-occurrence':'related-coverage',rows:(event.rankedAngleEvidence[index].contributions||[{row,evidence}])})):editorialStoryAngles(event),[event]);
+ const groups=useMemo(()=>event.rankedAngleEvidence?event.rankedAngleEvidence.map(({row,evidence},index)=>({key:'ranked-'+index,evidence,relation:row.occurrenceAnchorId===event.lead?.occurrenceAnchorId?'same-occurrence':'related-coverage',rows:(event.rankedAngleEvidence[index].contributions||[{row,evidence}]).flatMap(contribution=>[contribution,...(contribution.observations||[])])})):editorialStoryAngles(event),[event]);
  if(!groups.length)return null;
  return <section aria-label="Reporting angles">
   <h3>Reporting angles</h3>

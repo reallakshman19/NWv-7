@@ -1,3 +1,4 @@
+import {encodeInsightRegistry,decodeInsightRegistry} from './insightRegistryWire.js';
 import {INSIGHT_RETENTION_HOURS} from './insightRetention.js';
 import historyPolicy from '../../config/insight_history.json';
 import {INSIGHT_HISTORY_HOURS} from './insightHistoryPolicy.js';
@@ -216,7 +217,7 @@ function usableRegistry(value){
    Array.isArray(value.active)&&value.records.every(row=>row&&typeof row.id==='string'&&Array.isArray(row.keys)&&Array.isArray(row.history)&&Array.isArray(row.linked));
 }
 export function readStoredStoryRegistry(now=Date.now()){
- try{const value=JSON.parse(globalThis.localStorage?.getItem(STORAGE_KEY)||'null');if(!usableRegistry(value))return null;const clean=pruneInsightRegistry(value,now);if(JSON.stringify(clean)!==JSON.stringify(value))globalThis.localStorage?.setItem(STORAGE_KEY,JSON.stringify(clean));return clean;}catch{return null;}
+ try{const value=decodeInsightRegistry(JSON.parse(globalThis.localStorage?.getItem(STORAGE_KEY)||'null'));if(!usableRegistry(value))return null;const clean=pruneInsightRegistry(value,now);if(JSON.stringify(clean)!==JSON.stringify(value))globalThis.localStorage?.setItem(STORAGE_KEY,JSON.stringify(encodeInsightRegistry(clean)));return clean;}catch{return null;}
 }
 export function storeStoryRegistry(value){
  if(!usableRegistry(value))return false;
@@ -224,11 +225,11 @@ export function storeStoryRegistry(value){
   const storage=globalThis.localStorage;if(!storage)return false;
   const prior=readStoredStoryRegistry();
   if(prior&&prior.observedAt>value.observedAt)return false;
-  storage.setItem(STORAGE_KEY,JSON.stringify(pruneInsightRegistry(value,Date.now())));return true;
+  storage.setItem(STORAGE_KEY,JSON.stringify(encodeInsightRegistry(pruneInsightRegistry(value,Date.now()))));return true;
  }catch{return false;}
 }
 export function chooseStoryHistory(previous,published,observedAt){
- const candidates=[previous?.storyRegistry,published,readStoredStoryRegistry()].filter(value=>usableRegistry(value)&&value.observedAt<=observedAt).map(value=>pruneInsightRegistry(value,observedAt));
+ const candidates=[previous?.storyRegistry,published,readStoredStoryRegistry()].map(decodeInsightRegistry).filter(value=>usableRegistry(value)&&value.observedAt<=observedAt).map(value=>pruneInsightRegistry(value,observedAt));
  candidates.sort((a,b)=>b.observedAt-a.observedAt);
  return candidates.length?{...previous,storyRegistry:candidates[0]}:previous;
 }

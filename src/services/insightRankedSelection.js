@@ -49,8 +49,14 @@ export function distinctRankedAngles(rows){
    if(!evidence?.scope||generic.has(evidence.label)||angleIsGeneric(evidence.label)||evidence.basis==='report-kind'||!ownSourceText(row,evidence.scope))continue;
    const scope=norm(evidence.scope);
    const claims=[...data.titleClaims,...data.excerptClaims].filter(c=>c.basis!=='role-action'&&norm(c.scope)===scope);
-   if(findings.flatMap(prior=>prior.contributions).some(prior=>prior.scope===scope||(prior.row.id===row.id&&nestedRankedScope(prior.evidence.scope,evidence.scope))||
-      (claims.length&&prior.claims.length&&claims.every(c=>prior.claims.some(d=>supportsEditorialClaim(c,d)))&&prior.claims.every(c=>claims.some(d=>supportsEditorialClaim(c,d))))))continue;
+   const repeated=findings.flatMap(prior=>prior.contributions).find(prior=>prior.scope===scope||(prior.row.id===row.id&&nestedRankedScope(prior.evidence.scope,evidence.scope))||
+      (claims.length&&prior.claims.length&&claims.every(c=>prior.claims.some(d=>supportsEditorialClaim(c,d)))&&prior.claims.every(c=>claims.some(d=>supportsEditorialClaim(c,d)))));
+   if(repeated){
+    if(newsUrl(repeated.row)!==newsUrl(row)&&!repeated.observations?.some(o=>newsUrl(o.row)===newsUrl(row)&&o.scope===scope)){
+     (repeated.observations??=[]).push({row,evidence,scope,claims});
+    }
+    continue;
+   }
    const family=rankedAngleFamily(evidence);
    const representative=findings.find(prior=>rankedAngleFamily(prior.evidence)===family);
    if(representative){representative.contributions.push({row,evidence,scope,claims});continue;}
