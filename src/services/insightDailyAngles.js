@@ -45,7 +45,7 @@ export function projectDailyAngles(groups,claimKey,procedureKey,origin,originEvi
   return [...days].sort(([a],[b])=>b.localeCompare(a)).map(([day,angles])=>{
     const groups=[...angles].sort(([a],[b])=>a.localeCompare(b)).map(([label,contributions])=>({label,contributions:contributions.sort((a,b)=>a.sources[0].publishedAt-b.sources[0].publishedAt||a.key.localeCompare(b.key))}));
     const first=groups.flatMap(g=>g.contributions).sort((a,b)=>b.sources[0].publishedAt-a.sources[0].publishedAt||a.key.localeCompare(b.key))[0];
-    return {day,summary:first.text,angleCount:groups.length,claimCount:groups.reduce((n,g)=>n+g.contributions.length,0),angles:groups};
+    return {day,summary:first.text,angleCount:countPublishedAngles([{angles:groups}]),claimCount:groups.reduce((n,g)=>n+g.contributions.length,0),angles:groups};
   });
 }
 
@@ -92,7 +92,11 @@ export function filterPublishedDays(days,cutoff){
   const sources=claim.sources.filter(s=>s.publishedAt>=cutoff);
   if(!sources.length)continue;
   const statements=(claim.sourceStatements||[]).filter(s=>sources.some(r=>r.url===s.url&&r.publishedAt===s.publishedAt));
-  const text=statements.some(s=>s.text===claim.text)?claim.text:statements[0]?.text||claim.text;
+  // A legacy detail may lack per-source statements; keep its wording only
+  // when its original representative source is still in the window.
+  const originalRetained=claim.sources[0]?.publishedAt>=cutoff;
+  const text=statements.some(s=>s.text===claim.text)?claim.text:statements[0]?.text||(originalRetained?claim.text:null);
+  if(!text)continue;
   const key=dateOf(sources[0].publishedAt);
   if(!grouped.has(key))grouped.set(key,new Map());
   const groups=grouped.get(key);if(!groups.has(angle.label))groups.set(angle.label,[]);
@@ -102,7 +106,7 @@ export function filterPublishedDays(days,cutoff){
  return [...grouped].sort(([a],[b])=>b.localeCompare(a)).map(([day,groups])=>{
   const angles=[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([label,contributions])=>({label,contributions:contributions.sort((a,b)=>a.sources[0].publishedAt-b.sources[0].publishedAt||a.key.localeCompare(b.key))}));
   const claims=angles.flatMap(a=>a.contributions),first=[...claims].sort((a,b)=>b.sources[0].publishedAt-a.sources[0].publishedAt||a.key.localeCompare(b.key))[0];
-  return {day,angles,angleCount:angles.length,claimCount:claims.length,summary:first.text};
+  return {day,angles,angleCount:countPublishedAngles([{angles}]),claimCount:claims.length,summary:first.text};
  });
 }
 

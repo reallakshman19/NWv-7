@@ -21,13 +21,18 @@ export default function InsightDayTimeline({days,focusAngle,timelineLimit,summar
       <p>{claim.text}</p>
       {claim.differingPosition&&<span className="ib-meta" title="Source assertions differ; independent verification is not established">↔ Differing reported position</span>}
       {(claim.modality||claim.polarity)&&<span className="ib-meta">{[claim.modality,claim.polarity==='negative or qualified'?claim.polarity:null].filter(Boolean).join(' · ')}</span>}
-      <details><summary>{claim.sources.length} source{claim.sources.length===1?'':'s'}</summary>
-       <ul>{claim.sources.map(row=>{const url=safeReportUrl(row.url);return <li key={row.url+'-'+row.publishedAt}>{url?<a href={url} target="_blank" rel="noopener noreferrer">{row.publisher||row.title}</a>:<span>{row.publisher||row.title}</span>} · <time dateTime={new Date(row.publishedAt).toISOString()}>{new Date(row.publishedAt).toLocaleString()}</time>{row.originEvidence?.agency?<span className="ib-meta"> · Agency credit: {row.originEvidence.agency} ({row.originEvidence.kind})</span>:row.reportingOrigin?<span className="ib-meta"> · Publisher-origin estimate: {row.reportingOrigin}</span>:<span className="ib-meta"> · Origin unverified</span>}{row.acquisitionFeedUrls?.length>0&&<span className="ib-meta" title={row.acquisitionFeedUrls.join("\n")}> · {row.acquisitionFeedUrls.length} acquired feed{row.acquisitionFeedUrls.length===1?"":"s"}</span>}{claim.sourceStatements?.filter(s=>s.url===row.url&&s.publishedAt===row.publishedAt&&s.text!==claim.text).map(s=><p key={s.text} className="ib-meta">{s.text}</p>)}</li>;})}</ul>
-      </details>
+      <SourceDisclosure key={claim.key} claim={claim}/>
      </div>)}
     </section>)}
    </details>
   </li>)}</ol>:<span className="ib-meta">No dated distinct contributions in this edition.</span>}
   {days.length>limit&&focusedIndex<limit&&<button className="ib-meta" type="button" aria-expanded={showAll} onClick={()=>setShowAll(old=>!old)}>{showAll?'Show fewer days':'Show all '+days.length+' days'}</button>}
  </section>;
+}
+
+function SourceDisclosure({claim}){
+ const [open,setOpen]=useState(false);
+ return <details onToggle={event=>setOpen(event.currentTarget.open)}><summary>{claim.sources.length} source{claim.sources.length===1?'':'s'}</summary>
+  {open&&<ul>{claim.sources.map(row=>{const url=safeReportUrl(row.url);return <li key={row.url+'-'+row.publishedAt}>{url?<a href={url} target="_blank" rel="noopener noreferrer">{row.publisher||row.title}</a>:<span>{row.publisher||row.title}</span>} · <time dateTime={new Date(row.publishedAt).toISOString()}>{new Date(row.publishedAt).toLocaleString()}</time>{row.originEvidence?.agency?<span className="ib-meta"> · Agency credit: {row.originEvidence.agency} ({row.originEvidence.kind})</span>:row.reportingOrigin?<span className="ib-meta"> · Publisher-origin estimate: {row.reportingOrigin}</span>:<span className="ib-meta"> · Origin unverified</span>}{row.acquisitionFeedUrls?.length>0&&<span className="ib-meta" title={row.acquisitionFeedUrls.join("\n")}> · {row.acquisitionFeedUrls.length} acquired feed{row.acquisitionFeedUrls.length===1?"":"s"}</span>}{claim.sourceStatements?.filter(s=>s.url===row.url&&s.publishedAt===row.publishedAt&&s.text!==claim.text).map(s=><p key={s.text} className="ib-meta">{s.text}</p>)}</li>;})}</ul>}
+ </details>;
 }

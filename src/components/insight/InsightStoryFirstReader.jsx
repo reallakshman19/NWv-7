@@ -60,7 +60,7 @@ export default function InsightStoryFirstReader({publication}){
       <button className="ib-back" type="button" onClick={back}>← All stories</button>
       {current&&showReader&&<article className="ib-detail" aria-label="Event briefing">
        <h2>{current.rankedTitle||current.title}</h2>
-       {Number.isInteger(current.originCount)&&<span className="ib-meta">{current.originCount} identified reporting origins · {current.reportCount} reports</span>}
+       {current.originSummary?<span className="ib-meta">{current.originSummary.creditedAgencies.length} credited agencies · {current.originSummary.publisherEstimates.length} publisher-origin estimates · {current.originSummary.unverifiedReports} unverified reports · {current.reportCount} reports <span title="These are source-evidence categories, not proof of independent journalism">ⓘ</span></span>:Number.isInteger(current.originCount)&&<span className="ib-meta">{current.originCount} reported-origin estimates · {current.reportCount} reports</span>}
        {prefs.showImages&&/^https?:\/\//i.test(current.imageUrl||'')&&<img src={current.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" style={{maxWidth:'100%',height:'auto'}}/>}
        <div className="ib-headline-angles">{current.angleLabels.map(label=><button type="button" key={label} className="ib-angle-label" onClick={()=>setFocusAngle(old=>old===label?null:label)}>{label}</button>)}</div>
        {loading&&<p role="status">Loading story details…</p>}

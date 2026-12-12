@@ -12,6 +12,7 @@ const root=arg('--store')||'data/insight-story-first',source=arg('--source')||'p
 const read=async path=>JSON.parse(await readFile(path,'utf8'));
 const optional=async path=>{try{return await read(path);}catch(e){if(e.code==='ENOENT')return null;throw e;}};
 const atomic=async(path,data)=>{await writeFile(path+'.tmp',JSON.stringify(data));await rename(path+'.tmp',path);};
+const atomicIfChanged=async(path,data)=>{const serialized=JSON.stringify(data);try{if(await readFile(path,'utf8')===serialized)return false;}catch(error){if(error.code!=='ENOENT')throw error;}await writeFile(path+'.tmp',serialized);await rename(path+'.tmp',path);return true;};
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const started=performance.now();
 const policy=await read('config/insight_story_first.json'),rankPolicy=await read('config/insight_ranked_briefing.json');
@@ -35,6 +36,7 @@ try{
  const {independentReportingOrigins,reportingOrigin}=await server.ssrLoadModule('/src/services/breakingNewsIntelligence.js');
  const {newsUrl}=await server.ssrLoadModule('/src/services/newsStoryIdentity.js');
  const {sourceOriginEvidence}=await server.ssrLoadModule('/src/services/insightSourceOrigin.js');
+ const {summarizeInsightOrigins}=await server.ssrLoadModule('/src/services/insightOriginSummary.js');
  const {classifyReportingKind}=await server.ssrLoadModule('/src/services/insightNewsFacets.js');
  const {editorialClaimKey}=await server.ssrLoadModule('/src/insight/src/cluster/sourceAssertion.js');
  const {canonicalPropositionKey}=await server.ssrLoadModule('/src/services/insightPropositionSemantics.js');
@@ -60,6 +62,7 @@ try{
   const angleLabels=[...new Set(days.flatMap(day=>day.angles.map(a=>a.label)))];
   const angleCount=countPublishedAngles(days);
   const reportingOrigins=independentReportingOrigins(rows);
+  const originSummary=summarizeInsightOrigins(rows.map(row=>({...row,reportingOrigin:reportingOrigin(row),originEvidence:sourceOriginEvidence(row)})));
   const memberUrls=[...new Set(rows.map(row=>row.url))];
   audits.push({rank,anchorUrl,storyId:result.storyId,status:angleCount>=rankPolicy.minimumDistinctAngles?'selected-candidate':'insufficient-angles',candidateCount:candidates.total,verifiedMembers:rows.length,angleCount,angleLabels,reportingOrigins,dayCounts:days.map(d=>({day:d.day,angles:d.angleCount,claims:d.claimCount})),memberUrls,edges:result.edges});
   if(angleCount<rankPolicy.minimumDistinctAngles||!days.length)continue;
@@ -74,7 +77,7 @@ try{
   const priorScope=details.get(idKey);
   if(priorScope&&!priorScope.detail.memberUrls.includes(anchorUrl))idKey='report:'+hash(anchorUrl);
   const revisions=observedSourceRevisions(memberUrls.map(url=>recordsByUrl.get(graph.lookup(url))).filter(Boolean),manifest.referenceMs,policy.historyHours);
-  const detail={id:idKey,title:story.title,anchorUrl,memberUrls,days,angleLabels,angleCount,reportingOrigins,reportCount:rows.length,...(revisions.length?{revisions}:{})};
+  const detail={id:idKey,title:story.title,anchorUrl,memberUrls,days,angleLabels,angleCount,reportingOrigins,originSummary,reportCount:rows.length,...(revisions.length?{revisions}:{})};
   // Only a source-verified direct scope may group ranked anchors; unrelated
   // reports cannot become a group through a chain of semantic neighbours.
   const prior=details.get(idKey);
@@ -86,20 +89,20 @@ try{
  const previousPublication=priorPublication;
  const summaries=[];
  for(const {detail,rankAnchors,imageUrl} of details.values()){
-  const file='detail-'+hash(detail)+'.json';await atomic(join(output,file),detail);
-  summaries.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,originCount:detail.reportingOrigins.length,dayCount:detail.days.length,detail:file,imageUrl});
+  const file='detail-'+hash(detail)+'.json';await atomicIfChanged(join(output,file),detail);
+  summaries.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,originCount:detail.reportingOrigins.length,originSummary:detail.originSummary,dayCount:detail.days.length,detail:file,imageUrl});
  }
  const publication={version:1,rankedAt:authority.rankedAt,referenceMs:manifest.referenceMs,rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,rankedCount:authority.rows.length,rankDiagnostics:authority.rankDiagnostics||null,semanticAvailable,stories:summaries};
  // Publish full reader edition as one Git transaction. The rank trace and
  // unresolved evidence remain in producer storage, never in browser payload.
  if(graph.cache!==priorClaims)await atomic(join(root,'editorial-claim-cache.json'),graph.cache);
- await atomic(join(root,'entity-index.json'),{version:entities.version,documents:entities.documents});
+ await atomicIfChanged(join(root,'entity-index.json'),{version:entities.version,documents:entities.documents});
  const relationships=graph.relationshipCache(),retrievalCache=retrieve.snapshot(),scoreSnapshot=retrieve.scoreSnapshot();
  if(relationships!==priorRelationships)await atomic(join(root,'relationship-cache.json'),relationships);
  if(retrievalCache!==priorRetrieval)await atomic(join(root,'retrieval-cache.json'),retrievalCache);
  if(scoreSnapshot!==priorScores)await atomic(join(root,'semantic-score-cache.json'),scoreSnapshot);
  await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:{...graph.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started)},rankDiagnostics:authority.rankDiagnostics||null,anchors:audits});
- await atomic(join(output,'manifest.json'),publication);
+ await atomicIfChanged(join(output,'manifest.json'),publication);
  const keep=new Set([...summaries,...(previousPublication?.stories||[])].map(x=>x.detail));
  for(const name of await readdir(output))if(/^detail-[a-f0-9]{64}\.json$/.test(name)&&!keep.has(name))await unlink(join(output,name));
  console.log(JSON.stringify({ledger:manifest.metrics,entity:entities.metrics,graph:graph.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started),ranked:anchors.length,selected:summaries.length,semanticAvailable,manifestGzip:gzipSync(JSON.stringify(publication)).length,detailGzipMax:Math.max(0,...[...details.values()].map(x=>gzipSync(JSON.stringify(x.detail)).length))}));
