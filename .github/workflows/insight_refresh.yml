@@ -42,6 +42,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Replay actual retained publisher endpoint observations (advisory)
+        continue-on-error: true
+        run: python scripts/test_insight_endpoint_health.py
+      - name: Probe actual configured public RSS without publishing (advisory)
+        continue-on-error: true
+        run: python scripts/probe_insight_publisher_feeds.py "$RUNNER_TEMP/insight-story-first/publisher-probe.json"
       - name: Replay independent ledger and lexical index on actual archive (advisory)
         continue-on-error: true
         run: node scripts/test_insight_story_first_ledger.mjs
@@ -88,6 +94,7 @@ jobs:
         with:
           name: insight-story-first-replay-${{ github.run_id }}
           path: |
+            ${{ runner.temp }}/insight-story-first/publisher-probe.json
             ${{ runner.temp }}/insight-story-first/relationship-audit.json
             ${{ runner.temp }}/insight-story-first/cold-audit.json
             ${{ runner.temp }}/insight-story-first/cache-replay.json
@@ -100,7 +107,7 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
       - name: Verify genuine dates, source identities, retention and failed-acquisition guards
-        run: python -m pytest scripts/test_insight_acquisition.py scripts/test_validate_insight_prefetch_output.py scripts/test_insight_collector_json_contract.py scripts/test_insight_source_policy.py scripts/test_insight_adaptive_source_health.py scripts/test_section_source_policy.py -q
+        run: python -m pytest scripts/test_insight_acquisition.py scripts/test_validate_insight_prefetch_output.py scripts/test_insight_collector_json_contract.py scripts/test_insight_source_policy.py scripts/test_insight_adaptive_source_health.py scripts/test_insight_endpoint_health.py scripts/test_section_source_policy.py -q
 
   refresh:
     needs: certify

@@ -71,8 +71,8 @@ def get_current_source_health() -> dict:
     return read_json(SOURCE_HEALTH_PATH, {'lastChecked': 0, 'sources': {}}).get('sources', {})
 
 
-def get_active_slot_feeds() -> dict:
-    return get_active_slot_feeds_map(get_current_source_health())
+def get_active_slot_feeds(ts=None) -> dict:
+    return get_active_slot_feeds_map(get_current_source_health(), ts=ts)
 
 
 DEFAULT_SNAPSHOT = {
@@ -122,7 +122,7 @@ def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None) -> tuple[list, di
     results, source_health = [], {}
     ts = int(ts if ts is not None else now_ms())
     feed_cache = feed_cache if feed_cache is not None else {}
-    active_feeds = get_active_slot_feeds()
+    active_feeds = get_active_slot_feeds(ts)
     for url, source, source_group in active_feeds[slot]:
         try:
             if url not in feed_cache:
@@ -321,10 +321,10 @@ def refresh_insight_snapshot(old_snapshot: dict, ts: int) -> tuple[dict, dict]:
 
 # ── Source health ─────────────────────────────────────────────────────────────
 def update_source_health(new_health: dict) -> None:
-    from source_health import apply_source_health
+    from insight_endpoint_health import persist_endpoint_health
     ts = now_ms()
     existing = read_json(SOURCE_HEALTH_PATH, {'lastChecked': 0, 'sources': {}})
-    existing['sources'] = apply_source_health(existing.get('sources', {}), new_health, ts)
+    existing['sources'] = persist_endpoint_health(existing.get('sources', {}), new_health, ts)
     existing['lastChecked'] = ts
     write_json(SOURCE_HEALTH_PATH, existing)
 
@@ -355,6 +355,10 @@ def main() -> None:
     if not health and all(slot_is_fresh(old.get('slotMeta', {}), slot, ts) for slot in SLOTS):
         print('All slots remain within TTL; publication clock is unchanged')
         return
+    # Persist actual endpoint failures even when no publication can advance.
+    # Otherwise each retry forgets the outage and repeatedly calls failed URLs.
+    update_source_health(health)
+    write_source_policy_report(get_active_slot_feeds(), get_current_source_health(), report_path=Path(SOURCE_POLICY_REPORT_PATH))
     if not any(row.get('ok') for row in health.values()):
         raise RuntimeError('No source acquisition succeeded; prior publication is preserved')
     write_json(INSIGHT_PATH, new_snap)
@@ -364,8 +368,6 @@ def main() -> None:
     archive_path = f"public/newsdata/insight_{datetime.now(timezone.utc).strftime('%Y-%m-%d')}.json"
     write_json(archive_path, new_snap)
 
-    update_source_health(health)
-    write_source_policy_report(get_active_slot_feeds(), health, report_path=Path(SOURCE_POLICY_REPORT_PATH))
     prune_old_archives()
 
     from source_health import zero_item_warnings

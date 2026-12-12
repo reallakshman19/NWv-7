@@ -11,6 +11,7 @@ import time
 from collections import Counter
 from pathlib import Path
 from typing import Any
+from insight_endpoint_health import endpoint_health
 
 SLOTS = ["now", "minus4h", "minus12h", "minus24h"]
 SOURCE_POLICY_PATH = Path("config/insight_sources.json")
@@ -214,11 +215,7 @@ def rank_slot_feeds_by_health(
     ranked = []
     for index, feed in enumerate(feeds):
         group = feed["sourceGroup"]
-        health = source_health.get(group, {})
-        # A publisher can have several independent feed endpoints. Evidence
-        # about an empty/retired URL cannot suppress a repaired or different URL.
-        if health.get("feedUrl") and health["feedUrl"] != feed["url"]:
-            health = {}
+        health = endpoint_health(source_health.get(group, {}), feed["url"])
         score = source_health_score(health, ts)
         backoff = source_backoff_reason(group, health, ts)
 
@@ -310,6 +307,7 @@ def build_source_health_policy_report(
             ]),
             "feeds": [
                 {
+                    "url": feed["url"],
                     "source": feed["source"],
                     "sourceGroup": feed["sourceGroup"],
                     "tier": feed["tier"],
