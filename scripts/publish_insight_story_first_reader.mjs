@@ -59,8 +59,10 @@ try{
  const settings=getDefaultSettings(),fingerprint=fingerprintPreference(sectionPreferenceKey(settings));
  const authority=buildPublishedRankAuthority(snapshot,settings,fingerprint);
  if(!authority)throw Error('No genuine ranked snapshot authority; retain previous publication');
- const historical=await readArchivedRankObservations(source,snapshot=>buildPublishedRankObservation(snapshot,settings,fingerprint));
- const recovery=process.env.INSIGHT_RANK_ARCHIVE?await readArchivedRankObservations(process.env.INSIGHT_RANK_ARCHIVE,snapshot=>buildPublishedRankObservation(snapshot,settings,fingerprint)).catch(error=>({observations:[],warnings:[{file:process.env.INSIGHT_RANK_ARCHIVE,message:error.message}]})):{observations:[],warnings:[]};
+ const rankCache=incrementalCache(await recoverCache('rank-snapshot-cache.json'),digest(['rank-snapshot-v1',authority.rankingPolicyVersion,fingerprint]));
+ const historicalObservation=snapshot=>rankCache.get(digest(snapshot),()=>buildPublishedRankObservation(snapshot,settings,fingerprint));
+ const historical=await readArchivedRankObservations(source,historicalObservation);
+ const recovery=process.env.INSIGHT_RANK_ARCHIVE?await readArchivedRankObservations(process.env.INSIGHT_RANK_ARCHIVE,historicalObservation).catch(error=>({observations:[],warnings:[{file:process.env.INSIGHT_RANK_ARCHIVE,message:error.message}]})):{observations:[],warnings:[]};
  const rankLedger=reconcileRankLedger({current:compactRankObservation(authority),previous:await recoverCache('rank-ledger.json'),observations:[...historical.observations,...recovery.observations],referenceMs:manifest.referenceMs,historyHours:policy.historyHours,candidateLimit:rankPolicy.candidateLimit});
  const rankIndex=rankCandidateIndex(rankLedger);
  const rankCoverage={editionCount:rankLedger.editions.length,candidateCount:rankIndex.size,editionClocks:rankLedger.editions.map(e=>e.rankedAt),conflictingClocks:rankLedger.conflictingClocks};
@@ -135,11 +137,12 @@ try{
  if(retrievalCache!==priorRetrieval)await atomic(join(root,'retrieval-cache.json'),retrievalCache);
  if(scoreSnapshot!==priorScores)await atomic(join(root,'semantic-score-cache.json'),scoreSnapshot);
  await atomicIfChanged(join(root,'rank-ledger.json'),rankLedger);
+ await atomicIfChanged(join(root,'rank-snapshot-cache.json'),rankCache.snapshot());
  await atomicIfChanged(join(root,'issue-memory.json'),reconcileIssueMemory(await recoverCache('issue-memory.json'),audits,manifest.referenceMs,policy.historyHours));
  await atomicIfChanged(join(root,'story-identity-registry.json'),storyIdentityRegistry(audits,manifest.referenceMs));
- await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:{...graph.metrics,storyProjection:projectionCache.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started)},rankDiagnostics:authority.rankDiagnostics||null,rankCoverage,anchors:audits});
+ await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:{...graph.metrics,rankSnapshots:rankCache.metrics,storyProjection:projectionCache.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started)},rankDiagnostics:authority.rankDiagnostics||null,rankCoverage,anchors:audits});
  await atomicIfChanged(join(output,'manifest.json'),publication);
  const keep=new Set([...summaries,...(previousPublication?.stories||[])].map(x=>x.detail));
  for(const name of await readdir(output))if(/^detail-[a-f0-9]{64}\.json$/.test(name)&&!keep.has(name))await unlink(join(output,name));
- console.log(JSON.stringify({ledger:manifest.metrics,entity:entities.metrics,graph:graph.metrics,storyProjection:projectionCache.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started),ranked:anchors.length,eligible:details.size,selected:summaries.length,semanticAvailable,manifestGzip:gzipSync(JSON.stringify(publication)).length,detailGzipMax:Math.max(0,...[...details.values()].map(x=>gzipSync(JSON.stringify(x.detail)).length))}));
+ console.log(JSON.stringify({ledger:manifest.metrics,entity:entities.metrics,graph:graph.metrics,rankSnapshots:rankCache.metrics,storyProjection:projectionCache.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started),ranked:anchors.length,eligible:details.size,selected:summaries.length,semanticAvailable,manifestGzip:gzipSync(JSON.stringify(publication)).length,detailGzipMax:Math.max(0,...[...details.values()].map(x=>gzipSync(JSON.stringify(x.detail)).length))}));
 }finally{await server.close();}
