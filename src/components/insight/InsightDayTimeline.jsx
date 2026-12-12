@@ -10,13 +10,21 @@ function InsightDayTimeline({days,focusAngle,timelineLimit,summaryLimit}){
  return <section ref={root} className="ib-compact-timeline" aria-label="Story timeline">
   <h3>Story timeline <span className="ib-meta" title="Publication dates in UTC, not verified event dates">ⓘ</span></h3>
   {shown.length?<ol>{shown.map(day=><li key={day.day}>
-   <details className="ib-day-disclosure" data-day={day.day} open={openDays.has(day.day)} onToggle={event=>{const opened=event.currentTarget.open;setOpenDays(old=>{if(old.has(day.day)===opened)return old;const next=new Set(old);if(opened)next.add(day.day);else next.delete(day.day);return next;});}}>
+   <TimelineDay day={day} summaryLimit={summaryLimit}/>
+  </li>)}</ol>:<span className="ib-meta">No dated distinct contributions in this edition.</span>}
+  {days.length>limit&&focusedIndex<limit&&<button className="ib-meta" type="button" aria-expanded={showAll} onClick={()=>setShowAll(old=>!old)}>{showAll?'Show fewer days':'Show all '+days.length+' days'}</button>}
+ </section>;
+}
+
+const TimelineDay=React.memo(function TimelineDay({day,summaryLimit}){
+ const [open,setOpen]=useState(false);
+ return <details className="ib-day-disclosure" data-day={day.day} onToggle={event=>setOpen(event.currentTarget.open)}>
     <summary className="ib-day-summary">
      <span><time dateTime={day.day}>{day.day}</time><span className="ib-meta"> · {day.angleCount} angles · {day.claimCount} contributions</span>{day.summaryLabel&&<span className="ib-meta ib-day-headline">{day.summaryLabel}{day.materialComparisons>0?' · '+day.materialComparisons+' material comparison'+(day.materialComparisons===1?'':'s'):''}{day.sourceCorrections>0?' · '+day.sourceCorrections+' source correction'+(day.sourceCorrections===1?'':'s'):''}</span>}<span className="ib-day-headline">{day.summary}</span>{summaryLimit>2&&day.angles.flatMap(a=>a.contributions).filter(c=>c.text!==day.summary).slice(0,summaryLimit-1).map(c=><span key={c.key} className="ib-meta ib-day-headline">{c.text}</span>)}</span>
      <span aria-hidden="true" className="ib-day-icon"><span className="ib-day-plus">+</span><span className="ib-day-minus">−</span></span>
     </summary>
-    {openDays.has(day.day)&&Number.isInteger(day.sourceCount)&&<p className="ib-meta">{day.sourceCount} source reports{day.creditedAgencyCount>0?' · '+day.creditedAgencyCount+' credited agencies':''} · not a measure of independent corroboration</p>}
-    {openDays.has(day.day)&&day.angles.map(group=><section key={group.label} className="ib-day-angle" aria-label={group.label}>
+    {open&&Number.isInteger(day.sourceCount)&&<p className="ib-meta">{day.sourceCount} source reports{day.creditedAgencyCount>0?' · '+day.creditedAgencyCount+' credited agencies':''} · not a measure of independent corroboration</p>}
+    {open&&day.angles.map(group=><section key={group.label} className="ib-day-angle" aria-label={group.label}>
      <strong className="ib-category">{group.label}</strong>
      {group.contributions.map(claim=><div className="ib-day-claim" key={claim.key}>
       <p>{claim.text}</p>
@@ -26,11 +34,8 @@ function InsightDayTimeline({days,focusAngle,timelineLimit,summaryLimit}){
       <SourceDisclosure key={claim.key} claim={claim}/>
      </div>)}
     </section>)}
-   </details>
-  </li>)}</ol>:<span className="ib-meta">No dated distinct contributions in this edition.</span>}
-  {days.length>limit&&focusedIndex<limit&&<button className="ib-meta" type="button" aria-expanded={showAll} onClick={()=>setShowAll(old=>!old)}>{showAll?'Show fewer days':'Show all '+days.length+' days'}</button>}
- </section>;
-}
+   </details>;
+});
 
 function SourceDisclosure({claim}){
  const [open,setOpen]=useState(false);
