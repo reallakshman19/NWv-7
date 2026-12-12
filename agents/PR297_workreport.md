@@ -7,13 +7,13 @@
 | PR | #297 draft OPEN |
 | Branch | feat/insight-story-first-producer |
 | Base | 0ffd19cb694ff4be1f3921b9289f049c7cc2235f |
-| Current code HEAD | Stage 5 commit containing this report; previous verified 863b1f002c2d542b7d0c5b7c464b0d6309a2a62c |
+| Current code HEAD | Stage 6 candidate containing this report; parent 3db6956eb0ebf778449ac449f31ae4419244b561 |
 | PR status | Open; unmerged |
 | Current stage | 6 — coordinated performance-first production |
 | Last completed stage | 4 — targeted proposition computation |
-| Engineering status | Stage 5 actual run selected 3/17; warm parses 2551/2551; browser install OS mismatch corrected in subsequent candidate |
-| Exact next action | Complete rank and reader changes in coordinated batch; inspect actual producer, rank and Chromium evidence |
-Handover in 60 seconds: Stage 5 actual producer selected 3/17, 2551 editorial parses reused warm, Main prefix true. Browser installer rejected ubuntu26.04; runner now pinned to supported ubuntu24.04. Actual selected timeline repeated two equivalent Senate procedure reports; added bounded procedure key, no fuzzy suppression. Full latest replay pending; 200/300 independent labels outstanding. No merge.
+| Engineering status | Stage 6 code implemented in part; actual CI, held-out labels and incremental workloads not yet verified |
+| Exact next action | Read current producer/cache/rank/browser artifacts; finish actual incremental and independent editorial benchmarks |
+Handover in 60 seconds: Stage 5 actual producer selected 3/17, 2551 editorial parses reused, Main prefix true. Latest browser strict-mode expansion failed despite green advisory CI. Stage 6 adds exact retrieval/pair caching, conservative named-object witness, mixed claim novelty, pinned rank replay and lazy legacy fallback; current CI evidence outstanding. Highest remaining risk: editorial accuracy and actual incremental scaling. No independent 200/300 labels or 10k run yet. No merge.
 ## 1. Mission and engineering intent
 Owner outcome: show ten highest eligible multi-angle stories drawn from Top50 Top Stories; five-day evolving timeline, multiple distinct angles within each day, '+' expands same-day details; limit repetition of the same angle, not genuine developments. Preserve Main core ranking, no new filters or unnecessary tabs, no paid API.
 
@@ -118,3 +118,5 @@ No merge. Owner approval required.
 
 ## Stage 6 — performance-first batch
 Implemented exact bounded final ranking and identical-corpus retrieval cache; pair cache keys include full source evidence, policy and relevant rarity classifications. Added generalized dated proper-object witness and fixed mixed duplicate/novel claim counting. Exact semantic scan on changed corpus remains. CI and independent labels not yet executed; no performance or accuracy claim. No merge.
+
+Stage 6 second coordinated commit: actual 15-edition rank replay records Main evaluation digest before/after, prefix and genuine underfill (no deployed startup claim). Fixed nested day summary selector, expanded actual reader journeys, mobile back focus and lazy legacy route. C1 nonempty, C2 pair reuse, C3 retrieval reuse, C4 editorial reuse, C5 exact edges, C6 exact publication; G1 Main prefix, G2 heap versus full sort are wired, not yet executed. Main comparative startup, 200 changed reports, 3k/10k actual workload, 200/300 independent labels and producer settings UI remain outstanding. No local Git DNS access; remote CI evidence required. No merge.

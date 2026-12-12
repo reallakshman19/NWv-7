@@ -1,4 +1,4 @@
-import React,{useMemo,useState} from 'react';
+import React,{useMemo,useState,useRef} from 'react';
 import Header from '../Header.jsx';
 import {useNews} from '../../context/NewsContext.jsx';
 import {useSettings} from '../../context/SettingsContext.jsx';
@@ -20,6 +20,7 @@ export default function InsightStoryFirstReader({publication}){
  const manifest=publication.manifest;
  const edition=useMemo(()=>selectStoryFirstEdition(manifest,authority,fingerprint),[manifest,authority,fingerprint]);
  const [selected,setSelected]=useState(null),[mobileDetail,setMobileDetail]=useState(false),[focusAngle,setFocusAngle]=useState(null);
+ const listRef=useRef(null);
  const current=edition.stories.find(s=>s.id===selected)||edition.stories[0];
  const {detail,loading,error,retry}=useStoryFirstDetail(current);
  const cutoff=manifest.referenceMs-prefs.historyHours*3600000;
@@ -30,13 +31,14 @@ export default function InsightStoryFirstReader({publication}){
  }).filter(day=>day.claimCount>0)||[],[detail,cutoff]);
  useProductionReadiness('insight-content',false);
  const choose=story=>{setSelected(story.id);setMobileDetail(true);setFocusAngle(null);};
+ const back=()=>{setMobileDetail(false);requestAnimationFrame(()=>listRef.current?.querySelector('[aria-current="true"]')?.focus({preventScroll:true}));};
  const published=edition.provenance!=='current-rank';
  return <div className="page-container insight-page">
   <Header title="Insight" stateLabel={published?'Published intelligence':'Current ranking'} stateType={published?'stale':'live'} shellRuntimeProps={shellRuntimeProps} actions={<button type="button" className="header__action-btn" aria-label="Refresh Insight publication" onClick={publication.refresh}>↻</button>}/>
   <div className="modern-container" data-insight-readiness="content" data-insight-source="story-first-publication" data-insight-provenance={edition.provenance}>
    <div className={'ib-root'+(mobileDetail?' ib-detail-open':'')} data-reading-size={prefs.readingSize} data-insight-briefing>
     <div className="ib-layout">
-     <section className="ib-list" aria-label="Ranked events">
+     <section ref={listRef} className="ib-list" aria-label="Ranked events">
       <h2>Top 10 Insight <span className="ib-meta">{edition.stories.length} selected</span></h2>
       <p className="ib-meta">{published?'Published rank reference':'Current Top Stories rank'} · {edition.rankedAt?new Date(edition.rankedAt).toLocaleString():''} · {edition.rankedCount} ranked candidates</p>
       {(publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.error|| (publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition')} aria-label="Publication warning">⚠</span>}
@@ -51,7 +53,7 @@ export default function InsightStoryFirstReader({publication}){
       </div>)}
      </section>
      <section className="ib-reader">
-      <button className="ib-back" type="button" onClick={()=>setMobileDetail(false)}>← All stories</button>
+      <button className="ib-back" type="button" onClick={back}>← All stories</button>
       {current&&<article className="ib-detail" aria-label="Event briefing">
        <h2>{current.rankedTitle||current.title}</h2>
        {prefs.showImages&&/^https?:\/\//i.test(current.imageUrl||'')&&<img src={current.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" style={{maxWidth:'100%',height:'auto'}}/>}

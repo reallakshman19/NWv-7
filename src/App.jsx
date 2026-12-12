@@ -35,7 +35,7 @@ const RefreshPage = React.lazy(() => loadLazyRoute(() => import('./pages/Refresh
 const FollowingPage = React.lazy(() => loadLazyRoute(() => import('./pages/FollowingPage')));
 const TopicDetail = React.lazy(() => loadLazyRoute(() => import('./pages/TopicDetail')));
 const MorePage = React.lazy(() => loadLazyRoute(() => import('./pages/MorePage')));
-const InsightPage = React.lazy(() => loadLazyRoute(() => import('./pages/InsightPage')));
+const InsightPage = React.lazy(() => loadLazyRoute(() => import('./pages/InsightStoryFirstPage.jsx')));
 const DataHealthPage = React.lazy(() => loadLazyRoute(() => import('./pages/DataHealthPage')));
 
 /**

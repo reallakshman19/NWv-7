@@ -18,3 +18,6 @@ Continue with warnings; no artificial gates; no forced count or merge without ow
 3. Compare canonical claims to 300 independent labels, 50 same-day where available, including revisions and paraphrases.
 4. Measure warm and 200-report incremental producer; 3k/10k if available, target <=120s.
 5. Inspect actual two-viewport Chromium screenshots and extend to 90 available edition/mode/viewport scenarios; measure nonempty cached/cold/expand.
+
+### Stage 6 candidate supplement — 12 December 2026
+Performance-first: exact identical-corpus retrieval cache, dependency-aware pair cache, bounded final top-K, conservative dated named-object witness, mixed novelty correction, shared Main ranker unchanged, lazy legacy fallback and actual pinned rank/browser replay. Current semantic vector scan remains exact on changed corpus; no fabricated speed/recall claim. Stage 5 actual 3/17 published and 974 B max compressed detail; browser strict locator failed. Stage 6 execution pending. Next: actual CI artifacts, 200 changed reports and available 3k/10k workloads, 200 independent relationship labels and 300 claim labels (50 same-day where available), baseline/candidate Main startup, desktop/mobile reader. No merge. Stage 1 original evidence unchanged.

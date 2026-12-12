@@ -1660,7 +1660,7 @@ function FreshBanner({ onAccept, onDismiss }) {
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
-function LegacyInsightPage() {
+export function LegacyInsightPage() {
   const shellRuntimeProps = useShellRuntimeProps();
   // showStaticHostBadge mirrors getRuntimeCapabilities().isStaticHost, owned by useShellRuntimeProps
   const isStaticHost = shellRuntimeProps?.showStaticHostBadge ?? false;

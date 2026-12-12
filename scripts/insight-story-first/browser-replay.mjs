@@ -1,4 +1,4 @@
-// Actual generated publication, real Chromium, no request mocks.
+// Actual generated publication and real browser requests; no mocks.
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
 import {cp,mkdir,readFile,writeFile} from 'node:fs/promises';
@@ -16,28 +16,57 @@ try{
  browser=await chromium.launch({headless:true});
  const base=server.resolvedUrls.local[0];
  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
-  const context=await browser.newContext({viewport}),page=await context.newPage(),errors=[];
-  page.on('pageerror',e=>errors.push(e.message));
-  const start=performance.now();
-  await page.goto(base+'#/insight',{waitUntil:'domcontentloaded'});
-  const root=page.locator('[data-insight-source="story-first-publication"]');
-  await root.waitFor({timeout:30000});
-  const cards=root.locator('.ib-story-card'),count=await cards.count(),elapsed=Math.round(performance.now()-start);
-  let expanded=false,expandMs=null,days=0;
-  if(count){
-   await cards.first().locator('button').click();
-   const timeline=root.locator('[aria-label="Story timeline"]');
-   await timeline.waitFor({timeout:30000});
-   const disclosure=timeline.locator('details.ib-day-disclosure');
-   days=await disclosure.count();
-   if(days){const at=performance.now();await disclosure.first().locator('summary').click();expanded=await disclosure.first().evaluate(el=>el.open);expandMs=Math.round(performance.now()-at);}
+  const context=await browser.newContext({viewport}),page=await context.newPage(),errors=[],requests=[];
+  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
+  const row={viewport,errors,journeys:[],manifestStories:manifest.stories.length};results.push(row);
+  const capture=async(name,run)=>{
+   const at=performance.now();
+   try{await run();row.journeys.push({name,passed:true,elapsedMs:Math.round(performance.now()-at)});}
+   catch(error){row.journeys.push({name,passed:false,error:String(error),elapsedMs:Math.round(performance.now()-at)});}
+   try{await page.screenshot({path:join(evidenceDir,viewport.width+'-'+name+'.png'),fullPage:true});}catch(error){row.screenshotError=String(error);}
+  };
+  const publicationRequests=()=>requests.filter(url=>url.includes('/insight_story_first/')).length;
+  const legacyRequests=()=>requests.filter(url=>/\/pages\/InsightPage\.jsx(?:\?|$)/.test(url)).length;
+  await capture('main-startup',async()=>{
+   const at=performance.now();await page.goto(base+'#/',{waitUntil:'domcontentloaded'});
+   await page.locator('main.main-content').waitFor({timeout:30000});
+   row.mainMs=Math.round(performance.now()-at);row.mainInsightRequests=publicationRequests();row.mainLegacyRequests=legacyRequests();
+   if(row.mainInsightRequests||row.mainLegacyRequests)throw Error('Unexpected Insight requests during Main startup');
+  });
+  const root=page.locator('[data-insight-source="story-first-publication"]'),cards=root.locator('.ib-story-card'),timeline=root.locator('[aria-label="Story timeline"]');
+  await capture('cold-reader',async()=>{
+   const at=performance.now();await page.goto(base+'#/insight',{waitUntil:'domcontentloaded'});await root.waitFor({timeout:30000});
+   row.readerMs=Math.round(performance.now()-at);row.count=await cards.count();
+   if(!row.count)throw Error('No selected stories in actual reader edition');
+  });
+  for(let i=0;i<(row.count||0);i++){
+   await capture('story-'+i,async()=>{
+    await cards.nth(i).locator('button').click();await timeline.waitFor({timeout:30000});
+    const day=timeline.locator('details.ib-day-disclosure').first();
+    await day.waitFor({timeout:15000});
+    const before=publicationRequests(),at=performance.now();
+    const toggle=day.locator(':scope > summary.ib-day-summary');
+    if(await day.evaluate(el=>el.open))await toggle.click();
+    await toggle.click();if(!await day.evaluate(el=>el.open))throw Error('Day did not expand');
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    const expandMs=Math.round(performance.now()-at);
+    const sources=day.locator('.ib-day-claim details').first();
+    await sources.locator(':scope > summary').click();
+    const sourceLinks=await sources.locator('a[href^="http"]').count();
+    row.stories??=[];row.stories.push({i,days:await timeline.locator('.ib-day-disclosure').count(),expandMs,sourceLinks,expansionRequests:publicationRequests()-before});
+    if(!sourceLinks||publicationRequests()!==before)throw Error('Missing source links or expansion network regression');
+    if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Reader horizontal overflow');
+   });
+   if(viewport.width<=720)await capture('mobile-back-'+i,async()=>{await root.getByRole('button',{name:/All stories/}).click();await cards.nth(i).waitFor();});
   }
-  await page.screenshot({path:join(evidenceDir,'insight-'+viewport.width+'.png'),fullPage:true});
-  results.push({viewport,count,days,expanded,expandMs,readerMs:elapsed,errors,manifestStories:manifest.stories.length});
-  await context.close();
+  await capture('warm-reader',async()=>{
+   const at=performance.now();await page.reload({waitUntil:'domcontentloaded'});await root.waitFor({timeout:30000});row.warmReaderMs=Math.round(performance.now()-at);
+  });
+  row.legacyRequests=legacyRequests();await context.close();
  }
 }finally{
  await writeFile(join(evidenceDir,'browser-replay.json'),JSON.stringify(results,null,2));
  await browser?.close();await server.close();
 }
 console.log(JSON.stringify(results));
+if(results.some(r=>r.errors.length||r.journeys.some(j=>!j.passed)))process.exitCode=1;

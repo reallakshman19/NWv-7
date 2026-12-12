@@ -57,14 +57,23 @@ jobs:
           python scripts/insight-story-first/semantic_embeddings.py --store "$RUNNER_TEMP/insight-story-first"
           python scripts/insight-story-first/semantic_embeddings.py --store "$RUNNER_TEMP/insight-story-first"
           node scripts/publish_insight_story_first_reader.mjs --store "$RUNNER_TEMP/insight-story-first" --output "$RUNNER_TEMP/insight-story-first-reader"
+          cp "$RUNNER_TEMP/insight-story-first/relationship-audit.json" "$RUNNER_TEMP/insight-story-first/cold-audit.json"
+          cp "$RUNNER_TEMP/insight-story-first-reader/manifest.json" "$RUNNER_TEMP/insight-story-first/cold-reader.json"
       - name: Replay warm editorial parse cache on identical archive (advisory)
         continue-on-error: true
-        run: node scripts/publish_insight_story_first_reader.mjs --store "$RUNNER_TEMP/insight-story-first" --output "$RUNNER_TEMP/insight-story-first-reader"
+        run: |
+          node scripts/publish_insight_story_first_reader.mjs --store "$RUNNER_TEMP/insight-story-first" --output "$RUNNER_TEMP/insight-story-first-reader"
+          node scripts/insight-story-first/replay-cache-check.mjs "$RUNNER_TEMP/insight-story-first" "$RUNNER_TEMP/insight-story-first-reader"
       - name: Actual Chromium reader from produced archive (advisory)
         continue-on-error: true
         run: |
           npx playwright install --with-deps chromium
           node scripts/insight-story-first/browser-replay.mjs "$RUNNER_TEMP/insight-story-first-reader" "$RUNNER_TEMP/insight-story-first-browser"
+      - name: Replay immutable rank editions (advisory)
+        continue-on-error: true
+        run: |
+          node scripts/materialize_insight_ranked_editions.mjs "$RUNNER_TEMP/pinned-insight"
+          node scripts/insight-story-first/rank-replay.mjs "$RUNNER_TEMP/pinned-insight" "$RUNNER_TEMP/insight-story-first"
       - name: Preserve actual relationship replay and publication evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -72,6 +81,9 @@ jobs:
           name: insight-story-first-replay-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/insight-story-first/relationship-audit.json
+            ${{ runner.temp }}/insight-story-first/cold-audit.json
+            ${{ runner.temp }}/insight-story-first/cache-replay.json
+            ${{ runner.temp }}/insight-story-first/rank-replay.json
             ${{ runner.temp }}/insight-story-first/manifest.json
             ${{ runner.temp }}/insight-story-first-reader/*.json
             ${{ runner.temp }}/insight-story-first-browser/*

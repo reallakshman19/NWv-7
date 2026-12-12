@@ -11,7 +11,7 @@ describe('App route code splitting', () => {
     const dispatcher=fs.readFileSync('src/features/home/HomePage.jsx','utf8');
     for(const entry of ['../../pages/MainPage.jsx','./timeline/TimelinePage.jsx','./newspaper/NewspaperHomePage.jsx']) expect(dispatcher).toContain(entry);
     expect(dispatcher).toContain('lazy(');
-    expect(source).toContain("import('./pages/InsightPage')");
+    expect(source).toContain("import('./pages/InsightStoryFirstPage.jsx')");
     expect(source).toContain("import('./pages/DataHealthPage')");
   });
 
