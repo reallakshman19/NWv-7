@@ -1,4 +1,5 @@
 // Actual immutable ranked editions and actual generated reader details only.
+import {groupIssueCandidates,selectDistinctIssues} from '../../src/services/insightIssuePresentation.mjs';
 import {createHash} from 'node:crypto';
 import {readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -34,8 +35,10 @@ const actualRanked=new Map(actualAnchors.map(a=>[a.url,a]));
 const reportedDifferences=details.flatMap(d=>(d.knowledgeState?.differences||[]).map(x=>({detail:d,change:x})));
 const reportedPerspectives=details.flatMap(d=>(d.knowledgeState?.distinctPerspectives||[]).map(group=>({detail:d,group})));
 const newDetails=details.flatMap(d=>(d.knowledgeState?.newDetails||[]).map(change=>({detail:d,change})));
+const grouped=groupIssueCandidates(pool.stories,audit.anchors);
 const checks={
- C13_candidate_pool_custody:pool.stories.length===manifest.candidatePool.count&&pool.referenceMs===manifest.referenceMs&&pool.preferenceFingerprint===manifest.preferenceFingerprint&&manifest.candidatePool.file==='candidates-'+hash(pool)+'.json'&&manifest.stories.every((s,i)=>isDeepStrictEqual(s,pool.stories[i]))&&allDetails.every((d,i)=>d.id===pool.stories[i].id&&pool.stories[i].detail==='detail-'+hash(d)+'.json'&&isDeepStrictEqual(d.editorialScore,pool.stories[i].editorialScore)),
+ C15_issue_group_custody:isDeepStrictEqual(grouped,pool.stories)&&isDeepStrictEqual(selectDistinctIssues(grouped,rankPolicy.storyLimit),manifest.stories)&&new Set(grouped.map(s=>s.issueGroup)).size===manifest.candidatePool.issueCount&&new Set(manifest.stories.map(s=>s.issueGroup)).size===manifest.stories.length,
+ C13_candidate_pool_custody:pool.stories.length===manifest.candidatePool.count&&pool.referenceMs===manifest.referenceMs&&pool.preferenceFingerprint===manifest.preferenceFingerprint&&manifest.candidatePool.file==='candidates-'+hash(pool)+'.json'&&isDeepStrictEqual(selectDistinctIssues(pool.stories,rankPolicy.storyLimit),manifest.stories)&&allDetails.every((d,i)=>d.id===pool.stories[i].id&&pool.stories[i].detail==='detail-'+hash(d)+'.json'&&isDeepStrictEqual(d.editorialScore,pool.stories[i].editorialScore)),
  C14_new_information_custody:newDetails.length?newDetails.every(({detail,change})=>change.before.reportedAt<change.after.reportedAt&&sourceFor(detail,change.before)&&sourceFor(detail,change.after)):null,
  C12_editorial_score_custody:details.length>0&&details.every(d=>isDeepStrictEqual(d.editorialScore,editorialScore(d,{weights:rankPolicy.editorialWeights,candidateLimit:rankPolicy.candidateLimit,referenceMs:manifest.referenceMs,historyHours:policy.historyHours}))),
  C11_information_custody:details.length>0&&details.every(d=>isDeepStrictEqual(d.information,buildIssueInformation(d.days))&&d.information.chronology.every(x=>sourceFor(d,x.lead))),
