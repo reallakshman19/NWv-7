@@ -49,15 +49,15 @@ export default function InsightStoryFirstReader({publication}){
     <div className="ib-layout">
      <section ref={listRef} className="ib-list" aria-label="Ranked events">
       <h2>Ranked Insight <span className="ib-meta">{edition.stories.length} selected</span></h2>
-      <p className="ib-meta">{published?'Published rank reference':'Current Top Stories rank'} · {edition.rankedAt?new Date(edition.rankedAt).toLocaleString():''} · {edition.rankedCount} ranked candidates</p>
-      {manifest.rankCoverage&&<p className="ib-meta">{manifest.rankCoverage.editionCount} retained rank editions · {manifest.rankCoverage.candidateCount} historical rank URLs (current ranking still used for selection)</p>}
+      <p className="ib-meta">{edition.provenance==='rolling-reference'?'Rolling rank reference':published?'Published rank reference':'Current Top Stories rank'} · {edition.rankedAt?new Date(edition.rankedAt).toLocaleString():''} · {edition.rankedCount} ranked candidates</p>
+      {manifest.rankCoverage&&<p className="ib-meta">{manifest.rankCoverage.editionCount} retained rank editions · {manifest.rankCoverage.candidateCount} historical rank URLs</p>}
       {(publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.error|| (publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition')} aria-label="Publication warning">⚠</span>}
       {edition.provenance==='incompatible-preferences'&&<p>Published ranking uses a different news preference profile. Current evidence is not yet available.</p>}
       {!edition.stories.length&&<p>No source-supported multi-angle stories in this available edition.</p>}
       {edition.stories.map((story,i)=><div key={story.id} className={'ib-story-card'+(current?.id===story.id?' ib-story-card-selected':'')}>
        <button type="button" className="ib-event" aria-current={current?.id===story.id?'true':undefined} onClick={()=>choose(story)}>
         <strong className="ib-story-headline">{i+1}. {story.rankedTitle||story.title}</strong>
-        <span className="ib-meta" data-top-story-rank={story.topRank} data-insight-angle-count={story.angleCount}>Top Stories #{story.topRank} · {story.angleCount} angles{Number.isInteger(story.dayCount)?' · '+story.dayCount+' contribution days':''}</span>
+        <span className="ib-meta" data-top-story-rank={story.topRank} data-insight-angle-count={story.angleCount}>{story.topRankAt?'Historical Top Stories #'+story.topRank+' ('+new Date(story.topRankAt).toLocaleDateString()+')':'Top Stories #'+story.topRank} · {story.editorialEvidence?story.editorialEvidence.contributions+' contributions':story.angleCount+' angles'}{Number.isInteger(story.dayCount)?' · '+story.dayCount+' contribution days':''}</span>
         <span className="ib-headline-angles">{story.angleLabels.map(label=><span key={label} className="ib-angle-label">{label}</span>)}</span>
        </button>
       </div>)}
