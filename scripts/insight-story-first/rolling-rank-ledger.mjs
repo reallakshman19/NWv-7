@@ -37,7 +37,7 @@ export function storyRankEvidence(memberUrls,index){
 export async function readArchivedRankObservations(source,buildObservation){
  const observations=[],warnings=[];
  for(const name of (await readdir(source)).sort()){
-  if(!/^(?:insight_(?:latest|20\d{2}-\d{2}-\d{2})|sections_20\d{2}-\d{2}-\d{2}(?:[-T][\d-]+)?)\.json$/.test(name))continue;
+  if(!/^(?:insight_(?:latest|20\d{2}-\d{2}-\d{2})|sections_20\d{2}-\d{2}-\d{2}(?:[-T][\da-f-]+)?)\.json$/.test(name))continue;
   try{
    const snapshot=JSON.parse(await readFile(join(source,name),'utf8'));
    if(name.startsWith('sections_')){const observation=buildObservation(snapshot);if(observation)observations.push(observation);}
