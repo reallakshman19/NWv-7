@@ -72,6 +72,10 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           node scripts/insight-story-first/browser-replay.mjs "$RUNNER_TEMP/insight-story-first-reader" "$RUNNER_TEMP/insight-story-first-browser" 30
+      - name: Build production reader and measure Main baseline (advisory)
+        continue-on-error: true
+        run: |
+          node scripts/insight-story-first/production-main-replay.mjs "$RUNNER_TEMP/insight-story-first-browser" 30
       - name: Replay immutable rank editions (advisory)
         continue-on-error: true
         run: |

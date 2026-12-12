@@ -6,7 +6,7 @@ const normalize=value=>String(value||'').normalize('NFKC').toLowerCase().replace
 const stop=new Set(policy.retrievalStopWords);
 const unique=values=>[...new Set(values.filter(Boolean))];
 const meaningful=s=>normalize(s).split(' ').filter(t=>t.length>=policy.retrievalMinTokenLength&&!stop.has(t)&&!/^\d+$/.test(t));
-export function historicalRetrievalFeatures(row){
+export function historicalRetrievalFeatures(row,editorial){
  const title=sourceHeadlineText(row?.title||row?.headline||'');
  const excerpt=String(row?.excerpt??row?.summary??'').slice(0,policy.maxSourceExcerptChars);
  const entities=extractLocalEntities(title+' '+excerpt);
@@ -14,7 +14,7 @@ export function historicalRetrievalFeatures(row){
  // Exclude bare geographical names from entity-only retrieval.
  const names=unique([...entities.people,...entities.orgs,...entities.products,...entities.symbols].map(normalize).filter(n=>meaningful(n).length));
  const words=unique(meaningful(title)).slice(0,policy.retrievalMaxTitleTokens);
- const data=readEditorialEvidence({title,excerpt});
+ const data=editorial||readEditorialEvidence({title,excerpt});
  const claims=[...data.titleClaims,...data.excerptClaims].filter(c=>c.basis!=='role-action'&&c.actor?.length&&c.object?.length&&c.action&&c.modality==='publisher assertion'&&c.polarity==='affirmative');
  const keys=[...names.map(n=>'entity:'+n),...words.map(t=>'word:'+t),...claims.map(c=>'claim:'+editorialClaimKey(c))];
  return {keys:unique(keys),names,words,claims};

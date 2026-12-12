@@ -109,10 +109,10 @@ export function createHybridRetriever(lexical,entities,semantic,records,policy,l
 export function createCachedHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex,previous,previousScores){
  const version=digest(['hybrid-exact-v1',ledgerIndex,digest(lexical),digest(semantic),digest(entities.documents),policy]);
  const cache=incrementalCache(previous,version);
- const scores=semanticScoreCache(previousScores,digest(['semantic-score-v1',semantic?.model||null]));
+ const scores=policy.retrieval.persistSemanticScores===false?null:semanticScoreCache(previousScores,digest(['semantic-score-v1',semantic?.model||null]));
  let retrieve;
  return {query(url){return cache.get(url,()=>{
   retrieve??=createHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex,scores);
   return retrieve(url);
- });},metrics:cache.metrics,scoreMetrics:scores.metrics,scoreSnapshot:()=>scores.snapshot(),snapshot:()=>cache.snapshot()};
+ });},metrics:cache.metrics,scoreMetrics:scores?.metrics||null,scoreSnapshot:()=>scores?.snapshot()||null,snapshot:()=>cache.snapshot()};
 }

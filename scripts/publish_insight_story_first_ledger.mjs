@@ -12,7 +12,7 @@ const current=await read(join(source,'insight_latest.json'));
 const snapshots=[current];
 // Sections acquisition is original source evidence; its rank is computed separately.
 try{const sections=JSON.parse(await readFile(join(source,'sections_latest.json'),'utf8'));
- if(Number.isFinite(sections.fetchedAt)&&sections.sections){const rows=Object.values(sections.sections).flatMap(items=>Array.isArray(items)?items:[]).map(row=>({...row,title:row.title||row.headline,url:row.url||row.canonicalUrl,publishedAt:typeof row.publishedAt==='number'?row.publishedAt:Date.parse(row.publishedAt)}));snapshots.push({fetchedAt:sections.fetchedAt,stories:rows});}
+ if(Number.isFinite(sections.fetchedAt)&&sections.sections){const rows=Object.values(sections.sections).flatMap(items=>Array.isArray(items)?items:[]).flatMap(row=>[row,...(Array.isArray(row.newsEvidenceRows)?row.newsEvidenceRows:[]),...(Array.isArray(row.topFeedEvidenceRows)?row.topFeedEvidenceRows:[])]).map(row=>({...row,title:row.title||row.headline,url:row.url||row.canonicalUrl,publishedAt:typeof row.publishedAt==='number'?row.publishedAt:Date.parse(row.publishedAt)}));snapshots.push({fetchedAt:sections.fetchedAt,stories:rows});}
 }catch(error){console.warn('[Insight producer] Sections source unavailable:',error.message);}
 for(const name of (await readdir(source)).filter(n=>/^insight_20\d{2}-\d{2}-\d{2}\.json$/.test(n)).sort())snapshots.push(await read(join(source,name)));
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');

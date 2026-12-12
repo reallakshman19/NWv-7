@@ -25,10 +25,10 @@ export default function InsightStoryFirstReader({publication}){
  const {detail,loading,error,retry}=useStoryFirstDetail(current);
  const cutoff=manifest.referenceMs-prefs.historyHours*3600000;
  const visibleDays=useMemo(()=>detail?.days?.map(day=>{
-  const angles=day.angles.map(group=>({...group,contributions:group.contributions.filter(c=>c.sources.some(s=>s.publishedAt>=cutoff))})).filter(g=>g.contributions.length);
+  const angles=day.angles.map(group=>({...group,contributions:group.contributions.map(c=>({...c,sources:c.sources.filter(s=>s.publishedAt>=cutoff)})).filter(c=>c.sources.length)})).filter(g=>g.contributions.length);
   const contributions=angles.flatMap(g=>g.contributions);
   return {...day,angles,angleCount:angles.length,claimCount:contributions.length,summary:contributions.some(c=>c.text===day.summary)?day.summary:contributions[0]?.text};
- }).filter(day=>day.claimCount>0)||[],[detail,cutoff]);
+ }).filter(day=>day.claimCount>0&&day.day>=new Date(cutoff).toISOString().slice(0,10))||[],[detail,cutoff]);
  useProductionReadiness('insight-content',false);
  const choose=story=>{setSelected(story.id);setMobileDetail(true);setFocusAngle(null);};
  const back=()=>{setMobileDetail(false);requestAnimationFrame(()=>listRef.current?.querySelector('[aria-current="true"]')?.focus({preventScroll:true}));};
@@ -47,7 +47,7 @@ export default function InsightStoryFirstReader({publication}){
       {edition.stories.map((story,i)=><div key={story.id} className={'ib-story-card'+(current?.id===story.id?' ib-story-card-selected':'')}>
        <button type="button" className="ib-event" aria-current={current?.id===story.id?'true':undefined} onClick={()=>choose(story)}>
         <strong className="ib-story-headline">{i+1}. {story.rankedTitle||story.title}</strong>
-        <span className="ib-meta" data-top-story-rank={story.topRank} data-insight-angle-count={story.angleCount}>Top Stories #{story.topRank} · {story.angleCount} angles</span>
+        <span className="ib-meta" data-top-story-rank={story.topRank} data-insight-angle-count={story.angleCount}>Top Stories #{story.topRank} · {story.angleCount} angles{Number.isInteger(story.dayCount)?' · '+story.dayCount+' days':''}</span>
         <span className="ib-headline-angles">{story.angleLabels.map(label=><span key={label} className="ib-angle-label">{label}</span>)}</span>
        </button>
       </div>)}
@@ -56,6 +56,7 @@ export default function InsightStoryFirstReader({publication}){
       <button className="ib-back" type="button" onClick={back}>← All stories</button>
       {current&&<article className="ib-detail" aria-label="Event briefing">
        <h2>{current.rankedTitle||current.title}</h2>
+       {Number.isInteger(current.originCount)&&<span className="ib-meta">{current.originCount} identified reporting origins · {current.reportCount} reports</span>}
        {prefs.showImages&&/^https?:\/\//i.test(current.imageUrl||'')&&<img src={current.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" style={{maxWidth:'100%',height:'auto'}}/>}
        <div className="ib-headline-angles">{current.angleLabels.map(label=><button type="button" key={label} className="ib-angle-label" onClick={()=>setFocusAngle(old=>old===label?null:label)}>{label}</button>)}</div>
        {loading&&<p role="status">Loading story details…</p>}

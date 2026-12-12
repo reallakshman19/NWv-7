@@ -13,7 +13,7 @@ export function reconcileLedger(snapshots,previous,referenceMs,historyHours) {
     const url=canonicalReportUrl(row.url),publishedAt=Number(row.publishedAt);
     if(!url||!row.title||!Number.isFinite(publishedAt)||!Number.isFinite(observedAt)||publishedAt<cutoff||publishedAt>observedAt||observedAt>referenceMs){invalid++;return;}
     const content=reportContent(row);
-    const metadata={status:row.status??null,expiresAt:row.expiresAt??null,expiryAt:row.expiryAt??null,eventDate:row.eventDate??null,eventOccurrenceId:row.eventOccurrenceId??null,incidentId:row.incidentId??null};
+    const metadata={status:row.status??null,expiresAt:row.expiresAt??null,expiryAt:row.expiryAt??null,eventDate:row.eventDate??null,eventOccurrenceId:row.eventOccurrenceId??null,incidentId:row.incidentId??null,sourceDistributionType:row.sourceDistributionType??null,sourceOrigin:row.sourceOrigin??null,wireService:row.wireService??null,author:row.author??null,byline:row.byline??null,wireOrigin:row.wireOrigin??null,originalPublisher:row.originalPublisher??null};
     const metadataKey=JSON.stringify(metadata);
     let record=records.get(url);
     if(!record){record={url,versions:[]};records.set(url,record);}

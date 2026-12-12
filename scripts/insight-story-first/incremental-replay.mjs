@@ -32,6 +32,7 @@ const run=(name,program,args)=>{
  report.stages[name]={elapsedMs:Math.round(performance.now()-at),result:data};
  return data;
 };
+const incAnchorUrls=audit=>audit.anchors.map(a=>a.anchorUrl);
 const publish=(name,where,dest)=>run(name,process.execPath,['scripts/publish_insight_story_first_reader.mjs','--store',where,'--source',source,'--output',dest]);
 try{
  await mkdir(store,{recursive:true});
@@ -59,6 +60,10 @@ try{
  const incremental=publish('incremental_projection',store,reader);
  report.incrementalTotalMs=Math.round(performance.now()-start);
  publish('full_control_projection',control,controlReader);
+ // Same actual corpus and anchor set: compare score-enabled vs score-disabled
+ // retrieval in-process, without counting unrelated workflow setup time.
+ const {compareSemanticCache}=await import('./semantic-cache-comparison.mjs');
+ report.semanticComparison=await compareSemanticCache(store,incAnchorUrls(await read(join(store,'relationship-audit.json'))),policy,30);
  const inc=await read(join(store,'relationship-audit.json')),cold=await read(join(control,'relationship-audit.json'));
  const published=await read(join(reader,'manifest.json')),controlPublication=await read(join(controlReader,'manifest.json'));
  report.heldOut=held.map(r=>({url:r.url,firstObservedAt:r.versions[0].firstObservedAt,contentDigest:digest(r.versions.at(-1).content)}));

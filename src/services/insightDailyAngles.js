@@ -3,8 +3,8 @@
 // distinct source claims. Consolidation here is only exact claim identity.
 const normalize=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
 const dateOf=stamp=>Number.isFinite(Number(stamp))&&Number(stamp)>0?new Date(Number(stamp)).toISOString().slice(0,10):null;
-function source(row){return {url:row.url,title:row.title,publisher:row.publisher||row.source||null,publishedAt:Number(row.publishedAt)};}
-export function projectDailyAngles(groups,claimKey,procedureKey){
+function source(row,origin){return {url:row.url,title:row.title,publisher:row.publisher||row.source||null,publishedAt:Number(row.publishedAt),...(origin?{reportingOrigin:origin(row)||null}:{})};}
+export function projectDailyAngles(groups,claimKey,procedureKey,origin){
   const claims=new Map();
   for(const group of groups||[]){
     for(const item of group.contributions||[]){
@@ -20,7 +20,7 @@ export function projectDailyAngles(groups,claimKey,procedureKey){
       const key=correction?JSON.stringify(['explicit-correction',normalize(text),typed]):procedure?JSON.stringify(['procedure',procedure]):typed.length?JSON.stringify(['typed',[...new Set(typed)]]):JSON.stringify(['source-text',normalize(text),semantic,item.evidence?.modality||null,item.evidence?.polarity||null]);
       const sources=[item.row,...(item.observations||[]).map(o=>o.row)].filter(r=>r?.url&&dateOf(r.publishedAt));
       const prior=claims.get(key)||{key,label:correction?'Correction / retraction':label,text,modality:item.evidence?.modality||null,polarity:item.evidence?.polarity||null,sources:[]};
-      for(const row of sources){const s=source(row);if(!prior.sources.some(v=>v.url===s.url&&v.publishedAt===s.publishedAt))prior.sources.push(s);}
+      for(const row of sources){const s=source(row,origin);if(!prior.sources.some(v=>v.url===s.url&&v.publishedAt===s.publishedAt))prior.sources.push(s);}
       claims.set(key,prior);
     }
   }
@@ -57,4 +57,19 @@ export function countEditorialAngles(groups,claimKey){
   if(!typed&&group.evidence?.label&&(group.contributions||[]).length)fallbackLabels.add(group.evidence.label);
  }
  return count+[...fallbackLabels].filter(label=>!typedLabels.has(label)).length;
+}
+
+// Selection and presentation share the same consolidated source contributions.
+// Quantity/date revisions remain visible, but don't inflate angle dimensions.
+export function countPublishedAngles(days){
+ const seen=new Set(),typedLabels=new Set(),fallbackLabels=new Set();
+ for(const day of days)for(const group of day.angles)for(const item of group.contributions){
+  const key=JSON.parse(item.key);
+  if(key[0]==='typed'){
+   typedLabels.add(group.label);
+   for(const value of key[1])seen.add(JSON.stringify(JSON.parse(value).slice(0,8)));
+  }else if(key[0]==='procedure')seen.add(JSON.stringify(key));
+  else fallbackLabels.add(group.label);
+ }
+ return seen.size+[...fallbackLabels].filter(label=>!typedLabels.has(label)).length;
 }

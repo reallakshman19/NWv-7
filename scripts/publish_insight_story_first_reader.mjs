@@ -29,7 +29,8 @@ try{
  const {sectionPreferenceKey}=await server.ssrLoadModule('/src/data/orchestrator/appSectionsRequest.js');
  const {fingerprintPreference}=await server.ssrLoadModule('/src/services/sectionRefreshState.js');
  const {distinctRankedAngles}=await server.ssrLoadModule('/src/services/insightRankedSelection.js');
- const {projectDailyAngles,countEditorialAngles}=await server.ssrLoadModule('/src/services/insightDailyAngles.js');
+ const {projectDailyAngles,countPublishedAngles}=await server.ssrLoadModule('/src/services/insightDailyAngles.js');
+ const {independentReportingOrigins,reportingOrigin}=await server.ssrLoadModule('/src/services/breakingNewsIntelligence.js');
  const {newsUrl}=await server.ssrLoadModule('/src/services/newsStoryIdentity.js');
  const {classifyReportingKind}=await server.ssrLoadModule('/src/services/insightNewsFacets.js');
  const {editorialClaimKey}=await server.ssrLoadModule('/src/insight/src/cluster/sourceAssertion.js');
@@ -51,11 +52,12 @@ try{
   const candidates=retrieve.query(id);semanticAvailable||=candidates.semanticAvailable;
   const result=graph.query(id,candidates.rows);
   const rows=result.members.map(row=>({...row,kind:classifyReportingKind(row)}));
-  const angles=distinctRankedAngles(rows),claimKey=c=>canonicalPropositionKey(editorialClaimKey(c)),days=projectDailyAngles(angles,claimKey,(text,row)=>proceduralClaimIdentity(text,row,policy.referenceIdentity));
+  const angles=distinctRankedAngles(rows),claimKey=c=>canonicalPropositionKey(editorialClaimKey(c)),days=projectDailyAngles(angles,claimKey,(text,row)=>proceduralClaimIdentity(text,row,policy.referenceIdentity),reportingOrigin);
   const angleLabels=[...new Set(days.flatMap(day=>day.angles.map(a=>a.label)))];
-  const angleCount=countEditorialAngles(angles,claimKey);
+  const angleCount=countPublishedAngles(days);
+  const reportingOrigins=independentReportingOrigins(rows);
   const memberUrls=[...new Set(rows.map(row=>row.url))];
-  audits.push({rank,anchorUrl,storyId:result.storyId,status:angleCount>=rankPolicy.minimumDistinctAngles?'selected-candidate':'insufficient-angles',candidateCount:candidates.total,verifiedMembers:rows.length,angleCount,angleLabels,dayCounts:days.map(d=>({day:d.day,angles:d.angleCount,claims:d.claimCount})),memberUrls,edges:result.edges});
+  audits.push({rank,anchorUrl,storyId:result.storyId,status:angleCount>=rankPolicy.minimumDistinctAngles?'selected-candidate':'insufficient-angles',candidateCount:candidates.total,verifiedMembers:rows.length,angleCount,angleLabels,reportingOrigins,dayCounts:days.map(d=>({day:d.day,angles:d.angleCount,claims:d.claimCount})),memberUrls,edges:result.edges});
   if(angleCount<rankPolicy.minimumDistinctAngles||!days.length)continue;
   // Reuse prior identity only through surviving direct ranked witnesses.
   const priorMatches=previousStories.filter(s=>s.memberUrls?.includes(anchorUrl)&&(s.rankAnchors?.some(a=>memberUrls.includes(a.url))||s.memberUrls.filter(url=>memberUrls.includes(url)).length>=2));
@@ -64,7 +66,7 @@ try{
   if(reciprocal.length===1)idKey=reciprocal[0][0];
   const priorScope=details.get(idKey);
   if(priorScope&&!priorScope.detail.memberUrls.includes(anchorUrl))idKey='report:'+hash(anchorUrl);
-  const detail={id:idKey,title:story.title,anchorUrl,memberUrls,days,angleLabels,angleCount,reportCount:rows.length};
+  const detail={id:idKey,title:story.title,anchorUrl,memberUrls,days,angleLabels,angleCount,reportingOrigins,reportCount:rows.length};
   // Only a source-verified direct scope may group ranked anchors; unrelated
   // reports cannot become a group through a chain of semantic neighbours.
   const prior=details.get(idKey);
@@ -76,7 +78,7 @@ try{
  const summaries=[];
  for(const {detail,rankAnchors,imageUrl} of details.values()){
   const file='detail-'+hash(detail)+'.json';await atomic(join(output,file),detail);
-  summaries.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,detail:file,imageUrl});
+  summaries.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,originCount:detail.reportingOrigins.length,dayCount:detail.days.length,detail:file,imageUrl});
  }
  const publication={version:1,rankedAt:authority.rankedAt,referenceMs:manifest.referenceMs,rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,rankedCount:authority.rows.length,rankDiagnostics:authority.rankDiagnostics||null,semanticAvailable,stories:summaries};
  // Publish full reader edition as one Git transaction. The rank trace and

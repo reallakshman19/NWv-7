@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {newsUrl} from '../../src/services/newsStoryIdentity.js';
 import {isInsightHistoricalReport} from '../../src/services/insightRetention.js';
-import {readScopedReferences,compareScopedReferences} from '../../src/insight/src/cluster/scopedReferences.js';
+import {readScopedReferences,compareScopedReferences,sourceHeadlineText} from '../../src/insight/src/cluster/scopedReferences.js';
 import {readSourceAssertion,compareAssertionEvidence,readEditorialEvidence,supportsEditorialClaim,editorialClaimKey} from '../../src/insight/src/cluster/sourceAssertion.js';
 import {readLeadershipSuccession,compatibleSuccession} from '../../src/insight/src/cluster/leadershipSuccession.js';
 import {explicitEventId,hasConflictingEventIdentity,isGenericPublisherPage} from '../../src/insight/src/cluster/eventOccurrenceIdentity.ts';
@@ -12,6 +12,8 @@ import {prepareEventReferences,buildEventReferenceIndex,referenceCandidates,comp
 import {canonicalPropositionKey} from '../../src/services/insightPropositionSemantics.js';
 import {propositionIdentity,buildObjectIndex,comparePropositions,namedObjectCandidates} from './claim-relationships.mjs';
 import {digest,incrementalCache} from './incremental-cache.mjs';
+import {historicalRetrievalFeatures,exactHistoricalClaim} from '../../src/services/insightHistoricalRetrievalFeatures.js';
+import {INSIGHT_RANK_INTERVAL_MS} from '../../src/services/insightHistoryPolicy.js';
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const normalized=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
@@ -29,7 +31,7 @@ export function prepareEvidence(row,editorial=readEditorialEvidence(row),referen
   const propositions=[...headlinePropositions,...editorial.excerptClaims.map(c=>propositionIdentity(c,canonicalPropositionKey(editorialClaimKey(c)))).filter(Boolean)];
   const scopes=refs.thread.map(key=>qualifiedThreadKey(key,row)).filter(Boolean);
   if(succession)scopes.push(succession.key);
-  return {row:{...row,editorialEvidence:editorial},refs,references:prepareEventReferences(row,referencePolicy),propositions,headlinePropositions,scopes:[...new Set(scopes)],succession,assertion:readSourceAssertion(row),claims,origin:sourceOriginEvidence(row),explicitId:explicitEventId(row)};
+  return {row:{...row,editorialEvidence:editorial},historical:historicalRetrievalFeatures(row,editorial),refs,references:prepareEventReferences(row,referencePolicy),propositions,headlinePropositions,scopes:[...new Set(scopes)],succession,assertion:readSourceAssertion(row),claims,origin:sourceOriginEvidence(row),explicitId:explicitEventId(row)};
 }
 const relation=(type,basis,left,right,evidence=[],storyKey=null)=>({type,basis,storyKey,evidence,leftUrl:left.row.url,rightUrl:right.row.url,leftTitle:left.row.title,rightTitle:right.row.title});
 // These are bounded, inspectable source relationships, not inferred facts.
@@ -43,9 +45,28 @@ export function classifyEvidence(left,right,retrieval=null,objectIndex=null,poli
   const typed=compareAssertionEvidence(left.assertion,right.assertion);
   const equalClaims=left.claims.filter(c=>right.claims.some(d=>supportsEditorialClaim(c,d)));
   const shared=left.scopes.filter(key=>right.scopes.includes(key)&&(!key.startsWith('leadership-succession:')||compatibleSuccession(left.succession,right.succession)));
+  const age=Math.abs(a.publishedAt-b.publishedAt);
+  const directScopes=common.direct.filter(key=>!key.startsWith('exact-headline:'));
+  const exactHeadline=normalized(sourceHeadlineText(a.title))===normalized(sourceHeadlineText(b.title))&&common.direct.some(key=>key.startsWith('exact-headline:'));
+  if(!occurrenceConflict&&age<=INSIGHT_RANK_INTERVAL_MS&&exactHeadline&&left.origin.agency&&left.origin.agency===right.origin.agency){
+    const relayText=row=>normalized(row.summary).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+    const headlineText=row=>normalized(sourceHeadlineText(row.title)).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+    const headlineOnly=(row,origin)=>origin.relay&&(!row.summary||relayText(row)===headlineText(row)||relayText(row).startsWith(headlineText(row)+' '+origin.agency));
+    if(relayText(a)===relayText(b)||headlineOnly(a,left.origin)||headlineOnly(b,right.origin))return relation('same-report','same credited wire headline and source text or headline-only relay',left,right,[left.origin.agency]);
+  }
   if(!occurrenceConflict&&left.explicitId&&left.explicitId===right.explicitId)return relation('same-occurrence','explicit source occurrence identifier',left,right,[left.explicitId]);
   if(!occurrenceConflict&&typed.relation==='same'&&left.assertion?.date&&left.assertion.date===right.assertion?.date&&equalClaims.length)return relation('same-occurrence','same dated typed assertion',left,right,equalClaims.map(c=>c.scope));
   if(shared.length===1&&left.scopes.length===1&&right.scopes.length===1)return relation('same-story','qualified shared source scope',left,right,shared,shared[0]);
+  // Mature source-local witnesses, not topic similarity. Distinct dated
+  // occurrences stay separate; a direct typed development is story-level.
+  if(!occurrenceConflict&&!shared.length){
+    if(age<=INSIGHT_RANK_INTERVAL_MS&&directScopes.length===1)return relation('same-story','direct source-scoped action',left,right,directScopes);
+    if(left.historical&&right.historical&&exactHistoricalClaim(left.historical,right.historical,age))return relation('same-story','exact source-local historical claim',left,right,equalClaims.map(c=>c.scope));
+    const x=left.assertion,y=right.assertion;
+    if(x&&y&&['same','thread'].includes(typed.relation)&&x.actor.length>=2&&x.object.length>=2&&(age<=INSIGHT_RANK_INTERVAL_MS||x.date&&x.date===y.date)&&!(x.date&&y.date&&x.date!==y.date))return relation('same-story','exact typed actor/action/object continuity',left,right,typed.evidence);
+    const legal=common.thread.filter(k=>k.startsWith('tribunal-disclosure-order:'));
+    if(age<=INSIGHT_RANK_INTERVAL_MS&&legal.length===1)return relation('same-story','direct scoped legal proceeding',left,right,legal);
+  }
   if(policy&&!occurrenceConflict&&!shared.length){
     const witness=comparePropositions(left,right,objectIndex,policy);
     if(witness)return relation(witness.type,witness.basis,left,right,[witness.evidence]);
@@ -85,13 +106,16 @@ export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previ
     add(byCanonical,row.url,record.url);
     if(value.scopes.length===1)add(scopeGroups,value.scopes[0],record.url);
     if(value.explicitId)add(direct,'event:'+value.explicitId,record.url);
+    for(const key of value.refs.direct)add(direct,'scope:'+key,record.url);
+    for(const key of value.refs.thread.filter(k=>k.startsWith('tribunal-disclosure-order:')))add(direct,'scope:'+key,record.url);
+    for(const key of value.historical.keys.filter(k=>k.startsWith('claim:')))add(direct,key,record.url);
     for(const claim of value.claims)add(direct,'claim:'+editorialClaimKey(claim),record.url);
   }
   const objectIndex=buildObjectIndex(prepared);
   const referenceIndex=buildEventReferenceIndex(prepared,policy?.referenceIdentity);
   // Pair classification depends on both source rows, policy and corpus rarity
   // decisions. Invalidate affected pairs if a name/object crosses a threshold.
-  const relationCache=incrementalCache(previousRelationships,digest(['pair-v3',policy]));
+  const relationCache=incrementalCache(previousRelationships,digest(['pair-v4',policy]));
   const dependencies=new Map();
   function dependency(id,value){
     if(dependencies.has(id))return dependencies.get(id);
@@ -105,6 +129,7 @@ export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previ
     const candidates=new Map(retrieved.map(row=>[row.url,row]));
     if(anchor.scopes.length===1)for(const peer of scopeGroups.get(anchor.scopes[0])||[])if(!candidates.has(peer))candidates.set(peer,null);
     if(anchor.explicitId)for(const peer of direct.get('event:'+anchor.explicitId)||[])if(!candidates.has(peer))candidates.set(peer,null);
+    for(const key of [...anchor.refs.direct,...anchor.refs.thread.filter(k=>k.startsWith('tribunal-disclosure-order:'))].map(k=>'scope:'+k).concat(anchor.historical.keys.filter(k=>k.startsWith('claim:'))))for(const peer of direct.get(key)||[])if(!candidates.has(peer))candidates.set(peer,null);
     for(const claim of anchor.claims)for(const peer of direct.get('claim:'+editorialClaimKey(claim))||[])if(!candidates.has(peer))candidates.set(peer,null);
     for(const claim of anchor.propositions)for(const peer of objectIndex.postings.get(JSON.stringify(claim.object))||[])if(!candidates.has(peer))candidates.set(peer,null);
     for(const peer of namedObjectCandidates(anchor,objectIndex,policy?.identity))if(!candidates.has(peer))candidates.set(peer,null);
