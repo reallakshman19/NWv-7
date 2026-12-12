@@ -74,7 +74,7 @@ def publish(root, policy):
         # Retain distinct versions in ledger; only latest text is indexed.
         key = fingerprint(version["content"])
         documents[record["url"]] = key
-        texts[key] = version["title"] + "\n" + version.get("summary", "")
+        texts[key] = "\n".join(json.loads(version["content"]))
     vectors = {}
     for key in texts:
         encoded = cache.get(key)

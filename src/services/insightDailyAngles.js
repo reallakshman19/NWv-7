@@ -1,0 +1,36 @@
+// Pure reader projection: no NLP, rank scoring or network access.
+// Upstream evidence groups retain modality, polarity, changed quantities and
+// distinct source claims. Consolidation here is only exact claim identity.
+const normalize=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
+const dateOf=stamp=>Number.isFinite(Number(stamp))&&Number(stamp)>0?new Date(Number(stamp)).toISOString().slice(0,10):null;
+function source(row){return {url:row.url,title:row.title,publisher:row.publisher||row.source||null,publishedAt:Number(row.publishedAt)};}
+export function projectDailyAngles(groups){
+  const claims=new Map();
+  for(const group of groups||[]){
+    const label=group.evidence?.label;
+    for(const item of group.contributions||[]){
+      const text=item.evidence?.scope,day=dateOf(item.row?.publishedAt);
+      if(!text||!day||!item.row?.url||!label)continue;
+      // Preserve distinct dated scope, polarity, quantity and attribution.
+      const semantic=item.claims?.length?item.claims.map(c=>JSON.stringify([c.predicate,c.state,c.modality,c.polarity,c.actor,c.object,c.quantities,c.timeScope])).sort():[];
+      const key=JSON.stringify([label,normalize(text),semantic,item.evidence?.modality||null,item.evidence?.polarity||null]);
+      const sources=[item.row,...(item.observations||[]).map(o=>o.row)].filter(r=>r?.url&&dateOf(r.publishedAt));
+      const prior=claims.get(key)||{key,label,text,modality:item.evidence?.modality||null,polarity:item.evidence?.polarity||null,sources:[]};
+      for(const row of sources){const s=source(row);if(!prior.sources.some(v=>v.url===s.url&&v.publishedAt===s.publishedAt))prior.sources.push(s);}
+      claims.set(key,prior);
+    }
+  }
+  const days=new Map();
+  for(const item of claims.values()){
+    item.sources.sort((a,b)=>a.publishedAt-b.publishedAt||a.url.localeCompare(b.url));
+    const day=dateOf(item.sources[0]?.publishedAt);if(!day)continue;
+    if(!days.has(day))days.set(day,new Map());
+    const angles=days.get(day);if(!angles.has(item.label))angles.set(item.label,[]);
+    angles.get(item.label).push(item);
+  }
+  return [...days].sort(([a],[b])=>b.localeCompare(a)).map(([day,angles])=>{
+    const groups=[...angles].sort(([a],[b])=>a.localeCompare(b)).map(([label,contributions])=>({label,contributions:contributions.sort((a,b)=>a.sources[0].publishedAt-b.sources[0].publishedAt||a.key.localeCompare(b.key))}));
+    const first=groups.flatMap(g=>g.contributions).sort((a,b)=>b.sources[0].publishedAt-a.sources[0].publishedAt||a.key.localeCompare(b.key))[0];
+    return {day,summary:first.text,angleCount:groups.length,claimCount:groups.reduce((n,g)=>n+g.contributions.length,0),angles:groups};
+  });
+}

@@ -1,0 +1,79 @@
+import {createHash} from 'node:crypto';
+import {newsUrl} from '../../src/services/newsStoryIdentity.js';
+import {isInsightHistoricalReport} from '../../src/services/insightRetention.js';
+import {readScopedReferences,compareScopedReferences} from '../../src/insight/src/cluster/scopedReferences.js';
+import {readSourceAssertion,compareAssertionEvidence,readEditorialEvidence,supportsEditorialClaim,editorialClaimKey} from '../../src/insight/src/cluster/sourceAssertion.js';
+import {readLeadershipSuccession,compatibleSuccession} from '../../src/insight/src/cluster/leadershipSuccession.js';
+import {explicitEventId,hasConflictingEventIdentity,isGenericPublisherPage} from '../../src/insight/src/cluster/eventOccurrenceIdentity.ts';
+import {qualifiedThreadKey} from '../../src/services/insightStoryThread.js';
+import {sourceOriginEvidence} from '../../src/services/insightSourceOrigin.js';
+
+const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const normalized=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
+export function projectLedgerSource(record){
+  const v=record.versions.at(-1),url=newsUrl({url:v.originalUrl||record.url});
+  return {...v,id:'report:'+hash(record.url),url,canonicalUrl:url,excerpt:v.summary,publisher:v.source,hidden:false};
+}
+export function prepareEvidence(row) {
+  const refs=readScopedReferences(row),succession=readLeadershipSuccession(row);
+  const claims=readEditorialEvidence(row).titleClaims.filter(c=>c.basis!=='role-action'&&c.actor?.length&&c.object?.length);
+  const scopes=refs.thread.map(key=>qualifiedThreadKey(key,row)).filter(Boolean);
+  if(succession)scopes.push(succession.key);
+  return {row,refs,scopes:[...new Set(scopes)],succession,assertion:readSourceAssertion(row),claims,origin:sourceOriginEvidence(row),explicitId:explicitEventId(row)};
+}
+const relation=(type,basis,left,right,evidence=[],storyKey=null)=>({type,basis,storyKey,evidence,leftUrl:left.row.url,rightUrl:right.row.url,leftTitle:left.row.title,rightTitle:right.row.title});
+// These are bounded, inspectable source relationships, not inferred facts.
+// Retrieval similarity is never accepted as membership or occurrence proof.
+export function classifyEvidence(left,right,retrieval=null){
+  const a=left.row,b=right.row;
+  if(a.url&&a.url===b.url)return relation('same-report','canonical article identity',left,right);
+  if(left.origin.agency&&left.origin.agency===right.origin.agency&&normalized(a.title)===normalized(b.title)&&normalized(a.summary)===normalized(b.summary))return relation('same-report','exact text with same attributed wire origin',left,right,[left.origin.agency]);
+  const common=compareScopedReferences(left.refs,right.refs);
+  const occurrenceConflict=hasConflictingEventIdentity(a,b);
+  const typed=compareAssertionEvidence(left.assertion,right.assertion);
+  const equalClaims=left.claims.filter(c=>right.claims.some(d=>supportsEditorialClaim(c,d)));
+  const shared=left.scopes.filter(key=>right.scopes.includes(key)&&(!key.startsWith('leadership-succession:')||compatibleSuccession(left.succession,right.succession)));
+  if(!occurrenceConflict&&left.explicitId&&left.explicitId===right.explicitId)return relation('same-occurrence','explicit source occurrence identifier',left,right,[left.explicitId]);
+  if(!occurrenceConflict&&typed.relation==='same'&&left.assertion?.date&&left.assertion.date===right.assertion?.date&&equalClaims.length)return relation('same-occurrence','same dated typed assertion',left,right,equalClaims.map(c=>c.scope));
+  if(shared.length===1)return relation('same-story','qualified shared source scope',left,right,shared,shared[0]);
+  if(shared.length>1)return relation('uncertain','multiple source scopes require disambiguation',left,right,shared);
+  // A conflicting event identity does not by itself prove two events are
+  // unrelated as a continuing story. Never discard separate occurrences.
+  if(occurrenceConflict)return relation('uncertain','distinct or conflicting occurrence identity',left,right,common.direct);
+  if(typed.relation==='same'||typed.relation==='thread'||typed.relation==='related'||common.direct.length||common.thread.length||equalClaims.length)return relation('related-context','source relationship without qualified story identity',left,right,[...typed.evidence,...common.direct,...common.thread,...equalClaims.map(c=>c.scope)]);
+  if(retrieval)return relation('uncertain','retrieval candidate; source membership unresolved',left,right);
+  return relation('uncertain','no discriminating source evidence',left,right);
+}
+// Full ledger scope index is built independently of ranked anchors. No
+// connected-component or transitive merge: a shared scope is an explicit
+// identity, ambiguous multi-scope reports are never used as bridge members.
+export function buildEvidenceGraph(records,referenceMs,historyHours) {
+  const prepared=new Map(),byCanonical=new Map(),scopeGroups=new Map(),direct=new Map();
+  const add=(map,key,id)=>{if(!map.has(key))map.set(key,new Set());map.get(key).add(id);};
+  for(const record of records){
+    const row=projectLedgerSource(record);
+    if(!row.url||!isInsightHistoricalReport(row,referenceMs,historyHours)||isGenericPublisherPage(row))continue;
+    const value=prepareEvidence(row);prepared.set(record.url,value);
+    add(byCanonical,row.url,record.url);
+    if(value.scopes.length===1)add(scopeGroups,value.scopes[0],record.url);
+    if(value.explicitId)add(direct,'event:'+value.explicitId,record.url);
+    for(const claim of value.claims)add(direct,'claim:'+editorialClaimKey(claim),record.url);
+  }
+  const lookup=url=>{const ids=byCanonical.get(newsUrl({url}));return ids?.size===1?[...ids][0]:null;};
+  function query(id,retrieved=[]){
+    const anchor=prepared.get(id);if(!anchor)return {anchor:null,edges:[],members:[]};
+    const candidates=new Map(retrieved.map(row=>[row.url,row]));
+    if(anchor.scopes.length===1)for(const peer of scopeGroups.get(anchor.scopes[0])||[])if(!candidates.has(peer))candidates.set(peer,null);
+    if(anchor.explicitId)for(const peer of direct.get('event:'+anchor.explicitId)||[])if(!candidates.has(peer))candidates.set(peer,null);
+    for(const claim of anchor.claims)for(const peer of direct.get('claim:'+editorialClaimKey(claim))||[])if(!candidates.has(peer))candidates.set(peer,null);
+    const edges=[],members=[anchor.row];
+    for(const [other,signal] of candidates){
+      const peer=prepared.get(other);if(!peer||other===id)continue;
+      const edge=classifyEvidence(anchor,peer,signal);
+      edges.push({...edge,retrieval:signal?.channels||null});
+      if(['same-occurrence','same-story','same-report'].includes(edge.type))members.push(peer.row);
+    }
+    return {anchor:anchor.row,storyId:anchor.scopes.length===1?'scope:'+hash(anchor.scopes[0]):anchor.explicitId?'event:'+hash(anchor.explicitId):'report:'+hash(id),edges,members};
+  }
+  return {lookup,query,prepared,scopeGroups,metrics:{reports:prepared.size,qualifiedScopes:scopeGroups.size,ambiguousCanonical:[...byCanonical.values()].filter(v=>v.size>1).length}};
+}

@@ -1,0 +1,69 @@
+import {readFile,writeFile,mkdir,rename} from 'node:fs/promises';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {gzipSync} from 'node:zlib';
+import {createServer} from 'vite';
+import {buildEntityIndex,createHybridRetriever} from './insight-story-first/hybrid-retrieval.mjs';
+const arg=name=>{const at=process.argv.indexOf(name);return at<0?null:process.argv[at+1];};
+const root=arg('--store')||'data/insight-story-first',source=arg('--source')||'public/newsdata',output=arg('--output')||'public/newsdata/insight_story_first';
+const read=async path=>JSON.parse(await readFile(path,'utf8'));
+const optional=async path=>{try{return await read(path);}catch(e){if(e.code==='ENOENT')return null;throw e;}};
+const atomic=async(path,data)=>{await writeFile(path+'.tmp',JSON.stringify(data));await rename(path+'.tmp',path);};
+const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const policy=await read('config/insight_story_first.json'),rankPolicy=await read('config/insight_ranked_briefing.json');
+const manifest=await read(join(root,'manifest.json'));
+const records=(await Promise.all(manifest.shards.map(name=>read(join(root,name))))).flat();
+const lexical=await read(join(root,manifest.index)),semantic=await optional(join(root,'semantic-index.json'));
+const entities=buildEntityIndex(records,await optional(join(root,'entity-index.json')),policy.relationshipVersion);
+const retrieve=createHybridRetriever(lexical,entities,semantic,records,policy,manifest.index);
+const server=await createServer({configFile:false,server:{middlewareMode:true,watch:null},appType:'custom',logLevel:'error'});
+try{
+ const {buildEvidenceGraph}=await server.ssrLoadModule('/scripts/insight-story-first/evidence-graph.mjs');
+ const {buildPublishedRankAuthority}=await server.ssrLoadModule('/src/services/insightPublishedRankHistory.js');
+ const {rankedInsightAnchors}=await server.ssrLoadModule('/src/services/insightRankAuthority.js');
+ const {getDefaultSettings}=await server.ssrLoadModule('/src/utils/storage.js');
+ const {sectionPreferenceKey}=await server.ssrLoadModule('/src/data/orchestrator/appSectionsRequest.js');
+ const {fingerprintPreference}=await server.ssrLoadModule('/src/services/sectionRefreshState.js');
+ const {distinctRankedAngles}=await server.ssrLoadModule('/src/services/insightRankedSelection.js');
+ const {projectDailyAngles}=await server.ssrLoadModule('/src/services/insightDailyAngles.js');
+ const {newsUrl}=await server.ssrLoadModule('/src/services/newsStoryIdentity.js');
+ const {classifyReportingKind}=await server.ssrLoadModule('/src/services/insightNewsFacets.js');
+ const graph=buildEvidenceGraph(records,manifest.referenceMs,policy.historyHours);
+ const snapshot=await read(join(source,'sections_latest.json'));
+ const settings=getDefaultSettings(),fingerprint=fingerprintPreference(sectionPreferenceKey(settings));
+ const authority=buildPublishedRankAuthority(snapshot,settings,fingerprint);
+ if(!authority)throw Error('No genuine ranked snapshot authority; retain previous publication');
+ const anchors=rankedInsightAnchors(authority,authority.rankedAt),details=new Map(),audits=[];
+ let semanticAvailable=false;
+ for(const {rank,story} of anchors){
+  const anchorUrl=newsUrl(story),id=graph.lookup(anchorUrl);
+  if(!id){audits.push({rank,anchorUrl,status:'missing-or-ambiguous-source'});continue;}
+  const candidates=retrieve(id);semanticAvailable||=candidates.semanticAvailable;
+  const result=graph.query(id,candidates.rows);
+  const rows=result.members.map(row=>({...row,kind:classifyReportingKind(row)}));
+  const angles=distinctRankedAngles(rows),days=projectDailyAngles(angles);
+  const angleLabels=[...new Set(days.flatMap(day=>day.angles.map(a=>a.label)))];
+  audits.push({rank,anchorUrl,storyId:result.storyId,status:angles.length>=rankPolicy.minimumDistinctAngles?'selected-candidate':'insufficient-angles',candidateCount:candidates.total,verifiedMembers:rows.length,angleCount:angles.length,edges:result.edges});
+  if(angles.length<rankPolicy.minimumDistinctAngles||!days.length)continue;
+  const idKey=result.storyId;
+  const detail={id:idKey,title:story.title,anchorUrl,memberUrls:[...new Set(rows.map(row=>row.url))],days,angleLabels,angleCount:angles.length,reportCount:rows.length};
+  // Only a source-verified direct scope may group ranked anchors; unrelated
+  // reports cannot become a group through a chain of semantic neighbours.
+  const prior=details.get(idKey);
+  if(prior){prior.rankAnchors.push({url:anchorUrl,rank});continue;}
+  details.set(idKey,{detail,rankAnchors:[{url:anchorUrl,rank}],imageUrl:story.imageUrl||null});
+ }
+ await mkdir(output,{recursive:true});
+ const summaries=[];
+ for(const {detail,rankAnchors,imageUrl} of details.values()){
+  const file='detail-'+hash(detail)+'.json';await atomic(join(output,file),detail);
+  summaries.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,detail:file,imageUrl});
+ }
+ const publication={version:1,rankedAt:authority.rankedAt,referenceMs:manifest.referenceMs,rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,rankedCount:authority.rows.length,semanticAvailable,stories:summaries};
+ // Publish full reader edition as one Git transaction. The rank trace and
+ // unresolved evidence remain in producer storage, never in browser payload.
+ await atomic(join(root,'entity-index.json'),{version:entities.version,documents:entities.documents});
+ await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:graph.metrics,anchors:audits});
+ await atomic(join(output,'manifest.json'),publication);
+ console.log(JSON.stringify({ledger:manifest.metrics,entity:entities.metrics,graph:graph.metrics,ranked:anchors.length,selected:summaries.length,semanticAvailable,manifestGzip:gzipSync(JSON.stringify(publication)).length,detailGzipMax:Math.max(0,...[...details.values()].map(x=>gzipSync(JSON.stringify(x.detail)).length))}));
+}finally{await server.close();}
