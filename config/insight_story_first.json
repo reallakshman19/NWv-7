@@ -69,5 +69,23 @@
     "new",
     "more",
     "most"
-  ]
+  ],
+  "semantic": {
+    "model": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "855bcf54d21334332f75db10bdd48970ff0ef547",
+    "modelFile": "onnx/model.onnx",
+    "tokenizerFile": "tokenizer.json",
+    "maxTokens": 256,
+    "batchSize": 24,
+    "threads": 2,
+    "dimension": 384
+  },
+  "retrieval": {
+    "fusionConstant": 60,
+    "lexicalWeight": 1,
+    "entityWeight": 1,
+    "semanticWeight": 1,
+    "initialCandidateCount": 40
+  },
+  "relationshipVersion": 1
 }

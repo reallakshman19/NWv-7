@@ -4,18 +4,21 @@ import {createHash} from 'node:crypto';
 import {reconcileLedger} from './insight-story-first/ledger.mjs';
 import {buildIndex} from './insight-story-first/retrieval.mjs';
 const policy=JSON.parse(await readFile('config/insight_story_first.json','utf8'));
-const root='data/insight-story-first',source='public/newsdata';
+const arg=name=>{const at=process.argv.indexOf(name);return at<0?null:process.argv[at+1];};
+const root=arg('--store')||'data/insight-story-first',source=arg('--source')||'public/newsdata';
 const read=async path=>JSON.parse(await readFile(path,'utf8'));
 const optional=async path=>{try{return await read(path);}catch(e){if(e.code==='ENOENT')return null;throw e;}};
 const current=await read(join(source,'insight_latest.json'));
 const snapshots=[current];
 for(const name of (await readdir(source)).filter(n=>/^insight_20\d{2}-\d{2}-\d{2}\.json$/.test(n)).sort())snapshots.push(await read(join(source,name)));
-const prior=await optional(join(root,'manifest.json'));
-const priorRecords=prior?await Promise.all(prior.shards.map(name=>read(join(root,name)))):[];
-const priorIndex=prior?await read(join(root,prior.index)):null;
-const ledger=reconcileLedger(snapshots,priorRecords.flat(),current.fetchedAt,policy.historyHours);
-const index=buildIndex(ledger.records,priorIndex,policy);
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+const verified=async(name,pattern)=>{if(!pattern.test(name))throw Error('Invalid producer shard name');const value=await read(join(root,name));if(!name.endsWith(digest(value)+'.json'))throw Error('Producer shard checksum mismatch: '+name);return value;};
+let priorRecords=[],priorIndex=null;
+try{const prior=await optional(join(root,'manifest.json'));if(prior){priorRecords=await Promise.all(prior.shards.map(name=>verified(name,/^20\\d{2}-\\d{2}-\\d{2}-[a-f0-9]{64}\\.json$/)));priorIndex=await verified(prior.index,/^index-[a-f0-9]{64}\\.json$/);}}catch(error){console.warn('[Insight producer] Rebuilding from original dated archive:',error.message);priorRecords=[];priorIndex=null;}
+if(!current.fetchedAt||!Array.isArray(current.stories)||!current.stories.length)throw Error('No original dated acquisition; preserve previous complete publication');
+const ledger=reconcileLedger(snapshots,priorRecords.flat(),current.fetchedAt,policy.historyHours);
+if(!ledger.records.length)throw Error('No retained source reports; preserve previous complete publication');
+const index=buildIndex(ledger.records,priorIndex,policy);
 const groups=new Map();for(const record of ledger.records){const day=new Date(record.versions.at(-1).publishedAt).toISOString().slice(0,10);if(!groups.has(day))groups.set(day,[]);groups.get(day).push(record);}
 await mkdir(root,{recursive:true});
 const write=async(name,value)=>{const path=join(root,name);await writeFile(path+'.tmp',JSON.stringify(value));await rename(path+'.tmp',path);};

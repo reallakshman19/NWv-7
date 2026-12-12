@@ -1,0 +1,92 @@
+import {createHash} from 'node:crypto';
+import {extractLocalEntities} from '../../src/adapters/nlpAdapter.js';
+import {createRetriever} from './retrieval.mjs';
+
+const canonical=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+export function entityKeys(text) {
+  const values=extractLocalEntities(text);
+  return [...new Set(Object.entries(values).flatMap(([kind,items])=>items.map(item=>kind+':'+canonical(item))))].sort();
+}
+export function buildEntityIndex(records,previous,version) {
+  const cache=new Map((previous?.documents||[]).map(row=>[row.url,row]));
+  let reused=0,computed=0;
+  const documents=records.map(record=>{
+    const source=record.versions.at(-1);
+    const old=cache.get(record.url);
+    const keys=previous?.version===version&&old?.content===source.content?old.keys:null;
+    if(keys)reused++;else computed++;
+    return {url:record.url,content:source.content,keys:keys||entityKeys(source.title+' '+source.summary)};
+  });
+  return {version,documents,metrics:{reused,computed}};
+}
+export function createEntityRetriever(index) {
+  const postings=new Map();
+  for(const doc of index.documents)for(const key of doc.keys){
+    if(!postings.has(key))postings.set(key,[]);
+    postings.get(key).push(doc.url);
+  }
+  return (keys,exclude)=>{
+    const scores=new Map();
+    for(const key of new Set(keys)){
+      const matches=postings.get(key)||[];
+      const weight=Math.log1p(index.documents.length/Math.max(matches.length,1));
+      for(const url of matches)if(url!==exclude)scores.set(url,(scores.get(url)||0)+weight);
+    }
+    return [...scores].map(([url,score])=>({url,score})).sort((a,b)=>b.score-a.score||a.url.localeCompare(b.url));
+  };
+}
+export function createSemanticRetriever(semantic,records,ledgerIndex) {
+  if(!semantic||semantic.ledgerIndex!==ledgerIndex)return null;
+  const expected=new Map(records.map(r=>[r.url,createHash('sha256').update(r.versions.at(-1).content).digest('hex')]));
+  const dimension=semantic.model.dimension,decoded=new Map();
+  for(const [url,content] of Object.entries(semantic.documents)){
+    if(expected.get(url)!==content)continue;
+    const raw=Buffer.from(semantic.vectors[content]||'','base64');
+    if(raw.length!==dimension*4)continue;
+    const vector=Float32Array.from({length:dimension},(_,i)=>raw.readFloatLE(i*4));
+    if(vector.every(Number.isFinite))decoded.set(url,vector);
+  }
+  if(decoded.size!==expected.size)return null;
+  return url=>{
+    const anchor=decoded.get(url);
+    if(!anchor)return [];
+    const scores=[];
+    for(const [other,vector] of decoded){
+      if(other===url)continue;
+      let score=0;for(let i=0;i<dimension;i++)score+=anchor[i]*vector[i];
+      scores.push({url:other,score});
+    }
+    return scores.sort((a,b)=>b.score-a.score||a.url.localeCompare(b.url));
+  };
+}
+// Each channel contributes candidates independently. No hard per-day evidence quota.
+// The shortlist is retrieval only, never a proof of a story relationship.
+export function createHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex) {
+  const lexicalQuery=createRetriever(lexical,policy);
+  const entityQuery=createEntityRetriever(entities);
+  const semanticQuery=createSemanticRetriever(semantic,records,ledgerIndex);
+  const byUrl=new Map(records.map(r=>[r.url,r.versions.at(-1)]));
+  const byEntity=new Map(entities.documents.map(d=>[d.url,d.keys]));
+  const p=policy.retrieval;
+  return (url,{limit=p.initialCandidateCount}={})=>{
+    const source=byUrl.get(url);
+    if(!source)return {rows:[],semanticAvailable:Boolean(semanticQuery)};
+    const groups=[
+      ['lexical',p.lexicalWeight,lexicalQuery(source.title+' '+source.summary,{excludeUrl:url})],
+      ['entity',p.entityWeight,entityQuery(byEntity.get(url)||[],url)],
+      ['semantic',p.semanticWeight,semanticQuery?semanticQuery(url):[]],
+    ];
+    const fused=new Map();
+    for(const [channel,weight,rows] of groups){
+      for(let i=0;i<rows.length;i++){
+        const row=rows[i],prior=fused.get(row.url)||{url:row.url,score:0,channels:{}};
+        prior.score+=weight/(p.fusionConstant+i+1);
+        prior.channels[channel]={rank:i+1,score:row.score};
+        fused.set(row.url,prior);
+      }
+    }
+    const rows=[...fused.values()].sort((a,b)=>b.score-a.score||a.url.localeCompare(b.url));
+    // Explicit null retrieves full combined candidate population for recall audits.
+    return {rows:limit===null?rows:rows.slice(0,limit),total:rows.length,semanticAvailable:Boolean(semanticQuery)};
+  };
+}
