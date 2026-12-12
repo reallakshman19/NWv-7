@@ -13,6 +13,8 @@ export function buildEpisodeIndex(prepared,policy){
  const stop=new Set([...policy.stopWords,...policy.referenceIdentity.ignoredNames,...policy.issueFrame.ignoredContext]);
  const useful=t=>t.length>=policy.minTokenLength&&!stop.has(t)&&/\p{L}/u.test(t);
  const span=text=>({text,words:unique(tokens(text).filter(useful))});
+ // A coordinated list of proper names can denote multiple distinct subjects.
+ const compoundTitle=text=>/\p{Lu}[\p{L}\p{M}\p{N}-]+\s*(?:,|\s+and\s+|\s+&\s+)\s*\p{Lu}[\p{L}\p{M}\p{N}-]+(?:\s*(?:,|\s|$))/u.test(String(text||''));
  const phrases=text=>{const ts=tokens(text),out=[];for(let i=0;i+1<ts.length;i++)if(useful(ts[i])&&useful(ts[i+1])&&ts[i]!==ts[i+1])out.push(ts[i]+' '+ts[i+1]);return unique(out);};
  for(const [id,v] of prepared){
   const title=span(v.row.title),lead=String(v.row.summary||v.row.excerpt||'').slice(0,policy.referenceIdentity.maxLeadCharacters);
@@ -21,26 +23,26 @@ export function buildEpisodeIndex(prepared,policy){
   const names=unique([...(v.historical.names||[]),...(v.historical.places||[])].map(normalize).filter(n=>tokens(n).some(useful)&&spans.some(s=>contains(s.text,n))));
   const titlePhrases=phrases(title.text);
   const allPhrases=unique(spans.flatMap(s=>phrases(s.text)));
-  const frame={title,spans,words,names,titlePhrases,allPhrases};
+  const frame={title,spans,words,names,titlePhrases,allPhrases,compound:compoundTitle(title.text)};
   frames.set(v,frame);
   for(const t of words)add(frequency,t,id);
   for(const phrase of allPhrases)add(postings,'phrase:'+phrase,id);
   for(const phrase of titlePhrases)add(postings,'title:'+phrase,id);
-  for(const name of names)add(postings,'name:'+name,id);
  }
- return {frames,frequency,postings,size:prepared.size,policy};
+ const index={frames,frequency,postings,size:prepared.size,policy};
+ for(const f of frames.values()){f.rareWords=new Set(f.words.filter(t=>rare(t,index)));f.rarePhrases=new Set(f.allPhrases.filter(p=>rarePhrase(p,index)));f.titlePhraseSet=new Set(f.titlePhrases);}
+ return index;
 }
 function rare(t,index){return index.size>0&&(index.frequency.get(t)?.size||0)/index.size<=index.policy.identity.maxObjectDocumentFraction;}
 function rarePhrase(p,index){return tokens(p).every(t=>rare(t,index));}
 export function episodeDependencies(v,index){
  const f=index?.frames.get(v);if(!f)return [];
- return [f.words.filter(t=>rare(t,index)),f.allPhrases.filter(p=>rarePhrase(p,index))];
+ return [[...f.rareWords],[...f.rarePhrases],f.compound];
 }
 export function episodeCandidates(v,index){
  const f=index?.frames.get(v),ids=new Set();if(!f)return ids;
- for(const p of f.titlePhrases)if(rarePhrase(p,index))for(const id of index.postings.get('phrase:'+p)||[])ids.add(id);
- for(const p of f.allPhrases)if(!f.titlePhrases.includes(p)&&rarePhrase(p,index))for(const id of index.postings.get('title:'+p)||[])ids.add(id);
- for(const n of f.names)if(tokens(n).some(t=>rare(t,index)))for(const id of index.postings.get('name:'+n)||[])ids.add(id);
+ for(const p of f.titlePhrases)if(f.rarePhrases.has(p))for(const id of index.postings.get('phrase:'+p)||[])ids.add(id);
+ for(const p of f.rarePhrases)if(!f.titlePhraseSet.has(p))for(const id of index.postings.get('title:'+p)||[])ids.add(id);
  return ids;
 }
 export function compareEpisodeNucleus(left,right,index,occurrenceConflict){
@@ -49,7 +51,7 @@ export function compareEpisodeNucleus(left,right,index,occurrenceConflict){
  const age=Math.abs(left.row.publishedAt-right.row.publishedAt);
  if(!Number.isFinite(age)||age>index.policy.historyHours*3600000)return null;
  const sharedNames=a.names.filter(n=>b.names.includes(n)&&tokens(n).some(t=>rare(t,index)));
- const phrases=a.allPhrases.filter(p=>b.allPhrases.includes(p)&&rarePhrase(p,index)&&(a.titlePhrases.includes(p)||b.titlePhrases.includes(p)));
+ const phrases=[...a.rarePhrases].filter(p=>b.rarePhrases.has(p)&&(a.titlePhraseSet.has(p)||b.titlePhraseSet.has(p)));
  // Require a rare literal phrase plus an independent rare contextual term
  // in both source-local clauses. A bare name, geography or topic is insufficient.
  const matches=[];
@@ -67,7 +69,7 @@ export function compareEpisodeNucleus(left,right,index,occurrenceConflict){
    const namedOnly=sharedNames.some(n=>terms.every(t=>tokens(n).includes(t)));
    const nonNameContext=context.filter(t=>!nameWords.has(t));
    const independentHeadline=commonHeadline.filter(t=>!terms.includes(t)&&!nameWords.has(t));
-   const substantive=(!namedOnly||nonNameContext.length>=index.policy.identity.minDistinctiveObjectTerms)&&
+   const substantive=!(a.compound!==b.compound)&&(!namedOnly||nonNameContext.length>=index.policy.identity.minDistinctiveObjectTerms)&&
     (bothTitles||independentHeadline.length>0)&&
     !/[?？]/u.test(a.title.text)&&!/[?？]/u.test(b.title.text);
    matches.push({phrase,context,sharedNames,bothTitles,substantive,leftSpan:x.text,rightSpan:y.text});
