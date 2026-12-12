@@ -2,7 +2,6 @@ import {describe,it,expect} from 'vitest';
 import fixture from '../../benchmarks/insight/r05-decision-source-controls.json';
 import succession from '../../benchmarks/insight/r03-succession-source-controls.json';
 import {buildHistoricalSourceIndex,reconcileHistoricalSources,fitHistoricalSources} from './insightHistoricalSourceIndex.js';
-import {semanticStoryWitness} from './insightSemanticStory.js';
 import {projectHistoricalReport} from './insightRankedWitnesses.js';
 import {extractAttributedDevelopment} from './insightClaimTransitions.js';
 import {encodeInsightRegistry,decodeInsightRegistry} from './insightRegistryWire.js';
