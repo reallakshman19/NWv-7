@@ -119,3 +119,24 @@ export function compareEventReferences(left,right,index){
  }
  return matches.sort((a,b)=>b.priority-a.priority||b.evidence.identity.length-a.evidence.identity.length)[0]||null;
 }
+
+// Canonicalize only a complete bounded source clause naming an institutional
+// actor, the precise procedure and its outcome. Extra details remain separate.
+export function proceduralClaimIdentity(text,row,p){
+ const original=String(text||''),normalized=aliasText(original,p);
+ const title=aliasText(row?.title,p);
+ if(!normalized||!has(title,normalized))return null;
+ for(const rule of p.proceduralClaimRules||[]){
+  for(const jurisdiction of p.jurisdictionNames){
+   if(!has(normalized,jurisdiction))continue;
+   const actions=Object.keys(rule.actions).join('|');
+   const pattern=new RegExp('^'+jurisdiction+' ('+rule.actorPattern+') ('+actions+') '+rule.objectPattern+'$','iu');
+   const match=pattern.exec(normalized);
+   if(!match)continue;
+   const published=Number(row?.publishedAt);
+   if(!Number.isFinite(published)||published<=0)return null;
+   return JSON.stringify([rule.family,jurisdiction,match[1],rule.actions[match[2]],new Date(published).toISOString().slice(0,10)]);
+  }
+ }
+ return null;
+}

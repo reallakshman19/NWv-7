@@ -1,3 +1,4 @@
+import {proceduralClaimIdentity} from './insight-story-first/event-references.mjs';
 import {readFile,writeFile,mkdir,rename,readdir,unlink} from 'node:fs/promises';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -47,7 +48,7 @@ try{
   const candidates=retrieve(id);semanticAvailable||=candidates.semanticAvailable;
   const result=graph.query(id,candidates.rows);
   const rows=result.members.map(row=>({...row,kind:classifyReportingKind(row)}));
-  const angles=distinctRankedAngles(rows),claimKey=c=>canonicalPropositionKey(editorialClaimKey(c)),days=projectDailyAngles(angles,claimKey);
+  const angles=distinctRankedAngles(rows),claimKey=c=>canonicalPropositionKey(editorialClaimKey(c)),days=projectDailyAngles(angles,claimKey,(text,row)=>proceduralClaimIdentity(text,row,policy.referenceIdentity));
   const angleLabels=[...new Set(days.flatMap(day=>day.angles.map(a=>a.label)))];
   const angleCount=countEditorialAngles(angles,claimKey);
   const memberUrls=[...new Set(rows.map(row=>row.url))];
