@@ -9,7 +9,7 @@ export function compactRankObservation(value){
  if(value?.version!==1||!value.preferenceFingerprint||!value.rankingPolicyVersion||!Number.isFinite(value.rankedAt)||value.rankedAt<=0||!Array.isArray(value.rows))return null;
  const rows=value.rows.map(({rank,story})=>({rank,url:newsUrl(story)}));
  if(!rows.length||rows.length>rankedPolicy.candidateLimit||rows.some((r,i)=>r.rank!==i+1||!r.url)||new Set(rows.map(r=>r.url)).size!==rows.length)return null;
- return {rankedAt:value.rankedAt,preferenceFingerprint:value.preferenceFingerprint,rankingPolicyVersion:value.rankingPolicyVersion,sourceSnapshotAt:value.sourceSnapshotAt??null,rows};
+ return {rankedAt:value.rankedAt,preferenceFingerprint:value.preferenceFingerprint,rankingPolicyVersion:value.rankingPolicyVersion,sourceSnapshotAt:value.sourceSnapshotAt??null,sourceSnapshotHash:value.sourceSnapshotHash??null,provenance:value.provenance==='snapshot-reference'?'snapshot-reference':'observed',rows};
 }
 const valid=x=>x&&Number.isFinite(x.rankedAt)&&x.rankedAt>0&&typeof x.preferenceFingerprint==='string'&&typeof x.rankingPolicyVersion==='string'&&Array.isArray(x.rows)&&x.rows.length>0&&x.rows.length<=rankedPolicy.candidateLimit&&x.rows.every((r,i)=>r.rank===i+1&&typeof r.url==='string'&&newsUrl({url:r.url})===r.url)&&new Set(x.rows.map(r=>r.url)).size===x.rows.length;
 const compatible=(a,b)=>a.preferenceFingerprint===b.preferenceFingerprint&&a.rankingPolicyVersion===b.rankingPolicyVersion;
@@ -18,7 +18,7 @@ export function rankHistoryBuckets(current,observations,hours=policy.historyHour
  if(!valid(current)||!Number.isInteger(count)||count<1)return [];
  const candidates=[current,...observations.filter(valid)].filter(x=>compatible(x,current)&&clock(x)<=now&&now-clock(x)<INSIGHT_HISTORY_MS);
  const buckets=Array.from({length:count},(_,i)=>({dayOffset:i,edition:null}));
- for(const e of candidates.sort((a,b)=>clock(b)-clock(a))){
+ for(const e of candidates.sort((a,b)=>Number(a.provenance==='snapshot-reference')-Number(b.provenance==='snapshot-reference')||clock(b)-clock(a))){
   const i=Math.floor((now-clock(e))/INSIGHT_RANK_INTERVAL_MS);
   if(buckets[i]&&!buckets[i].edition)buckets[i].edition=e;
  }
@@ -28,9 +28,9 @@ export function storyRankHistory(current,observations,verifiedUrls,hours=policy.
  const urls=new Set(verifiedUrls.filter(Boolean));
  const days=rankHistoryBuckets(current,observations,hours).map(({dayOffset,edition})=>{
   const ranks=edition?.rows.filter(r=>urls.has(r.url)).map(r=>r.rank)||[];
-  return {dayOffset,rankedAt:edition?.rankedAt??null,rank:ranks.length?Math.min(...ranks):null,state:!edition?'unknown':ranks.length?'ranked':'not-ranked'};
+  return {dayOffset,rankedAt:edition?.rankedAt??null,rank:ranks.length?Math.min(...ranks):null,provenance:edition?(edition.provenance||'observed'):null,state:!edition?'unknown':ranks.length?'ranked':'not-ranked'};
  });
- return {days,daysRanked:days.filter(d=>d.state==='ranked').length,availableDays:days.filter(d=>d.state!=='unknown').length};
+ return {days,daysRanked:days.filter(d=>d.state==='ranked').length,availableDays:days.filter(d=>d.state!=='unknown').length,referenceDays:days.filter(d=>d.provenance==='snapshot-reference').length};
 }
 // Existing browser presentation storage is an observation cache, not a new
 // server database or reconstructed ranking. Missing history stays unknown.
@@ -52,4 +52,13 @@ export function observeInsightRank(authority,{storage=globalThis.localStorage,no
  memory=retained.slice(0,policy.maxRankEditions);
  try{const raw=JSON.stringify(memory);if(raw.length<=policy.maxRankCacheBytes)storage?.setItem(key,raw);}catch{/* current edition still usable */}
  return memory.filter(x=>compatible(x,current)&&x.rankedAt<=current.rankedAt);
+}
+
+export function mergePublishedRankHistory(previous,current,now){
+ const byDay=new Map();
+ for(const edition of [...(Array.isArray(previous)?previous:[]),current].filter(valid).filter(e=>e.provenance==='snapshot-reference'&&clock(e)<=now&&now-clock(e)<INSIGHT_HISTORY_MS).sort((a,b)=>clock(b)-clock(a))){
+  const key=JSON.stringify([edition.preferenceFingerprint,edition.rankingPolicyVersion,Math.floor(clock(edition)/INSIGHT_RANK_INTERVAL_MS)]);
+  if(!byDay.has(key))byDay.set(key,edition);
+ }
+ return [...byDay.values()].slice(0,policy.maxRankEditions);
 }

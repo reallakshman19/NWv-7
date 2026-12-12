@@ -47,8 +47,21 @@ try{
  const retained=storyRegistry.records.filter(row=>row.continuity==='retained').length;
  const active=new Set(storyRegistry.active.map(([,id])=>id));
  const trim=()=>{const i=storyRegistry.records.findLastIndex(row=>!active.has(row.id));if(i<0)return false;storyRegistry.records.splice(i,1);return true;};
- let output=JSON.stringify({...current,storyRegistry});
- while(Buffer.byteLength(output)>maxBytes&&trim())output=JSON.stringify({...current,storyRegistry});
+ let publishedRankHistory=Array.isArray(prior.publishedRankHistory)?prior.publishedRankHistory:[];
+ try{
+  const {buildPublishedRankObservation}=await server.ssrLoadModule('/src/services/insightPublishedRankHistory.js');
+  const {mergePublishedRankHistory}=await server.ssrLoadModule('/src/services/insightRankHistory.js');
+  const {getDefaultSettings}=await server.ssrLoadModule('/src/utils/storage.js');
+  const {sectionPreferenceKey}=await server.ssrLoadModule('/src/data/orchestrator/appSectionsRequest.js');
+  const {fingerprintPreference}=await server.ssrLoadModule('/src/services/sectionRefreshState.js');
+  const settings=getDefaultSettings();
+  const sectionsPath=arg('--sections');
+  const sections=(!check||sectionsPath)?JSON.parse(await readFile(sectionsPath||'public/newsdata/sections_latest.json','utf8')):null;
+  const observation=sections&&Number(sections.fetchedAt)<=Number(current.fetchedAt)?buildPublishedRankObservation(sections,settings,fingerprintPreference(sectionPreferenceKey(settings))):null;
+  publishedRankHistory=mergePublishedRankHistory(publishedRankHistory,observation,Number(current.fetchedAt));
+ }catch(error){console.warn('[Insight snapshot reference]',error.message);}
+ let output=JSON.stringify({...current,storyRegistry,publishedRankHistory});
+ while(Buffer.byteLength(output)>maxBytes&&trim())output=JSON.stringify({...current,storyRegistry,publishedRankHistory});
  if(Buffer.byteLength(output)>maxBytes)throw Error('Continuity metadata exceeds existing snapshot budget; original publication retained');
  if(check&&outputPath)await writeFile(outputPath,output,{flag:'wx'});
  if(!check){

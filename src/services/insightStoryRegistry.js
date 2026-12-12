@@ -1,3 +1,4 @@
+import {INSIGHT_RETENTION_HOURS} from './insightRetention.js';
 import historyPolicy from '../../config/insight_history.json';
 import {INSIGHT_HISTORY_HOURS} from './insightHistoryPolicy.js';
 import {hasInsightPublicationTime,isInsightReportCurrent,withinInsightHistoryWindow,pruneInsightRegistry} from './insightRetention.js';
@@ -92,7 +93,7 @@ const recordKey=row=>encodeURIComponent(row.parentId)+'|'+encodeURIComponent(row
  * connect distinct occurrences, never merge them or become factual chronology. */
 export function reconcileStoryRegistry(result,previous,observedAt,{historyHours}={}){
  const archive=historyHours===INSIGHT_HISTORY_HOURS;
- const within=(stamp,reference)=>withinInsightHistoryWindow(stamp,reference,archive?INSIGHT_HISTORY_HOURS:48);
+ const within=(stamp,reference)=>withinInsightHistoryWindow(stamp,reference,archive?INSIGHT_HISTORY_HOURS:INSIGHT_RETENTION_HOURS);
  const stamp=Number(observedAt)||0;
  const now=edition(result,stamp,archive);
  const previousRecords=previous?.storyRegistry?.records||

@@ -1,5 +1,5 @@
 import {newsUrl} from './newsStoryIdentity.js';
-import {isInsightReportCurrent,isInsightHistoricalReport,withinInsightHistoryWindow} from './insightRetention.js';
+import {isInsightReportCurrent,isInsightHistoricalReport,withinInsightHistoryWindow,INSIGHT_RETENTION_HOURS} from './insightRetention.js';
 import {classifyReportingKind} from './insightNewsFacets.js';
 
 export const visibleRankedReport=row=>Boolean(row?.id&&row.url&&row.title&&!row.hidden&&row.publishedAt>0);
@@ -27,7 +27,7 @@ export function internalRankedWitnesses(event,anchor){
 export function historicalRankedWitnesses(event,anchor,now,currentRows,hours){
  const continuity=anchoredContinuity(event,anchor);
  if(!continuity||continuity.threadAmbiguous)return [];
- const horizon=Math.min(continuity.historyHours||48,hours??continuity.historyHours??48);
+ const horizon=Math.min(continuity.historyHours||INSIGHT_RETENTION_HOURS,hours??continuity.historyHours??INSIGHT_RETENTION_HOURS);
  const found=new Set(currentRows.map(newsUrl)),out=[];
  function add(source,recordId,observedAt){
   const url=newsUrl(source);
@@ -40,7 +40,7 @@ export function historicalRankedWitnesses(event,anchor,now,currentRows,hours){
    occurrenceAnchorId:'history:'+recordId,hidden:false,rankedHistorical:true,observedAt:Number(observedAt)};
   out.push({...row,kind:classifyReportingKind(row)});
  }
- for(const observation of continuity.observations||[])add(observation.source,continuity.id,observation.observedAt);
+ for(const observation of continuity.historyHours?[]:continuity.observations||[])add(observation.source,continuity.id,observation.observedAt);
  for(const observation of continuity.sourceObservations||[])add(observation.source,continuity.id,observation.observedAt);
  if(continuity.thread?.basis==='qualified scope')for(const member of continuity.thread.occurrences||[]){
   if(member.id===continuity.id)continue;

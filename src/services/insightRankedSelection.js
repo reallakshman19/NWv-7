@@ -105,7 +105,7 @@ function projectRankedStory(event,anchor,rows,angles,rank,url,authority,index,hi
   correction:latestCorrection(reports.filter(row=>!row.rankedHistorical)),development:extractAttributedDevelopment(reports.filter(row=>!row.rankedHistorical),{witnesses:[...(event.internalThreadWitnesses||[]),...(event.related||[]).filter(link=>link.relation==='thread').flatMap(link=>link.witnesses||[])]}),reportedChanges:extractReportedChanges(reports),
   hiddenCount:hidden.length,occurrenceGroupCount:new Set(reports.map(row=>row.occurrenceAnchorId||'report:'+row.id)).size,
   revisionCount:reports.reduce((n,row)=>n+(row.revisionHistory?.length||0),0),
-  rankHistory:storyRankHistory(compactRankObservation(authority),authority.rankHistory||[],[url,...reports.map(newsUrl),...hidden.map(newsUrl)],historyHours),
+  rankHistory:storyRankHistory(compactRankObservation(authority),[...(authority.rankHistory||[]),...(authority.publishedRankHistory||[])],[url,...reports.map(newsUrl),...hidden.map(newsUrl)],historyHours),
   topStoryRank:rank,insightRank:index,distinctAngleCount:angles.length,rankedAngleEvidence:angles,rankedAnchorUrl:url,rankedAt:authority.rankedAt};
 }
 export function selectRankedInsightStories(events,authority,now,{observe,historyHours=INSIGHT_HISTORY_HOURS}={}){
@@ -128,7 +128,7 @@ export function selectRankedInsightStories(events,authority,now,{observe,history
   const threadId=thread?.id;
   if(seenEvents.has(event.id)||(threadId&&seenThreads.has(threadId))){observe?.({rank,url,reason:'already-selected'});continue;}
   const related=relatedOccurrences(event,anchor,byId);
-  const currentRows=[...occurrenceRows(event,anchor),...internalRankedWitnesses(event,anchor),...related.flatMap(({peer,witness})=>occurrenceRows(peer,witness))].filter(row=>isInsightReportCurrent(row,now));
+  const currentRows=[...occurrenceRows(event,anchor),...internalRankedWitnesses(event,anchor),...related.flatMap(({peer,witness})=>occurrenceRows(peer,witness))].filter(row=>isInsightReportCurrent(row,now,historyHours));
   const rows=[...currentRows,...historicalRankedWitnesses(event,anchor,now,currentRows,historyHours)];
   const angles=distinctRankedAngles(rows);
   observe?.({rank,url,reason:angles.length<INSIGHT_RANK_POLICY.minimumDistinctAngles?'insufficient-angles':'selected',reportCount:rows.length,labels:angles.map(item=>item.evidence.label),distinctPublishers:uniq(rows.map(row=>row.publisherFamily)).length,threadWitnesses:(event.internalThreadWitnesses||[]).length,sourceReportIds:rows.map(row=>row.id),scopes:angles.map(item=>({reportId:item.row.id,label:item.evidence.label,scope:item.evidence.scope}))});

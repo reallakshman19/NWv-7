@@ -72,11 +72,11 @@ function sectionSnapshotAgeMs(snapshot) {
   return Math.max(0, Date.now() - Number(snapshot?.fetchedAt || 0));
 }
 
-function isSectionsSnapshotFresh(snapshot, maxAgeMs = SECTION_SNAPSHOT_MAX_AGE_MS) {
+function isSectionsSnapshotFresh(snapshot, maxAgeMs = SECTION_SNAPSHOT_MAX_AGE_MS, now = Date.now()) {
   if (!isSupportedSectionsSnapshot(snapshot)) return false;
   const fetchedAt = Number(snapshot?.fetchedAt || 0);
   if (!Number.isFinite(fetchedAt) || fetchedAt <= 0) return false;
-  return fetchedAt <= Date.now() + AUTHORITY_FUTURE_SKEW_MS && Date.now() - fetchedAt <= maxAgeMs;
+  return fetchedAt <= now + AUTHORITY_FUTURE_SKEW_MS && now - fetchedAt <= maxAgeMs;
 }
 
 function itemTimestampMs(item) {
@@ -159,8 +159,7 @@ export function getSectionsSnapshotRuntimeSummary(snapshot) {
   };
 }
 
-export function selectPrefetchedSectionItems(snapshot, section, limit = 10) {
-  const now = Date.now();
+export function selectPrefetchedSectionItems(snapshot, section, limit = 10, now = Date.now()) {
   const fetchedAt = Number(snapshot?.fetchedAt || 0);
   const hasSections = snapshot?.sections && typeof snapshot.sections === 'object'
     && !Array.isArray(snapshot.sections);
@@ -186,7 +185,7 @@ export function selectPrefetchedSectionItems(snapshot, section, limit = 10) {
   const sectionItems = removeRegionalSectionOverlap(
     safeArray(snapshot.sections[sourceSection]), sourceSection, safeArray(snapshot.sections[oppositeSection]),
   );
-  const snapshotStale = !isSectionsSnapshotFresh(snapshot) || !isSectionPublicationCurrent(snapshot, sourceSection, now);
+  const snapshotStale = !isSectionsSnapshotFresh(snapshot, SECTION_SNAPSHOT_MAX_AGE_MS, now) || !isSectionPublicationCurrent(snapshot, sourceSection, now);
   const laneRetained = snapshot?.sectionPublication?.[sourceSection]?.status === 'retained';
   const lowConfidenceTimestampCount = sectionItems.filter(isLowConfidenceTimestamp).length;
   const freshSectionItems = sectionItems.filter(item => isFreshSectionItem(item, sourceSection, now));

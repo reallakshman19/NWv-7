@@ -27,7 +27,8 @@ export default function InsightEventBriefing({result}) {
   const preferenceFingerprint=fingerprintPreference(sectionPreferenceKey(getSettings()));
   const liveAuthority=news?.envelope?.data?.insightRankAuthority;
   const cachedAuthority=result?.topStoriesAuthority;
-  const authority=chooseInsightRankAuthority(liveAuthority,cachedAuthority,news?.newsData?.frontPage,preferenceFingerprint);
+  const frontPage=news?.newsData?.frontPage;
+  const authority=useMemo(()=>{const current=chooseInsightRankAuthority(liveAuthority,cachedAuthority,frontPage,preferenceFingerprint);return current?{...current,publishedRankHistory:cachedAuthority?.publishedRankHistory||[]}:null;},[liveAuthority,cachedAuthority,frontPage,preferenceFingerprint]);
   const allEvents = useMemo(()=>buildEventBriefings(result),[result]);
   const rankClock=result?.retentionReferenceMs??initialObservedAt;
   const events=useMemo(()=>selectRankedInsightStories(allEvents,authority,Math.max(rankClock,authority?.rankedAt||0),{historyHours}),[allEvents,authority,rankClock,historyHours]);
