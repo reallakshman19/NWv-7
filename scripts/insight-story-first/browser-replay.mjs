@@ -1,4 +1,5 @@
 // Actual generated publication and real browser requests; no mocks.
+import {selectDistinctIssues} from '../../src/services/insightIssuePresentation.mjs';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
 import {cp,mkdir,readFile,writeFile} from 'node:fs/promises';
@@ -88,7 +89,8 @@ try{
    await settings.getByRole('button',{name:'Apply ranking'}).click();
    await response;
    const pool=JSON.parse(await readFile(join(publication,manifest.candidatePool.file),'utf8'));
-   const expected=pool.stories.map((s,i)=>({s,i})).sort((a,b)=>b.s.editorialScore.values.recency-a.s.editorialScore.values.recency||a.i-b.i).slice(0,manifest.stories.length).map(x=>x.s.title);
+   const ranked=pool.stories.map((s,i)=>({s,i})).sort((a,b)=>b.s.editorialScore.values.recency-a.s.editorialScore.values.recency||a.i-b.i).map(x=>x.s);
+   const expected=selectDistinctIssues(ranked,manifest.stories.length).map(s=>s.title);
    await page.waitForFunction(titles=>[...document.querySelectorAll('.ib-story-headline')].map(el=>el.textContent.replace(/^\d+\.\s*/, '')).join('\n')===titles.join('\n'),expected,{timeout:15000});
    row.personalPoolCount=pool.stories.length;row.personalPoolRequests=publicationRequests()-before;
    await settings.getByRole('button',{name:'Use published ranking'}).click();
