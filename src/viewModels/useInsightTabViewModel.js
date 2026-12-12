@@ -12,6 +12,7 @@ import {
   repairInsightResult,
 } from '../insight/src/diagnostics/insightResultRepair.ts';
 import { recoverInsightRuntimeQuality } from '../insight/src/diagnostics/insightRuntimeQualityGate.ts';
+import {loadInsightRankAuthority} from '../adapters/insightRankedEvidence.js';
 import { createInsightFetcher } from '../adapters/insightFetcher.js';
 import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities';
 
@@ -212,7 +213,7 @@ function getInsightResultSignature(result) {
     (parent.childStoryIds || []).join('|'),
     (parent.clusterStoryIds || []).join('|'),
     Boolean(parent.weakTree),
-  ].join(':')).join('||') + '::' + insightEvidenceRevisionSignature(result);
+  ].join(':')).join('||') + '::' + insightEvidenceRevisionSignature(result) + '::' + JSON.stringify((result?.topStoriesAuthority?.rows||[]).map(({rank,story})=>[rank,story?.canonicalUrl,story?.publishedAt]));
 }
 
 function hasMeaningfulInsightChange(currentResult, nextResult) {
@@ -443,7 +444,7 @@ function getRefreshOutcome(results) {
 
 async function runInsightPipelineSafely(signal,previousResult) {
   signal.throwIfAborted();
-  const {fetcher,source:src,pipelineConfigOverrides,snapshotTs}=await createInsightFetcher();
+  const {fetcher,source:src,pipelineConfigOverrides,snapshotTs}=await createInsightFetcher({rankAuthority:loadInsightRankAuthority()});
   signal.throwIfAborted();
 
   const config = pipelineConfigOverrides

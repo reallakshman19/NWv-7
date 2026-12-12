@@ -1,7 +1,8 @@
 import {beginOperation} from '../../data/diagnosticsStore.js';
 import {detailLimit} from '../../data/observability/rankingAudit.js';
 import {publishTopStoriesEvaluation} from './topStoriesRanker.js';
-import {TOP_STORIES_RANKER_VERSION,evaluateTopStoriesSteps} from './topStoriesCore.js';
+import {safeInsightRankAuthority} from '../insightRankAuthority.js';
+import {TOP_STORIES_RANKER_VERSION,evaluateTopStoriesSteps,evaluateTopStoriesCore} from './topStoriesCore.js';
 import {compactTopStoriesEvaluation} from '../../data/observability/topStoriesAuditProjection.js';
 import {runCooperatively} from '../../features/home/cooperativeProcessing.js';
 import {prepareSectionRanking,prepareSectionRankingSteps} from './sectionsRanking.js';
@@ -37,7 +38,7 @@ async function rankSectionPoolNow(pool,options,rankFallback,signal){
    });
    signal?.throwIfAborted();
    publishTopStoriesEvaluation(finish,response.summary);
-   return {frontPage:response.frontPage,duplicateHints:response.duplicateHints,fallback:false};
+   return {frontPage:response.frontPage,insightRankAuthority:response.insightRankAuthority,duplicateHints:response.duplicateHints,fallback:false};
   }catch(error){
    finish({outcome:signal?.aborted?'superseded':'partial',usable:null,reasonCodes:[signal?.aborted?'APP-10':'PROC-02']});
    if(signal?.aborted)throw error;
@@ -48,7 +49,12 @@ async function rankSectionPoolNow(pool,options,rankFallback,signal){
  // drain the very same core in slices, including the expensive pairwise stage.
  if(typeof window==='undefined'){
   const {input,duplicateHints}=prepareSectionRanking(pool);
-  return {frontPage:rankFallback(input,options),duplicateHints,fallback:true};
+  const frontPage=rankFallback(input,options);
+   // Preserve the legacy synchronous replay adapter. Only this no-Worker,
+   // no-window path evaluates a second time to obtain its scored candidates.
+   let insightRankAuthority=null;
+   try{insightRankAuthority=safeInsightRankAuthority(evaluateTopStoriesCore(input,options));}catch(error){console.warn('[Insight] synchronous authority unavailable',error?.message||error);}
+   return {frontPage,insightRankAuthority,duplicateHints,fallback:true};
  }
  const finish=beginOperation({moduleId:'main',operation:'top-stories-ranking',stage:'ranking',policyVersion:TOP_STORIES_RANKER_VERSION});
  try{
@@ -56,6 +62,6 @@ async function rankSectionPoolNow(pool,options,rankFallback,signal){
   const evaluation=await runCooperatively(evaluateTopStoriesSteps(input,options),{signal});
   signal?.throwIfAborted();
   publishTopStoriesEvaluation(finish,compactTopStoriesEvaluation(evaluation,detailLimit('main')));
-  return {frontPage:evaluation.selected,duplicateHints,fallback:true};
+  return {frontPage:evaluation.selected,insightRankAuthority:safeInsightRankAuthority(evaluation),duplicateHints,fallback:true};
  }catch(error){finish({outcome:signal?.aborted?'superseded':'failed',reasonCodes:[signal?.aborted?'APP-10':'PROC-02']});throw error;}
 }

@@ -72,3 +72,18 @@ export function resolveRelatedOccurrences(
   }
   return [...result.values()];
 }
+
+// Separate internal witnesses from the longstanding cross-parent contract.
+export function resolveInternalThreadWitnesses(
+ links:Parameters<typeof resolveRelatedOccurrences>[0],eligible:Map<string,InsightStory>
+):RelatedOccurrence[]{
+ const result=new Map<string,RelatedOccurrence>();
+ for(const link of links){
+  if(link.relation!=="thread"||link.leftId===link.rightId)continue;
+  const left=eligible.get(link.leftId),right=eligible.get(link.rightId);
+  if(!left?.parentId||left.parentId!==right?.parentId||!left.occurrenceAnchorId||!right.occurrenceAnchorId||left.occurrenceAnchorId===right.occurrenceAnchorId)continue;
+  const key=[link.leftId,link.rightId].sort().join("|");
+  if(!result.has(key))result.set(key,{...link,leftParentId:left.parentId,rightParentId:right.parentId});
+ }
+ return [...result.values()];
+}

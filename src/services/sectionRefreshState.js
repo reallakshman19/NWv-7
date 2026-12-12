@@ -48,7 +48,7 @@ export const SECTION_RELOAD_CACHE_KEY = 'nw.sections.last-good.v1';
 const MAX_CACHE_BYTES = 300_000;
 const MAX_CACHE_AGE_MS = 30 * 60_000;
 
-function fingerprintPreference(value) {
+export function fingerprintPreference(value) {
   // Do not persist the actual preferences (custom feed URLs can contain tokens).
   let hash = 2166136261;
   for (const char of value) hash = Math.imul(hash ^ char.codePointAt(0), 16777619);

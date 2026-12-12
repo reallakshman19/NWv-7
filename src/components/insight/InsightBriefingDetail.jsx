@@ -63,7 +63,7 @@ export default function InsightBriefingDetail({event, view, setView, headingRef,
   return <article className="ib-detail" aria-label="Event briefing">
     <div className="ib-category">{event.topics?.find(x=>x!=='Unclassified')||'News'}</div>
     <h2 ref={headingRef} tabIndex={-1}>{event.headline}</h2>
-    <div className="ib-headline-angles"><InsightAngleLabel evidence={principalStoryAngleEvidence(event)}/></div>
+    <div className="ib-headline-angles">{event.rankedAngleEvidence?.length?event.rankedAngleEvidence.map(({evidence},index)=><InsightAngleLabel key={index} evidence={evidence}/>):<InsightAngleLabel evidence={principalStoryAngleEvidence(event)}/>}</div>
     <section aria-label="Overview">
       <InsightReaderMedia row={media.hero} placement="detail" eager/>
       <InsightCrispSummary event={event} projection={projection} limit={summaryLimit}/>

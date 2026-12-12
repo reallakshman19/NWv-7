@@ -66,6 +66,13 @@ function analyzeSourceExcerpt(report,preparedEvidence){
  excerptMemo.set(report,{title:report.title,excerpt,url:report.url,evidence,result});
  return result;
 }
+// The compact summary limit is a reader preference, not an evidence admission
+// limit. Ranked curation can inspect all source-linked clauses without changing
+// the compact Overview or promoting an unrelated excerpt into a headline fact.
+export function sourceAnglePassages(report){
+ const full=analyzeSourceExcerpt(report);
+ return [...new Set([...full.direct,...full.context])];
+}
 export function sourceExcerpt(report,preparedEvidence){
  const full=analyzeSourceExcerpt(report,preparedEvidence);
  const sentences=full.direct.slice(0,policy.maxOverviewSentences);

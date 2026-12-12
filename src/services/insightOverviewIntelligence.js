@@ -94,7 +94,7 @@ export function compactStoryTimeline(event,limit){
   const prior=claimed.get(identity)||[];
   if(!first&&(!claims.length||claims.every(a=>prior.some(b=>supportsEditorialClaim(a,b)))))continue;
   if(claims.length)claimed.set(identity,[...prior,...claims]);
-  push(row,row.title,row.id===visible[0]?.id?'First available report':'Other reported coverage',JSON.stringify([identity,claims.length?claims.map(editorialClaimKey).sort():normalized(row.title)]));
+  push(row,row.title,row.id===visible[0]?.id?'First available report':row.rankedHistorical?'Retained historical report':'Other reported coverage',JSON.stringify([identity,claims.length?claims.map(editorialClaimKey).sort():normalized(row.title)]));
  }
  // Preserve the earliest available report when the compact limit permits.
  const ordered=entries.sort((a,b)=>b.row.publishedAt-a.row.publishedAt||a.row.id.localeCompare(b.row.id));

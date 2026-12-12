@@ -30,13 +30,14 @@ function attendanceClaim(row){
  return {subject,predicate:'attendance-position',object:[...new Set(tokens)].sort().join(' '),state,source:row,excerpt:title};
 }
 const claimExtractors=[filingClaim,attendanceClaim];
-export function extractAttributedDevelopment(reports) {
+export function extractAttributedDevelopment(reports,{witnesses=[]}={}) {
+  const directlyLinked=(a,b)=>[a,b].some(row=>row.threadReference?.relation==='thread'&&row.threadReference.anchorReportId===(row===a?b.id:a.id))||witnesses.some(edge=>(edge.localId===a.id&&edge.peerId===b.id)||(edge.localId===b.id&&edge.peerId===a.id));
   const claims=reports.flatMap(row=>claimExtractors.map(extract=>extract(row)).filter(Boolean)).sort((a,b)=>b.source.publishedAt-a.source.publishedAt);
   for(const after of claims){
     const filing=after.predicate==='filing-status'&&after.state==='filed';
     const stance=after.predicate==='attendance-position'&&after.state.startsWith('declared-');
     if(!filing&&!stance)continue;
-    const before=claims.find(prior=>!(prior.source.occurrenceAnchorId&&after.source.occurrenceAnchorId&&prior.source.occurrenceAnchorId!==after.source.occurrenceAnchorId)&&prior.subject===after.subject&&prior.predicate===after.predicate&&prior.object===after.object&&prior.source.publishedAt<after.source.publishedAt&&(filing?prior.state==='awaited':['unannounced','planned'].includes(prior.state)));
+    const before=claims.find(prior=>(!(prior.source.occurrenceAnchorId&&after.source.occurrenceAnchorId&&prior.source.occurrenceAnchorId!==after.source.occurrenceAnchorId)||directlyLinked(prior.source,after.source))&&prior.subject===after.subject&&prior.predicate===after.predicate&&prior.object===after.object&&prior.source.publishedAt<after.source.publishedAt&&(filing?prior.state==='awaited':['unannounced','planned'].includes(prior.state)));
     if(before)return filing
       ?{kind:'reported-state-transition',before,after,limitation:'Source reports describe a change of state; filing period and independent confirmation are not established.'}
       :{kind:'reported-stance-transition',before,after,limitation:'The sources report a change from an unannounced or planned position to a declared intention. Actual attendance is not established.'};

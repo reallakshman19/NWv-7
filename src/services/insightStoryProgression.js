@@ -5,7 +5,7 @@ import {ownSourceText} from './insightStoryContext.js';
 const key=text=>String(text||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const contains=(text,part)=>Boolean(part&&(' '+key(text)+' ').includes(' '+part+' '));
 const valid=row=>Boolean(row?.id&&row.url&&row.title&&!row.hidden&&Number(row.publishedAt)>0);
-const directWitness=(before,after)=>[before,after].find(row=>row.threadReference?.relation==='thread'&&row.threadReference.anchorReportId===(row===before?after.id:before.id))?.threadReference;
+const directWitness=(before,after,edges=[])=>[before,after].find(row=>row.threadReference?.relation==='thread'&&row.threadReference.anchorReportId===(row===before?after.id:before.id))?.threadReference||edges.find(edge=>(edge.localId===before.id&&edge.peerId===after.id)||(edge.peerId===before.id&&edge.localId===after.id));
 const affirmative=frame=>frame&&frame.polarity==='affirmative';
 function appointmentDecision(before,after,witness){
  const a=before.frame,b=after.frame;
@@ -47,7 +47,7 @@ export function reportedStageProgressions(event){
  const candidates=[];
  for(const row of reports){
   if(row.id===lead.id||row.url===lead.url||Number(row.publishedAt)>=Number(lead.publishedAt))continue;
-  const witness=directWitness(row,lead);if(!witness)continue;
+  const witness=directWitness(row,lead,event.internalThreadWitnesses||[]);if(!witness)continue;
   const before={row,text:publisherHeadlineBody(row)};
   if(!ownSourceText(before.row,before.text))continue;
   before.frame=editorialFrame(before.row,before.text);

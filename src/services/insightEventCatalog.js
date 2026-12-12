@@ -63,14 +63,28 @@ export function balancedBriefing(events) {
   }
   return selected;
 }
+export function internalThreadWitnessIndex(result){
+ const index=new Map();
+ for(const link of result?.internalThreadWitnesses||[]){
+  if(link.relation!=='thread'||link.leftParentId!==link.rightParentId||link.leftId===link.rightId)continue;
+  if(!index.has(link.leftParentId))index.set(link.leftParentId,[]);
+  index.get(link.leftParentId).push({localId:link.leftId,peerId:link.rightId,reason:link.reason,evidence:link.evidence||[]});
+ }
+ return index;
+}
 export function relatedEventIndex(result) {
   const index=new Map();
   for(const link of result?.relatedOccurrences||[]){
+    if(link.leftParentId===link.rightParentId)continue;
     for(const [id,otherId] of [[link.leftParentId,link.rightParentId],[link.rightParentId,link.leftParentId]]){
       if(!index.has(id))index.set(id,[]);
       const links=index.get(id),existing=links.find(row=>row.id===otherId);
-      const next={id:otherId,reason:link.reason,relation:link.relation||'related'};
-      if(!existing)links.push(next);else if(next.relation==='thread'&&existing.relation!=='thread')Object.assign(existing,next);
+      const witness=link.relation==='thread'?{localId:id===link.leftParentId?link.leftId:link.rightId,peerId:id===link.leftParentId?link.rightId:link.leftId}:null;
+      const next={id:otherId,reason:link.reason,relation:link.relation||'related',witnesses:witness?[witness]:[]};
+      if(!existing)links.push(next);else if(next.relation==='thread'){
+        if(existing.relation!=='thread')Object.assign(existing,next);
+        else if(witness&&!existing.witnesses.some(row=>row.localId===witness.localId&&row.peerId===witness.peerId))existing.witnesses.push(witness);
+      }
     }
   }
   return index;

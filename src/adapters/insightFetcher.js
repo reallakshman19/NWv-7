@@ -1,3 +1,5 @@
+import {combineRetainedRawFetchers} from './insightRetainedHistory.js';
+import {withRankedInsightEvidence} from './insightRankedEvidence.js';
 import {INSIGHT_RETENTION_MS} from '../services/insightRetention.js';
 import { applyIncrementalUpdate, DEFAULT_CONFIG } from '../insight/src/index.ts';
 import {runInsightPipeline} from './insightObservedPipeline.js';
@@ -28,13 +30,15 @@ function createNormalizedSnapshotFetcher(snapshot, cfg = DEFAULT_CONFIG) {
   return fetcher;
 }
 
-function createNormalizedSectionsAuthorityFetcher(snapshot, cfg = DEFAULT_CONFIG) {
-  const rawFetcher = createSectionsAuthorityInsightRawFetcher(snapshot);
+function createNormalizedSectionsAuthorityFetcher(snapshot, cfg = DEFAULT_CONFIG, history = null) {
+  const current = createSectionsAuthorityInsightRawFetcher(snapshot);
+  const rawFetcher = history?combineRetainedRawFetchers(current,createSnapshotRawFetcher(history)):current;
   const fetcher=async (slot) => {
     const rows = await rawFetcher(slot);
     return normalizeRawStories(rows, slot, cfg, rows[0]?._snapshotObservedAt ?? Date.now());
   };
   fetcher.snapshotRawFetcher=rawFetcher;
+  if(history?.storyRegistry)fetcher.publishedStoryRegistry=history.storyRegistry;
   return fetcher;
 }
 
@@ -113,7 +117,7 @@ function withSnapshotFallback(primary, fallback, minPerSlot = MIN_LIVE_PER_SLOT)
  *
  * @returns {Promise<{ fetcher: Function, source: string, snapshotTs: number, contentHash: string }>}
  */
-export async function createInsightFetcher() {
+async function createInsightSourceFetcher({retainHistory=false}={}) {
   const { preferSnapshots, browserWideFeedFetchAllowed } = getRuntimeCapabilities();
   const snapshotOnly = preferSnapshots || browserWideFeedFetchAllowed === false;
   const liveMode = getDatasetFetchMode('insight') === FETCH_MODES.LIVE;
@@ -130,14 +134,18 @@ export async function createInsightFetcher() {
 
     if (authorityFallback) {
       const { snapshot, runtimeSummary } = authorityFallback;
+      // Sections freshness does not invalidate still-retained historical
+      // Insight articles. Reuse the already requested publication when possible.
+      let history=null;
+      if(retainHistory){try{const prior=await candidate();if(isUsableInsightCandidate(prior)&&Date.now()-Number(prior.fetchedAt)<=MAX_STALE_SNAPSHOT_AGE_MS)history=prior;}catch(error){console.warn('[Insight] retained history unavailable',error?.message||error);}}
       return {
         // The Sections epoch passed its acquisition freshness checks. Article
         // age determines Insight's slots, including the normal 24–36h slot.
-        fetcher: createNormalizedSectionsAuthorityFetcher(snapshot),
+        fetcher: createNormalizedSectionsAuthorityFetcher(snapshot,DEFAULT_CONFIG,history),
         source: 'snapshot',
         requestedMode: liveMode ? 'live' : 'hybrid',
         snapshotTs: snapshot.fetchedAt,
-        contentHash: snapshot.contentHash || '',
+        contentHash: [snapshot.contentHash,history?.contentHash].filter(Boolean).join('|'),
         sectionsRuntimeSummary: runtimeSummary,
       };
     }
@@ -209,6 +217,16 @@ export async function createInsightFetcher() {
     snapshotTs:  Date.now(),
     contentHash: '',
   };
+}
+
+export async function createInsightFetcher({rankAuthority}={}){
+  // Application callers explicitly share the existing Sections request. Pure
+  // Insight source-adapter callers keep their existing acquisition contract.
+  const [info,authority]=await Promise.all([createInsightSourceFetcher({retainHistory:Boolean(rankAuthority)}),rankAuthority]);
+  const cfg={...DEFAULT_CONFIG,...info.pipelineConfigOverrides};
+  const source=info.source==='unavailable'&&authority?.rows?.length?
+    (authority.source==='live'?'live':authority.freshness==='stale'?'stale-snapshot':'snapshot'):info.source;
+  return {...info,source,fetcher:withRankedInsightEvidence(info.fetcher,authority,cfg)};
 }
 
 import { buildInsightBenchmarkArticles } from '../benchmarks/insightBenchmark.js';

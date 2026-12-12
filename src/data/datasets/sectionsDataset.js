@@ -9,12 +9,15 @@ import { getSettings } from '../../utils/storage.js';
 import { getDuplicateHints } from '../../services/topStories/sectionsRanking.js';
 import { rankSectionPool } from '../../services/topStories/sectionsRankingWorker.js';
 import { expandNewsEvidenceRows } from '../../services/newsClusterEvidence.js';
+import {collectInsightSupportPool} from '../../services/insightSupportPool.js';
 import {
   consumeSectionsSnapshotBudgetExit,
   getSectionsSnapshotRuntimeSummary,
   loadSectionsSnapshot,
   selectPrefetchedSectionItems,
 } from '../../adapters/sectionsSnapshotFetcher.js';
+import {fingerprintPreference} from '../../services/sectionRefreshState.js';
+import {sectionPreferenceKey} from '../orchestrator/appSectionsRequest.js';
 import { rankTopStories } from '../../services/topStories/topStoriesRanker.js';
 import { getAgeBand } from '../../services/topStories/topStoriesEvidenceAdmission.js';
 import { getTopStoriesPolicy } from '../../services/topStories/topStoriesPolicy.js';
@@ -391,7 +394,7 @@ export async function load(options = {}) {
   if(!options.signal?.aborted&&options.onSection)for(const summary of summaries)if(regional.has(summary.section)||!delivered.has(summary.section)){try{options.onSection(summary);}catch{/* advisory consumer */}}
   const failed = summaries.filter(summary => !summary.ok);
   const sectionItems = Object.fromEntries(summaries.map(summary => [summary.section, summary.items]));
-  let frontPage=[],duplicateHints=[],rankingError=null;
+  let frontPage=[],duplicateHints=[],rankingError=null,insightRankAuthority=null;
   try{
   const { epoch, lanes } = selectRankingLanes(fetchedSummaries, diagnostics);
   const allItems = lanes.flatMap(summary =>
@@ -403,14 +406,18 @@ export async function load(options = {}) {
   }), 'topStories', settings, settings.newsSources);
   const nowMs = Date.now();
   const policy = getTopStoriesPolicy();
-  const timeEligibleItems = [...expandNewsEvidenceRows([...allItems, ...rankingPool.items]), ...topFeedRows].filter(item => {
+  const originalReports=[...expandNewsEvidenceRows([...allItems, ...rankingPool.items]), ...topFeedRows];
+  const timeEligibleItems = originalReports.filter(item => {
     const ageBand = getAgeBand({ ageHours: getAgeHours(item, nowMs), timestampConfidence: getTimestampConfidence(item, nowMs) }, policy);
     return ageBand !== 'expired' && ageBand !== 'rejected';
   });
   const eligibleRows = new Set(timeEligibleItems);
   const topFeedEvidence = topFeedRows.filter(item => eligibleRows.has(item));
   // The dedicated feed contributes evidence, never a second candidate.
-    ({frontPage,duplicateHints}=await rankSectionPool({timeEligibleItems,topFeedEvidence,settings,nowMs},{limit:options.frontPageLimit||25},rankTopStories,{signal:options.signal}));
+    ({frontPage,duplicateHints,insightRankAuthority}=await rankSectionPool({timeEligibleItems,topFeedEvidence,settings,nowMs},{limit:options.frontPageLimit||25},rankTopStories,{signal:options.signal}));
+    // Supporting reports are from the same acquisition, not a second ranking.
+    // Their retention is independent of the 12-hour parent-admission window.
+    if(insightRankAuthority)try{insightRankAuthority={...insightRankAuthority,supportingReports:collectInsightSupportPool(originalReports,nowMs)};}catch(error){console.warn('[Insight] supplemental source pool unavailable',error?.message||error);}
   }catch(error){
     // A genuine ranking failure cannot erase successfully acquired sections.
     options.signal?.throwIfAborted();
@@ -430,6 +437,7 @@ export async function load(options = {}) {
     data: {
       sections: sectionItems,
       frontPage,
+      insightRankAuthority:insightRankAuthority?{...insightRankAuthority,preferenceFingerprint:fingerprintPreference(sectionPreferenceKey(settings))}:null,
       summaries,
       performanceSummary: getPerformanceSummary(summaries),
       authority,
