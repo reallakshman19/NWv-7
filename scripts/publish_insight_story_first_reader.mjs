@@ -19,7 +19,7 @@ const records=(await Promise.all(manifest.shards.map(name=>read(join(root,name))
 const lexical=await read(join(root,manifest.index)),semantic=await optional(join(root,'semantic-index.json'));
 const entities=buildEntityIndex(records,await optional(join(root,'entity-index.json')),policy.relationshipVersion);
 const recoverCache=async name=>{try{return await optional(join(root,name));}catch(error){console.warn('[Insight] rebuilding invalid cache',name,error.message);return null;}};
-const retrieve=createCachedHybridRetriever(lexical,entities,semantic,records,policy,manifest.index,await recoverCache('retrieval-cache.json'));
+const retrieve=createCachedHybridRetriever(lexical,entities,semantic,records,policy,manifest.index,await recoverCache('retrieval-cache.json'),await recoverCache('semantic-score-cache.json'));
 const server=await createServer({configFile:false,server:{middlewareMode:true,watch:null},appType:'custom',logLevel:'error'});
 try{
  const {buildEvidenceGraph}=await server.ssrLoadModule('/scripts/insight-story-first/evidence-graph.mjs');
@@ -58,7 +58,7 @@ try{
   audits.push({rank,anchorUrl,storyId:result.storyId,status:angleCount>=rankPolicy.minimumDistinctAngles?'selected-candidate':'insufficient-angles',candidateCount:candidates.total,verifiedMembers:rows.length,angleCount,angleLabels,dayCounts:days.map(d=>({day:d.day,angles:d.angleCount,claims:d.claimCount})),memberUrls,edges:result.edges});
   if(angleCount<rankPolicy.minimumDistinctAngles||!days.length)continue;
   // Reuse prior identity only through surviving direct ranked witnesses.
-  const priorMatches=previousStories.filter(s=>s.rankAnchors?.some(a=>memberUrls.includes(a.url))&&s.memberUrls?.includes(anchorUrl));
+  const priorMatches=previousStories.filter(s=>s.memberUrls?.includes(anchorUrl)&&(s.rankAnchors?.some(a=>memberUrls.includes(a.url))||s.memberUrls.filter(url=>memberUrls.includes(url)).length>=2));
   let idKey=priorMatches.length===1?priorMatches[0].id:result.storyId;
   const reciprocal=[...details.entries()].filter(([,entry])=>entry.detail.memberUrls.includes(anchorUrl)&&entry.rankAnchors.every(a=>memberUrls.includes(a.url)));
   if(reciprocal.length===1)idKey=reciprocal[0][0];
@@ -85,9 +85,10 @@ try{
  await atomic(join(root,'entity-index.json'),{version:entities.version,documents:entities.documents});
  await atomic(join(root,'relationship-cache.json'),graph.relationshipCache());
  await atomic(join(root,'retrieval-cache.json'),retrieve.snapshot());
- await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:{...graph.metrics,retrieval:retrieve.metrics,projectionMs:Math.round(performance.now()-started)},rankDiagnostics:authority.rankDiagnostics||null,anchors:audits});
+ await atomic(join(root,'semantic-score-cache.json'),retrieve.scoreSnapshot());
+ await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:{...graph.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started)},rankDiagnostics:authority.rankDiagnostics||null,anchors:audits});
  await atomic(join(output,'manifest.json'),publication);
  const keep=new Set([...summaries,...(previousPublication?.stories||[])].map(x=>x.detail));
  for(const name of await readdir(output))if(/^detail-[a-f0-9]{64}\.json$/.test(name)&&!keep.has(name))await unlink(join(output,name));
- console.log(JSON.stringify({ledger:manifest.metrics,entity:entities.metrics,graph:graph.metrics,retrieval:retrieve.metrics,projectionMs:Math.round(performance.now()-started),ranked:anchors.length,selected:summaries.length,semanticAvailable,manifestGzip:gzipSync(JSON.stringify(publication)).length,detailGzipMax:Math.max(0,...[...details.values()].map(x=>gzipSync(JSON.stringify(x.detail)).length))}));
+ console.log(JSON.stringify({ledger:manifest.metrics,entity:entities.metrics,graph:graph.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started),ranked:anchors.length,selected:summaries.length,semanticAvailable,manifestGzip:gzipSync(JSON.stringify(publication)).length,detailGzipMax:Math.max(0,...[...details.values()].map(x=>gzipSync(JSON.stringify(x.detail)).length))}));
 }finally{await server.close();}

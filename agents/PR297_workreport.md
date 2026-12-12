@@ -7,9 +7,9 @@
 | PR | #297 draft OPEN |
 | Branch | feat/insight-story-first-producer |
 | Base | 0ffd19cb694ff4be1f3921b9289f049c7cc2235f |
-| Current code HEAD | Stage 6 candidate containing this report; parent 3d43671ae19355e2981a053d3508804a20aee858 |
+| Current code HEAD | Stage 7 coordinated candidate, parent 2ff621179f38f7a16bd5a41c910bd6fa666cc995 |
 | PR status | Open; unmerged |
-| Current stage | 6 — coordinated performance-first production |
+| Current stage | 7 — generalized identity, exact semantic delta, reader |
 | Last completed stage | 4 — targeted proposition computation |
 | Engineering status | Stage 6 code implemented in part; actual CI, held-out labels and incremental workloads not yet verified |
 | Exact next action | Read current producer/cache/rank/browser artifacts; finish actual incremental and independent editorial benchmarks |
@@ -122,3 +122,6 @@ Implemented exact bounded final ranking and identical-corpus retrieval cache; pa
 Stage 6 second coordinated commit: actual 15-edition rank replay records Main evaluation digest before/after, prefix and genuine underfill (no deployed startup claim). Fixed nested day summary selector, expanded actual reader journeys, mobile back focus and lazy legacy route. C1 nonempty, C2 pair reuse, C3 retrieval reuse, C4 editorial reuse, C5 exact edges, C6 exact publication; G1 Main prefix, G2 heap versus full sort are wired, not yet executed. Main comparative startup, 200 changed reports, 3k/10k actual workload, 200/300 independent labels and producer settings UI remain outstanding. No local Git DNS access; remote CI evidence required. No merge.
 
 Stage 6 final coordinated change: exclude acquisition-only observation timestamps from evidence cache dependencies while retaining all source metadata and full policy. Actual 200-report withheld-cohort replay uses original ledger rows and real ONNX vectors; reconstructs source ledger and compares incremental vs cold control publication, records timings and nine falsifiers. This is a controlled replay, not observed live arrival. 3k/10k availability explicitly reported; no invented records. Browser source disclosure now verifies open state. CI pending.
+
+## Stage 7 — coordinated next five
+Production: named-object description extension with same actor/action, literal rare span and direct source-local claims, indexed candidates; prior story identity survives anchor replacement with overlapping direct members. Exact per-vector score reuse across corpus changes, stored producer-side with vector-byte identity, no approximate ranking. Claim projection uses contribution label and consolidates identical source text across labels while preserving explicit correction clauses. Rank replay records admission reasons and representative original rejected sources without touching Main core. Reader avoids repeated storage parsing; 30 warm route samples per viewport. Replay original 210 contributor pair labels and actual machine-extracted claim inventory; not independent IR or measured editorial accuracy. Stage 6 actual 200-report 3396ms, 9/9 incremental, 8/8 cache, 15/15 rank, 15/15 browser. Stage 7 current CI outstanding. No merge.

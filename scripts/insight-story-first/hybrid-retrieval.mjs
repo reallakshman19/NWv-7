@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 import {extractLocalEntities} from '../../src/adapters/nlpAdapter.js';
 import {createRetriever} from './retrieval.mjs';
 import {bestRanked,digest,incrementalCache} from './incremental-cache.mjs';
+import {semanticScoreCache} from './semantic-score-cache.mjs';
 
 const canonical=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 export function entityKeys(text) {
@@ -36,36 +37,47 @@ export function createEntityRetriever(index) {
     return [...scores].map(([url,score])=>({url,score})).sort((a,b)=>b.score-a.score||a.url.localeCompare(b.url));
   };
 }
-export function createSemanticRetriever(semantic,records,ledgerIndex) {
+export function createSemanticRetriever(semantic,records,ledgerIndex,scoreCache) {
   if(!semantic||semantic.ledgerIndex!==ledgerIndex)return null;
   const expected=new Map(records.map(r=>[r.url,createHash('sha256').update(r.versions.at(-1).content).digest('hex')]));
-  const dimension=semantic.model.dimension,decoded=new Map();
+  const dimension=semantic.model.dimension,decoded=new Map(),unique=new Map();
   for(const [url,content] of Object.entries(semantic.documents)){
     if(expected.get(url)!==content)continue;
-    const raw=Buffer.from(semantic.vectors[content]||'','base64');
-    if(raw.length!==dimension*4)continue;
-    const vector=Float32Array.from({length:dimension},(_,i)=>raw.readFloatLE(i*4));
-    if(vector.every(Number.isFinite))decoded.set(url,vector);
+    let entry=unique.get(content);
+    if(!entry){
+      const raw=Buffer.from(semantic.vectors[content]||'','base64');
+      if(raw.length!==dimension*4)continue;
+      const vector=Float32Array.from({length:dimension},(_,i)=>raw.readFloatLE(i*4));
+      if(!vector.every(Number.isFinite))continue;
+      entry={key:createHash('sha256').update(content).update(raw).digest('hex'),vector};
+      unique.set(content,entry);
+    }
+    decoded.set(url,entry);
   }
   if(decoded.size!==expected.size)return null;
   return url=>{
     const anchor=decoded.get(url);
     if(!anchor)return [];
-    const scores=[];
-    for(const [other,vector] of decoded){
+    const scores=[],byContent=new Map();
+    const scoreFor=entry=>{
+      let score=0;for(let i=0;i<dimension;i++)score+=anchor.vector[i]*entry.vector[i];return score;
+    };
+    const cached=scoreCache?.forAnchor(anchor.key,[...unique.values()].map(e=>e.key));
+    for(const [other,entry] of decoded){
       if(other===url)continue;
-      let score=0;for(let i=0;i<dimension;i++)score+=anchor[i]*vector[i];
-      scores.push({url:other,score});
+      if(!byContent.has(entry.key))byContent.set(entry.key,cached?cached.get(entry.key,()=>scoreFor(entry)):scoreFor(entry));
+      scores.push({url:other,score:byContent.get(entry.key)});
     }
+    cached?.finish();
     return scores.sort((a,b)=>b.score-a.score||a.url.localeCompare(b.url));
   };
 }
 // Each channel contributes candidates independently. No hard per-day evidence quota.
 // The shortlist is retrieval only, never a proof of a story relationship.
-export function createHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex) {
+export function createHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex,scoreCache) {
   const lexicalQuery=createRetriever(lexical,policy);
   const entityQuery=createEntityRetriever(entities);
-  const semanticQuery=createSemanticRetriever(semantic,records,ledgerIndex);
+  const semanticQuery=createSemanticRetriever(semantic,records,ledgerIndex,scoreCache);
   const byUrl=new Map(records.map(r=>[r.url,r.versions.at(-1)]));
   const byEntity=new Map(entities.documents.map(d=>[d.url,d.keys]));
   const p=policy.retrieval;
@@ -94,12 +106,13 @@ export function createHybridRetriever(lexical,entities,semantic,records,policy,l
 }
 
 // Identical corpus and policy only: corpus changes may alter fusion ranks.
-export function createCachedHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex,previous){
+export function createCachedHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex,previous,previousScores){
  const version=digest(['hybrid-exact-v1',ledgerIndex,digest(lexical),digest(semantic),digest(entities.documents),policy]);
  const cache=incrementalCache(previous,version);
+ const scores=semanticScoreCache(previousScores,digest(['semantic-score-v1',semantic?.model||null]));
  let retrieve;
  return {query(url){return cache.get(url,()=>{
-  retrieve??=createHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex);
+  retrieve??=createHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex,scores);
   return retrieve(url);
- });},metrics:cache.metrics,snapshot:()=>cache.snapshot()};
+ });},metrics:cache.metrics,scoreMetrics:scores.metrics,scoreSnapshot:()=>scores.snapshot(),snapshot:()=>cache.snapshot()};
 }

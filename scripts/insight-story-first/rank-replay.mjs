@@ -25,7 +25,10 @@ try{
    const {evaluation}=result,mainBefore=digest(evaluation.selected),allBefore=digest(evaluation);
    const authority=buildInsightRankAuthority(evaluation);
    const rows=authority.rows.map(r=>({rank:r.rank,url:newsUrl(r.story)}));
-   results.push({id:edition.id,blob:source.blob,clock:snapshot.fetchedAt,mainBefore,mainAfter:digest(evaluation.selected),evaluationUnchanged:allBefore===digest(evaluation),mainUnchanged:mainBefore===digest(evaluation.selected),prefixPreserved:evaluation.selected.every((s,i)=>newsUrl(s)===rows[i]?.url),rankDiagnostics:authority.rankDiagnostics,rows,elapsedMs:Math.round(performance.now()-start)});
+   const reasons={},rejectedExamples={};
+   for(const row of evaluation.scoredCandidates){const r=row._topStoryRank||{},reason=r.admissionReason||'unknown';reasons[reason]=(reasons[reason]||0)+1;if(reason!=='admitted'){const list=rejectedExamples[reason]??=[];if(list.length<3)list.push({url:newsUrl(row),title:row.title,ageHours:r.ageHours,score:r.normalizedScore,threshold:r.admissionThreshold,independent:r.independentEvidenceCount,topFeedHits:r.topFeedHits});}}
+   const underfill={sourceRows:result.sourceRows.length,rawInput:evaluation.rawInputCount,scored:evaluation.scoredCandidates.length,admitted:evaluation.admittedCandidates.length,ranked:rows.length,reasons,rejectedExamples};
+   results.push({id:edition.id,blob:source.blob,clock:snapshot.fetchedAt,mainBefore,mainAfter:digest(evaluation.selected),evaluationUnchanged:allBefore===digest(evaluation),mainUnchanged:mainBefore===digest(evaluation.selected),prefixPreserved:evaluation.selected.every((s,i)=>newsUrl(s)===rows[i]?.url),rankDiagnostics:authority.rankDiagnostics,underfill,rows,elapsedMs:Math.round(performance.now()-start)});
   }catch(error){results.push({id:edition.id,error:String(error)});}
  }
 }finally{await server.close();await mkdir(out,{recursive:true});await writeFile(join(out,'rank-replay.json'),JSON.stringify(results,null,2));}

@@ -7,8 +7,9 @@ import rankPolicy from '../../config/insight_ranked_briefing.json';
 const ROOT='/newsdata/insight_story_first/';
 const MANIFEST_KEY='nw.insight.story-first.manifest.v1';
 const DETAIL_KEY='nw.insight.story-first.details.v1';
-let inMemory=null;
-function cachedManifest(){const value=inMemory||safeGetJson(MANIFEST_KEY);return isStoryFirstManifest(value)?value:null;}
+let inMemory=null,manifestRead=false,detailMemory=null;
+function cachedManifest(){if(!manifestRead){manifestRead=true;const value=safeGetJson(MANIFEST_KEY);inMemory=isStoryFirstManifest(value)?value:null;}return inMemory;}
+function detailList(){if(detailMemory===null){const value=safeGetJson(DETAIL_KEY,[]);detailMemory=Array.isArray(value)?value:[];}return detailMemory;}
 async function request(name,signal,immutable){
  let error=null;
  for(const url of publicationUrls(ROOT+name,{localFirst:true})){
@@ -18,7 +19,7 @@ async function request(name,signal,immutable){
  throw error||Error('No publication source');
 }
 export function useStoryFirstPublication(){
- const [state,setState]=useState(()=>({manifest:cachedManifest(),loading:!cachedManifest(),cached:Boolean(cachedManifest()),error:null}));
+ const [state,setState]=useState(()=>{const manifest=cachedManifest();return {manifest,loading:!manifest,cached:Boolean(manifest),error:null};});
  const [revision,setRevision]=useState(0);
  const refresh=useCallback(()=>setRevision(r=>r+1),[]);
  useEffect(()=>{
@@ -28,7 +29,7 @@ export function useStoryFirstPublication(){
    if(controller.signal.aborted)return;
    const current=cachedManifest();
    const newest=current&&current.referenceMs>value.referenceMs?current:value;
-   inMemory=newest;safeSetJson(MANIFEST_KEY,newest);
+   inMemory=newest;if(current!==newest)safeSetJson(MANIFEST_KEY,newest);
    setState({manifest:newest,loading:false,cached:newest!==value,error:null});
   }).catch(error=>{
    if(!controller.signal.aborted)setState(old=>({...old,loading:false,cached:Boolean(old.manifest),error:error.message}));
@@ -38,7 +39,7 @@ export function useStoryFirstPublication(){
  return {...state,refresh};
 }
 function validDetail(value,story){return Boolean(story&&value?.id===story.id&&Array.isArray(value.days)&&value.days.every(day=>typeof day.day==='string'&&Array.isArray(day.angles)&&day.angles.every(a=>typeof a.label==='string'&&Array.isArray(a.contributions)&&a.contributions.every(c=>typeof c.text==='string'&&Array.isArray(c.sources)&&c.sources.every(s=>typeof s.url==='string'&&Number.isFinite(s.publishedAt))))));}
-function readCachedDetail(story){if(!story)return null;const list=safeGetJson(DETAIL_KEY,[]);const match=Array.isArray(list)?list.find(r=>r.file===story.detail):null;return validDetail(match?.value,story)?match.value:null;}
+function readCachedDetail(story){if(!story)return null;const match=detailList().find(r=>r.file===story.detail);return validDetail(match?.value,story)?match.value:null;}
 export function useStoryFirstDetail(story){
  const [state,setState]=useState(null);
  const [retryVersion,setRetryVersion]=useState(0);
@@ -53,9 +54,8 @@ export function useStoryFirstDetail(story){
   else request(file,controller.signal,true).then(value=>{
    if(!validDetail(value,requested))throw Error('Invalid story detail');
    if(controller.signal.aborted)return;
-   const prior=safeGetJson(DETAIL_KEY,[]);
-   const next=[{file,value},...(Array.isArray(prior)?prior.filter(row=>row.file!==file):[])].slice(0,rankPolicy.storyLimit);
-   safeSetJson(DETAIL_KEY,next);
+   const next=[{file,value},...detailList().filter(row=>row.file!==file)].slice(0,rankPolicy.storyLimit);
+   detailMemory=next;safeSetJson(DETAIL_KEY,next);
    setState({file,value,error:null});
   }).catch(error=>{if(!controller.signal.aborted)setState({file,value:null,error:error.message});});
   return()=>controller.abort();

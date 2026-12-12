@@ -7,8 +7,8 @@ function source(row){return {url:row.url,title:row.title,publisher:row.publisher
 export function projectDailyAngles(groups,claimKey,procedureKey){
   const claims=new Map();
   for(const group of groups||[]){
-    const label=group.evidence?.label;
     for(const item of group.contributions||[]){
+      const label=item.evidence?.label||group.evidence?.label;
       const text=item.evidence?.scope,day=dateOf(item.row?.publishedAt);
       if(!text||!day||!item.row?.url||!label)continue;
       // Preserve distinct dated scope, polarity, quantity and attribution.
@@ -16,9 +16,10 @@ export function projectDailyAngles(groups,claimKey,procedureKey){
       const typed=claimKey?(item.claims||[]).filter(c=>c.basis!=='role-action'&&c.actor?.length&&c.object?.length).map(claimKey).sort():[];
       // Canonical typed identity consolidates paraphrases across publishers and labels.
       const procedure=procedureKey?.(text,item.row);
-      const key=procedure?JSON.stringify(['procedure',procedure]):typed.length?JSON.stringify(['typed',[...new Set(typed)]]):JSON.stringify([label,normalize(text),semantic,item.evidence?.modality||null,item.evidence?.polarity||null]);
+      const correction=/^(?:correction|corrected|retraction|withdrawal)\b/i.test(text);
+      const key=correction?JSON.stringify(['explicit-correction',normalize(text),typed]):procedure?JSON.stringify(['procedure',procedure]):typed.length?JSON.stringify(['typed',[...new Set(typed)]]):JSON.stringify(['source-text',normalize(text),semantic,item.evidence?.modality||null,item.evidence?.polarity||null]);
       const sources=[item.row,...(item.observations||[]).map(o=>o.row)].filter(r=>r?.url&&dateOf(r.publishedAt));
-      const prior=claims.get(key)||{key,label,text,modality:item.evidence?.modality||null,polarity:item.evidence?.polarity||null,sources:[]};
+      const prior=claims.get(key)||{key,label:correction?'Correction / retraction':label,text,modality:item.evidence?.modality||null,polarity:item.evidence?.polarity||null,sources:[]};
       for(const row of sources){const s=source(row);if(!prior.sources.some(v=>v.url===s.url&&v.publishedAt===s.publishedAt))prior.sources.push(s);}
       claims.set(key,prior);
     }

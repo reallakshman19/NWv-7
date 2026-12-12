@@ -10,7 +10,7 @@ import {sourceOriginEvidence} from '../../src/services/insightSourceOrigin.js';
 
 import {prepareEventReferences,buildEventReferenceIndex,referenceCandidates,compareEventReferences} from './event-references.mjs';
 import {canonicalPropositionKey} from '../../src/services/insightPropositionSemantics.js';
-import {propositionIdentity,buildObjectIndex,comparePropositions} from './claim-relationships.mjs';
+import {propositionIdentity,buildObjectIndex,comparePropositions,namedObjectCandidates} from './claim-relationships.mjs';
 import {digest,incrementalCache} from './incremental-cache.mjs';
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -91,7 +91,7 @@ export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previ
   const referenceIndex=buildEventReferenceIndex(prepared,policy?.referenceIdentity);
   // Pair classification depends on both source rows, policy and corpus rarity
   // decisions. Invalidate affected pairs if a name/object crosses a threshold.
-  const relationCache=incrementalCache(previousRelationships,digest(['pair-v2',policy]));
+  const relationCache=incrementalCache(previousRelationships,digest(['pair-v3',policy]));
   const dependencies=new Map();
   function dependency(id,value){
     if(dependencies.has(id))return dependencies.get(id);
@@ -107,6 +107,7 @@ export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previ
     if(anchor.explicitId)for(const peer of direct.get('event:'+anchor.explicitId)||[])if(!candidates.has(peer))candidates.set(peer,null);
     for(const claim of anchor.claims)for(const peer of direct.get('claim:'+editorialClaimKey(claim))||[])if(!candidates.has(peer))candidates.set(peer,null);
     for(const claim of anchor.propositions)for(const peer of objectIndex.postings.get(JSON.stringify(claim.object))||[])if(!candidates.has(peer))candidates.set(peer,null);
+    for(const peer of namedObjectCandidates(anchor,objectIndex,policy?.identity))if(!candidates.has(peer))candidates.set(peer,null);
     for(const peer of referenceCandidates(anchor,referenceIndex))if(!candidates.has(peer))candidates.set(peer,null);
     const edges=[],members=[anchor.row];
     for(const [other,signal] of candidates){

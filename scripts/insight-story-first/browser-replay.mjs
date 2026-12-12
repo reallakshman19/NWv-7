@@ -4,7 +4,8 @@ import {createServer} from 'vite';
 import {cp,mkdir,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {performance} from 'node:perf_hooks';
-const [publication,evidenceDir]=process.argv.slice(2);
+const [publication,evidenceDir,repetitionsArg]=process.argv.slice(2);
+const repetitions=Number(repetitionsArg||0);
 if(!publication||!evidenceDir)throw Error('Explicit publication and evidence directory required');
 const manifest=JSON.parse(await readFile(join(publication,'manifest.json'),'utf8'));
 await mkdir(evidenceDir,{recursive:true});
@@ -63,6 +64,17 @@ try{
   await capture('warm-reader',async()=>{
    const at=performance.now();await page.reload({waitUntil:'domcontentloaded'});await root.waitFor({timeout:30000});row.warmReaderMs=Math.round(performance.now()-at);
   });
+  row.warmRouteSamples=[];
+  for(let i=0;i<repetitions;i++){
+   try{
+    await page.evaluate(()=>{location.hash='#/';});await page.locator('main.main-content').waitFor({timeout:30000});
+    const at=performance.now();
+    await page.evaluate(()=>{location.hash='#/insight';});await root.waitFor({timeout:30000});
+    row.warmRouteSamples.push(Math.round(performance.now()-at));
+   }catch(error){row.routeSampleError=String(error);break;}
+  }
+  const sorted=[...row.warmRouteSamples].sort((a,b)=>a-b);
+  row.warmRouteP95=sorted.length?sorted[Math.ceil(sorted.length*.95)-1]:null;
   row.legacyRequests=legacyRequests();await context.close();
  }
 }finally{
