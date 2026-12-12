@@ -1,0 +1,84 @@
+{
+  "sourceRun": 48991580574,
+  "sourceHead": "fb3e7416ae2051c01e99bcb0feeb26287356e013",
+  "scope": "Exact committed module execution on actual R06 artifact, not R07 integrated or independent editorial truth",
+  "grouping": {
+    "moduleBlob": "c511b17c85df797b335e90ba08568196cf9b1fb2",
+    "moduleSha256": "de5efc0efcef1e0efc5497f98aacbaaad403d57f0f8d548062d9e7a62c7e0d74",
+    "candidateCount": 65,
+    "issueCount": 57,
+    "groupedPairs": 10,
+    "groups": [
+      [
+        "Carney silent on attending Modi’s Toronto rally amid Sikh-Canadian concerns",
+        "Mark Carney To Skip PM Modi's Toronto Reception, Meet Him In Ottawa",
+        "Canada’s Mark Carney to skip Modi's Toronto rally amid backlash"
+      ],
+      [
+        "Thirupparankundram dargah hearing LIVE: Supreme Court allows Uroos, but bars flag hoisting outside dargah premises",
+        "Muslims to protest outside mosques on December 11 against SC verdict on flag hoisting at dargah"
+      ],
+      [
+        "Rupee rises 18 paise to 92.54 against US dollar",
+        "Rupee rises 12 paise to 92.46 against US dollar in early trade"
+      ],
+      [
+        "US Fed rate hike meeting outcome announced after FOMC deliberations; decision for 25 bps - What Kevin Warsh said",
+        "US Fed meeting 25 bps rate hike decision impact on gold, silver rates - check latest price movement",
+        "Gold, silver rates today India, 11 December: Test for MCX prices as soft inflation fails to ease US Fed rate hike buzz"
+      ],
+      [
+        "U.S. Fed raises interest rates despite extraordinary Trump pressure",
+        "US Federal Reserve Raises Interest Rates Despite Trump Pressure"
+      ],
+      [
+        "Twisha Sharma death case: SC grants bail to Giribala Singh, transfers trial to Delhi",
+        "Ex-Judge Giribala Singh, Accused In Twisha Sharma Case, Released From Jail"
+      ]
+    ],
+    "checks": {
+      "C1_originalBriefingCustody": true,
+      "C2_completeLink": true,
+      "C3_sharedMajority": true,
+      "C4_carneyTriplet": true,
+      "C5_alternateReachability": true,
+      "G1_deterministic": true,
+      "G2_fullPoolCoverage": true
+    }
+  },
+  "claimInterpretation": {
+    "moduleBlob": "13e81ad7712f9c02e021e692ea163deade84cad6",
+    "moduleSha256": "2261741de7b61386096cd0ab13000685c8434fa95300cbf2746eeca9874b41e4",
+    "briefings": 65,
+    "typedWitnesses": 63,
+    "dateBearing": 3,
+    "changed": 3,
+    "uniqueCorrectedSourceStatements": 1,
+    "nonDateQuantityCount": 11,
+    "example": {
+      "text": "Canada’s Mark Carney to skip PM Modi's Toronto rally on December 11",
+      "before": [
+        "11"
+      ],
+      "after": [],
+      "time": [
+        "december 11"
+      ],
+      "url": "https://thehindu.com/news/international/canadas-mark-carney-to-skip-pm-modis-toronto-rally-on-december-11/article71798177.ece"
+    },
+    "checks": {
+      "custody": true,
+      "onlyQuantityChanged": true,
+      "subset": true,
+      "nonDatePreserved": true,
+      "deterministic": true
+    }
+  },
+  "rejectedAssociationVariant": {
+    "pairs": 210,
+    "additionalThreadAdmissions": 0,
+    "additionalSameOccurrenceAdmissions": 1,
+    "additionalDistinctOccurrenceAdmissions": 1,
+    "decision": "Rejected; no production membership change."
+  }
+}
