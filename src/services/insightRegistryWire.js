@@ -26,20 +26,25 @@ export function decodeInsightRegistry(value){
  if(value?.version!==1||value.encoding!==encoding||!Array.isArray(value.keys)||!Array.isArray(value.strings))return null;
  const keys=value.keys,strings=value.strings;
  if(keys.some(k=>typeof k!=='string'||['__proto__','prototype','constructor'].includes(k))||new Set(keys).size!==keys.length||strings.some(s=>typeof s!=='string'))return null;
+ // Measure decoded JSON bytes exactly, not worst-case UTF-16 expansion.
+ // Cache string/key costs so repeated dictionary references are charged
+ // without allocating expanded strings. The configured bound is unchanged.
+ const encoder=new TextEncoder(),cost=v=>encoder.encode(JSON.stringify(v)).length;
+ const keyCosts=keys.map(cost),stringCosts=strings.map(cost);
  let remaining=policy.maxRegistryDecodedBytes;
  const charge=n=>{remaining-=n;if(remaining<0)throw Error('registry expansion exceeds configured budget');};
  const unpack=(node,depth)=>{
   if(depth>policy.maxRegistryDepth)throw Error('registry nesting limit');
   if(Array.isArray(node)){
-   if(node[0]===-1&&node.length===2&&Number.isInteger(node[1])&&node[1]>=0&&node[1]<strings.length){const s=strings[node[1]];charge(s.length*3+2);return s;}
+   if(node[0]===-1&&node.length===2&&Number.isInteger(node[1])&&node[1]>=0&&node[1]<strings.length){const s=strings[node[1]];charge(stringCosts[node[1]]);return s;}
    if(node[0]!==0)throw Error('invalid registry array tag');
-   charge(node.length+2);return node.slice(1).map(v=>unpack(v,depth+1));
+   charge(2+Math.max(0,node.length-2));return node.slice(1).map(v=>unpack(v,depth+1));
   }
   if(node&&typeof node==='object'){
-   charge(2);return Object.fromEntries(Object.entries(node).map(([k,v])=>{const i=Number(k);if(!Number.isInteger(i)||String(i)!==k||i<0||i>=keys.length)throw Error('invalid registry key');charge(keys[i].length*3+4);return [keys[i],unpack(v,depth+1)];}));
+   const entries=Object.entries(node);charge(2+Math.max(0,entries.length-1));return Object.fromEntries(entries.map(([k,v])=>{const i=Number(k);if(!Number.isInteger(i)||String(i)!==k||i<0||i>=keys.length)throw Error('invalid registry key');charge(keyCosts[i]+1);return [keys[i],unpack(v,depth+1)];}));
   }
-  if(typeof node==='string'){charge(node.length*3+2);return node;}
-  if(node===null||typeof node==='boolean'||typeof node==='number'){charge(24);return node;}
+  if(typeof node==='string'){charge(cost(node));return node;}
+  if(node===null||typeof node==='boolean'||typeof node==='number'){charge(cost(node));return node;}
   throw Error('invalid registry value');
  };
  try{const registry=unpack(value.data,0);return isRegistry(registry)&&registry.observedAt===value.observedAt&&registry.historyHours===value.historyHours?registry:null;}catch{return null;}

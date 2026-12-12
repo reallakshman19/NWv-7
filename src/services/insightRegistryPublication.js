@@ -41,20 +41,23 @@ export function fitInsightRegistryPublication(snapshot,registry,rankHistory,maxB
  const rankUrls=new Set((rankHistory||[]).flatMap(e=>(e.rows||[]).map(r=>r.url)));
  const relevant=registry.records.filter(row=>urlsFor(row).some(url=>rankUrls.has(url)));
  const serialize=(records,history=rankHistory)=>{
-  const wire=records?.length?encodeInsightRegistry(projectRegistryRecords(registry,records)):undefined;
+  const projected=records?.length?projectRegistryRecords(registry,records):null;
+  const decodedBytes=projected?bytes(JSON.stringify(projected)):0;
+  const wire=projected?encodeInsightRegistry(projected):undefined;
   const output=JSON.stringify({...snapshot,storyRegistry:wire,publishedRankHistory:history});
   const ids=new Set((records||[]).map(row=>row.id));
-  return {output,bytes:bytes(output),registry:wire,recordCount:records?.length||0,rankEditions:history?.length||0,
+  return {output,bytes:bytes(output),decodedBytes,registry:wire,recordCount:records?.length||0,rankEditions:history?.length||0,
    activeRetained:(records||[]).filter(row=>activeIds.has(row.id)).length,activeTotal:activeIds.size,indexedTotal,indexedRetained:wire?indexedSources.length:0,
    rankedRetained:relevant.filter(row=>ids.has(row.id)).length,rankedTotal:relevant.length};
  };
  let best=serialize(registry.records);
- if(best.bytes<=maxBytes)return {...best,trimmed:0};
+ const fits=value=>value.bytes<=maxBytes&&value.decodedBytes<=policy.maxRegistryDecodedBytes;
+ if(fits(best))return {...best,trimmed:0};
  // Binary prefix budget fit, not all-or-nothing active admission. Keep a
  // usable native edition even when only a portion of optional history fits.
  let low=1,high=ordered.length-1;best=serialize(null);
  while(low<=high){const mid=Math.floor((low+high)/2),candidate=serialize(ordered.slice(0,mid));
-  if(candidate.bytes<=maxBytes){best=candidate;low=mid+1;}else high=mid-1;
+  if(fits(candidate)){best=candidate;low=mid+1;}else high=mid-1;
  }
  if(best.bytes>maxBytes)best=serialize(null,null);
  return {...best,trimmed:registry.records.length-best.recordCount};

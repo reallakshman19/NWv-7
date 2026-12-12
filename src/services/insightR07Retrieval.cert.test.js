@@ -4,6 +4,7 @@ import {historicalRetrievalFeatures,retrievalStrength} from './insightHistorical
 import {buildHistoricalSourceIndex,reconcileHistoricalSources,fitHistoricalSources} from './insightHistoricalSourceIndex.js';
 import {semanticStoryWitness,rankedStorySource} from './insightSemanticStory.js';
 import {compactRankObservation,storyRankHistory} from './insightRankHistory.js';
+import {encodeInsightRegistry,decodeInsightRegistry} from './insightRegistryWire.js';
 import {newsUrl} from './newsStoryIdentity.js';
 const get=id=>fixture.records.find(r=>r.id===id);
 const anchor=get('f4cbe82d73e49020'),before=get('f5d718c8eb806de1'),unrelated=get('e65aea59ae383442'),profile=get('8328e7a2347b436b');
@@ -36,6 +37,10 @@ describe('R07 retrieval versus admission using immutable real reports',()=>{
  it('G1 original source text remains intact; broad rank source custody is not admission',()=>{
   expect(rankedStorySource(unrelated).title).toBe(unrelated.title);
   const original=JSON.stringify(fixture.records);for(const row of fixture.records)historicalRetrievalFeatures(row);expect(JSON.stringify(fixture.records)).toBe(original);
+ });
+ it('F6 dictionary wire preserves exact Unicode, quotes and repeated source strings',()=>{
+  const original=registry(fixture.records.map(observe));
+  const packed=encodeInsightRegistry(original);expect(decodeInsightRegistry(JSON.parse(JSON.stringify(packed)))).toEqual(original);
  });
  it('G2 byte-budget fit retains original source objects without invented observations',()=>{
   const items=[observe(before),observe(unrelated)],fit=fitHistoricalSources(items,[],now);
