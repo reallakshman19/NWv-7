@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import '../../styles/InsightDayTimeline.css';
 function safeReportUrl(value){try{const url=new URL(value);return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password?url.href:null;}catch{return null;}}
-export default function InsightDayTimeline({days,focusAngle,timelineLimit,summaryLimit}){
+function InsightDayTimeline({days,focusAngle,timelineLimit,summaryLimit}){
  const root=useRef(null),[showAll,setShowAll]=useState(false),[openDays,setOpenDays]=useState(()=>new Set());
  const focusedIndex=focusAngle?days.findIndex(day=>day.angles.some(a=>a.label===focusAngle)):-1;
  const limit=Number.isInteger(timelineLimit)&&timelineLimit>0?timelineLimit:days.length;
@@ -38,3 +38,5 @@ function SourceDisclosure({claim}){
   {open&&<ul>{claim.sources.map(row=>{const url=safeReportUrl(row.url);return <li key={row.url+'-'+row.publishedAt}>{url?<a href={url} target="_blank" rel="noopener noreferrer">{row.publisher||row.title}</a>:<span>{row.publisher||row.title}</span>} · <time dateTime={new Date(row.publishedAt).toISOString()}>{new Date(row.publishedAt).toLocaleString()}</time>{row.originEvidence?.agency?<span className="ib-meta"> · Agency credit: {row.originEvidence.agency} ({row.originEvidence.kind})</span>:row.reportingOrigin?<span className="ib-meta"> · Publisher-origin estimate: {row.reportingOrigin}</span>:<span className="ib-meta"> · Origin unverified</span>}{row.acquisitionFeedUrls?.length>0&&<span className="ib-meta" title={row.acquisitionFeedUrls.join("\n")}> · {row.acquisitionFeedUrls.length} acquired feed{row.acquisitionFeedUrls.length===1?"":"s"}</span>}{claim.sourceStatements?.filter(s=>s.url===row.url&&s.publishedAt===row.publishedAt&&s.text!==claim.text).map(s=><p key={s.text} className="ib-meta">{s.text}</p>)}</li>;})}</ul>}
  </details>;
 }
+
+export default React.memo(InsightDayTimeline);
