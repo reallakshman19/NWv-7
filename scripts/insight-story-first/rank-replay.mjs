@@ -11,6 +11,7 @@ const server=await createServer({configFile:false,server:{middlewareMode:true,wa
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const results=[];
 try{
+ const {compactRankObservation}=await server.ssrLoadModule('/src/services/insightRankHistory.js');
  const {buildPublishedRankEvaluation}=await server.ssrLoadModule('/src/services/insightPublishedRankHistory.js');
  const {buildInsightRankAuthority}=await server.ssrLoadModule('/src/services/insightRankAuthority.js');
  const {newsUrl}=await server.ssrLoadModule('/src/services/newsStoryIdentity.js');
@@ -24,13 +25,14 @@ try{
    if(!result)throw Error('No original rank evidence');
    const {evaluation}=result,mainBefore=digest(evaluation.selected),allBefore=digest(evaluation);
    const authority=buildInsightRankAuthority(evaluation);
+   const observation=compactRankObservation({...authority,preferenceFingerprint:'pinned-default-profile',sourceSnapshotAt:snapshot.fetchedAt,sourceSnapshotHash:snapshot.contentHash,provenance:'snapshot-reference'});
    const rows=authority.rows.map(r=>({rank:r.rank,url:newsUrl(r.story)}));
    const reasons={},rejectedExamples={};
    for(const row of evaluation.scoredCandidates){const r=row._topStoryRank||{},reason=r.admissionReason||'unknown';reasons[reason]=(reasons[reason]||0)+1;if(reason!=='admitted'){const list=rejectedExamples[reason]??=[];if(list.length<3)list.push({url:newsUrl(row),title:row.title,ageHours:r.ageHours,score:r.normalizedScore,threshold:r.admissionThreshold,independent:r.independentEvidenceCount,topFeedHits:r.topFeedHits});}}
    const underfill={sourceRows:result.sourceRows.length,rawInput:evaluation.rawInputCount,scored:evaluation.scoredCandidates.length,admitted:evaluation.admittedCandidates.length,ranked:rows.length,reasons,rejectedExamples};
-   results.push({id:edition.id,blob:source.blob,clock:snapshot.fetchedAt,mainBefore,mainAfter:digest(evaluation.selected),evaluationUnchanged:allBefore===digest(evaluation),mainUnchanged:mainBefore===digest(evaluation.selected),prefixPreserved:evaluation.selected.every((s,i)=>newsUrl(s)===rows[i]?.url),rankDiagnostics:authority.rankDiagnostics,underfill,rows,elapsedMs:Math.round(performance.now()-start)});
+   results.push({id:edition.id,blob:source.blob,clock:snapshot.fetchedAt,mainBefore,mainAfter:digest(evaluation.selected),evaluationUnchanged:allBefore===digest(evaluation),mainUnchanged:mainBefore===digest(evaluation.selected),prefixPreserved:evaluation.selected.every((s,i)=>newsUrl(s)===rows[i]?.url),rankDiagnostics:authority.rankDiagnostics,underfill,rows,observation,elapsedMs:Math.round(performance.now()-start)});
   }catch(error){results.push({id:edition.id,error:String(error)});}
  }
 }finally{await server.close();await mkdir(out,{recursive:true});await writeFile(join(out,'rank-replay.json'),JSON.stringify(results,null,2));}
-console.log(JSON.stringify(results.map(({rows,...r})=>({...r,ranked:rows?.length}))));
+console.log(JSON.stringify(results.map(({rows,observation,...r})=>({...r,ranked:rows?.length}))));
 if(results.some(r=>r.error||!r.mainUnchanged||!r.evaluationUnchanged||!r.prefixPreserved))process.exitCode=1;
