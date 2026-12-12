@@ -5,7 +5,7 @@ export default function InsightEditorialSettings({publishedWeights,activeWeights
  const [draft,setDraft]=useState(()=>Object.fromEntries(editorialCriteria.map(k=>[k,(activeWeights||publishedWeights)[k]*100])));
  const weights=normalizeEditorialWeights(draft);
  return <details className="ib-coverage-note"><summary>Editorial ranking settings</summary>
- <p className="ib-meta">Personal ranking of all {count} published eligible candidates; not a change to Main or the producer's editorial policy.</p>
+ <p className="ib-meta">Personal ranking of all {count} published eligible briefings, grouped into distinct issue cards; not a change to Main or the producer's editorial policy.</p>
  {editorialCriteria.map(k=><label key={k} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBlock:6}}>{labels[k]} <input aria-label={labels[k]+' weight'} type="number" min="0" max="100" step="1" value={draft[k]} style={{width:'5rem'}} onChange={e=>setDraft(old=>({...old,[k]:e.target.value===''?0:Math.min(100,Math.max(0,Number(e.target.value)))}))}/></label>)}
  <p className="ib-meta">Weights are normalized to 100%. Source facts and relationships do not change.</p>
  <button type="button" disabled={!weights||loading} onClick={()=>onApply(weights)}>{loading?'Loading candidates…':'Apply ranking'}</button>{' '}
