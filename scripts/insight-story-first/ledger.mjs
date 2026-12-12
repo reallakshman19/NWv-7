@@ -1,5 +1,48 @@
-export function canonicalReportUrl(value){try{const u=new URL(value);if(!["http:","https:"].includes(u.protocol)||u.username||u.password)return null;u.hash="";for(const k of [...u.searchParams.keys()])if(/^utm_|^(fbclid|gclid|at_medium|at_campaign|traffic_source)$/i.test(k))u.searchParams.delete(k);u.searchParams.sort();return u.href;}catch{return null;}}
+export function canonicalReportUrl(value) {
+  // Conservative HTTP(S) identity: preserve path and non-tracking query order.
+  // No inference about syndication or whether different URLs share content.
+  const m=String(value||"").trim().match(/^(https?):\/\/([a-z0-9.-]+(?::[0-9]+)?)(\/[^?#\s]*)?(\?[^#\s]*)?(?:#[^\s]*)?$/i);
+  if(!m)return null;
+  const query=(m[4]||"").slice(1).split("&").filter(Boolean).filter(part=>!/^utm_|^(fbclid|gclid|at_medium|at_campaign|traffic_source)(?:=|$)/i.test(part));
+  return m[1].toLowerCase()+"://"+m[2].toLowerCase()+(m[3]||"/")+(query.length?"?"+query.join("&"):"");
+}
 
-export function reportContent(row){return JSON.stringify([String(row.title||"").normalize("NFKC").trim(),String(row.summary??row.excerpt??"").normalize("NFKC").trim()]);}
+export function reportContent(row) {
+  return JSON.stringify([String(row.title||"").normalize("NFKC").trim(),String(row.summary??row.excerpt??"").normalize("NFKC").trim()]);
+}
 
-export function reconcileLedger(snapshots,previous,referenceMs,historyHours){if(!Number.isFinite(referenceMs)||referenceMs<=0||!Number.isFinite(historyHours)||historyHours<=0)throw Error("Explicit reference and history required");const cutoff=referenceMs-historyHours*3600000,records=new Map();let invalid=0,unchanged=0,changed=0,added=0;function admit(row,observedAt){const url=canonicalReportUrl(row.url),publishedAt=Number(row.publishedAt);if(!url||!row.title||!Number.isFinite(publishedAt)||publishedAt<cutoff||publishedAt>observedAt||observedAt>referenceMs){invalid++;return;}const content=reportContent(row);let record=records.get(url);if(!record){record={url,versions:[]};records.set(url,record);}let existing=record.versions.find(v=>v.content===content&&v.publishedAt===publishedAt);if(existing){existing.firstObservedAt=Math.min(existing.firstObservedAt,observedAt);existing.lastObservedAt=Math.max(existing.lastObservedAt,observedAt);unchanged++;return;}if(record.versions.length)changed++;else added++;record.versions.push({content,title:row.title,summary:row.summary??row.excerpt??"",source:row.source??row.publisher??null,sourceGroup:row.sourceGroup??null,publishedAt,publishedAtSource:row.publishedAtSource??null,timestampConfidence:row.timestampConfidence??null,firstObservedAt:observedAt,lastObservedAt:observedAt,originalUrl:row.url});}for(const record of previous||[])for(const v of record.versions||[]){if(v.lastObservedAt<cutoff||v.lastObservedAt>referenceMs||v.publishedAt<cutoff)continue;const row={...v,url:v.originalUrl||record.url};admit(row,v.firstObservedAt);if(v.lastObservedAt!==v.firstObservedAt)admit(row,v.lastObservedAt);}const editions=[...snapshots].sort((a,b)=>a.fetchedAt-b.fetchedAt);for(const snapshot of editions){if(!Number.isFinite(snapshot.fetchedAt)||snapshot.fetchedAt>referenceMs||snapshot.fetchedAt<cutoff)continue;for(const row of snapshot.stories||[])admit(row,snapshot.fetchedAt);}const result=[...records.values()].sort((a,b)=>a.url.localeCompare(b.url));for(const record of result)record.versions.sort((a,b)=>a.lastObservedAt-b.lastObservedAt||a.publishedAt-b.publishedAt||a.content.localeCompare(b.content));return {records:result,metrics:{invalid,unchanged,changed,added,urls:result.length,versions:result.reduce((n,r)=>n+r.versions.length,0)}};}
+export function reconcileLedger(snapshots,previous,referenceMs,historyHours) {
+  if(!Number.isFinite(referenceMs)||referenceMs<=0||!Number.isFinite(historyHours)||historyHours<=0)throw Error("Explicit reference and history required");
+  const cutoff=referenceMs-historyHours*3600000,records=new Map();
+  let invalid=0,unchanged=0,changed=0,added=0;
+  function admit(row,observedAt) {
+    const url=canonicalReportUrl(row.url),publishedAt=Number(row.publishedAt);
+    if(!url||!row.title||!Number.isFinite(publishedAt)||!Number.isFinite(observedAt)||publishedAt<cutoff||publishedAt>observedAt||observedAt>referenceMs){invalid++;return;}
+    const content=reportContent(row);
+    let record=records.get(url);
+    if(!record){record={url,versions:[]};records.set(url,record);}
+    const existing=record.versions.find(v=>v.content===content&&v.publishedAt===publishedAt);
+    if(existing){
+      if(!existing.observedAt.includes(observedAt))existing.observedAt.push(observedAt);
+      existing.firstObservedAt=Math.min(existing.firstObservedAt,observedAt);
+      existing.lastObservedAt=Math.max(existing.lastObservedAt,observedAt);
+      unchanged++;return;
+    }
+    if(record.versions.length)changed++;else added++;
+    record.versions.push({content,title:row.title,summary:row.summary??row.excerpt??"",source:row.source??row.publisher??null,sourceGroup:row.sourceGroup??null,publishedAt,publishedAtSource:row.publishedAtSource??null,timestampConfidence:row.timestampConfidence??null,firstObservedAt:observedAt,lastObservedAt:observedAt,observedAt:[observedAt],originalUrl:row.url});
+  }
+  for(const record of previous||[])for(const v of record.versions||[]){
+    if(v.lastObservedAt<cutoff||v.lastObservedAt>referenceMs||v.publishedAt<cutoff)continue;
+    for(const at of v.observedAt||[v.firstObservedAt,v.lastObservedAt])admit({...v,url:v.originalUrl||record.url},at);
+  }
+  for(const snapshot of [...snapshots].sort((a,b)=>a.fetchedAt-b.fetchedAt)){
+    if(!Number.isFinite(snapshot.fetchedAt)||snapshot.fetchedAt>referenceMs||snapshot.fetchedAt<cutoff)continue;
+    for(const row of snapshot.stories||[])admit(row,snapshot.fetchedAt);
+  }
+  const result=[...records.values()].sort((a,b)=>a.url.localeCompare(b.url));
+  for(const record of result){
+    record.versions.sort((a,b)=>a.lastObservedAt-b.lastObservedAt||a.publishedAt-b.publishedAt||a.content.localeCompare(b.content));
+    for(const v of record.versions)v.observedAt.sort((a,b)=>a-b);
+  }
+  return {records:result,metrics:{invalid,unchanged,changed,added,urls:result.length,versions:result.reduce((n,r)=>n+r.versions.length,0)}};
+}
