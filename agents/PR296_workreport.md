@@ -8,15 +8,15 @@
 | PR | [#296 draft](https://github.com/reallakshman19/NWv-7/pull/296) |
 | Branch | feat/insight-five-day-r02 |
 | Base | 11a0b7f00b044dc98bfbe821d1c2195b2fb8bc33 |
-| Tested production HEAD | 3e0d0113dc340d140110360c5f13a11b5a310769 (corrective candidate; focused/replay steps completed, browser/CI in progress at snapshot) |
+| Tested production HEAD | 3e0d0113dc340d140110360c5f13a11b5a310769 (corrective candidate; focused/replay/browser and lint/unit/build validated) |
 | Current HEAD | Documentation-only follow-on to tested production HEAD; resolve branch ref for exact document commit |
 | PR status | OPEN DRAFT; NOT MERGED |
 | Current stage | Stage 3 author validation and IR handover |
 | Last completed stage | Stage 2 implementation and PR creation; first candidate and revised production candidate tested |
 | Engineering status | PARTIAL: confirmed duplicate corrected on first R03 candidate; overall recall and historical overlap incomplete |
-| Exact next action | Inspect final corrective browser/publisher output; freeze cold Stage 1 return; address remaining recall and historical matching |
+| Exact next action | Resolve publisher omissions on 2/5 and association recall/cross-day gaps; freeze cold Stage 1 return |
 
-Handover in 60 seconds: current R03 production 3e0d0113; no merge. First candidate 6abe451c fixed confirmed early duplicate (2 to 1); direct recall unchanged 40.625%, graph 9/22. Five real editions 88 ranks, no selected true cross-day ranked overlap. Native publisher dropped oversized registry; General Settings was incorrectly under Weather. Corrective candidate implements dictionary wire, bounded decode, budget-aware preservation, General Settings persistence and coalesced succession stages. Focused, pinned, five-day and publisher replay steps complete; inspect raw final receipts. Stage 1/2/concept updated; independent review pending.
+Handover in 60 seconds: current R03 production 3e0d0113; no merge. First candidate 6abe451c fixed confirmed early duplicate (2 to 1); direct recall unchanged 40.625%, graph 9/22. Five real editions 88 ranks, no selected true cross-day ranked overlap. Native publisher dropped oversized registry; General Settings was incorrectly under Weather. Corrective candidate implements dictionary wire, bounded decode, budget-aware preservation, General Settings persistence and coalesced succession stages. Focused, pinned, five-day, native publisher, annotated and 18 browser journeys completed; two historical registry omissions remain. Stage 1/2/concept updated; independent review pending.
 
 ## 1. Mission and Engineering Intent
 Current rank order is authoritative; archive supplies source-grounded angles and developments, not a second significance ranking. Preserve original clocks and source links; unknown coverage remains unknown. Existing GitHub publication and registry; no database or paid API, no mocks, no extra release gates, configurable reader options via Settings. Explicit non-goals: redesign Top Stories ranking, force fill 10 cards, silently reconstruct user/device ranks. Existing large SettingsPage only integration change; new modules modular. Basic hygiene initialized before edits without separate confirmation to honor direct proceed. No merge.
@@ -24,11 +24,11 @@ Current rank order is authoritative; archive supplies source-grounded angles and
 ## 2. Mission Status
 | Work item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| INS-5D01 120h custody | P0 | IMPLEMENTED | 3 | R03 88 positions; 4/5 buckets; compact publication replay completed, exact bytes pending log |
+| INS-5D01 120h custody | P0 | IMPLEMENTED | 3 | R03 88 positions; 4/5 buckets; native 2.904MB, 973 registry records; 2/5 integrated omissions |
 | INS-5D02 association | P0 | IN_PROGRESS | 3 | early duplicate corrected; 26 TP/38 FN; graph 9/22, no true historic selected overlap |
 | INS-5D03 temporal angles | P0 | IMPLEMENTED | 3 | 300 source clauses, 15/15 existing development controls (2 positives); independent accuracy unknown |
-| INS-5D04 reader | P1 | IMPLEMENTED | 3 | first candidate 15/15 existing journeys; Settings 0/3; moved to General and expanded test |
-| INS-5D05 replay | P1 | IMPLEMENTED | 3 | five integrated editions, pinned replay, corrective publisher step complete; final browser and CI pending |
+| INS-5D04 reader | P1 | IMPLEMENTED | 3 | 18/18 final journeys; 3/3 Settings; 0 page errors |
+| INS-5D05 replay | P1 | IMPLEMENTED | 3 | 5 integrated editions, 21 pinned tests, 18 browser; CI lint/unit/build passed; 2 registry omissions |
 | Onboard IR | P1 | DONE | 3 | prompts and concept saved; actual reviewer not dispatched/no frozen return |
 
 ## 3. Engineering Item Register
@@ -40,12 +40,15 @@ Current rank order is authoritative; archive supplies source-grounded angles and
 | ISS-002 | defect | P0 | VALIDATED | first R03 candidate early semantic duplicate 2→1; final coalescing candidate replay completed | yes |
 | IMP-001 | improvement | P0 | IN_PROGRESS | scoped succession witness integrated; no positive selected cross-day overlap | yes |
 | RISK-001 | risk | P1 | INVESTIGATING | only 4 buckets in final replay because source times irregular; missing edition honest | yes |
-| RISK-002 | risk | P1 | IN_PROGRESS | publisher budget and Settings defects corrective implementation; final exact output pending | yes |
+| RISK-002 | risk | P1 | IN_PROGRESS | Settings validated; native registry retained, two integrated editions omit history | yes |
 | RISK-003 | risk | P0 | ACCEPTED | author tests not independent; no actual cold reviewer yet | yes |
 
 ## 4. Executed evidence
 ### R03 continuation (12 Dec 2026)
-First candidate 6abe451c8e7802b9fdb039b95b3e8ed035789243 [run](https://github.com/reallakshman19/NWv-7/actions/runs/48928866745): 51/51 focused, 21/21 pinned, 15/15 existing browser, 0/3 Settings, 15/15 existing development controls (2 positives), 300 clauses/139 reports (63 specific,51 generic,186 unscoped; ranked specific65, compound2). Final registry 1356/856 retained/1411 archived sources, 88 rank positions. First native publisher 1,223,143 bytes, registry omitted. No cross-day positive selected overlap; two early semantic matches are same-day. Corrective candidate [run](https://github.com/reallakshman19/NWv-7/actions/runs/48929779043) job 150488924667 focused/pinned/five-day/native publisher/annotated steps completed successfully at snapshot; final raw logs/browser/CI pending. [CI](https://github.com/reallakshman19/NWv-7/actions/runs/48929779066). F1 actual succession with stages separate; F2 unrelated profile/congratulation; F3 historical original witness; F4 old/future; F5 source-local and repeated reports; G1 ranked peer highest original rank, no unrelated; G2 current bucket zero no rank synthesis. See new evidence JSON. No independent reviewer receipt. 
+First candidate 6abe451c8e7802b9fdb039b95b3e8ed035789243 [run](https://github.com/reallakshman19/NWv-7/actions/runs/48928866745): 51/51 focused, 21/21 pinned, 15/15 existing browser, 0/3 Settings, 15/15 existing development controls (2 positives), 300 clauses/139 reports (63 specific,51 generic,186 unscoped; ranked specific65, compound2). Final registry 1356/856 retained/1411 archived sources, 88 rank positions. First native publisher 1,223,143 bytes, registry omitted. No cross-day positive selected overlap; two early semantic matches are same-day. Corrective candidate [run](https://github.com/reallakshman19/NWv-7/actions/runs/48929779043) job 150488924667 focused/pinned/five-day/native publisher/annotated steps completed successfully at snapshot; final logs retrieved; see final receipt below. [CI](https://github.com/reallakshman19/NWv-7/actions/runs/48929779066). F1 actual succession with stages separate; F2 unrelated profile/congratulation; F3 historical original witness; F4 old/future; F5 source-local and repeated reports; G1 ranked peer highest original rank, no unrelated; G2 current bucket zero no rank synthesis. See new evidence JSON. No independent reviewer receipt. 
+
+### Final corrective receipt
+Final corrective candidate 3e0d0113dc340d140110360c5f13a11b5a310769: 51/51 focused tests (F1–F5, G1–G2), 21/21 pinned, five-day and annotated replay passed, 18/18 Chromium journeys (6 each at 390/1024/1440), Settings 3/3, zero page errors. CI lint/unit/build passed; unrelated weather acceptance in progress at observation. Native publisher 2,903,685 bytes, registry wire 1,680,525 vs uncompressed 3,382,122 bytes (50.3% reduction); 973 registry records, 845 active, zero trimmed, 1000 native stories. Five-edition publication bytes 2484260/2999073/1246062/1241682/2999716; registry wire records 859/1068/0/0/935; trimmed 0/307/1525/1520/421. Registry omitted on Dec9 and early Dec10, so persistence on 3/5 editions only; fallback retains native publication. Five-day replay 300 clauses from 139 source reports, 48 extracted angles, 0 independent labels. Development existing controls 15/15 (2 positives). Browser selection 1/1/4, early 2 genuine displayed dimensions. Direct recall 40.625% (26/64), graph 9/22, typed 0/22 unchanged; no positive true selected cross-day overlap. Integrated replay durations 3140/3521/3068/2875/3146 ms, 15.750s total versus first R03 8.444s, including new encoding/roundtrip work; not pure runtime latency. No independent receipt. Draft not merged.
 
 ### R02 historical evidence
 [Ranked run 48925989836](https://github.com/reallakshman19/NWv-7/actions/runs/48925989836), job 150476479189, successful individually verified steps. Focused 44/44 includes five critical and two general new tests; pinned 21/21; five-day 1/1; annotated 1/1; build and 15/15 Chromium (390,1024,1440), 0 page errors. [CI run](https://github.com/reallakshman19/NWv-7/actions/runs/48925989881) lint/unit/build passed, unrelated weather browser last seen in progress. D: inaccessible; actual Linux Chromium. 
@@ -67,4 +70,4 @@ No reviewer named or receipt; do not claim independence. Stage 1 only original b
 5. R04-05 five native producer editions, 120h expiry, legacy/malformed wire, interrupted publishing, payload/latency; compact existing publication over new storage.
 
 ## Status
-IN_PROGRESS; draft not merged; independent labels and true historical match pending. Latest exact run snapshot partial; no overall pass inferred.
+IN_PROGRESS; draft not merged; independent labels and true historical match pending. Final targeted job and lint/unit/build verified; partial engineering outcome; no overall intelligence pass inferred.
