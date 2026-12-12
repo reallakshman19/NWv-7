@@ -60,6 +60,8 @@ test('R03: seven repeated software suites are code-change CI only, runtime check
      assert.match(cert,/if: github\.event_name == 'pull_request'/,name);
      assert.doesNotMatch(production,/needs:\s*certify|needs\.certify\.result/,name);
      assert.match(production,/id: native_contract\s+continue-on-error: true/,name);
+     assert.match(production,/id: acquire_publishers\s+continue-on-error: true/,name);
+     assert.match(production,/NATIVE_ACQUISITION_OUTCOME.*success.*NATIVE_CONTRACT_OUTCOME.*success/,name);
      assert.match(production,/STORY_FIRST_READER_OUTCOME.*success.*git add -A -- public\/newsdata\/insight_story_first/,name);
    }else{
      assert.match(cert,/if: github\.event_name == 'pull_request' \|\| github\.event_name == 'push'/,name);

@@ -1,0 +1,47 @@
+{
+  "scope": "Independent Python check of actual R08 archive and controlled file removal/byte mutation; not candidate integration or independent editorial judgement",
+  "source_artifact": 16626781609,
+  "archive_sha256": "b69df168447ab2c9eda537d3a6348e9e74ba5af3f84059d4282413987be6dcc5",
+  "manifest_reference_ms": 1797086759424,
+  "immutable_reference_count": 66,
+  "checks": {
+    "C1_actual_archive_complete": true,
+    "C2_missing_manifest": true,
+    "C3_missing_detail": true,
+    "C4_mutated_immutable_bytes": true,
+    "C5_missing_candidate_pool": true,
+    "G1_original_archive_unchanged": true,
+    "G2_original_report_clock_preserved": true
+  },
+  "relationship_count": 210,
+  "relationship_counts": {
+    "same-occurrence => same-story": 43,
+    "same-occurrence => related-context": 5,
+    "same-report => uncertain": 1,
+    "same-report => same-story": 2,
+    "uncertain => related-context": 1,
+    "same-occurrence => uncertain": 17,
+    "same-thread => same-story": 12,
+    "same-thread => uncertain": 12,
+    "distinct-occurrence => uncertain": 104,
+    "same-thread => related-context": 2,
+    "uncertain => uncertain": 1,
+    "distinct-occurrence => related-context": 10
+  },
+  "claim_inventory_count": 300,
+  "claim_source_urls": 230,
+  "exact_same_day_cross_source_pairs": 2,
+  "browser_baseline": {
+    "viewports": 7,
+    "journeys": 132,
+    "passed": 132,
+    "expansion_paint_samples": 70,
+    "expansion_p95_ms": 40.59999999997672,
+    "expansion_max_ms": 53.30000000001746
+  },
+  "incremental_projection_ms": 5670,
+  "paired_retrieval_p95_ms": {
+    "on": 48.12606499999674,
+    "off": 102.20080600000074
+  }
+}
