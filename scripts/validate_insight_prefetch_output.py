@@ -78,15 +78,21 @@ def story_source_group(story: dict[str, Any]) -> str:
     ).strip().lower() or "unknown_source"
 
 
-def story_is_within_retention_window(story: dict[str, Any], now_ms: int) -> bool:
+def story_is_within_retention_window(story: dict[str, Any], now_ms: int, *, hours: int = 36, inclusive: bool = False) -> bool:
     try:
         published_at = int(story.get("publishedAt") or 0)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return False
     if published_at <= 0:
         return False
     age = now_ms - published_at
-    return 0 <= age < 36 * 3_600_000
+    return 0 <= age <= hours * 3_600_000 if inclusive else 0 <= age < hours * 3_600_000
+
+# The collector owns the acquisition retention window; the 36h metric is
+# coverage, not the maximum age of a legitimate retained source.
+def snapshot_retention_hours() -> int:
+    policy = json.loads((Path(__file__).resolve().parents[1] / "config" / "insight_policy.json").read_text(encoding="utf-8"))
+    return int(policy["snapshotRetentionHours"])
 
 
 def build_slot_health(snapshot: dict[str, Any], stories: list[dict[str, Any]]) -> dict[str, Any]:
@@ -163,11 +169,14 @@ def validate_snapshot(snapshot: dict[str, Any], now_ms: int, *, require_acquisit
         if not acquired.get('successfulSources'):
             errors.append('No successful native acquisition evidence')
         if len(usable_36h) < MIN_USABLE_36H_STORIES or len(source_groups) < MIN_SOURCE_GROUPS:
-            errors.append('Fresh Insight pool is too thin for publication')
+            warnings.append('Fresh Insight pool is thin; retained source evidence remains usable')
         if any(story.get('publishedAtSource') in (None, 'missing', 'fetch_time_fallback') for story in stories):
             errors.append('Insight publication requires genuine source timestamps for every story')
-        if len(usable_36h) != len(stories):
-            errors.append('Insight publication contains expired, malformed or future publication clocks')
+        retention_hours = snapshot_retention_hours()
+        # Use the acquisition clock for its immutable retention contract.
+        # The freshness metric above continues to use actual validation time.
+        if any(not story_is_within_retention_window(story, fetched_at, hours=retention_hours, inclusive=True) for story in stories):
+            errors.append(f'Insight publication contains expired, malformed or future publication clocks (configured {retention_hours}h snapshot window)')
 
     stories_with_hints = [story for story in stories if story_angle_hints(story)]
     non_base_angle_stories = [

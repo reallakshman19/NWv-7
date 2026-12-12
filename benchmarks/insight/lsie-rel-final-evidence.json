@@ -1,0 +1,74 @@
+{
+  "subject": "7543681d2277bf6d523520a56bf5e7cf80d52a2d",
+  "artifact": 16630029795,
+  "sha256": "62f16344faf34dd3196a64851fae18c3d7dc513ee22178d17fcec92406c71deb",
+  "currentFiles": 79,
+  "immutableHashes": 78,
+  "previousArchiveFiles": 67,
+  "distinctRotationUnion": 146,
+  "sameHistoricalClock": true,
+  "journeys": [
+    134,
+    134
+  ],
+  "viewports": 7,
+  "stories": 10,
+  "eligible": 77,
+  "previousBrowserRecoveryMs": 1203,
+  "previousManifestCopiedForBrowser": true,
+  "projectionMs": 4268,
+  "elapsedProjectionMs": 4441,
+  "totalIncrementalMs": 7610,
+  "incrementalChecks": [
+    9,
+    9
+  ],
+  "reports": 200,
+  "warmP95": [
+    136,
+    124
+  ],
+  "warmSamplesEach": 30,
+  "expansionP95": 36.8,
+  "expansionSamples": 70,
+  "expansionMax": 43,
+  "scoreCacheP95": [
+    42.575111,
+    77.397202
+  ],
+  "scoreCachePaired": 30,
+  "main": {
+    "extraInsightRequests": 0,
+    "rankParity": true,
+    "desktopShellPct": 3.735113640985488,
+    "mobileShellPct": 5.518893490565802,
+    "desktopContentPct": 0.3187502810826359,
+    "mobileContentPct": 4.67629100169944
+  },
+  "coldReaderByWidth": {
+    "320": 816,
+    "360": 810,
+    "390": 809,
+    "430": 805,
+    "1024": 810,
+    "1440": 380,
+    "1920": 807
+  },
+  "checks": {
+    "C1_closure": true,
+    "C2_journeys": true,
+    "C3_cold_pointer": true,
+    "C4_all_stories": true,
+    "C5_exact_incremental": true,
+    "G1_rank_and_requests": true,
+    "G2_expansion_no_requests": true
+  },
+  "limitations": [
+    "No hosted recovery or production refresh",
+    "No independent IR",
+    "Distinct archive rotation uses same source clock",
+    "14 unresolved relationships and seven scope concerns",
+    "Zero material differences/perspectives; two checks unexercised",
+    "Performance objectives partly missed"
+  ]
+}

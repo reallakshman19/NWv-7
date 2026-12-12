@@ -1,0 +1,23 @@
+{
+  "sourceArtifact": 16628924185,
+  "moduleBlob": "79cdd60dd2260f3efd0ff9eff0c9e61ef8b88774",
+  "checks": {
+    "C1_complete": true,
+    "C2_missing": true,
+    "C3_corrupt": true,
+    "C4_hash": true,
+    "C5_clock": true,
+    "G1_idempotence": true,
+    "G2_custody": true
+  },
+  "files": 79,
+  "stories": 10,
+  "referenceMs": 1797086759424,
+  "writes": 2,
+  "scope": "Local actual archived bytes, not compiled browser or hosted deployment",
+  "parser": {
+    "failedSubject": "33cbc9eb79fd68360e73c28f651ade50580af24e",
+    "original": "SyntaxError: Identifier 'recovery' has already been declared",
+    "corrected": "parse success with imports removed"
+  }
+}

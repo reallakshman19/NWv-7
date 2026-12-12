@@ -66,8 +66,9 @@ export function createSemanticRetriever(semantic,records,ledgerIndex,scoreCache)
     const cached=scoreCache?.forAnchor(anchor.key,corpusKeys);
     for(const [other,entry] of decoded){
       if(other===url)continue;
-      if(!byContent.has(entry.key))byContent.set(entry.key,cached?cached.get(entry.key,()=>scoreFor(entry)):scoreFor(entry));
-      scores.push({url:other,score:byContent.get(entry.key)});
+      let score=byContent.get(entry.key);
+      if(score===undefined){score=cached?cached.get(entry.key,()=>scoreFor(entry)):scoreFor(entry);byContent.set(entry.key,score);}
+      scores.push({url:other,score});
     }
     cached?.finish();
     return scores.sort((a,b)=>b.score-a.score||a.url.localeCompare(b.url));

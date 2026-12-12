@@ -3,11 +3,27 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import {inspectReaderEdition,previousManifestName} from './insight-story-first/reader-edition.mjs';
 
 const HASH = /^[0-9a-f]{64}$/;
 export const RECEIPT = 'pages-data-receipt.json';
 export const SNAPSHOTS = SHARED_PUBLICATION_PATHS;
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const insightRoot = 'newsdata/insight_story_first/';
+// The current publication controls recovery; a retained edition remains
+// separately verifiable even when the current pointer is unavailable.
+export async function insightReceipt(root,{includePrevious=false}={}) {
+  const directory=path.join(root,insightRoot);
+  const current=await inspectReaderEdition(directory);
+  const prefixed=edition=>Object.fromEntries(Object.entries(edition.files).map(([name,digest])=>[insightRoot+name,digest]));
+  if(current.status!=='available')console.warn('::warning::Insight publication incomplete: '+current.error);
+  const result={status:current.status,referenceMs:current.manifest?.referenceMs,files:prefixed(current)};
+  if(includePrevious){
+    const previous=await inspectReaderEdition(directory,previousManifestName);
+    if(previous.status==='available')result.previous={status:previous.status,referenceMs:previous.manifest.referenceMs,files:prefixed(previous)};
+  }
+  return result;
+}
 const validHash = value => typeof value === 'string' && HASH.test(value);
 const request = () => ({ cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000) });
 
@@ -27,7 +43,7 @@ export async function writeReceipt(root, input) {
     if (!JSON.parse(bytes.toString('utf8')) || bytes.length === 0) throw new Error('Invalid Pages JSON: ' + file);
     return [file, hash(bytes)];
   })));
-  await writeFile(path.join(root, RECEIPT), JSON.stringify({ version: 1, input, snapshots }) + '\n');
+  await writeFile(path.join(root, RECEIPT), JSON.stringify({ version: 1, input, snapshots, insight: await insightReceipt(root,{includePrevious:true}) }) + '\n');
 }
 
 async function readReceipt(root, input, fetcher) {
@@ -64,6 +80,23 @@ export async function verifyDataOnce(url, input, fetcher = fetch) {
       throw new Error('Live Pages snapshot does not match its release receipt: ' + file);
     }
   }));
+  const editions=[receipt.insight,receipt.insight?.previous].filter(e=>e?.status==='available');
+  if (editions.length) {
+    // Advisory only: verify every declared immutable asset, without making
+    // unrelated app deployment depend on optional Insight availability.
+    const entries = Object.entries(Object.assign({},...editions.map(e=>e.files||{})));
+    let failures = 0;
+    for (let offset = 0; offset < entries.length; offset += 8) {
+      await Promise.all(entries.slice(offset, offset + 8).map(async ([file, expected]) => {
+        try {
+          if (!/^newsdata\/insight_story_first\/(?:manifest(?:\.previous)?|(?:detail|candidates)-[a-f0-9]{64})\.json$/.test(file) || !validHash(expected)) throw Error('Invalid receipt entry');
+          const response = await fetcher(new URL(file, root), request());
+          if (!response.ok || hash(Buffer.from(await response.arrayBuffer())) !== expected) throw Error('Asset unavailable or changed');
+        } catch { failures++; console.warn('::warning::Insight asset not verified: ' + file); }
+      }));
+    }
+    console.log('Insight publication receipt: ' + (entries.length - failures) + '/' + entries.length + ' assets verified');
+  } else console.warn('::warning::No complete Story-First publication in this release');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

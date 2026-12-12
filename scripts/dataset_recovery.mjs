@@ -2,20 +2,22 @@
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {join} from 'node:path';
+import {insightReceipt} from './pages_data_release.mjs';
 const MIN=60000;
 export const readPolicy=async()=>JSON.parse(await readFile(new URL('../config/dataset_recovery.json',import.meta.url),'utf8'));
 const stamp=v=>typeof v==='number'&&Number.isFinite(v)&&v>0?v:typeof v==='string'?Date.parse(v):NaN;
 const directEvents=new Set(['schedule','workflow_dispatch']);
+const directAttempt=(r,spec)=>directEvents.has(r.event)||(spec.workflow==='insight_refresh.yml'&&r.event==='push');
 function trusted(r,repo,spec){
  return r?.head_branch==='main'&&r.head_repository?.full_name?.toLowerCase()===repo.toLowerCase()&&
- (directEvents.has(r.event)||(spec.workflow==='sections_snapshot_recovery.yml'&&r.event==='workflow_run'));
+ (directAttempt(r,spec)||(spec.workflow==='sections_snapshot_recovery.yml'&&r.event==='workflow_run'));
 }
 export function decide(spec,runs,stamps,{repo,now,policy,enabled=true}){
  if(!enabled)return {dispatch:false,reason:'not_configured'};
  if(!Array.isArray(runs))return {dispatch:false,reason:'history_unavailable'};
  const usable=runs.filter(r=>trusted(r,repo,spec));
  if(usable.some(r=>r.status!=='completed'))return {dispatch:false,reason:'active_run'};
- const recent=usable.filter(r=>directEvents.has(r.event)).map(r=>({r,at:stamp(r.updated_at)}))
+ const recent=usable.filter(r=>directAttempt(r,spec)).map(r=>({r,at:stamp(r.updated_at)}))
    .filter(x=>Number.isFinite(x.at)).sort((a,b)=>b.at-a.at);
  const latest=recent[0],age=latest?now-latest.at:Infinity;
  const valid=stamps.length===spec.snapshots.length&&stamps.every(t=>Number.isFinite(t)&&t>0&&t<=now+policy.clockSkewMinutes*MIN);
@@ -32,8 +34,14 @@ export function decide(spec,runs,stamps,{repo,now,policy,enabled=true}){
  return {dispatch:false,reason:'snapshot_recent',stale:false};
 }
 export async function snapshotStamps(spec,root=process.cwd()){
- return Promise.all(spec.snapshots.map(async ([file,field])=>{
-   try{const data=JSON.parse(await readFile(join(root,file),'utf8'));return stamp(data[field]);}
+ return Promise.all(spec.snapshots.map(async ([file,field,contract])=>{
+   try{
+     if(contract==='story-first'){
+       const receipt=await insightReceipt(join(root,'public'));
+       return receipt.status==='available'?stamp(receipt.referenceMs):NaN;
+     }
+     const data=JSON.parse(await readFile(join(root,file),'utf8'));return stamp(data[field]);
+   }
    catch{return NaN;}
  }));
 }

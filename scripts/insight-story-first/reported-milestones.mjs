@@ -8,6 +8,9 @@ const rules=[
   ['prospective',/\b(?:could be|could become|on course to become|set to become|expected to become|likely to become)\b/iu],
   ['approved',/\b(?:parliament|assembly|legislature)\b.{0,80}\b(?:approves?|approved|elects?|elected|backs?|backed|confirms?|confirmed)\b/iu],
   ['inaugurated',/\b(?:sworn in|takes? office|took office|inaugurated)\b/iu]]},
+ {family:'judicial-relief',scope:/\b(?:court|tribunal)\b/iu,stages:[
+  ['assurance',/\b(?:court|tribunal)\s+assures?\s+([\p{L}\p{N}-]+)\s+permission\b/iu],
+  ['permission',/\b(?:court|tribunal)\s+allows?\s+([\p{L}\p{N}-]+)(?=[,.;]|\s+but\b|$)/iu]]},
  {family:'legislation',scope:/\b(?:bill|amendment|legislation|quota|act|law)\b/iu,stages:[
   ['ratified',/\b(?:ratif(?:y|ies|ied)|ratification)\b/iu],
   ['assent',/\b(?:gives? assent|gave assent|receives? assent|received assent|grants? assent|granted assent|signed into law|becomes law)\b/iu]]}
@@ -17,6 +20,11 @@ function witnessScope(text,anchor,family,stage,match){
  const tokens=common(t,a).filter(x=>x.length>=3&&!generic.has(x));
  // Leadership identity requires a literal proper-name witness in both
  // statements; legislation needs two distinctive subject tokens.
+ if(family==='judicial-relief'){
+  // Exact explicitly named relief, not another ruling in the same proceeding.
+  const object=words(match[1])[0];
+  return object&&tokens.includes(object)?[object,...tokens.filter(t=>t!==object)].sort():[];
+ }
  if(family!=='leadership')return tokens;
  // Restrict names to the grammatical side of the milestone verb, not a
  // predecessor, commentator, or country mentioned later in the headline.
@@ -37,7 +45,7 @@ export function buildReportedMilestones(days,anchorTitle){
    if(matches.length!==1)continue;
    const {stage,order,match}=matches[0],scope=witnessScope(st.text,anchorTitle,rule.family,stage,match);
    if(scope.length<(rule.family==='leadership'?1:2))continue;
-   observations.push({family:rule.family,stage,order,scope,verb:match[0],key:c.key,text:st.text,url:st.url,reportedAt:st.publishedAt});
+   observations.push({family:rule.family,stage,order,scope,...(rule.family==='judicial-relief'?{relief:words(match[1])[0]}:{}),verb:match[0],key:c.key,text:st.text,url:st.url,reportedAt:st.publishedAt});
   }
  }
  observations.sort((a,b)=>a.reportedAt-b.reportedAt||a.url.localeCompare(b.url)||a.key.localeCompare(b.key));
@@ -46,6 +54,7 @@ export function buildReportedMilestones(days,anchorTitle){
   for(const before of observations){
    if(before.reportedAt>=after.reportedAt)break;
    if(before.family!==after.family||before.order>=after.order||before.url===after.url)continue;
+   if(after.family==='judicial-relief'&&before.relief!==after.relief)continue;
    const scope=common(before.scope,after.scope);
    if(scope.length<(after.family==='leadership'?1:2))continue;
    const key=JSON.stringify([after.family,before.stage,after.stage,scope]);

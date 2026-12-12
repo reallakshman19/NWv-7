@@ -8,46 +8,68 @@ const ROOT='/newsdata/insight_story_first/';
 const MANIFEST_KEY='nw.insight.story-first.manifest.v1';
 const DETAIL_KEY='nw.insight.story-first.details.v1';
 let inMemory=null,manifestRead=false,detailMemory=null;
-let pendingDetailWrite=false;
+let pendingDetailWrite=false,pendingManifestWrite=false;
+// Coalesce synchronous storage work off the reader's immediate paint path.
+function persistManifest(){
+ if(pendingManifestWrite)return;pendingManifestWrite=true;
+ const write=()=>{pendingManifestWrite=false;if(inMemory)safeSetJson(MANIFEST_KEY,inMemory);};
+ if(typeof globalThis.requestIdleCallback==='function')globalThis.requestIdleCallback(write);else setTimeout(write,0);
+}
 // Keep synchronous JSON serialization/storage off the immediate story-selection path.
 function persistDetails(){
  if(pendingDetailWrite)return;pendingDetailWrite=true;
  const write=()=>{pendingDetailWrite=false;if(detailMemory!==null)safeSetJson(DETAIL_KEY,detailMemory);};
  if(typeof globalThis.requestIdleCallback==='function')globalThis.requestIdleCallback(write);else setTimeout(write,0);
 }
-function cachedManifest(){if(!manifestRead){manifestRead=true;const value=safeGetJson(MANIFEST_KEY);inMemory=isStoryFirstManifest(value)?value:null;}return inMemory;}
+function cachedManifest(){if(!manifestRead){manifestRead=true;const value=safeGetJson(MANIFEST_KEY);inMemory=isStoryFirstManifest(value)&&value.stories.length?value:null;}return inMemory;}
 function detailList(){if(detailMemory===null){const value=safeGetJson(DETAIL_KEY,[]);detailMemory=Array.isArray(value)?value:[];}return detailMemory;}
-async function request(name,signal,immutable){
+async function request(name,signal,immutable,validate){
  let error=null;
  for(const url of publicationUrls(ROOT+name,{localFirst:true})){
-  try{return await readPublishedSnapshot(await fetch(url,{signal,credentials:'omit',cache:immutable?'force-cache':'no-cache'}));}
+  try{
+   const value=await readPublishedSnapshot(await fetch(url,{signal,credentials:'omit',cache:immutable?'force-cache':'no-cache'}));
+   if(!validate(value))throw Error('Invalid story publication: '+name);
+   return value;
+  }
   catch(e){if(signal.aborted)throw e;error=e;}
  }
  throw error||Error('No publication source');
 }
 export function useStoryFirstPublication(){
- const [state,setState]=useState(()=>{const manifest=cachedManifest();return {manifest,loading:!manifest,cached:Boolean(manifest),error:null};});
+ const [state,setState]=useState(()=>{const manifest=cachedManifest();return {manifest,loading:!manifest,cached:Boolean(manifest),error:null,observedAt:Date.now()};});
  const [revision,setRevision]=useState(0);
- const refresh=useCallback(()=>setRevision(r=>r+1),[]);
+ const [previousRequested,setPreviousRequested]=useState(false);
+ const refresh=useCallback(()=>{setPreviousRequested(false);setRevision(r=>r+1);},[]);
+ const openPrevious=useCallback(()=>{setPreviousRequested(true);setRevision(r=>r+1);},[]);
  useEffect(()=>{
   const controller=new AbortController();
-  request('manifest.json',controller.signal,false).then(value=>{
-   if(!isStoryFirstManifest(value))throw Error('Invalid story publication');
+  const valid=value=>isStoryFirstManifest(value)&&value.stories.length>0;
+  const load=async()=>{
+   if(previousRequested)return {value:await request('manifest.previous.json',controller.signal,false,valid),previous:true,error:null};
+   try{return {value:await request('manifest.json',controller.signal,false,valid),previous:false,error:null};}
+   catch(error){
+    if(controller.signal.aborted||cachedManifest())throw error;
+    return {value:await request('manifest.previous.json',controller.signal,false,valid),previous:true,error:error.message};
+   }
+  };
+  load().then(({value,previous,error})=>{
    if(controller.signal.aborted)return;
+   const observedAt=Date.now();
    const current=cachedManifest();
-   const older=Boolean(current&&current.referenceMs>value.referenceMs);
+   const older=Boolean(current&&(current.referenceMs>value.referenceMs||current.stories.length&&!value.stories.length));
    const identical=Boolean(current&&JSON.stringify(current)===JSON.stringify(value));
-   const newest=older||identical?current:value;
-   inMemory=newest;if(current!==newest)safeSetJson(MANIFEST_KEY,newest);
+   const newest=previousRequested?value:older||identical?current:value;
+   // An explicit historical view must not overwrite the newest cache.
+   if(!previousRequested){inMemory=newest;if(current!==newest)persistManifest();}
    // Keep the same manifest object when an unchanged network publication
    // arrives, avoiding rebuilding the ranked edition and open timeline.
-   setState(old=>old.manifest===newest&&!old.loading&&old.cached===older&&!old.error?old:{manifest:newest,loading:false,cached:older,error:null});
+   setState({manifest:newest,loading:false,cached:older||previous,previous,error,observedAt});
   }).catch(error=>{
-   if(!controller.signal.aborted)setState(old=>({...old,loading:false,cached:Boolean(old.manifest),error:error.message}));
+   if(!controller.signal.aborted){const observedAt=Date.now();setState(old=>{const manifest=previousRequested?old.manifest:cachedManifest()||old.manifest;return {...old,manifest,loading:false,cached:Boolean(manifest),previous:previousRequested?old.previous:old.previous&&manifest===old.manifest,error:error.message,observedAt};});}
   });
   return()=>controller.abort();
- },[revision]);
- return {...state,refresh};
+ },[revision,previousRequested]);
+ return {...state,refresh,openPrevious};
 }
 function validDetail(value,story){return Boolean(story&&value?.id===story.id&&Array.isArray(value.days)&&value.days.every(day=>typeof day.day==='string'&&Array.isArray(day.angles)&&day.angles.every(a=>typeof a.label==='string'&&Array.isArray(a.contributions)&&a.contributions.every(c=>typeof c.text==='string'&&Array.isArray(c.sources)&&c.sources.every(s=>typeof s.url==='string'&&Number.isFinite(s.publishedAt))))));}
 // Immutable detail objects are checked once per file and story identity.
@@ -65,8 +87,7 @@ export function useStoryFirstDetail(story){
   const controller=new AbortController();
   const cached=readCachedDetail(requested);
   if(cached){/* already returned synchronously below; no redundant render */}
-  else request(file,controller.signal,true).then(value=>{
-   if(!checkedDetail(value,requested))throw Error('Invalid story detail');
+  else request(file,controller.signal,true,value=>checkedDetail(value,requested)).then(value=>{
    if(controller.signal.aborted)return;
    const next=[{file,value},...detailList().filter(row=>row.file!==file)].slice(0,rankPolicy.storyLimit);
    detailMemory=next;persistDetails();

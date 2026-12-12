@@ -1,0 +1,92 @@
+{
+  "scope": {
+    "oilAnchorMembers": 2,
+    "stockAnchorMembers": 8,
+    "mergedDetailMembers": 8,
+    "sourceAudit": "cold-audit.json",
+    "fullCandidateReplay": "pending"
+  },
+  "sourceArtifacts": [
+    {
+      "id": 16627931590,
+      "sha256": "a2c6ab6dfcfd40a3d454799c6671225a4a65c869533c3040c121372261db13d0"
+    },
+    {
+      "id": 16626781609,
+      "sha256": "b69df168447ab2c9eda537d3a6348e9e74ba5af3f84059d4282413987be6dcc5"
+    }
+  ],
+  "production": {
+    "reports": 1000,
+    "ageBins": {
+      "within36h": 489,
+      "h36to48": 245,
+      "h48to60": 266,
+      "outside60h": 0,
+      "futureOrMalformed": 0
+    },
+    "genuineFeedPublished": 1000,
+    "highConfidence": 1000,
+    "maxAgeHoursAtAcquisition": 57.67775666666667,
+    "generatedStories": 10,
+    "sourceEligible": 313,
+    "anchors": 314,
+    "eligibleBriefings": 91,
+    "issueGroups": 72
+  },
+  "artifactChecks": {
+    "C1_native_60h": true,
+    "C2_genuine_source": true,
+    "C3_legacy_36h_false_rejection": true,
+    "C4_no_future_or_expired": true,
+    "C5_native_artifact_hash": true,
+    "G1_R08_closure": true,
+    "G2_actual_inventory": true
+  },
+  "milestones": {
+    "blob": "7320b67bd97ac0975bf3c0239c31e7b40b1e8fb2",
+    "briefings": 65,
+    "prior": 5,
+    "candidate": 6,
+    "checks": {
+      "C1_exact_source_custody": true,
+      "C2_source_order": true,
+      "C3_prior_comparisons_preserved": true,
+      "C4_target_judicial_relief": true,
+      "C5_no_duplicate_or_other_relief": true,
+      "G1_deterministic": true,
+      "G2_complete_inventory": true
+    }
+  },
+  "claims": {
+    "blob": "3c8147c2d9f4cc047c0ad5f50f66d9c5303babc0",
+    "actualSourceStatements": 5,
+    "tracksBefore": 3,
+    "tracksAfter": 2,
+    "newlyStatedBefore": 0,
+    "newlyStatedAfter": 1,
+    "stateDifferences": 0,
+    "deterministic": true
+  },
+  "r08": {
+    "candidateCount": 65,
+    "selected": 10,
+    "immutableFilesVerified": 66,
+    "manifestAndReferences": 67,
+    "browserPassed": 132,
+    "browserTotal": 132,
+    "viewports": 7,
+    "expansionSamples": 70,
+    "warmP95Desktop": 181,
+    "warmP95Mobile": 134,
+    "incrementalProjectionMs": 5670,
+    "incrementalElapsedMs": 5919
+  },
+  "pending": [
+    "exact-head integrated replay",
+    "14 continuing pairs",
+    "300 independent claim labels and 50 same-day pairs",
+    "hosted recovery after owner-approved merge",
+    "candidate performance"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "scope": "Exact committed reader-edition module and issue-information candidate against real R08 archived publication, not independent editorial validation",
+  "artifact": 16626781609,
+  "archiveSha256": "b69df168447ab2c9eda537d3a6348e9e74ba5af3f84059d4282413987be6dcc5",
+  "recovery": {
+    "moduleBlob": "7825128ddcb8375ec593f53ffbb4ff8f1f2db056",
+    "referenceMs": 1797086759424,
+    "manifestAndImmutableFiles": 67,
+    "immutableFiles": 66,
+    "stories": 10,
+    "checks": {
+      "C1_complete": true,
+      "C2_retains_closure": true,
+      "C3_missing_current": true,
+      "C4_corrupt_current_preserves_backup": true,
+      "C5_hash_detection": true,
+      "G1_unchanged_no_write": true,
+      "G2_original_clock_bytes": true
+    }
+  },
+  "angles": {
+    "moduleBlob": "37b579769ec22b2c676fb61bff005d63ecb25e8c",
+    "claimIdentityBlob": "13e81ad7712f9c02e021e692ea163deade84cad6",
+    "briefings": 65,
+    "totalContributionDays": 126,
+    "multiAngleContributionDays": 68,
+    "angleWitnesses": 247,
+    "originalContributionCount": 382,
+    "distinctSameDayAnglePairCandidates": 358,
+    "checks": {
+      "C1_original_counts": true,
+      "C2_source_custody": true,
+      "C3_first_keys_unchanged": true,
+      "C4_distinct_labels": true,
+      "C5_no_new_claims": true,
+      "G1_deterministic": true,
+      "G2_all_briefings": true
+    }
+  },
+  "pending": [
+    "14 unresolved continuing pairs: no source-graph change",
+    "independent 300 claim labels and 50 adjudicated same-day comparisons",
+    "exact new candidate CI/browser/profiling",
+    "hosted release after approval"
+  ]
+}

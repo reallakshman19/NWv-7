@@ -6,6 +6,7 @@ import {useShellRuntimeProps} from '../../viewModels/useShellRuntimeProps';
 import {sectionPreferenceKey} from '../../data/orchestrator/appSectionsRequest.js';
 import {fingerprintPreference} from '../../services/sectionRefreshState.js';
 import {insightReaderSettings} from '../../services/insightHistoryPolicy.js';
+import insightPolicy from '../../../config/insight_policy.json';
 import {selectStoryFirstEdition} from '../../services/insightStoryFirstPublication.js';
 import {useStoryFirstDetail} from '../../hooks/useStoryFirstPublication.js';
 import {useProductionReadiness} from '../../hooks/useProductionReadiness.js';
@@ -40,7 +41,12 @@ function StoryReader({publication,authority}){
  const fingerprint=fingerprintPreference(sectionPreferenceKey(settings));
  const manifest=publication.manifest;
  const personal=useInsightEditorialPool(manifest,manifest.selectionMode==='rolling-evidence'&&manifest.preferenceFingerprint===fingerprint);
- const edition=useMemo(()=>selectStoryFirstEdition(personal.stories?{...manifest,stories:personal.stories}:manifest,authority,fingerprint),[manifest,authority,fingerprint,personal.stories]);
+ // A different producer preference profile must not silently impersonate
+ // the user's ranking. Allow the actual published edition on explicit request.
+ const [showPublished,setShowPublished]=useState(false);
+ const incompatible=manifest.preferenceFingerprint!==fingerprint;
+ const referenceOnly=incompatible&&showPublished;
+ const edition=useMemo(()=>selectStoryFirstEdition(personal.stories?{...manifest,stories:personal.stories}:manifest,referenceOnly?null:authority,referenceOnly?manifest.preferenceFingerprint:fingerprint),[manifest,authority,fingerprint,personal.stories,referenceOnly]);
  const [selected,setSelected]=useState(null),[mobileDetail,setMobileDetail]=useState(false),[focusAngle,setFocusAngle]=useState(null);
  const [alternate,setAlternate]=useState(null);
  const listRef=useRef(null);
@@ -58,6 +64,7 @@ function StoryReader({publication,authority}){
  const choose=story=>{setSelected(story.id);setMobileDetail(true);setFocusAngle(null);setAlternate(null);};
  const back=()=>{setMobileDetail(false);requestAnimationFrame(()=>listRef.current?.querySelector('[aria-current="true"]')?.focus({preventScroll:true}));};
  const published=edition.provenance!=='current-rank';
+ const stale=publication.observedAt-manifest.referenceMs>insightPolicy.freshMaxAgeHours*3600000;
  return <div className="page-container insight-page">
   <Header title="Insight" stateLabel={published?'Published intelligence':'Current ranking'} stateType={published?'stale':'live'} shellRuntimeProps={shellRuntimeProps} actions={<button type="button" className="header__action-btn" aria-label="Refresh Insight publication" onClick={publication.refresh}>↻</button>}/>
   <div className="modern-container" data-insight-readiness="content" data-insight-source="story-first-publication" data-insight-provenance={edition.provenance}>
@@ -67,10 +74,12 @@ function StoryReader({publication,authority}){
       <h2>Ranked Insight <span className="ib-meta">{edition.stories.length} selected</span></h2>
       <p className="ib-meta">{edition.provenance==='rolling-reference'?'Rolling rank reference':published?'Published rank reference':'Current Top Stories rank'} · {edition.rankedAt?new Date(edition.rankedAt).toLocaleString():''} · {edition.rankedCount} ranked reports</p>
       {manifest.rankCoverage&&<details className="ib-meta"><summary>Publication coverage</summary>{manifest.rankCoverage.editionCount} retained rank editions · {manifest.rankCoverage.candidateCount} historical rank URLs · {manifest.candidatePool?.issueCount??manifest.candidatePool?.count} issue cards available</details>}
-      {(publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.error|| (publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition')} aria-label="Publication warning">⚠</span>}
-      {edition.provenance==='incompatible-preferences'&&<p>Published ranking uses a different news preference profile. Current evidence is not yet available.</p>}
-      {manifest.candidatePool&&manifest.editorialPolicy&&edition.provenance==='rolling-reference'&&<InsightEditorialSettings publishedWeights={manifest.editorialPolicy.weights} activeWeights={personal.requestedWeights} count={manifest.candidatePool.count} loading={personal.loading} error={personal.error} onApply={personal.apply} onReset={personal.reset}/>}
-      {!edition.stories.length&&<p>No source-supported distinct contributions in this available edition.</p>}
+      {(stale||publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.error||(stale?'Historical publication; latest update unavailable':publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition')} aria-label="Publication warning">⚠</span>}
+      {edition.provenance==='incompatible-preferences'&&<p>Published ranking uses a different news preference profile. Current evidence is not yet available. <button type="button" onClick={()=>setShowPublished(true)}>Read published reference</button></p>}
+      {publication.previous&&<p role="status">Reading the previous published edition. <button type="button" onClick={publication.refresh}>Try latest edition</button></p>}
+      {referenceOnly&&<p role="status">Reading the published reference, not your personal ranking. <button type="button" onClick={()=>{setShowPublished(false);setMobileDetail(false);}}>Return to my preferences</button></p>}
+      {!referenceOnly&&manifest.candidatePool&&manifest.editorialPolicy&&edition.provenance==='rolling-reference'&&<InsightEditorialSettings publishedWeights={manifest.editorialPolicy.weights} activeWeights={personal.requestedWeights} count={manifest.candidatePool.count} loading={personal.loading} error={personal.error} onApply={personal.apply} onReset={personal.reset}/>}
+      {!edition.stories.length&&edition.provenance!=='incompatible-preferences'&&<p>No source-supported distinct contributions in this available edition.</p>}
       {edition.stories.map((story,i)=><div key={story.id} className={'ib-story-card'+(current?.id===story.id?' ib-story-card-selected':'')}>
        <button type="button" className="ib-event" aria-current={current?.id===story.id?'true':undefined} onClick={()=>choose(story)}>
         <strong className="ib-story-headline">{i+1}. {story.rankedTitle||story.title}</strong>
@@ -91,7 +100,7 @@ function StoryReader({publication,authority}){
        {detail&&<p className="ib-coverage-note">{visibleDays.length} contribution day{visibleDays.length===1?'':'s'} in the selected history{visibleDays.length<=1?' — cross-day development not established.':'. Dates reflect publication, not necessarily event occurrence.'}</p>}
        <details className="ib-meta"><summary>Find an angle</summary><div className="ib-headline-angles">{(detail?.angleLabels||shownStory.angleLabels||[]).map(label=><button type="button" key={label} className="ib-angle-label" onClick={()=>setFocusAngle(old=>old===label?null:label)}>{label}</button>)}</div></details>
        {loading&&<p role="status">Loading story details…</p>}
-       {error&&<p role="status">Story details unavailable. <button type="button" onClick={retry}>Retry</button></p>}
+       {error&&<p role="status">Story details unavailable. <button type="button" onClick={retry}>Retry</button>{!publication.previous&&<> <button type="button" onClick={publication.openPrevious}>Open previous edition</button></>}</p>}
        {detail&&<InsightDayTimeline key={shownStory.id+':'+cutoff} days={visibleDays} information={detail.information} cutoff={cutoff} evidenceMode="source-witnessed" focusAngle={focusAngle} timelineLimit={prefs.timelineLimit} summaryLimit={prefs.summaryLimit}/>}
        {detail&&<InsightEvolutionEvidence evolution={detail.evolution} days={visibleDays}/>}
        {detail&&<InsightSourceRevisions revisions={detail.revisions} cutoff={cutoff}/>}
