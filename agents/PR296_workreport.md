@@ -8,15 +8,15 @@
 | PR | [#296 draft](https://github.com/reallakshman19/NWv-7/pull/296) |
 | Branch | feat/insight-five-day-r02 |
 | Base | 11a0b7f00b044dc98bfbe821d1c2195b2fb8bc33 |
-| Tested production HEAD | 28a649441ce57be2750de6acc9744acc3fc031d3 verified; corrected R05 4d9c533ccb5d179fa8c59c49b78854f0d18be509 pending final receipts |
-| Current HEAD | Documentation-only follow-on to 4d9c533ccb5d179fa8c59c49b78854f0d18be509; verify exact ref |
+| Tested production HEAD | 4d9c533ccb5d179fa8c59c49b78854f0d18be509 R05 final corrected |
+| Current HEAD | Documentation-only follow-on to 4d9c533ccb5d179fa8c59c49b78854f0d18be509; resolve exact ref |
 | PR status | OPEN DRAFT; NOT MERGED |
 | Current stage | Stage 3 author validation and IR handover |
 | Last completed stage | Stage 2 implementation and PR creation; first candidate and revised production candidate tested |
 | Engineering status | PARTIAL: publication 5/5 retained, direct recall 42.19%, true cross-day ranked overlap 0 |
-| Exact next action | Confirm raw R05 falsifier/browser/CI results, indexed prior source retrieval and missed pair causes |
+| Exact next action | R06 indexed archived source retrieval and remaining 37 direct/13 graph misses |
 
-Handover in 60 seconds: R04 verified registry retention 5/5 and direct recall 42.19%. R05 apparent gain rejected due existing same-order falsifier. Corrected thread-only scope, raw final receipts pending. True historical supporting report and rank contribution both zero in first R05 replay; indexed source retrieval independent of current parent lead is next. No merge.
+Handover in 60 seconds: R05 final corrected 65/65 focused, 18/18 browser, 5/5 serialized registries. Rejected artificial recall gain; direct recall 42.19%, zero selected archived source reports or prior-day rank overlaps. Next indexed archive retrieval independent of parent lead. No merge; IR docs updated.
 
 ## 1. Mission and Engineering Intent
 Current rank order is authoritative; archive supplies source-grounded angles and developments, not a second significance ranking. Preserve original clocks and source links; unknown coverage remains unknown. Existing GitHub publication and registry; no database or paid API, no mocks, no extra release gates, configurable reader options via Settings. Explicit non-goals: redesign Top Stories ranking, force fill 10 cards, silently reconstruct user/device ranks. Existing large SettingsPage only integration change; new modules modular. Basic hygiene initialized before edits without separate confirmation to honor direct proceed. No merge.
@@ -44,6 +44,10 @@ Current rank order is authoritative; archive supplies source-grounded angles and
 | RISK-003 | risk | P0 | ACCEPTED | author tests not independent; no actual cold reviewer yet | yes |
 
 ## 4. Executed evidence
+
+FINAL VERIFIED R05 CORRECTION — 4d9c533ccb5d179fa8c59c49b78854f0d18be509
+Raw job 150511242022 run 48936581448: 65/65 focused, including 7 new F1–F5/G1–G2 and intact old R20 F2; 21/21 pinned, five-day integrated and annotated replay passed, native publisher and build passed, 18/18 Chromium, settings 3/3, zero errors. CI lint/unit/build passed; separate weather acceptance in progress at final observation. Five emitted registries retained 5/5, bytes 2484720/2999211/2999899/2999049/2999560; wire records 859/1089/992/977/946; active retained 859/875/977/958/855 of 859/875/1025/1019/855; ranked URL matches retained 13/27/46/45/67 of same. Final in-memory registry 1287, retained 830, archived sources 1327; ideal 1355. 88 actual historical rank-reference positions, 4/5 rolling buckets at final clock; selected 1/1/3/1/4, all selected daysRanked=1; zero admitted historical reports or true cross-day ranked overlap. Native publisher 2913529 bytes, 972 records, 844 active, 1000 native stories. Source labels TP27 FP0 FN37 TN93; recall 42.1875%, graph 9/22, typed 0/22. No valid gain over R04; rejected 46.875% not accepted. 300 clauses/144 reports/54 angles, 0 independent labels. Existing controls 15/15, 2 positive. Next R06 priority: indexed historical source retrieval independent of current parent lead, real cross-day rank vs source evidence; 37 direct and 13 graph misses. No merge. One continuation scheduled at 10:32 Muscat.
+
 ### R05 rejected direct inference and correction
 R05 first candidate 352fd67475f5cf8acf41502f653ecb42a0bf0857 REJECTED as an occurrence-identity improvement: raw job 150510286370 (run 48936285977) 64/65 focused; existing R20 F2 "related document disclosure does not assert identical court order" failed; outer workflow green due advisory continue-on-error. Apparent TP30/64, recall 46.875%, not accepted. Native/pinned/integrated/browser all completed, 18/18 browser, 5/5 publication registries, 0 true prior ranked overlaps, 0 historical supporting reports admitted among selected. Prior full CI cancelled by corrective commit. Correction 4d9c533ccb5d179fa8c59c49b78854f0d18be509: disclosure scope is a continuing thread, not direct same-order identity; source-verified reader relation within 24h, old F2 preserved. Run https://github.com/reallakshman19/NWv-7/actions/runs/48936581448, job 150511242022; CI https://github.com/reallakshman19/NWv-7/actions/runs/48936581375. At latest observation focused, pinned, integrated, native, labelled replay and build steps completed; raw logs not yet available, browser and full CI in progress. No final pass or recall claimed. R04 last completely verified. Scheduler created for next task 10:32 Muscat; no merge.
 
@@ -78,4 +82,4 @@ No reviewer named or receipt; do not claim independence. Stage 1 only original b
 5. R06-05: 18 reader journeys, same-edition width comparison, producer and refresh recovery, native publication and payload; existing single reader.
 
 ## Status
-IN_PROGRESS. R04 verified; R05 correction pending raw receipt. Independent review outstanding, no merge.
+IN_PROGRESS. R05 correction validated; historical intelligence and semantic recall incomplete. Independent review outstanding, no merge.
