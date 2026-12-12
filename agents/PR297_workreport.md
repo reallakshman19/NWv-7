@@ -7,13 +7,13 @@
 | PR | #297 draft OPEN |
 | Branch | feat/insight-story-first-producer |
 | Base | 0ffd19cb694ff4be1f3921b9289f049c7cc2235f |
-| Current code HEAD | Stage 8 candidate; parent fdb21aff384f43a17c32ec936cbb65069c6346d4 |
+| Current code HEAD | Stage 8 checkpoint containing relay correction; parent df5a245253d1baf4b5c7ce2c07b0ca8c4499d721 |
 | PR status | Open; unmerged |
 | Current stage | 8 — direct source witness integration and production comparison |
-| Last completed stage | 6 — exact cache/incremental/reader validated |
-| Engineering status | Stage 7 real replay 17/17 performance checks; 3/17 stories unchanged; historical relationship recall poor |
-| Exact next action | Inspect Stage 8 actual source-label and publication replay, rank, cache and browser results |
-Handover in 60 seconds: Stage 7 actual code ebe87c50ddef282770b354b134bfa60b0d8c291c; 17/17 performance checks, 15/15 ranks and browser journeys, warm route p95 154/131ms; 200 actual incremental 4534ms (slower than Stage 6). Editorial 3/17 unchanged; no labelled same-thread accepted. Highest risk: unresolved identity recall. Read Stage 7 evidence and prior source labels; prioritize source-local relationship intelligence. No merge.
+| Last completed stage | 7 — actual replay, performance verified; editorial recall failed |
+| Engineering status | Stage 8 five scopes partially implemented; actual latest evidence pending |
+| Exact next action | Inspect actual Stage 8 and corrected HEAD CI logs; reconcile editorial misses and cache cost |
+Handover in 60 seconds: Stage 8 direct source intelligence, attribution, published angles, cache comparison and production-built Main benchmark implemented. Prior code df5a245253d1baf4b5c7ce2c07b0ca8c4499d721 replay underway; latest correction tightens wire headline-only relay. Highest risk: editorial false positives and missed continuing stories, no independent labels yet. Read raw actual results before claiming validation. No merge.
 ## 1. Mission and engineering intent
 Owner outcome: show ten highest eligible multi-angle stories drawn from Top50 Top Stories; five-day evolving timeline, multiple distinct angles within each day, '+' expands same-day details; limit repetition of the same angle, not genuine developments. Preserve Main core ranking, no new filters or unnecessary tabs, no paid API.
 
@@ -21,12 +21,12 @@ Scope includes producer ledger, semantic/entity retrieval, typed graph, claim pr
 ## 2. Mission status
 | Item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| N01 ledger and publication replay | P0 | VALIDATED | 3 | 2771 URLs, 2840 versions, hash replay pass |
-| N02 embedding and lexical/entity indexing | P0 | IMPLEMENTED | 3 | 2760 vectors cold / 0 repeat; accuracy not verified |
-| N03 typed graph | P0 | IN_PROGRESS | 3 | 4 qualified scopes, 14 ranked, 0 selected |
-| N04 claim/day projection | P0 | IMPLEMENTED | 3 | 7 checks, manual labels only |
-| N05 lightweight reader | P0 | IMPLEMENTED | 3 | wired; browser not run |
-| IR prompts and roadmap | P1 | DONE | 3 | agents/onboard-ir/PR297/ |
+| N01 ledger and publication replay | P0 | IMPLEMENTED | 8 | retained original provenance and embedded source rows; latest replay pending |
+| N02 embedding and lexical/entity indexing | P0 | IMPLEMENTED | 8 | exact cache option and same-corpus paired comparison |
+| N03 typed graph | P0 | IN_PROGRESS | 8 | direct source scope and typed continuity; independent accuracy unknown |
+| N04 claim/day projection | P0 | IMPLEMENTED | 8 | selection from projected timeline, 300 independent annotations outstanding |
+| N05 lightweight reader | P0 | IMPLEMENTED | 8 | source-origin, day span and history cutoff; production comparison in progress |
+| IR prompts and roadmap | P1 | DONE | 8 | Stage2, concept, roadmap updated; Stage1 original preserved |
 ## 3. Engineering item register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
@@ -42,6 +42,12 @@ Scope includes producer ledger, semantic/entity retrieval, typed graph, claim pr
 | RISK-004 | risk | P1 | INVESTIGATING | English model multilingual coverage unproved | yes |
 | DEBT-001 | debt | P1 | ACCEPTED | legacy page exceeds 600 lines, settings UI incomplete | yes |
 | DEC-002 | decision | P1 | ACCEPTED | pinned local ONNX exact cosine, content-address reuse | yes |
+| ISS-008 | defect | P0 | IMPLEMENTED | omitted source origin metadata and embedded publisher evidence | yes |
+| ISS-009 | defect | P0 | IMPLEMENTED | missing direct source witnesses in producer | yes |
+| ISS-010 | defect | P0 | IMPLEMENTED | wire relay prefix falsely accepts additional substantive text; exact comparison | yes |
+| DEC-008 | decision | P0 | ACCEPTED | selection from consolidated published claim dimensions | yes |
+| QST-008 | question | P1 | INVESTIGATING | benefit of semantic score persistence vs recomputation | yes |
+| RISK-008 | risk | P0 | INVESTIGATING | independent story and claim accuracy unproven | yes |
 ## 4. Validation
 See audit/evidence/insight-story-first-n03-n05-20261212.json; exact code subject f80400c1e2563963ed93d81c603c4eea7b1d3def. Real archive producer and CI pass, editorial selection FAIL. Projection only: seven checks with manually labelled source inputs. No independent review executed, no live deploy, no actual browser. 
 ## 5. Next five
@@ -132,3 +138,7 @@ Next five: (1) N03-R5 reconcile 26 missed same-thread, 56 same-occurrence unreso
 
 ## Stage 8 — coordinated five-task production batch
 Integrate mature direct source witness paths, exact typed actor/action/object continuity, recognized wire relay identity, index direct source keys; preserve original source attribution and expand actual retained section evidence members (no Main rank change). Projected distinct claim dimensions govern selection; source reporting origins and day count visible; reader history excludes out-of-window dates and source links. Configurable producer score cache and exact same-corpus comparison, production-built baseline/candidate Main replay. Independent labels and live acquisition not executed; actual CI pending. Prior Stage 7 editorial failure remains until verified. No merge.
+
+### Stage 8 — source witness integration checkpoint
+Parent production subject df5a245253d1baf4b5c7ce2c07b0ca8c4499d721, [actual candidate run](https://github.com/reallakshman19/NWv-7/actions/runs/48956503806), [shared Stage 8 concept and handoff](https://docs.google.com/document/d/19wRQqeKSjCgGdlSQWZuiXU4gEwO_7PumAlNAB6Y1Ajk/edit). Direct legacy source-scope and exact typed actor/action/object witnesses now enter producer graph; indexed direct candidates; no semantic-only membership, no transitive closure. Retain explicit source provenance and genuine underlying section evidence, no fabricated source families. Angle selection is derived from the consolidated published contributions, source reporting origin and day count displayed, history cutoff applied to source links. Configurable persisted semantic score cache (repository config only) and 30 paired retrieval comparisons on the same actual corpus; baseline/candidate production builds with fresh contexts (30 per viewport/build), shell and initial nonempty content rather than full Main readiness. No Main rank core edits. Follow-up correction: headline-only relay must be exact after recognized credit removal, not an arbitrary prefix before additional substantive content; bump pair cache identity. Latest correction must be replayed against its own HEAD. Stage 8 predecessor workflow producer, warm, incremental and browser steps completed at last inspection; raw results not yet available, production Main comparison in progress; do not claim passed falsifiers or improved editorial recall based on advisory step state. Stage 7 verified 17/17 performance checks, 15/15 rank and browser, 3/17 stories, 0/26 threads, 9/65 same-occurrence membership; 300 machine claims not independent gold. Independent reviewer not yet confirmed. No new source-feed acquisition, no forced ranking, no merge.
+Next five: N03-R6 generalized source-supported event identity against original 210 regression pairs and 200 independent labels; N02/N05-R6 source-level corroboration on 15 genuine editions and acquisition coverage, no Main policy changes; N04-R6 material angle/contradiction/correction engine against 300 independently labelled claims incl 50 same-day where available; N01/N02-R7 decide whether cache persists based on 30 same-corpus paired retrieval and 200-report actual end-to-end, 3k/10k only actual; N05-R7 production-build actual Main ranked content readiness and reader setting integration, 30 measurements per viewport, toward 90 real journeys. Reconcile against final Stage 8 evidence before further coding.

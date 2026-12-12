@@ -51,7 +51,7 @@ export function classifyEvidence(left,right,retrieval=null,objectIndex=null,poli
   if(!occurrenceConflict&&age<=INSIGHT_RANK_INTERVAL_MS&&exactHeadline&&left.origin.agency&&left.origin.agency===right.origin.agency){
     const relayText=row=>normalized(row.summary).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
     const headlineText=row=>normalized(sourceHeadlineText(row.title)).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-    const headlineOnly=(row,origin)=>origin.relay&&(!row.summary||relayText(row)===headlineText(row)||relayText(row).startsWith(headlineText(row)+' '+origin.agency));
+    const headlineOnly=(row,origin)=>origin.relay&&(!row.summary||relayText(row)===headlineText(row)||relayText(row)===headlineText(row)+' '+origin.agency||relayText(row)===relayText({...row,summary:row.title}));
     if(relayText(a)===relayText(b)||headlineOnly(a,left.origin)||headlineOnly(b,right.origin))return relation('same-report','same credited wire headline and source text or headline-only relay',left,right,[left.origin.agency]);
   }
   if(!occurrenceConflict&&left.explicitId&&left.explicitId===right.explicitId)return relation('same-occurrence','explicit source occurrence identifier',left,right,[left.explicitId]);
@@ -115,7 +115,7 @@ export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previ
   const referenceIndex=buildEventReferenceIndex(prepared,policy?.referenceIdentity);
   // Pair classification depends on both source rows, policy and corpus rarity
   // decisions. Invalidate affected pairs if a name/object crosses a threshold.
-  const relationCache=incrementalCache(previousRelationships,digest(['pair-v4',policy]));
+  const relationCache=incrementalCache(previousRelationships,digest(['pair-v5',policy]));
   const dependencies=new Map();
   function dependency(id,value){
     if(dependencies.has(id))return dependencies.get(id);
