@@ -28,7 +28,10 @@ try{
  const {projectDailyAngles,countEditorialAngles}=await server.ssrLoadModule('/src/services/insightDailyAngles.js');
  const {newsUrl}=await server.ssrLoadModule('/src/services/newsStoryIdentity.js');
  const {classifyReportingKind}=await server.ssrLoadModule('/src/services/insightNewsFacets.js');
- const graph=buildEvidenceGraph(records,manifest.referenceMs,policy.historyHours,policy);
+ const {editorialClaimKey}=await server.ssrLoadModule('/src/insight/src/cluster/sourceAssertion.js');
+ let priorClaims=null;
+ try{priorClaims=await optional(join(root,'editorial-claim-cache.json'));}catch(error){console.warn('[Insight] rebuilding invalid editorial cache:',error.message);}
+ const graph=buildEvidenceGraph(records,manifest.referenceMs,policy.historyHours,policy,priorClaims);
  const snapshot=await read(join(source,'sections_latest.json'));
  const settings=getDefaultSettings(),fingerprint=fingerprintPreference(sectionPreferenceKey(settings));
  const authority=buildPublishedRankAuthority(snapshot,settings,fingerprint);
@@ -45,7 +48,7 @@ try{
   const rows=result.members.map(row=>({...row,kind:classifyReportingKind(row)}));
   const angles=distinctRankedAngles(rows),days=projectDailyAngles(angles);
   const angleLabels=[...new Set(days.flatMap(day=>day.angles.map(a=>a.label)))];
-  const angleCount=countEditorialAngles(angles);
+  const angleCount=countEditorialAngles(angles,editorialClaimKey);
   const memberUrls=[...new Set(rows.map(row=>row.url))];
   audits.push({rank,anchorUrl,storyId:result.storyId,status:angleCount>=rankPolicy.minimumDistinctAngles?'selected-candidate':'insufficient-angles',candidateCount:candidates.total,verifiedMembers:rows.length,angleCount,edges:result.edges});
   if(angleCount<rankPolicy.minimumDistinctAngles||!days.length)continue;
@@ -73,6 +76,7 @@ try{
  const publication={version:1,rankedAt:authority.rankedAt,referenceMs:manifest.referenceMs,rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,rankedCount:authority.rows.length,rankDiagnostics:authority.rankDiagnostics||null,semanticAvailable,stories:summaries};
  // Publish full reader edition as one Git transaction. The rank trace and
  // unresolved evidence remain in producer storage, never in browser payload.
+ await atomic(join(root,'editorial-claim-cache.json'),graph.cache);
  await atomic(join(root,'entity-index.json'),{version:entities.version,documents:entities.documents});
  await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:graph.metrics,rankDiagnostics:authority.rankDiagnostics||null,anchors:audits});
  await atomic(join(output,'manifest.json'),publication);

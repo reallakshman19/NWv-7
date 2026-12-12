@@ -16,7 +16,7 @@ export default function InsightDayTimeline({days,focusAngle}){
      <strong className="ib-category">{group.label}</strong>
      {group.contributions.map(claim=><div className="ib-day-claim" key={claim.key}>
       <p>{claim.text}</p>
-      {claim.modality&&<span className="ib-meta">{claim.modality}</span>}
+      {(claim.modality||claim.polarity)&&<span className="ib-meta">{[claim.modality,claim.polarity==='negative or qualified'?claim.polarity:null].filter(Boolean).join(' · ')}</span>}
       <details><summary>{claim.sources.length} source{claim.sources.length===1?'':'s'}</summary>
        <ul>{claim.sources.map(row=>{const url=safeReportUrl(row.url);return <li key={row.url+'-'+row.publishedAt}>{url?<a href={url} target="_blank" rel="noopener noreferrer">{row.publisher||row.title}</a>:<span>{row.publisher||row.title}</span>} · <time dateTime={new Date(row.publishedAt).toISOString()}>{new Date(row.publishedAt).toLocaleString()}</time></li>;})}</ul>
       </details>

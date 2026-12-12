@@ -2,10 +2,10 @@
 const norm=value=>String(value||'').normalize('NFKC').toLowerCase().trim();
 const keys=values=>[...new Set((values||[]).map(norm).filter(Boolean))].sort();
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
-export function propositionIdentity(claim){
+export function propositionIdentity(claim,canonicalKey){
  const actor=keys(claim?.actor),object=keys(claim?.object);
  if(!actor.length||!object.length||!claim?.predicate)return null;
- return {actor,object,predicate:claim.predicate,action:claim.action||null,state:claim.state||null,modality:claim.modality||null,polarity:claim.polarity||null,quantities:keys(claim.quantities),timeScope:keys(claim.timeScope),scope:claim.scope};
+ return {actor,object,basis:claim.basis,predicate:claim.predicate,action:canonicalKey?JSON.parse(canonicalKey)[3]:claim.action||null,state:claim.state||null,modality:claim.modality||null,polarity:claim.polarity||null,quantities:keys(claim.quantities),timeScope:keys(claim.timeScope),scope:claim.scope};
 }
 export function buildObjectIndex(prepared){
  const postings=new Map(),frequency=new Map();
@@ -34,7 +34,10 @@ export function comparePropositions(left,right,index,policy){
    if(!left.headlinePropositions.some(x=>same(x.actor,a.actor)&&same(x.object,a.object))||
       !right.headlinePropositions.some(x=>same(x.actor,b.actor)&&same(x.object,b.object)))continue;
   }
-  const differs=!same(a.quantities,b.quantities)||a.polarity!==b.polarity||a.modality!==b.modality||a.state!==b.state||a.action!==b.action||a.predicate!==b.predicate;
+  // A newly stated date or surface wording is not itself an editorial change.
+  const quantitiesChanged=a.quantities.length&&b.quantities.length&&same(a.timeScope,b.timeScope)&&!same(a.quantities,b.quantities);
+  const typedChange=a.basis!=='role-action'&&b.basis!=='role-action'&&(a.state!==b.state||a.predicate!==b.predicate||a.action!==b.action);
+  const differs=quantitiesChanged||a.polarity!==b.polarity||a.modality!==b.modality||typedChange;
   return {type:'same-story',basis:differs?'specific proposition development':'specific proposition continuity',evidence:{actor:a.actor,object:a.object,distinctive,left:a,right:b}};
  }
  return null;

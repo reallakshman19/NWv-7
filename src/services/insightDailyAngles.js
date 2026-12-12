@@ -35,18 +35,23 @@ export function projectDailyAngles(groups){
   });
 }
 
-// Distinct typed propositions may occupy the same editorial display family.
-// Untyped text can contribute to a timeline but cannot multiply a family.
-export function countEditorialAngles(groups){
- const signatures=new Set();
+// Count editorial dimensions, not parser variants or new date/number details.
+// Keep source contributions separately in the timeline, including revisions.
+export function countEditorialAngles(groups,claimKey){
+ const seen=new Set();let count=0;
  for(const group of groups||[]){
   let typed=false;
-  for(const item of group.contributions||[])for(const c of item.claims||[]){
-   if(c.basis==='role-action'||!c.actor?.length||!c.object?.length||!c.predicate)continue;
+  for(const item of group.contributions||[]){
+   const signatures=(item.claims||[]).filter(c=>c.basis!=='role-action'&&c.actor?.length&&c.object?.length&&c.predicate).map(c=>JSON.stringify(JSON.parse(claimKey(c)).slice(0,8)));
+   if(!signatures.length)continue;
    typed=true;
-   signatures.add(JSON.stringify([c.predicate,c.state,c.action,c.modality,c.polarity,[...c.actor].sort(),[...c.object].sort(),[...(c.quantities||[])].sort(),[...(c.timeScope||[])].sort()]));
+   const duplicate=signatures.some(s=>seen.has(s));
+   for(const s of signatures)seen.add(s);
+   if(!duplicate)count++;
   }
-  if(!typed&&group.evidence?.label)signatures.add('family:'+group.evidence.label);
+  if(!typed&&group.evidence?.label&&!seen.has('family:'+group.evidence.label)){
+   seen.add('family:'+group.evidence.label);count++;
+  }
  }
- return signatures.size;
+ return count;
 }

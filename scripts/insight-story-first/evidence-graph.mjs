@@ -16,12 +16,11 @@ export function projectLedgerSource(record){
   const v=record.versions.at(-1),url=newsUrl({url:v.originalUrl||record.url});
   return {...v,id:'report:'+hash(record.url),url,canonicalUrl:url,excerpt:v.summary,publisher:v.source,hidden:false};
 }
-export function prepareEvidence(row) {
+export function prepareEvidence(row,editorial=readEditorialEvidence(row)) {
   const refs=readScopedReferences(row),succession=readLeadershipSuccession(row);
-  const editorial=readEditorialEvidence(row);
   const claims=editorial.titleClaims.filter(c=>c.basis!=='role-action'&&c.actor?.length&&c.object?.length);
-  const headlinePropositions=editorial.titleClaims.map(propositionIdentity).filter(Boolean);
-  const propositions=[...headlinePropositions,...editorial.excerptClaims.map(propositionIdentity).filter(Boolean)];
+  const headlinePropositions=editorial.titleClaims.map(c=>propositionIdentity(c,editorialClaimKey(c))).filter(Boolean);
+  const propositions=[...headlinePropositions,...editorial.excerptClaims.map(c=>propositionIdentity(c,editorialClaimKey(c))).filter(Boolean)];
   const scopes=refs.thread.map(key=>qualifiedThreadKey(key,row)).filter(Boolean);
   if(succession)scopes.push(succession.key);
   return {row,refs,propositions,headlinePropositions,scopes:[...new Set(scopes)],succession,assertion:readSourceAssertion(row),claims,origin:sourceOriginEvidence(row),explicitId:explicitEventId(row)};
@@ -56,13 +55,20 @@ export function classifyEvidence(left,right,retrieval=null,objectIndex=null,poli
 // Full ledger scope index is built independently of ranked anchors. No
 // connected-component or transitive merge: a shared scope is an explicit
 // identity, ambiguous multi-scope reports are never used as bridge members.
-export function buildEvidenceGraph(records,referenceMs,historyHours,policy) {
+export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previousCache) {
   const prepared=new Map(),byCanonical=new Map(),scopeGroups=new Map(),direct=new Map();
+  const cached=previousCache?.version===policy?.relationshipVersion&&previousCache.digest===hash(previousCache.entries)?new Map(previousCache.entries):new Map();
+  const entries=[];let reused=0,computed=0;
   const add=(map,key,id)=>{if(!map.has(key))map.set(key,new Set());map.get(key).add(id);};
   for(const record of records){
     const row=projectLedgerSource(record);
     if(!row.url||!isInsightHistoricalReport(row,referenceMs,historyHours)||isGenericPublisherPage(row))continue;
-    const value=prepareEvidence(row);prepared.set(record.url,value);
+    const key=hash([record.url,row.url,row.content,policy?.relationshipVersion]);
+    const prior=cached.get(key);
+    const editorial=prior||readEditorialEvidence(row);
+    if(prior)reused++;else computed++;
+    entries.push([key,editorial]);
+    const value=prepareEvidence(row,editorial);prepared.set(record.url,value);
     add(byCanonical,row.url,record.url);
     if(value.scopes.length===1)add(scopeGroups,value.scopes[0],record.url);
     if(value.explicitId)add(direct,'event:'+value.explicitId,record.url);
@@ -86,5 +92,5 @@ export function buildEvidenceGraph(records,referenceMs,historyHours,policy) {
     }
     return {anchor:anchor.row,storyId:anchor.scopes.length===1?'scope:'+hash(anchor.scopes[0]):anchor.explicitId?'event:'+hash(anchor.explicitId):'report:'+hash(id),edges,members};
   }
-  return {lookup,query,prepared,scopeGroups,metrics:{reports:prepared.size,qualifiedScopes:scopeGroups.size,propositionObjects:objectIndex.postings.size,ambiguousCanonical:[...byCanonical.values()].filter(v=>v.size>1).length}};
+  return {lookup,query,prepared,scopeGroups,cache:{version:policy?.relationshipVersion,digest:hash(entries),entries},metrics:{reports:prepared.size,qualifiedScopes:scopeGroups.size,propositionObjects:objectIndex.postings.size,editorialCache:{reused,computed},ambiguousCanonical:[...byCanonical.values()].filter(v=>v.size>1).length}};
 }
