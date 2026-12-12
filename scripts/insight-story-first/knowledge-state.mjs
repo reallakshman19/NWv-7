@@ -53,6 +53,7 @@ export function buildIssueKnowledge(days){
   }
   let prior=null;
   for(const state of states){
+   const novel=state.claims.some(c=>!seen.has(encode(c.signature)));
    for(const claim of state.claims){
     const signature=encode(claim.signature);
     if(prior&&prior.claims.length===1&&state.claims.length===1&&!seen.has(signature)){
@@ -63,12 +64,12 @@ export function buildIssueKnowledge(days){
    for(const claim of state.claims)seen.add(encode(claim.signature));
    // Repeated assertions corroborate known information, not a new state.
    // Keep the first observation of the latest genuinely novel signature.
-   if(!prior||state.claims.some(c=>!prior.claims.some(p=>encode(p.signature)===encode(c.signature))))prior=state;
+   if(!prior||novel)prior=state;
   }
   tracks.push({scope,distinctSignatures:seen.size,observations:ordered.length,latestReportedAt:states.at(-1).reportedAt,latestAlternatives:states.at(-1).claims.map(c=>({key:c.key,url:c.url,reportedAt:c.reportedAt,signature:c.signature}))});
  }
  differences.sort((a,b)=>b.after.reportedAt-a.after.reportedAt||a.scope.localeCompare(b.scope)||a.after.key.localeCompare(b.after.key));
  const distinctPerspectives=[];
- for(const [scope,actors] of perspectives){if(actors.size<2)continue;const positions=[...actors.values()].flatMap(p=>[...p.values()]).sort(compare);if(new Set(positions.map(p=>encode(p.signature))).size<2)continue;distinctPerspectives.push({scope,positions:positions.map(({signature,...p})=>p)});}
+ for(const [scope,actors] of perspectives){if(actors.size<2)continue;const groups=[...actors.values()];const positions=groups.flatMap(p=>[...p.values()]).sort(compare);if(!groups.some((a,i)=>groups.slice(i+1).some(b=>[...a.keys()].some(x=>[...b.keys()].some(y=>x!==y)))))continue;distinctPerspectives.push({scope,positions:positions.map(({signature,...p})=>p)});}
  return {version:1,distinctPerspectives,typedTrackCount:tracks.length,untypedContributionCount:context.size,reportedDifferenceCount:differences.length,differences,tracks};
 }
