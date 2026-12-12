@@ -8,6 +8,43 @@ const HASH = /^[0-9a-f]{64}$/;
 export const RECEIPT = 'pages-data-receipt.json';
 export const SNAPSHOTS = SHARED_PUBLICATION_PATHS;
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+const insightRoot = 'newsdata/insight_story_first/';
+const insightManifest = insightRoot + 'manifest.json';
+// Optional publication, never a release gate. Record availability and exact
+// content-addressed closure using the same existing deployment receipt.
+async function insightReceipt(root) {
+  const files = {};
+  const load = async file => {
+    const bytes = await readFile(path.join(root, file));
+    const json = JSON.parse(bytes.toString('utf8'));
+    files[file] = hash(bytes);
+    return json;
+  };
+  try {
+    const manifest = await load(insightManifest);
+    if (!Array.isArray(manifest.stories) || manifest.version !== 1) throw Error('Invalid manifest');
+    const details = new Set();
+    const add = story => {
+      for (const row of [story, ...(story.alternateBriefings || [])]) {
+        if (!/^detail-[a-f0-9]{64}\.json$/.test(row.detail)) throw Error('Invalid detail path');
+        details.add(row.detail);
+      }
+    };
+    manifest.stories.forEach(add);
+    if (manifest.candidatePool) {
+      const file = manifest.candidatePool.file;
+      if (!/^candidates-[a-f0-9]{64}\.json$/.test(file)) throw Error('Invalid candidate path');
+      const pool = await load(insightRoot + file);
+      if (!Array.isArray(pool.stories)) throw Error('Invalid candidate pool');
+      pool.stories.forEach(add);
+    }
+    for (const file of details) await load(insightRoot + file);
+    return {status: 'available', files};
+  } catch (error) {
+    console.warn('::warning::Insight publication incomplete: ' + error.message);
+    return {status: 'unavailable', files};
+  }
+}
 const validHash = value => typeof value === 'string' && HASH.test(value);
 const request = () => ({ cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000) });
 
@@ -27,7 +64,7 @@ export async function writeReceipt(root, input) {
     if (!JSON.parse(bytes.toString('utf8')) || bytes.length === 0) throw new Error('Invalid Pages JSON: ' + file);
     return [file, hash(bytes)];
   })));
-  await writeFile(path.join(root, RECEIPT), JSON.stringify({ version: 1, input, snapshots }) + '\n');
+  await writeFile(path.join(root, RECEIPT), JSON.stringify({ version: 1, input, snapshots, insight: await insightReceipt(root) }) + '\n');
 }
 
 async function readReceipt(root, input, fetcher) {
@@ -64,6 +101,22 @@ export async function verifyDataOnce(url, input, fetcher = fetch) {
       throw new Error('Live Pages snapshot does not match its release receipt: ' + file);
     }
   }));
+  if (receipt.insight?.status === 'available') {
+    // Advisory only: verify every declared immutable asset, without making
+    // unrelated app deployment depend on optional Insight availability.
+    const entries = Object.entries(receipt.insight.files || {});
+    let failures = 0;
+    for (let offset = 0; offset < entries.length; offset += 8) {
+      await Promise.all(entries.slice(offset, offset + 8).map(async ([file, expected]) => {
+        try {
+          if (!/^newsdata\/insight_story_first\/(?:manifest|(?:detail|candidates)-[a-f0-9]{64})\.json$/.test(file) || !validHash(expected)) throw Error('Invalid receipt entry');
+          const response = await fetcher(new URL(file, root), request());
+          if (!response.ok || hash(Buffer.from(await response.arrayBuffer())) !== expected) throw Error('Asset unavailable or changed');
+        } catch { failures++; console.warn('::warning::Insight asset not verified: ' + file); }
+      }));
+    }
+    console.log('Insight publication receipt: ' + (entries.length - failures) + '/' + entries.length + ' assets verified');
+  } else console.warn('::warning::No complete Story-First publication in this release');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

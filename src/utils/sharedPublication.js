@@ -35,7 +35,7 @@ export function saveSharedPublicationBase(value){
 }
 export function sharedPublicationUrl(path,base=sharedPublicationBase()){
  const clean=String(path).replace(/^\/+/, '');
- if(!PATHS.has(clean))return null;
+ if(!PATHS.has(clean)&&!/^newsdata\/insight_story_first\/(?:manifest|(?:detail|candidates)-[a-f0-9]{64})\.json$/.test(clean))return null;
  const normalized=normalizeSharedPublicationBase(base);
  return normalized?new URL(clean,normalized).href:null;
 }

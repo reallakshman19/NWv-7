@@ -152,3 +152,15 @@ def test_validator_uses_insight_health_without_sections_diagnostic_leakage(tmp_p
     report = gate.validate_snapshot(make_rich_snapshot(), NOW_MS)
     assert not any('unrelated_sections_source' in warning for warning in report['warnings'])
     assert any('insight_empty_source' in warning for warning in report['warnings'])
+
+
+def test_native_retention_uses_configured_window_not_freshness_coverage():
+    # Boundary falsifiers exercise the existing collector contract, not a fabricated publication.
+    hours = gate.snapshot_retention_hours()
+    story = {"publishedAt": NOW_MS - hours * 3_600_000}
+    assert gate.story_is_within_retention_window(story, NOW_MS, hours=hours, inclusive=True)
+    assert not gate.story_is_within_retention_window(story, NOW_MS)
+    story["publishedAt"] -= 1
+    assert not gate.story_is_within_retention_window(story, NOW_MS, hours=hours, inclusive=True)
+    assert not gate.story_is_within_retention_window({"publishedAt": NOW_MS + 1}, NOW_MS, hours=hours, inclusive=True)
+    assert not gate.story_is_within_retention_window({"publishedAt": "invalid"}, NOW_MS, hours=hours, inclusive=True)

@@ -17,10 +17,14 @@ function persistDetails(){
 }
 function cachedManifest(){if(!manifestRead){manifestRead=true;const value=safeGetJson(MANIFEST_KEY);inMemory=isStoryFirstManifest(value)?value:null;}return inMemory;}
 function detailList(){if(detailMemory===null){const value=safeGetJson(DETAIL_KEY,[]);detailMemory=Array.isArray(value)?value:[];}return detailMemory;}
-async function request(name,signal,immutable){
+async function request(name,signal,immutable,validate){
  let error=null;
  for(const url of publicationUrls(ROOT+name,{localFirst:true})){
-  try{return await readPublishedSnapshot(await fetch(url,{signal,credentials:'omit',cache:immutable?'force-cache':'no-cache'}));}
+  try{
+   const value=await readPublishedSnapshot(await fetch(url,{signal,credentials:'omit',cache:immutable?'force-cache':'no-cache'}));
+   if(!validate(value))throw Error('Invalid story publication: '+name);
+   return value;
+  }
   catch(e){if(signal.aborted)throw e;error=e;}
  }
  throw error||Error('No publication source');
@@ -31,8 +35,7 @@ export function useStoryFirstPublication(){
  const refresh=useCallback(()=>setRevision(r=>r+1),[]);
  useEffect(()=>{
   const controller=new AbortController();
-  request('manifest.json',controller.signal,false).then(value=>{
-   if(!isStoryFirstManifest(value))throw Error('Invalid story publication');
+  request('manifest.json',controller.signal,false,isStoryFirstManifest).then(value=>{
    if(controller.signal.aborted)return;
    const current=cachedManifest();
    const older=Boolean(current&&current.referenceMs>value.referenceMs);
@@ -65,8 +68,7 @@ export function useStoryFirstDetail(story){
   const controller=new AbortController();
   const cached=readCachedDetail(requested);
   if(cached){/* already returned synchronously below; no redundant render */}
-  else request(file,controller.signal,true).then(value=>{
-   if(!checkedDetail(value,requested))throw Error('Invalid story detail');
+  else request(file,controller.signal,true,value=>checkedDetail(value,requested)).then(value=>{
    if(controller.signal.aborted)return;
    const next=[{file,value},...detailList().filter(row=>row.file!==file)].slice(0,rankPolicy.storyLimit);
    detailMemory=next;persistDetails();
