@@ -122,7 +122,7 @@ def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None) -> tuple[list, di
     results, source_health = [], {}
     ts = int(ts if ts is not None else now_ms())
     feed_cache = feed_cache if feed_cache is not None else {}
-    active_feeds = get_active_slot_feeds(ts)
+    active_feeds = get_active_slot_feeds()
     for url, source, source_group in active_feeds[slot]:
         try:
             if url not in feed_cache:

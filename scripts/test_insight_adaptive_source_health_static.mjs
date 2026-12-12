@@ -32,7 +32,8 @@ for (const token of [
   'get_current_source_health',
   'get_active_slot_feeds',
   'active_feeds = get_active_slot_feeds()',
-  'write_source_policy_report(get_active_slot_feeds(), health)'
+  'write_source_policy_report(get_active_slot_feeds(), get_current_source_health()',
+  'persist_endpoint_health'
 ]) {
   assert(fetcher.includes(token), `fetch_insight_stories.py missing adaptive feed token: ${token}`);
 }
