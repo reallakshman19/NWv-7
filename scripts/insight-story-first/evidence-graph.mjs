@@ -143,7 +143,7 @@ export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previ
   const issueIndex=buildIssueReferenceIndex(prepared,policy);
   // Pair classification depends on both source rows, policy and corpus rarity
   // decisions. Invalidate affected pairs if a name/object crosses a threshold.
-  const relationCache=incrementalCache(previousRelationships,digest(['pair-v13',policy]));
+  const relationCache=incrementalCache(previousRelationships,digest(['pair-v14',policy]));
   const dependencies=new Map();
   function dependency(id,value){
     if(dependencies.has(id))return dependencies.get(id);

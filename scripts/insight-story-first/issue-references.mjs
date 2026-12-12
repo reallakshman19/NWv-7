@@ -13,7 +13,8 @@ const keyOf=(kind,parts)=>JSON.stringify([kind,...parts]);
 export function prepareIssueReferences(row,historical,policy){
  if(!policy||!Number.isFinite(row.publishedAt))return [];
  const title=String(row.title||''),lead=String(row.summary||'').slice(0,policy.maxLeadCharacters);
- const clauses=[title,...lead.split(/(?<=[.!?;])\s+/u).slice(0,policy.maxLeadSentences)];
+ const headlineClauses=title.includes('?')?title.split(/[|;:]/u).map(s=>s.trim()).filter(s=>s&&!s.includes('?')&&!/^(?:how|why|what|when|where|who|will|can|could|would|should|is|are|does|do|did)\b/iu.test(s)):[title];
+ const clauses=[...headlineClauses,...lead.split(/(?<=[.!?;])\s+/u).slice(0,policy.maxLeadSentences)];
  const ignored=new Set(policy.ignoredNames||[]);
  const eligible=t=>t.length>=policy.minNameLength&&!ignored.has(t)&&/^\p{L}[\p{L}\p{M}]*$/u.test(t);
  const names=[...new Set([...(historical.names||[]),...(historical.places||[])])].filter(n=>n.split(' ').some(eligible));
@@ -25,7 +26,7 @@ export function prepareIssueReferences(row,historical,policy){
  const add=(key,kind,clause,field,parts)=>{if(!refs.has(key))refs.set(key,{key,kind,clause,field,...parts});};
  for(const [i,clause] of clauses.entries()){
   if(!clause||/\?/u.test(clause))continue;
-  const text=norm(clause),field=i?'lead':'title';
+  const text=norm(clause),field=i<headlineClauses.length?'title':'lead';
   // A recurring document identifier alone is not an episode. The explicit
   // qualifier and issuer must both appear in the same source statement.
   for(const m of clause.matchAll(qualifier)){
