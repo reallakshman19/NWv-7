@@ -88,6 +88,7 @@ jobs:
           node scripts/materialize_insight_ranked_editions.mjs "$RUNNER_TEMP/pinned-insight"
           node scripts/insight-story-first/rank-replay.mjs "$RUNNER_TEMP/pinned-insight" "$RUNNER_TEMP/insight-story-first"
           node scripts/insight-story-first/source-label-replay.mjs "$RUNNER_TEMP/pinned-insight/labelled/public/newsdata" "$RUNNER_TEMP/insight-story-first"
+          node scripts/insight-story-first/lsie-replay.mjs "$RUNNER_TEMP/insight-story-first" "$RUNNER_TEMP/insight-story-first-reader"
       - name: Preserve actual relationship replay and publication evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -100,6 +101,7 @@ jobs:
             ${{ runner.temp }}/insight-story-first/cold-audit.json
             ${{ runner.temp }}/insight-story-first/cache-replay.json
             ${{ runner.temp }}/insight-story-first/rank-replay.json
+            ${{ runner.temp }}/insight-story-first/lsie-replay.json
             ${{ runner.temp }}/insight-story-first/source-label-replay.json
             ${{ runner.temp }}/insight-story-first/incremental-replay.json
             ${{ runner.temp }}/insight-story-first/manifest.json
