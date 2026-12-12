@@ -30,7 +30,7 @@ const entities=buildEntityIndex(records,await optional(join(root,'entity-index.j
 const recoverCache=async name=>{try{return await optional(join(root,name));}catch(error){console.warn('[Insight] rebuilding invalid cache',name,error.message);return null;}};
 const priorRetrieval=await recoverCache('retrieval-cache.json'),priorScores=await recoverCache('semantic-score-cache.json'),priorRelationships=await recoverCache('relationship-cache.json');
 const priorProjection=await recoverCache('story-projection-cache.json');
-const projectionCache=incrementalCache(priorProjection,digest(['story-projection-v8-lsie',policy,rankPolicy]));
+const projectionCache=incrementalCache(priorProjection,digest(['story-projection-v9-lsie',policy,rankPolicy]));
 const retrieve=createCachedHybridRetriever(lexical,entities,semantic,records,policy,manifest.index,priorRetrieval,priorScores);
 const server=await createServer({configFile:false,server:{middlewareMode:true,watch:null},appType:'custom',logLevel:'error'});
 try{
@@ -94,7 +94,7 @@ try{
   });
   const memberUrls=[...new Set(rows.map(row=>row.url))];
    const historicalRankEvidence=storyRankEvidence(memberUrls,rankIndex);
-   const knowledgeState={version:knowledge.version,typedTrackCount:knowledge.typedTrackCount,untypedContributionCount:knowledge.untypedContributionCount,reportedDifferenceCount:knowledge.reportedDifferenceCount,differences:knowledge.differences};
+   const knowledgeState={version:knowledge.version,typedTrackCount:knowledge.typedTrackCount,untypedContributionCount:knowledge.untypedContributionCount,reportedDifferenceCount:knowledge.reportedDifferenceCount,differences:knowledge.differences,distinctPerspectives:knowledge.distinctPerspectives};
   const eligible=editorial.contributions>=rankPolicy.minimumDistinctAngles&&days.length>0;
   audits.push({rank,rankedAt,sourceSnapshotHash,anchorUrl,storyId:result.storyId,storyIdentity:result.storyIdentity,status:eligible?'selected-candidate':'insufficient-claims',editorial,candidateCount:candidates.total,verifiedMembers:rows.length,angleCount,angleLabels,reportingOrigins,dayCounts:days.map(d=>({day:d.day,angles:d.angleCount,claims:d.claimCount})),memberUrls,edges:result.edges,evolution:result.evolution,extended:result.extended,occurrenceWitnesses:result.occurrenceWitnesses,historicalOutsideRank:memberUrls.filter(url=>!rankedUrls.has(url)).length,historicalRankEvidence,knowledge});
   if(!eligible)continue;
@@ -124,7 +124,7 @@ try{
  const summaries=[];
  for(const {detail,rankAnchors,imageUrl} of [...details.values()].sort(compareEditorial).slice(0,rankPolicy.storyLimit)){
   const file='detail-'+hash(detail)+'.json';await atomicIfChanged(join(output,file),detail);
-  summaries.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,originCount:detail.reportingOrigins.length,originSummary:detail.originSummary,dayCount:detail.days.length,reportDayCount:detail.reportDayCount,reportedDifferenceCount:detail.knowledgeState.reportedDifferenceCount,historicalRankEditionCount:detail.historicalRankEvidence.length,editorialEvidence:detail.editorialEvidence,rankHighlight:[...detail.historicalRankEvidence].sort((a,b)=>a.rank-b.rank||b.rankedAt-a.rankedAt)[0]||null,detail:file,imageUrl});
+  summaries.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,originCount:detail.reportingOrigins.length,originSummary:detail.originSummary,dayCount:detail.days.length,reportDayCount:detail.reportDayCount,reportedDifferenceCount:detail.knowledgeState.reportedDifferenceCount,perspectiveCount:detail.knowledgeState.distinctPerspectives.length,historicalRankEditionCount:detail.historicalRankEvidence.length,editorialEvidence:detail.editorialEvidence,rankHighlight:[...detail.historicalRankEvidence].sort((a,b)=>a.rank-b.rank||b.rankedAt-a.rankedAt)[0]||null,detail:file,imageUrl});
  }
  const publication={version:1,selectionMode:'rolling-evidence',rankedAt:authority.rankedAt,referenceMs:manifest.referenceMs,rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,rankedCount:authority.rows.length,rankDiagnostics:authority.rankDiagnostics||null,semanticAvailable,rankCoverage,stories:summaries};
  // Publish full reader edition as one Git transaction. The rank trace and
