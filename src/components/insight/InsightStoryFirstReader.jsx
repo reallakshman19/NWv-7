@@ -44,7 +44,7 @@ export default function InsightStoryFirstReader({publication}){
  return <div className="page-container insight-page">
   <Header title="Insight" stateLabel={published?'Published intelligence':'Current ranking'} stateType={published?'stale':'live'} shellRuntimeProps={shellRuntimeProps} actions={<button type="button" className="header__action-btn" aria-label="Refresh Insight publication" onClick={publication.refresh}>↻</button>}/>
   <div className="modern-container" data-insight-readiness="content" data-insight-source="story-first-publication" data-insight-provenance={edition.provenance}>
-   <div className={'ib-root'+(mobileDetail?' ib-detail-open':'')} data-reading-size={prefs.readingSize} data-insight-briefing>
+   <div className={'ib-root ib-story-first'+(mobileDetail?' ib-detail-open':'')} data-reading-size={prefs.readingSize} data-insight-briefing>
     <div className="ib-layout">
      <section ref={listRef} className="ib-list" aria-label="Ranked events">
       <h2>Ranked Insight <span className="ib-meta">{edition.stories.length} selected</span></h2>
