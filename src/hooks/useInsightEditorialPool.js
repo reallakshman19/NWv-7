@@ -34,5 +34,5 @@ export function useInsightEditorialPool(manifest,compatible){
  const active=enabled&&state?.file===file?state:null;
  const pool=active?.pool;
  const stories=useMemo(()=>pool?rankEditorialPool(pool,weights):null,[pool,weights]);
- return {stories,weights:stories?weights:null,loading:enabled&&!active,error:active?.error,apply,reset};
+ return {stories,requestedWeights:weights,weights:stories?weights:null,loading:enabled&&!active,error:active?.error,apply,reset};
 }
