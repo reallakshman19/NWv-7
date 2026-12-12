@@ -11,7 +11,8 @@ export function normalizeEditorialWeights(weights){
 export function validEditorialPool(pool,manifest){
  if(!pool||pool.version!==1||pool.referenceMs!==manifest.referenceMs||pool.preferenceFingerprint!==manifest.preferenceFingerprint||pool.rankingPolicyVersion!==manifest.rankingPolicyVersion||!Array.isArray(pool.stories)||pool.stories.length!==manifest.candidatePool?.count||!isStoryFirstManifest({...manifest,stories:pool.stories}))return false;
  const grouped=selectDistinctIssues(pool.stories,rankPolicy.storyLimit);
- if(manifest.candidatePool.issueCount!==undefined&&(new Set(pool.stories.map(s=>s.issueGroup)).size!==manifest.candidatePool.issueCount||pool.stories.some(s=>typeof s.issueGroup!=='string'||!pool.stories.some(x=>x.id===s.issueGroup))))return false;
+ const ids=new Set(pool.stories.map(s=>s.id));
+ if(manifest.candidatePool.issueCount!==undefined&&(new Set(pool.stories.map(s=>s.issueGroup)).size!==manifest.candidatePool.issueCount||pool.stories.some(s=>typeof s.issueGroup!=='string'||!ids.has(s.issueGroup))))return false;
  return grouped.length===manifest.stories.length&&manifest.stories.every((s,i)=>s.id===grouped[i]?.id&&s.detail===grouped[i]?.detail)&&pool.stories.every(s=>s.editorialScore?.version===1&&editorialCriteria.every(k=>Number.isFinite(s.editorialScore.values?.[k])&&s.editorialScore.values[k]>=0&&s.editorialScore.values[k]<=1));
 }
 export function rankEditorialPool(pool,weights){
