@@ -1,7 +1,7 @@
 import React from 'react';
 // Only render precomputed source-custodied differences. No network or inference.
 const linkable=url=>typeof url==='string'&&/^https?:\/\//i.test(url);
-function InsightKnowledgeSummary({knowledge,information,cutoff}){
+function InsightKnowledgeSummary({knowledge,cutoff}){
  if(knowledge?.version!==1||!Array.isArray(knowledge.differences))return null;
  const changes=knowledge.differences.filter(d=>d.before?.reportedAt>=cutoff&&d.after?.reportedAt>=cutoff&&d.before.reportedAt<d.after.reportedAt&&linkable(d.before.url)&&linkable(d.after.url));
  const newDetails=(knowledge.newDetails||[]).filter(d=>d.before?.reportedAt>=cutoff&&d.after?.reportedAt>=cutoff&&d.before.reportedAt<d.after.reportedAt&&linkable(d.before.url)&&linkable(d.after.url));
