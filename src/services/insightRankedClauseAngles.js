@@ -31,8 +31,13 @@ export function rankedClauseAngles(row,text){
   if(!ownSourceText(row,part)||part.split(/\s+/u).length<5)continue;
   const parsed=readCompositionalClause(part),frame=editorialFrame(row,part);
   const response=i?explicitLegislativeResponse(row,part,parts[i-1]):null;
-  if(!parsed&&!frame?.roles?.subject&&!response)continue;
-  const evidence=response||frame||readerAngleEvidence(row,part);
+  // An explicit chamber + adoption verb + bill is a reported legislative
+  // decision even when the general clause grammar cannot parse the subject.
+  // It is not evidence that the proposed law is in force.
+  const decision=legislative.test(part)&&!attribution.test(part)&&!uncertainty.test(part)?
+   {label:'Legislative decision',basis:'source-clause-decision',scope:part,modality:'reported',polarity:'affirmative'}:null;
+  if(!parsed&&!frame?.roles?.subject&&!response&&!decision)continue;
+  const evidence=response||decision||frame||readerAngleEvidence(row,part);
   if(!specific(evidence)||!ownSourceText(row,evidence.scope))continue;
   if(out.some(prior=>prior.label===evidence.label||repeatsReaderPassage(evidence.scope,prior.scope)&&repeatsReaderPassage(prior.scope,evidence.scope)))continue;
   out.push(evidence);

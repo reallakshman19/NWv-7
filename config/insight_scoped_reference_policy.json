@@ -111,7 +111,7 @@
       "family": "tribunal-document-disclosure",
       "scope": "source-clause",
       "mode": "thread",
-      "pattern": "\\b(?:directs?|orders?|ordered|mandated)\\s+(?:SEBI|Securities and Exchange Board of India)\\s+to\\s+(?:give|provide)\\s+([\\p{L}][\\p{L}.-]+(?:\\s+[\\p{L}][\\p{L}.-]+){1,3})\\s+(?:counterparty|trade|order-log|additional|missing)\\b",
+      "pattern": "\\b(?:directs?|orders?|ordered|mandated)\\s+(?:SEBI|Securities and Exchange Board of India)\\s+to\\s+(?:give|provide)\\s+([\\p{L}][\\p{L}.-]+(?:\\s+[\\p{L}][\\p{L}.-]+){1,3}?)\\s+(?:counterparty|trade|order-log|additional|missing)\\b",
       "required": "\\b(?:SAT|tribunal|Securities Appellate Tribunal)\\b",
       "groups": [
         1
