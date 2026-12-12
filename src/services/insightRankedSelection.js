@@ -35,7 +35,7 @@ function matchingAnchor(event,url){
 // Use source-local editorial claims, never the count of publishers, generic
 // reporting categories, timestamps or occurrence IDs as angle count.
 export function distinctRankedAngles(rows){
- const findings=[];
+ const findings=[],contributions=[],byFamily=new Map();
  for(const row of rows.filter(visible)){
   const headline=reportAngleEvidence(row,publisherHeadlineBody(row));
   const data=editorialEvidenceFor(row),passages=[...new Set([...sourceAnglePassages(row),...rankedContextPassages(row)])];
@@ -51,8 +51,16 @@ export function distinctRankedAngles(rows){
    if(!evidence?.scope||generic.has(evidence.label)||angleIsGeneric(evidence.label)||evidence.basis==='report-kind'||!ownSourceText(row,evidence.scope))continue;
    const scope=norm(evidence.scope);
    const claims=[...data.titleClaims,...data.excerptClaims].filter(c=>c.basis!=='role-action'&&norm(c.scope)===scope);
-   const repeated=findings.flatMap(prior=>prior.contributions).find(prior=>prior.scope===scope||(prior.row.id===row.id&&nestedRankedScope(prior.evidence.scope,evidence.scope))||
-      (claims.length&&prior.claims.length&&claims.every(c=>prior.claims.some(d=>supportsEditorialClaim(c,d)))&&prior.claims.every(c=>claims.some(d=>supportsEditorialClaim(c,d)))));
+   const repeated=contributions.find(prior=>{
+    // A nested or identical sentence must not suppress a newly asserted
+    // quantity, date, action, polarity or other typed proposition.
+    if(claims.length||prior.claims.length){
+     return Boolean(claims.length&&prior.claims.length&&
+       claims.every(c=>prior.claims.some(d=>supportsEditorialClaim(c,d)))&&
+       prior.claims.every(c=>claims.some(d=>supportsEditorialClaim(c,d))));
+    }
+    return prior.scope===scope||(prior.row.id===row.id&&nestedRankedScope(prior.evidence.scope,evidence.scope));
+   });
    if(repeated){
     if(newsUrl(repeated.row)!==newsUrl(row)&&!repeated.observations?.some(o=>newsUrl(o.row)===newsUrl(row)&&o.scope===scope)){
      (repeated.observations??=[]).push({row,evidence,scope,claims});
@@ -60,9 +68,11 @@ export function distinctRankedAngles(rows){
     continue;
    }
    const family=rankedAngleFamily(evidence);
-   const representative=findings.find(prior=>rankedAngleFamily(prior.evidence)===family);
-   if(representative){representative.contributions.push({row,evidence,scope,claims});continue;}
-   findings.push({row,evidence,scope,claims,contributions:[{row,evidence,scope,claims}]});
+   const contribution={row,evidence,scope,claims};contributions.push(contribution);
+   const representative=byFamily.get(family);
+   if(representative){representative.contributions.push(contribution);continue;}
+   const group={row,evidence,scope,claims,contributions:[contribution]};
+   findings.push(group);byFamily.set(family,group);
   }
  }
  return findings;

@@ -28,9 +28,13 @@ export function useStoryFirstPublication(){
    if(!isStoryFirstManifest(value))throw Error('Invalid story publication');
    if(controller.signal.aborted)return;
    const current=cachedManifest();
-   const newest=current&&current.referenceMs>value.referenceMs?current:value;
+   const older=Boolean(current&&current.referenceMs>value.referenceMs);
+   const identical=Boolean(current&&JSON.stringify(current)===JSON.stringify(value));
+   const newest=older||identical?current:value;
    inMemory=newest;if(current!==newest)safeSetJson(MANIFEST_KEY,newest);
-   setState({manifest:newest,loading:false,cached:newest!==value,error:null});
+   // Keep the same manifest object when an unchanged network publication
+   // arrives, avoiding rebuilding the ranked edition and open timeline.
+   setState(old=>old.manifest===newest&&!old.loading&&old.cached===older&&!old.error?old:{manifest:newest,loading:false,cached:older,error:null});
   }).catch(error=>{
    if(!controller.signal.aborted)setState(old=>({...old,loading:false,cached:Boolean(old.manifest),error:error.message}));
   });

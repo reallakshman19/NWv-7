@@ -59,6 +59,9 @@ try{
   const memberUrls=[...new Set(rows.map(row=>row.url))];
   audits.push({rank,anchorUrl,storyId:result.storyId,status:angleCount>=rankPolicy.minimumDistinctAngles?'selected-candidate':'insufficient-angles',candidateCount:candidates.total,verifiedMembers:rows.length,angleCount,angleLabels,reportingOrigins,dayCounts:days.map(d=>({day:d.day,angles:d.angleCount,claims:d.claimCount})),memberUrls,edges:result.edges});
   if(angleCount<rankPolicy.minimumDistinctAngles||!days.length)continue;
+  // The first ten genuinely eligible ranked stories are the publication.
+  // Continue auditing anchors, but never let unbounded publication exceed
+  // the configured story limit. Reciprocal duplicates may still add ranks.
   // Reuse prior identity only through surviving direct ranked witnesses.
   const priorMatches=previousStories.filter(s=>s.memberUrls?.includes(anchorUrl)&&(s.rankAnchors?.some(a=>memberUrls.includes(a.url))||s.memberUrls.filter(url=>memberUrls.includes(url)).length>=2));
   let idKey=priorMatches.length===1?priorMatches[0].id:result.storyId;
@@ -71,6 +74,7 @@ try{
   // reports cannot become a group through a chain of semantic neighbours.
   const prior=details.get(idKey);
   if(prior){prior.rankAnchors.push({url:anchorUrl,rank});continue;}
+  if(details.size>=rankPolicy.storyLimit)continue;
   details.set(idKey,{detail,rankAnchors:[{url:anchorUrl,rank}],imageUrl:story.imageUrl||null});
  }
  await mkdir(output,{recursive:true});
@@ -83,7 +87,7 @@ try{
  const publication={version:1,rankedAt:authority.rankedAt,referenceMs:manifest.referenceMs,rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,rankedCount:authority.rows.length,rankDiagnostics:authority.rankDiagnostics||null,semanticAvailable,stories:summaries};
  // Publish full reader edition as one Git transaction. The rank trace and
  // unresolved evidence remain in producer storage, never in browser payload.
- await atomic(join(root,'editorial-claim-cache.json'),graph.cache);
+ if(graph.cache!==priorClaims)await atomic(join(root,'editorial-claim-cache.json'),graph.cache);
  await atomic(join(root,'entity-index.json'),{version:entities.version,documents:entities.documents});
  await atomic(join(root,'relationship-cache.json'),graph.relationshipCache());
  await atomic(join(root,'retrieval-cache.json'),retrieve.snapshot());

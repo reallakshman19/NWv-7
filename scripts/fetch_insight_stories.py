@@ -149,15 +149,25 @@ def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None) -> tuple[list, di
             if isinstance(feed, Exception):
                 raise feed
             items = []
-            slot_entries = feed.entries[:MAX_FEED_ITEMS]
+            slot_entries = feed.entries
+            # Bound accepted genuine articles, rather than discarding all
+            # valid later entries because early feed entries have bad clocks.
+            eligible = []
             for idx, entry in enumerate(slot_entries):
-                pub = entry.get('published_parsed')
-                if not pub:
+                try:
+                    pub = entry.get('published_parsed')
+                    if not pub:
+                        continue
+                    pub_ms = int(calendar.timegm(pub) * 1000)
+                    link = entry.get('link', '')
+                    if not ts - INSIGHT_RETAIN_HOURS * H_MS <= pub_ms <= ts or urlsplit(link).scheme not in ('http', 'https'):
+                        continue
+                except (ValueError, TypeError, OverflowError, OSError):
                     continue
-                pub_ms = int(calendar.timegm(pub) * 1000)
-                link = entry.get('link', '')
-                if not ts - INSIGHT_RETAIN_HOURS * H_MS <= pub_ms <= ts or urlsplit(link).scheme not in ('http', 'https'):
+                if not _strip_html(entry.get('title', '')):
                     continue
+                eligible.append((pub_ms, idx, entry, link))
+            for pub_ms, idx, entry, link in sorted(eligible, key=lambda v: (-v[0], v[1]))[:MAX_FEED_ITEMS]:
                 raw = {
                     'title':       _strip_html(entry.get('title', ''))[:500],
                     'summary':     _strip_html(entry.get('summary', ''))[:2000],
