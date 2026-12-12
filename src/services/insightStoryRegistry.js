@@ -1,4 +1,10 @@
-import {hasInsightPublicationTime,isInsightReportCurrent,withinInsightWindow,pruneInsightRegistry} from './insightRetention.js';
+import {newsUrl} from './newsStoryIdentity.js';
+import {reconcileHistoricalSources} from './insightHistoricalSourceIndex.js';
+import {encodeInsightRegistry,decodeInsightRegistry} from './insightRegistryWire.js';
+import {INSIGHT_RETENTION_HOURS} from './insightRetention.js';
+import historyPolicy from '../../config/insight_history.json';
+import {INSIGHT_HISTORY_HOURS} from './insightHistoryPolicy.js';
+import {hasInsightPublicationTime,isInsightReportCurrent,withinInsightHistoryWindow,pruneInsightRegistry} from './insightRetention.js';
 import policy from '../../config/insight_editorial_policy.json';
 import {readHazardScope} from '../insight/src/cluster/episodeReference.ts';
 import {readScopedReferences} from '../insight/src/cluster/scopedReferences.js';
@@ -9,11 +15,11 @@ const unique=values=>[...new Set(values.filter(Boolean))];
 const get=(result,id)=>result?.storiesById instanceof Map?result.storiesById.get(id):result?.storiesById?.[id];
 // Historical associations reuse the occurrence engine's scoped thread keys.
  // They never carry occurrence IDs across disjoint reports or through a chain.
- function sourceReference(row,key){
+ function sourceReference(row,key,archive=false){
   try{
    const url=new URL(row.canonicalUrl||row.url);
    if(!/^https?:$/.test(url.protocol)||url.username||url.password||!hasInsightPublicationTime(row))return null;
-   return {key,reportId:row.id,url:url.href,title:row.title,publisher:row.source||row.sourceGroup||null,publishedAt:Number(row.publishedAt),...(row.occurrenceAnchorId?{occurrenceAnchorId:row.occurrenceAnchorId}:{})};
+   return {key,reportId:row.id,url:url.href,title:row.title,publisher:row.source||row.sourceGroup||null,sourceGroup:row.sourceGroup,sourceDistributionType:row.sourceDistributionType,publishedAt:Number(row.publishedAt),eventDate:row.eventDate,eventOccurrenceId:row.eventOccurrenceId,incidentId:row.incidentId,...(archive?{excerpt:String(row.summary||row.excerpt||'').slice(0,historyPolicy.maxSourceExcerptChars),timestampConfidence:row.timestampConfidence,publishedAtSource:row.publishedAtSource,status:row.status,expiresAt:row.expiresAt,expiryAt:row.expiryAt}:{}),...(row.occurrenceAnchorId?{occurrenceAnchorId:row.occurrenceAnchorId}:{})};
   }catch{return null;}
  }
  function scopeReferences(members,reference){
@@ -21,7 +27,7 @@ const get=(result,id)=>result?.storiesById instanceof Map?result.storiesById.get
   for(const row of members){
    // Broad site/wildlife heuristics may be useful in an edition, but do not
    // carry them into a month of historical links. Keep explicit scoped keys.
-   const keys=readScopedReferences(row).thread.filter(key=>policy.storyHistoryReferenceFamilies.includes(key.split(':')[0]));
+   const keys=readScopedReferences(row).thread.filter(key=>policy.storyHistoryReferenceFamilies.includes(key.split(':')[0])||key.startsWith('wildlife-search-site-species:')||key.startsWith('named-twin-hazard:')||key.startsWith('tribunal-disclosure-order:'));
    const hazards=readHazardScope(row.title||'',new Set());
    const published=Number(row.publishedAt);
    // Season qualification bounds a named hazard reference; compound reports
@@ -37,14 +43,14 @@ const get=(result,id)=>result?.storiesById instanceof Map?result.storiesById.get
   }
   return [...found.values()];
  }
-function edition(result,observedAt){
+function edition(result,observedAt,archive=false){
  // Preserve actual cross-parent typed thread edges from the existing engine.
  // Only the directed source anchor is indexed; related-only edges never
  // become thread identity and expired witnesses cannot carry continuity.
  const directLinks=new Map(),references=new WeakMap();
  // Edition-local reuse: parse source URL and publication authority once.
  const reference=(row,key)=>{
-  if(!references.has(row))references.set(row,sourceReference(row,null));
+  if(!references.has(row))references.set(row,sourceReference(row,null,archive));
   const base=references.get(row);
   return base&&key!==null?{...base,key}:base;
  };
@@ -88,12 +94,21 @@ const recordKey=row=>encodeURIComponent(row.parentId)+'|'+encodeURIComponent(row
 /** Compact continuity metadata piggybacks on the existing edition cache.
  * Only unique one-to-one source identity carries an ID forward. Thread edges
  * connect distinct occurrences, never merge them or become factual chronology. */
-export function reconcileStoryRegistry(result,previous,observedAt){
+export function reconcileStoryRegistry(result,previous,observedAt,{historyHours}={}){
+ const archive=historyHours===INSIGHT_HISTORY_HOURS;
+ const within=(stamp,reference)=>withinInsightHistoryWindow(stamp,reference,archive?INSIGHT_HISTORY_HOURS:INSIGHT_RETENTION_HOURS);
  const stamp=Number(observedAt)||0;
- const now=edition(result,stamp);
+ const now=edition(result,stamp,archive);
+ const allRows=result?.storiesById instanceof Map?[...result.storiesById.values()]:Object.values(result?.storiesById||{});
+ const hidden=new Set(catalogParents(result).flatMap(parent=>parent.hiddenDuplicateIds||[]));
+ const currentSources=archive?allRows.filter(row=>!hidden.has(row.id)&&isInsightReportCurrent(row,stamp)&&!result.excludedEvidence?.has?.(row.id)&&(!result.eligibleStoryIds?.has||result.eligibleStoryIds.has(row.id))).map(row=>({source:sourceReference(row,null,true),observedAt:stamp})):[];
+ const invalidUrls=new Set(allRows.filter(row=>/^(withdrawn|removed|expired|retracted)$/i.test(String(row.status||''))||result.excludedEvidence?.has?.(row.id)).map(row=>newsUrl(row)));
+ const priorRegistry=previous?.storyRegistry;
+ const priorSources=priorRegistry?.indexedSources??(priorRegistry?.records||[]).filter(row=>!row.retiredAmbiguous).flatMap(row=>[{source:row.source,observedAt:row.observedAt},...(row.sourceObservations||[]),...(row.observations||[])]);
+ const indexedSources=archive?reconcileHistoricalSources(priorSources,currentSources,stamp,historyHours,invalidUrls):[];
  const previousRecords=previous?.storyRegistry?.records||
-  edition(previous,Number(previous?.sourceSnapshotTs)||0).map(row=>({...row,id:'story:'+recordKey(row),history:[],linked:[]}));
- const old=pruneInsightRegistry({records:previousRecords,active:previous?.storyRegistry?.active||[]},stamp).records;
+  edition(previous,Number(previous?.sourceSnapshotTs)||0,archive).map(row=>({...row,id:'story:'+recordKey(row),history:[],linked:[]}));
+ const old=pruneInsightRegistry({records:previousRecords,active:previous?.storyRegistry?.active||[],...(archive?{historyHours}: {})},stamp).records;
  const index=new Map(),byId=new Map(old.map(row=>[row.id,row]));
  for(const row of old)if(!row.retiredAmbiguous)for(const key of row.keys)addIndex(index,key,row.id);
  const matched=now.map(row=>unique(row.keys.flatMap(key=>[...(index.get(key)||[])])));
@@ -108,11 +123,16 @@ export function reconcileStoryRegistry(result,previous,observedAt){
   if(prior?.source&&(prior.source.url!==row.source?.url||prior.source.title!==row.source?.title)&&(!observations.length||observations.at(-1).source?.url!==prior.source.url||observations.at(-1).source?.title!==prior.source.title)){
    observations.push({observedAt:prior.observedAt,source:prior.source});
   }
-  const priorKeys=new Map((prior?.keyObservations||[]).filter(item=>withinInsightWindow(item.publishedAt,stamp)&&withinInsightWindow(item.observedAt,stamp)).map(item=>[item.key,item]));
+  const priorKeys=new Map((prior?.keyObservations||[]).filter(item=>within(item.publishedAt,stamp)&&within(item.observedAt,stamp)).map(item=>[item.key,item]));
   for(const item of row.keyObservations)priorKeys.set(item.key,item);
   const historical=Array.from(priorKeys.values()).filter(item=>!row.keys.includes(item.key)).sort((a,b)=>b.publishedAt-a.publishedAt).slice(0,policy.storyHistoryMaxEntries);
   const keyObservations=[...row.keyObservations,...historical],historicalKeys=historical.map(item=>item.key);
-  return {...row,id,firstObservedAt:prior?.firstObservedAt||prior?.observedAt||stamp,observations:observations.slice(-policy.storyHistoryMaxEntries),keyObservations,historicalKeys,history:history.slice(-policy.storyHistoryMaxEntries),linked:[],linkEvidence:[],predecessors:prior?(prior.predecessors||[]):candidates,continuity:prior?'retained':candidates.length?'ambiguous':'new'};
+  // Carry member evidence only when the representative occurrence itself shares
+  // an original URL. A coarse parent overlap cannot authorize sibling history.
+  const oldUrls=new Set((prior?.memberSources||[]).map(s=>s.url));
+  const sameOccurrence=Boolean(prior&&row.memberSources.some(s=>oldUrls.has(s.url)));
+  const sourceObservations=archive?[...new Map([...row.memberSources.map(source=>({source,observedAt:stamp})),...(sameOccurrence?(prior.memberSources||[]).map(source=>({source,observedAt:prior.observedAt})):[]),...(sameOccurrence?(prior.sourceObservations||[]):[])] .sort((a,b)=>b.observedAt-a.observedAt).map(item=>[JSON.stringify([item.source.url,item.source.title,item.source.excerpt]),item])).values()].filter(item=>within(item.source.publishedAt,stamp)&&within(item.observedAt,stamp)).sort((a,b)=>b.source.publishedAt-a.source.publishedAt).slice(0,policy.storyHistoryMaxEntries):[];
+  return {...row,...(archive?{sourceObservations}:{}),id,firstObservedAt:prior?.firstObservedAt||prior?.observedAt||stamp,observations:observations.slice(-policy.storyHistoryMaxEntries),keyObservations,historicalKeys,history:history.slice(-policy.storyHistoryMaxEntries),linked:[],linkEvidence:[],predecessors:prior?(prior.predecessors||[]):candidates,continuity:prior?'retained':candidates.length?'ambiguous':'new'};
  });
  const activeIndex=new Map(),scopeIndex=new Map(),historicalIndex=new Map();
  for(const row of old)if(!row.retiredAmbiguous)for(const key of row.historicalKeys||[])addIndex(historicalIndex,key,row.id);
@@ -155,11 +175,11 @@ export function reconcileStoryRegistry(result,previous,observedAt){
  const all=[...records,...retired];
  const known=new Set(all.map(row=>row.id));
  for(const row of records){row.linked=row.linked.filter(id=>known.has(id));row.linkEvidence=row.linkEvidence.filter(item=>row.linked.includes(item.id));}
- return {version:1,observedAt:stamp,records:assignStoryThreads(all,old,records.map(row=>row.id)),active:records.map(row=>[row.parentId,row.id])};
+ return {version:1,...(archive?{historyHours,indexedSources}:{}),observedAt:stamp,records:assignStoryThreads(all,old,records.map(row=>row.id)),active:records.map(row=>[row.parentId,row.id])};
 }
 export function attachStoryRegistry(result,previous,observedAt){
  if(!result||!Array.isArray(result.parents)||!result.parents.length)return result;
- return {...result,storyRegistry:reconcileStoryRegistry(result,previous,observedAt)};
+ return {...result,storyRegistry:reconcileStoryRegistry(result,previous,observedAt,{historyHours:INSIGHT_HISTORY_HOURS})};
 }
 export function storyRegistryIndex(result){
  const raw=result?.storyRegistry;
@@ -194,8 +214,8 @@ export function storyRegistryIndex(result){
   const row=records.get(id);if(!row)return [];
   const peers=direct.get(id);
   const linkedIds=unique([...(row.linked||[]),...(peers?.keys()||[])]);
-  return [[parent,{id:row.id,thread:threads.get(row.threadId)||null,threadAmbiguous:row.threadAmbiguous||false,history:row.history||[],observations:row.observations||[],firstObservedAt:row.firstObservedAt||row.observedAt,continuity:row.continuity,
-    linked:linkedIds.map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt,source,observations})=>({id,parentId:parentByRecord.get(id)||null,headline,observedAt,source,observations:observations||[],evidence:[...(row.linkEvidence||[]).filter(item=>item.id===id),...(peers?.get(id)||[])]})),predecessors:(row.predecessors||[]).map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt})=>({id,headline,observedAt}))}]];
+  return [[parent,{id:row.id,historyHours:registry.historyHours,sourceObservations:row.sourceObservations||[],thread:threads.get(row.threadId)||null,threadAmbiguous:row.threadAmbiguous||false,history:row.history||[],observations:row.observations||[],firstObservedAt:row.firstObservedAt||row.observedAt,continuity:row.continuity,
+    linked:linkedIds.map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt,source,observations,sourceObservations})=>({id,parentId:parentByRecord.get(id)||null,headline,observedAt,source,observations:observations||[],sourceObservations:sourceObservations||[],evidence:[...(row.linkEvidence||[]).filter(item=>item.id===id),...(peers?.get(id)||[])]})),predecessors:(row.predecessors||[]).map(key=>records.get(key)).filter(Boolean).map(({id,headline,observedAt})=>({id,headline,observedAt}))}]];
  }));
 }
 
@@ -206,7 +226,7 @@ function usableRegistry(value){
    Array.isArray(value.active)&&value.records.every(row=>row&&typeof row.id==='string'&&Array.isArray(row.keys)&&Array.isArray(row.history)&&Array.isArray(row.linked));
 }
 export function readStoredStoryRegistry(now=Date.now()){
- try{const value=JSON.parse(globalThis.localStorage?.getItem(STORAGE_KEY)||'null');if(!usableRegistry(value))return null;const clean=pruneInsightRegistry(value,now);if(JSON.stringify(clean)!==JSON.stringify(value))globalThis.localStorage?.setItem(STORAGE_KEY,JSON.stringify(clean));return clean;}catch{return null;}
+ try{const value=decodeInsightRegistry(JSON.parse(globalThis.localStorage?.getItem(STORAGE_KEY)||'null'));if(!usableRegistry(value))return null;const clean=pruneInsightRegistry(value,now);if(JSON.stringify(clean)!==JSON.stringify(value))globalThis.localStorage?.setItem(STORAGE_KEY,JSON.stringify(encodeInsightRegistry(clean)));return clean;}catch{return null;}
 }
 export function storeStoryRegistry(value){
  if(!usableRegistry(value))return false;
@@ -214,11 +234,11 @@ export function storeStoryRegistry(value){
   const storage=globalThis.localStorage;if(!storage)return false;
   const prior=readStoredStoryRegistry();
   if(prior&&prior.observedAt>value.observedAt)return false;
-  storage.setItem(STORAGE_KEY,JSON.stringify(pruneInsightRegistry(value,Date.now())));return true;
+  storage.setItem(STORAGE_KEY,JSON.stringify(encodeInsightRegistry(pruneInsightRegistry(value,Date.now()))));return true;
  }catch{return false;}
 }
 export function chooseStoryHistory(previous,published,observedAt){
- const candidates=[previous?.storyRegistry,published,readStoredStoryRegistry()].filter(value=>usableRegistry(value)&&value.observedAt<=observedAt).map(value=>pruneInsightRegistry(value,observedAt));
+ const candidates=[previous?.storyRegistry,published,readStoredStoryRegistry()].map(decodeInsightRegistry).filter(value=>usableRegistry(value)&&value.observedAt<=observedAt).map(value=>pruneInsightRegistry(value,observedAt));
  candidates.sort((a,b)=>b.observedAt-a.observedAt);
  return candidates.length?{...previous,storyRegistry:candidates[0]}:previous;
 }

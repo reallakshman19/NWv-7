@@ -1,0 +1,751 @@
+{
+  "date": "2026-12-12",
+  "initial": {
+    "commit": "9c54e3d70358b5a999dccd09395246929dd1a193",
+    "run": 48939651702,
+    "job": 150521237384,
+    "focused": 80,
+    "pinned": 21,
+    "browser": 18,
+    "sequential": "failed: decoder null on unbounded registry roundtrip",
+    "emittedBrowser": "not exercised: late payload absent",
+    "native": {
+      "bytes": 2999956,
+      "records": 966,
+      "active": 844,
+      "indexedTotal": 1039,
+      "indexedRetained": 509,
+      "rankedTotal": 13,
+      "rankedRetained": 13
+    },
+    "association": {
+      "labels": 180,
+      "additionalLabels": 30,
+      "developmentControls": 15,
+      "observed": 159,
+      "typedConfusion": {
+        "confusion": {
+          "same-occurrence|unassociated": 27,
+          "same-thread|unassociated": 22,
+          "same-report|same-report": 2,
+          "same-occurrence|same-occurrence": 24,
+          "same-occurrence|same-thread": 9,
+          "distinct-occurrence|unassociated": 71,
+          "same-occurrence|same-report": 1,
+          "same-report|unassociated": 1
+        },
+        "directTP": 27,
+        "directFP": 0,
+        "directFN": 37,
+        "directTN": 93,
+        "unknown": 2,
+        "unobserved": 0,
+        "threadExpected": 22,
+        "threadMatched": 0,
+        "reportExpected": 3,
+        "reportMatched": 2,
+        "precision": 1,
+        "recall": 0.421875
+      },
+      "threadGraphMetrics": {
+        "expected": 22,
+        "matched": 9,
+        "falseDirect": 0,
+        "scope": "explicit report links; does not change legacy parent or direct metrics; distinct occurrence can be a related story"
+      },
+      "additionalTyped": {
+        "confusion": {
+          "distinct-occurrence|unobserved": 17,
+          "distinct-occurrence|unassociated": 13
+        },
+        "directTP": 0,
+        "directFP": 0,
+        "directFN": 0,
+        "directTN": 13,
+        "unknown": 0,
+        "unobserved": 17,
+        "threadExpected": 0,
+        "threadMatched": 0,
+        "reportExpected": 0,
+        "reportMatched": 0,
+        "precision": null,
+        "recall": null
+      }
+    }
+  },
+  "intermediate": {
+    "commit": "e1066894eb5fe8db5b8b426adbc7342dcb6abe50",
+    "run": 48939858175,
+    "job": 150521905090,
+    "focused": 80,
+    "pinned": 21,
+    "browser": 18,
+    "sequential": "failed: decoder null; emitted matrix not exercised",
+    "expandedRank": {
+      "positions": 263,
+      "editions": [
+        {
+          "id": "rank-extra-1",
+          "clock": 1796610732361,
+          "ranked": 14,
+          "sourceRows": 14,
+          "availableDays": 1,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "dec07",
+          "clock": 1796649503137,
+          "ranked": 15,
+          "sourceRows": 15,
+          "availableDays": 1,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "rank-extra-2",
+          "clock": 1796727817121,
+          "ranked": 25,
+          "sourceRows": 25,
+          "availableDays": 2,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "rank-extra-3",
+          "clock": 1796747812557,
+          "ranked": 14,
+          "sourceRows": 14,
+          "availableDays": 2,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "dec08",
+          "clock": 1796773199853,
+          "ranked": 14,
+          "sourceRows": 14,
+          "availableDays": 2,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "rank-extra-4",
+          "clock": 1796816103762,
+          "ranked": 18,
+          "sourceRows": 18,
+          "availableDays": 3,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "rank-extra-5",
+          "clock": 1796839085472,
+          "ranked": 14,
+          "sourceRows": 14,
+          "availableDays": 3,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "dec09",
+          "clock": 1796849600023,
+          "ranked": 22,
+          "sourceRows": 22,
+          "availableDays": 3,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "rank-extra-6",
+          "clock": 1796888481237,
+          "ranked": 19,
+          "sourceRows": 19,
+          "availableDays": 4,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "rank-extra-7",
+          "clock": 1796928047339,
+          "ranked": 13,
+          "sourceRows": 13,
+          "availableDays": 4,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "early",
+          "clock": 1796943419354,
+          "ranked": 15,
+          "sourceRows": 15,
+          "availableDays": 4,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "rank-extra-8",
+          "clock": 1796968253750,
+          "ranked": 18,
+          "sourceRows": 18,
+          "availableDays": 5,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "rank-extra-9",
+          "clock": 1796986424836,
+          "ranked": 19,
+          "sourceRows": 19,
+          "availableDays": 5,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "mid",
+          "clock": 1797002202038,
+          "ranked": 21,
+          "sourceRows": 21,
+          "availableDays": 5,
+          "priorRankMatches": 0
+        },
+        {
+          "id": "late",
+          "clock": 1797031552951,
+          "ranked": 22,
+          "sourceRows": 22,
+          "availableDays": 5,
+          "priorRankMatches": 0
+        }
+      ],
+      "positive": 0
+    }
+  },
+  "corrective": {
+    "commit": "77f8843be5ba0009f5986591b0e024f31b23f947",
+    "run": 48940059944,
+    "job": 150522581238,
+    "ci": 48940059950,
+    "atObservation": "targeted raw run verified",
+    "final": {
+      "focused": 81,
+      "pinned": 21,
+      "integratedReplay": 2,
+      "browser": {
+        "passed": 36,
+        "settings": 6,
+        "errors": 0,
+        "sameEditionRanks": [
+          1,
+          9,
+          15,
+          22
+        ],
+        "sameEditionAngles": [
+          2,
+          4,
+          2,
+          2
+        ],
+        "earlierSourceLabels": 0
+      },
+      "fiveDay": [
+        {
+          "edition": "dec07",
+          "clock": 1796649503137,
+          "ranked": 15,
+          "availableBuckets": 1,
+          "overlapExactUrl": 0,
+          "sameBucketSemanticOverlap": 0,
+          "historicalSemanticOverlap": 0,
+          "selected": 1,
+          "selectedHistory": [
+            {
+              "rank": 11,
+              "daysRanked": 1,
+              "available": 1,
+              "semanticDays": 0,
+              "historicalReports": 0,
+              "development": false,
+              "reportedChanges": 0
+            }
+          ],
+          "registryRecords": 859,
+          "retained": 0,
+          "archivedSources": 873,
+          "publicationBytes": 2573278,
+          "decodedBytes": 3523677,
+          "idealDecodedBytes": 3863216,
+          "wireRecords": 859,
+          "wireTrimmed": 0,
+          "activeRetained": 859,
+          "activeTotal": 859,
+          "rankedRetained": 13,
+          "rankedTotal": 13,
+          "indexedSourceTotal": 925,
+          "indexedSourceRetained": 450,
+          "anchorAuditCount": 15,
+          "anchorsWithCandidates": 0,
+          "fullArchiveCandidates": 0,
+          "wireArchiveCandidates": 0,
+          "wireArchiveMatches": 0,
+          "indexedCandidates": 0,
+          "indexedMatches": 0,
+          "selectedIndexedReports": 0,
+          "selectedHistoricalReports": 0,
+          "idealRegistryRecords": 859,
+          "registryOmitted": false,
+          "durationMs": 3377
+        },
+        {
+          "edition": "dec08",
+          "clock": 1796773199853,
+          "ranked": 14,
+          "availableBuckets": 2,
+          "overlapExactUrl": 0,
+          "sameBucketSemanticOverlap": 0,
+          "historicalSemanticOverlap": 0,
+          "selected": 1,
+          "selectedHistory": [
+            {
+              "rank": 14,
+              "daysRanked": 1,
+              "available": 2,
+              "semanticDays": 0,
+              "historicalReports": 0,
+              "development": false,
+              "reportedChanges": 0
+            }
+          ],
+          "registryRecords": 1375,
+          "retained": 30,
+          "archivedSources": 1403,
+          "publicationBytes": 2999804,
+          "decodedBytes": 3913043,
+          "idealDecodedBytes": 5919890,
+          "wireRecords": 1005,
+          "wireTrimmed": 370,
+          "activeRetained": 875,
+          "activeTotal": 875,
+          "rankedRetained": 27,
+          "rankedTotal": 27,
+          "indexedSourceTotal": 1358,
+          "indexedSourceRetained": 479,
+          "anchorAuditCount": 14,
+          "anchorsWithCandidates": 9,
+          "fullArchiveCandidates": 21,
+          "wireArchiveCandidates": 21,
+          "wireArchiveMatches": 0,
+          "indexedCandidates": 21,
+          "indexedMatches": 0,
+          "selectedIndexedReports": 0,
+          "selectedHistoricalReports": 0,
+          "idealRegistryRecords": 1375,
+          "registryOmitted": false,
+          "durationMs": 5117
+        },
+        {
+          "edition": "dec09",
+          "clock": 1796849600023,
+          "ranked": 22,
+          "availableBuckets": 2,
+          "overlapExactUrl": 0,
+          "sameBucketSemanticOverlap": 2,
+          "historicalSemanticOverlap": 0,
+          "selected": 3,
+          "selectedHistory": [
+            {
+              "rank": 12,
+              "daysRanked": 1,
+              "available": 2,
+              "semanticDays": 0,
+              "historicalReports": 0,
+              "development": false,
+              "reportedChanges": 0
+            },
+            {
+              "rank": 14,
+              "daysRanked": 1,
+              "available": 2,
+              "semanticDays": 0,
+              "historicalReports": 0,
+              "development": false,
+              "reportedChanges": 0
+            },
+            {
+              "rank": 15,
+              "daysRanked": 1,
+              "available": 2,
+              "semanticDays": 0,
+              "historicalReports": 0,
+              "development": false,
+              "reportedChanges": 0
+            }
+          ],
+          "registryRecords": 1525,
+          "retained": 424,
+          "archivedSources": 1561,
+          "publicationBytes": 2999605,
+          "decodedBytes": 3521160,
+          "idealDecodedBytes": 6533418,
+          "wireRecords": 900,
+          "wireTrimmed": 625,
+          "activeRetained": 885,
+          "activeTotal": 1025,
+          "rankedRetained": 46,
+          "rankedTotal": 46,
+          "indexedSourceTotal": 1431,
+          "indexedSourceRetained": 461,
+          "anchorAuditCount": 22,
+          "anchorsWithCandidates": 13,
+          "fullArchiveCandidates": 102,
+          "wireArchiveCandidates": 102,
+          "wireArchiveMatches": 0,
+          "indexedCandidates": 67,
+          "indexedMatches": 0,
+          "selectedIndexedReports": 0,
+          "selectedHistoricalReports": 0,
+          "idealRegistryRecords": 1525,
+          "registryOmitted": false,
+          "durationMs": 6186
+        },
+        {
+          "edition": "early",
+          "clock": 1796943419354,
+          "ranked": 15,
+          "availableBuckets": 3,
+          "overlapExactUrl": 0,
+          "sameBucketSemanticOverlap": 2,
+          "historicalSemanticOverlap": 0,
+          "selected": 1,
+          "selectedHistory": [
+            {
+              "rank": 6,
+              "daysRanked": 1,
+              "available": 3,
+              "semanticDays": 0,
+              "historicalReports": 0,
+              "development": false,
+              "reportedChanges": 0
+            }
+          ],
+          "registryRecords": 1519,
+          "retained": 598,
+          "archivedSources": 1558,
+          "publicationBytes": 2998583,
+          "decodedBytes": 3491602,
+          "idealDecodedBytes": 6598611,
+          "wireRecords": 875,
+          "wireTrimmed": 644,
+          "activeRetained": 856,
+          "activeTotal": 1019,
+          "rankedRetained": 45,
+          "rankedTotal": 45,
+          "indexedSourceTotal": 1469,
+          "indexedSourceRetained": 461,
+          "anchorAuditCount": 15,
+          "anchorsWithCandidates": 12,
+          "fullArchiveCandidates": 76,
+          "wireArchiveCandidates": 75,
+          "wireArchiveMatches": 0,
+          "indexedCandidates": 47,
+          "indexedMatches": 0,
+          "selectedIndexedReports": 0,
+          "selectedHistoricalReports": 0,
+          "idealRegistryRecords": 1519,
+          "registryOmitted": false,
+          "durationMs": 6095
+        },
+        {
+          "edition": "late",
+          "clock": 1797031552951,
+          "ranked": 22,
+          "availableBuckets": 4,
+          "overlapExactUrl": 0,
+          "sameBucketSemanticOverlap": 0,
+          "historicalSemanticOverlap": 0,
+          "selected": 4,
+          "selectedHistory": [
+            {
+              "rank": 1,
+              "daysRanked": 1,
+              "available": 4,
+              "semanticDays": 0,
+              "historicalReports": 0,
+              "development": false,
+              "reportedChanges": 0
+            },
+            {
+              "rank": 8,
+              "daysRanked": 1,
+              "available": 4,
+              "semanticDays": 0,
+              "historicalReports": 0,
+              "development": false,
+              "reportedChanges": 0
+            },
+            {
+              "rank": 15,
+              "daysRanked": 1,
+              "available": 4,
+              "semanticDays": 0,
+              "historicalReports": 0,
+              "development": false,
+              "reportedChanges": 0
+            },
+            {
+              "rank": 22,
+              "daysRanked": 1,
+              "available": 4,
+              "semanticDays": 0,
+              "historicalReports": 0,
+              "development": false,
+              "reportedChanges": 0
+            }
+          ],
+          "registryRecords": 1221,
+          "retained": 776,
+          "archivedSources": 1259,
+          "publicationBytes": 2998472,
+          "decodedBytes": 3576540,
+          "idealDecodedBytes": 5552388,
+          "wireRecords": 841,
+          "wireTrimmed": 380,
+          "activeRetained": 809,
+          "activeTotal": 855,
+          "rankedRetained": 67,
+          "rankedTotal": 67,
+          "indexedSourceTotal": 1214,
+          "indexedSourceRetained": 456,
+          "anchorAuditCount": 22,
+          "anchorsWithCandidates": 13,
+          "fullArchiveCandidates": 177,
+          "wireArchiveCandidates": 161,
+          "wireArchiveMatches": 0,
+          "indexedCandidates": 145,
+          "indexedMatches": 0,
+          "selectedIndexedReports": 0,
+          "selectedHistoricalReports": 0,
+          "idealRegistryRecords": 1355,
+          "registryOmitted": false,
+          "durationMs": 6197
+        }
+      ],
+      "expandedRank": {
+        "positions": 263,
+        "editions": [
+          {
+            "id": "rank-extra-1",
+            "clock": 1796610732361,
+            "ranked": 14,
+            "sourceRows": 14,
+            "availableDays": 1,
+            "priorRankMatches": 0
+          },
+          {
+            "id": "dec07",
+            "clock": 1796649503137,
+            "ranked": 15,
+            "sourceRows": 15,
+            "availableDays": 1,
+            "priorRankMatches": 0
+          },
+          {
+            "id": "rank-extra-2",
+            "clock": 1796727817121,
+            "ranked": 25,
+            "sourceRows": 25,
+            "availableDays": 2,
+            "priorRankMatches": 0
+          },
+          {
+            "id": "rank-extra-3",
+            "clock": 1796747812557,
+            "ranked": 14,
+            "sourceRows": 14,
+            "availableDays": 2,
+            "priorRankMatches": 0
+          },
+          {
+            "id": "dec08",
+            "clock": 1796773199853,
+            "ranked": 14,
+            "sourceRows": 14,
+            "availableDays": 2,
+            "priorRankMatches": 0
+          },
+          {
+            "id": "rank-extra-4",
+            "clock": 1796816103762,
+            "ranked": 18,
+            "sourceRows": 18,
+            "availableDays": 3,
+            "priorRankMatches": 0
+          },
+          {
+            "id": "rank-extra-5",
+            "clock": 1796839085472,
+            "ranked": 14,
+            "sourceRows": 14,
+            "availableDays": 3,
+            "priorRankMatches": 0
+          },
+          {
+            "id": "dec09",
+            "clock": 1796849600023,
+            "ranked": 22,
+            "sourceRows": 22,
+            "availableDays": 3,
+            "priorRankMatches": 0
+          },
+          {
+            "id": "rank-extra-6",
+            "clock": 1796888481237,
+            "ranked": 19,
+            "sourceRows": 19,
+            "availableDays": 4,
+            "priorRankMatches": 0
+          },
+          {
+            "id": "rank-extra-7",
+            "clock": 1796928047339,
+            "ranked": 13,
+            "sourceRows": 13,
+            "availableDays": 4,
+            "priorRankMatches": 0
+          },
+          {
+            "id": "early",
+            "clock": 1796943419354,
+            "ranked": 15,
+            "sourceRows": 15,
+            "availableDays": 4,
+            "priorRankMatches": 0
+          },
+          {
+            "id": "rank-extra-8",
+            "clock": 1796968253750,
+            "ranked": 18,
+            "sourceRows": 18,
+            "availableDays": 5,
+            "priorRankMatches": 0
+          },
+          {
+            "id": "rank-extra-9",
+            "clock": 1796986424836,
+            "ranked": 19,
+            "sourceRows": 19,
+            "availableDays": 5,
+            "priorRankMatches": 0
+          },
+          {
+            "id": "mid",
+            "clock": 1797002202038,
+            "ranked": 21,
+            "sourceRows": 21,
+            "availableDays": 5,
+            "priorRankMatches": 0
+          },
+          {
+            "id": "late",
+            "clock": 1797031552951,
+            "ranked": 22,
+            "sourceRows": 22,
+            "availableDays": 5,
+            "priorRankMatches": 0
+          }
+        ],
+        "positive": 0
+      },
+      "totals": {
+        "anchorAuditCount": 88,
+        "anchorsWithCandidates": 47,
+        "fullArchiveCandidates": 376,
+        "wireArchiveCandidates": 359,
+        "wireArchiveMatches": 0,
+        "indexedCandidates": 280,
+        "indexedMatches": 0,
+        "selectedIndexedReports": 0
+      },
+      "clauses": {
+        "clauses": 300,
+        "sourceReports": 144,
+        "extractedAngles": 54,
+        "independentLabels": 0
+      },
+      "association": {
+        "labels": 180,
+        "additionalLabels": 30,
+        "developmentControls": 15,
+        "observed": 159,
+        "typedConfusion": {
+          "confusion": {
+            "same-occurrence|unassociated": 27,
+            "same-thread|unassociated": 22,
+            "same-report|same-report": 2,
+            "same-occurrence|same-occurrence": 24,
+            "same-occurrence|same-thread": 9,
+            "distinct-occurrence|unassociated": 71,
+            "same-occurrence|same-report": 1,
+            "same-report|unassociated": 1
+          },
+          "directTP": 27,
+          "directFP": 0,
+          "directFN": 37,
+          "directTN": 93,
+          "unknown": 2,
+          "unobserved": 0,
+          "threadExpected": 22,
+          "threadMatched": 0,
+          "reportExpected": 3,
+          "reportMatched": 2,
+          "precision": 1,
+          "recall": 0.421875
+        },
+        "threadGraphMetrics": {
+          "expected": 22,
+          "matched": 9,
+          "falseDirect": 0,
+          "scope": "explicit report links; does not change legacy parent or direct metrics; distinct occurrence can be a related story"
+        },
+        "additionalTyped": {
+          "confusion": {
+            "distinct-occurrence|unobserved": 17,
+            "distinct-occurrence|unassociated": 13
+          },
+          "directTP": 0,
+          "directFP": 0,
+          "directFN": 0,
+          "directTN": 13,
+          "unknown": 0,
+          "unobserved": 17,
+          "threadExpected": 0,
+          "threadMatched": 0,
+          "reportExpected": 0,
+          "reportMatched": 0,
+          "precision": null,
+          "recall": null
+        }
+      },
+      "ci": [
+        {
+          "name": "Lint, unit tests, and build",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Sections ROI-D source-to-screen (${{ matrix.variant }}, advisory)",
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Citywise Weather browser acceptance",
+          "status": "in_progress",
+          "conclusion": null
+        }
+      ]
+    }
+  },
+  "coldPackets": {
+    "identity": {
+      "pairs": 159,
+      "records": 104,
+      "url": "https://docs.google.com/document/d/1c_T-_8gmDefYjmHGqS8xjOx_rNmm3rUshNc1rUyYax4/edit"
+    },
+    "clause": {
+      "clauses": 300,
+      "reports": 150,
+      "developmentPairs": 15,
+      "url": "https://docs.google.com/document/d/1ZjlvgiET6lZ24HhsApXvl6s9qybQt4kCl5W5PCkvmaA/edit"
+    },
+    "independentLabels": 0
+  },
+  "merged": false
+}

@@ -315,18 +315,18 @@ export function storyAngleHistory(event,continuity,eventsById,projection){
  };
  const archived=(source,row,observedAt)=>{
   if(!source?.url||!source.title)return;
-  const report={...source,id:source.reportId||source.url,hidden:false,excerpt:'',kind:'historical report'};
+  const report={...source,id:source.reportId||source.url,hidden:false,excerpt:source.excerpt||'',kind:'historical report'};
   const groups=groupReportPerspectives([report]);
   let count=0;for(const group of groups)for(const item of perspectiveHighlights(group)){add(group.kind,item,row,observedAt,true);count++;}
   if(!count)add('Other reported coverage',{text:source.title,sourceSpan:source.title,row:report,claim:null},row,observedAt,true);
  };
  const members=new Map((continuity?.thread?.occurrences||[]).map(row=>[row.id,{...row,relatedOnly:row.id!==continuity?.id&&continuity.thread.basis!=='qualified scope'}]));
- if(!members.has(continuity?.id)&&continuity?.id)members.set(continuity.id,{id:continuity.id,parentId:event.id,observedAt:continuity.firstObservedAt,observations:continuity.observations||[]});
+ if(!members.has(continuity?.id)&&continuity?.id)members.set(continuity.id,{id:continuity.id,parentId:event.id,observedAt:continuity.firstObservedAt,observations:continuity.observations||[],sourceObservations:continuity.sourceObservations||[]});
  // Related links may be unqualified: compare their reported coverage without
  // silently joining them to the durable thread.
  for(const link of continuity?.linked||[])if(!members.has(link.id))members.set(link.id,{...link,relatedOnly:true});
  for(const row of members.values()){
-  for(const observation of row.observations||[])archived(observation.source,row,observation.observedAt);
+  for(const observation of [...(row.observations||[]),...(row.sourceObservations||[])])archived(observation.source,row,observation.observedAt);
   const current=row.parentId===event.id?event:row.parentId?eventsById?.get(row.parentId):null;
   if(current){
    // The Overview is intentionally compact; it must never truncate the historical evidence matrix.

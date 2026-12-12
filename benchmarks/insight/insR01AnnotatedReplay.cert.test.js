@@ -85,6 +85,11 @@ describe('Source-labelled actual engine replay',()=>{
  const sourceDrift=[];
  for(const {file,snapshot} of data)for(const row of snapshot.stories){const original=pinnedById.get(row.id);if(original&&row.title!==original.title)sourceDrift.push({file,id:row.id,expectedTitle:original.title,actualTitle:row.title});}
  console.info('[Insight oracle source drift]',JSON.stringify({pinnedRecords:pinned.length,changedTitles:sourceDrift.length,ids:[...new Set(sourceDrift.map(x=>x.id))]}));
+ const misses=typedPairs.filter(p=>['same-occurrence','same-report'].includes(p.expectedRelation)&&!['same-occurrence','same-report','unobserved','legacy-unresolved'].includes(p.actualTypedRelation));
+ const missedThreads=typedPairs.filter(p=>p.expectedRelation==='same-thread'&&p.actualTypedRelation!=='same-thread'&&!p.explicitThread);
+ const summarize=p=>({a:p.a,b:p.b,expected:p.expectedRelation,actual:p.actualTypedRelation,retrieved:p.trace?.comparison?.retrieved??null,reason:p.trace?.comparison?.comparison?.reason??'no evaluated pair receipt'});
+ console.info('[Insight remaining direct misses]',JSON.stringify(misses.map(summarize)));
+ console.info('[Insight remaining thread misses]',JSON.stringify(missedThreads.map(summarize)));
  console.info('[Insight labelled identity metrics]',JSON.stringify({labels:oracle.pairs.length,additionalLabels:added.length,developmentControls:oracle.developmentCases?.length||0,observed:observed.length,typedConfusion,threadGraphMetrics,additionalTyped}));
  const direct=typedPairs.filter(p=>p.expectedRelation==='same-occurrence'&&p.actualTypedRelation==='same-occurrence');
  const mutated=typedMetrics(typedPairs.map(p=>direct.includes(p)?{...p,actualTypedRelation:'same-thread'}:p));
@@ -93,6 +98,9 @@ describe('Source-labelled actual engine replay',()=>{
    const subset=unique.filter(p=>(p.split||'existing')===split),seen=subset.filter(p=>p.actual!=='unobserved');
    return [split,{labels:subset.length,observed:seen.length,unobserved:subset.length-seen.length,tp:seen.filter(p=>p.expected==='same'&&p.actual==='same').length,fp:seen.filter(p=>p.expected==='distinct'&&p.actual==='same').length,fn:seen.filter(p=>p.expected==='same'&&p.actual==='distinct').length,tn:seen.filter(p=>p.expected==='distinct'&&p.actual==='distinct').length}];
   }));
+  fs.mkdirSync(out,{recursive:true});
+  // The separate source-only review packet is constructed from immutable
+  // original publications, not candidate pair traces. See Stage 1 assignment.
   fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'annotated-replay.json'),JSON.stringify({labelledPairs:oracle.pairs.length,metricScope:'parent-association',relationCounts,typedLabelCount:typedPairs.length,typedConfusion,typedPreEligibility,threadGraphMetrics,sourceDrift,additionalTyped,additionalPairs:added,continuity,scorerMutation:{mutatedDirect:direct.length,originalTP:typedConfusion.directTP,mutatedTP:mutated.directTP},splitMetrics,presentPairs:unique.length,observablePairs:observed.length,unobservedPairs:unique.length-observed.length,tp,fp,fn,tn,precision:tp+fp?tp/(tp+fp):null,recall:tp+fn?tp/(tp+fn):null,editions,scales,pairs:unique,editionObservations:pairs},null,2));
   expect(editions.length).toBe(3);expect(unique.length).toBeGreaterThan(0);
  },420000);

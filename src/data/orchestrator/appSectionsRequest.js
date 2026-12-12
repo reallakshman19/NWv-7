@@ -1,3 +1,4 @@
+import {observeInsightRank} from '../../services/insightRankHistory.js';
 import {beginOperation} from '../diagnosticsStore.js';
 import {envelopeReceipt} from '../observability/envelopeReceipt.js';
 import {linkResult} from '../observability/resultTrace.js';
@@ -43,6 +44,11 @@ export function loadAppSections(loader, { forceRefresh = false, hardRefresh = fa
     onSection: publish,
     ...(hardRefresh ? { hardRefresh: true } : {}),
   })).then(envelope => {
+    // Only the completed, still-owned acquisition may record a real edition.
+    if(requests.get(loader)===next&&!controller.signal.aborted&&envelope?.ok&&envelope.data?.insightRankAuthority&&!envelope.data.rankingError&&!envelope.data.failedSections?.length){
+      const authority=envelope.data.insightRankAuthority;
+      try{const rankHistory=observeInsightRank({...authority,sourceSnapshotAt:envelope.fetchedAt??null});envelope={...envelope,data:{...envelope.data,insightRankAuthority:{...authority,rankHistory}}};}catch(error){console.warn('[Insight] ranking history unavailable',error?.message||error);}
+    }
     next.envelope = envelope;
     next.finishedAt = Date.now();
     if(requests.get(loader)===next){finish(envelopeReceipt(envelope));linkResult(envelope,finish);}

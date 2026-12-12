@@ -1,0 +1,108 @@
+{
+  "productionCommit": "18b572227f1c63f84efc184f8954cb264ee0aad0",
+  "firstCandidate": "761e62b5c7be9a96717b05d33752adca7f5c4454",
+  "baseline": "11a0b7f00b044dc98bfbe821d1c2195b2fb8bc33",
+  "run": 48925989836,
+  "job": 150476479189,
+  "ci": 48925989881,
+  "focused": {
+    "passed": 44,
+    "addedFalsifiers": 7
+  },
+  "pinned": {
+    "passed": 21
+  },
+  "fiveDay": {
+    "passed": 1,
+    "editions": [
+      {
+        "id": "dec07",
+        "clock": 1796649503137,
+        "ranked": 15,
+        "availableBuckets": 1,
+        "overlapExactUrl": 0,
+        "registryRecords": 672,
+        "retained": 0,
+        "archivedSources": 684,
+        "durationMs": 1102
+      },
+      {
+        "id": "dec08",
+        "clock": 1796773199853,
+        "ranked": 14,
+        "availableBuckets": 2,
+        "overlapExactUrl": 0,
+        "registryRecords": 1271,
+        "retained": 5,
+        "archivedSources": 1290,
+        "durationMs": 1135
+      },
+      {
+        "id": "dec09",
+        "clock": 1796849600023,
+        "ranked": 22,
+        "availableBuckets": 2,
+        "overlapExactUrl": 0,
+        "registryRecords": 1362,
+        "retained": 391,
+        "archivedSources": 1378,
+        "durationMs": 1214
+      },
+      {
+        "id": "early",
+        "clock": 1796943419354,
+        "ranked": 15,
+        "availableBuckets": 3,
+        "overlapExactUrl": 0,
+        "registryRecords": 1354,
+        "retained": 572,
+        "archivedSources": 1377,
+        "durationMs": 1211
+      },
+      {
+        "id": "late",
+        "clock": 1797031552951,
+        "ranked": 22,
+        "availableBuckets": 4,
+        "overlapExactUrl": 0,
+        "registryRecords": 1131,
+        "retained": 792,
+        "archivedSources": 1151,
+        "durationMs": 744
+      }
+    ]
+  },
+  "browser": {
+    "widths": [
+      390,
+      1024,
+      1440
+    ],
+    "passed": 15,
+    "pageErrors": 0,
+    "selected": [
+      2,
+      1,
+      4
+    ]
+  },
+  "annotated": {
+    "passed": 1,
+    "labels": 180,
+    "additionalLabels": 30,
+    "developmentControls": 15,
+    "observed": 159,
+    "directTP": 26,
+    "directFP": 0,
+    "directFN": 38,
+    "directTN": 93,
+    "directPrecision": 1,
+    "directRecall": 0.40625,
+    "graphMatched": 9,
+    "threadExpected": 22,
+    "typedMatched": 0,
+    "independence": "existing producer-side labels; not independent"
+  },
+  "knownSurvivor": "Early native replay ranks 6 and 8 are different parent IDs but describe the same leadership transition; browser ranks 7 and 9. Semantic uniqueness is not established.",
+  "limits": "Five-day replay checks reference rank and registry custody separately, not full historical multi-angle selection or publisher payload; only 4 of 5 rolling buckets, zero exact-URL overlap. Settings roundtrip, actual live/hybrid and fresh independent labels not demonstrated."
+}

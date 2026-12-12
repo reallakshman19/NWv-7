@@ -1,3 +1,5 @@
+import {buildHistoricalSourceIndex} from './insightHistoricalSourceIndex.js';
+import {projectHistoricalReport} from './insightRankedWitnesses.js';
 import {newsUrl} from './newsStoryIdentity.js';
 import {INSIGHT_RANK_POLICY,rankedInsightAnchors} from './insightRankAuthority.js';
 import {rankedClauseAngles} from './insightRankedClauseAngles.js';
@@ -12,7 +14,10 @@ import {extractAttributedDevelopment,extractReportedChanges} from './insightClai
 import {articleImageCandidates} from '../features/home/articlePresentation.js';
 import {ownSourceText,reportedContextRole} from './insightStoryContext.js';
 import {visibleRankedReport as visible,anchoredContinuity,occurrenceRows,directRankedWitness,internalRankedWitnesses,historicalRankedWitnesses} from './insightRankedWitnesses.js';
-import {isInsightReportCurrent} from './insightRetention.js';
+import {compactRankObservation,storyRankHistory} from './insightRankHistory.js';
+import {INSIGHT_HISTORY_HOURS} from './insightHistoryPolicy.js';
+import {rankedSemanticPeers} from './insightSemanticStory.js';
+import {isInsightReportCurrent,isInsightHistoricalReport} from './insightRetention.js';
 
 const norm=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const generic=new Set(['Other reporting','Related reporting','Reported action','Attributed statement','Unknown']);
@@ -46,9 +51,18 @@ export function distinctRankedAngles(rows){
    if(!evidence?.scope||generic.has(evidence.label)||angleIsGeneric(evidence.label)||evidence.basis==='report-kind'||!ownSourceText(row,evidence.scope))continue;
    const scope=norm(evidence.scope);
    const claims=[...data.titleClaims,...data.excerptClaims].filter(c=>c.basis!=='role-action'&&norm(c.scope)===scope);
-   if(findings.some(prior=>rankedAngleFamily(prior.evidence)===rankedAngleFamily(evidence)||prior.scope===scope||(prior.row.id===row.id&&nestedRankedScope(prior.evidence.scope,evidence.scope))||
-      (claims.length&&prior.claims.length&&claims.every(c=>prior.claims.some(d=>supportsEditorialClaim(c,d)))&&prior.claims.every(c=>claims.some(d=>supportsEditorialClaim(c,d))))))continue;
-   findings.push({row,evidence,scope,claims});
+   const repeated=findings.flatMap(prior=>prior.contributions).find(prior=>prior.scope===scope||(prior.row.id===row.id&&nestedRankedScope(prior.evidence.scope,evidence.scope))||
+      (claims.length&&prior.claims.length&&claims.every(c=>prior.claims.some(d=>supportsEditorialClaim(c,d)))&&prior.claims.every(c=>claims.some(d=>supportsEditorialClaim(c,d)))));
+   if(repeated){
+    if(newsUrl(repeated.row)!==newsUrl(row)&&!repeated.observations?.some(o=>newsUrl(o.row)===newsUrl(row)&&o.scope===scope)){
+     (repeated.observations??=[]).push({row,evidence,scope,claims});
+    }
+    continue;
+   }
+   const family=rankedAngleFamily(evidence);
+   const representative=findings.find(prior=>rankedAngleFamily(prior.evidence)===family);
+   if(representative){representative.contributions.push({row,evidence,scope,claims});continue;}
+   findings.push({row,evidence,scope,claims,contributions:[{row,evidence,scope,claims}]});
   }
  }
  return findings;
@@ -81,7 +95,7 @@ function relatedOccurrences(event,anchor,byId){
 // Project the ranked anchor rather than an unrelated canonical headline from
 // a broader engine parent. Only same-occurrence or witnessed thread reports
 // contribute to the selected story. Reuse the existing transition extractors.
-function projectRankedStory(event,anchor,rows,angles,rank,url,authority,index){
+function projectRankedStory(event,anchor,rows,angles,rank,url,authority,index,historyHours){
  const reports=Array.from(new Map(rows.map(row=>[row.id,row])).values()).sort((a,b)=>b.publishedAt-a.publishedAt||String(a.id).localeCompare(String(b.id)));
  const known=new Set(reports.map(row=>row.id));
  const hidden=(event.reports||[]).filter(row=>row.hidden&&known.has(row.survivorId)&&row.suppressionReason!=='TIER_C_FALLBACK_SUPPRESSED');
@@ -97,39 +111,48 @@ function projectRankedStory(event,anchor,rows,angles,rank,url,authority,index){
   regions:uniq(reports.map(row=>row.region)),places:uniq(reports.flatMap(row=>row.places||[])),reportKinds:kinds,rank:rank-1,
   searchText:norm(reports.map(row=>[row.title,row.excerpt,row.category,row.region].join(' ')).join(' ')),
   matchesExcerpt:query=>reports.some(row=>norm(row.excerpt).includes(query)),
-  correction:latestCorrection(reports.filter(row=>!row.rankedHistorical)),development:extractAttributedDevelopment(reports.filter(row=>!row.rankedHistorical),{witnesses:[...(event.internalThreadWitnesses||[]),...(event.related||[]).filter(link=>link.relation==='thread').flatMap(link=>link.witnesses||[])]}),reportedChanges:extractReportedChanges(reports.filter(row=>!row.rankedHistorical)),
+  correction:latestCorrection(reports.filter(row=>!row.rankedHistorical)),development:extractAttributedDevelopment(reports,{witnesses:[...(event.internalThreadWitnesses||[]),...(event.related||[]).filter(link=>link.relation==='thread').flatMap(link=>link.witnesses||[])]}),reportedChanges:extractReportedChanges(reports),
   hiddenCount:hidden.length,occurrenceGroupCount:new Set(reports.map(row=>row.occurrenceAnchorId||'report:'+row.id)).size,
   revisionCount:reports.reduce((n,row)=>n+(row.revisionHistory?.length||0),0),
+  rankHistory:storyRankHistory(compactRankObservation(authority),[...(authority.rankHistory||[]),...(authority.publishedRankHistory||[])],[url,...reports.map(newsUrl),...hidden.map(newsUrl)],historyHours,{anchor}),
+  indexedHistoricalCount:reports.filter(row=>row.indexedHistorical).length,
   topStoryRank:rank,insightRank:index,distinctAngleCount:angles.length,rankedAngleEvidence:angles,rankedAnchorUrl:url,rankedAt:authority.rankedAt};
 }
-export function selectRankedInsightStories(events,authority,now,{observe}={}){
+export function selectRankedInsightStories(events,authority,now,{observe,historyHours=INSIGHT_HISTORY_HOURS,registry}={}){
  const anchors=rankedInsightAnchors(authority,now);
+ const historicalIndex=buildHistoricalSourceIndex(registry,now,historyHours);
  const index=new Map(),byId=new Map(events.map(event=>[event.id,event]));
  for(const event of events)for(const url of byUrl(event.memberUrls||[])){
   if(!index.has(url))index.set(url,[]);
   index.get(url).push(event);
  }
  const selected=[],seenEvents=new Set(),seenThreads=new Set(),seenRanks=new Set();
+ const candidates=anchors.flatMap(({rank,story})=>{const url=newsUrl(story);const matches=(index.get(url)||[]).flatMap(event=>{const anchor=matchingAnchor(event,url);return anchor?[{event,anchor}]:[];});return matches.length===1?[{rank,url,...matches[0]}]:[];});
+ const byRank=new Map(candidates.map(c=>[c.rank,c]));
  for(const {rank,story} of anchors){
   if(selected.length>=INSIGHT_RANK_POLICY.storyLimit)break;
   if(seenRanks.has(rank))continue;
   seenRanks.add(rank);
   const url=newsUrl(story);
-  const matches=(index.get(url)||[]).flatMap(event=>{const anchor=matchingAnchor(event,url);return anchor?[{event,anchor}]:[];});
-  if(matches.length!==1){observe?.({rank,url,reason:matches.length?'ambiguous-anchor':'missing-anchor'});continue;}
-  const {event,anchor}=matches[0];
+  const candidate=byRank.get(rank);
+  if(!candidate){observe?.({rank,url,reason:'missing-or-ambiguous-anchor'});continue;}
+  const {event,anchor}=candidate;
   const thread=anchoredContinuity(event,anchor)?.thread;
   const threadId=thread?.id;
   if(seenEvents.has(event.id)||(threadId&&seenThreads.has(threadId))){observe?.({rank,url,reason:'already-selected'});continue;}
   const related=relatedOccurrences(event,anchor,byId);
-  const currentRows=[...occurrenceRows(event,anchor),...internalRankedWitnesses(event,anchor),...related.flatMap(({peer,witness})=>occurrenceRows(peer,witness))].filter(row=>isInsightReportCurrent(row,now));
-  const rows=[...currentRows,...historicalRankedWitnesses(event,anchor,now,currentRows)];
+  const semantic=rankedSemanticPeers(anchor,candidates.filter(c=>c.event.id!==event.id),now,historyHours);
+  for(const peer of semantic)if(!related.some(x=>x.peer.id===peer.event.id))related.push({peer:peer.event,witness:peer.anchor});
+  const currentRows=[...occurrenceRows(event,anchor),...internalRankedWitnesses(event,anchor),...related.flatMap(({peer,witness})=>occurrenceRows(peer,witness))].filter(row=>isInsightReportCurrent(row,now,historyHours)&&isInsightHistoricalReport(row,now,historyHours));
+  const indexed=historicalIndex.query(anchor,currentRows);
+  const indexedRows=indexed.matches.map(item=>({...projectHistoricalReport(item.source,'source:'+(item.source.reportId||newsUrl(item.source)),item.observedAt),indexedHistorical:true}));
+  const rows=[...new Map([...semantic.flatMap(c=>historicalRankedWitnesses(c.event,c.anchor,now,currentRows,historyHours)),...historicalRankedWitnesses(event,anchor,now,currentRows,historyHours),...indexedRows,...currentRows].map(row=>[newsUrl(row),row])).values()];
   const angles=distinctRankedAngles(rows);
-  observe?.({rank,url,reason:angles.length<INSIGHT_RANK_POLICY.minimumDistinctAngles?'insufficient-angles':'selected',reportCount:rows.length,labels:angles.map(item=>item.evidence.label),distinctPublishers:uniq(rows.map(row=>row.publisherFamily)).length,threadWitnesses:(event.internalThreadWitnesses||[]).length,sourceReportIds:rows.map(row=>row.id),scopes:angles.map(item=>({reportId:item.row.id,label:item.evidence.label,scope:item.evidence.scope}))});
+  observe?.({rank,url,reason:angles.length<INSIGHT_RANK_POLICY.minimumDistinctAngles?'insufficient-angles':'selected',reportCount:rows.length,indexedCandidates:indexed.retrieved,indexedMatches:indexedRows.length,indexedEarlierCandidates:indexed.eligibleEarlier,indexedRawMatches:indexed.rawMatches,labels:angles.map(item=>item.evidence.label),distinctPublishers:uniq(rows.map(row=>row.publisherFamily)).length,threadWitnesses:(event.internalThreadWitnesses||[]).length,sourceReportIds:rows.map(row=>row.id),scopes:angles.map(item=>({reportId:item.row.id,label:item.evidence.label,scope:item.evidence.scope}))});
   if(angles.length<INSIGHT_RANK_POLICY.minimumDistinctAngles)continue;
   seenEvents.add(event.id);for(const {peer} of related)seenEvents.add(peer.id);
   if(threadId)seenThreads.add(threadId);
-  selected.push(projectRankedStory(event,anchor,rows,angles,rank,url,authority,selected.length+1));
+  selected.push(projectRankedStory(event,anchor,rows,angles,rank,url,authority,selected.length+1,historyHours));
  }
  return selected;
 }

@@ -164,6 +164,36 @@
       "state": "proposal",
       "namedPlaces": true,
       "unorderedGroups": true
+    },
+    {
+      "family": "central-bank-rate-decision",
+      "scope": "headline",
+      "mode": "direct",
+      "pattern": "^(U\\.?S\\.?\\s+(?:Fed|Federal Reserve)|Bank of England|European Central Bank|Reserve Bank of India|Bank of Japan)\\s+(?:raises?|hikes?|raised|hiked)\\s+(?:its\\s+)?(?:interest|policy|benchmark|key)\\s+rates?\\b",
+      "groups": [
+        1
+      ],
+      "aliases": {
+        "u s fed": "us federal reserve",
+        "us fed": "us federal reserve",
+        "u s federal reserve": "us federal reserve"
+      },
+      "state": "increase"
+    },
+    {
+      "family": "central-bank-rate-decision",
+      "scope": "headline",
+      "mode": "direct",
+      "pattern": "^(U\\.?S\\.?\\s+(?:Fed|Federal Reserve)|Bank of England|European Central Bank|Reserve Bank of India|Bank of Japan)\\s+(?:cuts?|lowers?|reduces?|cut|lowered|reduced)\\s+(?:its\\s+)?(?:interest|policy|benchmark|key)\\s+rates?\\b",
+      "groups": [
+        1
+      ],
+      "aliases": {
+        "u s fed": "us federal reserve",
+        "us fed": "us federal reserve",
+        "u s federal reserve": "us federal reserve"
+      },
+      "state": "decrease"
     }
   ],
   "excludedScopeWords": [

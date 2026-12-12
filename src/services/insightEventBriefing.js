@@ -32,6 +32,7 @@ function report(id, story, hidden, prepared, facets) {
     attributedOrigin: origin.agency, originKind: origin.kind, relay: origin.relay, title: text(story.title), excerpt: text(story.summary),
     url: safeReportUrl(story.canonicalUrl) || safeReportUrl(story.url), originalReportUrl: safeReportUrl(story.url),
     publishedAt: uncertainTime ? null : (publicationTime(story.publishedAt)||null),
+    timestampConfidence:story.timestampConfidence,publishedAtSource:story.publishedAtSource||story.timestampSource,status:story.status,expiresAt:story.expiresAt,expiryAt:story.expiryAt,eventDate:story.eventDate,eventOccurrenceId:story.eventOccurrenceId,incidentId:story.incidentId,
     category: text(story.category), region: text(story.region),
     source: publisher, imageUrl: story.imageUrl, image: story.image, thumbnail: story.thumbnail,
     imageAlternatives: story.imageAlternatives, imageObservations: story.imageObservations,
@@ -184,7 +185,8 @@ export function insightEvidenceRevisionSignature(result) {
   return JSON.stringify([
     parents.map(parent => [parent.parentId, parent.canonicalHeadline, parent.canonicalSummary, parent.hiddenDuplicateIds, parent.finalParentScore]),
     result?.relatedOccurrences||[],
-    result?.storyRegistry?.records?.map(row=>[row.id,row.parentId,row.headline,row.history,row.linked,row.predecessors,row.linkEvidence,row.threadId,row.threadAmbiguous,row.source,row.observations,row.firstObservedAt,row.keyObservations,row.threadWitnesses,row.refs])||[],
+    result?.storyRegistry?.indexedSources||[],
+    result?.storyRegistry?.records?.map(row=>[row.id,row.parentId,row.headline,row.history,row.linked,row.predecessors,row.linkEvidence,row.threadId,row.threadAmbiguous,row.source,row.observations,row.sourceObservations,row.firstObservedAt,row.keyObservations,row.threadWitnesses,row.refs])||[],
     (result?.excludedReports||[]).map(row=>[row.id,row.parentId,row.reason,row.story?.title,row.story?.summary,row.story?.url,row.story?.revisionHistory,row.story?.occurrenceAnchorId]),
     (result?.reportLineage || []).map(row => [row.id,row.survivorId,row.parentId,row.state,row.reason,row.story?.title,row.story?.summary,row.story?.url,row.story?.publishedAt]),
     membership.map(id => {

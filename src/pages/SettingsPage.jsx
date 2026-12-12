@@ -15,6 +15,7 @@ import { computeImpactScore } from '../services/rssAggregator';
 import DebugTab from '../components/DebugTab';
 import EmptyState from '../components/EmptyState';
 import SettingsWeatherLocationManager from '../components/weather/SettingsWeatherLocationManager.jsx';
+import InsightReaderPreferences from '../components/settings/InsightReaderPreferences.jsx';
 import DisplayPreferencesPanel from '../components/settings/DisplayPreferencesPanel.jsx';
 import TravelLocationSettingsPanel from '../components/settings/TravelLocationSettingsPanel.jsx';
 import { useSettingsPreferenceViewModel } from '../viewModels/useSettingsPreferenceViewModel';
@@ -251,6 +252,8 @@ function SettingsPage() {
                                 <input type="range" min="14" max="34" step="1" value={settings.fontSize || 26} onChange={(e) => updateSettings({ ...settings, fontSize: parseInt(e.target.value) })} style={{ width: '100%' }} />
                             </SettingItem>
                         </SettingCard>
+                        <SectionTitle icon="📰" title="Insight reading" />
+                        <SettingCard><InsightReaderPreferences /></SettingCard>
                         <SectionTitle icon="🤖" title="AI Configuration" />
                         <SettingCard>
                             <div className="settings-item" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
@@ -294,6 +297,7 @@ function SettingsPage() {
                         <SectionTitle icon="🧩" title="Display Preferences" />
                         <SettingCard>
                             <DisplayPreferencesPanel {...displayPreferencesProps} />
+                            
                             <TravelLocationSettingsPanel {...travelLocationSettingsProps} />
                         </SettingCard>
 

@@ -27,6 +27,7 @@ function createNormalizedSnapshotFetcher(snapshot, cfg = DEFAULT_CONFIG) {
   };
   fetcher.snapshotRawFetcher=rawFetcher;
   fetcher.publishedStoryRegistry=snapshot.storyRegistry;
+  fetcher.publishedRankHistory=snapshot.publishedRankHistory;
   return fetcher;
 }
 
@@ -39,6 +40,7 @@ function createNormalizedSectionsAuthorityFetcher(snapshot, cfg = DEFAULT_CONFIG
   };
   fetcher.snapshotRawFetcher=rawFetcher;
   if(history?.storyRegistry)fetcher.publishedStoryRegistry=history.storyRegistry;
+  fetcher.publishedRankHistory=history?.publishedRankHistory;
   return fetcher;
 }
 
@@ -226,7 +228,7 @@ export async function createInsightFetcher({rankAuthority}={}){
   const cfg={...DEFAULT_CONFIG,...info.pipelineConfigOverrides};
   const source=info.source==='unavailable'&&authority?.rows?.length?
     (authority.source==='live'?'live':authority.freshness==='stale'?'stale-snapshot':'snapshot'):info.source;
-  return {...info,source,fetcher:withRankedInsightEvidence(info.fetcher,authority,cfg)};
+  return {...info,source,fetcher:withRankedInsightEvidence(info.fetcher,authority?{...authority,publishedRankHistory:info.fetcher.publishedRankHistory||[]}:authority,cfg)};
 }
 
 import { buildInsightBenchmarkArticles } from '../benchmarks/insightBenchmark.js';

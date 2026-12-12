@@ -52,7 +52,10 @@ function migrateSettings(stored) {
 
 // Default settings - REDESIGNED SCHEMA
 
+import {INSIGHT_READER_DEFAULTS,insightReaderSettings} from '../services/insightHistoryPolicy.js';
+
 export const DEFAULT_SETTINGS = {
+    insight: INSIGHT_READER_DEFAULTS,
     schemaVersion: SETTINGS_SCHEMA_VERSION,
     uiMode: 'classic',
     homeExecution: 'adaptive',
@@ -177,6 +180,7 @@ function normalizeSettings(stored) {
     if (!isSettingRecord(stored)) return defaults;
     const merged = deepMerge(defaults, migrateSettings(stored));
     merged.market = normalizeMarketSettings(merged.market);
+    merged.insight = insightReaderSettings(merged.insight);
     merged.uiMode = normalizeHomeMode(merged.uiMode);
     merged.homeExecution = normalizeHomeExecution(merged.homeExecution);
     merged.timeline = normalizeTimelineSettings(merged.timeline);

@@ -1,7 +1,17 @@
 // Continuing-story identity is separate from occurrence identity. Only
 // qualified source scopes and direct explicit report anchors create a group.
+import {explicitSearchDay} from '../insight/src/cluster/ongoingEpisodeScope.js';
 export function qualifiedThreadKey(key,row){
  const title=String(row?.title||'');
+ if(key.startsWith('wildlife-search-site-species:')){
+  const stamp=Number(row?.publishedAt),day=explicitSearchDay(row);
+  // Derived publication-day scope is only a continuity discriminator; it is
+  // not an asserted incident date. An unnumbered search remains related-only.
+  return Number.isFinite(stamp)&&stamp>0&&day>0?key+'|reported-search-origin:'+String(Math.floor(stamp/86400000)-day+1):null;
+ }
+ if(key.startsWith('named-twin-hazard:')){
+  const stamp=Number(row?.publishedAt);return Number.isFinite(stamp)&&stamp>0?key+'|'+new Date(stamp).getUTCFullYear():null;
+ }
  if(key.startsWith('regulatory-filing:')){
   const period=String.raw`(?:Q([1-4])\s*(?:FY\s*)?(20\d{2})|(20\d{2})\s*Q([1-4]))`;
   const patterns=[new RegExp(String.raw`\b`+period+String.raw`\s+(?:delayed\s+)?10[- ]Q\b`,'gi'),new RegExp(String.raw`\b10[- ]Q(?:\s+(?:filing|report))?\s+(?:for|of)\s+`+period+String.raw`\b`,'gi')];
@@ -53,7 +63,7 @@ export function indexStoryThreads(registry){
  for(const row of registry?.records||[]){
   if(!row.threadId||row.retiredAmbiguous)continue;
   if(!groups.has(row.threadId))groups.set(row.threadId,{id:row.threadId,basis:row.threadBasis,occurrences:[]});
-  groups.get(row.threadId).occurrences.push({id:row.id,parentId:active.get(row.id)||null,headline:row.headline,observedAt:row.observedAt,firstObservedAt:row.firstObservedAt||row.observedAt,source:row.source||null,observations:row.observations||[]});
+  groups.get(row.threadId).occurrences.push({id:row.id,parentId:active.get(row.id)||null,headline:row.headline,observedAt:row.observedAt,firstObservedAt:row.firstObservedAt||row.observedAt,source:row.source||null,sourceObservations:row.sourceObservations||[],observations:row.observations||[]});
  }
  for(const group of groups.values())group.occurrences.sort((a,b)=>a.observedAt-b.observedAt||a.id.localeCompare(b.id));
  return groups;

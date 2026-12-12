@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   ranked:
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/insight-top50-top10-authority' || github.head_ref == 'feat/ins-r01-event-briefing'
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/insight-top50-top10-authority' || github.head_ref == 'feat/ins-r01-event-briefing' || github.head_ref == 'feat/insight-five-day-r02'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -25,8 +25,8 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p artifacts/insight-ranked-browser
-          npx vitest run --config vitest.config.js src/services/insightRankedSelection.cert.test.js src/services/insightRankedWitnesses.cert.test.js src/services/insightRankedClauseReplay.cert.test.js src/services/insightRankedContinuity.cert.test.js src/services/insightRankedR20.cert.test.js src/services/insightRankedR25.cert.test.js 2>&1 | tee artifacts/insight-ranked-browser/ranked-replay.log
-      - name: Materialize three immutable real publication editions
+          npx vitest run --config vitest.config.js src/services/insightRankedSelection.cert.test.js src/services/insightRankedWitnesses.cert.test.js src/services/insightRankedClauseReplay.cert.test.js src/services/insightRankedContinuity.cert.test.js src/services/insightRankedR20.cert.test.js src/services/insightRankedR25.cert.test.js src/services/insightFiveDay.cert.test.js src/services/insightSemanticStory.cert.test.js src/services/insightR04SourceContinuity.cert.test.js src/services/insightR05Decision.cert.test.js src/services/insightR06IndexedHistory.cert.test.js src/services/insightR07Retrieval.cert.test.js 2>&1 | tee artifacts/insight-ranked-browser/ranked-replay.log
+      - name: Materialize immutable real publication editions
         continue-on-error: true
         run: node scripts/materialize_insight_ranked_editions.mjs
       - name: Pinned three-edition ranked replay
@@ -38,6 +38,19 @@ jobs:
             INSIGHT_RANKED_EDITION_ROOT="$PWD/artifacts/insight-ranked-browser/pinned-inputs/$edition" npx vitest run --config vitest.config.js src/services/insightRankedSelection.cert.test.js 2>&1 | tee "artifacts/insight-ranked-browser/pinned-$edition.log" || status=1
           done
           exit "$status"
+      - name: Five consecutive publication replay (integrated ranked reader)
+        continue-on-error: true
+        env:
+          INSIGHT_FIVE_DAY_INPUT_ROOT: ${{ github.workspace }}/artifacts/insight-ranked-browser/pinned-inputs
+        run: |
+          set -o pipefail
+          npx vitest run --config vitest.config.js src/services/insightFiveDayReplay.cert.test.js src/services/insightR07RankHistoryReplay.cert.test.js 2>&1 | tee artifacts/insight-ranked-browser/five-day.log
+      - name: Native publisher payload replay (read-only)
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          root=artifacts/insight-ranked-browser/pinned-inputs
+          node scripts/publish_insight_story_registry.mjs --check --previous "$root/early/public/newsdata/insight_latest.json" --current "$root/late/public/newsdata/insight_latest.json" --sections "$root/early/public/newsdata/sections_latest.json" --output artifacts/insight-ranked-browser/published-replay.json 2>&1 | tee artifacts/insight-ranked-browser/publisher.log
       - name: Existing source-labelled identity and progression replay
         continue-on-error: true
         env:
@@ -52,7 +65,7 @@ jobs:
         env:
           VITE_STATIC_FRONTEND: 'true'
           VITE_SECTIONS_AUTHORITY: github
-      - name: Three pinned editions and five ranked reader journeys per width
+      - name: Three pinned editions and six ranked reader journeys per width
         continue-on-error: true
         run: |
           status=0
@@ -62,6 +75,10 @@ jobs:
             INSIGHT_RANKED_EDITION_ROOT="$PWD/artifacts/insight-ranked-browser/pinned-inputs/$edition" INSIGHT_RANKED_BROWSER_WIDTHS="$width" INSIGHT_RANKED_BROWSER_OUTPUT="artifacts/insight-ranked-browser/browser-$edition" node scripts/test_insight_ranked_browser.mjs || status=1
           done
           exit "$status"
+      - name: Same emitted historical edition at all three viewport widths
+        continue-on-error: true
+        run: |
+          INSIGHT_RANKED_EDITION_ROOT="$PWD/artifacts/insight-ranked-browser/pinned-inputs/late" INSIGHT_RANKED_BROWSER_PUBLICATION="$PWD/artifacts/insight-ranked-browser/r06-published-late.json" INSIGHT_RANKED_BROWSER_WIDTHS="390,1024,1440" INSIGHT_RANKED_BROWSER_OUTPUT="artifacts/insight-ranked-browser/browser-r06-emitted" node scripts/test_insight_ranked_browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

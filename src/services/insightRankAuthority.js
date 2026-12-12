@@ -1,5 +1,5 @@
 import policy from '../../config/insight_ranked_briefing.json';
-import {selectTopStorySlots} from './topStories/topStoriesCore.js';
+import {TOP_STORIES_RANKER_VERSION,selectTopStorySlots} from './topStories/topStoriesCore.js';
 import {getTopStoriesPolicy} from './topStories/topStoriesPolicy.js';
 import {isTopStoryTimeEligible} from './topStories/topStoriesSignals.js';
 import {newsUrl} from './newsStoryIdentity.js';
@@ -14,7 +14,7 @@ export function buildInsightRankAuthority(evaluation){
  if(!evaluation||!Array.isArray(evaluation.scoredCandidates)||!Number.isFinite(evaluation.nowMs))return null;
  const extended=getTopStoriesPolicy({...evaluation.policySnapshot,limit:policy.candidateLimit});
  const selected=selectTopStorySlots(evaluation.scoredCandidates,{policy:extended,limit:policy.candidateLimit});
- return {version:1,rankedAt:evaluation.nowMs,rows:selected.map((story,index)=>({rank:index+1,story}))};
+ return {version:1,rankingPolicyVersion:TOP_STORIES_RANKER_VERSION,rankedAt:evaluation.nowMs,rows:selected.map((story,index)=>({rank:index+1,story}))};
 }
 export function safeInsightRankAuthority(evaluation){
  try{return buildInsightRankAuthority(evaluation);}
@@ -25,7 +25,7 @@ export function compactInsightRankAuthority(authority){
  if(!authority||!Array.isArray(authority.rows))return null;
  const {supportingReports:_supportingReports,...metadata}=authority;
  return {...metadata,rows:authority.rows.map(({rank,story})=>({rank,story:{
-  id:story.id,title:story.title,canonicalUrl:newsUrl(story),publishedAt:story.publishedAt,
+  id:story.id,title:story.title,summary:story.summary||story.excerpt,eventDate:story.eventDate,eventOccurrenceId:story.eventOccurrenceId,incidentId:story.incidentId,canonicalUrl:newsUrl(story),publishedAt:story.publishedAt,
   timestampConfidence:story.timestampConfidence||story.publishedAtConfidence,
   publishedAtSource:story.publishedAtSource||story.timestampSource,
   fetchedAt:story.fetchedAt,status:story.status,expiresAt:story.expiresAt,expiryAt:story.expiryAt
