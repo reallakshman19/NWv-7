@@ -7,23 +7,23 @@
 | PR / branch | #298 (draft) / feat/insight-living-story-engine |
 | Base | c6ea16eac2745b276062160b6b84e0e01bbc126e |
 | PR status | OPEN / DRAFT / unmerged |
-| Current HEAD (production code and replay) | aa0333b3e9369554c973977d1c1738b62223cb28 |
-| Current stage | 6: R05 integrated candidate pending replay |
-| Last completed stage | 5: R04 actual replay and R05 standalone benchmark |
+| Current HEAD (production code and replay) | da55888973ee9f10046130ea6b2ab2c6b1b8fed2 |
+| Current stage | 7: R06 production candidate, integrated replay pending |
+| Last completed stage | 6: R05 actual integrated archive replay |
 | Engineering status | IN_PROGRESS |
-| Exact next action | Reconcile R05 integrated replay and model distributions; recover legitimate compound-participant associations; implement UI editorial profile |
+| Exact next action | Reconcile actual R06 integrated and personalized reader replay; proceed R07 claim-level semantic work |
 
-Handover in 60 seconds: R04 integrated same-thread 12/26, 3 material comparisons, 2/114 distinct occurrence admissions, 5727 ms incremental projection. R05 standalone fixes both controls (7/7), retains nine thread witnesses, loses five same-occurrence witnesses; new MCDA config, source typed identities, model diagnostics, reader memoization, recovery workflow correction. Highest risk is over-demotion of multi-participant stories and low independent novelty recall. Next: full R05 actual replay, model usefulness and UI weight authority. No merge.
+Handover in 60 seconds: R05 integrated 12/26 thread, 42/65 same-occurrence, 0/114 controls, 2 material differences. R06 recovered five standalone same-occurrence witnesses, separated newly stated facts, added opt-in full candidate ranking and per-day expansion state. Highest risks: unresolved semantic recall, source-scope ambiguity, pool bytes and performance; R06 integrated pending. Three-model diagnostics reject NLI as issue membership. No merge.
 ## 1. Mission and Engineering Intent
 Reader sees what changed and why, not related headline labels. Preserve original evidence, timestamps, rank provenance, source uncertainty, no paid APIs, GitHub storage, no browser inference, no forced quotas. No artificial gates.
 ## 2. Mission Status
 | Work item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| Historical authority | P0 | VALIDATED | 6 | R04 222/222 source eligible across 14 actual producer editions |
-| Knowledge-state projection | P0 | IMPLEMENTED | 6 | R04 19 tracks/3 differences/0 perspectives; R05 exact typed identities |
-| Generalized semantic inference | P0 | IN_PROGRESS | 6 | R04 12/26; R05 standalone 7/7; integrated and independent labels pending |
-| Editorial selection | P0 | IMPLEMENTED | 6 | Six configured producer weights and score explanation; UI editing pending |
-| Hosted verification | P1 | IN_PROGRESS | 6 | R04 seven viewports zero Main requests; latency above target; R05 unmeasured |
+| Historical authority | P0 | VALIDATED | 6 | R05 222/222 source-eligible anchors |
+| Knowledge-state projection | P0 | IMPLEMENTED | 7 | R06 newly stated vs known-different; independent claim labels pending |
+| Generalized semantic inference | P0 | IN_PROGRESS | 7 | R05 full 12/26 threads; R06 standalone 7/7, integrated pending |
+| Editorial selection | P0 | IMPLEMENTED | 7 | full candidate pool + six personal weights; runtime pending |
+| Hosted verification | P1 | IN_PROGRESS | 7 | R05 actual 7 profiles; R06 runtime pending; no deployed proof |
 ## 3. Engineering Item Register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
@@ -107,3 +107,16 @@ R05 production checkpoint aa0333b3e9369554c973977d1c1738b62223cb28: coordinated-
 | IMP-006 | Improvement | P1 | IMPLEMENTED | Remove name-only candidate postings, precompute rarity, memoize reader validation | yes |
 | QST-002 | Question | P0 | INVESTIGATING | Three models executed, relation diagnostics and independent oracle pending | yes |
 Stage 1 preserved; Stage 2 updated. No independent reviewer dispatched or verdict. No merge.
+## Stage 7 — R06
+
+## R06 — 2026-12-12
+R05 actual run 48990375607 job 150683280610: 14 producer rank editions, 222/222 source-eligible, 58 eligible, 10 displayed/multi-day, 17 typed tracks, 2 reported differences, zero perspectives. Integrated 210 contributor pairs: 42/65 same-occurrence, 12/26 same-thread, 0/114 distinct-occurrence admissions. Cold/warm projection 15311/2779 ms, 200 restored projection 5515 ms, desktop/mobile p95 179/138 ms, max expansion 910 ms, zero Main Insight requests; general lint/unit/build job 150683280588 passed. Model diagnostics: MiniLM cosine median/p10/p90 same-occurrence .728/.627/.858; same-thread .565/.433/.716; distinct-occurrence .279/.079/.526. Directional-max NLI entailment median same-thread vs distinct-occurrence DeBERTa .001852/.001603, MiniLM2 .018912/.006509. NLI neutral/contradiction do not establish issue identity; do not promote these models into production membership. Model execution 1.50/37.58/40.45 s for 210 pairs. Independent labels remain absent.
+R06 production checkpoint da55888973ee9f10046130ea6b2ab2c6b1b8fed2: explicit grouped-event heading vs appositives; actual standalone same 2124 original raw-URL-dedup reports and 210 contributor pairs: 38/65 same-occurrence (recovered five R05 lost), 9/26 same-thread, zero/114 distinct-occurrence admissions, 10 context only, seven standalone falsifiers pass. See benchmarks/insight/lsie-r06-standalone-episode-replay.json; integrated accuracy pending, heuristic remains bounded. Separate newly stated information from two known-but-different values; missing later value not counted as transition. Publish every eligible scored story's immutable detail and separate content-addressed pool, retain current/prior pool details. Default manifest Top10 stays compact; six explicit personal weights (local device preference only, no shared data write) re-rank entire eligible pool on demand, default producer rank unchanged; no model or graph in browser. Settings use producer policy weights until explicit customization, restore published selection; no default candidate request. Candidate pool failure falls back to published list. Memoize personal ranking and isolate each day expansion. R06 code/replay + benchmark delta 178 additions/29 deletions, 13 files, zero Main source changes; no integrated performance/reader/claim proof yet. Added actual pool custody and browser exercise to existing advisory replay, not gate. Full pool increases GitHub stored detail size; measure it, normal manifest unchanged except pointer. No merge.
+## R07 next five substantial production tasks
+1. R07-A: reconcile integrated R06 210 pairs and every actual ranked anchor; inspect 14 unresolved same-thread pairs; source-derived episode anchors, not more blanket phrase rules.
+2. R07-B: claim-level semantic comparison only within established issues: 300 independent claims and 50 same-day pairs if supplied; compare three actual methods for paraphrase/contradiction/novelty; no full-report NLI identity or score-only merge.
+3. R07-C: actual daily briefings across ten real issues, distinguish source addition, correction and genuine change; target >=85% novelty recall and >=90% duplicate suppression on independent labels, not count inflation.
+4. R07-D: verify six user weights against all eligible stories, default exact top ten, reset/reload and stale pool recovery; compare real default/customized editorial output and gzip size, not selected-only reorder.
+5. R07-E: 200 restored real reports, seven Chromium viewports and 30 paired desktop/mobile samples, producer <=4s, warm <=150ms, expansion <=50ms; profile actual relationship computation and interaction outliers, no Main work or full archive recomputation; hosted verification after owner-approved merge.
+
+IR Stage 1 preserved; Stage 2 delta appended. Independent reviewer not dispatched. No merge.
