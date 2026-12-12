@@ -1,6 +1,6 @@
 // Use the production clustering engine inside the existing publisher.
 // A failed optional history projection never replaces the acquired news.
-import {readFile,writeFile,rename} from 'node:fs/promises';
+import {readFile,writeFile,rename,readdir} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {createServer} from 'vite';
 const path='public/newsdata/insight_latest.json',maxBytes=3000000;
@@ -19,6 +19,7 @@ try{
  const {normalizeRawStories}=await server.ssrLoadModule('/src/adapters/insightNormalizeRows.js');
  const {createSnapshotRawFetcher}=await server.ssrLoadModule('/src/adapters/insightSnapshotFetcher.js');
  const {reconcileStoryRegistry}=await server.ssrLoadModule('/src/services/insightStoryRegistry.js');
+ const {INSIGHT_HISTORY_HOURS,INSIGHT_HISTORY_MS}=await server.ssrLoadModule('/src/services/insightHistoryPolicy.js');
  const run=async snapshot=>{
    const referenceMs=Number(snapshot.fetchedAt);
    if(!referenceMs||!snapshot.stories?.length)throw Error('No dated source edition');
@@ -26,11 +27,23 @@ try{
    const result=await runInsightPipeline(async slot=>normalizeRawStories(await raw(slot,{referenceMs}),slot,DEFAULT_CONFIG,referenceMs),DEFAULT_CONFIG,undefined,undefined,undefined,{referenceMs});
    return {...result,sourceSnapshotTs:referenceMs};
  };
- const previous=prior.storyRegistry?.version===1?{storyRegistry:prior.storyRegistry}:await run(prior);
+ let previous=prior.storyRegistry?.version===1&&prior.storyRegistry.historyHours===INSIGHT_HISTORY_HOURS?{storyRegistry:prior.storyRegistry}:null;
+ // Bootstrap from original dated publications, never rewrite their clocks.
+ // Check mode with explicit input stays isolated from unrelated archives.
+ if(!previous){
+  const snapshots=[prior];
+  if(!check)for(const name of (await readdir('public/newsdata')).filter(n=>/^insight_20\d{2}-\d{2}-\d{2}\.json$/.test(n))){
+   try{const item=JSON.parse(await readFile('public/newsdata/'+name,'utf8'));if(item.fetchedAt<current.fetchedAt&&current.fetchedAt-item.fetchedAt<INSIGHT_HISTORY_MS)snapshots.push(item);}catch(error){console.warn('[Insight archive]',name,error.message);}
+  }
+  for(const snapshot of [...new Map(snapshots.map(item=>[item.fetchedAt,item])).values()].sort((a,b)=>a.fetchedAt-b.fetchedAt)){
+   if(!snapshot.fetchedAt||snapshot.fetchedAt>current.fetchedAt||current.fetchedAt-snapshot.fetchedAt>=INSIGHT_HISTORY_MS)continue;
+   const old=await run(snapshot);previous={storyRegistry:reconcileStoryRegistry(old,previous,Number(snapshot.fetchedAt),{historyHours:INSIGHT_HISTORY_HOURS})};
+  }
+ }
  const result=await run(current);
  if(!result.parents?.length)throw Error('No current reader events');
- const storyRegistry=reconcileStoryRegistry(result,previous,Number(current.fetchedAt));
- const priorIds=new Set(previous.storyRegistry?.records?.map(row=>row.id)||[]);
+ const storyRegistry=reconcileStoryRegistry(result,previous,Number(current.fetchedAt),{historyHours:INSIGHT_HISTORY_HOURS});
+ const priorIds=new Set(previous?.storyRegistry?.records?.map(row=>row.id)||[]);
  const retained=storyRegistry.records.filter(row=>row.continuity==='retained').length;
  const active=new Set(storyRegistry.active.map(([,id])=>id));
  const trim=()=>{const i=storyRegistry.records.findLastIndex(row=>!active.has(row.id));if(i<0)return false;storyRegistry.records.splice(i,1);return true;};

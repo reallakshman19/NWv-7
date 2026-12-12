@@ -53,7 +53,7 @@ export function indexStoryThreads(registry){
  for(const row of registry?.records||[]){
   if(!row.threadId||row.retiredAmbiguous)continue;
   if(!groups.has(row.threadId))groups.set(row.threadId,{id:row.threadId,basis:row.threadBasis,occurrences:[]});
-  groups.get(row.threadId).occurrences.push({id:row.id,parentId:active.get(row.id)||null,headline:row.headline,observedAt:row.observedAt,firstObservedAt:row.firstObservedAt||row.observedAt,source:row.source||null,observations:row.observations||[]});
+  groups.get(row.threadId).occurrences.push({id:row.id,parentId:active.get(row.id)||null,headline:row.headline,observedAt:row.observedAt,firstObservedAt:row.firstObservedAt||row.observedAt,source:row.source||null,sourceObservations:row.sourceObservations||[],observations:row.observations||[]});
  }
  for(const group of groups.values())group.occurrences.sort((a,b)=>a.observedAt-b.observedAt||a.id.localeCompare(b.id));
  return groups;

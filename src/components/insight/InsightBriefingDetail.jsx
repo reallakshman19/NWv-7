@@ -3,7 +3,7 @@ import InsightAngleLabel from './InsightAngleLabel.jsx';
 import InsightStoryAngles from './InsightStoryAngles.jsx';
 import {principalStoryAngleEvidence} from '../../services/insightOverviewIntelligence.js';
 import {claimQualification} from '../../services/insightQualification.js';
-import {withinInsightWindow,isInsightReportCurrent} from '../../services/insightRetention.js';
+import {withinInsightHistoryWindow,isInsightHistoricalReport} from '../../services/insightRetention.js';
 import React,{useMemo} from 'react';
 import InsightReaderMedia from './InsightReaderMedia.jsx';
 import InsightCrispSummary from './InsightCrispSummary.jsx';
@@ -29,7 +29,7 @@ function ReportRow({row, excerpt=false, claims=[], versions=[], media}) {
 }
 export default function InsightBriefingDetail({event, view, setView, headingRef,historyHours,observedAt,onSelectOccurrence,eventsById,showImages,summaryLimit=2,timelineLimit,publishedMedia,mediaClock=observedAt}) {
   const continuity=useMemo(()=>{
-    const within=row=>withinInsightWindow(row.observedAt,observedAt,historyHours)&&(!row.source||isInsightReportCurrent(row.source,observedAt,historyHours));
+    const within=row=>withinInsightHistoryWindow(row.observedAt,observedAt,historyHours)&&(!row.source||isInsightHistoricalReport(row.source,observedAt,historyHours));
     return event.continuity?{...event.continuity,history:event.continuity.history.filter(within),linked:event.continuity.linked.filter(within).map(row=>({...row,observations:(row.observations||[]).filter(within)})),predecessors:event.continuity.predecessors.filter(within),observations:(event.continuity.observations||[]).filter(within),thread:event.continuity.thread?{...event.continuity.thread,occurrences:event.continuity.thread.occurrences.filter(row=>row.id===event.continuity.id||within(row)).map(row=>({...row,observations:(row.observations||[]).filter(within)}))}:null}:null;
   },[event,observedAt,historyHours]);
   const projection=useMemo(()=>createEditorialViewProjection(event),[event]);
@@ -38,7 +38,7 @@ export default function InsightBriefingDetail({event, view, setView, headingRef,
   const historyView=hasEarlierCoverage||event.visibleCount>1;
   const historyGroups=useMemo(()=>{
     if(!historyView)return [];
-    const eligible=row=>isInsightReportCurrent(row,observedAt,historyHours);
+    const eligible=row=>isInsightHistoricalReport(row,observedAt,historyHours);
     return storyAngleHistory(event,continuity,eventsById,projection).map(group=>({...group,items:group.items.flatMap(item=>{
       const observations=(item.observations||[]).filter(observation=>eligible(observation.row));
       if(!eligible(item.row)&&!observations.length)return [];

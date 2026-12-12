@@ -15,6 +15,7 @@ import { computeImpactScore } from '../services/rssAggregator';
 import DebugTab from '../components/DebugTab';
 import EmptyState from '../components/EmptyState';
 import SettingsWeatherLocationManager from '../components/weather/SettingsWeatherLocationManager.jsx';
+import InsightReaderPreferences from '../components/settings/InsightReaderPreferences.jsx';
 import DisplayPreferencesPanel from '../components/settings/DisplayPreferencesPanel.jsx';
 import TravelLocationSettingsPanel from '../components/settings/TravelLocationSettingsPanel.jsx';
 import { useSettingsPreferenceViewModel } from '../viewModels/useSettingsPreferenceViewModel';
@@ -294,6 +295,7 @@ function SettingsPage() {
                         <SectionTitle icon="🧩" title="Display Preferences" />
                         <SettingCard>
                             <DisplayPreferencesPanel {...displayPreferencesProps} />
+                            <InsightReaderPreferences />
                             <TravelLocationSettingsPanel {...travelLocationSettingsProps} />
                         </SettingCard>
 

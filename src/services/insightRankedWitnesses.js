@@ -1,5 +1,5 @@
 import {newsUrl} from './newsStoryIdentity.js';
-import {isInsightReportCurrent} from './insightRetention.js';
+import {isInsightReportCurrent,isInsightHistoricalReport,withinInsightHistoryWindow} from './insightRetention.js';
 import {classifyReportingKind} from './insightNewsFacets.js';
 
 export const visibleRankedReport=row=>Boolean(row?.id&&row.url&&row.title&&!row.hidden&&row.publishedAt>0);
@@ -24,13 +24,14 @@ export function internalRankedWitnesses(event,anchor){
 // Registry entries are source observations, not fresh events. Only retained
 // qualified-thread sources or the same record's prior source observations
 // can supplement current ranked evidence. Never traverse generic related links.
-export function historicalRankedWitnesses(event,anchor,now,currentRows){
+export function historicalRankedWitnesses(event,anchor,now,currentRows,hours){
  const continuity=anchoredContinuity(event,anchor);
  if(!continuity||continuity.threadAmbiguous)return [];
+ const horizon=Math.min(continuity.historyHours||48,hours??continuity.historyHours??48);
  const found=new Set(currentRows.map(newsUrl)),out=[];
  function add(source,recordId,observedAt){
   const url=newsUrl(source);
-  if(!url||found.has(url)||!source.title||!isInsightReportCurrent(source,now)||!Number.isFinite(Number(observedAt))||Number(observedAt)>now)return;
+  if(!url||found.has(url)||!source.title||!(continuity.historyHours?isInsightHistoricalReport(source,now,horizon):isInsightReportCurrent(source,now,horizon))||!withinInsightHistoryWindow(observedAt,now,horizon))return;
   found.add(url);
   const publisher=source.publisher||source.source;
   const row={...source,id:'history:'+recordId+':'+(source.reportId||url),url,title:source.title,excerpt:source.excerpt??source.summary??'',publisher,source:publisher,
@@ -40,10 +41,11 @@ export function historicalRankedWitnesses(event,anchor,now,currentRows){
   out.push({...row,kind:classifyReportingKind(row)});
  }
  for(const observation of continuity.observations||[])add(observation.source,continuity.id,observation.observedAt);
+ for(const observation of continuity.sourceObservations||[])add(observation.source,continuity.id,observation.observedAt);
  if(continuity.thread?.basis==='qualified scope')for(const member of continuity.thread.occurrences||[]){
   if(member.id===continuity.id)continue;
   add(member.source,member.id,member.observedAt);
-  for(const observation of member.observations||[])add(observation.source,member.id,observation.observedAt);
+  for(const observation of [...(member.observations||[]),...(member.sourceObservations||[])])add(observation.source,member.id,observation.observedAt);
  }
  return out;
 }

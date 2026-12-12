@@ -1,3 +1,4 @@
+import {INSIGHT_HISTORY_HOURS} from './insightHistoryPolicy.js';
 import policy from '../../config/insight_policy.json';
 export const INSIGHT_RETENTION_HOURS=policy.retentionHours;
 export const INSIGHT_HOUR_MS=3600000;
@@ -26,6 +27,12 @@ export function isInsightReportCurrent(row,now,hours=INSIGHT_RETENTION_HOURS){
 export function isInsightSnapshotReportCurrent(row,now,hours=INSIGHT_SNAPSHOT_HOURS){
  return hasInsightPublicationTime(row)&&withinInsightSnapshotWindow(row.publishedAt,now,hours);
 }
+export function withinInsightHistoryWindow(stamp,now,hours=INSIGHT_HISTORY_HOURS){
+ return withinBoundedWindow(stamp,now,hours,INSIGHT_HISTORY_HOURS);
+}
+export function isInsightHistoricalReport(row,now,hours=INSIGHT_HISTORY_HOURS){
+ return hasInsightPublicationTime(row)&&withinInsightHistoryWindow(row.publishedAt,now,hours)&&!/^(withdrawn|removed|expired|retracted)$/i.test(String(row?.status||''))&&![row?.expiresAt,row?.expiryAt].some(value=>value&&(typeof value==='number'?value:Date.parse(value))<=now);
+}
 export function pruneInsightRevisions(row,now,snapshot=false){
  if(!Array.isArray(row?.revisionHistory))return row;
  const current=snapshot?isInsightSnapshotReportCurrent:isInsightReportCurrent;
@@ -35,29 +42,32 @@ export function pruneInsightRevisions(row,now,snapshot=false){
 }
 export function pruneInsightRegistry(registry,now){
  if(!registry||!Array.isArray(registry.records)||!Array.isArray(registry.active))return registry;
- const current=source=>isInsightReportCurrent(source,now);
+ const hours=registry.historyHours===INSIGHT_HISTORY_HOURS?INSIGHT_HISTORY_HOURS:INSIGHT_RETENTION_HOURS;
+ const within=(stamp,reference)=>withinInsightHistoryWindow(stamp,reference,hours);
+ const current=source=>isInsightHistoricalReport(source,now,hours);
  const records=registry.records.flatMap(record=>{
-   if(!withinInsightWindow(record.observedAt,now))return [];
+   if(!within(record.observedAt,now))return [];
    const memberSources=(record.memberSources||[]).filter(source=>current(source)&&record.source?.occurrenceAnchorId&&source.occurrenceAnchorId===record.source.occurrenceAnchorId);
    const source=current(record.source)?record.source:memberSources.slice().sort((a,b)=>b.publishedAt-a.publishedAt||String(a.reportId).localeCompare(String(b.reportId)))[0];
    if(!source)return [];
    const row=source===record.source?record:{...record,source,headline:source.title};
 
-   const observations=(row.observations||[]).filter(item=>withinInsightWindow(item.observedAt,now)&&current(item.source));
-   const keyObservations=(row.keyObservations||[]).filter(item=>withinInsightWindow(item.publishedAt,now)&&withinInsightWindow(item.observedAt,now));
+   const sourceObservations=(row.sourceObservations||[]).filter(item=>within(item.observedAt,now)&&current(item.source));
+   const observations=(row.observations||[]).filter(item=>within(item.observedAt,now)&&current(item.source));
+   const keyObservations=(row.keyObservations||[]).filter(item=>within(item.publishedAt,now)&&within(item.observedAt,now));
    const scopeReferences=(row.scopeReferences||[]).filter(current);
    // Both original witnesses must remain eligible, independently of the lead.
    // Legacy undated references cannot establish fresh durable story identity.
-   const threadWitnesses=(row.threadWitnesses||[]).filter(edge=>current(edge.current)&&current(edge.other)&&withinInsightWindow(edge.observedAt,now));
+   const threadWitnesses=(row.threadWitnesses||[]).filter(edge=>current(edge.current)&&current(edge.other)&&within(edge.observedAt,now));
    const refs=[...new Set(threadWitnesses.map(edge=>edge.key))];
    // A legacy undated key or headline cannot be used to revive expired history.
    const keys=(row.keyObservations||[]).length?row.keys.filter(key=>keyObservations.some(item=>item.key===key)):row.keys.filter(key=>key==='id:'+row.source.reportId||key==='url:'+row.source.url);
    const historicalKeys=keyObservations.filter(item=>!keys.includes(item.key)).map(item=>item.key);
-   const history=(row.history||[]).filter(item=>withinInsightWindow(item.observedAt,now)&&current(item.source));
-   const firstObservedAt=withinInsightWindow(row.firstObservedAt,now)?row.firstObservedAt:Math.min(Number(row.observedAt),...observations.map(x=>Number(x.observedAt)));
+   const history=(row.history||[]).filter(item=>within(item.observedAt,now)&&current(item.source));
+   const firstObservedAt=within(row.firstObservedAt,now)?row.firstObservedAt:Math.min(Number(row.observedAt),...observations.map(x=>Number(x.observedAt)));
    // Rebuild membership from retained evidence rather than keeping a ghost anchor.
    const threadId=row.threadId?.startsWith('thread:scope:')&&scopeReferences.some(ref=>'thread:scope:'+encodeURIComponent(ref.identityKey)===row.threadId)?row.threadId:null;
-   return [{...row,memberSources,keys,keyObservations,historicalKeys,scopeReferences,threadWitnesses,refs,history,observations,firstObservedAt,threadId,threadBasis:threadId?row.threadBasis:null,threadAmbiguous:false,linkEvidence:(row.linkEvidence||[]).filter(e=>current(e.current)&&current(e.other))}];
+   return [{...row,memberSources,...(row.sourceObservations?{sourceObservations}:{}),keys,keyObservations,historicalKeys,scopeReferences,threadWitnesses,refs,history,observations,firstObservedAt,threadId,threadBasis:threadId?row.threadBasis:null,threadAmbiguous:false,linkEvidence:(row.linkEvidence||[]).filter(e=>current(e.current)&&current(e.other))}];
  });
  const byId=new Map(records.map(row=>[row.id,row]));
  const active=registry.active.filter(([,id])=>byId.has(id));

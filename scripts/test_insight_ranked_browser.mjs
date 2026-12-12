@@ -40,6 +40,7 @@ try{
    await page.waitForFunction(()=>document.querySelector('[data-top-story-rank]')||document.body.innerText.includes('No multi-angle stories identified'),null,{timeout:120000});
    const ranks=await list.locator('[data-top-story-rank]').evaluateAll(nodes=>nodes.map(n=>({rank:+n.dataset.topStoryRank,angles:+n.dataset.insightAngleCount})));
    row.ranks=ranks;
+   assert.equal(await page.locator('.ib-lanes,.ib-toolbar,.ib-reading-options').count(),0);
    assert.ok(ranks.length<=10);
    assert.ok(ranks.every(x=>x.rank>=1&&x.rank<=50&&x.angles>=2));
    assert.equal(new Set(ranks.map(x=>x.rank)).size,ranks.length);
