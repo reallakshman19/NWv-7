@@ -6,6 +6,8 @@ const fields=['state','modality','polarity','quantity','stated time'];
 const parse=value=>{try{return JSON.parse(value);}catch{return null;}};
 const compare=(a,b)=>a.reportedAt-b.reportedAt||a.key.localeCompare(b.key);
 const distinct=(a,b)=>encode(a)!==encode(b);
+const stated=v=>Array.isArray(v)?v.length>0:v!==null&&v!==undefined&&v!=='';
+const sourceWitness=c=>({key:c.key,text:c.text,url:c.url,reportedAt:c.reportedAt});
 export function buildIssueKnowledge(days){
  const observations=new Map(),context=new Set(),perspectives=new Map();
  for(const day of days||[])for(const angle of day.angles||[])for(const item of angle.contributions||[]){
@@ -41,7 +43,7 @@ export function buildIssueKnowledge(days){
    }
   }
  }
- const tracks=[],differences=[];
+ const tracks=[],differences=[],newDetails=[];
  for(const [scope,list] of observations){
   const ordered=list.sort(compare),seen=new Set(),states=[];
   // Group simultaneous observations; never invent their order or label them
@@ -57,8 +59,11 @@ export function buildIssueKnowledge(days){
    for(const claim of state.claims){
     const signature=encode(claim.signature);
     if(prior&&prior.claims.length===1&&state.claims.length===1&&!seen.has(signature)){
-     const before=prior.claims[0],changed=fields.filter((_,i)=>distinct(before.signature[i],claim.signature[i]));
-     if(changed.length)differences.push({kind:'reported-knowledge-difference',scope,fields:changed,before:{key:before.key,text:before.text,url:before.url,reportedAt:before.reportedAt},after:{key:claim.key,text:claim.text,url:claim.url,reportedAt:claim.reportedAt}});
+     const before=prior.claims[0];
+     const changed=fields.filter((_,i)=>stated(before.signature[i])&&stated(claim.signature[i])&&distinct(before.signature[i],claim.signature[i]));
+     const added=fields.filter((_,i)=>!stated(before.signature[i])&&stated(claim.signature[i]));
+     if(changed.length)differences.push({kind:'reported-knowledge-difference',scope,fields:changed,before:sourceWitness(before),after:sourceWitness(claim)});
+     if(added.length)newDetails.push({kind:'newly-stated-information',scope,fields:added,before:sourceWitness(before),after:sourceWitness(claim)});
     }
    }
    for(const claim of state.claims)seen.add(encode(claim.signature));
@@ -71,5 +76,6 @@ export function buildIssueKnowledge(days){
  differences.sort((a,b)=>b.after.reportedAt-a.after.reportedAt||a.scope.localeCompare(b.scope)||a.after.key.localeCompare(b.after.key));
  const distinctPerspectives=[];
  for(const [scope,actors] of perspectives){if(actors.size<2)continue;const groups=[...actors.values()];const positions=groups.flatMap(p=>[...p.values()]).sort(compare);if(!groups.some((a,i)=>groups.slice(i+1).some(b=>[...a.keys()].some(x=>[...b.keys()].some(y=>x!==y)))))continue;distinctPerspectives.push({scope,positions:positions.map(({signature,...p})=>p)});}
- return {version:1,distinctPerspectives,typedTrackCount:tracks.length,untypedContributionCount:context.size,reportedDifferenceCount:differences.length,differences,tracks};
+ newDetails.sort((a,b)=>b.after.reportedAt-a.after.reportedAt||a.scope.localeCompare(b.scope)||a.after.key.localeCompare(b.after.key));
+ return {version:1,newDetails,distinctPerspectives,typedTrackCount:tracks.length,untypedContributionCount:context.size,reportedDifferenceCount:differences.length,differences,tracks};
 }
