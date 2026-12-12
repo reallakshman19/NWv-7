@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import '../../styles/InsightDayTimeline.css';
 function safeReportUrl(value){try{const url=new URL(value);return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password?url.href:null;}catch{return null;}}
 function InsightDayTimeline({days,focusAngle,timelineLimit,summaryLimit}){
- const root=useRef(null),[showAll,setShowAll]=useState(false),[openDays,setOpenDays]=useState(()=>new Set());
+ const root=useRef(null),[showAll,setShowAll]=useState(false);
  const focusedIndex=focusAngle?days.findIndex(day=>day.angles.some(a=>a.label===focusAngle)):-1;
  const limit=Number.isInteger(timelineLimit)&&timelineLimit>0?timelineLimit:days.length;
  const shown=showAll||focusedIndex>=limit?days:days.slice(0,limit);
