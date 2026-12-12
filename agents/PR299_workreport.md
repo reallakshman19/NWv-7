@@ -7,24 +7,24 @@
 |PR|#299 draft OPEN|
 |Branch|fix/lsie-r09-production-continuity|
 |Base|b1f571b183eabec4d067b050ad87a707d8e7e951|
-|Production HEAD|REL syntax correction successor of 33cbc9eb79fd68360e73c28f651ade50580af24e (see branch HEAD)|
+|Production HEAD|7543681d2277bf6d523520a56bf5e7cf80d52a2d — tested; successor documentation only|
 |PR status|Open, unmerged|
-|Current stage|4 — release reconciliation and independent review handoff|
-|Last completed stage|1 RCA and initialized workreport|
-|Engineering status|CI syntax regression corrected; archive recovery validated; exact-head integrated/hosted outstanding|
-|Exact next action|Inspect successor CI and actual Insight artifact, present owner release recommendation; no merge without Approved|
+|Current stage|5 — owner release decision|
+|Last completed stage|4 — integrated candidate and release evidence reconciliation|
+|Engineering status|Candidate CI/replay passed; limited restoration recommended with warnings; hosted and independent review outstanding|
+|Exact next action|Owner review/explicit Approved before merge; then verify actual publication and hosted browser|
 ### Handover in 60 seconds
-PR299 draft. R10 33cbc9e lint failed duplicate recovery declaration; narrow fix publicationRecovery. Exact helper tested on 79-file genuine archive, 7/7 passed. Predecessor general CI passed but newer integrated artifact pending. Highest remaining risks: actual hosted production recovery, candidate integrated timings, editorial scope ambiguity (14 unresolved, seven flagged pairs). Next action inspect exact successor CI/replay and independent review; no merge without Approved.
+Tested 7543681 passed general CI and Insight replay: 134/134 journeys, 79 current files, 67 earlier archive files verified separately in rotation, 136/124ms warm navigation. 4268ms projection, cold reader and Main startup timing targets partly missed. Highest remaining risk is actual hosted refresh/delivery; IR and editorial scope remain unresolved. Recommend limited restoration with warnings, no more speculative coding. Next: owner decision, no merge without Approved.
 ## 1. Mission and Engineering Intent
 Preserve LSIE 120h history, actual source clocks, existing Main rank, lightweight browser and GitHub-only storage. Reuse existing acquisition, producer, publication transaction, reader, semantic cache and rank authority. No new qualification gate, model, database, fake news, or Main request. Production errors advisory; invalid data does not overwrite valid editions. Existing user roadmap R09-A/B/C/D/E remains.
 ## 2. Mission Status
 |Work item|Priority|Status|Stage|Evidence|
 |---|---|---|---|---|
-|R09-P0|P0|IMPLEMENTED|2|1000 actual reports/511 false rejections; production recovery pending|
+|R09-P0|P0|VALIDATED|5|Actual archive closure and browser recovery; hosted not verified|
 |R09-A|P0|IMPLEMENTED|2|2 vs 8 member scope mismatch; full 210 replay pending|
 |R09-B/C|P0|IMPLEMENTED|2|5 actual typed witnesses; 65 actual briefings 5→6 milestones; independent labels pending|
-|R09-D|P1|IMPLEMENTED|2|Source fallback, prior edition, stale warning; candidate Chromium pending|
-|R09-E|P1|IN_PROGRESS|2|Removed redundant semantic-score lookup, R08 baseline 5670ms and 181/134ms; candidate profiling pending|
+|R09-D|P1|VALIDATED|5|134/134 actual browser journeys, seven viewports|
+|R09-E|P1|IN_PROGRESS|5|Warm targets achieved, projection and cold/Main timing gaps remain|
 ## 3. Engineering Item Register
 |ID|Type|Priority|Status|Summary|Current PR?|
 |---|---|---|---|---|---|
@@ -39,7 +39,7 @@ Preserve LSIE 120h history, actual source clocks, existing Main rank, lightweigh
 |RISK-001|Risk|P0|INVESTIGATING|Hosted publication absent until approved production release|Yes|
 |RISK-002|Risk|P0|INVESTIGATING|Independent source identity/claim correctness unproven|Yes|
 |DEC-001|Decision|P0|ACCEPTED|Reuse LSIE; no redesign|Yes|
-|ISS-012|Defect|P0|IMPLEMENTED|Duplicate producer recovery variable; parsing correction|Yes|
+|ISS-012|Defect|P0|VALIDATED|Duplicate recovery declaration corrected; exact CI passed|Yes|
 ## 4. Stage 2 evidence
 Original failure artifact and R08 artifact hashes, actual numerical results and targeted falsifiers: benchmarks/insight/lsie-r09-production-artifact-replay.json. 7/7 artifact checks, 7/7 standalone milestone checks, exact committed milestone blob 7320b67bd97ac0975bf3c0239c31e7b40b1e8fb2; exact knowledge module blob 3c8147c2d9f4cc047c0ad5f50f66d9c5303babc0 five real source statements, deterministic. These do not prove candidate integration or independent editorial accuracy. R08 browser 132/132 from existing actual archive, not PR299. No local network/D: access. No live deployment or merge.
 ## 5. Next five substantial tasks
@@ -66,3 +66,6 @@ Reconciled actual predecessor artifact 16628924185 (133/133 browser journeys, 77
 
 ## REL — release reconciliation, 2026-12-12
 Exact production subject 33cbc9eb79fd68360e73c28f651ade50580af24e: general CI run 49005834814 failed lint with duplicate lexical declaration recovery in scripts/publish_insight_story_first_reader.mjs:163. Existing rank recovery and new publication recovery collided in one scope. Reproduced by parsing original source (SyntaxError), corrected only publication variable to publicationRecovery and parsed corrected full body with imports removed successfully. No algorithm changes. Predecessor ac5f74b general CI 49005031493 and Pages/Netlify inspection passed; Insight replay 49005031452 still running at inspection, Chromium step finished, raw artifact unavailable. R10 Insight run 49005834810 was pending. Do not infer integrated or hosted success. Actual 9caedb1 artifact 16628924185: exact unchanged reader-edition blob 79cdd60dd2260f3efd0ff9eff0c9e61ef8b88774 re-executed locally against 79 files (manifest + 78 immutable) and ten real stories: seven of seven checks, including missing/corrupt pointer, mutated immutable file, older/newer candidate clock behavior, idempotence and byte custody. Original source clock 1797086759424 preserved. Benchmark benchmarks/insight/lsie-rel-actual-recovery.json. This is archive-level execution, not current compiled Chromium or hosted HTTP. REL-01 CI defect corrected; REL-02 closure validated on real predecessor archive only; REL-03 timing remains 4652/204/134/36.2ms on last complete integrated predecessor, no new measured gain; REL-04 prepare independent cold/solution handoff and recommend review after exact candidate results; REL-05 hosted verification deferred pending explicit Approved. No deployment/merge; no new qualification layer. 14 unresolved relationships and seven potential scope concerns remain editorial follow-up, not asserted repaired.
+
+## REL final evidence — tested production subject 7543681d2277bf6d523520a56bf5e7cf80d52a2d
+General CI 49006416145 and Insight replay 49006416192 completed successfully; candidate Pages/Netlify inspections passed, actual production refresh skipped on PR. Raw artifact 16630029795 SHA256 62f16344faf34dd3196a64851fae18c3d7dc513ee22178d17fcec92406c71deb. 134/134 Chromium journeys, seven viewports, ten stories each, zero browser errors, 78/78 immutable hashes plus manifest. 200 genuine withheld reports, nine incremental checks passed, exact publication parity. Projection 4268ms (elapsed 4441ms; full incremental 7610ms), warm navigation p95 desktop/mobile 136/124ms (30 each), 70 expansion samples p95 36.8ms max43ms, zero expansion requests. Score-cache p95 42.58 vs 77.40ms, 30 paired repetitions. Main production comparison, 30 per build per viewport: rank parity and zero extra Insight requests; desktop/mobile shell p95 +3.74/+5.52%, content +0.32/+4.68%; not causally attributed, 2% objective not consistently met. Cold reader 380ms at 1440; 805–816ms elsewhere, 500ms objective missed in six viewports. Browser previous-pointer removal recovered ten stories in 1203ms using a copy of genuine current manifest; actual artifact had no separate previous pointer. Additional local exact committed helper blob 79cdd60dd2260f3efd0ff9eff0c9e61ef8b88774 rotated distinct R08 artifact 16626781609 (67 files) and latest output (79), retained complete 146-file union, recovered prior pointer after removing current. Both original historical clocks identical, not live publication cycles. Seven artifact reconciliation falsifiers passed (closure, journeys, cold pointer, all ten stories, exact incremental, rank parity/no Main Insight requests, zero expansion requests). No material difference or perspective observed; associated checks unexercised. 14 unresolved relationships, seven potential scope contaminations; screenshots show two Fed cards and two leadership-related cards that merit editorial review, narrow mobile toolbar may clip. Independent IR still not performed; do not present same-agent review as independent. Recommendation: owner may approve limited production restoration with these warnings; continue editorial and performance work separately. No merge or live verification without Approved. Freeze production code; this is evidence/documentation only.
