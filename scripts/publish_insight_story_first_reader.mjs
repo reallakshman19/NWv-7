@@ -112,7 +112,7 @@ try{
   if(priorScope&&(!priorScope.detail.memberUrls.includes(anchorUrl)||!priorScope.rankAnchors.every(a=>memberUrls.includes(a.url))||(!priorScope.detail.memberUrls.every(url=>memberUrls.includes(url))&&!memberUrls.every(url=>priorScope.detail.memberUrls.includes(url)))))idKey='report:'+hash(anchorUrl);
   const revisions=observedSourceRevisions(memberUrls.map(url=>recordsByUrl.get(graph.lookup(url))).filter(Boolean),manifest.referenceMs,policy.historyHours);
   const leadTitle=rows.find(row=>row.url===anchorUrl)?.title||story.title;
-  const detail={id:idKey,title:leadTitle,reportedMilestones:buildReportedMilestones(days,leadTitle),anchorUrl,memberUrls,historyHours:policy.historyHours,fullWindowProjected:true,reportDayCount:new Set(rows.map(r=>new Date(r.publishedAt).toISOString().slice(0,10))).size,evolution:result.evolution,knowledgeState,information,historicalRankEvidence,editorialEvidence:editorial,days,angleLabels,angleCount,reportingOrigins,originSummary,reportCount:rows.length,...(revisions.length?{revisions}:{})};
+  const detail={id:idKey,title:leadTitle,anchorUrl,memberUrls,historyHours:policy.historyHours,fullWindowProjected:true,reportDayCount:new Set(rows.map(r=>new Date(r.publishedAt).toISOString().slice(0,10))).size,evolution:result.evolution,knowledgeState,information,historicalRankEvidence,editorialEvidence:editorial,days,angleLabels,angleCount,reportingOrigins,originSummary,reportCount:rows.length,...(revisions.length?{revisions}:{})};
   // Only a source-verified direct scope may group ranked anchors; unrelated
   // reports cannot become a group through a chain of semantic neighbours.
   const prior=details.get(idKey);
@@ -128,7 +128,10 @@ try{
  const previousPublication=priorPublication;
  const candidates=[];
  const scoring={weights:rankPolicy.editorialWeights,candidateLimit:rankPolicy.candidateLimit,referenceMs:manifest.referenceMs,historyHours:policy.historyHours};
- for(const entry of details.values())entry.detail.editorialScore=editorialScore(entry.detail,scoring);
+ for(const entry of details.values()){
+  entry.detail.reportedMilestones=buildReportedMilestones(entry.detail.days,entry.detail.title);
+  entry.detail.editorialScore=editorialScore(entry.detail,scoring);
+ }
  for(const {detail,rankAnchors,imageUrl} of [...details.values()].sort(compareEditorial)){
   const file='detail-'+hash(detail)+'.json';await atomicIfChanged(join(output,file),detail);
   candidates.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,originCount:detail.reportingOrigins.length,originSummary:detail.originSummary,dayCount:detail.days.length,reportDayCount:detail.reportDayCount,reportedDifferenceCount:detail.knowledgeState.reportedDifferenceCount,perspectiveCount:detail.knowledgeState.distinctPerspectives.length,historicalRankEditionCount:detail.historicalRankEvidence.length,editorialEvidence:detail.editorialEvidence,editorialScore:detail.editorialScore,rankHighlight:[...detail.historicalRankEvidence].sort((a,b)=>a.rank-b.rank||b.rankedAt-a.rankedAt)[0]||null,detail:file,imageUrl});
