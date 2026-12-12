@@ -1,5 +1,13 @@
 {
   "candidateLimit": 50,
   "storyLimit": 10,
-  "minimumDistinctAngles": 2
+  "minimumDistinctAngles": 2,
+  "editorialWeights": {
+    "importance": 25,
+    "materialDifferences": 25,
+    "perspectives": 20,
+    "continuity": 15,
+    "sourceCustody": 10,
+    "recency": 5
+  }
 }
