@@ -18,6 +18,7 @@ import {gzipSync} from 'node:zlib';
 import {createServer} from 'vite';
 import {buildEntityIndex,createCachedHybridRetriever} from './insight-story-first/hybrid-retrieval.mjs';
 import {performance} from 'node:perf_hooks';
+import {preparePreviousEdition} from './insight-story-first/reader-edition.mjs';
 const arg=name=>{const at=process.argv.indexOf(name);return at<0?null:process.argv[at+1];};
 const root=arg('--store')||'data/insight-story-first',source=arg('--source')||'public/newsdata',output=arg('--output')||'public/newsdata/insight_story_first';
 const read=async path=>JSON.parse(await readFile(path,'utf8'));
@@ -159,14 +160,15 @@ try{
  await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:{...graph.metrics,rankSnapshots:rankCache.metrics,storyProjection:projectionCache.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started)},rankDiagnostics:authority.rankDiagnostics||null,rankCoverage,anchors:audits});
  // No eligible new contribution is a real diagnostic, not permission to
  // replace a previously readable edition. Preserve its original clock.
- if(previousPublication?.stories?.length&&(!summaries.length||previousPublication.referenceMs>publication.referenceMs)){
+ if(!summaries.length||previousPublication?.stories?.length&&previousPublication.referenceMs>publication.referenceMs){
   console.warn('[Insight] Empty or older projection; retaining previous complete edition');
  }else{
+ const rotation=await preparePreviousEdition(output,previousPublication,publication,atomicIfChanged);
  await atomicIfChanged(join(output,'manifest.json'),publication);
- const previousPoolFile=previousPublication?.candidatePool?.file;
- const previousPool=typeof previousPoolFile==='string'&&/^candidates-[a-f0-9]{64}\.json$/.test(previousPoolFile)?await optional(join(output,previousPoolFile)).catch(()=>null):null;
- const keep=new Set([...candidates,...(previousPublication?.stories||[]),...(Array.isArray(previousPool?.stories)?previousPool.stories:[])].map(x=>x.detail));
- for(const name of await readdir(output))if(/^detail-[a-f0-9]{64}\.json$/.test(name)&&!keep.has(name)||/^candidates-[a-f0-9]{64}\.json$/.test(name)&&name!==poolFile&&name!==previousPoolFile)await unlink(join(output,name));
+ if(!rotation.unchanged){
+  const keep=new Set([...candidates.map(x=>x.detail),poolFile,...rotation.keep]);
+  for(const name of await readdir(output))if(/^(?:detail|candidates)-[a-f0-9]{64}\.json$/.test(name)&&!keep.has(name))await unlink(join(output,name));
+ }
  }
  console.log(JSON.stringify({ledger:manifest.metrics,entity:entities.metrics,graph:graph.metrics,rankSnapshots:rankCache.metrics,storyProjection:projectionCache.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started),ranked:anchors.length,sourceEligibleAnchors:audits.filter(a=>a.status!=='missing-or-ambiguous-source').length,eligible:details.size,issueCount,selected:summaries.length,semanticAvailable,manifestGzip:gzipSync(JSON.stringify(publication)).length,poolGzip:gzipSync(JSON.stringify(pool)).length,detailGzipMax:Math.max(0,...[...details.values()].map(x=>gzipSync(JSON.stringify(x.detail)).length))}));
 }finally{await server.close();}

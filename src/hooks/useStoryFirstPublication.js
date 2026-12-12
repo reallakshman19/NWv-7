@@ -32,26 +32,38 @@ async function request(name,signal,immutable,validate){
 export function useStoryFirstPublication(){
  const [state,setState]=useState(()=>{const manifest=cachedManifest();return {manifest,loading:!manifest,cached:Boolean(manifest),error:null,observedAt:Date.now()};});
  const [revision,setRevision]=useState(0);
- const refresh=useCallback(()=>setRevision(r=>r+1),[]);
+ const [previousRequested,setPreviousRequested]=useState(false);
+ const refresh=useCallback(()=>{setPreviousRequested(false);setRevision(r=>r+1);},[]);
+ const openPrevious=useCallback(()=>{setPreviousRequested(true);setRevision(r=>r+1);},[]);
  useEffect(()=>{
   const controller=new AbortController();
-  request('manifest.json',controller.signal,false,value=>isStoryFirstManifest(value)&&value.stories.length>0).then(value=>{
+  const valid=value=>isStoryFirstManifest(value)&&value.stories.length>0;
+  const load=async()=>{
+   if(previousRequested)return {value:await request('manifest.previous.json',controller.signal,false,valid),previous:true,error:null};
+   try{return {value:await request('manifest.json',controller.signal,false,valid),previous:false,error:null};}
+   catch(error){
+    if(controller.signal.aborted||cachedManifest())throw error;
+    return {value:await request('manifest.previous.json',controller.signal,false,valid),previous:true,error:error.message};
+   }
+  };
+  load().then(({value,previous,error})=>{
    if(controller.signal.aborted)return;
    const observedAt=Date.now();
    const current=cachedManifest();
    const older=Boolean(current&&(current.referenceMs>value.referenceMs||current.stories.length&&!value.stories.length));
    const identical=Boolean(current&&JSON.stringify(current)===JSON.stringify(value));
-   const newest=older||identical?current:value;
-   inMemory=newest;if(current!==newest)safeSetJson(MANIFEST_KEY,newest);
+   const newest=previousRequested?value:older||identical?current:value;
+   // An explicit historical view must not overwrite the newest cache.
+   if(!previousRequested){inMemory=newest;if(current!==newest)safeSetJson(MANIFEST_KEY,newest);}
    // Keep the same manifest object when an unchanged network publication
    // arrives, avoiding rebuilding the ranked edition and open timeline.
-   setState({manifest:newest,loading:false,cached:older,error:null,observedAt});
+   setState({manifest:newest,loading:false,cached:older||previous,previous,error,observedAt});
   }).catch(error=>{
    if(!controller.signal.aborted){const observedAt=Date.now();setState(old=>({...old,loading:false,cached:Boolean(old.manifest),error:error.message,observedAt}));}
   });
   return()=>controller.abort();
- },[revision]);
- return {...state,refresh};
+ },[revision,previousRequested]);
+ return {...state,refresh,openPrevious};
 }
 function validDetail(value,story){return Boolean(story&&value?.id===story.id&&Array.isArray(value.days)&&value.days.every(day=>typeof day.day==='string'&&Array.isArray(day.angles)&&day.angles.every(a=>typeof a.label==='string'&&Array.isArray(a.contributions)&&a.contributions.every(c=>typeof c.text==='string'&&Array.isArray(c.sources)&&c.sources.every(s=>typeof s.url==='string'&&Number.isFinite(s.publishedAt))))));}
 // Immutable detail objects are checked once per file and story identity.
