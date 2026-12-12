@@ -1,0 +1,37 @@
+{
+  "scope": "Exact standalone episode matcher on actual pinned raw URL-deduplicated source cohort and 210 contributor pairs; no independent labels or full graph accuracy claim",
+  "pinnedCommit": "c4d16637df40ead52aa43f451ab056f4fc0c42a7",
+  "productionCheckpoint": "aa0333b3e9369554c973977d1c1738b62223cb28",
+  "reports": 2124,
+  "pairs": 210,
+  "counts": {
+    "same-occurrence => related-context": 10,
+    "same-occurrence => same-story": 33,
+    "same-occurrence => none": 22,
+    "same-report => none": 1,
+    "same-report => same-story": 2,
+    "uncertain => related-context": 1,
+    "same-thread => same-story": 9,
+    "same-thread => none": 17,
+    "distinct-occurrence => none": 104,
+    "uncertain => none": 1,
+    "distinct-occurrence => related-context": 10
+  },
+  "checks": {
+    "C1_spanCustody": true,
+    "C2_conflictVeto": true,
+    "C3_candidateSymmetry": true,
+    "C4_contextNotAdmission": true,
+    "C5_distinctOccurrenceControls": true,
+    "G1_deterministic": true,
+    "G2_actualSources": true
+  },
+  "workflowInspectedAssertions": {
+    "certPush": true,
+    "producerDependency": true,
+    "runtimeEvents": true,
+    "mainOnly": true,
+    "sharedPublisher": true
+  },
+  "limitation": "Five previously admitted same-occurrence witnesses now context only; integrated regression and model diagnostics outstanding."
+}
