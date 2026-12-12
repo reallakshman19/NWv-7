@@ -1,7 +1,7 @@
 import {reconcileRankLedger,rankCandidateIndex,storyRankEvidence,readArchivedRankObservations} from './insight-story-first/rolling-rank-ledger.mjs';
 import {historicalAnchors,editorialEvidence,compareEditorial} from './insight-story-first/historical-anchors.mjs';
 import {reconcileIssueMemory} from './insight-story-first/issue-memory.mjs';
-import {supplementTypedClaims} from './insight-story-first/typed-claim-contributions.mjs';
+import {supplementTypedClaims,attachTypedStatements} from './insight-story-first/typed-claim-contributions.mjs';
 import {buildIssueKnowledge} from './insight-story-first/knowledge-state.mjs';
 import {incrementalCache,digest} from './insight-story-first/incremental-cache.mjs';
 import {storyIdentityRegistry} from './insight-story-first/story-identity.mjs';
@@ -30,7 +30,7 @@ const entities=buildEntityIndex(records,await optional(join(root,'entity-index.j
 const recoverCache=async name=>{try{return await optional(join(root,name));}catch(error){console.warn('[Insight] rebuilding invalid cache',name,error.message);return null;}};
 const priorRetrieval=await recoverCache('retrieval-cache.json'),priorScores=await recoverCache('semantic-score-cache.json'),priorRelationships=await recoverCache('relationship-cache.json');
 const priorProjection=await recoverCache('story-projection-cache.json');
-const projectionCache=incrementalCache(priorProjection,digest(['story-projection-v7-lsie',policy,rankPolicy]));
+const projectionCache=incrementalCache(priorProjection,digest(['story-projection-v8-lsie',policy,rankPolicy]));
 const retrieve=createCachedHybridRetriever(lexical,entities,semantic,records,policy,manifest.index,priorRetrieval,priorScores);
 const server=await createServer({configFile:false,server:{middlewareMode:true,watch:null},appType:'custom',logLevel:'error'});
 try{
@@ -67,11 +67,11 @@ try{
  for(const warning of [...historical.warnings,...recovery.warnings])console.warn('[Insight rank archive]',warning.file,warning.message);
  const priorPublication=await optional(join(output,'manifest.json'));
  const anchors=historicalAnchors(rankLedger,rankedInsightAnchors(authority,authority.rankedAt),newsUrl),details=new Map(),audits=[];
- const rankedUrls=new Set(anchors.map(a=>newsUrl(a.story)));
+ const rankedUrls=new Set(anchors.map(a=>a.url));
  const recordsByUrl=new Map(records.map(r=>[r.url,r]));
  let semanticAvailable=false;
- for(const {rank,rankedAt,sourceSnapshotHash,provenance,story} of anchors){
-  const anchorUrl=newsUrl(story),id=graph.lookup(anchorUrl);
+ for(const {rank,rankedAt,sourceSnapshotHash,provenance,story,url} of anchors){
+  const anchorUrl=url,id=graph.lookup(anchorUrl);
   if(!id){audits.push({rank,rankedAt,sourceSnapshotHash,anchorUrl,status:'missing-or-ambiguous-source'});continue;}
   const candidates=retrieve.query(id);semanticAvailable||=candidates.semanticAvailable;
   const result=graph.evolve(graph.query(id,candidates.rows));
@@ -87,7 +87,7 @@ try{
    const rawDays=projectDailyAngles(angles,claimKey,(text,row)=>proceduralClaimIdentity(text,row,policy.referenceIdentity),reportingOrigin,sourceOriginEvidence);
    // The producer applies the same retention projection as the reader, even
    // for a full window. Null means every contributing row is in-window.
-   const days=filterPublishedDays(rawDays,projectionCutoff??-Infinity);
+   const days=attachTypedStatements(filterPublishedDays(rawDays,projectionCutoff??-Infinity),rows,{claimKey,ownSourceText});
    return {days,editorial:editorialEvidence(days),knowledge:buildIssueKnowledge(days),angleLabels:[...new Set(days.flatMap(day=>day.angles.map(a=>a.label)))],angleCount:countPublishedAngles(days),reportingOrigins:independentReportingOrigins(rows),originSummary:summarizeInsightOrigins(rows.map(row=>({...row,reportingOrigin:reportingOrigin(row),originEvidence:sourceOriginEvidence(row)})))};
   });
   const memberUrls=[...new Set(rows.map(row=>row.url))];
