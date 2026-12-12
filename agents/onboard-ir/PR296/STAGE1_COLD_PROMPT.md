@@ -4,3 +4,5 @@ Use only the original Owner roadmap and baseline 11a0b7f00b044dc98bfbe821d1c2195
 R03 cold extension: independently derive scoped actor/action/office/jurisdiction and succession stages from Dec 10 original publication; independently identify unrelated reports and corroboration; distinguish same-bucket and cross-day rank observations; verify native publication custody and Settings expectations without accessing candidate. Do not inspect producer output before freezing return.
 
 Cold extension: original Dec9 publication at c4d16637df40ead52aa43f451ab056f4fc0c42a7; independently adjudicate tribunal disclosure vs unrelated filings and requests, wildlife search and compound hazard scope, temporal witness and serialized publication survival. Source-only balanced clause sample, no candidate outputs. Freeze before Stage 2.
+
+R06 source-only cold packet: https://docs.google.com/document/d/1c_T-_8gmDefYjmHGqS8xjOx_rNmm3rUshNc1rUyYax4/edit. 159 original co-published pairs, classify independently; freeze before candidate exposure. Do not inspect candidate results, source labels or this branch beyond the isolated cold prompt.
