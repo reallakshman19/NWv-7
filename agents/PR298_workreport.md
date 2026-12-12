@@ -7,13 +7,13 @@
 | PR / branch | #298 (draft) / feat/insight-living-story-engine |
 | Base | c6ea16eac2745b276062160b6b84e0e01bbc126e |
 | PR status | OPEN / DRAFT / unmerged |
-| Current HEAD (production code and replay) | da55888973ee9f10046130ea6b2ab2c6b1b8fed2 |
-| Current stage | 7: R06 production candidate, integrated replay pending |
-| Last completed stage | 6: R05 actual integrated archive replay |
+| Current HEAD (production code and replay) | 935d0c93e1ef804cd0693293a209a1c6ae4e3deb |
+| Current stage | 8: R07 production candidate, integrated replay pending |
+| Last completed stage | 7: R06 actual integrated archive and Chromium replay |
 | Engineering status | IN_PROGRESS |
-| Exact next action | Reconcile actual R06 integrated and personalized reader replay; proceed R07 claim-level semantic work |
+| Exact next action | Reconcile R07 full candidate grouping, actual browser and claim results; continue R08 semantic issue and fact intelligence |
 
-Handover in 60 seconds: R05 integrated 12/26 thread, 42/65 same-occurrence, 0/114 controls, 2 material differences. R06 recovered five standalone same-occurrence witnesses, separated newly stated facts, added opt-in full candidate ranking and per-day expansion state. Highest risks: unresolved semantic recall, source-scope ambiguity, pool bytes and performance; R06 integrated pending. Three-model diagnostics reject NLI as issue membership. No merge.
+Handover in 60 seconds: R06 actual screenshot revealed three Carney–Modi variants. R07 groups 65 actual briefings into 57 presentation groups with all originals preserved; 7/7 checks. Broader association proposal rejected after new false admission. Corrected calendar-as-quantity and daily repeat; compact metadata and reserved image height. Highest risks residual issue duplication and low thread/novelty recall; integrated R07 pending. No merge.
 ## 1. Mission and Engineering Intent
 Reader sees what changed and why, not related headline labels. Preserve original evidence, timestamps, rank provenance, source uncertainty, no paid APIs, GitHub storage, no browser inference, no forced quotas. No artificial gates.
 ## 2. Mission Status
@@ -120,3 +120,26 @@ R06 production checkpoint da55888973ee9f10046130ea6b2ab2c6b1b8fed2: explicit gro
 5. R07-E: 200 restored real reports, seven Chromium viewports and 30 paired desktop/mobile samples, producer <=4s, warm <=150ms, expansion <=50ms; profile actual relationship computation and interaction outliers, no Main work or full archive recomputation; hosted verification after owner-approved merge.
 
 IR Stage 1 preserved; Stage 2 delta appended. Independent reviewer not dispatched. No merge.
+
+## Stage 8 — R07
+
+## R07 — 2026-12-12 — browser-driven editorial corrections
+R06 actual workflow 48991580574, artifact 16623759374, head fb3e7416ae2051c01e99bcb0feeb26287356e013. General CI lint/unit/build and Citywise Weather browser acceptance passed (48991580604). Actual 222 source-eligible ranked anchors, 65 eligible briefings, ten selected; 43/65 same-occurrence, 12/26 same-thread, 0/114 distinct-occurrence admissions. R06 material comparisons 0 (not a pass), newly stated information 2, 20 typed tracks, zero perspectives, 34 extractive contribution days. Actual browser 132/132 scenarios, 7 viewports, warm desktop/mobile p95 137/114 ms, 0 extra Main requests, max expansion 923 ms; restored-200 incremental projection 3804 ms. Screenshot evidence shows Carney–Modi three separate top cards, duplicate latest excerpt and chronology, excessive metadata. R06 actual 65 candidate pool, including duplicate issue variants.
+R07 production 935d0c93e1ef804cd0693293a209a1c6ae4e3deb: source-audited reciprocal direct ranked-anchor membership plus shared majority in both original source sets, complete-link presentation grouping (no transitive bridges, no union of claims). Actual exact committed module against all 65 real R06 candidate summaries and 222 source audits: 57 groups, 10 pair witnesses, six multi-briefing groups; three Carney–Modi cards -> one, all 65 original source briefings preserved, seven critical/general checks pass. Both default and personalized ranking choose one representative per group; compact alternate pointers fetch original immutable details only on explicit selection. Underlying issue memberships unchanged; overlapping Fed/market groups and issue semantic truth not independently settled; majority rule is provisional, not factual identity. Actual module Git blob c511b17c85df797b335e90ba08568196cf9b1fb2.
+R07-B investigated all 14 unresolved continuing relationships (four Afghanistan/Pakistan, seven tiger-search, three Madurai proceeding). Tested broader cross-clause rare-phrase plus separate headline context on same 210 pinned historical labels; zero new same-thread, one additional same-occurrence and one distinct-occurrence admission. Rejected and not committed to production. No claim-level model inference or independent labels yet.
+R07-C: interpreted existing typed propositions separately from raw source keys; remove numbers occurring exclusively in explicitly extracted date/time spans, preserve actual other quantity evidence, omit grammar basis from fact identity (not role-action). On all 65 actual R06 details, exact committed module interpreted 63 typed witnesses; three duplicated witness instances corrected (one unique source statement), 11 non-date quantity entries unchanged, five tested structural checks passed. No independent novelty correctness claim. Chronology exposes first-observed contribution keys and reader shows one source-supported day lead; additional reporting explicitly marked; remove redundant latest contribution callout. R07-D compact list metadata, coverage/angle controls collapsed with original detail access. R07-E reserve fixed 132/84 px story image height and async decode to reduce geometry shifts; add actual click-to-render timing separate from wall-clock automation time in existing Chromium replay. No new gate or Main source change; full R07 integrated/browser timing pending. Exact benchmark benchmarks/insight/lsie-r07-actual-artifact-replay.json. Stage 1 cold unchanged, no merge.
+## R08 next five substantive production tasks
+1. R08-A: evaluate actual R07 full candidate pool, all 65 original reference briefings and each group pair; resolve residual overlapping Fed/market and rupee cards using independently derived issue scope, not global transitive union.
+2. R08-B: source-scoped claim semantic alignment on all 14 unresolved thread pairs and 210 contributor controls; 200 independent relationships if reviewer supplies; compare claim NLI only after explicit common scope, reject whole-report automatic entailment.
+3. R08-C: compare ten actual briefings with source evidence; 300 independent claim labels, 50 same-day comparisons if available; fix actor/object parsing and distinguish evolving facts vs repetition, retain source custody; avoid date token and grammar inflation.
+4. R08-D: inspect seven actual candidate screenshots; verify default and personalized grouping and alternate navigation, including source traceability and stale publication; preserve all eligible briefings.
+5. R08-E: evaluate 200-report incremental projection and 30 paired desktop/mobile samples, compare actual click-to-paint and wall-clock wait on all seven viewports; target 4s producer, 150ms warm route p95, 50ms expansion p95. No extra Main work or full archive recomputation. Hosted verification only after explicit approval.
+
+| ID | Type | Priority | Status | Summary | Current PR? |
+|---|---|---|---|---|---|
+| ISS-008 | Defect | P0 | IMPLEMENTED | Overlapping candidate briefings appear as duplicate ranked cards; presentation grouping exact R06 artifact 7/7 | yes |
+| ISS-009 | Defect | P0 | IMPLEMENTED | Date token misinterpreted as quantity; 3 actual repeated witness instances corrected | yes |
+| DEC-004 | Decision | P0 | REJECTED | Broader headline/lead matcher no continuing recall gain and one new control admission | yes |
+| RISK-006 | Risk | P0 | INVESTIGATING | Residual cross-issue overlaps and weak material intelligence; 200/300 independent labels absent | yes |
+| IMP-007 | Improvement | P1 | IMPLEMENTED | Compact source-first timeline, original alternate briefing access, reserved image geometry | yes |
+IR Stage 1 preserved; Stage 2 updated. No independent reviewer verdict. No merge.
