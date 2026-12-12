@@ -7,13 +7,14 @@ const directTypes=new Set(['same-story','same-occurrence','same-report']);
 // Never infer the currency jurisdiction from the publisher or a bare name.
 const currencies='rupee|dollar|pound|yen|euro|franc|yuan|ringgit|baht|peso|rand|dinar|rial|riyal';
 function currencyWitnesses(story,detail){
- const focus=new RegExp('^(?:[A-Z][a-z]+\\s+)?('+currencies+')\\b','iu').exec(story.title)?.[1]?.toLowerCase();
+ const subject=new RegExp('^(?:([A-Za-z]+)\\s+)?('+currencies+')\\b','iu').exec(story.title);
+ const focus=subject?.[2]?.toLowerCase(),modifier=subject?.[1]?.toLowerCase();
  const witnesses=new Map();if(!focus)return witnesses;
- const quote=new RegExp('\\b([A-Za-z]+)\\s+('+currencies+')\\b[^.!?]{0,140}\\bagainst\\s+(?:the\\s+)?([A-Za-z]+)\\s+('+currencies+')\\b','giu');
+ const quote=new RegExp('\\b([A-Za-z]+)\\s+('+currencies+')\\b(?:[^.!?]|\\.(?=\\d)){0,140}\\bagainst\\s+(?:the\\s+)?([A-Za-z]+)\\s+('+currencies+')\\b','giu');
  for(const day of detail?.days||[])for(const angle of day.angles||[])for(const c of angle.contributions||[])for(const st of c.sourceStatements||[]){
   if(!c.sources?.some(r=>r.url===st.url&&r.publishedAt===st.publishedAt))continue;
   for(const m of st.text.matchAll(quote)){
-   if(m[2].toLowerCase()!==focus)continue;
+   if(m[2].toLowerCase()!==focus||modifier&&modifier!==m[1].toLowerCase())continue;
    // Reject modifier words that do not identify a named currency.
    if(!/^[A-Z]/u.test(m[1])||!/^[A-Z]/u.test(m[3]))continue;
    witnesses.set(JSON.stringify([st.url,st.publishedAt,st.text,m.slice(1).map(v=>v.toLowerCase())]),st.url);
