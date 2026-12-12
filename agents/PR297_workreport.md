@@ -2,18 +2,18 @@
 ## 0. PR Mission Control
 | Field | State |
 |---|---|
-| Mission | INS-N01–05: persistent story intelligence and lightweight reader |
-| Source | Owner five-day proof, same-day + expansion, performance plan |
+| Mission | INS-N01–05: persistent editorial intelligence and lightweight isolated reader |
+| Source | Owner five-day proof, same-day + expansion, MCDA Option C and runtime isolation |
 | PR | #297 draft OPEN |
 | Branch | feat/insight-story-first-producer |
 | Base | 0ffd19cb694ff4be1f3921b9289f049c7cc2235f |
-| Current code HEAD | Stage 17 candidate; parent 750b39521e0c9b0d2637060ec68b83fc23fa17a9 |
+| Current production code HEAD | ebdf77586f01586b4892d395d8982dead3845e10 (subsequent report-only commit possible) |
 | PR status | Open; unmerged |
-| Current stage | 17 — constrained story evolution, material developments, reader layout |
-| Last completed stage | 16 — actual replay and CI complete, coverage unchanged |
-| Engineering status | Stage 17 five production scopes advanced, actual replay pending |
-| Exact next action | Inspect 17 anchor path witnesses, seven actual viewport screenshots and cache parity |
-Handover in 60 seconds: Stage 11 real output 3/17 unchanged, 3/26 threads, 17/17 performance, 15/15 rank/browser. Stage 12 endpoint persistence and failure-only health publication implemented; exact local modules and 25 original observations pass 9/9. Actual full 80-observation and live probe raw results pending. Highest risk remains story identity and actual independent publisher coverage. Next inspect actual current HEAD and material claims. No merge.
+| Current stage | 18 — persistent identity foundation and runtime isolation |
+| Last completed stage | 17 — replay completed; editorial coverage unchanged |
+| Engineering status | Stage 18 production committed; semantic/warm/incremental CI steps completed; Chromium and CI pending at inspection |
+| Exact next action | Read raw Stage18 replay and compare actual stories; implement generalized typed issue membership and material novelty beyond narrow scopes |
+Handover in 60 seconds: Stage17 raw replay 48973528130/job/150630349096: 2570 retained reports, 17 anchors, 3 selected, 1 multi-day, 0 bridge extensions, 6 outside-rank membership observations, 0 material changes; 200-report update 4130ms. Main rank parity 60/60, zero Insight-specific startup requests; initial-content p95 +4.47% desktop/+11.34% mobile, causal attribution unresolved. Stage18 uses current direct unique source scope for stable issue key, private registry for all evaluated anchors, indexed occurrence witnesses, chronological material projection, full-window reader fast path and closed-day lazy DOM. Risk: identity migration changes IDs and generalized editorial membership still unproved. Stage18 run 48975491629 / CI 48975491578. No merge.
 ## 1. Mission and engineering intent
 Owner outcome: show ten highest eligible multi-angle stories drawn from Top50 Top Stories; five-day evolving timeline, multiple distinct angles within each day, '+' expands same-day details; limit repetition of the same angle, not genuine developments. Preserve Main core ranking, no new filters or unnecessary tabs, no paid API.
 
@@ -21,12 +21,12 @@ Scope includes producer ledger, semantic/entity retrieval, typed graph, claim pr
 ## 2. Mission status
 | Item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| N01 ledger and publication replay | P0 | IMPLEMENTED | 8 | retained original provenance and embedded source rows; latest replay pending |
-| N02 embedding and lexical/entity indexing | P0 | IMPLEMENTED | 8 | exact cache option and same-corpus paired comparison |
-| N03 typed graph | P0 | IN_PROGRESS | 8 | direct source scope and typed continuity; independent accuracy unknown |
-| N04 claim/day projection | P0 | IMPLEMENTED | 8 | selection from projected timeline, 300 independent annotations outstanding |
-| N05 lightweight reader | P0 | IMPLEMENTED | 8 | source-origin, day span and history cutoff; production comparison in progress |
-| IR prompts and roadmap | P1 | DONE | 8 | Stage2, concept, roadmap updated; Stage1 original preserved |
+| N01 ledger and publication replay | P0 | VALIDATED | 17 | 2570 retained reports, 200 actual restored 4130ms; new exact replay running |
+| N02 semantic/entity retrieval | P0 | IN_PROGRESS | 18 | bounded producer retrieval, actual historical coverage still limited |
+| N03 editorial identity | P0 | IN_PROGRESS | 18 | 17 anchors/3 selected/1 multi-day Stage17, 0 new bridges; registry and indexed complete-link implemented |
+| N04 claim/day projection | P0 | IN_PROGRESS | 18 | indexed material comparison; 300 independent claims outstanding |
+| N05 lightweight reader | P0 | IMPLEMENTED | 18 | full-window precomputed days, deferred day DOM; latest Chromium pending |
+| IR prompts and roadmap | P1 | DONE | 18 | concept and Stage2 updated; original Stage1 untouched; independent IR not executed |
 ## 3. Engineering item register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
@@ -48,18 +48,21 @@ Scope includes producer ledger, semantic/entity retrieval, typed graph, claim pr
 | DEC-008 | decision | P0 | ACCEPTED | selection from consolidated published claim dimensions | yes |
 | QST-008 | question | P1 | INVESTIGATING | benefit of semantic score persistence vs recomputation | yes |
 | RISK-008 | risk | P0 | INVESTIGATING | independent story and claim accuracy unproven | yes |
+| ISS-018 | defect | P0 | IMPLEMENTED | unsafe prior story-ID overlap and inconsistent reciprocal evidence anchor | yes |
+| IMP-018 | improvement | P1 | IMPLEMENTED | indexed occurrence and material comparisons, deferred collapsed day DOM | yes |
+| RISK-018 | risk | P0 | INVESTIGATING | persistent source-scoped identity is foundation only; no measured coverage improvement | yes |
+| RISK-019 | risk | P1 | INVESTIGATING | story IDs can change during migration; Main startup RCA outstanding | yes |
 ## 4. Validation
-See audit/evidence/insight-story-first-n03-n05-20261212.json; exact code subject f80400c1e2563963ed93d81c603c4eea7b1d3def. Real archive producer and CI pass, editorial selection FAIL. Projection only: seven checks with manually labelled source inputs. No independent review executed, no live deploy, no actual browser. 
+Stage17 completed raw https://github.com/reallakshman19/NWv-7/actions/runs/48973528130/job/150630349096 . 9/9 warm, 9/9 structural and 9/9 incremental checks reported true; no added bridge or material change exercised. 17 anchors, 3 selected, one multi-day; 200 update 4130ms; manifest/detail compressed 1589/1694 bytes. 30 paired Main samples each viewport, order parity and zero observed Insight requests; initial content regression unresolved. Stage18 actual https://github.com/reallakshman19/NWv-7/actions/runs/48975491629 and https://github.com/reallakshman19/NWv-7/actions/runs/48975491578 ; semantic, warm and incremental steps completed at inspection, raw results and browser/CI outstanding. Do not use advisory conclusion as proof. Local Git DNS unavailable. Independent 200/300 labels and live scheduled production not executed.
 ## 5. Next five
-
-| Task | Scope and quantitative objective | Why now; alternative rejected |
+| Task | Production objective | Quantitative scope and rejected alternative |
 |---|---|---|
-| N03-R1 | Capture 14 anchor decision trails; 200 independently labelled positive/hard-negative held-out relationships; precision >=95%, recall >=80%; generalized identity | Zero selections and only four explicit scopes; reject loosening similarity threshold or story-specific keywords |
-| N02/N05-R1 | Read-only shared rank extension over 15 editions, up to 50 genuine admitted anchors; exact Main selected prefix and byte parity | Existing rank authority supplies 14 only; reject fabricating ranks or altering Main diversity caps |
-| N04-R1 | 300 independent claim labels, >=50 same-day cases, preserve contradictions, repeated syndicated facts and genuinely new claims | Human-labelled projection is not automatic extraction; reject count-based angle heuristics |
-| N01/N02-R2 | Real 3k/10k if archive available, 200-report increment; audit artifact retention; verify time window and nonempty payload; <=120 s target | Cache verified only identical replay; reject synthetic scale or empty payload benchmark |
-| N05-R2 | 90 actual edition/mode/viewport cases; 200 ms cached, 1.5 s cold, 100 ms expansion targets; no Main regression | UI integration and fallback not proved; reject green unit suite as substitute for real browser |
-Continue with warnings; no artificial gates; no forced count or merge without owner Approved.
+| N03-R13 | Generalized persistent issue membership beyond exact named scopes | all 17 anchors; up to 10 source-supported real stories; 210 regression and 200 independent labels; reject phrase patches/transitive union |
+| N04-R13 | Material novelty and editorial significance | 300 independent claims incl 50 same-day where available; reject headline count |
+| N01/N02-R14 | Exact incremental graph and projection, measure total cost | 200 actual updates <=4.17s; 30 paired timings; reject full archive recomputation |
+| N02/N05-R14 | Relevant outside-rank evidence and reporting-origin intelligence | 15 actual editions; reject forced membership or publisher-count independence |
+| N05-R15 | Actual reader, startup isolation and screenshot defects | seven viewports, 30 paired samples per primary viewport; reject eager loading and decorative redesign |
+Continue with warnings; no artificial gates, no mocks, no paid API, no merge without owner Approved.
 
 ## Stage 4 production batch — 2026-12-12
 N03-R1 partial: exact actor/object propositions, corpus specificity, explicit date distinction, headline witnesses for cross-action relations. Direct memberships only; no similarity threshold relaxation. Prior ID reuse requires surviving ranked/member witnesses and unique prior identity. N02/N05-R1 partial: shared selector diagnostics and Main prefix protection; no fabricated ranks or altered diversity. N04-R1 partial: count distinct typed propositions within one display family using existing automatic extraction; automatic extraction recall still unknown. N01/N02-R2 partial: retain actual relationship audit and detail replay artifact in existing CI; incremental relationship cache and timing pending. N05-R2 partial: reader provenance and warning; browser pending. New specificity values in producer config, not yet settings UI. Prior metrics are historical, not evidence for this commit. Independent labels, five critical and two general real-data falsifiers remain outstanding. No merge.
