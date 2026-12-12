@@ -42,7 +42,9 @@ export function distinctRankedAngles(rows){
  for(const row of rows.filter(visible)){
   const headline=reportAngleEvidence(row,publisherHeadlineBody(row));
   const data=editorialEvidenceFor(row),passages=[...new Set([...sourceAnglePassages(row),...rankedContextPassages(row)])];
-  const eligibleClaims=[...data.titleClaims,...data.excerptClaims.filter(claim=>passages.some(text=>(' '+norm(text)+' ').includes(' '+norm(claim.scope)+' ')))];
+  const normalizedPassages=passages.map(text=>' '+norm(text)+' '),claimsByScope=new Map();
+  for(const claim of [...data.titleClaims,...data.excerptClaims])if(claim.basis!=='role-action'){const key=norm(claim.scope);if(!claimsByScope.has(key))claimsByScope.set(key,[]);claimsByScope.get(key).push(claim);}
+  const eligibleClaims=[...data.titleClaims,...data.excerptClaims.filter(claim=>normalizedPassages.some(text=>text.includes(' '+norm(claim.scope)+' ')))];
   const contextual=passages.flatMap(text=>{
    const angles=rankedClauseAngles(row,text);
    if(angles.length)return angles;
@@ -58,7 +60,7 @@ export function distinctRankedAngles(rows){
   for(const evidence of candidates){
    if(!evidence?.scope||generic.has(evidence.label)||angleIsGeneric(evidence.label)||evidence.basis==='report-kind'||!ownSourceText(row,evidence.scope))continue;
    const scope=norm(evidence.scope);
-   const claims=[...data.titleClaims,...data.excerptClaims].filter(c=>c.basis!=='role-action'&&norm(c.scope)===scope);
+   const claims=claimsByScope.get(scope)||[];
    const correction=evidence.basis==='explicit-source-correction';
    const matching=correction?(byCorrection.get(scope)||[]):claims.length?(byTyped.get(typedKey(claims))||[]):[...new Set([...(byScope.get(scope)||[]),...(byRow.get(row.id)||[])])].sort((a,b)=>a.order-b.order);
    const repeated=matching.find(prior=>{

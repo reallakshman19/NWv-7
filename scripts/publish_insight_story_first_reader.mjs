@@ -25,7 +25,7 @@ const entities=buildEntityIndex(records,await optional(join(root,'entity-index.j
 const recoverCache=async name=>{try{return await optional(join(root,name));}catch(error){console.warn('[Insight] rebuilding invalid cache',name,error.message);return null;}};
 const priorRetrieval=await recoverCache('retrieval-cache.json'),priorScores=await recoverCache('semantic-score-cache.json'),priorRelationships=await recoverCache('relationship-cache.json');
 const priorProjection=await recoverCache('story-projection-cache.json');
-const projectionCache=incrementalCache(priorProjection,digest(['story-projection-v3',policy,rankPolicy]));
+const projectionCache=incrementalCache(priorProjection,digest(['story-projection-v4',policy,rankPolicy]));
 const retrieve=createCachedHybridRetriever(lexical,entities,semantic,records,policy,manifest.index,priorRetrieval,priorScores);
 const server=await createServer({configFile:false,server:{middlewareMode:true,watch:null},appType:'custom',logLevel:'error'});
 try{

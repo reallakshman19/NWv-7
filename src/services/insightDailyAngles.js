@@ -1,6 +1,7 @@
 // Pure reader projection: no NLP, rank scoring or network access.
 // Upstream evidence groups retain modality, polarity, changed quantities and
 // distinct source claims. Consolidation here is only exact claim identity.
+import {editorialDaySummary} from './insightEditorialDaySummary.js';
 import {annotateMaterialDevelopments} from './insightMaterialDevelopments.js';
 const normalize=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
 const dateOf=stamp=>Number.isFinite(Number(stamp))&&Number(stamp)>0?new Date(Number(stamp)).toISOString().slice(0,10):null;
@@ -48,8 +49,8 @@ export function projectDailyAngles(groups,claimKey,procedureKey,origin,originEvi
   }
   return [...days].sort(([a],[b])=>b.localeCompare(a)).map(([day,angles])=>{
     const groups=[...angles].sort(([a],[b])=>a.localeCompare(b)).map(([label,contributions])=>({label,contributions:contributions.sort((a,b)=>a.sources[0].publishedAt-b.sources[0].publishedAt||a.key.localeCompare(b.key))}));
-    const first=groups.flatMap(g=>g.contributions).sort((a,b)=>b.sources[0].publishedAt-a.sources[0].publishedAt||a.key.localeCompare(b.key))[0];
-    return {day,summary:first.text,angleCount:countPublishedAngles([{angles:groups}]),claimCount:groups.reduce((n,g)=>n+g.contributions.length,0),angles:groups};
+    const summary=editorialDaySummary(groups.flatMap(g=>g.contributions));
+    return {day,...summary,angleCount:countPublishedAngles([{angles:groups}]),claimCount:groups.reduce((n,g)=>n+g.contributions.length,0),angles:groups};
   });
 }
 
@@ -110,8 +111,8 @@ export function filterPublishedDays(days,cutoff){
  markDifferingPositions(retained);annotateMaterialDevelopments(retained);
  return [...grouped].sort(([a],[b])=>b.localeCompare(a)).map(([day,groups])=>{
   const angles=[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([label,contributions])=>({label,contributions:contributions.sort((a,b)=>a.sources[0].publishedAt-b.sources[0].publishedAt||a.key.localeCompare(b.key))}));
-  const claims=angles.flatMap(a=>a.contributions),first=[...claims].sort((a,b)=>b.sources[0].publishedAt-a.sources[0].publishedAt||a.key.localeCompare(b.key))[0];
-  return {day,angles,angleCount:countPublishedAngles([{angles}]),claimCount:claims.length,summary:first.text};
+  const claims=angles.flatMap(a=>a.contributions),summary=editorialDaySummary(claims);
+  return {day,angles,angleCount:countPublishedAngles([{angles}]),claimCount:claims.length,...summary};
  });
 }
 

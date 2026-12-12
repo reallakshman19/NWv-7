@@ -88,7 +88,7 @@
     "persistSemanticScores": true,
     "initialCandidateCount": 40
   },
-  "relationshipVersion": 17,
+  "relationshipVersion": 18,
   "identity": {
     "minDistinctiveObjectTerms": 2,
     "maxObjectDocumentFraction": 0.03
@@ -333,6 +333,287 @@
         },
         "objectPattern": "(?:a |the )?(?:stopgap )?(?:funding )?bill (?:to (?:avert|prevent|avoid) (?:a )?(?:government|govt) shutdown|to keep (?:the )?government open|to fund (?:the )?government)"
       }
+    ]
+  },
+  "issueFrame": {
+    "version": 1,
+    "processes": [
+      {
+        "id": "proceeding",
+        "terms": [
+          "hearing",
+          "ruling",
+          "order",
+          "petition",
+          "application",
+          "appeal",
+          "verdict",
+          "court",
+          "trial"
+        ]
+      },
+      {
+        "id": "inquiry",
+        "terms": [
+          "investigation",
+          "inquiry",
+          "probe",
+          "audit",
+          "review"
+        ]
+      },
+      {
+        "id": "search",
+        "terms": [
+          "search",
+          "capture",
+          "rescue",
+          "manhunt",
+          "evacuation",
+          "escape",
+          "escaped",
+          "missing"
+        ]
+      },
+      {
+        "id": "policy",
+        "terms": [
+          "policy",
+          "proposal",
+          "legislation",
+          "bill",
+          "amendment",
+          "regulation",
+          "ban",
+          "tariff",
+          "restrictions"
+        ]
+      },
+      {
+        "id": "negotiation",
+        "terms": [
+          "talks",
+          "negotiations",
+          "agreement",
+          "ceasefire",
+          "dispute",
+          "retaliation",
+          "retaliatory"
+        ]
+      },
+      {
+        "id": "filing",
+        "terms": [
+          "filing",
+          "filed",
+          "reporting",
+          "submission",
+          "disclosure"
+        ]
+      },
+      {
+        "id": "industrial",
+        "terms": [
+          "strike",
+          "walkout",
+          "protest",
+          "shutdown",
+          "closure",
+          "lockout"
+        ]
+      }
+    ],
+    "roles": [
+      {
+        "id": "decision",
+        "terms": [
+          "allows",
+          "allowed",
+          "permits",
+          "permitted",
+          "approves",
+          "approved",
+          "bars",
+          "barred",
+          "restricts",
+          "restricted",
+          "rules",
+          "ruled",
+          "orders",
+          "ordered",
+          "decides",
+          "decided",
+          "deferred",
+          "assures",
+          "assured",
+          "mandates",
+          "mandated",
+          "blocks",
+          "blocked",
+          "adopts",
+          "adopted"
+        ]
+      },
+      {
+        "id": "response",
+        "terms": [
+          "rejects",
+          "rejected",
+          "denies",
+          "denied",
+          "opposes",
+          "opposed",
+          "criticises",
+          "criticised",
+          "criticizes",
+          "criticized",
+          "responds",
+          "responded",
+          "warns",
+          "warned",
+          "claims",
+          "claimed",
+          "says",
+          "said",
+          "tells",
+          "told",
+          "reacting"
+        ]
+      },
+      {
+        "id": "development",
+        "terms": [
+          "filed",
+          "files",
+          "submitted",
+          "submits",
+          "announced",
+          "announces",
+          "launched",
+          "launches",
+          "begins",
+          "began",
+          "continues",
+          "continued",
+          "enters",
+          "entered",
+          "resumes",
+          "resumed",
+          "halts",
+          "halted",
+          "delayed",
+          "await",
+          "awaits",
+          "arrive",
+          "arrives",
+          "arrived",
+          "spotted",
+          "detected",
+          "confirms",
+          "confirmed",
+          "captured",
+          "darted",
+          "released",
+          "withdraws",
+          "withdrew",
+          "held",
+          "conducted",
+          "hoisted",
+          "hoist",
+          "killed",
+          "injured",
+          "attacked"
+        ]
+      },
+      {
+        "id": "impact",
+        "terms": [
+          "affects",
+          "affected",
+          "displaced",
+          "displaces",
+          "lost",
+          "losses",
+          "closed",
+          "shut",
+          "declines",
+          "declined",
+          "falls",
+          "fell",
+          "rises",
+          "rose",
+          "rebounds",
+          "rebounded",
+          "increased",
+          "decreased",
+          "hospitalised",
+          "hospitalized"
+        ]
+      },
+      {
+        "id": "prospective",
+        "terms": [
+          "seeks",
+          "sought",
+          "plans",
+          "planned",
+          "expects",
+          "expected",
+          "await",
+          "awaits",
+          "proposed",
+          "proposes",
+          "requests",
+          "requested"
+        ]
+      }
+    ],
+    "minSharedTerms": 2,
+    "crossDayMinSharedTerms": 3,
+    "ignoredContext": [
+      "amid",
+      "live",
+      "updates",
+      "update",
+      "latest",
+      "report",
+      "reports",
+      "reporting",
+      "officials",
+      "official",
+      "government",
+      "court",
+      "said",
+      "says",
+      "told",
+      "will",
+      "would",
+      "day",
+      "days",
+      "today",
+      "yesterday",
+      "case",
+      "cases",
+      "near",
+      "inside",
+      "outside",
+      "new",
+      "old",
+      "held",
+      "after",
+      "before",
+      "first",
+      "second",
+      "third",
+      "time",
+      "times",
+      "since",
+      "week",
+      "weeks",
+      "year",
+      "years",
+      "month",
+      "months"
     ]
   }
 }
