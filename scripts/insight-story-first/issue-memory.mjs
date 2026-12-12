@@ -11,7 +11,8 @@ export function reconcileIssueMemory(previous,audits,referenceMs,historyHours){
   const entry=entries.get(identity.id)||{id:identity.id,scope:identity.scope,firstSeenAt:compatible&&Number.isFinite(old.firstSeenAt)&&old.firstSeenAt<=referenceMs?old.firstSeenAt:referenceMs,lastSeenAt:referenceMs,anchors:[],witnessUrls:[]};
   entry.anchors.push(a.anchorUrl);
   entry.witnessUrls.push(...identity.witnessUrls.filter(url=>a.memberUrls.includes(url)));
-  entries.set(entry.id,entry);
+  entries.set(entry.id,{...entry,active:true});
  }
+ for(const old of prior.values())if(!entries.has(old.id)&&old.scope&&Number.isFinite(old.lastSeenAt)&&old.lastSeenAt>=cutoff&&old.lastSeenAt<=referenceMs)entries.set(old.id,{...old,active:false});
  return {version:1,referenceMs,entries:[...entries.values()].map(e=>({...e,anchors:[...new Set(e.anchors)].sort(),witnessUrls:[...new Set(e.witnessUrls)].sort()})).sort((a,b)=>a.id.localeCompare(b.id))};
 }
