@@ -1,5 +1,7 @@
 import {newsUrl} from './newsStoryIdentity.js';
 import {isInsightReportCurrent,isInsightHistoricalReport,withinInsightHistoryWindow,INSIGHT_RETENTION_HOURS} from './insightRetention.js';
+import {sourceOriginEvidence} from './insightSourceOrigin.js';
+import {canonicalPublisherFamily,isVerifiedPublisherFamily} from '../insight/src/pipeline/publisherIdentity.ts';
 import {classifyReportingKind} from './insightNewsFacets.js';
 
 export const visibleRankedReport=row=>Boolean(row?.id&&row.url&&row.title&&!row.hidden&&row.publishedAt>0);
@@ -38,7 +40,8 @@ export function historicalRankedWitnesses(event,anchor,now,currentRows,hours){
    // Historical occurrence IDs are record-scoped, never assumed equal to
    // current engine anchor IDs; source chronology remains explicit.
    occurrenceAnchorId:'history:'+recordId,hidden:false,rankedHistorical:true,observedAt:Number(observedAt)};
-  out.push({...row,kind:classifyReportingKind(row)});
+  const origin=sourceOriginEvidence(row);
+  out.push({...row,publisherFamily:isVerifiedPublisherFamily(row)?canonicalPublisherFamily(row):null,attributedOrigin:origin.agency,originKind:origin.kind,relay:origin.relay,kind:classifyReportingKind(row)});
  }
  for(const observation of continuity.historyHours?[]:continuity.observations||[])add(observation.source,continuity.id,observation.observedAt);
  for(const observation of continuity.sourceObservations||[])add(observation.source,continuity.id,observation.observedAt);

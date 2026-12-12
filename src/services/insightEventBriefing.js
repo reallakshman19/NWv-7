@@ -32,6 +32,7 @@ function report(id, story, hidden, prepared, facets) {
     attributedOrigin: origin.agency, originKind: origin.kind, relay: origin.relay, title: text(story.title), excerpt: text(story.summary),
     url: safeReportUrl(story.canonicalUrl) || safeReportUrl(story.url), originalReportUrl: safeReportUrl(story.url),
     publishedAt: uncertainTime ? null : (publicationTime(story.publishedAt)||null),
+    timestampConfidence:story.timestampConfidence,publishedAtSource:story.publishedAtSource||story.timestampSource,status:story.status,expiresAt:story.expiresAt,expiryAt:story.expiryAt,eventDate:story.eventDate,eventOccurrenceId:story.eventOccurrenceId,incidentId:story.incidentId,
     category: text(story.category), region: text(story.region),
     source: publisher, imageUrl: story.imageUrl, image: story.image, thumbnail: story.thumbnail,
     imageAlternatives: story.imageAlternatives, imageObservations: story.imageObservations,

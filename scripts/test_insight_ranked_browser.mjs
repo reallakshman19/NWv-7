@@ -66,6 +66,20 @@ try{
     if(name==='sources')assert.ok(await detail.getByRole('region',{name:region,exact:true}).locator('a[href^="http"]').count()>0);
    });
   }
+  await capture('settings-roundtrip',async()=>{
+   await page.goto(base+'#/settings',{waitUntil:'domcontentloaded'});
+   const history=page.getByRole('combobox',{name:'Insight history window'});
+   await history.waitFor({timeout:20000});
+   await history.selectOption('72');
+   await page.getByRole('combobox',{name:'Insight text size'}).selectOption('large');
+   await page.reload({waitUntil:'domcontentloaded'});
+   await history.waitFor({timeout:20000});
+   assert.equal(await history.inputValue(),'72');
+   assert.equal(await page.getByRole('combobox',{name:'Insight text size'}).inputValue(),'large');
+   await page.goto(base+'#/insight',{waitUntil:'domcontentloaded'});
+   await page.locator('[data-insight-briefing][data-reading-size="large"]').waitFor({timeout:120000});
+   if(width<=720){const first=list.locator('.ib-event').first();await first.click();await page.getByRole('button',{name:'All stories'}).click();assert.ok(await first.isFocused());}
+  });
   await context.close();
  }
 }finally{

@@ -16,7 +16,7 @@ const get=(result,id)=>result?.storiesById instanceof Map?result.storiesById.get
   try{
    const url=new URL(row.canonicalUrl||row.url);
    if(!/^https?:$/.test(url.protocol)||url.username||url.password||!hasInsightPublicationTime(row))return null;
-   return {key,reportId:row.id,url:url.href,title:row.title,publisher:row.source||row.sourceGroup||null,publishedAt:Number(row.publishedAt),...(archive?{excerpt:String(row.summary||row.excerpt||'').slice(0,historyPolicy.maxSourceExcerptChars),timestampConfidence:row.timestampConfidence,publishedAtSource:row.publishedAtSource,status:row.status,expiresAt:row.expiresAt,expiryAt:row.expiryAt}:{}),...(row.occurrenceAnchorId?{occurrenceAnchorId:row.occurrenceAnchorId}:{})};
+   return {key,reportId:row.id,url:url.href,title:row.title,publisher:row.source||row.sourceGroup||null,sourceGroup:row.sourceGroup,sourceDistributionType:row.sourceDistributionType,publishedAt:Number(row.publishedAt),...(archive?{excerpt:String(row.summary||row.excerpt||'').slice(0,historyPolicy.maxSourceExcerptChars),timestampConfidence:row.timestampConfidence,publishedAtSource:row.publishedAtSource,status:row.status,expiresAt:row.expiresAt,expiryAt:row.expiryAt}:{}),...(row.occurrenceAnchorId?{occurrenceAnchorId:row.occurrenceAnchorId}:{})};
   }catch{return null;}
  }
  function scopeReferences(members,reference){
@@ -121,7 +121,7 @@ export function reconcileStoryRegistry(result,previous,observedAt,{historyHours}
   // an original URL. A coarse parent overlap cannot authorize sibling history.
   const oldUrls=new Set((prior?.memberSources||[]).map(s=>s.url));
   const sameOccurrence=Boolean(prior&&row.memberSources.some(s=>oldUrls.has(s.url)));
-  const sourceObservations=archive?[...new Map([...(sameOccurrence?(prior.sourceObservations||[]):[]),...(sameOccurrence?(prior.memberSources||[]).map(source=>({source,observedAt:prior.observedAt})):[]),...row.memberSources.map(source=>({source,observedAt:stamp}))].map(item=>[item.source.url,item])).values()].filter(item=>within(item.source.publishedAt,stamp)&&within(item.observedAt,stamp)).sort((a,b)=>b.source.publishedAt-a.source.publishedAt).slice(0,policy.storyHistoryMaxEntries):[];
+  const sourceObservations=archive?[...new Map([...row.memberSources.map(source=>({source,observedAt:stamp})),...(sameOccurrence?(prior.memberSources||[]).map(source=>({source,observedAt:prior.observedAt})):[]),...(sameOccurrence?(prior.sourceObservations||[]):[])].map(item=>[JSON.stringify([item.source.url,item.source.title,item.source.excerpt]),item])).values()].filter(item=>within(item.source.publishedAt,stamp)&&within(item.observedAt,stamp)).sort((a,b)=>b.source.publishedAt-a.source.publishedAt).slice(0,policy.storyHistoryMaxEntries):[];
   return {...row,...(archive?{sourceObservations}:{}),id,firstObservedAt:prior?.firstObservedAt||prior?.observedAt||stamp,observations:observations.slice(-policy.storyHistoryMaxEntries),keyObservations,historicalKeys,history:history.slice(-policy.storyHistoryMaxEntries),linked:[],linkEvidence:[],predecessors:prior?(prior.predecessors||[]):candidates,continuity:prior?'retained':candidates.length?'ambiguous':'new'};
  });
  const activeIndex=new Map(),scopeIndex=new Map(),historicalIndex=new Map();

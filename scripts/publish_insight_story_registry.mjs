@@ -7,7 +7,7 @@ const path='public/newsdata/insight_latest.json',maxBytes=3000000;
 const arg=name=>{const pos=process.argv.indexOf(name);return pos<0?null:process.argv[pos+1];};
 const check=process.argv.includes('--check');
 const previousPath=arg('--previous'),currentPath=arg('--current'),outputPath=arg('--output');
-if(!check&&(previousPath||currentPath||outputPath))throw Error('Replay input is read-only; use --check');
+if(!check&&(previousPath||currentPath||outputPath||arg('--sections')))throw Error('Replay input is read-only; use --check');
 // Explicit exclusive-create output for independent consumer replay. Never
 // overwrite an existing publication or archive in read-only replay mode.
 if(process.argv.includes('--output')&&!outputPath)throw Error('--output requires a new file path');
@@ -62,7 +62,14 @@ try{
  }catch(error){console.warn('[Insight snapshot reference]',error.message);}
  let output=JSON.stringify({...current,storyRegistry,publishedRankHistory});
  while(Buffer.byteLength(output)>maxBytes&&trim())output=JSON.stringify({...current,storyRegistry,publishedRankHistory});
- if(Buffer.byteLength(output)>maxBytes)throw Error('Continuity metadata exceeds existing snapshot budget; original publication retained');
+ if(Buffer.byteLength(output)>maxBytes){
+  // Preserve the acquired edition and rank references even when the optional
+  // continuity payload cannot fit. The reader can rebuild from live sources.
+  console.warn('[Insight archive] Registry exceeds publication budget; retaining native source edition and compatible rank references');
+  output=JSON.stringify({...current,storyRegistry:undefined,publishedRankHistory});
+  if(Buffer.byteLength(output)>maxBytes)output=JSON.stringify({...current,storyRegistry:undefined,publishedRankHistory:undefined});
+  if(Buffer.byteLength(output)>maxBytes){throw Error('Native source edition exceeds existing payload budget; original publication retained');}
+ }
  if(check&&outputPath)await writeFile(outputPath,output,{flag:'wx'});
  if(!check){
   await writeFile(path+'.registry.tmp',output);

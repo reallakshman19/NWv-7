@@ -30,11 +30,12 @@ function ReportRow({row, excerpt=false, claims=[], versions=[], media}) {
 export default function InsightBriefingDetail({event, view, setView, headingRef,historyHours,observedAt,onSelectOccurrence,eventsById,showImages,summaryLimit=2,timelineLimit,publishedMedia,mediaClock=observedAt}) {
   const continuity=useMemo(()=>{
     const within=row=>withinInsightHistoryWindow(row.observedAt,observedAt,historyHours)&&(!row.source||isInsightHistoricalReport(row.source,observedAt,historyHours));
-    return event.continuity?{...event.continuity,history:event.continuity.history.filter(within),linked:event.continuity.linked.filter(within).map(row=>({...row,observations:(row.observations||[]).filter(within)})),predecessors:event.continuity.predecessors.filter(within),observations:(event.continuity.observations||[]).filter(within),thread:event.continuity.thread?{...event.continuity.thread,occurrences:event.continuity.thread.occurrences.filter(row=>row.id===event.continuity.id||within(row)).map(row=>({...row,observations:(row.observations||[]).filter(within)}))}:null}:null;
+    const observations=row=>({...row,observations:(row.observations||[]).filter(within),sourceObservations:(row.sourceObservations||[]).filter(within)});
+    return event.continuity?{...observations(event.continuity),history:event.continuity.history.filter(within),linked:event.continuity.linked.filter(within).map(observations),predecessors:event.continuity.predecessors.filter(within),observations:(event.continuity.observations||[]).filter(within),thread:event.continuity.thread?{...event.continuity.thread,occurrences:event.continuity.thread.occurrences.filter(row=>row.id===event.continuity.id||within(row)).map(observations)}:null}:null;
   },[event,observedAt,historyHours]);
   const projection=useMemo(()=>createEditorialViewProjection(event),[event]);
   const comparisonView=view==='Perspectives'||view==='Timeline';
-  const hasEarlierCoverage=Boolean(continuity&&(continuity.observations?.length||continuity.linked?.length||continuity.thread?.occurrences.length>1));
+  const hasEarlierCoverage=Boolean(continuity&&(continuity.sourceObservations?.length||continuity.observations?.length||continuity.linked?.length||continuity.thread?.occurrences.length>1));
   const historyView=hasEarlierCoverage||event.visibleCount>1;
   const historyGroups=useMemo(()=>{
     if(!historyView)return [];
