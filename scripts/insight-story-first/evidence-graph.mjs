@@ -8,6 +8,7 @@ import {explicitEventId,hasConflictingEventIdentity,isGenericPublisherPage} from
 import {qualifiedThreadKey} from '../../src/services/insightStoryThread.js';
 import {sourceOriginEvidence} from '../../src/services/insightSourceOrigin.js';
 
+import {canonicalPropositionKey} from '../../src/services/insightPropositionSemantics.js';
 import {propositionIdentity,buildObjectIndex,comparePropositions} from './claim-relationships.mjs';
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -19,8 +20,8 @@ export function projectLedgerSource(record){
 export function prepareEvidence(row,editorial=readEditorialEvidence(row)) {
   const refs=readScopedReferences(row),succession=readLeadershipSuccession(row);
   const claims=editorial.titleClaims.filter(c=>c.basis!=='role-action'&&c.actor?.length&&c.object?.length);
-  const headlinePropositions=editorial.titleClaims.map(c=>propositionIdentity(c,editorialClaimKey(c))).filter(Boolean);
-  const propositions=[...headlinePropositions,...editorial.excerptClaims.map(c=>propositionIdentity(c,editorialClaimKey(c))).filter(Boolean)];
+  const headlinePropositions=editorial.titleClaims.map(c=>propositionIdentity(c,canonicalPropositionKey(editorialClaimKey(c)))).filter(Boolean);
+  const propositions=[...headlinePropositions,...editorial.excerptClaims.map(c=>propositionIdentity(c,canonicalPropositionKey(editorialClaimKey(c)))).filter(Boolean)];
   const scopes=refs.thread.map(key=>qualifiedThreadKey(key,row)).filter(Boolean);
   if(succession)scopes.push(succession.key);
   return {row,refs,propositions,headlinePropositions,scopes:[...new Set(scopes)],succession,assertion:readSourceAssertion(row),claims,origin:sourceOriginEvidence(row),explicitId:explicitEventId(row)};
@@ -57,7 +58,7 @@ export function classifyEvidence(left,right,retrieval=null,objectIndex=null,poli
 // identity, ambiguous multi-scope reports are never used as bridge members.
 export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previousCache) {
   const prepared=new Map(),byCanonical=new Map(),scopeGroups=new Map(),direct=new Map();
-  const cached=previousCache?.version===policy?.relationshipVersion&&previousCache.digest===hash(previousCache.entries)?new Map(previousCache.entries):new Map();
+  const cached=previousCache&&Array.isArray(previousCache.entries)&&previousCache.version===policy?.relationshipVersion&&previousCache.digest===hash(previousCache.entries)?new Map(previousCache.entries):new Map();
   const entries=[];let reused=0,computed=0;
   const add=(map,key,id)=>{if(!map.has(key))map.set(key,new Set());map.get(key).add(id);};
   for(const record of records){

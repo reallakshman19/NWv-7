@@ -29,6 +29,7 @@ try{
  const {newsUrl}=await server.ssrLoadModule('/src/services/newsStoryIdentity.js');
  const {classifyReportingKind}=await server.ssrLoadModule('/src/services/insightNewsFacets.js');
  const {editorialClaimKey}=await server.ssrLoadModule('/src/insight/src/cluster/sourceAssertion.js');
+ const {canonicalPropositionKey}=await server.ssrLoadModule('/src/services/insightPropositionSemantics.js');
  let priorClaims=null;
  try{priorClaims=await optional(join(root,'editorial-claim-cache.json'));}catch(error){console.warn('[Insight] rebuilding invalid editorial cache:',error.message);}
  const graph=buildEvidenceGraph(records,manifest.referenceMs,policy.historyHours,policy,priorClaims);
@@ -48,7 +49,7 @@ try{
   const rows=result.members.map(row=>({...row,kind:classifyReportingKind(row)}));
   const angles=distinctRankedAngles(rows),days=projectDailyAngles(angles);
   const angleLabels=[...new Set(days.flatMap(day=>day.angles.map(a=>a.label)))];
-  const angleCount=countEditorialAngles(angles,editorialClaimKey);
+  const angleCount=countEditorialAngles(angles,c=>canonicalPropositionKey(editorialClaimKey(c)));
   const memberUrls=[...new Set(rows.map(row=>row.url))];
   audits.push({rank,anchorUrl,storyId:result.storyId,status:angleCount>=rankPolicy.minimumDistinctAngles?'selected-candidate':'insufficient-angles',candidateCount:candidates.total,verifiedMembers:rows.length,angleCount,edges:result.edges});
   if(angleCount<rankPolicy.minimumDistinctAngles||!days.length)continue;

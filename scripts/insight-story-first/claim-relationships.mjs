@@ -5,7 +5,7 @@ const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
 export function propositionIdentity(claim,canonicalKey){
  const actor=keys(claim?.actor),object=keys(claim?.object);
  if(!actor.length||!object.length||!claim?.predicate)return null;
- return {actor,object,basis:claim.basis,predicate:claim.predicate,action:canonicalKey?JSON.parse(canonicalKey)[3]:claim.action||null,state:claim.state||null,modality:claim.modality||null,polarity:claim.polarity||null,quantities:keys(claim.quantities),timeScope:keys(claim.timeScope),scope:claim.scope};
+ return {actor,object,basis:claim.basis,predicate:claim.predicate,action:canonicalKey?JSON.parse(canonicalKey)[3]:claim.action||null,state:claim.state||null,modality:claim.modality||null,polarity:canonicalKey?JSON.parse(canonicalKey)[5]:claim.polarity||null,quantities:keys(claim.quantities),timeScope:keys(claim.timeScope),scope:claim.scope};
 }
 export function buildObjectIndex(prepared){
  const postings=new Map(),frequency=new Map();
