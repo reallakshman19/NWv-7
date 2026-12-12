@@ -13,8 +13,14 @@ export function buildEpisodeIndex(prepared,policy){
  const stop=new Set([...policy.stopWords,...policy.referenceIdentity.ignoredNames,...policy.issueFrame.ignoredContext]);
  const useful=t=>t.length>=policy.minTokenLength&&!stop.has(t)&&/\p{L}/u.test(t);
  const span=text=>({text,words:unique(tokens(text).filter(useful))});
- // A coordinated list of proper names can denote multiple distinct subjects.
- const compoundTitle=text=>/\p{Lu}[\p{L}\p{M}\p{N}-]+\s*(?:,|\s+and\s+|\s+&\s+)\s*\p{Lu}[\p{L}\p{M}\p{N}-]+(?:\s*(?:,|\s|$))/u.test(String(text||''));
+ // A list of proper names is not enough: appositives and multiple
+ // participants are normal. Require a grouped heading and an explicit
+ // plurality witness in the remaining headline.
+ const compoundTitle=text=>{
+  const [heading,...rest]=String(text||'').split(':');
+  return rest.length>0&&/\p{Lu}[\p{L}\p{M}\p{N}-]+\s*(?:,|\s+and\s+|\s+&\s+)\s*\p{Lu}[\p{L}\p{M}\p{N}-]+/u.test(heading)&&
+   /\b(?:two|three|four|twin|multiple|several|pair of|both)\b/iu.test(rest.join(':'));
+ };
  const phrases=text=>{const ts=tokens(text),out=[];for(let i=0;i+1<ts.length;i++)if(useful(ts[i])&&useful(ts[i+1])&&ts[i]!==ts[i+1])out.push(ts[i]+' '+ts[i+1]);return unique(out);};
  for(const [id,v] of prepared){
   const title=span(v.row.title),lead=String(v.row.summary||v.row.excerpt||'').slice(0,policy.referenceIdentity.maxLeadCharacters);
