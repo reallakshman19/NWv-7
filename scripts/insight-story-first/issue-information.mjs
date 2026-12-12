@@ -8,15 +8,19 @@ export function buildIssueInformation(days){
   for(const st of c.sourceStatements||[]){
    if(!st.text||!st.url||!Number.isFinite(st.publishedAt)||!c.sources.some(s=>s.url===st.url&&s.publishedAt===st.publishedAt))continue;
    const typed=(c.typedStatements||[]).filter(t=>t.url===st.url&&t.publishedAt===st.publishedAt&&t.text===st.text).map(t=>t.key);
-   const witness={key:c.key,text:st.text,url:st.url,reportedAt:st.publishedAt,typed:typed.length>0};
-   const prior=byKey.get(c.key);
-   if(!prior||sort(witness,prior)<0)byKey.set(c.key,witness);
+   // A grouped contribution can contain several distinct typed facts. Preserve
+   // each first source witness instead of allowing the group key to erase it.
+   for(const identity of typed.length?[...new Set(typed)]:[c.key]){
+    const witness={key:c.key,identity,text:st.text,url:st.url,reportedAt:st.publishedAt,typed:typed.length>0};
+    const prior=byKey.get(identity);
+    if(!prior||sort(witness,prior)<0)byKey.set(identity,witness);
+   }
   }
  }
  const first=[];
  for(const item of [...byKey.values()].sort(sort)){
-  const text=normalize(item.text);if(!text||seenText.has(text))continue;
-  seenText.add(text);first.push(item);
+  const text=normalize(item.text),identity=item.typed?JSON.stringify([text,item.identity]):text;if(!text||seenText.has(identity))continue;
+  seenText.add(identity);first.push(item);
  }
  const buckets=new Map();
  for(const item of first){const day=new Date(item.reportedAt).toISOString().slice(0,10);const list=buckets.get(day)||[];list.push(item);buckets.set(day,list);}
