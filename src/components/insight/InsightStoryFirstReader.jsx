@@ -67,7 +67,7 @@ export default function InsightStoryFirstReader({publication}){
       {current&&showReader&&<article className="ib-detail" aria-label="Event briefing">
        <h2>{current.rankedTitle||current.title}</h2>
        {current.originSummary?<span className="ib-meta">{current.originSummary.creditedAgencies.length} credited agencies · {current.originSummary.publisherEstimates.length} publisher-origin estimates · {current.originSummary.unverifiedReports} unverified reports · {current.reportCount} reports <span title="These are source-evidence categories, not proof of independent journalism">ⓘ</span></span>:Number.isInteger(current.originCount)&&<span className="ib-meta">{current.originCount} reported-origin estimates · {current.reportCount} reports</span>}
-       {detail&&<InsightKnowledgeSummary knowledge={detail.knowledgeState} cutoff={cutoff}/>}
+       {detail&&<InsightKnowledgeSummary knowledge={detail.knowledgeState} information={detail.information} cutoff={cutoff}/>}
        {prefs.showImages&&/^https?:\/\//i.test(current.imageUrl||'')&&<img className="ib-story-image" src={current.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer"/>}
        {detail&&<p className="ib-coverage-note">{visibleDays.length} contribution day{visibleDays.length===1?'':'s'} in the selected history{visibleDays.length<=1?' — cross-day development not established.':'. Dates reflect publication, not necessarily event occurrence.'}</p>}
        <div className="ib-headline-angles">{current.angleLabels.map(label=><button type="button" key={label} className="ib-angle-label" onClick={()=>setFocusAngle(old=>old===label?null:label)}>{label}</button>)}</div>
