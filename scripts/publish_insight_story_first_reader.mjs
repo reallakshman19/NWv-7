@@ -1,4 +1,5 @@
 import {reconcileRankLedger,rankCandidateIndex,storyRankEvidence,readArchivedRankObservations} from './insight-story-first/rolling-rank-ledger.mjs';
+import {editorialScore,validateEditorialWeights} from './insight-story-first/editorial-score.mjs';
 import {historicalAnchors,editorialEvidence,compareEditorial} from './insight-story-first/historical-anchors.mjs';
 import {reconcileIssueMemory} from './insight-story-first/issue-memory.mjs';
 import {supplementTypedClaims,attachTypedStatements} from './insight-story-first/typed-claim-contributions.mjs';
@@ -123,11 +124,13 @@ try{
  await mkdir(output,{recursive:true});
  const previousPublication=priorPublication;
  const summaries=[];
+ const scoring={weights:rankPolicy.editorialWeights,candidateLimit:rankPolicy.candidateLimit,referenceMs:manifest.referenceMs,historyHours:policy.historyHours};
+ for(const entry of details.values())entry.detail.editorialScore=editorialScore(entry.detail,scoring);
  for(const {detail,rankAnchors,imageUrl} of [...details.values()].sort(compareEditorial).slice(0,rankPolicy.storyLimit)){
   const file='detail-'+hash(detail)+'.json';await atomicIfChanged(join(output,file),detail);
-  summaries.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,originCount:detail.reportingOrigins.length,originSummary:detail.originSummary,dayCount:detail.days.length,reportDayCount:detail.reportDayCount,reportedDifferenceCount:detail.knowledgeState.reportedDifferenceCount,perspectiveCount:detail.knowledgeState.distinctPerspectives.length,historicalRankEditionCount:detail.historicalRankEvidence.length,editorialEvidence:detail.editorialEvidence,rankHighlight:[...detail.historicalRankEvidence].sort((a,b)=>a.rank-b.rank||b.rankedAt-a.rankedAt)[0]||null,detail:file,imageUrl});
+  summaries.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,originCount:detail.reportingOrigins.length,originSummary:detail.originSummary,dayCount:detail.days.length,reportDayCount:detail.reportDayCount,reportedDifferenceCount:detail.knowledgeState.reportedDifferenceCount,perspectiveCount:detail.knowledgeState.distinctPerspectives.length,historicalRankEditionCount:detail.historicalRankEvidence.length,editorialEvidence:detail.editorialEvidence,editorialScore:detail.editorialScore,rankHighlight:[...detail.historicalRankEvidence].sort((a,b)=>a.rank-b.rank||b.rankedAt-a.rankedAt)[0]||null,detail:file,imageUrl});
  }
- const publication={version:1,selectionMode:'rolling-evidence',rankedAt:authority.rankedAt,referenceMs:manifest.referenceMs,rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,rankedCount:authority.rows.length,rankDiagnostics:authority.rankDiagnostics||null,semanticAvailable,rankCoverage,stories:summaries};
+ const publication={version:1,selectionMode:'rolling-evidence',rankedAt:authority.rankedAt,referenceMs:manifest.referenceMs,rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,rankedCount:authority.rows.length,rankDiagnostics:authority.rankDiagnostics||null,semanticAvailable,rankCoverage,editorialPolicy:{version:1,weights:validateEditorialWeights(rankPolicy.editorialWeights)},stories:summaries};
  // Publish full reader edition as one Git transaction. The rank trace and
  // unresolved evidence remain in producer storage, never in browser payload.
  if(graph.cache!==priorClaims)await atomic(join(root,'editorial-claim-cache.json'),graph.cache);
