@@ -1,0 +1,22 @@
+import {newsUrl} from './newsStoryIdentity.js';
+import rankPolicy from '../../config/insight_ranked_briefing.json';
+export function isStoryFirstManifest(value){
+ return Boolean(value?.version===1&&Number.isFinite(value.rankedAt)&&value.rankedAt>0&&Number.isFinite(value.referenceMs)&&value.referenceMs>=value.rankedAt&&typeof value.preferenceFingerprint==='string'&&typeof value.rankingPolicyVersion==='string'&&Array.isArray(value.stories)&&value.stories.every(s=>typeof s.id==='string'&&typeof s.title==='string'&&/^detail-[a-f0-9]{64}\.json$/.test(s.detail)&&Array.isArray(s.memberUrls)&&Array.isArray(s.rankAnchors)&&s.rankAnchors.every(a=>Number.isInteger(a.rank)&&a.rank>=1&&a.rank<=rankPolicy.candidateLimit&&s.memberUrls.includes(a.url))&&Array.isArray(s.angleLabels)&&s.angleCount>=rankPolicy.minimumDistinctAngles)&&new Set(value.stories.map(s=>s.id)).size===value.stories.length);
+}
+export function selectStoryFirstEdition(manifest,authority,fingerprint){
+ if(!isStoryFirstManifest(manifest))return {stories:[],provenance:'unavailable',rankedAt:null,rankedCount:0};
+ const matching=authority?.version===1&&authority.preferenceFingerprint===fingerprint&&authority.rankingPolicyVersion===manifest.rankingPolicyVersion&&Array.isArray(authority.rows)&&Number.isFinite(authority.rankedAt);
+ const byUrl=new Map();
+ for(const story of manifest.stories)for(const url of story.memberUrls){if(!byUrl.has(url))byUrl.set(url,[]);byUrl.get(url).push(story);}
+ if(matching){
+  const selected=new Map();
+  const rows=authority.rows.filter(r=>Number.isInteger(r.rank)&&r.rank>=1&&r.rank<=rankPolicy.candidateLimit).sort((a,b)=>a.rank-b.rank);
+  for(const row of rows){const candidates=byUrl.get(newsUrl(row.story));if(candidates?.length===1&&!selected.has(candidates[0].id))selected.set(candidates[0].id,{...candidates[0],topRank:row.rank,rankedTitle:row.story.title||candidates[0].title});}
+  // A zero match is a real incomplete current edition, not permission to
+  // silently relabel previous rankings. Preserve a separately marked view.
+  if(selected.size)return {stories:[...selected.values()].slice(0,rankPolicy.storyLimit),provenance:'current-rank',rankedAt:authority.rankedAt,rankedCount:rows.length};
+ }
+ if(manifest.preferenceFingerprint!==fingerprint)return {stories:[],provenance:'incompatible-preferences',rankedAt:manifest.rankedAt,rankedCount:manifest.rankedCount};
+ const stories=manifest.stories.map(s=>({...s,topRank:Math.min(...s.rankAnchors.map(a=>a.rank))})).filter(s=>Number.isFinite(s.topRank)).sort((a,b)=>a.topRank-b.topRank).slice(0,rankPolicy.storyLimit);
+ return {stories,provenance:'published-reference',rankedAt:manifest.rankedAt,rankedCount:manifest.rankedCount};
+}

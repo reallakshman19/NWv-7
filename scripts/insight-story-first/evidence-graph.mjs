@@ -35,8 +35,8 @@ export function classifyEvidence(left,right,retrieval=null){
   const shared=left.scopes.filter(key=>right.scopes.includes(key)&&(!key.startsWith('leadership-succession:')||compatibleSuccession(left.succession,right.succession)));
   if(!occurrenceConflict&&left.explicitId&&left.explicitId===right.explicitId)return relation('same-occurrence','explicit source occurrence identifier',left,right,[left.explicitId]);
   if(!occurrenceConflict&&typed.relation==='same'&&left.assertion?.date&&left.assertion.date===right.assertion?.date&&equalClaims.length)return relation('same-occurrence','same dated typed assertion',left,right,equalClaims.map(c=>c.scope));
-  if(shared.length===1)return relation('same-story','qualified shared source scope',left,right,shared,shared[0]);
-  if(shared.length>1)return relation('uncertain','multiple source scopes require disambiguation',left,right,shared);
+  if(shared.length===1&&left.scopes.length===1&&right.scopes.length===1)return relation('same-story','qualified shared source scope',left,right,shared,shared[0]);
+  if(shared.length>0)return relation('uncertain','multiple source scopes require disambiguation',left,right,shared);
   // A conflicting event identity does not by itself prove two events are
   // unrelated as a continuing story. Never discard separate occurrences.
   if(occurrenceConflict)return relation('uncertain','distinct or conflicting occurrence identity',left,right,common.direct);

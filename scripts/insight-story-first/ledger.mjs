@@ -1,11 +1,5 @@
-export function canonicalReportUrl(value) {
-  // Conservative HTTP(S) identity: preserve path and non-tracking query order.
-  // No inference about syndication or whether different URLs share content.
-  const m=String(value||"").trim().match(/^(https?):\/\/([a-z0-9.-]+(?::[0-9]+)?)(\/[^?#\s]*)?(\?[^#\s]*)?(?:#[^\s]*)?$/i);
-  if(!m)return null;
-  const query=(m[4]||"").slice(1).split("&").filter(Boolean).filter(part=>!/^utm_|^(fbclid|gclid|at_medium|at_campaign|traffic_source)(?:=|$)/i.test(part));
-  return m[1].toLowerCase()+"://"+m[2].toLowerCase()+(m[3]||"/")+(query.length?"?"+query.join("&"):"");
-}
+import {canonicalNewsUrl} from '../../src/services/newsStoryIdentity.js';
+export function canonicalReportUrl(value) { return canonicalNewsUrl(value)||null; }
 
 export function reportContent(row) {
   return JSON.stringify([String(row.title||"").normalize("NFKC").trim(),String(row.summary??row.excerpt??"").normalize("NFKC").trim()]);

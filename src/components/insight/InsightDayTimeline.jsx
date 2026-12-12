@@ -1,8 +1,10 @@
-import React from 'react';
+import React,{useEffect,useRef} from 'react';
 import '../../styles/InsightDayTimeline.css';
-import {safeReportUrl} from '../../services/insightEventBriefing.js';
-export default function InsightDayTimeline({days}){
- return <section className="ib-compact-timeline" aria-label="Story timeline">
+function safeReportUrl(value){try{const url=new URL(value);return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password?url.href:null;}catch{return null;}}
+export default function InsightDayTimeline({days,focusAngle}){
+ const root=useRef(null);
+ useEffect(()=>{if(!focusAngle)return;const target=[...(root.current?.querySelectorAll('.ib-day-disclosure')||[])].find(el=>[...el.querySelectorAll('.ib-day-angle')].some(a=>a.getAttribute('aria-label')===focusAngle));if(target){target.open=true;target.querySelector('summary')?.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});}},[focusAngle,days]);
+ return <section ref={root} className="ib-compact-timeline" aria-label="Story timeline">
   <h3>Story timeline <span className="ib-meta" title="Publication dates in UTC, not verified event dates">ⓘ</span></h3>
   {days.length?<ol>{days.map(day=><li key={day.day}>
    <details className="ib-day-disclosure">

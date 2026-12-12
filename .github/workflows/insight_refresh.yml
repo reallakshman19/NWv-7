@@ -12,6 +12,9 @@ on:
       - 'scripts/*insight*'
       - 'scripts/insight-story-first/**'
       - 'config/insight_story_first.json'
+      - 'src/services/insightDailyAngles.js'
+      - 'src/services/insightStoryFirstPublication.js'
+      - 'src/components/insight/Insight*Timeline.jsx'
 
 permissions:
   contents: read
@@ -24,7 +27,7 @@ jobs:
   certify:
     if: github.event_name == 'pull_request' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,6 +43,18 @@ jobs:
       - name: Replay independent ledger and lexical index on actual archive (advisory)
         continue-on-error: true
         run: node scripts/test_insight_story_first_ledger.mjs
+      - name: Replay producer manifest, shard identity and cache reuse (advisory)
+        continue-on-error: true
+        run: node scripts/test_insight_story_first_publication.mjs
+      - name: Replay semantic producer and ranked projection from actual archive (advisory)
+        continue-on-error: true
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          python -m pip install --disable-pip-version-check -r scripts/insight-story-first/requirements.txt
+          node scripts/publish_insight_story_first_ledger.mjs --store "$RUNNER_TEMP/insight-story-first"
+          python scripts/insight-story-first/semantic_embeddings.py --store "$RUNNER_TEMP/insight-story-first"
+          python scripts/insight-story-first/semantic_embeddings.py --store "$RUNNER_TEMP/insight-story-first"
+          node scripts/publish_insight_story_first_reader.mjs --store "$RUNNER_TEMP/insight-story-first" --output "$RUNNER_TEMP/insight-story-first-reader"
       - name: Verify genuine dates, source identities, retention and failed-acquisition guards
         run: python -m pytest scripts/test_insight_acquisition.py scripts/test_validate_insight_prefetch_output.py scripts/test_insight_collector_json_contract.py scripts/test_insight_source_policy.py scripts/test_insight_adaptive_source_health.py scripts/test_section_source_policy.py -q
 
@@ -51,7 +66,7 @@ jobs:
       github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
       vars.DATA_ACQUISITION_MODE != 'consumer'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: write
     steps:
@@ -79,12 +94,25 @@ jobs:
         id: story_first_ledger
         continue-on-error: true
         run: node scripts/publish_insight_story_first_ledger.mjs
+      - name: Compute independent semantic index (advisory)
+        id: story_first_semantic
+        if: steps.story_first_ledger.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python -m pip install --disable-pip-version-check -r scripts/insight-story-first/requirements.txt
+          python scripts/insight-story-first/semantic_embeddings.py
+      - name: Publish lightweight story reader projection (advisory)
+        id: story_first_reader
+        if: steps.story_first_ledger.outcome == 'success'
+        continue-on-error: true
+        run: node scripts/publish_insight_story_first_reader.mjs
       - name: Reject stale, undated, empty or failed acquisition output
         run: python scripts/validate_insight_prefetch_output.py --require-acquisition
       - name: Commit only the qualified Insight publication and bounded seven-day archives
         shell: bash
         env:
           STORY_FIRST_LEDGER_OUTCOME: ${{ steps.story_first_ledger.outcome }}
+          STORY_FIRST_READER_OUTCOME: ${{ steps.story_first_reader.outcome }}
           DATA_PUBLISH_ATTEMPTS: ${{ vars.DATA_PUBLISH_ATTEMPTS }}
           DATA_PUBLISH_RETRY_SECONDS: ${{ vars.DATA_PUBLISH_RETRY_SECONDS }}
         run: |
@@ -94,9 +122,10 @@ jobs:
           git add -- public/newsdata/insight_latest.json public/newsdata/insight_quality_report.json public/newsdata/insight_quality_summary.md public/newsdata/insight_source_health.json public/newsdata/insight_source_policy_report.json
           git add -A -- 'public/newsdata/insight_20*.json'
           if [[ "$STORY_FIRST_LEDGER_OUTCOME" == success ]]; then git add -A -- data/insight-story-first; fi
+          if [[ "$STORY_FIRST_READER_OUTCOME" == success ]]; then git add -A -- public/newsdata/insight_story_first; fi
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "data(insight): refresh source-dated 36-hour evidence [skip ci]"
-          bash scripts/publish_data_commit.sh public/newsdata/insight_latest.json public/newsdata/insight_quality_report.json public/newsdata/insight_quality_summary.md public/newsdata/insight_source_health.json public/newsdata/insight_source_policy_report.json 'public/newsdata/insight_20*.json' data/insight-story-first
+          bash scripts/publish_data_commit.sh public/newsdata/insight_latest.json public/newsdata/insight_quality_report.json public/newsdata/insight_quality_summary.md public/newsdata/insight_source_health.json public/newsdata/insight_source_policy_report.json 'public/newsdata/insight_20*.json' data/insight-story-first public/newsdata/insight_story_first
       - name: Preserve native acquisition evidence
         if: always()
         uses: actions/upload-artifact@v4

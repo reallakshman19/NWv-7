@@ -1,0 +1,68 @@
+import React,{useMemo,useState} from 'react';
+import Header from '../Header.jsx';
+import {useNews} from '../../context/NewsContext.jsx';
+import {useSettings} from '../../context/SettingsContext.jsx';
+import {useShellRuntimeProps} from '../../viewModels/useShellRuntimeProps';
+import {sectionPreferenceKey} from '../../data/orchestrator/appSectionsRequest.js';
+import {fingerprintPreference} from '../../services/sectionRefreshState.js';
+import {insightReaderSettings} from '../../services/insightHistoryPolicy.js';
+import {selectStoryFirstEdition} from '../../services/insightStoryFirstPublication.js';
+import {useStoryFirstDetail} from '../../hooks/useStoryFirstPublication.js';
+import {useProductionReadiness} from '../../hooks/useProductionReadiness.js';
+import InsightDayTimeline from './InsightDayTimeline.jsx';
+import '../../styles/InsightBriefing.css';
+import '../../styles/InsightReaderTypography.css';
+export default function InsightStoryFirstReader({publication}){
+ const news=useNews(),{settings}=useSettings(),shellRuntimeProps=useShellRuntimeProps();
+ const prefs=insightReaderSettings(settings.insight);
+ const fingerprint=fingerprintPreference(sectionPreferenceKey(settings));
+ const authority=news?.envelope?.data?.insightRankAuthority;
+ const manifest=publication.manifest;
+ const edition=useMemo(()=>selectStoryFirstEdition(manifest,authority,fingerprint),[manifest,authority,fingerprint]);
+ const [selected,setSelected]=useState(null),[mobileDetail,setMobileDetail]=useState(false),[focusAngle,setFocusAngle]=useState(null);
+ const current=edition.stories.find(s=>s.id===selected)||edition.stories[0];
+ const {detail,loading,error}=useStoryFirstDetail(current);
+ const cutoff=manifest.referenceMs-prefs.historyHours*3600000;
+ const visibleDays=useMemo(()=>detail?.days?.map(day=>{
+  const angles=day.angles.map(group=>({...group,contributions:group.contributions.filter(c=>c.sources.some(s=>s.publishedAt>=cutoff))})).filter(g=>g.contributions.length);
+  const contributions=angles.flatMap(g=>g.contributions);
+  return {...day,angles,angleCount:angles.length,claimCount:contributions.length,summary:contributions.some(c=>c.text===day.summary)?day.summary:contributions[0]?.text};
+ }).filter(day=>day.claimCount>0)||[],[detail,cutoff]);
+ useProductionReadiness('insight-content',false);
+ const choose=story=>{setSelected(story.id);setMobileDetail(true);setFocusAngle(null);};
+ const published=edition.provenance!=='current-rank';
+ return <div className="page-container insight-page">
+  <Header title="Insight" stateLabel={published?'Published intelligence':'Current ranking'} stateType={published?'stale':'live'} shellRuntimeProps={shellRuntimeProps} actions={<button type="button" className="header__action-btn" aria-label="Refresh Insight publication" onClick={publication.refresh}>↻</button>}/>
+  <div className="modern-container" data-insight-readiness="content" data-insight-source="story-first-publication">
+   <div className={'ib-root'+(mobileDetail?' ib-detail-open':'')} data-reading-size={prefs.readingSize} data-insight-briefing>
+    <div className="ib-layout">
+     <section className="ib-list" aria-label="Ranked events">
+      <h2>Top 10 Insight <span className="ib-meta">{edition.stories.length} selected</span></h2>
+      <p className="ib-meta">{published?'Published rank reference':'Current Top Stories rank'} · {edition.rankedAt?new Date(edition.rankedAt).toLocaleString():''} · {edition.rankedCount} ranked candidates</p>
+      {(publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition'} aria-label="Publication warning">⚠</span>}
+      {edition.provenance==='incompatible-preferences'&&<p>Published ranking uses a different news preference profile. Current evidence is not yet available.</p>}
+      {!edition.stories.length&&<p>No source-supported multi-angle stories in this available edition.</p>}
+      {edition.stories.map((story,i)=><div key={story.id} className={'ib-story-card'+(current?.id===story.id?' ib-story-card-selected':'')}>
+       <button type="button" className="ib-event" aria-current={current?.id===story.id?'true':undefined} onClick={()=>choose(story)}>
+        <strong className="ib-story-headline">{i+1}. {story.rankedTitle||story.title}</strong>
+        <span className="ib-meta" data-top-story-rank={story.topRank} data-insight-angle-count={story.angleCount}>Top Stories #{story.topRank} · {story.angleCount} angles</span>
+        <span className="ib-headline-angles">{story.angleLabels.map(label=><span key={label} className="ib-angle-label">{label}</span>)}</span>
+       </button>
+      </div>)}
+     </section>
+     <section className="ib-reader">
+      <button className="ib-back" type="button" onClick={()=>setMobileDetail(false)}>← All stories</button>
+      {current&&<article className="ib-detail" aria-label="Event briefing">
+       <h2>{current.rankedTitle||current.title}</h2>
+       {prefs.showImages&&/^https?:\/\//i.test(current.imageUrl||'')&&<img src={current.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" style={{maxWidth:'100%',height:'auto'}}/>}
+       <div className="ib-headline-angles">{current.angleLabels.map(label=><button type="button" key={label} className="ib-angle-label" onClick={()=>setFocusAngle(label)}>{label}</button>)}</div>
+       {loading&&<p role="status">Loading story details…</p>}
+       {error&&<p role="status">Story details unavailable. Try refreshing Insight.</p>}
+       {detail&&<InsightDayTimeline days={visibleDays} focusAngle={focusAngle}/>}
+      </article>}
+     </section>
+    </div>
+   </div>
+  </div>
+ </div>;
+}

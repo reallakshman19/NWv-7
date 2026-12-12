@@ -1,4 +1,4 @@
-import {readFile,writeFile,mkdir,rename} from 'node:fs/promises';
+import {readFile,writeFile,mkdir,rename,readdir,unlink} from 'node:fs/promises';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
@@ -45,7 +45,9 @@ try{
   const angleLabels=[...new Set(days.flatMap(day=>day.angles.map(a=>a.label)))];
   audits.push({rank,anchorUrl,storyId:result.storyId,status:angles.length>=rankPolicy.minimumDistinctAngles?'selected-candidate':'insufficient-angles',candidateCount:candidates.total,verifiedMembers:rows.length,angleCount:angles.length,edges:result.edges});
   if(angles.length<rankPolicy.minimumDistinctAngles||!days.length)continue;
-  const idKey=result.storyId;
+  let idKey=result.storyId;
+  const priorScope=details.get(idKey);
+  if(priorScope&&!priorScope.detail.memberUrls.includes(anchorUrl))idKey='report:'+hash(anchorUrl);
   const detail={id:idKey,title:story.title,anchorUrl,memberUrls:[...new Set(rows.map(row=>row.url))],days,angleLabels,angleCount:angles.length,reportCount:rows.length};
   // Only a source-verified direct scope may group ranked anchors; unrelated
   // reports cannot become a group through a chain of semantic neighbours.
@@ -54,6 +56,7 @@ try{
   details.set(idKey,{detail,rankAnchors:[{url:anchorUrl,rank}],imageUrl:story.imageUrl||null});
  }
  await mkdir(output,{recursive:true});
+ const previousPublication=await optional(join(output,'manifest.json'));
  const summaries=[];
  for(const {detail,rankAnchors,imageUrl} of details.values()){
   const file='detail-'+hash(detail)+'.json';await atomic(join(output,file),detail);
@@ -65,5 +68,7 @@ try{
  await atomic(join(root,'entity-index.json'),{version:entities.version,documents:entities.documents});
  await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:graph.metrics,anchors:audits});
  await atomic(join(output,'manifest.json'),publication);
+ const keep=new Set([...summaries,...(previousPublication?.stories||[])].map(x=>x.detail));
+ for(const name of await readdir(output))if(/^detail-[a-f0-9]{64}\.json$/.test(name)&&!keep.has(name))await unlink(join(output,name));
  console.log(JSON.stringify({ledger:manifest.metrics,entity:entities.metrics,graph:graph.metrics,ranked:anchors.length,selected:summaries.length,semanticAvailable,manifestGzip:gzipSync(JSON.stringify(publication)).length,detailGzipMax:Math.max(0,...[...details.values()].map(x=>gzipSync(JSON.stringify(x.detail)).length))}));
 }finally{await server.close();}
