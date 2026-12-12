@@ -50,13 +50,13 @@ try{
     const before=publicationRequests();
     const toggle=day.locator(':scope > summary.ib-day-summary');
     if(await day.evaluate(el=>el.open))await toggle.click();
-    await toggle.evaluate(el=>{el.addEventListener('click',()=>{
+    await toggle.evaluate(el=>{delete el.closest('details').dataset.expandPaintMs;el.addEventListener('click',()=>{
      const start=performance.now(),day=el.closest('details');
      const done=()=>{if(!day.querySelector('.ib-day-claim'))return false;requestAnimationFrame(()=>requestAnimationFrame(()=>{day.dataset.expandPaintMs=String(performance.now()-start);}));return true;};
      if(!done()){const observer=new MutationObserver(()=>{if(done())observer.disconnect();});observer.observe(day,{childList:true,subtree:true});}
     },{once:true});});
     const at=performance.now();await toggle.click();if(!await day.evaluate(el=>el.open))throw Error('Day did not expand');
-    await page.waitForFunction(()=>document.querySelector('details.ib-day-disclosure[open][data-expand-paint-ms]')!==null,null,{timeout:15000});
+    await timeline.locator('details.ib-day-disclosure[open][data-expand-paint-ms]').first().waitFor({timeout:15000});
     const expandMs=Math.round(performance.now()-at);
     const expandPaintMs=Number(await day.getAttribute('data-expand-paint-ms'));
     const sources=day.locator('.ib-day-claim details').first();
@@ -78,7 +78,7 @@ try{
    await section.locator(':scope > summary').click();
    const alt=manifest.stories[0].alternateBriefings[0];
    await section.getByRole('button',{name:alt.title,exact:true}).click();
-   await root.locator('.ib-detail h2').getByText(alt.title,{exact:true}).waitFor({timeout:15000});
+   await page.waitForFunction(title=>document.querySelector('.ib-detail h2')?.textContent===title,alt.title,{timeout:15000});
    await timeline.waitFor({timeout:30000});
    await section.getByRole('button',{name:manifest.stories[0].title,exact:true}).click();
   });
