@@ -31,7 +31,8 @@ describe('Actual source succession and rank witness controls',()=>{
   const compatible=compactRankObservation({...authority,rankedAt:actualClock,rows:[{rank:1,story:earlier}]});
   expect(rankedStorySource(earlier)).toBeTruthy();
   expect(storyRankHistory(current,[{...compatible,preferenceFingerprint:'other'}],[newsUrl(a)],120,{anchor:a}).daysRanked).toBe(1);
-  expect(old.rows[0].source.title).toBe(earlier.title);
+  expect(old.rows[0].source).toBeUndefined();
+  expect(compatible.rows[0].source.title).toBe(earlier.title);
  });
  it('F4 — actual old or future source is not a semantic witness',()=>{
   expect(semanticStoryWitness(a,b,b.publishedAt-1,120)).toBe(false);

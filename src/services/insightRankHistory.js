@@ -8,7 +8,7 @@ let memory=[];
 const clock=x=>Number(x?.rankedAt);
 export function compactRankObservation(value){
  if(value?.version!==1||!value.preferenceFingerprint||!value.rankingPolicyVersion||!Number.isFinite(value.rankedAt)||value.rankedAt<=0||!Array.isArray(value.rows))return null;
- const rows=value.rows.map(({rank,story})=>{const source=rankedStorySource(story);return {rank,url:newsUrl(story),...(source?{source}: {})};});
+ const rows=value.rows.map(({rank,story})=>{const source=Number(story?.publishedAt)<=value.rankedAt?rankedStorySource(story):null;return {rank,url:newsUrl(story),...(source?{source}: {})};});
  if(!rows.length||rows.length>rankedPolicy.candidateLimit||rows.some((r,i)=>r.rank!==i+1||!r.url)||new Set(rows.map(r=>r.url)).size!==rows.length)return null;
  return {rankedAt:value.rankedAt,preferenceFingerprint:value.preferenceFingerprint,rankingPolicyVersion:value.rankingPolicyVersion,sourceSnapshotAt:value.sourceSnapshotAt??null,sourceSnapshotHash:value.sourceSnapshotHash??null,provenance:value.provenance==='snapshot-reference'?'snapshot-reference':'observed',rows};
 }
@@ -29,7 +29,11 @@ export function rankHistoryBuckets(current,observations,hours=policy.historyHour
 export function storyRankHistory(current,observations,verifiedUrls,hours=policy.historyHours,{anchor}={}){
  const urls=new Set(verifiedUrls.filter(Boolean));
  const days=rankHistoryBuckets(current,observations,hours).map(({dayOffset,edition})=>{
-  const matches=edition?.rows.filter(r=>urls.has(r.url)||Boolean(anchor&&r.source&&newsUrl(r.source)===r.url&&semanticStoryWitness(anchor,r.source,current.rankedAt,hours)))||[];
+  const exact=edition?.rows.filter(r=>urls.has(r.url))||[];
+  const semantic=edition?.rows.filter(r=>!urls.has(r.url)&&anchor&&r.source&&newsUrl(r.source)===r.url&&Number(r.source.publishedAt)<=edition.rankedAt&&semanticStoryWitness(anchor,r.source,current.rankedAt,hours))||[];
+  const witnesses=[...exact.filter(r=>r.source),...semantic];
+  const unambiguous=!witnesses.some((a,i)=>witnesses.slice(i+1).some(b=>!semanticStoryWitness(a.source,b.source,current.rankedAt,hours)));
+  const matches=[...exact,...(unambiguous?semantic:[])];
   const ranks=matches.map(r=>r.rank);
   return {dayOffset,rankedAt:edition?.rankedAt??null,rank:ranks.length?Math.min(...ranks):null,matchedUrls:matches.map(r=>r.url),semanticMatch:matches.some(r=>!urls.has(r.url)),provenance:edition?(edition.provenance||'observed'):null,state:!edition?'unknown':ranks.length?'ranked':'not-ranked'};
  });

@@ -78,7 +78,7 @@ try{
    assert.equal(await page.getByRole('combobox',{name:'Insight text size'}).inputValue(),'large');
    await page.goto(base+'#/insight',{waitUntil:'domcontentloaded'});
    await page.locator('[data-insight-briefing][data-reading-size="large"]').waitFor({timeout:120000});
-   if(width<=720){const first=list.locator('.ib-event').first();await first.click();await page.getByRole('button',{name:'All stories'}).click();assert.ok(await first.isFocused());}
+   if(width<=720){const first=list.locator('.ib-event').first();await first.click();await page.getByRole('button',{name:/All stories/}).click();await first.evaluate(el=>{if(document.activeElement!==el)throw Error('List focus was not restored');});}
   });
   await context.close();
  }

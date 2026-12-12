@@ -75,5 +75,6 @@ try{
   await writeFile(path+'.registry.tmp',output);
   await rename(path+'.registry.tmp',path);
  }
- console.log(JSON.stringify({active:storyRegistry.active.length,records:storyRegistry.records.length,bytes:Buffer.byteLength(output),registryBytes:Buffer.byteLength(JSON.stringify(storyRegistry)),retained,scopedLinks:storyRegistry.records.reduce((n,row)=>n+(row.linkEvidence?.length||0),0),previousRegistryRecords:priorIds.size}));
+ const emitted=JSON.parse(output);
+ console.log(JSON.stringify({active:emitted.storyRegistry?.active.length||0,records:emitted.storyRegistry?.records.length||0,bytes:Buffer.byteLength(output),registryBytes:emitted.storyRegistry?Buffer.byteLength(JSON.stringify(emitted.storyRegistry)):0,rankEditions:emitted.publishedRankHistory?.length||0,nativeStories:emitted.stories?.length||0,registryOmitted:!emitted.storyRegistry,retained,scopedLinks:storyRegistry.records.reduce((n,row)=>n+(row.linkEvidence?.length||0),0),previousRegistryRecords:priorIds.size}));
 }finally{await server.close();}
