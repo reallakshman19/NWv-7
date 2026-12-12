@@ -95,6 +95,7 @@ jobs:
           name: insight-story-first-replay-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/insight-story-first/publisher-probe.json
+            ${{ runner.temp }}/insight-story-first/story-identity-registry.json
             ${{ runner.temp }}/insight-story-first/relationship-audit.json
             ${{ runner.temp }}/insight-story-first/cold-audit.json
             ${{ runner.temp }}/insight-story-first/cache-replay.json

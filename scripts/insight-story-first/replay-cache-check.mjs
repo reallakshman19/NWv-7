@@ -25,6 +25,11 @@ const known=new Set((await Promise.all((await read(join(root,'manifest.json'))).
 const actualRankUrls=new Set(warm.anchors.map(a=>a.anchorUrl));
 const memberTypes=new Set(['same-report','same-occurrence','same-story']);
 const publishedDetails=await Promise.all(after.stories.map(s=>read(join(output,s.detail))));
+const registry=await read(join(root,'story-identity-registry.json'));
+const {editorialStoryIdentity}=await import('./story-identity.mjs');
+const {filterPublishedDays}=await import('../../src/services/insightDailyAngles.js');
+const configuredHours=JSON.parse(await readFile('config/insight_story_first.json','utf8')).historyHours;
+const renderedDays=days=>days.map(d=>({...d,angles:d.angles.map(a=>({...a,contributions:a.contributions.map(c=>({...c,differingPosition:Boolean(c.differingPosition)}))}))}));
 const hasSource=(url,detail)=>detail.days.some(d=>d.angles.some(a=>a.contributions.some(c=>c.sources.some(s=>s.url===url))));
 const structural={
  C1_all_actual_anchors:warm.anchors.length>0&&warm.anchors.every(a=>!a.evolution||a.memberUrls.includes(a.anchorUrl)),
@@ -33,6 +38,9 @@ const structural={
  C4_occurrence_partition:warm.anchors.every(a=>!a.evolution||JSON.stringify(a.evolution.occurrenceGroups.flatMap(g=>g.reportUrls).sort())===JSON.stringify([...a.memberUrls].sort())),
  C4b_complete_link:warm.anchors.every(a=>!a.evolution||a.evolution.occurrenceGroups.every(g=>g.reportUrls.every((url,i)=>g.reportUrls.slice(i+1).every(other=>a.occurrenceWitnesses?.some(e=>e.type==='same-occurrence'&&((e.leftUrl===url&&e.rightUrl===other)||(e.leftUrl===other&&e.rightUrl===url))))))),
  C5_material_source_custody:publishedDetails.every(detail=>detail.days.every(d=>d.angles.every(a=>a.contributions.every(c=>(c.developments||[]).every(x=>x.priorReportedAt<c.sources[0].publishedAt&&hasSource(x.priorUrl,detail)))))),
+ C7_identity_registry:registry.entries.length===warm.anchors.filter(a=>a.storyIdentity).length&&registry.entries.every(e=>{const a=warm.anchors.find(x=>x.anchorUrl===e.anchorUrl&&x.rank===e.rank);return a&&JSON.stringify(e.identity)===JSON.stringify(editorialStoryIdentity(e.anchorUrl,a.evolution.paths))&&e.identity.witnessUrls.every(url=>a.memberUrls.includes(url));}),
+ C8_full_window_projection:publishedDetails.every(d=>d.historyHours===configuredHours&&JSON.stringify(renderedDays(d.days))===JSON.stringify(renderedDays(filterPublishedDays(d.days,after.referenceMs-configuredHours*3600000)))),
+ C9_evidence_anchor_custody:publishedDetails.every(d=>d.anchorUrl===d.evolution.anchorUrl&&d.memberUrls.includes(d.anchorUrl)),
  C6_outside_rank_count:warm.anchors.every(a=>!a.memberUrls||a.historicalOutsideRank===a.memberUrls.filter(url=>!actualRankUrls.has(url)).length),
  G1_rank_anchor_membership:after.stories.every(s=>s.rankAnchors.every(a=>actualRankUrls.has(a.url)&&s.memberUrls.includes(a.url))),
  G2_no_story_quota:after.stories.length<=JSON.parse(await readFile('config/insight_ranked_briefing.json','utf8')).storyLimit
