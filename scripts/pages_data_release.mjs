@@ -18,11 +18,13 @@ async function insightReceipt(root) {
     const bytes = await readFile(path.join(root, file));
     const json = JSON.parse(bytes.toString('utf8'));
     files[file] = hash(bytes);
+    const immutable = /-([a-f0-9]{64})\.json$/.exec(file);
+    if (immutable && files[file] !== immutable[1]) throw Error('Content address mismatch: ' + file);
     return json;
   };
   try {
     const manifest = await load(insightManifest);
-    if (!Array.isArray(manifest.stories) || manifest.version !== 1) throw Error('Invalid manifest');
+    if (!Array.isArray(manifest.stories) || !manifest.stories.length || manifest.version !== 1) throw Error('Missing usable manifest stories');
     const details = new Set();
     const add = story => {
       for (const row of [story, ...(story.alternateBriefings || [])]) {
