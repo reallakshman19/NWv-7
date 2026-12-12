@@ -30,9 +30,13 @@ function numericObjectCore(f,witness,items){
    const phrase=words.slice(at,at+short[7].length);
    if(!short[7].every(key=>phrase.some(word=>term(word,key))))continue;
    if(!otherWords.some((_,i)=>phrase.every((word,j)=>otherWords[i+j]===word)))continue;
-   const suffix=words.slice(at+phrase.length);
-   if(!/^(?:by|to|at|of|from)$/u.test(suffix[0])||!/^\d+$/u.test(suffix[1])||
-      !extra.every(key=>suffix.some(word=>term(word,key))))continue;
+   const spans=[...witness.text.normalize('NFKC').toLowerCase().matchAll(/[\p{L}\p{N}]+/gu)];
+   const end=spans[at+phrase.length-1];
+   // Stop at the end of the explicit numeric measurement; unrelated later
+   // clauses cannot supply object-extension tokens.
+   const raw=witness.text.normalize('NFKC').toLowerCase().slice(end.index+end[0].length);
+   const adjunct=/^(?:\s+(?:by|to|at|of|from)\s+(?:[$₹€£]\s*)?\d[\d,.]*(?:\s*[-–]\s*\d[\d,.]*)?(?:\s*(?:%|per\s+cent|percent|basis\s+points?|bps|million|billion|crore|lakh|thousand))?)+/u.exec(raw);
+   if(!adjunct||!extra.every(key=>tokens(adjunct[0]).some(word=>term(word,key))))continue;
    candidates.set(encode(short[7]),short[7]);
   }
  }
