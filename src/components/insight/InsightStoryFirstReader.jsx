@@ -33,13 +33,13 @@ export default function InsightStoryFirstReader({publication}){
  const published=edition.provenance!=='current-rank';
  return <div className="page-container insight-page">
   <Header title="Insight" stateLabel={published?'Published intelligence':'Current ranking'} stateType={published?'stale':'live'} shellRuntimeProps={shellRuntimeProps} actions={<button type="button" className="header__action-btn" aria-label="Refresh Insight publication" onClick={publication.refresh}>↻</button>}/>
-  <div className="modern-container" data-insight-readiness="content" data-insight-source="story-first-publication">
+  <div className="modern-container" data-insight-readiness="content" data-insight-source="story-first-publication" data-insight-provenance={edition.provenance}>
    <div className={'ib-root'+(mobileDetail?' ib-detail-open':'')} data-reading-size={prefs.readingSize} data-insight-briefing>
     <div className="ib-layout">
      <section className="ib-list" aria-label="Ranked events">
       <h2>Top 10 Insight <span className="ib-meta">{edition.stories.length} selected</span></h2>
       <p className="ib-meta">{published?'Published rank reference':'Current Top Stories rank'} · {edition.rankedAt?new Date(edition.rankedAt).toLocaleString():''} · {edition.rankedCount} ranked candidates</p>
-      {(publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition'} aria-label="Publication warning">⚠</span>}
+      {(publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.error|| (publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition')} aria-label="Publication warning">⚠</span>}
       {edition.provenance==='incompatible-preferences'&&<p>Published ranking uses a different news preference profile. Current evidence is not yet available.</p>}
       {!edition.stories.length&&<p>No source-supported multi-angle stories in this available edition.</p>}
       {edition.stories.map((story,i)=><div key={story.id} className={'ib-story-card'+(current?.id===story.id?' ib-story-card-selected':'')}>
@@ -55,7 +55,7 @@ export default function InsightStoryFirstReader({publication}){
       {current&&<article className="ib-detail" aria-label="Event briefing">
        <h2>{current.rankedTitle||current.title}</h2>
        {prefs.showImages&&/^https?:\/\//i.test(current.imageUrl||'')&&<img src={current.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" style={{maxWidth:'100%',height:'auto'}}/>}
-       <div className="ib-headline-angles">{current.angleLabels.map(label=><button type="button" key={label} className="ib-angle-label" onClick={()=>setFocusAngle(label)}>{label}</button>)}</div>
+       <div className="ib-headline-angles">{current.angleLabels.map(label=><button type="button" key={label} className="ib-angle-label" onClick={()=>setFocusAngle(old=>old===label?null:label)}>{label}</button>)}</div>
        {loading&&<p role="status">Loading story details…</p>}
        {error&&<p role="status">Story details unavailable. Try refreshing Insight.</p>}
        {detail&&<InsightDayTimeline days={visibleDays} focusAngle={focusAngle}/>}

@@ -7,12 +7,12 @@
 | PR | #297 draft OPEN |
 | Branch | feat/insight-story-first-producer |
 | Base | 0ffd19cb694ff4be1f3921b9289f049c7cc2235f |
-| Current code HEAD | f80400c1e2563963ed93d81c603c4eea7b1d3def (following commit documentation only) |
+| Current code HEAD | Stage 4 commit containing this report; previous code f80400c1e2563963ed93d81c603c4eea7b1d3def |
 | PR status | Open; unmerged |
-| Current stage | 3 — functional reconciliation and IR preparation |
+| Current stage | 4 — generalized identity / rank / claim candidate |
 | Last completed stage | 2 — producer/reader implementation checkpoint |
-| Engineering status | Partial; functional replay 0 selected / 14 admitted |
-| Exact next action | N03-R1: retain per-anchor audit; independently label 200 relationships and repair generalized identity |
+| Engineering status | Stage 4 candidate; prior replay 0 selected / 14 admitted; new replay pending |
+| Exact next action | Run actual five-day replay and inspect retained anchor traces |
 Handover in 60 seconds: real ONNX/cache executed; current narrow scopes fail to produce eligible stories. Main untouched; reader wired but no actual browser. Highest risk: false positives if similarity promoted to identity and false negatives from legacy scope restrictions. Do not loosen threshold blindly. Next action above.
 ## 1. Mission and engineering intent
 Owner outcome: show ten highest eligible multi-angle stories drawn from Top50 Top Stories; five-day evolving timeline, multiple distinct angles within each day, '+' expands same-day details; limit repetition of the same angle, not genuine developments. Preserve Main core ranking, no new filters or unnecessary tabs, no paid API.
@@ -55,6 +55,8 @@ See audit/evidence/insight-story-first-n03-n05-20261212.json; exact code subject
 | N05-R2 | 90 actual edition/mode/viewport cases; 200 ms cached, 1.5 s cold, 100 ms expansion targets; no Main regression | UI integration and fallback not proved; reject green unit suite as substitute for real browser |
 Continue with warnings; no artificial gates; no forced count or merge without owner Approved.
 
+## Stage 4 production batch — 2026-12-12
+N03-R1 partial: exact actor/object propositions, corpus specificity, explicit date distinction, headline witnesses for cross-action relations. Direct memberships only; no similarity threshold relaxation. Prior ID reuse requires surviving ranked/member witnesses and unique prior identity. N02/N05-R1 partial: shared selector diagnostics and Main prefix protection; no fabricated ranks or altered diversity. N04-R1 partial: count distinct typed propositions within one display family using existing automatic extraction; automatic extraction recall still unknown. N01/N02-R2 partial: retain actual relationship audit and detail replay artifact in existing CI; incremental relationship cache and timing pending. N05-R2 partial: reader provenance and warning; browser pending. New specificity values in producer config, not yet settings UI. Prior metrics are historical, not evidence for this commit. Independent labels, five critical and two general real-data falsifiers remain outstanding. No merge.
 ## 6. Prior checkpoint (historical, superseded current status)
 # PR297 — Insight story-first producer
 ## 0. PR Mission Control

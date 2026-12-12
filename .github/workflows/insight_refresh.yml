@@ -13,6 +13,8 @@ on:
       - 'scripts/insight-story-first/**'
       - 'config/insight_story_first.json'
       - 'src/services/insightDailyAngles.js'
+      - 'src/services/insightRankAuthority.js'
+      - 'src/components/insight/InsightStoryFirstReader.jsx'
       - 'src/services/insightStoryFirstPublication.js'
       - 'src/components/insight/Insight*Timeline.jsx'
 
@@ -55,6 +57,17 @@ jobs:
           python scripts/insight-story-first/semantic_embeddings.py --store "$RUNNER_TEMP/insight-story-first"
           python scripts/insight-story-first/semantic_embeddings.py --store "$RUNNER_TEMP/insight-story-first"
           node scripts/publish_insight_story_first_reader.mjs --store "$RUNNER_TEMP/insight-story-first" --output "$RUNNER_TEMP/insight-story-first-reader"
+      - name: Preserve actual relationship replay and publication evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: insight-story-first-replay-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/insight-story-first/relationship-audit.json
+            ${{ runner.temp }}/insight-story-first/manifest.json
+            ${{ runner.temp }}/insight-story-first-reader/*.json
+          retention-days: 7
+          if-no-files-found: warn
       - name: Verify genuine dates, source identities, retention and failed-acquisition guards
         run: python -m pytest scripts/test_insight_acquisition.py scripts/test_validate_insight_prefetch_output.py scripts/test_insight_collector_json_contract.py scripts/test_insight_source_policy.py scripts/test_insight_adaptive_source_health.py scripts/test_section_source_policy.py -q
 

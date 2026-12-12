@@ -1,0 +1,41 @@
+// Source-derived proposition witnesses. Retrieval similarity is not membership.
+const norm=value=>String(value||'').normalize('NFKC').toLowerCase().trim();
+const keys=values=>[...new Set((values||[]).map(norm).filter(Boolean))].sort();
+const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+export function propositionIdentity(claim){
+ const actor=keys(claim?.actor),object=keys(claim?.object);
+ if(!actor.length||!object.length||!claim?.predicate)return null;
+ return {actor,object,predicate:claim.predicate,action:claim.action||null,state:claim.state||null,modality:claim.modality||null,polarity:claim.polarity||null,quantities:keys(claim.quantities),timeScope:keys(claim.timeScope),scope:claim.scope};
+}
+export function buildObjectIndex(prepared){
+ const postings=new Map(),frequency=new Map();
+ for(const [id,value] of prepared){
+  const objects=new Set();
+  for(const claim of value.propositions){
+   const key=JSON.stringify(claim.object);
+   if(!postings.has(key))postings.set(key,new Set());
+   postings.get(key).add(id);
+   for(const token of claim.object)objects.add(token);
+  }
+  for(const token of objects)frequency.set(token,(frequency.get(token)||0)+1);
+ }
+ return {postings,frequency,size:prepared.size};
+}
+export function comparePropositions(left,right,index,policy){
+ if(!index?.size)return null;
+ for(const a of left.propositions)for(const b of right.propositions){
+  if(!same(a.actor,b.actor)||!same(a.object,b.object))continue;
+  const distinctive=a.object.filter(t=>(index.frequency.get(t)||0)/index.size<=policy.maxObjectDocumentFraction);
+  if(distinctive.length<policy.minDistinctiveObjectTerms)continue;
+  // Different explicit dates may denote distinct recurring occurrences.
+  if(a.timeScope.length&&b.timeScope.length&&!same(a.timeScope,b.timeScope))continue;
+  // Cross-action continuity requires independent headline-local witnesses.
+  if(a.predicate!==b.predicate||a.action!==b.action){
+   if(!left.headlinePropositions.some(x=>same(x.actor,a.actor)&&same(x.object,a.object))||
+      !right.headlinePropositions.some(x=>same(x.actor,b.actor)&&same(x.object,b.object)))continue;
+  }
+  const differs=!same(a.quantities,b.quantities)||a.polarity!==b.polarity||a.modality!==b.modality||a.state!==b.state||a.action!==b.action||a.predicate!==b.predicate;
+  return {type:'same-story',basis:differs?'specific proposition development':'specific proposition continuity',evidence:{actor:a.actor,object:a.object,distinctive,left:a,right:b}};
+ }
+ return null;
+}

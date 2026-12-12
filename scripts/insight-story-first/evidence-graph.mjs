@@ -8,6 +8,8 @@ import {explicitEventId,hasConflictingEventIdentity,isGenericPublisherPage} from
 import {qualifiedThreadKey} from '../../src/services/insightStoryThread.js';
 import {sourceOriginEvidence} from '../../src/services/insightSourceOrigin.js';
 
+import {propositionIdentity,buildObjectIndex,comparePropositions} from './claim-relationships.mjs';
+
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const normalized=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
 export function projectLedgerSource(record){
@@ -16,15 +18,18 @@ export function projectLedgerSource(record){
 }
 export function prepareEvidence(row) {
   const refs=readScopedReferences(row),succession=readLeadershipSuccession(row);
-  const claims=readEditorialEvidence(row).titleClaims.filter(c=>c.basis!=='role-action'&&c.actor?.length&&c.object?.length);
+  const editorial=readEditorialEvidence(row);
+  const claims=editorial.titleClaims.filter(c=>c.basis!=='role-action'&&c.actor?.length&&c.object?.length);
+  const headlinePropositions=editorial.titleClaims.map(propositionIdentity).filter(Boolean);
+  const propositions=[...headlinePropositions,...editorial.excerptClaims.map(propositionIdentity).filter(Boolean)];
   const scopes=refs.thread.map(key=>qualifiedThreadKey(key,row)).filter(Boolean);
   if(succession)scopes.push(succession.key);
-  return {row,refs,scopes:[...new Set(scopes)],succession,assertion:readSourceAssertion(row),claims,origin:sourceOriginEvidence(row),explicitId:explicitEventId(row)};
+  return {row,refs,propositions,headlinePropositions,scopes:[...new Set(scopes)],succession,assertion:readSourceAssertion(row),claims,origin:sourceOriginEvidence(row),explicitId:explicitEventId(row)};
 }
 const relation=(type,basis,left,right,evidence=[],storyKey=null)=>({type,basis,storyKey,evidence,leftUrl:left.row.url,rightUrl:right.row.url,leftTitle:left.row.title,rightTitle:right.row.title});
 // These are bounded, inspectable source relationships, not inferred facts.
 // Retrieval similarity is never accepted as membership or occurrence proof.
-export function classifyEvidence(left,right,retrieval=null){
+export function classifyEvidence(left,right,retrieval=null,objectIndex=null,policy=null){
   const a=left.row,b=right.row;
   if(a.url&&a.url===b.url)return relation('same-report','canonical article identity',left,right);
   if(left.origin.agency&&left.origin.agency===right.origin.agency&&normalized(a.title)===normalized(b.title)&&normalized(a.summary)===normalized(b.summary))return relation('same-report','exact text with same attributed wire origin',left,right,[left.origin.agency]);
@@ -36,6 +41,10 @@ export function classifyEvidence(left,right,retrieval=null){
   if(!occurrenceConflict&&left.explicitId&&left.explicitId===right.explicitId)return relation('same-occurrence','explicit source occurrence identifier',left,right,[left.explicitId]);
   if(!occurrenceConflict&&typed.relation==='same'&&left.assertion?.date&&left.assertion.date===right.assertion?.date&&equalClaims.length)return relation('same-occurrence','same dated typed assertion',left,right,equalClaims.map(c=>c.scope));
   if(shared.length===1&&left.scopes.length===1&&right.scopes.length===1)return relation('same-story','qualified shared source scope',left,right,shared,shared[0]);
+  if(policy&&!occurrenceConflict&&!shared.length){
+    const witness=comparePropositions(left,right,objectIndex,policy);
+    if(witness)return relation(witness.type,witness.basis,left,right,[witness.evidence]);
+  }
   if(shared.length>0)return relation('uncertain','multiple source scopes require disambiguation',left,right,shared);
   // A conflicting event identity does not by itself prove two events are
   // unrelated as a continuing story. Never discard separate occurrences.
@@ -47,7 +56,7 @@ export function classifyEvidence(left,right,retrieval=null){
 // Full ledger scope index is built independently of ranked anchors. No
 // connected-component or transitive merge: a shared scope is an explicit
 // identity, ambiguous multi-scope reports are never used as bridge members.
-export function buildEvidenceGraph(records,referenceMs,historyHours) {
+export function buildEvidenceGraph(records,referenceMs,historyHours,policy) {
   const prepared=new Map(),byCanonical=new Map(),scopeGroups=new Map(),direct=new Map();
   const add=(map,key,id)=>{if(!map.has(key))map.set(key,new Set());map.get(key).add(id);};
   for(const record of records){
@@ -59,6 +68,7 @@ export function buildEvidenceGraph(records,referenceMs,historyHours) {
     if(value.explicitId)add(direct,'event:'+value.explicitId,record.url);
     for(const claim of value.claims)add(direct,'claim:'+editorialClaimKey(claim),record.url);
   }
+  const objectIndex=buildObjectIndex(prepared);
   const lookup=url=>{const ids=byCanonical.get(newsUrl({url}));return ids?.size===1?[...ids][0]:null;};
   function query(id,retrieved=[]){
     const anchor=prepared.get(id);if(!anchor)return {anchor:null,edges:[],members:[]};
@@ -66,14 +76,15 @@ export function buildEvidenceGraph(records,referenceMs,historyHours) {
     if(anchor.scopes.length===1)for(const peer of scopeGroups.get(anchor.scopes[0])||[])if(!candidates.has(peer))candidates.set(peer,null);
     if(anchor.explicitId)for(const peer of direct.get('event:'+anchor.explicitId)||[])if(!candidates.has(peer))candidates.set(peer,null);
     for(const claim of anchor.claims)for(const peer of direct.get('claim:'+editorialClaimKey(claim))||[])if(!candidates.has(peer))candidates.set(peer,null);
+    for(const claim of anchor.propositions)for(const peer of objectIndex.postings.get(JSON.stringify(claim.object))||[])if(!candidates.has(peer))candidates.set(peer,null);
     const edges=[],members=[anchor.row];
     for(const [other,signal] of candidates){
       const peer=prepared.get(other);if(!peer||other===id)continue;
-      const edge=classifyEvidence(anchor,peer,signal);
+      const edge=classifyEvidence(anchor,peer,signal,objectIndex,policy?.identity);
       edges.push({...edge,retrieval:signal?.channels||null});
       if(['same-occurrence','same-story','same-report'].includes(edge.type))members.push(peer.row);
     }
     return {anchor:anchor.row,storyId:anchor.scopes.length===1?'scope:'+hash(anchor.scopes[0]):anchor.explicitId?'event:'+hash(anchor.explicitId):'report:'+hash(id),edges,members};
   }
-  return {lookup,query,prepared,scopeGroups,metrics:{reports:prepared.size,qualifiedScopes:scopeGroups.size,ambiguousCanonical:[...byCanonical.values()].filter(v=>v.size>1).length}};
+  return {lookup,query,prepared,scopeGroups,metrics:{reports:prepared.size,qualifiedScopes:scopeGroups.size,propositionObjects:objectIndex.postings.size,ambiguousCanonical:[...byCanonical.values()].filter(v=>v.size>1).length}};
 }

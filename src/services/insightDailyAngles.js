@@ -34,3 +34,19 @@ export function projectDailyAngles(groups){
     return {day,summary:first.text,angleCount:groups.length,claimCount:groups.reduce((n,g)=>n+g.contributions.length,0),angles:groups};
   });
 }
+
+// Distinct typed propositions may occupy the same editorial display family.
+// Untyped text can contribute to a timeline but cannot multiply a family.
+export function countEditorialAngles(groups){
+ const signatures=new Set();
+ for(const group of groups||[]){
+  let typed=false;
+  for(const item of group.contributions||[])for(const c of item.claims||[]){
+   if(c.basis==='role-action'||!c.actor?.length||!c.object?.length||!c.predicate)continue;
+   typed=true;
+   signatures.add(JSON.stringify([c.predicate,c.state,c.action,c.modality,c.polarity,[...c.actor].sort(),[...c.object].sort(),[...(c.quantities||[])].sort(),[...(c.timeScope||[])].sort()]));
+  }
+  if(!typed&&group.evidence?.label)signatures.add('family:'+group.evidence.label);
+ }
+ return signatures.size;
+}

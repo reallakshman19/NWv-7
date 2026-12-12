@@ -25,14 +25,16 @@ try{
  const {sectionPreferenceKey}=await server.ssrLoadModule('/src/data/orchestrator/appSectionsRequest.js');
  const {fingerprintPreference}=await server.ssrLoadModule('/src/services/sectionRefreshState.js');
  const {distinctRankedAngles}=await server.ssrLoadModule('/src/services/insightRankedSelection.js');
- const {projectDailyAngles}=await server.ssrLoadModule('/src/services/insightDailyAngles.js');
+ const {projectDailyAngles,countEditorialAngles}=await server.ssrLoadModule('/src/services/insightDailyAngles.js');
  const {newsUrl}=await server.ssrLoadModule('/src/services/newsStoryIdentity.js');
  const {classifyReportingKind}=await server.ssrLoadModule('/src/services/insightNewsFacets.js');
- const graph=buildEvidenceGraph(records,manifest.referenceMs,policy.historyHours);
+ const graph=buildEvidenceGraph(records,manifest.referenceMs,policy.historyHours,policy);
  const snapshot=await read(join(source,'sections_latest.json'));
  const settings=getDefaultSettings(),fingerprint=fingerprintPreference(sectionPreferenceKey(settings));
  const authority=buildPublishedRankAuthority(snapshot,settings,fingerprint);
  if(!authority)throw Error('No genuine ranked snapshot authority; retain previous publication');
+ const priorPublication=await optional(join(output,'manifest.json'));
+ const previousStories=priorPublication?.stories||[];
  const anchors=rankedInsightAnchors(authority,authority.rankedAt),details=new Map(),audits=[];
  let semanticAvailable=false;
  for(const {rank,story} of anchors){
@@ -43,12 +45,18 @@ try{
   const rows=result.members.map(row=>({...row,kind:classifyReportingKind(row)}));
   const angles=distinctRankedAngles(rows),days=projectDailyAngles(angles);
   const angleLabels=[...new Set(days.flatMap(day=>day.angles.map(a=>a.label)))];
-  audits.push({rank,anchorUrl,storyId:result.storyId,status:angles.length>=rankPolicy.minimumDistinctAngles?'selected-candidate':'insufficient-angles',candidateCount:candidates.total,verifiedMembers:rows.length,angleCount:angles.length,edges:result.edges});
-  if(angles.length<rankPolicy.minimumDistinctAngles||!days.length)continue;
-  let idKey=result.storyId;
+  const angleCount=countEditorialAngles(angles);
+  const memberUrls=[...new Set(rows.map(row=>row.url))];
+  audits.push({rank,anchorUrl,storyId:result.storyId,status:angleCount>=rankPolicy.minimumDistinctAngles?'selected-candidate':'insufficient-angles',candidateCount:candidates.total,verifiedMembers:rows.length,angleCount,edges:result.edges});
+  if(angleCount<rankPolicy.minimumDistinctAngles||!days.length)continue;
+  // Reuse prior identity only through surviving direct ranked witnesses.
+  const priorMatches=previousStories.filter(s=>s.rankAnchors?.some(a=>memberUrls.includes(a.url))&&s.memberUrls?.includes(anchorUrl));
+  let idKey=priorMatches.length===1?priorMatches[0].id:result.storyId;
+  const reciprocal=[...details.entries()].filter(([,entry])=>entry.detail.memberUrls.includes(anchorUrl)&&entry.rankAnchors.every(a=>memberUrls.includes(a.url)));
+  if(reciprocal.length===1)idKey=reciprocal[0][0];
   const priorScope=details.get(idKey);
   if(priorScope&&!priorScope.detail.memberUrls.includes(anchorUrl))idKey='report:'+hash(anchorUrl);
-  const detail={id:idKey,title:story.title,anchorUrl,memberUrls:[...new Set(rows.map(row=>row.url))],days,angleLabels,angleCount:angles.length,reportCount:rows.length};
+  const detail={id:idKey,title:story.title,anchorUrl,memberUrls,days,angleLabels,angleCount,reportCount:rows.length};
   // Only a source-verified direct scope may group ranked anchors; unrelated
   // reports cannot become a group through a chain of semantic neighbours.
   const prior=details.get(idKey);
@@ -56,17 +64,17 @@ try{
   details.set(idKey,{detail,rankAnchors:[{url:anchorUrl,rank}],imageUrl:story.imageUrl||null});
  }
  await mkdir(output,{recursive:true});
- const previousPublication=await optional(join(output,'manifest.json'));
+ const previousPublication=priorPublication;
  const summaries=[];
  for(const {detail,rankAnchors,imageUrl} of details.values()){
   const file='detail-'+hash(detail)+'.json';await atomic(join(output,file),detail);
   summaries.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,detail:file,imageUrl});
  }
- const publication={version:1,rankedAt:authority.rankedAt,referenceMs:manifest.referenceMs,rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,rankedCount:authority.rows.length,semanticAvailable,stories:summaries};
+ const publication={version:1,rankedAt:authority.rankedAt,referenceMs:manifest.referenceMs,rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,rankedCount:authority.rows.length,rankDiagnostics:authority.rankDiagnostics||null,semanticAvailable,stories:summaries};
  // Publish full reader edition as one Git transaction. The rank trace and
  // unresolved evidence remain in producer storage, never in browser payload.
  await atomic(join(root,'entity-index.json'),{version:entities.version,documents:entities.documents});
- await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:graph.metrics,anchors:audits});
+ await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:graph.metrics,rankDiagnostics:authority.rankDiagnostics||null,anchors:audits});
  await atomic(join(output,'manifest.json'),publication);
  const keep=new Set([...summaries,...(previousPublication?.stories||[])].map(x=>x.detail));
  for(const name of await readdir(output))if(/^detail-[a-f0-9]{64}\.json$/.test(name)&&!keep.has(name))await unlink(join(output,name));
