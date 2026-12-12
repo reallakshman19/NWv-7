@@ -61,7 +61,7 @@ export default function InsightStoryFirstReader({publication}){
        <div className="ib-headline-angles">{current.angleLabels.map(label=><button type="button" key={label} className="ib-angle-label" onClick={()=>setFocusAngle(old=>old===label?null:label)}>{label}</button>)}</div>
        {loading&&<p role="status">Loading story details…</p>}
        {error&&<p role="status">Story details unavailable. <button type="button" onClick={retry}>Retry</button></p>}
-       {detail&&<InsightDayTimeline days={visibleDays} focusAngle={focusAngle}/>}
+       {detail&&<InsightDayTimeline days={visibleDays} focusAngle={focusAngle} timelineLimit={prefs.timelineLimit} summaryLimit={prefs.summaryLimit}/>}
       </article>}
      </section>
     </div>

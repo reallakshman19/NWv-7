@@ -19,7 +19,13 @@ export function projectDailyAngles(groups,claimKey,procedureKey,origin){
       const correction=/^(?:correction|corrected|retraction|withdrawal)\b/i.test(text);
       const key=correction?JSON.stringify(['explicit-correction',normalize(text),typed]):procedure?JSON.stringify(['procedure',procedure]):typed.length?JSON.stringify(['typed',[...new Set(typed)]]):JSON.stringify(['source-text',normalize(text),semantic,item.evidence?.modality||null,item.evidence?.polarity||null]);
       const sources=[item.row,...(item.observations||[]).map(o=>o.row)].filter(r=>r?.url&&dateOf(r.publishedAt));
-      const prior=claims.get(key)||{key,label:correction?'Correction / retraction':label,text,modality:item.evidence?.modality||null,polarity:item.evidence?.polarity||null,sources:[]};
+      const prior=claims.get(key)||{key,label:correction?'Correction / retraction':label,text,modality:item.evidence?.modality||null,polarity:item.evidence?.polarity||null,sources:[],sourceStatements:[]};
+      // Preserve the exact source text for each contributing publisher;
+      // attribution must not imply that every report used the same wording.
+      for(const observation of [{row:item.row,evidence:item.evidence},...(item.observations||[])]){
+       const statement=observation.evidence?.scope, url=observation.row?.url;
+       if(statement&&url&&!prior.sourceStatements.some(s=>s.url===url&&s.text===statement))prior.sourceStatements.push({url,text:statement,publishedAt:Number(observation.row.publishedAt)});
+      }
       for(const row of sources){const s=source(row,origin);if(!prior.sources.some(v=>v.url===s.url&&v.publishedAt===s.publishedAt))prior.sources.push(s);}
       claims.set(key,prior);
     }
@@ -27,6 +33,7 @@ export function projectDailyAngles(groups,claimKey,procedureKey,origin){
   const days=new Map();
   for(const item of claims.values()){
     item.sources.sort((a,b)=>a.publishedAt-b.publishedAt||a.url.localeCompare(b.url));
+    item.sourceStatements.sort((a,b)=>a.publishedAt-b.publishedAt||a.url.localeCompare(b.url)||a.text.localeCompare(b.text));
     const day=dateOf(item.sources[0]?.publishedAt);if(!day)continue;
     if(!days.has(day))days.set(day,new Map());
     const angles=days.get(day);if(!angles.has(item.label))angles.set(item.label,[]);

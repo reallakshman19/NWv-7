@@ -157,6 +157,12 @@ def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None) -> tuple[list, di
                 item = normalize_basic_story(raw, 'Google News' if wrapper else source,
                                              'google_news' if wrapper else source_group,
                                              allow_fetch_time_fallback=False)
+                # Preserve actual feed-supplied attribution, never infer a wire
+                # service from a search query or the configured feed name.
+                if not wrapper:
+                    author = _strip_html(str(entry.get('author') or '')).strip()[:500]
+                    if author:
+                        item['author'] = author
                 # Retain only media supplied with the actual publisher entry.
                 media = [] if wrapper else feed_media_candidates(entry, link)
                 if media:

@@ -29,10 +29,15 @@ try{
     await page.locator('main.main-content').waitFor({timeout:30000});
     const shellMs=performance.now()-start;
     await page.waitForFunction(()=>document.querySelector('main.main-content')?.innerText.trim().length>0,{timeout:30000});
-    row[index?'candidate':'baseline'].push({shellMs,contentMs:performance.now()-start,insightRequests:requests.filter(u=>/insight_story_first|InsightStoryFirstPage|InsightPage-/.test(u)).length});
+    const contentMs=performance.now()-start;
+    let rankedMs=null,rankedIds=[];
+    try{await page.locator('#top-stories [data-top-story-id]').first().waitFor({timeout:30000});rankedMs=performance.now()-start;rankedIds=await page.locator('#top-stories [data-top-story-id]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-top-story-id')));}catch(error){row.rankedUnavailable=(row.rankedUnavailable||0)+1;}
+    row[index?'candidate':'baseline'].push({shellMs,contentMs,rankedMs,rankedIds,insightRequests:requests.filter(u=>/insight_story_first|InsightStoryFirstPage|InsightPage-/.test(u)).length});
    }finally{await context.close();}
   }
   const p95=(a,key)=>a.map(x=>x[key]).sort((a,b)=>a-b)[Math.ceil(a.length*.95)-1];
+  const rankedP95=values=>values.every(v=>Number.isFinite(v.rankedMs))?p95(values,'rankedMs'):null;
+  row.ranked={baselineSamples:row.baseline.filter(v=>v.rankedMs!==null).length,candidateSamples:row.candidate.filter(v=>v.rankedMs!==null).length,baselineP95:rankedP95(row.baseline),candidateP95:rankedP95(row.candidate),orderParity:row.baseline.every((v,i)=>v.rankedIds.length&&JSON.stringify(v.rankedIds)===JSON.stringify(row.candidate[i]?.rankedIds))};
   row.p95={baselineShell:p95(row.baseline,'shellMs'),candidateShell:p95(row.candidate,'shellMs'),baselineContent:p95(row.baseline,'contentMs'),candidateContent:p95(row.candidate,'contentMs')};
  }
 }catch(error){report.error=String(error);process.exitCode=1;}

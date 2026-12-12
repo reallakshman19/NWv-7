@@ -64,6 +64,8 @@ try{
  // retrieval in-process, without counting unrelated workflow setup time.
  const {compareSemanticCache}=await import('./semantic-cache-comparison.mjs');
  report.semanticComparison=await compareSemanticCache(store,incAnchorUrls(await read(join(store,'relationship-audit.json'))),policy,30);
+ const bytes=(await import('node:fs/promises')).stat;
+ report.semanticComparison.persistedBytes=(await bytes(join(store,'semantic-score-cache.json'))).size;
  const inc=await read(join(store,'relationship-audit.json')),cold=await read(join(control,'relationship-audit.json'));
  const published=await read(join(reader,'manifest.json')),controlPublication=await read(join(controlReader,'manifest.json'));
  report.heldOut=held.map(r=>({url:r.url,firstObservedAt:r.versions[0].firstObservedAt,contentDigest:digest(r.versions.at(-1).content)}));

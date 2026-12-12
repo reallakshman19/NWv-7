@@ -33,6 +33,7 @@ function attendanceClaim(row){
  return {subject,predicate:'attendance-position',object:[...new Set(tokens)].sort().join(' '),state,source:row,excerpt:title};
 }
 const claimExtractors=[filingClaim,attendanceClaim];
+export const attributedTransitionClaims=row=>claimExtractors.map(extract=>extract(row)).filter(Boolean);
 export function extractAttributedDevelopment(reports,{witnesses=[]}={}) {
   const directlyLinked=(a,b)=>[a,b].some(row=>row.threadReference?.relation==='thread'&&row.threadReference.anchorReportId===(row===a?b.id:a.id))||witnesses.some(edge=>(edge.localId===a.id&&edge.peerId===b.id)||(edge.localId===b.id&&edge.peerId===a.id));
   const claims=reports.flatMap(row=>claimExtractors.map(extract=>extract(row)).filter(Boolean)).sort((a,b)=>b.source.publishedAt-a.source.publishedAt);
