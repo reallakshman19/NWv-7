@@ -84,9 +84,9 @@ try{
    await settings.locator(':scope > summary').click();
    for(const input of await settings.locator('input[type=number]').all())await input.fill('0');
    await settings.getByRole('spinbutton',{name:'Recency weight'}).fill('100');
+   const response=page.waitForResponse(r=>r.url().includes(manifest.candidatePool.file)&&r.ok(),{timeout:15000});
    await settings.getByRole('button',{name:'Apply ranking'}).click();
-   await page.waitForResponse(r=>r.url().includes(manifest.candidatePool.file),{timeout:15000}).catch(()=>{});
-   await page.getByText('recency · 100% weight',{exact:false}).count();
+   await response;
    const pool=JSON.parse(await readFile(join(publication,manifest.candidatePool.file),'utf8'));
    const expected=pool.stories.map((s,i)=>({s,i})).sort((a,b)=>b.s.editorialScore.values.recency-a.s.editorialScore.values.recency||a.i-b.i).slice(0,manifest.stories.length).map(x=>x.s.title);
    await page.waitForFunction(titles=>[...document.querySelectorAll('.ib-story-headline')].map(el=>el.textContent.replace(/^\d+\.\s*/, '')).join('\n')===titles.join('\n'),expected,{timeout:15000});
