@@ -4,6 +4,7 @@ const linkable=url=>typeof url==='string'&&/^https?:\/\//i.test(url);
 function InsightKnowledgeSummary({knowledge,information,cutoff}){
  if(knowledge?.version!==1||!Array.isArray(knowledge.differences))return null;
  const changes=knowledge.differences.filter(d=>d.before?.reportedAt>=cutoff&&d.after?.reportedAt>=cutoff&&d.before.reportedAt<d.after.reportedAt&&linkable(d.before.url)&&linkable(d.after.url));
+ const newDetails=(knowledge.newDetails||[]).filter(d=>d.before?.reportedAt>=cutoff&&d.after?.reportedAt>=cutoff&&d.before.reportedAt<d.after.reportedAt&&linkable(d.before.url)&&linkable(d.after.url));
  const recent=(information?.chronology||[]).filter(d=>d.lead?.reportedAt>=cutoff&&linkable(d.lead.url)).at(-1);
  const perspectives=(knowledge.distinctPerspectives||[]).map(g=>({...g,positions:g.positions.filter(p=>p.reportedAt>=cutoff&&linkable(p.url))})).filter(g=>new Set(g.positions.map(p=>JSON.stringify(p.actor))).size>1);
  return <section aria-label="Reported knowledge differences">
@@ -19,6 +20,7 @@ function InsightKnowledgeSummary({knowledge,information,cutoff}){
    </details>
   </>}
   {!changes.length&&recent&&<div className="ib-coverage-note"><strong>Latest distinct source contribution</strong><p><a href={recent.lead.url} target="_blank" rel="noreferrer">{recent.lead.text}</a></p><span className="ib-meta">{recent.day} · {recent.contributionCount} distinct source contribution key{recent.contributionCount===1?'':'s'}; not a verified material change.</span></div>}
+  {newDetails.length>0&&<details><summary>Newly stated information ({newDetails.length})</summary>{newDetails.map((d,i)=><div key={d.scope+':'+i}><p className="ib-meta">Newly specified {d.fields.join(', ')}; earlier source did not specify it.</p><p><a href={d.after.url} target="_blank" rel="noreferrer">{d.after.text}</a> · <a href={d.before.url} target="_blank" rel="noreferrer">Earlier source</a></p></div>)}</details>}
   {perspectives.length>0&&<details><summary>Different reported stakeholder positions ({perspectives.length} shared scopes)</summary>{perspectives.map(g=><div key={g.scope} className="ib-coverage-note">{g.positions.map(p=><p key={p.url+p.key+p.reportedAt}><strong>{p.actor.join(' ')}</strong> — <a href={p.url} target="_blank" rel="noreferrer">{p.text}</a></p>)}</div>)}<p className="ib-meta">Source assertions about shared stated scope; not proof of disagreement or independent confirmation.</p></details>}
  </section>;
 }
