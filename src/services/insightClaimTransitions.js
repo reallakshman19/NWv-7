@@ -1,3 +1,6 @@
+import {readLeadershipSuccession,compatibleSuccession} from '../insight/src/cluster/leadershipSuccession.js';
+import {semanticStoryWitness} from './insightSemanticStory.js';
+import {INSIGHT_HISTORY_HOURS} from './insightHistoryPolicy.js';
 import {readExplicitChangeContributions} from '../insight/src/cluster/sourceAssertion.js';
 // Source-first typed transitions. The extractors only return a claim when an
 // explicit subject, reporting object and state are present in the source text.
@@ -41,6 +44,11 @@ export function extractAttributedDevelopment(reports,{witnesses=[]}={}) {
     if(before)return filing
       ?{kind:'reported-state-transition',before,after,limitation:'Source reports describe a change of state; filing period and independent confirmation are not established.'}
       :{kind:'reported-stance-transition',before,after,limitation:'The sources report a change from an unannounced or planned position to a declared intention. Actual attendance is not established.'};
+  }
+  const succession=reports.filter(row=>row.url&&!row.hidden&&row.publishedAt).map(row=>({source:row,identity:readLeadershipSuccession(row)})).filter(x=>x.identity).sort((a,b)=>b.source.publishedAt-a.source.publishedAt);
+  for(const after of succession.filter(x=>x.identity.stage.startsWith('reported-'))){
+   const before=succession.find(x=>x.identity.stage==='prospective'&&x.source.url!==after.source.url&&x.source.publishedAt<after.source.publishedAt&&compatibleSuccession(x.identity,after.identity)&&semanticStoryWitness(x.source,after.source,after.source.publishedAt,INSIGHT_HISTORY_HOURS));
+   if(before)return {kind:'reported-leadership-transition',before:{source:before.source,excerpt:before.identity.scope},after:{source:after.source,excerpt:after.identity.scope},limitation:'Earlier source described a prospective succession; later source reports a vote or appointment. This is source-attributed chronology, not independent verification.'};
   }
   return null;
 }

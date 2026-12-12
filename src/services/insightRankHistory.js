@@ -35,7 +35,7 @@ export function storyRankHistory(current,observations,verifiedUrls,hours=policy.
   const unambiguous=!witnesses.some((a,i)=>witnesses.slice(i+1).some(b=>!semanticStoryWitness(a.source,b.source,current.rankedAt,hours)));
   const matches=[...exact,...(unambiguous?semantic:[])];
   const ranks=matches.map(r=>r.rank);
-  return {dayOffset,rankedAt:edition?.rankedAt??null,rank:ranks.length?Math.min(...ranks):null,matchedUrls:matches.map(r=>r.url),semanticMatch:matches.some(r=>!urls.has(r.url)),provenance:edition?(edition.provenance||'observed'):null,state:!edition?'unknown':ranks.length?'ranked':'not-ranked'};
+  return {dayOffset,rankedAt:edition?.rankedAt??null,rank:ranks.length?Math.min(...ranks):null,matchedUrls:matches.map(r=>r.url),semanticMatch:matches.some(r=>!urls.has(r.url)),historicalSemanticMatch:dayOffset>0&&matches.some(r=>!urls.has(r.url)),provenance:edition?(edition.provenance||'observed'):null,state:!edition?'unknown':ranks.length?'ranked':'not-ranked'};
  });
  return {days,daysRanked:days.filter(d=>d.state==='ranked').length,availableDays:days.filter(d=>d.state!=='unknown').length,referenceDays:days.filter(d=>d.provenance==='snapshot-reference').length};
 }

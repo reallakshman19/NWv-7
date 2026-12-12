@@ -1,3 +1,4 @@
+import {readOngoingEpisodeScope} from './ongoingEpisodeScope.js';
 import policy from '../../../../config/insight_scoped_reference_policy.json';
 import {extractLocalEntities} from '../../../adapters/nlpAdapter.js';
 // Scoped, attributable reference keys. A named object is not a factual claim.
@@ -20,7 +21,8 @@ export function readScopedReferences(story){
  const original=raw.replace(wire,'').replace(/^EXCLUSIVE:\s*/i,'').trim();
  const relayHeadline=sourceHeadlineText(raw);
  const title=normalize(relayHeadline),text=original+' '+String(story?.summary||'');
- const direct=new Set(),thread=new Set();
+ const ongoing=readOngoingEpisodeScope(story);
+ const direct=new Set(ongoing.direct),thread=new Set(ongoing.thread);
  if(title.split(' ').length>=policy.minExactHeadlineTokens&&!excluded.test(title))direct.add('exact-headline:'+title);
  // Only an identified wire relay with a neutral trailing attribution may
  // match the same reported episode. Keep original text, attribution and

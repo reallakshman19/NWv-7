@@ -2,6 +2,9 @@
 // qualified source scopes and direct explicit report anchors create a group.
 export function qualifiedThreadKey(key,row){
  const title=String(row?.title||'');
+ if(key.startsWith('wildlife-search-site-species:')||key.startsWith('named-twin-hazard:')){
+  const stamp=Number(row?.publishedAt);return Number.isFinite(stamp)&&stamp>0?key+'|'+new Date(stamp).getUTCFullYear():null;
+ }
  if(key.startsWith('regulatory-filing:')){
   const period=String.raw`(?:Q([1-4])\s*(?:FY\s*)?(20\d{2})|(20\d{2})\s*Q([1-4]))`;
   const patterns=[new RegExp(String.raw`\b`+period+String.raw`\s+(?:delayed\s+)?10[- ]Q\b`,'gi'),new RegExp(String.raw`\b10[- ]Q(?:\s+(?:filing|report))?\s+(?:for|of)\s+`+period+String.raw`\b`,'gi')];

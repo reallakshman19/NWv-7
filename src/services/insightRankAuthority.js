@@ -25,7 +25,7 @@ export function compactInsightRankAuthority(authority){
  if(!authority||!Array.isArray(authority.rows))return null;
  const {supportingReports:_supportingReports,...metadata}=authority;
  return {...metadata,rows:authority.rows.map(({rank,story})=>({rank,story:{
-  id:story.id,title:story.title,canonicalUrl:newsUrl(story),publishedAt:story.publishedAt,
+  id:story.id,title:story.title,summary:story.summary||story.excerpt,eventDate:story.eventDate,eventOccurrenceId:story.eventOccurrenceId,incidentId:story.incidentId,canonicalUrl:newsUrl(story),publishedAt:story.publishedAt,
   timestampConfidence:story.timestampConfidence||story.publishedAtConfidence,
   publishedAtSource:story.publishedAtSource||story.timestampSource,
   fetchedAt:story.fetchedAt,status:story.status,expiresAt:story.expiresAt,expiryAt:story.expiryAt

@@ -109,7 +109,7 @@ function projectRankedStory(event,anchor,rows,angles,rank,url,authority,index,hi
   regions:uniq(reports.map(row=>row.region)),places:uniq(reports.flatMap(row=>row.places||[])),reportKinds:kinds,rank:rank-1,
   searchText:norm(reports.map(row=>[row.title,row.excerpt,row.category,row.region].join(' ')).join(' ')),
   matchesExcerpt:query=>reports.some(row=>norm(row.excerpt).includes(query)),
-  correction:latestCorrection(reports.filter(row=>!row.rankedHistorical)),development:extractAttributedDevelopment(reports.filter(row=>!row.rankedHistorical),{witnesses:[...(event.internalThreadWitnesses||[]),...(event.related||[]).filter(link=>link.relation==='thread').flatMap(link=>link.witnesses||[])]}),reportedChanges:extractReportedChanges(reports),
+  correction:latestCorrection(reports.filter(row=>!row.rankedHistorical)),development:extractAttributedDevelopment(reports,{witnesses:[...(event.internalThreadWitnesses||[]),...(event.related||[]).filter(link=>link.relation==='thread').flatMap(link=>link.witnesses||[])]}),reportedChanges:extractReportedChanges(reports),
   hiddenCount:hidden.length,occurrenceGroupCount:new Set(reports.map(row=>row.occurrenceAnchorId||'report:'+row.id)).size,
   revisionCount:reports.reduce((n,row)=>n+(row.revisionHistory?.length||0),0),
   rankHistory:storyRankHistory(compactRankObservation(authority),[...(authority.rankHistory||[]),...(authority.publishedRankHistory||[])],[url,...reports.map(newsUrl),...hidden.map(newsUrl)],historyHours,{anchor}),
