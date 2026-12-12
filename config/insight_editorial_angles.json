@@ -345,16 +345,6 @@
       "angleFamily": "implementation-terms"
     },
     {
-      "id": "health-alert",
-      "label": "Public health warning",
-      "domain": "health",
-      "stage": "outlook",
-      "action": "\\b(?:on alert|warns?|warned|alert(?:s|ed)?|advisory)\\b",
-      "context": "\\b(?:dengue|infection|outbreak|disease|fever|virus|public health)\\b",
-      "rankedOnly": true,
-      "angleFamily": "health-alert"
-    },
-    {
       "id": "health-prevention",
       "label": "Public health prevention measures",
       "domain": "health",
@@ -363,6 +353,16 @@
       "context": "\\b(?:dengue|infection|outbreak|disease|fever|virus|hospitals?|public health)\\b",
       "rankedOnly": true,
       "angleFamily": "health-prevention"
+    },
+    {
+      "id": "health-alert",
+      "label": "Public health warning",
+      "domain": "health",
+      "stage": "outlook",
+      "action": "\\b(?:on alert|warns?|warned|alert(?:s|ed)?|advisory)\\b",
+      "context": "\\b(?:dengue|infection|outbreak|disease|fever|virus|public health)\\b",
+      "rankedOnly": true,
+      "angleFamily": "health-alert"
     },
     {
       "id": "market-driver",

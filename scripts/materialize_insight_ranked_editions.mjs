@@ -5,17 +5,29 @@ import {createHash} from 'node:crypto';
 const manifest=JSON.parse(fs.readFileSync('benchmarks/insight/r25-pinned-editions.json','utf8'));
 const target=path.resolve(process.argv[2]||'artifacts/insight-ranked-browser/pinned-inputs');
 fs.mkdirSync(target,{recursive:true});
-const repo=path.join(target,'source.git');
-if(!fs.existsSync(repo))execFileSync('git',['init','--bare',repo],{stdio:'inherit'});
-const git=(args,opts={})=>execFileSync('git',['--git-dir',repo,...args],{maxBuffer:32*1024*1024,...opts});
-const fetched=new Set();
+// Isolate shallow metadata per pinned commit. Git must not rewrite the
+// shallow boundary shared by a previous immutable source fetch.
+const repositories=new Map();
 function fetchCommit(commit){
- if(fetched.has(commit))return;
- try{git(['cat-file','-e',commit+'^{commit}']);}catch{git(['fetch','--depth=1','--no-tags',manifest.sourceRepository,commit],{stdio:'inherit'});}
- fetched.add(commit);
+ if(repositories.has(commit))return repositories.get(commit);
+ const repo=path.join(target,'source.git',commit);
+ fs.mkdirSync(path.dirname(repo),{recursive:true});
+ if(!fs.existsSync(repo))execFileSync('git',['init','--bare',repo],{stdio:'inherit'});
+ const git=(args,opts={})=>execFileSync('git',['--git-dir',repo,...args],{maxBuffer:32*1024*1024,...opts});
+ try{git(['cat-file','-e',commit+'^{commit}'],{stdio:'pipe'});}
+ catch{
+  let error;
+  for(let attempt=0;attempt<3;attempt++){
+   try{git(['fetch','--depth=1','--no-tags',manifest.sourceRepository,commit],{stdio:'inherit'});error=null;break;}
+   catch(cause){error=cause;console.warn('Pinned commit fetch retry',commit,attempt+1);}
+  }
+  if(error)throw error;
+ }
+ git(['cat-file','-e',commit+'^{commit}']);
+ repositories.set(commit,git);return git;
 }
 function copy(commit,source,blob,destination){
- fetchCommit(commit);
+ const git=fetchCommit(commit);
  const bytes=git(['show',commit+':'+source]);
  const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
  if(actual!==blob)throw Error('Pinned source integrity mismatch: '+source+' '+actual+' != '+blob);
