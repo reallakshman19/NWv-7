@@ -8,7 +8,7 @@ export function selectStoryFirstEdition(manifest,authority,fingerprint){
  if(manifest.selectionMode==='rolling-evidence'){
   if(manifest.preferenceFingerprint!==fingerprint)return {stories:[],provenance:'incompatible-preferences',rankedAt:manifest.rankedAt,rankedCount:manifest.rankedCount};
   const stories=manifest.stories.map(s=>{
-   const witness=[...s.rankAnchors].sort((a,b)=>a.rank-b.rank||b.rankedAt-a.rankedAt)[0];
+   const witness=s.rankHighlight&&s.memberUrls.includes(s.rankHighlight.url)&&Number.isInteger(s.rankHighlight.rank)&&s.rankHighlight.rank>=1&&s.rankHighlight.rank<=rankPolicy.candidateLimit&&Number.isFinite(s.rankHighlight.rankedAt)&&s.rankHighlight.rankedAt<=manifest.referenceMs?s.rankHighlight:[...s.rankAnchors].sort((a,b)=>a.rank-b.rank||b.rankedAt-a.rankedAt)[0];
    return {...s,topRank:witness.rank,topRankAt:witness.rankedAt};
   }).slice(0,rankPolicy.storyLimit);
   return {stories,provenance:'rolling-reference',rankedAt:manifest.rankedAt,rankedCount:manifest.rankCoverage?.candidateCount??manifest.rankedCount};
