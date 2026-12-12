@@ -7,23 +7,23 @@
 | PR / branch | #298 (draft) / feat/insight-living-story-engine |
 | Base | c6ea16eac2745b276062160b6b84e0e01bbc126e |
 | PR status | OPEN / DRAFT / unmerged |
-| Current HEAD (production code and replay) | b7b7cf7026c81d6483f697bb31fa6450b443dfcf |
-| Current stage | 5: R04 production increment, integrated replay pending |
-| Last completed stage | 4: R03 actual archive and Chromium replay |
+| Current HEAD (production code and replay) | aa0333b3e9369554c973977d1c1738b62223cb28 |
+| Current stage | 6: R05 integrated candidate pending replay |
+| Last completed stage | 5: R04 actual replay and R05 standalone benchmark |
 | Engineering status | IN_PROGRESS |
-| Exact next action | Reconcile R04 integrated graph and model replay; resolve two standalone multi-event controls; continue R05 |
+| Exact next action | Reconcile R05 integrated replay and model distributions; recover legitimate compound-participant associations; implement UI editorial profile |
 
-Handover in 60 seconds: R03 recovered all 240 historical ranked source anchors, 10 multi-day stories; same-thread recall unchanged and 1 reported material difference. R04 adds parser-independent episode witness, extractive first contribution, three-model advisory replay, explicit reader recovery and removes rolling reader direct Main news subscription. Standalone 210-pair replay 9/26 thread witnesses, two distinct-occurrence controls remain; integrated and independent accuracy pending. Highest risk: over-association and weak material novelty. Next: inspect R04 replay and refine issue/occurrence boundaries. No merge.
+Handover in 60 seconds: R04 integrated same-thread 12/26, 3 material comparisons, 2/114 distinct occurrence admissions, 5727 ms incremental projection. R05 standalone fixes both controls (7/7), retains nine thread witnesses, loses five same-occurrence witnesses; new MCDA config, source typed identities, model diagnostics, reader memoization, recovery workflow correction. Highest risk is over-demotion of multi-participant stories and low independent novelty recall. Next: full R05 actual replay, model usefulness and UI weight authority. No merge.
 ## 1. Mission and Engineering Intent
 Reader sees what changed and why, not related headline labels. Preserve original evidence, timestamps, rank provenance, source uncertainty, no paid APIs, GitHub storage, no browser inference, no forced quotas. No artificial gates.
 ## 2. Mission Status
 | Work item | Priority | Status | Stage | Evidence |
 |---|---|---|---|---|
-| Historical authority | P0 | IMPLEMENTED | 4 | R03 validated 240/240 source eligibility |
-| Knowledge-state projection | P0 | IMPLEMENTED | 4 | R03 14 typed tracks/1 comparison/0 perspectives; R04 extractive digest implemented |
-| Generalized semantic inference | P0 | IN_PROGRESS | 4 | R03 clause-only no improvement; R04 episode witness standalone 6/7, model/integrated replay pending |
-| Editorial selection | P0 | IMPLEMENTED | 4 | R04 extractive briefing implemented; configurable MCDA pending |
-| Hosted verification | P1 | IN_PROGRESS | 4 | R03 seven candidate viewports, zero Main Insight requests; R04 recovery and performance pending |
+| Historical authority | P0 | VALIDATED | 6 | R04 222/222 source eligible across 14 actual producer editions |
+| Knowledge-state projection | P0 | IMPLEMENTED | 6 | R04 19 tracks/3 differences/0 perspectives; R05 exact typed identities |
+| Generalized semantic inference | P0 | IN_PROGRESS | 6 | R04 12/26; R05 standalone 7/7; integrated and independent labels pending |
+| Editorial selection | P0 | IMPLEMENTED | 6 | Six configured producer weights and score explanation; UI editing pending |
+| Hosted verification | P1 | IN_PROGRESS | 6 | R04 seven viewports zero Main requests; latency above target; R05 unmeasured |
 ## 3. Engineering Item Register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
@@ -87,3 +87,23 @@ R04 production SHA b7b7cf7026c81d6483f697bb31fa6450b443dfcf: parser-independent 
 | IMP-004 | Improvement | P1 | IMPLEMENTED | Rolling reader direct Main context isolation; explicit legacy recovery | yes |
 | QST-002 | Question | P0 | INVESTIGATING | Pinned model runtime utility and independent same-issue truth | yes |
 Stage 1 preserved to protect cold review, Stage 2 updated; IR remains PREPARED. R04 local standalone replay actually executed through connector JS on original pinned reports, not full graph; no mock. No merge.
+## Stage 6 — R05
+
+## R05 — 2026-12-12
+R04 actual run 48988772484 job 150678247902: 14 producer rank editions, 222/222 anchors source eligible (different source window than R03 240); 65 eligible, 10 multi-day published, 19 typed tracks, 3 reported differences, 0 perspectives. Same 210 contributor pairs: integrated same-thread 12/26 vs 8/26, same-occurrence 43/65 vs 31/65, distinct-occurrence same-story 2/114. Three pinned semantic models executed on 210 pairs (MiniLM 1.28 s, DeBERTa 30.42 s, MiniLM2 32.23 s); timings do not establish editorial accuracy. Cold/warm projection 15514/2930 ms, 200 restored incremental projection 5727 ms, desktop/mobile warm navigation p95 218/169 ms, max recorded expansion 936 ms, zero Main Insight requests. 13 structural checks passed, perspective custody unexercised. General CI 48988772495 failed due to Insight workflow push/skipped-event mismatch introduced in earlier R02 changes; restored existing certify push and runtime event contract without adding a gate or removing runtime recovery. Exact five Insight assertions from existing recovery test verified statically; full CI pending.
+R05 production checkpoint aa0333b3e9369554c973977d1c1738b62223cb28: coordinated-name compound-headline ambiguity reduces multi-event/single-event matches to context, remove bare-name-only episode candidates because all admitted witnesses need a shared phrase, precompute rarity sets. Actual standalone replay same 2124 reports/210 labels: 9/26 thread witnesses retained, 33/65 same-occurrence (down 5), 0/114 distinct-occurrence admissions, 10 context-only, 7/7 falsifiers pass. Not integrated accuracy; the compound heuristic can over-demote legitimate multi-participant issues. Benchmark benchmarks/insight/lsie-r05-standalone-episode-replay.json. New exact typed contribution identities preserve grouped source facts (not independently validated novelty), six-criterion producer MCDA configured in config/insight_ranked_briefing.json (25 importance,25 material differences,20 perspectives,15 continuity,10 typed source custody,5 recency), normalized contributions with explicit source custody proxy, reader displays why selected. Configuration is repository-editable, NOT yet editable in UI; no claim source quality or confidence. Model replay now reports class-specific cosine and directional NLI distributions, not issue identity probability; actual diagnostics pending. Reader memoizes immutable detail validation and timeline/knowledge summary rendering. No Main source change, no merge. No independent labels, no R05 runtime metrics, no hosted recovery.
+## R06 next five production tasks
+1. R06-A: reconcile R05 full graph against 210 fixed contributor pairs and 15 pinned rank editions; distinguish legitimate multi-participant issues from compound multi-event reports; recover lost five standalone same-occurrence witnesses without losing two controls.
+2. R06-B: inspect actual three-model diagnostic distributions on 210 pairs; compare source-backed association against 200 cold independent relationships if reviewer provides them; use selective semantic inference only if incremental benefit and false associations are demonstrated, not score-only merging.
+3. R06-C: source-grounded new fact vs material state change vs distinct stakeholder stance; 300 independent claim labels and 50 same-day comparisons across >=10 real issues if available; no invented ground truth.
+4. R06-D: UI settings for six editorial weights with explicit producer/profile authority; test against all eligible candidates (R04 65), not only reordering selected ten; no hidden defaults or forced quotas.
+5. R06-E: 200 retained-report incremental replay, seven browser profiles and 30 paired desktop/mobile samples; investigate 936 ms expansion outlier and target <=4s projection/150ms warm p95/50ms expansion. Preserve exact Main ranks and zero extra requests; verify recovery after authorized deployment, no new gate.
+
+| ID | Type | Priority | Status | Summary | Current PR? |
+|---|---|---|---|---|---|
+| ISS-007 | Defect | P0 | IMPLEMENTED | Dataset recovery push/skipped policy mismatch; exact static assertions restored | yes |
+| RISK-005 | Risk | P0 | INVESTIGATING | Two standalone controls resolved, five same-occurrence witnesses demoted; integrated pending | yes |
+| IMP-005 | Improvement | P0 | IMPLEMENTED | Six configured editorial criteria with explanation; UI edit not yet available | yes |
+| IMP-006 | Improvement | P1 | IMPLEMENTED | Remove name-only candidate postings, precompute rarity, memoize reader validation | yes |
+| QST-002 | Question | P0 | INVESTIGATING | Three models executed, relation diagnostics and independent oracle pending | yes |
+Stage 1 preserved; Stage 2 updated. No independent reviewer dispatched or verdict. No merge.
