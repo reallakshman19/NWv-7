@@ -38,7 +38,7 @@ export function useStoryFirstPublication(){
   request('manifest.json',controller.signal,false,isStoryFirstManifest).then(value=>{
    if(controller.signal.aborted)return;
    const current=cachedManifest();
-   const older=Boolean(current&&current.referenceMs>value.referenceMs);
+   const older=Boolean(current&&(current.referenceMs>value.referenceMs||current.stories.length&&!value.stories.length));
    const identical=Boolean(current&&JSON.stringify(current)===JSON.stringify(value));
    const newest=older||identical?current:value;
    inMemory=newest;if(current!==newest)safeSetJson(MANIFEST_KEY,newest);

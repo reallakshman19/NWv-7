@@ -6,6 +6,7 @@ import {useShellRuntimeProps} from '../../viewModels/useShellRuntimeProps';
 import {sectionPreferenceKey} from '../../data/orchestrator/appSectionsRequest.js';
 import {fingerprintPreference} from '../../services/sectionRefreshState.js';
 import {insightReaderSettings} from '../../services/insightHistoryPolicy.js';
+import insightPolicy from '../../../config/insight_policy.json';
 import {selectStoryFirstEdition} from '../../services/insightStoryFirstPublication.js';
 import {useStoryFirstDetail} from '../../hooks/useStoryFirstPublication.js';
 import {useProductionReadiness} from '../../hooks/useProductionReadiness.js';
@@ -58,6 +59,7 @@ function StoryReader({publication,authority}){
  const choose=story=>{setSelected(story.id);setMobileDetail(true);setFocusAngle(null);setAlternate(null);};
  const back=()=>{setMobileDetail(false);requestAnimationFrame(()=>listRef.current?.querySelector('[aria-current="true"]')?.focus({preventScroll:true}));};
  const published=edition.provenance!=='current-rank';
+ const stale=Date.now()-manifest.referenceMs>insightPolicy.freshMaxAgeHours*3600000;
  return <div className="page-container insight-page">
   <Header title="Insight" stateLabel={published?'Published intelligence':'Current ranking'} stateType={published?'stale':'live'} shellRuntimeProps={shellRuntimeProps} actions={<button type="button" className="header__action-btn" aria-label="Refresh Insight publication" onClick={publication.refresh}>↻</button>}/>
   <div className="modern-container" data-insight-readiness="content" data-insight-source="story-first-publication" data-insight-provenance={edition.provenance}>
@@ -67,7 +69,7 @@ function StoryReader({publication,authority}){
       <h2>Ranked Insight <span className="ib-meta">{edition.stories.length} selected</span></h2>
       <p className="ib-meta">{edition.provenance==='rolling-reference'?'Rolling rank reference':published?'Published rank reference':'Current Top Stories rank'} · {edition.rankedAt?new Date(edition.rankedAt).toLocaleString():''} · {edition.rankedCount} ranked reports</p>
       {manifest.rankCoverage&&<details className="ib-meta"><summary>Publication coverage</summary>{manifest.rankCoverage.editionCount} retained rank editions · {manifest.rankCoverage.candidateCount} historical rank URLs · {manifest.candidatePool?.issueCount??manifest.candidatePool?.count} issue cards available</details>}
-      {(publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.error|| (publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition')} aria-label="Publication warning">⚠</span>}
+      {(stale||publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.error||(stale?'Historical publication; latest update unavailable':publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition')} aria-label="Publication warning">⚠</span>}
       {edition.provenance==='incompatible-preferences'&&<p>Published ranking uses a different news preference profile. Current evidence is not yet available.</p>}
       {manifest.candidatePool&&manifest.editorialPolicy&&edition.provenance==='rolling-reference'&&<InsightEditorialSettings publishedWeights={manifest.editorialPolicy.weights} activeWeights={personal.requestedWeights} count={manifest.candidatePool.count} loading={personal.loading} error={personal.error} onApply={personal.apply} onReset={personal.reset}/>}
       {!edition.stories.length&&<p>No source-supported distinct contributions in this available edition.</p>}

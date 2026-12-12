@@ -35,7 +35,7 @@ const entities=buildEntityIndex(records,await optional(join(root,'entity-index.j
 const recoverCache=async name=>{try{return await optional(join(root,name));}catch(error){console.warn('[Insight] rebuilding invalid cache',name,error.message);return null;}};
 const priorRetrieval=await recoverCache('retrieval-cache.json'),priorScores=await recoverCache('semantic-score-cache.json'),priorRelationships=await recoverCache('relationship-cache.json');
 const priorProjection=await recoverCache('story-projection-cache.json');
-const projectionCache=incrementalCache(priorProjection,digest(['story-projection-v14-lsie',policy,rankPolicy]));
+const projectionCache=incrementalCache(priorProjection,digest(['story-projection-v15-lsie',policy,rankPolicy]));
 const retrieve=createCachedHybridRetriever(lexical,entities,semantic,records,policy,manifest.index,priorRetrieval,priorScores);
 const server=await createServer({configFile:false,server:{middlewareMode:true,watch:null},appType:'custom',logLevel:'error'});
 try{
@@ -72,7 +72,7 @@ try{
  const rankIndex=rankCandidateIndex(rankLedger);
  const rankCoverage={editionCount:rankLedger.editions.length,candidateCount:rankIndex.size,editionClocks:rankLedger.editions.map(e=>e.rankedAt),conflictingClocks:rankLedger.conflictingClocks};
  for(const warning of [...historical.warnings,...recovery.warnings])console.warn('[Insight rank archive]',warning.file,warning.message);
- const priorPublication=await optional(join(output,'manifest.json'));
+ const priorPublication=await optional(join(output,'manifest.json')).catch(error=>{console.warn('[Insight] previous manifest unreadable:',error.message);return null;});
  const anchors=historicalAnchors(rankLedger,rankedInsightAnchors(authority,authority.rankedAt),newsUrl),details=new Map(),audits=[];
  const rankedUrls=new Set(anchors.map(a=>a.url));
  const recordsByUrl=new Map(records.map(r=>[r.url,r]));
@@ -157,10 +157,16 @@ try{
  await atomicIfChanged(join(root,'issue-memory.json'),reconcileIssueMemory(await recoverCache('issue-memory.json'),audits,manifest.referenceMs,policy.historyHours));
  await atomicIfChanged(join(root,'story-identity-registry.json'),storyIdentityRegistry(audits,manifest.referenceMs));
  await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:{...graph.metrics,rankSnapshots:rankCache.metrics,storyProjection:projectionCache.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started)},rankDiagnostics:authority.rankDiagnostics||null,rankCoverage,anchors:audits});
+ // No eligible new contribution is a real diagnostic, not permission to
+ // replace a previously readable edition. Preserve its original clock.
+ if(!summaries.length&&previousPublication?.stories?.length){
+  console.warn('[Insight] No eligible new stories; retaining previous complete edition');
+ }else{
  await atomicIfChanged(join(output,'manifest.json'),publication);
  const previousPoolFile=previousPublication?.candidatePool?.file;
  const previousPool=typeof previousPoolFile==='string'&&/^candidates-[a-f0-9]{64}\.json$/.test(previousPoolFile)?await optional(join(output,previousPoolFile)).catch(()=>null):null;
  const keep=new Set([...candidates,...(previousPublication?.stories||[]),...(Array.isArray(previousPool?.stories)?previousPool.stories:[])].map(x=>x.detail));
  for(const name of await readdir(output))if(/^detail-[a-f0-9]{64}\.json$/.test(name)&&!keep.has(name)||/^candidates-[a-f0-9]{64}\.json$/.test(name)&&name!==poolFile&&name!==previousPoolFile)await unlink(join(output,name));
+ }
  console.log(JSON.stringify({ledger:manifest.metrics,entity:entities.metrics,graph:graph.metrics,rankSnapshots:rankCache.metrics,storyProjection:projectionCache.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started),ranked:anchors.length,sourceEligibleAnchors:audits.filter(a=>a.status!=='missing-or-ambiguous-source').length,eligible:details.size,issueCount,selected:summaries.length,semanticAvailable,manifestGzip:gzipSync(JSON.stringify(publication)).length,poolGzip:gzipSync(JSON.stringify(pool)).length,detailGzipMax:Math.max(0,...[...details.values()].map(x=>gzipSync(JSON.stringify(x.detail)).length))}));
 }finally{await server.close();}
