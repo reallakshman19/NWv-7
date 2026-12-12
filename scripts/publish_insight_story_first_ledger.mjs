@@ -33,7 +33,7 @@ const write=async(name,value)=>{const path=join(root,name);await writeFile(path+
 const shards=[];for(const [day,records] of [...groups].sort(([a],[b])=>a.localeCompare(b))){const name=day+'-'+digest(records)+'.json';await write(name,records);shards.push(name);}
 const persistentIndex={policyKey:index.policyKey,documents:index.documents};
 const indexName='index-'+digest(persistentIndex)+'.json';await write(indexName,persistentIndex);
-await write('manifest.json',{version:1,referenceMs,shards,index:indexName,metrics:ledger.metrics,indexMetrics:index.metrics});
+await write('manifest.json',{version:1,referenceMs,shards,index:indexName,metrics:ledger.metrics,indexMetrics:index.metrics,archivedSectionEditions:archived.snapshots.length});
 // The checked-in producer store is not part of public/; the reader must never download it.
 // Remove superseded shards only after the new manifest is complete.
 const {unlink}=await import('node:fs/promises');const keep=new Set([...shards,indexName,'manifest.json']);for(const name of await readdir(root))if(/^(20\d{2}-\d{2}-\d{2}|index)-[a-f0-9]{64}\.json$/.test(name)&&!keep.has(name))await unlink(join(root,name));
