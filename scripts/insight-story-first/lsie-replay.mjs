@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
 import {reconcileRankLedger,rankCandidateIndex,storyRankEvidence} from './rolling-rank-ledger.mjs';
 import {historicalAnchors,editorialEvidence,compareEditorial} from './historical-anchors.mjs';
+import {buildIssueInformation} from './issue-information.mjs';
 import {buildIssueKnowledge} from './knowledge-state.mjs';
 const [root,output]=process.argv.slice(2);
 if(!root||!output)throw Error('Explicit actual replay and reader directories required');
@@ -28,6 +29,7 @@ const actualRanked=new Map(actualAnchors.map(a=>[a.url,a]));
 const reportedDifferences=details.flatMap(d=>(d.knowledgeState?.differences||[]).map(x=>({detail:d,change:x})));
 const reportedPerspectives=details.flatMap(d=>(d.knowledgeState?.distinctPerspectives||[]).map(group=>({detail:d,group})));
 const checks={
+ C11_information_custody:details.length>0&&details.every(d=>isDeepStrictEqual(d.information,buildIssueInformation(d.days))&&d.information.chronology.every(x=>sourceFor(d,x.lead))),
  C10_perspective_source_custody:reportedPerspectives.length?reportedPerspectives.every(({detail,group})=>new Set(group.positions.map(p=>JSON.stringify(p.actor))).size>1&&group.positions.every(p=>sourceFor(detail,p))):null,
  C6_full_producer_union:manifest.selectionMode==='rolling-evidence'&&actualAnchors.length>0&&audit.anchors.length===actualAnchors.length&&audit.anchors.every(a=>{const r=actualRanked.get(a.anchorUrl);return r&&r.rank===a.rank&&r.rankedAt===a.rankedAt&&r.sourceSnapshotHash===a.sourceSnapshotHash;}),
  C7_published_rank_custody:manifest.stories.length>0&&manifest.stories.every(s=>s.rankAnchors.every(a=>actualIndex.get(a.url)?.some(x=>x.rank===a.rank&&x.rankedAt===a.rankedAt&&x.sourceSnapshotHash===a.sourceSnapshotHash))),
@@ -42,6 +44,6 @@ const checks={
  G1_main_rank_parity:ranks.every(r=>!r.error&&r.mainUnchanged&&r.evaluationUnchanged&&r.prefixPreserved),
  G2_idempotent_ledger_and_projection:isDeepStrictEqual(ledger,unchanged)&&details.every(d=>{const k=buildIssueKnowledge(d.days);return d.knowledgeState?.reportedDifferenceCount===k.reportedDifferenceCount&&isDeepStrictEqual(d.knowledgeState.differences,k.differences)&&isDeepStrictEqual(d.knowledgeState.distinctPerspectives,k.distinctPerspectives);})
 };
-const result={scope:'actual pinned contributor rank editions and generated source-grounded reader; structural custody, not independent editorial accuracy',inputEditions:observations.length,retainedEditions:ledger.editions.length,uniqueCandidateUrls:index.size,conflictingClocks:ledger.conflictingClocks,actualProducerEditions:actualLedger.editions.length,actualProducerCandidates:actualIndex.size,actualEvaluated:audit.anchors.length,sourceEligibleAnchors:audit.anchors.filter(a=>a.status!=='missing-or-ambiguous-source').length,historicalOnlySelected:manifest.stories.filter(s=>!s.rankAnchors.some(a=>a.rankedAt===manifest.rankedAt)).length,selected:details.length,typedTracks:details.reduce((n,d)=>n+(d.knowledgeState?.typedTrackCount||0),0),differences:reportedDifferences.length,perspectives:reportedPerspectives.length,coverageNote:reportedDifferences.length?'Observed reported differences; structural custody only':'No observed differences: C5 not exercised, not a pass',checks};
+const result={scope:'actual pinned contributor rank editions and generated source-grounded reader; structural custody, not independent editorial accuracy',inputEditions:observations.length,retainedEditions:ledger.editions.length,uniqueCandidateUrls:index.size,conflictingClocks:ledger.conflictingClocks,actualProducerEditions:actualLedger.editions.length,actualProducerCandidates:actualIndex.size,actualEvaluated:audit.anchors.length,sourceEligibleAnchors:audit.anchors.filter(a=>a.status!=='missing-or-ambiguous-source').length,historicalOnlySelected:manifest.stories.filter(s=>!s.rankAnchors.some(a=>a.rankedAt===manifest.rankedAt)).length,selected:details.length,typedTracks:details.reduce((n,d)=>n+(d.knowledgeState?.typedTrackCount||0),0),differences:reportedDifferences.length,perspectives:reportedPerspectives.length,extractiveContributionDays:details.reduce((n,d)=>n+(d.information?.contributionDays||0),0),coverageNote:reportedDifferences.length?'Observed reported differences; structural custody only':'No observed differences: C5 not exercised, not a pass',checks};
 await writeFile(join(root,'lsie-replay.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));
 if(Object.values(checks).some(x=>x===false))process.exitCode=1;
