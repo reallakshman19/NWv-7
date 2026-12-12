@@ -16,7 +16,8 @@ try{
  const source=new Map(snapshots.flatMap(s=>s.stories.map(row=>[row.id,row])));
  const ledger=reconcileLedger(snapshots,[],clock,policy.historyHours);
  const graph=buildEvidenceGraph(ledger.records,clock,policy.historyHours,policy);
- const baseline=buildEvidenceGraph(ledger.records,clock,policy.historyHours,policy,null,null,{clauseAlignment:false});
+ const baseline=buildEvidenceGraph(ledger.records,clock,policy.historyHours,policy,null,null,{clauseAlignment:false,episodeAssociation:false});
+ const {compareEpisodeNucleus}=await import('./episode-nucleus.mjs');
  const {compareClauseAlignment}=await import('./issue-clause-alignment.mjs');
  const {hasConflictingEventIdentity}=await server.ssrLoadModule('/src/insight/src/cluster/eventOccurrenceIdentity.ts');
  const queries=new Map();
@@ -36,6 +37,8 @@ try{
   const prior=baseline.query(row.left,[{url:row.right}]).edges.find(e=>baseline.lookup(e.rightUrl)===row.right);
   row.baselinePrediction=row.left===row.right?'same-report':prior?.type||'uncertain';
   const a=graph.prepared.get(row.left),b=graph.prepared.get(row.right);
+  row.episodePrediction=row.left===row.right?'same-report':compareEpisodeNucleus(a,b,graph.episodeIndex,hasConflictingEventIdentity(a.row,b.row))?.type||'uncertain';
+  row.leftSourceText=a.row.title+'\n'+(a.row.summary||'');row.rightSourceText=b.row.title+'\n'+(b.row.summary||'');
   row.clausePrediction=row.left===row.right?'same-report':compareClauseAlignment(a,b,graph.clauseIndex,hasConflictingEventIdentity(a.row,b.row))?.type||'uncertain';
  }
  const perDay=new Map();
@@ -47,6 +50,6 @@ try{
  const groups=[...perDay.values()];for(let i=0;inventory.length<300&&groups.some(g=>i<g.length);i++)for(const list of groups)if(list[i]&&inventory.length<300)inventory.push(list[i]);
 }finally{await server.close();}
 const counts={};for(const row of rows){const k=row.expectedRelation+' => '+row.predicted;counts[k]=(counts[k]||0)+1;}
-const comparison={};for(const method of ['baselinePrediction','clausePrediction','predicted']){const counts={};for(const row of rows){const k=row.expectedRelation+' => '+(row[method]||'not-run');counts[k]=(counts[k]||0)+1;}comparison[method]=counts;}
+const comparison={};for(const method of ['baselinePrediction','clausePrediction','episodePrediction','predicted']){const counts={};for(const row of rows){const k=row.expectedRelation+' => '+(row[method]||'not-run');counts[k]=(counts[k]||0)+1;}comparison[method]=counts;}
 const report={comparison,method:'original contributor labels; distinct occurrence is not equivalent to distinct story, no independent precision/recall claim',labelled:rows.length,counts,rows,claimInventoryCount:inventory.length,claimInventory:inventory,claimLabels:'not independently labelled'};
 await mkdir(out,{recursive:true});await writeFile(join(out,'source-label-replay.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({labelled:rows.length,counts,claimInventoryCount:inventory.length,comparison}));
