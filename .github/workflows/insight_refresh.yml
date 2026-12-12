@@ -34,7 +34,7 @@ concurrency:
 
 jobs:
   certify:
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+    if: github.event_name == 'pull_request' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -134,7 +134,7 @@ jobs:
     needs: certify
     if: >-
       !cancelled() && (needs.certify.result == 'success' ||
-        (needs.certify.result == 'skipped' && contains(fromJSON('["schedule","workflow_dispatch","workflow_run","push"]'), github.event_name))) &&
+        (needs.certify.result == 'skipped' && contains(fromJSON('["schedule","workflow_dispatch","workflow_run"]'), github.event_name))) &&
       github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
       vars.DATA_ACQUISITION_MODE != 'consumer'
     runs-on: ubuntu-latest
