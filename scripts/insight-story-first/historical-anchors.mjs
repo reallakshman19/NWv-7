@@ -24,6 +24,7 @@ export function compareEditorial(a,b){
  const x=a.detail,y=b.detail;
  const best=d=>Math.min(...d.historicalRankEvidence.map(r=>r.rank));
  return y.knowledgeState.reportedDifferenceCount-x.knowledgeState.reportedDifferenceCount||
+ (y.knowledgeState.distinctPerspectives?.length||0)-(x.knowledgeState.distinctPerspectives?.length||0)||
  y.editorialEvidence.days-x.editorialEvidence.days||
  y.editorialEvidence.typed-x.editorialEvidence.typed||
  best(x)-best(y)||y.editorialEvidence.contributions-x.editorialEvidence.contributions||
