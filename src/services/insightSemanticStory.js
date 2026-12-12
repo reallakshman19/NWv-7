@@ -15,7 +15,7 @@ export function semanticStoryWitness(left,right,now,hours){
  // actions only match within the hot evidence window; qualified ongoing
  // references keep different occurrences separate.
  const age=Math.abs(Number(left.publishedAt)-Number(right.publishedAt));
- if(age<=policy.intervalHours*3600000&&common.direct.some(key=>!key.startsWith('exact-headline:')))return true;
+ if(age<=policy.intervalHours*3600000&&(common.direct.some(key=>!key.startsWith('exact-headline:'))||common.thread.some(key=>key.startsWith('tribunal-disclosure-order:'))))return true;
  return common.thread.some(key=>{const x=qualifiedThreadKey(key,left),y=qualifiedThreadKey(key,right);return Boolean(x&&x===y);});
 }
 // Build only from actual ranked anchors; no global corpus scan or transitive
@@ -31,7 +31,7 @@ export function rankedSemanticPeers(anchor,candidates,now,hours){
 export function rankedStorySource(row){
  const summary=String(row?.summary||row?.excerpt||'').slice(0,policy.maxSourceExcerptChars);
  const refs=readScopedReferences({...row,summary});
- if(!readLeadershipSuccession(row)&&!refs.direct.some(key=>!key.startsWith('exact-headline:'))&&!refs.thread.some(key=>qualifiedThreadKey(key,row)))return null;
+ if(!readLeadershipSuccession(row)&&!refs.direct.some(key=>!key.startsWith('exact-headline:'))&&!refs.thread.some(key=>key.startsWith('tribunal-disclosure-order:')||qualifiedThreadKey(key,row)))return null;
  return {title:row.title||row.headline,summary,url:newsUrl(row),publishedAt:row.publishedAt,
  timestampConfidence:row.timestampConfidence||row.publishedAtConfidence,publishedAtSource:row.publishedAtSource||row.timestampSource,status:row.status,expiresAt:row.expiresAt,expiryAt:row.expiryAt,
  eventDate:row.eventDate,eventOccurrenceId:row.eventOccurrenceId,incidentId:row.incidentId};

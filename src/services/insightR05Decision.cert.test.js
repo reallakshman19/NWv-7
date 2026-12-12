@@ -11,11 +11,12 @@ const a=get('91f5af970e547de0'),b=get('4bd4a6ac52b90340'),c=get('0d7f543fe0da649
 const now=Number(fixture.clock);
 const row=r=>({...r,occurrenceAnchorId:r.id,hidden:false,excerpt:r.summary,publisher:r.source});
 describe('R05 original disclosure and historical evidence',()=>{
- it('F1 — original order headlines and beneficiary-specific attributed grant share direct scope',()=>{
+ it('F1 — original order headlines and beneficiary-specific grant share a thread, not proven order identity',()=>{
   expect(readDocumentOrderScope(a)).toBeTruthy();
   expect(readDocumentOrderScope(b)).toBe(readDocumentOrderScope(a));
   expect(readDocumentOrderScope(c)).toBe(readDocumentOrderScope(a));
-  expect(compareScopedReferences(readScopedReferences(a),readScopedReferences(b)).direct).toContain(readDocumentOrderScope(a));
+  const pair=compareScopedReferences(readScopedReferences(a),readScopedReferences(b));
+  expect(pair.thread).toContain(readDocumentOrderScope(a));expect(pair.direct).toEqual([]);
  });
  it('F2 — unrelated corporate filing and market news do not establish the order scope',()=>{
   expect(readDocumentOrderScope(other)).toBeNull();
@@ -29,7 +30,7 @@ describe('R05 original disclosure and historical evidence',()=>{
   const found=historicalRankedWitnesses(event,row(a),now,[row(a)],120);
   expect(found.some(r=>newsUrl(r)===newsUrl(b))).toBe(true);expect(found.some(r=>newsUrl(r)===newsUrl(other))).toBe(false);
  });
- it('F5 — old or future publication cannot be admitted by direct matching',()=>{
+ it('F5 — old or future publication cannot be admitted by scoped matching',()=>{
   expect(isInsightHistoricalReport(b,b.publishedAt-1,120)).toBe(false);
   expect(semanticStoryWitness(a,b,now+120*3600000+1,120)).toBe(false);
  });

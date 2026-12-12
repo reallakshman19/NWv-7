@@ -25,7 +25,7 @@ const get=(result,id)=>result?.storiesById instanceof Map?result.storiesById.get
   for(const row of members){
    // Broad site/wildlife heuristics may be useful in an edition, but do not
    // carry them into a month of historical links. Keep explicit scoped keys.
-   const keys=readScopedReferences(row).thread.filter(key=>policy.storyHistoryReferenceFamilies.includes(key.split(':')[0])||key.startsWith('wildlife-search-site-species:')||key.startsWith('named-twin-hazard:'));
+   const keys=readScopedReferences(row).thread.filter(key=>policy.storyHistoryReferenceFamilies.includes(key.split(':')[0])||key.startsWith('wildlife-search-site-species:')||key.startsWith('named-twin-hazard:')||key.startsWith('tribunal-disclosure-order:'));
    const hazards=readHazardScope(row.title||'',new Set());
    const published=Number(row.publishedAt);
    // Season qualification bounds a named hazard reference; compound reports

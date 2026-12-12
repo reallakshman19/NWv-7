@@ -25,7 +25,9 @@ export function readScopedReferences(story){
  const ongoing=readOngoingEpisodeScope(story);
  const direct=new Set(ongoing.direct),thread=new Set(ongoing.thread);
  const disclosure=readDocumentOrderScope(story);
- if(disclosure)direct.add(disclosure);
+ // A named beneficiary and disclosure action establish a continuing legal
+ // subject, not the identity of a specific court order.
+ if(disclosure)thread.add(disclosure);
  if(title.split(' ').length>=policy.minExactHeadlineTokens&&!excluded.test(title))direct.add('exact-headline:'+title);
  // Only an identified wire relay with a neutral trailing attribution may
  // match the same reported episode. Keep original text, attribution and

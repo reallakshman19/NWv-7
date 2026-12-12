@@ -1,4 +1,4 @@
-// Narrow source-clause identity for tribunal orders to disclose documents.
+// Narrow source-clause thread reference for tribunal document disclosure.
 // Both named beneficiary and ordering authority must be explicit. An
 // investigation, appeal, demand, prospective order or denial isn't a grant.
 const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
