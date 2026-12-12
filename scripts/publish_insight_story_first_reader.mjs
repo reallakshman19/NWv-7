@@ -25,7 +25,7 @@ const entities=buildEntityIndex(records,await optional(join(root,'entity-index.j
 const recoverCache=async name=>{try{return await optional(join(root,name));}catch(error){console.warn('[Insight] rebuilding invalid cache',name,error.message);return null;}};
 const priorRetrieval=await recoverCache('retrieval-cache.json'),priorScores=await recoverCache('semantic-score-cache.json'),priorRelationships=await recoverCache('relationship-cache.json');
 const priorProjection=await recoverCache('story-projection-cache.json');
-const projectionCache=incrementalCache(priorProjection,digest(['story-projection-v2',policy,rankPolicy]));
+const projectionCache=incrementalCache(priorProjection,digest(['story-projection-v3',policy,rankPolicy]));
 const retrieve=createCachedHybridRetriever(lexical,entities,semantic,records,policy,manifest.index,priorRetrieval,priorScores);
 const server=await createServer({configFile:false,server:{middlewareMode:true,watch:null},appType:'custom',logLevel:'error'});
 try{
@@ -36,7 +36,7 @@ try{
  const {sectionPreferenceKey}=await server.ssrLoadModule('/src/data/orchestrator/appSectionsRequest.js');
  const {fingerprintPreference}=await server.ssrLoadModule('/src/services/sectionRefreshState.js');
  const {distinctRankedAngles}=await server.ssrLoadModule('/src/services/insightRankedSelection.js');
- const {projectDailyAngles,countPublishedAngles}=await server.ssrLoadModule('/src/services/insightDailyAngles.js');
+ const {projectDailyAngles,countPublishedAngles,filterPublishedDays}=await server.ssrLoadModule('/src/services/insightDailyAngles.js');
  const {independentReportingOrigins,reportingOrigin}=await server.ssrLoadModule('/src/services/breakingNewsIntelligence.js');
  const {newsUrl}=await server.ssrLoadModule('/src/services/newsStoryIdentity.js');
  const {sourceOriginEvidence}=await server.ssrLoadModule('/src/services/insightSourceOrigin.js');
@@ -64,10 +64,15 @@ try{
   const rows=result.members.map(row=>({...row,kind:classifyReportingKind(row)}));
   // Cache only the pure editorial projection by its exact member content
   // and metadata. Revisions, rank and evolution evidence are rebuilt.
-  const projectionKey=digest(rows.map(({firstObservedAt,lastObservedAt,observedAt,...row})=>row));
+  const cutoff=manifest.referenceMs-policy.historyHours*3600000;
+  const projectionCutoff=rows.some(row=>row.publishedAt<cutoff)?cutoff:null;
+  const projectionKey=digest([projectionCutoff,rows.map(({firstObservedAt,lastObservedAt,observedAt,...row})=>row)]);
   const {days,angleLabels,angleCount,reportingOrigins,originSummary}=projectionCache.get(projectionKey,()=>{
    const angles=distinctRankedAngles(rows),claimKey=c=>canonicalPropositionKey(editorialClaimKey(c));
-   const days=projectDailyAngles(angles,claimKey,(text,row)=>proceduralClaimIdentity(text,row,policy.referenceIdentity),reportingOrigin,sourceOriginEvidence);
+   const rawDays=projectDailyAngles(angles,claimKey,(text,row)=>proceduralClaimIdentity(text,row,policy.referenceIdentity),reportingOrigin,sourceOriginEvidence);
+   // The producer applies the same retention projection as the reader, even
+   // for a full window. Null means every contributing row is in-window.
+   const days=filterPublishedDays(rawDays,projectionCutoff??-Infinity);
    return {days,angleLabels:[...new Set(days.flatMap(day=>day.angles.map(a=>a.label)))],angleCount:countPublishedAngles(days),reportingOrigins:independentReportingOrigins(rows),originSummary:summarizeInsightOrigins(rows.map(row=>({...row,reportingOrigin:reportingOrigin(row),originEvidence:sourceOriginEvidence(row)})))};
   });
   const memberUrls=[...new Set(rows.map(row=>row.url))];
@@ -84,7 +89,7 @@ try{
   const priorScope=details.get(idKey);
   if(priorScope&&(!priorScope.detail.memberUrls.includes(anchorUrl)||!priorScope.rankAnchors.every(a=>memberUrls.includes(a.url))||(!priorScope.detail.memberUrls.every(url=>memberUrls.includes(url))&&!memberUrls.every(url=>priorScope.detail.memberUrls.includes(url)))))idKey='report:'+hash(anchorUrl);
   const revisions=observedSourceRevisions(memberUrls.map(url=>recordsByUrl.get(graph.lookup(url))).filter(Boolean),manifest.referenceMs,policy.historyHours);
-  const detail={id:idKey,title:story.title,anchorUrl,memberUrls,historyHours:policy.historyHours,reportDayCount:new Set(rows.map(r=>new Date(r.publishedAt).toISOString().slice(0,10))).size,evolution:result.evolution,days,angleLabels,angleCount,reportingOrigins,originSummary,reportCount:rows.length,...(revisions.length?{revisions}:{})};
+  const detail={id:idKey,title:story.title,anchorUrl,memberUrls,historyHours:policy.historyHours,fullWindowProjected:true,reportDayCount:new Set(rows.map(r=>new Date(r.publishedAt).toISOString().slice(0,10))).size,evolution:result.evolution,days,angleLabels,angleCount,reportingOrigins,originSummary,reportCount:rows.length,...(revisions.length?{revisions}:{})};
   // Only a source-verified direct scope may group ranked anchors; unrelated
   // reports cannot become a group through a chain of semantic neighbours.
   const prior=details.get(idKey);

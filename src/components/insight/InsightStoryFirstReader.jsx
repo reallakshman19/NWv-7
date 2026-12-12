@@ -36,7 +36,7 @@ export default function InsightStoryFirstReader({publication}){
  const cutoff=manifest.referenceMs-prefs.historyHours*3600000;
  // Producer already projected the full configured window. Only a shorter
  // or legacy publication needs local retention projection (no NLP/model).
- const visibleDays=useMemo(()=>detail?.historyHours===prefs.historyHours?detail.days:filterPublishedDays(detail?.days,cutoff),[detail,cutoff,prefs.historyHours]);
+ const visibleDays=useMemo(()=>detail?.fullWindowProjected===true&&detail.historyHours===prefs.historyHours?detail.days:filterPublishedDays(detail?.days,cutoff),[detail,cutoff,prefs.historyHours]);
  useProductionReadiness('insight-content',false);
  const choose=story=>{setSelected(story.id);setMobileDetail(true);setFocusAngle(null);};
  const back=()=>{setMobileDetail(false);requestAnimationFrame(()=>listRef.current?.querySelector('[aria-current="true"]')?.focus({preventScroll:true}));};

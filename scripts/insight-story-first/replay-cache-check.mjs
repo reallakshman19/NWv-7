@@ -1,3 +1,4 @@
+import {isDeepStrictEqual} from 'node:util';
 import {readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {bestRanked} from './incremental-cache.mjs';
@@ -39,7 +40,7 @@ const structural={
  C4b_complete_link:warm.anchors.every(a=>!a.evolution||a.evolution.occurrenceGroups.every(g=>g.reportUrls.every((url,i)=>g.reportUrls.slice(i+1).every(other=>a.occurrenceWitnesses?.some(e=>e.type==='same-occurrence'&&((e.leftUrl===url&&e.rightUrl===other)||(e.leftUrl===other&&e.rightUrl===url))))))),
  C5_material_source_custody:publishedDetails.every(detail=>detail.days.every(d=>d.angles.every(a=>a.contributions.every(c=>(c.developments||[]).every(x=>x.priorReportedAt<c.sources[0].publishedAt&&hasSource(x.priorUrl,detail)))))),
  C7_identity_registry:registry.entries.length===warm.anchors.filter(a=>a.storyIdentity).length&&registry.entries.every(e=>{const a=warm.anchors.find(x=>x.anchorUrl===e.anchorUrl&&x.rank===e.rank);return a&&JSON.stringify(e.identity)===JSON.stringify(editorialStoryIdentity(e.anchorUrl,a.evolution.paths))&&e.identity.witnessUrls.every(url=>a.memberUrls.includes(url));}),
- C8_full_window_projection:publishedDetails.every(d=>d.historyHours===configuredHours&&JSON.stringify(renderedDays(d.days))===JSON.stringify(renderedDays(filterPublishedDays(d.days,after.referenceMs-configuredHours*3600000)))),
+ C8_full_window_projection:publishedDetails.every(d=>d.historyHours===configuredHours&&d.fullWindowProjected===true&&isDeepStrictEqual(renderedDays(d.days),renderedDays(filterPublishedDays(d.days,after.referenceMs-configuredHours*3600000)))),
  C9_evidence_anchor_custody:publishedDetails.every(d=>d.anchorUrl===d.evolution.anchorUrl&&d.memberUrls.includes(d.anchorUrl)),
  C6_outside_rank_count:warm.anchors.every(a=>!a.memberUrls||a.historicalOutsideRank===a.memberUrls.filter(url=>!actualRankUrls.has(url)).length),
  G1_rank_anchor_membership:after.stories.every(s=>s.rankAnchors.every(a=>actualRankUrls.has(a.url)&&s.memberUrls.includes(a.url))),

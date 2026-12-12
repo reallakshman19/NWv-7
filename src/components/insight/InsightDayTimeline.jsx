@@ -10,7 +10,7 @@ export default function InsightDayTimeline({days,focusAngle,timelineLimit,summar
  return <section ref={root} className="ib-compact-timeline" aria-label="Story timeline">
   <h3>Story timeline <span className="ib-meta" title="Publication dates in UTC, not verified event dates">ⓘ</span></h3>
   {shown.length?<ol>{shown.map(day=><li key={day.day}>
-   <details className="ib-day-disclosure" data-day={day.day} onToggle={event=>{const opened=event.currentTarget.open;setOpenDays(old=>{if(old.has(day.day)===opened)return old;const next=new Set(old);if(opened)next.add(day.day);else next.delete(day.day);return next;});}}>
+   <details className="ib-day-disclosure" data-day={day.day} open={openDays.has(day.day)} onToggle={event=>{const opened=event.currentTarget.open;setOpenDays(old=>{if(old.has(day.day)===opened)return old;const next=new Set(old);if(opened)next.add(day.day);else next.delete(day.day);return next;});}}>
     <summary className="ib-day-summary">
      <span><time dateTime={day.day}>{day.day}</time><span className="ib-meta"> · {day.angleCount} angles · {day.claimCount} contributions</span><span className="ib-day-headline">{day.summary}</span>{summaryLimit>2&&day.angles.flatMap(a=>a.contributions).filter(c=>c.text!==day.summary).slice(0,summaryLimit-1).map(c=><span key={c.key} className="ib-meta ib-day-headline">{c.text}</span>)}</span>
      <span aria-hidden="true" className="ib-day-icon"><span className="ib-day-plus">+</span><span className="ib-day-minus">−</span></span>

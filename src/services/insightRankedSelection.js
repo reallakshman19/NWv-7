@@ -6,13 +6,13 @@ import {rankedClauseAngles} from './insightRankedClauseAngles.js';
 import {rankedContextPassages,rankedAngleFamily,nestedRankedScope} from './insightRankedSourceScope.js';
 import {readerAngleEvidence,reportAngleEvidence} from './insightOverviewIntelligence.js';
 import {editorialEvidenceFor,sourceAnglePassages} from './insightEditorialBrief.js';
-import {supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
+import {supportsEditorialClaim,editorialClaimKey} from '../insight/src/cluster/sourceAssertion.js';
 import {publisherHeadlineBody} from '../insight/src/cluster/publisherHeadline.js';
 import {angleIsGeneric} from './insightEditorialAngles.js';
 import {latestCorrection} from './insightEventBriefing.js';
 import {extractAttributedDevelopment,extractReportedChanges} from './insightClaimTransitions.js';
 import {articleImageCandidates} from '../features/home/articlePresentation.js';
-import {ownSourceText,reportedContextRole} from './insightStoryContext.js';
+import {ownSourceText,reportedContextRole,reportedSequence} from './insightStoryContext.js';
 import {visibleRankedReport as visible,anchoredContinuity,occurrenceRows,directRankedWitness,internalRankedWitnesses,historicalRankedWitnesses} from './insightRankedWitnesses.js';
 import {compactRankObservation,storyRankHistory} from './insightRankHistory.js';
 import {INSIGHT_HISTORY_HOURS} from './insightHistoryPolicy.js';
@@ -35,7 +35,10 @@ function matchingAnchor(event,url){
 // Use source-local editorial claims, never the count of publishers, generic
 // reporting categories, timestamps or occurrence IDs as angle count.
 export function distinctRankedAngles(rows){
- const findings=[],contributions=[],byFamily=new Map();
+ const findings=[],byFamily=new Map(),byTyped=new Map(),byScope=new Map(),byRow=new Map(),byCorrection=new Map();
+ const put=(map,key,value)=>{if(!map.has(key))map.set(key,[]);map.get(key).push(value);};
+ let ordinal=0;
+ const typedKey=claims=>JSON.stringify([...new Set(claims.map(c=>{const key=JSON.parse(editorialClaimKey(c));key[2]=null;return JSON.stringify(key);}))].sort());
  for(const row of rows.filter(visible)){
   const headline=reportAngleEvidence(row,publisherHeadlineBody(row));
   const data=editorialEvidenceFor(row),passages=[...new Set([...sourceAnglePassages(row),...rankedContextPassages(row)])];
@@ -49,12 +52,16 @@ export function distinctRankedAngles(rows){
   // Explicit publisher correction notices must survive generic-angle filters.
   // A changed article or a market 'correction' is not a correction notice.
   const corrections=[publisherHeadlineBody(row),...passages].filter(text=>/^(?:correction|corrected|retraction|withdrawal)\s*[:—–-]\s*\S/iu.test(text)).map(scope=>({scope,label:'Correction / retraction',basis:'explicit-source-correction',modality:'publisher notice'}));
-  const candidates=[...corrections,...rankedClauseAngles(row,publisherHeadlineBody(row)),headline,...eligibleClaims.map(claim=>readerAngleEvidence(row,claim.scope,claim)),...contextual];
+  const headlineText=publisherHeadlineBody(row),sequence=reportedSequence(row,headlineText),context=reportedContextRole(row,headlineText);
+  const headlineContext=sequence?{label:'Reported sequence',scope:sequence.scope,basis:'reported-context',modality:'reported',sourceContext:true}:context?{label:context.label,scope:context.scope,basis:'reported-context',modality:context.qualified?'qualified':'reported',sourceContext:true}:null;
+  const candidates=[...corrections,...rankedClauseAngles(row,headlineText),headline,headlineContext,...eligibleClaims.map(claim=>readerAngleEvidence(row,claim.scope,claim)),...contextual];
   for(const evidence of candidates){
    if(!evidence?.scope||generic.has(evidence.label)||angleIsGeneric(evidence.label)||evidence.basis==='report-kind'||!ownSourceText(row,evidence.scope))continue;
    const scope=norm(evidence.scope);
    const claims=[...data.titleClaims,...data.excerptClaims].filter(c=>c.basis!=='role-action'&&norm(c.scope)===scope);
-   const repeated=contributions.find(prior=>{
+   const correction=evidence.basis==='explicit-source-correction';
+   const matching=correction?(byCorrection.get(scope)||[]):claims.length?(byTyped.get(typedKey(claims))||[]):[...new Set([...(byScope.get(scope)||[]),...(byRow.get(row.id)||[])])].sort((a,b)=>a.order-b.order);
+   const repeated=matching.find(prior=>{
     // A nested or identical sentence must not suppress a newly asserted
     // quantity, date, action, polarity or other typed proposition.
     const correction=evidence.basis==='explicit-source-correction',priorCorrection=prior.evidence.basis==='explicit-source-correction';
@@ -67,13 +74,15 @@ export function distinctRankedAngles(rows){
     return prior.scope===scope||(prior.row.id===row.id&&nestedRankedScope(prior.evidence.scope,evidence.scope));
    });
    if(repeated){
-    if(newsUrl(repeated.row)!==newsUrl(row)&&!repeated.observations?.some(o=>newsUrl(o.row)===newsUrl(row)&&o.scope===scope)){
-     (repeated.observations??=[]).push({row,evidence,scope,claims});
+    if(newsUrl(repeated.row)!==newsUrl(row)&&!repeated.contribution.observations?.some(o=>newsUrl(o.row)===newsUrl(row)&&o.scope===scope)){
+     (repeated.contribution.observations??=[]).push({row,evidence,scope,claims});
     }
     continue;
    }
    const family=rankedAngleFamily(evidence);
-   const contribution={row,evidence,scope,claims};contributions.push(contribution);
+   const contribution={row,evidence,scope,claims};
+   const entry={...contribution,contribution,order:ordinal++};
+   if(correction)put(byCorrection,scope,entry);else if(claims.length)put(byTyped,typedKey(claims),entry);else {put(byScope,scope,entry);put(byRow,row.id,entry);}
    const representative=byFamily.get(family);
    if(representative){representative.contributions.push(contribution);continue;}
    const group={row,evidence,scope,claims,contributions:[contribution]};

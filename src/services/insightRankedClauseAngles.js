@@ -40,7 +40,7 @@ export function rankedClauseAngles(row,text){
   if(!parsed&&!frame?.roles?.subject&&!frame?.rankedOnly&&!response&&!decision)continue;
   const evidence=response||decision||frame||readerAngleEvidence(row,part);
   if(!specific(evidence)||!ownSourceText(row,evidence.scope))continue;
-  if(out.some(prior=>prior.label===evidence.label||repeatsReaderPassage(evidence.scope,prior.scope)&&repeatsReaderPassage(prior.scope,evidence.scope)))continue;
+  if(out.some(prior=>repeatsReaderPassage(evidence.scope,prior.scope)&&repeatsReaderPassage(prior.scope,evidence.scope)))continue;
   out.push(evidence);
  }
  return out.length?out:specific(base)?[base]:[];
