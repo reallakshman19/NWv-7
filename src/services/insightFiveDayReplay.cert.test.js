@@ -37,7 +37,7 @@ describe.skipIf(!root)('Five-day immutable source replay',()=>{
    const raw=createSnapshotRawFetcher(snapshot);
    const result=await runInsightPipeline(async slot=>{const rows=await raw(slot,{referenceMs:now});const urls=new Set(rows.map(newsUrl));return normalizeRawStories([...rows,...rankedEvidenceForSlot(authority,slot,now).filter(row=>!urls.has(newsUrl(row)))],slot,DEFAULT_CONFIG,now);},DEFAULT_CONFIG,undefined,undefined,undefined,{referenceMs:now});
    const registry=reconcileStoryRegistry(result,previous,now,{historyHours:INSIGHT_HISTORY_HOURS});
-   const rawRegistry=reconcileStoryRegistry(result,rawPrevious,now,{historyHours:INSIGHT_HISTORY_HOURS});rawPrevious={storyRegistry:rawRegistry};
+   const rawRegistry=metrics.length?reconcileStoryRegistry(result,rawPrevious,now,{historyHours:INSIGHT_HISTORY_HOURS}):registry;rawPrevious={storyRegistry:rawRegistry};
    const wire=encodeInsightRegistry(registry);expect(decodeInsightRegistry(JSON.parse(JSON.stringify(wire)))).toEqual(JSON.parse(JSON.stringify(registry)));
    const fitted=fitInsightRegistryPublication(snapshot,registry,archive);expect(fitted.bytes).toBeLessThanOrEqual(3000000);
    const publication=JSON.parse(fitted.output),decoded=decodeInsightRegistry(publication.storyRegistry);

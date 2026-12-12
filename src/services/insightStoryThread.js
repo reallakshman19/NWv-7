@@ -1,8 +1,15 @@
 // Continuing-story identity is separate from occurrence identity. Only
 // qualified source scopes and direct explicit report anchors create a group.
+import {explicitSearchDay} from '../insight/src/cluster/ongoingEpisodeScope.js';
 export function qualifiedThreadKey(key,row){
  const title=String(row?.title||'');
- if(key.startsWith('wildlife-search-site-species:')||key.startsWith('named-twin-hazard:')){
+ if(key.startsWith('wildlife-search-site-species:')){
+  const stamp=Number(row?.publishedAt),day=explicitSearchDay(row);
+  // Derived publication-day scope is only a continuity discriminator; it is
+  // not an asserted incident date. An unnumbered search remains related-only.
+  return Number.isFinite(stamp)&&stamp>0&&day>0?key+'|reported-search-origin:'+String(Math.floor(stamp/86400000)-day+1):null;
+ }
+ if(key.startsWith('named-twin-hazard:')){
   const stamp=Number(row?.publishedAt);return Number.isFinite(stamp)&&stamp>0?key+'|'+new Date(stamp).getUTCFullYear():null;
  }
  if(key.startsWith('regulatory-filing:')){

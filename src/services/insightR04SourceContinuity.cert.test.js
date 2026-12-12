@@ -18,6 +18,7 @@ describe('R04 original source and publication continuity',()=>{
   expect(refs(a,b).direct.some(key=>key.includes('forest-presence'))).toBe(true);
   expect(refs(a,c).thread.some(key=>key.startsWith('wildlife-search-site-species:'))).toBe(true);
   expect(refs(a,c).direct).toEqual([]);
+  expect(semanticStoryWitness(a,b,now,120)).toBe(true);
  });
  it('F2 — original unrelated report cannot enter scoped wildlife history',()=>{
   expect(semanticStoryWitness(a,unrelated,now,120)).toBe(false);

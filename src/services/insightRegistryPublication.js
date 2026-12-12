@@ -23,11 +23,13 @@ export function prioritizeRegistryRecords(registry,rankHistory){
 }
 export function projectRegistryRecords(registry,records){
  const ids=new Set(records.map(row=>row.id));
+ const active=registry.active.filter(([,id])=>ids.has(id));
  return {...registry,records:records.map(row=>({...row,
   linked:(row.linked||[]).filter(id=>ids.has(id)),
   linkEvidence:(row.linkEvidence||[]).filter(edge=>ids.has(edge.id)),
-  predecessors:(row.predecessors||[]).filter(id=>ids.has(id))})),
-  active:registry.active.filter(([,id])=>ids.has(id))};
+  predecessors:(row.predecessors||[]).filter(id=>ids.has(id)),
+  ...(row.threadId?.startsWith('thread:anchor:')&&!ids.has(decodeURIComponent(row.threadId.slice('thread:anchor:'.length)))?{threadId:null,threadBasis:null}: {})})),
+  active};
 }
 export function fitInsightRegistryPublication(snapshot,registry,rankHistory,maxBytes=policy.maxPublicationBytes){
  const ordered=prioritizeRegistryRecords(registry,rankHistory);
