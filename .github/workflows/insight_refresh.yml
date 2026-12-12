@@ -101,6 +101,9 @@ jobs:
           node scripts/insight-story-first/rank-replay.mjs "$RUNNER_TEMP/pinned-insight" "$RUNNER_TEMP/insight-story-first"
           node scripts/insight-story-first/source-label-replay.mjs "$RUNNER_TEMP/pinned-insight/labelled/public/newsdata" "$RUNNER_TEMP/insight-story-first"
           node scripts/insight-story-first/lsie-replay.mjs "$RUNNER_TEMP/insight-story-first" "$RUNNER_TEMP/insight-story-first-reader"
+      - name: Compare three local semantic models on retained source pairs (advisory)
+        continue-on-error: true
+        run: python scripts/insight-story-first/model-pair-replay.py "$RUNNER_TEMP/insight-story-first/source-label-replay.json" "$RUNNER_TEMP/insight-story-first/model-pair-replay.json"
       - name: Preserve actual relationship replay and publication evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -117,6 +120,7 @@ jobs:
             ${{ runner.temp }}/insight-story-first/rank-ledger.json
             ${{ runner.temp }}/insight-story-first/issue-memory.json
             ${{ runner.temp }}/insight-story-first/source-label-replay.json
+            ${{ runner.temp }}/insight-story-first/model-pair-replay.json
             ${{ runner.temp }}/insight-story-first/incremental-replay.json
             ${{ runner.temp }}/insight-story-first/manifest.json
             ${{ runner.temp }}/insight-story-first-reader/*.json
