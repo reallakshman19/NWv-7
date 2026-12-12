@@ -8,7 +8,7 @@ const cold=await read(join(root,'cold-audit.json')),warm=await read(join(root,'r
 const before=await read(join(root,'cold-reader.json')),after=await read(join(output,'manifest.json'));
 const compare=(a,b)=>b.score-a.score||a.url.localeCompare(b.url);
 const retrieval=await read(join(root,'retrieval-cache.json'));
-const ranked=retrieval.entries.flatMap(([,r])=>r.rows);
+const ranked=[...new Map(retrieval.entries.flatMap(([,r])=>r.rows).map(row=>[row.url,row])).values()];
 const rankLimit=JSON.parse(await readFile('config/insight_story_first.json','utf8')).retrieval.initialCandidateCount;
 const checks={
  C1_nonempty:cold.anchors.some(a=>a.status==='selected-candidate')&&before.stories.length>0,

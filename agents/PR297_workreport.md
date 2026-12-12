@@ -7,7 +7,7 @@
 | PR | #297 draft OPEN |
 | Branch | feat/insight-story-first-producer |
 | Base | 0ffd19cb694ff4be1f3921b9289f049c7cc2235f |
-| Current code HEAD | Stage 6 candidate containing this report; parent 3db6956eb0ebf778449ac449f31ae4419244b561 |
+| Current code HEAD | Stage 6 candidate containing this report; parent 3d43671ae19355e2981a053d3508804a20aee858 |
 | PR status | Open; unmerged |
 | Current stage | 6 — coordinated performance-first production |
 | Last completed stage | 4 — targeted proposition computation |
@@ -120,3 +120,5 @@ No merge. Owner approval required.
 Implemented exact bounded final ranking and identical-corpus retrieval cache; pair cache keys include full source evidence, policy and relevant rarity classifications. Added generalized dated proper-object witness and fixed mixed duplicate/novel claim counting. Exact semantic scan on changed corpus remains. CI and independent labels not yet executed; no performance or accuracy claim. No merge.
 
 Stage 6 second coordinated commit: actual 15-edition rank replay records Main evaluation digest before/after, prefix and genuine underfill (no deployed startup claim). Fixed nested day summary selector, expanded actual reader journeys, mobile back focus and lazy legacy route. C1 nonempty, C2 pair reuse, C3 retrieval reuse, C4 editorial reuse, C5 exact edges, C6 exact publication; G1 Main prefix, G2 heap versus full sort are wired, not yet executed. Main comparative startup, 200 changed reports, 3k/10k actual workload, 200/300 independent labels and producer settings UI remain outstanding. No local Git DNS access; remote CI evidence required. No merge.
+
+Stage 6 final coordinated change: exclude acquisition-only observation timestamps from evidence cache dependencies while retaining all source metadata and full policy. Actual 200-report withheld-cohort replay uses original ledger rows and real ONNX vectors; reconstructs source ledger and compares incremental vs cold control publication, records timings and nine falsifiers. This is a controlled replay, not observed live arrival. 3k/10k availability explicitly reported; no invented records. Browser source disclosure now verifies open state. CI pending.

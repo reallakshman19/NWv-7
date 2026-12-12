@@ -15,6 +15,9 @@ import {digest,incrementalCache} from './incremental-cache.mjs';
 
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const normalized=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
+// Acquisition bookkeeping is not source evidence. All editorial, identity,
+// published-date and lifecycle fields remain part of the dependency.
+const stableSource=({firstObservedAt,lastObservedAt,observedAt,...row})=>row;
 export function projectLedgerSource(record){
   const v=record.versions.at(-1),url=newsUrl({url:v.originalUrl||record.url});
   return {...v,id:'report:'+hash(record.url),url,canonicalUrl:url,excerpt:v.summary,publisher:v.source,hidden:false};
@@ -68,11 +71,12 @@ export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previ
   const prepared=new Map(),byCanonical=new Map(),scopeGroups=new Map(),direct=new Map();
   const cached=previousCache&&Array.isArray(previousCache.entries)&&previousCache.version===policy?.relationshipVersion&&previousCache.digest===hash(previousCache.entries)?new Map(previousCache.entries):new Map();
   const entries=[];let reused=0,computed=0;
+  const evidencePolicy=digest(policy||null);
   const add=(map,key,id)=>{if(!map.has(key))map.set(key,new Set());map.get(key).add(id);};
   for(const record of records){
     const row=projectLedgerSource(record);
     if(!row.url||!isInsightHistoricalReport(row,referenceMs,historyHours)||isGenericPublisherPage(row))continue;
-    const key=hash([record.url,row.url,row.content,policy?.relationshipVersion]);
+    const key=hash([record.url,stableSource(row),evidencePolicy]);
     const prior=cached.get(key);
     const editorial=prior||readEditorialEvidence(row);
     if(prior)reused++;else computed++;
@@ -87,13 +91,13 @@ export function buildEvidenceGraph(records,referenceMs,historyHours,policy,previ
   const referenceIndex=buildEventReferenceIndex(prepared,policy?.referenceIdentity);
   // Pair classification depends on both source rows, policy and corpus rarity
   // decisions. Invalidate affected pairs if a name/object crosses a threshold.
-  const relationCache=incrementalCache(previousRelationships,digest(['pair-v1',policy]));
+  const relationCache=incrementalCache(previousRelationships,digest(['pair-v2',policy]));
   const dependencies=new Map();
   function dependency(id,value){
     if(dependencies.has(id))return dependencies.get(id);
     const objectRarity=[...new Set(value.propositions.flatMap(p=>p.object))].sort().map(t=>[t,(objectIndex.frequency.get(t)||0)/objectIndex.size<=policy?.identity?.maxObjectDocumentFraction]);
     const referenceRarity=[...new Set(value.references.flatMap(r=>r.names))].sort().map(n=>[n,(referenceIndex.frequency.get(n)||0)/referenceIndex.size<=policy?.referenceIdentity?.maxDocumentFraction]);
-    const result=digest([id,value.row,objectRarity,referenceRarity]);dependencies.set(id,result);return result;
+    const result=digest([id,stableSource(value.row),objectRarity,referenceRarity]);dependencies.set(id,result);return result;
   }
   const lookup=url=>{const ids=byCanonical.get(newsUrl({url}));return ids?.size===1?[...ids][0]:null;};
   function query(id,retrieved=[]){

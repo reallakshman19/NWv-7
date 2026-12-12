@@ -51,7 +51,8 @@ try{
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const expandMs=Math.round(performance.now()-at);
     const sources=day.locator('.ib-day-claim details').first();
-    await sources.locator(':scope > summary').click();
+    if(!await sources.evaluate(el=>el.open))await sources.locator(':scope > summary').click();
+    if(!await sources.evaluate(el=>el.open))throw Error('Source disclosure did not expand');
     const sourceLinks=await sources.locator('a[href^="http"]').count();
     row.stories??=[];row.stories.push({i,days:await timeline.locator('.ib-day-disclosure').count(),expandMs,sourceLinks,expansionRequests:publicationRequests()-before});
     if(!sourceLinks||publicationRequests()!==before)throw Error('Missing source links or expansion network regression');
