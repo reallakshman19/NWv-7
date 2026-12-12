@@ -7,7 +7,7 @@
 |PR|#299 draft OPEN|
 |Branch|fix/lsie-r09-production-continuity|
 |Base|b1f571b183eabec4d067b050ad87a707d8e7e951|
-|Production HEAD|1dc7ace4d25ed5bf02618c80843119d75e52717b|
+|Production HEAD|Successor of 54525ab71f7627caadc6405d073388abb2795aa9 (see branch HEAD)|
 |PR status|Open, unmerged|
 |Current stage|2 production implementation + targeted actual source replay|
 |Last completed stage|1 RCA and initialized workreport|
@@ -50,3 +50,6 @@ Original failure artifact and R08 artifact hashes, actual numerical results and 
 
 ## 6. CI reconciliation
 Production subject 1dc7ace4 failed general CI run 49002209208 at lint (impure Date.now() in StoryReader render); existing dataset recovery tests passed. Move freshness clock into publication hook initialization and fetch callbacks, render only observed clock. Exact successor CI pending. Pages PR artifact inspection passed; no production deployment. No merge.
+
+## 7. R09 continuation — delivery continuity
+Existing dataset recovery monitored only native acquisition, not independent Story-First assets. Extend the existing Insight recovery spec with its manifest and reuse advisory Pages closure, including clock, exact immutable hashes and all candidate/alternate details. Recognize trusted Main push refresh as an active/recent attempt; keep existing cadence and cooldown. Reader skips empty manifest and tries configured alternate, and does not silently show a mismatched preference profile as personal ranking; explicit published reference action reuses genuine story data. Numeric adjunct matching indexes exact actor/action/predicate buckets rather than scanning unrelated claims; no change to semantic eligibility. No extra Main work. Prior exact 54525ab CI in progress at initial inspection. Full successor integration, browser and independent labels pending. No merge.

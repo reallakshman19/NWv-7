@@ -64,10 +64,18 @@ export function buildIssueKnowledge(days){
    typed.push({f,witness});
   }
  }
+ // Limit candidate alignment to the identical typed predicate/action/actor
+ // bucket. This preserves exactly the previous matching domain, avoiding
+ // comparisons against all unrelated claims in a large briefing.
+ const byActorAction=new Map();
+ for(const item of typed){
+  const f=item.f,key=encode([f[0],f[3],f[6]]);
+  const list=byActorAction.get(key)||[];list.push(item);byActorAction.set(key,list);
+ }
  for(const {f,witness} of typed){
    // The extractor's grammar basis is not an issue dimension. Retain exact
    // actor/action, but separate explicit numeric adjuncts from the object.
-   const object=numericObjectCore(f,witness,typed);
+   const object=numericObjectCore(f,witness,byActorAction.get(encode([f[0],f[3],f[6]])));
    const track=encode([f[0],f[3],f[6],object]);
    const signature=[f[1],f[4],f[5],f[8],f[9]];
    const list=observations.get(track)||[];

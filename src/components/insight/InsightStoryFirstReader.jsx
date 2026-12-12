@@ -41,7 +41,12 @@ function StoryReader({publication,authority}){
  const fingerprint=fingerprintPreference(sectionPreferenceKey(settings));
  const manifest=publication.manifest;
  const personal=useInsightEditorialPool(manifest,manifest.selectionMode==='rolling-evidence'&&manifest.preferenceFingerprint===fingerprint);
- const edition=useMemo(()=>selectStoryFirstEdition(personal.stories?{...manifest,stories:personal.stories}:manifest,authority,fingerprint),[manifest,authority,fingerprint,personal.stories]);
+ // A different producer preference profile must not silently impersonate
+ // the user's ranking. Allow the actual published edition on explicit request.
+ const [showPublished,setShowPublished]=useState(false);
+ const incompatible=manifest.preferenceFingerprint!==fingerprint;
+ const referenceOnly=incompatible&&showPublished;
+ const edition=useMemo(()=>selectStoryFirstEdition(personal.stories?{...manifest,stories:personal.stories}:manifest,referenceOnly?null:authority,referenceOnly?manifest.preferenceFingerprint:fingerprint),[manifest,authority,fingerprint,personal.stories,referenceOnly]);
  const [selected,setSelected]=useState(null),[mobileDetail,setMobileDetail]=useState(false),[focusAngle,setFocusAngle]=useState(null);
  const [alternate,setAlternate]=useState(null);
  const listRef=useRef(null);
@@ -70,9 +75,10 @@ function StoryReader({publication,authority}){
       <p className="ib-meta">{edition.provenance==='rolling-reference'?'Rolling rank reference':published?'Published rank reference':'Current Top Stories rank'} · {edition.rankedAt?new Date(edition.rankedAt).toLocaleString():''} · {edition.rankedCount} ranked reports</p>
       {manifest.rankCoverage&&<details className="ib-meta"><summary>Publication coverage</summary>{manifest.rankCoverage.editionCount} retained rank editions · {manifest.rankCoverage.candidateCount} historical rank URLs · {manifest.candidatePool?.issueCount??manifest.candidatePool?.count} issue cards available</details>}
       {(stale||publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.error||(stale?'Historical publication; latest update unavailable':publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition')} aria-label="Publication warning">⚠</span>}
-      {edition.provenance==='incompatible-preferences'&&<p>Published ranking uses a different news preference profile. Current evidence is not yet available.</p>}
-      {manifest.candidatePool&&manifest.editorialPolicy&&edition.provenance==='rolling-reference'&&<InsightEditorialSettings publishedWeights={manifest.editorialPolicy.weights} activeWeights={personal.requestedWeights} count={manifest.candidatePool.count} loading={personal.loading} error={personal.error} onApply={personal.apply} onReset={personal.reset}/>}
-      {!edition.stories.length&&<p>No source-supported distinct contributions in this available edition.</p>}
+      {edition.provenance==='incompatible-preferences'&&<p>Published ranking uses a different news preference profile. Current evidence is not yet available. <button type="button" onClick={()=>setShowPublished(true)}>Read published reference</button></p>}
+      {referenceOnly&&<p role="status">Reading the published reference, not your personal ranking. <button type="button" onClick={()=>{setShowPublished(false);setMobileDetail(false);}}>Return to my preferences</button></p>}
+      {!referenceOnly&&manifest.candidatePool&&manifest.editorialPolicy&&edition.provenance==='rolling-reference'&&<InsightEditorialSettings publishedWeights={manifest.editorialPolicy.weights} activeWeights={personal.requestedWeights} count={manifest.candidatePool.count} loading={personal.loading} error={personal.error} onApply={personal.apply} onReset={personal.reset}/>}
+      {!edition.stories.length&&edition.provenance!=='incompatible-preferences'&&<p>No source-supported distinct contributions in this available edition.</p>}
       {edition.stories.map((story,i)=><div key={story.id} className={'ib-story-card'+(current?.id===story.id?' ib-story-card-selected':'')}>
        <button type="button" className="ib-event" aria-current={current?.id===story.id?'true':undefined} onClick={()=>choose(story)}>
         <strong className="ib-story-headline">{i+1}. {story.rankedTitle||story.title}</strong>

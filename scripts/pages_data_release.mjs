@@ -12,7 +12,7 @@ const insightRoot = 'newsdata/insight_story_first/';
 const insightManifest = insightRoot + 'manifest.json';
 // Optional publication, never a release gate. Record availability and exact
 // content-addressed closure using the same existing deployment receipt.
-async function insightReceipt(root) {
+export async function insightReceipt(root) {
   const files = {};
   const load = async file => {
     const bytes = await readFile(path.join(root, file));
@@ -25,6 +25,7 @@ async function insightReceipt(root) {
   try {
     const manifest = await load(insightManifest);
     if (!Array.isArray(manifest.stories) || !manifest.stories.length || manifest.version !== 1) throw Error('Missing usable manifest stories');
+    if (!Number.isFinite(manifest.referenceMs) || manifest.referenceMs <= 0) throw Error('Invalid manifest clock');
     const details = new Set();
     const add = story => {
       for (const row of [story, ...(story.alternateBriefings || [])]) {
@@ -41,7 +42,7 @@ async function insightReceipt(root) {
       pool.stories.forEach(add);
     }
     for (const file of details) await load(insightRoot + file);
-    return {status: 'available', files};
+    return {status: 'available', referenceMs: manifest.referenceMs, files};
   } catch (error) {
     console.warn('::warning::Insight publication incomplete: ' + error.message);
     return {status: 'unavailable', files};

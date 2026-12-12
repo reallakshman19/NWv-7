@@ -11,14 +11,14 @@ test('C1: all twelve due independent collectors can recover after a missed sched
  for(const p of policy.producers)assert.equal(check(p,[],p.snapshots.map(()=>p.staleMinutes+1)).dispatch,true,p.workflow);
 });
 test('C2: failed publication reacquires on Main after cooldown; an active attempt prevents duplication',()=>{
- assert.equal(check(insight,[run(40,'failure')],[5]).reason,'failed_attempt_reacquire');
- assert.equal(check(insight,[run(5,'failure')],[400]).reason,'failure_cooldown');
- assert.equal(check(insight,[run(40,'failure'),run(1,null,'queued','workflow_dispatch')],[400]).reason,'active_run');
+ assert.equal(check(insight,[run(40,'failure')],[5,5]).reason,'failed_attempt_reacquire');
+ assert.equal(check(insight,[run(5,'failure')],[400,400]).reason,'failure_cooldown');
+ assert.equal(check(insight,[run(40,'failure'),run(1,null,'queued','workflow_dispatch')],[400,400]).reason,'active_run');
 });
 test('C3: recent successful workflow does not make stale bytes fresh or trigger a hot loop',()=>{
- assert.equal(check(insight,[run(5)],[400]).reason,'stale_after_recent_attempt');
- assert.equal(check(insight,[run(181)],[400]).reason,'snapshot_overdue');
- assert.equal(check(insight,[run(181)],[10]).reason,'snapshot_recent');
+ assert.equal(check(insight,[run(5)],[400,400]).reason,'stale_after_recent_attempt');
+ assert.equal(check(insight,[run(181)],[400,400]).reason,'snapshot_overdue');
+ assert.equal(check(insight,[run(181)],[10,10]).reason,'snapshot_recent');
 });
 test('G1: stale Travel or Civic city or missing timestamp is not hidden by other fresh cities',()=>{
  const travel=policy.producers.find(p=>p.workflow==='travel-local-news.yml');
@@ -30,8 +30,8 @@ test('G1: stale Travel or Civic city or missing timestamp is not hidden by other
 test('G2: independent failures, optional mirror, foreign and PR runs, unavailable history',()=>{
  const mirror=policy.producers.find(p=>p.optional==='mirror');
  assert.equal(check(mirror,[],[1000],false).reason,'not_configured');
- assert.equal(decide(insight,null,[now],{repo,now,policy}).reason,'history_unavailable');
- assert.equal(check(insight,[{...run(1,null,'queued'),head_repository:{full_name:'foreign/project'}},run(1,null,'queued','pull_request')],[500]).dispatch,true);
+ assert.equal(decide(insight,null,[now,now],{repo,now,policy}).reason,'history_unavailable');
+ assert.equal(check(insight,[{...run(1,null,'queued'),head_repository:{full_name:'foreign/project'}},run(1,null,'queued','pull_request')],[500,500]).dispatch,true);
 });
 test('configured twelve workflows exist and have schedule, manual dispatch, and shared publisher',async()=>{
  for(const p of policy.producers){
@@ -83,4 +83,14 @@ test('R04: all twelve producers and the recovery dispatcher respect explicit con
  }
  const obs=await readFile(new URL('../.github/workflows/observability-history.yml',import.meta.url),'utf8');
  assert.match(obs,/name: Reconcile missed dataset acquisitions \(advisory\)\s+if: vars\.DATA_ACQUISITION_MODE != 'consumer'/);
+});
+
+// Missing LSIE must trigger existing recovery even if native acquisition is fresh.
+test('Insight recovery observes its independent publication, including trusted push attempts',()=>{
+ assert.equal(insight.snapshots.length,2);
+ assert.equal(check(insight,[],[10,NaN]).reason,'snapshot_missing_or_invalid');
+ assert.equal(check(insight,[run(1,null,'in_progress','push')],[10,NaN]).reason,'active_run');
+ assert.equal(check(insight,[run(5,'success','completed','push')],[10,NaN]).reason,'stale_after_recent_attempt');
+ assert.equal(check(insight,[run(181,'success','completed','push')],[10,NaN]).dispatch,true);
+ assert.equal(check(insight,[run(181,'success','completed','push')],[10,10]).dispatch,false);
 });

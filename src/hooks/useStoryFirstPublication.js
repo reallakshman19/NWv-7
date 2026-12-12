@@ -15,7 +15,7 @@ function persistDetails(){
  const write=()=>{pendingDetailWrite=false;if(detailMemory!==null)safeSetJson(DETAIL_KEY,detailMemory);};
  if(typeof globalThis.requestIdleCallback==='function')globalThis.requestIdleCallback(write);else setTimeout(write,0);
 }
-function cachedManifest(){if(!manifestRead){manifestRead=true;const value=safeGetJson(MANIFEST_KEY);inMemory=isStoryFirstManifest(value)?value:null;}return inMemory;}
+function cachedManifest(){if(!manifestRead){manifestRead=true;const value=safeGetJson(MANIFEST_KEY);inMemory=isStoryFirstManifest(value)&&value.stories.length?value:null;}return inMemory;}
 function detailList(){if(detailMemory===null){const value=safeGetJson(DETAIL_KEY,[]);detailMemory=Array.isArray(value)?value:[];}return detailMemory;}
 async function request(name,signal,immutable,validate){
  let error=null;
@@ -35,7 +35,7 @@ export function useStoryFirstPublication(){
  const refresh=useCallback(()=>setRevision(r=>r+1),[]);
  useEffect(()=>{
   const controller=new AbortController();
-  request('manifest.json',controller.signal,false,isStoryFirstManifest).then(value=>{
+  request('manifest.json',controller.signal,false,value=>isStoryFirstManifest(value)&&value.stories.length>0).then(value=>{
    if(controller.signal.aborted)return;
    const observedAt=Date.now();
    const current=cachedManifest();
