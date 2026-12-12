@@ -20,7 +20,8 @@ const groups=new Map();for(const record of ledger.records){const day=new Date(re
 await mkdir(root,{recursive:true});
 const write=async(name,value)=>{const path=join(root,name);await writeFile(path+'.tmp',JSON.stringify(value));await rename(path+'.tmp',path);};
 const shards=[];for(const [day,records] of [...groups].sort(([a],[b])=>a.localeCompare(b))){const name=day+'-'+digest(records)+'.json';await write(name,records);shards.push(name);}
-const indexName='index-'+digest(index.documents)+'.json';await write(indexName,index);
+const persistentIndex={policyKey:index.policyKey,documents:index.documents};
+const indexName='index-'+digest(persistentIndex)+'.json';await write(indexName,persistentIndex);
 await write('manifest.json',{version:1,referenceMs:current.fetchedAt,shards,index:indexName,metrics:ledger.metrics,indexMetrics:index.metrics});
 // The checked-in producer store is not part of public/; the reader must never download it.
 // Remove superseded shards only after the new manifest is complete.
