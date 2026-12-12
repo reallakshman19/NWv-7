@@ -3,6 +3,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
 import {reconcileRankLedger,rankCandidateIndex,storyRankEvidence} from './rolling-rank-ledger.mjs';
+import {historicalAnchors,editorialEvidence,compareEditorial} from './historical-anchors.mjs';
 import {buildIssueKnowledge} from './knowledge-state.mjs';
 const [root,output]=process.argv.slice(2);
 if(!root||!output)throw Error('Explicit actual replay and reader directories required');
@@ -20,7 +21,15 @@ const unchanged=reconcileRankLedger({...args,previous:ledger,observations:[]});
 const manifest=await read(join(output,'manifest.json'));
 const details=await Promise.all(manifest.stories.map(s=>read(join(output,s.detail))));
 const sourceFor=(detail,witness)=>detail.days.some(d=>d.angles.some(a=>a.contributions.some(c=>c.key===witness.key&&c.sourceStatements?.some(s=>s.url===witness.url&&s.text===witness.text&&s.publishedAt===witness.reportedAt))));
+const actualLedger=await read(join(root,'rank-ledger.json'));
+const actualIndex=rankCandidateIndex(actualLedger),audit=await read(join(root,'relationship-audit.json'));
+const actualAnchors=historicalAnchors(actualLedger,[],row=>row.url);
+const actualRanked=new Map(actualAnchors.map(a=>[a.url,a]));
 const checks={
+ C6_full_producer_union:manifest.selectionMode==='rolling-evidence'&&actualAnchors.length>0&&audit.anchors.length===actualAnchors.length&&audit.anchors.every(a=>{const r=actualRanked.get(a.anchorUrl);return r&&r.rank===a.rank&&r.rankedAt===a.rankedAt&&r.sourceSnapshotHash===a.sourceSnapshotHash;}),
+ C7_published_rank_custody:manifest.stories.length>0&&manifest.stories.every(s=>s.rankAnchors.every(a=>actualIndex.get(a.url)?.some(x=>x.rank===a.rank&&x.rankedAt===a.rankedAt&&x.sourceSnapshotHash===a.sourceSnapshotHash))),
+ C8_contribution_custody:details.length>0&&details.every(d=>isDeepStrictEqual(d.editorialEvidence,editorialEvidence(d.days))&&d.editorialEvidence.contributions>=rankPolicy.minimumDistinctAngles),
+ G3_editorial_order:details.every((d,i)=>!i||compareEditorial({detail:details[i-1]},{detail:d})<=0)&&details.length<=rankPolicy.storyLimit,
  C1_actual_edition_provenance:ledger.editions.length>0&&ledger.editions.every(e=>expected.some(x=>isDeepStrictEqual(x,e))),
  C2_exact_union:index.size===expectedUrls.size&&[...index.keys()].every(u=>expectedUrls.has(u)),
  C3_no_future_or_expired_rank:ledger.editions.every(e=>e.rankedAt>=cutoff&&e.rankedAt<=args.referenceMs),
@@ -29,6 +38,6 @@ const checks={
  G1_main_rank_parity:ranks.every(r=>!r.error&&r.mainUnchanged&&r.evaluationUnchanged&&r.prefixPreserved),
  G2_idempotent_ledger_and_projection:isDeepStrictEqual(ledger,unchanged)&&details.every(d=>{const k=buildIssueKnowledge(d.days);return d.knowledgeState?.reportedDifferenceCount===k.reportedDifferenceCount&&isDeepStrictEqual(d.knowledgeState.differences,k.differences);})
 };
-const result={scope:'actual pinned contributor rank editions and generated source-grounded reader; structural custody, not independent editorial accuracy',inputEditions:observations.length,retainedEditions:ledger.editions.length,uniqueCandidateUrls:index.size,conflictingClocks:ledger.conflictingClocks,selected:details.length,typedTracks:details.reduce((n,d)=>n+(d.knowledgeState?.typedTrackCount||0),0),differences:details.reduce((n,d)=>n+(d.knowledgeState?.reportedDifferenceCount||0),0),checks};
+const result={scope:'actual pinned contributor rank editions and generated source-grounded reader; structural custody, not independent editorial accuracy',inputEditions:observations.length,retainedEditions:ledger.editions.length,uniqueCandidateUrls:index.size,conflictingClocks:ledger.conflictingClocks,actualProducerEditions:actualLedger.editions.length,actualProducerCandidates:actualIndex.size,actualEvaluated:audit.anchors.length,historicalOnlySelected:manifest.stories.filter(s=>!s.rankAnchors.some(a=>a.rankedAt===manifest.rankedAt)).length,selected:details.length,typedTracks:details.reduce((n,d)=>n+(d.knowledgeState?.typedTrackCount||0),0),differences:details.reduce((n,d)=>n+(d.knowledgeState?.reportedDifferenceCount||0),0),checks};
 await writeFile(join(root,'lsie-replay.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));
 if(Object.values(checks).some(x=>!x))process.exitCode=1;
