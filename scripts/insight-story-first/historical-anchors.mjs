@@ -14,7 +14,7 @@ export function editorialEvidence(days){
  const contributions=new Map();
  for(const day of days)for(const angle of day.angles)for(const item of angle.contributions){
   const valid=item.sourceStatements?.some(t=>t.text===item.text&&item.sources.some(s=>s.url===t.url&&s.publishedAt===t.publishedAt));
-  if(valid)contributions.set(item.key,{key:item.key,day:day.day,typed:item.key.startsWith('["typed",')});
+  if(valid)contributions.set(item.key,{key:item.key,day:day.day,typed:Boolean(item.typedStatements?.length)||item.key.startsWith('["typed",')});
  }
  return {contributions:contributions.size,typed:[...contributions.values()].filter(x=>x.typed).length,days:new Set([...contributions.values()].map(x=>x.day)).size};
 }
