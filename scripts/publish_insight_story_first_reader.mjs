@@ -160,9 +160,9 @@ try{
  await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:{...graph.metrics,rankSnapshots:rankCache.metrics,storyProjection:projectionCache.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started)},rankDiagnostics:authority.rankDiagnostics||null,rankCoverage,anchors:audits});
  // No eligible new contribution is a real diagnostic, not permission to
  // replace a previously readable edition. Preserve its original clock.
- const recovery=!summaries.length||!previousPublication?.stories?.length||previousPublication.referenceMs>publication.referenceMs
+ const publicationRecovery=!summaries.length||!previousPublication?.stories?.length||previousPublication.referenceMs>publication.referenceMs
   ?await recoverReaderEdition(output,publication,atomicIfChanged):null;
- if(!summaries.length||recovery?.retained){
+ if(!summaries.length||publicationRecovery?.retained){
   console.warn('[Insight] Empty or older projection; retaining available complete edition, if any');
  }else{
  const rotation=await preparePreviousEdition(output,previousPublication,publication,atomicIfChanged);
