@@ -25,7 +25,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p artifacts/insight-ranked-browser
-          npx vitest run --config vitest.config.js src/services/insightRankedSelection.cert.test.js src/services/insightRankedWitnesses.cert.test.js src/services/insightRankedClauseReplay.cert.test.js src/services/insightRankedContinuity.cert.test.js src/services/insightRankedR20.cert.test.js src/services/insightRankedR25.cert.test.js src/services/insightFiveDay.cert.test.js src/services/insightSemanticStory.cert.test.js src/services/insightR04SourceContinuity.cert.test.js 2>&1 | tee artifacts/insight-ranked-browser/ranked-replay.log
+          npx vitest run --config vitest.config.js src/services/insightRankedSelection.cert.test.js src/services/insightRankedWitnesses.cert.test.js src/services/insightRankedClauseReplay.cert.test.js src/services/insightRankedContinuity.cert.test.js src/services/insightRankedR20.cert.test.js src/services/insightRankedR25.cert.test.js src/services/insightFiveDay.cert.test.js src/services/insightSemanticStory.cert.test.js src/services/insightR04SourceContinuity.cert.test.js src/services/insightR05Decision.cert.test.js 2>&1 | tee artifacts/insight-ranked-browser/ranked-replay.log
       - name: Materialize immutable real publication editions
         continue-on-error: true
         run: node scripts/materialize_insight_ranked_editions.mjs

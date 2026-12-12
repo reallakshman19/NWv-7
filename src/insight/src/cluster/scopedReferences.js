@@ -1,3 +1,4 @@
+import {readDocumentOrderScope} from './documentOrderScope.js';
 import {readOngoingEpisodeScope} from './ongoingEpisodeScope.js';
 import policy from '../../../../config/insight_scoped_reference_policy.json';
 import {extractLocalEntities} from '../../../adapters/nlpAdapter.js';
@@ -23,6 +24,8 @@ export function readScopedReferences(story){
  const title=normalize(relayHeadline),text=original+' '+String(story?.summary||'');
  const ongoing=readOngoingEpisodeScope(story);
  const direct=new Set(ongoing.direct),thread=new Set(ongoing.thread);
+ const disclosure=readDocumentOrderScope(story);
+ if(disclosure)direct.add(disclosure);
  if(title.split(' ').length>=policy.minExactHeadlineTokens&&!excluded.test(title))direct.add('exact-headline:'+title);
  // Only an identified wire relay with a neutral trailing attribution may
  // match the same reported episode. Keep original text, attribution and

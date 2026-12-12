@@ -1,3 +1,4 @@
+import {semanticStoryWitness} from './insightSemanticStory.js';
 import {newsUrl} from './newsStoryIdentity.js';
 import {isInsightReportCurrent,isInsightHistoricalReport,withinInsightHistoryWindow,INSIGHT_RETENTION_HOURS} from './insightRetention.js';
 import {sourceOriginEvidence} from './insightSourceOrigin.js';
@@ -49,6 +50,14 @@ export function historicalRankedWitnesses(event,anchor,now,currentRows,hours){
   if(member.id===continuity.id)continue;
   add(member.source,member.id,member.observedAt);
   for(const observation of [...(member.observations||[]),...(member.sourceObservations||[])])add(observation.source,member.id,observation.observedAt);
+ }
+ // A registry relation is retrieval only. Require the original current
+ // anchor and the earlier source to independently establish scope before
+ // any archived report can supplement a ranked story.
+ for(const member of continuity.linked||[]){
+  for(const observation of [{source:member.source,observedAt:member.observedAt},...(member.sourceObservations||[]),...(member.observations||[])]){
+   if(semanticStoryWitness(anchor,observation.source,now,horizon))add(observation.source,member.id,observation.observedAt);
+  }
  }
  return out;
 }
