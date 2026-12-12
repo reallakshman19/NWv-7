@@ -25,6 +25,7 @@ const actualLedger=await read(join(root,'rank-ledger.json'));
 const actualIndex=rankCandidateIndex(actualLedger),audit=await read(join(root,'relationship-audit.json'));
 const actualAnchors=historicalAnchors(actualLedger,[],row=>row.url);
 const actualRanked=new Map(actualAnchors.map(a=>[a.url,a]));
+const reportedDifferences=details.flatMap(d=>(d.knowledgeState?.differences||[]).map(x=>({detail:d,change:x})));
 const checks={
  C6_full_producer_union:manifest.selectionMode==='rolling-evidence'&&actualAnchors.length>0&&audit.anchors.length===actualAnchors.length&&audit.anchors.every(a=>{const r=actualRanked.get(a.anchorUrl);return r&&r.rank===a.rank&&r.rankedAt===a.rankedAt&&r.sourceSnapshotHash===a.sourceSnapshotHash;}),
  C7_published_rank_custody:manifest.stories.length>0&&manifest.stories.every(s=>s.rankAnchors.every(a=>actualIndex.get(a.url)?.some(x=>x.rank===a.rank&&x.rankedAt===a.rankedAt&&x.sourceSnapshotHash===a.sourceSnapshotHash))),
@@ -35,10 +36,10 @@ const checks={
  C2_exact_union:index.size===expectedUrls.size&&[...index.keys()].every(u=>expectedUrls.has(u)),
  C3_no_future_or_expired_rank:ledger.editions.every(e=>e.rankedAt>=cutoff&&e.rankedAt<=args.referenceMs),
  C4_actual_rank_witness:ledger.editions.every(e=>e.rows.every(r=>storyRankEvidence([r.url],index).some(x=>x.rankedAt===e.rankedAt&&x.rank===r.rank&&x.sourceSnapshotHash===e.sourceSnapshotHash))),
- C5_knowledge_source_custody:details.length>0&&details.every(d=>d.knowledgeState?.differences?.every(x=>x.before.reportedAt<x.after.reportedAt&&sourceFor(d,x.before)&&sourceFor(d,x.after))),
+ C5_knowledge_source_custody:reportedDifferences.length?reportedDifferences.every(({detail:d,change:x})=>x.before.reportedAt<x.after.reportedAt&&sourceFor(d,x.before)&&sourceFor(d,x.after)):null,
  G1_main_rank_parity:ranks.every(r=>!r.error&&r.mainUnchanged&&r.evaluationUnchanged&&r.prefixPreserved),
  G2_idempotent_ledger_and_projection:isDeepStrictEqual(ledger,unchanged)&&details.every(d=>{const k=buildIssueKnowledge(d.days);return d.knowledgeState?.reportedDifferenceCount===k.reportedDifferenceCount&&isDeepStrictEqual(d.knowledgeState.differences,k.differences);})
 };
-const result={scope:'actual pinned contributor rank editions and generated source-grounded reader; structural custody, not independent editorial accuracy',inputEditions:observations.length,retainedEditions:ledger.editions.length,uniqueCandidateUrls:index.size,conflictingClocks:ledger.conflictingClocks,actualProducerEditions:actualLedger.editions.length,actualProducerCandidates:actualIndex.size,actualEvaluated:audit.anchors.length,historicalOnlySelected:manifest.stories.filter(s=>!s.rankAnchors.some(a=>a.rankedAt===manifest.rankedAt)).length,selected:details.length,typedTracks:details.reduce((n,d)=>n+(d.knowledgeState?.typedTrackCount||0),0),differences:details.reduce((n,d)=>n+(d.knowledgeState?.reportedDifferenceCount||0),0),checks};
+const result={scope:'actual pinned contributor rank editions and generated source-grounded reader; structural custody, not independent editorial accuracy',inputEditions:observations.length,retainedEditions:ledger.editions.length,uniqueCandidateUrls:index.size,conflictingClocks:ledger.conflictingClocks,actualProducerEditions:actualLedger.editions.length,actualProducerCandidates:actualIndex.size,actualEvaluated:audit.anchors.length,historicalOnlySelected:manifest.stories.filter(s=>!s.rankAnchors.some(a=>a.rankedAt===manifest.rankedAt)).length,selected:details.length,typedTracks:details.reduce((n,d)=>n+(d.knowledgeState?.typedTrackCount||0),0),differences:reportedDifferences.length,coverageNote:reportedDifferences.length?'Observed reported differences; structural custody only':'No observed differences: C5 not exercised, not a pass',checks};
 await writeFile(join(root,'lsie-replay.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));
-if(Object.values(checks).some(x=>!x))process.exitCode=1;
+if(Object.values(checks).some(x=>x===false))process.exitCode=1;
