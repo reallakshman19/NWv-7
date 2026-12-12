@@ -1,5 +1,5 @@
 {
-  "version": "editorial-frame-4",
+  "version": "editorial-frame-5",
   "frames": [
     {
       "id": "leadership-prospect",
@@ -222,6 +222,157 @@
       "stage": "reaction",
       "action": "\\b(?:denies|denied|disputes?|disputed|rejects? claims?|rejects? allegations?|doubts?)\\b",
       "context": "\\b(?:hospital|government|agency|minister|officials?|authorities|claims?|allegations?)\\b"
+    },
+    {
+      "id": "collective-action-plan",
+      "label": "Proposed industrial action",
+      "domain": "labour",
+      "stage": "outlook",
+      "action": "\\b(?:threaten(?:s|ed)?|plans?|calls? for|announces?|proposes?)\\b.{0,65}\\b(?:strike|walkout|stoppage)\\b",
+      "context": "\\b(?:workers?|operators?|union|federation|staff|employees?|transport)\\b",
+      "rankedOnly": true,
+      "angleFamily": "collective-action",
+      "exclude": "\\b(?:air strike|airstrike|missile strike|military strike)\\b"
+    },
+    {
+      "id": "service-disruption-outlook",
+      "label": "Expected service disruption",
+      "domain": "labour",
+      "stage": "outlook",
+      "action": "\\b(?:likely to be affected|expected to be affected|could be affected|will be disrupted|services? may be suspended)\\b",
+      "context": "\\b(?:vehicles?|buses?|trains?|services?|passengers?|commuters?|schools?|flights?)\\b",
+      "rankedOnly": true,
+      "angleFamily": "service-impact"
+    },
+    {
+      "id": "collective-demands",
+      "label": "Regulatory and workplace demands",
+      "domain": "labour",
+      "stage": "outlook",
+      "action": "\\b(?:seeks?|demands?|requests?|calls? for)\\b.{0,100}\\b(?:extension|relaxation|revision|changes?|higher|increase|reduction)\\b",
+      "context": "\\b(?:federation|union|workers?|operators?|requirements?|vehicle age|workplace|wages?|pensions?)\\b",
+      "rankedOnly": true,
+      "angleFamily": "stakeholder-demand"
+    },
+    {
+      "id": "authority-review",
+      "label": "Authority response and review",
+      "domain": "government",
+      "stage": "reaction",
+      "action": "\\b(?:says?|said|announces?|announced|agreed)\\b.{0,100}\\b(?:demands?|requests?|proposals?|complaints?|concerns?)\\b.{0,45}\\b(?:examined|reviewed|considered|discussed)\\b",
+      "context": "\\b(?:commissioner|minister|authority|government|department|officials?)\\b",
+      "rankedOnly": true,
+      "angleFamily": "authority-response"
+    },
+    {
+      "id": "ceasefire-position",
+      "label": "Reported ceasefire position",
+      "domain": "diplomacy",
+      "stage": "reaction",
+      "action": "\\b(?:support(?:s|ed)?|backs?|backed|agrees?|agreed|welcomes?|welcomed|signals? support|rejects?|rejected)\\b",
+      "context": "\\b(?:ceasefires?|truce|cessation of hostilities)\\b",
+      "rankedOnly": true,
+      "angleFamily": "ceasefire-position"
+    },
+    {
+      "id": "ceasefire-proposal",
+      "label": "Ceasefire proposal and terms",
+      "domain": "diplomacy",
+      "stage": "outlook",
+      "action": "\\b(?:proposal|proposed|under consideration|planned|to be held|temporary|negotiat\\w*)\\b",
+      "context": "\\b(?:ceasefires?|truce|cessation of hostilities)\\b",
+      "rankedOnly": true,
+      "angleFamily": "ceasefire-proposal"
+    },
+    {
+      "id": "negotiation-agenda",
+      "label": "Negotiation agenda",
+      "domain": "diplomacy",
+      "stage": "negotiation",
+      "action": "\\b(?:discuss(?:es|ed)?|consult(?:s|ed)?|negotiate(?:s|d)?|talks?|in focus)\\b",
+      "context": "\\b(?:prisoner swap|trade deal|trade agreement|bilateral|peace talks|settlement talks)\\b",
+      "rankedOnly": true,
+      "angleFamily": "negotiation-agenda"
+    },
+    {
+      "id": "diplomatic-visit",
+      "label": "Bilateral visit and diplomatic engagement",
+      "domain": "diplomacy",
+      "stage": "reported",
+      "action": "\\b(?:visits?|visited|arrives?|arrived|meets?|met|welcomes?|welcomed)\\b",
+      "context": "\\b(?:bilateral|prime minister|PM|president|foreign minister|diplomatic|trade deal)\\b",
+      "rankedOnly": true,
+      "angleFamily": "diplomatic-visit"
+    },
+    {
+      "id": "diplomatic-outlook",
+      "label": "Prospects for bilateral relations",
+      "domain": "diplomacy",
+      "stage": "outlook",
+      "action": "\\b(?:offers? hope|fresh start|hopes? for|pledges?|calls? for stronger|vows?)\\b",
+      "context": "\\b(?:ties|relations|bilateral|cooperation|diplomatic)\\b",
+      "rankedOnly": true,
+      "angleFamily": "diplomatic-outlook"
+    },
+    {
+      "id": "settlement-decision",
+      "label": "Reported legal settlement",
+      "domain": "justice",
+      "stage": "decision",
+      "action": "\\b(?:settles?|settled|reaches?|reached)\\b",
+      "context": "\\b(?:case|dispute|suit|settlement|mediation|litigation)\\b",
+      "rankedOnly": true,
+      "angleFamily": "legal-settlement"
+    },
+    {
+      "id": "settlement-qualification",
+      "label": "Legal position and liability qualification",
+      "domain": "justice",
+      "stage": "reaction",
+      "action": "\\b(?:does not amount to|not an admission|without admitting|denies? liability|denied liability)\\b",
+      "context": "\\b(?:wrongdoing|liability|guilt|settlement|counsel|agreement)\\b",
+      "rankedOnly": true,
+      "angleFamily": "legal-qualification"
+    },
+    {
+      "id": "implementation-deadline",
+      "label": "Implementation terms and deadline",
+      "domain": "justice",
+      "stage": "decision",
+      "action": "\\b(?:pay|refund|compensate|revise|implement|comply)\\b.{0,110}\\b(?:arrears|within\\s+\\w+\\s+(?:days?|weeks?|months?)|in instalments|in installments|with effect from)\\b",
+      "context": "\\b(?:pensions?|arrears|ruling|order|settlement|banks?|court|compensation)\\b",
+      "rankedOnly": true,
+      "angleFamily": "implementation-terms"
+    },
+    {
+      "id": "health-alert",
+      "label": "Public health warning",
+      "domain": "health",
+      "stage": "outlook",
+      "action": "\\b(?:on alert|warns?|warned|alert(?:s|ed)?|advisory)\\b",
+      "context": "\\b(?:dengue|infection|outbreak|disease|fever|virus|public health)\\b",
+      "rankedOnly": true,
+      "angleFamily": "health-alert"
+    },
+    {
+      "id": "health-prevention",
+      "label": "Public health prevention measures",
+      "domain": "health",
+      "stage": "reported",
+      "action": "\\b(?:prevention|surveillance|screening|vaccination|door-to-door surveys|fever camps)\\b",
+      "context": "\\b(?:dengue|infection|outbreak|disease|fever|virus|hospitals?|public health)\\b",
+      "rankedOnly": true,
+      "angleFamily": "health-prevention"
+    },
+    {
+      "id": "market-driver",
+      "label": "Reported market drivers",
+      "domain": "economy",
+      "stage": "reported",
+      "action": "\\b(?:supported by|weighed down by|driven by|amid concerns over|on foreign inflows|influenced by)\\b",
+      "context": "\\b(?:equities|markets?|shares?|stocks?|Nifty|Sensex|buying|sell-off|prices?)\\b",
+      "rankedOnly": true,
+      "angleFamily": "market-driver"
     }
   ],
   "ambiguousLabels": [
@@ -259,5 +410,46 @@
     "context": "Context",
     "forecast / possibility": "Outlook",
     "live coverage": "Live coverage"
+  },
+  "rankedContextRules": [
+    {
+      "id": "school-transport",
+      "headline": "\\b(?:school transport|school vans?|school buses?)\\b",
+      "passage": "\\b(?:school vans?|school buses?|transport commissioner|school transport)\\b"
+    },
+    {
+      "id": "legal-pensions",
+      "headline": "\\b(?:pensions?|retirees)\\b",
+      "passage": "\\b(?:pensions?|retirees)\\b.{0,100}\\b(?:arrears|directed|ruling|settlement|within)\\b|\\b(?:directed|ruling|settlement)\\b.{0,100}\\b(?:pensions?|retirees)\\b"
+    },
+    {
+      "id": "legal-settlement",
+      "headline": "\\b(?:mediation|settles?|settled)\\b.{0,110}\\b(?:case|dispute|suit|settlement)\\b",
+      "passage": "\\b(?:counsel|agreement|settlement)\\b.{0,120}\\b(?:instalments|installments|admission of wrongdoing|liability)\\b"
+    },
+    {
+      "id": "health-prevention",
+      "headline": "\\b(?:dengue|outbreak|infection|public health)\\b",
+      "passage": "\\b(?:dengue|outbreak|infection|public health)\\b.{0,120}\\b(?:prevention|surveillance|screening|vaccination|fever camps)\\b"
+    },
+    {
+      "id": "ceasefire",
+      "headline": "\\b(?:ceasefires?|truce)\\b",
+      "passage": "\\b(?:ceasefires?|truce)\\b.{0,120}\\b(?:proposal|proposals|prisoner swap|peace|consideration|Christmas|New Year)\\b|\\b(?:proposal|proposals|prisoner swap|peace|consideration|Christmas|New Year)\\b.{0,120}\\b(?:ceasefires?|truce)\\b"
+    }
+  ],
+  "rankedAngleFamilies": {
+    "Reported human impact": "human-impact",
+    "Reported consequence": "human-impact",
+    "Expected service disruption": "service-impact",
+    "Market movement": "market-movement",
+    "Market outlook": "market-outlook",
+    "Reported purpose": "purpose",
+    "Reported scope": "scope",
+    "Diplomatic response": "diplomatic-response",
+    "Implementation and payment obligations": "implementation-obligation",
+    "Reported revision": "revision",
+    "Political response to legislation": "legislative-response",
+    "Legislative decision": "legislative-decision"
   }
 }

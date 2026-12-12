@@ -3,9 +3,14 @@ import fs from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import {chromium} from 'playwright';
 const base='http://127.0.0.1:4197/';
-const directory='artifacts/insight-ranked-browser';
-const sections=JSON.parse(await fs.readFile('public/newsdata/sections_latest.json','utf8'));
-const insight=JSON.parse(await fs.readFile('public/newsdata/insight_latest.json','utf8'));
+const edition=process.env.INSIGHT_RANKED_EDITION_ROOT;
+const directory=process.env.INSIGHT_RANKED_BROWSER_OUTPUT||'artifacts/insight-ranked-browser';
+const source=name=>(edition?edition+'/':'')+'public/newsdata/'+name+'_latest.json';
+const sections=JSON.parse(await fs.readFile(source('sections'),'utf8'));
+const insight=JSON.parse(await fs.readFile(source('insight'),'utf8'));
+// The real immutable source files replace ONLY compiled test assets, not
+// production sources, network responses or application code.
+if(edition){await fs.mkdir('dist/newsdata',{recursive:true});for(const name of ['sections','insight'])await fs.copyFile(source(name),'dist/newsdata/'+name+'_latest.json');}
 const observedAt=Math.max(Number(sections.fetchedAt),Number(insight.fetchedAt))+120000;
 await fs.mkdir(directory,{recursive:true});
 const preview=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4197','--strictPort','--base','/'],{stdio:'inherit'});
@@ -17,7 +22,7 @@ try{
   await new Promise(resolve=>setTimeout(resolve,500));
  }
  browser=await chromium.launch({headless:true});
- for(const width of [390,1024,1440]){
+ for(const width of (process.env.INSIGHT_RANKED_BROWSER_WIDTHS||'390,1024,1440').split(',').map(Number)){
   const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
   const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(String(error)));
@@ -40,6 +45,10 @@ try{
    assert.equal(new Set(ranks.map(x=>x.rank)).size,ranks.length);
    assert.deepEqual(ranks.map(x=>x.rank),ranks.map(x=>x.rank).sort((a,b)=>a-b));
   });
+  if(row.ranks?.length===0){
+   for(const name of ['overview','angles','timeline','sources'])row.journeys.push({name,passed:false,notExercised:true,reason:'No qualifying story in this real edition'});
+   await context.close();continue;
+  }
   await capture('overview',async()=>{
    await list.locator('.ib-event').first().click({timeout:15000});
    await detail.waitFor();

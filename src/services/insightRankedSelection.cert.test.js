@@ -22,8 +22,10 @@ import {isInsightReportCurrent} from './insightRetention.js';
 import {collectInsightSupportPool} from './insightSupportPool.js';
 
 const read=file=>JSON.parse(fs.readFileSync(file,'utf8'));
-const sections=read('public/newsdata/sections_latest.json');
-const publication=read('public/newsdata/insight_latest.json');
+const editionRoot=process.env.INSIGHT_RANKED_EDITION_ROOT;
+const editionFile=name=>editionRoot?editionRoot+'/public/newsdata/'+name+'_latest.json':'public/newsdata/'+name+'_latest.json';
+const sections=read(editionFile('sections'));
+const publication=read(editionFile('insight'));
 const archived=read('audit/evidence/insight-angle-20261211.json');
 const now=Number(sections.fetchedAt);
 let evaluation,authority,events,selected,rowsBySlot,sourceEvidence,mainBefore,scoreBefore;
@@ -53,7 +55,7 @@ beforeAll(async()=>{
  const decisions=[];
  selected=selectRankedInsightStories(events,authority,now,{observe:decision=>decisions.push(decision)});
  console.info('[Insight ranked decisions]',JSON.stringify({admitted:evaluation.admittedCandidates.length,sections:[...new Set(timeEligibleItems.map(row=>row.section))],decisions}));
- console.info('[Insight Top50 real replay]',JSON.stringify({sections:timeEligibleItems.length,ranked:authority.rows.length,main:evaluation.selected.length,retainedRankedReports:sourceEvidence.length,events:events.length,selected:selected.map(row=>({rank:row.topStoryRank,angles:row.distinctAngleCount,headline:row.headline})),unmatched:authority.rows.filter(({story})=>!events.some(event=>event.memberUrls.some(url=>newsUrl({url})===newsUrl(story)))).length}));
+ console.info('[Insight Top50 real replay]',JSON.stringify({edition:editionRoot||'native-latest',sectionsClock:sections.fetchedAt,insightClock:publication.fetchedAt,sections:timeEligibleItems.length,ranked:authority.rows.length,main:evaluation.selected.length,retainedRankedReports:sourceEvidence.length,events:events.length,selected:selected.map(row=>({rank:row.topStoryRank,angles:row.distinctAngleCount,headline:row.headline})),unmatched:authority.rows.filter(({story})=>!events.some(event=>event.memberUrls.some(url=>newsUrl({url})===newsUrl(story)))).length}));
 },120000);
 
 describe('Top50 → Top10, real published Sections and Insight replay',()=>{

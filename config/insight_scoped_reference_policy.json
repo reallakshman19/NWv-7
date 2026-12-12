@@ -150,6 +150,20 @@
         1
       ],
       "state": "reported"
+    },
+    {
+      "family": "bilateral-holiday-truce",
+      "scope": "source",
+      "mode": "thread",
+      "pattern": "\\b([\\p{L}]{3,40})\\s*(?:\\band\\b|[-–—])\\s*([\\p{L}]{3,40})\\b",
+      "required": "\\b(?:holiday|Christmas|New Year)\\b.{0,110}\\b(?:ceasefires?|truce)\\b|\\b(?:ceasefires?|truce)\\b.{0,110}\\b(?:holiday|Christmas|New Year)\\b",
+      "groups": [
+        1,
+        2
+      ],
+      "state": "proposal",
+      "namedPlaces": true,
+      "unorderedGroups": true
     }
   ],
   "excludedScopeWords": [

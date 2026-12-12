@@ -1,4 +1,5 @@
 import policy from '../../../../config/insight_scoped_reference_policy.json';
+import {extractLocalEntities} from '../../../adapters/nlpAdapter.js';
 // Scoped, attributable reference keys. A named object is not a factual claim.
 // Thread-only keys never merge occurrences or promote source evidence.
 const normalize=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/[’']s\b/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -34,6 +35,8 @@ export function readScopedReferences(story){
    if(rule.required&&!rule.required.test(input))continue;
    for(const match of input.matchAll(rule.compiled)){
    const parts=rule.groups.map(index=>normalize(match[index])).map(value=>rule.aliases?.[value]||value);
+   if(rule.namedPlaces){const places=new Set(extractLocalEntities(input).places.map(normalize));if(new Set(parts).size!==parts.length||!parts.every(part=>places.has(part)))continue;}
+   if(rule.unorderedGroups)parts.sort();
    if(parts.some(value=>!value||ignored.has(value)))continue;
    // State and named identity are both part of direct identity. Thread keys
    // describe only a shared scoped subject/proceeding, not same occurrence.

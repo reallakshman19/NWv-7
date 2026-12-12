@@ -25,12 +25,25 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p artifacts/insight-ranked-browser
-          npx vitest run --config vitest.config.js src/services/insightRankedSelection.cert.test.js src/services/insightRankedWitnesses.cert.test.js src/services/insightRankedClauseReplay.cert.test.js src/services/insightRankedContinuity.cert.test.js src/services/insightRankedR20.cert.test.js 2>&1 | tee artifacts/insight-ranked-browser/ranked-replay.log
-      - name: Existing independently labelled identity and progression replay
+          npx vitest run --config vitest.config.js src/services/insightRankedSelection.cert.test.js src/services/insightRankedWitnesses.cert.test.js src/services/insightRankedClauseReplay.cert.test.js src/services/insightRankedContinuity.cert.test.js src/services/insightRankedR20.cert.test.js src/services/insightRankedR25.cert.test.js 2>&1 | tee artifacts/insight-ranked-browser/ranked-replay.log
+      - name: Materialize three immutable real publication editions
+        continue-on-error: true
+        run: node scripts/materialize_insight_ranked_editions.mjs
+      - name: Pinned three-edition ranked replay
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          status=0
+          for edition in early mid late; do
+            INSIGHT_RANKED_EDITION_ROOT="$PWD/artifacts/insight-ranked-browser/pinned-inputs/$edition" npx vitest run --config vitest.config.js src/services/insightRankedSelection.cert.test.js 2>&1 | tee "artifacts/insight-ranked-browser/pinned-$edition.log" || status=1
+          done
+          exit "$status"
+      - name: Existing source-labelled identity and progression replay
         continue-on-error: true
         env:
           INSIGHT_BENCHMARK_OUTPUT_DIR: artifacts/insight-ranked-browser
           INS_R01_SCALE_REPETITIONS: '1'
+          INS_R01_SOURCE_ROOT: ${{ github.workspace }}/artifacts/insight-ranked-browser/pinned-inputs/labelled
         run: |
           set -o pipefail
           npx vitest run --config vitest.ins-r01.config.js benchmarks/insight/insR01AnnotatedReplay.cert.test.js 2>&1 | tee artifacts/insight-ranked-browser/annotated.log
@@ -39,12 +52,21 @@ jobs:
         env:
           VITE_STATIC_FRONTEND: 'true'
           VITE_SECTIONS_AUTHORITY: github
-      - name: Three widths and five ranked reader journeys
+      - name: Three pinned editions and five ranked reader journeys per width
         continue-on-error: true
-        run: node scripts/test_insight_ranked_browser.mjs
+        run: |
+          status=0
+          for pair in early:390 mid:1024 late:1440; do
+            edition="${pair%:*}"
+            width="${pair#*:}"
+            INSIGHT_RANKED_EDITION_ROOT="$PWD/artifacts/insight-ranked-browser/pinned-inputs/$edition" INSIGHT_RANKED_BROWSER_WIDTHS="$width" INSIGHT_RANKED_BROWSER_OUTPUT="artifacts/insight-ranked-browser/browser-$edition" node scripts/test_insight_ranked_browser.mjs || status=1
+          done
+          exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ranked-insight-evidence
-          path: artifacts/insight-ranked-browser/
+          path: |
+            artifacts/insight-ranked-browser/
+            !artifacts/insight-ranked-browser/pinned-inputs/source.git/
           if-no-files-found: warn

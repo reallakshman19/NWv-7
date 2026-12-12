@@ -1,6 +1,7 @@
 import {newsUrl} from './newsStoryIdentity.js';
 import {INSIGHT_RANK_POLICY,rankedInsightAnchors} from './insightRankAuthority.js';
 import {rankedClauseAngles} from './insightRankedClauseAngles.js';
+import {rankedContextPassages,rankedAngleFamily,nestedRankedScope} from './insightRankedSourceScope.js';
 import {readerAngleEvidence,reportAngleEvidence} from './insightOverviewIntelligence.js';
 import {editorialEvidenceFor,sourceAnglePassages} from './insightEditorialBrief.js';
 import {supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
@@ -32,7 +33,7 @@ export function distinctRankedAngles(rows){
  const findings=[];
  for(const row of rows.filter(visible)){
   const headline=reportAngleEvidence(row,publisherHeadlineBody(row));
-  const data=editorialEvidenceFor(row),passages=sourceAnglePassages(row);
+  const data=editorialEvidenceFor(row),passages=[...new Set([...sourceAnglePassages(row),...rankedContextPassages(row)])];
   const eligibleClaims=[...data.titleClaims,...data.excerptClaims.filter(claim=>passages.some(text=>(' '+norm(text)+' ').includes(' '+norm(claim.scope)+' ')))];
   const contextual=passages.flatMap(text=>{
    const angles=rankedClauseAngles(row,text);
@@ -45,7 +46,7 @@ export function distinctRankedAngles(rows){
    if(!evidence?.scope||generic.has(evidence.label)||angleIsGeneric(evidence.label)||evidence.basis==='report-kind'||!ownSourceText(row,evidence.scope))continue;
    const scope=norm(evidence.scope);
    const claims=[...data.titleClaims,...data.excerptClaims].filter(c=>c.basis!=='role-action'&&norm(c.scope)===scope);
-   if(findings.some(prior=>prior.evidence.label===evidence.label||prior.scope===scope||
+   if(findings.some(prior=>rankedAngleFamily(prior.evidence)===rankedAngleFamily(evidence)||prior.scope===scope||(prior.row.id===row.id&&nestedRankedScope(prior.evidence.scope,evidence.scope))||
       (claims.length&&prior.claims.length&&claims.every(c=>prior.claims.some(d=>supportsEditorialClaim(c,d)))&&prior.claims.every(c=>claims.some(d=>supportsEditorialClaim(c,d))))))continue;
    findings.push({row,evidence,scope,claims});
   }
@@ -124,7 +125,7 @@ export function selectRankedInsightStories(events,authority,now,{observe}={}){
   const currentRows=[...occurrenceRows(event,anchor),...internalRankedWitnesses(event,anchor),...related.flatMap(({peer,witness})=>occurrenceRows(peer,witness))].filter(row=>isInsightReportCurrent(row,now));
   const rows=[...currentRows,...historicalRankedWitnesses(event,anchor,now,currentRows)];
   const angles=distinctRankedAngles(rows);
-  observe?.({rank,url,reason:angles.length<INSIGHT_RANK_POLICY.minimumDistinctAngles?'insufficient-angles':'selected',reportCount:rows.length,labels:angles.map(item=>item.evidence.label),distinctPublishers:uniq(rows.map(row=>row.publisherFamily)).length,threadWitnesses:(event.internalThreadWitnesses||[]).length});
+  observe?.({rank,url,reason:angles.length<INSIGHT_RANK_POLICY.minimumDistinctAngles?'insufficient-angles':'selected',reportCount:rows.length,labels:angles.map(item=>item.evidence.label),distinctPublishers:uniq(rows.map(row=>row.publisherFamily)).length,threadWitnesses:(event.internalThreadWitnesses||[]).length,sourceReportIds:rows.map(row=>row.id),scopes:angles.map(item=>({reportId:item.row.id,label:item.evidence.label,scope:item.evidence.scope}))});
   if(angles.length<INSIGHT_RANK_POLICY.minimumDistinctAngles)continue;
   seenEvents.add(event.id);for(const {peer} of related)seenEvents.add(peer.id);
   if(threadId)seenThreads.add(threadId);

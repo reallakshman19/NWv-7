@@ -13,7 +13,7 @@ const negative=/\b(?:not|never|denies|denied|false|no evidence|ruled out)\b/iu;
 const reported=/\b(?:alleged|allegedly|claims?|reportedly|according to|says|said)\b/iu;
 // Only label wording actually present in this exact publisher record.
 // A different headline from the same cluster is not authorized text.
-export function editorialFrame(row,text){
+export function editorialFrame(row,text,{ranked=false}={}){
  if(!row?.url||!text)return null;
  const scope=cleanAssertionText(text),key=normal(scope);
  if(!key)return null;
@@ -25,6 +25,7 @@ export function editorialFrame(row,text){
  if(construction)return construction;
  const composed=compositionFrame(scope,format);
  for(const rule of rules){
+  if(rule.rankedOnly&&!ranked)continue;
   const action=rule.action.exec(scope),context=rule.context.exec(scope);
   if(!action||!context||rule.exclude?.test(scope))continue;
   // The matched action and its domain must occur within the same clause
@@ -33,7 +34,7 @@ export function editorialFrame(row,text){
   const prospective=modal.test(scope)||rule.stage==='outlook'||format==='Outlook';
   const modality=negative.test(scope)?'negative or qualified':reported.test(scope)?'attributed or alleged':prospective?'prospective':'reported';
   const stage=prospective&&['completed','decision','reported'].includes(rule.stage)?'prospective':rule.stage;
-  return {label:rule.label,basis:'editorial-frame',scope,domain:rule.domain,stage,format,modality,polarity:negative.test(scope)?'negative or qualified':'affirmative',frameId:rule.id,policyVersion:policy.version};
+  return {label:rule.label,basis:'editorial-frame',scope,domain:rule.domain,stage,format,modality,polarity:negative.test(scope)?'negative or qualified':'affirmative',frameId:rule.id,angleFamily:rule.angleFamily,rankedOnly:Boolean(rule.rankedOnly),policyVersion:policy.version};
  }
  return composed;
 }
