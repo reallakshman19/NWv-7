@@ -8,6 +8,13 @@ const ROOT='/newsdata/insight_story_first/';
 const MANIFEST_KEY='nw.insight.story-first.manifest.v1';
 const DETAIL_KEY='nw.insight.story-first.details.v1';
 let inMemory=null,manifestRead=false,detailMemory=null;
+let pendingDetailWrite=false;
+// Keep synchronous JSON serialization/storage off the immediate story-selection path.
+function persistDetails(){
+ if(pendingDetailWrite)return;pendingDetailWrite=true;
+ const write=()=>{pendingDetailWrite=false;if(detailMemory!==null)safeSetJson(DETAIL_KEY,detailMemory);};
+ if(typeof globalThis.requestIdleCallback==='function')globalThis.requestIdleCallback(write);else setTimeout(write,0);
+}
 function cachedManifest(){if(!manifestRead){manifestRead=true;const value=safeGetJson(MANIFEST_KEY);inMemory=isStoryFirstManifest(value)?value:null;}return inMemory;}
 function detailList(){if(detailMemory===null){const value=safeGetJson(DETAIL_KEY,[]);detailMemory=Array.isArray(value)?value:[];}return detailMemory;}
 async function request(name,signal,immutable){
@@ -54,12 +61,12 @@ export function useStoryFirstDetail(story){
   const requested={detail:file,id};
   const controller=new AbortController();
   const cached=readCachedDetail(requested);
-  if(cached){Promise.resolve().then(()=>{if(!controller.signal.aborted)setState({file,value:cached,error:null});});}
+  if(cached){/* already returned synchronously below; no redundant render */}
   else request(file,controller.signal,true).then(value=>{
    if(!validDetail(value,requested))throw Error('Invalid story detail');
    if(controller.signal.aborted)return;
    const next=[{file,value},...detailList().filter(row=>row.file!==file)].slice(0,rankPolicy.storyLimit);
-   detailMemory=next;safeSetJson(DETAIL_KEY,next);
+   detailMemory=next;persistDetails();
    setState({file,value,error:null});
   }).catch(error=>{if(!controller.signal.aborted)setState({file,value:null,error:error.message});});
   return()=>controller.abort();
