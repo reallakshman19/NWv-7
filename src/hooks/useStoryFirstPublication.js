@@ -73,7 +73,7 @@ export function useStoryFirstDetail(story){
  },[file,id,retryVersion]);
  // No selected story is a normal mobile list state, not a detail error.
  const active=Boolean(file&&id&&state?.file===file);
- const cached=file&&id?(active?state.value:readCachedDetail(story)):null;
- const error=active?state.error:null;
+ const cached=file&&id?(active&&state.value?state.value:readCachedDetail(story)):null;
+ const error=active&&!cached?state.error:null;
  return {detail:cached,retry,error,loading:Boolean(file&&id&&!cached&&!error)};
 }
