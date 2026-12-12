@@ -7,7 +7,7 @@ const parse=value=>{try{return JSON.parse(value);}catch{return null;}};
 const compare=(a,b)=>a.reportedAt-b.reportedAt||a.key.localeCompare(b.key);
 const distinct=(a,b)=>encode(a)!==encode(b);
 export function buildIssueKnowledge(days){
- const observations=new Map(),context=new Set();
+ const observations=new Map(),context=new Set(),perspectives=new Map();
  for(const day of days||[])for(const angle of day.angles||[])for(const item of angle.contributions||[]){
   const key=parse(item.key);
   const witnesses=[];
@@ -32,6 +32,13 @@ export function buildIssueKnowledge(days){
    const list=observations.get(track)||[];
    if(!list.some(x=>x.url===witness.url&&x.reportedAt===witness.reportedAt&&encode(x.signature)===encode(signature)))list.push({...witness,signature});
    observations.set(track,list);
+   // Actor-specific reported positions remain separate. Compare only explicit
+   // common stated time and identical predicate/object/action, not topic labels.
+   if(f[9]?.length){const scope=encode([f[0],f[3],f[7],f[9]]),group=perspectives.get(scope)||new Map();
+    const actor=encode(f[6]),positions=group.get(actor)||new Map(),key=encode(signature);
+    const prior=positions.get(key);if(!prior||compare(witness,prior)<0)positions.set(key,{...witness,signature,actor:f[6]});
+    group.set(actor,positions);perspectives.set(scope,group);
+   }
   }
  }
  const tracks=[],differences=[];
@@ -54,10 +61,14 @@ export function buildIssueKnowledge(days){
     }
    }
    for(const claim of state.claims)seen.add(encode(claim.signature));
-   prior=state;
+   // Repeated assertions corroborate known information, not a new state.
+   // Keep the first observation of the latest genuinely novel signature.
+   if(!prior||state.claims.some(c=>!prior.claims.some(p=>encode(p.signature)===encode(c.signature))))prior=state;
   }
   tracks.push({scope,distinctSignatures:seen.size,observations:ordered.length,latestReportedAt:states.at(-1).reportedAt,latestAlternatives:states.at(-1).claims.map(c=>({key:c.key,url:c.url,reportedAt:c.reportedAt,signature:c.signature}))});
  }
  differences.sort((a,b)=>b.after.reportedAt-a.after.reportedAt||a.scope.localeCompare(b.scope)||a.after.key.localeCompare(b.after.key));
- return {version:1,typedTrackCount:tracks.length,untypedContributionCount:context.size,reportedDifferenceCount:differences.length,differences,tracks};
+ const distinctPerspectives=[];
+ for(const [scope,actors] of perspectives){if(actors.size<2)continue;const positions=[...actors.values()].flatMap(p=>[...p.values()]).sort(compare);if(new Set(positions.map(p=>encode(p.signature))).size<2)continue;distinctPerspectives.push({scope,positions:positions.map(({signature,...p})=>p)});}
+ return {version:1,distinctPerspectives,typedTrackCount:tracks.length,untypedContributionCount:context.size,reportedDifferenceCount:differences.length,differences,tracks};
 }
