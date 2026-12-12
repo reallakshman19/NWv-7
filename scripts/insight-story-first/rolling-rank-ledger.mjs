@@ -5,7 +5,8 @@ const finite=n=>Number.isFinite(n)&&n>0;
 export function reconcileRankLedger({current,previous,observations,referenceMs,historyHours,candidateLimit}){
  if(!finite(referenceMs)||!finite(historyHours)||!Number.isInteger(candidateLimit)||candidateLimit<1)throw Error('Explicit rank ledger policy required');
  const cutoff=referenceMs-historyHours*3600000;
- const editions=new Map(),conflicts=new Set();
+ const sameProfile=previous?.preferenceFingerprint===current?.preferenceFingerprint&&previous?.rankingPolicyVersion===current?.rankingPolicyVersion;
+ const editions=new Map(),conflicts=new Set(sameProfile?(previous.conflictingClocks||[]).filter(t=>finite(t)&&t>=cutoff&&t<=referenceMs):[]);
  const valid=e=>e?.provenance==='snapshot-reference'&&finite(e.rankedAt)&&e.rankedAt>=cutoff&&e.rankedAt<=referenceMs&&e.sourceSnapshotAt===e.rankedAt&&typeof e.sourceSnapshotHash==='string'&&e.sourceSnapshotHash.length>0&&typeof e.preferenceFingerprint==='string'&&e.preferenceFingerprint===current?.preferenceFingerprint&&e.rankingPolicyVersion===current?.rankingPolicyVersion&&Array.isArray(e.rows)&&e.rows.length>0&&e.rows.length<=candidateLimit&&e.rows.every((r,i)=>r.rank===i+1&&typeof r.url==='string'&&/^https?:\/\//i.test(r.url))&&new Set(e.rows.map(r=>r.url)).size===e.rows.length;
  for(const e of [...(previous?.editions||[]),...(observations||[]),current]){
   if(!valid(e)||conflicts.has(e.rankedAt))continue;
