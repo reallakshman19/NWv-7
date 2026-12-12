@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
 import {reconcileRankLedger,rankCandidateIndex,storyRankEvidence} from './rolling-rank-ledger.mjs';
 import {historicalAnchors,editorialEvidence,compareEditorial} from './historical-anchors.mjs';
+import {editorialScore} from './editorial-score.mjs';
 import {buildIssueInformation} from './issue-information.mjs';
 import {buildIssueKnowledge} from './knowledge-state.mjs';
 const [root,output]=process.argv.slice(2);
@@ -29,6 +30,7 @@ const actualRanked=new Map(actualAnchors.map(a=>[a.url,a]));
 const reportedDifferences=details.flatMap(d=>(d.knowledgeState?.differences||[]).map(x=>({detail:d,change:x})));
 const reportedPerspectives=details.flatMap(d=>(d.knowledgeState?.distinctPerspectives||[]).map(group=>({detail:d,group})));
 const checks={
+ C12_editorial_score_custody:details.length>0&&details.every(d=>isDeepStrictEqual(d.editorialScore,editorialScore(d,{weights:rankPolicy.editorialWeights,candidateLimit:rankPolicy.candidateLimit,referenceMs:manifest.referenceMs,historyHours:policy.historyHours}))),
  C11_information_custody:details.length>0&&details.every(d=>isDeepStrictEqual(d.information,buildIssueInformation(d.days))&&d.information.chronology.every(x=>sourceFor(d,x.lead))),
  C10_perspective_source_custody:reportedPerspectives.length?reportedPerspectives.every(({detail,group})=>new Set(group.positions.map(p=>JSON.stringify(p.actor))).size>1&&group.positions.every(p=>sourceFor(detail,p))):null,
  C6_full_producer_union:manifest.selectionMode==='rolling-evidence'&&actualAnchors.length>0&&audit.anchors.length===actualAnchors.length&&audit.anchors.every(a=>{const r=actualRanked.get(a.anchorUrl);return r&&r.rank===a.rank&&r.rankedAt===a.rankedAt&&r.sourceSnapshotHash===a.sourceSnapshotHash;}),
