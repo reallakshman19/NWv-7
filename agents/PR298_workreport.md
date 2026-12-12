@@ -7,13 +7,13 @@
 | PR / branch | #298 (draft) / feat/insight-living-story-engine |
 | Base | c6ea16eac2745b276062160b6b84e0e01bbc126e |
 | PR status | OPEN / DRAFT / unmerged |
-| Current HEAD (production code and replay) | 935d0c93e1ef804cd0693293a209a1c6ae4e3deb |
-| Current stage | 8: R07 production candidate, integrated replay pending |
-| Last completed stage | 7: R06 actual integrated archive and Chromium replay |
+| Current HEAD (production code and replay) | 70e776808bb81705ef203e2aab6ab775ddce1c79 |
+| Current stage | 9: R08 candidate, integrated replay pending |
+| Last completed stage | 8: R07 actual integrated archive and Chromium replay |
 | Engineering status | IN_PROGRESS |
-| Exact next action | Reconcile R07 full candidate grouping, actual browser and claim results; continue R08 semantic issue and fact intelligence |
+| Exact next action | Reconcile R08 actual groups, milestones and browser timing; continue R09 source-scope and semantic claim intelligence |
 
-Handover in 60 seconds: R06 actual screenshot revealed three Carney–Modi variants. R07 groups 65 actual briefings into 57 presentation groups with all originals preserved; 7/7 checks. Broader association proposal rejected after new false admission. Corrected calendar-as-quantity and daily repeat; compact metadata and reserved image height. Highest risks residual issue duplication and low thread/novelty recall; integrated R07 pending. No merge.
+Handover in 60 seconds: R07 actual 133/133 browser, 57 groups/65 briefings, 0 typed changes, 12/26 thread. R08 exact replay 56 groups with rupee interval variants consolidated, 5 reported procedural comparisons across 3 briefings; seven structural checks each. R08 integrated pending. Highest risk: unresolved issue contamination and claim-level semantic recall. No merge.
 ## 1. Mission and Engineering Intent
 Reader sees what changed and why, not related headline labels. Preserve original evidence, timestamps, rank provenance, source uncertainty, no paid APIs, GitHub storage, no browser inference, no forced quotas. No artificial gates.
 ## 2. Mission Status
@@ -142,4 +142,18 @@ R07-C: interpreted existing typed propositions separately from raw source keys; 
 | DEC-004 | Decision | P0 | REJECTED | Broader headline/lead matcher no continuing recall gain and one new control admission | yes |
 | RISK-006 | Risk | P0 | INVESTIGATING | Residual cross-issue overlaps and weak material intelligence; 200/300 independent labels absent | yes |
 | IMP-007 | Improvement | P1 | IMPLEMENTED | Compact source-first timeline, original alternate briefing access, reserved image geometry | yes |
+IR Stage 1 preserved; Stage 2 updated. No independent reviewer verdict. No merge.
+
+## Stage 9 — R08
+
+## R08 — 2026-12-12
+R07 actual integrated run 48995033632 job 150698081097, artifact 16625483338; CI 48995033609 success. 222/222 historical anchors source eligible, 65 briefings/57 groups, 10 selected. Same occurrence 43/65, same thread 12/26, control admissions 0/114; zero typed reported differences, zero newDetails/perspectives, 18 typed tracks. Browser 133/133 journeys on seven viewports; 70 click-to-paint samples p95 52.2ms/max54.4ms, automation wall maximum130ms vs R06 923ms, warm desktop/mobile140/122ms, no extra Main requests. Incremental 200 restored reports 4033ms (33ms above 4s target), cold/warm 11207/2041ms. Manifest gzip10685B, full pool32200B opt-in. Inspected seven actual cold reader screenshots and archive source content; previous Top10 duplicated rupee, overlapped Fed, oil story contained broad market reports. 14 unresolved thread source pairs remain (4 Afghan/Pakistan retaliation,7 tiger search,3 Madurai proceeding).
+R08 production checkpoint 70e776808bb81705ef203e2aab6ab775ddce1c79: scoped currency-pair presentation grouping accepts reciprocal anchor witness plus shared majority both sides and exact shared source-local named currency quote; complete-link retained, no claim/member union. Exact committed module Git blob ce8c92546724c119577a164e8dde9aa1426e5ef8 executed against R07 all 65 details + 222 actual audit anchors, 57->56 groups; three rupee briefings grouped, 12 complete-link pairs, 65/65 originals preserved, 7/7 structural falsifiers. Fed/market overlap not forcibly combined. New source-witnessed procedural milestone module Git blob c659349746cc73e7357ee76f859250aa3949a9bc executed on all 65 original details, 5 comparisons across 3 briefings; 4 comparisons across 2 prior top10 briefings, explicit source actor and chronological report witnesses; 7/7 structural checks. Leadership prospective/approval/inauguration and legislation ratification/assent; distinguish report order from verified event chronology. Reuse existing source-backed issue membership; no new graph admission or independent claim accuracy assertion. Editorial material criterion counts unique family/scope, not multiple same phase comparisons; calculate after final lead chosen. Reader hides empty comparison section, shows reported procedural developments, downgrades legacy candidate comparisons to appropriate labels, updates expansion state on activation while retaining native disclosure. No Main source change, new gate or merge. Benchmark benchmarks/insight/lsie-r08-actual-artifact-replay.json. R08 delta 197 additions/21 deletions across 9 files before docs. Full integrated R08, click-to-paint, independent 200 pair/300 claim labels and claim-level NLI not completed. Remaining market contamination and scope ambiguity unresolved.
+## R09 next five production tasks
+1. R09-A: source-scoped issue boundaries, investigate all 14 unresolved thread pairs and 210 historical controls; examine oil/stock contamination plus overlapping Fed and leadership context in actual full candidate pool. Avoid blanket merge or forced ten.
+2. R09-B: implement general actor/action/object claim alignment and claim-level paraphrase/contradiction comparison inside verified issues; review 300 source claim inventory and 50 same-day comparisons, independent labels if supplied; do not use whole-report NLI to merge.
+3. R09-C: expand explicit source-witnessed procedural progressions beyond current two families, compare ten actual briefings and 65 baseline pool; distinguish report timing, real stage and repeat; don't inflate ranking by repeated phase paths.
+4. R09-D: inspect seven actual R08 viewports, verify grouped default/personalized cards and alternate source navigation; check all five reported milestone links and fallback behavior; no cosmetic redesign.
+5. R09-E: reconcile R08 200-report incremental and 70+ expansion samples, 30 paired desktop/mobile navigation samples; target <=4000ms producer, <=150ms navigation p95, <=50ms click-to-paint p95; no additional Main work. Hosted only after explicit owner approval.
+
 IR Stage 1 preserved; Stage 2 updated. No independent reviewer verdict. No merge.
