@@ -21,6 +21,24 @@ const checks={
  G1_rank_prefix:before.rankDiagnostics?.prefixPreserved===true&&after.rankDiagnostics?.prefixPreserved===true,
  G2_exact_bounded_heap:ranked.length>rankLimit&&JSON.stringify(bestRanked([...ranked],rankLimit,compare))===JSON.stringify([...ranked].sort(compare).slice(0,rankLimit))
 };
-const report={checks,cold:cold.metrics,warm:warm.metrics,ranked:cold.anchors.length,selected:after.stories.length,scope:'identical actual archive; not incremental change or independent editorial label proof'};
+const known=new Set((await Promise.all((await read(join(root,'manifest.json'))).shards.map(name=>read(join(root,name))))).flat().map(r=>r.url));
+const actualRankUrls=new Set(warm.anchors.map(a=>a.anchorUrl));
+const memberTypes=new Set(['same-report','same-occurrence','same-story']);
+const publishedDetails=await Promise.all(after.stories.map(s=>read(join(output,s.detail))));
+const hasSource=(url,detail)=>detail.days.some(d=>d.angles.some(a=>a.contributions.some(c=>c.sources.some(s=>s.url===url))));
+const structural={
+ C1_all_actual_anchors:warm.anchors.length>0&&warm.anchors.every(a=>!a.evolution||a.memberUrls.includes(a.anchorUrl)),
+ C2_source_membership:warm.anchors.every(a=>(a.memberUrls||[]).every(url=>known.has(url))),
+ C3_direct_or_two_witnesses:warm.anchors.every(a=>!a.evolution||a.evolution.paths.every(p=>p.via?a.extended.some(x=>x.url===p.url&&x.first?.rightUrl===p.via&&x.second?.leftUrl===p.via&&x.second?.rightUrl===p.url&&memberTypes.has(x.first.type)&&memberTypes.has(x.second.type)):a.edges.some(e=>e.rightUrl===p.url&&memberTypes.has(e.type))||a.extended.some(x=>x.url===p.url&&memberTypes.has(x.direct?.type)))),
+ C4_occurrence_partition:warm.anchors.every(a=>!a.evolution||JSON.stringify(a.evolution.occurrenceGroups.flatMap(g=>g.reportUrls).sort())===JSON.stringify([...a.memberUrls].sort())),
+ C5_material_source_custody:publishedDetails.every(detail=>detail.days.every(d=>d.angles.every(a=>a.contributions.every(c=>(c.developments||[]).every(x=>x.priorReportedAt<c.sources[0].publishedAt&&hasSource(x.priorUrl,detail))))),
+ C6_outside_rank_count:warm.anchors.every(a=>!a.memberUrls||a.historicalOutsideRank===a.memberUrls.filter(url=>!actualRankUrls.has(url)).length),
+ G1_rank_anchor_membership:after.stories.every(s=>s.rankAnchors.every(a=>actualRankUrls.has(a.url)&&s.memberUrls.includes(a.url))),
+ G2_no_story_quota:after.stories.length<=JSON.parse(await readFile('config/insight_ranked_briefing.json','utf8')).storyLimit
+};
+// Actual evidence only. Zero bridges/changes are coverage gaps, not proof
+// that the new architecture generalizes to unseen reports.
+const evolution={checks:structural,anchors:warm.anchors.length,extended:warm.anchors.reduce((n,a)=>n+(a.extended||[]).length,0),outsideRank:warm.anchors.reduce((n,a)=>n+(a.historicalOutsideRank||0),0),multiDay:publishedDetails.filter(d=>d.days.length>1).length,materialChanges:publishedDetails.reduce((n,d)=>n+d.days.flatMap(x=>x.angles).flatMap(x=>x.contributions).reduce((m,c)=>m+(c.developments||[]).length,0),0)};
+const report={checks,evolution,cold:cold.metrics,warm:warm.metrics,ranked:cold.anchors.length,selected:after.stories.length,scope:'identical actual archive; not incremental change or independent editorial label proof'};
 await writeFile(join(root,'cache-replay.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report));
-if(Object.values(checks).some(value=>!value))process.exitCode=1;
+if([...Object.values(checks),...Object.values(structural)].some(value=>!value))process.exitCode=1;

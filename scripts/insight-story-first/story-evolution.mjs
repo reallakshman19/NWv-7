@@ -21,11 +21,12 @@ export function evolveStory(initial,{lookup,queryDirect,compare}){
  const rows=new Map(initial.members.map(r=>[r.url,r]));
  const direct=initial.edges.filter(e=>memberTypes.has(e.type));
  const paths=direct.map(edge=>({url:edge.rightUrl,via:null,basis:edge.basis,relation:edge.type,scope:scopeOf(edge)}));
- const links=[...direct],extended=[];
+ const links=[...direct],extended=[],occurrenceWitnesses=[];
+ const directScopes=[...new Set(direct.map(scopeOf).filter(Boolean))];
  // Freeze the initial seeds. Newly admitted reports never become another
  // expansion seed. Both hops must have inspectable source-level witnesses.
  for(const edge of direct){
-  const scope=scopeOf(edge);
+  const scope=directScopes.length===1?scopeOf(edge):null;
   if(edge.type!=='same-occurrence'&&!scope)continue;
   const seedId=lookup(edge.rightUrl);if(!seedId)continue;
   const peer=queryDirect(seedId);
@@ -54,14 +55,15 @@ export function evolveStory(initial,{lookup,queryDirect,compare}){
  // identity remains separate; report dates never imply different events.
  const events=[];
  for(const row of members){
-  const compatible=events.find(event=>event.rows.every(other=>{
-   const witness=byPair(links,row.url,other.url)||compare(row.url,other.url);
-   return witness?.type==='same-occurrence';
-  }));
+  let compatible=null;
+  for(const event of events){
+   const witnesses=event.rows.map(other=>byPair(links,row.url,other.url)||compare(row.url,other.url));
+   if(witnesses.every(w=>w?.type==='same-occurrence')){compatible=event;occurrenceWitnesses.push(...witnesses);break;}
+  }
   if(compatible)compatible.rows.push(row);else events.push({rows:[row]});
  }
  const occurrenceGroups=events.map(event=>({id:'occurrence-evidence:'+digest(event.rows.map(r=>r.url)),reportUrls:event.rows.map(r=>r.url),firstReportedAt:event.rows[0].publishedAt,lastReportedAt:event.rows.at(-1).publishedAt,status:event.rows.length>1?'verified-same-occurrence':'occurrence-unresolved'}));
  const scopes=[...new Set(paths.map(p=>p.scope).filter(Boolean))];
  const storyId=scopes.length===1?'story-scope:'+digest(scopes[0]):initial.storyId.startsWith('event:')?'story-report:'+digest(anchor.url):initial.storyId;
- return {...initial,storyId,members,evolution:{anchorUrl:anchor.url,paths:paths.sort((a,b)=>a.url.localeCompare(b.url)),occurrenceGroups},extended};
+ return {...initial,storyId,members,evolution:{anchorUrl:anchor.url,paths:paths.sort((a,b)=>a.url.localeCompare(b.url)),occurrenceGroups},extended,occurrenceWitnesses};
 }
