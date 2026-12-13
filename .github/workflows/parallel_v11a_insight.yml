@@ -58,7 +58,12 @@ jobs:
         working-directory: destination
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Run independent V1.1a intelligence
-        run: bash scripts/parallel-insight/run-target.sh "$GITHUB_WORKSPACE/destination" "$RUNNER_TEMP/v11a-source" "$RUNNER_TEMP/v11a-ranks"
+        env:
+          READ_ONLY_REPLAY: ${{ github.event_name == 'pull_request' }}
+        run: |
+          args=("$GITHUB_WORKSPACE/destination" "$RUNNER_TEMP/v11a-source" "$RUNNER_TEMP/v11a-ranks")
+          if [[ "$READ_ONLY_REPLAY" == true ]]; then args+=("$RUNNER_TEMP/v11a-comparison"); fi
+          bash scripts/parallel-insight/run-target.sh "${args[@]}"
       - name: Preserve actual cross-repository execution evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -69,6 +74,9 @@ jobs:
             destination/data/insight-story-first/manifest.json
             destination/data/insight-story-first/rank-ledger.json
             destination/public/newsdata/insight_story_first/manifest.json
+            ${{ runner.temp }}/v11a-comparison/store/manifest.json
+            ${{ runner.temp }}/v11a-comparison/store/rank-ledger.json
+            ${{ runner.temp }}/v11a-comparison/publication/*.json
           if-no-files-found: warn
           retention-days: 7
       - name: Publish only V1.1a independent data

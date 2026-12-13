@@ -47,3 +47,6 @@ Separate source workflow runs after completion of main Insight Refresh (even on 
 3. Configure target-only contents-write token in NWv-7 secret V11A_INSIGHT_TOKEN.
 4. After Approved merge, observe three consecutive autonomous target publications with target Actions disabled; validate Netlify published revision.
 5. Test source engine failure, stale clock and write collision without changing NWv-7 or destination source code.
+
+## 6. Final implementation correction
+PR-only replay uses explicitly isolated scratch store/output; it can compute against the real source even when destination production is newer. Production retains non-regressing destination custody. Successful computation persists its original source receipt alongside the native private ledger; no foreign generated output used. Latest verified source reference 1797136505620 vs destination 1797141524370; difference 5,018,750 ms. Original NWv-7 main unchanged. First PR run started at 5e986277; updated candidate must be independently checked. Netlify build config inspected, no repository-defined ignore command. Production Git integration and token still require live verification.
