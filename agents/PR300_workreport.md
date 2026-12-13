@@ -11,10 +11,10 @@
 | PR status | Draft; unmerged |
 | Current stage | 3 — final presentation corrections |
 | Last completed stage | 2 — original browser and publication replay |
-| Engineering status | 6/6 compiled performance shards pass; Chromium and production reader steps pass; image detail artifact not yet uploaded; 2 unrelated-scope test failures unresolved |
-| Exact next action | Retrieve actual Chromium artifact 49064081150 after upload; review 140 photo checks and 390/1440 disclosures; only fix demonstrated presentation defects |
+| Engineering status | Final Chromium and 60-pair Main replay verified; 112/140 photo displays decoded; two NDTV image sources rejected by Chromium; full-suite two failures remain |
+| Exact next action | Owner decision on draft PR300; separately investigate original catalog failure and narrow shared-header clipping; no merge without explicit approval |
 
-Handover in 60 seconds: production checkpoint 97742a16 (all later changes report-only). 7/7 media tests pass; 3139 full-suite passes, 2 failures. Retention original-base fixture contradiction proven; catalog assertion likely eligibility/hidden-membership mismatch, not proven. All 6 performance shards and 30 sessions/330 navigations pass, 54 extra route checks pass; mobile/desktop startup median +0.5%, Insight readiness -6.9%/-51.2% on 3 archived-data pairs per viewport. Actual Chromium and production reader steps completed successfully; artifact upload pending. Do not claim latest photo counts, reuse stale screenshots as current, change intelligence or merge. Existing single scheduled follow-up active.
+Handover in 60 seconds: production 97742a16; final run 49064081150 passed, 134/134 journeys, 135 PNGs, 140 photo observations (112 decoded and correctly attributed, 28 text-only), zero errors or layout warnings. Both NDTV articles' original and cropped URLs rejected by Chromium ERR_BLOCKED_BY_ORB, 14 failures per URL. All 3 milestone pairs/6 source links and 23 relationship links opened at 390/1440. Main 30 paired samples at each width, ranking parity, content p95 +3.1% mobile/+3.8% desktop. Shared header clipped at 320–360; catalog and retention test failures remain (retention fixture contradiction proven). All replay artifacts on Drive. No new coding or merge; await owner decision.
 
 ## 1. Mission and Engineering Intent
 News-reader presentation, not a story intelligence rebuild. Use existing photo candidates and recovery; exact anchor media only. Source dates, headline wording and evidence retained. Group repeated presentation labels without changing logical comparisons. No changes to source admission, ranking, membership, claim inference, milestones, preferences, or Main. No new browser data requests, paid service, or qualification gate.
@@ -29,9 +29,9 @@ News-reader presentation, not a story intelligence rebuild. Use existing photo c
 | Reader wording | P0 | IMPLEMENTED | 2 | Dated groups, expandable original pairs, descriptive source links |
 | Targeted falsifiers | P0 | VALIDATED | 3 | 7/7 passed on 97742a16, run 49064081012 |
 | Full app/browser | P0 | VALIDATED | 2 | 134/134 journeys, 7 widths; no JS errors; image completeness separately unresolved |
-| Actual photo delivery | P0 | INVESTIGATING | 3 | Previous 8/10; both NDTV original and cropped URLs exist; instrumented actual response replay pending |
-| Compact reader and decoded reveal | P0 | IMPLEMENTED | 3 | Opt-in StoryPhoto decode and route-scoped CSS |
-| Performance and disclosure instrumentation | P1 | IMPLEMENTED | 3 | Existing replay extended; no new gate |
+| Actual photo delivery | P0 | VALIDATED | 3 | 112/140 decoded; 28 text-only, 4 NDTV URLs each rejected 14 times by Chromium |
+| Compact reader and decoded reveal | P0 | VALIDATED | 3 | 7 widths, 112 visible decoded photos, 28 text-only, zero layout warnings |
+| Performance and disclosure instrumentation | P1 | VALIDATED | 3 | 60 paired Main observations, 3 milestone pairs and 23 links at each of 390/1440 |
 
 ## 3. Engineering Item Register
 | ID | Type | Priority | Status | Summary | Current PR? |
@@ -42,7 +42,8 @@ News-reader presentation, not a story intelligence rebuild. Use existing photo c
 | RISK-001 | risk | P0 | INVESTIGATING | Actual delivery and correct publisher attribution | yes |
 | DEC-001 | decision | P0 | ACCEPTED | Separate presentation-only archive projection, no logic changes | yes |
 | DEBT-001 | debt | P1 | DONE | New generated edition has 10/10 exact anchor image candidates | yes |
-| ISS-004 | defect | P0 | INVESTIGATING | Two NDTV images missing despite candidates; partial cold captures | yes |
+| ISS-004 | defect | P0 | VALIDATED | Browser rejects all 4 actual NDTV URLs (ORB); text-only fallback works; upstream cause unknown | yes |
+| IMP-001 | improvement | P1 | DEFERRED | Shared header clipping on 320–360px; separate UI scope | no |
 | RISK-002 | risk | P0 | INVESTIGATING | Same 2 suite failures; retention assertion independently contradicted by exact base data; catalog not reproduced | no |
 
 ## Source evidence
@@ -103,3 +104,19 @@ Status: PR draft/unmerged. Five tasks partially executed; no new production chan
 4. Read actual Main baseline 30-sample output in replay; separately verify catalog witness flags on base if possible.
 5. Copy actual browser ZIP to Drive and submit a single owner approval summary with limitations; no merge.
 Status: draft/unmerged. Performance completed within controlled scope; browser screenshot artifact outstanding. Existing single scheduled follow-up confirmed active at 08:58 Muscat.
+
+## Stage 3 final actual artifact inspection — UI-11–15
+- Exact tested production commit 97742a164b8c0b9083dd4edb3a05623bd800f44d; final workflow [49064081150](https://github.com/reallakshman19/NWv-7/actions/runs/49064081150) success. [Artifact 16655392729](https://github.com/reallakshman19/NWv-7/actions/runs/49064081150/artifacts/16655392729), 52,155,344 bytes, copied to [Drive](https://drive.google.com/file/d/1A062SBncr292ji4de2Al3mTgyVExYEcl/view).
+- Direct ZIP inspection: 135 PNGs; 134/134 journeys, 7 viewports, 140 photo observations. Each width: 8/10 decoded list and 8/10 decoded detail. 112/112 decoded natural dimensions >1, visible, no decode exceptions, exact manifest candidate URL and canonical publisher credit (www/known RSS tracking normalization only); 28/28 unavailable observations no visible photo. No photo-layout warning or uncaught JS errors. All 10 stories have media records. Inspected all 4 mobile and 3 desktop headline captures. Shared header clips 320–360px; deferred shared UI, no claim of flawless layout.
+- NDTV stories index 3 and 5: both original and crop URLs rejected 14 times each by Chromium net::ERR_BLOCKED_BY_ORB, total 56 exact-target failures. All recorded image failures across browser sessions (190) were NDTV CDN ORB, including other route images; 158 HTTP 200 image responses. ORB cause at server not established, no bypass/proxy/invented photo. Existing source-faithful fallback confirmed. Text-only is functional and nonblocking.
+- Actual disclosures in both 390 and 1440: 3 milestone pairs, 6 original source links and 23 relationship links; zero extra publication requests on all 70 story expansions. No Insight/legacy requests at Main startup across 7 widths. Warm Insight navigation p95 167ms mobile and 239ms desktop.
+- Production Main replay (same archived data, fresh browser contexts; baseline 0ffd19cb694ff4be1f3921b9289f049c7cc2235f): 30 baseline + 30 candidate runs each width, 60 paired observations total. 390 shell p95 959→929ms, content 1024→1056ms (+3.1%), ranking 1203→1192ms; 1440 shell 1010→988ms, content 1187→1233ms (+3.8%), ranking 1281→1314ms. Ranking order parity true both widths. Not a live-network guarantee or proof of zero regression. Controlled performance 6/6 remains as reported.
+- Seven actual artifact falsifiers: C1 112/112 decoded candidate URL matches; C2 112/112 canonical credit matches; C3 112/112 visible with valid dimensions and no decode error; C4 28/28 missing-photo cases no visible image (no invented replacement); C5 all 3 pairs/6 source links/23 relationships opened on both widths; G1 134/134 journeys, zero uncaught errors; G2 Main order parity both widths, zero startup Insight or expansion requests. All seven passed within tested scope.
+- Full unit suite still 3139 passed, 2 failed, 16 skipped; 7/7 media tests passed. Retention fixture contradiction established from base source data; separate catalog cause unproven. No full base execution, no core changes. UI-11/12/14/15 verified within stated scope; UI-13 diagnosed, publisher recovery unavailable in actual replay. No further speculative implementation recommended.
+### Next five actions (separate follow-up / owner decision)
+1. Owner review actual screenshots and decide PR300 approval; no automatic merge.
+2. If approved, verify exact HEAD and deploy via existing pipeline; inspect 10 list/detail stories in production.
+3. Separately reconcile 2 full-suite failures on pinned base without weakening assertions.
+4. Correct shared-header clipping at 320/360/390 in a separate scoped task.
+5. Re-evaluate the 2 unavailable NDTV article images only when authentic usable publisher candidates exist; no new acquisition system or proxy.
+Status: draft/unmerged, presentation coding and actual replay complete; external image failures and unrelated-suite findings disclosed. No new production changes.
