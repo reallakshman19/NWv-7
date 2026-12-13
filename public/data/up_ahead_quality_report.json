@@ -1,20 +1,20 @@
 {
-  "activeBytes": 222904,
+  "activeBytes": 224609,
   "categoryCounts": {
-    "events": 90,
+    "events": 91,
     "festivals": 6,
     "movies": 25,
     "weather_alerts": 1
   },
   "contentClassCounts": {
     "upahead_alert": 1,
-    "upahead_event": 121
+    "upahead_event": 122
   },
-  "contentHash": "f3a29b2ad971",
+  "contentHash": "c7941a7ffeaa",
   "contractVersion": "upahead-lifecycle-v1",
   "errors": [],
-  "fetchedAt": 1797120884510,
-  "generatedAt": 1797120893731,
+  "fetchedAt": 1797141561680,
+  "generatedAt": 1797141571176,
   "horizon": {
     "alertFallbackHours": 36,
     "eventPastGraceHours": 24,
@@ -22,30 +22,30 @@
     "offerFallbackHours": 48,
     "plannerPastGraceHours": 6
   },
-  "itemCount": 122,
+  "itemCount": 123,
   "lifecycleSummary": {
     "categoryCounts": {
-      "events": 90,
+      "events": 91,
       "festivals": 6,
       "movies": 25,
       "weather_alerts": 1
     },
     "contentClassCounts": {
       "upahead_alert": 1,
-      "upahead_event": 121
+      "upahead_event": 122
     },
     "horizonViolationCount": 0,
     "horizonViolationSample": [],
-    "itemCount": 122,
-    "plannerEligibleByLifecycleCount": 115,
-    "visibleItemCount": 122
+    "itemCount": 123,
+    "plannerEligibleByLifecycleCount": 114,
+    "visibleItemCount": 123
   },
   "pendingItemCount": 30,
-  "plannerEligibleByLifecycleCount": 115,
-  "publishedSnapshotBytes": 433248,
+  "plannerEligibleByLifecycleCount": 114,
+  "publishedSnapshotBytes": 437448,
   "retention": {
-    "activeBytes": 222904,
-    "activeItemCount": 122,
+    "activeBytes": 224609,
+    "activeItemCount": 123,
     "futureAdmissionDays": 180,
     "historyDays": 7,
     "maxActiveBytes": 3000000,
@@ -55,7 +55,7 @@
     "maxPendingItems": 500,
     "maxTotalPublishedBytes": 8000000,
     "oversizedOrByteRejectedCount": 0,
-    "pendingBytes": 45274,
+    "pendingBytes": 45277,
     "pendingItemCount": 30,
     "rejectedActiveByCategory": {},
     "rejectedActiveCount": 0,
@@ -76,7 +76,7 @@
     "minVisibleItems": 3,
     "plannerPastGraceHours": 6
   },
-  "visibleItemCount": 122,
+  "visibleItemCount": 123,
   "warnings": [
     "1 acquisition sources failed; coverage is partial",
     "alerts: no currently active items",
