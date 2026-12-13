@@ -1,5 +1,6 @@
 import {readFreshnessPreference} from '../utils/freshnessPreferences.js';
 import {needsLivePublication,overdueSectionTargets} from '../services/freshnessSelection.js';
+import {mergePublisherCoverage} from '../services/livePublisherCoverage.js';
 import {recoverSectionEdition} from '../services/sectionEditionRecovery.js';
 import {currentPublicationEdition,publicationFingerprint} from '../utils/publicationEdition.js';
 import {sharedPublicationBase,sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
@@ -255,7 +256,7 @@ async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDa
     signal?.throwIfAborted();
     const best = recoverSectionEdition(primary, alternative);
     if (!best) throw primaryError || relayError || Error('No publication available');
-    if (best === primary && needsLivePublication(primary, policy)) {
+    if (primary && best.sections === primary.sections && needsLivePublication(primary, policy)) {
       return {...best,runtimeDataSource:{...best.runtimeDataSource,fallback:true,fallbackReason:relayError?.message || 'live_publication_not_newer'}};
     }
     return best;
@@ -310,7 +311,7 @@ function completeSnapshotLoad(shared, snapshot, generation, requestedSource) {
     const older = accepted && Number(accepted.snapshot.fetchedAt)>Number(snapshot.fetchedAt) && classifySectionsSnapshotAuthority(accepted.snapshot,now).valid;
     if(older){
       // A successful HTTP read of older bytes is not a fresh publication.
-      snapshot={...accepted.snapshot,publicationRoute:'retained',runtimeDataSource:{...accepted.snapshot.runtimeDataSource,fallbackReason:'older_publication_ignored'}};
+      snapshot={...accepted.snapshot,publisherCoverage:mergePublisherCoverage(accepted.snapshot.publisherCoverage,snapshot.publisherCoverage),publicationRoute:'retained',runtimeDataSource:{...accepted.snapshot.runtimeDataSource,fallbackReason:'older_publication_ignored'}};
     }else acceptedBySource.set(requestedSource,{snapshot,acceptedAt:now});
     memorySnapshot = { loadedAt: now, requestedSource, snapshot,publicationVersion:activePublicationVersion };
     rememberSectionPublication(snapshot);

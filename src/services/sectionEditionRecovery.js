@@ -28,7 +28,12 @@ export function recoverSectionEdition(primary,live,now=Date.now()){
   if(live.sectionQuality?.[lane])quality[lane]=live.sectionQuality[lane];else delete quality[lane];
   recovered.push(lane);
  }
- if(!recovered.length)return primary;
+ if(!recovered.length){
+  // Report failed attempts without changing content identity or producer clocks.
+  if(!Object.keys(live.publisherCoverage||{}).length)return primary;
+  const publisherCoverage=mergePublisherCoverage(primary.publisherCoverage,live.publisherCoverage);
+  return {...primary,publisherCoverage};
+ }
  for(const lane of Object.keys(sections)){
   if(!metadata[lane])metadata[lane]={fetchedAt:sectionPublicationTime(primary,lane),status:'fresh'};
  }

@@ -41,6 +41,8 @@ export function associatePublicationValue(path,value,clocks){
 export function markPublicationValueApplied(value,now=Date.now()){
  if(!value||typeof value!=='object')return false;
  const receipt=valueReceipts.get(value);if(!receipt||observations.get(receipt.path)!==receipt.clocks||!receipt.clocks.deliveredAt||now<receipt.clocks.deliveredAt)return false;
+ // The first actual application is evidence; repeated effects must not move it.
+ if(receipt.clocks.uiAppliedAt!=null)return true;
  const applied={...receipt.clocks,uiAppliedAt:now};observations.set(receipt.path,applied);valueReceipts.set(value,{path:receipt.path,clocks:applied});return true;
 }
 export function clearPublicationClocks(){observations.clear();valueReceipts=new WeakMap();}

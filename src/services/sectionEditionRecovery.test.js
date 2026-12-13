@@ -41,3 +41,20 @@ describe('publisher acquisition coverage preserves successful clock',()=>{
   expect(mergePublisherCoverage(merged,previous)).toEqual(merged);
  });
 });
+
+// Historical real publisher rows with a deliberately unsuccessful live attempt.
+it('keeps failure evidence even when no live section can replace the Git publication',async()=>{
+ const {livePublisherCoverage}=await import('./livePublisherCoverage.js');
+ const item=original.sections.world.find(row=>row.sourceGroup&&row.title);
+ const lane={laneId:'world:historical',sectionKey:'world',sourceGroup:item.sourceGroup,sourceName:item.source};
+ const coverage=livePublisherCoverage([lane],[{lane,disposition:'OK',items:[item]}],priorAt);
+ const baseline={...prior,publisherCoverage:coverage};
+ const failed={...live,sectionPublication:{world:{status:'unavailable',fetchedAt:0}},publisherCoverage:livePublisherCoverage([lane],[{lane,disposition:'HTTP_ERROR',items:[]}],at)};
+ const result=recoverSectionEdition(baseline,failed,at);
+ expect(result.sections).toBe(baseline.sections);
+ expect(result.fetchedAt).toBe(baseline.fetchedAt);
+ expect(result.contentHash).toBe(baseline.contentHash);
+ expect(result.runtimeDataSource).toBe(baseline.runtimeDataSource);
+ expect(result.publisherCoverage[lane.laneId]).toMatchObject({status:'HTTP_ERROR',attemptedAt:at,acquiredAt:priorAt});
+ expect(recoverSectionEdition(result,{...failed,publisherCoverage:coverage},at).publisherCoverage).toEqual(result.publisherCoverage);
+});

@@ -81,7 +81,8 @@ try{
    return {sameObject:rows.every(row=>row===rows[0]),ok:rows[0].ok};
   });
   assert.equal(force.sameObject,true);assert.equal(force.ok,true);
-  assert.ok(count(forceStart,updated.revision)<=1);
+  const forcedRequests=count(forceStart,updated.revision);
+  assert.ok(forcedRequests<=1);
   // Hold genuine immutable bytes on the socket, supersede only the owner,
   // then abandon one subscriber while the other 20 finish normally.
   const cancelStart=servers.log.length;servers.delayNextPinned(4000);
@@ -105,10 +106,10 @@ try{
   assert.equal(race.joined,true);assert.equal(race.ok,true);assert.equal(race.at,updated.at);assert.equal(race.oldCallbacksAfterSwitch,0);
   assert.ok(servers.log.slice(raceStart).some(row=>row.aborted),'Old edition socket did not cancel');
   const weatherStart=servers.log.length;
-  const weather=await page.evaluate(async()=>{const {loadWeatherPublication,selectPublishedWeather,markWeatherPublicationApplied}=await import('/src/services/weatherPublicationDelivery.js');const {readPublicationClocks}=await import('/src/utils/publicationClocks.js');const value=await loadWeatherPublication();const usable=row=>Number.isFinite(Number(row?.current?.temp))&&Number(row?.fetchedAt)>0;const cities=Object.keys(value||{}).filter(city=>usable(value[city]));const forecasts=cities.map(city=>selectPublishedWeather(value,city,null,usable));const marked=forecasts.length?markWeatherPublicationApplied(forecasts[0]):false;return {cities:cities.length,marked,clocks:readPublicationClocks('data/weather_snapshot.json'),at:value?.fetchedAt,allSnapshot:forecasts.every(row=>row.sourceMode==='snapshot')};});
+  const weather=await page.evaluate(async()=>{const {loadWeatherPublication,selectPublishedWeather,markWeatherPublicationApplied}=await import('/src/services/weatherPublicationDelivery.js');const {readPublicationClocks}=await import('/src/utils/publicationClocks.js');const value=await loadWeatherPublication();const usable=row=>Number.isFinite(Number(row?.current?.temp))&&Number(row?.fetchedAt)>0;const cities=Object.keys(value||{}).filter(city=>usable(value[city]));const forecasts=cities.map(city=>selectPublishedWeather(value,city,null,usable));const marked=forecasts.length?markWeatherPublicationApplied(forecasts[0]):false;return {scope:'module application receipt; not visible Weather UI',cities:cities.length,marked,clocks:readPublicationClocks('data/weather_snapshot.json'),at:value?.fetchedAt,allSnapshot:forecasts.every(row=>row.sourceMode==='snapshot')};});
   assert.ok(weather.cities>0&&weather.allSnapshot&&weather.marked);assert.equal(weather.clocks.acquiredAt,weather.at);assert.ok(weather.clocks.uiAppliedAt>=weather.clocks.deliveredAt);
   const weatherRequests=servers.log.slice(weatherStart).filter(row=>row.remote&&row.file==='edition/'+updated.revision+'/data/weather_snapshot.json'&&row.status===200).length;assert.equal(weatherRequests,1,'Multiple cities share one publication delivery');
-  const result={width,weather:{...weather,weatherRequests},race,cancellation,forcedSubscribers:20,forcedRequests:count(forceStart,updated.revision),hardSubscribers:20,oldRequests:count(start,old.revision),cachedRequests:count(cacheStart,old.revision),newSubscribers:20,newRequests,orchestratorSubscribers:20,orchestratorRequests,oldAt:old.at,newAt:updated.at,dataset,pass:true};
+  const result={width,weather:{...weather,weatherRequests},race,cancellation,forcedSubscribers:20,forcedRequests,hardSubscribers:20,oldRequests:count(start,old.revision),cachedRequests:count(cacheStart,old.revision),newSubscribers:20,newRequests,orchestratorSubscribers:20,orchestratorRequests,oldAt:old.at,newAt:updated.at,dataset,pass:true};
   results.push(result);console.log('PUBLICATION_CONCURRENCY '+JSON.stringify(result));
   await ctx.close();
  }

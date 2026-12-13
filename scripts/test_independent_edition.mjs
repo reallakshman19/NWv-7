@@ -154,3 +154,18 @@ test('actual reader closure binds producer-validated assets to exact Git identit
  assert.equal(verifyInsightRecoveryReceipt(receipt,manifest,tree,{...pool,referenceMs:pool.referenceMs+1}),false,'different candidate edition');
  console.log('INSIGHT_RECOVERY_REAL_CLOSURE '+JSON.stringify({revision:edition.revision,referenceMs:receipt.referenceMs,files:Object.keys(receipt.files).length,negativeCases:9,poolOnly:poolOnly.detail}));
 });
+
+
+test('first UI application clock survives repeated application of real publication object',async()=>{
+ const p='data/weather_snapshot.json',value=JSON.parse(gitPublicationBytes(next.revision,p));
+ const {extractPublicationClocks,associatePublicationValue,markPublicationValueApplied,readPublicationClocks,clearPublicationClocks}=await import('../src/utils/publicationClocks.js');
+ const delivered=next.committedAt+1000;
+ clearPublicationClocks();
+ const clocks=extractPublicationClocks(p,value,{editionCommittedAt:next.committedAt,deliveredAt:delivered,now:delivered});
+ associatePublicationValue(p,value,clocks);
+ assert.equal(markPublicationValueApplied(value,delivered-1),false);
+ assert.equal(markPublicationValueApplied(value,delivered+1),true);
+ assert.equal(markPublicationValueApplied(value,delivered+1000),true);
+ assert.equal(readPublicationClocks(p).uiAppliedAt,delivered+1);
+ clearPublicationClocks();
+});

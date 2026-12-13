@@ -7,13 +7,13 @@
 | PR | #303 draft, open, no merge |
 | Branch | feat/freshness-independent-delivery-r02 |
 | Base | 9802813d025d68baaa05e15174076748f3f71e47 |
-| Production checkpoint | R15 commit containing report; parent 4f6783ff277bf5782e9df961a04e2569872bad45 |
-| Stage | 15 — candidate-pool closure and real relay transport |
-| Last completed stage | Stage 14 — 10 applicable workflow successes, 11 real producer decisions, 103 reader assets / six negatives |
+| Production checkpoint | R16 commit containing report; parent 19c7407fa7548cb1d71ceddbdc16d2dd15258b9c |
+| Stage | 16 — consumer delivery and coverage corrections |
+| Last completed stage | Stage 15 — real 15-path relay transport and 11-producer rehearsal; remaining CI in progress at inspection |
 | Engineering status | IN_PROGRESS |
-| Exact next action | Verify exact R15 full closure and real 15-path transport, then authorized separate deployment |
+| Exact next action | Verify R16 consumer corrections and deployed Cloudflare operational receipts with authorized account |
 ### Handover in 60 seconds
-R14 10 applicable workflow successes, 3 skipped; real job 151168631862 all 11 decisions, seven would dispatch/four recent, 30 reads, 9.83s, zero dispatch. Insight missing legacy receipt, six closure negatives passed against 103 current reader assets. R15 validates candidate-only asset union and exact manifest/pool blobs, legacy clock explicit unverified, actual 15-path GitHub HTTPS relay probe and three negatives. No existing Worker changes, no deployed account access or merge. Highest risk deployed recovery, actual CPU and account usage.
+R15 Worker actual job 151172415404: 15/15 GitHub HTTPS relay bytes match pinned Main 7733e9e, three negative transport cases, 2096 ms Node wall; all 11 recovery decisions, seven due/four recent, 30 reads, no dispatch, legacy Insight explicitly unverified. Separate bundle 20.68 KiB gzip. R16 fixes first UI application clock overwrite, hidden Insight invalidation loss, publisher failure evidence when no lane recovers, and misleading forced request count. Tests on real historical data; no ranking changes. No account session, deployment or merge. Next verify exact candidate CI and actual deployed relay.
 ## 1. Mission and Engineering Intent
 Source evidence: Sections 9h01m gap, weather 7h04m and Breaking 5h38m. Preserve genuine source clocks, existing producer and editorial engines, GitHub sole persistent authority. No paid services or new qualification workflows. Existing Pages publication retained until independent transport proven.
 ## 2. Mission Status
@@ -112,3 +112,6 @@ R13a exact e32b0f5 9/9 CI and real 3-producer rehearsal, source age 222.8 min, t
 
 ## Stage 15 — candidate closure and actual relay transport
 R14 actual Main 7733e9e at 17:41 UTC, 11/11 decisions, seven would dispatch, four recent, 30 read-only requests, 9826.377 ms, zero dispatch. Insight missing receipt legacy; 103 current reader assets verified and six negatives passed job 151168631949. Actual browser 28/28 historical, 2 streaming, 2 concurrency, 3161 smoke and 16 skipped. Advisory PR evidence validator complained about missing PR description fields (not a code failure; no new gate). R15 exact manifest and pool bytes plus candidate-only membership, five-reader-request bound, legacy timing explicitly unverified; three extra negatives on real pool; 15-path actual GitHub HTTP through production relay handler. CI pending. No deploy, existing Workers untouched, no merge.
+
+## Stage 16 — consumer freshness fidelity
+R15 actual Worker job 151172415404 confirmed 15/15 pinned publication identities and three negative checks, 2.096 s wall, separate bundle 20.68 KiB gzip; 11 actual recovery decisions, seven due/four recent, 30 reads 9.574 s, zero dispatch. R16 fixes first-apply timestamp overwrite, hidden Insight missed invalidation (coalesced on visibility resume, no background acquisition), coverage loss on zero recovered lanes and older retained publication, and forced request count receipt taken before subsequent races. No core ranking or historical view changes. New historical real-data tests; exact R16 CI pending, hidden behavior requires actual browser regression. Weather module receipt relabeled as not visible UI. Existing Worker directories untouched; no authenticated Cloudflare deployment or merge.

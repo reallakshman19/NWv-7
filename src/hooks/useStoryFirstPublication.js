@@ -1,6 +1,5 @@
-import {subscribePublicationPaths} from '../utils/publicationEdition.js';
+import {subscribeVisiblePublicationRefresh} from '../utils/visiblePublicationRefresh.js';
 import {useCallback,useEffect,useState} from 'react';
-import {FRESHNESS_PREFERENCE_EVENT} from '../utils/freshnessPreferences.js';
 import {newestPublication} from '../utils/sharedPublication.js';
 import {publicationUrls} from '../utils/publicationUrls.js';
 import {readPublishedSnapshot} from '../utils/publishedSnapshotFetch.js';
@@ -55,10 +54,8 @@ export function useStoryFirstPublication(){
  const refresh=useCallback(()=>{setPreviousRequested(false);setRevision(r=>r+1);},[]);
  const openPrevious=useCallback(()=>{setPreviousRequested(true);setRevision(r=>r+1);},[]);
  useEffect(()=>{
-  const update=()=>{if(!previousRequested&&document.visibilityState!=='hidden')setRevision(r=>r+1);};
-  const unsubscribe=subscribePublicationPaths(['newsdata/insight_story_first/manifest.json'],update);
-  window.addEventListener(FRESHNESS_PREFERENCE_EVENT,update);
-  return()=>{unsubscribe();window.removeEventListener(FRESHNESS_PREFERENCE_EVENT,update);};
+  if(previousRequested)return;
+  return subscribeVisiblePublicationRefresh(['newsdata/insight_story_first/manifest.json'],()=>setRevision(r=>r+1));
  },[previousRequested]);
  useEffect(()=>{
   const controller=new AbortController();
