@@ -39,8 +39,11 @@ try{
    };
    const save=async value=>{
      const input=await settings();await input.fill(value);
-     await Promise.all([page.waitForEvent('domcontentloaded',{timeout:30000}),page.getByRole('button',{name:'Save and reload',exact:true}).click()]);
-     const persisted=await settings();assert.equal(await persisted.inputValue(),value);
+     const before=await page.evaluate(()=>performance.timeOrigin);
+     await page.getByRole('button',{name:'Save publication settings',exact:true}).click();
+     await page.getByText('Saved. New requests use these settings; existing content remains visible.',{exact:true}).waitFor();
+     assert.equal(await page.evaluate(()=>performance.timeOrigin),before,'settings must not reload document');
+     assert.equal(await input.inputValue(),value);
    };
    const sectionRequests=(start,remote,status,hard=false)=>servers.log.slice(start).some(x=>x.file===section&&x.remote===remote&&x.status===status&&(remote||x.mount===mount)&&(!hard||x.token));
    const home=async()=>{

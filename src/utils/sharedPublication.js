@@ -1,4 +1,5 @@
 // Explicit per-app publication setting. No repository identity is compiled into assets.
+import {pinnedPublicationUrl} from './publicationEdition.js';
 const KEY='nw_shared_publication_base';
 const PATHS=new Set([
  'newsdata/sections_latest.json','newsdata/breaking_latest.json',
@@ -37,7 +38,7 @@ export function sharedPublicationUrl(path,base=sharedPublicationBase()){
  const clean=String(path).replace(/^\/+/, '');
  if(!PATHS.has(clean)&&!/^newsdata\/insight_story_first\/(?:manifest(?:\.previous)?|(?:detail|candidates)-[a-f0-9]{64})\.json$/.test(clean))return null;
  const normalized=normalizeSharedPublicationBase(base);
- return normalized?new URL(clean,normalized).href:null;
+ return normalized?(pinnedPublicationUrl(clean,normalized)||new URL(clean,normalized).href):null;
 }
 export function publicationTime(value){
  const n=typeof value==='number'?value:typeof value==='string'?Date.parse(value):NaN;

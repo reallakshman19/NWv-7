@@ -1,3 +1,4 @@
+import {loadEdition} from './edition.mjs';
 import {allowedPublication} from './publicationPaths.mjs';
 import {acquireSectionsPublication} from './liveSections.mjs';
 import {supervise} from './recovery.mjs';
@@ -15,11 +16,17 @@ export async function relay(request,env){
     try{return reply(200,await acquireSectionsPublication(env),origin);}
     catch{return reply(503,{error:'live_acquisition_unavailable'},origin);}
   }
-  const path=url.pathname.replace(/^\//,'');
-  if(!allowedPublication(path))return reply(404,{error:'unknown_publication'},origin);
   if(!/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(env.GITHUB_REPOSITORY||'')||!(/^[a-zA-Z0-9._-]+$/).test(env.GITHUB_REF||''))return reply(503,{error:'publication_not_configured'},origin);
+  if(url.pathname==='/publication-manifest.json'){
+    try{return reply(200,await loadEdition(env),origin);}
+    catch{return reply(503,{error:'manifest_unavailable'},origin);}
+  }
+  const pinned=url.pathname.match(/^\/edition\/([a-f0-9]{40})\/(.+)$/);
+  const revision=pinned?.[1]||env.GITHUB_REF;
+  const path=pinned?.[2]||url.pathname.replace(/^\//,'');
+  if(!allowedPublication(path))return reply(404,{error:'unknown_publication'},origin);
   try{
-    const upstream=await fetch('https://raw.githubusercontent.com/'+env.GITHUB_REPOSITORY+'/'+env.GITHUB_REF+'/public/'+path,{redirect:'error',signal:AbortSignal.timeout(10000),cache:'no-store'});
+    const upstream=await fetch('https://raw.githubusercontent.com/'+env.GITHUB_REPOSITORY+'/'+revision+'/public/'+path,{redirect:'error',signal:AbortSignal.timeout(10000),cache:'no-store'});
     if(!upstream.ok)return reply(upstream.status===404?404:502,{error:'publication_unavailable'},origin);
     return new Response(upstream.body,{headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(origin?{'Access-Control-Allow-Origin':origin,'Vary':'Origin'}:{})}});
   }catch{return reply(502,{error:'publication_unavailable'},origin);}

@@ -32,6 +32,8 @@ export default function SharedPublicationPanel(){
    <input id="sections-freshness-minutes" type="number" min="1" max="720" value={policy.minutes??''} onChange={e=>update('minutes',e.target.value)} />
    <label htmlFor="sections-live-relay">Stateless Sections live endpoint (HTTPS)</label>
    <input id="sections-live-relay" type="url" value={policy.relay} onChange={e=>update('relay',e.target.value)} />
+   <label htmlFor="publication-manifest-minutes">Independent publication check interval (minutes; blank disables)</label>
+   <input id="publication-manifest-minutes" type="number" min="1" max="720" value={policy.manifestMinutes??''} onChange={e=>update('manifestMinutes',e.target.value)} />
    <button type="button" onClick={apply}>Save publication settings</button>
    {message&&<p role="status">{message}</p>}
    <small>Only configure trusted public endpoints. The live endpoint must return compatible source-dated Sections JSON. No credentials are stored here.</small>

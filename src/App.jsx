@@ -136,11 +136,17 @@ function RouteCommitSignal(){
   useLayoutEffect(()=>{noteProductionInteraction();markProductionStartupSettled();},[key]);
   return null;
 }
+import {startPublicationReconciliation} from './services/publicationReconciliation.js';
+function PublicationReconciliation(){
+  React.useEffect(()=>startPublicationReconciliation(),[]);
+  return null;
+}
 function App() {
   console.log('[App] Rendering root component...');
 
   return (
     <SettingsProvider>
+      <PublicationReconciliation />
       <SegmentProvider>
         <WeatherProvider lazy={true}>
           <HashRouter>

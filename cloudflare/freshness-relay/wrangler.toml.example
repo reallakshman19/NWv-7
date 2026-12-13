@@ -7,6 +7,7 @@ compatibility_flags = ["nodejs_compat"]
 # RECOVERY_MAX_DISPATCHES and RECOVERY_COOLDOWN_MINUTES under [vars].
 # Configure GITHUB_RECOVERY_TOKEN with wrangler secret put (Actions write,
 # Contents read on the one repository); never expose it in browser settings.
+# MANIFEST_CACHE_SECONDS controls in-isolate metadata cache; optional GITHUB_MANIFEST_TOKEN secret (Contents read).
 # Configure [triggers] crons after selecting the operator cadence.
 
 # Optional independent RSS: LIVE_ACQUISITION_ENABLED, LIVE_MAX_FEEDS,

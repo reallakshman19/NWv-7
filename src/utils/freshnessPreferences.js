@@ -16,14 +16,16 @@ export function validateFreshnessPreference(value) {
     const u = new URL(relay);
     if (u.protocol !== 'https:' || u.username || u.password || u.search || u.hash) throw Error('Enter a trusted HTTPS relay endpoint');
   }
-  return {mode, minutes, relay};
+  const manifestMinutes=value?.manifestMinutes==null||value.manifestMinutes===''?null:Number(value.manifestMinutes);
+  if(manifestMinutes!==null&&(!Number.isInteger(manifestMinutes)||manifestMinutes<1||manifestMinutes>720))throw Error('Enter a manifest check interval from 1–720 minutes');
+  return {mode, minutes, relay, manifestMinutes};
 }
 export function readFreshnessPreference() {
   try {
     const raw = globalThis.localStorage?.getItem(key());
     if (raw) return validateFreshnessPreference(JSON.parse(raw));
   } catch { /* Existing runtime remains available. */ }
-  return {mode:'existing',minutes:null,relay:''};
+  return {mode:'existing',minutes:null,relay:'',manifestMinutes:null};
 }
 export function saveFreshnessPreference(value) {
   const policy = validateFreshnessPreference(value);
