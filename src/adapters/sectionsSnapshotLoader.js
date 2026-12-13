@@ -1,5 +1,6 @@
 import {readFreshnessPreference} from '../utils/freshnessPreferences.js';
-import {needsLivePublication,selectNewerPublication} from '../services/freshnessSelection.js';
+import {needsLivePublication} from '../services/freshnessSelection.js';
+import {recoverSectionEdition} from '../services/sectionEditionRecovery.js';
 import {sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
 import { publicationUrls } from '../utils/publicationUrls.js';
 import {
@@ -228,7 +229,7 @@ async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDa
       await readPrimary();
       if (!primary || needsLivePublication(primary, policy)) await readRelay();
     }
-    const best = selectNewerPublication(primary, alternative);
+    const best = recoverSectionEdition(primary, alternative);
     if (!best) throw primaryError || relayError || Error('No publication available');
     if (best === primary && needsLivePublication(primary, policy)) {
       return {...best,runtimeDataSource:{...best.runtimeDataSource,fallback:true,fallbackReason:relayError?.message || 'live_publication_not_newer'}};
@@ -272,6 +273,15 @@ function completeSnapshotLoad(shared, snapshot, generation, requestedSource) {
   if (generation === cacheGeneration && activeSnapshotLoad === shared) {
     const now = Date.now();
     const accepted = acceptedBySource.get(requestedSource);
+    const independent=[SECTIONS_DATA_SOURCES.FRESHNESS_HYBRID,SECTIONS_DATA_SOURCES.FRESHNESS_LIVE].includes(requestedSource);
+    // A later-arriving Git envelope can contain older lanes. Keep only newer,
+    // still-eligible provisional lanes until the producer catches up.
+    if(independent&&accepted?.snapshot?.provisional&&snapshot!==accepted.snapshot){
+      const prior=accepted.snapshot;
+      const provisionalLanes=Object.keys(prior.sections||{}).filter(lane=>['stateless_live','stateless_mixed'].includes(prior.sectionOrigins?.[lane]?.effective||prior.runtimeDataSource?.effective));
+      const priorLive={...prior,sections:Object.fromEntries(provisionalLanes.map(lane=>[lane,prior.sections[lane]]))};
+      snapshot=recoverSectionEdition(snapshot,priorLive,now);
+    }
     const older = accepted && Number(accepted.snapshot.fetchedAt)>Number(snapshot.fetchedAt) && classifySectionsSnapshotAuthority(accepted.snapshot,now).valid;
     if(older){
       // A successful HTTP read of older bytes is not a fresh publication.

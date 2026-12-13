@@ -156,7 +156,8 @@ export async function acquireProviderArticles({ signal, force, onRows, onWarning
       const rows=rowsFromHomeSnapshot(result,preferences);
       if(rows.length){
         primaryDelivered=true;
-        onRows(rows,{kind:'published',fetchedAt:Number(result.fetchedAt)});
+        onRows(rows,{kind:result.provisional?'live':'published',fetchedAt:Number(result.fetchedAt),provisional:Boolean(result.provisional)});
+        if(result.provisional)onWarning('Independent live sections are provisional; retained lanes keep their source timestamps.');
         if(result.runtimeDataSource?.fallback)onWarning('Alternate published provider in use.');
         return {primary:true,retained:false};
       }

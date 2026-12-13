@@ -127,13 +127,13 @@ async function getSnapshotRankingPool(epoch, diagnostics, settings,signal) {
     const snapshot = await (signal?loadSectionsSnapshot({signal}):loadSectionsSnapshot());
     signal?.throwIfAborted();
     const runtime = getSectionsSnapshotRuntimeSummary(snapshot);
-    if (runtime.stale || snapshotEpoch(runtime) !== epoch) {
+    if (!snapshot.sectionOrigins && (runtime.stale || snapshotEpoch(runtime) !== epoch)) {
       return { items: [], topFeedItems: [] };
     }
     const selected = Object.entries(snapshot.sections || {}).map(([section, items]) => ({
       section,
       ...selectPrefetchedSectionItems(snapshot, section, Array.isArray(items) ? items.length : 0),
-    })).filter(section => !section.staleFallback).map(section => ({
+    })).filter(section => !section.staleFallback && (!snapshot.sectionOrigins || snapshotEpoch(section.summary)===epoch)).map(section => ({
       ...section,
       items: filterEligibleSectionItems(section.items, section.section, settings, settings.newsSources),
     }));

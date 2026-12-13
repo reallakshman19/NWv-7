@@ -19,7 +19,7 @@ import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities';
 import { loadBreakingDelivery } from '../adapters/breakingSnapshotFetcher';
 import { breakingProducerEvidence } from '../data/observability/breakingEvidence.js';
 import { mergeBreakingNews, breakingTimestamp } from '../services/breakingNewsService';
-import { FRESHNESS_PREFERENCE_EVENT } from '../utils/freshnessPreferences.js';
+import { FRESHNESS_PREFERENCE_EVENT, readFreshnessPreference } from '../utils/freshnessPreferences.js';
 import { isCloudflareSectionsUnavailable } from '../utils/fetchMode.js';
 
 const NewsContext = createContext();
@@ -357,10 +357,17 @@ export function NewsProvider({ children, autoSections = true }) {
 
         const { isStaticHost } = getRuntimeCapabilities();
         const refreshIntervalMs = isStaticHost ? 15 * 60 * 1000 : 5 * 60 * 1000;
-        const interval = setInterval(() => {
-            if (document.visibilityState === 'hidden' || navigator.onLine === false) return;
-            refreshNews(null, { force: true, reason: 'interval' }).catch(() => {});
-        }, refreshIntervalMs);
+        let interval;
+        const schedule=()=>{
+            clearInterval(interval);
+            const policy=readFreshnessPreference();
+            const ms=policy.mode!=='existing'&&policy.minutes?policy.minutes*60000:refreshIntervalMs;
+            interval=setInterval(()=>{
+                if(document.visibilityState==='hidden'||navigator.onLine===false)return;
+                refreshNews(null,{force:true,reason:'interval'}).catch(()=>{});
+            },ms);
+        };
+        schedule();window.addEventListener(FRESHNESS_PREFERENCE_EVENT,schedule);
 
         const recoveryInterval = setInterval(() => {
             if (document.visibilityState === 'hidden' || navigator.onLine === false) return;
@@ -372,6 +379,7 @@ export function NewsProvider({ children, autoSections = true }) {
         return () => {
             active=false;
             clearInterval(interval);
+            window.removeEventListener(FRESHNESS_PREFERENCE_EVENT,schedule);
             clearInterval(recoveryInterval);
         };
     }, [refreshNews, autoSections]);

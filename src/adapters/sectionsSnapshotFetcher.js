@@ -134,20 +134,22 @@ function normalizePrefetchedSectionItem(item, requestedSection, sourceSection, p
   };
 }
 
-export function getSectionsSnapshotRuntimeSummary(snapshot) {
+export function getSectionsSnapshotRuntimeSummary(snapshot, lane) {
   const sections = snapshot?.sections && typeof snapshot.sections === 'object' ? snapshot.sections : {};
+  const origin=lane?snapshot?.sectionOrigins?.[lane]:null;
+  const laneAt=origin?.fetchedAt;
   return {
     schemaVersion: Number(snapshot?.schemaVersion || 0),
     supported: isSupportedSectionsSnapshot(snapshot),
-    fetchedAt: Number(snapshot?.fetchedAt || 0),
-    ageMs: sectionSnapshotAgeMs(snapshot),
-    stale: !isSectionsSnapshotFresh(snapshot),
-    contentHash: snapshot?.contentHash || '',
+    fetchedAt: Number(laneAt ?? snapshot?.fetchedAt ?? 0),
+    ageMs: origin?Math.max(0,Date.now()-laneAt):sectionSnapshotAgeMs(snapshot),
+    stale: origin?!isSectionPublicationCurrent(snapshot,lane):!isSectionsSnapshotFresh(snapshot),
+    contentHash: origin?origin.contentHash:snapshot?.contentHash || '',
     sectionCount: Object.keys(sections).length,
     totalStories: Object.values(sections).reduce((sum, items) => sum + safeArray(items).length, 0),
     hasSectionQuality: Boolean(snapshot?.sectionQuality),
     sectionQuality: snapshot?.sectionQuality || null,
-    dataSource: snapshot?.runtimeDataSource || {
+    dataSource: origin?{...snapshot.runtimeDataSource,effective:origin.effective}:snapshot?.runtimeDataSource || {
       requested: 'github_static',
       effective: snapshot?.preview?.dataSource === 'cloudflare_d1'
         ? 'cloudflare_preview'
@@ -155,7 +157,7 @@ export function getSectionsSnapshotRuntimeSummary(snapshot) {
       fallback: false,
       fallbackReason: null,
     },
-    preview: snapshot?.preview || null,
+    preview: origin?(origin.epochId?{epochId:origin.epochId}:null):snapshot?.preview || null,
   };
 }
 
@@ -202,7 +204,7 @@ export function selectPrefetchedSectionItems(snapshot, section, limit = 10, now 
       items: [],
       sourceSection,
       quality: snapshot?.sectionQuality?.[sourceSection] || null,
-      summary: getSectionsSnapshotRuntimeSummary(snapshot),
+      summary: getSectionsSnapshotRuntimeSummary(snapshot,sourceSection),
       stale: true,
       staleReason,
       blockedBySnapshotStaleness: true,
@@ -220,7 +222,7 @@ export function selectPrefetchedSectionItems(snapshot, section, limit = 10, now 
     items,
     sourceSection,
     quality: snapshot?.sectionQuality?.[sourceSection] || null,
-    summary: getSectionsSnapshotRuntimeSummary(snapshot),
+    summary: getSectionsSnapshotRuntimeSummary(snapshot,sourceSection),
     stale: Boolean(staleReason),
     staleReason,
     staleFallback: (snapshotStale || laneRetained) && items.length > 0,
