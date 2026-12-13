@@ -1,10 +1,6 @@
-import {SHARED_PUBLICATION_PATHS} from '../../../src/utils/sharedPublication.js';
+import {allowedPublication} from './publicationPaths.mjs';
 import {acquireSectionsPublication} from './liveSections.mjs';
 import {supervise} from './recovery.mjs';
-const allowed = new Set(SHARED_PUBLICATION_PATHS);
-export function allowedPublication(path){
-  return allowed.has(path)||/^newsdata\/insight_story_first\/(?:manifest(?:\.previous)?|(?:detail|candidates)-[a-f0-9]{64})\.json$/.test(path);
-}
 function reply(status,body,origin){
   return new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store',...(origin?{'Access-Control-Allow-Origin':origin,'Vary':'Origin'}:{})}});
 }

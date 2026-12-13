@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {recoveryDecision,readRecoveryConfig} from './src/recovery.mjs';
-import {allowedPublication} from './src/index.mjs';
+import {allowedPublication} from './src/publicationPaths.mjs';
 const now=Date.UTC(2026,11,13,12), m=60000;
 const opts={now,minutes:15,cooldown:30};
 test('seven-hour commit gap requests recovery',()=>assert.equal(recoveryDecision({...opts,committedAt:now-420*m}),'dispatch'));
