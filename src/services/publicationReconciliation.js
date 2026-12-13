@@ -1,6 +1,6 @@
 import {sharedPublicationBase} from '../utils/sharedPublication.js';
 import {readFreshnessPreference,FRESHNESS_PREFERENCE_EVENT} from '../utils/freshnessPreferences.js';
-import {acceptPublicationEdition,PUBLICATION_CHANGE_EVENT} from '../utils/publicationEdition.js';
+import {acceptPublicationEdition,clearPublicationEdition,PUBLICATION_CHANGE_EVENT} from '../utils/publicationEdition.js';
 // One lightweight metadata request per visible application, never a startup dependency.
 export function startPublicationReconciliation(){
   let timer=null,request=null,generation=0,stopped=false;
@@ -25,7 +25,7 @@ export function startPublicationReconciliation(){
       if(request===owner){request=null;if(epoch===generation)schedule(minutes);}
     }
   }
-  function restart(){generation++;request?.abort();request=null;clearTimeout(timer);timer=null;void check();}
+  function restart(){generation++;clearPublicationEdition();request?.abort();request=null;clearTimeout(timer);timer=null;void check();}
   const resume=()=>{if(document.visibilityState==='visible')void check();else{clearTimeout(timer);timer=null;}};
   timer=setTimeout(check,0);
   window.addEventListener(FRESHNESS_PREFERENCE_EVENT,restart);

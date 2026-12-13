@@ -17,6 +17,7 @@ const envelopeCache = new Map();
 const cacheMetadata = new Map();
 const inFlight = new Map();
 const requestOwners = new Map();
+const editionFlights=new Map();
 const fetchLifecycleByEnvelope = new WeakMap();
 
 function makeFetchLifecycle(env, details) {
@@ -193,6 +194,13 @@ export async function loadDataset(datasetId, options = {}) {
     finish({...envelopeReceipt(cached,{servedFrom:'memory-cache'}),delivery:'cache'});
     return cached;
   }
+  if(options?.publicationRevision){
+    const key=context.cacheKey+'|'+options.publicationRevision;
+    if(editionFlights.has(key))return editionFlights.get(key);
+    const previous=inFlight.get(context.cacheKey);
+    const task=Promise.resolve(previous).catch(()=>{}).then(()=>startLoaderRequest(context,previousInsight)).finally(()=>editionFlights.delete(key));
+    editionFlights.set(key,task);return task;
+  }
   const pending = readInFlightEnvelope(context);
   if(pending){
     return pending.then(env=>{const finish=beginOperation({moduleId:datasetId,operation:'join-acquisition',stage:'acquisition',...resultTrace(env)});finish({outcome:'skipped',payloadHash:env?.payloadHash});return env;});
@@ -246,7 +254,7 @@ export function useDataset(datasetId, options = {}) {
 
   useEffect(()=>{
     if(!auto||!publicationDependencies[datasetId])return undefined;
-    return subscribePublicationPaths(publicationDependencies[datasetId],()=>{void reload(true).catch(()=>{});});
+    return subscribePublicationPaths(publicationDependencies[datasetId],event=>{void reload({forceRefresh:true,publicationRevision:event.revision}).catch(()=>{});});
   },[auto,datasetId,reload]);
   return { ...state, reload };
 }
@@ -266,7 +274,7 @@ export function clearEnvelopeCache() {
   envelopeCache.clear();
   cacheMetadata.clear();
   inFlight.clear();
-  requestOwners.clear();
+  requestOwners.clear();editionFlights.clear();
 }
 
 export function __clearDatasetCacheForTest() {

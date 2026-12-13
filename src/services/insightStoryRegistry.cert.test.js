@@ -186,7 +186,10 @@ it('enforces separate inclusive 48h reader and 60h snapshot boundaries on genuin
 });
 it('prunes expired member and retains current sibling with real source wording',()=>{
  const actual=rows.filter(r=>isInsightReportCurrent(r,r.publishedAt)).sort((a,b)=>a.publishedAt-b.publishedAt);
- const older=actual[0],newer=actual.at(-1),at=older.publishedAt+INSIGHT_RETENTION_MS+1;
+ const older=actual[0],at=older.publishedAt+INSIGHT_RETENTION_MS+1;
+ // The latest corpus now covers up to 60h; choose a genuine sibling already published at the expiry instant.
+ const newer=actual.filter(row=>row.publishedAt>older.publishedAt&&row.publishedAt<=at).at(-1);
+ expect(newer).toBeTruthy();
  const result=make('retention',[older,newer]),projected=pruneInsightResult(result,at);
  expect(projected.storiesById.has(older.id)).toBe(false);
  expect(projected.storiesById.has(newer.id)).toBe(true);

@@ -7,9 +7,10 @@ export function validatePublicationEdition(value){
 }
 export function publicationChanges(previous,next){
   if(!validatePublicationEdition(next))return [];
-  return Object.keys(next.files).filter(path=>previous?.files?.[path]?.blob!==next.files[path].blob);
+  return [...new Set([...Object.keys(previous?.files||{}),...Object.keys(next.files)])].filter(path=>previous?.files?.[path]?.blob!==next.files[path]?.blob);
 }
 let accepted=null;
+export function clearPublicationEdition(){accepted=null;}
 export function currentPublicationEdition(base,now=Date.now()){
   return accepted?.base===base&&accepted.expiresAt>now?accepted.edition:null;
 }

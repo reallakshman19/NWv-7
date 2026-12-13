@@ -3,8 +3,8 @@ name = "freshness-relay"
 main = "src/index.mjs"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
-# Set GITHUB_REPOSITORY, GITHUB_REF, ALLOWED_ORIGINS, RECOVERY_POLICIES_JSON,
-# RECOVERY_MAX_DISPATCHES and RECOVERY_COOLDOWN_MINUTES under [vars].
+# Set GITHUB_REPOSITORY, GITHUB_REF, ALLOWED_ORIGINS, RECOVERY_WORKFLOWS,
+# RECOVERY_MAX_DISPATCHES under [vars]. Recovery timing is in config/dataset_recovery.json.
 # Configure GITHUB_RECOVERY_TOKEN with wrangler secret put (Actions write,
 # Contents read on the one repository); never expose it in browser settings.
 # MANIFEST_CACHE_SECONDS controls in-isolate metadata cache; optional GITHUB_MANIFEST_TOKEN secret (Contents read).
