@@ -20,6 +20,8 @@ import InsightEditorialSettings from './InsightEditorialSettings.jsx';
 import {useInsightEditorialPool} from '../../hooks/useInsightEditorialPool.js';
 import InsightKnowledgeSummary from './InsightKnowledgeSummary.jsx';
 import InsightEvolutionEvidence from './InsightEvolutionEvidence.jsx';
+import InsightReaderMedia from './InsightReaderMedia.jsx';
+import {storyFirstMediaRow} from '../../services/insightStoryFirstMedia.js';
 // Same layout breakpoint as InsightBriefing.css; no user-agent guessing.
 const mobileQuery='(max-width:720px)';
 const mobileSnapshot=()=>typeof window!=='undefined'&&window.matchMedia(mobileQuery).matches;
@@ -53,8 +55,12 @@ function StoryReader({publication,authority}){
  const current=edition.stories.find(s=>s.id===selected)||edition.stories[0];
  const mobile=useSyncExternalStore(subscribeMobile,mobileSnapshot,()=>false);
  const showReader=!mobile||mobileDetail;
+ // Preserve stable media props across detail fetches and disclosure updates.
+ const mediaById=useMemo(()=>new Map(edition.stories.map(story=>[story.id,storyFirstMediaRow(story)])),[edition.stories]);
  const alternateStory=current?.alternateBriefings?.find(s=>s.id===alternate);
  const shownStory=alternateStory||current;
+ const alternateMedia=useMemo(()=>storyFirstMediaRow(alternateStory),[alternateStory]);
+ const shownMedia=alternateStory?alternateMedia:mediaById.get(current?.id);
  const {detail,loading,error,retry}=useStoryFirstDetail(showReader?shownStory:null);
  const cutoff=manifest.referenceMs-prefs.historyHours*3600000;
  // Producer already projected the full configured window. Only a shorter
@@ -71,9 +77,9 @@ function StoryReader({publication,authority}){
    <div className={'ib-root ib-story-first'+(mobileDetail?' ib-detail-open':'')} data-reading-size={prefs.readingSize} data-insight-briefing>
     <div className="ib-layout">
      <section ref={listRef} className="ib-list" aria-label="Ranked events">
-      <h2>Ranked Insight <span className="ib-meta">{edition.stories.length} selected</span></h2>
-      <p className="ib-meta">{edition.provenance==='rolling-reference'?'Rolling rank reference':published?'Published rank reference':'Current Top Stories rank'} · {edition.rankedAt?new Date(edition.rankedAt).toLocaleString():''} · {edition.rankedCount} ranked reports</p>
-      {manifest.rankCoverage&&<details className="ib-meta"><summary>Publication coverage</summary>{manifest.rankCoverage.editionCount} retained rank editions · {manifest.rankCoverage.candidateCount} historical rank URLs · {manifest.candidatePool?.issueCount??manifest.candidatePool?.count} issue cards available</details>}
+      <h2>Top insights <span className="ib-meta">{edition.stories.length} stories</span></h2>
+      <p className="ib-meta">{edition.provenance==='rolling-reference'?'Recent Top Stories coverage':published?'Published Top Stories coverage':'Current Top Stories ranking'} · {edition.rankedAt?new Date(edition.rankedAt).toLocaleString():''} · {edition.rankedCount} ranked reports</p>
+      {manifest.rankCoverage&&<details className="ib-meta"><summary>About this edition</summary>{manifest.rankCoverage.editionCount} news editions reviewed · {manifest.rankCoverage.candidateCount} previously ranked reports · {manifest.candidatePool?.issueCount??manifest.candidatePool?.count} topics available</details>}
       {(stale||publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.error||(stale?'Historical publication; latest update unavailable':publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition')} aria-label="Publication warning">⚠</span>}
       {edition.provenance==='incompatible-preferences'&&<p>Published ranking uses a different news preference profile. Current evidence is not yet available. <button type="button" onClick={()=>setShowPublished(true)}>Read published reference</button></p>}
       {publication.previous&&<p role="status">Reading the previous published edition. <button type="button" onClick={publication.refresh}>Try latest edition</button></p>}
@@ -83,22 +89,25 @@ function StoryReader({publication,authority}){
       {edition.stories.map((story,i)=><div key={story.id} className={'ib-story-card'+(current?.id===story.id?' ib-story-card-selected':'')}>
        <button type="button" className="ib-event" aria-current={current?.id===story.id?'true':undefined} onClick={()=>choose(story)}>
         <strong className="ib-story-headline">{i+1}. {story.rankedTitle||story.title}</strong>
-        <span className="ib-meta" data-top-story-rank={story.topRank} data-insight-angle-count={story.angleCount}>{story.topRankAt?'Historical Top Stories #'+story.topRank+' ('+new Date(story.topRankAt).toLocaleDateString()+')':'Top Stories #'+story.topRank} · {story.editorialEvidence?story.editorialEvidence.contributions+' contributions':story.angleCount+' angles'}{Number.isInteger(story.dayCount)?' · '+story.dayCount+' days':''}{story.alternateBriefings?.length?' · '+(story.alternateBriefings.length+1)+' briefings':''}</span>
+        <span className="ib-meta" data-top-story-rank={story.topRank} data-insight-angle-count={story.angleCount}>{story.topRankAt?'Previously in Top Stories #'+story.topRank+' ('+new Date(story.topRankAt).toLocaleDateString()+')':'Top Stories #'+story.topRank} · {story.editorialEvidence?story.editorialEvidence.contributions+' reported details':story.angleCount+' angles'}{Number.isInteger(story.dayCount)?' · '+story.dayCount+' days':''}{story.alternateBriefings?.length?' · '+(story.alternateBriefings.length+1)+' briefings':''}</span>
 
        </button>
+       {prefs.showImages&&(!mobile||!mobileDetail)&&<InsightReaderMedia row={mediaById.get(story.id)} placement="list" decodeBeforeReveal/>}
       </div>)}
      </section>
      <section className="ib-reader">
       <button className="ib-back" type="button" onClick={back}>← All stories</button>
       {current&&showReader&&<article className="ib-detail" aria-label="Event briefing">
-       <h2>{shownStory.title}</h2>
-       {current.alternateBriefings?.length>0&&<details className="ib-coverage-note"><summary>Other angles on this issue ({current.alternateBriefings.length})</summary><p className="ib-meta">Original source-backed briefings; membership is not merged.</p>{[current,...current.alternateBriefings].map(s=><p key={s.id}><button type="button" aria-pressed={shownStory.id===s.id} onClick={()=>{setAlternate(s.id===current.id?null:s.id);setFocusAngle(null);}}>{s.title}</button></p>)}</details>}
-       {!alternateStory&&current.originSummary?<details className="ib-meta"><summary>{current.reportCount} reports · source coverage</summary><span className="ib-meta">{current.originSummary.creditedAgencies.length} credited agencies · {current.originSummary.publisherEstimates.length} publisher-origin estimates · {current.originSummary.unverifiedReports} unverified reports · {current.reportCount} reports <span title="These are source-evidence categories, not proof of independent journalism">ⓘ</span></span></details>:!alternateStory&&Number.isInteger(current.originCount)&&<span className="ib-meta">{current.originCount} reported-origin estimates · {current.reportCount} reports</span>}
-       {!alternateStory&&current.editorialScore&&manifest.editorialPolicy&&<details className="ib-coverage-note"><summary>Why selected · editorial score {(current.editorialScore.score*100).toFixed(0)}/100</summary>{Object.entries(current.editorialScore.values).map(([name,value])=><p key={name} className="ib-meta">{name.replace(/([A-Z])/g,' $1')} · {Math.round(value*100)}% evidence score × {Math.round(((personal.weights||manifest.editorialPolicy.weights)[name]||0)*100)}% weight</p>)}<p className="ib-meta">Editorial prioritization, not factual confidence or independent source quality.</p></details>}
+       <div className="ib-story-heading">
+        <h2>{shownStory.title}</h2>
+        {prefs.showImages&&<InsightReaderMedia row={shownMedia} placement="detail" eager decodeBeforeReveal/>}
+       </div>
+       {current.alternateBriefings?.length>0&&<details className="ib-coverage-note"><summary>Other angles on this issue ({current.alternateBriefings.length})</summary><p className="ib-meta">Explore different reports on this issue. Each briefing retains its own sources.</p>{[current,...current.alternateBriefings].map(s=><p key={s.id}><button type="button" aria-pressed={shownStory.id===s.id} onClick={()=>{setAlternate(s.id===current.id?null:s.id);setFocusAngle(null);}}>{s.title}</button></p>)}</details>}
+       {!alternateStory&&current.originSummary?<details className="ib-meta"><summary>{current.reportCount} reports · view sources</summary><span className="ib-meta">{current.originSummary.creditedAgencies.length} credited agencies · {current.originSummary.publisherEstimates.length} likely original publishers · {current.originSummary.unverifiedReports} reports with unclear origin · {current.reportCount} reports <span title="These are source-evidence categories, not proof of independent journalism">ⓘ</span></span></details>:!alternateStory&&Number.isInteger(current.originCount)&&<span className="ib-meta">{current.originCount} estimated reporting sources · {current.reportCount} reports</span>}
+       {!alternateStory&&current.editorialScore&&manifest.editorialPolicy&&<details className="ib-coverage-note"><summary>Why this story · priority score {(current.editorialScore.score*100).toFixed(0)}/100</summary>{Object.entries(current.editorialScore.values).map(([name,value])=><p key={name} className="ib-meta">{name.replace(/([A-Z])/g,' $1')} · {Math.round(value*100)}% evidence score × {Math.round(((personal.weights||manifest.editorialPolicy.weights)[name]||0)*100)}% weight</p>)}<p className="ib-meta">This score reflects story priority, not the accuracy of the reporting.</p></details>}
        {detail&&<InsightKnowledgeSummary knowledge={detail.knowledgeState} milestones={detail.reportedMilestones} cutoff={cutoff}/>}
-       {!alternateStory&&prefs.showImages&&/^https?:\/\//i.test(current.imageUrl||'')&&<img className="ib-story-image" src={current.imageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"/>}
-       {detail&&<p className="ib-coverage-note">{visibleDays.length} contribution day{visibleDays.length===1?'':'s'} in the selected history{visibleDays.length<=1?' — cross-day development not established.':'. Dates reflect publication, not necessarily event occurrence.'}</p>}
-       <details className="ib-meta"><summary>Find an angle</summary><div className="ib-headline-angles">{(detail?.angleLabels||shownStory.angleLabels||[]).map(label=><button type="button" key={label} className="ib-angle-label" onClick={()=>setFocusAngle(old=>old===label?null:label)}>{label}</button>)}</div></details>
+       {detail&&<p className="ib-coverage-note">{visibleDays.length} day{visibleDays.length===1?'':'s'} of reporting{visibleDays.length<=1?' — no earlier development identified in this period.':'. Dates indicate when reports were published.'}</p>}
+       <details className="ib-meta"><summary>Explore different angles</summary><div className="ib-headline-angles">{(detail?.angleLabels||shownStory.angleLabels||[]).map(label=><button type="button" key={label} className="ib-angle-label" onClick={()=>setFocusAngle(old=>old===label?null:label)}>{label}</button>)}</div></details>
        {loading&&<p role="status">Loading story details…</p>}
        {error&&<p role="status">Story details unavailable. <button type="button" onClick={retry}>Retry</button>{!publication.previous&&<> <button type="button" onClick={publication.openPrevious}>Open previous edition</button></>}</p>}
        {detail&&<InsightDayTimeline key={shownStory.id+':'+cutoff} days={visibleDays} information={detail.information} cutoff={cutoff} evidenceMode="source-witnessed" focusAngle={focusAngle} timelineLimit={prefs.timelineLimit} summaryLimit={prefs.summaryLimit}/>}

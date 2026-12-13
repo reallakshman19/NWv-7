@@ -54,6 +54,6 @@ export function selectDistinctIssues(ranked,limit){
   groups.get(group).push(story);
  }
  return [...groups.values()].slice(0,limit).map(([lead,...others])=>({
-  ...lead,alternateBriefings:others.map(s=>({id:s.id,title:s.title,detail:s.detail,dayCount:s.dayCount,reportCount:s.reportCount}))
+  ...lead,alternateBriefings:others.map(s=>({id:s.id,title:s.title,detail:s.detail,dayCount:s.dayCount,reportCount:s.reportCount,...(s.anchorUrl?{anchorUrl:s.anchorUrl}:{}),...(s.imageUrl?{imageUrl:s.imageUrl}:{}),...(s.imageMedia!==undefined?{imageMedia:s.imageMedia}:{})}))
  }));
 }
