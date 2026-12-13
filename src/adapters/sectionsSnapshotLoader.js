@@ -12,7 +12,6 @@ import {rememberSectionPublication} from './sectionsReadingFallback.js';
 
 const SECTION_SNAPSHOT_PATH = '/newsdata/sections_latest.json';
 const SECTION_SNAPSHOT_TTL_MS = 10 * 60 * 1000;
-const PREVIEW_SNAPSHOT_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
 // This is a per-provider deadline, not a shared budget. A slow Worker
 // must not consume the time available to the independent fallback.
@@ -164,7 +163,7 @@ async function requestGithubSnapshot(budgetMs, token, onCandidate) {
     return snapshot;
   };
   if (raw === pages) return read(raw);
-  if(raw !== pages){
+  {
     try{
       const result=await newestPublication([raw,pages],read,value=>value.fetchedAt,{
         onCandidate: candidate=>{
@@ -175,7 +174,6 @@ async function requestGithubSnapshot(budgetMs, token, onCandidate) {
       return {...result.value,publicationRoute:result.url===raw?'shared':'bundled'};
     }finally{controller.abort();}
   }
-  return read(raw);
 }
 
 async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDataSource(), token = '', onCandidate) {
