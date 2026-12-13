@@ -3,14 +3,13 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {startPublicationBrowserServers} from './shared_publication_browser_server.mjs';
-import {gitPublicationBytes,INSIGHT_INCIDENT_OLD,INSIGHT_INCIDENT_NEW} from './publication_git_editions.mjs';
+import {gitPublicationBytes,INSIGHT_INCIDENT_OLD,INSIGHT_INCIDENT_NEW,WEATHER_INCIDENT_OLD,WEATHER_INCIDENT_NEW} from './publication_git_editions.mjs';
 const out='artifacts/actual-publication-screens',manifestPath='newsdata/insight_story_first/manifest.json',weatherPath='data/weather_snapshot.json';
 await mkdir(out,{recursive:true});
-const servers=await startPublicationBrowserServers(undefined,{revisions:[INSIGHT_INCIDENT_OLD,INSIGHT_INCIDENT_NEW]});
 const browser=await chromium.launch({headless:true,...(process.env.NW_BROWSER?{executablePath:process.env.NW_BROWSER}:{})});
-const [old,next]=servers.editions;
-const input=path=>[old,next].map(e=>JSON.parse(gitPublicationBytes(e.revision,path)));
-const [beforeInsight,afterInsight]=input(manifestPath),[beforeWeather,afterWeather]=input(weatherPath);
+const pairs={insight:[INSIGHT_INCIDENT_OLD,INSIGHT_INCIDENT_NEW],weather:[WEATHER_INCIDENT_OLD,WEATHER_INCIDENT_NEW]};
+const input=(screen,path)=>pairs[screen].map(revision=>JSON.parse(gitPublicationBytes(revision,path)));
+const [beforeInsight,afterInsight]=input('insight',manifestPath),[beforeWeather,afterWeather]=input('weather',weatherPath);
 const oldTitles=new Set(beforeInsight.stories.map(s=>s.title)),newTitles=afterInsight.stories.map(s=>s.title).filter(title=>!oldTitles.has(title));
 const cities=['chennai','trichy','muscat','colombo'];
 assert.ok(newTitles.length>0);
@@ -18,7 +17,11 @@ for(const key of cities)assert.notEqual(Math.round(beforeWeather[key].current.te
 const results=[];
 const eventually=async(fn,message,ms=40000)=>{const until=Date.now()+ms;do{const value=await fn();if(value)return value;await new Promise(r=>setTimeout(r,150));}while(Date.now()<until);throw Error(message);};
 try{
- for(const width of [1366,390])for(const screen of ['insight','weather']){
+ for(const screen of ['insight','weather']){
+  const servers=await startPublicationBrowserServers(undefined,{revisions:pairs[screen]});
+  try{
+  const [old,next]=servers.editions;
+  for(const width of [1366,390]){
   const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width===390,hasTouch:width===390,ignoreHTTPSErrors:true,serviceWorkers:'block'});
   const page=await ctx.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -29,15 +32,16 @@ try{
   // forecast as current. Insight can retain the same incident-wide clock.
   const oldNow=screen==='weather'?old.committedAt+15*60000:next.committedAt+15*60000;
   const newNow=next.committedAt+15*60000;
-  if(screen==='weather')for(const key of cities){
-   assert.ok(oldNow-beforeWeather[key].fetchedAt<=4*3600000&&oldNow>=beforeWeather[key].fetchedAt,key+' old producer freshness');
-   assert.ok(newNow-afterWeather[key].fetchedAt<=4*3600000&&newNow>=afterWeather[key].fetchedAt,key+' new producer freshness');
-  }
   await page.clock.setFixedTime(new Date(oldNow));
   const base=servers.origin+servers.mounts[0],route=async name=>page.evaluate(name=>{location.hash='/'+name;},name);
   const result={width,screen,pass:false,errors};
   const start=servers.log.length;
   try{
+   if(screen==='weather'){
+    const ages=cities.map(key=>({city:key,old:oldNow-beforeWeather[key].fetchedAt,next:newNow-afterWeather[key].fetchedAt}));
+    result.producerAges=ages;result.revisions=pairs.weather;
+    for(const row of ages){assert.ok(row.old>=0&&row.old<=4*3600000,row.city+' old producer freshness');assert.ok(row.next>=0&&row.next<=4*3600000,row.city+' new producer freshness');}
+   }
    servers.setPhase('edition-old');
    await page.goto(base+'#/settings',{waitUntil:'domcontentloaded'});
    await page.getByRole('button',{name:'Advanced',exact:true}).click({timeout:30000});
@@ -90,5 +94,7 @@ try{
   }catch(error){result.error=error.message;result.visible=await page.locator('[data-weather-city-strip],.ib-list').allTextContents().catch(()=>[]);result.transport=servers.log.slice(start).filter(x=>x.file.endsWith(manifestPath)||x.file.endsWith(weatherPath)||x.file==='publication-manifest.json');}
   finally{await page.screenshot({path:out+'/'+screen+'-'+width+'.png'}).catch(()=>{});results.push(result);console.log('ACTUAL_PUBLICATION_SCREEN '+JSON.stringify(result));await ctx.close();}
  }
-}finally{await browser.close();await servers.close();await writeFile(out+'/results.json',JSON.stringify({scope:'compiled actual app routes, historical immutable Git bytes over sockets, not deployed',results},null,2));}
+ }finally{await servers.close();}
+ }
+}finally{await browser.close();await writeFile(out+'/results.json',JSON.stringify({scope:'compiled actual app routes, historical immutable Git bytes over sockets, not deployed',results},null,2));}
 assert.equal(results.filter(r=>r.pass).length,4);

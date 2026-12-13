@@ -169,3 +169,24 @@ test('first UI application clock survives repeated application of real publicati
  assert.equal(readPublicationClocks(p).uiAppliedAt,delivered+1);
  clearPublicationClocks();
 });
+
+
+test('actual historical pin provenance stays distinct across edition switches',async()=>{
+ const {publicationCommitForUrl,recordPublicationDelivery}=await import('../src/utils/sharedPublication.js');
+ const {readPublicationClocks,markPublicationValueApplied,clearPublicationClocks}=await import('../src/utils/publicationClocks.js');
+ const base='https://publication.example/',p='data/weather_snapshot.json';
+ const url=base+'edition/'+old.revision+'/'+p;
+ const committed=publicationCommitForUrl(url,base,old);
+ assert.equal(committed,old.committedAt);
+ assert.equal(publicationCommitForUrl(url,base,next),null);
+ assert.equal(publicationCommitForUrl(base+p,base,old),null);
+ const data=JSON.parse(gitPublicationBytes(old.revision,p)),delivered=next.committedAt+1000;
+ clearPublicationClocks();
+ recordPublicationDelivery(p,data,url,delivered,committed);
+ assert.equal(readPublicationClocks(p).editionCommittedAt,old.committedAt);
+ assert.ok(markPublicationValueApplied(data,delivered+1));
+ recordPublicationDelivery(p,data,url,delivered+2000,committed);
+ assert.equal(readPublicationClocks(p).uiAppliedAt,delivered+1);
+ assert.equal(readPublicationClocks(p).deliveredAt,delivered);
+ clearPublicationClocks();
+});

@@ -37,20 +37,28 @@ export function publicationTime(value){
  const n=typeof value==='number'?value:typeof value==='string'?Date.parse(value):NaN;
  return Number.isFinite(n)&&n>0?n:0;
 }
-export function recordPublicationDelivery(path,value,url,deliveredAt=Date.now()){
+// Capture the pin before the network request. A newer manifest arriving
+// while bytes are in flight cannot erase or replace their commit provenance.
+export function publicationCommitForUrl(url,base,edition){
+ if(!base||!edition||typeof url!=='string')return null;
+ return url.startsWith(new URL('edition/'+edition.revision+'/',base).href)?edition.committedAt:null;
+}
+export function recordPublicationDelivery(path,value,url,deliveredAt=Date.now(),editionCommittedAt){
  const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
- const pinned=edition&&base&&url?.startsWith(new URL('edition/'+edition.revision+'/',base).href);
- associatePublicationValue(path,value,extractPublicationClocks(path,value,{editionCommittedAt:pinned?edition.committedAt:null,deliveredAt}));
+ const committed=editionCommittedAt===undefined?publicationCommitForUrl(url,base,edition):editionCommittedAt;
+ associatePublicationValue(path,value,extractPublicationClocks(path,value,{editionCommittedAt:committed,deliveredAt}));
 }
 // Race independent transports, then compare validated producer clocks, never
 // arrival order. Callers own schema/editorial eligibility and request budgets.
 export async function newestPublication(urls,read,stamp,{signal,now=Date.now(),onCandidate}={}){
  signal?.throwIfAborted();
  let best=null;
+ const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
  const results=await Promise.allSettled([...new Set(urls.filter(Boolean))].map(async url=>{
+   const editionCommittedAt=publicationCommitForUrl(url,base,edition);
    const value=await read(url);
    const at=value?publicationTime(stamp(value)):0;
-   const candidate=value&&at>0&&at<=now+300000?{value,at,url}:null;
+   const candidate=value&&at>0&&at<=now+300000?{value,at,url,editionCommittedAt,deliveredAt:Date.now()}:null;
    if(candidate&&!signal?.aborted&&(!best||candidate.at>best.at)){
      best=candidate;
      // A progressive display subscriber is not a transport dependency.
@@ -64,7 +72,7 @@ export async function newestPublication(urls,read,stamp,{signal,now=Date.now(),o
  const selected=valid[0];
  if(selected){
    const path=publicationPathFromUrl(selected.url);
-   if(path)recordPublicationDelivery(path,selected.value,selected.url);
+   if(path)recordPublicationDelivery(path,selected.value,selected.url,selected.deliveredAt,selected.editionCommittedAt);
  }
  return selected||null;
 }

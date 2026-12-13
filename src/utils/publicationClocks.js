@@ -36,6 +36,10 @@ export function recordPublicationClocks(path,clocks){
 export function readPublicationClocks(path){return observations.get(path)||null;}
 export function associatePublicationValue(path,value,clocks){
  if(!value||typeof value!=='object'||!clocks?.acquiredAt)return;
+ const existing=valueReceipts.get(value);
+ // Re-observing the exact same object in a consumer must not reset first
+ // application evidence. New objects are independent deliveries.
+ if(existing?.path===path&&existing.clocks.acquiredAt===clocks.acquiredAt)return;
  recordPublicationClocks(path,clocks);valueReceipts.set(value,{path,clocks});
 }
 export function markPublicationValueApplied(value,now=Date.now()){

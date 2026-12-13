@@ -6,6 +6,9 @@ export const INCIDENT_NEW='4ed135ee2091762b7b7d2a84befb1c9eecf20b47';
 // Reader projections commit separately from Sections; use the actual advancing reader editions.
 export const INSIGHT_INCIDENT_OLD='2f56ebfe56e39e8f7d3e9d6b5ba9a20fac578123';
 export const INSIGHT_INCIDENT_NEW='a512a6f87d355346eb385752699e9174c59e2a5d';
+// Weather's independent producer commits, not the later Insight reader commits.
+export const WEATHER_INCIDENT_OLD='2479de33a67566c8852d388b21948ccec09a33e1';
+export const WEATHER_INCIDENT_NEW='139d9a1d306bb879866848c7238f65eced3136d0';
 const git=(...args)=>execFileSync('git',args,{maxBuffer:32*1024*1024});
 export function gitEdition(revision){
  const commit=git('rev-parse',revision).toString().trim();

@@ -197,7 +197,9 @@ jobs:
       - name: Actual Insight and Weather screen data-only update (advisory)
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         continue-on-error: true
-        run: node scripts/test_actual_publication_screens.mjs
+        run: |
+          git fetch --no-tags --depth=1 origin 2479de33a67566c8852d388b21948ccec09a33e1 139d9a1d306bb879866848c7238f65eced3136d0
+          node scripts/test_actual_publication_screens.mjs
       - name: Preserve actual publication screen receipts
         if: github.event_name == 'pull_request' && always()
         uses: actions/upload-artifact@v4
