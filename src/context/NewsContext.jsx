@@ -8,7 +8,7 @@ import { load as loadSectionsDataset } from '../data/datasets/sectionsDataset.js
 import { getSettings, incrementViewCount } from '../utils/storage';
 import { newsIdentityKey } from '../services/newsStoryIdentity.js';
 import { useSettings } from './SettingsContext';
-import { APP_SECTION_IDS, loadAppSections, sectionPreferenceKey } from '../data/orchestrator/appSectionsRequest.js';
+import { APP_SECTION_IDS, loadAppSections, sectionPreferenceKey, sectionAcquisitionVersion } from '../data/orchestrator/appSectionsRequest.js';
 import { beginOperation, recordDiagnostic } from '../data/diagnosticsStore.js';
 import { readSectionReloadCache, reconcileSectionRefresh, writeSectionReloadCache, fingerprintPreference } from '../services/sectionRefreshState.js';
 import { filterEligibleSectionItems } from '../services/rssAggregator.js';
@@ -218,24 +218,25 @@ export function NewsProvider({ children, autoSections = true }) {
             ? 'manual-section-refresh'
             : 'manual-refresh');
 
-        const key = sectionPreferenceKey(getSettings());
+        const key = sectionPreferenceKey(getSettings()),version=sectionAcquisitionVersion();
+        const stillCurrent=()=>key===sectionPreferenceKey(getSettings())&&version===sectionAcquisitionVersion();
         const start = () => {
-            if (key !== sectionPreferenceKey(getSettings())) return Promise.resolve({ ok: false, superseded: true });
+            if (!stillCurrent()) return Promise.resolve({ ok: false, superseded: true });
             lastAttemptRef.current = Date.now();
             setLoading(true);
-            const ownership={key,hard,request:null};
+            const ownership={key,version,hard,request:null};
             inFlightRef.current=ownership;
             const request = loadAppSections(loadSectionsDataset, {
                 forceRefresh: force,
                 hardRefresh: hard,
                 preferenceKey: key,
-                onSection: summary=>{if(key===sectionPreferenceKey(getSettings())&&inFlightRef.current===ownership)applySection(summary);},
+                onSection: summary=>{if(stillCurrent()&&inFlightRef.current===ownership)applySection(summary);},
             })
-                .then(nextEnvelope => inFlightRef.current?.request===request && key === sectionPreferenceKey(getSettings())
+                .then(nextEnvelope => inFlightRef.current?.request===request && stillCurrent()
                     ? applyEnvelope(nextEnvelope, reason) : { ok: false, superseded: true })
                 .catch(error => {
                     const message = error?.message || String(error);
-                    return inFlightRef.current?.request===request && key === sectionPreferenceKey(getSettings())
+                    return inFlightRef.current?.request===request && stillCurrent()
                         ? applyEnvelope({ ok: false, error: message }, reason) : { ok: false, superseded: true };
                 })
                 .finally(() => {
@@ -248,16 +249,22 @@ export function NewsProvider({ children, autoSections = true }) {
         };
 
         const active = inFlightRef.current;
-        if (!active || active.key !== key) return start();
+        if (!active || active.key !== key || active.version!==version) {
+            queuedHardRefresh.current=null;
+            return start();
+        }
         if (!hard || active.hard) return active.request;
         // A pull during boot must cause a second, uncached acquisition, not
         // just attach a spinner to boot. Keep the old data visible meanwhile.
         if (!queuedHardRefresh.current) {
+            let queued;
             const run = () => {
+                if(queuedHardRefresh.current!==queued)return {ok:false,superseded:true};
                 queuedHardRefresh.current = null;
                 return start();
             };
-            queuedHardRefresh.current = active.request.then(run, run);
+            queued=active.request.then(run,run);
+            queuedHardRefresh.current=queued;
         }
         return queuedHardRefresh.current;
     }, [applyEnvelope,applySection]);

@@ -4,11 +4,12 @@ import {readFreshnessPreference,FRESHNESS_PREFERENCE_EVENT} from '../utils/fresh
 import {acceptPublicationEdition,clearPublicationEdition,PUBLICATION_CHANGE_EVENT} from '../utils/publicationEdition.js';
 // One lightweight metadata request per visible application, never a startup dependency.
 export function startPublicationReconciliation(){
-  let timer=null,request=null,generation=0,stopped=false;
+  let timer=null,request=null,generation=0,stopped=false,pendingCheck=false;
   function schedule(minutes){if(!stopped&&minutes)timer=setTimeout(check,minutes*60000);}
   async function check(){
     clearTimeout(timer);timer=null;
-    if(stopped||request)return;
+    if(stopped)return;
+    if(request){pendingCheck=true;return;}
     const base=sharedPublicationBase(),minutes=readFreshnessPreference().manifestMinutes;
     if(!base||!minutes||document.visibilityState==='hidden'||navigator.onLine===false)return;
     const owner=new AbortController(),epoch=generation;request=owner;
@@ -23,10 +24,10 @@ export function startPublicationReconciliation(){
     }catch{/* Existing individual publication paths remain usable. */}
     finally{
       clearTimeout(timeout);
-      if(request===owner){request=null;if(epoch===generation)schedule(minutes);}
+      if(request===owner){request=null;if(epoch===generation){if(pendingCheck){pendingCheck=false;void check();}else schedule(minutes);}}
     }
   }
-  function restart(){generation++;clearPublicationEdition();clearPublicationClocks();request?.abort();request=null;clearTimeout(timer);timer=null;void check();}
+  function restart(){generation++;pendingCheck=false;clearPublicationEdition();clearPublicationClocks();request?.abort();request=null;clearTimeout(timer);timer=null;void check();}
   const resume=()=>{if(document.visibilityState==='visible')void check();else{clearTimeout(timer);timer=null;}};
   timer=setTimeout(check,0);
   window.addEventListener(FRESHNESS_PREFERENCE_EVENT,restart);

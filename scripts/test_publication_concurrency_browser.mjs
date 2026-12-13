@@ -92,7 +92,19 @@ try{
   assert.deepEqual(cancellation,{oldCancelled:true,subscriberCancelled:true,sameObject:true,at:updated.at});
   assert.equal(count(cancelStart,updated.revision),1,'Superseded request must not finish a successful transport');
   assert.ok(servers.log.slice(cancelStart).some(row=>row.aborted),'Superseded socket must close');
-  const result={width,cancellation,forcedSubscribers:20,forcedRequests:count(forceStart,updated.revision),hardSubscribers:20,oldRequests:count(start,old.revision),cachedRequests:count(cacheStart,old.revision),newSubscribers:20,newRequests,orchestratorSubscribers:20,orchestratorRequests,oldAt:old.at,newAt:updated.at,dataset,pass:true};
+  servers.setPhase('edition-old');
+  const raceStart=servers.log.length;
+  // A fresh preference root lifecycle permits replaying the historical pair.
+  await page.evaluate(async({shared})=>{const p=await import('/src/utils/publicationEdition.js');const s=await import('/src/adapters/sectionsSnapshotLoader.js');p.clearPublicationEdition();s.clearSectionsSnapshotLoadCache();const edition=await(await fetch(shared+'publication-manifest.json')).json();p.acceptPublicationEdition(shared,edition,Date.now()+12*3600000);},{shared:servers.shared});
+  servers.delayNextPinned(4000);
+  await page.evaluate(async()=>{const {loadAppSections}=await import('/src/data/orchestrator/appSectionsRequest.js');const {load}=await import('/src/data/datasets/sectionsDataset.js');window.__oldRows=[];window.__oldApp=loadAppSections(load,{hardRefresh:true,forceRefresh:true,preferenceKey:'real-race',onSection:row=>window.__oldRows.push(row.section)}).then(value=>({ok:value.ok}),error=>({cancelled:error.name==='AbortError'}));});
+  const raceDeadline=Date.now()+10000;while(!servers.log.slice(raceStart).some(row=>row.started)&&Date.now()<raceDeadline)await new Promise(resolve=>setTimeout(resolve,30));
+  assert.ok(servers.log.slice(raceStart).some(row=>row.started),'Old hard acquisition never reached actual socket');
+  servers.setPhase('edition-new');
+  const race=await page.evaluate(async({shared})=>{const p=await import('/src/utils/publicationEdition.js');const {loadAppSections}=await import('/src/data/orchestrator/appSectionsRequest.js');const {load}=await import('/src/data/datasets/sectionsDataset.js');const edition=await(await fetch(shared+'publication-manifest.json')).json();p.acceptPublicationEdition(shared,edition,Date.now()+12*3600000);const priorCount=window.__oldRows.length;const next=loadAppSections(load,{hardRefresh:true,forceRefresh:true,preferenceKey:'real-race'});const joined=loadAppSections(load,{reader:true,preferenceKey:'real-race'});const [old,value]=await Promise.all([window.__oldApp,next]);return {old,oldCallbacksAfterSwitch:window.__oldRows.length-priorCount,joined:next===joined,ok:value.ok,at:value.fetchedAt};},{shared:servers.shared});
+  assert.equal(race.joined,true);assert.equal(race.ok,true);assert.equal(race.at,updated.at);assert.equal(race.oldCallbacksAfterSwitch,0);
+  assert.ok(servers.log.slice(raceStart).some(row=>row.aborted),'Old edition socket did not cancel');
+  const result={width,race,cancellation,forcedSubscribers:20,forcedRequests:count(forceStart,updated.revision),hardSubscribers:20,oldRequests:count(start,old.revision),cachedRequests:count(cacheStart,old.revision),newSubscribers:20,newRequests,orchestratorSubscribers:20,orchestratorRequests,oldAt:old.at,newAt:updated.at,dataset,pass:true};
   results.push(result);console.log('PUBLICATION_CONCURRENCY '+JSON.stringify(result));
   await ctx.close();
  }

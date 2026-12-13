@@ -167,7 +167,9 @@ try{
      await eventually(()=>servers.log.slice(start).some(x=>x.file===newPath&&x.status===200),'New immutable data not requested',40000);
      await home();
      let witness;
-     await eventually(async()=>Boolean(witness=visibleNovelPublication(novel,await page.locator(articleSelector).allTextContents())),'No new-only historical headline rendered',40000);
+     try{await eventually(async()=>Boolean(witness=visibleNovelPublication(novel,await page.locator(articleSelector).allTextContents())),'No new-only historical headline rendered',40000);}catch(error){
+       console.error('PUBLICATION_UI_FAILURE '+JSON.stringify({mount,width,requests:servers.log.slice(start).filter(row=>row.file.includes(section)||row.file==='publication-manifest.json'),visible:(await page.locator(articleSelector).allTextContents()).map(x=>x.slice(0,200)),errors}));throw error;
+     }
      console.log('PUBLICATION_UI_NOVELTY '+JSON.stringify({mount,width,candidates:novel.length,oldWitness,witness}));
      assert.deepEqual(await page.evaluate(()=>({origin:performance.timeOrigin,scripts:[...document.scripts].map(x=>x.src)})),before);
      await page.screenshot({path:root+'/data-only-'+mount.slice(1,-1)+'-'+width+'.png'});

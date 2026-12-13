@@ -1,3 +1,4 @@
+import {publicationFingerprint} from '../../utils/publicationEdition.js';
 import {observeInsightRank} from '../../services/insightRankHistory.js';
 import {beginOperation} from '../diagnosticsStore.js';
 import {envelopeReceipt} from '../observability/envelopeReceipt.js';
@@ -12,11 +13,13 @@ export const APP_SECTION_IDS = ['world', 'india', 'chennai', 'trichy', 'local',
 
 const requests = new WeakMap();
 const REUSE_MS = 60_000;
+export const sectionAcquisitionVersion=()=>publicationFingerprint(['newsdata/sections_latest.json']);
 
 export function loadAppSections(loader, { forceRefresh = false, hardRefresh = false,
   reader = false, preferenceKey = '', onSection } = {}) {
   const state = requests.get(loader);
-  const samePreferences = state?.preferenceKey === preferenceKey;
+  const version=sectionAcquisitionVersion();
+  const samePreferences = state?.preferenceKey === preferenceKey && state?.version===version;
   if (samePreferences && state.pending && (!hardRefresh || state.hard)) {
     if(onSection){state.listeners.add(onSection);for(const summary of state.sections.values())try{onSection(summary);}catch{/* advisory reader */}}
     return state.pending;
@@ -28,9 +31,9 @@ export function loadAppSections(loader, { forceRefresh = false, hardRefresh = fa
   // must not consume CPU or publish after ownership has changed.
   if(state?.pending)state.controller?.abort();
   const controller=new AbortController();
-  const next = { preferenceKey, hard: hardRefresh, pending: null, controller, listeners:new Set(onSection?[onSection]:[]),sections:new Map() };
+  const next = { preferenceKey, version, hard: hardRefresh, pending: null, controller, listeners:new Set(onSection?[onSection]:[]),sections:new Map() };
   const publish=summary=>{
-    if(controller.signal.aborted||requests.get(loader)!==next)return;
+    if(controller.signal.aborted||requests.get(loader)!==next||version!==sectionAcquisitionVersion())return;
     next.sections.set(summary.section,summary);
     for(const listener of next.listeners)try{listener(summary);}catch{/* reader isolation */}
   };
@@ -45,13 +48,13 @@ export function loadAppSections(loader, { forceRefresh = false, hardRefresh = fa
     ...(hardRefresh ? { hardRefresh: true } : {}),
   })).then(envelope => {
     // Only the completed, still-owned acquisition may record a real edition.
-    if(requests.get(loader)===next&&!controller.signal.aborted&&envelope?.ok&&envelope.data?.insightRankAuthority&&!envelope.data.rankingError&&!envelope.data.failedSections?.length){
+    if(requests.get(loader)===next&&!controller.signal.aborted&&version===sectionAcquisitionVersion()&&envelope?.ok&&envelope.data?.insightRankAuthority&&!envelope.data.rankingError&&!envelope.data.failedSections?.length){
       const authority=envelope.data.insightRankAuthority;
       try{const rankHistory=observeInsightRank({...authority,sourceSnapshotAt:envelope.fetchedAt??null});envelope={...envelope,data:{...envelope.data,insightRankAuthority:{...authority,rankHistory}}};}catch(error){console.warn('[Insight] ranking history unavailable',error?.message||error);}
     }
     next.envelope = envelope;
     next.finishedAt = Date.now();
-    if(requests.get(loader)===next){finish(envelopeReceipt(envelope));linkResult(envelope,finish);}
+    if(requests.get(loader)===next&&version===sectionAcquisitionVersion()){finish(envelopeReceipt(envelope));linkResult(envelope,finish);}
     else finish({outcome:'superseded',reasonCodes:['APP-10']});
     return envelope;
   }).catch(error=>{finish(requests.get(loader)===next?{outcome:'failed',usable:false,reasonCodes:['FEED-09']}:{outcome:'superseded',reasonCodes:['APP-10']});throw error;}).finally(() => { next.pending = null;next.listeners.clear();next.sections.clear(); });

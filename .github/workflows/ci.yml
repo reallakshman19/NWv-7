@@ -181,11 +181,11 @@ jobs:
       - name: Shared publication browser regression (two project mounts)
         run: node scripts/test_shared_publication_browser.mjs
       - name: Real streaming Sections in Chromium (advisory)
-        if: github.event_name == 'pull_request'
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         continue-on-error: true
         run: node scripts/test_streaming_sections_browser.mjs
       - name: Actual publication concurrency and dormant cache (advisory)
-        if: github.event_name == 'pull_request'
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         continue-on-error: true
         run: node scripts/test_publication_concurrency_browser.mjs
       - name: Preserve publication concurrency evidence
