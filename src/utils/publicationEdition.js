@@ -9,8 +9,11 @@ export function publicationChanges(previous,next){
   if(!validatePublicationEdition(next))return [];
   return [...new Set([...Object.keys(previous?.files||{}),...Object.keys(next.files)])].filter(path=>previous?.files?.[path]?.blob!==next.files[path]?.blob);
 }
-let accepted=null;
-export function clearPublicationEdition(){accepted=null;}
+let accepted=null,rootVersion=0,serial=0;
+const pathVersions=new Map();
+export function clearPublicationEdition(){accepted=null;rootVersion++;pathVersions.clear();}
+// Cache keys follow actual blob changes, not unrelated commits or TTL expiry.
+export function publicationFingerprint(paths=[]){return paths.length?JSON.stringify([rootVersion,...paths.map(path=>pathVersions.get(path)||0)]):'';}
 export function currentPublicationEdition(base,now=Date.now()){
   return accepted?.base===base&&accepted.expiresAt>now?accepted.edition:null;
 }
@@ -18,7 +21,9 @@ export function acceptPublicationEdition(base,edition,expiresAt){
   if(!validatePublicationEdition(edition)||edition.committedAt>Date.now()+300000)return null;
   const prior=accepted?.base===base?accepted.edition:null;
   if(prior&&edition.committedAt<prior.committedAt)return null;
+  if(accepted&&accepted.base!==base){rootVersion++;pathVersions.clear();}
   const changed=publicationChanges(prior,edition);
+  for(const path of changed)pathVersions.set(path,++serial);
   accepted={base,edition,expiresAt};
   return changed;
 }

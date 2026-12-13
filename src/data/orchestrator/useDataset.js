@@ -1,4 +1,5 @@
-import {subscribePublicationPaths} from '../../utils/publicationEdition.js';
+import {subscribePublicationPaths,publicationFingerprint} from '../../utils/publicationEdition.js';
+import {publicationDependencies} from './publicationDependencies.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {storeStoryRegistry} from '../../services/insightStoryRegistry.js';
 import { getDatasetLoader } from '../datasets/index.js';
@@ -18,6 +19,9 @@ const cacheMetadata = new Map();
 const inFlight = new Map();
 const requestOwners = new Map();
 const editionFlights=new Map();
+const editionTails=new Map(),inFlightVersions=new Map();
+let cacheGeneration=0;
+const versionFor=datasetId=>publicationFingerprint(publicationDependencies[datasetId]||[]);
 const fetchLifecycleByEnvelope = new WeakMap();
 
 function makeFetchLifecycle(env, details) {
@@ -63,7 +67,7 @@ function makeLifecycleDetails(params) {
   };
 }
 
-function cacheEnvelope(cacheKey, datasetId, envelope, normalizedOptions) {
+function cacheEnvelope(cacheKey, datasetId, envelope, normalizedOptions, publicationVersion) {
   envelopeCache.set(cacheKey, envelope);
   const now = Date.now();
   const ttl = datasetId === 'insight' ? 8 * 3_600_000 : ['sections', 'main'].includes(datasetId) ? 12 * 3_600_000 : 5 * 60_000;
@@ -81,7 +85,7 @@ function cacheEnvelope(cacheKey, datasetId, envelope, normalizedOptions) {
     candidates.push(next ?? now);
   }
   cacheMetadata.set(cacheKey, { datasetId, cacheKey, options: normalizedOptions,
-    expiresAt: Math.min(...candidates) });
+    expiresAt: Math.min(...candidates),publicationVersion });
 }
 
 function recordDatasetLoaded(datasetId, envelope) {
@@ -110,6 +114,7 @@ function createLoadContext(datasetId, options) {
     normalizedOptions,
     cacheKey: buildDatasetCacheKey(datasetId, normalizedOptions),
     bypassCache: normalizedOptions.forceRefresh,
+    publicationVersion:versionFor(datasetId),generation:cacheGeneration,
   };
 }
 
@@ -121,7 +126,7 @@ function readCachedEnvelope(context) {
   if (context.bypassCache || !envelopeCache.has(context.cacheKey)) return null;
   const envelope = envelopeCache.get(context.cacheKey);
   const meta = cacheMetadata.get(context.cacheKey);
-  if (!meta || Date.now() >= meta.expiresAt || !envelope?.ok || envelope.freshness !== 'fresh') {
+  if (!meta || meta.publicationVersion!==context.publicationVersion || Date.now() >= meta.expiresAt || !envelope?.ok || envelope.freshness !== 'fresh') {
     envelopeCache.delete(context.cacheKey);
     cacheMetadata.delete(context.cacheKey);
     return null;
@@ -130,7 +135,7 @@ function readCachedEnvelope(context) {
 }
 
 function readInFlightEnvelope(context) {
-  if (context.bypassCache || !inFlight.has(context.cacheKey)) return null;
+  if (context.bypassCache || !inFlight.has(context.cacheKey) || inFlightVersions.get(context.cacheKey)!==context.publicationVersion) return null;
   return inFlight.get(context.cacheKey).then(env => decorateFromContext(env, context, 'in-flight'));
 }
 
@@ -148,8 +153,8 @@ function startLoaderRequest(context, previousInsight) {
     .then(env => {
       const servedFrom = context.bypassCache ? 'loader-force' : 'loader';
       const decorated = decorateFromContext(env, context, servedFrom);
-      if (requestOwners.get(context.cacheKey) === owner) {
-        cacheEnvelope(context.cacheKey, context.datasetId, decorated, context.normalizedOptions);
+      if (requestOwners.get(context.cacheKey) === owner && context.generation===cacheGeneration && context.publicationVersion===versionFor(context.datasetId)) {
+        cacheEnvelope(context.cacheKey, context.datasetId, decorated, context.normalizedOptions,context.publicationVersion);
         if(context.datasetId==='insight')storeStoryRegistry(decorated.data?.insight?.storyRegistry);
         recordDatasetLoaded(context.datasetId, decorated);
         finish(envelopeReceipt(decorated,{servedFrom}));
@@ -159,11 +164,11 @@ function startLoaderRequest(context, previousInsight) {
     })
     .catch(error=>{finish({outcome:requestOwners.get(context.cacheKey)===owner?'failed':'superseded',reasonCodes:[requestOwners.get(context.cacheKey)===owner?'FEED-09':'APP-10']});throw error;})
     .finally(() => {
-      if (inFlight.get(context.cacheKey) === promise) inFlight.delete(context.cacheKey);
+      if (inFlight.get(context.cacheKey) === promise){inFlight.delete(context.cacheKey);inFlightVersions.delete(context.cacheKey);}
       if (requestOwners.get(context.cacheKey) === owner) requestOwners.delete(context.cacheKey);
     });
 
-  inFlight.set(context.cacheKey, promise);
+  inFlight.set(context.cacheKey, promise);inFlightVersions.set(context.cacheKey,context.publicationVersion);
   return promise;
 }
 
@@ -171,7 +176,8 @@ function getInitialEnvelope(datasetId, options) {
   const normalizedOptions = normalizeDatasetOptions(options, { liveMode: getDatasetFetchMode(datasetId)===FETCH_MODES.LIVE });
   const key = buildDatasetCacheKey(datasetId, normalizedOptions);
   const envelope = envelopeCache.get(key);
-  return envelope?.ok && envelope.freshness === 'fresh' && Date.now() < (cacheMetadata.get(key)?.expiresAt || 0) ? envelope : null;
+  const meta=cacheMetadata.get(key);
+  return envelope?.ok && envelope.freshness === 'fresh' && meta?.publicationVersion===versionFor(datasetId) && Date.now() < (meta?.expiresAt || 0) ? envelope : null;
 }
 
 function useBaseLoadOptions(options) {
@@ -195,11 +201,18 @@ export async function loadDataset(datasetId, options = {}) {
     return cached;
   }
   if(options?.publicationRevision){
-    const key=context.cacheKey+'|'+options.publicationRevision;
+    const key=context.cacheKey+'|'+context.publicationVersion;
     if(editionFlights.has(key))return editionFlights.get(key);
-    const previous=inFlight.get(context.cacheKey);
-    const task=Promise.resolve(previous).catch(()=>{}).then(()=>startLoaderRequest(context,previousInsight)).finally(()=>editionFlights.delete(key));
-    editionFlights.set(key,task);return task;
+    const previous=editionTails.get(context.cacheKey)||inFlight.get(context.cacheKey);
+    const task=Promise.resolve(previous).catch(()=>{}).then(()=>{
+      if(context.generation!==cacheGeneration)throw Error('Publication request superseded');
+      // A queued intermediate edition does not start a second stale acquisition.
+      if(context.publicationVersion!==versionFor(datasetId))return loadDataset(datasetId,{...options,publicationRevision:undefined,forceRefresh:false});
+      const reusable=inFlight.get(context.cacheKey);
+      if(reusable&&inFlightVersions.get(context.cacheKey)===context.publicationVersion)return reusable;
+      return startLoaderRequest(context,previousInsight);
+    }).finally(()=>{if(editionFlights.get(key)===task)editionFlights.delete(key);if(editionTails.get(context.cacheKey)===task)editionTails.delete(context.cacheKey);});
+    editionFlights.set(key,task);editionTails.set(context.cacheKey,task);return task;
   }
   const pending = readInFlightEnvelope(context);
   if(pending){
@@ -208,12 +221,6 @@ export async function loadDataset(datasetId, options = {}) {
   return startLoaderRequest(context, previousInsight);
 }
 
-const publicationDependencies={
-  sections:['newsdata/sections_latest.json'],main:['newsdata/sections_latest.json','newsdata/breaking_latest.json'],
-  buzz:['newsdata/buzz_retained_latest.json'],insight:['newsdata/insight_latest.json','newsdata/insight_story_first/manifest.json'],
-  newspaper:['newsdata/sections_latest.json','data/epaper_data.json'],dailyDigest:['data/epaper_data.json'],
-  upAhead:['data/up_ahead.json'],weather:['data/weather_snapshot.json'],market:['data/market_economy_news.json']
-};
 export function useDataset(datasetId, options = {}) {
   const { auto = true } = options;
   const mountedRef = useMountedRef();
@@ -274,7 +281,7 @@ export function clearEnvelopeCache() {
   envelopeCache.clear();
   cacheMetadata.clear();
   inFlight.clear();
-  requestOwners.clear();editionFlights.clear();
+  requestOwners.clear();editionFlights.clear();editionTails.clear();inFlightVersions.clear();cacheGeneration++;
 }
 
 export function __clearDatasetCacheForTest() {

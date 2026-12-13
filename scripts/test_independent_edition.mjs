@@ -45,3 +45,33 @@ test('real source, acquisition, Git edition and delivery timestamps remain disti
  assert.equal(actual.deliveredAt,deliveredAt);
  assert.equal(actual.uiAppliedAt,null);
 });
+
+test('inactive dataset cache fingerprint changes only for modified actual Git blobs',async()=>{
+ const {publicationFingerprint}=await import('../src/utils/publicationEdition.js');
+ const {publicationDependencies}=await import('../src/data/orchestrator/publicationDependencies.js');
+ const base='https://publication.example/',expires=Date.now()+60000;
+ clearPublicationEdition();acceptPublicationEdition(base,old,expires);
+ const versions=Object.fromEntries(Object.entries(publicationDependencies).map(([key,paths])=>[key,publicationFingerprint(paths)]));
+ acceptPublicationEdition(base,next,expires);
+ for(const [key,paths] of Object.entries(publicationDependencies)){
+  const changed=paths.some(p=>old.files[p]?.blob!==next.files[p]?.blob);
+  assert.equal(publicationFingerprint(paths)!==versions[key],changed,key);
+ }
+ const version=publicationFingerprint([path]);acceptPublicationEdition(base,next,expires);assert.equal(publicationFingerprint([path]),version);
+ clearPublicationEdition();assert.notEqual(publicationFingerprint([path]),version);
+});
+test('all fifteen real registered publications expose their exact producer timestamp field',async()=>{
+ const {publicationClockFields,extractPublicationClocks,recordPublicationClocks,readPublicationClocks,clearPublicationClocks}=await import('../src/utils/publicationClocks.js');
+ const now=next.committedAt+1000;
+ for(const p of SHARED_PUBLICATION_PATHS){
+  const value=JSON.parse(gitPublicationBytes(next.revision,p));
+  const raw=value[publicationClockFields[p]],expected=typeof raw==='number'?raw:Date.parse(raw);
+  const clocks=extractPublicationClocks(p,value,{editionCommittedAt:next.committedAt,deliveredAt:now,now});
+  assert.equal(clocks.acquiredAt,expected,p);
+  assert.equal(clocks.editionCommittedAt,next.committedAt,p);assert.equal(clocks.deliveredAt,now,p);
+  assert.equal(clocks.uiAppliedAt,null,p);
+  recordPublicationClocks(p,clocks);assert.equal(readPublicationClocks(p).acquiredAt,expected);
+  recordPublicationClocks(p,{...clocks,acquiredAt:expected-1});assert.equal(readPublicationClocks(p).acquiredAt,expected);
+ }
+ clearPublicationClocks();
+});

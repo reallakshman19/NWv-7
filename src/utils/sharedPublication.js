@@ -1,5 +1,6 @@
 // Explicit per-app publication setting. No repository identity is compiled into assets.
-import {pinnedPublicationUrl} from './publicationEdition.js';
+import {currentPublicationEdition,pinnedPublicationUrl} from './publicationEdition.js';
+import {publicationPathFromUrl,extractPublicationClocks,recordPublicationClocks} from './publicationClocks.js';
 const KEY='nw_shared_publication_base';
 const PATHS=new Set([
  'newsdata/sections_latest.json','newsdata/breaking_latest.json',
@@ -63,5 +64,13 @@ export async function newestPublication(urls,read,stamp,{signal,now=Date.now(),o
  signal?.throwIfAborted();
  const valid=results.flatMap(r=>r.status==='fulfilled'&&r.value?[r.value]:[]);
  valid.sort((a,b)=>b.at-a.at);
- return valid[0]||null;
+ const selected=valid[0];
+ if(selected){
+   const path=publicationPathFromUrl(selected.url),base=sharedPublicationBase(),edition=currentPublicationEdition(base);
+   if(path){const pinned=edition&&base&&selected.url.startsWith(new URL('edition/'+edition.revision+'/',base).href);
+     const clocks=extractPublicationClocks(path,selected.value,{editionCommittedAt:pinned?edition.committedAt:null,deliveredAt:Date.now()});
+     recordPublicationClocks(path,clocks);
+   }
+ }
+ return selected||null;
 }

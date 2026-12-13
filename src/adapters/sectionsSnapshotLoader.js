@@ -1,7 +1,7 @@
 import {readFreshnessPreference} from '../utils/freshnessPreferences.js';
 import {needsLivePublication} from '../services/freshnessSelection.js';
 import {recoverSectionEdition} from '../services/sectionEditionRecovery.js';
-import {currentPublicationEdition} from '../utils/publicationEdition.js';
+import {currentPublicationEdition,publicationFingerprint} from '../utils/publicationEdition.js';
 import {sharedPublicationBase,sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
 import { publicationUrls } from '../utils/publicationUrls.js';
 import {
@@ -33,6 +33,8 @@ let activeSnapshotLoad = null;
 let activeSnapshotSource = null;
 let cacheGeneration = 0;
 let activeSnapshotHard = false;
+let activePublicationVersion='';
+const sectionPublicationVersion=()=>publicationFingerprint([SECTION_SNAPSHOT_PATH.replace(/^\/+/, '')]);
 let refreshSerial = 0;
 
 export function isSupportedSectionsSnapshot(snapshot) {
@@ -292,7 +294,7 @@ function completeSnapshotLoad(shared, snapshot, generation, requestedSource) {
       // A successful HTTP read of older bytes is not a fresh publication.
       snapshot={...accepted.snapshot,publicationRoute:'retained',runtimeDataSource:{...accepted.snapshot.runtimeDataSource,fallbackReason:'older_publication_ignored'}};
     }else acceptedBySource.set(requestedSource,{snapshot,acceptedAt:now});
-    memorySnapshot = { loadedAt: now, requestedSource, snapshot };
+    memorySnapshot = { loadedAt: now, requestedSource, snapshot,publicationVersion:activePublicationVersion };
     rememberSectionPublication(snapshot);
     publishSectionsDataSourceStatus({
       ...snapshot.runtimeDataSource,
@@ -347,13 +349,13 @@ function startSnapshotLoad(budgetMs, requestedSource, hard) {
   );
   activeSnapshotLoad = shared;
   activeSnapshotSource = requestedSource;
-  activeSnapshotHard = hard;
+  activeSnapshotHard = hard;activePublicationVersion=sectionPublicationVersion();
   return shared;
 }
 
 function getFreshMemorySnapshot(force, requestedSource = getSectionsDataSource()) {
   if (force || !memorySnapshot) return null;
-  if (memorySnapshot.requestedSource !== requestedSource) return null;
+  if (memorySnapshot.requestedSource !== requestedSource || memorySnapshot.publicationVersion!==sectionPublicationVersion()) return null;
   const ageMs = Date.now() - memorySnapshot.loadedAt;
   const preference = readFreshnessPreference();
   const ttl = preference.mode === 'hybrid' && preference.minutes ? Math.min(SECTION_SNAPSHOT_TTL_MS,preference.minutes*60000) : SECTION_SNAPSHOT_TTL_MS;
@@ -384,7 +386,7 @@ export function loadSectionsSnapshot({
   const requestedSource = getSectionsDataSource();
   // Both routine and forced network requests already use no-store; only
   // an explicit hard refresh needs a different in-flight cache identity.
-  if (activeSnapshotLoad && activeSnapshotSource === requestedSource
+  if (activeSnapshotLoad && activeSnapshotSource === requestedSource && activePublicationVersion===sectionPublicationVersion()
       && (!hard || activeSnapshotHard)) return awaitSnapshotSubscriber(activeSnapshotLoad,signal);
   const cached = getFreshMemorySnapshot(force || hard, requestedSource);
   if (cached) return Promise.resolve(cached);
