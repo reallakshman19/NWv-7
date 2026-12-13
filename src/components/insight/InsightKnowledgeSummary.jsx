@@ -1,6 +1,9 @@
 import React from 'react';
 // Only render precomputed source-custodied differences. No network or inference.
 const linkable=url=>typeof url==='string'&&/^https?:\/\//i.test(url);
+const stageLabels={prospective:'Possible appointment',approved:'Parliamentary approval',inaugurated:'Swearing-in or taking office',assurance:'Court assurance',permission:'Court permission',ratified:'Ratification',assent:'Assent'};
+const stageLabel=value=>stageLabels[value]||String(value||'').replace(/[-_]/g,' ');
+const reportDate=value=>new Date(value).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
 function InsightKnowledgeSummary({knowledge,milestones,cutoff}){
  if(knowledge?.version!==1||!Array.isArray(knowledge.differences))return null;
  const phases=(milestones||[]).filter(d=>d.before?.reportedAt>=cutoff&&d.after?.reportedAt>=cutoff&&d.before.reportedAt<d.after.reportedAt&&linkable(d.before.url)&&linkable(d.after.url));
@@ -10,10 +13,10 @@ function InsightKnowledgeSummary({knowledge,milestones,cutoff}){
  if(!phases.length&&!changes.length&&!newDetails.length&&!perspectives.length)return null;
  return <section aria-label="Reported knowledge differences">
   <h3>What has changed</h3>
-  {phases.length>0&&<div className="ib-coverage-note"><strong>Reported procedural developments</strong>{phases.map((d,i)=><div key={d.family+':'+i}><p>{d.from} → {d.to}</p><p><a href={d.before.url} target="_blank" rel="noreferrer">{d.before.text}</a> · <a href={d.after.url} target="_blank" rel="noreferrer">{d.after.text}</a></p></div>)}<span className="ib-meta">Order of reports, not independently verified event outcomes.</span></div>}
+  {phases.length>0&&<div className="ib-reported-developments"><p className="ib-meta">Developments reported by the news sources; dates are publication dates.</p>{phases.map((d,i)=><div className="ib-development" key={d.family+':'+i}><p className="ib-meta"><time dateTime={new Date(d.after.reportedAt).toISOString()}>{reportDate(d.after.reportedAt)}</time> · {stageLabel(d.to)}</p><p><a href={d.after.url} target="_blank" rel="noreferrer">{d.after.text}</a></p><details><summary>Compare with earlier reporting</summary><p className="ib-meta">{reportDate(d.before.reportedAt)} · {stageLabel(d.from)}</p><p><a href={d.before.url} target="_blank" rel="noreferrer">{d.before.text}</a></p></details></div>)}</div>}
   {changes.length>0&&<>
-   <p className="ib-meta">Reported differences, not independently established event outcomes.</p>
-   <details open><summary>{changes.length} source-supported comparison{changes.length===1?'':'s'}</summary>
+   <p className="ib-meta">How the reporting changed; these comparisons are not independent confirmation.</p>
+   <details open><summary>{changes.length} comparison between reports{changes.length===1?'':'s'}</summary>
     {changes.map((d,i)=><div key={d.scope+':'+d.after.key+':'+i} className="ib-coverage-note">
      <p><strong>{d.fields.join(', ')}</strong></p>
      <p>Earlier: <a href={d.before.url} target="_blank" rel="noreferrer">{d.before.text}</a></p>
@@ -21,8 +24,8 @@ function InsightKnowledgeSummary({knowledge,milestones,cutoff}){
     </div>)}
    </details>
   </>}
-  {newDetails.length>0&&<details><summary>Newly stated information ({newDetails.length})</summary>{newDetails.map((d,i)=><div key={d.scope+':'+i}><p className="ib-meta">Newly specified {d.fields.join(', ')}; earlier source did not specify it.</p><p><a href={d.after.url} target="_blank" rel="noreferrer">{d.after.text}</a> · <a href={d.before.url} target="_blank" rel="noreferrer">Earlier source</a></p></div>)}</details>}
-  {perspectives.length>0&&<details><summary>Different reported stakeholder positions ({perspectives.length} shared scopes)</summary>{perspectives.map(g=><div key={g.scope} className="ib-coverage-note">{g.positions.map(p=><p key={p.url+p.key+p.reportedAt}><strong>{p.actor.join(' ')}</strong> — <a href={p.url} target="_blank" rel="noreferrer">{p.text}</a></p>)}</div>)}<p className="ib-meta">Source assertions about shared stated scope; not proof of disagreement or independent confirmation.</p></details>}
+  {newDetails.length>0&&<details><summary>New details in the reporting ({newDetails.length})</summary>{newDetails.map((d,i)=><div key={d.scope+':'+i}><p className="ib-meta">Newly specified {d.fields.join(', ')}; earlier source did not specify it.</p><p><a href={d.after.url} target="_blank" rel="noreferrer">{d.after.text}</a> · <a href={d.before.url} target="_blank" rel="noreferrer">Earlier source</a></p></div>)}</details>}
+  {perspectives.length>0&&<details><summary>Different views reported ({perspectives.length} topics)</summary>{perspectives.map(g=><div key={g.scope} className="ib-coverage-note">{g.positions.map(p=><p key={p.url+p.key+p.reportedAt}><strong>{p.actor.join(' ')}</strong> — <a href={p.url} target="_blank" rel="noreferrer">{p.text}</a></p>)}</div>)}<p className="ib-meta">These are reported views, not independent confirmation of a disagreement.</p></details>}
  </section>;
 }
 

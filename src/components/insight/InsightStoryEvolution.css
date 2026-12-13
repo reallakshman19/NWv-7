@@ -22,3 +22,13 @@
 .ib-story-first .ib-compact-timeline li .ib-day-claim ul>li:before{content:none}
 .ib-story-first .ib-day-summary{min-block-size:44px;box-sizing:border-box}
 @media(max-width:720px){.ib-story-first{padding-inline:.75rem}.ib-story-first .ib-reader{padding-block-end:.75rem}.ib-story-first .ib-detail{max-inline-size:none}.ib-story-first .ib-compact-timeline ol{margin-inline-start:.2rem;padding-inline-start:.8rem}.ib-story-first .ib-compact-timeline ol>li:before{inset-inline-start:-1.09rem}}
+
+/* Story-first uses the same real photo component as Main. Scope only to this route. */
+.ib-story-first .ib-story-card .home-story-photo--insight-thumb{align-self:start;margin:.45rem 0;min-width:0}
+.ib-story-first .ib-story-card .home-story-photo--insight-thumb img{object-fit:cover}
+.ib-story-first .ib-reported-developments .ib-development{padding:.55rem 0;border-bottom:1px solid var(--ib-rule)}
+.ib-story-first .ib-development p{margin:.2rem 0 .35rem}
+.ib-story-first .ib-development details,.ib-story-first .ib-relation-group{font-size:var(--ib-small);color:var(--ib-secondary)}
+.ib-story-first .ib-relation-group{margin:.4rem 0}
+.ib-story-first .ib-relation-group ul{padding-inline-start:1rem}
+@media(min-width:721px){.ib-story-first .ib-story-card-selected:has(.home-story-photo--insight-thumb){grid-template-columns:minmax(0,1fr) minmax(64px,28%)!important}.ib-story-first .ib-story-card-selected figure.home-story-photo--insight-thumb{display:block!important}}

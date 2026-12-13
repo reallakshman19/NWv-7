@@ -66,7 +66,13 @@ try{
  const authority=buildPublishedRankAuthority(snapshot,settings,fingerprint);
  if(!authority)throw Error('No genuine ranked snapshot authority; retain previous publication');
  const rankCache=incrementalCache(await recoverCache('rank-snapshot-cache.json'),digest(['rank-snapshot-v1',authority.rankingPolicyVersion,fingerprint]));
- const historicalObservation=snapshot=>rankCache.get(digest(snapshot),()=>buildPublishedRankObservation(snapshot,settings,fingerprint));
+ const {collectStoryFirstMedia,storyFirstArchiveMedia}=await server.ssrLoadModule('/src/services/insightStoryFirstMedia.js');
+ const mediaIndex=new Map();
+ collectStoryFirstMedia(mediaIndex,snapshot,manifest.referenceMs);
+ const historicalObservation=snapshot=>{
+  collectStoryFirstMedia(mediaIndex,snapshot,manifest.referenceMs);
+  return rankCache.get(digest(snapshot),()=>buildPublishedRankObservation(snapshot,settings,fingerprint));
+ };
  const historical=await readArchivedRankObservations(source,historicalObservation);
  const recovery=process.env.INSIGHT_RANK_ARCHIVE?await readArchivedRankObservations(process.env.INSIGHT_RANK_ARCHIVE,historicalObservation).catch(error=>({observations:[],warnings:[{file:process.env.INSIGHT_RANK_ARCHIVE,message:error.message}]})):{observations:[],warnings:[]};
  const rankLedger=reconcileRankLedger({current:compactRankObservation(authority),previous:await recoverCache('rank-ledger.json'),observations:[...historical.observations,...recovery.observations],referenceMs:manifest.referenceMs,historyHours:policy.historyHours,candidateLimit:rankPolicy.candidateLimit});
@@ -136,7 +142,7 @@ try{
  }
  for(const {detail,rankAnchors,imageUrl} of [...details.values()].sort(compareEditorial)){
   const file='detail-'+hash(detail)+'.json';await atomicIfChanged(join(output,file),detail);
-  candidates.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,originCount:detail.reportingOrigins.length,originSummary:detail.originSummary,dayCount:detail.days.length,reportDayCount:detail.reportDayCount,reportedDifferenceCount:detail.knowledgeState.reportedDifferenceCount,perspectiveCount:detail.knowledgeState.distinctPerspectives.length,historicalRankEditionCount:detail.historicalRankEvidence.length,editorialEvidence:detail.editorialEvidence,editorialScore:detail.editorialScore,rankHighlight:[...detail.historicalRankEvidence].sort((a,b)=>a.rank-b.rank||b.rankedAt-a.rankedAt)[0]||null,detail:file,imageUrl});
+  candidates.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,originCount:detail.reportingOrigins.length,originSummary:detail.originSummary,dayCount:detail.days.length,reportDayCount:detail.reportDayCount,reportedDifferenceCount:detail.knowledgeState.reportedDifferenceCount,perspectiveCount:detail.knowledgeState.distinctPerspectives.length,historicalRankEditionCount:detail.historicalRankEvidence.length,editorialEvidence:detail.editorialEvidence,editorialScore:detail.editorialScore,rankHighlight:[...detail.historicalRankEvidence].sort((a,b)=>a.rank-b.rank||b.rankedAt-a.rankedAt)[0]||null,detail:file,anchorUrl:detail.anchorUrl,imageUrl,imageMedia:storyFirstArchiveMedia(mediaIndex,detail.anchorUrl)});
  }
  const grouped=groupIssueCandidates(candidates,audits,new Map([...details.values()].map(x=>[x.detail.id,x.detail])));
  const issueCount=new Set(grouped.map(s=>s.issueGroup)).size;
