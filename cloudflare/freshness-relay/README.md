@@ -1,0 +1,6 @@
+# Stateless publication and recovery
+This optional Worker serves the existing GitHub public JSON paths independently of a Pages build and dispatches overdue configured producers. It is **not** a live RSS engine, does not persist content, and never returns credentials. GitHub raw delivery requires a public repository. A configured scheduler can repair missing cron events while Actions dispatch remains healthy; it cannot repair an Actions platform outage.
+ 
+Configure the Worker variables described in wrangler.toml.example. RECOVERY_POLICIES_JSON is an array of objects with workflow (exact YAML filename), path (tracked public dataset), and minutes (maximum commit age). Set a dispatch cap and cooldown explicitly. The supervisor observes Git commit and workflow attempt clocks; source-data freshness still belongs to the producer and consumer. Dispatch acknowledgement is not proof of execution or publication. No public dispatch endpoint is exposed. Configure the Worker URL as the shared publication root in Settings. Do NOT use this raw-data relay as the Sections live acquisition endpoint.
+ 
+Existing Pages publication remains operational until direct delivery is verified. No deployment is performed by this draft. An independent stateless live source adapter and actual free-tier measurements remain follow-up work.

@@ -57,7 +57,8 @@ function checkSnapshotAuthority(snapshot, provider) {
 }
 
 function withRuntimeSource(snapshot, requested, effective, fallbackReason = null, fallbackDetail = null) {
-  const runtimeDataSource = { requested, effective, fallback: requested !== effective, fallbackReason };
+  const independent = [SECTIONS_DATA_SOURCES.FRESHNESS_HYBRID, SECTIONS_DATA_SOURCES.FRESHNESS_LIVE].includes(requested);
+  const runtimeDataSource = { requested, effective, fallback: independent ? Boolean(fallbackReason) : requested !== effective, fallbackReason };
   if (fallbackDetail) runtimeDataSource.fallbackDetail = fallbackDetail;
   return { ...snapshot, runtimeDataSource };
 }
@@ -230,7 +231,7 @@ async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDa
     const best = selectNewerPublication(primary, alternative);
     if (!best) throw primaryError || relayError || Error('No publication available');
     if (best === primary && needsLivePublication(primary, policy)) {
-      return {...best,runtimeDataSource:{...best.runtimeDataSource,fallbackReason:relayError?.message || 'live_publication_not_newer'}};
+      return {...best,runtimeDataSource:{...best.runtimeDataSource,fallback:true,fallbackReason:relayError?.message || 'live_publication_not_newer'}};
     }
     return best;
   }

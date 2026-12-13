@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {recoveryDecision,readRecoveryConfig} from './src/recovery.mjs';
+import {allowedPublication} from './src/index.mjs';
+const now=Date.UTC(2026,11,13,12), m=60000;
+const opts={now,minutes:15,cooldown:30};
+test('seven-hour commit gap requests recovery',()=>assert.equal(recoveryDecision({...opts,committedAt:now-420*m}),'dispatch'));
+test('new commit avoids duplicate work',()=>assert.equal(recoveryDecision({...opts,committedAt:now-m}),'current'));
+test('in-flight run prevents duplicate dispatch',()=>assert.equal(recoveryDecision({...opts,run:{status:'queued'}}),'in_flight'));
+test('recent completed attempt is cooled down',()=>assert.equal(recoveryDecision({...opts,run:{status:'completed',created_at:new Date(now-m).toISOString()}}),'cooldown'));
+test('relay denies nonpublic and traversal paths',()=>{for(const p of ['.env','../data/weather_snapshot.json','newsdata/secret.json'])assert.equal(allowedPublication(p),false);assert.equal(allowedPublication('data/weather_snapshot.json'),true);});
+test('missing operator configuration is not silently invented',()=>assert.throws(()=>readRecoveryConfig({})));

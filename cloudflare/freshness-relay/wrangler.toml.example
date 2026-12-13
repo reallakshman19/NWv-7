@@ -1,0 +1,9 @@
+# Copy to an operator-managed wrangler.toml, configure the actual deployment.
+name = "freshness-relay"
+main = "src/index.mjs"
+compatibility_date = "2026-12-01"
+# Set GITHUB_REPOSITORY, GITHUB_REF, ALLOWED_ORIGINS, RECOVERY_POLICIES_JSON,
+# RECOVERY_MAX_DISPATCHES and RECOVERY_COOLDOWN_MINUTES under [vars].
+# Configure GITHUB_RECOVERY_TOKEN with wrangler secret put (Actions write,
+# Contents read on the one repository); never expose it in browser settings.
+# Configure [triggers] crons after selecting the operator cadence.

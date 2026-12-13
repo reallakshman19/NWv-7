@@ -18,6 +18,7 @@ import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities';
 import { loadBreakingDelivery } from '../adapters/breakingSnapshotFetcher';
 import { breakingProducerEvidence } from '../data/observability/breakingEvidence.js';
 import { mergeBreakingNews, breakingTimestamp } from '../services/breakingNewsService';
+import { FRESHNESS_PREFERENCE_EVENT } from '../utils/freshnessPreferences.js';
 import { isCloudflareSectionsUnavailable } from '../utils/fetchMode.js';
 
 const NewsContext = createContext();
@@ -355,6 +356,7 @@ export function NewsProvider({ children, autoSections = true }) {
         const { isStaticHost } = getRuntimeCapabilities();
         const refreshIntervalMs = isStaticHost ? 15 * 60 * 1000 : 5 * 60 * 1000;
         const interval = setInterval(() => {
+            if (document.visibilityState === 'hidden' || navigator.onLine === false) return;
             refreshNews(null, { force: true, reason: 'interval' }).catch(() => {});
         }, refreshIntervalMs);
 
@@ -387,15 +389,18 @@ export function NewsProvider({ children, autoSections = true }) {
         };
         const onPageShow = event => syncIfStale(event?.persisted ? 'pageshow-bfcache' : 'pageshow');
         const onOnline = () => syncIfStale('network-online', true);
+        const onPublicationPreference = () => syncIfStale('publication-preference', true);
 
         document.addEventListener('visibilitychange', onVisibilityChange);
         window.addEventListener('pageshow', onPageShow);
         window.addEventListener('online', onOnline);
+        window.addEventListener(FRESHNESS_PREFERENCE_EVENT,onPublicationPreference);
 
         return () => {
             document.removeEventListener('visibilitychange', onVisibilityChange);
             window.removeEventListener('pageshow', onPageShow);
             window.removeEventListener('online', onOnline);
+            window.removeEventListener(FRESHNESS_PREFERENCE_EVENT,onPublicationPreference);
         };
     }, [refreshNews, autoSections]);
 
