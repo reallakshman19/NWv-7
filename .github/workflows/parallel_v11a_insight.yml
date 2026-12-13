@@ -1,0 +1,80 @@
+name: Independent V1.1a Insight publication
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Insight Refresh"]
+    branches: [main]
+    types: [completed]
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/parallel_v11a_insight.yml'
+      - 'scripts/parallel-insight/**'
+permissions:
+  contents: read
+concurrency:
+  group: parallel-v11a-insight-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'production' }}
+  cancel-in-progress: false
+jobs:
+  parallel:
+    # Even failed NWv-7 intelligence jobs leave original committed source
+    # evidence available. No dependency on their generated output.
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'main' &&
+       contains(fromJSON('["schedule","workflow_dispatch","push"]'), github.event.workflow_run.event))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || 'main' }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: reallakshman19/NewsnWeather_V1.1a-
+          ref: main
+          path: destination
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: destination/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin original acquisition and recover bounded Git history
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          cutoff=$(node --input-type=module -e 'import {execFileSync} from "node:child_process"; import {readFileSync} from "node:fs"; const p=JSON.parse(readFileSync("destination/config/insight_story_first.json")); const read=kind=>JSON.parse(execFileSync("git",["show","origin/main:public/newsdata/"+kind+"_latest.json"])); console.log(new Date(Math.max(read("insight").fetchedAt,read("sections").fetchedAt)-p.historyHours*3600000).toISOString())')
+          git fetch --no-tags --shallow-since="$cutoff" origin +refs/heads/main:refs/remotes/origin/main || echo "::warning::Bounded history fetch failed; using available original evidence."
+          node scripts/parallel-insight/stage-acquisition.mjs "$GITHUB_WORKSPACE" origin/main "$GITHUB_WORKSPACE/destination" "$RUNNER_TEMP/v11a-source" "$RUNNER_TEMP/v11a-ranks"
+      - name: Install destination producer dependencies
+        working-directory: destination
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run independent V1.1a intelligence
+        run: bash scripts/parallel-insight/run-target.sh "$GITHUB_WORKSPACE/destination" "$RUNNER_TEMP/v11a-source" "$RUNNER_TEMP/v11a-ranks"
+      - name: Preserve actual cross-repository execution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v11a-independent-insight-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/v11a-source/parallel-source-receipt.json
+            destination/data/insight-story-first/manifest.json
+            destination/data/insight-story-first/rank-ledger.json
+            destination/public/newsdata/insight_story_first/manifest.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Publish only V1.1a independent data
+        if: github.event_name != 'pull_request'
+        env:
+          V11A_INSIGHT_TOKEN: ${{ secrets.V11A_INSIGHT_TOKEN }}
+          DATA_PUBLISH_ATTEMPTS: ${{ vars.DATA_PUBLISH_ATTEMPTS }}
+          DATA_PUBLISH_RETRY_SECONDS: ${{ vars.DATA_PUBLISH_RETRY_SECONDS }}
+        run: bash scripts/parallel-insight/publish-target.sh "$GITHUB_WORKSPACE/destination" "$GITHUB_WORKSPACE/scripts/publish_data_commit.sh"
