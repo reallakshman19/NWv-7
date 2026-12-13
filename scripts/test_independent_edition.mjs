@@ -112,3 +112,13 @@ test('scoped real registry consumes available configured budget before global al
  assert.ok(two.lanes.every(row=>['world','india'].includes(row.sectionKey)));
  assert.throws(()=>publicLivePlan(env,'world,unknown'));
 });
+
+
+test('weather city selection uses real historical producer stamps, not envelope arrival',async()=>{
+ const {selectPublishedWeather}=await import('../src/services/weatherPublicationDelivery.js');
+ const key='data/weather_snapshot.json',a=JSON.parse(gitPublicationBytes(old.revision,key)),b=JSON.parse(gitPublicationBytes(next.revision,key));
+ const usable=row=>Number.isFinite(Number(row?.current?.temp))&&Number(row?.fetchedAt)>0;
+ const cities=Object.keys(b).filter(city=>usable(b[city])&&usable(a[city]));assert.ok(cities.length>0);
+ for(const city of cities){const prior=a[city],latest=b[city];const selected=selectPublishedWeather(b,city,prior,usable);assert.ok(selected);assert.equal(Number(selected.fetchedAt),Math.max(Number(prior.fetchedAt),Number(latest.fetchedAt)));if(Number(prior.fetchedAt)>=Number(latest.fetchedAt))assert.equal(selected,prior);else assert.equal(selected.sourceMode,'snapshot');}
+ assert.equal(selectPublishedWeather(b,'not-a-configured-city',null,usable),null);
+});

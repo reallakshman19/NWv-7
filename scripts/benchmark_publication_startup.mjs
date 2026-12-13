@@ -36,7 +36,10 @@ try{
    result.browser=await page.evaluate(()=>({at:performance.now(),resources:performance.getEntriesByType('resource').map(r=>({path:new URL(r.name).pathname,kind:r.initiatorType,start:r.startTime,end:r.responseEnd,bytes:r.transferSize})),longTasks:window.__startupTasks,headline:document.querySelector('#world-news article,#top-stories article')?.innerText?.slice(0,160)}));
    result.cpu=Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.filter(x=>/Duration|JSHeapUsedSize/.test(x.name)).map(x=>[x.name,x.value]));
   }catch(error){result.error=error.message;}
-  result.errors=errors;result.external=external;results.push(result);console.log('PAIRED_STARTUP '+JSON.stringify({rep,pair,mode:row.mode,shellMs:result.shellMs,firstNewsMs:result.firstNewsMs,error:result.error,errors}));await ctx.close();
+  result.errors=errors;result.external=external;results.push(result);
+  const resources=result.browser?.resources||[],tasks=result.browser?.longTasks||[];
+  const attribution={cpu:result.cpu,resourceCount:resources.length,newsRequests:resources.filter(r=>r.path.endsWith('/newsdata/sections_latest.json')),slowestResources:[...resources].sort((a,b)=>(b.end-b.start)-(a.end-a.start)).slice(0,5),longTaskCount:tasks.length,longTaskMs:tasks.reduce((n,x)=>n+x.duration,0),browserAt:result.browser?.at};
+  console.log('PAIRED_STARTUP '+JSON.stringify({rep,pair,mode:row.mode,shellMs:result.shellMs,firstNewsMs:result.firstNewsMs,error:result.error,errors,attribution}));await ctx.close();
   await writeFile(out+'/paired-startup-'+rep+'.json',JSON.stringify({scope:'10 desktop cold-start pairs, frozen real baseline bytes, external and SW unavailable',results},null,2));
  }
 }finally{await browser?.close();for(const s of servers){s.closeAllConnections?.();await new Promise(r=>s.close(r));}}

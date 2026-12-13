@@ -5,6 +5,7 @@ import {acceptPublicationEdition,clearPublicationEdition,PUBLICATION_CHANGE_EVEN
 // One lightweight metadata request per visible application, never a startup dependency.
 export function startPublicationReconciliation(){
   let timer=null,request=null,generation=0,stopped=false,pendingCheck=false;
+  let configuredBase=sharedPublicationBase();
   function schedule(minutes){if(!stopped&&minutes)timer=setTimeout(check,minutes*60000);}
   async function check(){
     clearTimeout(timer);timer=null;
@@ -27,7 +28,13 @@ export function startPublicationReconciliation(){
       if(request===owner){request=null;if(epoch===generation){if(pendingCheck){pendingCheck=false;void check();}else schedule(minutes);}}
     }
   }
-  function restart(){generation++;pendingCheck=false;clearPublicationEdition();clearPublicationClocks();request?.abort();request=null;clearTimeout(timer);timer=null;void check();}
+  function restart(){
+    generation++;pendingCheck=false;
+    const nextBase=sharedPublicationBase();
+    if(nextBase!==configuredBase||!readFreshnessPreference().manifestMinutes){clearPublicationEdition();clearPublicationClocks();}
+    configuredBase=nextBase;
+    request?.abort();request=null;clearTimeout(timer);timer=null;void check();
+  }
   const resume=()=>{if(document.visibilityState==='visible')void check();else{clearTimeout(timer);timer=null;}};
   timer=setTimeout(check,0);
   window.addEventListener(FRESHNESS_PREFERENCE_EVENT,restart);
