@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'cloudflare/sections-shadow/**'
+      - 'cloudflare/freshness-relay/**'
       - 'scripts/sections-live/**'
       - '.github/workflows/sections_shadow_check.yml'
   workflow_dispatch:
@@ -46,3 +47,9 @@ jobs:
       - name: Typecheck, test and verify Wrangler deployment dry-run
         run: npm run check
         working-directory: cloudflare/sections-shadow
+
+      - name: Bundle isolated freshness relay without deployment (advisory)
+        continue-on-error: true
+        run: |
+          cp cloudflare/freshness-relay/wrangler.toml.example cloudflare/freshness-relay/wrangler.toml
+          cloudflare/sections-shadow/node_modules/.bin/wrangler deploy --config cloudflare/freshness-relay/wrangler.toml --dry-run --outdir "$RUNNER_TEMP/nw-freshness-relay"

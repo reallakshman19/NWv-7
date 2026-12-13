@@ -71,3 +71,8 @@ benchmarks/runs/
 *.p12
 *.pfx
 docs/assets/
+
+# Separate freshness relay local account configuration and secrets
+cloudflare/freshness-relay/wrangler.toml
+cloudflare/freshness-relay/.dev.vars*
+cloudflare/freshness-relay/wrangler.local.jsonc

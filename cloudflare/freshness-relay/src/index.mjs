@@ -20,6 +20,8 @@ export async function relay(request,env){
     }catch{return reply(503,{error:'streaming_feed_unavailable'},origin);}
   }
   if(url.pathname==='/live/sections'){
+    // Operator may enable streaming without exposing CPU-heavy aggregate acquisition.
+    if(env.LIVE_AGGREGATE_ENABLED==='false')return reply(503,{error:'aggregate_acquisition_disabled',alternative:'/live/plan'},origin);
     if(env.LIVE_ACQUISITION_ENABLED!=='true')return reply(503,{error:'live_acquisition_not_configured'},origin);
     try{return reply(200,await acquireSectionsPublication(env,url.searchParams.get('sections')),origin);}
     catch{return reply(503,{error:'live_acquisition_unavailable'},origin);}

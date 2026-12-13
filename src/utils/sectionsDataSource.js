@@ -1,5 +1,4 @@
 import {readFreshnessPreference} from './freshnessPreferences.js';
-import {sharedPublicationBase} from './sharedPublication.js';
 import { PRODUCTION_RUNTIME_ENDPOINTS } from '../config/runtimeEndpoints.js';
 
 export const SECTIONS_DATA_SOURCES = Object.freeze({
@@ -43,7 +42,6 @@ export function isCloudflareSectionsPreviewConfigured() {
 }
 
 export function getConfiguredSectionsAuthority() {
-  if(sharedPublicationBase())return SECTIONS_DATA_SOURCES.GITHUB;
   const configured = String(
     import.meta.env.VITE_SECTIONS_AUTHORITY ||
     (import.meta.env.PROD ? PRODUCTION_RUNTIME_ENDPOINTS.sectionsAuthority : '')
@@ -63,7 +61,6 @@ export function getSectionsDataSource() {
   if(mode === 'hybrid') return SECTIONS_DATA_SOURCES.FRESHNESS_HYBRID;
   if(mode === 'live') return SECTIONS_DATA_SOURCES.FRESHNESS_LIVE;
   if(mode === 'snapshot') return SECTIONS_DATA_SOURCES.GITHUB;
-  if(sharedPublicationBase())return SECTIONS_DATA_SOURCES.GITHUB;
   const authority = getConfiguredSectionsAuthority();
   if (!isSectionsSourceOverrideEnabled() || typeof localStorage === 'undefined') return authority;
   try {
