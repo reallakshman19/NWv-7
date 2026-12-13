@@ -4,6 +4,8 @@ import {performance} from 'node:perf_hooks';
 import {writeFile,mkdir} from 'node:fs/promises';
 import {SHARED_PUBLICATION_PATHS} from '../src/utils/publicationPathRegistry.js';
 import {validatePublicationEdition} from '../src/utils/publicationEdition.js';
+import {parseLiveFeedText} from './sections-live/sectionsLiveAuthority.mjs';
+import {isAuthorityStoryUsable} from '../src/adapters/sectionsSnapshotAuthority.js';
 const base=new URL(process.env.FRESHNESS_RELAY_URL||'');
 if(base.protocol!=='https:'||base.username||base.password||base.search||base.hash)throw Error('Supply FRESHNESS_RELAY_URL as an HTTPS Worker root');
 base.pathname=base.pathname.replace(/\/?$/,'/');
@@ -36,10 +38,29 @@ for(const scope of scopes){
  checks.push(await attempt('stream:'+scope,async()=>{
   const p=await read('live/plan'+query);requireFact(p.response.ok&&p.receipt.cors===origin,'plan unavailable');const plan=p.json();requireFact(plan.lanes?.length>0,'no lanes');
   if(scope!=='all')requireFact(plan.lanes.every(lane=>scope.split(',').includes(lane.sectionKey)),'out-of-scope lane');
-  let successful=0,subrequests=0,unknown=0;const outcomes=[];
-  for(const lane of plan.lanes){try{const r=await read('live/feed/'+encodeURIComponent(lane.laneId)+query);const n=r.receipt.subrequests;if(n===null)unknown++;else subrequests+=Number(n);if(r.response.ok){requireFact(r.bytes.length<=plan.maxBytes,'feed exceeded budget');successful++;}outcomes.push({lane:lane.laneId,status:r.response.status});}catch(error){outcomes.push({lane:lane.laneId,error:error.message});}}
-  requireFact(successful>0,'all publisher streams failed');
-  return {selected:plan.lanes.length,successful,subrequests,unknownSubrequestReceipts:unknown,workerInvocations:plan.lanes.length+1,outcomes};
+  requireFact(Number.isInteger(plan.concurrency)&&plan.concurrency>=1&&plan.concurrency<=6,'invalid plan concurrency');
+  requireFact(Number.isInteger(plan.maxBytes)&&plan.maxBytes>=1024&&plan.maxBytes<=500000,'invalid byte limit');
+  const now=Date.now(),started=performance.now(),outcomes=[],violations=[];let next=0;
+  await Promise.all(Array.from({length:Math.min(plan.concurrency,plan.lanes.length)},async()=>{
+   while(next<plan.lanes.length){
+    const lane=plan.lanes[next++];
+    try{
+     const r=await read('live/feed/'+encodeURIComponent(lane.laneId)+query);
+     const raw=r.receipt.subrequests,n=raw===null?null:Number(raw);
+     if(!Number.isInteger(n)||n<0||n>6)violations.push(lane.laneId+': invalid or unknown subrequest receipt');
+     if(r.receipt.cors!==origin)violations.push(lane.laneId+': CORS mismatch');
+     if(r.response.ok&&r.bytes.length>plan.maxBytes)violations.push(lane.laneId+': feed exceeded byte budget');
+     let usable=0,parsed=0;
+     if(r.response.ok&&r.bytes.length<=plan.maxBytes){
+      const value=parseLiveFeedText(r.bytes.toString('utf8'),lane,now);
+      parsed=value.items.length;usable=value.items.filter(item=>isAuthorityStoryUsable(item,lane.sectionKey,now)).length;
+     }
+     outcomes.push({lane:lane.laneId,status:r.response.status,subrequests:Number.isInteger(n)?n:null,parsed,usable});
+    }catch(error){outcomes.push({lane:lane.laneId,error:error.message,subrequests:null,parsed:0,usable:0});violations.push(lane.laneId+': missing complete transport receipt');}
+   }
+  }));
+  const successful=outcomes.filter(row=>row.usable>0).length,unknown=outcomes.filter(row=>row.subrequests===null).length;
+  return {ok:violations.length===0&&successful>0,selected:plan.lanes.length,successful,subrequests:outcomes.reduce((n,row)=>n+(row.subrequests||0),0),unknownSubrequestReceipts:unknown,workerInvocations:plan.lanes.length+1,wallMs:performance.now()-started,concurrency:plan.concurrency,violations,outcomes};
  }));
 }
 const result={scope:'deployed HTTP transport, not provider CPU, not actual UI or recovery proof',at:new Date().toISOString(),checks,receipts};

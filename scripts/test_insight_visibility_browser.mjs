@@ -27,7 +27,7 @@ try{
  await vite.listen();
  const origin='http://127.0.0.1:'+vite.httpServer.address().port;
  // Headful Chromium under Xvfb, not a replaced visibilityState getter.
- browser=await chromium.launch({headless:false,...(process.env.NW_BROWSER?{executablePath:process.env.NW_BROWSER}:{})});
+ browser=await chromium.launch({headless:false,ignoreDefaultArgs:['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling'],...(process.env.NW_BROWSER?{executablePath:process.env.NW_BROWSER}:{})});
  for(const width of [1366,390]){
   const ctx=await browser.newContext({viewport:{width,height:900},ignoreHTTPSErrors:true});
   const page=await ctx.newPage();
@@ -50,8 +50,24 @@ try{
   await page.locator('article[data-reference="'+oldManifest.referenceMs+'"]').waitFor({timeout:30000});
   assert.equal(await page.locator('article').textContent(),oldManifest.stories[0].title);
   const before=await page.evaluate(()=>performance.timeOrigin);
-  const sibling=await ctx.newPage();
-  await sibling.goto(origin+'/'+entry);await sibling.bringToFront();
+  // Chromium's automation focus emulation can keep every document visible.
+  // Disable it for both actual tabs. Open a normal sibling tab in the same window.
+  const cdp=await ctx.newCDPSession(page);
+  await cdp.send('Emulation.setFocusEmulationEnabled',{enabled:false});
+  const opened=ctx.waitForEvent('page');
+  await page.evaluate(url=>window.open(url,'_blank'),origin+'/'+entry);
+  const sibling=await opened;
+  await sibling.waitForLoadState('domcontentloaded');
+  const siblingCdp=await ctx.newCDPSession(sibling);
+  await siblingCdp.send('Emulation.setFocusEmulationEnabled',{enabled:false});
+  const primaryTarget=(await cdp.send('Target.getTargetInfo')).targetInfo.targetId;
+  const siblingTarget=(await siblingCdp.send('Target.getTargetInfo')).targetInfo.targetId;
+  const primaryWindow=await cdp.send('Browser.getWindowForTarget',{targetId:primaryTarget});
+  const siblingWindow=await siblingCdp.send('Browser.getWindowForTarget',{targetId:siblingTarget});
+  await siblingCdp.send('Target.activateTarget',{targetId:siblingTarget});
+  const state=()=>page.evaluate(()=>({visibility:document.visibilityState,focus:document.hasFocus()}));
+  console.log('INSIGHT_VISIBILITY_TAB '+JSON.stringify({width,primaryWindow:primaryWindow.windowId,siblingWindow:siblingWindow.windowId,primary:await state(),sibling:await sibling.evaluate(()=>({visibility:document.visibilityState,focus:document.hasFocus()}))}));
+  assert.equal(primaryWindow.windowId,siblingWindow.windowId,'both must be actual tabs in same browser window');
   await page.waitForFunction(()=>document.visibilityState==='hidden',null,{polling:100,timeout:15000});
   const start=servers.log.length;
   servers.setPhase('edition-new');
@@ -68,7 +84,7 @@ try{
   assert.equal(servers.log.slice(start).filter(x=>x.file.endsWith(path)).length,0,'no hidden reader acquisition');
   assert.equal(await page.locator('article').getAttribute('data-reference'),String(oldManifest.referenceMs));
   assert.equal(await page.locator('article').textContent(),oldManifest.stories[0].title);
-  await page.bringToFront();
+  await cdp.send('Target.activateTarget',{targetId:primaryTarget});
   await page.waitForFunction(()=>document.visibilityState==='visible',null,{polling:100,timeout:15000});
   await page.locator('article[data-reference="'+newManifest.referenceMs+'"]').waitFor({timeout:30000});
   assert.equal(await page.locator('article').textContent(),newTitle,'new-only reader title rendered');

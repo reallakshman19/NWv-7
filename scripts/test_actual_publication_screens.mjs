@@ -1,0 +1,77 @@
+// Real compiled application routes, genuine historical Git bytes, no provider response mocks.
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {startPublicationBrowserServers} from './shared_publication_browser_server.mjs';
+import {gitPublicationBytes,INSIGHT_INCIDENT_OLD,INSIGHT_INCIDENT_NEW} from './publication_git_editions.mjs';
+const out='artifacts/actual-publication-screens',manifestPath='newsdata/insight_story_first/manifest.json',weatherPath='data/weather_snapshot.json';
+await mkdir(out,{recursive:true});
+const servers=await startPublicationBrowserServers(undefined,{revisions:[INSIGHT_INCIDENT_OLD,INSIGHT_INCIDENT_NEW]});
+const browser=await chromium.launch({headless:true,...(process.env.NW_BROWSER?{executablePath:process.env.NW_BROWSER}:{})});
+const [old,next]=servers.editions;
+const input=path=>[old,next].map(e=>JSON.parse(gitPublicationBytes(e.revision,path)));
+const [beforeInsight,afterInsight]=input(manifestPath),[beforeWeather,afterWeather]=input(weatherPath);
+const oldTitles=new Set(beforeInsight.stories.map(s=>s.title)),newTitles=afterInsight.stories.map(s=>s.title).filter(title=>!oldTitles.has(title));
+const cities=['chennai','trichy','muscat','colombo'];
+assert.ok(newTitles.length>0);
+for(const key of cities)assert.notEqual(Math.round(beforeWeather[key].current.temp),Math.round(afterWeather[key].current.temp),key);
+const results=[];
+const eventually=async(fn,message,ms=40000)=>{const until=Date.now()+ms;do{const value=await fn();if(value)return value;await new Promise(r=>setTimeout(r,150));}while(Date.now()<until);throw Error(message);};
+try{
+ for(const width of [1366,390])for(const screen of ['insight','weather']){
+  const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width===390,hasTouch:width===390,ignoreHTTPSErrors:true,serviceWorkers:'block'});
+  const page=await ctx.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const allowed=new Set([servers.origin,new URL(servers.shared).origin]);
+  await ctx.route('**/*',r=>allowed.has(new URL(r.request().url()).origin)?r.continue():r.abort());
+  await ctx.addInitScript(()=>{localStorage.setItem('preferSnapshots','true');localStorage.setItem('dailyEventAI_settings',JSON.stringify({uiMode:'classic'}));});
+  await page.clock.setFixedTime(new Date(next.committedAt+15*60000));
+  const base=servers.origin+servers.mounts[0],route=async name=>page.evaluate(name=>{location.hash='/'+name;},name);
+  const result={width,screen,pass:false,errors};
+  const start=servers.log.length;
+  try{
+   servers.setPhase('edition-old');
+   await page.goto(base+'#/settings',{waitUntil:'domcontentloaded'});
+   await page.getByRole('button',{name:'Advanced',exact:true}).click({timeout:30000});
+   await page.getByRole('textbox',{name:'Public HTTPS publication root'}).fill(servers.shared);
+   await page.getByLabel('Independent publication check interval (minutes; blank disables)').fill('1');
+   await page.getByRole('button',{name:'Save publication settings',exact:true}).click();
+   const requested=screen==='insight'?manifestPath:weatherPath;
+   const received=(revision,from=start)=>servers.log.slice(from).some(x=>x.remote&&x.file==='edition/'+revision+'/'+requested&&x.status===200);
+   // Ensure the actual metadata owner has pinned the old edition before entering the route.
+   await eventually(()=>servers.log.slice(start).some(x=>x.remote&&x.file==='publication-manifest.json'&&x.status===200),'old metadata missing');
+   await route(screen);
+   const actualTitles=async()=>page.locator('.ib-story-headline').allTextContents();
+   const readReference=async()=>{const button=page.getByRole('button',{name:'Read published reference',exact:true});if(await button.isVisible().catch(()=>false))await button.click();};
+   const checkWeather=async packet=>{
+    const readings={};
+    for(const key of cities){
+     const name=key[0].toUpperCase()+key.slice(1),chip=page.locator('[data-weather-city-strip] button').filter({hasText:name});
+     if(await chip.count()!==1)return null;
+     const temp=(await chip.locator('.wcs-chip__reading strong').textContent())?.trim();
+     if(temp!==Math.round(packet[key].current.temp)+'°')return null;
+     readings[key]=temp;
+    }
+    return readings;
+   };
+   if(screen==='insight'){
+    await eventually(async()=>{await readReference();return (await actualTitles()).some(title=>[...oldTitles].some(oldTitle=>title.includes(oldTitle)));},'old real headline not rendered');
+    assert.ok(!(await actualTitles()).some(title=>newTitles.some(newTitle=>title.includes(newTitle))),'new headline present before edition change');
+   }else result.before=await eventually(()=>checkWeather(beforeWeather),'four old actual city temperatures not visible');
+   await eventually(()=>received(old.revision),'old pinned consumer request missing');
+   const documentBefore=await page.evaluate(()=>performance.timeOrigin);
+   const switchStart=servers.log.length;
+   servers.setPhase('edition-new');
+   await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+   await eventually(()=>received(next.revision,switchStart),'new pinned consumer request missing');
+   if(screen==='insight'){
+    result.witness=await eventually(async()=>{await readReference();return (await actualTitles()).find(title=>newTitles.some(newTitle=>title.includes(newTitle)));},'new-only actual Insight headline not rendered');
+   }else result.after=await eventually(()=>checkWeather(afterWeather),'four new actual city temperatures not visible');
+   assert.equal(await page.evaluate(()=>performance.timeOrigin),documentBefore);
+   assert.deepEqual(errors,[]);
+   result.documentUnchanged=true;result.pass=true;
+  }catch(error){result.error=error.message;result.transport=servers.log.slice(start).filter(x=>x.file.endsWith(manifestPath)||x.file.endsWith(weatherPath)||x.file==='publication-manifest.json');}
+  finally{await page.screenshot({path:out+'/'+screen+'-'+width+'.png'}).catch(()=>{});results.push(result);console.log('ACTUAL_PUBLICATION_SCREEN '+JSON.stringify(result));await ctx.close();}
+ }
+}finally{await browser.close();await servers.close();await writeFile(out+'/results.json',JSON.stringify({scope:'compiled actual app routes, historical immutable Git bytes over sockets, not deployed',results},null,2));}
+assert.equal(results.filter(r=>r.pass).length,4);

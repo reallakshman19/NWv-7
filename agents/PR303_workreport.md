@@ -7,13 +7,13 @@
 | PR | #303 draft, open, no merge |
 | Branch | feat/freshness-independent-delivery-r02 |
 | Base | 9802813d025d68baaa05e15174076748f3f71e47 |
-| Production checkpoint | R18 commit containing report; parent fcefc7c080dbdbab05837af990db87ad74dd2b71 |
-| Stage | 18 — independent Insight incident replay |
-| Last completed stage | R17 19/19 decisions, 3162 smoke, 28 historical, 2 streaming and 2 concurrency; visibility replay failed precondition |
+| Production checkpoint | R19 commit containing report; parent 0c94b290579916107714a65e9fb19ea6b8ea357c |
+| Stage | 19 — actual consumer screen and lifecycle proof |
+| Last completed stage | R18 19/19 decisions, 3162 smoke, 28 historical, 2 concurrency; visibility browser focus precondition failed |
 | Engineering status | IN_PROGRESS |
-| Exact next action | Verify exact R18 Insight-specific hidden-tab and title-change receipts; then actual consumer and operational proof |
+| Exact next action | Inspect actual R19 screen and lifecycle results; address remaining actual UI and operational evidence |
 ### Handover in 60 seconds
-R17 main CI 49144200505 passed 19/19 decision tests, 3162 smoke/16 skipped, 28/28 historical browser, 2 streaming/2 concurrency. Exact visibility advisory failed before launch: Sections incident pair has unchanged reader reference. R18 pins genuine reader commits 2f56ebf (1797135694442) and a512a6f (1797168953669), 9h14m19.227s advance and new-only visible title; fetch explicit historical refs and parameterize shared test server, no runtime changes. R18 execution pending. Existing Workers untouched. No account deployment or merge; actual UI and account proof remain.
+R18 main CI 49145430235 green, 19/19, 3162 smoke, 28/28 browser, 2 concurrency. Visibility historical inputs passed, actual tab never became hidden in automation (timeout at line 55); not application failure. R19 disables automation focus/background overrides and activates actual sibling tab in same window with native CDP; adds separate actual compiled Insight/Weather route replay at two widths, genuine 4-city old/new temperatures and new-only headline. Strengthens deployed probe parser eligibility, plan concurrency and receipt/size violations. R18 desktop first-news 30 starts per mode median 1460.51→1416.76ms, p95 1874.38→1749.83ms, zero errors; not deployed Cloudflare. R19 CI pending. No deploy/merge.
 ## 1. Mission and Engineering Intent
 Source evidence: Sections 9h01m gap, weather 7h04m and Breaking 5h38m. Preserve genuine source clocks, existing producer and editorial engines, GitHub sole persistent authority. No paid services or new qualification workflows. Existing Pages publication retained until independent transport proven.
 ## 2. Mission Status
@@ -121,3 +121,6 @@ R16 CI 49143544323 job 151173827683 failed 1/19 decision tests; expected acquire
 
 ## Stage 18 — actual independent reader benchmark
 R17 main job 151175895892 and browser 151176985035: 19/19 decisions, 3162 smoke/16 skipped, 28/28 publication, 2 streaming/2 concurrency, forcedRequests corrected to 1 per width, nine Insight closure negatives on 103 assets. Advisory visibility test failed before browser launch: Sections incident pair did not advance reader reference. Real Main reader-specific commits 2f56ebfe56e39e8f7d3e9d6b5ba9a20fac578123 and a512a6f87d355346eb385752699e9174c59e2a5d, reference clocks 1797135694442 to 1797168953669 (33259227 ms). Actual first story changes, new title absent old list. R18 pins and fetches these refs, parameterizes actual replay server, asserts actual old/new title and transport count/no reload in hook harness. No runtime change or weakened assertions; R18 CI pending. Existing advisory PR description validator may report stale head; do not edit while CI runs. No actual Cloudflare account deployment, merge or activation.
+
+## Stage 19 — actual screens and native lifecycle
+R18 source/CI 49145430235 jobs 151179876109 and 151180820446: 19/19, 3162/16, 28/28 browser and two concurrency; actual reader input verified, visibility timeout before invalidations because automation tab did not become hidden. R19 removes focus emulation and disabled backgrounding flags, asserts same actual browser window and native visibility before exercising hook. Adds separate compiled app route replay two widths: genuine old/new Insight title and Weather city temperatures Chennai 23→27, Trichy 23→28, Muscat 19→25, Colombo 24→26, exact pinned consumer reads, no reload. Tests not yet run. Deployed probe counts usable parsed stories not HTTP success, records explicit invalid receipts/oversize errors and uses configured concurrency; no deployment. R18 desktop actual startup 60 starts, median −3.0%, p95 −6.6%, zero errors; shell median +2.1%. No merge, existing Workers unchanged.
