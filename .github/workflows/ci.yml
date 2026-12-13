@@ -86,6 +86,8 @@ jobs:
         run: |
           LIVE_MAX_FEEDS=10 LIVE_FEEDS_PER_SECTION=1 node scripts/probe_streaming_live_relay.mjs
           LIVE_MAX_FEEDS=41 LIVE_FEEDS_PER_SECTION=5 node scripts/probe_streaming_live_relay.mjs
+          LIVE_MAX_FEEDS=41 LIVE_FEEDS_PER_SECTION=5 LIVE_SCOPE=world node scripts/probe_streaming_live_relay.mjs
+          LIVE_MAX_FEEDS=41 LIVE_FEEDS_PER_SECTION=5 LIVE_SCOPE=world,muscat node scripts/probe_streaming_live_relay.mjs
       - name: Preserve real RSS comparison evidence
         if: github.event_name == 'pull_request' && always()
         uses: actions/upload-artifact@v4
@@ -182,6 +184,17 @@ jobs:
         if: github.event_name == 'pull_request'
         continue-on-error: true
         run: node scripts/test_streaming_sections_browser.mjs
+      - name: Actual publication concurrency and dormant cache (advisory)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: node scripts/test_publication_concurrency_browser.mjs
+      - name: Preserve publication concurrency evidence
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: publication-concurrency-browser
+          path: artifacts/publication-concurrency-browser/
+          if-no-files-found: ignore
       - name: Preserve streaming browser evidence
         if: github.event_name == 'pull_request' && always()
         uses: actions/upload-artifact@v4
