@@ -10,6 +10,7 @@ describe('freshness decision and monotonic publication',()=>{
  it('detects seven-hour scheduler gap',()=>expect(needsLivePublication(edition(now-420*min),{mode:'hybrid',minutes:15},now)).toBe(true));
  it('does not fetch live on current publication',()=>expect(needsLivePublication(edition(now-min),{mode:'hybrid',minutes:15},now)).toBe(false));
  it('does not let new envelope hide old core lane',()=>expect(needsLivePublication(edition(now,now-420*min),{mode:'hybrid',minutes:15},now)).toBe(true));
+ it('a stale regional lane triggers recovery even with fresh core lanes',()=>{const a=edition(now-min);a.sections.india=[1];a.sectionPublication.india={status:'retained',fetchedAt:now-420*min};expect(needsLivePublication(a,{mode:'hybrid',minutes:15},now)).toBe(true);});
  it('retained lane triggers recovery',()=>expect(corePublicationClock(edition(now,now,'retained'))).toBe(0));
  it('keeps good primary during relay failure',()=>{const a=edition(now-min);expect(selectNewerPublication(a,null)).toBe(a);});
  it('rejects out-of-order older result',()=>{const a=edition(now-min);expect(selectNewerPublication(a,edition(now-2*min))).toBe(a);});

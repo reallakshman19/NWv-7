@@ -59,7 +59,20 @@ jobs:
       - name: Dataset recovery policy regression
         run: node --test scripts/test_dataset_recovery.mjs scripts/test_shared_publication.mjs scripts/test_independent_edition.mjs cloudflare/freshness-relay/recovery.test.mjs
       - name: Refresh decision counterexamples
-        run: npx vitest run --config vitest.config.js src/services/freshnessSelection.test.js
+        run: npx vitest run --config vitest.config.js src/services/freshnessSelection.test.js src/services/sectionEditionRecovery.test.js
+
+      - name: Real publisher acquisition sample (advisory)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          LIVE_MAX_FEEDS: '10'
+          LIVE_FEEDS_PER_SECTION: '1'
+          LIVE_CONCURRENCY: '3'
+          LIVE_TIMEOUT_MS: '5000'
+          LIVE_MAX_SUBREQUESTS: '20'
+          LIVE_MAX_REDIRECTS: '1'
+          LIVE_MAX_FEED_BYTES: '250000'
+        run: node scripts/probe_independent_live_relay.mjs
 
       - name: Breaking News regression tests
         run: npx vitest run --config vitest.config.js src/adapters/breakingDelivery.cert.test.js src/adapters/breakingSnapshotFetcher.cert.test.js src/services/breakingNewsService.cert.test.js src/data/observability/breakingHealth.cert.test.js src/viewModels/useMainTabViewModel.cert.test.js src/context/NewsContext.sectionsAuthority.cert.test.js

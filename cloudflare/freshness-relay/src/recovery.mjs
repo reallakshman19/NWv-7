@@ -1,4 +1,5 @@
 import policy from '../../../config/dataset_recovery.json' with {type:'json'};
+import {boundedInteger,requestBudget} from './requestBudget.mjs';
 import {decide} from '../../../src/services/datasetRecoveryDecision.js';
 // Recovery policy comes from the same reviewed registry as GitHub Actions.
 // Do not use Git commit timestamps as acquisition clocks.
@@ -19,29 +20,31 @@ export async function supervise(env,now=Date.now()){
  if(!env.GITHUB_RECOVERY_TOKEN)throw Error('recovery_token_missing');
  const root='https://api.github.com/repos/'+cfg.repo;
  const api=async(path,options={})=>{
-  const response=await fetch(root+path,{...options,redirect:'error',signal:AbortSignal.timeout(10000),headers:{Authorization:'Bearer '+env.GITHUB_RECOVERY_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'freshness-supervisor','Content-Type':'application/json'}});
+  const response=await budget.fetch(root+path,{...options,redirect:'error',signal:AbortSignal.timeout(10000),headers:{Authorization:'Bearer '+env.GITHUB_RECOVERY_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'freshness-supervisor','Content-Type':'application/json'}});
   if(!response.ok)throw Error('github_http_'+response.status);
   return response.status===204?null:response.json();
  };
  const results=[];let dispatched=0;
+ const budget=requestBudget(boundedInteger(env.RECOVERY_MAX_SUBREQUESTS,1,50,'recovery_budget'));
  let commit;
  try{commit=await api('/commits/'+cfg.ref);}catch(error){return cfg.specs.map(spec=>({workflow:spec.workflow,outcome:'unavailable',reason:error.message}));}
  for(const spec of cfg.specs){
+  if(budget.remaining<1+spec.snapshots.length){results.push({workflow:spec.workflow,outcome:'subrequest_budget',remaining:budget.remaining});continue;}
   try{
    const path='/actions/workflows/'+encodeURIComponent(spec.workflow);
    const history=await api(path+'/runs?branch=main&per_page='+policy.lookbackRuns);
    const stamps=await Promise.all(spec.snapshots.map(async([file,field])=>{
     try{
-     const response=await fetch('https://raw.githubusercontent.com/'+cfg.repo+'/'+commit.sha+'/'+file,{redirect:'error',signal:AbortSignal.timeout(10000)});
+     const response=await budget.fetch('https://raw.githubusercontent.com/'+cfg.repo+'/'+commit.sha+'/'+file,{redirect:'error',signal:AbortSignal.timeout(10000)});
      if(!response.ok)return NaN;
      return sourceClock(await response.json(),field);
     }catch{return NaN;}
    }));
    const decision=decide(spec,history.workflow_runs,stamps,{repo:cfg.repo,now,policy});
-   if(decision.dispatch&&dispatched<cfg.maximum){
+   if(decision.dispatch&&dispatched<cfg.maximum&&budget.remaining){
     await api(path+'/dispatches',{method:'POST',body:JSON.stringify({ref:cfg.ref})});
     dispatched++;results.push({workflow:spec.workflow,outcome:'dispatch_requested',reason:decision.reason});
-   }else results.push({workflow:spec.workflow,outcome:decision.dispatch?'dispatch_budget':decision.reason});
+   }else results.push({workflow:spec.workflow,outcome:decision.dispatch?(budget.remaining?'dispatch_budget':'subrequest_budget'):decision.reason});
   }catch(error){results.push({workflow:spec.workflow,outcome:'unavailable',reason:error.message});}
  }
  return results;

@@ -14,7 +14,12 @@ export function needsLivePublication(snapshot, {mode,minutes}, now = Date.now())
   if (mode === 'live') return true;
   if (mode !== 'hybrid') return false;
   const at = corePublicationClock(snapshot);
-  return !at || !Number.isFinite(minutes) || at > now || now-at >= minutes*60000;
+  if(!at||!Number.isFinite(minutes)||at>now||now-at>=minutes*60000)return true;
+  return Object.entries(snapshot.sectionPublication||{}).some(([lane,meta])=>{
+    if(!snapshot.sections?.[lane]?.length&&meta.status!=='unavailable')return false;
+    const stamp=Number(meta.fetchedAt);
+    return meta.status!=='fresh'||!Number.isFinite(stamp)||stamp<=0||stamp>now||now-stamp>=minutes*60000;
+  });
 }
 export function preservesLaneCoverage(primary,alternative){
   return Object.entries(primary?.sections||{}).every(([lane,items])=>{

@@ -5,22 +5,25 @@ import {buildSectionsSourceRegistryAuthority} from '../../../scripts/top-stories
 import {acquireLiveLane,assembleLiveSections,buildLiveLaneDefinitions} from '../../../scripts/sections-live/sectionsLiveAuthority.mjs';
 import {isAuthorityStoryUsable} from '../../../src/adapters/sectionsSnapshotAuthority.js';
 
-function boundedInteger(value,min,max){
-  const n=Number(value);
-  if(!Number.isInteger(n)||n<min||n>max)throw Error('invalid_live_budget');
-  return n;
-}
+import {boundedInteger,requestBudget,registeredFeedFetch} from './requestBudget.mjs';
+const authority=buildSectionsSourceRegistryAuthority(registry);
+const lanes=buildLiveLaneDefinitions(authority);
+const integer=(value,min,max)=>boundedInteger(value,min,max,'live_budget');
 export function liveConfiguration(env){
-  const maxFeeds=boundedInteger(env.LIVE_MAX_FEEDS,1,41);
-  const perSection=boundedInteger(env.LIVE_FEEDS_PER_SECTION,1,5);
-  const concurrency=boundedInteger(env.LIVE_CONCURRENCY,1,6);
-  const timeoutMs=boundedInteger(env.LIVE_TIMEOUT_MS,1000,15000);
-  return {maxFeeds,perSection,concurrency,timeoutMs};
+  const maxFeeds=integer(env.LIVE_MAX_FEEDS,1,lanes.length);
+  const perSection=integer(env.LIVE_FEEDS_PER_SECTION,1,Math.max(...Object.values(authority.feedCounts)));
+  const concurrency=integer(env.LIVE_CONCURRENCY,1,6);
+  const timeoutMs=integer(env.LIVE_TIMEOUT_MS,1000,15000);
+  const maxSubrequests=integer(env.LIVE_MAX_SUBREQUESTS,1,50);
+  const maxRedirects=integer(env.LIVE_MAX_REDIRECTS,0,5);
+  const maxBytes=integer(env.LIVE_MAX_FEED_BYTES,1024,500000);
+  return {maxFeeds,perSection,concurrency,timeoutMs,maxSubrequests,maxRedirects,maxBytes};
 }
 export async function acquireSectionsPublication(env){
-  const {maxFeeds,perSection,concurrency,timeoutMs}=liveConfiguration(env);
-  const authority=buildSectionsSourceRegistryAuthority(registry);
-  const all=buildLiveLaneDefinitions(authority);
+  const {maxFeeds,perSection,concurrency,timeoutMs,maxSubrequests,maxRedirects,maxBytes}=liveConfiguration(env);
+  const all=lanes,budget=requestBudget(maxSubrequests);
+  const hosts=new Set(all.flatMap(lane=>{try{return [new URL(lane.feedUrl).hostname.replace(/^www\./,'')];}catch{return [];}}));
+  const fetchImpl=registeredFeedFetch(budget,hosts,maxRedirects);
   const sections=Object.keys(authority.canonicalRegistry.sections);
   const bySection=new Map(sections.map(key=>[key,all.filter(l=>l.sectionKey===key).sort((a,b)=>a.tier.localeCompare(b.tier))]));
   // Round-robin across actual lanes so a small budget does not starve an
@@ -34,7 +37,8 @@ export async function acquireSectionsPublication(env){
   await Promise.all(Array.from({length:Math.min(concurrency,selected.length)},async()=>{
     while(next<selected.length){
       const lane=selected[next++];
-      results.push(await acquireLiveLane(lane,{nowMs:now,timeoutMs}));
+      if(!budget.remaining)break;
+      results.push(await acquireLiveLane(lane,{nowMs:now,timeoutMs,maxBytes,fetchImpl}));
     }
   }));
   const assembled=assembleLiveSections(results,now);
@@ -48,5 +52,8 @@ export async function acquireSectionsPublication(env){
     successful:results.filter(r=>r.lane.sectionKey===key&&r.disposition==='OK').length
   }]));
   return {schemaVersion:2,fetchedAt:now,contentHash:assembled.inputEvidenceDigest,
-    sections:assembled.sectionItems,sectionPublication,provisional:true,sourceCoverage};
+    sections:assembled.sectionItems,sectionPublication,provisional:true,sourceCoverage,
+    acquisitionReceipt:{startedAt:now,completedAt:Date.now(),registeredLanes:all.length,selectedLanes:selected.length,
+      attemptedLanes:results.length,successfulLanes:results.filter(r=>r.disposition==='OK').length,subrequests:budget.used,
+      subrequestLimit:maxSubrequests,dispositions:Object.fromEntries(results.map(r=>[r.lane.laneId,{status:r.disposition,httpStatus:r.httpStatus,itemCount:r.items.length,durationMs:r.durationMs}]))}};
 }

@@ -4,12 +4,13 @@ main = "src/index.mjs"
 compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 # Set GITHUB_REPOSITORY, GITHUB_REF, ALLOWED_ORIGINS, RECOVERY_WORKFLOWS,
-# RECOVERY_MAX_DISPATCHES under [vars]. Recovery timing is in config/dataset_recovery.json.
+# RECOVERY_MAX_DISPATCHES, RECOVERY_MAX_SUBREQUESTS under [vars]. Recovery timing is in config/dataset_recovery.json.
 # Configure GITHUB_RECOVERY_TOKEN with wrangler secret put (Actions write,
 # Contents read on the one repository); never expose it in browser settings.
 # MANIFEST_CACHE_SECONDS controls in-isolate metadata cache; optional GITHUB_MANIFEST_TOKEN secret (Contents read).
 # Configure [triggers] crons after selecting the operator cadence.
 
 # Optional independent RSS: LIVE_ACQUISITION_ENABLED, LIVE_MAX_FEEDS,
-# LIVE_FEEDS_PER_SECTION, LIVE_CONCURRENCY, LIVE_TIMEOUT_MS are explicit vars.
+# LIVE_FEEDS_PER_SECTION, LIVE_CONCURRENCY, LIVE_TIMEOUT_MS, LIVE_MAX_SUBREQUESTS,
+# LIVE_MAX_REDIRECTS and LIVE_MAX_FEED_BYTES are explicit vars.
 # Measure actual CPU/subrequest usage before choosing a production feed budget.
