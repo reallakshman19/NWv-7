@@ -14,6 +14,10 @@ describe('freshness decision and monotonic publication',()=>{
  it('keeps good primary during relay failure',()=>{const a=edition(now-min);expect(selectNewerPublication(a,null)).toBe(a);});
  it('rejects out-of-order older result',()=>{const a=edition(now-min);expect(selectNewerPublication(a,edition(now-2*min))).toBe(a);});
  it('adopts fresher compatible whole edition',()=>{const b=edition(now);expect(selectNewerPublication(edition(now-min),b)).toBe(b);});
+ it('never replaces a complete primary with a partial live edition',()=>{
+   const a=edition(now-min);a.sections.india=[1];
+   expect(selectNewerPublication(a,edition(now))).toBe(a);
+ });
  it('requires explicit interval for hybrid',()=>expect(()=>validateFreshnessPreference({mode:'hybrid',minutes:null})).toThrow());
  it('rejects credentials and non-HTTPS relay',()=>expect(()=>validateFreshnessPreference({mode:'live',relay:'http://user:secret@example.com'})).toThrow());
 });

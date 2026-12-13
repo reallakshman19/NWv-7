@@ -1,6 +1,9 @@
 // Explicit browser preference; legacy mode remains unchanged until configured.
 export const FRESHNESS_PREFERENCE_EVENT = 'nw:publication-preference';
-const key = 'nw_freshness_policy_v1';
+const key = () => {
+  try {return 'nw_freshness_policy_v1:'+new URL(import.meta.env?.BASE_URL||'./',globalThis.location.href).pathname;}
+  catch{return 'nw_freshness_policy_v1';}
+};
 export const FRESHNESS_MODES = ['existing','snapshot','hybrid','live'];
 export function validateFreshnessPreference(value) {
   const mode = value?.mode;
@@ -17,14 +20,14 @@ export function validateFreshnessPreference(value) {
 }
 export function readFreshnessPreference() {
   try {
-    const raw = globalThis.localStorage?.getItem(key);
+    const raw = globalThis.localStorage?.getItem(key());
     if (raw) return validateFreshnessPreference(JSON.parse(raw));
   } catch { /* Existing runtime remains available. */ }
   return {mode:'existing',minutes:null,relay:''};
 }
 export function saveFreshnessPreference(value) {
   const policy = validateFreshnessPreference(value);
-  globalThis.localStorage.setItem(key, JSON.stringify(policy));
+  globalThis.localStorage.setItem(key(), JSON.stringify(policy));
   return policy;
 }
 export function notifyPublicationPreference() {

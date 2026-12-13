@@ -16,11 +16,21 @@ export function needsLivePublication(snapshot, {mode,minutes}, now = Date.now())
   const at = corePublicationClock(snapshot);
   return !at || !Number.isFinite(minutes) || at > now || now-at >= minutes*60000;
 }
+export function preservesLaneCoverage(primary,alternative){
+  return Object.entries(primary?.sections||{}).every(([lane,items])=>{
+    if(!Array.isArray(items)||!items.length)return true;
+    const candidate=alternative?.sections?.[lane];
+    const meta=alternative?.sectionPublication?.[lane];
+    const a=Number(primary.sectionPublication?.[lane]?.fetchedAt??primary.fetchedAt);
+    const b=Number(meta?.fetchedAt??alternative?.fetchedAt);
+    return Array.isArray(candidate)&&candidate.length>0&&(!meta||meta.status==='fresh')&&b>=a;
+  });
+}
 export function selectNewerPublication(primary, alternative) {
   if (!primary) return alternative;
   if (!alternative) return primary;
   const a = corePublicationClock(primary), b = corePublicationClock(alternative);
   // Never replace a healthy core with an incomplete edition; rank whole editions,
   // not individual cross-epoch lanes.
-  return b > a && Number(alternative.fetchedAt) >= Number(primary.fetchedAt) ? alternative : primary;
+  return b > a && Number(alternative.fetchedAt) >= Number(primary.fetchedAt) && preservesLaneCoverage(primary,alternative) ? alternative : primary;
 }

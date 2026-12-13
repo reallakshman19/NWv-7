@@ -220,7 +220,7 @@ async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDa
       try {
         const snapshot = await requestSnapshotUrl(addRefreshToken(policy.relay, token), Math.min(CLOUDFLARE_BUDGET_MS, budgetMs));
         checkSnapshotAuthority(snapshot, 'Cloudflare');
-        alternative = withRuntimeSource(snapshot, requestedSource, 'stateless_live');
+        alternative = withRuntimeSource({...snapshot,provisional:true}, requestedSource, 'stateless_live');
       } catch (error) { relayError = error; }
     };
     if (requestedSource === SECTIONS_DATA_SOURCES.FRESHNESS_LIVE) await Promise.all([readPrimary(),readRelay()]);
@@ -340,7 +340,9 @@ function getFreshMemorySnapshot(force, requestedSource = getSectionsDataSource()
   if (force || !memorySnapshot) return null;
   if (memorySnapshot.requestedSource !== requestedSource) return null;
   const ageMs = Date.now() - memorySnapshot.loadedAt;
-  if (ageMs < 0 || ageMs >= SECTION_SNAPSHOT_TTL_MS ||
+  const preference = readFreshnessPreference();
+  const ttl = preference.mode === 'hybrid' && preference.minutes ? Math.min(SECTION_SNAPSHOT_TTL_MS,preference.minutes*60000) : SECTION_SNAPSHOT_TTL_MS;
+  if (ageMs < 0 || ageMs >= ttl ||
       getSectionsDataSourceRuntimeStatus()?.failed ||
       !classifySectionsSnapshotAuthority(memorySnapshot.snapshot).valid) return null;
   return memorySnapshot.snapshot;

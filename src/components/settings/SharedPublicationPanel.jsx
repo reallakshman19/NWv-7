@@ -1,6 +1,8 @@
 import React,{useState} from 'react';
 import {saveSharedPublicationBase,sharedPublicationBase,normalizeSharedPublicationBase} from '../../utils/sharedPublication.js';
 import {readFreshnessPreference,saveFreshnessPreference,validateFreshnessPreference,notifyPublicationPreference} from '../../utils/freshnessPreferences.js';
+import {clearEnvelopeCache} from '../../data/orchestrator/useDataset.js';
+import {clearNewsCache} from '../../services/rssAggregator.js';
 import {clearSectionsSnapshotLoadCache} from '../../adapters/sectionsSnapshotLoader.js';
 
 export default function SharedPublicationPanel(){
@@ -12,7 +14,7 @@ export default function SharedPublicationPanel(){
      const next=validateFreshnessPreference(policy);
      if(value.trim()&&!normalizeSharedPublicationBase(value))throw Error('Enter a public HTTPS publication root without credentials, query or fragment.');
      saveSharedPublicationBase(value);saveFreshnessPreference(next);
-     clearSectionsSnapshotLoadCache();notifyPublicationPreference();
+     clearSectionsSnapshotLoadCache();clearEnvelopeCache();clearNewsCache();notifyPublicationPreference();
      setMessage('Saved. New requests use these settings; existing content remains visible.');
    }catch(e){setMessage(e.message||'Publication setting could not be saved');}
  }
