@@ -2,16 +2,8 @@
 import {currentPublicationEdition,pinnedPublicationUrl} from './publicationEdition.js';
 import {publicationPathFromUrl,extractPublicationClocks,recordPublicationClocks} from './publicationClocks.js';
 const KEY='nw_shared_publication_base';
-const PATHS=new Set([
- 'newsdata/sections_latest.json','newsdata/breaking_latest.json',
- 'newsdata/insight_latest.json','newsdata/buzz_retained_latest.json',
- 'data/weather_snapshot.json','data/up_ahead.json','data/retail_offers.json',
- 'data/epaper_data.json','data/market_economy_news.json',
- 'data/civic/muscat.json','data/civic/chennai.json',
- 'data/travel-local-chennai.json','data/travel-local-trichy.json',
- 'data/travel-local-muscat.json','data/travel-local-colombo.json'
-]);
-export const SHARED_PUBLICATION_PATHS=Object.freeze([...PATHS]);
+import {SHARED_PUBLICATION_PATHS,isRegisteredPublicationPath} from './publicationPathRegistry.js';
+export {SHARED_PUBLICATION_PATHS};
 export function normalizeSharedPublicationBase(value){
  if(typeof value!=='string'||!value.trim())return '';
  try{const url=new URL(value.trim());
@@ -37,7 +29,7 @@ export function saveSharedPublicationBase(value){
 }
 export function sharedPublicationUrl(path,base=sharedPublicationBase()){
  const clean=String(path).replace(/^\/+/, '');
- if(!PATHS.has(clean)&&!/^newsdata\/insight_story_first\/(?:manifest(?:\.previous)?|(?:detail|candidates)-[a-f0-9]{64})\.json$/.test(clean))return null;
+ if(!isRegisteredPublicationPath(clean))return null;
  const normalized=normalizeSharedPublicationBase(base);
  return normalized?(pinnedPublicationUrl(clean,normalized)||new URL(clean,normalized).href):null;
 }

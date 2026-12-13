@@ -1,3 +1,4 @@
+import {validatePublicationEdition} from '../../../src/utils/publicationEdition.js';
 import {allowedPublication} from './publicationPaths.mjs';
 export function editionFromPublicTree(revision,committedAt,tree){
   if(!/^[a-f0-9]{40}$/.test(revision)||!Number.isFinite(committedAt)||committedAt<=0||tree?.truncated||!Array.isArray(tree?.tree))throw Error('invalid_public_tree');
@@ -5,7 +6,9 @@ export function editionFromPublicTree(revision,committedAt,tree){
   for(const row of tree.tree){
     if(row.type==='blob'&&allowedPublication(row.path)&&/^[a-f0-9]{40}$/.test(row.sha)&&Number.isSafeInteger(row.size)&&row.size>=0)files[row.path]={blob:row.sha,size:row.size};
   }
-  return {version:1,revision,committedAt,files};
+  const edition={version:1,revision,committedAt,files};
+  if(!validatePublicationEdition(edition))throw Error('incomplete_publication_edition');
+  return edition;
 }
 const cache=new Map();
 export async function loadEdition(env){

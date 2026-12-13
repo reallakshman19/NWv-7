@@ -19,7 +19,7 @@ const cacheMetadata = new Map();
 const inFlight = new Map();
 const requestOwners = new Map();
 const editionFlights=new Map();
-const editionTails=new Map(),inFlightVersions=new Map();
+const editionTails=new Map(),inFlightVersions=new Map(),inFlightForced=new Map();
 let cacheGeneration=0;
 const versionFor=datasetId=>publicationFingerprint(publicationDependencies[datasetId]||[]);
 const fetchLifecycleByEnvelope = new WeakMap();
@@ -135,7 +135,7 @@ function readCachedEnvelope(context) {
 }
 
 function readInFlightEnvelope(context) {
-  if (context.bypassCache || !inFlight.has(context.cacheKey) || inFlightVersions.get(context.cacheKey)!==context.publicationVersion) return null;
+  if (!inFlight.has(context.cacheKey) || inFlightVersions.get(context.cacheKey)!==context.publicationVersion || (context.bypassCache&&!inFlightForced.get(context.cacheKey))) return null;
   return inFlight.get(context.cacheKey).then(env => decorateFromContext(env, context, 'in-flight'));
 }
 
@@ -164,11 +164,11 @@ function startLoaderRequest(context, previousInsight) {
     })
     .catch(error=>{finish({outcome:requestOwners.get(context.cacheKey)===owner?'failed':'superseded',reasonCodes:[requestOwners.get(context.cacheKey)===owner?'FEED-09':'APP-10']});throw error;})
     .finally(() => {
-      if (inFlight.get(context.cacheKey) === promise){inFlight.delete(context.cacheKey);inFlightVersions.delete(context.cacheKey);}
+      if (inFlight.get(context.cacheKey) === promise){inFlight.delete(context.cacheKey);inFlightVersions.delete(context.cacheKey);inFlightForced.delete(context.cacheKey);}
       if (requestOwners.get(context.cacheKey) === owner) requestOwners.delete(context.cacheKey);
     });
 
-  inFlight.set(context.cacheKey, promise);inFlightVersions.set(context.cacheKey,context.publicationVersion);
+  inFlight.set(context.cacheKey, promise);inFlightVersions.set(context.cacheKey,context.publicationVersion);inFlightForced.set(context.cacheKey,context.bypassCache);
   return promise;
 }
 
@@ -281,7 +281,7 @@ export function clearEnvelopeCache() {
   envelopeCache.clear();
   cacheMetadata.clear();
   inFlight.clear();
-  requestOwners.clear();editionFlights.clear();editionTails.clear();inFlightVersions.clear();cacheGeneration++;
+  requestOwners.clear();editionFlights.clear();editionTails.clear();inFlightVersions.clear();inFlightForced.clear();cacheGeneration++;
 }
 
 export function __clearDatasetCacheForTest() {

@@ -2,8 +2,8 @@ import {liveConfiguration,livePlan} from './liveSections.mjs';
 import {requestBudget,registeredFeedFetch} from './requestBudget.mjs';
 // Only selected registry IDs; never arbitrary URLs. Stream bytes without XML
 // parsing, hashing or aggregation. Both sides enforce response size.
-export async function streamFeed(env,id,origin){
- const config=liveConfiguration(env),{selected}=livePlan(env);
+export async function streamFeed(env,id,origin,scope=null){
+ const config=liveConfiguration(env),{selected}=livePlan(env,scope);
  const lane=selected.find(row=>row.laneId===id);
  if(!lane)return new Response('unknown registered feed',{status:404});
  const hosts=new Set(selected.map(row=>new URL(row.feedUrl).hostname.replace(/^www\./,'')));

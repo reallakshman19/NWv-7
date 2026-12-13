@@ -19,25 +19,24 @@ export function liveConfiguration(env){
   const maxBytes=integer(env.LIVE_MAX_FEED_BYTES,1024,500000);
   return {maxFeeds,perSection,concurrency,timeoutMs,maxSubrequests,maxRedirects,maxBytes};
 }
-export function livePlan(env){
+export function livePlan(env,scope=null){
  const {maxFeeds,perSection,concurrency,maxBytes}=liveConfiguration(env);const all=lanes;
   const sections=Object.keys(authority.canonicalRegistry.sections);
-  const bySection=new Map(sections.map(key=>[key,all.filter(l=>l.sectionKey===key).sort((a,b)=>a.tier.localeCompare(b.tier))]));
+  const requestedSections=scope==null?sections:[...new Set(scope.split(','))];
+  if(!requestedSections.length||requestedSections.some(key=>!sections.includes(key)))throw Error('unknown_registered_section');
+  const bySection=new Map(requestedSections.map(key=>[key,all.filter(l=>l.sectionKey===key).sort((a,b)=>a.tier.localeCompare(b.tier))]));
   // Round-robin across actual lanes so a small budget does not starve an
   // entire section merely because it appears later in the registry.
   const selected=[];
-  for(let round=0;round<perSection;round++)for(const key of sections){
+  for(let round=0;round<perSection;round++)for(const key of requestedSections){
     const lane=bySection.get(key)[round];
     if(lane&&selected.length<maxFeeds)selected.push(lane);
   }
 
- return {sections,selected,concurrency,maxBytes};
+ return {sections,requestedSections,selected,concurrency,maxBytes};
 }
 export function scopedLivePlan(env,scope){
- const plan=livePlan(env);
- const requestedSections=scope==null?plan.sections:[...new Set(scope.split(',').filter(key=>plan.sections.includes(key)))];
- if(!requestedSections.length||scope!=null&&scope.split(',').some(key=>!plan.sections.includes(key)))throw Error('unknown_registered_section');
- return {...plan,requestedSections,selected:plan.selected.filter(lane=>requestedSections.includes(lane.sectionKey))};
+ return livePlan(env,scope);
 }
 export function publicLivePlan(env,scope=null){
  const {sections,requestedSections,selected,concurrency,maxBytes}=scopedLivePlan(env,scope);

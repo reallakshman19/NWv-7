@@ -84,3 +84,31 @@ test('real registry targets one overdue section instead of 41 feeds',async()=>{
  assert.ok(one.lanes.every(lane=>lane.sectionKey==='world'&&all.lanes.some(full=>full.laneId===lane.laneId)));
  assert.throws(()=>publicLivePlan(env,'https://example.com/'));
 });
+
+test('incomplete historical edition cannot displace last complete revision',()=>{
+ const base='https://publication.example/',expires=Date.now()+60000;
+ clearPublicationEdition();acceptPublicationEdition(base,old,expires);
+ for(const p of SHARED_PUBLICATION_PATHS){
+  const files={...next.files};delete files[p];
+  assert.equal(acceptPublicationEdition(base,{...next,files},expires),null,p);
+  assert.equal(pinnedPublicationUrl(path,base),base+'edition/'+old.revision+'/'+path);
+ }
+ assert.equal(acceptPublicationEdition(base,{...next,files:{}},expires),null);
+ assert.ok(acceptPublicationEdition(base,next,expires));clearPublicationEdition();
+});
+test('equal-clock conflicting historical revision cannot regress accepted edition',()=>{
+ const base='https://publication.example/',expires=Date.now()+60000;
+ clearPublicationEdition();acceptPublicationEdition(base,next,expires);
+ assert.equal(acceptPublicationEdition(base,{...old,committedAt:next.committedAt},expires),null);
+ assert.equal(pinnedPublicationUrl(path,base),base+'edition/'+next.revision+'/'+path);
+ clearPublicationEdition();
+});
+test('scoped real registry consumes available configured budget before global allocation',async()=>{
+ const {publicLivePlan}=await import('../cloudflare/freshness-relay/src/liveSections.mjs');
+ const env={LIVE_MAX_FEEDS:'10',LIVE_FEEDS_PER_SECTION:'5',LIVE_CONCURRENCY:'3',LIVE_TIMEOUT_MS:'5000',LIVE_MAX_SUBREQUESTS:'50',LIVE_MAX_REDIRECTS:'1',LIVE_MAX_FEED_BYTES:'250000'};
+ const one=publicLivePlan(env,'world'),two=publicLivePlan(env,'world,india'),all=publicLivePlan(env);
+ assert.equal(one.lanes.length,5);assert.equal(all.lanes.length,10);
+ assert.ok(two.lanes.length>5&&two.lanes.length<=10);
+ assert.ok(two.lanes.every(row=>['world','india'].includes(row.sectionKey)));
+ assert.throws(()=>publicLivePlan(env,'world,unknown'));
+});

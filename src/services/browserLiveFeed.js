@@ -28,13 +28,15 @@ export async function fetchBrowserLivePublication(endpoint,{signal,targets=null}
  const response=await read(planPath);if(!response.ok)throw Error('streaming_plan_unavailable');
  const plan=await response.json();
  if(!Array.isArray(plan.lanes)||plan.lanes.length<1||plan.lanes.length>41||!Array.isArray(plan.sections)||plan.sections.length!==10||!Number.isInteger(plan.concurrency)||plan.concurrency<1||plan.concurrency>6||!Number.isInteger(plan.maxBytes)||plan.maxBytes<1024||plan.maxBytes>500000)throw Error('invalid_streaming_plan');
- const ids=new Set();for(const lane of plan.lanes){if(!/^[a-zA-Z]+:\d{2}:[a-f0-9]{12}$/.test(lane.laneId||'')||ids.has(lane.laneId)||!plan.sections.includes(lane.sectionKey))throw Error('invalid_streaming_lane');ids.add(lane.laneId);}
+ const requested=plan.requestedSections||plan.sections;
+ if(!Array.isArray(requested)||requested.some(key=>!plan.sections.includes(key))||(targets?.length&&(requested.length!==new Set(targets).size||targets.some(key=>!requested.includes(key)))))throw Error('invalid_streaming_scope');
+ const ids=new Set();for(const lane of plan.lanes){if(!/^[a-zA-Z]+:\d{2}:[a-f0-9]{12}$/.test(lane.laneId||'')||ids.has(lane.laneId)||!requested.includes(lane.sectionKey))throw Error('invalid_streaming_lane');ids.add(lane.laneId);}
  const now=Date.now(),results=[];let next=0;
  await Promise.all(Array.from({length:Math.min(plan.concurrency,plan.lanes.length)},async()=>{
   while(next<plan.lanes.length){
    signal?.throwIfAborted();const lane=plan.lanes[next++];const started=Date.now();
    try{
-    const r=await read('feed/'+encodeURIComponent(lane.laneId));if(!r.ok)throw Error('feed_http_'+r.status);
+    const r=await read('feed/'+encodeURIComponent(lane.laneId)+(targets?.length?'?'+new URLSearchParams({sections:targets.join(',')}):''));if(!r.ok)throw Error('feed_http_'+r.status);
     const parsed=await parseBrowserLiveFeed(await readResponseTextWithLimit(r,plan.maxBytes),lane,now);
     results.push({lane,disposition:parsed.items.length?'OK':'EMPTY',items:parsed.items,httpStatus:r.status,errorCode:null,diagnostics:parsed.diagnostics,durationMs:Date.now()-started});
    }catch(error){signal?.throwIfAborted();results.push({lane,disposition:'HTTP_ERROR',items:[],httpStatus:null,errorCode:error.message,diagnostics:{},durationMs:Date.now()-started});}

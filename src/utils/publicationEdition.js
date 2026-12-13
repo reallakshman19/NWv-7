@@ -1,9 +1,10 @@
+import {SHARED_PUBLICATION_PATHS,isRegisteredPublicationPath} from './publicationPathRegistry.js';
 // Immutable Git tree identities; never compare hashes as chronological clocks.
 export const PUBLICATION_CHANGE_EVENT='nw:publication-edition';
 const SHA=/^[a-f0-9]{40}$/;
 export function validatePublicationEdition(value){
   if(value?.version!==1||!SHA.test(value.revision||'')||!Number.isFinite(value.committedAt)||value.committedAt<=0||!value.files||Array.isArray(value.files)||typeof value.files!=='object')return false;
-  return Object.values(value.files).every(x=>SHA.test(x?.blob||'')&&Number.isSafeInteger(x.size)&&x.size>=0);
+  return SHARED_PUBLICATION_PATHS.every(path=>Object.hasOwn(value.files,path))&&Object.entries(value.files).every(([path,x])=>isRegisteredPublicationPath(path)&&SHA.test(x?.blob||'')&&Number.isSafeInteger(x.size)&&x.size>0);
 }
 export function publicationChanges(previous,next){
   if(!validatePublicationEdition(next))return [];
@@ -20,7 +21,8 @@ export function currentPublicationEdition(base,now=Date.now()){
 export function acceptPublicationEdition(base,edition,expiresAt){
   if(!validatePublicationEdition(edition)||edition.committedAt>Date.now()+300000)return null;
   const prior=accepted?.base===base?accepted.edition:null;
-  if(prior&&edition.committedAt<prior.committedAt)return null;
+  // Equal-clock conflicting revisions cannot be ordered by their SHA. Retain the accepted edition.
+  if(prior&&(edition.committedAt<prior.committedAt||(edition.committedAt===prior.committedAt&&edition.revision!==prior.revision)))return null;
   if(accepted&&accepted.base!==base){rootVersion++;pathVersions.clear();}
   const changed=publicationChanges(prior,edition);
   for(const path of changed)pathVersions.set(path,++serial);

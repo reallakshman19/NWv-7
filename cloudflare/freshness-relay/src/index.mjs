@@ -16,7 +16,7 @@ export async function relay(request,env){
     if(env.LIVE_ACQUISITION_ENABLED!=='true')return reply(503,{error:'live_acquisition_not_configured'},origin);
     try{
       if(url.pathname==='/live/plan')return reply(200,publicLivePlan(env,url.searchParams.get('sections')),origin);
-      return await streamFeed(env,decodeURIComponent(url.pathname.slice('/live/feed/'.length)),origin);
+      return await streamFeed(env,decodeURIComponent(url.pathname.slice('/live/feed/'.length)),origin,url.searchParams.get('sections'));
     }catch{return reply(503,{error:'streaming_feed_unavailable'},origin);}
   }
   if(url.pathname==='/live/sections'){
