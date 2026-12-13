@@ -1,0 +1,26 @@
+// Transport-independent decision logic; never turn arrival time into freshness.
+export function corePublicationClock(snapshot) {
+  const clock = Number(snapshot?.fetchedAt);
+  if (!Number.isFinite(clock) || clock <= 0) return 0;
+  return Math.min(clock, ...['topStories','world'].map(lane => {
+    const meta = snapshot.sectionPublication?.[lane];
+    if (!Array.isArray(snapshot.sections?.[lane]) || !snapshot.sections[lane].length) return 0;
+    if (meta && meta.status !== 'fresh') return 0;
+    const at = Number(meta ? meta.fetchedAt : clock);
+    return Number.isFinite(at) && at > 0 ? at : 0;
+  }));
+}
+export function needsLivePublication(snapshot, {mode,minutes}, now = Date.now()) {
+  if (mode === 'live') return true;
+  if (mode !== 'hybrid') return false;
+  const at = corePublicationClock(snapshot);
+  return !at || !Number.isFinite(minutes) || at > now || now-at >= minutes*60000;
+}
+export function selectNewerPublication(primary, alternative) {
+  if (!primary) return alternative;
+  if (!alternative) return primary;
+  const a = corePublicationClock(primary), b = corePublicationClock(alternative);
+  // Never replace a healthy core with an incomplete edition; rank whole editions,
+  // not individual cross-epoch lanes.
+  return b > a && Number(alternative.fetchedAt) >= Number(primary.fetchedAt) ? alternative : primary;
+}

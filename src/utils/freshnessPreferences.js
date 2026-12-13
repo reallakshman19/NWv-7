@@ -1,0 +1,32 @@
+// Explicit browser preference; legacy mode remains unchanged until configured.
+export const FRESHNESS_PREFERENCE_EVENT = 'nw:publication-preference';
+const key = 'nw_freshness_policy_v1';
+export const FRESHNESS_MODES = ['existing','snapshot','hybrid','live'];
+export function validateFreshnessPreference(value) {
+  const mode = value?.mode;
+  if (!FRESHNESS_MODES.includes(mode)) throw Error('Unknown publication mode');
+  const minutes = value?.minutes === '' || value?.minutes == null ? null : Number(value.minutes);
+  if (minutes !== null && (!Number.isInteger(minutes) || minutes < 1 || minutes > 720)) throw Error('Enter 1–720 minutes');
+  if (mode === 'hybrid' && minutes === null) throw Error('Hybrid requires a freshness interval');
+  const relay = String(value?.relay || '').trim();
+  if (relay) {
+    const u = new URL(relay);
+    if (u.protocol !== 'https:' || u.username || u.password || u.search || u.hash) throw Error('Enter a trusted HTTPS relay endpoint');
+  }
+  return {mode, minutes, relay};
+}
+export function readFreshnessPreference() {
+  try {
+    const raw = globalThis.localStorage?.getItem(key);
+    if (raw) return validateFreshnessPreference(JSON.parse(raw));
+  } catch { /* Existing runtime remains available. */ }
+  return {mode:'existing',minutes:null,relay:''};
+}
+export function saveFreshnessPreference(value) {
+  const policy = validateFreshnessPreference(value);
+  globalThis.localStorage.setItem(key, JSON.stringify(policy));
+  return policy;
+}
+export function notifyPublicationPreference() {
+  globalThis.window?.dispatchEvent(new Event(FRESHNESS_PREFERENCE_EVENT));
+}

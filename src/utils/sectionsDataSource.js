@@ -1,8 +1,11 @@
+import {readFreshnessPreference} from './freshnessPreferences.js';
 import {sharedPublicationBase} from './sharedPublication.js';
 import { PRODUCTION_RUNTIME_ENDPOINTS } from '../config/runtimeEndpoints.js';
 
 export const SECTIONS_DATA_SOURCES = Object.freeze({
   GITHUB: 'github_static',
+  FRESHNESS_HYBRID: 'freshness_hybrid',
+  FRESHNESS_LIVE: 'freshness_live',
   CLOUDFLARE_PREVIEW: 'cloudflare_preview',
 });
 
@@ -56,6 +59,10 @@ export function isSectionsSourceOverrideEnabled() {
 }
 
 export function getSectionsDataSource() {
+  const {mode} = readFreshnessPreference();
+  if(mode === 'hybrid') return SECTIONS_DATA_SOURCES.FRESHNESS_HYBRID;
+  if(mode === 'live') return SECTIONS_DATA_SOURCES.FRESHNESS_LIVE;
+  if(mode === 'snapshot') return SECTIONS_DATA_SOURCES.GITHUB;
   if(sharedPublicationBase())return SECTIONS_DATA_SOURCES.GITHUB;
   const authority = getConfiguredSectionsAuthority();
   if (!isSectionsSourceOverrideEnabled() || typeof localStorage === 'undefined') return authority;

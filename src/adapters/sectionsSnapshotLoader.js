@@ -1,3 +1,5 @@
+import {readFreshnessPreference} from '../utils/freshnessPreferences.js';
+import {needsLivePublication,selectNewerPublication} from '../services/freshnessSelection.js';
 import {sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
 import { publicationUrls } from '../utils/publicationUrls.js';
 import {
@@ -203,6 +205,35 @@ async function requestGithubSnapshot(budgetMs, token, onCandidate) {
 
 async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDataSource(), token = '', onCandidate) {
   let cloudflareFailure;
+  if ([SECTIONS_DATA_SOURCES.FRESHNESS_HYBRID, SECTIONS_DATA_SOURCES.FRESHNESS_LIVE].includes(requestedSource)) {
+    const policy = readFreshnessPreference();
+    let primary, alternative, primaryError, relayError;
+    const readPrimary = async () => {
+      try {
+        primary = withRuntimeSource(await requestGithubSnapshot(budgetMs, token, onCandidate), requestedSource, SECTIONS_DATA_SOURCES.GITHUB);
+        onCandidate?.(primary);
+      } catch (error) { primaryError = error; }
+    };
+    const readRelay = async () => {
+      if (!policy.relay) { relayError = Error('stateless_live_relay_not_configured'); return; }
+      try {
+        const snapshot = await requestSnapshotUrl(addRefreshToken(policy.relay, token), Math.min(CLOUDFLARE_BUDGET_MS, budgetMs));
+        checkSnapshotAuthority(snapshot, 'Cloudflare');
+        alternative = withRuntimeSource(snapshot, requestedSource, 'stateless_live');
+      } catch (error) { relayError = error; }
+    };
+    if (requestedSource === SECTIONS_DATA_SOURCES.FRESHNESS_LIVE) await Promise.all([readPrimary(),readRelay()]);
+    else {
+      await readPrimary();
+      if (!primary || needsLivePublication(primary, policy)) await readRelay();
+    }
+    const best = selectNewerPublication(primary, alternative);
+    if (!best) throw primaryError || relayError || Error('No publication available');
+    if (best === primary && needsLivePublication(primary, policy)) {
+      return {...best,runtimeDataSource:{...best.runtimeDataSource,fallbackReason:relayError?.message || 'live_publication_not_newer'}};
+    }
+    return best;
+  }
   if (requestedSource === SECTIONS_DATA_SOURCES.CLOUDFLARE_PREVIEW) {
     const previewUrl = getCloudflareSectionsPreviewUrl();
     if (previewUrl) {
