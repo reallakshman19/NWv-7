@@ -3,6 +3,9 @@ import {editionFromPublicTree} from '../cloudflare/freshness-relay/src/edition.m
 // Exact production commits before and after the December 13 refresh incident.
 export const INCIDENT_OLD='3721ec749dc8f9ae606efad62c18489debf54139';
 export const INCIDENT_NEW='4ed135ee2091762b7b7d2a84befb1c9eecf20b47';
+// Reader projections commit separately from Sections; use the actual advancing reader editions.
+export const INSIGHT_INCIDENT_OLD='2f56ebfe56e39e8f7d3e9d6b5ba9a20fac578123';
+export const INSIGHT_INCIDENT_NEW='a512a6f87d355346eb385752699e9174c59e2a5d';
 const git=(...args)=>execFileSync('git',args,{maxBuffer:32*1024*1024});
 export function gitEdition(revision){
  const commit=git('rev-parse',revision).toString().trim();

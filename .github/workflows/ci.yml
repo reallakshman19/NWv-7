@@ -191,7 +191,9 @@ jobs:
       - name: Real Insight hidden tab resume (advisory)
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         continue-on-error: true
-        run: xvfb-run -a node scripts/test_insight_visibility_browser.mjs
+        run: |
+          git fetch --no-tags --depth=1 origin 2f56ebfe56e39e8f7d3e9d6b5ba9a20fac578123 a512a6f87d355346eb385752699e9174c59e2a5d
+          xvfb-run -a node scripts/test_insight_visibility_browser.mjs
       - name: Preserve Insight visibility receipts
         if: github.event_name == 'pull_request' && always()
         uses: actions/upload-artifact@v4

@@ -14,7 +14,7 @@ import {gitEdition,gitPublicationBytes,INCIDENT_OLD,INCIDENT_NEW} from './public
 import {writeReceipt,SNAPSHOTS} from './pages_data_release.mjs';
 const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2','.ico':'image/x-icon','.webp':'image/webp'};
 const SECTION='newsdata/sections_latest.json';
-export async function startPublicationBrowserServers(dist=resolve('dist'),{liveEnv}={}){
+export async function startPublicationBrowserServers(dist=resolve('dist'),{liveEnv,revisions=[INCIDENT_OLD,INCIDENT_NEW]}={}){
  const tmp=await mkdtemp(join(tmpdir(),'shared-publication-browser-'));
  const input=createHash('sha256').update(await readFile(join(dist,SECTION))).digest('hex');
  await writeReceipt(dist,input);
@@ -26,7 +26,7 @@ export async function startPublicationBrowserServers(dist=resolve('dist'),{liveE
  const feedTools=live?await import('../scripts/sections-live/sectionsLiveAuthority.mjs'):null;
  const livePlan=live?await import('../cloudflare/freshness-relay/src/liveSections.mjs'):null;
  const laneById=new Map(livePlan?.publicLivePlan(liveEnv).lanes.map(row=>[row.laneId,row])||[]);
- const editions=[gitEdition(INCIDENT_OLD),gitEdition(INCIDENT_NEW)];
+ const editions=revisions.map(gitEdition);
  const historical=editions.map(e=>JSON.parse(gitPublicationBytes(e.revision,SECTION)));
  const mounts=['/app-a/','/app-b/'];
  const serve=remote=>async(req,res)=>{

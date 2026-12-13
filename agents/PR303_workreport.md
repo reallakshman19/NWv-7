@@ -7,13 +7,13 @@
 | PR | #303 draft, open, no merge |
 | Branch | feat/freshness-independent-delivery-r02 |
 | Base | 9802813d025d68baaa05e15174076748f3f71e47 |
-| Production checkpoint | R17 commit containing report; parent e2c49ebebb264de50cc5b027180c26ed26676ad6 |
-| Stage | 17 — recovery counterexample repair and real visibility regression |
-| Last completed stage | Stage 15 — real 15-path relay transport and 11-producer rehearsal; remaining CI in progress at inspection |
+| Production checkpoint | R18 commit containing report; parent fcefc7c080dbdbab05837af990db87ad74dd2b71 |
+| Stage | 18 — independent Insight incident replay |
+| Last completed stage | R17 19/19 decisions, 3162 smoke, 28 historical, 2 streaming and 2 concurrency; visibility replay failed precondition |
 | Engineering status | IN_PROGRESS |
-| Exact next action | Inspect exact R17 counterexample and headful Insight visibility receipts, then remaining operational verification |
+| Exact next action | Verify exact R18 Insight-specific hidden-tab and title-change receipts; then actual consumer and operational proof |
 ### Handover in 60 seconds
-R16 exact main CI 49143544323 failed one coverage regression: selected genuine article at an earlier artificial prior clock was not eligible; acquiredAt null was correct. R17 uses actual eligible original producer clock and explicit later failed attempt; also preserves diagnostics from unusable live envelope before authority rejection and across accepted refreshes. Adds headful real two-tab hook regression with genuine historical manifests, no hidden fetch, one visible fetch after three invalidations. Exact R16 Worker 15/15 paths and 11 decisions (8 due/3 recent), nine Insight negatives. No deployment or merge. Next exact R17 CI and operational proof.
+R17 main CI 49144200505 passed 19/19 decision tests, 3162 smoke/16 skipped, 28/28 historical browser, 2 streaming/2 concurrency. Exact visibility advisory failed before launch: Sections incident pair has unchanged reader reference. R18 pins genuine reader commits 2f56ebf (1797135694442) and a512a6f (1797168953669), 9h14m19.227s advance and new-only visible title; fetch explicit historical refs and parameterize shared test server, no runtime changes. R18 execution pending. Existing Workers untouched. No account deployment or merge; actual UI and account proof remain.
 ## 1. Mission and Engineering Intent
 Source evidence: Sections 9h01m gap, weather 7h04m and Breaking 5h38m. Preserve genuine source clocks, existing producer and editorial engines, GitHub sole persistent authority. No paid services or new qualification workflows. Existing Pages publication retained until independent transport proven.
 ## 2. Mission Status
@@ -118,3 +118,6 @@ R15 actual Worker job 151172415404 confirmed 15/15 pinned publication identities
 
 ## Stage 17 — repair R16 counterexample
 R16 CI 49143544323 job 151173827683 failed 1/19 decision tests; expected acquiredAt 1797165353669 but actual null because article was not usable one hour earlier. Repair test precondition using actual original acquisition and later failure; assert eligible acquisition before checking preservation. Source gap: invalid all-failed relay envelope lost publisherCoverage before authority validation; retain diagnostics only, not content, merge across subsequent accepted reads and preserve original acceptedAt on older fallback. Add actual headful Chromium two-tab test of production Insight hook on genuine historical manifests (3 hidden invalidations, zero hidden reads, one visible read, unchanged document; two widths). Not full Insight route proof. R16 Worker actual 15 pinned paths, 11 producer decisions 8 due/3 recent, 30 reads, no dispatch; nine Insight falsifiers passed. R17 CI pending; no account deployment or merge.
+
+## Stage 18 — actual independent reader benchmark
+R17 main job 151175895892 and browser 151176985035: 19/19 decisions, 3162 smoke/16 skipped, 28/28 publication, 2 streaming/2 concurrency, forcedRequests corrected to 1 per width, nine Insight closure negatives on 103 assets. Advisory visibility test failed before browser launch: Sections incident pair did not advance reader reference. Real Main reader-specific commits 2f56ebfe56e39e8f7d3e9d6b5ba9a20fac578123 and a512a6f87d355346eb385752699e9174c59e2a5d, reference clocks 1797135694442 to 1797168953669 (33259227 ms). Actual first story changes, new title absent old list. R18 pins and fetches these refs, parameterizes actual replay server, asserts actual old/new title and transport count/no reload in hook harness. No runtime change or weakened assertions; R18 CI pending. Existing advisory PR description validator may report stale head; do not edit while CI runs. No actual Cloudflare account deployment, merge or activation.
