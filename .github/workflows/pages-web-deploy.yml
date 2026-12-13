@@ -78,6 +78,8 @@ jobs:
       VITE_SECTIONS_FRESHNESS_MODE: ${{ vars.VITE_SECTIONS_FRESHNESS_MODE }}
       VITE_SECTIONS_FRESHNESS_MINUTES: ${{ vars.VITE_SECTIONS_FRESHNESS_MINUTES }}
       VITE_SECTIONS_LIVE_RELAY_URL: ${{ vars.VITE_SECTIONS_LIVE_RELAY_URL }}
+      VITE_SECTIONS_LIVE_RELAY_KIND: ${{ vars.VITE_SECTIONS_LIVE_RELAY_KIND }}
+      VITE_SECTIONS_LIVE_BUDGET_MS: ${{ vars.VITE_SECTIONS_LIVE_BUDGET_MS }}
     outputs:
       entry: ${{ steps.release.outputs.entry }}
       sha256: ${{ steps.release.outputs.sha256 }}

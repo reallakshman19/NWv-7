@@ -22,7 +22,7 @@ export async function assembleBrowserLivePublication(results,now,sections){
   sectionPublication,sourceCoverage,provisional:true,acquisitionReceipt:{attemptedLanes:results.length,successfulLanes:results.filter(r=>r.disposition==='OK').length}};
 }
 export async function fetchBrowserLivePublication(endpoint,{signal}={}){
- const root=new URL(endpoint);root.pathname=root.pathname.replace(/\/sections\/?$/,'/');if(!root.pathname.endsWith('/'))root.pathname+='/';
+ const root=new URL(endpoint);if(root.protocol!=='https:'||root.username||root.password||root.search||root.hash)throw Error('invalid_streaming_endpoint');root.pathname=root.pathname.replace(/\/sections\/?$/,'/');if(!root.pathname.endsWith('/'))root.pathname+='/';
  const read=async path=>fetch(new URL(path,root),{signal,credentials:'omit',redirect:'error',cache:'no-store'});
  const response=await read('plan');if(!response.ok)throw Error('streaming_plan_unavailable');
  const plan=await response.json();

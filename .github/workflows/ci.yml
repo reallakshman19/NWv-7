@@ -178,6 +178,17 @@ jobs:
         run: git fetch --no-tags --depth=1 origin 3721ec749dc8f9ae606efad62c18489debf54139 4ed135ee2091762b7b7d2a84befb1c9eecf20b47
       - name: Shared publication browser regression (two project mounts)
         run: node scripts/test_shared_publication_browser.mjs
+      - name: Real streaming Sections in Chromium (advisory)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: node scripts/test_streaming_sections_browser.mjs
+      - name: Preserve streaming browser evidence
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: streaming-sections-browser
+          path: artifacts/streaming-sections-browser/
+          if-no-files-found: ignore
       - name: Upload shared publication browser evidence
         if: always()
         uses: actions/upload-artifact@v4

@@ -7,11 +7,11 @@
 | PR | #303 draft, open, no merge |
 | Branch | feat/freshness-independent-delivery-r02 |
 | Base | 9802813d025d68baaa05e15174076748f3f71e47 |
-| Production checkpoint | ba9b39e0bc049dfebf3fcb4d8c8637be8b746c6c (report/test correction follows) |
-| Stage | 4 — partial recovery / bounded acquisition / independent release |
-| Last completed stage | Stage 3 — browser-verified immutable delivery at 462c83a |
+| Production checkpoint | c849e26a8bf0a0b0f4764fcf82500d14c35130e3 (browser regression and release correction follow) |
+| Stage | 5 — streaming relay and browser worker comparison |
+| Last completed stage | Stage 4 — 3157 smoke and 28/28 Chromium at 6ddd97b; Netlify regression outstanding |
 | Engineering status | IN_PROGRESS |
-| Exact next action | Inspect exact-head CI; compare raw streaming relay vs aggregate Worker; verify deployed free-tier capability and remaining consumer policies |
+| Exact next action | Inspect real 10/41-lane and desktop/mobile stream browser receipts; confirm Netlify exposure fix; compare deployed Worker resource metrics before enabling production |
 ### Handover in 60 seconds
 Stage 3 actual CI: 3151 pass, 0 fail, 16 skip, 28/28 Chromium cases including 4/4 data-only update. Stage 4 preserves recovered lane epochs, adds outbound budgets and opt-in release digest; source-to-UI clocks are recorded for Sections. Real host RSS: 10/10 feeds, 10 subrequests, 339 ms wall, 174 ms Node CPU. Highest risk: aggregate RSS parser is expensive relative to Workers Free CPU; compare streaming relay + existing browser parser. New HEAD CI pending. No deployment or merge.
 ## 1. Mission and Engineering Intent
@@ -21,9 +21,9 @@ Source evidence: Sections 9h01m gap, weather 7h04m and Breaking 5h38m. Preserve 
 |---|---|---|---|---|
 | FR-A | P0 | IMPLEMENTED | 4 | 15 paths + immutable Insight assets, 4/4 historical Chromium no reload, opt-in release digest; production endpoint pending |
 | FR-B | P0 | IN_PROGRESS | 4 | Sections per-lane recovery, configurable poll, five distinct clocks; other datasets' policies pending |
-| FR-C | P0 | IN_PROGRESS | 4 | Bounded supervisor and actual RSS 10/10 host probe; deployed Worker CPU and streaming comparison pending |
+| FR-C | P0 | IN_PROGRESS | 5 | Registered streaming endpoints and shared browser parser; actual 10/41 probe and Chromium execution pending, deployed resource proof pending |
 | FR-D | P0 | IN_PROGRESS | 4 | 28/28 browser cases at prior checkpoint; selective updates and preserved lane epochs; new-head rerun pending |
-| FR-E | P0 | IN_PROGRESS | 4 | 16/16 new freshness assertions at f95b879; 1 static formatting regression corrected; latest full run pending |
+| FR-E | P0 | IN_PROGRESS | 5 | 3157 smoke, 28/28 prior Chromium, new real publisher comparison; Netlify build leakage correction in progress |
 ## 3. Engineering Item Register
 | ID | Type | Priority | Status | Summary | Current PR? |
 |---|---|---|---|---|---|
@@ -57,3 +57,7 @@ Next: inspect exact-head targeted tests and existing CI; actual Worker CPU/subre
 
 ## Stage 4 — observed results and production corrections
 Prior exact candidate 462c83a: CI 49121655390, job 151104119013: 3151 pass/0 fail/16 skip, 28 recovery assertions; job 151105092999: 28/28 desktop/mobile browser scenarios, 4/4 historical data-only update with unchanged script URLs and timeOrigin. Performance workflow 49121655398 completed; numeric p95 artifact not extracted. Stage 4 candidate f95b879: CI 49126834500 job 151120450381, 16/16 freshness checks passed; actual publisher probe attempted 10/41 registered lanes (one per section), 10 successful HTTP responses, 10 subrequests of 20, wall 339.103 ms, host CPU 173.893 ms. Subsequent Breaking regression suite 59/60 due exact source whitespace assertion reason: 'interval'; corrected without weakening test. Latest HEAD rerun pending. New implementation: lane-specific source epochs and coverage preservation; bounded request/redirect/response budgets; operator-controlled independent release fingerprint; immutable Git blob health verification; five source-to-UI clocks for Sections. No core ranking algorithm changes, no deploy, no merge. Free-tier CPU is not proven; prefer compare streaming relay + existing browser parser rather than assuming Node CPU translates directly. Remaining five tasks: 1 exact-head CI and 28 browser rerun; 2 benchmark stream relay/browser parsing for 10 and 41 lanes; 3 actual free Worker resource/credentials and independent scheduler; 4 15-path clock/consumer coverage incl Market distinction; 5 seven end-to-end falsifiers and numeric p95. IR recommended due cumulative repository fetch volume; owner confirmation required.
+
+## Stage 5 — R05 streaming comparison and release correction
+Exact prior candidate 6ddd97b CI 49127218501: 3157 pass, 0 fail, 16 skip, 28/28 browser; Pages pass; Netlify negative-control failed (private identity/source revision in bundled JS). Root candidate: Vite optional-chain/whole environment expansion from newly added freshness settings. Initial optional property correction still failed at c849e26; final correction uses direct statically named build variables, without changing inspection. R05 production code extracts original parser and regional assembly into a shared generator core, preserving Node SHA-1 story IDs and SHA-256 canonical digests via synchronous and WebCrypto drivers. Bounded streaming routes accept registered IDs only and enforce redirect/body/time budgets. Browser worker is lazy, explicitly selected in settings, terminates on deadline, retains Git fallback. No new database or paid dependency. Same real XML bytes compared across drivers for 10 and 41 lanes through actual relay handler, CI 49128762919 advisory comparison step succeeded; numeric results not yet available while job running. Added actual desktop/mobile Chromium test with real publisher handler, worker launch, visible matching headline, unchanged document and screenshots. Current validation pending. No deployment or merge. RISK-004: stream mode uses up to 42 public Worker requests per 41-lane acquisition, versus one aggregate call; actual quota/CPU/latency comparison needed. ISS-002: Netlify public bundle negative-control exposure; correction committed, proof pending. DEC-002: keep both modes configurable and preserve legacy defaults until measured. IR recommendation remains subject to owner confirmation.
+Next: exact-head CI/Netlify and 28 legacy + 2 real browser scenarios; real 10/41 coverage and identity parity; deployed free-tier CPU and daily request comparison; finish 15-path freshness policies; seven production falsifiers and p95.
