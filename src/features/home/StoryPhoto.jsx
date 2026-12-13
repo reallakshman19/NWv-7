@@ -2,11 +2,11 @@ import React,{useCallback,useEffect,useMemo,useState,useSyncExternalStore} from 
 import {storyPhotoCandidates,nextPhotoObservationRetry} from './relatedStoryMedia.js';
 import {isStoryImageAvailable,rememberImageFailure,rememberImageSuccess,subscribeImageAvailability,imageAvailabilitySnapshot,nextImageRetry} from './storyImageResource.js';
 const EMPTY=[];
-export default function StoryPhoto({article,relatedReports=EMPTY,variant='editorial',eager=false}){
+export default function StoryPhoto({article,relatedReports=EMPTY,variant='editorial',eager=false,decodeBeforeReveal=false}){
   // Reset session on a genuine article identity change, not unrelated render.
-  return <PhotoSession key={JSON.stringify([article?.key||article?.link||article?.id||'',article?.contentObservedAt||article?.observedAt||null])} article={article} related={relatedReports} variant={variant} eager={eager}/>;
+  return <PhotoSession key={JSON.stringify([article?.key||article?.link||article?.id||'',article?.contentObservedAt||article?.observedAt||null])} article={article} related={relatedReports} variant={variant} eager={eager} decodeBeforeReveal={decodeBeforeReveal}/>;
 }
-function PhotoSession({article,related,variant,eager}){
+function PhotoSession({article,related,variant,eager,decodeBeforeReveal}){
   const [decoded,setDecoded]=useState(null),[retryAt,setRetryAt]=useState(null),[dimensions,setDimensions]=useState(null);
   const all=useMemo(()=>storyPhotoCandidates(article,related,retryAt??undefined),[article,related,retryAt]);
   const urlKey=JSON.stringify(all.map(candidate=>candidate.url));
@@ -37,12 +37,25 @@ function PhotoSession({article,related,variant,eager}){
   if(!candidate)return null;
   const {url:src,source,link,related:isRelated}=candidate;
   const failed=()=>{rememberImageFailure(src);setDecoded(value=>value===src?null:value);};
+  const onPhotoLoad=event=>{
+    const image=event.currentTarget;
+    const stillCurrent=()=>image.isConnected&&image.getAttribute('src')===src;
+    const reveal=()=>{
+      if(!stillCurrent())return;
+      if(image.naturalWidth<=1||image.naturalHeight<=1){failed();return;}
+      if(insight)setDimensions({url:src,width:image.naturalWidth,height:image.naturalHeight});
+      setDecoded(src);rememberImageSuccess(src);
+    };
+    if(decodeBeforeReveal&&typeof image.decode==='function'){
+      image.decode().then(reveal,()=>{if(stillCurrent())failed();});
+    }else reveal();
+  };
   const actualVariant=insight&&(variant==='insight-feature'||variant==='insight-portrait')&&shape?'insight-'+(shape==='portrait'?'portrait':'feature'):variant;
   const relatedCredit=isRelated||(insight&&article?.imageRelatedCoverage===true);
   return <figure className={'home-story-photo home-story-photo--'+actualVariant+(loaded?' home-story-photo--loaded':'')} data-story-photo data-photo-state={loaded?'decoded':'loading'} data-photo-origin={relatedCredit?'related':'article'} data-photo-shape={shape}>
     <img key={src} src={src} alt={relatedCredit?'Photograph from related coverage':''} width={variant==='timeline'?128:640} height={variant==='timeline'?96:360}
       loading={eager?'eager':'lazy'} fetchPriority={eager?'high':'auto'} decoding="async" referrerPolicy="strict-origin-when-cross-origin"
-      onLoad={event=>{if(event.currentTarget.naturalWidth>1&&event.currentTarget.naturalHeight>1){if(insight)setDimensions({url:src,width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight});setDecoded(src);rememberImageSuccess(src);}else failed();}} onError={failed}/>
+      onLoad={onPhotoLoad} onError={failed}/>
     {loaded&&(insight
       ? <figcaption className="ib-photo-credit">
           {link?<a href={link} target="_blank" rel="noopener noreferrer" aria-label={(relatedCredit?'Related coverage photo: ':'Image source: ')+(source||'the publisher')} title={(relatedCredit?'Related coverage photo: ':'Image source: ')+(source||'the publisher')}><span aria-hidden="true">ⓘ</span></a>

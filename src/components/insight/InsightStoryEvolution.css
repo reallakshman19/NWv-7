@@ -31,4 +31,17 @@
 .ib-story-first .ib-development details,.ib-story-first .ib-relation-group{font-size:var(--ib-small);color:var(--ib-secondary)}
 .ib-story-first .ib-relation-group{margin:.4rem 0}
 .ib-story-first .ib-relation-group ul{padding-inline-start:1rem}
-@media(min-width:721px){.ib-story-first .ib-story-card-selected:has(.home-story-photo--insight-thumb){grid-template-columns:minmax(0,1fr) minmax(64px,28%)!important}.ib-story-first .ib-story-card-selected figure.home-story-photo--insight-thumb{display:block!important}}
+
+/* Loading photos stay eligible for native lazy loading but never reserve a
+   blank column or expose a partially painted bitmap. Only this reader opts in. */
+.ib-story-first .ib-story-card,.ib-story-first .ib-story-heading{position:relative}
+.ib-story-first .ib-story-card:has(figure[data-photo-state="loading"]){grid-template-columns:minmax(0,1fr)}
+.ib-story-first .ib-story-card figure[data-photo-state="loading"],.ib-story-first .ib-story-heading figure[data-photo-state="loading"]{position:absolute;inset:0 auto auto 0;width:1px;height:1px;overflow:hidden;visibility:hidden;pointer-events:none;margin:0}
+.ib-story-first .ib-story-heading{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:.65rem;margin-bottom:.45rem}
+.ib-story-first .ib-story-heading:has(figure[data-photo-state="decoded"]){grid-template-columns:minmax(0,1fr) minmax(90px,30%)}
+.ib-story-first .ib-story-heading h2{margin:.1rem 0;min-width:0}
+.ib-root.ib-story-first .ib-story-heading figure[data-photo-state="decoded"]{width:100%;max-width:220px;justify-self:end;margin:0}
+.ib-root.ib-story-first .ib-story-heading figure[data-photo-state="decoded"] img{aspect-ratio:4/3;object-fit:contain;max-height:160px}
+@media(max-width:720px){.ib-story-first .ib-story-heading:has(figure[data-photo-state="decoded"]){grid-template-columns:minmax(0,1fr) minmax(74px,29%)}.ib-root.ib-story-first .ib-story-heading figure[data-photo-state="decoded"] img{max-height:100px}}
+@media(min-width:721px){.ib-story-first .ib-story-card-selected:has(.home-story-photo--insight-thumb[data-photo-state="decoded"]){grid-template-columns:minmax(0,1fr) minmax(64px,28%)!important}.ib-story-first .ib-story-card-selected figure.home-story-photo--insight-thumb{display:block!important}}
+

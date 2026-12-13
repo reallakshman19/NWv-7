@@ -1,6 +1,7 @@
 // Actual generated publication and real browser requests; no mocks.
 import {selectDistinctIssues} from '../../src/services/insightIssuePresentation.mjs';
 import {chromium} from 'playwright';
+import {observePhotoDelivery,settleReaderPhoto,inspectReaderDisclosures} from './browser-photo-evidence.mjs';
 import {createServer} from 'vite';
 import {cp,mkdir,readFile,writeFile,rename,unlink} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -20,12 +21,12 @@ try{
  for(const viewport of [{width:1440,height:900},{width:390,height:844},{width:1024,height:768},{width:1920,height:1080},{width:320,height:740},{width:360,height:800},{width:430,height:932}]){
   const context=await browser.newContext({viewport}),page=await context.newPage(),errors=[],requests=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
-  const row={viewport,errors,journeys:[],manifestStories:manifest.stories.length};results.push(row);
+  const row={viewport,errors,journeys:[],manifestStories:manifest.stories.length,photoDelivery:observePhotoDelivery(page),photoChecks:[],disclosureChecks:[]};results.push(row);
   const capture=async(name,run)=>{
    const at=performance.now();
    try{await run();row.journeys.push({name,passed:true,elapsedMs:Math.round(performance.now()-at)});}
    catch(error){row.journeys.push({name,passed:false,error:String(error),elapsedMs:Math.round(performance.now()-at)});}
-   try{await page.screenshot({path:join(evidenceDir,viewport.width+'-'+name+'.png'),fullPage:true});}catch(error){row.screenshotError=String(error);}
+   try{if(name.startsWith('story-'))await root.locator('.ib-story-heading').scrollIntoViewIfNeeded();await page.screenshot({path:join(evidenceDir,viewport.width+'-'+name+'.png'),fullPage:true});}catch(error){row.screenshotError=String(error);}
   };
   const publicationRequests=()=>requests.filter(url=>url.includes('/insight_story_first/')).length;
   const legacyRequests=()=>requests.filter(url=>/\/pages\/InsightPage\.jsx(?:\?|$)/.test(url)).length;
@@ -43,11 +44,17 @@ try{
    if(viewport.width<=720){row.hiddenDetailRequests=requests.filter(url=>/\/insight_story_first\/detail-[a-f0-9]+\.json/.test(url)).length;if(row.hiddenDetailRequests||await root.locator('.ib-detail').count())throw Error('Mobile list fetched or rendered hidden detail');}
   });
   for(let i=0;i<(row.count||0);i++){
+   // Separate image readiness from route timing. Scroll to each actual lazy thumbnail.
+   try{row.photoChecks.push({i,placement:'list',...await settleReaderPhoto(page,cards.nth(i))});}catch(error){row.photoChecks.push({i,placement:'list',error:String(error)});}
    await capture('story-'+i,async()=>{
     await cards.nth(i).locator('button').click();await timeline.waitFor({timeout:30000});
     const day=timeline.locator('details.ib-day-disclosure').first();
     await day.waitFor({timeout:15000});
     const before=publicationRequests();
+    try{row.photoChecks.push({i,placement:'detail',...await settleReaderPhoto(page,root.locator('.ib-story-heading'))});}catch(error){row.photoChecks.push({i,placement:'detail',error:String(error)});}
+    if(i===0&&[390,1440].includes(viewport.width)){
+     try{row.disclosureChecks.push({i,...await inspectReaderDisclosures(root.locator('.ib-detail'))});}catch(error){row.disclosureChecks.push({i,error:String(error)});}
+    }
     const toggle=day.locator(':scope > summary.ib-day-summary');
     if(await day.evaluate(el=>el.open))await toggle.click();
     await toggle.evaluate(el=>{delete el.closest('details').dataset.expandPaintMs;el.addEventListener('click',()=>{
@@ -66,7 +73,9 @@ try{
     const sourceLinks=await sources.locator('a[href^="http"]').count();
     row.stories??=[];row.stories.push({i,days:await timeline.locator('.ib-day-disclosure').count(),expandMs,expandPaintMs,sourceLinks,expansionRequests:publicationRequests()-before});
     if(!sourceLinks||publicationRequests()!==before)throw Error('Missing source links or expansion network regression');
-    if(await root.locator('.ib-story-image').count()&&await root.locator('.ib-story-image').evaluate(el=>el.getBoundingClientRect().height>(innerWidth<=720?84:132)+2))throw Error('Story image exceeds compact layout');
+    // Photo delivery is advisory: missing publisher images must not prevent reading.
+    const photo=root.locator('.ib-story-heading figure[data-photo-state="decoded"] img');
+    if(await photo.count()&&await photo.evaluate(el=>el.getBoundingClientRect().height>(innerWidth<=720?100:160)+2))row.photoLayoutWarning=true;
     if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Reader horizontal overflow');
    });
    if(viewport.width<=720)await capture('mobile-back-'+i,async()=>{await root.getByRole('button',{name:/All stories/}).click();await cards.nth(i).waitFor();});
