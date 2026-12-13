@@ -188,6 +188,17 @@ jobs:
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         continue-on-error: true
         run: node scripts/test_publication_concurrency_browser.mjs
+      - name: Real Insight hidden tab resume (advisory)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        run: xvfb-run -a node scripts/test_insight_visibility_browser.mjs
+      - name: Preserve Insight visibility receipts
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: insight-visibility-browser
+          path: artifacts/insight-visibility-browser/
+          if-no-files-found: ignore
       - name: Preserve publication concurrency evidence
         if: github.event_name == 'pull_request' && always()
         uses: actions/upload-artifact@v4

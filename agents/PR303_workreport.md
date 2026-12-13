@@ -7,13 +7,13 @@
 | PR | #303 draft, open, no merge |
 | Branch | feat/freshness-independent-delivery-r02 |
 | Base | 9802813d025d68baaa05e15174076748f3f71e47 |
-| Production checkpoint | R16 commit containing report; parent 19c7407fa7548cb1d71ceddbdc16d2dd15258b9c |
-| Stage | 16 — consumer delivery and coverage corrections |
+| Production checkpoint | R17 commit containing report; parent e2c49ebebb264de50cc5b027180c26ed26676ad6 |
+| Stage | 17 — recovery counterexample repair and real visibility regression |
 | Last completed stage | Stage 15 — real 15-path relay transport and 11-producer rehearsal; remaining CI in progress at inspection |
 | Engineering status | IN_PROGRESS |
-| Exact next action | Verify R16 consumer corrections and deployed Cloudflare operational receipts with authorized account |
+| Exact next action | Inspect exact R17 counterexample and headful Insight visibility receipts, then remaining operational verification |
 ### Handover in 60 seconds
-R15 Worker actual job 151172415404: 15/15 GitHub HTTPS relay bytes match pinned Main 7733e9e, three negative transport cases, 2096 ms Node wall; all 11 recovery decisions, seven due/four recent, 30 reads, no dispatch, legacy Insight explicitly unverified. Separate bundle 20.68 KiB gzip. R16 fixes first UI application clock overwrite, hidden Insight invalidation loss, publisher failure evidence when no lane recovers, and misleading forced request count. Tests on real historical data; no ranking changes. No account session, deployment or merge. Next verify exact candidate CI and actual deployed relay.
+R16 exact main CI 49143544323 failed one coverage regression: selected genuine article at an earlier artificial prior clock was not eligible; acquiredAt null was correct. R17 uses actual eligible original producer clock and explicit later failed attempt; also preserves diagnostics from unusable live envelope before authority rejection and across accepted refreshes. Adds headful real two-tab hook regression with genuine historical manifests, no hidden fetch, one visible fetch after three invalidations. Exact R16 Worker 15/15 paths and 11 decisions (8 due/3 recent), nine Insight negatives. No deployment or merge. Next exact R17 CI and operational proof.
 ## 1. Mission and Engineering Intent
 Source evidence: Sections 9h01m gap, weather 7h04m and Breaking 5h38m. Preserve genuine source clocks, existing producer and editorial engines, GitHub sole persistent authority. No paid services or new qualification workflows. Existing Pages publication retained until independent transport proven.
 ## 2. Mission Status
@@ -115,3 +115,6 @@ R14 actual Main 7733e9e at 17:41 UTC, 11/11 decisions, seven would dispatch, fou
 
 ## Stage 16 — consumer freshness fidelity
 R15 actual Worker job 151172415404 confirmed 15/15 pinned publication identities and three negative checks, 2.096 s wall, separate bundle 20.68 KiB gzip; 11 actual recovery decisions, seven due/four recent, 30 reads 9.574 s, zero dispatch. R16 fixes first-apply timestamp overwrite, hidden Insight missed invalidation (coalesced on visibility resume, no background acquisition), coverage loss on zero recovered lanes and older retained publication, and forced request count receipt taken before subsequent races. No core ranking or historical view changes. New historical real-data tests; exact R16 CI pending, hidden behavior requires actual browser regression. Weather module receipt relabeled as not visible UI. Existing Worker directories untouched; no authenticated Cloudflare deployment or merge.
+
+## Stage 17 — repair R16 counterexample
+R16 CI 49143544323 job 151173827683 failed 1/19 decision tests; expected acquiredAt 1797165353669 but actual null because article was not usable one hour earlier. Repair test precondition using actual original acquisition and later failure; assert eligible acquisition before checking preservation. Source gap: invalid all-failed relay envelope lost publisherCoverage before authority validation; retain diagnostics only, not content, merge across subsequent accepted reads and preserve original acceptedAt on older fallback. Add actual headful Chromium two-tab test of production Insight hook on genuine historical manifests (3 hidden invalidations, zero hidden reads, one visible read, unchanged document; two widths). Not full Insight route proof. R16 Worker actual 15 pinned paths, 11 producer decisions 8 due/3 recent, 30 reads, no dispatch; nine Insight falsifiers passed. R17 CI pending; no account deployment or merge.

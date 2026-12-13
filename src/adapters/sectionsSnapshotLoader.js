@@ -221,7 +221,7 @@ async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDa
   let cloudflareFailure;
   if ([SECTIONS_DATA_SOURCES.FRESHNESS_HYBRID, SECTIONS_DATA_SOURCES.FRESHNESS_LIVE].includes(requestedSource)) {
     const policy = readFreshnessPreference();
-    let primary, alternative, primaryError, relayError;
+    let primary, alternative, primaryError, relayError, relayCoverage;
     const readPrimary = async () => {
       try {
         primary = withRuntimeSource(await requestGithubSnapshot(budgetMs, token, onCandidate, signal), requestedSource, SECTIONS_DATA_SOURCES.GITHUB);
@@ -236,6 +236,8 @@ async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDa
         const snapshot = policy.relayKind==='stream'
           ? await (await import('../services/browserLiveFeedClient.js')).loadStreamingSections(policy.relay,policy.liveBudgetMs||Math.min(CLOUDFLARE_BUDGET_MS,budgetMs),targets,signal)
           : await requestSnapshotUrl(addRefreshToken(endpoint.href, token), policy.liveBudgetMs||Math.min(CLOUDFLARE_BUDGET_MS, budgetMs),{signal});
+        // Even an unusable envelope can report genuine failed acquisition attempts.
+        if(isSupportedSectionsSnapshot(snapshot))relayCoverage=snapshot.publisherCoverage;
         checkSnapshotAuthority(snapshot, 'Cloudflare');
         alternative = withRuntimeSource({...snapshot,provisional:true,deliveryEvidence:{deliveredAt:Date.now(),editionCommittedAt:null}}, requestedSource, 'stateless_live');
       } catch (error) { relayError = error; }
@@ -254,7 +256,8 @@ async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDa
       if(targets===null||targets.length)await readRelay(targets);
     }
     signal?.throwIfAborted();
-    const best = recoverSectionEdition(primary, alternative);
+    let best = recoverSectionEdition(primary, alternative);
+    if(best&&relayCoverage)best={...best,publisherCoverage:mergePublisherCoverage(best.publisherCoverage,relayCoverage)};
     if (!best) throw primaryError || relayError || Error('No publication available');
     if (primary && best.sections === primary.sections && needsLivePublication(primary, policy)) {
       return {...best,runtimeDataSource:{...best.runtimeDataSource,fallback:true,fallbackReason:relayError?.message || 'live_publication_not_newer'}};
@@ -308,10 +311,14 @@ function completeSnapshotLoad(shared, snapshot, generation, requestedSource) {
       const priorLive={...prior,sections:Object.fromEntries(provisionalLanes.map(lane=>[lane,prior.sections[lane]]))};
       snapshot=recoverSectionEdition(snapshot,priorLive,now);
     }
+    if(independent&&accepted?.snapshot?.publisherCoverage){
+      snapshot={...snapshot,publisherCoverage:mergePublisherCoverage(accepted.snapshot.publisherCoverage,snapshot.publisherCoverage)};
+    }
     const older = accepted && Number(accepted.snapshot.fetchedAt)>Number(snapshot.fetchedAt) && classifySectionsSnapshotAuthority(accepted.snapshot,now).valid;
     if(older){
       // A successful HTTP read of older bytes is not a fresh publication.
       snapshot={...accepted.snapshot,publisherCoverage:mergePublisherCoverage(accepted.snapshot.publisherCoverage,snapshot.publisherCoverage),publicationRoute:'retained',runtimeDataSource:{...accepted.snapshot.runtimeDataSource,fallbackReason:'older_publication_ignored'}};
+      acceptedBySource.set(requestedSource,{snapshot,acceptedAt:accepted.acceptedAt});
     }else acceptedBySource.set(requestedSource,{snapshot,acceptedAt:now});
     memorySnapshot = { loadedAt: now, requestedSource, snapshot,publicationVersion:activePublicationVersion };
     rememberSectionPublication(snapshot);
