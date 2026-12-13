@@ -11,10 +11,10 @@
 | PR status | Draft; unmerged |
 | Current stage | 3 — final presentation corrections |
 | Last completed stage | 2 — original browser and publication replay |
-| Engineering status | Final presentation corrections committed; new build inspections passed; decode and performance replay pending |
-| Exact next action | Retrieve run 49064081150 and 49064081006, inspect photo delivery/decode and disclosure metrics, and compare base registry failures |
+| Engineering status | Production checkpoint 7/7 media tests pass; 5/6 performance shards complete; 2 full-suite failures, one original-base test assumption diagnosed; Chromium pending |
+| Exact next action | Inspect run 49064081150 photo and disclosure artifact, remaining performance shard 1366-r0; inspect catalog baseline failure separately |
 
-Handover in 60 seconds: previous 7/7 tests and 134/134 browser journeys passed; 8/10 complete mobile detail photos despite 10/10 metadata. Stage 3 opt-in actual image.decode() reveal, text-only pending/failed state, compact headline photo, stable props and no hidden mobile list images, simplified copy, and real request/decode/disclosure reporting are committed at 97742a164b8c0b9083dd4edb3a05623bd800f44d. Pages/Netlify inspection passed; actual candidate browser replay and full suite pending. Both NDTV anchors already have cropped and original URLs; do not fabricate new ones. Core intelligence untouched; do not merge.
+Handover in 60 seconds: latest production checkpoint 97742a16 retains 7/7 targeted tests, 3139 full-suite passes and 2 failures. Base retention test selects rows 59.815h apart, but tests at older+48h+1ms: newer is in the future and correct retention rejects it. Catalog failure not independently reproduced. Five compiled performance shards passed; three 390px pairs have median startup 784ms baseline vs 788ms candidate off; only two desktop pairs available. Chromium run 49064081150 still executing, no new photo evidence available. Prior stage 2 images 8/10 complete, not latest result. Do not merge, invent images or change intelligence. Existing single scheduled follow-up active.
 
 ## 1. Mission and Engineering Intent
 News-reader presentation, not a story intelligence rebuild. Use existing photo candidates and recovery; exact anchor media only. Source dates, headline wording and evidence retained. Group repeated presentation labels without changing logical comparisons. No changes to source admission, ranking, membership, claim inference, milestones, preferences, or Main. No new browser data requests, paid service, or qualification gate.
@@ -27,7 +27,7 @@ News-reader presentation, not a story intelligence rebuild. Use existing photo c
 | Photo rendering | P0 | IMPLEMENTED | 2 | StoryPhoto via InsightReaderMedia in list and detail |
 | Archive projection | P0 | IMPLEMENTED | 2 | Existing snapshot reads, isolated media map |
 | Reader wording | P0 | IMPLEMENTED | 2 | Dated groups, expandable original pairs, descriptive source links |
-| Targeted falsifiers | P0 | VALIDATED | 2 | 7/7 passed, CI run 49060569883 |
+| Targeted falsifiers | P0 | VALIDATED | 3 | 7/7 passed on 97742a16, run 49064081012 |
 | Full app/browser | P0 | VALIDATED | 2 | 134/134 journeys, 7 widths; no JS errors; image completeness separately unresolved |
 | Actual photo delivery | P0 | INVESTIGATING | 3 | Previous 8/10; both NDTV original and cropped URLs exist; instrumented actual response replay pending |
 | Compact reader and decoded reveal | P0 | IMPLEMENTED | 3 | Opt-in StoryPhoto decode and route-scoped CSS |
@@ -43,7 +43,7 @@ News-reader presentation, not a story intelligence rebuild. Use existing photo c
 | DEC-001 | decision | P0 | ACCEPTED | Separate presentation-only archive projection, no logic changes | yes |
 | DEBT-001 | debt | P1 | DONE | New generated edition has 10/10 exact anchor image candidates | yes |
 | ISS-004 | defect | P0 | INVESTIGATING | Two NDTV images missing despite candidates; partial cold captures | yes |
-| RISK-002 | risk | P0 | INVESTIGATING | 2 full-suite registry/catalog test failures; not attributed to PR without base replay | no |
+| RISK-002 | risk | P0 | INVESTIGATING | Same 2 suite failures; retention assertion independently contradicted by exact base data; catalog not reproduced | no |
 
 ## Source evidence
 Owner screenshots copied to [NWv7 shared folder](https://drive.google.com/drive/folders/1s5-YAH_fwxCnGEv_KqHBvmttTENpE4j0): [181010](https://drive.google.com/file/d/15jF_8iT8wLpno4WBqGQVVvPkxu-WX_2X/view), [181011](https://drive.google.com/file/d/1fuWuFpcoOlWMPxk8rpSr2NnU3RqQX6nI/view).
@@ -75,3 +75,17 @@ New workflows: [Insight replay](https://github.com/reallakshman19/NWv-7/actions/
 4. Compare 30 paired Main samples at 390/1440 and reproduce two registry/catalog failures on pinned base; leave core unchanged.
 5. Consolidate actual evidence to Drive and prepare owner approval summary; no merge without Approved.
 Status: draft, unmerged, production implementation committed, fresh runtime validation pending.
+
+## Stage 3 release-closure checkpoint — UI-11–15
+- Production checkpoint 97742a164b8c0b9083dd4edb3a05623bd800f44d; report-only changes since then. Latest CI run 49064081012 repeats 7/7 media test passes (24ms), 3139 passed, 2 failed, 16 skipped. Same catalog cross-parent typed edge and retention assertion failures as stage 2. Pages and Netlify builds successful.
+- Retention failure original-base data witness: base b95fc4a68ba3901ff714a52c5a3724f9efb44eca, original unchanged test/retention sources/policy/public/newsdata/insight_latest.json. 982 eligible source rows, older 1938b19a2e63e6ea published 2026-12-10T10:36:06Z, newer e90be04e120fe5a2 published 2026-12-12T22:25:00Z, difference 59.815h. Test sets clock 2026-12-12T10:36:06.001Z (older + 48h + 1ms), before newer publication. Original withinBoundedWindow requires publication <= clock; therefore expects a future row to remain. This independently reproduces the failed predicate, not an executed baseline Vitest suite. No test or production core edited. Catalog failure still unproven on base.
+- Performance workflow 49064081006: five of six compiled-build shards complete and no observed failures in those shards. Shared baseline data, external/SW requests blocked; not a live publisher/network or 30-sample result. Mobile 390 three baseline startup times 784,988,655ms vs candidate off 788,1056,651ms; median 784→788ms (+0.5% rounded); mobile terminal Insight 473,519,875 vs 483,554,462ms (median 519→483). Desktop 1366 two paired samples only; 1366-r0 pending. Not enough for p95 or elimination of previous measured regression. All five raw comparison ZIPs uploaded to [NWv7 Drive](https://drive.google.com/drive/folders/1s5-YAH_fwxCnGEv_KqHBvmttTENpE4j0): [390-r0](https://drive.google.com/file/d/1o1j42HUCWeXOPngMMANksNi2cHsyUjYB/view), [390-r1](https://drive.google.com/file/d/1EccjeozzcY9-Beiz5GBmF1EOSyWjMmKw/view), [390-r2](https://drive.google.com/file/d/1KXcCOSJyAVKhE0pDVpmaYVo_ByHzaYRk/view), [1366-r1](https://drive.google.com/file/d/1Rc703ESEioYOWOgtq0nogXCeP2QCtJ-m/view), [1366-r2](https://drive.google.com/file/d/1nCAyVvidoug7-2JmvVMqwttaRi5s3QOV/view).
+- UI-11 through UI-13 remain pending: actual Chromium job 150922199295 is running browser step; no uploaded artifact, logs unavailable until published. Local clone DNS failed. No claims of new photo count, NDTV delivery cause or screenshots. UI-14 partial, UI-15 partial (report, evidence custody and explicit unresolved issues). No unnecessary code/CI cycle initiated.
+- Existing scheduled follow-up 6b1e17d121e4819199661e46914f4d1a confirmed active; next 2026-12-13 08:58:09 Asia/Muscat. Do not duplicate.
+### Next five outstanding tasks (same release batch)
+1. Read 140 actual photo observations, compare each failed URL/status/decode; correct only proven UI defect.
+2. Inspect 7 viewport screenshots and confirm compact/absent image layout without partial painting.
+3. Check original/cropped NDTV attempts and actual milestone/disclosure counts at 390 and 1440; retain exact article ownership.
+4. Retrieve sixth performance shard; distinguish small controlled samples from 30-pair live requirement; independently reproduce catalog failure on base where possible.
+5. Copy final browser artifact to Drive, update mission control, and request owner approval only when reporting accurate remaining limitations.
+Status: PR draft/unmerged. Five tasks partially executed; no new production changes or merge.
