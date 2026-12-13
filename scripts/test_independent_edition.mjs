@@ -25,3 +25,23 @@ test('pinned revision cannot be regressed by delayed older manifest',()=>{
 test('metadata records only changed datasets; identical bytes do not reload',()=>{
  for(const p of SHARED_PUBLICATION_PATHS)assert.equal(publicationChanges(old,next).includes(p),old.files[p]?.blob!==next.files[p]?.blob,p);
 });
+
+test('real Git bytes produce the same browser blob identity as the manifest',async()=>{
+ const {gitBlobIdentity}=await import('../src/data/observability/sectionsPublicationEvidence.js');
+ const bytes=gitPublicationBytes(next.revision,path);
+ const view=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
+ assert.equal(await gitBlobIdentity(view),next.files[path].blob);
+ assert.notEqual(await gitBlobIdentity(view),old.files[path].blob);
+});
+test('real source, acquisition, Git edition and delivery timestamps remain distinct',async()=>{
+ const {sectionFreshnessClocks}=await import('../src/services/sectionFreshnessClocks.js');
+ const packet=JSON.parse(gitPublicationBytes(next.revision,path));
+ const deliveredAt=next.committedAt+1000;
+ const actual=sectionFreshnessClocks({...packet,deliveryEvidence:{editionCommittedAt:next.committedAt,deliveredAt}},'world',deliveredAt);
+ assert.ok(actual.sourcePublishedAt>0);
+ assert.ok(actual.sourcePublishedAt<=deliveredAt);
+ assert.equal(actual.acquiredAt,packet.sectionPublication.world.fetchedAt);
+ assert.equal(actual.editionCommittedAt,next.committedAt);
+ assert.equal(actual.deliveredAt,deliveredAt);
+ assert.equal(actual.uiAppliedAt,null);
+});

@@ -366,7 +366,7 @@ export function NewsProvider({ children, autoSections = true }) {
             const ms=policy.mode!=='existing'&&policy.minutes?policy.minutes*60000:refreshIntervalMs;
             interval=setInterval(()=>{
                 if(document.visibilityState==='hidden'||navigator.onLine===false)return;
-                refreshNews(null,{force:true,reason:'interval'}).catch(()=>{});
+                refreshNews(null, { force: true, reason: 'interval' }).catch(()=>{});
             },ms);
         };
         schedule();window.addEventListener(FRESHNESS_PREFERENCE_EVENT,schedule);
