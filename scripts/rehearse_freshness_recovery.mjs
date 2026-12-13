@@ -3,7 +3,8 @@
 import {mkdir,writeFile} from 'node:fs/promises';
 import {performance} from 'node:perf_hooks';
 import {supervise} from '../cloudflare/freshness-relay/src/recovery.mjs';
-const env=process.env;
+// GitHub Actions reserves GITHUB_REF; choose the rehearsal target explicitly.
+const env={...process.env,GITHUB_REF:process.env.RECOVERY_TARGET_REF};
 const started=performance.now();
 const rows=await supervise(env,Date.now(),{apply:false});
 const result={scope:'actual GitHub API and pinned producer files; read-only Node execution, not deployed Cloudflare CPU',at:new Date().toISOString(),wallMs:performance.now()-started,rows};

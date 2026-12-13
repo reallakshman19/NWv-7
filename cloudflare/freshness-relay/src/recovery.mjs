@@ -31,7 +31,7 @@ export async function supervise(env,now=Date.now(),{apply=true}={}){
  let commit;
  try{commit=await api('/commits/'+cfg.ref);}catch(error){return cfg.specs.map(spec=>({workflow:spec.workflow,outcome:'unavailable',reason:error.message}));}
  for(const spec of cfg.specs){
-  if(budget.remaining<1+spec.snapshots.length){results.push({workflow:spec.workflow,outcome:'subrequest_budget',remaining:budget.remaining});continue;}
+  if(budget.remaining-(!apply?dispatched:0)<1+spec.snapshots.length){results.push({workflow:spec.workflow,outcome:'subrequest_budget',remaining:budget.remaining});continue;}
   try{
    const path='/actions/workflows/'+encodeURIComponent(spec.workflow);
    const history=await api(path+'/runs?branch=main&per_page='+policy.lookbackRuns);
@@ -46,9 +46,10 @@ export async function supervise(env,now=Date.now(),{apply=true}={}){
    const evidence={revision:commit.sha,checkedAt:now,sourceClocks:stamps.map(at=>Number.isFinite(at)?at:null),stale:decision.stale??null,subrequestsUsed:budget.used};
    if(!apply){
     // Do not request a dispatch in rehearsal; reflect the configured caps.
-    const eligible=decision.dispatch&&dispatched<cfg.maximum&&budget.remaining>0;
+    const available=budget.remaining-dispatched;
+    const eligible=decision.dispatch&&dispatched<cfg.maximum&&available>0;
     if(eligible)dispatched++;
-    results.push({workflow:spec.workflow,outcome:eligible?'would_dispatch':decision.dispatch?(budget.remaining?'dispatch_budget':'subrequest_budget'):decision.reason,reason:decision.reason,requested:false,...evidence});
+    results.push({workflow:spec.workflow,outcome:eligible?'would_dispatch':decision.dispatch?(available>0?'dispatch_budget':'subrequest_budget'):decision.reason,reason:decision.reason,requested:false,...evidence});
     continue;
    }
    if(decision.dispatch&&dispatched<cfg.maximum&&budget.remaining){
