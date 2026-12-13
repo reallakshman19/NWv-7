@@ -27,7 +27,7 @@ export function collectStoryFirstMedia(index,snapshot,referenceMs){
  }
 }
 export function storyFirstArchiveMedia(index,anchorUrl){
- return index.get(articleKey(anchorUrl))?.media||null;
+ return index.get(articleKey(anchorUrl))?.media;
 }
 export function storyFirstMediaRow(story){
  if(!story)return null;
@@ -38,6 +38,8 @@ export function storyFirstMediaRow(story){
  if(media&&articleKey(media.link)===key&&media.source&&articleImageCandidates(media).length){
   return {...media,id:story.id,title:story.title};
  }
+ // An explicitly withdrawn or mismatched media record must not fall back.
+ if(media!==undefined)return null;
  // Older publications have a single image attached to their original anchor.
  if(!story.imageUrl)return null;
  const source=new URL(key).hostname;
