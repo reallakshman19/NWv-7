@@ -10,7 +10,7 @@ export async function parseBrowserLiveFeed(xml,lane,now){
  let step=steps.next();while(!step.done)step=steps.next(await hash(step.value,'SHA-1'));return step.value;
 }
 export async function assembleBrowserLivePublication(results,now,sections){
- const {nowMs,...input}=assembleLiveSectionsData(results,now);
+ const {nowMs: _nowMs,...input}=assembleLiveSectionsData(results,now);
  const sectionPublication={},sourceCoverage={};
  for(const key of sections){
   const rows=results.filter(r=>r.lane.sectionKey===key);
