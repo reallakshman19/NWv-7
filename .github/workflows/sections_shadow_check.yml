@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: sections-shadow-cert-${{ github.ref }}
@@ -53,3 +54,13 @@ jobs:
         run: |
           cp cloudflare/freshness-relay/wrangler.toml.example cloudflare/freshness-relay/wrangler.toml
           cloudflare/sections-shadow/node_modules/.bin/wrangler deploy --config cloudflare/freshness-relay/wrangler.toml --dry-run --outdir "$RUNNER_TEMP/nw-freshness-relay"
+
+      - name: Rehearse three incident producers using actual GitHub history (read-only advisory)
+        continue-on-error: true
+        env:
+          GITHUB_RECOVERY_READ_TOKEN: ${{ github.token }}
+          GITHUB_REF: main
+          RECOVERY_WORKFLOWS: breaking_refresh.yml,weather_refresh.yml,sections_snapshot_recovery.yml
+          RECOVERY_MAX_DISPATCHES: '3'
+          RECOVERY_MAX_SUBREQUESTS: '10'
+        run: node scripts/rehearse_freshness_recovery.mjs
