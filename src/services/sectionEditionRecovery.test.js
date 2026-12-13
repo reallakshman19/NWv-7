@@ -25,3 +25,19 @@ describe('partial recovery preserves producer epoch and lane coverage',()=>{
  it('does not regress a lane when an older edition arrives',()=>expect(recoverSectionEdition(live,{...prior,sections:{world:prior.sections.world}},at)).toBe(live));
  it('rejects a future lane clock',()=>expect(recoverSectionEdition(prior,{...live,sectionPublication:{world:{status:'fresh',fetchedAt:at+3600000}}},at)).toBe(prior));
 });
+
+
+describe('publisher acquisition coverage preserves successful clock',()=>{
+ it('records failure without advancing last usable publisher clock',async()=>{
+  const {livePublisherCoverage,mergePublisherCoverage}=await import('./livePublisherCoverage.js');
+  const item=original.sections.world.find(row=>row.sourceGroup&&row.title);
+  expect(item).toBeTruthy();
+  const lane={laneId:'world:historical',sectionKey:'world',sourceGroup:item.sourceGroup,sourceName:item.source};
+  const previous=livePublisherCoverage([lane],[{lane,disposition:'OK',items:[item]}],at);
+  expect(previous[lane.laneId].acquiredAt).toBe(at);
+  const failed=livePublisherCoverage([lane],[{lane,disposition:'HTTP_ERROR',items:[]}],at+60000);
+  const merged=mergePublisherCoverage(previous,failed);
+  expect(merged[lane.laneId]).toMatchObject({status:'HTTP_ERROR',acquiredAt:at,attemptedAt:at+60000});
+  expect(mergePublisherCoverage(merged,previous)).toEqual(merged);
+ });
+});

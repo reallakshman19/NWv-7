@@ -1,4 +1,5 @@
 import {parseLiveFeedSteps,assembleLiveSectionsData,readResponseTextWithLimit} from './liveFeedCore.js';
+import {livePublisherCoverage} from './livePublisherCoverage.js';
 import {stableJson} from '../utils/canonicalJsonCore.js';
 import {isAuthorityStoryUsable} from '../adapters/sectionsSnapshotAuthority.js';
 async function hash(value,algorithm){
@@ -9,7 +10,7 @@ export async function parseBrowserLiveFeed(xml,lane,now){
  const steps=parseLiveFeedSteps(xml,lane,now);
  let step=steps.next();while(!step.done)step=steps.next(await hash(step.value,'SHA-1'));return step.value;
 }
-export async function assembleBrowserLivePublication(results,now,sections){
+export async function assembleBrowserLivePublication(results,now,sections,selected=results.map(row=>row.lane)){
  const {nowMs: _nowMs,...input}=assembleLiveSectionsData(results,now);
  const sectionPublication={},sourceCoverage={};
  for(const key of sections){
@@ -19,7 +20,7 @@ export async function assembleBrowserLivePublication(results,now,sections){
   sourceCoverage[key]={attempted:rows.length,successful:rows.filter(r=>r.disposition==='OK').length};
  }
  return {schemaVersion:2,fetchedAt:now,contentHash:await hash(stableJson(input),'SHA-256'),sections:input.sectionItems,
-  sectionPublication,sourceCoverage,provisional:true,acquisitionReceipt:{attemptedLanes:results.length,successfulLanes:results.filter(r=>r.disposition==='OK').length}};
+  sectionPublication,sourceCoverage,publisherCoverage:livePublisherCoverage(selected,results,now),provisional:true,acquisitionReceipt:{attemptedLanes:results.length,successfulLanes:results.filter(r=>r.disposition==='OK').length}};
 }
 export async function fetchBrowserLivePublication(endpoint,{signal,targets=null}={}){
  const root=new URL(endpoint);if(root.protocol!=='https:'||root.username||root.password||root.search||root.hash)throw Error('invalid_streaming_endpoint');root.pathname=root.pathname.replace(/\/sections\/?$/,'/');if(!root.pathname.endsWith('/'))root.pathname+='/';
@@ -42,5 +43,5 @@ export async function fetchBrowserLivePublication(endpoint,{signal,targets=null}
    }catch(error){signal?.throwIfAborted();results.push({lane,disposition:'HTTP_ERROR',items:[],httpStatus:null,errorCode:error.message,diagnostics:{},durationMs:Date.now()-started});}
   }
  }));
- return assembleBrowserLivePublication(results,now,plan.requestedSections||plan.sections);
+ return assembleBrowserLivePublication(results,now,plan.requestedSections||plan.sections,plan.lanes);
 }

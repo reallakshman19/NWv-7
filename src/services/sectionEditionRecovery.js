@@ -1,5 +1,6 @@
 // Independent recovery is a lane projection, never a newly ranked Git edition.
 import {isAuthorityStoryUsable,sectionPublicationTime,AUTHORITY_FUTURE_SKEW_MS} from '../adapters/sectionsSnapshotAuthority.js';
+import {mergePublisherCoverage} from './livePublisherCoverage.js';
 import {isPublicationArticleWithdrawn} from '../adapters/sectionsReadingFallback.js';
 const epochOf=(snapshot,lane)=>snapshot.sectionOrigins?.[lane]||{
   effective:snapshot.runtimeDataSource?.effective||'github_static',
@@ -36,6 +37,7 @@ export function recoverSectionEdition(primary,live,now=Date.now()){
  return {...primary,schemaVersion:2,fetchedAt:Math.max(Number(primary.fetchedAt),Number(live.fetchedAt)),
   contentHash:'',sections,sectionPublication:metadata,sectionQuality:quality,
   sectionOrigins:origins,provisional:true,recoveredLanes:recovered,
+  publisherCoverage:mergePublisherCoverage(primary.publisherCoverage,live.publisherCoverage),
   runtimeDataSource:{...live.runtimeDataSource,effective:'stateless_mixed',fallback:false,fallbackReason:null}};
 }
 export function sectionOrigin(snapshot,lane){return snapshot?.sectionOrigins?.[lane]||null;}

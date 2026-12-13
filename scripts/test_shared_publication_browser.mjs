@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir,writeFile} from 'node:fs/promises';
+import {novelPublicationRows,visibleNovelPublication} from './publication_novelty.mjs';
 import {startPublicationBrowserServers} from './shared_publication_browser_server.mjs';
 const root='artifacts/shared-publication-browser';
 const section='newsdata/sections_latest.json';
@@ -145,12 +146,20 @@ try{
      const start=servers.log.length;
      const oldPath='edition/'+servers.editions[0].revision+'/'+section;
      await eventually(()=>servers.log.slice(start).some(x=>x.file===oldPath&&x.status===200),'Old immutable data not requested',40000);
+     const novel=novelPublicationRows(servers.historical[1],servers.historical[0]);
+     assert.ok(novel.length,'Historical editions contain no new-only core identities');
+     const articleSelector='#world-news article,#top-stories article';
+     const priorRows=await page.locator(articleSelector).allTextContents();
+     assert.equal(visibleNovelPublication(novel,priorRows),null,'New-only headline already present before publication change');
      const before=await page.evaluate(()=>({origin:performance.timeOrigin,scripts:[...document.scripts].map(x=>x.src)}));
      servers.setPhase('edition-new');
      await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
      const newPath='edition/'+servers.editions[1].revision+'/'+section;
      await eventually(()=>servers.log.slice(start).some(x=>x.file===newPath&&x.status===200),'New immutable data not requested',40000);
      await home();
+     let witness;
+     await eventually(async()=>Boolean(witness=visibleNovelPublication(novel,await page.locator(articleSelector).allTextContents())),'No new-only historical headline rendered',40000);
+     console.log('PUBLICATION_UI_NOVELTY '+JSON.stringify({mount,width,candidates:novel.length,witness}));
      assert.deepEqual(await page.evaluate(()=>({origin:performance.timeOrigin,scripts:[...document.scripts].map(x=>x.src)})),before);
      await page.screenshot({path:root+'/data-only-'+mount.slice(1,-1)+'-'+width+'.png'});
    });

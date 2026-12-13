@@ -5,6 +5,7 @@ import {buildSectionsSourceRegistryAuthority} from '../../../scripts/top-stories
 import {acquireLiveLane,assembleLiveSections,buildLiveLaneDefinitions} from '../../../scripts/sections-live/sectionsLiveAuthority.mjs';
 import {isAuthorityStoryUsable} from '../../../src/adapters/sectionsSnapshotAuthority.js';
 
+import {livePublisherCoverage} from '../../../src/services/livePublisherCoverage.js';
 import {boundedInteger,requestBudget,registeredFeedFetch} from './requestBudget.mjs';
 const authority=buildSectionsSourceRegistryAuthority(registry);
 const lanes=buildLiveLaneDefinitions(authority);
@@ -67,7 +68,7 @@ export async function acquireSectionsPublication(env,scope=null){
     successful:results.filter(r=>r.lane.sectionKey===key&&r.disposition==='OK').length
   }]));
   return {schemaVersion:2,fetchedAt:now,contentHash:assembled.inputEvidenceDigest,
-    sections:assembled.sectionItems,sectionPublication,provisional:true,sourceCoverage,
+    sections:assembled.sectionItems,sectionPublication,provisional:true,sourceCoverage,publisherCoverage:livePublisherCoverage(selected,results,now),
     acquisitionReceipt:{startedAt:now,completedAt:Date.now(),registeredLanes:all.length,selectedLanes:selected.length,
       attemptedLanes:results.length,successfulLanes:results.filter(r=>r.disposition==='OK').length,subrequests:budget.used,
       subrequestLimit:maxSubrequests,dispositions:Object.fromEntries(results.map(r=>[r.lane.laneId,{status:r.disposition,httpStatus:r.httpStatus,itemCount:r.items.length,durationMs:r.durationMs}]))}};

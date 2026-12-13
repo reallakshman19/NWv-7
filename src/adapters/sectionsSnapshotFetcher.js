@@ -161,6 +161,7 @@ export function getSectionsSnapshotRuntimeSummary(snapshot, lane) {
     preview: origin?(origin.epochId?{epochId:origin.epochId}:null):snapshot?.preview || null,
     ...(lane?{publicationClocks:sectionFreshnessClocks(snapshot,lane)}:{}),
     mixedPublication:Boolean(snapshot?.sectionOrigins),
+    ...(lane&&snapshot?.publisherCoverage?{publisherCoverage:Object.fromEntries(Object.entries(snapshot.publisherCoverage).filter(([,row])=>row.section===lane))}:{}),
   };
 }
 

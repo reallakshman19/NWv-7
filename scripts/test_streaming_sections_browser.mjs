@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
+import {normalizedHeadline} from './publication_novelty.mjs';
 import {startPublicationBrowserServers} from './shared_publication_browser_server.mjs';
 const out='artifacts/streaming-sections-browser';
 await mkdir(out,{recursive:true});
@@ -36,12 +37,12 @@ try{
    await eventually(()=>workers.some(url=>url.includes('browserLiveFeed.worker')),'Streaming browser worker was not launched');
    const receipts=()=>servers.log.slice(start).filter(row=>row.file.startsWith('/live/feed/')&&row.status===200&&row.titles?.length);
    await eventually(()=>receipts().some(row=>row.lane==='world'),'No usable actual World feed received');
-   const headlines=()=>receipts().filter(row=>row.lane==='world'||row.lane==='topStories').flatMap(row=>row.titles);
+   const bundledTitles=new Set([servers.sections,...servers.historical].flatMap(snapshot=>Object.values(snapshot.sections||{}).flat()).map(row=>normalizedHeadline(row.title||row.headline)));
+   const headlines=()=>receipts().filter(row=>row.lane==='world'||row.lane==='topStories').flatMap(row=>row.titles).filter(title=>!bundledTitles.has(normalizedHeadline(title)));
    const match=await eventually(async()=>{
      const rows=await page.locator('#world-news article,#top-stories article').allTextContents();
-     const normalize=x=>x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-     return headlines().find(title=>normalize(title).length>=20&&rows.some(row=>normalize(row).includes(normalize(title).slice(0,45))));
-   },'No genuine acquired headline found in the visible home sections');
+     return headlines().find(title=>normalizedHeadline(title).length>=20&&rows.some(row=>normalizedHeadline(row).includes(normalizedHeadline(title))));
+   },'No genuine acquired new-only headline found in the visible home sections');
    assert.equal(await page.evaluate(()=>performance.timeOrigin),before);
    assert.deepEqual(errors,[]);
    report={width,pass:true,workers,receipts:receipts().map(({lane,titles,bytes})=>({lane,count:titles.length,bytes})),matchedHeadline:match,documentUnchanged:true};
