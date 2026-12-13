@@ -1,0 +1,17 @@
+# Stage 2 — candidate comparison (WITHHOLD until actual Stage 1 return)
+
+Existing native review task: https://github.com/reallakshman19/NWv-7/pull/303 . READ_ONLY. Record immutable Stage 1 return link, exposure, reviewer identity and scope. If absent, review can proceed but cannot claim cold independence. Resolve current PR head, compare to exact R11 production checkpoint d0ca38d5b26a9aa59c75584ce6a888a7ce0566b1 and baseline 9802813d025d68baaa05e15174076748f3f71e47. Keep tested SHA distinct from later head. No merge, deploy, code modification or approval.
+
+Candidate: https://github.com/reallakshman19/NWv-7/commit/d0ca38d5b26a9aa59c75584ce6a888a7ce0566b1
+Work report: https://github.com/reallakshman19/NWv-7/blob/d0ca38d5b26a9aa59c75584ce6a888a7ce0566b1/agents/PR303_workreport.md
+Concept and prior review: https://docs.google.com/document/d/1oJl2AarlfxhUmslrp6M_ApZimxjCxZ4DhUm6IWfpFTc/edit and https://docs.google.com/document/d/1p2HYtoSysnqR4iW1aZm6dJFbUdPCexR9tSsbSrCEpUk/edit .
+R10 CI https://github.com/reallakshman19/NWv-7/actions/runs/49136099188 ; R11 CI https://github.com/reallakshman19/NWv-7/actions/runs/49136700431 ; R11 performance https://github.com/reallakshman19/NWv-7/actions/runs/49136700455 .
+
+## Three-level review
+L1 UI/interoperability: actual fresh article absent from old and bundled data, present after update without reload, 2 mounts x 2 widths. Test all 15 actual publication consumers, visible content or legitimate no-content state with source receipt. Test route navigation, mobile, manual refresh, source outage. R09 C4 passed 3/4, one app-a 390 case fetched new bytes but UI not proven. R10 and R11 fresh CI pending at packet time.
+L2 engineering data: immutable manifests, missing paths/expired metadata, equal clocks and ancestry; cache ownership and cancellation across hard-old/hard-new and 20 callers; source clock vs delivery vs UI application; publisher coverage and last usable receipts; Weather owner single read and per-city clocks with explicit Live policy unchanged. Verify real repository bytes. Probe 10/41/one/two scoped feeds, original incident and deployed supervisor authorization/operation. Deployed Cloudflare CPU and scheduler recovery are unknown; GitHub-only persistence, no paid APIs.
+L3 computation: compare genuine pre/post ranked identities and Weather forecast/Insight/Market semantics; detect silent epoch contamination, stale lane stamped fresh, failed publishers lost; check actual worker termination, duplicated work, CPU/resource traces. R09 30 pairs first-news median 1586.382 to 1556.728ms, nearest-rank p95 2100.995 to 2994.213ms (+42.51%); target <=110% baseline not met. Verify benchmark method and runner variance; do not attribute causality from aggregate alone. At least 30 matched starts per mode, separate shell from visible news.
+
+For each author claim give original Stage 1 rule, exact source/candidate SHA, file/symbol/line, method, actual output, independent negative case and first divergence, result SUPPORTED/CONTRADICTED/UNKNOWN/STALE/NOT_RUN, severity and bounded correction. Report five critical plus two general falsifiers minimum. No deployment from green CI or review; do not invent evidence. Owner reconciles findings in PR discussion. Protocol: https://github.com/reallakshman19/Common/tree/main/skills/agent-work/onboard-ir .
+
+Drive owner copy: https://docs.google.com/document/d/1IaPpy3y5sp7KFY_7HkGMfZg2AQF5WAn9gT3Xwt3d5Us
