@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - 'scripts/benchmark_publication_startup.mjs'
       - 'scripts/benchmark_observability_browser.mjs'
       - 'scripts/observabilityBenchmarkContract.mjs'
       - 'scripts/profile_ir_browser.mjs'
@@ -124,6 +125,11 @@ jobs:
         env:
           MOBILE_RECOVERY_DIST: dist-obs-summary
         run: node scripts/test_mobile_reading_health_browser.mjs
+      - name: Paired actual first-news startup profile (PR303 advisory)
+        if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' && matrix.viewport == 1366 && github.event.pull_request.number == 303 }}
+        working-directory: candidate
+        continue-on-error: true
+        run: node scripts/benchmark_publication_startup.mjs ../baseline ${{ matrix.repetition }}
       - name: Measure compiled applications
         if: ${{ !cancelled() && steps.compile_candidate.outcome == 'success' }}
         working-directory: candidate

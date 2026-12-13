@@ -27,10 +27,20 @@ export function extractPublicationClocks(path,value,{editionCommittedAt=null,del
 }
 // Session only. Do not persist raw data or emit events for every fetched file.
 const observations=new Map();
+let valueReceipts=new WeakMap();
 export function recordPublicationClocks(path,clocks){
  if(!clocks?.acquiredAt)return;
  const prior=observations.get(path);
  if(!prior||clocks.acquiredAt>=prior.acquiredAt)observations.set(path,clocks);
 }
 export function readPublicationClocks(path){return observations.get(path)||null;}
-export function clearPublicationClocks(){observations.clear();}
+export function associatePublicationValue(path,value,clocks){
+ if(!value||typeof value!=='object'||!clocks?.acquiredAt)return;
+ recordPublicationClocks(path,clocks);valueReceipts.set(value,{path,clocks});
+}
+export function markPublicationValueApplied(value,now=Date.now()){
+ if(!value||typeof value!=='object')return false;
+ const receipt=valueReceipts.get(value);if(!receipt||observations.get(receipt.path)!==receipt.clocks||!receipt.clocks.deliveredAt||now<receipt.clocks.deliveredAt)return false;
+ const applied={...receipt.clocks,uiAppliedAt:now};observations.set(receipt.path,applied);valueReceipts.set(value,{path:receipt.path,clocks:applied});return true;
+}
+export function clearPublicationClocks(){observations.clear();valueReceipts=new WeakMap();}

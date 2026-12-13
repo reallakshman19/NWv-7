@@ -19,8 +19,8 @@ try{
  await mkdir(root,{recursive:true});
  for(const mount of servers.mounts)for(const width of [1366,390]){
    const other=servers.mounts.find(m=>m!==mount);
-   const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width===390,hasTouch:width===390,ignoreHTTPSErrors:true,serviceWorkers:'allow'});
-   const page=await ctx.newPage(),errors=[];
+   let ctx=await browser.newContext({viewport:{width,height:900},isMobile:width===390,hasTouch:width===390,ignoreHTTPSErrors:true,serviceWorkers:'allow'});
+   let page=await ctx.newPage();const errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    // Only the two real local socket origins participate. External-provider
    // unavailability is intentional; no provider response is fabricated.
@@ -136,21 +136,30 @@ try{
      assert.equal(servers.log.slice(start).filter(x=>x.remote&&x.file===section).length,0);
      assert.deepEqual(errors,[]);
    });
+   await ctx.close();
+   servers.setPhase('edition-old');
+   ctx=await browser.newContext({viewport:{width,height:900},isMobile:width===390,hasTouch:width===390,ignoreHTTPSErrors:true,serviceWorkers:'allow'});
+   await ctx.route('**/*',r=>allowed.has(new URL(r.request().url()).origin)?r.continue():r.abort());
+   await ctx.addInitScript(()=>{localStorage.setItem('preferSnapshots','true');if(!localStorage.getItem('dailyEventAI_settings'))localStorage.setItem('dailyEventAI_settings',JSON.stringify({uiMode:'classic'}));});
+   page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
    await record('C4-data-only-update-unchanged-app',async()=>{
-     servers.setPhase('edition-old');
      await page.clock.setFixedTime(new Date(Number(servers.historical[1].fetchedAt)+15*60000));
+     await page.goto(base+'#/settings',{waitUntil:'domcontentloaded'});
      const input=await settings();await input.fill(servers.shared);
      await page.getByLabel('Independent publication check interval (minutes; blank disables)').fill('1');
      await page.getByRole('button',{name:'Save publication settings',exact:true}).click();
-     await go('/');await page.reload({waitUntil:'domcontentloaded'});
      const start=servers.log.length;
+     await go('/');
      const oldPath='edition/'+servers.editions[0].revision+'/'+section;
      await eventually(()=>servers.log.slice(start).some(x=>x.file===oldPath&&x.status===200),'Old immutable data not requested',40000);
      const novel=novelPublicationRows(servers.historical[1],servers.historical[0]);
      assert.ok(novel.length,'Historical editions contain no new-only core identities');
      const articleSelector='#world-news article,#top-stories article';
-     const priorRows=await page.locator(articleSelector).allTextContents();
-     assert.equal(visibleNovelPublication(novel,priorRows),null,'New-only headline already present before publication change');
+     await home();
+     const oldOnly=novelPublicationRows(servers.historical[0],servers.historical[1]);
+     let oldWitness;
+     await eventually(async()=>Boolean(oldWitness=visibleNovelPublication(oldOnly,await page.locator(articleSelector).allTextContents())),'No old-only historical headline rendered before switch',40000);
+     assert.equal(visibleNovelPublication(novel,await page.locator(articleSelector).allTextContents()),null,'New-only headline already present before publication change');
      const before=await page.evaluate(()=>({origin:performance.timeOrigin,scripts:[...document.scripts].map(x=>x.src)}));
      servers.setPhase('edition-new');
      await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
@@ -159,7 +168,7 @@ try{
      await home();
      let witness;
      await eventually(async()=>Boolean(witness=visibleNovelPublication(novel,await page.locator(articleSelector).allTextContents())),'No new-only historical headline rendered',40000);
-     console.log('PUBLICATION_UI_NOVELTY '+JSON.stringify({mount,width,candidates:novel.length,witness}));
+     console.log('PUBLICATION_UI_NOVELTY '+JSON.stringify({mount,width,candidates:novel.length,oldWitness,witness}));
      assert.deepEqual(await page.evaluate(()=>({origin:performance.timeOrigin,scripts:[...document.scripts].map(x=>x.src)})),before);
      await page.screenshot({path:root+'/data-only-'+mount.slice(1,-1)+'-'+width+'.png'});
    });

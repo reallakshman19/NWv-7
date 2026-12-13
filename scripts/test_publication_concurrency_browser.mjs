@@ -82,7 +82,17 @@ try{
   });
   assert.equal(force.sameObject,true);assert.equal(force.ok,true);
   assert.ok(count(forceStart,updated.revision)<=1);
-  const result={width,forcedSubscribers:20,forcedRequests:count(forceStart,updated.revision),hardSubscribers:20,oldRequests:count(start,old.revision),cachedRequests:count(cacheStart,old.revision),newSubscribers:20,newRequests,orchestratorSubscribers:20,orchestratorRequests,oldAt:old.at,newAt:updated.at,dataset,pass:true};
+  // Hold genuine immutable bytes on the socket, supersede only the owner,
+  // then abandon one subscriber while the other 20 finish normally.
+  const cancelStart=servers.log.length;servers.delayNextPinned(4000);
+  await page.evaluate(async()=>{const {clearSectionsSnapshotLoadCache,loadSectionsSnapshot}=await import('/src/adapters/sectionsSnapshotLoader.js');clearSectionsSnapshotLoadCache();window.__oldAuthority=loadSectionsSnapshot({force:true}).then(()=>({cancelled:false}),error=>({cancelled:error.name==='AbortError'}));});
+  const deadline=Date.now()+10000;while(!servers.log.slice(cancelStart).some(row=>row.started)&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,30));
+  assert.ok(servers.log.slice(cancelStart).some(row=>row.started),'Delayed real publication not started');
+  const cancellation=await page.evaluate(async()=>{const {loadSectionsSnapshot}=await import('/src/adapters/sectionsSnapshotLoader.js');const signalOwner=new AbortController();const abandoned=loadSectionsSnapshot({hard:true,signal:signalOwner.signal}).then(()=>false,e=>e.name==='AbortError');const survivors=Array.from({length:20},()=>loadSectionsSnapshot({hard:true}));signalOwner.abort();const [old,subscriber,rows]=await Promise.all([window.__oldAuthority,abandoned,Promise.all(survivors)]);return {oldCancelled:old.cancelled,subscriberCancelled:subscriber,sameObject:rows.every(row=>row===rows[0]),at:rows[0].fetchedAt};});
+  assert.deepEqual(cancellation,{oldCancelled:true,subscriberCancelled:true,sameObject:true,at:updated.at});
+  assert.equal(count(cancelStart,updated.revision),1,'Superseded request must not finish a successful transport');
+  assert.ok(servers.log.slice(cancelStart).some(row=>row.aborted),'Superseded socket must close');
+  const result={width,cancellation,forcedSubscribers:20,forcedRequests:count(forceStart,updated.revision),hardSubscribers:20,oldRequests:count(start,old.revision),cachedRequests:count(cacheStart,old.revision),newSubscribers:20,newRequests,orchestratorSubscribers:20,orchestratorRequests,oldAt:old.at,newAt:updated.at,dataset,pass:true};
   results.push(result);console.log('PUBLICATION_CONCURRENCY '+JSON.stringify(result));
   await ctx.close();
  }

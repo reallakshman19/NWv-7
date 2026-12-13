@@ -1,3 +1,4 @@
+import {markPublicationValueApplied} from '../../utils/publicationClocks.js';
 import {subscribePublicationPaths} from '../../utils/publicationEdition.js';
 import {useCallback,useEffect,useState} from 'react';
 import {civicFreshness} from './civicFreshness.js';
@@ -37,6 +38,7 @@ export function useCivicNotices({locations=DEFAULT_LOCATIONS,enabled=true}={},lo
   }
   return()=>{active=false;};
  },[key,enabled,tick,request,loader]);
+ useEffect(()=>{if(enabled)for(const result of Object.values(results))markPublicationValueApplied(result.snapshot);},[enabled,results]);
  const cityResults=cities.map(city=>results[city.id]||{snapshot:loader.cached(city)});
  const items=cityResults.flatMap(r=>visibleNotices(r.snapshot,now)).sort((a,b)=>(b.priority||0)-(a.priority||0)||a.expiresAt-b.expiresAt);
  const coverage=cities.map((city,i)=>civicFreshness({id:city.id,name:city.name,timezone:city.timezone},cityResults[i],now,enabled&&cityResults[i].request!==request));

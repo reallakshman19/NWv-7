@@ -1,6 +1,6 @@
 // Explicit per-app publication setting. No repository identity is compiled into assets.
 import {currentPublicationEdition,pinnedPublicationUrl} from './publicationEdition.js';
-import {publicationPathFromUrl,extractPublicationClocks,recordPublicationClocks} from './publicationClocks.js';
+import {publicationPathFromUrl,extractPublicationClocks,associatePublicationValue} from './publicationClocks.js';
 const KEY='nw_shared_publication_base';
 import {SHARED_PUBLICATION_PATHS,isRegisteredPublicationPath} from './publicationPathRegistry.js';
 export {SHARED_PUBLICATION_PATHS};
@@ -37,6 +37,11 @@ export function publicationTime(value){
  const n=typeof value==='number'?value:typeof value==='string'?Date.parse(value):NaN;
  return Number.isFinite(n)&&n>0?n:0;
 }
+export function recordPublicationDelivery(path,value,url,deliveredAt=Date.now()){
+ const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
+ const pinned=edition&&base&&url?.startsWith(new URL('edition/'+edition.revision+'/',base).href);
+ associatePublicationValue(path,value,extractPublicationClocks(path,value,{editionCommittedAt:pinned?edition.committedAt:null,deliveredAt}));
+}
 // Race independent transports, then compare validated producer clocks, never
 // arrival order. Callers own schema/editorial eligibility and request budgets.
 export async function newestPublication(urls,read,stamp,{signal,now=Date.now(),onCandidate}={}){
@@ -58,11 +63,8 @@ export async function newestPublication(urls,read,stamp,{signal,now=Date.now(),o
  valid.sort((a,b)=>b.at-a.at);
  const selected=valid[0];
  if(selected){
-   const path=publicationPathFromUrl(selected.url),base=sharedPublicationBase(),edition=currentPublicationEdition(base);
-   if(path){const pinned=edition&&base&&selected.url.startsWith(new URL('edition/'+edition.revision+'/',base).href);
-     const clocks=extractPublicationClocks(path,selected.value,{editionCommittedAt:pinned?edition.committedAt:null,deliveredAt:Date.now()});
-     recordPublicationClocks(path,clocks);
-   }
+   const path=publicationPathFromUrl(selected.url);
+   if(path)recordPublicationDelivery(path,selected.value,selected.url);
  }
  return selected||null;
 }
