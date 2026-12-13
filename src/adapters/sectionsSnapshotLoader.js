@@ -1,4 +1,4 @@
-import {sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
+import {newestPublication} from '../utils/sharedPublication.js';
 import { publicationUrls } from '../utils/publicationUrls.js';
 import {
   getCloudflareSectionsPreviewUrl,
@@ -12,13 +12,11 @@ import {rememberSectionPublication} from './sectionsReadingFallback.js';
 
 const SECTION_SNAPSHOT_PATH = '/newsdata/sections_latest.json';
 const SECTION_SNAPSHOT_TTL_MS = 10 * 60 * 1000;
-const PREVIEW_SNAPSHOT_MAX_AGE_MS = 12 * 60 * 60 * 1000;
 
 // This is a per-provider deadline, not a shared budget. A slow Worker
 // must not consume the time available to the independent fallback.
 export const SECTION_SNAPSHOT_FOREGROUND_BUDGET_MS = 7000;
 const CLOUDFLARE_BUDGET_MS = 5000;
-const GITHUB_PAGES_HEDGE_MS = 1250;
 export const SECTION_SNAPSHOT_RETRY_BACKOFF_MS = Object.freeze([250, 500]);
 
 let memorySnapshot = null;
@@ -165,7 +163,7 @@ async function requestGithubSnapshot(budgetMs, token, onCandidate) {
     return snapshot;
   };
   if (raw === pages) return read(raw);
-  if(sharedPublicationUrl(SECTION_SNAPSHOT_PATH)){
+  {
     try{
       const result=await newestPublication([raw,pages],read,value=>value.fetchedAt,{
         onCandidate: candidate=>{
@@ -175,29 +173,6 @@ async function requestGithubSnapshot(budgetMs, token, onCandidate) {
       if(!result)throw Error('Shared and local Sections publications unavailable');
       return {...result.value,publicationRoute:result.url===raw?'shared':'bundled'};
     }finally{controller.abort();}
-  }
-  // The independently configured publication may be newer than the bundled copy. Give it a head start, but don't
-  // make the browser wait another timeout to try its same-origin copy.
-  let startPages;
-  let timer;
-  const secondary = new Promise((resolve, reject) => {
-    startPages = () => {
-      if (timer === undefined) return;
-      clearTimeout(timer);
-      timer = undefined;
-      read(pages).then(resolve, reject);
-    };
-    timer = setTimeout(startPages, Math.min(GITHUB_PAGES_HEDGE_MS, budgetMs));
-  });
-  const primary = read(raw);
-  primary.catch(startPages);
-  try {
-    return await Promise.any([primary, secondary]);
-  } catch (error) {
-    throw error.errors?.[0] || error;
-  } finally {
-    clearTimeout(timer);
-    controller.abort();
   }
 }
 
