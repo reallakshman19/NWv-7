@@ -64,3 +64,13 @@ jobs:
           RECOVERY_MAX_DISPATCHES: '3'
           RECOVERY_MAX_SUBREQUESTS: '10'
         run: node scripts/rehearse_freshness_recovery.mjs
+
+      - name: Rehearse all non-mirror producers against actual Main (read-only advisory)
+        continue-on-error: true
+        env:
+          GITHUB_RECOVERY_READ_TOKEN: ${{ github.token }}
+          RECOVERY_TARGET_REF: main
+          RECOVERY_WORKFLOWS: breaking_refresh.yml,civic_refresh.yml,weather_refresh.yml,insight_refresh.yml,buzz_rolling_retention.yml,upahead_refresh.yml,retail_offers_refresh.yml,market_economy_news.yml,travel-local-news.yml,sections_snapshot_recovery.yml,daily_brief.yml
+          RECOVERY_MAX_DISPATCHES: '11'
+          RECOVERY_MAX_SUBREQUESTS: '50'
+        run: node scripts/rehearse_freshness_recovery.mjs

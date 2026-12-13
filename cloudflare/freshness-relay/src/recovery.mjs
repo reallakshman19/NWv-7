@@ -1,6 +1,7 @@
 import policy from '../../../config/dataset_recovery.json' with {type:'json'};
 import {boundedInteger,requestBudget} from './requestBudget.mjs';
 import {decide} from '../../../src/services/datasetRecoveryDecision.js';
+import {readInsightRecoveryClock} from './insightRecovery.mjs';
 // Recovery policy comes from the same reviewed registry as GitHub Actions.
 // Do not use Git commit timestamps as acquisition clocks.
 export function readRecoveryConfig(env){
@@ -31,19 +32,26 @@ export async function supervise(env,now=Date.now(),{apply=true}={}){
  let commit;
  try{commit=await api('/commits/'+cfg.ref);}catch(error){return cfg.specs.map(spec=>({workflow:spec.workflow,outcome:'unavailable',reason:error.message}));}
  for(const spec of cfg.specs){
-  if(budget.remaining-(!apply?dispatched:0)<1+spec.snapshots.length){results.push({workflow:spec.workflow,outcome:'subrequest_budget',remaining:budget.remaining});continue;}
+  const readCost=1+spec.snapshots.reduce((n,[,,contract])=>n+(contract==='story-first'?4:1),0);
+  if(budget.remaining-(!apply?dispatched:0)<readCost){results.push({workflow:spec.workflow,outcome:'subrequest_budget',remaining:budget.remaining});continue;}
   try{
    const path='/actions/workflows/'+encodeURIComponent(spec.workflow);
    const history=await api(path+'/runs?branch=main&per_page='+policy.lookbackRuns);
-   const stamps=await Promise.all(spec.snapshots.map(async([file,field])=>{
+   const raw=file=>budget.fetch('https://raw.githubusercontent.com/'+cfg.repo+'/'+commit.sha+'/'+file,{redirect:'error',signal:AbortSignal.timeout(10000)});
+   let insightClosure=null;
+   const stamps=await Promise.all(spec.snapshots.map(async([file,field,contract])=>{
+    if(contract==='story-first'){
+     insightClosure=await readInsightRecoveryClock({api,raw,commit});
+     return insightClosure.at;
+    }
     try{
-     const response=await budget.fetch('https://raw.githubusercontent.com/'+cfg.repo+'/'+commit.sha+'/'+file,{redirect:'error',signal:AbortSignal.timeout(10000)});
+     const response=await raw(file);
      if(!response.ok)return NaN;
      return sourceClock(await response.json(),field);
     }catch{return NaN;}
    }));
    const decision=decide(spec,history.workflow_runs,stamps,{repo:cfg.repo,now,policy});
-   const evidence={revision:commit.sha,checkedAt:now,sourceClocks:stamps.map(at=>Number.isFinite(at)?at:null),stale:decision.stale??null,subrequestsUsed:budget.used};
+   const evidence={revision:commit.sha,checkedAt:now,sourceClocks:stamps.map(at=>Number.isFinite(at)?at:null),...(insightClosure?{insightClosure:{status:insightClosure.closure,files:insightClosure.files??null}}:{}),stale:decision.stale??null,subrequestsUsed:budget.used};
    if(!apply){
     // Do not request a dispatch in rehearsal; reflect the configured caps.
     const available=budget.remaining-dispatched;

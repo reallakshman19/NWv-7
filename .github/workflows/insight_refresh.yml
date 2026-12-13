@@ -194,6 +194,10 @@ jobs:
         if: steps.story_first_ledger.outcome == 'success'
         continue-on-error: true
         run: node scripts/publish_insight_story_first_reader.mjs
+      - name: Bind completed reader closure to immutable Git identities (advisory)
+        if: steps.story_first_reader.outcome == 'success'
+        continue-on-error: true
+        run: node scripts/insight-story-first/recovery-closure.mjs public/newsdata/insight_story_first
       - name: Diagnose native acquisition contract without blocking independent LSIE
         id: native_contract
         continue-on-error: true

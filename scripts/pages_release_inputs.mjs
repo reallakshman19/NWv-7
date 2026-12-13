@@ -17,7 +17,7 @@ const independentPaths=new Set(SHARED_PUBLICATION_PATHS);
 export function isIndependentlyDeliveredFile(path){
  if(!path.startsWith('public/'))return false;
  const file=path.slice(7);
- return independentPaths.has(file)||/^newsdata\/insight_story_first\/(?:manifest(?:\.previous)?|(?:detail|candidates)-[a-f0-9]{64})\.json$/.test(file);
+ return independentPaths.has(file)||file==='newsdata/insight_story_first/recovery-closure.json'||/^newsdata\/insight_story_first\/(?:manifest(?:\.previous)?|(?:detail|candidates)-[a-f0-9]{64})\.json$/.test(file);
 }
 export function releaseFingerprint({cwd=process.cwd(),env=process.env}={}){
  const effective={...env,VITE_SHARED_PUBLICATION_BASE_URL:effectiveSharedRoot(env.VITE_SHARED_PUBLICATION_BASE_URL),VITE_SECTIONS_LIVE_RELAY_URL:effectiveSharedRoot(env.VITE_SECTIONS_LIVE_RELAY_URL).replace(/\/$/,'')};

@@ -122,3 +122,26 @@ test('weather city selection uses real historical producer stamps, not envelope 
  for(const city of cities){const prior=a[city],latest=b[city];const selected=selectPublishedWeather(b,city,prior,usable);assert.ok(selected);assert.equal(Number(selected.fetchedAt),Math.max(Number(prior.fetchedAt),Number(latest.fetchedAt)));if(Number(prior.fetchedAt)>=Number(latest.fetchedAt))assert.equal(selected,prior);else assert.equal(selected.sourceMode,'snapshot');}
  assert.equal(selectPublishedWeather(b,'not-a-configured-city',null,usable),null);
 });
+
+
+test('actual reader closure binds producer-validated assets to exact Git identities',async()=>{
+ const {buildInsightRecoveryReceipt}=await import('./insight-story-first/recovery-closure.mjs');
+ const {verifyInsightRecoveryReceipt,INSIGHT_READER_DIRECTORY}=await import('../src/services/insightRecoveryReceipt.js');
+ const {readFile}=await import('node:fs/promises');
+ const dir='public/'+INSIGHT_READER_DIRECTORY;
+ const receipt=await buildInsightRecoveryReceipt(dir);
+ const manifest=JSON.parse(await readFile(dir+'manifest.json','utf8'));
+ const edition=gitEdition('HEAD');
+ const tree={truncated:false,tree:Object.entries(edition.files).map(([path,row])=>({path,type:'blob',sha:row.blob,size:row.size}))};
+ assert.ok(verifyInsightRecoveryReceipt(receipt,manifest,tree));assert.ok(Object.keys(receipt.files).length>1);
+ const detail=Object.keys(receipt.files).find(name=>name.startsWith('detail-'));
+ const row=tree.tree.find(r=>r.path===INSIGHT_READER_DIRECTORY+detail);assert.ok(row);
+ assert.equal(verifyInsightRecoveryReceipt(receipt,manifest,{...tree,tree:tree.tree.filter(r=>r!==row)}),false,'missing real detail');
+ assert.equal(verifyInsightRecoveryReceipt(receipt,manifest,{...tree,tree:tree.tree.map(r=>r===row?{...r,size:r.size+1}:r)}),false,'different detail bytes');
+ assert.equal(verifyInsightRecoveryReceipt({...receipt,referenceMs:receipt.referenceMs+1},manifest,tree),false,'false receipt clock');
+ assert.equal(verifyInsightRecoveryReceipt(receipt,manifest,{...tree,truncated:true}),false,'truncated tree');
+ const changedManifest=structuredClone(receipt);delete changedManifest.files[manifest.stories[0].detail];
+ assert.equal(verifyInsightRecoveryReceipt(changedManifest,manifest,tree),false,'omitted manifest member');
+ assert.equal(verifyInsightRecoveryReceipt(null,manifest,tree),false,'legacy missing receipt');
+ console.log('INSIGHT_RECOVERY_REAL_CLOSURE '+JSON.stringify({revision:edition.revision,referenceMs:receipt.referenceMs,files:Object.keys(receipt.files).length,negativeCases:6}));
+});
