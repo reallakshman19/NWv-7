@@ -74,6 +74,26 @@ jobs:
           LIVE_MAX_FEED_BYTES: '250000'
         run: node scripts/probe_independent_live_relay.mjs
 
+      - name: Actual streaming RSS comparison (10 and 41 registry lanes, advisory)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          LIVE_CONCURRENCY: '3'
+          LIVE_TIMEOUT_MS: '5000'
+          LIVE_MAX_SUBREQUESTS: '50'
+          LIVE_MAX_REDIRECTS: '1'
+          LIVE_MAX_FEED_BYTES: '250000'
+        run: |
+          LIVE_MAX_FEEDS=10 LIVE_FEEDS_PER_SECTION=1 node scripts/probe_streaming_live_relay.mjs
+          LIVE_MAX_FEEDS=41 LIVE_FEEDS_PER_SECTION=5 node scripts/probe_streaming_live_relay.mjs
+      - name: Preserve real RSS comparison evidence
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-rss-comparison
+          path: artifacts/freshness-relay
+          if-no-files-found: ignore
+
       - name: Breaking News regression tests
         run: npx vitest run --config vitest.config.js src/adapters/breakingDelivery.cert.test.js src/adapters/breakingSnapshotFetcher.cert.test.js src/services/breakingNewsService.cert.test.js src/data/observability/breakingHealth.cert.test.js src/viewModels/useMainTabViewModel.cert.test.js src/context/NewsContext.sectionsAuthority.cert.test.js
 

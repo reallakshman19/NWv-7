@@ -222,7 +222,9 @@ async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDa
     const readRelay = async () => {
       if (!policy.relay) { relayError = Error('stateless_live_relay_not_configured'); return; }
       try {
-        const snapshot = await requestSnapshotUrl(addRefreshToken(policy.relay, token), Math.min(CLOUDFLARE_BUDGET_MS, budgetMs));
+        const snapshot = policy.relayKind==='stream'
+          ? await (await import('../services/browserLiveFeedClient.js')).loadStreamingSections(policy.relay,policy.liveBudgetMs||Math.min(CLOUDFLARE_BUDGET_MS,budgetMs))
+          : await requestSnapshotUrl(addRefreshToken(policy.relay, token), policy.liveBudgetMs||Math.min(CLOUDFLARE_BUDGET_MS, budgetMs));
         checkSnapshotAuthority(snapshot, 'Cloudflare');
         alternative = withRuntimeSource({...snapshot,provisional:true,deliveryEvidence:{deliveredAt:Date.now(),editionCommittedAt:null}}, requestedSource, 'stateless_live');
       } catch (error) { relayError = error; }

@@ -1,6 +1,7 @@
 import {loadEdition} from './edition.mjs';
 import {allowedPublication} from './publicationPaths.mjs';
-import {acquireSectionsPublication} from './liveSections.mjs';
+import {streamFeed} from './streamFeed.mjs';
+import {acquireSectionsPublication,publicLivePlan} from './liveSections.mjs';
 import {supervise} from './recovery.mjs';
 function reply(status,body,origin){
   return new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store',...(origin?{'Access-Control-Allow-Origin':origin,'Vary':'Origin'}:{})}});
@@ -11,6 +12,13 @@ export async function relay(request,env){
   const origins=String(env.ALLOWED_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);
   if(origin&&!origins.includes(origin))return reply(403,{error:'origin_not_allowed'});
   if(request.method!=='GET')return reply(405,{error:'method_not_allowed'},origin);
+  if(url.pathname==='/live/plan'||url.pathname.startsWith('/live/feed/')){
+    if(env.LIVE_ACQUISITION_ENABLED!=='true')return reply(503,{error:'live_acquisition_not_configured'},origin);
+    try{
+      if(url.pathname==='/live/plan')return reply(200,publicLivePlan(env),origin);
+      return await streamFeed(env,decodeURIComponent(url.pathname.slice('/live/feed/'.length)),origin);
+    }catch{return reply(503,{error:'streaming_feed_unavailable'},origin);}
+  }
   if(url.pathname==='/live/sections'){
     if(env.LIVE_ACQUISITION_ENABLED!=='true')return reply(503,{error:'live_acquisition_not_configured'},origin);
     try{return reply(200,await acquireSectionsPublication(env),origin);}

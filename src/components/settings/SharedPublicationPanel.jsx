@@ -32,6 +32,12 @@ export default function SharedPublicationPanel(){
    <input id="sections-freshness-minutes" type="number" min="1" max="720" value={policy.minutes??''} onChange={e=>update('minutes',e.target.value)} />
    <label htmlFor="sections-live-relay">Stateless Sections live endpoint (HTTPS)</label>
    <input id="sections-live-relay" type="url" value={policy.relay} onChange={e=>update('relay',e.target.value)} />
+   <label htmlFor="sections-live-computation">Live acquisition computation</label>
+   <select id="sections-live-computation" value={policy.relayKind||'aggregate'} onChange={e=>update('relayKind',e.target.value)}>
+     <option value="aggregate">Aggregate on relay</option><option value="stream">Stream feeds to browser worker</option>
+   </select>
+   <label htmlFor="sections-live-budget">Live acquisition budget (ms; blank uses existing deadline)</label>
+   <input id="sections-live-budget" type="number" min="1000" max="60000" value={policy.liveBudgetMs??''} onChange={e=>update('liveBudgetMs',e.target.value)} />
    <label htmlFor="publication-manifest-minutes">Independent publication check interval (minutes; blank disables)</label>
    <input id="publication-manifest-minutes" type="number" min="1" max="720" value={policy.manifestMinutes??''} onChange={e=>update('manifestMinutes',e.target.value)} />
    <button type="button" onClick={apply}>Save publication settings</button>

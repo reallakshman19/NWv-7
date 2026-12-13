@@ -19,11 +19,8 @@ export function liveConfiguration(env){
   const maxBytes=integer(env.LIVE_MAX_FEED_BYTES,1024,500000);
   return {maxFeeds,perSection,concurrency,timeoutMs,maxSubrequests,maxRedirects,maxBytes};
 }
-export async function acquireSectionsPublication(env){
-  const {maxFeeds,perSection,concurrency,timeoutMs,maxSubrequests,maxRedirects,maxBytes}=liveConfiguration(env);
-  const all=lanes,budget=requestBudget(maxSubrequests);
-  const hosts=new Set(all.flatMap(lane=>{try{return [new URL(lane.feedUrl).hostname.replace(/^www\./,'')];}catch{return [];}}));
-  const fetchImpl=registeredFeedFetch(budget,hosts,maxRedirects);
+export function livePlan(env){
+ const {maxFeeds,perSection,concurrency,maxBytes}=liveConfiguration(env);const all=lanes;
   const sections=Object.keys(authority.canonicalRegistry.sections);
   const bySection=new Map(sections.map(key=>[key,all.filter(l=>l.sectionKey===key).sort((a,b)=>a.tier.localeCompare(b.tier))]));
   // Round-robin across actual lanes so a small budget does not starve an
@@ -33,6 +30,19 @@ export async function acquireSectionsPublication(env){
     const lane=bySection.get(key)[round];
     if(lane&&selected.length<maxFeeds)selected.push(lane);
   }
+
+ return {sections,selected,concurrency,maxBytes};
+}
+export function publicLivePlan(env){
+ const {sections,selected,concurrency,maxBytes}=livePlan(env);
+ return {sections,lanes:selected.map(({feedUrl,feedUrlDigest,...lane})=>lane),concurrency,maxBytes};
+}
+export async function acquireSectionsPublication(env){
+  const {maxFeeds,perSection,concurrency,timeoutMs,maxSubrequests,maxRedirects,maxBytes}=liveConfiguration(env);
+  const all=lanes,budget=requestBudget(maxSubrequests);
+  const hosts=new Set(all.flatMap(lane=>{try{return [new URL(lane.feedUrl).hostname.replace(/^www\./,'')];}catch{return [];}}));
+  const fetchImpl=registeredFeedFetch(budget,hosts,maxRedirects);
+  const {sections,selected}=livePlan(env);
   const now=Date.now(),results=[];let next=0;
   await Promise.all(Array.from({length:Math.min(concurrency,selected.length)},async()=>{
     while(next<selected.length){
