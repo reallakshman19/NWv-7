@@ -173,9 +173,11 @@ export function NewsProvider({ children, autoSections = true }) {
             writeSectionReloadCache(sectionCacheStorage(), sectionPreferenceKey(settings), news, status, completedAt);
         }
         setLastSyncReason(reason);
+        const appliedAt=Date.now();
+        const publicationClocks=Object.fromEntries(summaries.filter(row=>row.snapshotRuntimeSummary?.publicationClocks).map(row=>[row.section,{...row.snapshotRuntimeSummary.publicationClocks,uiAppliedAt:['updated','unchanged'].includes(status[row.section]?.state)?appliedAt:null}]));
         recordDiagnostic({ datasetId: 'sections', event: 'sections.refresh_result',
             severity: retainedLastKnownGood || !hasSuccessfulLane ? 'warn' : 'info',
-            message: 'Section refresh results', details: { statuses: status } });
+            message: 'Section refresh results', details: { statuses: status,publicationClocks } });
         return applied;
     }, []);
 

@@ -25,7 +25,12 @@ export function readFreshnessPreference() {
     const raw = globalThis.localStorage?.getItem(key());
     if (raw) return validateFreshnessPreference(JSON.parse(raw));
   } catch { /* Existing runtime remains available. */ }
-  return {mode:'existing',minutes:null,relay:'',manifestMinutes:null};
+  try {
+    const env=import.meta.env||{};
+    return validateFreshnessPreference({mode:env.VITE_SECTIONS_FRESHNESS_MODE||'existing',
+      minutes:env.VITE_SECTIONS_FRESHNESS_MINUTES,relay:env.VITE_SECTIONS_LIVE_RELAY_URL,
+      manifestMinutes:env.VITE_PUBLICATION_MANIFEST_MINUTES});
+  } catch {return {mode:'existing',minutes:null,relay:'',manifestMinutes:null};}
 }
 export function saveFreshnessPreference(value) {
   const policy = validateFreshnessPreference(value);

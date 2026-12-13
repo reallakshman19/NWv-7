@@ -8,6 +8,7 @@ import {
   SECTION_SNAPSHOT_FOREGROUND_BUDGET_MS,
   SECTION_SNAPSHOT_RETRY_BACKOFF_MS,
 } from './sectionsSnapshotLoader.js';
+import {sectionFreshnessClocks} from '../services/sectionFreshnessClocks.js';
 import { isAuthorityStoryUsable, AUTHORITY_FUTURE_SKEW_MS, isSectionPublicationCurrent, sectionPublicationTime } from './sectionsSnapshotAuthority.js';
 import { removeRegionalSectionOverlap } from '../services/regionalSectionPolicy.js';
 
@@ -158,6 +159,7 @@ export function getSectionsSnapshotRuntimeSummary(snapshot, lane) {
       fallbackReason: null,
     },
     preview: origin?(origin.epochId?{epochId:origin.epochId}:null):snapshot?.preview || null,
+    ...(lane?{publicationClocks:sectionFreshnessClocks(snapshot,lane)}:{}),
   };
 }
 

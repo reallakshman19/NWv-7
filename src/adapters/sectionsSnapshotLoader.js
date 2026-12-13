@@ -1,7 +1,8 @@
 import {readFreshnessPreference} from '../utils/freshnessPreferences.js';
 import {needsLivePublication} from '../services/freshnessSelection.js';
 import {recoverSectionEdition} from '../services/sectionEditionRecovery.js';
-import {sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
+import {currentPublicationEdition} from '../utils/publicationEdition.js';
+import {sharedPublicationBase,sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
 import { publicationUrls } from '../utils/publicationUrls.js';
 import {
   getCloudflareSectionsPreviewUrl,
@@ -166,7 +167,9 @@ async function requestGithubSnapshot(budgetMs, token, onCandidate) {
   const read = async url => {
     const snapshot = await requestSnapshotUrl(addRefreshToken(url, token), budgetMs, { signal: controller.signal });
     checkSnapshotAuthority(snapshot, 'GitHub');
-    return snapshot;
+    const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
+    const pinned=edition&&base&&url.startsWith(new URL('edition/'+edition.revision+'/',base).href);
+    return {...snapshot,deliveryEvidence:{deliveredAt:Date.now(),editionCommittedAt:pinned?edition.committedAt:null}};
   };
   if (raw === pages) return read(raw);
   if(sharedPublicationUrl(SECTION_SNAPSHOT_PATH)){
@@ -221,7 +224,7 @@ async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDa
       try {
         const snapshot = await requestSnapshotUrl(addRefreshToken(policy.relay, token), Math.min(CLOUDFLARE_BUDGET_MS, budgetMs));
         checkSnapshotAuthority(snapshot, 'Cloudflare');
-        alternative = withRuntimeSource({...snapshot,provisional:true}, requestedSource, 'stateless_live');
+        alternative = withRuntimeSource({...snapshot,provisional:true,deliveryEvidence:{deliveredAt:Date.now(),editionCommittedAt:null}}, requestedSource, 'stateless_live');
       } catch (error) { relayError = error; }
     };
     if (requestedSource === SECTIONS_DATA_SOURCES.FRESHNESS_LIVE) await Promise.all([readPrimary(),readRelay()]);

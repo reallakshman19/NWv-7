@@ -4,7 +4,7 @@ import {isPublicationArticleWithdrawn} from '../adapters/sectionsReadingFallback
 const epochOf=(snapshot,lane)=>snapshot.sectionOrigins?.[lane]||{
   effective:snapshot.runtimeDataSource?.effective||'github_static',
   fetchedAt:Number(snapshot.fetchedAt),contentHash:snapshot.contentHash||'',
-  epochId:snapshot.preview?.epochId||null
+  epochId:snapshot.preview?.epochId||null,deliveryEvidence:snapshot.deliveryEvidence||null
 };
 function validLane(snapshot,lane,now){
  const at=sectionPublicationTime(snapshot,lane);
