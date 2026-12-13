@@ -1,5 +1,5 @@
 import {subscribePublicationPaths} from '../utils/publicationEdition.js';
-import {loadWeatherPublication,selectPublishedWeather,weatherPublicationVersion,markWeatherPublicationApplied} from '../services/weatherPublicationDelivery.js';
+import {createWeatherSnapshotReader,loadWeatherPublication,selectPublishedWeather,weatherPublicationVersion,markWeatherPublicationApplied} from '../services/weatherPublicationDelivery.js';
 import {getPreferredFetchMode,FETCH_MODES} from '../utils/fetchMode.js';
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
@@ -118,7 +118,8 @@ export function WeatherProvider({ children, lazy = false }) {
         // One publication read per owner, shared by all configured cities.
         // Explicit Live mode still uses the live forecast models.
         const readPublication=publicationRefresh&&getPreferredFetchMode()!==FETCH_MODES.LIVE;
-        const publication=readPublication?loadWeatherPublication(signal).catch(()=>null):null;
+        const readSnapshot=createWeatherSnapshotReader(signal);
+        const publication=readPublication?loadWeatherPublication(signal,readSnapshot).catch(()=>null):null;
         const publish = () => {
             if (!isCurrent()) return;
             const next = { ...data };
@@ -142,7 +143,7 @@ export function WeatherProvider({ children, lazy = false }) {
                 result = existing;
             } else {
                 try {
-                    const fetched = await fetchWeather(city, { force, signal });
+                    const fetched = await fetchWeather(city, { force, signal, readSnapshot });
                     if (hasUsableWeatherCity(fetched)) {
                         result = fetched;
                         if (!fetched.isStale && !['cache', 'stale-cache'].includes(fetched.sourceMode)) freshCount += 1;

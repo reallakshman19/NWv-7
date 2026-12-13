@@ -110,17 +110,22 @@ function publicDataUrl(path) {
     return `${base}${String(path).replace(/^\//, '')}`;
 }
 
-async function fetchWeatherSnapshot(locationKey, signal) {
+async function fetchWeatherSnapshot(locationKey, signal, readSnapshot) {
   const local=publicDataUrl('data/weather_snapshot.json');
   const remote=sharedPublicationUrl('data/weather_snapshot.json');
-  if(!remote)return readWeatherPublication(local,locationKey,signal);
-  return (await newestPublication([remote,local],url=>readWeatherPublication(url,locationKey,signal),getWeatherPayloadTimestamp,{signal}))?.value??null;
+  if(!remote)return readWeatherPublication(local,locationKey,signal,readSnapshot);
+  return (await newestPublication([remote,local],url=>readWeatherPublication(url,locationKey,signal,readSnapshot),getWeatherPayloadTimestamp,{signal}))?.value??null;
 }
-async function readWeatherPublication(url,locationKey,signal){
+async function readWeatherPublication(url,locationKey,signal,readSnapshot){
   try {
-    const resp = await fetchWithTimeout(url, { cache: 'no-cache', signal,credentials:'omit',referrerPolicy:'no-referrer' });
-    if (!resp.ok) return null;
-    const snapshot = await resp.json();
+    let snapshot;
+    if(readSnapshot)snapshot=await readSnapshot(url);
+    else {
+      const resp = await fetchWithTimeout(url, { cache: 'no-cache', signal,credentials:'omit',referrerPolicy:'no-referrer' });
+      if (!resp.ok) return null;
+      snapshot=await resp.json();
+    }
+    signal?.throwIfAborted();
     const citySnapshot = snapshot?.[String(locationKey || '').toLowerCase()] || null;
     if (!isWeatherPayloadDisplayable(citySnapshot)) return null;
     return citySnapshot;
@@ -207,15 +212,15 @@ async function fetchSingleModel(modelName, lat, lon, signal, parent, scopeId) {
     }catch(error){observeWeatherError(finish,error,signal);throw error;}
 }
 
-export async function fetchWeather(locationKey, { force = false, signal } = {}) {
+export async function fetchWeather(locationKey, { force = false, signal, readSnapshot } = {}) {
     const scopeId=weatherDiagnosticScope(locationKey);
     const finish=beginWeatherObservation(scopeId,{operation:'city-output',stage:'acquisition'});
     try{
-        const result=await fetchWeatherInternal(locationKey,{force,signal},finish,scopeId);
+        const result=await fetchWeatherInternal(locationKey,{force,signal,readSnapshot},finish,scopeId);
         return observeWeatherResult(finish,result);
     }catch(error){observeWeatherError(finish,error,signal);throw error;}
 }
-async function fetchWeatherInternal(locationKey, { force = false, signal } = {},parent,scopeId) {
+async function fetchWeatherInternal(locationKey, { force = false, signal, readSnapshot } = {},parent,scopeId) {
     signal?.throwIfAborted();
     const _t0 = Date.now();
     const key = String(locationKey || '').toLowerCase();
@@ -233,7 +238,7 @@ async function fetchWeatherInternal(locationKey, { force = false, signal } = {},
         const cached = readCachedWeather(key, true);
         if (cached) return { ...cached, sourceMode: 'cache' };
 
-        const snapshot = await fetchWeatherSnapshot(key, signal);
+        const snapshot = await fetchWeatherSnapshot(key, signal, readSnapshot);
         signal?.throwIfAborted();
         if (snapshot) return { ...snapshot, sourceMode: 'snapshot' };
 
@@ -283,7 +288,7 @@ async function fetchWeatherInternal(locationKey, { force = false, signal } = {},
             return { ...cached, sourceMode: 'cache', isStale: true };
         }
 
-        const snapshot = await fetchWeatherSnapshot(key, signal);
+        const snapshot = await fetchWeatherSnapshot(key, signal, readSnapshot);
         signal?.throwIfAborted();
         if (snapshot) {
             return { ...snapshot, sourceMode: 'snapshot', isStale: true };

@@ -24,8 +24,16 @@ try{
   page.on('pageerror',e=>errors.push(e.message));
   const allowed=new Set([servers.origin,new URL(servers.shared).origin]);
   await ctx.route('**/*',r=>allowed.has(new URL(r.request().url()).origin)?r.continue():r.abort());
-  await ctx.addInitScript(()=>{localStorage.setItem('preferSnapshots','true');localStorage.setItem('dailyEventAI_settings',JSON.stringify({uiMode:'classic'}));});
-  await page.clock.setFixedTime(new Date(next.committedAt+15*60000));
+  await ctx.addInitScript(({cities,weather})=>{localStorage.setItem('preferSnapshots','true');localStorage.setItem('nw_fetch_mode','hybrid');localStorage.setItem('dailyEventAI_settings',JSON.stringify({uiMode:'classic',...(weather?{weather:{cities,activeCity:'chennai',locationConfigVersion:'weather-locations-v8-colombo-removed'}}:{})}));},{cities,weather:screen==='weather'});
+  // Replay weather at each actual publication epoch, never treat a 13h old
+  // forecast as current. Insight can retain the same incident-wide clock.
+  const oldNow=screen==='weather'?old.committedAt+15*60000:next.committedAt+15*60000;
+  const newNow=next.committedAt+15*60000;
+  if(screen==='weather')for(const key of cities){
+   assert.ok(oldNow-beforeWeather[key].fetchedAt<=4*3600000&&oldNow>=beforeWeather[key].fetchedAt,key+' old producer freshness');
+   assert.ok(newNow-afterWeather[key].fetchedAt<=4*3600000&&newNow>=afterWeather[key].fetchedAt,key+' new producer freshness');
+  }
+  await page.clock.setFixedTime(new Date(oldNow));
   const base=servers.origin+servers.mounts[0],route=async name=>page.evaluate(name=>{location.hash='/'+name;},name);
   const result={width,screen,pass:false,errors};
   const start=servers.log.length;
@@ -61,16 +69,25 @@ try{
    await eventually(()=>received(old.revision),'old pinned consumer request missing');
    const documentBefore=await page.evaluate(()=>performance.timeOrigin);
    const switchStart=servers.log.length;
+   if(screen==='weather'){
+    result.oldPinnedReads=servers.log.slice(start,switchStart).filter(x=>x.remote&&x.file==='edition/'+old.revision+'/'+weatherPath&&x.status===200).length;
+    await page.clock.setFixedTime(new Date(newNow));
+   }
    servers.setPhase('edition-new');
    await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
    await eventually(()=>received(next.revision,switchStart),'new pinned consumer request missing');
    if(screen==='insight'){
     result.witness=await eventually(async()=>{await readReference();return (await actualTitles()).find(title=>newTitles.some(newTitle=>title.includes(newTitle)));},'new-only actual Insight headline not rendered');
-   }else result.after=await eventually(()=>checkWeather(afterWeather),'four new actual city temperatures not visible');
+   }else {
+    result.after=await eventually(()=>checkWeather(afterWeather),'four new actual city temperatures not visible');
+    result.newPinnedReads=servers.log.slice(switchStart).filter(x=>x.remote&&x.file==='edition/'+next.revision+'/'+weatherPath&&x.status===200).length;
+    // Publication-refresh owner delivers one shared envelope to four cities.
+    assert.equal(result.newPinnedReads,1,'four cities must share one new pinned request');
+   }
    assert.equal(await page.evaluate(()=>performance.timeOrigin),documentBefore);
    assert.deepEqual(errors,[]);
    result.documentUnchanged=true;result.pass=true;
-  }catch(error){result.error=error.message;result.transport=servers.log.slice(start).filter(x=>x.file.endsWith(manifestPath)||x.file.endsWith(weatherPath)||x.file==='publication-manifest.json');}
+  }catch(error){result.error=error.message;result.visible=await page.locator('[data-weather-city-strip],.ib-list').allTextContents().catch(()=>[]);result.transport=servers.log.slice(start).filter(x=>x.file.endsWith(manifestPath)||x.file.endsWith(weatherPath)||x.file==='publication-manifest.json');}
   finally{await page.screenshot({path:out+'/'+screen+'-'+width+'.png'}).catch(()=>{});results.push(result);console.log('ACTUAL_PUBLICATION_SCREEN '+JSON.stringify(result));await ctx.close();}
  }
 }finally{await browser.close();await servers.close();await writeFile(out+'/results.json',JSON.stringify({scope:'compiled actual app routes, historical immutable Git bytes over sockets, not deployed',results},null,2));}

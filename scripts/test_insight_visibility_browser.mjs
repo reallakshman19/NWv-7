@@ -1,6 +1,6 @@
 // Actual browser tab lifecycle and actual hook over historical Git publication sockets.
 import assert from 'node:assert/strict';
-import {chromium} from 'playwright';
+import {startNativeChromium} from './native_chromium_session.mjs';
 import {createServer} from 'vite';
 import {mkdir,writeFile,rm} from 'node:fs/promises';
 import {startPublicationBrowserServers} from './shared_publication_browser_server.mjs';
@@ -8,7 +8,7 @@ import {gitPublicationBytes,INSIGHT_INCIDENT_OLD,INSIGHT_INCIDENT_NEW} from './p
 const dependencies='__insight_visibility_dependencies.js';
 const entry='__insight_visibility_probe.html',out='artifacts/insight-visibility-browser';
 const path='newsdata/insight_story_first/manifest.json';
-let vite,servers,browser;
+let vite,servers,browser,native;
 const results=[];
 await mkdir(out,{recursive:true});
 await writeFile(entry,'<!doctype html><html><body><main id="root"></main></body></html>',{flag:'wx'});
@@ -27,7 +27,7 @@ try{
  await vite.listen();
  const origin='http://127.0.0.1:'+vite.httpServer.address().port;
  // Headful Chromium under Xvfb, not a replaced visibilityState getter.
- browser=await chromium.launch({headless:false,ignoreDefaultArgs:['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling'],...(process.env.NW_BROWSER?{executablePath:process.env.NW_BROWSER}:{})});
+ native=await startNativeChromium();browser=native.browser;
  for(const width of [1366,390]){
   const ctx=await browser.newContext({viewport:{width,height:900},ignoreHTTPSErrors:true});
   const page=await ctx.newPage();
@@ -95,7 +95,7 @@ try{
   await page.screenshot({path:out+'/hook-'+width+'.png'});await ctx.close();
  }
 }finally{
- await browser?.close();await vite?.close();await servers?.close();await rm(entry,{force:true});await rm(dependencies,{force:true});
+ await native?.close();await vite?.close();await servers?.close();await rm(entry,{force:true});await rm(dependencies,{force:true});
  await writeFile(out+'/results.json',JSON.stringify({scope:'actual hook and headful tab visibility; not full Insight route',results},null,2));
 }
 assert.equal(results.length,2);console.log('INSIGHT_VISIBILITY_BROWSER '+JSON.stringify(results));
