@@ -1,16 +1,7 @@
-import policy from '../../../config/dataset_recovery.json';
+import policy from '../../../config/dataset_recovery.json' with {type:'json'};
 import {decide} from '../../../src/services/datasetRecoveryDecision.js';
 // Recovery policy comes from the same reviewed registry as GitHub Actions.
 // Do not use Git commit timestamps as acquisition clocks.
-export function recoveryDecision({committedAt,run,minutes,cooldown,now}){
-  if(Number.isFinite(committedAt)&&committedAt>now)return 'future_commit_clock';
-  if(Number.isFinite(committedAt)&&now-committedAt<minutes*60000)return 'current';
-  if(run&&run.status!=='completed')return 'in_flight';
-  const attempted=Date.parse(run?.created_at||'');
-  if(Number.isFinite(attempted)&&now-attempted<cooldown*60000)return 'cooldown';
-  return 'dispatch';
-}
-
 export function readRecoveryConfig(env){
  const repo=env.GITHUB_REPOSITORY,ref=env.GITHUB_REF;
  const maximum=Number(env.RECOVERY_MAX_DISPATCHES);

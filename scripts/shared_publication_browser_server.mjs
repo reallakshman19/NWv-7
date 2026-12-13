@@ -8,6 +8,7 @@ import {join,resolve,extname,sep} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {once} from 'node:events';
 import {createHash} from 'node:crypto';
+import {gitEdition,gitPublicationBytes,INCIDENT_OLD,INCIDENT_NEW} from './publication_git_editions.mjs';
 import {writeReceipt,SNAPSHOTS} from './pages_data_release.mjs';
 const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2','.ico':'image/x-icon','.webp':'image/webp'};
 const SECTION='newsdata/sections_latest.json';
@@ -19,6 +20,8 @@ export async function startPublicationBrowserServers(dist=resolve('dist')){
  const receipt=JSON.parse(await readFile(join(dist,'pages-data-receipt.json'),'utf8'));
  const paths=new Set([...SNAPSHOTS,'pages-data-receipt.json']);
  const log=[];let phase='healthy';
+ const editions=[gitEdition(INCIDENT_OLD),gitEdition(INCIDENT_NEW)];
+ const historical=editions.map(e=>JSON.parse(gitPublicationBytes(e.revision,SECTION)));
  const mounts=['/app-a/','/app-b/'];
  const serve=remote=>async(req,res)=>{
    const url=new URL(req.url,'http://127.0.0.1');
@@ -30,7 +33,16 @@ export async function startPublicationBrowserServers(dist=resolve('dist')){
      entry.status=status;log.push(entry);
      res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','Access-Control-Allow-Origin':'*'});res.end(bytes);
    };
-   if(!mount||req.method!=='GET'||remote&&!paths.has(file))return finish(404,'Not found');
+   if(!mount||req.method!=='GET')return finish(404,'Not found');
+   if(remote&&phase.startsWith('edition-')){
+     const edition=editions[phase==='edition-old'?0:1];
+     if(file==='publication-manifest.json')return finish(200,JSON.stringify(edition),'application/json');
+     const pinned=file.match(/^edition\/([a-f0-9]{40})\/(.+)$/);
+     if(pinned){const selected=editions.find(e=>e.revision===pinned[1]);if(!selected?.files[pinned[2]])return finish(404,'Not found');try{return finish(200,gitPublicationBytes(selected.revision,pinned[2]),'application/json');}catch{return finish(404,'Not found');}}
+     if(file===SECTION)return finish(200,gitPublicationBytes(edition.revision,file),'application/json');
+   }
+   if(!remote&&phase.startsWith('edition-')&&file===SECTION)return finish(503,'Bundled snapshot unavailable during replay');
+   if(remote&&!paths.has(file))return finish(404,'Not found');
    if(remote&&phase==='outage'||!remote&&phase==='shared-only'&&file===SECTION)return finish(503,'Transport unavailable for incident replay');
    const full=resolve(dist,file);
    if(!full.startsWith(resolve(dist)+sep))return finish(404,'Not found');
@@ -43,7 +55,7 @@ export async function startPublicationBrowserServers(dist=resolve('dist')){
    upstream=httpsServer({key:await readFile(join(tmp,'key.pem')),cert:await readFile(join(tmp,'cert.pem'))},serve(true));
    local.listen(0,'127.0.0.1');upstream.listen(0,'127.0.0.1');
    await Promise.all([once(local,'listening'),once(upstream,'listening')]);
-   return {origin:'http://127.0.0.1:'+local.address().port,shared:'https://127.0.0.1:'+upstream.address().port+'/public-feed/',mounts,sections,receipt,log,
+   return {origin:'http://127.0.0.1:'+local.address().port,shared:'https://127.0.0.1:'+upstream.address().port+'/public-feed/',mounts,sections,receipt,log,editions,historical,
      setPhase(value){phase=value;},
      async close(){for(const s of [local,upstream])s.closeAllConnections?.();await Promise.all([local,upstream].map(s=>new Promise(r=>s.close(r))));await rm(tmp,{recursive:true,force:true});}};
  }catch(error){local.close();upstream?.close();await rm(tmp,{recursive:true,force:true});throw error;}

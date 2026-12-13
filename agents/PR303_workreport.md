@@ -44,3 +44,13 @@ No production browser, full build, or live external scheduler proof yet. Local n
 4. FR-D: existing route-specific consumers, zero full-page refresh and single-flight.
 5. FR-E: seven-hour interruption, 5 critical + 2 general browser falsifiers; compare p95 first usable content.
 Concept note: https://docs.google.com/document/d/1oJl2AarlfxhUmslrp6M_ApZimxjCxZ4DhUm6IWfpFTc/edit
+
+## Stage 3 — FR-A2 through FR-E2 integrated continuation
+Parent coding checkpoint 694778655e828b1502d1cb11136f57f2c5c2b727; this commit includes regression tests and report. No merge.
+- FR-A2: actual immutable Git public tree manifest, pin-by-commit paths, 15-path allowlist + Insight assets; no producer changes or data-rebuild dependency. Existing fallback remains; deployment not configured.
+- FR-B2: independent supervisor reuses existing dataset recovery policy and trusted attempt logic; reads actual source clocks at one pinned revision. General UI clocks and all dataset mode controls not yet complete.
+- FR-C2: real publisher engine retained, Worker free-tier deployment and quota proof remain unexecuted.
+- FR-D2: selective active consumer subscriptions across Sections, Breaking, Weather, Insight, Civic, Offers, UpAhead, travel and common dataset hooks; no full reload on publication setting; data-revision keyed dataset acquisition. Verify route behavior in browser.
+- FR-E2: previous smoke 3148 passed, 3 failed, 16 skipped; targeted correction for rolling real-source witnesses and retention test future-time assumption, no Insight engine changes. Actual old/new incident Git commits drive manifest tests and 4 additional existing browser scenarios; 28 total browser scenarios specified. Latest execution pending.
+- Risks: optional manifest mode/config required; no Worker credentials or live deployment in this session; old/new whole-edition selection still may retain stale complete edition if live coverage incomplete. Market quote core not changed. No new certification infrastructure.
+Next: inspect exact-head targeted tests and existing CI; actual Worker CPU/subrequests and source coverage; finish all route consumers + per-lane recovery; production data-only delivery proof and seven falsifiers.

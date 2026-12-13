@@ -1,0 +1,27 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {gitEdition,gitPublicationBytes,INCIDENT_OLD,INCIDENT_NEW} from './publication_git_editions.mjs';
+import {publicationChanges,acceptPublicationEdition,pinnedPublicationUrl,clearPublicationEdition} from '../src/utils/publicationEdition.js';
+import {SHARED_PUBLICATION_PATHS} from '../src/utils/sharedPublication.js';
+const old=gitEdition(INCIDENT_OLD),next=gitEdition(INCIDENT_NEW),path='newsdata/sections_latest.json';
+const blob=bytes=>createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+test('all 15 real production paths resolve to exact immutable Git bytes',()=>{
+ for(const p of SHARED_PUBLICATION_PATHS){const bytes=gitPublicationBytes(next.revision,p);assert.equal(blob(bytes),next.files[p].blob,p);assert.equal(bytes.length,next.files[p].size,p);}
+});
+test('historical Sections incident changed actual data bytes across >7h',()=>{
+ const a=JSON.parse(gitPublicationBytes(old.revision,path)),b=JSON.parse(gitPublicationBytes(next.revision,path));
+ assert.ok(b.fetchedAt-a.fetchedAt>=7*3600000);assert.notEqual(old.files[path].blob,next.files[path].blob);
+ assert.ok(publicationChanges(old,next).includes(path));assert.deepEqual(publicationChanges(next,next),[]);
+});
+test('pinned revision cannot be regressed by delayed older manifest',()=>{
+ const base='https://publication.example/',expires=Date.now()+60000;
+ clearPublicationEdition();assert.ok(acceptPublicationEdition(base,old,expires));
+ assert.ok(acceptPublicationEdition(base,next,expires));assert.equal(acceptPublicationEdition(base,old,expires),null);
+ assert.equal(pinnedPublicationUrl(path,base),base+'edition/'+next.revision+'/'+path);
+ assert.equal(pinnedPublicationUrl(path,'https://other.example/'),null);
+ assert.equal(pinnedPublicationUrl(path,base,expires+1),null);clearPublicationEdition();
+});
+test('metadata records only changed datasets; identical bytes do not reload',()=>{
+ for(const p of SHARED_PUBLICATION_PATHS)assert.equal(publicationChanges(old,next).includes(p),old.files[p]?.blob!==next.files[p]?.blob,p);
+});

@@ -135,11 +135,30 @@ try{
      assert.equal(servers.log.slice(start).filter(x=>x.remote&&x.file===section).length,0);
      assert.deepEqual(errors,[]);
    });
+   await record('C4-data-only-update-unchanged-app',async()=>{
+     servers.setPhase('edition-old');
+     await page.clock.setFixedTime(new Date(Number(servers.historical[1].fetchedAt)+15*60000));
+     const input=await settings();await input.fill(servers.shared);
+     await page.getByLabel('Independent publication check interval (minutes; blank disables)').fill('1');
+     await page.getByRole('button',{name:'Save publication settings',exact:true}).click();
+     await go('/');await page.reload({waitUntil:'domcontentloaded'});
+     const start=servers.log.length;
+     const oldPath='edition/'+servers.editions[0].revision+'/'+section;
+     await eventually(()=>servers.log.slice(start).some(x=>x.file===oldPath&&x.status===200),'Old immutable data not requested',40000);
+     const before=await page.evaluate(()=>({origin:performance.timeOrigin,scripts:[...document.scripts].map(x=>x.src)}));
+     servers.setPhase('edition-new');
+     await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+     const newPath='edition/'+servers.editions[1].revision+'/'+section;
+     await eventually(()=>servers.log.slice(start).some(x=>x.file===newPath&&x.status===200),'New immutable data not requested',40000);
+     await home();
+     assert.deepEqual(await page.evaluate(()=>({origin:performance.timeOrigin,scripts:[...document.scripts].map(x=>x.src)})),before);
+     await page.screenshot({path:root+'/data-only-'+mount.slice(1,-1)+'-'+width+'.png'});
+   });
    await ctx.close();
  }
 }finally{
  await browser.close();await servers.close();
  await writeFile(root+'/results.json',JSON.stringify({scope:'candidate build, two project mounts, real committed snapshots; not deployed applications',results},null,2));
 }
-assert.equal(results.length,24);assert.equal(results.filter(r=>r.pass).length,24,JSON.stringify(results.filter(r=>!r.pass)));
-console.log('PASS 24/24 shared publication browser scenarios');
+assert.equal(results.length,28);assert.equal(results.filter(r=>r.pass).length,28,JSON.stringify(results.filter(r=>!r.pass)));
+console.log('PASS 28/28 shared publication browser scenarios');

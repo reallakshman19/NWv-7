@@ -397,7 +397,7 @@ export function NewsProvider({ children, autoSections = true }) {
         window.addEventListener('pageshow', onPageShow);
         window.addEventListener('online', onOnline);
         window.addEventListener(FRESHNESS_PREFERENCE_EVENT,onPublicationPreference);
-        const unsubscribe=subscribePublicationPaths(['newsdata/sections_latest.json'],()=>syncIfStale('publication-edition',true));
+        const unsubscribe=subscribePublicationPaths(['newsdata/sections_latest.json'],()=>{if(document.visibilityState!=='hidden')void refreshNews(null,{hard:true,reason:'publication-edition'}).catch(()=>{});});
 
         return () => {
             document.removeEventListener('visibilitychange', onVisibilityChange);

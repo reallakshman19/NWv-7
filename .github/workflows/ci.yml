@@ -57,7 +57,7 @@ jobs:
         run: python3 scripts/test_publish_data_commit.py -v
 
       - name: Dataset recovery policy regression
-        run: node --test scripts/test_dataset_recovery.mjs scripts/test_shared_publication.mjs cloudflare/freshness-relay/recovery.test.mjs
+        run: node --test scripts/test_dataset_recovery.mjs scripts/test_shared_publication.mjs scripts/test_independent_edition.mjs cloudflare/freshness-relay/recovery.test.mjs
       - name: Refresh decision counterexamples
         run: npx vitest run --config vitest.config.js src/services/freshnessSelection.test.js
 
@@ -141,6 +141,8 @@ jobs:
         env:
           VITE_SECTIONS_AUTHORITY: github
         run: npm run build
+      - name: Retrieve actual incident Git editions
+        run: git fetch --no-tags --depth=1 origin 3721ec749dc8f9ae606efad62c18489debf54139 4ed135ee2091762b7b7d2a84befb1c9eecf20b47
       - name: Shared publication browser regression (two project mounts)
         run: node scripts/test_shared_publication_browser.mjs
       - name: Upload shared publication browser evidence

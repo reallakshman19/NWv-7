@@ -1,6 +1,6 @@
 // No persistent state. Reuse the actual publisher registry, parser and
 // existing regional/dedup projection; this is not a ranked Insight edition.
-import registry from '../../../config/section_sources.json';
+import registry from '../../../config/section_sources.json' with {type:'json'};
 import {buildSectionsSourceRegistryAuthority} from '../../../scripts/top-stories-shadow/sectionsShadowSourceRegistry.mjs';
 import {acquireLiveLane,assembleLiveSections,buildLiveLaneDefinitions} from '../../../scripts/sections-live/sectionsLiveAuthority.mjs';
 import {isAuthorityStoryUsable} from '../../../src/adapters/sectionsSnapshotAuthority.js';
