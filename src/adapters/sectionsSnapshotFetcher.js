@@ -160,6 +160,7 @@ export function getSectionsSnapshotRuntimeSummary(snapshot, lane) {
     },
     preview: origin?(origin.epochId?{epochId:origin.epochId}:null):snapshot?.preview || null,
     ...(lane?{publicationClocks:sectionFreshnessClocks(snapshot,lane)}:{}),
+    mixedPublication:Boolean(snapshot?.sectionOrigins),
   };
 }
 

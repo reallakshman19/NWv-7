@@ -104,7 +104,9 @@ function selectRankingLanes(summaries, diagnostics) {
   const qualified = snapshotLanes.filter(summary =>
     !summary.staleReason && !summary.snapshotRuntimeSummary?.stale && snapshotEpoch(summary.snapshotRuntimeSummary));
   qualified.sort((a, b) => (b.snapshotRuntimeSummary.fetchedAt || 0) - (a.snapshotRuntimeSummary.fetchedAt || 0));
-  const epoch = snapshotEpoch(qualified[0]?.snapshotRuntimeSummary);
+  // A newly recovered regional lane must not displace a still-current core ranking edition.
+  const anchor=qualified.some(row=>row.snapshotRuntimeSummary?.mixedPublication)?qualified.find(row=>row.section==='topStories')||qualified.find(row=>row.section==='world')||qualified[0]:qualified[0];
+  const epoch = snapshotEpoch(anchor?.snapshotRuntimeSummary);
   const knownLanes = new Set(qualified.filter(summary => snapshotEpoch(summary.snapshotRuntimeSummary) === epoch));
   const excluded = snapshotLanes.filter(summary => !knownLanes.has(summary));
   if (excluded.length) {

@@ -7,11 +7,11 @@
 | PR | #303 draft, open, no merge |
 | Branch | feat/freshness-independent-delivery-r02 |
 | Base | 9802813d025d68baaa05e15174076748f3f71e47 |
-| Production checkpoint | dcee23631337e8e2945ec5b69494f595a8666a2f (lint and failure accounting correction follows) |
-| Stage | 5 — streaming relay and browser worker comparison |
-| Last completed stage | Stage 4 — 3157 smoke and 28/28 Chromium at 6ddd97b; Netlify regression outstanding |
+| Production checkpoint | 013473ab1afe32bf03780cda841e19c172111b19 (targeted recovery follows) |
+| Stage | 6 — targeted recovery, cache coherence and source clocks |
+| Last completed stage | Stage 5 — 3157 smoke, 30/30 Chromium, Netlify/Pages pass at 43a9b03 |
 | Engineering status | IN_PROGRESS |
-| Exact next action | Inspect real 10/41-lane and desktop/mobile stream browser receipts; confirm Netlify exposure fix; compare deployed Worker resource metrics before enabling production |
+| Exact next action | Inspect latest CI, prove scope and cache invalidation, compare deployment resources and verify remaining consumer clocks |
 ### Handover in 60 seconds
 Stage 3 actual CI: 3151 pass, 0 fail, 16 skip, 28/28 Chromium cases including 4/4 data-only update. Stage 4 preserves recovered lane epochs, adds outbound budgets and opt-in release digest; source-to-UI clocks are recorded for Sections. Real host RSS: 10/10 feeds, 10 subrequests, 339 ms wall, 174 ms Node CPU. Highest risk: aggregate RSS parser is expensive relative to Workers Free CPU; compare streaming relay + existing browser parser. New HEAD CI pending. No deployment or merge.
 ## 1. Mission and Engineering Intent
@@ -71,3 +71,5 @@ All 45 actually parsed RSS payloads and assembled canonical digests matched on s
 
 ## Stage 6 — R06 cache invalidation and real producer clocks
 Prior exact HEAD 43a9b03 main job 151127911363: 3157 smoke passed, 16 skipped; 16 freshness + 60 Breaking tests passed; exact Netlify and Pages candidate builds passed. Actual repeat probe: aggregate 9/10 usable, 10 outbound, 909.370 ms wall, 158.028 ms host CPU; streaming 9/10 usable, 10 outbound, 348.911 ms wall, 135.561 ms host CPU; 41-stream 35/41 usable, 36 parsed parity, 43 outbound, 3543.229 ms wall, 251.800 ms CPU. 0 unknown subrequest receipts. Sequential timings vary substantially: no Cloudflare CPU inference. Chromium new streaming scenarios still running at start. Production: track per-path blob generations across manifests, invalidate inactive dataset cache by changed dependencies and root, single-flight edition queue by dependency generation, avoid stale pending cache writes; Sections and Breaking independent cache versions. All 15 actual source clock schema mappings, record selected transport clocks in session only, never synthesize UI application timestamp. Market quote engine not changed. Actual historical Git edition tests extend to cache dependency invalidation and all 15 source timestamps. Exact latest CI pending. No deployment or merge.
+
+R05 exact-head browser job 151128842408 completed: 28/28 existing + 2/2 streaming Chromium; both 1366 and 390 widths launched real background worker, received ten genuine publisher feeds, matched source headline in UI, unchanged document origin, zero page errors. Candidate-level proof, not deployed Worker. R06 targeted recovery: actual per-lane timestamps select only overdue registered lanes; prior recovered usable live lanes can suppress redundant Hybrid acquisition until producer catches up. Scope constrained to operator's existing feed budget; full Live mode unchanged. Mixed ranking uses current core epoch if available, not a newly recovered regional epoch. Expected one World section under 41-feed plan = 5 publisher feeds vs 41; 6 streaming invocations vs 42, not yet executed as scoped live test. Added real registry scope and historical dependency/clock checks; CI pending. New risk: retained regional lane may require repeated recovery if all registered feeds fail; no artificial blockers. No production activation/merge.

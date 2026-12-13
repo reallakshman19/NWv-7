@@ -1,5 +1,5 @@
 import {readFreshnessPreference} from '../utils/freshnessPreferences.js';
-import {needsLivePublication} from '../services/freshnessSelection.js';
+import {needsLivePublication,overdueSectionTargets} from '../services/freshnessSelection.js';
 import {recoverSectionEdition} from '../services/sectionEditionRecovery.js';
 import {currentPublicationEdition,publicationFingerprint} from '../utils/publicationEdition.js';
 import {sharedPublicationBase,sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
@@ -221,12 +221,14 @@ async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDa
         onCandidate?.(primary);
       } catch (error) { primaryError = error; }
     };
-    const readRelay = async () => {
+    const readRelay = async (targets=null) => {
       if (!policy.relay) { relayError = Error('stateless_live_relay_not_configured'); return; }
       try {
+        const endpoint=new URL(policy.relay);
+        if(targets?.length)endpoint.searchParams.set('sections',targets.join(','));
         const snapshot = policy.relayKind==='stream'
-          ? await (await import('../services/browserLiveFeedClient.js')).loadStreamingSections(policy.relay,policy.liveBudgetMs||Math.min(CLOUDFLARE_BUDGET_MS,budgetMs))
-          : await requestSnapshotUrl(addRefreshToken(policy.relay, token), policy.liveBudgetMs||Math.min(CLOUDFLARE_BUDGET_MS, budgetMs));
+          ? await (await import('../services/browserLiveFeedClient.js')).loadStreamingSections(policy.relay,policy.liveBudgetMs||Math.min(CLOUDFLARE_BUDGET_MS,budgetMs),targets)
+          : await requestSnapshotUrl(addRefreshToken(endpoint.href, token), policy.liveBudgetMs||Math.min(CLOUDFLARE_BUDGET_MS, budgetMs));
         checkSnapshotAuthority(snapshot, 'Cloudflare');
         alternative = withRuntimeSource({...snapshot,provisional:true,deliveryEvidence:{deliveredAt:Date.now(),editionCommittedAt:null}}, requestedSource, 'stateless_live');
       } catch (error) { relayError = error; }
@@ -234,7 +236,14 @@ async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDa
     if (requestedSource === SECTIONS_DATA_SOURCES.FRESHNESS_LIVE) await Promise.all([readPrimary(),readRelay()]);
     else {
       await readPrimary();
-      if (!primary || needsLivePublication(primary, policy)) await readRelay();
+      // Recovered session lanes retain their own clocks until Git catches up.
+      const prior=acceptedBySource.get(requestedSource)?.snapshot;
+      if(primary&&prior?.provisional){
+        const liveLanes=Object.keys(prior.sections||{}).filter(lane=>prior.sectionOrigins?.[lane]?.effective==='stateless_live'||(!prior.sectionOrigins&&prior.runtimeDataSource?.effective==='stateless_live'));
+        primary=recoverSectionEdition(primary,{...prior,sections:Object.fromEntries(liveLanes.map(lane=>[lane,prior.sections[lane]]))});
+      }
+      const targets=overdueSectionTargets(primary,policy);
+      if(targets===null||targets.length)await readRelay(targets);
     }
     const best = recoverSectionEdition(primary, alternative);
     if (!best) throw primaryError || relayError || Error('No publication available');

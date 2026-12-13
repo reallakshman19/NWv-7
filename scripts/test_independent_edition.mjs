@@ -75,3 +75,12 @@ test('all fifteen real registered publications expose their exact producer times
  }
  clearPublicationClocks();
 });
+
+test('real registry targets one overdue section instead of 41 feeds',async()=>{
+ const {publicLivePlan}=await import('../cloudflare/freshness-relay/src/liveSections.mjs');
+ const env={LIVE_MAX_FEEDS:'41',LIVE_FEEDS_PER_SECTION:'5',LIVE_CONCURRENCY:'3',LIVE_TIMEOUT_MS:'5000',LIVE_MAX_SUBREQUESTS:'50',LIVE_MAX_REDIRECTS:'1',LIVE_MAX_FEED_BYTES:'250000'};
+ const all=publicLivePlan(env),one=publicLivePlan(env,'world');
+ assert.equal(all.lanes.length,41);assert.equal(one.lanes.length,5);assert.deepEqual(one.requestedSections,['world']);
+ assert.ok(one.lanes.every(lane=>lane.sectionKey==='world'&&all.lanes.some(full=>full.laneId===lane.laneId)));
+ assert.throws(()=>publicLivePlan(env,'https://example.com/'));
+});

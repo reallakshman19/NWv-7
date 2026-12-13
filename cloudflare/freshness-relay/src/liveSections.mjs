@@ -33,16 +33,22 @@ export function livePlan(env){
 
  return {sections,selected,concurrency,maxBytes};
 }
-export function publicLivePlan(env){
- const {sections,selected,concurrency,maxBytes}=livePlan(env);
- return {sections,lanes:selected.map(({feedUrl,feedUrlDigest,...lane})=>lane),concurrency,maxBytes};
+export function scopedLivePlan(env,scope){
+ const plan=livePlan(env);
+ const requestedSections=scope==null?plan.sections:[...new Set(scope.split(',').filter(key=>plan.sections.includes(key)))];
+ if(!requestedSections.length||scope!=null&&scope.split(',').some(key=>!plan.sections.includes(key)))throw Error('unknown_registered_section');
+ return {...plan,requestedSections,selected:plan.selected.filter(lane=>requestedSections.includes(lane.sectionKey))};
 }
-export async function acquireSectionsPublication(env){
+export function publicLivePlan(env,scope=null){
+ const {sections,requestedSections,selected,concurrency,maxBytes}=scopedLivePlan(env,scope);
+ return {sections,requestedSections,lanes:selected.map(({feedUrl,feedUrlDigest,...lane})=>lane),concurrency,maxBytes};
+}
+export async function acquireSectionsPublication(env,scope=null){
   const {maxFeeds,perSection,concurrency,timeoutMs,maxSubrequests,maxRedirects,maxBytes}=liveConfiguration(env);
   const all=lanes,budget=requestBudget(maxSubrequests);
   const hosts=new Set(all.flatMap(lane=>{try{return [new URL(lane.feedUrl).hostname.replace(/^www\./,'')];}catch{return [];}}));
   const fetchImpl=registeredFeedFetch(budget,hosts,maxRedirects);
-  const {sections,selected}=livePlan(env);
+  const {requestedSections:sections,selected}=scopedLivePlan(env,scope);
   const now=Date.now(),results=[];let next=0;
   await Promise.all(Array.from({length:Math.min(concurrency,selected.length)},async()=>{
     while(next<selected.length){

@@ -15,13 +15,13 @@ export async function relay(request,env){
   if(url.pathname==='/live/plan'||url.pathname.startsWith('/live/feed/')){
     if(env.LIVE_ACQUISITION_ENABLED!=='true')return reply(503,{error:'live_acquisition_not_configured'},origin);
     try{
-      if(url.pathname==='/live/plan')return reply(200,publicLivePlan(env),origin);
+      if(url.pathname==='/live/plan')return reply(200,publicLivePlan(env,url.searchParams.get('sections')),origin);
       return await streamFeed(env,decodeURIComponent(url.pathname.slice('/live/feed/'.length)),origin);
     }catch{return reply(503,{error:'streaming_feed_unavailable'},origin);}
   }
   if(url.pathname==='/live/sections'){
     if(env.LIVE_ACQUISITION_ENABLED!=='true')return reply(503,{error:'live_acquisition_not_configured'},origin);
-    try{return reply(200,await acquireSectionsPublication(env),origin);}
+    try{return reply(200,await acquireSectionsPublication(env,url.searchParams.get('sections')),origin);}
     catch{return reply(503,{error:'live_acquisition_unavailable'},origin);}
   }
   if(!/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(env.GITHUB_REPOSITORY||'')||!(/^[a-zA-Z0-9._-]+$/).test(env.GITHUB_REF||''))return reply(503,{error:'publication_not_configured'},origin);

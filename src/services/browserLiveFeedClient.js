@@ -1,6 +1,6 @@
 // A single Sections authority load owns this worker; terminate cancels all
 // outstanding network and parsing on timeout. No main-thread parsing fallback.
-export function loadStreamingSections(endpoint,budgetMs){
+export function loadStreamingSections(endpoint,budgetMs,targets=null){
  if(typeof Worker!=='function')return Promise.reject(Error('streaming_worker_unavailable'));
  return new Promise((resolve,reject)=>{
   const worker=new Worker(new URL('./browserLiveFeed.worker.js',import.meta.url),{type:'module'});
@@ -10,6 +10,6 @@ export function loadStreamingSections(endpoint,budgetMs){
   worker.onmessage=({data})=>data?.value?settle(resolve,data.value):settle(reject,Error(data?.error||'streaming_relay_failed'));
   worker.onerror=()=>settle(reject,Error('streaming_worker_failed'));
   worker.onmessageerror=()=>settle(reject,Error('streaming_worker_message_failed'));
-  try{worker.postMessage({endpoint});}catch(error){settle(reject,error);}
+  try{worker.postMessage({endpoint,targets});}catch(error){settle(reject,error);}
  });
 }

@@ -21,6 +21,17 @@ export function needsLivePublication(snapshot, {mode,minutes}, now = Date.now())
     return meta.status!=='fresh'||!Number.isFinite(stamp)||stamp<=0||stamp>now||now-stamp>=minutes*60000;
   });
 }
+// null means all configured lanes; [] means no live work is needed.
+export function overdueSectionTargets(snapshot,{mode,minutes},now=Date.now()){
+ if(mode==='live')return null;
+ if(mode!=='hybrid')return [];
+ if(!snapshot||!Number.isFinite(minutes))return null;
+ const lanes=new Set(['topStories','world',...Object.keys(snapshot.sections||{}),...Object.keys(snapshot.sectionPublication||{})]);
+ return [...lanes].filter(lane=>{
+   const meta=snapshot.sectionPublication?.[lane],at=Number(meta?.fetchedAt??snapshot.fetchedAt);
+   return !snapshot.sections?.[lane]?.length||Boolean(meta&&meta.status!=='fresh')||!Number.isFinite(at)||at<=0||at>now||now-at>=minutes*60000;
+ });
+}
 export function preservesLaneCoverage(primary,alternative){
   return Object.entries(primary?.sections||{}).every(([lane,items])=>{
     if(!Array.isArray(items)||!items.length)return true;
