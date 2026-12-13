@@ -7,13 +7,13 @@
 | PR | #303 draft, open, no merge |
 | Branch | feat/freshness-independent-delivery-r02 |
 | Base | 9802813d025d68baaa05e15174076748f3f71e47 |
-| Production checkpoint | R14 commit containing report; parent e32b0f597db3d71527c298fadaf91d0f97fcbe56 |
-| Stage | 14 — Insight closure and full producer rehearsal |
-| Last completed stage | Stage 13a — 9 applicable workflows and actual 3-producer rehearsal |
+| Production checkpoint | R15 commit containing report; parent 4f6783ff277bf5782e9df961a04e2569872bad45 |
+| Stage | 15 — candidate-pool closure and real relay transport |
+| Last completed stage | Stage 14 — 10 applicable workflow successes, 11 real producer decisions, 103 reader assets / six negatives |
 | Engineering status | IN_PROGRESS |
-| Exact next action | Verify R14 closure and 11-producer rehearsal; use authenticated isolated Worker account session |
+| Exact next action | Verify exact R15 full closure and real 15-path transport, then authorized separate deployment |
 ### Handover in 60 seconds
-R13a 9/9 applicable CI, 3 skipped. Real read-only recovery job 151160977270: Main 7733e9e, Breaking and Weather would dispatch, Sections recent; 7 reads, 2792.617 ms wall, zero dispatch. Separate bundle 19.13 KiB gzip. R14 fixes Insight manifest-only clock using existing full reader validation and Git blob-bound receipt; 11-producer rehearsal and six negatives on real reader bytes. No existing Worker modifications, account authentication or deployment. Highest risk deployed recovery and account quota. Next inspect exact CI, use authorized account session.
+R14 10 applicable workflow successes, 3 skipped; real job 151168631862 all 11 decisions, seven would dispatch/four recent, 30 reads, 9.83s, zero dispatch. Insight missing legacy receipt, six closure negatives passed against 103 current reader assets. R15 validates candidate-only asset union and exact manifest/pool blobs, legacy clock explicit unverified, actual 15-path GitHub HTTPS relay probe and three negatives. No existing Worker changes, no deployed account access or merge. Highest risk deployed recovery, actual CPU and account usage.
 ## 1. Mission and Engineering Intent
 Source evidence: Sections 9h01m gap, weather 7h04m and Breaking 5h38m. Preserve genuine source clocks, existing producer and editorial engines, GitHub sole persistent authority. No paid services or new qualification workflows. Existing Pages publication retained until independent transport proven.
 ## 2. Mission Status
@@ -109,3 +109,6 @@ R13a correction: Worker CI job 151160320251 bundle passed 73.61 KiB / gzip 19.10
 
 ## Stage 14 — full producer recovery contracts
 R13a exact e32b0f5 9/9 CI and real 3-producer rehearsal, source age 222.8 min, two due, zero dispatch. R14 uses producer-validated Insight closure bound to Git SHA1/size rather than manifest timestamp alone; four reads within Worker budget; six targeted negatives on real reader bytes. All 11 non-mirror producer read-only rehearsal in existing CI. Missing legacy receipt reported missing; not proof of broken reader. Advisory step does not block existing publications. No core ranking changes, no merge, no account deployment. CI pending.
+
+## Stage 15 — candidate closure and actual relay transport
+R14 actual Main 7733e9e at 17:41 UTC, 11/11 decisions, seven would dispatch, four recent, 30 read-only requests, 9826.377 ms, zero dispatch. Insight missing receipt legacy; 103 current reader assets verified and six negatives passed job 151168631949. Actual browser 28/28 historical, 2 streaming, 2 concurrency, 3161 smoke and 16 skipped. Advisory PR evidence validator complained about missing PR description fields (not a code failure; no new gate). R15 exact manifest and pool bytes plus candidate-only membership, five-reader-request bound, legacy timing explicitly unverified; three extra negatives on real pool; 15-path actual GitHub HTTP through production relay handler. CI pending. No deploy, existing Workers untouched, no merge.

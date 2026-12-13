@@ -74,3 +74,12 @@ jobs:
           RECOVERY_MAX_DISPATCHES: '11'
           RECOVERY_MAX_SUBREQUESTS: '50'
         run: node scripts/rehearse_freshness_recovery.mjs
+
+      - name: Read all 15 actual immutable publications through relay handler (advisory)
+        continue-on-error: true
+        env:
+          GITHUB_MANIFEST_TOKEN: ${{ github.token }}
+          RECOVERY_TARGET_REF: main
+          ALLOWED_ORIGINS: https://reallakshman19.github.io
+          MANIFEST_CACHE_SECONDS: '60'
+        run: node scripts/probe_actual_relay_publication.mjs

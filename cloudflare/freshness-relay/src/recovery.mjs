@@ -32,7 +32,7 @@ export async function supervise(env,now=Date.now(),{apply=true}={}){
  let commit;
  try{commit=await api('/commits/'+cfg.ref);}catch(error){return cfg.specs.map(spec=>({workflow:spec.workflow,outcome:'unavailable',reason:error.message}));}
  for(const spec of cfg.specs){
-  const readCost=1+spec.snapshots.reduce((n,[,,contract])=>n+(contract==='story-first'?4:1),0);
+  const readCost=1+spec.snapshots.reduce((n,[,,contract])=>n+(contract==='story-first'?5:1),0);
   if(budget.remaining-(!apply?dispatched:0)<readCost){results.push({workflow:spec.workflow,outcome:'subrequest_budget',remaining:budget.remaining});continue;}
   try{
    const path='/actions/workflows/'+encodeURIComponent(spec.workflow);
