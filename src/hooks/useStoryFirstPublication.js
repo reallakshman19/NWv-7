@@ -1,4 +1,7 @@
+import {subscribePublicationPaths} from '../utils/publicationEdition.js';
 import {useCallback,useEffect,useState} from 'react';
+import {FRESHNESS_PREFERENCE_EVENT} from '../utils/freshnessPreferences.js';
+import {newestPublication} from '../utils/sharedPublication.js';
 import {publicationUrls} from '../utils/publicationUrls.js';
 import {readPublishedSnapshot} from '../utils/publishedSnapshotFetch.js';
 import {safeGetJson,safeSetJson} from '../data/safeStorage.js';
@@ -25,7 +28,17 @@ function cachedManifest(){if(!manifestRead){manifestRead=true;const value=safeGe
 function detailList(){if(detailMemory===null){const value=safeGetJson(DETAIL_KEY,[]);detailMemory=Array.isArray(value)?value:[];}return detailMemory;}
 async function request(name,signal,immutable,validate){
  let error=null;
- for(const url of publicationUrls(ROOT+name,{localFirst:true})){
+ const urls=publicationUrls(ROOT+name,{localFirst:immutable});
+ // Mutable pointers must not prefer a valid but older bundled edition.
+ if(!immutable&&urls.length>1){
+  const result=await newestPublication(urls,async url=>{
+    const value=await readPublishedSnapshot(await fetch(url,{signal,credentials:'omit',cache:'no-store'}));
+    return validate(value)?value:null;
+  },value=>value.referenceMs,{signal});
+  if(result)return result.value;
+  throw Error('No eligible story publication: '+name);
+ }
+ for(const url of urls){
   try{
    const value=await readPublishedSnapshot(await fetch(url,{signal,credentials:'omit',cache:immutable?'force-cache':'no-cache'}));
    if(!validate(value))throw Error('Invalid story publication: '+name);
@@ -41,6 +54,12 @@ export function useStoryFirstPublication(){
  const [previousRequested,setPreviousRequested]=useState(false);
  const refresh=useCallback(()=>{setPreviousRequested(false);setRevision(r=>r+1);},[]);
  const openPrevious=useCallback(()=>{setPreviousRequested(true);setRevision(r=>r+1);},[]);
+ useEffect(()=>{
+  const update=()=>{if(!previousRequested&&document.visibilityState!=='hidden')setRevision(r=>r+1);};
+  const unsubscribe=subscribePublicationPaths(['newsdata/insight_story_first/manifest.json'],update);
+  window.addEventListener(FRESHNESS_PREFERENCE_EVENT,update);
+  return()=>{unsubscribe();window.removeEventListener(FRESHNESS_PREFERENCE_EVENT,update);};
+ },[previousRequested]);
  useEffect(()=>{
   const controller=new AbortController();
   const valid=value=>isStoryFirstManifest(value)&&value.stories.length>0;

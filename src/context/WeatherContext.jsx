@@ -1,3 +1,4 @@
+import {subscribePublicationPaths} from '../utils/publicationEdition.js';
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { fetchWeather } from '../services/weatherService';
@@ -198,10 +199,11 @@ export function WeatherProvider({ children, lazy = false }) {
         const refreshOnResume = () => {
             if (document.visibilityState === 'visible') loadWeather(false);
         };
-        const timer = window.setInterval(() => loadWeather(false), 15 * 60 * 1000);
+        const timer = window.setInterval(() => {if(document.visibilityState==='visible')loadWeather(false);}, 15 * 60 * 1000);
+        const unsubscribe=subscribePublicationPaths(['data/weather_snapshot.json'],()=>loadWeather(true));
         document.addEventListener('visibilitychange', refreshOnResume);
         return () => {
-            window.clearInterval(timer);
+            window.clearInterval(timer);unsubscribe();
             document.removeEventListener('visibilitychange', refreshOnResume);
         };
     }, [booted, loadWeather]);

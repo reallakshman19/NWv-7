@@ -1,3 +1,4 @@
+import {subscribePublicationPaths} from '../../utils/publicationEdition.js';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {acquireProviderArticles} from './providerArticles.js';
 import {beginOperation} from '../../data/diagnosticsStore.js';
@@ -94,7 +95,8 @@ export function useProviderResource(cacheKey,mode,acquisitionKey,foreground=true
     document.addEventListener('visibilitychange',resume);
     const timer=setInterval(()=>{if(document.visibilityState==='visible')refresh(false);},acquisition.refreshMinutes*60000);
     window.addEventListener('online',online);
-    return()=>{const hadStaged=staged.current.length>0;flush(false);request.current?.abort();clearTimeout(retryTimer.current);retryTimer.current=null;busy.current=false;if(pending.current!==null||hadStaged||dataRef.current!==lastWrite.current?.state){clearTimeout(pending.current);pending.current=null;void persist();}clearInterval(timer);clearInterval(clock);document.removeEventListener('visibilitychange',resume);window.removeEventListener('online',online);};
+    const unsubscribe=subscribePublicationPaths(['newsdata/sections_latest.json'],()=>{if(priority.current&&document.visibilityState==='visible')void refresh(false);});
+    return()=>{unsubscribe();const hadStaged=staged.current.length>0;flush(false);request.current?.abort();clearTimeout(retryTimer.current);retryTimer.current=null;busy.current=false;if(pending.current!==null||hadStaged||dataRef.current!==lastWrite.current?.state){clearTimeout(pending.current);pending.current=null;void persist();}clearInterval(timer);clearInterval(clock);document.removeEventListener('visibilitychange',resume);window.removeEventListener('online',online);};
   },[refresh,persist,flush,acquisition.refreshMinutes]);
   const allRows=data.rows;
   const rows=useMemo(()=>visibleArticleState({rows:allRows},acquisition),[allRows,acquisition]);

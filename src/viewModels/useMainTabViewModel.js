@@ -1,3 +1,4 @@
+import {subscribePublicationPaths} from '../utils/publicationEdition.js';
 import { mergeBreakingNews, nextBreakingExpiry } from '../services/breakingNewsService.js';
 import { publishPageProvenance } from '../data/pageProvenance.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -430,7 +431,7 @@ export function useMainTabViewModel() {
     let activeRequest;
     const refreshTravelNews = () => {
       // Timer and visibility refreshes share the selected-city request.
-      if (activeRequest) return;
+      if (activeRequest||document.visibilityState==='hidden') return;
       const request = new AbortController();
       activeRequest = request;
       fetchTravelNewsPayload({ profile: travelLocationProfile, signal: request.signal })
@@ -457,8 +458,9 @@ export function useMainTabViewModel() {
     };
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility);
 
+    const unsubscribe=subscribePublicationPaths(['data/travel-local-'+travelLocationProfile.key+'.json'],refreshTravelNews);
     return () => {
-      activeRequest?.abort();
+      unsubscribe();activeRequest?.abort();
       clearInterval(interval);
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility);
     };

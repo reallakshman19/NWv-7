@@ -1,3 +1,4 @@
+import {subscribePublicationPaths} from '../utils/publicationEdition.js';
 import {beginOperation} from '../data/diagnosticsStore.js';
 import {envelopeReceipt} from '../data/observability/envelopeReceipt.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -312,10 +313,11 @@ export function useUpAheadPageViewModel() {
     let active = true;
     queueMicrotask(() => { if (active) loadData(); });
     window.addEventListener('focus', showRetained);
+    const unsubscribe=subscribePublicationPaths(['data/up_ahead.json'],()=>loadData({forceRefresh:true}));
     return () => {
       active = false;
       latestLoad.current += 1;
-      window.removeEventListener('focus', showRetained);
+      window.removeEventListener('focus', showRetained);unsubscribe();
     };
   }, [loadData, showRetained]);
   useUpAheadExpiry(data, showRetained);

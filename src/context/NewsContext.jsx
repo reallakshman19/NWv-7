@@ -1,3 +1,4 @@
+import {subscribePublicationPaths} from '../utils/publicationEdition.js';
 import { evaluateBreakingRows } from '../services/breakingNewsIntelligence.js';
 import { expandNewsEvidenceRows } from '../services/newsClusterEvidence.js';
 import {inheritResultTrace} from '../data/observability/resultTrace.js';
@@ -338,11 +339,12 @@ export function NewsProvider({ children, autoSections = true }) {
         };
 
         pullBreaking();
-        const breakingTimer = setInterval(pullBreaking, BREAKING_POLL_MS);
+        const breakingTimer = setInterval(()=>{if(document.visibilityState!=='hidden')void pullBreaking();}, BREAKING_POLL_MS);
+        const unsubscribe=subscribePublicationPaths(['newsdata/breaking_latest.json'],()=>void pullBreaking());
 
         return () => {
             cancelled = true;
-            clearInterval(breakingTimer);
+            clearInterval(breakingTimer);unsubscribe();
         };
     }, []);
 
@@ -395,12 +397,13 @@ export function NewsProvider({ children, autoSections = true }) {
         window.addEventListener('pageshow', onPageShow);
         window.addEventListener('online', onOnline);
         window.addEventListener(FRESHNESS_PREFERENCE_EVENT,onPublicationPreference);
+        const unsubscribe=subscribePublicationPaths(['newsdata/sections_latest.json'],()=>syncIfStale('publication-edition',true));
 
         return () => {
             document.removeEventListener('visibilitychange', onVisibilityChange);
             window.removeEventListener('pageshow', onPageShow);
             window.removeEventListener('online', onOnline);
-            window.removeEventListener(FRESHNESS_PREFERENCE_EVENT,onPublicationPreference);
+            window.removeEventListener(FRESHNESS_PREFERENCE_EVENT,onPublicationPreference);unsubscribe();
         };
     }, [refreshNews, autoSections]);
 

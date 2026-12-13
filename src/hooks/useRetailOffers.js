@@ -1,3 +1,4 @@
+import {subscribePublicationPaths} from '../utils/publicationEdition.js';
 import { useCallback, useEffect, useState } from 'react';
 import { loadRetailOffers } from '../services/retailOffers.js';
 
@@ -15,5 +16,6 @@ export function useRetailOffers(refreshKey=0,enabled=true){
     return()=>{active=false;};
   },[refreshKey,attempt,enabled]);
   const refresh=useCallback(()=>{setState(previous=>({...previous,loading:true}));setAttempt(value=>value+1);},[]);
+  useEffect(()=>enabled?subscribePublicationPaths(['data/retail_offers.json'],refresh):undefined,[enabled,refresh]);
   return{...state,now,refresh};
 }

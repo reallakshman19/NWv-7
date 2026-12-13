@@ -1,3 +1,4 @@
+import {subscribePublicationPaths} from '../../utils/publicationEdition.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {storeStoryRegistry} from '../../services/insightStoryRegistry.js';
 import { getDatasetLoader } from '../datasets/index.js';
@@ -199,6 +200,12 @@ export async function loadDataset(datasetId, options = {}) {
   return startLoaderRequest(context, previousInsight);
 }
 
+const publicationDependencies={
+  sections:['newsdata/sections_latest.json'],main:['newsdata/sections_latest.json','newsdata/breaking_latest.json'],
+  buzz:['newsdata/buzz_retained_latest.json'],insight:['newsdata/insight_latest.json','newsdata/insight_story_first/manifest.json'],
+  newspaper:['data/epaper_data.json'],dailyDigest:['data/epaper_data.json'],
+  upAhead:['data/up_ahead.json'],weather:['data/weather_snapshot.json'],market:['data/market_economy_news.json']
+};
 export function useDataset(datasetId, options = {}) {
   const { auto = true } = options;
   const mountedRef = useMountedRef();
@@ -237,6 +244,10 @@ export function useDataset(datasetId, options = {}) {
     });
   }, [auto, reload]);
 
+  useEffect(()=>{
+    if(!auto||!publicationDependencies[datasetId])return undefined;
+    return subscribePublicationPaths(publicationDependencies[datasetId],()=>{void reload(true).catch(()=>{});});
+  },[auto,datasetId,reload]);
   return { ...state, reload };
 }
 

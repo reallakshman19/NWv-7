@@ -1,3 +1,4 @@
+import {subscribePublicationPaths} from '../../utils/publicationEdition.js';
 import {useCallback,useEffect,useState} from 'react';
 import {civicFreshness} from './civicFreshness.js';
 import config from '../../config/civic/cities.json';
@@ -17,9 +18,10 @@ export function useCivicNotices({locations=DEFAULT_LOCATIONS,enabled=true}={},lo
  const refresh=useCallback(()=>setTick(x=>x+1),[]);
  useEffect(()=>{
   if(!enabled)return;
-  const timer=setInterval(()=>setNow(Date.now()),60000),poll=setInterval(refresh,5*60000);
-  return()=>{clearInterval(timer);clearInterval(poll);};
- },[enabled,refresh]);
+  const timer=setInterval(()=>setNow(Date.now()),60000),poll=setInterval(()=>{if(document.visibilityState!=='hidden')refresh();},5*60000);
+  const unsubscribe=subscribePublicationPaths(selectCities(config.cities,JSON.parse(key)).map(city=>'data/civic/'+city.id+'.json'),refresh);
+  return()=>{unsubscribe();clearInterval(timer);clearInterval(poll);};
+ },[enabled,refresh,key]);
  useEffect(()=>{
   if(!enabled)return;
   let active=true;
