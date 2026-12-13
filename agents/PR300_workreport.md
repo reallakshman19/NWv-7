@@ -7,14 +7,14 @@
 | PR | [#300](https://github.com/reallakshman19/NWv-7/pull/300) |
 | Branch | fix/insight-reader-media-language |
 | Base | b95fc4a68ba3901ff714a52c5a3724f9efb44eca |
-| Production code HEAD | d52f30ee26091cfd785c0310ca33e7bfa3c0ba0c |
+| Production code HEAD | 97742a164b8c0b9083dd4edb3a05623bd800f44d |
 | PR status | Draft; unmerged |
-| Current stage | 2 — implementation and verification |
-| Last completed stage | 1 — source/manifest audit |
-| Engineering status | Tested production code: targeted tests and replay passed; incomplete image delivery and two suite failures remain |
-| Exact next action | Diagnose two NDTV image deliveries, wait for actual decode in existing replay, and reproduce the two registry suite failures on base |
+| Current stage | 3 — final presentation corrections |
+| Last completed stage | 2 — original browser and publication replay |
+| Engineering status | Final presentation corrections committed; new build inspections passed; decode and performance replay pending |
+| Exact next action | Retrieve run 49064081150 and 49064081006, inspect photo delivery/decode and disclosure metrics, and compare base registry failures |
 
-Handover in 60 seconds: PR300 CI tested commit a6a00a0. 7/7 targeted tests passed; actual publication 10/10 image metadata, 8/10 complete mobile detail images at 390px. 134/134 browser journeys passed; 135 screenshots, 7 widths, no JS page errors. Two NDTV images absent; cold desktop/list captures show partial photos. Existing smoke suite has two registry/catalog failures; baseline reproduction not established. Keep core logic unchanged; no merge authorization.
+Handover in 60 seconds: previous 7/7 tests and 134/134 browser journeys passed; 8/10 complete mobile detail photos despite 10/10 metadata. Stage 3 opt-in actual image.decode() reveal, text-only pending/failed state, compact headline photo, stable props and no hidden mobile list images, simplified copy, and real request/decode/disclosure reporting are committed at 97742a164b8c0b9083dd4edb3a05623bd800f44d. Pages/Netlify inspection passed; actual candidate browser replay and full suite pending. Both NDTV anchors already have cropped and original URLs; do not fabricate new ones. Core intelligence untouched; do not merge.
 
 ## 1. Mission and Engineering Intent
 News-reader presentation, not a story intelligence rebuild. Use existing photo candidates and recovery; exact anchor media only. Source dates, headline wording and evidence retained. Group repeated presentation labels without changing logical comparisons. No changes to source admission, ranking, membership, claim inference, milestones, preferences, or Main. No new browser data requests, paid service, or qualification gate.
@@ -29,7 +29,9 @@ News-reader presentation, not a story intelligence rebuild. Use existing photo c
 | Reader wording | P0 | IMPLEMENTED | 2 | Dated groups, expandable original pairs, descriptive source links |
 | Targeted falsifiers | P0 | VALIDATED | 2 | 7/7 passed, CI run 49060569883 |
 | Full app/browser | P0 | VALIDATED | 2 | 134/134 journeys, 7 widths; no JS errors; image completeness separately unresolved |
-| Actual photo delivery | P0 | INVESTIGATING | 2 | 8/10 complete mobile detail photos; 2 NDTV missing |
+| Actual photo delivery | P0 | INVESTIGATING | 3 | Previous 8/10; both NDTV original and cropped URLs exist; instrumented actual response replay pending |
+| Compact reader and decoded reveal | P0 | IMPLEMENTED | 3 | Opt-in StoryPhoto decode and route-scoped CSS |
+| Performance and disclosure instrumentation | P1 | IMPLEMENTED | 3 | Existing replay extended; no new gate |
 
 ## 3. Engineering Item Register
 | ID | Type | Priority | Status | Summary | Current PR? |
@@ -61,3 +63,15 @@ Exact match samples: Times of Oman 6fa28343; NDTV Gujarat 9053e0e5; Hindu dargah
 4. Reproduce both suite failures on pinned base; report separately rather than modifying intelligence.
 5. Recheck 30 Main startup samples per desktop/mobile and exact same-input Insight publication parity.
 Status: draft, unmerged. Actual browser/replay completed; photo completeness and full suite remain unresolved. No new production changes in this verification checkpoint.
+
+## Stage 3 — UI-06–10 production batch
+Production checkpoint 97742a164b8c0b9083dd4edb3a05623bd800f44d. No changes to ranking, source membership, event identity, claim logic, producer or Main data retrieval. Nine changed files, all UI or existing browser replay. Shared StoryPhoto has opt-in decodeBeforeReveal; non-Insight callers do not opt in. Loading figure is out of normal grid flow; compact decoded picture sits beside headline; absent media leaves full text width. Existing fallback/cache behavior retained. Stable media map and no hidden mobile list pictures. Human-readable labels, latest development first, technical details collapsed, original pairs preserved. Photo response/status/content-type/failure and natural dimensions/credit recorded by existing Chromium replay; no interceptions. Real nested disclosures opened at 390 and 1440. Photo diagnostics advisory, no release gate added.
+Source-level falsifiers: 7/7 (C1 no intelligence modules changed; C2 decode opt-in; C3 stale decode ignored; C4 loading image no blank column; C5 no hidden mobile list media; G1 actual network observation without interception; G2 all source pairs retained). These are static checks, not fresh runtime evidence. Previous runtime 7/7 belongs to a6a00a0, not this checkpoint.
+New workflows: [Insight replay](https://github.com/reallakshman19/NWv-7/actions/runs/49064081150), [performance](https://github.com/reallakshman19/NWv-7/actions/runs/49064081006), [CI](https://github.com/reallakshman19/NWv-7/actions/runs/49064081012); Pages and Netlify inspection passed. Local repository clone fails DNS; cannot supply fresh screenshots before actual runner produces them. Two old test failures not yet established on base. Exact NDTV delivery diagnosis remains pending; no new source URLs invented.
+### Next five tasks
+1. Read exact-head CI and 140 list/detail photo measurements (10 stories × 7 widths × 2); diagnose two NDTV original/cropped attempts.
+2. Inspect seven fresh captures and compare visible decoded photos, no blank columns or partial paints.
+3. Verify all milestone pairs and relationship paths from actual edition at 390/1440 against original payload.
+4. Compare 30 paired Main samples at 390/1440 and reproduce two registry/catalog failures on pinned base; leave core unchanged.
+5. Consolidate actual evidence to Drive and prepare owner approval summary; no merge without Approved.
+Status: draft, unmerged, production implementation committed, fresh runtime validation pending.
