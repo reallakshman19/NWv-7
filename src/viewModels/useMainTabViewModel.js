@@ -1,5 +1,5 @@
 import {markPublicationValueApplied} from '../utils/publicationClocks.js';
-import {subscribePublicationPaths} from '../utils/publicationEdition.js';
+import {subscribeVisiblePublicationRefresh} from '../utils/visiblePublicationRefresh.js';
 import { mergeBreakingNews, nextBreakingExpiry } from '../services/breakingNewsService.js';
 import { publishPageProvenance } from '../data/pageProvenance.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -460,7 +460,7 @@ export function useMainTabViewModel() {
     };
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility);
 
-    const unsubscribe=subscribePublicationPaths(['data/travel-local-'+travelLocationProfile.key+'.json'],()=>refreshTravelNews(true));
+    const unsubscribe=subscribeVisiblePublicationRefresh(['data/travel-local-'+travelLocationProfile.key+'.json'],()=>refreshTravelNews(true));
     return () => {
       unsubscribe();activeRequest?.abort();
       clearInterval(interval);

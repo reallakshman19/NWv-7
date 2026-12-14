@@ -1,5 +1,5 @@
 import {markPublicationValueApplied} from '../../utils/publicationClocks.js';
-import {subscribePublicationPaths} from '../../utils/publicationEdition.js';
+import {subscribeVisiblePublicationRefresh} from '../../utils/visiblePublicationRefresh.js';
 import {useEffect,useMemo,useState} from 'react';
 import {getTravelLocationProfile} from '../../services/travelLocationProfile.js';
 import {fetchTravelNewsPayload} from '../../services/travelNewsIngestion.js';
@@ -18,7 +18,7 @@ export function useHomeTravel(settings,city,rows){
       fetchTravelNewsPayload({profile,signal:controller.signal}).then(value=>{if(active&&!controller.signal.aborted)setPayload(value);}).catch(()=>{}).finally(()=>{if(request===controller)request=null;});
     };
     const resume=()=>load();load();const timer=setInterval(resume,5*60000);document.addEventListener('visibilitychange',resume);
-    const unsubscribe=subscribePublicationPaths(['data/travel-local-'+profile.key+'.json'],()=>load(true));
+    const unsubscribe=subscribeVisiblePublicationRefresh(['data/travel-local-'+profile.key+'.json'],()=>load(true));
     return()=>{unsubscribe();active=false;request?.abort();clearInterval(timer);document.removeEventListener('visibilitychange',resume);};
   },[profile]);
   useEffect(()=>{if(profile?.key===payload?.locationKey)markPublicationValueApplied(payload);},[profile,payload]);

@@ -17,7 +17,7 @@ const row=id=>{
 beforeEach(()=>{
  vi.clearAllMocks();
  now=Date.now();
- useRetailOffers.mockReturnValue({snapshot:{schemaVersion:1,fetchedAt:now,items:[row('lulu-oman'),row('flipkart-in')],retailers:{'lulu-oman':{status:'ok'}}},loading:false,error:null,fromCache:false,refresh:vi.fn()});
+ useRetailOffers.mockReturnValue({now,snapshot:{schemaVersion:1,fetchedAt:now,items:[row('lulu-oman'),row('flipkart-in')],retailers:{'lulu-oman':{status:'ok'}}},loading:false,error:null,fromCache:false,refresh:vi.fn()});
 });
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
 
@@ -55,7 +55,7 @@ describe('populated retailer offers',()=>{
   expect(screen.queryByRole('link',{name:/Amazon India.*Store offers/})).toBeNull();
  });
  it('clearly separates verified offers from browse-only retailer links when the snapshot is stale',()=>{
-  useRetailOffers.mockReturnValue({snapshot:null,loading:false,error:'stale retailer data',
+  useRetailOffers.mockReturnValue({now,snapshot:null,loading:false,error:'stale retailer data',
     fromCache:false,refresh:vi.fn()});
   render(<RetailOffersPanel locations={['Chennai']} channel="online"/>);
   expect(screen.getByText(/No current priced offers could be verified/)).toBeTruthy();

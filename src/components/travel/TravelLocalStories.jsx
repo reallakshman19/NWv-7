@@ -1,6 +1,6 @@
 import React from 'react';
 import { rankStoriesForLocation } from '../../services/storyLocationPriority.js';
-import { TRAVEL_NEWS_RETENTION_HOURS, formatTravelStoryAge } from '../../services/travelNewsFreshness.js';
+import { TRAVEL_NEWS_RETENTION_HOURS, formatTravelStoryAge, isFreshTravelPayload, parseTravelNewsTimestamp } from '../../services/travelNewsFreshness.js';
 import { auditTravelLocalStories, getStoriesDisplayMode } from '../../services/travelLocalUiQuality.js';
 import { sanitizeHtmlText } from '../../utils/htmlText.js';
 import './TravelLocalStories.css';
@@ -19,6 +19,8 @@ export default function TravelLocalStories({ newsData, profile, limit = 5 }) {
   if (displayMode === 'hidden') return null;
 
   const isEmpty = displayMode === 'empty' || displayMode === 'low-quality';
+  const publication=newsData?.travelLocationPayload;
+  const checkedAt=publication?.locationKey===profile.key&&publication.sourceMode==='github-rss-prefetch'&&isFreshTravelPayload(publication)?parseTravelNewsTimestamp(publication.generatedAt):null;
 
   return (
     <section
@@ -36,6 +38,7 @@ export default function TravelLocalStories({ newsData, profile, limit = 5 }) {
           </span>
         </summary>
 
+        {checkedAt&&<p className="travel-local-stories__receipt">Local feed checked <time dateTime={new Date(checkedAt).toISOString()}>{new Date(checkedAt).toLocaleString()}</time></p>}
         {isEmpty ? (
           <p>No strong {profile.display} local story match yet. Only verified city news published within the past {TRAVEL_NEWS_RETENTION_HOURS} hours is shown.</p>
         ) : (

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import policy from '../../config/retailOfferSources.json';
 import { useRetailOffers } from '../../hooks/useRetailOffers.js';
 import { formatRetailPrice, retailOfferPlannerItem, selectRetailOffers } from '../../services/retailOffers.js';
@@ -79,12 +79,9 @@ function LoadedRetailOffersPanel(props){
 }
 
 function ActiveRetailOffersPanel({locations=['Chennai','Muscat'],channel='online',state,onAddToPlan}){
-  const {snapshot,loading,error,fromCache,refresh}=state;
+  const {snapshot,loading,error,fromCache,refresh,now}=state;
   const [retailerId,setRetailerId]=useState('all');
   const [limit,setLimit]=useState(40);
-  const [now,setNow]=useState(()=>Date.now());
-  useEffect(()=>{setNow(Date.now());},[snapshot]);
-  useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),60000);return()=>clearInterval(timer);},[]);
   const sources=policy.sources.filter(source=>source.cities.some(city=>locations.some(value=>String(value).toLowerCase()===city.toLowerCase())));
   const rows=useMemo(()=>{
     if(!snapshot)return [];
