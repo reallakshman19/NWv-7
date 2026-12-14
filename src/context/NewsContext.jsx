@@ -101,6 +101,7 @@ export function NewsProvider({ children, autoSections = true }) {
     const inFlightRef = useRef(null);
     const queuedHardRefresh = useRef(null);
     const lastAttemptRef = useRef(0);
+    const lastAttemptVersionRef = useRef(null);
     const seenStoryIds = useRef(new Set());
 
     const [envelope, setEnvelope] = useState(() => bootNews ? ({
@@ -223,6 +224,7 @@ export function NewsProvider({ children, autoSections = true }) {
         const start = () => {
             if (!stillCurrent()) return Promise.resolve({ ok: false, superseded: true });
             lastAttemptRef.current = Date.now();
+            lastAttemptVersionRef.current = version;
             setLoading(true);
             const ownership={key,version,hard,request:null};
             inFlightRef.current=ownership;
@@ -399,8 +401,11 @@ export function NewsProvider({ children, autoSections = true }) {
         const syncIfStale = (reason, force = false) => {
             if (document.visibilityState === 'hidden') return;
             const ageMs = Date.now() - lastAttemptRef.current;
-            if (!force && lastAttemptRef.current > 0 && ageMs < RESUME_SYNC_MIN_AGE_MS) return;
-            refreshNews(null, { force: true, reason }).catch(() => {});
+            // A missed event while hidden (or during route subscription) must
+            // not be suppressed by the previous edition's recent attempt.
+            const changed = lastAttemptVersionRef.current !== sectionAcquisitionVersion();
+            if (!changed && !force && lastAttemptRef.current > 0 && ageMs < RESUME_SYNC_MIN_AGE_MS) return;
+            refreshNews(null, { force: true, hard: changed, reason }).catch(() => {});
         };
 
         const onVisibilityChange = () => {

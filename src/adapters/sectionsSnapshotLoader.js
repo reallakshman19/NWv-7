@@ -3,7 +3,7 @@ import {needsLivePublication,overdueSectionTargets} from '../services/freshnessS
 import {mergePublisherCoverage} from '../services/livePublisherCoverage.js';
 import {recoverSectionEdition} from '../services/sectionEditionRecovery.js';
 import {currentPublicationEdition,publicationFingerprint} from '../utils/publicationEdition.js';
-import {sharedPublicationBase,sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
+import {sharedPublicationBase,sharedPublicationUrl,newestPublication,publicationCommitForUrl} from '../utils/sharedPublication.js';
 import { publicationUrls } from '../utils/publicationUrls.js';
 import {
   getCloudflareSectionsPreviewUrl,
@@ -171,12 +171,12 @@ async function requestGithubSnapshot(budgetMs, token, onCandidate, signal) {
   const abort=()=>controller.abort(signal?.reason);
   if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});
   const release=()=>{signal?.removeEventListener('abort',abort);controller.abort();};
+  const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
   const read = async url => {
+    const committed=publicationCommitForUrl(url,base,edition);
     const snapshot = await requestSnapshotUrl(addRefreshToken(url, token), budgetMs, { signal: controller.signal });
     checkSnapshotAuthority(snapshot, 'GitHub');
-    const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
-    const pinned=edition&&base&&url.startsWith(new URL('edition/'+edition.revision+'/',base).href);
-    return {...snapshot,deliveryEvidence:{deliveredAt:Date.now(),editionCommittedAt:pinned?edition.committedAt:null}};
+    return {...snapshot,deliveryEvidence:{deliveredAt:Date.now(),editionCommittedAt:committed}};
   };
   if (raw === pages) {try{return await read(raw);}finally{release();}}
   if(sharedPublicationUrl(SECTION_SNAPSHOT_PATH)){

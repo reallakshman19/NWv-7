@@ -147,11 +147,18 @@ try{
      await page.goto(base+'#/settings',{waitUntil:'domcontentloaded'});
      const input=await settings();await input.fill(servers.shared);
      await page.getByLabel('Independent publication check interval (minutes; blank disables)').fill('1');
-     await page.getByRole('button',{name:'Save publication settings',exact:true}).click();
+     // Save starts reconciliation immediately. Count receipts from before the
+     // actual triggering action, not from after the click promise resolves.
      const start=servers.log.length;
+     await page.getByRole('button',{name:'Save publication settings',exact:true}).click();
+     await eventually(()=>servers.log.slice(start).some(x=>x.remote&&x.file==='publication-manifest.json'&&x.status===200),'Old publication manifest not requested',40000);
      await go('/');
      const oldPath='edition/'+servers.editions[0].revision+'/'+section;
-     await eventually(()=>servers.log.slice(start).some(x=>x.file===oldPath&&x.status===200),'Old immutable data not requested',40000);
+     try{
+       await eventually(()=>servers.log.slice(start).some(x=>x.remote&&x.file===oldPath&&x.status===200),'Old immutable data not requested',40000);
+     }catch(error){
+       console.error('PUBLICATION_UI_FAILURE '+JSON.stringify({mount,width,phase:'old-immutable',requests:servers.log.slice(start).filter(row=>row.file.includes(section)||row.file==='publication-manifest.json'),visibility:await page.evaluate(()=>document.visibilityState),errors}));throw error;
+     }
      const novel=novelPublicationRows(servers.historical[1],servers.historical[0]);
      assert.ok(novel.length,'Historical editions contain no new-only core identities');
      const articleSelector='#world-news article,#top-stories article';
