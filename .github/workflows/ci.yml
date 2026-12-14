@@ -198,7 +198,7 @@ jobs:
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         continue-on-error: true
         run: |
-          git fetch --no-tags --depth=1 origin 2479de33a67566c8852d388b21948ccec09a33e1 139d9a1d306bb879866848c7238f65eced3136d0 108eb087003d3a82203333ae59dc07f830a10da1 93d622eb216ca6e436b29cf630b9cd81d1023428 16d4e864207750ea32f51a52ed47d80f2b777b4e 8754e35fbc56b24bec21ca180bd2d51c0c7e73e8 599924538990d397265b2489a067cc1b50eb22cd ccbc9731f9037b41cf2c74aa64e0c641aa9953e0 b95fc4a68ba3901ff714a52c5a3724f9efb44eca 189a3e76b35b42d4f0d8171886a96a8d10847c76 1ab08d7650c4bd9cfa3d685010b3e9757002e56d a6a2a88d57fcdcd2718fabdbeeef801824feac47
+          git fetch --no-tags --depth=1 origin 2479de33a67566c8852d388b21948ccec09a33e1 139d9a1d306bb879866848c7238f65eced3136d0 108eb087003d3a82203333ae59dc07f830a10da1 93d622eb216ca6e436b29cf630b9cd81d1023428 16d4e864207750ea32f51a52ed47d80f2b777b4e 8754e35fbc56b24bec21ca180bd2d51c0c7e73e8 599924538990d397265b2489a067cc1b50eb22cd ccbc9731f9037b41cf2c74aa64e0c641aa9953e0 b95fc4a68ba3901ff714a52c5a3724f9efb44eca 189a3e76b35b42d4f0d8171886a96a8d10847c76 1ab08d7650c4bd9cfa3d685010b3e9757002e56d a6a2a88d57fcdcd2718fabdbeeef801824feac47 88dfcfa93dc5831c21e0c217dda10961fb808690 0b7811aef500728daefbc3ba41139ccc46747ccd
           node scripts/test_actual_publication_screens.mjs
       - name: Actual secondary publication ownership (advisory)
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}

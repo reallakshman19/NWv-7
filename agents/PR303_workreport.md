@@ -7,13 +7,13 @@
 | PR | #303 draft, open, no merge |
 | Branch | feat/freshness-independent-delivery-r02 |
 | Base | 9802813d025d68baaa05e15174076748f3f71e47 |
-| Production checkpoint | R26 commit containing report; parent f0289f8a7347eb365b63fb4026903f1a599397e5 |
-| Stage | 26 — Retail clock ownership and four travel routes |
-| Last completed stage | R24 actual 8/8; R25 main lint failed, browser skipped; 12 other applicable workflows passed |
+| Production checkpoint | R27 commit containing report; parent ba9a282d604a605d560ad633cc4900f708a55824 |
+| Stage | 27 — Up Ahead screen and actual Colombo geography finding |
+| Last completed stage | R26 13/13 applicable workflows, 20/20 actual screens, 28/28 historical, 4/4 adapter race |
 | Engineering status | IN_PROGRESS |
-| Exact next action | Inspect R26 smoke and 20 actual screen scenarios, Up Ahead actual path, isolated Worker operations |
+| Exact next action | Inspect R27 22 screens and surname exclusion, isolated deployment and recovery operations |
 ### Handover in 60 seconds
-R25 exact CI 49209196348 main failed lint react-hooks/set-state-in-effect at RetailOffersPanel line86; browser skipped, 19 decisions and 60 Breaking passed before lint; 12 other workflows success. R26 removes redundant panel clock/effect, hook owns time; existing test fixture now includes clock. Travel classic and home use visible publication refresh helper, explicit source check time in classic disclosure only for valid matching current feed. Eight new real UI scenarios (4 cities ×2 widths) assert source timestamp and actual published visible headline, 20 total. No claim yet of R26 pass. Up Ahead actual path next. Native hidden-tab remains unverified; no authenticated Worker deployment/merge.
+R26 exact CI 49211629862 main/browser success 3162 smoke/16 skips, 19 decisions, 60 Breaking, 28/28 historical, 4/4 adapter races, 20/20 actual UI; 13 applicable workflows succeeded. Native hidden advisory unverified. Actual Colombo rendered 2 tennis player surname headlines; R27 narrow shared geo evidence correction, real source regression, no ranker changes. Up Ahead actual clock in UI and captured delivery provenance, two new compiled release-route checks with 143→121 actual items; 22 total pending. No deploy/merge.
 ## 1. Mission and Engineering Intent
 Source evidence: Sections 9h01m gap, weather 7h04m and Breaking 5h38m. Preserve genuine source clocks, existing producer and editorial engines, GitHub sole persistent authority. No paid services or new qualification workflows. Existing Pages publication retained until independent transport proven.
 ## 2. Mission Status
@@ -145,3 +145,6 @@ R24 CI 49195835108 exact jobs 151341448222 and 151342427444 success; 13 applicab
 
 ## Stage 26 — clock ownership and travel screen replay
 R25 exact main 151384649786 failed lint at RetailOffersPanel.jsx:86 due synchronous setNow effect introduced R25; browser 151385307076 skipped, no Civic/Retail validation. Existing 19 decision and 60 Breaking passed; 12 other applicable workflows succeeded. R26 eliminates duplicate clock/timer rather than suppress lint; hook arrival/poll clock drives panel; preexisting unit fixture includes real hook contract clock. Both travel consumers now use common deferred visible-refresh helper; existing owner cancellation and city matching preserved. Classic disclosure exposes checkedAt from real eligible matching city payload, not article date or derived clock. New actual compiled screen comparisons for Chennai 30→30, Trichy14→19, Muscat21→18, Colombo22→19 raw rows from 1ab08d7650c4bd9cfa3d685010b3e9757002e56d→a6a2a88d57fcdcd2718fabdbeeef801824feac47, eight cases at two widths, exact old/new clock and at least one rendered source-backed title. Actual new-only raw titles 16/5/4/4 do not imply ranking novelty; no algorithm changes. 20 total actual UI cases queued once CI starts. Up Ahead actual source-to-screen remaining. Existing Worker trees unchanged, no deployment or merge.
+
+## Stage 27 — actual Up Ahead path and travel geography finding
+R26 CI 49211629862 main151392435831/browser151393756336 success, 13 applicable workflows, 3162 smoke/16 skip, 19 decisions, 60 Breaking, 28/28 historical, 4/4 adapter race, 20/20 actual screens, same documents. Retail real OMR4.200 checkedAt1797168982775→1797199034362, both city Civic timestamps1797125778734→1797168992736; four cities travel 8/8. Native hidden-tab advisory unverified. Actual screen inspection found two Andrea Colombo tennis titles in local feed; both raw rows from actual a6a2a88d57fcdcd2718fabdbeeef801824feac47, no city fields. R27 narrow geo evidence exclusion for Colombo surname in tennis context without explicit city cues; actual screen excludes both and still requires genuine source-backed title; ranking unchanged. Up Ahead feed acquired timestamp rendered and selected original delivery pin captured; no false applied receipt claim. Actual releases route compares producer 1797168944103→1797198389607, raw143→121, 88dfcfa93dc5831c21e0c217dda10961fb808690→0b7811aef500728daefbc3ba41139ccc46747ccd, actual visible release from respective source; 2 extra cases, 22 pending. No merge/activation/deployment.

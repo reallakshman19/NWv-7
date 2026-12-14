@@ -12,6 +12,7 @@ import { shortenSourceLabel } from '../utils/storyMeta';
 import { sanitizeHtmlText } from '../utils/htmlText.js';
 import DataStateBoundary from '../components/DataStateBoundary.jsx';
 import { formatUpAheadItemDate } from '../services/upAheadProjection.js';
+import {upAheadTimeMs} from '../services/upAheadLifecycle.js';
 import {
   useUpAheadPageViewModel,
   __upAheadPageViewModelInternalsForTest,
@@ -536,6 +537,7 @@ function UpAheadPage() {
         ) : (
           <>
             <span>{modeLabel || (isStaticHost ? 'Snapshot' : 'Live Feed')} • {locationLabel}</span>
+            {upAheadTimeMs(data?.fetchedAt)>0&&<span>Feed checked <time className="ua-publication-clock" dateTime={new Date(upAheadTimeMs(data.fetchedAt)).toISOString()}>{new Date(upAheadTimeMs(data.fetchedAt)).toLocaleString()}</time></span>}
             <button onClick={handleRefresh} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.8rem' }} title="Refresh Up Ahead">🔄</button>
             <button onClick={handleForceRefresh} className="btn btn--secondary" style={{ padding: '4px 8px', fontSize: '0.7rem' }} title="Check for new items and keep your active list">Force Refresh</button>
           </>

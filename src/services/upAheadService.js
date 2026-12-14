@@ -1,4 +1,5 @@
-import {sharedPublicationUrl} from '../utils/sharedPublication.js';
+import {sharedPublicationUrl,sharedPublicationBase,publicationCommitForUrl,recordPublicationDelivery} from '../utils/sharedPublication.js';
+import {currentPublicationEdition} from '../utils/publicationEdition.js';
 import { publicationUrls } from '../utils/publicationUrls.js';
 import { DEFAULT_SETTINGS } from '../utils/storage.js';
 import plannerStorage from '../utils/plannerStorage.js';
@@ -655,8 +656,9 @@ function getUpAheadSnapshotUrls() {
 }
 
 export async function fetchStaticUpAheadData(upAheadSettings = {}) {
-  let snapshot = null;
+  let snapshot = null,delivery=null;
   const failures = [];
+  const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
   const shared=sharedPublicationUrl('data/up_ahead.json');
   for (const url of getUpAheadSnapshotUrls()) {
     const controller = new AbortController();
@@ -671,7 +673,10 @@ export async function fetchStaticUpAheadData(upAheadSettings = {}) {
       }
       const candidate = { ...parsed, sourceMode: parsed.sourceMode || 'snapshot', snapshotUrl: url };
       if(shared&&(!upAheadTimeMs(candidate.fetchedAt)||upAheadTimeMs(candidate.fetchedAt)>Date.now()+300000||!sanitizeUpAheadData(candidate)))continue;
-      if (!snapshot || upAheadTimeMs(candidate.fetchedAt) > upAheadTimeMs(snapshot.fetchedAt)) snapshot = candidate;
+      if (!snapshot || upAheadTimeMs(candidate.fetchedAt) > upAheadTimeMs(snapshot.fetchedAt)) {
+        snapshot = candidate;
+        delivery={url,at:Date.now(),committedAt:publicationCommitForUrl(url,base,edition)};
+      }
       if (!shared && isUpAheadDataFresh(candidate) && sanitizeUpAheadData(candidate)) break;
     } catch (error) {
       failures.push(error?.message || String(error));
@@ -690,7 +695,9 @@ export async function fetchStaticUpAheadData(upAheadSettings = {}) {
   }
   // The one-time calendar is independent of RSS coverage and feed freshness.
   // Fresh news must not remove holidays; old bundled rows are replaced on read.
-  return attachHolidayCalendar(snapshot, locations);
+  const result=attachHolidayCalendar(snapshot, locations);
+  if(delivery)recordPublicationDelivery('data/up_ahead.json',result,delivery.url,delivery.at,delivery.committedAt);
+  return result;
 }
 
 function getFestivalFallbackItems(locations = [], asOfDate = new Date()) {
