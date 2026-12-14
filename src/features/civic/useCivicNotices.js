@@ -1,5 +1,5 @@
 import {markPublicationValueApplied} from '../../utils/publicationClocks.js';
-import {subscribePublicationPaths} from '../../utils/publicationEdition.js';
+import {subscribeVisiblePublicationRefresh} from '../../utils/visiblePublicationRefresh.js';
 import {useCallback,useEffect,useState} from 'react';
 import {civicFreshness} from './civicFreshness.js';
 import config from '../../config/civic/cities.json';
@@ -20,7 +20,7 @@ export function useCivicNotices({locations=DEFAULT_LOCATIONS,enabled=true}={},lo
  useEffect(()=>{
   if(!enabled)return;
   const timer=setInterval(()=>setNow(Date.now()),60000),poll=setInterval(()=>{if(document.visibilityState!=='hidden')refresh();},5*60000);
-  const unsubscribe=subscribePublicationPaths(selectCities(config.cities,JSON.parse(key)).map(city=>'data/civic/'+city.id+'.json'),refresh);
+  const unsubscribe=subscribeVisiblePublicationRefresh(selectCities(config.cities,JSON.parse(key)).map(city=>'data/civic/'+city.id+'.json'),refresh);
   return()=>{unsubscribe();clearInterval(timer);clearInterval(poll);};
  },[enabled,refresh,key]);
  useEffect(()=>{
@@ -38,7 +38,7 @@ export function useCivicNotices({locations=DEFAULT_LOCATIONS,enabled=true}={},lo
   }
   return()=>{active=false;};
  },[key,enabled,tick,request,loader]);
- useEffect(()=>{if(enabled)for(const result of Object.values(results))markPublicationValueApplied(result.snapshot);},[enabled,results]);
+ useEffect(()=>{if(enabled)for(const city of selectCities(config.cities,JSON.parse(key)))markPublicationValueApplied(results[city.id]?.snapshot);},[enabled,results,key]);
  const cityResults=cities.map(city=>results[city.id]||{snapshot:loader.cached(city)});
  const items=cityResults.flatMap(r=>visibleNotices(r.snapshot,now)).sort((a,b)=>(b.priority||0)-(a.priority||0)||a.expiresAt-b.expiresAt);
  const coverage=cities.map((city,i)=>civicFreshness({id:city.id,name:city.name,timezone:city.timezone},cityResults[i],now,enabled&&cityResults[i].request!==request));

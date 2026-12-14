@@ -136,7 +136,7 @@ try{
    const checkUpAhead=async packet=>{
     const clock=page.locator('.ua-publication-clock[datetime="'+new Date(packet.fetchedAt).toISOString()+'"]');
     if(await clock.count()!==1||!await clock.isVisible())return null;
-    const titles=await page.locator('.ua-media-title').allTextContents();
+    const titles=await page.locator('.masonry-grid .image-card__headline').allTextContents();
     const fromPacket=titles.filter(title=>packet.items.some(row=>row.category==='movies'&&row.title===title));
     return fromPacket.length?{fetchedAt:packet.fetchedAt,visibleTitles:titles,fromPacket}:null;
    };
@@ -179,7 +179,7 @@ try{
    assert.equal(await page.evaluate(()=>performance.timeOrigin),documentBefore);
    assert.deepEqual(errors,[]);
    result.documentUnchanged=true;result.pass=true;
-  }catch(error){result.error=error.message;result.visible=await page.locator('[data-weather-city-strip],.ib-list,.newspaper-content,.md3-economy,.ua-retail-panel,.civic-v2-panel,.travel-local-stories,.ua-publication-clock,.ua-media-title').allTextContents().catch(()=>[]);result.transport=servers.log.slice(start).filter(x=>[manifestPath,weatherPath,paperPath,economyPath,retailPath,upAheadPath,...civicPaths,...travelCities.map(travelPath)].some(path=>x.file.endsWith(path))||x.file==='publication-manifest.json');}
+  }catch(error){result.error=error.message;result.visible=await page.locator('[data-weather-city-strip],.ib-list,.newspaper-content,.md3-economy,.ua-retail-panel,.civic-v2-panel,.travel-local-stories,.ua-publication-clock,.masonry-grid .image-card__headline').allTextContents().catch(()=>[]);result.transport=servers.log.slice(start).filter(x=>[manifestPath,weatherPath,paperPath,economyPath,retailPath,upAheadPath,...civicPaths,...travelCities.map(travelPath)].some(path=>x.file.endsWith(path))||x.file==='publication-manifest.json');}
   finally{await page.screenshot({path:out+'/'+screen+'-'+width+'.png'}).catch(()=>{});results.push(result);console.log('ACTUAL_PUBLICATION_SCREEN '+JSON.stringify(result));await ctx.close();}
  }
  }finally{await servers.close();}
