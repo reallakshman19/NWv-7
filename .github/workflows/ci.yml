@@ -200,6 +200,19 @@ jobs:
         run: |
           git fetch --no-tags --depth=1 origin 2479de33a67566c8852d388b21948ccec09a33e1 139d9a1d306bb879866848c7238f65eced3136d0
           node scripts/test_actual_publication_screens.mjs
+      - name: Actual secondary publication ownership (advisory)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        run: |
+          git fetch --no-tags --depth=1 origin 0472668ce672531a964451fc42a26ba5005dd84e 22a45b3558fa6aa9f3c282aed20d66d17dd0af20 98b7b5c1dbf3306afe15d65c9e36c65b59dfbdd3 c2c3d1554de4a999d6b0e96a6813d7ad6f6ec8dd
+          node scripts/test_secondary_publication_race.mjs
+      - name: Preserve secondary publication ownership receipts
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: secondary-publication-race
+          path: artifacts/secondary-publication-race/
+          if-no-files-found: ignore
       - name: Preserve actual publication screen receipts
         if: github.event_name == 'pull_request' && always()
         uses: actions/upload-artifact@v4

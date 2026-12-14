@@ -1,4 +1,4 @@
-import {subscribePublicationPaths} from '../utils/publicationEdition.js';
+import {subscribePublicationPaths,publicationFingerprint} from '../utils/publicationEdition.js';
 import { evaluateBreakingRows } from '../services/breakingNewsIntelligence.js';
 import { expandNewsEvidenceRows } from '../services/newsClusterEvidence.js';
 import {inheritResultTrace} from '../data/observability/resultTrace.js';
@@ -310,13 +310,16 @@ export function NewsProvider({ children, autoSections = true }) {
     useEffect(() => {
         let cancelled = false;
         let lastProducerAttempt = null;
+        let breakingOwner=0;
         const BREAKING_POLL_MS = 4 * 60 * 1000;
 
         const pullBreaking = async () => {
+            const owner=++breakingOwner,version=publicationFingerprint(['newsdata/breaking_latest.json']);
+            const isCurrent=()=>!cancelled&&owner===breakingOwner&&version===publicationFingerprint(['newsdata/breaking_latest.json']);
             const finish = beginOperation({moduleId:'breaking',operation:'snapshot-delivery',stage:'acquisition'});
             try {
                 const result = await loadBreakingDelivery({ force: true });
-                if (cancelled) { finish({outcome:'cancelled'}); return; }
+                if (!isCurrent()) { finish({outcome:'superseded'}); return; }
                 const now = Date.now();
                 const fallback = deriveClientBreaking(newsDataRef.current, now);
                 const available = result.state !== 'unavailable';
@@ -343,7 +346,7 @@ export function NewsProvider({ children, autoSections = true }) {
                 }
             } catch (err) {
                 finish({outcome:'failed',usable:false,reasonCodes:['FEED-01']});
-                if (!cancelled) {
+                if (isCurrent()) {
                     console.warn('[NewsContext] breaking snapshot poll failed:', err?.message || err);
                 }
             }

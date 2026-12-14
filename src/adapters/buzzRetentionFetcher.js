@@ -1,4 +1,5 @@
 import {sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
+import {publicationFingerprint} from '../utils/publicationEdition.js';
 // Buzz-only supplemental retention source. Never becomes Sections authority or
 // a source of fresh Top Stories. The signed-off GitHub RSS snapshot remains separate.
 const H = 60 * 60 * 1000;
@@ -128,15 +129,17 @@ async function readBuzzRetainedSnapshot({
 
 // Buzz and Following are consumers of the same published file. Join an active
 // default request without extending eligibility or reusing completed failures.
-let sharedBuzzRetention = null;
+let sharedBuzzRetention = null,sharedBuzzVersion='';
 export function loadBuzzRetainedSnapshot(options) {
   if (options !== undefined) return readBuzzRetainedSnapshot(options);
-  if (sharedBuzzRetention) return sharedBuzzRetention;
+  const version=publicationFingerprint(['newsdata/buzz_retained_latest.json']);
+  if (sharedBuzzRetention&&sharedBuzzVersion===version) return sharedBuzzRetention;
   const remote=sharedPublicationUrl('newsdata/buzz_retained_latest.json');
   const read=remote?newestPublication([remote,buzzRetentionUrl()],async url=>{
     const value=await readBuzzRetainedSnapshot({url});
     return value.ok?value:null;
   },value=>value.generatedAt).then(result=>result?.value??{ok:false,failed:true,reason:'buzz_retention_unavailable',sections:{},items:[]}):readBuzzRetainedSnapshot();
-  sharedBuzzRetention = read.finally(() => { sharedBuzzRetention = null; });
-  return sharedBuzzRetention;
+  const task=read.finally(() => { if(sharedBuzzRetention===task)sharedBuzzRetention=null; });
+  sharedBuzzVersion=version;sharedBuzzRetention=task;
+  return task;
 }

@@ -21,7 +21,7 @@ export async function startPublicationBrowserServers(dist=resolve('dist'),{liveE
  const sections=JSON.parse(await readFile(join(dist,SECTION),'utf8'));
  const receipt=JSON.parse(await readFile(join(dist,'pages-data-receipt.json'),'utf8'));
  const paths=new Set([...SNAPSHOTS,'pages-data-receipt.json']);
- const log=[];let phase='healthy',nextPinnedDelay=0;
+ const log=[];let phase='healthy',nextPinnedDelay=0,nextPinnedPath=SECTION;
  const live=liveEnv?await import('../cloudflare/freshness-relay/src/index.mjs'):null;
  const feedTools=live?await import('../scripts/sections-live/sectionsLiveAuthority.mjs'):null;
  const livePlan=live?await import('../cloudflare/freshness-relay/src/liveSections.mjs'):null;
@@ -59,7 +59,7 @@ export async function startPublicationBrowserServers(dist=resolve('dist'),{liveE
      if(file==='publication-manifest.json')return finish(200,JSON.stringify(edition),'application/json');
      const pinned=file.match(/^edition\/([a-f0-9]{40})\/(.+)$/);
      if(pinned){const selected=editions.find(e=>e.revision===pinned[1]);if(!selected?.files[pinned[2]])return finish(404,'Not found');try{
-       if(nextPinnedDelay&&pinned[2]===SECTION){const delay=nextPinnedDelay;nextPinnedDelay=0;log.push({...entry,status:0,started:true});await new Promise(resolve=>{const timer=setTimeout(resolve,delay);res.once('close',()=>{clearTimeout(timer);resolve();});});if(res.destroyed){log.push({...entry,status:0,aborted:true});return;}}
+       if(nextPinnedDelay&&pinned[2]===nextPinnedPath){const delay=nextPinnedDelay;nextPinnedDelay=0;log.push({...entry,status:0,started:true});await new Promise(resolve=>{const timer=setTimeout(resolve,delay);res.once('close',()=>{clearTimeout(timer);resolve();});});if(res.destroyed){log.push({...entry,status:0,aborted:true});return;}}
        return finish(200,gitPublicationBytes(selected.revision,pinned[2]),'application/json');}catch{return finish(404,'Not found');}}
      if(edition.files[file])return finish(200,gitPublicationBytes(edition.revision,file),'application/json');
    }
@@ -79,7 +79,7 @@ export async function startPublicationBrowserServers(dist=resolve('dist'),{liveE
    local.listen(0,'127.0.0.1');upstream.listen(0,'127.0.0.1');
    await Promise.all([once(local,'listening'),once(upstream,'listening')]);
    return {origin:'http://127.0.0.1:'+local.address().port,shared:'https://127.0.0.1:'+upstream.address().port+'/public-feed/',mounts,sections,receipt,log,editions,historical,liveEndpoint:'https://127.0.0.1:'+upstream.address().port+'/live/sections',
-     setPhase(value){phase=value;},delayNextPinned(ms){nextPinnedDelay=ms;},
+     setPhase(value){phase=value;},delayNextPinned(ms,path=SECTION){nextPinnedDelay=ms;nextPinnedPath=path;},
      async close(){for(const s of [local,upstream])s.closeAllConnections?.();await Promise.all([local,upstream].map(s=>new Promise(r=>s.close(r))));await rm(tmp,{recursive:true,force:true});}};
  }catch(error){local.close();upstream?.close();await rm(tmp,{recursive:true,force:true});throw error;}
 }

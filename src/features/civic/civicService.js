@@ -1,5 +1,5 @@
-import {sharedPublicationUrl,recordPublicationDelivery} from '../../utils/sharedPublication.js';
-import {publicationFingerprint} from '../../utils/publicationEdition.js';
+import {sharedPublicationUrl,recordPublicationDelivery,sharedPublicationBase,publicationCommitForUrl} from '../../utils/sharedPublication.js';
+import {publicationFingerprint,currentPublicationEdition} from '../../utils/publicationEdition.js';
 import {publicationUrls} from '../../utils/publicationUrls.js';
 import {civicUpdateRecords} from './civicPlannerLinks.js';
 import {normalizeSourceStatus} from './civicFreshness.js';
@@ -48,7 +48,8 @@ export function createCivicLoader({fetcher=globalThis.fetch,storage=()=>globalTh
    const finishDelivery=beginCivicDelivery(city);
    let error='Civic refresh unavailable';
    const endpoints=urls(city);
-   let candidate=null,candidateIndex=0;
+   let candidate=null,candidateIndex=0,candidateCommit=null,candidateDelivered=null;
+   const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
    for(const [index,url] of endpoints.entries()){
     const finish=beginProviderAttempt({moduleId:'civic',providerId:'publication-endpoint-'+index,scopeId:city.id,traceId:finishDelivery.traceId,runId:finishDelivery.runId,parentSpanId:finishDelivery.spanId});
     try{
@@ -60,7 +61,7 @@ export function createCivicLoader({fetcher=globalThis.fetch,storage=()=>globalTh
      if(snap.fetchedAt>clock()+300000)throw Error('Future civic snapshot');
      if(old&&snap.fetchedAt<old.fetchedAt)throw Error('Older civic snapshot');
      finish({outcome:'success',usable:true,producerTimestamp:snap.fetchedAt,metrics:{httpStatus:res.status}});
-     if(!candidate||snap.fetchedAt>candidate.fetchedAt){candidate=snap;candidateIndex=index;}
+     if(!candidate||snap.fetchedAt>candidate.fetchedAt){candidate=snap;candidateIndex=index;candidateCommit=publicationCommitForUrl(url,base,edition);candidateDelivered=clock();}
      // An older successful response from the raw route is not authoritative
      // simply because it was first in the list; also try the published copy.
      if((!sharedPublicationUrl('data/civic/'+city.id+'.json')&&clock()-snap.fetchedAt<=90*60_000)||index===endpoints.length-1)break;
@@ -68,7 +69,7 @@ export function createCivicLoader({fetcher=globalThis.fetch,storage=()=>globalTh
    }
    if(candidate){
     memory.set(city.id,candidate);last.set(city.id,clock());loadedVersions.set(city.id,version);
-    recordPublicationDelivery(path,candidate,endpoints[candidateIndex],clock());
+    recordPublicationDelivery(path,candidate,endpoints[candidateIndex],candidateDelivered,candidateCommit);
     try{storage()?.setItem(key(city.id),JSON.stringify(candidate));}catch{/* Browser storage is optional; keep the in-memory snapshot. */}
     const stale=clock()-candidate.fetchedAt>90*60_000;
     finishDelivery({outcome:stale||candidateIndex>0?'partial':'success',usable:true,producerTimestamp:candidate.fetchedAt,delivery:candidateIndex>0?'fallback':'primary',reasonCodes:stale?['FRESH-07']:candidateIndex>0?['REC-07']:[]});

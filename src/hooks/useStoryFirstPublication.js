@@ -1,7 +1,9 @@
 import {subscribeVisiblePublicationRefresh} from '../utils/visiblePublicationRefresh.js';
 import {useCallback,useEffect,useState} from 'react';
-import {newestPublication} from '../utils/sharedPublication.js';
+import {newestPublication,recordPublicationDelivery,sharedPublicationBase,publicationCommitForUrl} from '../utils/sharedPublication.js';
 import {publicationUrls} from '../utils/publicationUrls.js';
+import {currentPublicationEdition} from '../utils/publicationEdition.js';
+import {markPublicationValueApplied} from '../utils/publicationClocks.js';
 import {readPublishedSnapshot} from '../utils/publishedSnapshotFetch.js';
 import {safeGetJson,safeSetJson} from '../data/safeStorage.js';
 import {isStoryFirstManifest} from '../services/insightStoryFirstPublication.js';
@@ -28,6 +30,7 @@ function detailList(){if(detailMemory===null){const value=safeGetJson(DETAIL_KEY
 async function request(name,signal,immutable,validate){
  let error=null;
  const urls=publicationUrls(ROOT+name,{localFirst:immutable});
+ const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
  // Mutable pointers must not prefer a valid but older bundled edition.
  if(!immutable&&urls.length>1){
   const result=await newestPublication(urls,async url=>{
@@ -41,6 +44,7 @@ async function request(name,signal,immutable,validate){
   try{
    const value=await readPublishedSnapshot(await fetch(url,{signal,credentials:'omit',cache:immutable?'force-cache':'no-cache'}));
    if(!validate(value))throw Error('Invalid story publication: '+name);
+   if(name==='manifest.json')recordPublicationDelivery(ROOT.slice(1)+name,value,url,Date.now(),publicationCommitForUrl(url,base,edition));
    return value;
   }
   catch(e){if(signal.aborted)throw e;error=e;}
@@ -85,6 +89,7 @@ export function useStoryFirstPublication(){
   });
   return()=>controller.abort();
  },[revision,previousRequested]);
+ useEffect(()=>{if(!previousRequested&&state.manifest)markPublicationValueApplied(state.manifest);},[state.manifest,previousRequested]);
  return {...state,refresh,openPrevious};
 }
 function validDetail(value,story){return Boolean(story&&value?.id===story.id&&Array.isArray(value.days)&&value.days.every(day=>typeof day.day==='string'&&Array.isArray(day.angles)&&day.angles.every(a=>typeof a.label==='string'&&Array.isArray(a.contributions)&&a.contributions.every(c=>typeof c.text==='string'&&Array.isArray(c.sources)&&c.sources.every(s=>typeof s.url==='string'&&Number.isFinite(s.publishedAt))))));}

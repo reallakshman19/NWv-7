@@ -1,5 +1,5 @@
-import {sharedPublicationUrl,recordPublicationDelivery} from '../utils/sharedPublication.js';
-import {publicationFingerprint} from '../utils/publicationEdition.js';
+import {sharedPublicationUrl,recordPublicationDelivery,sharedPublicationBase,publicationCommitForUrl} from '../utils/sharedPublication.js';
+import {publicationFingerprint,currentPublicationEdition} from '../utils/publicationEdition.js';
 import { beginOperation, recordObservation } from '../data/diagnosticsStore.js';
 import { setScopeLabel } from '../data/observability/scopeLabels.js';
 import { retailEvidence } from '../data/observability/retailEvidence.js';
@@ -66,7 +66,8 @@ export async function loadRetailOffers({force=false}={}){
     const finish=beginOperation({moduleId:'offers',operation:'snapshot-delivery',stage:'acquisition'});
     try{
       const urls=publicationUrls('data/retail_offers.json');
-      let lastError,selected=null,selectedUrl=null;
+      let lastError,selected=null,selectedUrl=null,selectedCommit=null,selectedDelivered=null;
+      const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
       const shared=sharedPublicationUrl('data/retail_offers.json');
       for(const url of urls){
       try{
@@ -76,14 +77,14 @@ export async function loadRetailOffers({force=false}={}){
       const text=await response.text();if(text.length>500000)throw Error('Retailer update is too large');
       const snapshot=validateRetailSnapshot(JSON.parse(text));
       if(cached&&snapshot.fetchedAt<cached.fetchedAt)throw Error('An older retailer update was received');
-      if(!selected||snapshot.fetchedAt>selected.fetchedAt){selected=snapshot;selectedUrl=url;}
+      if(!selected||snapshot.fetchedAt>selected.fetchedAt){selected=snapshot;selectedUrl=url;selectedCommit=publicationCommitForUrl(url,base,edition);selectedDelivered=Date.now();}
       if(!shared)break;
       }catch(error){lastError=error;}
       }
       if(!selected)throw lastError || Error('Retailer update is unavailable');
       const snapshot=selected;
       memory=snapshot;lastRequestAt=Date.now();loadedVersion=version;
-      recordPublicationDelivery('data/retail_offers.json',snapshot,selectedUrl);
+      recordPublicationDelivery('data/retail_offers.json',snapshot,selectedUrl,selectedDelivered,selectedCommit);
       try{localStorage.setItem(CACHE_KEY,JSON.stringify(snapshot));}catch{/* prices remain usable without storage */}
       // Observe actual validated delivery once at the coalesced loader owner.
       finish({outcome:'success',usable:true,coverage:'full',delivery:shared&&selectedUrl!==shared?'fallback':'primary',metrics:{outputCount:snapshot.items.length+snapshot.flyers.length}});
