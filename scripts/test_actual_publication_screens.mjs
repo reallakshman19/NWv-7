@@ -7,17 +7,22 @@ import {gitPublicationBytes,INSIGHT_INCIDENT_OLD,INSIGHT_INCIDENT_NEW,WEATHER_IN
 const out='artifacts/actual-publication-screens',manifestPath='newsdata/insight_story_first/manifest.json',weatherPath='data/weather_snapshot.json';
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,...(process.env.NW_BROWSER?{executablePath:process.env.NW_BROWSER}:{})});
-const pairs={insight:[INSIGHT_INCIDENT_OLD,INSIGHT_INCIDENT_NEW],weather:[WEATHER_INCIDENT_OLD,WEATHER_INCIDENT_NEW]};
+const pairs={insight:[INSIGHT_INCIDENT_OLD,INSIGHT_INCIDENT_NEW],weather:[WEATHER_INCIDENT_OLD,WEATHER_INCIDENT_NEW],newspaper:['108eb087003d3a82203333ae59dc07f830a10da1','93d622eb216ca6e436b29cf630b9cd81d1023428'],economy:['16d4e864207750ea32f51a52ed47d80f2b777b4e','8754e35fbc56b24bec21ca180bd2d51c0c7e73e8']};
+const paperPath='data/epaper_data.json',economyPath='data/market_economy_news.json';
 const input=(screen,path)=>pairs[screen].map(revision=>JSON.parse(gitPublicationBytes(revision,path)));
 const [beforeInsight,afterInsight]=input('insight',manifestPath),[beforeWeather,afterWeather]=input('weather',weatherPath);
 const oldTitles=new Set(beforeInsight.stories.map(s=>s.title)),newTitles=afterInsight.stories.map(s=>s.title).filter(title=>!oldTitles.has(title));
 const cities=['chennai','trichy','muscat','colombo'];
+const [paperOld,paperNew]=input('newspaper',paperPath),[economyOld,economyNew]=input('economy',economyPath);
+const paperTitles=value=>(value.sources.THE_HINDU||[]).flatMap(section=>section.articles.map(row=>row.title));
+const paperOldTitles=new Set(paperTitles(paperOld)),paperNovel=paperTitles(paperNew).filter(title=>!paperOldTitles.has(title));
+assert.ok(paperNovel.length>0);assert.ok(Date.parse(economyNew.checkedAt)>Date.parse(economyOld.checkedAt));
 assert.ok(newTitles.length>0);
 for(const key of cities)assert.notEqual(Math.round(beforeWeather[key].current.temp),Math.round(afterWeather[key].current.temp),key);
 const results=[];
 const eventually=async(fn,message,ms=40000)=>{const until=Date.now()+ms;do{const value=await fn();if(value)return value;await new Promise(r=>setTimeout(r,150));}while(Date.now()<until);throw Error(message);};
 try{
- for(const screen of ['insight','weather']){
+ for(const screen of ['insight','weather','newspaper','economy']){
   const servers=await startPublicationBrowserServers(undefined,{revisions:pairs[screen]});
   try{
   const [old,next]=servers.editions;
@@ -48,11 +53,11 @@ try{
    await page.getByRole('textbox',{name:'Public HTTPS publication root'}).fill(servers.shared);
    await page.getByLabel('Independent publication check interval (minutes; blank disables)').fill('1');
    await page.getByRole('button',{name:'Save publication settings',exact:true}).click();
-   const requested=screen==='insight'?manifestPath:weatherPath;
+   const requested={insight:manifestPath,weather:weatherPath,newspaper:paperPath,economy:economyPath}[screen];
    const received=(revision,from=start)=>servers.log.slice(from).some(x=>x.remote&&x.file==='edition/'+revision+'/'+requested&&x.status===200);
    // Ensure the actual metadata owner has pinned the old edition before entering the route.
    await eventually(()=>servers.log.slice(start).some(x=>x.remote&&x.file==='publication-manifest.json'&&x.status===200),'old metadata missing');
-   await route(screen);
+   await route(screen==='economy'?'markets?view=ipo-events':screen);
    const actualTitles=async()=>page.locator('.ib-story-headline').allTextContents();
    const readReference=async()=>{const button=page.getByRole('button',{name:'Read published reference',exact:true});if(await button.isVisible().catch(()=>false))await button.click();};
    const checkWeather=async packet=>{
@@ -66,10 +71,25 @@ try{
     }
     return readings;
    };
+   const paperText=async()=> (await page.locator('.newspaper-content').allTextContents()).join(' ');
+   const economyVisible=async value=>{
+    const panel=page.locator('.md3-economy');
+    if(await panel.count()!==1)return null;
+    const clock=panel.locator('time[datetime="'+value.checkedAt+'"]');
+    if(await clock.count()!==1||!await clock.isVisible())return null;
+    const titles=await panel.locator('.md3-economy-list li a').allTextContents();
+    const expected=value.items.slice(0,3).map(row=>row.headline);
+    return expected.every(title=>titles.includes(title))?{checkedAt:value.checkedAt,headlines:titles}:null;
+   };
    if(screen==='insight'){
     await eventually(async()=>{await readReference();return (await actualTitles()).some(title=>[...oldTitles].some(oldTitle=>title.includes(oldTitle)));},'old real headline not rendered');
     assert.ok(!(await actualTitles()).some(title=>newTitles.some(newTitle=>title.includes(newTitle))),'new headline present before edition change');
-   }else result.before=await eventually(()=>checkWeather(beforeWeather),'four old actual city temperatures not visible');
+   }else if(screen==='weather')result.before=await eventually(()=>checkWeather(beforeWeather),'four old actual city temperatures not visible');
+   else if(screen==='newspaper'){
+    result.before=await eventually(async()=>{const visible=await paperText();return [...paperOldTitles].find(title=>visible.includes(title));},'old publisher headline not visible');
+    assert.ok(!paperNovel.some(title=>(result.before||'').includes(title)));
+    const visible=await paperText();assert.ok(!paperNovel.some(title=>visible.includes(title)),'new-only newspaper headline already rendered');
+   }else result.before=await eventually(()=>economyVisible(economyOld),'old official release clock and headlines not visible');
    await eventually(()=>received(old.revision),'old pinned consumer request missing');
    const documentBefore=await page.evaluate(()=>performance.timeOrigin);
    const switchStart=servers.log.length;
@@ -82,19 +102,20 @@ try{
    await eventually(()=>received(next.revision,switchStart),'new pinned consumer request missing');
    if(screen==='insight'){
     result.witness=await eventually(async()=>{await readReference();return (await actualTitles()).find(title=>newTitles.some(newTitle=>title.includes(newTitle)));},'new-only actual Insight headline not rendered');
-   }else {
+   }else if(screen==='weather'){
     result.after=await eventually(()=>checkWeather(afterWeather),'four new actual city temperatures not visible');
     result.newPinnedReads=servers.log.slice(switchStart).filter(x=>x.remote&&x.file==='edition/'+next.revision+'/'+weatherPath&&x.status===200).length;
     // Publication-refresh owner delivers one shared envelope to four cities.
     assert.equal(result.newPinnedReads,1,'four cities must share one new pinned request');
-   }
+   }else if(screen==='newspaper')result.witness=await eventually(async()=>{const visible=await paperText();return paperNovel.find(title=>visible.includes(title));},'new-only publisher headline not rendered');
+   else result.after=await eventually(()=>economyVisible(economyNew),'new official release clock and headlines not visible');
    assert.equal(await page.evaluate(()=>performance.timeOrigin),documentBefore);
    assert.deepEqual(errors,[]);
    result.documentUnchanged=true;result.pass=true;
-  }catch(error){result.error=error.message;result.visible=await page.locator('[data-weather-city-strip],.ib-list').allTextContents().catch(()=>[]);result.transport=servers.log.slice(start).filter(x=>x.file.endsWith(manifestPath)||x.file.endsWith(weatherPath)||x.file==='publication-manifest.json');}
+  }catch(error){result.error=error.message;result.visible=await page.locator('[data-weather-city-strip],.ib-list,.newspaper-content,.md3-economy').allTextContents().catch(()=>[]);result.transport=servers.log.slice(start).filter(x=>[manifestPath,weatherPath,paperPath,economyPath].some(path=>x.file.endsWith(path))||x.file==='publication-manifest.json');}
   finally{await page.screenshot({path:out+'/'+screen+'-'+width+'.png'}).catch(()=>{});results.push(result);console.log('ACTUAL_PUBLICATION_SCREEN '+JSON.stringify(result));await ctx.close();}
  }
  }finally{await servers.close();}
  }
 }finally{await browser.close();await writeFile(out+'/results.json',JSON.stringify({scope:'compiled actual app routes, historical immutable Git bytes over sockets, not deployed',results},null,2));}
-assert.equal(results.filter(r=>r.pass).length,4);
+assert.equal(results.filter(r=>r.pass).length,8);
