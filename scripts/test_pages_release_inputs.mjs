@@ -54,3 +54,17 @@ test('G2: deterministic settings ordering; existing workflow forwards effective 
  assert.match(yaml,/input=\$\(node scripts\/pages_release_inputs\.mjs\)/);
  assert.match(yaml,/pages_data_release\.mjs needs "\$url" "\$input"/);
 });
+
+test('independent release digest ignores exactly migrated data and still notices code and unmigrated assets',t=>{
+ const {cwd,commit}=corpus(t),env={PAGES_INDEPENDENT_DATA_DELIVERY:'true',VITE_SHARED_PUBLICATION_BASE_URL:'https://public.example/feed/'};
+ const digest=()=>releaseFingerprint({cwd,env}),before=digest();
+ commit('public/data/weather_snapshot.json','{"fetchedAt":2}');assert.equal(digest(),before);
+ commit('public/newsdata/insight_story_first/detail-'+'a'.repeat(64)+'.json','{}');assert.equal(digest(),before);
+ commit('public/data/market_snapshot.json','{}');const market=digest();assert.notEqual(market,before);
+ commit('src/main.js','export const version=3;');assert.notEqual(digest(),market);
+});
+test('independent delivery without configured public root retains ordinary release semantics',t=>{
+ const {cwd,commit}=corpus(t),env={PAGES_INDEPENDENT_DATA_DELIVERY:'true'};
+ const before=releaseFingerprint({cwd,env});commit('public/data/weather_snapshot.json','{"fetchedAt":2}');
+ assert.notEqual(releaseFingerprint({cwd,env}),before);
+});

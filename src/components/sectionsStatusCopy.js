@@ -22,6 +22,12 @@ export function statusCopy(source, runtimeStatus, previewConfigured) {
       : '';
     return scope + ' · ' + readableFallbackReason(runtimeStatus.fallbackReason) + lastGood;
   }
+  if ([SECTIONS_DATA_SOURCES.FRESHNESS_HYBRID,SECTIONS_DATA_SOURCES.FRESHNESS_LIVE].includes(source)) {
+    if(runtimeStatus?.effective==='stateless_mixed')return 'Independent live RSS + GitHub · separate section editions';
+    if(runtimeStatus?.effective==='stateless_live')return 'Independent live RSS · provisional edition';
+    if(runtimeStatus?.fallbackReason)return 'Retained GitHub edition · '+readableFallbackReason(runtimeStatus.fallbackReason);
+    return 'Independent publication · freshness-driven recovery';
+  }
   if (source === SECTIONS_DATA_SOURCES.GITHUB) return 'GitHub static authority';
   if (!previewConfigured) return 'Preview endpoint is not configured';
   if (runtimeStatus?.fallback) {

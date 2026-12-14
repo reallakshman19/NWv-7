@@ -1,3 +1,4 @@
+import {publicationFingerprint} from '../utils/publicationEdition.js';
 import {sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
 import {readPublishedSnapshot} from '../utils/publishedSnapshotFetch.js';
 /**
@@ -22,7 +23,8 @@ const BREAKING_SNAPSHOT_TTL_MS = 3 * 60 * 1000; // in-memory reuse window
 
 
 let memorySnapshot = null;
-let pending = null;
+let pending = null,pendingVersion='';
+const breakingVersion=()=>publicationFingerprint([BREAKING_SNAPSHOT_PATH.replace(/^\/+/, '')]);
 let lastReadFailure = null;
 
 function safeArray(value) {
@@ -118,8 +120,8 @@ function sleep(ms) {
  * `null` when the file is missing/unsupported (callers degrade gracefully —
  * an absent breaking file is a valid "nothing breaking" state, not an error).
  */
-async function fetchBreakingSnapshot({ force = false } = {}) {
-  if (!force && memorySnapshot && Date.now() - memorySnapshot.loadedAt < BREAKING_SNAPSHOT_TTL_MS) {
+async function fetchBreakingSnapshot({ force = false,publicationVersion=breakingVersion() } = {}) {
+  if (!force && memorySnapshot && memorySnapshot.publicationVersion===publicationVersion && Date.now() - memorySnapshot.loadedAt < BREAKING_SNAPSHOT_TTL_MS) {
     return memorySnapshot.snapshot;
   }
 
@@ -132,7 +134,7 @@ async function fetchBreakingSnapshot({ force = false } = {}) {
       return isSupportedBreakingSnapshot(value)?value:null;
     },value=>value.fetchedAt);
     if(!result||memorySnapshot?.snapshot?.fetchedAt>result.at){lastReadFailure='transport';return null;}
-    memorySnapshot={loadedAt:Date.now(),snapshot:result.value};
+    if(publicationVersion===breakingVersion())memorySnapshot={loadedAt:Date.now(),snapshot:result.value,publicationVersion};
     return result.value;
   }
   let response;
@@ -159,7 +161,7 @@ async function fetchBreakingSnapshot({ force = false } = {}) {
   try {
     const snapshot = await response.json();
     if (!isSupportedBreakingSnapshot(snapshot)) { lastReadFailure = 'schema'; return null; }
-    memorySnapshot = { loadedAt: Date.now(), snapshot };
+    if(publicationVersion===breakingVersion()&&!(memorySnapshot?.snapshot?.fetchedAt>snapshot.fetchedAt))memorySnapshot = { loadedAt: Date.now(), snapshot,publicationVersion };
     return snapshot;
   } catch (error) {
     lastReadFailure = 'parse';
@@ -175,7 +177,11 @@ export async function loadFreshBreakingItems({ force = false, now = Date.now() }
 }
 
 export function loadBreakingSnapshot(options = {}) {
-  if (!pending) pending = fetchBreakingSnapshot(options).finally(() => { pending = null; });
+  const version=breakingVersion();
+  if (!pending||pendingVersion!==version){
+    const task=fetchBreakingSnapshot({...options,publicationVersion:version}).finally(()=>{if(pending===task)pending=null;});
+    pending=task;pendingVersion=version;
+  }
   return pending;
 }
 

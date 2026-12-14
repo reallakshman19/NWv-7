@@ -1,3 +1,5 @@
+import {markPublicationValueApplied} from '../utils/publicationClocks.js';
+import {subscribeVisiblePublicationRefresh} from '../utils/visiblePublicationRefresh.js';
 import { mergeBreakingNews, nextBreakingExpiry } from '../services/breakingNewsService.js';
 import { publishPageProvenance } from '../data/pageProvenance.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -428,9 +430,10 @@ export function useMainTabViewModel() {
     if (!travelLocationProfile?.prioritizeStories) return undefined;
 
     let activeRequest;
-    const refreshTravelNews = () => {
-      // Timer and visibility refreshes share the selected-city request.
-      if (activeRequest) return;
+    const refreshTravelNews = (supersede=false) => {
+      // Timer and visibility refreshes share; a new publication supersedes.
+      if (document.visibilityState==='hidden'||(activeRequest&&!supersede)) return;
+      if(supersede)activeRequest?.abort();
       const request = new AbortController();
       activeRequest = request;
       fetchTravelNewsPayload({ profile: travelLocationProfile, signal: request.signal })
@@ -451,18 +454,20 @@ export function useMainTabViewModel() {
 
     refreshTravelNews();
     // Recheck source receipts while Main remains open.
-    const interval = setInterval(refreshTravelNews, 5 * 60 * 1000);
+    const interval = setInterval(()=>refreshTravelNews(), 5 * 60 * 1000);
     const onVisibility = () => {
       if (document.visibilityState === 'visible') refreshTravelNews();
     };
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility);
 
+    const unsubscribe=subscribeVisiblePublicationRefresh(['data/travel-local-'+travelLocationProfile.key+'.json'],()=>refreshTravelNews(true));
     return () => {
-      activeRequest?.abort();
+      unsubscribe();activeRequest?.abort();
       clearInterval(interval);
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [travelLocationProfile]);
+  useEffect(()=>{if(travelNewsPayload?.locationKey===travelLocationProfile?.key)markPublicationValueApplied(travelNewsPayload);},[travelNewsPayload,travelLocationProfile]);
 
   const travelMergedNewsData = useMemo(() => (
     travelNewsPayload && travelLocationProfile?.prioritizeStories

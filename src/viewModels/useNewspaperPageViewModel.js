@@ -1,3 +1,4 @@
+import {subscribeVisiblePublicationRefresh} from '../utils/visiblePublicationRefresh.js';
 import {publishNewspaperDelivery} from '../data/observability/newspaperDelivery.js';
 import { publishPageProvenance } from '../data/pageProvenance.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -236,7 +237,8 @@ export function useNewspaperPageViewModel() {
 
   useEffect(() => {
     fetchData();
-    return () => { editionRequest.current += 1; };
+    const unsubscribe=subscribeVisiblePublicationRefresh(['data/epaper_data.json','newsdata/sections_latest.json'],()=>{void fetchData();});
+    return () => { unsubscribe();editionRequest.current += 1; };
   }, [fetchData]);
 
   useEffect(() => {

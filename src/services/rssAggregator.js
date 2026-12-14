@@ -1,3 +1,4 @@
+import {publicationFingerprint} from '../utils/publicationEdition.js';
 import {getSectionsDataSource} from '../utils/sectionsDataSource.js';
 /**
  * Centralized RSS aggregation & ranking service.
@@ -580,7 +581,8 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         runtime,
     });
     const snapshotLimit=Math.max(limit*3,limit);
-    const cacheProfile = JSON.stringify([useAuthoritySnapshot, runtime.allowWideFeedFetch, getSectionsDataSource(), settings.sectionKeywords || {}]);
+    const version=useAuthoritySnapshot?publicationFingerprint(['newsdata/sections_latest.json']):'';
+    const cacheProfile = JSON.stringify([useAuthoritySnapshot, runtime.allowWideFeedFetch, getSectionsDataSource(), settings.sectionKeywords || {},version]);
     // Only identical logical requests may share a ranked result. Transport
     // deduplication remains independent and shares across different readers.
     const inFlightKey=JSON.stringify([cacheKey,hard,force,liveMode,cacheProfile,limit,allowedSources,sectionOwnerKey(options.signal),settings]);
@@ -592,7 +594,7 @@ export async function fetchSectionNews(section, limit = 10, allowedSources = nul
         return covered&&entry?.profile===cacheProfile&&Date.now()-entry.timestamp<CACHE_TTL_MS?entry:null;
     };
     const writeCache = (data, snapshot = null) => {
-        if(cacheEnabled&&!options.signal?.aborted)memoryCache.set(cacheKey,{timestamp:Date.now(),profile:cacheProfile,data,snapshot,coverageLimit:snapshot?snapshotLimit:Infinity,complete:!snapshot||data.length<snapshotLimit});
+        if(cacheEnabled&&!options.signal?.aborted&&(!useAuthoritySnapshot||version===publicationFingerprint(['newsdata/sections_latest.json'])))memoryCache.set(cacheKey,{timestamp:Date.now(),profile:cacheProfile,data,snapshot,coverageLimit:snapshot?snapshotLimit:Infinity,complete:!snapshot||data.length<snapshotLimit});
     };
 
     // Check cache first if enabled

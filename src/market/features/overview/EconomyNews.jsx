@@ -1,4 +1,6 @@
-import {sharedPublicationUrl,newestPublication} from '../../../utils/sharedPublication.js';
+import {sharedPublicationUrl,newestPublication,recordPublicationDelivery} from '../../../utils/sharedPublication.js';
+import {subscribeVisiblePublicationRefresh} from '../../../utils/visiblePublicationRefresh.js';
+import {markPublicationValueApplied} from '../../../utils/publicationClocks.js';
 import React, { useEffect, useId, useState } from 'react';
 import { publicDataUrl } from '../../../data/fetchClient.js';
 import { safeGetJson, safeSetJson } from '../../../data/safeStorage.js';
@@ -26,10 +28,13 @@ function readCachedBriefing() {
 export function EconomyNews() {
   const [briefing, setBriefing] = useState(readCachedBriefing);
   const [status, setStatus] = useState('loading');
-  const [viewTime] = useState(Date.now);
+  const [viewTime,setViewTime] = useState(Date.now);
+  const [revision,setRevision] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
 
+  useEffect(()=>subscribeVisiblePublicationRefresh(['data/'+ECONOMY_NEWS_ASSET],()=>setRevision(value=>value+1)),[]);
+  useEffect(()=>{if(briefing)markPublicationValueApplied(briefing);},[briefing]);
   useEffect(() => {
     const controller = new AbortController();
     const startedAt = Date.now();
@@ -42,7 +47,10 @@ export function EconomyNews() {
     },value=>value.checkedAt,{signal:controller.signal}).then(result=>{
       if(!result)throw Error('Official releases publication unavailable');
       return result.value;
-    }):read(url))
+    }):read(url).then(value=>{
+      if(!validateEconomyNews(value).length)recordPublicationDelivery('data/'+ECONOMY_NEWS_ASSET,value,url);
+      return value;
+    }))
       .then(payload => {
         if (controller.signal.aborted) return;
         if (validateEconomyNews(payload).length) throw new Error('Invalid official releases feed');
@@ -59,15 +67,17 @@ export function EconomyNews() {
           });
         }
         setBriefing(latest);
+        setViewTime(Date.now());
         setStatus(latest !== payload ? 'retained' : 'ready');
       })
       .catch(error => {
         if (controller.signal.aborted) return;
         recordMarketSourceFailure('pib-economy-news', error, startedAt);
+        setViewTime(Date.now());
         setStatus('retained');
       });
     return () => controller.abort();
-  }, []);
+  }, [revision]);
 
   const releases = recentEconomyNews(briefing, viewTime);
   const visibleReleases = expanded ? releases : releases.slice(0, PREVIEW_HEADLINES);

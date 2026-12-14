@@ -1,0 +1,34 @@
+# Copy to ignored wrangler.toml; choose actual operator variables and cron.
+# This is a NEW Worker, not nw-sections-shadow, daily-digest-api or upahead-dataset-api.
+name = "nw-freshness-relay"
+main = "src/index.mjs"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[vars]
+# GITHUB_REPOSITORY = "<owner>/<repo>"
+# GITHUB_REF = "main"
+# ALLOWED_ORIGINS = "<comma-separated HTTPS app origins>"
+# MANIFEST_CACHE_SECONDS = "<operator-selected 1–3600>"
+# Optional live acquisition: use streaming first; select actual limits below.
+# LIVE_ACQUISITION_ENABLED = "true"
+# LIVE_AGGREGATE_ENABLED = "false"
+# LIVE_MAX_FEEDS = "<1–41>"
+# LIVE_FEEDS_PER_SECTION = "<registered per-section budget>"
+# LIVE_CONCURRENCY = "<1–6>"
+# LIVE_TIMEOUT_MS = "<1000–15000>"
+# LIVE_MAX_SUBREQUESTS = "<1–50>"
+# LIVE_MAX_REDIRECTS = "<0–5>"
+# LIVE_MAX_FEED_BYTES = "<1024–500000>"
+# Recovery vars: select approved producers and explicit bounds.
+# RECOVERY_WORKFLOWS = "<comma-separated registry workflow filenames>"
+# RECOVERY_MAX_DISPATCHES = "<operator-selected cap>"
+# RECOVERY_MAX_SUBREQUESTS = "<1–50>"
+# GITHUB_MANIFEST_TOKEN and GITHUB_RECOVERY_TOKEN are Worker secrets, NEVER vars.
+# Configure [triggers] crons only when recovery is desired.

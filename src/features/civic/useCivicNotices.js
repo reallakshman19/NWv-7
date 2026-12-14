@@ -1,3 +1,5 @@
+import {markPublicationValueApplied} from '../../utils/publicationClocks.js';
+import {subscribeVisiblePublicationRefresh} from '../../utils/visiblePublicationRefresh.js';
 import {useCallback,useEffect,useState} from 'react';
 import {civicFreshness} from './civicFreshness.js';
 import config from '../../config/civic/cities.json';
@@ -17,9 +19,10 @@ export function useCivicNotices({locations=DEFAULT_LOCATIONS,enabled=true}={},lo
  const refresh=useCallback(()=>setTick(x=>x+1),[]);
  useEffect(()=>{
   if(!enabled)return;
-  const timer=setInterval(()=>setNow(Date.now()),60000),poll=setInterval(refresh,5*60000);
-  return()=>{clearInterval(timer);clearInterval(poll);};
- },[enabled,refresh]);
+  const timer=setInterval(()=>setNow(Date.now()),60000),poll=setInterval(()=>{if(document.visibilityState!=='hidden')refresh();},5*60000);
+  const unsubscribe=subscribeVisiblePublicationRefresh(selectCities(config.cities,JSON.parse(key)).map(city=>'data/civic/'+city.id+'.json'),refresh);
+  return()=>{unsubscribe();clearInterval(timer);clearInterval(poll);};
+ },[enabled,refresh,key]);
  useEffect(()=>{
   if(!enabled)return;
   let active=true;
@@ -27,7 +30,7 @@ export function useCivicNotices({locations=DEFAULT_LOCATIONS,enabled=true}={},lo
    // Publish each city as it settles. A slow or unavailable source in one
    // city must not delay another's notice or erase its cached snapshot.
    const finish=result=>{
-    if(active)setResults(previous=>({...previous,[city.id]:{...result,request}}));
+    if(active){setNow(Date.now());setResults(previous=>({...previous,[city.id]:{...result,request}}));}
    };
    loader.load(city,{force:tick>0}).then(finish,error=>finish({
     snapshot:loader.cached(city),error:String(error),fromCache:true,
@@ -35,6 +38,7 @@ export function useCivicNotices({locations=DEFAULT_LOCATIONS,enabled=true}={},lo
   }
   return()=>{active=false;};
  },[key,enabled,tick,request,loader]);
+ useEffect(()=>{if(enabled)for(const city of selectCities(config.cities,JSON.parse(key)))markPublicationValueApplied(results[city.id]?.snapshot);},[enabled,results,key]);
  const cityResults=cities.map(city=>results[city.id]||{snapshot:loader.cached(city)});
  const items=cityResults.flatMap(r=>visibleNotices(r.snapshot,now)).sort((a,b)=>(b.priority||0)-(a.priority||0)||a.expiresAt-b.expiresAt);
  const coverage=cities.map((city,i)=>civicFreshness({id:city.id,name:city.name,timezone:city.timezone},cityResults[i],now,enabled&&cityResults[i].request!==request));

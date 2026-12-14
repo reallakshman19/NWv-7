@@ -5,12 +5,14 @@ on:
     branches: [main]
     paths:
       - 'cloudflare/sections-shadow/**'
+      - 'cloudflare/freshness-relay/**'
       - 'scripts/sections-live/**'
       - '.github/workflows/sections_shadow_check.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: sections-shadow-cert-${{ github.ref }}
@@ -46,3 +48,54 @@ jobs:
       - name: Typecheck, test and verify Wrangler deployment dry-run
         run: npm run check
         working-directory: cloudflare/sections-shadow
+
+      - name: Bundle isolated freshness relay without deployment (advisory)
+        continue-on-error: true
+        run: |
+          cp cloudflare/freshness-relay/wrangler.toml.example cloudflare/freshness-relay/wrangler.toml
+          cloudflare/sections-shadow/node_modules/.bin/wrangler deploy --config cloudflare/freshness-relay/wrangler.toml --dry-run --outdir "$RUNNER_TEMP/nw-freshness-relay"
+
+      - name: Rehearse three incident producers using actual GitHub history (read-only advisory)
+        continue-on-error: true
+        env:
+          GITHUB_RECOVERY_READ_TOKEN: ${{ github.token }}
+          RECOVERY_TARGET_REF: main
+          RECOVERY_WORKFLOWS: breaking_refresh.yml,weather_refresh.yml,sections_snapshot_recovery.yml
+          RECOVERY_MAX_DISPATCHES: '3'
+          RECOVERY_MAX_SUBREQUESTS: '10'
+        run: node scripts/rehearse_freshness_recovery.mjs
+
+      - name: Rehearse all non-mirror producers against actual Main (read-only advisory)
+        continue-on-error: true
+        env:
+          GITHUB_RECOVERY_READ_TOKEN: ${{ github.token }}
+          RECOVERY_TARGET_REF: main
+          RECOVERY_WORKFLOWS: breaking_refresh.yml,civic_refresh.yml,weather_refresh.yml,insight_refresh.yml,buzz_rolling_retention.yml,upahead_refresh.yml,retail_offers_refresh.yml,market_economy_news.yml,travel-local-news.yml,sections_snapshot_recovery.yml,daily_brief.yml
+          RECOVERY_MAX_DISPATCHES: '11'
+          RECOVERY_MAX_SUBREQUESTS: '50'
+        run: node scripts/rehearse_freshness_recovery.mjs
+
+      - name: Read all 15 actual immutable publications through relay handler (advisory)
+        continue-on-error: true
+        env:
+          GITHUB_MANIFEST_TOKEN: ${{ github.token }}
+          RECOVERY_TARGET_REF: main
+          ALLOWED_ORIGINS: https://reallakshman19.github.io
+          MANIFEST_CACHE_SECONDS: '60'
+        run: node scripts/probe_actual_relay_publication.mjs
+
+      - name: Replay three actual historical publication gaps (read-only advisory)
+        continue-on-error: true
+        env:
+          GITHUB_RECOVERY_READ_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --no-tags --depth=1 origin 98b7b5c1dbf3306afe15d65c9e36c65b59dfbdd3 c2c3d1554de4a999d6b0e96a6813d7ad6f6ec8dd 139d9a1d306bb879866848c7238f65eced3136d0 de484623b3a3c5ee0479d35a7bceb3736409e99c 8b72a4a74afd84ad4a97b441d1146a9a5543c473 10c393068791c35754a1fc2e9c2f66518e3c79d9
+          node scripts/replay_actual_recovery_gaps.mjs
+
+      - name: Preserve actual recovery receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: freshness-recovery-receipts
+          path: artifacts/freshness-relay/
+          if-no-files-found: ignore

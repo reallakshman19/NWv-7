@@ -107,14 +107,18 @@ describe('INS-R01 complete event intelligence catalog, actual host edition',()=>
     expect(checked).toBeGreaterThan(0);
     console.log('INS_R14_READER_PROJECTION '+JSON.stringify({checked,additional}));
   });
-  it('preserves the exact source for the publisher-masthead market headline',()=>{
-    const event=events.find(item=>item.id==='cluster_b39467ee8857aba0');
+  it('preserves the exact source for the publisher-masthead market headline',async()=>{
+    const archive=JSON.parse(fs.readFileSync('public/newsdata/insight_2026-12-11.json','utf8'));
+    const reference=Math.max(...archive.stories.map(row=>Number(row.publishedAt)||0));
+    const actual=await normalizeRawStories(archive.stories,'now',DEFAULT_CONFIG,reference);
+    const replay=await runInsightPipeline(async slot=>slot==='now'?actual:[],DEFAULT_CONFIG,new Map(),undefined,undefined,{referenceMs:reference});
+    const event=buildEventBriefings(replay).find(item=>item.id==='cluster_b39467ee8857aba0');
     expect(event).toBeTruthy();expect(event.lead.id).toBe('b39467ee8857aba0');
     expect(event.leadMatchesHeadline).toBe(true);
     expect(publisherHeadlineBody(event.lead)).toBe(event.headline);
     expect(event.lead.title).not.toBe(event.headline);
     expect(principalStoryAngle(event)).toBe('Market movement');
-  });
+  },120000);
   it('projects twenty actual event overviews with source-backed labels and publication timeline',()=>{
     const chosen=events.filter(event=>event.lead?.url).slice(0,20);
     expect(chosen).toHaveLength(20);

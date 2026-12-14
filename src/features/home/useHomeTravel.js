@@ -1,3 +1,5 @@
+import {markPublicationValueApplied} from '../../utils/publicationClocks.js';
+import {subscribeVisiblePublicationRefresh} from '../../utils/visiblePublicationRefresh.js';
 import {useEffect,useMemo,useState} from 'react';
 import {getTravelLocationProfile} from '../../services/travelLocationProfile.js';
 import {fetchTravelNewsPayload} from '../../services/travelNewsIngestion.js';
@@ -9,14 +11,17 @@ export function useHomeTravel(settings,city,rows){
   useEffect(()=>{
     if(!profile?.prioritizeStories)return undefined;
     let request=null,active=true;
-    const load=()=>{
-      if(request||document.visibilityState==='hidden')return;
+    const load=(supersede=false)=>{
+      if(document.visibilityState==='hidden'||(request&&!supersede))return;
+      if(supersede)request?.abort();
       const controller=new AbortController();request=controller;
       fetchTravelNewsPayload({profile,signal:controller.signal}).then(value=>{if(active&&!controller.signal.aborted)setPayload(value);}).catch(()=>{}).finally(()=>{if(request===controller)request=null;});
     };
-    load();const timer=setInterval(load,5*60000);document.addEventListener('visibilitychange',load);
-    return()=>{active=false;request?.abort();clearInterval(timer);document.removeEventListener('visibilitychange',load);};
+    const resume=()=>load();load();const timer=setInterval(resume,5*60000);document.addEventListener('visibilitychange',resume);
+    const unsubscribe=subscribeVisiblePublicationRefresh(['data/travel-local-'+profile.key+'.json'],()=>load(true));
+    return()=>{unsubscribe();active=false;request?.abort();clearInterval(timer);document.removeEventListener('visibilitychange',resume);};
   },[profile]);
+  useEffect(()=>{if(profile?.key===payload?.locationKey)markPublicationValueApplied(payload);},[profile,payload]);
   const localRows=useMemo(()=>{
     const additional=profile?.prioritizeStories&&payload?.locationKey===profile.key?normalizeProviderRows(payload.stories,'travelLocal'):[];
     return additional.length?mergeProviderRows(rows,additional):rows;

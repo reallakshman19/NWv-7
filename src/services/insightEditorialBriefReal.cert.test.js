@@ -26,7 +26,7 @@ describe('actual editorial source fidelity and exact sparse math',()=>{
 });
 
 describe('R2 actual source claims and attributed context',()=>{
- const actual=edition.stories.filter(row=>row.id&&row.url&&row.title),byId=new Map(actual.map(row=>[row.id,row]));
+ const actual=edition.stories.filter(row=>row.id&&row.url&&row.title);
  it('preserves exact source spans and separates matching assertions from context',()=>{
   let typed=0,direct=0,context=0,unknown=0;
   for(const row of actual){
@@ -43,22 +43,24 @@ describe('R2 actual source claims and attributed context',()=>{
   expect(typed).toBeGreaterThan(0);expect(unknown).toBeGreaterThan(0);
  });
  it('distinguishes actual share-price movements, compensation, and mismatched excerpts',()=>{
+  const archiveRows=['08','09','10','11'].flatMap(day=>JSON.parse(fs.readFileSync('public/newsdata/insight_2026-12-'+day+'.json','utf8')).stories);
+  const witnesses=new Map(archiveRows.map(row=>[row.id,row]));
   let observed=0;
   for(const id of ['1f88949aece0deca','cd0389d9ed63252b','a606d0efadabbf5f','cb95d8aeed11b472','efcbbc1356676ffc']){
-   const row=byId.get(id);if(!row)continue;observed++;
+   const row=witnesses.get(id);expect(row,'missing archived source '+id).toBeTruthy();observed++;
    expect(editorialEvidenceFor(row).titleClaims.some(c=>c.predicate==='market-price')).toBe(true);
   }
   for(const id of ['c7132f7f2a9416b0','fc08c942db4162ee','3e3d1c160e7f9836']){
-   const row=byId.get(id);if(!row)continue;observed++;
+   const row=witnesses.get(id);expect(row,'missing archived source '+id).toBeTruthy();observed++;
    const claims=editorialEvidenceFor(row).titleClaims;
    expect(claims.some(c=>c.predicate==='market-price')).toBe(false);
    expect(claims.some(c=>c.predicate==='compensation')).toBe(true);
   }
   for(const id of ['3e3d1c160e7f9836','fc08c942db4162ee','efcbbc1356676ffc','88d71f2f635f10d3']){
-   const row=byId.get(id);if(!row)continue;observed++;
+   const row=witnesses.get(id);expect(row,'missing archived source '+id).toBeTruthy();observed++;
    expect(sourceExcerpt({...row,excerpt:row.summary}).sentences).toHaveLength(0);
   }
-  expect(observed).toBeGreaterThan(0);
+  expect(observed).toBe(12);
  });
 });
 

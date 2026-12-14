@@ -70,9 +70,16 @@ jobs:
       contents: read
       pages: read
     env:
-      # GitHub Pages has no Netlify relay. Use the bundled snapshots.
+      # Bundled delivery remains the default; enable independent delivery only with a configured public endpoint.
       VITE_SECTIONS_AUTHORITY: github
       VITE_SHARED_PUBLICATION_BASE_URL: ${{ vars.VITE_SHARED_PUBLICATION_BASE_URL }}
+      PAGES_INDEPENDENT_DATA_DELIVERY: ${{ vars.PAGES_INDEPENDENT_DATA_DELIVERY }}
+      VITE_PUBLICATION_MANIFEST_MINUTES: ${{ vars.VITE_PUBLICATION_MANIFEST_MINUTES }}
+      VITE_SECTIONS_FRESHNESS_MODE: ${{ vars.VITE_SECTIONS_FRESHNESS_MODE }}
+      VITE_SECTIONS_FRESHNESS_MINUTES: ${{ vars.VITE_SECTIONS_FRESHNESS_MINUTES }}
+      VITE_SECTIONS_LIVE_RELAY_URL: ${{ vars.VITE_SECTIONS_LIVE_RELAY_URL }}
+      VITE_SECTIONS_LIVE_RELAY_KIND: ${{ vars.VITE_SECTIONS_LIVE_RELAY_KIND }}
+      VITE_SECTIONS_LIVE_BUDGET_MS: ${{ vars.VITE_SECTIONS_LIVE_BUDGET_MS }}
     outputs:
       entry: ${{ steps.release.outputs.entry }}
       sha256: ${{ steps.release.outputs.sha256 }}
@@ -95,7 +102,7 @@ jobs:
           input=$(node scripts/pages_release_inputs.mjs)
           echo "input=$input" >> "$GITHUB_OUTPUT"
           echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          if [[ "$GITHUB_EVENT_NAME" == workflow_run || "$GITHUB_EVENT_NAME" == schedule ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run || "$GITHUB_EVENT_NAME" == schedule || ( "$GITHUB_EVENT_NAME" == push && "$PAGES_INDEPENDENT_DATA_DELIVERY" == true ) ]]; then
             url=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.html_url' || true)
             node scripts/pages_data_release.mjs needs "$url" "$input" | tee -a "$GITHUB_OUTPUT"
           else

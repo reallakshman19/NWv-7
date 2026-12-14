@@ -1,15 +1,9 @@
 // Explicit per-app publication setting. No repository identity is compiled into assets.
+import {currentPublicationEdition,pinnedPublicationUrl} from './publicationEdition.js';
+import {publicationPathFromUrl,extractPublicationClocks,associatePublicationValue} from './publicationClocks.js';
 const KEY='nw_shared_publication_base';
-const PATHS=new Set([
- 'newsdata/sections_latest.json','newsdata/breaking_latest.json',
- 'newsdata/insight_latest.json','newsdata/buzz_retained_latest.json',
- 'data/weather_snapshot.json','data/up_ahead.json','data/retail_offers.json',
- 'data/epaper_data.json','data/market_economy_news.json',
- 'data/civic/muscat.json','data/civic/chennai.json',
- 'data/travel-local-chennai.json','data/travel-local-trichy.json',
- 'data/travel-local-muscat.json','data/travel-local-colombo.json'
-]);
-export const SHARED_PUBLICATION_PATHS=Object.freeze([...PATHS]);
+import {SHARED_PUBLICATION_PATHS,isRegisteredPublicationPath} from './publicationPathRegistry.js';
+export {SHARED_PUBLICATION_PATHS};
 export function normalizeSharedPublicationBase(value){
  if(typeof value!=='string'||!value.trim())return '';
  try{const url=new URL(value.trim());
@@ -35,23 +29,36 @@ export function saveSharedPublicationBase(value){
 }
 export function sharedPublicationUrl(path,base=sharedPublicationBase()){
  const clean=String(path).replace(/^\/+/, '');
- if(!PATHS.has(clean)&&!/^newsdata\/insight_story_first\/(?:manifest(?:\.previous)?|(?:detail|candidates)-[a-f0-9]{64})\.json$/.test(clean))return null;
+ if(!isRegisteredPublicationPath(clean))return null;
  const normalized=normalizeSharedPublicationBase(base);
- return normalized?new URL(clean,normalized).href:null;
+ return normalized?(pinnedPublicationUrl(clean,normalized)||new URL(clean,normalized).href):null;
 }
 export function publicationTime(value){
  const n=typeof value==='number'?value:typeof value==='string'?Date.parse(value):NaN;
  return Number.isFinite(n)&&n>0?n:0;
+}
+// Capture the pin before the network request. A newer manifest arriving
+// while bytes are in flight cannot erase or replace their commit provenance.
+export function publicationCommitForUrl(url,base,edition){
+ if(!base||!edition||typeof url!=='string')return null;
+ return url.startsWith(new URL('edition/'+edition.revision+'/',base).href)?edition.committedAt:null;
+}
+export function recordPublicationDelivery(path,value,url,deliveredAt=Date.now(),editionCommittedAt){
+ const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
+ const committed=editionCommittedAt===undefined?publicationCommitForUrl(url,base,edition):editionCommittedAt;
+ associatePublicationValue(path,value,extractPublicationClocks(path,value,{editionCommittedAt:committed,deliveredAt}));
 }
 // Race independent transports, then compare validated producer clocks, never
 // arrival order. Callers own schema/editorial eligibility and request budgets.
 export async function newestPublication(urls,read,stamp,{signal,now=Date.now(),onCandidate}={}){
  signal?.throwIfAborted();
  let best=null;
+ const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
  const results=await Promise.allSettled([...new Set(urls.filter(Boolean))].map(async url=>{
+   const editionCommittedAt=publicationCommitForUrl(url,base,edition);
    const value=await read(url);
    const at=value?publicationTime(stamp(value)):0;
-   const candidate=value&&at>0&&at<=now+300000?{value,at,url}:null;
+   const candidate=value&&at>0&&at<=now+300000?{value,at,url,editionCommittedAt,deliveredAt:Date.now()}:null;
    if(candidate&&!signal?.aborted&&(!best||candidate.at>best.at)){
      best=candidate;
      // A progressive display subscriber is not a transport dependency.
@@ -62,5 +69,10 @@ export async function newestPublication(urls,read,stamp,{signal,now=Date.now(),o
  signal?.throwIfAborted();
  const valid=results.flatMap(r=>r.status==='fulfilled'&&r.value?[r.value]:[]);
  valid.sort((a,b)=>b.at-a.at);
- return valid[0]||null;
+ const selected=valid[0];
+ if(selected){
+   const path=publicationPathFromUrl(selected.url);
+   if(path)recordPublicationDelivery(path,selected.value,selected.url,selected.deliveredAt,selected.editionCommittedAt);
+ }
+ return selected||null;
 }

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir,writeFile} from 'node:fs/promises';
+import {novelPublicationRows,visibleNovelPublication} from './publication_novelty.mjs';
 import {startPublicationBrowserServers} from './shared_publication_browser_server.mjs';
 const root='artifacts/shared-publication-browser';
 const section='newsdata/sections_latest.json';
@@ -18,8 +19,8 @@ try{
  await mkdir(root,{recursive:true});
  for(const mount of servers.mounts)for(const width of [1366,390]){
    const other=servers.mounts.find(m=>m!==mount);
-   const ctx=await browser.newContext({viewport:{width,height:900},isMobile:width===390,hasTouch:width===390,ignoreHTTPSErrors:true,serviceWorkers:'allow'});
-   const page=await ctx.newPage(),errors=[];
+   let ctx=await browser.newContext({viewport:{width,height:900},isMobile:width===390,hasTouch:width===390,ignoreHTTPSErrors:true,serviceWorkers:'allow'});
+   let page=await ctx.newPage();const errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    // Only the two real local socket origins participate. External-provider
    // unavailability is intentional; no provider response is fabricated.
@@ -39,8 +40,11 @@ try{
    };
    const save=async value=>{
      const input=await settings();await input.fill(value);
-     await Promise.all([page.waitForEvent('domcontentloaded',{timeout:30000}),page.getByRole('button',{name:'Save and reload',exact:true}).click()]);
-     const persisted=await settings();assert.equal(await persisted.inputValue(),value);
+     const before=await page.evaluate(()=>performance.timeOrigin);
+     await page.getByRole('button',{name:'Save publication settings',exact:true}).click();
+     await page.getByText('Saved. New requests use these settings; existing content remains visible.',{exact:true}).waitFor();
+     assert.equal(await page.evaluate(()=>performance.timeOrigin),before,'settings must not reload document');
+     assert.equal(await input.inputValue(),value);
    };
    const sectionRequests=(start,remote,status,hard=false)=>servers.log.slice(start).some(x=>x.file===section&&x.remote===remote&&x.status===status&&(remote||x.mount===mount)&&(!hard||x.token));
    const home=async()=>{
@@ -133,10 +137,55 @@ try{
      assert.deepEqual(errors,[]);
    });
    await ctx.close();
+   servers.setPhase('edition-old');
+   ctx=await browser.newContext({viewport:{width,height:900},isMobile:width===390,hasTouch:width===390,ignoreHTTPSErrors:true,serviceWorkers:'allow'});
+   await ctx.route('**/*',r=>allowed.has(new URL(r.request().url()).origin)?r.continue():r.abort());
+   await ctx.addInitScript(()=>{localStorage.setItem('preferSnapshots','true');if(!localStorage.getItem('dailyEventAI_settings'))localStorage.setItem('dailyEventAI_settings',JSON.stringify({uiMode:'classic'}));});
+   page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
+   await record('C4-data-only-update-unchanged-app',async()=>{
+     await page.clock.setFixedTime(new Date(Number(servers.historical[1].fetchedAt)+15*60000));
+     await page.goto(base+'#/settings',{waitUntil:'domcontentloaded'});
+     const input=await settings();await input.fill(servers.shared);
+     await page.getByLabel('Independent publication check interval (minutes; blank disables)').fill('1');
+     // Save starts reconciliation immediately. Count receipts from before the
+     // actual triggering action, not from after the click promise resolves.
+     const start=servers.log.length;
+     await page.getByRole('button',{name:'Save publication settings',exact:true}).click();
+     await eventually(()=>servers.log.slice(start).some(x=>x.remote&&x.file==='publication-manifest.json'&&x.status===200),'Old publication manifest not requested',40000);
+     await go('/');
+     const oldPath='edition/'+servers.editions[0].revision+'/'+section;
+     try{
+       await eventually(()=>servers.log.slice(start).some(x=>x.remote&&x.file===oldPath&&x.status===200),'Old immutable data not requested',40000);
+     }catch(error){
+       console.error('PUBLICATION_UI_FAILURE '+JSON.stringify({mount,width,phase:'old-immutable',requests:servers.log.slice(start).filter(row=>row.file.includes(section)||row.file==='publication-manifest.json'),visibility:await page.evaluate(()=>document.visibilityState),errors}));throw error;
+     }
+     const novel=novelPublicationRows(servers.historical[1],servers.historical[0]);
+     assert.ok(novel.length,'Historical editions contain no new-only core identities');
+     const articleSelector='#world-news article,#top-stories article';
+     await home();
+     const oldOnly=novelPublicationRows(servers.historical[0],servers.historical[1]);
+     let oldWitness;
+     await eventually(async()=>Boolean(oldWitness=visibleNovelPublication(oldOnly,await page.locator(articleSelector).allTextContents())),'No old-only historical headline rendered before switch',40000);
+     assert.equal(visibleNovelPublication(novel,await page.locator(articleSelector).allTextContents()),null,'New-only headline already present before publication change');
+     const before=await page.evaluate(()=>({origin:performance.timeOrigin,scripts:[...document.scripts].map(x=>x.src)}));
+     servers.setPhase('edition-new');
+     await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+     const newPath='edition/'+servers.editions[1].revision+'/'+section;
+     await eventually(()=>servers.log.slice(start).some(x=>x.file===newPath&&x.status===200),'New immutable data not requested',40000);
+     await home();
+     let witness;
+     try{await eventually(async()=>Boolean(witness=visibleNovelPublication(novel,await page.locator(articleSelector).allTextContents())),'No new-only historical headline rendered',40000);}catch(error){
+       console.error('PUBLICATION_UI_FAILURE '+JSON.stringify({mount,width,requests:servers.log.slice(start).filter(row=>row.file.includes(section)||row.file==='publication-manifest.json'),visible:(await page.locator(articleSelector).allTextContents()).map(x=>x.slice(0,200)),errors}));throw error;
+     }
+     console.log('PUBLICATION_UI_NOVELTY '+JSON.stringify({mount,width,candidates:novel.length,oldWitness,witness}));
+     assert.deepEqual(await page.evaluate(()=>({origin:performance.timeOrigin,scripts:[...document.scripts].map(x=>x.src)})),before);
+     await page.screenshot({path:root+'/data-only-'+mount.slice(1,-1)+'-'+width+'.png'});
+   });
+   await ctx.close();
  }
 }finally{
  await browser.close();await servers.close();
  await writeFile(root+'/results.json',JSON.stringify({scope:'candidate build, two project mounts, real committed snapshots; not deployed applications',results},null,2));
 }
-assert.equal(results.length,24);assert.equal(results.filter(r=>r.pass).length,24,JSON.stringify(results.filter(r=>!r.pass)));
-console.log('PASS 24/24 shared publication browser scenarios');
+assert.equal(results.length,28);assert.equal(results.filter(r=>r.pass).length,28,JSON.stringify(results.filter(r=>!r.pass)));
+console.log('PASS 28/28 shared publication browser scenarios');

@@ -58,3 +58,25 @@ describe('Sections serving authority', () => {
     expect(getSectionsDataSource()).toBe(SECTIONS_DATA_SOURCES.GITHUB);
   });
 });
+
+// Source-policy tests only; live provider availability is verified separately.
+describe('independent publication root and existing Cloudflare authority coexist',()=>{
+  it('preserves explicitly configured legacy Cloudflare in existing mode',()=>{
+    vi.stubEnv('VITE_SECTIONS_AUTHORITY','cloudflare');
+    vi.stubEnv('VITE_SECTIONS_AUTHORITY_URL','https://sections.example/preview/sections/latest');
+    vi.stubEnv('VITE_SHARED_PUBLICATION_BASE_URL','https://delivery.example/');
+    vi.stubEnv('VITE_SECTIONS_FRESHNESS_MODE','existing');
+    expect(getConfiguredSectionsAuthority()).toBe(SECTIONS_DATA_SOURCES.CLOUDFLARE_PREVIEW);
+    expect(getSectionsDataSource()).toBe(SECTIONS_DATA_SOURCES.CLOUDFLARE_PREVIEW);
+  });
+  it('explicit snapshot and hybrid modes still select the intended new delivery path',()=>{
+    vi.stubEnv('VITE_SECTIONS_AUTHORITY','cloudflare');
+    vi.stubEnv('VITE_SECTIONS_AUTHORITY_URL','https://sections.example/preview/sections/latest');
+    vi.stubEnv('VITE_SHARED_PUBLICATION_BASE_URL','https://delivery.example/');
+    vi.stubEnv('VITE_SECTIONS_FRESHNESS_MODE','snapshot');
+    expect(getSectionsDataSource()).toBe(SECTIONS_DATA_SOURCES.GITHUB);
+    vi.stubEnv('VITE_SECTIONS_FRESHNESS_MODE','hybrid');
+    vi.stubEnv('VITE_SECTIONS_FRESHNESS_MINUTES','30');
+    expect(getSectionsDataSource()).toBe(SECTIONS_DATA_SOURCES.FRESHNESS_HYBRID);
+  });
+});

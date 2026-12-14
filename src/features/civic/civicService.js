@@ -1,4 +1,5 @@
-import {sharedPublicationUrl} from '../../utils/sharedPublication.js';
+import {sharedPublicationUrl,recordPublicationDelivery,sharedPublicationBase,publicationCommitForUrl} from '../../utils/sharedPublication.js';
+import {publicationFingerprint,currentPublicationEdition} from '../../utils/publicationEdition.js';
 import {publicationUrls} from '../../utils/publicationUrls.js';
 import {civicUpdateRecords} from './civicPlannerLinks.js';
 import {normalizeSourceStatus} from './civicFreshness.js';
@@ -31,7 +32,7 @@ export function selectCities(cities,locations){
  return cities.filter(c=>selected.has(c.name.toLowerCase())||selected.has(c.id));
 }
 export function createCivicLoader({fetcher=globalThis.fetch,storage=()=>globalThis.localStorage,clock=Date.now,urls}={}){
- const memory=new Map(),pending=new Map(),last=new Map();
+ const memory=new Map(),pending=new Map(),last=new Map(),pendingVersions=new Map(),loadedVersions=new Map();
  const key=id=>'nw_civic_v2_'+id;
  function cached(city){
   if(memory.has(city.id))return memory.get(city.id);
@@ -39,14 +40,16 @@ export function createCivicLoader({fetcher=globalThis.fetch,storage=()=>globalTh
   return null;
  }
  async function load(city,{force=false}={}){
-  if(pending.has(city.id))return pending.get(city.id);
+  const path='data/civic/'+city.id+'.json',version=publicationFingerprint([path]);
+  if(pending.has(city.id)){if(pendingVersions.get(city.id)===version)return pending.get(city.id);await pending.get(city.id);return load(city,{force:true});}
   const old=cached(city);
-  if(!force&&old&&last.has(city.id)&&clock()-last.get(city.id)<TTL)return {snapshot:old,error:null,fromCache:true};
+  if(!force&&old&&loadedVersions.get(city.id)===version&&last.has(city.id)&&clock()-last.get(city.id)<TTL)return {snapshot:old,error:null,fromCache:true};
   const run=(async()=>{
    const finishDelivery=beginCivicDelivery(city);
    let error='Civic refresh unavailable';
    const endpoints=urls(city);
-   let candidate=null,candidateIndex=0;
+   let candidate=null,candidateIndex=0,candidateCommit=null,candidateDelivered=null;
+   const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
    for(const [index,url] of endpoints.entries()){
     const finish=beginProviderAttempt({moduleId:'civic',providerId:'publication-endpoint-'+index,scopeId:city.id,traceId:finishDelivery.traceId,runId:finishDelivery.runId,parentSpanId:finishDelivery.spanId});
     try{
@@ -58,14 +61,15 @@ export function createCivicLoader({fetcher=globalThis.fetch,storage=()=>globalTh
      if(snap.fetchedAt>clock()+300000)throw Error('Future civic snapshot');
      if(old&&snap.fetchedAt<old.fetchedAt)throw Error('Older civic snapshot');
      finish({outcome:'success',usable:true,producerTimestamp:snap.fetchedAt,metrics:{httpStatus:res.status}});
-     if(!candidate||snap.fetchedAt>candidate.fetchedAt){candidate=snap;candidateIndex=index;}
+     if(!candidate||snap.fetchedAt>candidate.fetchedAt){candidate=snap;candidateIndex=index;candidateCommit=publicationCommitForUrl(url,base,edition);candidateDelivered=clock();}
      // An older successful response from the raw route is not authoritative
      // simply because it was first in the list; also try the published copy.
      if((!sharedPublicationUrl('data/civic/'+city.id+'.json')&&clock()-snap.fetchedAt<=90*60_000)||index===endpoints.length-1)break;
     }catch(e){finish(exceptionReceipt(e));error=String(e.message||e);}
    }
    if(candidate){
-    memory.set(city.id,candidate);last.set(city.id,clock());
+    memory.set(city.id,candidate);last.set(city.id,clock());loadedVersions.set(city.id,version);
+    recordPublicationDelivery(path,candidate,endpoints[candidateIndex],candidateDelivered,candidateCommit);
     try{storage()?.setItem(key(city.id),JSON.stringify(candidate));}catch{/* Browser storage is optional; keep the in-memory snapshot. */}
     const stale=clock()-candidate.fetchedAt>90*60_000;
     finishDelivery({outcome:stale||candidateIndex>0?'partial':'success',usable:true,producerTimestamp:candidate.fetchedAt,delivery:candidateIndex>0?'fallback':'primary',reasonCodes:stale?['FRESH-07']:candidateIndex>0?['REC-07']:[]});
@@ -76,8 +80,8 @@ export function createCivicLoader({fetcher=globalThis.fetch,storage=()=>globalTh
    if(old)publishCivicObservation(old,clock(),true);
    return {snapshot:old,error,fromCache:!!old};
   })();
-  pending.set(city.id,run);
-  try{return await run;}finally{pending.delete(city.id);}
+  pending.set(city.id,run);pendingVersions.set(city.id,version);
+  try{return await run;}finally{if(pending.get(city.id)===run){pending.delete(city.id);pendingVersions.delete(city.id);}}
  }
  return {load,cached};
 }

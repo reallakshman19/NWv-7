@@ -1,3 +1,4 @@
+import {subscribeVisiblePublicationRefresh} from '../utils/visiblePublicationRefresh.js';
 import {beginOperation} from '../data/diagnosticsStore.js';
 import {envelopeReceipt} from '../data/observability/envelopeReceipt.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -262,7 +263,7 @@ export function useUpAheadPageViewModel() {
     return retained;
   }, [upAheadSettings]);
 
-  const loadData = useCallback(async ({ forceRefresh = false } = {}) => {
+  const loadData = useCallback(async ({ forceRefresh = false, publicationChanged = false } = {}) => {
     const request = ++latestLoad.current;
     const retained = showRetained();
     setLoading(!retained);
@@ -273,6 +274,7 @@ export function useUpAheadPageViewModel() {
       const nextEnvelope = await loadUpAhead({
         policy: forceRefresh ? 'refresh-now' : 'smart',
         forceRefresh,
+        publicationChanged,
         fallbackData: retained,
         settings,
       });
@@ -312,10 +314,11 @@ export function useUpAheadPageViewModel() {
     let active = true;
     queueMicrotask(() => { if (active) loadData(); });
     window.addEventListener('focus', showRetained);
+    const unsubscribe=subscribeVisiblePublicationRefresh(['data/up_ahead.json'],()=>{void loadData({publicationChanged:true});});
     return () => {
       active = false;
       latestLoad.current += 1;
-      window.removeEventListener('focus', showRetained);
+      window.removeEventListener('focus', showRetained);unsubscribe();
     };
   }, [loadData, showRetained]);
   useUpAheadExpiry(data, showRetained);

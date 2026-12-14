@@ -1,3 +1,6 @@
+import {subscribePublicationPaths} from '../utils/publicationEdition.js';
+import {createWeatherSnapshotReader,loadWeatherPublication,selectPublishedWeather,weatherPublicationVersion,markWeatherPublicationApplied} from '../services/weatherPublicationDelivery.js';
+import {getPreferredFetchMode,FETCH_MODES} from '../utils/fetchMode.js';
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { fetchWeather } from '../services/weatherService';
@@ -69,18 +72,19 @@ export function WeatherProvider({ children, lazy = false }) {
 
     const ensureBoot = useCallback(() => setBooted(true), []);
 
-    const loadWeather = useCallback((force = false, { rosterChange = false } = {}) => {
+    const loadWeather = useCallback((force = false, { rosterChange = false, publicationRefresh = false } = {}) => {
         if (!booted) return;
         const currentSettings = getSettings();
         const config = getWeatherDataSettings(currentSettings);
+        const version=weatherPublicationVersion();
         const key = JSON.stringify(config);
         const current = inFlightRef.current;
-        if (current?.key === key && !current.controller.signal.aborted && (!force || current.force)) {
+        if (current?.key === key && current.version===version && !current.controller.signal.aborted && (!force || current.force)) {
             return current.promise;
         }
 
         const previous = freshnessRef.current;
-        if (!force && !rosterChange && !current && dataRef.current && previous.key === key &&
+        if (!force && !rosterChange && !current && dataRef.current && previous.key === key && previous.version===version &&
             Date.now() - previous.time < 15 * 60 * 1000) {
             return Promise.resolve({ ok: true, skipped: true });
         }
@@ -96,7 +100,7 @@ export function WeatherProvider({ children, lazy = false }) {
 
         const controller = new AbortController();
         const { signal } = controller;
-        const request = { key, controller, force, promise: null };
+        const request = { key, version, controller, force, promise: null };
         const isCurrent = () => inFlightRef.current === request && !signal.aborted;
         const previousData = dataRef.current;
         const data = Object.fromEntries(config.cities.map(city => [city, previousData?.[city] ?? null]));
@@ -111,6 +115,11 @@ export function WeatherProvider({ children, lazy = false }) {
         setLoading(true);
         setCityForecastState({ ...cityStates });
 
+        // One publication read per owner, shared by all configured cities.
+        // Explicit Live mode still uses the live forecast models.
+        const readPublication=publicationRefresh&&getPreferredFetchMode()!==FETCH_MODES.LIVE;
+        const readSnapshot=createWeatherSnapshotReader(signal);
+        const publication=readPublication?loadWeatherPublication(signal,readSnapshot).catch(()=>null):null;
         const publish = () => {
             if (!isCurrent()) return;
             const next = { ...data };
@@ -122,11 +131,19 @@ export function WeatherProvider({ children, lazy = false }) {
         const fetchCity = async city => {
             const existing = previousData?.[city];
             let result;
-            if (!force && rosterChange && hasUsableWeatherCity(existing)) {
+            if(publication){
+                const received=await publication;
+                if(!isCurrent())return;
+                result=selectPublishedWeather(received,city,existing,hasUsableWeatherCity);
+                if(result&&result!==existing)freshCount+=1;
+                else if(hasUsableWeatherCity(existing))result=retainedWeatherDelivery(existing);
+            }
+            if (result) { /* accepted published or retained city forecast */ }
+            else if (!force && rosterChange && hasUsableWeatherCity(existing)) {
                 result = existing;
             } else {
                 try {
-                    const fetched = await fetchWeather(city, { force, signal });
+                    const fetched = await fetchWeather(city, { force, signal, readSnapshot });
                     if (hasUsableWeatherCity(fetched)) {
                         result = fetched;
                         if (!fetched.isStale && !['cache', 'stale-cache'].includes(fetched.sourceMode)) freshCount += 1;
@@ -159,7 +176,7 @@ export function WeatherProvider({ children, lazy = false }) {
                     await Promise.all(roster.slice(offset, offset + 3).map(fetchCity));
                     if (!isCurrent()) return { ok: false, superseded: true };
                 }
-                freshnessRef.current = { key, time: Date.now() };
+                freshnessRef.current = { key, version, time: Date.now() };
                 setError(unavailableCount ? new Error(`${unavailableCount} city forecasts unavailable`) : null);
                 return { ok: successCount > 0, available: successCount, unavailable: unavailableCount,
                     retained: successCount > 0 && freshCount === 0 };
@@ -198,13 +215,16 @@ export function WeatherProvider({ children, lazy = false }) {
         const refreshOnResume = () => {
             if (document.visibilityState === 'visible') loadWeather(false);
         };
-        const timer = window.setInterval(() => loadWeather(false), 15 * 60 * 1000);
+        const timer = window.setInterval(() => {if(document.visibilityState==='visible')loadWeather(false);}, 15 * 60 * 1000);
+        const unsubscribe=subscribePublicationPaths(['data/weather_snapshot.json'],()=>loadWeather(true,{publicationRefresh:true}));
         document.addEventListener('visibilitychange', refreshOnResume);
         return () => {
-            window.clearInterval(timer);
+            window.clearInterval(timer);unsubscribe();
             document.removeEventListener('visibilitychange', refreshOnResume);
         };
     }, [booted, loadWeather]);
+
+    useEffect(()=>{for(const city of Object.values(weatherData||{}))markWeatherPublicationApplied(city);},[weatherData]);
 
     return (
         <WeatherContext.Provider value={{ weatherData, cityForecastState, loading, error, refreshWeather: loadWeather, ensureBoot, booted, activeCity, setActiveCity }}>

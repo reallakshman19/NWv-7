@@ -30,7 +30,14 @@ export function hasContradictoryTravelEventLocation(story, profile) {
   if (explicitCity && !selected.includes(explicitCity)) return true;
 
   const publisher = story?.source || story?.publisher || '';
-  const headline = clean(stripTravelPublisherSuffix(story?.title || story?.headline, publisher));
+  const originalHeadline = stripTravelPublisherSuffix(story?.title || story?.headline, publisher);
+  const headline = clean(originalHeadline);
+  // Colombo is also a surname. Match the observed tennis-result/prediction
+  // grammar, not all sports stories or all occurrences of the city name.
+  // Explicit city context wins; a publisher or collection lane is not context.
+  if(profile.key==='colombo'&&!explicitCity&&/\b(?:tennis|challenger|h2h|odds|prediction)\b/i.test(headline)
+    && /\b[A-Z][a-z]+\s+Colombo\b/u.test(originalHeadline)
+    && !/\b(?:in|at|near|from|to)\s+colombo\b|\b(?:sri lanka|sri lankan|colombo airport|colombo stadium|colombo fc|colombo city)\b/i.test(headline))return true;
   if (!headline || !selected.some(name => containsPlace(headline, name))) return false;
 
   const foreignCities = knownCities.filter(name =>

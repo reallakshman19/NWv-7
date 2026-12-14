@@ -57,7 +57,44 @@ jobs:
         run: python3 scripts/test_publish_data_commit.py -v
 
       - name: Dataset recovery policy regression
-        run: node --test scripts/test_dataset_recovery.mjs scripts/test_shared_publication.mjs
+        run: node --test scripts/test_dataset_recovery.mjs scripts/test_shared_publication.mjs scripts/test_independent_edition.mjs cloudflare/freshness-relay/recovery.test.mjs
+      - name: Refresh decision counterexamples
+        run: npx vitest run --config vitest.config.js src/services/freshnessSelection.test.js src/services/sectionEditionRecovery.test.js
+
+      - name: Real publisher acquisition sample (advisory)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          LIVE_MAX_FEEDS: '10'
+          LIVE_FEEDS_PER_SECTION: '1'
+          LIVE_CONCURRENCY: '3'
+          LIVE_TIMEOUT_MS: '5000'
+          LIVE_MAX_SUBREQUESTS: '20'
+          LIVE_MAX_REDIRECTS: '1'
+          LIVE_MAX_FEED_BYTES: '250000'
+        run: node scripts/probe_independent_live_relay.mjs
+
+      - name: Actual streaming RSS comparison (10 and 41 registry lanes, advisory)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          LIVE_CONCURRENCY: '3'
+          LIVE_TIMEOUT_MS: '5000'
+          LIVE_MAX_SUBREQUESTS: '50'
+          LIVE_MAX_REDIRECTS: '1'
+          LIVE_MAX_FEED_BYTES: '250000'
+        run: |
+          LIVE_MAX_FEEDS=10 LIVE_FEEDS_PER_SECTION=1 node scripts/probe_streaming_live_relay.mjs
+          LIVE_MAX_FEEDS=41 LIVE_FEEDS_PER_SECTION=5 node scripts/probe_streaming_live_relay.mjs
+          LIVE_MAX_FEEDS=41 LIVE_FEEDS_PER_SECTION=5 LIVE_SCOPE=world node scripts/probe_streaming_live_relay.mjs
+          LIVE_MAX_FEEDS=41 LIVE_FEEDS_PER_SECTION=5 LIVE_SCOPE=world,muscat node scripts/probe_streaming_live_relay.mjs
+      - name: Preserve real RSS comparison evidence
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-rss-comparison
+          path: artifacts/freshness-relay
+          if-no-files-found: ignore
 
       - name: Breaking News regression tests
         run: npx vitest run --config vitest.config.js src/adapters/breakingDelivery.cert.test.js src/adapters/breakingSnapshotFetcher.cert.test.js src/services/breakingNewsService.cert.test.js src/data/observability/breakingHealth.cert.test.js src/viewModels/useMainTabViewModel.cert.test.js src/context/NewsContext.sectionsAuthority.cert.test.js
@@ -139,8 +176,71 @@ jobs:
         env:
           VITE_SECTIONS_AUTHORITY: github
         run: npm run build
+      - name: Retrieve actual incident Git editions
+        run: git fetch --no-tags --depth=1 origin 3721ec749dc8f9ae606efad62c18489debf54139 4ed135ee2091762b7b7d2a84befb1c9eecf20b47
       - name: Shared publication browser regression (two project mounts)
         run: node scripts/test_shared_publication_browser.mjs
+      - name: Real streaming Sections in Chromium (advisory)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        run: node scripts/test_streaming_sections_browser.mjs
+      - name: Actual publication concurrency and dormant cache (advisory)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        run: node scripts/test_publication_concurrency_browser.mjs
+      - name: Real Insight hidden tab resume (advisory)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        run: |
+          git fetch --no-tags --depth=1 origin 2f56ebfe56e39e8f7d3e9d6b5ba9a20fac578123 a512a6f87d355346eb385752699e9174c59e2a5d
+          xvfb-run -a node scripts/test_insight_visibility_browser.mjs
+      - name: Actual Insight and Weather screen data-only update (advisory)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        run: |
+          git fetch --no-tags --depth=1 origin 2479de33a67566c8852d388b21948ccec09a33e1 139d9a1d306bb879866848c7238f65eced3136d0 108eb087003d3a82203333ae59dc07f830a10da1 93d622eb216ca6e436b29cf630b9cd81d1023428 16d4e864207750ea32f51a52ed47d80f2b777b4e 8754e35fbc56b24bec21ca180bd2d51c0c7e73e8 599924538990d397265b2489a067cc1b50eb22cd ccbc9731f9037b41cf2c74aa64e0c641aa9953e0 b95fc4a68ba3901ff714a52c5a3724f9efb44eca 189a3e76b35b42d4f0d8171886a96a8d10847c76 1ab08d7650c4bd9cfa3d685010b3e9757002e56d a6a2a88d57fcdcd2718fabdbeeef801824feac47 88dfcfa93dc5831c21e0c217dda10961fb808690 0b7811aef500728daefbc3ba41139ccc46747ccd
+          node scripts/test_actual_publication_screens.mjs
+      - name: Actual secondary publication ownership (advisory)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        continue-on-error: true
+        run: |
+          git fetch --no-tags --depth=1 origin 0472668ce672531a964451fc42a26ba5005dd84e 22a45b3558fa6aa9f3c282aed20d66d17dd0af20 98b7b5c1dbf3306afe15d65c9e36c65b59dfbdd3 c2c3d1554de4a999d6b0e96a6813d7ad6f6ec8dd
+          node scripts/test_secondary_publication_race.mjs
+      - name: Preserve secondary publication ownership receipts
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: secondary-publication-race
+          path: artifacts/secondary-publication-race/
+          if-no-files-found: ignore
+      - name: Preserve actual publication screen receipts
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: actual-publication-screens
+          path: artifacts/actual-publication-screens/
+          if-no-files-found: ignore
+      - name: Preserve Insight visibility receipts
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: insight-visibility-browser
+          path: artifacts/insight-visibility-browser/
+          if-no-files-found: ignore
+      - name: Preserve publication concurrency evidence
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: publication-concurrency-browser
+          path: artifacts/publication-concurrency-browser/
+          if-no-files-found: ignore
+      - name: Preserve streaming browser evidence
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: streaming-sections-browser
+          path: artifacts/streaming-sections-browser/
+          if-no-files-found: ignore
       - name: Upload shared publication browser evidence
         if: always()
         uses: actions/upload-artifact@v4

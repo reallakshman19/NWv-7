@@ -1,4 +1,9 @@
-import {sharedPublicationUrl,newestPublication} from '../utils/sharedPublication.js';
+import {readFreshnessPreference} from '../utils/freshnessPreferences.js';
+import {needsLivePublication,overdueSectionTargets} from '../services/freshnessSelection.js';
+import {mergePublisherCoverage} from '../services/livePublisherCoverage.js';
+import {recoverSectionEdition} from '../services/sectionEditionRecovery.js';
+import {currentPublicationEdition,publicationFingerprint} from '../utils/publicationEdition.js';
+import {sharedPublicationBase,sharedPublicationUrl,newestPublication,publicationCommitForUrl} from '../utils/sharedPublication.js';
 import { publicationUrls } from '../utils/publicationUrls.js';
 import {
   getCloudflareSectionsPreviewUrl,
@@ -26,9 +31,12 @@ let memorySnapshot = null;
 // revision. Source selection owns its independent revision history.
 const acceptedBySource = new Map();
 let activeSnapshotLoad = null;
+let activeSnapshotController = null;
 let activeSnapshotSource = null;
 let cacheGeneration = 0;
 let activeSnapshotHard = false;
+let activePublicationVersion='';
+const sectionPublicationVersion=()=>publicationFingerprint([SECTION_SNAPSHOT_PATH.replace(/^\/+/, '')]);
 let refreshSerial = 0;
 
 export function isSupportedSectionsSnapshot(snapshot) {
@@ -55,7 +63,8 @@ function checkSnapshotAuthority(snapshot, provider) {
 }
 
 function withRuntimeSource(snapshot, requested, effective, fallbackReason = null, fallbackDetail = null) {
-  const runtimeDataSource = { requested, effective, fallback: requested !== effective, fallbackReason };
+  const independent = [SECTIONS_DATA_SOURCES.FRESHNESS_HYBRID, SECTIONS_DATA_SOURCES.FRESHNESS_LIVE].includes(requested);
+  const runtimeDataSource = { requested, effective, fallback: independent ? Boolean(fallbackReason) : requested !== effective, fallbackReason };
   if (fallbackDetail) runtimeDataSource.fallbackDetail = fallbackDetail;
   return { ...snapshot, runtimeDataSource };
 }
@@ -155,26 +164,32 @@ function addRefreshToken(url, token) {
   return url + (url.includes('?') ? '&' : '?') + 'nw_refresh=' + token;
 }
 
-async function requestGithubSnapshot(budgetMs, token, onCandidate) {
+async function requestGithubSnapshot(budgetMs, token, onCandidate, signal) {
   const raw = getGithubSnapshotUrl();
   const pages = getGithubSnapshotUrl({ pages: true });
   const controller = new AbortController();
+  const abort=()=>controller.abort(signal?.reason);
+  if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});
+  const release=()=>{signal?.removeEventListener('abort',abort);controller.abort();};
+  const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
   const read = async url => {
+    const committed=publicationCommitForUrl(url,base,edition);
     const snapshot = await requestSnapshotUrl(addRefreshToken(url, token), budgetMs, { signal: controller.signal });
     checkSnapshotAuthority(snapshot, 'GitHub');
-    return snapshot;
+    return {...snapshot,deliveryEvidence:{deliveredAt:Date.now(),editionCommittedAt:committed}};
   };
-  if (raw === pages) return read(raw);
+  if (raw === pages) {try{return await read(raw);}finally{release();}}
   if(sharedPublicationUrl(SECTION_SNAPSHOT_PATH)){
     try{
       const result=await newestPublication([raw,pages],read,value=>value.fetchedAt,{
+        signal:controller.signal,
         onCandidate: candidate=>{
           onCandidate?.({...candidate.value,publicationRoute:candidate.url===raw?'shared':'bundled'});
         },
       });
       if(!result)throw Error('Shared and local Sections publications unavailable');
       return {...result.value,publicationRoute:result.url===raw?'shared':'bundled'};
-    }finally{controller.abort();}
+    }finally{release();}
   }
   // The independently configured publication may be newer than the bundled copy. Give it a head start, but don't
   // make the browser wait another timeout to try its same-origin copy.
@@ -197,19 +212,65 @@ async function requestGithubSnapshot(budgetMs, token, onCandidate) {
     throw error.errors?.[0] || error;
   } finally {
     clearTimeout(timer);
-    controller.abort();
+    release();
   }
 }
 
-async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDataSource(), token = '', onCandidate) {
+async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDataSource(), token = '', onCandidate, signal) {
+  signal?.throwIfAborted();
   let cloudflareFailure;
+  if ([SECTIONS_DATA_SOURCES.FRESHNESS_HYBRID, SECTIONS_DATA_SOURCES.FRESHNESS_LIVE].includes(requestedSource)) {
+    const policy = readFreshnessPreference();
+    let primary, alternative, primaryError, relayError, relayCoverage;
+    const readPrimary = async () => {
+      try {
+        primary = withRuntimeSource(await requestGithubSnapshot(budgetMs, token, onCandidate, signal), requestedSource, SECTIONS_DATA_SOURCES.GITHUB);
+        onCandidate?.(primary);
+      } catch (error) { primaryError = error; }
+    };
+    const readRelay = async (targets=null) => {
+      if (!policy.relay) { relayError = Error('stateless_live_relay_not_configured'); return; }
+      try {
+        const endpoint=new URL(policy.relay);
+        if(targets?.length)endpoint.searchParams.set('sections',targets.join(','));
+        const snapshot = policy.relayKind==='stream'
+          ? await (await import('../services/browserLiveFeedClient.js')).loadStreamingSections(policy.relay,policy.liveBudgetMs||Math.min(CLOUDFLARE_BUDGET_MS,budgetMs),targets,signal)
+          : await requestSnapshotUrl(addRefreshToken(endpoint.href, token), policy.liveBudgetMs||Math.min(CLOUDFLARE_BUDGET_MS, budgetMs),{signal});
+        // Even an unusable envelope can report genuine failed acquisition attempts.
+        if(isSupportedSectionsSnapshot(snapshot))relayCoverage=snapshot.publisherCoverage;
+        checkSnapshotAuthority(snapshot, 'Cloudflare');
+        alternative = withRuntimeSource({...snapshot,provisional:true,deliveryEvidence:{deliveredAt:Date.now(),editionCommittedAt:null}}, requestedSource, 'stateless_live');
+      } catch (error) { relayError = error; }
+    };
+    if (requestedSource === SECTIONS_DATA_SOURCES.FRESHNESS_LIVE) await Promise.all([readPrimary(),readRelay()]);
+    else {
+      await readPrimary();
+      // Recovered session lanes retain their own clocks until Git catches up.
+      const prior=acceptedBySource.get(requestedSource)?.snapshot;
+      if(primary&&prior?.provisional){
+        const liveLanes=Object.keys(prior.sections||{}).filter(lane=>prior.sectionOrigins?.[lane]?.effective==='stateless_live'||(!prior.sectionOrigins&&prior.runtimeDataSource?.effective==='stateless_live'));
+        primary=recoverSectionEdition(primary,{...prior,sections:Object.fromEntries(liveLanes.map(lane=>[lane,prior.sections[lane]]))});
+      }
+      signal?.throwIfAborted();
+      const targets=overdueSectionTargets(primary,policy);
+      if(targets===null||targets.length)await readRelay(targets);
+    }
+    signal?.throwIfAborted();
+    let best = recoverSectionEdition(primary, alternative);
+    if(best&&relayCoverage)best={...best,publisherCoverage:mergePublisherCoverage(best.publisherCoverage,relayCoverage)};
+    if (!best) throw primaryError || relayError || Error('No publication available');
+    if (primary && best.sections === primary.sections && needsLivePublication(primary, policy)) {
+      return {...best,runtimeDataSource:{...best.runtimeDataSource,fallback:true,fallbackReason:relayError?.message || 'live_publication_not_newer'}};
+    }
+    return best;
+  }
   if (requestedSource === SECTIONS_DATA_SOURCES.CLOUDFLARE_PREVIEW) {
     const previewUrl = getCloudflareSectionsPreviewUrl();
     if (previewUrl) {
       try {
         const previewSnapshot = await requestSnapshotUrl(
           addRefreshToken(previewUrl, token),
-          Math.min(CLOUDFLARE_BUDGET_MS, budgetMs),
+          Math.min(CLOUDFLARE_BUDGET_MS, budgetMs),{signal},
         );
         checkSnapshotAuthority(previewSnapshot, 'Cloudflare');
         return withRuntimeSource(previewSnapshot, requestedSource, SECTIONS_DATA_SOURCES.CLOUDFLARE_PREVIEW);
@@ -221,10 +282,11 @@ async function requestSectionsSnapshot(budgetMs, requestedSource = getSectionsDa
     }
   }
 
+  signal?.throwIfAborted();
   const reason = cloudflareFailure?.code || cloudflareFailure?.message || null;
   const detail = cloudflareFailure?.validationReason || null;
   try {
-    const githubSnapshot = await requestGithubSnapshot(budgetMs, token, onCandidate);
+    const githubSnapshot = await requestGithubSnapshot(budgetMs, token, onCandidate, signal);
     return withRuntimeSource(githubSnapshot, requestedSource, SECTIONS_DATA_SOURCES.GITHUB, reason, detail);
   } catch (error) {
     if (reason) {
@@ -240,12 +302,25 @@ function completeSnapshotLoad(shared, snapshot, generation, requestedSource) {
   if (generation === cacheGeneration && activeSnapshotLoad === shared) {
     const now = Date.now();
     const accepted = acceptedBySource.get(requestedSource);
+    const independent=[SECTIONS_DATA_SOURCES.FRESHNESS_HYBRID,SECTIONS_DATA_SOURCES.FRESHNESS_LIVE].includes(requestedSource);
+    // A later-arriving Git envelope can contain older lanes. Keep only newer,
+    // still-eligible provisional lanes until the producer catches up.
+    if(independent&&accepted?.snapshot?.provisional&&snapshot!==accepted.snapshot){
+      const prior=accepted.snapshot;
+      const provisionalLanes=Object.keys(prior.sections||{}).filter(lane=>['stateless_live','stateless_mixed'].includes(prior.sectionOrigins?.[lane]?.effective||prior.runtimeDataSource?.effective));
+      const priorLive={...prior,sections:Object.fromEntries(provisionalLanes.map(lane=>[lane,prior.sections[lane]]))};
+      snapshot=recoverSectionEdition(snapshot,priorLive,now);
+    }
+    if(independent&&accepted?.snapshot?.publisherCoverage){
+      snapshot={...snapshot,publisherCoverage:mergePublisherCoverage(accepted.snapshot.publisherCoverage,snapshot.publisherCoverage)};
+    }
     const older = accepted && Number(accepted.snapshot.fetchedAt)>Number(snapshot.fetchedAt) && classifySectionsSnapshotAuthority(accepted.snapshot,now).valid;
     if(older){
       // A successful HTTP read of older bytes is not a fresh publication.
-      snapshot={...accepted.snapshot,publicationRoute:'retained',runtimeDataSource:{...accepted.snapshot.runtimeDataSource,fallbackReason:'older_publication_ignored'}};
+      snapshot={...accepted.snapshot,publisherCoverage:mergePublisherCoverage(accepted.snapshot.publisherCoverage,snapshot.publisherCoverage),publicationRoute:'retained',runtimeDataSource:{...accepted.snapshot.runtimeDataSource,fallbackReason:'older_publication_ignored'}};
+      acceptedBySource.set(requestedSource,{snapshot,acceptedAt:accepted.acceptedAt});
     }else acceptedBySource.set(requestedSource,{snapshot,acceptedAt:now});
-    memorySnapshot = { loadedAt: now, requestedSource, snapshot };
+    memorySnapshot = { loadedAt: now, requestedSource, snapshot,publicationVersion:activePublicationVersion };
     rememberSectionPublication(snapshot);
     publishSectionsDataSourceStatus({
       ...snapshot.runtimeDataSource,
@@ -255,6 +330,7 @@ function completeSnapshotLoad(shared, snapshot, generation, requestedSource) {
       lastSuccessfulEffective: snapshot.runtimeDataSource?.effective || null,
     });
     activeSnapshotLoad = null;
+    activeSnapshotController = null;
     activeSnapshotSource = null;
     activeSnapshotHard = false;
   }
@@ -278,6 +354,7 @@ function failSnapshotLoad(shared, error, generation) {
       lastSuccessfulEffective: previous?.lastSuccessfulEffective || (previous?.failed ? null : previous?.effective) || null,
     });
     memorySnapshot = null;
+    activeSnapshotController = null;
     activeSnapshotLoad = null;
     activeSnapshotSource = null;
     activeSnapshotHard = false;
@@ -287,6 +364,10 @@ function failSnapshotLoad(shared, error, generation) {
 
 function startSnapshotLoad(budgetMs, requestedSource, hard) {
   const generation = cacheGeneration;
+  // Supersession, not subscriber departure, owns cancellation of shared I/O.
+  activeSnapshotController?.abort();
+  const owner=new AbortController();
+  activeSnapshotController=owner;
   let shared;
   const token = hard ? `${Date.now()}-${++refreshSerial}` : '';
   shared = requestSectionsSnapshot(budgetMs, requestedSource, token, snapshot=>{
@@ -294,21 +375,23 @@ function startSnapshotLoad(budgetMs, requestedSource, hard) {
     // store; a healthy response can render before a slow peer settles.
     // Superseded requests cannot mutate the visible reading revision.
     if(generation===cacheGeneration&&activeSnapshotLoad===shared&&Number(snapshot.fetchedAt)>=Number(acceptedBySource.get(requestedSource)?.snapshot?.fetchedAt||0))rememberSectionPublication(snapshot);
-  }).then(
+  },owner.signal).then(
     snapshot => completeSnapshotLoad(shared, snapshot, generation, requestedSource),
     error => failSnapshotLoad(shared, error, generation),
   );
   activeSnapshotLoad = shared;
   activeSnapshotSource = requestedSource;
-  activeSnapshotHard = hard;
+  activeSnapshotHard = hard;activePublicationVersion=sectionPublicationVersion();
   return shared;
 }
 
 function getFreshMemorySnapshot(force, requestedSource = getSectionsDataSource()) {
   if (force || !memorySnapshot) return null;
-  if (memorySnapshot.requestedSource !== requestedSource) return null;
+  if (memorySnapshot.requestedSource !== requestedSource || memorySnapshot.publicationVersion!==sectionPublicationVersion()) return null;
   const ageMs = Date.now() - memorySnapshot.loadedAt;
-  if (ageMs < 0 || ageMs >= SECTION_SNAPSHOT_TTL_MS ||
+  const preference = readFreshnessPreference();
+  const ttl = preference.mode === 'hybrid' && preference.minutes ? Math.min(SECTION_SNAPSHOT_TTL_MS,preference.minutes*60000) : SECTION_SNAPSHOT_TTL_MS;
+  if (ageMs < 0 || ageMs >= ttl ||
       getSectionsDataSourceRuntimeStatus()?.failed ||
       !classifySectionsSnapshotAuthority(memorySnapshot.snapshot).valid) return null;
   return memorySnapshot.snapshot;
@@ -335,7 +418,7 @@ export function loadSectionsSnapshot({
   const requestedSource = getSectionsDataSource();
   // Both routine and forced network requests already use no-store; only
   // an explicit hard refresh needs a different in-flight cache identity.
-  if (activeSnapshotLoad && activeSnapshotSource === requestedSource
+  if (activeSnapshotLoad && activeSnapshotSource === requestedSource && activePublicationVersion===sectionPublicationVersion()
       && (!hard || activeSnapshotHard)) return awaitSnapshotSubscriber(activeSnapshotLoad,signal);
   const cached = getFreshMemorySnapshot(force || hard, requestedSource);
   if (cached) return Promise.resolve(cached);
@@ -344,6 +427,7 @@ export function loadSectionsSnapshot({
 
 export function clearSectionsSnapshotLoadCache() {
   cacheGeneration += 1;
+  activeSnapshotController?.abort();activeSnapshotController=null;
   acceptedBySource.clear();
   memorySnapshot = null;
   activeSnapshotLoad = null;

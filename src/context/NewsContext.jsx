@@ -1,3 +1,4 @@
+import {subscribePublicationPaths,publicationFingerprint} from '../utils/publicationEdition.js';
 import { evaluateBreakingRows } from '../services/breakingNewsIntelligence.js';
 import { expandNewsEvidenceRows } from '../services/newsClusterEvidence.js';
 import {inheritResultTrace} from '../data/observability/resultTrace.js';
@@ -7,7 +8,7 @@ import { load as loadSectionsDataset } from '../data/datasets/sectionsDataset.js
 import { getSettings, incrementViewCount } from '../utils/storage';
 import { newsIdentityKey } from '../services/newsStoryIdentity.js';
 import { useSettings } from './SettingsContext';
-import { APP_SECTION_IDS, loadAppSections, sectionPreferenceKey } from '../data/orchestrator/appSectionsRequest.js';
+import { APP_SECTION_IDS, loadAppSections, sectionPreferenceKey, sectionAcquisitionVersion } from '../data/orchestrator/appSectionsRequest.js';
 import { beginOperation, recordDiagnostic } from '../data/diagnosticsStore.js';
 import { readSectionReloadCache, reconcileSectionRefresh, writeSectionReloadCache, fingerprintPreference } from '../services/sectionRefreshState.js';
 import { filterEligibleSectionItems } from '../services/rssAggregator.js';
@@ -18,6 +19,7 @@ import { getRuntimeCapabilities } from '../runtime/runtimeCapabilities';
 import { loadBreakingDelivery } from '../adapters/breakingSnapshotFetcher';
 import { breakingProducerEvidence } from '../data/observability/breakingEvidence.js';
 import { mergeBreakingNews, breakingTimestamp } from '../services/breakingNewsService';
+import { FRESHNESS_PREFERENCE_EVENT, readFreshnessPreference } from '../utils/freshnessPreferences.js';
 import { isCloudflareSectionsUnavailable } from '../utils/fetchMode.js';
 
 const NewsContext = createContext();
@@ -99,6 +101,7 @@ export function NewsProvider({ children, autoSections = true }) {
     const inFlightRef = useRef(null);
     const queuedHardRefresh = useRef(null);
     const lastAttemptRef = useRef(0);
+    const lastAttemptVersionRef = useRef(null);
     const seenStoryIds = useRef(new Set());
 
     const [envelope, setEnvelope] = useState(() => bootNews ? ({
@@ -171,9 +174,11 @@ export function NewsProvider({ children, autoSections = true }) {
             writeSectionReloadCache(sectionCacheStorage(), sectionPreferenceKey(settings), news, status, completedAt);
         }
         setLastSyncReason(reason);
+        const appliedAt=Date.now();
+        const publicationClocks=Object.fromEntries(summaries.filter(row=>row.snapshotRuntimeSummary?.publicationClocks).map(row=>[row.section,{...row.snapshotRuntimeSummary.publicationClocks,uiAppliedAt:['updated','unchanged'].includes(status[row.section]?.state)?appliedAt:null}]));
         recordDiagnostic({ datasetId: 'sections', event: 'sections.refresh_result',
             severity: retainedLastKnownGood || !hasSuccessfulLane ? 'warn' : 'info',
-            message: 'Section refresh results', details: { statuses: status } });
+            message: 'Section refresh results', details: { statuses: status,publicationClocks } });
         return applied;
     }, []);
 
@@ -214,24 +219,26 @@ export function NewsProvider({ children, autoSections = true }) {
             ? 'manual-section-refresh'
             : 'manual-refresh');
 
-        const key = sectionPreferenceKey(getSettings());
+        const key = sectionPreferenceKey(getSettings()),version=sectionAcquisitionVersion();
+        const stillCurrent=()=>key===sectionPreferenceKey(getSettings())&&version===sectionAcquisitionVersion();
         const start = () => {
-            if (key !== sectionPreferenceKey(getSettings())) return Promise.resolve({ ok: false, superseded: true });
+            if (!stillCurrent()) return Promise.resolve({ ok: false, superseded: true });
             lastAttemptRef.current = Date.now();
+            lastAttemptVersionRef.current = version;
             setLoading(true);
-            const ownership={key,hard,request:null};
+            const ownership={key,version,hard,request:null};
             inFlightRef.current=ownership;
             const request = loadAppSections(loadSectionsDataset, {
                 forceRefresh: force,
                 hardRefresh: hard,
                 preferenceKey: key,
-                onSection: summary=>{if(key===sectionPreferenceKey(getSettings())&&inFlightRef.current===ownership)applySection(summary);},
+                onSection: summary=>{if(stillCurrent()&&inFlightRef.current===ownership)applySection(summary);},
             })
-                .then(nextEnvelope => inFlightRef.current?.request===request && key === sectionPreferenceKey(getSettings())
+                .then(nextEnvelope => inFlightRef.current?.request===request && stillCurrent()
                     ? applyEnvelope(nextEnvelope, reason) : { ok: false, superseded: true })
                 .catch(error => {
                     const message = error?.message || String(error);
-                    return inFlightRef.current?.request===request && key === sectionPreferenceKey(getSettings())
+                    return inFlightRef.current?.request===request && stillCurrent()
                         ? applyEnvelope({ ok: false, error: message }, reason) : { ok: false, superseded: true };
                 })
                 .finally(() => {
@@ -244,16 +251,22 @@ export function NewsProvider({ children, autoSections = true }) {
         };
 
         const active = inFlightRef.current;
-        if (!active || active.key !== key) return start();
+        if (!active || active.key !== key || active.version!==version) {
+            queuedHardRefresh.current=null;
+            return start();
+        }
         if (!hard || active.hard) return active.request;
         // A pull during boot must cause a second, uncached acquisition, not
         // just attach a spinner to boot. Keep the old data visible meanwhile.
         if (!queuedHardRefresh.current) {
+            let queued;
             const run = () => {
+                if(queuedHardRefresh.current!==queued)return {ok:false,superseded:true};
                 queuedHardRefresh.current = null;
                 return start();
             };
-            queuedHardRefresh.current = active.request.then(run, run);
+            queued=active.request.then(run,run);
+            queuedHardRefresh.current=queued;
         }
         return queuedHardRefresh.current;
     }, [applyEnvelope,applySection]);
@@ -297,13 +310,16 @@ export function NewsProvider({ children, autoSections = true }) {
     useEffect(() => {
         let cancelled = false;
         let lastProducerAttempt = null;
+        let breakingOwner=0;
         const BREAKING_POLL_MS = 4 * 60 * 1000;
 
         const pullBreaking = async () => {
+            const owner=++breakingOwner,version=publicationFingerprint(['newsdata/breaking_latest.json']);
+            const isCurrent=()=>!cancelled&&owner===breakingOwner&&version===publicationFingerprint(['newsdata/breaking_latest.json']);
             const finish = beginOperation({moduleId:'breaking',operation:'snapshot-delivery',stage:'acquisition'});
             try {
                 const result = await loadBreakingDelivery({ force: true });
-                if (cancelled) { finish({outcome:'cancelled'}); return; }
+                if (!isCurrent()) { finish({outcome:'superseded'}); return; }
                 const now = Date.now();
                 const fallback = deriveClientBreaking(newsDataRef.current, now);
                 const available = result.state !== 'unavailable';
@@ -330,18 +346,19 @@ export function NewsProvider({ children, autoSections = true }) {
                 }
             } catch (err) {
                 finish({outcome:'failed',usable:false,reasonCodes:['FEED-01']});
-                if (!cancelled) {
+                if (isCurrent()) {
                     console.warn('[NewsContext] breaking snapshot poll failed:', err?.message || err);
                 }
             }
         };
 
         pullBreaking();
-        const breakingTimer = setInterval(pullBreaking, BREAKING_POLL_MS);
+        const breakingTimer = setInterval(()=>{if(document.visibilityState!=='hidden')void pullBreaking();}, BREAKING_POLL_MS);
+        const unsubscribe=subscribePublicationPaths(['newsdata/breaking_latest.json'],()=>void pullBreaking());
 
         return () => {
             cancelled = true;
-            clearInterval(breakingTimer);
+            clearInterval(breakingTimer);unsubscribe();
         };
     }, []);
 
@@ -354,9 +371,17 @@ export function NewsProvider({ children, autoSections = true }) {
 
         const { isStaticHost } = getRuntimeCapabilities();
         const refreshIntervalMs = isStaticHost ? 15 * 60 * 1000 : 5 * 60 * 1000;
-        const interval = setInterval(() => {
-            refreshNews(null, { force: true, reason: 'interval' }).catch(() => {});
-        }, refreshIntervalMs);
+        let interval;
+        const schedule=()=>{
+            clearInterval(interval);
+            const policy=readFreshnessPreference();
+            const ms=policy.mode!=='existing'&&policy.minutes?policy.minutes*60000:refreshIntervalMs;
+            interval=setInterval(()=>{
+                if(document.visibilityState==='hidden'||navigator.onLine===false)return;
+                refreshNews(null, { force: true, reason: 'interval' }).catch(()=>{});
+            },ms);
+        };
+        schedule();window.addEventListener(FRESHNESS_PREFERENCE_EVENT,schedule);
 
         const recoveryInterval = setInterval(() => {
             if (document.visibilityState === 'hidden' || navigator.onLine === false) return;
@@ -368,6 +393,7 @@ export function NewsProvider({ children, autoSections = true }) {
         return () => {
             active=false;
             clearInterval(interval);
+            window.removeEventListener(FRESHNESS_PREFERENCE_EVENT,schedule);
             clearInterval(recoveryInterval);
         };
     }, [refreshNews, autoSections]);
@@ -378,8 +404,11 @@ export function NewsProvider({ children, autoSections = true }) {
         const syncIfStale = (reason, force = false) => {
             if (document.visibilityState === 'hidden') return;
             const ageMs = Date.now() - lastAttemptRef.current;
-            if (!force && lastAttemptRef.current > 0 && ageMs < RESUME_SYNC_MIN_AGE_MS) return;
-            refreshNews(null, { force: true, reason }).catch(() => {});
+            // A missed event while hidden (or during route subscription) must
+            // not be suppressed by the previous edition's recent attempt.
+            const changed = lastAttemptVersionRef.current !== sectionAcquisitionVersion();
+            if (!changed && !force && lastAttemptRef.current > 0 && ageMs < RESUME_SYNC_MIN_AGE_MS) return;
+            refreshNews(null, { force: true, hard: changed, reason }).catch(() => {});
         };
 
         const onVisibilityChange = () => {
@@ -387,15 +416,19 @@ export function NewsProvider({ children, autoSections = true }) {
         };
         const onPageShow = event => syncIfStale(event?.persisted ? 'pageshow-bfcache' : 'pageshow');
         const onOnline = () => syncIfStale('network-online', true);
+        const onPublicationPreference = () => syncIfStale('publication-preference', true);
 
         document.addEventListener('visibilitychange', onVisibilityChange);
         window.addEventListener('pageshow', onPageShow);
         window.addEventListener('online', onOnline);
+        window.addEventListener(FRESHNESS_PREFERENCE_EVENT,onPublicationPreference);
+        const unsubscribe=subscribePublicationPaths(['newsdata/sections_latest.json'],()=>{if(document.visibilityState!=='hidden')void refreshNews(null,{hard:true,reason:'publication-edition'}).catch(()=>{});});
 
         return () => {
             document.removeEventListener('visibilitychange', onVisibilityChange);
             window.removeEventListener('pageshow', onPageShow);
             window.removeEventListener('online', onOnline);
+            window.removeEventListener(FRESHNESS_PREFERENCE_EVENT,onPublicationPreference);unsubscribe();
         };
     }, [refreshNews, autoSections]);
 
