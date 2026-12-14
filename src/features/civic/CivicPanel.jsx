@@ -16,7 +16,7 @@ function Coverage({cities}){
  return <div className="civic-v2-coverage" aria-label="City source freshness">
   {cities.map(city=><details className="ua-source-context" key={city.id}>
    <summary>{city.name}: {COVERAGE[city.status]}</summary>
-   {city.publishedAt&&<p>Snapshot published {localTime(city.publishedAt,city.timezone)}</p>}
+   {city.publishedAt&&<p>Snapshot published <time dateTime={new Date(city.publishedAt).toISOString()}>{localTime(city.publishedAt,city.timezone)}</time></p>}
    {city.sources.length>0&&<ul>{city.sources.map(source=><li key={source.id}>{source.name}: {SOURCE[source.state]}{source.checkedAt?' · '+localTime(source.checkedAt,city.timezone):''}{source.state==='unavailable'&&source.lastSuccessAt?' · Last successful check '+localTime(source.lastSuccessAt,city.timezone):''}</li>)}</ul>}
   </details>)}
  </div>;

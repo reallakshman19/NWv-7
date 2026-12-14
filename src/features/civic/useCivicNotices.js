@@ -30,7 +30,7 @@ export function useCivicNotices({locations=DEFAULT_LOCATIONS,enabled=true}={},lo
    // Publish each city as it settles. A slow or unavailable source in one
    // city must not delay another's notice or erase its cached snapshot.
    const finish=result=>{
-    if(active)setResults(previous=>({...previous,[city.id]:{...result,request}}));
+    if(active){setNow(Date.now());setResults(previous=>({...previous,[city.id]:{...result,request}}));}
    };
    loader.load(city,{force:tick>0}).then(finish,error=>finish({
     snapshot:loader.cached(city),error:String(error),fromCache:true,

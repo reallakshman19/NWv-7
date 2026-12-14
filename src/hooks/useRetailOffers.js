@@ -12,7 +12,7 @@ export function useRetailOffers(refreshKey=0,enabled=true){
     if(!enabled)return;
     let active=true;
     loadRetailOffers({force:refreshKey>0||attempt>0}).then(result=>{
-      if(active)setState({...result,loading:false});
+      if(active){setNow(Date.now());setState({...result,loading:false});}
     });
     return()=>{active=false;};
   },[refreshKey,attempt,enabled]);

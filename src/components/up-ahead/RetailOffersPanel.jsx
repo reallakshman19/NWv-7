@@ -19,7 +19,7 @@ export function RetailOfferCards({items=[],onAddToPlan}){
         {row.discountPercent&&<span>{row.discountPercent}% off</span>}
       </div>
       <p className="ua-retail-validity">{row.validUntil?`Offer ends ${new Date(row.validUntil).toLocaleString()}`:'End date not advertised'}</p>
-      <small>Price checked {new Date(row.checkedAt).toLocaleString()}</small>
+      <small>Price checked <time dateTime={new Date(row.checkedAt).toISOString()}>{new Date(row.checkedAt).toLocaleString()}</time></small>
       <div className="ua-retail-actions"><a href={row.url} target="_blank" rel="noopener noreferrer">View offer ↗</a>
         {onAddToPlan&&<button className="ua-cal-btn" disabled={saved.has(row.id)} onClick={async()=>{
           if(row.expiresAt<=Date.now()){setSaveError('This price has expired. Refresh offers before saving.');return;}
@@ -83,6 +83,7 @@ function ActiveRetailOffersPanel({locations=['Chennai','Muscat'],channel='online
   const [retailerId,setRetailerId]=useState('all');
   const [limit,setLimit]=useState(40);
   const [now,setNow]=useState(()=>Date.now());
+  useEffect(()=>{setNow(Date.now());},[snapshot]);
   useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),60000);return()=>clearInterval(timer);},[]);
   const sources=policy.sources.filter(source=>source.cities.some(city=>locations.some(value=>String(value).toLowerCase()===city.toLowerCase())));
   const rows=useMemo(()=>{

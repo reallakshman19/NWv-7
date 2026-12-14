@@ -212,7 +212,7 @@ export async function load(options = {}) {
   // bounded availability fallback, not a new seven-day storage database.
   // Explicit refresh still takes the original API-first path.
   const staticFirst = initialPolicy.shouldReadStatic
-    && runtimeCapabilities.isStaticFrontend === true
+    && (options.publicationChanged === true || runtimeCapabilities.isStaticFrontend === true)
     && !options.forceRefresh && options.policy !== 'refresh-now';
   if (staticFirst) {
     const result = await mergeStaticData({ upAheadSettings, data, diagnostics, request });
