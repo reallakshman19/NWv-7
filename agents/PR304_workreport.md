@@ -1,0 +1,48 @@
+# Insight refresh resilience R01 — producer
+
+## 0. PR Mission Control
+| Field | Value |
+|---|---|
+| Mission | Reliable Insight refresh and source-rank synchronization |
+| Source | Owner approved RCA, 15 Dec 2026 |
+| PR | 304 (draft) |
+| Branch | fix/insight-refresh-resilience-r01 |
+| Base when opened | 6a0e0d721be95930be388c1239723154a6bd224c |
+| Production checkpoint | ba74515ab797d93ba415f5e0e151d2ce0ba6d91d |
+| Stage | 2 — implementation; targeted CI step passed |
+| Engineering status | IN_PROGRESS |
+| Exact next action | Verify full CI, external supervisor and candidate browser |
+
+### Handover in 60 seconds
+3-hour cron averaged 16.4h. Existing observer and Cloudflare stateless supervisor are reusable; extend primary acquisition with five trusted event wakes and check actual native/reader/rank clocks inside lock. Real latest Main is read rather than reranking differently. GitHub remains authority. V1.1a PR17 keeps independent native projection. Highest risk: independently deployed Cloudflare scheduler not confirmed. No merge without Approved.
+
+## 1. Mission and engineering intent
+Avoid scheduled-event dependence, stale-source relabeling, app rebuild dependence or duplicated intelligence. Existing RSS, native and LSIE producer remain unchanged. No paid service or storage changes. Catch-up no-op when actual clocks are current; preserve consumer mode and manual refresh. Cloudflare supervisor activation is operational configuration, not new code.
+
+## 2. Mission status
+| Work item | Priority | Status | Stage | Evidence |
+|---|---|---|---|---|
+| R01 trusted catch-up and lock | P0 | IMPLEMENTED | 2 | Five workflow sources; 7 tests pass CI run 49445801358 |
+| R02 rank sync | P0 | IMPLEMENTED | 2 | Compare latest Sections to manifest rank |
+| R03 delivery | P0 | IMPLEMENTED | 2 | Paired PR17; raw Git source evidence |
+| R04 UI refresh | P0 | IMPLEMENTED | 2 | Paired PR17 |
+| R05 integrated production | P0 | IN_PROGRESS | 3 | Remaining CI, 48h observation after activation |
+
+## 3. Engineering item register
+| ID | Type | Priority | Status | Summary | Current PR? |
+|---|---|---|---|---|---|
+| ISS-001 | defect | P0 | IMPLEMENTED | Missing scheduled runs | yes |
+| ISS-002 | defect | P0 | IMPLEMENTED | Rank lag and concurrent Sections update | yes |
+| DEC-001 | decision | P0 | ACCEPTED | Reuse existing collector/lock and independent supervisor | yes |
+| RISK-001 | risk | P0 | IN_PROGRESS | GitHub-wide scheduler delay requires actual independent external cron | yes |
+| RISK-002 | risk | P0 | IN_PROGRESS | V1.1a native server credential/relay configuration not verified | paired |
+
+## Falsifiers
+CI 49445801358 step Verify catch-up on actual retained editions succeeded: C1 rank advanced, C2 overdue, C3 missing reader, C4 missing native, C5 no duplicate synchronized edition, G1 manual dispatch, G2 future rank. Full CI still in progress at checkpoint. These are clock/decision replays, not live 48-hour uptime. No merge or external deployment performed.
+
+## Next five tasks
+1. Verify both exact PR heads and all critical CI runs.
+2. Verify existing Cloudflare supervisor deployment and selected Insight schedule; no new worker or storage.
+3. Test native private delivery and 3 transport paths including fallback.
+4. Actual browser at 7 widths, then 30 refresh journeys.
+5. Observe 16 intended refreshes over 48h after activation; report genuine clocks, no synthetic news or silent regressions.
