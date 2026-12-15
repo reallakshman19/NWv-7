@@ -31,3 +31,8 @@ Preserve Main Top50 custody and five-day source history while reducing stale pri
 | DEC-001 | decision | P0 | ACCEPTED | Rank penalty after distinct-issue grouping, not Main rank changes | yes |
 | RISK-001 | risk | P0 | INVESTIGATING | Rolling window can lose original witnesses; retain scoped source clock | yes |
 | RISK-002 | risk | P0 | INVESTIGATING | V1.1a Actions availability | paired |
+
+## Stage 2 implementation
+- Policy 0/4.5/9/13.5/18 applied after distinct issue grouping; both producer and personal order use the same function. Actual ordinal may differ due to competition. Source timestamps and existing material progression only, not refresh clocks.
+- Prior complete pool carries scope-compatible original clocks and material events; immutable Main rank evidence unchanged. Older editions remain readable without age metadata.
+- Seven genuine-edition falsifier tests written, execution pending. Native fixture and shared actual progression witness pinned by content digest. V1.1a runner availability still unverified.

@@ -1,5 +1,7 @@
 import {groupIssueCandidates,selectDistinctIssues} from '../src/services/insightIssuePresentation.mjs';
 import {reconcileRankLedger,rankCandidateIndex,storyRankEvidence,readArchivedRankObservations} from './insight-story-first/rolling-rank-ledger.mjs';
+import {deriveEditorialAge} from './insight-story-first/editorial-age.mjs';
+import {orderAgeAdjustedIssues,validateAgePolicy} from '../src/services/insightAgeRanking.mjs';
 import {editorialScore,validateEditorialWeights} from './insight-story-first/editorial-score.mjs';
 import {historicalAnchors,editorialEvidence,compareEditorial} from './insight-story-first/historical-anchors.mjs';
 import {reconcileIssueMemory} from './insight-story-first/issue-memory.mjs';
@@ -135,21 +137,31 @@ try{
  await mkdir(output,{recursive:true});
  const previousPublication=priorPublication;
  const candidates=[];
+ const agePolicy=validateAgePolicy(rankPolicy.ageDegradation);
+ // Carry the source-dated age only from the exact verified previous pool,
+ // and only across unchanged anchor/identity with overlapping source scope.
+ const priorPoolFile=previousPublication?.candidatePool?.file;
+ let priorAgeById=new Map();
+ if(/^candidates-[a-f0-9]{64}\.json$/.test(priorPoolFile||'')){
+  const pool=await optional(join(output,priorPoolFile)).catch(()=>null);
+  if(pool?.referenceMs===previousPublication.referenceMs&&Array.isArray(pool.stories)&&'candidates-'+hash(pool)+'.json'===priorPoolFile)priorAgeById=new Map(pool.stories.map(s=>[s.id,s]));
+ }
  const scoring={weights:rankPolicy.editorialWeights,candidateLimit:rankPolicy.candidateLimit,referenceMs:manifest.referenceMs,historyHours:policy.historyHours};
  for(const entry of details.values()){
   entry.detail.reportedMilestones=buildReportedMilestones(entry.detail.days,entry.detail.title);
   entry.detail.editorialScore=editorialScore(entry.detail,scoring);
+  entry.detail.editorialAge=deriveEditorialAge(entry.detail,manifest.referenceMs,agePolicy,priorAgeById.get(entry.detail.id));
  }
  for(const {detail,rankAnchors,imageUrl} of [...details.values()].sort(compareEditorial)){
   const file='detail-'+hash(detail)+'.json';await atomicIfChanged(join(output,file),detail);
-  candidates.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,originCount:detail.reportingOrigins.length,originSummary:detail.originSummary,dayCount:detail.days.length,reportDayCount:detail.reportDayCount,reportedDifferenceCount:detail.knowledgeState.reportedDifferenceCount,perspectiveCount:detail.knowledgeState.distinctPerspectives.length,historicalRankEditionCount:detail.historicalRankEvidence.length,editorialEvidence:detail.editorialEvidence,editorialScore:detail.editorialScore,rankHighlight:[...detail.historicalRankEvidence].sort((a,b)=>a.rank-b.rank||b.rankedAt-a.rankedAt)[0]||null,detail:file,anchorUrl:detail.anchorUrl,imageUrl,imageMedia:storyFirstArchiveMedia(mediaIndex,detail.anchorUrl)});
+  candidates.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,originCount:detail.reportingOrigins.length,originSummary:detail.originSummary,dayCount:detail.days.length,reportDayCount:detail.reportDayCount,reportedDifferenceCount:detail.knowledgeState.reportedDifferenceCount,perspectiveCount:detail.knowledgeState.distinctPerspectives.length,historicalRankEditionCount:detail.historicalRankEvidence.length,editorialEvidence:detail.editorialEvidence,editorialScore:detail.editorialScore,editorialAge:detail.editorialAge,rankHighlight:[...detail.historicalRankEvidence].sort((a,b)=>a.rank-b.rank||b.rankedAt-a.rankedAt)[0]||null,detail:file,anchorUrl:detail.anchorUrl,imageUrl,imageMedia:storyFirstArchiveMedia(mediaIndex,detail.anchorUrl)});
  }
- const grouped=groupIssueCandidates(candidates,audits,new Map([...details.values()].map(x=>[x.detail.id,x.detail])));
+ const grouped=orderAgeAdjustedIssues(groupIssueCandidates(candidates,audits,new Map([...details.values()].map(x=>[x.detail.id,x.detail]))),manifest.referenceMs,agePolicy);
  const issueCount=new Set(grouped.map(s=>s.issueGroup)).size;
  const summaries=selectDistinctIssues(grouped,rankPolicy.storyLimit);
- const pool={version:1,referenceMs:manifest.referenceMs,preferenceFingerprint:authority.preferenceFingerprint,rankingPolicyVersion:authority.rankingPolicyVersion,stories:grouped};
+ const pool={version:1,referenceMs:manifest.referenceMs,preferenceFingerprint:authority.preferenceFingerprint,rankingPolicyVersion:authority.rankingPolicyVersion,agePolicy,stories:grouped};
  const poolFile='candidates-'+hash(pool)+'.json';await atomicIfChanged(join(output,poolFile),pool);
- const publication={version:1,candidatePool:{file:poolFile,count:candidates.length,issueCount},selectionMode:'rolling-evidence',rankedAt:authority.rankedAt,referenceMs:manifest.referenceMs,rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,rankedCount:authority.rows.length,rankDiagnostics:authority.rankDiagnostics||null,semanticAvailable,rankCoverage,editorialPolicy:{version:1,weights:validateEditorialWeights(rankPolicy.editorialWeights)},stories:summaries};
+ const publication={version:1,candidatePool:{file:poolFile,count:candidates.length,issueCount},selectionMode:'rolling-evidence',rankedAt:authority.rankedAt,referenceMs:manifest.referenceMs,rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,rankedCount:authority.rows.length,rankDiagnostics:authority.rankDiagnostics||null,semanticAvailable,rankCoverage,editorialPolicy:{version:1,weights:validateEditorialWeights(rankPolicy.editorialWeights),ageDegradation:agePolicy},stories:summaries};
  // Publish full reader edition as one Git transaction. The rank trace and
  // unresolved evidence remain in producer storage, never in browser payload.
  if(graph.cache!==priorClaims)await atomic(join(root,'editorial-claim-cache.json'),graph.cache);

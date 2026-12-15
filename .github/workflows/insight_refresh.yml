@@ -54,6 +54,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify Insight age ranking on pinned genuine editions
+        run: node --test scripts/test_insight_age_ranking.mjs
       - name: Verify catch-up on actual retained editions
         run: node --test scripts/test_insight_refresh_due.mjs
       - name: Replay actual retained publisher endpoint observations (advisory)
