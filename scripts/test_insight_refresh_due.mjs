@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {insightRefreshDue} from './insight_refresh_due.mjs';
+const read=p=>JSON.parse(readFileSync(p,'utf8'));
+const native=read('public/newsdata/insight_latest.json'),reader=read('public/newsdata/insight_story_first/manifest.json'),sections=read('public/newsdata/sections_latest.json'),policy=read('config/dataset_recovery.json');
+const now=Math.max(native.fetchedAt,reader.referenceMs,sections.fetchedAt);
+const base={native,reader,sections,policy,event:'workflow_run',now};
+const settled={...base,sections:{...sections,fetchedAt:reader.rankedAt},now:Math.max(native.fetchedAt,reader.referenceMs)};
+test('C1 real Main clock newer than rank',()=>assert.equal(insightRefreshDue({...base,reader:{...reader,rankedAt:sections.fetchedAt-1}}).reason,'new_sections_rank'));
+test('C2 overdue collection',()=>assert.equal(insightRefreshDue({...settled,now:now+181*60000}).collect,true));
+test('C3 missing reader',()=>assert.equal(insightRefreshDue({...base,reader:null}).reason,'reader_missing'));
+test('C4 missing native',()=>assert.equal(insightRefreshDue({...base,native:null}).reason,'native_missing'));
+test('C5 synchronized edition',()=>assert.equal(insightRefreshDue(settled).collect,false));
+test('G1 manual dispatch',()=>assert.equal(insightRefreshDue({...settled,event:'workflow_dispatch'}).collect,true));
+test('G2 future rank',()=>assert.equal(insightRefreshDue({...settled,sections:{...sections,fetchedAt:now+3600000}}).collect,false));

@@ -4,7 +4,7 @@ const directEvents=new Set(['schedule','workflow_dispatch']);
 const directAttempt=(r,spec)=>directEvents.has(r.event)||(spec.workflow==='insight_refresh.yml'&&r.event==='push');
 function trusted(r,repo,spec){
  return r?.head_branch==='main'&&r.head_repository?.full_name?.toLowerCase()===repo.toLowerCase()&&
- (directAttempt(r,spec)||(spec.workflow==='sections_snapshot_recovery.yml'&&r.event==='workflow_run'));
+ (directAttempt(r,spec)||(['sections_snapshot_recovery.yml','insight_refresh.yml'].includes(spec.workflow)&&r.event==='workflow_run'));
 }
 export function decide(spec,runs,stamps,{repo,now,policy,enabled=true}){
  if(!enabled)return {dispatch:false,reason:'not_configured'};
