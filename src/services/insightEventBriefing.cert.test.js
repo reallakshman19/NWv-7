@@ -52,7 +52,9 @@ describe('INS-R01 actual source-record evidence projection',()=>{
     }
   });
   it('recognizes the independently selected filing progression or rejects later gold paraphrase in the real host corpus',()=>{
-    const byId=new Map(pool.map(row=>[row.id,row]));
+    // The named witness must survive normal live archive rotation.
+    const frozen=['08','09','10','11'].flatMap(day=>JSON.parse(fs.readFileSync('benchmarks/insight/frozen-20261208-11/insight_2026-12-'+day+'.json','utf8')).stories);
+    const byId=new Map(frozen.map(row=>[row.id,row]));
     const filing=['5e7ba8c9aa31c2d5','9efe2c4593d40265'].map(id=>byId.get(id));
     const gold=['11bd38c667c5d6c8','ad95fffd09f376c4'].map(id=>byId.get(id));
     expect(filing.every(Boolean)||gold.every(Boolean)).toBe(true);

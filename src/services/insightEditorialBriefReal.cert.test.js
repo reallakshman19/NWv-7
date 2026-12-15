@@ -43,7 +43,7 @@ describe('R2 actual source claims and attributed context',()=>{
   expect(typed).toBeGreaterThan(0);expect(unknown).toBeGreaterThan(0);
  });
  it('distinguishes actual share-price movements, compensation, and mismatched excerpts',()=>{
-  const archiveRows=['08','09','10','11'].flatMap(day=>JSON.parse(fs.readFileSync('public/newsdata/insight_2026-12-'+day+'.json','utf8')).stories);
+  const archiveRows=['08','09','10','11'].flatMap(day=>JSON.parse(fs.readFileSync('benchmarks/insight/frozen-20261208-11/insight_2026-12-'+day+'.json','utf8')).stories);
   const witnesses=new Map(archiveRows.map(row=>[row.id,row]));
   let observed=0;
   for(const id of ['1f88949aece0deca','cd0389d9ed63252b','a606d0efadabbf5f','cb95d8aeed11b472','efcbbc1356676ffc']){

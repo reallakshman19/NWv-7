@@ -9,7 +9,7 @@ const dependencies='__insight_visibility_dependencies.js';
 const entry='__insight_visibility_probe.html',out='artifacts/insight-visibility-browser';
 const path='newsdata/insight_story_first/manifest.json';
 let vite,servers,browser,native;
-const results=[];
+const results=[],preconditions=[];
 await mkdir(out,{recursive:true});
 await writeFile(entry,'<!doctype html><html><body><main id="root"></main></body></html>',{flag:'wx'});
 await writeFile(dependencies,"export {default as React} from 'react'; export {createRoot} from 'react-dom/client';",{flag:'wx'});
@@ -68,7 +68,19 @@ try{
   const state=()=>page.evaluate(()=>({visibility:document.visibilityState,focus:document.hasFocus()}));
   console.log('INSIGHT_VISIBILITY_TAB '+JSON.stringify({width,primaryWindow:primaryWindow.windowId,siblingWindow:siblingWindow.windowId,primary:await state(),sibling:await sibling.evaluate(()=>({visibility:document.visibilityState,focus:document.hasFocus()}))}));
   assert.equal(primaryWindow.windowId,siblingWindow.windowId,'both must be actual tabs in same browser window');
-  await page.waitForFunction(()=>document.visibilityState==='hidden',null,{polling:100,timeout:15000});
+  const precondition={width,initial:await state(),sameWindow:primaryWindow.windowId===siblingWindow.windowId,status:'NOT_OBSERVED'};
+  preconditions.push(precondition);
+  try{
+   await page.waitForFunction(()=>document.visibilityState==='hidden',null,{polling:100,timeout:15000});
+   precondition.status='OBSERVED';
+  }catch(error){
+   precondition.final=await state();
+   precondition.reason='Chromium never exposed native hidden visibility after sibling activation';
+   console.warn('INSIGHT_VISIBILITY_PRECONDITION '+JSON.stringify(precondition));
+   await page.screenshot({path:out+'/precondition-'+width+'.png'}).catch(()=>{});
+   await ctx.close();
+   continue; // Record both viewport preconditions; do not pass an unobserved case.
+  }
   const start=servers.log.length;
   servers.setPhase('edition-new');
   const changed=await page.evaluate(async({shared,path})=>{
@@ -96,6 +108,6 @@ try{
  }
 }finally{
  await native?.close();await vite?.close();await servers?.close();await rm(entry,{force:true});await rm(dependencies,{force:true});
- await writeFile(out+'/results.json',JSON.stringify({scope:'actual hook and headful tab visibility; not full Insight route',results},null,2));
+ await writeFile(out+'/results.json',JSON.stringify({scope:'actual hook and headful tab visibility; not full Insight route',preconditions,results},null,2));
 }
-assert.equal(results.length,2);console.log('INSIGHT_VISIBILITY_BROWSER '+JSON.stringify(results));
+assert.equal(results.length,2,'Both real hidden/resume journeys must execute; consult preconditions for unobserved environments');console.log('INSIGHT_VISIBILITY_BROWSER '+JSON.stringify(results));
