@@ -58,3 +58,10 @@ test('G2 personalization reuses age ordering and legacy editions stay unchanged'
  assert.equal(ranked.find(s=>s.id===r[0].id).ageRanking.penalty,9);
  assert.ok(ranked.every((s,i)=>!i||s.ageRanking.adjustedRank>=ranked[i-1].ageRanking.adjustedRank));
 });
+
+// Same exact verified scope can change lead anchor when Main's order changes.
+test('retention: anchor change within identical scope keeps original source clock',()=>{
+ const prior={...steady,editorialAge:{...age,firstSourceAt:clock-2*day}};
+ const anchor=steady.memberUrls.find(u=>u!==steady.anchorUrl);assert.ok(anchor);
+ assert.equal(deriveEditorialAge({...steady,anchorUrl:anchor},epoch,policy,prior).firstSourceAt,clock-2*day);
+});

@@ -1,4 +1,5 @@
 // Actual generated publication and real browser requests; no mocks.
+import {expectedAgeOrder} from './age-replay-oracle.mjs';
 import {selectDistinctIssues} from '../../src/services/insightIssuePresentation.mjs';
 import {chromium} from 'playwright';
 import {observePhotoDelivery,settleReaderPhoto,inspectReaderDisclosures} from './browser-photo-evidence.mjs';
@@ -115,7 +116,8 @@ try{
    await settings.getByRole('button',{name:'Apply ranking'}).click();
    await response;
    const pool=JSON.parse(await readFile(join(publication,manifest.candidatePool.file),'utf8'));
-   const ranked=pool.stories.map((s,i)=>({s,i})).sort((a,b)=>b.s.editorialScore.values.recency-a.s.editorialScore.values.recency||a.i-b.i).map(x=>x.s);
+   const base=pool.stories.map((s,i)=>({s,i})).sort((a,b)=>b.s.editorialScore.values.recency-a.s.editorialScore.values.recency||(a.s.ageRanking?.baseRank??a.i)-(b.s.ageRanking?.baseRank??b.i)||a.i-b.i).map(x=>x.s);
+   const ranked=expectedAgeOrder(base,pool.referenceMs,pool.agePolicy);
    const expected=selectDistinctIssues(ranked,manifest.stories.length).map(s=>s.title);
    await page.waitForFunction(titles=>[...document.querySelectorAll('.ib-story-headline')].map(el=>el.textContent.replace(/^\d+\.\s*/, '')).join('\n')===titles.join('\n'),expected,{timeout:15000});
    row.personalPoolCount=pool.stories.length;row.personalPoolRequests=publicationRequests()-before;

@@ -8,7 +8,9 @@ export function deriveEditorialAge(detail,referenceMs,policy,priorStory){
   if(s.url&&s.text&&valid(s.publishedAt)&&c.sources?.some(x=>x.url===s.url&&x.publishedAt===s.publishedAt))sources.set(encode([s.url,s.publishedAt,s.text]),s.publishedAt);
  }
  const witnessed=w=>Boolean(w&&sources.has(encode([w.url,w.reportedAt,w.text])));
- const prior=priorStory?.id===detail.id&&priorStory.anchorUrl===detail.anchorUrl&&priorStory.memberUrls?.some(u=>detail.memberUrls.includes(u))?priorStory.editorialAge:null;
+ const sameScope=priorStory?.memberUrls?.length===detail.memberUrls.length&&priorStory.memberUrls.every(u=>detail.memberUrls.includes(u));
+ const sameAnchor=priorStory?.anchorUrl===detail.anchorUrl&&priorStory?.memberUrls?.includes(detail.anchorUrl)&&detail.memberUrls.includes(detail.anchorUrl);
+ const prior=priorStory?.id===detail.id&&(sameAnchor||sameScope)?priorStory.editorialAge:null;
  const clocks=[...sources.values(),prior?.firstSourceAt].filter(valid);
  const firstSourceAt=clocks.length?Math.min(...clocks):null;
  const events=new Map();

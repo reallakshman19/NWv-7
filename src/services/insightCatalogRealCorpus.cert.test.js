@@ -7,6 +7,7 @@ import {applyTierCFallback} from '../insight/src/pipeline/normalize.ts';
 import {accumulateEventEmbedding,normalizeEventEmbedding} from '../insight/src/pipeline/eventIntelligence.ts';
 import {buildEventBriefings,filterBriefings,insightEvidenceRevisionSignature} from './insightEventBriefing.js';
 import {selectInsightLane} from './insightEventCatalog.js';
+import {isInsightReportCurrent} from './insightRetention.js';
 import {reconcileStoryRegistry} from './insightStoryRegistry.js';
 import {createEditorialViewProjection,editorialEvidenceFor,storyAngleHistory,cleanSourceText} from './insightEditorialBrief.js';
 import {compactStoryTimeline,principalStoryAngle,principalStoryAngleEvidence,readerAngleEvidence} from './insightOverviewIntelligence.js';
@@ -68,16 +69,20 @@ describe('INS-R01 complete event intelligence catalog, actual host edition',()=>
     const clock=Math.max(...normalized.map(row=>row.publishedAt));
     const registry=reconcileStoryRegistry(result,null,clock);
     const byParent=new Map(registry.records.map(row=>[row.parentId,row]));
-    let checked=0;
+    let checked=0,excluded=0;
     for(const edge of result.relatedOccurrences||[]){
       if(edge.relation!=='thread')continue;
       const left=byParent.get(edge.leftParentId),right=byParent.get(edge.rightParentId);
       if(!left||!right||!left.keys.includes('id:'+edge.leftId)||!right.keys.includes('id:'+edge.rightId))continue;
+      const source=result.storiesById.get(edge.leftId),target=result.storiesById.get(edge.rightId);
+      const eligible=row=>row&&isInsightReportCurrent(row,clock)&&!result.excludedEvidence?.has(row.id)&&(!result.eligibleStoryIds?.has||result.eligibleStoryIds.has(row.id));
+      // Registry keys preserve lineage; only current eligible source witnesses may establish a direct thread.
+      if(!eligible(source)||!eligible(target)){excluded++;expect(left.threadWitnesses.some(w=>w.current.reportId===edge.leftId&&w.other.reportId===edge.rightId)).toBe(false);continue;}
       expect(left.refs).toContain('id:'+edge.rightId);
       expect(left.id).not.toBe(right.id);
       checked++;
     }
-    console.log('INS_R14_TYPED_EDGE_COUNT '+checked);
+    console.log('INS_R14_TYPED_EDGE_COUNT '+JSON.stringify({checked,excluded}));
   });
   it('uses one occurrence evidence projection for overview and history without repeating the lead',()=>{
     let checked=0,additional=0;
