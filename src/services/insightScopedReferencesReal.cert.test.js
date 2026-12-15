@@ -38,7 +38,7 @@ it('uses the same source-qualified headline normalization without deleting edito
  const rows=JSON.parse(fs.readFileSync('benchmarks/insight/r18-immutable-source-excerpts.json','utf8')).records;
  const byId=new Map(rows.map(row=>[row.id,row]));
  expect(sourceHeadlineText(byId.get('6f84f7a36de64a7e').title)).toBe(byId.get('664949715ebb8be9').title);
- const actual=JSON.parse(fs.readFileSync('public/newsdata/insight_2026-12-10.json','utf8')).stories;
+ const actual=JSON.parse(fs.readFileSync('benchmarks/insight/frozen-20261208-11/insight_2026-12-10.json','utf8')).stories;
  for(const row of actual){const normalized=sourceHeadlineText(row.title);expect(sourceHeadlineText(normalized)).toBe(normalized);}
  for(const id of ['89b0b856aded243f','ab3347cb823d8348','89f18d70b5030441']){
    const row=byId.get(id);expect(row).toBeDefined();expect(sourceHeadlineText(row.title)).toBe(row.title);

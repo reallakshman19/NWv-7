@@ -46,3 +46,8 @@ CI 49445801358 step Verify catch-up on actual retained editions succeeded: C1 ra
 3. Test native private delivery and 3 transport paths including fallback.
 4. Actual browser at 7 widths, then 30 refresh journeys.
 5. Observe 16 intended refreshes over 48h after activation; report genuine clocks, no synthetic news or silent regressions.
+
+## R05-A integrated verification, 15 Dec
+- Exact previous HEAD 2a4045bc85117bfec672114b2feee8fc4bc43587: Insight Refresh 49446101311 completed success; seven targeted cases passed, actual Chromium archive reader and publisher probe passed. Pages and Netlify release inspection passed.
+- CI 49446101261: 3,142 unit tests passed, 2 failed, 17 skipped; 3 additional failed suites. ENOENT for Dec 8 archive and disappearing filing/gold witness. ISS-003: historical gold tests accidentally depended on live retention. Pin four unchanged original Git blobs (3,891 record observations) outside public, retain original assertions; dynamic checks remain live. New full CI must confirm results. Main drift is data-only; no merge or rewrite of Main.
+- V1.1a PR17 has a Netlify deploy preview but no observed GitHub Actions run. Live endpoint access unavailable from current session. Independent scheduler account not verified. Do not infer production activation.
