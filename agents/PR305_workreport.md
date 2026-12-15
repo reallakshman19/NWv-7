@@ -5,12 +5,12 @@
 |---|---|
 | Mission | Source-dated age degradation within Insight only |
 | Source | Owner approved day 1=1, day 3=10 concept, Dec 15 2026 |
-| PR | PENDING |
+| PR | 305 (draft) |
 | Branch | feat/insight-age-degradation-r01 |
 | Base | 282abaab87e89dea6bdc66901642b180ba3a3701 |
-| Stage | 1 — initialized |
+| Stage | 2 — implemented; execution pending |
 | Status | IN_PROGRESS |
-| Exact next action | Implement shared rank-position penalty and real-source falsifiers |
+| Exact next action | Run actual pinned edition tests and integrated producer/browser replay |
 
 ## 1. Mission and engineering intent
 Preserve Main Top50 custody and five-day source history while reducing stale priority. Use the approved day penalties, existing source-backed differences and milestones, not refreshed RSS clocks. Personal ranking must preserve the same policy. No fabricated facts, no new source engine.
@@ -18,11 +18,11 @@ Preserve Main Top50 custody and five-day source history while reducing stale pri
 ## 2. Mission status
 | Work | Priority | Status | Evidence |
 |---|---|---|---|
-| RD01 curve | P0 | IN_PROGRESS | Configured policy |
-| RD02 material clock | P0 | IN_PROGRESS | Existing source evidence |
-| RD03 real edition replay | P0 | NOT_STARTED | Committed reader bytes |
-| RD04 falsifiers | P0 | NOT_STARTED | 5 critical and 2 general |
-| RD05 UI and parity | P0 | NOT_STARTED | Both native producers |
+| RD01 curve | P0 | IMPLEMENTED | Configured policy |
+| RD02 material clock | P0 | IMPLEMENTED | Existing source evidence |
+| RD03 real edition replay | P0 | IN_PROGRESS | Committed reader bytes |
+| RD04 falsifiers | P0 | IMPLEMENTED | 5 critical and 2 general |
+| RD05 UI and parity | P0 | IMPLEMENTED | Both native producers |
 
 ## 3. Engineering item register
 | ID | Type | Priority | Status | Summary | Current PR? |

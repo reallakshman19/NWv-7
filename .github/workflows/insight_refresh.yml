@@ -15,6 +15,9 @@ on:
       - 'scripts/publish_insight_story_first_reader.mjs'
       - 'scripts/insight-story-first/**'
       - 'config/insight_story_first.json'
+      - 'config/insight_ranked_briefing.json'
+      - 'src/services/insightAgeRanking.mjs'
+      - 'src/services/insightEditorialPool.js'
   pull_request:
     branches: [main]
     paths:
@@ -24,6 +27,9 @@ on:
       - 'config/dataset_recovery.json'
       - 'scripts/insight-story-first/**'
       - 'config/insight_story_first.json'
+      - 'config/insight_ranked_briefing.json'
+      - 'src/services/insightAgeRanking.mjs'
+      - 'src/services/insightEditorialPool.js'
       - 'src/services/insightDailyAngles.js'
       - 'src/services/insightRankAuthority.js'
       - 'src/components/insight/InsightStoryFirstReader.jsx'
