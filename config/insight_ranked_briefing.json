@@ -9,5 +9,21 @@
     "continuity": 15,
     "sourceCustody": 10,
     "recency": 5
+  },
+  "ageDegradation": {
+    "version": 1,
+    "dayHours": 24,
+    "rankPenalties": [
+      0,
+      4.5,
+      9,
+      13.5,
+      18
+    ],
+    "resetDifferenceFields": [
+      "state",
+      "polarity",
+      "quantity"
+    ]
   }
 }

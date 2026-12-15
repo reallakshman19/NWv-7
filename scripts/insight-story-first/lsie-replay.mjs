@@ -1,4 +1,5 @@
 // Actual immutable ranked editions and actual generated reader details only.
+import {expectedAgeOrder} from './age-replay-oracle.mjs';
 import {groupIssueCandidates,selectDistinctIssues} from '../../src/services/insightIssuePresentation.mjs';
 import {createHash} from 'node:crypto';
 import {readFile,writeFile} from 'node:fs/promises';
@@ -36,7 +37,15 @@ const actualRanked=new Map(actualAnchors.map(a=>[a.url,a]));
 const reportedDifferences=details.flatMap(d=>(d.knowledgeState?.differences||[]).map(x=>({detail:d,change:x})));
 const reportedPerspectives=details.flatMap(d=>(d.knowledgeState?.distinctPerspectives||[]).map(group=>({detail:d,group})));
 const newDetails=details.flatMap(d=>(d.knowledgeState?.newDetails||[]).map(change=>({detail:d,change})));
-const grouped=groupIssueCandidates(pool.stories,audit.anchors,new Map(allDetails.map(d=>[d.id,d])));
+const byDetail=new Map(allDetails.map(d=>[d.id,d]));
+// Recover the original score order independently of the published adjusted order.
+const base=pool.stories.map(({ageRanking,issueGroup,...s})=>s).sort((a,b)=>compareEditorial({detail:byDetail.get(a.id)},{detail:byDetail.get(b.id)}));
+const original=groupIssueCandidates(base,audit.anchors,byDetail);
+const grouped=expectedAgeOrder(original,manifest.referenceMs,pool.agePolicy);
+const before=selectDistinctIssues(original,rankPolicy.storyLimit),after=selectDistinctIssues(grouped,rankPolicy.storyLimit);
+const ageComparison={referenceMs:manifest.referenceMs,eligibleCandidates:original.length,distinctIssues:new Set(original.map(s=>s.issueGroup)).size,unchangedMainRankEvidence:grouped.every(s=>isDeepStrictEqual(s.rankAnchors,original.find(x=>x.id===s.id).rankAnchors)),before:before.map((s,i)=>({rank:i+1,id:s.id,title:s.title,age:s.editorialAge})),after:after.map((s,i)=>({rank:i+1,id:s.id,title:s.title,ageRanking:s.ageRanking,previousRank:before.findIndex(x=>x.id===s.id)+1||null})),replaced:before.filter(s=>!after.some(x=>x.issueGroup===s.issueGroup)).length};
+await writeFile(join(root,'age-ranking-comparison.json'),JSON.stringify(ageComparison,null,2));
+console.log('INSIGHT_AGE_REPLAY '+JSON.stringify({...ageComparison,before:ageComparison.before.map(({rank,id,title})=>({rank,id,title})),after:ageComparison.after.map(({rank,title,ageRanking,previousRank})=>({rank,title,ageRanking,previousRank}))}));
 const allMilestones=allDetails.flatMap(detail=>(detail.reportedMilestones||[]).map(change=>({detail,change})));
 const milestones=details.flatMap(detail=>(detail.reportedMilestones||[]).map(change=>({detail,change})));
 const checks={
@@ -51,7 +60,8 @@ const checks={
  C7_published_rank_custody:manifest.stories.length>0&&manifest.stories.every(s=>s.rankAnchors.every(a=>actualIndex.get(a.url)?.some(x=>x.rank===a.rank&&x.rankedAt===a.rankedAt&&x.sourceSnapshotHash===a.sourceSnapshotHash))),
  C8_contribution_custody:details.length>0&&details.every(d=>isDeepStrictEqual(d.editorialEvidence,editorialEvidence(d.days))&&d.editorialEvidence.contributions>=rankPolicy.minimumDistinctAngles),
  C9_rank_highlight_custody:manifest.stories.every(s=>s.rankHighlight&&s.memberUrls.includes(s.rankHighlight.url)&&actualIndex.get(s.rankHighlight.url)?.some(x=>x.rank===s.rankHighlight.rank&&x.rankedAt===s.rankHighlight.rankedAt&&x.sourceSnapshotHash===s.rankHighlight.sourceSnapshotHash)),
- G3_editorial_order:details.every((d,i)=>!i||compareEditorial({detail:details[i-1]},{detail:d})<=0)&&details.length<=rankPolicy.storyLimit,
+ G3_editorial_order:isDeepStrictEqual(after,manifest.stories)&&isDeepStrictEqual(grouped,pool.stories)&&details.length<=rankPolicy.storyLimit&&ageComparison.unchangedMainRankEvidence,
+ C17_age_policy_custody:isDeepStrictEqual(pool.agePolicy,manifest.editorialPolicy?.ageDegradation)&&isDeepStrictEqual(pool.agePolicy,rankPolicy.ageDegradation)&&allDetails.every((d,i)=>isDeepStrictEqual(d.editorialAge,pool.stories[i].editorialAge)),
  C1_actual_edition_provenance:ledger.editions.length>0&&ledger.editions.every(e=>expected.some(x=>isDeepStrictEqual(x,e))),
  C2_exact_union:index.size===expectedUrls.size&&[...index.keys()].every(u=>expectedUrls.has(u)),
  C3_no_future_or_expired_rank:ledger.editions.every(e=>e.rankedAt>=cutoff&&e.rankedAt<=args.referenceMs),

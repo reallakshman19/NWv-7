@@ -6,7 +6,8 @@ import {runInsightPipeline,DEFAULT_CONFIG} from '../insight/src/index.ts';
 import {applyTierCFallback} from '../insight/src/pipeline/normalize.ts';
 import {accumulateEventEmbedding,normalizeEventEmbedding} from '../insight/src/pipeline/eventIntelligence.ts';
 import {buildEventBriefings,filterBriefings,insightEvidenceRevisionSignature} from './insightEventBriefing.js';
-import {selectInsightLane} from './insightEventCatalog.js';
+import {catalogParents,selectInsightLane} from './insightEventCatalog.js';
+import {isInsightReportCurrent} from './insightRetention.js';
 import {reconcileStoryRegistry} from './insightStoryRegistry.js';
 import {createEditorialViewProjection,editorialEvidenceFor,storyAngleHistory,cleanSourceText} from './insightEditorialBrief.js';
 import {compactStoryTimeline,principalStoryAngle,principalStoryAngleEvidence,readerAngleEvidence} from './insightOverviewIntelligence.js';
@@ -14,6 +15,46 @@ import {conciseInsightBrief,selectInsightHeroMedia} from './insightReaderPresent
 import {indexPublishedInsightMedia} from './insightPublishedMedia.js';
 import {supportsEditorialClaim} from '../insight/src/cluster/sourceAssertion.js';
 import {editorialClaimKey} from '../insight/src/cluster/sourceAssertion.js';
+
+// Verify direct source custody independently of registry output. Lineage keys
+// include aliases, while a directed witness requires a current visible source.
+function assertRegistryThreadCustody(result,clock){
+ const registry=reconcileStoryRegistry(result,null,clock);
+ const byParent=new Map(registry.records.map(row=>[row.parentId,row]));
+ const parents=new Map(catalogParents(result).map(parent=>[parent.parentId,parent]));
+ const eligible=row=>Boolean(row&&isInsightReportCurrent(row,clock)&&!result.excludedEvidence?.has(row.id)&&(!result.eligibleStoryIds?.has||result.eligibleStoryIds.has(row.id)));
+ const validUrl=row=>{try{const url=new URL(row.canonicalUrl||row.url);return /^https?:$/.test(url.protocol)&&!url.username&&!url.password;}catch{return false;}};
+ const visible=(row,parent)=>Boolean(row&&parent&&[...(parent.clusterStoryIds||[]),...(parent.childStoryIds||[])].includes(row.id)&&!(parent.hiddenDuplicateIds||[]).includes(row.id));
+ const receipt={checked:0,excluded:0,unrepresented:0,reasons:{},examples:[]},failures=[];
+ for(const edge of result.relatedOccurrences||[]){
+  if(edge.relation!=='thread'||edge.leftParentId===edge.rightParentId)continue;
+  const left=byParent.get(edge.leftParentId),right=byParent.get(edge.rightParentId);
+  const source=result.storiesById.get(edge.leftId),target=result.storiesById.get(edge.rightId),parent=parents.get(edge.leftParentId);
+  if(!left||!right||!left.keys.includes('id:'+edge.leftId)||!right.keys.includes('id:'+edge.rightId)){receipt.unrepresented++;continue;}
+  const reasons=[];
+  if(!eligible(source)||!eligible(target))reasons.push('ineligible-time-or-evidence');
+  if(!validUrl(source)||!validUrl(target))reasons.push('invalid-source-url');
+  if(source?.parentId!==edge.leftParentId||target?.parentId!==edge.rightParentId)reasons.push('superseded-parent-edge');
+  if(!visible(source,parent))reasons.push('non-visible-source-member');
+  // An explicit current report-to-report reference can independently establish
+  // the same witness even when the catalog-level edge has been superseded.
+  const direct=source?.threadReference?.relation==='thread'&&source.threadReference.anchorReportId===edge.rightId&&eligible(source)&&eligible(target)&&validUrl(source)&&validUrl(target)&&visible(source,parent)&&source.id!==target.id;
+  const expected=!reasons.length||direct;
+  const witness=left.threadWitnesses.find(w=>w.current.reportId===edge.leftId&&w.other.reportId===edge.rightId);
+  if(expected){
+   receipt.checked++;
+   if(!witness||!left.refs.includes('id:'+edge.rightId)||left.id===right.id||witness.current.url!==new URL(source.canonicalUrl||source.url).href||witness.other.url!==new URL(target.canonicalUrl||target.url).href)failures.push({edge,reasons,expected:'direct source witness',actual:witness||null});
+  }else{
+   receipt.excluded++;
+   for(const reason of reasons)receipt.reasons[reason]=(receipt.reasons[reason]||0)+1;
+   if(receipt.examples.length<8)receipt.examples.push({leftId:edge.leftId,rightId:edge.rightId,reasons});
+   if(witness)failures.push({edge,reasons,expected:'no ineligible direct witness',actual:witness});
+  }
+ }
+ console.log('INS_R14_TYPED_EDGE_COUNT '+JSON.stringify(receipt));
+ expect(failures).toEqual([]);
+ return receipt;
+}
 
 let result, events, normalized;
 beforeAll(async()=>{
@@ -65,20 +106,16 @@ describe('INS-R01 complete event intelligence catalog, actual host edition',()=>
     }
   });
   it('keeps real cross-parent typed edges in the registry without inheriting occurrence identity',()=>{
-    const clock=Math.max(...normalized.map(row=>row.publishedAt));
-    const registry=reconcileStoryRegistry(result,null,clock);
-    const byParent=new Map(registry.records.map(row=>[row.parentId,row]));
-    let checked=0;
-    for(const edge of result.relatedOccurrences||[]){
-      if(edge.relation!=='thread')continue;
-      const left=byParent.get(edge.leftParentId),right=byParent.get(edge.rightParentId);
-      if(!left||!right||!left.keys.includes('id:'+edge.leftId)||!right.keys.includes('id:'+edge.rightId))continue;
-      expect(left.refs).toContain('id:'+edge.rightId);
-      expect(left.id).not.toBe(right.id);
-      checked++;
-    }
-    console.log('INS_R14_TYPED_EDGE_COUNT '+checked);
+    assertRegistryThreadCustody(result,Math.max(...normalized.map(row=>row.publishedAt)));
   });
+  it('retains positive directed thread witnesses from the previously passing actual edition',async()=>{
+    const edition=JSON.parse(fs.readFileSync('benchmarks/insight/age-degradation-r01/registry-positive-20261215.json','utf8'));
+    const reference=Math.max(...edition.stories.map(row=>Number(row.publishedAt)||0));
+    const actual=await normalizeRawStories(edition.stories,'now',DEFAULT_CONFIG,reference);
+    const replay=await runInsightPipeline(async slot=>slot==='now'?actual:[],DEFAULT_CONFIG,new Map(),undefined,undefined,{referenceMs:reference});
+    const receipt=assertRegistryThreadCustody(replay,Math.max(...actual.map(row=>row.publishedAt)));
+    expect(receipt.checked).toBeGreaterThan(0);
+  },120000);
   it('uses one occurrence evidence projection for overview and history without repeating the lead',()=>{
     let checked=0,additional=0;
     for(const event of events.filter(event=>event.lead?.url).slice(0,60)){
