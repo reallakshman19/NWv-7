@@ -1,8 +1,8 @@
 {
-  "contentHash": "b89fdc3ba1c1",
+  "contentHash": "0f8397b3bc47",
   "errors": [],
-  "fetchedAt": 1797335982337,
-  "generatedAt": 1797335984958,
+  "fetchedAt": 1797377567267,
+  "generatedAt": 1797377571840,
   "schemaVersion": 2,
   "sectionCount": 10,
   "sectionHealth": {
@@ -14,15 +14,15 @@
       "thin": false,
       "topSources": [
         {
-          "count": 15,
-          "sourceGroup": "mint"
-        },
-        {
-          "count": 9,
+          "count": 12,
           "sourceGroup": "business_line"
         },
         {
-          "count": 3,
+          "count": 11,
+          "sourceGroup": "mint"
+        },
+        {
+          "count": 4,
           "sourceGroup": "bbc"
         },
         {
@@ -33,13 +33,13 @@
     },
     "entertainment": {
       "qualitySourceGroupCount": 1,
-      "qualityStoryCount": 19,
+      "qualityStoryCount": 20,
       "sourceGroupCount": 1,
-      "storyCount": 19,
+      "storyCount": 20,
       "thin": true,
       "topSources": [
         {
-          "count": 19,
+          "count": 20,
           "sourceGroup": "ndtv"
         }
       ]
@@ -52,19 +52,19 @@
       "thin": false,
       "topSources": [
         {
-          "count": 18,
+          "count": 17,
           "sourceGroup": "the_hindu"
         },
         {
-          "count": 12,
+          "count": 13,
           "sourceGroup": "ndtv"
         }
       ]
     },
     "muscat": {
-      "qualitySourceGroupCount": 2,
+      "qualitySourceGroupCount": 3,
       "qualityStoryCount": 30,
-      "sourceGroupCount": 2,
+      "sourceGroupCount": 3,
       "storyCount": 30,
       "thin": false,
       "topSources": [
@@ -73,7 +73,11 @@
           "sourceGroup": "times_of_oman"
         },
         {
-          "count": 10,
+          "count": 6,
+          "sourceGroup": "oman_observer"
+        },
+        {
+          "count": 4,
           "sourceGroup": "the_arabian_stories"
         }
       ]
@@ -86,15 +90,15 @@
       "thin": false,
       "topSources": [
         {
-          "count": 19,
+          "count": 16,
           "sourceGroup": "ndtv"
         },
         {
-          "count": 6,
+          "count": 8,
           "sourceGroup": "bbc"
         },
         {
-          "count": 5,
+          "count": 6,
           "sourceGroup": "the_hindu"
         }
       ]
@@ -107,20 +111,33 @@
       "thin": false,
       "topSources": [
         {
-          "count": 13,
+          "count": 18,
           "sourceGroup": "gadgets360"
         },
         {
-          "count": 11,
-          "sourceGroup": "the_hindu"
+          "count": 9,
+          "sourceGroup": "ars_technica"
         },
         {
-          "count": 6,
-          "sourceGroup": "ars_technica"
+          "count": 3,
+          "sourceGroup": "the_hindu"
         }
       ]
     },
     "tn": {
+      "qualitySourceGroupCount": 1,
+      "qualityStoryCount": 22,
+      "sourceGroupCount": 1,
+      "storyCount": 22,
+      "thin": true,
+      "topSources": [
+        {
+          "count": 22,
+          "sourceGroup": "the_hindu"
+        }
+      ]
+    },
+    "topStories": {
       "qualitySourceGroupCount": 2,
       "qualityStoryCount": 30,
       "sourceGroupCount": 2,
@@ -129,7 +146,24 @@
       "topSources": [
         {
           "count": 20,
-          "sourceGroup": "dtnext"
+          "sourceGroup": "the_hindu"
+        },
+        {
+          "count": 10,
+          "sourceGroup": "ndtv"
+        }
+      ]
+    },
+    "trichy": {
+      "qualitySourceGroupCount": 2,
+      "qualityStoryCount": 30,
+      "sourceGroupCount": 2,
+      "storyCount": 30,
+      "thin": false,
+      "topSources": [
+        {
+          "count": 20,
+          "sourceGroup": "times_of_india"
         },
         {
           "count": 10,
@@ -137,62 +171,20 @@
         }
       ]
     },
-    "topStories": {
-      "qualitySourceGroupCount": 3,
-      "qualityStoryCount": 30,
-      "sourceGroupCount": 3,
-      "storyCount": 30,
-      "thin": false,
-      "topSources": [
-        {
-          "count": 20,
-          "sourceGroup": "the_hindu"
-        },
-        {
-          "count": 7,
-          "sourceGroup": "ndtv"
-        },
-        {
-          "count": 3,
-          "sourceGroup": "economic_times"
-        }
-      ]
-    },
-    "trichy": {
-      "qualitySourceGroupCount": 3,
-      "qualityStoryCount": 30,
-      "sourceGroupCount": 3,
-      "storyCount": 30,
-      "thin": false,
-      "topSources": [
-        {
-          "count": 20,
-          "sourceGroup": "dtnext"
-        },
-        {
-          "count": 7,
-          "sourceGroup": "times_of_india"
-        },
-        {
-          "count": 3,
-          "sourceGroup": "the_hindu"
-        }
-      ]
-    },
     "world": {
       "qualitySourceGroupCount": 3,
-      "qualityStoryCount": 26,
+      "qualityStoryCount": 27,
       "sourceGroupCount": 3,
-      "storyCount": 26,
+      "storyCount": 27,
       "thin": false,
       "topSources": [
         {
-          "count": 12,
-          "sourceGroup": "bbc"
+          "count": 14,
+          "sourceGroup": "al_jazeera"
         },
         {
-          "count": 8,
-          "sourceGroup": "al_jazeera"
+          "count": 7,
+          "sourceGroup": "bbc"
         },
         {
           "count": 6,
@@ -203,7 +195,7 @@
   },
   "sourceGroupCount": 13,
   "status": "WARN",
-  "storyCount": 285,
+  "storyCount": 279,
   "thresholds": {
     "expectedRetainHours": 36,
     "minSectionSourceGroups": 2,
@@ -223,10 +215,11 @@
     ]
   },
   "warnings": [
+    "Section tn has weak source diversity: 1 source group(s)",
     "Section entertainment has weak source diversity: 1 source group(s)"
   ],
   "window": {
-    "cutoffAt": 1797206376782,
+    "cutoffAt": 1797247964461,
     "retainHours": 36
   }
 }
