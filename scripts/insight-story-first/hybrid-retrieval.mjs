@@ -79,13 +79,15 @@ export function createSemanticRetriever(semantic,records,ledgerIndex,scoreCache,
 }
 // Each channel contributes candidates independently. No hard per-day evidence quota.
 // The shortlist is retrieval only, never a proof of a story relationship.
-export function createHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex,scoreCache,{allowPartialSemantic=false}={}) {
+export function createHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex,scoreCache,{allowPartialSemantic=false,focusUrls=null,focusLimit=null}={}) {
   const lexicalQuery=createRetriever(lexical,policy);
   const entityQuery=createEntityRetriever(entities);
   const semanticQuery=createSemanticRetriever(semantic,records,ledgerIndex,scoreCache,{allowPartial:allowPartialSemantic});
   const byUrl=new Map(records.map(r=>[r.url,r.versions.at(-1)]));
   const byEntity=new Map(entities.documents.map(d=>[d.url,d.keys]));
   const p=policy.retrieval;
+  const focus=focusUrls===null?null:new Set(focusUrls);
+  if(focus&&(!Number.isInteger(focusLimit)||focusLimit<1))throw Error('Explicit focused channel limit required');
   return (url,{limit=p.initialCandidateCount}={})=>{
     const source=byUrl.get(url);
     const semanticAvailable=allowPartialSemantic?Boolean(semanticQuery?.hasAnchor(url)):Boolean(semanticQuery);
@@ -96,25 +98,33 @@ export function createHybridRetriever(lexical,entities,semantic,records,policy,l
       ['entity',p.entityWeight,entityQuery(byEntity.get(url)||[],url)],
       ['semantic',p.semanticWeight,semanticQuery?semanticQuery(url):[]],
     ];
-    const fused=new Map();
+    const fused=new Map(),focused=new Map();
     for(const [channel,weight,rows] of groups){
+      let focusedCount=0;
       for(let i=0;i<rows.length;i++){
         const row=rows[i],prior=fused.get(row.url)||{url:row.url,score:0,channels:{}};
         prior.score+=weight/(p.fusionConstant+i+1);
         prior.channels[channel]={rank:i+1,score:row.score};
         fused.set(row.url,prior);
+        // A global archive can crowd out active peers. Preserve independent
+        // active shortlists from each channel; never use retrieval as identity.
+        if(focus?.has(row.url)&&focusedCount<focusLimit){
+          focusedCount++;const channels=focused.get(row.url)||[];channels.push(channel);focused.set(row.url,channels);
+        }
       }
     }
     const total=fused.size;
     const rows=bestRanked([...fused.values()],limit,(a,b)=>b.score-a.score||a.url.localeCompare(b.url));
     // Explicit null retrieves full combined candidate population for recall audits.
-    return {rows,total,semanticAvailable,...semanticStatus};
+    const focusedRows=focus?[...focused].map(([url,focusChannels])=>({...fused.get(url),focusChannels})).sort((a,b)=>b.score-a.score||a.url.localeCompare(b.url)):null;
+    return {rows,total,semanticAvailable,...semanticStatus,...(focus?{focusedRows}: {})};
   };
 }
 
 // Identical corpus and policy only: corpus changes may alter fusion ranks.
 export function createCachedHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex,previous,previousScores,options={}){
- const version=digest([options.allowPartialSemantic?'hybrid-partial-source-exact-v1':'hybrid-exact-v1',ledgerIndex,digest(lexical),digest(semantic),digest(entities.documents),policy]);
+ const baseVersion=[options.allowPartialSemantic?'hybrid-partial-source-exact-v1':'hybrid-exact-v1',ledgerIndex,digest(lexical),digest(semantic),digest(entities.documents),policy];
+ const version=digest(options.focusUrls==null?baseVersion:[...baseVersion,'active-channel-union-v1',[...new Set(options.focusUrls)].sort(),options.focusLimit]);
  const cache=incrementalCache(previous,version);
  const scores=policy.retrieval.persistSemanticScores===false?null:semanticScoreCache(previousScores,digest(['semantic-score-v1',semantic?.model||null]));
  let retrieve;

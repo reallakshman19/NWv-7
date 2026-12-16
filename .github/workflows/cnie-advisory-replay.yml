@@ -1,0 +1,37 @@
+name: CNIE advisory source replay
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/common-news-intelligence-cnie01'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Retrieve pinned actual source archive
+        run: git fetch --no-tags --depth=1 origin 2487422a3203b2b500a74a7252b83fec2be0807c
+      - name: Actual two-edition specialist replay and relationship diagnostics
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts/cnie
+          set -o pipefail
+          NODE_OPTIONS=--max-old-space-size=6144 node scripts/news-intelligence/replay-specialists.mjs > artifacts/cnie/specialists.json 2> artifacts/cnie/specialists.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cnie-advisory-evidence
+          path: artifacts/cnie/
+          if-no-files-found: warn

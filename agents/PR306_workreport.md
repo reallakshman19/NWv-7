@@ -5,8 +5,8 @@ Mission: common source-supported episode intelligence, not an Insight patch.
 Source: owner request 2026-12-16; architecture and production RCA in shared NWv7 Drive.
 PR: 306 | Branch: feat/common-news-intelligence-cnie01
 Base: 14f101e0d55155047b4abd6b6e9d7c192b90649f | Tested module commits through d4e77584c9bbfcac5be4f0cea8c72bc020445876; replay script 1be11c8753f17c724765ef701c5a221f4ba80df3
-Status: OPEN DRAFT | Stage: 2 | Last completed: typed raw resolution and provisional two-edition registry
-Engineering status: IMPLEMENTED / EARLIER-EDITION GENERALIZATION INSUFFICIENT | Exact next action: execute pinned specialist replay and adjudicate residuals; do not present unexecuted work as validation.
+Status: OPEN DRAFT | Stage: 7 | Last completed: 21-edition source-local cache and registry replay
+Engineering status: ACTIVE DISCOVERY IMPLEMENTED / EARLIER-EDITION GENERALIZATION INSUFFICIENT | Exact next action: examine full specialist replay diagnostics; distinguish classifier rejection from discovery and resolver fragmentation.
 
 Handover in 60 seconds: Existing anchor-centric grouping fragmented 21 incident candidates into seven groups. Develop shared evidence-resolution contracts with deterministic bounded decisions and custody. Known false merger between distinct local incidents must remain visible in evidence. No merge or production deployment.
 
@@ -58,3 +58,6 @@ Source-local event mention index caches exact relevant source content and explic
 
 ### Stage 6 actual evidence
 21 historical rank ledger editions executed using the exact lexical/typed resolver and source-local mention cache. 42,583 reuse / 5,175 computed (89.16% reuse); all 21 fresh/cached mention frames identical and all active source custody preserved. 2,154 recurring anchors / 80 changed IDs (96.29% literal stability); 35 final merge aliases, 24 split records. Final frame extraction 430 ms fresh / 17 ms cached (isolated; not full solver). Original nine changes: seven multi-predecessor reconciliation, two splits. Semantic partial contract also verified against 4,735 sources with exact functions in isolated JS: 4,688 accepted, 47 missing, seven checks pass. Added opt-in actual producer shadow hook using real rank authority and Insight pool; Buzz seed sections only, Following explicit IDs, no automatic user follows or live publication changes. Shadow command and browser verification pending. Scope: no production rerank, no independent adjudication, no claim of full incremental solver equivalence.
+
+### Stage 7 — active-channel discovery and relationship diagnostics
+CNIE shadow provider now preserves the union of independent active lexical, entity and semantic channel shortlists, in addition to historical/global retrieval. Uses existing explicit retrieval limit; cache dependency includes exact active URL set and limit. Existing Insight strict/default path and Main ranking remain unchanged. Added pair-stage attribution against actual pre-existing development labels and up to 100 discovered difficult negatives; classifier and graph evidence stay separate. Added read-only advisory CI to run actual two-edition specialist producer replay. No score improvement or independent validation claimed before results. Full live consumer integration remains pending.

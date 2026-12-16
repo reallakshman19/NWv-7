@@ -11,6 +11,7 @@ import {reconcileEpisodeRegistry} from '../../src/services/newsIntelligence/epis
 import {projectNewsModule} from '../../src/services/newsIntelligence/consumerProjection.mjs';
 import {prepareEventMentionIndex} from '../../src/services/newsIntelligence/eventMentionIndex.mjs';
 import {createSpecialistProvider} from './specialist-provider.mjs';
+import {diagnoseRelationships} from './pair-diagnostics.mjs';
 const local=p=>JSON.parse(readFileSync(new URL('../../'+p,import.meta.url),'utf8'));
 const earlier=local('benchmarks/news-intelligence/cnie05-earlier-edition-receipt.json'),lineage=local('benchmarks/news-intelligence/cnie03-lineage-receipt.json');
 const later=local('benchmarks/news-intelligence/cnie02-typed-receipt.json');
@@ -39,15 +40,17 @@ try{
   const mentionIndex=prepareEventMentionIndex({reports,policy:policy.mentionPolicy,previous:mentionCache});
   const raw=buildRawNeighborhoods({reports,activeUrls:active.map(r=>r.url),policy:policy.rawPolicy,mentionPolicy:policy.mentionPolicy,stopWords:policy.stopWords,frames:mentionIndex.frames});
   let start=performance.now();const baseline=resolveNewsEpisodes({reports,candidates:raw.candidates,policy}),baselineMs=performance.now()-start;
-  start=performance.now();const provider=await createSpecialistProvider({server,reports,referenceMs,policy:specialistPolicy,semantic,previous:cache});
+  start=performance.now();const provider=await createSpecialistProvider({server,reports,referenceMs,policy:specialistPolicy,semantic,activeUrls:active.map(r=>r.url),activeLimit:policy.specialistPolicy.retrievalLimit,previous:cache});
   const args={reports,candidates:raw.candidates,policy,specialistProvider:provider,sourceFrames:mentionIndex.frames},candidate=resolveNewsEpisodes(args),candidateMs=performance.now()-start;
   const reversed=resolveNewsEpisodes({...args,candidates:[...raw.candidates].reverse()});
-  const cold=await createSpecialistProvider({server,reports,referenceMs,policy:specialistPolicy,semantic});
+  const cold=await createSpecialistProvider({server,reports,referenceMs,policy:specialistPolicy,semantic,activeUrls:active.map(r=>r.url),activeLimit:policy.specialistPolicy.retrievalLimit});
   const coldResult=resolveNewsEpisodes({...args,specialistProvider:cold,sourceFrames:null});
   const registry=reconcileEpisodeRegistry({prior,snapshot:{id:'archive:'+referenceMs,referenceMs},episodes:candidate.episodes,namespace:'cnie-shadow',retentionHours:specialistPolicy.historyHours});
   const by=new Map(registry.active.flatMap(e=>e.anchorUrls.map(u=>[u,e.id]))),before=new Map((prior?.active||[]).flatMap(e=>e.anchorUrls.map(u=>[u,e.id]))),shared=[...by.keys()].filter(u=>before.has(u));
   const projections=['annotate','distinct-episodes','coverage','following'].map(mode=>({mode,rows:projectNewsModule({registry,rankedRows:active,mode,limit:mode==='annotate'?active.length:10,followedIds:registry.active.slice(0,2).map(e=>e.id)})}));
-  out.push({referenceMs,reports:reports.length,active:active.length,baselineMs,candidateMs,baseline:score(baseline.episodes,referenceMs===earlier.referenceMs?earlier.labels:later.raw.labeledUrls),candidate:score(candidate.episodes,referenceMs===earlier.referenceMs?earlier.labels:later.raw.labeledUrls),
+  const labels=referenceMs===earlier.referenceMs?earlier.labels:later.raw.labeledUrls;
+  const relationshipDiagnostics=diagnoseRelationships({labels,provider,candidate,frames:mentionIndex.frames,limit:policy.specialistPolicy.retrievalLimit,negativeLimit:100,acceptedTypes:policy.specialistPolicy.acceptedTypes});
+  out.push({relationshipDiagnostics,referenceMs,reports:reports.length,active:active.length,baselineMs,candidateMs,baseline:score(baseline.episodes,referenceMs===earlier.referenceMs?earlier.labels:later.raw.labeledUrls),candidate:score(candidate.episodes,referenceMs===earlier.referenceMs?earlier.labels:later.raw.labeledUrls),
    mentionIndex:mentionIndex.metrics,retrieval:provider.metrics(),specialist:candidate.relationshipEvidence.specialist,reverseEqual:same(candidate,reversed),coldEqual:same(candidate,coldResult),sourceCustody:active.every(r=>by.has(r.url)),shared:shared.length,changed:shared.filter(u=>by.get(u)!==before.get(u)),projections:projections.map(p=>({mode:p.mode,count:p.rows.length,episodeIds:p.rows.map(r=>r.episodeId)}))});
   prior=registry;cache=provider.snapshot();mentionCache=mentionIndex.cache;
  }

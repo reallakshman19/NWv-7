@@ -17,7 +17,7 @@ export async function buildNewsIntelligenceShadow({server,records,referenceMs,se
  const activeUrls=[...new Set([...active.map(r=>r.url),...consumerUrls])].sort();
  const source=prepareEventMentionIndex({reports,policy:policy.mentionPolicy,previous:previous?.mentions});
  const raw=buildRawNeighborhoods({reports,activeUrls,policy:policy.rawPolicy,mentionPolicy:policy.mentionPolicy,stopWords:policy.stopWords,frames:source.frames});
- const specialist=await createSpecialistProvider({server,reports,referenceMs,policy:sourcePolicy,semantic,previous:previous?.specialist});
+ const specialist=await createSpecialistProvider({server,reports,referenceMs,policy:sourcePolicy,semantic,activeUrls,activeLimit:policy.specialistPolicy.retrievalLimit,previous:previous?.specialist});
  const resolution=resolveNewsEpisodes({reports,candidates:raw.candidates,policy,specialistProvider:specialist,sourceFrames:source.frames});
  const registry=reconcileEpisodeRegistry({prior:previous?.registry,snapshot:{id:'shadow:'+referenceMs,referenceMs},episodes:resolution.episodes,namespace:'cnie-shadow',retentionHours:sourcePolicy.historyHours});
  const consumers=buildConsumerShadow({registry,mainRows,insightRows,buzzRows,followedIds,storyLimit,canonicalUrl});
