@@ -1,7 +1,7 @@
 // Real production falsifiers. Run: node scripts/news-intelligence/check-production.mjs
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
-import {resolveEpisodes} from '../../src/services/newsIntelligence/episodeResolver.mjs';
+import {resolveNewsEpisodes as resolveEpisodes} from '../../src/services/newsIntelligence/resolveNewsEpisodes.mjs';
 const receipt=JSON.parse(readFileSync(new URL('../../benchmarks/news-intelligence/cnie01-production-receipt.json',import.meta.url),'utf8'));
 const read=p=>JSON.parse(execFileSync('git',['show',receipt.sourceCommit+':'+p],{encoding:'utf8',maxBuffer:64*1024*1024}));
 const root='public/newsdata/insight_story_first/',manifest=read(root+'manifest.json'),ledger=read('data/insight-story-first/manifest.json');
