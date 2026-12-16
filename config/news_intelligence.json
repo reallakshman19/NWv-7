@@ -1,5 +1,5 @@
 {
-  "version": "cnie-shadow-v1",
+  "version": "cnie-shadow-v2",
   "stopWords": [
     "a",
     "an",
@@ -109,5 +109,34 @@
   "profileLinkWeight": 0.5,
   "profileOverlapWeight": 0.2,
   "profileEvidenceCap": 4,
-  "profileMargin": 2
+  "profileMargin": 2,
+  "mentionPolicy": {
+    "localIncidentPattern": "\\b(?:assault|murder|rape|molestation|robbery|burglary|kidnapp(?:ed|ing)|shooting|homicide|stab(?:bed|bing)|abduction|sexual harassment)\\b",
+    "roundupPattern": "\\b(?:morning digest|evening digest|morning brief|evening brief|breaking news live updates|top news of the day|news roundup|news round-up|the papers:)\\b",
+    "nonPlaceWords": [
+      "police",
+      "court",
+      "school",
+      "hospital",
+      "custody",
+      "jail",
+      "prison",
+      "india",
+      "world",
+      "government",
+      "supreme court",
+      "high court"
+    ],
+    "maxPlaceWords": 4
+  },
+  "rawPolicy": {
+    "maxDocumentFraction": 0.03,
+    "maxPhraseFraction": 0.015,
+    "minimumSharedTerms": 3,
+    "minimumSharedPhrases": 1,
+    "minimumSimilarity": 0.22,
+    "maxNeighbors": 40,
+    "titleWeight": 2,
+    "minimumNeighborScoreMargin": 0
+  }
 }
