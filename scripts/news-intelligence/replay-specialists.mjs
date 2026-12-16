@@ -12,12 +12,13 @@ import {projectNewsModule} from '../../src/services/newsIntelligence/consumerPro
 import {createSpecialistProvider} from './specialist-provider.mjs';
 const local=p=>JSON.parse(readFileSync(new URL('../../'+p,import.meta.url),'utf8'));
 const earlier=local('benchmarks/news-intelligence/cnie05-earlier-edition-receipt.json'),lineage=local('benchmarks/news-intelligence/cnie03-lineage-receipt.json');
+const later=local('benchmarks/news-intelligence/cnie02-typed-receipt.json');
 const ref=earlier.sourceCommit,read=p=>JSON.parse(execFileSync('git',['show',ref+':'+p],{encoding:'utf8',maxBuffer:64*1024*1024}));
 const policy=local('config/news_intelligence.json'),specialistPolicy=local('config/insight_story_first.json');
 const ledger=read('data/insight-story-first/manifest.json'),shards=ledger.shards.map(f=>read('data/insight-story-first/'+f));
 let semantic=null;try{semantic=read('data/insight-story-first/semantic-index.json')}catch(error){console.warn('Semantic archive unavailable:',error.message)}
 const server=await createServer({configFile:false,server:{middlewareMode:true,watch:null},appType:'custom',logLevel:'error'});
-const labels=earlier.labels,score=episodes=>{
+const score=(episodes,labels)=>{
  const group=new Map(episodes.flatMap((e,i)=>e.anchorUrls.map(u=>[u,i]))),pairs=labels.flatMap((g,i)=>g.map(u=>({u,i})));
  const totals={tp:0,fp:0,fn:0,tn:0,missing:0},errors=[];
  for(let i=0;i<pairs.length;i++)for(let j=i+1;j<pairs.length;j++){
@@ -44,7 +45,7 @@ try{
   const registry=reconcileEpisodeRegistry({prior,snapshot:{id:'archive:'+referenceMs,referenceMs},episodes:candidate.episodes,namespace:'cnie-shadow',retentionHours:specialistPolicy.historyHours});
   const by=new Map(registry.active.flatMap(e=>e.anchorUrls.map(u=>[u,e.id]))),before=new Map((prior?.active||[]).flatMap(e=>e.anchorUrls.map(u=>[u,e.id]))),shared=[...by.keys()].filter(u=>before.has(u));
   const projections=['annotate','distinct-episodes','coverage','following'].map(mode=>({mode,rows:projectNewsModule({registry,rankedRows:active,mode,limit:mode==='annotate'?active.length:10,followedIds:registry.active.slice(0,2).map(e=>e.id)})}));
-  out.push({referenceMs,reports:reports.length,active:active.length,baselineMs,candidateMs,baseline:referenceMs===earlier.referenceMs?score(baseline.episodes):null,candidate:referenceMs===earlier.referenceMs?score(candidate.episodes):null,
+  out.push({referenceMs,reports:reports.length,active:active.length,baselineMs,candidateMs,baseline:score(baseline.episodes,referenceMs===earlier.referenceMs?earlier.labels:later.raw.labeledUrls),candidate:score(candidate.episodes,referenceMs===earlier.referenceMs?earlier.labels:later.raw.labeledUrls),
    retrieval:provider.metrics(),specialist:candidate.relationshipEvidence.specialist,reverseEqual:same(candidate,reversed),coldEqual:same(candidate,coldResult),sourceCustody:active.every(r=>by.has(r.url)),shared:shared.length,changed:shared.filter(u=>by.get(u)!==before.get(u)),projections:projections.map(p=>({mode:p.mode,count:p.rows.length,episodeIds:p.rows.map(r=>r.episodeId)}))});
   prior=registry;cache=provider.snapshot();
  }

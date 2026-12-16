@@ -1,0 +1,90 @@
+{
+  "scope": "Retrieval only, not event identity. Pinned 4,735-record as-of source projection and earlier archive exact SHA-256 content embeddings. 22 positive-pair anchor queries; both directions, rank <= configured 40. Union is independent channel coverage, not fused shortlist.",
+  "sourceCommit": "2487422a3203b2b500a74a7252b83fec2be0807c",
+  "embeddingCommit": "0da177e5508f3704403cf4a649797f9ea716c252",
+  "referenceMs": 1797392502364,
+  "records": 4735,
+  "exactVectors": 4688,
+  "missingVectors": 47,
+  "positivePairs": 18,
+  "anchorQueries": 22,
+  "top40": {
+    "lexical": 10,
+    "semantic": 16,
+    "union": 17
+  },
+  "missedPairs": 12,
+  "missedTop40": {
+    "lexical": 4,
+    "semantic": 10,
+    "union": 11
+  },
+  "missedRanks": [
+    {
+      "label": "company market development",
+      "lexical": 78,
+      "semantic": 2
+    },
+    {
+      "label": "bilateral diplomacy",
+      "lexical": 119,
+      "semantic": 2
+    },
+    {
+      "label": "procurement",
+      "lexical": 2,
+      "semantic": 1
+    },
+    {
+      "label": "legislative incident",
+      "lexical": 7,
+      "semantic": 9
+    },
+    {
+      "label": "incident response",
+      "lexical": 4,
+      "semantic": null
+    },
+    {
+      "label": "incident response",
+      "lexical": 218,
+      "semantic": 12
+    },
+    {
+      "label": "incident response",
+      "lexical": 170,
+      "semantic": null
+    },
+    {
+      "label": "trade negotiation",
+      "lexical": 2,
+      "semantic": 11
+    },
+    {
+      "label": "trade negotiation",
+      "lexical": 78,
+      "semantic": 10
+    },
+    {
+      "label": "trade negotiation",
+      "lexical": 46,
+      "semantic": 6
+    },
+    {
+      "label": "trade negotiation",
+      "lexical": 80,
+      "semantic": 19
+    },
+    {
+      "label": "trade negotiation",
+      "lexical": 553,
+      "semantic": 22
+    }
+  ],
+  "limitations": [
+    "Semantic ranks among 4,688 exact-vector reports; lexical ranks among 4,735.",
+    "No entity fusion or specialist adjudication in this diagnostic.",
+    "Known development labels, not independent.",
+    "No claims of relationship recovery."
+  ]
+}

@@ -37,7 +37,7 @@ export function createEntityRetriever(index) {
     return [...scores].map(([url,score])=>({url,score})).sort((a,b)=>b.score-a.score||a.url.localeCompare(b.url));
   };
 }
-export function createSemanticRetriever(semantic,records,ledgerIndex,scoreCache) {
+export function createSemanticRetriever(semantic,records,ledgerIndex,scoreCache,{allowPartial=false}={}) {
   if(!semantic||semantic.ledgerIndex!==ledgerIndex)return null;
   const expected=new Map(records.map(r=>[r.url,createHash('sha256').update(r.versions.at(-1).content).digest('hex')]));
   const dimension=semantic.model.dimension,decoded=new Map(),unique=new Map();
@@ -54,9 +54,9 @@ export function createSemanticRetriever(semantic,records,ledgerIndex,scoreCache)
     }
     decoded.set(url,entry);
   }
-  if(decoded.size!==expected.size)return null;
+  if(!decoded.size||(!allowPartial&&decoded.size!==expected.size))return null;
   const corpusKeys=[...unique.values()].map(e=>e.key);
-  return url=>{
+  const query=url=>{
     const anchor=decoded.get(url);
     if(!anchor)return [];
     const scores=[],byContent=new Map();
@@ -73,19 +73,24 @@ export function createSemanticRetriever(semantic,records,ledgerIndex,scoreCache)
     cached?.finish();
     return scores.sort((a,b)=>b.score-a.score||a.url.localeCompare(b.url));
   };
+  query.hasAnchor=url=>decoded.has(url);
+  query.coverage={indexed:decoded.size,expected:expected.size,missing:expected.size-decoded.size};
+  return query;
 }
 // Each channel contributes candidates independently. No hard per-day evidence quota.
 // The shortlist is retrieval only, never a proof of a story relationship.
-export function createHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex,scoreCache) {
+export function createHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex,scoreCache,{allowPartialSemantic=false}={}) {
   const lexicalQuery=createRetriever(lexical,policy);
   const entityQuery=createEntityRetriever(entities);
-  const semanticQuery=createSemanticRetriever(semantic,records,ledgerIndex,scoreCache);
+  const semanticQuery=createSemanticRetriever(semantic,records,ledgerIndex,scoreCache,{allowPartial:allowPartialSemantic});
   const byUrl=new Map(records.map(r=>[r.url,r.versions.at(-1)]));
   const byEntity=new Map(entities.documents.map(d=>[d.url,d.keys]));
   const p=policy.retrieval;
   return (url,{limit=p.initialCandidateCount}={})=>{
     const source=byUrl.get(url);
-    if(!source)return {rows:[],semanticAvailable:Boolean(semanticQuery)};
+    const semanticAvailable=allowPartialSemantic?Boolean(semanticQuery?.hasAnchor(url)):Boolean(semanticQuery);
+    const semanticStatus=allowPartialSemantic?{semanticCoverage:semanticQuery?.coverage||{indexed:0,expected:records.length,missing:records.length}}:{};
+    if(!source)return {rows:[],semanticAvailable,...semanticStatus};
     const groups=[
       ['lexical',p.lexicalWeight,lexicalQuery(source.title+' '+source.summary,{excludeUrl:url})],
       ['entity',p.entityWeight,entityQuery(byEntity.get(url)||[],url)],
@@ -103,18 +108,18 @@ export function createHybridRetriever(lexical,entities,semantic,records,policy,l
     const total=fused.size;
     const rows=bestRanked([...fused.values()],limit,(a,b)=>b.score-a.score||a.url.localeCompare(b.url));
     // Explicit null retrieves full combined candidate population for recall audits.
-    return {rows,total,semanticAvailable:Boolean(semanticQuery)};
+    return {rows,total,semanticAvailable,...semanticStatus};
   };
 }
 
 // Identical corpus and policy only: corpus changes may alter fusion ranks.
-export function createCachedHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex,previous,previousScores){
- const version=digest(['hybrid-exact-v1',ledgerIndex,digest(lexical),digest(semantic),digest(entities.documents),policy]);
+export function createCachedHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex,previous,previousScores,options={}){
+ const version=digest([options.allowPartialSemantic?'hybrid-partial-source-exact-v1':'hybrid-exact-v1',ledgerIndex,digest(lexical),digest(semantic),digest(entities.documents),policy]);
  const cache=incrementalCache(previous,version);
  const scores=policy.retrieval.persistSemanticScores===false?null:semanticScoreCache(previousScores,digest(['semantic-score-v1',semantic?.model||null]));
  let retrieve;
  return {query(url){return cache.get(url,()=>{
-  retrieve??=createHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex,scores);
+  retrieve??=createHybridRetriever(lexical,entities,semantic,records,policy,ledgerIndex,scores,options);
   return retrieve(url);
  });},metrics:cache.metrics,scoreMetrics:scores?.metrics||null,scoreSnapshot:()=>scores?.snapshot()||null,snapshot:()=>cache.snapshot()};
 }
