@@ -1,6 +1,6 @@
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
-import {resolveEpisodes} from '../../src/services/newsIntelligence/episodeResolver.mjs';
+import {resolveNewsEpisodes} from '../../src/services/newsIntelligence/resolveNewsEpisodes.mjs';
 import {automaticCannotLinks} from '../../src/services/newsIntelligence/eventMentions.mjs';
 import {buildRawNeighborhoods} from '../../src/services/newsIntelligence/rawNeighborhoods.mjs';
 const ref=process.argv[2]||'2487422a3203b2b500a74a7252b83fec2be0807c';
@@ -12,5 +12,5 @@ const n=Number(process.argv[3]||300);
 const active=[...reports].sort((a,b)=>b.publishedAt-a.publishedAt||a.url.localeCompare(b.url)).slice(0,n);
 const raw=buildRawNeighborhoods({reports,activeUrls:active.map(r=>r.url),policy:policy.rawPolicy,mentionPolicy:policy.mentionPolicy,stopWords:policy.stopWords});
 const constraints=automaticCannotLinks({reports,candidates:raw.candidates,policy:policy.mentionPolicy});
-const result=resolveEpisodes({reports,candidates:raw.candidates,policy,cannotLinks:constraints.links});
+const result=resolveNewsEpisodes({reports,candidates:raw.candidates,policy});
 console.log(JSON.stringify({ref,retrieval:raw.metrics,resolution:result.metrics,conflicts:constraints.links,episodes:result.episodes,decisions:result.decisions},null,2));
