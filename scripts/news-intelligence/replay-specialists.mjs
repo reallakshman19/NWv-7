@@ -15,10 +15,19 @@ import {diagnoseRelationships} from './pair-diagnostics.mjs';
 const local=p=>JSON.parse(readFileSync(new URL('../../'+p,import.meta.url),'utf8'));
 const earlier=local('benchmarks/news-intelligence/cnie05-earlier-edition-receipt.json'),lineage=local('benchmarks/news-intelligence/cnie03-lineage-receipt.json');
 const later=local('benchmarks/news-intelligence/cnie02-typed-receipt.json');
+const coverage=local('benchmarks/news-intelligence/cnie06-retrieval-coverage-receipt.json');
 const ref=earlier.sourceCommit,read=p=>JSON.parse(execFileSync('git',['show',ref+':'+p],{encoding:'utf8',maxBuffer:64*1024*1024}));
 const policy=local('config/news_intelligence.json'),specialistPolicy=local('config/insight_story_first.json');
 const ledger=read('data/insight-story-first/manifest.json'),shards=ledger.shards.map(f=>read('data/insight-story-first/'+f));
-let semantic=null;try{semantic=read('data/insight-story-first/semantic-index.json')}catch(error){console.warn('Semantic archive unavailable:',error.message)}
+const semanticByClock=new Map();
+function semanticAt(referenceMs){
+ const semanticRef=referenceMs===earlier.referenceMs?coverage.embeddingCommit:ref;
+ if(!semanticByClock.has(semanticRef)){
+  let index=null;try{index=JSON.parse(execFileSync('git',['show',semanticRef+':data/insight-story-first/semantic-index.json'],{encoding:'utf8',maxBuffer:64*1024*1024}));}catch(error){console.warn('Semantic archive unavailable:',semanticRef,error.message)}
+  semanticByClock.set(semanticRef,index);
+ }
+ return semanticByClock.get(semanticRef);
+}
 const server=await createServer({configFile:false,server:{middlewareMode:true,watch:null},appType:'custom',logLevel:'error'});
 const score=(episodes,labels)=>{
  const group=new Map(episodes.flatMap((e,i)=>e.anchorUrls.map(u=>[u,i]))),pairs=labels.flatMap((g,i)=>g.map(u=>({u,i})));
@@ -35,6 +44,7 @@ const editions=[...new Set([...lineage.referenceMs,earlier.referenceMs])].sort((
 let prior=null,cache=null,mentionCache=null;
 try{
  for(const referenceMs of editions){
+  const semantic=semanticAt(referenceMs);
   const reports=projectLedgerAt(shards,referenceMs,specialistPolicy.historyHours);
   const active=[...reports].sort((a,b)=>b.publishedAt-a.publishedAt||a.url.localeCompare(b.url)).slice(0,lineage.workloads[0].active);
   const mentionIndex=prepareEventMentionIndex({reports,policy:policy.mentionPolicy,previous:mentionCache});

@@ -22,13 +22,19 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Retrieve pinned actual source archive
-        run: git fetch --no-tags --depth=1 origin 2487422a3203b2b500a74a7252b83fec2be0807c
+        run: git fetch --no-tags --depth=1 origin 2487422a3203b2b500a74a7252b83fec2be0807c 0da177e5508f3704403cf4a649797f9ea716c252
       - name: Actual two-edition specialist replay and relationship diagnostics
         continue-on-error: true
         run: |
           mkdir -p artifacts/cnie
           set -o pipefail
-          NODE_OPTIONS=--max-old-space-size=6144 node scripts/news-intelligence/replay-specialists.mjs > artifacts/cnie/specialists.json 2> artifacts/cnie/specialists.log
+          status=0
+          NODE_OPTIONS=--max-old-space-size=6144 node scripts/news-intelligence/replay-specialists.mjs > artifacts/cnie/specialists.json 2> artifacts/cnie/specialists.log || status=$?
+          cat artifacts/cnie/specialists.log
+          if [ "$status" -eq 0 ]; then
+            node -e 'const r=require("./artifacts/cnie/specialists.json");console.log(JSON.stringify(r.editions.map(e=>({referenceMs:e.referenceMs,reports:e.reports,active:e.active,baseline:e.baseline,candidate:e.candidate,stages:e.relationshipDiagnostics.stages,difficultNegativesTested:e.relationshipDiagnostics.difficultNegativesTested,reverseEqual:e.reverseEqual,coldEqual:e.coldEqual,sourceCustody:e.sourceCustody,specialist:e.specialist.metrics,baselineMs:e.baselineMs,candidateMs:e.candidateMs}))))'
+          fi
+          exit "$status"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
