@@ -1,6 +1,6 @@
 // Independent source retrieval. Neighborhoods are candidate evidence, not verified memberships.
 import {extractEventMentions,episodeConflict} from './eventMentions.mjs';
-export function buildRawNeighborhoods({reports,activeUrls,policy,mentionPolicy,stopWords}){
+export function buildRawNeighborhoods({reports,activeUrls,policy,mentionPolicy,stopWords,frames=null}){
   if(!policy||!Array.isArray(stopWords))throw Error("Explicit retrieval policy required");
   const stop=new Set(stopWords),by=new Map(),docs=new Map(),df=new Map(),pf=new Map(),postings=new Map();
   const tokens=t=>(String(t||"").normalize("NFKC").toLowerCase().match(/[\p{L}][\p{L}'-]{2,}/gu)||[]).map(w=>w.replace(/'s$/,"").replace(/ies$/,"y").replace(/(?<=.{4})s$/,"")).filter(w=>!stop.has(w)&&w.length>=3);
@@ -10,7 +10,8 @@ export function buildRawNeighborhoods({reports,activeUrls,policy,mentionPolicy,s
     if(!r.url||by.has(r.url))throw Error("Canonical URLs required");
     by.set(r.url,r);
     const title=new Set(tokens(r.title)),terms=new Set([...title,...tokens(r.summary)]),titlePhrases=new Set(phrases(r.title)),allPhrases=new Set([...titlePhrases,...phrases(r.summary)]);
-    const frame=extractEventMentions(r,mentionPolicy);
+    const frame=frames?frames.get(r.url):extractEventMentions(r,mentionPolicy);
+    if(!frame)throw Error('Missing prepared source mentions: '+r.url);
     docs.set(r.url,{title,terms,titlePhrases,allPhrases,frame});
     for(const t of terms)df.set(t,(df.get(t)||0)+1);
     for(const q of allPhrases){pf.set(q,(pf.get(q)||0)+1);if(!frame.multiEvent)add(postings,q,r.url);}

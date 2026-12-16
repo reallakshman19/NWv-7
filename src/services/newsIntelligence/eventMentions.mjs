@@ -31,8 +31,8 @@ export function episodeConflict(left,right){
   if(left.multiEvent||right.multiEvent||a.length!==1||b.length!==1||a[0].value===b[0].value)return null;
   return {kind:"distinct-local-incident-site",scope:"provisional-episode",left:a[0],right:b[0],limitation:"Explicit primary local incident locations differ; cross-location continuity remains subject to separate causal evidence."};
 }
-export function automaticCannotLinks({reports,candidates,policy}){
-  const by=new Map(reports.map(r=>[r.url,extractEventMentions(r,policy)]));
+export function automaticCannotLinks({reports,candidates,policy,frames=null}){
+  const by=frames||new Map(reports.map(r=>[r.url,extractEventMentions(r,policy)]));
   const result=[];
   for(let i=0;i<candidates.length;i++)for(let j=i+1;j<candidates.length;j++){
     const a=candidates[i],b=candidates[j],e=episodeConflict(by.get(a.anchorUrl),by.get(b.anchorUrl));
@@ -49,10 +49,10 @@ export function instrumentScopes(report,policy){
   for(const f of policy.instrumentFamilies){if(!new RegExp(f.pattern,"iu").test(normalized))continue;const key=JSON.stringify([f.id,names]);if(!seen.has(key)){seen.add(key);scopes.push({kind:"named-bilateral-process",key,family:f.id,parties:names,field,span:String(text),url:report.url});}}
  }return scopes;
 }
-export function typedScopeLinks({reports,candidates,policy}){
- const by=new Map(reports.map(r=>[r.url,r])),frames=new Map(reports.map(r=>[r.url,extractEventMentions(r,policy)])),links=[];
+export function typedScopeLinks({reports,candidates,policy,frames=null}){
+ const by=new Map(reports.map(r=>[r.url,r])),prepared=frames||new Map(reports.map(r=>[r.url,extractEventMentions(r,policy)])),links=[];
  for(let i=0;i<candidates.length;i++)for(let j=i+1;j<candidates.length;j++){
-  const a=candidates[i],b=candidates[j],x=frames.get(a.anchorUrl),y=frames.get(b.anchorUrl);
+  const a=candidates[i],b=candidates[j],x=prepared.get(a.anchorUrl),y=prepared.get(b.anchorUrl);
   if(x.multiEvent||y.multiEvent||Math.abs(by.get(a.anchorUrl).publishedAt-by.get(b.anchorUrl).publishedAt)>policy.instrumentMaxHours*3600000)continue;
   if(x.scopes.length!==1||y.scopes.length!==1||x.scopes[0].key!==y.scopes[0].key||x.scopes[0].field!=="title"&&y.scopes[0].field!=="title")continue;
   links.push({leftId:a.id,rightId:b.id,weight:policy.typedLinkWeight,evidence:{kind:"source-local-bilateral-process",left:x.scopes[0],right:y.scopes[0],limitation:"Continuing process identity, not individual occurrence or confirmed agreement."}});
