@@ -1,0 +1,91 @@
+{
+  "sourceCommit": "2487422a3203b2b500a74a7252b83fec2be0807c",
+  "execution": "precommit module functions executed in isolated JS; repository replay remains to be run",
+  "briefing": {
+    "reports": 4902,
+    "candidates": 108,
+    "pairs": 5778,
+    "groups": 60,
+    "tp": 241,
+    "fp": 0,
+    "fn": 3,
+    "tn": 837,
+    "precision": 1,
+    "recall": 0.9877049180327869,
+    "conflicts": 1,
+    "typedLinks": 6
+  },
+  "raw": {
+    "active": 300,
+    "retained": 4902,
+    "comparisons": 4452,
+    "excludedRoundups": 5,
+    "selected": 1157,
+    "pairs": 44850,
+    "groups": 232,
+    "tp": 97,
+    "fp": 0,
+    "fn": 17,
+    "tn": 414,
+    "precision": 1,
+    "recall": 0.8508771929824561,
+    "typedLinks": 30,
+    "elapsedMs": 4588,
+    "labeledUrls": [
+      [
+        "https://hindustantimes.com/india-news/gases-terribly-toxic-silkyara-fame-australian-rescuer-arnold-dix-warns-of-more-explosions-in-bengal-mine-101797392520173.html",
+        "https://ndtv.com/india-news/bengal-coal-mine-blast-rescue-operations-live-updates-asansol-bengal-mine-blast-tragedy-deaths-chinakuri-coal-mine-eastern-coalfields-suvendu-adhikari-12470550",
+        "https://dtnext.in/news/national/bengal-mine-blast-toll-rises-to-18-around-40-workers-still-trapped",
+        "https://hindustantimes.com/india-news/west-bengal-chinakuri-coal-mine-blast-live-updates-asansol-explosion-death-toll-army-rescue-operation-suvendu-adhikari-101797393926929.html",
+        "https://timesofoman.com//article/180425-india-seven-workers-dead-families-informed-in-asansol-mine-blast",
+        "https://thehindubusinessline.com/news/national/west-bengal-coal-mine-explosion-death-toll-rises-to-18-army-and-australian-experts-join-rescue/article71820793.ece",
+        "https://thehindu.com/news/national/west-bengal/west-bengal-coal-mine-explosion-asansol-blast-rescue-operations-death-toll-live-updates-december-16-2026/article71820747.ece",
+        "https://hindustantimes.com/india-news/7-dead-in-asansol-coal-mine-blast-severely-decomposed-bodies-sent-for-post-mortem-identification-101797382819549.html",
+        "https://ndtv.com/india-news/bengal-coal-mine-tragedy-death-count-rises-to-7-rescue-ops-enter-day-4-12470161",
+        "https://thehindu.com/news/national/west-bengal/trade-unions-demand-strict-action-against-guilty-in-asansol-mine-blast-issue/article71819467.ece"
+      ],
+      [
+        "https://ndtv.com/business-news/india-eu-deal-from-german-cars-italian-pasta-swiss-chocolates-what-gets-cheaper-12470813",
+        "https://ndtv.com/world-news/pm-modi-belgium-visit-geopolitical-shifts-bring-india-eu-closer-trade-pact-marks-new-strategic-chapter-in-brussels-12470988",
+        "https://aljazeera.com/economy/2026/12/16/modi-in-brussels-whats-on-the-agenda-as-eu-india-set-to-sign-trade-deal?traffic_source=rss"
+      ],
+      [
+        "https://thehindu.com/news/national/trump-ko-surrender-kar-diya-narendra-congress-slams-pm-on-india-us-trade-deal-talks/article71821000.ece",
+        "https://hindustantimes.com/india-news/india-us-trade-pact-sector-protection-competitive-edge-over-rivals-were-key-to-negotiations-101797396045382.html",
+        "https://thehindu.com/news/national/india-sees-focus-on-tech-energy-in-us-ties-after-concluding-trade-deal-talks/article71820991.ece",
+        "https://thehindubusinessline.com/news/india-us-interim-trade-deal-legal-review-cabinet-approval-next-no-signing-timeline-yet/article71820845.ece",
+        "https://hindustantimes.com/india-news/sjm-softens-stance-on-india-us-trade-deal-seeks-fine-print-101797362373247.html",
+        "https://dtnext.in/news/business/more-opportunities-booming-for-south-india-cii-hails-us-india-trade-deal",
+        "https://dtnext.in/news/national/delhi-shields-farm-diary-in-interim-us-trade-pact"
+      ],
+      [
+        "https://sports.ndtv.com/ipl-2027/rr-full-squad-live-updates-ipl-2027-auction-complete-list-of-players-bought-by-rajasthan-royals-12466520",
+        "https://sports.ndtv.com/ipl-2027/srh-full-squad-live-updates-ipl-2027-auction-complete-list-of-players-bought-by-sunrisers-hyderabad-12467243",
+        "https://sports.ndtv.com/ipl-2027/pbks-full-squad-ipl-2027-auction-complete-list-of-players-bought-by-punjab-kings-12467330",
+        "https://sports.ndtv.com/ipl-2027/lsg-full-squad-live-updates-ipl-2027-auction-complete-list-of-players-bought-by-lucknow-super-giants-12467341",
+        "https://sports.ndtv.com/ipl-2027/csk-full-squad-live-updates-ipl-2027-auction-complete-list-of-players-bought-by-chennai-super-kings-12467168",
+        "https://sports.ndtv.com/ipl-2027/gt-full-squad-ipl-2027-auction-complete-list-of-players-bought-by-gujarat-titans-12467446",
+        "https://sports.ndtv.com/ipl-2027/rcb-full-squad-live-updates-ipl-2027-auction-complete-list-of-players-bought-by-royal-challengers-bengaluru-12466344",
+        "https://sports.ndtv.com/ipl-2027/mi-full-squad-ipl-2027-auction-complete-list-of-players-bought-by-mumbai-indians-12466891",
+        "https://sports.ndtv.com/ipl-2027/dc-full-squad-ipl-2027-auction-complete-list-of-players-bought-by-delhi-capitals-12467568",
+        "https://sports.ndtv.com/cricket/kkr-full-squad-live-updates-ipl-2027-auction-complete-list-of-players-bought-by-kolkata-knight-riders-12466463"
+      ],
+      [
+        "https://aljazeera.com/news/2026/12/16/man-faces-29-manslaughter-charges-over-2010-new-zealand-mine-disaster?traffic_source=rss"
+      ],
+      [
+        "https://thehindu.com/news/national/india-deadliest-coal-mine-disasters-major-tragedies-since-1936-bengal-asansol-coal-mine-blast/article71818053.ece"
+      ],
+      [
+        "https://thehindu.com/news/the-hindu-morning-digest-december-16-2026/article71820030.ece"
+      ]
+    ]
+  },
+  "checks": {
+    "localSeparated": true,
+    "rawRetrospectiveSeparate": true,
+    "rawRoundupSeparate": true,
+    "rawOrderInvariant": true,
+    "rawCustody": true
+  }
+}
