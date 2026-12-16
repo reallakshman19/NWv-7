@@ -1,0 +1,89 @@
+{
+  "implementationCommit": "9910f44f1fb21ad2cb98f9bc3b41dd0412fe92bc",
+  "execution": "Actual committed functions evaluated in isolated JS with immutable archived directional graph evidence; no fresh graph inference, browser, CI, or independent labels.",
+  "sourceCommit": "2487422a3203b2b500a74a7252b83fec2be0807c",
+  "editions": [
+    {
+      "auditCommit": "0da177e5508f3704403cf4a649797f9ea716c252",
+      "referenceMs": 1797392502364,
+      "retained": 4735,
+      "active": 300,
+      "archivedAnchors": 30,
+      "baseline": {
+        "tp": 6,
+        "fp": 1,
+        "fn": 12,
+        "tn": 647,
+        "groups": 251,
+        "ms": 2760
+      },
+      "candidate": {
+        "tp": 6,
+        "fp": 1,
+        "fn": 12,
+        "tn": 647,
+        "groups": 251,
+        "ms": 2983
+      },
+      "specialist": {
+        "queried": 299,
+        "semanticQueriesWithArchivedEvidence": 30,
+        "retrievedEdges": 1200,
+        "compared": 17,
+        "accepted": 5,
+        "mentions": 0
+      }
+    },
+    {
+      "auditCommit": "2487422a3203b2b500a74a7252b83fec2be0807c",
+      "referenceMs": 1797400573929,
+      "retained": 4902,
+      "active": 300,
+      "archivedAnchors": 36,
+      "baseline": {
+        "tp": 97,
+        "fp": 0,
+        "fn": 17,
+        "tn": 414,
+        "groups": 231,
+        "ms": 3251
+      },
+      "candidate": {
+        "tp": 97,
+        "fp": 0,
+        "fn": 17,
+        "tn": 414,
+        "groups": 231,
+        "ms": 3175
+      },
+      "specialist": {
+        "queried": 295,
+        "semanticQueriesWithArchivedEvidence": 36,
+        "retrievedEdges": 1437,
+        "compared": 25,
+        "accepted": 6,
+        "mentions": 0
+      }
+    }
+  ],
+  "lineage": {
+    "shared": 135,
+    "stable": 126,
+    "changed": 9
+  },
+  "checks": {
+    "reverseEqual": true,
+    "sourceCustody": true,
+    "nonBridgingSingleton": true,
+    "annotateOrder": true,
+    "distinctTop10": true,
+    "reciprocalEvidence": true,
+    "earlierNegativeSeparation": false
+  },
+  "limitations": [
+    "Archived production graph covers only ranked anchors",
+    "No fresh semantic vectors or source claims evaluated in this run",
+    "Prior fixed development labels, not blinded",
+    "No measured recognition improvement"
+  ]
+}
