@@ -4,9 +4,9 @@
 Mission: common source-supported episode intelligence, not an Insight patch.
 Source: owner request 2026-12-16; architecture and production RCA in shared NWv7 Drive.
 PR: 306 | Branch: feat/common-news-intelligence-cnie01
-Base: 14f101e0d55155047b4abd6b6e9d7c192b90649f | Tested implementation HEAD: 2b6f6876d8ec28a2c2d3d1905e70f898a6f6ea67
-Status: OPEN DRAFT | Stage: 2 | Last completed: common resolver and exact production replay
-Engineering status: IMPLEMENTED with known false merger | Exact next action: source-grounded contradiction extraction and raw article-level integration.
+Base: 14f101e0d55155047b4abd6b6e9d7c192b90649f | Tested module commits through d4e77584c9bbfcac5be4f0cea8c72bc020445876; replay script 1be11c8753f17c724765ef701c5a221f4ba80df3
+Status: OPEN DRAFT | Stage: 2 | Last completed: typed raw resolution and provisional two-edition registry
+Engineering status: IMPLEMENTED / DEVELOPMENT REPLAY VALIDATED | Exact next action: independent raw holdout, identity churn and incremental recomputation, live shadow publication.
 
 Handover in 60 seconds: Existing anchor-centric grouping fragmented 21 incident candidates into seven groups. Develop shared evidence-resolution contracts with deterministic bounded decisions and custody. Known false merger between distinct local incidents must remain visible in evidence. No merge or production deployment.
 
@@ -32,3 +32,11 @@ Resolve parent episodes separately from reports and occurrences; preserve proven
 - 626 ms isolated runtime observed in tool environment, excludes fetching and production I/O. No browser or CI claimed. No merge or deployment. Main untouched.
 - Proposed algorithm has configurable JSON policy; UI settings exposure pending. Candidate associations are provisional, not stable episode IDs. Reuses upstream candidate neighborhoods: no raw 300-article pre-ranking proof yet.
 - Next: extract scoped identity conflicts and mention-level source references; compare 300 real active reports, then stable IDs, incremental reconciliation and consumer adapters. No event-specific production rules.
+
+## Stage 3 — CNIE-02A/B, CNIE-03 and CNIE-04 partial
+- Automatic location contradiction corrected the prior local false merger. 108 briefings: TP 241 FP 0 FN 3 TN 837; precision 100%, recall 98.77% on development labels, not a holdout.
+- Raw 300 articles: first raw prototype TP 81 FP 9 FN 33 TN 405. Typed process and retrospective exclusion prototype TP 97 FP 0 FN 17 TN 414; 528 development pairs (33 labels), precision 100%, recall 85.09%; 4,452 indexed historical comparisons, 44,850 active pairs, 232 groups. Five non-bridging source reports retained. No loss of active report URLs. Reversal invariant. Both Asansol and Azure briefing groups retained; three original briefing FNs remain. Raw mine 10 candidates in two groups; bilateral scopes leave two groups per agreement. No claim that all raw results are correct.
+- Common stable ID registry, as-of ledger projection and consumer projection implemented. Two actual consecutive archives: 4,735 and 4,902 available reports, 300 active each, 251 and 231 episodes; 135 shared anchors, 126 stable IDs (93.33%), 107 retained episode identities, 124 creations, four multiple-predecessor reconciliations, four aliases and two splits. Nine recurring anchors changed IDs: review required. Registry is full replay plus lineage, NOT incremental computation. Current evidence candidate URLs are provisional neighborhoods, not verified occurrence memberships.
+- Four projection policies exercised: annotate preserves all 300 input ranks; distinct top ten returns ten different IDs; Following two requested IDs; coverage provides provisional source counts. These are API exercises, not actual Main/Insight/Buzz/Following integration or browser evidence.
+- Critical tests: known conflict, historic retrospective and roundup non-bridging, old mine/tech consolidation; raw incomplete grouping remains. General raw order invariant and source custody, registry ordering and consumer input ranking preservation. All metrics derived from actual archived sources with hand labels in development receipt; no independent held-out accuracy. No CI/browser claim. No merge or live changes. 
+- Next: review nine identity shifts, full-vs-incremental equality and 21-edition history; source-local instrument/object and alias evidence, independent 200 relationship holdout and 100 difficult negatives; 90 paired timing runs; actual Insight shadow publication then UI journeys and configurable settings.
