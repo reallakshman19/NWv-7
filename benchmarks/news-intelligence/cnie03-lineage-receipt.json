@@ -1,0 +1,36 @@
+{
+  "sourceCommit": "2487422a3203b2b500a74a7252b83fec2be0807c",
+  "referenceMs": [
+    1797392502364,
+    1797400573929
+  ],
+  "workloads": [
+    {
+      "sources": 4735,
+      "active": 300,
+      "episodes": 251
+    },
+    {
+      "sources": 4902,
+      "active": 300,
+      "episodes": 231
+    }
+  ],
+  "sharedAnchors": 135,
+  "stableAnchorIds": 126,
+  "retainedEpisodes": 107,
+  "lineage": {
+    "create": 124,
+    "reconcile-multiple": 4,
+    "merge-alias": 4,
+    "split": 2
+  },
+  "checks": {
+    "orderInvariant": true,
+    "mainRankUnchanged": true,
+    "distinctTop10": true,
+    "followingMatches": true,
+    "coverageCounts": true,
+    "custody": true
+  }
+}
