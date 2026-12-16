@@ -240,5 +240,14 @@
     "maxNeighbors": 40,
     "titleWeight": 2,
     "minimumNeighborScoreMargin": 0
+  },
+  "specialistPolicy": {
+    "acceptedTypes": [
+      "same-story",
+      "same-occurrence",
+      "same-report"
+    ],
+    "linkWeight": 1.8,
+    "retrievalLimit": 40
   }
 }
