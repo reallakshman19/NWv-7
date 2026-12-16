@@ -1,7 +1,7 @@
 // Shared provisional episode resolution. No consumer ranking or presentation dependencies.
 // Input: canonical source records and candidate evidence neighborhoods; output: non-destructive associations.
 // Publisher groups are corroborating labels, not proof of independent reporting.
-export function resolveEpisodes({reports,candidates,policy:p,cannotLinks=[]}) {
+export function resolveEpisodes({reports,candidates,policy:p,cannotLinks=[],typedLinks=[],nonBridgingIds=[]}) {
   if(!p?.version||!Array.isArray(p.stopWords))throw Error("Explicit CNIE policy required");
   const numeric=["maxTermFraction","maxPhraseFraction","titleWeight","minimumShared","minimumContainment","minimumSimilarity","minimumContextTerms","alternativeSimilarity","standaloneSimilarity","standaloneContextTerms","weakSimilarity","weakPenalty","containmentWeight","reciprocalWeight","minimumGroupCoverage","minimumProfileSize","minimumProfilePublishers","minimumProfileLinks","minimumProfileOverlap","profileLinkWeight","profileOverlapWeight","profileEvidenceCap","profileMargin"];
   for(const key of numeric)if(!Number.isFinite(p[key])||p[key]<0)throw Error("Invalid policy: "+key);
@@ -28,6 +28,8 @@ export function resolveEpisodes({reports,candidates,policy:p,cannotLinks=[]}) {
   const sets=rows.map(x=>new Set(x.memberUrls));
   const key=(a,b)=>JSON.stringify([a,b].sort());
   const veto=new Map(cannotLinks.map(e=>{if(!e.evidence||!e.leftId||!e.rightId)throw Error("Cannot-link requires source evidence");return [key(e.leftId,e.rightId),e.evidence]}));
+  const typed=new Map(typedLinks.map(e=>[key(e.leftId,e.rightId),e]));
+  const nonBridging=new Set(nonBridgingIds);
   const edges=Array.from({length:n},()=>Array(n).fill(null));let positiveCount=0;
   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
     const shared=[...sets[i]].filter(u=>sets[j].has(u));
@@ -39,9 +41,11 @@ export function resolveEpisodes({reports,candidates,policy:p,cannotLinks=[]}) {
     const positive=(shared.length>=p.minimumShared&&containment>=p.minimumContainment&&similarity>=p.minimumSimilarity&&terms.length>=p.minimumContextTerms)||(shared.length>0&&similarity>=p.alternativeSimilarity&&terms.length>=p.minimumContextTerms)||(similarity>=p.standaloneSimilarity&&common.filter(rare).length>=p.standaloneContextTerms);
     const weak=shared.length>=p.minimumShared&&containment>=p.minimumContainment&&similarity<p.weakSimilarity&&terms.length===0;
     const conflict=veto.get(key(rows[i].id,rows[j].id))||null;
-    const weight=conflict?0:positive?1+similarity+containment*p.containmentWeight+reciprocal*p.reciprocalWeight:weak?-p.weakPenalty:0;
+    const scope=typed.get(key(rows[i].id,rows[j].id));
+    const nonBridge=nonBridging.has(rows[i].id)||nonBridging.has(rows[j].id);
+    const weight=conflict||nonBridge?0:scope?Math.max(scope.weight,positive?1+similarity+containment*p.containmentWeight+reciprocal*p.reciprocalWeight:0):positive?1+similarity+containment*p.containmentWeight+reciprocal*p.reciprocalWeight:weak?-p.weakPenalty:0;
     if(weight>0)positiveCount++;
-    edges[i][j]=edges[j][i]={weight,similarity,containment,shared:shared.length,reciprocal,terms,conflict};
+    edges[i][j]=edges[j][i]={weight,similarity,containment,shared:shared.length,reciprocal,terms,conflict,scope:scope?.evidence||null};
   }
   const groups=rows.map((_,i)=>[i]),decisions=[];
   while(true){
@@ -58,7 +62,7 @@ export function resolveEpisodes({reports,candidates,policy:p,cannotLinks=[]}) {
     groups[best.a]=best.ids;groups.splice(best.b,1);
   }
   function profile(i,g){
-    if(g.some(j=>edges[i][j].conflict))return null;
+    if(nonBridging.has(rows[i].id)||g.some(j=>edges[i][j].conflict||nonBridging.has(rows[j].id)))return null;
     const anchor=rows[i].anchorUrl,own=by.get(anchor).sourceGroup,us=new Set(g.flatMap(k=>rows[k].memberUrls)),witnesses=[];
     for(const q of phrases.get(anchor)){
       const [a,b]=q.split(" ");if((pdf.get(q)||0)/by.size>p.maxPhraseFraction||!rare(a)||!rare(b))continue;
