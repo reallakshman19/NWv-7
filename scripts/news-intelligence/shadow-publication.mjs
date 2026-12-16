@@ -1,0 +1,25 @@
+// Explicit producer-side shadow only; uses genuine current rank authority and
+// Insight candidate pool. Never replaces the live manifest or Main ranking.
+import {prepareEventMentionIndex} from '../../src/services/newsIntelligence/eventMentionIndex.mjs';
+import {buildRawNeighborhoods} from '../../src/services/newsIntelligence/rawNeighborhoods.mjs';
+import {resolveNewsEpisodes} from '../../src/services/newsIntelligence/resolveNewsEpisodes.mjs';
+import {reconcileEpisodeRegistry} from '../../src/services/newsIntelligence/episodeRegistry.mjs';
+import {projectLedgerAt} from '../../src/services/newsIntelligence/ledgerAt.mjs';
+import {buildConsumerShadow} from '../../src/services/newsIntelligence/consumerShadow.mjs';
+import {createSpecialistProvider} from './specialist-provider.mjs';
+export async function buildNewsIntelligenceShadow({server,records,referenceMs,semantic,policy,sourcePolicy,activeLimit,mainRows,insightRows,buzzRows,followedIds,storyLimit,canonicalUrl,previous}){
+ if(!Number.isInteger(activeLimit)||activeLimit<1||!Array.isArray(followedIds))throw Error('Explicit shadow workload required');
+ const reports=projectLedgerAt([records],referenceMs,sourcePolicy.historyHours),by=new Map(reports.map(r=>[r.url,r]));
+ const active=[...reports].sort((a,b)=>b.publishedAt-a.publishedAt||a.url.localeCompare(b.url)).slice(0,activeLimit);
+ // Preserve the actual consumer anchors, including eligible historical ranked
+ // articles outside the active acquisition slice. Unknown URLs stay unresolved.
+ const consumerUrls=[...mainRows,...insightRows,...buzzRows].map(r=>canonicalUrl(r.anchorUrl||r.url||r.link)).filter(u=>by.has(u));
+ const activeUrls=[...new Set([...active.map(r=>r.url),...consumerUrls])].sort();
+ const source=prepareEventMentionIndex({reports,policy:policy.mentionPolicy,previous:previous?.mentions});
+ const raw=buildRawNeighborhoods({reports,activeUrls,policy:policy.rawPolicy,mentionPolicy:policy.mentionPolicy,stopWords:policy.stopWords,frames:source.frames});
+ const specialist=await createSpecialistProvider({server,reports,referenceMs,policy:sourcePolicy,semantic,previous:previous?.specialist});
+ const resolution=resolveNewsEpisodes({reports,candidates:raw.candidates,policy,specialistProvider:specialist,sourceFrames:source.frames});
+ const registry=reconcileEpisodeRegistry({prior:previous?.registry,snapshot:{id:'shadow:'+referenceMs,referenceMs},episodes:resolution.episodes,namespace:'cnie-shadow',retentionHours:sourcePolicy.historyHours});
+ const consumers=buildConsumerShadow({registry,mainRows,insightRows,buzzRows,followedIds,storyLimit,canonicalUrl});
+ return {publication:{version:policy.version,referenceMs,mode:'shadow-only',registry,consumers,metrics:{activeAcquisition:active.length,consumerAnchors:new Set(consumerUrls).size,resolvedAnchors:activeUrls.length,raw:raw.metrics,mentionIndex:source.metrics,specialist:specialist.metrics(),resolution:resolution.metrics,relationshipEvidence:resolution.relationshipEvidence.specialist.metrics}},cache:{registry,mentions:source.cache,specialist:specialist.snapshot()}};
+}

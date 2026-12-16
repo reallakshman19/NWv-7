@@ -14,7 +14,7 @@ import {storyIdentityRegistry} from './insight-story-first/story-identity.mjs';
 import {observedSourceRevisions} from './insight-story-first/source-revisions.mjs';
 import {proceduralClaimIdentity} from './insight-story-first/event-references.mjs';
 import {readFile,writeFile,mkdir,rename,readdir,unlink} from 'node:fs/promises';
-import {join} from 'node:path';
+import {join,resolve as resolvePath,dirname} from 'node:path';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {createServer} from 'vite';
@@ -162,6 +162,29 @@ try{
  const pool={version:1,referenceMs:manifest.referenceMs,preferenceFingerprint:authority.preferenceFingerprint,rankingPolicyVersion:authority.rankingPolicyVersion,agePolicy,stories:grouped};
  const poolFile='candidates-'+hash(pool)+'.json';await atomicIfChanged(join(output,poolFile),pool);
  const publication={version:1,candidatePool:{file:poolFile,count:candidates.length,issueCount},selectionMode:'rolling-evidence',rankedAt:authority.rankedAt,referenceMs:manifest.referenceMs,rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,rankedCount:authority.rows.length,rankDiagnostics:authority.rankDiagnostics||null,semanticAvailable,rankCoverage,editorialPolicy:{version:1,weights:validateEditorialWeights(rankPolicy.editorialWeights),ageDegradation:agePolicy},stories:summaries};
+ // Optional explicit CNIE shadow output. No live publication authority changes.
+ const shadowPath=arg('--cnie-shadow-output');
+ if(shadowPath){
+  try{
+   const resolvedShadow=resolvePath(shadowPath);
+   const liveDirectory=resolvePath(output);
+   if(resolvedShadow===liveDirectory||resolvedShadow.startsWith(liveDirectory+'/')||resolvedShadow.startsWith(liveDirectory+'\\\\'))throw Error('Use a separate CNIE shadow output path');
+   const {buildNewsIntelligenceShadow}=await import('./news-intelligence/shadow-publication.mjs');
+   const commonPolicy=await read('config/news_intelligence.json');
+   const currentRank=rankLedger.editions.find(e=>e.rankedAt===authority.rankedAt);
+   if(!currentRank)throw Error('Current rank observation missing');
+   const shadowCachePath=arg('--cnie-shadow-cache');
+   const priorShadow=shadowCachePath?await optional(shadowCachePath):null;
+   const followingPath=arg('--cnie-followed-ids');
+   const followedIds=followingPath?await read(followingPath):[];
+   // Actual section sources for Buzz, not a claim of its reader's full rolling ranking.
+   const buzzRows=[...(snapshot.sections?.technology||[]),...(snapshot.sections?.entertainment||[])];
+   const shadow=await buildNewsIntelligenceShadow({server,records,referenceMs:manifest.referenceMs,semantic,policy:commonPolicy,sourcePolicy:policy,activeLimit:Number(arg('--cnie-active-limit')),mainRows:currentRank.rows,insightRows:grouped,buzzRows,followedIds,storyLimit:rankPolicy.storyLimit,canonicalUrl:url=>url?newsUrl({url}):null,previous:priorShadow});
+   await mkdir(dirname(resolvedShadow),{recursive:true});await atomic(resolvedShadow,shadow.publication);
+   if(shadowCachePath){await mkdir(dirname(resolvePath(shadowCachePath)),{recursive:true});await atomic(resolvePath(shadowCachePath),shadow.cache);}
+   console.log('[CNIE shadow]',JSON.stringify(shadow.publication.metrics));
+  }catch(error){console.warn('[CNIE shadow] Non-blocking shadow computation:',error.message);}
+ }
  // Publish full reader edition as one Git transaction. The rank trace and
  // unresolved evidence remain in producer storage, never in browser payload.
  if(graph.cache!==priorClaims)await atomic(join(root,'editorial-claim-cache.json'),graph.cache);
