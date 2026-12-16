@@ -1,7 +1,7 @@
 // Replay exact archived production data; no network or current-time dependence.
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
-import {resolveEpisodes} from '../../src/services/newsIntelligence/episodeResolver.mjs';
+import {resolveNewsEpisodes as resolveEpisodes} from '../../src/services/newsIntelligence/resolveNewsEpisodes.mjs';
 const ref=process.argv[2]||'2487422a3203b2b500a74a7252b83fec2be0807c';
 const read=path=>JSON.parse(execFileSync('git',['show',ref+':'+path],{maxBuffer:64*1024*1024,encoding:'utf8'}));
 const root='public/newsdata/insight_story_first/';
