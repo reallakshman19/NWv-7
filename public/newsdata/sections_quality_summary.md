@@ -2,7 +2,7 @@
 
 - Status: **WARN**
 - Schema: `2`
-- Content hash: `3708132ed028`
+- Content hash: `8849c7057bd7`
 - Sections: `10`
 - Stories: `287`
 - Source groups: `14`
@@ -12,7 +12,7 @@
 
 | Section | Stories | Sources | Thin |
 |---|---:|---:|---|
-| topStories | 30 | 3 | False |
+| topStories | 30 | 2 | False |
 | india | 30 | 2 | False |
 | tn | 30 | 2 | False |
 | trichy | 30 | 3 | False |
