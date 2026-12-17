@@ -267,7 +267,10 @@ try{
     const {prepareProspectiveAzureIntake,readProspectiveReferenceCapture}=await import('./news-intelligence/replay-azure-official-reference.mjs');
     const {projectOfficialIntakePreview}=await import('./news-intelligence/project-official-intake-preview.mjs');
     const input=await readProspectiveReferenceCapture(actualCapture);
-    const prepared=prepareProspectiveAzureIntake(input);
+    const prepare=input.adapter==='pib-mine'
+     ? (await import('./news-intelligence/replay-pib-mine-reference.mjs')).prepareProspectivePibMineIntake
+     : prepareProspectiveAzureIntake;
+    const prepared=prepare(input);
     // Date the intake by its actual new observation clock. Never try to
     // place these versions in the frozen edition / normal ranked pool.
     if(input.referenceMs<=manifest.referenceMs||
@@ -279,14 +282,19 @@ try{
     const earlier=projectOfficialIntakePreview({authority,claims,referenceMs:manifest.referenceMs});
     const conflicting=projectOfficialIntakePreview({authority,claims:prepared.wrongClaim?[prepared.wrongClaim]:[],referenceMs});
     const oneOrigin=projectOfficialIntakePreview({authority:authority.map(a=>({...a,evidence:a.evidence.slice(0,1)})),claims,referenceMs});
+    const sourceControls=input.adapter==='pib-mine'?{
+     sameIssuerSecondDocument:prepare({...input,analyst:input.other}).authority.length,
+     declaredSourceDerivative:prepare({...input,analyst:input.early}).authority.length,
+    }:{};
     const decor=card=>({...card,headline:prepared.results.sourceEvidence.later.title,sourceUrl:input.later.url});
     shadow.publication.officialIntakePreview={mode:'prospective-private-publisher-preview',archiveReferenceMs:manifest.referenceMs,
-     intakeReferenceMs:referenceMs,manifestSha256:pinned.manifestSha256,initialAuthorityCount:0,
+     sourceAdapter:input.adapter,intakeReferenceMs:referenceMs,manifestSha256:pinned.manifestSha256,initialAuthorityCount:0,
      officialRecordsParsed:Number(Boolean(prepared.results.sourceEvidence.official)),
      independentlyScopedAuthorityCount:authority.length,sourceClaimsParsed:claims.length,
      cards:preview.cards.map(decor),decisions:preview.decisions,
-     controls:{noSeed:empty.cards.length,beforeIntake:earlier.cards.length,wrongScope:conflicting.cards.length,oneOrigin:oneOrigin.cards.length},
+     controls:{noSeed:empty.cards.length,beforeIntake:earlier.cards.length,wrongScope:conflicting.cards.length,oneOrigin:oneOrigin.cards.length,...sourceControls},
      mainOrderPreserved:true,normalRankedCards:shadow.publication.insightWitnessProjection.baseline.length,
+     ...(input.adapter==='pib-mine'?{scopedSourceEvidence:prepared.results.sourceEvidence}:{}),
      sourceCaptureDigests:Object.fromEntries(['official','other','analyst','later','early'].map(k=>[k,input[k].pageSha256])),
      published:false};
    }

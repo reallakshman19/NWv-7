@@ -50,3 +50,19 @@ test('generic exact authority does not qualify without the independent official 
   assert.equal(r.decisions[0].reason,'missing-independent-official-seed');
  }
 });
+
+test('a scoped verified official document is evidence, not an official occurrence identifier',()=>{
+ const authority={...a,officialOccurrenceId:undefined,authorityBasis:'scoped-official-document',
+  evidence:[{...a.evidence[0],documentId:'pib:123',sourceVersion:'pinned-bulletin'},a.evidence[1]]};
+ const claim={...x,officialOccurrenceId:undefined};
+ const r=render({authority:[authority],claims:[claim],referenceMs:cutoff});
+ assert.equal(r.cards.length,1);
+ assert.equal(r.cards[0].authorityEvidence[0].documentId,'pib:123');
+ assert.ok(!('officialOccurrenceId' in r.cards[0]));
+ for(const unsupported of [
+  {...authority,authorityBasis:undefined},
+  {...authority,evidence:[{...authority.evidence[0],documentId:undefined},a.evidence[1]]},
+  {...authority,evidence:[authority.evidence[0],{...authority.evidence[0],documentId:'pib:456',copyId:'other-document'}]},
+ ]) assert.equal(render({authority:[unsupported],claims:[claim],referenceMs:cutoff}).cards.length,0);
+ assert.equal(render({authority:[authority],claims:[{...claim,unitId:'different'}],referenceMs:cutoff}).cards.length,0);
+});

@@ -1,0 +1,169 @@
+{
+  "mode": "prospective-private-publisher-preview",
+  "archiveReferenceMs": 1797530498649,
+  "sourceAdapter": "pib-mine",
+  "intakeReferenceMs": 1797535402440,
+  "manifestSha256": "66e45c490df54cf7c0d801b04ca4a777d8deec69ecc14ae4e3391df2a076e578",
+  "initialAuthorityCount": 0,
+  "officialRecordsParsed": 1,
+  "independentlyScopedAuthorityCount": 1,
+  "sourceClaimsParsed": 1,
+  "cards": [
+    {
+      "kind": "unranked-official-intake-preview",
+      "incidentId": "coal-mine:asansol:chinakuri|no-3|2026-12-13|explosion",
+      "occurrenceKey": "coal-mine:asansol:chinakuri|no-3|2026-12-13|explosion",
+      "facilityId": "coal-mine:asansol:chinakuri",
+      "unitId": "no-3",
+      "occurrenceDate": "2026-12-13",
+      "incidentType": "explosion",
+      "verifiedAt": 1797535339403,
+      "authorityEvidence": [
+        {
+          "kind": "official",
+          "originId": "india-ministry-of-coal",
+          "copyId": "aa47b3ca32045150e6235e7a0c2ff62f99e875a503b731f0dc7a53569f594cd0",
+          "documentId": "pib:2349197",
+          "observedAt": 1797535339055,
+          "sourceUrl": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2349197&lang=1&reg=3",
+          "sourceVersion": "05eb02ad3a851b961fc36dae18cff7cf0566677453b520e634929d7f6d878a81"
+        },
+        {
+          "kind": "reporting",
+          "originId": "indian-express",
+          "copyId": "905e05d4f19ebd77f7555ea5f216846951250617f9ef54162f35cdc805499ae0",
+          "observedAt": 1797535339403,
+          "sourceUrl": "https://indianexpress.com/article/cities/kolkata/bengal-mine-blast-workers-feared-trapped-coal-mine-blast-west-bengals-asansol-11004289/",
+          "sourceVersion": "801a4376796981bf9fc74961e915a9ee951e54c839f916d40bee4dbf8c966cdb"
+        }
+      ],
+      "attachments": [
+        {
+          "sourceUrl": "https://apnews.com/article/caad8496470761ed5377c892d8fa0ab6",
+          "originId": "associated-press",
+          "sourceVersion": "f77c70f8be41e799e575c7865b6bfde7dce6635309e0264c96314c42a2d557df",
+          "observedAt": 1797535340147,
+          "role": "response",
+          "sourceEvidence": {
+            "kind": "scoped-explosion-followup",
+            "spanSha256": "9443ce72fb55647849a726b0e108c0b0059f2bc523b1ea6789dcb4a56b44ba1d"
+          },
+          "kind": "exact-occurrence-attachment",
+          "reportId": "https://apnews.com/article/caad8496470761ed5377c892d8fa0ab6",
+          "incidentId": "coal-mine:asansol:chinakuri|no-3|2026-12-13|explosion",
+          "occurrenceKey": "coal-mine:asansol:chinakuri|no-3|2026-12-13|explosion",
+          "authorityVote": false,
+          "mayBridge": false
+        }
+      ],
+      "authorityVote": false,
+      "mayBridge": false,
+      "headline": "India coal mine blast death toll rises to 33",
+      "sourceUrl": "https://apnews.com/article/caad8496470761ed5377c892d8fa0ab6"
+    }
+  ],
+  "decisions": [
+    {
+      "reportId": "https://apnews.com/article/caad8496470761ed5377c892d8fa0ab6",
+      "occurrenceKey": "coal-mine:asansol:chinakuri|no-3|2026-12-13|explosion",
+      "reason": "attached"
+    }
+  ],
+  "controls": {
+    "noSeed": 0,
+    "beforeIntake": 0,
+    "wrongScope": 0,
+    "oneOrigin": 0,
+    "sameIssuerSecondDocument": 0,
+    "declaredSourceDerivative": 0
+  },
+  "mainOrderPreserved": true,
+  "normalRankedCards": 10,
+  "scopedSourceEvidence": {
+    "official": {
+      "documentId": "pib:2349197",
+      "city": "asansol",
+      "site": "chinakuri",
+      "unit": "3",
+      "occurrenceDate": "2026-12-13",
+      "spanSha256": "aa47b3ca32045150e6235e7a0c2ff62f99e875a503b731f0dc7a53569f594cd0"
+    },
+    "later": {
+      "site": "chinakuri",
+      "unit": "3",
+      "occurrenceDate": "2026-12-13",
+      "title": "India coal mine blast death toll rises to 33",
+      "published": "2026-12-17T08:13:41Z",
+      "modified": "2026-12-17T13:12:16Z",
+      "spanSha256": "9443ce72fb55647849a726b0e108c0b0059f2bc523b1ea6789dcb4a56b44ba1d",
+      "kind": "scoped-explosion-followup"
+    },
+    "independentReporting": {
+      "city": "asansol",
+      "site": "chinakuri",
+      "unit": "3",
+      "occurrenceDate": "2026-12-13",
+      "published": "2026-12-13T22:12:25+05:30",
+      "modified": "2026-12-14T02:21:08+05:30",
+      "observedAt": 1797535339403,
+      "spanSha256": "905e05d4f19ebd77f7555ea5f216846951250617f9ef54162f35cdc805499ae0",
+      "kind": "local-resident-reporting"
+    },
+    "sameIssuerDocument": "pib:2350573",
+    "derivativeDeclared": true
+  },
+  "sourceCaptureDigests": {
+    "official": "05eb02ad3a851b961fc36dae18cff7cf0566677453b520e634929d7f6d878a81",
+    "other": "ec7ed99b49bc635c4db11732af4cb89470b6d617f1fe3d71fd6d271802e408d1",
+    "analyst": "801a4376796981bf9fc74961e915a9ee951e54c839f916d40bee4dbf8c966cdb",
+    "later": "f77c70f8be41e799e575c7865b6bfde7dce6635309e0264c96314c42a2d557df",
+    "early": "ac38230bbbd6f00ab3ba2969d894ab985a640e630fabe6f32fc4c2b4c282f001"
+  },
+  "published": false,
+  "previousRenderer": {
+    "cards": 0,
+    "reason": "missing-independent-official-seed"
+  },
+  "frozenEdition": {
+    "commit": "9df5ef2f25c813eee5430754c5441ad3c41bfea6",
+    "rankedOrderUnchanged": true,
+    "briefings": 106,
+    "asansolSlots": [
+      2,
+      3,
+      4,
+      6,
+      8,
+      9
+    ]
+  },
+  "liveManifestSha256": "66e45c490df54cf7c0d801b04ca4a777d8deec69ecc14ae4e3391df2a076e578",
+  "capturedSources": {
+    "official": {
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2349197&lang=1&reg=3",
+      "observedAt": 1797535339055,
+      "pageSha256": "05eb02ad3a851b961fc36dae18cff7cf0566677453b520e634929d7f6d878a81"
+    },
+    "other": {
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2350573&lang=1&reg=1",
+      "observedAt": 1797535339335,
+      "pageSha256": "ec7ed99b49bc635c4db11732af4cb89470b6d617f1fe3d71fd6d271802e408d1"
+    },
+    "analyst": {
+      "url": "https://indianexpress.com/article/cities/kolkata/bengal-mine-blast-workers-feared-trapped-coal-mine-blast-west-bengals-asansol-11004289/",
+      "observedAt": 1797535339403,
+      "pageSha256": "801a4376796981bf9fc74961e915a9ee951e54c839f916d40bee4dbf8c966cdb"
+    },
+    "later": {
+      "url": "https://apnews.com/article/caad8496470761ed5377c892d8fa0ab6",
+      "observedAt": 1797535340147,
+      "pageSha256": "f77c70f8be41e799e575c7865b6bfde7dce6635309e0264c96314c42a2d557df"
+    },
+    "early": {
+      "url": "https://publicfeed.in/orders/PIB-2349197",
+      "observedAt": 1797535340439,
+      "pageSha256": "ac38230bbbd6f00ab3ba2969d894ab985a640e630fabe6f32fc4c2b4c282f001"
+    }
+  },
+  "targetedLocalTests": 74
+}

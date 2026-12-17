@@ -135,7 +135,7 @@ export async function readProspectiveReferenceCapture(path){
  if((await stat(full)).size>16_384)throw Error('Reference capture manifest too large');
  const manifest=JSON.parse(await readFile(full,'utf8'));
  const keys=['official','other','analyst','later','early'];
- if(!Number.isSafeInteger(manifest.referenceMs)||manifest.referenceMs<=0||manifest.referenceMs>Date.now()||
+ if(![undefined,'azure','pib-mine'].includes(manifest.adapter)||!Number.isSafeInteger(manifest.referenceMs)||manifest.referenceMs<=0||manifest.referenceMs>Date.now()||
   !manifest.captures||Object.keys(manifest.captures).length!==keys.length||keys.some(k=>!Object.hasOwn(manifest.captures,k)))
   throw Error('Expected five exact capture roles and a non-future observation cutoff');
  const captures={},seen=new Set();
@@ -150,7 +150,7 @@ export async function readProspectiveReferenceCapture(path){
   if(bytes.length>1_500_000||digest(bytes)!==row.pageSha256)throw Error('Unverified source digest: '+name);
   seen.add(row.url);captures[name]={...row,html:bytes.toString('utf8')};
  }
- return {...captures,referenceMs:manifest.referenceMs};
+ return {...captures,adapter:manifest.adapter??'azure',referenceMs:manifest.referenceMs};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  if(!process.argv[2])throw Error('Provide a private manifest of captured HTML bytes and their true observation clocks');
