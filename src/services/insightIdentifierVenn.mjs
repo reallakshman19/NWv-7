@@ -49,8 +49,12 @@ export function buildInsightIdentifierProfile(story,detail){
  const reportDay=agreed((clocks.length?clocks:publishedSingletons).map(day));
  const validDays=(detail?.id===story?.id&&Array.isArray(detail?.days)?detail.days:[]).map(x=>x.day).filter(x=>/^\d{4}-\d{2}-\d{2}$/u.test(x)).sort();
  const window=validDays.length>0?(validDays[0]===validDays.at(-1)?validDays[0]:validDays[0]+' to '+validDays.at(-1)):'';
- const site=agreed(explicit.map(m=>m.site+' No. '+m.unit));
- const incidentDay=site?agreed(explicit.map(m=>m.occurrenceDate)):'';
+ const assetKeys=explicit.map(m=>JSON.stringify([m.siteType,m.site,m.unit]));
+ const assetKey=agreed(assetKeys);
+ const asset=assetKey?explicit.find(m=>JSON.stringify([m.siteType,m.site,m.unit])===assetKey):null;
+ const site=asset?asset.site+' No. '+asset.unit+' · '+asset.siteType:'';
+ const eventKind=asset?agreed(explicit.map(m=>m.phenomenon)):'';
+ const incidentDay=asset&&eventKind?agreed(explicit.map(m=>m.occurrenceDate)):'';
  const extraPlaces=texts.flatMap(s=>[...s.matchAll(/\b(?:in|near)\s+((?:[\p{Lu}][\p{L}'’-]+)(?:\s+[\p{Lu}][\p{L}'’-]+){0,2})\s+(district|province|county|state|region)\b/gu)].map(m=>m[1]+' '+m[2]));
  const civic=agreed(mentions.filter(m=>m.binding==='named-event').map(m=>m.site));
  const headline=detail?.id===story?.id&&link&&clean(detail.title)===clean(story.title)?clean(story.title):'';
@@ -60,22 +64,25 @@ export function buildInsightIdentifierProfile(story,detail){
  const values={country:agreed(extraPlaces),locality:civic||headPlace,asset:site,actor:actors[0],speaker:speakers.length===1?speakers[0]:'',other:actors.length===2?actors[1]:'',
   event:bodyEvent||headEvent,action:agreed(typed.map(x=>x.action)),angle:agreed(rows.map(r=>r.angle)),incidentDay,reportDay,window};
  const isNamed=value=>Boolean(value&&texts.some(t=>value.split(' ').every(token=>t.split(/[^\p{L}\p{N}]+/u).some(w=>w.toLowerCase()===token&&/^\p{Lu}/u.test(w)))));
- return {reportDay,slots:fields.map(([id,group,label,weight])=>({id,group,label,weight:group==='Who'&&!isNamed(values[id])||id==='locality'&&headPlace?1:weight,evidence:field(clean(values[id]),id==='window'?null:link,id==='locality'&&headPlace||id==='event'&&headEvent?'Headline only':id==='window'?'Briefing coverage':id==='reportDay'&&!clocks.length?'Published report record':'Anchor source')}))};
+ return {reportDay,occurrence:{assetKey,eventKind},slots:fields.map(([id,group,label,weight])=>({id,group,label,weight:group==='Who'&&!isNamed(values[id])||id==='locality'&&headPlace?1:weight,evidence:field(clean(values[id]),id==='window'?null:link,id==='locality'&&headPlace||id==='event'&&headEvent?'Headline only':id==='window'?'Briefing coverage':id==='reportDay'&&!clocks.length?'Published report record':'Anchor source')}))};
 }
 export function compareInsightIdentifierProfiles(left,right){
  const gap=left.reportDay&&right.reportDay?Math.abs(Date.parse(left.reportDay)-Date.parse(right.reportDay))/DAY:null;
  const dayNumber=Number.isFinite(gap)?gap+1:null;
  const factor=dayNumber===null?null:Math.max(0,(14-dayNumber)/13);
  const rs=new Map(right.slots.map(s=>[s.id,s]));
- const conflict=['asset','incidentDay'].some(id=>{
+ const differentOccurrence=Boolean(left.occurrence?.eventKind&&right.occurrence?.eventKind&&left.occurrence.eventKind!==right.occurrence.eventKind);
+ const dateScopeAgrees=Boolean(left.occurrence?.assetKey&&left.occurrence.assetKey===right.occurrence?.assetKey&&left.occurrence?.eventKind&&left.occurrence.eventKind===right.occurrence?.eventKind);
+ const conflict=differentOccurrence||['asset','incidentDay'].some(id=>{
   const a=left.slots.find(s=>s.id===id)?.evidence?.value,b=rs.get(id)?.evidence?.value;
   return Boolean(a&&b&&key(a)!==key(b));
  });
  const rows=left.slots.map(({id,group,label,weight,evidence:a})=>{
   const b=rs.get(id)?.evidence??null,matching=Boolean(a&&b&&key(a.value)===key(b.value));
-  const base=matching?Math.min(weight,rs.get(id)?.weight??0):0;
+  const withheld=id==='incidentDay'&&matching&&!dateScopeAgrees;
+  const base=matching&&!withheld?Math.min(weight,rs.get(id)?.weight??0):0;
   const adjusted=matching&&base>0?(id==='incidentDay'?base:factor===null?null:base*factor):0;
-  return {id,group,label,a,b,matching,base,adjusted};
+  return {id,group,label,a,b,matching,base,adjusted,withheld};
  });
  return {rows,factor,conflict,dayNumber,shared:rows.filter(x=>x.matching).length,leftOnly:rows.filter(x=>x.a&&!x.matching).length,rightOnly:rows.filter(x=>x.b&&!x.matching).length,
   neither:rows.filter(x=>!x.a&&!x.b).length,base:rows.reduce((n,x)=>n+x.base,0),adjusted:rows.reduce((n,x)=>n+(x.adjusted??0),0),pending:rows.some(x=>x.adjusted===null)};
