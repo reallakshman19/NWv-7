@@ -1,5 +1,6 @@
 import { localDateFromKey, parsePublicationDate, toLocalDateKey, toUtcCalendarDateKey } from './dateKey.js';
 import { isAssertedIncidentScope, isIncidentDateAttachment } from './incidentDateScope.js';
+import {parseSourcePublicationClock} from './sourcePublicationClock.js';
 
 // Parse in a UTC day carrier. Callers can supply the event's local calendar day
 // as the reference without changing the explicit day keys used on the wire.
@@ -121,12 +122,10 @@ export function extractDate(text,pubDate,{ allowRelative = true } = {}){
 // never an explicit date. The original, explicitly zoned publication clock
 // supplies the local day. Never borrow the reader's clock or upcoming rules.
 export function inferPastIncidentWeekday(text, publicationTimestamp){
-  if(typeof text!=='string'||!text.trim()||text.length>280||
-      typeof publicationTimestamp!=='string'||
-      !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?[+-]\d{2}:[0-5]\d$/u.test(publicationTimestamp)||
-      publicationTimestamp.endsWith('-00:00')||!Number.isFinite(Date.parse(publicationTimestamp)))return null;
-  const referenceDay=toUtcCalendarDateKey(publicationTimestamp.slice(0,10));
-  if(!referenceDay)return null;
+  if(typeof text!=='string'||!text.trim()||text.length>280)return null;
+  const clock=parseSourcePublicationClock(publicationTimestamp);
+  if(!clock)return null;
+  const referenceDay=clock.localDate;
   if(!isAssertedIncidentScope(text))return null;
   const span=normalizeText(text);
   if(/\b(?:anniversary|historical|retrospective|years? ago|separate|different|another|next|coming|scheduled|expected|planned|will|forecast|warned)\b/iu.test(span))return null;

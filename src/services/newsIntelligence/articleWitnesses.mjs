@@ -1,5 +1,6 @@
 // Exact-report, as-of article evidence. Not a new title/summary or rank input.
 import {isCalendarDateKey} from '../../utils/dateKey.js';
+import {parseSourcePublicationClock} from '../../utils/sourcePublicationClock.js';
 import {parentIncidentMentions} from './parentIncident.mjs';
 
 export const ARTICLE_WITNESS_SCHEMA=1;
@@ -75,5 +76,28 @@ export function eligiblePastWeekdayCandidates(ledger,reports,referenceMs){
   out.set(row.url,row);
  }
  for(const key of repeated)out.delete(key);
+ return out;
+}
+
+// A report's clock can be reused only for that exact version and as-of time.
+// This is provenance, not permission to attach the clock to an occurrence.
+export function eligiblePublicationClocks(ledger,reports,referenceMs){
+ const out=new Map(),seen=new Set(),duplicates=new Set();
+ if(ledger?.version!==ARTICLE_WITNESS_SCHEMA||!Array.isArray(ledger.publicationClockRecords)||!Number.isFinite(referenceMs))return out;
+ const by=new Map(reports.map(r=>[r.url,r]));
+ for(const row of ledger.publicationClockRecords){
+  if(!row||typeof row.url!=='string')continue;
+  if(seen.has(row.url))duplicates.add(row.url);
+  seen.add(row.url);
+  const report=by.get(row.url),clock=parseSourcePublicationClock(row.sourceTimestamp);
+  if(!report||!clock||row.reportKey!==versionEvidenceKey(report)||row.provenance!=='exact-structured-datePublished'||
+     !digest.test(row.pageSha256??'')||row.localDate!==clock.localDate||row.offset!==clock.offset||
+     row.epochMs!==clock.epochMs||row.articlePublishedAt!==clock.epochMs||
+     !Number.isFinite(row.observedAt)||row.observedAt>referenceMs||clock.epochMs>row.observedAt||
+     !Number.isFinite(report.firstObservedAt)||row.observedAt<report.firstObservedAt||
+     !Number.isFinite(report.publishedAt)||Math.abs(clock.epochMs-report.publishedAt)>60000)continue;
+  out.set(row.url,row);
+ }
+ for(const url of duplicates)out.delete(url);
  return out;
 }
