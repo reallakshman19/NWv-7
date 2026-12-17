@@ -14,10 +14,14 @@ export function rankAgePenalty(age,referenceMs,policy){
 export function orderAgeAdjustedIssues(ranked,referenceMs,policy){
  if(!policy)return ranked; // Historical editions retain their original policy.
  const groups=new Map();
- return ranked.map((story,i)=>{
+ for(const story of ranked){
+  if(story.coverageRelationship==='unverified-previous-alternate')continue;
   const group=story.issueGroup||story.id;
   if(!groups.has(group))groups.set(group,groups.size+1);
-  const baseRank=groups.get(group),age=rankAgePenalty(story.editorialAge,referenceMs,policy);
+ }
+ return ranked.map((story,i)=>{
+  const group=story.issueGroup||story.id;
+  const baseRank=groups.get(group)??groups.size+1,age=rankAgePenalty(story.editorialAge,referenceMs,policy);
   return {story:{...story,ageRanking:{baseRank,...age,adjustedRank:baseRank+age.penalty}},i};
  }).sort((a,b)=>a.story.ageRanking.adjustedRank-b.story.ageRanking.adjustedRank||a.i-b.i).map(x=>x.story);
 }

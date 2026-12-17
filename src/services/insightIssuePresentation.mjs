@@ -47,13 +47,18 @@ export function groupIssueCandidates(candidates,audits,detailsById=new Map()){
  return candidates.map(s=>({...s,issueGroup:ids.get(s.id)}));
 }
 export function selectDistinctIssues(ranked,limit){
- const groups=new Map();
+ const groups=new Map(),companion=[];
  for(const story of ranked){
+  if(story.coverageRelationship==='unverified-previous-alternate'){companion.push(story);continue;}
   const group=story.issueGroup||story.id;
   if(!groups.has(group))groups.set(group,[]);
   groups.get(group).push(story);
  }
+ for(const story of companion){
+  const lead=groups.get(story.issueGroup);
+  if(lead)lead.push(story);else groups.set(story.id,[story]);
+ }
  return [...groups.values()].slice(0,limit).map(([lead,...others])=>({
-  ...lead,alternateBriefings:others.map(s=>({id:s.id,title:s.title,detail:s.detail,dayCount:s.dayCount,reportCount:s.reportCount,...(s.anchorUrl?{anchorUrl:s.anchorUrl}:{}),...(s.imageUrl?{imageUrl:s.imageUrl}:{}),...(s.imageMedia!==undefined?{imageMedia:s.imageMedia}:{})}))
+  ...lead,alternateBriefings:others.map(s=>({id:s.id,title:s.title,detail:s.detail,dayCount:s.dayCount,reportCount:s.reportCount,...(s.anchorUrl?{anchorUrl:s.anchorUrl}:{}),...(s.coverageRelationship?{coverageRelationship:s.coverageRelationship}:{}),...(s.imageUrl?{imageUrl:s.imageUrl}:{}),...(s.imageMedia!==undefined?{imageMedia:s.imageMedia}:{})}))
  }));
 }

@@ -1,0 +1,60 @@
+// Offline acceptance. No writes, network calls, or authority inferred from report text.
+// Review evidence is external to both production acquisition and publication.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {applyIncidentAuthority} from '../../src/services/insightIncidentAuthority.mjs';
+import {selectDistinctIssues} from '../../src/services/insightIssuePresentation.mjs';
+
+const [dir,reviewPath,expectPath]=process.argv.slice(2);
+assert.ok(dir&&reviewPath&&expectPath,'usage: node check-reviewed-incident-edition.mjs EDITION_DIR REVIEW_JSON EXPECTATIONS_JSON');
+const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
+const bytes=await readFile(join(dir,'manifest.json'));
+const expected=JSON.parse(await readFile(expectPath));
+assert.equal(hash(bytes),expected.manifestSha256);
+const manifest=JSON.parse(bytes);
+assert.match(manifest.candidatePool.file,/^candidates-[0-9a-f]{64}\.json$/);
+const candidateBytes=await readFile(join(dir,manifest.candidatePool.file));
+assert.equal('candidates-'+hash(candidateBytes)+'.json',manifest.candidatePool.file);
+const pool=JSON.parse(candidateBytes), rows=pool.stories;
+assert.equal(pool.referenceMs,manifest.referenceMs);
+assert.equal(rows.length,manifest.candidatePool.count);
+assert.equal(rows.length,expected.briefings);
+assert.equal(new Set(rows.map(row=>row.id)).size,rows.length);
+const review=JSON.parse(await readFile(reviewPath));
+assert.equal(review.fixtureOnly,true);
+const known=new Set(review.anchors.filter(x=>['named','corroborated','reprint'].includes(x.evidenceTier)).map(x=>x.url));
+assert.ok(review.negativeControls.every(n=>!known.has(n.source)));
+const group=row=>row.issueGroup??row.id;
+const independentGroups=new Set(expected.incidentGroups);
+const related=row=>independentGroups.has(group(row));
+const asObserved=rows.filter(related);
+assert.equal(asObserved.length,expected.incidentBriefings);
+const authority={active:[{id:'offline-review:incident',anchorUrls:[...known],verifiedAnchorUrls:[...known]}]};
+const strict=applyIncidentAuthority(rows,authority);
+const proposal=applyIncidentAuthority(rows,authority,{retainUnverifiedCompanions:true});
+const immutable=rows=>rows.map(x=>[x.id,x.anchorUrl,x.memberUrls,x.rankAnchors,x.detail,x.editorialScore]);
+assert.deepEqual(immutable(proposal.stories),immutable(rows),'rank, briefing or custody lost');
+const rowById=new Map(rows.map(row=>[row.id,row]));
+const finalIds=new Set(proposal.stories.map(x=>x.id));
+assert.ok(proposal.stories.every(x=>finalIds.has(group(x))),'personal-ranking pool requires existing issue IDs');
+const affected=proposal.stories.filter(x=>related(rowById.get(x.id)));
+const untouched=proposal.stories.filter(x=>!related(rowById.get(x.id)));
+assert.ok(untouched.every(x=>group(x)===group(rowById.get(x.id))&&x.episodeId===null),'unrelated issue changed');
+const unresolved=affected.filter(x=>!x.episodeId);
+assert.equal(unresolved.length,expected.unverifiedCompanions);
+assert.ok(unresolved.every(x=>x.coverageRelationship==='unverified-previous-alternate'&&x.priorIssueGroup===group(rowById.get(x.id))),'unverified row promoted or lost');
+const output=selectDistinctIssues(proposal.stories,10);
+const strictTop=selectDistinctIssues(strict.stories,10);
+const count=cards=>cards.filter(x=>related(rowById.get(x.id))).length;
+assert.equal(count(manifest.stories.slice(0,10)),expected.baselineCards);
+assert.equal(count(strictTop),expected.strictCards);
+assert.equal(count(output),1);
+const selected=output.find(x=>related(rowById.get(x.id))), visible=[selected,...selected.alternateBriefings];
+assert.deepEqual(visible.map(x=>x.id).sort(),asObserved.map(x=>x.id).sort());
+assert.equal(selected.alternateBriefings.filter(x=>x.coverageRelationship==='unverified-previous-alternate').length,unresolved.length);
+assert.equal(output.length,10);
+console.log(JSON.stringify({mode:'reviewed-counterfactual—not automatic publication',manifestSha256:hash(bytes),briefingsPreserved:rows.length,
+ unchangedUnrelatedBriefings:untouched.length,before:expected.baselineCards,strict:expected.strictCards,proposed:count(output),
+ verifiedBriefings:affected.length-unresolved.length,explicitlyUnverifiedCompanions:unresolved.length,topCards:output.length,productionChanged:false},null,2));

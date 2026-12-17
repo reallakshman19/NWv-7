@@ -25,9 +25,10 @@ import {preparePreviousEdition,recoverReaderEdition} from './insight-story-first
 const arg=name=>{const at=process.argv.indexOf(name);return at<0?null:process.argv[at+1];};
 const root=arg('--store')||'data/insight-story-first',source=arg('--source')||'public/newsdata',output=arg('--output')||'public/newsdata/insight_story_first';
 const witnessPath=arg('--cnie-source-witnesses'), shadowPath=arg('--cnie-shadow-output');
+const companionShadow=arg('--cnie-retain-unverified-companions')==='1';
 const incidentEnabled=(arg('--cnie-episode-publication')??process.env.INSIGHT_EPISODE_PUBLICATION)==='1';
 const within=(path,root)=>resolvePath(path)===resolvePath(root)||resolvePath(path).startsWith(resolvePath(root)+'/')||resolvePath(path).startsWith(resolvePath(root)+'\\');
-if(witnessPath&&(!shadowPath||incidentEnabled||!arg('--store')||!arg('--output')||
+if((witnessPath||companionShadow)&&(!shadowPath||incidentEnabled||!arg('--store')||!arg('--output')||
  [output,shadowPath,witnessPath,arg('--cnie-shadow-cache')].filter(Boolean).some(path=>within(path,'public'))||within(root,'public')||within(root,'data/insight-story-first')))
  throw Error('Use copied producer data and private output paths to test article witnesses in an isolated shadow');
 const read=async path=>JSON.parse(await readFile(path,'utf8'));
@@ -195,12 +196,12 @@ try{
    const shadowCachePath=arg('--cnie-shadow-cache');
    const followingPath=arg('--cnie-followed-ids');
    const shadow=await build({activeLimit:Number(arg('--cnie-active-limit')),previous:shadowCachePath?await optional(shadowCachePath):null,followedIds:followingPath?await read(followingPath):[],...(witnessPath?{namespace:'cnie-insight-witness-shadow'}:{})});
-   if(witnessPath){
+   if(witnessPath||companionShadow){
     if(!shadow.publication.consumers.metrics.mainOrderPreserved)throw Error('Main rank order unexpectedly changed');
-    const projection=applyIncidentAuthority(legacyGrouped,shadow.publication.registry);
+    const projection=applyIncidentAuthority(legacyGrouped,shadow.publication.registry,{retainUnverifiedCompanions:companionShadow});
     const custody=rows=>JSON.stringify(rows.map(r=>[r.id,r.rankAnchors,r.anchorUrl,r.memberUrls,r.detail]));
     if(custody(legacyGrouped)!==custody(projection.stories))throw Error('Insight source or rank custody changed');
-    const summarize=rows=>selectDistinctIssues(rows,rankPolicy.storyLimit).map(r=>({id:r.id,anchorUrl:r.anchorUrl,alternateIds:(r.alternateBriefings??[]).map(a=>a.id)}));
+    const summarize=rows=>selectDistinctIssues(rows,rankPolicy.storyLimit).map(r=>({id:r.id,anchorUrl:r.anchorUrl,alternateIds:(r.alternateBriefings??[]).map(a=>a.id),unverifiedCompanionIds:(r.alternateBriefings??[]).filter(a=>a.coverageRelationship==='unverified-previous-alternate').map(a=>a.id)}));
     shadow.publication.insightWitnessProjection={baseline:summarize(legacyGrouped),shadow:summarize(projection.stories),published:false};
    }
    await mkdir(dirname(resolvedShadow),{recursive:true});await atomic(resolvedShadow,shadow.publication);
