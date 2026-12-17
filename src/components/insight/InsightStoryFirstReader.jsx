@@ -21,6 +21,8 @@ import {useInsightEditorialPool} from '../../hooks/useInsightEditorialPool.js';
 import InsightKnowledgeSummary from './InsightKnowledgeSummary.jsx';
 import InsightEvolutionEvidence from './InsightEvolutionEvidence.jsx';
 import InsightReaderMedia from './InsightReaderMedia.jsx';
+import InsightRelatedCoverage from './InsightRelatedCoverage.jsx';
+import {relatedCoverageForEdition} from '../../services/insightRelatedCoverage.mjs';
 import {storyFirstMediaRow} from '../../services/insightStoryFirstMedia.js';
 // Same layout breakpoint as InsightBriefing.css; no user-agent guessing.
 const mobileQuery='(max-width:720px)';
@@ -51,7 +53,8 @@ function StoryReader({publication,authority}){
  const edition=useMemo(()=>selectStoryFirstEdition(personal.stories?{...manifest,stories:personal.stories}:manifest,referenceOnly?null:authority,referenceOnly?manifest.preferenceFingerprint:fingerprint),[manifest,authority,fingerprint,personal.stories,referenceOnly]);
  const [selected,setSelected]=useState(null),[mobileDetail,setMobileDetail]=useState(false),[focusAngle,setFocusAngle]=useState(null);
  const [alternate,setAlternate]=useState(null);
- const listRef=useRef(null);
+ const listRef=useRef(null),headingRef=useRef(null);
+ const related=useMemo(()=>edition.provenance==='rolling-reference'?relatedCoverageForEdition(edition.stories):null,[edition]);
  const current=edition.stories.find(s=>s.id===selected)||edition.stories[0];
  const mobile=useSyncExternalStore(subscribeMobile,mobileSnapshot,()=>false);
  const showReader=!mobile||mobileDetail;
@@ -68,6 +71,7 @@ function StoryReader({publication,authority}){
  const visibleDays=useMemo(()=>detail?.fullWindowProjected===true&&detail.historyHours===prefs.historyHours?detail.days:filterPublishedDays(detail?.days,cutoff),[detail,cutoff,prefs.historyHours]);
  useProductionReadiness('insight-content',false);
  const choose=story=>{setSelected(story.id);setMobileDetail(true);setFocusAngle(null);setAlternate(null);};
+ const openRelated=story=>{choose(story);requestAnimationFrame(()=>headingRef.current?.focus());};
  const back=()=>{setMobileDetail(false);requestAnimationFrame(()=>listRef.current?.querySelector('[aria-current="true"]')?.focus({preventScroll:true}));};
  const published=edition.provenance!=='current-rank';
  const stale=publication.observedAt-manifest.referenceMs>insightPolicy.freshMaxAgeHours*3600000;
@@ -99,10 +103,11 @@ function StoryReader({publication,authority}){
       <button className="ib-back" type="button" onClick={back}>← All stories</button>
       {current&&showReader&&<article className="ib-detail" aria-label="Event briefing">
        <div className="ib-story-heading">
-        <h2>{shownStory.title}</h2>
+        <h2 ref={headingRef} tabIndex={-1}>{shownStory.title}</h2>
         {prefs.showImages&&<InsightReaderMedia row={shownMedia} placement="detail" eager decodeBeforeReveal/>}
        </div>
        {current.alternateBriefings?.length>0&&<details className="ib-coverage-note"><summary>Other angles on this issue ({current.alternateBriefings.length})</summary><p className="ib-meta">{current.episodeStatus==='source-supported'?'These briefings cover the same incident. Updates and reactions retain their own sources and dates.':'Explore different reports on this issue. Each briefing retains its own sources.'}</p>{[current,...current.alternateBriefings].map(s=><p key={s.id}><button type="button" aria-pressed={shownStory.id===s.id} onClick={()=>{setAlternate(s.id===current.id?null:s.id);setFocusAngle(null);}}>{s.title}</button></p>)}</details>}
+       {!alternateStory&&<InsightRelatedCoverage key={current.id} matches={related?.get(current.id)} stories={edition.stories} onOpen={openRelated}/>}
        {!alternateStory&&current.originSummary?<details className="ib-meta"><summary>{current.reportCount} reports · view sources</summary><span className="ib-meta">{current.originSummary.creditedAgencies.length} credited agencies · {current.originSummary.publisherEstimates.length} likely original publishers · {current.originSummary.unverifiedReports} reports with unclear origin · {current.reportCount} reports <span title="These are source-evidence categories, not proof of independent journalism">ⓘ</span></span></details>:!alternateStory&&Number.isInteger(current.originCount)&&<span className="ib-meta">{current.originCount} estimated reporting sources · {current.reportCount} reports</span>}
        {!alternateStory&&current.editorialScore&&manifest.editorialPolicy&&<details className="ib-coverage-note"><summary>Why this story · priority score {(current.editorialScore.score*100).toFixed(0)}/100</summary>{Object.entries(current.editorialScore.values).map(([name,value])=><p key={name} className="ib-meta">{name.replace(/([A-Z])/g,' $1')} · {Math.round(value*100)}% evidence score × {Math.round(((personal.weights||manifest.editorialPolicy.weights)[name]||0)*100)}% weight</p>)}{current.ageRanking&&<p className="ib-meta">Age day {current.ageRanking.day??'unknown'} · base issue position {current.ageRanking.baseRank} · +{current.ageRanking.penalty} age penalty · adjusted priority {current.ageRanking.adjustedRank}. A source-backed reported change can restart ageing.</p>}<p className="ib-meta">This score reflects story priority, not the accuracy of the reporting.</p></details>}
        {detail&&<InsightKnowledgeSummary knowledge={detail.knowledgeState} milestones={detail.reportedMilestones} cutoff={cutoff}/>}
