@@ -82,3 +82,9 @@ Next: CNIE-06A/B common source-local mention/event relation model; do not lower 
 - [x] Reader-authority candidates use exact current/historical Top-50 eligible briefing anchors; other acquired reports remain available as witnesses instead of competing for card identity.
 - [x] Exact archive and actual producer both reduce the five copied headlines to three (Times of Oman, union reaction and DT Next grouped). Verified 5/5 original briefing IDs reachable, 63/63 archived URL witnesses retained, 5/5 unrelated leads separate, and Main source snapshot byte-identical. Nine focused Node tests passed. Browser evidence workflow enabled for this draft only; no production switch.
 - [ ] Indian Express title-only update and NDTV latest report remain separate without a sufficiently well-supported attachment. Do not lower thresholds or introduce incident-specific aliases. Browser verification and broader independent holdout remain open.
+
+### CNIE-08C — Source-supported non-bridging attachments
+- [x] Require an existing reciprocal source relationship, two distinct facility witnesses in both scopes, no competing facility/cannot-link, and an already-frozen compatible core before attaching a title-only report. An attachment cannot serve as a witness for another.
+- [x] Bump persisted mention-frame schema for new unit and facility binding fields. Warm and cold actual producer manifests matched byte-for-byte.
+- [x] Pinned archived graph replay reaches 5→1. Actual producer reaches 5→2, with all five original briefings reachable, all 63 archive URLs retained in the pool, 62 reachable in the two selected cards, five unrelated leads separate, and the Main snapshot byte-identical. Eleven focused Node tests pass.
+- [ ] Close the remaining source-supported core split and rerun browser/holdout. The archive replay is not a live consumer acceptance claim.

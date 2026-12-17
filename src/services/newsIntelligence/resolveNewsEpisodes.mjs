@@ -1,4 +1,4 @@
-import {sourceLocalParentIncidentLinks,verifiedEpisodeAnchors} from './parentIncident.mjs';
+import {sourceLocalParentIncidentLinks,verifiedEpisodeAnchors,attachUnboundIncidentReports} from './parentIncident.mjs';
 import {automaticCannotLinks,typedScopeLinks,extractEventMentions} from './eventMentions.mjs';
 import {resolveEpisodes} from './episodeResolver.mjs';
 import {collectSpecialistRelationships} from './specialistRelationships.mjs';
@@ -10,6 +10,12 @@ export function resolveNewsEpisodes({reports,candidates,policy,cannotLinks=[],sp
  const specialist=specialistProvider?collectSpecialistRelationships({candidates,frames,...specialistProvider,policy:policy.specialistPolicy}):null;
  const parentIncidentLinks=sourceLocalParentIncidentLinks({reports,candidates,frames,baseLinks:specialist?.links,mentionPolicy:policy.mentionPolicy});
  const result=resolveEpisodes({reports,candidates,policy,cannotLinks:[...auto.links,...cannotLinks],typedLinks:[...typedLinks,...(specialist?.links||[]),...parentIncidentLinks.map(link=>({...link,weight:policy.mentionPolicy.typedLinkWeight}))],nonBridgingIds});
- return {...result,episodes:result.episodes.map(episode=>({...episode,verifiedAnchorGroups:verifiedEpisodeAnchors(episode,parentIncidentLinks)})),relationshipEvidence:{automaticConflicts:auto.links,typedLinks,parentIncidentLinks,nonBridgingIds,...(specialist?{specialist}: {})}};
+ const parentIncidentAttachments=[];
+ const episodes=result.episodes.map(episode=>{
+  const attached=attachUnboundIncidentReports({episode,groups:verifiedEpisodeAnchors(episode,parentIncidentLinks),reports,candidates,frames,specialistLinks:specialist?.links,cannotLinks:[...auto.links,...cannotLinks]});
+  parentIncidentAttachments.push(...attached.attachments);
+  return {...episode,verifiedAnchorGroups:attached.groups};
+ });
+ return {...result,episodes,relationshipEvidence:{automaticConflicts:auto.links,typedLinks,parentIncidentLinks,parentIncidentAttachments,nonBridgingIds,...(specialist?{specialist}: {})}};
 }
 
