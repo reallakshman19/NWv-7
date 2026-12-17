@@ -1,6 +1,6 @@
 import { localDateFromKey, parsePublicationDate, toLocalDateKey, toUtcCalendarDateKey } from './dateKey.js';
 import { isAssertedIncidentScope, isIncidentDateAttachment } from './incidentDateScope.js';
-import {parseSourcePublicationClock} from './sourcePublicationClock.js';
+import {parseSourcePublicationClock,recomputePastWeekdayDate} from './sourcePublicationClock.js';
 
 // Parse in a UTC day carrier. Callers can supply the event's local calendar day
 // as the reference without changing the explicit day keys used on the wire.
@@ -155,11 +155,9 @@ export function inferPastIncidentWeekday(text, publicationTimestamp){
       weekday.toLowerCase()!==weekdaysInText[0][1].toLowerCase())return null;
   }
   if(/\b(?:briefing|meeting|visited|visit|published|said|announced|resumed|reviewed|continued|started|began|reported)\b/iu.test(bridge))return null;
-  const base=Date.parse(referenceDay+'T00:00:00Z');
-  const n=(new Date(base).getUTCDay()-weekdays.indexOf(weekday.toLowerCase())+7)%7;
-  if(n===0&&!/\blast\b/iu.test(form))return null;
-  const dateKey=toUtcCalendarDateKey(base-(n||7)*MS);
-  return dateKey?{dateKey,confidence:'inferred',basis:'past-weekday',referenceDay,matchedText:(form+weekday).trim().toLowerCase()}:null;
+  const matchedText=(form+weekday).trim().toLowerCase();
+  const dateKey=recomputePastWeekdayDate(clock,matchedText);
+  return dateKey?{dateKey,confidence:'inferred',basis:'past-weekday',referenceDay,matchedText}:null;
 }
 
 // The legacy expansion API includes the final advertised day. Convert to UTC

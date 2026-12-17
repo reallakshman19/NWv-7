@@ -45,12 +45,12 @@ test('only exact source-version capture receives a candidate, never the syndicat
  const url='https://paper.example/news/item-a',other='https://paper.example/news/item-b',stamp=Date.parse(publication);
  const report={url,title:'Underground coal mine rescue update',summary:'A mining rescue is underway.',publishedAt:stamp,firstObservedAt:stamp+1000};
  const policy=JSON.parse(readFileSync(new URL('../config/news_intelligence.json',import.meta.url))).mentionPolicy;
- const observedAt=stamp+600000,rows=[];
+ const observedAt=stamp+600000,rows=[],clocks=[];
  const check=(u,body,meta=publication)=>{
   const doc={ '@type':'NewsArticle',url:u,headline:report.title,datePublished:meta,articleBody:body };
   const html='<link rel="canonical" href="'+u+'"><script type="application/ld+json">'+JSON.stringify(doc)+'</script>';
   extractArticleWitness({html,target:new URL(u),hosts:new Set(['paper.example']),report:{...report,url:u},policy,observedAt,
-   pageSha256:'a'.repeat(64),onInferredDate:r=>rows.push(r)});
+   pageSha256:'a'.repeat(64),onInferredDate:r=>rows.push(r),onPublicationClock:r=>clocks.push(r)});
  };
  check(url,'The story reported a rescue.'+clause+'Relatives awaited further updates.');check(other,'The mine explosion was reported in the briefing.');
  check(url,clause,'2026-12-13T16:44:15+05:30');
@@ -59,7 +59,7 @@ test('only exact source-version capture receives a candidate, never the syndicat
  check(url,'No explosion happened on Sunday.');
  check(url,'The explosion happened before crews arrived on Sunday.');
  assert.equal(rows.length,1);
- const [row]=rows,ledger={version:1,records:[],relativeDateRecords:rows};
+ const [row]=rows,ledger={version:1,records:[],relativeDateRecords:rows,publicationClockRecords:clocks.filter(c=>c.pageSha256===row.pageSha256&&c.url===url).slice(0,1)};
  assert.equal(row.dateKey,'2026-12-13');assert.equal(row.occurrenceBinding,'unverified');
  assert.equal(row.reportKey,versionEvidenceKey(report));
  assert.equal(eligiblePastWeekdayCandidates(ledger,[report],observedAt-1).size,0);

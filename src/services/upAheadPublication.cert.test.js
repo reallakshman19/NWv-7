@@ -59,8 +59,8 @@ describe('Up Ahead publication and dated nine-category replay', () => {
     expect(projected.onlineOffers).toHaveLength(1);
     expect(projected.offlineOffers).toHaveLength(1);
     expect(getUpAheadPlannerSuggestions(retained, {}, new Set(), settings.upAhead, NOW)).toHaveLength(9);
-    const revised = { ...initial.items[1], title: 'Chennai workshop revised', eventStartAt: NOW + 2 * DAY };
-    const added = { ...revised, id: 'new-workshop', occurrenceId: 'new-workshop-occurrence', url: 'https://example.org/new', title: 'Chennai new workshop' };
+    const revised = { ...initial.items[1], title: 'Chennai workshop revised', revisionOf:'workshop-occurrence', eventStartAt: NOW + 2 * DAY };
+    const added = { ...revised, id: 'new-workshop', occurrenceId: 'new-workshop-occurrence', revisionOf:null, url: 'https://example.org/new', title: 'Chennai new workshop' };
     const expired = { ...fixture.items.find(item => item.category === 'shopping'), expiryAt: NOW };
     retained = saveToCache({ fetchedAt: NOW + 1000, items: [revised, added, expired] });
     projected = getVisibleUpAheadProjection({ data: retained, settings });

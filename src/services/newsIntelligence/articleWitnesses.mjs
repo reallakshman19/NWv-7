@@ -1,6 +1,6 @@
 // Exact-report, as-of article evidence. Not a new title/summary or rank input.
 import {isCalendarDateKey} from '../../utils/dateKey.js';
-import {parseSourcePublicationClock} from '../../utils/sourcePublicationClock.js';
+import {parseSourcePublicationClock,recomputePastWeekdayDate} from '../../utils/sourcePublicationClock.js';
 import {parentIncidentMentions} from './parentIncident.mjs';
 
 export const ARTICLE_WITNESS_SCHEMA=1;
@@ -59,13 +59,18 @@ export function eligiblePastWeekdayCandidates(ledger,reports,referenceMs){
  const out=new Map(),repeated=new Set();
  if(ledger?.version!==ARTICLE_WITNESS_SCHEMA||!Array.isArray(ledger.relativeDateRecords)||!Number.isFinite(referenceMs))return out;
  const by=new Map(reports.map(report=>[report.url,report]));
+ const clocks=eligiblePublicationClocks(ledger,reports,referenceMs);
  const seen=new Set();
  for(const row of ledger.relativeDateRecords){
   if(!row||typeof row.url!=='string')continue;
   if(seen.has(row.url))repeated.add(row.url);
   seen.add(row.url);
   const report=by.get(row.url);
-  if(!report||row.reportKey!==versionEvidenceKey(report)||row.occurrenceBinding!=='unverified'||
+  const clock=clocks.get(row.url);
+  if(!report||!clock||row.sourceTimestamp!==clock.sourceTimestamp||row.pageSha256!==clock.pageSha256||
+     row.reportKey!==clock.reportKey||row.observedAt!==clock.observedAt||row.articlePublishedAt!==clock.epochMs||
+     row.referenceDay!==clock.localDate||row.dateKey!==recomputePastWeekdayDate(clock,row.matchedText)||
+     row.reportKey!==versionEvidenceKey(report)||row.occurrenceBinding!=='unverified'||
      row.confidence!=='inferred'||row.basis!=='past-weekday'||!digest.test(row.pageSha256??'')||
      !digest.test(row.scopeSha256??'')||!Number.isFinite(row.observedAt)||row.observedAt>referenceMs||
      !Number.isFinite(report.firstObservedAt)||row.observedAt<report.firstObservedAt||

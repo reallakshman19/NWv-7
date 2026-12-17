@@ -62,3 +62,13 @@ describe('Buzz dataset technology recovery', () => {
   });
 
 });
+
+it('retains two distinct articles with a colliding ID before dataset quotas but collapses an exact tracking copy', async () => {
+  const first = { id:'collision', title:'Phone manufacturer reveals next handset', url:'https://news.example/article?id=1' };
+  const second = { id:'collision', title:'Phone manufacturer reveals next handset', url:'https://news.example/article?id=2' };
+  const copy = { ...first,id:'adapter-copy',url:'https://www.news.example/article?id=1&utm_source=feed' };
+  loadSectionsDataset.mockResolvedValueOnce({ok:true,data:{sections:{technology:[first,second,copy]}}});
+  loadBuzzRetainedSnapshot.mockResolvedValueOnce({ok:true,items:[],sections:{}});
+  const result = await load({ forceRefresh:true });
+  expect(result.data.techCards.map(row=>row.url)).toEqual([first.url,second.url]);
+});

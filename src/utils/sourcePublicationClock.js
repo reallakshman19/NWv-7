@@ -1,4 +1,4 @@
-import {isCalendarDateKey} from './dateKey.js';
+import {isCalendarDateKey,toUtcCalendarDateKey} from './dateKey.js';
 
 // Retain the author's declared numeric offset exactly, rather than formatting
 // a UTC epoch in the host timezone. Z and RFC -00:00 are not local-day evidence.
@@ -10,4 +10,18 @@ export function parseSourcePublicationClock(value){
  const epochMs=Date.parse(value);
  if(!Number.isFinite(epochMs))return null;
  return {sourceTimestamp:value,localDate:m[1],offset:m[2]+m[3]+':'+m[4],epochMs};
+}
+
+const days=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+
+// Calendar arithmetic only. The caller still has to prove that the text
+// describes the occurrence; a checked clock must not assign an incident ID.
+export function recomputePastWeekdayDate(clock,phrase){
+ if(!clock||!isCalendarDateKey(clock.localDate)||typeof phrase!=='string')return null;
+ const match=phrase.match(/^(on\s+(?:last\s+)?|last\s+)(sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/iu);
+ if(!match)return null;
+ const base=Date.parse(clock.localDate+'T00:00:00Z');
+ const delta=(new Date(base).getUTCDay()-days.indexOf(match[2].toLowerCase())+7)%7;
+ if(delta===0&&!/\blast\b/iu.test(match[1]))return null;
+ return toUtcCalendarDateKey(base-(delta||7)*86400000);
 }

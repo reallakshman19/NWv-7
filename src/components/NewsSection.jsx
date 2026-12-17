@@ -142,6 +142,7 @@ function getCardRating(item, isTopStories) {
  * - Collapsible header
  */
 function NewsSection({
+    getItemKey,
     id,
     title,
     icon,
@@ -314,7 +315,7 @@ function NewsSection({
 
                         return (
                             <article
-                                key={item.id || idx}
+                                key={(getItemKey ? getItemKey(item, idx) : item.id) || idx}
                                 data-top-story-id={isTopStories && item.id ? item.id : undefined}
                                 className="modern-news-card"
                                 onClick={() => handleStoryClick(item)}

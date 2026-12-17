@@ -8,6 +8,7 @@ import DataStateBoundary from '../components/DataStateBoundary.jsx';
 import { shortenSourceLabel } from '../utils/storyMeta';
 import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
 import { useTechSocialPageViewModel } from '../viewModels/useTechSocialPageViewModel';
+import { buzzArticleRenderKey } from '../services/buzzArticleDedupe.js';
 // useBuzzTabViewModel — Buzz Hub / TechSocial tab ViewModel pattern; page consumes useTechSocialPageViewModel
 // DataStateBoundary integration: errorMessage={error || 'Unable to load Buzz Hub.'} onRetry={handleRefresh}
 
@@ -111,7 +112,7 @@ function TechSocialPage() {
                                 <div className="masonry-grid">
                                     {visibleEntertainment.slice(0, 8).map((item, idx) => (
                                         <ImageCard
-                                            key={item.id || item.link || item.url || idx}
+                                            key={buzzArticleRenderKey(item, idx)}
                                             article={{
                                                 ...item,
                                                 time: item.time || 'Recently',
@@ -151,7 +152,7 @@ function TechSocialPage() {
                                 <div className="masonry-grid">
                                     {socialTrends.map((item, idx) => (
                                         <ImageCard
-                                            key={item.id || item.link || item.url || idx}
+                                            key={buzzArticleRenderKey(item, idx)}
                                             article={{
                                                 ...item,
                                                 time: item.time || 'Recently',
@@ -182,6 +183,7 @@ function TechSocialPage() {
 
                                     <NewsSection
                                         news={technologyStories}
+                                        getItemKey={buzzArticleRenderKey}
                                         maxDisplay={technologyMaxDisplay}
                                         hideTitle={true}
                                     />
@@ -196,6 +198,7 @@ function TechSocialPage() {
 
                                     <NewsSection
                                         news={aiInnovationStories}
+                                        getItemKey={buzzArticleRenderKey}
                                         maxDisplay={6}
                                         hideTitle={true}
                                     />
