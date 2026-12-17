@@ -25,11 +25,17 @@ import {preparePreviousEdition,recoverReaderEdition} from './insight-story-first
 const arg=name=>{const at=process.argv.indexOf(name);return at<0?null:process.argv[at+1];};
 const root=arg('--store')||'data/insight-story-first',source=arg('--source')||'public/newsdata',output=arg('--output')||'public/newsdata/insight_story_first';
 const witnessPath=arg('--cnie-source-witnesses'), shadowPath=arg('--cnie-shadow-output');
+const freshnessPath=arg('--cnie-freshness-shadow-output');
 const incidentEnabled=(arg('--cnie-episode-publication')??process.env.INSIGHT_EPISODE_PUBLICATION)==='1';
 const within=(path,root)=>resolvePath(path)===resolvePath(root)||resolvePath(path).startsWith(resolvePath(root)+'/')||resolvePath(path).startsWith(resolvePath(root)+'\\');
-if(witnessPath&&(!shadowPath||incidentEnabled||!arg('--store')||!arg('--output')||
- [output,shadowPath,witnessPath,arg('--cnie-shadow-cache')].filter(Boolean).some(path=>within(path,'public'))||within(root,'public')||within(root,'data/insight-story-first')))
+if(witnessPath&&((!shadowPath&&!freshnessPath)||incidentEnabled||!arg('--store')||!arg('--output')||
+ [output,shadowPath,freshnessPath,witnessPath,arg('--cnie-shadow-cache')].filter(Boolean).some(path=>within(path,'public'))||within(root,'public')||within(root,'data/insight-story-first')))
  throw Error('Use copied producer data and private output paths to test article witnesses in an isolated shadow');
+if(freshnessPath&&(incidentEnabled||!arg('--store')||!arg('--source')||!arg('--output')||
+ [root,output,freshnessPath].some(path=>within(path,'public')||within(path,'data'))||
+ within(freshnessPath,output)||within(freshnessPath,root)||
+ (shadowPath&&resolvePath(shadowPath)===resolvePath(freshnessPath))))
+ throw Error('Freshness replay requires copied producer inputs and a separate private output');
 const read=async path=>JSON.parse(await readFile(path,'utf8'));
 const optional=async path=>{try{return await read(path);}catch(e){if(e.code==='ENOENT')return null;throw e;}};
 const atomic=async(path,data)=>{await writeFile(path+'.tmp',JSON.stringify(data));await rename(path+'.tmp',path);};
@@ -165,7 +171,7 @@ try{
  }
  const legacyGrouped=orderAgeAdjustedIssues(groupIssueCandidates(candidates,audits,new Map([...details.values()].map(x=>[x.detail.id,x.detail]))),manifest.referenceMs,agePolicy);
  let grouped=legacyGrouped,incidentAuthority=null;
- if(shadowPath||incidentEnabled){
+ if(shadowPath||freshnessPath||incidentEnabled){
   const articleWitnessLedger=witnessPath?await read(witnessPath):null;
   const build=async({activeLimit,previous,namespace,followedIds=[]})=>{
    const {buildNewsIntelligenceShadow}=await import('./news-intelligence/shadow-publication.mjs');
@@ -175,6 +181,26 @@ try{
    const buzzRows=[...(snapshot.sections?.technology||[]),...(snapshot.sections?.entertainment||[])];
    return buildNewsIntelligenceShadow({server,records,referenceMs:manifest.referenceMs,semantic,policy:commonPolicy,sourcePolicy:policy,activeLimit,mainRows:currentRank.rows,insightRows:legacyGrouped,buzzRows,followedIds,storyLimit:rankPolicy.storyLimit,canonicalUrl:url=>url?newsUrl({url}):null,previous,namespace,articleWitnessLedger});
   };
+  if(freshnessPath){
+   const {deriveFreshnessEvidence}=await import('./news-intelligence/insight-freshness-evidence.mjs');
+   const {projectInsightFreshness}=await import('../src/services/newsIntelligence/insightFreshness.mjs');
+   const {projectLedgerAt}=await import('../src/services/newsIntelligence/ledgerAt.mjs');
+   const common=await read('config/news_intelligence.json');
+   const snapshot=await build({activeLimit:Number(arg('--cnie-active-limit')??300),previous:null,namespace:'cnie-insight-witness-shadow'});
+   if(!snapshot.publication.consumers.metrics.mainOrderPreserved)throw Error('Main rank order changed during freshness replay');
+   const projected=projectLedgerAt([records],manifest.referenceMs,policy.historyHours);
+   const evidence=deriveFreshnessEvidence({details:[...details.values()].map(x=>x.detail),reports:projected,
+    registry:snapshot.publication.registry,policy:common.mentionPolicy,referenceMs:manifest.referenceMs});
+   const projection=projectInsightFreshness({ranked:legacyGrouped,rankLedger:rankLedger.editions,referenceMs:manifest.referenceMs,
+    verifiedUpdates:evidence.verifiedUpdates,limit:rankPolicy.storyLimit});
+   const summarize=rows=>rows.map(r=>({id:r.id,title:r.title,anchorUrl:r.anchorUrl,detail:r.detail,alternateBriefings:r.alternateBriefings??[]}));
+   const receipt={version:1,mode:'shadow-only',referenceMs:manifest.referenceMs,sourceBriefings:legacyGrouped.length,
+    mainOrderPreserved:true,metrics:evidence.metrics,baseline:summarize(selectDistinctIssues(legacyGrouped,rankPolicy.storyLimit)),
+    shadow:summarize(projection.stories),clock:projection.clock,decisions:projection.decisions};
+   await mkdir(dirname(resolvePath(freshnessPath)),{recursive:true});await atomic(resolvePath(freshnessPath),receipt);
+   console.log('[Insight freshness shadow]',JSON.stringify({sourceBriefings:receipt.sourceBriefings,
+    qualifiedUpdates:evidence.metrics.qualifiedUpdates,visible:receipt.shadow.length,published:false}));
+  }
   if(incidentEnabled){
    try{
     const incident=await build({activeLimit:Number(arg('--cnie-active-limit')??300),previous:await recoverCache('insight-incident-cache.json'),namespace:'cnie-insight'});

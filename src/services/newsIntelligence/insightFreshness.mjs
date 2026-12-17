@@ -1,0 +1,124 @@
+const HOUR=3600000;
+const HARD_AGE=48*HOUR, UPDATE_AGE=24*HOUR;
+const clock={kind:'bounded-first-archived-rank',normalHours:48,exceptionHours:24,persistentAcrossArchiveRetention:false};
+const urlOf=row=>row?.anchorUrl??row?.url;
+const validClock=t=>Number.isFinite(t)&&t>0;
+const nonempty=s=>typeof s==='string'&&s.trim().length>0;
+const renderable=r=>nonempty(urlOf(r))&&nonempty(r.title)&&nonempty(r.detail);
+const asContext=row=>Object.fromEntries(['id','title','detail','dayCount','reportCount','anchorUrl','imageUrl','imageMedia'].filter(k=>row[k]!==undefined).map(k=>[k,row[k]]));
+
+// Receipt provenance and substantive event identity are verified by the
+// producer before calling this selector. Never take receipts from a client.
+export function projectInsightFreshness({ranked,rankLedger,referenceMs,verifiedUpdates=[],updateRows=[],limit=10}){
+ if(!validClock(referenceMs)||!Number.isInteger(limit)||limit<0||
+  ![ranked,rankLedger,verifiedUpdates,updateRows].every(Array.isArray))throw Error('Invalid Insight freshness input');
+ const firstSeen=new Map(),rows=new Map(),ambiguous=new Set();
+ for(const edition of rankLedger){
+  if(!validClock(edition?.rankedAt)||edition.rankedAt>referenceMs||!Array.isArray(edition.rows))continue;
+  for(const source of edition.rows){
+   const url=urlOf(source);
+   if(nonempty(url))firstSeen.set(url,Math.min(firstSeen.get(url)??Infinity,edition.rankedAt));
+  }
+ }
+ for(const row of [...ranked,...updateRows]){
+  const url=urlOf(row);
+  if(!renderable(row))continue;
+  const prior=rows.get(url);
+  if(prior&&(prior.id!==row.id||prior.title!==row.title||prior.detail!==row.detail||(prior.eventId??null)!==(row.eventId??null)))ambiguous.add(url);
+  else if(!prior)rows.set(url,row);
+ }
+ const related=new Map(),usedBy=new Map();
+ for(const r of verifiedUpdates){
+  if(nonempty(r?.anchorUrl)){
+   if(!related.has(r.anchorUrl))related.set(r.anchorUrl,[]);
+   related.get(r.anchorUrl).push(r);
+  }
+  if(nonempty(r?.updateUrl)){
+   if(!usedBy.has(r.updateUrl))usedBy.set(r.updateUrl,[]);
+   usedBy.get(r.updateUrl).push(r);
+  }
+ }
+ const stories=[],decisions=[],normal=[],continuations=[],seen=new Set(),seenEvents=new Set(),shownIssues=new Map();
+ for(const row of ranked){
+  const anchorUrl=urlOf(row),firstRankedAt=firstSeen.get(anchorUrl)??null;
+  let story=null,reason='missing-archived-rank',receipt=null;
+  if(!renderable(row)||ambiguous.has(anchorUrl))reason='unrenderable-or-ambiguous-anchor';
+  else if(firstRankedAt!==null){
+   if(referenceMs-firstRankedAt<=HARD_AGE){story=row;reason='within-48h';}
+   else {
+    reason='no-verified-update';
+    const witnesses=related.get(anchorUrl)||[];
+    if(witnesses.length>1)reason='ambiguous-update';
+    if(witnesses.length===1){
+     const [r]=witnesses,update=rows.get(r.updateUrl);
+     if(usedBy.get(r.updateUrl)?.length>1)reason='ambiguous-update';
+     else if(!nonempty(r.eventId)||!validClock(r.firstReportedAt)||!validClock(r.observedAt)||
+       r.firstReportedAt<=firstRankedAt||r.firstReportedAt>r.observedAt||r.observedAt>referenceMs)reason='invalid-update-clock-or-event';
+     else if(referenceMs-r.firstReportedAt>UPDATE_AGE)reason='update-outside-24h';
+     else if(r.updateUrl===anchorUrl||!update||ambiguous.has(r.updateUrl)||update.id===row.id||update.detail===row.detail)reason='no-distinct-renderable-update';
+     else if([row.eventId,update.eventId].some(id=>id!=null&&id!==r.eventId))reason='conflicting-event';
+     else {
+      const context=[asContext(row),...(row.alternateBriefings??[]),...(update.alternateBriefings??[])];
+      const contextUrls=new Set([r.updateUrl]);
+      const alternateBriefings=context.filter(x=>{
+       const url=urlOf(x);if(!url||contextUrls.has(url))return false;contextUrls.add(url);return true;
+      });
+      story={...update,alternateBriefings};
+      receipt={anchorUrl,updateUrl:r.updateUrl,eventId:r.eventId,firstReportedAt:r.firstReportedAt,observedAt:r.observedAt};
+      reason='verified-material-update';
+     }
+    }
+   }
+  }
+  const decision={anchorUrl,firstRankedAt,reason,selectedUrl:null,...(receipt?{receipt}:{})};
+  decisions.push(decision);
+  if(story)(receipt?continuations:normal).push({story,decision,receipt});
+ }
+ // A continuation cannot inherit the expired article's ranking slot. Keep
+ // eligible ranked rows in their original order; unranked updates follow
+ // by their own comparable priority when provided by the producer, or follow
+ // in verified report order. A ranked update keeps its own slot.
+ const updateByUrl=new Map(continuations.map(x=>[urlOf(x.story),x]));
+ const normalUrls=new Set(normal.map(x=>urlOf(x.story)));
+ const fallback=continuations.filter(x=>!normalUrls.has(urlOf(x.story)))
+  .sort((a,b)=>b.receipt.firstReportedAt-a.receipt.firstReportedAt||urlOf(a.story).localeCompare(urlOf(b.story)));
+ const priority=x=>x.story.ageRanking?.adjustedRank;
+ const comparable=x=>Number.isFinite(priority(x))&&priority(x)>0;
+ const queue=[...normal];
+ const independentlyRanked=normal.every(comparable)?fallback.filter(comparable).sort((a,b)=>priority(a)-priority(b)):[];
+ for(const item of independentlyRanked){
+  const at=queue.findIndex(x=>priority(x)>priority(item));
+  queue.splice(at<0?queue.length:at,0,item);
+ }
+ queue.push(...fallback.filter(x=>!independentlyRanked.includes(x)));
+ for(const x of queue){
+  const selectedUrl=urlOf(x.story),update=updateByUrl.get(selectedUrl),story=update?.story??x.story;
+  const eventId=update?.receipt.eventId??story.eventId??null;
+  const issue=story.issueGroup??story.id??selectedUrl;
+  const shown=shownIssues.get(issue);
+  if(shown && !seen.has(selectedUrl)){
+   const context=[asContext(story),...(story.alternateBriefings??[])];
+   const used=new Set([urlOf(shown),...(shown.alternateBriefings??[]).map(urlOf)]);
+   const added=context.filter(row=>{
+    const url=urlOf(row);if(!url||used.has(url))return false;used.add(url);return true;
+   });
+   shown.alternateBriefings=[...(shown.alternateBriefings??[]),...added];
+   seen.add(selectedUrl);if(eventId)seenEvents.add(eventId);
+   x.decision.reason='alternate-of-eligible-issue';
+   if(update)update.decision.reason='alternate-of-eligible-issue';
+   continue;
+  }
+  const reason=seen.has(selectedUrl)||(eventId&&seenEvents.has(eventId))?'already-selected':stories.length>=limit?'display-limit':null;
+  if(reason){
+   x.decision.reason=reason;
+   if(update)update.decision.reason=reason;
+   continue;
+  }
+  seen.add(selectedUrl);
+  if(eventId)seenEvents.add(eventId);
+  const entry={...story};stories.push(entry);shownIssues.set(issue,entry);x.decision.selectedUrl=selectedUrl;
+  if(update)update.decision.selectedUrl=selectedUrl;
+ }
+ return {stories,decisions,clock:{...clock}};
+}
+
