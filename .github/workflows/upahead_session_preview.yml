@@ -18,7 +18,8 @@ permissions:
 
 jobs:
   review:
-    runs-on: ubuntu-latest
+    # The locked Playwright release does not support the rolling Ubuntu 26.04 image.
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
