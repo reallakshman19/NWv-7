@@ -46,12 +46,12 @@ export default function InsightIdentifierVenn({story,detail,stories,recommended=
     <p className="ib-meta">Shared weight: {points(comparison.base)} base → {points(comparison.adjusted)} adjusted{comparison.pending?' (some context points not scored)':''}.
       {' '}{comparison.dayNumber===null?'Publication gap unknown.':'Publication day '+comparison.dayNumber+' · context factor '+Math.round(comparison.factor*100)+'%.'}
       {' '}Explicit incident dates do not decay. Report day and window are context only.</p>
-    {comparison.conflict&&<p role="status" className="ib-venn-warning">The sources give different incident dates or site identifiers. Do not treat this as the same incident based on overlap.</p>}
+    {comparison.conflict&&<p role="status" className="ib-venn-warning">The sources give different incident dates, site identifiers, or occurrence types. Do not treat this as the same incident based on overlap.</p>}
     <div className="ib-venn-identifiers" aria-label="Identifier evidence">
      {['Location','Who','What','When'].map(group=><section key={group} className="ib-venn-group" aria-label={group+' identifiers'}>
       <h3>{group}</h3>
       <dl>{comparison.rows.filter(r=>r.group===group).map(r=><div key={r.id} className="ib-venn-row" data-overlap={r.matching?'shared':undefined}>
-       <dt>{r.label}{r.matching&&<span> · Shared</span>}</dt>
+       <dt>{r.label}{r.matching&&<span>{r.withheld?' · Same calendar date, no identity points':' · Shared'}</span>}</dt>
        <dd><b>A</b> {display(r.a)}</dd><dd><b>B</b> {display(r.b)}</dd>
       </div>)}</dl>
      </section>)}
