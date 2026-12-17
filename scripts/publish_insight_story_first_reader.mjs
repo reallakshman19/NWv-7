@@ -24,6 +24,12 @@ import {performance} from 'node:perf_hooks';
 import {preparePreviousEdition,recoverReaderEdition} from './insight-story-first/reader-edition.mjs';
 const arg=name=>{const at=process.argv.indexOf(name);return at<0?null:process.argv[at+1];};
 const root=arg('--store')||'data/insight-story-first',source=arg('--source')||'public/newsdata',output=arg('--output')||'public/newsdata/insight_story_first';
+const witnessPath=arg('--cnie-source-witnesses'), shadowPath=arg('--cnie-shadow-output');
+const incidentEnabled=(arg('--cnie-episode-publication')??process.env.INSIGHT_EPISODE_PUBLICATION)==='1';
+const within=(path,root)=>resolvePath(path)===resolvePath(root)||resolvePath(path).startsWith(resolvePath(root)+'/')||resolvePath(path).startsWith(resolvePath(root)+'\\');
+if(witnessPath&&(!shadowPath||incidentEnabled||!arg('--store')||!arg('--output')||
+ [output,shadowPath,witnessPath,arg('--cnie-shadow-cache')].filter(Boolean).some(path=>within(path,'public'))||within(root,'public')||within(root,'data/insight-story-first')))
+ throw Error('Use copied producer data and private output paths to test article witnesses in an isolated shadow');
 const read=async path=>JSON.parse(await readFile(path,'utf8'));
 const optional=async path=>{try{return await read(path);}catch(e){if(e.code==='ENOENT')return null;throw e;}};
 const atomic=async(path,data)=>{await writeFile(path+'.tmp',JSON.stringify(data));await rename(path+'.tmp',path);};
@@ -159,16 +165,15 @@ try{
  }
  const legacyGrouped=orderAgeAdjustedIssues(groupIssueCandidates(candidates,audits,new Map([...details.values()].map(x=>[x.detail.id,x.detail]))),manifest.referenceMs,agePolicy);
  let grouped=legacyGrouped,incidentAuthority=null;
- const shadowPath=arg('--cnie-shadow-output');
- const incidentEnabled=(arg('--cnie-episode-publication')??process.env.INSIGHT_EPISODE_PUBLICATION)==='1';
  if(shadowPath||incidentEnabled){
+  const articleWitnessLedger=witnessPath?await read(witnessPath):null;
   const build=async({activeLimit,previous,namespace,followedIds=[]})=>{
    const {buildNewsIntelligenceShadow}=await import('./news-intelligence/shadow-publication.mjs');
    const commonPolicy=await read('config/news_intelligence.json');
    const currentRank=rankLedger.editions.find(e=>e.rankedAt===authority.rankedAt);
    if(!currentRank)throw Error('Current rank observation missing');
    const buzzRows=[...(snapshot.sections?.technology||[]),...(snapshot.sections?.entertainment||[])];
-   return buildNewsIntelligenceShadow({server,records,referenceMs:manifest.referenceMs,semantic,policy:commonPolicy,sourcePolicy:policy,activeLimit,mainRows:currentRank.rows,insightRows:legacyGrouped,buzzRows,followedIds,storyLimit:rankPolicy.storyLimit,canonicalUrl:url=>url?newsUrl({url}):null,previous,namespace});
+   return buildNewsIntelligenceShadow({server,records,referenceMs:manifest.referenceMs,semantic,policy:commonPolicy,sourcePolicy:policy,activeLimit,mainRows:currentRank.rows,insightRows:legacyGrouped,buzzRows,followedIds,storyLimit:rankPolicy.storyLimit,canonicalUrl:url=>url?newsUrl({url}):null,previous,namespace,articleWitnessLedger});
   };
   if(incidentEnabled){
    try{
@@ -189,7 +194,15 @@ try{
    if(resolvedShadow===liveDirectory||resolvedShadow.startsWith(liveDirectory+'/')||resolvedShadow.startsWith(liveDirectory+'\\'))throw Error('Use a separate CNIE shadow output path');
    const shadowCachePath=arg('--cnie-shadow-cache');
    const followingPath=arg('--cnie-followed-ids');
-   const shadow=await build({activeLimit:Number(arg('--cnie-active-limit')),previous:shadowCachePath?await optional(shadowCachePath):null,followedIds:followingPath?await read(followingPath):[]});
+   const shadow=await build({activeLimit:Number(arg('--cnie-active-limit')),previous:shadowCachePath?await optional(shadowCachePath):null,followedIds:followingPath?await read(followingPath):[],...(witnessPath?{namespace:'cnie-insight-witness-shadow'}:{})});
+   if(witnessPath){
+    if(!shadow.publication.consumers.metrics.mainOrderPreserved)throw Error('Main rank order unexpectedly changed');
+    const projection=applyIncidentAuthority(legacyGrouped,shadow.publication.registry);
+    const custody=rows=>JSON.stringify(rows.map(r=>[r.id,r.rankAnchors,r.anchorUrl,r.memberUrls,r.detail]));
+    if(custody(legacyGrouped)!==custody(projection.stories))throw Error('Insight source or rank custody changed');
+    const summarize=rows=>selectDistinctIssues(rows,rankPolicy.storyLimit).map(r=>({id:r.id,anchorUrl:r.anchorUrl,alternateIds:(r.alternateBriefings??[]).map(a=>a.id)}));
+    shadow.publication.insightWitnessProjection={baseline:summarize(legacyGrouped),shadow:summarize(projection.stories),published:false};
+   }
    await mkdir(dirname(resolvedShadow),{recursive:true});await atomic(resolvedShadow,shadow.publication);
    if(shadowCachePath){await mkdir(dirname(shadowCachePath),{recursive:true});await atomic(shadowCachePath,shadow.cache);}
    console.log('[CNIE shadow]',JSON.stringify(shadow.publication.metrics));

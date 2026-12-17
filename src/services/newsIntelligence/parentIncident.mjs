@@ -34,6 +34,7 @@ function occurrenceDate(span,triggerAt){
  });
  return dates.length===1?dates[0]:null;
 }
+const bodyScope=scope=>scope.field==='lead'||scope.field==='article';
 function incompatibleDates(...scopes){
  return new Set(scopes.map(s=>s?.occurrenceDate).filter(Boolean)).size>1;
 }
@@ -60,6 +61,7 @@ export function parentIncidentMentions(report,policy){
    const role=accountability.test(span)?'accountability':action.test(span)?'response':'incident-report';
    const prior=result.find(x=>x.key===key&&(!x.unit||!unit||x.unit===unit)&&(!x.occurrenceDate||!date||x.occurrenceDate===date));
    if(prior){
+    if(!prior.unit&&unit)Object.assign(prior,{unit,unitWitness:{field,span,url:report.url}});
     if(!prior.occurrenceDate&&date)Object.assign(prior,{occurrenceDate:date,occurrenceDateWitness:{field,span,url:report.url}});
     continue;
    }
@@ -126,7 +128,7 @@ export function sourceLocalParentIncidentLinks({reports,candidates,frames,baseLi
     !frame.parentIncidents.some(scope=>/\\b(?:another|separate|different|unrelated)\\b/iu.test(scope.span)) ?
       frame.parentIncidents.filter(scope=>scope.field==='lead') : [];
   function facilityWitnesses(candidate,scope){
-   if(scope.field!=='lead')return [];
+   if(!bodyScope(scope))return [];
    const anchor=by.get(candidate.anchorUrl);
    const found=[...new Set(candidate.memberUrls)].flatMap(u=>{
     const r=by.get(u),frame=frames.get(u);
@@ -161,7 +163,7 @@ export function sourceLocalParentIncidentLinks({reports,candidates,frames,baseLi
    const l=scoped(x),r=scoped(y);
    if(l.length!==1||r.length!==1||l[0].key!==r[0].key||l[0].unit&&r[0].unit&&l[0].unit!==r[0].unit||incompatibleDates(l[0],r[0]))continue;
    [left]=l;[right]=r;
-   if(left.field==='lead'&&right.field==='lead'&&sourceOverlap.length>=2){
+   if(bodyScope(left)&&bodyScope(right)&&sourceOverlap.length>=2){
     const aProof=facilityWitnesses(a,left),bProof=facilityWitnesses(b,right);
     const units=new Set([left.unit,right.unit,...aProof.map(w=>w.unit),...bProof.map(w=>w.unit)].filter(Boolean));
     if(aProof.length&&bProof.length&&units.size<=1){facilityProof=[...aProof,...bProof];authority='independent-facility-confirmation';}
@@ -223,7 +225,7 @@ export function attachUnboundIncidentReports({episode,groups,reports,candidates,
     const neighbour=cs.get(v),n=by.get(v),nf=frames.get(v);
     if(!n?.sourceGroup||r.sourceGroup===n.sourceGroup||!Number.isFinite(n.publishedAt)||
        !direct.has(JSON.stringify([row.id,neighbour.id].sort())))continue;
-    const known=(nf?.parentIncidents||[]).filter(s=>s.field==='lead'&&s.phenomenon===sense.phenomenon&&s.siteType===sense.type);
+    const known=(nf?.parentIncidents||[]).filter(s=>bodyScope(s)&&s.phenomenon===sense.phenomenon&&s.siteType===sense.type);
     if(known.length!==1)continue;
     const [site]=known;
     const shared=[...psets.get(row.id)].filter(u=>psets.get(neighbour.id).has(u)).sort();

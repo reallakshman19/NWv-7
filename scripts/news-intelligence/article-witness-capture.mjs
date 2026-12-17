@@ -1,0 +1,158 @@
+// Bounded, read-only public acquisition. No scripts/resources executed,
+// credentials, redirects, paywall workarounds, or raw article bodies persisted.
+import {createHash} from 'node:crypto';
+import {JSDOM} from 'jsdom';
+import {ARTICLE_WITNESS_SCHEMA,articleParentMentions,versionEvidenceKey} from '../../src/services/newsIntelligence/articleWitnesses.mjs';
+import {parentIncidentMentions} from '../../src/services/newsIntelligence/parentIncident.mjs';
+
+const ua='NWInsightEvidence';
+const maxBytes=1500000, robotsBytes=64000, maxTargets=40;
+const publicName=/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/u;
+function safeUrl(input,hosts){
+ try{
+  const u=new URL(input);
+  if(u.protocol!=='https:'||u.username||u.password||u.port||!publicName.test(u.hostname)||!hosts.has(u.hostname))return null;
+  u.hash='';
+  // Only remove known marketing parameters. Article ids, query order and
+  // paths otherwise retain their source identity.
+  for(const key of [...u.searchParams.keys()])if(/^utm_[a-z]+$/iu.test(key))u.searchParams.delete(key);
+  return u;
+ }catch{return null;}
+}
+function robotsGroups(text){
+ const groups=[];let current=null;
+ for(const line of text.split(/\r?\n/u)){
+  const m=line.replace(/#.*/u,'').trim().match(/^([^:]+):\s*(.*)$/u);
+  if(!m)continue;
+  const k=m[1].toLowerCase(),v=m[2].trim();
+  if(k==='user-agent'){
+   if(!current||current.rules.length){current={agents:[],rules:[]};groups.push(current);}
+   current.agents.push(v.toLowerCase());
+  }else if(current&&['disallow','allow'].includes(k)&&v.startsWith('/'))current.rules.push([k,v]);
+ }
+ return groups;
+}
+export function robotsAllows(text,target){
+ const groups=robotsGroups(text),specific=groups.filter(g=>g.agents.includes(ua.toLowerCase()));
+ const applicable=specific.length?specific:groups.filter(g=>g.agents.includes('*'));
+ const path=target.pathname+target.search;
+ let best=-1,allowed=true;
+ for(const g of applicable)for(const [kind,value] of g.rules){
+  const terminal=value.endsWith('$'),rule=terminal?value.slice(0,-1):value;
+  const match=new RegExp('^'+rule.split('*').map(p=>p.replace(/[.*+?^${}()|[\]\\]/gu,'\\$&')).join('.*')+(terminal?'$':''),'u');
+  if(!match.test(path))continue;
+  const n=rule.replaceAll('*','').length;
+  if(n>best||n===best&&kind==='allow'){best=n;allowed=kind==='allow';}
+ }
+ return allowed;
+}
+async function publicRead(fetcher,url,limit,contentType,fetchSignal){
+ const timeout=AbortSignal.timeout(8500),signal=fetchSignal?AbortSignal.any([fetchSignal,timeout]):timeout;
+ const response=await fetcher(url.href,{redirect:'manual',credentials:'omit',headers:{'User-Agent':ua,Accept:contentType},signal});
+ if([404,410,429,503].includes(response.status)){await response.body?.cancel();return {status:response.status};}
+ if(!response.ok||response.redirected||!response.body||!String(response.headers.get('content-type')).toLowerCase().startsWith(contentType)||
+    Number(response.headers.get('content-length')||0)>limit){
+  await response.body?.cancel();throw Error('source-unavailable');
+ }
+ const stream=response.body.getReader(),chunks=[];let bytes=0;
+ try{
+  for(;;){signal.throwIfAborted();const {value,done}=await stream.read();if(done)break;
+   bytes+=value.length;if(bytes>limit){await stream.cancel();throw Error('source-size');}chunks.push(value);}
+ }finally{stream.releaseLock();}
+ const raw=Buffer.concat(chunks);
+ return {status:response.status,text:raw.toString('utf8'),sha256:createHash('sha256').update(raw).digest('hex')};
+}
+const same=(a,b)=>Boolean(a&&b&&a.hostname.replace(/^www\./u,'')===b.hostname.replace(/^www\./u,'')&&a.pathname.replace(/\/$/u,'')===b.pathname.replace(/\/$/u,'')&&a.search===b.search);
+const iso=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}.*(?:Z|[+-]\d{2}:?\d{2})$/u.test(value)?Date.parse(value):NaN;
+function headlineAgreement(feed,page){
+ const terms=value=>new Set((String(value??'').normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu)??[]).filter(s=>s.length>=3));
+ const a=terms(feed),b=terms(page),matches=[...a].filter(x=>b.has(x)).length;
+ return a.size>=4&&b.size>=4&&matches>=4&&matches/Math.min(a.size,b.size)>=0.75&&matches/Math.max(a.size,b.size)>=0.55;
+}
+function structuredArticles(doc){
+ const articles=[];
+ function visit(value,depth=0){
+  if(!value||typeof value!=='object'||depth>5||articles.length>8)return;
+  if(Array.isArray(value)){for(const v of value.slice(0,40))visit(v,depth+1);return;}
+  const types=[value['@type']].flat();
+  if(types.some(x=>typeof x==='string'&&/(?:NewsArticle|ReportageNewsArticle|Article|LiveBlogPosting)$/u.test(x)))articles.push(value);
+  visit(value['@graph'],depth+1);
+ }
+ for(const node of [...doc.querySelectorAll('script[type="application/ld+json"]')].slice(0,16)){
+  if(node.textContent.length>180000)continue;
+  try{visit(JSON.parse(node.textContent));}catch{/* invalid metadata is not evidence */}
+ }
+ return articles;
+}
+export function extractArticleWitness({html,target,hosts,report,policy,observedAt,pageSha256,onReject=()=>{}}){
+ const dom=new JSDOM(html);const doc=dom.window.document;
+ const reject=reason=>{onReject(reason);return null;};
+ try{
+  const canonical=safeUrl(doc.querySelector('link[rel~="canonical"]')?.getAttribute('href')??'',hosts);
+  const articles=structuredArticles(doc);
+  const identifies=a=>[a.url,a.mainEntityOfPage?.['@id'],a.mainEntityOfPage].some(x=>typeof x==='string'&&same(safeUrl(x,hosts),target));
+  const matched=articles.filter(identifies);
+  if(canonical&&!same(canonical,target)||matched.length>1||!matched.length&&(!canonical||articles.length>1))return reject('canonical-unverified');
+  const article=matched[0]??articles[0];
+  if(article?.isAccessibleForFree===false||article?.isAccessibleForFree==='false'||
+     doc.querySelector('meta[property="article:access"]')?.content==='paid')return reject('restricted-article');
+  if(!headlineAgreement(report.title,article?.headline??doc.querySelector('meta[property="og:title"]')?.content??doc.querySelector('h1')?.textContent))return reject('headline-mismatch');
+  const articlePublishedAt=iso(article?.datePublished??doc.querySelector('meta[property="article:published_time"]')?.content);
+  if(!Number.isFinite(articlePublishedAt)||articlePublishedAt>observedAt||Math.abs(articlePublishedAt-report.publishedAt)>86400000)return reject('publication-date-unverified');
+  const element=doc.querySelector('article');
+  if(element)for(const node of element.querySelectorAll('aside,nav,footer,script,style,[hidden],[aria-hidden="true"]'))node.remove();
+  const body=typeof article?.articleBody==='string'?article.articleBody:[...element?.querySelectorAll('p')??[]].slice(0,50).map(e=>e.textContent).join('\n');
+  if(!body.trim())return reject('article-body-unavailable');
+  const lines=body.slice(0,32000).replace(/\r/gu,'').split(/\n+|(?<!\bNo)[.!?](?=\s)/u);
+  const matches=[],otherMentions=[];
+  for(const line of lines){
+   const span=line.trim().replace(/\s+/gu,' ');
+   if(!span||span.length>280||/[<>]/u.test(span))continue;
+   const parents=parentIncidentMentions({url:report.url,summary:span},policy)
+    .filter(m=>m.binding==='explicit-facility');
+   otherMentions.push(...parents);
+   const witness={url:report.url,observedAt,pageSha256,precision:'dated-unit',spans:[span]};
+   for(const mention of articleParentMentions(report.url,witness,policy))matches.push({span,mention,key:JSON.stringify([mention.key,mention.unit,mention.occurrenceDate])});
+  }
+  if(!otherMentions.length)return reject('no-explicit-facility');
+  if(new Set(otherMentions.map(x=>x.key)).size>1||
+     new Set(otherMentions.map(x=>x.unit).filter(Boolean)).size>1||
+     new Set(otherMentions.map(x=>x.occurrenceDate).filter(Boolean)).size>1||
+     new Set(matches.map(x=>x.key)).size>1)return reject('competing-incidents');
+  // An explicitly named facility can be kept as research even if the article
+  // does not itself supply the complete dated unit. Never promote that receipt.
+  const precision=matches.length?'dated-unit':'facility-only';
+  const partial=[...otherMentions].sort((a,b)=>Number(Boolean(b.unit))-Number(Boolean(a.unit))||Number(Boolean(b.occurrenceDate))-Number(Boolean(a.occurrenceDate)));
+  const spans=[...new Set((matches.length?matches:partial).map(x=>x.span))].slice(0,2);
+  return {url:report.url,reportKey:versionEvidenceKey(report),observedAt,articlePublishedAt,pageSha256,precision,spans};
+ }finally{dom.window.close();}
+}
+export async function captureArticleWitnesses({reports,allowedHosts,policy,fetcher=fetch,now=Date.now,signal}){
+ if(!Array.isArray(reports)||reports.length>maxTargets||!Array.isArray(allowedHosts)||allowedHosts.length>40||
+    allowedHosts.some(x=>typeof x!=='string'||!publicName.test(x)))throw Error('Explicit bounded public source scope required');
+ const hosts=new Set(allowedHosts),robots=new Map(),counts=new Map(),paused=new Set(),records=[],diagnostics=[];
+ const budget=AbortSignal.timeout(65000),workSignal=signal?AbortSignal.any([budget,signal]):budget;
+ for(const report of reports){
+  signal?.throwIfAborted();
+  if(budget.aborted){diagnostics.push({url:report.url,status:'budget-exhausted'});continue;}
+  const feed=safeUrl(report.url,hosts),original=safeUrl(report.originalUrl,hosts);
+  const target=same(feed,original)?original:feed;
+  if(!target||!Number.isFinite(report.firstObservedAt)||!Number.isFinite(report.publishedAt)){diagnostics.push({url:report.url,status:'ineligible-source'});continue;}
+  if(paused.has(target.origin)||(counts.get(target.origin)??0)>=8){diagnostics.push({url:report.url,status:'host-budget'});continue;}
+  counts.set(target.origin,(counts.get(target.origin)??0)+1);
+  try{
+   if(!robots.has(target.origin))robots.set(target.origin,publicRead(fetcher,new URL('/robots.txt',target.origin),robotsBytes,'text/plain',workSignal));
+   const rule=await robots.get(target.origin);
+   if(rule.status===429||rule.status===503){paused.add(target.origin);throw Error('throttled');}
+   if(rule.text!==undefined&&!robotsAllows(rule.text,target)){diagnostics.push({url:report.url,status:'robots-disallowed'});continue;}
+   const page=await publicRead(fetcher,target,maxBytes,'text/html',workSignal);
+   if(page.status===429||page.status===503){paused.add(target.origin);throw Error('throttled');}
+   if(!page.text){diagnostics.push({url:report.url,status:'source-unavailable'});continue;}
+   let rejection;
+   const witness=extractArticleWitness({html:page.text,target,hosts,report,policy,observedAt:now(),pageSha256:page.sha256,onReject:reason=>{rejection=reason;}});
+   if(witness)records.push(witness);
+   diagnostics.push({url:report.url,status:witness?(witness.precision==='dated-unit'?'captured':'captured-facility-only'):rejection??'no-confirmed-article-witness'});
+  }catch{diagnostics.push({url:report.url,status:'source-unavailable'});}
+ }
+ return {version:ARTICLE_WITNESS_SCHEMA,records,diagnostics};
+}

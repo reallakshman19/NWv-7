@@ -1,6 +1,7 @@
 import {parentIncidentMentions} from './parentIncident.mjs';
+import {articleParentMentions,bindArticleParentMentions} from './articleWitnesses.mjs';
 // Source-local mention contracts; no named incidents, cities or consumer-specific rules.
-export function extractEventMentions(report,policy){
+export function extractEventMentions(report,policy,articleWitness=null){
   if(!policy||!Array.isArray(policy.nonPlaceWords))throw Error("Explicit mention policy required");
   const title=String(report.title||""),summary=String(report.summary||"").replace(/<[^>]+>/g," ");
   const norm=s=>s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
@@ -21,7 +22,7 @@ export function extractEventMentions(report,policy){
     if(dateline&&lead&&norm(dateline[1])===norm(lead[1])&&(" "+norm(title)+" ").includes(" "+norm(dateline[1])+" "))put("local-incident-site",dateline[1],"title+lead",dateline[0]+" "+lead[0]);
   }
   const multiEvent=roundup.test(title)||retrospective;
-  return {url:report.url,multiEvent,mentions,parentIncidents:multiEvent?[]:parentIncidentMentions(report,policy),scopes:multiEvent?[]:instrumentScopes(report,policy)};
+  return {url:report.url,multiEvent,mentions,parentIncidents:multiEvent?[]:bindArticleParentMentions(parentIncidentMentions(report,policy),articleParentMentions(report.url,articleWitness,policy)),scopes:multiEvent?[]:instrumentScopes(report,policy)};
 }
 export function episodeConflict(left,right){
   // Event IDs and dates are occurrence-level, not automatic parent-episode vetoes.
