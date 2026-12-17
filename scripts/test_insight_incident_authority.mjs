@@ -36,3 +36,28 @@ test('verified cores never flatten a common provisional episode and omit ambiguo
  const disjoint=[{...input[0],verifiedAnchorGroups:[['a','b'],['c','d']]}];
  assert.deepEqual(publicationEpisodeCores(disjoint,candidates).map(e=>e.anchorUrls),[['a','b'],['c','d']]);
 });
+
+test('partial authority cannot fracture a legacy group or hide an unresolved briefing',()=>{
+ const a=row('a',1), b={...row('b',2),issueGroup:a.issueGroup},c=row('c',3);
+ const p=applyIncidentAuthority([a,b,c],registry(ep('episode:1',['a','c'])));
+ assert.deepEqual(p.stories.map(r=>r.issueGroup),[a.issueGroup,a.issueGroup,c.issueGroup]);
+ assert.deepEqual(p.stories.map(r=>r.episodeId),['episode:1',null,'episode:1']);
+ assert.deepEqual(p.presentation,{heldLegacyGroups:1,mergedLegacyGroups:0,mergedEpisodes:0});
+ assert.deepEqual(selectDistinctIssues(p.stories,10)[0].alternateBriefings.map(r=>r.id),['b']);
+});
+
+test('a legacy group with competing verified IDs cannot bridge distinct incidents',()=>{
+ const a=row('a',1), b={...row('b',2),issueGroup:a.issueGroup},c=row('c',3),d=row('d',4);
+ const p=applyIncidentAuthority([a,b,c,d],registry(ep('episode:1',['a','c']),ep('episode:2',['b','d'])));
+ assert.equal(new Set(p.stories.map(r=>r.issueGroup)).size,3);
+ assert.deepEqual(p.stories.map(r=>r.episodeId),['episode:1','episode:2','episode:1','episode:2']);
+ assert.equal(p.presentation.mergedLegacyGroups,0);
+});
+
+test('whole groups may converge without changing rank, source custody or their members',()=>{
+ const a=row('a',1), b={...row('b',4),issueGroup:a.issueGroup}, c=row('c',2),d=row('d',3);
+ const order=[a,c,d,b],p=applyIncidentAuthority(order,registry(ep('episode:1',['a','b','c'])));
+ assert.deepEqual(p.stories.map(r=>[r.id,r.detail,r.rankAnchors,r.memberUrls]),order.map(r=>[r.id,r.detail,r.rankAnchors,r.memberUrls]));
+ assert.deepEqual(p.stories.map(r=>r.issueGroup),['episode:1','episode:1',d.issueGroup,'episode:1']);
+ assert.deepEqual(p.presentation,{heldLegacyGroups:0,mergedLegacyGroups:2,mergedEpisodes:1});
+});

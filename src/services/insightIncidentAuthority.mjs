@@ -35,14 +35,40 @@ export function applyIncidentAuthority(ranked, registry) {
   }
  }
  for(const url of ambiguous)byUrl.delete(url);
- let verifiedBriefings=0;
- const verified=new Set();
- const stories=ranked.map(row=>{
+ const legacyKey=row=>row.issueGroup||row.id;
+ const originalGroups=new Map(), witnessed=new Map();
+ for(const row of ranked){
+  const group=legacyKey(row);
+  if(!originalGroups.has(group))originalGroups.set(group,[]);
+  originalGroups.get(group).push(row);
   const anchors=[...new Set([row.anchorUrl,...(row.rankAnchors??[]).map(a=>a.url)].filter(Boolean))];
   const id=byUrl.get(anchors[0]);
-  if(!anchors.length||!id||!anchors.every(u=>byUrl.get(u)===id))return {...row,episodeId:null,episodeStatus:'unresolved'};
-  verified.add(id);verifiedBriefings++;
-  return {...row,issueGroup:id,episodeId:id,episodeStatus:'source-supported'};
+  if(id&&anchors.every(u=>byUrl.get(u)===id))witnessed.set(row,id);
+ }
+ // Apply authority to whole existing groups, never move individual rows out.
+ // A partial vote is not proof about the unverified reports, and a split vote
+ // must not make an existing card a bridge between distinct episodes.
+ const eligible=new Map();
+ let heldLegacyGroups=0;
+ for(const [key,rows] of originalGroups){
+  const votes=new Set(rows.map(row=>witnessed.get(row)));
+  const id=votes.values().next().value;
+  if(votes.size===1&&id&&!originalGroups.has(id)){
+   if(!eligible.has(id))eligible.set(id,[]);
+   eligible.get(id).push(key);
+  }else if(rows.some(row=>witnessed.has(row)))heldLegacyGroups++;
+ }
+ const promoted=new Map();
+ let mergedEpisodes=0;
+ for(const [id,keys] of eligible){
+  if(keys.length<2)continue;
+  mergedEpisodes++;
+  for(const key of keys)promoted.set(key,id);
+ }
+ const stories=ranked.map(row=>{
+  const id=witnessed.get(row)??null, group=promoted.get(legacyKey(row));
+  return {...row,...(group?{issueGroup:group}:{}),episodeId:id,episodeStatus:id?'source-supported':'unresolved'};
  });
- return {stories,verifiedBriefings,verifiedEpisodes:verified.size};
+ return {stories,verifiedBriefings:witnessed.size,verifiedEpisodes:new Set(witnessed.values()).size,
+  presentation:{heldLegacyGroups,mergedLegacyGroups:promoted.size,mergedEpisodes}};
 }

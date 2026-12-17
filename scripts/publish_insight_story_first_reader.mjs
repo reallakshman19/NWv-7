@@ -176,7 +176,7 @@ try{
     if(!incident.publication.consumers.metrics.mainOrderPreserved)throw Error('Main rank order unexpectedly changed');
     const projection=applyIncidentAuthority(legacyGrouped,incident.publication.registry);
     await atomicIfChanged(join(root,'insight-incident-cache.json'),incident.cache);
-    incidentAuthority={version:1,mode:'source-supported',snapshotId:incident.publication.registry.snapshotId,verifiedBriefings:projection.verifiedBriefings,verifiedEpisodes:projection.verifiedEpisodes};
+    incidentAuthority={version:1,mode:'source-supported',snapshotId:incident.publication.registry.snapshotId,verifiedBriefings:projection.verifiedBriefings,verifiedEpisodes:projection.verifiedEpisodes,presentation:projection.presentation};
     grouped=projection.stories;
     console.log('[Insight incident authority]',JSON.stringify(incidentAuthority));
    }catch(error){
