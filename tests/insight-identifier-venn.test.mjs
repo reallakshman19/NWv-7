@@ -53,3 +53,25 @@ test('headline fallback stays weak and does not create a confirmed site or incid
  assert.equal(slots.get('incidentDay').evidence,null);
  assert.equal(slots.get('reportDay').evidence.value,'2026-12-15');
 });
+
+test('same calendar date has zero identity weight when unit, facility type or occurrence type conflicts',()=>{
+ const makeProfile=(id,text)=>profile(...make(id,'2026-12-14T16:00:00Z',text));
+ const a=makeProfile('mine',wording(3,'13 December 2026'));
+ const positives=compare(a,makeProfile('same-mine',wording(3,'13 December 2026')));
+ assert.equal(positives.rows.find(x=>x.id==='incidentDay').base,6);
+ const cases=[
+  [wording(2,'13 December 2026'),false],
+  ['An explosion occurred at Silvergate No. 3 Warehouse on 13 December 2026.',false],
+  ['A collapse occurred at Silvergate No. 3 Colliery on 13 December 2026.',true],
+ ];
+ for(const [text,assetMatches] of cases){
+  const r=compare(a,makeProfile('other',text));
+  const date=r.rows.find(x=>x.id==='incidentDay'),asset=r.rows.find(x=>x.id==='asset');
+  assert.equal(date.matching,true,text);
+  assert.equal(date.withheld,true,text);
+  assert.equal(date.base,0,text);
+  assert.equal(date.adjusted,0,text);
+  assert.equal(asset.matching,assetMatches,text);
+  assert.equal(r.conflict,true,text);
+ }
+});
