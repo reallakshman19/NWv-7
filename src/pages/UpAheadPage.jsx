@@ -8,6 +8,8 @@ import RetailOffersPanel from '../components/up-ahead/RetailOffersPanel.jsx';
 import { useRetailOffers } from '../hooks/useRetailOffers.js';
 import { selectRetailOffers } from '../services/retailOffers.js';
 import LocalCoverage from '../components/up-ahead/LocalCoverage.jsx';
+import UpAheadRelatedListings from '../components/up-ahead/UpAheadRelatedListings.jsx';
+import {upAheadRelatedListingIndex} from '../services/upAheadRelatedListings.js';
 import { shortenSourceLabel } from '../utils/storyMeta';
 import { sanitizeHtmlText } from '../utils/htmlText.js';
 import DataStateBoundary from '../components/DataStateBoundary.jsx';
@@ -170,7 +172,9 @@ function GridSection({
   emptyMessage,
   isOffer = false,
   onAddToPlan,
+  showRelated = false,
 }) {
+  const related=useMemo(()=>showRelated?upAheadRelatedListingIndex(items):null,[items,showRelated]);
   if (!items || items.length === 0) {
     return (
       <div className="modern-card empty-state" style={{ borderStyle: 'dashed', padding: '40px' }}>
@@ -202,27 +206,7 @@ function GridSection({
             {item.source && ` · ${item.source}`}
             {item.city && ` · ${item.city}`}
           </p>}
-          {item.reviewGroupStatus === 'POSSIBLE_DUPLICATE_UNCONFIRMED' && (
-            <details className="ua-source-context" data-source-review-group="unconfirmed-workshop">
-              <summary>{item.reviewGroupCount} similar listings · not confirmed duplicates</summary>
-              <p>These may be separate sessions. Every original listing is preserved below; verify the organizer before booking or adding to Planner.</p>
-              <ul>
-                {(item.reviewAlternateListings || []).map(listing => (
-                  <li key={listing.id}>
-                    <a href={listing.link || listing.url} target="_blank" rel="noopener noreferrer">
-                      {sanitizeHtmlText(listing.title)} ↗
-                    </a>
-                    {onAddToPlan && (
-                      <button type="button" className="ua-cal-btn" onClick={() =>
-                        onAddToPlan(listing, listing.eventDateKey || listing.date || listing.releaseDate)}>
-                        + Plan this listing
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
+          <UpAheadRelatedListings item={item} matches={related?.get(item)} onAddToPlan={onAddToPlan} />
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
             <a href={item.link} target="_blank" rel="noopener noreferrer" className="ua-source-link">Details ↗</a>
             {item.reviewGroupStatus !== 'POSSIBLE_DUPLICATE_UNCONFIRMED' && <button
@@ -632,6 +616,7 @@ function UpAheadPage() {
                 festivals, offers, civic). The planner itself is manual-add only. */}
             <GridSection
               items={suggestedItems}
+              showRelated
               colorClass="type-event"
               emptyMessage="No suggestions right now. Pull to refresh."
               onAddToPlan={handleAddToPlan}
@@ -668,7 +653,7 @@ function UpAheadPage() {
         )}
         {view === 'events' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />
           <LocalCoverage data={data} settings={upAheadSettings} locations={upAheadSettings?.locations} categories={['events', 'sports']} />
-          <GridSection items={eventItems} colorClass="type-event" emptyMessage={emptyMessages.events} onAddToPlan={handleAddToPlan} /></div>}
+          <GridSection items={eventItems} showRelated colorClass="type-event" emptyMessage={emptyMessages.events} onAddToPlan={handleAddToPlan} /></div>}
         {view === 'alerts' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />
           <CivicPanel items={civicView.alerts} state={civicState} channel="alerts" emptyMessage={emptyMessages.alerts} onAddToPlan={handleAddToPlan} />
           <UpAheadSourceDirectory data={data} settings={upAheadSettings} locations={upAheadSettings?.locations} channel="alerts" /></div>}
