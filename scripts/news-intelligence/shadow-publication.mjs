@@ -29,7 +29,8 @@ export async function buildNewsIntelligenceShadow({server,records,referenceMs,se
  const specialist=await createSpecialistProvider({server,reports,referenceMs,policy:sourcePolicy,semantic,activeUrls,activeLimit:policy.specialistPolicy.retrievalLimit,previous:previous?.specialist});
  // Preserve exact reader briefing scopes as retrieval evidence; parent rules
  // still decide whether a source can witness incident identity.
- const candidates=readerScopes.size?raw.candidates.map(c=>({...c,memberUrls:[...new Set([...c.memberUrls,...readerScopes.get(c.anchorUrl)??[]])].sort()})):raw.candidates;
+ const candidates=namespace==='cnie-insight'?raw.candidates.filter(c=>readerScopes.has(c.anchorUrl)).map(c=>({...c,memberUrls:[...new Set([...c.memberUrls,...readerScopes.get(c.anchorUrl)??[]])].sort()})):raw.candidates;
+ // Acquire and retrieve broadly, but non-eligible reports act as witnesses, not reader cards.
  const resolution=resolveNewsEpisodes({reports,candidates,policy,specialistProvider:specialist,sourceFrames:source.frames});
  const episodes=namespace==='cnie-insight'?publicationEpisodeCores(resolution.episodes,candidates):resolution.episodes;
  const registry=reconcileEpisodeRegistry({prior:previous?.registry,snapshot:{id:namespace+':'+referenceMs,referenceMs},episodes,namespace,retentionHours:sourcePolicy.historyHours});
@@ -37,3 +38,4 @@ export async function buildNewsIntelligenceShadow({server,records,referenceMs,se
  const incidentEvidence=namespace==='cnie-insight'?{parentLinks:resolution.relationshipEvidence.parentIncidentLinks??[],verifiedCores:episodes.map(e=>e.verifiedAnchorUrls)}:null;
  return {publication:{version:policy.version,referenceMs,mode:'shadow-only',registry,consumers,metrics:{activeAcquisition:active.length,consumerAnchors:new Set(consumerUrls).size,resolvedAnchors:activeUrls.length,raw:raw.metrics,mentionIndex:source.metrics,specialist:specialist.metrics(),resolution:resolution.metrics,relationshipEvidence:resolution.relationshipEvidence.specialist.metrics}},cache:{registry,mentions:source.cache,specialist:specialist.snapshot(),...(incidentEvidence?{incidentEvidence}:{})}};
 }
+

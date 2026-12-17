@@ -76,3 +76,9 @@ Next: CNIE-06A/B common source-local mention/event relation model; do not lower 
 - [x] Add focused source-level, ambiguity, cache, and non-destructive consumer checks plus the archived card replay receipt.
 - [ ] Complete five-to-one verification on the actual reader edition, with all original briefings/sources retained and unrelated leads separate. Exact 4,902-report / 108-candidate archive rerun on the initial role implementation: five cards reduce to four (Times of Oman and union pair grouped). Do not suppress the remaining rows on topic overlap.
 - [ ] Validate generalization on frozen difficult negatives and confirm the two-edition recognition gaps improve; verify cold/warm publisher equality and Main unchanged through the native browser path. No live enablement or merge authorized by this work report.
+
+### CNIE-08B — Scoped facility/locality evidence
+- [x] Requires two independent source groups to corroborate the literal facility/locality binding inside the individual reporting context; tests reject stale and one-publisher support.
+- [x] Reader-authority candidates use exact current/historical Top-50 eligible briefing anchors; other acquired reports remain available as witnesses instead of competing for card identity.
+- [x] Exact archive and actual producer both reduce the five copied headlines to three (Times of Oman, union reaction and DT Next grouped). Verified 5/5 original briefing IDs reachable, 63/63 archived URL witnesses retained, 5/5 unrelated leads separate, and Main source snapshot byte-identical. Nine focused Node tests passed. Browser evidence workflow enabled for this draft only; no production switch.
+- [ ] Indian Express title-only update and NDTV latest report remain separate without a sufficiently well-supported attachment. Do not lower thresholds or introduce incident-specific aliases. Browser verification and broader independent holdout remain open.

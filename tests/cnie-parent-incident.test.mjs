@@ -42,3 +42,21 @@ test('prior mention frames cannot silently suppress the new parent binding',()=>
  assert.equal(fresh.frames.get('a').parentIncidents.length,1);
  assert.equal(prepareEventMentionIndex({reports:[a],policy,previous:fresh.cache}).metrics.reused,1);
 });
+
+
+test('cross-publisher named facility witnesses bind only the matched locality and episode',()=>{
+ const p=article('city','p1','Unions demand inquiry into Mapleton mine blast');
+ const q=article('facility','p2','Broadland coal mine blast prompts rescue','A blast at the Firgrove coal mine trapped workers');
+ const h1=article('h1','p3','Rescue updates','Rescue followed the explosion at the Firgrove coal mine in Mapleton.');
+ const h2=article('h2','p4','Mapleton mine blast prompts rescue','Rescuers entered Firgrove No. 3 Colliery in Mapleton’s Northgate area following a mine blast.');
+ const r=[p,q,h1,h2],frames=new Map(r.map(x=>[x.url,extractEventMentions(x,policy)]));
+ const rows=[p,q].map(x=>({id:x.url,anchorUrl:x.url,memberUrls:[x.url,'h1','h2']}));
+ const links=sourceLocalParentIncidentLinks({reports:r,candidates:rows,frames,mentionPolicy:policy});
+ assert.equal(links.length,1);
+ assert.equal(links[0].evidence.aliases.length,2);
+ const onePublisher=r.map(x=>x===h2?{...x,sourceGroup:h1.sourceGroup}:x);
+ assert.equal(sourceLocalParentIncidentLinks({reports:onePublisher,candidates:rows,frames,mentionPolicy:policy}).length,0);
+ const old=[p,{...q,publishedAt:7*24*3600000},h1,h2];
+ assert.equal(sourceLocalParentIncidentLinks({reports:old,candidates:rows,frames,mentionPolicy:policy}).length,0);
+});
+

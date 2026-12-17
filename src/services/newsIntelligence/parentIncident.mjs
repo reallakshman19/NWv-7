@@ -36,23 +36,72 @@ export function parentIncidentMentions(report,policy){
  // More than one incident scope is ambiguous and cannot bridge groups.
  return result;
 }
-export function sourceLocalParentIncidentLinks({reports,candidates,frames,baseLinks=[]}){
+// A named locality and a named facility may refer to one occurrence, not
+// all incidents in that locality. Keep links within an evidence neighborhood.
+const facilityName=name+'(?:\\s+(?:No\\.?|Number)\\s*\\d+)?';
+const facilityCase=facility.replace(/(?<!\\)[a-z]/g,c=>'['+c+c.toUpperCase()+']');
+const nestedSite=new RegExp('('+facilityName+')\\s+('+facilityCase+')\\s+(?:in|near|at)\\s+('+name+')','gu');
+const facilityThenEvent=new RegExp('('+facilityName+')\\s+('+facilityCase+')\\b[\\s,]*(?:(?:in|near|at)\\s+[^.;]{0,50}(?:following|after)\\s+|where\\s+(?:an?\\s+)?|following\\s+(?:an?\\s+)?)(?:(?:a|powerful|mine|underground)\\s+){0,4}('+trigger+')\\b','gu');
+export function incidentSiteAliases(report,policy){
+ const own=parentIncidentMentions(report,policy),aliases=[];
+ const title=own.filter(x=>x.field==='title');
+ const lead=String(report.summary||'').replace(/<[^>]+>/g,' ').trim().slice(0,500);
+ if(historical.test(lead)||!new RegExp('\\b'+trigger+'\\b','iu').test(lead))return aliases;
+ const record=(facilitySpan,siteText,kind,localityText,phenomenon)=>{
+  const site=place(siteText.split(/['’]s\s+/u).at(-1).replace(/\s+(?:No\.?|Number)\s*\d+$/iu,''),policy),locality=place(localityText.split(/['’]s(?:\s+|$)/u)[0],policy);
+  if(!site||!locality||site===locality)return;
+  const mechanism=[siteType(kind),family(phenomenon)],facilityKey=JSON.stringify([site,...mechanism]),localityKey=JSON.stringify([locality,...mechanism]);
+  if(!aliases.some(a=>a.facilityKey===facilityKey&&a.localityKey===localityKey))aliases.push({facilityKey,localityKey,site,locality,span:facilitySpan,field:'title+lead',url:report.url});
+ };
+ // The exact same report can name its occurrence in the title at locality
+ // resolution, then explicitly bind the physical occurrence to a facility.
+ if(title.length===1){
+  for(const [span,site,kind,trigger0] of lead.matchAll(facilityThenEvent))if(title[0].phenomenon===family(trigger0)&&title[0].siteType===siteType(kind))record(span,site,kind,title[0].site,trigger0);
+ }
+ // Another source may place the facility directly in the named locality.
+ // Lift only an occurrence-bearing single sentence (not the broad article).
+ for(const sentence of lead.replace(/\bNo\.\s+(?=\d)/g,'No ').split(clauseBreak).slice(0,2)){
+  const ts=[...new Set((sentence.match(new RegExp('\\b'+trigger+'\\b','giu'))||[]).map(family))];
+  if(ts.length!==1)continue;
+  const matches=[...sentence.matchAll(nestedSite)];
+  if(matches.length===1){const [span,site,kind,locality]=matches[0];record(span,site,kind,locality,ts[0]);}
+ }
+ return aliases.length===1?aliases:[];
+}
+export function sourceLocalParentIncidentLinks({reports,candidates,frames,baseLinks=[],mentionPolicy}){
  const by=new Map(reports.map(r=>[r.url,r]));
  const pairs=new Set(baseLinks.map(l=>JSON.stringify([l.leftId,l.rightId].sort())));
  const links=[];
+ const aliasIndex=new Map(mentionPolicy?reports.map(r=>[r.url,frames.get(r.url)?.multiEvent?[]:incidentSiteAliases(r,mentionPolicy)]):[]);
  const sorted=[...candidates].sort((a,b)=>a.id.localeCompare(b.id));
  for(const [i,a] of sorted.entries())for(const b of sorted.slice(i+1)){
   const x=frames.get(a.anchorUrl),y=frames.get(b.anchorUrl);
-  if(x?.multiEvent||y?.multiEvent||x?.parentIncidents?.length!==1||y?.parentIncidents?.length!==1)continue;
-  const [left]=x.parentIncidents,[right]=y.parentIncidents;
+  if(x?.multiEvent||y?.multiEvent||!x?.parentIncidents?.length||!y?.parentIncidents?.length)continue;
+  let [left]=x.parentIncidents,[right]=y.parentIncidents;
   const ar=by.get(a.anchorUrl),br=by.get(b.anchorUrl);
-  if(left.key!==right.key||!ar?.sourceGroup||!br?.sourceGroup||ar.sourceGroup===br.sourceGroup)continue;
+  if(!ar?.sourceGroup||!br?.sourceGroup||ar.sourceGroup===br.sourceGroup)continue;
   const delta=Math.abs(ar.publishedAt-br.publishedAt);
   if(!Number.isFinite(delta)||delta>48*3600000)continue;
   const bs=new Set(b.memberUrls),corroborating=[...new Set(a.memberUrls.filter(u=>bs.has(u)&&frames.get(u)?.parentIncidents?.length===1&&frames.get(u).parentIncidents[0].key===left.key&&u!==a.anchorUrl&&u!==b.anchorUrl&&by.get(u)?.sourceGroup&&by.get(u).sourceGroup!==ar.sourceGroup&&by.get(u)?.sourceGroup!==br.sourceGroup))].sort();
+  const sourceOverlap=[...new Set(a.memberUrls.filter(u=>bs.has(u)))].sort();
+  const scoped=(frame)=>frame.parentIncidents.length===1 ? frame.parentIncidents :
+    frame.parentIncidents.length===2 && frame.parentIncidents[0].phenomenon===frame.parentIncidents[1].phenomenon &&
+    frame.parentIncidents[0].siteType===frame.parentIncidents[1].siteType &&
+    !frame.parentIncidents.some(scope=>/\\b(?:another|separate|different|unrelated)\\b/iu.test(scope.span)) ?
+      frame.parentIncidents.filter(scope=>scope.field==='lead') : [];
+  const qualified=[];
+  for(const l of scoped(x))for(const r of scoped(y)){
+   const proof=sourceOverlap.flatMap(u=>aliasIndex.get(u)||[]).filter(s=>s.facilityKey===l.key&&s.localityKey===r.key||s.facilityKey===r.key&&s.localityKey===l.key);
+   const publishers=new Set(proof.map(s=>by.get(s.url)?.sourceGroup).filter(Boolean));
+   if(l.key!==r.key&&publishers.size>=2&&proof.every(s=>s.facilityKey===proof[0].facilityKey&&s.localityKey===proof[0].localityKey))qualified.push({l,r,proof});
+  }
+  const aliasProof=qualified.length===1;
+  const matchingAliases=aliasProof?qualified[0].proof:[];
+  if(aliasProof)({l:left,r:right}=qualified[0]);
+  else if(x.parentIncidents.length!==1||y.parentIncidents.length!==1||left.key!==right.key)continue;
   const direct=pairs.has(JSON.stringify([a.id,b.id]));
-  if(!direct&&!corroborating.length)continue;
-  links.push({leftId:a.id,rightId:b.id,evidence:{kind:'source-local-parent-incident',left,right,directGraphAgreement:direct,corroborating,limitation:'Parent identity only; preserves response, inquiry and impact as separate occurrences.'}});
+  if(!direct&&!corroborating.length&&!aliasProof)continue;
+  links.push({leftId:a.id,rightId:b.id,evidence:{kind:'source-local-parent-incident',left,right,directGraphAgreement:direct,corroborating,aliases:aliasProof?matchingAliases:[],limitation:'Parent identity only; preserves response, inquiry and impact as separate occurrences.'}});
  }
  return links;
 }
@@ -67,3 +116,4 @@ export function verifiedEpisodeAnchors(episode,links){
  }
  return groups.filter(g=>g.length>1).map(g=>g.map(i=>episode.anchorUrls[i]));
 }
+
