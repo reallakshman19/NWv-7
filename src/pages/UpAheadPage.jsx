@@ -1,3 +1,4 @@
+import { verifiedSourceCopyLinks } from '../services/upAheadSourceCopies.js';
 import React, { useMemo, useState } from 'react';
 import Header, { DataStatePill } from '../components/Header';
 import { ImageCard } from '../components/ImageCard';
@@ -164,6 +165,19 @@ function UpAheadBriefingPanel({ briefing }) {
   );
 }
 
+function SourceCopyDisclosure({ item }) {
+  const links = verifiedSourceCopyLinks(item);
+  if (links.length < 2) return null;
+  return (
+    <details className="ua-source-context">
+      <summary>{links.length} copies of the same article</summary>
+      <ul>{links.map((url, index) => (
+        <li key={url}><a href={url} target="_blank" rel="noopener noreferrer">Original link {index + 1} ↗</a></li>
+      ))}</ul>
+    </details>
+  );
+}
+
 function GridSection({
   items,
   colorClass,
@@ -202,6 +216,7 @@ function GridSection({
             {item.source && ` · ${item.source}`}
             {item.city && ` · ${item.city}`}
           </p>}
+          <SourceCopyDisclosure item={item} />
           {item.reviewGroupStatus === 'POSSIBLE_DUPLICATE_UNCONFIRMED' && (
             <details className="ua-source-context" data-source-review-group="unconfirmed-workshop">
               <summary>{item.reviewGroupCount} similar listings · not confirmed duplicates</summary>

@@ -7,6 +7,7 @@ import { getUpAheadBriefing } from './upAheadBriefing.js';
 import { matchesUpAheadLocation } from './upAheadLocation.js';
 import { classifyRetailOffer, matchesLocalAlert, getAlertProvenance, isLocalHoliday, isActionableCivicNotice, isActionableLocalAlert } from './upAheadLocalPolicy.js';
 import { groupReviewOnlyEventListings } from './upAheadReviewGrouping.js';
+import { collapseUpAheadSourceCopies } from './upAheadSourceCopies.js';
 
 const DEFAULT_UPAHEAD_SETTINGS = {
   categories: {
@@ -235,7 +236,7 @@ function getVisibleUpAheadProjection({ data, settings }) {
     key,
     upAheadSettings.categories?.[key] === false
       ? []
-      : asArray(items).filter(item => isUpAheadItemActive({ category: key, ...item }, now)),
+      : collapseUpAheadSourceCopies(asArray(items).filter(item => isUpAheadItemActive({ category: key, ...item }, now))),
   ]));
   const weatherAlerts = asArray(sections.weather_alerts).filter(item =>
     isActualWeatherAlertText(`${item?.title || ''} ${item?.description || ''}`, upAheadSettings)
