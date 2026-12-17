@@ -131,14 +131,31 @@ export function inferPastIncidentWeekday(text, publicationTimestamp){
   const span=normalizeText(text);
   if(/\b(?:anniversary|historical|retrospective|years? ago|separate|different|another|next|coming|scheduled|expected|planned|will|forecast|warned)\b/iu.test(span))return null;
   if(re(LEFT+TOKEN+RIGHT).test(span))return null;
-  const weekdaysInText=[...span.matchAll(re('\\b('+weekdays.join('|')+')\\b','giu'))];
-  if(weekdaysInText.length!==1)return null;
-  const pattern='\\b(?:explosion|blast|fire|collapse|flood|accident|incident)\\s*(?:which\\s+|that\\s+)?(?:occurred|happened|took place|struck)\\b([^!?;]{0,150}?)\\b(on\\s+(?:last\\s+)?|last\\s+)('+weekdays.join('|')+')\\b';
+  const weekdayPattern=weekdays.join('|');
+  const weekdaysInText=[...span.matchAll(re('\\b('+weekdayPattern+')\\b','giu'))];
+  if(weekdaysInText.length<1||weekdaysInText.length>2)return null;
+  const nominal='(?:explosion|blast|fire|collapse|flood|accident|incident)\\s*(?:which\\s+|that\\s+)?(?:occurred|happened|took place|struck)';
+  const active='(?:(?:bridge|building|roof|tunnel|wall|span)\\s+(?:collapsed|gave way)|(?:fire|blaze)\\s+(?:broke out|erupted))';
+  const pattern='\\b('+nominal+'|'+active+')\\b([^!?;]{0,150}?)\\b(on\\s+(?:last\\s+)?|last\\s+)('+weekdayPattern+')\\b';
   const sources=[...text.matchAll(re(pattern,'giu'))];
   if(sources.length!==1)return null;
-  const [source,bridge,form,weekday]=sources[0];
-  if(!isIncidentDateAttachment(bridge))return null;
-  if(/\b(?:briefing|meeting|visited|visit|published|said|announced|resumed|reviewed|continued|started|began|reported)\b/iu.test(source)||[...source.matchAll(/\b(?:explosion|blast|fire|collapse|flood|accident|incident)\b/giu)].length!==1)return null;
+  const [source,predicate,bridge,form,weekday]=sources[0];
+  const activeMatch=re('^'+active+'$','iu').test(predicate);
+  const attachment=activeMatch
+    ? bridge.replace(/\b(?:early|late)\b(?=\s*$)/iu,'')
+        .replace(/\s+at\s+the\s+(?:hospital|airport|factory|refinery|warehouse|workshop)\s*$/iu,' ')
+    : bridge;
+  if(!isIncidentDateAttachment(attachment))return null;
+  if(weekdaysInText.length===2){
+    // Keep a clearly labelled subsequent response date out of the incident.
+    // Without this clause boundary, more than one weekday is ambiguous.
+    const rest=text.slice(sources[0].index+source.length);
+    const response='^\\s*(?:(?:morning|afternoon|evening|night)\\s*)?(?:(?:is|are|was|were)\\s+(?:presumed|reported|confirmed)\\s+(?:dead|missing|safe)\\s*)?,\\s*(?:and\\s+)?(?:the\\s+)?(?:search|rescue(?:\\s+(?:operation|effort))?|recovery(?:\\s+operation)?)\\b[^.!?;]{0,120}?\\b(?:until|on)\\s+('+weekdayPattern+')\\b';
+    const attachedResponse=rest.match(re(response,'iu'));
+    if(!attachedResponse||/\b(?:blast|explosion|fire|blaze|flood|collapse|collapsed|accident|incident|after|before|since|while)\b/iu.test(attachedResponse[0])||attachedResponse[1].toLowerCase()!==weekdaysInText[1][1].toLowerCase()||
+      weekday.toLowerCase()!==weekdaysInText[0][1].toLowerCase())return null;
+  }
+  if(/\b(?:briefing|meeting|visited|visit|published|said|announced|resumed|reviewed|continued|started|began|reported)\b/iu.test(bridge))return null;
   const base=Date.parse(referenceDay+'T00:00:00Z');
   const n=(new Date(base).getUTCDay()-weekdays.indexOf(weekday.toLowerCase())+7)%7;
   if(n===0&&!/\blast\b/iu.test(form))return null;
