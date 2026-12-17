@@ -6,8 +6,9 @@ import {resolveNewsEpisodes} from '../../src/services/newsIntelligence/resolveNe
 import {reconcileEpisodeRegistry} from '../../src/services/newsIntelligence/episodeRegistry.mjs';
 import {projectLedgerAt} from '../../src/services/newsIntelligence/ledgerAt.mjs';
 import {buildConsumerShadow} from '../../src/services/newsIntelligence/consumerShadow.mjs';
+import {publicationEpisodeCores} from '../../src/services/insightIncidentAuthority.mjs';
 import {createSpecialistProvider} from './specialist-provider.mjs';
-export async function buildNewsIntelligenceShadow({server,records,referenceMs,semantic,policy,sourcePolicy,activeLimit,mainRows,insightRows,buzzRows,followedIds,storyLimit,canonicalUrl,previous}){
+export async function buildNewsIntelligenceShadow({server,records,referenceMs,semantic,policy,sourcePolicy,activeLimit,mainRows,insightRows,buzzRows,followedIds,storyLimit,canonicalUrl,previous,namespace="cnie-shadow"}){
  if(!Number.isInteger(activeLimit)||activeLimit<1||!Array.isArray(followedIds))throw Error('Explicit shadow workload required');
  const reports=projectLedgerAt([records],referenceMs,sourcePolicy.historyHours),by=new Map(reports.map(r=>[r.url,r]));
  const active=[...reports].sort((a,b)=>b.publishedAt-a.publishedAt||a.url.localeCompare(b.url)).slice(0,activeLimit);
@@ -19,7 +20,8 @@ export async function buildNewsIntelligenceShadow({server,records,referenceMs,se
  const raw=buildRawNeighborhoods({reports,activeUrls,policy:policy.rawPolicy,mentionPolicy:policy.mentionPolicy,stopWords:policy.stopWords,frames:source.frames});
  const specialist=await createSpecialistProvider({server,reports,referenceMs,policy:sourcePolicy,semantic,activeUrls,activeLimit:policy.specialistPolicy.retrievalLimit,previous:previous?.specialist});
  const resolution=resolveNewsEpisodes({reports,candidates:raw.candidates,policy,specialistProvider:specialist,sourceFrames:source.frames});
- const registry=reconcileEpisodeRegistry({prior:previous?.registry,snapshot:{id:'shadow:'+referenceMs,referenceMs},episodes:resolution.episodes,namespace:'cnie-shadow',retentionHours:sourcePolicy.historyHours});
+ const episodes=namespace==='cnie-insight'?publicationEpisodeCores(resolution.episodes,raw.candidates):resolution.episodes;
+ const registry=reconcileEpisodeRegistry({prior:previous?.registry,snapshot:{id:namespace+':'+referenceMs,referenceMs},episodes,namespace,retentionHours:sourcePolicy.historyHours});
  const consumers=buildConsumerShadow({registry,mainRows,insightRows,buzzRows,followedIds,storyLimit,canonicalUrl});
  return {publication:{version:policy.version,referenceMs,mode:'shadow-only',registry,consumers,metrics:{activeAcquisition:active.length,consumerAnchors:new Set(consumerUrls).size,resolvedAnchors:activeUrls.length,raw:raw.metrics,mentionIndex:source.metrics,specialist:specialist.metrics(),resolution:resolution.metrics,relationshipEvidence:resolution.relationshipEvidence.specialist.metrics}},cache:{registry,mentions:source.cache,specialist:specialist.snapshot()}};
 }

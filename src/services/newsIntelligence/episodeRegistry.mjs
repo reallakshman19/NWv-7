@@ -16,7 +16,7 @@ export function reconcileEpisodeRegistry({prior,snapshot,episodes,namespace,rete
   const id=unique?best.id:`${namespace}:episode:${serial++}`;
   if(used.has(id))throw Error("Registry identity allocated twice");used.add(id);
   const before=old.find(o=>o.id===id),row=rows[i];
-  assigned.push({id,status:"active",firstSeenAt:before?.firstSeenAt??snapshot.referenceMs,lastSeenAt:snapshot.referenceMs,anchorUrls:row.anchorUrls,previousAnchorUrls:[...new Set([...(before?.previousAnchorUrls||[]),...(before?.anchorUrls||[])])].sort(),candidateIds:[...row.candidateIds].sort(),sourceUrls:[...new Set(row.sourceUrls)].sort()});
+  assigned.push({id,status:"active",firstSeenAt:before?.firstSeenAt??snapshot.referenceMs,lastSeenAt:snapshot.referenceMs,anchorUrls:row.anchorUrls,previousAnchorUrls:[...new Set([...(before?.previousAnchorUrls||[]),...(before?.anchorUrls||[])])].sort(),candidateIds:[...row.candidateIds].sort(),sourceUrls:[...new Set(row.sourceUrls)].sort(),...(Array.isArray(row.verifiedAnchorUrls)?{verifiedAnchorUrls:row.anchorUrls.filter(u=>row.verifiedAnchorUrls.includes(u))}:{})});
   if(!before)lineage.push({type:"create",id,predecessors:overlaps[i].map(o=>o.id),snapshot:snapshot.id});
   if(overlaps[i].length>1)lineage.push({type:"reconcile-multiple",id,predecessors:overlaps[i].map(o=>o.id),snapshot:snapshot.id});
  }

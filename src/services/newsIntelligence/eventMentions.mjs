@@ -1,3 +1,4 @@
+import {parentIncidentMentions} from './parentIncident.mjs';
 // Source-local mention contracts; no named incidents, cities or consumer-specific rules.
 export function extractEventMentions(report,policy){
   if(!policy||!Array.isArray(policy.nonPlaceWords))throw Error("Explicit mention policy required");
@@ -20,7 +21,7 @@ export function extractEventMentions(report,policy){
     if(dateline&&lead&&norm(dateline[1])===norm(lead[1])&&(" "+norm(title)+" ").includes(" "+norm(dateline[1])+" "))put("local-incident-site",dateline[1],"title+lead",dateline[0]+" "+lead[0]);
   }
   const multiEvent=roundup.test(title)||retrospective;
-  return {url:report.url,multiEvent,mentions,scopes:multiEvent?[]:instrumentScopes(report,policy)};
+  return {url:report.url,multiEvent,mentions,parentIncidents:multiEvent?[]:parentIncidentMentions(report,policy),scopes:multiEvent?[]:instrumentScopes(report,policy)};
 }
 export function episodeConflict(left,right){
   // Event IDs and dates are occurrence-level, not automatic parent-episode vetoes.

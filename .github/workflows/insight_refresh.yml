@@ -60,6 +60,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify incident authority and source-role boundaries
+        run: node --test scripts/test_insight_incident_authority.mjs tests/cnie-parent-incident.test.mjs
       - name: Verify Insight age ranking on pinned genuine editions
         run: node --test scripts/test_insight_age_ranking.mjs
       - name: Verify catch-up on actual retained editions
@@ -227,6 +229,8 @@ jobs:
         id: story_first_reader
         if: steps.due.outputs.collect == 'true' && (steps.story_first_ledger.outcome == 'success')
         continue-on-error: true
+        env:
+          INSIGHT_EPISODE_PUBLICATION: ${{ vars.INSIGHT_EPISODE_PUBLICATION }}
         run: node scripts/publish_insight_story_first_reader.mjs
       - name: Bind completed reader closure to immutable Git identities (advisory)
         if: steps.due.outputs.collect == 'true' && (steps.story_first_reader.outcome == 'success')
