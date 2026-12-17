@@ -1,0 +1,329 @@
+{
+  "version": 1,
+  "fixtureOnly": true,
+  "baselineCommit": "46d26475996149834b995255a278e942205b5023",
+  "holdoutCommit": "5c2ee8d25cdcd3af7f29fc914858144023d601f4",
+  "parent": {
+    "facility": "Chinakuri Colliery",
+    "unit": "3",
+    "locality": "Kulti near Asansol",
+    "eventDate": "2026-12-13",
+    "officialSource": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2349197&lang=2&reg=48"
+  },
+  "negativeControls": [
+    {
+      "kind": "different occurrence",
+      "date": "1958-02-19",
+      "unit": "1 and 2",
+      "source": "https://www.dgms.gov.in/writereaddata/UploadFile/sanket0404_2024.pdf#page=308"
+    },
+    {
+      "kind": "multi-event source; not a bridge",
+      "source": "https://www.reuters.com/world/asia-pacific/how-india-is-racing-reach-workers-trapped-coal-mine-2026-12-16/"
+    },
+    {
+      "kind": "separate reported allegation; unverified",
+      "date": "2026-12-10",
+      "unit": "1",
+      "source": "https://theprint.in/india/bengal-mine-blast-anguish-turns-to-anger-as-families-protest-alleged-safety-lapses-at-colliery/3125912/"
+    }
+  ],
+  "anchors": [
+    {
+      "id": "story-report:185d95be5f19538cc0c2572ade0ac1c123f37b0e4c8c7e028af8cdef5c0090b0",
+      "group": "story-report:185d95be5f19538cc0c2572ade0ac1c123f37b0e4c8c7e028af8cdef5c0090b0",
+      "url": "https://timesofoman.com//article/180407-at-least-50-workers-still-trapped-after-deadly-asansol-mine-blast-rescue-efforts-continue",
+      "detail": "detail-7fa16c42f282c31b0a9bcabf337aa586c5486354a900d4e09b040dd79235e790.json",
+      "evidenceTier": "named",
+      "role": "rescue",
+      "finding": "Publisher copy names Chinakuri No. 3 and the active rescue.",
+      "witnesses": [
+        "https://cdn-7.timesofoman.com/article/180407-at-least-50-workers-still-trapped-after-deadly-asansol-mine-blast-rescue-efforts-continue"
+      ]
+    },
+    {
+      "id": "story-report:449ff24d88a099c8b056838538a16e575f323103614733976bbd304b14ddfc4e",
+      "group": "story-report:185d95be5f19538cc0c2572ade0ac1c123f37b0e4c8c7e028af8cdef5c0090b0",
+      "url": "https://dtnext.in/news/national/bengal-mine-blast-rescuers-reach-1500-metres-in-overnight-ops-44-remain-trapped",
+      "detail": "detail-7e760ef0973e211dcb44f39d3d217615ec30c42b6abe88da4b121e0858ea4398.json",
+      "evidenceTier": "named",
+      "role": "rescue",
+      "finding": "Retained publisher caption names the unit, operator, Kulti and the ongoing rescue.",
+      "witnesses": []
+    },
+    {
+      "id": "story-report:f455c7600597e1765cfe093ac3114ce82bf4d2638705b287a45f7cfd1fbcffa8",
+      "group": "story-report:5ed6fd35ec2bb2024ab95546e3e86b666b25225a6f9f514e6c60736e10437090",
+      "url": "https://thehindu.com/news/national/west-bengal/trade-unions-demand-strict-action-against-guilty-in-asansol-mine-blast-issue/article71819467.ece",
+      "detail": "detail-34c20c75bacc6621502a16cfd233573282ebf6e93b293e4bbfac4755fe70e50a.json",
+      "evidenceTier": "corroborated",
+      "role": "union response",
+      "finding": "The exact article copy and parallel reporting locate the union response at the mine; the warning date is not the explosion date.",
+      "witnesses": [
+        "https://conven.org/india/news/trade-unions-demand-strict-action-against-guilty-in-asansol-mine-blast-issue/",
+        "https://www.newindianexpress.com/states/west-bengal/2026/Dec/15/rescuers-explore-alternative-route-to-reach-57-trapped-workers-as-union-alleges-safety-lapses-at-collapsed-mine"
+      ]
+    },
+    {
+      "id": "story-report:5ed6fd35ec2bb2024ab95546e3e86b666b25225a6f9f514e6c60736e10437090",
+      "group": "story-report:5ed6fd35ec2bb2024ab95546e3e86b666b25225a6f9f514e6c60736e10437090",
+      "url": "https://timesofoman.com//article/180425-india-seven-workers-dead-families-informed-in-asansol-mine-blast",
+      "detail": "detail-7759add068eaf310b2fc6d19cd7d85293e4a033d24462f6a6c6fbf0a302d2e7e.json",
+      "evidenceTier": "named",
+      "role": "recovery",
+      "finding": "Retained publisher lead names the unit in Asansol's Kulti area.",
+      "witnesses": []
+    },
+    {
+      "id": "story-report:b349b4d0051d0c605339d309b657fcb0b7be6043505761acd59dc1efa5e45001",
+      "group": "story-report:00969b1e70c2055edf075b12f1b53c5a620de115c1a201f763abc735135d33f5",
+      "url": "https://thehindu.com/videos/bengal-mine-explosion-50-feared-trapped-rescue-teams-battle-toxic-gases/article71817700.ece",
+      "detail": "detail-63ad82f13314b6ae165bd83f2eb7072e9950b8ea37dd593dfcdcaa116fd75b0c.json",
+      "evidenceTier": "named",
+      "role": "rescue",
+      "finding": "Retained lead names unit 3 and December 13; the ministry record supplies the complete calendar date.",
+      "witnesses": [
+        "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2349197&lang=2&reg=48"
+      ]
+    },
+    {
+      "id": "story-report:d22ce9cb6facb071bc968b94a4ba159711297c2c4992d93b8d92cdc016e675be",
+      "group": "story-report:00969b1e70c2055edf075b12f1b53c5a620de115c1a201f763abc735135d33f5",
+      "url": "https://thehindu.com/news/national/west-bengal/bengal-mine-blast-live-updates-asansol-chinakuri-coal-workers-trapped-death-toll-rescue-efforts-december-14-2026/article71813436.ece",
+      "detail": "detail-7efeb150cc0a906400e3a5c83eab90910b720f6009ca7bded660db660175db50.json",
+      "evidenceTier": "named",
+      "role": "rescue liveblog",
+      "finding": "Retained lead names the Chinakuri mine in Asansol; the co-temporal original incident is corroborated independently.",
+      "witnesses": [
+        "https://indianexpress.com/article/india/bengal-coal-mine-explosion-live-updates-death-toll-workes-trapped-in-paschim-bardhaman-news-suvendu-adhikari-11004644/lite/"
+      ]
+    },
+    {
+      "id": "story-report:0e557be96fb5216bd8cffd9a588bc9f0fd63452ca13691f33c523137c970d6eb",
+      "group": "story-report:00969b1e70c2055edf075b12f1b53c5a620de115c1a201f763abc735135d33f5",
+      "url": "https://dtnext.in/news/national/bengal-mine-blast-toll-rises-to-18-around-40-workers-still-trapped",
+      "detail": "detail-8cd67d3b623fe7983c2541af85e98d92121fd0148e93ce593691646d993c0471.json",
+      "evidenceTier": "named",
+      "role": "recovery",
+      "finding": "Original reporting names the unit and attributes rescue updates to ECL.",
+      "witnesses": []
+    },
+    {
+      "id": "story-report:cf84d15f3f4f8ad87c291adf59641d498b63bb9ecc081388987c386885f81fe4",
+      "group": "story-report:00969b1e70c2055edf075b12f1b53c5a620de115c1a201f763abc735135d33f5",
+      "url": "https://thehindubusinessline.com/news/explosion-at-bengal-coal-mine-2-workers-killed-and-50-others-feared-trapped-rescue-teams-working-round-the-clock/article71815134.ece",
+      "detail": "detail-21400ade1fa7dacd55b36d5b9d366e1ab5fcdd7a8daa918d144305a4b863bf81.json",
+      "evidenceTier": "corroborated",
+      "role": "rescue",
+      "finding": "The unusual fan-and-evasee wording is the same ECL statement reproduced in the dated No. 3 liveblog.",
+      "witnesses": [
+        "https://indianexpress.com/article/india/bengal-coal-mine-explosion-live-updates-death-toll-workes-trapped-in-paschim-bardhaman-news-suvendu-adhikari-11004644/lite/"
+      ]
+    },
+    {
+      "id": "story-report:ff64023dd856f8d6b3ba011d2670525c1035770136937892ea6d92d442da2ef6",
+      "group": "story-report:00969b1e70c2055edf075b12f1b53c5a620de115c1a201f763abc735135d33f5",
+      "url": "https://thehindu.com/news/national/west-bengal/west-bengal-asansol-coal-mine-explosion-workers-trapped-rescue-operations-live-updates-december-15-2026/article71816419.ece",
+      "detail": "detail-539db3fdcdcccfc276bdde3bb71eb7bc69a565a88e5ea7a09934f2c5669d3679.json",
+      "evidenceTier": "corroborated",
+      "role": "rescue deployment",
+      "finding": "The title names Asansol; the dated official/CM account independently connects army deployment with the ongoing named-mine rescue.",
+      "witnesses": [
+        "https://www.hindustantimes.com/india-news/four-bodies-found-inside-blast-hit-chinakuri-coal-mine-west-bengal-cm-suvendu-adhikari-101797348939626-amp.html/",
+        "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2350573&lang=2&reg=48"
+      ]
+    },
+    {
+      "id": "story-report:c3cb5a21f5b46c09272101117890069916a8a5f51667b35564a55560bcd97890",
+      "group": "story-report:00969b1e70c2055edf075b12f1b53c5a620de115c1a201f763abc735135d33f5",
+      "url": "https://thehindubusinessline.com/news/national/west-bengal-coal-mine-explosion-death-toll-rises-to-18-army-and-australian-experts-join-rescue/article71820793.ece",
+      "detail": "detail-b59a1dc6e058def766fedf8a5ab25067200b72e506f8694c401afd3a9fe02480.json",
+      "evidenceTier": "corroborated",
+      "role": "rescue deployment",
+      "finding": "Named Australian reinforcement plus the army and same-day recovery independently match the Chief Minister's No. 3 briefing.",
+      "witnesses": [
+        "https://www.hindustantimes.com/india-news/four-bodies-found-inside-blast-hit-chinakuri-coal-mine-west-bengal-cm-suvendu-adhikari-101797348939626-amp.html/",
+        "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2350573&lang=2&reg=48"
+      ]
+    },
+    {
+      "id": "story-report:00969b1e70c2055edf075b12f1b53c5a620de115c1a201f763abc735135d33f5",
+      "group": "story-report:00969b1e70c2055edf075b12f1b53c5a620de115c1a201f763abc735135d33f5",
+      "url": "https://thehindubusinessline.com/news/national/west-bengal-coal-mine-explosion-death-toll-rises-to-18-recovery-operations-continue/article71823955.ece",
+      "detail": "detail-85a467b8373159f05bc3806fdbc24db35ffd4f54c41cc02b8f8a080656a5c53b.json",
+      "evidenceTier": "corroborated",
+      "role": "government response",
+      "finding": "The article's high-level PMO rescue review uniquely matches the official notice naming unit 3 and December 13.",
+      "witnesses": [
+        "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2350573&lang=2&reg=48"
+      ]
+    },
+    {
+      "id": "story-report:d2e506dfae0b35e37753ae3cfbcd581ece73f2b0e717c6725e550aec92e9c47f",
+      "group": "story-report:00969b1e70c2055edf075b12f1b53c5a620de115c1a201f763abc735135d33f5",
+      "url": "https://thehindubusinessline.com/news/explosion-at-bengal-coal-mine-rescue-teams-still-to-clear-18-km-to-reach-over-50-trapped-workers/article71819176.ece",
+      "detail": "detail-0e8da33ebbd5593e0d4677544ab370b4436f1785d0222d2195aa595ef19b02ee.json",
+      "evidenceTier": "reprint",
+      "role": "rescue",
+      "finding": "A Business Line-attributed syndication preview with the exact headline names Chinakuri No. 3 under ECL's Sodepur area. The article concerns the same rescue, not a new incident.",
+      "witnesses": [
+        "https://www.tradingview.com/news/moodys%3A8a883dbcb383e%3A0-explosion-at-bengal-coal-mine-rescue-teams-still-to-clear-1-8-km-to-reach-over-50-trapped-workers/"
+      ]
+    },
+    {
+      "id": "story-report:b04b4911d3b77b07050aead2957573c61e05b2329c3f0dda219a12c3e0f2ff03",
+      "group": "story-report:00969b1e70c2055edf075b12f1b53c5a620de115c1a201f763abc735135d33f5",
+      "url": "https://dtnext.in/news/national/bengal-coal-mine-blast-53-workers-remain-trapped-toxic-gas-hamper-rescue-operations",
+      "detail": "detail-80653a5ef2717add79917a5d10b635b508307203695a89bd4789076706dc684b.json",
+      "evidenceTier": "named",
+      "role": "rescue",
+      "finding": "Original report directly names ECL's Chinakuri No. 3 colliery.",
+      "witnesses": []
+    },
+    {
+      "id": "story-report:ad611f3c591e87f40918d6945bafd19ba27dc3f3da6754cc01e5bdc71c807410",
+      "group": "story-report:06364a116d98f75028e1484d20974c8ebeee72f346445764a9f0f5431339e64a",
+      "url": "https://indianexpress.com/article/india/bengal-coal-mine-explosion-live-updates-death-toll-workes-trapped-in-paschim-bardhaman-news-suvendu-adhikari-11004644",
+      "detail": "detail-fa455ff258d58dc68072ebe55e4a9105bc6213fd95010b08084bc0fe0a86b198.json",
+      "evidenceTier": "named",
+      "role": "incident and rescue liveblog",
+      "finding": "Original liveblog carries the mine operator statement specifying unit, place and full occurrence date.",
+      "witnesses": [
+        "https://indianexpress.com/article/india/bengal-coal-mine-explosion-live-updates-death-toll-workes-trapped-in-paschim-bardhaman-news-suvendu-adhikari-11004644/lite/"
+      ]
+    },
+    {
+      "id": "story-report:da7890d85e403d65d3c286b14f9894d4aeb03af0720d443cb389a09737f70cf7",
+      "group": "story-report:06364a116d98f75028e1484d20974c8ebeee72f346445764a9f0f5431339e64a",
+      "url": "https://thehindubusinessline.com/news/at-least-2-workers-killed-around-50-others-feared-trapped-after-explosion-at-underground-coal-mine-in-west-bengal/article71813008.ece",
+      "detail": "detail-3205fbca9c4cfe6c2a785757fe89dddfd84538307491f3a7b45041656c3168c1.json",
+      "evidenceTier": "named",
+      "role": "initial rescue",
+      "finding": "Retained publisher lead cites ECL, the Sodepur area and unit 3.",
+      "witnesses": []
+    },
+    {
+      "id": "story-report:29d83e20bd3f9955130dbdd2b2e46d115b49127095679ae2ccde88315dca5de1",
+      "group": "story-report:06364a116d98f75028e1484d20974c8ebeee72f346445764a9f0f5431339e64a",
+      "url": "https://timesofoman.com//article/180319-india-50-60-people-reported-trapped-after-explosion-in-coal-mine-in-asansol",
+      "detail": "detail-534313f643459505993c0d901f1a1ca68c1ff7350c444ace16163d806c1e6501.json",
+      "evidenceTier": "corroborated",
+      "role": "initial rescue",
+      "finding": "Publisher copy reports the Kulti colliery in Asansol, ECL's response and the prior-day incident; the ministry bulletin matches the locality and date.",
+      "witnesses": [
+        "https://cdn-7.timesofoman.com/article/180319-india-50-60-people-reported-trapped-after-explosion-in-coal-mine-in-asansol",
+        "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2349197&lang=2&reg=48"
+      ]
+    },
+    {
+      "id": "story-report:f861c356f2ed4048c3f906db3500b4de3fbe968c3a53c0d46acdfc9f94be256c",
+      "group": "story-report:06364a116d98f75028e1484d20974c8ebeee72f346445764a9f0f5431339e64a",
+      "url": "https://thehindu.com/news/national/west-bengal/west-bengal-mine-blast-mine-manager-arrested-fir-employees/article71825606.ece",
+      "detail": "detail-3ef574020f55a5b238f7355d01a73ce28f43f3eb9b5810087c4bca78d006ea23.json",
+      "evidenceTier": "corroborated",
+      "role": "arrest",
+      "finding": "The headline names Chinakuri; police-attributed PTI coverage ties the same third arrest and case to this incident.",
+      "witnesses": [
+        "https://www.thesamaja.com/en/politics/third-accused-arrested-in-connection-with-bengal-mine-blast"
+      ]
+    },
+    {
+      "id": "story-report:7e36e03187ac3882e7ffa70b1394618de49d2f6fde4c956792ec8f5d88dc77a0",
+      "group": "story-report:06364a116d98f75028e1484d20974c8ebeee72f346445764a9f0f5431339e64a",
+      "url": "https://ndtv.com/india-news/bengal-coal-mine-blast-rescue-operations-live-updates-asansol-bengal-mine-blast-tragedy-deaths-chinakuri-coal-mine-eastern-coalfields-suvendu-adhikari-12470550",
+      "detail": "detail-206bf8f455d5da574b18ea1f3f2b296fe69839a3ddde88bad198b318c7bbd0fa.json",
+      "evidenceTier": "named",
+      "role": "rescue liveblog",
+      "finding": "Retained publisher lead directly connects rescue to the Chinakuri coal mine blast.",
+      "witnesses": []
+    },
+    {
+      "id": "story-report:06364a116d98f75028e1484d20974c8ebeee72f346445764a9f0f5431339e64a",
+      "group": "story-report:06364a116d98f75028e1484d20974c8ebeee72f346445764a9f0f5431339e64a",
+      "url": "https://ndtv.com/india-news/at-least-60-workers-feared-trapped-after-blast-in-coal-mine-in-bengals-asansol-12458848",
+      "detail": "detail-217b90c27e279cab80727e567f4efae61ad36526f3b7310f3486b317c26b1fca.json",
+      "evidenceTier": "reprint",
+      "role": "initial incident",
+      "finding": "Publisher-attributed reproduction links back to this NDTV article and names unit 3, operator and Kulti.",
+      "witnesses": [
+        "https://kiosknews.app/article/1f855acc9561938a"
+      ]
+    },
+    {
+      "id": "story-report:79a0eca1a22258306c77ee1cd3b8c4f035e68ad7265865dc33f532be96b40e48",
+      "group": "story-report:79a0eca1a22258306c77ee1cd3b8c4f035e68ad7265865dc33f532be96b40e48",
+      "url": "https://thehindu.com/news/national/west-bengal/west-bengal-coal-mine-explosion-asansol-blast-rescue-operations-rising-death-toll-live-updates-december-17-2026/article71825419.ece",
+      "detail": "detail-0e642ab7d6820a847ba9e2bd38f9c424670422658a74788bdcbeacf8c672508f.json",
+      "evidenceTier": "corroborated",
+      "role": "arrest and relief liveblog",
+      "finding": "The named arrest and PM relief announcement match police-attributed reporting and the official relief notice; the excerpt itself does not bind unit/date.",
+      "witnesses": [
+        "https://www.thesamaja.com/en/politics/third-accused-arrested-in-connection-with-bengal-mine-blast",
+        "https://www.pmindia.gov.in/en/news_updates/pm-condoles-the-loss-of-lives-in-the-mishap-in-asansol-west-bengal/?comment=disable",
+        "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2349197&lang=2&reg=48"
+      ]
+    },
+    {
+      "id": "story-report:af7d6f6de020bbdcf032ba9bb18d89e5f2883ebe16cf522a60d3b675848d64b5",
+      "group": "story-report:79a0eca1a22258306c77ee1cd3b8c4f035e68ad7265865dc33f532be96b40e48",
+      "url": "https://thehindu.com/news/national/west-bengal/west-bengal-coal-mine-explosion-asansol-blast-rescue-operations-death-toll-live-updates-december-16-2026/article71820747.ece",
+      "detail": "detail-4ddf0aa67b5238fd8f9600d2e0707c20493c3088a827fc047f2bae0b8906517f.json",
+      "evidenceTier": "corroborated",
+      "role": "recovery and relief liveblog",
+      "finding": "The PM relief announcement in the title matches the dated Asansol official notice and the separately named PMO rescue review.",
+      "witnesses": [
+        "https://www.pmindia.gov.in/en/news_updates/pm-condoles-the-loss-of-lives-in-the-mishap-in-asansol-west-bengal/?comment=disable",
+        "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2350573&lang=2&reg=48"
+      ]
+    },
+    {
+      "id": "story-report:6ae13cfb6d4841c72ca9f5133b98a09b74c5b931ef780f2b846322b8980886e6",
+      "group": "story-report:6ae13cfb6d4841c72ca9f5133b98a09b74c5b931ef780f2b846322b8980886e6",
+      "url": "https://dtnext.in/news/national/bengal-mine-blast-protesters-throw-bricks-at-police-personnel-as-anger-mounts-over-rescue-delay",
+      "detail": "detail-a3236c363c2cb0158a1a7af68855b41567e5b92a6aaeaa28a5c7de34a3fe6e6a.json",
+      "evidenceTier": "named",
+      "role": "protest",
+      "finding": "The archived publisher story and the wire copy place the same protest at the entrance to Chinakuri No. 3 during rescue.",
+      "witnesses": [
+        "https://theprint.in/india/bengal-mine-blast-protesters-throw-bricks-at-police-personnel-as-anger-mounts-over-rescue-delay/3125966/"
+      ]
+    },
+    {
+      "id": "story-report:f53f6154b022472f97d5ef07b9021d5ddb4916395c47deadbc01ad4f2c22b2c0",
+      "group": "story-report:6ae13cfb6d4841c72ca9f5133b98a09b74c5b931ef780f2b846322b8980886e6",
+      "url": "https://ndtv.com/india-news/after-bengal-mine-blast-families-of-workers-battle-uncertainity-anxiety-12462501",
+      "detail": "detail-53dc9c8561f3a272ef09ea9a01ee718a26439d6ee7c0bd096f175a9e6c648884.json",
+      "evidenceTier": "reprint",
+      "role": "families",
+      "finding": "An attributed same-headline copy names Chinakuri No. 3; the original archive excerpt only describes the joint response.",
+      "witnesses": [
+        "https://jansancharnews.in/2026/12/15/after-bengal-mine-blast-families-of-workers-battle-uncertainity-anxiety-2/"
+      ]
+    },
+    {
+      "id": "story-report:bbcdeb28e96d6a0c6e4bb88b165334400f532cfb25e187f3f9f027b7bf93d6ec",
+      "group": "story-report:bbcdeb28e96d6a0c6e4bb88b165334400f532cfb25e187f3f9f027b7bf93d6ec",
+      "url": "https://ndtv.com/india-news/west-bengal-coal-mine-blast-families-break-barricades-police-lathi-charge-them-12461360",
+      "detail": "detail-5cd8b23674cb306a987413a1985a7b955be9a51fc76911416e42336f71553281.json",
+      "evidenceTier": "corroborated",
+      "role": "protest and police response",
+      "finding": "The barricade dispute and Section 163 reference match the same-day police account naming the mine and the contemporaneous PTI wire.",
+      "witnesses": [
+        "https://indianexpress.com/article/india/bengal-coal-mine-explosion-live-updates-death-toll-workes-trapped-in-paschim-bardhaman-news-suvendu-adhikari-11004644/lite/",
+        "https://theprint.in/india/bengal-mine-blast-protesters-throw-bricks-at-police-personnel-as-anger-mounts-over-rescue-delay/3125966/"
+      ]
+    },
+    {
+      "id": "story-report:e4bfcf240941444875bdac0afe66a77fd534ba64d64e87321c6b6804c4d369e4",
+      "group": "story-report:bbcdeb28e96d6a0c6e4bb88b165334400f532cfb25e187f3f9f027b7bf93d6ec",
+      "url": "https://thehindu.com/news/national/west-bengal/suvendu-takes-stock-of-rescue-operation-at-bengal-coal-mine-directs-round-the-clock-efforts/article71811818.ece",
+      "detail": "detail-81f95e510099be59164604b654553230b38c35dee4c4b34461b921dc21f07d5a.json",
+      "evidenceTier": "reprint",
+      "role": "state response",
+      "finding": "A source-attributed same-headline reproduction includes the matching state coordination report and names Chinakuri No. 3.",
+      "witnesses": [
+        "https://www.vijayachronicle.com/story/suvendu-takes-stock-of-rescue-operation-at-bengal-coal-mine-directs-round-the-cl"
+      ]
+    }
+  ]
+}
