@@ -195,7 +195,7 @@ describe('INS-R01 complete event intelligence catalog, actual host edition',()=>
 // Actual archive source rows; controlled parent/occurrence assignments isolate
 // eligibility, rather than treating a producer label as independent truth.
 it('applies fallback within the occurrence, not a different development in the parent',async()=>{
- const source=JSON.parse(fs.readFileSync('public/newsdata/insight_2026-12-10.json','utf8'));
+ const source=JSON.parse(fs.readFileSync('benchmarks/insight/source-tier-fallback/dec10-occurrence-fallback.json','utf8'));
  const ids=['1c6052730417afe4','28363fc12fbc6d0a'];
  const selected=ids.map(id=>source.stories.find(row=>row.id===id));
  expect(selected.every(Boolean)).toBe(true);
