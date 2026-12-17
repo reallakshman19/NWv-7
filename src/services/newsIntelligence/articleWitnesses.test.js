@@ -128,7 +128,7 @@ describe('optional publisher attribution receipts',()=>{
  it('does not emit credit for an unrelated or restricted article',()=>{
   const alias='https://press.example.org/news/2';
   expect(read(by('PTI',{canonical:alias})).claims).toEqual([]);
-  expect(read(by('PTI').replace(`\"url\":\"${url}\"`,`\"url\":\"${alias}\"`)).claims).toEqual([]);
+  expect(read(by('PTI').replace(JSON.stringify({url}).slice(1,-1),JSON.stringify({url:alias}).slice(1,-1))).claims).toEqual([]);
   expect(read(by('PTI',{free:false})).claims).toEqual([]);
   expect(read(by('PTI',{date:new Date(publishedAt+61000).toISOString()})).claims).toEqual([]);
  });
