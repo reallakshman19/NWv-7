@@ -13,3 +13,5 @@ Linux Chromium at widths 1440, 390 and 320: keyboard disclosure, loaded only aft
 ## Actively tested separate deduplication path
 
 With the same archived edition, independently replayed the unresolved Asansol set. A generic facility/locality grammar improvement yielded 14 to 16 verified briefings and left five cards visible. A verified-member-only projection would have lifted unverified sibling briefings into the top 10, raising the count to six; that alternative was not added. The latest production-reader replay still has five cards. Remaining leads need exact publisher-version facility/unit/date custody or an authoritative occurrence reference. This PR neither deploys that grouping switch nor claims the duplicate problem is resolved.
+
+The release guard awards six date points only when the facility type, name, unit and occurrence type agree. Calendar agreement without compatible incident scope remains visible and earns zero identity points. Added exact positive and three conflict checks. No grouping changed.
