@@ -35,6 +35,13 @@ jobs:
           python-version: '3.12'
       - name: Install bounded publisher dependencies
         run: python -m pip install --disable-pip-version-check requests feedparser pypdf pytest
+      - name: Replay pinned alert notice comparisons in shadow
+        continue-on-error: true
+        run: |
+          python -m pytest scripts/test_upahead_alert_notices.py scripts/test_upahead_identity_v2_shadow.py -q
+          git fetch --no-tags --depth=1 origin b091b947001009af4d1bbd3c4930de94a4f5bee8
+          git show b091b947001009af4d1bbd3c4930de94a4f5bee8:public/data/up_ahead.json > "$RUNNER_TEMP/upahead-alert-source.json"
+          python scripts/replay_upahead_alert_notices.py --source "$RUNNER_TEMP/upahead-alert-source.json"
       - name: Check stale, expired, date-range and rolling-merge regressions
         run: python -m pytest scripts/test_upahead_recovery.py scripts/test_upahead_lifecycle_contract.py scripts/test_upahead_retention.py scripts/test_upahead_acquisition.py scripts/test_upahead_local_collectors.py -q
 
