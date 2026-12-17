@@ -1,3 +1,4 @@
+import { eventSessionPreviewRequested, loadEventSessionPreview } from '../services/upAheadEventSessionPreview.js';
 import {subscribeVisiblePublicationRefresh} from '../utils/visiblePublicationRefresh.js';
 import {beginOperation} from '../data/diagnosticsStore.js';
 import {envelopeReceipt} from '../data/observability/envelopeReceipt.js';
@@ -239,6 +240,16 @@ export function useUpAheadPageViewModel() {
   const { toggleWatchlist, isWatched, watchlistError } = useWatchlist();
 
   const [data, setData] = useState(null);
+  const [eventSessionPreview, setEventSessionPreview] = useState(null);
+  useEffect(() => {
+    if (import.meta.env.VITE_UPAHEAD_EVENT_SESSION_PREVIEW !== '1'
+      || !eventSessionPreviewRequested(globalThis.window?.location)) return;
+    const controller = new AbortController();
+    loadEventSessionPreview({ signal: controller.signal }).then(document => {
+      if (!controller.signal.aborted && document) setEventSessionPreview(document);
+    }).catch(() => { /* Leave the ordinary reader unchanged if preview proof is unavailable. */ });
+    return () => controller.abort();
+  }, []);
   const [envelope, setEnvelope] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -406,8 +417,9 @@ export function useUpAheadPageViewModel() {
     getVisibleUpAheadProjection({
       data,
       settings,
+      eventSessionPreview,
     })
-  ), [data, settings]);
+  ), [data, settings, eventSessionPreview]);
 
   const sourceModeState = useMemo(() => (
     getSourceModeState({
@@ -493,6 +505,7 @@ export function useUpAheadPageViewModel() {
     offlineOffersEmptyMessage: getOfferCapabilityMessage(offlineOffersCapability, 'offline', locationLabel),
 
     ...visibleProjection,
+    eventSessionReviewLoaded: Boolean(eventSessionPreview),
 
     setView,
     setShowDiagnostics,

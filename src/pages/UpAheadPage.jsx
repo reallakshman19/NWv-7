@@ -4,6 +4,7 @@ import { ImageCard } from '../components/ImageCard';
 import { downloadCalendarEvent } from '../utils/calendar';
 import { useLongPress } from '../hooks/useLongPress';
 import ProgressBar from '../components/ProgressBar';
+import EventSessionPreview from '../components/up-ahead/EventSessionPreview.jsx';
 import RetailOffersPanel from '../components/up-ahead/RetailOffersPanel.jsx';
 import { useRetailOffers } from '../hooks/useRetailOffers.js';
 import { selectRetailOffers } from '../services/retailOffers.js';
@@ -223,7 +224,9 @@ function GridSection({
               </ul>
             </details>
           )}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+          {item.eventSessionPreview
+            ? <EventSessionPreview session={item.eventSessionPreview} />
+            : <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
             <a href={item.link} target="_blank" rel="noopener noreferrer" className="ua-source-link">Details ↗</a>
             {item.reviewGroupStatus !== 'POSSIBLE_DUPLICATE_UNCONFIRMED' && <button
               className="ua-cal-btn"
@@ -247,7 +250,7 @@ function GridSection({
             >
               + Plan
             </button>}
-          </div>
+          </div>}
         </div>
       ))}
     </div>
@@ -466,6 +469,7 @@ function UpAheadPage() {
     suggestedItems,
     upAheadEvidence,
     upAheadBriefing,
+    eventSessionReviewLoaded,
 
     setView,
     setShowDiagnostics,
@@ -544,7 +548,7 @@ function UpAheadPage() {
         )}
       </div>
 
-      <main className="main-content">
+      <main className="main-content" data-session-review-loaded={eventSessionReviewLoaded || undefined}>
         {!hasVisibleContent && !(civicActive && (civicView.civics.length || civicView.alerts.length)) && <DataStateBoundary envelope={envelope} loading={loading} error={error}
           onRetry={handleRefresh} label="Up Ahead" emptyTitle="No matching dated items"
           emptyMessage="Check the official sources in Alerts and Offers for current notices and deals."

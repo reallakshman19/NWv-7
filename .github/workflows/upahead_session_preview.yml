@@ -1,0 +1,60 @@
+name: UpAhead Session Preview
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/upahead_session_preview.yml'
+      - 'benchmarks/upahead/event-sessions/**'
+      - 'scripts/*upahead*session*'
+      - 'scripts/upahead_identity/**'
+      - 'src/services/upAheadEventSessionPreview.js'
+      - 'src/services/upAheadProjection.js'
+      - 'src/viewModels/useUpAheadPageViewModel.js'
+      - 'src/components/up-ahead/EventSessionPreview.jsx'
+      - 'src/pages/UpAhead*'
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    # The locked Playwright release does not support the rolling Ubuntu 26.04 image.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare immutable archived publication and preview proof
+        run: |
+          git fetch --depth=1 origin b091b947001009af4d1bbd3c4930de94a4f5bee8
+          git show b091b947001009af4d1bbd3c4930de94a4f5bee8:public/data/up_ahead.json > "$RUNNER_TEMP/upahead-frozen.json"
+          python scripts/build_upahead_session_preview.py "$RUNNER_TEMP/upahead-frozen.json" "$RUNNER_TEMP/upahead-preview.json"
+      - name: Build separate default and review browsers
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          VITE_UPAHEAD_EVENT_SESSION_PREVIEW=0 npm run build -- --outDir "$RUNNER_TEMP/ua-standard"
+          VITE_UPAHEAD_EVENT_SESSION_PREVIEW=1 npm run build -- --outDir "$RUNNER_TEMP/ua-preview"
+      - name: Exercise Events, Suggested, unchanged Planner, and opt-out
+        run: |
+          set -euo pipefail
+          node node_modules/vite/bin/vite.js preview --outDir "$RUNNER_TEMP/ua-preview" --host 127.0.0.1 --port 4191 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 & preview_pid=$!
+          node node_modules/vite/bin/vite.js preview --outDir "$RUNNER_TEMP/ua-standard" --host 127.0.0.1 --port 4192 --strictPort > "$RUNNER_TEMP/default.log" 2>&1 & default_pid=$!
+          trap 'kill "$preview_pid" "$default_pid" 2>/dev/null || true' EXIT
+          curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:4191/ -o /dev/null
+          curl --retry 15 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:4192/ -o /dev/null
+          UPAHEAD_REVIEW_SCREENSHOTS="$RUNNER_TEMP/ua-preview-screens" node scripts/test_upahead_event_session_preview_browser.mjs "$RUNNER_TEMP/upahead-frozen.json" "$RUNNER_TEMP/upahead-preview.json" http://127.0.0.1:4191 http://127.0.0.1:4192
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: upahead-preview-event-cards
+          path: ${{ runner.temp }}/ua-preview-screens
+          if-no-files-found: ignore

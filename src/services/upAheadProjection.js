@@ -1,3 +1,4 @@
+import { applyEventSessionPreview } from './upAheadEventSessionPreview.js';
 import { isActualWeatherAlertText, isActualOfferText, isUpAheadDataFresh } from './upAheadService.js';
 import { isUpAheadItemActive, upAheadDateKey, upAheadEventBounds, upAheadEventDayKey } from './upAheadLifecycle.js';
 import { toLocalDateKey } from '../utils/dateKey.js';
@@ -228,7 +229,7 @@ function buildSuggestedItems({ movieCards, festivalCards, eventItems, onlineOffe
     .slice(0, 24);
 }
 
-function getVisibleUpAheadProjection({ data, settings }) {
+function getVisibleUpAheadProjection({ data, settings, eventSessionPreview }) {
   const upAheadSettings = settings?.upAhead || DEFAULT_UPAHEAD_SETTINGS;
   const now = Date.now();
   const sections = Object.fromEntries(Object.entries(asSections(data)).map(([key, items]) => [
@@ -288,10 +289,13 @@ function getVisibleUpAheadProjection({ data, settings }) {
   const movieCards = asArray(sections.movies).filter(local).map(buildCardArticle);
   const festivalCards = asArray(sections.festivals).filter(local)
     .filter(item => isLocalHoliday(item, locations)).map(buildCardArticle);
-  const eventItems = groupReviewOnlyEventListings([
+  const eligibleEvents = [
     ...asArray(sections.events),
     ...asArray(sections.sports),
-  ].filter(local));
+  ].filter(local);
+  const eventItems = eventSessionPreview
+    ? groupReviewOnlyEventListings(applyEventSessionPreview(eligibleEvents, { document: eventSessionPreview, snapshotClock: data?.fetchedAt, now }))
+    : groupReviewOnlyEventListings(eligibleEvents);
 
   const suggestedItems = buildSuggestedItems({
     movieCards,
