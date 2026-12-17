@@ -2,692 +2,419 @@
   "schemaVersion": 1,
   "cityId": "chennai",
   "city": "Chennai",
-  "fetchedAt": 1797408140523,
+  "fetchedAt": 1797468957011,
   "runReceipt": {
     "schemaVersion": 1,
-    "runId": "civic-chennai-1797408140523",
-    "observedAt": 1797408140523,
+    "runId": "civic-chennai-1797468957011",
+    "observedAt": 1797468957011,
     "offline": false,
     "decisionAudit": {
       "schemaVersion": 1,
-      "total": 129,
-      "captured": 129,
+      "total": 83,
+      "captured": 83,
       "phaseCounts": {
-        "join": 58,
-        "recognition": 52,
-        "merge": 19
+        "join": 40,
+        "recognition": 38,
+        "merge": 5
       },
       "phaseCaptured": {
-        "join": 58,
-        "recognition": 52,
-        "merge": 19
+        "join": 40,
+        "recognition": 38,
+        "merge": 5
       },
       "rows": [
         {
           "ordinal": 1,
           "phase": "join",
-          "recordDigest": "cd26c687693637fd5fad3e0daf847fc275a795c8f20e96cdaeb64154d8c73ead",
+          "recordDigest": "c00727c713cbd50fb51dd1b817fe6cf740f11817994b3c196b7fdabf254ad0a4",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "4f855279a1f4513904f382e3245215855cdaea2cfdb313aaef4690c6fc2f2658"
+            "0675c83c23f849a598564d0ad27da0f27ca47319ab0b0c079df6d395a44a4e8d"
           ],
           "values": {}
         },
         {
           "ordinal": 2,
           "phase": "join",
-          "recordDigest": "339f3a2b3dbc04ce7bf25d03c9f6d5db140b286e695db0d5f27a8eba0e049072",
+          "recordDigest": "2f8065f7e419b06ff92ebfbad013221ebdadf2a868b107dd47473110d67db83e",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "85ad2e214ce1595b16931560f1cfe814546f6e8581dcd3f8cbb35222f7165ea1"
+            "d1bd36e037cadc67a4631252c63991c72877c80fb783ece91c6037e645d853e5"
           ],
           "values": {}
         },
         {
           "ordinal": 3,
           "phase": "join",
-          "recordDigest": "943215a337011c1b9325549959692bb65de36fbd125eb358e3929836f40c5789",
+          "recordDigest": "9ca8ddf079e00f481c6469f7ac12e5261424762295c37ba90317011d50d3e8e5",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "c5b8e9c5a28a96dd558d57d4c4318c8075fa52db735645e3d2049ecaf38ff974"
+            "1d9a893e2566ea45466409bf019bde4df91b4778a583b27c3cc67eb271b8e735"
           ],
           "values": {}
         },
         {
           "ordinal": 4,
           "phase": "join",
-          "recordDigest": "0b0f2330b8c0de1ae3982c35cc887afe58089f85e6c79889ac94df20cf0522c0",
+          "recordDigest": "761a9feec940575658d106e94b694e2967ed981a6c3389fdf6c2d408af1f40e9",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "4126c70f1ab2dcfe3bea31a7b11f1286550a0970614b5cef9b23a20145e6f885"
+            "866528a9508822df3ed1d7cd8b336d1f752b0cb77e8786ed5bc6b62dd26ac209"
           ],
           "values": {}
         },
         {
           "ordinal": 5,
           "phase": "join",
-          "recordDigest": "7c09b439905819392aca16360134cec7164bf100463b70da652b51d39b08cc39",
+          "recordDigest": "e8a0401a51cf9a59c6ebff6173b6de949950017fba6bc9035a4c58a9fd55b74d",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "3fac2d511983658334616fb813253723d4a179f390e4656d0f9908e022b340cc"
+            "3f03414546dfc0739586cd8d2e153ec2e68513cfd174bf107ebdfafa5c8b65cf"
           ],
           "values": {}
         },
         {
           "ordinal": 6,
           "phase": "join",
-          "recordDigest": "135254d826d9a79e1fb634d990cd804d6922a21cc884a22bbc8bcb06a01d32a0",
+          "recordDigest": "321b1a32c121f08c51dd5304f18c071711c4e905c2123b833e9424f5ff640f0c",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "10316d1210e0c6e7d3b75f06e123806fcf365aebbea7d81c559f7b279f514a13"
+            "53c744f01eb131759add1d0eea5431a13f584d2d5a2b1a413eb99b56f7b4a904"
           ],
           "values": {}
         },
         {
           "ordinal": 7,
           "phase": "join",
-          "recordDigest": "4cd551bc0e59d2a9f409ed90b4b3660861192706220fbcbd8941a0415bb8be35",
+          "recordDigest": "08b49ad4acb86571d0e9b36ec7cf47ed15d16cc353104fcb4a59ab041dd5bb16",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "5c9f8c2c70b0166ed5350a50fef5879832e2167e7b85e3dcd94896ea22e52ac8"
+            "a3146c048e7bbe967fcbcf36d64edbb9b9af9de7e34a30e60e95b124bb27fedf"
           ],
           "values": {}
         },
         {
           "ordinal": 8,
           "phase": "join",
-          "recordDigest": "1e25346d7756e96854bb57e9a7c809758732301c6d3bfce5119e03892a71a9f9",
+          "recordDigest": "a0f278bb424ffed65700a7815e68cd5940926ff669f8e64e20d8e61008d9e167",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "70ae346929fe178ed5699b8ae8e41730373d94d482bcac0acea2b03daea1acc7"
+            "510e75ef115390a01786ffb3371c0c96864c79d4e42d3ef6c9cdd9aa1b2eb88e"
           ],
           "values": {}
         },
         {
           "ordinal": 9,
           "phase": "join",
-          "recordDigest": "58564deee95633bdbfadc7e56438f37a7a6e3e27c5dd708fbc84f06da1560406",
+          "recordDigest": "639e4e898dd8452dd5a295fa6c5147da386bee16d895700efe520a090b2bf3d3",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "bb3480903379959413968825041f00a717dd1e7fc00babe932bf8a988076624f"
+            "e12c4da37b741d582ac685426e76d0328accf12b3ebb918007b488b90f34007e"
           ],
           "values": {}
         },
         {
           "ordinal": 10,
           "phase": "join",
-          "recordDigest": "afb8315e76a5ff63e414feb16ce01c639513e3cbe28bc608219a08cf437e10ee",
+          "recordDigest": "52e1394f0b2946735c2b869c71eead40f70c1a95c67257a1388dcb39a51ac586",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "f4b97d392312a0db3c21043e625993460e4312f60618599f30158afbd323046f"
+            "c9390261c06abba8439d1f718cb21c882abce53542fe6d00f5c89e9735ff6f1c"
           ],
           "values": {}
         },
         {
           "ordinal": 11,
           "phase": "join",
-          "recordDigest": "914291527c48b1d31a57e2508cc616ef9c64d6f07f4239b96045fa659d71e92b",
+          "recordDigest": "191181036ec60e122c5eb906f092439ff03b08daa94ec8692b80d304350aee47",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "baf0c3941b9b94b830a02593b32990ec5399a60c1f8f71d6b1cbd581918b7e70"
+            "579d0bba6503eff4d38a0cc75e6c48b9dfb6d8c6241fda224a1c5e7d72cf42cb"
           ],
           "values": {}
         },
         {
           "ordinal": 12,
           "phase": "join",
-          "recordDigest": "5051db33b3641ce696ea83f9ce82dd5f8f26c8fbfcd4195860915998dcf9cd8b",
+          "recordDigest": "5f160d0ba49ed511c92f5882b0839929a27b036127f1f7f3d9becdd916dbce5c",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "ef398fbd60747cf5d10ae5cc4c014c0c09eeec4b9be3234971b7be38b63510d7"
+            "623c77aed2e778475e821e0aea4c46ede68e4dd90e4951e15116a9bd876cbb92"
           ],
           "values": {}
         },
         {
           "ordinal": 13,
           "phase": "join",
-          "recordDigest": "545bb89e09d1ded492181d9e84fe66454055edf648af9042be8894c48f17f73c",
+          "recordDigest": "baa38de93f3d10b19bb01ba686a95be7339f7c5b8cd7a06457b0ab8ba327247d",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "6f53c72bbc38ad943ed9cc4c2a6bcb0821b34006a68ff59aa9163be32ed5079f"
+            "cc535b850f58b6f2ea2c6d75aa1f69d92fe6327a9d646feb4e04be2843a8278b"
           ],
           "values": {}
         },
         {
           "ordinal": 14,
           "phase": "join",
-          "recordDigest": "3eacef755d5a1a2d9073d272e4cb45c70c3802fa588fddd35f71c8b65ca83d06",
+          "recordDigest": "5f5393418231e5b9f9ffd3bbf0a1aea2d6126c4cf4bed9ae9bde6dc7c1fa159f",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "4445797dfb473a8123e19e86067b8fde79dfae9bc3ae1c039ddfb79a3ccb9843"
+            "0ab61f81ceb6cc77a99969cb16c254aba924fa74309036e82cfa5b9fa8119d9c"
           ],
           "values": {}
         },
         {
           "ordinal": 15,
           "phase": "join",
-          "recordDigest": "ebffa9758fc5ccd115ad12f051a35df4c5999555b1e46cfb73646c9a0c4aa0c3",
+          "recordDigest": "38415f09551aa8e377dd9ae1b7a25b8fc6926a320ca2a5e6c17e92edbf3d2639",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "ba13b43039136d5c60bb8abe1ff7bc9bc268b8bd197b5f5cd5f651dfbe12fd19"
+            "d7cdfa56749a6f3604558033ca020134ee2188a526351648b404ed35d61f1809"
           ],
           "values": {}
         },
         {
           "ordinal": 16,
           "phase": "join",
-          "recordDigest": "d0b1f1bcaeea4347e7cbfbbd1e085c47ae2b26a67d0ae3846024c7bc583e98d7",
+          "recordDigest": "4d5f50cd3210306e4408b7e981c1c2a0debb7330064b92d87324f4121af3eedf",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "fda675d73c04e911f11566620a983dd6c277874fffa9a801e16d6614865f0b5b"
+            "c6fb261c7c54dd66f729c3c77f6c642e08a41817e1f93720f056b42b2aa2ee3a"
           ],
           "values": {}
         },
         {
           "ordinal": 17,
           "phase": "join",
-          "recordDigest": "c16b8b325be2959015e58f560d36a32cbf0669c50862e81976e3af10eaf82c3d",
+          "recordDigest": "909496626a9d8a6725d7a7d2ca2d816271646365474245a7d086dccc6f46632f",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "8a8ff3caf5a245198767f424df8beba7826e4b4312a6c774f0298e31ed50c96b"
+            "7eb685b4ab10a8d0c2b63f2e661d8b05e27a896dc230557d41889d1b7926d241"
           ],
           "values": {}
         },
         {
           "ordinal": 18,
           "phase": "join",
-          "recordDigest": "ec6e94166a6e04cdf394bf640c453c6c797366eb5729e35f2b43210fb1912a69",
+          "recordDigest": "c6f11a8481c3a719276aa9f2b3e5091bb457fc797985925e26300f5810368050",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "a9f592275a5f9b9a68be0c55248e0b9746f0eac8585d84c4508315e4e6c28fc6"
+            "ed679b3d6a39549f48b9487a690130bfbe98e3e2a57028bf9d7886a71222bcc1"
           ],
           "values": {}
         },
         {
           "ordinal": 19,
           "phase": "join",
-          "recordDigest": "455f2cb3823f887f39d154dc17e5b70178acea3c3b237cb8a660be6c1c3bd9ab",
+          "recordDigest": "a2678db7d3a468ffeb36089334d11cb18031267cb05998e31a40b88149617572",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "aca5a437742d53607a9ac065ac164d955182097a68a518744e47c0968150d3c7"
+            "6946b612b6894d46573ad1389755ad03f062167c10d7123f4671e907902260bd"
           ],
           "values": {}
         },
         {
           "ordinal": 20,
           "phase": "join",
-          "recordDigest": "b63bb8a37d8aa320c99531ccd1bb017bbe32357b70b373dfb1728bf33a984187",
+          "recordDigest": "2eb3d45b96ac47da38d95470be734db31a9d69ad4d7d4f86289bddf02ad39d51",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "79b738c02825749bcfd81bbd2e08e09e46fbb72f7337b560315db5baf7d1e790"
+            "2bc3bdf2dd95ba1205a90170b90fab53c72445aa9b54974df11f0dc8d247362c"
           ],
           "values": {}
         },
         {
           "ordinal": 21,
           "phase": "join",
-          "recordDigest": "785c4aae7f1c50decc7bff1002516c022ea99f3f3fc334873181ab1dc24dc6f5",
+          "recordDigest": "fd25a250df9e1c69be1d304282ce250a34e16ce721c63d61d4bc5e81bb052c67",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "02fbbc34ec5b099754967d264515139e889d387d816facc7cec5fdf477d94821"
+            "9e9fde57d6f3445a4ec1ed7d98daca8df7c144c016990ef0446a1d8dbc795cf3"
           ],
           "values": {}
         },
         {
           "ordinal": 22,
           "phase": "join",
-          "recordDigest": "c6195c879218f9ade7a14e69c8a7a7d866c3a9aed6ba3df89f1b43158adbaf2a",
+          "recordDigest": "f1716b4dcce0f289a0d1bdba3a1e147d3d0a90d5b388f346d6cb91415873b8f8",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "59660450092a9e0b3e2b9b0783f88d1fe00fb7aa509b7c2979cd0c560fd8e90c"
+            "3893174568d5ce04568643ecdee5534171c36885c1aa9380abb7a413d88f35d2"
           ],
           "values": {}
         },
         {
           "ordinal": 23,
           "phase": "join",
-          "recordDigest": "d62dc3a8a11e409e508db6abee47182257b01f25bd8b9103021cdd1b99da8c98",
+          "recordDigest": "cfee4dc17da536ce677df52cf0ddd2e1fc27692f3139c353de07b3cbf0a6b7ab",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "78b600e4d8a6c32a4b49765e6b3910704c37370464163278953f9ef73dafe209"
+            "9a5059a0cb87b3d41cd4841e057d18232d95d577b499a393d19ce9b38aca7515"
           ],
           "values": {}
         },
         {
           "ordinal": 24,
           "phase": "join",
-          "recordDigest": "a1ba6d484fef0143f13ef2bbebc802bdfc0f02dfb05098fddf4e45a0b61750aa",
+          "recordDigest": "a028fc5c99077ad07f9adbb67653340a2894a7a703223d6a0c3ccf34aa42d14b",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "780cd027a75ecb0f2516bca4c567b40a23d489426b899b3fcc07fef49aca533a"
+            "d42152cbdf5ee04b6a244d689af1e9daec3be662dae9013885e188f30856a8c3"
           ],
           "values": {}
         },
         {
           "ordinal": 25,
           "phase": "join",
-          "recordDigest": "8d8f56f46e4de5c04aca7b3b15942fee0bc0351b718439c9c7689059216ee9d7",
+          "recordDigest": "34c058493891b812dee5924698c4ef56a30505c2b0883eb733dc71d6801ab354",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "3f5bb6c1b3acb972d6b9f1c2422ed86a26fdc4889a65af7883b2e798abdae76d"
+            "8de18673de937259fe544b805cf71597b78a66b0beefc860830c1e5172e7904a"
           ],
           "values": {}
         },
         {
           "ordinal": 26,
           "phase": "join",
-          "recordDigest": "8a3169355f9ecb385310ce7425d30647e325e8ad6f10a9040953d1feadb327ce",
+          "recordDigest": "24fe634879eefb3dbee06b426cbc16f7f958b4135c4d387c41561ce3157223f6",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "11573173a8ad0ed8e74da79dba5e60cb8e0662f71574576ec09fab1e3579f5f7"
+            "be2b114a394586173a2041407778c0dc1ffbc94a2c9353586e95011e2858891c"
           ],
           "values": {}
         },
         {
           "ordinal": 27,
           "phase": "join",
-          "recordDigest": "67dc4265d833d6ee1b239d4d979d9b2d19d63e1651b4fdc6b12336067b52072e",
+          "recordDigest": "85db46d6da472f1ce8eafdd5d10775315dd2303e8867c98d6aa9e601c46196a8",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "348f107174a4c8424048a1faf67c77ee8fba7772ed9fdeb9433334f702bb45dd"
+            "8754302ce3f27caf311ad419d1857f711dcff78b1bc10c1276253cf5e581003d"
           ],
           "values": {}
         },
         {
           "ordinal": 28,
           "phase": "join",
-          "recordDigest": "c0e97e9fcf5627cfaddce399a069090b79c74c2b738504f4094228456e1323ec",
+          "recordDigest": "752386eb462ed4b762d1420ef85ae5bf6fbdaa534d9bf687a1636bfa8e971575",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "105d7c7fdc3eb0270b50f367cb00aad039ec5190f99a84842dd786a21384ee23"
+            "8eca8eb734f76b06bda7f44547d47d2a3f08b506dc49793ee25e697b520f54d7"
           ],
           "values": {}
         },
         {
           "ordinal": 29,
           "phase": "join",
-          "recordDigest": "7e6c09948805ddb001b63e232dd08cd8217c74b1f944b18191b88f9f56ab3036",
+          "recordDigest": "50be1380a82911919326a1b3cfc21deeb63cd9d07d763cbcdce19ed2db034798",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "1163d60899ac2d372a1991fb06df335713bf27eebd159bae7257c62b3e83beee"
+            "71f684bad2b10c7cd289fdbacf400cfb1d62ba24da4915812f8ad370db497239"
           ],
           "values": {}
         },
         {
           "ordinal": 30,
           "phase": "join",
-          "recordDigest": "3db3598c94400cca57a48264572c01157fe4f3ad735795f156acf99933655e5d",
+          "recordDigest": "eb2569f839babd54e8b5ebbfd0906dcafec5b0acf0370c363543a9ca07a51487",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "d83584f3d710e8cab4cea5196f0e66a826728226c306f91bce5db27d380f1d7a"
+            "49225fcb711321b1b7a2d47262f82ffda68b9912da9c09951c49bb27fc6bdc3f"
           ],
           "values": {}
         },
         {
           "ordinal": 31,
-          "phase": "join",
-          "recordDigest": "2b91d181d2493740f65f26064d84723f38427df8685e7bcd230b51b91616ebcb",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "2d9b7b44618e6441092d6d5e7512928ec6c8a207212e9cdfb8ed789fb67da995"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 32,
-          "phase": "join",
-          "recordDigest": "1137ebd2bbbe9fadac8ec3e97597e9a43f38ee55e6c526a596eabd110622f3f2",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "cdc64523a76ad91efa7d137c8884d148b2b6809240a584bc6ca6148d2069b91a"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 33,
-          "phase": "join",
-          "recordDigest": "2b91d181d2493740f65f26064d84723f38427df8685e7bcd230b51b91616ebcb",
-          "disposition": "MERGED",
-          "reasons": [
-            "same_publisher_join"
-          ],
-          "outputDigests": [
-            "2d9b7b44618e6441092d6d5e7512928ec6c8a207212e9cdfb8ed789fb67da995"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 34,
-          "phase": "join",
-          "recordDigest": "1137ebd2bbbe9fadac8ec3e97597e9a43f38ee55e6c526a596eabd110622f3f2",
-          "disposition": "MERGED",
-          "reasons": [
-            "same_publisher_join"
-          ],
-          "outputDigests": [
-            "cdc64523a76ad91efa7d137c8884d148b2b6809240a584bc6ca6148d2069b91a"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 35,
-          "phase": "join",
-          "recordDigest": "55d85af0fcc38dedada214cf7755b297a4c368977efd9f80499b65e35b5a3024",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "3c5029eb3414f35ff8777914018976cf3963577de36ce4dafa5c9b2bab77e288"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 36,
-          "phase": "join",
-          "recordDigest": "db8c499e1ab38e7e7c27c9c9f34b55a44c0da0599b1d0634a46e7cc55c43aae1",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "18f681c7a3e1105d7358f97455306aa5ff079216510eff567ea2211c50189c81"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 37,
-          "phase": "join",
-          "recordDigest": "aeecc0029a96601b14dc2c0c858da26eca0d5f2d0aaa9b96656c6370c21204aa",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "d710bf29afad26ac083c6bd55cf25c2081ec5548890b0cccfaa2db639d14213b"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 38,
-          "phase": "join",
-          "recordDigest": "aeecc0029a96601b14dc2c0c858da26eca0d5f2d0aaa9b96656c6370c21204aa",
-          "disposition": "MERGED",
-          "reasons": [
-            "same_publisher_join"
-          ],
-          "outputDigests": [
-            "d710bf29afad26ac083c6bd55cf25c2081ec5548890b0cccfaa2db639d14213b"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 39,
-          "phase": "join",
-          "recordDigest": "22c1e3dc8bec99eb4bf926f779731caeb3555cfca03a2e2a64a09e8dd02eff57",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "2860acfacf4389a39d997f97ab2efff9a0a3e094d295ea3d2142d5a210f750a2"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 40,
-          "phase": "join",
-          "recordDigest": "58a04849b751265ebc91a866e0edaba833f14d5450b4e26013ccdbf4b674231c",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "002a891c2317dbe355c462427117d29a12fe503a7e06b9d6ea4c5ba4f1deaaf6"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 41,
-          "phase": "join",
-          "recordDigest": "139c555a45386ef9443b3d63180af5a51aad50d605b5889727365cce9a69d190",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "473b961931d5b1ae518c29ea2032fbbd9402a0371aa042cc6e8fcb353d50381b"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 42,
-          "phase": "join",
-          "recordDigest": "2a32bbd4d472ebea130591ddfb1f5369d3274cb75d2ae50c61fa725c628bb3b4",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "ecfa610aeb6a4a926386d9d20469dd4c856dc63ce1d1fa1fb2b86207b66989f9"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 43,
-          "phase": "join",
-          "recordDigest": "bc5d8c98ecea3616e90f2e6c4348ea2bdabcd12dc7fe6785fcbc8bf1abe56dad",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "7d99e4b45e5eff867361a24099a7c30a07a422eb7c8b04bf43453aa3eed20896"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 44,
-          "phase": "join",
-          "recordDigest": "1ebf720330ab6b5f85e56fe8443a97e93fa52e186f8667cb0088e98643b579b4",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "08fc8ccdcc0203f68ab917e4d2a4ad21e26cf51ee06f0f1eeddba3f3844e742a"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 45,
-          "phase": "join",
-          "recordDigest": "6b4b9c33df12ab6246ae68b7e1fd86329dc3b5dbad6840bcebe99a44b2b5d637",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "8f1778333190d7afaee239df74a32513acfcd95a2deb7178aa9003637d0f8a18"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 46,
-          "phase": "join",
-          "recordDigest": "8c804093b1979bdb137b8a90fe9fc40856eacefa0d4b986a61cc475e5df71034",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "79c2a4a9ee6accafd7f6d98c75d3323c5078cb2fa817899827ef2e504884f702"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 47,
-          "phase": "join",
-          "recordDigest": "a068ff998633f9ccdda90183cc451e256e3150e52921775b24967d04a046a9b2",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "f2d8ebbf8e72cd01360e39d6a81574b941405ee706eca7e439c85be1a3aef625"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 48,
-          "phase": "join",
-          "recordDigest": "a068ff998633f9ccdda90183cc451e256e3150e52921775b24967d04a046a9b2",
-          "disposition": "MERGED",
-          "reasons": [
-            "same_publisher_join"
-          ],
-          "outputDigests": [
-            "f2d8ebbf8e72cd01360e39d6a81574b941405ee706eca7e439c85be1a3aef625"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 49,
-          "phase": "join",
-          "recordDigest": "d397f3512780b4ba9e657fb834ec41bf86327af19eab96215f3a5ee214ccb627",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "83e4d4fd01530019d9aac5d9e543848ffac632710e856f8e51ef9cbfbe859176"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 50,
-          "phase": "join",
-          "recordDigest": "e7d88b4d1769fe332476405617b010871b396039aed19d7f64c4f92f096ae92a",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "b2295f3bb312da7fbc4c6a7c1c1edbca9b8561449c9b5a577d711754909a15ff"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 51,
-          "phase": "join",
-          "recordDigest": "43d608cd42c755525c9d132a2eb7005b37623010cba377cbdaca696585874f69",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "7308405d0371248c9c08e67bdea3d3304578c0951b1e985cfa659971f8f6507a"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 52,
           "phase": "join",
           "recordDigest": "62dfd8dc8e4dfaa43f2c0b5b0e370a9222bc690e90499b05370fd755e71d805e",
           "disposition": "RECOGNIZED",
@@ -700,20 +427,20 @@
           "values": {}
         },
         {
-          "ordinal": 53,
+          "ordinal": 32,
           "phase": "join",
-          "recordDigest": "9e5d5108ebd454aae30cf515650d026e79732ff83405f4ccedf88796aba3e25d",
+          "recordDigest": "6f88591ca1cf3edb842ead4d382ee909a65107ea07438b00461ac707a0fb0643",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "e5157c34a997db850704b88339d7e3c4ae6f60ed2554813eb193ad59c9b22611"
+            "29ad970d4787eeb77c7984bcb4d277d3744151be505bf2812bff21d8ef0fc10d"
           ],
           "values": {}
         },
         {
-          "ordinal": 54,
+          "ordinal": 33,
           "phase": "join",
           "recordDigest": "3e157753876a7bdf7178968b17a57a977ff7eb4b6344c12d666c3a2c8169be99",
           "disposition": "RECOGNIZED",
@@ -726,12 +453,12 @@
           "values": {}
         },
         {
-          "ordinal": 55,
+          "ordinal": 34,
           "phase": "join",
           "recordDigest": "115f588cbefe48a19d3adb0407ccd94c8f45a8c98f0166a479a76b911cb5efd3",
-          "disposition": "MERGED",
+          "disposition": "RECOGNIZED",
           "reasons": [
-            "same_publisher_join"
+            "document_accepted"
           ],
           "outputDigests": [
             "71513dc1e05221278d51c6671001c1a9bbf3363584193a09ee6e8541de8ab91f"
@@ -739,20 +466,33 @@
           "values": {}
         },
         {
-          "ordinal": 56,
+          "ordinal": 35,
           "phase": "join",
-          "recordDigest": "fa24d0cd212415a2139e1936bf32917ea2449a01714d9b9bf107572c8213279d",
+          "recordDigest": "6ba785fd9544b443473c3177943f8d82cd2a8f915fe9f9923c187481c87c21f2",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "3b0c239487bb08d6703bb09984a1e861c1c5e3450af9125c4187e61715a5d473"
+            "b52502c384db9105c57fb95411122286613eddc59b93cf18be0ba748f095b303"
           ],
           "values": {}
         },
         {
-          "ordinal": 57,
+          "ordinal": 36,
+          "phase": "join",
+          "recordDigest": "fa24d0cd212415a2139e1936bf32917ea2449a01714d9b9bf107572c8213279d",
+          "disposition": "MERGED",
+          "reasons": [
+            "same_publisher_join"
+          ],
+          "outputDigests": [
+            "29ad970d4787eeb77c7984bcb4d277d3744151be505bf2812bff21d8ef0fc10d"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 37,
           "phase": "join",
           "recordDigest": "51ba161c928ca03ac55a9684607fef4733dcd0ced9f5a0f94fbc07530ddb4ab7",
           "disposition": "RECOGNIZED",
@@ -765,9 +505,9 @@
           "values": {}
         },
         {
-          "ordinal": 58,
+          "ordinal": 38,
           "phase": "join",
-          "recordDigest": "51ba161c928ca03ac55a9684607fef4733dcd0ced9f5a0f94fbc07530ddb4ab7",
+          "recordDigest": "a9083aca569141add40806fc64ec80606d45e9b00f616c2619729769f91f9ff9",
           "disposition": "MERGED",
           "reasons": [
             "same_publisher_join"
@@ -778,9 +518,269 @@
           "values": {}
         },
         {
+          "ordinal": 39,
+          "phase": "join",
+          "recordDigest": "f0a65d8ded8fc7a5888cd4244adcd64b1850080b4674082a01f51499f16f6ed0",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "11b7b778b75f6fdda38e64bc804730d3663abe45fe6424ee5e9304223aa54e96"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 40,
+          "phase": "join",
+          "recordDigest": "eec547a2e4b956bef9c6220eeaf291c587cf908221257bd37c663ee8cf464395",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "90b82ea4506258c7965b670fe48f6a58208c461ac8fd661fcfd5ffc0b042f129"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 41,
+          "phase": "recognition",
+          "recordDigest": "0675c83c23f849a598564d0ad27da0f27ca47319ab0b0c079df6d395a44a4e8d",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 42,
+          "phase": "recognition",
+          "recordDigest": "d1bd36e037cadc67a4631252c63991c72877c80fb783ece91c6037e645d853e5",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 43,
+          "phase": "recognition",
+          "recordDigest": "1d9a893e2566ea45466409bf019bde4df91b4778a583b27c3cc67eb271b8e735",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 44,
+          "phase": "recognition",
+          "recordDigest": "866528a9508822df3ed1d7cd8b336d1f752b0cb77e8786ed5bc6b62dd26ac209",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 45,
+          "phase": "recognition",
+          "recordDigest": "3f03414546dfc0739586cd8d2e153ec2e68513cfd174bf107ebdfafa5c8b65cf",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 46,
+          "phase": "recognition",
+          "recordDigest": "53c744f01eb131759add1d0eea5431a13f584d2d5a2b1a413eb99b56f7b4a904",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 47,
+          "phase": "recognition",
+          "recordDigest": "a3146c048e7bbe967fcbcf36d64edbb9b9af9de7e34a30e60e95b124bb27fedf",
+          "disposition": "REJECTED",
+          "reasons": [
+            "notice_expired"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 48,
+          "phase": "recognition",
+          "recordDigest": "510e75ef115390a01786ffb3371c0c96864c79d4e42d3ef6c9cdd9aa1b2eb88e",
+          "disposition": "REJECTED",
+          "reasons": [
+            "notice_expired"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 49,
+          "phase": "recognition",
+          "recordDigest": "e12c4da37b741d582ac685426e76d0328accf12b3ebb918007b488b90f34007e",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 50,
+          "phase": "recognition",
+          "recordDigest": "c9390261c06abba8439d1f718cb21c882abce53542fe6d00f5c89e9735ff6f1c",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 51,
+          "phase": "recognition",
+          "recordDigest": "579d0bba6503eff4d38a0cc75e6c48b9dfb6d8c6241fda224a1c5e7d72cf42cb",
+          "disposition": "REJECTED",
+          "reasons": [
+            "notice_expired"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 52,
+          "phase": "recognition",
+          "recordDigest": "623c77aed2e778475e821e0aea4c46ede68e4dd90e4951e15116a9bd876cbb92",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 53,
+          "phase": "recognition",
+          "recordDigest": "cc535b850f58b6f2ea2c6d75aa1f69d92fe6327a9d646feb4e04be2843a8278b",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 54,
+          "phase": "recognition",
+          "recordDigest": "0ab61f81ceb6cc77a99969cb16c254aba924fa74309036e82cfa5b9fa8119d9c",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 55,
+          "phase": "recognition",
+          "recordDigest": "d7cdfa56749a6f3604558033ca020134ee2188a526351648b404ed35d61f1809",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 56,
+          "phase": "recognition",
+          "recordDigest": "c6fb261c7c54dd66f729c3c77f6c642e08a41817e1f93720f056b42b2aa2ee3a",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 57,
+          "phase": "recognition",
+          "recordDigest": "7eb685b4ab10a8d0c2b63f2e661d8b05e27a896dc230557d41889d1b7926d241",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 58,
+          "phase": "recognition",
+          "recordDigest": "ed679b3d6a39549f48b9487a690130bfbe98e3e2a57028bf9d7886a71222bcc1",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
           "ordinal": 59,
           "phase": "recognition",
-          "recordDigest": "4f855279a1f4513904f382e3245215855cdaea2cfdb313aaef4690c6fc2f2658",
+          "recordDigest": "6946b612b6894d46573ad1389755ad03f062167c10d7123f4671e907902260bd",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -793,7 +793,7 @@
         {
           "ordinal": 60,
           "phase": "recognition",
-          "recordDigest": "85ad2e214ce1595b16931560f1cfe814546f6e8581dcd3f8cbb35222f7165ea1",
+          "recordDigest": "2bc3bdf2dd95ba1205a90170b90fab53c72445aa9b54974df11f0dc8d247362c",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -806,7 +806,7 @@
         {
           "ordinal": 61,
           "phase": "recognition",
-          "recordDigest": "c5b8e9c5a28a96dd558d57d4c4318c8075fa52db735645e3d2049ecaf38ff974",
+          "recordDigest": "9e9fde57d6f3445a4ec1ed7d98daca8df7c144c016990ef0446a1d8dbc795cf3",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -819,7 +819,7 @@
         {
           "ordinal": 62,
           "phase": "recognition",
-          "recordDigest": "4126c70f1ab2dcfe3bea31a7b11f1286550a0970614b5cef9b23a20145e6f885",
+          "recordDigest": "3893174568d5ce04568643ecdee5534171c36885c1aa9380abb7a413d88f35d2",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -832,22 +832,20 @@
         {
           "ordinal": 63,
           "phase": "recognition",
-          "recordDigest": "3fac2d511983658334616fb813253723d4a179f390e4656d0f9908e022b340cc",
-          "disposition": "RECOGNIZED",
+          "recordDigest": "9a5059a0cb87b3d41cd4841e057d18232d95d577b499a393d19ce9b38aca7515",
+          "disposition": "REJECTED",
           "reasons": [
-            "recognized"
+            "no_relevant_civic_kind"
           ],
-          "outputDigests": [
-            "civic-75110ac45ef07ecc88252acf"
-          ],
+          "outputDigests": [],
           "values": {
-            "outputCount": 1
+            "outputCount": 0
           }
         },
         {
           "ordinal": 64,
           "phase": "recognition",
-          "recordDigest": "10316d1210e0c6e7d3b75f06e123806fcf365aebbea7d81c559f7b279f514a13",
+          "recordDigest": "d42152cbdf5ee04b6a244d689af1e9daec3be662dae9013885e188f30856a8c3",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -860,7 +858,7 @@
         {
           "ordinal": 65,
           "phase": "recognition",
-          "recordDigest": "5c9f8c2c70b0166ed5350a50fef5879832e2167e7b85e3dcd94896ea22e52ac8",
+          "recordDigest": "8de18673de937259fe544b805cf71597b78a66b0beefc860830c1e5172e7904a",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -873,22 +871,20 @@
         {
           "ordinal": 66,
           "phase": "recognition",
-          "recordDigest": "70ae346929fe178ed5699b8ae8e41730373d94d482bcac0acea2b03daea1acc7",
-          "disposition": "RECOGNIZED",
+          "recordDigest": "be2b114a394586173a2041407778c0dc1ffbc94a2c9353586e95011e2858891c",
+          "disposition": "REJECTED",
           "reasons": [
-            "recognized"
+            "no_relevant_civic_kind"
           ],
-          "outputDigests": [
-            "civic-3be3ad4813306ebf39b06517"
-          ],
+          "outputDigests": [],
           "values": {
-            "outputCount": 1
+            "outputCount": 0
           }
         },
         {
           "ordinal": 67,
           "phase": "recognition",
-          "recordDigest": "bb3480903379959413968825041f00a717dd1e7fc00babe932bf8a988076624f",
+          "recordDigest": "8754302ce3f27caf311ad419d1857f711dcff78b1bc10c1276253cf5e581003d",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -901,7 +897,7 @@
         {
           "ordinal": 68,
           "phase": "recognition",
-          "recordDigest": "f4b97d392312a0db3c21043e625993460e4312f60618599f30158afbd323046f",
+          "recordDigest": "8eca8eb734f76b06bda7f44547d47d2a3f08b506dc49793ee25e697b520f54d7",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -914,7 +910,7 @@
         {
           "ordinal": 69,
           "phase": "recognition",
-          "recordDigest": "baf0c3941b9b94b830a02593b32990ec5399a60c1f8f71d6b1cbd581918b7e70",
+          "recordDigest": "71f684bad2b10c7cd289fdbacf400cfb1d62ba24da4915812f8ad370db497239",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -927,7 +923,7 @@
         {
           "ordinal": 70,
           "phase": "recognition",
-          "recordDigest": "ef398fbd60747cf5d10ae5cc4c014c0c09eeec4b9be3234971b7be38b63510d7",
+          "recordDigest": "49225fcb711321b1b7a2d47262f82ffda68b9912da9c09951c49bb27fc6bdc3f",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -940,13 +936,13 @@
         {
           "ordinal": 71,
           "phase": "recognition",
-          "recordDigest": "6f53c72bbc38ad943ed9cc4c2a6bcb0821b34006a68ff59aa9163be32ed5079f",
+          "recordDigest": "a8ca65202cf5e5410956e9a5b15bdb1288e865f087cdada6e87e4dbb39ef1aa6",
           "disposition": "RECOGNIZED",
           "reasons": [
             "recognized"
           ],
           "outputDigests": [
-            "civic-4633e7a9dc664bc4f8204f49"
+            "civic-3466ecc82d3f6fce79b7ad22"
           ],
           "values": {
             "outputCount": 1
@@ -955,10 +951,10 @@
         {
           "ordinal": 72,
           "phase": "recognition",
-          "recordDigest": "4445797dfb473a8123e19e86067b8fde79dfae9bc3ae1c039ddfb79a3ccb9843",
+          "recordDigest": "29ad970d4787eeb77c7984bcb4d277d3744151be505bf2812bff21d8ef0fc10d",
           "disposition": "REJECTED",
           "reasons": [
-            "no_relevant_civic_kind"
+            "notice_expired"
           ],
           "outputDigests": [],
           "values": {
@@ -968,14 +964,16 @@
         {
           "ordinal": 73,
           "phase": "recognition",
-          "recordDigest": "ba13b43039136d5c60bb8abe1ff7bc9bc268b8bd197b5f5cd5f651dfbe12fd19",
-          "disposition": "REJECTED",
+          "recordDigest": "b5a1495a09eab6beed943d8a1971e607be6c4cadf13aae9b5bdbccc38e9e10d3",
+          "disposition": "RECOGNIZED",
           "reasons": [
-            "no_relevant_civic_kind"
+            "recognized"
           ],
-          "outputDigests": [],
+          "outputDigests": [
+            "civic-042138fd215af77b3d6f5025"
+          ],
           "values": {
-            "outputCount": 0
+            "outputCount": 1
           }
         },
         {
@@ -996,7 +994,7 @@
         {
           "ordinal": 75,
           "phase": "recognition",
-          "recordDigest": "8a8ff3caf5a245198767f424df8beba7826e4b4312a6c774f0298e31ed50c96b",
+          "recordDigest": "b52502c384db9105c57fb95411122286613eddc59b93cf18be0ba748f095b303",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -1008,476 +1006,6 @@
         },
         {
           "ordinal": 76,
-          "phase": "recognition",
-          "recordDigest": "a9f592275a5f9b9a68be0c55248e0b9746f0eac8585d84c4508315e4e6c28fc6",
-          "disposition": "REJECTED",
-          "reasons": [
-            "notice_expired"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 77,
-          "phase": "recognition",
-          "recordDigest": "aca5a437742d53607a9ac065ac164d955182097a68a518744e47c0968150d3c7",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 78,
-          "phase": "recognition",
-          "recordDigest": "79b738c02825749bcfd81bbd2e08e09e46fbb72f7337b560315db5baf7d1e790",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "recognized"
-          ],
-          "outputDigests": [
-            "civic-bc3fce8a3e26620516652b6e"
-          ],
-          "values": {
-            "outputCount": 1
-          }
-        },
-        {
-          "ordinal": 79,
-          "phase": "recognition",
-          "recordDigest": "02fbbc34ec5b099754967d264515139e889d387d816facc7cec5fdf477d94821",
-          "disposition": "REJECTED",
-          "reasons": [
-            "notice_expired"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 80,
-          "phase": "recognition",
-          "recordDigest": "59660450092a9e0b3e2b9b0783f88d1fe00fb7aa509b7c2979cd0c560fd8e90c",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 81,
-          "phase": "recognition",
-          "recordDigest": "78b600e4d8a6c32a4b49765e6b3910704c37370464163278953f9ef73dafe209",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "recognized"
-          ],
-          "outputDigests": [
-            "civic-3a2567f4b53fa747000dc6e4"
-          ],
-          "values": {
-            "outputCount": 1
-          }
-        },
-        {
-          "ordinal": 82,
-          "phase": "recognition",
-          "recordDigest": "780cd027a75ecb0f2516bca4c567b40a23d489426b899b3fcc07fef49aca533a",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 83,
-          "phase": "recognition",
-          "recordDigest": "3f5bb6c1b3acb972d6b9f1c2422ed86a26fdc4889a65af7883b2e798abdae76d",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "recognized"
-          ],
-          "outputDigests": [
-            "civic-ba4c53e4057632dd256e03a3"
-          ],
-          "values": {
-            "outputCount": 1
-          }
-        },
-        {
-          "ordinal": 84,
-          "phase": "recognition",
-          "recordDigest": "11573173a8ad0ed8e74da79dba5e60cb8e0662f71574576ec09fab1e3579f5f7",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 85,
-          "phase": "recognition",
-          "recordDigest": "348f107174a4c8424048a1faf67c77ee8fba7772ed9fdeb9433334f702bb45dd",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 86,
-          "phase": "recognition",
-          "recordDigest": "105d7c7fdc3eb0270b50f367cb00aad039ec5190f99a84842dd786a21384ee23",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 87,
-          "phase": "recognition",
-          "recordDigest": "1163d60899ac2d372a1991fb06df335713bf27eebd159bae7257c62b3e83beee",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "recognized"
-          ],
-          "outputDigests": [
-            "civic-c716940eff85e76a27af020d"
-          ],
-          "values": {
-            "outputCount": 1
-          }
-        },
-        {
-          "ordinal": 88,
-          "phase": "recognition",
-          "recordDigest": "d83584f3d710e8cab4cea5196f0e66a826728226c306f91bce5db27d380f1d7a",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 89,
-          "phase": "recognition",
-          "recordDigest": "2d9b7b44618e6441092d6d5e7512928ec6c8a207212e9cdfb8ed789fb67da995",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "recognized"
-          ],
-          "outputDigests": [
-            "civic-2a29c8d8fc8244081e6d3eaf"
-          ],
-          "values": {
-            "outputCount": 1
-          }
-        },
-        {
-          "ordinal": 90,
-          "phase": "recognition",
-          "recordDigest": "cdc64523a76ad91efa7d137c8884d148b2b6809240a584bc6ca6148d2069b91a",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "recognized"
-          ],
-          "outputDigests": [
-            "civic-78fd37f5c5cc5eb8dcb3821c"
-          ],
-          "values": {
-            "outputCount": 1
-          }
-        },
-        {
-          "ordinal": 91,
-          "phase": "recognition",
-          "recordDigest": "3c5029eb3414f35ff8777914018976cf3963577de36ce4dafa5c9b2bab77e288",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "recognized"
-          ],
-          "outputDigests": [
-            "civic-48b32d96fd9988bb9f15683b"
-          ],
-          "values": {
-            "outputCount": 1
-          }
-        },
-        {
-          "ordinal": 92,
-          "phase": "recognition",
-          "recordDigest": "18f681c7a3e1105d7358f97455306aa5ff079216510eff567ea2211c50189c81",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "recognized"
-          ],
-          "outputDigests": [
-            "civic-3bd3fbe1358d2b8b8fdcc807"
-          ],
-          "values": {
-            "outputCount": 1
-          }
-        },
-        {
-          "ordinal": 93,
-          "phase": "recognition",
-          "recordDigest": "d710bf29afad26ac083c6bd55cf25c2081ec5548890b0cccfaa2db639d14213b",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "recognized"
-          ],
-          "outputDigests": [
-            "civic-9408857e6ad48cd5e7205ea7"
-          ],
-          "values": {
-            "outputCount": 1
-          }
-        },
-        {
-          "ordinal": 94,
-          "phase": "recognition",
-          "recordDigest": "2860acfacf4389a39d997f97ab2efff9a0a3e094d295ea3d2142d5a210f750a2",
-          "disposition": "REJECTED",
-          "reasons": [
-            "notice_expired"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 95,
-          "phase": "recognition",
-          "recordDigest": "002a891c2317dbe355c462427117d29a12fe503a7e06b9d6ea4c5ba4f1deaaf6",
-          "disposition": "REJECTED",
-          "reasons": [
-            "notice_expired"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 96,
-          "phase": "recognition",
-          "recordDigest": "473b961931d5b1ae518c29ea2032fbbd9402a0371aa042cc6e8fcb353d50381b",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "recognized"
-          ],
-          "outputDigests": [
-            "civic-6496dca11172e64f0630f031"
-          ],
-          "values": {
-            "outputCount": 1
-          }
-        },
-        {
-          "ordinal": 97,
-          "phase": "recognition",
-          "recordDigest": "ecfa610aeb6a4a926386d9d20469dd4c856dc63ce1d1fa1fb2b86207b66989f9",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 98,
-          "phase": "recognition",
-          "recordDigest": "7d99e4b45e5eff867361a24099a7c30a07a422eb7c8b04bf43453aa3eed20896",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 99,
-          "phase": "recognition",
-          "recordDigest": "08fc8ccdcc0203f68ab917e4d2a4ad21e26cf51ee06f0f1eeddba3f3844e742a",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "recognized"
-          ],
-          "outputDigests": [
-            "civic-4bdabab0586e142211c65622"
-          ],
-          "values": {
-            "outputCount": 1
-          }
-        },
-        {
-          "ordinal": 100,
-          "phase": "recognition",
-          "recordDigest": "8f1778333190d7afaee239df74a32513acfcd95a2deb7178aa9003637d0f8a18",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 101,
-          "phase": "recognition",
-          "recordDigest": "79c2a4a9ee6accafd7f6d98c75d3323c5078cb2fa817899827ef2e504884f702",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "recognized"
-          ],
-          "outputDigests": [
-            "civic-feaa3143563494078a183805"
-          ],
-          "values": {
-            "outputCount": 1
-          }
-        },
-        {
-          "ordinal": 102,
-          "phase": "recognition",
-          "recordDigest": "f2d8ebbf8e72cd01360e39d6a81574b941405ee706eca7e439c85be1a3aef625",
-          "disposition": "REJECTED",
-          "reasons": [
-            "notice_expired"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 103,
-          "phase": "recognition",
-          "recordDigest": "83e4d4fd01530019d9aac5d9e543848ffac632710e856f8e51ef9cbfbe859176",
-          "disposition": "REJECTED",
-          "reasons": [
-            "notice_expired"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 104,
-          "phase": "recognition",
-          "recordDigest": "b2295f3bb312da7fbc4c6a7c1c1edbca9b8561449c9b5a577d711754909a15ff",
-          "disposition": "REJECTED",
-          "reasons": [
-            "notice_expired"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 105,
-          "phase": "recognition",
-          "recordDigest": "7308405d0371248c9c08e67bdea3d3304578c0951b1e985cfa659971f8f6507a",
-          "disposition": "REJECTED",
-          "reasons": [
-            "notice_expired"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 106,
-          "phase": "recognition",
-          "recordDigest": "a8ca65202cf5e5410956e9a5b15bdb1288e865f087cdada6e87e4dbb39ef1aa6",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "recognized"
-          ],
-          "outputDigests": [
-            "civic-3466ecc82d3f6fce79b7ad22"
-          ],
-          "values": {
-            "outputCount": 1
-          }
-        },
-        {
-          "ordinal": 107,
-          "phase": "recognition",
-          "recordDigest": "e5157c34a997db850704b88339d7e3c4ae6f60ed2554813eb193ad59c9b22611",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 108,
-          "phase": "recognition",
-          "recordDigest": "b5a1495a09eab6beed943d8a1971e607be6c4cadf13aae9b5bdbccc38e9e10d3",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "recognized"
-          ],
-          "outputDigests": [
-            "civic-042138fd215af77b3d6f5025"
-          ],
-          "values": {
-            "outputCount": 1
-          }
-        },
-        {
-          "ordinal": 109,
-          "phase": "recognition",
-          "recordDigest": "3b0c239487bb08d6703bb09984a1e861c1c5e3450af9125c4187e61715a5d473",
-          "disposition": "REJECTED",
-          "reasons": [
-            "notice_expired"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 110,
           "phase": "recognition",
           "recordDigest": "0f655c004a9826070673b17b023ada6d266aa7ae4a7fd33fd922a7093d5b942f",
           "disposition": "RECOGNIZED",
@@ -1492,112 +1020,35 @@
           }
         },
         {
-          "ordinal": 111,
-          "phase": "merge",
-          "recordDigest": "civic-48b32d96fd9988bb9f15683b",
-          "disposition": "MERGED",
+          "ordinal": 77,
+          "phase": "recognition",
+          "recordDigest": "11b7b778b75f6fdda38e64bc804730d3663abe45fe6424ee5e9304223aa54e96",
+          "disposition": "RECOGNIZED",
           "reasons": [
-            "merged_into_notice"
+            "recognized"
           ],
           "outputDigests": [
-            "civic-48b32d96fd9988bb9f15683b"
+            "civic-4ece04066a0327d8cc465407"
           ],
           "values": {
-            "visibleCount": 1
+            "outputCount": 1
           }
         },
         {
-          "ordinal": 112,
-          "phase": "merge",
-          "recordDigest": "civic-3bd3fbe1358d2b8b8fdcc807",
-          "disposition": "MERGED",
+          "ordinal": 78,
+          "phase": "recognition",
+          "recordDigest": "90b82ea4506258c7965b670fe48f6a58208c461ac8fd661fcfd5ffc0b042f129",
+          "disposition": "REJECTED",
           "reasons": [
-            "merged_into_notice"
+            "no_relevant_civic_kind"
           ],
-          "outputDigests": [
-            "civic-3bd3fbe1358d2b8b8fdcc807"
-          ],
+          "outputDigests": [],
           "values": {
-            "visibleCount": 1
+            "outputCount": 0
           }
         },
         {
-          "ordinal": 113,
-          "phase": "merge",
-          "recordDigest": "civic-9408857e6ad48cd5e7205ea7",
-          "disposition": "MERGED",
-          "reasons": [
-            "merged_into_notice"
-          ],
-          "outputDigests": [
-            "civic-e240215c550dfaaa6cd04c27"
-          ],
-          "values": {
-            "visibleCount": 1
-          }
-        },
-        {
-          "ordinal": 114,
-          "phase": "merge",
-          "recordDigest": "civic-6496dca11172e64f0630f031",
-          "disposition": "MERGED",
-          "reasons": [
-            "merged_into_notice"
-          ],
-          "outputDigests": [
-            "civic-6496dca11172e64f0630f031"
-          ],
-          "values": {
-            "visibleCount": 1
-          }
-        },
-        {
-          "ordinal": 115,
-          "phase": "merge",
-          "recordDigest": "civic-4bdabab0586e142211c65622",
-          "disposition": "MERGED",
-          "reasons": [
-            "merged_into_notice"
-          ],
-          "outputDigests": [
-            "civic-4bdabab0586e142211c65622"
-          ],
-          "values": {
-            "visibleCount": 1
-          }
-        },
-        {
-          "ordinal": 116,
-          "phase": "merge",
-          "recordDigest": "civic-78fd37f5c5cc5eb8dcb3821c",
-          "disposition": "MERGED",
-          "reasons": [
-            "merged_into_notice"
-          ],
-          "outputDigests": [
-            "civic-78fd37f5c5cc5eb8dcb3821c"
-          ],
-          "values": {
-            "visibleCount": 1
-          }
-        },
-        {
-          "ordinal": 117,
-          "phase": "merge",
-          "recordDigest": "civic-feaa3143563494078a183805",
-          "disposition": "MERGED",
-          "reasons": [
-            "merged_into_notice"
-          ],
-          "outputDigests": [
-            "civic-feaa3143563494078a183805"
-          ],
-          "values": {
-            "visibleCount": 1
-          }
-        },
-        {
-          "ordinal": 118,
+          "ordinal": 79,
           "phase": "merge",
           "recordDigest": "civic-3466ecc82d3f6fce79b7ad22",
           "disposition": "MERGED",
@@ -1612,67 +1063,7 @@
           }
         },
         {
-          "ordinal": 119,
-          "phase": "merge",
-          "recordDigest": "civic-c716940eff85e76a27af020d",
-          "disposition": "MERGED",
-          "reasons": [
-            "merged_into_notice"
-          ],
-          "outputDigests": [
-            "civic-6496dca11172e64f0630f031"
-          ],
-          "values": {
-            "visibleCount": 1
-          }
-        },
-        {
-          "ordinal": 120,
-          "phase": "merge",
-          "recordDigest": "civic-ba4c53e4057632dd256e03a3",
-          "disposition": "MERGED",
-          "reasons": [
-            "merged_into_notice"
-          ],
-          "outputDigests": [
-            "civic-48b32d96fd9988bb9f15683b"
-          ],
-          "values": {
-            "visibleCount": 1
-          }
-        },
-        {
-          "ordinal": 121,
-          "phase": "merge",
-          "recordDigest": "civic-3a2567f4b53fa747000dc6e4",
-          "disposition": "MERGED",
-          "reasons": [
-            "merged_into_notice"
-          ],
-          "outputDigests": [
-            "civic-3a2567f4b53fa747000dc6e4"
-          ],
-          "values": {
-            "visibleCount": 1
-          }
-        },
-        {
-          "ordinal": 122,
-          "phase": "merge",
-          "recordDigest": "civic-bc3fce8a3e26620516652b6e",
-          "disposition": "MERGED",
-          "reasons": [
-            "merged_into_notice"
-          ],
-          "outputDigests": [
-            "civic-3bd3fbe1358d2b8b8fdcc807"
-          ],
-          "values": {
-            "visibleCount": 1
-          }
-        },
-        {
-          "ordinal": 123,
+          "ordinal": 80,
           "phase": "merge",
           "recordDigest": "civic-042138fd215af77b3d6f5025",
           "disposition": "MERGED",
@@ -1687,7 +1078,7 @@
           }
         },
         {
-          "ordinal": 124,
+          "ordinal": 81,
           "phase": "merge",
           "recordDigest": "civic-8adfa93b50dd2d1475a78ca1",
           "disposition": "MERGED",
@@ -1702,52 +1093,7 @@
           }
         },
         {
-          "ordinal": 125,
-          "phase": "merge",
-          "recordDigest": "civic-2a29c8d8fc8244081e6d3eaf",
-          "disposition": "MERGED",
-          "reasons": [
-            "merged_into_notice"
-          ],
-          "outputDigests": [
-            "civic-2a29c8d8fc8244081e6d3eaf"
-          ],
-          "values": {
-            "visibleCount": 1
-          }
-        },
-        {
-          "ordinal": 126,
-          "phase": "merge",
-          "recordDigest": "civic-4633e7a9dc664bc4f8204f49",
-          "disposition": "MERGED",
-          "reasons": [
-            "merged_into_notice"
-          ],
-          "outputDigests": [
-            "civic-4633e7a9dc664bc4f8204f49"
-          ],
-          "values": {
-            "visibleCount": 1
-          }
-        },
-        {
-          "ordinal": 127,
-          "phase": "merge",
-          "recordDigest": "civic-3be3ad4813306ebf39b06517",
-          "disposition": "MERGED",
-          "reasons": [
-            "merged_into_notice"
-          ],
-          "outputDigests": [
-            "civic-3be3ad4813306ebf39b06517"
-          ],
-          "values": {
-            "visibleCount": 1
-          }
-        },
-        {
-          "ordinal": 128,
+          "ordinal": 82,
           "phase": "merge",
           "recordDigest": "civic-2c6757a17cd3434a4b7f1a0c",
           "disposition": "MERGED",
@@ -1762,15 +1108,15 @@
           }
         },
         {
-          "ordinal": 129,
+          "ordinal": 83,
           "phase": "merge",
-          "recordDigest": "civic-75110ac45ef07ecc88252acf",
+          "recordDigest": "civic-4ece04066a0327d8cc465407",
           "disposition": "MERGED",
           "reasons": [
             "merged_into_notice"
           ],
           "outputDigests": [
-            "civic-cd0999dc4f7689525b3974af"
+            "civic-4ece04066a0327d8cc465407"
           ],
           "values": {
             "visibleCount": 1
@@ -1783,300 +1129,16 @@
     "successfulCount": 0,
     "failedCount": 0,
     "skippedCount": 21,
-    "inputCount": 58,
-    "normalizedCount": 52,
+    "inputCount": 40,
+    "normalizedCount": 38,
     "suppressedCount": 0,
     "rejectedCount": 33,
-    "outputCount": 19,
-    "visibleCount": 26,
+    "outputCount": 5,
+    "visibleCount": 20,
     "acquisitionMs": 0,
-    "processingMs": 106
+    "processingMs": 64
   },
   "items": [
-    {
-      "id": "civic-a19696f7c7a9f5a703282fa2",
-      "city": "Chennai",
-      "cityId": "chennai",
-      "timezone": "Asia/Kolkata",
-      "kind": "road",
-      "status": "notice",
-      "sourceOccurrenceId": null,
-      "title": "President’s visit to Chennai: Heavy vehicle movement restricted on December 16, 17 - DT Next",
-      "description": "President’s visit to Chennai: Heavy vehicle movement restricted on December 16, 17 DT Next",
-      "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNYTlCMXhRcEltaW1YMHU0aFI3cXFaUXVJcWJ6cFBlbm83SGRXUmd1cHYxZXkxRmVhdDgtVzY1V3dwRFQ0cjQzc1UycGJ3Nzh3TXgzQUpLcG5sbXVobVljWUtmS041eldXZWxpOENYOWcxTEZwYkxRUHBrWkoweGl4YlZxY21wZlVIbU1BMXhieWtCMWlHRjZFT0JTbTZTbUd3NU44eF8yRndocl9Md3luSFJoanPSAcIBQVVfeXFMUC1yN2dBeG9vZXd6azBuYjc2V0kxYm5nRUVoWWVGc01rTmlkcFdoQmlLTDZFVldEX190bWhmcThDRXI2aWRKOWxVNEpYbUJHeGx4N2hJdjlPY0pJeEhZbWpOaFNVMmZ4ckRIcEdweE0yNHpMVU1rVmdxUjZ0RVRFMkVBWkZZTTlGNk8zUW9YRFZFbDRxYzk3Y0Q1cFpsemVMdUtycFV6ODFmamJSeERGNlB0TGx4aVdPVjczN2tZcERBTUE",
-      "source": "DT Next",
-      "publishedAt": 1797352775000,
-      "firstSeenAt": 1797406353461,
-      "lastSeenAt": 1797406353461,
-      "areas": [
-        "Chennai"
-      ],
-      "impactWindows": [
-        {
-          "startAt": 1797359400000,
-          "endAt": 1797445800000,
-          "precision": "day",
-          "label": "2026-12-16"
-        }
-      ],
-      "scheduleSource": {
-        "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNYTlCMXhRcEltaW1YMHU0aFI3cXFaUXVJcWJ6cFBlbm83SGRXUmd1cHYxZXkxRmVhdDgtVzY1V3dwRFQ0cjQzc1UycGJ3Nzh3TXgzQUpLcG5sbXVobVljWUtmS041eldXZWxpOENYOWcxTEZwYkxRUHBrWkoweGl4YlZxY21wZlVIbU1BMXhieWtCMWlHRjZFT0JTbTZTbUd3NU44eF8yRndocl9Md3luSFJoanPSAcIBQVVfeXFMUC1yN2dBeG9vZXd6azBuYjc2V0kxYm5nRUVoWWVGc01rTmlkcFdoQmlLTDZFVldEX190bWhmcThDRXI2aWRKOWxVNEpYbUJHeGx4N2hJdjlPY0pJeEhZbWpOaFNVMmZ4ckRIcEdweE0yNHpMVU1rVmdxUjZ0RVRFMkVBWkZZTTlGNk8zUW9YRFZFbDRxYzk3Y0Q1cFpsemVMdUtycFV6ODFmamJSeERGNlB0TGx4aVdPVjczN2tZcERBTUE",
-        "source": "DT Next"
-      },
-      "partialTiming": [],
-      "relatedEventId": null,
-      "relatedEventStartAt": null,
-      "expiresAt": 1797445800000,
-      "priority": 2,
-      "sources": [
-        {
-          "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNYTlCMXhRcEltaW1YMHU0aFI3cXFaUXVJcWJ6cFBlbm83SGRXUmd1cHYxZXkxRmVhdDgtVzY1V3dwRFQ0cjQzc1UycGJ3Nzh3TXgzQUpLcG5sbXVobVljWUtmS041eldXZWxpOENYOWcxTEZwYkxRUHBrWkoweGl4YlZxY21wZlVIbU1BMXhieWtCMWlHRjZFT0JTbTZTbUd3NU44eF8yRndocl9Md3luSFJoanPSAcIBQVVfeXFMUC1yN2dBeG9vZXd6azBuYjc2V0kxYm5nRUVoWWVGc01rTmlkcFdoQmlLTDZFVldEX190bWhmcThDRXI2aWRKOWxVNEpYbUJHeGx4N2hJdjlPY0pJeEhZbWpOaFNVMmZ4ckRIcEdweE0yNHpMVU1rVmdxUjZ0RVRFMkVBWkZZTTlGNk8zUW9YRFZFbDRxYzk3Y0Q1cFpsemVMdUtycFV6ODFmamJSeERGNlB0TGx4aVdPVjczN2tZcERBTUE",
-          "title": "President’s visit to Chennai: Heavy vehicle movement restricted on December 16, 17 - DT Next",
-          "source": "DT Next",
-          "publishedAt": 1797352775000
-        }
-      ]
-    },
-    {
-      "id": "civic-cd0999dc4f7689525b3974af",
-      "city": "Chennai",
-      "cityId": "chennai",
-      "timezone": "Asia/Kolkata",
-      "kind": "road",
-      "status": "notice",
-      "sourceOccurrenceId": null,
-      "title": "Chennai Traffic Diversions on December 16 and 17 for President Droupadi Murmu’s Visit: Check Restricted Routes",
-      "description": "Chennai Traffic Diversions on December 16 and 17 for President Droupadi Murmu’s Visit: Check Restricted Routes LiveChennai",
-      "url": "https://www.livechennai.com/detailnews.asp?newsid=85628",
-      "source": "LiveChennai",
-      "publishedAt": 1797404640000,
-      "firstSeenAt": 1797400389922,
-      "lastSeenAt": 1797408140523,
-      "areas": [
-        "Chennai"
-      ],
-      "impactWindows": [
-        {
-          "startAt": 1797359400000,
-          "endAt": 1797445800000,
-          "precision": "day",
-          "label": "2026-12-16"
-        }
-      ],
-      "scheduleSource": {
-        "url": "https://www.livechennai.com/detailnews.asp?newsid=85628",
-        "source": "LiveChennai"
-      },
-      "partialTiming": [],
-      "relatedEventId": null,
-      "relatedEventStartAt": null,
-      "expiresAt": 1797445800000,
-      "priority": 2,
-      "sources": [
-        {
-          "url": "https://www.livechennai.com/detailnews.asp?newsid=85628",
-          "title": "Chennai Traffic Diversions on December 16 and 17 for President Droupadi Murmu’s Visit: Check Restricted Routes",
-          "source": "LiveChennai",
-          "publishedAt": 1797404640000
-        },
-        {
-          "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE00ZGxXMHVIUzh0X1Z4bURmUTltQURPLVZva0lUOXpqMjdKR3RRUXhlZTkyYUN0ZEJxMUtMNmNjVkRmR2l0aDBGS2FIYjcxczVZamZqZmYtSFpoWkJ3SVR6NWU1VkpEdjlIZjJuYVd0bw",
-          "title": "Chennai Traffic Diversions on December 16 and 17 for President Droupadi Murmu’s Visit: Check Restricted Routes",
-          "source": "LiveChennai",
-          "publishedAt": 1797393388000
-        }
-      ],
-      "lineageIds": [
-        "civic-cd0999dc4f7689525b3974af",
-        "civic-75110ac45ef07ecc88252acf"
-      ]
-    },
-    {
-      "id": "civic-3319d7f272ef2a7f4ccdd303",
-      "city": "Chennai",
-      "cityId": "chennai",
-      "timezone": "Asia/Kolkata",
-      "kind": "road",
-      "status": "notice",
-      "sourceOccurrenceId": null,
-      "title": "Chennai Traffic Diversions on September 9 for Tirupati Thirukudai Padayatra - LiveChennai",
-      "description": "Chennai Traffic Diversions on September 9 for Tirupati Thirukudai Padayatra LiveChennai",
-      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE9EWGRLckg3OG1uU3ZoN1JCM3RjNWotZWpYVTVQb0pQMENCMWstemc3LTFVdTVLSXl4NGdTWllZVzRkRlBna1hLMTkxSlpHbnhPcExXdHNGakhBb2FSQmdVY1JFWVJPczZBVktQMzVweHI0dw",
-      "source": "LiveChennai",
-      "publishedAt": 1797320375000,
-      "firstSeenAt": 1797406353461,
-      "lastSeenAt": 1797406353461,
-      "areas": [
-        "Chennai"
-      ],
-      "impactWindows": [],
-      "scheduleSource": null,
-      "partialTiming": [],
-      "relatedEventId": null,
-      "relatedEventStartAt": null,
-      "expiresAt": 1797449975000,
-      "priority": 2,
-      "sources": [
-        {
-          "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE9EWGRLckg3OG1uU3ZoN1JCM3RjNWotZWpYVTVQb0pQMENCMWstemc3LTFVdTVLSXl4NGdTWllZVzRkRlBna1hLMTkxSlpHbnhPcExXdHNGakhBb2FSQmdVY1JFWVJPczZBVktQMzVweHI0dw",
-          "title": "Chennai Traffic Diversions on September 9 for Tirupati Thirukudai Padayatra - LiveChennai",
-          "source": "LiveChennai",
-          "publishedAt": 1797320375000
-        }
-      ]
-    },
-    {
-      "id": "civic-4bdabab0586e142211c65622",
-      "city": "Chennai",
-      "cityId": "chennai",
-      "timezone": "Asia/Kolkata",
-      "kind": "weather",
-      "status": "notice",
-      "sourceOccurrenceId": null,
-      "title": "Cyclone Murasu: Tamil Nadu Issues Heavy Rain Alert for Chennai and Several Districts",
-      "description": "Cyclone Murasu: Tamil Nadu Issues Heavy Rain Alert for Chennai and Several Districts    LiveChennai",
-      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTFBwNG9BUF93Qm5sdWJYRmN5aW5KVUk5UUpwdk1CWFhQQnV5ZjRGcFBzYy15cVdnYVA5Q1BVTlhUWm5ueWFTX2tzV0JleFJHc19HWWJGdTFGNHdvZWEyaHYzOUlCUHRkWUpDd1hLQ3JSZzZTdw",
-      "source": "LiveChennai",
-      "publishedAt": 1797326612000,
-      "firstSeenAt": 1797336167130,
-      "lastSeenAt": 1797408140523,
-      "areas": [
-        "Chennai"
-      ],
-      "impactWindows": [],
-      "scheduleSource": null,
-      "partialTiming": [],
-      "relatedEventId": null,
-      "relatedEventStartAt": null,
-      "expiresAt": 1797456212000,
-      "priority": 2,
-      "sources": [
-        {
-          "url": "https://news.google.com/rss/articles/CBMickFVX3lxTFBwNG9BUF93Qm5sdWJYRmN5aW5KVUk5UUpwdk1CWFhQQnV5ZjRGcFBzYy15cVdnYVA5Q1BVTlhUWm5ueWFTX2tzV0JleFJHc19HWWJGdTFGNHdvZWEyaHYzOUlCUHRkWUpDd1hLQ3JSZzZTdw",
-          "title": "Cyclone Murasu: Tamil Nadu Issues Heavy Rain Alert for Chennai and Several Districts",
-          "source": "LiveChennai",
-          "publishedAt": 1797326612000
-        }
-      ],
-      "lineageIds": [
-        "civic-4bdabab0586e142211c65622"
-      ]
-    },
-    {
-      "id": "civic-feaa3143563494078a183805",
-      "city": "Chennai",
-      "cityId": "chennai",
-      "timezone": "Asia/Kolkata",
-      "kind": "weather",
-      "status": "notice",
-      "sourceOccurrenceId": null,
-      "title": "Tamil Nadu Rain Alert: Heavy Rain Forecast in 21 Districts, Chennai to Receive Showers",
-      "description": "Tamil Nadu Rain Alert: Heavy Rain Forecast in 21 Districts, Chennai to Receive Showers    LiveChennai",
-      "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE83UVhfU3BmVi0tTy1nMUVpZHRHTEp5RnFmaXdqOXlzTVpDckZLUkE2bnQtd1N0c3N1Q1lSYmpqblFCd2RvVTV0UXpFb0I4blpVamMtS0x0d3FkT3FNUEFxNExCTmtkV0VZNWFDVTA4SlNiRHVEd1JTOU5B",
-      "source": "LiveChennai",
-      "publishedAt": 1797331045000,
-      "firstSeenAt": 1797400734087,
-      "lastSeenAt": 1797408140523,
-      "areas": [
-        "Chennai"
-      ],
-      "impactWindows": [],
-      "scheduleSource": null,
-      "partialTiming": [],
-      "relatedEventId": null,
-      "relatedEventStartAt": null,
-      "expiresAt": 1797460645000,
-      "priority": 2,
-      "sources": [
-        {
-          "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE83UVhfU3BmVi0tTy1nMUVpZHRHTEp5RnFmaXdqOXlzTVpDckZLUkE2bnQtd1N0c3N1Q1lSYmpqblFCd2RvVTV0UXpFb0I4blpVamMtS0x0d3FkT3FNUEFxNExCTmtkV0VZNWFDVTA4SlNiRHVEd1JTOU5B",
-          "title": "Tamil Nadu Rain Alert: Heavy Rain Forecast in 21 Districts, Chennai to Receive Showers",
-          "source": "LiveChennai",
-          "publishedAt": 1797331045000
-        }
-      ],
-      "lineageIds": [
-        "civic-feaa3143563494078a183805"
-      ]
-    },
-    {
-      "id": "civic-41b36f31eebc649632ed0d8b",
-      "city": "Chennai",
-      "cityId": "chennai",
-      "timezone": "Asia/Kolkata",
-      "kind": "road",
-      "status": "notice",
-      "sourceOccurrenceId": null,
-      "title": "குடியரசு தலைவர் சென்னை வருகை - 2 நாட்களுக்கு கனரக வாகன போக்குவரத்து மாற்றம்! - News 7 Tamil",
-      "description": "குடியரசு தலைவர் சென்னை வருகை - 2 நாட்களுக்கு கனரக வாகன போக்குவரத்து மாற்றம்! News 7 Tamil",
-      "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPRXNjYkNkYUxCZkRnOWZyV29KYkZRVWpfMXptZHRSQnY2U01LOTViVDh0NWhQX0k2X01tcVRZWHQwcndBcm9Rckt2SHlONEVMSFA1bm4zUk1yQmVaVEVoVWZmcHBjSHQ4YW1NMVM3aW8yOFNmMjA2M3B5N2lkczFBWmwyZm1TUDd0Nzdz",
-      "source": "News 7 Tamil",
-      "publishedAt": 1797332669000,
-      "firstSeenAt": 1797406353461,
-      "lastSeenAt": 1797406353461,
-      "areas": [
-        "சென்னை"
-      ],
-      "impactWindows": [],
-      "scheduleSource": null,
-      "partialTiming": [],
-      "relatedEventId": null,
-      "relatedEventStartAt": null,
-      "expiresAt": 1797462269000,
-      "priority": 2,
-      "sources": [
-        {
-          "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPRXNjYkNkYUxCZkRnOWZyV29KYkZRVWpfMXptZHRSQnY2U01LOTViVDh0NWhQX0k2X01tcVRZWHQwcndBcm9Rckt2SHlONEVMSFA1bm4zUk1yQmVaVEVoVWZmcHBjSHQ4YW1NMVM3aW8yOFNmMjA2M3B5N2lkczFBWmwyZm1TUDd0Nzdz",
-          "title": "குடியரசு தலைவர் சென்னை வருகை - 2 நாட்களுக்கு கனரக வாகன போக்குவரத்து மாற்றம்! - News 7 Tamil",
-          "source": "News 7 Tamil",
-          "publishedAt": 1797332669000
-        }
-      ]
-    },
-    {
-      "id": "civic-3bfd0b6edc5cfad8c8500529",
-      "city": "Chennai",
-      "cityId": "chennai",
-      "timezone": "Asia/Kolkata",
-      "kind": "weather",
-      "status": "notice",
-      "sourceOccurrenceId": null,
-      "title": "Tamil Nadu Weather Alert: Red Alert for Nilgiris, Heavy Rain Forecast for Chennai",
-      "description": "Tamil Nadu Weather Alert: Red Alert for Nilgiris, Heavy Rain Forecast for Chennai    LiveChennai",
-      "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTFBQX0diX0NWb1gwOWNBV3V1aE5xVU5QYVpJd0cycmtpd2h4TTVUczgxcl9qTFZxdFRJR3k1RHF5dy1adkV5d1hNeEptUno4TEJXbUtyU0c5bVdaTDI4YUhZd0QxdV9lRDd4UHQtMVBGdkozQ3c",
-      "source": "LiveChennai",
-      "publishedAt": 1797343743000,
-      "firstSeenAt": 1797336167130,
-      "lastSeenAt": 1797408140523,
-      "areas": [
-        "Chennai"
-      ],
-      "impactWindows": [],
-      "scheduleSource": null,
-      "partialTiming": [],
-      "relatedEventId": null,
-      "relatedEventStartAt": null,
-      "expiresAt": 1797473343000,
-      "priority": 2,
-      "sources": [
-        {
-          "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE1tOU03a3RfVTdaNWRlaUYwN0E1aFBmbUF3UFBNaXY2Mk5UaXdxR1djTlgwaWFsMkg0bVAzbWZjUlhyQkZpWWhSLXJ6VzZKanRpT3RVV0dNQ3ItRWNlXzlwcURFdndSeGlVNWdmYlpqQTB2clVrZE10NzlR",
-          "title": "Tamil Nadu Weather Alert: Red Alert for Nilgiris, Heavy Rain Forecast for Chennai",
-          "source": "LiveChennai",
-          "publishedAt": 1797291006000
-        },
-        {
-          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTFBQX0diX0NWb1gwOWNBV3V1aE5xVU5QYVpJd0cycmtpd2h4TTVUczgxcl9qTFZxdFRJR3k1RHF5dy1adkV5d1hNeEptUno4TEJXbUtyU0c5bVdaTDI4YUhZd0QxdV9lRDd4UHQtMVBGdkozQ3c",
-          "title": "Tamil Nadu Weather Alert: Red Alert for Nilgiris, Heavy Rain Forecast for Chennai",
-          "source": "LiveChennai",
-          "publishedAt": 1797343743000
-        }
-      ],
-      "lineageIds": [
-        "civic-3bfd0b6edc5cfad8c8500529",
-        "civic-3466ecc82d3f6fce79b7ad22"
-      ]
-    },
     {
       "id": "civic-9cb8d67964732e05e5af446e",
       "city": "Chennai",
@@ -2091,7 +1153,7 @@
       "source": "Times Now Tamil",
       "publishedAt": 1797351377000,
       "firstSeenAt": 1797354235278,
-      "lastSeenAt": 1797406353461,
+      "lastSeenAt": 1797467998753,
       "areas": [
         "Chennai",
         "சென்னை"
@@ -2129,7 +1191,7 @@
       "source": "LiveChennai",
       "publishedAt": 1797362503000,
       "firstSeenAt": 1797336167130,
-      "lastSeenAt": 1797408140523,
+      "lastSeenAt": 1797447306657,
       "areas": [
         "Chennai"
       ],
@@ -2173,7 +1235,7 @@
       "source": "LiveChennai",
       "publishedAt": 1797364661000,
       "firstSeenAt": 1797406353461,
-      "lastSeenAt": 1797406353461,
+      "lastSeenAt": 1797467998753,
       "areas": [
         "Chennai",
         "OMR"
@@ -2192,50 +1254,9 @@
           "source": "LiveChennai",
           "publishedAt": 1797364661000
         }
-      ]
-    },
-    {
-      "id": "civic-48b32d96fd9988bb9f15683b",
-      "city": "Chennai",
-      "cityId": "chennai",
-      "timezone": "Asia/Kolkata",
-      "kind": "weather",
-      "status": "notice",
-      "sourceOccurrenceId": null,
-      "title": "Chennai Weather Update: Heavy Rain Alert Issued as IMD Forecasts Rainfall Across 26 Districts",
-      "description": "Chennai Weather Update: Heavy Rain Alert Issued as IMD Forecasts Rainfall Across 26 Districts    LiveChennai",
-      "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE5kRHF6bWpLQjdhTTZkbl9rWXBqYkFkWkFwZS04RFkxU1EzelczQzdCYmREOHVveUJyUGQ1SlB4VFVPUjV1WkZUbHZ6RE9DOWdKMjRlUW5ybW4xdVJTaDdMRHI1ZnRqQUh3b3lWUmIyR1U5WFhHZldMMG5n",
-      "source": "LiveChennai",
-      "publishedAt": 1797366085000,
-      "firstSeenAt": 1797400389922,
-      "lastSeenAt": 1797408140523,
-      "areas": [
-        "Chennai"
-      ],
-      "impactWindows": [],
-      "scheduleSource": null,
-      "partialTiming": [],
-      "relatedEventId": null,
-      "relatedEventStartAt": null,
-      "expiresAt": 1797495685000,
-      "priority": 2,
-      "sources": [
-        {
-          "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE5LUWJHaTBXVWNmZEptaUcweWF3MC1aVmxkaHRkM0IyNmlJMUcwcm9PRlI5dG1WQlN2Q1J2Nm1lRjFuYnowV2tyQy1lY0NMTWtSOTNGQlBwOS1JOUYwMmo2MU84SUZ2RGJmZGdxSktsQVNLQQ",
-          "title": "Chennai Weather Update: Heavy Rain Alert Issued as IMD Forecasts Rainfall Across 26 Districts",
-          "source": "LiveChennai",
-          "publishedAt": 1797287816000
-        },
-        {
-          "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE5kRHF6bWpLQjdhTTZkbl9rWXBqYkFkWkFwZS04RFkxU1EzelczQzdCYmREOHVveUJyUGQ1SlB4VFVPUjV1WkZUbHZ6RE9DOWdKMjRlUW5ybW4xdVJTaDdMRHI1ZnRqQUh3b3lWUmIyR1U5WFhHZldMMG5n",
-          "title": "Chennai Weather Update: Heavy Rain Alert Issued as IMD Forecasts Rainfall Across 26 Districts",
-          "source": "LiveChennai",
-          "publishedAt": 1797366085000
-        }
       ],
       "lineageIds": [
-        "civic-48b32d96fd9988bb9f15683b",
-        "civic-ba4c53e4057632dd256e03a3"
+        "civic-f8860a632e33ac71da7023b7"
       ]
     },
     {
@@ -2333,7 +1354,7 @@
       "source": "LiveChennai",
       "publishedAt": 1797368706000,
       "firstSeenAt": 1797400734087,
-      "lastSeenAt": 1797408140523,
+      "lastSeenAt": 1797468957011,
       "areas": [
         "Chennai"
       ],
@@ -2370,7 +1391,7 @@
       "source": "LiveChennai",
       "publishedAt": 1797373176000,
       "firstSeenAt": 1797400389922,
-      "lastSeenAt": 1797408140523,
+      "lastSeenAt": 1797468957011,
       "areas": [
         "Chennai"
       ],
@@ -2401,13 +1422,13 @@
       "kind": "road",
       "status": "notice",
       "sourceOccurrenceId": null,
-      "title": "Traffic diversions in Chennai for President Murmu’s two-day visit",
+      "title": "Traffic diversions in Chennai for President Murmu’s two-day visit - The Hawk",
       "description": "Traffic diversions in Chennai for President Murmu’s two-day visit The Hawk",
       "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOZjdrT3dybnhyd0ZzLTYxWVZrdlVQMWpaaXVLc1NfbEhkR3VnWHBsenVCRTZNRmI0TUFfQjkxXzdkMy1yY3JhakM5MDdNNVlCSElMYW1mOE5iSzNnS2FYRVlkbW5NYzZQdE1ZYUptOTl4Q1BBemh1S2RWZ09KLTlrd01CWVQ5QkNFaUh6eGNvazkxaFpuSkNibTBXNzlDWG8",
       "source": "The Hawk",
       "publishedAt": 1797390993000,
       "firstSeenAt": 1797400389922,
-      "lastSeenAt": 1797408140523,
+      "lastSeenAt": 1797467998753,
       "areas": [
         "Chennai"
       ],
@@ -2421,13 +1442,50 @@
       "sources": [
         {
           "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOZjdrT3dybnhyd0ZzLTYxWVZrdlVQMWpaaXVLc1NfbEhkR3VnWHBsenVCRTZNRmI0TUFfQjkxXzdkMy1yY3JhakM5MDdNNVlCSElMYW1mOE5iSzNnS2FYRVlkbW5NYzZQdE1ZYUptOTl4Q1BBemh1S2RWZ09KLTlrd01CWVQ5QkNFaUh6eGNvazkxaFpuSkNibTBXNzlDWG8",
-          "title": "Traffic diversions in Chennai for President Murmu’s two-day visit",
+          "title": "Traffic diversions in Chennai for President Murmu’s two-day visit - The Hawk",
           "source": "The Hawk",
           "publishedAt": 1797390993000
         }
       ],
       "lineageIds": [
         "civic-3be3ad4813306ebf39b06517"
+      ]
+    },
+    {
+      "id": "civic-3098bedc8882cf732d98579c",
+      "city": "Chennai",
+      "cityId": "chennai",
+      "timezone": "Asia/Kolkata",
+      "kind": "road",
+      "status": "notice",
+      "sourceOccurrenceId": null,
+      "title": "Traffic Diversions In Chennai For President Murmu’s Two-Day Visit | Nation - Ommcom News",
+      "description": "Traffic Diversions In Chennai For President Murmu’s Two-Day Visit | Nation Ommcom News",
+      "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOQVNZU3ptdF9WUk1Ua3pkVVRaaHpIcG55cVdRQ3lVWUdad0lOWkJWU0hvZVhRbi11ZERjNjlYWXU0ajk1UW0yekZNczczNGZIeUJsZHFWRWlKOUQzTE5uV1pjRU9vYUp4cVVVbDJ5T2p1Ul9fNGJtejVnLW9XOXEwVXV6UkFQdVZyMTdYUEpGYUhrMW5vT3V2VG52QWJrV01z",
+      "source": "Ommcom News",
+      "publishedAt": 1797392882000,
+      "firstSeenAt": 1797445549951,
+      "lastSeenAt": 1797467998753,
+      "areas": [
+        "Chennai"
+      ],
+      "impactWindows": [],
+      "scheduleSource": null,
+      "partialTiming": [],
+      "relatedEventId": null,
+      "relatedEventStartAt": null,
+      "expiresAt": 1797522482000,
+      "priority": 2,
+      "sources": [
+        {
+          "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOQVNZU3ptdF9WUk1Ua3pkVVRaaHpIcG55cVdRQ3lVWUdad0lOWkJWU0hvZVhRbi11ZERjNjlYWXU0ajk1UW0yekZNczczNGZIeUJsZHFWRWlKOUQzTE5uV1pjRU9vYUp4cVVVbDJ5T2p1Ul9fNGJtejVnLW9XOXEwVXV6UkFQdVZyMTdYUEpGYUhrMW5vT3V2VG52QWJrV01z",
+          "title": "Traffic Diversions In Chennai For President Murmu’s Two-Day Visit | Nation - Ommcom News",
+          "source": "Ommcom News",
+          "publishedAt": 1797392882000
+        }
+      ],
+      "lineageIds": [
+        "civic-3098bedc8882cf732d98579c"
       ]
     },
     {
@@ -2444,7 +1502,7 @@
       "source": "Urban Acres",
       "publishedAt": 1797394508000,
       "firstSeenAt": 1797406353461,
-      "lastSeenAt": 1797406353461,
+      "lastSeenAt": 1797467998753,
       "areas": [
         "Chennai"
       ],
@@ -2462,301 +1520,232 @@
           "source": "Urban Acres",
           "publishedAt": 1797394508000
         }
-      ]
-    },
-    {
-      "id": "civic-05f7460971821d15eeb81b27",
-      "city": "Chennai",
-      "cityId": "chennai",
-      "timezone": "Asia/Kolkata",
-      "kind": "transport",
-      "status": "notice",
-      "sourceOccurrenceId": null,
-      "title": "IndiGo flight cancellations: Southern Railway to run Vande Bharat specials between Chennai and Bengaluru",
-      "description": "CHENNAI: Southern Railway will operate Vande Bharat special trains between Chennai and Bengaluru on Dec 15 and 16 to clear the extra rush of passengers following IndiGo flight cancellations.A release said the eight-coach special (Train No. 06005) will leave Dr MGR Chennai Central at 5.30pm on Dec 15 and reach Sir M Visvesvaraya Terminal Bengaluru (SMVT) at 10.30pm. The return service (Train No. 06006) will depart SMVT Bengaluru at 5.10am on Dec 16 and reach Chennai Central at 10.25am.The trains will stop at Katpadi, Jolarpet, Whitefield and Krishnarajapuram in both directions. The Chennai-bound service will reach Krishnarajapuram at 5.18am, Whitefield at 5.26am, Jolarpet at 7.08am and Katpadi at 8.18am.Advance reservations for the special services would open shortly, Southern Railway said.You Can Also Check: Gold Rate in Chennai | Silver Rate in Chennai | Bank Holidays in Chennai | Public Holidays in Chennai | Chennai AQI | Weather in Chennai | Petrol Price in Chennai | Diesel Price in Chennai | CNG Price in Chennai | LPG Price in ChennaiStay updated with the latest Chennai news. Download the TOI App.",
-      "url": "https://timesofindia.indiatimes.com/city/chennai/indigo-flight-cancellations-southern-railway-to-run-vande-bharat-specials-between-chennai-and-bengaluru/articleshow/136736008.cms",
-      "source": "toi",
-      "publishedAt": 1797268416000,
-      "firstSeenAt": 1797284647639,
-      "lastSeenAt": 1797291074805,
-      "areas": [
-        "Chennai"
-      ],
-      "impactWindows": [
-        {
-          "startAt": 1797273000000,
-          "endAt": 1797359400000,
-          "precision": "day",
-          "label": "2026-12-15"
-        },
-        {
-          "startAt": 1797359400000,
-          "endAt": 1797445800000,
-          "precision": "day",
-          "label": "2026-12-16"
-        }
-      ],
-      "scheduleSource": {
-        "url": "https://timesofindia.indiatimes.com/city/chennai/indigo-flight-cancellations-southern-railway-to-run-vande-bharat-specials-between-chennai-and-bengaluru/articleshow/136736008.cms",
-        "source": "toi"
-      },
-      "partialTiming": [],
-      "relatedEventId": null,
-      "relatedEventStartAt": null,
-      "expiresAt": 1797445800000,
-      "priority": 1,
-      "sources": [
-        {
-          "url": "https://timesofindia.indiatimes.com/city/chennai/indigo-flight-cancellations-southern-railway-to-run-vande-bharat-specials-between-chennai-and-bengaluru/articleshow/136736008.cms",
-          "title": "IndiGo flight cancellations: Southern Railway to run Vande Bharat specials between Chennai and Bengaluru",
-          "source": "toi",
-          "publishedAt": 1797268416000
-        }
       ],
       "lineageIds": [
-        "civic-05f7460971821d15eeb81b27"
+        "civic-49e7654983d4f5d41b973e73"
       ]
     },
     {
-      "id": "civic-063a2281318a3f0da28a794a",
+      "id": "civic-75344e4775bc5f4929615e14",
       "city": "Chennai",
       "cityId": "chennai",
       "timezone": "Asia/Kolkata",
-      "kind": "power",
+      "kind": "road",
       "status": "notice",
       "sourceOccurrenceId": null,
-      "title": "சென்னையில் வரும் புதன்கிழமை மின்தடை அறிவிப்பு.. எந்தெந்த ஏரியாக்களில் தெரியுமா? - News18 Tamil",
-      "description": "சென்னையில் வரும் புதன்கிழமை மின்தடை அறிவிப்பு.. எந்தெந்த ஏரியாக்களில் தெரியுமா? News18 Tamil",
-      "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxNOXVlNDV3Um1aa19ubTFPaHJ6d1JhU3lWd1VJdmRlX05yQ0ZzQTVmVUZSbGljQlMwakVWQTNVS21nVUEyTXN0V2l3NVJxaHR5dlhpNjd0TGFjblFZRTVwQjJPVGRleXV5V0RKRkRaaWk5TmE4aVRzbUJqMmRZWkNoTGFYNk8wREViZ0pKcnhzRWQyc2gydlN4ZVJCTlBMaE4zWnNSWE1POGhBNFB3NGxlSThqNEVjODBJWGltUHFKY29uT1pOS04zY0xjZUJId3kwNFNHWl96X3g",
-      "source": "News18 Tamil",
-      "publishedAt": 1797253200000,
-      "firstSeenAt": 1797291074805,
-      "lastSeenAt": 1797406353461,
-      "areas": [
-        "சென்னை"
-      ],
-      "impactWindows": [
-        {
-          "startAt": 1797359400000,
-          "endAt": 1797445800000,
-          "precision": "day",
-          "label": "2026-12-16"
-        }
-      ],
-      "scheduleSource": {
-        "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxNOXVlNDV3Um1aa19ubTFPaHJ6d1JhU3lWd1VJdmRlX05yQ0ZzQTVmVUZSbGljQlMwakVWQTNVS21nVUEyTXN0V2l3NVJxaHR5dlhpNjd0TGFjblFZRTVwQjJPVGRleXV5V0RKRkRaaWk5TmE4aVRzbUJqMmRZWkNoTGFYNk8wREViZ0pKcnhzRWQyc2gydlN4ZVJCTlBMaE4zWnNSWE1POGhBNFB3NGxlSThqNEVjODBJWGltUHFKY29uT1pOS04zY0xjZUJId3kwNFNHWl96X3g",
-        "source": "News18 Tamil"
-      },
-      "partialTiming": [],
-      "relatedEventId": null,
-      "relatedEventStartAt": null,
-      "expiresAt": 1797445800000,
-      "priority": 1,
-      "sources": [
-        {
-          "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxNOXVlNDV3Um1aa19ubTFPaHJ6d1JhU3lWd1VJdmRlX05yQ0ZzQTVmVUZSbGljQlMwakVWQTNVS21nVUEyTXN0V2l3NVJxaHR5dlhpNjd0TGFjblFZRTVwQjJPVGRleXV5V0RKRkRaaWk5TmE4aVRzbUJqMmRZWkNoTGFYNk8wREViZ0pKcnhzRWQyc2gydlN4ZVJCTlBMaE4zWnNSWE1POGhBNFB3NGxlSThqNEVjODBJWGltUHFKY29uT1pOS04zY0xjZUJId3kwNFNHWl96X3g",
-          "title": "சென்னையில் வரும் புதன்கிழமை மின்தடை அறிவிப்பு.. எந்தெந்த ஏரியாக்களில் தெரியுமா? - News18 Tamil",
-          "source": "News18 Tamil",
-          "publishedAt": 1797253200000
-        }
-      ],
-      "lineageIds": [
-        "civic-063a2281318a3f0da28a794a"
-      ]
-    },
-    {
-      "id": "civic-2a29c8d8fc8244081e6d3eaf",
-      "city": "Chennai",
-      "cityId": "chennai",
-      "timezone": "Asia/Kolkata",
-      "kind": "power",
-      "status": "notice",
-      "sourceOccurrenceId": null,
-      "title": "Chennai Power Cut on December 16: TANGEDCO announces 5-hour shutdown today; Check full list of affected areas",
-      "description": "Chennai Power Cut on December 16: TANGEDCO announces 5-hour shutdown today; Check full list of affected areas    News24Online",
-      "url": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxQV1RlNzg1STBjNi1UUkhCOVVYUGstX1AzM1o1ejZ5aVlYU3BjejlGaGJFRjIxZG1zVEJYUmVIbnlEMTQzazZleUNlV0lnLTFOUkZoODNReEtvQVRrNEY5M2NEWFc0TE1NdjlXY2VZaGpUWHJDanBxaTRCbjRocmJ6VFdnWXJ5R2NSVEE2TzdBMVhvR01FQzdKX0MwUDZ0MXA1QlhrZWVCYzdJNGlPOWZLX3BSempBUHZGS0NUR2wtRkY1Z2IzUHlMMkFCbWR1SDVKWWQ1cnllUWRTaF9ldThN0gHjAUFVX3lxTE1tcnktbnk3enN0YkhudDhLUlh0WTREbzIwa3ZoQ29LVG12RDFSQTRqUWFqcUFFMkltbVZ4WmV2bFZiRDM2MndIelNZNEpZbWh6Zlk2cUNweWowOVVKZW5lX1ptRk5Ib3R2amZhMnFpQVZRbkEwNk9aQ1NuLS14UXk5Sy1aSVpWVXlBQVR2UlFoOXpmZ3ZkVzRVb1Y1VlBQV1BmeWtzWHlSQ3FVRm41TnlWTE1rNTVtZGR1RUI4MHNUaHRqWElXcm9UZjdUcFRxVUgxaVpHaTExaFBaMS1IWWVvOVdj",
-      "source": "News24Online",
-      "publishedAt": 1797381900000,
-      "firstSeenAt": 1797400734087,
-      "lastSeenAt": 1797408140523,
-      "areas": [
-        "Chennai"
-      ],
-      "impactWindows": [
-        {
-          "startAt": 1797359400000,
-          "endAt": 1797445800000,
-          "precision": "day",
-          "label": "2026-12-16"
-        }
-      ],
-      "scheduleSource": {
-        "url": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxQV1RlNzg1STBjNi1UUkhCOVVYUGstX1AzM1o1ejZ5aVlYU3BjejlGaGJFRjIxZG1zVEJYUmVIbnlEMTQzazZleUNlV0lnLTFOUkZoODNReEtvQVRrNEY5M2NEWFc0TE1NdjlXY2VZaGpUWHJDanBxaTRCbjRocmJ6VFdnWXJ5R2NSVEE2TzdBMVhvR01FQzdKX0MwUDZ0MXA1QlhrZWVCYzdJNGlPOWZLX3BSempBUHZGS0NUR2wtRkY1Z2IzUHlMMkFCbWR1SDVKWWQ1cnllUWRTaF9ldThN0gHjAUFVX3lxTE1tcnktbnk3enN0YkhudDhLUlh0WTREbzIwa3ZoQ29LVG12RDFSQTRqUWFqcUFFMkltbVZ4WmV2bFZiRDM2MndIelNZNEpZbWh6Zlk2cUNweWowOVVKZW5lX1ptRk5Ib3R2amZhMnFpQVZRbkEwNk9aQ1NuLS14UXk5Sy1aSVpWVXlBQVR2UlFoOXpmZ3ZkVzRVb1Y1VlBQV1BmeWtzWHlSQ3FVRm41TnlWTE1rNTVtZGR1RUI4MHNUaHRqWElXcm9UZjdUcFRxVUgxaVpHaTExaFBaMS1IWWVvOVdj",
-        "source": "News24Online"
-      },
-      "partialTiming": [],
-      "relatedEventId": null,
-      "relatedEventStartAt": null,
-      "expiresAt": 1797445800000,
-      "priority": 1,
-      "sources": [
-        {
-          "url": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxQV1RlNzg1STBjNi1UUkhCOVVYUGstX1AzM1o1ejZ5aVlYU3BjejlGaGJFRjIxZG1zVEJYUmVIbnlEMTQzazZleUNlV0lnLTFOUkZoODNReEtvQVRrNEY5M2NEWFc0TE1NdjlXY2VZaGpUWHJDanBxaTRCbjRocmJ6VFdnWXJ5R2NSVEE2TzdBMVhvR01FQzdKX0MwUDZ0MXA1QlhrZWVCYzdJNGlPOWZLX3BSempBUHZGS0NUR2wtRkY1Z2IzUHlMMkFCbWR1SDVKWWQ1cnllUWRTaF9ldThN0gHjAUFVX3lxTE1tcnktbnk3enN0YkhudDhLUlh0WTREbzIwa3ZoQ29LVG12RDFSQTRqUWFqcUFFMkltbVZ4WmV2bFZiRDM2MndIelNZNEpZbWh6Zlk2cUNweWowOVVKZW5lX1ptRk5Ib3R2amZhMnFpQVZRbkEwNk9aQ1NuLS14UXk5Sy1aSVpWVXlBQVR2UlFoOXpmZ3ZkVzRVb1Y1VlBQV1BmeWtzWHlSQ3FVRm41TnlWTE1rNTVtZGR1RUI4MHNUaHRqWElXcm9UZjdUcFRxVUgxaVpHaTExaFBaMS1IWWVvOVdj",
-          "title": "Chennai Power Cut on December 16: TANGEDCO announces 5-hour shutdown today; Check full list of affected areas",
-          "source": "News24Online",
-          "publishedAt": 1797381900000
-        }
-      ],
-      "lineageIds": [
-        "civic-2a29c8d8fc8244081e6d3eaf"
-      ]
-    },
-    {
-      "id": "civic-78fd37f5c5cc5eb8dcb3821c",
-      "city": "Chennai",
-      "cityId": "chennai",
-      "timezone": "Asia/Kolkata",
-      "kind": "power",
-      "status": "notice",
-      "sourceOccurrenceId": null,
-      "title": "Chennai Power Cut On December 16: TANGEDCO Announces Shutdown On Wednesday; Check List Of Affected Areas, Timings",
-      "description": "Chennai Power Cut On December 16: TANGEDCO Announces Shutdown On Wednesday; Check List Of Affected Areas, Timings    The Daily Jagran",
-      "url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxONU5URjFxeDlhWWZjeEJmbnkxaEZkaWc4d1dtVXRoV1VOQ3VqbnVnYUZ6amJmbmg5RVFWdWtDZDJ5TkwzR0hid1pMQnZLOC1NY3VJZGxtNmk0cTdLRGkwcHV0dkV5VXpjYVBwVm11Uy12UVpfaFJVNkdjQktKZGRQWkJsRGY1TF8tN1JpMmEwdFFtdGdnSGZOMkpLUHh4TTF3M0tVY1dxWVM5eXBvMnVCVnZxZEtyT0RZMDU4RVl5T1BuUU04RUlUdVJoLTNScE9oMUZMR0I1S2x6UVVhaFNCcHVKUnNicWRoa0dBN2VyUUVGcHPSAfoBQVVfeXFMT0F4c3dzV0pvUmRNcmZSbjZkLTlQT0Z1SmNRS2RUQmpBVFpsaDVBcUFXWEN3M2xUMkgtMHd0Z0ZGcXRBMnlPNGFXUWdId25VOFdRTVIyTnpRMFdDY0FhSi0tRjlGSUlFNmRNUzdqa3ZVX1JOSmFJSUpmeWxSVnNGa0NodG43STZ4ZDBYSGZ6eHN5TVk0c3dyR2phMGtWRlktdFRDODJlRWw3ei15c0hvSjktSFBNZVo1eG4yakllanNOSU53SVQ5c3pQWFc4R2ZwV0xUbGhVODZnUi1CUzVnMGxybHRyUFdiMWlWY090WEN1WlhDSkNuSkZBZw",
-      "source": "The Daily Jagran",
-      "publishedAt": 1797326820000,
-      "firstSeenAt": 1797336167130,
-      "lastSeenAt": 1797408140523,
-      "areas": [
-        "Chennai"
-      ],
-      "impactWindows": [
-        {
-          "startAt": 1797359400000,
-          "endAt": 1797445800000,
-          "precision": "day",
-          "label": "2026-12-16"
-        }
-      ],
-      "scheduleSource": {
-        "url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxONU5URjFxeDlhWWZjeEJmbnkxaEZkaWc4d1dtVXRoV1VOQ3VqbnVnYUZ6amJmbmg5RVFWdWtDZDJ5TkwzR0hid1pMQnZLOC1NY3VJZGxtNmk0cTdLRGkwcHV0dkV5VXpjYVBwVm11Uy12UVpfaFJVNkdjQktKZGRQWkJsRGY1TF8tN1JpMmEwdFFtdGdnSGZOMkpLUHh4TTF3M0tVY1dxWVM5eXBvMnVCVnZxZEtyT0RZMDU4RVl5T1BuUU04RUlUdVJoLTNScE9oMUZMR0I1S2x6UVVhaFNCcHVKUnNicWRoa0dBN2VyUUVGcHPSAfoBQVVfeXFMT0F4c3dzV0pvUmRNcmZSbjZkLTlQT0Z1SmNRS2RUQmpBVFpsaDVBcUFXWEN3M2xUMkgtMHd0Z0ZGcXRBMnlPNGFXUWdId25VOFdRTVIyTnpRMFdDY0FhSi0tRjlGSUlFNmRNUzdqa3ZVX1JOSmFJSUpmeWxSVnNGa0NodG43STZ4ZDBYSGZ6eHN5TVk0c3dyR2phMGtWRlktdFRDODJlRWw3ei15c0hvSjktSFBNZVo1eG4yakllanNOSU53SVQ5c3pQWFc4R2ZwV0xUbGhVODZnUi1CUzVnMGxybHRyUFdiMWlWY090WEN1WlhDSkNuSkZBZw",
-        "source": "The Daily Jagran"
-      },
-      "partialTiming": [],
-      "relatedEventId": null,
-      "relatedEventStartAt": null,
-      "expiresAt": 1797445800000,
-      "priority": 1,
-      "sources": [
-        {
-          "url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxONU5URjFxeDlhWWZjeEJmbnkxaEZkaWc4d1dtVXRoV1VOQ3VqbnVnYUZ6amJmbmg5RVFWdWtDZDJ5TkwzR0hid1pMQnZLOC1NY3VJZGxtNmk0cTdLRGkwcHV0dkV5VXpjYVBwVm11Uy12UVpfaFJVNkdjQktKZGRQWkJsRGY1TF8tN1JpMmEwdFFtdGdnSGZOMkpLUHh4TTF3M0tVY1dxWVM5eXBvMnVCVnZxZEtyT0RZMDU4RVl5T1BuUU04RUlUdVJoLTNScE9oMUZMR0I1S2x6UVVhaFNCcHVKUnNicWRoa0dBN2VyUUVGcHPSAfoBQVVfeXFMT0F4c3dzV0pvUmRNcmZSbjZkLTlQT0Z1SmNRS2RUQmpBVFpsaDVBcUFXWEN3M2xUMkgtMHd0Z0ZGcXRBMnlPNGFXUWdId25VOFdRTVIyTnpRMFdDY0FhSi0tRjlGSUlFNmRNUzdqa3ZVX1JOSmFJSUpmeWxSVnNGa0NodG43STZ4ZDBYSGZ6eHN5TVk0c3dyR2phMGtWRlktdFRDODJlRWw3ei15c0hvSjktSFBNZVo1eG4yakllanNOSU53SVQ5c3pQWFc4R2ZwV0xUbGhVODZnUi1CUzVnMGxybHRyUFdiMWlWY090WEN1WlhDSkNuSkZBZw",
-          "title": "Chennai Power Cut On December 16: TANGEDCO Announces Shutdown On Wednesday; Check List Of Affected Areas, Timings",
-          "source": "The Daily Jagran",
-          "publishedAt": 1797326820000
-        }
-      ],
-      "lineageIds": [
-        "civic-78fd37f5c5cc5eb8dcb3821c"
-      ]
-    },
-    {
-      "id": "civic-7b355102ded907b88046dbad",
-      "city": "Chennai",
-      "cityId": "chennai",
-      "timezone": "Asia/Kolkata",
-      "kind": "power",
-      "status": "notice",
-      "sourceOccurrenceId": null,
-      "title": "சென்னையில் நாளை மின்தடை ஏற்படும் இடங்கள் - Daily Thanthi",
-      "description": "சென்னையில் நாளை மின்தடை ஏற்படும் இடங்கள் Daily Thanthi",
-      "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPc0loT2JzX1RCQ3pmMENwQ1lJdGxUR0hUbDV5WElYdTc0aUJBQmxBT0hzYllBbGNpMlotanNhNEt3dDBrREVueTRVT1Z4OFZjZk9DVF8tdXBiMWFXVkJncVl2OWZVMEZhWE1RaEZlS015QkxFNlJEMGYyZThraXJxMjJGaDFWVHV0eUFPOEtoakZZdG95NTFmQnFvRGxUYnRTdlgtdmJsTdIBpwFBVV95cUxPc0loT2JzX1RCQ3pmMENwQ1lJdGxUR0hUbDV5WElYdTc0aUJBQmxBT0hzYllBbGNpMlotanNhNEt3dDBrREVueTRVT1Z4OFZjZk9DVF8tdXBiMWFXVkJncVl2OWZVMEZhWE1RaEZlS015QkxFNlJEMGYyZThraXJxMjJGaDFWVHV0eUFPOEtoakZZdG95NTFmQnFvRGxUYnRTdlgtdmJsTQ",
-      "source": "Daily Thanthi",
-      "publishedAt": 1797339060000,
-      "firstSeenAt": 1797349627233,
-      "lastSeenAt": 1797406353461,
-      "areas": [
-        "சென்னை"
-      ],
-      "impactWindows": [
-        {
-          "startAt": 1797359400000,
-          "endAt": 1797445800000,
-          "precision": "day",
-          "label": "2026-12-16"
-        }
-      ],
-      "scheduleSource": {
-        "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPc0loT2JzX1RCQ3pmMENwQ1lJdGxUR0hUbDV5WElYdTc0aUJBQmxBT0hzYllBbGNpMlotanNhNEt3dDBrREVueTRVT1Z4OFZjZk9DVF8tdXBiMWFXVkJncVl2OWZVMEZhWE1RaEZlS015QkxFNlJEMGYyZThraXJxMjJGaDFWVHV0eUFPOEtoakZZdG95NTFmQnFvRGxUYnRTdlgtdmJsTdIBpwFBVV95cUxPc0loT2JzX1RCQ3pmMENwQ1lJdGxUR0hUbDV5WElYdTc0aUJBQmxBT0hzYllBbGNpMlotanNhNEt3dDBrREVueTRVT1Z4OFZjZk9DVF8tdXBiMWFXVkJncVl2OWZVMEZhWE1RaEZlS015QkxFNlJEMGYyZThraXJxMjJGaDFWVHV0eUFPOEtoakZZdG95NTFmQnFvRGxUYnRTdlgtdmJsTQ",
-        "source": "Daily Thanthi"
-      },
-      "partialTiming": [],
-      "relatedEventId": null,
-      "relatedEventStartAt": null,
-      "expiresAt": 1797445800000,
-      "priority": 1,
-      "sources": [
-        {
-          "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPc0loT2JzX1RCQ3pmMENwQ1lJdGxUR0hUbDV5WElYdTc0aUJBQmxBT0hzYllBbGNpMlotanNhNEt3dDBrREVueTRVT1Z4OFZjZk9DVF8tdXBiMWFXVkJncVl2OWZVMEZhWE1RaEZlS015QkxFNlJEMGYyZThraXJxMjJGaDFWVHV0eUFPOEtoakZZdG95NTFmQnFvRGxUYnRTdlgtdmJsTdIBpwFBVV95cUxPc0loT2JzX1RCQ3pmMENwQ1lJdGxUR0hUbDV5WElYdTc0aUJBQmxBT0hzYllBbGNpMlotanNhNEt3dDBrREVueTRVT1Z4OFZjZk9DVF8tdXBiMWFXVkJncVl2OWZVMEZhWE1RaEZlS015QkxFNlJEMGYyZThraXJxMjJGaDFWVHV0eUFPOEtoakZZdG95NTFmQnFvRGxUYnRTdlgtdmJsTQ",
-          "title": "சென்னையில் நாளை மின்தடை ஏற்படும் இடங்கள் - Daily Thanthi",
-          "source": "Daily Thanthi",
-          "publishedAt": 1797339060000
-        }
-      ],
-      "lineageIds": [
-        "civic-7b355102ded907b88046dbad"
-      ]
-    },
-    {
-      "id": "civic-e240215c550dfaaa6cd04c27",
-      "city": "Chennai",
-      "cityId": "chennai",
-      "timezone": "Asia/Kolkata",
-      "kind": "power",
-      "status": "notice",
-      "sourceOccurrenceId": null,
-      "title": "Power Shutdown Areas in Chennai - Wednesday (16.12.2026)",
-      "description": "Power Shutdown Areas in Chennai - Wednesday (16.12.2026)    LiveChennai",
-      "url": "https://www.livechennai.com/detailnews.asp?newsid=85587",
+      "title": "Tirupati Thirukudai Procession: Traffic Diversions in Chennai Tomorrow - LiveChennai",
+      "description": "Tirupati Thirukudai Procession: Traffic Diversions in Chennai Tomorrow LiveChennai",
+      "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTFB5QmhReGRobUNhcVowYnFYYXl6RHo5MFZoMzdUbGpQak5vUVEydEVONG1HM1c1cHhfRlJ1Q3dTajVLQ0xFSlB6cEpBcG9WcWpsd3p4STBqVV85cUZvQW1ZN09udHBTeVM4aC1hb043TllPSXc",
       "source": "LiveChennai",
-      "publishedAt": 1797404640000,
-      "firstSeenAt": 1797336167130,
-      "lastSeenAt": 1797408140523,
+      "publishedAt": 1797417182000,
+      "firstSeenAt": 1797445549951,
+      "lastSeenAt": 1797467998753,
       "areas": [
         "Chennai"
       ],
       "impactWindows": [
         {
-          "startAt": 1797359400000,
-          "endAt": 1797445800000,
+          "startAt": 1797445800000,
+          "endAt": 1797532200000,
           "precision": "day",
-          "label": "2026-12-16"
+          "label": "2026-12-17"
         }
       ],
       "scheduleSource": {
-        "url": "https://www.livechennai.com/detailnews.asp?newsid=85587",
+        "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTFB5QmhReGRobUNhcVowYnFYYXl6RHo5MFZoMzdUbGpQak5vUVEydEVONG1HM1c1cHhfRlJ1Q3dTajVLQ0xFSlB6cEpBcG9WcWpsd3p4STBqVV85cUZvQW1ZN09udHBTeVM4aC1hb043TllPSXc",
         "source": "LiveChennai"
       },
       "partialTiming": [],
       "relatedEventId": null,
       "relatedEventStartAt": null,
-      "expiresAt": 1797445800000,
-      "priority": 1,
+      "expiresAt": 1797532200000,
+      "priority": 2,
       "sources": [
         {
-          "url": "https://www.livechennai.com/detailnews.asp?newsid=85587",
-          "title": "Power Shutdown Areas in Chennai - Wednesday (16.12.2026)",
+          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTFB5QmhReGRobUNhcVowYnFYYXl6RHo5MFZoMzdUbGpQak5vUVEydEVONG1HM1c1cHhfRlJ1Q3dTajVLQ0xFSlB6cEpBcG9WcWpsd3p4STBqVV85cUZvQW1ZN09udHBTeVM4aC1hb043TllPSXc",
+          "title": "Tirupati Thirukudai Procession: Traffic Diversions in Chennai Tomorrow - LiveChennai",
           "source": "LiveChennai",
-          "publishedAt": 1797404640000
-        },
-        {
-          "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE04UlNvTzV3REFvaWRkX1J6OFBYRUFhYVRFNkFjbDhyckxucmR4SlZXOXBhOE9IU253dUpqQmZxWWdubFFjMnotZFV1QXlIc3ZPNEtubG4zWnQwZ0pIZlBmSDhyV0paUQ",
-          "title": "Power Shutdown Areas in Chennai - Wednesday (16.12.2026)",
-          "source": "LiveChennai",
-          "publishedAt": 1797306522000
+          "publishedAt": 1797417182000
         }
       ],
       "lineageIds": [
-        "civic-e240215c550dfaaa6cd04c27",
-        "civic-9408857e6ad48cd5e7205ea7"
+        "civic-75344e4775bc5f4929615e14"
+      ]
+    },
+    {
+      "id": "civic-857feed38e6406e062c8cd50",
+      "city": "Chennai",
+      "cityId": "chennai",
+      "timezone": "Asia/Kolkata",
+      "kind": "road",
+      "status": "notice",
+      "sourceOccurrenceId": null,
+      "title": "Chennai traffic restrictions announced for Murmu visit - Urban Acres",
+      "description": "Chennai traffic restrictions announced for Murmu visit Urban Acres",
+      "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE1QV3BCVDdhdXZYRkVQZ3ZLS0wzU0o3eS14T25XVnhieHRxZWNNNThHLVJ1aWI1OWI5ZVpZRWxqMnA5Vmt5emU4bE14Q0ZoVkxDSFlaM1FVZ3F6Y0hXQV9WZkNXSnluTWxDcXZZTVY1LW1ESEsteHc4ckFB",
+      "source": "Urban Acres",
+      "publishedAt": 1797408415000,
+      "firstSeenAt": 1797445549951,
+      "lastSeenAt": 1797467998753,
+      "areas": [
+        "Chennai"
+      ],
+      "impactWindows": [],
+      "scheduleSource": null,
+      "partialTiming": [],
+      "relatedEventId": null,
+      "relatedEventStartAt": null,
+      "expiresAt": 1797538015000,
+      "priority": 2,
+      "sources": [
+        {
+          "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE1QV3BCVDdhdXZYRkVQZ3ZLS0wzU0o3eS14T25XVnhieHRxZWNNNThHLVJ1aWI1OWI5ZVpZRWxqMnA5Vmt5emU4bE14Q0ZoVkxDSFlaM1FVZ3F6Y0hXQV9WZkNXSnluTWxDcXZZTVY1LW1ESEsteHc4ckFB",
+          "title": "Chennai traffic restrictions announced for Murmu visit - Urban Acres",
+          "source": "Urban Acres",
+          "publishedAt": 1797408415000
+        }
+      ],
+      "lineageIds": [
+        "civic-857feed38e6406e062c8cd50"
+      ]
+    },
+    {
+      "id": "civic-48b32d96fd9988bb9f15683b",
+      "city": "Chennai",
+      "cityId": "chennai",
+      "timezone": "Asia/Kolkata",
+      "kind": "weather",
+      "status": "notice",
+      "sourceOccurrenceId": null,
+      "title": "Chennai Weather Update: Heavy Rain Alert Issued as IMD Forecasts Rainfall Across 26 Districts",
+      "description": "Chennai Weather Update: Heavy Rain Alert Issued as IMD Forecasts Rainfall Across 26 Districts    LiveChennai",
+      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1VMXFMTEFVeVZaMkhXX0tZT2JucGI4aDJEaGthYVItY1E5SjNybUZrY2VEd1NwZ3FlY09TalBjaC15WFo2ZTctZzdMaUJRbEY0Qm5TdTFLVmFvY1dwZUczd2w2TDlsZElnNjREc2l4M3hUYk01VW5kQWo1QQ",
+      "source": "LiveChennai",
+      "publishedAt": 1797420600000,
+      "firstSeenAt": 1797400389922,
+      "lastSeenAt": 1797447306657,
+      "areas": [
+        "Chennai"
+      ],
+      "impactWindows": [],
+      "scheduleSource": null,
+      "partialTiming": [],
+      "relatedEventId": null,
+      "relatedEventStartAt": null,
+      "expiresAt": 1797550200000,
+      "priority": 2,
+      "sources": [
+        {
+          "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE5LUWJHaTBXVWNmZEptaUcweWF3MC1aVmxkaHRkM0IyNmlJMUcwcm9PRlI5dG1WQlN2Q1J2Nm1lRjFuYnowV2tyQy1lY0NMTWtSOTNGQlBwOS1JOUYwMmo2MU84SUZ2RGJmZGdxSktsQVNLQQ",
+          "title": "Chennai Weather Update: Heavy Rain Alert Issued as IMD Forecasts Rainfall Across 26 Districts",
+          "source": "LiveChennai",
+          "publishedAt": 1797287816000
+        },
+        {
+          "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE5kRHF6bWpLQjdhTTZkbl9rWXBqYkFkWkFwZS04RFkxU1EzelczQzdCYmREOHVveUJyUGQ1SlB4VFVPUjV1WkZUbHZ6RE9DOWdKMjRlUW5ybW4xdVJTaDdMRHI1ZnRqQUh3b3lWUmIyR1U5WFhHZldMMG5n",
+          "title": "Chennai Weather Update: Heavy Rain Alert Issued as IMD Forecasts Rainfall Across 26 Districts",
+          "source": "LiveChennai",
+          "publishedAt": 1797366085000
+        },
+        {
+          "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1VMXFMTEFVeVZaMkhXX0tZT2JucGI4aDJEaGthYVItY1E5SjNybUZrY2VEd1NwZ3FlY09TalBjaC15WFo2ZTctZzdMaUJRbEY0Qm5TdTFLVmFvY1dwZUczd2w2TDlsZElnNjREc2l4M3hUYk01VW5kQWo1QQ",
+          "title": "Chennai Weather Update: Heavy Rain Alert Issued as IMD Forecasts Rainfall Across 26 Districts",
+          "source": "LiveChennai",
+          "publishedAt": 1797420600000
+        }
+      ],
+      "lineageIds": [
+        "civic-48b32d96fd9988bb9f15683b",
+        "civic-ba4c53e4057632dd256e03a3",
+        "civic-dd5477d9c1704554c420be58"
+      ]
+    },
+    {
+      "id": "civic-ad9f98be8cb9410f2a6f1bc9",
+      "city": "Chennai",
+      "cityId": "chennai",
+      "timezone": "Asia/Kolkata",
+      "kind": "weather",
+      "status": "notice",
+      "sourceOccurrenceId": null,
+      "title": "Cyclone Murasu: Tamil Nadu Issues Heavy Rain Alert for Chennai and Several Districts",
+      "description": "",
+      "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1zeEdWTldJWDBJS1czakRnWW5oX3o4dGpxS01yUnV3eDRndGZjMDF0TGtEVVQ2MVNZdjF2YVh5c3I0WjNRdkZIVFcxTGhJSDJmSmlrSGd6UHZTUVNIYk5FXzRjRG5uQ2FoQW9jTWFLOWUxOWs",
+      "source": "LiveChennai",
+      "publishedAt": 1797423102000,
+      "firstSeenAt": 1797440688083,
+      "lastSeenAt": 1797447306657,
+      "areas": [
+        "Chennai"
+      ],
+      "impactWindows": [],
+      "scheduleSource": null,
+      "partialTiming": [],
+      "relatedEventId": null,
+      "relatedEventStartAt": null,
+      "expiresAt": 1797552702000,
+      "priority": 2,
+      "sources": [
+        {
+          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1zeEdWTldJWDBJS1czakRnWW5oX3o4dGpxS01yUnV3eDRndGZjMDF0TGtEVVQ2MVNZdjF2YVh5c3I0WjNRdkZIVFcxTGhJSDJmSmlrSGd6UHZTUVNIYk5FXzRjRG5uQ2FoQW9jTWFLOWUxOWs",
+          "title": "Cyclone Murasu: Tamil Nadu Issues Heavy Rain Alert for Chennai and Several Districts",
+          "source": "LiveChennai",
+          "publishedAt": 1797423102000
+        }
+      ],
+      "lineageIds": [
+        "civic-ad9f98be8cb9410f2a6f1bc9"
+      ]
+    },
+    {
+      "id": "civic-3bfd0b6edc5cfad8c8500529",
+      "city": "Chennai",
+      "cityId": "chennai",
+      "timezone": "Asia/Kolkata",
+      "kind": "weather",
+      "status": "notice",
+      "sourceOccurrenceId": null,
+      "title": "Tamil Nadu Weather Alert: Red Alert for Nilgiris, Heavy Rain Forecast for Chennai",
+      "description": "Tamil Nadu Weather Alert: Red Alert for Nilgiris, Heavy Rain Forecast for Chennai    LiveChennai",
+      "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE9jbXQ5RjkzR2I3THlfSnZ1QWxSOHRWamZWRG1MeENTVFdXeFkxdjM2dkpDUUZGb2pLemUwMEVsRTZmUkNGYWh4R0c4NDV0VGprcm8ySUJONlBubWlueFc2OUc2WGZyQXFnS0Z4cWxvekMwak5xSVBNVm5B",
+      "source": "LiveChennai",
+      "publishedAt": 1797424789000,
+      "firstSeenAt": 1797336167130,
+      "lastSeenAt": 1797468957011,
+      "areas": [
+        "Chennai"
+      ],
+      "impactWindows": [],
+      "scheduleSource": null,
+      "partialTiming": [],
+      "relatedEventId": null,
+      "relatedEventStartAt": null,
+      "expiresAt": 1797554389000,
+      "priority": 2,
+      "sources": [
+        {
+          "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE1tOU03a3RfVTdaNWRlaUYwN0E1aFBmbUF3UFBNaXY2Mk5UaXdxR1djTlgwaWFsMkg0bVAzbWZjUlhyQkZpWWhSLXJ6VzZKanRpT3RVV0dNQ3ItRWNlXzlwcURFdndSeGlVNWdmYlpqQTB2clVrZE10NzlR",
+          "title": "Tamil Nadu Weather Alert: Red Alert for Nilgiris, Heavy Rain Forecast for Chennai",
+          "source": "LiveChennai",
+          "publishedAt": 1797291006000
+        },
+        {
+          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTFBQX0diX0NWb1gwOWNBV3V1aE5xVU5QYVpJd0cycmtpd2h4TTVUczgxcl9qTFZxdFRJR3k1RHF5dy1adkV5d1hNeEptUno4TEJXbUtyU0c5bVdaTDI4YUhZd0QxdV9lRDd4UHQtMVBGdkozQ3c",
+          "title": "Tamil Nadu Weather Alert: Red Alert for Nilgiris, Heavy Rain Forecast for Chennai",
+          "source": "LiveChennai",
+          "publishedAt": 1797343743000
+        },
+        {
+          "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE9jbXQ5RjkzR2I3THlfSnZ1QWxSOHRWamZWRG1MeENTVFdXeFkxdjM2dkpDUUZGb2pLemUwMEVsRTZmUkNGYWh4R0c4NDV0VGprcm8ySUJONlBubWlueFc2OUc2WGZyQXFnS0Z4cWxvekMwak5xSVBNVm5B",
+          "title": "Tamil Nadu Weather Alert: Red Alert for Nilgiris, Heavy Rain Forecast for Chennai",
+          "source": "LiveChennai",
+          "publishedAt": 1797424789000
+        }
+      ],
+      "lineageIds": [
+        "civic-3bfd0b6edc5cfad8c8500529",
+        "civic-3466ecc82d3f6fce79b7ad22",
+        "civic-28b52435561b1fe8799e4643"
       ]
     },
     {
@@ -2797,6 +1786,43 @@
       ]
     },
     {
+      "id": "civic-4ece04066a0327d8cc465407",
+      "city": "Chennai",
+      "cityId": "chennai",
+      "timezone": "Asia/Kolkata",
+      "kind": "power",
+      "status": "notice",
+      "sourceOccurrenceId": null,
+      "title": "Chennai Rain Power Cut Status: Emergency Helplines & Monsoon Safety Rules",
+      "description": "Chennai Rain Power Cut Status: Emergency Helplines & Monsoon Safety Rules    LiveChennai",
+      "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE5RUmdkRTFqUG5mUGR2TGdIMDVxdkFxX2luV21xeDc5UDFfQmtJaERZZ01xdTUxQUpNQlJzVHZJVGZkQnF2UFF5RUdSNHREY3cwUHZNbUdlYjBiLUM0QzByclY5VC04T25ENGl3dXM3Zy1ybFk",
+      "source": "LiveChennai",
+      "publishedAt": 1797392957000,
+      "firstSeenAt": 1797441597735,
+      "lastSeenAt": 1797468957011,
+      "areas": [
+        "Chennai"
+      ],
+      "impactWindows": [],
+      "scheduleSource": null,
+      "partialTiming": [],
+      "relatedEventId": null,
+      "relatedEventStartAt": null,
+      "expiresAt": 1797522557000,
+      "priority": 1,
+      "sources": [
+        {
+          "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE5RUmdkRTFqUG5mUGR2TGdIMDVxdkFxX2luV21xeDc5UDFfQmtJaERZZ01xdTUxQUpNQlJzVHZJVGZkQnF2UFF5RUdSNHREY3cwUHZNbUdlYjBiLUM0QzByclY5VC04T25ENGl3dXM3Zy1ybFk",
+          "title": "Chennai Rain Power Cut Status: Emergency Helplines & Monsoon Safety Rules",
+          "source": "LiveChennai",
+          "publishedAt": 1797392957000
+        }
+      ],
+      "lineageIds": [
+        "civic-4ece04066a0327d8cc465407"
+      ]
+    },
+    {
       "id": "civic-8e1da250999140de46173ba7",
       "city": "Chennai",
       "cityId": "chennai",
@@ -2810,7 +1836,7 @@
       "source": "LiveChennai",
       "publishedAt": 1797404640000,
       "firstSeenAt": 1797400734087,
-      "lastSeenAt": 1797408140523,
+      "lastSeenAt": 1797468957011,
       "areas": [
         "Chennai"
       ],
@@ -2836,7 +1862,7 @@
           "url": "https://www.livechennai.com/detailnews.asp?newsid=85626",
           "title": "Power Shutdown Areas in Chennai - Thursday (17.12.2026)",
           "source": "LiveChennai",
-          "publishedAt": 1797404640000
+          "publishedAt": 1797392220000
         },
         {
           "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE1BdkpFUUJCYUotSFpoMkJSWDZfZFA2T2VkOV9iRGdQdzVRQTVpeTVwZzhRb2t2U2g2TkNMb1k3NXkxd3gtVDVVWEFYQ3R4bFZJMHV0UVZDeG00ZjVJeTZ6UWQ5RWlrSVJsdVpRQ0F5UQ",
@@ -2848,6 +1874,50 @@
       "lineageIds": [
         "civic-8e1da250999140de46173ba7",
         "civic-2c6757a17cd3434a4b7f1a0c"
+      ]
+    },
+    {
+      "id": "civic-f1825df96adf5a715f693d67",
+      "city": "Chennai",
+      "cityId": "chennai",
+      "timezone": "Asia/Kolkata",
+      "kind": "power",
+      "status": "notice",
+      "sourceOccurrenceId": null,
+      "title": "சென்னையில் வரும் வெள்ளிக்கிழமை மின்தடை அறிவிப்பு.. எந்தெந்த ஏரியாக்களில் தெரியுமா? - News18 Tamil",
+      "description": "சென்னையில் வரும் வெள்ளிக்கிழமை மின்தடை அறிவிப்பு.. எந்தெந்த ஏரியாக்களில் தெரியுமா? News18 Tamil",
+      "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxORHRsMG9QZGdTZUhHRzFQdHRxbXVCdmY0ZFhNWlRMMGZrcGp2UGYyQVpXWHRFbVVOYW9IdXJIX2thdDFLOUpXVmtnSTFBbVlGUkNWdVF5Zmtnb3laRzN0aXM3Nk9BWmRnYUt0eFRBS3dlQzl1Ml91SFlGakNucFA2UExEZUdBRXJadnpTcTlhU2dVRlp0VnVveVYwSmx0X1psTUZuUVlWTUd4X2dmSDlNTnJjZTlTSU1GTFNvUkFwVDhzY0lKMWhFQkFtQ2hBS0Nqd1BV",
+      "source": "News18 Tamil",
+      "publishedAt": 1797421680000,
+      "firstSeenAt": 1797445549951,
+      "lastSeenAt": 1797445549951,
+      "areas": [
+        "சென்னை"
+      ],
+      "impactWindows": [
+        {
+          "startAt": 1797532200000,
+          "endAt": 1797618600000,
+          "precision": "day",
+          "label": "2026-12-18"
+        }
+      ],
+      "scheduleSource": {
+        "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxORHRsMG9QZGdTZUhHRzFQdHRxbXVCdmY0ZFhNWlRMMGZrcGp2UGYyQVpXWHRFbVVOYW9IdXJIX2thdDFLOUpXVmtnSTFBbVlGUkNWdVF5Zmtnb3laRzN0aXM3Nk9BWmRnYUt0eFRBS3dlQzl1Ml91SFlGakNucFA2UExEZUdBRXJadnpTcTlhU2dVRlp0VnVveVYwSmx0X1psTUZuUVlWTUd4X2dmSDlNTnJjZTlTSU1GTFNvUkFwVDhzY0lKMWhFQkFtQ2hBS0Nqd1BV",
+        "source": "News18 Tamil"
+      },
+      "partialTiming": [],
+      "relatedEventId": null,
+      "relatedEventStartAt": null,
+      "expiresAt": 1797618600000,
+      "priority": 1,
+      "sources": [
+        {
+          "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxORHRsMG9QZGdTZUhHRzFQdHRxbXVCdmY0ZFhNWlRMMGZrcGp2UGYyQVpXWHRFbVVOYW9IdXJIX2thdDFLOUpXVmtnSTFBbVlGUkNWdVF5Zmtnb3laRzN0aXM3Nk9BWmRnYUt0eFRBS3dlQzl1Ml91SFlGakNucFA2UExEZUdBRXJadnpTcTlhU2dVRlp0VnVveVYwSmx0X1psTUZuUVlWTUd4X2dmSDlNTnJjZTlTSU1GTFNvUkFwVDhzY0lKMWhFQkFtQ2hBS0Nqd1BV",
+          "title": "சென்னையில் வரும் வெள்ளிக்கிழமை மின்தடை அறிவிப்பு.. எந்தெந்த ஏரியாக்களில் தெரியுமா? - News18 Tamil",
+          "source": "News18 Tamil",
+          "publishedAt": 1797421680000
+        }
       ]
     },
     {
@@ -2902,47 +1972,47 @@
   "observations": {
     "https://chennaimetrorail.org/wp-content/uploads/2023/11/Line-Map.pdf|Line Map": {
       "firstSeenAt": 1796408336142,
-      "lastSeenAt": 1797406353461
+      "lastSeenAt": 1797467998753
     },
     "https://chennaimetrorail.org/wp-content/uploads/2024/06/Phase-1-With-Extension-Map-new.pdf|Phase I Route Map": {
       "firstSeenAt": 1796408336142,
-      "lastSeenAt": 1797406353461
+      "lastSeenAt": 1797467998753
     },
     "https://chennaimetrorail.org/wp-content/uploads/2026/11/Phase-I-II-Updated-Map_Name-change-28.07.2026.pdf|Phase II Route Map": {
       "firstSeenAt": 1796408336142,
-      "lastSeenAt": 1797406353461
+      "lastSeenAt": 1797467998753
     },
     "https://chennaimetrorail.org/wp-content/uploads/2023/11/NOC-policy-guidelines.pdf|NOC Policy": {
       "firstSeenAt": 1796408336142,
-      "lastSeenAt": 1797406353461
+      "lastSeenAt": 1797467998753
     },
     "https://chennaimetrorail.org/wp-content/uploads/2026/10/Parking-Facility-at-Stations.pdf|Parking Facility at Stations": {
       "firstSeenAt": 1796408336142,
-      "lastSeenAt": 1797406353461
+      "lastSeenAt": 1797467998753
     },
     "https://chennaimetrorail.org/wp-content/uploads/2026/10/Parking-Tariff.pdf|Parking Tariff": {
       "firstSeenAt": 1796408336142,
-      "lastSeenAt": 1797406353461
+      "lastSeenAt": 1797467998753
     },
     "https://chennaimetrorail.org/wp-content/uploads/2023/11/Cycle-Pamplet.pdf|Bicycle Facilities": {
       "firstSeenAt": 1796408336142,
-      "lastSeenAt": 1797406353461
+      "lastSeenAt": 1797467998753
     },
     "https://chennaimetrorail.org/wp-content/uploads/2023/12/CMRL-Brochrue.pdf|Brochure": {
       "firstSeenAt": 1796408336142,
-      "lastSeenAt": 1797406353461
+      "lastSeenAt": 1797467998753
     },
     "https://chennaimetrorail.org/wp-content/uploads/2026/10/GESI-Newsletter-Issue-01-1.pdf|Newsletter Issue 01": {
       "firstSeenAt": 1796408336142,
-      "lastSeenAt": 1797406353461
+      "lastSeenAt": 1797467998753
     },
     "https://chennaimetrorail.org/wp-content/uploads/2023/12/fraud_prevention.pdf|Fraud Prevention Policy": {
       "firstSeenAt": 1796408336142,
-      "lastSeenAt": 1797406353461
+      "lastSeenAt": 1797467998753
     },
     "https://chennaimetrorail.org/wp-content/uploads/2026/12/Media-wise-Ridership-details_April_2023-to-November_2026.pdf|Monthly Ridership": {
       "firstSeenAt": 1797349627233,
-      "lastSeenAt": 1797406353461
+      "lastSeenAt": 1797467998753
     },
     "https://chennaimetrorail.org/wp-content/uploads/2026/11/Media-wise-Ridership-details_April_2023-to-October_2026new.pdf|Monthly Ridership": {
       "firstSeenAt": 1796408336142,
@@ -2954,218 +2024,217 @@
     "toi": {
       "state": "available",
       "documents": 20,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
       "failures": 0,
       "name": "toi",
       "refreshMinutes": 60,
-      "nextExpectedAt": 1797409953461
+      "nextExpectedAt": 1797471598753
     },
     "cmrl": {
       "state": "available",
       "documents": 12,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
       "failures": 0,
       "name": "cmrl",
       "refreshMinutes": 120,
-      "nextExpectedAt": 1797413553461
+      "nextExpectedAt": 1797475198753
     },
     "chennai-police": {
       "state": "unavailable",
       "documents": 0,
-      "checkedAt": 1797406353461,
+      "checkedAt": 1797467998753,
       "lastSuccessAt": null,
-      "failures": 26,
+      "failures": 28,
       "message": "page.goto: Timeout 18000ms exceeded.\nCall log:\n  - navigating to \"https://chennaiguardian.mccmrfip.in/\", waiting until \"domcontentloaded\"\n",
       "name": "chennai-police",
       "refreshMinutes": 120,
-      "nextExpectedAt": 1797413553461
+      "nextExpectedAt": 1797475198753
     },
     "tneb-shutdowns": {
       "state": "unavailable",
       "documents": 0,
-      "checkedAt": 1797406353461,
+      "checkedAt": 1797467998753,
       "lastSuccessAt": 1796408336142,
-      "failures": 26,
+      "failures": 28,
       "message": "<urlopen error [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1011)>",
       "name": "tneb-shutdowns",
       "refreshMinutes": 30,
-      "nextExpectedAt": 1797413553461
+      "nextExpectedAt": 1797475198753
     },
     "imd-nowcast": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
       "failures": 0,
       "name": "imd-nowcast",
       "refreshMinutes": 30,
       "message": "IMD dated Chennai bulletin unavailable",
-      "nextExpectedAt": 1797408153461
+      "nextExpectedAt": 1797469798753
     },
     "cmrl-road-diversions": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
       "failures": 0,
       "name": "cmrl-road-diversions",
       "refreshMinutes": 120,
-      "nextExpectedAt": 1797413553461
+      "nextExpectedAt": 1797475198753
     },
     "livechennai-power": {
       "state": "available",
       "documents": 11,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
       "failures": 0,
       "name": "LiveChennai",
       "refreshMinutes": 60,
-      "nextExpectedAt": 1797409953461
+      "nextExpectedAt": 1797471598753
     },
     "maalai-tamilnadu": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
       "failures": 0,
       "name": "Maalai Malar",
       "refreshMinutes": 60,
-      "nextExpectedAt": 1797409953461
+      "nextExpectedAt": 1797471598753
     },
     "spirit-power": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
       "failures": 0,
       "name": "Spirit of Chennai",
       "refreshMinutes": 60,
-      "nextExpectedAt": 1797409953461
+      "nextExpectedAt": 1797471598753
     },
     "oneindia-power": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
       "failures": 0,
       "name": "Oneindia",
       "refreshMinutes": 60,
-      "nextExpectedAt": 1797409953461
+      "nextExpectedAt": 1797471598753
     },
     "discovery-en-0": {
       "state": "available",
-      "documents": 26,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
+      "documents": 11,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
       "failures": 0,
       "name": "discovery-en-0",
       "message": "HTTP 503",
-      "nextExpectedAt": 1797409953461
+      "nextExpectedAt": 1797471598753
     },
     "discovery-en-1": {
       "state": "available",
-      "documents": 31,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
+      "documents": 25,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
       "failures": 0,
       "name": "discovery-en-1",
       "message": "HTTP 503",
-      "nextExpectedAt": 1797409953461
+      "nextExpectedAt": 1797471598753
     },
     "discovery-en-2": {
       "state": "available",
       "documents": 1,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
       "failures": 0,
       "name": "discovery-en-2",
-      "nextExpectedAt": 1797409953461,
+      "nextExpectedAt": 1797471598753,
       "message": "HTTP 429"
     },
     "discovery-en-3": {
       "state": "available",
-      "documents": 12,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
+      "documents": 17,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
       "failures": 0,
       "name": "discovery-en-3",
       "message": "HTTP 503",
-      "nextExpectedAt": 1797409953461
+      "nextExpectedAt": 1797471598753
     },
     "discovery-ta-0": {
       "state": "available",
-      "documents": 44,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
+      "documents": 42,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
       "failures": 0,
       "name": "discovery-ta-0",
-      "nextExpectedAt": 1797409953461,
+      "nextExpectedAt": 1797471598753,
       "message": "HTTP 429"
     },
     "discovery-ta-1": {
       "state": "available",
-      "documents": 18,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
+      "documents": 21,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
       "failures": 0,
       "name": "discovery-ta-1",
-      "nextExpectedAt": 1797409953461,
+      "nextExpectedAt": 1797471598753,
       "message": "HTTP 503"
     },
     "discovery-ta-2": {
       "state": "available",
-      "documents": 7,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
+      "documents": 9,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
       "failures": 0,
       "name": "discovery-ta-2",
-      "nextExpectedAt": 1797409953461,
+      "nextExpectedAt": 1797471598753,
       "message": "HTTP 503"
-    },
-    "event-cbd72bcf6573": {
-      "state": "empty",
-      "name": "event-cbd72bcf6573",
-      "refreshMinutes": 30,
-      "documents": 0,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
-      "failures": 0,
-      "nextExpectedAt": 1797408153461,
-      "message": "HTTP 429"
     },
     "event-052da8499549": {
       "state": "empty",
       "name": "event-052da8499549",
       "refreshMinutes": 30,
       "documents": 0,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
       "failures": 0,
-      "nextExpectedAt": 1797408153461,
+      "nextExpectedAt": 1797469798753,
       "message": "HTTP 429"
     },
     "event-ca74882bb9a8": {
-      "state": "empty",
+      "state": "available",
       "name": "event-ca74882bb9a8",
       "refreshMinutes": 30,
-      "documents": 0,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
+      "documents": 1,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
       "failures": 0,
       "message": "HTTP 429",
-      "nextExpectedAt": 1797408153461
+      "nextExpectedAt": 1797469798753
     },
     "event-6fa5a77423bb": {
       "state": "empty",
       "name": "event-6fa5a77423bb",
       "refreshMinutes": 30,
       "documents": 0,
-      "checkedAt": 1797406353461,
-      "lastSuccessAt": 1797406353461,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
       "failures": 0,
-      "nextExpectedAt": 1797408153461
+      "nextExpectedAt": 1797469798753
+    },
+    "event-ac0a23b47c1f": {
+      "state": "empty",
+      "name": "event-ac0a23b47c1f",
+      "refreshMinutes": 30,
+      "documents": 0,
+      "checkedAt": 1797467998753,
+      "lastSuccessAt": 1797467998753,
+      "failures": 0,
+      "nextExpectedAt": 1797469798753
     }
   }
 }
