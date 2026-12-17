@@ -40,6 +40,16 @@
     "sports": 36,
     "movies": 48
   },
+  "scheduledNoticeHeadlineRules": [
+    {
+      "publisher": "livechennai",
+      "sourceHosts": ["www.livechennai.com", "livechennai.com"],
+      "city": "chennai",
+      "categories": ["alert", "alerts", "civic"],
+      "headlinePrefix": "Power Shutdown Areas in Chennai",
+      "utcOffsetMinutes": 330
+    }
+  ],
   "retention": {
     "archiveDays": 7,
     "retiredRevisionsMax": 2000
