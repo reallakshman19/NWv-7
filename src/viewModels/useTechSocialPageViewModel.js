@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNews } from '../context/NewsContext';
 import { useSettings } from '../context/SettingsContext';
 import { useDataset } from '../data/orchestrator/useDataset.js';
+import { distinctBuzzArticles as uniqueByStory } from '../services/buzzArticleDedupe.js';
 
 export const BUZZ_PAGE_CACHE_KEY = 'buzz_page_cache';
 const BUZZ_CACHE_NEXT_KEY = 'nw_buzz_hub_cache_v1';
@@ -246,23 +247,6 @@ function sortNewestFirst(stories) {
   return [...asArray(stories)].sort((a, b) => getStoryTimeMs(b) - getStoryTimeMs(a));
 }
 
-function uniqueByStory(stories) {
-  const seen = new Set();
-
-  return asArray(stories).filter(story => {
-    const key = story?.id ||
-      story?.url ||
-      story?.link ||
-      `${story?.title || story?.headline || ''}-${story?.source || ''}`;
-
-    if (!key) return false;
-    if (seen.has(key)) return false;
-
-    seen.add(key);
-    return true;
-  });
-}
-
 function hasBuzzLiveData(newsData) {
   const safeNewsData = asRecord(newsData);
 
@@ -287,7 +271,7 @@ function mergeBuzzCachedStories(incoming = [], cached = [], freshnessLimitHours 
     item => isCacheStoryUnexpired(item, freshnessLimitHours, now)
   );
   // Prefer the independently qualified rolling story over an unverified live
-  // copy that happens to share an ID, without discarding other current stories.
+  // copy with the same source identity, without discarding distinct articles.
   return uniqueByStory([
     ...eligible.filter(item => item?._buzzRetained),
     ...eligible.filter(item => !item?._buzzRetained),
@@ -372,13 +356,13 @@ function projectEntertainmentStories(newsData, freshnessLimitHours = 72, setting
   const raw = asArray(asRecord(newsData).entertainment);
 
   return sortNewestFirst(
-    filterOldNews(raw, freshnessLimitHours)
+    uniqueByStory(filterOldNews(raw, freshnessLimitHours)
       .map(item => ({
         ...item,
         region: classifyEntertainmentRegion(item, settings)
           || (item?._buzzRetained && item?.buzzSection === 'entertainment' ? 'other' : null),
       }))
-      .filter(item => item.region)
+      .filter(item => item.region))
   );
 }
 
@@ -478,17 +462,17 @@ function distributeSocialTrends(newsData, settings = {}, freshnessLimitHours = 7
 
 function projectTechnologyStories(newsData, freshnessLimitHours = 72) {
   return sortNewestFirst(
-    filterOldNews(asRecord(newsData).technology, freshnessLimitHours)
+    uniqueByStory(filterOldNews(asRecord(newsData).technology, freshnessLimitHours))
   );
 }
 
 function projectAiInnovationStories(newsData, freshnessLimitHours = 72) {
   return sortNewestFirst(
-    filterOldNews(asRecord(newsData).technology, freshnessLimitHours)
+    uniqueByStory(filterOldNews(asRecord(newsData).technology, freshnessLimitHours)
       .filter(item => {
         const text = getStoryText(item);
         return hasAnyKeyword(text, AI_KEYWORDS);
-      })
+      }))
   );
 }
 
@@ -561,7 +545,7 @@ function mergeBuzzDisplayData(primaryData = {}, fallbackData = {}) {
 
 function combineBuzzSectionItems(primaryItems, cachedItems, fallbackItems) {
   // The rolling snapshot carries expiry/source evidence that raw NewsContext
-  // items may lack, so prefer the retained copy when IDs overlap.
+  // items may lack, so prefer the retained copy when source identities overlap.
   return uniqueByStory([
     ...asArray(fallbackItems).filter(item => item?._buzzRetained),
     ...asArray(primaryItems),

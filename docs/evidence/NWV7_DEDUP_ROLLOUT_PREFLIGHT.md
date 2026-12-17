@@ -1,0 +1,14 @@
+# NWv-7 deduplication rollout preflight
+
+Base main: `aa130e7771a76cf60ed07a96f66917838f90692c` (merge of #316). Changes in this slice affect real UpAhead and Buzz deduplication paths, not just a Venn display. Do not describe this slice as a completed rollout of the shared incident engine.
+
+| Consumer | Change and verification |
+|---|---|
+| UpAhead / Planner suggestions | A reused provider occurrence ID may not collapse different known or underspecified slots. An explicit matching source revision may change the schedule; an ordinary later observation does not. Distinct slots receive separate deterministic keys if the legacy keys collide. No saved Planner records rewritten. Replayed 180 current published active/pending rows, 64,800 pair checks and six complete merge-order/mode checks with no output changes in the real snapshot; controlled wrong-merge case changed from one row to two, valid revision still one. |
+| Buzz | Exact canonical identity at dataset intake and the live Buzz view (technology, AI, entertainment, social and cache); keep distinct opaque paths, semantic queries and explicit content versions. In the 468-row provider and retention replay, existing 33 exact overlaps still collapsed, all 368 retained references present across two providers, and three adjacent but distinct Vivo V80 articles stayed separate. A real-article perturbation checked both changed generated IDs for a real copy and a colliding generated ID on distinct URLs; rendering keys remain distinct for retained distinct rows. |
+| Main and Following | Existing production identity routines stay on; no addition of shadow/provisional episodes to live suppression, no rank changes, no changes to saved Following IDs. |
+| Insight | Tightened eligibility of diagnostic relative dates: same version, same exact captured page, matching clock/observation and recomputed date are now required. Date remains unbound and does not vote in grouping. No change to incident activation. |
+
+## Why the broader Insight switch remains off in this slice
+
+The latest published archive available during preflight had reference `1797512367219` (104 briefings, 74 groups). A true isolated run of `publish_insight_story_first_reader.mjs` with incident publication on (copied archive and output directory) reported 18 source-supported briefings, three verified episodes, five held legacy groups, **zero merged legacy groups** and **five Asansol cards** in the Top 10, unchanged. The Main source snapshot checksum was unchanged. A second deterministic replay with archived publisher relationships independently returned five before and after. Do not hide the five cards by lowering overlap thresholds or using article publication dates as incident dates. Full-app shared-incident consumers still need production wiring and evidence for both true merges and hard negatives.

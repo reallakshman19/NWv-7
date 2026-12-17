@@ -227,3 +227,39 @@ it('keeps mixed Buzz content readable without claiming unobserved freshness or S
  expect(__techSocialPageViewModelInternalsForTest.makeBuzzDisplayEnvelope(source,data,true,false)).toMatchObject({source:'snapshot',freshness:'fresh'});
  expect(__techSocialPageViewModelInternalsForTest.makeBuzzDisplayEnvelope(null,data,false,true)).toBeNull();
 });
+
+describe('Buzz exact article identity', () => {
+  const samePublishedAt = Date.now();
+  const article = (id, url, extra = {}) => ({
+    id, url, title: 'OpenAI announces Netflix adaptation', publishedAt: samePublishedAt, ...extra,
+  });
+  it('collapses a canonical copy despite a different ID and preserves the retained source object', () => {
+    const rolling = article('retained', 'https://www.news.example/story/amp?utm_campaign=rolling', { _buzzRetained:true });
+    const incoming = article('live', 'https://news.example/story');
+    expect(combineBuzzSectionItems([incoming], [], [rolling])).toEqual([rolling]);
+  });
+  it('retains distinct semantic queries and opaque paths despite a shared generated ID', () => {
+    const rows = ['https://news.example/story?v=1', 'https://news.example/story?v=2', 'https://news.example/Story']
+      .map(url => article('colliding-id', url));
+    const actual = combineBuzzSectionItems(rows, [], []);
+    expect(actual).toEqual(rows);
+  });
+  it('does not collapse near lookalikes or explicit article revisions', () => {
+    const rows = [
+      article('one', 'https://first.example/story', { contentHash:'first-version' }),
+      article('two', 'https://first.example/story', { contentHash:'second-version' }),
+      article('three', 'https://second.example/story'),
+    ];
+    expect(combineBuzzSectionItems(rows, [], [])).toEqual(rows);
+  });
+  it('applies exact suppression after admission in Tech, AI and Entertainment', () => {
+    const rows = [
+      article('one', 'https://news.example/story'),
+      article('two', 'https://news.example/story?utm_source=feed'),
+      article('distinct', 'https://news.example/story?v=2'),
+    ];
+    expect(projectTechnologyStories({ technology:rows }).map(r => r.id)).toEqual(['one','distinct']);
+    expect(projectAiInnovationStories({ technology:rows }).map(r => r.id)).toEqual(['one','distinct']);
+    expect(projectEntertainmentStories({ entertainment:rows }).map(r => r.id)).toEqual(['one','distinct']);
+  });
+});

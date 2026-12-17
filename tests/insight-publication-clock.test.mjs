@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseSourcePublicationClock} from '../src/utils/sourcePublicationClock.js';
 import {extractArticleWitness} from '../scripts/news-intelligence/article-witness-capture.mjs';
-import {eligiblePublicationClocks,eligibleArticleWitnesses} from '../src/services/newsIntelligence/articleWitnesses.mjs';
+import {eligiblePublicationClocks,eligibleArticleWitnesses,eligiblePastWeekdayCandidates} from '../src/services/newsIntelligence/articleWitnesses.mjs';
 
 const source='2026-12-14T00:20:00.123+05:30';
 const stamp=Date.parse(source);
@@ -55,4 +55,19 @@ test('receipt eligibility enforces source version, as-of time and integrity',()=
  assert.equal(run([r,{...r,offset:'+00:00'}]).size,0);
  assert.equal(eligiblePublicationClocks({version:1,records:[]},[report],observedAt).size,0);
  assert.equal(eligibleArticleWitnesses({version:1,records:[],publicationClockRecords:[r]},[report],observedAt).size,0);
+});
+
+test('rejects missing, changed or mismatched clock evidence before reusing a weekday',()=>{
+ const {rows:[clock],dates:[date]}=capture({body:'The explosion took place on Sunday.'});
+ const eligible=(dateRows,clocks= [clock])=>eligiblePastWeekdayCandidates({version:1,relativeDateRecords:dateRows,publicationClockRecords:clocks},[report],observedAt);
+ assert.equal(eligible([date]).get(url)?.dateKey,'2026-12-13');
+ assert.equal(eligible([date],[]).size,0);
+ for(const bad of [
+   {dateKey:'2026-12-12'},
+   {matchedText:'on saturday'},
+   {sourceTimestamp:null},
+   {pageSha256:'b'.repeat(64)},
+   {observedAt:observedAt-1},
+ ])assert.equal(eligible([{...date,...bad}]).size,0,JSON.stringify(bad));
+ assert.equal(eligible([date],[clock,clock]).size,0);
 });

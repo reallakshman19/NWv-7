@@ -110,7 +110,8 @@ describe('NewsSection Story Intelligence source contract', () => {
   });
 
   it('preserves card ordering, display depth, expansion, and row rendering', () => {
-    expect(componentSource).toContain('key={item.id || idx}');
+    // Top Stories must ignore other consumers' optional article identity keys.
+    expect(componentSource).toContain('key={isTopStories ? (item.id || idx) : ((getItemKey ? getItemKey(item, idx) : item.id) || idx)}');
     expect(componentSource).toContain('const displayCount = expanded ? news.length : Math.min(maxDisplay, news.length);');
     expect(componentSource).toContain('const displayNews = news.slice(0, displayCount);');
     expect(componentSource).toContain('onClick={() => setExpanded(!expanded)}');

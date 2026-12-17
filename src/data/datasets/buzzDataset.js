@@ -9,6 +9,7 @@ import { loadBuzzRetainedSnapshot } from '../../adapters/buzzRetentionFetcher.js
 
 import { loadAppSections, sectionPreferenceKey } from '../orchestrator/appSectionsRequest.js';
 import { getSettings } from '../../utils/storage.js';
+import { distinctBuzzArticles as uniqByBuzzItem } from '../../services/buzzArticleDedupe.js';
 
 const ENTERTAINMENT_REGION_IDS = new Set(['tamil', 'hindi', 'hollywood', 'ott']);
 
@@ -174,20 +175,6 @@ function sourceDominance(items = []) {
     ratio: count / items.length,
     counts,
   };
-}
-
-function uniqByBuzzItem(items = []) {
-  const seen = new Set();
-  const out = [];
-
-  for (const item of items || []) {
-    const key = String(item?.id || item?.link || item?.url || item?.title || '').trim().toLowerCase();
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    out.push(item);
-  }
-
-  return out;
 }
 
 function getTechnologyItemsWithFallback(sectionsEnv, diagnostics = []) {
