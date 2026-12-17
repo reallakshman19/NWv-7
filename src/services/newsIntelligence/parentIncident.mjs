@@ -9,7 +9,10 @@ const vague=/\b(?:new|old|state|regional|local|national|central|north|south|east
 const action=/\b(?:rescu\p{L}*|search operation|trapped|evacuat\p{L}*)\b/iu;
 const accountability=/\b(?:union\p{L}*|investigat\p{L}*|inquir\p{L}*|strict action|demand\p{L}*|probe)\b/iu;
 const historical=/\b(?:years? ago|anniversary|retrospective|recalls?|previous disaster|history of)\b/iu;
-const clauseBreak=/[;!?]|(?<!\bNo)\.(?=\s)|\b(?:after which|meanwhile|whereas|unlike|compared with|following a separate|another|a different)\b/iu;
+const clauseBreak=/[;!?]|(?<!\bNo|\bJan|\bFeb|\bMar|\bApr|\bJun|\bJul|\bAug|\bSep|\bSept|\bOct|\bNov|\bDec)\.(?=\s)|\b(?:after which|meanwhile|whereas|unlike|compared with|following a separate|another|a different)\b/iu;
+// Continuation amounts (another hour, distance, or rescue effort) are not
+// competing incidents. Explicitly different events or sites still veto links.
+const distinctIncident=new RegExp(String.raw`\b(?:another|separate|different|second|third)\s+(?:(?:an?|the|reported|alleged|new|coal|underground|mine)\s+){0,4}(?:${trigger}|${facility}|incident|site|unit|pit)\b|\bunrelated\b`,'iu');
 const normal=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
 const family=s=>/blast|explosion/iu.test(s)?'explosion':normal(s);
 const siteType=s=>/mine|colliery/iu.test(s)?'mine':normal(s);
@@ -20,23 +23,40 @@ function place(x,policy){
 // occurrence date. Never infer its year or reuse the article's publish time.
 const months='January February March April May June July August September October November December'.split(' ');
 const calendar=new RegExp(String.raw`\b(?:on|dated)\s+(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)(?:\s+(?:morning|afternoon|evening|night))?\s*,?\s*)?(?:(\d{4}-\d{2}-\d{2})|(\d{1,2})\s+(${months.join('|')})[,]?\s+(\d{4})|(${months.join('|')})\s+(\d{1,2})[,]?\s+(\d{4}))\b`,'giu');
-function occurrenceDate(span,triggerAt){
+const abbreviations='Jan Feb Mar Apr May Jun Jul Aug Sep Sept Oct Nov Dec'.split(' ');
+const shortMonth=new RegExp(String.raw`\b(?:on|dated)\s+(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s*,?\s*)?(?:(${abbreviations.join('|')})\.?\s+(\d{1,2})|\b(\d{1,2})\s+(${abbreviations.join('|')})\.?)\s*,?\s+(\d{4})\b`,'giu');
+const monthToken=months.concat(abbreviations).join('|');
+const partialCalendar=new RegExp(String.raw`\b(?:on|dated)\s+(?:(${monthToken})\.?\s+(\d{1,2})|(\d{1,2})\s+(${monthToken})\.?)(?![\d]|\s*,?\s*\d{4})\b`,'giu');
+function monthIndex(value){return months.findIndex(x=>x.toLowerCase().startsWith(value.toLowerCase().slice(0,3)));}
+function occurrenceFacts(span,triggerAt){
  const tail=span.slice(triggerAt).split(clauseBreak,1)[0];
- const dates=[...tail.matchAll(calendar)].flatMap(m=>{
-  // A later reporting, rescue, or inquiry clause does not date the incident.
+ const admissible=m=>{
   const between=tail.slice(0,m.index);
-  if(between.length>220||/\b(?:announced|said|reported|began|continued|resumed|arrested|opened|scheduled|published|investigation|inquiry)\b/iu.test(between))return [];
-  const month=m[3]||m[5], day=m[2]||m[6], year=m[4]||m[7];
-  const index=months.findIndex(x=>x.toLowerCase()===month?.toLowerCase());
-  const value=m[1]||`${year}-${String(index+1).padStart(2,'0')}-${day.padStart(2,'0')}`;
+  return between.length<=220&&!/\b(?:announced|said|reported|began|continued|resumed|arrested|opened|scheduled|published|investigation|inquiry)\b/iu.test(between);
+ };
+ const exact=[...Array.from(tail.matchAll(calendar),m=>[m,m[1],m[3]||m[5],m[2]||m[6],m[4]||m[7]]),
+  ...Array.from(tail.matchAll(shortMonth),m=>[m,null,m[1]||m[4],m[2]||m[3],m[5]])].flatMap(([m,iso,month,day,year])=>{
+  if(!admissible(m))return [];
+  const value=iso||`${year}-${String(monthIndex(month)+1).padStart(2,'0')}-${day.padStart(2,'0')}`;
   const date=new Date(value+'T00:00:00Z');
   return !Number.isNaN(+date)&&date.toISOString().slice(0,10)===value?[value]:[];
  });
- return dates.length===1?dates[0]:null;
+ const full=[...new Set(exact)];
+ const partial=[...new Set([...tail.matchAll(partialCalendar)].filter(admissible).flatMap(m=>{
+  const month=monthIndex(m[1]||m[4])+1,day=Number(m[2]||m[3]);
+  const key=`${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+  const date=new Date('2000-'+key+'T00:00:00Z');
+  return Number.isFinite(+date)&&date.toISOString().slice(5,10)===key?[key]:[];
+ }))];
+ const dates=new Set([...full.map(x=>x.slice(5)),...partial]);
+ return full.length<=1&&dates.size<=1?{date:full[0]??null,monthDay:partial[0]??null}:{date:null,monthDay:null,conflict:true};
 }
+const occurrenceDate=(span,triggerAt)=>occurrenceFacts(span,triggerAt).date;
 const bodyScope=scope=>scope.field==='lead'||scope.field==='article';
 function incompatibleDates(...scopes){
- return new Set(scopes.map(s=>s?.occurrenceDate).filter(Boolean)).size>1;
+ const full=scopes.map(s=>s?.occurrenceDate).filter(Boolean);
+ const partial=scopes.map(s=>s?.reportedMonthDay).filter(Boolean);
+ return scopes.some(s=>s?.dateConflict)||new Set(full).size>1||new Set([...full.map(x=>x.slice(5)),...partial]).size>1;
 }
 export function parentIncidentMentions(report,policy){
  const spans=[['title',String(report.title||'')],...String(report.summary||'').replace(/<[^>]+>/g,' ').split(clauseBreak).slice(0,2).map(x=>['lead',x])];
@@ -45,7 +65,7 @@ export function parentIncidentMentions(report,policy){
  const direct=new RegExp('('+name+')\\s+('+facility+')\\s+('+trigger+')\\b','gu');
  const bound=new RegExp('\\b('+trigger+')\\s+(?:(?:occurred|took place|was reported)\\s+)?(?:at|inside|in)\\s+(?:the\\s+)?('+facilityName+')\\s+('+facilityCase+')\\b','gu');
  const facilityFirst=new RegExp(
-  String.raw`\b(?:at|inside|in)\s+(?:the\s+)?(${facilityName})\s+(${facilityCase})\b[\s,]*(?:after|following)\s+(?:an?\s+|the\s+)?(${trigger})\b(?!\s+(?:(?:which\s+)?(?:occurred|happened|was reported|took place)\s+)?(?:at|in|inside|near|elsewhere)\b)`,'gu');
+  String.raw`\b(?:at|inside|in)\s+(?:the\s+)?(${facilityName})\s+(${facilityCase})\b(?:\s+(?:in|near)\s+${name}(?:,\s*${name})?)?[\s,]*(?:after|following)\s+(?:(?:an?|the|powerful|underground)\s+){0,3}(${trigger})\b(?!\s+(?:(?:which\s+)?(?:occurred|happened|was reported|took place)\s+)?(?:at|in|inside|near|elsewhere)\b)`,'gu');
  const loose=new RegExp('\\b'+trigger+'\\b','iu');
  for(const [field,raw] of spans){
   if(historical.test(raw)||!loose.test(raw))continue;
@@ -57,16 +77,18 @@ export function parentIncidentMentions(report,policy){
    const site=place(nameText.split(/['’]s\s+/u).at(-1).replace(/\s+(?:No\.?|Number)\s*\d+$/iu,''),policy);
    if(!site)continue;
    const key=JSON.stringify([site,siteType(physical),family(mechanism)]);
-   const date=occurrenceDate(span,m.index+(rev?0:phrase.lastIndexOf(mechanism)));
+   const {date,monthDay,conflict}=occurrenceFacts(span,m.index+(rev?0:phrase.lastIndexOf(mechanism)));
    const role=accountability.test(span)?'accountability':action.test(span)?'response':'incident-report';
    const prior=result.find(x=>x.key===key&&(!x.unit||!unit||x.unit===unit)&&(!x.occurrenceDate||!date||x.occurrenceDate===date));
    if(prior){
     if(!prior.unit&&unit)Object.assign(prior,{unit,unitWitness:{field,span,url:report.url}});
+    if(monthDay){if(prior.reportedMonthDay&&prior.reportedMonthDay!==monthDay)prior.dateConflict=true;else prior.reportedMonthDay=monthDay;}
+    if(conflict)prior.dateConflict=true;
     if(!prior.occurrenceDate&&date)Object.assign(prior,{occurrenceDate:date,occurrenceDateWitness:{field,span,url:report.url}});
     continue;
    }
    result.push({key,site,siteType:siteType(physical),phenomenon:family(mechanism),role,field,span,binding:kind==='named-event'?'named-event':'explicit-facility',unit,url:report.url,
-    ...(date?{occurrenceDate:date,occurrenceDateWitness:{field,span,url:report.url}}:{})});
+    ...(date?{occurrenceDate:date,occurrenceDateWitness:{field,span,url:report.url}}:{}),...(monthDay?{reportedMonthDay:monthDay}:{}),...(conflict?{dateConflict:true}:{})});
   }
  }
  // More than one incident scope is ambiguous and cannot bridge groups.
@@ -125,7 +147,7 @@ export function sourceLocalParentIncidentLinks({reports,candidates,frames,baseLi
   const scoped=(frame)=>frame.parentIncidents.length===1 ? frame.parentIncidents :
     frame.parentIncidents.length===2 && frame.parentIncidents[0].phenomenon===frame.parentIncidents[1].phenomenon &&
     frame.parentIncidents[0].siteType===frame.parentIncidents[1].siteType &&
-    !frame.parentIncidents.some(scope=>/\\b(?:another|separate|different|unrelated)\\b/iu.test(scope.span)) ?
+    !frame.parentIncidents.some(scope=>/\b(?:another|separate|different|unrelated)\b/iu.test(scope.span)) ?
       frame.parentIncidents.filter(scope=>scope.field==='lead') : [];
   function facilityWitnesses(candidate,scope){
    if(!bodyScope(scope))return [];
@@ -209,7 +231,7 @@ export function attachUnboundIncidentReports({episode,groups,reports,candidates,
  const frozen=groups.map(g=>[...g]),next=groups.map(g=>[...g]),taken=new Set(groups.flat()),attachments=[];
  const generic=(r)=>{
   const title=r.title||'';
-  if(!title||historical.test(title)||/\b(?:another|separate|different|second|third)\b/iu.test(title))return null;
+  if(!title||historical.test(title)||distinctIncident.test(title))return null;
   const f=[...new Set((title.match(new RegExp(facility,'giu'))||[]).map(siteType))], p=[...new Set((title.match(new RegExp(trigger,'giu'))||[]).map(family))];
   return f.length===1&&p.length===1?{type:f[0],phenomenon:p[0]}:null;
  };

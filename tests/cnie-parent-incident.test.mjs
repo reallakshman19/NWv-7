@@ -178,3 +178,41 @@ test('a triangle of positive links cannot combine incompatible incident-date wit
  const links=[link('a','b','2026-12-13'),link('b','c','2026-12-13'),link('a','c','2026-12-14')];
  assert.deepEqual(verifiedEpisodeAnchors(episode,links),[['a','b']]);
 });
+
+test('an incident-bearing lead can preserve a named facility and a month/day without claiming an unreported year',()=>{
+ const report=article('dated-place','origin','Regional mine explosion follow-up',
+  'Rescue crews entered at the Silvergate Number 3 Colliery near Riverton, West Mercia, following a powerful underground explosion on December 13.',Date.UTC(2026,11,17));
+ const facility=extractEventMentions(report,policy).parentIncidents.find(s=>s.field==='lead');
+ assert.deepEqual([facility.site,facility.unit,facility.reportedMonthDay,facility.occurrenceDate],['silvergate','3','12-13',undefined]);
+ const full={...report,summary:report.summary.replace('December 13.','Dec. 13, 2026.')};
+ const exact=extractEventMentions(full,policy).parentIncidents.find(s=>s.field==='lead');
+ assert.equal(exact.occurrenceDate,'2026-12-13');
+ const unrelated={...report,summary:report.summary.replace('explosion on December 13.','explosion at the Riverbank Colliery on December 13.')};
+ assert.ok(extractEventMentions(unrelated,policy).parentIncidents.every(s=>s.site!=='silvergate' || s.field!=='lead'));
+});
+
+test('a contradictory reported month/day rejects a parent pair even though its year is unknown',()=>{
+ const rows=[article('a','source-a','Mine report','An explosion occurred at Silvergate No. 3 Colliery on 13 December 2026.'),
+  article('b','source-b','Mine report','An explosion occurred at Silvergate No. 3 Colliery on December 14.')];
+ const frames=new Map(rows.map(r=>[r.url,extractEventMentions(r,policy)]));
+ const candidates=rows.map(r=>({id:r.url,anchorUrl:r.url,memberUrls:[r.url]}));
+ assert.equal(sourceLocalParentIncidentLinks({reports:rows,candidates,frames,baseLinks:[{leftId:'a',rightId:'b'}]}).length,0);
+});
+
+test('continuation distance is not a competing incident, but a distinct explosion or site is',()=>{
+ const site=article('site','s','Rescue from a mine','The explosion occurred at the Firgrove No. 3 Colliery.');
+ const w1=article('w1','p1','Witness','The explosion occurred at the Firgrove No. 3 Colliery.');
+ const w2=article('w2','p2','Witness','The explosion occurred at the Firgrove No. 3 Colliery.');
+ const resolve=title=>{
+  const next=article('next','p3',title);
+  const reports=[site,w1,w2,next],frames=new Map(reports.map(x=>[x.url,extractEventMentions(x,policy)]));
+  for(const r of [next])frames.set(r.url,{...frames.get(r.url),parentIncidents:[]});
+  const candidates=[site,next].map(x=>({id:x.url,anchorUrl:x.url,memberUrls:[x.url,'w1','w2']}));
+  const type={type:'same-story',evidence:['literal']};
+  return attachUnboundIncidentReports({episode:{anchorUrls:['site','next']},groups:[['site']],reports,candidates,frames,
+   specialistLinks:[{leftId:'site',rightId:'next',evidence:{forward:type,reverse:type}}]}).attachments.length;
+ };
+ assert.equal(resolve('Mine explosion: crews to clear another kilometre'),1);
+ assert.equal(resolve('Another coal mine explosion prompts rescue'),0);
+ assert.equal(resolve('Mine explosion: rescue moves to a different site'),0);
+});
