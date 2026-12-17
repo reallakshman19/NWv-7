@@ -914,3 +914,8 @@
 .ua-local-coverage p { margin: 4px 0; }
 .ua-local-bulletin { border-top: 1px solid var(--border-color); margin-top: 10px; padding-top: 10px; }
 .ua-local-bulletin strong { color: var(--text-primary); }
+
+.ua-event-session-preview { display: grid; gap: .3rem; min-width: 0; }
+.ua-session-option-list { display: flex; flex-wrap: wrap; gap: .35rem .9rem; list-style: none; padding: 0; margin: .1rem 0; }
+.ua-event-session-preview a { color: var(--accent-primary, #329eaa); overflow-wrap: anywhere; }
+.ua-event-session-preview summary { cursor: pointer; }
