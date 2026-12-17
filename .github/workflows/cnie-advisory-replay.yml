@@ -50,6 +50,11 @@ jobs:
             node -e 'const r=require("./artifacts/cnie/specialists.json");console.log(JSON.stringify(r.editions.map(e=>({referenceMs:e.referenceMs,reports:e.reports,active:e.active,baseline:e.baseline,candidate:e.candidate,stages:e.relationshipDiagnostics.stages,difficultNegativesTested:e.relationshipDiagnostics.difficultNegativesTested,reverseEqual:e.reverseEqual,coldEqual:e.coldEqual,sourceCustody:e.sourceCustody,specialist:e.specialist.metrics,baselineMs:e.baselineMs,candidateMs:e.candidateMs}))))'
           fi
           exit "$status"
+      - name: Verify the actual incident edition through Chromium
+        continue-on-error: true
+        run: |
+          npx playwright install --with-deps chromium
+          node scripts/news-intelligence/replay-insight-incidents-browser.mjs artifacts/cnie/actual-reader artifacts/cnie/browser
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -15,13 +15,25 @@ export async function buildNewsIntelligenceShadow({server,records,referenceMs,se
  // Preserve the actual consumer anchors, including eligible historical ranked
  // articles outside the active acquisition slice. Unknown URLs stay unresolved.
  const consumerUrls=[...mainRows,...insightRows,...buzzRows].map(r=>canonicalUrl(r.anchorUrl||r.url||r.link)).filter(u=>by.has(u));
- const activeUrls=[...new Set([...active.map(r=>r.url),...consumerUrls])].sort();
+ const readerScopes=new Map();
+ if(namespace==='cnie-insight')for(const row of insightRows){
+  const members=(row.memberUrls??[]).map(canonicalUrl).filter(u=>by.has(u));
+  for(const url of [row.anchorUrl,...(row.rankAnchors??[]).map(a=>a.url)].map(canonicalUrl).filter(u=>by.has(u))){
+   if(!readerScopes.has(url))readerScopes.set(url,new Set());
+   for(const member of members)readerScopes.get(url).add(member);
+  }
+ }
+ const activeUrls=[...new Set([...active.map(r=>r.url),...consumerUrls,...readerScopes.keys()])].sort();
  const source=prepareEventMentionIndex({reports,policy:policy.mentionPolicy,previous:previous?.mentions});
  const raw=buildRawNeighborhoods({reports,activeUrls,policy:policy.rawPolicy,mentionPolicy:policy.mentionPolicy,stopWords:policy.stopWords,frames:source.frames});
  const specialist=await createSpecialistProvider({server,reports,referenceMs,policy:sourcePolicy,semantic,activeUrls,activeLimit:policy.specialistPolicy.retrievalLimit,previous:previous?.specialist});
- const resolution=resolveNewsEpisodes({reports,candidates:raw.candidates,policy,specialistProvider:specialist,sourceFrames:source.frames});
- const episodes=namespace==='cnie-insight'?publicationEpisodeCores(resolution.episodes,raw.candidates):resolution.episodes;
+ // Preserve exact reader briefing scopes as retrieval evidence; parent rules
+ // still decide whether a source can witness incident identity.
+ const candidates=readerScopes.size?raw.candidates.map(c=>({...c,memberUrls:[...new Set([...c.memberUrls,...readerScopes.get(c.anchorUrl)??[]])].sort()})):raw.candidates;
+ const resolution=resolveNewsEpisodes({reports,candidates,policy,specialistProvider:specialist,sourceFrames:source.frames});
+ const episodes=namespace==='cnie-insight'?publicationEpisodeCores(resolution.episodes,candidates):resolution.episodes;
  const registry=reconcileEpisodeRegistry({prior:previous?.registry,snapshot:{id:namespace+':'+referenceMs,referenceMs},episodes,namespace,retentionHours:sourcePolicy.historyHours});
  const consumers=buildConsumerShadow({registry,mainRows,insightRows,buzzRows,followedIds,storyLimit,canonicalUrl});
- return {publication:{version:policy.version,referenceMs,mode:'shadow-only',registry,consumers,metrics:{activeAcquisition:active.length,consumerAnchors:new Set(consumerUrls).size,resolvedAnchors:activeUrls.length,raw:raw.metrics,mentionIndex:source.metrics,specialist:specialist.metrics(),resolution:resolution.metrics,relationshipEvidence:resolution.relationshipEvidence.specialist.metrics}},cache:{registry,mentions:source.cache,specialist:specialist.snapshot()}};
+ const incidentEvidence=namespace==='cnie-insight'?{parentLinks:resolution.relationshipEvidence.parentIncidentLinks??[],verifiedCores:episodes.map(e=>e.verifiedAnchorUrls)}:null;
+ return {publication:{version:policy.version,referenceMs,mode:'shadow-only',registry,consumers,metrics:{activeAcquisition:active.length,consumerAnchors:new Set(consumerUrls).size,resolvedAnchors:activeUrls.length,raw:raw.metrics,mentionIndex:source.metrics,specialist:specialist.metrics(),resolution:resolution.metrics,relationshipEvidence:resolution.relationshipEvidence.specialist.metrics}},cache:{registry,mentions:source.cache,specialist:specialist.snapshot(),...(incidentEvidence?{incidentEvidence}:{})}};
 }
