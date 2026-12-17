@@ -6,7 +6,7 @@ Context uses the approved linear publication-day factor: Day 1 100%, Day 14+ zer
 
 ## Actual browser replay
 
-Latest available edition: 2026-12-17T12:59:27.219Z, 104 eligible briefings and 10 visible. Used original immutable published detail files. Opening the Asansol rescue briefing and selecting the trade-union briefing produced 12 slots, 3 shared, 1 shown only in A, 4 only in B, and 7 unevidenced on both sides. Some differing slots contribute to both A and B, so region counts do not sum to 12. Adjusted weight 1.84615 is a comparison score, not an accuracy estimate. The report-day distinction was not charged twice.
+Latest available edition: 2026-12-17T12:59:27.219Z, 104 eligible briefings and 10 visible. Used original immutable published detail files. Opening the Asansol rescue briefing and selecting the trade-union briefing produced 12 slots, 3 shared, 1 shown only in A, 4 only in B, and 5 unevidenced on both sides. Some differing slots contribute to both A and B, so region counts do not sum to 12. Adjusted weight 1.84615 is a comparison score, not an accuracy estimate. The report-day distinction was not charged twice.
 
 Linux Chromium at widths 1440, 390 and 320: keyboard disclosure, loaded only after selection, exact ranked-card order preserved, no top-level overflow or page errors. Five focused Node tests passed, lint and build passed. Run `node scripts/insight-story-first/identifier-venn-browser-replay.mjs public/newsdata/insight_story_first /tmp/venn-evidence` on the pinned edition with Playwright Chromium installed.
 
