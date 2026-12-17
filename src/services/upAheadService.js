@@ -255,6 +255,7 @@ function buildLegacyDisplayFromRanked(items = [], meta = {}) {
       observedAt: item.observedAt || null,
       firstSeenAt: item.firstSeenAt || null,
       venue: item.venue || item.originalItem?.venue || null,
+      ...(typeof item.organizerName === 'string' && item.organizerName.trim() && {organizerName: item.organizerName.trim()}),
       datePrecision: item.datePrecision || null,
       eventEndPrecision: item.eventEndPrecision || null,
       eventStartAt: item.eventStartAt || item.originalItem?.eventStartAt || null,
@@ -355,6 +356,8 @@ function transformPythonItemsToDisplay(items = []) {
         category,
         publishedAt:       it.publishedAt || null,
         datePrecision:     it.datePrecision || null,
+        ...(typeof (it.organizerName || it.organizer) === 'string' && (it.organizerName || it.organizer).trim()
+          && {organizerName: (it.organizerName || it.organizer).trim()}),
         eventEndPrecision: it.eventEndPrecision || null,
         posterUrl:         it.posterUrl || null,
         eventStartAt:      it.eventStartAt || null,

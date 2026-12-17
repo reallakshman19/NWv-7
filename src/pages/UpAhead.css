@@ -914,3 +914,9 @@
 .ua-local-coverage p { margin: 4px 0; }
 .ua-local-bulletin { border-top: 1px solid var(--border-color); margin-top: 10px; padding-top: 10px; }
 .ua-local-bulletin strong { color: var(--text-primary); }
+
+.ua-related-listings>summary{cursor:pointer;font-weight:650;padding:.3rem 0}
+.ua-related-listings ul{margin:.35rem 0 .5rem;padding-inline-start:1.25rem}
+.ua-related-listings li{margin:.45rem 0;overflow-wrap:anywhere}
+.ua-related-listing-meta{display:block;line-height:1.4}
+.ua-related-listings a:focus-visible,.ua-related-listings summary:focus-visible{outline:2px solid var(--accent-primary);outline-offset:3px}
