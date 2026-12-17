@@ -119,3 +119,62 @@ test('reconciles a small locality core only with a single fully witnessed frozen
  assert.deepEqual(coalesceIncidentCores({episode:{anchorUrls:expanded,candidateIds:expanded},groups:competing,links:expandedLinks}).groups,competing);
 });
 
+
+test('facility-first and event-first clauses preserve the same named mine, unit and explicit incident date',()=>{
+ const inputs=[
+  'An explosion occurred at Silvergate No. 3 Colliery, an underground mine near Riverton, on Sunday evening, 13 December 2026.',
+  'Workers remain trapped at Silvergate No. 3 Colliery after an explosion on December 13, 2026.',
+  'Rescue continued at Silvergate No. 3 Colliery following the explosion on 2026-12-13.'
+ ];
+ const first=inputs.map((s,i)=>extractEventMentions(article('dated-'+i,'source-'+i,'Rescue update',s,Date.UTC(2026,11,17)),policy).parentIncidents);
+ for(const incident of first){
+  assert.equal(incident.length,1);
+  assert.deepEqual([incident[0].site,incident[0].unit,incident[0].occurrenceDate],['silvergate','3','2026-12-13']);
+  assert.equal(incident[0].occurrenceDateWitness.field,'lead');
+ }
+ assert.equal(new Set(first.map(x=>x[0].key)).size,1);
+});
+
+test('publication dates, response dates and explicitly different facilities cannot supply parent dates or links',()=>{
+ const make=(summary,publishedAt=Date.UTC(2026,11,17))=>extractEventMentions(article('ignored','fixture','Rescue update',summary,publishedAt),policy).parentIncidents;
+ assert.equal(make('An explosion occurred at Silvergate No. 3 Colliery. Rescue resumed on 17 December 2026.')[0].occurrenceDate,undefined);
+ assert.equal(make('An explosion occurred at Silvergate No. 3 Colliery on 13 December.')[0].occurrenceDate,undefined);
+ assert.equal(make('An explosion occurred at Silvergate No. 3 Colliery on 30 February 2026.')[0].occurrenceDate,undefined);
+ const other=make('Rescue activity continued at Silvergate No. 3 Colliery after a blast at Riverbank No. 2 Colliery on 14 December 2026.');
+ assert.deepEqual(other.map(s=>s.site),['riverbank']);
+ const indirect=make('Rescue continued at Silvergate No. 3 Colliery after a blast occurred at Riverbank No. 2 Colliery on 14 December 2026.');
+ assert.deepEqual(indirect.map(s=>s.site),['riverbank']);
+ const mixed=make('An explosion occurred at Silvergate No. 3 Colliery on 13 December 2026; an explosion occurred at Silvergate No. 1 Colliery on 19 February 1958.');
+ assert.deepEqual(mixed.map(m=>[m.unit,m.occurrenceDate]),[['3','2026-12-13'],['1','1958-02-19']]);
+});
+
+test('cross-core physical witnesses with different explicit occurrence dates do not reconcile',()=>{
+ const ids=['a','b','c','d','e'];
+ const episode={anchorUrls:ids,candidateIds:ids};
+ const group=[['a','b'],['c','d','e']];
+ const key='named site, mine, explosion';
+ const proofs=(conflict)=>['a','b'].flatMap((l,index)=>['c','d'].map(r=>({leftId:l,rightId:r,evidence:{
+  kind:'source-local-parent-incident',aliases:[{facilityKey:key,unit:'3',occurrenceDate:conflict&&index===1?'2026-12-14':'2026-12-13'}]
+ }})));
+ assert.deepEqual(coalesceIncidentCores({episode,groups:group,links:proofs(true)}).groups,group);
+ assert.equal(coalesceIncidentCores({episode,groups:group,links:proofs(false)}).groups.length,1);
+});
+
+test('same-day publication and reciprocal discovery do not override conflicting incident dates',()=>{
+ const linked=date=>{
+  const reports=[article('left','paper-a','Rescue update','An explosion occurred at Silvergate No. 3 Colliery on 13 December 2026.',Date.UTC(2026,11,17)),
+   article('right','paper-b','Rescue update','An explosion occurred at Silvergate No. 3 Colliery on '+date+'.',Date.UTC(2026,11,17))];
+  const frames=new Map(reports.map(r=>[r.url,extractEventMentions(r,policy)]));
+  const candidates=reports.map(r=>({id:r.url,anchorUrl:r.url,memberUrls:[r.url]}));
+  return sourceLocalParentIncidentLinks({reports,candidates,frames,baseLinks:[{leftId:'left',rightId:'right'}],mentionPolicy:policy});
+ };
+ assert.equal(linked('13 December 2026').length,1);
+ assert.equal(linked('14 December 2026').length,0);
+});
+
+test('a triangle of positive links cannot combine incompatible incident-date witnesses',()=>{
+ const episode={candidateIds:['a','b','c'],anchorUrls:['a','b','c']};
+ const link=(leftId,rightId,occurrenceDate)=>({leftId,rightId,evidence:{left:{occurrenceDate},right:{occurrenceDate}}});
+ const links=[link('a','b','2026-12-13'),link('b','c','2026-12-13'),link('a','c','2026-12-14')];
+ assert.deepEqual(verifiedEpisodeAnchors(episode,links),[['a','b']]);
+});
