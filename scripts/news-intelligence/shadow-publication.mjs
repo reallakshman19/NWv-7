@@ -4,7 +4,7 @@ import {prepareEventMentionIndex} from '../../src/services/newsIntelligence/even
 import {buildRawNeighborhoods} from '../../src/services/newsIntelligence/rawNeighborhoods.mjs';
 import {resolveNewsEpisodes} from '../../src/services/newsIntelligence/resolveNewsEpisodes.mjs';
 import {reconcileEpisodeRegistry} from '../../src/services/newsIntelligence/episodeRegistry.mjs';
-import {eligibleArticleWitnesses} from '../../src/services/newsIntelligence/articleWitnesses.mjs';
+import {eligibleArticleWitnesses,eligiblePastWeekdayCandidates,eligiblePublicationClocks} from '../../src/services/newsIntelligence/articleWitnesses.mjs';
 import {projectLedgerAt} from '../../src/services/newsIntelligence/ledgerAt.mjs';
 import {buildConsumerShadow} from '../../src/services/newsIntelligence/consumerShadow.mjs';
 import {publicationEpisodeCores} from '../../src/services/insightIncidentAuthority.mjs';
@@ -27,6 +27,8 @@ export async function buildNewsIntelligenceShadow({server,records,referenceMs,se
  }
  const activeUrls=[...new Set([...active.map(r=>r.url),...consumerUrls,...readerScopes.keys()])].sort();
  const articleWitnesses=eligibleArticleWitnesses(articleWitnessLedger,reports,referenceMs);
+ const publicationClocks=eligiblePublicationClocks(articleWitnessLedger,reports,referenceMs);
+ const pastWeekdayCandidates=eligiblePastWeekdayCandidates(articleWitnessLedger,reports,referenceMs);
  const source=prepareEventMentionIndex({reports,policy:policy.mentionPolicy,previous:previous?.mentions,articleWitnesses});
  const raw=buildRawNeighborhoods({reports,activeUrls,policy:policy.rawPolicy,mentionPolicy:policy.mentionPolicy,stopWords:policy.stopWords,frames:source.frames});
  const specialist=await createSpecialistProvider({server,reports,referenceMs,policy:sourcePolicy,semantic,activeUrls,activeLimit:policy.specialistPolicy.retrievalLimit,previous:previous?.specialist});
@@ -39,6 +41,6 @@ export async function buildNewsIntelligenceShadow({server,records,referenceMs,se
  const registry=reconcileEpisodeRegistry({prior:previous?.registry,snapshot:{id:namespace+':'+referenceMs,referenceMs},episodes,namespace,retentionHours:sourcePolicy.historyHours});
  const consumers=buildConsumerShadow({registry,mainRows,insightRows,buzzRows,followedIds,storyLimit,canonicalUrl});
  const incidentEvidence=readerIncidentMode?{parentLinks:resolution.relationshipEvidence.parentIncidentLinks??[],verifiedCores:episodes.map(e=>e.verifiedAnchorUrls)}:null;
- return {publication:{version:policy.version,referenceMs,mode:'shadow-only',registry,consumers,metrics:{activeAcquisition:active.length,consumerAnchors:new Set(consumerUrls).size,resolvedAnchors:activeUrls.length,articleWitnessCount:articleWitnesses.size,raw:raw.metrics,mentionIndex:source.metrics,specialist:specialist.metrics(),resolution:resolution.metrics,relationshipEvidence:resolution.relationshipEvidence.specialist.metrics}},cache:{registry,mentions:source.cache,specialist:specialist.snapshot(),...(incidentEvidence?{incidentEvidence}:{})}};
+ return {publication:{version:policy.version,referenceMs,mode:'shadow-only',registry,consumers,metrics:{activeAcquisition:active.length,consumerAnchors:new Set(consumerUrls).size,resolvedAnchors:activeUrls.length,articleWitnessCount:articleWitnesses.size,pastWeekdayCandidateCount:pastWeekdayCandidates.size,sourcePublicationClockCount:publicationClocks.size,raw:raw.metrics,mentionIndex:source.metrics,specialist:specialist.metrics(),resolution:resolution.metrics,relationshipEvidence:resolution.relationshipEvidence.specialist.metrics}},cache:{registry,mentions:source.cache,specialist:specialist.snapshot(),...(incidentEvidence?{incidentEvidence}:{})}};
 }
 
