@@ -1,3 +1,4 @@
+import noticePolicy from '../../config/upahead_retention_policy.json' with { type: 'json' };
 import { addCalendarDays, isCalendarDateKey, parsePublicationDate, toLocalDateKey, toUtcCalendarDateKey } from '../utils/dateKey.js';
 import { upAheadCityLocation } from './upAheadLocation.js';
 import { ALERT_FALLBACK_HOURS, OFFER_FALLBACK_HOURS, UPAHEAD_MAX_ACTIVE_HOURS } from '../config/horizonPolicy.js';
@@ -126,6 +127,39 @@ export function getUpAheadWindowStatus(item, { asOfDate = Date.now(), plannerWin
   return 'inside_window';
 }
 
+const NOTICE_SUFFIX = /^ - (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) \(([0-9]{2})\.([0-9]{2})\.(20[0-9]{2})\)$/i;
+const NOTICE_WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+// Cap stale legacy snapshots too. A headline date establishes day precision
+// only; it cannot create an event, match an issuer, or extend a shorter expiry.
+export function scheduledNoticeDayCutoff(item) {
+  const category = String(item?.category || '').toLowerCase();
+  if (!['alert', 'alerts', 'civic'].includes(category)) return 0;
+  if (['eventStartAt', 'eventEndAt', 'eventDateKey', 'eventDateEndKey', 'eventDateEndExclusiveKey']
+    .some(key => item[key])) return 0;
+  const publisher = String(item.source || '').trim().toLowerCase();
+  const city = String(item.city || '').trim().toLowerCase();
+  const title = String(item.title || '').trim();
+  for (const rule of noticePolicy.scheduledNoticeHeadlineRules) {
+    const prefix = rule.headlinePrefix;
+    if (publisher !== rule.publisher || city !== rule.city || !rule.categories.includes(category)
+      || !title.toLowerCase().startsWith(prefix.toLowerCase())) continue;
+    const match = title.slice(prefix.length).match(NOTICE_SUFFIX);
+    if (!match) continue;
+    try {
+      const url = new URL(item.sourceUrl);
+      if (url.protocol !== 'https:' || !rule.sourceHosts.includes(url.hostname)
+        || url.username || url.password || url.port) continue;
+    } catch { continue; }
+    const [, weekday, day, month, year] = match;
+    const midnight = Date.parse(`${year}-${month}-${day}T00:00:00Z`);
+    if (!midnight || !isCalendarDateKey(`${year}-${month}-${day}`)
+      || NOTICE_WEEKDAYS[new Date(midnight).getUTCDay()] !== weekday.toLowerCase()) continue;
+    return midnight + DAY_MS - rule.utcOffsetMinutes * 60_000;
+  }
+  return 0;
+}
+
 export function upAheadExpiryMs(item) {
   if (!item || item.suppressionReason || item.displayEligible === false) return 0;
   const { start, end, hasCalendarRange } = upAheadEventBounds(item);
@@ -135,6 +169,7 @@ export function upAheadExpiryMs(item) {
   // not midnight at the start of the event's last calendar day.
   const convertedDeadline = value => recordedEnd && isInclusiveEndDay(item.eventEndAt, item)
     && upAheadTimeMs(value) === recordedEnd ? end : upAheadTimeMs(value);
+  const noticeCutoff = scheduledNoticeDayCutoff(item) || Infinity;
   const deadlines = [
     recordedEnd || hasCalendarRange ? end : 0,
     convertedDeadline(item.expiryAt),
@@ -153,8 +188,8 @@ export function upAheadExpiryMs(item) {
   const anchor = Math.max(verifiedAt, firstVisibleAt || eventStart);
   const sevenDayCap = anchor ? anchor + UPAHEAD_MAX_ACTIVE_HOURS * HOUR_MS : 0;
   if (!sevenDayCap) return 0;
-  if (deadlines.length) return Math.min(sevenDayCap, ...deadlines);
-  if (end) return Math.min(end, sevenDayCap);
+  if (deadlines.length) return Math.min(sevenDayCap, noticeCutoff, ...deadlines);
+  if (end) return Math.min(end, sevenDayCap, noticeCutoff);
 
   // Legacy undated rows use a bounded fallback, never a rolling fetch-time TTL.
   if (!timestamp) return 0;
@@ -163,7 +198,7 @@ export function upAheadExpiryMs(item) {
     return Math.min(sevenDayCap, timestamp + OFFER_FALLBACK_HOURS * HOUR_MS);
   }
   if (['alert', 'alerts', 'weather_alert', 'weather_alerts', 'civic'].includes(category)) {
-    return Math.min(sevenDayCap, timestamp + ALERT_FALLBACK_HOURS * HOUR_MS);
+    return Math.min(sevenDayCap, noticeCutoff, timestamp + ALERT_FALLBACK_HOURS * HOUR_MS);
   }
   return Math.min(sevenDayCap, timestamp + UP_AHEAD_SOURCE_LOOKBACK_MS);
 }

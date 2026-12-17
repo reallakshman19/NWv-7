@@ -11,12 +11,14 @@ concept auditable:
 from __future__ import annotations
 
 import json
+import re
 import time
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from hashlib import sha256
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 from prefetch_common import compute_content_hash, title_fingerprint
 
 UP_AHEAD_PATH = Path("public/data/up_ahead.json")
@@ -123,6 +125,50 @@ def _event_deadline_clock(value: Any, item: dict[str, Any], *, end: bool = False
     return raw
 
 
+# A narrow publisher-format adapter, not a matcher for arbitrary dates in news.
+# The headline proves a calendar day, not an exact closing time or issuer.
+_NOTICE_SUFFIX = re.compile(
+    r" - (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"
+    r" \(([0-9]{2})\.([0-9]{2})\.(20[0-9]{2})\)", re.IGNORECASE | re.ASCII
+)
+_NOTICE_WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+
+
+def scheduled_notice_day_cutoff(item: dict[str, Any]) -> int | None:
+    category = str(item.get("category") or "").lower()
+    if category not in {"alert", "alerts", "civic"}:
+        return None
+    if any(item.get(key) for key in ("eventStartAt", "eventEndAt", "eventDateKey",
+                                      "eventDateEndKey", "eventDateEndExclusiveKey")):
+        return None  # The structured effective window has priority.
+    publisher = str(item.get("source") or "").strip().lower()
+    city = str(item.get("city") or "").strip().lower()
+    title = str(item.get("title") or "").strip()
+    for rule in RETENTION_POLICY["scheduledNoticeHeadlineRules"]:
+        prefix = rule["headlinePrefix"]
+        if (publisher != rule["publisher"] or city != rule["city"] or category not in rule["categories"]
+                or not title.lower().startswith(prefix.lower())):
+            continue
+        match = _NOTICE_SUFFIX.fullmatch(title[len(prefix):])
+        if not match:
+            continue
+        try:
+            url = urlsplit(str(item.get("sourceUrl") or ""))
+            if (url.scheme != "https" or url.hostname not in rule["sourceHosts"]
+                    or url.username is not None or url.port not in (None, 443)):
+                continue
+            weekday, day, month, year = match.groups()
+            occurrence = date(int(year), int(month), int(day))
+        except ValueError:
+            continue
+        if _NOTICE_WEEKDAYS[occurrence.weekday()] != weekday.lower():
+            continue
+        next_midnight = datetime.combine(occurrence + timedelta(days=1), datetime.min.time(),
+                                         tzinfo=timezone(timedelta(minutes=rule["utcOffsetMinutes"])))
+        return int(next_midnight.timestamp() * 1000)
+    return None
+
+
 def _display_until_for_item(item: dict[str, Any], now_ms: int) -> tuple[int, str]:
     category = str(item.get("category") or "").lower()
     raw_expiry = _ms(item.get("expiryAt"))
@@ -157,6 +203,11 @@ def _display_until_for_item(item: dict[str, Any], now_ms: int) -> tuple[int, str
         deadline, reason = published + ALERT_FALLBACK_HOURS * H_MS, "alert_36h_fallback"
     else:
         return now_ms - 1, "missing_event_time"
+
+    # A republished timestamp is not evidence that the outage has moved.
+    notice_cutoff = scheduled_notice_day_cutoff(item)
+    if notice_cutoff is not None and notice_cutoff < deadline:
+        deadline, reason = notice_cutoff, "scheduled_notice_day_end"
 
     # An old cached copy cannot indefinitely extend a source's advertised validity.
     # Future-dated items are admitted separately: their seven-day evidence window
