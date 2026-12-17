@@ -1,4 +1,5 @@
 import { localDateFromKey, parsePublicationDate, toLocalDateKey, toUtcCalendarDateKey } from './dateKey.js';
+import { isAssertedIncidentScope, isIncidentDateAttachment } from './incidentDateScope.js';
 
 // Parse in a UTC day carrier. Callers can supply the event's local calendar day
 // as the reference without changing the explicit day keys used on the wire.
@@ -126,21 +127,23 @@ export function inferPastIncidentWeekday(text, publicationTimestamp){
       publicationTimestamp.endsWith('-00:00')||!Number.isFinite(Date.parse(publicationTimestamp)))return null;
   const referenceDay=toUtcCalendarDateKey(publicationTimestamp.slice(0,10));
   if(!referenceDay)return null;
+  if(!isAssertedIncidentScope(text))return null;
   const span=normalizeText(text);
   if(/\b(?:anniversary|historical|retrospective|years? ago|separate|different|another|next|coming|scheduled|expected|planned|will|forecast|warned)\b/iu.test(span))return null;
   if(re(LEFT+TOKEN+RIGHT).test(span))return null;
   const weekdaysInText=[...span.matchAll(re('\\b('+weekdays.join('|')+')\\b','giu'))];
   if(weekdaysInText.length!==1)return null;
-  const pattern='\\b(?:explosion|blast|fire|collapse|flood|accident|incident)\\s*(?:which\\s+|that\\s+)?(?:occurred|happened|took place|struck)\\b[^.!?;]{0,120}?\\b(on\\s+(?:last\\s+)?|last\\s+)('+weekdays.join('|')+')\\b';
-  const sources=[...span.matchAll(re(pattern,'giu'))];
+  const pattern='\\b(?:explosion|blast|fire|collapse|flood|accident|incident)\\s*(?:which\\s+|that\\s+)?(?:occurred|happened|took place|struck)\\b([^!?;]{0,150}?)\\b(on\\s+(?:last\\s+)?|last\\s+)('+weekdays.join('|')+')\\b';
+  const sources=[...text.matchAll(re(pattern,'giu'))];
   if(sources.length!==1)return null;
-  const [source,form,weekday]=sources[0];
+  const [source,bridge,form,weekday]=sources[0];
+  if(!isIncidentDateAttachment(bridge))return null;
   if(/\b(?:briefing|meeting|visited|visit|published|said|announced|resumed|reviewed|continued|started|began|reported)\b/iu.test(source)||[...source.matchAll(/\b(?:explosion|blast|fire|collapse|flood|accident|incident)\b/giu)].length!==1)return null;
   const base=Date.parse(referenceDay+'T00:00:00Z');
   const n=(new Date(base).getUTCDay()-weekdays.indexOf(weekday.toLowerCase())+7)%7;
   if(n===0&&!/\blast\b/iu.test(form))return null;
   const dateKey=toUtcCalendarDateKey(base-(n||7)*MS);
-  return dateKey?{dateKey,confidence:'inferred',basis:'past-weekday',referenceDay,matchedText:(form+weekday).trim()}:null;
+  return dateKey?{dateKey,confidence:'inferred',basis:'past-weekday',referenceDay,matchedText:(form+weekday).trim().toLowerCase()}:null;
 }
 
 // The legacy expansion API includes the final advertised day. Convert to UTC

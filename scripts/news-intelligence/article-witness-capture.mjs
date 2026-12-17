@@ -138,12 +138,12 @@ export function extractArticleWitness({html,target,hosts,report,policy,observedA
     visibleBodySentenceDigests:claim.agencyCredit?bodySentenceDigests(visibleBody):[]});
   }
   if(!body.trim())return reject('article-body-unavailable');
-  const lines=body.slice(0,32000).replace(/\r/gu,'').split(/\n+|(?<!\bNo)[.!?](?=\s)/u);
+  const lines=body.slice(0,32000).replace(/\r/gu,'').split(/\n+|(?<!\bNo)[.!](?=\s)|(?<=\?)(?=\s)/u);
   if(onInferredDate&&matched.length===1&&Math.abs(articlePublishedAt-report.publishedAt)<=60000&&
      Number.isFinite(report.firstObservedAt)&&observedAt>=report.firstObservedAt){
    const inferred=new Map();
    // Some structured bodies concatenate paragraphs without whitespace.
-   const temporalLines=body.slice(0,32000).replace(/\r/gu,'').split(/\n+|(?<!\bNo|\bMr|\bMs|\bDr|\bProf)[.!?]+(?=\s|\p{Lu})/u);
+   const temporalLines=body.slice(0,32000).replace(/\r/gu,'').split(/\n+|(?<!\bNo|\bMr|\bMs|\bDr|\bProf)[.!]+(?=\s|\p{Lu})|(?<=\?)(?=\s|\p{Lu})/u);
    for(const line of temporalLines){
     const scope=line.trim().replace(/\s+/gu,' '),candidate=inferPastIncidentWeekday(scope,article.datePublished);
     if(!candidate)continue;
