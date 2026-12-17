@@ -1,4 +1,6 @@
 import { localDateFromKey, parsePublicationDate, toLocalDateKey, toUtcCalendarDateKey } from './dateKey.js';
+import { isAssertedIncidentScope, isIncidentDateAttachment } from './incidentDateScope.js';
+import {parseSourcePublicationClock,recomputePastWeekdayDate} from './sourcePublicationClock.js';
 
 // Parse in a UTC day carrier. Callers can supply the event's local calendar day
 // as the reference without changing the explicit day keys used on the wire.
@@ -114,6 +116,48 @@ export function extractDate(text,pubDate,{ allowRelative = true } = {}){
   const weekday=value.match(re(`\\b(?:(this|next|coming)\\s+)?(${weekdays.join('|')})\\b`));
   if(weekday){const isDeadline=deadline.test(value.slice(0,weekday.index));if(!weekday[1]&&!isDeadline)return null;let n=(weekdays.indexOf(weekday[2])-base.getUTCDay()+7)%7;if((weekday[1]==='next'||isDeadline)&&n===0)n=7;return isDeadline?result(base,add(base,n),'deadline','tentative',weekday[0]):result(add(base,n),null,'relative','inferred',weekday[0]);}
   return null;
+}
+
+// A named weekday in an occurrence-bearing past clause is a candidate,
+// never an explicit date. The original, explicitly zoned publication clock
+// supplies the local day. Never borrow the reader's clock or upcoming rules.
+export function inferPastIncidentWeekday(text, publicationTimestamp){
+  if(typeof text!=='string'||!text.trim()||text.length>280)return null;
+  const clock=parseSourcePublicationClock(publicationTimestamp);
+  if(!clock)return null;
+  const referenceDay=clock.localDate;
+  if(!isAssertedIncidentScope(text))return null;
+  const span=normalizeText(text);
+  if(/\b(?:anniversary|historical|retrospective|years? ago|separate|different|another|next|coming|scheduled|expected|planned|will|forecast|warned)\b/iu.test(span))return null;
+  if(re(LEFT+TOKEN+RIGHT).test(span))return null;
+  const weekdayPattern=weekdays.join('|');
+  const weekdaysInText=[...span.matchAll(re('\\b('+weekdayPattern+')\\b','giu'))];
+  if(weekdaysInText.length<1||weekdaysInText.length>2)return null;
+  const nominal='(?:explosion|blast|fire|collapse|flood|accident|incident)\\s*(?:which\\s+|that\\s+)?(?:occurred|happened|took place|struck)';
+  const active='(?:(?:bridge|building|roof|tunnel|wall|span)\\s+(?:collapsed|gave way)|(?:fire|blaze)\\s+(?:broke out|erupted))';
+  const pattern='\\b('+nominal+'|'+active+')\\b([^!?;]{0,150}?)\\b(on\\s+(?:last\\s+)?|last\\s+)('+weekdayPattern+')\\b';
+  const sources=[...text.matchAll(re(pattern,'giu'))];
+  if(sources.length!==1)return null;
+  const [source,predicate,bridge,form,weekday]=sources[0];
+  const activeMatch=re('^'+active+'$','iu').test(predicate);
+  const attachment=activeMatch
+    ? bridge.replace(/\b(?:early|late)\b(?=\s*$)/iu,'')
+        .replace(/\s+at\s+the\s+(?:hospital|airport|factory|refinery|warehouse|workshop)\s*$/iu,' ')
+    : bridge;
+  if(!isIncidentDateAttachment(attachment))return null;
+  if(weekdaysInText.length===2){
+    // Keep a clearly labelled subsequent response date out of the incident.
+    // Without this clause boundary, more than one weekday is ambiguous.
+    const rest=text.slice(sources[0].index+source.length);
+    const response='^\\s*(?:(?:morning|afternoon|evening|night)\\s*)?(?:(?:is|are|was|were)\\s+(?:presumed|reported|confirmed)\\s+(?:dead|missing|safe)\\s*)?,\\s*(?:and\\s+)?(?:the\\s+)?(?:search|rescue(?:\\s+(?:operation|effort))?|recovery(?:\\s+operation)?)\\b[^.!?;]{0,120}?\\b(?:until|on)\\s+('+weekdayPattern+')\\b';
+    const attachedResponse=rest.match(re(response,'iu'));
+    if(!attachedResponse||/\b(?:blast|explosion|fire|blaze|flood|collapse|collapsed|accident|incident|after|before|since|while)\b/iu.test(attachedResponse[0])||attachedResponse[1].toLowerCase()!==weekdaysInText[1][1].toLowerCase()||
+      weekday.toLowerCase()!==weekdaysInText[0][1].toLowerCase())return null;
+  }
+  if(/\b(?:briefing|meeting|visited|visit|published|said|announced|resumed|reviewed|continued|started|began|reported)\b/iu.test(bridge))return null;
+  const matchedText=(form+weekday).trim().toLowerCase();
+  const dateKey=recomputePastWeekdayDate(clock,matchedText);
+  return dateKey?{dateKey,confidence:'inferred',basis:'past-weekday',referenceDay,matchedText}:null;
 }
 
 // The legacy expansion API includes the final advertised day. Convert to UTC

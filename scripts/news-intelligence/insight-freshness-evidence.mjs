@@ -1,0 +1,86 @@
+// Shadow evidence adapter: no recency inferred from a matching title, a
+// report/refresh clock alone, a legacy issue ID, or a related coverage link.
+import { isAssertedIncidentScope } from '../../src/utils/incidentDateScope.js';
+import { parentIncidentMentions } from '../../src/services/newsIntelligence/parentIncident.mjs';
+
+const hour = 3600000;
+const frameKey = scope => JSON.stringify([scope.key, scope.unit, scope.occurrenceDate]);
+const orderedStages = new Map([
+ ['leadership', new Set(['approved>inaugurated'])],
+ ['judicial-relief', new Set(['assurance>permission'])],
+ ['legislation', new Set(['ratified>assent'])],
+]);
+const sourceText = value => String(value || '').normalize('NFKC').replace(/<[^>]+>/gu, ' ').replace(/\s+/gu, ' ').trim();
+
+export function deriveFreshnessEvidence({details, reports, registry, policy, referenceMs}) {
+ const source = new Map(reports.map(row => [row.url,row]));
+ const indexed = new Map();
+ const out = new Map();
+ const disclosures = {corpusAnchors:details.length, scopedMilestones:0, qualifiedUpdates:0};
+ for(const incident of registry?.active ?? []) {
+  if(typeof incident.id !== 'string' || !incident.id) continue;
+  const bound = new Set(incident.anchorUrls);
+  for(const url of new Set(incident.verifiedAnchorUrls ?? [])) {
+   if(!bound.has(url)) continue;
+   if(!indexed.has(url)) indexed.set(url,new Set());
+   indexed.get(url).add(incident.id);
+  }
+ }
+ const safeTime = row => row && Number.isFinite(row.publishedAt) && Number.isFinite(row.firstObservedAt) &&
+  row.publishedAt > 0 && row.publishedAt <= row.firstObservedAt && row.firstObservedAt <= referenceMs;
+ const incidentScopes = (w, row) => {
+  const supported = sourceText(row.title).includes(sourceText(w.text)) || sourceText(row.summary).includes(sourceText(w.text));
+  if(!supported || !sourceText(w.text) || !safeTime(row) || row.publishedAt !== w.reportedAt) return null;
+  const full = parentIncidentMentions(row,policy);
+  if(new Set(full.filter(s => s.unit && s.occurrenceDate).map(frameKey)).size > 1) return null;
+  const proof = parentIncidentMentions({url:row.url,summary:w.text},policy)
+   .filter(s => s.binding === 'explicit-facility' && s.unit && s.occurrenceDate);
+  const scopes = new Set(proof.map(frameKey));
+  return scopes.size === 1 ? [...scopes][0] : null;
+ };
+ const firstOccurrence = new Map(), candidates = [];
+ const operational = /\b(?:restored|reopened|resumed|evacuated|arrested|delivered)\b/iu;
+ function witnesses(detail) {
+  const procedural=(detail.reportedMilestones ?? []).filter(c =>
+   c.kind==='reported-procedural-progression' && orderedStages.get(c.family)?.has(c.from+'>'+c.to) &&
+   Array.isArray(c.scope) && c.scope.length).map(c=>({...c,semanticKey:[c.family,c.from,c.to,[...c.scope].sort()]}));
+  // No generic price/quantity movements, reported opinions, or a quote that
+  // merely restates the original. This stage reads the current typed change.
+  const operationalChanges=(detail.knowledgeState?.differences ?? []).flatMap(c=>{
+   if(c.kind!=='reported-knowledge-difference' || !c.fields?.includes('state') ||
+      !isAssertedIncidentScope(c.after?.text) || !operational.test(c.after.text) ||
+      operational.test(c.before?.text??'') || typeof c.before?.key!=='string' ||
+      typeof c.after?.key!=='string' || c.before.key===c.after.key || typeof c.scope!=='string') return [];
+   const type=operational.exec(c.after.text)[0].toLowerCase();
+   return [{...c,semanticKey:['operational-change',c.scope,type,c.after.key]}];
+  });
+  return [...procedural,...operationalChanges];
+ }
+ for(const detail of details) for(const {before,after,semanticKey} of witnesses(detail)) {
+  const {anchorUrl}=detail;
+  if(!before || !after || before.url === after.url || anchorUrl === after.url ||
+    !(before.reportedAt < after.reportedAt) || !detail.memberUrls?.includes(after.url) ||
+    !detail.memberUrls?.includes(before.url)) continue;
+  const old = source.get(anchorUrl), next = source.get(after.url), previous = source.get(before.url);
+  if(!safeTime(old) || !safeTime(next) || !safeTime(previous) || !old.sourceGroup || !next.sourceGroup ||
+    !previous.sourceGroup || previous.sourceGroup === next.sourceGroup || old.sourceGroup === next.sourceGroup) continue;
+  const sameId = indexed.get(anchorUrl);
+  if(sameId?.size !== 1 || indexed.get(after.url)?.size !== 1 || indexed.get(before.url)?.size !== 1) continue;
+  const [eventId] = sameId;
+  if(!indexed.get(after.url).has(eventId) || !indexed.get(before.url).has(eventId)) continue;
+  const qualifier = incidentScopes(after,next);
+  if(!qualifier || incidentScopes(before,previous) !== qualifier) continue;
+  const key = JSON.stringify([eventId,...semanticKey]);
+  const prior = firstOccurrence.get(key);
+  if(prior === undefined || after.reportedAt < prior) firstOccurrence.set(key,after.reportedAt);
+  candidates.push({key,anchorUrl,updateUrl:after.url,eventId,firstReportedAt:after.reportedAt,observedAt:next.firstObservedAt});
+ }
+ disclosures.scopedMilestones = firstOccurrence.size;
+ for(const row of candidates) {
+  if(row.firstReportedAt !== firstOccurrence.get(row.key) || referenceMs - row.firstReportedAt > 24*hour) continue;
+  const {key,...receipt} = row;
+  out.set(JSON.stringify(receipt),receipt);
+ }
+ disclosures.qualifiedUpdates = out.size;
+ return {verifiedUpdates:[...out.values()],metrics:disclosures};
+}

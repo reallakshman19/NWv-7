@@ -271,6 +271,27 @@ export function upAheadOccurrenceKey(item) {
   const link = listingLink(item);
   return lineageKeys(item).find(k => k.startsWith('occ:')) || (link ? `link:${link}:${slot(item)}` : aliases(item)[0] || `title:${textKey(item.title)}:${slot(item)}`);
 }
+// Provider IDs are not always scoped to one event session. A bare ID
+// cannot join two slots or make a day-only notice a bridge between them.
+function agreesOnExplicitOccurrence(a,b){
+  if(categoryKey(a)!=='event'||categoryKey(b)!=='event')return true;
+  const conflict=(x,y)=>Boolean(x&&y&&x!==y);
+  const city=x=>textKey(x.city||x.locationCanonical||x.region);
+  const venue=x=>textKey(x.venue||x.venueName||x.address);
+  const session=x=>String(x.sessionId||'');
+  if(conflict(city(a),city(b))||conflict(venue(a),venue(b))||session(a)!==session(b))return false;
+  const scope=x=>JSON.stringify([upAheadDateKey(x),startKey(x),city(x),venue(x),session(x)]);
+  if(scope(a)===scope(b))return true;
+  const aRevisesB=Boolean(a.revisionOf&&a.revisionOf===b.occurrenceId);
+  const bRevisesA=Boolean(b.revisionOf&&b.revisionOf===a.occurrenceId);
+  if(aRevisesB===bRevisesA)return false;
+  const linkA=occurrenceLink(a.link||a.url),linkB=occurrenceLink(b.link||b.url);
+  if(linkA&&linkA===linkB)return true;
+  const issuer=x=>textKey(x.sourceGroup||x.source);
+  const record=x=>x.sourceObservationId||x.id||x.canonicalId;
+  return Boolean(issuer(a)&&issuer(a)===issuer(b)&&record(a)&&record(a)===record(b));
+}
+
 // A synchronous merge owns its comparison features. Inputs are never
 // mutated in this pass: combining a revision creates a new object, so a
 // replacement cannot inherit stale lineage, aliases or date features.
@@ -301,7 +322,7 @@ function createOccurrenceComparison(){
     if(a.sessionId&&b.sessionId&&String(a.sessionId)!==String(b.sessionId))return false;
     const explicitA=ids(a),explicitB=ids(b);
     if(explicitA.length&&explicitB.length&&!explicitA.some(id=>explicitB.includes(id)))return false;
-    if(explicitA.some(id=>explicitB.includes(id)))return true;
+    if(explicitA.some(id=>explicitB.includes(id)))return agreesOnExplicitOccurrence(a,b);
     const x=features(a),y=features(b);
     const scopedListing=a.sourceObservationId||b.sourceObservationId
       ||(a.publicationOnlyId&&b.publicationOnlyId&&a.id===b.id&&x.category==='event'&&y.category==='event');
@@ -333,7 +354,7 @@ export function sameUpAheadOccurrence(a, b) {
   const explicitA = [a.occurrenceId, a.revisionOf].filter(Boolean);
   const explicitB = [b.occurrenceId, b.revisionOf].filter(Boolean);
   if (explicitA.length && explicitB.length && !explicitA.some(x => explicitB.includes(x))) return false;
-  if (explicitA.some(x => explicitB.includes(x))) return true;
+  if (explicitA.some(x => explicitB.includes(x))) return agreesOnExplicitOccurrence(a,b);
   const scopedListing = a.sourceObservationId || b.sourceObservationId
     || (a.publicationOnlyId && b.publicationOnlyId && a.id === b.id
       && categoryKey(a) === 'event' && categoryKey(b) === 'event');
@@ -450,6 +471,11 @@ export function mergeUpAheadItems(items, { preferEventCategory = false } = {}) {
       merged[i]=combineOccurrence(a,b,latest);
       merged.splice(j,1); changed=true; break outer;
     }
+  }
+  const occurrences=new Map();
+  for(const row of merged)occurrences.set(row.occurrenceKey,(occurrences.get(row.occurrenceKey)||0)+1);
+  for(const row of merged)if(occurrences.get(row.occurrenceKey)>1&&categoryKey(row)==='event'){
+    row.occurrenceKey='event-slot:'+JSON.stringify([row.occurrenceKey,upAheadDateKey(row),startKey(row),textKey(row.city||row.locationCanonical||row.region),textKey(row.venue||row.venueName||row.address),row.sessionId||'',occurrenceLink(row.link||row.url)||row.id||'']);
   }
   return merged.sort((a,b)=>(context.features(a).day||'').localeCompare(context.features(b).day||'') || upAheadOccurrenceKey(a).localeCompare(upAheadOccurrenceKey(b)));
 }

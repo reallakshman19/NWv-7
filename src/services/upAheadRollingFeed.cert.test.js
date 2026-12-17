@@ -41,7 +41,7 @@ afterEach(() => {
 
 describe('rolling Up Ahead feed', () => {
   it('keeps omitted active events, updates revised items, appends new items and prunes each expiry', () => {
-    const workshop = event('workshop', { occurrenceId: 'workshop-occurrence' });
+    const workshop = event('workshop', { occurrenceId: 'workshop-occurrence', url:'https://events.example/workshop' });
     const expo = event('expo', { eventStartAt: NOW - 2 * DAY });
     const alert = event('road-alert', { category: 'alerts', eventStartAt: null, eventEndAt: null, expiryAt: NOW + HOUR });
     const offer = event('sale', { category: 'shopping', eventStartAt: null, eventEndAt: null, expiryAt: NOW + 12 * HOUR });
@@ -51,7 +51,7 @@ describe('rolling Up Ahead feed', () => {
     expect(ids(loadFromCache().sections.events).sort()).toEqual(['expo', 'workshop']);
     expect(loadFromCache().sections.alerts).toEqual([]);
     expect(ids(loadFromCache().sections.shopping)).toEqual(['sale']);
-    const rescheduled = event('workshop', { occurrenceId: 'workshop-occurrence', eventStartAt: NOW + 3 * DAY, eventEndAt: NOW + 3 * DAY + HOUR });
+    const rescheduled = event('workshop', { occurrenceId: 'workshop-occurrence', revisionOf:'workshop-occurrence', url:'https://events.example/workshop', eventStartAt: NOW + 3 * DAY, eventEndAt: NOW + 3 * DAY + HOUR });
     saveToCache(snapshot(Date.now(), rescheduled, event('concert')));
     const retained = loadFromCache();
     expect(ids(retained.sections.events).sort()).toEqual(['concert', 'expo', 'workshop']);

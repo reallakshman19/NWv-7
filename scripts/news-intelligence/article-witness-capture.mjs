@@ -3,6 +3,8 @@
 import {createHash} from 'node:crypto';
 import {JSDOM} from 'jsdom';
 import {ARTICLE_WITNESS_SCHEMA,articleParentMentions,versionEvidenceKey} from '../../src/services/newsIntelligence/articleWitnesses.mjs';
+import {parseSourcePublicationClock} from '../../src/utils/sourcePublicationClock.js';
+import {inferPastIncidentWeekday} from '../../src/utils/dateExtractor.js';
 import {parentIncidentMentions} from '../../src/services/newsIntelligence/parentIncident.mjs';
 
 const ua='NWInsightEvidence';
@@ -111,7 +113,7 @@ function bodySentenceDigests(body){
  }
  return [...seen];
 }
-export function extractArticleWitness({html,target,hosts,report,policy,observedAt,pageSha256,onReject=()=>{},onAttribution=null,agencyAliases={}}){
+export function extractArticleWitness({html,target,hosts,report,policy,observedAt,pageSha256,onReject=()=>{},onAttribution=null,onInferredDate=null,onPublicationClock=null,agencyAliases={}}){
  const dom=new JSDOM(html);const doc=dom.window.document;
  const reject=reason=>{onReject(reason);return null;};
  try{
@@ -126,6 +128,18 @@ export function extractArticleWitness({html,target,hosts,report,policy,observedA
   if(!headlineAgreement(report.title,article?.headline??doc.querySelector('meta[property="og:title"]')?.content??doc.querySelector('h1')?.textContent))return reject('headline-mismatch');
   const articlePublishedAt=iso(article?.datePublished??doc.querySelector('meta[property="article:published_time"]')?.content);
   if(!Number.isFinite(articlePublishedAt)||articlePublishedAt>observedAt||Math.abs(articlePublishedAt-report.publishedAt)>86400000)return reject('publication-date-unverified');
+  const exactVersion=matched.length===1&&Number.isFinite(report.publishedAt)&&Math.abs(articlePublishedAt-report.publishedAt)<=60000&&
+    Number.isFinite(report.firstObservedAt)&&observedAt>=report.firstObservedAt;
+  const primaryClock=exactVersion?parseSourcePublicationClock(article?.datePublished):null;
+  const alternate=doc.querySelector('meta[property="article:published_time"]')?.content;
+  const alternateEpoch=iso(alternate),alternateClock=parseSourcePublicationClock(alternate);
+  const conflictingClock=primaryClock&&Number.isFinite(alternateEpoch)&&
+    (Math.abs(primaryClock.epochMs-alternateEpoch)>60000||Boolean(alternateClock&&alternateClock.localDate!==primaryClock.localDate));
+  const clock=conflictingClock?null:primaryClock;
+  if(clock&&onPublicationClock)onPublicationClock({
+   url:report.url,reportKey:versionEvidenceKey(report),observedAt,articlePublishedAt,pageSha256,
+   provenance:'exact-structured-datePublished',...clock
+  });
   const element=doc.querySelector('article');
   if(element)for(const node of element.querySelectorAll('aside,nav,footer,script,style,[hidden],[aria-hidden="true"]'))node.remove();
   const visibleBody=[...element?.querySelectorAll('p')??[]].slice(0,50).map(e=>e.textContent).join('\n');
@@ -137,7 +151,20 @@ export function extractArticleWitness({html,target,hosts,report,policy,observedA
     visibleBodySentenceDigests:claim.agencyCredit?bodySentenceDigests(visibleBody):[]});
   }
   if(!body.trim())return reject('article-body-unavailable');
-  const lines=body.slice(0,32000).replace(/\r/gu,'').split(/\n+|(?<!\bNo)[.!?](?=\s)/u);
+  const lines=body.slice(0,32000).replace(/\r/gu,'').split(/\n+|(?<!\bNo)[.!](?=\s)|(?<=\?)(?=\s)/u);
+  if(onInferredDate&&clock){
+   const inferred=new Map();
+   // Some structured bodies concatenate paragraphs without whitespace.
+   const temporalLines=body.slice(0,32000).replace(/\r/gu,'').split(/\n+|(?<!\bNo|\bMr|\bMs|\bDr|\bProf)[.!]+(?=\s|\p{Lu})|(?<=\?)(?=\s|\p{Lu})/u);
+   for(const line of temporalLines){
+    const scope=line.trim().replace(/\s+/gu,' '),candidate=inferPastIncidentWeekday(scope,clock.sourceTimestamp);
+    if(!candidate)continue;
+    const proof={...candidate,scopeSha256:createHash('sha256').update(scope).digest('hex')};
+    if(!inferred.has(proof.scopeSha256))inferred.set(proof.scopeSha256,proof);
+   }
+   if(inferred.size===1)onInferredDate({url:report.url,reportKey:versionEvidenceKey(report),observedAt,
+    articlePublishedAt,pageSha256,sourceTimestamp:clock.sourceTimestamp,occurrenceBinding:'unverified',...inferred.values().next().value});
+  }
   const matches=[],otherMentions=[];
   for(const line of lines){
    const span=line.trim().replace(/\s+/gu,' ');
@@ -164,7 +191,7 @@ export function extractArticleWitness({html,target,hosts,report,policy,observedA
 export async function captureArticleWitnesses({reports,allowedHosts,policy,fetcher=fetch,now=Date.now,signal,agencyAliases=null}){
  if(!Array.isArray(reports)||reports.length>maxTargets||!Array.isArray(allowedHosts)||allowedHosts.length>40||
     allowedHosts.some(x=>typeof x!=='string'||!publicName.test(x)))throw Error('Explicit bounded public source scope required');
- const hosts=new Set(allowedHosts),robots=new Map(),counts=new Map(),paused=new Set(),records=[],diagnostics=[],attributionRecords=[];
+ const hosts=new Set(allowedHosts),robots=new Map(),counts=new Map(),paused=new Set(),records=[],diagnostics=[],attributionRecords=[],relativeDateRecords=[],publicationClockRecords=[];
  const budget=AbortSignal.timeout(65000),workSignal=signal?AbortSignal.any([budget,signal]):budget;
  for(const report of reports){
   signal?.throwIfAborted();
@@ -183,11 +210,12 @@ export async function captureArticleWitnesses({reports,allowedHosts,policy,fetch
    if(page.status===429||page.status===503){paused.add(target.origin);throw Error('throttled');}
    if(!page.text){diagnostics.push({url:report.url,status:'source-unavailable'});continue;}
    let rejection;
-   const witness=extractArticleWitness({html:page.text,target,hosts,report,policy,observedAt:now(),pageSha256:page.sha256,onReject:reason=>{rejection=reason;},
+   const witness=extractArticleWitness({html:page.text,target,hosts,report,policy,observedAt:now(),pageSha256:page.sha256,onInferredDate:row=>relativeDateRecords.push(row),onPublicationClock:row=>publicationClockRecords.push(row),onReject:reason=>{rejection=reason;},
     ...(agencyAliases?{agencyAliases,onAttribution:r=>attributionRecords.push(r)}:{})});
    if(witness)records.push(witness);
    diagnostics.push({url:report.url,status:witness?(witness.precision==='dated-unit'?'captured':'captured-facility-only'):rejection??'no-confirmed-article-witness'});
   }catch{diagnostics.push({url:report.url,status:'source-unavailable'});}
  }
- return {version:ARTICLE_WITNESS_SCHEMA,records,diagnostics,...(agencyAliases?{attributionRecords}:{})};
+ return {version:ARTICLE_WITNESS_SCHEMA,records,diagnostics,...(agencyAliases?{attributionRecords}:{}),
+  ...(relativeDateRecords.length?{relativeDateRecords}:{}),...(publicationClockRecords.length?{publicationClockRecords}:{})};
 }

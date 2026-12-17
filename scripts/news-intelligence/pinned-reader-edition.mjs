@@ -6,7 +6,10 @@ import {join} from 'node:path';
 import {selectDistinctIssues} from '../../src/services/insightIssuePresentation.mjs';
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 export async function readPinnedReaderEdition(dir,authority){
- const bytes=await readFile(join(dir,'manifest.json')),manifest=JSON.parse(bytes);
+ const bytes=await readFile(join(dir,'manifest.json'));
+ assert.match(authority.manifestSha256??'',/^[a-f0-9]{64}$/u,'Independently pinned manifest SHA256 required');
+ assert.equal(sha(bytes),authority.manifestSha256,'Pinned manifest hash drift');
+ const manifest=JSON.parse(bytes);
  for(const key of ['referenceMs','rankedAt','rankingPolicyVersion','preferenceFingerprint'])
   assert.ok(authority[key]!==undefined&&manifest[key]===authority[key],'Reader edition and producer disagree on '+key);
  const file=manifest.candidatePool?.file;

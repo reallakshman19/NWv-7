@@ -38,7 +38,7 @@ describe('A09 integration with earlier date and provenance repairs', () => {
     expect(mergeUpAheadItems([base,tomorrow])).toHaveLength(2);
     expect(mergeUpAheadItems([{...base,sessionId:'morning'},{...base,sessionId:'evening'}])).toHaveLength(2);
     const old = {...base,occurrenceId:'official-event',observedAt:now-1000};
-    const revised = {...tomorrow,occurrenceId:'official-event',observedAt:now};
+    const revised = {...tomorrow,occurrenceId:'official-event',revisionOf:'official-event',observedAt:now};
     expect(sameUpAheadOccurrence(old,revised)).toBe(true);
     expect(mergeUpAheadItems([old,revised])).toMatchObject([{eventDateKey:'2026-11-21'}]);
   });

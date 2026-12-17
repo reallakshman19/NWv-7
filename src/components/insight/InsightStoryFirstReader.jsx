@@ -22,6 +22,7 @@ import InsightKnowledgeSummary from './InsightKnowledgeSummary.jsx';
 import InsightEvolutionEvidence from './InsightEvolutionEvidence.jsx';
 import InsightReaderMedia from './InsightReaderMedia.jsx';
 import InsightRelatedCoverage from './InsightRelatedCoverage.jsx';
+import InsightIdentifierVenn from './InsightIdentifierVenn.jsx';
 import {relatedCoverageForEdition} from '../../services/insightRelatedCoverage.mjs';
 import {storyFirstMediaRow} from '../../services/insightStoryFirstMedia.js';
 // Same layout breakpoint as InsightBriefing.css; no user-agent guessing.
@@ -65,6 +66,7 @@ function StoryReader({publication,authority}){
  const alternateMedia=useMemo(()=>storyFirstMediaRow(alternateStory),[alternateStory]);
  const shownMedia=alternateStory?alternateMedia:mediaById.get(current?.id);
  const {detail,loading,error,retry}=useStoryFirstDetail(showReader?shownStory:null);
+ const compareStories=useMemo(()=>[...edition.stories,...(current?.alternateBriefings??[])],[edition.stories,current]);
  const cutoff=manifest.referenceMs-prefs.historyHours*3600000;
  // Producer already projected the full configured window. Only a shorter
  // or legacy publication needs local retention projection (no NLP/model).
@@ -75,9 +77,6 @@ function StoryReader({publication,authority}){
  const back=()=>{setMobileDetail(false);requestAnimationFrame(()=>listRef.current?.querySelector('[aria-current="true"]')?.focus({preventScroll:true}));};
  const published=edition.provenance!=='current-rank';
  const stale=publication.observedAt-manifest.referenceMs>insightPolicy.freshMaxAgeHours*3600000;
- const otherAngles=current?.alternateBriefings?.filter(s=>s.coverageRelationship!=='unverified-previous-alternate')??[];
- const unverified=current?.alternateBriefings?.filter(s=>s.coverageRelationship==='unverified-previous-alternate')??[];
- const openAlternate=id=>{setAlternate(id===current.id?null:id);setFocusAngle(null);};
  return <div className="page-container insight-page">
   <Header title="Insight" stateLabel={published?'Published intelligence':'Current ranking'} stateType={published?'stale':'live'} shellRuntimeProps={shellRuntimeProps} actions={<button type="button" className="header__action-btn" aria-label="Refresh Insight publication" onClick={publication.refresh}>↻</button>}/>
   <div className="modern-container" data-insight-readiness="content" data-insight-source="story-first-publication" data-insight-provenance={edition.provenance}>
@@ -109,10 +108,9 @@ function StoryReader({publication,authority}){
         <h2 ref={headingRef} tabIndex={-1}>{shownStory.title}</h2>
         {prefs.showImages&&<InsightReaderMedia row={shownMedia} placement="detail" eager decodeBeforeReveal/>}
        </div>
-       {otherAngles.length>0&&<details className="ib-coverage-note"><summary>Other angles on this issue ({otherAngles.length})</summary><p className="ib-meta">{current.episodeStatus==='source-supported'?'These briefings cover the same incident. Updates and reactions retain their own sources and dates.':'Explore different reports on this issue. Each briefing retains its own sources.'}</p>{[current,...otherAngles].map(s=><p key={s.id}><button type="button" aria-pressed={shownStory.id===s.id} onClick={()=>openAlternate(s.id)}>{s.title}</button></p>)}</details>}
-       {unverified.length>0&&<details className="ib-coverage-note"><summary>Previously linked coverage · not verified ({unverified.length})</summary><p className="ib-meta">These briefings were already linked to this issue. We have not verified that they cover the same incident.</p>{[current,...unverified].map(s=><p key={s.id}><button type="button" aria-pressed={shownStory.id===s.id} onClick={()=>openAlternate(s.id)}>{s.title}</button></p>)}</details>}
-       {alternateStory?.coverageRelationship==='unverified-previous-alternate'&&<p className="ib-meta" role="status">This briefing has not been verified as part of this incident.</p>}
+       {current.alternateBriefings?.length>0&&<details className="ib-coverage-note"><summary>Other angles on this issue ({current.alternateBriefings.length})</summary><p className="ib-meta">{current.episodeStatus==='source-supported'?'These briefings cover the same incident. Updates and reactions retain their own sources and dates.':'Explore different reports on this issue. Each briefing retains its own sources.'}</p>{[current,...current.alternateBriefings].map(s=><p key={s.id}><button type="button" aria-pressed={shownStory.id===s.id} onClick={()=>{setAlternate(s.id===current.id?null:s.id);setFocusAngle(null);}}>{s.title}</button></p>)}</details>}
        {!alternateStory&&<InsightRelatedCoverage key={current.id} matches={related?.get(current.id)} stories={edition.stories} onOpen={openRelated}/>}
+       <InsightIdentifierVenn key={shownStory.id+':'+manifest.referenceMs} story={shownStory} detail={detail} stories={compareStories} recommended={related?.get(current.id)}/>
        {!alternateStory&&current.originSummary?<details className="ib-meta"><summary>{current.reportCount} reports · view sources</summary><span className="ib-meta">{current.originSummary.creditedAgencies.length} credited agencies · {current.originSummary.publisherEstimates.length} likely original publishers · {current.originSummary.unverifiedReports} reports with unclear origin · {current.reportCount} reports <span title="These are source-evidence categories, not proof of independent journalism">ⓘ</span></span></details>:!alternateStory&&Number.isInteger(current.originCount)&&<span className="ib-meta">{current.originCount} estimated reporting sources · {current.reportCount} reports</span>}
        {!alternateStory&&current.editorialScore&&manifest.editorialPolicy&&<details className="ib-coverage-note"><summary>Why this story · priority score {(current.editorialScore.score*100).toFixed(0)}/100</summary>{Object.entries(current.editorialScore.values).map(([name,value])=><p key={name} className="ib-meta">{name.replace(/([A-Z])/g,' $1')} · {Math.round(value*100)}% evidence score × {Math.round(((personal.weights||manifest.editorialPolicy.weights)[name]||0)*100)}% weight</p>)}{current.ageRanking&&<p className="ib-meta">Age day {current.ageRanking.day??'unknown'} · base issue position {current.ageRanking.baseRank} · +{current.ageRanking.penalty} age penalty · adjusted priority {current.ageRanking.adjustedRank}. A source-backed reported change can restart ageing.</p>}<p className="ib-meta">This score reflects story priority, not the accuracy of the reporting.</p></details>}
        {detail&&<InsightKnowledgeSummary knowledge={detail.knowledgeState} milestones={detail.reportedMilestones} cutoff={cutoff}/>}

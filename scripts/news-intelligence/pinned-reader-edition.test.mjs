@@ -16,16 +16,17 @@ test('pinned producer replay rejects a different reader edition or altered pool 
  try{
   await writeFile(join(dir,file),body);
   await writeFile(join(dir,'manifest.json'),JSON.stringify(manifest));
-  const accepted=await readPinnedReaderEdition(dir,authority);
+   const pin={...authority,manifestSha256:createHash('sha256').update(JSON.stringify(manifest)).digest('hex')};
+  const accepted=await readPinnedReaderEdition(dir,pin);
   assert.deepEqual(accepted.pool.stories,[{id:'source-1'}]);
   for(const key of Object.keys(authority)){
-   await assert.rejects(()=>readPinnedReaderEdition(dir,{...authority,[key]:'different'}),/disagree/);
+   await assert.rejects(()=>readPinnedReaderEdition(dir,{...pin,[key]:'different'}),/disagree/);
   }
   await writeFile(join(dir,'manifest.json'),JSON.stringify({...manifest,stories:[{id:'source-2'}]}));
-  await assert.rejects(()=>readPinnedReaderEdition(dir,authority),/original ranked cards/);
+  await assert.rejects(()=>readPinnedReaderEdition(dir,pin),/manifest hash drift/);
   await writeFile(join(dir,'manifest.json'),JSON.stringify(manifest));
   await writeFile(join(dir,file),body+' ');
-  await assert.rejects(()=>readPinnedReaderEdition(dir,authority),/hash drift/);
+  await assert.rejects(()=>readPinnedReaderEdition(dir,pin),/pool hash drift/);
   await writeFile(join(dir,'manifest.json'),JSON.stringify({...manifest,candidatePool:{file:'../'+file,count:1}}));
   await assert.rejects(()=>readPinnedReaderEdition(dir,authority));
  }finally{await rm(dir,{recursive:true,force:true});}

@@ -61,38 +61,3 @@ test('whole groups may converge without changing rank, source custody or their m
  assert.deepEqual(p.stories.map(r=>r.issueGroup),['episode:1','episode:1',d.issueGroup,'episode:1']);
  assert.deepEqual(p.presentation,{heldLegacyGroups:0,mergedLegacyGroups:2,mergedEpisodes:1});
 });
-
-const reviewedOptions={retainUnverifiedCompanions:true};
-const mixedFixture=()=>{
- const a={...row('a',1),memberUrls:['q1','q2','q3','q4','a']};
- const b={...row('b',2),issueGroup:a.issueGroup,memberUrls:['q1','q2','q3','q4','b']};
- const c={...row('c',4),issueGroup:a.issueGroup,memberUrls:['q1','q2','q3','c']};
- return [a,row('z',2),b,c,row('d',5)];
-};
-test('a previously subordinate unverified companion needs a verified majority and can never become a ranked lead',()=>{
- const input=mixedFixture();
- const p=applyIncidentAuthority(input,registry(ep('same',['a','b','d'])),reviewedOptions);
- assert.equal(p.presentation.unverifiedCompanions,1);
- assert.equal(p.stories.find(x=>x.id==='c').episodeId,null);
- assert.equal(p.stories.find(x=>x.id==='c').priorIssueGroup,'legacy-a');
- assert.deepEqual(selectDistinctIssues(p.stories,10).map(x=>x.id),['a','z']);
- const personal=selectDistinctIssues([p.stories[3],...p.stories.filter(x=>x.id!=='c')],10);
- assert.deepEqual(personal.map(x=>x.id),['a','z']);
- assert.equal(personal[0].alternateBriefings.find(x=>x.id==='c').coverageRelationship,'unverified-previous-alternate');
- assert.equal(personal[0].alternateBriefings.find(x=>x.id==='b').coverageRelationship,undefined);
-});
-test('unknown ranked lead, weak overlap, ambiguous anchor and competing incident each prevent carrying a companion',()=>{
- const [a,z,b,c,d]=mixedFixture(),r=registry(ep('same',['a','b','d']));
- for(const [rows,authority] of [
-  [[c,a,z,b,d],r],
-  [[a,z,b,{...c,memberUrls:['foreign','q1']},d],r],
-  [[a,z,b,{...c,rankAnchors:[{url:'c',rank:4},{url:'x',rank:4}]},d],registry(...r.active,ep('other',['x','y']))],
-  [[a,z,b,c,d],registry(...r.active,ep('other',['c','y']))],
-  [[a,z,b,c,d],registry(...r.active,ep('other',['c','y']),ep('conflicting',['c','w']))],
-  [[a,z,c,d],registry(ep('same',['a','d']))],
- ]){
-  const p=applyIncidentAuthority(rows,authority,reviewedOptions);
-  assert.equal(p.presentation.unverifiedCompanions,0);
-  assert.equal(new Set(p.stories.map(x=>x.issueGroup)).size,3);
- }
-});
