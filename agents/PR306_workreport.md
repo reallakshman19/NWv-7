@@ -88,3 +88,9 @@ Next: CNIE-06A/B common source-local mention/event relation model; do not lower 
 - [x] Bump persisted mention-frame schema for new unit and facility binding fields. Warm and cold actual producer manifests matched byte-for-byte.
 - [x] Pinned archived graph replay reaches 5→1. Actual producer reaches 5→2, with all five original briefings reachable, all 63 archive URLs retained in the pool, 62 reachable in the two selected cards, five unrelated leads separate, and the Main snapshot byte-identical. Eleven focused Node tests pass.
 - [ ] Close the remaining source-supported core split and rerun browser/holdout. The archive replay is not a live consumer acceptance claim.
+
+### CNIE-08D — Exact five-card incident converged in the actual publisher
+- [x] Before admitting context-only reports, reconcile a detached locality core only when every member has corroborated cross-core support to a unique named facility, with no conflict, competing parent or unsupported second-hop bridge.
+- [x] Actual existing publisher, pinned Dec 16 edition: five reported cards → one Asansol card; 5/5 original briefing IDs accessible, 63/63 archived source URLs retained in the candidate pool (62/63 in the selected card), five unrelated baseline leads separate, and exact Main input snapshot byte-identical. The rescuer warning mentioning historical Silkyara remains in another candidate rather than being silently absorbed.
+- [x] Twelve focused Node cases passed. The benchmark is a known-case replay, not a blinded generalization claim.
+- [ ] Exact-head Chromium desktop/phone-width reading journeys and fresh holdout across other incidents. Windows Chrome not verified. The publisher switch remains off by default; no merge or deployment.

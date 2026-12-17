@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import config from '../config/news_intelligence.json' with {type:'json'};
 import {extractEventMentions} from '../src/services/newsIntelligence/eventMentions.mjs';
 import {prepareEventMentionIndex} from '../src/services/newsIntelligence/eventMentionIndex.mjs';
-import {sourceLocalParentIncidentLinks,verifiedEpisodeAnchors,attachUnboundIncidentReports} from '../src/services/newsIntelligence/parentIncident.mjs';
+import {sourceLocalParentIncidentLinks,verifiedEpisodeAnchors,attachUnboundIncidentReports,coalesceIncidentCores} from '../src/services/newsIntelligence/parentIncident.mjs';
 const policy=config.mentionPolicy;
 const article=(url,sourceGroup,title,summary='',publishedAt=0)=>({url,sourceGroup,title,summary,publishedAt});
 const a=article('a','p1','Emergency crews continue rescue after Mapleton mine blast');
@@ -103,3 +103,19 @@ test('unbound title requires a reciprocal direct edge, shared independent site w
  const badFrame=extractEventMentions({...bad,summary:'The explosion occurred at the Creekdale mine.'},policy);
  assert.deepEqual(attachUnboundIncidentReports({...args,frames:new Map([...frames,['w2',badFrame]])}).groups,groups);
 });
+
+test('reconciles a small locality core only with a single fully witnessed frozen facility core',()=>{
+ const groups=[['a','b','c'],['d','e']];
+ const all=groups.flat(),episode={anchorUrls:all,candidateIds:all};
+ const link=(leftId,rightId,key='site',unit='3')=>({leftId,rightId,evidence:{kind:'source-local-parent-incident',aliases:[{facilityKey:key,unit}]}});
+ const links=[link('d','a'),link('d','b'),link('e','a'),link('e','c')];
+ const result=coalesceIncidentCores({episode,groups,links});
+ assert.deepEqual(result.groups,[['a','b','c','d','e']]);assert.equal(result.reconciliations[0].proof.length,4);
+ assert.deepEqual(coalesceIncidentCores({episode,groups,links:links.slice(0,3)}).groups,groups);
+ assert.deepEqual(coalesceIncidentCores({episode,groups,links,cannotLinks:[{leftId:'e',rightId:'b'}]}).groups,groups);
+ assert.deepEqual(coalesceIncidentCores({episode,groups,links:[...links.slice(0,3),link('e','c','site','2')]}).groups,groups);
+ assert.deepEqual(coalesceIncidentCores({episode,groups,links:[...links.slice(0,2),link('e','a','other-site'),link('e','c','other-site')]}).groups,groups);
+ const competing=[...groups,['f','g','h']],expanded=competing.flat(),expandedLinks=[...links,link('d','f','other-site'),link('d','g','other-site'),link('e','f','other-site'),link('e','h','other-site')];
+ assert.deepEqual(coalesceIncidentCores({episode:{anchorUrls:expanded,candidateIds:expanded},groups:competing,links:expandedLinks}).groups,competing);
+});
+

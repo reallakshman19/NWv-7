@@ -156,6 +156,7 @@ export function verifiedEpisodeAnchors(episode,links){
 // relation plus two independently published direct site witnesses common to
 // the title-only report and its precise, already-qualified neighbour.
 export function attachUnboundIncidentReports({episode,groups,reports,candidates,frames,specialistLinks=[],cannotLinks=[]}){
+ if(!groups.length||!specialistLinks.length)return {groups,attachments:[]};
  const by=new Map(reports.map(r=>[r.url,r])), cs=new Map(candidates.map(c=>[c.anchorUrl,c]));
  const psets=new Map(candidates.map(c=>[c.id,new Set(c.memberUrls)]));
  const forbidden=new Set(cannotLinks.map(x=>JSON.stringify([x.leftId,x.rightId].sort())));
@@ -207,5 +208,72 @@ export function attachUnboundIncidentReports({episode,groups,reports,candidates,
   attachments.push({kind:'reciprocal-title-only-parent-attachment',url,...proof,limitation:'Attached report cannot provide witness or authority for any other attachment.'});
  }
  return {groups:next,attachments};
+}
+
+
+// Reconcile a wholly witnessed locality core with a larger facility core.
+// Membership is frozen for the pass: neither merged cores nor later title-only
+// attachments can underwrite another reconciliation.
+export function coalesceIncidentCores({episode,groups,links,cannotLinks=[]}){
+ if(groups.length<2)return {groups,reconciliations:[]};
+ const ids=new Map(episode.anchorUrls.map((u,i)=>[u,episode.candidateIds[i]]));
+ const pair=(u,v)=>JSON.stringify([u,v].sort());
+ const byPair=new Map(links.map(l=>[pair(l.leftId,l.rightId),l]));
+ const forbidden=new Set(cannotLinks.map(l=>pair(l.leftId,l.rightId)));
+ const named=(link)=>{
+  const e=link?.evidence;
+  if(!e||e.kind!=='source-local-parent-incident')return [];
+  const out=new Map();
+  for(const w of e.aliases||[]){
+   if(!out.has(w.facilityKey))out.set(w.facilityKey,new Set());
+   if(w.unit)out.get(w.facilityKey).add(w.unit);
+  }
+  if(e.authority==='independent-facility-confirmation'&&e.facilityProof?.length){
+   const keys=new Set(e.facilityProof.map(w=>w.key));
+   if(keys.size===1){
+    const [key]=keys;if(!out.has(key))out.set(key,new Set());
+    for(const w of e.facilityProof)if(w.unit)out.get(key).add(w.unit);
+   }
+  }
+  for(const s of [e.left,e.right])if(s?.unit&&out.has(s.key))out.get(s.key).add(s.unit);
+  return [...out].map(([key,units])=>({key,units:[...units]}));
+ };
+ const choices=new Map(),frozen=groups.map(g=>[...g]);
+ for(const [i,small] of frozen.entries()){
+  const targets=[];
+  for(const [j,large] of frozen.entries()){
+   if(i===j||large.length<=small.length||small.some(u=>large.some(v=>forbidden.has(pair(ids.get(u),ids.get(v))))))continue;
+   const witnesses=[];
+   for(const u of small){
+    const maps=new Map();
+    for(const v of large){
+     const link=byPair.get(pair(ids.get(u),ids.get(v)));
+     for(const identity of named(link)){
+      if(!maps.has(identity.key))maps.set(identity.key,[]);
+      maps.get(identity.key).push({from:u,to:v,link,units:identity.units});
+     }
+    }
+    witnesses.push(new Map([...maps].filter(([,xs])=>xs.length>=2)));
+   }
+   if(!witnesses.length)continue;
+   const common=[...witnesses[0].keys()].filter(key=>witnesses.every(m=>m.has(key)));
+   if(common.length!==1)continue;
+   const [facilityKey]=common,proof=witnesses.flatMap(x=>x.get(facilityKey));
+   const units=[...new Set(proof.flatMap(x=>x.units))];
+   if(units.length>1)continue;
+   targets.push({i,j,facilityKey,units,proof});
+  }
+  if(targets.length===1)choices.set(i,targets[0]);
+ }
+ const merged=new Map(),dropped=new Set(),reconciliations=[];
+ for(const [i,c] of choices){
+  if(choices.has(c.j))continue;
+  const prior=merged.get(c.j);
+  if(prior&&(prior.facilityKey!==c.facilityKey||new Set([...prior.units,...c.units]).size>1||
+    frozen[i].some(u=>prior.anchors.some(v=>forbidden.has(pair(ids.get(u),ids.get(v)))))))continue;
+  merged.set(c.j,{facilityKey:c.facilityKey,units:[...new Set([...(prior?.units||[]),...c.units])],anchors:[...(prior?.anchors||[]),...frozen[i]]});
+  dropped.add(i);reconciliations.push({kind:'source-witnessed-facility-core-reconciliation',from:frozen[i],into:frozen[c.j],facilityKey:c.facilityKey,proof:c.proof,limitation:'Frozen parent cores only; a common facility is not proof of the same individual occurrence.'});
+ }
+ return {groups:frozen.filter((_,i)=>!dropped.has(i)).map(g=>[...g,...(merged.get(frozen.indexOf(g))?.anchors||[])]),reconciliations};
 }
 
