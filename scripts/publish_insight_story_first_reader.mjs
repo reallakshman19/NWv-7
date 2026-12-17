@@ -28,6 +28,7 @@ const witnessPath=arg('--cnie-source-witnesses'), shadowPath=arg('--cnie-shadow-
 const freshnessPath=arg('--cnie-freshness-shadow-output');
 const pinnedReaderPath=arg('--cnie-pinned-reader-edition'),pinnedManifestSha=arg('--cnie-pinned-manifest-sha256');
 const exactAttachmentAudit=arg('--cnie-exact-attachment-audit')==='1';
+const officialIntakeCapture=arg('--cnie-official-intake-capture');
 const incidentEnabled=(arg('--cnie-episode-publication')??process.env.INSIGHT_EPISODE_PUBLICATION)==='1';
 const within=(path,root)=>resolvePath(path)===resolvePath(root)||resolvePath(path).startsWith(resolvePath(root)+'/')||resolvePath(path).startsWith(resolvePath(root)+'\\');
 if(witnessPath&&((!shadowPath&&!freshnessPath)||incidentEnabled||!arg('--store')||!arg('--output')||
@@ -44,6 +45,9 @@ if((pinnedReaderPath||pinnedManifestSha)&&(!pinnedReaderPath||!pinnedManifestSha
  [output,root,shadowPath].some(path=>within(path,pinnedReaderPath)||within(pinnedReaderPath,path))))
  throw Error('Pinned automatic replay requires an independent digest, copied inputs, and no manual witnesses');
 if(exactAttachmentAudit&&!pinnedReaderPath)throw Error('Exact attachment audit requires pinned private replay');
+if(officialIntakeCapture&&(!pinnedReaderPath||!pinnedManifestSha||!shadowPath||incidentEnabled||witnessPath||freshnessPath||
+ ['public','data',root,output,pinnedReaderPath,shadowPath].some(path=>within(officialIntakeCapture,path))))
+ throw Error('Official intake preview requires pinned private replay and a separate prospective capture folder');
 const read=async path=>JSON.parse(await readFile(path,'utf8'));
 const optional=async path=>{try{return await read(path);}catch(e){if(e.code==='ENOENT')return null;throw e;}};
 const atomic=async(path,data)=>{await writeFile(path+'.tmp',JSON.stringify(data));await rename(path+'.tmp',path);};
@@ -254,6 +258,37 @@ try{
     shadow.publication.exactOccurrenceAttachmentAudit=auditExactOccurrenceAttachments({registry:shadow.publication.registry,
      reports:projectLedgerAt([records],manifest.referenceMs,policy.historyHours),trackedUrls:tracked,referenceMs:manifest.referenceMs,
      policy:common.mentionPolicy,originEvidence:sourceOriginEvidence});
+   }
+   if(officialIntakeCapture){
+    const {realpath}=await import('node:fs/promises');
+    const actualCapture=await realpath(officialIntakeCapture);
+    if(['public','data',root,output,pinnedReaderPath,shadowPath].some(path=>within(actualCapture,path)))
+     throw Error('Official intake capture resolved into an archive or output path');
+    const {prepareProspectiveAzureIntake,readProspectiveReferenceCapture}=await import('./news-intelligence/replay-azure-official-reference.mjs');
+    const {projectOfficialIntakePreview}=await import('./news-intelligence/project-official-intake-preview.mjs');
+    const input=await readProspectiveReferenceCapture(actualCapture);
+    const prepared=prepareProspectiveAzureIntake(input);
+    // Date the intake by its actual new observation clock. Never try to
+    // place these versions in the frozen edition / normal ranked pool.
+    if(input.referenceMs<=manifest.referenceMs||
+      [input.official,input.other,input.analyst,input.later,input.early].some(c=>c.observedAt<=manifest.referenceMs))
+     throw Error('Prospective source records must be observed after the frozen reference');
+    const {authority,claims,referenceMs}=prepared;
+    const preview=projectOfficialIntakePreview({authority,claims,referenceMs});
+    const empty=projectOfficialIntakePreview({authority:[],claims,referenceMs});
+    const earlier=projectOfficialIntakePreview({authority,claims,referenceMs:manifest.referenceMs});
+    const conflicting=projectOfficialIntakePreview({authority,claims:prepared.wrongClaim?[prepared.wrongClaim]:[],referenceMs});
+    const oneOrigin=projectOfficialIntakePreview({authority:authority.map(a=>({...a,evidence:a.evidence.slice(0,1)})),claims,referenceMs});
+    const decor=card=>({...card,headline:prepared.results.sourceEvidence.later.title,sourceUrl:input.later.url});
+    shadow.publication.officialIntakePreview={mode:'prospective-private-publisher-preview',archiveReferenceMs:manifest.referenceMs,
+     intakeReferenceMs:referenceMs,manifestSha256:pinned.manifestSha256,initialAuthorityCount:0,
+     officialRecordsParsed:Number(Boolean(prepared.results.sourceEvidence.official)),
+     independentlyScopedAuthorityCount:authority.length,sourceClaimsParsed:claims.length,
+     cards:preview.cards.map(decor),decisions:preview.decisions,
+     controls:{noSeed:empty.cards.length,beforeIntake:earlier.cards.length,wrongScope:conflicting.cards.length,oneOrigin:oneOrigin.cards.length},
+     mainOrderPreserved:true,normalRankedCards:shadow.publication.insightWitnessProjection.baseline.length,
+     sourceCaptureDigests:Object.fromEntries(['official','other','analyst','later','early'].map(k=>[k,input[k].pageSha256])),
+     published:false};
    }
    await mkdir(dirname(resolvedShadow),{recursive:true});await atomic(resolvedShadow,shadow.publication);
    if(shadowCachePath){await mkdir(dirname(shadowCachePath),{recursive:true});await atomic(shadowCachePath,shadow.cache);}

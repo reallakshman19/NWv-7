@@ -1,8 +1,8 @@
 // Prospective source-capture fixture, not a live acquisition adapter.
 // No historic article admission is reconstructed from a fresh page capture.
 import {createHash} from 'node:crypto';
-import {readFile} from 'node:fs/promises';
-import {resolve,dirname} from 'node:path';
+import {readFile,realpath,stat} from 'node:fs/promises';
+import {resolve,dirname,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {JSDOM} from 'jsdom';
 import {projectExactIncidentAttachments} from '../../src/services/newsIntelligence/exactIncidentAttachment.mjs';
@@ -96,7 +96,7 @@ export function readSource(capture,mode){
  }finally{dom.window.close();}
 }
 
-export function replayProspectiveAzureReference({official,other,analyst,later,early,referenceMs}) {
+export function prepareProspectiveAzureIntake({official,other,analyst,later,early,referenceMs}) {
  const authority=readAzureAuthority(official),different=readAzureAuthority(other),
   seed=readSource(analyst,'analysis'),newer=readSource(later,'followup'),generic=readSource(early,'followup');
  const results={mode:'prospective-external-holdout',historicalAdmission:false,livePublication:false,sourceEvidence:{
@@ -104,36 +104,55 @@ export function replayProspectiveAzureReference({official,other,analyst,later,ea
  if(!authority||!different||seed.key!==authority.key||newer.key!==authority.key||
    seed.service!==authority.service||newer.service!==authority.service||seed.region!==authority.region||newer.region!==authority.region||
    seed.earliest>newer.published||seed.originId===newer.originId||seed.originId==='azure.status.microsoft'||
-   newer.published-authority.startedAt<=48*3600000||authority.id===different.id)return results;
+   newer.published-authority.startedAt<=48*3600000||authority.id===different.id)return {results,authority:[],claims:[],referenceMs};
  const scope=({facilityId,unitId,occurrenceDate,incidentType})=>({facilityId,unitId,occurrenceDate,incidentType});
  const seedRecord={...scope(authority),occurrenceKey:authority.key,incidentId:authority.key,officialOccurrenceId:authority.key,
   verified:true,verifiedAt:Math.max(official.observedAt,analyst.observedAt),
-  evidence:[{kind:'official',originId:'microsoft-azure',copyId:official.pageSha256,observedAt:official.observedAt},
-   {kind:'reporting',originId:seed.originId,copyId:seed.spanSha256,observedAt:analyst.observedAt}]};
+  evidence:[{kind:'official',originId:'microsoft-azure',copyId:official.pageSha256,observedAt:official.observedAt,sourceUrl:official.url,sourceVersion:official.pageSha256},
+   {kind:'reporting',originId:seed.originId,copyId:seed.spanSha256,observedAt:analyst.observedAt,sourceUrl:analyst.url,sourceVersion:analyst.pageSha256}]};
  const claim={...scope(authority),occurrenceKey:newer.key,officialOccurrenceId:newer.key,asOfStatus:'verified',
-  role:'response',reportId:later.url,sourceVersion:later.pageSha256,observedAt:later.observedAt};
- const run=(row,r=referenceMs,seeds=[seedRecord])=>projectExactIncidentAttachments({authority:seeds,claims:[row],referenceMs:r});
- results.positive=run(claim);
- // DNS record is a real negative, not another variation of the storage outage.
- results.negatives.sameIssuerOtherIncident=run({...claim,...scope(different),officialOccurrenceId:different.key});
- results.negatives.beforeCapture=run(claim,Math.min(official.observedAt,analyst.observedAt,later.observedAt)-1);
- results.negatives.noIndependentSeed=run(claim,referenceMs,[{...seedRecord,evidence:seedRecord.evidence.slice(0,1)}]);
+  role:'response',reportId:later.url,sourceUrl:later.url,originId:newer.originId,sourceVersion:later.pageSha256,observedAt:later.observedAt,
+  sourceEvidence:{kind:'scoped-official-link',spanSha256:newer.spanSha256}};
  results.publicationGapHours=(newer.published-authority.startedAt)/3600000;
+ const wrongClaim={...claim,...scope(different),officialOccurrenceId:different.key};
+ return {results,authority:[seedRecord],claims:[claim],wrongClaim,
+  beforeCaptureMs:Math.min(official.observedAt,analyst.observedAt,later.observedAt)-1,referenceMs};
+}
+
+export function replayProspectiveAzureReference(captures) {
+ const p=prepareProspectiveAzureIntake(captures), {results,authority,claims,referenceMs}=p;
+ if(!claims.length)return results;
+ const run=(rows,cutoff=referenceMs,seeds=authority)=>projectExactIncidentAttachments({authority:seeds,claims:rows,referenceMs:cutoff});
+ results.positive=run(claims);
+ results.negatives.sameIssuerOtherIncident=run([p.wrongClaim]);
+ results.negatives.beforeCapture=run(claims,p.beforeCaptureMs);
+ results.negatives.noIndependentSeed=run(claims,referenceMs,[{...authority[0],evidence:authority[0].evidence.slice(0,1)}]);
  return results;
 }
 
-async function replayFiles(path){
- const manifest=JSON.parse(await readFile(path,'utf8'));
- const captures={};
- for(const [name,row] of Object.entries(manifest.captures)){
-  const bytes=await readFile(resolve(dirname(path),row.file));
-  if(!Number.isSafeInteger(row.observedAt)||row.observedAt>manifest.referenceMs||digest(bytes)!==row.pageSha256)
-   throw Error('Unverified source digest or clock: '+name);
-  captures[name]={...row,html:bytes.toString('utf8')};
+export async function readProspectiveReferenceCapture(path){
+ const full=await realpath(path),root=dirname(full);
+ if((await stat(full)).size>16_384)throw Error('Reference capture manifest too large');
+ const manifest=JSON.parse(await readFile(full,'utf8'));
+ const keys=['official','other','analyst','later','early'];
+ if(!Number.isSafeInteger(manifest.referenceMs)||manifest.referenceMs<=0||manifest.referenceMs>Date.now()||
+  !manifest.captures||Object.keys(manifest.captures).length!==keys.length||keys.some(k=>!Object.hasOwn(manifest.captures,k)))
+  throw Error('Expected five exact capture roles and a non-future observation cutoff');
+ const captures={},seen=new Set();
+ for(const name of keys){
+  const row=manifest.captures[name];
+  if(!row||typeof row.file!=='string'||typeof row.url!=='string'||seen.has(row.url)||
+    !Number.isSafeInteger(row.observedAt)||row.observedAt<=0||row.observedAt>manifest.referenceMs||
+    !/^[a-f0-9]{64}$/u.test(row.pageSha256??''))throw Error('Unverified source metadata: '+name);
+  const file=await realpath(resolve(root,row.file)),info=await stat(file);
+  if(!file.startsWith(root+sep)||!info.isFile()||info.size>1_500_000)throw Error('Source capture outside bounded local folder');
+  const bytes=await readFile(file);
+  if(bytes.length>1_500_000||digest(bytes)!==row.pageSha256)throw Error('Unverified source digest: '+name);
+  seen.add(row.url);captures[name]={...row,html:bytes.toString('utf8')};
  }
- return replayProspectiveAzureReference({...captures,referenceMs:manifest.referenceMs});
+ return {...captures,referenceMs:manifest.referenceMs};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  if(!process.argv[2])throw Error('Provide a private manifest of captured HTML bytes and their true observation clocks');
- const receipt=await replayFiles(resolve(process.argv[2]));console.log(JSON.stringify(receipt,null,2));
+ const receipt=replayProspectiveAzureReference(await readProspectiveReferenceCapture(resolve(process.argv[2])));console.log(JSON.stringify(receipt,null,2));
 }
