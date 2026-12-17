@@ -5,7 +5,7 @@ import {auditPrimaryIncidentReadiness as audit} from './primary-incident-readine
 const date=Date.parse('2026-12-13T00:00:00Z'),h=3600000;
 const site='Explosion at Northvale No. 3 Colliery on 13 December 2026';
 const witness={sourceId:'release-1',url:'https://authority.example/releases/1',artifactSha256:'a'.repeat(64),publishedAt:date+24*h,observedAt:date+36*h,spans:[site.replace(/^Explosion/,'A blast')]};
-const report={url:'https://news.example/story',publishedAt:date+25*h,issueGroup:'unchanged',
+const report={url:'https://news.example/story',publishedAt:date+25*h,firstObservedAt:date+26*h,issueGroup:'unchanged',
  title:'District mine update',statements:['A blast at Northvale No. 3 Colliery prompted efforts to assist workers']};
 const args={receipts:[witness],reports:[report],referenceMs:date+48*h,policy:{nonPlaceWords:[]},approvedAuthorityOrigins:['https://authority.example']};
 const result=(re={},rep={},extra={})=>audit({...args,receipts:[{...witness,...re}],reports:[{...report,...rep}],...extra});
@@ -44,4 +44,7 @@ test('duplicate receipts fail closed; no vote counting from repeated authority',
 test('report after edition clock and missing evidence digest are rejected',()=>{
  assert.equal(result({}, {publishedAt:date+44*h}, {rankingMs:date+40*h}).rows[0].reason,'unverified-report');
  assert.equal(result({artifactSha256:'missing'}).authority.length,0);
+});
+test('new report source cannot be injected into an earlier ranked edition',()=>{
+ assert.equal(result({}, {firstObservedAt:date+41*h}, {rankingMs:date+40*h}).rows[0].reason,'unverified-report');
 });

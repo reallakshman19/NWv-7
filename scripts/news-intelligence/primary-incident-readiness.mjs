@@ -52,7 +52,8 @@ export function auditPrimaryIncidentReadiness({receipts,reports,referenceMs,rank
   const row={url:r?.url??null,group:r?.issueGroup??null};
   const hold=reason=>({...row,reason});
   if(typeof r?.url!=='string'||!r.url||reportCounts.get(r.url)!==1||
-     !validClock(r.publishedAt)||r.publishedAt>rankingMs||
+     !validClock(r.publishedAt)||!validClock(r.firstObservedAt)||
+     r.publishedAt>r.firstObservedAt||r.firstObservedAt>rankingMs||
      !Array.isArray(r.statements)||r.statements.some(x=>typeof x!=='string'||x.length>500))
    return hold('unverified-report');
   const spans=r.statements.flatMap(s=>bodyOnly(s,r.url,policy));
