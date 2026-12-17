@@ -1,0 +1,63 @@
+name: CNIE advisory source replay
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/common-news-intelligence-cnie01'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Retrieve pinned actual source archive
+        run: git fetch --no-tags --depth=1 origin 2487422a3203b2b500a74a7252b83fec2be0807c 0da177e5508f3704403cf4a649797f9ea716c252
+      - name: Replay archived Insight cards with source-supported incident authority
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts/cnie
+          node scripts/news-intelligence/replay-insight-incidents.mjs artifacts/cnie
+      - name: Exercise the actual incident reader producer on the pinned edition
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          input="$RUNNER_TEMP/cnie-incident-source"
+          mkdir -p "$input" artifacts/cnie/actual-reader
+          git archive 2487422a3203b2b500a74a7252b83fec2be0807c data/insight-story-first public/newsdata/sections_latest.json | tar -x -C "$input"
+          sha256sum "$input/public/newsdata/sections_latest.json" > artifacts/cnie/main-source.sha256
+          NODE_OPTIONS=--max-old-space-size=6144 node scripts/publish_insight_story_first_reader.mjs --store "$input/data/insight-story-first" --source "$input/public/newsdata" --output artifacts/cnie/actual-reader --cnie-episode-publication 1 2>&1 | tee artifacts/cnie/actual-reader.log
+          sha256sum -c artifacts/cnie/main-source.sha256
+      - name: Actual two-edition specialist replay and relationship diagnostics
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts/cnie
+          set -o pipefail
+          status=0
+          NODE_OPTIONS=--max-old-space-size=6144 node scripts/news-intelligence/replay-specialists.mjs > artifacts/cnie/specialists.json 2> artifacts/cnie/specialists.log || status=$?
+          cat artifacts/cnie/specialists.log
+          if [ "$status" -eq 0 ]; then
+            node -e 'const r=require("./artifacts/cnie/specialists.json");console.log(JSON.stringify(r.editions.map(e=>({referenceMs:e.referenceMs,reports:e.reports,active:e.active,baseline:e.baseline,candidate:e.candidate,stages:e.relationshipDiagnostics.stages,difficultNegativesTested:e.relationshipDiagnostics.difficultNegativesTested,reverseEqual:e.reverseEqual,coldEqual:e.coldEqual,sourceCustody:e.sourceCustody,specialist:e.specialist.metrics,baselineMs:e.baselineMs,candidateMs:e.candidateMs}))))'
+          fi
+          exit "$status"
+      - name: Verify the actual incident edition through Chromium
+        continue-on-error: true
+        run: |
+          npx playwright install --with-deps chromium
+          node scripts/news-intelligence/replay-insight-incidents-browser.mjs artifacts/cnie/actual-reader artifacts/cnie/browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cnie-advisory-evidence
+          path: artifacts/cnie/
+          if-no-files-found: warn

@@ -1,0 +1,226 @@
+{
+  "implementationCommit": "951d094b3b47271aca24b90d2da754c44d217134",
+  "sourceCommit": "2487422a3203b2b500a74a7252b83fec2be0807c",
+  "embeddingCommit": "0da177e5508f3704403cf4a649797f9ea716c252",
+  "scope": "Exact committed hybrid retrieval functions, real retained embeddings, exact archived entity features; isolated JS compatibility runtime with actual SHA-256 and IEEE-754 float decoding. No classification or final event-association claims.",
+  "reports": 4735,
+  "active": 300,
+  "entityExact": 4688,
+  "semanticExact": 4688,
+  "queryCount": 22,
+  "positive": {
+    "total": 18,
+    "global": 15,
+    "union": 18,
+    "details": [
+      {
+        "left": "https://livemint.com/market/nvidia-plunges-50-from-high-as-huang-scrutiny-lingers-over-firm-11797376576173.html",
+        "right": "https://thehindu.com/business/nvidia-shares-down-50-or-almost-29-tn-from-peak/article71820037.ece",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://bbc.co.uk/news/articles/cjx2r3pppwgwo",
+        "right": "https://aljazeera.com/news/2026/12/15/us-immigration-agent-who-shot-alex-pretti-charged-with-second-degree-murder?traffic_source=rss",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://bbc.co.uk/news/articles/cjx2r3pppwgwo",
+        "right": "https://ndtv.com/world-news/us-immigration-officer-charged-with-murder-in-shooting-death-of-alex-pretti-in-minneapolis-12469746",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://aljazeera.com/news/2026/12/15/us-immigration-agent-who-shot-alex-pretti-charged-with-second-degree-murder?traffic_source=rss",
+        "right": "https://ndtv.com/world-news/us-immigration-officer-charged-with-murder-in-shooting-death-of-alex-pretti-in-minneapolis-12469746",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://timesofindia.indiatimes.com/world/us/donald-trump-hosts-xi-jinping-for-private-dinner-in-miami-us-china-ai-guardrails-in-focus-for-talks/articleshow/136774126.cms",
+        "right": "https://thehindu.com/news/international/trump-gives-xi-the-vip-treatment-at-g20-but-little-substance-followed-their-meetings/article71820028.ece",
+        "global": false,
+        "union": true
+      },
+      {
+        "left": "https://bbc.co.uk/news/articles/cm4gn138dl9wo",
+        "right": "https://aljazeera.com/video/newsfeed/2026/12/15/russia-and-ukraine-free-1000-prisoners-of-war?traffic_source=rss",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://aljazeera.com/news/2026/12/15/trump-says-erdogans-turkiye-to-finally-get-f-35s-what-changed-at-g20?traffic_source=rss",
+        "right": "https://thehindu.com/news/international/trump-says-turkey-will-receive-f-35-warplanes-quickly/article71819899.ece",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://ndtv.com/world-news/donald-trump-to-sit-for-january-deposition-in-bbc-defamation-case-12469652",
+        "right": "https://aljazeera.com/news/2026/12/15/trump-to-sit-for-deposition-in-bbc-defamation-lawsuit-starting-january-19?traffic_source=rss",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://thehindu.com/news/national/chhattisgarh/chhattisgarh-government-blames-congress-over-vandalism-inside-assembly/article71819739.ece",
+        "right": "https://ndtv.com/india-news/tribal-protesters-vandalise-chhattisgarh-assembly-winter-session-adjourned-12469587",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://thehindu.com/news/national/west-bengal/west-bengal-asansol-coal-mine-explosion-workers-trapped-rescue-operations-live-updates-december-15-2026/article71816419.ece",
+        "right": "https://thehindu.com/news/national/west-bengal/opposition-corners-the-government-over-the-asansol-colliery-mishap/article71818475.ece",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://thehindu.com/news/national/west-bengal/west-bengal-asansol-coal-mine-explosion-workers-trapped-rescue-operations-live-updates-december-15-2026/article71816419.ece",
+        "right": "https://thehindu.com/news/national/west-bengal/bengal-mine-blast-workers-union-claims-it-warned-of-grave-danger-days-before-accident/article71817854.ece",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://thehindu.com/news/national/west-bengal/opposition-corners-the-government-over-the-asansol-colliery-mishap/article71818475.ece",
+        "right": "https://thehindu.com/news/national/west-bengal/bengal-mine-blast-workers-union-claims-it-warned-of-grave-danger-days-before-accident/article71817854.ece",
+        "global": false,
+        "union": true
+      },
+      {
+        "left": "https://thehindu.com/news/international/free-trade-agreement-about-to-be-signed-eu-and-india-must-conclude-bilateral-investment-treaty-soon-ambassador/article71818625.ece",
+        "right": "https://thehindu.com/opinion/op-ed/a-trade-bridge-to-a-stronger-india-eu-partnership/article71819090.ece",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://thehindu.com/news/international/free-trade-agreement-about-to-be-signed-eu-and-india-must-conclude-bilateral-investment-treaty-soon-ambassador/article71818625.ece",
+        "right": "https://hindustantimes.com/world-news/india-eu-set-to-sign-the-mother-of-all-trade-pacts-101797361293897.html",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://thehindu.com/news/international/free-trade-agreement-about-to-be-signed-eu-and-india-must-conclude-bilateral-investment-treaty-soon-ambassador/article71818625.ece",
+        "right": "https://ndtv.com/india-news/india-eu-to-sign-landmark-trade-deal-wednesday-26-eu-leaders-expected-at-dinner-for-pm-modi-12469488",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://thehindu.com/opinion/op-ed/a-trade-bridge-to-a-stronger-india-eu-partnership/article71819090.ece",
+        "right": "https://hindustantimes.com/world-news/india-eu-set-to-sign-the-mother-of-all-trade-pacts-101797361293897.html",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://thehindu.com/opinion/op-ed/a-trade-bridge-to-a-stronger-india-eu-partnership/article71819090.ece",
+        "right": "https://ndtv.com/india-news/india-eu-to-sign-landmark-trade-deal-wednesday-26-eu-leaders-expected-at-dinner-for-pm-modi-12469488",
+        "global": false,
+        "union": true
+      },
+      {
+        "left": "https://hindustantimes.com/world-news/india-eu-set-to-sign-the-mother-of-all-trade-pacts-101797361293897.html",
+        "right": "https://ndtv.com/india-news/india-eu-to-sign-landmark-trade-deal-wednesday-26-eu-leaders-expected-at-dinner-for-pm-modi-12469488",
+        "global": true,
+        "union": true
+      }
+    ]
+  },
+  "missed": {
+    "total": 12,
+    "global": 9,
+    "union": 12,
+    "details": [
+      {
+        "left": "https://livemint.com/market/nvidia-plunges-50-from-high-as-huang-scrutiny-lingers-over-firm-11797376576173.html",
+        "right": "https://thehindu.com/business/nvidia-shares-down-50-or-almost-29-tn-from-peak/article71820037.ece",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://timesofindia.indiatimes.com/world/us/donald-trump-hosts-xi-jinping-for-private-dinner-in-miami-us-china-ai-guardrails-in-focus-for-talks/articleshow/136774126.cms",
+        "right": "https://thehindu.com/news/international/trump-gives-xi-the-vip-treatment-at-g20-but-little-substance-followed-their-meetings/article71820028.ece",
+        "global": false,
+        "union": true
+      },
+      {
+        "left": "https://aljazeera.com/news/2026/12/15/trump-says-erdogans-turkiye-to-finally-get-f-35s-what-changed-at-g20?traffic_source=rss",
+        "right": "https://thehindu.com/news/international/trump-says-turkey-will-receive-f-35-warplanes-quickly/article71819899.ece",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://thehindu.com/news/national/chhattisgarh/chhattisgarh-government-blames-congress-over-vandalism-inside-assembly/article71819739.ece",
+        "right": "https://ndtv.com/india-news/tribal-protesters-vandalise-chhattisgarh-assembly-winter-session-adjourned-12469587",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://thehindu.com/news/national/west-bengal/west-bengal-asansol-coal-mine-explosion-workers-trapped-rescue-operations-live-updates-december-15-2026/article71816419.ece",
+        "right": "https://thehindu.com/news/national/west-bengal/opposition-corners-the-government-over-the-asansol-colliery-mishap/article71818475.ece",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://thehindu.com/news/national/west-bengal/west-bengal-asansol-coal-mine-explosion-workers-trapped-rescue-operations-live-updates-december-15-2026/article71816419.ece",
+        "right": "https://thehindu.com/news/national/west-bengal/bengal-mine-blast-workers-union-claims-it-warned-of-grave-danger-days-before-accident/article71817854.ece",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://thehindu.com/news/national/west-bengal/opposition-corners-the-government-over-the-asansol-colliery-mishap/article71818475.ece",
+        "right": "https://thehindu.com/news/national/west-bengal/bengal-mine-blast-workers-union-claims-it-warned-of-grave-danger-days-before-accident/article71817854.ece",
+        "global": false,
+        "union": true
+      },
+      {
+        "left": "https://thehindu.com/news/international/free-trade-agreement-about-to-be-signed-eu-and-india-must-conclude-bilateral-investment-treaty-soon-ambassador/article71818625.ece",
+        "right": "https://thehindu.com/opinion/op-ed/a-trade-bridge-to-a-stronger-india-eu-partnership/article71819090.ece",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://thehindu.com/news/international/free-trade-agreement-about-to-be-signed-eu-and-india-must-conclude-bilateral-investment-treaty-soon-ambassador/article71818625.ece",
+        "right": "https://hindustantimes.com/world-news/india-eu-set-to-sign-the-mother-of-all-trade-pacts-101797361293897.html",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://thehindu.com/news/international/free-trade-agreement-about-to-be-signed-eu-and-india-must-conclude-bilateral-investment-treaty-soon-ambassador/article71818625.ece",
+        "right": "https://ndtv.com/india-news/india-eu-to-sign-landmark-trade-deal-wednesday-26-eu-leaders-expected-at-dinner-for-pm-modi-12469488",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://thehindu.com/opinion/op-ed/a-trade-bridge-to-a-stronger-india-eu-partnership/article71819090.ece",
+        "right": "https://hindustantimes.com/world-news/india-eu-set-to-sign-the-mother-of-all-trade-pacts-101797361293897.html",
+        "global": true,
+        "union": true
+      },
+      {
+        "left": "https://thehindu.com/opinion/op-ed/a-trade-bridge-to-a-stronger-india-eu-partnership/article71819090.ece",
+        "right": "https://ndtv.com/india-news/india-eu-to-sign-landmark-trade-deal-wednesday-26-eu-leaders-expected-at-dinner-for-pm-modi-12469488",
+        "global": false,
+        "union": true
+      }
+    ]
+  },
+  "additionalRecoveredDiscovery": [
+    "bilateral diplomacy",
+    "incident response",
+    "trade negotiation"
+  ],
+  "maxFocused": 95,
+  "checks": {
+    "globalSame": true,
+    "activeOnly": true,
+    "channelsOk": true,
+    "allGlobalRetained": true,
+    "orderInvariant": true,
+    "uniqueFocused": true,
+    "exactSemanticCoverage": true
+  },
+  "elapsedMs": 23487,
+  "limitations": [
+    "Existing development labels, not independent.",
+    "Retrieval only; no recognition gain claimed.",
+    "Elapsed time includes two separate retrieval queries per anchor and reversal replay in isolated JS, not production performance."
+  ]
+}
