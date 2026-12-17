@@ -24,3 +24,7 @@ The [second DT Next original](https://www.dtnext.in/news/national/bengal-coal-mi
 ## Venn implication
 
 Give full occurrence-date weight only when the exact article version has a bounded occurrence mention linked to a named unit, the relative date is inferred against the source's local publication clock, and an eligible authoritative record agrees on unit, incident kind and date. A verified conflict vetoes the join. When the relation is inferred, retain the distinction and both links; do not make the date alone a bypass or a report-copy proof. Under this rubric item 32 qualifies **on manual review at the later observation clock only**. The draft still emits an unbound parser candidate; no machine date points were awarded in this audit.
+
+## Exact draft parser falsifiers
+
+Separately invoked the exact #316 weekday function and calendar dependency using a Monday local publication timestamp. The genuine affirmative control resolves correctly. **Three negative probes incorrectly resolve to December 13**: a denied explosion, a conditional explosion, and a weekday describing crew arrival rather than the explosion. These are fabricated minimal probes, not publisher observations. Do not award automatic full date weight. Require an affirmative occurrence and attach the day to that occurrence rather than a neighboring clause. Review the older absolute-date path against the same negatives before any automatic scoring.
