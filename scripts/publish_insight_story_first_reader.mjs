@@ -27,6 +27,7 @@ const root=arg('--store')||'data/insight-story-first',source=arg('--source')||'p
 const witnessPath=arg('--cnie-source-witnesses'), shadowPath=arg('--cnie-shadow-output');
 const freshnessPath=arg('--cnie-freshness-shadow-output');
 const pinnedReaderPath=arg('--cnie-pinned-reader-edition'),pinnedManifestSha=arg('--cnie-pinned-manifest-sha256');
+const exactAttachmentAudit=arg('--cnie-exact-attachment-audit')==='1';
 const incidentEnabled=(arg('--cnie-episode-publication')??process.env.INSIGHT_EPISODE_PUBLICATION)==='1';
 const within=(path,root)=>resolvePath(path)===resolvePath(root)||resolvePath(path).startsWith(resolvePath(root)+'/')||resolvePath(path).startsWith(resolvePath(root)+'\\');
 if(witnessPath&&((!shadowPath&&!freshnessPath)||incidentEnabled||!arg('--store')||!arg('--output')||
@@ -42,6 +43,7 @@ if((pinnedReaderPath||pinnedManifestSha)&&(!pinnedReaderPath||!pinnedManifestSha
  [root,output,shadowPath,pinnedReaderPath].some(path=>within(path,'public')||within(path,'data'))||
  [output,root,shadowPath].some(path=>within(path,pinnedReaderPath)||within(pinnedReaderPath,path))))
  throw Error('Pinned automatic replay requires an independent digest, copied inputs, and no manual witnesses');
+if(exactAttachmentAudit&&!pinnedReaderPath)throw Error('Exact attachment audit requires pinned private replay');
 const read=async path=>JSON.parse(await readFile(path,'utf8'));
 const optional=async path=>{try{return await read(path);}catch(e){if(e.code==='ENOENT')return null;throw e;}};
 const atomic=async(path,data)=>{await writeFile(path+'.tmp',JSON.stringify(data));await rename(path+'.tmp',path);};
@@ -243,6 +245,15 @@ try{
     const summarize=rows=>selectDistinctIssues(rows,rankPolicy.storyLimit).map(r=>({id:r.id,anchorUrl:r.anchorUrl,alternateIds:(r.alternateBriefings??[]).map(a=>a.id)}));
     shadow.publication.insightWitnessProjection={baseline:summarize(readerRows),shadow:summarize(projection.stories),briefings:readerRows.length,
      incidentAuthority:projection.presentation,...(pinned?{manifestSha256:pinned.manifestSha256,poolFile:pinned.manifest.candidatePool.file}:{}),published:false};
+   }
+   if(exactAttachmentAudit){
+    const {auditExactOccurrenceAttachments}=await import('./news-intelligence/insight-exact-occurrence-shadow.mjs');
+    const {projectLedgerAt}=await import('../src/services/newsIntelligence/ledgerAt.mjs');
+    const common=await read('config/news_intelligence.json');
+    const tracked=[...new Set(readerRows.flatMap(r=>[r.anchorUrl,...(r.rankAnchors??[]).map(a=>a.url)]).filter(Boolean))];
+    shadow.publication.exactOccurrenceAttachmentAudit=auditExactOccurrenceAttachments({registry:shadow.publication.registry,
+     reports:projectLedgerAt([records],manifest.referenceMs,policy.historyHours),trackedUrls:tracked,referenceMs:manifest.referenceMs,
+     policy:common.mentionPolicy,originEvidence:sourceOriginEvidence});
    }
    await mkdir(dirname(resolvedShadow),{recursive:true});await atomic(resolvedShadow,shadow.publication);
    if(shadowCachePath){await mkdir(dirname(shadowCachePath),{recursive:true});await atomic(shadowCachePath,shadow.cache);}
