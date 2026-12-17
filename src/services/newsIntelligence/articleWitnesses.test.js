@@ -96,3 +96,48 @@ describe('public capture boundaries',()=>{
   expect(result.diagnostics.map(x=>x.status)).toEqual(['captured','source-unavailable','host-budget']);
  });
 });
+
+describe('optional publisher attribution receipts',()=>{
+ const read=(html)=>{
+  const claims=[];
+  const incident=extractArticleWitness({html,target:new URL(url),hosts,report,policy,observedAt,
+   pageSha256:'1'.repeat(64),agencyAliases:{pti:'pti',reuters:'reuters'},onAttribution:r=>claims.push(r)});
+  return {incident,claims};
+ };
+ const by=(author,options)=>build(options).replace('"@type":"NewsArticle"',`"author":${JSON.stringify(author)},"@type":"NewsArticle"`);
+ it('keeps explicit credit separately even when the body cannot name the event',()=>{
+  const {incident,claims}=read(by({'@type':'Organization',name:'PTI'},{body:'A generic update.'}));
+  expect(incident).toBeNull();
+  expect(claims).toEqual([{url,reportKey:versionEvidenceKey(report),observedAt,
+   articlePublishedAt:publishedAt,pageSha256:'1'.repeat(64),agencyCredit:'pti',
+   status:'agency-credit-only',wireRevisionClaim:null,bodySentenceDigests:[],visibleBodySentenceDigests:[]}]);
+ });
+ it('holds conflicting agencies and does not store unrecognized people or contacts',()=>{
+  expect(read(by([{name:'PTI'},{name:'Reuters'}])).claims[0]).toMatchObject({agencyCredit:null,status:'conflicting-credits'});
+  expect(read(by([{name:'Editor Person'},{name:'PTI@example.com'}])).claims[0]).toMatchObject({agencyCredit:null,status:'no-structured-agency-credit'});
+ });
+ it('keeps only unique bounded sentence digests, never article prose',()=>{
+  const sentence='This lengthy sample sentence describes a physical observation and its relationship to several other facts without naming any source.';
+  const a=read(by('PTI',{body:sentence+' '+sentence})).claims[0];
+  const b=read(by('PTI',{body:sentence.toUpperCase()})).claims[0];
+  expect(a.bodySentenceDigests).toHaveLength(1);
+  expect(a.bodySentenceDigests).toEqual(b.bodySentenceDigests);
+  expect(a.bodySentenceDigests[0]).toMatch(/^[a-f0-9]{64}$/u);
+  expect(JSON.stringify(a)).not.toContain(sentence);
+ });
+ it('does not emit credit for an unrelated or restricted article',()=>{
+  const alias='https://press.example.org/news/2';
+  expect(read(by('PTI',{canonical:alias})).claims).toEqual([]);
+  expect(read(by('PTI').replace(`\"url\":\"${url}\"`,`\"url\":\"${alias}\"`)).claims).toEqual([]);
+  expect(read(by('PTI',{free:false})).claims).toEqual([]);
+  expect(read(by('PTI',{date:new Date(publishedAt+61000).toISOString()})).claims).toEqual([]);
+ });
+ it('default capture output cannot accidentally supply provenance to production',async()=>{
+  const fetcher=vi.fn(async href=>href.endsWith('/robots.txt')?response('User-agent: *\nAllow: /','text/plain'):response(by('PTI')));
+  const run={reports:[report],allowedHosts:[...hosts],policy,fetcher,now:()=>observedAt};
+  const base=await captureArticleWitnesses(run), privateReceipt=await captureArticleWitnesses({...run,agencyAliases:{pti:'pti'}});
+  expect(base.attributionRecords).toBeUndefined();
+  expect(privateReceipt.records).toEqual(base.records);
+  expect(privateReceipt.attributionRecords[0].agencyCredit).toBe('pti');
+ });
+});
