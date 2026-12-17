@@ -1,0 +1,156 @@
+{
+  "captureReferenceMs": 1797532811569,
+  "captures": {
+    "official": {
+      "url": "https://azure.status.microsoft/en-us/status/history/?trackingId=YG6T-SK8",
+      "observedAt": 1797532735325,
+      "pageSha256": "bf4d160e281ba0e8369478e793c189ab7b46440082aaf2a8b39c7187f3e52738"
+    },
+    "other": {
+      "url": "https://azure.status.microsoft/en-us/status/history/?trackingId=JR7S-M18",
+      "observedAt": 1797532735266,
+      "pageSha256": "2d837aeb0af58555d35c3229302ae7228450069e09e12b4a0490802cfd2cfb46"
+    },
+    "analyst": {
+      "url": "https://www.pk-sharma.com/briefing/azure-storage-outage-58-regions-38-paired-regions-also-flagged",
+      "observedAt": 1797532735360,
+      "pageSha256": "a786253a6baf45b8ef7cf9e973e490fc765a9b6ce05e684584ae2bb9d9b36850"
+    },
+    "later": {
+      "url": "https://www.geekwire.com/2026/microsoft-says-its-own-security-scan-set-off-sundays-azure-storage-outage/",
+      "observedAt": 1797532737052,
+      "pageSha256": "6b098aac6bdeea4449c06530d133a4f46ed09d1ffdc7d01f8a39d025097128fc"
+    },
+    "early": {
+      "url": "https://www.geekwire.com/2026/microsoft-restores-azure-storage-after-outage-disrupts-flights-school-software-and-business-apps/",
+      "observedAt": 1797532737072,
+      "pageSha256": "530e7e92739fc7db0d14d2d9bfb1d5a1fa52bc6476448db59759b164977317c2"
+    }
+  },
+  "azureReplay": {
+    "mode": "prospective-external-holdout",
+    "historicalAdmission": false,
+    "livePublication": false,
+    "sourceEvidence": {
+      "official": {
+        "id": "YG6T-SK8",
+        "key": "azure-status:YG6T-SK8",
+        "title": "Preliminary Post Incident Review (PIR) – Azure Storage and dependent services – Failures and unavailability in multiple regions",
+        "service": "storage",
+        "region": "multi-region",
+        "startedAt": 1797182400000,
+        "facilityId": "azure:storage:multi-region",
+        "unitId": "YG6T-SK8",
+        "occurrenceDate": "2026-12-13",
+        "incidentType": "cloud-service-outage"
+      },
+      "other": {
+        "id": "JR7S-M18",
+        "key": "azure-status:JR7S-M18",
+        "title": "Mitigated - Azure DNS experiencing issues primarily in West Europe",
+        "service": "dns",
+        "region": "west-europe",
+        "startedAt": 1797245700000,
+        "facilityId": "azure:dns:west-europe",
+        "unitId": "JR7S-M18",
+        "occurrenceDate": "2026-12-14",
+        "incidentType": "cloud-service-outage"
+      },
+      "independentAnalysis": {
+        "reason": "source-bound-exact-reference",
+        "title": "Azure outage mitigated: Microsoft dates it 17:20 to 04:30 UTC, no early evidence of a cyber cause",
+        "byline": "Parminder Kumar Sharma",
+        "published": 1797200572261,
+        "earliest": 1797235111134,
+        "originId": "pk-sharma.com",
+        "id": "YG6T-SK8",
+        "key": "azure-status:YG6T-SK8",
+        "spanSha256": "c17d6b34bdac7d9c1f813d74339d40a34c466906c79beca05bc3648cb983e02c",
+        "service": "storage",
+        "region": "multi-region",
+        "mode": "analysis"
+      },
+      "later": {
+        "reason": "source-bound-exact-reference",
+        "title": "Microsoft says its own security scan set off Sunday’s Azure storage outage",
+        "byline": "Todd Bishop",
+        "published": 1797474340000,
+        "earliest": 1797475708000,
+        "originId": "geekwire.com",
+        "id": "YG6T-SK8",
+        "key": "azure-status:YG6T-SK8",
+        "spanSha256": "16a3e2bc8cf6710164f0af71984574a75592e7b2d6c8645e0b286c9fc807e0a7",
+        "service": "storage",
+        "region": "multi-region",
+        "mode": "followup"
+      },
+      "genericEarlier": {
+        "reason": "no-scoped-exact-reference"
+      }
+    },
+    "positive": {
+      "attachments": [
+        {
+          "kind": "exact-occurrence-attachment",
+          "reportId": "https://www.geekwire.com/2026/microsoft-says-its-own-security-scan-set-off-sundays-azure-storage-outage/",
+          "incidentId": "azure-status:YG6T-SK8",
+          "occurrenceKey": "azure-status:YG6T-SK8",
+          "role": "response",
+          "sourceVersion": "6b098aac6bdeea4449c06530d133a4f46ed09d1ffdc7d01f8a39d025097128fc",
+          "observedAt": 1797532737052,
+          "authorityVote": false,
+          "mayBridge": false
+        }
+      ],
+      "decisions": [
+        {
+          "reportId": "https://www.geekwire.com/2026/microsoft-says-its-own-security-scan-set-off-sundays-azure-storage-outage/",
+          "occurrenceKey": "azure-status:YG6T-SK8",
+          "reason": "attached"
+        }
+      ]
+    },
+    "negatives": {
+      "sameIssuerOtherIncident": {
+        "attachments": [],
+        "decisions": [
+          {
+            "reportId": "https://www.geekwire.com/2026/microsoft-says-its-own-security-scan-set-off-sundays-azure-storage-outage/",
+            "occurrenceKey": "azure-status:YG6T-SK8",
+            "reason": "conflicting-official-id"
+          }
+        ]
+      },
+      "beforeCapture": {
+        "attachments": [],
+        "decisions": [
+          {
+            "reportId": "https://www.geekwire.com/2026/microsoft-says-its-own-security-scan-set-off-sundays-azure-storage-outage/",
+            "occurrenceKey": "azure-status:YG6T-SK8",
+            "reason": "claim-not-verified-as-of"
+          }
+        ]
+      },
+      "noIndependentSeed": {
+        "attachments": [],
+        "decisions": [
+          {
+            "reportId": "https://www.geekwire.com/2026/microsoft-says-its-own-security-scan-set-off-sundays-azure-storage-outage/",
+            "occurrenceKey": "azure-status:YG6T-SK8",
+            "reason": "insufficient-independent-seed"
+          }
+        ]
+      }
+    },
+    "publicationGapHours": 81.09444444444445
+  },
+  "chinakuriCitation": {
+    "sourceUrl": "https://gundemradari.com.ge/en/haber/hindistan-chinakuri-madeni-on-sekiz-olu-20261216/",
+    "publishedAt": "2026-12-16T09:06:40.098Z",
+    "observedAt": "2026-12-17T18:41:37.210Z",
+    "exactOfficialLink": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2349197&lang=2&reg=48",
+    "asAnchor": false,
+    "pageSha256": "8c4f020da4bff8fbe10c2f07b99bff30ea68f45a45d4c8787692c2a3f875d39d",
+    "classification": "printed source reference in editorial synthesis; not independent source authority"
+  }
+}
