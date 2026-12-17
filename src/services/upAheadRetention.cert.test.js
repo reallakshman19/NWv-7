@@ -40,10 +40,10 @@ it('retains an early announcement outside the view and promotes it without new s
 });
 
 it('reads the publisher pending pool, applies a reschedule, and rejects an old replay', () => {
-  const original = event({ observedAt: NOW });
+  const original = event({ source:'Official workshop calendar', observedAt: NOW });
   saveToCache({ ...snapshot([]), pendingItems: [original] });
   vi.setSystemTime(NOW + 3_600_000);
-  saveToCache(snapshot([event({ observedAt: Date.now(), eventStartAt: NOW + DAY, eventEndAt: NOW + 2 * DAY })], Date.now()));
+  saveToCache(snapshot([event({ revisionOf: original.occurrenceId, source:'Official workshop calendar', observedAt: Date.now(), eventStartAt: NOW + DAY, eventEndAt: NOW + 2 * DAY })], Date.now()));
   saveToCache({ ...snapshot([]), pendingItems: [original] });
   expect(loadFromCache().pendingItems).toEqual([]);
   expect(loadFromCache().sections.events[0].eventStartAt).toBe(NOW + DAY);

@@ -229,8 +229,9 @@ it('keeps mixed Buzz content readable without claiming unobserved freshness or S
 });
 
 describe('Buzz exact article identity', () => {
+  const samePublishedAt = Date.now();
   const article = (id, url, extra = {}) => ({
-    id, url, title: 'OpenAI announces Netflix adaptation', publishedAt: Date.now(), ...extra,
+    id, url, title: 'OpenAI announces Netflix adaptation', publishedAt: samePublishedAt, ...extra,
   });
   it('collapses a canonical copy despite a different ID and preserves the retained source object', () => {
     const rolling = article('retained', 'https://www.news.example/story/amp?utm_campaign=rolling', { _buzzRetained:true });
