@@ -1,4 +1,5 @@
 // Exact-report, as-of article evidence. Not a new title/summary or rank input.
+import {isCalendarDateKey} from '../../utils/dateKey.js';
 import {parentIncidentMentions} from './parentIncident.mjs';
 
 export const ARTICLE_WITNESS_SCHEMA=1;
@@ -49,4 +50,30 @@ export function bindArticleParentMentions(base,article){
    x.occurrenceDate&&x.occurrenceDate!==scope.occurrenceDate||
    x.unit&&x.unit!==scope.unit||x.binding==='explicit-facility'&&x.key!==scope.key))return base;
  return [scope];
+}
+
+// Usable as a source-local candidate at this clock. Does not establish which
+// occurrence a report describes; keep it out of the verified anchor registry.
+export function eligiblePastWeekdayCandidates(ledger,reports,referenceMs){
+ const out=new Map(),repeated=new Set();
+ if(ledger?.version!==ARTICLE_WITNESS_SCHEMA||!Array.isArray(ledger.relativeDateRecords)||!Number.isFinite(referenceMs))return out;
+ const by=new Map(reports.map(report=>[report.url,report]));
+ const seen=new Set();
+ for(const row of ledger.relativeDateRecords){
+  if(!row||typeof row.url!=='string')continue;
+  if(seen.has(row.url))repeated.add(row.url);
+  seen.add(row.url);
+  const report=by.get(row.url);
+  if(!report||row.reportKey!==versionEvidenceKey(report)||row.occurrenceBinding!=='unverified'||
+     row.confidence!=='inferred'||row.basis!=='past-weekday'||!digest.test(row.pageSha256??'')||
+     !digest.test(row.scopeSha256??'')||!Number.isFinite(row.observedAt)||row.observedAt>referenceMs||
+     !Number.isFinite(report.firstObservedAt)||row.observedAt<report.firstObservedAt||
+     !Number.isFinite(row.articlePublishedAt)||row.articlePublishedAt>row.observedAt||
+     Math.abs(row.articlePublishedAt-report.publishedAt)>60000||
+     !isCalendarDateKey(row.dateKey)||!isCalendarDateKey(row.referenceDay)||row.dateKey>=row.referenceDay||
+     Date.parse(row.referenceDay)-Date.parse(row.dateKey)>7*86400000)continue;
+  out.set(row.url,row);
+ }
+ for(const key of repeated)out.delete(key);
+ return out;
 }

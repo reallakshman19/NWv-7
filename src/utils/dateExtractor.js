@@ -116,6 +116,33 @@ export function extractDate(text,pubDate,{ allowRelative = true } = {}){
   return null;
 }
 
+// A named weekday in an occurrence-bearing past clause is a candidate,
+// never an explicit date. The original, explicitly zoned publication clock
+// supplies the local day. Never borrow the reader's clock or upcoming rules.
+export function inferPastIncidentWeekday(text, publicationTimestamp){
+  if(typeof text!=='string'||!text.trim()||text.length>280||
+      typeof publicationTimestamp!=='string'||
+      !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?[+-]\d{2}:[0-5]\d$/u.test(publicationTimestamp)||
+      publicationTimestamp.endsWith('-00:00')||!Number.isFinite(Date.parse(publicationTimestamp)))return null;
+  const referenceDay=toUtcCalendarDateKey(publicationTimestamp.slice(0,10));
+  if(!referenceDay)return null;
+  const span=normalizeText(text);
+  if(/\b(?:anniversary|historical|retrospective|years? ago|separate|different|another|next|coming|scheduled|expected|planned|will|forecast|warned)\b/iu.test(span))return null;
+  if(re(LEFT+TOKEN+RIGHT).test(span))return null;
+  const weekdaysInText=[...span.matchAll(re('\\b('+weekdays.join('|')+')\\b','giu'))];
+  if(weekdaysInText.length!==1)return null;
+  const pattern='\\b(?:explosion|blast|fire|collapse|flood|accident|incident)\\s*(?:which\\s+|that\\s+)?(?:occurred|happened|took place|struck)\\b[^.!?;]{0,120}?\\b(on\\s+(?:last\\s+)?|last\\s+)('+weekdays.join('|')+')\\b';
+  const sources=[...span.matchAll(re(pattern,'giu'))];
+  if(sources.length!==1)return null;
+  const [source,form,weekday]=sources[0];
+  if(/\b(?:briefing|meeting|visited|visit|published|said|announced|resumed|reviewed|continued|started|began|reported)\b/iu.test(source)||[...source.matchAll(/\b(?:explosion|blast|fire|collapse|flood|accident|incident)\b/giu)].length!==1)return null;
+  const base=Date.parse(referenceDay+'T00:00:00Z');
+  const n=(new Date(base).getUTCDay()-weekdays.indexOf(weekday.toLowerCase())+7)%7;
+  if(n===0&&!/\blast\b/iu.test(form))return null;
+  const dateKey=toUtcCalendarDateKey(base-(n||7)*MS);
+  return dateKey?{dateKey,confidence:'inferred',basis:'past-weekday',referenceDay,matchedText:(form+weekday).trim()}:null;
+}
+
 // The legacy expansion API includes the final advertised day. Convert to UTC
 // day arithmetic first so DST cannot change the key sequence or cap.
 export function expandDateKeys(dateResult,maxDays=14){

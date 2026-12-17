@@ -3,6 +3,7 @@
 import {createHash} from 'node:crypto';
 import {JSDOM} from 'jsdom';
 import {ARTICLE_WITNESS_SCHEMA,articleParentMentions,versionEvidenceKey} from '../../src/services/newsIntelligence/articleWitnesses.mjs';
+import {inferPastIncidentWeekday} from '../../src/utils/dateExtractor.js';
 import {parentIncidentMentions} from '../../src/services/newsIntelligence/parentIncident.mjs';
 
 const ua='NWInsightEvidence';
@@ -111,7 +112,7 @@ function bodySentenceDigests(body){
  }
  return [...seen];
 }
-export function extractArticleWitness({html,target,hosts,report,policy,observedAt,pageSha256,onReject=()=>{},onAttribution=null,agencyAliases={}}){
+export function extractArticleWitness({html,target,hosts,report,policy,observedAt,pageSha256,onReject=()=>{},onAttribution=null,onInferredDate=null,agencyAliases={}}){
  const dom=new JSDOM(html);const doc=dom.window.document;
  const reject=reason=>{onReject(reason);return null;};
  try{
@@ -138,6 +139,20 @@ export function extractArticleWitness({html,target,hosts,report,policy,observedA
   }
   if(!body.trim())return reject('article-body-unavailable');
   const lines=body.slice(0,32000).replace(/\r/gu,'').split(/\n+|(?<!\bNo)[.!?](?=\s)/u);
+  if(onInferredDate&&matched.length===1&&Math.abs(articlePublishedAt-report.publishedAt)<=60000&&
+     Number.isFinite(report.firstObservedAt)&&observedAt>=report.firstObservedAt){
+   const inferred=new Map();
+   // Some structured bodies concatenate paragraphs without whitespace.
+   const temporalLines=body.slice(0,32000).replace(/\r/gu,'').split(/\n+|(?<!\bNo|\bMr|\bMs|\bDr|\bProf)[.!?]+(?=\s|\p{Lu})/u);
+   for(const line of temporalLines){
+    const scope=line.trim().replace(/\s+/gu,' '),candidate=inferPastIncidentWeekday(scope,article.datePublished);
+    if(!candidate)continue;
+    const proof={...candidate,scopeSha256:createHash('sha256').update(scope).digest('hex')};
+    if(!inferred.has(proof.scopeSha256))inferred.set(proof.scopeSha256,proof);
+   }
+   if(inferred.size===1)onInferredDate({url:report.url,reportKey:versionEvidenceKey(report),observedAt,
+    articlePublishedAt,pageSha256,occurrenceBinding:'unverified',...inferred.values().next().value});
+  }
   const matches=[],otherMentions=[];
   for(const line of lines){
    const span=line.trim().replace(/\s+/gu,' ');
@@ -164,7 +179,7 @@ export function extractArticleWitness({html,target,hosts,report,policy,observedA
 export async function captureArticleWitnesses({reports,allowedHosts,policy,fetcher=fetch,now=Date.now,signal,agencyAliases=null}){
  if(!Array.isArray(reports)||reports.length>maxTargets||!Array.isArray(allowedHosts)||allowedHosts.length>40||
     allowedHosts.some(x=>typeof x!=='string'||!publicName.test(x)))throw Error('Explicit bounded public source scope required');
- const hosts=new Set(allowedHosts),robots=new Map(),counts=new Map(),paused=new Set(),records=[],diagnostics=[],attributionRecords=[];
+ const hosts=new Set(allowedHosts),robots=new Map(),counts=new Map(),paused=new Set(),records=[],diagnostics=[],attributionRecords=[],relativeDateRecords=[];
  const budget=AbortSignal.timeout(65000),workSignal=signal?AbortSignal.any([budget,signal]):budget;
  for(const report of reports){
   signal?.throwIfAborted();
@@ -183,11 +198,12 @@ export async function captureArticleWitnesses({reports,allowedHosts,policy,fetch
    if(page.status===429||page.status===503){paused.add(target.origin);throw Error('throttled');}
    if(!page.text){diagnostics.push({url:report.url,status:'source-unavailable'});continue;}
    let rejection;
-   const witness=extractArticleWitness({html:page.text,target,hosts,report,policy,observedAt:now(),pageSha256:page.sha256,onReject:reason=>{rejection=reason;},
+   const witness=extractArticleWitness({html:page.text,target,hosts,report,policy,observedAt:now(),pageSha256:page.sha256,onInferredDate:row=>relativeDateRecords.push(row),onReject:reason=>{rejection=reason;},
     ...(agencyAliases?{agencyAliases,onAttribution:r=>attributionRecords.push(r)}:{})});
    if(witness)records.push(witness);
    diagnostics.push({url:report.url,status:witness?(witness.precision==='dated-unit'?'captured':'captured-facility-only'):rejection??'no-confirmed-article-witness'});
   }catch{diagnostics.push({url:report.url,status:'source-unavailable'});}
  }
- return {version:ARTICLE_WITNESS_SCHEMA,records,diagnostics,...(agencyAliases?{attributionRecords}:{})};
+ return {version:ARTICLE_WITNESS_SCHEMA,records,diagnostics,...(agencyAliases?{attributionRecords}:{}),
+  ...(relativeDateRecords.length?{relativeDateRecords}:{})};
 }
