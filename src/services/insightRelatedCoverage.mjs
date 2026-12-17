@@ -1,6 +1,14 @@
 // A browse-only index over already visible stories, not a grouping or ranking
 // input. Never turn a path through a third story into a direct suggestion.
 const MAX_STORIES=24,MAX_REPORTS=200,MIN_COMMON=3,MAX_PER_CARD=5;
+// Headlines are only a corroborating check against cross-topic overlap
+// in broad reader sets. They can never create a related link by themselves.
+const genericTitleTerms=new Set(['about','after','amid','before','first','from','government','highlights','last','latest','live','minister','more','most','news','over','president','prime','read','report','reported','reports','says','show','story','that','their','them','these','this','those','today','update','updates','what','when','where','while','will','with','world']);
+function titleWords(story){
+ const title=String(story.rankedTitle||story.title||'').slice(0,500).normalize('NFKC').toLowerCase();
+ return new Set((title.match(/[\p{L}\p{N}]+/gu)??[]).filter(word=>!genericTitleTerms.has(word)&&
+  (/^\p{L}{4,}$/u.test(word)||word.length>=3&&/\p{L}/u.test(word)&&/\p{N}/u.test(word))));
+}
 const host=url=>{
  try{
   const u=new URL(url);
@@ -20,7 +28,7 @@ export function relatedCoverageForEdition(stories){
  const result=new Map();
  if(!Array.isArray(stories)||stories.length>MAX_STORIES||
     stories.some(s=>typeof s?.id!=='string'||!s.id)||new Set(stories.map(s=>s.id)).size!==stories.length)return result;
- const scopes=stories.map(sources);
+ const scopes=stories.map(sources),words=stories.map(titleWords);
  stories.forEach((story,i)=>result.set(story.id,[]));
  for(let i=0;i<stories.length;i++)for(let j=i+1;j<stories.length;j++){
   const left=stories[i],right=stories[j],a=scopes[i],b=scopes[j];
@@ -36,6 +44,7 @@ export function relatedCoverageForEdition(stories){
   const reciprocal=[...a.anchors].some(u=>b.urls.has(u))&&[...b.anchors].some(u=>a.urls.has(u));
   const bilateral=shared.length/a.urls.size>=.25&&shared.length/b.urls.size>=.25;
   if(!reciprocal&&!bilateral)continue;
+  if([...words[i]].filter(word=>words[j].has(word)).length<2)continue;
   const match=(index)=>({storyId:stories[index].id,position:index+1,sharedReportCount:shared.length});
   result.get(left.id).push(match(j));result.get(right.id).push(match(i));
  }

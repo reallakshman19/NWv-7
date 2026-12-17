@@ -1,0 +1,884 @@
+{
+  "baselineMatcherCommit": "0725d375c4dae7444f7f9428cb2e0f69ab24fc20",
+  "pairFields": [
+    "current rank 1",
+    "current rank 2",
+    "shared report count"
+  ],
+  "holdoutPairCounts": {
+    "before": 38,
+    "after": 28,
+    "falseAssociationEditionInstancesRemoved": 7,
+    "plausibleThinPairsWithheld": 3
+  },
+  "priorBaselinePairsRetained": 31,
+  "editionRows": [
+    {
+      "commit": "a512a6f87d355346eb385752699e9174c59e2a5d",
+      "manifestSha256": "961acf88cefd3ebe913c7ef038fb525f5c15be46b36079d084d7a78a9d9c5c18",
+      "referenceTime": "2026-12-13T13:35:53.669Z",
+      "role": "pre-incident",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          1,
+          8,
+          20
+        ],
+        [
+          4,
+          5,
+          7
+        ],
+        [
+          5,
+          10,
+          3
+        ]
+      ],
+      "guardedRelated": [
+        [
+          4,
+          5,
+          7
+        ]
+      ]
+    },
+    {
+      "commit": "f6542bf257c633c16fd4e7a60662839b6db56948",
+      "manifestSha256": "2acd58c1d43a9263ec6e7c9dd1a3afc673fef63679a95521bc1ef5505bbf9805",
+      "referenceTime": "2026-12-13T13:35:39.943Z",
+      "role": "pre-incident",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          4,
+          5,
+          7
+        ],
+        [
+          5,
+          9,
+          3
+        ],
+        [
+          6,
+          10,
+          12
+        ]
+      ],
+      "guardedRelated": [
+        [
+          4,
+          5,
+          7
+        ],
+        [
+          6,
+          10,
+          12
+        ]
+      ]
+    },
+    {
+      "commit": "2f56ebfe56e39e8f7d3e9d6b5ba9a20fac578123",
+      "manifestSha256": "085467b861ce649e49da6f400d0ed9e7f796f32f5e7847ed79a94a8f2bc81474",
+      "referenceTime": "2026-12-13T04:21:34.442Z",
+      "role": "pre-incident",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          1,
+          5,
+          12
+        ],
+        [
+          4,
+          6,
+          6
+        ]
+      ],
+      "guardedRelated": [
+        [
+          1,
+          5,
+          12
+        ],
+        [
+          4,
+          6,
+          6
+        ]
+      ]
+    },
+    {
+      "commit": "ff3111455cd910fa0c3534783fef2f3be5c4528a",
+      "manifestSha256": "9ab9f8e58c19a9fb7ebb125a1282fa05a724878ed496eefe71928ae34e776a23",
+      "referenceTime": "2026-12-12T22:31:16.637Z",
+      "role": "pre-incident",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          1,
+          4,
+          12
+        ],
+        [
+          5,
+          6,
+          3
+        ]
+      ],
+      "guardedRelated": [
+        [
+          1,
+          4,
+          12
+        ],
+        [
+          5,
+          6,
+          3
+        ]
+      ]
+    },
+    {
+      "commit": "9d82a9c487fc49ea097855512e104c271002d38e",
+      "manifestSha256": "6d08f3058161e3b1cfb6f09b0da82625a6cee4a084207e965ee29b75b531a3bf",
+      "referenceTime": "2026-12-12T18:25:56.224Z",
+      "role": "pre-incident",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          1,
+          4,
+          12
+        ],
+        [
+          5,
+          6,
+          3
+        ],
+        [
+          6,
+          10,
+          3
+        ]
+      ],
+      "guardedRelated": [
+        [
+          1,
+          4,
+          12
+        ],
+        [
+          5,
+          6,
+          3
+        ]
+      ]
+    },
+    {
+      "commit": "e36db7b885f847552fbaf07efc6559095078d2b9",
+      "manifestSha256": "0ad4becd1fe50a8ea88251034e8cfe4538e8efdad022868ff817a5c77e3f9eb1",
+      "referenceTime": "2026-12-15T23:32:47.267Z",
+      "role": "additional archival",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          2,
+          3,
+          29
+        ],
+        [
+          3,
+          9,
+          7
+        ]
+      ],
+      "guardedRelated": [
+        [
+          2,
+          3,
+          29
+        ],
+        [
+          3,
+          9,
+          7
+        ]
+      ]
+    },
+    {
+      "commit": "355158abc041cad9930b745d1e55fd53629ace41",
+      "manifestSha256": "431847f3b09de87ac2f4790d669e6f57a6014e29ae7f668102e317cc4b01ed1b",
+      "referenceTime": "2026-12-15T23:31:03.047Z",
+      "role": "additional archival",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          2,
+          3,
+          28
+        ],
+        [
+          2,
+          5,
+          4
+        ],
+        [
+          3,
+          9,
+          6
+        ]
+      ],
+      "guardedRelated": [
+        [
+          2,
+          3,
+          28
+        ],
+        [
+          2,
+          5,
+          4
+        ],
+        [
+          3,
+          9,
+          6
+        ]
+      ]
+    },
+    {
+      "commit": "01bc5b966f6a73a64250244c17ac91f054c43bff",
+      "manifestSha256": "e3639e235b4696258469640521fcfeade4e4f0f4c811d9c6d732d8c399d16122",
+      "referenceTime": "2026-12-15T15:47:17.857Z",
+      "role": "additional archival",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          2,
+          10,
+          9
+        ],
+        [
+          3,
+          6,
+          27
+        ]
+      ],
+      "guardedRelated": [
+        [
+          2,
+          10,
+          9
+        ],
+        [
+          3,
+          6,
+          27
+        ]
+      ]
+    },
+    {
+      "commit": "a1bfae88bbeba033fc242cb184380d16fff259aa",
+      "manifestSha256": "845449926b5c00995931af42c46d7dd1026592b9deaceeb939bf3c21ac332b54",
+      "referenceTime": "2026-12-15T12:00:06.748Z",
+      "role": "additional archival",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          4,
+          7,
+          21
+        ],
+        [
+          4,
+          8,
+          9
+        ],
+        [
+          7,
+          8,
+          10
+        ]
+      ],
+      "guardedRelated": [
+        [
+          4,
+          7,
+          21
+        ],
+        [
+          4,
+          8,
+          9
+        ],
+        [
+          7,
+          8,
+          10
+        ]
+      ]
+    },
+    {
+      "commit": "bd0ac58fd3395867b6722908c1a96d5fc38aae23",
+      "manifestSha256": "d27e9ceddbb72a880856c892e9a31c0dbfcd630d00b70b41397e72b3f4071674",
+      "referenceTime": "2026-12-15T08:06:08.029Z",
+      "role": "additional archival",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          2,
+          5,
+          6
+        ],
+        [
+          2,
+          8,
+          6
+        ],
+        [
+          2,
+          9,
+          17
+        ],
+        [
+          5,
+          9,
+          7
+        ],
+        [
+          8,
+          9,
+          4
+        ]
+      ],
+      "guardedRelated": [
+        [
+          2,
+          5,
+          6
+        ],
+        [
+          2,
+          8,
+          6
+        ],
+        [
+          2,
+          9,
+          17
+        ],
+        [
+          5,
+          9,
+          7
+        ],
+        [
+          8,
+          9,
+          4
+        ]
+      ]
+    },
+    {
+      "commit": "6fd23ea68afceed8166db9fcafa61bfee6fc8f82",
+      "manifestSha256": "746afdbed4711fddba61dd56e28d33e1819868f63d3cd27f2206465ff6378c90",
+      "referenceTime": "2026-12-15T05:11:13.093Z",
+      "role": "additional archival",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          2,
+          8,
+          19
+        ],
+        [
+          7,
+          8,
+          4
+        ]
+      ],
+      "guardedRelated": [
+        [
+          2,
+          8,
+          19
+        ],
+        [
+          7,
+          8,
+          4
+        ]
+      ]
+    },
+    {
+      "commit": "282abaab87e89dea6bdc66901642b180ba3a3701",
+      "manifestSha256": "2540536622e359699b5f7b74d221441ae4165cf3436721a3d1ec46ffb5d3197d",
+      "referenceTime": "2026-12-15T03:44:46.302Z",
+      "role": "additional archival",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          2,
+          10,
+          19
+        ],
+        [
+          6,
+          7,
+          10
+        ]
+      ],
+      "guardedRelated": [
+        [
+          6,
+          7,
+          10
+        ]
+      ]
+    },
+    {
+      "commit": "6a0e0d721be95930be388c1239723154a6bd224c",
+      "manifestSha256": "71b778d725f95533dfd52372f64beba517797998ebd97b56a5da9b833e26cf19",
+      "referenceTime": "2026-12-15T02:17:44.985Z",
+      "role": "additional archival",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          1,
+          9,
+          19
+        ],
+        [
+          3,
+          6,
+          9
+        ]
+      ],
+      "guardedRelated": [
+        [
+          3,
+          6,
+          9
+        ]
+      ]
+    },
+    {
+      "commit": "795e793f9ea126c9669899b96e8602cc39b16752",
+      "manifestSha256": "da6e76e13d7141319f9790ac960cb89d14cf63d633684ca6438627420fded230",
+      "referenceTime": "2026-12-14T21:43:07.209Z",
+      "role": "additional archival",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          1,
+          7,
+          19
+        ]
+      ],
+      "guardedRelated": []
+    },
+    {
+      "commit": "9ac9ffa673071bfc748813aa9d6801d65533e2e4",
+      "manifestSha256": "9d5e1027df27def5b9bbb0d58a7e3e7b58c1f453c4f595a349d19cc72591b869",
+      "referenceTime": "2026-12-14T05:46:47.634Z",
+      "role": "additional archival",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          1,
+          6,
+          20
+        ]
+      ],
+      "guardedRelated": []
+    },
+    {
+      "commit": "9a79aaf405ceb5c75d714736a2b511dfe2c4b11d",
+      "manifestSha256": "93cf5b824c315465491ec652385ac682a50a7a33473b8f936e15328895f46d2f",
+      "referenceTime": "2026-12-14T04:40:03.134Z",
+      "role": "additional archival",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          1,
+          6,
+          20
+        ]
+      ],
+      "guardedRelated": []
+    },
+    {
+      "commit": "9f74aa8ff3c39de513474ac89364dd6cf6b0f4ca",
+      "manifestSha256": "f3c80ededc1ab1eabf54085e69b062d3fd689e283933717ff1b0d20060892c84",
+      "referenceTime": "2026-12-14T04:39:37.315Z",
+      "role": "additional archival",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          1,
+          6,
+          20
+        ]
+      ],
+      "guardedRelated": []
+    },
+    {
+      "commit": "46d26475996149834b995255a278e942205b5023",
+      "manifestSha256": "8056115a9f4832e023efc68a62a077f74af1b5d30b7de682bc8d071fefdf422d",
+      "referenceTime": "2026-12-17T05:48:59.859Z",
+      "role": "prior baseline",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          2,
+          3,
+          6
+        ],
+        [
+          2,
+          4,
+          18
+        ],
+        [
+          2,
+          7,
+          9
+        ],
+        [
+          4,
+          5,
+          34
+        ],
+        [
+          4,
+          6,
+          14
+        ],
+        [
+          4,
+          7,
+          13
+        ],
+        [
+          5,
+          6,
+          15
+        ],
+        [
+          5,
+          7,
+          15
+        ],
+        [
+          6,
+          7,
+          8
+        ]
+      ],
+      "guardedRelated": [
+        [
+          2,
+          3,
+          6
+        ],
+        [
+          2,
+          4,
+          18
+        ],
+        [
+          2,
+          7,
+          9
+        ],
+        [
+          4,
+          5,
+          34
+        ],
+        [
+          4,
+          6,
+          14
+        ],
+        [
+          4,
+          7,
+          13
+        ],
+        [
+          5,
+          6,
+          15
+        ],
+        [
+          5,
+          7,
+          15
+        ],
+        [
+          6,
+          7,
+          8
+        ]
+      ]
+    },
+    {
+      "commit": "5c2ee8d25cdcd3af7f29fc914858144023d601f4",
+      "manifestSha256": "15318c3a986e09141014db924b5f6715a3fd8009b587fa77857f693cdb5d0367",
+      "referenceTime": "2026-12-17T05:35:38.476Z",
+      "role": "prior baseline",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          2,
+          3,
+          6
+        ],
+        [
+          2,
+          4,
+          16
+        ],
+        [
+          2,
+          8,
+          7
+        ],
+        [
+          4,
+          5,
+          33
+        ],
+        [
+          4,
+          6,
+          16
+        ],
+        [
+          4,
+          8,
+          11
+        ],
+        [
+          5,
+          6,
+          12
+        ],
+        [
+          6,
+          8,
+          6
+        ]
+      ],
+      "guardedRelated": [
+        [
+          2,
+          3,
+          6
+        ],
+        [
+          2,
+          4,
+          16
+        ],
+        [
+          2,
+          8,
+          7
+        ],
+        [
+          4,
+          5,
+          33
+        ],
+        [
+          4,
+          6,
+          16
+        ],
+        [
+          4,
+          8,
+          11
+        ],
+        [
+          5,
+          6,
+          12
+        ],
+        [
+          6,
+          8,
+          6
+        ]
+      ]
+    },
+    {
+      "commit": "51c53ff96dd3fa11d63c24cc60713f108b9aafb2",
+      "manifestSha256": "5a713d5d12aaaa504f09e68f090b3db31a1c2539c4209f3b3e5ffcb7bf44df20",
+      "referenceTime": "2026-12-17T08:39:09.994Z",
+      "role": "prior baseline",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          2,
+          3,
+          7
+        ],
+        [
+          2,
+          4,
+          20
+        ],
+        [
+          2,
+          7,
+          11
+        ],
+        [
+          4,
+          5,
+          34
+        ],
+        [
+          4,
+          6,
+          16
+        ],
+        [
+          4,
+          7,
+          14
+        ],
+        [
+          5,
+          6,
+          17
+        ],
+        [
+          6,
+          7,
+          9
+        ]
+      ],
+      "guardedRelated": [
+        [
+          2,
+          3,
+          7
+        ],
+        [
+          2,
+          4,
+          20
+        ],
+        [
+          2,
+          7,
+          11
+        ],
+        [
+          4,
+          5,
+          34
+        ],
+        [
+          4,
+          6,
+          16
+        ],
+        [
+          4,
+          7,
+          14
+        ],
+        [
+          5,
+          6,
+          17
+        ],
+        [
+          6,
+          7,
+          9
+        ]
+      ]
+    },
+    {
+      "commit": "049131a4f8e07cc6acc1e13f6ca68d551d19bcb3",
+      "manifestSha256": "c48a466c58c3a27942f982df660a07eaee6ffaa8d4faee5ec5a1af7f307dc19f",
+      "referenceTime": "2026-12-17T10:14:07.305Z",
+      "role": "prior baseline",
+      "rankedCards": 10,
+      "originalRelated": [
+        [
+          2,
+          3,
+          7
+        ],
+        [
+          2,
+          4,
+          20
+        ],
+        [
+          2,
+          5,
+          16
+        ],
+        [
+          4,
+          5,
+          28
+        ],
+        [
+          4,
+          6,
+          16
+        ],
+        [
+          5,
+          6,
+          14
+        ]
+      ],
+      "guardedRelated": [
+        [
+          2,
+          3,
+          7
+        ],
+        [
+          2,
+          4,
+          20
+        ],
+        [
+          2,
+          5,
+          16
+        ],
+        [
+          4,
+          5,
+          28
+        ],
+        [
+          4,
+          6,
+          16
+        ],
+        [
+          5,
+          6,
+          14
+        ]
+      ]
+    }
+  ]
+}
