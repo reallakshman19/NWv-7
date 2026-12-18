@@ -8,4 +8,6 @@ export const SHARED_PUBLICATION_PATHS=Object.freeze([
  'data/travel-local-chennai.json','data/travel-local-trichy.json',
  'data/travel-local-muscat.json','data/travel-local-colombo.json'
 ]);
-export const isRegisteredPublicationPath=path=>SHARED_PUBLICATION_PATHS.includes(path)||/^newsdata\/insight_story_first\/(?:status|manifest(?:\.previous)?|(?:detail|candidates)-[a-f0-9]{64})\.json$/.test(path);
+export const isInsightPublicationPath=path=>/^newsdata\/insight_story_first\/(?:status|manifest(?:\.previous)?|(?:detail|candidates)-[a-f0-9]{64})\.json$/.test(path);
+
+export const isRegisteredPublicationPath=path=>SHARED_PUBLICATION_PATHS.includes(path)||isInsightPublicationPath(path);
