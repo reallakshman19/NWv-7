@@ -1,9 +1,8 @@
 import {readFileSync} from 'node:fs';
-import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {analyzeProspectiveRankedCapture,visibleRankAnchorUrls,captureProspectiveRankedEvidence} from './prospective-ranked-capture.mjs';
-import {parseSourcePublicationClock} from '../../src/utils/sourcePublicationClock.js';
+import {analyzeProspectiveRankedCapture,visibleRankAnchorUrls,captureProspectiveRankedEvidence,partitionProspectiveCaptureReports} from './prospective-ranked-capture.mjs';
+import {classifySourceClocks} from './prospective-source-clocks.mjs';
 import {versionEvidenceKey} from '../../src/services/newsIntelligence/articleWitnesses.mjs';
 
 const policy=JSON.parse(readFileSync(new URL('../../config/news_intelligence.json',import.meta.url))).mentionPolicy;
@@ -15,12 +14,12 @@ function setup(){
   publishedAt:cutoff-50_000,firstObservedAt:cutoff-5000}));
  const rows=[1,2,3].map(i=>({id:String(i),issueGroup:'issue-'+i,title:'Example article '+i,anchorUrl:url(i),detail:'detail-'+i}));
  const source=r=>({url:r.url,reportKey:versionEvidenceKey(r),pageSha256:digest,observedAt:observedAt-1000,articlePublishedAt:r.publishedAt});
- const records=reports.slice(0,2).map(r=>({...source(r),precision:'dated-unit',spans:[span]}));
- const sourceTimestamp='2026-12-17T05:29:10+05:30';
- const publicationClockRecords=reports.slice(0,2).map(r=>({...source(r),provenance:'exact-structured-datePublished',
-  ...parseSourcePublicationClock(sourceTimestamp)}));
+ const stamp='2026-12-17T05:29:10+05:30';
+ const record=r=>({...source(r),precision:'dated-unit',spans:[span],versionClock:{
+  ...source(r),capturedAt:observedAt-1000,provenance:'canonical-structured-article-clocks',firstPublished:stamp,lastModified:stamp}});
+ const records=reports.slice(0,2).map(record);
  return {pinned:{manifest:{referenceMs:cutoff,stories:rows},pool:{stories:rows},manifestSha256:digest},reports,
-  witnesses:{version:1,records,publicationClockRecords},policy,authority:[{verified:true,verifiedAt:cutoff+1000,occurrenceKey:'event-key',
+  witnesses:{version:1,records},policy,authority:[{verified:true,verifiedAt:cutoff+1000,occurrenceKey:'event-key',
    incidentId:'parent-event',facilityId:'coal-mine:binfield:lamford',unitId:'no-3',occurrenceDate:'2026-12-16',incidentType:'explosion',
    evidence:[{kind:'official',originId:'one',copyId:'one',observedAt:cutoff+100},{kind:'reporting',originId:'other',copyId:'other',observedAt:cutoff+200}]}],
   rankLedger:[{rankedAt:cutoff,rows}],observedAt,limit:3};
@@ -50,9 +49,9 @@ test('unwitnessed alternate rank anchor prevents folding that visible briefing',
 
 test('mismatched capture hash and historical or duplicate clock cannot promote evidence',()=>{
  for(const corrupt of [
-  w=>{w.publicationClockRecords[1].pageSha256='b'.repeat(64);},
-  w=>{w.records[1].observedAt=cutoff;w.publicationClockRecords[1].observedAt=cutoff;},
-  w=>{w.publicationClockRecords.push(w.publicationClockRecords[1]);},
+  w=>{w.records[1].versionClock.pageSha256='b'.repeat(64);},
+  w=>{w.records[1].observedAt=cutoff;w.records[1].versionClock.capturedAt=cutoff;},
+  w=>{w.records.push(w.records[1]);},
  ]){
   const p=setup();corrupt(p.witnesses);
   assert.equal(analyzeProspectiveRankedCapture(p).attachments.length,1);
@@ -89,15 +88,52 @@ test('visible lead capture comes before alternates and never exceeds 40 reports'
  assert.equal(result.captureCandidates,40);assert.equal(result.requestedAnchors,53);
 });
 
-test('shared past-weekday inference requires the same scoped bytes and corroborated date',()=>{
- const p=setup(), clock=p.witnesses.publicationClockRecords[1];
+test('past weekday requires agreement between publication and revision calendars',()=>{
+ const p=setup();
  const span='An explosion occurred at Lamford No. 3 Colliery near Binfield on Wednesday.';
  p.witnesses.records[1]={...p.witnesses.records[1],precision:'facility-only',spans:[span]};
- p.witnesses.relativeDateRecords=[{...clock,confidence:'inferred',basis:'past-weekday',matchedText:'on wednesday',
-  referenceDay:clock.localDate,dateKey:'2026-12-16',occurrenceBinding:'unverified',scopeSha256:createHash('sha256').update(span).digest('hex')}];
  const r=analyzeProspectiveRankedCapture(p);
  assert.equal(r.attachments.length,2);
  assert.equal(r.decisions[1].dateBasis,'source-local-weekday-corroborated');
  p.witnesses.records[1].spans=[span.replace('on Wednesday','and the crew arrived on Wednesday')];
  assert.equal(analyzeProspectiveRankedCapture(p).attachments.length,1);
+});
+
+test('a feed update clock binds separately from original publication',()=>{
+ const p=setup(),record=p.witnesses.records[1];
+ record.versionClock.firstPublished='2026-12-15T10:15:00+05:30';
+ record.articlePublishedAt=Date.parse(record.versionClock.firstPublished);
+ const r=analyzeProspectiveRankedCapture(p);
+ assert.equal(r.attachments.length,2);
+ assert.equal(r.decisions[1].clockBasis,'archive-clock-matches-publisher-revision');
+ record.precision='facility-only';record.spans=[span.replace('16 December 2026','Wednesday')];
+ assert.equal(analyzeProspectiveRankedCapture(p).attachments.length,1);
+});
+
+test('a matching publication clock never excuses a subsequent liveblog revision',()=>{
+ const p=setup(),r=p.reports[0];
+ const q=classifySourceClocks({report:r,firstPublished:'2026-12-17T05:29:10+05:30',
+  lastModified:'2026-12-17T05:29:59+05:30',capturedAt:observedAt});
+ assert.equal(q.reason,'publisher-revision-after-first-archived-observation');
+ assert.equal(q.bound,false);
+});
+
+test('two verified alternates do not activate the rank gate',()=>{
+ const p=setup();
+ const rows=p.pinned.pool.stories;
+ p.pinned.manifest.stories=[{...rows[2],alternateBriefings:rows.slice(0,2)}];
+ const r=analyzeProspectiveRankedCapture(p);
+ assert.equal(r.verifiedAlternateAnchors,2);
+ assert.equal(r.visibleLeadCoverage[0].fullyWitnessed,false);
+ assert.equal(r.rankingReplayed,false);
+});
+
+
+test('publisher families stay in one bounded capture worker',()=>{
+ const reports=['www.example.test','example.test','other.test','third.test','fourth.test']
+  .map((host,i)=>({url:`https://${host}/article/${i}`}));
+ const chunks=partitionProspectiveCaptureReports(reports);
+ assert.equal(chunks.length,3);
+ assert.ok(chunks.some(chunk=>chunk.includes(reports[0])&&chunk.includes(reports[1])));
+ assert.deepEqual(chunks.flat().map(r=>r.url).sort(),reports.map(r=>r.url).sort());
 });

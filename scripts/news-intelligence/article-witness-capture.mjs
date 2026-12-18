@@ -5,6 +5,7 @@ import {JSDOM} from 'jsdom';
 import {ARTICLE_WITNESS_SCHEMA,articleParentMentions,versionEvidenceKey} from '../../src/services/newsIntelligence/articleWitnesses.mjs';
 import {parseSourcePublicationClock} from '../../src/utils/sourcePublicationClock.js';
 import {inferPastIncidentWeekday} from '../../src/utils/dateExtractor.js';
+import {classifySourceClocks} from './prospective-source-clocks.mjs';
 import {parentIncidentMentions} from '../../src/services/newsIntelligence/parentIncident.mjs';
 
 const ua='NWInsightEvidence';
@@ -113,7 +114,7 @@ function bodySentenceDigests(body){
  }
  return [...seen];
 }
-export function extractArticleWitness({html,target,hosts,report,policy,observedAt,pageSha256,onReject=()=>{},onAttribution=null,onInferredDate=null,onPublicationClock=null,agencyAliases={}}){
+export function extractArticleWitness({html,target,hosts,report,policy,observedAt,pageSha256,onReject=()=>{},onAttribution=null,onInferredDate=null,onPublicationClock=null,agencyAliases={},prospectiveClocks=false,onVersionClock=null}){
  const dom=new JSDOM(html);const doc=dom.window.document;
  const reject=reason=>{onReject(reason);return null;};
  try{
@@ -121,13 +122,29 @@ export function extractArticleWitness({html,target,hosts,report,policy,observedA
   const articles=structuredArticles(doc);
   const identifies=a=>[a.url,a.mainEntityOfPage?.['@id'],a.mainEntityOfPage].some(x=>typeof x==='string'&&same(safeUrl(x,hosts),target));
   const matched=articles.filter(identifies);
-  if(canonical&&!same(canonical,target)||matched.length>1||!matched.length&&(!canonical||articles.length>1))return reject('canonical-unverified');
-  const article=matched[0]??articles[0];
-  if(article?.isAccessibleForFree===false||article?.isAccessibleForFree==='false'||
+  const bodies=prospectiveClocks&&matched.length>1?new Set(matched.map(a=>a.articleBody).filter(body=>typeof body==='string'&&body.trim())):null;
+  const agreement=bodies?.size<=1&&matched.every(a=>
+   a.datePublished===matched[0].datePublished&&a.dateModified===matched[0].dateModified&&a.headline===matched[0].headline);
+  if(canonical&&!same(canonical,target)||matched.length>1&&!agreement||
+   !matched.length&&(!canonical||articles.length>1))return reject('canonical-unverified');
+  const article=(agreement&&matched.find(a=>typeof a.articleBody==='string'&&a.articleBody.trim()))||matched[0]||articles[0];
+  if([article,...matched].some(a=>a?.isAccessibleForFree===false||a?.isAccessibleForFree==='false')||
      doc.querySelector('meta[property="article:access"]')?.content==='paid')return reject('restricted-article');
   if(!headlineAgreement(report.title,article?.headline??doc.querySelector('meta[property="og:title"]')?.content??doc.querySelector('h1')?.textContent))return reject('headline-mismatch');
   const articlePublishedAt=iso(article?.datePublished??doc.querySelector('meta[property="article:published_time"]')?.content);
-  if(!Number.isFinite(articlePublishedAt)||articlePublishedAt>observedAt||Math.abs(articlePublishedAt-report.publishedAt)>86400000)return reject('publication-date-unverified');
+  const prospectiveMetadata=prospectiveClocks&&matched.length>0&&canonical&&same(canonical,target);
+  if(prospectiveClocks&&!prospectiveMetadata)return reject('no-canonical-structured-version-clocks');
+  let versionClock=null;
+  if(prospectiveMetadata){
+   const result=classifySourceClocks({report,firstPublished:article.datePublished,lastModified:article.dateModified,capturedAt:observedAt});
+   if(Number.isFinite(articlePublishedAt)){
+    versionClock={url:report.url,reportKey:versionEvidenceKey(report),pageSha256,capturedAt:observedAt,
+     firstPublished:article.datePublished,lastModified:article.dateModified,provenance:'canonical-structured-article-clocks'};
+   }
+   onVersionClock?.({url:report.url,...result});
+   if(!result.bound)return reject(result.reason);
+  }else if(!Number.isFinite(articlePublishedAt)||articlePublishedAt>observedAt||
+    Math.abs(articlePublishedAt-report.publishedAt)>86400000)return reject('publication-date-unverified');
   const exactVersion=matched.length===1&&Number.isFinite(report.publishedAt)&&Math.abs(articlePublishedAt-report.publishedAt)<=60000&&
     Number.isFinite(report.firstObservedAt)&&observedAt>=report.firstObservedAt;
   const primaryClock=exactVersion?parseSourcePublicationClock(article?.datePublished):null;
@@ -136,6 +153,8 @@ export function extractArticleWitness({html,target,hosts,report,policy,observedA
   const conflictingClock=primaryClock&&Number.isFinite(alternateEpoch)&&
     (Math.abs(primaryClock.epochMs-alternateEpoch)>60000||Boolean(alternateClock&&alternateClock.localDate!==primaryClock.localDate));
   const clock=conflictingClock?null:primaryClock;
+  if(prospectiveClocks&&[alternateClock,Number.isFinite(alternateEpoch)?{epochMs:alternateEpoch}:null]
+   .filter(Boolean).some(m=>Math.abs(articlePublishedAt-m.epochMs)>1000))return reject('conflicting-publisher-clocks');
   if(clock&&onPublicationClock)onPublicationClock({
    url:report.url,reportKey:versionEvidenceKey(report),observedAt,articlePublishedAt,pageSha256,
    provenance:'exact-structured-datePublished',...clock
@@ -185,13 +204,13 @@ export function extractArticleWitness({html,target,hosts,report,policy,observedA
   const precision=matches.length?'dated-unit':'facility-only';
   const partial=[...otherMentions].sort((a,b)=>Number(Boolean(b.unit))-Number(Boolean(a.unit))||Number(Boolean(b.occurrenceDate))-Number(Boolean(a.occurrenceDate)));
   const spans=[...new Set((matches.length?matches:partial).map(x=>x.span))].slice(0,2);
-  return {url:report.url,reportKey:versionEvidenceKey(report),observedAt,articlePublishedAt,pageSha256,precision,spans};
+  return {url:report.url,reportKey:versionEvidenceKey(report),observedAt,articlePublishedAt,pageSha256,precision,spans,...(versionClock?{versionClock}:{})};
  }finally{dom.window.close();}
 }
-export async function captureArticleWitnesses({reports,allowedHosts,policy,fetcher=fetch,now=Date.now,signal,agencyAliases=null}){
+export async function captureArticleWitnesses({reports,allowedHosts,policy,fetcher=fetch,now=Date.now,signal,agencyAliases=null,prospectiveClocks=false}){
  if(!Array.isArray(reports)||reports.length>maxTargets||!Array.isArray(allowedHosts)||allowedHosts.length>40||
     allowedHosts.some(x=>typeof x!=='string'||!publicName.test(x)))throw Error('Explicit bounded public source scope required');
- const hosts=new Set(allowedHosts),robots=new Map(),counts=new Map(),paused=new Set(),records=[],diagnostics=[],attributionRecords=[],relativeDateRecords=[],publicationClockRecords=[];
+ const hosts=new Set(allowedHosts),robots=new Map(),counts=new Map(),paused=new Set(),records=[],diagnostics=[],attributionRecords=[],relativeDateRecords=[],publicationClockRecords=[],versionClockDecisions=[];
  const budget=AbortSignal.timeout(65000),workSignal=signal?AbortSignal.any([budget,signal]):budget;
  for(const report of reports){
   signal?.throwIfAborted();
@@ -211,11 +230,12 @@ export async function captureArticleWitnesses({reports,allowedHosts,policy,fetch
    if(!page.text){diagnostics.push({url:report.url,status:'source-unavailable'});continue;}
    let rejection;
    const witness=extractArticleWitness({html:page.text,target,hosts,report,policy,observedAt:now(),pageSha256:page.sha256,onInferredDate:row=>relativeDateRecords.push(row),onPublicationClock:row=>publicationClockRecords.push(row),onReject:reason=>{rejection=reason;},
+    prospectiveClocks,onVersionClock:r=>versionClockDecisions.push(r),
     ...(agencyAliases?{agencyAliases,onAttribution:r=>attributionRecords.push(r)}:{})});
    if(witness)records.push(witness);
    diagnostics.push({url:report.url,status:witness?(witness.precision==='dated-unit'?'captured':'captured-facility-only'):rejection??'no-confirmed-article-witness'});
   }catch{diagnostics.push({url:report.url,status:'source-unavailable'});}
  }
- return {version:ARTICLE_WITNESS_SCHEMA,records,diagnostics,...(agencyAliases?{attributionRecords}:{}),
+ return {version:ARTICLE_WITNESS_SCHEMA,records,diagnostics,...(prospectiveClocks?{versionClockDecisions}:{}),...(agencyAliases?{attributionRecords}:{}),
   ...(relativeDateRecords.length?{relativeDateRecords}:{}),...(publicationClockRecords.length?{publicationClockRecords}:{})};
 }
