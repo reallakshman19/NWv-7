@@ -19,7 +19,9 @@ let browser;const results=[];
 try{
  browser=await chromium.launch({headless:true});
  const base=server.resolvedUrls.local[0];
- for(const viewport of [{width:1440,height:900},{width:390,height:844},{width:1024,height:768},{width:1920,height:1080},{width:320,height:740},{width:360,height:800},{width:430,height:932}]){
+ const viewports=[{width:1440,height:900},{width:390,height:844},{width:1024,height:768},{width:1920,height:1080},{width:320,height:740},{width:360,height:800},{width:430,height:932}];
+ const selectedWidths=process.env.INSIGHT_BROWSER_VIEWPORTS?.split(',').map(Number);
+ for(const viewport of viewports.filter(v=>!selectedWidths||selectedWidths.includes(v.width))){
   const context=await browser.newContext({viewport}),page=await context.newPage(),errors=[],requests=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
   const row={viewport,errors,journeys:[],manifestStories:manifest.stories.length,photoDelivery:observePhotoDelivery(page),photoChecks:[],disclosureChecks:[]};results.push(row);
@@ -117,7 +119,7 @@ try{
    await response;
    const pool=JSON.parse(await readFile(join(publication,manifest.candidatePool.file),'utf8'));
    const base=pool.stories.map((s,i)=>({s,i})).sort((a,b)=>b.s.editorialScore.values.recency-a.s.editorialScore.values.recency||(a.s.ageRanking?.baseRank??a.i)-(b.s.ageRanking?.baseRank??b.i)||a.i-b.i).map(x=>x.s);
-   const ranked=expectedAgeOrder(base,pool.referenceMs,pool.agePolicy);
+   const ranked=expectedAgeOrder(base,pool.editionIntegrity?.decisionAt??pool.referenceMs,pool.agePolicy);
    const expected=selectDistinctIssues(ranked,manifest.stories.length).map(s=>s.title);
    await page.waitForFunction(titles=>[...document.querySelectorAll('.ib-story-headline')].map(el=>el.textContent.replace(/^\d+\.\s*/, '')).join('\n')===titles.join('\n'),expected,{timeout:15000});
    row.personalPoolCount=pool.stories.length;row.personalPoolRequests=publicationRequests()-before;
