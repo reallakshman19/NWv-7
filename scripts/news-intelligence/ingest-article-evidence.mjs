@@ -25,7 +25,7 @@ export async function readPriorIntakeLeads({path,sha256,newCutoff}){
  return {priorCutoff,sha256,leadUrls:[...new Set(manifest.stories.map(r=>r.anchorUrl))]};
 }
 
-export function intakeSelection({reports,start,allowedHosts,priorLeads=null}){
+export function intakeSelection({reports,start,allowedHosts,priorLeads=null,priorityUrls=[]}){
  if(!instant(start)||!Array.isArray(allowedHosts)||!allowedHosts.length||allowedHosts.length>40||
    allowedHosts.some(h=>typeof h!=='string'||!/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/u.test(h)))throw Error('Expected a bounded HTTPS publisher roster and intake clock');
  if(priorLeads&&(!instant(priorLeads.priorCutoff)||priorLeads.priorCutoff>=start||
@@ -52,18 +52,26 @@ export function intakeSelection({reports,start,allowedHosts,priorLeads=null}){
      (familyCounts.get(row.family)??0)>=maxPerFamily||reserved.length>=maxPriorLeads)continue;
   used.add(url);familyCounts.set(row.family,(familyCounts.get(row.family)??0)+1);reserved.push(row.report);
  }
+ // Current ranked lead URLs are exact acquisition priorities, not identity
+ // votes. They share the same global and per-origin capture limits.
+ const priorReservedUrls=reserved.map(r=>r.url);
+ for(const url of priorityUrls){
+  const row=available.get(url);
+  if(!row||used.has(url)||(familyCounts.get(row.family)??0)>=maxPerFamily||reserved.length>=maxRecords)continue;
+  used.add(url);familyCounts.set(row.family,(familyCounts.get(row.family)??0)+1);reserved.push(row.report);
+ }
  const queues=[...byHost].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([family,rows])=>
   rows.filter(r=>!used.has(r.url)).sort(order).slice(0,maxPerFamily-(familyCounts.get(family)??0)));
  const out=[...reserved];
  for(let i=0;i<maxPerFamily;i++)for(const queue of queues)if(queue[i]&&out.length<maxRecords)out.push(queue[i]);
- return {targets:out,reservedUrls:reserved.map(r=>r.url)};
+ return {targets:out,reservedUrls:priorReservedUrls};
 }
 export function intakeCandidates(args){
  return intakeSelection(args).targets;
 }
 
-export async function captureIntakeArticleEvidence({reports,allowedHosts,policy,now=Date.now,capture,priorLeads=null}){
- const startedAt=now(),{targets,reservedUrls}=intakeSelection({reports,start:startedAt,allowedHosts,priorLeads});
+export async function captureIntakeArticleEvidence({reports,allowedHosts,policy,now=Date.now,capture,priorLeads=null,priorityUrls=[]}){
+ const startedAt=now(),{targets,reservedUrls}=intakeSelection({reports,start:startedAt,allowedHosts,priorLeads,priorityUrls});
  const get=capture??(await import('./article-witness-capture.mjs')).captureArticleWitnesses;
  const results=await Promise.all(partitionProspectiveCaptureReports(targets).map(rows=>get({
   reports:rows,allowedHosts,policy,now,prospectiveClocks:true

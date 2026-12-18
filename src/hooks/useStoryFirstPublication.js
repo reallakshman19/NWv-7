@@ -1,18 +1,19 @@
 import {subscribeVisiblePublicationRefresh} from '../utils/visiblePublicationRefresh.js';
 import {useCallback,useEffect,useState} from 'react';
 import {newestPublication,recordPublicationDelivery,sharedPublicationBase,publicationCommitForUrl} from '../utils/sharedPublication.js';
-import {publicationUrls} from '../utils/publicationUrls.js';
+import {publicationUrls,insightDatasetUrl} from '../utils/publicationUrls.js';
 import {currentPublicationEdition} from '../utils/publicationEdition.js';
 import {markPublicationValueApplied} from '../utils/publicationClocks.js';
 import {readPublishedSnapshot} from '../utils/publishedSnapshotFetch.js';
 import {safeGetJson,safeSetJson} from '../data/safeStorage.js';
-import {isStoryFirstManifest} from '../services/insightStoryFirstPublication.js';
+import {isStoryFirstManifest,validEditionIntegrity} from '../services/insightStoryFirstPublication.js';
+import {validEditionStatus} from '../services/newsIntelligence/editionFreshness.mjs';
 import rankPolicy from '../../config/insight_ranked_briefing.json';
 const ROOT='/newsdata/insight_story_first/';
 const MANIFEST_KEY='nw.insight.story-first.manifest.v1';
 const DETAIL_KEY='nw.insight.story-first.details.v1';
 function validReaderManifest(value){
- if(!isStoryFirstManifest(value)||!value.stories.length)return false;
+ if(!isStoryFirstManifest(value)||(!value.stories.length&&!validEditionIntegrity(value)))return false;
  if(value.reviewedRankedPreview===undefined)return true;
  const host=globalThis.location?.hostname;
  return ['localhost','127.0.0.1','[::1]'].includes(host)&&
@@ -45,7 +46,7 @@ async function request(name,signal,immutable,validate){
   const result=await newestPublication(urls,async url=>{
     const value=await readPublishedSnapshot(await fetch(url,{signal,credentials:'omit',cache:'no-store'}));
     return validate(value)?value:null;
-  },value=>value.referenceMs,{signal});
+  },value=>name==='status.json'?value.checkedAt:value.referenceMs,{signal,tieBreak:(a,b)=>(a.editionIntegrity?.decisionAt??0)-(b.editionIntegrity?.decisionAt??0)});
   if(result)return result.value;
   throw Error('No eligible story publication: '+name);
  }
@@ -64,14 +65,27 @@ export function useStoryFirstPublication(){
  const [state,setState]=useState(()=>{const manifest=cachedManifest();return {manifest,loading:!manifest,cached:Boolean(manifest),error:null,observedAt:Date.now()};});
  const [revision,setRevision]=useState(0);
  const [previousRequested,setPreviousRequested]=useState(false);
+ const [status,setStatus]=useState(null);
+ const [statusObservedAt,setStatusObservedAt]=useState(0);
+ const [readerDigest,setReaderDigest]=useState(null);
  const refresh=useCallback(()=>{setPreviousRequested(false);setRevision(r=>r+1);},[]);
  const openPrevious=useCallback(()=>{setPreviousRequested(true);setRevision(r=>r+1);},[]);
  useEffect(()=>{
   if(previousRequested)return;
-  return subscribeVisiblePublicationRefresh(['newsdata/insight_story_first/manifest.json'],()=>setRevision(r=>r+1));
+  const refreshVisible=()=>{if(document.visibilityState!=='hidden')setRevision(r=>r+1);};
+  const unsubscribe=subscribeVisiblePublicationRefresh(['newsdata/insight_story_first/manifest.json','newsdata/insight_story_first/status.json'],()=>setRevision(r=>r+1));
+  const minutes=rankPolicy.editionIntegrity?.readerPollMinutes;
+  const interval=insightDatasetUrl(ROOT+'manifest.json')&&Number.isFinite(minutes)&&minutes>0
+   ?setInterval(refreshVisible,minutes*60_000):null;
+  if(interval!==null)document.addEventListener('visibilitychange',refreshVisible);
+  return()=>{unsubscribe();if(interval!==null){clearInterval(interval);document.removeEventListener('visibilitychange',refreshVisible);}};
  },[previousRequested]);
  useEffect(()=>{
   const controller=new AbortController();
+  // Probe the separately published stage receipt even when manifest fetch fails.
+  if(!previousRequested)request('status.json',controller.signal,false,validEditionStatus)
+    .then(value=>{if(!controller.signal.aborted){setStatus(old=>!old||value.checkedAt>=old.checkedAt?value:old);setStatusObservedAt(Date.now());}})
+    .catch(()=>{if(!controller.signal.aborted)setStatus(null);});
   const valid=validReaderManifest;
   const load=async()=>{
    if(previousRequested)return {value:await request('manifest.previous.json',controller.signal,false,valid),previous:true,error:null};
@@ -85,7 +99,7 @@ export function useStoryFirstPublication(){
    if(controller.signal.aborted)return;
    const observedAt=Date.now();
    const current=cachedManifest();
-   const older=Boolean(current&&(current.referenceMs>value.referenceMs||current.stories.length&&!value.stories.length));
+   const older=Boolean(current&&(current.referenceMs>value.referenceMs||current.referenceMs===value.referenceMs&&(current.editionIntegrity?.decisionAt??0)>(value.editionIntegrity?.decisionAt??0)||current.stories.length&&!value.stories.length&&!validEditionIntegrity(value)));
    const identical=Boolean(current&&JSON.stringify(current)===JSON.stringify(value));
    const newest=previousRequested?value:older||identical?current:value;
    // An explicit historical view must not overwrite the newest cache.
@@ -99,7 +113,14 @@ export function useStoryFirstPublication(){
   return()=>controller.abort();
  },[revision,previousRequested]);
  useEffect(()=>{if(!previousRequested&&state.manifest)markPublicationValueApplied(state.manifest);},[state.manifest,previousRequested]);
- return {...state,refresh,openPrevious};
+ useEffect(()=>{
+  let active=true;setReaderDigest(null);
+  if(state.manifest&&globalThis.crypto?.subtle)globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(state.manifest)))
+   .then(bytes=>{if(active)setReaderDigest([...new Uint8Array(bytes)].map(v=>v.toString(16).padStart(2,'0')).join(''));})
+   .catch(()=>{});
+  return()=>{active=false;};
+ },[state.manifest]);
+ return {...state,status,statusObservedAt,readerDigest,refresh,openPrevious};
 }
 function validDetail(value,story){return Boolean(story&&value?.id===story.id&&Array.isArray(value.days)&&value.days.every(day=>typeof day.day==='string'&&Array.isArray(day.angles)&&day.angles.every(a=>typeof a.label==='string'&&Array.isArray(a.contributions)&&a.contributions.every(c=>typeof c.text==='string'&&Array.isArray(c.sources)&&c.sources.every(s=>typeof s.url==='string'&&Number.isFinite(s.publishedAt))))));}
 // Immutable detail objects are checked once per file and story identity.

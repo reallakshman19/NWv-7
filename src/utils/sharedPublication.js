@@ -50,7 +50,7 @@ export function recordPublicationDelivery(path,value,url,deliveredAt=Date.now(),
 }
 // Race independent transports, then compare validated producer clocks, never
 // arrival order. Callers own schema/editorial eligibility and request budgets.
-export async function newestPublication(urls,read,stamp,{signal,now=Date.now(),onCandidate}={}){
+export async function newestPublication(urls,read,stamp,{signal,now=Date.now(),onCandidate,tieBreak=()=>0}={}){
  signal?.throwIfAborted();
  let best=null;
  const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
@@ -59,7 +59,7 @@ export async function newestPublication(urls,read,stamp,{signal,now=Date.now(),o
    const value=await read(url);
    const at=value?publicationTime(stamp(value)):0;
    const candidate=value&&at>0&&at<=now+300000?{value,at,url,editionCommittedAt,deliveredAt:Date.now()}:null;
-   if(candidate&&!signal?.aborted&&(!best||candidate.at>best.at)){
+   if(candidate&&!signal?.aborted&&(!best||candidate.at>best.at||candidate.at===best.at&&tieBreak(candidate.value,best.value)>0)){
      best=candidate;
      // A progressive display subscriber is not a transport dependency.
      try{onCandidate?.(candidate);}catch{/* preserve the validated publication */}
@@ -68,7 +68,7 @@ export async function newestPublication(urls,read,stamp,{signal,now=Date.now(),o
  }));
  signal?.throwIfAborted();
  const valid=results.flatMap(r=>r.status==='fulfilled'&&r.value?[r.value]:[]);
- valid.sort((a,b)=>b.at-a.at);
+ valid.sort((a,b)=>b.at-a.at||tieBreak(b.value,a.value));
  const selected=valid[0];
  if(selected){
    const path=publicationPathFromUrl(selected.url);

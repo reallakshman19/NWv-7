@@ -15,8 +15,22 @@ export function configuredSnapshotUrl(path) {
   } catch { return null; }
 }
 
+// Explicit public GitHub data origin for Insight only. The shared relay
+// remains available, while raw immutable details and mutable pointers can
+// advance without a new application build.
+export function insightDatasetUrl(path,base=import.meta.env.VITE_INSIGHT_PUBLICATION_BASE_URL){
+ const clean=path.replace(/^\/+/, '');
+ if(!/^newsdata\/insight_story_first\/(?:status|manifest(?:\.previous)?|(?:detail|candidates)-[a-f0-9]{64})\.json$/.test(clean)||!base)return null;
+ try{
+  const url=new URL(base);
+  if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)return null;
+  url.pathname=url.pathname.replace(/\/?$/,'/');
+  return new URL(clean,url.href).href;
+ }catch{return null;}
+}
 export function publicationUrls(path, { base = import.meta.env.BASE_URL || '/', localFirst = false } = {}) {
   const deployed = base.replace(/\/$/, '') + '/' + path.replace(/^\/+/, '');
   const configured = configuredSnapshotUrl(path);
-  return [...new Set((localFirst ? [deployed, configured] : [configured, deployed]).filter(Boolean))];
+  const independent=insightDatasetUrl(path);
+  return [...new Set((localFirst ? [deployed, independent, configured] : [independent, configured, deployed]).filter(Boolean))];
 }
