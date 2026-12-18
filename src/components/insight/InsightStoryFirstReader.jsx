@@ -24,6 +24,7 @@ import InsightReaderMedia from './InsightReaderMedia.jsx';
 import InsightRelatedCoverage from './InsightRelatedCoverage.jsx';
 import InsightIdentifierVenn from './InsightIdentifierVenn.jsx';
 import {relatedCoverageForEdition} from '../../services/insightRelatedCoverage.mjs';
+import {insightDatasetBase,saveInsightDatasetBase} from '../../utils/publicationUrls.js';
 import {classifyEditionFreshness} from '../../services/newsIntelligence/editionFreshness.mjs';
 import {storyFirstMediaRow} from '../../services/insightStoryFirstMedia.js';
 // Same layout breakpoint as InsightBriefing.css; no user-agent guessing.
@@ -51,6 +52,9 @@ function StoryReader({publication,authority}){
  // A different producer preference profile must not silently impersonate
  // the user's ranking. Allow the actual published edition on explicit request.
  const [showPublished,setShowPublished]=useState(false);
+ const [dataRoot,setDataRoot]=useState(insightDatasetBase);
+ const [dataRootError,setDataRootError]=useState(null);
+ const saveDataRoot=()=>{try{setDataRoot(saveInsightDatasetBase(dataRoot));setDataRootError(null);publication.refresh();}catch(e){setDataRootError(e.message);}};
  const incompatible=manifest.preferenceFingerprint!==fingerprint;
  const referenceOnly=incompatible&&showPublished;
  const edition=useMemo(()=>selectStoryFirstEdition(personal.stories?{...manifest,stories:personal.stories}:manifest,referenceOnly?null:authority,referenceOnly?manifest.preferenceFingerprint:fingerprint),[manifest,authority,fingerprint,personal.stories,referenceOnly]);
@@ -94,7 +98,11 @@ function StoryReader({publication,authority}){
       {!privateReview&&<details className="ib-meta"><summary>Refresh status — acquisition: {stages.acquisition}; publication: {stages.publication}; reader: {stages.reader}</summary>
         <p>Latest source: {stages.sourceReferenceMs?new Date(stages.sourceReferenceMs).toLocaleString():'unknown'}</p>
         <p>Edition sealed: {stages.decisionAt?new Date(stages.decisionAt).toLocaleString():'unknown'}</p>
-        <p>Reader checked: {new Date(stages.observedAt).toLocaleString()}</p></details>}
+        <p>Reader checked: {new Date(stages.observedAt).toLocaleString()}</p>
+        <label>Independent Insight data endpoint <input type="url" value={dataRoot} onChange={e=>setDataRoot(e.target.value)} placeholder="Public HTTPS dataset root"/></label>
+        <button type="button" onClick={saveDataRoot}>Save and refresh</button>
+        {dataRootError&&<p role="alert">{dataRootError}</p>}
+       </details>}
        {(stale||publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.error||(stale?'Historical publication; latest update unavailable':publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition')} aria-label="Publication warning">⚠</span>}
       {edition.provenance==='incompatible-preferences'&&<p>Published ranking uses a different news preference profile. Current evidence is not yet available. <button type="button" onClick={()=>setShowPublished(true)}>Read published reference</button></p>}
       {publication.previous&&<p role="status">Reading the previous published edition. <button type="button" onClick={publication.refresh}>Try latest edition</button></p>}

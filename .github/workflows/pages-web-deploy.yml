@@ -72,8 +72,8 @@ jobs:
     env:
       # Bundled delivery remains the default; enable independent delivery only with a configured public endpoint.
       VITE_SECTIONS_AUTHORITY: github
-      # Explicit public GitHub dataset, independent of frontend rollout.
-      VITE_INSIGHT_PUBLICATION_BASE_URL: ${{ vars.VITE_INSIGHT_PUBLICATION_BASE_URL || format('https://raw.githubusercontent.com/{0}/main/public/', github.repository) }}
+      # Only a deliberately configured public endpoint; never embed repository identity.
+      VITE_INSIGHT_PUBLICATION_BASE_URL: ${{ vars.VITE_INSIGHT_PUBLICATION_BASE_URL }}
       VITE_SHARED_PUBLICATION_BASE_URL: ${{ vars.VITE_SHARED_PUBLICATION_BASE_URL }}
       PAGES_INDEPENDENT_DATA_DELIVERY: ${{ vars.PAGES_INDEPENDENT_DATA_DELIVERY }}
       VITE_PUBLICATION_MANIFEST_MINUTES: ${{ vars.VITE_PUBLICATION_MANIFEST_MINUTES }}

@@ -1,7 +1,7 @@
 import {subscribeVisiblePublicationRefresh} from '../utils/visiblePublicationRefresh.js';
 import {useCallback,useEffect,useState} from 'react';
 import {newestPublication,recordPublicationDelivery,sharedPublicationBase,publicationCommitForUrl} from '../utils/sharedPublication.js';
-import {publicationUrls,insightDatasetUrl} from '../utils/publicationUrls.js';
+import {publicationUrls} from '../utils/publicationUrls.js';
 import {currentPublicationEdition} from '../utils/publicationEdition.js';
 import {markPublicationValueApplied} from '../utils/publicationClocks.js';
 import {readPublishedSnapshot} from '../utils/publishedSnapshotFetch.js';
@@ -75,11 +75,11 @@ export function useStoryFirstPublication(){
   const refreshVisible=()=>{if(document.visibilityState!=='hidden')setRevision(r=>r+1);};
   const unsubscribe=subscribeVisiblePublicationRefresh(['newsdata/insight_story_first/manifest.json','newsdata/insight_story_first/status.json'],()=>setRevision(r=>r+1));
   const minutes=rankPolicy.editionIntegrity?.readerPollMinutes;
-  const interval=insightDatasetUrl(ROOT+'manifest.json')&&Number.isFinite(minutes)&&minutes>0
+  const interval=publicationUrls(ROOT+'manifest.json').length>1&&Number.isFinite(minutes)&&minutes>0
    ?setInterval(refreshVisible,minutes*60_000):null;
   if(interval!==null)document.addEventListener('visibilitychange',refreshVisible);
   return()=>{unsubscribe();if(interval!==null){clearInterval(interval);document.removeEventListener('visibilitychange',refreshVisible);}};
- },[previousRequested]);
+ },[previousRequested,revision]);
  useEffect(()=>{
   const controller=new AbortController();
   // Probe the separately published stage receipt even when manifest fetch fails.
