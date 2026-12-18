@@ -12,7 +12,9 @@ export function isAssertedIncidentScope(scope) {
 const clock = '(?:\\s+(?:at|around|about|approximately)\\s+\\d{1,2}(?::[0-5]\\d)?(?:\\s*(?:a\\.?m\\.?|p\\.?m\\.?|hours?))?)?';
 const shift = '(?:\\s+during\\s+(?:the\\s+)?(?:first|second|third|night|day|morning|evening)\\s+shift)?';
 const name = "[\\p{Lu}][\\p{L}'’-]*(?:[ -](?:[\\p{Lu}][\\p{L}'’-]*|of|the)){0,5}";
-const geography = '(?:\\s+(?:at|in|near|within)\\s+(?:the\\s+)?'+name+'(?:\\s+\\([A-Z][A-Z0-9]{1,9}\\))?(?:\\s+(?:area|district|region|city|province|state))?){0,3}';
+// A numbered physical facility is one geographical qualifier, not a clock.
+const numbered = '(?:\\s+(?:No\\.?|Number)\\s+\\d{1,4}\\s+(?:[Cc]olliery|[Mm]ine|[Ff]actory|[Rr]efinery|[Tt]unnel|[Bb]ridge))?';
+const geography = '(?:\\s+(?:at|in|near|within)\\s+(?:the\\s+)?'+name+numbered+'(?:\\s+\\([A-Z][A-Z0-9]{1,9}\\))?(?:\\s+(?:area|district|region|city|province|state))?){0,3}';
 const appositive = '(?:\\s*,\\s*(?:an?\\s+)?(?:(?:active|auctioned|coal|underground|private|public|open-cast)\\s+){0,3}(?:mine|colliery|factory|refinery|warehouse|tunnel|bridge|construction\\s+site)(?:\\s+located)?'+geography+'(?:\\s*,\\s*'+name+')?\\s*,?)?';
 const attachment = new RegExp('^'+clock+shift+geography+appositive+'\\s*,?\\s*$', 'u');
 

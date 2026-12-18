@@ -1,0 +1,45 @@
+{
+  "mode": "automatic-prospective-ranked-audit",
+  "published": false,
+  "pinnedManifestSha256": "1f1f1d4ec22f8e92daa7134a4b160fca1a64d71209f3d592436cb0c50ad78cfd",
+  "observedAt": "2026-12-18T04:40:56.316Z",
+  "mainInputByteSha256": "65d875412a280ebf3626a21b59bc1b525ff711f59d267ab30587c29c92e34a9d",
+  "mainOrderPreserved": true,
+  "archivedBriefings": 119,
+  "qualifiedAuthorities": 1,
+  "requestedAnchors": 33,
+  "capturedWitnesses": 1,
+  "claims": 0,
+  "attachments": 0,
+  "unchangedCardIds": true,
+  "baselineAsansolPositions": [
+    2,
+    3,
+    5,
+    7,
+    8,
+    10
+  ],
+  "rankingReplayed": false,
+  "reasons": {
+    "no-explicit-facility": 14,
+    "canonical-unverified": 10,
+    "restricted-article": 7,
+    "no-exact-source-version-clock": 1,
+    "host-budget": 1
+  },
+  "officialControls": {
+    "noSeed": 0,
+    "beforeIntake": 0,
+    "wrongScope": 0,
+    "oneOrigin": 0,
+    "sameIssuerSecondDocument": 0,
+    "declaredSourceDerivative": 0
+  },
+  "versionClockFailures": [
+    {
+      "url": "https://thehindubusinessline.com/news/at-least-2-workers-killed-around-50-others-feared-trapped-after-explosion-at-underground-coal-mine-in-west-bengal/article71813008.ece",
+      "reason": "no-exact-source-version-clock"
+    }
+  ]
+}

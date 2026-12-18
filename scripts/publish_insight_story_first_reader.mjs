@@ -29,6 +29,8 @@ const freshnessPath=arg('--cnie-freshness-shadow-output');
 const pinnedReaderPath=arg('--cnie-pinned-reader-edition'),pinnedManifestSha=arg('--cnie-pinned-manifest-sha256');
 const exactAttachmentAudit=arg('--cnie-exact-attachment-audit')==='1';
 const officialIntakeCapture=arg('--cnie-official-intake-capture');
+const prospectiveFlag='--cnie-prospective-ranked-hosts';
+const prospectiveRankedHosts=process.argv.includes(prospectiveFlag)?(arg(prospectiveFlag)??'').split(','):null;
 const reviewedProof=arg('--cnie-reviewed-ranked-proof'),reviewedDigest=arg('--cnie-reviewed-ranked-proof-sha256'),
  reviewedOutput=arg('--cnie-reviewed-ranked-output');
 const incidentEnabled=(arg('--cnie-episode-publication')??process.env.INSIGHT_EPISODE_PUBLICATION)==='1';
@@ -53,6 +55,22 @@ if(officialIntakeCapture&&(!pinnedReaderPath||!pinnedManifestSha||!shadowPath||i
 if((reviewedProof||reviewedDigest||reviewedOutput)&&
  (!reviewedProof||!reviewedDigest||!reviewedOutput||!pinnedReaderPath||officialIntakeCapture||incidentEnabled))
  throw Error('Reviewed ranked replay requires a pinned private replay and separate proof, digest, and output');
+if(prospectiveRankedHosts&&(!officialIntakeCapture||reviewedProof||!pinnedReaderPath||
+ prospectiveRankedHosts.length>40||prospectiveRankedHosts.some(host=>!/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/u.test(host))))
+ throw Error('Prospective ranked capture requires pinned private replay, a bounded publisher allowlist and official intake, without reviewed claims');
+if(prospectiveRankedHosts){
+ const {realpath}=await import('node:fs/promises');
+ const {basename}=await import('node:path');
+ const roots=await Promise.all(['public','data'].map(path=>realpath(path)));
+ const targets=await Promise.all([root,source,output,shadowPath].map(async path=>{
+  const full=resolvePath(path);
+  return realpath(full).catch(async e=>{
+   if(e.code!=='ENOENT')throw e;
+   return join(await realpath(dirname(full)),basename(full));
+  });
+ }));
+ if(targets.some(path=>roots.some(dir=>within(path,dir))))throw Error('Prospective capture cannot write to live paths');
+}
 const read=async path=>JSON.parse(await readFile(path,'utf8'));
 const optional=async path=>{try{return await read(path);}catch(e){if(e.code==='ENOENT')return null;throw e;}};
 const atomic=async(path,data)=>{await writeFile(path+'.tmp',JSON.stringify(data));await rename(path+'.tmp',path);};
@@ -282,6 +300,14 @@ try{
       [input.official,input.other,input.analyst,input.later,input.early].some(c=>c.observedAt<=manifest.referenceMs))
      throw Error('Prospective source records must be observed after the frozen reference');
     const {authority,claims,referenceMs}=prepared;
+    if(prospectiveRankedHosts){
+     const {captureProspectiveRankedEvidence}=await import('./news-intelligence/prospective-ranked-capture.mjs');
+     const {projectLedgerAt}=await import('../src/services/newsIntelligence/ledgerAt.mjs');
+     const common=await read('config/news_intelligence.json');
+     shadow.publication.prospectiveRankedCapture=await captureProspectiveRankedEvidence({pinned,
+      reports:projectLedgerAt([records],manifest.referenceMs,policy.historyHours),policy:common.mentionPolicy,
+      authority,rankLedger:rankLedger.editions,allowedHosts:prospectiveRankedHosts,limit:rankPolicy.storyLimit});
+    }
     const preview=projectOfficialIntakePreview({authority,claims,referenceMs});
     const empty=projectOfficialIntakePreview({authority:[],claims,referenceMs});
     const earlier=projectOfficialIntakePreview({authority,claims,referenceMs:manifest.referenceMs});
