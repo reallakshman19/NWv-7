@@ -29,6 +29,8 @@ const freshnessPath=arg('--cnie-freshness-shadow-output');
 const pinnedReaderPath=arg('--cnie-pinned-reader-edition'),pinnedManifestSha=arg('--cnie-pinned-manifest-sha256');
 const exactAttachmentAudit=arg('--cnie-exact-attachment-audit')==='1';
 const officialIntakeCapture=arg('--cnie-official-intake-capture');
+const reviewedProof=arg('--cnie-reviewed-ranked-proof'),reviewedDigest=arg('--cnie-reviewed-ranked-proof-sha256'),
+ reviewedOutput=arg('--cnie-reviewed-ranked-output');
 const incidentEnabled=(arg('--cnie-episode-publication')??process.env.INSIGHT_EPISODE_PUBLICATION)==='1';
 const within=(path,root)=>resolvePath(path)===resolvePath(root)||resolvePath(path).startsWith(resolvePath(root)+'/')||resolvePath(path).startsWith(resolvePath(root)+'\\');
 if(witnessPath&&((!shadowPath&&!freshnessPath)||incidentEnabled||!arg('--store')||!arg('--output')||
@@ -48,6 +50,9 @@ if(exactAttachmentAudit&&!pinnedReaderPath)throw Error('Exact attachment audit r
 if(officialIntakeCapture&&(!pinnedReaderPath||!pinnedManifestSha||!shadowPath||incidentEnabled||witnessPath||freshnessPath||
  ['public','data',root,output,pinnedReaderPath,shadowPath].some(path=>within(officialIntakeCapture,path))))
  throw Error('Official intake preview requires pinned private replay and a separate prospective capture folder');
+if((reviewedProof||reviewedDigest||reviewedOutput)&&
+ (!reviewedProof||!reviewedDigest||!reviewedOutput||!pinnedReaderPath||officialIntakeCapture||incidentEnabled))
+ throw Error('Reviewed ranked replay requires a pinned private replay and separate proof, digest, and output');
 const read=async path=>JSON.parse(await readFile(path,'utf8'));
 const optional=async path=>{try{return await read(path);}catch(e){if(e.code==='ENOENT')return null;throw e;}};
 const atomic=async(path,data)=>{await writeFile(path+'.tmp',JSON.stringify(data));await rename(path+'.tmp',path);};
@@ -297,6 +302,12 @@ try{
      ...(input.adapter==='pib-mine'?{scopedSourceEvidence:prepared.results.sourceEvidence}:{}),
      sourceCaptureDigests:Object.fromEntries(['official','other','analyst','later','early'].map(k=>[k,input[k].pageSha256])),
      published:false};
+   }
+   if(reviewedProof){
+    const {writeReviewedRankedPreview}=await import('./news-intelligence/reviewed-ranked-preview.mjs');
+    shadow.publication.reviewedRankedPreview=await writeReviewedRankedPreview({proofPath:reviewedProof,
+     proofDigest:reviewedDigest,destination:reviewedOutput,pinnedPath:pinnedReaderPath,pinned,rankLedger:rankLedger.editions,
+     blocked:['public','data',root,source,output,pinnedReaderPath,shadowPath],limit:rankPolicy.storyLimit});
    }
    await mkdir(dirname(resolvedShadow),{recursive:true});await atomic(resolvedShadow,shadow.publication);
    if(shadowCachePath){await mkdir(dirname(shadowCachePath),{recursive:true});await atomic(shadowCachePath,shadow.cache);}

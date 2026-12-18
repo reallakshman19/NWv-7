@@ -11,6 +11,14 @@ import rankPolicy from '../../config/insight_ranked_briefing.json';
 const ROOT='/newsdata/insight_story_first/';
 const MANIFEST_KEY='nw.insight.story-first.manifest.v1';
 const DETAIL_KEY='nw.insight.story-first.details.v1';
+function validReaderManifest(value){
+ if(!isStoryFirstManifest(value)||!value.stories.length)return false;
+ if(value.reviewedRankedPreview===undefined)return true;
+ const host=globalThis.location?.hostname;
+ return ['localhost','127.0.0.1','[::1]'].includes(host)&&
+  value.reviewedRankedPreview?.version===1&&value.reviewedRankedPreview.published===false&&
+  Number.isSafeInteger(value.reviewedRankedPreview.observedAt)&&value.reviewedRankedPreview.observedAt>value.referenceMs;
+}
 let inMemory=null,manifestRead=false,detailMemory=null;
 let pendingDetailWrite=false,pendingManifestWrite=false;
 // Coalesce synchronous storage work off the reader's immediate paint path.
@@ -25,7 +33,7 @@ function persistDetails(){
  const write=()=>{pendingDetailWrite=false;if(detailMemory!==null)safeSetJson(DETAIL_KEY,detailMemory);};
  if(typeof globalThis.requestIdleCallback==='function')globalThis.requestIdleCallback(write);else setTimeout(write,0);
 }
-function cachedManifest(){if(!manifestRead){manifestRead=true;const value=safeGetJson(MANIFEST_KEY);inMemory=isStoryFirstManifest(value)&&value.stories.length?value:null;}return inMemory;}
+function cachedManifest(){if(!manifestRead){manifestRead=true;const value=safeGetJson(MANIFEST_KEY);inMemory=validReaderManifest(value)?value:null;}return inMemory;}
 function detailList(){if(detailMemory===null){const value=safeGetJson(DETAIL_KEY,[]);detailMemory=Array.isArray(value)?value:[];}return detailMemory;}
 async function request(name,signal,immutable,validate){
  let error=null;
@@ -63,7 +71,7 @@ export function useStoryFirstPublication(){
  },[previousRequested]);
  useEffect(()=>{
   const controller=new AbortController();
-  const valid=value=>isStoryFirstManifest(value)&&value.stories.length>0;
+  const valid=validReaderManifest;
   const load=async()=>{
    if(previousRequested)return {value:await request('manifest.previous.json',controller.signal,false,valid),previous:true,error:null};
    try{return {value:await request('manifest.json',controller.signal,false,valid),previous:false,error:null};}

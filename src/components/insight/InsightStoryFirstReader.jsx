@@ -45,7 +45,8 @@ function StoryReader({publication,authority}){
  const prefs=insightReaderSettings(settings.insight);
  const fingerprint=fingerprintPreference(sectionPreferenceKey(settings));
  const manifest=publication.manifest;
- const personal=useInsightEditorialPool(manifest,manifest.selectionMode==='rolling-evidence'&&manifest.preferenceFingerprint===fingerprint);
+ const privateReview=manifest.reviewedRankedPreview?.version===1&&manifest.reviewedRankedPreview.published===false;
+ const personal=useInsightEditorialPool(manifest,!privateReview&&manifest.selectionMode==='rolling-evidence'&&manifest.preferenceFingerprint===fingerprint);
  // A different producer preference profile must not silently impersonate
  // the user's ranking. Allow the actual published edition on explicit request.
  const [showPublished,setShowPublished]=useState(false);
@@ -78,19 +79,20 @@ function StoryReader({publication,authority}){
  const published=edition.provenance!=='current-rank';
  const stale=publication.observedAt-manifest.referenceMs>insightPolicy.freshMaxAgeHours*3600000;
  return <div className="page-container insight-page">
-  <Header title="Insight" stateLabel={published?'Published intelligence':'Current ranking'} stateType={published?'stale':'live'} shellRuntimeProps={shellRuntimeProps} actions={<button type="button" className="header__action-btn" aria-label="Refresh Insight publication" onClick={publication.refresh}>↻</button>}/>
+  <Header title="Insight" stateLabel={privateReview?'Private review':published?'Published intelligence':'Current ranking'} stateType={published?'stale':'live'} shellRuntimeProps={shellRuntimeProps} actions={<button type="button" className="header__action-btn" aria-label="Refresh Insight publication" onClick={publication.refresh}>↻</button>}/>
   <div className="modern-container" data-insight-readiness="content" data-insight-source="story-first-publication" data-insight-provenance={edition.provenance}>
    <div className={'ib-root ib-story-first'+(mobileDetail?' ib-detail-open':'')} data-reading-size={prefs.readingSize} data-insight-briefing>
     <div className="ib-layout">
      <section ref={listRef} className="ib-list" aria-label="Ranked events">
       <h2>Top insights <span className="ib-meta">{edition.stories.length} stories</span></h2>
       <p className="ib-meta">{edition.provenance==='rolling-reference'?'Recent Top Stories coverage':published?'Published Top Stories coverage':'Current Top Stories ranking'} · {edition.rankedAt?new Date(edition.rankedAt).toLocaleString():''} · {edition.rankedCount} ranked reports</p>
-      {manifest.rankCoverage&&<details className="ib-meta"><summary>About this edition</summary>{manifest.rankCoverage.editionCount} news editions reviewed · {manifest.rankCoverage.candidateCount} previously ranked reports · {manifest.candidatePool?.issueCount??manifest.candidatePool?.count} topics available</details>}
+      {privateReview&&<p className="ib-meta" data-insight-private-review>Private review. The ranked list is fixed for this replay.</p>}
+      {!privateReview&&manifest.rankCoverage&&<details className="ib-meta"><summary>About this edition</summary>{manifest.rankCoverage.editionCount} news editions reviewed · {manifest.rankCoverage.candidateCount} previously ranked reports · {manifest.candidatePool?.issueCount??manifest.candidatePool?.count} topics available</details>}
       {(stale||publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.error||(stale?'Historical publication; latest update unavailable':publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition')} aria-label="Publication warning">⚠</span>}
       {edition.provenance==='incompatible-preferences'&&<p>Published ranking uses a different news preference profile. Current evidence is not yet available. <button type="button" onClick={()=>setShowPublished(true)}>Read published reference</button></p>}
       {publication.previous&&<p role="status">Reading the previous published edition. <button type="button" onClick={publication.refresh}>Try latest edition</button></p>}
       {referenceOnly&&<p role="status">Reading the published reference, not your personal ranking. <button type="button" onClick={()=>{setShowPublished(false);setMobileDetail(false);}}>Return to my preferences</button></p>}
-      {!referenceOnly&&manifest.candidatePool&&manifest.editorialPolicy&&edition.provenance==='rolling-reference'&&<InsightEditorialSettings publishedWeights={manifest.editorialPolicy.weights} activeWeights={personal.requestedWeights} count={manifest.candidatePool.count} loading={personal.loading} error={personal.error} onApply={personal.apply} onReset={personal.reset}/>}
+      {!privateReview&&!referenceOnly&&manifest.candidatePool&&manifest.editorialPolicy&&edition.provenance==='rolling-reference'&&<InsightEditorialSettings publishedWeights={manifest.editorialPolicy.weights} activeWeights={personal.requestedWeights} count={manifest.candidatePool.count} loading={personal.loading} error={personal.error} onApply={personal.apply} onReset={personal.reset}/>}
       {!edition.stories.length&&edition.provenance!=='incompatible-preferences'&&<p>No source-supported distinct contributions in this available edition.</p>}
       {edition.stories.map((story,i)=><div key={story.id} className={'ib-story-card'+(current?.id===story.id?' ib-story-card-selected':'')}>
        <button type="button" className="ib-event" aria-current={current?.id===story.id?'true':undefined} onClick={()=>choose(story)}>
@@ -103,12 +105,16 @@ function StoryReader({publication,authority}){
      </section>
      <section className="ib-reader">
       <button className="ib-back" type="button" onClick={back}>← All stories</button>
-      {current&&showReader&&<article className="ib-detail" aria-label="Event briefing">
+      {current&&showReader&&<article className="ib-detail" aria-label="Event briefing" data-insight-briefing-id={shownStory.id} data-insight-loaded-detail-id={detail?.id}>
        <div className="ib-story-heading">
         <h2 ref={headingRef} tabIndex={-1}>{shownStory.title}</h2>
         {prefs.showImages&&<InsightReaderMedia row={shownMedia} placement="detail" eager decodeBeforeReveal/>}
        </div>
-       {current.alternateBriefings?.length>0&&<details className="ib-coverage-note"><summary>Other angles on this issue ({current.alternateBriefings.length})</summary><p className="ib-meta">{current.episodeStatus==='source-supported'?'These briefings cover the same incident. Updates and reactions retain their own sources and dates.':'Explore different reports on this issue. Each briefing retains its own sources.'}</p>{[current,...current.alternateBriefings].map(s=><p key={s.id}><button type="button" aria-pressed={shownStory.id===s.id} onClick={()=>{setAlternate(s.id===current.id?null:s.id);setFocusAngle(null);}}>{s.title}</button></p>)}</details>}
+       {current.reviewedCoverage&&<ReviewedBriefings key={current.id} lead={current} selected={shownStory.id} onOpen={id=>{
+        setAlternate(id===current.id?null:id);setFocusAngle(null);
+        requestAnimationFrame(()=>headingRef.current?.focus());
+       }}/>}
+       {!current.reviewedCoverage&&current.alternateBriefings?.length>0&&<details className="ib-coverage-note"><summary>Other angles on this issue ({current.alternateBriefings.length})</summary><p className="ib-meta">{current.episodeStatus==='source-supported'?'These briefings cover the same incident. Updates and reactions retain their own sources and dates.':'Explore different reports on this issue. Each briefing retains its own sources.'}</p>{[current,...current.alternateBriefings].map(s=><p key={s.id}><button type="button" aria-pressed={shownStory.id===s.id} onClick={()=>{setAlternate(s.id===current.id?null:s.id);setFocusAngle(null);}}>{s.title}</button></p>)}</details>}
        {!alternateStory&&<InsightRelatedCoverage key={current.id} matches={related?.get(current.id)} stories={edition.stories} onOpen={openRelated}/>}
        <InsightIdentifierVenn key={shownStory.id+':'+manifest.referenceMs} story={shownStory} detail={detail} stories={compareStories} recommended={related?.get(current.id)}/>
        {!alternateStory&&current.originSummary?<details className="ib-meta"><summary>{current.reportCount} reports · view sources</summary><span className="ib-meta">{current.originSummary.creditedAgencies.length} credited agencies · {current.originSummary.publisherEstimates.length} likely original publishers · {current.originSummary.unverifiedReports} reports with unclear origin · {current.reportCount} reports <span title="These are source-evidence categories, not proof of independent journalism">ⓘ</span></span></details>:!alternateStory&&Number.isInteger(current.originCount)&&<span className="ib-meta">{current.originCount} estimated reporting sources · {current.reportCount} reports</span>}
@@ -127,4 +133,19 @@ function StoryReader({publication,authority}){
    </div>
   </div>
  </div>;
+}
+
+function ReviewedBriefings({lead,selected,onOpen}){
+ const [query,setQuery]=useState('');
+ const items=[lead,...(lead.alternateBriefings??[])];
+ const words=query.trim().toLocaleLowerCase().split(/\s+/u).filter(Boolean);
+ const visible=items.filter(s=>words.every(w=>s.title.toLocaleLowerCase().includes(w)));
+ return <details className="ib-coverage-note" data-insight-reviewed-coverage>
+  <summary>Briefings on this incident ({items.length})</summary>
+  <p className="ib-meta">The lead and matched earlier coverage keep their own sources and dates. Earlier briefings do not occupy another ranked slot.</p>
+  {selected!==lead.id&&<button type="button" onClick={()=>onOpen(lead.id)}>Back to lead briefing</button>}
+  <label className="ib-meta">Filter briefings <input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+  {query&&<p role="status">{visible.length} matching briefing{visible.length===1?'':'s'}</p>}
+  <ul>{visible.map(s=><li key={s.id}><button type="button" data-insight-open-briefing={s.id} aria-pressed={s.id===selected} onClick={()=>onOpen(s.id)}>{s.title}</button>{s.id===lead.id&&<span className="ib-meta"> · Lead</span>}</li>)}</ul>
+ </details>;
 }
