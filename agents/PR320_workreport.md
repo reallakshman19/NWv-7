@@ -14,6 +14,6 @@ Clock contract: last acquisition attempt, latest successful acquisition/source e
 Weights correctness 35%, continuity/custody 25%, reuse 20%, operations 15%, effort 5%.
 Unified producer extension 5/5/5/4/3 = 4.75; client-only dedup/decay 2/2/2/3/5 = 2.30; parallel rewrite 3/2/1/2/1 = 2.10; turn on PR315 private selector 2/3/4/2/5 = 2.80. Unified path wins because acquisition-time evidence is unavailable at reader time and publisher already owns immutable edition transaction.
 ## Work report
-PR: PENDING; branch feat/insight-edition-integrity; start 2026-12-18. Master Index NWv-7 Insight tab. Production files not yet changed.
+PR: #320; branch feat/insight-edition-integrity; start 2026-12-18. Master Index NWv-7 Insight tab. Production files not yet changed.
 Planned falsifiers: old rank #1 and repeated copy cannot renew; current independently witnessed changed state can renew; missing/future evidence abstains; same facility different date stays separate; bridging mixed article cannot merge; Main rank/order + source custody invariant; stale acquisition vs publication vs reader independently reported. Each batch must record five critical and two general falsifiers with independent expected outcomes on real archives; controlled failure interventions supplement real replay, not substitute.
 Status: baseline verified by GitHub; execution started; all engineering objectives open.
