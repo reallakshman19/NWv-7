@@ -225,7 +225,7 @@ def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None, feed_receipts=Non
 
 
 # ── Core merge ────────────────────────────────────────────────────────────────
-def refresh_insight_snapshot(old_snapshot: dict, ts: int, feed_receipts=None) -> tuple[dict, dict]:
+def refresh_insight_snapshot(old_snapshot: dict, ts: int, feed_receipts=None, feed_bodies=None) -> tuple[dict, dict]:
     retained       = keep_recent_stories(old_snapshot.get('stories', []), ts)
     retained_by_id = {s['id']: s for s in retained if s.get('id')}
     old_slot_meta  = old_snapshot.get('slotMeta', {})
@@ -233,7 +233,7 @@ def refresh_insight_snapshot(old_snapshot: dict, ts: int, feed_receipts=None) ->
     fresh_items    = []
     all_source_health: dict = {}
     feed_cache = {}
-    feed_custody = {}
+    feed_custody = {} if feed_bodies is None else feed_bodies
 
     for slot in SLOTS:
         if slot_is_fresh(old_slot_meta, slot, ts):
@@ -375,8 +375,8 @@ def main() -> None:
     old     = read_json(INSIGHT_PATH, DEFAULT_SNAPSHOT)
     old_hash = old.get('contentHash', '')
     print(f'Refreshing insight snapshot (ts={ts})…')
-    feed_receipts = []
-    new_snap, health = refresh_insight_snapshot(old, ts, feed_receipts=feed_receipts)
+    feed_receipts, feed_bodies = [], {}
+    new_snap, health = refresh_insight_snapshot(old, ts, feed_receipts=feed_receipts, feed_bodies=feed_bodies)
 
     if not health and all(slot_is_fresh(old.get('slotMeta', {}), slot, ts) for slot in SLOTS):
         print('All slots remain within TTL; publication clock is unchanged')
@@ -390,10 +390,12 @@ def main() -> None:
     write_json(INSIGHT_PATH, new_snap)
     # Sidecar belongs to this exact acquisition, not a later or older snapshot.
     # It is local worker input and deliberately not in the public commit list.
-    unique = {(r['feedUrl'], r['url'], r['publishedAt'], r['title'], r['summary']): r for r in feed_receipts}
+    unique = {(r['feedUrl'], r['feedPosition'], r['feedSha256']): r for r in feed_receipts}
+    used_feeds = {r['feedUrl'] for r in unique.values()}
     try:
         write_json('public/newsdata/insight_feed_evidence.json', {
-            'version': 1, 'sourceReferenceMs': new_snap['fetchedAt'], 'records': list(unique.values())})
+            'version': 2, 'sourceReferenceMs': new_snap['fetchedAt'], 'records': list(unique.values()),
+            'sources': [body for url, body in feed_bodies.items() if body and url in used_feeds]})
     except OSError as error:
         print(f'WARNING: source-native evidence unavailable; exact acquisition binding prevents reuse: {error}')
     if old_hash == new_snap.get('contentHash'):

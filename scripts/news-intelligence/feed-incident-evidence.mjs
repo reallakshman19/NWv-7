@@ -1,5 +1,7 @@
 // Direct publisher RSS/Atom is a distinct evidence lane. It can carry
 // content omitted from the compact reader snapshot, never an age/rank vote.
+import {reportMaterialProcess} from '../../src/services/newsIntelligence/materialProcessScope.mjs';
+import {nativeEntryDigest} from './feed-byte-custody.mjs';
 import {canonicalReportUrl} from '../insight-story-first/ledger.mjs';
 import {articleParentMentions,versionEvidenceKey} from '../../src/services/newsIntelligence/articleWitnesses.mjs';
 import {parentIncidentMentions} from '../../src/services/newsIntelligence/parentIncident.mjs';
@@ -36,17 +38,22 @@ function route(r,feeds,hosts,report){
 }
 export function bindFeedIncidentEvidence({batch,prior=[],reports,sourceReferenceMs,decisionAt,feedConfig,sourcePolicy,mentionPolicy}){
  const by=new Map(reports.map(r=>[r.url,r])),hosts=new Set(sourcePolicy.articleEvidenceHosts),feeds=configuredFeeds(feedConfig),decisions=[],out=new Map(),rawByUrl=new Map();
- const rows=batch?.version===1&&batch.sourceReferenceMs===sourceReferenceMs&&Array.isArray(batch.records)?batch.records:[];
+ const rows=batch?.version===2&&batch.sourceReferenceMs===sourceReferenceMs&&Array.isArray(batch.records)?batch.records:[];
+ let versionBound=0;const verifiedVersions=[];
  // Retained receipt must refer to its actual acquisition, not be re-dated.
  for(const r of [...prior,...rows]){
   const url=canonicalReportUrl(r.url),report=by.get(url);
   const reject=reason=>decisions.push({url,feedUrl:r.feedUrl,reason});
+  if(r.custodyVersion!==2||r.entryDigest!==nativeEntryDigest(r)){reject('native-byte-custody-unverified');continue;}
   if(!report||!route(r,feeds,hosts,report)) {reject('source-route-unverified');continue;}
   if(!instant(r.publishedAt)||!instant(r.observedAt)||r.publishedAt!==report.publishedAt||r.publishedAt>r.observedAt||
    r.observedAt<report.firstObservedAt||r.observedAt>decisionAt||!sha.test(r.feedSha256??'')||
    r.title!==report.title||r.summary!==report.summary||r.reportKey&&r.reportKey!==versionEvidenceKey(report)){
    reject('source-version-or-clock');continue;
   }
+  const process=reportMaterialProcess({title:r.title,summary:r.text},sourcePolicy.materialProcessPolicy);
+  versionBound++;verifiedVersions.push({url,sourceGroup:r.sourceGroup,feedUrl:r.feedUrl,observedAt:r.observedAt,entryDigest:r.entryDigest,feedSha256:r.feedSha256,reportKey:versionEvidenceKey(report),...(process?{processScope:process.scope,processStage:process.stage}:{})});
+  if(!r.incidentCandidate){reject('verified-non-incident');continue;}
   // Preserve the complete bounded source text. Never take a short prefix of
   // a mixed article and promote it.
   if(!['content','summary'].includes(r.field)||typeof r.text!=='string'||r.text.length>6000||!r.text.trim()){
@@ -61,7 +68,7 @@ export function bindFeedIncidentEvidence({batch,prior=[],reports,sourceReference
   const exact=explicit.filter(s=>s.unit&&s.occurrenceDate&&s.span.length<=280&&s.field==='lead'&&Date.parse(s.occurrenceDate+'T00:00:00Z')<=r.publishedAt);
   if(!exact.length||new Set(exact.map(key)).size!==1){reject('facility-only');continue;}
   const witness={url,reportKey:versionEvidenceKey(report),observedAt:r.observedAt,articlePublishedAt:r.publishedAt,
-   pageSha256:r.feedSha256,precision:'dated-unit',sourceKind:'publisher-feed',feedUrl:r.feedUrl,spans:[exact[0].span]};
+   pageSha256:r.feedSha256,entryDigest:r.entryDigest,precision:'dated-unit',sourceKind:'publisher-feed',feedUrl:r.feedUrl,spans:[exact[0].span]};
   if(articleParentMentions(url,witness,mentionPolicy).length!==1){reject('scope-unverified');continue;}
   if(!rawByUrl.has(url))rawByUrl.set(url,[]);
   rawByUrl.get(url).push({...r,reportKey:witness.reportKey});
@@ -77,7 +84,7 @@ export function bindFeedIncidentEvidence({batch,prior=[],reports,sourceReference
   witnesses.push(chosen);
   retained.push(rawByUrl.get(url).find(r=>r.feedUrl===chosen.feedUrl&&r.observedAt===chosen.observedAt));
  }
- return {witnesses,retained,decisions,metrics:{received:rows.length,prior:prior.length,admitted:witnesses.length}};
+ return {witnesses,retained,decisions,verifiedVersions,metrics:{received:rows.length,prior:prior.length,versionBound,admitted:witnesses.length,...(batch?.metrics?{byteCustody:batch.metrics}:{}),...(batch?.warning?{warning:batch.warning}:{})}};
 }
 export function reconcileSourceWitnesses(article,feed,mentionPolicy){
  const records=new Map(article.map(r=>[r.url,r])),conflicts=[];

@@ -55,9 +55,9 @@ try{
   const receipt=async(text)=>root.getByText(text,{exact:false}).first().waitFor({timeout:20000,state:'visible'});
   const titles=async(m)=>page.waitForFunction(expected=>[...document.querySelectorAll('.ib-story-headline')].map(el=>el.textContent.replace(/^\d+\.\s*/, '')).join('\n')===expected.join('\n'),m.stories.map(s=>s.title),{timeout:20000});
   const capture=async(name,run)=>{
-   const start=performance.now(),before=requests.length;
-   try{await run();row.journeys.push({name,passed:true,ms:Math.round(performance.now()-start),network:requests.length-before,stage:await summary.textContent()});}
-   catch(e){row.journeys.push({name,passed:false,error:String(e),ms:Math.round(performance.now()-start),network:requests.length-before});}
+   const startedAt=Date.now(),start=performance.now(),before=requests.length;
+   try{await run();row.journeys.push({name,passed:true,startedAt,observedAt:Date.now(),ms:Math.round(performance.now()-start),network:requests.length-before,stage:await summary.textContent()});}
+   catch(e){row.journeys.push({name,passed:false,startedAt,observedAt:Date.now(),error:String(e),ms:Math.round(performance.now()-start),network:requests.length-before});}
    await page.screenshot({path:join(evidenceDir,viewport.width+'-'+name+'.png'),fullPage:true}).catch(()=>{});
   };
   await capture('bundled-real-edition',async()=>{await page.goto(web.resolvedUrls.local[0]+'#/insight');await root.waitFor();await titles(a);await summary.click();});

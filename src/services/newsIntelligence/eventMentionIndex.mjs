@@ -2,7 +2,7 @@
 // A corpus refresh may change rarity, retrieval or clustering; those are recomputed.
 import {extractEventMentions} from './eventMentions.mjs';
 export function prepareEventMentionIndex({reports,policy,previous=null,articleWitnesses=new Map(),officialScopes=new Map()}){
- const policyKey=JSON.stringify(['event-mentions-parent-incidents-v6-bounded-locality',policy]);
+ const policyKey=JSON.stringify(['event-mentions-parent-incidents-v7-owned-unit-locality',policy]);
  const prior=previous?.policyKey===policyKey?new Map(previous.entries):new Map();
  const entries=[],frames=new Map();let reused=0,computed=0;
  for(const r of reports){

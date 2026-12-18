@@ -65,22 +65,26 @@ export function parentIncidentMentions(report,policy,{articleSpan=false,allClaus
  const result=[];
  // Direct local phrasing or an incident explicitly bound to its named facility.
  const direct=new RegExp('('+name+')\\s+('+facility+')\\s+('+trigger+')\\b','gu');
- const bound=new RegExp('\\b('+trigger+')\\s+(?:(?:occurred|took place|was reported)\\s+)?(?:at|inside|in)\\s+(?:the\\s+)?('+facilityName+')\\s+('+facilityCase+')\\b','gu');
+ const ownerPrefix='(?:'+name+"['’]s\\s+)?";
+ const trailingUnit='(?:\\s+(?:No\\.?|Number)\\s*(\\d+))?';
+ const bound=new RegExp('\\b('+trigger+')\\s+(?:(?:occurred|took place|was reported)\\s+)?(?:at|inside|in)\\s+(?:the\\s+)?'+ownerPrefix+'('+facilityName+')\\s+('+facilityCase+')\\b'+trailingUnit,'gu');
  // A named site's locality can sit between the physical facility and the
  // incident clause. Only bounded proper-name geography and transparent event
  // adjectives are allowed: no second activity, date, facility, or general gap.
  const localName=String.raw`[\p{Lu}][\p{L}'’-]*(?:[ -][\p{Lu}][\p{L}'’-]*){0,3}`;
  const locality=String.raw`(?:\s+(?:in|near|at|within)\s+${localName}(?:,\s*${localName}){0,2})?`;
  const facilityFirst=new RegExp(
-  String.raw`\b(?:at|inside|in)\s+(?:the\s+)?(${facilityName})\s+(${facilityCase})\b${locality}[\s,]*(?:after|following)\s+(?:an?\s+|the\s+)?(?:(?:powerful|underground|massive|major|deadly|severe)\s+){0,3}(${trigger})\b(?!\s+(?:(?:which\s+)?(?:occurred|happened|was reported|took place)\s+)?(?:at|in|inside|near|elsewhere)\b)`,'gu');
+  String.raw`\b(?:at|inside|in)\s+(?:the\s+)?${ownerPrefix}(${facilityName})\s+(${facilityCase})\b${trailingUnit}${locality}[\s,]*(?:after|following)\s+(?:an?\s+|the\s+)?(?:(?:powerful|underground|massive|major|deadly|severe)\s+){0,3}(${trigger})\b(?!\s+(?:(?:which\s+)?(?:occurred|happened|was reported|took place)\s+)?(?:at|in|inside|near|elsewhere)\b)`,'gu');
  const loose=new RegExp('\\b'+trigger+'\\b','iu');
  for(const [field,raw] of spans){
   if(historical.test(raw)||!loose.test(raw)||!isAssertedIncidentScope(raw))continue;
   const span=raw.trim();
   for(const [re,kind] of [[direct,'named-event'],[bound,'event-first'],[facilityFirst,'facility-first']])for(const m of span.matchAll(re)){
-   const [phrase,a,b,c]=m,rev=kind==='event-first',nameText=rev?b:a,physical=rev?c:b,mechanism=rev?a:c;
+   const [phrase,a,b,c,d]=m,rev=kind==='event-first',nameText=rev?b:a,physical=rev?c:b,mechanism=rev?a:kind==='facility-first'?d:c;
    if(kind==='facility-first'&&!action.test(span.slice(0,m.index)))continue;
-   const unit=nameText.match(/(?:No\.?|Number)\s*(\d+)$/iu)?.[1]||null;
+   const preUnit=nameText.match(/(?:No\.?|Number)\s*(\d+)$/iu)?.[1]||null,postUnit=rev?d:kind==='facility-first'?c:null;
+   const unitConflict=Boolean(preUnit&&postUnit&&preUnit!==postUnit);
+   const unit=preUnit||postUnit||null;
    const site=place(nameText.split(/['’]s\s+/u).at(-1).replace(/\s+(?:No\.?|Number)\s*\d+$/iu,''),policy);
    if(!site)continue;
    const key=JSON.stringify([site,siteType(physical),family(mechanism)]);
@@ -89,14 +93,15 @@ export function parentIncidentMentions(report,policy,{articleSpan=false,allClaus
    const prior=result.find(x=>x.key===key&&(!x.unit||!unit||x.unit===unit)&&(!x.occurrenceDate||!date||x.occurrenceDate===date));
    if(prior){
     if(kind!=='named-event'&&field==='lead'&&prior.binding==='named-event')Object.assign(prior,{binding:'explicit-facility',field,span,role});
-    if(!prior.unit&&unit)Object.assign(prior,{unit,unitWitness:{field,span,url:report.url}});
+    if(unit&&(!prior.unit||prior.unit===unit&&field==='lead'))Object.assign(prior,{unit,unitWitness:{field,span,url:report.url}});
+    if(unitConflict){prior.unitConflict=true;prior.dateConflict=true;}
     if(incompatibleDates(prior,{occurrenceDate:date,reportedMonthDay:monthDay,dateConflict:conflict}))prior.dateConflict=true;
     if(!prior.reportedMonthDay&&monthDay)prior.reportedMonthDay=monthDay;
     if(!prior.occurrenceDate&&date)Object.assign(prior,{occurrenceDate:date,occurrenceDateWitness:{field,span,url:report.url}});
     continue;
    }
    result.push({key,site,siteType:siteType(physical),phenomenon:family(mechanism),role,field,span,binding:kind==='named-event'?'named-event':'explicit-facility',unit,url:report.url,
-    ...(monthDay?{reportedMonthDay:monthDay}:{}),...(conflict?{dateConflict:true}:{}),...(date?{occurrenceDate:date,occurrenceDateWitness:{field,span,url:report.url}}:{})});
+    ...(unit?{unitWitness:{field,span,url:report.url}}:{}),...(unitConflict?{unitConflict:true}:{}),...(monthDay?{reportedMonthDay:monthDay}:{}),...(conflict||unitConflict?{dateConflict:true}:{}),...(date?{occurrenceDate:date,occurrenceDateWitness:{field,span,url:report.url}}:{})});
   }
  }
  // More than one incident scope is ambiguous and cannot bridge groups.
@@ -152,7 +157,7 @@ function independentExactPair(a,b,left,right){
  const credit=r=>String(r.wireService??r.wireOrigin??r.sourceOrigin??r.author??'').trim().toLowerCase();
  if(credit(a)&&credit(a)===credit(b))return false;
  if([left,right].some(s=>s.binding!=='explicit-facility'||!bodyScope(s)||!s.unit||!s.occurrenceDate||s.dateConflict||
-    !s.occurrenceDateWitness?.span))return false;
+    !s.occurrenceDateWitness?.span||s.occurrenceDateWitness.span!==s.span||s.unitWitness&&s.unitWitness.span!==s.span))return false;
  const la=sourceScopeLocalities(left.span,left),lb=sourceScopeLocalities(right.span,right);
  return left.key===right.key&&left.unit===right.unit&&left.occurrenceDate===right.occurrenceDate&&la.some(l=>lb.includes(l))&&
     Date.parse(left.occurrenceDate+'T00:00:00Z')<=Math.min(a.publishedAt,b.publishedAt);

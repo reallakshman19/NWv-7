@@ -245,21 +245,27 @@ try{
      prior:await recoverCache('edition-article-witnesses.json'),policy:rankPolicy.editionIntegrity,mentionPolicy:common.mentionPolicy});
     const decisionAt=capture.diagnostics.sealedAt;
     const {bindFeedIncidentEvidence,reconcileSourceWitnesses}=await import('./news-intelligence/feed-incident-evidence.mjs');
-    let batch=null;
-    try{batch=await optional(join(source,'insight_feed_evidence.json'));}catch(error){console.warn('[Insight] Feed evidence unavailable',error.message);}
+    const {verifyNativeFeedBatch}=await import('./news-intelligence/feed-byte-custody.mjs');
+    const feedConfig=await read('config/insight_sources.json');
+    const batch=await verifyNativeFeedBatch(join(source,'insight_feed_evidence.json'),manifest.referenceMs,feedConfig);
     const feedEvidence=bindFeedIncidentEvidence({batch,prior:(await recoverCache('edition-feed-evidence.json'))?.retained??[],reports,
-      sourceReferenceMs:manifest.referenceMs,decisionAt,feedConfig:await read('config/insight_sources.json'),sourcePolicy:rankPolicy.editionIntegrity,mentionPolicy:common.mentionPolicy});
+      sourceReferenceMs:manifest.referenceMs,decisionAt,feedConfig,sourcePolicy:rankPolicy.editionIntegrity,mentionPolicy:common.mentionPolicy});
     const sourceWitnesses=reconcileSourceWitnesses(capture.ledger.records,feedEvidence.witnesses,common.mentionPolicy);
     const combinedIntake={...capture.ledger,records:sourceWitnesses.records};
-    await atomicIfChanged(join(root,'edition-feed-evidence.json'),{...feedEvidence,conflicts:sourceWitnesses.conflicts,referenceMs:decisionAt});
-    capture.diagnostics.feedEvidence={...feedEvidence.metrics,conflicts:sourceWitnesses.conflicts.length};
+    await atomicIfChanged(join(root,'edition-feed-evidence.json'),{...feedEvidence,byteDecisions:batch.decisions,conflicts:sourceWitnesses.conflicts,referenceMs:decisionAt});
+    capture.diagnostics.feedEvidence={...feedEvidence.metrics,rankedVerified:new Set(feedEvidence.verifiedVersions.filter(r=>rankedUrls.has(r.url)).map(r=>r.url)).size,conflicts:sourceWitnesses.conflicts.length};
     const {eligibleOfficialReportScopes}=await import('../src/services/newsIntelligence/officialIncidentScopes.mjs');
     const officialScopes=eligibleOfficialReportScopes({reports,receipts:capture.official.receipts,referenceMs:decisionAt,policy:common.mentionPolicy,sourcePolicy:rankPolicy.editionIntegrity});
     await atomicIfChanged(join(root,'edition-official-evidence.json'),{...capture.official,referenceMs:decisionAt,scopes:[...officialScopes]});
     const admissionLedger=reconcileAdmissionLedger({prior:await recoverCache('edition-admission-ledger.json'),
      rankLedger:rankLedger.editions,decisionAt,candidateLimit:rankPolicy.candidateLimit});
     const detailRows=[...details.values()].map(x=>x.detail);
-    const material=prepareMaterialUpdates({details:detailRows,reports,ranked:legacyGrouped,decisionAt,rankPolicy,sourcePolicy:policy,agePolicy});
+    const originOf=r=>{const o=sourceOriginEvidence(r);return {...o,key:o.agency?'agency:'+o.agency:r.sourceGroup?'publisher:'+r.sourceGroup:null};};
+    const {buildMaterialProcessIndex}=await import('./news-intelligence/material-process-index.mjs');
+    const processIndex=buildMaterialProcessIndex({reports,ranked:legacyGrouped,decisionAt,processPolicy:rankPolicy.editionIntegrity.materialProcessPolicy,
+     originOf,nativeVersions:feedEvidence.verifiedVersions,priorStageClocks:(await recoverCache('edition-process-evidence.json'))?.stageClocks??[],updateHours:rankPolicy.editionIntegrity.materialUpdateHours});
+    await atomicIfChanged(join(root,'edition-process-evidence.json'),{...processIndex,referenceMs:decisionAt});
+    const material=prepareMaterialUpdates({details:detailRows,reports,ranked:legacyGrouped,decisionAt,rankPolicy,sourcePolicy:policy,agePolicy,processTransitions:processIndex.transitions});
     const updateRows=material.entries.map(x=>x.row);
     const priorMaterial=await recoverCache('edition-material-events.json');
     let registry=null,verifiedUpdates=[],warning=null,materialEvents=priorMaterial?.entries??[];
@@ -270,7 +276,7 @@ try{
      registry=incident.publication.registry;
      const evidence=deriveFreshnessEvidence({details:detailRows,reports,registry,policy:common.mentionPolicy,
       referenceMs:decisionAt,priorMaterialEvents:materialEvents,updateHours:rankPolicy.editionIntegrity.materialUpdateHours,
-      processPolicy:rankPolicy.editionIntegrity.materialProcessPolicy,originOf:r=>{const o=sourceOriginEvidence(r);return {...o,key:o.agency?'agency:'+o.agency:r.sourceGroup?'publisher:'+r.sourceGroup:null};}});
+      processPolicy:rankPolicy.editionIntegrity.materialProcessPolicy,originOf,processTransitions:processIndex.transitions});
      verifiedUpdates=evidence.verifiedUpdates;materialEvents=evidence.materialEvents;
      await atomicIfChanged(join(root,'edition-incident-cache.json'),incident.cache);
     }catch(error){warning=error.message;console.warn('[Insight] Identity evidence unavailable; uncertain stories remain separate:',warning);}
@@ -284,7 +290,7 @@ try{
     await atomicIfChanged(join(root,'edition-material-events.json'),{version:1,referenceMs:decisionAt,entries:materialEvents});
     incidentAuthority={version:1,mode:registry?'source-supported':'unresolved',...result.incident,...(warning?{warning}:{})};
     editionIntegrity={version:1,decisionAt,sourceReferenceMs:manifest.referenceMs,rankedAt:authority.rankedAt,
-     sourceManifestSha256:hash(manifest),clock:result.clock,metrics:result.metrics,admissionCount:admissionLedger.entries.length,materialCandidates:material.entries.length,materialEventCount:materialEvents.length,officialScopes:officialScopes.size,capture:capture.diagnostics,...(warning?{warning}:{})};
+     sourceManifestSha256:hash(manifest),clock:result.clock,metrics:result.metrics,admissionCount:admissionLedger.entries.length,materialCandidates:material.entries.length,materialEventCount:materialEvents.length,processEvidence:processIndex.metrics,officialScopes:officialScopes.size,capture:capture.diagnostics,...(warning?{warning}:{})};
     await atomicIfChanged(join(root,'edition-article-witnesses.json'),capture.ledger);
     if(capture.receipt)await atomicIfChanged(join(root,'edition-intake-receipt.json'),capture.receipt);
     await atomicIfChanged(join(root,'edition-integrity-audit.json'),{...editionIntegrity,decisions:result.decisions,verifiedUpdates});

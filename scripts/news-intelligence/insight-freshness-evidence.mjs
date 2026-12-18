@@ -46,7 +46,7 @@ const operational = /\b(?:restored|reopened|resumed|evacuated|arrested|delivered
   }
   return [...procedural,...operationalChanges,...process];
  }
-export function deriveFreshnessEvidence({details, reports, registry, policy, referenceMs, priorMaterialEvents=[], updateHours=24,processPolicy=null,originOf=null}) {
+export function deriveFreshnessEvidence({details, reports, registry, policy, referenceMs, priorMaterialEvents=[], updateHours=24,processPolicy=null,originOf=null,processTransitions=null}) {
  const source = new Map(reports.map(row => [row.url,row]));
  const indexed = new Map();
  const out = new Map();
@@ -99,6 +99,9 @@ export function deriveFreshnessEvidence({details, reports, registry, policy, ref
     !previous.sourceGroup || previous.sourceGroup === next.sourceGroup || old.sourceGroup === next.sourceGroup) continue;
   let eventId,qualifier;
   if(processScope){
+   // In production use the exact corpus transition index with native byte
+   // proof, rather than letting a semantic detail confer update authority.
+   if(processTransitions!==null)continue;
    // A separate typed source scope is authority for re-entry, not physical
    // incident membership. Match all source statements and the anchor itself.
    const checked=[old,previous,next].map(row=>reportMaterialProcess(row,processPolicy));
@@ -137,6 +140,16 @@ export function deriveFreshnessEvidence({details, reports, registry, policy, ref
     (after.reportedAt===prior.firstReportedAt&&after.url<prior.updateUrl))firstOccurrence.set(key,
    {key,scopeKey:qualifier,semanticKey,firstReportedAt:after.reportedAt,observedAt:next.firstObservedAt,updateUrl:after.url});
   candidates.push({key,anchorUrl,updateUrl:after.url,eventId,firstReportedAt:after.reportedAt,observedAt:next.firstObservedAt,...(processScope?{scopeKind:'process'}:{})});
+ }
+ // Producer's existing durable earliest-event clock also governs exact
+ // cross-cluster process transitions. Physical and procedural authority
+ // cannot both assign competing IDs to a report.
+ for(const t of processTransitions??[]){
+  if(indexed.has(t.anchorUrl)||indexed.has(t.updateUrl))continue;
+  const p=firstOccurrence.get(t.key);
+  if(!p||t.firstReportedAt<p.firstReportedAt||t.firstReportedAt===p.firstReportedAt&&t.updateUrl<p.updateUrl)
+   firstOccurrence.set(t.key,{key:t.key,scopeKey:t.scope,semanticKey:t.semanticKey,firstReportedAt:t.firstReportedAt,observedAt:t.observedAt,updateUrl:t.updateUrl,nativeProof:t.nativeProof});
+  candidates.push({key:t.key,anchorUrl:t.anchorUrl,updateUrl:t.updateUrl,eventId:t.eventId,firstReportedAt:t.firstReportedAt,observedAt:t.observedAt,scopeKind:'process',nativeProof:t.nativeProof});
  }
  disclosures.scopedMilestones = firstOccurrence.size;
  for(const row of candidates) {
