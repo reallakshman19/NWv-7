@@ -29,7 +29,7 @@ export function classifySourceClocks({report,firstPublished,lastModified,capture
  return result('archive-clock-matches-neither');
 }
 
-export function readProspectiveClockReceipt(witness,report,cutoff,asOf){
+export function readBoundArticleClock(witness,report,asOf){
  const r=witness?.versionClock;
  const expected=report&&versionEvidenceKey(report);
  if(!r||!report||!['facility-only','dated-unit'].includes(witness.precision)||!Array.isArray(witness.spans)||
@@ -37,8 +37,13 @@ export function readProspectiveClockReceipt(witness,report,cutoff,asOf){
   r.provenance!=='canonical-structured-article-clocks'||!hash.test(witness.pageSha256??'')||
   r.url!==report.url||witness.url!==report.url||r.reportKey!==expected||witness.reportKey!==expected||
   r.pageSha256!==witness.pageSha256||r.capturedAt!==witness.observedAt||
-  !clock(cutoff)||!clock(asOf)||r.capturedAt<=cutoff||r.capturedAt>asOf||report.firstObservedAt>cutoff)
+  !clock(asOf)||r.capturedAt>asOf)
   return null;
  const result=classifySourceClocks({report,firstPublished:r.firstPublished,lastModified:r.lastModified,capturedAt:r.capturedAt});
  return result.firstPublishedAt===witness.articlePublishedAt?result:null;
+}
+
+export function readProspectiveClockReceipt(witness,report,cutoff,asOf){
+ if(!clock(cutoff)||!(witness?.observedAt>cutoff)||!(report?.firstObservedAt<=cutoff))return null;
+ return readBoundArticleClock(witness,report,asOf);
 }

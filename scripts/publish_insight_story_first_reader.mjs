@@ -27,6 +27,7 @@ const root=arg('--store')||'data/insight-story-first',source=arg('--source')||'p
 const witnessPath=arg('--cnie-source-witnesses'), shadowPath=arg('--cnie-shadow-output');
 const freshnessPath=arg('--cnie-freshness-shadow-output');
 const pinnedReaderPath=arg('--cnie-pinned-reader-edition'),pinnedManifestSha=arg('--cnie-pinned-manifest-sha256');
+const intakeLedgerPath=arg('--cnie-ingest-capture-ledger'),intakeLedgerSha=arg('--cnie-ingest-capture-sha256');
 const exactAttachmentAudit=arg('--cnie-exact-attachment-audit')==='1';
 const officialIntakeCapture=arg('--cnie-official-intake-capture');
 const prospectiveFlag='--cnie-prospective-ranked-hosts';
@@ -48,6 +49,9 @@ if((pinnedReaderPath||pinnedManifestSha)&&(!pinnedReaderPath||!pinnedManifestSha
  [root,output,shadowPath,pinnedReaderPath].some(path=>within(path,'public')||within(path,'data'))||
  [output,root,shadowPath].some(path=>within(path,pinnedReaderPath)||within(pinnedReaderPath,path))))
  throw Error('Pinned automatic replay requires an independent digest, copied inputs, and no manual witnesses');
+if((intakeLedgerPath||intakeLedgerSha)&&(!intakeLedgerPath||!intakeLedgerSha||!pinnedReaderPath||!shadowPath||
+ witnessPath||freshnessPath||incidentEnabled||officialIntakeCapture||reviewedProof))
+ throw Error('Bound intake requires an isolated pinned shadow with no other witness lanes');
 if(exactAttachmentAudit&&!pinnedReaderPath)throw Error('Exact attachment audit requires pinned private replay');
 if(officialIntakeCapture&&(!pinnedReaderPath||!pinnedManifestSha||!shadowPath||incidentEnabled||witnessPath||freshnessPath||
  ['public','data',root,output,pinnedReaderPath,shadowPath].some(path=>within(officialIntakeCapture,path))))
@@ -81,6 +85,13 @@ const sameMemberScope=(a,b)=>a.length===b.length&&a.every(url=>b.includes(url));
 const policy=await read('config/insight_story_first.json'),rankPolicy=await read('config/insight_ranked_briefing.json');
 const manifest=await read(join(root,'manifest.json'));
 const records=(await Promise.all(manifest.shards.map(name=>read(join(root,name))))).flat();
+const intake=intakeLedgerPath?await (async()=>{
+    const {readIntakeArticleEvidence}=await import('./news-intelligence/ingest-article-evidence.mjs');
+    const {projectLedgerAt}=await import('../src/services/newsIntelligence/ledgerAt.mjs');
+    return readIntakeArticleEvidence({path:intakeLedgerPath,sha256:intakeLedgerSha,
+     blocked:['public','data',root,source,output,pinnedReaderPath,shadowPath],
+     reports:projectLedgerAt([records],manifest.referenceMs,policy.historyHours),cutoff:manifest.referenceMs});
+})():null;
 const lexical=await read(join(root,manifest.index)),semantic=await optional(join(root,'semantic-index.json'));
 const entities=buildEntityIndex(records,await optional(join(root,'entity-index.json')),policy.relationshipVersion);
 const recoverCache=async name=>{try{return await optional(join(root,name));}catch(error){console.warn('[Insight] rebuilding invalid cache',name,error.message);return null;}};
@@ -208,13 +219,13 @@ try{
  let grouped=legacyGrouped,incidentAuthority=null;
  if(shadowPath||freshnessPath||incidentEnabled){
   const articleWitnessLedger=witnessPath?await read(witnessPath):null;
-  const build=async({activeLimit,previous,namespace,followedIds=[],readerRows=legacyGrouped})=>{
+  const build=async({activeLimit,previous,namespace,followedIds=[],readerRows=legacyGrouped,boundIntake=articleWitnessLedger})=>{
    const {buildNewsIntelligenceShadow}=await import('./news-intelligence/shadow-publication.mjs');
    const commonPolicy=await read('config/news_intelligence.json');
    const currentRank=rankLedger.editions.find(e=>e.rankedAt===authority.rankedAt);
    if(!currentRank)throw Error('Current rank observation missing');
    const buzzRows=[...(snapshot.sections?.technology||[]),...(snapshot.sections?.entertainment||[])];
-   return buildNewsIntelligenceShadow({server,records,referenceMs:manifest.referenceMs,semantic,policy:commonPolicy,sourcePolicy:policy,activeLimit,mainRows:currentRank.rows,insightRows:readerRows,buzzRows,followedIds,storyLimit:rankPolicy.storyLimit,canonicalUrl:url=>url?newsUrl({url}):null,previous,namespace,articleWitnessLedger});
+   return buildNewsIntelligenceShadow({server,records,referenceMs:manifest.referenceMs,semantic,policy:commonPolicy,sourcePolicy:policy,activeLimit,mainRows:currentRank.rows,insightRows:readerRows,buzzRows,followedIds,storyLimit:rankPolicy.storyLimit,canonicalUrl:url=>url?newsUrl({url}):null,previous,namespace,articleWitnessLedger:boundIntake});
   };
   if(freshnessPath){
    const {deriveFreshnessEvidence}=await import('./news-intelligence/insight-freshness-evidence.mjs');
@@ -262,8 +273,9 @@ try{
      rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,manifestSha256:pinnedManifestSha});
    }
    const readerRows=pinned?.pool.stories??legacyGrouped;
-   const shadow=await build({activeLimit:Number(arg('--cnie-active-limit')??300),previous:pinned?null:shadowCachePath?await optional(shadowCachePath):null,
+   const shadow=await build({boundIntake:intake?.ledger??articleWitnessLedger,activeLimit:Number(arg('--cnie-active-limit')??300),previous:pinned?null:shadowCachePath?await optional(shadowCachePath):null,
     followedIds:followingPath?await read(followingPath):[],readerRows,...((witnessPath||pinned)?{namespace:'cnie-insight-witness-shadow'}:{})});
+   if(intake)shadow.publication.intakeArticleEvidence={sha256:intakeLedgerSha,admitted:intake.ledger.records.length,decisions:intake.decisions,published:false};
    if(witnessPath||pinned){
     if(!shadow.publication.consumers.metrics.mainOrderPreserved)throw Error('Main rank order unexpectedly changed');
     const projection=applyIncidentAuthority(readerRows,shadow.publication.registry);
