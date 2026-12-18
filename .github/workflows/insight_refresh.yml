@@ -25,6 +25,8 @@ on:
     paths:
       - '.github/workflows/insight_refresh.yml'
       - 'config/insight_sources.json'
+      - 'benchmarks/insight/edition-integrity-pin.json'
+      - 'tests/insight-edition-integrity.test.mjs'
       - 'scripts/*insight*'
       - 'config/dataset_recovery.json'
       - 'scripts/insight-story-first/**'
@@ -66,8 +68,11 @@ jobs:
           node-version: '22'
       - name: Verify incident authority and source-role boundaries
         run: node --test scripts/test_insight_incident_authority.mjs tests/cnie-parent-incident.test.mjs
-      - name: Replay edition integrity against genuine sealed candidate pool
-        run: node --test tests/insight-edition-integrity.test.mjs
+      - name: Replay edition integrity against pinned pre-admission and current sealed candidate pools
+        run: |
+          pin=$(node -p "require('./benchmarks/insight/edition-integrity-pin.json').commit")
+          git fetch --depth=1 --no-tags origin "$pin"
+          node --test tests/insight-edition-integrity.test.mjs
       - name: Verify Insight age ranking on pinned genuine editions
         run: node --test scripts/test_insight_age_ranking.mjs
       - name: Verify catch-up on actual retained editions

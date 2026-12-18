@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import {projectEditionIntegrity} from '../scripts/insight-story-first/edition-integrity.mjs';
 import {mainRankSourceClocks} from '../src/services/newsIntelligence/insightFreshness.mjs';
 import {selectDistinctIssues} from '../src/services/insightIssuePresentation.mjs';
@@ -9,10 +10,17 @@ import {classifyEditionFreshness} from '../src/services/newsIntelligence/edition
 
 const read=p=>JSON.parse(readFileSync(p,'utf8'));
 const folder='public/newsdata/insight_story_first/';
-const manifest=read(folder+'manifest.json');
-const bytes=readFileSync(folder+manifest.candidatePool.file);
-assert.equal('candidates-'+createHash('sha256').update(bytes).digest('hex')+'.json',manifest.candidatePool.file);
-const pool=JSON.parse(bytes),ledger=read('data/insight-story-first/rank-ledger.json');
+const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+const gitBytes=(revision,path)=>execFileSync('git',['show',revision+':'+path],{maxBuffer:32*1024*1024});
+const pin=read('benchmarks/insight/edition-integrity-pin.json');
+const manifestBytes=gitBytes(pin.commit,folder+'manifest.json');
+assert.equal(digest(manifestBytes),pin.manifestSha256,'Historical manifest custody');
+const manifest=JSON.parse(manifestBytes);
+const bytes=gitBytes(pin.commit,folder+manifest.candidatePool.file);
+assert.equal('candidates-'+digest(bytes)+'.json',manifest.candidatePool.file);
+const ledgerBytes=gitBytes(pin.commit,'data/insight-story-first/rank-ledger.json');
+assert.equal(digest(ledgerBytes),pin.rankLedgerSha256,'Historical rank ledger custody');
+const pool=JSON.parse(bytes),ledger=JSON.parse(ledgerBytes);
 const rankPolicy=read('config/insight_ranked_briefing.json');
 const referenceMs=manifest.referenceMs;
 const source=mainRankSourceClocks(ledger.editions,referenceMs,rankPolicy.candidateLimit);
@@ -70,7 +78,7 @@ test('freshness: distinguish actual archive clocks from controlled acquisition/p
  const clock=manifest.referenceMs;
  const status={version:1,checkedAt:clock,attemptedAt:clock,nativeAcquiredAt:clock,mainAcquiredAt:clock,
   ledgerReferenceMs:clock,manifestReferenceMs:clock,decisionAt:clock,
-  acquisitionOutcome:'success',projectionOutcome:'success',manifestSha256:createHash('sha256').update(readFileSync(folder+'manifest.json')).digest('hex')};
+  acquisitionOutcome:'success',projectionOutcome:'success',manifestSha256:digest(manifestBytes)};
  const base={status,manifest:{...manifest,editionIntegrity:{decisionAt:clock}},observedAt:clock,readerDigest:status.manifestSha256,maxAgeHours:8};
  assert.deepEqual(Object.values(classifyEditionFreshness(base)).slice(0,3),['current','current','current']);
  assert.equal(classifyEditionFreshness({...base,status:{...status,acquisitionOutcome:'failure'}}).acquisition,'stale');
@@ -94,4 +102,34 @@ test('parallel seal receipt ordering preserves generation and independently dete
  assert.equal(classifyEditionFreshness(base).reader,'current');
  assert.equal(classifyEditionFreshness({...base,status:{...b,nativeAcquiredAt:b.manifestReferenceMs+1}}).publication,'stale');
  assert.equal(classifyEditionFreshness({...base,status:{...b,projectionOutcome:'failure'}}).reader,'current');
+});
+
+// A successful seal intentionally contains only admitted rows. Its live
+// shape is tested independently; it need not include a rejected candidate.
+test('general: current committed sealed pool preserves admission bounds and content custody',()=>{
+ const latest=JSON.parse(gitBytes('HEAD',folder+'manifest.json'));
+ const latestBytes=gitBytes('HEAD',folder+latest.candidatePool.file);
+ assert.equal('candidates-'+digest(latestBytes)+'.json',latest.candidatePool.file);
+ const sealed=JSON.parse(latestBytes),integrity=latest.editionIntegrity;
+ const policy=rankPolicy.editionIntegrity;
+ assert.ok(Number.isFinite(integrity?.decisionAt)&&integrity.decisionAt>=latest.referenceMs);
+ assert.equal(sealed.stories.length,latest.candidatePool.count);
+ assert.equal(sealed.stories.length,integrity.metrics.eligible);
+ assert.equal(integrity.metrics.available,integrity.metrics.eligible+integrity.metrics.excluded);
+ const ids=new Set(sealed.stories.map(r=>r.id));
+ assert.equal(ids.size,sealed.stories.length);
+ assert.ok(latest.stories.every(r=>ids.has(r.id)));
+ for(const row of sealed.stories){
+  const e=row.eligibility;
+  assert.ok(e&&Number.isFinite(e.basis)&&e.basis<=integrity.decisionAt);
+  if(e.reason==='within-window'){
+   assert.ok(integrity.decisionAt-e.basis<=policy.normalHours*3600000);
+  }else{
+   assert.equal(e.reason,'verified-material-update');
+   assert.ok(e.receipt&&e.receipt.updateUrl===row.anchorUrl);
+   assert.equal(e.basis,e.receipt.firstReportedAt);
+   assert.ok(e.receipt.firstReportedAt<=e.receipt.observedAt&&e.receipt.observedAt<=integrity.decisionAt);
+   assert.ok(integrity.decisionAt-e.basis<=policy.materialUpdateHours*3600000);
+  }
+ }
 });
