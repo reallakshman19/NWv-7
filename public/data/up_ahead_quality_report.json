@@ -1,24 +1,24 @@
 {
-  "activeBytes": 291436,
+  "activeBytes": 288887,
   "categoryCounts": {
     "airlines": 2,
-    "alerts": 3,
-    "civic": 3,
-    "events": 109,
+    "alerts": 2,
+    "civic": 2,
+    "events": 108,
     "festivals": 7,
-    "movies": 34,
+    "movies": 35,
     "weather_alerts": 2
   },
   "contentClassCounts": {
-    "upahead_alert": 8,
+    "upahead_alert": 6,
     "upahead_event": 150,
     "upahead_offer": 2
   },
-  "contentHash": "8ca45ce5975a",
+  "contentHash": "2d2dd99b4e6a",
   "contractVersion": "upahead-lifecycle-v1",
   "errors": [],
-  "fetchedAt": 1797608915565,
-  "generatedAt": 1797608943033,
+  "fetchedAt": 1797615861162,
+  "generatedAt": 1797615870991,
   "horizon": {
     "alertFallbackHours": 36,
     "eventPastGraceHours": 24,
@@ -26,34 +26,34 @@
     "offerFallbackHours": 48,
     "plannerPastGraceHours": 6
   },
-  "itemCount": 160,
+  "itemCount": 158,
   "lifecycleSummary": {
     "categoryCounts": {
       "airlines": 2,
-      "alerts": 3,
-      "civic": 3,
-      "events": 109,
+      "alerts": 2,
+      "civic": 2,
+      "events": 108,
       "festivals": 7,
-      "movies": 34,
+      "movies": 35,
       "weather_alerts": 2
     },
     "contentClassCounts": {
-      "upahead_alert": 8,
+      "upahead_alert": 6,
       "upahead_event": 150,
       "upahead_offer": 2
     },
     "horizonViolationCount": 0,
     "horizonViolationSample": [],
-    "itemCount": 160,
+    "itemCount": 158,
     "plannerEligibleByLifecycleCount": 142,
-    "visibleItemCount": 160
+    "visibleItemCount": 158
   },
-  "pendingItemCount": 41,
+  "pendingItemCount": 43,
   "plannerEligibleByLifecycleCount": 142,
-  "publishedSnapshotBytes": 565595,
+  "publishedSnapshotBytes": 567275,
   "retention": {
-    "activeBytes": 291436,
-    "activeItemCount": 160,
+    "activeBytes": 288887,
+    "activeItemCount": 158,
     "futureAdmissionDays": 180,
     "historyDays": 7,
     "maxActiveBytes": 3000000,
@@ -63,8 +63,8 @@
     "maxPendingItems": 500,
     "maxTotalPublishedBytes": 8000000,
     "oversizedOrByteRejectedCount": 0,
-    "pendingBytes": 61086,
-    "pendingItemCount": 41,
+    "pendingBytes": 63827,
+    "pendingItemCount": 43,
     "rejectedActiveByCategory": {},
     "rejectedActiveCount": 0,
     "rejectedFutureCount": 0,
@@ -84,9 +84,9 @@
     "minVisibleItems": 3,
     "plannerPastGraceHours": 6
   },
-  "visibleItemCount": 160,
+  "visibleItemCount": 158,
   "warnings": [
-    "2 acquisition sources failed; coverage is partial",
+    "1 acquisition sources failed; coverage is partial",
     "shopping: no currently active items",
     "sports: no currently active items"
   ]
