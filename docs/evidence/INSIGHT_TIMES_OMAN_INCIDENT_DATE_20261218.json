@@ -1,0 +1,115 @@
+{
+  "testedAt": "2026-12-18T05:23:14.740Z",
+  "pinnedManifestSha256": "1f1f1d4ec22f8e92daa7134a4b160fca1a64d71209f3d592436cb0c50ad78cfd",
+  "rankChanged": false,
+  "unrankedDiagnostic": true,
+  "mainChanged": false,
+  "results": [
+    {
+      "slot": 2,
+      "archivedUrl": "https://timesofoman.com//article/180407-at-least-50-workers-still-trapped-after-deadly-asansol-mine-blast-rescue-efforts-continue",
+      "htmlHashMatchesFetch": true,
+      "status": "prospective-scope-corroborated",
+      "articleId": "180407",
+      "capturedRouteHost": "timesofoman.com",
+      "declaredCanonicalHost": "timesofoman.com",
+      "displayEpochMinuteStart": "2026-12-15T11:57:00.000Z",
+      "archiveFeedAt": "2026-12-15T11:57:30.000Z",
+      "observedAt": "2026-12-18T05:21:25.816Z",
+      "pageSha256": "87abd9720af243f1fb193fbaa367716d5c374ae28ad0597bab7d11fbb1559f56",
+      "historicalRevisionVerified": false,
+      "structuredClockAvailable": false,
+      "canAffectRanking": false,
+      "independentAuthorityVotes": 0,
+      "candidates": [
+        {
+          "facilityId": "coal-mine:asansol:chinakuri",
+          "unitId": "no-3",
+          "occurrenceDate": "2026-12-13",
+          "incidentType": "explosion",
+          "kind": "adjacent-event-and-rescue-facility",
+          "paragraphs": [
+            1,
+            2
+          ],
+          "scopeSha256": [
+            "b34ec88d0e98cbfa9f9afcdbe7bf779fd9e1d78cdb497b557e701a95aec19b32",
+            "a371cf9a8f74f1e1e9ec46acd099e24579140bdebd91088c4c5ef891437775ef"
+          ]
+        }
+      ],
+      "recoveryMentions": [],
+      "statusMentions": []
+    },
+    {
+      "slot": 5,
+      "archivedUrl": "https://timesofoman.com//article/180483-india-15-more-bodies-located-inside-asansol-mine-toll-climbs-to-33-as-rescue-ops-continue",
+      "htmlHashMatchesFetch": true,
+      "status": "prospective-scope-corroborated",
+      "articleId": "180483",
+      "capturedRouteHost": "timesofoman.com",
+      "declaredCanonicalHost": "m.timesofoman.com",
+      "displayEpochMinuteStart": "2026-12-17T08:50:00.000Z",
+      "archiveFeedAt": "2026-12-17T08:50:40.000Z",
+      "observedAt": "2026-12-18T05:21:26.776Z",
+      "pageSha256": "c8ca2ef96ed598df9d906694084c5b7e852f2ad8ae1d7bba1aa4ea13298dfd95",
+      "historicalRevisionVerified": false,
+      "structuredClockAvailable": false,
+      "canAffectRanking": false,
+      "independentAuthorityVotes": 0,
+      "candidates": [
+        {
+          "facilityId": "coal-mine:asansol:chinakuri",
+          "unitId": "no-3",
+          "occurrenceDate": "2026-12-13",
+          "incidentType": "explosion",
+          "kind": "direct-incident-clause",
+          "paragraphs": [
+            18
+          ],
+          "scopeSha256": [
+            "727ccca424c12ee53b695a89fa6030f1cd2428f04362ed403d9b0e2c558ef856"
+          ]
+        }
+      ],
+      "recoveryMentions": [
+        {
+          "role": "recovery",
+          "weekday": "Sunday",
+          "sourceScopeSha256": "8a55e939a0482bf3c9b54128cbf7d3078b4cdab63fcaba6887eae92be62a7a06",
+          "paragraph": 3,
+          "promotedToIncidentDate": false
+        }
+      ],
+      "statusMentions": [
+        {
+          "role": "status-change",
+          "weekday": "Thursday",
+          "sourceScopeSha256": "1129f46bbb6da960acf30fb6d712ad05a8eec0c6f10536b07a99a3adf5d2c4bf",
+          "paragraph": 1,
+          "promotedToIncidentDate": false
+        }
+      ]
+    }
+  ],
+  "realNegativeControls": [
+    {
+      "kind": "delete-direct-blast-clause",
+      "status": "no-dated-incident-scope",
+      "candidates": 0,
+      "recoveryMentions": 1,
+      "statusMentions": 1,
+      "sourceMutatedForTest": true
+    },
+    {
+      "kind": "wrong-unit",
+      "status": "incident-scope-without-unique-authority",
+      "candidates": 1,
+      "recoveryMentions": 1,
+      "statusMentions": 1,
+      "sourceMutatedForTest": true
+    }
+  ],
+  "liveManifestMatchesPinned": true,
+  "localFocusedTests": 10
+}
