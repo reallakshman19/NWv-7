@@ -80,3 +80,18 @@ test('freshness: distinguish actual archive clocks from controlled acquisition/p
  assert.equal(classifyEditionFreshness({...base,status:null}).publication,'unknown');
  assert.equal(classifyEditionFreshness({...base,observedAt:clock+9*3600000}).reader,'stale');
 });
+
+test('parallel seal receipt ordering preserves generation and independently detects publication lag',async()=>{
+ const {compareEditionStatus,editionStatusClock}=await import('../src/services/newsIntelligence/editionFreshness.mjs');
+ // Actual F-series A and B acquisition/seal clocks; explicit controlled variations.
+ const a={version:1,checkedAt:1797599847181,nativeAcquiredAt:1797599369462,mainAcquiredAt:1797599391096,ledgerReferenceMs:1797599391096,manifestReferenceMs:1797599391096,decisionAt:1797599836903,acquisitionOutcome:'success',projectionOutcome:'success',manifestSha256:'633cd42e7696deb81d6d5c39123cda4120d41d0f244010f99c172dc907f2ec91'};
+ const b={version:1,checkedAt:1797599846407,nativeAcquiredAt:1797599482813,mainAcquiredAt:1797599505661,ledgerReferenceMs:1797599505661,manifestReferenceMs:1797599505661,decisionAt:1797599836969,acquisitionOutcome:'success',projectionOutcome:'success',manifestSha256:'4fdf603e675bc2e7c864ff512ad03c9e30236299d66d6e5c4d04781e8959869d'};
+ assert.ok(a.checkedAt>b.checkedAt&&editionStatusClock(b)>editionStatusClock(a));
+ assert.ok(compareEditionStatus(b,a)>0);
+ assert.ok(compareEditionStatus({...a,checkedAt:b.checkedAt+100000},b)<0);
+ assert.ok(compareEditionStatus({...b,checkedAt:b.checkedAt+1000,acquisitionOutcome:'failure'},b)>0);
+ const base={manifest:{referenceMs:b.manifestReferenceMs,editionIntegrity:{decisionAt:b.decisionAt}},status:b,readerDigest:b.manifestSha256,observedAt:a.checkedAt+1,maxAgeHours:6};
+ assert.equal(classifyEditionFreshness(base).reader,'current');
+ assert.equal(classifyEditionFreshness({...base,status:{...b,nativeAcquiredAt:b.manifestReferenceMs+1}}).publication,'stale');
+ assert.equal(classifyEditionFreshness({...base,status:{...b,projectionOutcome:'failure'}}).reader,'current');
+});

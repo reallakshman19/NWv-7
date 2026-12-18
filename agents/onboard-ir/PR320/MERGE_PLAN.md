@@ -1,0 +1,24 @@
+# PR320 — release scope and merge plan (18 Dec 2026)
+Derived from PR315, PR320 F implementation and actual evidence. Owner requested merge planning only and previously declined IR. No merge/publication authorized.
+
+## Architecture and remaining risk
+Use Main ranked pool unchanged. First admission/source clock expiry at 48h; reentry only independently verified materially new 24h update with its own priority. PR315 parser ambiguity and mixed-incident rejection remain; common event identity and exact dated facility/unit plus evidence authority govern grouping, Venn explanatory only. Separate acquisition clocks, sealed/committed publication, served manifest/digest and observation. Source-native entry bytes privately retained; record version bindings are not material/incident certification. No paid API, storage outside GitHub for live data, or forced grouping.
+
+F actual acquisition: four private runs, 294–295 Main and 1,000 Insight reports each. Prior combined-clock failure blocked native evidence; recovered 307 exact bindings in each (410/410 reparsed, seven ranked), not independent distinct witnesses. Zero actual new exact occurrence scopes or material certificates. Five mine cards remain, 30 regional negative pairs separate; positive one-card grouping unproven. 21 archived editions and 2,244 candidates replayed, stale recap excluded in four fresh shadow editions, Main ranking unchanged. Two receipt check times inverted by 774ms; corrected ordering by generation and separate publication lag. Actual 20/20 desktop/mobile Chromium journeys on one app build with three independent local HTTPS Git generations; 38 HTTP observations. No live rollout. Prior three warm/cold speed reductions approximately 17.76%, 26.31%, 36.81% (not causal due concurrent runs). Stop further speculative optimization; preserve correctness.
+
+## Proposed merge sequence
+1. Verify exact draft head and latest main SHA, GitHub mergeability, changed file set, CI Validation and Insight Refresh and Pages/Netlify inspection results. Preserve existing Main rank implementation and data branch. Document current missing incident/material positives as a release limitation, not a declaration of all three solved.
+2. Explicit owner merge authorization including existing automatic deployment consequences. Main push invokes Pages and Insight Refresh; successful refresh may trigger Netlify publication. Do not mark ready/merge or initiate manual workflow without authorization.
+3. Ensure exact reviewed SHA when merging and no unexpected generated files. One merge, no force-updating main. Capture merge SHA, workflow and previous data generation. Monitor actual acquisition, ledger, status publication and immutable reader artifact digests from existing worker. Keep last coherent generation.
+4. Three distinct live editions (source generation, status digest and both viewport reader observations); freshness failure labels checked without inducing public faults. Confirm expiry, preserved Main rank, uncertainty, data-only refresh; record app build identity and independent Git data identity. Never claim branch-local browser runs establish production reliability.
+5. If a real regression occurs, document impacted stage; recommend revert of code (not force-push) and restore prior coherent immutable publication via existing authorized worker; retain logs, preserve previous data generation. Any manual rollout/rollback requiring owner permission remains separate.
+
+## Next five (G)
+| Priority | Task | Engineering scope | Quantitative objective | Effort |
+|---|---|---|---|---|
+| 1 | IEI-G01 | Exact-head final release verification and approved merge coordination | 4 GitHub validation/inspection workflows, SHA & source-only diff, 7 release falsifiers; one merge only upon explicit approval | 20% / 20 min |
+| 2 | IEI-G02 | Observe real production independent data delivery following approved merge | 3 independently published actual generations, 12 desktop/mobile journeys, 15 cross-stage clock observations, 7 falsifiers | 20% / 20 min active; actual scheduling separate |
+| 3 | IEI-G03 | Verified common incident/card coverage | 2 actual occurrence scopes from >=3 independent sources, one multi-angle card, 30 genuine near-site negative pairs, 7 falsifiers | 30% / 30 min |
+| 4 | IEI-G04 | Real material-update lifecycle | 5 actual verified expired returns, 30 repeats, 21 archive replays, 7 falsifiers | 20% / 20 min |
+| 5 | IEI-G05 | Correctness parity and independent review preparation only | 3 same-input source/reader comparisons after fixes, 7 falsifiers; IR judgments only if authorized; no <20% optimization | 10% / 10 min |
+Reason: deploy/observe verified expiry and reliability rather than prolong speculative performance tuning or force duplicate merges. Continue evidence acquisition and typed update proof instead of weakening scope. Review independent only if owner authorizes; known gaps are recorded and no new publication gate.

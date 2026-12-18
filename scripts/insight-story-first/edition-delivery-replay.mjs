@@ -44,7 +44,7 @@ await new Promise((resolve,reject)=>data.listen(0,'127.0.0.1',resolve).on('error
 const dataBase='https://127.0.0.1:'+data.address().port+'/';
 let web,browser;
 try{
- web=await preview({build:{outDir:process.env.INSIGHT_REPLAY_BUILD_DIR??'dist'},preview:{host:'127.0.0.1',port:4174,strictPort:true,open:false}});
+ web=await preview({build:{outDir:process.env.INSIGHT_REPLAY_BUILD_DIR??'dist'},preview:{host:'127.0.0.1',port:Number(process.env.INSIGHT_REPLAY_PORT??4174),strictPort:true,open:false}});
  browser=await chromium.launch({headless:true,args:['--ignore-certificate-errors-spki-list='+pin],...(process.env.INSIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.INSIGHT_CHROMIUM_EXECUTABLE}:{})});
  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
   mode='older';const context=await browser.newContext({viewport}),page=await context.newPage();

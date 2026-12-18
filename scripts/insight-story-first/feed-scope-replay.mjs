@@ -3,6 +3,7 @@ import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import assert from 'node:assert/strict';
+import {nativeAcquisitionBasis} from './source-acquisition-basis.mjs';
 import {projectLedgerAt} from '../../src/services/newsIntelligence/ledgerAt.mjs';
 import {bindFeedIncidentEvidence} from '../news-intelligence/feed-incident-evidence.mjs';
 import {verifyNativeFeedBatch,nativeEntryDigest} from '../news-intelligence/feed-byte-custody.mjs';
@@ -12,10 +13,12 @@ const read=async p=>JSON.parse(await readFile(p,'utf8'));
 const path=join(source,'insight_feed_evidence.json');
 const m=await read(join(store,'manifest.json')),raw=await read(path),audit=await read(join(store,'edition-integrity-audit.json'));
 const reports=projectLedgerAt(await Promise.all(m.shards.map(s=>read(join(store,s)))),m.referenceMs,120);
+const basis=nativeAcquisitionBasis(m,await read(join(source,'insight_latest.json')),await read(join(source,'sections_latest.json')));
+assert.ok(basis.sourceReferenceMs,'Bound native acquisition required');
 const feedConfig=await read('config/insight_sources.json');
-const args={reports,sourceReferenceMs:m.referenceMs,decisionAt:audit.decisionAt,feedConfig,
+const args={reports,sourceReferenceMs:basis.sourceReferenceMs,decisionAt:audit.decisionAt,feedConfig,
  sourcePolicy:(await read('config/insight_ranked_briefing.json')).editionIntegrity,mentionPolicy:(await read('config/news_intelligence.json')).mentionPolicy};
-const batch=await verifyNativeFeedBatch(path,m.referenceMs,feedConfig),actual=bindFeedIncidentEvidence({...args,batch});
+const batch=await verifyNativeFeedBatch(path,basis.sourceReferenceMs,feedConfig),actual=bindFeedIncidentEvidence({...args,batch});
 const proof=actual.verifiedVersions[0];
 assert.ok(proof&&batch.metrics.verified>0,'Actual native baseline required');
 const first=raw.records.find(r=>nativeEntryDigest(r)===proof.entryDigest);
@@ -23,7 +26,7 @@ const body=raw.sources.find(b=>b.feedSha256===first.feedSha256&&b.feedUrl===firs
 assert.ok(body);
 const miniature={version:2,sourceReferenceMs:raw.sourceReferenceMs,records:[first],sources:[body]};
 const dir=await mkdtemp(join(tmpdir(),'native-byte-controls-')),file=join(dir,'evidence.json'),checks=[];
-async function verify(data){await writeFile(file,JSON.stringify(data));return verifyNativeFeedBatch(file,m.referenceMs,feedConfig);}
+async function verify(data){await writeFile(file,JSON.stringify(data));return verifyNativeFeedBatch(file,basis.sourceReferenceMs,feedConfig);}
 try{
  const baseline=await verify(miniature);
  assert.equal(baseline.records.length,1);

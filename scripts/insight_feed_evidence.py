@@ -8,6 +8,7 @@ import calendar
 import html as html_lib
 import re
 from urllib.parse import urlsplit
+from html.parser import HTMLParser
 
 INCIDENT = re.compile(r"\b(?:blast|explosion|collapse|fire|flood|accident)\b", re.I)
 FACILITY = re.compile(r"\b(?:mine|colliery|factory|refinery|warehouse|tunnel|bridge|construction site)\b", re.I)
@@ -59,6 +60,34 @@ def capture_entry(item, entry, response, strip):
             'field': 'content' if body else 'summary'}
 
 
+class SourceLinks(HTMLParser):
+    """Bounded links actually present in an accepted native entry."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.urls = set()
+
+    def handle_starttag(self, tag, attrs):
+        if tag != 'a' or len(self.urls) >= 12:
+            return
+        for key, value in attrs:
+            if key == 'href' and isinstance(value, str) and 0 < len(value) <= 2048 and value.startswith('https://'):
+                self.urls.add(value)
+                break
+
+def source_links(entry):
+    urls = set()
+    fields = [entry.get('summary', '')] + [c.get('value', '') for c in (entry.get('content') or []) if isinstance(c, dict)]
+    for field in fields:
+        if isinstance(field, str) and len(field) <= 24000:
+            parser = SourceLinks()
+            try:
+                parser.feed(field)
+                parser.close()
+                urls.update(parser.urls)
+            except (ValueError, AssertionError):
+                continue  # malformed links never invalidate source-text custody
+    return sorted(urls)[:12]
+
 def verify_custody(batch):
     """Re-extract source-native fields from retained exact response bytes.
     The recorded clock is custody metadata, not a publisher attestation.
@@ -84,7 +113,7 @@ def verify_custody(batch):
             sources[key] = parsed.entries
         except (ValueError, KeyError, TypeError):
             invalid.add(key)
-    verified, decisions = [], []
+    verified, decisions, linked_sources = [], [], []
     for record in batch.get('records', []):
         key = tuple(record.get(k) for k in ('feedUrl', 'resolvedUrl', 'feedSha256', 'observedAt'))
         reason = 'body-unverified'
@@ -104,13 +133,17 @@ def verify_custody(batch):
             if expected != record:
                 raise ValueError('entry-mismatch')
             verified.append(record)
+            links = source_links(entry)
+            if links:
+                linked_sources.append({'feedUrl': record['feedUrl'], 'feedSha256': record['feedSha256'],
+                                       'feedPosition': pos, 'observedAt': record['observedAt'], 'url': record['url'], 'links': links})
             reason = 'verified'
         except KeyError:
             pass
         except (ValueError, TypeError, OverflowError, OSError) as error:
             reason = str(error)
         decisions.append({'url': record.get('url'), 'feedUrl': record.get('feedUrl'), 'reason': reason})
-    return {'sourceReferenceMs': batch.get('sourceReferenceMs'), 'records': verified, 'decisions': decisions,
+    return {'sourceReferenceMs': batch.get('sourceReferenceMs'), 'records': verified, 'decisions': decisions, 'linkedSources': linked_sources,
             'metrics': {'sourceBodies': len(sources), 'verified': len(verified), 'rejected': len(decisions)-len(verified)}}
 
 if __name__ == '__main__':

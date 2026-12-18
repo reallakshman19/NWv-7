@@ -31,9 +31,9 @@ export function extractOfficialRelease({url,html,pageSha256,observedAt,policy,me
   return {documentId:'pib:'+id,url:target.href,issuer,publishedAt,observedAt,pageSha256,spans:[s.span]};
  }finally{dom.window.close();}
 }
-export async function captureOfficialReleases({reports,policy,mentionPolicy,now=Date.now,fetcher=fetch}){
+export async function captureOfficialReleases({reports,policy,mentionPolicy,discovered=[],now=Date.now,fetcher=fetch}){
  const hosts=new Set(policy.officialReleaseHosts??[]),configured=policy.officialReleaseUrls??[];
- const links=[...new Set([...configured,...reports.map(r=>r.originalUrl??r.url)])].map(u=>publicPublisherUrl(u,hosts)).filter(u=>u&&/^\/PressRelease(?:Iframe)?Page\.aspx$/iu.test(u.pathname)&&/^\d+$/u.test(u.searchParams.get('PRID')??''));
+ const links=[...new Set([...discovered.map(r=>r.url),...configured,...reports.map(r=>r.originalUrl??r.url)])].map(u=>publicPublisherUrl(u,hosts)).filter(u=>u&&/^\/PressRelease(?:Iframe)?Page\.aspx$/iu.test(u.pathname)&&/^\d+$/u.test(u.searchParams.get('PRID')??''));
  const byId=new Map();for(const link of links)if(!byId.has(link.searchParams.get('PRID')))byId.set(link.searchParams.get('PRID'),link);
  const receipts=[],diagnostics=[],signal=AbortSignal.timeout(25000),robots=new Map();
  for(const u of [...byId.values()].slice(0,policy.officialReleaseCaptureLimit)){

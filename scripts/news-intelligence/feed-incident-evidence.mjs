@@ -51,7 +51,7 @@ export function bindFeedIncidentEvidence({batch,prior=[],reports,sourceReference
    r.title!==report.title||r.summary!==report.summary||r.reportKey&&r.reportKey!==versionEvidenceKey(report)){
    reject('source-version-or-clock');continue;
   }
-  const process=reportMaterialProcess({title:r.title,summary:r.text},sourcePolicy.materialProcessPolicy);
+  const process=reportMaterialProcess({title:r.title,summary:r.text},{...sourcePolicy.materialProcessPolicy,mentionPolicy});
   versionBound++;verifiedVersions.push({url,sourceGroup:r.sourceGroup,feedUrl:r.feedUrl,observedAt:r.observedAt,entryDigest:r.entryDigest,feedSha256:r.feedSha256,reportKey:versionEvidenceKey(report),...(process?{processScope:process.scope,processStage:process.stage}:{})});
   if(!r.incidentCandidate){reject('verified-non-incident');continue;}
   // Preserve the complete bounded source text. Never take a short prefix of

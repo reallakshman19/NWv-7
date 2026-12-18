@@ -1,6 +1,7 @@
 // Stable, explicitly named procedural/operational objects, not a fuzzy
 // topic or a physical incident date borrowed from a publication clock.
 import {isAssertedIncidentScope} from '../../utils/incidentDateScope.js';
+import {bilateralProcessScope,bilateralProcessTransition} from './bilateralProcessScope.mjs';
 const clean=s=>String(s??'').normalize('NFKC').replace(/<[^>]+>/gu,' ').replace(/\s+/gu,' ').trim();
 const norm=s=>clean(s).toLowerCase().replace(/[’']/gu,"'");
 const nonAsserted=/\b(?:will|would|could|might|may|expected|likely|plans? to|set to|proposed to|calls? for|urges?|seeks? to|ahead of|anniversary|years? ago|rumou?r)\b/iu;
@@ -18,6 +19,7 @@ export function extractMaterialProcess(text,policy){
  if(!policy||!Array.isArray(policy.families)||!Array.isArray(policy.jurisdictions)||!s||s.length>500||/\b(?:another|separate|different|whereas|unlike)\b/iu.test(s)||
   !isAssertedIncidentScope(s)||nonAsserted.test(s))return null;
  const out=[];
+ if(policy.families.includes('bilateral-instrument')){const b=bilateralProcessScope(s,policy.mentionPolicy);if(b)out.push(b);}
  for(const rule of rules){
   if(!policy.families.includes(rule.family))continue;
   const matches=[...s.matchAll(rule.object)];
@@ -58,11 +60,17 @@ export function extractMaterialProcess(text,policy){
  return out.length===1?out[0]:null;
 }
 export function allowedProcessTransition(before,after){
+ if(bilateralProcessTransition(before,after))return true;
  return Boolean(before&&after&&before.scope===after.scope&&before.family===after.family&&
   rules.find(r=>r.family===before.family)?.transitions.includes(before.stage+'>'+after.stage));
 }
 export function reportMaterialProcess(report,policy){
- const matches=[report?.title,report?.summary].flatMap(s=>clean(s).split(/(?<=[.!?;])\s+/u).map(t=>extractMaterialProcess(t,policy)).filter(Boolean));
+ const sentences=clean(report?.summary).split(/(?<!\b[A-Z]\.[A-Z])(?<=[.!?;])\s+/u);
+ const headline=extractMaterialProcess(clean(report?.title),policy);
+ const leads=sentences.map(t=>extractMaterialProcess(t,policy)).filter(Boolean);
+ // A bilateral instrument must be the primary asserted headline milestone;
+ // a market story, summit roundup or future headline may mention it in context.
+ const matches=[headline,...leads.filter(x=>x.family!=='bilateral-instrument'||headline?.family==='bilateral-instrument')].filter(Boolean);
  if(!matches.length||new Set(matches.map(r=>r.scope)).size!==1||new Set(matches.map(r=>r.stage)).size!==1)return null;
  return matches[0];
 }

@@ -7,6 +7,17 @@ export function validEditionStatus(s){
   typeof s.acquisitionOutcome==='string'&&typeof s.projectionOutcome==='string'&&
   (s.manifestSha256===null||/^[a-f0-9]{64}$/u.test(s.manifestSha256));
 }
+// A receipt checked later is not necessarily from a newer production
+// generation (parallel publishers and bundled fallbacks may finish out of order).
+export function editionStatusClock(s){
+ return Math.max(0,...[s?.nativeAcquiredAt,s?.mainAcquiredAt,s?.ledgerReferenceMs,s?.manifestReferenceMs].filter(valid));
+}
+export function compareEditionStatus(a,b){
+ return editionStatusClock(a)-editionStatusClock(b)||
+  (a?.manifestReferenceMs??0)-(b?.manifestReferenceMs??0)||
+  (a?.decisionAt??0)-(b?.decisionAt??0)||
+  (a?.checkedAt??0)-(b?.checkedAt??0);
+}
 export function classifyEditionFreshness({status,manifest,observedAt,cached,error,readerDigest,maxAgeHours}){
  if(!valid(observedAt)||!Number.isFinite(maxAgeHours)||maxAgeHours<=0)throw Error('Explicit freshness observation and policy required');
  const maxAge=maxAgeHours*3600000,old=t=>!valid(t)||t>observedAt||observedAt-t>maxAge;
@@ -20,7 +31,7 @@ export function classifyEditionFreshness({status,manifest,observedAt,cached,erro
   nativeAcquisition==='stale'||mainAcquisition==='stale'?'stale':
   status.acquisitionOutcome==='success'&&nativeAcquisition==='current'&&mainAcquisition==='current'?'current':'unknown';
  const publication=!healthy?'unknown':status.projectionOutcome==='failure'||old(status.checkedAt)||old(status.decisionAt)||
-  status.ledgerReferenceMs>status.manifestReferenceMs?'stale':
+  (valid(source)&&valid(status.manifestReferenceMs)&&source>status.manifestReferenceMs)||status.ledgerReferenceMs>status.manifestReferenceMs?'stale':
   status.projectionOutcome==='success'&&valid(status.manifestReferenceMs)&&status.manifestSha256?'current':'unknown';
  const sameEdition=healthy&&status.manifestReferenceMs===reference&&status.decisionAt===decision;
  const receiptMatch=sameEdition&&readerDigest?status.manifestSha256===readerDigest:null;

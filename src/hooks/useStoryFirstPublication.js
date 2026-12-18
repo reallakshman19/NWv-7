@@ -7,7 +7,7 @@ import {markPublicationValueApplied} from '../utils/publicationClocks.js';
 import {readPublishedSnapshot} from '../utils/publishedSnapshotFetch.js';
 import {safeGetJson,safeSetJson} from '../data/safeStorage.js';
 import {isStoryFirstManifest,validEditionIntegrity} from '../services/insightStoryFirstPublication.js';
-import {validEditionStatus,reportedTransportCommit} from '../services/newsIntelligence/editionFreshness.mjs';
+import {validEditionStatus,editionStatusClock,compareEditionStatus,reportedTransportCommit} from '../services/newsIntelligence/editionFreshness.mjs';
 import rankPolicy from '../../config/insight_ranked_briefing.json';
 const ROOT='/newsdata/insight_story_first/';
 const MANIFEST_KEY='nw.insight.story-first.manifest.v1';
@@ -66,7 +66,7 @@ async function request(name,signal,immutable,validate){
   const result=await newestPublication(urls,async url=>{
     const value=await decode(await fetch(url,{signal:boundedSignal(),credentials:'omit',cache:'no-store'}));
     return validate(value)?value:null;
-  },value=>name==='status.json'?value.checkedAt:value.referenceMs,{signal,tieBreak:(a,b)=>(a.editionIntegrity?.decisionAt??0)-(b.editionIntegrity?.decisionAt??0)});
+  },value=>name==='status.json'?(editionStatusClock(value)||1):value.referenceMs,{signal,tieBreak:name==='status.json'?compareEditionStatus:(a,b)=>(a.editionIntegrity?.decisionAt??0)-(b.editionIntegrity?.decisionAt??0)});
   if(result)return receive(result.value,result.url,result.editionCommittedAt,result.deliveredAt);
   throw Error('No eligible story publication: '+name);
  }
@@ -103,7 +103,7 @@ export function useStoryFirstPublication(){
   const controller=new AbortController();
   // Probe the separately published stage receipt even when manifest fetch fails.
   if(!previousRequested)request('status.json',controller.signal,false,validEditionStatus)
-    .then(value=>{if(!controller.signal.aborted){setStatus(old=>!old||value.checkedAt>=old.checkedAt?value:old);setStatusObservedAt(Date.now());}})
+    .then(value=>{if(!controller.signal.aborted){setStatus(old=>!old||compareEditionStatus(value,old)>=0?value:old);setStatusObservedAt(Date.now());}})
     .catch(()=>{if(!controller.signal.aborted){setStatus(null);}});
   const valid=validReaderManifest;
   const load=async()=>{
