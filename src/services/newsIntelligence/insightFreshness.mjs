@@ -65,7 +65,10 @@ export function projectInsightFreshness({ranked,rankLedger,referenceMs,verifiedU
     if(witnesses.length>1)reason='ambiguous-update';
     if(witnesses.length===1){
      const [r]=witnesses,update=rows.get(r.updateUrl);
-     if(usedBy.get(r.updateUrl)?.length>1)reason='ambiguous-update';
+     if((usedBy.get(r.updateUrl)?.length??0)>1&&(!strict||
+      (usedBy.get(r.updateUrl)??[]).some(w=>{const seed=rows.get(w.anchorUrl);return w.eventId!==r.eventId||w.firstReportedAt!==r.firstReportedAt||w.observedAt!==r.observedAt||
+       !firstSeen.has(w.anchorUrl)||seed?.episodeId!==r.eventId||seed.episodeStatus!=='source-supported'||!ranked.includes(seed);})||
+      update?.episodeId!==r.eventId||update.episodeStatus!=='source-supported'))reason='ambiguous-update';
      else if(!nonempty(r.eventId)||!validClock(r.firstReportedAt)||!validClock(r.observedAt)||
        r.firstReportedAt<=firstRankedAt||r.firstReportedAt>r.observedAt||r.observedAt>referenceMs)reason='invalid-update-clock-or-event';
      else if(referenceMs-r.firstReportedAt>updateAge)reason='update-outside-24h';
@@ -95,9 +98,16 @@ export function projectInsightFreshness({ranked,rankLedger,referenceMs,verifiedU
  // eligible ranked rows in their original order; unranked updates follow
  // by their own comparable priority when provided by the producer, or follow
  // in verified report order. A ranked update keeps its own slot.
- const updateByUrl=new Map(continuations.map(x=>[urlOf(x.story),x]));
+ const updateByUrl=new Map();
+ for(const item of continuations){
+  const url=urlOf(item.story),existing=updateByUrl.get(url);
+  if(!existing){updateByUrl.set(url,item);continue;}
+  const seenContext=new Set([url,...(existing.story.alternateBriefings??[]).map(urlOf)]);
+  const contexts=(item.story.alternateBriefings??[]).filter(r=>{const u=urlOf(r);if(!u||seenContext.has(u))return false;seenContext.add(u);return true;});
+  existing.story={...existing.story,alternateBriefings:[...(existing.story.alternateBriefings??[]),...contexts]};
+ }
  const normalUrls=new Set(normal.map(x=>urlOf(x.story)));
- const fallback=continuations.filter(x=>!normalUrls.has(urlOf(x.story)))
+ const fallback=[...updateByUrl.values()].filter(x=>!normalUrls.has(urlOf(x.story)))
   .sort((a,b)=>b.receipt.firstReportedAt-a.receipt.firstReportedAt||urlOf(a.story).localeCompare(urlOf(b.story)));
  const priority=x=>x.story.ageRanking?.adjustedRank;
  const comparable=x=>Number.isFinite(priority(x))&&priority(x)>0;

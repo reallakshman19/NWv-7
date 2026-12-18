@@ -7,7 +7,7 @@ import {markPublicationValueApplied} from '../utils/publicationClocks.js';
 import {readPublishedSnapshot} from '../utils/publishedSnapshotFetch.js';
 import {safeGetJson,safeSetJson} from '../data/safeStorage.js';
 import {isStoryFirstManifest,validEditionIntegrity} from '../services/insightStoryFirstPublication.js';
-import {validEditionStatus} from '../services/newsIntelligence/editionFreshness.mjs';
+import {validEditionStatus,reportedTransportCommit} from '../services/newsIntelligence/editionFreshness.mjs';
 import rankPolicy from '../../config/insight_ranked_briefing.json';
 const ROOT='/newsdata/insight_story_first/';
 const MANIFEST_KEY='nw.insight.story-first.manifest.v1';
@@ -43,15 +43,20 @@ async function request(name,signal,immutable,validate){
  const urls=publicationUrls(ROOT+name,{localFirst:immutable});
  const timeout=rankPolicy.editionIntegrity.readerRequestTimeoutMs;
  const boundedSignal=()=>AbortSignal.any([signal,AbortSignal.timeout(timeout)]);
+ const transport=new WeakMap();
+ const decode=async response=>{const value=await readPublishedSnapshot(response);
+  if(name==='manifest.json'&&value&&typeof value==='object'){const receipt=reportedTransportCommit(response.headers,value,Date.now());if(receipt)transport.set(value,receipt);}
+  return value;};
  const receive=(value,url,committedAt=null,deliveredAt=Date.now())=>{
-  if(name==='manifest.json')deliveryReceipts.set(value,{url,committedAt,deliveredAt});
+  const reported=transport.get(value);
+  if(name==='manifest.json')deliveryReceipts.set(value,{url,committedAt:committedAt??reported?.committedAt??null,deliveredAt,...(reported?{reportedRevision:reported.revision}:{} )});
   return value;
  };
  const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
  // Mutable pointers must not prefer a valid but older bundled edition.
  if(!immutable&&urls.length>1){
   const result=await newestPublication(urls,async url=>{
-    const value=await readPublishedSnapshot(await fetch(url,{signal:boundedSignal(),credentials:'omit',cache:'no-store'}));
+    const value=await decode(await fetch(url,{signal:boundedSignal(),credentials:'omit',cache:'no-store'}));
     return validate(value)?value:null;
   },value=>name==='status.json'?value.checkedAt:value.referenceMs,{signal,tieBreak:(a,b)=>(a.editionIntegrity?.decisionAt??0)-(b.editionIntegrity?.decisionAt??0)});
   if(result)return receive(result.value,result.url,result.editionCommittedAt,result.deliveredAt);
@@ -59,7 +64,7 @@ async function request(name,signal,immutable,validate){
  }
  for(const url of urls){
   try{
-   const value=await readPublishedSnapshot(await fetch(url,{signal:boundedSignal(),credentials:'omit',cache:immutable?'force-cache':'no-cache'}));
+   const value=await decode(await fetch(url,{signal:boundedSignal(),credentials:'omit',cache:immutable?'force-cache':'no-cache'}));
    if(!validate(value))throw Error('Invalid story publication: '+name);
    if(name==='manifest.json')recordPublicationDelivery(ROOT.slice(1)+name,value,url,Date.now(),publicationCommitForUrl(url,base,edition));
    return receive(value,url,publicationCommitForUrl(url,base,edition));

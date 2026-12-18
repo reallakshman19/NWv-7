@@ -32,3 +32,14 @@ export function classifyEditionFreshness({status,manifest,observedAt,cached,erro
   nativeAcquiredAt:native,mainAcquiredAt:main,nativeAcquisition,mainAcquisition,servedReferenceMs:reference??null,receiptMatch,
   statusCheckedAt:healthy?status.checkedAt:null};
 }
+
+// An independently configured HTTP origin may report its Git revision. This
+// is transport metadata only; the existing status/body digest is checked
+// separately. A future clock or a commit older than the seal is not credible.
+export function reportedTransportCommit(headers,manifest,observedAt){
+ const revision=headers?.get?.('X-NW-Publication-Commit'),raw=headers?.get?.('X-NW-Publication-Committed-At');
+ const committedAt=raw&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/u.test(raw)?Date.parse(raw):NaN;
+ const decision=manifest?.editionIntegrity?.decisionAt;
+ if(!/^[a-f0-9]{40}$/u.test(revision??'')||!valid(decision)||!valid(committedAt)||committedAt+999<decision||committedAt>observedAt)return null;
+ return {revision,committedAt,basis:'origin-reported-git-commit'};
+}

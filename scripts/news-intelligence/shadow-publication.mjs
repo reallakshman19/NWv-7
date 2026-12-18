@@ -9,7 +9,7 @@ import {projectLedgerAt} from '../../src/services/newsIntelligence/ledgerAt.mjs'
 import {buildConsumerShadow} from '../../src/services/newsIntelligence/consumerShadow.mjs';
 import {publicationEpisodeCores} from '../../src/services/insightIncidentAuthority.mjs';
 import {createSpecialistProvider} from './specialist-provider.mjs';
-export async function buildNewsIntelligenceShadow({server,records,referenceMs,semantic,policy,sourcePolicy,activeLimit,mainRows,insightRows,buzzRows,followedIds,storyLimit,canonicalUrl,previous,articleWitnessLedger=null,namespace="cnie-shadow",witnessReferenceMs=referenceMs}){
+export async function buildNewsIntelligenceShadow({server,records,referenceMs,semantic,policy,sourcePolicy,activeLimit,mainRows,insightRows,buzzRows,followedIds,storyLimit,canonicalUrl,previous,articleWitnessLedger=null,officialScopes=new Map(),namespace="cnie-shadow",witnessReferenceMs=referenceMs}){
  if(!Number.isInteger(activeLimit)||activeLimit<1||!Array.isArray(followedIds))throw Error('Explicit shadow workload required');
  const reports=projectLedgerAt([records],referenceMs,sourcePolicy.historyHours),by=new Map(reports.map(r=>[r.url,r]));
  const active=[...reports].sort((a,b)=>b.publishedAt-a.publishedAt||a.url.localeCompare(b.url)).slice(0,activeLimit);
@@ -29,7 +29,7 @@ export async function buildNewsIntelligenceShadow({server,records,referenceMs,se
  const articleWitnesses=eligibleArticleWitnesses(articleWitnessLedger,reports,witnessReferenceMs);
  const publicationClocks=eligiblePublicationClocks(articleWitnessLedger,reports,witnessReferenceMs);
  const pastWeekdayCandidates=eligiblePastWeekdayCandidates(articleWitnessLedger,reports,witnessReferenceMs);
- const source=prepareEventMentionIndex({reports,policy:policy.mentionPolicy,previous:previous?.mentions,articleWitnesses});
+ const source=prepareEventMentionIndex({reports,policy:policy.mentionPolicy,previous:previous?.mentions,articleWitnesses,officialScopes});
  const raw=buildRawNeighborhoods({reports,activeUrls,policy:policy.rawPolicy,mentionPolicy:policy.mentionPolicy,stopWords:policy.stopWords,frames:source.frames});
  const specialist=await createSpecialistProvider({server,reports,referenceMs,policy:sourcePolicy,semantic,activeUrls,activeLimit:policy.specialistPolicy.retrievalLimit,previous:previous?.specialist});
  // Preserve exact reader briefing scopes as retrieval evidence; parent rules

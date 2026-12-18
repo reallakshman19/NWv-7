@@ -64,6 +64,18 @@
     "readerPollMinutes": 5,
     "retainedRankedCaptureHours": 120,
     "retainedRankedCaptureLimit": 16,
-    "readerRequestTimeoutMs": 12000
+    "readerRequestTimeoutMs": 12000,
+    "officialReleaseHosts": [
+      "pib.gov.in",
+      "www.pib.gov.in"
+    ],
+    "officialReleaseIssuers": [
+      "Ministry of Coal"
+    ],
+    "officialReleaseClockOffset": "+05:30",
+    "officialReleaseCaptureLimit": 4,
+    "officialReleaseUrls": [
+      "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2349197&lang=2&reg=48"
+    ]
   }
 }

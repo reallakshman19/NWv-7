@@ -1,5 +1,5 @@
 // Bounded, read-only public acquisition. No scripts/resources executed,
-// credentials, redirects, paywall workarounds, or raw article bodies persisted.
+// credentials, unapproved redirects, paywall workarounds, or raw article bodies persisted.
 import {createHash} from 'node:crypto';
 import {JSDOM} from 'jsdom';
 import {ARTICLE_WITNESS_SCHEMA,articleParentMentions,versionEvidenceKey} from '../../src/services/newsIntelligence/articleWitnesses.mjs';
@@ -7,21 +7,11 @@ import {parseSourcePublicationClock} from '../../src/utils/sourcePublicationCloc
 import {inferPastIncidentWeekday} from '../../src/utils/dateExtractor.js';
 import {classifySourceClocks} from './prospective-source-clocks.mjs';
 import {parentIncidentMentions} from '../../src/services/newsIntelligence/parentIncident.mjs';
+import {publicPublisherUrl as safeUrl,samePublisherResource as same,publisherRedirect,publisherFamily,reportPublisherTarget} from './publisher-route.mjs';
 
 const ua='NWInsightEvidence';
 const maxBytes=1500000, robotsBytes=64000, maxTargets=40;
 const publicName=/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/u;
-function safeUrl(input,hosts){
- try{
-  const u=new URL(input);
-  if(u.protocol!=='https:'||u.username||u.password||u.port||!publicName.test(u.hostname)||!hosts.has(u.hostname))return null;
-  u.hash='';
-  // Only remove known marketing parameters. Article ids, query order and
-  // paths otherwise retain their source identity.
-  for(const key of [...u.searchParams.keys()])if(/^utm_[a-z]+$/iu.test(key))u.searchParams.delete(key);
-  return u;
- }catch{return null;}
-}
 function robotsGroups(text){
  const groups=[];let current=null;
  for(const line of text.split(/\r?\n/u)){
@@ -52,10 +42,11 @@ export function robotsAllows(text,target){
 async function publicRead(fetcher,url,limit,contentType,fetchSignal){
  const timeout=AbortSignal.timeout(8500),signal=fetchSignal?AbortSignal.any([fetchSignal,timeout]):timeout;
  const response=await fetcher(url.href,{redirect:'manual',credentials:'omit',headers:{'User-Agent':ua,Accept:contentType},signal});
+ if([301,302,303,307,308].includes(response.status)){const location=response.headers.get('location');await response.body?.cancel();return {status:response.status,location};}
  if([404,410,429,503].includes(response.status)){await response.body?.cancel();return {status:response.status};}
  if(!response.ok||response.redirected||!response.body||!String(response.headers.get('content-type')).toLowerCase().startsWith(contentType)||
     Number(response.headers.get('content-length')||0)>limit){
-  await response.body?.cancel();throw Error('source-unavailable');
+  await response.body?.cancel();throw Error(response.ok&&!String(response.headers.get('content-type')).toLowerCase().startsWith(contentType)?'source-content-type-mismatch':'source-unavailable');
  }
  const stream=response.body.getReader(),chunks=[];let bytes=0;
  try{
@@ -65,7 +56,21 @@ async function publicRead(fetcher,url,limit,contentType,fetchSignal){
  const raw=Buffer.concat(chunks);
  return {status:response.status,text:raw.toString('utf8'),sha256:createHash('sha256').update(raw).digest('hex')};
 }
-const same=(a,b)=>Boolean(a&&b&&a.hostname.replace(/^www\./u,'')===b.hostname.replace(/^www\./u,'')&&a.pathname.replace(/\/$/u,'')===b.pathname.replace(/\/$/u,'')&&a.search===b.search);
+// Check robots at every article origin reached, without following redirects to
+// a different story or publisher. The requested and received URLs are recorded.
+export async function routedRead({fetcher,initial,hosts,limit,type,signal,authorize=async()=>true}){
+ const route=[];let target=initial;
+ for(let i=0;i<3;i++){
+  route.push(target.href);
+  if(!await authorize(target))return {status:'robots-disallowed',route};
+  const result=await publicRead(fetcher,target,limit,type,signal);
+  if(![301,302,303,307,308].includes(result.status))return {...result,target,route};
+  const next=publisherRedirect(target,result.location,hosts,new Set(route));
+  if(!next)return {status:'redirect-rejected',route};
+  target=next;
+ }
+ return {status:'redirect-limit',route};
+}
 const iso=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}.*(?:Z|[+-]\d{2}:?\d{2})$/u.test(value)?Date.parse(value):NaN;
 function headlineAgreement(feed,page){
  const terms=value=>new Set((String(value??'').normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu)??[]).filter(s=>s.length>=3));
@@ -215,25 +220,28 @@ export async function captureArticleWitnesses({reports,allowedHosts,policy,fetch
  for(const report of reports){
   signal?.throwIfAborted();
   if(budget.aborted){diagnostics.push({url:report.url,status:'budget-exhausted'});continue;}
-  const feed=safeUrl(report.url,hosts),original=safeUrl(report.originalUrl,hosts);
-  const target=same(feed,original)?original:feed;
+  const target=reportPublisherTarget(report,hosts);
   if(!target||!Number.isFinite(report.firstObservedAt)||!Number.isFinite(report.publishedAt)){diagnostics.push({url:report.url,status:'ineligible-source'});continue;}
-  if(paused.has(target.origin)||(counts.get(target.origin)??0)>=8){diagnostics.push({url:report.url,status:'host-budget'});continue;}
-  counts.set(target.origin,(counts.get(target.origin)??0)+1);
+  const family=publisherFamily(target.hostname);
+  if(paused.has(family)||(counts.get(family)??0)>=8){diagnostics.push({url:report.url,status:'host-budget'});continue;}
+  counts.set(family,(counts.get(family)??0)+1);
   try{
-   if(!robots.has(target.origin))robots.set(target.origin,publicRead(fetcher,new URL('/robots.txt',target.origin),robotsBytes,'text/plain',workSignal));
-   const rule=await robots.get(target.origin);
-   if(rule.status===429||rule.status===503){paused.add(target.origin);throw Error('throttled');}
-   if(rule.text!==undefined&&!robotsAllows(rule.text,target)){diagnostics.push({url:report.url,status:'robots-disallowed'});continue;}
-   const page=await publicRead(fetcher,target,maxBytes,'text/html',workSignal);
-   if(page.status===429||page.status===503){paused.add(target.origin);throw Error('throttled');}
-   if(!page.text){diagnostics.push({url:report.url,status:'source-unavailable'});continue;}
+   const authorize=async destination=>{
+    if(!robots.has(destination.origin))robots.set(destination.origin,routedRead({fetcher,initial:new URL('/robots.txt',destination.origin),hosts,limit:robotsBytes,type:'text/plain',signal:workSignal}));
+    const rule=await robots.get(destination.origin);
+    if(rule.status===429||rule.status===503){paused.add(family);throw Error('throttled');}
+    if(![200,404,410].includes(rule.status))return false;
+    return rule.text===undefined||robotsAllows(rule.text,destination);
+   };
+   const page=await routedRead({fetcher,initial:target,hosts,limit:maxBytes,type:'text/html',signal:workSignal,authorize});
+   if(page.status===429||page.status===503){paused.add(family);throw Error('throttled');}
+   if(!page.text){diagnostics.push({url:report.url,status:typeof page.status==='string'?page.status:'source-unavailable',route:page.route});continue;}
    let rejection;
-   const witness=extractArticleWitness({html:page.text,target,hosts,report,policy,observedAt:now(),pageSha256:page.sha256,onInferredDate:row=>relativeDateRecords.push(row),onPublicationClock:row=>publicationClockRecords.push(row),onReject:reason=>{rejection=reason;},
+   const witness=extractArticleWitness({html:page.text,target:page.target,hosts,report,policy,observedAt:now(),pageSha256:page.sha256,onInferredDate:row=>relativeDateRecords.push(row),onPublicationClock:row=>publicationClockRecords.push(row),onReject:reason=>{rejection=reason;},
     prospectiveClocks,onVersionClock:r=>versionClockDecisions.push(r),
     ...(agencyAliases?{agencyAliases,onAttribution:r=>attributionRecords.push(r)}:{})});
-   if(witness)records.push(witness);
-   diagnostics.push({url:report.url,status:witness?(witness.precision==='dated-unit'?'captured':'captured-facility-only'):rejection??'no-confirmed-article-witness'});
+   if(witness)records.push({...witness,sourceRoute:page.route});
+   diagnostics.push({url:report.url,status:witness?(witness.precision==='dated-unit'?'captured':'captured-facility-only'):rejection??'no-confirmed-article-witness',route:page.route});
   }catch{diagnostics.push({url:report.url,status:'source-unavailable'});}
  }
  return {version:ARTICLE_WITNESS_SCHEMA,records,diagnostics,...(prospectiveClocks?{versionClockDecisions}:{}),...(agencyAliases?{attributionRecords}:{}),

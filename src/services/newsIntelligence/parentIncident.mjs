@@ -54,20 +54,25 @@ function incompatibleDates(...scopes){
  const partial=scopes.map(s=>s?.reportedMonthDay).filter(Boolean);
  return scopes.some(s=>s?.dateConflict)||new Set(full).size>1||new Set([...full.map(x=>x.slice(5)),...partial]).size>1;
 }
-export function parentIncidentMentions(report,policy,{articleSpan=false}={}){
+export function parentIncidentMentions(report,policy,{articleSpan=false,allClauses=false}={}){
  const summary=String(report.summary||'');
  // An article witness is an already-bounded span. Scan past adjacent
  // separators and short fragments so a second incident cannot be hidden.
  if(articleSpan&&summary.length>280)return [];
  const pieces=summary.replace(/<[^>]+>/g,' ').split(clauseBreak);
- const clauses=articleSpan?pieces.filter(x=>x.trim()):pieces.slice(0,2);
+ const clauses=articleSpan||allClauses?pieces.filter(x=>x.trim()):pieces.slice(0,2);
  const spans=[['title',String(report.title||'')],...clauses.map(x=>['lead',x])];
  const result=[];
  // Direct local phrasing or an incident explicitly bound to its named facility.
  const direct=new RegExp('('+name+')\\s+('+facility+')\\s+('+trigger+')\\b','gu');
  const bound=new RegExp('\\b('+trigger+')\\s+(?:(?:occurred|took place|was reported)\\s+)?(?:at|inside|in)\\s+(?:the\\s+)?('+facilityName+')\\s+('+facilityCase+')\\b','gu');
+ // A named site's locality can sit between the physical facility and the
+ // incident clause. Only bounded proper-name geography and transparent event
+ // adjectives are allowed: no second activity, date, facility, or general gap.
+ const localName=String.raw`[\p{Lu}][\p{L}'’-]*(?:[ -][\p{Lu}][\p{L}'’-]*){0,3}`;
+ const locality=String.raw`(?:\s+(?:in|near|at|within)\s+${localName}(?:,\s*${localName}){0,2})?`;
  const facilityFirst=new RegExp(
-  String.raw`\b(?:at|inside|in)\s+(?:the\s+)?(${facilityName})\s+(${facilityCase})\b[\s,]*(?:after|following)\s+(?:an?\s+|the\s+)?(${trigger})\b(?!\s+(?:(?:which\s+)?(?:occurred|happened|was reported|took place)\s+)?(?:at|in|inside|near|elsewhere)\b)`,'gu');
+  String.raw`\b(?:at|inside|in)\s+(?:the\s+)?(${facilityName})\s+(${facilityCase})\b${locality}[\s,]*(?:after|following)\s+(?:an?\s+|the\s+)?(?:(?:powerful|underground|massive|major|deadly|severe)\s+){0,3}(${trigger})\b(?!\s+(?:(?:which\s+)?(?:occurred|happened|was reported|took place)\s+)?(?:at|in|inside|near|elsewhere)\b)`,'gu');
  const loose=new RegExp('\\b'+trigger+'\\b','iu');
  for(const [field,raw] of spans){
   if(historical.test(raw)||!loose.test(raw)||!isAssertedIncidentScope(raw))continue;
@@ -83,6 +88,7 @@ export function parentIncidentMentions(report,policy,{articleSpan=false}={}){
    const role=accountability.test(span)?'accountability':action.test(span)?'response':'incident-report';
    const prior=result.find(x=>x.key===key&&(!x.unit||!unit||x.unit===unit)&&(!x.occurrenceDate||!date||x.occurrenceDate===date));
    if(prior){
+    if(kind!=='named-event'&&field==='lead'&&prior.binding==='named-event')Object.assign(prior,{binding:'explicit-facility',field,span,role});
     if(!prior.unit&&unit)Object.assign(prior,{unit,unitWitness:{field,span,url:report.url}});
     if(incompatibleDates(prior,{occurrenceDate:date,reportedMonthDay:monthDay,dateConflict:conflict}))prior.dateConflict=true;
     if(!prior.reportedMonthDay&&monthDay)prior.reportedMonthDay=monthDay;

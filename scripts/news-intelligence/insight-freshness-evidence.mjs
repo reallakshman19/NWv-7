@@ -25,7 +25,7 @@ const operational = /\b(?:restored|reopened|resumed|evacuated|arrested|delivered
       operational.test(c.before?.text??'') || typeof c.before?.key!=='string' ||
       typeof c.after?.key!=='string' || c.before.key===c.after.key || typeof c.scope!=='string') return [];
    const type=operational.exec(c.after.text)[0].toLowerCase();
-   return [{...c,semanticKey:['operational-change',c.scope,type,c.after.key]}];
+   return [{...c,semanticKey:['operational-change',c.scope,type]}];
   });
   return [...procedural,...operationalChanges];
  }
@@ -73,11 +73,17 @@ export function deriveFreshnessEvidence({details, reports, registry, policy, ref
   if(!indexed.get(after.url).has(eventId) || !indexed.get(before.url).has(eventId)) continue;
   const qualifier = incidentScopes(after,next);
   if(!qualifier || incidentScopes(before,previous) !== qualifier) continue;
-  const key = JSON.stringify([eventId,...semanticKey]);
+  // The exact physical occurrence and typed transition, not a transient
+  // registry serial or editorial contribution key, own the first report clock.
+  const key = JSON.stringify(['material-scope-v2',qualifier,...semanticKey]);
+  const legacyKey=JSON.stringify([eventId,...semanticKey]);
+  const oldOperationalKey=semanticKey[0]==='operational-change'?JSON.stringify([eventId,...semanticKey,after.key]):null;
+  const legacy=firstOccurrence.get(legacyKey)??firstOccurrence.get(oldOperationalKey);
+  if(legacy&&!firstOccurrence.has(key)){firstOccurrence.set(key,{...legacy,key,scopeKey:qualifier,semanticKey});firstOccurrence.delete(legacy.key);}
   const prior = firstOccurrence.get(key);
   if(prior === undefined || after.reportedAt < prior.firstReportedAt ||
     (after.reportedAt===prior.firstReportedAt&&after.url<prior.updateUrl))firstOccurrence.set(key,
-   {key,firstReportedAt:after.reportedAt,observedAt:next.firstObservedAt,updateUrl:after.url});
+   {key,scopeKey:qualifier,semanticKey,firstReportedAt:after.reportedAt,observedAt:next.firstObservedAt,updateUrl:after.url});
   candidates.push({key,anchorUrl,updateUrl:after.url,eventId,firstReportedAt:after.reportedAt,observedAt:next.firstObservedAt});
  }
  disclosures.scopedMilestones = firstOccurrence.size;

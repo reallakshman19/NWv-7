@@ -6,6 +6,7 @@ import {ARTICLE_WITNESS_SCHEMA,versionEvidenceKey} from '../../src/services/news
 import {partitionProspectiveCaptureReports} from './prospective-ranked-capture.mjs';
 import {readBoundArticleClock} from './prospective-source-clocks.mjs';
 import {promoteScopedWeekdayWitness} from './prospective-ranked-capture.mjs';
+import {reportPublisherTarget,validPublisherRoute} from './publisher-route.mjs';
 
 export const INTAKE_SCHEMA='article-intake-v1';
 const hour=3600000,maxRecords=40,maxPriorLeads=10,maxPerFamily=8,hash=/^[a-f0-9]{64}$/u;
@@ -105,7 +106,7 @@ export async function captureIntakeArticleEvidence({reports,allowedHosts,policy,
 
 // Re-evaluate the exact version and publisher clock at the replay boundary.
 // An old summary, changed revision, repeated receipt or late batch is not evidence.
-export function bindIntakeArticleEvidence({batch,reports,cutoff,retainedPolicy=null,priorityUrls=[],mentionPolicy=null}){
+export function bindIntakeArticleEvidence({batch,reports,cutoff,retainedPolicy=null,priorityUrls=[],mentionPolicy=null,allowedHosts=null}){
  if(batch?.schema!==INTAKE_SCHEMA||!instant(cutoff)||!instant(batch.startedAt)||!instant(batch.sealedAt)||
   batch.startedAt>batch.sealedAt||batch.sealedAt-batch.startedAt>120000||batch.sealedAt>cutoff||
   !Array.isArray(batch.targets)||batch.targets.length>maxRecords||!Array.isArray(batch.witnesses)||batch.witnesses.length>maxRecords)
@@ -115,6 +116,7 @@ export function bindIntakeArticleEvidence({batch,reports,cutoff,retainedPolicy=n
    !Number.isInteger(retainedPolicy.limit)||retainedPolicy.limit<1||retainedPolicy.limit>=maxRecords||retained.size!==(batch.retainedRankedUrls??[]).length||
    retained.size>retainedPolicy.limit||[...retained].some(u=>!priorities.has(u))))
   throw Error('Retained capture must be independently authorized by ranked anchors');
+ const routeHosts=allowedHosts?new Set(allowedHosts):null;
  const selected=new Map(),versions=new Map(),records=[],decisions=[],seen=new Set(),duplicated=new Set();
  for(const r of reports){if(versions.has(r.url))throw Error('Expected unique as-of report versions');versions.set(r.url,r);}
  for(const t of batch.targets){
@@ -141,6 +143,7 @@ export function bindIntakeArticleEvidence({batch,reports,cutoff,retainedPolicy=n
    !selected.has(url)||!r||selected.get(url)!==versionEvidenceKey(r)?'version-no-longer-current':
    !((retainedClock||r.firstObservedAt>=batch.startedAt-2*hour)&&r.firstObservedAt<=batch.startedAt&&
      row.observedAt>=batch.startedAt&&row.observedAt<=batch.sealedAt)?'outside-intake-clock-window':
+   routeHosts&&!validPublisherRoute(row.sourceRoute,reportPublisherTarget(r,routeHosts)?.href,routeHosts)?'source-route-unverified':
    !bound?.bound?'source-version-not-bound':
    admitted.precision!=='dated-unit'?'facility-only':'admitted';
   decisions.push({url,reason:why});

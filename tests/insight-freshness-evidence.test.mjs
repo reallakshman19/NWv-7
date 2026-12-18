@@ -46,3 +46,20 @@ test('republication of identical witnessed transition retains earliest observed 
  const withStale=[...reports,stale];
  assert.equal(run({details:[make(after),make(stale)],reports:withStale,registry:registryFor(withStale)}).verifiedUpdates.length,0);
 });
+
+test('same fully scoped transition cannot renew after a registry serial changes',()=>{
+ const first=run();assert.equal(first.verifiedUpdates.length,1);
+ const later={...after,url:url('copylater'),sourceGroup:'different',publishedAt:referenceMs+26*h,firstObservedAt:referenceMs+26*h+1000};
+ const second=deriveFreshnessEvidence({details:[make(later)],reports:[original,before,later],
+  registry:{active:[{id:'new-registry-serial',anchorUrls:[original.url,before.url,later.url],verifiedAnchorUrls:[original.url,before.url,later.url]}]},policy,
+  referenceMs:referenceMs+30*h,priorMaterialEvents:first.materialEvents});
+ assert.equal(second.verifiedUpdates.length,0);
+ assert.equal(second.materialEvents[0].firstReportedAt,after.publishedAt);
+});
+test('different exact occurrence date preserves independent transition key',()=>{
+ const initial=run(),different=b=>({...b,summary:b.summary.replace('13 December','14 December')});
+ const b=different(before),a=different(after),o=different(original);
+ const second=run({details:[make(a,b)],reports:[o,b,a],priorMaterialEvents:initial.materialEvents});
+ assert.equal(second.verifiedUpdates.length,1);
+ assert.equal(second.materialEvents.length,2);
+});
