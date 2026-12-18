@@ -37,6 +37,7 @@ from insight_source_policy import get_active_slot_feeds_map, get_slot_feeds_map,
 from insight_json_contract import optimize_insight_snapshot, compute_snapshot_content_hash
 from insight_revisions import attach_revision_history
 from story_media import feed_media_candidates
+from insight_feed_evidence import capture_feed_response, capture_entry
 from insight_media_recovery import enrich_insight_media
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
@@ -118,7 +119,7 @@ def merge_acquisition_health(target: dict, source_group: str, result: dict) -> N
                             'feeds': feeds}
 
 
-def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None) -> tuple[list, dict]:
+def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None, feed_receipts=None, feed_custody=None) -> tuple[list, dict]:
     results, source_health = [], {}
     ts = int(ts if ts is not None else now_ms())
     feed_cache = feed_cache if feed_cache is not None else {}
@@ -143,6 +144,8 @@ def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None) -> tuple[list, di
                         if not parsed.get('version'):
                             raise ValueError('Source is not a recognized RSS/Atom feed')
                         feed_cache[url] = parsed
+                        if feed_custody is not None:
+                            feed_custody[url] = capture_feed_response(url, response, bytes(content), now_ms())
                 except Exception as error:
                     feed_cache[url] = error
             feed = feed_cache[url]
@@ -192,6 +195,10 @@ def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None) -> tuple[list, di
                 # Endpoint custody is acquisition provenance, never proof of
                 # independently gathered reporting or original wire authorship.
                 item['acquisitionFeedUrls'] = [url]
+                if feed_receipts is not None and feed_custody is not None:
+                    receipt = capture_entry(item, entry, feed_custody.get(url), _strip_html)
+                    if receipt:
+                        feed_receipts.append(receipt)
                 # Retain only media supplied with the actual publisher entry.
                 media = [] if wrapper else feed_media_candidates(entry, link)
                 if media:
@@ -218,7 +225,7 @@ def fetch_slot_stories(slot: str, *, ts=None, feed_cache=None) -> tuple[list, di
 
 
 # ── Core merge ────────────────────────────────────────────────────────────────
-def refresh_insight_snapshot(old_snapshot: dict, ts: int) -> tuple[dict, dict]:
+def refresh_insight_snapshot(old_snapshot: dict, ts: int, feed_receipts=None) -> tuple[dict, dict]:
     retained       = keep_recent_stories(old_snapshot.get('stories', []), ts)
     retained_by_id = {s['id']: s for s in retained if s.get('id')}
     old_slot_meta  = old_snapshot.get('slotMeta', {})
@@ -226,6 +233,7 @@ def refresh_insight_snapshot(old_snapshot: dict, ts: int) -> tuple[dict, dict]:
     fresh_items    = []
     all_source_health: dict = {}
     feed_cache = {}
+    feed_custody = {}
 
     for slot in SLOTS:
         if slot_is_fresh(old_slot_meta, slot, ts):
@@ -241,7 +249,8 @@ def refresh_insight_snapshot(old_snapshot: dict, ts: int) -> tuple[dict, dict]:
             print(f'  [{slot}] fresh (skipped) — {len(valid_ids)} retained IDs')
         else:
             # Slot TTL expired — re-fetch
-            raw_items, health = fetch_slot_stories(slot, ts=ts, feed_cache=feed_cache)
+            capture_options = {'feed_receipts': feed_receipts, 'feed_custody': feed_custody} if feed_receipts is not None else {}
+            raw_items, health = fetch_slot_stories(slot, ts=ts, feed_cache=feed_cache, **capture_options)
             for group, outcome in health.items():
                 merge_acquisition_health(all_source_health, group, outcome)
             normalized = []
@@ -366,7 +375,8 @@ def main() -> None:
     old     = read_json(INSIGHT_PATH, DEFAULT_SNAPSHOT)
     old_hash = old.get('contentHash', '')
     print(f'Refreshing insight snapshot (ts={ts})…')
-    new_snap, health = refresh_insight_snapshot(old, ts)
+    feed_receipts = []
+    new_snap, health = refresh_insight_snapshot(old, ts, feed_receipts=feed_receipts)
 
     if not health and all(slot_is_fresh(old.get('slotMeta', {}), slot, ts) for slot in SLOTS):
         print('All slots remain within TTL; publication clock is unchanged')
@@ -378,6 +388,14 @@ def main() -> None:
     if not any(row.get('ok') for row in health.values()):
         raise RuntimeError('No source acquisition succeeded; prior publication is preserved')
     write_json(INSIGHT_PATH, new_snap)
+    # Sidecar belongs to this exact acquisition, not a later or older snapshot.
+    # It is local worker input and deliberately not in the public commit list.
+    unique = {(r['feedUrl'], r['url'], r['publishedAt'], r['title'], r['summary']): r for r in feed_receipts}
+    try:
+        write_json('public/newsdata/insight_feed_evidence.json', {
+            'version': 1, 'sourceReferenceMs': new_snap['fetchedAt'], 'records': list(unique.values())})
+    except OSError as error:
+        print(f'WARNING: source-native evidence unavailable; exact acquisition binding prevents reuse: {error}')
     if old_hash == new_snap.get('contentHash'):
         print('  contentHash unchanged — story content stable')
 

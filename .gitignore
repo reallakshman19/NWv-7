@@ -76,3 +76,6 @@ docs/assets/
 cloudflare/freshness-relay/wrangler.toml
 cloudflare/freshness-relay/.dev.vars*
 cloudflare/freshness-relay/wrangler.local.jsonc
+
+# Private acquisition worker sidecar (not deployed with app data)
+/public/newsdata/insight_feed_evidence.json

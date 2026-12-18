@@ -1,14 +1,11 @@
 // A dated official source can corroborate a report's own month/day, unit and
 // locality. It cannot supply a missing facility/unit/date or add a rank vote.
-import {parentIncidentMentions} from './parentIncident.mjs';
+import {parentIncidentMentions,sourceScopeLocalities} from './parentIncident.mjs';
 import {versionEvidenceKey} from './articleWitnesses.mjs';
 const instant=t=>Number.isSafeInteger(t)&&t>0;
 const hash=/^[a-f0-9]{64}$/u;
 const scopeKey=s=>JSON.stringify([s.key,s.unit,s.occurrenceDate]);
-const localityPattern=/\b(?:near|in|within|at)\s+([\p{Lu}][\p{L}'’-]*(?:[ -][\p{Lu}][\p{L}'’-]*){0,2})(?=\s*,|\s+(?:on|following|after|near|in|within|at)\b|[.!?]|$)/gu;
-export function sourceScopeLocalities(span,scope){
- return [...new Set([...String(span??'').matchAll(localityPattern)].map(m=>m[1].normalize('NFKC').toLowerCase()).filter(s=>s!==scope.site&&!s.includes(scope.site+' ')))].sort();
-}
+export {sourceScopeLocalities};
 export function eligibleOfficialReportScopes({reports,receipts,referenceMs,policy,sourcePolicy}){
  const authority=[];
  if(!instant(referenceMs)||!Number.isFinite(sourcePolicy?.retainedRankedCaptureHours)||!Array.isArray(sourcePolicy.officialReleaseHosts))return new Map();

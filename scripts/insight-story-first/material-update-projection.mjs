@@ -11,7 +11,7 @@ const hash=o=>createHash('sha256').update(JSON.stringify(o)).digest('hex');
 export function prepareMaterialUpdates({details,reports,ranked,decisionAt,rankPolicy,sourcePolicy,agePolicy}){
  const sources=new Map(reports.map(r=>[r.url,r])),rankedUrls=new Set(ranked.map(x=>x.anchorUrl));
  const provisional=new Map(),witnesses=new Set(),ambiguous=new Set();
- for(const parent of details)for(const {before,after} of materialWitnesses(parent)){
+ for(const parent of details)for(const {before,after} of materialWitnesses(parent,rankPolicy.editionIntegrity.materialProcessPolicy)){
   if(!before||!after||before.url===after.url||parent.anchorUrl===after.url||
      !parent.memberUrls.includes(before.url)||!parent.memberUrls.includes(after.url))continue;
   const source=sources.get(after.url);

@@ -11,8 +11,9 @@ import {validEditionStatus,reportedTransportCommit} from '../services/newsIntell
 import rankPolicy from '../../config/insight_ranked_briefing.json';
 const ROOT='/newsdata/insight_story_first/';
 const MANIFEST_KEY='nw.insight.story-first.manifest.v1';
-const DETAIL_KEY='nw.insight.story-first.details.v1';
+const DETAIL_KEY='nw.insight.story-first.details.v2';
 const deliveryReceipts=new WeakMap();
+const manifestDigests=new WeakMap();
 function validReaderManifest(value){
  if(!isStoryFirstManifest(value)||(!value.stories.length&&!validEditionIntegrity(value)))return false;
  if(value.reviewedRankedPreview===undefined)return true;
@@ -44,12 +45,19 @@ async function request(name,signal,immutable,validate){
  const timeout=rankPolicy.editionIntegrity.readerRequestTimeoutMs;
  const boundedSignal=()=>AbortSignal.any([signal,AbortSignal.timeout(timeout)]);
  const transport=new WeakMap();
- const decode=async response=>{const value=await readPublishedSnapshot(response);
-  if(name==='manifest.json'&&value&&typeof value==='object'){const receipt=reportedTransportCommit(response.headers,value,Date.now());if(receipt)transport.set(value,receipt);}
+ const decode=async response=>{
+  let digest=null;
+  const expected=immutable?/^(?:detail|candidates)-([a-f0-9]{64})\.json$/u.exec(name)?.[1]:null;
+  if(immutable&&!expected)throw Error('Unversioned immutable publication');
+  const value=await readPublishedSnapshot(response,2000000,{expectedSha256:expected,onDigest:name.startsWith('manifest')?d=>{digest=d;}:null});
+  if(name.startsWith('manifest')&&value&&typeof value==='object'){
+   if(digest)manifestDigests.set(value,digest);
+   const receipt=reportedTransportCommit(response.headers,value,Date.now());if(receipt)transport.set(value,receipt);
+  }
   return value;};
  const receive=(value,url,committedAt=null,deliveredAt=Date.now())=>{
   const reported=transport.get(value);
-  if(name==='manifest.json')deliveryReceipts.set(value,{url,committedAt:committedAt??reported?.committedAt??null,deliveredAt,...(reported?{reportedRevision:reported.revision}:{} )});
+  if(name==='manifest.json'||name==='status.json')deliveryReceipts.set(value,{url,committedAt:committedAt??reported?.committedAt??null,deliveredAt,...(reported?{reportedRevision:reported.revision}:{} )});
   return value;
  };
  const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
@@ -74,12 +82,11 @@ async function request(name,signal,immutable,validate){
  throw error||Error('No publication source');
 }
 export function useStoryFirstPublication(){
- const [state,setState]=useState(()=>{const manifest=cachedManifest();return {manifest,loading:!manifest,cached:Boolean(manifest),error:null,observedAt:Date.now()};});
+ const [state,setState]=useState(()=>{const manifest=cachedManifest();return {manifest,loading:!manifest,cached:Boolean(manifest),error:null,observedAt:Date.now(),readerDigest:null};});
  const [revision,setRevision]=useState(0);
  const [previousRequested,setPreviousRequested]=useState(false);
  const [status,setStatus]=useState(null);
  const [statusObservedAt,setStatusObservedAt]=useState(0);
- const [digestReceipt,setDigestReceipt]=useState(null);
  const refresh=useCallback(()=>{setPreviousRequested(false);setRevision(r=>r+1);},[]);
  const openPrevious=useCallback(()=>{setPreviousRequested(true);setRevision(r=>r+1);},[]);
  useEffect(()=>{
@@ -97,7 +104,7 @@ export function useStoryFirstPublication(){
   // Probe the separately published stage receipt even when manifest fetch fails.
   if(!previousRequested)request('status.json',controller.signal,false,validEditionStatus)
     .then(value=>{if(!controller.signal.aborted){setStatus(old=>!old||value.checkedAt>=old.checkedAt?value:old);setStatusObservedAt(Date.now());}})
-    .catch(()=>{if(!controller.signal.aborted)setStatus(null);});
+    .catch(()=>{if(!controller.signal.aborted){setStatus(null);}});
   const valid=validReaderManifest;
   const load=async()=>{
    if(previousRequested)return {value:await request('manifest.previous.json',controller.signal,false,valid),previous:true,error:null};
@@ -114,26 +121,19 @@ export function useStoryFirstPublication(){
    const older=Boolean(current&&(current.referenceMs>value.referenceMs||current.referenceMs===value.referenceMs&&(current.editionIntegrity?.decisionAt??0)>(value.editionIntegrity?.decisionAt??0)||current.stories.length&&!value.stories.length&&!validEditionIntegrity(value)));
    const identical=Boolean(current&&JSON.stringify(current)===JSON.stringify(value));
    const newest=previousRequested?value:older||identical?current:value;
+   if(!older&&identical&&manifestDigests.has(value))manifestDigests.set(current,manifestDigests.get(value));
    // An explicit historical view must not overwrite the newest cache.
    if(!previousRequested){inMemory=newest;if(current!==newest)persistManifest();}
    // Keep the same manifest object when an unchanged network publication
    // arrives, avoiding rebuilding the ranked edition and open timeline.
-   setState({manifest:newest,loading:false,cached:older||previous,previous,error,observedAt,delivery:older||previous?null:deliveryReceipts.get(value)??null});
+   setState({manifest:newest,loading:false,cached:older||previous,previous,error,observedAt,delivery:older||previous?null:deliveryReceipts.get(value)??null,readerDigest:manifestDigests.get(newest)??null});
   }).catch(error=>{
-   if(!controller.signal.aborted){const observedAt=Date.now();setState(old=>{const manifest=previousRequested?old.manifest:cachedManifest()||old.manifest;return {...old,manifest,loading:false,cached:Boolean(manifest),previous:previousRequested?old.previous:old.previous&&manifest===old.manifest,error:error.message,observedAt};});}
+   if(!controller.signal.aborted){const observedAt=Date.now();setState(old=>{const manifest=previousRequested?old.manifest:cachedManifest()||old.manifest;return {...old,manifest,loading:false,cached:Boolean(manifest),previous:previousRequested?old.previous:old.previous&&manifest===old.manifest,error:error.message,observedAt,readerDigest:manifestDigests.get(manifest)??null};});}
   });
   return()=>controller.abort();
  },[revision,previousRequested]);
  useEffect(()=>{if(!previousRequested&&state.manifest)markPublicationValueApplied(state.manifest);},[state.manifest,previousRequested]);
- useEffect(()=>{
-  let active=true;const manifest=state.manifest;
-  if(manifest&&globalThis.crypto?.subtle)globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(manifest)))
-   .then(bytes=>{if(active)setDigestReceipt({manifest,digest:[...new Uint8Array(bytes)].map(v=>v.toString(16).padStart(2,'0')).join('')});})
-   .catch(()=>{});
-  return()=>{active=false;};
- },[state.manifest]);
- const readerDigest=digestReceipt&&digestReceipt.manifest===state.manifest?digestReceipt.digest:null;
- return {...state,status,statusObservedAt,readerDigest,refresh,openPrevious};
+ return {...state,status,statusObservedAt,statusDelivery:status?deliveryReceipts.get(status)??null:null,refresh,openPrevious};
 }
 function validDetail(value,story){return Boolean(story&&value?.id===story.id&&Array.isArray(value.days)&&value.days.every(day=>typeof day.day==='string'&&Array.isArray(day.angles)&&day.angles.every(a=>typeof a.label==='string'&&Array.isArray(a.contributions)&&a.contributions.every(c=>typeof c.text==='string'&&Array.isArray(c.sources)&&c.sources.every(s=>typeof s.url==='string'&&Number.isFinite(s.publishedAt))))));}
 // Immutable detail objects are checked once per file and story identity.

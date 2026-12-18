@@ -76,6 +76,33 @@
     "officialReleaseCaptureLimit": 4,
     "officialReleaseUrls": [
       "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2349197&lang=2&reg=48"
-    ]
+    ],
+    "materialProcessPolicy": {
+      "maxTransitionHours": 120,
+      "families": [
+        "fiscal-budget",
+        "numbered-instrument",
+        "named-infrastructure",
+        "docket",
+        "dated-service-outage"
+      ],
+      "jurisdictions": [
+        "India",
+        "Oman",
+        "Gujarat",
+        "Haryana",
+        "Kerala",
+        "West Bengal",
+        "Senegal",
+        "United States",
+        "United Kingdom",
+        "Japan",
+        "France",
+        "Germany",
+        "China",
+        "Australia",
+        "Canada"
+      ]
+    }
   }
 }

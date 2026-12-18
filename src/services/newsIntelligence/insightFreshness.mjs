@@ -66,9 +66,10 @@ export function projectInsightFreshness({ranked,rankLedger,referenceMs,verifiedU
     if(witnesses.length===1){
      const [r]=witnesses,update=rows.get(r.updateUrl);
      if((usedBy.get(r.updateUrl)?.length??0)>1&&(!strict||
-      (usedBy.get(r.updateUrl)??[]).some(w=>{const seed=rows.get(w.anchorUrl);return w.eventId!==r.eventId||w.firstReportedAt!==r.firstReportedAt||w.observedAt!==r.observedAt||
-       !firstSeen.has(w.anchorUrl)||seed?.episodeId!==r.eventId||seed.episodeStatus!=='source-supported'||!ranked.includes(seed);})||
-      update?.episodeId!==r.eventId||update.episodeStatus!=='source-supported'))reason='ambiguous-update';
+      (usedBy.get(r.updateUrl)??[]).some(w=>{const seed=rows.get(w.anchorUrl);const typed=r.scopeKind==='process'&&w.scopeKind==='process'&&typeof r.eventId==='string'&&r.eventId.startsWith('process:');
+       return w.eventId!==r.eventId||w.firstReportedAt!==r.firstReportedAt||w.observedAt!==r.observedAt||
+       !firstSeen.has(w.anchorUrl)||!ranked.includes(seed)||(typed?Boolean(seed?.episodeId):seed?.episodeId!==r.eventId||seed.episodeStatus!=='source-supported');})||
+      (r.scopeKind==='process'&&typeof r.eventId==='string'&&r.eventId.startsWith('process:')?Boolean(update?.episodeId):update?.episodeId!==r.eventId||update.episodeStatus!=='source-supported')))reason='ambiguous-update';
      else if(!nonempty(r.eventId)||!validClock(r.firstReportedAt)||!validClock(r.observedAt)||
        r.firstReportedAt<=firstRankedAt||r.firstReportedAt>r.observedAt||r.observedAt>referenceMs)reason='invalid-update-clock-or-event';
      else if(referenceMs-r.firstReportedAt>updateAge)reason='update-outside-24h';
@@ -84,7 +85,7 @@ export function projectInsightFreshness({ranked,rankLedger,referenceMs,verifiedU
        const url=urlOf(x);if(!url||contextUrls.has(url))return false;contextUrls.add(url);return true;
       });
       story={...update,alternateBriefings};
-      receipt={anchorUrl,updateUrl:r.updateUrl,eventId:r.eventId,firstReportedAt:r.firstReportedAt,observedAt:r.observedAt};
+      receipt={anchorUrl,updateUrl:r.updateUrl,eventId:r.eventId,firstReportedAt:r.firstReportedAt,observedAt:r.observedAt,...(r.scopeKind?{scopeKind:r.scopeKind}:{})};
       reason='verified-material-update';
      }
     }

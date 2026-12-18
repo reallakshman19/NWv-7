@@ -103,6 +103,7 @@ function StoryReader({publication,authority}){
         <p>Reader served edition: {stages.servedReferenceMs?new Date(stages.servedReferenceMs).toLocaleString():'unknown'} · {stages.receiptMatch===true?'digest verified':stages.receiptMatch===false?'digest mismatch':'digest unverified'}</p>
         <p>Reader checked: {new Date(publication.observedAt).toLocaleString()}</p>
         {publication.delivery&&<p>Data origin: {new URL(publication.delivery.url,globalThis.location.href).origin}{publication.delivery.committedAt?' · '+(publication.delivery.reportedRevision?'origin-reported commit ':'committed ')+new Date(publication.delivery.committedAt).toLocaleString():''}{publication.delivery.reportedRevision?' · '+publication.delivery.reportedRevision.slice(0,12):''}</p>}
+        {publication.statusDelivery&&<p>Status origin: {new URL(publication.statusDelivery.url,globalThis.location.href).origin}</p>}
         <label>Independent Insight data endpoint <input type="url" value={dataRoot} onChange={e=>setDataRoot(e.target.value)} placeholder="Public HTTPS dataset root"/></label>
         <button type="button" onClick={saveDataRoot}>Save and refresh</button>
         {dataRootError&&<p role="alert">{dataRootError}</p>}

@@ -244,6 +244,15 @@ try{
     const capture=await prepareEditionIntake({reports,sourceReferenceMs:manifest.referenceMs,ranked:legacyGrouped,priorityAnchors,
      prior:await recoverCache('edition-article-witnesses.json'),policy:rankPolicy.editionIntegrity,mentionPolicy:common.mentionPolicy});
     const decisionAt=capture.diagnostics.sealedAt;
+    const {bindFeedIncidentEvidence,reconcileSourceWitnesses}=await import('./news-intelligence/feed-incident-evidence.mjs');
+    let batch=null;
+    try{batch=await optional(join(source,'insight_feed_evidence.json'));}catch(error){console.warn('[Insight] Feed evidence unavailable',error.message);}
+    const feedEvidence=bindFeedIncidentEvidence({batch,prior:(await recoverCache('edition-feed-evidence.json'))?.retained??[],reports,
+      sourceReferenceMs:manifest.referenceMs,decisionAt,feedConfig:await read('config/insight_sources.json'),sourcePolicy:rankPolicy.editionIntegrity,mentionPolicy:common.mentionPolicy});
+    const sourceWitnesses=reconcileSourceWitnesses(capture.ledger.records,feedEvidence.witnesses,common.mentionPolicy);
+    const combinedIntake={...capture.ledger,records:sourceWitnesses.records};
+    await atomicIfChanged(join(root,'edition-feed-evidence.json'),{...feedEvidence,conflicts:sourceWitnesses.conflicts,referenceMs:decisionAt});
+    capture.diagnostics.feedEvidence={...feedEvidence.metrics,conflicts:sourceWitnesses.conflicts.length};
     const {eligibleOfficialReportScopes}=await import('../src/services/newsIntelligence/officialIncidentScopes.mjs');
     const officialScopes=eligibleOfficialReportScopes({reports,receipts:capture.official.receipts,referenceMs:decisionAt,policy:common.mentionPolicy,sourcePolicy:rankPolicy.editionIntegrity});
     await atomicIfChanged(join(root,'edition-official-evidence.json'),{...capture.official,referenceMs:decisionAt,scopes:[...officialScopes]});
@@ -256,11 +265,12 @@ try{
     let registry=null,verifiedUpdates=[],warning=null,materialEvents=priorMaterial?.entries??[];
     try{
      const incident=await build({activeLimit:rankPolicy.editionIntegrity.activeReportLimit,previous:await recoverCache('edition-incident-cache.json'),
-      namespace:'cnie-insight',readerRows:[...legacyGrouped,...updateRows,...material.witnessRows],boundIntake:capture.ledger,officialScopes,witnessReferenceMs:decisionAt});
+      namespace:'cnie-insight',readerRows:[...legacyGrouped,...updateRows,...material.witnessRows],boundIntake:combinedIntake,officialScopes,witnessReferenceMs:decisionAt});
      if(!incident.publication.consumers.metrics.mainOrderPreserved)throw Error('Main rank order changed');
      registry=incident.publication.registry;
      const evidence=deriveFreshnessEvidence({details:detailRows,reports,registry,policy:common.mentionPolicy,
-      referenceMs:decisionAt,priorMaterialEvents:materialEvents,updateHours:rankPolicy.editionIntegrity.materialUpdateHours});
+      referenceMs:decisionAt,priorMaterialEvents:materialEvents,updateHours:rankPolicy.editionIntegrity.materialUpdateHours,
+      processPolicy:rankPolicy.editionIntegrity.materialProcessPolicy,originOf:r=>{const o=sourceOriginEvidence(r);return {...o,key:o.agency?'agency:'+o.agency:r.sourceGroup?'publisher:'+r.sourceGroup:null};}});
      verifiedUpdates=evidence.verifiedUpdates;materialEvents=evidence.materialEvents;
      await atomicIfChanged(join(root,'edition-incident-cache.json'),incident.cache);
     }catch(error){warning=error.message;console.warn('[Insight] Identity evidence unavailable; uncertain stories remain separate:',warning);}

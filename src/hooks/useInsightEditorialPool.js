@@ -22,7 +22,7 @@ export function useInsightEditorialPool(manifest,compatible){
    let failure='Candidate publication unavailable';
    for(const url of publicationUrls('/newsdata/insight_story_first/'+file,{localFirst:true})){
     try{
-     const pool=await readPublishedSnapshot(await fetch(url,{signal:controller.signal,credentials:'omit',cache:'force-cache'}));
+     const pool=await readPublishedSnapshot(await fetch(url,{signal:controller.signal,credentials:'omit',cache:'force-cache'}),2000000,{expectedSha256:file.slice(11,-5)});
      if(!validEditorialPool(pool,manifest))throw Error('Candidate pool does not match this edition');
      if(!controller.signal.aborted){memory={file,pool};setState(memory);}return;
     }catch(e){if(controller.signal.aborted)return;failure=e.message;}

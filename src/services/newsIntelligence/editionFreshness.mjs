@@ -27,7 +27,7 @@ export function classifyEditionFreshness({status,manifest,observedAt,cached,erro
  const reader=!valid(reference)?'unavailable':error||cached||old(reference)||
   (healthy&&(status.manifestReferenceMs>reference||status.manifestReferenceMs===reference&&status.decisionAt>(decision??0)))||
   receiptMatch===false?'stale':sameEdition&&status.manifestSha256&&!readerDigest?'checking':
-  healthy&&valid(decision)&&receiptMatch!==true?'unknown':'current';
+  receiptMatch!==true?'unknown':'current';
  return {acquisition,publication,reader,sourceReferenceMs:source||null,decisionAt:decision??null,observedAt,
   nativeAcquiredAt:native,mainAcquiredAt:main,nativeAcquisition,mainAcquisition,servedReferenceMs:reference??null,receiptMatch,
   statusCheckedAt:healthy?status.checkedAt:null};

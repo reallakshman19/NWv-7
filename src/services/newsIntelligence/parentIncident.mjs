@@ -137,6 +137,26 @@ export function incidentSiteAliases(report,policy){
  }
  return aliases.length===1?aliases:[];
 }
+const localityPattern=/\b(?:near|in|within|at)\s+([\p{Lu}][\p{L}'’-]*(?:[ -][\p{Lu}][\p{L}'’-]*){0,2})(?=\s*,|\s+(?:on|following|after|near|in|within|at)\b|[.!?]|$)/gu;
+export function sourceScopeLocalities(span,scope){
+ return [...new Set([...String(span??'').matchAll(localityPattern)].map(m=>m[1].normalize('NFKC').toLowerCase()).filter(s=>s!==scope.site&&!s.includes(scope.site+' ')))].sort();
+}
+
+// Exact local source agreement is independent of semantic retrieval overlap.
+// Distinct publisher versions are evidence, not claims of original reporting.
+function independentExactPair(a,b,left,right){
+ if(!a||!b||a.sourceGroup==='google_news'||b.sourceGroup==='google_news'||
+    a.sourceDistributionType==='aggregator'||b.sourceDistributionType==='aggregator'||
+    a.sourceGroup===b.sourceGroup||!a.sourceGroup||!b.sourceGroup||
+    normal((a.title??'')+' '+(a.summary??''))===normal((b.title??'')+' '+(b.summary??'')))return false;
+ const credit=r=>String(r.wireService??r.wireOrigin??r.sourceOrigin??r.author??'').trim().toLowerCase();
+ if(credit(a)&&credit(a)===credit(b))return false;
+ if([left,right].some(s=>s.binding!=='explicit-facility'||!bodyScope(s)||!s.unit||!s.occurrenceDate||s.dateConflict||
+    !s.occurrenceDateWitness?.span))return false;
+ const la=sourceScopeLocalities(left.span,left),lb=sourceScopeLocalities(right.span,right);
+ return left.key===right.key&&left.unit===right.unit&&left.occurrenceDate===right.occurrenceDate&&la.some(l=>lb.includes(l))&&
+    Date.parse(left.occurrenceDate+'T00:00:00Z')<=Math.min(a.publishedAt,b.publishedAt);
+}
 export function sourceLocalParentIncidentLinks({reports,candidates,frames,baseLinks=[],mentionPolicy}){
  const by=new Map(reports.map(r=>[r.url,r]));
  const pairs=new Set(baseLinks.map(l=>JSON.stringify([l.leftId,l.rightId].sort())));
@@ -204,7 +224,9 @@ export function sourceLocalParentIncidentLinks({reports,candidates,frames,baseLi
   }
   if(incompatibleDates(left,right,...facilityProof,...matchingAliases))continue;
   const direct=pairs.has(JSON.stringify([a.id,b.id]));
-  if(!direct&&!corroborating.length&&!aliasProof&&!facilityProof.length)continue;
+  const exact=x.parentIncidents.length===1&&y.parentIncidents.length===1&&independentExactPair(ar,br,left,right);
+  if(exact)authority='independent-dated-unit-locality';
+  if(!direct&&!corroborating.length&&!aliasProof&&!facilityProof.length&&!exact)continue;
   links.push({leftId:a.id,rightId:b.id,evidence:{kind:'source-local-parent-incident',left,right,directGraphAgreement:direct,corroborating,aliases:matchingAliases,authority,facilityProof,limitation:'Parent identity only; preserves response, inquiry and impact as separate occurrences.'}});
  }
  return links;
