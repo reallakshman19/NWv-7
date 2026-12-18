@@ -96,9 +96,13 @@ function StoryReader({publication,authority}){
       {privateReview&&<p className="ib-meta" data-insight-private-review>{manifest.reviewedRankedPreview.projection==='display-boundary'?'Private replay. Source evidence was captured after this edition; grouping is applied after ranking.':'Private review. The ranked list is fixed for this replay.'}</p>}
       {!privateReview&&manifest.rankCoverage&&<details className="ib-meta"><summary>About this edition</summary>{manifest.rankCoverage.editionCount} news editions reviewed · {manifest.rankCoverage.candidateCount} previously ranked reports · {manifest.candidatePool?.issueCount??manifest.candidatePool?.count} topics available</details>}
       {!privateReview&&<details className="ib-meta"><summary>Refresh status — acquisition: {stages.acquisition}; publication: {stages.publication}; reader: {stages.reader}</summary>
-        <p>Latest source: {stages.sourceReferenceMs?new Date(stages.sourceReferenceMs).toLocaleString():'unknown'}</p>
+        <p>Insight acquisition: {stages.nativeAcquisition} · {stages.nativeAcquiredAt?new Date(stages.nativeAcquiredAt).toLocaleString():'unknown'}</p>
+        <p>Main acquisition: {stages.mainAcquisition} · {stages.mainAcquiredAt?new Date(stages.mainAcquiredAt).toLocaleString():'unknown'}</p>
         <p>Edition sealed: {stages.decisionAt?new Date(stages.decisionAt).toLocaleString():'unknown'}</p>
-        <p>Reader checked: {new Date(stages.observedAt).toLocaleString()}</p>
+        <p>Publication status checked: {stages.statusCheckedAt?new Date(stages.statusCheckedAt).toLocaleString():'unknown'}</p>
+        <p>Reader served edition: {stages.servedReferenceMs?new Date(stages.servedReferenceMs).toLocaleString():'unknown'} · {stages.receiptMatch===true?'digest verified':stages.receiptMatch===false?'digest mismatch':'digest unverified'}</p>
+        <p>Reader checked: {new Date(publication.observedAt).toLocaleString()}</p>
+        {publication.delivery&&<p>Data origin: {new URL(publication.delivery.url,globalThis.location.href).origin}{publication.delivery.committedAt?' · committed '+new Date(publication.delivery.committedAt).toLocaleString():''}</p>}
         <label>Independent Insight data endpoint <input type="url" value={dataRoot} onChange={e=>setDataRoot(e.target.value)} placeholder="Public HTTPS dataset root"/></label>
         <button type="button" onClick={saveDataRoot}>Save and refresh</button>
         {dataRootError&&<p role="alert">{dataRootError}</p>}
@@ -112,7 +116,7 @@ function StoryReader({publication,authority}){
       {edition.stories.map((story,i)=><div key={story.id} className={'ib-story-card'+(current?.id===story.id?' ib-story-card-selected':'')}>
        <button type="button" className="ib-event" aria-current={current?.id===story.id?'true':undefined} onClick={()=>choose(story)}>
         <strong className="ib-story-headline">{i+1}. {story.rankedTitle||story.title}</strong>
-        <span className="ib-meta" data-top-story-rank={story.topRank} data-insight-angle-count={story.angleCount}>{story.topRankAt?'Previously in Top Stories #'+story.topRank+' ('+new Date(story.topRankAt).toLocaleDateString()+')':'Top Stories #'+story.topRank} · {story.editorialEvidence?story.editorialEvidence.contributions+' reported details':story.angleCount+' angles'}{Number.isInteger(story.dayCount)?' · '+story.dayCount+' days':''}{story.alternateBriefings?.length?' · '+(story.alternateBriefings.length+1)+' briefings':''}</span>
+        <span className="ib-meta" data-top-story-rank={story.topRank} data-insight-angle-count={story.angleCount}>{story.topRankAt?'Previously in Top Stories #'+story.topRank+' ('+new Date(story.topRankAt).toLocaleDateString()+')':story.topRank?'Top Stories #'+story.topRank:'Verified development of a previously ranked story'} · {story.editorialEvidence?story.editorialEvidence.contributions+' reported details':story.angleCount+' angles'}{Number.isInteger(story.dayCount)?' · '+story.dayCount+' days':''}{story.alternateBriefings?.length?' · '+(story.alternateBriefings.length+1)+' briefings':''}</span>
 
        </button>
        {prefs.showImages&&(!mobile||!mobileDetail)&&<InsightReaderMedia row={mediaById.get(story.id)} placement="list" decodeBeforeReveal/>}

@@ -12,7 +12,24 @@ const orderedStages = new Map([
 ]);
 const sourceText = value => String(value || '').normalize('NFKC').replace(/<[^>]+>/gu, ' ').replace(/\s+/gu, ' ').trim();
 
-export function deriveFreshnessEvidence({details, reports, registry, policy, referenceMs}) {
+const operational = /\b(?:restored|reopened|resumed|evacuated|arrested|delivered)\b/iu;
+ export function materialWitnesses(detail) {
+  const procedural=(detail.reportedMilestones ?? []).filter(c =>
+   c.kind==='reported-procedural-progression' && orderedStages.get(c.family)?.has(c.from+'>'+c.to) &&
+   Array.isArray(c.scope) && c.scope.length).map(c=>({...c,semanticKey:[c.family,c.from,c.to,[...c.scope].sort()]}));
+  // No generic price/quantity movements, reported opinions, or a quote that
+  // merely restates the original. This stage reads the current typed change.
+  const operationalChanges=(detail.knowledgeState?.differences ?? []).flatMap(c=>{
+   if(c.kind!=='reported-knowledge-difference' || !c.fields?.includes('state') ||
+      !isAssertedIncidentScope(c.after?.text) || !operational.test(c.after.text) ||
+      operational.test(c.before?.text??'') || typeof c.before?.key!=='string' ||
+      typeof c.after?.key!=='string' || c.before.key===c.after.key || typeof c.scope!=='string') return [];
+   const type=operational.exec(c.after.text)[0].toLowerCase();
+   return [{...c,semanticKey:['operational-change',c.scope,type,c.after.key]}];
+  });
+  return [...procedural,...operationalChanges];
+ }
+export function deriveFreshnessEvidence({details, reports, registry, policy, referenceMs, priorMaterialEvents=[], updateHours=24}) {
  const source = new Map(reports.map(row => [row.url,row]));
  const indexed = new Map();
  const out = new Map();
@@ -39,24 +56,10 @@ export function deriveFreshnessEvidence({details, reports, registry, policy, ref
   return scopes.size === 1 ? [...scopes][0] : null;
  };
  const firstOccurrence = new Map(), candidates = [];
- const operational = /\b(?:restored|reopened|resumed|evacuated|arrested|delivered)\b/iu;
- function witnesses(detail) {
-  const procedural=(detail.reportedMilestones ?? []).filter(c =>
-   c.kind==='reported-procedural-progression' && orderedStages.get(c.family)?.has(c.from+'>'+c.to) &&
-   Array.isArray(c.scope) && c.scope.length).map(c=>({...c,semanticKey:[c.family,c.from,c.to,[...c.scope].sort()]}));
-  // No generic price/quantity movements, reported opinions, or a quote that
-  // merely restates the original. This stage reads the current typed change.
-  const operationalChanges=(detail.knowledgeState?.differences ?? []).flatMap(c=>{
-   if(c.kind!=='reported-knowledge-difference' || !c.fields?.includes('state') ||
-      !isAssertedIncidentScope(c.after?.text) || !operational.test(c.after.text) ||
-      operational.test(c.before?.text??'') || typeof c.before?.key!=='string' ||
-      typeof c.after?.key!=='string' || c.before.key===c.after.key || typeof c.scope!=='string') return [];
-   const type=operational.exec(c.after.text)[0].toLowerCase();
-   return [{...c,semanticKey:['operational-change',c.scope,type,c.after.key]}];
-  });
-  return [...procedural,...operationalChanges];
- }
- for(const detail of details) for(const {before,after,semanticKey} of witnesses(detail)) {
+ for(const e of priorMaterialEvents)if(typeof e.key==='string'&&Number.isFinite(e.firstReportedAt)&&
+    e.firstReportedAt>0&&e.firstReportedAt<=referenceMs&&Number.isFinite(e.observedAt)&&e.observedAt>=e.firstReportedAt&&e.observedAt<=referenceMs)
+  firstOccurrence.set(e.key,e);
+ for(const detail of details) for(const {before,after,semanticKey} of materialWitnesses(detail)) {
   const {anchorUrl}=detail;
   if(!before || !after || before.url === after.url || anchorUrl === after.url ||
     !(before.reportedAt < after.reportedAt) || !detail.memberUrls?.includes(after.url) ||
@@ -72,15 +75,17 @@ export function deriveFreshnessEvidence({details, reports, registry, policy, ref
   if(!qualifier || incidentScopes(before,previous) !== qualifier) continue;
   const key = JSON.stringify([eventId,...semanticKey]);
   const prior = firstOccurrence.get(key);
-  if(prior === undefined || after.reportedAt < prior) firstOccurrence.set(key,after.reportedAt);
+  if(prior === undefined || after.reportedAt < prior.firstReportedAt ||
+    (after.reportedAt===prior.firstReportedAt&&after.url<prior.updateUrl))firstOccurrence.set(key,
+   {key,firstReportedAt:after.reportedAt,observedAt:next.firstObservedAt,updateUrl:after.url});
   candidates.push({key,anchorUrl,updateUrl:after.url,eventId,firstReportedAt:after.reportedAt,observedAt:next.firstObservedAt});
  }
  disclosures.scopedMilestones = firstOccurrence.size;
  for(const row of candidates) {
-  if(row.firstReportedAt !== firstOccurrence.get(row.key) || referenceMs - row.firstReportedAt > 24*hour) continue;
+  if(row.firstReportedAt !== firstOccurrence.get(row.key)?.firstReportedAt || row.updateUrl!==firstOccurrence.get(row.key)?.updateUrl || referenceMs - row.firstReportedAt > updateHours*hour) continue;
   const {key,...receipt} = row;
   out.set(JSON.stringify(receipt),receipt);
  }
  disclosures.qualifiedUpdates = out.size;
- return {verifiedUpdates:[...out.values()],metrics:disclosures};
+ return {verifiedUpdates:[...out.values()],materialEvents:[...firstOccurrence.values()].sort((a,b)=>a.key.localeCompare(b.key)),metrics:disclosures};
 }

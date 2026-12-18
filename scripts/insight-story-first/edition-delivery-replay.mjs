@@ -1,0 +1,68 @@
+// Actual production build, actual HTTPS requests and exact producer bytes.
+// Faults are deliberate transport/status interventions, never invented stories.
+import {chromium} from 'playwright';
+import {preview} from 'vite';
+import {createServer} from 'node:https';
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {createHash,X509Certificate} from 'node:crypto';
+import assert from 'node:assert/strict';
+const [older,newer,certPath,keyPath,evidenceDir]=process.argv.slice(2);
+if(!older||!newer||!certPath||!keyPath||!evidenceDir)throw Error('Two actual producer directories, local test certificate/key and evidence path required');
+const read=async(dir,file)=>JSON.parse(await readFile(join(dir,file),'utf8'));
+const a=await read(older,'manifest.json'),b=await read(newer,'manifest.json'),status=await read(newer,'status.json');
+assert.ok(b.referenceMs>a.referenceMs||b.editionIntegrity.decisionAt>a.editionIntegrity.decisionAt,'Strictly newer actual edition required');
+const cert=await readFile(certPath),key=await readFile(keyPath),pin=createHash('sha256').update(new X509Certificate(cert).publicKey.export({type:'spki',format:'der'})).digest('base64');
+await mkdir(evidenceDir,{recursive:true});
+const requests=[],results=[];
+let mode='older';
+const data=createServer({key,cert},async(req,res)=>{
+ const name=new URL(req.url,'https://localhost').pathname.split('/').at(-1);
+ res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');
+ if(!/^(?:status|manifest(?:\.previous)?|(?:detail|candidates)-[a-f0-9]{64})\.json$/.test(name)){res.writeHead(404).end();return;}
+ const dir=mode==='older'?older:newer;
+ try{
+  if(mode==='unavailable'&&name==='manifest.json'){requests.push({mode,name,status:503});res.writeHead(503).end();return;}
+  const bytes=mode==='acquisition-failed'&&name==='status.json'?JSON.stringify({...status,acquisitionOutcome:'failure'}):
+   mode==='publication-failed'&&name==='status.json'?JSON.stringify({...status,projectionOutcome:'failure'}):
+   mode==='digest-conflict'&&name==='status.json'?JSON.stringify({...status,manifestSha256:createHash('sha256').update(await readFile(join(older,'manifest.json'))).digest('hex')}):
+   await readFile(join(dir,name));
+  requests.push({mode,name,status:200,sha256:createHash('sha256').update(bytes).digest('hex')});res.end(bytes);
+ }catch{requests.push({mode,name,status:404});res.writeHead(404).end();}
+});
+await new Promise((resolve,reject)=>data.listen(0,'127.0.0.1',resolve).on('error',reject));
+const dataBase='https://127.0.0.1:'+data.address().port+'/';
+let web,browser;
+try{
+ web=await preview({preview:{host:'127.0.0.1',port:4174,strictPort:true,open:false}});
+ browser=await chromium.launch({headless:true,args:['--ignore-certificate-errors-spki-list='+pin],...(process.env.INSIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.INSIGHT_CHROMIUM_EXECUTABLE}:{})});
+ for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+  mode='older';const context=await browser.newContext({viewport}),page=await context.newPage();
+  const root=page.locator('[data-insight-source="story-first-publication"]'),summary=root.locator('summary').filter({hasText:'Refresh status'});
+  const row={viewport,journeys:[],pageErrors:[]};results.push(row);page.on('pageerror',e=>row.pageErrors.push(e.message));
+  const refresh=()=>page.getByRole('button',{name:'Refresh Insight publication'}).click();
+  const state=async(text)=>{await summary.filter({hasText:text}).waitFor({timeout:20000});return summary.textContent();};
+  const receipt=async(text)=>root.getByText(text,{exact:false}).first().waitFor({timeout:20000,state:'visible'});
+  const titles=async(m)=>page.waitForFunction(expected=>[...document.querySelectorAll('.ib-story-headline')].map(el=>el.textContent.replace(/^\d+\.\s*/, '')).join('\n')===expected.join('\n'),m.stories.map(s=>s.title),{timeout:20000});
+  const capture=async(name,run)=>{
+   const start=performance.now(),before=requests.length;
+   try{await run();row.journeys.push({name,passed:true,ms:Math.round(performance.now()-start),network:requests.length-before,stage:await summary.textContent()});}
+   catch(e){row.journeys.push({name,passed:false,error:String(e),ms:Math.round(performance.now()-start),network:requests.length-before});}
+   await page.screenshot({path:join(evidenceDir,viewport.width+'-'+name+'.png'),fullPage:true}).catch(()=>{});
+  };
+  await capture('bundled-real-edition',async()=>{await page.goto(web.resolvedUrls.local[0]+'#/insight');await root.waitFor();await titles(a);await summary.click();});
+  await capture('configure-independent-https',async()=>{await root.getByLabel('Independent Insight data endpoint').fill(dataBase);await root.getByRole('button',{name:'Save and refresh'}).click();await receipt('Data origin: '+new URL(dataBase).origin);await receipt('digest verified');});
+  await capture('new-data-same-app-build',async()=>{mode='newer';await refresh();await titles(b);await receipt('digest verified');await state('reader: current');});
+  await capture('remote-unavailable-no-regression',async()=>{mode='unavailable';await refresh();await state('reader: stale');await titles(b);assert.ok(requests.some(x=>x.mode===mode&&x.status===503));});
+  await capture('remote-recovers',async()=>{mode='newer';await refresh();await state('reader: current');await titles(b);await receipt('digest verified');});
+  await capture('acquisition-failed-not-reader',async()=>{mode='acquisition-failed';await refresh();await state('acquisition: stale; publication: current; reader: current');});
+  await capture('publication-failed-not-reader',async()=>{mode='publication-failed';await refresh();await state('publication: stale; reader: current');});
+  await capture('digest-mismatch',async()=>{mode='digest-conflict';await refresh();await state('reader: stale');await receipt('digest mismatch');});
+  await capture('digest-recovery',async()=>{mode='newer';await refresh();await state('reader: current');await receipt('digest verified');await titles(b);});
+  await context.close();
+ }
+}finally{
+ await writeFile(join(evidenceDir,'delivery-replay.json'),JSON.stringify({older:a.referenceMs,newer:b.referenceMs,localCertPin:pin,results,requests},null,2));
+ await browser?.close();await new Promise(r=>web?.httpServer?web.httpServer.close(r):r());await new Promise(r=>data.close(r));
+}
+if(results.some(r=>r.pageErrors.length||r.journeys.some(j=>!j.passed)))process.exitCode=1;

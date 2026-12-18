@@ -5,6 +5,7 @@ import {resolve,sep} from 'node:path';
 import {ARTICLE_WITNESS_SCHEMA,versionEvidenceKey} from '../../src/services/newsIntelligence/articleWitnesses.mjs';
 import {partitionProspectiveCaptureReports} from './prospective-ranked-capture.mjs';
 import {readBoundArticleClock} from './prospective-source-clocks.mjs';
+import {promoteScopedWeekdayWitness} from './prospective-ranked-capture.mjs';
 
 export const INTAKE_SCHEMA='article-intake-v1';
 const hour=3600000,maxRecords=40,maxPriorLeads=10,maxPerFamily=8,hash=/^[a-f0-9]{64}$/u;
@@ -25,22 +26,30 @@ export async function readPriorIntakeLeads({path,sha256,newCutoff}){
  return {priorCutoff,sha256,leadUrls:[...new Set(manifest.stories.map(r=>r.anchorUrl))]};
 }
 
-export function intakeSelection({reports,start,allowedHosts,priorLeads=null,priorityUrls=[]}){
+export function intakeSelection({reports,start,allowedHosts,priorLeads=null,priorityUrls=[],retainedPolicy=null,skipUrls=[]}){
  if(!instant(start)||!Array.isArray(allowedHosts)||!allowedHosts.length||allowedHosts.length>40||
    allowedHosts.some(h=>typeof h!=='string'||!/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/u.test(h)))throw Error('Expected a bounded HTTPS publisher roster and intake clock');
  if(priorLeads&&(!instant(priorLeads.priorCutoff)||priorLeads.priorCutoff>=start||
    !Array.isArray(priorLeads.leadUrls)||priorLeads.leadUrls.length>maxPriorLeads||
    priorLeads.leadUrls.some(u=>typeof u!=='string'||!u)))throw Error('Invalid prior lead basis');
+ if(retainedPolicy&&(!Number.isFinite(retainedPolicy.hours)||retainedPolicy.hours<=2||
+   !Number.isInteger(retainedPolicy.limit)||retainedPolicy.limit<1||retainedPolicy.limit>=maxRecords))
+  throw Error('Explicit bounded retained-ranked capture policy required');
+ const prioritySet=new Set(priorityUrls),skip=new Set(skipUrls);
  const hosts=new Set(allowedHosts),seen=new Set(),byHost=new Map(),available=new Map();
  for(const r of reports){
   if(seen.has(r.url))throw Error('Expected unique source versions at intake');
   seen.add(r.url);
-  if(!instant(r.firstObservedAt)||r.firstObservedAt>start||r.firstObservedAt<start-2*hour)continue;
+  if(!instant(r.firstObservedAt)||r.firstObservedAt>start||skip.has(r.url))continue;
+  const recent=r.firstObservedAt>=start-2*hour;
+  const retained=Boolean(!recent&&retainedPolicy&&prioritySet.has(r.url)&&instant(r.publishedAt)&&
+   r.publishedAt<=r.firstObservedAt&&r.publishedAt>=start-retainedPolicy.hours*hour);
+  if(!recent&&!retained)continue;
   let u;try{u=new URL(r.url)}catch{continue}
   if(u.protocol!=='https:'||u.username||u.password||u.port||!hosts.has(u.hostname))continue;
   const family=u.hostname.replace(/^www\./u,'');
   if(!byHost.has(family))byHost.set(family,[]);
-  byHost.get(family).push(r);available.set(r.url,{report:r,family});
+  if(recent)byHost.get(family).push(r);available.set(r.url,{report:r,family,retained});
  }
  const order=(a,b)=>b.firstObservedAt-a.firstObservedAt||(a.url<b.url?-1:a.url>b.url?1:0);
  const used=new Set(),familyCounts=new Map(),reserved=[];
@@ -48,30 +57,39 @@ export function intakeSelection({reports,start,allowedHosts,priorLeads=null,prio
  // after that edition. Same headline/domain or an alternate is not enough.
  for(const url of priorLeads?.leadUrls??[]){
   const row=available.get(url);
-  if(!row||row.report.firstObservedAt<=priorLeads.priorCutoff||used.has(url)||
+  if(!row||row.retained||row.report.firstObservedAt<=priorLeads.priorCutoff||used.has(url)||
      (familyCounts.get(row.family)??0)>=maxPerFamily||reserved.length>=maxPriorLeads)continue;
   used.add(url);familyCounts.set(row.family,(familyCounts.get(row.family)??0)+1);reserved.push(row.report);
  }
  // Current ranked lead URLs are exact acquisition priorities, not identity
  // votes. They share the same global and per-origin capture limits.
  const priorReservedUrls=reserved.map(r=>r.url);
+ const retainedUrls=[];
+ // Reserve a bounded slice for previously ranked exact versions before the
+ // recent queue. These are new observations, not archived edition evidence.
+ if(retainedPolicy)for(const url of priorityUrls){
+  const row=available.get(url);
+  if(!row?.retained||used.has(url)||retainedUrls.length>=retainedPolicy.limit||
+    (familyCounts.get(row.family)??0)>=maxPerFamily)continue;
+  used.add(url);familyCounts.set(row.family,(familyCounts.get(row.family)??0)+1);reserved.push(row.report);retainedUrls.push(url);
+ }
  for(const url of priorityUrls){
   const row=available.get(url);
-  if(!row||used.has(url)||(familyCounts.get(row.family)??0)>=maxPerFamily||reserved.length>=maxRecords)continue;
+  if(!row||row.retained||used.has(url)||(familyCounts.get(row.family)??0)>=maxPerFamily||reserved.length>=maxRecords)continue;
   used.add(url);familyCounts.set(row.family,(familyCounts.get(row.family)??0)+1);reserved.push(row.report);
  }
  const queues=[...byHost].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([family,rows])=>
   rows.filter(r=>!used.has(r.url)).sort(order).slice(0,maxPerFamily-(familyCounts.get(family)??0)));
  const out=[...reserved];
  for(let i=0;i<maxPerFamily;i++)for(const queue of queues)if(queue[i]&&out.length<maxRecords)out.push(queue[i]);
- return {targets:out,reservedUrls:priorReservedUrls};
+ return {targets:out,reservedUrls:priorReservedUrls,retainedUrls};
 }
 export function intakeCandidates(args){
  return intakeSelection(args).targets;
 }
 
-export async function captureIntakeArticleEvidence({reports,allowedHosts,policy,now=Date.now,capture,priorLeads=null,priorityUrls=[]}){
- const startedAt=now(),{targets,reservedUrls}=intakeSelection({reports,start:startedAt,allowedHosts,priorLeads,priorityUrls});
+export async function captureIntakeArticleEvidence({reports,allowedHosts,policy,now=Date.now,capture,priorLeads=null,priorityUrls=[],retainedPolicy=null,skipUrls=[]}){
+ const startedAt=now(),{targets,reservedUrls,retainedUrls}=intakeSelection({reports,start:startedAt,allowedHosts,priorLeads,priorityUrls,retainedPolicy,skipUrls});
  const get=capture??(await import('./article-witness-capture.mjs')).captureArticleWitnesses;
  const results=await Promise.all(partitionProspectiveCaptureReports(targets).map(rows=>get({
   reports:rows,allowedHosts,policy,now,prospectiveClocks:true
@@ -80,22 +98,34 @@ export async function captureIntakeArticleEvidence({reports,allowedHosts,policy,
  if(!instant(sealedAt)||sealedAt<startedAt||sealedAt-startedAt>2*60_000)throw Error('Invalid or expired intake run');
  const batch={schema:INTAKE_SCHEMA,startedAt,sealedAt,targets:targets.map(r=>({url:r.url,reportKey:versionEvidenceKey(r)})),
   witnesses:results.flatMap(r=>r.records??[]),
+  ...(retainedPolicy?{retainedRankedUrls:retainedUrls}:{}),
   ...(priorLeads?{priorLeadSelection:{sha256:priorLeads.sha256,priorCutoff:priorLeads.priorCutoff,reservedUrls}}:{})};
- return {batch,diagnostics:results.flatMap(r=>r.diagnostics??[])};
+ return {batch,diagnostics:results.flatMap(r=>r.diagnostics??[]),versionClockDecisions:results.flatMap(r=>r.versionClockDecisions??[])};
 }
 
 // Re-evaluate the exact version and publisher clock at the replay boundary.
 // An old summary, changed revision, repeated receipt or late batch is not evidence.
-export function bindIntakeArticleEvidence({batch,reports,cutoff}){
+export function bindIntakeArticleEvidence({batch,reports,cutoff,retainedPolicy=null,priorityUrls=[],mentionPolicy=null}){
  if(batch?.schema!==INTAKE_SCHEMA||!instant(cutoff)||!instant(batch.startedAt)||!instant(batch.sealedAt)||
   batch.startedAt>batch.sealedAt||batch.sealedAt-batch.startedAt>120000||batch.sealedAt>cutoff||
   !Array.isArray(batch.targets)||batch.targets.length>maxRecords||!Array.isArray(batch.witnesses)||batch.witnesses.length>maxRecords)
   throw Error('Intake batch is invalid or was not sealed by the edition cutoff');
+ const retained=new Set(batch.retainedRankedUrls??[]),priorities=new Set(priorityUrls);
+ if(retained.size&&(!retainedPolicy||!Number.isFinite(retainedPolicy.hours)||retainedPolicy.hours<=2||
+   !Number.isInteger(retainedPolicy.limit)||retainedPolicy.limit<1||retainedPolicy.limit>=maxRecords||retained.size!==(batch.retainedRankedUrls??[]).length||
+   retained.size>retainedPolicy.limit||[...retained].some(u=>!priorities.has(u))))
+  throw Error('Retained capture must be independently authorized by ranked anchors');
  const selected=new Map(),versions=new Map(),records=[],decisions=[],seen=new Set(),duplicated=new Set();
  for(const r of reports){if(versions.has(r.url))throw Error('Expected unique as-of report versions');versions.set(r.url,r);}
  for(const t of batch.targets){
   if(!t||typeof t.url!=='string'||typeof t.reportKey!=='string'||selected.has(t.url))throw Error('Ambiguous intake target');
   selected.set(t.url,t.reportKey);
+ }
+ for(const url of retained){
+  const r=versions.get(url);
+  if(!selected.has(url)||!r||!instant(r.publishedAt)||!instant(r.firstObservedAt)||
+     r.publishedAt>r.firstObservedAt||r.firstObservedAt>=batch.startedAt-2*hour||
+     r.publishedAt<batch.startedAt-retainedPolicy.hours*hour)throw Error('Invalid retained-ranked source clock or target');
  }
  for(const row of batch.witnesses){
   if(seen.has(row?.url))duplicated.add(row?.url);
@@ -103,14 +133,18 @@ export function bindIntakeArticleEvidence({batch,reports,cutoff}){
  }
  for(const row of batch.witnesses){
   const url=row?.url,r=versions.get(url);
+  const retainedClock=retained.has(url)&&r&&instant(r.publishedAt)&&
+    r.publishedAt>=batch.startedAt-retainedPolicy.hours*hour&&r.firstObservedAt<batch.startedAt-2*hour;
+  const bound=r?readBoundArticleClock(row,r,cutoff):null;
+  const admitted=bound?.bound&&mentionPolicy?promoteScopedWeekdayWitness(row,bound,mentionPolicy):row;
   const why=duplicated.has(url)?'duplicate-receipt':
    !selected.has(url)||!r||selected.get(url)!==versionEvidenceKey(r)?'version-no-longer-current':
-   !(r.firstObservedAt>=batch.startedAt-2*hour&&r.firstObservedAt<=batch.startedAt&&
+   !((retainedClock||r.firstObservedAt>=batch.startedAt-2*hour)&&r.firstObservedAt<=batch.startedAt&&
      row.observedAt>=batch.startedAt&&row.observedAt<=batch.sealedAt)?'outside-intake-clock-window':
-   !readBoundArticleClock(row,r,cutoff)?.bound?'source-version-not-bound':
-   row.precision!=='dated-unit'?'facility-only':'admitted';
+   !bound?.bound?'source-version-not-bound':
+   admitted.precision!=='dated-unit'?'facility-only':'admitted';
   decisions.push({url,reason:why});
-  if(why==='admitted')records.push(row);
+  if(why==='admitted')records.push(admitted);
  }
  return {ledger:{version:ARTICLE_WITNESS_SCHEMA,records},decisions};
 }

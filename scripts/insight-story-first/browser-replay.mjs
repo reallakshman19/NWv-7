@@ -17,7 +17,7 @@ const server=await createServer({server:{host:'127.0.0.1',port:4173,strictPort:t
 await server.listen();
 let browser;const results=[];
 try{
- browser=await chromium.launch({headless:true});
+ browser=await chromium.launch({headless:true,...(process.env.INSIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.INSIGHT_CHROMIUM_EXECUTABLE}:{})});
  const base=server.resolvedUrls.local[0];
  const viewports=[{width:1440,height:900},{width:390,height:844},{width:1024,height:768},{width:1920,height:1080},{width:320,height:740},{width:360,height:800},{width:430,height:932}];
  const selectedWidths=process.env.INSIGHT_BROWSER_VIEWPORTS?.split(',').map(Number);

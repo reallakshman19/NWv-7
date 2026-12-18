@@ -12,6 +12,7 @@ import rankPolicy from '../../config/insight_ranked_briefing.json';
 const ROOT='/newsdata/insight_story_first/';
 const MANIFEST_KEY='nw.insight.story-first.manifest.v1';
 const DETAIL_KEY='nw.insight.story-first.details.v1';
+const deliveryReceipts=new WeakMap();
 function validReaderManifest(value){
  if(!isStoryFirstManifest(value)||(!value.stories.length&&!validEditionIntegrity(value)))return false;
  if(value.reviewedRankedPreview===undefined)return true;
@@ -40,22 +41,28 @@ function detailList(){if(detailMemory===null){const value=safeGetJson(DETAIL_KEY
 async function request(name,signal,immutable,validate){
  let error=null;
  const urls=publicationUrls(ROOT+name,{localFirst:immutable});
+ const timeout=rankPolicy.editionIntegrity.readerRequestTimeoutMs;
+ const boundedSignal=()=>AbortSignal.any([signal,AbortSignal.timeout(timeout)]);
+ const receive=(value,url,committedAt=null,deliveredAt=Date.now())=>{
+  if(name==='manifest.json')deliveryReceipts.set(value,{url,committedAt,deliveredAt});
+  return value;
+ };
  const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
  // Mutable pointers must not prefer a valid but older bundled edition.
  if(!immutable&&urls.length>1){
   const result=await newestPublication(urls,async url=>{
-    const value=await readPublishedSnapshot(await fetch(url,{signal,credentials:'omit',cache:'no-store'}));
+    const value=await readPublishedSnapshot(await fetch(url,{signal:boundedSignal(),credentials:'omit',cache:'no-store'}));
     return validate(value)?value:null;
   },value=>name==='status.json'?value.checkedAt:value.referenceMs,{signal,tieBreak:(a,b)=>(a.editionIntegrity?.decisionAt??0)-(b.editionIntegrity?.decisionAt??0)});
-  if(result)return result.value;
+  if(result)return receive(result.value,result.url,result.editionCommittedAt,result.deliveredAt);
   throw Error('No eligible story publication: '+name);
  }
  for(const url of urls){
   try{
-   const value=await readPublishedSnapshot(await fetch(url,{signal,credentials:'omit',cache:immutable?'force-cache':'no-cache'}));
+   const value=await readPublishedSnapshot(await fetch(url,{signal:boundedSignal(),credentials:'omit',cache:immutable?'force-cache':'no-cache'}));
    if(!validate(value))throw Error('Invalid story publication: '+name);
    if(name==='manifest.json')recordPublicationDelivery(ROOT.slice(1)+name,value,url,Date.now(),publicationCommitForUrl(url,base,edition));
-   return value;
+   return receive(value,url,publicationCommitForUrl(url,base,edition));
   }
   catch(e){if(signal.aborted)throw e;error=e;}
  }
@@ -75,7 +82,7 @@ export function useStoryFirstPublication(){
   const refreshVisible=()=>{if(document.visibilityState!=='hidden')setRevision(r=>r+1);};
   const unsubscribe=subscribeVisiblePublicationRefresh(['newsdata/insight_story_first/manifest.json','newsdata/insight_story_first/status.json'],()=>setRevision(r=>r+1));
   const minutes=rankPolicy.editionIntegrity?.readerPollMinutes;
-  const interval=publicationUrls(ROOT+'manifest.json').length>1&&Number.isFinite(minutes)&&minutes>0
+  const interval=Number.isFinite(minutes)&&minutes>0
    ?setInterval(refreshVisible,minutes*60_000):null;
   if(interval!==null)document.addEventListener('visibilitychange',refreshVisible);
   return()=>{unsubscribe();if(interval!==null){clearInterval(interval);document.removeEventListener('visibilitychange',refreshVisible);}};
@@ -106,7 +113,7 @@ export function useStoryFirstPublication(){
    if(!previousRequested){inMemory=newest;if(current!==newest)persistManifest();}
    // Keep the same manifest object when an unchanged network publication
    // arrives, avoiding rebuilding the ranked edition and open timeline.
-   setState({manifest:newest,loading:false,cached:older||previous,previous,error,observedAt});
+   setState({manifest:newest,loading:false,cached:older||previous,previous,error,observedAt,delivery:older||previous?null:deliveryReceipts.get(value)??null});
   }).catch(error=>{
    if(!controller.signal.aborted){const observedAt=Date.now();setState(old=>{const manifest=previousRequested?old.manifest:cachedManifest()||old.manifest;return {...old,manifest,loading:false,cached:Boolean(manifest),previous:previousRequested?old.previous:old.previous&&manifest===old.manifest,error:error.message,observedAt};});}
   });

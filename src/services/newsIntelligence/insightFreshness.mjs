@@ -9,7 +9,7 @@ const asContext=row=>Object.fromEntries(['id','title','detail','dayCount','repor
 
 // Receipt provenance and substantive event identity are verified by the
 // producer before calling this selector. Never take receipts from a client.
-export function projectInsightFreshness({ranked,rankLedger,referenceMs,verifiedUpdates=[],updateRows=[],limit=10,eligibilityPolicy=null,sourcePublishedAt=null}){
+export function projectInsightFreshness({ranked,rankLedger,referenceMs,verifiedUpdates=[],updateRows=[],limit=10,eligibilityPolicy=null,sourcePublishedAt=null,admissions=null}){
  if(!validClock(referenceMs)||!Number.isInteger(limit)||limit<0||
   ![ranked,rankLedger,verifiedUpdates,updateRows].every(Array.isArray))throw Error('Invalid Insight freshness input');
  const strict=eligibilityPolicy!==null;
@@ -19,6 +19,9 @@ export function projectInsightFreshness({ranked,rankLedger,referenceMs,verifiedU
  const normalAge=strict?eligibilityPolicy.normalHours*HOUR:HARD_AGE;
  const updateAge=strict?eligibilityPolicy.materialUpdateHours*HOUR:UPDATE_AGE;
  const firstSeen=new Map(),rows=new Map(),ambiguous=new Set();
+ if(strict&&admissions instanceof Map)for(const [url,a] of admissions)
+  if(validClock(a.firstRankedAt)&&validClock(a.sourcePublishedAt)&&a.sourcePublishedAt<=a.firstRankedAt&&a.firstRankedAt<=referenceMs)
+   firstSeen.set(url,a.firstRankedAt);
  for(const edition of rankLedger){
   if(!validClock(edition?.rankedAt)||edition.rankedAt>referenceMs||!Array.isArray(edition.rows))continue;
   for(const source of edition.rows){
@@ -47,7 +50,7 @@ export function projectInsightFreshness({ranked,rankLedger,referenceMs,verifiedU
  const stories=[],decisions=[],normal=[],continuations=[],seen=new Set(),seenEvents=new Set(),shownIssues=new Map();
  for(const row of ranked){
   const anchorUrl=urlOf(row),firstRankedAt=firstSeen.get(anchorUrl)??null;
-  const publishedAt=sourcePublishedAt?.get(anchorUrl);
+  const publishedAt=Math.min(sourcePublishedAt?.get(anchorUrl)??Infinity,admissions?.get(anchorUrl)?.sourcePublishedAt??Infinity);
   // The archived rank clock is insufficient when an old article is newly ranked.
   // Use the anchor's original source clock, not the age of related coverage.
   const basis=strict&&validClock(publishedAt)&&publishedAt<=referenceMs
@@ -66,7 +69,9 @@ export function projectInsightFreshness({ranked,rankLedger,referenceMs,verifiedU
      else if(!nonempty(r.eventId)||!validClock(r.firstReportedAt)||!validClock(r.observedAt)||
        r.firstReportedAt<=firstRankedAt||r.firstReportedAt>r.observedAt||r.observedAt>referenceMs)reason='invalid-update-clock-or-event';
      else if(referenceMs-r.firstReportedAt>updateAge)reason='update-outside-24h';
-     else if(strict&&(!firstSeen.has(r.updateUrl)||!validClock(sourcePublishedAt.get(r.updateUrl))))reason='update-not-from-main-top-candidates';
+     else if(strict&&(!update||!(firstSeen.has(r.updateUrl)&&validClock(sourcePublishedAt.get(r.updateUrl))||
+      updateRows.includes(update)&&update.sourcePublishedAt===r.firstReportedAt&&update.firstObservedAt===r.observedAt&&
+      Number.isFinite(update.editorialScore?.score)&&update.editorialScore?.values?.importance===0)))reason='no-independent-renderable-update';
      else if(r.updateUrl===anchorUrl||!update||ambiguous.has(r.updateUrl)||update.id===row.id||update.detail===row.detail)reason='no-distinct-renderable-update';
      else if([row.eventId,update.eventId,...(strict?[row.episodeId,update.episodeId]:[])].some(id=>id!=null&&id!==r.eventId))reason='conflicting-event';
      else {
@@ -82,7 +87,7 @@ export function projectInsightFreshness({ranked,rankLedger,referenceMs,verifiedU
     }
    }
   }
-  const decision={anchorUrl,firstRankedAt,...(strict?{sourcePublishedAt:publishedAt??null,eligibilityBasis:basis}:{}),reason,selectedUrl:null,...(receipt?{receipt}:{})};
+  const decision={anchorUrl,firstRankedAt,...(strict?{sourcePublishedAt:validClock(publishedAt)?publishedAt:null,eligibilityBasis:basis}:{}),reason,selectedUrl:null,...(receipt?{receipt}:{})};
   decisions.push(decision);
   if(story)(receipt?continuations:normal).push({story,decision,receipt});
  }
