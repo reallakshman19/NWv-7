@@ -4,6 +4,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {inspectReaderEdition,previousManifestName} from './insight-story-first/reader-edition.mjs';
+import {isInsightPublicationPath} from '../src/utils/publicationPathRegistry.js';
+import {validEditionStatus} from '../src/services/newsIntelligence/editionFreshness.mjs';
 
 const HASH = /^[0-9a-f]{64}$/;
 export const RECEIPT = 'pages-data-receipt.json';
@@ -18,6 +20,16 @@ export async function insightReceipt(root,{includePrevious=false}={}) {
   const prefixed=edition=>Object.fromEntries(Object.entries(edition.files).map(([name,digest])=>[insightRoot+name,digest]));
   if(current.status!=='available')console.warn('::warning::Insight publication incomplete: '+current.error);
   const result={status:current.status,referenceMs:current.manifest?.referenceMs,files:prefixed(current)};
+  // A missing legacy status must not block publication. When present, bind
+  // exactly the same receipt the reader checks (not a different generation).
+  if(current.status==='available'){
+    try{
+      const bytes=await readFile(path.join(directory,'status.json')),status=JSON.parse(bytes);
+      if(!validEditionStatus(status)||status.manifestSha256!==current.files['manifest.json']||
+        status.manifestReferenceMs!==current.manifest.referenceMs||status.decisionAt!==current.manifest.editionIntegrity?.decisionAt)throw Error('status generation mismatch');
+      result.files[insightRoot+'status.json']=hash(bytes);
+    }catch{console.warn('::warning::Insight status missing or not bound to the current manifest');}
+  }
   if(includePrevious){
     const previous=await inspectReaderEdition(directory,previousManifestName);
     if(previous.status==='available')result.previous={status:previous.status,referenceMs:previous.manifest.referenceMs,files:prefixed(previous)};
@@ -89,7 +101,7 @@ export async function verifyDataOnce(url, input, fetcher = fetch) {
     for (let offset = 0; offset < entries.length; offset += 8) {
       await Promise.all(entries.slice(offset, offset + 8).map(async ([file, expected]) => {
         try {
-          if (!/^newsdata\/insight_story_first\/(?:manifest(?:\.previous)?|(?:detail|candidates)-[a-f0-9]{64})\.json$/.test(file) || !validHash(expected)) throw Error('Invalid receipt entry');
+          if (!isInsightPublicationPath(file) || !validHash(expected)) throw Error('Invalid receipt entry');
           const response = await fetcher(new URL(file, root), request());
           if (!response.ok || hash(Buffer.from(await response.arrayBuffer())) !== expected) throw Error('Asset unavailable or changed');
         } catch { failures++; console.warn('::warning::Insight asset not verified: ' + file); }

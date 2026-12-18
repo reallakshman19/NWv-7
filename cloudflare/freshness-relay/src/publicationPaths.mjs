@@ -1,5 +1,3 @@
-import {SHARED_PUBLICATION_PATHS} from '../../../src/utils/publicationPathRegistry.js';
-const allowed = new Set(SHARED_PUBLICATION_PATHS);
-export function allowedPublication(path){
-  return allowed.has(path)||/^newsdata\/insight_story_first\/(?:manifest(?:\.previous)?|(?:detail|candidates)-[a-f0-9]{64})\.json$/.test(path);
-}
+// Keep the stateless relay and browser on the same exact public allowlist.
+import {isRegisteredPublicationPath} from '../../../src/utils/publicationPathRegistry.js';
+export const allowedPublication=isRegisteredPublicationPath;

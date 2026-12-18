@@ -1,4 +1,5 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
+import {effectiveSharedRoot} from './scripts/pages_release_inputs.mjs'
 import react from '@vitejs/plugin-react'
 
 // Custom plugin to remove development scripts from index.html during build
@@ -24,7 +25,12 @@ const appBuildMarker = () => ({
 })
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({mode,command}) => {
+  const env={...loadEnv(mode,process.cwd(),'VITE_'),...process.env};
+  // Both hosts sanitize operator roots before any browser bundle is compiled.
+  const define=command==='build'?Object.fromEntries(['VITE_INSIGHT_PUBLICATION_BASE_URL','VITE_SHARED_PUBLICATION_BASE_URL'].map(key=>['import.meta.env.'+key,JSON.stringify(effectiveSharedRoot(env[key]))])):{};
+  return {
+  define,
   plugins: [react(), removeDevScripts(), appBuildMarker()],
   // Relative assets support independent static deployments.
   base: './',
@@ -52,5 +58,6 @@ export default defineConfig({
         changeOrigin: true
       }
     }
+  }
   }
 })

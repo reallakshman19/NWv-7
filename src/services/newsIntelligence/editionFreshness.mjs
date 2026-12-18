@@ -18,15 +18,21 @@ export function compareEditionStatus(a,b){
   (a?.decisionAt??0)-(b?.decisionAt??0)||
   (a?.checkedAt??0)-(b?.checkedAt??0);
 }
-export function classifyEditionFreshness({status,manifest,observedAt,cached,error,readerDigest,maxAgeHours}){
+// Acquisition deadlines come from the same configured recovery policy as
+// the producers. Do not use a reader-retention tolerance for producer age.
+export function sourceFreshnessMinutes(policy){
+ const get=name=>policy?.producers?.find(p=>p.workflow===name)?.staleMinutes;
+ return {native:get('insight_refresh.yml'),main:get('sections_snapshot_recovery.yml')};
+}
+export function classifyEditionFreshness({status,manifest,observedAt,cached,error,readerDigest,maxAgeHours,sourceMaxAgeMinutes}){
  if(!valid(observedAt)||!Number.isFinite(maxAgeHours)||maxAgeHours<=0)throw Error('Explicit freshness observation and policy required');
  const maxAge=maxAgeHours*3600000,old=t=>!valid(t)||t>observedAt||observedAt-t>maxAge;
  const healthy=validEditionStatus(status)&&status.checkedAt<=observedAt;
  const reference=manifest?.referenceMs,decision=manifest?.editionIntegrity?.decisionAt;
  const native=healthy?status.nativeAcquiredAt:null,main=healthy?status.mainAcquiredAt:null;
  const source=healthy?Math.max(native??0,main??0):null;
- const stage=t=>!valid(t)?'unknown':old(t)?'stale':'current';
- const nativeAcquisition=stage(native),mainAcquisition=stage(main);
+ const stage=(t,minutes)=>!valid(t)?'unknown':t>observedAt||observedAt-t>(Number.isFinite(minutes)&&minutes>0?minutes*60000:maxAge)?'stale':'current';
+ const nativeAcquisition=stage(native,sourceMaxAgeMinutes?.native),mainAcquisition=stage(main,sourceMaxAgeMinutes?.main);
  const acquisition=!healthy?'unknown':status.acquisitionOutcome==='failure'||old(status.checkedAt)||
   nativeAcquisition==='stale'||mainAcquisition==='stale'?'stale':
   status.acquisitionOutcome==='success'&&nativeAcquisition==='current'&&mainAcquisition==='current'?'current':'unknown';

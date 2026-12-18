@@ -24,8 +24,9 @@ import InsightReaderMedia from './InsightReaderMedia.jsx';
 import InsightRelatedCoverage from './InsightRelatedCoverage.jsx';
 import InsightIdentifierVenn from './InsightIdentifierVenn.jsx';
 import {relatedCoverageForEdition} from '../../services/insightRelatedCoverage.mjs';
-import {insightDatasetBase,saveInsightDatasetBase} from '../../utils/publicationUrls.js';
-import {classifyEditionFreshness} from '../../services/newsIntelligence/editionFreshness.mjs';
+import {insightDatasetBase} from '../../utils/publicationUrls.js';
+import recoveryPolicy from '../../../config/dataset_recovery.json';
+import {classifyEditionFreshness,sourceFreshnessMinutes} from '../../services/newsIntelligence/editionFreshness.mjs';
 import {storyFirstMediaRow} from '../../services/insightStoryFirstMedia.js';
 // Same layout breakpoint as InsightBriefing.css; no user-agent guessing.
 const mobileQuery='(max-width:720px)';
@@ -52,9 +53,6 @@ function StoryReader({publication,authority}){
  // A different producer preference profile must not silently impersonate
  // the user's ranking. Allow the actual published edition on explicit request.
  const [showPublished,setShowPublished]=useState(false);
- const [dataRoot,setDataRoot]=useState(insightDatasetBase);
- const [dataRootError,setDataRootError]=useState(null);
- const saveDataRoot=()=>{try{setDataRoot(saveInsightDatasetBase(dataRoot));setDataRootError(null);publication.refresh();}catch(e){setDataRootError(e.message);}};
  const incompatible=manifest.preferenceFingerprint!==fingerprint;
  const referenceOnly=incompatible&&showPublished;
  const edition=useMemo(()=>selectStoryFirstEdition(personal.stories?{...manifest,stories:personal.stories}:manifest,referenceOnly?null:authority,referenceOnly?manifest.preferenceFingerprint:fingerprint),[manifest,authority,fingerprint,personal.stories,referenceOnly]);
@@ -83,7 +81,9 @@ function StoryReader({publication,authority}){
  const back=()=>{setMobileDetail(false);requestAnimationFrame(()=>listRef.current?.querySelector('[aria-current="true"]')?.focus({preventScroll:true}));};
  const published=edition.provenance!=='current-rank';
  const stages=classifyEditionFreshness({status:publication.status,manifest,observedAt:Math.max(publication.observedAt,publication.statusObservedAt??0),
-  cached:publication.cached,error:publication.error,readerDigest:publication.readerDigest,maxAgeHours:insightPolicy.freshMaxAgeHours});
+  cached:publication.cached,error:publication.error,readerDigest:publication.readerDigest,maxAgeHours:insightPolicy.freshMaxAgeHours,sourceMaxAgeMinutes:sourceFreshnessMinutes(recoveryPolicy)});
+ const dataRoute=delivery=>delivery?new URL(delivery.url,globalThis.location.href).origin===globalThis.location.origin?'App publication':'Independent publication':'Not verified';
+ const age=t=>t?Math.max(0,Math.floor((stages.observedAt-t)/60000))+' min ago':'unknown';
  const stale=publication.observedAt-manifest.referenceMs>insightPolicy.freshMaxAgeHours*3600000;
  return <div className="page-container insight-page">
   <Header title="Insight" stateLabel={privateReview?'Private review':published?'Published intelligence':'Current ranking'} stateType={published?'stale':'live'} shellRuntimeProps={shellRuntimeProps} actions={<button type="button" className="header__action-btn" aria-label="Refresh Insight publication" onClick={publication.refresh}>↻</button>}/>
@@ -96,17 +96,16 @@ function StoryReader({publication,authority}){
       {privateReview&&<p className="ib-meta" data-insight-private-review>{manifest.reviewedRankedPreview.projection==='display-boundary'?'Private replay. Source evidence was captured after this edition; grouping is applied after ranking.':'Private review. The ranked list is fixed for this replay.'}</p>}
       {!privateReview&&manifest.rankCoverage&&<details className="ib-meta"><summary>About this edition</summary>{manifest.rankCoverage.editionCount} news editions reviewed · {manifest.rankCoverage.candidateCount} previously ranked reports · {manifest.candidatePool?.issueCount??manifest.candidatePool?.count} topics available</details>}
       {!privateReview&&<details className="ib-meta"><summary>Refresh status — acquisition: {stages.acquisition}; publication: {stages.publication}; reader: {stages.reader}</summary>
-        <p>Insight acquisition: {stages.nativeAcquisition} · {stages.nativeAcquiredAt?new Date(stages.nativeAcquiredAt).toLocaleString():'unknown'}</p>
-        <p>Main acquisition: {stages.mainAcquisition} · {stages.mainAcquiredAt?new Date(stages.mainAcquiredAt).toLocaleString():'unknown'}</p>
+        <p>Insight acquisition: {stages.nativeAcquisition} · {stages.nativeAcquiredAt?new Date(stages.nativeAcquiredAt).toLocaleString():'unknown'} · {age(stages.nativeAcquiredAt)}</p>
+        <p>Main acquisition: {stages.mainAcquisition} · {stages.mainAcquiredAt?new Date(stages.mainAcquiredAt).toLocaleString():'unknown'} · {age(stages.mainAcquiredAt)}</p>
+        {stages.mainAcquisition==='stale'&&<p role="status">Main ranking input is overdue. New Insight reports cannot supply a new Main ranking.</p>}
         <p>Edition sealed: {stages.decisionAt?new Date(stages.decisionAt).toLocaleString():'unknown'}</p>
         <p>Publication status checked: {stages.statusCheckedAt?new Date(stages.statusCheckedAt).toLocaleString():'unknown'}</p>
         <p>Reader served edition: {stages.servedReferenceMs?new Date(stages.servedReferenceMs).toLocaleString():'unknown'} · {stages.receiptMatch===true?'digest verified':stages.receiptMatch===false?'digest mismatch':'digest unverified'}</p>
         <p>Reader checked: {new Date(publication.observedAt).toLocaleString()}</p>
-        {publication.delivery&&<p>Data origin: {new URL(publication.delivery.url,globalThis.location.href).origin}{publication.delivery.committedAt?' · '+(publication.delivery.reportedRevision?'origin-reported commit ':'committed ')+new Date(publication.delivery.committedAt).toLocaleString():''}{publication.delivery.reportedRevision?' · '+publication.delivery.reportedRevision.slice(0,12):''}</p>}
-        {publication.statusDelivery&&<p>Status origin: {new URL(publication.statusDelivery.url,globalThis.location.href).origin}</p>}
-        <label>Independent Insight data endpoint <input type="url" value={dataRoot} onChange={e=>setDataRoot(e.target.value)} placeholder="Public HTTPS dataset root"/></label>
-        <button type="button" onClick={saveDataRoot}>Save and refresh</button>
-        {dataRootError&&<p role="alert">{dataRootError}</p>}
+        <p>Data delivery: {dataRoute(publication.delivery)}{publication.delivery?.committedAt?' · committed '+new Date(publication.delivery.committedAt).toLocaleString():''}</p>
+        <p>Status delivery: {dataRoute(publication.statusDelivery)}</p>
+        {!insightDatasetBase()&&<p>Using the app's published snapshot. Independent delivery is not configured for this deployment.</p>}
        </details>}
        {(stale||publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.error||(stale?'Historical publication; latest update unavailable':publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition')} aria-label="Publication warning">⚠</span>}
       {edition.provenance==='incompatible-preferences'&&<p>Published ranking uses a different news preference profile. Current evidence is not yet available. <button type="button" onClick={()=>setShowPublished(true)}>Read published reference</button></p>}

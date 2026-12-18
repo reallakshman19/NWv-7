@@ -1,9 +1,9 @@
 // Actual production build, actual HTTPS requests and exact producer bytes.
 // Faults are deliberate transport/status interventions, never invented stories.
 import {chromium} from 'playwright';
-import {preview} from 'vite';
+import {build,preview} from 'vite';
 import {createServer} from 'node:https';
-import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import {readFile,mkdir,writeFile,readdir,copyFile,rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {createHash,X509Certificate} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -44,10 +44,20 @@ await new Promise((resolve,reject)=>data.listen(0,'127.0.0.1',resolve).on('error
 const dataBase='https://127.0.0.1:'+data.address().port+'/';
 let web,browser;
 try{
- web=await preview({build:{outDir:process.env.INSIGHT_REPLAY_BUILD_DIR??'dist'},preview:{host:'127.0.0.1',port:Number(process.env.INSIGHT_REPLAY_PORT??4174),strictPort:true,open:false}});
+ const outDir=process.env.INSIGHT_REPLAY_BUILD_DIR??'dist';
+ // The operator config is applied once before build, never by browser entry.
+ process.env.VITE_INSIGHT_PUBLICATION_BASE_URL=dataBase;
+ await build({build:{outDir,emptyOutDir:true}});
+ const bundle=join(outDir,'newsdata/insight_story_first');
+ await rm(bundle,{recursive:true,force:true});await mkdir(bundle,{recursive:true});
+ for(const name of (await readdir(older)).filter(x=>x.endsWith('.json')))await copyFile(join(older,name),join(bundle,name));
+ web=await preview({build:{outDir},preview:{host:'127.0.0.1',port:Number(process.env.INSIGHT_REPLAY_PORT??4174),strictPort:true,open:false}});
  browser=await chromium.launch({headless:true,args:['--ignore-certificate-errors-spki-list='+pin],...(process.env.INSIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.INSIGHT_CHROMIUM_EXECUTABLE}:{})});
  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
-  mode='older';const context=await browser.newContext({viewport}),page=await context.newPage();
+  mode='older';const context=await browser.newContext({viewport});
+  // Prior version's obsolete browser override must not affect transport.
+  await context.addInitScript(()=>localStorage.setItem('nw_insight_data_base:/','https://obsolete.invalid/'));
+  const page=await context.newPage();
   const root=page.locator('[data-insight-source="story-first-publication"]'),summary=root.locator('summary').filter({hasText:'Refresh status'});
   const row={viewport,journeys:[],pageErrors:[]};results.push(row);page.on('pageerror',e=>row.pageErrors.push(e.message));
   const refresh=()=>page.getByRole('button',{name:'Refresh Insight publication'}).click();
@@ -61,15 +71,15 @@ try{
    await page.screenshot({path:join(evidenceDir,viewport.width+'-'+name+'.png'),fullPage:true}).catch(()=>{});
   };
   await capture('bundled-real-edition',async()=>{await page.goto(web.resolvedUrls.local[0]+'#/insight');await root.waitFor();await titles(a);await summary.click();});
-  await capture('configure-independent-https',async()=>{await root.getByLabel('Independent Insight data endpoint').fill(dataBase);await root.getByRole('button',{name:'Save and refresh'}).click();await receipt('Data origin: '+new URL(dataBase).origin);await receipt('digest verified');if(commits){await receipt(commits.older.revision.slice(0,12));assert.ok(requests.some(r=>r.mode==='older'&&r.name==='manifest.json'&&r.revision===commits.older.revision&&r.sha256===commits.older.manifestSha256));}});
-  await capture('new-data-same-app-build',async()=>{mode='newer';await refresh();await titles(b);await receipt('digest verified');await state('reader: current');if(commits){await receipt(commits.newer.revision.slice(0,12));assert.ok(requests.some(r=>r.mode==='newer'&&r.name==='manifest.json'&&r.revision===commits.newer.revision&&r.sha256===commits.newer.manifestSha256));}});
+  await capture('automatic-independent-https',async()=>{await receipt('Data delivery: Independent publication');await receipt('digest verified');assert.equal(await root.getByLabel('Independent Insight data endpoint').count(),0);assert.equal(await root.getByRole('button',{name:'Save and refresh'}).count(),0);assert.ok(!(await root.innerText()).includes(new URL(dataBase).origin));if(commits)assert.ok(requests.some(r=>r.mode==='older'&&r.name==='manifest.json'&&r.revision===commits.older.revision&&r.sha256===commits.older.manifestSha256));});
+  await capture('new-data-same-app-build',async()=>{mode='newer';await refresh();await titles(b);await receipt('digest verified');await state('reader: current');if(commits){await receipt('Data delivery: Independent publication');assert.ok(requests.some(r=>r.mode==='newer'&&r.name==='manifest.json'&&r.revision===commits.newer.revision&&r.sha256===commits.newer.manifestSha256));}});
   await capture('remote-unavailable-no-regression',async()=>{mode='unavailable';await refresh();await state('reader: stale');await titles(b);assert.ok(requests.some(x=>x.mode===mode&&x.status===503));});
   await capture('remote-recovers',async()=>{mode='newer';await refresh();await state('reader: current');await titles(b);await receipt('digest verified');});
   await capture('acquisition-failed-not-reader',async()=>{mode='acquisition-failed';await refresh();await state('acquisition: stale; publication: current; reader: current');});
   await capture('publication-failed-not-reader',async()=>{mode='publication-failed';await refresh();await state('publication: stale; reader: current');});
   await capture('digest-mismatch',async()=>{mode='digest-conflict';await refresh();await state('reader: stale');await receipt('digest mismatch');});
   await capture('digest-recovery',async()=>{mode='newer';await refresh();await state('reader: current');await receipt('digest verified');await titles(b);});
-  if(c)await capture('third-real-git-generation',async()=>{mode='third';await refresh();await titles(c);await state('reader: current');await receipt('digest verified');if(commits){await receipt(commits.third.revision.slice(0,12));assert.ok(requests.some(r=>r.mode==='third'&&r.name==='manifest.json'&&r.revision===commits.third.revision&&r.sha256===commits.third.manifestSha256));}});
+  if(c)await capture('third-real-git-generation',async()=>{mode='third';await refresh();await titles(c);await state('reader: current');await receipt('digest verified');if(commits){await receipt('Data delivery: Independent publication');assert.ok(requests.some(r=>r.mode==='third'&&r.name==='manifest.json'&&r.revision===commits.third.revision&&r.sha256===commits.third.manifestSha256));}});
   await context.close();
  }
 }finally{
