@@ -1,24 +1,24 @@
 {
-  "activeBytes": 256378,
+  "activeBytes": 242565,
   "categoryCounts": {
     "airlines": 1,
     "alerts": 2,
     "civic": 2,
-    "events": 92,
+    "events": 88,
     "festivals": 7,
-    "movies": 33,
-    "weather_alerts": 4
+    "movies": 31,
+    "weather_alerts": 2
   },
   "contentClassCounts": {
-    "upahead_alert": 8,
-    "upahead_event": 132,
+    "upahead_alert": 6,
+    "upahead_event": 126,
     "upahead_offer": 1
   },
-  "contentHash": "5df0bb53f346",
+  "contentHash": "95b99336e0d2",
   "contractVersion": "upahead-lifecycle-v1",
   "errors": [],
-  "fetchedAt": 1797554468544,
-  "generatedAt": 1797554477595,
+  "fetchedAt": 1797583927427,
+  "generatedAt": 1797584077314,
   "horizon": {
     "alertFallbackHours": 36,
     "eventPastGraceHours": 24,
@@ -26,34 +26,34 @@
     "offerFallbackHours": 48,
     "plannerPastGraceHours": 6
   },
-  "itemCount": 141,
+  "itemCount": 133,
   "lifecycleSummary": {
     "categoryCounts": {
       "airlines": 1,
       "alerts": 2,
       "civic": 2,
-      "events": 92,
+      "events": 88,
       "festivals": 7,
-      "movies": 33,
-      "weather_alerts": 4
+      "movies": 31,
+      "weather_alerts": 2
     },
     "contentClassCounts": {
-      "upahead_alert": 8,
-      "upahead_event": 132,
+      "upahead_alert": 6,
+      "upahead_event": 126,
       "upahead_offer": 1
     },
     "horizonViolationCount": 0,
     "horizonViolationSample": [],
-    "itemCount": 141,
-    "plannerEligibleByLifecycleCount": 125,
-    "visibleItemCount": 141
+    "itemCount": 133,
+    "plannerEligibleByLifecycleCount": 121,
+    "visibleItemCount": 133
   },
   "pendingItemCount": 40,
-  "plannerEligibleByLifecycleCount": 125,
-  "publishedSnapshotBytes": 532636,
+  "plannerEligibleByLifecycleCount": 121,
+  "publishedSnapshotBytes": 507450,
   "retention": {
-    "activeBytes": 256378,
-    "activeItemCount": 141,
+    "activeBytes": 242565,
+    "activeItemCount": 133,
     "futureAdmissionDays": 180,
     "historyDays": 7,
     "maxActiveBytes": 3000000,
@@ -84,10 +84,12 @@
     "minVisibleItems": 3,
     "plannerPastGraceHours": 6
   },
-  "visibleItemCount": 141,
+  "visibleItemCount": 133,
   "warnings": [
-    "1 acquisition sources failed; coverage is partial",
-    "shopping: no currently active items",
-    "sports: no currently active items"
+    "26 acquisition sources failed; coverage is partial",
+    "shopping: acquisition unavailable",
+    "airlines: acquisition unavailable",
+    "sports: acquisition unavailable",
+    "festivals: acquisition unavailable"
   ]
 }
