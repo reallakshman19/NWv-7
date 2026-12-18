@@ -1,0 +1,294 @@
+{
+  "editionCommit": "177bc12e6e649decbb64fdb802248fcb9981ff9f",
+  "baselineSha256": "1f1f1d4ec22f8e92daa7134a4b160fca1a64d71209f3d592436cb0c50ad78cfd",
+  "mainSnapshotSha256": "65d875412a280ebf3626a21b59bc1b525ff711f59d267ab30587c29c92e34a9d",
+  "referenceMs": 1797553947769,
+  "briefings": 119,
+  "archiveBriefingIdsPreserved": true,
+  "legacyRankOrderPreserved": true,
+  "mainOrderPreserved": true,
+  "clock": {
+    "kind": "bounded-first-archived-rank",
+    "normalHours": 48,
+    "exceptionHours": 24,
+    "persistentAcrossArchiveRetention": false
+  },
+  "metrics": {
+    "corpusAnchors": 119,
+    "scopedMilestones": 0,
+    "qualifiedUpdates": 0
+  },
+  "before": [
+    {
+      "slot": 1,
+      "id": "story-report:5831d7b7037f7074820295df81dc87c8ef80e55d59edcd43aa5582e817dc4918",
+      "firstRankAgeHours": 70.21,
+      "decision": "no-verified-update",
+      "newSlot": null
+    },
+    {
+      "slot": 2,
+      "id": "story-report:185d95be5f19538cc0c2572ade0ac1c123f37b0e4c8c7e028af8cdef5c0090b0",
+      "firstRankAgeHours": 60.55,
+      "decision": "no-verified-update",
+      "newSlot": null
+    },
+    {
+      "slot": 3,
+      "id": "story-report:f455c7600597e1765cfe093ac3114ce82bf4d2638705b287a45f7cfd1fbcffa8",
+      "firstRankAgeHours": 44.85,
+      "decision": "within-48h",
+      "newSlot": 2
+    },
+    {
+      "slot": 4,
+      "id": "story-report:0ac56371cb7cf55597b63f74d4ca8e8ffd82bd02f18edd42de209373a49f6b3d",
+      "firstRankAgeHours": 2.35,
+      "decision": "within-48h",
+      "newSlot": 3
+    },
+    {
+      "slot": 5,
+      "id": "story-report:67fb6fd0ee1a2558af2866bd60cfd437f6fd85dbf150ef5b15b1b07da9f8ec4c",
+      "firstRankAgeHours": 14.31,
+      "decision": "within-48h",
+      "newSlot": 4
+    },
+    {
+      "slot": 6,
+      "id": "story-report:8aff3f987d81e3e20a25e88135bb82df4fdde2e89134c04df8a345592e4f89a4",
+      "firstRankAgeHours": 48.99,
+      "decision": "no-verified-update",
+      "newSlot": null
+    },
+    {
+      "slot": 7,
+      "id": "story-report:b349b4d0051d0c605339d309b657fcb0b7be6043505761acd59dc1efa5e45001",
+      "firstRankAgeHours": 60.55,
+      "decision": "no-verified-update",
+      "newSlot": null
+    },
+    {
+      "slot": 8,
+      "id": "story-report:ad611f3c591e87f40918d6945bafd19ba27dc3f3da6754cc01e5bdc71c807410",
+      "firstRankAgeHours": 91.87,
+      "decision": "no-verified-update",
+      "newSlot": null
+    },
+    {
+      "slot": 9,
+      "id": "story-report:5717c5e10b785e5771cb7a406a816ea87c5cec10de253f853ef3201277476386",
+      "firstRankAgeHours": 31.34,
+      "decision": "within-48h",
+      "newSlot": 7
+    },
+    {
+      "slot": 10,
+      "id": "story-report:6ae13cfb6d4841c72ca9f5133b98a09b74c5b931ef780f2b846322b8980886e6",
+      "firstRankAgeHours": 82.55,
+      "decision": "no-verified-update",
+      "newSlot": null
+    }
+  ],
+  "after": [
+    {
+      "slot": 1,
+      "id": "story-report:449ff24d88a099c8b056838538a16e575f323103614733976bbd304b14ddfc4e",
+      "firstRankAgeHours": 18.72,
+      "decision": "within-48h",
+      "oldSlot": null
+    },
+    {
+      "slot": 2,
+      "id": "story-report:f455c7600597e1765cfe093ac3114ce82bf4d2638705b287a45f7cfd1fbcffa8",
+      "firstRankAgeHours": 44.85,
+      "decision": "within-48h",
+      "oldSlot": 3
+    },
+    {
+      "slot": 3,
+      "id": "story-report:0ac56371cb7cf55597b63f74d4ca8e8ffd82bd02f18edd42de209373a49f6b3d",
+      "firstRankAgeHours": 2.35,
+      "decision": "within-48h",
+      "oldSlot": 4
+    },
+    {
+      "slot": 4,
+      "id": "story-report:67fb6fd0ee1a2558af2866bd60cfd437f6fd85dbf150ef5b15b1b07da9f8ec4c",
+      "firstRankAgeHours": 14.31,
+      "decision": "within-48h",
+      "oldSlot": 5
+    },
+    {
+      "slot": 5,
+      "id": "story-report:0e557be96fb5216bd8cffd9a588bc9f0fd63452ca13691f33c523137c970d6eb",
+      "firstRankAgeHours": 42.61,
+      "decision": "within-48h",
+      "oldSlot": null
+    },
+    {
+      "slot": 6,
+      "id": "story-report:f861c356f2ed4048c3f906db3500b4de3fbe968c3a53c0d46acdfc9f94be256c",
+      "firstRankAgeHours": 18.72,
+      "decision": "within-48h",
+      "oldSlot": null
+    },
+    {
+      "slot": 7,
+      "id": "story-report:5717c5e10b785e5771cb7a406a816ea87c5cec10de253f853ef3201277476386",
+      "firstRankAgeHours": 31.34,
+      "decision": "within-48h",
+      "oldSlot": 9
+    },
+    {
+      "slot": 8,
+      "id": "story-report:af7d6f6de020bbdcf032ba9bb18d89e5f2883ebe16cf522a60d3b675848d64b5",
+      "firstRankAgeHours": 44.85,
+      "decision": "within-48h",
+      "oldSlot": null
+    },
+    {
+      "slot": 9,
+      "id": "story-report:8d5c1f36bd466117cbfd8aba5ad1ce2a6319d7fd00aa6a066b4d4dc28431148a",
+      "firstRankAgeHours": 2.35,
+      "decision": "within-48h",
+      "oldSlot": null
+    },
+    {
+      "slot": 10,
+      "id": "story-report:ac6805144c8ab6d5e891722e479d9a362a4a8ccbe1d226f0e4bedb25bd733ae7",
+      "firstRankAgeHours": 31.34,
+      "decision": "within-48h",
+      "oldSlot": null
+    }
+  ],
+  "excluded": [
+    {
+      "slot": 1,
+      "id": "story-report:5831d7b7037f7074820295df81dc87c8ef80e55d59edcd43aa5582e817dc4918",
+      "firstRankAgeHours": 70.21,
+      "decision": "no-verified-update",
+      "newSlot": null
+    },
+    {
+      "slot": 2,
+      "id": "story-report:185d95be5f19538cc0c2572ade0ac1c123f37b0e4c8c7e028af8cdef5c0090b0",
+      "firstRankAgeHours": 60.55,
+      "decision": "no-verified-update",
+      "newSlot": null
+    },
+    {
+      "slot": 6,
+      "id": "story-report:8aff3f987d81e3e20a25e88135bb82df4fdde2e89134c04df8a345592e4f89a4",
+      "firstRankAgeHours": 48.99,
+      "decision": "no-verified-update",
+      "newSlot": null
+    },
+    {
+      "slot": 7,
+      "id": "story-report:b349b4d0051d0c605339d309b657fcb0b7be6043505761acd59dc1efa5e45001",
+      "firstRankAgeHours": 60.55,
+      "decision": "no-verified-update",
+      "newSlot": null
+    },
+    {
+      "slot": 8,
+      "id": "story-report:ad611f3c591e87f40918d6945bafd19ba27dc3f3da6754cc01e5bdc71c807410",
+      "firstRankAgeHours": 91.87,
+      "decision": "no-verified-update",
+      "newSlot": null
+    },
+    {
+      "slot": 10,
+      "id": "story-report:6ae13cfb6d4841c72ca9f5133b98a09b74c5b931ef780f2b846322b8980886e6",
+      "firstRankAgeHours": 82.55,
+      "decision": "no-verified-update",
+      "newSlot": null
+    }
+  ],
+  "added": [
+    {
+      "slot": 1,
+      "id": "story-report:449ff24d88a099c8b056838538a16e575f323103614733976bbd304b14ddfc4e",
+      "firstRankAgeHours": 18.72,
+      "decision": "within-48h",
+      "oldSlot": null
+    },
+    {
+      "slot": 5,
+      "id": "story-report:0e557be96fb5216bd8cffd9a588bc9f0fd63452ca13691f33c523137c970d6eb",
+      "firstRankAgeHours": 42.61,
+      "decision": "within-48h",
+      "oldSlot": null
+    },
+    {
+      "slot": 6,
+      "id": "story-report:f861c356f2ed4048c3f906db3500b4de3fbe968c3a53c0d46acdfc9f94be256c",
+      "firstRankAgeHours": 18.72,
+      "decision": "within-48h",
+      "oldSlot": null
+    },
+    {
+      "slot": 8,
+      "id": "story-report:af7d6f6de020bbdcf032ba9bb18d89e5f2883ebe16cf522a60d3b675848d64b5",
+      "firstRankAgeHours": 44.85,
+      "decision": "within-48h",
+      "oldSlot": null
+    },
+    {
+      "slot": 9,
+      "id": "story-report:8d5c1f36bd466117cbfd8aba5ad1ce2a6319d7fd00aa6a066b4d4dc28431148a",
+      "firstRankAgeHours": 2.35,
+      "decision": "within-48h",
+      "oldSlot": null
+    },
+    {
+      "slot": 10,
+      "id": "story-report:ac6805144c8ab6d5e891722e479d9a362a4a8ccbe1d226f0e4bedb25bd733ae7",
+      "firstRankAgeHours": 31.34,
+      "decision": "within-48h",
+      "oldSlot": null
+    }
+  ],
+  "decisionCounts": {
+    "no-verified-update": 67,
+    "within-48h": 10,
+    "alternate-of-eligible-issue": 7,
+    "display-limit": 35
+  },
+  "market": {
+    "slot": 1,
+    "id": "story-report:5831d7b7037f7074820295df81dc87c8ef80e55d59edcd43aa5582e817dc4918",
+    "title": "Global Market Today: Asian stocks edge lower on AI jitters, bonds climb",
+    "anchorUrl": "https://economictimes.indiatimes.com/markets/us-stocks/news/global-market-today-asian-stocks-edge-lower-on-ai-jitters-bonds-climb/articleshow/136743608.cms",
+    "firstRankAgeHours": 70.21,
+    "decision": "no-verified-update",
+    "newSlot": null
+  },
+  "asansol": {
+    "baselineSlots": [
+      2,
+      3,
+      5,
+      7,
+      8,
+      10
+    ],
+    "shadowSlots": [
+      1,
+      2,
+      4,
+      5,
+      6,
+      8
+    ]
+  },
+  "mode": "shadow-only",
+  "merge": false,
+  "deployed": false,
+  "focusedTests": {
+    "total": 13,
+    "pass": 13
+  },
+  "liveAfterSha256": "1f1f1d4ec22f8e92daa7134a4b160fca1a64d71209f3d592436cb0c50ad78cfd"
+}
