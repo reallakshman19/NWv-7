@@ -30,9 +30,16 @@ export function eligibleArticleWitnesses(ledger,reports,referenceMs){
 }
 export function articleParentMentions(url,witness,policy){
  if(!witness||witness.precision!=='dated-unit')return [];
- const matches=new Map();
+ const matches=new Map(),facilities=new Set(),units=new Set(),dates=new Set();
  for(const span of witness.spans??[]){
   if(!validSpan(span))continue;
+  for(const m of parentIncidentMentions({url,summary:span},policy,{articleSpan:true})){
+   if(m.binding!=='explicit-facility')continue;
+   facilities.add(m.key);
+   if(m.unit)units.add(m.unit);
+   if(m.occurrenceDate)dates.add(m.occurrenceDate);
+   if(m.dateConflict||facilities.size>1||units.size>1||dates.size>1)return [];
+  }
   for(const m of parentIncidentMentions({url,summary:span},policy)){
    if(m.binding!=='explicit-facility'||!m.unit||!m.occurrenceDate)continue;
    const key=JSON.stringify([m.key,m.unit,m.occurrenceDate]);

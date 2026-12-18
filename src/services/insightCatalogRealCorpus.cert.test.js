@@ -145,7 +145,7 @@ describe('INS-R01 complete event intelligence catalog, actual host edition',()=>
     console.log('INS_R14_READER_PROJECTION '+JSON.stringify({checked,additional}));
   });
   it('preserves the exact source for the publisher-masthead market headline',async()=>{
-    const archive=JSON.parse(fs.readFileSync('public/newsdata/insight_2026-12-11.json','utf8'));
+    const archive=JSON.parse(fs.readFileSync('benchmarks/insight/fixtures/legacy-reader-edition-2026-12-11.json','utf8'));
     const reference=Math.max(...archive.stories.map(row=>Number(row.publishedAt)||0));
     const actual=await normalizeRawStories(archive.stories,'now',DEFAULT_CONFIG,reference);
     const replay=await runInsightPipeline(async slot=>slot==='now'?actual:[],DEFAULT_CONFIG,new Map(),undefined,undefined,{referenceMs:reference});

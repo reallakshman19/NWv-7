@@ -77,7 +77,7 @@ it('twenty actual source excerpts remain attributable, and no headline-only vari
 });
 
 it('uses source-local action evidence for actual leadership and auction headlines from the owner screenshot',()=>{
- const archived=read('public/newsdata/insight_2026-12-11.json').stories;
+ const archived=read('benchmarks/insight/fixtures/legacy-reader-edition-2026-12-11.json').stories;
  const cases=[['1cef4d712047e8ec','Leadership change'],['37b909eea33d8bb2','Auction and sale'],['e3b827c20262e8f1','Auction and sale']];
  for(const [id,label] of cases){
   const raw=archived.find(row=>row.id===id);expect(raw).toBeTruthy();
@@ -110,7 +110,7 @@ it('retains the selected claim evidence with the displayed finding in the actual
 it('projects source-local angles for the observed unresolved archived headlines without asserting equivalence',()=>{
  // Source row IDs, not parent cluster IDs: the rally is a Mint article,
  // whereas cluster_1436510c10f8a2cc names an Economic Times bond report.
- const archived=read('public/newsdata/insight_2026-12-11.json').stories;
+ const archived=read('benchmarks/insight/fixtures/legacy-reader-edition-2026-12-11.json').stories;
  const cases=[
  ['77a2483b468c4110','Market reaction'],
  ['77957745439295d6','Leadership appointment'],
@@ -138,7 +138,7 @@ it('projects source-local angles for the observed unresolved archived headlines 
 });
 
 it('does not transfer a market rally label to the actual bond article used as a parent identifier',()=>{
- const archived=read('public/newsdata/insight_2026-12-11.json').stories;
+ const archived=read('benchmarks/insight/fixtures/legacy-reader-edition-2026-12-11.json').stories;
  const bond=archived.find(row=>row.id==='1436510c10f8a2cc'),rally=archived.find(row=>row.id==='77a2483b468c4110');
  expect(bond.title).toMatch(/Eurozone bond yields/i);expect(rally.title).toMatch(/Asia markets stage relief rally/i);
  expect(bond.url).not.toBe(rally.url);
@@ -147,7 +147,7 @@ it('does not transfer a market rally label to the actual bond article used as a 
 });
 
 it('recognizes only the configured publisher masthead on the real market report',()=>{
- const raw=read('public/newsdata/insight_2026-12-11.json').stories.find(row=>row.id==='b39467ee8857aba0');
+ const raw=read('benchmarks/insight/fixtures/legacy-reader-edition-2026-12-11.json').stories.find(row=>row.id==='b39467ee8857aba0');
  expect(raw.title).toBe('Global Market Today: Asian stocks slide as AI jitters sink tech firms');
  const row={...raw,excerpt:raw.summary,publisher:raw.source};
  const body=publisherHeadlineBody(row);

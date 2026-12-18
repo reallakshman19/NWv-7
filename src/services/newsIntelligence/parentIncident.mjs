@@ -11,7 +11,7 @@ const vague=/\b(?:new|old|state|regional|local|national|central|north|south|east
 const action=/\b(?:rescu\p{L}*|search operation|trapped|evacuat\p{L}*)\b/iu;
 const accountability=/\b(?:union\p{L}*|investigat\p{L}*|inquir\p{L}*|strict action|demand\p{L}*|probe)\b/iu;
 const historical=/\b(?:years? ago|anniversary|retrospective|recalls?|previous disaster|history of)\b/iu;
-const clauseBreak=/[;!]|(?<!\bNo)\.(?=\s)|\b(?:after which|meanwhile|whereas|unlike|compared with|following a separate|another|a different)\b/iu;
+const clauseBreak=/[;!]|(?<!\bNo|\bJan|\bFeb|\bMar|\bApr|\bJun|\bJul|\bAug|\bSep|\bSept|\bOct|\bNov|\bDec)\.(?=\s)|\b(?:after which|meanwhile|whereas|unlike|compared with|following a separate|another|a different)\b/iu;
 const normal=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
 const family=s=>/blast|explosion/iu.test(s)?'explosion':normal(s);
 const siteType=s=>/mine|colliery/iu.test(s)?'mine':normal(s);
@@ -22,25 +22,46 @@ function place(x,policy){
 // occurrence date. Never infer its year or reuse the article's publish time.
 const months='January February March April May June July August September October November December'.split(' ');
 const calendar=new RegExp(String.raw`\b(?:on|dated)\s+(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)(?:\s+(?:morning|afternoon|evening|night))?\s*,?\s*)?(?:(\d{4}-\d{2}-\d{2})|(\d{1,2})\s+(${months.join('|')})[,]?\s+(\d{4})|(${months.join('|')})\s+(\d{1,2})[,]?\s+(\d{4}))\b`,'giu');
-function occurrenceDate(span,anchorEnd){
- if(!isAssertedIncidentScope(span))return null;
+const abbreviations='Jan Feb Mar Apr May Jun Jul Aug Sep Sept Oct Nov Dec'.split(' ');
+const shortMonth=new RegExp(String.raw`\b(?:on|dated)\s+(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s*,?\s*)?(?:(${abbreviations.join('|')})\.?\s+(\d{1,2})|\b(\d{1,2})\s+(${abbreviations.join('|')})\.?)\s*,?\s+(\d{4})\b`,'giu');
+const monthToken=months.concat(abbreviations).join('|');
+const partialCalendar=new RegExp(String.raw`\b(?:on|dated)\s+(?:(${monthToken})\.?\s+(\d{1,2})|(\d{1,2})\s+(${monthToken})\.?)(?![\d]|\s*,?\s*\d{4})\b`,'giu');
+function monthIndex(value){return months.findIndex(x=>x.toLowerCase().startsWith(value.toLowerCase().slice(0,3)));}
+function occurrenceFacts(span,anchorEnd){
+ if(!isAssertedIncidentScope(span))return {date:null,monthDay:null};
  const tail=span.slice(anchorEnd).split(clauseBreak,1)[0];
- const dates=[...tail.matchAll(calendar)].flatMap(m=>{
-  if(!isIncidentDateAttachment(tail.slice(0,m.index)))return [];
-  const month=m[3]||m[5], day=m[2]||m[6], year=m[4]||m[7];
-  const index=months.findIndex(x=>x.toLowerCase()===month?.toLowerCase());
-  const value=m[1]||`${year}-${String(index+1).padStart(2,'0')}-${day.padStart(2,'0')}`;
+ const admissible=m=>isIncidentDateAttachment(tail.slice(0,m.index));
+ const exact=[...Array.from(tail.matchAll(calendar),m=>[m,m[1],m[3]||m[5],m[2]||m[6],m[4]||m[7]]),
+  ...Array.from(tail.matchAll(shortMonth),m=>[m,null,m[1]||m[4],m[2]||m[3],m[5]])].flatMap(([m,iso,month,day,year])=>{
+  if(!admissible(m))return [];
+  const value=iso||`${year}-${String(monthIndex(month)+1).padStart(2,'0')}-${day.padStart(2,'0')}`;
   const date=new Date(value+'T00:00:00Z');
   return !Number.isNaN(+date)&&date.toISOString().slice(0,10)===value?[value]:[];
  });
- return dates.length===1?dates[0]:null;
+ const full=[...new Set(exact)];
+ const partial=[...new Set([...tail.matchAll(partialCalendar)].filter(admissible).flatMap(m=>{
+  const month=monthIndex(m[1]||m[4])+1,day=Number(m[2]||m[3]);
+  const key=`${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+  const date=new Date('2000-'+key+'T00:00:00Z');
+  return Number.isFinite(+date)&&date.toISOString().slice(5,10)===key?[key]:[];
+ }))];
+ const dates=new Set([...full.map(x=>x.slice(5)),...partial]);
+ return full.length<=1&&dates.size<=1?{date:full[0]??null,monthDay:partial[0]??null}:{date:null,monthDay:null,conflict:true};
 }
 const bodyScope=scope=>scope.field==='lead'||scope.field==='article';
 function incompatibleDates(...scopes){
- return new Set(scopes.map(s=>s?.occurrenceDate).filter(Boolean)).size>1;
+ const full=scopes.map(s=>s?.occurrenceDate).filter(Boolean);
+ const partial=scopes.map(s=>s?.reportedMonthDay).filter(Boolean);
+ return scopes.some(s=>s?.dateConflict)||new Set(full).size>1||new Set([...full.map(x=>x.slice(5)),...partial]).size>1;
 }
-export function parentIncidentMentions(report,policy){
- const spans=[['title',String(report.title||'')],...String(report.summary||'').replace(/<[^>]+>/g,' ').split(clauseBreak).slice(0,2).map(x=>['lead',x])];
+export function parentIncidentMentions(report,policy,{articleSpan=false}={}){
+ const summary=String(report.summary||'');
+ // An article witness is an already-bounded span. Scan past adjacent
+ // separators and short fragments so a second incident cannot be hidden.
+ if(articleSpan&&summary.length>280)return [];
+ const pieces=summary.replace(/<[^>]+>/g,' ').split(clauseBreak);
+ const clauses=articleSpan?pieces.filter(x=>x.trim()):pieces.slice(0,2);
+ const spans=[['title',String(report.title||'')],...clauses.map(x=>['lead',x])];
  const result=[];
  // Direct local phrasing or an incident explicitly bound to its named facility.
  const direct=new RegExp('('+name+')\\s+('+facility+')\\s+('+trigger+')\\b','gu');
@@ -58,16 +79,18 @@ export function parentIncidentMentions(report,policy){
    const site=place(nameText.split(/['’]s\s+/u).at(-1).replace(/\s+(?:No\.?|Number)\s*\d+$/iu,''),policy);
    if(!site)continue;
    const key=JSON.stringify([site,siteType(physical),family(mechanism)]);
-   const date=occurrenceDate(span,m.index+phrase.length);
+   const {date,monthDay,conflict}=occurrenceFacts(span,m.index+phrase.length);
    const role=accountability.test(span)?'accountability':action.test(span)?'response':'incident-report';
    const prior=result.find(x=>x.key===key&&(!x.unit||!unit||x.unit===unit)&&(!x.occurrenceDate||!date||x.occurrenceDate===date));
    if(prior){
     if(!prior.unit&&unit)Object.assign(prior,{unit,unitWitness:{field,span,url:report.url}});
+    if(incompatibleDates(prior,{occurrenceDate:date,reportedMonthDay:monthDay,dateConflict:conflict}))prior.dateConflict=true;
+    if(!prior.reportedMonthDay&&monthDay)prior.reportedMonthDay=monthDay;
     if(!prior.occurrenceDate&&date)Object.assign(prior,{occurrenceDate:date,occurrenceDateWitness:{field,span,url:report.url}});
     continue;
    }
    result.push({key,site,siteType:siteType(physical),phenomenon:family(mechanism),role,field,span,binding:kind==='named-event'?'named-event':'explicit-facility',unit,url:report.url,
-    ...(date?{occurrenceDate:date,occurrenceDateWitness:{field,span,url:report.url}}:{})});
+    ...(monthDay?{reportedMonthDay:monthDay}:{}),...(conflict?{dateConflict:true}:{}),...(date?{occurrenceDate:date,occurrenceDateWitness:{field,span,url:report.url}}:{})});
   }
  }
  // More than one incident scope is ambiguous and cannot bridge groups.
@@ -82,18 +105,18 @@ export function incidentSiteAliases(report,policy){
  const title=own.filter(x=>x.field==='title');
  const lead=String(report.summary||'').replace(/<[^>]+>/g,' ').trim().slice(0,500);
  if(historical.test(lead)||!isAssertedIncidentScope(lead)||!new RegExp('\\b'+trigger+'\\b','iu').test(lead))return aliases;
- const record=(facilitySpan,siteText,kind,localityText,phenomenon,date=null)=>{
+ const record=(facilitySpan,siteText,kind,localityText,phenomenon,facts={})=>{
   const site=place(siteText.split(/['’]s\s+/u).at(-1).replace(/\s+(?:No\.?|Number)\s*\d+$/iu,''),policy),locality=place(localityText.split(/['’]s(?:\s+|$)/u)[0],policy);
   if(!site||!locality||site===locality)return;
   const mechanism=[siteType(kind),family(phenomenon)],facilityKey=JSON.stringify([site,...mechanism]),localityKey=JSON.stringify([locality,...mechanism]);
-  if(!aliases.some(a=>a.facilityKey===facilityKey&&a.localityKey===localityKey))aliases.push({facilityKey,localityKey,site,locality,span:facilitySpan,field:'title+lead',unit:(siteText.match(/(?:No\.?|Number)\s*(\d+)$/iu)||[])[1]||null,url:report.url,...(date?{occurrenceDate:date}:{})});
+  if(!aliases.some(a=>a.facilityKey===facilityKey&&a.localityKey===localityKey))aliases.push({facilityKey,localityKey,site,locality,span:facilitySpan,field:'title+lead',unit:(siteText.match(/(?:No\.?|Number)\s*(\d+)$/iu)||[])[1]||null,url:report.url,...(facts.date?{occurrenceDate:facts.date}:{}),...(facts.monthDay?{reportedMonthDay:facts.monthDay}:{}),...(facts.conflict?{dateConflict:true}:{})});
  };
  // The exact same report can name its occurrence in the title at locality
  // resolution, then explicitly bind the physical occurrence to a facility.
  if(title.length===1){
   for(const m of lead.matchAll(facilityThenEvent)){
    const [span,site,kind,trigger0]=m;
-   if(title[0].phenomenon===family(trigger0)&&title[0].siteType===siteType(kind))record(span,site,kind,title[0].site,trigger0,occurrenceDate(lead,m.index+span.length));
+   if(title[0].phenomenon===family(trigger0)&&title[0].siteType===siteType(kind))record(span,site,kind,title[0].site,trigger0,occurrenceFacts(lead,m.index+span.length));
   }
  }
  // Another source may place the facility directly in the named locality.
@@ -104,7 +127,7 @@ export function incidentSiteAliases(report,policy){
   const matches=[...sentence.matchAll(nestedSite)];
   if(matches.length===1){const [span,site,kind,locality]=matches[0];
    const scoped=own.filter(m=>m.binding==='explicit-facility'&&m.span===sentence.trim()&&m.phenomenon===ts[0]);
-   if(isAssertedIncidentScope(sentence))record(span,site,kind,locality,ts[0],scoped.length===1?scoped[0].occurrenceDate:null);}
+   if(isAssertedIncidentScope(sentence))record(span,site,kind,locality,ts[0],scoped.length===1?{date:scoped[0].occurrenceDate,monthDay:scoped[0].reportedMonthDay,conflict:scoped[0].dateConflict}:{});}
  }
  return aliases.length===1?aliases:[];
 }
@@ -128,7 +151,7 @@ export function sourceLocalParentIncidentLinks({reports,candidates,frames,baseLi
   const scoped=(frame)=>frame.parentIncidents.length===1 ? frame.parentIncidents :
     frame.parentIncidents.length===2 && frame.parentIncidents[0].phenomenon===frame.parentIncidents[1].phenomenon &&
     frame.parentIncidents[0].siteType===frame.parentIncidents[1].siteType &&
-    !frame.parentIncidents.some(scope=>/\\b(?:another|separate|different|unrelated)\\b/iu.test(scope.span)) ?
+    !frame.parentIncidents.some(scope=>/\b(?:another|separate|different|unrelated)\b/iu.test(scope.span)) ?
       frame.parentIncidents.filter(scope=>scope.field==='lead') : [];
   function facilityWitnesses(candidate,scope){
    if(!bodyScope(scope))return [];
@@ -269,29 +292,30 @@ export function coalesceIncidentCores({episode,groups,links,cannotLinks=[]}){
  const forbidden=new Set(cannotLinks.map(l=>pair(l.leftId,l.rightId)));
  const named=(link)=>{
   const e=link?.evidence;
-  if(!e||e.kind!=='source-local-parent-incident')return [];
+  if(!e||e.kind!=='source-local-parent-incident'||incompatibleDates(e.left,e.right,...(e.aliases??[]),...(e.facilityProof??[])))return [];
   const out=new Map();
   for(const w of e.aliases||[]){
-   if(!out.has(w.facilityKey))out.set(w.facilityKey,{units:new Set(),dates:new Set()});
+   if(!out.has(w.facilityKey))out.set(w.facilityKey,{units:new Set(),dates:new Set(),partial:new Set()});
    if(w.unit)out.get(w.facilityKey).units.add(w.unit);
    if(w.occurrenceDate)out.get(w.facilityKey).dates.add(w.occurrenceDate);
   }
   if(e.authority==='independent-facility-confirmation'&&e.facilityProof?.length){
    const keys=new Set(e.facilityProof.map(w=>w.key));
    if(keys.size===1){
-    const [key]=keys;if(!out.has(key))out.set(key,{units:new Set(),dates:new Set()});
+    const [key]=keys;if(!out.has(key))out.set(key,{units:new Set(),dates:new Set(),partial:new Set()});
     for(const w of e.facilityProof){
      if(w.unit)out.get(key).units.add(w.unit);
      if(w.occurrenceDate)out.get(key).dates.add(w.occurrenceDate);
     }
    }
   }
-  for(const s of [e.left,e.right])if(s){
+  for(const s of [e.left,e.right,...(e.facilityProof??[]),...(e.aliases??[])])if(s){
    if(s.unit&&out.has(s.key))out.get(s.key).units.add(s.unit);
    // In this link a qualified alias already binds both scopes.
    if(s.occurrenceDate)for(const v of out.values())v.dates.add(s.occurrenceDate);
+   if(s.reportedMonthDay)for(const v of out.values())v.partial.add(s.reportedMonthDay);
   }
-  return [...out].map(([key,v])=>({key,units:[...v.units],dates:[...v.dates]}));
+  return [...out].map(([key,v])=>({key,units:[...v.units],dates:[...v.dates],partial:[...v.partial]}));
  };
  const choices=new Map(),frozen=groups.map(g=>[...g]);
  for(const [i,small] of frozen.entries()){
@@ -305,7 +329,7 @@ export function coalesceIncidentCores({episode,groups,links,cannotLinks=[]}){
      const link=byPair.get(pair(ids.get(u),ids.get(v)));
      for(const identity of named(link)){
       if(!maps.has(identity.key))maps.set(identity.key,[]);
-      maps.get(identity.key).push({from:u,to:v,link,units:identity.units,dates:identity.dates});
+      maps.get(identity.key).push({from:u,to:v,link,units:identity.units,dates:identity.dates,partial:identity.partial});
      }
     }
     witnesses.push(new Map([...maps].filter(([,xs])=>xs.length>=2)));
@@ -316,8 +340,9 @@ export function coalesceIncidentCores({episode,groups,links,cannotLinks=[]}){
    const [facilityKey]=common,proof=witnesses.flatMap(x=>x.get(facilityKey));
    const units=[...new Set(proof.flatMap(x=>x.units))];
    const dates=[...new Set(proof.flatMap(x=>x.dates))];
-   if(units.length>1||dates.length>1)continue;
-   targets.push({i,j,facilityKey,units,dates,proof});
+   const days=new Set([...dates.map(x=>x.slice(5)),...proof.flatMap(x=>x.partial)]);
+   if(units.length>1||dates.length>1||days.size>1)continue;
+   targets.push({i,j,facilityKey,units,dates,days:[...days],proof});
   }
   if(targets.length===1)choices.set(i,targets[0]);
  }
@@ -325,9 +350,9 @@ export function coalesceIncidentCores({episode,groups,links,cannotLinks=[]}){
  for(const [i,c] of choices){
   if(choices.has(c.j))continue;
   const prior=merged.get(c.j);
-  if(prior&&(prior.facilityKey!==c.facilityKey||new Set([...prior.units,...c.units]).size>1||new Set([...prior.dates,...c.dates]).size>1||
+  if(prior&&(prior.facilityKey!==c.facilityKey||new Set([...prior.units,...c.units]).size>1||new Set([...prior.dates,...c.dates]).size>1||new Set([...prior.days,...c.days]).size>1||
     frozen[i].some(u=>prior.anchors.some(v=>forbidden.has(pair(ids.get(u),ids.get(v)))))))continue;
-  merged.set(c.j,{facilityKey:c.facilityKey,units:[...new Set([...(prior?.units||[]),...c.units])],dates:[...new Set([...(prior?.dates||[]),...c.dates])],anchors:[...(prior?.anchors||[]),...frozen[i]]});
+  merged.set(c.j,{facilityKey:c.facilityKey,units:[...new Set([...(prior?.units||[]),...c.units])],dates:[...new Set([...(prior?.dates||[]),...c.dates])],days:[...new Set([...(prior?.days||[]),...c.days])],anchors:[...(prior?.anchors||[]),...frozen[i]]});
   dropped.add(i);reconciliations.push({kind:'source-witnessed-facility-core-reconciliation',from:frozen[i],into:frozen[c.j],facilityKey:c.facilityKey,proof:c.proof,limitation:'Frozen parent cores only; a common facility is not proof of the same individual occurrence.'});
  }
  return {groups:frozen.filter((_,i)=>!dropped.has(i)).map(g=>[...g,...(merged.get(frozen.indexOf(g))?.anchors||[])]),reconciliations};

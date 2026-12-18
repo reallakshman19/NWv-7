@@ -1,0 +1,87 @@
+{
+  "mode": "prospective-private-publisher-preview",
+  "archiveReferenceMs": 1797530498649,
+  "intakeReferenceMs": 1797533918131,
+  "manifestSha256": "66e45c490df54cf7c0d801b04ca4a777d8deec69ecc14ae4e3391df2a076e578",
+  "initialAuthorityCount": 0,
+  "officialRecordsParsed": 1,
+  "independentlyScopedAuthorityCount": 1,
+  "sourceClaimsParsed": 1,
+  "cards": [
+    {
+      "kind": "unranked-official-intake-preview",
+      "incidentId": "azure-status:YG6T-SK8",
+      "occurrenceKey": "azure-status:YG6T-SK8",
+      "facilityId": "azure:storage:multi-region",
+      "unitId": "YG6T-SK8",
+      "occurrenceDate": "2026-12-13",
+      "incidentType": "cloud-service-outage",
+      "officialOccurrenceId": "azure-status:YG6T-SK8",
+      "verifiedAt": 1797533856690,
+      "authorityEvidence": [
+        {
+          "kind": "official",
+          "originId": "microsoft-azure",
+          "copyId": "bf4d160e281ba0e8369478e793c189ab7b46440082aaf2a8b39c7187f3e52738",
+          "observedAt": 1797533856690,
+          "sourceUrl": "https://azure.status.microsoft/en-us/status/history/?trackingId=YG6T-SK8",
+          "sourceVersion": "bf4d160e281ba0e8369478e793c189ab7b46440082aaf2a8b39c7187f3e52738"
+        },
+        {
+          "kind": "reporting",
+          "originId": "pk-sharma.com",
+          "copyId": "c17d6b34bdac7d9c1f813d74339d40a34c466906c79beca05bc3648cb983e02c",
+          "observedAt": 1797533856551,
+          "sourceUrl": "https://www.pk-sharma.com/briefing/azure-storage-outage-58-regions-38-paired-regions-also-flagged",
+          "sourceVersion": "a786253a6baf45b8ef7cf9e973e490fc765a9b6ce05e684584ae2bb9d9b36850"
+        }
+      ],
+      "attachments": [
+        {
+          "sourceUrl": "https://www.geekwire.com/2026/microsoft-says-its-own-security-scan-set-off-sundays-azure-storage-outage/",
+          "originId": "geekwire.com",
+          "sourceVersion": "5d66ce497a759343b98e1b519317d45a561fd613119d44c60fa8c2c604b0b1ba",
+          "observedAt": 1797533855507,
+          "role": "response",
+          "sourceEvidence": {
+            "kind": "scoped-official-link",
+            "spanSha256": "16a3e2bc8cf6710164f0af71984574a75592e7b2d6c8645e0b286c9fc807e0a7"
+          },
+          "kind": "exact-occurrence-attachment",
+          "reportId": "https://www.geekwire.com/2026/microsoft-says-its-own-security-scan-set-off-sundays-azure-storage-outage/",
+          "incidentId": "azure-status:YG6T-SK8",
+          "occurrenceKey": "azure-status:YG6T-SK8",
+          "authorityVote": false,
+          "mayBridge": false
+        }
+      ],
+      "authorityVote": false,
+      "mayBridge": false,
+      "headline": "Microsoft says its own security scan set off Sunday’s Azure storage outage",
+      "sourceUrl": "https://www.geekwire.com/2026/microsoft-says-its-own-security-scan-set-off-sundays-azure-storage-outage/"
+    }
+  ],
+  "decisions": [
+    {
+      "reportId": "https://www.geekwire.com/2026/microsoft-says-its-own-security-scan-set-off-sundays-azure-storage-outage/",
+      "occurrenceKey": "azure-status:YG6T-SK8",
+      "reason": "attached"
+    }
+  ],
+  "controls": {
+    "noSeed": 0,
+    "beforeIntake": 0,
+    "wrongScope": 0,
+    "oneOrigin": 0
+  },
+  "mainOrderPreserved": true,
+  "normalRankedCards": 10,
+  "sourceCaptureDigests": {
+    "official": "bf4d160e281ba0e8369478e793c189ab7b46440082aaf2a8b39c7187f3e52738",
+    "other": "2d837aeb0af58555d35c3229302ae7228450069e09e12b4a0490802cfd2cfb46",
+    "analyst": "a786253a6baf45b8ef7cf9e973e490fc765a9b6ce05e684584ae2bb9d9b36850",
+    "later": "5d66ce497a759343b98e1b519317d45a561fd613119d44c60fa8c2c604b0b1ba",
+    "early": "36d940c8b458c0c676db4f068c5f90cb8b161045c7e06879d7591ce952f59aec"
+  },
+  "published": false
+}

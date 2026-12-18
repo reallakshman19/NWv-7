@@ -178,3 +178,35 @@ test('a triangle of positive links cannot combine incompatible incident-date wit
  const links=[link('a','b','2026-12-13'),link('b','c','2026-12-13'),link('a','c','2026-12-14')];
  assert.deepEqual(verifiedEpisodeAnchors(episode,links),[['a','b']]);
 });
+
+test('abbreviated exact incident date is read; abbreviated yearless date does not invent a year',()=>{
+ const text=(date)=>extractEventMentions(article('archive','issuer','Rescue update',
+  'An explosion occurred at Silvergate No. 3 Colliery on '+date+'.',Date.UTC(2026,11,17)),policy).parentIncidents[0];
+ assert.equal(text('Dec. 13, 2026').occurrenceDate,'2026-12-13');
+ const partial=text('13 Dec.');
+ assert.equal(partial.occurrenceDate,undefined);
+ assert.equal(partial.reportedMonthDay,'12-13');
+ assert.equal(text('Dec. 32').reportedMonthDay,undefined);
+ assert.equal(text('13 December 2026 after crews returned on 14 December 2026').occurrenceDate,'2026-12-13');
+ assert.equal(text('Wednesday, 13 Dec. 2026').occurrenceDate,'2026-12-13');
+});
+test('partial incident day can veto, never authenticate an occurrence',()=>{
+ const reports=[
+  article('a','one','Rescue update','An explosion occurred at Silvergate No. 3 Colliery on Dec. 13, 2026.'),
+  article('b','two','Rescue update','An explosion occurred at Silvergate No. 3 Colliery on Dec. 14.')
+ ];
+ const frames=new Map(reports.map(r=>[r.url,extractEventMentions(r,policy)]));
+ const candidates=reports.map(r=>({id:r.url,anchorUrl:r.url,memberUrls:[]}));
+ assert.equal(frames.get('b').parentIncidents[0].reportedMonthDay,'12-14');
+ assert.equal(sourceLocalParentIncidentLinks({reports,candidates,frames,baseLinks:[{leftId:'a',rightId:'b'}],mentionPolicy:policy}).length,0);
+});
+test('frozen core reconciliation carries opposing printed partial days',()=>{
+ const ids=['a','b','c','d','e'],episode={anchorUrls:ids,candidateIds:ids},groups=[['a','b'],['c','d','e']];
+ const links=day=>['a','b'].flatMap(l=>['c','d'].map(r=>({
+  leftId:l,rightId:r,evidence:{kind:'source-local-parent-incident',aliases:[
+   {facilityKey:'specific collieries',unit:'3',...(l==='a'?{occurrenceDate:'2026-12-13'}:{reportedMonthDay:day})}
+  ]}
+ })));
+ assert.deepEqual(coalesceIncidentCores({episode,groups,links:links('12-14')}).groups,groups);
+ assert.equal(coalesceIncidentCores({episode,groups,links:links('12-13')}).groups.length,1);
+});
