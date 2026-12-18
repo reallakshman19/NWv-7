@@ -32,10 +32,16 @@ test('exact recorded publisher URL is fetched directly when explicitly allowed',
  assert.equal(capture.diagnostics[0].status,'no-explicit-facility');
 });
 test('unlisted host, alternate path, or different query does not acquire that target',async()=>{
- for(const args of [{allowedHosts:['paper.example']},{reports:[{...report,originalUrl:canonical+'/wrong'}]},
-  {reports:[{...report,originalUrl:canonical+'/local/incident?edition=2'}]}]){
+ const bareFallback=[source+'/robots.txt',canonical+'/robots.txt',source+path];
+ for(const [args,expected] of [
+  [{allowedHosts:['paper.example']},[source+'/robots.txt']],
+  [{reports:[{...report,originalUrl:canonical+'/wrong'}]},bareFallback],
+  [{reports:[{...report,originalUrl:canonical+'/local/incident?edition=2'}]},bareFallback]
+ ]){
   const {req,capture}=await callsWith({args});
-  assert.deepEqual(req,[source+'/robots.txt']);assert.equal(capture.records.length,0);
+  // An approved bare canonical URL remains a valid fallback; the alternate
+  // report URL or query is never fetched. Robots redirection itself is scoped.
+  assert.deepEqual(req,expected);assert.equal(capture.records.length,0);
  }
 });
 test('recorded publisher URL still honours robots deny and throttle',async()=>{
@@ -46,7 +52,7 @@ test('recorded publisher URL still honours robots deny and throttle',async()=>{
 });
 test('article redirects, paywalls, and late revisions still produce no witness',async()=>{
  for(const [article,status] of [
-  [()=>plain('',301,{location:canonical+'/other-article'}),'source-unavailable'],
+  [()=>plain('',301,{location:canonical+'/other-article'}),'redirect-rejected'],
   [()=>html({isAccessibleForFree:false}),'restricted-article'],
   [()=>html({dateModified:'2026-12-18T01:00:02+00:00'}),'publisher-revision-after-first-archived-observation']
  ]){

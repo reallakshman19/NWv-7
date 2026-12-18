@@ -78,7 +78,7 @@ describe('public capture boundaries',()=>{
   const result=await captureArticleWitnesses({reports:[report,{...report,url:'https://unapproved.example.com/other'},{...report,url:'https://press.example.org/news/denied'}],allowedHosts:[...hosts],policy,fetcher,now:()=>observedAt});
   expect(fetcher.mock.calls.map(([href])=>href)).toEqual(['https://press.example.org/robots.txt',url]);
   expect(result.records).toEqual([]);
-  expect(result.diagnostics.map(x=>x.status)).toEqual(['source-unavailable','ineligible-source','robots-disallowed']);
+  expect(result.diagnostics.map(x=>x.status)).toEqual(['redirect-rejected','ineligible-source','robots-disallowed']);
  });
  it('refuses oversized pages and never publishes a partial witness',async()=>{
   const fetcher=vi.fn(async href=>href.endsWith('/robots.txt')?response('User-agent: *\nAllow: /','text/plain'):
