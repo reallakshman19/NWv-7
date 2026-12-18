@@ -1,18 +1,18 @@
 {
   "angleHintCoverage": 1.0,
   "collectorVersion": "insight-collector-json-v5",
-  "contentHash": "cf0109492ee2e8eb",
+  "contentHash": "6835927ef15a779c",
   "errors": [],
   "eventSketchCount": 12,
-  "fetchedAt": 1797603463218,
-  "generatedAt": 1797603631413,
-  "multiAngleEventSketchCount": 7,
+  "fetchedAt": 1797606121772,
+  "generatedAt": 1797606281102,
+  "multiAngleEventSketchCount": 6,
   "multiSourceEventSketchCount": 10,
-  "nonBaseAngleStoryCount": 659,
+  "nonBaseAngleStoryCount": 653,
   "richnessSummary": {
     "eventSketchCount": 12,
     "hasClusterablePool": true,
-    "multiAngleSketchCount": 7,
+    "multiAngleSketchCount": 6,
     "multiSourceSketchCount": 10,
     "storyCount": 1000
   },
@@ -20,34 +20,34 @@
   "slotHealth": {
     "minus12h": {
       "fetchedAt": 1797598547748,
-      "linkedStories": 355,
-      "qualityStoryCount": 355,
+      "linkedStories": 348,
+      "qualityStoryCount": 348,
       "sourceGroupCount": 8,
-      "storyIds": 355,
+      "storyIds": 348,
       "thin": false
     },
     "minus24h": {
       "fetchedAt": 1797601547108,
-      "linkedStories": 121,
-      "qualityStoryCount": 121,
+      "linkedStories": 116,
+      "qualityStoryCount": 116,
       "sourceGroupCount": 3,
-      "storyIds": 121,
+      "storyIds": 116,
       "thin": false
     },
     "minus4h": {
-      "fetchedAt": 1797598547748,
-      "linkedStories": 313,
-      "qualityStoryCount": 313,
+      "fetchedAt": 1797606121772,
+      "linkedStories": 350,
+      "qualityStoryCount": 350,
       "sourceGroupCount": 4,
-      "storyIds": 313,
+      "storyIds": 350,
       "thin": false
     },
     "now": {
       "fetchedAt": 1797603463218,
-      "linkedStories": 437,
-      "qualityStoryCount": 437,
+      "linkedStories": 417,
+      "qualityStoryCount": 417,
       "sourceGroupCount": 5,
-      "storyIds": 437,
+      "storyIds": 417,
       "thin": false
     }
   },
@@ -66,27 +66,27 @@
   "topAngles": [
     {
       "angle": "base_report",
-      "count": 341
+      "count": 347
     },
     {
       "angle": "official_response",
-      "count": 238
+      "count": 241
     },
     {
       "angle": "fact_update",
-      "count": 156
+      "count": 155
     },
     {
       "angle": "market_reaction",
-      "count": 86
+      "count": 81
     },
     {
       "angle": "regional_followup",
-      "count": 65
+      "count": 63
     },
     {
       "angle": "investigative_detail",
-      "count": 51
+      "count": 50
     },
     {
       "angle": "reaction_public",
@@ -111,55 +111,55 @@
   ],
   "topSources": [
     {
-      "count": 246,
+      "count": 261,
       "sourceGroup": "the_hindu"
     },
     {
-      "count": 102,
+      "count": 99,
       "sourceGroup": "ndtv"
     },
     {
-      "count": 87,
+      "count": 86,
       "sourceGroup": "google_news"
+    },
+    {
+      "count": 74,
+      "sourceGroup": "times_of_india"
     },
     {
       "count": 73,
       "sourceGroup": "gadgets360"
     },
     {
-      "count": 72,
+      "count": 71,
       "sourceGroup": "al_jazeera"
     },
     {
-      "count": 70,
+      "count": 66,
       "sourceGroup": "economic_times"
     },
     {
-      "count": 67,
+      "count": 60,
       "sourceGroup": "hindustan_times"
     },
     {
-      "count": 66,
-      "sourceGroup": "times_of_india"
-    },
-    {
-      "count": 51,
+      "count": 49,
       "sourceGroup": "indian_express"
     },
     {
-      "count": 48,
-      "sourceGroup": "mint"
+      "count": 46,
+      "sourceGroup": "espn"
     },
     {
-      "count": 47,
-      "sourceGroup": "espn"
+      "count": 45,
+      "sourceGroup": "mint"
     },
     {
       "count": 28,
       "sourceGroup": "bbc"
     }
   ],
-  "usable36hStoryCount": 802,
+  "usable36hStoryCount": 795,
   "warnings": [
     "feed 'dw' has returned zero items for 60 consecutive runs (last zero at 1797598547748)"
   ]
