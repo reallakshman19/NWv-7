@@ -54,8 +54,14 @@ function incompatibleDates(...scopes){
  const partial=scopes.map(s=>s?.reportedMonthDay).filter(Boolean);
  return scopes.some(s=>s?.dateConflict)||new Set(full).size>1||new Set([...full.map(x=>x.slice(5)),...partial]).size>1;
 }
-export function parentIncidentMentions(report,policy){
- const spans=[['title',String(report.title||'')],...String(report.summary||'').replace(/<[^>]+>/g,' ').split(clauseBreak).slice(0,2).map(x=>['lead',x])];
+export function parentIncidentMentions(report,policy,{articleSpan=false}={}){
+ const summary=String(report.summary||'');
+ // An article witness is an already-bounded span. Scan past adjacent
+ // separators and short fragments so a second incident cannot be hidden.
+ if(articleSpan&&summary.length>280)return [];
+ const pieces=summary.replace(/<[^>]+>/g,' ').split(clauseBreak);
+ const clauses=articleSpan?pieces.filter(x=>x.trim()):pieces.slice(0,2);
+ const spans=[['title',String(report.title||'')],...clauses.map(x=>['lead',x])];
  const result=[];
  // Direct local phrasing or an incident explicitly bound to its named facility.
  const direct=new RegExp('('+name+')\\s+('+facility+')\\s+('+trigger+')\\b','gu');

@@ -188,14 +188,14 @@ export function extractArticleWitness({html,target,hosts,report,policy,observedA
   for(const line of lines){
    const span=line.trim().replace(/\s+/gu,' ');
    if(!span||span.length>280||/[<>]/u.test(span))continue;
-   const parents=parentIncidentMentions({url:report.url,summary:span},policy)
+   const parents=parentIncidentMentions({url:report.url,summary:span},policy,{articleSpan:true})
     .filter(m=>m.binding==='explicit-facility');
    otherMentions.push(...parents);
    const witness={url:report.url,observedAt,pageSha256,precision:'dated-unit',spans:[span]};
    for(const mention of articleParentMentions(report.url,witness,policy))matches.push({span,mention,key:JSON.stringify([mention.key,mention.unit,mention.occurrenceDate])});
   }
   if(!otherMentions.length)return reject('no-explicit-facility');
-  if(new Set(otherMentions.map(x=>x.key)).size>1||
+  if(otherMentions.some(x=>x.dateConflict)||new Set(otherMentions.map(x=>x.key)).size>1||
      new Set(otherMentions.map(x=>x.unit).filter(Boolean)).size>1||
      new Set(otherMentions.map(x=>x.occurrenceDate).filter(Boolean)).size>1||
      new Set(matches.map(x=>x.key)).size>1)return reject('competing-incidents');
