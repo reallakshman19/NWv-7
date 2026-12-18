@@ -1,87 +1,83 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": 1797626072608,
-  "contentHash": "af30909132d4",
+  "fetchedAt": 1797635071167,
+  "contentHash": "90274a02b795",
   "breaking": [
     {
-      "title": "WHO chief urges end to conflict complicating Congo’s bid to beat Ebola",
-      "summary": "Attacks on health centres and displacement hinder efforts to contain outbreak, which has killed more than 6,600 people.",
-      "source": "Al Jazeera",
-      "sourceGroup": "al_jazeera",
-      "url": "https://www.aljazeera.com/news/2026/12/18/who-chief-urges-end-to-conflict-complicating-congos-bid-to-beat-ebola?traffic_source=rss",
-      "publishedAt": 1797608027000,
+      "title": "Luigi Mangione sentenced to 35 years in prison for killing UnitedHealthcare CEO Brian Thompson",
+      "summary": "Federal prosecutors had initially sought the death penalty against Mangione until the judge handling the case, Margaret Garnett, dismissed the charges that would have made him eligible for capital punishment",
+      "source": "The Hindu",
+      "sourceGroup": "the_hindu",
+      "url": "https://www.thehindu.com/news/international/ny-judge-sentences-mangione-to-35-years-in-prison-in-health-exec-killing/article71832960.ece",
+      "publishedAt": 1797633703000,
       "publishedAtSource": "feed_published",
       "timestampConfidence": "high",
-      "category": "world",
+      "category": "topStories",
       "region": "in",
       "language": "en",
-      "id": "ee2fe5b3866d0d74",
-      "discoveredAt": 1797622285417,
-      "updatedAt": 1797608027000,
-      "sourceOrigin": "al_jazeera",
+      "id": "b307aa4215331ff3",
+      "discoveredAt": 1797635071167,
+      "updatedAt": 1797633703000,
+      "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 6.67,
+      "breakingScore": 6.468,
       "breakingReasons": [
+        "multi_source_velocity",
         "severity_lexicon"
       ],
-      "sourceCount": 1,
+      "sourceCount": 4,
       "allSources": [
-        "al_jazeera"
+        "al_jazeera",
+        "bbc",
+        "indian_express",
+        "the_hindu"
       ],
-      "firstSeen": 1797608027000,
+      "firstSeen": 1797629776000,
       "newsEvidenceRows": [
         {
-          "url": "https://www.aljazeera.com/news/2026/12/18/who-chief-urges-end-to-conflict-complicating-congos-bid-to-beat-ebola?traffic_source=rss",
-          "title": "WHO chief urges end to conflict complicating Congo’s bid to beat Ebola",
+          "url": "https://www.thehindu.com/news/international/ny-judge-sentences-mangione-to-35-years-in-prison-in-health-exec-killing/article71832960.ece",
+          "title": "Luigi Mangione sentenced to 35 years in prison for killing UnitedHealthcare CEO Brian Thompson",
+          "source": "The Hindu",
+          "sourceGroup": "the_hindu",
+          "sourceOrigin": "the_hindu",
+          "publishedAt": 1797633703000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "Federal prosecutors had initially sought the death penalty against Mangione until the judge handling the case, Margaret Garnett, dismissed the charges that would have made him eligible for capital punishment"
+        },
+        {
+          "url": "https://www.bbc.co.uk/news/articles/ck1l00re22gyo?at_medium=RSS&at_campaign=rss",
+          "title": "Luigi Mangione sentenced to more than 35 years in prison for killing healthcare CEO",
+          "source": "BBC World",
+          "sourceGroup": "bbc",
+          "sourceOrigin": "bbc",
+          "publishedAt": 1797633700000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "The sentence followed an emotional day in court where Brian Thompson's family detailed their heartbreak and Mangione offered a detailed apology in the targeted killing."
+        },
+        {
+          "url": "https://www.aljazeera.com/news/2026/12/18/luigi-mangione-sentenced-to-over-35-years-after-health-exec-killing?traffic_source=rss",
+          "title": "Luigi Mangione sentenced to more than 35 years after health exec killing",
           "source": "Al Jazeera",
           "sourceGroup": "al_jazeera",
           "sourceOrigin": "al_jazeera",
-          "publishedAt": 1797608027000,
+          "publishedAt": 1797629929000,
           "publishedAtSource": "feed_published",
           "timestampConfidence": "high",
-          "summary": "Attacks on health centres and displacement hinder efforts to contain outbreak, which has killed more than 6,600 people."
-        }
-      ]
-    },
-    {
-      "title": "Ahmedabad Air India crash: SC to hear pleas seeking court-monitored probe on January 28",
-      "summary": "The Supreme Court will hear on January 28 pleas for an independent investigation into the June 2025 Air India crash in Ahmedabad, which killed 260 people.",
-      "source": "Hindustan Times India",
-      "sourceGroup": "hindustan_times",
-      "url": "https://www.hindustantimes.com/india-news/ahmedabad-air-india-crash-sc-to-hear-pleas-seeking-court-monitored-probe-on-january-28-101797600601724.html",
-      "publishedAt": 1797606671000,
-      "publishedAtSource": "feed_published",
-      "timestampConfidence": "high",
-      "category": "india",
-      "region": "in",
-      "language": "en",
-      "id": "53a1658027987778",
-      "discoveredAt": 1797608918837,
-      "updatedAt": 1797606671000,
-      "sourceOrigin": "hindustan_times",
-      "suppressionReason": null,
-      "isBreaking": true,
-      "breakingScore": 5.448,
-      "breakingReasons": [
-        "severity_lexicon"
-      ],
-      "sourceCount": 1,
-      "allSources": [
-        "hindustan_times"
-      ],
-      "firstSeen": 1797606671000,
-      "newsEvidenceRows": [
+          "summary": "The case has fuelled a broader debate over public anger towards the US healthcare industry."
+        },
         {
-          "url": "https://www.hindustantimes.com/india-news/ahmedabad-air-india-crash-sc-to-hear-pleas-seeking-court-monitored-probe-on-january-28-101797600601724.html",
-          "title": "Ahmedabad Air India crash: SC to hear pleas seeking court-monitored probe on January 28",
-          "source": "Hindustan Times India",
-          "sourceGroup": "hindustan_times",
-          "sourceOrigin": "hindustan_times",
-          "publishedAt": 1797606671000,
+          "url": "https://indianexpress.com/article/world/us-news/luigi-mangione-sentencing-unitedhealthcare-ceo-brian-thompson-manhattan-11011900/",
+          "title": "Luigi Mangione sentenced to more than 35 years in prison for killing UnitedHealthcare CEO",
+          "source": "Indian Express Latest",
+          "sourceGroup": "indian_express",
+          "sourceOrigin": "indian_express",
+          "publishedAt": 1797629776000,
           "publishedAtSource": "feed_published",
           "timestampConfidence": "high",
-          "summary": "The Supreme Court will hear on January 28 pleas for an independent investigation into the June 2025 Air India crash in Ahmedabad, which killed 260 people."
+          "summary": ""
         }
       ]
     },
@@ -103,7 +99,7 @@
       "sourceOrigin": "bbc",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.445,
+      "breakingScore": 5.237,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -144,7 +140,7 @@
       "sourceOrigin": "al_jazeera",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.435,
+      "breakingScore": 5.227,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -168,43 +164,43 @@
       ]
     },
     {
-      "title": "Earthquake of magnitude 7.2 strikes Japan's Hokkaido, no danger of tsunami",
-      "summary": "The Japan Meteorological Agency said the quake Friday night struck off the eastern coast of Hokkaido",
-      "source": "NDTV",
-      "sourceGroup": "ndtv",
-      "url": "https://www.ndtv.com/world-news/earthquake-of-magnitude-7-2-strikes-japans-hokkaido-no-danger-of-tsunami-12483655#publisher=newsstand",
-      "publishedAt": 1797604572000,
+      "title": "Chile firefighters and forestry workers get long jail terms for starting deadly blazes",
+      "summary": "Seven defendants are each jailed to between 20 and 38 years for starting fires that killed 138 people in 2024.",
+      "source": "BBC World",
+      "sourceGroup": "bbc",
+      "url": "https://www.bbc.co.uk/news/articles/cw7v2vep53yvo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": 1797628704000,
       "publishedAtSource": "feed_published",
       "timestampConfidence": "high",
-      "category": "topStories",
+      "category": "world",
       "region": "in",
       "language": "en",
-      "id": "8a72bad5fff4a3aa",
-      "discoveredAt": 1797608918837,
-      "updatedAt": 1797604572000,
-      "sourceOrigin": "ndtv",
+      "id": "98fb614c64d581fe",
+      "discoveredAt": 1797635071167,
+      "updatedAt": 1797628704000,
+      "sourceOrigin": "bbc",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 3.899,
+      "breakingScore": 3.853,
       "breakingReasons": [
         "severity_lexicon"
       ],
       "sourceCount": 1,
       "allSources": [
-        "ndtv"
+        "bbc"
       ],
-      "firstSeen": 1797604572000,
+      "firstSeen": 1797628704000,
       "newsEvidenceRows": [
         {
-          "url": "https://www.ndtv.com/world-news/earthquake-of-magnitude-7-2-strikes-japans-hokkaido-no-danger-of-tsunami-12483655#publisher=newsstand",
-          "title": "Earthquake of magnitude 7.2 strikes Japan's Hokkaido, no danger of tsunami",
-          "source": "NDTV",
-          "sourceGroup": "ndtv",
-          "sourceOrigin": "ndtv",
-          "publishedAt": 1797604572000,
+          "url": "https://www.bbc.co.uk/news/articles/cw7v2vep53yvo?at_medium=RSS&at_campaign=rss",
+          "title": "Chile firefighters and forestry workers get long jail terms for starting deadly blazes",
+          "source": "BBC World",
+          "sourceGroup": "bbc",
+          "sourceOrigin": "bbc",
+          "publishedAt": 1797628704000,
           "publishedAtSource": "feed_published",
           "timestampConfidence": "high",
-          "summary": "The Japan Meteorological Agency said the quake Friday night struck off the eastern coast of Hokkaido"
+          "summary": "Seven defendants are each jailed to between 20 and 38 years for starting fires that killed 138 people in 2024."
         }
       ]
     },
@@ -226,7 +222,7 @@
       "sourceOrigin": "al_jazeera",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 3.85,
+      "breakingScore": 3.642,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -250,47 +246,6 @@
       ]
     },
     {
-      "title": "10 Days After Wedding, Bihar Woman Gets Husband Killed By Teenage Lover",
-      "summary": "Suraj Kumar Das had married Soni Kumari on December 6.",
-      "source": "NDTV India",
-      "sourceGroup": "ndtv",
-      "url": "https://www.ndtv.com/india-news/10-days-after-wedding-bihar-woman-gets-husband-killed-by-teenage-lover-12484898#publisher=newsstand",
-      "publishedAt": 1797615787000,
-      "publishedAtSource": "feed_published",
-      "timestampConfidence": "high",
-      "category": "india",
-      "region": "in",
-      "language": "en",
-      "id": "ef7dc67f0ac13bf4",
-      "discoveredAt": 1797622285417,
-      "updatedAt": 1797615787000,
-      "sourceOrigin": "ndtv",
-      "suppressionReason": null,
-      "isBreaking": true,
-      "breakingScore": 3.762,
-      "breakingReasons": [
-        "severity_lexicon"
-      ],
-      "sourceCount": 1,
-      "allSources": [
-        "ndtv"
-      ],
-      "firstSeen": 1797615787000,
-      "newsEvidenceRows": [
-        {
-          "url": "https://www.ndtv.com/india-news/10-days-after-wedding-bihar-woman-gets-husband-killed-by-teenage-lover-12484898#publisher=newsstand",
-          "title": "10 Days After Wedding, Bihar Woman Gets Husband Killed By Teenage Lover",
-          "source": "NDTV India",
-          "sourceGroup": "ndtv",
-          "sourceOrigin": "ndtv",
-          "publishedAt": 1797615787000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "Suraj Kumar Das had married Soni Kumari on December 6."
-        }
-      ]
-    },
-    {
       "title": "Goa casino firing: 36-year-old man with alleged Bishnoi gang links arrested in Madhya Pradesh",
       "summary": "Goa police arrested Sandip Chauhan in Gwalior over the December 3 shooting outside a Calangute casino, following an alleged  ₹10-crore extortion demand.",
       "source": "Hindustan Times India",
@@ -308,7 +263,7 @@
       "sourceOrigin": "hindustan_times",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 3.736,
+      "breakingScore": 3.528,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -330,14 +285,96 @@
           "summary": "Goa police arrested Sandip Chauhan in Gwalior over the December 3 shooting outside a Calangute casino, following an alleged  ₹10-crore extortion demand."
         }
       ]
+    },
+    {
+      "title": "‘World cannot silently accept’ U.S. blockade against Cuba: Cuban envoy",
+      "summary": "Ambassador Aguillera further said, ‘It is also part of the psychological war against the Cuban people’",
+      "source": "The Hindu",
+      "sourceGroup": "the_hindu",
+      "url": "https://www.thehindu.com/news/international/world-cannot-silently-accept-us-blockade-against-cuba-cuban-envoy/article71832665.ece",
+      "publishedAt": 1797632523000,
+      "publishedAtSource": "feed_published",
+      "timestampConfidence": "high",
+      "category": "topStories",
+      "region": "in",
+      "language": "en",
+      "id": "2703ef209b90117b",
+      "discoveredAt": 1797635071167,
+      "updatedAt": 1797632523000,
+      "sourceOrigin": "the_hindu",
+      "suppressionReason": null,
+      "isBreaking": true,
+      "breakingScore": 2.441,
+      "breakingReasons": [
+        "severity_lexicon"
+      ],
+      "sourceCount": 1,
+      "allSources": [
+        "the_hindu"
+      ],
+      "firstSeen": 1797632523000,
+      "newsEvidenceRows": [
+        {
+          "url": "https://www.thehindu.com/news/international/world-cannot-silently-accept-us-blockade-against-cuba-cuban-envoy/article71832665.ece",
+          "title": "‘World cannot silently accept’ U.S. blockade against Cuba: Cuban envoy",
+          "source": "The Hindu",
+          "sourceGroup": "the_hindu",
+          "sourceOrigin": "the_hindu",
+          "publishedAt": 1797632523000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "Ambassador Aguillera further said, ‘It is also part of the psychological war against the Cuban people’"
+        }
+      ]
+    },
+    {
+      "title": "Tennessee family wins $50,000 jury award after Halloween crash; insurer must pay remaining $25,000",
+      "summary": "<img align=\"left\" border=\"0\" hspace=\"10\" src=\"https://timesofindia.indiatimes.com/photo/136821908.cms\" style=\"margin-top: 3px; margin-right: 5px;\" />A Tennessee appeals court upheld a $25,000 award to a family whose car was rear-ended twice at a Memphis traffic signal after Halloween celebrations in 2021. Another motorist had taken $25,000 from the at-fault driver, leaving that amount available under his policy. The jury awarded each of five family members $10,000, and the appeals panel rejected the insurer’s challenge, requiring payment.",
+      "source": "Times of India",
+      "sourceGroup": "times_of_india",
+      "url": "https://timesofindia.indiatimes.com/world/us/a-tennessee-couple-pursued-their-own-insurer-after-settling-with-the-driver-who-hit-their-car-for-25000-a-jury-awarded-their-family-50000-in-total-damages-and-appeals-judges-upheld-the-resulting-25000-judgment/articleshow/136821908.cms",
+      "publishedAt": 1797629340000,
+      "publishedAtSource": "feed_published",
+      "timestampConfidence": "high",
+      "category": "india",
+      "region": "in",
+      "language": "en",
+      "id": "0a4f6340eaa7349b",
+      "discoveredAt": 1797635071167,
+      "updatedAt": 1797629340000,
+      "sourceOrigin": "times_of_india",
+      "suppressionReason": null,
+      "isBreaking": true,
+      "breakingScore": 2.367,
+      "breakingReasons": [
+        "severity_lexicon"
+      ],
+      "sourceCount": 1,
+      "allSources": [
+        "times_of_india"
+      ],
+      "firstSeen": 1797629340000,
+      "newsEvidenceRows": [
+        {
+          "url": "https://timesofindia.indiatimes.com/world/us/a-tennessee-couple-pursued-their-own-insurer-after-settling-with-the-driver-who-hit-their-car-for-25000-a-jury-awarded-their-family-50000-in-total-damages-and-appeals-judges-upheld-the-resulting-25000-judgment/articleshow/136821908.cms",
+          "title": "Tennessee family wins $50,000 jury award after Halloween crash; insurer must pay remaining $25,000",
+          "source": "Times of India",
+          "sourceGroup": "times_of_india",
+          "sourceOrigin": "times_of_india",
+          "publishedAt": 1797629340000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "<img align=\"left\" border=\"0\" hspace=\"10\" src=\"https://timesofindia.indiatimes.com/photo/136821908.cms\" style=\"margin-top: 3px; margin-right: 5px;\" />A Tennessee appeals court upheld a $25,000 award to a family whose car was rear-ended twice at a Memphis traffic signal after Halloween celebrations in 2021. Another motorist had taken $25,000 from the at-fault driver, leaving that amount available under his policy. The jury awarded each of five family members $10,000, and the appeals panel rejected the insurer’s challenge, requiring payment."
+        }
+      ]
     }
   ],
   "scan": {
-    "attemptedAt": 1797626072608,
-    "lastSuccessfulAt": 1797626072608,
-    "lastCompleteAt": 1797560130977,
-    "status": "partial",
-    "successfulFeeds": 12,
+    "attemptedAt": 1797635071167,
+    "lastSuccessfulAt": 1797635071167,
+    "lastCompleteAt": 1797635071167,
+    "status": "success",
+    "successfulFeeds": 13,
     "expectedFeeds": 13,
     "recoveredReports": 0
   }
