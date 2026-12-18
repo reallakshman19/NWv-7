@@ -42,3 +42,5 @@ Insight Refresh CI on f839c05 passed the new real-edition replay, existing age/r
 
 ### Further development validation
 Owner declined IR for now (18 Dec); continue development validation. Corrected head 1134da9 passed the existing Pages artifact and Netlify release inspection; production deploy job is not run for draft PR. Added actual integrated producer and two-viewport Chromium journey in the existing Insight Refresh advisory CI, using fresh capture against an independently isolated copy of the exact source ledger. No live write. Does not replace frozen source-replay or independent source adjudication. Preserve CI's existing legacy reader regression and actual candidate replay evidence separately. 
+
+Latest exact-head a920e86: Pages and Netlify public inspection passed. Smoke CI found one React effect lint violation in reader SHA256 receipt. Corrected by binding asynchronous digest result to the immutable manifest identity, and deriving null while a different manifest is visible; no synchronous effect reset, no lint exemption, no stale digest attributed to a new edition. Candidate CI rerun required.

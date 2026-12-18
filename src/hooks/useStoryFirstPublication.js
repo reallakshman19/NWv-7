@@ -67,7 +67,7 @@ export function useStoryFirstPublication(){
  const [previousRequested,setPreviousRequested]=useState(false);
  const [status,setStatus]=useState(null);
  const [statusObservedAt,setStatusObservedAt]=useState(0);
- const [readerDigest,setReaderDigest]=useState(null);
+ const [digestReceipt,setDigestReceipt]=useState(null);
  const refresh=useCallback(()=>{setPreviousRequested(false);setRevision(r=>r+1);},[]);
  const openPrevious=useCallback(()=>{setPreviousRequested(true);setRevision(r=>r+1);},[]);
  useEffect(()=>{
@@ -114,12 +114,13 @@ export function useStoryFirstPublication(){
  },[revision,previousRequested]);
  useEffect(()=>{if(!previousRequested&&state.manifest)markPublicationValueApplied(state.manifest);},[state.manifest,previousRequested]);
  useEffect(()=>{
-  let active=true;setReaderDigest(null);
-  if(state.manifest&&globalThis.crypto?.subtle)globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(state.manifest)))
-   .then(bytes=>{if(active)setReaderDigest([...new Uint8Array(bytes)].map(v=>v.toString(16).padStart(2,'0')).join(''));})
+  let active=true;const manifest=state.manifest;
+  if(manifest&&globalThis.crypto?.subtle)globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(manifest)))
+   .then(bytes=>{if(active)setDigestReceipt({manifest,digest:[...new Uint8Array(bytes)].map(v=>v.toString(16).padStart(2,'0')).join('')});})
    .catch(()=>{});
   return()=>{active=false;};
  },[state.manifest]);
+ const readerDigest=digestReceipt&&digestReceipt.manifest===state.manifest?digestReceipt.digest:null;
  return {...state,status,statusObservedAt,readerDigest,refresh,openPrevious};
 }
 function validDetail(value,story){return Boolean(story&&value?.id===story.id&&Array.isArray(value.days)&&value.days.every(day=>typeof day.day==='string'&&Array.isArray(day.angles)&&day.angles.every(a=>typeof a.label==='string'&&Array.isArray(a.contributions)&&a.contributions.every(c=>typeof c.text==='string'&&Array.isArray(c.sources)&&c.sources.every(s=>typeof s.url==='string'&&Number.isFinite(s.publishedAt))))));}
