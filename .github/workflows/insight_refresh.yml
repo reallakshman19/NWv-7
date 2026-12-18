@@ -18,6 +18,8 @@ on:
       - 'config/insight_ranked_briefing.json'
       - 'src/services/insightAgeRanking.mjs'
       - 'src/services/insightEditorialPool.js'
+      - 'scripts/news-intelligence/**'
+      - 'src/services/newsIntelligence/**'
   pull_request:
     branches: [main]
     paths:
@@ -30,6 +32,8 @@ on:
       - 'config/insight_ranked_briefing.json'
       - 'src/services/insightAgeRanking.mjs'
       - 'src/services/insightEditorialPool.js'
+      - 'scripts/news-intelligence/**'
+      - 'src/services/newsIntelligence/**'
       - 'src/services/insightDailyAngles.js'
       - 'src/services/insightRankAuthority.js'
       - 'src/components/insight/InsightStoryFirstReader.jsx'
@@ -62,6 +66,8 @@ jobs:
           node-version: '22'
       - name: Verify incident authority and source-role boundaries
         run: node --test scripts/test_insight_incident_authority.mjs tests/cnie-parent-incident.test.mjs
+      - name: Replay edition integrity against genuine sealed candidate pool
+        run: node --test tests/insight-edition-integrity.test.mjs
       - name: Verify Insight age ranking on pinned genuine editions
         run: node --test scripts/test_insight_age_ranking.mjs
       - name: Verify catch-up on actual retained editions
@@ -121,6 +127,17 @@ jobs:
       - name: Compare three local semantic models on retained source pairs (advisory)
         continue-on-error: true
         run: python scripts/insight-story-first/model-pair-replay.py "$RUNNER_TEMP/insight-story-first/source-label-replay.json" "$RUNNER_TEMP/insight-story-first/model-pair-replay.json"
+      - name: Actual integrated candidate producer, capture receipt and Chromium reader (advisory)
+        continue-on-error: true
+        env:
+          INSIGHT_BROWSER_VIEWPORTS: '1440,390'
+        run: |
+          set -euo pipefail
+          cp -a "$RUNNER_TEMP/insight-story-first" "$RUNNER_TEMP/edition-integrity-store"
+          cp -a "$RUNNER_TEMP/insight-story-first-reader" "$RUNNER_TEMP/edition-integrity-reader"
+          node scripts/publish_insight_story_first_reader.mjs --edition-integrity 1 --store "$RUNNER_TEMP/edition-integrity-store" --output "$RUNNER_TEMP/edition-integrity-reader"
+          node scripts/insight-story-first/write-edition-status.mjs public/newsdata "$RUNNER_TEMP/edition-integrity-store" "$RUNNER_TEMP/edition-integrity-reader"
+          node scripts/insight-story-first/browser-replay.mjs "$RUNNER_TEMP/edition-integrity-reader" "$RUNNER_TEMP/edition-integrity-browser" 0
       - name: Preserve actual relationship replay and publication evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -142,6 +159,11 @@ jobs:
             ${{ runner.temp }}/insight-story-first/manifest.json
             ${{ runner.temp }}/insight-story-first-reader/*.json
             ${{ runner.temp }}/insight-story-first-browser/*
+            ${{ runner.temp }}/edition-integrity-store/edition-integrity-audit.json
+            ${{ runner.temp }}/edition-integrity-store/edition-intake-receipt.json
+            ${{ runner.temp }}/edition-integrity-reader/manifest.json
+            ${{ runner.temp }}/edition-integrity-reader/status.json
+            ${{ runner.temp }}/edition-integrity-browser/*
           retention-days: 7
           if-no-files-found: warn
       - name: Verify genuine dates, source identities, retention and failed-acquisition guards
@@ -179,6 +201,9 @@ jobs:
       - name: Install collector dependencies
         if: steps.due.outputs.collect == 'true'
         run: python -m pip install --disable-pip-version-check requests feedparser
+      - name: Record actual acquisition attempt
+        if: steps.due.outputs.collect == 'true'
+        run: echo "INSIGHT_ATTEMPTED_AT=$(date +%s%3N)" >> "$GITHUB_ENV"
       - name: Acquire free publisher RSS and retain configured genuine source history
         if: steps.due.outputs.collect == 'true'
         id: acquire_publishers
@@ -231,7 +256,7 @@ jobs:
         continue-on-error: true
         env:
           INSIGHT_EPISODE_PUBLICATION: ${{ vars.INSIGHT_EPISODE_PUBLICATION }}
-        run: node scripts/publish_insight_story_first_reader.mjs
+        run: node scripts/publish_insight_story_first_reader.mjs --edition-integrity 1
       - name: Bind completed reader closure to immutable Git identities (advisory)
         if: steps.due.outputs.collect == 'true' && (steps.story_first_reader.outcome == 'success')
         continue-on-error: true
@@ -241,6 +266,13 @@ jobs:
         id: native_contract
         continue-on-error: true
         run: python scripts/validate_insight_prefetch_output.py --require-acquisition
+      - name: Record independent acquisition and projection clocks
+        continue-on-error: true
+        if: steps.due.outputs.collect == 'true'
+        env:
+          NATIVE_ACQUISITION_OUTCOME: ${{ steps.acquire_publishers.outcome }}
+          STORY_FIRST_READER_OUTCOME: ${{ steps.story_first_reader.outcome }}
+        run: node scripts/insight-story-first/write-edition-status.mjs
       - name: Commit successful independent publications and bounded archives
         if: steps.due.outputs.collect == 'true'
         shell: bash
@@ -256,6 +288,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- public/newsdata/insight_source_health.json public/newsdata/insight_source_policy_report.json
+          if [[ -f public/newsdata/insight_story_first/status.json ]]; then git add -- public/newsdata/insight_story_first/status.json; fi
           if [[ "$NATIVE_ACQUISITION_OUTCOME" == success && "$NATIVE_CONTRACT_OUTCOME" == success ]]; then
             git add -- public/newsdata/insight_latest.json public/newsdata/insight_quality_report.json public/newsdata/insight_quality_summary.md
             git add -A -- 'public/newsdata/insight_20*.json'

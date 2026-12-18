@@ -34,8 +34,10 @@ const prospectiveFlag='--cnie-prospective-ranked-hosts';
 const prospectiveRankedHosts=process.argv.includes(prospectiveFlag)?(arg(prospectiveFlag)??'').split(','):null;
 const reviewedProof=arg('--cnie-reviewed-ranked-proof'),reviewedDigest=arg('--cnie-reviewed-ranked-proof-sha256'),
  reviewedOutput=arg('--cnie-reviewed-ranked-output');
+const integrityEnabled=arg('--edition-integrity')==='1';
 const incidentEnabled=(arg('--cnie-episode-publication')??process.env.INSIGHT_EPISODE_PUBLICATION)==='1';
 const within=(path,root)=>resolvePath(path)===resolvePath(root)||resolvePath(path).startsWith(resolvePath(root)+'/')||resolvePath(path).startsWith(resolvePath(root)+'\\');
+if(integrityEnabled&&(witnessPath||shadowPath||freshnessPath||pinnedReaderPath))throw Error('Live edition mode and private replay evidence must remain separate');
 if(witnessPath&&((!shadowPath&&!freshnessPath)||incidentEnabled||!arg('--store')||!arg('--output')||
  [output,shadowPath,freshnessPath,witnessPath,arg('--cnie-shadow-cache')].filter(Boolean).some(path=>within(path,'public'))||within(root,'public')||within(root,'data/insight-story-first')))
  throw Error('Use copied producer data and private output paths to test article witnesses in an isolated shadow');
@@ -216,18 +218,89 @@ try{
   candidates.push({id:detail.id,title:detail.title,rankAnchors,memberUrls:detail.memberUrls,angleLabels:detail.angleLabels,angleCount:detail.angleCount,reportCount:detail.reportCount,originCount:detail.reportingOrigins.length,originSummary:detail.originSummary,dayCount:detail.days.length,reportDayCount:detail.reportDayCount,reportedDifferenceCount:detail.knowledgeState.reportedDifferenceCount,perspectiveCount:detail.knowledgeState.distinctPerspectives.length,historicalRankEditionCount:detail.historicalRankEvidence.length,editorialEvidence:detail.editorialEvidence,editorialScore:detail.editorialScore,editorialAge:detail.editorialAge,rankHighlight:[...detail.historicalRankEvidence].sort((a,b)=>a.rank-b.rank||b.rankedAt-a.rankedAt)[0]||null,detail:file,anchorUrl:detail.anchorUrl,imageUrl,imageMedia:storyFirstArchiveMedia(mediaIndex,detail.anchorUrl)});
  }
  const legacyGrouped=orderAgeAdjustedIssues(groupIssueCandidates(candidates,audits,new Map([...details.values()].map(x=>[x.detail.id,x.detail]))),manifest.referenceMs,agePolicy);
- let grouped=legacyGrouped,incidentAuthority=null;
- if(shadowPath||freshnessPath||incidentEnabled){
+ let grouped=legacyGrouped,incidentAuthority=null,editionIntegrity=null;
+ if(shadowPath||freshnessPath||incidentEnabled||integrityEnabled){
   const articleWitnessLedger=witnessPath?await read(witnessPath):null;
-  const build=async({activeLimit,previous,namespace,followedIds=[],readerRows=legacyGrouped,boundIntake=articleWitnessLedger})=>{
+  const build=async({activeLimit,previous,namespace,followedIds=[],readerRows=legacyGrouped,boundIntake=articleWitnessLedger,officialScopes=new Map(),witnessReferenceMs=manifest.referenceMs})=>{
    const {buildNewsIntelligenceShadow}=await import('./news-intelligence/shadow-publication.mjs');
    const commonPolicy=await read('config/news_intelligence.json');
    const currentRank=rankLedger.editions.find(e=>e.rankedAt===authority.rankedAt);
    if(!currentRank)throw Error('Current rank observation missing');
    const buzzRows=[...(snapshot.sections?.technology||[]),...(snapshot.sections?.entertainment||[])];
-   return buildNewsIntelligenceShadow({server,records,referenceMs:manifest.referenceMs,semantic,policy:commonPolicy,sourcePolicy:policy,activeLimit,mainRows:currentRank.rows,insightRows:readerRows,buzzRows,followedIds,storyLimit:rankPolicy.storyLimit,canonicalUrl:url=>url?newsUrl({url}):null,previous,namespace,articleWitnessLedger:boundIntake});
+   return buildNewsIntelligenceShadow({server,records,referenceMs:manifest.referenceMs,semantic,policy:commonPolicy,sourcePolicy:policy,activeLimit,mainRows:currentRank.rows,insightRows:readerRows,buzzRows,followedIds,storyLimit:rankPolicy.storyLimit,canonicalUrl:url=>url?newsUrl({url}):null,previous,namespace,articleWitnessLedger:boundIntake,officialScopes,witnessReferenceMs});
   };
-  if(freshnessPath){
+  if(integrityEnabled){
+    const {prepareEditionIntake}=await import('./news-intelligence/edition-intake.mjs');
+    const {projectEditionIntegrity}=await import('./insight-story-first/edition-integrity.mjs');
+    const {deriveFreshnessEvidence}=await import('./news-intelligence/insight-freshness-evidence.mjs');
+    const {reconcileAdmissionLedger,admissionIndex}=await import('./insight-story-first/admission-ledger.mjs');
+    const {prepareMaterialUpdates}=await import('./insight-story-first/material-update-projection.mjs');
+    const {projectLedgerAt}=await import('../src/services/newsIntelligence/ledgerAt.mjs');
+    const common=await read('config/news_intelligence.json');
+    const reports=projectLedgerAt([records],manifest.referenceMs,policy.historyHours);
+    const rankedUrls=new Set(legacyGrouped.flatMap(r=>[r.anchorUrl,...(r.rankAnchors??[]).map(a=>a.url)]));
+    const priorityAnchors=[...(previousPublication?.stories??[]).map(s=>s.anchorUrl),
+     ...(rankLedger.editions.find(e=>e.rankedAt===authority.rankedAt)?.rows??[]).map(r=>r.url)].filter(u=>rankedUrls.has(u));
+    const {bindFeedIncidentEvidence,reconcileSourceWitnesses}=await import('./news-intelligence/feed-incident-evidence.mjs');
+    const {verifyNativeFeedBatch}=await import('./news-intelligence/feed-byte-custody.mjs');
+    const feedConfig=await read('config/insight_sources.json');
+    const {nativeAcquisitionBasis}=await import('./insight-story-first/source-acquisition-basis.mjs');
+    const nativeBasis=nativeAcquisitionBasis(manifest,await optional(join(source,'insight_latest.json')),snapshot);
+    const batch=nativeBasis.sourceReferenceMs?await verifyNativeFeedBatch(join(source,'insight_feed_evidence.json'),nativeBasis.sourceReferenceMs,feedConfig):
+     {version:2,sourceReferenceMs:null,records:[],decisions:[],warning:nativeBasis.warning};
+    const feedEvidence=bindFeedIncidentEvidence({batch,prior:(await recoverCache('edition-feed-evidence.json'))?.retained??[],reports,
+      sourceReferenceMs:nativeBasis.sourceReferenceMs,decisionAt:Date.now(),feedConfig,sourcePolicy:rankPolicy.editionIntegrity,mentionPolicy:common.mentionPolicy});
+    const {discoverOfficialSourceLinks}=await import('./news-intelligence/official-link-discovery.mjs');
+    const officialLinks=discoverOfficialSourceLinks({batch,verifiedVersions:feedEvidence.verifiedVersions,policy:rankPolicy.editionIntegrity,rankedUrls});
+    const capture=await prepareEditionIntake({reports,sourceReferenceMs:manifest.referenceMs,ranked:legacyGrouped,priorityAnchors,officialLinks,
+     prior:await recoverCache('edition-article-witnesses.json'),policy:rankPolicy.editionIntegrity,mentionPolicy:common.mentionPolicy});
+    const decisionAt=capture.diagnostics.sealedAt;
+    const sourceWitnesses=reconcileSourceWitnesses(capture.ledger.records,feedEvidence.witnesses,common.mentionPolicy);
+    const combinedIntake={...capture.ledger,records:sourceWitnesses.records};
+    await atomicIfChanged(join(root,'edition-feed-evidence.json'),{...feedEvidence,byteDecisions:batch.decisions,conflicts:sourceWitnesses.conflicts,referenceMs:decisionAt});
+    capture.diagnostics.feedEvidence={...feedEvidence.metrics,nativeAcquisitionBasis:nativeBasis,rankedVerified:new Set(feedEvidence.verifiedVersions.filter(r=>rankedUrls.has(r.url)).map(r=>r.url)).size,conflicts:sourceWitnesses.conflicts.length};
+    const {eligibleOfficialReportScopes}=await import('../src/services/newsIntelligence/officialIncidentScopes.mjs');
+    const officialScopes=eligibleOfficialReportScopes({reports,receipts:capture.official.receipts,referenceMs:decisionAt,policy:common.mentionPolicy,sourcePolicy:rankPolicy.editionIntegrity});
+    await atomicIfChanged(join(root,'edition-official-evidence.json'),{...capture.official,discoveredLinks:officialLinks,referenceMs:decisionAt,scopes:[...officialScopes]});
+    const admissionLedger=reconcileAdmissionLedger({prior:await recoverCache('edition-admission-ledger.json'),
+     rankLedger:rankLedger.editions,decisionAt,candidateLimit:rankPolicy.candidateLimit});
+    const detailRows=[...details.values()].map(x=>x.detail);
+    const originOf=r=>{const o=sourceOriginEvidence(r);return {...o,key:o.agency?'agency:'+o.agency:r.sourceGroup?'publisher:'+r.sourceGroup:null};};
+    const {buildMaterialProcessIndex}=await import('./news-intelligence/material-process-index.mjs');
+    const processIndex=buildMaterialProcessIndex({reports,ranked:legacyGrouped,decisionAt,processPolicy:{...rankPolicy.editionIntegrity.materialProcessPolicy,mentionPolicy:common.mentionPolicy},
+     originOf,nativeVersions:feedEvidence.verifiedVersions,priorStageClocks:(await recoverCache('edition-process-evidence.json'))?.stageClocks??[],updateHours:rankPolicy.editionIntegrity.materialUpdateHours});
+    await atomicIfChanged(join(root,'edition-process-evidence.json'),{...processIndex,referenceMs:decisionAt});
+    const material=prepareMaterialUpdates({details:detailRows,reports,ranked:legacyGrouped,decisionAt,rankPolicy,sourcePolicy:policy,agePolicy,processTransitions:processIndex.transitions});
+    const updateRows=material.entries.map(x=>x.row);
+    const priorMaterial=await recoverCache('edition-material-events.json');
+    let registry=null,verifiedUpdates=[],warning=null,materialEvents=priorMaterial?.entries??[];
+    try{
+     const incident=await build({activeLimit:rankPolicy.editionIntegrity.activeReportLimit,previous:await recoverCache('edition-incident-cache.json'),
+      namespace:'cnie-insight',readerRows:[...legacyGrouped,...updateRows,...material.witnessRows],boundIntake:combinedIntake,officialScopes,witnessReferenceMs:decisionAt});
+     if(!incident.publication.consumers.metrics.mainOrderPreserved)throw Error('Main rank order changed');
+     registry=incident.publication.registry;
+     const evidence=deriveFreshnessEvidence({details:detailRows,reports,registry,policy:common.mentionPolicy,
+      referenceMs:decisionAt,priorMaterialEvents:materialEvents,updateHours:rankPolicy.editionIntegrity.materialUpdateHours,
+      processPolicy:{...rankPolicy.editionIntegrity.materialProcessPolicy,mentionPolicy:common.mentionPolicy},originOf,processTransitions:processIndex.transitions});
+     verifiedUpdates=evidence.verifiedUpdates;materialEvents=evidence.materialEvents;
+     await atomicIfChanged(join(root,'edition-incident-cache.json'),incident.cache);
+    }catch(error){warning=error.message;console.warn('[Insight] Identity evidence unavailable; uncertain stories remain separate:',warning);}
+    const result=projectEditionIntegrity({candidates:legacyGrouped,rankLedger:rankLedger.editions,registry,verifiedUpdates,
+     decisionAt,rankPolicy,agePolicy,admissions:admissionIndex(admissionLedger),updateRows});
+    grouped=result.ranked;
+    for(const entry of material.entries)if(grouped.some(s=>s.id===entry.row.id)){
+     await atomicIfChanged(join(output,entry.row.detail),entry.detail);candidates.push(entry.row);
+    }
+    await atomicIfChanged(join(root,'edition-admission-ledger.json'),admissionLedger);
+    await atomicIfChanged(join(root,'edition-material-events.json'),{version:1,referenceMs:decisionAt,entries:materialEvents});
+    incidentAuthority={version:1,mode:registry?'source-supported':'unresolved',...result.incident,...(warning?{warning}:{})};
+    editionIntegrity={version:1,decisionAt,sourceReferenceMs:manifest.referenceMs,rankedAt:authority.rankedAt,
+     sourceManifestSha256:hash(manifest),clock:result.clock,metrics:result.metrics,admissionCount:admissionLedger.entries.length,materialCandidates:material.entries.length,materialEventCount:materialEvents.length,processEvidence:processIndex.metrics,officialScopes:officialScopes.size,capture:capture.diagnostics,...(warning?{warning}:{})};
+    await atomicIfChanged(join(root,'edition-article-witnesses.json'),capture.ledger);
+    if(capture.receipt)await atomicIfChanged(join(root,'edition-intake-receipt.json'),capture.receipt);
+    await atomicIfChanged(join(root,'edition-integrity-audit.json'),{...editionIntegrity,decisions:result.decisions,verifiedUpdates});
+   }
+   if(freshnessPath){
    const {deriveFreshnessEvidence}=await import('./news-intelligence/insight-freshness-evidence.mjs');
    const {projectInsightFreshness}=await import('../src/services/newsIntelligence/insightFreshness.mjs');
    const {projectLedgerAt}=await import('../src/services/newsIntelligence/ledgerAt.mjs');
@@ -247,7 +320,7 @@ try{
    console.log('[Insight freshness shadow]',JSON.stringify({sourceBriefings:receipt.sourceBriefings,
     qualifiedUpdates:evidence.metrics.qualifiedUpdates,visible:receipt.shadow.length,published:false}));
   }
-  if(incidentEnabled){
+  if(incidentEnabled&&!integrityEnabled){
    try{
     const incident=await build({activeLimit:Number(arg('--cnie-active-limit')??300),previous:await recoverCache('insight-incident-cache.json'),namespace:'cnie-insight'});
     if(!incident.publication.consumers.metrics.mainOrderPreserved)throw Error('Main rank order unexpectedly changed');
@@ -354,9 +427,9 @@ try{
  }
  const issueCount=new Set(grouped.map(s=>s.issueGroup)).size;
  const summaries=selectDistinctIssues(grouped,rankPolicy.storyLimit);
- const pool={version:1,referenceMs:manifest.referenceMs,preferenceFingerprint:authority.preferenceFingerprint,rankingPolicyVersion:authority.rankingPolicyVersion,agePolicy,...(incidentAuthority?{incidentAuthority}:{}),stories:grouped};
+ const pool={version:1,referenceMs:manifest.referenceMs,preferenceFingerprint:authority.preferenceFingerprint,rankingPolicyVersion:authority.rankingPolicyVersion,agePolicy,...(editionIntegrity?{editionIntegrity}:{}),...(incidentAuthority?{incidentAuthority}:{}),stories:grouped};
  const poolFile='candidates-'+hash(pool)+'.json';await atomicIfChanged(join(output,poolFile),pool);
- const publication={version:1,candidatePool:{file:poolFile,count:candidates.length,issueCount},selectionMode:'rolling-evidence',rankedAt:authority.rankedAt,referenceMs:manifest.referenceMs,rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,rankedCount:authority.rows.length,rankDiagnostics:authority.rankDiagnostics||null,semanticAvailable,rankCoverage,...(incidentAuthority?{incidentAuthority}:{}),editorialPolicy:{version:1,weights:validateEditorialWeights(rankPolicy.editorialWeights),ageDegradation:agePolicy},stories:summaries};
+ const publication={version:1,candidatePool:{file:poolFile,count:grouped.length,issueCount},selectionMode:'rolling-evidence',rankedAt:authority.rankedAt,referenceMs:manifest.referenceMs,rankingPolicyVersion:authority.rankingPolicyVersion,preferenceFingerprint:authority.preferenceFingerprint,rankedCount:authority.rows.length,rankDiagnostics:authority.rankDiagnostics||null,semanticAvailable,rankCoverage,...(editionIntegrity?{editionIntegrity}:{}),...(incidentAuthority?{incidentAuthority}:{}),editorialPolicy:{version:1,weights:validateEditorialWeights(rankPolicy.editorialWeights),ageDegradation:agePolicy},stories:summaries};
  // Publish full reader edition as one Git transaction. The rank trace and
  // unresolved evidence remain in producer storage, never in browser payload.
  if(graph.cache!==priorClaims)await atomic(join(root,'editorial-claim-cache.json'),graph.cache);
@@ -373,9 +446,9 @@ try{
  await atomic(join(root,'relationship-audit.json'),{version:policy.relationshipVersion,ledgerIndex:manifest.index,referenceMs:manifest.referenceMs,metrics:{...graph.metrics,rankSnapshots:rankCache.metrics,storyProjection:projectionCache.metrics,retrieval:retrieve.metrics,semanticScores:retrieve.scoreMetrics,projectionMs:Math.round(performance.now()-started)},rankDiagnostics:authority.rankDiagnostics||null,rankCoverage,anchors:audits});
  // No eligible new contribution is a real diagnostic, not permission to
  // replace a previously readable edition. Preserve its original clock.
- const publicationRecovery=!summaries.length||!previousPublication?.stories?.length||previousPublication.referenceMs>publication.referenceMs
+ const publicationRecovery=(!editionIntegrity&&!summaries.length)||!previousPublication?.stories?.length||previousPublication.referenceMs>publication.referenceMs
   ?await recoverReaderEdition(output,publication,atomicIfChanged):null;
- if(!summaries.length||publicationRecovery?.retained){
+ if((!editionIntegrity&&!summaries.length)||publicationRecovery?.retained){
   console.warn('[Insight] Empty or older projection; retaining available complete edition, if any');
  }else{
  const rotation=await preparePreviousEdition(output,previousPublication,publication,atomicIfChanged);

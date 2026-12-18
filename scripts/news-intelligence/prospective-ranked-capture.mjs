@@ -16,8 +16,8 @@ export function visibleRankAnchorUrls(stories,pool=[]){
   ...rows.flatMap(r=>anchorUrls(resolved(r,byId)))])];
 }
 
-function exactClaim({report,witness,clocks,policy,authority}){
- let admitted=witness,dateBasis='explicit-calendar-date';
+export function promoteScopedWeekdayWitness(witness,clocks,policy){
+ let admitted=witness;
  if(witness.precision==='facility-only'){
   const scopedSpans=[];
   for(const span of witness.spans){
@@ -29,10 +29,15 @@ function exactClaim({report,witness,clocks,policy,authority}){
    if([...span.matchAll(pattern)].length===1)scopedSpans.push(span.replace(pattern,'on '+first.dateKey));
   }
   if(scopedSpans.length){
-   admitted={...witness,precision:'dated-unit',spans:scopedSpans};
-   dateBasis='source-local-weekday-corroborated';
+   const derived={...witness,precision:'dated-unit',spans:scopedSpans,originalSpans:witness.spans,dateBasis:'source-local-weekday-corroborated'};
+   if(articleParentMentions(witness.url,derived,policy).length===1)admitted=derived;
   }
  }
+ return admitted;
+}
+
+function exactClaim({report,witness,clocks,policy,authority}){
+ const admitted=promoteScopedWeekdayWitness(witness,clocks,policy),dateBasis=admitted.dateBasis??'explicit-calendar-date';
  const [scope]=articleParentMentions(report.url,admitted,policy);
  if(!scope)return {reason:'no-exact-captured-unit-date'};
  const base=parentIncidentMentions(report,policy);

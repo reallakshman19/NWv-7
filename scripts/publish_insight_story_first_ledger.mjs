@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {sectionSourceSnapshot,archivedSectionSources} from './insight-story-first/sections-source-archive.mjs';
 import {reconcileLedger} from './insight-story-first/ledger.mjs';
 import {buildIndex} from './insight-story-first/retrieval.mjs';
+import {acquisitionReceipt} from './insight-story-first/source-acquisition-basis.mjs';
 const policy=JSON.parse(await readFile('config/insight_story_first.json','utf8'));
 const arg=name=>{const at=process.argv.indexOf(name);return at<0?null:process.argv[at+1];};
 const root=arg('--store')||'data/insight-story-first',source=arg('--source')||'public/newsdata';
@@ -12,7 +13,8 @@ const optional=async path=>{try{return await read(path);}catch(e){if(e.code==='E
 const current=await read(join(source,'insight_latest.json'));
 const snapshots=[current];
 // Sections acquisition is original source evidence; its rank is computed separately.
-try{const sections=sectionSourceSnapshot(await read(join(source,'sections_latest.json')));if(sections)snapshots.push(sections);}
+let mainSnapshot=null;
+try{mainSnapshot=await read(join(source,'sections_latest.json'));const sections=sectionSourceSnapshot(mainSnapshot);if(sections)snapshots.push(sections);}
 catch(error){console.warn('[Insight producer] Sections source unavailable:',error.message);}
 for(const name of (await readdir(source)).filter(n=>/^insight_20\d{2}-\d{2}-\d{2}\.json$/.test(n)).sort())snapshots.push(await read(join(source,name)));
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
@@ -33,7 +35,7 @@ const write=async(name,value)=>{const path=join(root,name);await writeFile(path+
 const shards=[];for(const [day,records] of [...groups].sort(([a],[b])=>a.localeCompare(b))){const name=day+'-'+digest(records)+'.json';await write(name,records);shards.push(name);}
 const persistentIndex={policyKey:index.policyKey,documents:index.documents};
 const indexName='index-'+digest(persistentIndex)+'.json';await write(indexName,persistentIndex);
-await write('manifest.json',{version:1,referenceMs,shards,index:indexName,metrics:ledger.metrics,indexMetrics:index.metrics,archivedSectionEditions:archived.snapshots.length});
+await write('manifest.json',{version:1,referenceMs,sourceAcquisitions:{native:acquisitionReceipt(current),main:acquisitionReceipt(mainSnapshot)},shards,index:indexName,metrics:ledger.metrics,indexMetrics:index.metrics,archivedSectionEditions:archived.snapshots.length});
 // The checked-in producer store is not part of public/; the reader must never download it.
 // Remove superseded shards only after the new manifest is complete.
 const {unlink}=await import('node:fs/promises');const keep=new Set([...shards,indexName,'manifest.json']);for(const name of await readdir(root))if(/^(20\d{2}-\d{2}-\d{2}|index)-[a-f0-9]{64}\.json$/.test(name)&&!keep.has(name))await unlink(join(root,name));

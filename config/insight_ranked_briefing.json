@@ -25,5 +25,85 @@
       "polarity",
       "quantity"
     ]
+  },
+  "editionIntegrity": {
+    "version": 1,
+    "normalHours": 48,
+    "materialUpdateHours": 24,
+    "articleEvidenceHosts": [
+      "thehindu.com",
+      "www.thehindu.com",
+      "hindustantimes.com",
+      "www.hindustantimes.com",
+      "ndtv.com",
+      "www.ndtv.com",
+      "economictimes.indiatimes.com",
+      "timesofindia.indiatimes.com",
+      "indianexpress.com",
+      "www.indianexpress.com",
+      "livemint.com",
+      "www.livemint.com",
+      "thehindubusinessline.com",
+      "www.thehindubusinessline.com",
+      "bbc.com",
+      "www.bbc.com",
+      "bbc.co.uk",
+      "www.bbc.co.uk",
+      "dw.com",
+      "www.dw.com",
+      "arstechnica.com",
+      "www.arstechnica.com",
+      "thearabianstories.com",
+      "www.thearabianstories.com",
+      "timesofoman.com",
+      "www.timesofoman.com",
+      "dtnext.in",
+      "www.dtnext.in"
+    ],
+    "activeReportLimit": 300,
+    "readerPollMinutes": 5,
+    "retainedRankedCaptureHours": 120,
+    "retainedRankedCaptureLimit": 16,
+    "readerRequestTimeoutMs": 12000,
+    "officialReleaseHosts": [
+      "pib.gov.in",
+      "www.pib.gov.in"
+    ],
+    "officialReleaseIssuers": [
+      "Ministry of Coal"
+    ],
+    "officialReleaseClockOffset": "+05:30",
+    "officialReleaseCaptureLimit": 4,
+    "officialReleaseUrls": [
+      "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2349197&lang=2&reg=48"
+    ],
+    "materialProcessPolicy": {
+      "maxTransitionHours": 120,
+      "families": [
+        "fiscal-budget",
+        "numbered-instrument",
+        "named-infrastructure",
+        "docket",
+        "dated-service-outage",
+        "bilateral-instrument"
+      ],
+      "jurisdictions": [
+        "India",
+        "Oman",
+        "Gujarat",
+        "Haryana",
+        "Kerala",
+        "West Bengal",
+        "Senegal",
+        "United States",
+        "United Kingdom",
+        "Japan",
+        "France",
+        "Germany",
+        "China",
+        "Australia",
+        "Canada"
+      ]
+    }
   }
 }

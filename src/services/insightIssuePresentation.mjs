@@ -53,7 +53,10 @@ export function selectDistinctIssues(ranked,limit){
   if(!groups.has(group))groups.set(group,[]);
   groups.get(group).push(story);
  }
- return [...groups.values()].slice(0,limit).map(([lead,...others])=>({
-  ...lead,alternateBriefings:others.map(s=>({id:s.id,title:s.title,detail:s.detail,dayCount:s.dayCount,reportCount:s.reportCount,...(s.anchorUrl?{anchorUrl:s.anchorUrl}:{}),...(s.imageUrl?{imageUrl:s.imageUrl}:{}),...(s.imageMedia!==undefined?{imageMedia:s.imageMedia}:{})}))
- }));
+ return [...groups.values()].slice(0,limit).map(([lead,...others])=>{
+  const asBriefing=s=>({id:s.id,title:s.title,detail:s.detail,dayCount:s.dayCount,reportCount:s.reportCount,...(s.anchorUrl?{anchorUrl:s.anchorUrl}:{}),...(s.imageUrl?{imageUrl:s.imageUrl}:{}),...(s.imageMedia!==undefined?{imageMedia:s.imageMedia}:{}),...(s.angleLabels?{angleLabels:s.angleLabels}:{})});
+  const nested=[...(lead.alternateBriefings??[]),...others.flatMap(s=>[asBriefing(s),...(s.alternateBriefings??[])])];
+  const seen=new Set([lead.id]);
+  return {...lead,alternateBriefings:nested.filter(row=>row.id&&!seen.has(row.id)&&seen.add(row.id))};
+ });
 }

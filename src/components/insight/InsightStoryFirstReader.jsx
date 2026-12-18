@@ -24,6 +24,8 @@ import InsightReaderMedia from './InsightReaderMedia.jsx';
 import InsightRelatedCoverage from './InsightRelatedCoverage.jsx';
 import InsightIdentifierVenn from './InsightIdentifierVenn.jsx';
 import {relatedCoverageForEdition} from '../../services/insightRelatedCoverage.mjs';
+import {insightDatasetBase,saveInsightDatasetBase} from '../../utils/publicationUrls.js';
+import {classifyEditionFreshness} from '../../services/newsIntelligence/editionFreshness.mjs';
 import {storyFirstMediaRow} from '../../services/insightStoryFirstMedia.js';
 // Same layout breakpoint as InsightBriefing.css; no user-agent guessing.
 const mobileQuery='(max-width:720px)';
@@ -50,6 +52,9 @@ function StoryReader({publication,authority}){
  // A different producer preference profile must not silently impersonate
  // the user's ranking. Allow the actual published edition on explicit request.
  const [showPublished,setShowPublished]=useState(false);
+ const [dataRoot,setDataRoot]=useState(insightDatasetBase);
+ const [dataRootError,setDataRootError]=useState(null);
+ const saveDataRoot=()=>{try{setDataRoot(saveInsightDatasetBase(dataRoot));setDataRootError(null);publication.refresh();}catch(e){setDataRootError(e.message);}};
  const incompatible=manifest.preferenceFingerprint!==fingerprint;
  const referenceOnly=incompatible&&showPublished;
  const edition=useMemo(()=>selectStoryFirstEdition(personal.stories?{...manifest,stories:personal.stories}:manifest,referenceOnly?null:authority,referenceOnly?manifest.preferenceFingerprint:fingerprint),[manifest,authority,fingerprint,personal.stories,referenceOnly]);
@@ -77,6 +82,8 @@ function StoryReader({publication,authority}){
  const openRelated=story=>{choose(story);requestAnimationFrame(()=>headingRef.current?.focus());};
  const back=()=>{setMobileDetail(false);requestAnimationFrame(()=>listRef.current?.querySelector('[aria-current="true"]')?.focus({preventScroll:true}));};
  const published=edition.provenance!=='current-rank';
+ const stages=classifyEditionFreshness({status:publication.status,manifest,observedAt:Math.max(publication.observedAt,publication.statusObservedAt??0),
+  cached:publication.cached,error:publication.error,readerDigest:publication.readerDigest,maxAgeHours:insightPolicy.freshMaxAgeHours});
  const stale=publication.observedAt-manifest.referenceMs>insightPolicy.freshMaxAgeHours*3600000;
  return <div className="page-container insight-page">
   <Header title="Insight" stateLabel={privateReview?'Private review':published?'Published intelligence':'Current ranking'} stateType={published?'stale':'live'} shellRuntimeProps={shellRuntimeProps} actions={<button type="button" className="header__action-btn" aria-label="Refresh Insight publication" onClick={publication.refresh}>↻</button>}/>
@@ -88,7 +95,20 @@ function StoryReader({publication,authority}){
       <p className="ib-meta">{edition.provenance==='rolling-reference'?'Recent Top Stories coverage':published?'Published Top Stories coverage':'Current Top Stories ranking'} · {edition.rankedAt?new Date(edition.rankedAt).toLocaleString():''} · {edition.rankedCount} ranked reports</p>
       {privateReview&&<p className="ib-meta" data-insight-private-review>{manifest.reviewedRankedPreview.projection==='display-boundary'?'Private replay. Source evidence was captured after this edition; grouping is applied after ranking.':'Private review. The ranked list is fixed for this replay.'}</p>}
       {!privateReview&&manifest.rankCoverage&&<details className="ib-meta"><summary>About this edition</summary>{manifest.rankCoverage.editionCount} news editions reviewed · {manifest.rankCoverage.candidateCount} previously ranked reports · {manifest.candidatePool?.issueCount??manifest.candidatePool?.count} topics available</details>}
-      {(stale||publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.error||(stale?'Historical publication; latest update unavailable':publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition')} aria-label="Publication warning">⚠</span>}
+      {!privateReview&&<details className="ib-meta"><summary>Refresh status — acquisition: {stages.acquisition}; publication: {stages.publication}; reader: {stages.reader}</summary>
+        <p>Insight acquisition: {stages.nativeAcquisition} · {stages.nativeAcquiredAt?new Date(stages.nativeAcquiredAt).toLocaleString():'unknown'}</p>
+        <p>Main acquisition: {stages.mainAcquisition} · {stages.mainAcquiredAt?new Date(stages.mainAcquiredAt).toLocaleString():'unknown'}</p>
+        <p>Edition sealed: {stages.decisionAt?new Date(stages.decisionAt).toLocaleString():'unknown'}</p>
+        <p>Publication status checked: {stages.statusCheckedAt?new Date(stages.statusCheckedAt).toLocaleString():'unknown'}</p>
+        <p>Reader served edition: {stages.servedReferenceMs?new Date(stages.servedReferenceMs).toLocaleString():'unknown'} · {stages.receiptMatch===true?'digest verified':stages.receiptMatch===false?'digest mismatch':'digest unverified'}</p>
+        <p>Reader checked: {new Date(publication.observedAt).toLocaleString()}</p>
+        {publication.delivery&&<p>Data origin: {new URL(publication.delivery.url,globalThis.location.href).origin}{publication.delivery.committedAt?' · '+(publication.delivery.reportedRevision?'origin-reported commit ':'committed ')+new Date(publication.delivery.committedAt).toLocaleString():''}{publication.delivery.reportedRevision?' · '+publication.delivery.reportedRevision.slice(0,12):''}</p>}
+        {publication.statusDelivery&&<p>Status origin: {new URL(publication.statusDelivery.url,globalThis.location.href).origin}</p>}
+        <label>Independent Insight data endpoint <input type="url" value={dataRoot} onChange={e=>setDataRoot(e.target.value)} placeholder="Public HTTPS dataset root"/></label>
+        <button type="button" onClick={saveDataRoot}>Save and refresh</button>
+        {dataRootError&&<p role="alert">{dataRootError}</p>}
+       </details>}
+       {(stale||publication.cached||publication.error||!manifest.semanticAvailable)&&<span title={publication.error||(stale?'Historical publication; latest update unavailable':publication.cached?'Cached publication; freshness may be reduced':'Semantic candidate retrieval unavailable in this edition')} aria-label="Publication warning">⚠</span>}
       {edition.provenance==='incompatible-preferences'&&<p>Published ranking uses a different news preference profile. Current evidence is not yet available. <button type="button" onClick={()=>setShowPublished(true)}>Read published reference</button></p>}
       {publication.previous&&<p role="status">Reading the previous published edition. <button type="button" onClick={publication.refresh}>Try latest edition</button></p>}
       {referenceOnly&&<p role="status">Reading the published reference, not your personal ranking. <button type="button" onClick={()=>{setShowPublished(false);setMobileDetail(false);}}>Return to my preferences</button></p>}
@@ -97,7 +117,7 @@ function StoryReader({publication,authority}){
       {edition.stories.map((story,i)=><div key={story.id} className={'ib-story-card'+(current?.id===story.id?' ib-story-card-selected':'')}>
        <button type="button" className="ib-event" aria-current={current?.id===story.id?'true':undefined} onClick={()=>choose(story)}>
         <strong className="ib-story-headline">{i+1}. {story.rankedTitle||story.title}</strong>
-        <span className="ib-meta" data-top-story-rank={story.topRank} data-insight-angle-count={story.angleCount}>{story.topRankAt?'Previously in Top Stories #'+story.topRank+' ('+new Date(story.topRankAt).toLocaleDateString()+')':'Top Stories #'+story.topRank} · {story.editorialEvidence?story.editorialEvidence.contributions+' reported details':story.angleCount+' angles'}{Number.isInteger(story.dayCount)?' · '+story.dayCount+' days':''}{story.alternateBriefings?.length?' · '+(story.alternateBriefings.length+1)+' briefings':''}</span>
+        <span className="ib-meta" data-top-story-rank={story.topRank} data-insight-angle-count={story.angleCount}>{story.topRankAt?'Previously in Top Stories #'+story.topRank+' ('+new Date(story.topRankAt).toLocaleDateString()+')':story.topRank?'Top Stories #'+story.topRank:'Verified development of a previously ranked story'} · {story.editorialEvidence?story.editorialEvidence.contributions+' reported details':story.angleCount+' angles'}{Number.isInteger(story.dayCount)?' · '+story.dayCount+' days':''}{story.alternateBriefings?.length?' · '+(story.alternateBriefings.length+1)+' briefings':''}</span>
 
        </button>
        {prefs.showImages&&(!mobile||!mobileDetail)&&<InsightReaderMedia row={mediaById.get(story.id)} placement="list" decodeBeforeReveal/>}
@@ -114,7 +134,7 @@ function StoryReader({publication,authority}){
         setAlternate(id===current.id?null:id);setFocusAngle(null);
         requestAnimationFrame(()=>headingRef.current?.focus());
        }}/>}
-       {!current.reviewedCoverage&&current.alternateBriefings?.length>0&&<details className="ib-coverage-note"><summary>Other angles on this issue ({current.alternateBriefings.length})</summary><p className="ib-meta">{current.episodeStatus==='source-supported'?'These briefings cover the same incident. Updates and reactions retain their own sources and dates.':'Explore different reports on this issue. Each briefing retains its own sources.'}</p>{[current,...current.alternateBriefings].map(s=><p key={s.id}><button type="button" aria-pressed={shownStory.id===s.id} onClick={()=>{setAlternate(s.id===current.id?null:s.id);setFocusAngle(null);}}>{s.title}</button></p>)}</details>}
+       {!current.reviewedCoverage&&current.alternateBriefings?.length>0&&<details className="ib-coverage-note"><summary>Other angles on this issue ({current.alternateBriefings.length})</summary><p className="ib-meta">{current.episodeStatus==='source-supported'?'These briefings cover the same incident. Updates and reactions retain their own sources and dates.':'Explore different reports on this issue. Each briefing retains its own sources.'}</p>{[current,...current.alternateBriefings].map(s=><p key={s.id}><button type="button" aria-pressed={shownStory.id===s.id} onClick={()=>{setAlternate(s.id===current.id?null:s.id);setFocusAngle(null);}}>{s.title}</button>{s.angleLabels?.length>0&&<span className="ib-meta"> · {s.angleLabels.join(', ')}</span>}</p>)}</details>}
        {!alternateStory&&<InsightRelatedCoverage key={current.id} matches={related?.get(current.id)} stories={edition.stories} onOpen={openRelated}/>}
        <InsightIdentifierVenn key={shownStory.id+':'+manifest.referenceMs} story={shownStory} detail={detail} stories={compareStories} recommended={related?.get(current.id)}/>
        {!alternateStory&&current.originSummary?<details className="ib-meta"><summary>{current.reportCount} reports · view sources</summary><span className="ib-meta">{current.originSummary.creditedAgencies.length} credited agencies · {current.originSummary.publisherEstimates.length} likely original publishers · {current.originSummary.unverifiedReports} reports with unclear origin · {current.reportCount} reports <span title="These are source-evidence categories, not proof of independent journalism">ⓘ</span></span></details>:!alternateStory&&Number.isInteger(current.originCount)&&<span className="ib-meta">{current.originCount} estimated reporting sources · {current.reportCount} reports</span>}

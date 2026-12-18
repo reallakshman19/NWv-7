@@ -18,7 +18,7 @@ export async function inspectReaderEdition(directory,name='manifest.json'){
   const manifest=await load(name);
   if(manifest.version!==1||!Number.isFinite(manifest.referenceMs)||manifest.referenceMs<=0||
      !Number.isFinite(manifest.rankedAt)||manifest.rankedAt<=0||manifest.rankedAt>manifest.referenceMs||
-     !Array.isArray(manifest.stories)||!manifest.stories.length)throw Error('Missing usable manifest stories or clock');
+     !Array.isArray(manifest.stories)||(!manifest.stories.length&&manifest.editionIntegrity?.metrics?.eligible!==0))throw Error('Missing usable manifest stories or clock');
   function add(story){
    for(const row of [story,...(story.alternateBriefings||[])]){
     if(typeof row.id!=='string'||!detailName.test(row.detail))throw Error('Invalid story detail reference');
@@ -64,7 +64,7 @@ export async function recoverReaderEdition(directory,next,write){
  const previous=await inspectReaderEdition(directory,previousManifestName);
  const complete=[current,previous].filter(e=>e.status==='available').sort((a,b)=>b.manifest.referenceMs-a.manifest.referenceMs);
  const best=complete[0];
- if(best&&(!next?.stories?.length||best.manifest.referenceMs>next.referenceMs)){
+ if(best&&((!next?.stories?.length&&next?.editionIntegrity?.metrics?.eligible!==0)||best.manifest.referenceMs>next.referenceMs)){
   if(best!==current)await write(join(directory,'manifest.json'),best.manifest);
   return {retained:true,referenceMs:best.manifest.referenceMs};
  }
