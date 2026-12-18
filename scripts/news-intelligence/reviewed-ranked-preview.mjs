@@ -16,6 +16,8 @@ const context=r=>({id:r.id,title:r.title,detail:r.detail,anchorUrl:r.anchorUrl,d
 export function projectReviewedRankedPreview({pinned,rankLedger,proof,now=Date.now(),limit=10}){
  const {manifest:baseline,pool}=pinned;
  const time=proof?.observedReferenceMs;
+ const displayBoundary=proof?.projection==='display-boundary';
+ if(proof?.projection!==undefined&&!displayBoundary)throw Error('Unknown private projection method');
  if(proof?.version!==1||proof.manifestSha256!==pinned.manifestSha256||
   !clock(time)||time<=baseline.referenceMs||time>now||
   !Array.isArray(proof.authority)||!proof.authority.length||proof.authority.length>32||
@@ -32,7 +34,7 @@ export function projectReviewedRankedPreview({pinned,rankLedger,proof,now=Date.n
  const checked=projectExactIncidentAttachments({authority:proof.authority,claims:proof.claims,referenceMs:time});
  if(!checked.attachments.length)throw Error('Reviewed proof has no exact scoped attachments');
  const eventByUrl=new Map(checked.attachments.map(x=>[x.reportId,x.incidentId]));
- const originalKeys=new Set(pool.stories.map(r=>r.issueGroup||r.id));
+ const originalKeys=new Set(pool.stories.flatMap(r=>[r.id,r.issueGroup,r.eventId,r.episodeId].filter(Boolean)));
  const covered=new Map();
  const ranked=pool.stories.map(r=>{
   const anchors=[...new Set([r.anchorUrl,...(r.rankAnchors??[]).map(a=>a.url)].filter(Boolean))];
@@ -43,6 +45,10 @@ export function projectReviewedRankedPreview({pinned,rankLedger,proof,now=Date.n
   return {...r,issueGroup:event,eventId:event,episodeId:event,episodeStatus:'source-supported'};
  });
  if(!covered.size)throw Error('Reviewed proof matched no fully witnessed briefing');
+ const publishedLeadIds=new Set(baseline.stories.map(r=>r.id));
+ const qualifiedDisplayGroups=new Map([...covered].filter(([,rows])=>rows.filter(r=>publishedLeadIds.has(r.id)).length>=2));
+ if(displayBoundary&&(!qualifiedDisplayGroups.size||proof.materialUpdates.length))
+  throw Error('Display-boundary replay requires two verified published leads and no freshness renewals');
  const rankedByUrl=new Map(ranked.map(r=>[r.anchorUrl,r]));
  const verifiedUpdates=proof.materialUpdates.filter(u=>{
   if(!u||u.anchorUrl===u.updateUrl||!covered.has(u.eventId)||
@@ -52,20 +58,35 @@ export function projectReviewedRankedPreview({pinned,rankLedger,proof,now=Date.n
   const claim=proof.claims.find(c=>c.reportId===u.updateUrl);
   return Boolean(claim&&claim.observedAt<=u.observedAt&&u.evidenceVersions.includes(claim.sourceVersion));
  });
- const eligible=projectInsightFreshness({ranked,rankLedger,referenceMs:time,verifiedUpdates,limit});
- const cards=eligible.stories.map(r=>{
-  const matches=covered.get(r.episodeId);
+ const eligible=projectInsightFreshness({ranked:displayBoundary?pool.stories:ranked,rankLedger,referenceMs:time,
+  verifiedUpdates:displayBoundary?[]:verifiedUpdates,limit:displayBoundary?pool.stories.length:limit});
+ let selected=eligible.stories;
+ if(displayBoundary){
+  const eventById=new Map([...qualifiedDisplayGroups].flatMap(([event,rows])=>
+   rows.filter(r=>publishedLeadIds.has(r.id)).map(r=>[r.id,event])));
+  const seen=new Set();
+  selected=eligible.stories.flatMap(row=>{
+   const event=eventById.get(row.id);
+   if(!event)return [row];
+   if(seen.has(event))return [];
+   seen.add(event);
+   return [{...row,eventId:event,episodeId:event,episodeStatus:'source-supported'}];
+  }).slice(0,limit);
+ }
+ const cards=selected.map(r=>{
+  const matches=(displayBoundary?qualifiedDisplayGroups:covered).get(r.episodeId);
   if(!matches)return r;
   // Related content is selected by checked identity, not by freshness or a
   // legacy overlap. Keep full history outside rank and authority decisions.
   return {...r,episodeStatus:'source-supported',
    alternateBriefings:matches.filter(s=>s.id!==r.id).map(context),
-   reviewedCoverage:{briefings:matches.length,clock:'prospective-review'}};
+   reviewedCoverage:{briefings:matches.length,clock:displayBoundary?'prospective-display':'prospective-review'}};
  });
- return {manifest:{...baseline,candidatePool:undefined,stories:cards,reviewedRankedPreview:{version:1,observedAt:time,published:false}},
+ return {manifest:{...baseline,candidatePool:undefined,stories:cards,reviewedRankedPreview:{version:1,observedAt:time,published:false,...(displayBoundary?{projection:'display-boundary'}:{})}},
   audit:{pinnedManifestSha256:pinned.manifestSha256,observedAt:time,briefingsPreserved:pool.stories.length,
    attachmentCount:checked.attachments.length,matchedBriefings:[...covered.values()].reduce((n,a)=>n+a.length,0),
-   cardIds:cards.map(r=>r.id),decisions:eligible.decisions,acceptedUpdates:verifiedUpdates.length,
+   cardIds:cards.map(r=>r.id),decisions:eligible.decisions,acceptedUpdates:displayBoundary?0:verifiedUpdates.length,
+   ...(displayBoundary?{sameClockLeadIds:eligible.stories.slice(0,limit).map(r=>r.id),projection:'display-boundary'}:{}),
    eventCounts:[...covered].map(([event,rows])=>({event,briefings:rows.length})),published:false}};
 }
 

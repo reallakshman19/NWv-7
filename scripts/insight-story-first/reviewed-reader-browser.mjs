@@ -85,6 +85,10 @@ try{
    await region.getByRole('status').getByText('0 matching briefings').waitFor();
    await field.clear();
    assert.equal(await region.locator('[data-insight-open-briefing]').count(),ordered.length);
+   const alternate=ordered.find(row=>row.id!==card.id);
+   assert.ok(alternate);
+   await region.locator(`[data-insight-open-briefing="${alternate.id}"]`).click();
+   await page.waitForFunction(id=>document.querySelector('.ib-detail')?.getAttribute('data-insight-loaded-detail-id')===id,alternate.id);
    await region.getByRole('button',{name:'Back to lead briefing'}).click();
    await page.waitForFunction(id=>document.querySelector('.ib-detail')?.getAttribute('data-insight-loaded-detail-id')===id,card.id);
    if(viewport.width<=720){
@@ -99,7 +103,7 @@ try{
    results.push({viewport,visibleCards:await cards.count(),opened,coldDetails,detailSuccess:[...detailSuccess],filterAndReturn:true,witnessVerified,errors});
   }finally{await browserContext.close();}
  }
- await writeFile(out,JSON.stringify({mode:'loopback-actual-insight-reader',servedManifest:manifest.referenceMs,prototype:true,published:false,results},null,2)+'\n');
+ await writeFile(out,JSON.stringify({mode:'loopback-actual-insight-reader',servedManifest:manifest.referenceMs,projection:manifest.reviewedRankedPreview.projection??'reviewed',prototype:true,published:false,results},null,2)+'\n');
 }finally{
  await browser?.close();
  await server.close();

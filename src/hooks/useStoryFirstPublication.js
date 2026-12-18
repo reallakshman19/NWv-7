@@ -17,6 +17,7 @@ function validReaderManifest(value){
  const host=globalThis.location?.hostname;
  return ['localhost','127.0.0.1','[::1]'].includes(host)&&
   value.reviewedRankedPreview?.version===1&&value.reviewedRankedPreview.published===false&&
+  [undefined,'display-boundary'].includes(value.reviewedRankedPreview.projection)&&
   Number.isSafeInteger(value.reviewedRankedPreview.observedAt)&&value.reviewedRankedPreview.observedAt>value.referenceMs;
 }
 let inMemory=null,manifestRead=false,detailMemory=null;
