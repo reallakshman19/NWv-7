@@ -1,5 +1,5 @@
 {
-  "generatedAt": 1797641070323,
+  "generatedAt": 1797645827256,
   "policyVersion": "insight-source-policy-v3-direct-publishers",
   "reportVersion": "insight-source-policy-report-v1",
   "schemaVersion": 1,
@@ -90,17 +90,17 @@
   },
   "sourceCount": 16,
   "sourceHealthPolicy": {
-    "generatedAt": 1797641070323,
+    "generatedAt": 1797645827256,
     "policyVersion": "insight-source-health-policy-v1",
     "schemaVersion": 1,
     "slotReports": {
       "minus12h": {
-        "activeCount": 10,
+        "activeCount": 8,
         "feedCount": 11,
         "feeds": [
           {
             "backoffReason": "",
-            "healthScore": 0.9768,
+            "healthScore": 1.0,
             "source": "The Hindu Opinion",
             "sourceGroup": "the_hindu",
             "tier": "A",
@@ -109,7 +109,7 @@
           },
           {
             "backoffReason": "",
-            "healthScore": 0.9768,
+            "healthScore": 1.0,
             "source": "BBC World",
             "sourceGroup": "bbc",
             "tier": "A",
@@ -118,7 +118,7 @@
           },
           {
             "backoffReason": "",
-            "healthScore": 0.9768,
+            "healthScore": 1.0,
             "source": "The Hindu Intl",
             "sourceGroup": "the_hindu",
             "tier": "A",
@@ -127,7 +127,7 @@
           },
           {
             "backoffReason": "",
-            "healthScore": 0.9768,
+            "healthScore": 1.0,
             "source": "Ars Technica",
             "sourceGroup": "ars_technica",
             "tier": "B",
@@ -136,7 +136,7 @@
           },
           {
             "backoffReason": "",
-            "healthScore": 0.9768,
+            "healthScore": 1.0,
             "source": "The Arabian Stories Oman",
             "sourceGroup": "the_arabian_stories",
             "tier": "B",
@@ -145,7 +145,7 @@
           },
           {
             "backoffReason": "",
-            "healthScore": 0.9768,
+            "healthScore": 1.0,
             "source": "Al Jazeera",
             "sourceGroup": "al_jazeera",
             "tier": "B",
@@ -154,7 +154,7 @@
           },
           {
             "backoffReason": "",
-            "healthScore": 0.9768,
+            "healthScore": 1.0,
             "source": "Google News Reuters search",
             "sourceGroup": "google_news",
             "tier": "B",
@@ -163,30 +163,12 @@
           },
           {
             "backoffReason": "",
-            "healthScore": 0.9768,
+            "healthScore": 1.0,
             "source": "Gadgets 360",
             "sourceGroup": "gadgets360",
             "tier": "B",
             "topic": "tech",
             "url": "https://feeds.feedburner.com/gadgets360-latest"
-          },
-          {
-            "backoffReason": "",
-            "healthScore": 0.05,
-            "source": "Indian Express Explained",
-            "sourceGroup": "indian_express",
-            "tier": "A",
-            "topic": "analysis",
-            "url": "https://indianexpress.com/section/explained/feed/"
-          },
-          {
-            "backoffReason": "",
-            "healthScore": 0.05,
-            "source": "Indian Express India",
-            "sourceGroup": "indian_express",
-            "tier": "A",
-            "topic": "india",
-            "url": "https://indianexpress.com/section/india/feed/"
           },
           {
             "backoffReason": "zero-item backoff for dw",
@@ -196,17 +178,35 @@
             "tier": "A",
             "topic": "world",
             "url": "https://rss.dw.com/rdf/rss-en-all"
+          },
+          {
+            "backoffReason": "recent failure backoff for indian_express",
+            "healthScore": 0.05,
+            "source": "Indian Express Explained",
+            "sourceGroup": "indian_express",
+            "tier": "A",
+            "topic": "analysis",
+            "url": "https://indianexpress.com/section/explained/feed/"
+          },
+          {
+            "backoffReason": "recent failure backoff for indian_express",
+            "healthScore": 0.05,
+            "source": "Indian Express India",
+            "sourceGroup": "indian_express",
+            "tier": "A",
+            "topic": "india",
+            "url": "https://indianexpress.com/section/india/feed/"
           }
         ],
-        "suppressedCount": 1
+        "suppressedCount": 3
       },
       "minus24h": {
-        "activeCount": 4,
+        "activeCount": 5,
         "feedCount": 5,
         "feeds": [
           {
             "backoffReason": "",
-            "healthScore": 1.0,
+            "healthScore": 0.989,
             "source": "Mint Markets",
             "sourceGroup": "mint",
             "tier": "A",
@@ -215,7 +215,7 @@
           },
           {
             "backoffReason": "",
-            "healthScore": 1.0,
+            "healthScore": 0.989,
             "source": "Business Line",
             "sourceGroup": "business_line",
             "tier": "A",
@@ -224,7 +224,7 @@
           },
           {
             "backoffReason": "",
-            "healthScore": 1.0,
+            "healthScore": 0.989,
             "source": "Indian Express Business",
             "sourceGroup": "indian_express",
             "tier": "A",
@@ -233,7 +233,7 @@
           },
           {
             "backoffReason": "",
-            "healthScore": 1.0,
+            "healthScore": 0.989,
             "source": "ESPNcricinfo",
             "sourceGroup": "espn",
             "tier": "B",
@@ -241,7 +241,7 @@
             "url": "https://www.espncricinfo.com/rss/content/story/feeds/0.xml"
           },
           {
-            "backoffReason": "zero-item backoff for economic_times",
+            "backoffReason": "",
             "healthScore": 0.2,
             "source": "ET Markets",
             "sourceGroup": "economic_times",
@@ -250,7 +250,7 @@
             "url": "https://economictimes.indiatimes.com/rssfeeds/1368519714.cms"
           }
         ],
-        "suppressedCount": 1
+        "suppressedCount": 0
       },
       "minus4h": {
         "activeCount": 4,
@@ -268,15 +268,6 @@
           {
             "backoffReason": "",
             "healthScore": 1.0,
-            "source": "Times of India",
-            "sourceGroup": "times_of_india",
-            "tier": "B",
-            "topic": "national",
-            "url": "https://timesofindia.indiatimes.com/rssfeeds/296589292.cms"
-          },
-          {
-            "backoffReason": "",
-            "healthScore": 1.0,
             "source": "Hindustan Times",
             "sourceGroup": "hindustan_times",
             "tier": "B",
@@ -285,7 +276,16 @@
           },
           {
             "backoffReason": "",
-            "healthScore": 1.0,
+            "healthScore": 0.989,
+            "source": "Times of India",
+            "sourceGroup": "times_of_india",
+            "tier": "B",
+            "topic": "national",
+            "url": "https://timesofindia.indiatimes.com/rssfeeds/296589292.cms"
+          },
+          {
+            "backoffReason": "",
+            "healthScore": 0.989,
             "source": "NDTV India",
             "sourceGroup": "ndtv",
             "tier": "B",
@@ -357,19 +357,19 @@
         "feeds": {
           "https://feeds.bbci.co.uk/news/world/rss.xml": {
             "feedUrl": "https://feeds.bbci.co.uk/news/world/rss.xml",
-            "items": 21,
-            "lastCheckedAt": 1797631069329,
-            "lastNonZeroSuccess": 1797631069329,
-            "lastSuccess": 1797631069329,
+            "items": 22,
+            "lastCheckedAt": 1797645819535,
+            "lastNonZeroSuccess": 1797645819535,
+            "lastSuccess": 1797645819535,
             "ok": true,
             "status": "ok",
             "zeroItemRuns": 0
           }
         },
-        "items": 21,
-        "lastCheckedAt": 1797631069329,
-        "lastNonZeroSuccess": 1797631069329,
-        "lastSuccess": 1797631069329,
+        "items": 22,
+        "lastCheckedAt": 1797645819535,
+        "lastNonZeroSuccess": 1797645819535,
+        "lastSuccess": 1797645819535,
         "ok": true,
         "status": "ok",
         "zeroItemRuns": 0
@@ -469,18 +469,18 @@
           "https://economictimes.indiatimes.com/rssfeeds/1977021501.cms": {
             "feedUrl": "https://economictimes.indiatimes.com/rssfeeds/1977021501.cms",
             "items": 40,
-            "lastCheckedAt": 1797641063581,
-            "lastNonZeroSuccess": 1797641063581,
-            "lastSuccess": 1797641063581,
+            "lastCheckedAt": 1797645819535,
+            "lastNonZeroSuccess": 1797645819535,
+            "lastSuccess": 1797645819535,
             "ok": true,
             "status": "ok",
             "zeroItemRuns": 0
           }
         },
         "items": 40,
-        "lastCheckedAt": 1797641063581,
-        "lastNonZeroSuccess": 1797641063581,
-        "lastSuccess": 1797641063581,
+        "lastCheckedAt": 1797645819535,
+        "lastNonZeroSuccess": 1797645819535,
+        "lastSuccess": 1797645819535,
         "lastZeroItemAt": 1797601547108,
         "ok": true,
         "status": "ok",
@@ -501,7 +501,7 @@
     {
       "configuredFeeds": 3,
       "health": {
-        "feedUrl": "https://indianexpress.com/section/business/feed/",
+        "feedUrl": "https://indianexpress.com/section/explained/feed/",
         "feeds": {
           "https://indianexpress.com/section/business/feed/": {
             "feedUrl": "https://indianexpress.com/section/business/feed/",
@@ -517,36 +517,37 @@
           "https://indianexpress.com/section/explained/feed/": {
             "feedUrl": "https://indianexpress.com/section/explained/feed/",
             "items": 0,
-            "lastCheckedAt": 1797615812737,
+            "lastCheckedAt": 1797645819535,
             "lastError": "403 Client Error: Forbidden for url: https://indianexpress.com/section/explained/feed/",
-            "lastFailure": 1797615812737,
+            "lastFailure": 1797645819535,
             "lastNonZeroSuccess": 1797598547748,
             "lastSuccess": 1797598547748,
             "ok": false,
             "status": "fail",
-            "zeroItemRuns": 1
+            "zeroItemRuns": 2
           },
           "https://indianexpress.com/section/india/feed/": {
             "feedUrl": "https://indianexpress.com/section/india/feed/",
             "items": 0,
-            "lastCheckedAt": 1797615812737,
+            "lastCheckedAt": 1797645819535,
             "lastError": "403 Client Error: Forbidden for url: https://indianexpress.com/section/india/feed/",
-            "lastFailure": 1797615812737,
+            "lastFailure": 1797645819535,
             "lastNonZeroSuccess": 1797598547748,
             "lastSuccess": 1797598547748,
             "ok": false,
             "status": "fail",
-            "zeroItemRuns": 1
+            "zeroItemRuns": 2
           }
         },
-        "items": 19,
-        "lastCheckedAt": 1797641063581,
-        "lastFailure": 1797615812737,
+        "items": 0,
+        "lastCheckedAt": 1797645819535,
+        "lastError": "403 Client Error: Forbidden for url: https://indianexpress.com/section/explained/feed/",
+        "lastFailure": 1797645819535,
         "lastNonZeroSuccess": 1797641063581,
         "lastSuccess": 1797641063581,
-        "ok": true,
-        "status": "ok",
-        "zeroItemRuns": 0
+        "ok": false,
+        "status": "fail",
+        "zeroItemRuns": 1
       },
       "slots": [
         "minus12h",
@@ -603,9 +604,9 @@
           "https://www.thehindu.com/news/international/feeder/default.rss": {
             "feedUrl": "https://www.thehindu.com/news/international/feeder/default.rss",
             "items": 40,
-            "lastCheckedAt": 1797631069329,
-            "lastNonZeroSuccess": 1797631069329,
-            "lastSuccess": 1797631069329,
+            "lastCheckedAt": 1797645819535,
+            "lastNonZeroSuccess": 1797645819535,
+            "lastSuccess": 1797645819535,
             "ok": true,
             "status": "ok",
             "zeroItemRuns": 0
@@ -613,30 +614,30 @@
           "https://www.thehindu.com/news/national/feeder/default.rss": {
             "feedUrl": "https://www.thehindu.com/news/national/feeder/default.rss",
             "items": 40,
-            "lastCheckedAt": 1797641063581,
-            "lastNonZeroSuccess": 1797641063581,
-            "lastSuccess": 1797641063581,
+            "lastCheckedAt": 1797645819535,
+            "lastNonZeroSuccess": 1797645819535,
+            "lastSuccess": 1797645819535,
             "ok": true,
             "status": "ok",
             "zeroItemRuns": 0
           },
           "https://www.thehindu.com/opinion/feeder/default.rss": {
             "feedUrl": "https://www.thehindu.com/opinion/feeder/default.rss",
-            "items": 23,
-            "lastCheckedAt": 1797631069329,
+            "items": 24,
+            "lastCheckedAt": 1797645819535,
             "lastFailure": 1795744226613,
-            "lastNonZeroSuccess": 1797631069329,
-            "lastSuccess": 1797631069329,
+            "lastNonZeroSuccess": 1797645819535,
+            "lastSuccess": 1797645819535,
             "ok": true,
             "status": "ok",
             "zeroItemRuns": 0
           }
         },
-        "items": 40,
-        "lastCheckedAt": 1797641063581,
+        "items": 104,
+        "lastCheckedAt": 1797645819535,
         "lastFailure": 1795744226613,
-        "lastNonZeroSuccess": 1797641063581,
-        "lastSuccess": 1797641063581,
+        "lastNonZeroSuccess": 1797645819535,
+        "lastSuccess": 1797645819535,
         "ok": true,
         "status": "ok",
         "zeroItemRuns": 0
@@ -663,18 +664,18 @@
           "https://www.aljazeera.com/xml/rss/all.xml": {
             "feedUrl": "https://www.aljazeera.com/xml/rss/all.xml",
             "items": 25,
-            "lastCheckedAt": 1797631069329,
-            "lastNonZeroSuccess": 1797631069329,
-            "lastSuccess": 1797631069329,
+            "lastCheckedAt": 1797645819535,
+            "lastNonZeroSuccess": 1797645819535,
+            "lastSuccess": 1797645819535,
             "ok": true,
             "status": "ok",
             "zeroItemRuns": 0
           }
         },
         "items": 25,
-        "lastCheckedAt": 1797631069329,
-        "lastNonZeroSuccess": 1797631069329,
-        "lastSuccess": 1797631069329,
+        "lastCheckedAt": 1797645819535,
+        "lastNonZeroSuccess": 1797645819535,
+        "lastSuccess": 1797645819535,
         "ok": true,
         "status": "ok",
         "zeroItemRuns": 0
@@ -697,18 +698,18 @@
           "https://feeds.arstechnica.com/arstechnica/index": {
             "feedUrl": "https://feeds.arstechnica.com/arstechnica/index",
             "items": 20,
-            "lastCheckedAt": 1797631069329,
-            "lastNonZeroSuccess": 1797631069329,
-            "lastSuccess": 1797631069329,
+            "lastCheckedAt": 1797645819535,
+            "lastNonZeroSuccess": 1797645819535,
+            "lastSuccess": 1797645819535,
             "ok": true,
             "status": "ok",
             "zeroItemRuns": 0
           }
         },
         "items": 20,
-        "lastCheckedAt": 1797631069329,
-        "lastNonZeroSuccess": 1797631069329,
-        "lastSuccess": 1797631069329,
+        "lastCheckedAt": 1797645819535,
+        "lastNonZeroSuccess": 1797645819535,
+        "lastSuccess": 1797645819535,
         "ok": true,
         "status": "ok",
         "zeroItemRuns": 0
@@ -765,18 +766,18 @@
           "https://feeds.feedburner.com/gadgets360-latest": {
             "feedUrl": "https://feeds.feedburner.com/gadgets360-latest",
             "items": 40,
-            "lastCheckedAt": 1797631069329,
-            "lastNonZeroSuccess": 1797631069329,
-            "lastSuccess": 1797631069329,
+            "lastCheckedAt": 1797645819535,
+            "lastNonZeroSuccess": 1797645819535,
+            "lastSuccess": 1797645819535,
             "ok": true,
             "status": "ok",
             "zeroItemRuns": 0
           }
         },
         "items": 40,
-        "lastCheckedAt": 1797631069329,
-        "lastNonZeroSuccess": 1797631069329,
-        "lastSuccess": 1797631069329,
+        "lastCheckedAt": 1797645819535,
+        "lastNonZeroSuccess": 1797645819535,
+        "lastSuccess": 1797645819535,
         "ok": true,
         "status": "ok",
         "zeroItemRuns": 0
@@ -794,15 +795,15 @@
     {
       "configuredFeeds": 2,
       "health": {
-        "feedUrl": "https://news.google.com/rss/search?q=India+breaking+news&hl=en-IN&gl=IN&ceid=IN:en",
+        "feedUrl": "https://news.google.com/rss/search?q=site:reuters.com+India&hl=en-IN&gl=IN&ceid=IN:en",
         "feeds": {
           "https://news.google.com/rss/search?q=India+breaking+news&hl=en-IN&gl=IN&ceid=IN:en": {
             "feedUrl": "https://news.google.com/rss/search?q=India+breaking+news&hl=en-IN&gl=IN&ceid=IN:en",
-            "items": 37,
-            "lastCheckedAt": 1797641063581,
+            "items": 36,
+            "lastCheckedAt": 1797645819535,
             "lastFailure": 1797472217357,
-            "lastNonZeroSuccess": 1797641063581,
-            "lastSuccess": 1797641063581,
+            "lastNonZeroSuccess": 1797645819535,
+            "lastSuccess": 1797645819535,
             "ok": true,
             "status": "ok",
             "zeroItemRuns": 0
@@ -810,20 +811,20 @@
           "https://news.google.com/rss/search?q=site:reuters.com+India&hl=en-IN&gl=IN&ceid=IN:en": {
             "feedUrl": "https://news.google.com/rss/search?q=site:reuters.com+India&hl=en-IN&gl=IN&ceid=IN:en",
             "items": 40,
-            "lastCheckedAt": 1797631069329,
+            "lastCheckedAt": 1797645819535,
             "lastFailure": 1797472217357,
-            "lastNonZeroSuccess": 1797631069329,
-            "lastSuccess": 1797631069329,
+            "lastNonZeroSuccess": 1797645819535,
+            "lastSuccess": 1797645819535,
             "ok": true,
             "status": "ok",
             "zeroItemRuns": 0
           }
         },
-        "items": 37,
-        "lastCheckedAt": 1797641063581,
+        "items": 76,
+        "lastCheckedAt": 1797645819535,
         "lastFailure": 1797472217357,
-        "lastNonZeroSuccess": 1797641063581,
-        "lastSuccess": 1797641063581,
+        "lastNonZeroSuccess": 1797645819535,
+        "lastSuccess": 1797645819535,
         "ok": true,
         "status": "ok",
         "zeroItemRuns": 0
@@ -848,18 +849,18 @@
           "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml": {
             "feedUrl": "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml",
             "items": 40,
-            "lastCheckedAt": 1797641063581,
-            "lastNonZeroSuccess": 1797641063581,
-            "lastSuccess": 1797641063581,
+            "lastCheckedAt": 1797645819535,
+            "lastNonZeroSuccess": 1797645819535,
+            "lastSuccess": 1797645819535,
             "ok": true,
             "status": "ok",
             "zeroItemRuns": 0
           }
         },
         "items": 40,
-        "lastCheckedAt": 1797641063581,
-        "lastNonZeroSuccess": 1797641063581,
-        "lastSuccess": 1797641063581,
+        "lastCheckedAt": 1797645819535,
+        "lastNonZeroSuccess": 1797645819535,
+        "lastSuccess": 1797645819535,
         "ok": true,
         "status": "ok",
         "zeroItemRuns": 0
@@ -893,18 +894,18 @@
           "https://feeds.feedburner.com/ndtvnews-top-stories": {
             "feedUrl": "https://feeds.feedburner.com/ndtvnews-top-stories",
             "items": 20,
-            "lastCheckedAt": 1797641063581,
-            "lastNonZeroSuccess": 1797641063581,
-            "lastSuccess": 1797641063581,
+            "lastCheckedAt": 1797645819535,
+            "lastNonZeroSuccess": 1797645819535,
+            "lastSuccess": 1797645819535,
             "ok": true,
             "status": "ok",
             "zeroItemRuns": 0
           }
         },
-        "items": 40,
-        "lastCheckedAt": 1797641063581,
-        "lastNonZeroSuccess": 1797641063581,
-        "lastSuccess": 1797641063581,
+        "items": 20,
+        "lastCheckedAt": 1797645819535,
+        "lastNonZeroSuccess": 1797645819535,
+        "lastSuccess": 1797645819535,
         "ok": true,
         "status": "ok",
         "zeroItemRuns": 0
@@ -929,20 +930,20 @@
           "https://www.thearabianstories.com/category/oman-news/feed/": {
             "feedUrl": "https://www.thearabianstories.com/category/oman-news/feed/",
             "items": 10,
-            "lastCheckedAt": 1797631069329,
+            "lastCheckedAt": 1797645819535,
             "lastFailure": 1797598547748,
-            "lastNonZeroSuccess": 1797631069329,
-            "lastSuccess": 1797631069329,
+            "lastNonZeroSuccess": 1797645819535,
+            "lastSuccess": 1797645819535,
             "ok": true,
             "status": "ok",
             "zeroItemRuns": 0
           }
         },
         "items": 10,
-        "lastCheckedAt": 1797631069329,
+        "lastCheckedAt": 1797645819535,
         "lastFailure": 1797598547748,
-        "lastNonZeroSuccess": 1797631069329,
-        "lastSuccess": 1797631069329,
+        "lastNonZeroSuccess": 1797645819535,
+        "lastSuccess": 1797645819535,
         "ok": true,
         "status": "ok",
         "zeroItemRuns": 0
