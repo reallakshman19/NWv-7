@@ -1,24 +1,24 @@
 {
-  "activeBytes": 268607,
+  "activeBytes": 260131,
   "categoryCounts": {
-    "airlines": 2,
+    "airlines": 1,
     "alerts": 2,
     "civic": 2,
-    "events": 95,
-    "festivals": 8,
-    "movies": 36,
-    "weather_alerts": 2
+    "events": 104,
+    "festivals": 7,
+    "movies": 23,
+    "weather_alerts": 4
   },
   "contentClassCounts": {
-    "upahead_alert": 6,
-    "upahead_event": 139,
-    "upahead_offer": 2
+    "upahead_alert": 8,
+    "upahead_event": 134,
+    "upahead_offer": 1
   },
-  "contentHash": "61ba291efbf2",
+  "contentHash": "8e2038337c85",
   "contractVersion": "upahead-lifecycle-v1",
   "errors": [],
-  "fetchedAt": 1797631501239,
-  "generatedAt": 1797631510536,
+  "fetchedAt": 1797657545721,
+  "generatedAt": 1797657555140,
   "horizon": {
     "alertFallbackHours": 36,
     "eventPastGraceHours": 24,
@@ -26,34 +26,34 @@
     "offerFallbackHours": 48,
     "plannerPastGraceHours": 6
   },
-  "itemCount": 147,
+  "itemCount": 143,
   "lifecycleSummary": {
     "categoryCounts": {
-      "airlines": 2,
+      "airlines": 1,
       "alerts": 2,
       "civic": 2,
-      "events": 95,
-      "festivals": 8,
-      "movies": 36,
-      "weather_alerts": 2
+      "events": 104,
+      "festivals": 7,
+      "movies": 23,
+      "weather_alerts": 4
     },
     "contentClassCounts": {
-      "upahead_alert": 6,
-      "upahead_event": 139,
-      "upahead_offer": 2
+      "upahead_alert": 8,
+      "upahead_event": 134,
+      "upahead_offer": 1
     },
     "horizonViolationCount": 0,
     "horizonViolationSample": [],
-    "itemCount": 147,
-    "plannerEligibleByLifecycleCount": 134,
-    "visibleItemCount": 147
+    "itemCount": 143,
+    "plannerEligibleByLifecycleCount": 132,
+    "visibleItemCount": 143
   },
-  "pendingItemCount": 43,
-  "plannerEligibleByLifecycleCount": 134,
-  "publishedSnapshotBytes": 555324,
+  "pendingItemCount": 44,
+  "plannerEligibleByLifecycleCount": 132,
+  "publishedSnapshotBytes": 545130,
   "retention": {
-    "activeBytes": 268607,
-    "activeItemCount": 147,
+    "activeBytes": 260131,
+    "activeItemCount": 143,
     "futureAdmissionDays": 180,
     "historyDays": 7,
     "maxActiveBytes": 3000000,
@@ -63,8 +63,8 @@
     "maxPendingItems": 500,
     "maxTotalPublishedBytes": 8000000,
     "oversizedOrByteRejectedCount": 0,
-    "pendingBytes": 63827,
-    "pendingItemCount": 43,
+    "pendingBytes": 65389,
+    "pendingItemCount": 44,
     "rejectedActiveByCategory": {},
     "rejectedActiveCount": 0,
     "rejectedFutureCount": 0,
@@ -84,7 +84,7 @@
     "minVisibleItems": 3,
     "plannerPastGraceHours": 6
   },
-  "visibleItemCount": 147,
+  "visibleItemCount": 143,
   "warnings": [
     "1 acquisition sources failed; coverage is partial",
     "shopping: no currently active items",
