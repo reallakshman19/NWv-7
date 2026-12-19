@@ -3,12 +3,12 @@
 - Status: **WARN**
 - Schema: `3`
 - Collector: `insight-collector-json-v5`
-- Content hash: `726ec07f229ba9f3`
+- Content hash: `710d9801b6fd1591`
 - Stories: `1000`
-- Usable 36h stories: `775`
+- Usable 36h stories: `777`
 - Source groups: `15`
 - Angle hint coverage: `100%`
-- Non-base angle stories: `664`
+- Non-base angle stories: `661`
 - Event sketches: `12`
 - Multi-source sketches: `11`
 
@@ -16,10 +16,10 @@
 
 | Slot | Story IDs | Linked | Sources | Thin |
 |---|---:|---:|---:|---|
-| now | 434 | 434 | 5 | False |
-| minus4h | 348 | 348 | 4 | False |
-| minus12h | 345 | 345 | 8 | False |
-| minus24h | 136 | 136 | 4 | False |
+| now | 421 | 421 | 5 | False |
+| minus4h | 388 | 388 | 4 | False |
+| minus12h | 342 | 342 | 8 | False |
+| minus24h | 135 | 135 | 4 | False |
 
 ## Warnings
 
@@ -27,14 +27,14 @@
 
 ## Top angles
 
-- base_report: 336
-- official_response: 239
-- fact_update: 152
-- regional_followup: 88
-- market_reaction: 69
+- base_report: 339
+- official_response: 232
+- fact_update: 153
+- regional_followup: 91
+- market_reaction: 68
 - investigative_detail: 60
 - reaction_public: 26
-- expert_analysis: 19
+- expert_analysis: 20
 - correction: 5
 - background_context: 4
 - opinion_editorial: 2
