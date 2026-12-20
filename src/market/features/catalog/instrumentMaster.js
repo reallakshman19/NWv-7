@@ -145,11 +145,11 @@ export function buildMasterSearch(records) {
     record, exact:new Set([record.id,record.key,record.code,...record.isins].map(v=>v.toLowerCase())),
     text:[record.id,record.code,record.name,record.venue,record.ticker,record.assetClass,record.underlying,...record.isins,...record.aliases].join(' ').toLowerCase()
   }));
-  return (query='', {type, limit=30}={}) => {
+  return (query='', {type, venue, assetClass, limit=30}={}) => {
     const text = str(query).toLowerCase(), tokens = text.split(/\s+/).filter(Boolean);
     const exact = [], partial = [];
     for (const item of entries) {
-      if (type && item.record.type!==type) continue;
+      if (type && item.record.type!==type || venue && item.record.venue!==venue || assetClass && item.record.assetClass!==assetClass) continue;
       if (text && item.exact.has(text)) exact.push(item.record);
       else if (partial.length<limit && tokens.every(t=>item.text.includes(t))) partial.push(item.record);
     }

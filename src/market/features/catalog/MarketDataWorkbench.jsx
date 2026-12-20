@@ -4,16 +4,18 @@ import { useInstrumentMaster, searchInstrumentMaster, updateMaster, clearMaster 
 import { refreshMarketReferences,summarizeMarketReferenceRefresh } from '../../services/marketReferenceRefresh.js';
 import './catalog.css';
 import HistoryResearchPanel from '../history/HistoryResearchPanel.jsx';
+import {CatalogCoveragePanel} from './CatalogCoveragePanel.jsx';
 import ReferenceSchedulePanel from './ReferenceSchedulePanel.jsx';
 
 export default function MarketDataWorkbench({onNavigate}) {
   const {master,warning,loaded}=useInstrumentMaster();
   const [query,setQuery]=useState(''),[type,setType]=useState(''),[venue,setVenue]=useState('NSE');
+  const [searchVenue,setSearchVenue]=useState(''),[assetClass,setAssetClass]=useState('');
   const [limit,setLimit]=useState(1000),[offset,setOffset]=useState(0),[timeout,setTimeoutMs]=useState(15000),[pages,setPages]=useState(1);
   const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[result,setResult]=useState(null);
   const [funds,setFunds]=useState(true),[fx,setFx]=useState(true),[checking,setChecking]=useState(false);
   const [confirmClear,setConfirmClear]=useState(false);
-  const rows=useMemo(()=>searchInstrumentMaster(query,{type:type||undefined,limit:30}),[master,query,type]);
+  const rows=useMemo(()=>searchInstrumentMaster(query,{type:type||undefined,venue:searchVenue||undefined,assetClass:assetClass||undefined,limit:30}),[master,query,type,searchVenue,assetClass]);
   const counts=useMemo(()=>master.records.reduce((a,r)=>{a[r.type]++;return a;},{FUND:0,EQUITY:0}),[master]);
   const byKey=useMemo(()=>{
     const map=new Map(); for(const r of master.records)map.set(r.key,(map.get(r.key)??0)+1);return map;
@@ -50,7 +52,10 @@ export default function MarketDataWorkbench({onNavigate}) {
     <div className="market-data-controls">
       <label>Search instruments<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Name, ISIN, symbol or scheme code" /></label>
       <label>Asset type<select aria-label="Asset type" value={type} onChange={e=>setType(e.target.value)}><option value="">All</option><option value="EQUITY">Equities</option><option value="FUND">Funds</option></select></label>
+      <label>Search venue<select aria-label="Search venue" value={searchVenue} onChange={e=>setSearchVenue(e.target.value)}><option value="">All venues</option><option>NSE</option><option>BSE</option><option>AMFI</option></select></label>
+      <label>Listing class<select aria-label="Listing class" value={assetClass} onChange={e=>setAssetClass(e.target.value)}><option value="">All classes</option><option value="ETF">Verified ETF directory</option></select></label>
     </div>
+    <CatalogCoveragePanel records={master.records}/>
     <div className="market-data-results" aria-label="Instrument search results">
       {rows.length===0?<p>No local matches. Load a permitted fund directory page or import an exchange catalogue below.</p>:rows.map(row=><div className="market-data-result" key={row.id}>
         <div><strong>{row.name}</strong><small>{row.id} · {row.isins.join(' / ')||'ISIN not supplied'} · {row.source}{row.assetClass?' · '+row.assetClass:''}{row.observedSession?' · observed '+row.observedSession:''}{row.ticker&&row.ticker!==row.code?' · '+row.ticker:''}</small>

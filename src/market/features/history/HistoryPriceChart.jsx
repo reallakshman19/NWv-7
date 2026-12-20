@@ -27,7 +27,7 @@ function paint(canvas,bars,kind,selected){
   if(selected>=0&&selected<bars.length){ctx.strokeStyle='#ebba4e';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x(selected),top);ctx.lineTo(x(selected),bottom);ctx.stroke();}
   ctx.fillStyle=fg;ctx.fillText(bars[0].date.slice(0,10),left,271);const last=bars.at(-1).date.slice(0,10);if(w>280)ctx.fillText(last,right-ctx.measureText(last).width,271);
 }
-export function HistoryPriceChart({bars,interval='1d'}){
+export function HistoryPriceChart({bars,interval='1d',adjusted=false}){
   const canvas=useRef(null),[kind,setKind]=useState('candles'),[count,setCount]=useState('all'),[index,setIndex]=useState(null);
   const shown=useMemo(()=>count==='all'?bars.slice(-1000):bars.slice(-Math.max(1,Number(count))),[bars,count]);
   const actualKind=shown.every(b=>[b.open,b.high,b.low].every(Number.isFinite))?kind:'close';
@@ -39,7 +39,7 @@ export function HistoryPriceChart({bars,interval='1d'}){
   },[shown,actualKind,selected]);
   if(!bars.length)return null;
   return <section aria-label="Observed price chart">
-    <h3>Observed price chart</h3>
+    <h3>{adjusted?'Share-action adjusted price chart':'Observed price chart'}</h3>
     <div className="market-data-controls">
       <label>Chart style<select aria-label="Chart style" value={actualKind} onChange={e=>setKind(e.target.value)}><option value="candles" disabled={!shown.every(b=>Number.isFinite(b.open))}>Candles</option><option value="close">Closing price</option></select></label>
       <label>Visible observations<select aria-label="Visible observations" value={count} onChange={e=>{setCount(e.target.value);setIndex(null);}}>{['all','20','30','60','100','250'].map(v=><option key={v} value={v}>{v==='all'?'All (up to 1,000)':v}</option>)}</select></label>
@@ -49,7 +49,7 @@ export function HistoryPriceChart({bars,interval='1d'}){
       if(width>0)setIndex(Math.max(0,Math.min(shown.length-1,Math.floor((e.clientX-bounds.left-58)*shown.length/width))));
     }}/>
     <label>Inspect observation<input aria-label="Inspect observation" type="range" min={0} max={Math.max(0,shown.length-1)} value={Math.max(0,selected)} onChange={e=>setIndex(Number(e.target.value))}/></label>
-    {bar&&<p aria-live="polite"><strong>{bar.date}</strong> · Open {format(bar.open)} · High {format(bar.high)} · Low {format(bar.low)} · Close {format(bar.close)} · Volume {format(bar.volume)}</p>}
-    <small>Only supplied observations; equal chart spacing denotes observed bars, not continuous time. No missing intervals synthesized.</small>
+    {bar&&<p aria-live="polite"><strong>{bar.date}</strong> · Open {format(bar.open)} · High {format(bar.high)} · Low {format(bar.low)} · Close {format(bar.close)} · {adjusted?'Share-equivalent volume':'Volume'} {format(bar.volume)}</p>}
+    <small>{adjusted?'Derived from actual observations and explicit share ratios.':'Only supplied observations.'} Equal chart spacing denotes observed bars, not continuous time. No missing intervals synthesized.</small>
   </section>;
 }

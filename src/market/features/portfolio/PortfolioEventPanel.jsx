@@ -5,9 +5,10 @@ const options={DEPOSIT:'Deposit / opening funding',WITHDRAWAL:'Withdrawal',DIVID
 const initial=()=>({type:'',date:'',sequenceIndex:'',instrumentKey:'',amount:'',numerator:'',denominator:'',reference:''});
 export function PortfolioEventPanel(props){
   const [open,setOpen]=useState(false);
+  if(props.expanded)return <section className="portfolio-allocation-card"><h3>Account including cash and share events</h3><Content key={props.portfolio.id} {...props}/></section>;
   return <details className="portfolio-allocation-card" onToggle={e=>setOpen(e.currentTarget.open)}><summary>Cash account &amp; corporate actions</summary>{open&&<Content key={props.portfolio.id} {...props}/>}</details>;
 }
-function Content({portfolio,asOf,formatCurrency}){
+function Content({portfolio,asOf,formatCurrency,onMark}){
   const [form,setForm]=useState(initial),[events,setEvents]=useState([]),[date,setDate]=useState(asOf),[status,setStatus]=useState('Loading events…'),[busy,setBusy]=useState(true),[loaded,setLoaded]=useState(false);
   useEffect(()=>{let alive=true;readEvents(portfolio.id).then(rows=>{if(alive){setEvents(rows);setLoaded(true);setStatus('');}}).catch(e=>alive&&setStatus(e.message)).finally(()=>alive&&setBusy(false));return()=>{alive=false;};},[portfolio.id]);
   const result=useMemo(()=>replayAccountEvents(portfolio.transactions,events,portfolio.manualPriceMarks,date||asOf),[portfolio,events,date,asOf]);
@@ -16,7 +17,7 @@ function Content({portfolio,asOf,formatCurrency}){
   async function run(action){setBusy(true);try{const message=await action();setEvents(await readEvents(portfolio.id));setStatus(message);}catch(e){setStatus(e.message);}finally{setBusy(false);}}
   function download(){const blob=new Blob([JSON.stringify({format:'market-portfolio-events-v1',events},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='market-portfolio-events.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   return <section aria-label="Account event ledger">
-    <p>Separate analytical cash account, INR. Record actual credited dividends and effective share changes; declarations alone do not establish a payment. Existing holdings and FIFO views are trade-only. Back up events separately; replacing the trade ledger retains these events, so reconcile them.</p>
+    <p>Separate analytical cash account, INR. Record actual credited dividends and effective share changes; declarations alone do not establish a payment. Trade-only and FIFO views exclude these events. Use complete account backup to save all records together; replacing the trade ledger retains these events, so reconcile them.</p>
     <div className="market-data-controls">
       <label>Account event<select className="portfolio-input" aria-label="Account event" value={form.type} onChange={e=>setForm(p=>({...p,type:e.target.value}))}><option value="">Choose event</option>{EVENT_TYPES.map(t=><option key={t} value={t}>{options[t]}</option>)}</select></label>
       {field('date','Event date','date')}{field('sequenceIndex','Event sequence','number')}
@@ -33,6 +34,6 @@ function Content({portfolio,asOf,formatCurrency}){
     {loaded&&<><p>Recorded cash movements: {formatCurrency(result.cash)} · dividends {formatCurrency(result.dividends)} · standalone expense {formatCurrency(result.expenses)} · realized {formatCurrency(result.realized)}</p>
     <p><strong>Account value: {result.total===null?'Unavailable (reconcile account / marks)':formatCurrency(result.total)}</strong> · Account XIRR: {result.xirr?result.xirr.ratePercent.toFixed(2)+'%':'Unavailable'}</p>
     {result.xirrReason&&<p>{result.xirrReason}</p>}{result.warnings.map(w=><p key={w} role="note">{w}</p>)}
-    <div className="portfolio-table-container"><table className="portfolio-table" aria-label="Event-aware holdings"><thead><tr><th>Instrument</th><th>Units</th><th>Remaining basis</th><th>Same-date value</th></tr></thead><tbody>{result.positions.map(p=><tr key={p.key}><td>{p.key}</td><td>{p.units}</td><td>{formatCurrency(p.basis)}</td><td>{p.value===null?'Mark required':formatCurrency(p.value)}</td></tr>)}</tbody></table></div></>}
+    <div className="portfolio-table-container"><table className="portfolio-table" aria-label="Event-aware holdings"><thead><tr><th>Instrument</th><th>Units</th><th>Remaining basis</th><th>Same-date value</th>{onMark&&<th>Action</th>}</tr></thead><tbody>{result.positions.map(p=><tr key={p.key}><td>{p.key}</td><td>{p.units}</td><td>{formatCurrency(p.basis)}</td><td>{p.value===null?'Mark required':formatCurrency(p.value)}</td>{onMark&&<td>{p.units>0&&<button type="button" className="portfolio-btn portfolio-btn-secondary" onClick={()=>onMark(p.key)}>Mark price</button>}</td>}</tr>)}</tbody></table></div></>}
   </section>;
 }

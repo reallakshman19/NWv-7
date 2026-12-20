@@ -31,3 +31,12 @@ export async function removeEvent(portfolioId,id){
     tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error??new Error('Event delete aborted'));
   });}finally{db.close();}
 }
+
+// Remove staged events only for a newly generated restore ID.
+export async function deletePortfolioEvents(portfolioId){
+  const db=await open();try{return await new Promise((resolve,reject)=>{
+    const tx=db.transaction('events','readwrite');
+    tx.objectStore('events').delete(IDBKeyRange.bound(portfolioId+'|',portfolioId+'|\uffff'));
+    tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error??new Error('Staged event cleanup aborted'));
+  });}finally{db.close();}
+}

@@ -1,4 +1,5 @@
 import {decodeBhavcopyFile} from './bhavcopyZip.js';
+import {verifyManifestSession} from './eodManifest.js';
 import {parseEodSession} from './eodSession.js';
 import {commitSession,listSessions,querySeries,deleteSession,observedListings} from './eodStore.js';
 
@@ -8,7 +9,7 @@ self.onmessage=async({data})=>{
     if(data.kind==='ingest'){
       result=[];
       for(const file of data.files){
-        try{const session=parseEodSession(await decodeBhavcopyFile(file),{venue:data.venue});result.push(await commitSession(session));}
+        try{const session=parseEodSession(await decodeBhavcopyFile(file),{venue:data.venue});if(data.manifest)verifyManifestSession(session,data.manifest);result.push(await commitSession(session));}
         catch(error){result.push({state:'RETAINED',fileName:file.name,error:error.message});}
         self.postMessage({progress:result.length,total:data.files.length});
       }

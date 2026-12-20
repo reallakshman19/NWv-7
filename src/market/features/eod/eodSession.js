@@ -1,3 +1,4 @@
+import {auditSessionRange} from './eodCalendar.js';
 import {parseCatalogueCsv} from '../catalog/instrumentMaster.js';
 import {validDay,qualityOf} from '../history/historyQuality.js';
 import {canonicalInstrumentKey} from '../../contracts/instrumentIdentity.js';
@@ -64,6 +65,7 @@ export function collectIdentitySeries(sessions,key){
       const prev=bars[i-1],next=bars[i], intervening=[...allDates].some(d=>d>prev.date&&d<next.date);
       if(!intervening&&next.previousClose!==null&&Math.abs(next.previousClose-prev.close)>1e-8)discontinuities.push({date:next.date,priorClose:prev.close,reportedPreviousClose:next.previousClose});
     }
-    return {...item,bars,missing,discontinuities,quality:qualityOf(bars,{received:bars.length,duplicates:0,invalid:0,interval:'1d'})};
+    const coverage=auditSessionRange(key.split(':')[0],bars[0].date,bars.at(-1).date,sessions);
+    return {...item,bars,missing,discontinuities,scheduledReportGaps:coverage.missing,calendarUnknownDays:coverage.unknown.length,quality:qualityOf(bars,{received:bars.length,duplicates:0,invalid:0,interval:'1d'})};
   });
 }

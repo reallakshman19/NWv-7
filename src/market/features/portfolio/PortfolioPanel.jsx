@@ -22,6 +22,7 @@ import { CADENCE_TYPES } from '../../services/fallbackChain.js';
 import '../../components/marketBento.css';
 import { PortfolioImportModal } from './PortfolioImportModal.jsx';
 import { CashFlowPlan } from './CashFlowPlan.jsx';
+import { UnifiedAccountBackup } from './UnifiedAccountBackup.jsx';
 import { PortfolioEventPanel } from './PortfolioEventPanel.jsx';
 import { PortfolioResearchPanel,NavMarkPreview } from './PortfolioResearchPanel.jsx';
 import { qualifiedNavMark } from './portfolioResearch.js';
@@ -41,6 +42,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
   const owned=task=>actions.runOwnedMutation(task);
   const { state: fundState, actions: fundActions } = useFundStore();
 
+  const [accountView,setAccountView]=useState(false);
   const [activeTab, setActiveTab] = useState('HOLDINGS');
   const [assetFilter, setAssetFilter] = useState('ALL');
   const [planOpened, setPlanOpened] = useState(false);
@@ -411,8 +413,10 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
         </div>
       )}
 
+      {activeTab==='HOLDINGS'&&<div className="market-data-controls"><label>Holdings accounting view<select aria-label="Holdings accounting view" value={accountView?'ACCOUNT':'TRADE'} onChange={e=>setAccountView(e.target.value==='ACCOUNT')}><option value="TRADE">Trade ledger only (excludes account events)</option><option value="ACCOUNT">Account including cash and share events</option></select></label></div>}
+      {activeTab==='HOLDINGS'&&activePortfolio&&<UnifiedAccountBackup portfolio={activePortfolio} actions={actions}/>}
       {/* Fail-Closed Oversell Alert Banner */}
-      {replayed.hasInvalidLedger && (
+      {(!accountView||activeTab!=='HOLDINGS')&&replayed.hasInvalidLedger && (
         <div className="portfolio-alert portfolio-alert-error" role="alert">
           <strong>Accounting Replay Suspended (Oversell Detected):</strong>
           <p>
@@ -442,7 +446,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
       )}
 
       {/* High-Level Financial Metrics Grid */}
-      {activeTab !== 'PLAN' && <div className="portfolio-metrics-grid">
+      {activeTab !== 'PLAN' && (!accountView||activeTab!=='HOLDINGS') && <div className="portfolio-metrics-grid">
         <div className="portfolio-metric-card">
           <span className="metric-title" title="Sum of cost basis across remaining open shares">
             Remaining Cost Basis
@@ -505,10 +509,10 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
       </div>}
 
       {navPreview?.portfolioId===activePortfolio.id&&<NavMarkPreview preview={navPreview} busy={syncBusy} onApply={applyNavPreview} onCancel={()=>setNavPreview(null)} formatCurrency={formatCurrency}/>}
-      {activeTab==='HOLDINGS'&&activePortfolio.transactions?.length>0&&<PortfolioResearchPanel valuation={replayed} transactions={activePortfolio.transactions} asOf={marketDay} formatCurrency={formatCurrency}/>}
-      {activeTab==='HOLDINGS'&&activePortfolio&&<PortfolioEventPanel portfolio={activePortfolio} asOf={marketDay} formatCurrency={formatCurrency}/>}
+      {activeTab==='HOLDINGS'&&!accountView&&activePortfolio.transactions?.length>0&&<PortfolioResearchPanel valuation={replayed} transactions={activePortfolio.transactions} asOf={marketDay} formatCurrency={formatCurrency}/>}
+      {activeTab==='HOLDINGS'&&activePortfolio&&<PortfolioEventPanel expanded={accountView} onMark={key=>{setActiveMarkKey(key);setMarkAtOpen(activePortfolio.manualPriceMarks?.[key]||null);setIsMarkModalOpen(true);}} portfolio={activePortfolio} asOf={marketDay} formatCurrency={formatCurrency}/>}
       {/* Stocks vs Mutual Funds Asset Breakdown */}
-      {activeTab !== 'PLAN' && replayed.positions.length > 0 && (
+      {activeTab !== 'PLAN' && (!accountView||activeTab!=='HOLDINGS') && replayed.positions.length > 0 && (
         <div className="portfolio-allocation-strip" aria-label="Asset class breakdown">
           <div className="portfolio-allocation-card">
             <div className="portfolio-allocation-head">
@@ -570,7 +574,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
           aria-pressed={activeTab === 'HOLDINGS'}
           onClick={() => setActiveTab('HOLDINGS')}
         >
-          Holdings ({replayed.activeHoldingsCount})
+          Holdings {accountView?'':'('+replayed.activeHoldingsCount+')'}
         </button>
         <button
           type="button"
@@ -593,7 +597,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
       {planOpened && <div hidden={activeTab !== 'PLAN'}><CashFlowPlan /></div>}
 
       {/* Tab 1: Holdings View */}
-      {activeTab === 'HOLDINGS' && (
+      {activeTab === 'HOLDINGS' && !accountView && (
         <div className="portfolio-tab-content">
           {activePortfolio?.transactions?.length > 0 && <PortfolioDatedView key={activePortfolio.id} portfolio={activePortfolio} today={marketDay} />}
           {replayed.positions.length === 0 ? (
