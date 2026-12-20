@@ -43,6 +43,8 @@ export function buildPortfolioCashFlows(transactions = [], manualPriceMarks = {}
     };
   }
 
+  if(replayed.hasUnknownFees)return {ok:false,errorCode:'UNKNOWN_FEES',message:'Reconcile unknown transaction fees before calculating XIRR'};
+
   // Find latest transaction date
   let latestTxDate = '';
   for (const tx of replayed.sortedTransactions) {

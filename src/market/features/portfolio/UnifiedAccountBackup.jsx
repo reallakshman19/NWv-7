@@ -23,7 +23,7 @@ export function UnifiedAccountBackup({portfolio,actions}){
         if(!result?.ok)throw new Error(result?.errors?.join('; ')||result?.error||'Ledger restore failed');
         setStatus('Complete account restored as a new portfolio.');setPending(null);
       }catch(e){
-        if(staged)try{await deletePortfolioEvents(id);}catch(cleanup){throw new Error(e.message+'; staged events could not be removed for '+id+'. Original backup remains intact.');}
+        if(staged)try{await deletePortfolioEvents(id);}catch{throw new Error(e.message+'; staged events could not be removed for '+id+'. Original backup remains intact.');}
         throw e;
       }
     })}>Restore as new account</button> <button type="button" disabled={busy} onClick={()=>setPending(null)}>Cancel restore</button></>}

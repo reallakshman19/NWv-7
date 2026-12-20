@@ -29,7 +29,7 @@ const STARTER_BY_CODE = new Map(COMMON_AMFI_SCHEMES.map((item) => [item.schemeCo
  */
 export function searchLocalFundSuggestions(
   query = '',
-  { savedCodes = [], historyCache = {}, newestKnownNav = null, limit = 8 } = {}
+  { savedCodes = [], historyCache = {}, newestKnownNav = null, limit = 8, instrumentMaster } = {}
 ) {
   const tokens = String(query || '')
     .trim()
@@ -72,7 +72,7 @@ export function searchLocalFundSuggestions(
     }
   }
 
-  for (const record of searchInstrumentMaster(query, {type:'FUND',limit})) {
+  for (const record of searchInstrumentMaster(query, {type:'FUND',limit},instrumentMaster)) {
     if (!byCode.has(record.code)) byCode.set(record.code, {
       schemeCode:record.code, schemeName:record.name, origin:'Local instrument master',
       tags:[...record.isins,...record.aliases].join(' ')

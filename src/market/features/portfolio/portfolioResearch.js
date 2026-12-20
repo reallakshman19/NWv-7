@@ -1,3 +1,4 @@
+import {listingFingerprint} from './listingIdentity.js';
 import { sortTransactions,validateTransactionInputs } from './portfolioAccounting.js';
 import { validateSourceReceipt } from '../../contracts/sourceReceipt.js';
 import { validDay } from '../history/historyQuality.js';
@@ -5,15 +6,21 @@ import { validDay } from '../history/historyQuality.js';
 // Analytical FIFO alongside the existing moving-average accounting. Quantity is
 // represented in integer 1e-4 units; fees are included in acquisition/disposal.
 export function calculateFifoLots(transactions,asOf){
-  const positions=new Map();
+  const positions=new Map(),seenIds=new Set();
   for(const raw of sortTransactions(transactions)){
     const key=raw.instrumentKey;
     if(!positions.has(key))positions.set(key,{key,lots:[],realized:0,quantity:0,cost:0,valid:true});
     const pos=positions.get(key);
     if(!pos.valid)continue;
+    if(raw.id&&seenIds.has(raw.id)){pos.valid=false;pos.reason='Repeated transaction ID';continue;}
+    if(raw.id)seenIds.add(raw.id);
     const validation=validateTransactionInputs(raw);
     if(!validation.ok||!validDay(raw.date)||raw.date>asOf){pos.valid=false;pos.reason='Invalid or future-dated ledger transaction';continue;}
     const tx=validation.sanitized,qty=Math.round(tx.quantity*10000);
+    const fingerprint=listingFingerprint(tx.listingIdentity);
+    if(fingerprint&&pos.listingFingerprint&&fingerprint!==pos.listingFingerprint){pos.valid=false;pos.reason='Conflicting exact listing identities';continue;}
+    if(fingerprint)pos.listingFingerprint=fingerprint;
+    if(tx.fee===null){pos.valid=false;pos.reason='Unknown transaction fee';continue;}
     if(tx.type==='BUY'){
       const basis=tx.quantity*tx.price+tx.fee;
       pos.lots.push({units:qty,unitCost:basis/qty,date:tx.date,id:raw.id});
@@ -38,7 +45,7 @@ export function calculateFifoLots(transactions,asOf){
 export function datedCoverage(valuation){
   const groups=new Map(),missing=[];
   for(const p of valuation.positions.filter(p=>p.currentQty>0)){
-    if(!p.hasValuation||!p.priceAsOfDate||valuation.futureTrade||p.status==='INVALID_LEDGER'){
+    if(!p.hasValuation||p.unknownFees||!p.priceAsOfDate||valuation.futureTrade||p.status==='INVALID_LEDGER'){
       missing.push({key:p.instrumentKey,reason:p.markStatus||'Ledger unavailable'});continue;
     }
     const date=p.priceAsOfDate;

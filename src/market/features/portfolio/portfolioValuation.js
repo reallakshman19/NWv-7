@@ -1,3 +1,4 @@
+import {validLocalSourceMark} from './localSourceMark.js';
 import { isSourceClock } from '../../contracts/sourceReceipt.js';
 import { replayPortfolio } from './portfolioAccounting.js';
 
@@ -47,6 +48,7 @@ export function describePortfolioValuation(transactions = [], marks = {}, asOfDa
     const price = Number.isFinite(mark?.price) && mark.price > 0 ? mark.price : null;
     let status;
     if (!date || price === null) status = 'INVALID_MARK';
+    else if(mark.localSource&&!validLocalSourceMark(mark.localSource,key,price,date,transactions))status='INVALID_MARK';
     else if (date > asOfDay) status = 'FUTURE_MARK';
     else if (date < (latestByKey.get(key) ?? '')) status = 'BEFORE_TRADE';
     else {

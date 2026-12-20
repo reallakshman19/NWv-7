@@ -1,3 +1,4 @@
+import {sha256Bytes} from './eodIntegrity.js';
 // Strict bounded single-file exchange ZIP reader; native browser decompression,
 // no filesystem extraction, no third-party runtime or remote network access.
 const MAX=16*1024*1024;
@@ -39,6 +40,6 @@ export async function decodeBhavcopyFile(file){
     }
     if(csv.length!==plain||crc32(csv)!==expectedCRC)throw new Error('ZIP size or CRC mismatch');
   }
-  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',csv)),b=>b.toString(16).padStart(2,'0')).join('');
-  return {text:new TextDecoder('utf-8',{fatal:true}).decode(csv),digest,inner,fileName:file.name};
+  const digest=await sha256Bytes(csv),archiveDigest=csv===bytes?digest:await sha256Bytes(bytes);
+  return {text:new TextDecoder('utf-8',{fatal:true}).decode(csv),digest,archiveDigest,archiveBytes:bytes.length,decodedBytes:csv.length,inner,fileName:file.name};
 }

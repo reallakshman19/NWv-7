@@ -26,9 +26,10 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
   });
   const [date, setDate] = useState(() => initialData?.date || new Date().toISOString().slice(0, 10));
   const [sequenceIndex, setSequenceIndex] = useState(() => Number.isInteger(initialData?.sequenceIndex) ? initialData.sequenceIndex : 0);
+  const [listingIdentity,setListingIdentity]=useState(()=>initialData?.listingIdentity??null);
   const [quantity, setQuantity] = useState(() => initialData?.quantity ? String(initialData.quantity) : '');
   const [price, setPrice] = useState(() => initialData?.price ? String(initialData.price) : '');
-  const [fee, setFee] = useState(() => initialData?.fee !== undefined ? String(initialData.fee) : '0');
+  const [fee, setFee] = useState(() => initialData?.fee != null ? String(initialData.fee) : '');
   const [notes, setNotes] = useState(() => initialData?.notes || '');
   const [errors, setErrors] = useState([]);
 
@@ -38,8 +39,8 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
   // Compute live cash flow preview
   const q = Number(quantity);
   const p = Number(price);
-  const f = Number(fee) || 0;
-  const hasValidNumbers = !isNaN(q) && q > 0 && !isNaN(p) && p > 0;
+  const f = fee.trim()===''?null:Number(fee);
+  const hasValidNumbers = !isNaN(q) && q > 0 && !isNaN(p) && p > 0 && f!==null && Number.isFinite(f) && f>=0;
   const cashFlowPreview = hasValidNumbers
     ? (type === 'BUY' ? -(q * p + f) : (q * p - f))
     : null;
@@ -52,13 +53,14 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
     const cleanDate = date.trim();
     const cleanQty = Number(quantity);
     const cleanPrice = Number(price);
-    const cleanFee = Number(fee) || 0;
+    const cleanFee = fee.trim()===''?null:Number(fee);
     const cleanSeq = Number(sequenceIndex) || 0;
 
     const payload = {
       type,
       exchange,
       symbol: cleanSymbol,
+      listingIdentity,
       date: cleanDate,
       sequenceIndex: cleanSeq,
       quantity: cleanQty,
@@ -129,7 +131,7 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
             </div>
           </div>
 
-          <PortfolioInstrumentPicker exchange={exchange} symbol={symbol} onPick={(ex,code)=>{setExchange(ex);setSymbol(code);}}/>
+          <PortfolioInstrumentPicker exchange={exchange} symbol={symbol} onPick={(ex,code,identity)=>{setExchange(ex);setSymbol(code);setListingIdentity(identity);}}/>
           {/* Instrument Row: Exchange & Symbol */}
           <div className="portfolio-form-row">
             <div className="portfolio-form-group portfolio-form-group-sm">
@@ -140,7 +142,7 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
                 id="tx-exchange"
                 className="portfolio-input"
                 value={exchange}
-                onChange={(e) => setExchange(e.target.value)}
+                onChange={(e) => {setExchange(e.target.value);setListingIdentity(null);}}
               >
                 <option value="NSE">NSE (Equity)</option>
                 <option value="BSE">BSE (Equity)</option>
@@ -158,12 +160,13 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
                 className="portfolio-input uppercase"
                 placeholder={isFund ? 'AMFI code' : exchange==='BSE'?'Numeric security code':'e.g. INFY, TCS, RELIANCE'}
                 value={symbol}
-                onChange={(e) => setSymbol(e.target.value.toUpperCase())}
+                onChange={(e) => {setSymbol(e.target.value.toUpperCase());setListingIdentity(null);}}
                 required
               />
             </div>
           </div>
 
+          {listingIdentity&&<p role="status">Recorded listing: {listingIdentity.id} · {listingIdentity.series||'Series not supplied'} · {listingIdentity.securityId||'Security ID not supplied'} · {listingIdentity.isins.join(' / ')||'ISIN not supplied'}</p>}
           {/* Date & Sequence Index */}
           <div className="portfolio-form-row">
             <div className="portfolio-form-group portfolio-form-group-lg">
@@ -243,7 +246,7 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
                 min="0"
                 step="0.01"
                 className="portfolio-input"
-                placeholder="0.00"
+                placeholder="Unknown; enter 0 explicitly"
                 value={fee}
                 onChange={(e) => setFee(e.target.value)}
               />

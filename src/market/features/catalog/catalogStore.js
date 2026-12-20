@@ -44,7 +44,7 @@ export function useInstrumentMaster() {
   useEffect(()=>{void loadMaster();},[]);
   return state;
 }
-export function searchInstrumentMaster(query,options) {return search(query,options);}
+export function searchInstrumentMaster(query,options,master=snapshot.master) {return (master===snapshot.master?search:buildMasterSearch(master.records))(query,options);}
 async function inWorker(data) {
   if (typeof Worker==='undefined') {
     if (data.kind==='page') return acquireDirectoryPage(data.offset,data.limit,data.timeoutMs);

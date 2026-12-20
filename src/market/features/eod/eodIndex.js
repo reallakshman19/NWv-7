@@ -9,7 +9,7 @@ export function bucketNumber(key){
 }
 // Non-cryptographic checksum for accidental derived payload damage. The
 // original report SHA-256 remains distinct and authoritative.
-function payloadChecksum(rows){
+export function payloadChecksum(rows){
   const text=JSON.stringify(rows);
   let h=2166136261;
   for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);
@@ -25,7 +25,8 @@ export function hasHistoryIndex(db){return db.objectStoreNames.contains(BUCKETS)
 export function indexMatches(receipt,state){
   return !!state&&state.id===receipt.id&&state.digest===receipt.digest&&state.accepted===receipt.accepted&&
     Array.isArray(state.counts)&&state.counts.length===SHARDS&&state.counts.every(n=>Number.isSafeInteger(n)&&n>=0)&&state.counts.reduce((a,b)=>a+b,0)===receipt.accepted&&
-    Array.isArray(state.checksums)&&state.checksums.length===SHARDS&&state.checksums.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff);
+    Array.isArray(state.checksums)&&state.checksums.length===SHARDS&&state.checksums.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff)&&
+    (!receipt.canonicalSha256||(state.counts.every((v,i)=>v===receipt.canonicalBucketCounts?.[i])&&state.checksums.every((v,i)=>v===receipt.canonicalBucketChecksums?.[i])));
 }
 export function buildSessionIndex(session){
   if(!Array.isArray(session.rows)||session.rows.length!==session.accepted||session.id!==session.venue+'|'+session.date)throw new Error('Original session/row count mismatch');

@@ -1,3 +1,5 @@
+import {validLocalSourceMark} from './localSourceMark.js';
+import {listingFingerprint} from './listingIdentity.js';
 import {parsePortfolioInstrumentKey} from '../../contracts/instrumentIdentity.js';
 import {validDay} from '../history/historyQuality.js';
 import {validateTransactionInputs} from './portfolioAccounting.js';
@@ -21,52 +23,84 @@ export function normalizePortfolioEvent(e){
 }
 export function replayAccountEvents(transactions,events,marks,asOf){
   if(!validDay(asOf))throw new Error('Choose a valid valuation date');
-  const warnings=[],positions=new Map(),flows=[],items=[];
-  let cash=0,realized=0,dividends=0,expenses=0,complete=true,funded=false;
+  const warnings=[],positions=new Map(),flows=[],items=[],seen=new Set();
+  let cash=0,realized=0,dividends=0,expenses=0,complete=true,funded=false,unknownFees=false;
   const fail=msg=>{warnings.push(msg);complete=false;};
+  const admit=item=>{
+    if(!String(item.id??'').trim()){fail('Missing ledger record ID');return;}
+    if(seen.has(item.id)){fail('Duplicate ledger record ID '+item.id);return;}
+    seen.add(item.id);items.push(item);
+  };
   for(const raw of transactions??[]){
     const result=validateTransactionInputs(raw);
     if(!result.ok){fail('Invalid trade '+(raw.id??''));continue;}
-    const t=result.sanitized;if(t.date<=asOf)items.push({...t,id:raw.id,trade:true});
+    const t=result.sanitized;if(t.date<=asOf)admit({...t,id:raw.id,trade:true});
   }
   for(const raw of events??[]){
-    try{const e=normalizePortfolioEvent(raw);if(e.date<=asOf)items.push(e);}catch(err){fail(err.message);}
+    try{const e=normalizePortfolioEvent(raw);if(e.date<=asOf)admit(e);}catch(err){fail(err.message);}
   }
-  items.sort((a,b)=>a.date.localeCompare(b.date)||a.sequenceIndex-b.sequenceIndex||Number(!!b.trade)-Number(!!a.trade)||String(a.id).localeCompare(String(b.id)));
+  items.sort((a,b)=>a.date.localeCompare(b.date)||a.sequenceIndex-b.sequenceIndex||Number(!!b.trade)-Number(!!a.trade)||String(a.createdAt??'').localeCompare(String(b.createdAt??''))||String(a.id).localeCompare(String(b.id)));
   for(let i=0;i<items.length;i++){
     const e=items[i],prior=items[i-1];
     if(prior&&prior.date===e.date&&prior.sequenceIndex===e.sequenceIndex&&(!prior.trade||!e.trade))fail('Ambiguous event order '+e.date+' sequence '+e.sequenceIndex);
     if(e.trade||corporate(e.type)){
-      const p=positions.get(e.instrumentKey)??{key:e.instrumentKey,units:0,basis:0,realized:0,lastChange:e.date};
-      positions.set(e.instrumentKey,p);p.lastChange=e.date;
-      if(e.type==='BUY'){const cost=e.quantity*e.price+e.fee;p.units+=e.quantity;p.basis+=cost;cash-=cost;}
+      const p=positions.get(e.instrumentKey)??{key:e.instrumentKey,units:0,basis:0,realized:0,lots:[],unknownFees:false,lastChange:e.date};
+      positions.set(e.instrumentKey,p);
+      const fingerprint=listingFingerprint(e.listingIdentity);
+      if(fingerprint&&p.listingFingerprint&&fingerprint!==p.listingFingerprint){fail('Conflicting exact listing identities for '+p.key);continue;}
+      if(fingerprint)p.listingFingerprint=fingerprint;
+      p.lastChange=e.date;
+      if(e.trade&&e.fee===null){unknownFees=p.unknownFees=true;fail('Unknown trade fee for '+e.id+'; enter actual fee or explicit zero');}
+      if(e.type==='BUY'){
+        const cost=e.quantity*e.price+(e.fee??0);
+        p.lots.push({id:e.id,date:e.date,units:e.quantity,basis:cost});
+        p.units+=e.quantity;p.basis+=cost;cash-=cost;
+      }
       else if(e.type==='SELL'){
         if(e.quantity>p.units+1e-8){fail('Oversold '+p.key+' on '+e.date);continue;}
-        const basis=p.basis*e.quantity/p.units,net=e.quantity*e.price-e.fee;
+        let left=e.quantity,basis=0;
+        while(left>1e-8&&p.lots.length){
+          const lot=p.lots[0],take=Math.min(left,lot.units),relief=lot.basis*take/lot.units;
+          basis+=relief;lot.units-=take;lot.basis-=relief;left-=take;
+          if(lot.units<1e-8)p.lots.shift();
+        }
+        if(left>1e-8){fail('FIFO lot quantity mismatch '+p.key);continue;}
+        const net=e.quantity*e.price-(e.fee??0);
         p.units-=e.quantity;p.basis-=basis;p.realized+=net-basis;realized+=net-basis;cash+=net;
       }else{
         if(p.units<=0){fail(e.type+' requires recorded holdings '+p.key+' on '+e.date);continue;}
         const ratio=e.numerator/e.denominator;
-        p.units*=e.type==='BONUS'?1+ratio:ratio;
+        if(e.type==='BONUS'){
+          // Analytical no-cash-consideration grant: new shares enter FIFO on
+          // the effective date; existing acquisition lots keep their basis.
+          const added=p.units*ratio;p.units+=added;
+          p.lots.push({id:e.id,date:e.date,units:added,basis:0});
+        }else{
+          p.units*=ratio;
+          for(const lot of p.lots)lot.units*=ratio;
+        }
         if(Math.abs(p.units-Math.round(p.units))>1e-8)fail('Fractional entitlement unresolved for '+p.key+' on '+e.date);
       }
-      if(Math.abs(p.units)<1e-8){p.units=0;p.basis=0;}
+      if(Math.abs(p.units)<1e-8){p.units=0;p.basis=0;p.lots=[];}
       if(![p.units,p.basis,p.realized].every(Number.isFinite))fail('Accounting range exceeded for '+p.key);
     }else if(e.type==='DEPOSIT'){funded=true;cash+=e.amount;flows.push({date:e.date,amount:-e.amount});}
     else if(e.type==='WITHDRAWAL'){cash-=e.amount;flows.push({date:e.date,amount:e.amount});}
     else if(e.type==='DIVIDEND'){cash+=e.amount;dividends+=e.amount;}
     else if(e.type==='FEE'){cash-=e.amount;expenses+=e.amount;}
-    if(cash<-.005)fail('Cash deficit after '+e.type+' on '+e.date+'; verify funding/order');
+    if(!unknownFees&&cash<-.005)fail('Cash deficit after '+e.type+' on '+e.date+'; verify funding/order');
   }
   if(!funded&&items.length)fail('No explicit opening funding/deposit; cash and account return are incomplete');
   let securities=0;
   for(const p of positions.values()){
     const mark=marks?.[p.key];
-    p.value=p.units===0?0:mark?.asOfDate===asOf&&positive(mark.price)?p.units*Number(mark.price):null;
+    p.value=p.units===0?0:mark?.asOfDate===asOf&&positive(mark.price)&&(!mark.localSource||validLocalSourceMark(mark.localSource,p.key,mark.price,asOf,transactions??[]))?p.units*Number(mark.price):null;
+    p.unrealized=p.unknownFees||p.value===null?null:p.value-p.basis;
     if(p.value===null){fail('Same-date price mark required for '+p.key);}else securities+=p.value;
   }
   const total=complete&&funded&&Number.isFinite(cash+securities)?cash+securities:null;
+  for(const p of positions.values())if(p.unknownFees){p.basis=null;p.realized=null;p.lots=p.lots.map(l=>({...l,basis:null}));}
+  const unrealized=complete&&[...positions.values()].every(p=>p.unrealized!==null)?[...positions.values()].reduce((sum,p)=>sum+p.unrealized,0):null;
   const terminal=total===null?null:calcXirr([...flows,{date:asOf,amount:total}]);
-  return {positions:[...positions.values()],cash,realized,dividends,expenses,total,complete:total!==null,warnings:[...new Set(warnings)],xirr:terminal?.ok?terminal:null,
+  return {positions:[...positions.values()],cash:unknownFees?null:cash,realized:unknownFees?null:realized,unrealized,dividends,expenses,total,complete:total!==null,warnings:[...new Set(warnings)],xirr:terminal?.ok?terminal:null,
     xirrReason:terminal&&!terminal.ok?terminal.message??terminal.error:null};
 }

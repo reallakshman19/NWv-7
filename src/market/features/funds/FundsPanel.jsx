@@ -1,3 +1,4 @@
+import {usePortfolioMarketDay} from '../portfolio/usePortfolioMarketDay.js';
 import { useInstrumentMaster } from '../catalog/catalogStore.js';
 import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js';
 /**
@@ -178,7 +179,7 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
       savedCodes: state.savedCodes,
       historyCache: state.historyCache,
       newestKnownNav: (code) => actions.newestKnownNav(code),
-      limit: 8,
+      limit: 8, instrumentMaster,
     });
   }, [activeTab, searchQuery, state.savedCodes, state.historyCache, actions, instrumentMaster]);
 
@@ -1078,10 +1079,11 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
 }
 
 function FundHistoryIndicators({history}) {
+  const today=usePortfolioMarketDay();
   const measured=useMemo(()=>{
-    try {return navSeriesQuality(history.observations,{today:new Date(Date.now()+19800000).toISOString().slice(0,10)});}
+    try {return navSeriesQuality(history.observations,{today});}
     catch(error){return {error:error.message};}
-  },[history]);
+  },[history,today]);
   if(measured.error)return <p role="alert">{measured.error}</p>;
   return <ResearchIndicatorsPanel bars={measured.bars} quality={measured.quality} interval="1d" nav/>;
 }

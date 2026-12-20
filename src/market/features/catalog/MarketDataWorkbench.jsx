@@ -1,3 +1,4 @@
+import LocalAmfiNavPanel from '../nav/LocalAmfiNavPanel.jsx';
 import EodHistoryPanel from '../eod/EodHistoryPanel.jsx';
 import React,{useMemo,useState} from 'react';
 import { useInstrumentMaster, searchInstrumentMaster, updateMaster, clearMaster } from './catalogStore.js';
@@ -18,7 +19,7 @@ export default function MarketDataWorkbench({onNavigate}) {
   const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[result,setResult]=useState(null);
   const [funds,setFunds]=useState(true),[fx,setFx]=useState(true),[checking,setChecking]=useState(false);
   const [confirmClear,setConfirmClear]=useState(false),[changesOpen,setChangesOpen]=useState(false);
-  const rows=useMemo(()=>searchInstrumentMaster(query,{type:type||undefined,venue:searchVenue||undefined,assetClass:assetClass||undefined,limit:30}),[master,query,type,searchVenue,assetClass]);
+  const rows=useMemo(()=>searchInstrumentMaster(query,{type:type||undefined,venue:searchVenue||undefined,assetClass:assetClass||undefined,limit:30},master),[master,query,type,searchVenue,assetClass]);
   const counts=useMemo(()=>master.records.reduce((a,r)=>{a[r.type]++;return a;},{FUND:0,EQUITY:0}),[master]);
   const byKey=useMemo(()=>{
     const map=new Map(); for(const r of master.records)map.set(r.key,(map.get(r.key)??0)+1);return map;
@@ -108,6 +109,7 @@ export default function MarketDataWorkbench({onNavigate}) {
     </section>
     <ReferenceSchedule/>
     <LocalHistory/>
+    <LocalAmfiNavPanel/>
     <Research/>
   </details>;
 }

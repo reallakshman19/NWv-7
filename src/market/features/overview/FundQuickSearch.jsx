@@ -68,7 +68,7 @@ export function FundQuickSearch() {
       savedCodes: state.savedCodes,
       historyCache: state.historyCache,
       newestKnownNav: (code) => actions.newestKnownNav(code),
-      limit: 6,
+      limit: 6, instrumentMaster,
     });
     if (!results?.length) return matches;
     const liveCodes = new Set(results.map((item) => String(item.schemeCode)));

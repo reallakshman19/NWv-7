@@ -49,7 +49,7 @@ describe('Portfolio dated valuation', () => {
 
   it('requires the portfolio date to cover closed positions too', () => {
     const closed = buy('BSE:TCS');
-    const close = { ...closed, type: 'SELL', date: day };
+    const close = { ...closed, id:closed.id+'-sale', type: 'SELL', date: day };
     expect(value([buy(), closed, close], { 'NSE:INFY': mark('2026-12-03') })).toMatchObject({
       status: 'BEFORE_LEDGER', totalCurrentValue: null, historicalValue: null,
     });
@@ -64,7 +64,7 @@ describe('Portfolio dated valuation', () => {
 
   it('uses zero only for a valid closed ledger and accepts a same-date manual mark', () => {
     expect(value([], {})).toMatchObject({ status: 'EMPTY', totalCurrentValue: null });
-    expect(value([buy(), { ...buy(), date: day, type: 'SELL' }], {})).toMatchObject({ status: 'LIQUIDATED', totalCurrentValue: 0 });
+    expect(value([buy(), { ...buy(), id:buy().id+'-sale', date: day, type: 'SELL' }], {})).toMatchObject({ status: 'LIQUIDATED', totalCurrentValue: 0 });
     expect(value([buy('NSE:INFY', day)], { 'NSE:INFY': mark(day) })).toMatchObject({ status: 'DATED', totalCurrentValue: 1200 });
   });
 });

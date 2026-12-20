@@ -1,3 +1,4 @@
+import {lookupLocalSourceMark} from './localSourceMark.js';
 import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-04 Price Mark Modal
@@ -20,11 +21,12 @@ function PriceMarkDialog({
   onSave,
   onDelete,
   instrumentKey,
-  currentMark = null
+  currentMark = null, transactions=[]
 }) {
   const [price, setPrice] = useState(() => (currentMark && typeof currentMark.price === 'number') ? String(currentMark.price) : '');
   const [asOfDate, setAsOfDate] = useState(() => currentMark?.asOfDate || portfolioMarketDay());
   const [error, setError] = useState(null);
+  const [localSource,setLocalSource]=useState(null);
   const { actions: fundActions } = useFundStore();
   const [lookupBusy, setLookupBusy] = useState(false);
   const [sourcesExpanded, setSourcesExpanded] = useState(false);
@@ -40,6 +42,7 @@ function PriceMarkDialog({
     try {
       const obs = await fundActions.fetchSchemeNav(schemeCode, { force: true });
       if (obs?.nav) {
+        setLocalSource(null);
         setPrice(String(obs.nav));
         if (obs.date && /^\d{4}-\d{2}-\d{2}$/.test(obs.date)) {
           setAsOfDate(obs.date);
@@ -52,6 +55,11 @@ function PriceMarkDialog({
     }
   };
 
+  async function loadLocalMark(){
+    setLookupBusy(true);setError(null);setLocalSource(null);
+    try{const source=await lookupLocalSourceMark(transactions,instrumentKey,asOfDate);setPrice(String(source.price));setLocalSource(source);}
+    catch(error){setError(error.message);}finally{setLookupBusy(false);}
+  }
   const handleSubmit = (e) => {
     e.preventDefault();
     setError(null);
@@ -67,7 +75,7 @@ function PriceMarkDialog({
       return;
     }
 
-    finishMarketWrite(onSave(instrumentKey,numPrice,asOfDate),res=>{if(res&&!res.ok)setError(res.error||'Failed to record price mark');else onClose();});
+    finishMarketWrite(onSave(instrumentKey,numPrice,asOfDate,localSource),res=>{if(res&&!res.ok)setError(res.error||'Failed to record price mark');else onClose();});
   };
 
   const handleDelete = () => {
@@ -110,6 +118,8 @@ function PriceMarkDialog({
               Enter the price per unit for this listing and the date shown by the exchange or your broker.
               Your saved mark is used for current value, unrealized P&amp;L, and XIRR.
             </p>
+            <p><button type="button" className="portfolio-btn portfolio-btn-secondary" disabled={lookupBusy} onClick={loadLocalMark}>Use exact local report for selected date</button></p>
+            {localSource&&<p role="status">Source: {localSource.fileName} · row {localSource.sourceRow} · {localSource.date} · <span title={localSource.reportDigest}>SHA-256 {localSource.reportDigest.slice(0,16)}</span></p>}
             {quoteUrl && (
               <p>
                 <a href={quoteUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>
@@ -279,7 +289,7 @@ function PriceMarkDialog({
                 className="portfolio-input"
                 placeholder="e.g. 1540.25"
                 value={price}
-                onChange={(e) => setPrice(e.target.value)}
+                onChange={(e) => {setPrice(e.target.value);setLocalSource(null);}}
                 required
                 autoFocus
               />
@@ -294,7 +304,7 @@ function PriceMarkDialog({
                 type="date"
                 className="portfolio-input"
                 value={asOfDate}
-                onChange={(e) => setAsOfDate(e.target.value)}
+                onChange={(e) => {setAsOfDate(e.target.value);setLocalSource(null);}}
                 required
               />
             </div>

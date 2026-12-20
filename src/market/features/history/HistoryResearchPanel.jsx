@@ -1,9 +1,10 @@
+import {runHistoryWorker} from './historyWorkerClient.js';
 import React,{useEffect,useState} from 'react';
 import { HISTORY_INTERVALS,PRICE_BASES } from './historyQuality.js';
 import { readHistories,writeHistory,deleteHistory } from './historyStore.js';
 import {HistoryPriceChart} from './HistoryPriceChart.jsx';
 import { HistoryBarsTable } from './HistoryBarsTable.jsx';
-import { ResearchIndicatorsPanel,runHistoryWorker } from './ResearchIndicatorsPanel.jsx';
+import { ResearchIndicatorsPanel } from './ResearchIndicatorsPanel.jsx';
 
 export default function HistoryResearchPanel(){
   const [key,setKey]=useState(''),[interval,setInterval]=useState(''),[basis,setBasis]=useState('');

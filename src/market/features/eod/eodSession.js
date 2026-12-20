@@ -15,7 +15,7 @@ export function parseEodSession(decoded,{venue,today=new Date(Date.now()+1980000
   let date=null,invalid=0,excluded=0,duplicates=0;
   const found=new Map(),reasons={};
   const reject=reason=>{invalid++;reasons[reason]=(reasons[reason]??0)+1;};
-  for(const row of data){
+  for(const [rowIndex,row] of data.entries()){
     const day=get(row,'traddt');
     if(!validDay(day)||day>today||get(row,'bizdt')!==day||get(row,'src')!==venue||get(row,'sgmt')!=='CM')throw new Error('Report date, segment or venue mismatch');
     if(date&&date!==day)throw new Error('A session file must contain exactly one date');
@@ -29,22 +29,22 @@ export function parseEodSession(decoded,{venue,today=new Date(Date.now()+1980000
     if(!key||!/^\d+$/.test(securityId)||!(/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/).test(isin)||!series||!name){reject('INVALID_IDENTITY');continue;}
     const [open,high,low,close,previousClose,volume]=['opnpric','hghpric','lwpric','clspric','prvsclsgpric','ttltradgvol'].map(c=>num(get(row,c)));
     if(![open,high,low,close].every(v=>Number.isFinite(v)&&v>0)||low>Math.min(open,close)||high<Math.max(open,close)||low>high||
-      volume!==null&&(!Number.isFinite(volume)||volume<0)||previousClose!==null&&(!Number.isFinite(previousClose)||previousClose<=0)){reject('INVALID_OHLCV');continue;}
+      volume!==null&&(!Number.isSafeInteger(volume)||volume<0)||previousClose!==null&&(!Number.isFinite(previousClose)||previousClose<=0)){reject('INVALID_OHLCV');continue;}
     const id=[key,series,securityId,isin].join('|');
     const record={id,key,series,securityId,isin,ticker,name,date,open,high,low,close,previousClose,volume};
     if(found.has(id)){
-      if(JSON.stringify(found.get(id))!==JSON.stringify(record))throw new Error('Conflicting observation for '+key+' '+date);
+      if(JSON.stringify({...found.get(id),sourceRow:undefined})!==JSON.stringify(record))throw new Error('Conflicting observation for '+key+' '+date);
       duplicates++;continue;
     }
-    found.set(id,record);
+    found.set(id,{...record,sourceRow:rowIndex+2});
   }
   if(!date||!found.size)throw new Error('No eligible valid cash equity observations in report');
   const named=/BhavCopy_(NSE|BSE)_CM_0_0_0_(\d{8})_F_0000\.csv$/i.exec(decoded.inner??'');
   if(named&&(named[1].toUpperCase()!==venue||named[2]!==date.replace(/-/g,'')))throw new Error('Report filename and content disagree');
-  return {id:venue+'|'+date,venue,date,importedAt,digest:decoded.digest,fileName:decoded.fileName,inner:decoded.inner,received:data.length,
+  return {id:venue+'|'+date,venue,date,importedAt,digest:decoded.digest,archiveDigest:decoded.archiveDigest,archiveBytes:decoded.archiveBytes,decodedBytes:decoded.decodedBytes,fileName:decoded.fileName,inner:decoded.inner,received:data.length,
     accepted:found.size,invalid,excluded,duplicates,reasons,rows:[...found.values()]};
 }
-export function receiptOf(session){const {rows,...receipt}=session;return receipt;}
+export function receiptOf(session){const receipt={...session};delete receipt.rows;return receipt;}
 export function intakeDecision(previous,incoming){
   if(!previous)return {state:'SAVED',receipt:receiptOf(incoming)};
   if(previous.digest===incoming.digest)return {state:'IDENTICAL',receipt:previous};

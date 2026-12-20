@@ -15,6 +15,6 @@ export function decodeAccountBackup(raw){
     tradeIds.add(t.id);
   }
   const ids=new Set(),events=data.events.map(normalizePortfolioEvent);
-  for(const e of events){if(ids.has(e.id))throw new Error('Repeated account event ID in backup');ids.add(e.id);}
+  for(const e of events){if(ids.has(e.id)||tradeIds.has(e.id))throw new Error('Repeated account event ID in backup');ids.add(e.id);}
   return {portfolio:p,events};
 }

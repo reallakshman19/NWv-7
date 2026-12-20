@@ -1,3 +1,4 @@
+import {lookupLocalSourceMark} from './localSourceMark.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-04 Portfolio Panel Workspace
  * Full portfolio management workspace featuring:
@@ -125,8 +126,12 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
     finishMarketWrite(owned(()=>actions.deleteTransaction(activePortfolio.id, txId, deleteAtOpen)),res=>{if(res.ok)setDeleteConfirmTxId(null);else setDemoNotice({ok:false,message:res.error||'Could not delete transaction.'});});
   };
 
-  const handleSaveMark = (key, price, asOfDate) => {
-    return owned(()=>actions.setManualPriceMark(activePortfolio.id, key, price, asOfDate,markAtOpen));
+  const handleSaveMark = (key, price, asOfDate,localSource=null) => {
+    if(!localSource)return owned(()=>actions.setManualPriceMark(activePortfolio.id,key,price,asOfDate,markAtOpen));
+    return lookupLocalSourceMark(activePortfolio.transactions,key,asOfDate).then(actual=>{
+      if(JSON.stringify(actual)!==JSON.stringify(localSource)||actual.price!==price)return {ok:false,error:'Source observation changed; reload and review before saving'};
+      return owned(()=>actions.setManualPriceMark(activePortfolio.id,key,price,asOfDate,markAtOpen,null,actual));
+    }).catch(error=>({ok:false,error:error.message}));
   };
 
   const handleDeleteMark = (key) => {
@@ -415,12 +420,13 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
 
       {activeTab==='HOLDINGS'&&<div className="market-data-controls"><label>Holdings accounting view<select aria-label="Holdings accounting view" value={accountView?'ACCOUNT':'TRADE'} onChange={e=>setAccountView(e.target.value==='ACCOUNT')}><option value="TRADE">Trade ledger only (excludes account events)</option><option value="ACCOUNT">Account including cash and share events</option></select></label></div>}
       {activeTab==='HOLDINGS'&&activePortfolio&&<UnifiedAccountBackup portfolio={activePortfolio} actions={actions}/>}
+      {replayed.hasUnknownFees&&<p role="status">Unknown transaction fees: net cost, P&amp;L and XIRR unavailable until reconciled.</p>}
       {/* Fail-Closed Oversell Alert Banner */}
       {(!accountView||activeTab!=='HOLDINGS')&&replayed.hasInvalidLedger && (
         <div className="portfolio-alert portfolio-alert-error" role="alert">
-          <strong>Accounting Replay Suspended (Oversell Detected):</strong>
+          <strong>Accounting Replay Suspended (invalid ledger):</strong>
           <p>
-            One or more SELL transactions exceed the accumulated shares available in your ledger.
+            Review duplicate IDs, contradictory listing identities or oversold positions in the ledger.
             Portfolio valuation, unrealized P&L, and XIRR are unavailable until the invalid transactions are corrected.
           </p>
           <div className="portfolio-invalid-list">
@@ -428,7 +434,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
               .filter(p => p.status === 'INVALID_LEDGER')
               .map(p => (
                 <div key={p.instrumentKey} className="portfolio-invalid-item">
-                  <span><strong>{p.instrumentKey}:</strong> Deficit of {p.oversellDeficit} share(s).</span>
+                  <span><strong>{p.instrumentKey}:</strong> {p.invalidReason||'Invalid ledger'}</span>
                   <button
                     type="button"
                     className="portfolio-btn portfolio-btn-outline btn-xs"
@@ -481,7 +487,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
         <div className="portfolio-metric-card">
           <span className="metric-title">Realized P&L</span>
           <span className={`metric-value ${replayed.totalRealizedPnL >= 0 ? 'profit' : 'loss'}`}>
-            {replayed.totalRealizedPnL >= 0 ? '+' : ''}{formatCurrency(replayed.totalRealizedPnL)}
+            {replayed.totalRealizedPnL!=null && replayed.totalRealizedPnL >= 0 ? '+' : ''}{formatCurrency(replayed.totalRealizedPnL)}
           </span>
           <span className="metric-subtext">Total net of transaction fees</span>
         </div>
@@ -532,7 +538,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
               </span>
               {assetSummary.stocks.realizedPnL !== 0 && (
                 <span>
-                  Realized: {assetSummary.stocks.realizedPnL >= 0 ? '+' : ''}
+                  Realized: {assetSummary.stocks.realizedPnL!=null&&assetSummary.stocks.realizedPnL >= 0 ? '+' : ''}
                   {formatCurrency(assetSummary.stocks.realizedPnL)}
                 </span>
               )}
@@ -557,7 +563,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
               </span>
               {assetSummary.funds.realizedPnL !== 0 && (
                 <span>
-                  Realized: {assetSummary.funds.realizedPnL >= 0 ? '+' : ''}
+                  Realized: {assetSummary.funds.realizedPnL!=null&&assetSummary.funds.realizedPnL >= 0 ? '+' : ''}
                   {formatCurrency(assetSummary.funds.realizedPnL)}
                 </span>
               )}
@@ -721,6 +727,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
                                 />
                               )}
                               {activePortfolio.manualPriceMarks?.[pos.instrumentKey]?.sourceReceipt&&<small>MFapi reported NAV (user applied)</small>}
+                              {activePortfolio.manualPriceMarks?.[pos.instrumentKey]?.localSource&&<small title={activePortfolio.manualPriceMarks[pos.instrumentKey].localSource.reportDigest}>{activePortfolio.manualPriceMarks[pos.instrumentKey].localSource.restoredReceipt?'Restored source receipt (original not rechecked)':'Exact local report mark'}</small>}
                               {pos.mark.date && <time className="mark-date" dateTime={pos.mark.date}>{pos.mark.date}</time>}
                               {POSITION_MARK_LABELS[pos.markStatus] && <small>{POSITION_MARK_LABELS[pos.markStatus]}</small>}
                             </div>
@@ -838,7 +845,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
                 <tbody>
                   {filteredTransactions.map((tx) => {
                     const isBuy = tx.type === 'BUY';
-                    const flow = isBuy
+                    const flow = tx.fee==null?null:isBuy
                       ? -(tx.quantity * tx.price + tx.fee)
                       : (tx.quantity * tx.price - tx.fee);
 
@@ -857,9 +864,9 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
                         </td>
                         <td className="num font-mono">{tx.exchange === 'FUND' ? formatUnits(tx.quantity, true) : tx.quantity}</td>
                         <td className="num font-mono">{Number(tx.price).toFixed(2)}</td>
-                        <td className="num font-mono">{Number(tx.fee || 0).toFixed(2)}</td>
+                        <td className="num font-mono">{tx.fee==null?'Unknown':Number(tx.fee).toFixed(2)}</td>
                         <td className={`num font-mono ${flow >= 0 ? 'profit' : 'loss'}`}>
-                          {flow >= 0 ? '+' : ''}{formatCurrency(flow)}
+                          {flow!==null && flow >= 0 ? '+' : ''}{formatCurrency(flow)}
                         </td>
                         <td className="notes-cell" title={tx.notes || ''}>
                           {tx.notes ? tx.notes : <span className="text-muted">—</span>}
@@ -937,6 +944,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
         onDelete={handleDeleteMark}
         instrumentKey={activeMarkKey}
         currentMark={markAtOpen}
+        transactions={activePortfolio?.transactions??[]}
       />
 
       <PortfolioImportModal
