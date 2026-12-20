@@ -22,6 +22,8 @@ import { CADENCE_TYPES } from '../../services/fallbackChain.js';
 import '../../components/marketBento.css';
 import { PortfolioImportModal } from './PortfolioImportModal.jsx';
 import { CashFlowPlan } from './CashFlowPlan.jsx';
+import { PortfolioResearchPanel,NavMarkPreview } from './PortfolioResearchPanel.jsx';
+import { qualifiedNavMark } from './portfolioResearch.js';
 import { PortfolioDatedView } from './PortfolioDatedView.jsx';
 import { useFundStore } from '../funds/fundStore.js';
 import {
@@ -45,6 +47,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
   const [filterType, setFilterType] = useState('ALL');
   const [demoNotice, setDemoNotice] = useState(null);
   const [syncBusy, setSyncBusy] = useState(false);
+  const [navPreview,setNavPreview]=useState(null);
 
   // Modals state
   const [isTxModalOpen, setIsTxModalOpen] = useState(() => Boolean(initialKey));
@@ -197,48 +200,35 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
 
     setSyncBusy(true);
     setDemoNotice(null);
-    let updatedCount = 0;
-    const failedCodes = [];
-    const navDates = new Set();
-
+    const rows=[];
     try {
-      for (const pos of activeFunds) {
-        try {
-          const obs = await fundActions.fetchSchemeNav(pos.symbol, { force: true });
-          if (obs?.nav && obs?.date && /^\d{4}-\d{2}-\d{2}$/.test(obs.date)) {
-            const saved = await owned(()=>actions.setManualPriceMark(activePortfolio.id, pos.instrumentKey, obs.nav, obs.date));
-            if (saved?.ok) {
-              updatedCount += 1;
-              navDates.add(obs.date);
-            }
-          } else {
-            failedCodes.push(pos.symbol);
-          }
-        } catch {
-          failedCodes.push(pos.symbol);
-        }
+      for(const pos of activeFunds){
+        const previous=activePortfolio.manualPriceMarks?.[pos.instrumentKey]??null;
+        const latestTrade=(activePortfolio.transactions||[]).filter(t=>t.instrumentKey===pos.instrumentKey).map(t=>t.date).sort().at(-1);
+        try{
+          const obs=await fundActions.fetchSchemeNav(pos.symbol,{force:true});
+          rows.push(qualifiedNavMark(pos,obs,previous,marketDay,latestTrade));
+        }catch(error){rows.push({key:pos.instrumentKey,previous,ok:false,reason:error.message+' — mark unchanged'});}
       }
+      setNavPreview({portfolioId:activePortfolio.id,rows});
+    } finally {setSyncBusy(false);}
 
-      if (updatedCount > 0) {
-        const datesNote = Array.from(navDates).join(', ');
-        const mixedWarn =
-          assetSummary.stocks.activeCount > 0 && !navDates.has(marketDay)
-            ? ` Note: AMFI EOD date (${datesNote}) differs from today (${marketDay}); align stock mark dates for combined XIRR.`
-            : '';
-        setDemoNotice({
-          ok: true,
-          message: `Synced latest AMFI NAV for ${updatedCount} mutual fund(s) (${datesNote}).${mixedWarn}`,
-        });
-      } else {
-        setDemoNotice({
-          ok: false,
-          message: `Unable to fetch live AMFI NAVs (${failedCodes.join(', ') || 'MFapi offline'}). Retained existing dated marks.`,
-        });
-      }
-    } finally {
-      setSyncBusy(false);
-    }
   };
+  const applyNavPreview=async()=>{
+    if(!navPreview||navPreview.portfolioId!==activePortfolio.id)return;
+    setSyncBusy(true);let applied=0,failed=[];
+    try{
+      for(const row of navPreview.rows.filter(r=>r.ok)){
+        const latestTrade=activePortfolio.transactions.filter(t=>t.instrumentKey===row.key).map(t=>t.date).sort().at(-1);
+        if(latestTrade&&row.date<latestTrade){failed.push(row.key);continue;}
+        const saved=await owned(()=>actions.setManualPriceMark(navPreview.portfolioId,row.key,row.price,row.date,row.previous,row.receipt));
+        if(saved?.ok)applied++;else failed.push(row.key);
+      }
+      setDemoNotice({ok:applied>0,message:applied+' dated NAV mark(s) applied.'+(failed.length?' Not changed: '+failed.join(', '):'')});
+      setNavPreview(null);
+    }finally{setSyncBusy(false);}
+  };
+
 
   const formatUnits = (qty, isFund) => {
     const num = Number(qty || 0);
@@ -314,9 +304,9 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
               className="portfolio-btn portfolio-btn-secondary"
               disabled={syncBusy}
               onClick={handleSyncFundNavs}
-              title="Pull latest AMFI EOD NAVs via MFapi into mutual fund price marks"
+              title="Review reported MFapi NAVs before applying dated price marks"
             >
-              {syncBusy ? 'Syncing MF NAVs…' : 'Sync MF NAVs'}
+              {syncBusy ? 'Checking MF NAVs…' : 'Review MF NAVs'}
             </button>
           )}
 
@@ -513,6 +503,8 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
         </div>
       </div>}
 
+      {navPreview?.portfolioId===activePortfolio.id&&<NavMarkPreview preview={navPreview} busy={syncBusy} onApply={applyNavPreview} onCancel={()=>setNavPreview(null)} formatCurrency={formatCurrency}/>}
+      {activeTab==='HOLDINGS'&&activePortfolio.transactions?.length>0&&<PortfolioResearchPanel valuation={replayed} transactions={activePortfolio.transactions} asOf={marketDay} formatCurrency={formatCurrency}/>}
       {/* Stocks vs Mutual Funds Asset Breakdown */}
       {activeTab !== 'PLAN' && replayed.positions.length > 0 && (
         <div className="portfolio-allocation-strip" aria-label="Asset class breakdown">
@@ -722,6 +714,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
                                   compact
                                 />
                               )}
+                              {activePortfolio.manualPriceMarks?.[pos.instrumentKey]?.sourceReceipt&&<small>MFapi reported NAV (user applied)</small>}
                               {pos.mark.date && <time className="mark-date" dateTime={pos.mark.date}>{pos.mark.date}</time>}
                               {POSITION_MARK_LABELS[pos.markStatus] && <small>{POSITION_MARK_LABELS[pos.markStatus]}</small>}
                             </div>

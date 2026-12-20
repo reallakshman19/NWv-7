@@ -45,12 +45,14 @@ export function normalizeEquityCsv(csv, venue, checkedAt, fileName) {
   const labels = header?.map(v=>v.trim().toUpperCase().replace(/[^A-Z0-9]/g,'')) ?? [];
   const col = (...names) => labels.findIndex(v=>names.includes(v));
   const codeCol = venue === 'NSE' ? col('SYMBOL','TRADINGSYMBOL') : col('SECURITYCODE','SCRIPCODE','CODE');
-  const nameCol = col('NAMEOFCOMPANY','SECURITYNAME','ISSUERNAME','COMPANYNAME','NAME');
-  const isinCol = col('ISINNUMBER','ISIN','ISINNO');
-  const seriesCol = col('SERIES','GROUP');
+  const nameCol = col('NAMEOFCOMPANY','SECURITYNAME','ISSUERNAME','COMPANYNAME','SCRIPNAME','NAME');
+  const isinCol = col('ISINNUMBER','ISIN','ISINNO','ISINCODE');
+  const seriesCol = col('SERIES','GROUP','GROUPNAME');
   if ([codeCol,nameCol,isinCol].some(i=>i<0)) throw new Error('CSV requires exchange symbol/security code, company name and ISIN');
+  const typeCol=col('SECURITYTYPEFLAG');
   const records = [], rejected = [];
   for (const row of rows) {
+    if(venue==='BSE'&&typeCol>=0&&str(row[typeCol]).toUpperCase()!=='EQ'){rejected.push('NOT_EQUITY_SEGMENT');continue;}
     const code = str(row[codeCol]).toUpperCase(), key = canonicalInstrumentKey(venue,code), name = str(row[nameCol]);
     const identifier = isin(row[isinCol]), series = seriesOf(row[seriesCol]);
     if (!key || !name || !identifier || (venue==='BSE' && !/^\d+$/.test(code))) {

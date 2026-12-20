@@ -5,6 +5,7 @@ import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js'
  */
 
 import React, { useState } from 'react';
+import { PortfolioInstrumentPicker } from './PortfolioInstrumentPicker.jsx';
 import { parsePortfolioInstrumentKey } from '../../contracts/instrumentIdentity.js';
 
 function TransactionDialog({ onClose, onSave, initialData = null }) {
@@ -128,6 +129,7 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
             </div>
           </div>
 
+          <PortfolioInstrumentPicker exchange={exchange} symbol={symbol} onPick={(ex,code)=>{setExchange(ex);setSymbol(code);}}/>
           {/* Instrument Row: Exchange & Symbol */}
           <div className="portfolio-form-row">
             <div className="portfolio-form-group portfolio-form-group-sm">
@@ -148,13 +150,13 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
 
             <div className="portfolio-form-group portfolio-form-group-lg">
               <label htmlFor="tx-symbol" className="portfolio-form-label">
-                {isFund ? 'AMFI Scheme Code (Symbol)' : 'Symbol'}
+                {isFund ? 'AMFI Scheme Code (Symbol)' : exchange==='BSE'?'BSE security code (Symbol)':'Symbol'}
               </label>
               <input
                 id="tx-symbol"
                 type="text"
                 className="portfolio-input uppercase"
-                placeholder={isFund ? 'e.g. 122639, 125497' : 'e.g. INFY, TCS, RELIANCE'}
+                placeholder={isFund ? 'AMFI code' : exchange==='BSE'?'Numeric security code':'e.g. INFY, TCS, RELIANCE'}
                 value={symbol}
                 onChange={(e) => setSymbol(e.target.value.toUpperCase())}
                 required

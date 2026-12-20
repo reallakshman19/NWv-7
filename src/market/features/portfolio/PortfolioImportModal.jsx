@@ -13,7 +13,7 @@ export function PortfolioImportModal({
   onImportCsv
 }) {
   const [format, setFormat] = useState('JSON');
-  const [mode, setMode] = useState('REPLACE_ACTIVE');
+  const [mode, setMode] = useState('NEW_PORTFOLIO');
   const [content, setContent] = useState('');
   const [status, setStatus] = useState(null);
 
@@ -57,8 +57,8 @@ export function PortfolioImportModal({
       const csvMode = mode === 'NEW_PORTFOLIO' ? 'APPEND' : (mode === 'REPLACE_ACTIVE' ? 'REPLACE' : 'APPEND');
       finishMarketWrite(onImportCsv(content,csvMode),res=>{
       if (res.ok) {
-        setStatus({ ok: true, message: `Successfully imported ${res.importedCount} transaction(s)` });
-        setTimeout(() => {
+        setStatus({ ok: true, message: `Successfully imported ${res.importedCount} transaction(s)${res.duplicates||res.conflicts?'; skipped '+(res.duplicates||0)+' duplicate ID(s), retained '+(res.conflicts||0)+' conflicting ID(s)':''}` });
+        if(!res.duplicates&&!res.conflicts)setTimeout(() => {
           onClose();
         }, 1200);
       } else {
@@ -96,14 +96,14 @@ export function PortfolioImportModal({
               <button
                 type="button"
                 className={`portfolio-segment-btn ${format === 'JSON' ? 'active' : ''}`}
-                onClick={() => { setFormat('JSON'); setStatus(null); }}
+                onClick={() => { setFormat('JSON'); setMode('NEW_PORTFOLIO'); setStatus(null); }}
               >
                 JSON (Full Backup)
               </button>
               <button
                 type="button"
                 className={`portfolio-segment-btn ${format === 'CSV' ? 'active' : ''}`}
-                onClick={() => { setFormat('CSV'); setStatus(null); }}
+                onClick={() => { setFormat('CSV'); setMode('MERGE'); setStatus(null); }}
               >
                 CSV (Ledger Only)
               </button>
@@ -115,6 +115,7 @@ export function PortfolioImportModal({
             <label className="portfolio-form-label">Import Mode</label>
             <select
               className="portfolio-input"
+              aria-label="Import Mode"
               value={mode}
               onChange={(e) => setMode(e.target.value)}
             >
@@ -131,11 +132,12 @@ export function PortfolioImportModal({
               <strong>Notice on CSV Imports:</strong>
               <p>
                 CSV files store transaction entries only. Manual price marks are not included in CSV exports and will not be restored from CSV.
-                Use JSON format for full backups including price marks.
+                Use JSON format for full backups including price marks. New CSV exports carry a stable TransactionId: repeated imports skip identical IDs and retain conflicting existing entries. Legacy CSV files without IDs may repeat trades on append; use Replace Active only when you intend to replace the ledger.
               </p>
             </div>
           )}
 
+          {mode==='REPLACE_ACTIVE'&&<p className="portfolio-alert portfolio-alert-info">Replace Active substitutes the existing ledger. Save a backup first if you need the prior transactions.</p>}
           {/* File Picker or Paste Area */}
           <div className="portfolio-form-group">
             <label className="portfolio-form-label">Select File</label>

@@ -2,6 +2,8 @@ import React,{useMemo,useState} from 'react';
 import { useInstrumentMaster, searchInstrumentMaster, updateMaster, clearMaster } from './catalogStore.js';
 import { refreshMarketReferences,summarizeMarketReferenceRefresh } from '../../services/marketReferenceRefresh.js';
 import './catalog.css';
+import HistoryResearchPanel from '../history/HistoryResearchPanel.jsx';
+import ReferenceSchedulePanel from './ReferenceSchedulePanel.jsx';
 
 export default function MarketDataWorkbench({onNavigate}) {
   const {master,warning,loaded}=useInstrumentMaster();
@@ -94,5 +96,7 @@ export default function MarketDataWorkbench({onNavigate}) {
         {result.rows.map(row=><div key={row.key} className="market-data-result"><div><strong>{row.key} · {row.state}</strong><small>Provider date: {row.date||'unavailable'} · {row.source||'No source'} · attempt: {row.checkedAt||'not attempted'} · observation checked: {row.observationCheckedAt?new Date(row.observationCheckedAt).toISOString():'unavailable'}</small>{row.reason&&<small>{row.reason}</small>}</div></div>)}
       </div>}
     </section>
+    <ReferenceSchedulePanel/>
+    <HistoryResearchPanel/>
   </details>;
 }

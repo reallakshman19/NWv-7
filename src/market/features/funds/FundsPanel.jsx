@@ -29,6 +29,8 @@ import {
   calculateMaxDrawdown,
   calculateAnnualizedVolatility
 } from './fundMath.js';
+import { ResearchIndicatorsPanel } from '../history/ResearchIndicatorsPanel.jsx';
+import { navSeriesQuality } from '../history/historyQuality.js';
 import { FundNavChart } from './FundNavChart.jsx';
 import { FundCompareModal } from './FundCompareModal.jsx';
 import { FundSipModal } from './FundSipModal.jsx';
@@ -731,6 +733,9 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
                 onRangeChange={(range) => setHistoryRange(range)}
               />
 
+              <details><summary>NAV research indicators</summary>
+                <FundHistoryIndicators history={currentHistory}/>
+              </details>
               <MultiTierDeck
                 key={`research-fund-deck-${selectedResearchCode}`}
                 title={`${currentHistory.schemeName} · Verified Sources`}
@@ -1070,4 +1075,13 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
       />
     </div>
   );
+}
+
+function FundHistoryIndicators({history}) {
+  const measured=useMemo(()=>{
+    try {return navSeriesQuality(history.observations,{today:new Date(Date.now()+19800000).toISOString().slice(0,10)});}
+    catch(error){return {error:error.message};}
+  },[history]);
+  if(measured.error)return <p role="alert">{measured.error}</p>;
+  return <ResearchIndicatorsPanel bars={measured.bars} quality={measured.quality} interval="1d" nav/>;
 }

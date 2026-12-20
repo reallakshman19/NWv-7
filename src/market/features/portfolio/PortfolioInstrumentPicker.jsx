@@ -1,0 +1,19 @@
+import React,{useMemo,useState} from 'react';
+import { useInstrumentMaster,searchInstrumentMaster } from '../catalog/catalogStore.js';
+export function PortfolioInstrumentPicker({onPick,exchange,symbol}){
+  const {master,loaded}=useInstrumentMaster();
+  const [query,setQuery]=useState('');
+  const matches=useMemo(()=>query.trim()?searchInstrumentMaster(query,{limit:12}):[],[query,master]);
+  const conflicts=useMemo(()=>new Set(master.conflicts.map(r=>r.id)),[master]);
+  const verified=row=>!conflicts.has(row.id)&&master.records.filter(r=>r.key===row.key).length===1;
+  const selectedKey=exchange+':'+symbol;
+  const chosen=master.records.find(r=>r.key===selectedKey&&verified(r));
+  return <div className="portfolio-form-group">
+    <label className="portfolio-form-label" htmlFor="portfolio-catalogue-search">Find instrument in local catalogue</label>
+    <input id="portfolio-catalogue-search" className="portfolio-input" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Company, scheme name, symbol, ISIN"/>
+    {matches.map(row=><div key={row.id} className="market-data-result"><div><strong>{row.name}</strong><small>{row.id} · {row.isins.join(' / ')||'ISIN not supplied'}</small></div>
+      {verified(row)?<button type="button" className="portfolio-btn portfolio-btn-secondary" onClick={()=>{onPick(row.type==='FUND'?'FUND':row.venue,row.code);setQuery('');}}>Select</button>:<small>Ambiguous listing; enter exact identity manually.</small>}</div>)}
+    {query&&!matches.length&&<small>No local matches; manual entry remains available.</small>}
+    {symbol&&<small>{chosen?`Catalogue match: ${chosen.name}`:loaded?'Identity not uniquely matched in the local catalogue. Verify the exact venue and scheme/security code.':'Catalogue loading; manual entry remains available.'}</small>}
+  </div>;
+}

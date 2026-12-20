@@ -15,6 +15,7 @@ import { canonicalFundCode } from '../../contracts/instrumentIdentity.js';
 import { isAllowedMarketSourceUrl } from '../../registry/sourceRegistry.js';
 import { createSourceReceipt } from '../../contracts/sourceReceipt.js';
 import { boundedMarketJson } from '../../../services/marketJsonRequest.js';
+import { navSeriesQuality } from '../history/historyQuality.js';
 import { fundNavDateWindow, normalizeDateToIso, sanitizeAndSortNavHistory } from './fundMath.js';
 
 export const MFAPI_SOURCE_ID = 'mfapi';
@@ -449,20 +450,12 @@ class FundClient {
       throw new Error(`Disallowed source URL host for scheme ${canonicalCode}`);
     }
 
-    const res = await fetchImpl(url, { signal });
-    if (res.status === 429) {
-      const retryAfter = Number(res.headers?.get?.('Retry-After')) || null;
-      this.setCooldown(retryAfter, now);
-      const err = new Error('NAV provider rate-limited requests. Retry later.');
-      err.status = 429;
-      throw err;
+    let payload;
+    try { payload = await boundedMarketJson(url,{fetchImpl,signal,timeoutMs:15000,maxBytes:4*1024*1024}); }
+    catch(error) {
+      if(error.status===429)this.setCooldown(Number(error.retryAfter)||null,now);
+      throw error;
     }
-
-    if (!res.ok) {
-      throw new Error(`Historical NAV transport request failed (HTTP ${res.status})`);
-    }
-
-    const payload = await res.json();
     if (payload?.status !== 'SUCCESS' || !payload?.meta) {
       throw new Error(`MFapi returned unsuccessful status for historical scheme ${canonicalCode}`);
     }
@@ -491,7 +484,9 @@ class FundClient {
       if (seen.has(date) && seen.get(date) !== nav) throw new Error('Conflicting NAV observations for ' + date);
       seen.set(date, nav);
     }
-    const sorted = sanitizeAndSortNavHistory(rawData);
+    const measured=navSeriesQuality(rawData.map(row=>({date:normalizeDateToIso(row?.date),nav:Number(row?.nav)})),{today});
+    if(measured.quality.invalid)throw new Error('Historical NAV response contains '+measured.quality.invalid+' invalid observations; prior history retained');
+    const sorted = measured.bars.map(b=>({date:b.date,nav:Math.round(b.close*10000)/10000}));
     if (sorted.length === 0) {
       throw new Error(`No valid historical NAV observations found for scheme ${canonicalCode}`);
     }
@@ -545,6 +540,7 @@ class FundClient {
       lastCachedDate: latestObs.date,
       latestNav: latestObs.nav,
       latestDate: latestObs.date,
+      quality: measured.quality,
       totalReturnedObservations: rawData.length,
       cachedObservationCount: observations.length,
       truncated,

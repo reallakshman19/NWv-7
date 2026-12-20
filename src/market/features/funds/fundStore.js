@@ -575,6 +575,13 @@ class FundStore {
     try {
       history = await fundClient.fetchFundHistory(canonical, { signal, now });
       if (generation !== this.cacheGeneration) throw new Error('NAV cache cleared during lookup');
+      const retained=this.state.historyCache[canonical];
+      if(retained?.lastCachedDate && history.lastCachedDate<retained.lastCachedDate)
+        throw new Error('Provider history regressed; retained newer observations');
+      const nextByDate=new Map(history.observations.map(row=>[row.date,row.nav]));
+      if(retained?.receipt && retained?.observations?.some(row=>row.date>=history.firstCachedDate &&
+        row.date<=history.lastCachedDate && nextByDate.get(row.date)!==row.nav))
+        throw new Error('Provider history changed or removed previously verified observations; retained prior history pending source reconciliation');
       recordMarketSourceReceipt(history.receipt);
     } catch (err) {
       if (generation === this.cacheGeneration) recordMarketSourceFailure('mfapi', err, now);

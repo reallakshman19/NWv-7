@@ -14,3 +14,8 @@
 .market-data-result small{display:block}
 .market-data-workbench section{margin-top:12px}
 @media(max-width:520px){.market-data-controls{align-items:stretch}.market-data-controls label:has(input[type=search]){flex:1 1 100%}.market-data-controls input[type=file]{width:100%}}
+.market-research-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.6rem;margin:1rem 0}
+.market-research-metrics>div{border:1px solid var(--border-color,#7775);padding:.55rem;border-radius:.45rem}
+.market-research-metrics dt{font-size:.8rem;opacity:.85}
+.market-research-metrics dd{margin:.25rem 0 0;font-weight:600;font-variant-numeric:tabular-nums}
+.market-data-workbench p{overflow-wrap:anywhere}
