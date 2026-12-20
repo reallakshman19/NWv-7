@@ -18,7 +18,7 @@
 
 ## Warnings
 
-- 1 acquisition sources failed; coverage is partial
+- 2 acquisition sources failed; coverage is partial
 - alerts: no currently active items
 - airlines: no currently active items
 - sports: no currently active items
