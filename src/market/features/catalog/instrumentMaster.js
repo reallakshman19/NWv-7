@@ -1,10 +1,11 @@
+import { reconcileListingChanges } from './listingChanges.js';
 import { canonicalFundCode, canonicalInstrumentKey } from '../../contracts/instrumentIdentity.js';
 
 const str = value => typeof value === 'string' ? value.trim() : '';
 const isin = value => /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(str(value).toUpperCase()) ? str(value).toUpperCase() : null;
 const isinsOf = values => [...new Set(values.map(isin).filter(Boolean))];
 const seriesOf = value => /^[A-Z0-9-]{1,12}$/.test(str(value).toUpperCase()) ? str(value).toUpperCase() : null;
-export const EMPTY_MASTER = Object.freeze({ records: [], conflicts: [], pages: [], imports: [] });
+export const EMPTY_MASTER = Object.freeze({ records: [], conflicts: [], pages: [], imports: [], changes: [] });
 
 export function normalizeFundDirectory(rows, checkedAt) {
   if (!Array.isArray(rows)) throw new Error('MFapi directory response is not an array');
@@ -50,6 +51,7 @@ export function normalizeEquityCsv(csv, venue, checkedAt, fileName) {
   const seriesCol = col('SERIES','GROUP','GROUPNAME');
   if ([codeCol,nameCol,isinCol].some(i=>i<0)) throw new Error('CSV requires exchange symbol/security code, company name and ISIN');
   const typeCol=col('SECURITYTYPEFLAG');
+  const etfCol=col('ETFUNDERLYING'),underlyingCol=col('UNDERLYINGASSET');
   const records = [], rejected = [];
   for (const row of rows) {
     if(venue==='BSE'&&typeCol>=0&&str(row[typeCol]).toUpperCase()!=='EQ'){rejected.push('NOT_EQUITY_SEGMENT');continue;}
@@ -59,7 +61,8 @@ export function normalizeEquityCsv(csv, venue, checkedAt, fileName) {
       rejected.push('INVALID_LISTING_IDENTITY'); continue;
     }
     records.push({ id:key+(series?':'+series:''), key, type:'EQUITY', venue, code, name, series,
-      isins:[identifier], source:'User-authorized '+venue+' CSV', fileName, checkedAt, activeStatus:'UNKNOWN', aliases:[] });
+      isins:[identifier], source:'User-authorized '+venue+(etfCol>=0?' ETF directory':' CSV'), fileName, checkedAt, activeStatus:'UNKNOWN', aliases:[],
+      ...(venue==='NSE'&&etfCol>=0?{assetClass:'ETF',underlying:str(row[underlyingCol])||str(row[etfCol])||null}:{}) });
   }
   return { records, rejected, received:rows.length };
 }
@@ -97,20 +100,32 @@ const compatible = (left,right) => !left.isins.length || !right.isins.length ||
 export function mergeMaster(snapshot, batch, receipt) {
   const map = new Map(snapshot.records.map(r=>[r.id,r]));
   const conflicts = new Map(snapshot.conflicts.map(c=>[c.id,c]));
+  const keys=new Map();
+  for(const r of map.values()){if(!keys.has(r.key))keys.set(r.key,new Set());keys.get(r.key).add(r.id);}
   let accepted = 0, collisions = 0;
   for (const next of batch.records) {
-    const prior = map.get(next.id);
+    // An ETF directory may omit series. Fold a sole compatible explicit
+    // listing, never two series or two distinct ISINs.
+    const sameKey=next.type==='EQUITY'?[...(keys.get(next.key)||[])].map(id=>map.get(id)).filter(Boolean):[];
+    const related=next.type==='EQUITY'&&sameKey.length===1&&compatible(sameKey[0],next)&&(!sameKey[0].series||!next.series)?sameKey[0]:null;
+    const prior = map.get(next.id)??related;
+    const id=next.series?next.id:prior?.series?prior.id:next.id;
     if (prior && (!compatible(prior,next) || (next.type==='FUND' &&
         ((prior.growthIsin && next.growthIsin && prior.growthIsin!==next.growthIsin) ||
         (prior.reinvestmentIsin && next.reinvestmentIsin && prior.reinvestmentIsin!==next.reinvestmentIsin))))) {
-      conflicts.set(next.id,{ id:next.id, retained:prior, incoming:next, reason:'IDENTIFIER_CONFLICT' });
+      conflicts.set(id,{ id, retained:prior, incoming:next, reason:'IDENTIFIER_CONFLICT' });
       collisions++; continue;
     }
     if (prior && Date.parse(prior.checkedAt)>Date.parse(next.checkedAt)) continue;
-    const preferOfficial=prior?.source?.includes('AMFI NAVAll') && !next.source.includes('AMFI NAVAll');
+    const preferOfficial=(prior?.source?.includes('AMFI NAVAll')&&!next.source.includes('AMFI NAVAll'))||(prior&&next.source.includes('cash report identity')&&!prior.source.includes('cash report identity'));
     const preferred=preferOfficial?prior:next;
-    const aliases = [...new Set([...(prior?.aliases??[]),...(prior && prior.name!==next.name?[preferOfficial?next.name:prior.name]:[])])].slice(-20);
-    map.set(next.id,{...preferred, isins:preferred.isins.length?preferred.isins:(prior?.isins??next.isins),
+    const aliases = [...new Set([...(prior?.aliases??[]),...(next.aliases??[]),...(prior && prior.name!==next.name?[preferOfficial?next.name:prior.name]:[])])].slice(-20);
+    if(prior&&prior.id!==id){map.delete(prior.id);keys.get(next.key)?.delete(prior.id);}
+    if(!keys.has(next.key))keys.set(next.key,new Set());keys.get(next.key).add(id);
+    map.set(id,{...preferred,id,
+      ...(next.type==='EQUITY'?{series:next.series??prior?.series??null,assetClass:next.assetClass==='ETF'||prior?.assetClass==='ETF'?'ETF':preferred.assetClass??prior?.assetClass,
+        underlying:next.underlying??prior?.underlying??null,observedSession:[prior?.observedSession,next.observedSession].filter(Boolean).sort().at(-1),securityId:next.securityId??prior?.securityId,ticker:next.ticker??prior?.ticker}:{}),
+      isins:preferred.isins.length?preferred.isins:(prior?.isins??next.isins),
       ...(next.type==='FUND'?{growthIsin:preferred.growthIsin??prior?.growthIsin??null,reinvestmentIsin:preferred.reinvestmentIsin??prior?.reinvestmentIsin??null}:{}),aliases});
     accepted++;
   }
@@ -119,13 +134,16 @@ export function mergeMaster(snapshot, batch, receipt) {
     ? [...snapshot.pages.filter(v=>v.offset!==receipt.offset || v.limit!==receipt.limit),entry]
     : snapshot.pages;
   const imports = receipt.kind==='import' ? [...snapshot.imports,entry].slice(-30) : snapshot.imports;
-  return {records:[...map.values()],conflicts:[...conflicts.values()],pages,imports};
+  const changes=new Map((snapshot.changes??[]).map(c=>[c.id,c]));
+  for(const c of batch.changes??[])changes.set(c.id,c);
+  const reconciled=reconcileListingChanges([...map.values()],[...changes.values()]);
+  return {records:reconciled.records,changes:reconciled.changes,conflicts:[...conflicts.values()],pages,imports};
 }
 
 export function buildMasterSearch(records) {
   const entries = records.map(record=>({
     record, exact:new Set([record.id,record.key,record.code,...record.isins].map(v=>v.toLowerCase())),
-    text:[record.id,record.code,record.name,record.venue,...record.isins,...record.aliases].join(' ').toLowerCase()
+    text:[record.id,record.code,record.name,record.venue,record.ticker,record.assetClass,record.underlying,...record.isins,...record.aliases].join(' ').toLowerCase()
   }));
   return (query='', {type, limit=30}={}) => {
     const text = str(query).toLowerCase(), tokens = text.split(/\s+/).filter(Boolean);

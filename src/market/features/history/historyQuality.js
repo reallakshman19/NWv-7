@@ -17,7 +17,7 @@ export function navSeriesQuality(observations, {today=new Date().toISOString().s
   const bars=[...seen].sort(([a],[b])=>a.localeCompare(b)).map(([date,close])=>({date,close}));
   return {bars,quality:qualityOf(bars,{received:observations?.length??0,invalid,duplicates,interval:'1d'})};
 }
-function qualityOf(bars,{received,invalid,duplicates,interval}) {
+export function qualityOf(bars,{received,invalid,duplicates,interval}) {
   let weekdayGaps=0,unevenIntervals=0;
   const minuteSteps={'1m':1,'5m':5,'15m':15,'1h':60};
   for(let i=1;i<bars.length;i++){

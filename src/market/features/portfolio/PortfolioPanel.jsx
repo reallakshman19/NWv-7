@@ -22,6 +22,7 @@ import { CADENCE_TYPES } from '../../services/fallbackChain.js';
 import '../../components/marketBento.css';
 import { PortfolioImportModal } from './PortfolioImportModal.jsx';
 import { CashFlowPlan } from './CashFlowPlan.jsx';
+import { PortfolioEventPanel } from './PortfolioEventPanel.jsx';
 import { PortfolioResearchPanel,NavMarkPreview } from './PortfolioResearchPanel.jsx';
 import { qualifiedNavMark } from './portfolioResearch.js';
 import { PortfolioDatedView } from './PortfolioDatedView.jsx';
@@ -505,6 +506,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
 
       {navPreview?.portfolioId===activePortfolio.id&&<NavMarkPreview preview={navPreview} busy={syncBusy} onApply={applyNavPreview} onCancel={()=>setNavPreview(null)} formatCurrency={formatCurrency}/>}
       {activeTab==='HOLDINGS'&&activePortfolio.transactions?.length>0&&<PortfolioResearchPanel valuation={replayed} transactions={activePortfolio.transactions} asOf={marketDay} formatCurrency={formatCurrency}/>}
+      {activeTab==='HOLDINGS'&&activePortfolio&&<PortfolioEventPanel portfolio={activePortfolio} asOf={marketDay} formatCurrency={formatCurrency}/>}
       {/* Stocks vs Mutual Funds Asset Breakdown */}
       {activeTab !== 'PLAN' && replayed.positions.length > 0 && (
         <div className="portfolio-allocation-strip" aria-label="Asset class breakdown">

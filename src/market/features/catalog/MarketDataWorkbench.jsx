@@ -1,3 +1,4 @@
+import EodHistoryPanel from '../eod/EodHistoryPanel.jsx';
 import React,{useMemo,useState} from 'react';
 import { useInstrumentMaster, searchInstrumentMaster, updateMaster, clearMaster } from './catalogStore.js';
 import { refreshMarketReferences,summarizeMarketReferenceRefresh } from '../../services/marketReferenceRefresh.js';
@@ -52,7 +53,7 @@ export default function MarketDataWorkbench({onNavigate}) {
     </div>
     <div className="market-data-results" aria-label="Instrument search results">
       {rows.length===0?<p>No local matches. Load a permitted fund directory page or import an exchange catalogue below.</p>:rows.map(row=><div className="market-data-result" key={row.id}>
-        <div><strong>{row.name}</strong><small>{row.id} · {row.isins.join(' / ')||'ISIN not supplied'} · {row.source}</small>
+        <div><strong>{row.name}</strong><small>{row.id} · {row.isins.join(' / ')||'ISIN not supplied'} · {row.source}{row.assetClass?' · '+row.assetClass:''}{row.observedSession?' · observed '+row.observedSession:''}{row.ticker&&row.ticker!==row.code?' · '+row.ticker:''}</small>
           {conflictIds.has(row.id)&&<small role="status">Conflicting identifier — prior row retained</small>}</div>
         {row.venue==='BSE'||(byKey.get(row.key)>1)||conflictIds.has(row.id)?<span>Identity only</span>:<button type="button" onClick={()=>open(row)}>Open</button>}
       </div>)}
@@ -66,9 +67,9 @@ export default function MarketDataWorkbench({onNavigate}) {
         <label>Request timeout (ms)<input type="number" min="1000" max="60000" step="1000" value={timeout} onChange={e=>setTimeoutMs(Number(e.target.value))}/></label>
         <button type="button" disabled={busy} onClick={()=>acquire({kind:'page',offset,limit,timeoutMs:timeout})}>{busy?'Working…':'Load MFapi page'}</button>
       </div>
-      <p><a href={`https://api.mfapi.in/mf?limit=${limit}&offset=${offset}`} target="_blank" rel="noreferrer">MFapi directory page</a> · <a href="https://archives.nseindia.com/content/equities/EQUITY_L.csv" target="_blank" rel="noreferrer">NSE equity CSV</a> · <a href="https://www.nseindia.com/market-data/securities-available-for-trading" target="_blank" rel="noreferrer">NSE catalogue</a> · <a href="https://www.bseindia.com/corporates/List_Scrips.html" target="_blank" rel="noreferrer">BSE catalogue</a> · <a href="https://portal.amfiindia.com/spages/NAVAll.txt" target="_blank" rel="noreferrer">AMFI NAVAll report</a>. Download where authorized and import locally; no automatic exchange bulk scraping.</p>
+      <p><a href={`https://api.mfapi.in/mf?limit=${limit}&offset=${offset}`} target="_blank" rel="noreferrer">MFapi directory page</a> · <a href="https://archives.nseindia.com/content/equities/EQUITY_L.csv" target="_blank" rel="noreferrer">NSE equity CSV</a> · <a href="https://archives.nseindia.com/content/equities/eq_etfseclist.csv" target="_blank" rel="noreferrer">NSE ETF CSV</a> · <a href="https://archives.nseindia.com/content/equities/symbolchange.csv" target="_blank" rel="noreferrer">Symbol changes</a> · <a href="https://archives.nseindia.com/content/equities/namechange.csv" target="_blank" rel="noreferrer">Name changes</a> · <a href="https://www.nseindia.com/market-data/securities-available-for-trading" target="_blank" rel="noreferrer">NSE catalogue</a> · <a href="https://www.bseindia.com/corporates/List_Scrips.html" target="_blank" rel="noreferrer">BSE catalogue</a> · <a href="https://portal.amfiindia.com/spages/NAVAll.txt" target="_blank" rel="noreferrer">AMFI NAVAll report</a>. Download where authorized and import locally; no automatic exchange bulk scraping.</p>
       <div className="market-data-controls">
-        <label>Catalogue source<select aria-label="Catalogue source" value={venue} onChange={e=>setVenue(e.target.value)}><option>NSE</option><option>BSE</option><option>AMFI</option><option>MFapi</option></select></label>
+        <label>Catalogue source<select aria-label="Catalogue source" value={venue} onChange={e=>setVenue(e.target.value)}><option>NSE</option><option>NSE changes</option><option>BSE</option><option>AMFI</option><option>MFapi</option></select></label>
         <label>Import catalogue (CSV / TXT / JSON)<input aria-label="Import catalogue" type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" disabled={busy} onChange={async e=>{
           const file=e.target.files?.[0];if(!file)return;
           try{await acquire({kind:'import',csv:await file.text(),venue,fileName:file.name,checkedAt:new Date().toISOString()});}
@@ -76,7 +77,8 @@ export default function MarketDataWorkbench({onNavigate}) {
           e.target.value='';
         }}/></label>
       </div>
-      <p>{master.pages.length} completed pages · {master.imports.length} imports · {master.conflicts.length} conflicting identities</p>
+      <p>{master.pages.length} completed pages · {master.imports.length} imports · {master.conflicts.length} conflicting identities · {(master.changes??[]).length} reported NSE name/symbol changes, {(master.changes??[]).filter(c=>c.linked).length} linked by exact symbol and name.</p>
+      {master.changes?.length>0&&<details><summary>Listing change history (not ticker redirects)</summary>{master.changes.filter(c=>!query.trim()||[c.oldSymbol,c.newSymbol,c.oldName,c.newName].join(' ').toLowerCase().includes(query.toLowerCase())).slice(0,40).map(c=><p key={c.id}>{c.date} · {c.kind==='SYMBOL'?c.oldSymbol+' → '+c.newSymbol:c.oldName+' → '+c.newName} · {c.linked?'Corroborated catalogue alias':'Not linked; review identity'}</p>)}</details>}
       {master.pages.length>0&&<p>Last catalogue check: {master.pages.at(-1).checkedAt}. Total provider universe and active status unknown.</p>}
       {master.conflicts.length>0&&<details><summary>Identity conflict details</summary>{master.conflicts.slice(0,30).map(c=><p key={c.id}>{c.id}: {c.retained.isins.join(', ')||'—'} vs {c.incoming.isins.join(', ')||'—'}</p>)}</details>}
       <label><input type="checkbox" checked={confirmClear} onChange={e=>setConfirmClear(e.target.checked)}/> Delete local catalogue</label>
@@ -97,6 +99,7 @@ export default function MarketDataWorkbench({onNavigate}) {
       </div>}
     </section>
     <ReferenceSchedulePanel/>
+    <EodHistoryPanel/>
     <HistoryResearchPanel/>
   </details>;
 }

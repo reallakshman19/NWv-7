@@ -1,0 +1,78 @@
+import React,{useEffect,useMemo,useState} from 'react';
+import {eodWorkerRequest} from './eodWorkerClient.js';
+import {updateMaster} from '../catalog/catalogStore.js';
+import {validDay,qualityOf} from '../history/historyQuality.js';
+import {HistoryPriceChart} from '../history/HistoryPriceChart.jsx';
+import {HistoryBarsTable} from '../history/HistoryBarsTable.jsx';
+import {ResearchIndicatorsPanel} from '../history/ResearchIndicatorsPanel.jsx';
+import {parsePortfolioInstrumentKey} from '../../contracts/instrumentIdentity.js';
+
+export default function EodHistoryPanel(){
+  const [opened,setOpened]=useState(false),[venue,setVenue]=useState(''),[date,setDate]=useState('');
+  const [receipts,setReceipts]=useState([]),[results,setResults]=useState([]),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+  const [query,setQuery]=useState(''),[candidates,setCandidates]=useState([]),[selected,setSelected]=useState(''),[from,setFrom]=useState(''),[to,setTo]=useState('');
+  const [remove,setRemove]=useState(''),[moveThreshold,setMoveThreshold]=useState(20);
+  const active=candidates.find(c=>c.id===selected);
+  const bars=useMemo(()=>active?.bars.filter(b=>(!from||b.date>=from)&&(!to||b.date<=to))??[],[active,from,to]);
+  const largeMoves=useMemo(()=>!Number.isFinite(moveThreshold)||moveThreshold<=0?[]:bars.slice(1).map((b,i)=>({date:b.date,change:100*(b.close/bars[i].close-1)})).filter(r=>Math.abs(r.change)>=moveThreshold),[bars,moveThreshold]);
+  const quality=useMemo(()=>qualityOf(bars,{received:bars.length,invalid:0,duplicates:0,interval:'1d'}),[bars]);
+  useEffect(()=>{if(opened)eodWorkerRequest({kind:'list'}).then(setReceipts,e=>setMessage(e.message));},[opened]);
+  async function load(files){
+    if(!files.length)return;
+    if(!venue){setMessage('Choose the report exchange, then select local files.');return;}
+    if(files.length>60||files.reduce((n,f)=>n+f.size,0)>80*1024*1024){setMessage('Select up to 60 files / 80 MiB per batch.');return;}
+    setBusy(true);setResults([]);setMessage('Reading authorized local reports…');
+    try{
+      const items=await eodWorkerRequest({kind:'ingest',venue,files},(n,total)=>setMessage(`Processed ${n}/${total} reports`));
+      setResults(items);setReceipts(await eodWorkerRequest({kind:'list'}));
+      setMessage(`${items.filter(r=>r.state==='SAVED').length} new sessions · ${items.filter(r=>r.state==='IDENTICAL').length} identical · ${items.filter(r=>['CONFLICT','RETAINED'].includes(r.state)).length} rejected/conflicting (previous observations retained)`);
+      setCandidates([]);setSelected('');
+    }catch(e){setMessage(e.message);}
+    finally{setBusy(false);}
+  }
+  async function find(){
+    const key=query.trim().toUpperCase(),parsed=parsePortfolioInstrumentKey(key);
+    if(!parsed||parsed.type!=='EQUITY'||parsed.exchange==='BSE'&&!/^\d+$/.test(parsed.symbol)){setMessage('Enter NSE:SYMBOL or BSE:numeric security code');return;}
+    setBusy(true);setCandidates([]);setSelected('');
+    try{const data=await eodWorkerRequest({kind:'query',key});setCandidates(data);if(data.length===1){setSelected(data[0].id);setFrom('');setTo('');}setMessage(data.length?`${data.length} exact listing/series identity candidates`:'No saved session contains this exact key.');}
+    catch(e){setMessage(e.message);}finally{setBusy(false);}
+  }
+  async function publishIdentity(){
+    if(!venue){setMessage('Select an exchange first');return;}
+    setBusy(true);
+    try{
+      const result=await eodWorkerRequest({kind:'observed',venue});
+      const batch=await updateMaster({kind:'observed',venue,rows:result.rows,fileName:result.receipt.fileName,checkedAt:new Date().toISOString()});
+      setMessage(`${batch.batch.records.length} observed ${venue} identities submitted to local catalogue · report date ${result.receipt.date}. No active universe inferred.`);
+    }catch(e){setMessage(e.message);}finally{setBusy(false);}
+  }
+  const reportDate=validDay(date)&&date<=new Date(Date.now()+19800000).toISOString().slice(0,10)?date.replace(/-/g,''):null;
+  return <details onToggle={e=>setOpened(e.currentTarget.open)}><summary>Local daily report database (ZIP / CSV)</summary>
+    <p>Download authorized exchange reports for personal analysis, then import them here. One original dated session per venue; identical files are idempotent; conflicting sessions are retained for explicit review. No automatic exchange scraping, network upload, live quote or active-universe claim.</p>
+    <div className="market-data-controls">
+      <label>Report exchange<select aria-label="Report exchange" value={venue} onChange={e=>setVenue(e.target.value)}><option value="">Select exchange</option><option>NSE</option><option>BSE</option></select></label>
+      <label>Download report date<input aria-label="Download report date" type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
+      {reportDate&&venue==='NSE'&&<a href={`https://archives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_${reportDate}_F_0000.csv.zip`} target="_blank" rel="noreferrer">Download dated NSE report</a>}
+      {reportDate&&venue==='BSE'&&<a href={`https://www.bseindia.com/download/BhavCopy/Equity/BhavCopy_BSE_CM_0_0_0_${reportDate}_F_0000.CSV`} target="_blank" rel="noreferrer">Download dated BSE report</a>}
+      <label>Import dated reports<input aria-label="Import dated reports" type="file" multiple accept=".zip,.csv" disabled={busy} onChange={e=>{load([...e.target.files]);e.target.value='';}}/></label>
+      <button type="button" disabled={busy} onClick={publishIdentity}>Add latest report identities to catalogue</button>
+    </div>
+    {message&&<p role="status">{message}</p>}
+    {results.length>0&&<details><summary>Batch receipt details ({results.length})</summary>{results.map((r,i)=><p key={i}>{r.receipt?.date??r.fileName} · {r.state} · {r.receipt?.accepted??0} accepted · {r.error||r.receipt?.digest?.slice(0,16)}{r.state==='CONFLICT'?' · changed file retained separately only by owner; delete prior session explicitly before reimport.':''}</p>)}</details>}
+    <p>{receipts.length} locally saved venue/session reports · {receipts.reduce((n,r)=>n+r.accepted,0).toLocaleString('en-IN')} observations. Latest report {receipts[0]?.date??'—'} (not live).</p>
+    <details><summary>Persistent source receipts</summary><div className="portfolio-table-container"><table className="portfolio-table" aria-label="Session receipts"><thead><tr><th>Venue</th><th>Report date</th><th>Rows</th><th>Invalid</th><th>SHA-256</th><th>Imported at</th></tr></thead><tbody>{receipts.map(r=><tr key={r.id}><td>{r.venue}</td><td>{r.date}</td><td>{r.accepted}</td><td>{r.invalid}</td><td title={r.digest}>{r.digest.slice(0,16)}</td><td>{r.importedAt}</td></tr>)}</tbody></table></div>
+      <label>Delete a local session<select aria-label="Delete a local session" value={remove} onChange={e=>setRemove(e.target.value)}><option value="">Choose session</option>{receipts.map(r=><option key={r.id} value={r.id}>{r.venue} · {r.date}</option>)}</select></label>
+      <button type="button" disabled={!remove||busy} onClick={async()=>{try{setReceipts(await eodWorkerRequest({kind:'delete',id:remove}));setRemove('');setCandidates([]);setSelected('');setMessage('Local session removed; original file unaffected.');}catch(e){setMessage(e.message);}}}>Delete selected session</button>
+    </details>
+    <div className="market-data-controls"><label>Research exact instrument<input aria-label="Research exact instrument" value={query} onChange={e=>setQuery(e.target.value)} placeholder="NSE:SYMBOL or BSE:code"/></label><button disabled={busy} type="button" onClick={find}>Load observed daily history</button></div>
+    {candidates.length>0&&<label>Exact listing<select aria-label="Exact listing" value={selected} onChange={e=>{setSelected(e.target.value);setFrom('');setTo('');}}><option value="">Choose exact listing</option>{candidates.map(c=><option key={c.id} value={c.id}>{c.key} · {c.series} · {c.isin} · {c.bars.length} bars</option>)}</select></label>}
+    {active&&<><p>{active.name} · {active.isin} · {active.securityId} · raw unadjusted cash report; classification verified separately.</p>
+      <p>{active.missing.length} dates absent from imported venue sessions between first and last observation; {active.discontinuities.length} previous-close discontinuities. These may indicate corporate actions or missing sessions, not confirmed adjustments.</p>
+      {active.discontinuities.map(d=><p key={d.date}>{d.date}: prior close {d.priorClose}; report previous close {d.reportedPreviousClose}. Review official action evidence.</p>)}
+      <div className="market-data-controls"><label>From date<input aria-label="History from date" type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
+        <label>To date<input aria-label="History to date" type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div>
+      <label>Raw price movement review (%)<input aria-label="Raw price movement review (%)" type="number" min="0.1" value={moveThreshold} onChange={e=>setMoveThreshold(Number(e.target.value))}/></label>
+      <p>{largeMoves.length} observed close-to-close moves at or above the chosen absolute threshold. Review the original reports and official actions; not an adjustment or trading signal.</p>{largeMoves.map(r=><p key={r.date}>{r.date} · {r.change.toFixed(2)}%</p>)}
+      {bars.length>0?<><HistoryPriceChart bars={bars}/><HistoryBarsTable bars={bars}/><ResearchIndicatorsPanel bars={bars} quality={quality} interval="1d" priceBasis="unadjusted report"/></>:<p>No bars in selected dates.</p>}</>}
+  </details>;
+}

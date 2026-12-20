@@ -5,6 +5,7 @@ import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js'
  */
 
 import React, { useState } from 'react';
+import CsvMappingPanel from './CsvMappingPanel.jsx';
 
 export function PortfolioImportModal({
   isOpen,
@@ -164,6 +165,7 @@ export function PortfolioImportModal({
             />
           </div>
 
+          {format==='CSV'&&content.trim()&&<CsvMappingPanel content={content} onApply={v=>{setContent(v);setStatus(null);}}/>}
           {/* Status / Errors */}
           {status && (
             <div

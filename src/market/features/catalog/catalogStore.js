@@ -1,6 +1,7 @@
 import { useSyncExternalStore, useEffect } from 'react';
 import { openDB } from '../../../services/indexedDbCache.js';
-import { EMPTY_MASTER, mergeMaster, buildMasterSearch, normalizeEquityCsv, normalizeAmfiDirectory, normalizeFundDirectory } from './instrumentMaster.js';
+import { EMPTY_MASTER, mergeMaster, buildMasterSearch } from './instrumentMaster.js';
+import { normalizeCatalogueImport } from './catalogImport.js';
 import { acquireDirectoryPage } from './catalogAcquisition.js';
 
 const KEY='market-instrument-master-v1';
@@ -47,8 +48,7 @@ export function searchInstrumentMaster(query,options) {return search(query,optio
 async function inWorker(data) {
   if (typeof Worker==='undefined') {
     if (data.kind==='page') return acquireDirectoryPage(data.offset,data.limit,data.timeoutMs);
-    return {batch:(data.venue==='MFapi'?normalizeFundDirectory(JSON.parse(data.csv),data.checkedAt):data.venue==='AMFI'?normalizeAmfiDirectory(data.csv,data.checkedAt,data.fileName):normalizeEquityCsv(data.csv,data.venue,data.checkedAt,data.fileName)),
-      receipt:{kind:'import',venue:data.venue,fileName:data.fileName,checkedAt:data.checkedAt}};
+    return normalizeCatalogueImport(data);
   }
   const worker=new Worker(new URL('./catalog.worker.js',import.meta.url),{type:'module'});
   try {

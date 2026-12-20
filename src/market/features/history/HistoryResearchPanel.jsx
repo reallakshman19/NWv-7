@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import { HISTORY_INTERVALS,PRICE_BASES } from './historyQuality.js';
 import { readHistories,writeHistory,deleteHistory } from './historyStore.js';
+import {HistoryPriceChart} from './HistoryPriceChart.jsx';
 import { HistoryBarsTable } from './HistoryBarsTable.jsx';
 import { ResearchIndicatorsPanel,runHistoryWorker } from './ResearchIndicatorsPanel.jsx';
 
@@ -33,6 +34,7 @@ export default function HistoryResearchPanel(){
     {message&&<p role="status">{message}</p>}
     <label>Saved series<select aria-label="Saved series" value={active?.id??''} onChange={e=>setActive(series.find(s=>s.id===e.target.value)??null)}><option value="">Choose saved series</option>{series.map(s=><option key={s.id} value={s.id}>{s.instrumentKey} · {s.interval} · {s.priceBasis}</option>)}</select></label>
     {active&&<><p>{active.format} · {active.fileName} · imported {active.importedAt}</p><button type="button" onClick={async()=>{try{await deleteHistory(active.id);setSeries(await readHistories());setActive(null);setMessage('Local series removed; original file unaffected.');}catch(e){setMessage(e.message);}}}>Remove selected local series</button>
+      <HistoryPriceChart bars={active.bars} interval={active.interval}/>
       <HistoryBarsTable bars={active.bars}/>
       <ResearchIndicatorsPanel bars={active.bars} quality={active.quality} interval={active.interval} priceBasis={active.priceBasis}/></>}
   </details>;
