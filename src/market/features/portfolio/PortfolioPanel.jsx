@@ -1,5 +1,6 @@
 import {portfolioPositionKey,positionKeyLabel,tradesForPosition} from './listingIdentity.js';
 import {lookupLocalSourceMark} from './localSourceMark.js';
+import {legacyMarkReview} from './legacyMarkReview.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-04 Portfolio Panel Workspace
  * Full portfolio management workspace featuring:
@@ -945,6 +946,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
         onDelete={handleDeleteMark}
         instrumentKey={activeMarkKey}
         currentMark={markAtOpen}
+        legacyMark={legacyMarkReview(activeMarkKey,activePortfolio?.manualPriceMarks,marketDay)}
         transactions={activePortfolio?.transactions??[]}
       />
 

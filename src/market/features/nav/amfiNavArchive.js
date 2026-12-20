@@ -1,8 +1,9 @@
-// Owner-selected AMFI NAVAll files only. No request, feed, redistribution or
+// Owner-selected AMFI NAVAll / permitted MFapi files. No request, feed, redistribution or
 // automatic acquisition. A scheme/date retains its actual observation, not the import date.
 import {canonicalFundCode} from '../../contracts/instrumentIdentity.js';
 import {validDay} from '../history/historyQuality.js';
 import {sha256Bytes} from '../eod/eodIntegrity.js';
+import {sameOriginalBytes,verifiedOriginalCopy} from './navOriginalIntegrity.js';
 import {parseMfapiHistoryFile,MFAPI_HISTORY_LOCAL,AMFI_NAVALL_LOCAL} from './mfapiHistoryFile.js';
 const sourceTypes=[AMFI_NAVALL_LOCAL,MFAPI_HISTORY_LOCAL];
 const DB='nw-market-amfi-local-nav',MAX=16*1024*1024;
@@ -43,19 +44,23 @@ export function parseAmfiNavFile(text,today){
 }
 const request=q=>new Promise((resolve,reject)=>{q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
 function open(){return new Promise((resolve,reject)=>{
-  const q=indexedDB.open(DB,1);
-  q.onupgradeneeded=()=>{const reports=q.result.createObjectStore('reports',{keyPath:'digest'});reports.createIndex('date','dates',{multiEntry:true});q.result.createObjectStore('receipts',{keyPath:'digest'});};
+  const q=indexedDB.open(DB,2);
+  q.onupgradeneeded=()=>{
+    if(!q.result.objectStoreNames.contains('reports')){const reports=q.result.createObjectStore('reports',{keyPath:'digest'});reports.createIndex('date','dates',{multiEntry:true});}
+    if(!q.result.objectStoreNames.contains('receipts'))q.result.createObjectStore('receipts',{keyPath:'digest'});
+    if(!q.result.objectStoreNames.contains('originals'))q.result.createObjectStore('originals',{keyPath:'digest'});
+  };
   q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);
 });}
 async function dbOperation(mode,op){
   const db=await open();
-  try{const tx=db.transaction(['reports','receipts'],mode),done=new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error??new Error('NAV transaction aborted'));tx.onerror=()=>reject(tx.error);});
-    done.catch(()=>{});try{const result=await op(tx.objectStore('reports'),tx.objectStore('receipts'));await done;return result;}catch(error){try{tx.abort();}catch{/* already completed */}await done.catch(()=>{});throw error;}
+  try{const tx=db.transaction(['reports','receipts','originals'],mode),done=new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error??new Error('NAV transaction aborted'));tx.onerror=()=>reject(tx.error);});
+    done.catch(()=>{});try{const result=await op(tx.objectStore('reports'),tx.objectStore('receipts'),tx.objectStore('originals'));await done;return result;}catch(error){try{tx.abort();}catch{/* already completed */}await done.catch(()=>{});throw error;}
   }finally{db.close();}
 }
 const contentBytes=rows=>new TextEncoder().encode(JSON.stringify(rows));
 const receiptOf=report=>{const copy={...report};delete copy.rows;return copy;};
-export async function admitAmfiNavFile(file,today,source=AMFI_NAVALL_LOCAL){
+export async function admitAmfiNavFile(file,today,source=AMFI_NAVALL_LOCAL,retainOriginal=false){
   if(!sourceTypes.includes(source))throw new Error('Choose an explicit local NAV source');
   if(!file||file.size<1||file.size>MAX)throw new Error('Choose a nonempty local source file ≤16 MiB');
   const bytes=new Uint8Array(await file.arrayBuffer()),digest=await sha256Bytes(bytes);
@@ -63,14 +68,22 @@ export async function admitAmfiNavFile(file,today,source=AMFI_NAVALL_LOCAL){
   const parsed=source===MFAPI_HISTORY_LOCAL?parseMfapiHistoryFile(text,today):parseAmfiNavFile(text,today);
   const report={...parsed,digest,canonicalSha256:await sha256Bytes(contentBytes(parsed.rows)),accepted:parsed.rows.length,
     bytes:bytes.length,fileName:file.name,importedAt:new Date().toISOString(),currency:'INR',source};
-  return dbOperation('readwrite',async (store,receipts)=>{
-    const [prior,oldReceipt]=await Promise.all([request(store.get(digest)),request(receipts.get(digest))]);
-    if(prior&&oldReceipt?.source===source&&prior.source===source&&oldReceipt?.canonicalSha256===report.canonicalSha256&&prior.canonicalSha256===report.canonicalSha256&&JSON.stringify(prior.rows)===JSON.stringify(report.rows))return {state:'IDENTICAL',receipt:receiptOf(prior)};
+  return dbOperation('readwrite',async (store,receipts,originals)=>{
+    const [prior,oldReceipt,oldOriginal]=await Promise.all([request(store.get(digest)),request(receipts.get(digest)),retainOriginal?request(originals.get(digest)):request(originals.getKey(digest))]);
+    const originalRepaired=retainOriginal&&(!oldOriginal||oldOriginal.source!==source||!sameOriginalBytes(oldOriginal.content,bytes));
+    if(originalRepaired)originals.put({digest,source,content:bytes});
+    const identical=prior&&oldReceipt?.source===source&&prior.source===source&&oldReceipt?.bytes===bytes.byteLength&&prior.bytes===bytes.byteLength&&
+      oldReceipt?.accepted===report.accepted&&prior.accepted===report.accepted&&oldReceipt?.canonicalSha256===report.canonicalSha256&&prior.canonicalSha256===report.canonicalSha256&&
+      JSON.stringify(receiptOf(prior))===JSON.stringify(oldReceipt)&&JSON.stringify(prior.rows)===JSON.stringify(report.rows);
+    if(identical)return {state:originalRepaired?'REVERIFIED':'IDENTICAL',receipt:receiptOf(prior)};
     store.put(report);receipts.put(receiptOf(report));return {state:prior?'REVERIFIED':'SAVED',receipt:receiptOf(report)};
   });
 }
 export async function listAmfiNavReceipts(){
-  const receipts=await dbOperation('readonly',(_store,receipts)=>request(receipts.getAll()));
+  const receipts=await dbOperation('readonly',async (_store,receipts,originals)=>{
+    const all=await request(receipts.getAll());
+    return Promise.all(all.map(async r=>({...r,originalRetained:!!(await request(originals.getKey(r.digest)))})));
+  });
   return receipts.sort((a,b)=>b.importedAt.localeCompare(a.importedAt));
 }
 export async function lookupAmfiNav(code,date,source=AMFI_NAVALL_LOCAL){
@@ -81,7 +94,7 @@ export async function lookupAmfiNav(code,date,source=AMFI_NAVALL_LOCAL){
     return Promise.all(rows.filter(r=>r.source===source).map(async r=>({r,receipt:await request(receipts.get(r.digest))})));
   }),matches=[];
   for(const {r,receipt} of reports){
-    if(!receipt||receipt.source!==source||receipt.digest!==r.digest||receipt.bytes!==r.bytes||receipt.accepted!==r.accepted||r.rows.length!==r.accepted||receipt.canonicalSha256!==r.canonicalSha256||await sha256Bytes(contentBytes(r.rows))!==receipt.canonicalSha256)throw new Error('Local NAV report integrity failed; reimport authorized original');
+    if(!receipt||receipt.source!==source||receipt.digest!==r.digest||receipt.bytes!==r.bytes||receipt.accepted!==r.accepted||!Array.isArray(r.rows)||r.rows.length!==r.accepted||receipt.canonicalSha256!==r.canonicalSha256||await sha256Bytes(contentBytes(r.rows))!==receipt.canonicalSha256)throw new Error('Local NAV report integrity failed; reimport authorized original');
     const row=r.rows.find(x=>x.code===String(code)&&x.date===date);
     if(row)matches.push({row,receipt});
   }
@@ -90,6 +103,10 @@ export async function lookupAmfiNav(code,date,source=AMFI_NAVALL_LOCAL){
   if(matches.some(m=>m.row.nav!==first.row.nav||JSON.stringify(m.row.isins)!==JSON.stringify(first.row.isins)))throw new Error('Conflicting NAV or identity in retained reports; no automatic mark');
   return first;
 }
+export async function recoverAmfiNavOriginal(digest){
+  const [receipt,original]=await dbOperation('readonly',(_store,receipts,originals)=>Promise.all([request(receipts.get(digest)),request(originals.get(digest))]));
+  return verifiedOriginalCopy(original,receipt,digest);
+}
 export async function removeAmfiNavReport(digest){
-  return dbOperation('readwrite',(store,receipts)=>Promise.all([request(store.delete(digest)),request(receipts.delete(digest))]));
+  return dbOperation('readwrite',(store,receipts,originals)=>Promise.all([request(store.delete(digest)),request(receipts.delete(digest)),request(originals.delete(digest))]));
 }

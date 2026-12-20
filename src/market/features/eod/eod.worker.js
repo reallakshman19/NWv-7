@@ -1,4 +1,4 @@
-import {admitAmfiNavFile,listAmfiNavReceipts,lookupAmfiNav,removeAmfiNavReport} from '../nav/amfiNavArchive.js';
+import {admitAmfiNavFile,listAmfiNavReceipts,lookupAmfiNav,removeAmfiNavReport,recoverAmfiNavOriginal} from '../nav/amfiNavArchive.js';
 import {decodeBhavcopyFile} from './bhavcopyZip.js';
 import {verifyManifestSession} from './eodManifest.js';
 import {parseEodSession} from './eodSession.js';
@@ -14,9 +14,10 @@ self.onmessage=async({data})=>{
         catch(error){result.push({state:'RETAINED',fileName:file.name,error:error.message});}
         self.postMessage({progress:result.length,total:data.files.length});
       }
-    }else if(data.kind==='amfi-ingest')result=await admitAmfiNavFile(data.file,data.today,data.source);
+    }else if(data.kind==='amfi-ingest')result=await admitAmfiNavFile(data.file,data.today,data.source,data.retainOriginal===true);
     else if(data.kind==='amfi-list')result=await listAmfiNavReceipts();
     else if(data.kind==='amfi-query')result=await lookupAmfiNav(data.code,data.date,data.source);
+    else if(data.kind==='amfi-original')result=await recoverAmfiNavOriginal(data.digest);
     else if(data.kind==='amfi-delete')result=await removeAmfiNavReport(data.digest);
     else if(data.kind==='list'){result=await listSessions();void maintainHistoryIndex();}
     else if(data.kind==='index-status')result=await historyIndexStatus();

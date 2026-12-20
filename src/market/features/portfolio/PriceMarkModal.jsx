@@ -22,12 +22,13 @@ function PriceMarkDialog({
   onSave,
   onDelete,
   instrumentKey,
-  currentMark = null, transactions=[]
+  currentMark = null, legacyMark=null, transactions=[]
 }) {
   const [price, setPrice] = useState(() => (currentMark && typeof currentMark.price === 'number') ? String(currentMark.price) : '');
   const [asOfDate, setAsOfDate] = useState(() => currentMark?.asOfDate || portfolioMarketDay());
   const [error, setError] = useState(null);
-  const [localSource,setLocalSource]=useState(null);
+  const [localSource,setLocalSource]=useState(currentMark?.localSource??null);
+  const [legacyReviewed,setLegacyReviewed]=useState(false);
   const { actions: fundActions } = useFundStore();
   const [lookupBusy, setLookupBusy] = useState(false);
   const [sourcesExpanded, setSourcesExpanded] = useState(false);
@@ -38,7 +39,7 @@ function PriceMarkDialog({
   const schemeCode = isFundHolding ? (instrument?.symbol || instrumentKey.split(':').pop()) : null;
 
   const handleFetchFundNavMark = async () => {
-    if (!schemeCode || lookupBusy) return;
+    if (!schemeCode || lookupBusy || target?.identity) return;
     setLookupBusy(true);
     setError(null);
     try {
@@ -58,12 +59,14 @@ function PriceMarkDialog({
   };
 
   async function loadLocalMark(kind){
-    setLookupBusy(true);setError(null);setLocalSource(null);
+    if(lookupBusy)return;
+    setLookupBusy(true);setError(null);
     try{const source=await lookupLocalSourceMark(transactions,instrumentKey,asOfDate,kind);setPrice(String(source.price));setLocalSource(source);}
     catch(error){setError(error.message);}finally{setLookupBusy(false);}
   }
   const handleSubmit = (e) => {
     e.preventDefault();
+    if(lookupBusy)return;
     setError(null);
 
     const numPrice = Number(price);
@@ -77,6 +80,9 @@ function PriceMarkDialog({
       return;
     }
 
+    // Unchanged existing receipt is not a new manual mark or a false re-verification.
+    if(currentMark&&numPrice===currentMark.price&&asOfDate===currentMark.asOfDate&&
+      (localSource===currentMark.localSource||(!localSource&&!currentMark.localSource))){onClose();return;}
     finishMarketWrite(onSave(instrumentKey,numPrice,asOfDate,localSource),res=>{if(res&&!res.ok)setError(res.error||'Failed to record price mark');else onClose();});
   };
 
@@ -122,7 +128,7 @@ function PriceMarkDialog({
             </p>
             <p><button type="button" className="portfolio-btn portfolio-btn-secondary" disabled={lookupBusy} onClick={()=>loadLocalMark()}>Use exact local report for selected date</button></p>
             {isFundHolding&&<p><button type="button" className="portfolio-btn portfolio-btn-secondary" disabled={lookupBusy} onClick={()=>loadLocalMark(MFAPI_HISTORY_LOCAL)}>Use exact local MFapi history for selected date</button></p>}
-            {localSource&&<p role="status">Source: {localSource.kind} · {localSource.fileName} · record {localSource.sourceRow} · {localSource.date} · <span title={localSource.reportDigest}>SHA-256 {localSource.reportDigest.slice(0,16)}</span></p>}
+            {localSource&&<p role="status">{localSource.restoredReceipt?'Restored receipt (original not rechecked) · ':''}Source: {localSource.kind} · {localSource.fileName} · record {localSource.sourceRow} · {localSource.date} · <span title={localSource.reportDigest}>SHA-256 {localSource.reportDigest.slice(0,16)}</span></p>}
             {quoteUrl && (
               <p>
                 <a href={quoteUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>
@@ -144,6 +150,14 @@ function PriceMarkDialog({
             )}
           </div>
 
+          {legacyMark&&<div className="portfolio-disclaimer-box" aria-label="Legacy code-only mark review">
+            <strong>Retained code-only mark — not applied</strong>
+            <p>{legacyMark.base} · ₹{legacyMark.price} · {legacyMark.date} · {legacyMark.priorSource}. It may belong to a different listing.</p>
+            <button type="button" className="portfolio-btn portfolio-btn-secondary" disabled={lookupBusy} onClick={()=>{setAsOfDate(legacyMark.date);setPrice('');setLocalSource(null);setLegacyReviewed(false);}}>Use date to check exact source</button>
+            <button type="button" className="portfolio-btn portfolio-btn-secondary" disabled={lookupBusy} onClick={()=>{setAsOfDate(legacyMark.date);setPrice(String(legacyMark.price));setLocalSource(null);setLegacyReviewed(true);}}>Review as manual mark</button>
+            {legacyReviewed&&<p role="status">Confirm the price belongs to this exact listing before Save Mark. No source verification is copied. The original code-only mark remains unchanged.</p>}
+          </div>}
+          {currentMark?.localSource&&!localSource&&<p role="status">Manual entry will replace the current source receipt if saved. To keep source provenance, use the exact local report for the selected date.</p>}
           <details
             style={{ marginBottom: 12 }}
             open={sourcesExpanded}
@@ -156,7 +170,7 @@ function PriceMarkDialog({
                   title={`${instrument?.symbol || instrumentKey} Mark Reference`}
                 compact
                 tiers={[
-                  ...(isFundHolding && schemeCode
+                  ...(isFundHolding && schemeCode && !target?.identity
                     ? [
                         {
                           id: `mark-mfapi-${schemeCode}`,
@@ -292,6 +306,7 @@ function PriceMarkDialog({
                 className="portfolio-input"
                 placeholder="e.g. 1540.25"
                 value={price}
+                disabled={lookupBusy}
                 onChange={(e) => {setPrice(e.target.value);setLocalSource(null);}}
                 required
                 autoFocus
@@ -307,6 +322,7 @@ function PriceMarkDialog({
                 type="date"
                 className="portfolio-input"
                 value={asOfDate}
+                disabled={lookupBusy}
                 onChange={(e) => {setAsOfDate(e.target.value);setLocalSource(null);}}
                 required
               />
@@ -341,6 +357,7 @@ function PriceMarkDialog({
               <button
                 type="submit"
                 className="portfolio-btn portfolio-btn-primary"
+                disabled={lookupBusy}
               >
                 Save Mark
               </button>
