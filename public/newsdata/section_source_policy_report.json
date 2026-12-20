@@ -1,5 +1,5 @@
 {
-  "generatedAt": 1797787158067,
+  "generatedAt": 1797802465315,
   "policyVersion": "section-source-policy-v4-direct-publishers",
   "reportVersion": "section-source-policy-report-v1",
   "schemaVersion": 1,
@@ -16,11 +16,11 @@
       ],
       "topSources": [
         {
-          "count": 16,
+          "count": 17,
           "sourceGroup": "mint"
         },
         {
-          "count": 13,
+          "count": 12,
           "sourceGroup": "business_line"
         },
         {
@@ -47,7 +47,7 @@
       ]
     },
     "india": {
-      "sourceGroupCount": 2,
+      "sourceGroupCount": 3,
       "storyCount": 30,
       "thin": false,
       "topCategories": [
@@ -58,12 +58,16 @@
       ],
       "topSources": [
         {
-          "count": 19,
+          "count": 15,
+          "sourceGroup": "ndtv"
+        },
+        {
+          "count": 14,
           "sourceGroup": "the_hindu"
         },
         {
-          "count": 11,
-          "sourceGroup": "ndtv"
+          "count": 1,
+          "sourceGroup": "times_of_india"
         }
       ]
     },
@@ -79,16 +83,16 @@
       ],
       "topSources": [
         {
-          "count": 20,
+          "count": 18,
           "sourceGroup": "times_of_oman"
         },
         {
-          "count": 9,
-          "sourceGroup": "the_arabian_stories"
+          "count": 10,
+          "sourceGroup": "oman_observer"
         },
         {
-          "count": 1,
-          "sourceGroup": "oman_observer"
+          "count": 2,
+          "sourceGroup": "the_arabian_stories"
         }
       ]
     },
@@ -104,32 +108,32 @@
       ],
       "topSources": [
         {
-          "count": 15,
+          "count": 18,
+          "sourceGroup": "bbc"
+        },
+        {
+          "count": 7,
           "sourceGroup": "ndtv"
         },
         {
-          "count": 12,
+          "count": 5,
           "sourceGroup": "the_hindu"
-        },
-        {
-          "count": 3,
-          "sourceGroup": "bbc"
         }
       ]
     },
     "technology": {
       "sourceGroupCount": 3,
-      "storyCount": 19,
+      "storyCount": 17,
       "thin": false,
       "topCategories": [
         {
           "category": "technology",
-          "count": 19
+          "count": 17
         }
       ],
       "topSources": [
         {
-          "count": 12,
+          "count": 10,
           "sourceGroup": "gadgets360"
         },
         {
@@ -143,23 +147,19 @@
       ]
     },
     "tn": {
-      "sourceGroupCount": 2,
-      "storyCount": 30,
-      "thin": false,
+      "sourceGroupCount": 1,
+      "storyCount": 23,
+      "thin": true,
       "topCategories": [
         {
           "category": "tn",
-          "count": 30
+          "count": 23
         }
       ],
       "topSources": [
         {
-          "count": 16,
+          "count": 23,
           "sourceGroup": "the_hindu"
-        },
-        {
-          "count": 14,
-          "sourceGroup": "dtnext"
         }
       ]
     },
@@ -185,7 +185,7 @@
       ]
     },
     "trichy": {
-      "sourceGroupCount": 3,
+      "sourceGroupCount": 2,
       "storyCount": 30,
       "thin": false,
       "topCategories": [
@@ -196,40 +196,36 @@
       ],
       "topSources": [
         {
-          "count": 14,
-          "sourceGroup": "dtnext"
-        },
-        {
-          "count": 11,
-          "sourceGroup": "the_hindu"
-        },
-        {
-          "count": 5,
+          "count": 15,
           "sourceGroup": "times_of_india"
+        },
+        {
+          "count": 15,
+          "sourceGroup": "the_hindu"
         }
       ]
     },
     "world": {
       "sourceGroupCount": 3,
-      "storyCount": 28,
+      "storyCount": 27,
       "thin": false,
       "topCategories": [
         {
           "category": "world",
-          "count": 28
+          "count": 27
         }
       ],
       "topSources": [
         {
-          "count": 14,
+          "count": 16,
           "sourceGroup": "al_jazeera"
         },
         {
-          "count": 7,
+          "count": 6,
           "sourceGroup": "bbc"
         },
         {
-          "count": 7,
+          "count": 5,
           "sourceGroup": "the_hindu"
         }
       ]
@@ -609,7 +605,7 @@
       "configuredFeeds": 2,
       "health": {
         "feedUrl": "https://www.dtnext.in/feed",
-        "items": 15,
+        "items": 0,
         "ok": true,
         "section": "trichy"
       },
