@@ -6,6 +6,7 @@ import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js'
  */
 
 import React, { useState } from 'react';
+import {usePortfolioDialogFocus} from './usePortfolioDialogFocus.js';
 import { portfolioMarketDay } from './portfolioValuation.js';
 import { parsePortfolioPositionKey,positionKeyLabel } from './listingIdentity.js';
 import { MFAPI_HISTORY_LOCAL } from '../nav/mfapiHistoryFile.js';
@@ -32,6 +33,7 @@ function PriceMarkDialog({
   const { actions: fundActions } = useFundStore();
   const [lookupBusy, setLookupBusy] = useState(false);
   const [sourcesExpanded, setSourcesExpanded] = useState(false);
+  const dialogRef=usePortfolioDialogFocus(true,onClose);
   const target=parsePortfolioPositionKey(instrumentKey);
   const instrument=target?.parsed;
   const quoteUrl = instrument?.exchange === 'NSE' ? equityQuoteUrl(instrument.symbol) : null;
@@ -95,7 +97,7 @@ function PriceMarkDialog({
   return (
     <div className="portfolio-modal-overlay" role="presentation">
       <div
-        className="portfolio-modal"
+        className="portfolio-modal" ref={dialogRef} tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="mark-modal-title"
@@ -309,7 +311,6 @@ function PriceMarkDialog({
                 disabled={lookupBusy}
                 onChange={(e) => {setPrice(e.target.value);setLocalSource(null);}}
                 required
-                autoFocus
               />
             </div>
 

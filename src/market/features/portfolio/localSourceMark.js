@@ -28,5 +28,12 @@ export function validLocalSourceMark(source,key,price,date,transactions){
       !SHA.test(source.reportDigest)||!SHA.test(source.decodedDigest)||!SHA.test(source.canonicalSha256)||
       !Number.isSafeInteger(source.sourceRow)||source.sourceRow<(source.kind===MFAPI_HISTORY_LOCAL?1:2)||typeof source.fileName!=='string'||!source.fileName||typeof source.observationId!=='string'||!source.observationId)return false;
   if(([AMFI_NAVALL_LOCAL,MFAPI_HISTORY_LOCAL].includes(source.kind))!==(parsePortfolioPositionKey(key)?.parsed.type==='FUND'))return false;
-  try{const {identity}=holdingIdentity(transactions,key,date);return !!identity&&source.identityFingerprint===listingFingerprint(identity);}catch{return false;}
+  try{
+    const {identity}=holdingIdentity(transactions,key,date),target=parsePortfolioPositionKey(key);
+    if(!identity||!target||source.identityFingerprint!==listingFingerprint(identity))return false;
+    const isFund=target.parsed.type==='FUND';
+    if(isFund&&source.reportDigest!==source.decodedDigest)return false; // uncompressed NAV original
+    const observation=isFund?target.parsed.symbol+'|'+date:[target.base,identity.series,identity.securityId,identity.isins[0]].join('|');
+    return source.observationId===observation;
+  }catch{return false;}
 }

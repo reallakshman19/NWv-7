@@ -53,6 +53,18 @@ export function MarketNav({
     }
   };
 
+  const navigateDirectTabs = event => {
+    if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+    const items=[...event.currentTarget.querySelectorAll('[role="tab"]')];
+    const index=items.indexOf(document.activeElement);
+    if(index<0||!items.length)return;
+    const next=event.key==='Home'?0:event.key==='End'?items.length-1:
+      (index+(event.key==='ArrowRight'?1:-1)+items.length)%items.length;
+    event.preventDefault();
+    items[next].focus();
+    items[next].click();
+  };
+
   const toggleMore = () => {
     setIsMoreOpen(prev => !prev);
   };
@@ -130,7 +142,7 @@ export function MarketNav({
       }}
     >
       {/* Desktop navigation bar: All 9 workspaces */}
-      <div className="market-nav__desktop" role="tablist" aria-label="Desktop workspaces">
+      <div className="market-nav__desktop" role="tablist" aria-label="Desktop workspaces" onKeyDown={navigateDirectTabs}>
         {R21_MARKET_WORKSPACE_IDS.map((id) => {
           const item = getWorkspaceDescriptor(id);
           const isSelected = activeId === id;
@@ -140,6 +152,7 @@ export function MarketNav({
               type="button"
               role="tab"
               id={`market-tab-${id}`}
+              tabIndex={isSelected?0:-1}
               className={`market-nav__tab ${isSelected ? 'is-active' : ''}`.trim()}
               aria-selected={isSelected}
               aria-current={isSelected ? 'page' : undefined}
@@ -153,7 +166,7 @@ export function MarketNav({
       </div>
 
       {/* Mobile navigation bar: 4 direct tabs + More button */}
-      <div className="market-nav__mobile" role="tablist" aria-label="Mobile workspaces">
+      <div className="market-nav__mobile" role="tablist" aria-label="Mobile workspaces" onKeyDown={navigateDirectTabs}>
         {MOBILE_DIRECT_IDS.map((id) => {
           const isSelected = activeId === id;
           const displayLabel = MOBILE_DISPLAY_LABELS[id] || id;
@@ -163,6 +176,7 @@ export function MarketNav({
               type="button"
               role="tab"
               id={`market-mobile-tab-${id}`}
+              tabIndex={isSelected||isMoreActive&&id===MOBILE_DIRECT_IDS[0]?0:-1}
               className={`market-nav__mobile-tab ${isSelected ? 'is-active' : ''}`.trim()}
               aria-selected={isSelected}
               aria-current={isSelected ? 'page' : undefined}

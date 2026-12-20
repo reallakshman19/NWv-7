@@ -5,6 +5,9 @@ import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js'
  */
 
 import React, { useState } from 'react';
+import {usePortfolioDialogFocus} from './usePortfolioDialogFocus.js';
+import {portfolioMarketDay} from './portfolioValuation.js';
+import {listingFingerprint} from './listingIdentity.js';
 import { PortfolioInstrumentPicker } from './PortfolioInstrumentPicker.jsx';
 import { parsePortfolioInstrumentKey } from '../../contracts/instrumentIdentity.js';
 
@@ -24,7 +27,7 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
     }
     return initialData?.symbol || '';
   });
-  const [date, setDate] = useState(() => initialData?.date || new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => initialData?.date || portfolioMarketDay());
   const [sequenceIndex, setSequenceIndex] = useState(() => Number.isInteger(initialData?.sequenceIndex) ? initialData.sequenceIndex : 0);
   const [listingIdentity,setListingIdentity]=useState(()=>initialData?.listingIdentity??null);
   const [quantity, setQuantity] = useState(() => initialData?.quantity ? String(initialData.quantity) : '');
@@ -33,7 +36,9 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
   const [notes, setNotes] = useState(() => initialData?.notes || '');
   const [errors, setErrors] = useState([]);
 
+  const dialogRef=usePortfolioDialogFocus(true,onClose);
   const isEdit = Boolean(initialData && initialData.id);
+  const identityChanged=isEdit&&(listingFingerprint(initialData.listingIdentity??null)!==listingFingerprint(listingIdentity)||initialData.instrumentKey!==exchange+':'+symbol);
   const isFund = exchange === 'FUND';
 
   // Compute live cash flow preview
@@ -77,7 +82,7 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
   return (
     <div className="portfolio-modal-overlay" role="presentation">
       <div
-        className="portfolio-modal"
+        className="portfolio-modal" ref={dialogRef} tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="tx-modal-title"
@@ -131,7 +136,7 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
             </div>
           </div>
 
-          <PortfolioInstrumentPicker exchange={exchange} symbol={symbol} onPick={(ex,code,identity)=>{setExchange(ex);setSymbol(code);setListingIdentity(identity);}}/>
+          <PortfolioInstrumentPicker exchange={exchange} symbol={symbol} listingIdentity={listingIdentity} onPick={(ex,code,identity)=>{setExchange(ex);setSymbol(code);setListingIdentity(identity);}}/>
           {/* Instrument Row: Exchange & Symbol */}
           <div className="portfolio-form-row">
             <div className="portfolio-form-group portfolio-form-group-sm">
@@ -166,6 +171,7 @@ function TransactionDialog({ onClose, onSave, initialData = null }) {
             </div>
           </div>
 
+          {identityChanged&&<p role="status">The listing attached to this trade has changed. Saving will change the holding used for FIFO and source marks; verify the original trade record.</p>}
           {listingIdentity&&<p role="status">Recorded listing: {listingIdentity.id} · {listingIdentity.series||'Series not supplied'} · {listingIdentity.securityId||'Security ID not supplied'} · {listingIdentity.isins.join(' / ')||'ISIN not supplied'}</p>}
           {/* Date & Sequence Index */}
           <div className="portfolio-form-row">

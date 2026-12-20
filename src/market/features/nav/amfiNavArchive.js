@@ -44,13 +44,15 @@ export function parseAmfiNavFile(text,today){
 }
 const request=q=>new Promise((resolve,reject)=>{q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
 function open(){return new Promise((resolve,reject)=>{
-  const q=indexedDB.open(DB,2);
+  const q=indexedDB.open(DB,2);let abandoned=false;
+  q.onblocked=()=>{abandoned=true;reject(new Error('Local NAV database upgrade waiting for an older Market tab. Close it and refresh local receipts; reports remain unchanged.'));};
   q.onupgradeneeded=()=>{
+    if(abandoned){q.transaction.abort();return;}
     if(!q.result.objectStoreNames.contains('reports')){const reports=q.result.createObjectStore('reports',{keyPath:'digest'});reports.createIndex('date','dates',{multiEntry:true});}
     if(!q.result.objectStoreNames.contains('receipts'))q.result.createObjectStore('receipts',{keyPath:'digest'});
     if(!q.result.objectStoreNames.contains('originals'))q.result.createObjectStore('originals',{keyPath:'digest'});
   };
-  q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);
+  q.onsuccess=()=>{const db=q.result;db.onversionchange=()=>db.close();if(abandoned){db.close();return;}resolve(db);};q.onerror=()=>reject(q.error);
 });}
 async function dbOperation(mode,op){
   const db=await open();
@@ -106,6 +108,15 @@ export async function lookupAmfiNav(code,date,source=AMFI_NAVALL_LOCAL){
 export async function recoverAmfiNavOriginal(digest){
   const [receipt,original]=await dbOperation('readonly',(_store,receipts,originals)=>Promise.all([request(receipts.get(digest)),request(originals.get(digest))]));
   return verifiedOriginalCopy(original,receipt,digest);
+}
+// The optional original is separately erasable. Canonical report and receipt
+// are not mutated; a subsequent matching reimport can reattach the bytes.
+export async function removeAmfiNavOriginal(digest){
+  if(typeof digest!=='string'||!(/^[a-f0-9]{64}$/).test(digest))throw new Error('Choose a valid original report digest');
+  return dbOperation('readwrite',async (_store,receipts,originals)=>{
+    if(!await request(receipts.getKey(digest)))throw new Error('No retained NAV receipt for this digest');
+    await request(originals.delete(digest));
+  });
 }
 export async function removeAmfiNavReport(digest){
   return dbOperation('readwrite',(store,receipts,originals)=>Promise.all([request(store.delete(digest)),request(receipts.delete(digest)),request(originals.delete(digest))]));

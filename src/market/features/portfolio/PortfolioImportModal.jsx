@@ -5,6 +5,7 @@ import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js'
  */
 
 import React, { useState } from 'react';
+import {usePortfolioDialogFocus} from './usePortfolioDialogFocus.js';
 import CsvMappingPanel from './CsvMappingPanel.jsx';
 
 export function PortfolioImportModal({
@@ -18,6 +19,7 @@ export function PortfolioImportModal({
   const [content, setContent] = useState('');
   const [status, setStatus] = useState(null);
 
+  const dialogRef=usePortfolioDialogFocus(isOpen,onClose);
   if (!isOpen) return null;
 
   const handleFileUpload = (e) => {
@@ -72,7 +74,7 @@ export function PortfolioImportModal({
   return (
     <div className="portfolio-modal-overlay" role="presentation">
       <div
-        className="portfolio-modal"
+        className="portfolio-modal" ref={dialogRef} tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="import-modal-title"
