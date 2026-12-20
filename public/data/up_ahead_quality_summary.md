@@ -2,19 +2,19 @@
 
 - Status: **WARN**
 - Contract: `upahead-lifecycle-v1`
-- Items: `147`
-- Visible items: `147`
-- Planner lifecycle eligible: `128`
+- Items: `96`
+- Visible items: `96`
+- Planner lifecycle eligible: `89`
 - Lookahead days: `7`
 - Planner past grace hours: `6`
 
 ## Category counts
 
-- events: 103
-- festivals: 8
-- movies: 33
+- events: 49
+- festivals: 9
+- movies: 34
 - shopping: 1
-- weather_alerts: 2
+- weather_alerts: 3
 
 ## Warnings
 
