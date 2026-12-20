@@ -1,11 +1,11 @@
 {
-  "generatedAt": 1797768643991,
+  "generatedAt": 1797787158067,
   "policyVersion": "section-source-policy-v4-direct-publishers",
   "reportVersion": "section-source-policy-report-v1",
   "schemaVersion": 1,
   "sectionQuality": {
     "business": {
-      "sourceGroupCount": 4,
+      "sourceGroupCount": 3,
       "storyCount": 30,
       "thin": false,
       "topCategories": [
@@ -16,16 +16,12 @@
       ],
       "topSources": [
         {
-          "count": 15,
+          "count": 16,
           "sourceGroup": "mint"
         },
         {
-          "count": 12,
+          "count": 13,
           "sourceGroup": "business_line"
-        },
-        {
-          "count": 2,
-          "sourceGroup": "economic_times"
         },
         {
           "count": 1,
@@ -51,7 +47,7 @@
       ]
     },
     "india": {
-      "sourceGroupCount": 3,
+      "sourceGroupCount": 2,
       "storyCount": 30,
       "thin": false,
       "topCategories": [
@@ -62,16 +58,12 @@
       ],
       "topSources": [
         {
-          "count": 18,
+          "count": 19,
           "sourceGroup": "the_hindu"
         },
         {
           "count": 11,
           "sourceGroup": "ndtv"
-        },
-        {
-          "count": 1,
-          "sourceGroup": "times_of_india"
         }
       ]
     },
@@ -87,15 +79,15 @@
       ],
       "topSources": [
         {
-          "count": 18,
+          "count": 20,
           "sourceGroup": "times_of_oman"
         },
         {
-          "count": 7,
+          "count": 9,
           "sourceGroup": "the_arabian_stories"
         },
         {
-          "count": 5,
+          "count": 1,
           "sourceGroup": "oman_observer"
         }
       ]
@@ -112,40 +104,40 @@
       ],
       "topSources": [
         {
-          "count": 18,
+          "count": 15,
           "sourceGroup": "ndtv"
         },
         {
-          "count": 9,
-          "sourceGroup": "bbc"
+          "count": 12,
+          "sourceGroup": "the_hindu"
         },
         {
           "count": 3,
-          "sourceGroup": "the_hindu"
+          "sourceGroup": "bbc"
         }
       ]
     },
     "technology": {
       "sourceGroupCount": 3,
-      "storyCount": 23,
+      "storyCount": 19,
       "thin": false,
       "topCategories": [
         {
           "category": "technology",
-          "count": 23
+          "count": 19
         }
       ],
       "topSources": [
         {
-          "count": 14,
+          "count": 12,
           "sourceGroup": "gadgets360"
         },
         {
-          "count": 7,
+          "count": 4,
           "sourceGroup": "the_hindu"
         },
         {
-          "count": 2,
+          "count": 3,
           "sourceGroup": "ars_technica"
         }
       ]
@@ -162,12 +154,12 @@
       ],
       "topSources": [
         {
-          "count": 19,
-          "sourceGroup": "dtnext"
+          "count": 16,
+          "sourceGroup": "the_hindu"
         },
         {
-          "count": 11,
-          "sourceGroup": "the_hindu"
+          "count": 14,
+          "sourceGroup": "dtnext"
         }
       ]
     },
@@ -204,11 +196,11 @@
       ],
       "topSources": [
         {
-          "count": 19,
+          "count": 14,
           "sourceGroup": "dtnext"
         },
         {
-          "count": 6,
+          "count": 11,
           "sourceGroup": "the_hindu"
         },
         {
@@ -229,16 +221,16 @@
       ],
       "topSources": [
         {
-          "count": 13,
+          "count": 14,
           "sourceGroup": "al_jazeera"
         },
         {
-          "count": 10,
-          "sourceGroup": "the_hindu"
+          "count": 7,
+          "sourceGroup": "bbc"
         },
         {
-          "count": 5,
-          "sourceGroup": "bbc"
+          "count": 7,
+          "sourceGroup": "the_hindu"
         }
       ]
     }
@@ -533,7 +525,7 @@
       "configuredFeeds": 7,
       "health": {
         "feedUrl": "https://www.thehindu.com/sport/feeder/default.rss",
-        "items": 19,
+        "items": 20,
         "ok": true,
         "section": "sports"
       },
@@ -581,7 +573,7 @@
       "configuredFeeds": 1,
       "health": {
         "feedUrl": "https://www.aljazeera.com/xml/rss/all.xml",
-        "items": 20,
+        "items": 19,
         "ok": true,
         "section": "world"
       },
@@ -617,7 +609,7 @@
       "configuredFeeds": 2,
       "health": {
         "feedUrl": "https://www.dtnext.in/feed",
-        "items": 20,
+        "items": 15,
         "ok": true,
         "section": "trichy"
       },
