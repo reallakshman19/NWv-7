@@ -1,3 +1,4 @@
+import { qualifiedRetainedFxReceipt } from './fxRetainedReceipt.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-06 Unified Currency and Macro Store
  * Manages dated currency references and their browser-local cache.
@@ -63,7 +64,7 @@ function qualifyLatestEcb(result, base, retained, now) {
       !Number.isSafeInteger(result.checkedAt) || result.checkedAt <= 0 || result.checkedAt > now) {
     throw new Error('Invalid ' + pair + ' reference observation');
   }
-  if (retained?.date > result.date) throw new Error('The provider returned an older observation');
+  if (retained?.date > result.date || (retained?.date === result.date && retained.rate !== result.rate)) throw new Error('The provider returned an older or conflicting same-date observation');
   return { ...result, ...classification };
 }
 
@@ -73,7 +74,7 @@ function recoverVerifiedEcb(result, prior) {
 }
 
 function newerVerifiedEcb(result, other) {
-  if (other && (!result || other.date > result.date || (other.date === result.date && other.checkedAt > result.checkedAt))) {
+  if (other && (!result || other.date > result.date || (other.date === result.date && other.rate === result.rate && other.checkedAt > result.checkedAt))) {
     return other;
   }
   return result;
@@ -100,7 +101,7 @@ async function fetchLatestReference(base, quote, signal, retained) {
         signal?.throwIfAborted();
         const result = await deliveries[sourceId](startedAt);
         signal?.throwIfAborted();
-        if (retained?.date > result.date) throw new Error('The provider returned an older observation');
+        if (retained?.date > result.date || (retained?.date === result.date && retained.rate !== result.rate)) throw new Error('The provider returned an older or conflicting same-date observation');
         const candidate = {
           ...result,
           deliverySource: result.deliverySource || sourceId,
@@ -329,11 +330,13 @@ class MacroStore {
       }
 
       const { payload, checkedAt } = parsed;
+      const receipt=qualifiedRetainedFxReceipt(payload,parsed.receipt);
+      if(parsed.receipt&&!receipt)return null;
       const now = Date.now();
       // The cache TTL applies to retrieval, not the provider observation date.
       // Re-evaluate the observation every time a cached rate is read.
       const rate = Number(payload.rate);
-      const deliverySource = payload.deliverySource;
+      const deliverySource = receipt?.sourceId ?? payload.deliverySource;
       if (deliverySource === ALL_RATES_TODAY_FX_SOURCE_ID) return null;
       const classification = evaluateFxRateObservation(payload, now);
       if (checkedAt >= 0 && checkedAt <= now &&
@@ -356,6 +359,7 @@ class MacroStore {
               : {}
           ),
           ...classification,
+          ...(receipt?{receipt,deliverySource:receipt.sourceId}:{}),
           checkedAt,
           payload
         };
@@ -366,11 +370,12 @@ class MacroStore {
     }
   }
 
-  writeStorageCache(key, payload, checkedAt = Date.now()) {
+  writeStorageCache(key, payload, checkedAt = Date.now(), receipt) {
     if (typeof window === 'undefined' || !window.localStorage) return;
     try {
-      // Conforms strictly to existing schema: { payload, checkedAt }
-      const record = JSON.stringify({ payload, checkedAt });
+      // Backward-compatible optional qualified source receipt.
+      const qualified=qualifiedRetainedFxReceipt(payload,receipt);
+      const record = JSON.stringify({ payload, checkedAt,...(qualified?{receipt:qualified}:{}) });
       window.localStorage.setItem(key, record);
     } catch {
       // Quota or access error, gracefully ignored
@@ -473,7 +478,7 @@ class MacroStore {
         this.state.ratesByPair[pairKey] = { status: 'ready', value: result, error: null };
         this.state.revision += 1;
         if (result.deliverySource !== ALL_RATES_TODAY_FX_SOURCE_ID) {
-          this.writeStorageCache(storageKey, result.payload, result.checkedAt);
+          this.writeStorageCache(storageKey, result.payload, result.checkedAt,result.receipt);
         }
         this.updateSnapshot();
         finishObservation(fxOutputReceipt(result));

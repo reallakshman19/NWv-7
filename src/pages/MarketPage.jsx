@@ -1,3 +1,5 @@
+import MarketDataWorkbench from '../market/features/catalog/MarketDataWorkbench.jsx';
+import { refreshMarketReferences, summarizeMarketReferenceRefresh } from '../market/services/marketReferenceRefresh.js';
 import {storageIdentityMigrationStatus} from '../runtime/migrateStorageIdentity.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { FiRadio } from 'react-icons/fi';
@@ -494,7 +496,9 @@ export default function MarketPage() {
 
   const refresh = () => {
     if ((rawMarketData || marketData)?.sourceMode === 'free-open-only') {
-      setRefreshResult('No native market-quote feed is enabled. Refresh currency rates and fund NAVs within their own workspaces.');
+      setRefreshResult('Checking permitted currency references and saved fund NAVs…');
+      void refreshMarketReferences().then(result=>setRefreshResult(summarizeMarketReferenceRefresh(result)))
+        .catch(error=>setRefreshResult('Reference refresh failed: '+error.message));
       return;
     }
     setRefreshResult('Checking the quote publication…');
@@ -530,7 +534,7 @@ export default function MarketPage() {
   const migrationNotice = migration?.retained || migration?.unavailable ? (
     <p role="status" className="market-workspace__muted">{migration.unavailable ? 'Local storage unavailable; saved records could not be checked.' : 'Some older local records need reconciliation. Original records have been retained; current records remain available.'}</p>
   ) : null;
-  const navigation = <><MarketNav currentWorkspace={view} onNavigate={changeView} />{migrationNotice}</>;
+  const navigation = <><MarketNav currentWorkspace={view} onNavigate={changeView} />{migrationNotice}<MarketDataWorkbench onNavigate={changeView}/></>;
   if (view === 'overview') {
     return <MarketToday data={marketData} error={error} loading={loading}
       onNavigate={changeView} navigation={navigation} />;

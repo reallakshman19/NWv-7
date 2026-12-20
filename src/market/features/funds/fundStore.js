@@ -239,7 +239,7 @@ class FundStore {
     if (!isRetainableNav(value, code, now) || Date.parse(value.receipt.requestedAt) < this.navClearedAt) return;
     const existing = { ...this.retainedNav, ...this.loadRetainedNav(now) };
     if (existing[code]?.date > value.date ||
-        (existing[code]?.date === value.date && existing[code].checkedAt > value.checkedAt)) return;
+        (existing[code]?.date === value.date && (existing[code].nav !== value.nav || existing[code].checkedAt > value.checkedAt))) return;
     this.retainedNav = limitRetainedNav({ ...existing, [code]: value }, now);
     this.saveRetainedNav(Object.entries(this.retainedNav));
   }
@@ -505,8 +505,9 @@ class FundStore {
         const item = await fundClient.fetchLatestNav(canonical, { signal, notBefore: previous?.date });
         if (generation !== this.cacheGeneration) throw new Error('NAV cache cleared during lookup');
         signal?.throwIfAborted();
-        if (this.newestKnownNav(canonical)?.date > item.date) {
-          throw new Error('MFapi returned an older NAV observation');
+        const known = this.newestKnownNav(canonical);
+        if (known?.date > item.date || (known?.date === item.date && known.nav !== item.nav)) {
+          throw new Error('MFapi returned an older NAV observation or conflicting same-date value');
         }
         recordMarketSourceReceipt(item.receipt);
         this.retainSuccessfulNav(canonical, item, Date.now());

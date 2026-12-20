@@ -1,3 +1,4 @@
+import { searchInstrumentMaster } from '../catalog/catalogStore.js';
 import { canonicalFundCode } from '../../contracts/instrumentIdentity.js';
 
 /**
@@ -71,6 +72,12 @@ export function searchLocalFundSuggestions(
     }
   }
 
+  for (const record of searchInstrumentMaster(query, {type:'FUND',limit})) {
+    if (!byCode.has(record.code)) byCode.set(record.code, {
+      schemeCode:record.code, schemeName:record.name, origin:'Local instrument master',
+      tags:[...record.isins,...record.aliases].join(' ')
+    });
+  }
   const all = Array.from(byCode.values());
   const matched = tokens.length === 0
     ? all

@@ -15,7 +15,7 @@ const REFRESH_SECTION_CONFIG = [
   { key: 'local', icon: '📍', label: 'Local (Muscat)', desc: 'Muscat & Oman news' },
   { key: 'social', icon: '👥', label: 'Social Trends', desc: 'Trending topics' },
   { key: 'weather', icon: '☁️', label: 'Weather', desc: 'Chennai, Trichy, Muscat' },
-  { key: 'market', icon: '📈', label: 'Market', desc: 'BSE, NSE, Movers' },
+  { key: 'market', icon: '📈', label: 'Market', desc: 'Permitted currency references and saved fund NAVs' },
 ];
 
 function getSelectedRefreshSections(refreshToggles) {
@@ -69,7 +69,8 @@ function callRefresh(callback, ...args) {
 export function useRefreshPageViewModel() {
   const { refreshWeather } = useWeather();
   const { refreshNews } = useNews();
-  const { refreshMarket } = useMarket();
+  const { refreshMarket:refreshPublication, refreshReferenceMarket } = useMarket();
+  const refreshMarket=refreshReferenceMarket??refreshPublication;
 
   const [refreshToggles, setRefreshToggles] = useState(() => (
     getRecommendedToggles(getCurrentSegment())

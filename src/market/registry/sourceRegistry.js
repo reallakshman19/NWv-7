@@ -53,7 +53,7 @@ export const MARKET_SOURCES = Object.freeze({
   'amfi-nfo':entry('amfi-nfo','AMFI','OFFICIAL_LINK','LINK_ONLY',
     ['LINK'],'https://www.amfiindia.com/','Do not republish AMFI bulk NAV/NFO data'),
   'mfapi':entry('mfapi','MFapi','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
-    ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://www.mfapi.in/docs/','Scheme-specific browser request; original NAV date'),
+    ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://www.mfapi.in/docs/','Personal browser directory metadata and scheme-specific request; original NAV date; no public snapshot'),
   'frankfurter':entry('frankfurter','Frankfurter','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
     ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://frankfurter.dev/','Automatic USD/INR, EUR/INR and GBP/INR require the ECB dataset; OMR/INR supports fallback deliveries'),
   [ECB_FX_SOURCE_ID]:entry(ECB_FX_SOURCE_ID,'European Central Bank','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',

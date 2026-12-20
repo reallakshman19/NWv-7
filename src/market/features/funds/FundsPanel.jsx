@@ -1,3 +1,4 @@
+import { useInstrumentMaster } from '../catalog/catalogStore.js';
 import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-05 Mutual Funds Panel Workspace
@@ -168,6 +169,7 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
     return { trailing, mdd, vol };
   }, [currentHistory]);
 
+  const {master:instrumentMaster} = useInstrumentMaster();
   const localSuggestions = useMemo(() => {
     if (activeTab !== 'SEARCH') return [];
     return searchLocalFundSuggestions(searchQuery, {
@@ -176,7 +178,7 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
       newestKnownNav: (code) => actions.newestKnownNav(code),
       limit: 8,
     });
-  }, [activeTab, searchQuery, state.savedCodes, state.historyCache, actions]);
+  }, [activeTab, searchQuery, state.savedCodes, state.historyCache, actions, instrumentMaster]);
 
   const filteredLocalSuggestions = useMemo(() => {
     if (searchResults.length === 0) return localSuggestions;
