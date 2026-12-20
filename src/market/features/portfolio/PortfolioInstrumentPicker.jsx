@@ -5,9 +5,10 @@ export function PortfolioInstrumentPicker({onPick,exchange,symbol}){
   const [query,setQuery]=useState('');
   const matches=useMemo(()=>query.trim()?searchInstrumentMaster(query,{limit:12}):[],[query,master]);
   const conflicts=useMemo(()=>new Set(master.conflicts.map(r=>r.id)),[master]);
-  const verified=row=>!conflicts.has(row.id)&&master.records.filter(r=>r.key===row.key).length===1;
+  const byKey=useMemo(()=>{const m=new Map();for(const r of master.records){const list=m.get(r.key)??[];list.push(r);m.set(r.key,list);}return m;},[master]);
+  const verified=row=>!conflicts.has(row.id)&&byKey.get(row.key)?.length===1;
   const selectedKey=exchange+':'+symbol;
-  const chosen=master.records.find(r=>r.key===selectedKey&&verified(r));
+  const chosen=byKey.get(selectedKey)?.find(verified);
   return <div className="portfolio-form-group">
     <label className="portfolio-form-label" htmlFor="portfolio-catalogue-search">Find instrument in local catalogue</label>
     <input id="portfolio-catalogue-search" className="portfolio-input" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Company, scheme name, symbol, ISIN"/>

@@ -11,6 +11,7 @@ import {EodCalendarManifestPanel} from './EodCalendarManifestPanel.jsx';
 import {parsePortfolioInstrumentKey} from '../../contracts/instrumentIdentity.js';
 
 export default function EodHistoryPanel(){
+  const [indexStatus,setIndexStatus]=useState(null),[indexRetry,setIndexRetry]=useState(0);
   const [opened,setOpened]=useState(false),[venue,setVenue]=useState(''),[date,setDate]=useState('');
   const [receipts,setReceipts]=useState([]),[results,setResults]=useState([]),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
   const [query,setQuery]=useState(''),[candidates,setCandidates]=useState([]),[selected,setSelected]=useState(''),[from,setFrom]=useState(''),[to,setTo]=useState('');
@@ -25,7 +26,15 @@ export default function EodHistoryPanel(){
     const coverage=auditSessionRange(active.key.split(':')[0],bars[0].date,bars.at(-1).date,bars.map(b=>({...b,venue:active.key.split(':')[0]})));
     return {...base,scheduledMissing:coverage.missing.length,calendarUnknownDays:coverage.unknown.length};
   },[bars,active]);
-  useEffect(()=>{if(opened)eodWorkerRequest({kind:'list'}).then(setReceipts,e=>setMessage(e.message));},[opened]);
+  useEffect(()=>{
+    if(!opened)return;
+    let cancelled=false,timer;
+    const check=()=>eodWorkerRequest({kind:'index-status'}).then(s=>{
+      if(cancelled)return;setIndexStatus(s);if(s.running)timer=setTimeout(check,1000);
+    },e=>{if(!cancelled)setMessage(e.message);});
+    eodWorkerRequest({kind:'list'}).then(r=>{if(!cancelled){setReceipts(r);check();}},e=>{if(!cancelled)setMessage(e.message);});
+    return()=>{cancelled=true;clearTimeout(timer);};
+  },[opened,receipts.length,indexRetry]);
   async function load(files,manifest=null){
     if(!files.length)return;
     if(!venue){setMessage('Choose the report exchange, then select local files.');return;}
@@ -51,7 +60,7 @@ export default function EodHistoryPanel(){
     setBusy(true);
     try{
       const result=await eodWorkerRequest({kind:'observed',venue});
-      const batch=await updateMaster({kind:'observed',venue,rows:result.rows,fileName:result.receipt.fileName,checkedAt:new Date().toISOString()});
+      const batch=await updateMaster({kind:'observed',venue,rows:result.rows,fileName:result.receipt.fileName,reportDigest:result.receipt.digest,checkedAt:new Date().toISOString()});
       setMessage(`${batch.batch.records.length} observed ${venue} identities submitted to local catalogue · report date ${result.receipt.date}. No active universe inferred.`);
     }catch(e){setMessage(e.message);}finally{setBusy(false);}
   }
@@ -69,6 +78,8 @@ export default function EodHistoryPanel(){
     {message&&<p role="status">{message}</p>}
     {results.length>0&&<details><summary>Batch receipt details ({results.length})</summary>{results.map((r,i)=><p key={i}>{r.receipt?.date??r.fileName} · {r.state} · {r.receipt?.accepted??0} accepted · {r.error||r.receipt?.digest?.slice(0,16)}{r.state==='CONFLICT'?' · changed file retained separately only by owner; delete prior session explicitly before reimport.':''}</p>)}</details>}
     <p>{receipts.length} locally saved venue/session reports · {receipts.reduce((n,r)=>n+r.accepted,0).toLocaleString('en-IN')} observations. Latest report {receipts[0]?.date??'—'} (not live).</p>
+    {indexStatus&&<div aria-label="Local history index"><p>{indexStatus.ready}/{indexStatus.total} sessions indexed · {indexStatus.running?'Indexing in background':indexStatus.ready===indexStatus.total&&indexStatus.available?'Indexed history ready':'Canonical scan available for unindexed sessions'}.</p>{indexStatus.warning&&<p role="note">{indexStatus.warning}</p>}
+      {(!indexStatus.available||indexStatus.ready<indexStatus.total)&&!indexStatus.running&&<button type="button" onClick={async()=>{try{setIndexStatus(await eodWorkerRequest({kind:'index-retry'}));setIndexRetry(x=>x+1);}catch(e){setMessage(e.message);}}}>Retry local index</button>}</div>}
     <EodCalendarManifestPanel venue={venue} receipts={receipts} busy={busy} onImport={load}/>
     <details><summary>Persistent source receipts</summary><div className="portfolio-table-container"><table className="portfolio-table" aria-label="Session receipts"><thead><tr><th>Venue</th><th>Report date</th><th>Rows</th><th>Invalid</th><th>SHA-256</th><th>Imported at</th></tr></thead><tbody>{receipts.map(r=><tr key={r.id}><td>{r.venue}</td><td>{r.date}</td><td>{r.accepted}</td><td>{r.invalid}</td><td title={r.digest}>{r.digest.slice(0,16)}</td><td>{r.importedAt}</td></tr>)}</tbody></table></div>
       <label>Delete a local session<select aria-label="Delete a local session" value={remove} onChange={e=>setRemove(e.target.value)}><option value="">Choose session</option>{receipts.map(r=><option key={r.id} value={r.id}>{r.venue} · {r.date}</option>)}</select></label>

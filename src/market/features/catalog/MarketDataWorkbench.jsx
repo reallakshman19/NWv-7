@@ -4,8 +4,11 @@ import { useInstrumentMaster, searchInstrumentMaster, updateMaster, clearMaster 
 import { refreshMarketReferences,summarizeMarketReferenceRefresh } from '../../services/marketReferenceRefresh.js';
 import './catalog.css';
 import HistoryResearchPanel from '../history/HistoryResearchPanel.jsx';
+import {CatalogSourceInventoryPanel} from './CatalogSourceInventoryPanel.jsx';
 import {CatalogCoveragePanel} from './CatalogCoveragePanel.jsx';
 import ReferenceSchedulePanel from './ReferenceSchedulePanel.jsx';
+
+const LocalHistory=React.memo(EodHistoryPanel),Research=React.memo(HistoryResearchPanel),ReferenceSchedule=React.memo(ReferenceSchedulePanel),Coverage=React.memo(CatalogCoveragePanel);
 
 export default function MarketDataWorkbench({onNavigate}) {
   const {master,warning,loaded}=useInstrumentMaster();
@@ -14,7 +17,7 @@ export default function MarketDataWorkbench({onNavigate}) {
   const [limit,setLimit]=useState(1000),[offset,setOffset]=useState(0),[timeout,setTimeoutMs]=useState(15000),[pages,setPages]=useState(1);
   const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[result,setResult]=useState(null);
   const [funds,setFunds]=useState(true),[fx,setFx]=useState(true),[checking,setChecking]=useState(false);
-  const [confirmClear,setConfirmClear]=useState(false);
+  const [confirmClear,setConfirmClear]=useState(false),[changesOpen,setChangesOpen]=useState(false);
   const rows=useMemo(()=>searchInstrumentMaster(query,{type:type||undefined,venue:searchVenue||undefined,assetClass:assetClass||undefined,limit:30}),[master,query,type,searchVenue,assetClass]);
   const counts=useMemo(()=>master.records.reduce((a,r)=>{a[r.type]++;return a;},{FUND:0,EQUITY:0}),[master]);
   const byKey=useMemo(()=>{
@@ -55,7 +58,7 @@ export default function MarketDataWorkbench({onNavigate}) {
       <label>Search venue<select aria-label="Search venue" value={searchVenue} onChange={e=>setSearchVenue(e.target.value)}><option value="">All venues</option><option>NSE</option><option>BSE</option><option>AMFI</option></select></label>
       <label>Listing class<select aria-label="Listing class" value={assetClass} onChange={e=>setAssetClass(e.target.value)}><option value="">All classes</option><option value="ETF">Verified ETF directory</option></select></label>
     </div>
-    <CatalogCoveragePanel records={master.records}/>
+    <Coverage records={master.records}/><CatalogSourceInventoryPanel master={master}/>
     <div className="market-data-results" aria-label="Instrument search results">
       {rows.length===0?<p>No local matches. Load a permitted fund directory page or import an exchange catalogue below.</p>:rows.map(row=><div className="market-data-result" key={row.id}>
         <div><strong>{row.name}</strong><small>{row.id} · {row.isins.join(' / ')||'ISIN not supplied'} · {row.source}{row.assetClass?' · '+row.assetClass:''}{row.observedSession?' · observed '+row.observedSession:''}{row.ticker&&row.ticker!==row.code?' · '+row.ticker:''}</small>
@@ -83,7 +86,7 @@ export default function MarketDataWorkbench({onNavigate}) {
         }}/></label>
       </div>
       <p>{master.pages.length} completed pages · {master.imports.length} imports · {master.conflicts.length} conflicting identities · {(master.changes??[]).length} reported NSE name/symbol changes, {(master.changes??[]).filter(c=>c.linked).length} linked by exact symbol and name.</p>
-      {master.changes?.length>0&&<details><summary>Listing change history (not ticker redirects)</summary>{master.changes.filter(c=>!query.trim()||[c.oldSymbol,c.newSymbol,c.oldName,c.newName].join(' ').toLowerCase().includes(query.toLowerCase())).slice(0,40).map(c=><p key={c.id}>{c.date} · {c.kind==='SYMBOL'?c.oldSymbol+' → '+c.newSymbol:c.oldName+' → '+c.newName} · {c.linked?'Corroborated catalogue alias':'Not linked; review identity'}</p>)}</details>}
+      {master.changes?.length>0&&<details onToggle={e=>setChangesOpen(e.currentTarget.open)}><summary>Listing change history (not ticker redirects)</summary>{changesOpen&&master.changes.filter(c=>!query.trim()||[c.oldSymbol,c.newSymbol,c.oldName,c.newName].join(' ').toLowerCase().includes(query.toLowerCase())).slice(0,40).map(c=><p key={c.id}>{c.date} · {c.kind==='SYMBOL'?c.oldSymbol+' → '+c.newSymbol:c.oldName+' → '+c.newName} · {c.linked?'Corroborated catalogue alias':'Not linked; review identity'}</p>)}</details>}
       {master.pages.length>0&&<p>Last catalogue check: {master.pages.at(-1).checkedAt}. Total provider universe and active status unknown.</p>}
       {master.conflicts.length>0&&<details><summary>Identity conflict details</summary>{master.conflicts.slice(0,30).map(c=><p key={c.id}>{c.id}: {c.retained.isins.join(', ')||'—'} vs {c.incoming.isins.join(', ')||'—'}</p>)}</details>}
       <label><input type="checkbox" checked={confirmClear} onChange={e=>setConfirmClear(e.target.checked)}/> Delete local catalogue</label>
@@ -103,8 +106,8 @@ export default function MarketDataWorkbench({onNavigate}) {
         {result.rows.map(row=><div key={row.key} className="market-data-result"><div><strong>{row.key} · {row.state}</strong><small>Provider date: {row.date||'unavailable'} · {row.source||'No source'} · attempt: {row.checkedAt||'not attempted'} · observation checked: {row.observationCheckedAt?new Date(row.observationCheckedAt).toISOString():'unavailable'}</small>{row.reason&&<small>{row.reason}</small>}</div></div>)}
       </div>}
     </section>
-    <ReferenceSchedulePanel/>
-    <EodHistoryPanel/>
-    <HistoryResearchPanel/>
+    <ReferenceSchedule/>
+    <LocalHistory/>
+    <Research/>
   </details>;
 }

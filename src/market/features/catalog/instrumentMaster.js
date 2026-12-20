@@ -1,3 +1,4 @@
+import {sourceInventory} from './catalogSourceInventory.js';
 import { reconcileListingChanges } from './listingChanges.js';
 import { canonicalFundCode, canonicalInstrumentKey } from '../../contracts/instrumentIdentity.js';
 
@@ -5,7 +6,7 @@ const str = value => typeof value === 'string' ? value.trim() : '';
 const isin = value => /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(str(value).toUpperCase()) ? str(value).toUpperCase() : null;
 const isinsOf = values => [...new Set(values.map(isin).filter(Boolean))];
 const seriesOf = value => /^[A-Z0-9-]{1,12}$/.test(str(value).toUpperCase()) ? str(value).toUpperCase() : null;
-export const EMPTY_MASTER = Object.freeze({ records: [], conflicts: [], pages: [], imports: [], changes: [] });
+export const EMPTY_MASTER = Object.freeze({ records: [], conflicts: [], pages: [], imports: [], changes: [], inventories: {} });
 
 export function normalizeFundDirectory(rows, checkedAt) {
   if (!Array.isArray(rows)) throw new Error('MFapi directory response is not an array');
@@ -64,7 +65,7 @@ export function normalizeEquityCsv(csv, venue, checkedAt, fileName) {
       isins:[identifier], source:'User-authorized '+venue+(etfCol>=0?' ETF directory':' CSV'), fileName, checkedAt, activeStatus:'UNKNOWN', aliases:[],
       ...(venue==='NSE'&&etfCol>=0?{assetClass:'ETF',underlying:str(row[underlyingCol])||str(row[etfCol])||null}:{}) });
   }
-  return { records, rejected, received:rows.length };
+  return { records, rejected, received:rows.length, profile:venue==='BSE'?'BSE_CATALOGUE':etfCol>=0?'NSE_ETF':'NSE_EQUITY' };
 }
 
 
@@ -137,22 +138,36 @@ export function mergeMaster(snapshot, batch, receipt) {
   const changes=new Map((snapshot.changes??[]).map(c=>[c.id,c]));
   for(const c of batch.changes??[])changes.set(c.id,c);
   const reconciled=reconcileListingChanges([...map.values()],[...changes.values()]);
-  return {records:reconciled.records,changes:reconciled.changes,conflicts:[...conflicts.values()],pages,imports};
+  const inventory=sourceInventory(batch,receipt),inventories={...(snapshot.inventories??{})};
+  if(inventory){
+    const previous=inventories[inventory.profile];
+    // Keep last eligible source snapshot on rejected/older import.
+    if(!previous||Date.parse(inventory.checkedAt)>=Date.parse(previous.checkedAt))inventories[inventory.profile]=inventory;
+  }
+  return {records:reconciled.records,changes:reconciled.changes,conflicts:[...conflicts.values()],pages,imports,inventories};
 }
 
 export function buildMasterSearch(records) {
-  const entries = records.map(record=>({
-    record, exact:new Set([record.id,record.key,record.code,...record.isins].map(v=>v.toLowerCase())),
-    text:[record.id,record.code,record.name,record.venue,record.ticker,record.assetClass,record.underlying,...record.isins,...record.aliases].join(' ').toLowerCase()
-  }));
-  return (query='', {type, venue, assetClass, limit=30}={}) => {
-    const text = str(query).toLowerCase(), tokens = text.split(/\s+/).filter(Boolean);
-    const exact = [], partial = [];
-    for (const item of entries) {
-      if (type && item.record.type!==type || venue && item.record.venue!==venue || assetClass && item.record.assetClass!==assetClass) continue;
-      if (text && item.exact.has(text)) exact.push(item.record);
-      else if (partial.length<limit && tokens.every(t=>item.text.includes(t))) partial.push(item.record);
+  const exactIndex=new Map(),entries=records.map(record=>{
+    const entry={record,text:[record.id,record.code,record.name,record.venue,record.ticker,record.assetClass,record.underlying,...record.isins,...record.aliases].join(' ').toLowerCase()};
+    for(const token of new Set([record.id,record.key,record.code,...record.isins].map(v=>v.toLowerCase()))){
+      const rows=exactIndex.get(token)??[];rows.push(entry);exactIndex.set(token,rows);
     }
-    return [...exact,...partial].slice(0,limit);
+    return entry;
+  });
+  return (query='', {type, venue, assetClass, limit=30}={}) => {
+    const text=str(query).toLowerCase(),tokens=text.split(/\s+/).filter(Boolean);
+    const eligible=r=>(!type||r.type===type)&&(!venue||r.venue===venue)&&(!assetClass||r.assetClass===assetClass);
+    if(!Number.isInteger(limit)||limit<=0)return [];
+    const exact=text?(exactIndex.get(text)??[]).filter(e=>eligible(e.record)):[];
+    if(exact.length>=limit)return exact.slice(0,limit).map(e=>e.record);
+    const seen=new Set(exact),out=exact.map(e=>e.record);
+    // Preserve substring search and exact-first ordering; stop only when
+    // the output is full, since the exact postings are already known.
+    for(const e of entries){
+      if(seen.has(e)||!eligible(e.record)||!tokens.every(t=>e.text.includes(t)))continue;
+      out.push(e.record);if(out.length>=limit)break;
+    }
+    return out;
   };
 }

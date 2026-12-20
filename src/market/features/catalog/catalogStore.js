@@ -1,7 +1,7 @@
 import { useSyncExternalStore, useEffect } from 'react';
 import { openDB } from '../../../services/indexedDbCache.js';
 import { EMPTY_MASTER, mergeMaster, buildMasterSearch } from './instrumentMaster.js';
-import { normalizeCatalogueImport } from './catalogImport.js';
+import { prepareCatalogueImport } from './catalogImport.js';
 import { acquireDirectoryPage } from './catalogAcquisition.js';
 
 const KEY='market-instrument-master-v1';
@@ -48,7 +48,7 @@ export function searchInstrumentMaster(query,options) {return search(query,optio
 async function inWorker(data) {
   if (typeof Worker==='undefined') {
     if (data.kind==='page') return acquireDirectoryPage(data.offset,data.limit,data.timeoutMs);
-    return normalizeCatalogueImport(data);
+    return prepareCatalogueImport(data);
   }
   const worker=new Worker(new URL('./catalog.worker.js',import.meta.url),{type:'module'});
   try {
