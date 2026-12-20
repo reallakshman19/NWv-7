@@ -7,7 +7,8 @@ import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js'
 
 import React, { useState } from 'react';
 import { portfolioMarketDay } from './portfolioValuation.js';
-import { parsePortfolioInstrumentKey } from '../../contracts/instrumentIdentity.js';
+import { parsePortfolioPositionKey,positionKeyLabel } from './listingIdentity.js';
+import { MFAPI_HISTORY_LOCAL } from '../nav/mfapiHistoryFile.js';
 import { equityQuoteUrl } from '../../../services/indiaMarketTools.js';
 import { MultiTierDeck } from '../../components/MultiTierDeck.jsx';
 import { ObservationCadenceBadge } from '../../components/ObservationCadenceBadge.jsx';
@@ -30,7 +31,8 @@ function PriceMarkDialog({
   const { actions: fundActions } = useFundStore();
   const [lookupBusy, setLookupBusy] = useState(false);
   const [sourcesExpanded, setSourcesExpanded] = useState(false);
-  const instrument = parsePortfolioInstrumentKey(instrumentKey);
+  const target=parsePortfolioPositionKey(instrumentKey);
+  const instrument=target?.parsed;
   const quoteUrl = instrument?.exchange === 'NSE' ? equityQuoteUrl(instrument.symbol) : null;
   const isFundHolding = instrument?.type === 'FUND' || instrumentKey?.startsWith('FUND:');
   const schemeCode = isFundHolding ? (instrument?.symbol || instrumentKey.split(':').pop()) : null;
@@ -55,9 +57,9 @@ function PriceMarkDialog({
     }
   };
 
-  async function loadLocalMark(){
+  async function loadLocalMark(kind){
     setLookupBusy(true);setError(null);setLocalSource(null);
-    try{const source=await lookupLocalSourceMark(transactions,instrumentKey,asOfDate);setPrice(String(source.price));setLocalSource(source);}
+    try{const source=await lookupLocalSourceMark(transactions,instrumentKey,asOfDate,kind);setPrice(String(source.price));setLocalSource(source);}
     catch(error){setError(error.message);}finally{setLookupBusy(false);}
   }
   const handleSubmit = (e) => {
@@ -94,7 +96,7 @@ function PriceMarkDialog({
       >
         <div className="portfolio-modal-header">
           <div className="nw-deck__title-row">
-            <h3 id="mark-modal-title">Manual Price Mark: {instrumentKey}</h3>
+            <h3 id="mark-modal-title">Manual Price Mark: {positionKeyLabel(instrumentKey)}</h3>
             <ObservationCadenceBadge
               cadence={isFundHolding ? CADENCE_TYPES.EOD : CADENCE_TYPES.LAST_TRADED}
               compact
@@ -118,8 +120,9 @@ function PriceMarkDialog({
               Enter the price per unit for this listing and the date shown by the exchange or your broker.
               Your saved mark is used for current value, unrealized P&amp;L, and XIRR.
             </p>
-            <p><button type="button" className="portfolio-btn portfolio-btn-secondary" disabled={lookupBusy} onClick={loadLocalMark}>Use exact local report for selected date</button></p>
-            {localSource&&<p role="status">Source: {localSource.fileName} · row {localSource.sourceRow} · {localSource.date} · <span title={localSource.reportDigest}>SHA-256 {localSource.reportDigest.slice(0,16)}</span></p>}
+            <p><button type="button" className="portfolio-btn portfolio-btn-secondary" disabled={lookupBusy} onClick={()=>loadLocalMark()}>Use exact local report for selected date</button></p>
+            {isFundHolding&&<p><button type="button" className="portfolio-btn portfolio-btn-secondary" disabled={lookupBusy} onClick={()=>loadLocalMark(MFAPI_HISTORY_LOCAL)}>Use exact local MFapi history for selected date</button></p>}
+            {localSource&&<p role="status">Source: {localSource.kind} · {localSource.fileName} · record {localSource.sourceRow} · {localSource.date} · <span title={localSource.reportDigest}>SHA-256 {localSource.reportDigest.slice(0,16)}</span></p>}
             {quoteUrl && (
               <p>
                 <a href={quoteUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>
@@ -127,7 +130,7 @@ function PriceMarkDialog({
                 </a>
               </p>
             )}
-            {isFundHolding && schemeCode && (
+            {isFundHolding && schemeCode && !target?.identity && (
               <p style={{ marginTop: 8 }}>
                 <button
                   type="button"

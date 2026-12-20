@@ -1,3 +1,4 @@
+import {positionKeyLabel} from './listingIdentity.js';
 import React, { useMemo, useState } from 'react';
 import { replayPortfolioAsOf } from './portfolioValuation.js';
 
@@ -29,8 +30,8 @@ export function PortfolioDatedView({ portfolio, today }) {
                 <table className="portfolio-table" aria-label="Dated holdings">
                   <thead><tr><th scope="col">Holding</th><th scope="col">Quantity</th><th scope="col">Value on this date</th></tr></thead>
                   <tbody>{positions.map(position => (
-                    <tr key={position.instrumentKey}>
-                      <th scope="row">{position.instrumentKey}</th>
+                    <tr key={position.positionKey}>
+                      <th scope="row">{positionKeyLabel(position.positionKey)}</th>
                       <td>{position.currentQty.toLocaleString('en-IN', { maximumFractionDigits: 8 })}</td>
                       <td>{position.hasValuation ? fmt(position.currentValue) : 'No usable mark'}</td>
                     </tr>

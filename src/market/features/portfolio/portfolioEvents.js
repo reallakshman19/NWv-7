@@ -1,6 +1,5 @@
 import {validLocalSourceMark} from './localSourceMark.js';
-import {listingFingerprint} from './listingIdentity.js';
-import {parsePortfolioInstrumentKey} from '../../contracts/instrumentIdentity.js';
+import {listingFingerprint,portfolioPositionKey,parsePortfolioPositionKey,positionKeyLabel} from './listingIdentity.js';
 import {validDay} from '../history/historyQuality.js';
 import {validateTransactionInputs} from './portfolioAccounting.js';
 import {calcXirr} from '../../math/index.js';
@@ -13,8 +12,8 @@ export function normalizePortfolioEvent(e){
     e.sequenceIndex===''||e.sequenceIndex==null||!Number.isInteger(Number(e.sequenceIndex))||Number(e.sequenceIndex)<0||Number(e.sequenceIndex)>999)
     throw new Error('Event needs explicit type, valid date, ID and sequence 0–999');
   const key=String(e.instrumentKey??'').trim();
-  if((corporate(e.type)||e.type==='DIVIDEND')&&!parsePortfolioInstrumentKey(key))throw new Error('A valid instrument key is required');
-  if(corporate(e.type)&&parsePortfolioInstrumentKey(key)?.type!=='EQUITY')throw new Error('Stock splits and bonuses require an equity key');
+  if((corporate(e.type)||e.type==='DIVIDEND')&&!parsePortfolioPositionKey(key))throw new Error('A valid instrument key is required');
+  if(corporate(e.type)&&parsePortfolioPositionKey(key)?.parsed.type!=='EQUITY')throw new Error('Stock splits and bonuses require an equity key');
   if(corporate(e.type)&&(!positive(e.numerator)||!positive(e.denominator)||![e.numerator,e.denominator].every(v=>Number.isSafeInteger(Number(v)))))throw new Error('Enter an explicit positive integer share ratio');
   if(!corporate(e.type)&&!positive(e.amount))throw new Error('Enter the actual positive cash amount in INR');
   return {id:String(e.id),type:e.type,date:e.date,sequenceIndex:Number(e.sequenceIndex),instrumentKey:corporate(e.type)||e.type==='DIVIDEND'?key:'',
@@ -44,8 +43,14 @@ export function replayAccountEvents(transactions,events,marks,asOf){
     const e=items[i],prior=items[i-1];
     if(prior&&prior.date===e.date&&prior.sequenceIndex===e.sequenceIndex&&(!prior.trade||!e.trade))fail('Ambiguous event order '+e.date+' sequence '+e.sequenceIndex);
     if(e.trade||corporate(e.type)){
-      const p=positions.get(e.instrumentKey)??{key:e.instrumentKey,units:0,basis:0,realized:0,lots:[],unknownFees:false,lastChange:e.date};
-      positions.set(e.instrumentKey,p);
+      let key=e.trade?portfolioPositionKey(e):e.instrumentKey;
+      if(!e.trade&&!parsePortfolioPositionKey(key)?.identity){
+        const candidates=[...positions.values()].filter(p=>p.instrumentKey===key&&p.units>0);
+        if(candidates.length>1){fail('Ambiguous share action; choose exact listing for '+key);continue;}
+        if(candidates.length===1)key=candidates[0].key;
+      }
+      const p=positions.get(key)??{key,instrumentKey:e.trade?e.instrumentKey:parsePortfolioPositionKey(key)?.base,listingIdentity:e.listingIdentity??null,units:0,basis:0,realized:0,lots:[],unknownFees:false,lastChange:e.date};
+      positions.set(key,p);
       const fingerprint=listingFingerprint(e.listingIdentity);
       if(fingerprint&&p.listingFingerprint&&fingerprint!==p.listingFingerprint){fail('Conflicting exact listing identities for '+p.key);continue;}
       if(fingerprint)p.listingFingerprint=fingerprint;
@@ -95,7 +100,7 @@ export function replayAccountEvents(transactions,events,marks,asOf){
     const mark=marks?.[p.key];
     p.value=p.units===0?0:mark?.asOfDate===asOf&&positive(mark.price)&&(!mark.localSource||validLocalSourceMark(mark.localSource,p.key,mark.price,asOf,transactions??[]))?p.units*Number(mark.price):null;
     p.unrealized=p.unknownFees||p.value===null?null:p.value-p.basis;
-    if(p.value===null){fail('Same-date price mark required for '+p.key);}else securities+=p.value;
+    if(p.value===null){fail('Same-date price mark required for '+positionKeyLabel(p.key));}else securities+=p.value;
   }
   const total=complete&&funded&&Number.isFinite(cash+securities)?cash+securities:null;
   for(const p of positions.values())if(p.unknownFees){p.basis=null;p.realized=null;p.lots=p.lots.map(l=>({...l,basis:null}));}

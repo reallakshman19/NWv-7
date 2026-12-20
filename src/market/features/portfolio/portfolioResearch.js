@@ -1,4 +1,4 @@
-import {listingFingerprint} from './listingIdentity.js';
+import {listingFingerprint,portfolioPositionKey,positionKeyLabel} from './listingIdentity.js';
 import { sortTransactions,validateTransactionInputs } from './portfolioAccounting.js';
 import { validateSourceReceipt } from '../../contracts/sourceReceipt.js';
 import { validDay } from '../history/historyQuality.js';
@@ -8,8 +8,8 @@ import { validDay } from '../history/historyQuality.js';
 export function calculateFifoLots(transactions,asOf){
   const positions=new Map(),seenIds=new Set();
   for(const raw of sortTransactions(transactions)){
-    const key=raw.instrumentKey;
-    if(!positions.has(key))positions.set(key,{key,lots:[],realized:0,quantity:0,cost:0,valid:true});
+    let key=raw.instrumentKey;try{key=portfolioPositionKey(raw);}catch{/* validation below */}
+    if(!positions.has(key))positions.set(key,{key,label:positionKeyLabel(key),lots:[],realized:0,quantity:0,cost:0,valid:true});
     const pos=positions.get(key);
     if(!pos.valid)continue;
     if(raw.id&&seenIds.has(raw.id)){pos.valid=false;pos.reason='Repeated transaction ID';continue;}
@@ -46,17 +46,19 @@ export function datedCoverage(valuation){
   const groups=new Map(),missing=[];
   for(const p of valuation.positions.filter(p=>p.currentQty>0)){
     if(!p.hasValuation||p.unknownFees||!p.priceAsOfDate||valuation.futureTrade||p.status==='INVALID_LEDGER'){
-      missing.push({key:p.instrumentKey,reason:p.markStatus||'Ledger unavailable'});continue;
+      missing.push({key:positionKeyLabel(p.positionKey??p.instrumentKey),reason:p.markStatus||'Ledger unavailable'});continue;
     }
     const date=p.priceAsOfDate;
     if(!groups.has(date))groups.set(date,{date,value:0,cost:0,keys:[]});
-    const group=groups.get(date);group.value+=p.currentValue;group.cost+=p.remainingCostBasis;group.keys.push(p.instrumentKey);
+    const group=groups.get(date);group.value+=p.currentValue;group.cost+=p.remainingCostBasis;group.keys.push(positionKeyLabel(p.positionKey??p.instrumentKey));
   }
   return {groups:[...groups.values()].sort((a,b)=>b.date.localeCompare(a.date)),missing};
 }
 
 export function qualifiedNavMark(position,observation,previous,asOf,latestTradeDate){
-  const reject=reason=>({key:position.instrumentKey,previous,ok:false,reason});
+  const key=position.positionKey??position.instrumentKey;
+  const reject=reason=>({key,previous,ok:false,reason});
+  if(key!==position.instrumentKey)return reject('Exact listing requires source ISIN binding; use a local original NAV history mark');
   const r=observation?.receipt;
   if(!observation||observation.delivery==='cache'||observation.delivery==='imported'||!r||!validateSourceReceipt(r).ok||r.sourceId!=='mfapi'||r.state!=='READY'||
     r.validity!=='VALID'||r.providerAsOf!==observation.date||String(observation.schemeCode)!==position.symbol||!r.originalUrl||
@@ -65,5 +67,5 @@ export function qualifiedNavMark(position,observation,previous,asOf,latestTradeD
     !Number.isFinite(observation.nav)||observation.nav<=0)return reject('Invalid date/value or NAV predates latest transaction');
   if(previous&&previous.asOfDate>observation.date)return reject('Existing mark is newer');
   if(previous&&previous.asOfDate===observation.date&&previous.price!==observation.nav)return reject('Same-date mark differs; review and edit manually');
-  return {key:position.instrumentKey,previous,ok:true,price:observation.nav,date:observation.date,receipt:r};
+  return {key,previous,ok:true,price:observation.nav,date:observation.date,receipt:r};
 }

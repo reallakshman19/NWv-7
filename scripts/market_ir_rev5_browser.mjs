@@ -6,7 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 const dir=process.argv[2],base=process.env.MARKET_BROWSER_URL||'http://127.0.0.1:4183/';
 await fs.mkdir(dir,{recursive:true});
-const browser=await chromium.launch({headless:true,executablePath:process.env.MARKET_BROWSER_EXECUTABLE||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-zygote']});
+const browser=await chromium.launch({headless:true,downloadsPath:path.resolve(dir,'downloads'),executablePath:process.env.MARKET_BROWSER_EXECUTABLE||'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-zygote']});
 const results=[],errors=[],blockedHosts=new Set();
 const caseDay='2026-12-18';
 for(const [name,width,height] of [['desktop',1440,900],['mobile',390,844]]){
@@ -35,7 +35,7 @@ for(const [name,width,height] of [['desktop',1440,900],['mobile',390,844]]){
       const work=page.locator('details.market-data-workbench');
       await open(work);
       const nav=page.locator('details:has(> summary:text("Local AMFI daily NAV archive"))');await open(nav);
-      await nav.getByText('0 local AMFI reports',{exact:true}).waitFor();return 'fresh actual IndexedDB';
+      await nav.getByText('0 local NAV reports',{exact:true}).waitFor();return 'fresh actual IndexedDB';
     });
     await check('02 reject actual nonreport input and retain empty archive',async()=>{
       const nav=page.locator('details:has(> summary:text("Local AMFI daily NAV archive"))');

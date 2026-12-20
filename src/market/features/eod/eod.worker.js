@@ -14,9 +14,9 @@ self.onmessage=async({data})=>{
         catch(error){result.push({state:'RETAINED',fileName:file.name,error:error.message});}
         self.postMessage({progress:result.length,total:data.files.length});
       }
-    }else if(data.kind==='amfi-ingest')result=await admitAmfiNavFile(data.file,data.today);
+    }else if(data.kind==='amfi-ingest')result=await admitAmfiNavFile(data.file,data.today,data.source);
     else if(data.kind==='amfi-list')result=await listAmfiNavReceipts();
-    else if(data.kind==='amfi-query')result=await lookupAmfiNav(data.code,data.date);
+    else if(data.kind==='amfi-query')result=await lookupAmfiNav(data.code,data.date,data.source);
     else if(data.kind==='amfi-delete')result=await removeAmfiNavReport(data.digest);
     else if(data.kind==='list'){result=await listSessions();void maintainHistoryIndex();}
     else if(data.kind==='index-status')result=await historyIndexStatus();

@@ -3,6 +3,8 @@
 import {canonicalFundCode} from '../../contracts/instrumentIdentity.js';
 import {validDay} from '../history/historyQuality.js';
 import {sha256Bytes} from '../eod/eodIntegrity.js';
+import {parseMfapiHistoryFile,MFAPI_HISTORY_LOCAL,AMFI_NAVALL_LOCAL} from './mfapiHistoryFile.js';
+const sourceTypes=[AMFI_NAVALL_LOCAL,MFAPI_HISTORY_LOCAL];
 const DB='nw-market-amfi-local-nav',MAX=16*1024*1024;
 const months=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 const isValidIsin=v=>/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(v);
@@ -53,15 +55,17 @@ async function dbOperation(mode,op){
 }
 const contentBytes=rows=>new TextEncoder().encode(JSON.stringify(rows));
 const receiptOf=report=>{const copy={...report};delete copy.rows;return copy;};
-export async function admitAmfiNavFile(file,today){
-  if(!file||file.size<1||file.size>MAX)throw new Error('Choose a nonempty local NAVAll file ≤16 MiB');
+export async function admitAmfiNavFile(file,today,source=AMFI_NAVALL_LOCAL){
+  if(!sourceTypes.includes(source))throw new Error('Choose an explicit local NAV source');
+  if(!file||file.size<1||file.size>MAX)throw new Error('Choose a nonempty local source file ≤16 MiB');
   const bytes=new Uint8Array(await file.arrayBuffer()),digest=await sha256Bytes(bytes);
-  const parsed=parseAmfiNavFile(new TextDecoder('utf-8',{fatal:true}).decode(bytes),today);
+  const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+  const parsed=source===MFAPI_HISTORY_LOCAL?parseMfapiHistoryFile(text,today):parseAmfiNavFile(text,today);
   const report={...parsed,digest,canonicalSha256:await sha256Bytes(contentBytes(parsed.rows)),accepted:parsed.rows.length,
-    bytes:bytes.length,fileName:file.name,importedAt:new Date().toISOString(),currency:'INR',source:'AMFI_NAVALL_LOCAL'};
+    bytes:bytes.length,fileName:file.name,importedAt:new Date().toISOString(),currency:'INR',source};
   return dbOperation('readwrite',async (store,receipts)=>{
     const [prior,oldReceipt]=await Promise.all([request(store.get(digest)),request(receipts.get(digest))]);
-    if(prior&&oldReceipt?.canonicalSha256===report.canonicalSha256&&prior.canonicalSha256===report.canonicalSha256&&JSON.stringify(prior.rows)===JSON.stringify(report.rows))return {state:'IDENTICAL',receipt:receiptOf(prior)};
+    if(prior&&oldReceipt?.source===source&&prior.source===source&&oldReceipt?.canonicalSha256===report.canonicalSha256&&prior.canonicalSha256===report.canonicalSha256&&JSON.stringify(prior.rows)===JSON.stringify(report.rows))return {state:'IDENTICAL',receipt:receiptOf(prior)};
     store.put(report);receipts.put(receiptOf(report));return {state:prior?'REVERIFIED':'SAVED',receipt:receiptOf(report)};
   });
 }
@@ -69,20 +73,21 @@ export async function listAmfiNavReceipts(){
   const receipts=await dbOperation('readonly',(_store,receipts)=>request(receipts.getAll()));
   return receipts.sort((a,b)=>b.importedAt.localeCompare(a.importedAt));
 }
-export async function lookupAmfiNav(code,date){
+export async function lookupAmfiNav(code,date,source=AMFI_NAVALL_LOCAL){
+  if(!sourceTypes.includes(source))throw new Error('Choose an explicit local NAV source');
   if(!canonicalFundCode(code)||!validDay(date))throw new Error('Choose exact AMFI scheme code and valuation date');
   const reports=await dbOperation('readonly',async (store,receipts)=>{
     const rows=await request(store.index('date').getAll(date));
-    return Promise.all(rows.map(async r=>({r,receipt:await request(receipts.get(r.digest))})));
+    return Promise.all(rows.filter(r=>r.source===source).map(async r=>({r,receipt:await request(receipts.get(r.digest))})));
   }),matches=[];
   for(const {r,receipt} of reports){
-    if(!receipt||receipt.accepted!==r.accepted||r.rows.length!==r.accepted||receipt.canonicalSha256!==r.canonicalSha256||await sha256Bytes(contentBytes(r.rows))!==receipt.canonicalSha256)throw new Error('Local NAV report integrity failed; reimport authorized original');
+    if(!receipt||receipt.source!==source||receipt.digest!==r.digest||receipt.bytes!==r.bytes||receipt.accepted!==r.accepted||r.rows.length!==r.accepted||receipt.canonicalSha256!==r.canonicalSha256||await sha256Bytes(contentBytes(r.rows))!==receipt.canonicalSha256)throw new Error('Local NAV report integrity failed; reimport authorized original');
     const row=r.rows.find(x=>x.code===String(code)&&x.date===date);
     if(row)matches.push({row,receipt});
   }
-  if(!matches.length)throw new Error('No locally admitted NAV for this exact scheme/date');
+  if(!matches.length)throw new Error('No locally admitted NAV for this exact scheme/date and selected source');
   const first=matches[0];
-  if(matches.some(m=>m.row.navText!==first.row.navText||JSON.stringify(m.row.isins)!==JSON.stringify(first.row.isins)))throw new Error('Conflicting NAV or identity in retained reports; no automatic mark');
+  if(matches.some(m=>m.row.nav!==first.row.nav||JSON.stringify(m.row.isins)!==JSON.stringify(first.row.isins)))throw new Error('Conflicting NAV or identity in retained reports; no automatic mark');
   return first;
 }
 export async function removeAmfiNavReport(digest){

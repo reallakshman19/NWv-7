@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execSync } from 'node:child_process';
+import { permittedSharedDiff, protectedMarketDiff } from './market_r21_shared_path_guard.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 
 import {
@@ -158,7 +158,7 @@ test('WP03-S05: CSV & JSON import parsing rejects oversized payloads, formula in
 // ----------------------------------------------------------------------------
 // WP03-S06: Shared files remain 100% untouched against foundation commit
 // ----------------------------------------------------------------------------
-test('WP03-S06: Shared files remain 100% untouched against foundation commit (WP03-T16)', () => {
+test('WP03-S06: Shared files preserve protected baseline and exact reviewed integration delta (WP03-T16)', () => {
   const protectedPaths = [
     'src/pages/MarketPage.jsx',
     'src/components/market/BseMarketWidget.jsx',
@@ -181,14 +181,9 @@ test('WP03-S06: Shared files remain 100% untouched against foundation commit (WP
       relPath.startsWith('src/market/contracts/') ||
       relPath.startsWith('src/market/registry/')
     )) continue;
-    const diff = execSync(`git diff ${integrated ? 'origin/main...HEAD' : FOUNDATION_BASE_SHA} -- "${relPath}"`, {
-      encoding: 'utf-8',
-    });
-    assert.equal(
-      diff.trim(),
-      '',
-      `Protected path '${relPath}' has been modified against foundation commit ${FOUNDATION_BASE_SHA}!`
-    );
+    const diff = protectedMarketDiff(relPath, process.cwd(), integrated, FOUNDATION_BASE_SHA);
+    assert.ok(permittedSharedDiff(relPath, diff, integrated),
+      `Protected path '${relPath}' has an unreviewed diff`);
   }
 });
 

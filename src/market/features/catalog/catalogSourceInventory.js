@@ -3,7 +3,7 @@
 export const SOURCE_PROFILES={
   NSE_EQUITY:'NSE equity directory file',NSE_ETF:'NSE ETF directory file',
   BSE_CATALOGUE:'BSE catalogue file',AMFI_NAVALL:'AMFI NAVAll report metadata',
-  MFAPI_FILE:'MFapi directory file (provider scope unknown)',
+  MFAPI_FILE:'MFapi directory file (provider scope unknown)',MFAPI_HISTORY_METADATA:'MFapi scheme history identity (single scheme scope)',
   NSE_OBSERVED:'NSE dated report identities',BSE_OBSERVED:'BSE dated report identities'
 };
 export function sourceInventory(batch,receipt){

@@ -1,3 +1,4 @@
+import {portfolioPositionKey} from './listingIdentity.js';
 import {validLocalSourceMark} from './localSourceMark.js';
 import { isSourceClock } from '../../contracts/sourceReceipt.js';
 import { replayPortfolio } from './portfolioAccounting.js';
@@ -37,7 +38,8 @@ export function describePortfolioValuation(transactions = [], marks = {}, asOfDa
   let latestTradeDate = '';
   for (const tx of transactions) {
     if (!isSourceClock(tx.date, 'day')) continue;
-    if (tx.date > (latestByKey.get(tx.instrumentKey) ?? '')) latestByKey.set(tx.instrumentKey, tx.date);
+    let key=tx.instrumentKey;try{key=portfolioPositionKey(tx);}catch{/* replay flags invalid identity */}
+    if (tx.date > (latestByKey.get(key) ?? '')) latestByKey.set(key, tx.date);
     if (tx.date > latestTradeDate) latestTradeDate = tx.date;
   }
   const futureTrade = latestTradeDate > asOfDay;
@@ -60,7 +62,7 @@ export function describePortfolioValuation(transactions = [], marks = {}, asOfDa
   }
   const ledger = replayPortfolio(transactions, usableMarks);
   const positions = ledger.positions.map(pos => {
-    const mark = byKey.get(pos.instrumentKey) ?? null;
+    const mark = byKey.get(pos.positionKey) ?? null;
     // Retain the recorded price and date for review even when the arithmetic
     // refuses the mark (for example, extended market value overflows).
     const markStatus = pos.currentQty === 0 ? null : !mark ? 'MISSING'

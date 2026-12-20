@@ -1,4 +1,4 @@
-import {normalizeListingIdentity,listingFingerprint} from './listingIdentity.js';
+import {normalizeListingIdentity,listingFingerprint,portfolioPositionKey,parsePortfolioPositionKey} from './listingIdentity.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-04 Portfolio Accounting Engine
  * Pure, deterministic long-only equity accounting using moving weighted-average cost basis.
@@ -182,7 +182,7 @@ export function validateTransactionInputs(input) {
  * Do not allow invalid calendar days or non-finite monetary values into replay.
  */
 export function validateManualPriceMark(instrumentKey, price, asOfDate, recordedAt = null) {
-  const parsed = typeof instrumentKey === 'string' ? parsePortfolioInstrumentKey(instrumentKey) : null;
+  const parsed = parsePortfolioPositionKey(instrumentKey)?.parsed;
   if (!parsed) return { ok: false, error: 'Invalid instrument key for manual price mark' };
 
   const numericPrice = Number(price);
@@ -256,13 +256,15 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
   const positionsMap = new Map(),seenIds=new Set();
 
   for (const rawTx of sorted) {
-    const key = rawTx.instrumentKey;
-    if (!key) continue;
+    const base = rawTx.instrumentKey;
+    if (!base) continue;
+    let key=base,invalidIdentity=false;
+    try{key=portfolioPositionKey(rawTx);}catch{invalidIdentity=true;}
 
     if (!positionsMap.has(key)) {
-      const parsed = parsePortfolioInstrumentKey(key) || { exchange: 'UNKNOWN', symbol: key, type: 'EQUITY' };
+      const parsed = parsePortfolioInstrumentKey(base) || { exchange: 'UNKNOWN', symbol: base, type: 'EQUITY' };
       positionsMap.set(key, {
-        instrumentKey: key,
+        instrumentKey: base,positionKey:key,listingIdentity:rawTx.listingIdentity??null,
         exchange: parsed.exchange,
         symbol: parsed.symbol,
         assetType: parsed.type,
@@ -285,6 +287,7 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
 
     const pos = positionsMap.get(key);
     pos.transactionCount += 1;
+    if(invalidIdentity){pos.status='INVALID_LEDGER';pos.invalidReason='Invalid listing identity';continue;}
     if(rawTx.id&&seenIds.has(rawTx.id)){pos.status='INVALID_LEDGER';pos.invalidReason='Repeated transaction ID';pos.invalidTxId=rawTx.id;continue;}
     if(rawTx.id)seenIds.add(rawTx.id);
 
@@ -376,7 +379,7 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
     if (pos.currentQty > 0) {
       activeHoldingsCount += 1;
 
-      const mark = manualPriceMarks[pos.instrumentKey];
+      const mark = manualPriceMarks[pos.positionKey];
       if (mark && Number.isFinite(mark.price) && mark.price > 0 &&
           Number.isSafeInteger(Math.round(pos.currentQty * mark.price * 100))) {
         pos.currentPrice = mark.price;
@@ -418,7 +421,7 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
   positions.sort((a, b) => {
     if (a.currentQty > 0 && b.currentQty === 0) return -1;
     if (a.currentQty === 0 && b.currentQty > 0) return 1;
-    return b.remainingCostBasis - a.remainingCostBasis || a.instrumentKey.localeCompare(b.instrumentKey);
+    return b.remainingCostBasis - a.remainingCostBasis || a.positionKey.localeCompare(b.positionKey);
   });
 
   // Determine portfolio-level valuation and validity status

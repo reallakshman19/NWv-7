@@ -17,7 +17,7 @@ function PortfolioResearchContent({valuation,transactions,asOf,formatCurrency}){
     <h3>FIFO analytical cost basis</h3>
     <p>First-in, first-out, fees included; this view does not modify the weighted-average ledger. Buy/sell transactions only; not a tax report and excludes unrecorded corporate actions and distributions.</p>
     <div className="portfolio-table-container"><table className="portfolio-table" aria-label="FIFO lots"><thead><tr><th>Instrument</th><th>Units</th><th>Remaining FIFO basis</th><th>Realized FIFO P&amp;L</th><th>Open lots</th></tr></thead><tbody>
-      {fifo.map(p=><tr key={p.key}><td>{p.key}</td><td>{p.quantity??'Unavailable'}</td><td>{formatCurrency(p.cost)}</td><td>{formatCurrency(p.realized)}</td><td>{p.valid?p.lots.length:p.reason}</td></tr>)}
+      {fifo.map(p=><tr key={p.key}><td>{p.label??p.key}</td><td>{p.quantity??'Unavailable'}</td><td>{formatCurrency(p.cost)}</td><td>{formatCurrency(p.realized)}</td><td>{p.valid?p.lots.length:p.reason}</td></tr>)}
     </tbody></table></div>
   </>;
 }

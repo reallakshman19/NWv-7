@@ -1,3 +1,4 @@
+import {portfolioPositionKey,positionKeyLabel,tradesForPosition} from './listingIdentity.js';
 import {lookupLocalSourceMark} from './localSourceMark.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-04 Portfolio Panel Workspace
@@ -128,7 +129,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
 
   const handleSaveMark = (key, price, asOfDate,localSource=null) => {
     if(!localSource)return owned(()=>actions.setManualPriceMark(activePortfolio.id,key,price,asOfDate,markAtOpen));
-    return lookupLocalSourceMark(activePortfolio.transactions,key,asOfDate).then(actual=>{
+    return lookupLocalSourceMark(activePortfolio.transactions,key,asOfDate,localSource.kind).then(actual=>{
       if(JSON.stringify(actual)!==JSON.stringify(localSource)||actual.price!==price)return {ok:false,error:'Source observation changed; reload and review before saving'};
       return owned(()=>actions.setManualPriceMark(activePortfolio.id,key,price,asOfDate,markAtOpen,null,actual));
     }).catch(error=>({ok:false,error:error.message}));
@@ -211,12 +212,12 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
     const rows=[];
     try {
       for(const pos of activeFunds){
-        const previous=activePortfolio.manualPriceMarks?.[pos.instrumentKey]??null;
-        const latestTrade=(activePortfolio.transactions||[]).filter(t=>t.instrumentKey===pos.instrumentKey).map(t=>t.date).sort().at(-1);
+        const previous=activePortfolio.manualPriceMarks?.[pos.positionKey]??null;
+        const latestTrade=tradesForPosition(activePortfolio.transactions||[],pos.positionKey).map(t=>t.date).sort().at(-1);
         try{
           const obs=await fundActions.fetchSchemeNav(pos.symbol,{force:true});
           rows.push(qualifiedNavMark(pos,obs,previous,marketDay,latestTrade));
-        }catch(error){rows.push({key:pos.instrumentKey,previous,ok:false,reason:error.message+' — mark unchanged'});}
+        }catch(error){rows.push({key:pos.positionKey,previous,ok:false,reason:error.message+' — mark unchanged'});}
       }
       setNavPreview({portfolioId:activePortfolio.id,rows});
     } finally {setSyncBusy(false);}
@@ -227,7 +228,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
     setSyncBusy(true);let applied=0,failed=[];
     try{
       for(const row of navPreview.rows.filter(r=>r.ok)){
-        const latestTrade=activePortfolio.transactions.filter(t=>t.instrumentKey===row.key).map(t=>t.date).sort().at(-1);
+        const latestTrade=tradesForPosition(activePortfolio.transactions,row.key).map(t=>t.date).sort().at(-1);
         if(latestTrade&&row.date<latestTrade){failed.push(row.key);continue;}
         const saved=await owned(()=>actions.setManualPriceMark(navPreview.portfolioId,row.key,row.price,row.date,row.previous,row.receipt));
         if(saved?.ok)applied++;else failed.push(row.key);
@@ -393,7 +394,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
       <div className="portfolio-disclaimer-banner" role="note">
         <strong>Analytical P&L Notice:</strong> Values are computed using moving weighted-average cost basis for portfolio tracking.
         This does <em>not</em> constitute tax-calculated capital gains (the Indian Income Tax Act Sec 45(2A) requires FIFO accounting for capital gains reporting).
-        Prices are entered via user manual marks.
+        Prices are entered via dated manual or exact local report marks. Exact listings use separate marks and lots; older code-only marks are retained but do not price a qualified holding. Re-enter the exact listing mark if needed.
       </div>
 
       {/* Storage warning if any */}
@@ -433,8 +434,8 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
             {replayed.positions
               .filter(p => p.status === 'INVALID_LEDGER')
               .map(p => (
-                <div key={p.instrumentKey} className="portfolio-invalid-item">
-                  <span><strong>{p.instrumentKey}:</strong> {p.invalidReason||'Invalid ledger'}</span>
+                <div key={p.positionKey} className="portfolio-invalid-item">
+                  <span><strong>{positionKeyLabel(p.positionKey)}:</strong> {p.invalidReason||'Invalid ledger'}</span>
                   <button
                     type="button"
                     className="portfolio-btn portfolio-btn-outline btn-xs"
@@ -683,7 +684,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
                         'AMFI Mutual Fund'
                       : DEMO_INSTRUMENT_LABELS[pos.instrumentKey] || pos.exchange;
                     return (
-                      <tr key={pos.instrumentKey} className={isClosed ? 'row-closed' : ''}>
+                      <tr key={pos.positionKey} className={isClosed ? 'row-closed' : ''}>
                         <td>
                           <div className="instrument-cell">
                             <span
@@ -700,10 +701,10 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
                                 }
                                 title={`Open ${pos.instrumentKey} in ${isFund ? 'Mutual Funds' : 'Equity Research'}`}
                               >
-                                {pos.instrumentKey}
+                                {positionKeyLabel(pos.positionKey)}
                               </button>
                             ) : (
-                              <span className="instrument-key-badge">{pos.instrumentKey}</span>
+                              <span className="instrument-key-badge">{positionKeyLabel(pos.positionKey)}</span>
                             )}
                             {isClosed && <span className="closed-badge">Closed</span>}
                           </div>
@@ -726,8 +727,8 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
                                   compact
                                 />
                               )}
-                              {activePortfolio.manualPriceMarks?.[pos.instrumentKey]?.sourceReceipt&&<small>MFapi reported NAV (user applied)</small>}
-                              {activePortfolio.manualPriceMarks?.[pos.instrumentKey]?.localSource&&<small title={activePortfolio.manualPriceMarks[pos.instrumentKey].localSource.reportDigest}>{activePortfolio.manualPriceMarks[pos.instrumentKey].localSource.restoredReceipt?'Restored source receipt (original not rechecked)':'Exact local report mark'}</small>}
+                              {activePortfolio.manualPriceMarks?.[pos.positionKey]?.sourceReceipt&&<small>MFapi reported NAV (user applied)</small>}
+                              {activePortfolio.manualPriceMarks?.[pos.positionKey]?.localSource&&<small title={activePortfolio.manualPriceMarks[pos.positionKey].localSource.reportDigest}>{activePortfolio.manualPriceMarks[pos.positionKey].localSource.restoredReceipt?'Restored source receipt (original not rechecked)':'Exact local report mark'}</small>}
                               {pos.mark.date && <time className="mark-date" dateTime={pos.mark.date}>{pos.mark.date}</time>}
                               {POSITION_MARK_LABELS[pos.markStatus] && <small>{POSITION_MARK_LABELS[pos.markStatus]}</small>}
                             </div>
@@ -759,8 +760,8 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
                               type="button"
                               className="portfolio-btn portfolio-btn-secondary btn-xs"
                               onClick={() => {
-                                setActiveMarkKey(pos.instrumentKey);
-                                setMarkAtOpen(activePortfolio.manualPriceMarks?.[pos.instrumentKey]||null);
+                                setActiveMarkKey(pos.positionKey);
+                                setMarkAtOpen(activePortfolio.manualPriceMarks?.[pos.positionKey]||null);
                                 setIsMarkModalOpen(true);
                               }}
                               title="Update manual price mark"
@@ -772,7 +773,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
                               className="portfolio-btn portfolio-btn-secondary btn-xs"
                               onClick={() => {
                                 setEditingTx({
-                                  instrumentKey: pos.instrumentKey,
+                                  instrumentKey: pos.instrumentKey,listingIdentity:pos.listingIdentity,
                                   exchange: pos.exchange,
                                   symbol: pos.symbol
                                 });
@@ -860,7 +861,7 @@ export function PortfolioPanel({ initialKey = null, onNavigateWorkspace = null }
                           </span>
                         </td>
                         <td>
-                          <span className="instrument-key-badge">{tx.instrumentKey}</span>
+                          <span className="instrument-key-badge">{positionKeyLabel(portfolioPositionKey(tx))}</span>
                         </td>
                         <td className="num font-mono">{tx.exchange === 'FUND' ? formatUnits(tx.quantity, true) : tx.quantity}</td>
                         <td className="num font-mono">{Number(tx.price).toFixed(2)}</td>
