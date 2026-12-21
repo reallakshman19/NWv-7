@@ -7,7 +7,7 @@ import {saveMarketCsv} from '../../components/marketFileSave.js';
 import {canonicalIndexId,isSectorIndex,selectMarketIndexRows} from '../indices/marketIndexSelection.js';
 import {indexValue,indexQuoteTime} from '../../../services/marketQuotePolicy.js';
 import {EXTENDED_INDIA_INDICES} from '../indices/headlineIndexResolution.js';
-import {HostedIndexQuotes} from '../indices/HostedIndexQuotes.jsx';
+import {HostedIndexListQuotes,HostedIndexQuotes} from '../indices/HostedIndexQuotes.jsx';
 import {useMacroStore} from '../macro/macroStore.js';
 import {evaluateFxRateObservation} from '../macro/fxFreshness.js';
 import {useFundStore} from '../funds/fundStore.js';
@@ -240,10 +240,14 @@ export function IndexDashboardPage({data,localQuotes,session,now,detailKey,onRef
       {openSnapshot}<MarketSave name="indices.csv" fields={quoteColumns} rows={indexCsv(visible)} label="Save local CSV…"/>
     </div></header>
     <div className="market-board-actions"><label>Search indices <input type="search" value={search} onChange={event=>setSearch(event.target.value)}/></label><label>Market <select value={group} onChange={event=>setGroup(event.target.value)}>{['All','NSE','BSE','Sector'].map(name=><option key={name}>{name}</option>)}</select></label></div>
+    {hostedOptions&&visible.length>0&&<div className="market-index-provider-strip">
+      {enableHosted}
+      <HostedIndexListQuotes instrumentIds={visible.map(item=>item.id)} {...hostedProps}/>
+    </div>}
     {visible.length?<ul className="market-quote-grid market-index-grid">{visible.map(item=>{
       const observation=indexCardObservation(item,indexObservations,session,now,preferClosingCsv);
       return <li key={item.id}>
-        <a className="market-quote-card market-index-card" href={marketLink('indices',item.id)}>
+         <a className="market-quote-card market-index-card" data-navigation-only={observation.value===null||undefined} href={marketLink('indices',item.id)}>
           <strong>{item.name}</strong><span className="market-board-status">{item.market}</span>
           {observation.value!==null?<>
             <IndexObservation quote={observation}/><small className="market-quote-source">{observation.status}</small>
@@ -251,7 +255,7 @@ export function IndexDashboardPage({data,localQuotes,session,now,detailKey,onRef
         </a>
       </li>;
     })}</ul>:<div className="market-board-empty">No matching indices</div>}
-    <div className="market-index-provider-strip">{enableHosted}<HostedIndexQuotes {...hostedProps}/></div>
+    {!hostedOptions&&<div className="market-index-provider-strip">{enableHosted}<HostedIndexQuotes {...hostedProps}/></div>}
   </section>;
 }
 

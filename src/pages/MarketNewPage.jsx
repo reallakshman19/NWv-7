@@ -215,7 +215,10 @@ export default function MarketNewPage(){
         </div>
       </>}
       {view==='indices'&&!isWorkbench&&<>
-        {closePanel}
+        {publicDashboard&&closePanel?<details className="market-index-closing-details">
+          <summary className="market-board-button">Official closing CSV</summary>
+          {closePanel}
+        </details>:closePanel}
         <IndexDashboardPage key={key??'indices'} {...indexBoard} detailKey={key}
           indexObservations={closingFeed.rows} preferClosingCsv={Boolean(closingReport)} nseActions={nseActions} hostedActions={hostedActions}
           onEnableHosted={enableMarketDisplay} renderIndexSource={showNsePanel?id=><NseDashboardFeed {...nseFeedProps} indexId={id}/>:undefined}/>

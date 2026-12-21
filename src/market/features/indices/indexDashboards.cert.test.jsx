@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from 'react';
-import {cleanup,render,screen,within} from '@testing-library/react';
+import {cleanup,fireEvent,render,screen,within} from '@testing-library/react';
 import {afterEach,describe,expect,it} from 'vitest';
 import {IndexDashboardPage} from '../overview/MarketDashboardBoards.jsx';
 
@@ -32,6 +32,39 @@ describe('Market_NEW index dashboards',()=>{
     expect(nifty.querySelector('time').dateTime).toBe('2026-12-18T10:10:00Z');
     expect(nifty.textContent).toMatch(/15:40:00.*IST/);
     expect(screen.getByRole('button',{name:'Save local CSV…'}).disabled).toBe(true);
+  });
+
+  it('puts both hosted sources before the detail links, filters their symbols, and reloads their frames',()=>{
+    const board=reloadKey=><IndexDashboardPage data={data} now={now} localQuotes={[]}
+      hostedEnabled hostedOptions={{preferredProvider:'plenitude',reloadKey,showReload:false}}/>;
+    const {rerender}=render(board(0));
+    const frame=provider=>document.querySelector(`.market-hosted-quote-frame[data-provider="${provider}"]`);
+    const plenitude=frame('plenitude'),tradingView=frame('tradingview');
+    const listed=new URL(plenitude.src).searchParams.get('list').split(',');
+    expect(listed).toEqual(indices.filter(([id])=>id.startsWith('INDEX:NSE:')).map(([, ,slug])=>slug));
+    expect(decodeURIComponent(tradingView.src)).toContain('"name":"BSE:BSE500"');
+    expect(decodeURIComponent(tradingView.src)).toContain('"name":"BSE:SENSEX"');
+    expect(plenitude.compareDocumentPosition(screen.getByRole('list'))&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('button',{name:'Save local CSV…'}).disabled).toBe(true);
+
+    rerender(board(1));
+    expect(frame('plenitude')).not.toBe(plenitude);
+    expect(frame('tradingview')).not.toBe(tradingView);
+    fireEvent.change(screen.getByLabelText('Market'),{target:{value:'NSE'}});
+    expect(frame('tradingview')).toBeNull();
+    fireEvent.change(screen.getByRole('searchbox',{name:'Search indices'}),{target:{value:'NIFTY BANK'}});
+    expect(new URL(frame('plenitude').src).searchParams.get('list')).toBe('nifty-bank');
+  });
+
+  it('starts with the BSE board and keeps the official NSE source available before opting into Plenitude',()=>{
+    render(<IndexDashboardPage data={data} now={now} localQuotes={[]} hostedEnabled
+      hostedOptions={{preferredProvider:'tradingview',showReload:false}}/>);
+    expect(screen.getByRole('region',{name:/TradingView .* index quotes/})).toBeTruthy();
+    expect(screen.queryByRole('region',{name:'Plenitude Connect index quotes'})).toBeNull();
+    expect(screen.getByRole('link',{name:/Official NSE indices/}).href)
+      .toBe('https://www.nseindia.com/market-data/live-market-indices');
+    fireEvent.click(screen.getByRole('button',{name:'Show Plenitude quotes'}));
+    expect(screen.getByRole('region',{name:'Plenitude Connect index quotes'})).toBeTruthy();
   });
 
   it.each(indices)('renders the exact source view for %s', (id,name,slug)=>{
