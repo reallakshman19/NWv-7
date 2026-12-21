@@ -1,5 +1,5 @@
 export const TOP_STORIES_EVENT_CLASSIFIER_VERSION =
-  'nw-top-stories-event-classifier-v2';
+  'nw-top-stories-event-classifier-v3';
 
 export const TOP_STORY_EVENT_TYPES = Object.freeze({
   WAR_CONFLICT: 'war_conflict',
@@ -22,6 +22,29 @@ const MASS_HARM = /\b(?:[2-9]|[1-9]\d+|two|three|four|five|six|seven|eight|nine|
 const TRANSPORT_EMERGENCY = /\b(?:train|bus|minibus|passengers?|airport|public transport|school bus)\b/i;
 const LEGAL_UPDATE = /\b(?:court|sc|judge|bench)\b.{0,70}\b(?:orders?|allows?|rules?|hears?|transfer|trial|appeal|verdict|hearing|petition|bail)\b/i;
 const MARKET_UPDATE = /\b(?:stocks?|shares?)\b.{0,55}\b(?:drop|fall|rise|jump|sink|decline|surge|gain|slump)\w*\b/i;
+
+const RETAIL_COMMODITY = '(?:vegetables?|fruits?|fish|meat|eggs?|gold|silver|petrol|diesel|fuel|cng|lpg)';
+const RETAIL_PRICE = String.raw`${RETAIL_COMMODITY}(?:(?:\s+and\s+|\s*(?:[,/]|&(?:amp;)?)\s*)${RETAIL_COMMODITY}){0,2}\s+(?:prices?|rates?)`;
+const RATE_LOOKUP = new RegExp(
+  String.raw`\b(?:check(?:\s+out)?|see)\s+(?:(?:the|today['’]s|latest|local|retail)\s+){0,3}${RETAIL_PRICE}\b`,
+  'i',
+);
+const DAILY_RATE_HEADING = new RegExp(
+  String.raw`^(?:today['’]s\s+${RETAIL_PRICE}|${RETAIL_PRICE}\s+today)\b\s*(?:[:–—,]|$)`,
+  'i',
+);
+const STOCK_TIP = /^(?:top\s+)?(?:\d+\s+)?(?:stocks?\s+to\s+(?:buy|sell)|stock\s+picks)\b|(?:^|[:;]\s*)how\s+to\s+trade\s+(?:precious\s+metals|gold|silver|stocks?)\b/i;
+const MONETARY_POLICY_HEADLINE = /^(?:the\s+)?(?:rbi|reserve bank(?: of india)?|federal reserve|fed|central bank|ecb)\s+(?:cuts?|raises?|hikes?|lowers?|holds?|keeps?)\s+(?:(?:the|its|benchmark|policy|repo|interest|key)\s+){0,3}rates?\b/i;
+
+const PUBLIC_EVENT_TYPES = new Set([
+  TOP_STORY_EVENT_TYPES.WAR_CONFLICT,
+  TOP_STORY_EVENT_TYPES.PUBLIC_SAFETY,
+  TOP_STORY_EVENT_TYPES.DISASTER,
+  TOP_STORY_EVENT_TYPES.GOVERNANCE,
+  TOP_STORY_EVENT_TYPES.COURT_LEGAL,
+  TOP_STORY_EVENT_TYPES.CIVIC_ALERT,
+  TOP_STORY_EVENT_TYPES.LOCAL_ALERT,
+]);
 
 const EVENT_RULES = Object.freeze([
   rule(TOP_STORY_EVENT_TYPES.WAR_CONFLICT,
@@ -47,7 +70,7 @@ const EVENT_RULES = Object.freeze([
     /\b(orders?|ruling|case|hearing|appeal|petition|charges?|accused|judgment|bench|announc\w*)\b/i),
   rule(TOP_STORY_EVENT_TYPES.ECONOMY_SYSTEMIC,
     /\b(inflation|rates?|market crash|selloff|recession|budget|rupee|oil prices?|banking|tariff)\b/i,
-    /\b(economy|central bank|reserve bank|rbi|tax|fiscal|prices?|markets?|currency|trade|growth|spending)\b/i),
+    /\b(economy|central bank|reserve bank|rbi|federal reserve|fed rates?|tax|fiscal|prices?|markets?|currency|trade|growth|spending)\b/i),
   rule(TOP_STORY_EVENT_TYPES.CIVIC_ALERT,
     /\b(ground stop|air traffic control|flights? (?:suspend\w*|cancel\w*)|airport closure)\b/i,
     /\b(disruption|outage|overload\w*|grounded|suspend\w*|cancel\w*|closure|resume\w*|affected|faa)\b/i),
@@ -87,22 +110,34 @@ export function isEntertainmentPromo(text = '') {
   return PROMO_RE.test(String(text));
 }
 
+function getRoutineFinanceHeadline(headline) {
+  const stockTip = STOCK_TIP.exec(headline);
+  if (stockTip) return { reason: 'brokerage_stock_tip', start: stockTip.index };
+  if (MONETARY_POLICY_HEADLINE.test(headline)) return null;
+  const rateCard = DAILY_RATE_HEADING.exec(headline) || RATE_LOOKUP.exec(headline);
+  return rateCard ? { reason: 'routine_rate_card', start: rateCard.index } : null;
+}
+
 export function classifyTopStoryEvent(story = {}) {
   const text = normalizeTopStoryText(story);
   if (isEntertainmentPromo(text)) {
     return makeEvent(TOP_STORY_EVENT_TYPES.ENTERTAINMENT_PROMO, 0.92, ['promo_guard']);
   }
 
-  const headline = String(story.title || story.headline || '');
+  const headline = String(story.title || story.headline || '').trim();
   if (LEGAL_UPDATE.test(headline)) {
     return makeEvent(TOP_STORY_EVENT_TYPES.COURT_LEGAL, 0.8, ['legal_development']);
   }
-  if (MARKET_UPDATE.test(headline) && !/\b(?:market crash|recession|central bank|inflation|systemic)\b/i.test(headline)) {
+  const routine = getRoutineFinanceHeadline(headline);
+  if (!routine && MARKET_UPDATE.test(headline) && !/\b(?:market crash|recession|central bank|inflation|systemic)\b/i.test(headline)) {
     return makeEvent(TOP_STORY_EVENT_TYPES.ROUTINE_BUSINESS, 0.8, ['company_market_update']);
   }
+  // A public event leading the headline can take precedence over a price lookup later in it.
+  const anchorText = routine ? headline.slice(0, routine.start) : text;
   const unqualified = [];
   for (const candidate of EVENT_RULES) {
-    if (!candidate.anchor.test(text)) continue;
+    if (routine && !PUBLIC_EVENT_TYPES.has(candidate.eventType)) continue;
+    if (!candidate.anchor.test(anchorText)) continue;
     if (candidate.context.test(text)) {
       if (candidate.eventType === TOP_STORY_EVENT_TYPES.PUBLIC_SAFETY &&
           ROAD_INCIDENT.test(headline) && !MASS_HARM.test(headline) &&
@@ -115,6 +150,12 @@ export function classifyTopStoryEvent(story = {}) {
     unqualified.push(`unqualified_keyword:${candidate.eventType}`);
   }
 
+  if (routine) {
+    return {
+      ...makeEvent(TOP_STORY_EVENT_TYPES.ROUTINE_BUSINESS, 0.9, [routine.reason], false),
+      exclusionReason: routine.reason,
+    };
+  }
   if (unqualified.length > 0) {
     return makeEvent(TOP_STORY_EVENT_TYPES.UNKNOWN, 0.25, unqualified, false);
   }
