@@ -1,3 +1,4 @@
+import {lookupLocalSourceMark} from './localSourceMark.js';
 import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-04 Price Mark Modal
@@ -5,8 +6,10 @@ import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js'
  */
 
 import React, { useState } from 'react';
+import {usePortfolioDialogFocus} from './usePortfolioDialogFocus.js';
 import { portfolioMarketDay } from './portfolioValuation.js';
-import { parsePortfolioInstrumentKey } from '../../contracts/instrumentIdentity.js';
+import { parsePortfolioPositionKey,positionKeyLabel } from './listingIdentity.js';
+import { MFAPI_HISTORY_LOCAL } from '../nav/mfapiHistoryFile.js';
 import { equityQuoteUrl } from '../../../services/indiaMarketTools.js';
 import { MultiTierDeck } from '../../components/MultiTierDeck.jsx';
 import { ObservationCadenceBadge } from '../../components/ObservationCadenceBadge.jsx';
@@ -20,26 +23,31 @@ function PriceMarkDialog({
   onSave,
   onDelete,
   instrumentKey,
-  currentMark = null
+  currentMark = null, legacyMark=null, transactions=[]
 }) {
   const [price, setPrice] = useState(() => (currentMark && typeof currentMark.price === 'number') ? String(currentMark.price) : '');
   const [asOfDate, setAsOfDate] = useState(() => currentMark?.asOfDate || portfolioMarketDay());
   const [error, setError] = useState(null);
+  const [localSource,setLocalSource]=useState(currentMark?.localSource??null);
+  const [legacyReviewed,setLegacyReviewed]=useState(false);
   const { actions: fundActions } = useFundStore();
   const [lookupBusy, setLookupBusy] = useState(false);
   const [sourcesExpanded, setSourcesExpanded] = useState(false);
-  const instrument = parsePortfolioInstrumentKey(instrumentKey);
+  const dialogRef=usePortfolioDialogFocus(true,onClose);
+  const target=parsePortfolioPositionKey(instrumentKey);
+  const instrument=target?.parsed;
   const quoteUrl = instrument?.exchange === 'NSE' ? equityQuoteUrl(instrument.symbol) : null;
   const isFundHolding = instrument?.type === 'FUND' || instrumentKey?.startsWith('FUND:');
   const schemeCode = isFundHolding ? (instrument?.symbol || instrumentKey.split(':').pop()) : null;
 
   const handleFetchFundNavMark = async () => {
-    if (!schemeCode || lookupBusy) return;
+    if (!schemeCode || lookupBusy || target?.identity) return;
     setLookupBusy(true);
     setError(null);
     try {
       const obs = await fundActions.fetchSchemeNav(schemeCode, { force: true });
       if (obs?.nav) {
+        setLocalSource(null);
         setPrice(String(obs.nav));
         if (obs.date && /^\d{4}-\d{2}-\d{2}$/.test(obs.date)) {
           setAsOfDate(obs.date);
@@ -52,8 +60,15 @@ function PriceMarkDialog({
     }
   };
 
+  async function loadLocalMark(kind){
+    if(lookupBusy)return;
+    setLookupBusy(true);setError(null);
+    try{const source=await lookupLocalSourceMark(transactions,instrumentKey,asOfDate,kind);setPrice(String(source.price));setLocalSource(source);}
+    catch(error){setError(error.message);}finally{setLookupBusy(false);}
+  }
   const handleSubmit = (e) => {
     e.preventDefault();
+    if(lookupBusy)return;
     setError(null);
 
     const numPrice = Number(price);
@@ -67,7 +82,10 @@ function PriceMarkDialog({
       return;
     }
 
-    finishMarketWrite(onSave(instrumentKey,numPrice,asOfDate),res=>{if(res&&!res.ok)setError(res.error||'Failed to record price mark');else onClose();});
+    // Unchanged existing receipt is not a new manual mark or a false re-verification.
+    if(currentMark&&numPrice===currentMark.price&&asOfDate===currentMark.asOfDate&&
+      (localSource===currentMark.localSource||(!localSource&&!currentMark.localSource))){onClose();return;}
+    finishMarketWrite(onSave(instrumentKey,numPrice,asOfDate,localSource),res=>{if(res&&!res.ok)setError(res.error||'Failed to record price mark');else onClose();});
   };
 
   const handleDelete = () => {
@@ -79,14 +97,14 @@ function PriceMarkDialog({
   return (
     <div className="portfolio-modal-overlay" role="presentation">
       <div
-        className="portfolio-modal"
+        className="portfolio-modal" ref={dialogRef} tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="mark-modal-title"
       >
         <div className="portfolio-modal-header">
           <div className="nw-deck__title-row">
-            <h3 id="mark-modal-title">Manual Price Mark: {instrumentKey}</h3>
+            <h3 id="mark-modal-title">Manual Price Mark: {positionKeyLabel(instrumentKey)}</h3>
             <ObservationCadenceBadge
               cadence={isFundHolding ? CADENCE_TYPES.EOD : CADENCE_TYPES.LAST_TRADED}
               compact
@@ -110,6 +128,9 @@ function PriceMarkDialog({
               Enter the price per unit for this listing and the date shown by the exchange or your broker.
               Your saved mark is used for current value, unrealized P&amp;L, and XIRR.
             </p>
+            <p><button type="button" className="portfolio-btn portfolio-btn-secondary" disabled={lookupBusy} onClick={()=>loadLocalMark()}>Use exact local report for selected date</button></p>
+            {isFundHolding&&<p><button type="button" className="portfolio-btn portfolio-btn-secondary" disabled={lookupBusy} onClick={()=>loadLocalMark(MFAPI_HISTORY_LOCAL)}>Use exact local MFapi history for selected date</button></p>}
+            {localSource&&<p role="status">{localSource.restoredReceipt?'Restored receipt (original not rechecked) · ':''}Source: {localSource.kind} · {localSource.fileName} · record {localSource.sourceRow} · {localSource.date} · <span title={localSource.reportDigest}>SHA-256 {localSource.reportDigest.slice(0,16)}</span></p>}
             {quoteUrl && (
               <p>
                 <a href={quoteUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>
@@ -117,7 +138,7 @@ function PriceMarkDialog({
                 </a>
               </p>
             )}
-            {isFundHolding && schemeCode && (
+            {isFundHolding && schemeCode && !target?.identity && (
               <p style={{ marginTop: 8 }}>
                 <button
                   type="button"
@@ -131,6 +152,14 @@ function PriceMarkDialog({
             )}
           </div>
 
+          {legacyMark&&<div className="portfolio-disclaimer-box" aria-label="Legacy code-only mark review">
+            <strong>Retained code-only mark — not applied</strong>
+            <p>{legacyMark.base} · ₹{legacyMark.price} · {legacyMark.date} · {legacyMark.priorSource}. It may belong to a different listing.</p>
+            <button type="button" className="portfolio-btn portfolio-btn-secondary" disabled={lookupBusy} onClick={()=>{setAsOfDate(legacyMark.date);setPrice('');setLocalSource(null);setLegacyReviewed(false);}}>Use date to check exact source</button>
+            <button type="button" className="portfolio-btn portfolio-btn-secondary" disabled={lookupBusy} onClick={()=>{setAsOfDate(legacyMark.date);setPrice(String(legacyMark.price));setLocalSource(null);setLegacyReviewed(true);}}>Review as manual mark</button>
+            {legacyReviewed&&<p role="status">Confirm the price belongs to this exact listing before Save Mark. No source verification is copied. The original code-only mark remains unchanged.</p>}
+          </div>}
+          {currentMark?.localSource&&!localSource&&<p role="status">Manual entry will replace the current source receipt if saved. To keep source provenance, use the exact local report for the selected date.</p>}
           <details
             style={{ marginBottom: 12 }}
             open={sourcesExpanded}
@@ -143,7 +172,7 @@ function PriceMarkDialog({
                   title={`${instrument?.symbol || instrumentKey} Mark Reference`}
                 compact
                 tiers={[
-                  ...(isFundHolding && schemeCode
+                  ...(isFundHolding && schemeCode && !target?.identity
                     ? [
                         {
                           id: `mark-mfapi-${schemeCode}`,
@@ -279,9 +308,9 @@ function PriceMarkDialog({
                 className="portfolio-input"
                 placeholder="e.g. 1540.25"
                 value={price}
-                onChange={(e) => setPrice(e.target.value)}
+                disabled={lookupBusy}
+                onChange={(e) => {setPrice(e.target.value);setLocalSource(null);}}
                 required
-                autoFocus
               />
             </div>
 
@@ -294,7 +323,8 @@ function PriceMarkDialog({
                 type="date"
                 className="portfolio-input"
                 value={asOfDate}
-                onChange={(e) => setAsOfDate(e.target.value)}
+                disabled={lookupBusy}
+                onChange={(e) => {setAsOfDate(e.target.value);setLocalSource(null);}}
                 required
               />
             </div>
@@ -328,6 +358,7 @@ function PriceMarkDialog({
               <button
                 type="submit"
                 className="portfolio-btn portfolio-btn-primary"
+                disabled={lookupBusy}
               >
                 Save Mark
               </button>

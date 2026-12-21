@@ -161,8 +161,8 @@ test('WP04-S04 Deterministic event ordering respects same-day sequenceIndex', ()
 
 test('WP04-S05 Valuation status and missing marks handling (no false ₹0.00)', () => {
   const txs = [
-    { id: '1', type: 'BUY', instrumentKey: 'NSE:INFY', date: '2026-01-01', quantity: 10, price: 100 },
-    { id: '2', type: 'BUY', instrumentKey: 'NSE:TCS', date: '2026-01-01', quantity: 5, price: 200 }
+    { id: '1', type: 'BUY', instrumentKey: 'NSE:INFY', date: '2026-01-01', quantity: 10, price: 100, fee: 0 },
+    { id: '2', type: 'BUY', instrumentKey: 'NSE:TCS', date: '2026-01-01', quantity: 5, price: 200, fee: 0 }
   ];
 
   // 1. No marks
@@ -190,6 +190,18 @@ test('WP04-S05 Valuation status and missing marks handling (no false ₹0.00)', 
   assert.equal(r3.totalRemainingCostBasis, 2000);
   assert.equal(r3.totalUnrealizedPnL, 450);
   assert.equal(r3.totalUnrealizedPnLPercent, 22.5);
+
+  // Missing fee is not a confirmed zero. The gross securities value remains
+  // observable, but net basis and profit must remain unavailable.
+  const unknown = txs.map(({fee, ...tx}) => ({...tx, fee: fee === 0 ? null : fee}));
+  const r4 = replayPortfolio(unknown, {
+    'NSE:INFY': { price: 120, asOfDate: '2026-01-10' },
+    'NSE:TCS': { price: 250, asOfDate: '2026-01-10' }
+  });
+  assert.equal(r4.totalCurrentValue, 2450);
+  assert.equal(r4.totalRemainingCostBasis, null);
+  assert.equal(r4.totalUnrealizedPnL, null);
+  assert.equal(r4.totalUnrealizedPnLPercent, null);
 });
 
 test('WP04-S06 Cash flows builder handles open terminal marks and liquidated portfolios', () => {

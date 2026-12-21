@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
+import { permittedSharedDiff, protectedMarketDiff } from './market_r21_shared_path_guard.mjs';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -96,7 +97,7 @@ test('WP02-S04 providers stylesheet contains responsive containment and height c
   assert.ok(content.includes('@media'), 'Must include responsive rules');
 });
 
-test('WP02-S05 shared files remain 100% untouched against foundation commit (WP02-T14)', () => {
+test('WP02-S05 shared files retain protected baseline and exact reviewed integration delta (WP02-T14)', () => {
   const foundationSHA = '2510cac78e4ec177efaaedfb8de2ac3504415813';
   const protectedFiles = [
     'src/pages/MarketPage.jsx',
@@ -120,8 +121,8 @@ test('WP02-S05 shared files remain 100% untouched against foundation commit (WP0
       file.startsWith('src/market/contracts/') ||
       file.startsWith('src/market/registry/')
     )) continue;
-    const diff = execSync(`git diff ${integrated ? 'origin/main...HEAD' : foundationSHA} -- "${file}"`, { cwd: root, encoding: 'utf8' }).trim();
-    assert.equal(diff, '', `Protected file ${file} has unauthorized diff against foundation commit`);
+    const diff = protectedMarketDiff(file, root, integrated, foundationSHA);
+    assert.ok(permittedSharedDiff(file, diff, integrated), `Protected file ${file} has an unreviewed diff`);
   }
 });
 
@@ -132,4 +133,17 @@ test('WP02-S06 integration patch proposal is documented and bounded', () => {
   assert.ok(content.includes('WP-10 Integration Proposal'));
   assert.ok(content.includes('MarketProviderBoard'));
   assert.ok(content.includes('IndexSectorPanel'));
+});
+
+test('WP02-S05 adverse controls: no wider shared-file exemption', () => {
+  const file='src/context/MarketContext.jsx';
+  const untouched=execFileSync('git',['diff','--no-ext-diff','--full-index','f0cbf85ff048caf6cc5bc73096b98f2a2cd134bf','b73a3df4d2c6cb62bd8f42a90e4a2bf9f035074d','--',file],{cwd:root,encoding:'utf8'});
+  assert.ok(untouched.trim());
+  assert.ok(permittedSharedDiff(file,untouched,true));
+  assert.equal(permittedSharedDiff(file,untouched+'\n+network bypass\n',true),false);
+  assert.equal(permittedSharedDiff('src/components/market/BseMarketWidget.jsx',untouched,true),false);
+  assert.equal(permittedSharedDiff(file,untouched,false),false);
+  assert.equal(permittedSharedDiff(file,untouched.replace('allReported','allRetained'),true),false);
+  assert.equal(permittedSharedDiff(file,untouched.replace('return refreshMarket()','return null'),true),false);
+  assert.ok(permittedSharedDiff(file,'',false));
 });

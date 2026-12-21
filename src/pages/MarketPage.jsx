@@ -1,5 +1,7 @@
+import MarketDataWorkbench from '../market/features/catalog/MarketDataWorkbench.jsx';
+import { refreshMarketReferences, summarizeMarketReferenceRefresh } from '../market/services/marketReferenceRefresh.js';
 import {storageIdentityMigrationStatus} from '../runtime/migrateStorageIdentity.js';
-import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { FiRadio } from 'react-icons/fi';
 import { useMarketPageViewModel } from '../viewModels/useMarketPageViewModel.js';
 import { indexRegion } from '../services/marketQuotePolicy.js';
@@ -459,6 +461,17 @@ export default function MarketPage() {
   const routeKey = routeParams.get('key');
   const fxPair = routeParams.get('pair') === 'USD/INR' ? 'USD/INR' : 'OMR/INR';
   const [refreshResult, setRefreshResult] = useState('');
+  const pendingNavFocus = useRef(null);
+
+  // Overview has a different page shell. Restore focus only for the navigation
+  // action that initiated a route change, not for deep links or history traversal.
+  useLayoutEffect(() => {
+    const pending = pendingNavFocus.current;
+    pendingNavFocus.current = null;
+    if (pending?.hash === marketHash) {
+      document.getElementById(pending.id)?.focus({ preventScroll: true });
+    }
+  }, [marketHash]);
 
   useEffect(() => {
     const onLocation = () => {
@@ -488,13 +501,25 @@ export default function MarketPage() {
       params.delete('key');
     }
     nextHash = params.size ? `${baseRoute}?${params.toString()}` : baseRoute;
-    if (window.location.hash !== nextHash) window.history.pushState(null, '', nextHash);
+    if (window.location.hash !== nextHash) {
+      const focused = document.activeElement;
+      const focusId = focused?.id;
+      if (focused?.closest('nav.market-nav') && (
+        focusId === `market-tab-${next}` ||
+        focusId === `market-mobile-tab-${next}` ||
+        focusId === 'market-mobile-more-btn'
+      )) pendingNavFocus.current = { hash: nextHash, id: focusId };
+      else pendingNavFocus.current = null;
+      window.history.pushState(null, '', nextHash);
+    }
     setMarketHash(nextHash);
   }, []);
 
   const refresh = () => {
     if ((rawMarketData || marketData)?.sourceMode === 'free-open-only') {
-      setRefreshResult('No native market-quote feed is enabled. Refresh currency rates and fund NAVs within their own workspaces.');
+      setRefreshResult('Checking permitted currency references and saved fund NAVs…');
+      void refreshMarketReferences().then(result=>setRefreshResult(summarizeMarketReferenceRefresh(result)))
+        .catch(error=>setRefreshResult('Reference refresh failed: '+error.message));
       return;
     }
     setRefreshResult('Checking the quote publication…');
@@ -530,7 +555,7 @@ export default function MarketPage() {
   const migrationNotice = migration?.retained || migration?.unavailable ? (
     <p role="status" className="market-workspace__muted">{migration.unavailable ? 'Local storage unavailable; saved records could not be checked.' : 'Some older local records need reconciliation. Original records have been retained; current records remain available.'}</p>
   ) : null;
-  const navigation = <><MarketNav currentWorkspace={view} onNavigate={changeView} />{migrationNotice}</>;
+  const navigation = <><MarketNav currentWorkspace={view} onNavigate={changeView} />{migrationNotice}<MarketDataWorkbench onNavigate={changeView}/></>;
   if (view === 'overview') {
     return <MarketToday data={marketData} error={error} loading={loading}
       onNavigate={changeView} navigation={navigation} />;

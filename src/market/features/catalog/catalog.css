@@ -1,0 +1,21 @@
+.market-data-workbench{margin:8px 0;min-width:0;font-size:.9rem}
+.market-data-workbench>summary{cursor:pointer;font-weight:600;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.market-data-workbench>summary span,.market-data-workbench small{color:var(--text-secondary);font-weight:400}
+.market-data-workbench p{margin:8px 0;overflow-wrap:anywhere}
+.market-data-controls{display:flex;align-items:end;flex-wrap:wrap;gap:8px;margin:8px 0}
+.market-data-controls label{display:flex;flex-direction:column;gap:4px;min-width:0}
+.market-data-controls label:has(input[type=checkbox]){flex-direction:row;align-items:center}
+.market-data-controls input:not([type=checkbox]),.market-data-controls select{max-width:100%;min-width:0;padding:6px;color:var(--text-primary);background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:4px}
+.market-data-workbench button{padding:6px 10px;cursor:pointer;color:var(--text-primary);background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:6px}
+.market-data-workbench button:disabled{opacity:.55;cursor:default}
+.market-data-results{max-height:280px;overflow:auto}
+.market-data-result{display:flex;gap:10px;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-color);padding:7px 0;overflow-wrap:anywhere}
+.market-data-result>div{min-width:0}
+.market-data-result small{display:block}
+.market-data-workbench section{margin-top:12px}
+@media(max-width:520px){.market-data-controls{align-items:stretch}.market-data-controls label:has(input[type=search]){flex:1 1 100%}.market-data-controls input[type=file]{width:100%}}
+.market-research-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.6rem;margin:1rem 0}
+.market-research-metrics>div{border:1px solid var(--border-color,#7775);padding:.55rem;border-radius:.45rem}
+.market-research-metrics dt{font-size:.8rem;opacity:.85}
+.market-research-metrics dd{margin:.25rem 0 0;font-weight:600;font-variant-numeric:tabular-nums}
+.market-data-workbench p{overflow-wrap:anywhere}

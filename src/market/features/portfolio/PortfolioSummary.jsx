@@ -82,7 +82,7 @@ export function PortfolioSummary({ onOpenPortfolio }) {
         <div className="portfolio-metric-col">
           <span className="portfolio-metric-label">Realized P&L</span>
           <span className={`portfolio-metric-val ${replayed.totalRealizedPnL >= 0 ? 'profit' : 'loss'}`}>
-            {replayed.totalRealizedPnL >= 0 ? '+' : ''}{formatCurrency(replayed.totalRealizedPnL)}
+            {replayed.totalRealizedPnL!=null&&replayed.totalRealizedPnL >= 0 ? '+' : ''}{formatCurrency(replayed.totalRealizedPnL)}
           </span>
         </div>
       </div>

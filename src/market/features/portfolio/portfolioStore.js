@@ -1,3 +1,5 @@
+import {validLocalSourceMark,hasVerifiedLocalSourceMark} from './localSourceMark.js';
+import { validateSourceReceipt } from '../../contracts/sourceReceipt.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-04 Portfolio Store & Persistence
  * Manages portfolio state, transactions ledger, manual price marks,
@@ -376,6 +378,7 @@ class PortfolioStore {
 
     const targetId = portfolioId || this.state.activePortfolioId;
     let added = false;
+    if((this.mutationBase||this.state).portfolios.find(p=>p.id===targetId)?.transactions.some(t=>t.id===validation.sanitized.id))return {ok:false,errors:['Repeated transaction ID']};
 
     const saveResult = this.mutate(state => {
       const p = state.portfolios.find(item => item.id === targetId);
@@ -452,11 +455,22 @@ class PortfolioStore {
   }
 
   // Manual Price Mark Actions
-  setManualPriceMark(portfolioId, instrumentKey, price, asOfDate, expectedMark=undefined) {
+  setManualPriceMark(portfolioId, instrumentKey, price, asOfDate, expectedMark=undefined,sourceReceipt=null,localSource=null) {
     const validation = validateManualPriceMark(instrumentKey, price, asOfDate);
     if (!validation.ok) return { ok: false, error: validation.error };
+    if(sourceReceipt){
+      if(!validateSourceReceipt(sourceReceipt).ok||sourceReceipt.sourceId!=='mfapi'||sourceReceipt.state!=='READY'||sourceReceipt.providerAsOf!==asOfDate||
+        !instrumentKey.startsWith('FUND:')||!new RegExp('^/mf/'+instrumentKey.slice(5)+'(?:/latest)?$').test(new URL(sourceReceipt.originalUrl).pathname))
+        return {ok:false,error:'NAV source receipt does not match the dated mark'};
+      validation.sanitized.sourceReceipt=sourceReceipt;
+    }
 
     const targetId = portfolioId || this.state.activePortfolioId;
+    const portfolio=(this.mutationBase||this.state).portfolios.find(p=>p.id===targetId);
+    if(localSource){
+      if(!portfolio||!hasVerifiedLocalSourceMark(localSource)||!validLocalSourceMark(localSource,instrumentKey,price,asOfDate,portfolio.transactions))return {ok:false,error:'Local report receipt does not match the exact holding/date'};
+      validation.sanitized.localSource=localSource;
+    }
     let setMark = false;
     const actual=(this.mutationBase||this.state).portfolios.find(p=>p.id===targetId)?.manualPriceMarks?.[instrumentKey]||null;
     if(expectedMark!==undefined&&!sameRecord(actual,expectedMark)){
@@ -565,6 +579,7 @@ class PortfolioStore {
           if (!res.ok) {
             return { ok: false, errors: [`Portfolio "${p.name}" transaction #${i + 1} invalid: ${res.errors.join(', ')}`] };
           }
+          if(validTxList.some(t=>t.id===res.sanitized.id))return {ok:false,errors:['Repeated transaction ID in JSON import']};
           validTxList.push(res.sanitized);
         }
       }
@@ -578,6 +593,14 @@ class PortfolioStore {
           const res = validateManualPriceMark(key, mark?.price, mark?.asOfDate, mark?.recordedAt);
           if (!res.ok) {
             return { ok: false, errors: [`Portfolio "${p.name}" invalid price mark (${key}): ${res.error}`] };
+          }
+          const receipt=mark.sourceReceipt;
+          if(receipt&&validateSourceReceipt(receipt).ok&&receipt.sourceId==='mfapi'&&receipt.state==='READY'&&receipt.providerAsOf===mark.asOfDate&&key.startsWith('FUND:')&&
+            new RegExp('^/mf/'+key.slice(5)+'(?:/latest)?$').test(new URL(receipt.originalUrl).pathname))
+            res.sanitized.sourceReceipt=receipt;
+          if(mark.localSource){
+            if(validLocalSourceMark(mark.localSource,key,res.sanitized.price,res.sanitized.asOfDate,validTxList))res.sanitized.localSource={...mark.localSource,restoredReceipt:true};
+            else return {ok:false,errors:['Invalid local source mark receipt for '+key]};
           }
           validatedMarks[key] = res.sanitized;
         }
@@ -644,7 +667,7 @@ class PortfolioStore {
 
     const lines = [
       '# NewsnWeather Portfolio Transactions Export - Manual price marks not included in CSV',
-      'Type,Exchange,Symbol,Date,SequenceIndex,Quantity,Price,Fee,Notes'
+      'Type,Exchange,Symbol,Date,SequenceIndex,Quantity,Price,Fee,Notes,TransactionId,ListingId,ListingSeries,ListingSecurityId,ListingISINs'
     ];
 
     const sorted = sortTransactions(portfolio.transactions || []);
@@ -657,8 +680,13 @@ class PortfolioStore {
         sanitizeCsvCell(tx.sequenceIndex ?? 0),
         sanitizeCsvCell(tx.quantity),
         sanitizeCsvCell(tx.price),
-        sanitizeCsvCell(tx.fee ?? 0),
-        sanitizeCsvCell(tx.notes ?? '')
+        sanitizeCsvCell(tx.fee ?? ''),
+        sanitizeCsvCell(tx.notes ?? ''),
+        sanitizeCsvCell(tx.id ?? ''),
+        sanitizeCsvCell(tx.listingIdentity?.id??''),
+        sanitizeCsvCell(tx.listingIdentity?.series??''),
+        sanitizeCsvCell(tx.listingIdentity?.securityId??''),
+        sanitizeCsvCell(tx.listingIdentity?.isins?.join('|')??'')
       ];
       lines.push(row.join(','));
     }
@@ -695,6 +723,8 @@ class PortfolioStore {
     const priceIdx = headers.indexOf('price');
     const feeIdx = headers.indexOf('fee');
     const notesIdx = headers.indexOf('notes');
+    const idIdx = headers.indexOf('transactionid');
+    const listingIdx=headers.indexOf('listingid');
 
     const validatedTxs = [];
     const errors = [];
@@ -725,10 +755,13 @@ class PortfolioStore {
       const sequenceIndex = seqIdx !== -1 ? Number(desanitizeCsvCell(cells[seqIdx])) : 0;
       const quantity = Number(desanitizeCsvCell(cells[qtyIdx]));
       const price = Number(desanitizeCsvCell(cells[priceIdx]));
-      const fee = feeIdx !== -1 ? Number(desanitizeCsvCell(cells[feeIdx])) : 0;
+      const fee = feeIdx !== -1 ? desanitizeCsvCell(cells[feeIdx]) : null;
       const notes = notesIdx !== -1 ? desanitizeCsvCell(cells[notesIdx]) : '';
 
+      const importedId=idIdx!==-1?desanitizeCsvCell(cells[idIdx]):'';
+      if(importedId.length>128){errors.push('Row '+(i+1)+': TransactionId is too long');continue;}
       const txInput = {
+        ...(importedId?{id:importedId}:{}),
         type,
         exchange: exchange || 'NSE',
         symbol,
@@ -740,6 +773,12 @@ class PortfolioStore {
         notes
       };
 
+      const listingId=listingIdx>=0?desanitizeCsvCell(cells[listingIdx]):'';
+      if(listingId){
+        const value=name=>desanitizeCsvCell(cells[headers.indexOf(name)]);
+        txInput.listingIdentity={key:(exchange||'NSE')+':'+symbol,id:listingId,series:value('listingseries')||null,
+          securityId:value('listingsecurityid')||null,isins:value('listingisins').split('|').filter(Boolean)};
+      }
       const res = validateTransactionInputs(txInput);
       if (!res.ok) {
         errors.push(`Row ${i + 1}: ${res.errors.join('; ')}`);
@@ -753,17 +792,24 @@ class PortfolioStore {
     }
 
     const targetId = portfolioId || this.state.activePortfolioId;
-    let committed = false;
+    let committed = false,importedCount=0,duplicates=0,conflicts=0;
+    const fields=['instrumentKey','type','date','sequenceIndex','quantity','price','fee','notes','listingIdentity'];
 
     const saveResult = this.mutate(state => {
       const p = state.portfolios.find(item => item.id === targetId);
       if (p) {
-        if (mode === 'REPLACE') {
-          p.transactions = sortTransactions(validatedTxs);
-        } else {
-          // APPEND
-          p.transactions = sortTransactions([...p.transactions, ...validatedTxs]);
+        const retained=mode==='REPLACE'?[]:[...p.transactions];
+        const existing=new Map(retained.map(tx=>[tx.id,tx]));
+        for(const tx of validatedTxs){
+          const prior=existing.get(tx.id);
+          if(prior){
+            if(fields.every(field=>sameRecord(prior[field]??null,tx[field]??null)))duplicates++;
+            else conflicts++;
+            continue;
+          }
+          retained.push(tx);existing.set(tx.id,tx);importedCount++;
         }
+        p.transactions=sortTransactions(retained);
         p.updatedAt = new Date().toISOString();
         committed = true;
       }
@@ -771,7 +817,7 @@ class PortfolioStore {
     if (!saveResult.ok) return { ok: false, error: saveResult.error, errors: [saveResult.error] };
 
     return committed
-      ? { ok: true, importedCount: validatedTxs.length }
+      ? { ok: true, importedCount, ...(duplicates||conflicts?{duplicates,conflicts}:{}) }
       : { ok: false, errors: ['Target portfolio not found'] };
   }
 }

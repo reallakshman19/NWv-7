@@ -1,0 +1,53 @@
+// Real retained MFapi source only. Adverse controls operate on copies of those
+// actual records, not fake new source files or actual owner transactions.
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {normalizeCatalogueImport} from '../src/market/features/catalog/catalogImport.js';
+import {EMPTY_MASTER,mergeMaster,buildMasterSearch} from '../src/market/features/catalog/instrumentMaster.js';
+import {listingFromCatalogue,portfolioPositionKey,parsePortfolioPositionKey} from '../src/market/features/portfolio/listingIdentity.js';
+import {legacyMarkReview} from '../src/market/features/portfolio/legacyMarkReview.js';
+import {describePortfolioValuation} from '../src/market/features/portfolio/portfolioValuation.js';
+import {verifiedOriginalCopy,sameOriginalBytes} from '../src/market/features/nav/navOriginalIntegrity.js';
+import {parseMfapiHistoryFile,MFAPI_HISTORY_LOCAL,AMFI_NAVALL_LOCAL} from '../src/market/features/nav/mfapiHistoryFile.js';
+const [directoryPath,historyPath,oraclePath,out]=process.argv.slice(2);
+const [directory,history,oracle]=await Promise.all([fs.readFile(directoryPath),fs.readFile(historyPath),fs.readFile(oraclePath,'utf8').then(JSON.parse)]);
+const hash=b=>createHash('sha256').update(b).digest('hex'),today='2026-12-20',checkedAt=today+'T10:02:04Z';
+assert.equal(hash(directory),oracle.receipts[0].sha256);assert.equal(hash(history),oracle.receipts[1].sha256);
+const dir=normalizeCatalogueImport({kind:'import',venue:'MFapi',csv:directory.toString(),fileName:'actual-directory.json',checkedAt});
+const hist=normalizeCatalogueImport({kind:'import',venue:'MFapi',csv:history.toString(),fileName:'actual-history.json',checkedAt});
+const master=mergeMaster(mergeMaster(EMPTY_MASTER,dir.batch,dir.receipt),hist.batch,hist.receipt);
+const search=buildMasterSearch(master.records);
+let identityChecks=0;
+for(const claim of oracle.claims.filter(c=>c.isins.length>0).slice(0,100)){
+ const row=search(claim.code,{limit:1})[0],identity=listingFromCatalogue(row),base='FUND:'+claim.code;
+ assert.equal(row.key,base);assert.equal(row.name,claim.name);
+ const key=portfolioPositionKey({instrumentKey:base,listingIdentity:identity});
+ assert.equal(parsePortfolioPositionKey(key).base,base);assert.deepEqual(parsePortfolioPositionKey(key).identity.isins,claim.isins);
+ assert.equal(portfolioPositionKey({instrumentKey:base,listingIdentity:null}),base);assert.notEqual(key,base);
+ identityChecks++;
+}
+const schemeRow=master.records.find(x=>x.code===oracle.scheme.code),identity=listingFromCatalogue(schemeRow),base=schemeRow.key;
+const first=oracle.cases[0].records[0],ref=oracle.cases[0].records[3];
+const trade={id:'constructed-review',type:'BUY',date:first.date,sequenceIndex:1,quantity:1,price:Number(first.nav),fee:0,instrumentKey:base,listingIdentity:identity};
+const key=portfolioPositionKey(trade),legacy={price:Number(ref.nav),asOfDate:ref.date};
+const controls=[],run=async(id,fn)=>{try{await fn();controls.push({id,pass:true});}catch(e){controls.push({id,pass:false,error:e.message});}};
+await run('M01F-C1 legacy base mark cannot value a qualified position',()=>assert.equal(describePortfolioValuation([trade],{[base]:legacy},ref.date).totalCurrentValue,null));
+await run('M01F-C2 wrong base mark is not offered',()=>assert.equal(legacyMarkReview(key,{'FUND:100027':legacy},today),null));
+await run('M01F-C3 existing exact mark not replaced by legacy candidate',()=>assert.equal(legacyMarkReview(key,{[key]:legacy,[base]:legacy},today),null));
+await run('M01F-C4 future legacy date not offered',()=>assert.equal(legacyMarkReview(key,{[base]:{...legacy,asOfDate:'2026-12-21'}},today),null));
+await run('M01F-C5 missing/invalid/nonpositive legacy price rejected',()=>{for(const price of [null,0,-1,NaN,Infinity])assert.equal(legacyMarkReview(key,{[base]:{...legacy,price}},today),null);});
+await run('M01F-G1 actual legacy NAV review contains only date/value/source label, leaves mark untouched',()=>{const input={[base]:{...legacy,sourceReceipt:{kind:'historical-control'}}},before=JSON.stringify(input);const r=legacyMarkReview(key,input,today);assert.equal(r.price,Number(ref.nav));assert.equal(r.date,ref.date);assert.equal(Object.hasOwn(r,'sourceReceipt'),false);assert.equal(JSON.stringify(input),before);});
+await run('M01F-G2 unqualified key does not receive migration prompt',()=>assert.equal(legacyMarkReview(base,{[base]:legacy},today),null));
+const digest=hash(history),original={digest,source:MFAPI_HISTORY_LOCAL,content:new Uint8Array(history)};
+const receipt={digest,source:MFAPI_HISTORY_LOCAL,bytes:history.byteLength,fileName:'actual-history.json'};
+await run('M02F-C1 same-length altered actual original byte rejected',async()=>{const content=new Uint8Array(history);content[content.length-3]^=1;await assert.rejects(verifiedOriginalCopy({...original,content},receipt,digest));});
+await run('M02F-C2 missing original rejected',()=>assert.rejects(verifiedOriginalCopy(null,receipt,digest)));
+await run('M02F-C3 absent independent receipt rejected',()=>assert.rejects(verifiedOriginalCopy(original,null,digest)));
+await run('M02F-C4 wrong source rejected',()=>assert.rejects(verifiedOriginalCopy(original,{...receipt,source:AMFI_NAVALL_LOCAL},digest)));
+await run('M02F-C5 wrong size rejected',()=>assert.rejects(verifiedOriginalCopy(original,{...receipt,bytes:receipt.bytes-1},digest)));
+await run('M02F-G1 exact byte return equals original retained response',async()=>{const recovered=await verifiedOriginalCopy(original,receipt,digest);assert.equal(hash(recovered.content),digest);assert.ok(sameOriginalBytes(recovered.content,new Uint8Array(history)));});
+await run('M02F-G2 exact byte recovery produces same observed history and ordinals',async()=>{const recovered=await verifiedOriginalCopy(original,receipt,digest);const parsed=parseMfapiHistoryFile(new TextDecoder().decode(recovered.content),today);assert.equal(parsed.rows.length,oracle.rows.length);for(const [i,r] of parsed.rows.entries()){const ref=oracle.rows[i];assert.equal(r.date,ref.date);assert.equal(r.navText,ref.nav);assert.equal(r.sourceRow,ref.row);}});
+assert.equal(identityChecks,100);assert.ok(controls.every(c=>c.pass),JSON.stringify(controls.filter(c=>!c.pass)));
+await fs.writeFile(out,JSON.stringify({scope:'Actual admitted MFapi responses; constructed ledger and controlled mutations as indicated. No official AMFI, BSE/NSE originals or independent holdouts.',identityChecks,controls,sourceDigest:digest,sourceBytes:history.byteLength},null,2));
+console.log('PASS',identityChecks,'actual directory identity cases,',controls.length,'legacy/original recovery controls');

@@ -196,7 +196,7 @@ describe('Portfolio Demo Sample — Stocks & Mutual Funds Validation', () => {
     expect(reimported.transactions.find((t) => t.instrumentKey === 'FUND:122639' && t.type === 'BUY')?.quantity).toBe(145.672);
   });
 
-  it('loads the Demo Sample from PortfolioPanel, filters Stocks vs Mutual Funds, adds fractional MF trade, and syncs live AMFI NAVs', async () => {
+  it('loads the Demo Sample from PortfolioPanel, filters Stocks vs Mutual Funds, adds fractional MF trade, and rejects unqualified NAV marks', async () => {
     const today = portfolioMarketDay();
     const ddMmYyyy = today.split('-').reverse().join('-');
     const fetchMock = vi.fn(async (url) => {
@@ -264,11 +264,13 @@ describe('Portfolio Demo Sample — Stocks & Mutual Funds Validation', () => {
     const fundRow = screen.getByText('FUND:122639').closest('tr');
     expect(within(fundRow).getByText('235.25')).toBeTruthy();
 
-    // Sync live AMFI EOD NAVs for both mutual funds via MFapi mock
-    fireEvent.click(screen.getByRole('button', { name: 'Sync MF NAVs' }));
+    // Existing mocked NAVs have no authentic receipt. Verify they cannot update the ledger.
+    fireEvent.click(screen.getByRole('button', { name: 'Review MF NAVs' }));
     await waitFor(() => {
-      expect(screen.getByText(/Synced latest AMFI NAV for 2 mutual fund\(s\)/)).toBeTruthy();
+      expect(screen.getByRole('heading',{name:'Review reported NAV marks'})).toBeTruthy();
     });
-    expect(within(fundRow).getByText('₹91.25')).toBeTruthy();
+    expect(screen.getByRole('button',{name:'Apply eligible dated NAV marks'}).disabled).toBe(true);
+    expect(within(fundRow).queryByText('₹91.25')).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'Cancel preview'}));
   });
 });

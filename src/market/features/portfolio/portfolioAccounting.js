@@ -1,3 +1,4 @@
+import {normalizeListingIdentity,listingFingerprint,portfolioPositionKey,parsePortfolioPositionKey} from './listingIdentity.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-04 Portfolio Accounting Engine
  * Pure, deterministic long-only equity accounting using moving weighted-average cost basis.
@@ -114,9 +115,9 @@ export function validateTransactionInputs(input) {
     }
   }
 
-  // 7. Brokerage / Statutory Fees (non-negative number >= 0, default 0, max 2 decimal places)
-  let fee = 0;
-  if (input.fee !== undefined && input.fee !== null && input.fee !== '') {
+  // 7. Brokerage / Statutory Fees (non-negative number >= 0, unknown kept null, max 2 decimal places)
+  let fee = null;
+  if (input.fee != null && !(typeof input.fee==='string'&&input.fee.trim()==='')) {
     const feeNum = Number(input.fee);
     if (!Number.isFinite(feeNum) || feeNum < 0 || !Number.isSafeInteger(Math.round(feeNum * 100))) {
       errors.push('Fee must be a non-negative number');
@@ -134,9 +135,12 @@ export function validateTransactionInputs(input) {
     ? (Number.isFinite(quantity) && quantity > 0 && Number.isSafeInteger(Math.round(quantity * 10000)))
     : (Number.isSafeInteger(quantity) && quantity > 0);
   if (Number.isFinite(price) && scaledQtyValid &&
-      !Number.isSafeInteger(Math.round((quantity * price + fee) * 100))) {
+      !Number.isSafeInteger(Math.round((quantity * price + (fee ?? 0)) * 100))) {
     errors.push('Trade value exceeds safe accounting range');
   }
+
+  let listingIdentity=null;
+  if(input.listingIdentity!=null)try{listingIdentity=normalizeListingIdentity(input.listingIdentity,parsed?.key);}catch(error){errors.push(error.message);}
 
   // 8. Notes (optional string, max 280 chars)
   let notes = '';
@@ -158,13 +162,14 @@ export function validateTransactionInputs(input) {
     id: input.id || `tx_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
     type,
     instrumentKey: parsed.key,
+    ...(listingIdentity?{listingIdentity}:{}),
     exchange: parsed.exchange,
     symbol: parsed.symbol,
     date: dateStr,
     sequenceIndex,
     quantity,
     price: Math.round(price * 10000) / 10000,
-    fee: Math.round(fee * 100) / 100,
+    fee,
     notes,
     createdAt: input.createdAt || new Date().toISOString()
   };
@@ -177,7 +182,7 @@ export function validateTransactionInputs(input) {
  * Do not allow invalid calendar days or non-finite monetary values into replay.
  */
 export function validateManualPriceMark(instrumentKey, price, asOfDate, recordedAt = null) {
-  const parsed = typeof instrumentKey === 'string' ? parsePortfolioInstrumentKey(instrumentKey) : null;
+  const parsed = parsePortfolioPositionKey(instrumentKey)?.parsed;
   if (!parsed) return { ok: false, error: 'Invalid instrument key for manual price mark' };
 
   const numericPrice = Number(price);
@@ -248,16 +253,18 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
   const sorted = sortTransactions(transactions);
 
   // Group transactions by instrument key
-  const positionsMap = new Map();
+  const positionsMap = new Map(),seenIds=new Set();
 
   for (const rawTx of sorted) {
-    const key = rawTx.instrumentKey;
-    if (!key) continue;
+    const base = rawTx.instrumentKey;
+    if (!base) continue;
+    let key=base,invalidIdentity=false;
+    try{key=portfolioPositionKey(rawTx);}catch{invalidIdentity=true;}
 
     if (!positionsMap.has(key)) {
-      const parsed = parsePortfolioInstrumentKey(key) || { exchange: 'UNKNOWN', symbol: key, type: 'EQUITY' };
+      const parsed = parsePortfolioInstrumentKey(base) || { exchange: 'UNKNOWN', symbol: base, type: 'EQUITY' };
       positionsMap.set(key, {
-        instrumentKey: key,
+        instrumentKey: base,positionKey:key,listingIdentity:rawTx.listingIdentity??null,
         exchange: parsed.exchange,
         symbol: parsed.symbol,
         assetType: parsed.type,
@@ -268,6 +275,8 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
         averageCost: 0,
         realizedPnL: 0,
         totalFeesPaid: 0,
+        unknownFees: false,
+        listingFingerprint: null,
         status: 'VALID',
         oversellDeficit: 0,
         invalidReason: null,
@@ -278,15 +287,25 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
 
     const pos = positionsMap.get(key);
     pos.transactionCount += 1;
+    if(invalidIdentity){pos.status='INVALID_LEDGER';pos.invalidReason='Invalid listing identity';continue;}
+    if(rawTx.id&&seenIds.has(rawTx.id)){pos.status='INVALID_LEDGER';pos.invalidReason='Repeated transaction ID';pos.invalidTxId=rawTx.id;continue;}
+    if(rawTx.id)seenIds.add(rawTx.id);
 
     // If position already failed into invalid ledger, stop updating accounting numbers
     if (pos.status === 'INVALID_LEDGER') {
       continue;
     }
 
+    const fingerprint=listingFingerprint(rawTx.listingIdentity);
+    if(fingerprint&&pos.listingFingerprint&&fingerprint!==pos.listingFingerprint){
+      pos.status='INVALID_LEDGER';pos.invalidReason='Conflicting exact listing identities';pos.invalidTxId=rawTx.id;continue;
+    }
+    if(fingerprint)pos.listingFingerprint=fingerprint;
     const qty = Number(rawTx.quantity);
     const price = Number(rawTx.price);
-    const fee = Number(rawTx.fee || 0);
+    const feeUnknown = rawTx.fee == null || typeof rawTx.fee==='string'&&rawTx.fee.trim()==='';
+    pos.unknownFees ||= feeUnknown;
+    const fee = feeUnknown ? 0 : Number(rawTx.fee);
 
     if (rawTx.type === 'BUY') {
       const buyOutflow = qty * price + fee;
@@ -360,7 +379,7 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
     if (pos.currentQty > 0) {
       activeHoldingsCount += 1;
 
-      const mark = manualPriceMarks[pos.instrumentKey];
+      const mark = manualPriceMarks[pos.positionKey];
       if (mark && Number.isFinite(mark.price) && mark.price > 0 &&
           Number.isSafeInteger(Math.round(pos.currentQty * mark.price * 100))) {
         pos.currentPrice = mark.price;
@@ -391,6 +410,10 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
       pos.hasValuation = true;
     }
 
+    if(pos.unknownFees){
+      pos.remainingCostBasis=null;pos.averageCost=null;pos.realizedPnL=null;pos.totalFeesPaid=null;
+      pos.unrealizedPnL=null;pos.unrealizedPnLPercent=null;
+    }
     positions.push(pos);
   }
 
@@ -398,7 +421,7 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
   positions.sort((a, b) => {
     if (a.currentQty > 0 && b.currentQty === 0) return -1;
     if (a.currentQty === 0 && b.currentQty > 0) return 1;
-    return b.remainingCostBasis - a.remainingCostBasis || a.instrumentKey.localeCompare(b.instrumentKey);
+    return b.remainingCostBasis - a.remainingCostBasis || a.positionKey.localeCompare(b.positionKey);
   });
 
   // Determine portfolio-level valuation and validity status
@@ -431,19 +454,21 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
     finalUnrealizedPnLPercent = null;
   }
 
+  const hasUnknownFees=positions.some(p=>p.unknownFees);
   return {
+    hasUnknownFees,
     validity,
     hasInvalidLedger,
     valuationStatus,
     activeHoldingsCount,
     totalHoldingsCount: positions.length,
     transactionsCount: sorted.length,
-    totalRemainingCostBasis: Math.round(totalRemainingCostBasis * 100) / 100,
-    totalRealizedPnL: Math.round(totalRealizedPnL * 100) / 100,
-    totalFeesPaid: Math.round(totalFeesPaid * 100) / 100,
+    totalRemainingCostBasis: hasUnknownFees?null:Math.round(totalRemainingCostBasis * 100) / 100,
+    totalRealizedPnL: hasUnknownFees?null:Math.round(totalRealizedPnL * 100) / 100,
+    totalFeesPaid: hasUnknownFees?null:Math.round(totalFeesPaid * 100) / 100,
     totalCurrentValue: finalCurrentValue,
-    totalUnrealizedPnL: finalUnrealizedPnL,
-    totalUnrealizedPnLPercent: finalUnrealizedPnLPercent,
+    totalUnrealizedPnL: hasUnknownFees?null:finalUnrealizedPnL,
+    totalUnrealizedPnLPercent: hasUnknownFees?null:finalUnrealizedPnLPercent,
     positions,
     sortedTransactions: sorted
   };

@@ -1,3 +1,4 @@
+import { refreshMarketReferences } from '../market/services/marketReferenceRefresh.js';
 import { MARKET_FREE_OPEN_ONLY, freeOpenMarketPayload } from '../services/marketFreeOpenPolicy.js';
 import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
 import { getIdbCache, setIdbCache } from '../services/indexedDbCache.js';
@@ -123,6 +124,18 @@ export function MarketProvider({ children }) {
         return request;
     }, [loadMarketData]);
 
+    // Explicit manual reference refresh is distinct from quote-publication boot.
+    // This prevents the global refresh page from treating an empty public
+    // publication as successful acquisition.
+    const refreshReferenceMarket = useCallback(async () => {
+        if (!MARKET_FREE_OPEN_ONLY) return refreshMarket();
+        const referenceRefresh = await refreshMarketReferences();
+        const {rows,expected} = referenceRefresh;
+        const allReported = expected>0 && rows.length===expected && rows.every(row=>row.state==='REPORTED');
+        return {ok:allReported,retained:!allReported && rows.some(row=>row.state!=='UNAVAILABLE'),
+            skipped:expected===0,referenceRefresh};
+    }, [refreshMarket]);
+
     return (
         <MarketContext.Provider value={{
             marketData,
@@ -130,6 +143,7 @@ export function MarketProvider({ children }) {
             error,
             lastFetch: marketData?.fetchedAt || null,
             refreshMarket,
+            refreshReferenceMarket,
             ensureBoot,
             booted
         }}>

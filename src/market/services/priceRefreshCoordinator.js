@@ -37,7 +37,8 @@ export function createPriceRefreshCoordinator({timeoutMs = 8000, maxRetries = 1}
         retained.set(key,qualified.observation);
         return Object.freeze({state:'QUALIFIED_NATIVE',reasonCode:null,observation:qualified.observation,retainedObservation:null});
       } catch (error) {
-        lastReason = controller.signal.aborted ? 'TIMEOUT' : 'TRANSPORT_FAILED';
+        lastReason = controller.signal.aborted ? 'TIMEOUT' : error?.status === 429 ? 'RATE_LIMITED' : 'TRANSPORT_FAILED';
+        if (error?.status === 429) break;
         // Only an explicitly classified transient failure is retryable.
         if (!controller.signal.aborted && error?.retryable !== true) break;
       } finally { clearTimeout(timer); }

@@ -931,3 +931,10 @@
   color: #6639ba;
   border-color: rgba(130, 80, 223, 0.25);
 }
+
+/* Visible focus survives themed buttons and small viewports. */
+.portfolio-modal :focus-visible, .portfolio-workspace button:focus-visible,
+.portfolio-workspace summary:focus-visible {
+  outline: 2px solid #79c0ff;
+  outline-offset: 2px;
+}
