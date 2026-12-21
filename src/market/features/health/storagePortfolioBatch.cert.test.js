@@ -35,13 +35,14 @@ describe('MP07 existing storage protection',()=>{
   });
 });
 describe('MP08 existing portfolio accounting and terminal date',()=>{
-  it('retains moving weighted average cost and realized profit',()=>{
+  it('values the remaining FIFO lots and realizes gains from the oldest lot first',()=>{
     const tx=[buy('a','NSE:INFY',50),{...buy('b','NSE:INFY',70),date:'2026-02-01'},
       {...buy('c','NSE:INFY',80),type:'SELL',quantity:5,date:'2026-03-01'}];
     const result=replayPortfolio(tx,{'NSE:INFY':{price:75,asOfDate:'2026-06-01'}});
-    expect(result.positions[0]).toMatchObject({currentQty:15,averageCost:60,remainingCostBasis:900,realizedPnL:100});
+    // The sale relieves 5 shares at 50. The remaining 5 at 50 and 10 at 70 cost 950.
+    expect(result.positions[0]).toMatchObject({currentQty:15,averageCost:63.3333,remainingCostBasis:950,realizedPnL:150});
     expect(result.totalCurrentValue).toBe(1125);
-    expect(result.totalUnrealizedPnL).toBe(225);
+    expect(result.totalUnrealizedPnL).toBe(175);
   });
   it('does not expose complete valuation with a missing mark',()=>{
     const result=replayPortfolio([buy('a','NSE:INFY'),buy('b','NSE:TCS')],{'NSE:INFY':{price:110,asOfDate:'2026-06-01'}});

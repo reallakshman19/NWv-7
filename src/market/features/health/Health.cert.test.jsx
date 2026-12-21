@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 
 import { HealthPanel } from './HealthPanel.jsx';
 import { SourceHealthCard } from './SourceHealthCard.jsx';
@@ -15,7 +15,7 @@ import { ClearCacheModal } from './ClearCacheModal.jsx';
 import { buildInitialSourceStates } from './sourceHealthEngine.js';
 import { RECORD_CLASSES } from './receiptsLedger.js';
 import { PRIVACY_DISCLOSURE } from './privacyGuard.js';
-import { MARKET_SOURCES } from '../../registry/sourceRegistry.js';
+import { MARKET_SOURCES, NSE_DASHBOARD_SOURCE_ID } from '../../registry/sourceRegistry.js';
 
 const registeredSourcesTitle = `Registered Market Sources (${Object.keys(MARKET_SOURCES).length} Total)`;
 
@@ -69,8 +69,10 @@ describe('WP-09 Health & Privacy Workspace UI', () => {
       expect(screen.getByTestId(`source-card-${id}`).textContent).toContain(publisher);
     }
 
-    // World bank has NO_PUBLICATION badge
-    expect(screen.getByText('NO PUBLICATION')).toBeTruthy();
+    for (const sourceId of ['world-bank', NSE_DASHBOARD_SOURCE_ID]) {
+      const card = within(screen.getByTestId(`source-card-${sourceId}`));
+      expect(card.getByText('NO PUBLICATION')).toBeTruthy();
+    }
   });
 
   it('renders ReceiptsAuditPanel with statistics and filter buttons', () => {
