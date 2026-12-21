@@ -33,8 +33,8 @@ export function parseLocalIndexSnapshot(document,now=Date.now()){
     const source=row.provider.trim();
     const sourceKey=source.toLowerCase();
     if(['seed','free-open-only','personal-local'].includes(sourceKey)||
-      getMarketSource(sourceKey)?.rights==='DISPLAY_PROVIDER_ONLY'||
-      ['tradingview','plenitude connect'].includes(sourceKey))fail('a display-only widget or placeholder is ineligible');
+      ['DISPLAY_PROVIDER_ONLY','NO_PUBLICATION'].includes(getMarketSource(sourceKey)?.rights)||
+      ['tradingview','plenitude connect','nse mcp'].includes(sourceKey))fail('a display-only source or placeholder is ineligible');
     if(row.changePercent!=null&&(typeof row.changePercent!=='string'||!CHANGE.test(row.changePercent)))fail('invalid change percent');
     ids.add(row.indexId);
     return {

@@ -48,7 +48,7 @@ export const MARKET_SOURCES = Object.freeze({
     ['LINK'],'https://www.nseindia.com/market-data/live-market-indices','No native price redistribution'),
   'nse-equities':entry('nse-equities','NSE','OFFICIAL_LINK','LINK_ONLY',
     ['LINK'],'https://www.nseindia.com/market-data/live-equity-market','No native price redistribution'),
-  [NSE_DASHBOARD_SOURCE_ID]:entry(NSE_DASHBOARD_SOURCE_ID,'NSE','LOCAL_ON_DEMAND','INFORMATIONAL_DISPLAY_ONLY',
+  [NSE_DASHBOARD_SOURCE_ID]:entry(NSE_DASHBOARD_SOURCE_ID,'NSE','DIRECT_ON_DEMAND','NO_PUBLICATION',
     ['LINK','LOCAL_DISPLAY'],NSE_DASHBOARD_SOURCE_URL,'On-demand official MCP data for the local dashboard; no archive, CSV or public snapshot'),
   'nse-ipo':entry('nse-ipo','NSE','OFFICIAL_LINK','LINK_ONLY',
     ['LINK'],'https://www.nseindia.com/market-data/all-upcoming-issues-ipo','No fake verified-empty status'),

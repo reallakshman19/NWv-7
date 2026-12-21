@@ -3,6 +3,7 @@ import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {test} from 'node:test';
 import {createNseDashboardHandler,lookupNseDashboard} from './market-nse-dashboard.mjs';
+import {parseLocalIndexSnapshot} from '../src/market/features/indices/localIndexSnapshot.js';
 import {mayPerformSourceAction,NSE_DASHBOARD_SOURCE_ID} from '../src/market/registry/sourceRegistry.js';
 import {NSE_DASHBOARD_PATH,NSE_PAGES_ORIGIN} from '../src/market/services/nseDashboardClient.js';
 
@@ -69,6 +70,19 @@ test('source permissions permit local display only and reject arbitrary remote o
   assert.equal(mayPerformSourceAction(NSE_DASHBOARD_SOURCE_ID,'LOCAL_CALCULATE'), false);
   assert.equal(mayPerformSourceAction(NSE_DASHBOARD_SOURCE_ID,'PUBLIC_SNAPSHOT'), false);
   await assert.rejects(lookupNseDashboard({kind:'stock',symbol:'EXAMPLE/OTHER'},{fetcher:() => assert.fail('Unexpected request')}), /Unsupported NSE lookup/);
+});
+
+test('display-only NSE MCP observations cannot be admitted to the exportable snapshot', () => {
+  const snapshot = {
+    version:1, ownerVerified:true, localUseAndCsvPermission:'test permission reference',
+    quotes:[{indexId:'INDEX:NSE:NIFTY50',value:'100',quoteAt:'2026-12-18T10:10:00Z',
+      provider:'Licensed test provider',sourceReference:'test source reference'}],
+  };
+  assert.equal(parseLocalIndexSnapshot(snapshot,now).length,1);
+  for (const provider of [NSE_DASHBOARD_SOURCE_ID,'NSE MCP']) {
+    const quotes=snapshot.quotes.map(quote=>({...quote,provider}));
+    assert.throws(()=>parseLocalIndexSnapshot({...snapshot,quotes},now),/display-only source/);
+  }
 });
 
 test('one market refresh keeps the watchlist exact and uses the exchange time for breadth and movers', async () => {
