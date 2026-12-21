@@ -40,7 +40,7 @@ function MarketActivityFrame({view,theme}){
   </>;
 }
 
-export function HostedMarketActivity({active,onEnable,hostedRefreshKey=0}){
+export function HostedMarketActivity({active,onEnable,hostedRefreshKey=0,showReload=true}){
   const headingId=useId();
   const theme=useAppThemeMode();
   const [view,setView]=useState(VIEWS[0]);
@@ -56,9 +56,9 @@ export function HostedMarketActivity({active,onEnable,hostedRefreshKey=0}){
     <div className="market-board-actions market-activity-controls" role="group" aria-label="Market activity view">
       {VIEWS.map(option=><button key={option.widget} type="button" className="market-board-button"
         aria-pressed={view===option} onClick={()=>setView(option)}>{option.label}</button>)}
-      {active?<button type="button" className="market-board-button" aria-label="Reload market activity"
-        onClick={()=>setAttempt(count=>count+1)}><FiRefreshCw aria-hidden="true"/> Reload</button>:
-        onEnable&&<button type="button" className="market-board-button" onClick={onEnable}>Load market data</button>}
+      {active&&showReload&&<button type="button" className="market-board-button" aria-label="Reload market activity"
+        onClick={()=>setAttempt(count=>count+1)}><FiRefreshCw aria-hidden="true"/> Reload</button>}
+      {!active&&onEnable&&<button type="button" className="market-board-button" onClick={onEnable}>Load market data</button>}
     </div>
     {active&&<MarketActivityFrame key={`${view.widget}-${theme}-${attempt}-${hostedRefreshKey}`} view={view} theme={theme}/>}
   </section>;

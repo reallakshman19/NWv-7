@@ -1,6 +1,6 @@
-import React,{lazy,Suspense,useEffect,useMemo,useState} from 'react';
+import React,{lazy,Suspense,useCallback,useEffect,useMemo,useState} from 'react';
 import {useSearchParams} from 'react-router-dom';
-import {FiChevronDown} from 'react-icons/fi';
+import {FiChevronDown,FiRefreshCw} from 'react-icons/fi';
 import {useNews} from '../context/NewsContext.jsx';
 import {useMarketPageViewModel} from '../viewModels/useMarketPageViewModel.js';
 import {CurrencyDashboardPage,FundDashboardPage,IndexDashboardPage,MarketQuoteDashboard,NewsDashboardPage} from '../market/features/overview/MarketDashboardBoards.jsx';
@@ -21,7 +21,7 @@ import {extractFinanceBriefing} from '../market/features/events/newsReuseClient.
 import {MARKET_FREE_OPEN_ONLY} from '../services/marketFreeOpenPolicy.js';
 import {getMarketSessionState} from '../utils/marketSession.js';
 import {useLiveFeedsPreference} from '../market/services/liveFeedsPreference.js';
-import {lookupNseDashboardFromBrowser,nseDashboardTransport} from '../market/services/nseDashboardClient.js';
+import {hasLocalNseDashboard,lookupNseDashboardFromBrowser,nseDashboardTransport} from '../market/services/nseDashboardClient.js';
 import {useHostedMarketRefresh} from '../market/services/useHostedMarketRefresh.js';
 import {safeGetJson,safeSetJson} from '../data/safeStorage.js';
 import './MarketNewPage.css';
@@ -35,6 +35,7 @@ const TOOLS=[['catalog','Instrument catalogue'],['health','Data health'],['lab',
 const VIEWS=new Set([...TABS,...TOOLS].map(([view])=>view));
 const WORKBENCH_VIEWS=new Set(['equity','portfolio',...TOOLS.map(([view])=>view)]);
 const MARKET_DISPLAY_PREFERENCE='newsapp.market-new.auto-display.v1';
+const MARKET_PROVIDER_PREFERENCE='newsapp.market-new.quote-provider.v1';
 const SUBVIEWS={
   indices:['Index quotes','Global & sectors'],
   'currency-macro':['Rates','Macro & metals'],
@@ -69,34 +70,51 @@ export default function MarketNewPage(){
   const [refreshing,setRefreshing]=useState(false);
   const [localQuotes,setLocalQuotes]=useState(null);
   const [clock,setClock]=useState(Date.now);
+  const [companionEnabled,setCompanionEnabled]=useState(false);
+  const publicDashboard=!hasLocalNseDashboard();
+  const canEnableCompanion=globalThis.location?.protocol==='https:';
   const {liveFeedsEnabled}=useLiveFeedsPreference();
   const [marketDataPreference,setMarketDataPreference]=useState(()=>{
     const saved=safeGetJson(MARKET_DISPLAY_PREFERENCE,null);
     return typeof saved==='boolean'?saved:null;
   });
-  const showHostedMarket=marketDataPreference??liveFeedsEnabled;
+  const [preferredProvider,setPreferredProvider]=useState(()=>
+    safeGetJson(MARKET_PROVIDER_PREFERENCE,null)==='plenitude'?'plenitude':'tradingview');
+  const showHostedMarket=marketDataPreference??(publicDashboard||liveFeedsEnabled);
   const tradingHolidays=marketSettings?.tradingHolidays;
   const sessionState=getMarketSessionState({now:new Date(clock),tradingHolidays});
-  const transport=nseDashboardTransport();
+  const transport=nseDashboardTransport(undefined,{companionEnabled});
   const needsIndexFeed=showQuoteBoard&&(!key||!key.toUpperCase().startsWith('INDEX:BSE:'));
   const {keys:watchlist}=useWatchlist();
   const watchlistSymbols=watchlist.map(fromCanonicalKey).filter(Boolean);
-  const nseFeed=useNseDashboardFeed(lookupNseDashboardFromBrowser);
-  const nseActions=<NseRefreshControl transport={transport} feed={nseFeed} onRefresh={()=>nseFeed.refresh(watchlistSymbols)}/>;
+  const lookupNse=useCallback((query,signal)=>lookupNseDashboardFromBrowser(query,signal,{companionEnabled}),[companionEnabled]);
+  const nseFeed=useNseDashboardFeed(lookupNse);
+  const nseActions=transport?<NseRefreshControl transport={transport} feed={nseFeed} onRefresh={()=>nseFeed.refresh(watchlistSymbols)}/>:null;
   const sourceDay=nseFeed.rows.reduce((latest,row)=>row.date>latest?row.date:latest,'');
   const officialClose=useOfficialIndexClose(clock,sourceDay);
   const closingReport=!sessionState.withinContinuousHours?officialClose.report:null;
+  const showNsePanel=Boolean(transport||closingReport);
   const closingFeed=closingReport?{...nseFeed,rows:closingReport.rows,fromClosingCsv:true}:nseFeed;
   const closePanel=view==='reports'||needsIndexFeed
     ? <OfficialIndexClosePanel state={officialClose} showRows={view==='reports'||!closingReport}/> : null;
   const hosted=useHostedMarketRefresh(showHostedMarket&&showQuoteBoard,sessionState.withinContinuousHours,tradingHolidays);
+  const hostedActions=publicDashboard&&<button type="button" className="market-board-button market-overview-provider"
+    aria-label="Refresh market" disabled={!showHostedMarket} onClick={hosted.reload}><FiRefreshCw aria-hidden="true"/> Refresh</button>;
   function setMarketDisplay(enabled){
     setMarketDataPreference(enabled);
     safeSetJson(MARKET_DISPLAY_PREFERENCE,enabled);
   }
+  function rememberProvider(provider){
+    setPreferredProvider(provider);
+    safeSetJson(MARKET_PROVIDER_PREFERENCE,provider);
+  }
+  function toggleCompanion(){
+    if(companionEnabled) nseFeed.reset();
+    setCompanionEnabled(!companionEnabled);
+  }
   const enableMarketDisplay=()=>setMarketDisplay(true);
   const nseFeedProps={canLookup:Boolean(transport),session:sessionState,now:clock,
-    lookup:lookupNseDashboardFromBrowser,feed:closingFeed};
+    lookup:lookupNse,feed:closingFeed};
   useEffect(()=>{
     const previous=document.title;
     document.title='Market_NEW | NewsnWeather';
@@ -123,8 +141,10 @@ export default function MarketNewPage(){
   const indexBoard={
     data:marketData,localQuotes:localQuotes??[],session:sessionState,now:clock,
     hostedEnabled:showHostedMarket,hostedRefreshKey:hosted.refreshKey,hostedAutoActive:hosted.autoActive,
+    hostedOptions:publicDashboard?{preferredProvider,onProviderChange:rememberProvider,reloadKey:hosted.reloadKey,showReload:false}:undefined,
     onRefresh:MARKET_FREE_OPEN_ONLY?undefined:refresh,
   };
+  const benchmarks=<MarketQuoteDashboard {...indexBoard}/>;
   function navigate(nextView,options){
     if(VIEWS.has(nextView))setParams(marketParams(nextView,options));
   }
@@ -143,9 +163,16 @@ export default function MarketNewPage(){
       }}>
         <summary>Tools <FiChevronDown aria-hidden="true"/></summary>
         <div className="market-new-tools-links" onClick={event=>{
-          if(event.target.closest('a'))event.currentTarget.parentElement.open=false;
+          const control=event.target.closest('a,button');
+          if(!control)return;
+          const menu=event.currentTarget.parentElement;
+          menu.open=false;
+          if(control.tagName==='BUTTON')menu.querySelector('summary')?.focus();
         }}>
           {TOOLS.map(renderTab)}
+          {canEnableCompanion&&<button type="button" onClick={toggleCompanion}>
+            {companionEnabled?'Disconnect desktop NSE':'Enable desktop NSE'}
+          </button>}
           <a href="#/markets">Market classic</a>
         </div>
       </details>
@@ -162,7 +189,7 @@ export default function MarketNewPage(){
         <header className="market-overview-header">
           <div><h2>India market</h2><span className="market-board-status">{sessionState.isOpen===false?'NSE session closed':sessionState.label}</span></div>
           <div className="market-board-actions market-overview-actions">
-            {nseActions}
+            {publicDashboard?hostedActions:nseActions}
             <a className="market-board-button" href={link('health')} aria-label="Data sources">Sources</a>
             <button type="button" className="market-board-button" aria-label={showHostedMarket?'Hide provider widgets':'Show provider widgets'}
               aria-pressed={showHostedMarket} onClick={()=>setMarketDisplay(!showHostedMarket)}>Widgets</button>
@@ -170,24 +197,28 @@ export default function MarketNewPage(){
         </header>
         <div className="market-overview-grid">
           <div className="market-overview-main">
-            <NseDashboardFeed {...nseFeedProps}/>
+            {publicDashboard&&!closingReport&&benchmarks}
+            {publicDashboard&&nseActions}
+            {showNsePanel&&<NseDashboardFeed {...nseFeedProps}/>}
             {closePanel}
+            {publicDashboard&&closingReport&&benchmarks}
           </div>
           <aside className="market-overview-rail" aria-label="Reference data and workbench">
             <MarketNewDesk onNavigate={navigate} stockQuotes={nseFeed.stocks}/>
             <MarketReferenceDesk onNavigate={navigate}/>
           </aside>
           <div className="market-overview-widgets">
-            <MarketQuoteDashboard {...indexBoard}/>
-            <HostedMarketActivity active={showHostedMarket} hostedRefreshKey={hosted.refreshKey}/>
+            {!publicDashboard&&benchmarks}
+            <HostedMarketActivity active={showHostedMarket} showReload={!publicDashboard}
+              hostedRefreshKey={`${hosted.refreshKey}-${hosted.reloadKey}`}/>
           </div>
         </div>
       </>}
       {view==='indices'&&!isWorkbench&&<>
         {closePanel}
         <IndexDashboardPage key={key??'indices'} {...indexBoard} detailKey={key}
-          indexObservations={closingFeed.rows} preferClosingCsv={Boolean(closingReport)} nseActions={nseActions}
-          onEnableHosted={enableMarketDisplay} renderIndexSource={id=><NseDashboardFeed {...nseFeedProps} indexId={id}/>}/>
+          indexObservations={closingFeed.rows} preferClosingCsv={Boolean(closingReport)} nseActions={nseActions} hostedActions={hostedActions}
+          onEnableHosted={enableMarketDisplay} renderIndexSource={showNsePanel?id=><NseDashboardFeed {...nseFeedProps} indexId={id}/>:undefined}/>
       </>}
       {view==='reports'&&<>{closePanel}<DashboardReports/></>}
       {view==='currency-macro'&&!isWorkbench&&<CurrencyDashboardPage key={key??'pairs'} detailKey={key}/>}

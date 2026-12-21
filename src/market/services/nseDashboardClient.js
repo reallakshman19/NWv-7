@@ -6,14 +6,14 @@ export function hasLocalNseDashboard(location = globalThis.location) {
   return location?.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
 }
 
-export function nseDashboardTransport(location = globalThis.location) {
+export function nseDashboardTransport(location = globalThis.location, {companionEnabled = false} = {}) {
   if (hasLocalNseDashboard(location)) return 'same-origin';
-  return location?.protocol === 'https:' ? 'local-client' : null;
+  return companionEnabled === true && location?.protocol === 'https:' ? 'local-client' : null;
 }
 
-export async function lookupNseDashboardFromBrowser(query, signal) {
-  const transport = nseDashboardTransport();
-  if (!transport) throw new Error('Open Market_NEW over HTTPS or on localhost to use NSE');
+export async function lookupNseDashboardFromBrowser(query, signal, options) {
+  const transport = nseDashboardTransport(globalThis.location, options);
+  if (!transport) throw new Error('Enable the desktop NSE companion or use the local app.');
   const useLocalClient = transport === 'local-client';
   const url = useLocalClient ? `http://127.0.0.1:${NSE_WEB_PORT}${NSE_DASHBOARD_PATH}` : NSE_DASHBOARD_PATH;
   let response;

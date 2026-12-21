@@ -36,4 +36,32 @@ describe('hosted market refresh',()=>{
     expect(vi.getTimerCount()).toBe(0);
     unmount();
   });
+
+  it('reloads on an eligible foreground return or manual refresh, including after close',()=>{
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-21T18:00:00+05:30'));
+    const visibility=vi.spyOn(document,'visibilityState','get').mockReturnValue('hidden');
+    const online=vi.spyOn(navigator,'onLine','get').mockReturnValue(true);
+    const {result,rerender}=renderHook(({enabled})=>useHostedMarketRefresh(enabled,false),{initialProps:{enabled:true}});
+    const wake=()=>act(()=>document.dispatchEvent(new Event('visibilitychange')));
+    act(()=>vi.advanceTimersByTime(HOSTED_MARKET_REFRESH_MS));
+    wake();
+    expect(result.current.reloadKey).toBe(0);
+
+    visibility.mockReturnValue('visible');
+    online.mockReturnValue(false);
+    wake();
+    expect(result.current.reloadKey).toBe(0);
+    online.mockReturnValue(true);
+    act(()=>window.dispatchEvent(new Event('online')));
+    expect(result.current.reloadKey).toBe(1);
+    wake();
+    expect(result.current.reloadKey).toBe(1);
+    act(()=>result.current.reload());
+    expect(result.current.reloadKey).toBe(2);
+    expect(result.current.refreshKey).toBe(0);
+    rerender({enabled:false});
+    act(()=>result.current.reload());
+    expect(result.current.reloadKey).toBe(2);
+  });
 });

@@ -17,7 +17,8 @@ const PLENITUDE_INDEX_RESEARCH={
 const HEADLINE_STRIP=HEADLINE_INDICES.filter(index=>index.plenitudeSlug);
 const SENSEX=HEADLINE_INDICES.find(index=>index.instrumentId==='INDEX:BSE:SENSEX');
 
-export function HostedIndexQuotes({instrumentId,enabled,hostedRefreshKey,hostedAutoActive}){
+export function HostedIndexQuotes({instrumentId,enabled,hostedRefreshKey,hostedAutoActive,
+  reloadKey=0,preferredProvider,onProviderChange,showReload=true}){
   const [selection,setSelection]=useState(null);
   const [attempt,setAttempt]=useState(0);
   const {liveFeedsEnabled}=useLiveFeedsPreference();
@@ -30,7 +31,7 @@ export function HostedIndexQuotes({instrumentId,enabled,hostedRefreshKey,hostedA
     ...(headline.length?[{id:'plenitude',label:'Plenitude Connect',href:PLENITUDE_INDEX_RESEARCH[instrumentId]??PLENITUDE_INDEX_PAGE}]:[]),
     ...(hasTradingView?[{id:'tradingview',label:`TradingView · ${bse.displayName} EOD`,href:getBseTradingViewUrl(bse.providerSymbol)}]:[]),
   ];
-  const provider=providers.find(item=>item.id===selection)??providers[0];
+  const provider=providers.find(item=>item.id===(selection??preferredProvider))??providers[0];
   const active=Boolean(provider&&(enabled??(selection||liveFeedsEnabled)));
   const instrumentNames=provider?.id==='tradingview'?bse.displayName:headline.map(item=>item.displayName).join(', ');
   let embedSrc=null;
@@ -46,7 +47,7 @@ export function HostedIndexQuotes({instrumentId,enabled,hostedRefreshKey,hostedA
   // Reload only the provider's display widget. The app never reads its contents.
   const autoRefresh=provider?.id==='plenitude'&&hostedAutoActive;
   const revision=provider?.id==='plenitude'?(hostedRefreshKey??0):0;
-  const frameInstanceKey=`${provider?.id}-${instrumentId??'headlines'}-${theme}-${attempt}-${revision}`;
+  const frameInstanceKey=`${provider?.id}-${instrumentId??'headlines'}-${theme}-${attempt}-${revision}-${reloadKey}`;
   const {frameRef,frameLoaded,effectiveFailed,isOffline,onFrameLoad,onFrameError}=useEmbedFrameLifecycle({
     active,embedSrc,frameInstanceKey,
   });
@@ -60,9 +61,10 @@ export function HostedIndexQuotes({instrumentId,enabled,hostedRefreshKey,hostedA
         onClick={()=>{
           if(active&&item.id===provider.id)return;
           setSelection(item.id);
+          onProviderChange?.(item.id);
           setAttempt(count=>count+1);
         }}>{item.label}</button>)}
-      {active&&<button type="button" className="market-board-button" aria-label="Reload provider quotes" onClick={()=>setAttempt(count=>count+1)}>
+      {active&&showReload&&<button type="button" className="market-board-button" aria-label="Reload provider quotes" onClick={()=>setAttempt(count=>count+1)}>
         <FiRefreshCw aria-hidden="true"/> Reload
       </button>}
       <a href={provider.href} target="_blank" rel="noreferrer">{instrumentId&&provider.id==='plenitude'&&PLENITUDE_INDEX_RESEARCH[instrumentId]?'Index research':'Source page'} <FiExternalLink aria-hidden="true"/></a>

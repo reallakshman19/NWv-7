@@ -94,22 +94,24 @@ function MarketSave({name,fields,rows,label='Save CSV…',disabled=false}){
 const quoteColumns=['Index','Index ID','Value','Change percent','Status','Source timestamp','Provider','Source reference'];
 const indexCsv=rows=>rows.filter(row=>row.asOf).map(row=>[row.name,row.id,row.value,row.change,row.status,row.asOf,row.source,row.sourceReference]);
 
-export function MarketQuoteDashboard({data,localQuotes,session,now,onRefresh,openSnapshot,hostedEnabled,hostedRefreshKey,hostedAutoActive}){
+export function MarketQuoteDashboard({data,localQuotes,session,now,onRefresh,openSnapshot,
+  hostedEnabled,hostedRefreshKey,hostedAutoActive,hostedOptions}){
   const rows=indexQuotes(data,localQuotes,session,now).slice(0,3);
   const hasSnapshot=rows.some(row=>row.asOf);
   return <section className="market-board market-quote-dashboard" aria-labelledby="market-dashboard-title">
     <header className="market-board-heading"><h2 id="market-dashboard-title">Benchmarks</h2>
       {onRefresh&&<button type="button" className="market-board-button" onClick={onRefresh}><FiRefreshCw aria-hidden="true"/> Refresh quotes</button>}
     </header>
-    <HostedIndexQuotes key={String(hostedEnabled)} enabled={hostedEnabled} hostedRefreshKey={hostedRefreshKey} hostedAutoActive={hostedAutoActive}/>
+    <HostedIndexQuotes key={String(hostedEnabled)} enabled={hostedEnabled} hostedRefreshKey={hostedRefreshKey}
+      hostedAutoActive={hostedAutoActive} {...hostedOptions}/>
     <div className="market-board-heading market-snapshot-actions">
       {!hasSnapshot&&<nav className="market-board-actions" aria-label="Index details">{rows.map(row=>
         <a key={row.id} href={marketLink('indices',row.id)}>{row.name} ↗</a>)}</nav>}
-      <div className="market-board-actions" role="group" aria-label="Local quote snapshot">
+      {(hasSnapshot||openSnapshot)&&<div className="market-board-actions" role="group" aria-label="Local quote snapshot">
         <span className="market-board-status">Local snapshot</span>
         {openSnapshot}
         <MarketSave name="market-quotes.csv" fields={quoteColumns} rows={indexCsv(rows)} label="Save snapshot CSV…"/>
-      </div>
+      </div>}
     </div>
     {hasSnapshot&&<div className="market-quote-grid">{rows.map(row=><a className="market-quote-card" href={marketLink('indices',row.id)} key={row.id}>
       <strong>{row.name}</strong><span className="market-board-status" data-live={row.status==='LIVE'}>{row.status}</span>
@@ -177,11 +179,11 @@ function IndexObservation({quote}){
 
 export function IndexDashboardPage({data,localQuotes,session,now,detailKey,onRefresh,openSnapshot,
   renderIndexSource,indexObservations=[],preferClosingCsv=false,nseActions,
-  hostedEnabled,hostedRefreshKey,hostedAutoActive,onEnableHosted}){
+  hostedEnabled,hostedRefreshKey,hostedAutoActive,onEnableHosted,hostedActions,hostedOptions}){
   const [search,setSearch]=useState(''),[group,setGroup]=useState('All'),[range,setRange]=useState('1M');
   const rows=indexQuotes(data,localQuotes,session,now);
   const row=rows.find(item=>item.id===detailKey?.toUpperCase());
-  const hostedProps={enabled:hostedEnabled,hostedRefreshKey,hostedAutoActive};
+  const hostedProps={enabled:hostedEnabled,hostedRefreshKey,hostedAutoActive,...hostedOptions};
   const enableHosted=hostedEnabled===false&&onEnableHosted
     ? <button type="button" className="market-board-button" onClick={onEnableHosted}>Load provider quotes</button> : null;
   if(detailKey){
@@ -194,6 +196,7 @@ export function IndexDashboardPage({data,localQuotes,session,now,detailKey,onRef
           {row&&<span className="market-board-status">{row.market}</span>}
           {row?.href&&<a href={row.href} target="_blank" rel="noreferrer">Exchange reference ↗</a>}
           {row?.market==='NSE'&&nseActions}
+          {hostedActions}
         </DetailHeader>
         {row&&<nav className="market-index-switcher" aria-label="Switch index">{rows.filter(item=>item.href).map(item=>
           <a key={item.id} className="market-board-button" aria-current={item.id===row.id?'page':undefined}
@@ -233,6 +236,7 @@ export function IndexDashboardPage({data,localQuotes,session,now,detailKey,onRef
     <header className="market-board-heading"><h2>Index dashboards</h2><div className="market-board-actions">
       {onRefresh&&<button type="button" className="market-board-button" onClick={onRefresh}>Refresh</button>}
       {nseActions}
+      {hostedActions}
       {openSnapshot}<MarketSave name="indices.csv" fields={quoteColumns} rows={indexCsv(visible)} label="Save local CSV…"/>
     </div></header>
     <div className="market-board-actions"><label>Search indices <input type="search" value={search} onChange={event=>setSearch(event.target.value)}/></label><label>Market <select value={group} onChange={event=>setGroup(event.target.value)}>{['All','NSE','BSE','Sector'].map(name=><option key={name}>{name}</option>)}</select></label></div>

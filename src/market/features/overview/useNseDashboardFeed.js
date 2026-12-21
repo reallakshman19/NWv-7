@@ -73,5 +73,6 @@ export function useNseDashboardFeed(lookup){
   const {data,pending,error,incomplete}=useNseRequest(lookup,query);
   return {rows:data?.rows??EMPTY_QUOTES,stocks:data?.stocks??EMPTY_QUOTES,breadth:data?.breadth,movers:data?.movers,
     pending,error,incomplete,hasData:Boolean(data),hasSourceWarning:data?.hasSourceWarning,
+    reset:()=>setQuery(null),
     refresh:symbols=>{if(!pending)setQuery({kind:'market',symbols});}};
 }
