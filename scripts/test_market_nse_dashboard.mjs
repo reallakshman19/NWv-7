@@ -5,9 +5,17 @@ import {test} from 'node:test';
 import {createNseDashboardHandler,lookupNseDashboard} from './market-nse-dashboard.mjs';
 import {parseLocalIndexSnapshot} from '../src/market/features/indices/localIndexSnapshot.js';
 import {mayPerformSourceAction,NSE_DASHBOARD_SOURCE_ID} from '../src/market/registry/sourceRegistry.js';
-import {NSE_DASHBOARD_PATH,NSE_PAGES_ORIGIN} from '../src/market/services/nseDashboardClient.js';
+import {nseDashboardTransport,NSE_DASHBOARD_PATH,NSE_PAGES_ORIGIN} from '../src/market/services/nseDashboardClient.js';
 
 const now = Date.parse('2026-12-21T08:00:00+05:30');
+
+test('the public site requires an explicit opt-in before using the desktop NSE client', () => {
+  const pages=new URL(NSE_PAGES_ORIGIN);
+  assert.equal(nseDashboardTransport(pages),null);
+  assert.equal(nseDashboardTransport(pages,{companionEnabled:true}),'local-client');
+  assert.equal(nseDashboardTransport(new URL('http://localhost:4173')),'same-origin');
+  assert.equal(nseDashboardTransport(new URL('http://192.0.2.4'),{companionEnabled:true}),null);
+});
 
 function simulateNse(results) {
   return async (_endpoint, request) => {

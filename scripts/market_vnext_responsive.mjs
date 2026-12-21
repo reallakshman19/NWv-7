@@ -14,6 +14,70 @@ let controls = null;
 function requireProof(condition,reason){if(!condition)throw new Error(reason);}
 const corsHeaders = { 'access-control-allow-origin': '*' };
 
+async function checkStaticMarketRefresh(browser){
+  const origin='https://reallakshman19.github.io';
+  const prefix='/NWv-7/';
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  let quotes=0,activity=0,sensex=0,companion=0;
+  try{
+    await context.route('**/*',async route=>{
+      const url=new URL(route.request().url());
+      if(url.origin===origin&&url.pathname.startsWith(prefix)){
+        const asset=await fetch(new URL(url.pathname.slice(prefix.length)+url.search,base));
+        return route.fulfill({status:asset.status,contentType:asset.headers.get('content-type')||'application/octet-stream',
+          body:Buffer.from(await asset.arrayBuffer())});
+      }
+      if(url.hostname==='127.0.0.1'||url.hostname==='localhost'){
+        companion++;
+        return route.abort();
+      }
+      if(url.hostname==='s3.tradingview.com'&&url.pathname==='/external-embedding/embed-widget-market-quotes.js'){
+        return route.fulfill({contentType:'application/javascript',
+          body:`document.querySelector('.tradingview-widget-container__widget').textContent='SENSEX fixture ${++sensex}';`});
+      }
+      if(url.hostname==='www.plenitude.co.in'){
+        if(url.pathname==='/embed/market') return route.fulfill({contentType:'text/html',body:`<p>Activity fixture ${++activity}</p>`});
+        if(url.pathname==='/embed/indices') return route.fulfill({contentType:'text/html',body:`<p>Benchmarks fixture ${++quotes}</p>`});
+      }
+      return route.abort();
+    });
+
+    const page=await context.newPage();
+    await page.clock.setFixedTime(new Date('2026-12-21T18:00:00+05:30'));
+    const benchmark=page.frameLocator('.market-hosted-quote-frame');
+    const marketActivity=page.frameLocator('.market-activity-frame');
+    const refresh=page.getByRole('button',{name:'Refresh market',exact:true});
+    const refreshNse=page.getByRole('button',{name:'Refresh NSE',exact:true});
+    await page.goto(origin+prefix+'#/market-new?view=overview',{waitUntil:'domcontentloaded'});
+    await benchmark.getByText('SENSEX fixture 1',{exact:true}).waitFor();
+    await marketActivity.getByText('Activity fixture 1',{exact:true}).waitFor();
+    requireProof(await refreshNse.count()===0,'PUBLIC_REFRESH_EXPOSED_COMPANION_BY_DEFAULT');
+    requireProof(await page.getByRole('link',{name:'Download official CSV',exact:true}).isVisible(),'OFFICIAL_CLOSING_LINK_MISSING');
+
+    await refresh.click();
+    await benchmark.getByText('SENSEX fixture 2',{exact:true}).waitFor();
+    await marketActivity.getByText('Activity fixture 2',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Show Plenitude Connect quotes',exact:true}).click();
+    await benchmark.getByText('Benchmarks fixture 1',{exact:true}).waitFor();
+
+    await page.getByText('Tools',{exact:true}).click();
+    await page.getByRole('button',{name:'Enable desktop NSE',exact:true}).click();
+    await refreshNse.waitFor();
+    await page.reload({waitUntil:'domcontentloaded'});
+    await benchmark.getByText('Benchmarks fixture 2',{exact:true}).waitFor();
+    await marketActivity.getByText('Activity fixture 3',{exact:true}).waitFor();
+    requireProof(await refreshNse.count()===0,'RELOAD_KEPT_COMPANION_ENABLED');
+    requireProof(companion===0,'PUBLIC_REFRESH_REQUESTED_LOOPBACK');
+
+    await page.getByRole('button',{name:'Hide provider widgets',exact:true}).click();
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.getByRole('button',{name:'Show provider widgets',exact:true}).waitFor();
+    requireProof(await refresh.isDisabled(),'SAVED_WIDGET_OPT_OUT_IGNORED');
+    requireProof(quotes===2&&activity===3&&sensex===2&&companion===0,'OPT_OUT_REQUESTED_A_FEED');
+    return {status:'PASS',companionRequests:companion,persistedProvider:true};
+  }finally{await context.close();}
+}
+
 async function checkWarmUsdCache(browser) {
   // Fully synthetic response: this is a cache/mount integration control, not live FX evidence.
   const cases = [
@@ -352,14 +416,16 @@ try{
     finally{await context.close();}
   }
   // Preserve completed cache evidence even if the provider control fails later.
-  controls = { usdCache: await checkWarmUsdCache(browser), usdRecovery: null, providerRecovery: null };
+  controls = { usdCache: await checkWarmUsdCache(browser), usdRecovery: null, providerRecovery: null, webRefresh: null };
   controls.usdRecovery = await checkUsdRecovery(browser);
   controls.providerRecovery = await checkProviderRecovery(browser);
+  controls.webRefresh = await checkStaticMarketRefresh(browser);
 }catch(error){results.push({status:'FAIL',reason:String(error.message||error)});}
 finally{
   await browser?.close().catch(()=>{});
   preview?.kill('SIGTERM');
-  const status=controls?.usdCache?.length===3&&controls?.usdRecovery?.length===4&&controls?.providerRecovery?.length===2&&results.length===widths.length&&results.every(row=>row.status==='PASS')?'PASS':'HOLD';
+  const status=controls?.usdCache?.length===3&&controls?.usdRecovery?.length===4&&controls?.providerRecovery?.length===2&&
+    controls?.webRefresh?.status==='PASS'&&results.length===widths.length&&results.every(row=>row.status==='PASS')?'PASS':'HOLD';
   await fs.mkdir(directory,{recursive:true});
   const report={status,checkedAt:new Date().toISOString(),verification:'built preview, external requests blocked or synthetic, fresh and seeded browser storage',results,controls};
   await fs.writeFile(directory+'/report.json',JSON.stringify(report,null,2)+'\n');
