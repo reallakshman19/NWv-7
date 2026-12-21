@@ -5,6 +5,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useTopics } from '../context/TopicContext.jsx';
 
 import HealthControl from './observability/HealthControl.jsx';
+import NavigationIcon from './NavigationIcon.jsx';
 import { APP_NAV_ITEMS as ALL_NAV_ITEMS } from '../config/navigation.js';
 
 function isActivePath(pathname, itemPath) {
@@ -41,7 +42,7 @@ function BottomNav() {
     const active = isActivePath(location.pathname, item.path);
     const contents = <>
       <span className="bottom-nav__icon" aria-hidden="true">
-        {item.icon}
+        <NavigationIcon icon={item.icon} />
         {unread > 0 && <span className="bottom-nav__unread">{unread > 99 ? '99+' : unread}</span>}
       </span>
       <span className="bottom-nav__label">{item.label}</span>

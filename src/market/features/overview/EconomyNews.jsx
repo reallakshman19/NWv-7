@@ -25,13 +25,11 @@ function readCachedBriefing() {
   return validateEconomyNews(cached).length ? null : cached;
 }
 
-export function EconomyNews() {
+function useEconomyReleases() {
   const [briefing, setBriefing] = useState(readCachedBriefing);
   const [status, setStatus] = useState('loading');
   const [viewTime,setViewTime] = useState(Date.now);
   const [revision,setRevision] = useState(0);
-  const [expanded, setExpanded] = useState(false);
-  const listId = useId();
 
   useEffect(()=>subscribeVisiblePublicationRefresh(['data/'+ECONOMY_NEWS_ASSET],()=>setRevision(value=>value+1)),[]);
   useEffect(()=>{if(briefing)markPublicationValueApplied(briefing);},[briefing]);
@@ -80,9 +78,17 @@ export function EconomyNews() {
   }, [revision]);
 
   const releases = recentEconomyNews(briefing, viewTime);
-  const visibleReleases = expanded ? releases : releases.slice(0, PREVIEW_HEADLINES);
   const checkedAt = briefing?.checkedAt;
   const delayed = checkedAt && viewTime - Date.parse(checkedAt) > 12 * 3600000;
+  return {releases,checkedAt,delayed,status};
+}
+
+export function EconomyNews({render}={}) {
+  const {releases,checkedAt,delayed,status}=useEconomyReleases();
+  const [expanded,setExpanded]=useState(false);
+  const listId=useId();
+  const visibleReleases=expanded?releases:releases.slice(0,PREVIEW_HEADLINES);
+  if(render)return render({releases,status,checkedAt});
   return (
     <div className="md3-economy">
       {(status === 'retained' || delayed) && releases.length > 0 && (

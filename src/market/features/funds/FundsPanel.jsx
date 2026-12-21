@@ -1,3 +1,5 @@
+import {usePortfolioMarketDay} from '../portfolio/usePortfolioMarketDay.js';
+import { useInstrumentMaster } from '../catalog/catalogStore.js';
 import { finishMarketWrite } from '../../contracts/localRecordReconciliation.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-05 Mutual Funds Panel Workspace
@@ -28,6 +30,8 @@ import {
   calculateMaxDrawdown,
   calculateAnnualizedVolatility
 } from './fundMath.js';
+import { ResearchIndicatorsPanel } from '../history/ResearchIndicatorsPanel.jsx';
+import { navSeriesQuality } from '../history/historyQuality.js';
 import { FundNavChart } from './FundNavChart.jsx';
 import { FundCompareModal } from './FundCompareModal.jsx';
 import { FundSipModal } from './FundSipModal.jsx';
@@ -168,15 +172,16 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
     return { trailing, mdd, vol };
   }, [currentHistory]);
 
+  const {master:instrumentMaster} = useInstrumentMaster();
   const localSuggestions = useMemo(() => {
     if (activeTab !== 'SEARCH') return [];
     return searchLocalFundSuggestions(searchQuery, {
       savedCodes: state.savedCodes,
       historyCache: state.historyCache,
       newestKnownNav: (code) => actions.newestKnownNav(code),
-      limit: 8,
+      limit: 8, instrumentMaster,
     });
-  }, [activeTab, searchQuery, state.savedCodes, state.historyCache, actions]);
+  }, [activeTab, searchQuery, state.savedCodes, state.historyCache, actions, instrumentMaster]);
 
   const filteredLocalSuggestions = useMemo(() => {
     if (searchResults.length === 0) return localSuggestions;
@@ -729,6 +734,9 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
                 onRangeChange={(range) => setHistoryRange(range)}
               />
 
+              <details><summary>NAV research indicators</summary>
+                <FundHistoryIndicators history={currentHistory}/>
+              </details>
               <MultiTierDeck
                 key={`research-fund-deck-${selectedResearchCode}`}
                 title={`${currentHistory.schemeName} · Verified Sources`}
@@ -1068,4 +1076,14 @@ export function FundsPanel({ initialCode = null, onNavigateWorkspace = null }) {
       />
     </div>
   );
+}
+
+function FundHistoryIndicators({history}) {
+  const today=usePortfolioMarketDay();
+  const measured=useMemo(()=>{
+    try {return navSeriesQuality(history.observations,{today});}
+    catch(error){return {error:error.message};}
+  },[history,today]);
+  if(measured.error)return <p role="alert">{measured.error}</p>;
+  return <ResearchIndicatorsPanel bars={measured.bars} quality={measured.quality} interval="1d" nav/>;
 }

@@ -142,6 +142,7 @@ export function getMarketSessionState({
         ageMinutes,
         holidayCalendarStatus,
         holidayCalendarYear: parts.year,
+        withinContinuousHours: false,
     };
 
     // NSE's 2026 special Muhurat Sunday session has a separately notified
@@ -181,6 +182,7 @@ export function getMarketSessionState({
     // confirmation of trading, even when the official holiday list is complete.
     return {
         ...baseState,
+        withinContinuousHours: currentMinutes < MARKET_CLOSE_MINUTES,
         label: verifiedHolidayYear ? 'Scheduled NSE Hours' : 'Indicative NSE Hours',
         tone: verifiedHolidayYear ? 'muted' : 'warning',
         reason: verifiedHolidayYear

@@ -1,9 +1,9 @@
+import {normalizeListingIdentity,listingFingerprint,portfolioPositionKey,parsePortfolioPositionKey} from './listingIdentity.js';
+import { relieveFifoBasis } from './portfolioLots.js';
+import {markSourceIsVerified} from './localSourceMark.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-04 Portfolio Accounting Engine
- * Pure, deterministic long-only equity accounting using moving weighted-average cost basis.
- *
- * NOTE: Analytical P&L only. Moving weighted-average cost is NOT tax-calculated capital gains
- * (Indian Income Tax Act Sec 45(2A) requires FIFO for tax-grade reporting).
+ * Pure, deterministic long-only FIFO accounting for analytical portfolio tracking.
  */
 
 import {
@@ -12,6 +12,26 @@ import {
 } from '../../contracts/instrumentIdentity.js';
 
 const round4 = (val) => Math.round(val * 10000) / 10000;
+
+export function isInrCurrency(value) {
+  return value == null || (typeof value === 'string' && ['', 'INR'].includes(value.trim().toUpperCase()));
+}
+
+function hasLedgerPrecision(input, value, places) {
+  const scale = 10 ** places;
+  const scaled = Math.round(value * scale);
+  if (!Number.isSafeInteger(scaled) || scaled / scale !== value) return false;
+  if (typeof input !== 'string') return true;
+
+  // Check the entered digits as well as Number's representation of them.
+  const match = /^[+-]?(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(input.trim());
+  if (!match || !(match[1] || match[2])) return false;
+  const fraction = match[2] ?? '';
+  const digits = match[1] + fraction;
+  if (!/[1-9]/.test(digits)) return true;
+  const trailingZeros = digits.length - digits.replace(/0+$/, '').length;
+  return fraction.length - Number(match[3] ?? 0) - trailingZeros <= places;
+}
 
 export const TRANSACTION_TYPES = Object.freeze(['BUY', 'SELL']);
 export const VALUATION_STATUSES = Object.freeze(['COMPLETE', 'PARTIAL', 'LIQUIDATED', 'INVALID']);
@@ -28,6 +48,7 @@ export function validateTransactionInputs(input) {
   }
 
   const errors = [];
+  if (!isInrCurrency(input.currency)) errors.push('Trades support INR only');
 
   // 1. Transaction Type
   const type = typeof input.type === 'string' ? input.type.trim().toUpperCase() : '';
@@ -85,21 +106,16 @@ export function validateTransactionInputs(input) {
 
   // 5. Quantity (positive integer for equities; up to 4 decimals for mutual funds)
   const isFund = parsed?.type === 'FUND';
-  const rawQuantity = Number(input.quantity);
-  let quantity = rawQuantity;
-  if (!Number.isFinite(rawQuantity) || rawQuantity <= 0) {
+  const quantity = Number(input.quantity);
+  if (!Number.isFinite(quantity) || quantity <= 0) {
     errors.push(isFund ? 'Mutual fund units must be greater than 0' : 'Quantity must be a positive integer greater than 0');
   } else if (isFund) {
-    const scaledQty = Math.round(rawQuantity * 10000);
-    const roundedQty = scaledQty / 10000;
-    if (!Number.isSafeInteger(scaledQty) || scaledQty <= 0) {
+    if (!Number.isSafeInteger(Math.round(quantity * 10000))) {
       errors.push('Mutual fund units exceed safe accounting range');
-    } else if (Math.abs(rawQuantity - roundedQty) > 1e-6) {
+    } else if (!hasLedgerPrecision(input.quantity, quantity, 4)) {
       errors.push('Mutual fund units cannot have more than 4 decimal places');
-    } else {
-      quantity = roundedQty;
     }
-  } else if (!Number.isSafeInteger(rawQuantity)) {
+  } else if (!hasLedgerPrecision(input.quantity, quantity, 0)) {
     errors.push('Quantity must be a positive integer greater than 0');
   }
 
@@ -107,25 +123,20 @@ export function validateTransactionInputs(input) {
   const price = Number(input.price);
   if (!Number.isFinite(price) || price <= 0 || !Number.isSafeInteger(Math.round(price * 10000)) || Math.round(price * 10000) <= 0) {
     errors.push('Unit price must be a positive number greater than 0');
-  } else {
-    const roundedPrice = Math.round(price * 10000) / 10000;
-    if (Math.abs(price - roundedPrice) > 1e-6) {
-      errors.push('Unit price cannot have more than 4 decimal places');
-    }
+  } else if (!hasLedgerPrecision(input.price, price, 4)) {
+    errors.push('Unit price cannot have more than 4 decimal places');
   }
 
-  // 7. Brokerage / Statutory Fees (non-negative number >= 0, default 0, max 2 decimal places)
-  let fee = 0;
-  if (input.fee !== undefined && input.fee !== null && input.fee !== '') {
+  // 7. Brokerage / Statutory Fees (non-negative number >= 0, unknown kept null, max 2 decimal places)
+  let fee = null;
+  if (input.fee != null && !(typeof input.fee==='string'&&input.fee.trim()==='')) {
     const feeNum = Number(input.fee);
     if (!Number.isFinite(feeNum) || feeNum < 0 || !Number.isSafeInteger(Math.round(feeNum * 100))) {
       errors.push('Fee must be a non-negative number');
+    } else if (!hasLedgerPrecision(input.fee, feeNum, 2)) {
+      errors.push('Fee cannot have more than 2 decimal places');
     } else {
-      const roundedFee = Math.round(feeNum * 100) / 100;
-      if (Math.abs(feeNum - roundedFee) > 1e-4) {
-        errors.push('Fee cannot have more than 2 decimal places');
-      }
-      fee = roundedFee;
+      fee = feeNum;
     }
   }
 
@@ -134,9 +145,12 @@ export function validateTransactionInputs(input) {
     ? (Number.isFinite(quantity) && quantity > 0 && Number.isSafeInteger(Math.round(quantity * 10000)))
     : (Number.isSafeInteger(quantity) && quantity > 0);
   if (Number.isFinite(price) && scaledQtyValid &&
-      !Number.isSafeInteger(Math.round((quantity * price + fee) * 100))) {
+      !Number.isSafeInteger(Math.round((quantity * price + (fee ?? 0)) * 100))) {
     errors.push('Trade value exceeds safe accounting range');
   }
+
+  let listingIdentity=null;
+  if(input.listingIdentity!=null)try{listingIdentity=normalizeListingIdentity(input.listingIdentity,parsed?.key);}catch(error){errors.push(error.message);}
 
   // 8. Notes (optional string, max 280 chars)
   let notes = '';
@@ -158,13 +172,14 @@ export function validateTransactionInputs(input) {
     id: input.id || `tx_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
     type,
     instrumentKey: parsed.key,
+    ...(listingIdentity?{listingIdentity}:{}),
     exchange: parsed.exchange,
     symbol: parsed.symbol,
     date: dateStr,
     sequenceIndex,
     quantity,
-    price: Math.round(price * 10000) / 10000,
-    fee: Math.round(fee * 100) / 100,
+    price,
+    fee,
     notes,
     createdAt: input.createdAt || new Date().toISOString()
   };
@@ -177,7 +192,7 @@ export function validateTransactionInputs(input) {
  * Do not allow invalid calendar days or non-finite monetary values into replay.
  */
 export function validateManualPriceMark(instrumentKey, price, asOfDate, recordedAt = null) {
-  const parsed = typeof instrumentKey === 'string' ? parsePortfolioInstrumentKey(instrumentKey) : null;
+  const parsed = parsePortfolioPositionKey(instrumentKey)?.parsed;
   if (!parsed) return { ok: false, error: 'Invalid instrument key for manual price mark' };
 
   const numericPrice = Number(price);
@@ -236,7 +251,7 @@ export function sortTransactions(transactions) {
 }
 
 /**
- * Replays transaction ledger to compute long-only moving weighted-average cost basis and valuation.
+ * Replays the trade ledger to compute long-only FIFO cost basis and valuation.
  * If an oversell occurs (sell quantity > current quantity), the instrument is flagged as INVALID_LEDGER
  * and portfolio totals depending on valid state are marked unavailable (fail-closed).
  *
@@ -248,16 +263,19 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
   const sorted = sortTransactions(transactions);
 
   // Group transactions by instrument key
-  const positionsMap = new Map();
+  const positionsMap = new Map(),seenIds=new Set();
+  const acquisitionLots = new Map();
 
   for (const rawTx of sorted) {
-    const key = rawTx.instrumentKey;
-    if (!key) continue;
+    const base = rawTx.instrumentKey;
+    if (!base) continue;
+    let key=base,invalidIdentity=false;
+    try{key=portfolioPositionKey(rawTx);}catch{invalidIdentity=true;}
 
     if (!positionsMap.has(key)) {
-      const parsed = parsePortfolioInstrumentKey(key) || { exchange: 'UNKNOWN', symbol: key, type: 'EQUITY' };
+      const parsed = parsePortfolioInstrumentKey(base) || { exchange: 'UNKNOWN', symbol: base, type: 'EQUITY' };
       positionsMap.set(key, {
-        instrumentKey: key,
+        instrumentKey: base,positionKey:key,listingIdentity:rawTx.listingIdentity??null,
         exchange: parsed.exchange,
         symbol: parsed.symbol,
         assetType: parsed.type,
@@ -268,6 +286,8 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
         averageCost: 0,
         realizedPnL: 0,
         totalFeesPaid: 0,
+        unknownFees: false,
+        listingFingerprint: null,
         status: 'VALID',
         oversellDeficit: 0,
         invalidReason: null,
@@ -278,25 +298,39 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
 
     const pos = positionsMap.get(key);
     pos.transactionCount += 1;
+    if(invalidIdentity){pos.status='INVALID_LEDGER';pos.invalidReason='Invalid listing identity';continue;}
+    if(rawTx.id&&seenIds.has(rawTx.id)){pos.status='INVALID_LEDGER';pos.invalidReason='Repeated transaction ID';pos.invalidTxId=rawTx.id;continue;}
+    if(rawTx.id)seenIds.add(rawTx.id);
 
     // If position already failed into invalid ledger, stop updating accounting numbers
     if (pos.status === 'INVALID_LEDGER') {
       continue;
     }
 
+    const fingerprint=listingFingerprint(rawTx.listingIdentity);
+    if(fingerprint&&pos.listingFingerprint&&fingerprint!==pos.listingFingerprint){
+      pos.status='INVALID_LEDGER';pos.invalidReason='Conflicting exact listing identities';pos.invalidTxId=rawTx.id;continue;
+    }
+    if(fingerprint)pos.listingFingerprint=fingerprint;
     const qty = Number(rawTx.quantity);
     const price = Number(rawTx.price);
-    const fee = Number(rawTx.fee || 0);
+    const feeUnknown = rawTx.fee == null || typeof rawTx.fee==='string'&&rawTx.fee.trim()==='';
+    pos.unknownFees ||= feeUnknown;
+    const fee = feeUnknown ? 0 : Number(rawTx.fee);
 
     if (rawTx.type === 'BUY') {
       const buyOutflow = qty * price + fee;
+      const lots = acquisitionLots.get(key) ?? [];
+      lots.push({ units: qty, basis: buyOutflow });
+      acquisitionLots.set(key, lots);
       pos.currentQty = round4(pos.currentQty + qty);
       pos.totalPurchasedQty = round4(pos.totalPurchasedQty + qty);
       pos.remainingCostBasis += buyOutflow;
       pos.totalFeesPaid += fee;
       pos.averageCost = pos.currentQty > 0 ? pos.remainingCostBasis / pos.currentQty : 0;
     } else if (rawTx.type === 'SELL') {
-      if (qty - pos.currentQty > 1e-6) {
+      const sale = relieveFifoBasis(acquisitionLots.get(key) ?? [], qty);
+      if (!sale) {
         // Fail-closed oversell error!
         pos.status = 'INVALID_LEDGER';
         pos.oversellDeficit = round4(qty - pos.currentQty);
@@ -305,18 +339,13 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
         continue;
       }
 
-      const qtyToSell = Math.min(qty, pos.currentQty);
-      // Proportional cost relief under moving weighted-average method
-      const unitCost = pos.currentQty > 0 ? pos.remainingCostBasis / pos.currentQty : 0;
-      const costRelieved = qtyToSell * unitCost;
+      acquisitionLots.set(key, sale.lots);
+      const netSellInflow = qty * price - fee;
+      const tradeRealizedPnL = netSellInflow - sale.basis;
 
-      // Net sell cash inflow (proceeds net of fee)
-      const netSellInflow = (qtyToSell * price) - fee;
-      const tradeRealizedPnL = netSellInflow - costRelieved;
-
-      pos.currentQty = round4(pos.currentQty - qtyToSell);
-      pos.totalSoldQty = round4(pos.totalSoldQty + qtyToSell);
-      pos.remainingCostBasis -= costRelieved;
+      pos.currentQty = round4(pos.currentQty - qty);
+      pos.totalSoldQty = round4(pos.totalSoldQty + qty);
+      pos.remainingCostBasis -= sale.basis;
       pos.realizedPnL += tradeRealizedPnL;
       pos.totalFeesPaid += fee;
 
@@ -360,8 +389,8 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
     if (pos.currentQty > 0) {
       activeHoldingsCount += 1;
 
-      const mark = manualPriceMarks[pos.instrumentKey];
-      if (mark && Number.isFinite(mark.price) && mark.price > 0 &&
+      const mark = manualPriceMarks[pos.positionKey];
+      if (mark && markSourceIsVerified(mark) && Number.isFinite(mark.price) && mark.price > 0 &&
           Number.isSafeInteger(Math.round(pos.currentQty * mark.price * 100))) {
         pos.currentPrice = mark.price;
         pos.currentValue = Math.round(pos.currentQty * mark.price * 100) / 100;
@@ -391,6 +420,10 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
       pos.hasValuation = true;
     }
 
+    if(pos.unknownFees){
+      pos.remainingCostBasis=null;pos.averageCost=null;pos.realizedPnL=null;pos.totalFeesPaid=null;
+      pos.unrealizedPnL=null;pos.unrealizedPnLPercent=null;
+    }
     positions.push(pos);
   }
 
@@ -398,7 +431,7 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
   positions.sort((a, b) => {
     if (a.currentQty > 0 && b.currentQty === 0) return -1;
     if (a.currentQty === 0 && b.currentQty > 0) return 1;
-    return b.remainingCostBasis - a.remainingCostBasis || a.instrumentKey.localeCompare(b.instrumentKey);
+    return b.remainingCostBasis - a.remainingCostBasis || a.positionKey.localeCompare(b.positionKey);
   });
 
   // Determine portfolio-level valuation and validity status
@@ -431,19 +464,21 @@ export function replayPortfolio(transactions = [], manualPriceMarks = {}) {
     finalUnrealizedPnLPercent = null;
   }
 
+  const hasUnknownFees=positions.some(p=>p.unknownFees);
   return {
+    hasUnknownFees,
     validity,
     hasInvalidLedger,
     valuationStatus,
     activeHoldingsCount,
     totalHoldingsCount: positions.length,
     transactionsCount: sorted.length,
-    totalRemainingCostBasis: Math.round(totalRemainingCostBasis * 100) / 100,
-    totalRealizedPnL: Math.round(totalRealizedPnL * 100) / 100,
-    totalFeesPaid: Math.round(totalFeesPaid * 100) / 100,
+    totalRemainingCostBasis: hasUnknownFees?null:Math.round(totalRemainingCostBasis * 100) / 100,
+    totalRealizedPnL: hasUnknownFees?null:Math.round(totalRealizedPnL * 100) / 100,
+    totalFeesPaid: hasUnknownFees?null:Math.round(totalFeesPaid * 100) / 100,
     totalCurrentValue: finalCurrentValue,
-    totalUnrealizedPnL: finalUnrealizedPnL,
-    totalUnrealizedPnLPercent: finalUnrealizedPnLPercent,
+    totalUnrealizedPnL: hasUnknownFees?null:finalUnrealizedPnL,
+    totalUnrealizedPnLPercent: hasUnknownFees?null:finalUnrealizedPnLPercent,
     positions,
     sortedTransactions: sorted
   };

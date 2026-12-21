@@ -1,3 +1,4 @@
+import { useInstrumentMaster } from '../catalog/catalogStore.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { formatMarketTimestamp } from '../../../utils/marketSession.js';
 import { OPEN_SOURCE_REFERENCE_LINKS } from '../../../services/marketFreeOpenPolicy.js';
@@ -60,18 +61,19 @@ export function FundQuickSearch() {
     }
   };
 
+  const {master:instrumentMaster} = useInstrumentMaster();
   const localSuggestions = useMemo(() => {
     if (query.trim().length < 2) return [];
     const matches = searchLocalFundSuggestions(query, {
       savedCodes: state.savedCodes,
       historyCache: state.historyCache,
       newestKnownNav: (code) => actions.newestKnownNav(code),
-      limit: 6,
+      limit: 6, instrumentMaster,
     });
     if (!results?.length) return matches;
     const liveCodes = new Set(results.map((item) => String(item.schemeCode)));
     return matches.filter((item) => !liveCodes.has(String(item.schemeCode)));
-  }, [query, results, state.savedCodes, state.historyCache, actions]);
+  }, [query, results, state.savedCodes, state.historyCache, actions, instrumentMaster]);
 
   const navStatus = state.navByCode[selected?.code]?.status;
   const nav = selected ? actions.newestKnownNav(selected.code) : null;

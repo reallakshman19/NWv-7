@@ -7,6 +7,7 @@ import React from 'react';
 import { usePortfolioStore } from './portfolioStore.js';
 import { describePortfolioValuation } from './portfolioValuation.js';
 import { usePortfolioMarketDay } from './usePortfolioMarketDay.js';
+import { useVerifiedPortfolioMarks } from './useVerifiedPortfolioMarks.js';
 
 export function PortfolioSummary({ onOpenPortfolio }) {
   const { state } = usePortfolioStore();
@@ -15,7 +16,7 @@ export function PortfolioSummary({ onOpenPortfolio }) {
   const marketDay = usePortfolioMarketDay();
   const replayed = describePortfolioValuation(
     activePortfolio?.transactions || [],
-    activePortfolio?.manualPriceMarks || {},
+    useVerifiedPortfolioMarks(activePortfolio),
     marketDay
   );
 
@@ -62,7 +63,7 @@ export function PortfolioSummary({ onOpenPortfolio }) {
         </div>
 
         <div className="portfolio-metric-col">
-          <span className="portfolio-metric-label" title="Moving weighted-average remaining cost basis (analytical only)">
+          <span className="portfolio-metric-label" title="FIFO remaining cost basis (analytical only)">
             Remaining Cost Basis
           </span>
           <span className="portfolio-metric-val">{formatCurrency(replayed.totalRemainingCostBasis)}</span>
@@ -82,7 +83,7 @@ export function PortfolioSummary({ onOpenPortfolio }) {
         <div className="portfolio-metric-col">
           <span className="portfolio-metric-label">Realized P&L</span>
           <span className={`portfolio-metric-val ${replayed.totalRealizedPnL >= 0 ? 'profit' : 'loss'}`}>
-            {replayed.totalRealizedPnL >= 0 ? '+' : ''}{formatCurrency(replayed.totalRealizedPnL)}
+            {replayed.totalRealizedPnL!=null&&replayed.totalRealizedPnL >= 0 ? '+' : ''}{formatCurrency(replayed.totalRealizedPnL)}
           </span>
         </div>
       </div>

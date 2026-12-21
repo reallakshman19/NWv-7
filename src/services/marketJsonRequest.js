@@ -19,6 +19,7 @@ export async function boundedMarketJson(url, {
       if (!response?.ok) {
         const error = new Error(`Source returned HTTP ${response?.status ?? 'unavailable'}`);
         error.status = response?.status;
+        error.retryAfter = response?.headers?.get?.('Retry-After') ?? null;
         throw error;
       }
       const size = Number(response.headers?.get?.('content-length'));

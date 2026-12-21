@@ -18,6 +18,7 @@ for (const label of [
   'Up Ahead',
   'Planner',
   'Market',
+  'Market_NEW',
   'Weather',
   'Settings',
   'Newspaper',
@@ -35,6 +36,7 @@ for (const path of [
   '/up-ahead',
   '/my-planner',
   '/markets',
+  '/market-new',
   '/weather',
   '/settings',
   '/newspaper',
@@ -48,9 +50,12 @@ for (const path of [
 
 const app = read('src/App.jsx');
 const more = read('src/pages/MorePage.jsx');
-assert(new Set(APP_NAV_ITEMS.map(item => item.path)).size === 12, 'Navigation paths must be unique');
+assert(new Set(APP_NAV_ITEMS.map(item => item.path)).size === APP_NAV_ITEMS.length, 'Navigation paths must be unique');
 assert(APP_NAV_ITEMS.every(item => app.includes(`path="${item.path}"`)), 'Navigation entries must resolve to registered routes');
-assert(MORE_NAV_ITEMS.map(item => item.path).join(',') === '/newspaper,/markets,/tech-social,/weather,/settings', 'More destinations/order drifted');
+assert(APP_NAV_ITEMS.at(-1)?.path === '/markets', 'Market classic must be the last app tab');
+assert(MORE_NAV_ITEMS.map(item => item.path).join(',') === '/newspaper,/market-new,/tech-social,/weather,/settings,/markets', 'More destinations/order drifted');
+const marketIcon = APP_NAV_ITEMS.find(item => item.path === '/market-new').icon;
+assert(marketIcon === 'candlestick' && APP_NAV_ITEMS.filter(item => item.icon === marketIcon).length === 1, 'Market_NEW must have a distinct candlestick icon');
 assert(more.includes('MORE_NAV_ITEMS.map') && bottomNav.includes('APP_NAV_ITEMS as ALL_NAV_ITEMS'), 'Both menus must read the same registry');
 
 assert(
@@ -77,7 +82,7 @@ console.log(JSON.stringify({
   status: 'PASS',
   checked: 'BottomNav slice',
   guarantees: [
-    'all 12 tabs retained',
+    'all app tabs retained with Market classic last',
     'desktop override uses resolved layoutMode',
     'mobile nav still uses same complete item list',
     'active path matching preserved',

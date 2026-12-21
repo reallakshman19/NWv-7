@@ -114,7 +114,7 @@ describe('Portfolio Demo Sample — Stocks & Mutual Funds Validation', () => {
     ).toBe(false);
   });
 
-  it('computes deterministic moving average, realized P&L, fractional liquidation, XIRR, and CSV round-trip on the Demo Sample', () => {
+  it('computes FIFO basis, realized P&L, fractional liquidation, XIRR, and CSV round-trip on the Demo Sample', () => {
     const asOfDay = portfolioMarketDay();
     const payload = buildDemoSamplePortfolioPayload(asOfDay);
 
@@ -148,8 +148,10 @@ describe('Portfolio Demo Sample — Stocks & Mutual Funds Validation', () => {
     // Check individual positions: NSE:RELIANCE = 15 shares left, FUND:122639 = 225.0000 units left
     const rel = val.positions.find((p) => p.instrumentKey === 'NSE:RELIANCE');
     expect(rel.currentQty).toBe(15);
-    expect(rel.averageCost).toBe(1282.5);
-    expect(rel.realizedPnL).toBe(667.5);
+    // The five sold shares consume half of the 12,425 INR first lot.
+    // The 13,225 INR second lot remains intact, and net sale proceeds are 7,080 INR.
+    expect(rel.averageCost).toBe(1295.8333);
+    expect(rel.realizedPnL).toBe(867.5);
     expect(rel.currentValue).toBe(20775);
 
     const ppfcf = val.positions.find((p) => p.instrumentKey === 'FUND:122639');
@@ -196,7 +198,7 @@ describe('Portfolio Demo Sample — Stocks & Mutual Funds Validation', () => {
     expect(reimported.transactions.find((t) => t.instrumentKey === 'FUND:122639' && t.type === 'BUY')?.quantity).toBe(145.672);
   });
 
-  it('loads the Demo Sample from PortfolioPanel, filters Stocks vs Mutual Funds, adds fractional MF trade, and syncs live AMFI NAVs', async () => {
+  it('loads the Demo Sample from PortfolioPanel, filters Stocks vs Mutual Funds, adds fractional MF trade, and rejects unqualified NAV marks', async () => {
     const today = portfolioMarketDay();
     const ddMmYyyy = today.split('-').reverse().join('-');
     const fetchMock = vi.fn(async (url) => {
@@ -264,11 +266,13 @@ describe('Portfolio Demo Sample — Stocks & Mutual Funds Validation', () => {
     const fundRow = screen.getByText('FUND:122639').closest('tr');
     expect(within(fundRow).getByText('235.25')).toBeTruthy();
 
-    // Sync live AMFI EOD NAVs for both mutual funds via MFapi mock
-    fireEvent.click(screen.getByRole('button', { name: 'Sync MF NAVs' }));
+    // Existing mocked NAVs have no authentic receipt. Verify they cannot update the ledger.
+    fireEvent.click(screen.getByRole('button', { name: 'Review MF NAVs' }));
     await waitFor(() => {
-      expect(screen.getByText(/Synced latest AMFI NAV for 2 mutual fund\(s\)/)).toBeTruthy();
+      expect(screen.getByRole('heading',{name:'Review reported NAV marks'})).toBeTruthy();
     });
-    expect(within(fundRow).getByText('₹91.25')).toBeTruthy();
+    expect(screen.getByRole('button',{name:'Apply eligible dated NAV marks'}).disabled).toBe(true);
+    expect(within(fundRow).queryByText('₹91.25')).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'Cancel preview'}));
   });
 });

@@ -60,7 +60,7 @@ describe('WP-04 Portfolio Certification Test Suite', () => {
     expect(screen.getByText('₹10,020.00')).toBeDefined();
   });
 
-  it('WP04-T03 PortfolioSummary displays Oversell Error banner when oversell occurs', () => {
+  it('WP04-T03 rejects oversells before posting and still flags older invalid ledgers', () => {
     portfolioStore.addTransaction('default', {
       type: 'BUY',
       instrumentKey: 'NSE:TCS',
@@ -68,17 +68,44 @@ describe('WP-04 Portfolio Certification Test Suite', () => {
       quantity: 5,
       price: 2000
     });
-    portfolioStore.addTransaction('default', {
+    const existing = localStorage.getItem(PORTFOLIO_STORAGE_KEY);
+    const invalidSale = {
+      id: 'legacy-sell',
       type: 'SELL',
       instrumentKey: 'NSE:TCS',
       date: '2026-01-02',
       quantity: 10, // oversell
       price: 2100
-    });
+    };
+    const rejected = portfolioStore.addTransaction('default', invalidSale);
+    expect(rejected.ok).toBe(false);
+    expect(rejected.error).toContain('with 5 available');
+    expect(localStorage.getItem(PORTFOLIO_STORAGE_KEY)).toBe(existing);
+    expect(portfolioStore.getActivePortfolio().transactions).toHaveLength(1);
 
+    portfolioStore.getActivePortfolio().transactions.push(invalidSale);
+    portfolioStore.updateSnapshot();
     render(<PortfolioSummary onOpenPortfolio={vi.fn()} />);
     expect(screen.getByText('Oversell Error')).toBeDefined();
     expect(screen.getByRole('alert')).toBeDefined();
+  });
+
+  it('rejects edits, deletions and imports that would oversell without changing stored transactions', () => {
+    const buy = { id:'b', type:'BUY', instrumentKey:'NSE:TCS', date:'2026-01-02', quantity:5, price:100, fee:0 };
+    const sale = { ...buy, id:'s', type:'SELL', date:'2026-01-03', quantity:4 };
+    expect(portfolioStore.addTransaction('default', buy).ok).toBe(true);
+    expect(portfolioStore.addTransaction('default', sale).ok).toBe(true);
+    const before = localStorage.getItem(PORTFOLIO_STORAGE_KEY);
+    expect(portfolioStore.updateTransaction('default', 'b', { ...buy, quantity:3 }).ok).toBe(false);
+    expect(portfolioStore.deleteTransaction('default', 'b').ok).toBe(false);
+    expect(portfolioStore.importCsv('default',
+      'Type,Exchange,Symbol,Date,Quantity,Price,Fee,TransactionId\nSELL,NSE,TCS,2026-01-04,2,100,0,s2').ok).toBe(false);
+    expect(portfolioStore.importCsv('default',
+      'Type,Exchange,Symbol,Date,Quantity,Price,Fee,Currency\nBUY,NSE,TCS,2026-01-04,2,100,0,USD').ok).toBe(false);
+    expect(portfolioStore.importJson(JSON.stringify({
+      version:1, portfolio:{ name:'Invalid ledger', transactions:[sale], manualPriceMarks:{} }
+    }), 'NEW_PORTFOLIO').ok).toBe(false);
+    expect(localStorage.getItem(PORTFOLIO_STORAGE_KEY)).toBe(before);
   });
 
   it('WP04-T04 PortfolioPanel renders header, analytical disclaimer, and metrics grid', () => {
@@ -90,7 +117,7 @@ describe('WP-04 Portfolio Certification Test Suite', () => {
 
     // Mandatory analytical disclaimer mentioning IT Act Sec 45(2A)
     const disclaimer = screen.getByRole('note');
-    expect(disclaimer.textContent).toContain('moving weighted-average cost basis');
+    expect(disclaimer.textContent).toContain('first-in, first-out (FIFO) cost basis');
     expect(disclaimer.textContent).toContain('Sec 45(2A)');
 
     // Metrics grid

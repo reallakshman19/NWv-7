@@ -3,6 +3,8 @@ import {spawn} from 'node:child_process';
 import {chromium,devices} from 'playwright';
 
 const base='http://127.0.0.1:4293/';
+const tabPaths=['/','/insight','/up-ahead','/my-planner','/market-new','/weather','/newspaper',
+  '/tech-social','/settings','/following','/refresh','/more','/markets'];
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4293','--strictPort','--outDir',process.env.NAV_LOOP_DIST||'dist'],{stdio:'inherit'});
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 let browser;
@@ -21,7 +23,7 @@ try {
     const rail=nav.locator('.bottom-nav__items');
     const primary=rail.locator('[data-nav-cycle="primary"]');
     await primary.getByRole('link',{name:'Main',exact:true}).waitFor();
-    assert.equal(await nav.getByRole('link').count(),12);
+    assert.deepEqual(await nav.getByRole('link').evaluateAll(links=>links.map(link=>link.dataset.navPath)),tabPaths);
     assert.equal(await rail.locator('[data-nav-copy] a,[data-nav-copy] button,[data-nav-copy] [tabindex]').count(),0);
     const length=await primary.evaluate(n=>n.getBoundingClientRect().width);
     assert.ok(Math.abs(await rail.evaluate(n=>n.scrollLeft)-length)<2,'initial view shows Main first');
@@ -54,10 +56,12 @@ try {
     const main=primary.getByRole('link',{name:'Main',exact:true});
     await main.focus();
     // Keyboard still walks the one canonical set, including the final tab.
-    for(let i=0;i<11;i++)await page.keyboard.press('Tab');
-    assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('data-nav-path')),'/more');
-    const more=primary.getByRole('link',{name:'More',exact:true});
-    const visible=await more.evaluate(n=>{const a=n.getBoundingClientRect(),b=n.closest('.bottom-nav__items').getBoundingClientRect();return a.right>b.left&&a.left<b.right;});
+    for(const path of tabPaths.slice(1)){
+      await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('data-nav-path')),path);
+    }
+    const classic=primary.getByRole('link',{name:'Market',exact:true});
+    const visible=await classic.evaluate(n=>{const a=n.getBoundingClientRect(),b=n.closest('.bottom-nav__items').getBoundingClientRect();return a.right>b.left&&a.left<b.right;});
     assert.ok(visible);
     // Tap Main on the duplicated side of the real seam.
     await rail.evaluate((n,w)=>{document.activeElement.blur();n.scrollLeft=2*w-60;},length);
@@ -65,14 +69,14 @@ try {
     await page.waitForURL(u=>u.hash==='#/'||u.hash==='');
     assert.deepEqual(errors,[]);
     await page.close();
-    console.log('PASS '+width+'px: two native swipes, seam tap, 12 keyboard links');
+    console.log('PASS '+width+'px: two native swipes, seam tap, '+tabPaths.length+' keyboard links');
   }
   const desktop=await browser.newPage({viewport:{width:1440,height:900},serviceWorkers:'block'});
   await desktop.goto(base+'#/more',{waitUntil:'domcontentloaded'});
   const nav=desktop.getByRole('navigation',{name:'Desktop navigation'});
   await nav.waitFor();
   assert.equal(await nav.locator('[data-nav-copy]').count(),0);
-  assert.equal(await nav.locator('a').count(),12);
+  assert.deepEqual(await nav.locator('a').evaluateAll(links=>links.map(link=>link.dataset.navPath)),tabPaths);
   await desktop.close();
-  console.log('PASS desktop: one unchanged set of links');
+  console.log('PASS desktop: one set of links in the expected order');
 } finally {await browser?.close();server.kill();}

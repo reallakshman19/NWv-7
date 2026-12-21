@@ -28,6 +28,7 @@ const UpAheadPage = React.lazy(() => loadLazyRoute(() => import('./pages/UpAhead
 const MyPlannerPage = React.lazy(() => loadLazyRoute(() => import('./pages/MyPlannerPage')));
 const WeatherPage = React.lazy(() => loadLazyRoute(() => import('./pages/WeatherPage')));
 const MarketPage = React.lazy(() => loadLazyRoute(() => import('./pages/MarketPage')));
+const MarketNewPage = React.lazy(() => loadLazyRoute(() => import('./pages/MarketNewPage')));
 const TechSocialPage = React.lazy(() => loadLazyRoute(() => import('./pages/TechSocialPage')));
 const NewspaperPage = React.lazy(() => loadLazyRoute(() => import('./pages/NewspaperPage')));
 const SettingsPage = React.lazy(() => loadLazyRoute(() => import('./pages/SettingsPage')));
@@ -184,6 +185,15 @@ function App() {
                           element={
                             <ErrorBoundary label="Markets">
                               <MarketPage />
+                            </ErrorBoundary>
+                          }
+                        />
+
+                        <Route
+                          path="/market-new"
+                          element={
+                            <ErrorBoundary label="Market_NEW">
+                              <MarketNewPage />
                             </ErrorBoundary>
                           }
                         />

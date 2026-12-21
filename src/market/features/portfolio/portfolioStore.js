@@ -1,3 +1,5 @@
+import {validLocalSourceMark,hasVerifiedLocalSourceMark} from './localSourceMark.js';
+import { validateSourceReceipt } from '../../contracts/sourceReceipt.js';
 /**
  * NewsnWeather Market Desk R2.1 - WP-04 Portfolio Store & Persistence
  * Manages portfolio state, transactions ledger, manual price marks,
@@ -11,7 +13,10 @@ import { useSyncExternalStore } from 'react';
 import { DEMO_PORTFOLIO_ID, isDemoSamplePortfolio } from './demoSamplePortfolio.js';
 import { reconcilePortfolioRecords, retainMarketConflict, listMarketConflicts, sameRecord, runMarketWrite } from '../../contracts/localRecordReconciliation.js';
 import { MARKET_R21_STORAGE_KEYS } from '../../contracts/storagePolicy.js';
-import { validateTransactionInputs, validateManualPriceMark, replayPortfolio, sortTransactions } from './portfolioAccounting.js';
+import { isInrCurrency, validateTransactionInputs, validateManualPriceMark, replayPortfolio, sortTransactions } from './portfolioAccounting.js';
+import { findNewOversell } from './portfolioEvents.js';
+import { readEvents } from './portfolioEventStore.js';
+import { readWorkspaceRoot, workspaceGeneration } from '../../contracts/marketWorkspaceState.js';
 
 export const PORTFOLIO_STORAGE_KEY = MARKET_R21_STORAGE_KEYS.portfolio; // 'newsapp.market-portfolio.v1'
 export const MAX_PORTFOLIOS = 5;
@@ -88,6 +93,64 @@ export function desanitizeCsvCell(cell) {
   return str.trim();
 }
 
+export function prepareImportedPortfolios(incomingPortfolios) {
+  const validatedPortfolios = [];
+  for (const p of incomingPortfolios) {
+    if (!p?.name || typeof p.name !== 'string') {
+      return { ok: false, errors: ['Portfolio missing valid name'] };
+    }
+    if (!isInrCurrency(p.currency)) return { ok: false, errors: ['Portfolio imports support INR only'] };
+    const validTxList = [];
+    if (Array.isArray(p.transactions)) {
+      for (let i = 0; i < p.transactions.length; i++) {
+        const res = validateTransactionInputs(p.transactions[i]);
+        if (!res.ok) {
+          return { ok: false, errors: [`Portfolio "${p.name}" transaction #${i + 1} invalid: ${res.errors.join(', ')}`] };
+        }
+        if(validTxList.some(t=>t.id===res.sanitized.id))return {ok:false,errors:['Repeated transaction ID in JSON import']};
+        validTxList.push(res.sanitized);
+      }
+    }
+
+    const validatedMarks = {};
+    if (p.manualPriceMarks != null) {
+      if (typeof p.manualPriceMarks !== 'object' || Array.isArray(p.manualPriceMarks)) {
+        return { ok: false, errors: [`Portfolio "${p.name}" manual marks must be an object`] };
+      }
+      for (const [key, mark] of Object.entries(p.manualPriceMarks)) {
+        const res = validateManualPriceMark(key, mark?.price, mark?.asOfDate, mark?.recordedAt);
+        if (!res.ok) {
+          return { ok: false, errors: [`Portfolio "${p.name}" invalid price mark (${key}): ${res.error}`] };
+        }
+        const receipt=mark.sourceReceipt;
+        if(receipt){
+          if(!validateSourceReceipt(receipt).ok||receipt.sourceId!=='mfapi'||receipt.state!=='READY'||receipt.providerAsOf!==mark.asOfDate||!key.startsWith('FUND:')||
+            !new RegExp('^/mf/'+key.slice(5)+'(?:/latest)?$').test(new URL(receipt.originalUrl).pathname))return {ok:false,errors:['Invalid reported NAV receipt for '+key]};
+          res.sanitized.sourceReceipt=receipt;
+          res.sanitized.sourceReceiptRestored=true;
+        }
+        if(mark.localSource){
+          if(validLocalSourceMark(mark.localSource,key,res.sanitized.price,res.sanitized.asOfDate,validTxList))res.sanitized.localSource={...mark.localSource,restoredReceipt:true};
+          else return {ok:false,errors:['Invalid local source mark receipt for '+key]};
+        }
+        validatedMarks[key] = res.sanitized;
+      }
+    }
+
+    validatedPortfolios.push({
+      id: p.id || `p_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      name: p.name,
+      ...(isDemoSamplePortfolio(p) ? { purpose: DEMO_PORTFOLIO_ID } : {}),
+      createdAt: p.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      transactions: sortTransactions(validTxList),
+      manualPriceMarks: validatedMarks
+    });
+  }
+
+  return { ok: true, portfolios: validatedPortfolios };
+}
+
 class PortfolioStore {
   constructor() {
     this.listeners = new Set();
@@ -107,8 +170,8 @@ class PortfolioStore {
       this.storageListener = (event) => {
         if (event.key === PORTFOLIO_STORAGE_KEY && event.newValue) {
           try {
-            const externalState = JSON.parse(event.newValue);
-            if (externalState?.version===1 && Array.isArray(externalState.portfolios) && externalState.revision >= this.state.revision) {
+            const externalState = readWorkspaceRoot(event.newValue);
+            if (externalState.revision >= this.state.revision) {
               if(externalState.revision===this.state.revision&&!sameRecord(externalState.portfolios,this.state.portfolios)){
                 this.preserveConflict(this.state);
                 externalState.storageWarning='Another tab saved a different ledger revision. Your prior ledger is available in recovery.';
@@ -139,10 +202,7 @@ class PortfolioStore {
         return defaultState;
       }
 
-      const parsed = JSON.parse(raw);
-      if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.portfolios)) {
-        throw new Error('Invalid portfolio storage schema');
-      }
+      const parsed = readWorkspaceRoot(raw);
 
       return {
         ...parsed,
@@ -168,11 +228,21 @@ class PortfolioStore {
     }
   }
 
-  runOwnedMutation(task) {
+  runOwnedMutation(task, accountIds = []) {
     const base=this.state;
+    const execute = events => {
+      this.mutationBase = base;
+      this.mutationEvents = events;
+      try { return task(); }
+      finally { this.mutationBase = null; this.mutationEvents = null; }
+    };
     return runMarketWrite(PORTFOLIO_STORAGE_KEY,()=>{
-      this.mutationBase=base;
-      try{return task();}finally{this.mutationBase=null;}
+      if(workspaceGeneration()!==(base.archiveGeneration??null))return {ok:false,error:'Workspace was restored in another tab. Review the current account and retry.'};
+      if (!accountIds.length || !globalThis.indexedDB) return execute(null);
+      return Promise.all([...new Set(accountIds)].map(async id => [id, await readEvents(id)]))
+        .then(entries => execute(new Map(entries)), error => ({
+          ok: false, error: 'Could not check account events: ' + error.message
+        }));
     });
   }
 
@@ -201,7 +271,8 @@ class PortfolioStore {
         revision: stateToSave.revision,
         lastModified: stateToSave.lastModified,
         activePortfolioId: stateToSave.activePortfolioId,
-        portfolios: stateToSave.portfolios
+        portfolios: stateToSave.portfolios,
+        ...(stateToSave.archiveGeneration?{archiveGeneration:stateToSave.archiveGeneration}:{})
       });
       if(expectedRaw!==undefined && window.localStorage.getItem(PORTFOLIO_STORAGE_KEY)!==expectedRaw)return {ok:false,error:'Another tab changed the portfolio during saving'};
       window.localStorage.setItem(PORTFOLIO_STORAGE_KEY, payload);
@@ -219,6 +290,17 @@ class PortfolioStore {
     }
   }
 
+  // Caller owns the workspace lock and has committed all referenced staging.
+  publishRestoredWorkspace(portfolios,activePortfolioId,generation,expectedRaw) {
+    const current=readWorkspaceRoot(expectedRaw);
+    if(!portfolios.length||portfolios.length>MAX_PORTFOLIOS||!portfolios.some(p=>p.id===activePortfolioId))throw new Error('Invalid restored workspace accounts');
+    const next={version:generation?2:1,revision:Math.max(Number(current?.revision)||0,Number(this.state.revision)||0)+1,
+      lastModified:new Date().toISOString(),portfolios,activePortfolioId,archiveGeneration:generation??undefined,storageWarning:null};
+    const result=this.saveToStorage(next,expectedRaw);
+    if(!result.ok)throw new Error(result.error);
+    this.state=next;this.updateSnapshot();
+  }
+
   mutate(updater) {
     const baseState=this.mutationBase||this.state;
     const nextPortfolios = JSON.parse(JSON.stringify(baseState.portfolios));
@@ -234,10 +316,13 @@ class PortfolioStore {
     // Commit only after a durable browser write. A failed write must not
     // look like success or silently replace the last persisted ledger.
     let expectedRaw;
+    let persistedState = baseState;
     try{
       expectedRaw=window.localStorage.getItem(PORTFOLIO_STORAGE_KEY);
       if(expectedRaw!==null){
-        const remote=JSON.parse(expectedRaw);
+        const remote=readWorkspaceRoot(expectedRaw);
+        if((remote.archiveGeneration??null)!==(baseState.archiveGeneration??null))throw new Error('Workspace was restored in another tab');
+        persistedState = remote;
         const base=baseState;
         if(!sameRecord(remote.portfolios,base.portfolios)||remote.revision!==base.revision||remote.activePortfolioId!==base.activePortfolioId){
           nextState=reconcilePortfolioRecords(base,nextState,remote,MAX_PORTFOLIOS);
@@ -250,6 +335,14 @@ class PortfolioStore {
       this.state={...this.state,storageWarning:message};
       this.updateSnapshot();
       return {ok:false,error:message};
+    }
+    const priorById = new Map(persistedState.portfolios.map(p => [p.id, p.transactions]));
+    for (const portfolio of nextState.portfolios) {
+      const before = priorById.get(portfolio.id) ?? [];
+      if (sameRecord(before, portfolio.transactions)) continue;
+      const events = this.mutationEvents?.get(portfolio.id) ?? [];
+      const problem = findNewOversell(before, portfolio.transactions, events);
+      if (problem) return { ok: false, error: problem.message };
     }
     const saved = this.saveToStorage(nextState,expectedRaw);
     if (!saved.ok) {
@@ -376,6 +469,7 @@ class PortfolioStore {
 
     const targetId = portfolioId || this.state.activePortfolioId;
     let added = false;
+    if((this.mutationBase||this.state).portfolios.find(p=>p.id===targetId)?.transactions.some(t=>t.id===validation.sanitized.id))return {ok:false,errors:['Repeated transaction ID']};
 
     const saveResult = this.mutate(state => {
       const p = state.portfolios.find(item => item.id === targetId);
@@ -452,11 +546,22 @@ class PortfolioStore {
   }
 
   // Manual Price Mark Actions
-  setManualPriceMark(portfolioId, instrumentKey, price, asOfDate, expectedMark=undefined) {
+  setManualPriceMark(portfolioId, instrumentKey, price, asOfDate, expectedMark=undefined,sourceReceipt=null,localSource=null) {
     const validation = validateManualPriceMark(instrumentKey, price, asOfDate);
     if (!validation.ok) return { ok: false, error: validation.error };
+    if(sourceReceipt){
+      if(!validateSourceReceipt(sourceReceipt).ok||sourceReceipt.sourceId!=='mfapi'||sourceReceipt.state!=='READY'||sourceReceipt.providerAsOf!==asOfDate||
+        !instrumentKey.startsWith('FUND:')||!new RegExp('^/mf/'+instrumentKey.slice(5)+'(?:/latest)?$').test(new URL(sourceReceipt.originalUrl).pathname))
+        return {ok:false,error:'NAV source receipt does not match the dated mark'};
+      validation.sanitized.sourceReceipt=sourceReceipt;
+    }
 
     const targetId = portfolioId || this.state.activePortfolioId;
+    const portfolio=(this.mutationBase||this.state).portfolios.find(p=>p.id===targetId);
+    if(localSource){
+      if(!portfolio||!hasVerifiedLocalSourceMark(localSource)||!validLocalSourceMark(localSource,instrumentKey,price,asOfDate,portfolio.transactions))return {ok:false,error:'Local report receipt does not match the exact holding/date'};
+      validation.sanitized.localSource=localSource;
+    }
     let setMark = false;
     const actual=(this.mutationBase||this.state).portfolios.find(p=>p.id===targetId)?.manualPriceMarks?.[instrumentKey]||null;
     if(expectedMark!==undefined&&!sameRecord(actual,expectedMark)){
@@ -531,6 +636,7 @@ class PortfolioStore {
     if (!parsed || parsed.version !== 1) {
       return { ok: false, errors: ['Unsupported schema version. Expected version 1.'] };
     }
+    if (!isInrCurrency(parsed.currency)) return { ok: false, errors: ['Portfolio imports support INR only'] };
 
     // Determine payload type: single portfolio or full workspace
     const incomingPortfolios = Array.isArray(parsed.portfolios)
@@ -552,47 +658,9 @@ class PortfolioStore {
       return { ok: false, errors: ['Active portfolio not found'] };
     }
 
-    // Pre-validate all transactions across all incoming portfolios
-    const validatedPortfolios = [];
-    for (const p of incomingPortfolios) {
-      if (!p.name || typeof p.name !== 'string') {
-        return { ok: false, errors: ['Portfolio missing valid name'] };
-      }
-      const validTxList = [];
-      if (Array.isArray(p.transactions)) {
-        for (let i = 0; i < p.transactions.length; i++) {
-          const res = validateTransactionInputs(p.transactions[i]);
-          if (!res.ok) {
-            return { ok: false, errors: [`Portfolio "${p.name}" transaction #${i + 1} invalid: ${res.errors.join(', ')}`] };
-          }
-          validTxList.push(res.sanitized);
-        }
-      }
-
-      const validatedMarks = {};
-      if (p.manualPriceMarks != null) {
-        if (typeof p.manualPriceMarks !== 'object' || Array.isArray(p.manualPriceMarks)) {
-          return { ok: false, errors: [`Portfolio "${p.name}" manual marks must be an object`] };
-        }
-        for (const [key, mark] of Object.entries(p.manualPriceMarks)) {
-          const res = validateManualPriceMark(key, mark?.price, mark?.asOfDate, mark?.recordedAt);
-          if (!res.ok) {
-            return { ok: false, errors: [`Portfolio "${p.name}" invalid price mark (${key}): ${res.error}`] };
-          }
-          validatedMarks[key] = res.sanitized;
-        }
-      }
-
-      validatedPortfolios.push({
-        id: p.id || `p_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-        name: p.name,
-        ...(isDemoSamplePortfolio(p) ? { purpose: DEMO_PORTFOLIO_ID } : {}),
-        createdAt: p.createdAt || new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        transactions: sortTransactions(validTxList),
-        manualPriceMarks: validatedMarks
-      });
-    }
+    const prepared = prepareImportedPortfolios(incomingPortfolios);
+    if (!prepared.ok) return prepared;
+    const validatedPortfolios = prepared.portfolios;
 
     // Commit changes according to mode
     const saveResult = this.mutate(state => {
@@ -644,7 +712,7 @@ class PortfolioStore {
 
     const lines = [
       '# NewsnWeather Portfolio Transactions Export - Manual price marks not included in CSV',
-      'Type,Exchange,Symbol,Date,SequenceIndex,Quantity,Price,Fee,Notes'
+      'Type,Exchange,Symbol,Date,SequenceIndex,Quantity,Price,Fee,Notes,TransactionId,ListingId,ListingSeries,ListingSecurityId,ListingISINs'
     ];
 
     const sorted = sortTransactions(portfolio.transactions || []);
@@ -657,8 +725,13 @@ class PortfolioStore {
         sanitizeCsvCell(tx.sequenceIndex ?? 0),
         sanitizeCsvCell(tx.quantity),
         sanitizeCsvCell(tx.price),
-        sanitizeCsvCell(tx.fee ?? 0),
-        sanitizeCsvCell(tx.notes ?? '')
+        sanitizeCsvCell(tx.fee ?? ''),
+        sanitizeCsvCell(tx.notes ?? ''),
+        sanitizeCsvCell(tx.id ?? ''),
+        sanitizeCsvCell(tx.listingIdentity?.id??''),
+        sanitizeCsvCell(tx.listingIdentity?.series??''),
+        sanitizeCsvCell(tx.listingIdentity?.securityId??''),
+        sanitizeCsvCell(tx.listingIdentity?.isins?.join('|')??'')
       ];
       lines.push(row.join(','));
     }
@@ -694,7 +767,10 @@ class PortfolioStore {
     const qtyIdx = headers.indexOf('quantity');
     const priceIdx = headers.indexOf('price');
     const feeIdx = headers.indexOf('fee');
+    const currencyIdx = headers.findIndex(header => /^(currency|currencycode)$/.test(header.replace(/[\s_-]/g,'')));
     const notesIdx = headers.indexOf('notes');
+    const idIdx = headers.indexOf('transactionid');
+    const listingIdx=headers.indexOf('listingid');
 
     const validatedTxs = [];
     const errors = [];
@@ -723,12 +799,16 @@ class PortfolioStore {
       const symbol = desanitizeCsvCell(cells[symIdx]);
       const date = desanitizeCsvCell(cells[dateIdx]);
       const sequenceIndex = seqIdx !== -1 ? Number(desanitizeCsvCell(cells[seqIdx])) : 0;
-      const quantity = Number(desanitizeCsvCell(cells[qtyIdx]));
-      const price = Number(desanitizeCsvCell(cells[priceIdx]));
-      const fee = feeIdx !== -1 ? Number(desanitizeCsvCell(cells[feeIdx])) : 0;
+      const quantity = desanitizeCsvCell(cells[qtyIdx]);
+      const price = desanitizeCsvCell(cells[priceIdx]);
+      const fee = feeIdx !== -1 ? desanitizeCsvCell(cells[feeIdx]) : null;
+      const currency = currencyIdx !== -1 ? desanitizeCsvCell(cells[currencyIdx]) : null;
       const notes = notesIdx !== -1 ? desanitizeCsvCell(cells[notesIdx]) : '';
 
+      const importedId=idIdx!==-1?desanitizeCsvCell(cells[idIdx]):'';
+      if(importedId.length>128){errors.push('Row '+(i+1)+': TransactionId is too long');continue;}
       const txInput = {
+        ...(importedId?{id:importedId}:{}),
         type,
         exchange: exchange || 'NSE',
         symbol,
@@ -737,9 +817,16 @@ class PortfolioStore {
         quantity,
         price,
         fee,
+        currency,
         notes
       };
 
+      const listingId=listingIdx>=0?desanitizeCsvCell(cells[listingIdx]):'';
+      if(listingId){
+        const value=name=>desanitizeCsvCell(cells[headers.indexOf(name)]);
+        txInput.listingIdentity={key:(exchange||'NSE')+':'+symbol,id:listingId,series:value('listingseries')||null,
+          securityId:value('listingsecurityid')||null,isins:value('listingisins').split('|').filter(Boolean)};
+      }
       const res = validateTransactionInputs(txInput);
       if (!res.ok) {
         errors.push(`Row ${i + 1}: ${res.errors.join('; ')}`);
@@ -753,17 +840,24 @@ class PortfolioStore {
     }
 
     const targetId = portfolioId || this.state.activePortfolioId;
-    let committed = false;
+    let committed = false,importedCount=0,duplicates=0,conflicts=0;
+    const fields=['instrumentKey','type','date','sequenceIndex','quantity','price','fee','notes','listingIdentity'];
 
     const saveResult = this.mutate(state => {
       const p = state.portfolios.find(item => item.id === targetId);
       if (p) {
-        if (mode === 'REPLACE') {
-          p.transactions = sortTransactions(validatedTxs);
-        } else {
-          // APPEND
-          p.transactions = sortTransactions([...p.transactions, ...validatedTxs]);
+        const retained=mode==='REPLACE'?[]:[...p.transactions];
+        const existing=new Map(retained.map(tx=>[tx.id,tx]));
+        for(const tx of validatedTxs){
+          const prior=existing.get(tx.id);
+          if(prior){
+            if(fields.every(field=>sameRecord(prior[field]??null,tx[field]??null)))duplicates++;
+            else conflicts++;
+            continue;
+          }
+          retained.push(tx);existing.set(tx.id,tx);importedCount++;
         }
+        p.transactions=sortTransactions(retained);
         p.updatedAt = new Date().toISOString();
         committed = true;
       }
@@ -771,7 +865,7 @@ class PortfolioStore {
     if (!saveResult.ok) return { ok: false, error: saveResult.error, errors: [saveResult.error] };
 
     return committed
-      ? { ok: true, importedCount: validatedTxs.length }
+      ? { ok: true, importedCount, ...(duplicates||conflicts?{duplicates,conflicts}:{}) }
       : { ok: false, errors: ['Target portfolio not found'] };
   }
 }

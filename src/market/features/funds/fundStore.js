@@ -239,7 +239,7 @@ class FundStore {
     if (!isRetainableNav(value, code, now) || Date.parse(value.receipt.requestedAt) < this.navClearedAt) return;
     const existing = { ...this.retainedNav, ...this.loadRetainedNav(now) };
     if (existing[code]?.date > value.date ||
-        (existing[code]?.date === value.date && existing[code].checkedAt > value.checkedAt)) return;
+        (existing[code]?.date === value.date && (existing[code].nav !== value.nav || existing[code].checkedAt > value.checkedAt))) return;
     this.retainedNav = limitRetainedNav({ ...existing, [code]: value }, now);
     this.saveRetainedNav(Object.entries(this.retainedNav));
   }
@@ -505,8 +505,9 @@ class FundStore {
         const item = await fundClient.fetchLatestNav(canonical, { signal, notBefore: previous?.date });
         if (generation !== this.cacheGeneration) throw new Error('NAV cache cleared during lookup');
         signal?.throwIfAborted();
-        if (this.newestKnownNav(canonical)?.date > item.date) {
-          throw new Error('MFapi returned an older NAV observation');
+        const known = this.newestKnownNav(canonical);
+        if (known?.date > item.date || (known?.date === item.date && known.nav !== item.nav)) {
+          throw new Error('MFapi returned an older NAV observation or conflicting same-date value');
         }
         recordMarketSourceReceipt(item.receipt);
         this.retainSuccessfulNav(canonical, item, Date.now());
@@ -574,6 +575,13 @@ class FundStore {
     try {
       history = await fundClient.fetchFundHistory(canonical, { signal, now });
       if (generation !== this.cacheGeneration) throw new Error('NAV cache cleared during lookup');
+      const retained=this.state.historyCache[canonical];
+      if(retained?.lastCachedDate && history.lastCachedDate<retained.lastCachedDate)
+        throw new Error('Provider history regressed; retained newer observations');
+      const nextByDate=new Map(history.observations.map(row=>[row.date,row.nav]));
+      if(retained?.receipt && retained?.observations?.some(row=>row.date>=history.firstCachedDate &&
+        row.date<=history.lastCachedDate && nextByDate.get(row.date)!==row.nav))
+        throw new Error('Provider history changed or removed previously verified observations; retained prior history pending source reconciliation');
       recordMarketSourceReceipt(history.receipt);
     } catch (err) {
       if (generation === this.cacheGeneration) recordMarketSourceFailure('mfapi', err, now);

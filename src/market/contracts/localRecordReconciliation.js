@@ -41,7 +41,7 @@ function mergePortfolio(base,local,remote){
  return out;
 }
 export function reconcilePortfolioRecords(base,local,remote,max=5){
- if(![base,local,remote].every(v=>v?.version===1&&Array.isArray(v.portfolios)))throw Error('Unreadable portfolio record');
+ if(![1,2].includes(base?.version)||![base,local,remote].every(v=>v?.version===base.version&&v.archiveGeneration===base.archiveGeneration&&Array.isArray(v.portfolios)))throw Error('Unreadable or replaced portfolio record');
  const portfolios=mergeRows(base.portfolios,local.portfolios,remote.portfolios,mergePortfolio,'portfolio');
  if(!portfolios.length||portfolios.length>max)throw Error('Concurrent edit exceeds portfolio capacity');
  const preferred=base.activePortfolioId===local.activePortfolioId?remote.activePortfolioId:local.activePortfolioId;

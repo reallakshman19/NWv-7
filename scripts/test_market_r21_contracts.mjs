@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  MARKET_CONTRACT_VERSION,SOURCE_STATES,SOURCE_RIGHTS,createSourceReceipt,
+  MARKET_CONTRACT_VERSION,SOURCE_STATES,SOURCE_ACCESS_MODES,SOURCE_RIGHTS,createSourceReceipt,
   validateSourceReceipt,qualifiedSourceResult,isSourceClock,
   canonicalInstrumentKey,parseInstrumentKey,canonicalNseLegacySymbol,
   canonicalFundCode,planLegacyNseWatchlist,planLegacySavedFunds,
@@ -58,6 +58,7 @@ test('WP00-005 every source has explicit rights and action registry',()=>{
   for(const [key,value] of Object.entries(MARKET_SOURCES)){
     assert.equal(value.id,key);
     assert.equal(typeof value.publisher,'string');
+    assert.ok(SOURCE_ACCESS_MODES.includes(value.accessMode));
     assert.ok(SOURCE_RIGHTS.includes(value.rights));
     assert.equal(value.actions.includes('PUBLIC_SNAPSHOT'),false);
     assert.equal(mayPerformSourceAction(key,'PUBLIC_SNAPSHOT'),false);

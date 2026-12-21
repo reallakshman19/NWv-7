@@ -15,11 +15,13 @@ import { canonicalFundCode } from '../../contracts/instrumentIdentity.js';
 import { isAllowedMarketSourceUrl } from '../../registry/sourceRegistry.js';
 import { createSourceReceipt } from '../../contracts/sourceReceipt.js';
 import { boundedMarketJson } from '../../../services/marketJsonRequest.js';
+import { navSeriesQuality } from '../history/historyQuality.js';
 import { fundNavDateWindow, normalizeDateToIso, sanitizeAndSortNavHistory } from './fundMath.js';
 
 export const MFAPI_SOURCE_ID = 'mfapi';
 export const DEFAULT_COOLDOWN_MS = 15 * 60 * 1000; // 15 minutes local fallback
 export const MAX_HISTORY_OBSERVATIONS = 4000;
+const EARLIEST_SUPPORTED_NAV_DATE = '1950-01-01';
 const NAV_ATTEMPT_MS = 3500;
 const NAV_RESPONSE_MAX_BYTES = 128 * 1024;
 const SEARCH_ATTEMPT_MS = 8000;
@@ -444,25 +446,20 @@ class FundClient {
       throw err;
     }
 
-    const url = `https://api.mfapi.in/mf/${canonicalCode}`;
+    const { windowEnd: today } = fundNavDateWindow(now);
+    // The documented date-range endpoint also supports browser CORS for schemes
+    // whose unparameterized history response omits the origin header.
+    const url = `https://api.mfapi.in/mf/${canonicalCode}?startDate=${EARLIEST_SUPPORTED_NAV_DATE}&endDate=${today}`;
     if (!isAllowedMarketSourceUrl(MFAPI_SOURCE_ID, url)) {
       throw new Error(`Disallowed source URL host for scheme ${canonicalCode}`);
     }
 
-    const res = await fetchImpl(url, { signal });
-    if (res.status === 429) {
-      const retryAfter = Number(res.headers?.get?.('Retry-After')) || null;
-      this.setCooldown(retryAfter, now);
-      const err = new Error('NAV provider rate-limited requests. Retry later.');
-      err.status = 429;
-      throw err;
+    let payload;
+    try { payload = await boundedMarketJson(url,{fetchImpl,signal,timeoutMs:15000,maxBytes:4*1024*1024}); }
+    catch(error) {
+      if(error.status===429)this.setCooldown(Number(error.retryAfter)||null,now);
+      throw error;
     }
-
-    if (!res.ok) {
-      throw new Error(`Historical NAV transport request failed (HTTP ${res.status})`);
-    }
-
-    const payload = await res.json();
     if (payload?.status !== 'SUCCESS' || !payload?.meta) {
       throw new Error(`MFapi returned unsuccessful status for historical scheme ${canonicalCode}`);
     }
@@ -482,7 +479,6 @@ class FundClient {
 
     // Parse and sanitize observations (chronological date ASC)
     const seen = new Map();
-    const { windowEnd: today } = fundNavDateWindow(now);
     for (const row of rawData) {
       const date = normalizeDateToIso(row?.date);
       const nav = Number(row?.nav);
@@ -491,7 +487,9 @@ class FundClient {
       if (seen.has(date) && seen.get(date) !== nav) throw new Error('Conflicting NAV observations for ' + date);
       seen.set(date, nav);
     }
-    const sorted = sanitizeAndSortNavHistory(rawData);
+    const measured=navSeriesQuality(rawData.map(row=>({date:normalizeDateToIso(row?.date),nav:Number(row?.nav)})),{today});
+    if(measured.quality.invalid)throw new Error('Historical NAV response contains '+measured.quality.invalid+' invalid observations; prior history retained');
+    const sorted = measured.bars.map(b=>({date:b.date,nav:Math.round(b.close*10000)/10000}));
     if (sorted.length === 0) {
       throw new Error(`No valid historical NAV observations found for scheme ${canonicalCode}`);
     }
@@ -545,6 +543,7 @@ class FundClient {
       lastCachedDate: latestObs.date,
       latestNav: latestObs.nav,
       latestDate: latestObs.date,
+      quality: measured.quality,
       totalReturnedObservations: rawData.length,
       cachedObservationCount: observations.length,
       truncated,

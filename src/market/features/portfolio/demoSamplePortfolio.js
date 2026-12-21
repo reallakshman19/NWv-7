@@ -197,6 +197,7 @@ export function summarizePortfolioByAssetClass(positions = []) {
     costBasis: 0,
     currentValue: 0,
     hasCompleteMarks: true,
+    hasUnknownFees:false,
     unrealizedPnL: 0,
     realizedPnL: 0,
   });
@@ -206,6 +207,7 @@ export function summarizePortfolioByAssetClass(positions = []) {
 
   for (const pos of positions) {
     const bucket = pos.assetType === 'FUND' || pos.exchange === 'FUND' ? funds : stocks;
+    bucket.hasUnknownFees ||= !!pos.unknownFees;
     bucket.realizedPnL += Number(pos.realizedPnL || 0);
     if (pos.currentQty > 0) {
       bucket.activeCount += 1;
@@ -222,10 +224,10 @@ export function summarizePortfolioByAssetClass(positions = []) {
   }
 
   for (const b of [stocks, funds]) {
-    b.costBasis = Math.round(b.costBasis * 100) / 100;
+    b.costBasis = b.hasUnknownFees?null:Math.round(b.costBasis * 100) / 100;
     b.currentValue = b.activeCount === 0 ? 0 : b.hasCompleteMarks ? Math.round(b.currentValue * 100) / 100 : null;
-    b.unrealizedPnL = b.activeCount === 0 ? 0 : b.hasCompleteMarks ? Math.round(b.unrealizedPnL * 100) / 100 : null;
-    b.realizedPnL = Math.round(b.realizedPnL * 100) / 100;
+    b.unrealizedPnL = b.hasUnknownFees?null:b.activeCount === 0 ? 0 : b.hasCompleteMarks ? Math.round(b.unrealizedPnL * 100) / 100 : null;
+    b.realizedPnL = b.hasUnknownFees?null:Math.round(b.realizedPnL * 100) / 100;
   }
 
   return { stocks, funds };
