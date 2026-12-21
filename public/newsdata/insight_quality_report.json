@@ -1,59 +1,59 @@
 {
   "angleHintCoverage": 1.0,
   "collectorVersion": "insight-collector-json-v5",
-  "contentHash": "30153db107cb8a52",
+  "contentHash": "dc3831560e8ebc76",
   "errors": [],
   "eventSketchCount": 12,
-  "fetchedAt": 1797802486697,
-  "generatedAt": 1797802678380,
+  "fetchedAt": 1797813114307,
+  "generatedAt": 1797813317388,
   "multiAngleEventSketchCount": 9,
   "multiSourceEventSketchCount": 11,
-  "nonBaseAngleStoryCount": 652,
+  "nonBaseAngleStoryCount": 640,
   "richnessSummary": {
     "eventSketchCount": 12,
     "hasClusterablePool": true,
     "multiAngleSketchCount": 9,
     "multiSourceSketchCount": 11,
-    "storyCount": 1000
+    "storyCount": 971
   },
   "schemaVersion": 3,
   "slotHealth": {
     "minus12h": {
       "fetchedAt": 1797802486697,
-      "linkedStories": 319,
-      "qualityStoryCount": 319,
+      "linkedStories": 297,
+      "qualityStoryCount": 297,
       "sourceGroupCount": 8,
-      "storyIds": 319,
+      "storyIds": 297,
       "thin": false
     },
     "minus24h": {
       "fetchedAt": 1797802486697,
-      "linkedStories": 122,
-      "qualityStoryCount": 122,
+      "linkedStories": 115,
+      "qualityStoryCount": 115,
       "sourceGroupCount": 4,
-      "storyIds": 122,
+      "storyIds": 115,
       "thin": false
     },
     "minus4h": {
-      "fetchedAt": 1797802486697,
-      "linkedStories": 472,
-      "qualityStoryCount": 472,
+      "fetchedAt": 1797813114307,
+      "linkedStories": 479,
+      "qualityStoryCount": 479,
       "sourceGroupCount": 4,
-      "storyIds": 472,
+      "storyIds": 479,
       "thin": false
     },
     "now": {
-      "fetchedAt": 1797802486697,
-      "linkedStories": 430,
-      "qualityStoryCount": 430,
+      "fetchedAt": 1797813114307,
+      "linkedStories": 425,
+      "qualityStoryCount": 425,
       "sourceGroupCount": 5,
-      "storyIds": 430,
+      "storyIds": 425,
       "thin": false
     }
   },
   "sourceGroupCount": 15,
   "status": "WARN",
-  "storyCount": 1000,
+  "storyCount": 971,
   "thresholds": {
     "minAngleHintCoverage": 0.35,
     "minEventSketches": 3,
@@ -66,7 +66,7 @@
   "topAngles": [
     {
       "angle": "base_report",
-      "count": 348
+      "count": 331
     },
     {
       "angle": "official_response",
@@ -74,31 +74,31 @@
     },
     {
       "angle": "fact_update",
-      "count": 151
+      "count": 148
     },
     {
       "angle": "regional_followup",
-      "count": 82
+      "count": 81
     },
     {
       "angle": "investigative_detail",
-      "count": 59
+      "count": 58
     },
     {
       "angle": "market_reaction",
-      "count": 54
+      "count": 53
     },
     {
       "angle": "reaction_public",
-      "count": 23
+      "count": 21
     },
     {
       "angle": "expert_analysis",
-      "count": 17
+      "count": 15
     },
     {
       "angle": "correction",
-      "count": 5
+      "count": 4
     },
     {
       "angle": "background_context",
@@ -106,16 +106,16 @@
     },
     {
       "angle": "opinion_editorial",
-      "count": 2
+      "count": 1
     }
   ],
   "topSources": [
     {
-      "count": 271,
+      "count": 267,
       "sourceGroup": "the_hindu"
     },
     {
-      "count": 112,
+      "count": 117,
       "sourceGroup": "times_of_india"
     },
     {
@@ -131,7 +131,7 @@
       "sourceGroup": "hindustan_times"
     },
     {
-      "count": 66,
+      "count": 53,
       "sourceGroup": "google_news"
     },
     {
@@ -139,16 +139,16 @@
       "sourceGroup": "mint"
     },
     {
-      "count": 40,
+      "count": 36,
       "sourceGroup": "indian_express"
-    },
-    {
-      "count": 34,
-      "sourceGroup": "espn"
     },
     {
       "count": 33,
       "sourceGroup": "business_line"
+    },
+    {
+      "count": 30,
+      "sourceGroup": "espn"
     },
     {
       "count": 27,
@@ -159,7 +159,7 @@
       "sourceGroup": "economic_times"
     }
   ],
-  "usable36hStoryCount": 785,
+  "usable36hStoryCount": 792,
   "warnings": [
     "feed 'dw' has returned zero items for 67 consecutive runs (last zero at 1797802486697)"
   ]
