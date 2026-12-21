@@ -1,22 +1,22 @@
 {
-  "activeBytes": 178656,
+  "activeBytes": 153919,
   "categoryCounts": {
     "events": 49,
     "festivals": 9,
-    "movies": 34,
+    "movies": 21,
     "shopping": 1,
     "weather_alerts": 3
   },
   "contentClassCounts": {
     "upahead_alert": 3,
-    "upahead_event": 92,
+    "upahead_event": 79,
     "upahead_offer": 1
   },
-  "contentHash": "c7f921bba1de",
+  "contentHash": "20976e4df83f",
   "contractVersion": "upahead-lifecycle-v1",
   "errors": [],
-  "fetchedAt": 1797794545654,
-  "generatedAt": 1797794562195,
+  "fetchedAt": 1797812862835,
+  "generatedAt": 1797812880910,
   "horizon": {
     "alertFallbackHours": 36,
     "eventPastGraceHours": 24,
@@ -24,32 +24,32 @@
     "offerFallbackHours": 48,
     "plannerPastGraceHours": 6
   },
-  "itemCount": 96,
+  "itemCount": 83,
   "lifecycleSummary": {
     "categoryCounts": {
       "events": 49,
       "festivals": 9,
-      "movies": 34,
+      "movies": 21,
       "shopping": 1,
       "weather_alerts": 3
     },
     "contentClassCounts": {
       "upahead_alert": 3,
-      "upahead_event": 92,
+      "upahead_event": 79,
       "upahead_offer": 1
     },
     "horizonViolationCount": 0,
     "horizonViolationSample": [],
-    "itemCount": 96,
-    "plannerEligibleByLifecycleCount": 89,
-    "visibleItemCount": 96
+    "itemCount": 83,
+    "plannerEligibleByLifecycleCount": 76,
+    "visibleItemCount": 83
   },
   "pendingItemCount": 45,
-  "plannerEligibleByLifecycleCount": 89,
-  "publishedSnapshotBytes": 491348,
+  "plannerEligibleByLifecycleCount": 76,
+  "publishedSnapshotBytes": 460693,
   "retention": {
-    "activeBytes": 178656,
-    "activeItemCount": 96,
+    "activeBytes": 153919,
+    "activeItemCount": 83,
     "futureAdmissionDays": 180,
     "historyDays": 7,
     "maxActiveBytes": 3000000,
@@ -80,7 +80,7 @@
     "minVisibleItems": 3,
     "plannerPastGraceHours": 6
   },
-  "visibleItemCount": 96,
+  "visibleItemCount": 83,
   "warnings": [
     "2 acquisition sources failed; coverage is partial",
     "alerts: no currently active items",
