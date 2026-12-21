@@ -72,6 +72,9 @@ export function getSlotDecision(signals, event, policy, normalizedScore) {
   const terminal = getTerminalAgeDecision(ageBand);
   if (terminal) return terminal;
   const admissionThreshold = Number(policy.thresholds?.[ageBand] || 0);
+  if (event.exclusionReason) {
+    return reject(ageBand, admissionThreshold, event.exclusionReason);
+  }
   const independentEvidence = hasIndependentEvidence(signals);
   if (event.qualified === false && !independentEvidence) {
     return reject(ageBand, admissionThreshold, 'unqualified_without_independent_evidence');

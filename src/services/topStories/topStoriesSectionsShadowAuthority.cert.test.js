@@ -272,8 +272,14 @@ describe('NW-CF-HYBRID-001A shared Sections replay authority', () => {
       !['schemaVersion', 'decisionOutputDigest'].includes(key)
     )));
     expect(first.decisionOutputDigest).toBe(digestCanonicalJson(currentDecision));
-    // Same frozen inputs and outcomes. Per-candidate evidence now drops unverified counts.
-    expect(first.decisionOutputDigest).toBe('8db223cdb6c4f312990e8c6841e4256fae6810585d325e9305802b9170d6f488');
+    expect(first.executableVersions).toEqual(SECTIONS_SHADOW_EXECUTABLE_VERSIONS);
+    const { executableVersions: frozenVersions } = readJson(
+      '../../../scripts/top-stories-shadow/fixtures/nw-cf-hybrid-001a-audited-v2.json',
+    );
+    // Use the recorded version labels to compare the frozen decisions byte for byte.
+    const decisionWithFrozenVersions = { ...currentDecision, executableVersions: frozenVersions };
+    expect(digestCanonicalJson(decisionWithFrozenVersions))
+      .toBe('8db223cdb6c4f312990e8c6841e4256fae6810585d325e9305802b9170d6f488');
     expect(first.selectedIds).toEqual(benchmark.expected.selectedIds);
     expect(first.displayedIds).toEqual(benchmark.expected.displayedIds);
 
