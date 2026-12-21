@@ -6,10 +6,12 @@
 .market-index-grid.market-quote-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem; margin-top: .85rem; }
 .market-index-grid li { display: flex; min-width: 0; }
 .market-index-grid .market-index-card { flex: 1; align-content: start; min-height: 6rem; }
+.market-index-grid .market-index-card[data-navigation-only] { min-height: 0; }
 .market-index-card .market-quote-value { margin-top: .2rem; }
 .market-index-card time { font-size: .85rem; }
 .market-index-provider-strip { display: grid; justify-items: start; gap: .65rem; padding-top: .85rem; margin-top: .9rem; border-top: 1px solid var(--board-line); }
 .market-index-provider-strip .market-hosted-quotes { width: 100%; }
+.market-index-closing-details[open] > summary { margin-bottom: .65rem; }
 .market-index-disclosure { margin-bottom: .4rem; }
 @media(min-width: 1120px) {
   .market-index-grid.market-quote-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }

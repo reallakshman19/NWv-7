@@ -3,11 +3,13 @@ import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 
-const base='http://127.0.0.1:4173/';
+const previewPort=process.env.MARKET_PREVIEW_PORT||'4173';
+const base=new URL('/',`http://127.0.0.1:${previewPort}`).href;
 const widths=[320,360,390,430,768,1280];
 const ids=['overview','indices','equity','portfolio','funds','ipo-events','currency-macro','lab','health'];
 const labels=['Overview','Indices & sectors','Equity','Portfolio','Mutual funds','IPO & events','Currency & macro','Investment lab','Data health'];
-const directory='reports/market-vnext-responsive';
+const webRefreshOnly=process.argv.includes('--web-refresh-only');
+const directory=webRefreshOnly?'reports/market-vnext-responsive/web-refresh':'reports/market-vnext-responsive';
 const results=[];
 let preview,browser;
 let controls = null;
@@ -18,7 +20,7 @@ async function checkStaticMarketRefresh(browser){
   const origin='https://reallakshman19.github.io';
   const prefix='/NWv-7/';
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
-  let quotes=0,activity=0,sensex=0,companion=0;
+  let quotes=0,activity=0,bseQuotes=0,companion=0;
   try{
     await context.route('**/*',async route=>{
       const url=new URL(route.request().url());
@@ -33,7 +35,7 @@ async function checkStaticMarketRefresh(browser){
       }
       if(url.hostname==='s3.tradingview.com'&&url.pathname==='/external-embedding/embed-widget-market-quotes.js'){
         return route.fulfill({contentType:'application/javascript',
-          body:`document.querySelector('.tradingview-widget-container__widget').textContent='SENSEX fixture ${++sensex}';`});
+          body:`document.querySelector('.tradingview-widget-container__widget').textContent='BSE fixture ${++bseQuotes}';`});
       }
       if(url.hostname==='www.plenitude.co.in'){
         if(url.pathname==='/embed/market') return route.fulfill({contentType:'text/html',body:`<p>Activity fixture ${++activity}</p>`});
@@ -49,13 +51,13 @@ async function checkStaticMarketRefresh(browser){
     const refresh=page.getByRole('button',{name:'Refresh market',exact:true});
     const refreshNse=page.getByRole('button',{name:'Refresh NSE',exact:true});
     await page.goto(origin+prefix+'#/market-new?view=overview',{waitUntil:'domcontentloaded'});
-    await benchmark.getByText('SENSEX fixture 1',{exact:true}).waitFor();
+    await benchmark.getByText('BSE fixture 1',{exact:true}).waitFor();
     await marketActivity.getByText('Activity fixture 1',{exact:true}).waitFor();
     requireProof(await refreshNse.count()===0,'PUBLIC_REFRESH_EXPOSED_COMPANION_BY_DEFAULT');
     requireProof(await page.getByRole('link',{name:'Download official CSV',exact:true}).isVisible(),'OFFICIAL_CLOSING_LINK_MISSING');
 
     await refresh.click();
-    await benchmark.getByText('SENSEX fixture 2',{exact:true}).waitFor();
+    await benchmark.getByText('BSE fixture 2',{exact:true}).waitFor();
     await marketActivity.getByText('Activity fixture 2',{exact:true}).waitFor();
     await page.getByRole('button',{name:'Show Plenitude Connect quotes',exact:true}).click();
     await benchmark.getByText('Benchmarks fixture 1',{exact:true}).waitFor();
@@ -69,12 +71,42 @@ async function checkStaticMarketRefresh(browser){
     requireProof(await refreshNse.count()===0,'RELOAD_KEPT_COMPANION_ENABLED');
     requireProof(companion===0,'PUBLIC_REFRESH_REQUESTED_LOOPBACK');
 
+    await page.getByRole('link',{name:'Indices',exact:true}).click();
+    const nseWidget='.market-hosted-quote-frame[data-provider="plenitude"]';
+    const bseWidget='.market-hosted-quote-frame[data-provider="tradingview"]';
+    await page.frameLocator(nseWidget).getByText('Benchmarks fixture 3',{exact:true}).waitFor();
+    await page.frameLocator(bseWidget).getByText('BSE fixture 3',{exact:true}).waitFor();
+    requireProof(await page.locator(nseWidget).evaluate(frame=>{
+      const card=document.querySelector('.market-index-card');
+      return Boolean(card&&(frame.compareDocumentPosition(card)&Node.DOCUMENT_POSITION_FOLLOWING));
+    }),'INDEX_QUOTES_HIDDEN_BELOW_THE_DIRECTORY');
+    const sourceConfig=decodeURIComponent(await page.locator(bseWidget).getAttribute('src'));
+    requireProof(sourceConfig.includes('"name":"BSE:BSE500"')&&sourceConfig.includes('"name":"BSE:SENSEX"'),
+      'INDEX_LIST_MISSING_BSE_SYMBOLS');
+    requireProof(await page.getByRole('link',{name:'Official NSE indices ↗',exact:true}).isVisible(),'OFFICIAL_NSE_FALLBACK_MISSING');
+    const closeDetails=page.locator('.market-index-closing-details');
+    requireProof(await closeDetails.evaluate(details=>!details.open),'CLOSING_REPORT_HIDES_FIRST_SCREEN_QUOTES');
+    await closeDetails.locator('summary').click();
+    requireProof(await closeDetails.getByRole('link',{name:'Download official CSV',exact:true}).isVisible(),'INDEX_CLOSING_LINK_MISSING');
+    await closeDetails.locator('summary').click();
+    await refresh.click();
+    await page.frameLocator(nseWidget).getByText('Benchmarks fixture 4',{exact:true}).waitFor();
+    await page.frameLocator(bseWidget).getByText('BSE fixture 4',{exact:true}).waitFor();
+    await page.getByRole('combobox',{name:'Market',exact:true}).selectOption('NSE');
+    requireProof(await page.locator(bseWidget).count()===0,'INDEX_FILTER_IGNORED_BY_BSE_WIDGET');
+    await page.getByRole('searchbox',{name:'Search indices'}).fill('NIFTY BANK');
+    await page.waitForFunction(selector=>new URL(document.querySelector(selector).src).searchParams.get('list')==='nifty-bank',nseWidget);
+
+    await page.getByRole('link',{name:'Dashboard',exact:true}).click();
+    await benchmark.getByText(/^Benchmarks fixture \d+$/).waitFor();
+    await marketActivity.getByText('Activity fixture 4',{exact:true}).waitFor();
     await page.getByRole('button',{name:'Hide provider widgets',exact:true}).click();
+    const countsBeforeReload=[quotes,activity,bseQuotes];
     await page.reload({waitUntil:'domcontentloaded'});
     await page.getByRole('button',{name:'Show provider widgets',exact:true}).waitFor();
     requireProof(await refresh.isDisabled(),'SAVED_WIDGET_OPT_OUT_IGNORED');
-    requireProof(quotes===2&&activity===3&&sensex===2&&companion===0,'OPT_OUT_REQUESTED_A_FEED');
-    return {status:'PASS',companionRequests:companion,persistedProvider:true};
+    requireProof([quotes,activity,bseQuotes].every((count,index)=>count===countsBeforeReload[index])&&companion===0,'OPT_OUT_REQUESTED_A_FEED');
+    return {status:'PASS',companionRequests:companion,persistedProvider:true,indexListRefresh:true};
   }finally{await context.close();}
 }
 
@@ -310,10 +342,10 @@ async function ready(){
 }
 try{
   await fs.mkdir(directory,{recursive:true});
-  preview=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'ignore'});
+  preview=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port',previewPort,'--strictPort'],{stdio:'ignore'});
   await ready();
   browser=await chromium.launch({headless:true, ...(process.env.MARKET_BROWSER_EXECUTABLE ? { executablePath: process.env.MARKET_BROWSER_EXECUTABLE } : {})});
-  for(const width of widths){
+  for(const width of webRefreshOnly?[]:widths){
     const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
     try{
       await context.route('**/*',route=>{
@@ -416,16 +448,20 @@ try{
     finally{await context.close();}
   }
   // Preserve completed cache evidence even if the provider control fails later.
-  controls = { usdCache: await checkWarmUsdCache(browser), usdRecovery: null, providerRecovery: null, webRefresh: null };
-  controls.usdRecovery = await checkUsdRecovery(browser);
-  controls.providerRecovery = await checkProviderRecovery(browser);
+  controls = { usdCache: null, usdRecovery: null, providerRecovery: null, webRefresh: null };
+  if(!webRefreshOnly){
+    controls.usdCache = await checkWarmUsdCache(browser);
+    controls.usdRecovery = await checkUsdRecovery(browser);
+    controls.providerRecovery = await checkProviderRecovery(browser);
+  }
   controls.webRefresh = await checkStaticMarketRefresh(browser);
 }catch(error){results.push({status:'FAIL',reason:String(error.message||error)});}
 finally{
   await browser?.close().catch(()=>{});
   preview?.kill('SIGTERM');
-  const status=controls?.usdCache?.length===3&&controls?.usdRecovery?.length===4&&controls?.providerRecovery?.length===2&&
-    controls?.webRefresh?.status==='PASS'&&results.length===widths.length&&results.every(row=>row.status==='PASS')?'PASS':'HOLD';
+  const expectedWidths=webRefreshOnly?0:widths.length;
+  const otherChecksPassed=webRefreshOnly||(controls?.usdCache?.length===3&&controls?.usdRecovery?.length===4&&controls?.providerRecovery?.length===2);
+  const status=otherChecksPassed&&controls?.webRefresh?.status==='PASS'&&results.length===expectedWidths&&results.every(row=>row.status==='PASS')?'PASS':'HOLD';
   await fs.mkdir(directory,{recursive:true});
   const report={status,checkedAt:new Date().toISOString(),verification:'built preview, external requests blocked or synthetic, fresh and seeded browser storage',results,controls};
   await fs.writeFile(directory+'/report.json',JSON.stringify(report,null,2)+'\n');
