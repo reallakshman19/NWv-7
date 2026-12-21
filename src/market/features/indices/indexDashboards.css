@@ -1,0 +1,16 @@
+.market-index-detail { display: grid; gap: 1rem; min-width: 0; }
+.market-index-intro .market-board-heading { margin-bottom: 0; }
+.market-index-switcher { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .8rem; }
+.market-index-switcher a { color: inherit; text-decoration: none; min-height: 32px; }
+.market-index-switcher a[aria-current='page'] { color: var(--board-accent); border-color: var(--board-accent); }
+.market-index-grid.market-quote-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem; margin-top: .85rem; }
+.market-index-grid li { display: flex; min-width: 0; }
+.market-index-grid .market-index-card { flex: 1; align-content: start; min-height: 6rem; }
+.market-index-card .market-quote-value { margin-top: .2rem; }
+.market-index-card time { font-size: .85rem; }
+.market-index-provider-strip { display: grid; justify-items: start; gap: .65rem; padding-top: .85rem; margin-top: .9rem; border-top: 1px solid var(--board-line); }
+.market-index-provider-strip .market-hosted-quotes { width: 100%; }
+.market-index-disclosure { margin-bottom: .4rem; }
+@media(min-width: 1120px) {
+  .market-index-grid.market-quote-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

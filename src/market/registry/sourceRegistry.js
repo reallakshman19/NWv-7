@@ -3,7 +3,9 @@
  * acquiring/re-publishing native NSE/BSE prices.
  * A provider becoming reachable must never change these policies.
  */
-export const MARKET_SOURCE_ACTIONS = Object.freeze(['LINK','EMBED','BROWSER_FETCH','LOCAL_CALCULATE','PUBLIC_SNAPSHOT']);
+export const MARKET_SOURCE_ACTIONS = Object.freeze(['LINK','EMBED','BROWSER_FETCH','LOCAL_DISPLAY','LOCAL_CALCULATE','PUBLIC_SNAPSHOT']);
+export const NSE_DASHBOARD_SOURCE_ID = 'nse-mcp-dashboard';
+export const NSE_DASHBOARD_SOURCE_URL = 'https://www.nseindia.in/nse-mcp';
 export const ECB_FX_SOURCE_ID = 'ecb-fx-reference';
 export const ALL_RATES_TODAY_FX_SOURCE_ID = 'all-rates-today-ecb';
 export const ALL_RATES_TODAY_FX_CREDIT_URL = 'https://allratestoday.com/';
@@ -46,6 +48,8 @@ export const MARKET_SOURCES = Object.freeze({
     ['LINK'],'https://www.nseindia.com/market-data/live-market-indices','No native price redistribution'),
   'nse-equities':entry('nse-equities','NSE','OFFICIAL_LINK','LINK_ONLY',
     ['LINK'],'https://www.nseindia.com/market-data/live-equity-market','No native price redistribution'),
+  [NSE_DASHBOARD_SOURCE_ID]:entry(NSE_DASHBOARD_SOURCE_ID,'NSE','LOCAL_ON_DEMAND','INFORMATIONAL_DISPLAY_ONLY',
+    ['LINK','LOCAL_DISPLAY'],NSE_DASHBOARD_SOURCE_URL,'On-demand official MCP data for the local dashboard; no archive, CSV or public snapshot'),
   'nse-ipo':entry('nse-ipo','NSE','OFFICIAL_LINK','LINK_ONLY',
     ['LINK'],'https://www.nseindia.com/market-data/all-upcoming-issues-ipo','No fake verified-empty status'),
   'bse-ipo':entry('bse-ipo','BSE','OFFICIAL_LINK','LINK_ONLY',
@@ -53,7 +57,7 @@ export const MARKET_SOURCES = Object.freeze({
   'amfi-nfo':entry('amfi-nfo','AMFI','OFFICIAL_LINK','LINK_ONLY',
     ['LINK'],'https://www.amfiindia.com/','Do not republish AMFI bulk NAV/NFO data'),
   'mfapi':entry('mfapi','MFapi','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
-    ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://www.mfapi.in/docs/','Scheme-specific browser request; original NAV date'),
+    ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://www.mfapi.in/docs/','Personal browser directory metadata and scheme-specific request; original NAV date; no public snapshot'),
   'frankfurter':entry('frankfurter','Frankfurter','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
     ['LINK','BROWSER_FETCH','LOCAL_CALCULATE'],'https://frankfurter.dev/','Automatic USD/INR, EUR/INR and GBP/INR require the ECB dataset; OMR/INR supports fallback deliveries'),
   [ECB_FX_SOURCE_ID]:entry(ECB_FX_SOURCE_ID,'European Central Bank','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
@@ -97,6 +101,7 @@ export const MARKET_SOURCE_HOSTS = Object.freeze({
   [GOLDPRICE_DEV_SOURCE_ID]:Object.freeze(['goldprice.dev','www.goldprice.dev']),
   'nse-indices':Object.freeze(['www.nseindia.com']),
   'nse-equities':Object.freeze(['www.nseindia.com']),
+  [NSE_DASHBOARD_SOURCE_ID]:Object.freeze(['www.nseindia.in','mcp.nseindia.in']),
   'nse-ipo':Object.freeze(['www.nseindia.com']),
   'bse-ipo':Object.freeze(['www.bseindia.com']),
   'amfi-nfo':Object.freeze(['www.amfiindia.com']),

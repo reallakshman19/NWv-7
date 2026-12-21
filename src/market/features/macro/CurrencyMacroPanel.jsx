@@ -32,7 +32,7 @@ import {
 import { FxLineChart } from './FxLineChart.jsx';
 import './macro.css';
 
-export function CurrencyMacroPanel({ onNavigateWorkspace = null, initialPair = 'OMR/INR', providerQuotes = null }) {
+export function CurrencyMacroPanel({ onNavigateWorkspace = null, initialPair = 'OMR/INR', providerQuotes = null, usdHistoryHref }) {
   const { state, actions } = useMacroStore();
   const { state: metalsState } = useCommoditiesStore();
   const metalsBadgeCadence =
@@ -140,7 +140,7 @@ export function CurrencyMacroPanel({ onNavigateWorkspace = null, initialPair = '
           <h3 id="multi-currency-heading" className="macro-section-title">Dated currency references</h3>
           <ObservationCadenceBadge cadence={CADENCE_TYPES.EOD} compact sourceLabel="Frankfurter · ECB · Currency API · CBO Peg" />
         </div>
-        <MarketFxRates showHistoryLink={selectedPairId !== 'USD/INR'} />
+        <MarketFxRates showHistoryLink={selectedPairId !== 'USD/INR'} usdHistoryHref={usdHistoryHref} />
       </section>
 
       {/* SECTION 1B: PRECIOUS METALS & COMMODITIES (GOLD API + 3 FALLBACKS) */}

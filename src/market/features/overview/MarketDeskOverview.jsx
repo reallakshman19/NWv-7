@@ -17,6 +17,7 @@ import { OverviewSlotErrorBoundary } from './OverviewSlotErrorBoundary.jsx';
 import { useWatchlist, WatchlistSummary } from '../equity/index.js';
 import { usePortfolioStore } from '../portfolio/portfolioStore.js';
 import { describePortfolioValuation } from '../portfolio/portfolioValuation.js';
+import { useVerifiedPortfolioMarks } from '../portfolio/useVerifiedPortfolioMarks.js';
 import { isDemoSamplePortfolio } from '../portfolio/demoSamplePortfolio.js';
 import { useFundStore } from '../funds/fundStore.js';
 import { useMacroStore } from '../macro/macroStore.js';
@@ -318,11 +319,10 @@ export function MarketDeskOverview({
     if (R21_MARKET_WORKSPACE_IDS.includes(id) && typeof onNavigate === 'function') onNavigate(id);
   };
 
-  const portfolio = useMemo(() => {
-    const portfolios = portfolioState?.portfolios || [];
-    const active = portfolios.find((p) => p.id === portfolioState?.activePortfolioId) || portfolios[0];
-    return { ...describePortfolioValuation(active?.transactions || [], active?.manualPriceMarks || {}), demo: isDemoSamplePortfolio(active) };
-  }, [portfolioState]);
+  const portfolios = portfolioState?.portfolios || [];
+  const active = portfolios.find((p) => p.id === portfolioState?.activePortfolioId) || portfolios[0];
+  const marks = useVerifiedPortfolioMarks(active);
+  const portfolio = useMemo(() => ({ ...describePortfolioValuation(active?.transactions || [], marks), demo: isDemoSamplePortfolio(active) }), [active, marks]);
   const fx = macroState.ratesByPair['OMR/INR']?.value || null;
   const fxState = evaluateFxObservation(fx?.date);
   const validRate = canConvertFxRate(fx);

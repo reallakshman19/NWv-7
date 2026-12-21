@@ -1,0 +1,68 @@
+.market-nse-feed > [role='status'] { display: block; margin-bottom: .55rem; }
+.market-nse-feed .market-quote-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.market-nse-time span { display: inline-block; white-space: nowrap; }
+.market-nse-quote-change { font-variant-numeric: tabular-nums; }
+.market-nse-quote-change[data-direction='up'] { color: var(--accent-success); }
+.market-nse-quote-change[data-direction='down'] { color: var(--accent-danger); }
+.market-nse-feed .market-board-actions > a,
+.market-nse-feed .market-quote-card a { margin: 0; }
+.market-nse-stock { display: grid; gap: .6rem; margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--board-line); }
+.market-nse-stock input { flex: 0 1 9rem; min-width: 4rem; }
+.market-nse-stock .market-board-metrics { margin: 0; }
+.market-nse-stock summary { cursor: pointer; }
+.market-nse-stock > form { margin-block: .65rem; }
+.market-nse-refresh { display: grid; gap: .3rem; }
+.market-nse-connection summary { cursor: pointer; font-size: .84rem; }
+.market-nse-connection[open] { max-width: 19rem; }
+.market-nse-pulse { display: grid; gap: .75rem; margin-top: .8rem; }
+.market-nse-pulse > section { padding-top: .75rem; border-top: 1px solid var(--board-line); min-width: 0; }
+.market-nse-pulse .market-board-heading { margin-bottom: .45rem; }
+.market-nse-pulse .market-board-heading h3 { font-size: 1rem; }
+.market-nse-pulse time { font-size: .8rem; }
+.market-board-metrics.market-nse-breadth { grid-template-columns: repeat(3,minmax(0,1fr)); margin: .5rem 0 0; }
+.market-nse-movers-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap: .75rem; }
+.market-nse-movers-grid h4 { margin: .25rem 0; font-size: .88rem; }
+.market-nse-movers { margin: 0; padding: 0; list-style: none; }
+.market-nse-movers li { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: .45rem; padding-block: .35rem; font-variant-numeric: tabular-nums; }
+.market-nse-movers a { overflow-wrap: anywhere; }
+.market-nse-watchlist .market-board-button { overflow-wrap: anywhere; }
+.market-nse-watchlist td, .market-nse-watchlist th { padding: .4rem .15rem; }
+.market-nse-watchlist td, .market-nse-watchlist thead th:last-child { text-align: right; }
+.market-nse-watchlist time { display: block; font-size: .76rem; }
+@media (max-width: 700px) {
+  .market-nse-feed > .market-board-heading { gap: 6px; }
+  .market-nse-feed > .market-board-heading h2 { font-size: clamp(16px, .66rem, 22px); }
+  .market-nse-feed > .market-board-heading a { font-size: clamp(11px, .48rem, 16px); }
+  .market-nse-feed .market-nse-benchmarks { grid-template-columns: repeat(auto-fit,minmax(min(100%,max(42%,5rem)),1fr)); gap: 8px; }
+  .market-nse-benchmarks .market-nse-quote-card {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-areas: 'label' 'value' 'change' 'status' 'time';
+    align-content: start;
+    gap: 4px;
+    padding: 9px;
+  }
+  .market-nse-benchmarks .market-nse-quote-card > strong { grid-area: label; font-size: clamp(12px, .55rem, 18px); overflow-wrap: anywhere; }
+  .market-nse-benchmarks .market-quote-value { grid-area: value; font-size: clamp(18px, .82rem, 26px); overflow-wrap: anywhere; }
+  .market-nse-benchmarks .market-nse-quote-change { grid-area: change; font-size: clamp(12px, .52rem, 17px); }
+  .market-nse-benchmarks .market-board-status { grid-area: status; }
+  .market-nse-benchmarks :is(time,.market-quote-source) { grid-area: time; font-size: clamp(11px, .45rem, 15px); line-height: 1.3; }
+  .market-nse-pulse { gap: 14px; margin-top: 14px; }
+  .market-nse-pulse > section { padding-top: 12px; }
+  .market-nse-pulse .market-board-heading { gap: 4px 8px; margin-bottom: 6px; }
+  .market-nse-pulse .market-board-heading h3 { font-size: clamp(15px, .63rem, 21px); }
+  .market-nse-pulse time { font-size: clamp(11px, .46rem, 15px); }
+  .market-board-metrics.market-nse-breadth { gap: 4px; margin-top: 6px; }
+  .market-nse-breadth > div { padding-inline: 5px; min-width: 0; }
+  .market-nse-breadth > div + div { border-inline-start: 1px solid var(--board-line); }
+  .market-nse-breadth dt { font-size: clamp(11px, .48rem, 16px); overflow-wrap: anywhere; }
+  .market-nse-breadth dd { margin-block-start: 2px; }
+  .market-nse-movers-grid h4 { font-size: clamp(13px, .54rem, 18px); }
+}
+@media (min-width: 360px) and (max-width: 700px) {
+  .market-nse-benchmarks .market-nse-quote-card { grid-template-columns: minmax(0,1fr) auto; grid-template-areas: 'label label' 'value value' 'change status' 'time time'; }
+  .market-nse-benchmarks .market-board-status { justify-self: end; }
+  .market-nse-movers-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .market-nse-movers li { grid-template-columns: minmax(0,1fr) auto; gap: 2px 6px; }
+  .market-nse-movers a { grid-column: 1 / -1; }
+  .market-nse-movers span { font-size: clamp(12px, .51rem, 17px); }
+}

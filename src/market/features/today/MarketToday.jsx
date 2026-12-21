@@ -21,6 +21,7 @@ import { describeFundNav } from '../../contracts/observationDisplay.js';
 import { usePortfolioStore } from '../portfolio/portfolioStore.js';
 import { DEMO_INSTRUMENT_LABELS, isDemoSamplePortfolio, summarizePortfolioByAssetClass } from '../portfolio/demoSamplePortfolio.js';
 import { describePortfolioValuation, POSITION_MARK_LABELS } from '../portfolio/portfolioValuation.js';
+import { useVerifiedPortfolioMarks } from '../portfolio/useVerifiedPortfolioMarks.js';
 import { selectTrackedQuoteDisplay } from '../../contracts/observationDisplay.js';
 import {equityScope,fundScope,publishInstrumentView,quoteObservationReceipt} from '../health/instrumentObservability.js';
 import {useHealthScope} from '../../../components/observability/useHealthScope.js';
@@ -218,7 +219,8 @@ export default function MarketToday({ data, error, loading, onNavigate, navigati
   const quote = rates.find((item) => item.id === detail);
   const marketEvents = selectTodayEvents(events.events);
   const active = portfolio.portfolios.find((item) => item.id === portfolio.activePortfolioId) || portfolio.portfolios[0];
-  const ledger = describePortfolioValuation(active?.transactions || [], active?.manualPriceMarks || {});
+  const marks = useVerifiedPortfolioMarks(active);
+  const ledger = describePortfolioValuation(active?.transactions || [], marks);
   const isDemo = isDemoSamplePortfolio(active);
   const portfolioAssetSummary = summarizePortfolioByAssetClass(ledger.positions || []);
   const populatedOtherPortfolios = portfolio.portfolios.filter(

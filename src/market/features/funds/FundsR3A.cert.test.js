@@ -106,6 +106,21 @@ describe('Market R3A — MFapi cooldown and NAV recovery', () => {
     }
   });
 
+  it('uses the documented history date parameters and retains the provider NAV date', async () => {
+    const now = Date.parse('2026-12-04T19:15:00Z'); // Dec 5 in India
+    const fetchImpl = vi.fn().mockResolvedValue({
+      ok:true, status:200, json:async()=>({
+        status:'SUCCESS', meta:{scheme_code:125497,scheme_name:'Test Fund'},
+        data:[{date:'04-12-2026',nav:'120.1254'}],
+      }),
+    });
+    const result = await fundClient.fetchFundHistory('125497',{fetchImpl,now});
+    const url = 'https://api.mfapi.in/mf/125497?startDate=1950-01-01&endDate=2026-12-05';
+    expect(fetchImpl.mock.calls.map(([request])=>request)).toEqual([url]);
+    expect(result).toMatchObject({schemeCode:'125497',latestDate:'2026-12-04',latestNav:120.1254,
+      receipt:{originalUrl:url,providerAsOf:'2026-12-04'}});
+  });
+
   it('retains the dated NAV when an explicit refresh fails', async () => {
     const verified = {
       schemeCode: '123456', schemeName: 'Test Fund', nav: 52.13,
