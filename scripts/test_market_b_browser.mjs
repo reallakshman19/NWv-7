@@ -195,7 +195,7 @@ async function bare(browser) {
   await check('without a token the page has prices, and says what is missing', async () => {
     await settled(page); assert.match(await mb.innerText(), /No live prices: add your Upstox token/); await until(async () => /BANKNIFTY\s+[\d,.]+/.test(await mb.innerText()), 'prices'); await shot(page, 'bare-desk');
     for (const view of VIEWS) { await go(view); await until(async () => !/\bGetting /.test(await mb.innerText()), view); assert.ok(!BROKEN.test(await mb.innerText()), view); await shot(page, 'bare-' + view.replace(/\w+=/g, '').replace(/&/g, '-')); }
-    assert.deepEqual(trouble.filter(text => !/401|Upstox/.test(text)), []);
+    assert.deepEqual(trouble.filter(text => !/\/options\//.test(text)), []);
   });
   await check('a wrong token is refused, the right one starts live prices, and the page never gets it back', async () => {
     await go('tab=data&sub=settings'); await page.getByLabel('Analytics Token').fill('wrong-token-wrong-token-0000'); await page.getByRole('button', { name: 'Check and keep' }).click(); await until(async () => /refused that token/.test(await mb.innerText()), 'the refusal');

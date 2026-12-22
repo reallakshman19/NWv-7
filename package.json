@@ -37,7 +37,7 @@
     "test:certify": "node scripts/run_certification_gate.mjs",
     "dev": "vite",
     "market:nse-web": "node scripts/start-market-nse-web.mjs",
-    "market:b": "node --disable-warning=ExperimentalWarning market-b/server/index.mjs",
+    "market:b": "node market-b/prepare.mjs && node --disable-warning=ExperimentalWarning market-b/server/index.mjs",
     "market:b:build": "vite build --mode marketb --outDir market-b/dist",
     "market:b:check": "node --disable-warning=ExperimentalWarning market-b/server/check.mjs",
     "test:market:b": "node --disable-warning=ExperimentalWarning --test market-b/test/*.test.mjs",

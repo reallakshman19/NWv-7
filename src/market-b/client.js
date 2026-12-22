@@ -52,7 +52,7 @@ const followSoon = () => { if (followTimer === null && line.state === 'open') fo
 export function connect() {
   if (source || typeof EventSource === 'undefined') return;
   source = new EventSource(`${API}/stream?client=${client}`);
-  source.onopen = () => { const back = line.state === 'lost'; setLine({ state: 'open' }); follow(); if (back) shout('restored', {}); };
+  source.onopen = () => { const back = line.state === 'lost'; setLine({ state: 'open' }); follow(); if (back) shout('restored', { line: true }); };
   source.onerror = async () => {
     if (source.readyState !== 2) { setLine({ state: 'lost' }); return; }
     // Refused for good: no cookie. Ask once more so the reason is certain.

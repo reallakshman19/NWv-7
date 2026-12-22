@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { call, freshId, reload, send, useData, useDocs } from '../client.js';
+import { call, freshId, query, reload, send, useData, useDocs } from '../client.js';
 import { useMarketB } from '../context.js';
 import { formatWhen } from '../format.js';
 import { inWords, read } from '../rules.js';
@@ -16,6 +16,7 @@ const nameOf = key => key?.split('|')[1] ?? '';
 function AlertForm({ start, onClose }) {
   const lists = useDocs('list'), scans = useData('/scans').data?.scans ?? [];
   const [draft, setDraft] = useState(start), [problem, setProblem] = useState(null);
+  const names = useData(draft.scope === 'symbol' && draft.target ? query('/about', { keys: [draft.target] }) : null).data;
   const set = patch => { setDraft({ ...draft, ...patch }); setProblem(null); };
   const scope = next => set({ scope: next, target: next === 'list' ? lists[0]?.id : next === 'scan' ? scans[0]?.id : null, symbol: null });
   const broken = draft.scope !== 'scan' && Boolean(read(draft.rule).error);
@@ -25,7 +26,7 @@ function AlertForm({ start, onClose }) {
   };
   return <Dialog title={draft.id ? 'Change the alert' : 'New alert'} onClose={onClose} wide><form className="mb-form" onSubmit={keep}>
     <label>Watch <select value={draft.scope} onChange={event => scope(event.target.value)}><option value="symbol">One symbol</option><option value="list">Everything on a list</option><option value="scan">New hits in a scan</option></select></label>
-    {draft.scope === 'symbol' && <div><span>Symbol</span> {draft.target ? <><strong>{draft.symbol ?? nameOf(draft.target)}</strong> <button type="button" onClick={() => set({ target: null, symbol: null })}>Choose another</button></> : <Search autoFocus onPick={item => set({ target: item.key, symbol: item.symbol })} />}</div>}
+    {draft.scope === 'symbol' && <div className="mb-row"><span>Symbol</span>{draft.target ? <span className="mb-tools"><strong>{draft.symbol ?? names?.rows[0]?.i.symbol ?? nameOf(draft.target)}</strong><button type="button" onClick={() => set({ target: null, symbol: null })}>Choose another</button></span> : <Search autoFocus onPick={item => set({ target: item.key, symbol: item.symbol })} />}</div>}
     {draft.scope === 'list' && <label>List <select value={draft.target ?? ''} onChange={event => set({ target: event.target.value })}>{lists.map(list => <option key={list.id} value={list.id}>{list.name}</option>)}</select></label>}
     {draft.scope === 'scan' && <label>Scan <select value={draft.target ?? ''} onChange={event => set({ target: event.target.value })}>{scans.map(scan => <option key={scan.id} value={scan.id}>{scan.name}</option>)}</select></label>}
     {draft.scope !== 'scan' && <RuleEditor label="Alert rule" value={draft.rule} onChange={rule => set({ rule })} />}
@@ -43,7 +44,9 @@ function Rules({ item }) {
   const fresh = { scope: 'symbol', target: groups.A, rule: 'PRICE > 100', repeat: 'once', name: '', sound: true };
   // "Alert me on new hits" in Scanners opens this page with its scan already chosen.
   const [editing, setEditing] = useState(item?.startsWith('scan:') ? { ...fresh, scope: 'scan', target: item.slice(5), repeat: 'every' } : null);
-  const about = rule => (rule.scope === 'scan' ? `New hit in "${scans.find(scan => scan.id === rule.target)?.name ?? 'a deleted scan'}"` : `${rule.scope === 'list' ? `Any of "${lists.find(list => list.id === rule.target)?.name ?? 'a deleted list'}"` : nameOf(rule.target)}: ${inWords(rule.rule).replace(/^./, first => first.toLowerCase())}`);
+  const watched = [...new Set((state.data?.rules ?? []).filter(rule => rule.scope === 'symbol').map(rule => rule.target))].sort();
+  const names = new Map((useData(watched.length ? query('/about', { keys: watched }) : null).data?.rows ?? []).map(row => [row.key, row.i.symbol]));
+  const about = rule => (rule.scope === 'scan' ? `New hit in "${scans.find(scan => scan.id === rule.target)?.name ?? 'a deleted scan'}"` : `${rule.scope === 'list' ? `Any of "${lists.find(list => list.id === rule.target)?.name ?? 'a deleted list'}"` : names.get(rule.target) ?? nameOf(rule.target)}: ${inWords(rule.rule).replace(/^./, first => first.toLowerCase())}`);
   const columns = [
     { id: 'on', label: 'On', plain: true, get: rule => rule.on, render: rule => <Toggle on={rule.on} label={`${about(rule)}: on or off`} onChange={on => send(`/alerts/${rule.id}/turn`, { on }).then(() => reload('/alerts'), () => {})} /> },
     { id: 'rule', label: 'Rule', kind: 'text', get: rule => rule.name || about(rule), render: rule => (rule.name ? <span title={about(rule)}>{rule.name}</span> : about(rule)) },

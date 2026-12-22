@@ -78,13 +78,16 @@ export function OptionsPanel({ symbol }) {
   </>}</Loaded>;
 }
 
+/** RELIANCE FUT 29 DEC 26 becomes RELIANCE 29 Dec. */
+const contractName = text => text.replace(/ FUT (\d+) (\w)(\w+) \d+$/, (_, day, first, rest) => ` ${day} ${first}${rest.toLowerCase()}`);
 const FUTURE_COLUMNS = [
-  { id: 'symbol', label: 'Contract', kind: 'text', get: row => row.symbol }, { id: 'ltp', label: 'LTP', kind: 'price', get: row => row.ltp }, { id: 'change', label: 'Chg', kind: 'change', get: row => row.change },
+  { id: 'symbol', label: 'Contract', kind: 'text', get: row => row.symbol, render: row => contractName(row.symbol) }, { id: 'ltp', label: 'LTP', kind: 'price', get: row => row.ltp }, { id: 'change', label: 'Chg', kind: 'change', get: row => row.change },
   { id: 'oi', label: 'Open interest', kind: 'count', get: row => row.oi }, { id: 'oiChange', label: 'OI chg', kind: 'change', digits: 1, get: row => row.oiChange },
   { id: 'over', label: 'Over spot', kind: 'number', get: row => row.over, render: row => (row.over === null ? '–' : formatSigned(row.over, 2)) }, { id: 'volume', label: 'Volume', kind: 'count', get: row => row.volume }, { id: 'lot', label: 'Lot', kind: 'count', get: row => row.lot },
   { id: 'reading', label: 'Reading', kind: 'text', get: row => row.reading },
 ];
 export function FuturesTable({ rows, onPick, picked }) {
+  if (rows.length && rows.every(row => row.ltp === null)) return <Quiet>Prices of futures come from Upstox. Add your token in Data &gt; Settings.</Quiet>;
   return <><Table label="Futures" columns={FUTURE_COLUMNS} rows={rows} sort={{ id: 'oi', down: true }} onPick={row => onPick(row.key)} picked={picked} empty="No futures here yet. They arrive with your Upstox token." />
     <div className="mb-tools"><ExportButtons name="Futures" columns={FUTURE_COLUMNS} rows={rows} /></div></>;
 }

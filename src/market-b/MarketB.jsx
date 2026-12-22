@@ -48,7 +48,7 @@ export default function MarketB() {
   useEffect(() => {
     const leave = [
       hear('alert', event => { notify(event); if (lead.current) { popup(event, () => go({ tab: 'alerts', sub: 'history' })); if (event.sound) chime(); } }),
-      hear('trouble', text => notify(text)), hear('restored', () => notify('Market_B is back')),
+      hear('trouble', text => notify(text)), hear('restored', ({ line: again }) => { if (again) notify('Market_B is back'); }),
     ];
     return () => { for (const stop of leave) stop(); };
   }, [notify, go]);

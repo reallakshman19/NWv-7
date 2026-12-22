@@ -1,6 +1,6 @@
 /** `npm run market:b:check`: asks every source for one real answer and says what works. Prints no prices and never the token. */
 import { API, homeFolder, HOST, paths as pathsOf, PORT } from './config.mjs';
-import { addDays, createClock } from './clock.mjs';
+import { addDays, createClock, dayText } from './clock.mjs';
 import { createHealth } from './health.mjs';
 import { createStore } from './store.mjs';
 import { createTokenBox } from './auth.mjs';
@@ -15,13 +15,14 @@ const tokens = createTokenBox({ folder: pathsOf(homeFolder()).secrets });
 const upstox = createUpstox({ tokens, health }), nse = createNse({ health });
 const RELIANCE = 'NSE_EQ|INE002A01018', ISIN = 'INE002A01018', to = clock.latestClose(), from = addDays(to, -10);
 const need = (condition, message) => { if (!condition) throw new Error(message); };
-let expiry = null;
+// Today's bars join the history overnight, so the newest day that has daily bars is the one to ask for.
+let expiry = null, held = to;
 
 const open = [
   ['Node ' + process.versions.node, async () => { const [major, minor] = process.versions.node.split('.').map(Number); need(major > 22 || (major === 22 && minor >= 13), 'needs 22.13 or newer'); return 'new enough'; }],
   ['Symbol lists (Upstox)', async () => { const rows = await upstox.instruments('NSE'); expiry = rows.filter(row => row.underlying_key === NIFTY && row.instrument_type === 'CE').map(row => row.expiry).sort((a, b) => a - b)[0]; return rows.length.toLocaleString('en-IN') + ' NSE symbols'; }],
-  ['Daily price history (Upstox)', async () => { const rows = await upstox.days(RELIANCE, from, to); need(rows.length > 3, 'too few days'); return `${rows.length} days to ${rows.at(-1)[0]}`; }],
-  ['One-minute history (Upstox)', async () => { const rows = await upstox.minutes(RELIANCE, to, to); need(rows.length > 100, 'too few minutes'); return `${rows.length} minutes`; }],
+  ['Daily price history (Upstox)', async () => { const rows = await upstox.days(RELIANCE, from, to); need(rows.length > 3, 'too few days'); held = dayText(rows.at(-1)[0]); return `${rows.length} days to ${rows.at(-1)[0]}`; }],
+  ['One-minute history (Upstox)', async () => { const rows = await upstox.minutes(RELIANCE, held, held); need(rows.length > 100, 'too few minutes'); return `${rows.length} minutes`; }],
   ['Index value (NSE feed)', async () => { const day = await nse.indexDay(); need(day.indices?.length > 50, 'too few indices'); return `${day.indices.length} indices for ${day.date}`; }],
   ['Live indices (NSE feed)', async () => `${(await nse.liveIndices()).rows.length} indices`],
   ['Breadth (NSE feed)', async () => (await nse.breadth()).date],
