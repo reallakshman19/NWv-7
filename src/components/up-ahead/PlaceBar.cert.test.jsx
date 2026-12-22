@@ -37,6 +37,6 @@ it('lists all 51 cities, finds them by state and keeps at least one', () => {
 });
 
 it('names the cities a tab has no source for', () => {
-  render(<Harness tab="holidays" start={{ locations: ['Chennai', 'Mumbai'] }} />);
-  expect(screen.getByText('No calendar yet: Mumbai')).toBeTruthy();
+  render(<Harness tab="releases" start={{ locations: ['Chennai', 'Muscat'] }} />);
+  expect(screen.getByText('No local source yet: Muscat')).toBeTruthy();
 });

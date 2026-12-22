@@ -183,3 +183,41 @@ class LocalCollectors(TestCase):
         self.assertEqual(len(replay['retiredOccurrences']), 2)
         expired = merge_upahead_snapshot(final, [], NOW+8*local.DAY, fetched=False)
         self.assertNotIn('retiredOccurrences', expired)
+
+
+class NewCityCalendarTests(TestCase):
+    TS = int(datetime.fromisoformat('2026-12-22T06:00:00+00:00').timestamp() * 1000)
+
+    def test_lamakaan_calendar_keeps_upcoming_events_with_their_type(self):
+        rows = [dict(id=1, title='Jazz evening', type='Music', start='2026-12-26T15:30:00+05:30', end='2026-12-26T17:30:00+05:30',
+                     description='Trio.', url='https://lamakaan.com/index.php/event-page/?event_id=1'),
+                dict(title='Over', start='2026-12-21T10:00:00+05:30', end='2026-12-21T12:00:00+05:30', url='https://lamakaan.com/index.php/a'),
+                dict(title='Elsewhere', start='2026-12-26T10:00:00+05:30', end=None, url='https://other.example/a'),
+                dict(title='Far', start='2027-03-26T10:00:00+05:30', end=None, url='https://lamakaan.com/index.php/b')]
+        items = local.parse_lamakaan(json.dumps(dict(events=rows)), self.TS)
+        self.assertEqual([(row['title'], row['city'], row['region'], row['eventType'], row['eventDateKey']) for row in items],
+                         [('Jazz evening', 'Hyderabad', 'telangana', 'Music', '2026-12-26')])
+        with self.assertRaises(ValueError):
+            local.parse_lamakaan('{}', self.TS)
+
+    def test_delhi_traffic_uses_stated_dates_and_expires_undated_alerts_after_a_day(self):
+        def entry(title, body, sent, kind='alerts'):
+            tag = f'<a href="/en/news-alertadvisory/{kind}">x</a>' if kind else ''
+            text = f'<div class="field field-name-field-news-alert-advisory"><div>News alert/advisory:&nbsp;</div>{body}</div>{tag}'
+            escaped = text.replace('&', '&amp;').replace('<', '&lt;')
+            return f'<item><title>{title}</title><link>https://traffic.delhipolice.gov.in/en/x</link><description>{escaped}</description><pubDate>{sent}</pubDate></item>'
+        feed = '\n\n<?xml version="1.0"?><rss><channel>' + ''.join([
+            entry('🚨 Lane Closure on Ring Road (22–24 Dec 2026) 🚧', '🚗 One lane closed.', 'Tue, 22 Dec 2026 05:16:23 +0000', 'advisory'),
+            entry('⚠️Truck Breakdown near ITO 🚛', 'Traffic slow.', 'Tue, 22 Dec 2026 05:00:00 +0000'),
+            entry('⚠️Old Breakdown', 'Traffic slow.', 'Mon, 21 Dec 2026 05:00:00 +0000'),
+            entry('Delhi Traffic Police Newsletter October 2026', 'News', 'Tue, 22 Dec 2026 05:00:00 +0000', None)]) + '</channel></rss>'
+        items = local.parse_delhi_traffic(feed, self.TS)
+        self.assertEqual([row['title'] for row in items], ['Lane Closure on Ring Road (22–24 Dec 2026)', 'Truck Breakdown near ITO'])
+        self.assertEqual(items[0]['summary'], 'One lane closed.')
+        iso = lambda value: int(datetime.fromisoformat(value).timestamp() * 1000)
+        self.assertEqual((items[0]['eventStartAt'], items[0]['expiryAt'], items[0]['plannerEligible']),
+                         (iso('2026-12-22T00:00:00+05:30'), iso('2026-12-25T00:00:00+05:30'), True))
+        self.assertEqual((items[1]['expiryAt'], items[1]['plannerEligible']), (iso('2026-12-23T05:00:00+00:00'), False))
+        from fetch_upahead_events import still_admitted
+        self.assertTrue(all(still_admitted(row) for row in items))
+        self.assertFalse(still_admitted(dict(category='civic', title='Truck Breakdown near ITO', summary='')))

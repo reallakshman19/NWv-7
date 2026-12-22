@@ -11,6 +11,7 @@ on:
     paths:
       - '.github/workflows/upahead_refresh.yml'
       - 'scripts/*upahead*'
+      - 'scripts/fetch_tmdb_releases.py'
       - 'src/config/upAheadLocalSources.json'
       - 'config/upahead_retention_policy.json'
       - 'config/upahead_content_rules.json'
@@ -42,7 +43,7 @@ jobs:
       - name: Install bounded publisher dependencies
         run: python -m pip install --disable-pip-version-check requests feedparser pypdf pytest
       - name: Check stale, expired, date-range and rolling-merge regressions
-        run: python -m pytest scripts/test_upahead_recovery.py scripts/test_upahead_lifecycle_contract.py scripts/test_upahead_retention.py scripts/test_upahead_acquisition.py scripts/test_upahead_local_collectors.py scripts/test_upahead_notice_expiry.py scripts/test_upahead_content_rules.py scripts/test_upahead_places.py scripts/test_upahead_place_files.py -q
+        run: python -m pytest scripts/test_upahead_recovery.py scripts/test_upahead_lifecycle_contract.py scripts/test_upahead_retention.py scripts/test_upahead_acquisition.py scripts/test_upahead_local_collectors.py scripts/test_upahead_notice_expiry.py scripts/test_upahead_content_rules.py scripts/test_upahead_places.py scripts/test_upahead_place_files.py scripts/test_upahead_disaster_alerts.py scripts/test_upahead_tmdb_releases.py -q
       - name: Check notice expiry in the cached reader and lifecycle parity
         run: |
           node scripts/test_upahead_notice_expiry.mjs

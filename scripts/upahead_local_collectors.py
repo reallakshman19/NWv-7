@@ -10,10 +10,13 @@ from html.parser import HTMLParser
 from io import BytesIO
 import json
 import re
+from email.utils import parsedate_to_datetime
+from xml.etree import ElementTree
 from urllib.parse import parse_qs, urlencode, urljoin, urlparse
 from urllib.request import Request, urlopen
 
-from upahead_dates import event_zone, MONTH_MAP
+from upahead_dates import event_day_boundary, event_zone, extract_event_dates, MONTH_MAP
+from upahead_places import find_place, region_code
 
 HOUR = 3_600_000
 DAY = 24 * HOUR
@@ -24,6 +27,8 @@ SOURCES = {
     'oman-calendar': ('events', 'Muscat', 'Experience Oman', 'https://experienceoman.om/events'),
     'imd-nowcast': ('weather_alerts', 'Chennai', 'IMD Chennai', 'https://mausam.imd.gov.in/chennai/mcdata/nowcast.pdf'),
     'tneb-shutdowns': ('civic', 'Chennai', 'TNEB', 'https://tneb.tnebnet.org/cpro/today.html'),
+    'lamakaan-calendar': ('events', 'Hyderabad', 'Lamakaan', 'https://lamakaan.com/events.json'),
+    'delhi-traffic': ('civic', 'Delhi', 'Delhi Traffic Police', 'https://traffic.delhipolice.gov.in/en/rss.xml'),
     'oman-warnings': ('weather_alerts', 'Muscat', 'Oman CAA Meteorology', 'https://met.caa.gov.om/en/home/'),
 }
 
@@ -106,7 +111,7 @@ def base_item(source_id, title, url, city, category, ts):
                 title=clean(title, 240), url=url, source=SOURCES[source_id][2],
                 sourceUrl=url, sourceGroup=source_id,
                 sourceAuthority='event_listing' if source_id == 'chennai-calendar' else 'official',
-                city=city, region='tn' if city == 'Chennai' else 'oman',
+                city=city, region=region_code(find_place(city)),
                 localityScore=1, affectedLocations=[city], category=category,
                 publishedAt=None, observedAt=ts, dateSource='structured_source',
                 dateConfidence='exact', suppressionReason=None, displayEligible=True,
@@ -191,6 +196,59 @@ def parse_oman_calendar(value, ts):
         except (KeyError, ValueError, StopIteration):
             continue
     return sorted(items, key=lambda row: row['eventStartAt'])[:MAX_EVENTS_PER_CITY]
+
+
+def parse_lamakaan(value, ts):
+    """The venue's own machine-readable calendar; its llms.txt invites readers."""
+    rows = json.loads(value).get('events')
+    if not isinstance(rows, list):
+        raise ValueError('Lamakaan calendar structure unavailable')
+    items = []
+    for row in rows[:100]:
+        try:
+            start, end = zoned_time(row['start']), zoned_time(row.get('end'))
+            if not start or start > ts + 30 * DAY or (end or start + 3 * HOUR) <= ts:
+                continue
+            item = base_item('lamakaan-calendar', row['title'], row['url'], 'Hyderabad', 'events', ts)
+            item.update(eventStartAt=start, eventEndAt=end, expiryAt=end or start + 3 * HOUR, datePrecision='time',
+                        eventDateKey=datetime.fromtimestamp(start / 1000, event_zone('Hyderabad')).date().isoformat(),
+                        venue='Lamakaan, Banjara Hills', eventType=clean(row.get('type'), 60),
+                        summary=clean(row.get('description'), 400) or 'Lamakaan, Banjara Hills, Hyderabad.', plannerEligible=True)
+            items.append(item)
+        except (KeyError, TypeError, ValueError):
+            continue
+    return sorted(items, key=lambda item: item['eventStartAt'])[:MAX_EVENTS_PER_CITY]
+
+
+def parse_delhi_traffic(value, ts):
+    """Police alerts and advisories. Undated ones are shown for a day after issue."""
+    entries = ElementTree.fromstring(value.strip()).findall('./channel/item')
+    if not entries:
+        raise ValueError('Delhi traffic feed structure unavailable')
+    items = []
+    for entry in entries[:40]:
+        body = Document(entry.findtext('description') or '').root
+        # Newsletters, permits and tenders share this feed.
+        if not any(node.tag == 'a' and '/news-alertadvisory/' in node.attrs.get('href', '') for node in body.walk()):
+            continue
+        issued = instant(parsedate_to_datetime(entry.findtext('pubDate')))
+        # The feed decorates its text with emoji.
+        plain = lambda text: clean(re.sub(r'[^\w\s.,:;&()/~+@\'’–—-]', '', text or ''), 600)
+        title = plain(entry.findtext('title'))
+        notice = next((node for node in body.walk() if 'field-name-field-news-alert-advisory' in node.attrs.get('class', '')), body)
+        summary = plain(re.sub(r'^\s*News alert/advisory:\s*', '', notice.text()))
+        first, last, _ = extract_event_dates(title, issued, 'Delhi')
+        if not first:
+            first, last, _ = extract_event_dates(summary, issued, 'Delhi')
+        start = event_day_boundary(first, 'Delhi') if first else issued
+        end = event_day_boundary(last or first + DAY, 'Delhi') if first else issued + DAY
+        if not title or issued > ts + HOUR or end <= ts or start > ts + 30 * DAY:
+            continue
+        item = base_item('delhi-traffic', title, entry.findtext('link'), 'Delhi', 'civic', ts)
+        item.update(publishedAt=issued, eventStartAt=start, eventEndAt=end if first else None, expiryAt=end,
+                    datePrecision='day' if first else 'time', summary=summary, plannerEligible=bool(first))
+        items.append(item)
+    return items
 
 
 def parse_imd_nowcast(value, ts):
@@ -340,6 +398,11 @@ def collect_local_source(source_id, ts):
         value = body.decode('utf-8', errors='replace') if source_id != 'imd-nowcast' else ''
         if source_id == 'chennai-calendar':
             items = parse_chennai_calendar(value, ts)
+        elif source_id == 'lamakaan-calendar':
+            items = parse_lamakaan(value, ts)
+        elif source_id == 'delhi-traffic':
+            items = parse_delhi_traffic(value, ts)
+            health['message'] = f'{len(items)} current traffic notice(s).'
         elif source_id == 'oman-calendar':
             # Apply the official form's own Muscat governorate value; the broad
             # first page otherwise hides most local events behind other regions.

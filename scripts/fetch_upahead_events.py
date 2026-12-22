@@ -40,6 +40,7 @@ from enrich_upahead_contract import RETENTION_POLICY, merge_upahead_snapshot
 from upahead_place_files import HOME_CITIES, in_main_file, publish_place_files
 from upahead_places import CITIES, STATE_CODES, find_place, places_named_in, region_code
 from upahead_local_policy import announces_fare_sale, classify_retail_offer, explicit_city, source_authority
+from upahead_disaster_alerts import SOURCE_ID as DISASTER_SOURCE, collect_disaster_alerts
 from upahead_local_collectors import SOURCES as LOCAL_SOURCES, collect_local_source
 from prefetch_common import (
     H_MS, DAY_MS, now_ms, read_json, write_json,
@@ -501,7 +502,7 @@ def still_admitted(item):
         return False
     if category == 'movies':
         return item.get('sourceGroup') == 'tmdb' or announces_release(item.get('title', ''))
-    if category in ('alerts', 'civic'):
+    if category in ('alerts', 'civic') and item.get('sourceGroup') not in LOCAL_SOURCES:
         return has_category_intent(category, f"{item.get('title', '')} {item.get('summary', '')}")
     return True
 
@@ -528,13 +529,14 @@ def main():
         for items, health in pool.map(lambda source_id: collect_local_source(source_id, ts), LOCAL_SOURCES):
             all_health.update(health)
             new_items.extend(items)
-
-    # Augment movies section with TMDB structured release data (real dates)
-    tmdb_items = fetch_tmdb_releases(ts)
-    if tmdb_items:
-        new_items.extend(tmdb_items)
-        print(f'  [tmdb] added {len(tmdb_items)} releases to movies section')
-        all_health['tmdb'] = {'category': 'movies', 'ok': True, 'items': len(tmdb_items), 'lastSuccess': ts}
+        films = pool.submit(fetch_tmdb_releases, ts)
+        alerts, health = collect_disaster_alerts(ts)
+        all_health.update(health)
+        new_items.extend(alerts)
+        releases, health = films.result()
+        new_items.extend(releases)
+        if health:
+            all_health['tmdb'] = health
 
     # The combined file serves the home cities; their evidence must not be
     # weakened by a failed search for a city it does not carry.
@@ -543,7 +545,7 @@ def main():
     snapshot = merge_upahead_snapshot(existing, [item for item in new_items if in_main_file(item)], ts,
                                       fetched=any(row['ok'] for row in main_health.values()))
     snapshot['acquisitionSummary'] = acquisition_summary(main_health, ts)
-    snapshot['sourceStatuses'] = {key: value for key, value in all_health.items() if key in LOCAL_SOURCES}
+    snapshot['sourceStatuses'] = {key: value for key, value in all_health.items() if key in LOCAL_SOURCES or key == DISASTER_SOURCE}
     places = publish_place_files(
         new_items, ts, statuses=snapshot['sourceStatuses'], admitted=still_admitted, seed=existing,
         acquisition=carry_city_checks(acquisition_summary(all_health, ts), read_json('public/data/up_ahead/manifest.json', {}), ts))

@@ -5,11 +5,11 @@ import { upAheadOccurrenceKey, sameUpAheadDisplayOccurrence } from './upAheadLif
 import { getUpAheadEvidence } from './upAheadEvidence.js';
 import { getUpAheadBriefing } from './upAheadBriefing.js';
 import { isReleaseNearby, matchesUpAheadLocation } from './upAheadLocation.js';
-import { classifyRetailOffer, matchesLocalAlert, getAlertProvenance, isLocalHoliday, isActionableCivicNotice, isActionableLocalAlert } from './upAheadLocalPolicy.js';
+import { classifyRetailOffer, matchesLocalAlert, getAlertProvenance, isOfficialNotice, isLocalHoliday, isActionableCivicNotice, isActionableLocalAlert } from './upAheadLocalPolicy.js';
 import { groupReviewOnlyEventListings } from './upAheadReviewGrouping.js';
 import { groupUpAheadListings } from './upAheadGrouping.js';
 import { tabPlaces } from './upAheadTabPlaces.js';
-import { isHolidayPlace } from './holidayCalendar.js';
+import { isHolidayPlace, mergeSharedHolidays } from './holidayCalendar.js';
 import { splitByHorizon } from './upAheadHorizon.js';
 import { announcesRelease } from './upAheadContentRules.js';
 
@@ -255,7 +255,7 @@ function getVisibleUpAheadProjection({ data, settings }) {
     beyond[key] = split.beyond;
     return [key, split.now];
   }));
-  const weatherAlerts = asArray(sections.weather_alerts).filter(item =>
+  const weatherAlerts = asArray(sections.weather_alerts).filter(item => isOfficialNotice(item) ||
     isActualWeatherAlertText(`${item?.title || ''} ${item?.description || ''}`, upAheadSettings)
   );
   const placesFor = tab => tabPlaces(upAheadSettings, tab);
@@ -311,8 +311,8 @@ function getVisibleUpAheadProjection({ data, settings }) {
   const releasesFrom = rows => groupUpAheadListings(asArray(rows)
     .filter(item => item.sourceGroup === 'tmdb' || announcesRelease(item.title))
     .filter(item => isReleaseNearby(item, placesFor('releases')))).map(buildCardArticle);
-  const holidaysFrom = rows => asArray(rows)
-    .filter(item => isLocalHoliday(item) && isHolidayPlace(item.city, placesFor('holidays'))).map(buildCardArticle);
+  const holidaysFrom = rows => mergeSharedHolidays(asArray(rows)
+    .filter(item => isLocalHoliday(item) && isHolidayPlace(item, placesFor('holidays')))).map(buildCardArticle);
   const eventsFrom = source => groupUpAheadListings(groupReviewOnlyEventListings([
     ...asArray(source.events),
     ...asArray(source.sports),

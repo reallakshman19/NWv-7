@@ -45,7 +45,7 @@ export function getUpAheadPlannerSuggestions(data, savedPlan, blacklist, setting
     const release = item.category === 'movies';
     const locations = categoryPlaces(settings, item.category);
     const local = release ? isReleaseNearby(item, locations)
-      : item.category === 'festivals' ? isHolidayPlace(item.city, locations) : matchesUpAheadLocation(item, locations);
+      : item.category === 'festivals' ? isHolidayPlace(item, locations) : matchesUpAheadLocation(item, locations);
     const offer = ['shopping', 'offer'].includes(item.category);
     return !(settings?.categories?.[item.category] === false || item.plannerEligible !== true || item.dateConfidence === 'tentative' || !date
       || !planDate || planDate < today || planDate > lastDay || !isUpAheadItemActive(item, now)
