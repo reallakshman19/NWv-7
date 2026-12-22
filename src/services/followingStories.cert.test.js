@@ -42,6 +42,18 @@ describe('story grouping on hand-labelled web searches', () => {
     apart('Chennaiyin beat Goa 2-1 in Indian Super League', 'Chennaiyin beat Goa 3-0 in Indian Super League');
     apart('India beat Sri Lanka in 1st T20I at Rajkot stadium', 'India beat Sri Lanka in 2nd T20I at Rajkot stadium');
   });
+  it('keeps two people appointed to the same kind of job apart, and one person\'s reports together', () => {
+    const at = Date.UTC(2026, 11, 22);
+    const row = (source, title, summary) => ({ source, title, summary, url: `https://${source}.example/${title.length}`, publishedAt: at });
+    const stories = groupTopicStories([
+      row('a', 'Nicholas Pooran named LSG captain for IPL 2027', 'Pooran takes over from Pant, who was traded to Delhi Capitals'),
+      row('b', 'Pooran appointed LSG captain', 'Pooran joined LSG in 2023 and has been a batting mainstay'),
+      row('b', 'Ben Stokes appointed Kolkata Knight Riders captain for IPL 2027', 'Stokes succeeds Ajinkya Rahane, who had retired from all forms of cricket'),
+    ], { id: 'appointments', name: 'Cricket', query: 'cricket' });
+    expect(stories.map(story => story.reports.map(report => report.title.includes('Pooran')))).toEqual(expect.arrayContaining([[true, true], [false]]));
+    expect(stories).toHaveLength(2);
+  });
+
   it('finds as many joined stories whatever order reports arrive in', () => {
     const rows = searches.topics.oman.reports;
     const shape = groups => groups.map(group => group.map(row => row.id).sort().join()).sort();
