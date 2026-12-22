@@ -24,9 +24,9 @@ const read = path => fs.readFileSync(path, 'utf8');
 });
 
 [
-  'src/viewModels/useBuzzTabViewModel.js',
+  'src/viewModels/useTechSocialPageViewModel.js',
   'src/pages/TechSocialPage.jsx',
-  'src/viewModels/useBuzzTabViewModel.cert.test.js',
+  'src/viewModels/useTechSocialPageViewModel.cert.test.js',
   'src/pages/TechSocialPage.release5D.cert.test.jsx',
 ].forEach(path => {
   pass(exists(path), `Missing Release 5D file: ${path}`);
@@ -34,7 +34,7 @@ const read = path => fs.readFileSync(path, 'utf8');
 
 const registry = read('src/data/datasets/index.js');
 const buzzDataset = read('src/data/datasets/buzzDataset.js');
-const buzzVm = read('src/viewModels/useBuzzTabViewModel.js');
+const buzzVm = read('src/viewModels/useTechSocialPageViewModel.js');
 const techPage = read('src/pages/TechSocialPage.jsx');
 
 pass(registry.includes('buzz'), 'DATASET_LOADERS must register buzz');
@@ -47,29 +47,15 @@ pass(
 pass(buzzVm.includes("useDataset('buzz')"), 'Buzz ViewModel must use buzz dataset');
 pass(buzzVm.includes('useSettings'), 'Buzz ViewModel may use SettingsContext for display preferences');
 pass(buzzVm.includes('filterOldNews'), 'Buzz ViewModel must own freshness filtering');
-pass(buzzVm.includes('entertainmentByRegion'), 'Buzz ViewModel must expose entertainmentByRegion');
-pass(buzzVm.includes('socialTrends'), 'Buzz ViewModel must expose socialTrends');
-pass(buzzVm.includes('techCards'), 'Buzz ViewModel must expose techCards');
-pass(buzzVm.includes('aiCards'), 'Buzz ViewModel must expose aiCards');
-pass(buzzVm.includes('reloadDataset(force)'), 'Buzz ViewModel must expose dataset reload');
-pass(buzzVm.includes('Date.parse'), 'Buzz ViewModel getTimestamp must parse ISO dates');
-pass(buzzVm.includes('10_000_000_000'), 'Buzz ViewModel getTimestamp must normalize seconds timestamps');
+pass(buzzVm.includes('buildHubFeed'), 'Hub ViewModel must build its feed through the shared pipeline');
+pass(buzzVm.includes('reloadBuzzDataset?.(true)'), 'Hub ViewModel must expose dataset reload');
+pass(buzzVm.includes('Date.parse'), 'Hub ViewModel must parse ISO dates');
+pass(buzzVm.includes('10_000_000_000'), 'Hub ViewModel must normalize seconds timestamps');
 
-[
-  'useNews',
-  'NewsContext',
-  'refreshNews',
-  'loadSection',
-  'localStorage',
-  'CACHE_KEY',
-].forEach(token => {
-  pass(!buzzVm.includes(token), `Buzz ViewModel must not contain ${token}`);
-});
-
-pass(techPage.includes('useBuzzTabViewModel'), 'TechSocialPage must use Buzz ViewModel');
+pass(techPage.includes('useTechSocialPageViewModel'), 'TechSocialPage must use its ViewModel');
 pass(techPage.includes('DataStateBoundary'), 'TechSocialPage must use DataStateBoundary');
 pass(techPage.includes('onRefresh={handleRefresh}'), 'TechSocialPage Header refresh must use ViewModel refresh');
-pass(techPage.includes('onClick={handleRefresh}'), 'Entertainment retry must call ViewModel refresh');
+pass(techPage.includes('onRetry={handleRefresh}'), 'Retry must call ViewModel refresh');
 pass(
   techPage.includes("errorMessage={error || 'Unable to load Buzz Hub.'}"),
   'TechSocialPage must pass dataset error into DataStateBoundary'
@@ -90,13 +76,10 @@ pass(
 });
 
 [
-  'id="entertainment"',
-  'id="social-trends"',
-  'id="tech-news"',
-  'id="ai-innovation"',
   'SectionNavigator',
-  'ImageCard',
-  'NewsSection',
+  'HubStoryCard',
+  'HubCustomise',
+  'activeCategory',
 ].forEach(token => {
   pass(techPage.includes(token), `TechSocialPage lost UI token: ${token}`);
 });
@@ -127,7 +110,7 @@ pass(
 );
 
 [
-  'useBuzzTabViewModel.cert.test.js',
+  'useTechSocialPageViewModel.cert.test.js',
   'TechSocialPage.release5D.cert.test.jsx',
 ].forEach(testFile => {
   pass(

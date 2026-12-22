@@ -29,6 +29,10 @@ vi.mock('../utils/storage.js', () => ({
     fixtures.topics = fixtures.topics.filter(item => item.id !== id);
     return { ok: true };
   },
+  updateFollowedTopic: (id, change) => {
+    fixtures.topics = fixtures.topics.map(item => (item.id === id ? { ...item, ...change, id } : item));
+    return { ok: true };
+  },
   addReadArticle: item => { fixtures.history.add(item.url); return { ok: true }; },
   isArticleRead: item => fixtures.history.has(item.url),
 }));
@@ -65,7 +69,7 @@ beforeEach(() => {
   fixtures.history.clear();
   localStorage.clear();
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 
 describe('Following desk', () => {
   it('follows and unfollows immediately with no search request, and never leaves a ghost card', () => {
@@ -197,5 +201,91 @@ describe('Following desk', () => {
     await act(async () => resolve({ ok: true, data: [makeStory()] }));
     expect(screen.queryByRole('link', { name: 'TCS signs new deal' })).toBeNull();
     expect(JSON.parse(localStorage.getItem(FOLLOWING_CACHE_KEY))).toEqual({});
+  });
+});
+
+describe('Following stories', () => {
+  const reports = [
+    { ...makeStory('TCS wins Reserve Bank payments contract', 'a'), source: 'Alpha' },
+    { ...makeStory('Reserve Bank payments contract goes to TCS', 'b'), source: 'Beta' },
+    { ...makeStory('TCS opens Muscat campus', 'c'), source: 'Gamma' },
+  ];
+
+  it('groups reports of one story, opens it, and remembers a muted story', () => {
+    fixtures.topics = [tcs];
+    fixtures.articles = { world: reports };
+    open('/following/tcs');
+    expect(screen.getByText('2 stories from 3 reports', { exact: false })).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: /Reserve Bank/ }));
+    const view = screen.getByRole('article', { name: 'Story' });
+    expect(view.textContent).toContain('2 sources · 2 reports');
+    expect(view.querySelectorAll('.following-reports a')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: '← All stories' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Mute story' })[0]);
+    expect(screen.getByText('Muted stories (1)')).toBeTruthy();
+    cleanup();
+    open('/following/tcs');
+    expect(screen.getByText('Muted stories (1)')).toBeTruthy();
+  });
+
+  it('sends no topic anywhere until automatic search is accepted, then searches and can be turned off', async () => {
+    vi.stubEnv('VITE_STATIC_FRONTEND', 'true');
+    vi.useFakeTimers();
+    try {
+      fixtures.topics = [tcs];
+      fixtures.fetch.mockResolvedValue({ ok: true, data: reports });
+      open();
+      await act(async () => { await vi.advanceTimersByTimeAsync(5 * 60_000); });
+      expect(fixtures.fetch).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Search automatically' }));
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+      expect(fixtures.fetch).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(/2 stories from 3 reports/)).toBeTruthy();
+      await act(async () => { await vi.advanceTimersByTimeAsync(20 * 60_000); });
+      expect(fixtures.fetch).toHaveBeenCalledTimes(1);
+      await act(async () => { await vi.advanceTimersByTimeAsync(12 * 60_000); });
+      expect(fixtures.fetch).toHaveBeenCalledTimes(2);
+      fireEvent.click(screen.getByRole('checkbox', { name: /Search my topics/ }));
+      await act(async () => { await vi.advanceTimersByTimeAsync(3 * 60 * 60_000); });
+      expect(fixtures.fetch).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('never searches by itself where only public relays are available', async () => {
+    vi.useFakeTimers();
+    try {
+      fixtures.topics = [tcs];
+      open();
+      expect(screen.queryByRole('button', { name: 'Search automatically' })).toBeNull();
+      expect(screen.getByText(/public relay services/)).toBeTruthy();
+      await act(async () => { await vi.advanceTimersByTimeAsync(2 * 60 * 60_000); });
+      expect(fixtures.fetch).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('edits and pauses a topic without losing it', () => {
+    fixtures.topics = [tcs];
+    fixtures.articles = { world: reports };
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit TCS' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Leave out' }), { target: { value: 'Muscat, ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(fixtures.topics[0].options.excludeTerms).toEqual(['Muscat']);
+    expect(screen.queryByRole('link', { name: 'TCS opens Muscat campus' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Pause TCS' }));
+    expect(fixtures.topics[0].options).toMatchObject({ paused: true, excludeTerms: ['Muscat'] });
+    expect(screen.getByRole('button', { name: 'Resume TCS' })).toBeTruthy();
+  });
+
+  it('opens setup filled in from a Hub story', () => {
+    open('/following?follow=Ben%20Stokes%20appointed%20Kolkata%20Knight%20Riders%20captain&type=story');
+    expect(screen.getByRole('textbox', { name: 'Topic name' }).value).toBe('Ben Stokes appointed Kolkata Knight Riders captain');
+    expect(screen.getByRole('textbox', { name: 'Search words' }).value).toBe('Stokes Kolkata Knight Riders');
+    fireEvent.click(screen.getByRole('button', { name: 'Follow' }));
+    expect(fixtures.topics[0]).toMatchObject({ query: 'Stokes Kolkata Knight Riders', options: { type: 'story', timeRange: '30d' } });
   });
 });

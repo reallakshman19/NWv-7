@@ -1,0 +1,216 @@
+import { describe, expect, it } from 'vitest';
+import searches from './__fixtures__/followingTopicSearches.json';
+import labels from './__fixtures__/followingStoryLabels.json';
+import { groupStoryReports } from './storyGrouping.js';
+import { arrangeStories, catchUp, groupTopicStories, headlineQuery, reportAngle, reportKey } from './followingStories.js';
+import { ARCHIVE_BUDGET, FOLLOWING_ARCHIVE_KEY, MAX_REPORTS_PER_TOPIC, localReports, mergeArchive, readArchive, searchedReports, writeArchive } from './followingArchive.js';
+import { forgetTopics, isQuiet, markStory, planStoryAlerts, readStoryBook, visitTopics, writeStoryBook } from './followingStoryBook.js';
+import { SEARCH_EVERY, dueTopics, readSearchState, recordSearch } from './followingSchedule.js';
+
+const HOUR = 3_600_000;
+const NOW = Date.parse('2026-12-22T10:00:00Z');
+const report = (title, hours = 1, source = 'Desk', more = {}) => ({ title, source, url: `https://example.com/${reportKey(title + source)}`, publishedAt: NOW - hours * HOUR, ...more });
+const topic = (id, query, options = {}) => ({ id, name: query, query, options: { timeRange: '7d', ...options } });
+const memory = () => { const rows = new Map(); return { getItem: key => rows.get(key) ?? null, setItem: (key, value) => rows.set(key, value) }; };
+
+function pairScore(ids) {
+  let right = 0, wrong = 0, missed = 0;
+  for (const id of ids) {
+    const { stories, ambiguous } = labels.topics[id];
+    const truth = new Map(stories.flatMap((members, index) => members.map(member => [member, index])));
+    const rows = searches.topics[id].reports;
+    const found = new Map(groupStoryReports(rows, { ignoreWords: [searches.topics[id].query] }).flatMap((group, index) => group.map(row => [row.id, index])));
+    const scored = rows.filter(row => !ambiguous.includes(row.id));
+    scored.forEach((a, index) => scored.slice(index + 1).forEach(b => {
+      const same = truth.has(a.id) && truth.get(a.id) === truth.get(b.id);
+      const joined = found.get(a.id) === found.get(b.id);
+      if (joined && same) right += 1; else if (joined) wrong += 1; else if (same) missed += 1;
+    }));
+  }
+  return { precision: right / (right + wrong), recall: right / (right + missed) };
+}
+
+describe('story grouping on hand-labelled web searches', () => {
+  it.each([['topics used for tuning', 'tune'], ['topics never used for tuning', 'test']])('%s: joins are right and most are found', (_, use) => {
+    const score = pairScore(Object.keys(labels.topics).filter(id => labels.topics[id].use === use));
+    expect(score.precision).toBeGreaterThanOrEqual(0.95);
+    expect(score.recall).toBeGreaterThanOrEqual(0.7);
+  });
+  it('never joins opposite outcomes, different scores or different matches', () => {
+    const apart = (a, b) => expect(groupStoryReports([report(a, 1, 'A'), report(b, 2, 'B')])).toHaveLength(2);
+    apart('Court approves Adani port merger plan in Gujarat', 'Court rejects Adani port merger plan in Gujarat');
+    apart('Chennaiyin beat Goa 2-1 in Indian Super League', 'Chennaiyin beat Goa 3-0 in Indian Super League');
+    apart('India beat Sri Lanka in 1st T20I at Rajkot stadium', 'India beat Sri Lanka in 2nd T20I at Rajkot stadium');
+  });
+  it('finds as many joined stories whatever order reports arrive in', () => {
+    const rows = searches.topics.oman.reports;
+    const shape = groups => groups.map(group => group.map(row => row.id).sort().join()).sort();
+    expect(shape(groupStoryReports([...rows].reverse())).filter(ids => ids.includes(',')).length)
+      .toBe(shape(groupStoryReports(rows)).filter(ids => ids.includes(',')).length);
+  });
+});
+
+describe('topic > story > angle > report', () => {
+  const cricket = topic('c', 'India Zimbabwe ODI squad');
+  it('keeps every report and sets aside those that do not fit the topic', () => {
+    const rows = searches.topics['india-zimbabwe-odi'].reports.map(row => ({ ...row, url: `https://example.com/${row.id}` }));
+    const stories = groupTopicStories(rows, cricket);
+    expect(stories.flatMap(story => story.reports)).toHaveLength(rows.length);
+    const desk = arrangeStories(stories, { now: searches.capturedAt });
+    expect(desk.all[0].publishers.length).toBeGreaterThan(10);
+    expect(desk.loose.map(story => story.title).join()).toMatch(/Gautam Gambhir getting sacked/);
+    expect(desk.all.map(story => story.title).join()).toMatch(/IND vs ZIM/);
+    expect(groupTopicStories(rows, cricket)).toBe(stories);
+  });
+  it('shows an amended official notice as its own unread item, though it shares an address with the original', () => {
+    const url = 'https://example.com/closure';
+    const muscat = topic('m', 'Muscat');
+    const saved = mergeArchive({}, [muscat], { m: [report('Muscat road closure from Qurum', 3, 'Times', { url }),
+      report('Muscat road closure cancelled from Qurum', 1, 'Times', { url, civicRevision: 'civic-a:20261222090000', followingFeed: 'civic' })] }, NOW);
+    const stories = groupTopicStories(saved.m.rows, muscat);
+    expect(stories.map(story => story.title).sort()).toEqual(['Muscat road closure cancelled from Qurum', 'Muscat road closure from Qurum']);
+    const [original] = stories.filter(story => !story.lead.civicRevision);
+    const desk = arrangeStories(stories, { book: markStory({}, 'm', original, { openedAt: NOW }, NOW).m, now: NOW });
+    expect(desk.all.filter(story => !story.read).map(story => story.title)).toEqual(['Muscat road closure cancelled from Qurum']);
+  });
+  it('labels angles only on clear wording', () => {
+    expect(reportAngle('BCCI announces squad for Zimbabwe tour')).toBe('official');
+    expect(reportAngle('Gavaskar slams selectors over Rohit')).toBe('reaction');
+    expect(reportAngle('Pant slams 79-ball ton')).toBe('news');
+    expect(reportAngle('When will the squad be announced?')).toBe('analysis');
+    expect(reportAngle('IND vs SL live streaming details')).toBe('guide');
+    expect(reportAngle('Fire at Sohar warehouse')).toBe('news');
+  });
+  it('sorts by what is new since the last visit, then remembers opening, pinning and muting', () => {
+    const rows = [report('Adnoc tanker struck near Sohar port', 2, 'A', { seenAt: NOW }), report('Tanker struck near Sohar port, Adnoc says', 30, 'B', { seenAt: NOW - 30 * HOUR }),
+      report('Oman hotel revenues rise', 3, 'C', { seenAt: NOW }), report('Oman wild olives genetic study', 60, 'D', { seenAt: NOW - 60 * HOUR })];
+    const oman = topic('o', 'Oman OR Sohar');
+    const stories = groupTopicStories(rows, oman);
+    let book = { o: { since: NOW - 10 * HOUR, at: NOW, marks: [] } };
+    const desk = () => arrangeStories(stories, { book: book.o, now: NOW });
+    expect([desk().new.length, desk().developing.length, desk().earlier.length]).toEqual([1, 1, 1]);
+    expect(desk().developing[0].newReports).toHaveLength(1);
+    expect(desk().unread).toBe(2);
+    book = markStory(book, 'o', desk().developing[0], { openedAt: NOW }, NOW);
+    expect(desk().unread).toBe(1);
+    book = markStory(book, 'o', desk().new[0], { muted: true }, NOW);
+    expect(desk().muted).toHaveLength(1);
+    expect(desk().unread).toBe(0);
+    book = markStory(book, 'o', desk().earlier[0], { pinned: true }, NOW);
+    expect(desk().all[0].pinned).toBe(true);
+    // The story grows: its mark follows it, and the new report shows as new.
+    const grown = arrangeStories(groupTopicStories([...rows, report('Adnoc tanker near Sohar port struck again', -0, 'E', { publishedAt: NOW + HOUR, seenAt: NOW + HOUR })], oman), { book: book.o, now: NOW + HOUR });
+    expect(grown.developing[0]).toMatchObject({ read: false, openedAt: NOW });
+    expect(grown.developing[0].newReports).toHaveLength(1);
+  });
+  it('catches up with the most reported stories and never repeats one across topics', () => {
+    const rows = [report('Tanker struck near Sohar port', 2, 'A'), report('Tanker struck near Sohar port, navy says', 3, 'B'), report('Sohar school fair opens', 1, 'C')];
+    const topics = [topic('a', 'Sohar'), topic('b', 'tanker')];
+    const desks = Object.fromEntries(topics.map(row => [row.id, arrangeStories(groupTopicStories(rows.slice(), row), { now: NOW })]));
+    const groups = catchUp(topics, desks, { now: NOW });
+    expect(groups[0].stories[0].publishers).toHaveLength(2);
+    expect(groups.flatMap(row => row.stories).map(story => story.id)).toHaveLength(new Set(groups.flatMap(row => row.stories).map(story => story.id)).size);
+  });
+  it('shortens a headline into a search, in any script', () => {
+    expect(headlineQuery('Ben Stokes appointed Kolkata Knight Riders captain for IPL 2027')).toBe('Stokes Kolkata Knight Riders');
+    expect(headlineQuery('தமிழ்நாடு தேர்தல் தேதி அறிவிப்பு')).toMatch(/^தமிழ்நாடு தேர்தல்/);
+  });
+});
+
+describe('reports kept on the device', () => {
+  const oman = topic('o', 'Oman');
+  it('merges copies, drops old and left-out reports, and reports no change when nothing is new', () => {
+    const items = [report('Oman opens port', 1), report('Oman opens port', 2, 'Desk', { url: 'https://other.example/x', imageUrl: 'https://img.example/a.jpg' }),
+      report('Oman history', 24 * 9), report('Oman cricket', 3), { title: 'Oman undated', url: 'https://example.com/u' }];
+    const first = mergeArchive({}, [oman], { o: searchedReports(items, NOW) }, NOW);
+    expect(first.o.rows.map(row => row.title)).toEqual(['Oman opens port', 'Oman cricket']);
+    expect(first.o.rows[0].image).toBe('https://img.example/a.jpg');
+    expect(mergeArchive(first, [oman], { o: searchedReports(items, NOW + HOUR) }, NOW)).toBe(first);
+    const edited = { ...oman, options: { ...oman.options, excludeTerms: ['cricket'] } };
+    expect(mergeArchive(first, [edited], {}, NOW).o.rows).toHaveLength(1);
+    expect(mergeArchive(first, [{ ...oman, query: 'Muscat' }], {}, NOW)).toEqual({});
+    expect(mergeArchive(first, [], {}, NOW)).toEqual({});
+  });
+  it('matches news already loaded without a search', () => {
+    expect(localReports([oman], { world: [report('Oman opens port'), report('Iran talks')] }).o.map(row => row.title)).toEqual(['Oman opens port']);
+  });
+  it('survives a reload and stays within its storage budget', () => {
+    const topics = Array.from({ length: 24 }, (_, n) => topic(`t${n}`, `Oman ${n}`));
+    const rows = Array.from({ length: 200 }, (_, n) => report(`Oman story number ${n} ${'long headline '.repeat(12)}`, n / 10, `Source ${n}`, { summary: `A different summary ${n} ${'text '.repeat(60)}` }));
+    const archive = mergeArchive({}, topics, Object.fromEntries(topics.map(row => [row.id, searchedReports(rows, NOW)])), NOW);
+    expect(archive.t0.rows).toHaveLength(MAX_REPORTS_PER_TOPIC);
+    const store = memory();
+    expect(writeArchive(store, archive)).toBeLessThan(MAX_REPORTS_PER_TOPIC);
+    expect(store.getItem(FOLLOWING_ARCHIVE_KEY).length).toBeLessThanOrEqual(ARCHIVE_BUDGET);
+    const restored = readArchive(store, topics, NOW);
+    expect(restored.t23.rows[0].title).toBe(archive.t23.rows[0].title);
+    store.setItem(FOLLOWING_ARCHIVE_KEY, '{broken');
+    expect(readArchive(store, topics, NOW)).toEqual({});
+  });
+});
+
+describe('alerts, one per story', () => {
+  const plan = (rows, options, book = {}, since = NOW - 5 * HOUR) => {
+    const row = topic('o', 'Oman', options);
+    return planStoryAlerts([row], { o: groupTopicStories(rows, row) }, book, { o: since }, NOW);
+  };
+  const tanker = count => Array.from({ length: count }, (_, n) => report(`Oman tanker struck near Sohar port ${'abcdefgh'[n]}`, 1 + n / 10, `Source ${n}`));
+  it('rings once for a story, however many publishers repeat it at first', () => {
+    const first = plan(tanker(2), { alerts: 'all' });
+    expect(first.alerts).toHaveLength(1);
+    expect(plan(tanker(3), { alerts: 'all' }, first.book).alerts).toHaveLength(0);
+    const developed = plan(tanker(5), { alerts: 'all' }, first.book);
+    expect(developed.alerts).toMatchObject([{ developing: true }]);
+  });
+  it('waits for three publishers on "major", and stays silent when off, paused, muted or already old', () => {
+    expect(plan(tanker(2), { alerts: 'major' }).alerts).toHaveLength(0);
+    expect(plan(tanker(3), { alerts: 'major' }).alerts).toHaveLength(1);
+    expect(plan(tanker(5), { alerts: 'off' }).alerts).toHaveLength(0);
+    expect(plan(tanker(5), { alerts: 'all', paused: true }).alerts).toHaveLength(0);
+    expect(plan(tanker(5), { alerts: 'all' }, {}, NOW).alerts).toHaveLength(0);
+    const [story] = groupTopicStories(tanker(5), topic('o', 'Oman'));
+    expect(plan(tanker(5), { alerts: 'all' }, markStory({}, 'o', story, { muted: true }, NOW)).alerts).toHaveLength(0);
+    expect(plan(tanker(2), { alerts: 'off' }, markStory({}, 'o', story, { pinned: true }, NOW)).alerts).toHaveLength(1);
+  });
+  it('knows quiet hours across midnight', () => {
+    const at = (hours, minutes = 0) => new Date(2026, 11, 22, hours, minutes);
+    const quiet = { on: true, from: '22:00', to: '07:00' };
+    expect([at(23), at(6, 59), at(7), at(12)].map(time => isQuiet(quiet, time))).toEqual([true, true, false, false]);
+    expect(isQuiet({ ...quiet, on: false }, at(23))).toBe(false);
+  });
+  it('treats a quick return as the same visit and forgets unfollowed topics', () => {
+    let book = visitTopics({}, ['a'], NOW);
+    book = visitTopics(book, ['a'], NOW + 5 * 60_000);
+    expect(book.a).toMatchObject({ since: 0, at: NOW });
+    book = visitTopics(book, ['a'], NOW + 2 * HOUR);
+    expect(book.a).toMatchObject({ since: NOW, at: NOW + 2 * HOUR });
+    const store = memory();
+    writeStoryBook(store, book);
+    expect(readStoryBook(store)).toEqual(book);
+    expect(forgetTopics(book, [])).toEqual({});
+  });
+});
+
+describe('automatic search timing', () => {
+  const topics = [topic('a', 'A1'), topic('b', 'B1'), topic('c', 'C1'), topic('d', 'D1', { paused: true })];
+  const agreed = { informed: true, manual: false, topics: {} };
+  const ids = rows => rows.map(row => row.id);
+  it('sends nothing until the reader has agreed, or when set to manual', () => {
+    expect(dueTopics(readSearchState(memory()), topics, NOW)).toEqual([]);
+    expect(dueTopics({ ...agreed, manual: true }, topics, NOW)).toEqual([]);
+  });
+  it('runs two at a time, skips paused topics, and waits between searches', () => {
+    expect(ids(dueTopics(agreed, topics, NOW))).toEqual(['a', 'b']);
+    expect(ids(dueTopics(agreed, topics, NOW, { running: 1 }))).toEqual(['a']);
+    let state = ['a', 'b', 'c'].reduce((next, id) => recordSearch(next, id, true, NOW), agreed);
+    expect(dueTopics(state, topics, NOW + 10 * 60_000)).toEqual([]);
+    expect(ids(dueTopics(state, topics, NOW + 10 * 60_000, { returning: true }))).toEqual(['a', 'b']);
+    expect(dueTopics(state, topics, NOW + SEARCH_EVERY)).toHaveLength(2);
+    state = recordSearch(recordSearch(state, 'a', false, NOW), 'a', false, NOW);
+    expect(dueTopics(state, [topics[0]], NOW + 9 * 60_000, { returning: true })).toEqual([]);
+    expect(ids(dueTopics(state, [topics[0]], NOW + 10 * 60_000))).toEqual(['a']);
+    for (let n = 0; n < 12; n += 1) state = recordSearch(state, 'a', false, NOW);
+    expect(dueTopics(state, [topics[0]], NOW + 3.9 * HOUR)).toEqual([]);
+    expect(ids(dueTopics(state, [topics[0]], NOW + 4 * HOUR))).toEqual(['a']);
+  });
+});

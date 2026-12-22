@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 import time
@@ -18,14 +19,18 @@ from pathlib import Path
 from sections_news_identity import canonical_news_url
 
 ROOT = Path(__file__).resolve().parents[1]
-POLICY = json.loads((ROOT / "config/buzz_retention_policy.json").read_text(encoding="utf-8"))
-INPUT = ROOT / "public/newsdata/sections_latest.json"
-OUTPUT = ROOT / "public/newsdata/buzz_retained_latest.json"
-REPORT = ROOT / "public/newsdata/buzz_retention_report.json"
+# The Hub's extra categories reuse this builder with their own policy file:
+# RETENTION_POLICY=config/hub_retention_policy.json. Default: Buzz, unchanged.
+POLICY = json.loads((ROOT / (os.environ.get("RETENTION_POLICY") or "config/buzz_retention_policy.json")).read_text(encoding="utf-8"))
+KIND = POLICY.get("kind", "buzz_rolling_retention")
+INPUT = ROOT / POLICY["inputs"]["githubSections"]
+OUTPUT = ROOT / POLICY["inputs"]["rolling"]
+REPORT = ROOT / POLICY["inputs"].get("report", "public/newsdata/buzz_retention_report.json")
 H = 3_600_000
 DAY = 24 * H
-BUZZ_SECTIONS = ("entertainment", "technology", "social")
-SOURCE_SECTIONS = {"entertainment": "entertainment", "technology": "technology",
+BUZZ_SECTIONS = tuple(dict.fromkeys(POLICY["sourceSections"].values())) if "sourceSections" in POLICY \
+    else ("entertainment", "technology", "social")
+SOURCE_SECTIONS = POLICY.get("sourceSections") or {"entertainment": "entertainment", "technology": "technology",
                    "social": "social", "world": "social", "india": "social",
                    "tn": "social", "trichy": "social", "muscat": "social"}
 TREND_SIGNAL = re.compile(r"\b(?:viral|trending|social media|social network|online trend|internet sensation)\b", re.I)
@@ -40,6 +45,7 @@ MAX_AGE = int(POLICY["maxSnapshotAgeHours"]) * H
 SKEW = int(POLICY["futureSkewMinutes"]) * 60_000
 MAX_ITEMS = int(POLICY["maxItems"])
 MAX_BYTES = int(POLICY["maxSnapshotBytes"])
+RESERVED_PER_GROUP = int(POLICY.get("reservedPerGroup") or 0)
 
 
 class RetentionRejected(ValueError):
@@ -162,7 +168,7 @@ def priority(item: dict) -> tuple:
 
 
 def envelope(items: list[dict], now: int, latest: dict, metrics: dict, tombstones: list[dict]) -> dict:
-    return {"schemaVersion": 1, "kind": "buzz_rolling_retention",
+    return {"schemaVersion": 1, "kind": KIND,
             "policyVersion": POLICY["version"], "generatedAt": now,
             "source": latest, "freshHours": POLICY["freshHours"],
             "maxDisplayHours": POLICY["maximumDisplayHours"],
@@ -177,8 +183,18 @@ def bound(items: list[dict], now: int, latest: dict, tombstones: list[dict]) -> 
               for section in BUZZ_SECTIONS}
     selected: list[dict] = []
     used: set[str] = set()
+    if RESERVED_PER_GROUP:
+        # A busy sport must not push a quieter one out of its category.
+        kept: Counter = Counter()
+        for row in sorted(items, key=priority):
+            group = (row["buzzSection"], row.get("hubGroup"))
+            if row.get("hubGroup") and kept[group] < RESERVED_PER_GROUP and len(selected) < MAX_ITEMS:
+                kept[group] += 1
+                selected.append(row)
+                used.add(identity(row))
     for category in BUZZ_SECTIONS:
-        for row in by_cat[category][:int(POLICY["categorySoftCaps"][category])]:
+        room = int(POLICY["categorySoftCaps"][category]) - sum(row["buzzSection"] == category for row in selected)
+        for row in [row for row in by_cat[category] if identity(row) not in used][:max(0, room)]:
             if len(selected) >= MAX_ITEMS:
                 break
             selected.append(row)
@@ -223,7 +239,7 @@ def bound(items: list[dict], now: int, latest: dict, tombstones: list[dict]) -> 
 def build(current: dict, previous: dict, now: int) -> tuple[dict, dict]:
     observed, source = source_rows(current, now)
     existing = previous.get("items", []) if isinstance(previous, dict) else []
-    if existing and (previous.get("kind") != "buzz_rolling_retention"
+    if existing and (previous.get("kind") != KIND
                      or previous.get("policyVersion") != POLICY["version"]
                      or previous.get("itemsSha256") != digest(existing)):
         raise RetentionRejected("invalid_or_tampered_predecessor")

@@ -44,7 +44,7 @@ def test_routes_and_nav_detected():
     nav = detect_nav()
     assert "/" in routes and "/insight" in routes and "/tech-social" in routes
     assert len(nav) >= 10
-    assert any(n["label"] == "Buzz" and n["path"] == "/tech-social" for n in nav)
+    assert any(n["label"] == "Hub" and n["path"] == "/tech-social" for n in nav)
 
 
 def test_every_nav_destination_has_a_contract():

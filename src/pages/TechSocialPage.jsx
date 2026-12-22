@@ -1,61 +1,97 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Header from '../components/Header';
-import NewsSection from '../components/NewsSection';
 import SectionNavigator from '../components/SectionNavigator';
-import { ImageCard } from '../components/ImageCard';
 import ProgressBar from '../components/ProgressBar';
 import DataStateBoundary from '../components/DataStateBoundary.jsx';
-import { shortenSourceLabel } from '../utils/storyMeta';
+import HubStoryCard from '../components/hub/HubStoryCard.jsx';
+import HubCustomise from '../components/hub/HubCustomise.jsx';
 import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
 import { useTechSocialPageViewModel } from '../viewModels/useTechSocialPageViewModel';
 import { buzzArticleRenderKey } from '../services/buzzArticleDedupe.js';
-// useBuzzTabViewModel — Buzz Hub / TechSocial tab ViewModel pattern; page consumes useTechSocialPageViewModel
-// DataStateBoundary integration: errorMessage={error || 'Unable to load Buzz Hub.'} onRetry={handleRefresh}
+import '../components/hub/hub.css';
 
-/**
- * Tech & Social Page
- * - "Buzz Hub" Dashboard
- * - Entertainment: Netflix-style grid
- * - Social: Masonry Grid of images/trends
- * - Tech: Modern Cards
- *
- * Release 6P:
- * Page is render-focused; ViewModel owns News/Settings contexts,
- * Buzz cache, projection, refresh and scroll state.
- */
+const PAGE_SIZE = 24;
+
+function StoryGrid({ category, stories, withSub = false }) {
+    const label = card => withSub ? category.subs.find(sub => sub.id === card.hubSub)?.label || '' : '';
+    return (
+        <div className="hub-grid">
+            {stories.map((card, index) => (
+                <HubStoryCard key={buzzArticleRenderKey(card, index)} card={card} lead={index === 0} subLabel={label(card)} />
+            ))}
+        </div>
+    );
+}
+
+function CategoryView({ category, activeSub, selectCategory }) {
+    const [limit, setLimit] = useState(PAGE_SIZE);
+    const stories = activeSub ? category.stories.filter(card => card.hubSub === activeSub) : category.stories;
+    const subs = category.subs.filter(sub => !sub.off && sub.count > 0);
+    return (
+        <section id={`hub-${category.id}`} className="hub-section" aria-label={category.label}>
+            {subs.length > 1 && (
+                <div className="hub-chips" role="group" aria-label={`${category.label} topics`}>
+                    <button type="button" aria-pressed={!activeSub} onClick={() => selectCategory(category.id)}>All {category.stories.length}</button>
+                    {subs.map(sub => (
+                        <button type="button" key={sub.id} aria-pressed={activeSub === sub.id} onClick={() => selectCategory(category.id, sub.id)}>{sub.label} {sub.count}</button>
+                    ))}
+                </div>
+            )}
+            {stories.length > 0 && stories.length < 8 && <p className="hub-note">Only {stories.length} current {stories.length === 1 ? 'story' : 'stories'} here right now.</p>}
+            <StoryGrid category={category} stories={stories.slice(0, limit)} withSub={!activeSub} />
+            {stories.length === 0 && <p className="hub-note" role="status">No current stories here. Try refreshing, or choose more topics in Customise.</p>}
+            {stories.length > limit && <button type="button" className="hub-more" onClick={() => setLimit(value => value + PAGE_SIZE)}>Show {Math.min(PAGE_SIZE, stories.length - limit)} more</button>}
+        </section>
+    );
+}
+
+function CustomiseSheet({ hubSettings, updateHubSettings, feed, onClose }) {
+    const panel = useRef(null);
+    useEffect(() => {
+        const opener = document.activeElement;
+        const onKey = event => {
+            if (event.key === 'Escape') onClose();
+            if (event.key !== 'Tab') return;
+            const items = [...(panel.current?.querySelectorAll('button:not(:disabled), input, a[href]') || [])];
+            const edge = event.shiftKey ? items[0] : items.at(-1);
+            if (document.activeElement === edge) { event.preventDefault(); (event.shiftKey ? items.at(-1) : items[0])?.focus(); }
+        };
+        panel.current?.querySelector('button')?.focus();
+        document.addEventListener('keydown', onKey);
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.removeEventListener('keydown', onKey);
+            document.body.style.overflow = '';
+            opener?.focus?.();
+        };
+    }, [onClose]);
+    return (
+        <div className="hub-sheet hub" onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+            <div className="hub-sheet__panel" role="dialog" aria-modal="true" aria-label="Customise Hub" ref={panel}>
+                <div className="hub-sheet__head"><h2>Customise Hub</h2><button type="button" onClick={onClose}>Done</button></div>
+                <HubCustomise value={hubSettings} onChange={updateHubSettings} feed={feed} />
+            </div>
+        </div>
+    );
+}
+
+/** Hub: ranked, grouped stories by category. The ViewModel owns data, cache and settings. */
 function TechSocialPage() {
     const shellRuntimeProps = useShellRuntimeProps();
-
     const {
-        activeEntTab,
-        setActiveEntTab,
-
-        contextLoading,
-        buzzDatasetLoading,
-        loadingPhase,
-
-        visibleEntertainment,
-        socialTrends,
-        technologyStories,
-        technologyMaxDisplay,
-        aiInnovationStories,
-
-        navSections,
-        showBackToTop,
-        scrollToTop,
-        handleRefresh,
-
-        // Dataset error and envelope from ViewModel
-        error: vmError,
-        envelope,
+        feed, activeCategory, activeSub, selectCategory, overviewCount, hubSettings, updateHubSettings,
+        contextLoading, buzzDatasetLoading, loadingPhase,
+        navSections, showBackToTop, scrollToTop, handleRefresh,
+        error: vmError, envelope,
     } = useTechSocialPageViewModel();
-
+    const [customising, setCustomising] = useState(false);
+    const closeSheet = React.useCallback(() => setCustomising(false), []);
     const error = vmError || null;
 
     return (
         <div className="page-container">
             <Header
-                title="Buzz Hub"
+                title="Hub"
                 icon="🎭"
                 onRefresh={handleRefresh}
                 loadingPhase={loadingPhase || (contextLoading ? 3 : 0)}
@@ -68,10 +104,10 @@ function TechSocialPage() {
                     loading={contextLoading || buzzDatasetLoading}
                     error={error}
                     onRetry={handleRefresh}
-                    label="Buzz Hub"
-                    emptyTitle="Nothing buzzing right now"
-                    emptyMessage="No Buzz Hub content available. Try refreshing."
-                    errorTitle="Buzz Hub unavailable"
+                    label="Hub"
+                    emptyTitle="No current stories"
+                    emptyMessage="Nothing current has loaded for the Hub yet. Try refreshing."
+                    errorTitle="Hub unavailable"
                     errorMessage={error || 'Unable to load Buzz Hub.'}
                     allowDegraded={true}
                     treatEmptyAsReady={false}
@@ -79,162 +115,61 @@ function TechSocialPage() {
                     showBanner={false}
                 >
                     {() => (
-                        <>
-                            {/* Entertainment Hub */}
-                            <div id="entertainment" className="modern-card" style={{ marginBottom: '24px' }}>
-                                <div className="modern-card__header">
-                                    <h2 className="modern-card__title">
-                                        <span>🎬</span> Entertainment
-                                    </h2>
-                                </div>
-
-                                <ProgressBar active={contextLoading && loadingPhase >= 1} style={{ marginBottom: '16px' }} />
-
-                                {/* Modern Icons for Entertainment Tabs */}
-                                <div className="entertainment-tabs modern-icons">
-                                    <button className={`ent-tab ${activeEntTab === 'tamil' ? 'ent-tab--active' : ''}`} onClick={() => setActiveEntTab('tamil')}>
-                                        <span className="ent-icon">🎭</span> Tamil
-                                    </button>
-                                    <button className={`ent-tab ${activeEntTab === 'hindi' ? 'ent-tab--active' : ''}`} onClick={() => setActiveEntTab('hindi')}>
-                                        <span className="ent-icon">🎪</span> Hindi
-                                    </button>
-                                    <button className={`ent-tab ${activeEntTab === 'hollywood' ? 'ent-tab--active' : ''}`} onClick={() => setActiveEntTab('hollywood')}>
-                                        <span className="ent-icon">🎬</span> H'wood
-                                    </button>
-                                    <button className={`ent-tab ${activeEntTab === 'ott' ? 'ent-tab--active' : ''}`} onClick={() => setActiveEntTab('ott')}>
-                                        <span className="ent-icon">📺</span> OTT
-                                    </button>
-                                    <button className={`ent-tab ${activeEntTab === 'other' ? 'ent-tab--active' : ''}`} onClick={() => setActiveEntTab('other')}>
-                                        <span className="ent-icon">📰</span> Latest
-                                    </button>
-                                </div>
-
-                                <div className="masonry-grid">
-                                    {visibleEntertainment.slice(0, 8).map((item, idx) => (
-                                        <ImageCard
-                                            key={buzzArticleRenderKey(item, idx)}
-                                            article={{
-                                                ...item,
-                                                time: item.time || 'Recently',
-                                                summary: item.summary || item.description || '',
-                                            }}
-                                            href={item.link || item.url}
-                                            badge={shortenSourceLabel(item.source)}
-                                            size="medium"
-                                        />
+                        <div className="hub">
+                            <nav className="hub-bar" aria-label="Hub categories">
+                                <div className="hub-bar__scroll">
+                                    <button type="button" aria-pressed={!activeCategory} onClick={() => selectCategory(null)}>For you</button>
+                                    {feed.visible.map(row => (
+                                        <button type="button" key={row.id} aria-pressed={activeCategory?.id === row.id} onClick={() => selectCategory(row.id)}>
+                                            <span aria-hidden="true">{row.icon}</span> {row.label}
+                                        </button>
                                     ))}
                                 </div>
+                                <button type="button" onClick={() => setCustomising(true)} aria-label="Customise Hub"><span aria-hidden="true">⚙</span></button>
+                            </nav>
+                            <ProgressBar active={contextLoading && loadingPhase >= 1} />
 
-                                {visibleEntertainment.length === 0 && (
-                                    <div className="empty-state">
-                                        {contextLoading || buzzDatasetLoading ? (
-                                            <p role="status">Checking entertainment sources…</p>
-                                        ) : (
-                                            <>
-                                                <p>No current stories for this category.</p>
-                                                <button type="button" className="header__action-btn" onClick={handleRefresh}>
-                                                    Retry entertainment
-                                                </button>
-                                            </>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Social Trends */}
-                            <div id="social-trends" className="modern-card" style={{ marginBottom: '24px' }}>
-                                <div className="modern-card__header">
-                                    <h2 className="modern-card__title">
-                                        <span>👥</span> Social Trends
-                                    </h2>
-                                </div>
-
-                                <div className="masonry-grid">
-                                    {socialTrends.map((item, idx) => (
-                                        <ImageCard
-                                            key={buzzArticleRenderKey(item, idx)}
-                                            article={{
-                                                ...item,
-                                                time: item.time || 'Recently',
-                                                summary: item.summary || item.description || '',
-                                            }}
-                                            href={item.link || item.url}
-                                            badge={item.regionLabel}
-                                            size="medium"
-                                        />
-                                    ))}
-
-                                    {socialTrends.length === 0 && (
-                                        <div className="empty-state" style={{ gridColumn: '1/-1' }}>
-                                            <p>No social trends available</p>
-                                        </div>
+                            {activeCategory ? (
+                                <CategoryView key={`${activeCategory.id}:${activeSub}`} category={activeCategory} activeSub={activeSub} selectCategory={selectCategory} />
+                            ) : (
+                                <>
+                                    {feed.favourites.length > 0 && (
+                                        <section className="hub-section" aria-label="Your favourites">
+                                            <div className="hub-section__head"><h2>★ Your favourites</h2></div>
+                                            <StoryGrid category={{ subs: [] }} stories={feed.favourites.slice(0, 6)} />
+                                        </section>
                                     )}
-                                </div>
-                            </div>
-
-                            {/* Tech & AI Grid */}
-                            <div className="dashboard-grid">
-                                <div id="tech-news" className="modern-card">
-                                    <div className="modern-card__header">
-                                        <h2 className="modern-card__title">
-                                            <span>🚀</span> Tech & Startups
-                                        </h2>
-                                    </div>
-
-                                    <NewsSection
-                                        news={technologyStories}
-                                        getItemKey={buzzArticleRenderKey}
-                                        maxDisplay={technologyMaxDisplay}
-                                        hideTitle={true}
-                                    />
-                                </div>
-
-                                <div id="ai-innovation" className="modern-card">
-                                    <div className="modern-card__header">
-                                        <h2 className="modern-card__title">
-                                            <span>🤖</span> AI & Innovation
-                                        </h2>
-                                    </div>
-
-                                    <NewsSection
-                                        news={aiInnovationStories}
-                                        getItemKey={buzzArticleRenderKey}
-                                        maxDisplay={6}
-                                        hideTitle={true}
-                                    />
-                                </div>
-                            </div>
-                        </>
+                                    {feed.visible.map(row => (
+                                        <section key={row.id} id={`hub-${row.id}`} className="hub-section" aria-label={row.label}>
+                                            <div className="hub-section__head">
+                                                <h2><span aria-hidden="true">{row.icon}</span> {row.label}</h2>
+                                                {row.stories.length > overviewCount(row.id) && <button type="button" onClick={() => { selectCategory(row.id); scrollToTop(); }}>See all {row.stories.length} ›</button>}
+                                            </div>
+                                            {row.stories.length > 0
+                                                ? <StoryGrid category={row} stories={row.stories.slice(0, overviewCount(row.id))} withSub />
+                                                : <p className="hub-note">No current stories.</p>}
+                                        </section>
+                                    ))}
+                                    {feed.visible.length === 0 && <p className="hub-note">Every category is switched off. Open Customise to turn some on.</p>}
+                                </>
+                            )}
+                        </div>
                     )}
                 </DataStateBoundary>
             </main>
 
-            <SectionNavigator sections={navSections} />
+            {!activeCategory && <SectionNavigator sections={navSections} />}
+            {customising && <CustomiseSheet hubSettings={hubSettings} updateHubSettings={updateHubSettings} feed={feed} onClose={closeSheet} />}
 
             <button
+                type="button"
+                aria-label="Back to top"
                 onClick={scrollToTop}
                 style={{
-                    position: 'fixed',
-                    bottom: '90px',
-                    left: '50%',
-                    transform: 'translateX(-50%)',
-                    width: '40px',
-                    height: '40px',
-                    borderRadius: '50%',
-                    background: 'rgba(0,0,0,0.5)',
-                    color: '#fff',
-                    border: '1px solid rgba(255,255,255,0.2)',
-                    fontSize: '1.2rem',
-                    cursor: 'pointer',
-                    opacity: showBackToTop ? 1 : 0,
-                    pointerEvents: showBackToTop ? 'auto' : 'none',
-                    transition: 'all 0.3s ease',
-                    zIndex: 900,
-                    backdropFilter: 'blur(4px)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.2)'
+                    position: 'fixed', bottom: '90px', left: '50%', transform: 'translateX(-50%)', width: '44px', height: '44px',
+                    borderRadius: '50%', background: 'rgba(0,0,0,0.6)', color: '#fff', border: '1px solid rgba(255,255,255,0.2)',
+                    fontSize: '20px', cursor: 'pointer', opacity: showBackToTop ? 1 : 0, visibility: showBackToTop ? 'visible' : 'hidden',
+                    transition: 'opacity 0.3s ease', zIndex: 900,
                 }}
             >
                 ↑

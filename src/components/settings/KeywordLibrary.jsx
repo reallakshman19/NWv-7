@@ -453,7 +453,7 @@ export default function KeywordLibrary({ settings, updateNested }) {
         <div style={{ display: 'flex', background: 'rgba(0,0,0,0.3)', borderRadius: '8px', padding: '3px', gap: '3px' }}>
           {[
             { id: 'sections', label: '📰 Sections' },
-            { id: 'buzz', label: '⚡ Buzz' },
+            { id: 'buzz', label: '🎭 Hub' },
           ].map(g => (
             <button key={g.id} onClick={() => setActiveGroup(g.id)} style={{
               padding: '4px 11px', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.76rem', fontWeight: 600,

@@ -13,6 +13,11 @@
   to = "/.netlify/functions/sections-latest"
   status = 200
 
+[[redirects]]
+  from = "/api/public/topic-search"
+  to = "/.netlify/functions/topic-search"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]

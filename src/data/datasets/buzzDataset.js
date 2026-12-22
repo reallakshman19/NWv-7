@@ -5,40 +5,13 @@ import {
 } from '../dataEnvelope.js';
 import { applyDatasetSlo } from '../slo/applyDatasetSlo.js';
 import { load as loadSectionsDataset } from './sectionsDataset.js';
-import { loadBuzzRetainedSnapshot } from '../../adapters/buzzRetentionFetcher.js';
+import { loadBuzzRetainedSnapshot, loadHubRetainedSnapshot } from '../../adapters/buzzRetentionFetcher.js';
 
 import { loadAppSections, sectionPreferenceKey } from '../orchestrator/appSectionsRequest.js';
 import { getSettings } from '../../utils/storage.js';
+import { hubCategory } from '../../config/hubCategories.js';
+import { classifyEntertainment as classifyEntertainmentStory, classifySocialRegion, hasTrendSignal, isAiStory } from '../../services/hub/hubClassifier.js';
 import { distinctBuzzArticles as uniqByBuzzItem } from '../../services/buzzArticleDedupe.js';
-
-const ENTERTAINMENT_REGION_IDS = new Set(['tamil', 'hindi', 'hollywood', 'ott']);
-
-const ENTERTAINMENT_TERMS = {
-  tamil: [
-    'tamil cinema', 'tamil film', 'tamil movie', 'kollywood', 'vijay', 'ajith',
-    'rajini', 'rajinikanth', 'kamal haasan', 'dhanush', 'suriya', 'vikram',
-    'simbu', 'sivakarthikeyan', 'siva karthikeyan', 'nayanthara', 'trisha',
-    'anirudh', 'lokesh kanagaraj', 'vijay sethupathi', 'jailer 2', 'leo movie',
-  ],
-  hindi: [
-    'bollywood', 'hindi cinema', 'hindi film', 'hindi movie', 'shah rukh',
-    'srk', 'salman khan', 'aamir khan', 'ranbir', 'alia bhatt', 'deepika',
-    'ranveer', 'kareena', 'akshay kumar', 'amitabh', 'bachchan', 'hrithik',
-    'katrina', 'vicky kaushal', 'karan johar', 'kajol', 'mukerji', 'mukherjee',
-    'yrf', 'dharma productions',
-  ],
-  hollywood: [
-    'hollywood', 'variety', 'deadline', 'hollywood reporter', 'indiewire',
-    'screen rant', 'oscar', 'emmy', 'marvel', 'dc studios', 'warner bros',
-    'universal pictures', 'tom cruise', 'leonardo dicaprio', 'nolan', 'zendaya',
-    'taylor swift', 'bruce willis', 'baywatch', 'lionsgate',
-  ],
-  ott: [
-    'ott', 'netflix', 'prime video', 'amazon prime', 'hotstar', 'disney+',
-    'sonyliv', 'zee5', 'aha', 'hulu', 'max', 'apple tv', 'streaming',
-    'web series', 'limited series', 'ott release', 'ott platform',
-  ],
-};
 
 function textOf(item) {
   return [
@@ -52,71 +25,25 @@ function textOf(item) {
   ].filter(Boolean).join(' ').toLowerCase();
 }
 
-function entertainmentTextOf(item) {
-  return [
-    item?.title,
-    item?.headline,
-    item?.description,
-    item?.summary,
-    item?.source,
-  ].filter(Boolean).join(' ').toLowerCase();
-}
-
 function includesAny(item, terms) {
   const text = textOf(item);
   return terms.some(term => text.includes(term));
 }
 
-function normalizeEntertainmentRegion(region) {
-  const value = String(region || '').toLowerCase().trim();
-  if (!value) return null;
-  if (value === 'hwood' || value === 'h\'wood' || value === 'hollywood') return 'hollywood';
-  if (value === 'streaming') return 'ott';
-  return ENTERTAINMENT_REGION_IDS.has(value) ? value : null;
-}
-
-function classifyEntertainmentItem(item) {
-  const trustedRegion = normalizeEntertainmentRegion(item?.region);
-  const text = entertainmentTextOf(item);
-
-  let inferredRegion = null;
-
-  if (ENTERTAINMENT_TERMS.ott.some(term => text.includes(term))) inferredRegion = 'ott';
-  else if (ENTERTAINMENT_TERMS.tamil.some(term => text.includes(term))) inferredRegion = 'tamil';
-  else if (ENTERTAINMENT_TERMS.hindi.some(term => text.includes(term))) inferredRegion = 'hindi';
-  else if (ENTERTAINMENT_TERMS.hollywood.some(term => text.includes(term))) inferredRegion = 'hollywood';
-
-  if (!trustedRegion) return inferredRegion;
-  if (!inferredRegion) return null;
-  return inferredRegion;
-}
+// Region tags supplied by feeds are often wrong, so wording and URL decide.
+const classifyEntertainmentItem = item => classifyEntertainmentStory(item);
 
 function hasAiSignal(item) {
-  const text = textOf(item);
-
-  return /\bai\b/.test(text) ||
-    includesAny(item, [
-      'artificial intelligence',
-      'openai',
-      'chatgpt',
-      'machine learning',
-      'generative',
-      'large language model',
-      'llm',
-    ]);
+  return /\bai\b/i.test(textOf(item)) || isAiStory(item);
 }
 
 function classifyEntertainment(items = []) {
-  const buckets = {
-    tamil: [],
-    hindi: [],
-    hollywood: [],
-    ott: [],
-  };
+  const buckets = Object.fromEntries(hubCategory('entertainment').subs
+    .filter(sub => sub.id !== 'other').map(sub => [sub.id, []]));
 
   items.forEach(item => {
     const region = classifyEntertainmentItem(item);
-    if (region) buckets[region].push({ ...item, region });
+    if (buckets[region]) buckets[region].push({ ...item, region });
   });
 
   return buckets;
@@ -130,24 +57,7 @@ function distributeSocialTrends(items = []) {
     muscat: [],
   };
 
-  items.forEach(item => {
-    if (includesAny(item, ['oman', 'muscat', 'gulf', 'middle east'])) {
-      buckets.muscat.push(item);
-      return;
-    }
-
-    if (includesAny(item, ['tamil nadu', 'tamilnadu', 'chennai', 'trichy', 'coimbatore', 'madurai'])) {
-      buckets.tamilnadu.push(item);
-      return;
-    }
-
-    if (includesAny(item, ['india', 'delhi', 'mumbai', 'bengaluru', 'hyderabad', 'kolkata'])) {
-      buckets.india.push(item);
-      return;
-    }
-
-    buckets.world.push(item);
-  });
+  items.forEach(item => buckets[classifySocialRegion(item)].push(item));
 
   return buckets;
 }
@@ -216,17 +126,19 @@ function splitTechnologyCards(technologyItems = []) {
 }
 
 export async function load() {
-  const [sectionsResult, rollingResult] = await Promise.allSettled([
+  const [sectionsResult, rollingResult, hubResult] = await Promise.allSettled([
     loadAppSections(loadSectionsDataset, {
       reader: true,
       preferenceKey: sectionPreferenceKey(getSettings()),
     }),
     loadBuzzRetainedSnapshot(),
+    loadHubRetainedSnapshot(),
   ]);
   const sectionsEnv = sectionsResult.status === 'fulfilled' ? sectionsResult.value : {};
   const rolling = rollingResult.status === 'fulfilled' ? rollingResult.value : {
     ok: false, reason: 'buzz_retention_unavailable',
   };
+  const hub = hubResult.status === 'fulfilled' && hubResult.value ? hubResult.value : { ok: false, reason: 'hub_retention_unavailable' };
   const diagnostics = [{
     event: 'buzzDataset.rolling_retention',
     severity: rolling.ok ? 'info' : 'warn',
@@ -234,6 +146,12 @@ export async function load() {
       ? `Rolling Buzz retention admitted ${rolling.items.length} source-dated article(s)`
       : `Rolling Buzz retention unavailable: ${rolling.reason || 'unknown'}`,
     details: { source: rolling.source, rejectedAtRuntime: rolling.rejectedAtRuntime || 0 },
+  }, {
+    event: 'buzzDataset.hub_categories',
+    severity: hub.ok ? 'info' : 'warn',
+    message: hub.ok
+      ? `Hub categories admitted ${hub.items.length} source-dated article(s)`
+      : `Hub categories unavailable: ${hub.reason || 'unknown'}`,
   }];
 
   if (sectionsResult.status === 'rejected') diagnostics.push({
@@ -243,7 +161,13 @@ export async function load() {
   });
 
   const sourceSections = sectionsEnv.data?.sections || {};
-  const retainedSections = rolling.ok ? rolling.sections : {};
+  const retainedSections = rolling.ok ? { ...rolling.sections } : {};
+  if (hub.ok) {
+    for (const [lane, rows] of Object.entries(hub.sections)) retainedSections[lane] = [...(retainedSections[lane] || []), ...rows];
+  }
+  // Lanes the Buzz file never carried: verified Hub rows first, then Sections.
+  const extraLanes = Object.fromEntries(['sports', 'science', 'health', 'gaming', 'business'].map(lane => [lane,
+    uniqByBuzzItem([...(retainedSections[lane] || []), ...(sourceSections[lane] || [])])]));
   const entertainmentItems = uniqByBuzzItem([
     ...(retainedSections.entertainment || []),
     ...(sourceSections.entertainment || []),
@@ -252,10 +176,10 @@ export async function load() {
   const socialItems = uniqByBuzzItem([
     ...(retainedSections.social || []),
     ...(sourceSections.social || []),
-    ...(sourceSections.world || []).filter(item => includesAny(item, ['viral', 'trend', 'social media'])),
-    ...(sourceSections.india || []).filter(item => includesAny(item, ['viral', 'trend', 'social media'])),
-    ...(sourceSections.chennai || []).filter(item => includesAny(item, ['viral', 'trend', 'social media'])),
-    ...(sourceSections.local || []).filter(item => includesAny(item, ['viral', 'trend', 'social media'])),
+    ...(sourceSections.world || []).filter(hasTrendSignal),
+    ...(sourceSections.india || []).filter(hasTrendSignal),
+    ...(sourceSections.chennai || []).filter(hasTrendSignal),
+    ...(sourceSections.local || []).filter(hasTrendSignal),
   ]);
 
   const technologyItems = uniqByBuzzItem([
@@ -271,6 +195,7 @@ export async function load() {
     ...entertainmentItems,
     ...socialItems,
     ...technologyItems,
+    ...Object.values(extraLanes).flat(),
   ];
 
   const dominance = sourceDominance(allBuzzItems);
@@ -286,6 +211,7 @@ export async function load() {
       aiCards,
       sourceSections: {
         ...sourceSections,
+        ...extraLanes,
         entertainment: entertainmentItems,
         social: socialItems,
         technology: technologyItems,

@@ -13,6 +13,9 @@ on:
       - 'config/buzz_retention_policy.json'
       - 'scripts/build_buzz_retained.py'
       - 'scripts/validate_buzz_retained.py'
+      - 'scripts/fetch_hub_categories.py'
+      - 'config/hub_sources.json'
+      - 'config/hub_retention_policy.json'
       - 'public/newsdata/sections_latest.json'
   pull_request:
     branches: [main]
@@ -23,8 +26,14 @@ on:
       - 'config/buzz_retention_policy.json'
       - 'scripts/build_buzz_retained.py'
       - 'scripts/validate_buzz_retained.py'
+      - 'scripts/fetch_hub_categories.py'
+      - 'config/hub_sources.json'
+      - 'config/hub_retention_policy.json'
       - 'scripts/test_buzz_retention_v1.py'
       - 'src/adapters/buzzRetentionFetcher*'
+      - 'scripts/test_hub_categories.py'
+      - 'src/config/hubCategories.js'
+      - 'src/services/hub/**'
       - 'src/data/datasets/buzzDataset.js'
       - 'src/viewModels/useTechSocialPageViewModel*'
       - 'src/pages/TechSocialPage.jsx'
@@ -59,6 +68,10 @@ jobs:
           cache: npm
       - name: Prove no source-clock renewal from cache and cap enforcement
         run: python -m unittest discover -s scripts -p 'test_buzz_retention_v1.py' -v
+      - name: Certify Hub category collection and per-sport reserve
+        run: |
+          python -m pip install --disable-pip-version-check requests feedparser
+          python -m unittest discover -s scripts -p 'test_hub_categories.py' -v
       - name: Rebuild and qualify real committed Sections corpus (fixed source clock; nonpublishing)
         shell: bash
         run: |
@@ -86,7 +99,7 @@ jobs:
       - name: Install locked browser test dependencies
         run: npm ci
       - name: Certify rendering, actual expiry and source failover
-        run: npx vitest run --config vitest.config.js src/adapters/buzzRetentionFetcher.cert.test.js src/data/datasets/buzzDataset.cert.test.js src/viewModels/useTechSocialPageViewModel.cert.test.js src/pages/TechSocialPage.release6P.cert.test.jsx
+        run: npx vitest run --config vitest.config.js src/adapters/buzzRetentionFetcher.cert.test.js src/services/hub/hubFeed.cert.test.js src/data/datasets/buzzDataset.cert.test.js src/viewModels/useTechSocialPageViewModel.cert.test.js src/pages/TechSocialPage.release6P.cert.test.jsx
 
   publish:
     name: Qualify and commit rolling Buzz JSON only
@@ -113,6 +126,17 @@ jobs:
         run: python scripts/build_buzz_retained.py
       - name: Fail closed if digest, clocks, source provenance or caps are invalid
         run: python scripts/validate_buzz_retained.py
+      - name: Refresh Hub categories (sports, business, science, health, gaming)
+        # An outage here keeps the last qualified Hub file and never blocks Buzz.
+        continue-on-error: true
+        env:
+          RETENTION_POLICY: config/hub_retention_policy.json
+        run: |
+          python -m pip install --disable-pip-version-check requests feedparser
+          if ! { python scripts/fetch_hub_categories.py && python scripts/build_buzz_retained.py && python scripts/validate_buzz_retained.py; }; then
+            git checkout -- public/newsdata/hub_retained_latest.json public/newsdata/hub_retention_report.json
+            exit 1
+          fi
       - name: Persist qualified snapshot and receipt (separate Netlify refresh)
         shell: bash
         env:
@@ -124,13 +148,15 @@ jobs:
           test -s public/newsdata/buzz_retention_report.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- public/newsdata/buzz_retained_latest.json public/newsdata/buzz_retention_report.json
+          git add -- public/newsdata/buzz_retained_latest.json public/newsdata/buzz_retention_report.json \
+            public/newsdata/hub_retained_latest.json public/newsdata/hub_retention_report.json
           if git diff --cached --quiet; then
             echo "No lifecycle or evidence changes."
             exit 0
           fi
           git commit -m "data(buzz): retain qualified source-dated stories [skip ci]"
-          bash scripts/publish_data_commit.sh public/newsdata/buzz_retained_latest.json public/newsdata/buzz_retention_report.json
+          bash scripts/publish_data_commit.sh public/newsdata/buzz_retained_latest.json public/newsdata/buzz_retention_report.json \
+            public/newsdata/hub_retained_latest.json public/newsdata/hub_retention_report.json
       - name: Retain signed-off data artifacts for comparison
         if: always()
         uses: actions/upload-artifact@v4
@@ -139,5 +165,7 @@ jobs:
           path: |
             public/newsdata/buzz_retained_latest.json
             public/newsdata/buzz_retention_report.json
+            public/newsdata/hub_retained_latest.json
+            public/newsdata/hub_retention_report.json
           if-no-files-found: warn
           retention-days: 7
