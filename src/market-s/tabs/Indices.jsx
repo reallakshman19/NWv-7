@@ -39,7 +39,7 @@ function India() {
       <section className="ms-box"><h2>Session</h2>
         <dl className="ms-facts">
           <dt>Now</dt><dd>{session.text}</dd>
-          <dt>Hours</dt><dd>Pre-open 09:00, open 09:15, close 15:30 IST</dd>
+          <dt>Hours</dt><dd>Open 09:15 to 15:30 IST, closing auction to 15:40</dd>
           <dt>Next holiday</dt><dd>{holiday ? `${formatDay(holiday.date, now)}, ${holiday.name}` : 'Not in the app yet'}</dd>
         </dl>
       </section>

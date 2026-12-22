@@ -112,7 +112,7 @@ KEY   [Button]   *Selected*   (o) on   ( ) off   ~~~ trend line   > opens more  
 |    Smallcap 250 17,000.00 -1.0% |---------------------------------|  |  ...4 more                   |
 |    NIFTY 500    23,000.00 -0.6% | SESSION                         |  +------------------------------+
 |    NIFTY IT     32,000.00 -0.2% | Pre-open 09:00, open 09:15      |  | W: SENSEX, last close        |
-|    Financials   28,000.00 -0.6% | Close 15:30                     |  |      /\   /\/\               |
+|    Financials   28,000.00 -0.6% | Close 15:30, auction to 15:40   |  |      /\   /\/\               |
 | [Choose up to 8]                | Next holiday Fri 25 Dec         |  |  /\_/  \_/    \_             |
 +---------------------------------+---------------------------------+  |  [1D] [1M] [1Y] [5Y]         |
 | Blank or wrong?  [Try another source]  [Open NSE page]            |  +------------------------------+

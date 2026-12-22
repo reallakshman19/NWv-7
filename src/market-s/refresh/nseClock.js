@@ -12,6 +12,9 @@ export const DAY_MS = 86_400_000;
 const MINUTE = 60_000;
 const OPEN_MIN = 9 * 60 + 15;
 const CLOSE_MIN = 15 * 60 + 30;
+// Since 7 Dec 2026 a closing auction sets the final prices of the larger stocks, and so of the
+// indices, from 15:30 to 15:40 (SEBI circular of 15 Oct 2026).
+const AUCTION_END_MIN = 15 * 60 + 40;
 const PREOPEN_MIN = 9 * 60;
 
 const HOLIDAY_NAMES = Object.freeze({
@@ -58,7 +61,7 @@ export function monthlyExpiry(date) {
 /** Trading day whose close is the newest one that exists at `now`. */
 export function latestCloseDate(now) {
   let date = istDate(now);
-  if (istMinutes(now) < CLOSE_MIN) date = addDays(date, -1);
+  if (istMinutes(now) < AUCTION_END_MIN) date = addDays(date, -1);
   while (!isNseTradingDay(date)) date = addDays(date, -1);
   return date;
 }
@@ -74,6 +77,9 @@ export function describeNseSession(now, extraHolidays = []) {
   const base = { calendarKnown, date, special, reason: state.reason };
   if (tradingDay && minutes >= OPEN_MIN && minutes < CLOSE_MIN) {
     return { ...base, open: true, phase: 'open', text: 'NSE open until 15:30 IST', changesAt: istInstant(date, CLOSE_MIN) };
+  }
+  if (tradingDay && minutes >= CLOSE_MIN && minutes < AUCTION_END_MIN) {
+    return { ...base, open: false, phase: 'auction', text: 'NSE closing auction until 15:40 IST', changesAt: istInstant(date, AUCTION_END_MIN) };
   }
   if (tradingDay && minutes >= PREOPEN_MIN && minutes < OPEN_MIN) {
     return { ...base, open: false, phase: 'preopen', text: 'NSE pre-open. Trading starts 09:15 IST', changesAt: istInstant(date, OPEN_MIN) };
@@ -91,7 +97,7 @@ export function describeNseSession(now, extraHolidays = []) {
 
 /**
  * When a provider box should load again: every 5 minutes while NSE trades,
- * once after the close and once in the evening.
+ * once after the closing auction and once in the evening.
  */
 export function nextWidgetReload(loadedAt, now, extraHolidays = []) {
   const session = describeNseSession(now, extraHolidays);
@@ -99,7 +105,7 @@ export function nextWidgetReload(loadedAt, now, extraHolidays = []) {
   const date = istDate(now);
   if (session.phase === 'preopen' || session.nextOpenDate === date) return istInstant(date, OPEN_MIN);
   if (isNseTradingDay(date, extraHolidays)) {
-    const marks = [CLOSE_MIN + 5, 18 * 60 + 30].map(minute => istInstant(date, minute));
+    const marks = [AUCTION_END_MIN + 5, 18 * 60 + 30].map(minute => istInstant(date, minute));
     for (const mark of marks) if (loadedAt < mark) return mark;
   }
   return istInstant(session.nextOpenDate, OPEN_MIN);
