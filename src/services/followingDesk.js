@@ -38,7 +38,8 @@ export function topicSignature(topic) {
     String(topic?.options?.country || '').toUpperCase(),
     String(topic?.options?.lang || '').toLowerCase(),
     followingWindowMs(topic?.options?.timeRange),
-    (Array.isArray(topic?.options?.excludeTerms) ? topic.options.excludeTerms : []).map(followingText).filter(Boolean).sort()
+    (Array.isArray(topic?.options?.excludeTerms) ? topic.options.excludeTerms : []).map(followingText).filter(Boolean).sort(),
+    ...(topic?.options?.includeTerms?.length ? [topic.options.includeTerms.map(followingText).sort()] : []),
   ]);
 }
 
@@ -65,7 +66,8 @@ export function articleMatchesTopic(article, topic) {
     const key = followingText(term);
     return key && contains(key);
   })) return false;
-  return groups(topic?.query || topic?.name).some(group => group.every(({ word, exact }) =>
+  const names = (Array.isArray(topic?.options?.includeTerms) ? topic.options.includeTerms : []).map(name => ({ word: followingText(name), exact: true })).filter(name => name.word);
+  return [...groups(topic?.query || topic?.name), ...names.map(name => [name])].some(group => group.every(({ word, exact }) =>
     (exact ? [word] : aliasesByToken.get(word) || [word]).some(contains)));
 }
 

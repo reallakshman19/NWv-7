@@ -416,6 +416,16 @@ export function removeFollowedTopic(topicId) {
     return { ok: true };
 }
 
+export function updateFollowedTopic(topicId, change) {
+    const settings = getSettings();
+    const followedTopics = Array.isArray(settings.followedTopics) ? settings.followedTopics : [];
+    if (!followedTopics.some(topic => topic.id === topicId)) return { ok: false, reason: 'not-found', error: 'Topic was not found' };
+    const nextSettings = { ...settings, followedTopics: followedTopics.map(topic => (topic.id === topicId ? { ...topic, ...change, id: topic.id } : topic)) };
+    if (!saveSettings(nextSettings)) return makeStorageWriteFailure(STORAGE_KEYS.SETTINGS);
+    notifyFollowedTopicsChanged();
+    return { ok: true };
+}
+
 export function updateTopicLastFetched(topicId) {
     const settings = getSettings();
     const followedTopics = Array.isArray(settings.followedTopics) ? settings.followedTopics : [];

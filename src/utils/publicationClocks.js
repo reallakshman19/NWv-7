@@ -3,7 +3,7 @@
 const travel=['chennai','trichy','muscat','colombo'].map(city=>'data/travel-local-'+city+'.json');
 export const publicationClockFields=Object.freeze({
  'newsdata/sections_latest.json':'fetchedAt','newsdata/breaking_latest.json':'fetchedAt',
- 'newsdata/insight_latest.json':'fetchedAt','newsdata/buzz_retained_latest.json':'generatedAt','newsdata/hub_retained_latest.json':'generatedAt',
+ 'newsdata/insight_latest.json':'fetchedAt','newsdata/buzz_retained_latest.json':'generatedAt',
  'data/weather_snapshot.json':'fetchedAt','data/up_ahead.json':'fetchedAt',
  'data/retail_offers.json':'fetchedAt','data/epaper_data.json':'lastUpdated',
  'data/market_economy_news.json':'checkedAt','data/civic/muscat.json':'fetchedAt','data/civic/chennai.json':'fetchedAt',
