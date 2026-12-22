@@ -102,7 +102,7 @@ try{
  await ui.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort());
  const u=await ui.newPage(),v=await ui.newPage();
  const openPortfolio=async page=>{
-  await page.goto(base+'/#/markets',{waitUntil:'domcontentloaded'});
+  await page.goto(base+'/#/market-classic',{waitUntil:'domcontentloaded'});
   await page.locator('#market-tab-portfolio').click({timeout:90000});
   await page.getByRole('button',{name:'+ Add Transaction',exact:true}).waitFor({state:'visible',timeout:90000});
  };

@@ -22,7 +22,10 @@ import { useSettingsPreferenceViewModel } from '../viewModels/useSettingsPrefere
 import KeywordLibrary from '../components/settings/KeywordLibrary.jsx';
 import SettingsBackupPanel from '../components/settings/SettingsBackupPanel.jsx';
 import SharedPublicationPanel from '../components/settings/SharedPublicationPanel.jsx';
+import { useLocation } from 'react-router-dom';
 import './SettingsPage.css';
+
+const MarketRecordsPanel = React.lazy(() => import('../components/settings/MarketRecordsPanel.jsx'));
 
 function MainRankingContent({ children }) {
     const [secKwTab, setSecKwTab] = useState('world');
@@ -46,7 +49,8 @@ function SettingsPage() {
         displayPreferencesProps,
         travelLocationSettingsProps,
     } = useSettingsPreferenceViewModel();
-    const [activeTab, setActiveTab] = useState('general');
+    const { search } = useLocation();
+    const [activeTab, setActiveTab] = useState(() => (new URLSearchParams(search).get('section') === 'market-records' ? 'market-records' : 'general'));
     const [saved, setSaved] = useState(false);
 
     // Feed Discovery State
@@ -195,6 +199,7 @@ function SettingsPage() {
         { id: 'weather', label: 'Weather', icon: '🌤️' },
         { id: 'sources', label: 'Sources', icon: '📡' },
         { id: 'market', label: 'Market', icon: '📈' },
+        { id: 'market-records', label: 'Market records', icon: '🗂️' },
         { id: 'sandbox', label: 'Sandbox', icon: '🧪' },
         { id: 'advanced', label: 'Advanced', icon: '🔧' },
         { id: 'debug', label: 'Debug', icon: '🐛' },
@@ -436,6 +441,9 @@ function SettingsPage() {
                         </SettingCard>
                     </div>
                 );
+
+            case 'market-records':
+                return <div className="settings-tab-content"><React.Suspense fallback={<p>Opening…</p>}><MarketRecordsPanel /></React.Suspense></div>;
 
             case 'sandbox':
                 return (

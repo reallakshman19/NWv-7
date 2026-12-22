@@ -1,0 +1,280 @@
+/**
+ * Market_S on the production build, in a real browser.
+ *   1. Every sub-tab at four screen sizes: numbers, layout, words, tap targets, page length.
+ *   2. Every source blocked, silent, corrupted and wrongly dated in turn: the next
+ *      source appears, or the old value stays.
+ *   3. Provider boxes that stay blank are replaced.
+ * No outside site is contacted. Every reply is made here and every price is made up.
+ * Run `npm run build` first. Options: --shots <folder>, --only <views|faults|boxes>.
+ */
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import { chromium } from 'playwright';
+
+const option = name => { const at = process.argv.indexOf('--' + name); return at > 0 ? process.argv[at + 1] : null; };
+const SHOTS = option('shots'), ONLY = option('only');
+const PORT = 4196, BASE = `http://127.0.0.1:${PORT}/`;
+const START = Date.parse('2026-12-22T06:00:00Z'); // Tuesday 11:30 in India, NSE open
+const DAY = 86_400_000;
+const iso = at => new Date(at).toISOString().slice(0, 10);
+const FUNDS = { 122639: ['Sample Flexi Cap Fund - Direct Plan - Growth', 'INF000000001'], 125497: ['Sample Small Cap Fund - Direct Plan - Growth', 'INF000000002'], 120716: ['UTI Nifty 50 Index Fund - Growth Option- Direct', 'INF000000003'] };
+
+const VIEWS = [
+  ['today', ''], ['india', '?tab=indices'], ['sectors', '?tab=indices&sub=sectors'], ['world', '?tab=indices&sub=world'],
+  ['my-list', '?tab=stocks'], ['research', '?tab=stocks&sub=research&key=RELIANCE'], ['screener', '?tab=stocks&sub=screener'],
+  ['my-funds', '?tab=funds'], ['find', '?tab=funds&sub=find&key=122639'], ['compare', '?tab=funds&sub=compare'],
+  ['rates', '?tab=currency'], ['gold', '?tab=currency&sub=gold'], ['economy', '?tab=currency&sub=economy'],
+  ['headlines', '?tab=news'], ['ipo', '?tab=news&sub=ipo'], ['calendar', '?tab=news&sub=calendar'],
+  ['holdings', '?tab=portfolio'], ['calculators', '?tab=portfolio&sub=calculators'], ['cash-plan', '?tab=portfolio&sub=calculators&key=cash'],
+  ['status', '?status=1'],
+];
+const SIZES = [
+  { name: 'phone', width: 390, height: 844, phone: true }, { name: 'small-phone', width: 360, height: 740, phone: true },
+  { name: 'tablet', width: 820, height: 1180, phone: true }, { name: 'desktop', width: 1440, height: 900 },
+];
+const BROKEN = /[Uu]navailable|Enable Live Feeds|undefined|\bNaN\b|\[object|Invalid Date/;
+const FORBIDDEN = /upstox|nseindia|amfiindia|bseindia|localhost|127\.0\.0\.1:(?!4196)/i;
+
+const SUBJECTS = ['Nifty slips as banks fall', 'Rupee gains against the dollar', 'Gold price climbs again', 'RBI keeps repo rate', 'Mutual funds see inflows', 'Crude oil drops on supply', 'IPO calendar fills up', 'Smallcap rally pauses today', 'GST receipts rise sharply', 'Exports grow in November', 'Silver touches fresh peak'];
+/** Made-up replies for one browser window. `mode` decides how the first source of each number misbehaves. */
+function replies() {
+  const state = { base: START, began: Date.now(), mode: 'ok', boxes: 'ok', asked: [] };
+  const now = () => state.base + Date.now() - state.began;
+  state.now = now;
+  const usd = at => { const wave = Math.sin(at / DAY / 3); return { INR: 90 + wave, OMR: 0.3845, EUR: 0.9 + wave / 100, GBP: 0.75, AED: 3.6725, SAR: 3.75, QAR: 3.64, KWD: 0.307, BHD: 0.376, SGD: 1.3, JPY: 150, CNY: 7.1, CHF: 0.85, AUD: 1.5, CAD: 1.37, XAU: 1 / (3000 + 20 * wave), XAG: 1 / 40, XPT: 1 / 1200 }; };
+  const lower = rates => Object.fromEntries(Object.entries(rates).map(([code, rate]) => [code.toLowerCase(), rate]));
+  const lastWeekday = at => { let day = at; while ([0, 6].includes(new Date(day).getUTCDay())) day -= DAY; return day; };
+  // A NAV exists for yesterday, never for today.
+  const nav = (code, at) => {
+    const rows = [];
+    for (let back = 1; back <= 1500; back += 1) { const day = at - back * DAY; if (![0, 6].includes(new Date(day).getUTCDay())) rows.push([iso(day), Number((Number(code) % 97 + 50) * 1.0003 ** (1500 - back)).toFixed(4)]); }
+    return rows;
+  };
+  const stories = (site, count, at) => Array.from({ length: count }, (_, index) => ({
+    title: index === 0 ? 'Reliance Industries sample story shared by several outlets' : SUBJECTS[(index + site.length) % SUBJECTS.length] + ' ' + site.split('.').at(-2) + ' ' + index,
+    link: `https://${site}/market/story-${index}`, at: at - (index * 37 + 5) * 60_000,
+  }));
+  const siteOf = url => ({ 'pulse.zerodha.com': 'www.business-standard.com' }[new URL(url).hostname] ?? new URL(url).hostname);
+
+  const make = {
+    'api.frankfurter.dev': (_, at) => Array.from({ length: 45 }, (_unused, back) => at - back * DAY).flatMap(day => Object.entries(usd(day)).map(([quote, rate]) => ({ date: iso(day), base: 'USD', quote, rate }))),
+    'open.er-api.com': (_, at) => ({ result: 'success', base_code: 'USD', time_last_update_unix: Math.floor(at / DAY) * 86_400, rates: usd(at) }),
+    'latest.currency-api.pages.dev': (_, at) => ({ date: iso(at), usd: lower(usd(at)) }),
+    'api.gold-api.com': (url, at) => { const symbol = url.pathname.split('/').at(-1); return { symbol, currency: 'USD', price: { XAU: 3010, XAG: 40.2, XPT: 1210, HG: 5.1 }[symbol], updatedAt: new Date(at - 5_000).toISOString() }; },
+    'data-api.binance.vision': (url, at) => JSON.parse(url.searchParams.get('symbols')).map((symbol, index) => ({ symbol, lastPrice: String(50_000 / (index + 1)), priceChangePercent: '1.25', closeTime: at })),
+    'api.coinbase.com': () => ({ data: { currency: 'USD', rates: { BTC: '0.0000201', ETH: '0.00004', SOL: '0.00006' } } }),
+    'stats.bis.org': (_, at) => `FREQ,REF_AREA,TIME_PERIOD,OBS_VALUE\nD,IN,${iso(at - 4 * DAY)},6.1\nD,US,${iso(at - 4 * DAY)},4.1\n`,
+    'api.worldbank.org': (_, at) => { const year = new Date(at).getUTCFullYear(); return [{}, [{ countryiso3code: 'IND', date: String(year), value: null }, { countryiso3code: 'IND', date: String(year - 1), value: 4.2 }]]; },
+    'www.feedrapp.info': (url, at) => ({ responseStatus: 200, responseData: { feed: { entries: stories(siteOf(url.searchParams.get('q')), 12, at).map(row => ({ title: row.title, link: row.link, publishedDate: new Date(row.at).toISOString() })) } } }),
+    'api.rss2json.com': (url, at) => ({ status: 'ok', items: stories(siteOf(url.searchParams.get('rss_url')), 12, at).map(row => ({ title: row.title + ' (second route)', link: row.link + '-b', pubDate: new Date(row.at).toISOString().slice(0, 19).replace('T', ' ') })) }),
+    'api.mfapi.in': (url, at) => {
+      const code = url.pathname.split('/').at(-1);
+      if (code === 'latest') return Array.from({ length: 1200 }, (_, index) => ({ schemeCode: 200_000 + index, schemeName: `Sample Flexi Cap Fund ${index} - Direct Plan - Growth`, fundHouse: 'Sample Mutual Fund', date: iso(at - DAY).split('-').reverse().join('-'), nav: '10.0' }));
+      if (code === 'search') return Object.entries(FUNDS).map(([schemeCode, [schemeName]]) => ({ schemeCode: Number(schemeCode), schemeName }));
+      const [name, isin] = FUNDS[code];
+      const from = url.searchParams.get('startDate');
+      return { meta: { scheme_code: Number(code), scheme_name: name, fund_house: 'Sample House', scheme_category: 'Equity Scheme - Flexi Cap Fund', isin_growth: isin }, data: nav(code, at).filter(([date]) => date >= from).map(([date, value]) => ({ date: date.split('-').reverse().join('-'), nav: value })) };
+    },
+    'mf.captnemo.in': (url, at) => {
+      const isin = url.pathname.split('/').at(-1), code = Object.keys(FUNDS).find(key => FUNDS[key][1] === isin), rows = nav(code, at);
+      return { ISIN: isin, name: FUNDS[code][0], nav: Number(rows[0][1]), date: rows[0][0], historical_nav: rows.slice(1).map(([date, value]) => [date, Number(value)]) };
+    },
+  };
+  const own = {
+    '/data/market_economy_news.json': at => ({ schemaVersion: 'market-economy-news-v1', checkedAt: new Date(at - 3_600_000).toISOString(), items: [
+      { id: '2350002', headline: 'Sample consumer price release', ministry: 'Ministry of Statistics and Programme Implementation', publishedOn: iso(at - DAY), url: 'https://www.pib.gov.in/PressReleaseDetail.aspx?PRID=2350002&lang=1&reg=20' },
+      { id: '2350001', headline: 'Sample budget release', ministry: 'Ministry of Finance', publishedOn: iso(at - 2 * DAY), url: 'https://www.pib.gov.in/PressReleaseDetail.aspx?PRID=2350001&lang=1&reg=20' }] }),
+    '/newsdata/sections_latest.json': at => ({ sections: { business: stories('www.thehindu.com', 8, at).map(row => ({ title: row.title, url: row.link, publishedAt: row.at, source: 'The Hindu' })) } }),
+  };
+  const FIRST = ['api.frankfurter.dev', 'api.gold-api.com', 'data-api.binance.vision', 'stats.bis.org', 'api.worldbank.org', 'www.feedrapp.info', 'api.mfapi.in'];
+  const boxHeight = url => ({ indices: 160 + 60 * (url.searchParams.get('list') ?? '').split(',').length, market: 692, sectors: 756, commodities: 534, ipo: 613, results: 577, stock: 480, fund: 675 })[url.pathname.split('/').at(-1)] ?? 400;
+
+  state.handle = async route => {
+    const url = new URL(route.request().url()), cors = { 'access-control-allow-origin': '*' };
+    if (url.origin + '/' === BASE) return own[url.pathname] ? route.fulfill({ json: own[url.pathname](now()) }) : route.continue();
+    state.asked.push(url.hostname + url.pathname);
+    if (route.request().resourceType() === 'document') {
+      if (state.boxes === 'blank' && url.hostname === 'www.plenitude.co.in') return route.fulfill({ contentType: 'text/html', body: '<!doctype html>' });
+      const speak = url.hostname === 'www.plenitude.co.in' ? `<script>parent.postMessage({source:'plenitude-embed',type:'resize',height:${boxHeight(url)}},'*')</script>` : '';
+      return route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>stand-in</title><body>${url.hostname}${speak}` });
+    }
+    if (!make[url.hostname]) return route.fulfill({ status: 503, headers: cors, body: '' });
+    const at = now(), first = FIRST.includes(url.hostname);
+    if (first && state.mode === 'blocked') return route.fulfill({ status: 503, headers: cors, body: 'down' });
+    if (first && state.mode === 'silent') return undefined;
+    if (first && state.mode === 'corrupt') return route.fulfill({ headers: cors, contentType: 'application/json', body: '{"half": ' });
+    const reply = make[url.hostname](url, first && state.mode === 'old' ? at - 9 * DAY : first && state.mode === 'future' ? at + 9 * DAY : at);
+    return route.fulfill({ headers: cors, ...(typeof reply === 'string' ? { contentType: 'text/csv', body: reply } : { json: reply }) });
+  };
+  return state;
+}
+
+function seed(funds) {
+  const at = '2026-01-05T00:00:00.000Z';
+  const set = (key, value) => localStorage.getItem(key) ?? localStorage.setItem(key, JSON.stringify(value));
+  const buy = (id, instrumentKey, quantity, price) => ({ id, type: 'BUY', instrumentKey, exchange: instrumentKey.split(':')[0], symbol: instrumentKey.split(':')[1], date: '2025-03-10', sequenceIndex: 0, quantity, price, fee: 0, notes: '', createdAt: at });
+  set('newsapp.market-saved-funds.v1', funds);
+  set('newsapp.market-watchlist.v2', { schemaVersion: 2, exchange: 'NSE', keys: ['NSE:RELIANCE', 'NSE:INFY'], revision: 2, updatedAt: at });
+  set('newsapp.market-equity-notes.v1', { schemaVersion: 1, exchange: 'NSE', notes: { 'NSE:RELIANCE': { text: 'Buy below 900. Target 1,500', updatedAt: at } }, updatedAt: at });
+  set('newsapp.market-s.assets.v1', [{ id: 'g', kind: 'gold', karat: 22, quantity: 50, paid: 400_000 }, { id: 'c', kind: 'cash', currency: 'OMR', quantity: 650, paid: 150_000 }]);
+  set('newsapp.market-portfolio.v1', { version: 1, revision: 3, lastModified: at, activePortfolioId: 'default', portfolios: [{ id: 'default', name: 'Primary', createdAt: at, updatedAt: at, manualPriceMarks: {}, transactions: [buy('a', 'FUND:122639', 2000, 75), buy('b', 'NSE:RELIANCE', 100, 1100)] }] });
+}
+
+async function open(browser, size, wanted = replies()) {
+  const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, serviceWorkers: 'block', ...(size.phone ? { hasTouch: true, isMobile: true } : {}) });
+  await context.addInitScript(seed, Object.keys(FUNDS));
+  await context.route('**/*', wanted.handle);
+  const page = await context.newPage(), errors = [];
+  page.on('pageerror', error => errors.push(String(error)));
+  // Outside sites are blocked here, so only a missing file of our own counts.
+  page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource|ERR_|net::|asset could not load/.test(message.text())) errors.push(message.text().slice(0, 300)); });
+  page.on('response', response => { if (response.status() >= 400 && response.url().startsWith(BASE + 'assets/')) errors.push('missing ' + response.url()); });
+  wanted.base = START; wanted.began = Date.now();
+  await page.clock.install({ time: START });
+  return { context, page, errors, state: wanted };
+}
+const go = (page, search) => page.evaluate(hash => { location.hash = hash; }, '#/market-s' + search);
+const settled = page => page.waitForFunction(() => {
+  const page_ = document.querySelector('.ms'), line = page_?.querySelector('.ms-bottom p')?.textContent ?? '';
+  return page_ && !/Opening|Getting the first/.test(page_.textContent) && line && page_.querySelector('.ms-head button').textContent === 'Refresh';
+}, null, { timeout: 30_000 });
+/** Moves the page's clock and the replies' clock together. */
+async function jump(page, state, ms) { state.base += ms; await page.clock.fastForward(ms); }
+
+function look(size) {
+  const root = document.querySelector('.ms'), seen = element => element.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) ?? element.offsetParent !== null;
+  const all = selector => [...root.querySelectorAll(selector)].filter(seen);
+  const own = element => [...element.childNodes].some(node => node.nodeType === 3 && node.textContent.trim());
+  const inline = element => element.closest('p, li > small, label, .ms-foot, .ms-source') && !element.closest('.ms-line');
+  const box = element => element.getBoundingClientRect();
+  return {
+    text: root.innerText, sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth, screens: document.documentElement.scrollHeight / size.height,
+    sizes: [...new Set(all('*').filter(own).map(element => parseFloat(getComputedStyle(element).fontSize)))].sort((a, b) => a - b),
+    small: all('a, button, select, input:not([type=checkbox], [type=radio], [type=range])').filter(element => !inline(element) && (box(element).height < 43.5 || box(element).width < 24)).map(element => `${element.textContent.trim().slice(0, 30)} ${Math.round(box(element).width)}x${Math.round(box(element).height)}`),
+    files: [...root.querySelectorAll('input[type=file], a[download]')].length,
+    controls: all('a, button, summary, [role=button]').map(element => element.textContent.trim()).filter(text => /\b(save|download|csv|export|import|back ?up|restore)\b/i.test(text)),
+    frames: root.querySelectorAll('iframe').length,
+    firstScreen: [...root.querySelectorAll('.ms-card')].filter(card => box(card).bottom <= size.height).map(card => card.innerText), firstBox: box(root.querySelector('iframe') ?? root).top,
+  };
+}
+
+async function checkViews(browser, size) {
+  const { context, page, errors, state } = await open(browser, size), problems = [];
+  await page.goto(BASE + '#/market-s', { waitUntil: 'domcontentloaded' });
+  for (const [name, search] of VIEWS) {
+    const say = message => problems.push(`${size.name}, ${name}: ${message}`);
+    try {
+      await go(page, search);
+      await settled(page);
+      await page.waitForTimeout(150);
+      const seen = await page.evaluate(look, size);
+      if (BROKEN.test(seen.text)) say('shows ' + seen.text.match(new RegExp('.{0,30}(?:' + BROKEN.source + ').{0,20}'))[0]);
+      if (seen.files || seen.controls.length) say('has a file control: ' + seen.controls.join(', '));
+      if (seen.sideways > 0) say(`scrolls sideways by ${seen.sideways} px`);
+      if (seen.sizes.some(value => ![12, 14, 18, 28].includes(value))) say('text sizes ' + seen.sizes.join(', '));
+      if (size.phone && seen.small.length) say('small tap targets: ' + seen.small.slice(0, 5).join(' | '));
+      if (seen.frames > (size.width < 860 ? 3 : 6)) say(`${seen.frames} provider boxes at once`);
+      const most = name === 'today' ? 3 : 4;
+      if (size.name === 'phone' && seen.screens > most) say(`${seen.screens.toFixed(2)} screens long, limit ${most}`);
+      if (name === 'today' && size.name === 'phone') {
+        if (seen.firstScreen.length !== 3 || seen.firstScreen.some(text => !/\d/.test(text))) say('first screen lacks its 3 rates');
+        if (seen.firstBox > size.height * 0.6) say('the NIFTY box starts below the first screen');
+      }
+      if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: `${SHOTS}/${size.name}-${name}.png`, fullPage: true }); }
+    } catch (error) { say(String(error.message).split('\n')[0]); }
+  }
+  if (errors.length) problems.push(`${size.name}: ${[...new Set(errors)].slice(0, 3).join(' | ')}`);
+  const wrong = [...new Set(state.asked)].filter(address => FORBIDDEN.test(address));
+  if (wrong.length) problems.push(`${size.name} contacted ${wrong.join(', ')}`);
+  await context.close();
+  return problems;
+}
+
+/** What each number should come from when its first source fails. null: no other source, so the old value stays. */
+const NEXT = {
+  rates: 'er-api', 'metal:XAU': 'currency-api-pages', 'metal:HG': null, crypto: 'coinbase', policy: null, inflation: null, growth: null,
+  'news:mint': 'news-mint-2', 'news:pulse': 'news-pulse-2', 'fund:122639': 'captnemo-nav',
+};
+const FAULT_VIEWS = ['', '?tab=currency', '?tab=currency&sub=gold', '?tab=currency&sub=economy', '?tab=news', '?tab=funds'];
+
+async function checkFault(browser, mode) {
+  const { context, page, errors, state } = await open(browser, SIZES[0]), problems = [];
+  const items = () => page.evaluate(() => JSON.parse(localStorage.getItem('newsapp.market-s.cache.v1') ?? '{}').items ?? {});
+  const visit = async note => { const texts = {}; for (const search of FAULT_VIEWS) { await go(page, search); await settled(page); await page.waitForTimeout(100); texts[search] = await page.evaluate(() => document.querySelector('.ms-body').innerText); } state.note = note; return texts; };
+  await page.goto(BASE + '#/market-s', { waitUntil: 'domcontentloaded' });
+  await visit('healthy');
+  await page.waitForTimeout(400);
+  const before = await items();
+  for (const id of Object.keys(NEXT)) if (!before[id]?.value) problems.push(`${mode}: ${id} was missing before the fault`);
+  state.mode = mode;
+  await go(page, '?tab=portfolio&sub=calculators');
+  await jump(page, state, 25 * 3_600_000);
+  const texts = await visit(mode);
+  await page.waitForTimeout(400);
+  const after = await items();
+  for (const [id, next] of Object.entries(NEXT)) {
+    const row = after[id];
+    if (!row?.value) { problems.push(`${mode}: ${id} lost its value`); continue; }
+    if (next && row.sourceId !== next) problems.push(`${mode}: ${id} came from ${row.sourceId}, expected ${next}`);
+    if (!next && row.okAt !== before[id].okAt && !['old', 'future'].includes(mode)) problems.push(`${mode}: ${id} claims a fresh answer`);
+    if (row.asOf > state.now() + DAY) problems.push(`${mode}: ${id} accepted a date in the future`);
+    if (row.asOf < before[id].asOf) problems.push(`${mode}: ${id} went back in time`);
+  }
+  for (const [search, text] of Object.entries(texts)) if (BROKEN.test(text) || !/\d/.test(text)) problems.push(`${mode}: ${search || 'today'} lost its numbers`);
+  // Recovery: the first source is used again once it answers.
+  state.mode = 'ok';
+  await go(page, '?tab=portfolio&sub=calculators');
+  await jump(page, state, 25 * 3_600_000);
+  await visit('recovered');
+  await page.waitForTimeout(400);
+  const later = await items();
+  for (const id of ['rates', 'metal:XAU', 'crypto', 'fund:122639']) if (Object.values(NEXT).includes(later[id].sourceId)) problems.push(`${mode}: ${id} did not go back to its first source`);
+  if (errors.length) problems.push(`${mode}: ${[...new Set(errors)].slice(0, 3).join(' | ')}`);
+  await context.close();
+  return problems;
+}
+
+async function checkBoxes(browser) {
+  const { context, page, state } = await open(browser, SIZES[0]), problems = [];
+  state.boxes = 'blank';
+  await page.goto(BASE + '#/market-s', { waitUntil: 'domcontentloaded' });
+  const frame = page.locator('.ms-widget iframe').first();
+  await frame.waitFor({ state: 'attached' });
+  assert.match(await frame.getAttribute('src'), /plenitude/);
+  await page.waitForTimeout(300);
+  await page.clock.fastForward(12_500);
+  await page.waitForFunction(() => /tradingview/.test(document.querySelector('.ms-widget iframe')?.src ?? ''), null, { timeout: 5_000 }).catch(() => problems.push('a blank NIFTY box was not replaced'));
+  // The reader can switch every box off, and no provider is contacted then.
+  await go(page, '?status=1');
+  await page.getByLabel('Provider widgets').uncheck();
+  await page.waitForTimeout(200);
+  if (await page.locator('.ms iframe').count()) problems.push('boxes stayed after they were switched off');
+  await context.close();
+  return problems;
+}
+
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort', '--base', '/'], { stdio: 'ignore' });
+let browser;
+try {
+  for (let tries = 0; ; tries += 1) {
+    try { if ((await fetch(BASE, { signal: AbortSignal.timeout(1000) })).ok) break; } catch { /* not up yet */ }
+    if (tries === 60) throw new Error('The preview server did not start. Run npm run build first.');
+    await new Promise(done => setTimeout(done, 250));
+  }
+  browser = await chromium.launch(process.env.MARKET_BROWSER_EXECUTABLE ? { executablePath: process.env.MARKET_BROWSER_EXECUTABLE } : {});
+  const jobs = [];
+  if (!ONLY || ONLY === 'views') jobs.push(...SIZES.map(size => () => checkViews(browser, size)));
+  if (!ONLY || ONLY === 'faults') jobs.push(...['blocked', 'silent', 'corrupt', 'old', 'future'].map(mode => () => checkFault(browser, mode)));
+  if (!ONLY || ONLY === 'boxes') jobs.push(() => checkBoxes(browser));
+  // Four windows at a time.
+  const problems = [], queue = [...jobs];
+  const run = async job => { try { return await job(); } catch (error) { return [String(error.message).slice(0, 400)]; } };
+  await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) problems.push(...await run(queue.shift())); }));
+  for (const problem of problems) console.error('FAIL ' + problem);
+  assert.equal(problems.length, 0, `${problems.length} problems`);
+  console.log(`Market_S browser check passed: ${VIEWS.length} views at ${SIZES.length} sizes, 5 kinds of source failure, provider boxes.`);
+} finally {
+  await browser?.close();
+  server.kill();
+}

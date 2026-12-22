@@ -16,7 +16,7 @@ import '../health/health.css';
 import './overview.css';
 import '../../../pages/MarketPage.workspaces.css';
 
-const USD_HISTORY_HREF = '#/market-new?' + new URLSearchParams({
+const USD_HISTORY_HREF = '#/market-old?' + new URLSearchParams({
   view: 'currency-macro',
   mode: 'workbench',
   key: 'USD/INR',

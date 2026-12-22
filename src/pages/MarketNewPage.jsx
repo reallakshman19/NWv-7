@@ -49,7 +49,7 @@ function marketParams(view,{key,mode}={}){
   if(mode==='workbench'&&Object.hasOwn(SUBVIEWS,view))next.set('mode',mode);
   return next;
 }
-const link=(view,options)=>`#/market-new?${marketParams(view,options)}`;
+const link=(view,options)=>`#/market-old?${marketParams(view,options)}`;
 
 function NewsView({detailKey}){
   const envelope=useNews()?.envelope;
@@ -176,7 +176,7 @@ export default function MarketNewPage(){
           {canEnableCompanion&&<button type="button" onClick={toggleCompanion}>
             {companionEnabled?'Disconnect desktop NSE':'Enable desktop NSE'}
           </button>}
-          <a href="#/markets">Market classic</a>
+          <a href="#/market-classic">Market classic</a>
         </div>
       </details>
     </header>

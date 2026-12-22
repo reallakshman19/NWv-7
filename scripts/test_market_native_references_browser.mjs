@@ -52,7 +52,7 @@ try {
     const page=await ctx.newPage();
     await page.clock.setFixedTime(fixed);
     const errors=[];page.on('pageerror',error=>errors.push(String(error)));
-    await page.goto(base+'#/markets',{waitUntil:'domcontentloaded'});
+    await page.goto(base+'#/market-classic',{waitUntil:'domcontentloaded'});
     const market=page.locator('#market-overview-content');
     await market.waitFor({timeout:90000});
     assert.equal(await page.locator('.market-today iframe').count(),0);

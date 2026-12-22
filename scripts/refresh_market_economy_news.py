@@ -31,6 +31,10 @@ MINISTRIES = {
 MAX_SOURCE_BYTES = 2 * 1024 * 1024
 MAX_RELEASES = 20
 RETENTION_DAYS = 30
+# The Finance Ministry also announces drug and smuggling cases. They are not market news.
+OFF_TOPIC = re.compile(
+    r"\b(?:seiz(?:es?|ed|ures?)|smuggl\w*|narcotics?|heroin|cocaine|ganja|mephedrone|methamphetamine"
+    r"|contraband|hydroponic weed|drug (?:bust|haul|trafficking|syndicate))\b", re.IGNORECASE)
 INDIA_TIME = timezone(timedelta(hours=5, minutes=30))
 MONTHS = {name: index for index, name in enumerate(
     "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(), 1
@@ -171,11 +175,15 @@ def merge_observations(rows, prior, now, source):
     for row in prior.get("items", []):
         if oldest <= row["publishedOn"] <= newest:
             observed.setdefault(row["id"], {**row, "url": RELEASE_URL + row["id"] + RELEASE_LOCALE})
+    # Dropped after the checks above, so a day with only such releases still counts as read.
+    kept = [row for row in observed.values() if not OFF_TOPIC.search(row["headline"])]
+    if not kept:
+        raise ValueError(f"{source} yielded no market-related releases")
     return {
         "schemaVersion": SCHEMA,
         "checkedAt": now.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "items": sorted(
-            observed.values(), key=lambda row: (row["publishedOn"], int(row["id"])), reverse=True
+            kept, key=lambda row: (row["publishedOn"], int(row["id"])), reverse=True
         )[:MAX_RELEASES],
     }
 

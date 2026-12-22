@@ -42,7 +42,7 @@ export function IndexCloseSummary({report}){
     <div className="market-board-table"><table>
       <thead><tr><th>Index</th><th>Close</th><th>Day change</th></tr></thead>
       <tbody>{rows.map(row=><tr key={row.id}>
-        <th scope="row"><a href={`#/market-new?${new URLSearchParams({view:'indices',key:row.id})}`}>{row.name}</a></th>
+        <th scope="row"><a href={`#/market-old?${new URLSearchParams({view:'indices',key:row.id})}`}>{row.name}</a></th>
         <td>{row.publishedClose}</td>
         <td>{Number.isFinite(row.changePercent)?<QuoteChange value={row.changePercent}/>:'Unavailable'}</td>
       </tr>)}</tbody>
@@ -55,7 +55,7 @@ function QuoteCard({name,quote,session,now,indexId}){
   const recent=quote?.kind==='delayed'&&session?.isOpen!==false&&now>=time&&now-time<=5*60_000;
   const status=quote?.kind==='close'?'Last close':recent?'Delayed':'Last reported';
   return <article className="market-quote-card market-nse-quote-card">
-    <strong>{indexId?<a href={`#/market-new?${new URLSearchParams({view:'indices',key:indexId})}`}>{name}</a>:name}</strong>
+    <strong>{indexId?<a href={`#/market-old?${new URLSearchParams({view:'indices',key:indexId})}`}>{name}</a>:name}</strong>
     {quote?<>
       <span className="market-board-status">{status}</span>
       <span className="market-quote-value">{indexId?'':'₹'}{quote.publishedClose??PRICE.format(quote.value)}</span>
@@ -141,7 +141,7 @@ export function NseRefreshControl({feed,onRefresh,transport}){
 function MoversList({title,rows}){
   return <div><h4>{title}</h4>
     {rows?.length?<ul className="market-nse-movers">{rows.map(row=><li key={row.symbol}>
-      <a href={`#/market-new?${new URLSearchParams({view:'equity',key:`NSE:${row.symbol}`})}`}>{row.symbol}</a>
+      <a href={`#/market-old?${new URLSearchParams({view:'equity',key:`NSE:${row.symbol}`})}`}>{row.symbol}</a>
       <span>₹{PRICE.format(row.value)}</span><QuoteChange value={row.changePercent}/>
     </li>)}</ul>:<small>{rows?'None reported':'Awaiting NSE data'}</small>}
   </div>;

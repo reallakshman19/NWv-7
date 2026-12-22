@@ -28,7 +28,7 @@ const BENCHMARK_DISCLOSURES={
 };
 const valueText=value=>Number.isFinite(value)?value.toLocaleString('en-IN',{maximumFractionDigits:4}):EMPTY;
 const dateText=value=>!value?EMPTY:/^\d{4}-\d{2}-\d{2}$/.test(value)?value:formatMarketTimestamp(value);
-const marketLink=(view,key)=>'#/market-new?'+new URLSearchParams({view,...(key?{key}:{})});
+const marketLink=(view,key)=>'#/market-old?'+new URLSearchParams({view,...(key?{key}:{})});
 const CHANGE=/^[+-]?\d+(?:\.\d+)?$/;
 const isLocalExport=provider=>typeof provider==='string'&&mayPerformSourceAction(provider.toLowerCase(),'LOCAL_CALCULATE');
 

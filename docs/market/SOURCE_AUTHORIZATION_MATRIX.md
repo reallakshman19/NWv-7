@@ -26,6 +26,32 @@ Official references:
 
 Availability, attribution, non-commercial personal use, delayed quotations, or a successful HTTP request must never be misrepresented as permission to publicly publish the feed. This is an engineering rights screen, not a legal clearance.
 
+## Market_S sources (added 22 December 2026)
+
+Market_S (`#/market-s`) reads or embeds these in the visitor's own browser. Nothing below is copied into this repository, and no price is published by us. The list in code is `src/market/registry/sourceRegistry.js`.
+
+| Source | Used for | How it is used | Terms seen | Decision |
+| --- | --- | --- | --- | --- |
+| Frankfurter | Currency rates, 45 days | Read | Open service on central bank rates | Use, first source |
+| ExchangeRate-API (open endpoint) | Currency rates | Read | Free with a visible credit link, no republishing | Use as second source, credit shown |
+| Currency API (Pages) | Currency and metals, daily | Read | Open data | Use as last source, and for the start-of-day metal price |
+| Gold API | Gold, silver, platinum, copper | Read | Free, asks for no bursts | Use, one request a second |
+| Binance public data | Crypto | Read | Public market-data address | Use, first source |
+| Coinbase | Crypto | Read | Public rates endpoint | Use as second source |
+| Bank for International Settlements | Policy rates | Read | Open statistics, source named | Use |
+| World Bank | Inflation, GDP growth | Read | Open data, source named | Use |
+| MFapi | Fund NAV, history, fund list | Read | Free service | Use, first source, own browser only |
+| captnemo | Fund NAV by ISIN | Read | Free service | Use as second source |
+| Pulse by Zerodha, Mint, BusinessLine | Headlines | Headline, time and link, read through Feedr or rss2json | Feeds offered for personal, non-commercial reading | Use. No article text or picture. Every headline opens the publisher |
+| Reserve Bank of India | Press release titles | Read, same route | Reproduction allowed with the source named | Use |
+| Plenitude, TradingView, AlphaTradeAI | Index, sector, stock, IPO, results, world, event boxes | Provider's own box | Offered for embedding | Embed whole. Never read, copied or tested by robot |
+| Trendlyne | Stock score, SWOT, checklist, technical boxes | Provider's own box | Widget page invites embedding | Embed whole. Never read, copied or tested by robot |
+| Upstox | Nothing in Market_S | Not contacted | Private use only, not for other users of a website | Market_B on the owner's PC only |
+
+**Left out on purpose:** CNBC-TV18, The Economic Times and Moneycontrol feeds (their terms forbid showing them on another site), and SEBI releases (its site asks for permission by email, and its orders print personal tax numbers).
+
+`scripts/test_market_s_no_files.mjs` and `scripts/test_market_s_browser.mjs` fail if Market_S contacts Upstox, NSE, BSE, AMFI or a local address.
+
 ## Specific permission to obtain
 
 Ask the vendor or exchange/data licensor for an executed agreement identifying the data and upstream rights holder, precise web audience and territory, 6 indices, 16 NSE symbols, derived movers, delayed/daily clocks, historical/cached data, static JSON in a public GitHub repository, GitHub Pages/Cloudflare public display and CDN caching, retention periods, redistribution clauses, financial use class, attribution, effective dates and termination. An index-data licensor may be separate from the exchange. Obtain separate NAV/NFO rights as applicable. Keep original evidence outside public repositories.

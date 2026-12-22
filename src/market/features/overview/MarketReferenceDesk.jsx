@@ -20,7 +20,7 @@ function DetailLink({ view, instrument, onNavigate, children }) {
   const params = new URLSearchParams({ view });
   if (instrument) params.set('key', instrument);
   return (
-    <a className="market-reference-label" href={'#/market-new?' + params.toString()} onClick={event => {
+    <a className="market-reference-label" href={'#/market-old?' + params.toString()} onClick={event => {
       if (!onNavigate || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       onNavigate(view, instrument ? { key: instrument } : undefined);
