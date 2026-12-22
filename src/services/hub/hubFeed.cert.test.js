@@ -93,6 +93,32 @@ describe('Hub grouping and ranking', () => {
   });
 });
 
+describe('Entertainment sorting', () => {
+  const show = (title, source = 'NDTV Movies', more = {}) => ({ title, source, url: `https://example.com/${encodeURIComponent(title)}`, publishedAt: NOW - H, buzzSection: 'entertainment', _buzzRetained: true, ...more });
+  const homes = stories => Object.fromEntries(placeHubStories({ entertainment: stories }).map(row => [row.title, `${row.hubCategory}/${row.hubSub}`]));
+  it('uses names, Hindi headline words and trade papers', () => {
+    const cases = {
+      'Aditya Dhar On 1 Year Of Dhurandhar': 'entertainment/hindi',
+      'Naga Chaitanya Reveals Why He Avoids First-Day Theatre Visits': 'entertainment/south',
+      'Ahead Of Bigg Boss 20 Finale, An Honest Review': 'entertainment/tv',
+      'Avengers Doomsday Assembles Everyone Except A Good Story': 'entertainment/hollywood',
+    };
+    expect(homes(Object.keys(cases).map(title => show(title)))).toEqual(cases);
+    const trade = show('Vue Weighs $2 Billion Bid', 'Variety', { url: 'https://variety.com/2026/film/vue' });
+    expect(homes([trade])[trade.title]).toBe('entertainment/hollywood');
+  });
+  it('reads "Vikram Bhatt" as the Hindi director, not the actor Vikram', () => {
+    const title = "Vikram Bhatt's Father And Veteran Cinematographer Pravin Bhatt Dies At 90";
+    expect(homes([show(title)])[title]).not.toBe('entertainment/tamil');
+  });
+  it('files an unknown film with stories that name it and its actors, unless they disagree', () => {
+    const lone = 'Gunmaaster Zeta Sees Drop On Day 8';
+    expect(homes([show(lone)])[lone]).toBe('entertainment/other');
+    expect(homes([show(lone), show("Gunmaaster Zeta Review: Emraan Hashmi's Film Is A Must-Watch")])[lone]).toBe('entertainment/hindi');
+    expect(homes([show(lone), show('Gunmaaster Zeta Review: Emraan Hashmi Shines'), show('Naga Chaitanya Praises Gunmaaster Zeta')])[lone]).toBe('entertainment/other');
+  });
+});
+
 describe('Hub settings', () => {
   it('drops unknown values, keeps an explicit empty list and appends new categories', () => {
     expect(normalizeHubSettings(undefined)).toEqual(DEFAULT_HUB_SETTINGS);

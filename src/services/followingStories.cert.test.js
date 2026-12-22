@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import searches from './__fixtures__/followingTopicSearches.json';
 import labels from './__fixtures__/followingStoryLabels.json';
+import hard from './__fixtures__/followingHardTopics.json';
 import { groupStoryReports } from './storyGrouping.js';
 import { arrangeStories, catchUp, groupTopicStories, headlineQuery, reportAngle, reportKey } from './followingStories.js';
 import { ARCHIVE_BUDGET, FOLLOWING_ARCHIVE_KEY, MAX_REPORTS_PER_TOPIC, localReports, mergeArchive, readArchive, searchedReports, writeArchive } from './followingArchive.js';
@@ -13,13 +14,11 @@ const report = (title, hours = 1, source = 'Desk', more = {}) => ({ title, sourc
 const topic = (id, query, options = {}) => ({ id, name: query, query, options: { timeRange: '7d', ...options } });
 const memory = () => { const rows = new Map(); return { getItem: key => rows.get(key) ?? null, setItem: (key, value) => rows.set(key, value) }; };
 
-function pairScore(ids) {
+function pairScore(ids, topics = ids.map(id => ({ ...labels.topics[id], ...searches.topics[id] }))) {
   let right = 0, wrong = 0, missed = 0;
-  for (const id of ids) {
-    const { stories, ambiguous } = labels.topics[id];
+  for (const { stories, ambiguous, reports: rows, query } of topics) {
     const truth = new Map(stories.flatMap((members, index) => members.map(member => [member, index])));
-    const rows = searches.topics[id].reports;
-    const found = new Map(groupStoryReports(rows, { ignoreWords: [searches.topics[id].query] }).flatMap((group, index) => group.map(row => [row.id, index])));
+    const found = new Map(groupStoryReports(rows, { ignoreWords: [query] }).flatMap((group, index) => group.map(row => [row.id, index])));
     const scored = rows.filter(row => !ambiguous.includes(row.id));
     scored.forEach((a, index) => scored.slice(index + 1).forEach(b => {
       const same = truth.has(a.id) && truth.get(a.id) === truth.get(b.id);
@@ -35,6 +34,26 @@ describe('story grouping on hand-labelled web searches', () => {
     const score = pairScore(Object.keys(labels.topics).filter(id => labels.topics[id].use === use));
     expect(score.precision).toBeGreaterThanOrEqual(0.95);
     expect(score.recall).toBeGreaterThanOrEqual(0.7);
+  });
+  // Harder subjects, kept so a change cannot quietly undo what was gained. Floors are what the rules reach, not a target met.
+  it.each([['isro', 0.95, 0.75], ['hyundai', 0.95, 0.85], ['real-madrid', 0.78, 0.4], ['chelsea', 0.9, 0.5], ['pakistan-cricket', 0.78, 0.7]])('%s: holds its measured level', (id, right, found) => {
+    const score = pairScore([], [hard.topics[id]]);
+    expect(score.precision).toBeGreaterThanOrEqual(right);
+    expect(score.recall).toBeGreaterThanOrEqual(found);
+  });
+  const together = (rows, query = 'Chelsea') => groupStoryReports(rows.map(([title, hours = 1], at) => report(title, hours, `Paper ${at}`)), { ignoreWords: [query] }).map(group => group.length).sort();
+  it('reads one match however it is written, and keeps line-ups, results and other squads apart', () => {
+    expect(together([['Arsenal v Chelsea preview and team news'], ['Predicted lineups: Chelsea vs. Arsenal']])).toEqual([2]);
+    expect(together([['Arsenal 3-2 Chelsea: player ratings'], ['Highlights: Arsenal 3 Chelsea 2']])).toEqual([2]);
+    expect(together([['Arsenal vs Chelsea: predicted lineups'], ['Arsenal 3-2 Chelsea: player ratings']])).toEqual([1, 1]);
+    expect(together([['Confirmed Chelsea line up vs Arsenal'], ["Confirmed Chelsea Women's line up vs Arsenal"]])).toEqual([1, 1]);
+    expect(together([['Arsenal vs Chelsea: predicted lineups'], ['Everton vs Chelsea: predicted lineups']])).toEqual([1, 1]);
+  });
+  it('splits a later event from an earlier one on the same subject', () => {
+    const { reports, query } = hard.topics.isro;
+    const groups = groupStoryReports(reports, { ignoreWords: [query] }).map(group => group.map(row => row.title).join(' | '));
+    expect(groups.filter(titles => /parachute/i.test(titles) && /upright/i.test(titles))).toEqual([]);
+    expect(groups.some(titles => titles.match(/parachute/gi)?.length > 15)).toBe(true);
   });
   it('never joins opposite outcomes, different scores or different matches', () => {
     const apart = (a, b) => expect(groupStoryReports([report(a, 1, 'A'), report(b, 2, 'B')])).toHaveLength(2);

@@ -123,6 +123,14 @@ export const ENTERTAINMENT_TERMS = freeze({
     'vijay sethupathi', 'mani ratnam', 'gautham menon', 'pa ranjith', 'arya', 'santhanam', 'soori', 'raghava lawrence',
     'kollywood', 'k-town', 'tamil cinema', 'tamil film', 'tamil movie', 'tamil actor', 'tamil actress', 'tamil box office',
     'vadivelu', 'yogi babu', 'atlee', 'karthik subbaraj', 'simran', 'prabhu deva', 'sun pictures',
+    'vijay antony', 'jyotika', 'sarathkumar', 'varalaxmi sarathkumar', 'radikaa', 'radhika sarathkumar', 'khushbu', 'kushboo', 'sundar c', 'sundar.c',
+    'ar murugadoss', 'a r murugadoss', 'shankar shanmugam', 'selvaraghavan', 'mari selvaraj', 'vignesh shivan', 'gv prakash', 'g v prakash',
+    'yuvan shankar raja', 'ilaiyaraaja', 'ilayaraja', 'harris jayaraj', 'santhosh narayanan', 'sean roldan', 'sam cs', 'arun vijay', 'ashok selvan',
+    'harish kalyan', 'jayam ravi', 'ravi mohan', 'aarti ravi', 'atharvaa', 'gautham karthik', 'vishnu vishal', 'vijay yesudas',
+    'sivaji ganesan', 'mgr', 'gemini ganesan', 'prakash raj', 'sathyaraj', 'sibiraj', 'goundamani', 'parthiban', 'samuthirakani',
+    'sasikumar', 'pandiraj', 'pradeep ranganathan', 'ashwath marimuthu', 'adhik ravichandran', 'h vinoth', 'magizh thirumeni', 'arunraja kamaraj', 'desingu periyasamy',
+    'sivakumar', 'chinmayi', 'shruti haasan', 'akshara haasan', 'gauthami', 'priya bhavani shankar', 'priyanka mohan', 'aishwarya rajesh', 'aishwarya lekshmi',
+    'dushara vijayan', 'nadigar sangam', 'lyca', 'red giant movies', 'ags entertainment', 'cooku with comali', 'vijay tv', 'tamil serial',
   ],
   hindi: [
     'shah rukh', 'shahrukh', 'srk', 'suhana khan', 'aryan khan', 'salman', 'salman khan', 'aamir', 'aamir khan', 'ranbir',
@@ -146,6 +154,21 @@ export const ENTERTAINMENT_TERMS = freeze({
     'neha kakkar', 'jasleen royal', 'udit narayan', 'asha bhosle', 'lata mangeshkar', 'orry', 'sonam bajwa', 'laxman utekar', 'aaliyah kashyap',
     'bollywood', 'b-town', 'hindi cinema', 'hindi film', 'hindi movie', 'hindi actor', 'hindi actress', 'hombale films',
     'excel entertainment', 't-series', 'marathi film', 'bhojpuri', 'punjabi film', 'punjabi singer',
+    'ramayana', 'eetha', 'ranveer singh', 'deepika padukone', 'arjun kapoor', 'arjun rampal', 'abhishek bachchan', 'tara sutaria', 'aditi rao hydari',
+    'sonakshi', 'zaheer iqbal', 'neha dhupia', 'angad bedi', 'ishaan khatter', 'siddhant chaturvedi', 'vedang raina', 'veer pahariya', 'rasha thadani', 'ahan shetty',
+    'sussanne khan', 'saba azad', 'gauri khan', 'gauri spratt', 'kiran rao', 'reena dutta', 'twinkle khanna', 'dimple kapadia', 'neetu singh', 'soha ali khan',
+    'kunal kemmu', 'sharmila tagore', 'vivek oberoi', 'sunny deol', 'esha deol', 'amisha patel', 'ameesha patel', 'celina jaitly', 'lara dutta', 'dino morea',
+    'zayed khan', 'fardeen khan', 'tusshar', 'ekta kapoor', 'manish malhotra', 'pulkit samrat', 'kriti kharbanda', 'patralekhaa', 'fatima sana shaikh', 'sanya malhotra',
+    'ali fazal', 'richa chadha', 'konkona sen', 'kalki koechlin', 'radhika apte', 'neena gupta', 'ratna pathak', 'seema biswas', 'ashish vidyarthi', 'saurabh shukla',
+    'rajpal yadav', 'annu kapoor', 'satish kaushik', 'om puri', 'irrfan', 'babil khan', 'sushant singh', 'rhea chakraborty', 'vidhu vinod chopra', 'ram gopal varma',
+    'sandeep reddy vanga', 'aditya dhar', 'aditya chopra', 'siddharth anand', 'ayan mukerji', 'kunal kohli', 'abhinav kashyap', 'sajid khan', 'sajid nadiadwala',
+    'boney kapoor', 'armaan malik', 'amaal mallik', 'vishal dadlani', 'shekhar ravjiani', 'pritam', 'a. r. ameen', 'kumar sanu', 'alka yagnik', 'sunidhi chauhan',
+    'jubin nautiyal', 'b praak', 'guru randhawa', 'yo yo', 'ap dhillon', 'talwiinder', 'mika singh', 'tanishk bagchi', 'daler mehndi', 'hans raj hans',
+    'ila arun', 'anu malik', 'jatin-lalit', 'r d burman', 'kishore kumar', 'mohammed rafi', 'raj kapoor', 'dev anand', 'guru dutt', 'rajesh khanna', 'vinod khanna',
+    'waheeda rehman', 'saira banu', 'sridevi', 'rishi kapoor', 'madhubala', 'dilip kumar', 'prateik babbar', 'neil nitin mukesh', 'harshvardhan rane', 'mouni roy',
+    'adah sharma', 'elnaaz norouzi', 'kubbra sait', 'jim sarbh', 'gulshan devaiah', 'vijay varma', 'tripti dimri', 'nushrratt bharuccha', 'bhagyashree', 'sunita ahuja',
+    'malvika raaj', 'samay raina', 'ranveer allahbadia', 'orhan awatramani', 'cintaa', 'fwice', 'pakistani actor', 'pakistani actress', 'mahira khan', 'hania aamir',
+    'coke studio',
   ],
   south: [
     'tollywood', 'telugu', 'telugu film', 'telugu cinema', 'malayalam', 'malayalam film', 'malayalam cinema', 'mollywood',
@@ -155,6 +178,15 @@ export const ENTERTAINMENT_TERMS = freeze({
     'rashmika', 'rashmika mandanna', 'samantha ruth prabhu', 'sai pallavi', 'anushka shetty', 'rajamouli', 'yash', 'rishab shetty',
     'kichcha sudeep', 'adivi sesh', 'kantara', 'pushpa 3', 'toxic movie', 'sukumar', 'nag ashwin', 'nandamuri balakrishna', 'balakrishna', 'venkatesh daggubati',
     'rana daggubati', 'sreeleela', 'keerthy suresh', 'kalyani priyadarshan', 'basil joseph', 'vishwak sen', 'siddu jonnalagadda', 'upendra', 'shiva rajkumar',
+    'rashmika-vijay', 'raj nidimoru', 'naga vamsi', 'trivikram', 'trivikram srinivas', 'boyapati', 'sandeep raj',
+    'anil ravipudi', 'koratala siva', 'prasanth neel', 'prashanth neel', 'prashanth varma', 'teja sajja', 'varun tej', 'sai dharam tej', 'allari naresh', 'sharwanand',
+    'sundeep kishan', 'naveen polishetty', 'vishnu manchu', 'manchu manoj', 'mohan babu', 'lakshmi manchu', 'dil raju', 'mythri movie makers', 'akhil akkineni',
+    'sobhita dhulipala', 'konidela', 'ram pothineni', 'nithiin', 'gopichand', 'brahmanandam', 'jagapathi babu', 'srikanth odela', 'sekhar kammula',
+    'sailesh kolanu', 'thaman', 'devi sri prasad', 'keeravani', 'ruhani sharma', 'pavan sadineni', 'meenakshi chaudhary', 'pooja hegde', 'bhagyashri borse', 'nabha natesh',
+    'eesha rebba', 'anupama parameswaran', 'nazriya', 'parvathy thiruvothu', 'manju warrier', 'jayasurya', 'kunchacko boban', 'asif ali', 'unni mukundan',
+    'suresh gopi', 'kalidas jayaram', 'lijo jose pellissery', 'jeethu joseph', 'aashiq abu', 'rima kallingal', 'amma association', 'drishyam',
+    'soubin shahir', 'vineeth sreenivasan', 'naslen', 'mamitha baiju', 'prithviraj', 'indrajith', 'darshan thoogudeepa', 'dhruva sarja', 'puneeth rajkumar', 'raj b shetty',
+    'rakshit shetty', 'srinidhi shetty', 'rukmini vasanth', 'ragini dwivedi', 'ramya divya spandana',
   ],
   hollywood: [
     'oscar', 'oscars', 'grammy', 'grammys', 'emmy', 'emmys', 'golden globe', 'golden globes', 'bafta', 'cannes', 'marvel',
@@ -169,12 +201,34 @@ export const ENTERTAINMENT_TERMS = freeze({
     'wandavision', 'visionquest', 'x-men', 'jurassic world', 'mission: impossible', 'fast & furious', 'toy story', 'narnia', 'magician\'s nephew', 'steven spielberg',
     'christopher nolan', 'greta gerwig', 'martin scorsese', 'quentin tarantino', 'denis villeneuve', 'jennifer aniston', 'jennifer lopez', 'meghan markle',
     'euphoria', 'stranger things', 'last of us', 'yellowstone', 'hollywood', 'hollywood reporter', 'indiewire', 'broadway',
+    'miley cyrus', 'american rapper', 'american singer', 'british singer', 'american actor', 'american actress', 'british actor', 'british actress', 'us rapper',
+    'canadian singer', 'k-pop', 'k-drama', 'kdrama', 'korean actor', 'korean actress', 'korean drama', 'hugh jackman', 'matt damon', 'ben affleck', 'tom holland',
+    'tom hanks', 'tom hardy', 'tom hiddleston', 'chris pratt', 'chris rock', 'will smith', 'jada pinkett', 'jamie foxx', 'denzel washington', 'morgan freeman',
+    'samuel l jackson', 'leonardo dicaprio', 'robert de niro', 'al pacino', 'robert pattinson', 'kristen stewart', 'emma stone', 'emma watson', 'daniel radcliffe',
+    'rupert grint', 'j k rowling', 'jk rowling', 'jason momoa', 'amber heard', 'henry cavill', 'gal gadot', 'ben stiller', 'jim carrey', 'adam sandler', 'dwayne johnson',
+    'vin diesel', 'mark wahlberg', 'mark ruffalo', 'jeremy renner', 'ryan gosling', 'blake lively', 'justin baldoni', 'natalie portman', 'nicole kidman', 'keith urban',
+    'julia roberts', 'sandra bullock', 'charlize theron', 'halle berry', 'salma hayek', 'penelope cruz', 'demi moore', 'sharon stone', 'harrison ford',
+    'sylvester stallone', 'arnold schwarzenegger', 'mel gibson', 'kevin costner', 'kevin spacey', 'cillian murphy', 'austin butler', 'jacob elordi', 'jenna ortega',
+    'millie bobby brown', 'anya taylor-joy', 'saoirse ronan', 'paul mescal', 'andrew garfield', 'glen powell', 'michael b jordan', 'viola davis', 'oprah winfrey',
+    'ellen degeneres', 'jimmy kimmel', 'jimmy fallon', 'stephen colbert', 'conan o\'brien', 'ridley scott', 'james cameron', 'avatar: fire and ash', 'george lucas',
+    'peter jackson', 'tim burton', 'guy ritchie', 'michael bay', 'james gunn', 'zack snyder', 'jon favreau', 'russo brothers', 'harry styles', 'ed sheeran',
+    'coldplay', 'chris martin', 'dua lipa', 'lady gaga', 'katy perry', 'orlando bloom', 'britney spears', 'justin timberlake', 'christina aguilera', 'sabrina carpenter',
+    'olivia rodrigo', 'chappell roan', 'doja cat', 'cardi b', 'nicki minaj', 'jay-z', 'eminem', 'kendrick lamar', 'snoop dogg', 'diddy', 'travis scott', 'post malone',
+    'shakira', 'madonna', 'celine dion', 'mariah carey', 'elton john', 'paul mccartney', 'beatles', 'michael jackson', 'bruno mars', 'the weeknd', 'travis kelce',
+    'hailey bieber', 'kylie jenner', 'kendall jenner', 'khloe kardashian', 'kourtney kardashian', 'paris hilton', 'prince harry', 'george r r martin', 'matthew perry',
+    'courteney cox', 'jumanji', 'frozen 3', 'shrek', 'inside out', 'lion king', 'terminator', 'john wick', 'top gun',
+    'gladiator', 'deadpool', 'black panther', 'captain america', 'iron man', 'sherlock holmes', 'saturday night live', 'sundance',
+    'sag awards', 'tony awards', 'mtv',
   ],
   ott: [
     'netflix', 'prime video', 'amazon prime', 'hotstar', 'jiohotstar', 'disney+', 'sonyliv', 'sony liv', 'zee5', 'zee 5',
     'hulu', 'apple tv', 'hbo max', 'streaming', 'web series', 'web-series', 'limited series', 'original series', 'ott',
     'jiocinema', 'jio cinema', 'mx player', 'mxplayer', 'altbalaji', 'panchayat', 'mirzapur', 'family man',
     'sacred games', 'farzi', 'kota factory', 'heeramandi', 'delhi crime', 'squid game',
+    'chiraiya', 'web show', 'digital debut', 'streaming on', 'now streaming', 'when and where to watch', 'crunchyroll', 'paramount+', 'lionsgate play',
+    'manoramamax', 'sun nxt', 'aha video', 'rangbaaz', 'aashram', 'scam 1992', 'paatal lok', 'made in heaven', 'four more shots', 'the night manager',
+    'criminal justice', 'special ops', 'jamtara', 'guns & gulaabs', 'black warrant', 'the royals', 'khakee', 'rocket boys', 'tvf', 'gullak',
+    'the crown', 'bridgerton', 'emily in paris', 'money heist', 'call me bae',
   ],
   tv: [
     'bigg boss', 'splitsvilla', 'roadies', 'indian idol', 'kaun banega crorepati', 'kbc', 'khatron ke khiladi',
@@ -182,6 +236,10 @@ export const ENTERTAINMENT_TERMS = freeze({
     'kapil sharma', 'sunil grover', 'archana puran singh', 'star plus', 'colors tv', 'zee tv', 'sony tv', 'naagin', 'laughter chefs', 'jhalak dikhhla jaa',
     'shark tank india', 'karan kundrra', 'tejasswi prakash', 'neil bhatt', 'eisha singh', 'avinash mishra', 'rubina dilaik', 'hina khan', 'shehnaaz gill',
     'taarak mehta', 'anupamaa', 'love island', 'talk show', 'game show', 'masterchef', 'india\'s got latent', 'the traitors',
+    'sarabhai vs sarabhai', 'kapil show', 'kyunki saas', 'kasautii', 'kumkum bhagya', 'kundali bhagya', 'yeh rishta', 'ghum hai', 'balika vadhu', 'crime patrol',
+    'mahabharat serial', 'ramanand sagar', 'tmkoc', 'pati patni aur panga', 'dance deewane', 'india\'s best dancer', 'super dancer', 'dance india dance', 'sa re ga ma pa',
+    'nach baliye', 'lock upp', 'celebrity masterchef', 'wheel of fortune', 'television actor', 'television actress', 'television show', 'tv star', 'tv couple',
+    'tv celebrity',
   ],
 });
 
@@ -204,6 +262,29 @@ export const ENTERTAINMENT_INDUSTRY_WORDS = freeze({
     'kannada film', 'kannada cinema', 'south cinema'],
   hollywood: ['hollywood'],
 });
+
+/** Television faces. They also act in films, so a film's own words come first. */
+export const TV_PEOPLE = freeze([
+  'arjun bijlani', 'divyanka tripathi', 'vivek dahiya', 'deven bhojani', 'sakshi tanwar', 'qazi touqeer', 'karan singh grover', 'karan wahi', 'karan patel', 'karan tacker',
+  'karanvir bohra', 'karan veer mehra', 'nakuul mehta', 'disha parmar', 'rahul vaidya', 'jasmin bhasin', 'aly goni', 'ankita lokhande', 'vicky jain', 'devoleena',
+  'gauahar khan', 'zaid darbar', 'prince narula', 'yuvika chaudhary', 'rakhi sawant', 'adil durrani', 'urfi javed', 'uorfi javed', 'elvish yadav', 'abhishek malhan',
+  'abhishek kumar', 'mc stan', 'shiv thakare', 'priyanka chahar choudhary', 'ankit gupta', 'sumbul touqeer', 'nia sharma', 'surbhi chandna', 'surbhi jyoti',
+  'jennifer winget', 'mohsin khan', 'shivangi joshi', 'erica fernandes', 'parth samthaan', 'sidharth shukla', 'asim riaz', 'himanshi khurana', 'paras chhabra',
+  'mahira sharma', 'rashami desai', 'arti singh', 'krushna abhishek', 'kashmera shah', 'bharti singh', 'haarsh limbachiyaa', 'sudesh lehri', 'kiku sharda', 'ali asgar',
+  'sumona chakravarti', 'gurmeet choudhary', 'debina bonnerjee', 'dipika kakar', 'shoaib ibrahim', 'ravi dubey', 'sargun mehta', 'drashti dhami', 'sanaya irani',
+  'barun sobti', 'ram kapoor', 'gautami kapoor', 'ronit roy', 'shweta tiwari', 'palak tiwari', 'dilip joshi', 'disha vakani', 'munmun dutta', 'asit modi',
+  'sudhaa chandran', 'rupali ganguly', 'gaurav khanna', 'tanya mittal', 'farrhana bhatt', 'kushal tandon', 'shivin narang', 'helly shah', 'reem shaikh', 'jannat zubair',
+  'avneet kaur', 'siddharth nigam', 'faisal shaikh', 'mr faisu', 'anushka sen',
+]);
+
+/** Hindi words left untranslated in English headlines, usually film or show titles. */
+export const HINDI_TITLE_WORDS = freeze([
+  'aur', 'tum', 'tujhe', 'mujhe', 'mera', 'meri', 'mere', 'tera', 'teri', 'tere', 'hamara', 'humari', 'kabhi', 'kyun', 'kyunki', 'nahi', 'nahin', 'pyaar', 'pyar', 'ishq',
+  'mohabbat', 'dil', 'zindagi', 'dost', 'dosti', 'shaadi', 'dulhan', 'dulhania', 'kasam', 'maar', 'dunga', 'hai', 'hoon', 'raha', 'rahi', 'wala', 'waale', 'ki', 'ka', 'ke', 'bhai', 'phir',
+]);
+
+/** Trade papers that cover the American film and television business. */
+export const HOLLYWOOD_TRADES = freeze(['variety.com', 'deadline.com', 'hollywoodreporter.com', 'indiewire.com', 'thewrap.com']);
 
 export const ENTERTAINMENT_PATHS = freeze({
   tamil: 'tamil', kollywood: 'tamil', telugu: 'south', malayalam: 'south', kannada: 'south', bollywood: 'hindi', hindi: 'hindi',
