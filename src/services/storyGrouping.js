@@ -52,6 +52,17 @@ const NEGATED = /\b(?:not|never|no longer|won't|isn't|didn't|denies|denied)\b/i;
 const matchAll = (text, regex) => new Set([...text.matchAll(regex)].map(hit => hit[0].toLowerCase().replace(/\s+/g, ' ')));
 const disjoint = (a, b) => a.size > 0 && b.size > 0 && ![...a].some(value => b.has(value));
 
+const ROLE = '(?:captain|vice-captain|coach|manager|ceo|chief|chairman|chairperson|president|minister|governor|director|ambassador|principal|boss)';
+const APPOINTED = new RegExp(`^((?:\\p{Lu}[\\p{L}.'-]*\\s+){1,3})(?:(?:is|was|has been|re)[\\s-]?)?(?:named|appointed|confirmed as|unveiled as|elected|sworn in)\\b.{0,60}\\b${ROLE}\\b`, 'iu');
+
+/** Who got the job: "Pooran named LSG captain" gives pooran. */
+function appointee(text) {
+  const found = APPOINTED.exec(text)?.[1].trim().split(/\s+/) || [];
+  // The pattern ignores case, so check here that these really are names.
+  return new Set(found.every(word => /^\p{Lu}/u.test(word)) ? storyWords(found.join(' ')).filter(word => !GENERIC.has(word) && !NOT_A_PERSON.has(word)) : []);
+}
+const NOT_A_PERSON = new Set(['captain', 'coach', 'skipper', 'squad', 'manager', 'boss', 'successor', 'replacement', 'former', 'ex']);
+
 /** Facts that make two similar headlines different stories. */
 function facts(title) {
   const text = title.replace(/[\u2010-\u2015]/g, '-');
@@ -63,11 +74,14 @@ function facts(title) {
     ordinals: matchAll(text, /\b\d+(?:st|nd|rd|th)\s+(?:odi|t20i?|test|match|phase|round|edition|quarter)\b|\b(?:first|second|third|fourth|fifth)\s+(?:odi|t20i?|test|phase|round)\b|\bday\s+\d+\b|\bq[1-4]\b/gi),
     sides: OPPOSITES.map(([left, right]) => [left.test(text), right.test(text)]),
     negated: NEGATED.test(text),
+    appointee: appointee(text),
   };
 }
 
 function conflicts(a, b) {
   if (disjoint(a.scores, b.scores) || disjoint(a.fixtures, b.fixtures) || disjoint(a.ordinals, b.ordinals)) return true;
+  // The same job title at two teams, given to two people.
+  if (disjoint(a.appointee, b.appointee)) return true;
   return a.sides.some(([left, right], index) => {
     const [otherLeft, otherRight] = b.sides[index];
     // A headline naming both sides ("rejected, then approved") conflicts with neither.
