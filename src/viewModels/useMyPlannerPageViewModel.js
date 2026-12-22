@@ -30,6 +30,9 @@ import { getPlannerInteractionQuality } from '../services/plannerInteractionQual
 import { getPlannerStateHygiene, reconcilePlannerSelection } from '../services/plannerStateHygiene';
 import { recoverLegacyPlannerSeed, getPlannerSeedRecovery, restorePlannerSeedRecovery, exportPlannerSeedRecovery } from '../utils/plannerSeedRecovery.js';
 import { useMountedRef } from '../hooks/useMountedRef.js';
+import { plannerDayInText } from '../services/plannerWeek.js';
+import { upAheadOccurrenceKey } from '../services/upAheadLifecycle.js';
+import { buildPlannerTransfer, countPlanItems, decodePlannerLink, encodePlannerLink, parsePlannerTransfer, plannerTransferFilename, readPlannerLinkPayload } from '../services/plannerTransfer.js';
 
 const DEFAULT_PLANNER_CONTROLS = Object.freeze({
   query: '',
@@ -40,6 +43,11 @@ const DEFAULT_PLANNER_CONTROLS = Object.freeze({
 
 const UNDO_VISIBLE_MS = 5000;
 const COPY_STATUS_VISIBLE_MS = 1800;
+const PLANNER_KEY = 'upAhead_planner';
+
+function clearPlannerLinkFromAddress() {
+  if (typeof window !== 'undefined') window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#/my-planner`);
+}
 
 function safeGetPlan() {
   try {
@@ -53,14 +61,6 @@ function safeGetPlan() {
   }
 
   return {};
-}
-
-function safeWindowConfirm(message) {
-  if (typeof window === 'undefined' || typeof window.confirm !== 'function') {
-    return true;
-  }
-
-  return window.confirm(message);
 }
 
 async function copyTextToClipboard(text) {
@@ -134,8 +134,9 @@ export function useMyPlannerPageViewModel() {
   const civicCities = savedCivicCities(planData);
   const { plannerUpdates } = useCivicNotices({locations:civicCities,enabled:civicCities.length>0});
   const [upAheadData, setUpAheadData] = useState(null);
-  const [suggestionError, setSuggestionError] = useState('');
   const [undoItem, setUndoItem] = useState(null);
+  const [dismissedIds, setDismissedIds] = useState(() => plannerStorage.getBlacklist?.() || new Set());
+  const [plannerImport, setPlannerImport] = useState(null);
   const [plannerControls, setPlannerControls] = useState(() => ({ ...DEFAULT_PLANNER_CONTROLS }));
   const [selectedPlannerIds, setSelectedPlannerIds] = useState([]);
   const [inspectedPlannerItem, setInspectedPlannerItem] = useState(null);
@@ -151,6 +152,7 @@ export function useMyPlannerPageViewModel() {
 
   const loadPlan = useCallback(() => {
     setPlanData(safeGetPlan());
+    setDismissedIds(plannerStorage.getBlacklist?.() || new Set());
   }, []);
 
   const recoverOldPlannerEntries=useCallback(async()=>{
@@ -189,6 +191,7 @@ export function useMyPlannerPageViewModel() {
     const readFeed = () => setUpAheadData(loadFromCache(settings?.upAhead));
     const onStorage = event => {
       if (event.key === CACHE_KEY || event.key === null) readFeed();
+      if (event.key === PLANNER_KEY || event.key === null) loadPlan();
     };
     queueMicrotask(() => {
       if (!active) return;
@@ -208,7 +211,7 @@ export function useMyPlannerPageViewModel() {
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('focus', readFeed);
     };
-  }, [settings]);
+  }, [settings, loadPlan]);
 
   const pruneUpAhead = useCallback(() => {
     setUpAheadData(current => sanitizeUpAheadData(current));
@@ -216,18 +219,8 @@ export function useMyPlannerPageViewModel() {
   useUpAheadExpiry(upAheadData, pruneUpAhead);
 
   const upAheadSuggestions = useMemo(() => getUpAheadPlannerSuggestions(
-    upAheadData, planData, plannerStorage.getBlacklist?.() || new Set(), settings?.upAhead
-  ), [upAheadData, planData, settings?.upAhead]);
-
-  const saveUpAheadSuggestion = useCallback(item => {
-    const result = plannerStorage.addItem(item.planDate, item);
-    if (isPlannerStorageSuccess(result)) {
-      setSuggestionError('');
-      loadPlan();
-    } else {
-      setSuggestionError(getPlannerStorageError(result, 'Could not save this suggestion.'));
-    }
-  }, [loadPlan]);
+    upAheadData, planData, dismissedIds, settings?.upAhead
+  ), [upAheadData, planData, dismissedIds, settings?.upAhead]);
 
   const plannerEvidence = useMemo(() => (
     getPlannerEvidence(planData)
@@ -323,15 +316,22 @@ export function useMyPlannerPageViewModel() {
     }
   }, [inspectedPlannerDetail]);
 
+  // Every change reports here: a short message, with Undo when it applies.
   const setUndoWithTimeout = useCallback((nextUndoItem) => {
     clearTimer(undoTimerRef);
     setUndoItem(nextUndoItem);
+    if (!nextUndoItem) return;
 
     undoTimerRef.current = setTimeout(() => {
       setUndoItem(null);
       undoTimerRef.current = null;
     }, UNDO_VISIBLE_MS);
   }, []);
+  const closeUndo = useCallback(() => setUndoWithTimeout(null), [setUndoWithTimeout]);
+  const reportFailure = useCallback((result, fallback) => {
+    setUndoWithTimeout({ error: true, message: getPlannerStorageError(result, fallback) });
+    return result;
+  }, [setUndoWithTimeout]);
 
   const removeWithUndo = useCallback((item, dateKey) => {
     dateKey = item?.storageDateKey || dateKey;
@@ -339,51 +339,133 @@ export function useMyPlannerPageViewModel() {
 
     if (!id) return false;
 
-    if (typeof plannerStorage.removeItem === 'function') {
-      const removed = plannerStorage.removeItem(dateKey, id);
-
-      if (isPlannerStorageSuccess(removed)) {
-        setUndoWithTimeout({
-          bulk: false,
-          date: dateKey,
-          item: getRawPlannerItem(item),
-        });
-
-        loadPlan();
-        return true;
-      }
+    const removed = plannerStorage.removeItem(dateKey, id);
+    if (!isPlannerStorageSuccess(removed)) {
+      reportFailure(removed, 'Planner item was not removed');
+      return false;
     }
 
-    return false;
-  }, [loadPlan, setUndoWithTimeout]);
+    const raw = getRawPlannerItem(item);
+    setUndoWithTimeout({ message: 'Removed from your plan', undo: () => plannerStorage.addItem(dateKey, raw) });
+    loadPlan();
+    return true;
+  }, [loadPlan, reportFailure, setUndoWithTimeout]);
 
   const undoLastRemove = useCallback(() => {
-    if (!undoItem) return;
-
-    if (undoItem.bulk) {
-      undoItem.items.forEach(entry => {
-        const restored = plannerStorage.addItem?.(entry.date, entry.item);
-        if (!isPlannerStorageSuccess(restored)) {
-          console.warn('[Planner] Undo restore failed', restored);
-        }
-      });
-    } else {
-      const restored = plannerStorage.addItem?.(undoItem.date, undoItem.item);
-      if (!isPlannerStorageSuccess(restored)) {
-        console.warn('[Planner] Undo restore failed', restored);
-      }
-    }
-
-    clearTimer(undoTimerRef);
-    setUndoItem(null);
+    if (!undoItem?.undo) return;
+    const restored = undoItem.undo();
     loadPlan();
-  }, [loadPlan, undoItem]);
+    if (isPlannerStorageSuccess(restored)) setUndoWithTimeout(null);
+    else reportFailure(restored, 'Could not undo');
+  }, [loadPlan, reportFailure, setUndoWithTimeout, undoItem]);
 
-  const handleLongPress = useCallback((item, dateKey) => {
-    if (safeWindowConfirm(`Remove "${item?.title || 'this item'}" from your planner?`)) {
-      removeWithUndo(item, dateKey);
-    }
-  }, [removeWithUndo]);
+  // Edit, move and done share one path. "changes" holds only the user's own
+  // fields; a different "toDate" moves the item.
+  const changePlannerItem = useCallback((item, changes, toDate, message) => {
+    const date = item.storageDateKey || item.dateKey;
+    const result = plannerStorage.updateItem(date, getPlannerItemId(item, date), changes, toDate || date);
+    if (!isPlannerStorageSuccess(result)) return reportFailure(result, 'The change was not saved');
+    loadPlan();
+    setUndoWithTimeout({ message, undo: () => plannerStorage.revertItem(result.date, getSavedPlanIdentity(result.item, result.date), result.previous) });
+    return result;
+  }, [loadPlan, reportFailure, setUndoWithTimeout]);
+
+  const movePlannerItem = useCallback((item, toDate) => (
+    changePlannerItem(item, {}, toDate, `Moved to ${plannerDayInText(toDate)}`)
+  ), [changePlannerItem]);
+
+  const togglePlannerDone = useCallback(item => (
+    changePlannerItem(item, { plannerDoneAt: item.done ? null : new Date().toISOString() }, null, item.done ? 'Marked as not done' : 'Marked as done')
+  ), [changePlannerItem]);
+
+  const savePlannerItem = useCallback((item, { date, ...fields }) => {
+    if (item) return changePlannerItem(item, fields, date, 'Changes saved');
+    const id = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const values = Object.fromEntries(Object.entries(fields).filter(([, value]) => value));
+    const result = plannerStorage.addItem(date, { ...values, id: `manual-${id}`, category: 'personal', type: 'manual',
+      source: 'Added by you', sourceMode: 'manual', icon: '📝', eventDateKey: null });
+    if (!isPlannerStorageSuccess(result)) return reportFailure(result, 'The item was not saved');
+    loadPlan();
+    setUndoWithTimeout({ message: `Added to ${plannerDayInText(date)}`, undo: () => plannerStorage.removeItem(date, result.item.savedPlanId) });
+    return result;
+  }, [changePlannerItem, loadPlan, reportFailure, setUndoWithTimeout]);
+
+  const saveUpAheadSuggestion = useCallback((item, day) => {
+    const date = day || item.planDate;
+    const chosen = date !== item.planDate;
+    const result = plannerStorage.addItem(date, chosen ? { ...item, planDate: date, plannerDayChosen: true } : item);
+    if (!isPlannerStorageSuccess(result)) return reportFailure(result, 'Could not save this idea');
+    loadPlan();
+    setUndoWithTimeout({ message: `Planned for ${plannerDayInText(date)}`, undo: () => plannerStorage.removeItem(date, result.item.savedPlanId) });
+    return result;
+  }, [loadPlan, reportFailure, setUndoWithTimeout]);
+
+  const dismissUpAheadSuggestion = useCallback(item => {
+    const id = item.occurrenceKey || upAheadOccurrenceKey(item);
+    const result = plannerStorage.addToBlacklist(id);
+    if (!isPlannerStorageSuccess(result)) return reportFailure(result, 'The idea was not hidden');
+    loadPlan();
+    setUndoWithTimeout({ message: 'Idea hidden', undo: () => plannerStorage.removeFromBlacklist(id) });
+    return result;
+  }, [loadPlan, reportFailure, setUndoWithTimeout]);
+
+  // --- Move the plan to another device ---
+  const plannerItemCount = countPlanItems(planData);
+
+  const exportPlannerFile = useCallback(() => {
+    downloadPlannerAgendaFile(plannerTransferFilename(),
+      JSON.stringify(buildPlannerTransfer(safeGetPlan(), plannerStorage.getBlacklist())), 'application/json;charset=utf-8');
+  }, []);
+
+  const createPlannerShareLink = useCallback(async () => {
+    const result = await encodePlannerLink(safeGetPlan(), `${window.location.origin}${window.location.pathname}`);
+    if (!result.ok) return result;
+    try { return { ...result, copied: await copyTextToClipboard(result.url) }; } catch { return { ...result, copied: false }; }
+  }, []);
+
+  const previewPlannerTransfer = useCallback(parsed => {
+    if (!parsed.ok) { setPlannerImport({ error: parsed.error }); return; }
+    const preview = plannerStorage.previewImport(parsed.plan);
+    if (!preview.ok) { setPlannerImport({ error: preview.error }); return; }
+    const known = plannerStorage.getBlacklist();
+    setPlannerImport({ ...preview, invalid: preview.invalid + parsed.rejected, plan: parsed.plan,
+      dismissed: parsed.dismissed.filter(id => !known.has(id)), exportedAt: parsed.exportedAt });
+  }, []);
+
+  const previewPlannerFile = useCallback(async file => {
+    try { previewPlannerTransfer(parsePlannerTransfer(await file.text())); }
+    catch { setPlannerImport({ error: 'This file could not be read.' }); }
+  }, [previewPlannerTransfer]);
+
+  const cancelPlannerImport = useCallback(() => setPlannerImport(null), []);
+
+  const applyPlannerImport = useCallback(() => {
+    const result = plannerStorage.importPlan(plannerImport.plan);
+    if (!isPlannerStorageSuccess(result)) { reportFailure(result, 'The plan was not imported'); return; }
+    const hidden = plannerImport.dismissed;
+    if (hidden.length) plannerStorage.addToBlacklist(hidden);
+    setPlannerImport(null);
+    loadPlan();
+    setUndoWithTimeout({
+      message: `Imported: ${result.added.length} added, ${result.updated.length} updated`,
+      undo: () => { if (hidden.length) plannerStorage.removeFromBlacklist(hidden); return plannerStorage.undoImport(result); },
+    });
+  }, [loadPlan, plannerImport, reportFailure, setUndoWithTimeout]);
+
+  // A share link opens a preview. Nothing is saved until the user agrees.
+  useEffect(() => {
+    let active = true;
+    const openLink = async () => {
+      const payload = readPlannerLinkPayload(window.location.hash);
+      if (!payload) return;
+      clearPlannerLinkFromAddress();
+      const parsed = await decodePlannerLink(payload);
+      if (active) previewPlannerTransfer(parsed);
+    };
+    queueMicrotask(() => { if (active) openLink(); });
+    window.addEventListener('hashchange', openLink);
+    return () => { active = false; window.removeEventListener('hashchange', openLink); };
+  }, [previewPlannerTransfer]);
 
   const copyPlannerAgendaText = useCallback(async () => {
     const text = buildPlannerAgendaText(plannerAgendaExport);
@@ -469,19 +551,20 @@ export function useMyPlannerPageViewModel() {
 
     const removedItems = plannerBulkSummary.selectedItems.flatMap(item => {
       const date = item.storageDateKey || item.dateKey;
-      const removed = plannerStorage.removeItem?.(date, getPlannerItemId(item, date));
+      const removed = plannerStorage.removeItem(date, getPlannerItemId(item, date));
       return isPlannerStorageSuccess(removed) ? [{ date, item: getRawPlannerItem(item) }] : [];
     });
-    if (!removedItems.length) return;
+    if (!removedItems.length) { reportFailure(null, 'The selected items were not removed'); return; }
 
     setUndoWithTimeout({
-      bulk: true,
-      items: removedItems,
+      message: `${removedItems.length} item${removedItems.length === 1 ? '' : 's'} removed`,
+      undo: () => removedItems.map(entry => plannerStorage.addItem(entry.date, entry.item))
+        .find(result => !isPlannerStorageSuccess(result)) || { ok: true },
     });
 
     setSelectedPlannerIds([]);
     loadPlan();
-  }, [loadPlan, plannerBulkSummary.selectedItems, setUndoWithTimeout]);
+  }, [loadPlan, plannerBulkSummary.selectedItems, reportFailure, setUndoWithTimeout]);
 
   const plannerGroups = useMemo(() => (
     buildPlannerGroups(plannerViewModel.groupedDates, selectedPlannerIds, plannerUpdates)
@@ -500,7 +583,6 @@ export function useMyPlannerPageViewModel() {
     downloadPlannerRecovery,
     undoItem,
     upAheadSuggestions,
-    suggestionError,
     saveUpAheadSuggestion,
 
     plannerControls,
@@ -527,7 +609,20 @@ export function useMyPlannerPageViewModel() {
     loadPlan,
     removeWithUndo,
     undoLastRemove,
-    handleLongPress,
+    closeUndo,
+
+    savePlannerItem,
+    movePlannerItem,
+    togglePlannerDone,
+    dismissUpAheadSuggestion,
+
+    plannerItemCount,
+    plannerImport,
+    exportPlannerFile,
+    createPlannerShareLink,
+    previewPlannerFile,
+    applyPlannerImport,
+    cancelPlannerImport,
 
     copyPlannerAgendaText,
     downloadPlannerAgendaTextFile,
@@ -553,7 +648,6 @@ export const __myPlannerPageViewModelInternalsForTest = {
   UNDO_VISIBLE_MS,
   COPY_STATUS_VISIBLE_MS,
   safeGetPlan,
-  safeWindowConfirm,
   copyTextToClipboard,
   safePrint,
   clearTimer,
