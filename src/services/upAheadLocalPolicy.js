@@ -1,5 +1,5 @@
 import sources from '../config/upAheadLocalSources.json';
-import { matchesUpAheadLocation, matchesUpAheadLocationText, upAheadCityLocation } from './upAheadLocation.js';
+import { matchesUpAheadLocation, matchesUpAheadLocationText, upAheadCityLocation, servesPlaces } from './upAheadLocation.js';
 
 const normalize = value => String(value || '').toLowerCase().trim();
 const itemText = item => `${item?.title || ''} ${item?.description || item?.summary || ''}`;
@@ -12,7 +12,7 @@ function host(value) {
 export function getLocalSourceDirectory(locations = ['Chennai', 'Muscat'], channel = null) {
   const selected = locations.map(normalize);
   return {
-    retailers: sources.retailers.filter(row => row.cities.some(city => selected.includes(normalize(city)))
+    retailers: sources.retailers.filter(row => servesPlaces(row.cities, locations)
       && (!channel || row.channels.includes(channel))),
     alerts: sources.alerts.filter(row => selected.includes(normalize(row.city))),
   };
@@ -73,18 +73,20 @@ export function classifyRetailOffer(item, locations = ['Chennai', 'Muscat']) {
   const region = normalize(item?.offerMarket || item?.region || item?.locationCanonical);
   // Explicit foreign-market stories must not acquire India/Oman applicability from a query.
   if (/\b(usa|united states|united kingdom|uae|dubai|abu dhabi|saudi arabia|riyadh|qatar|doha|bahrain|kuwait)\b/i.test(text)) return null;
-  const market = ['india', 'in', 'tn', 'tamil nadu'].includes(region) || /\b(india|indian|chennai|madras)\b/i.test(text)
+  // Shops that trade only in India need no other evidence of the country.
+  const indianShop = sources.retailers.some(row => row.onlyIndia && row.aliases.some(alias => hasWord(text, alias)));
+  const market = indianShop || ['india', 'in', 'tn', 'tamil nadu'].includes(region) || /\b(india|indian|chennai|madras)\b/i.test(text)
     || /amazon\.in|aboutamazon\.in|luluhypermarket\.in/.test(urls) || /\bflipkart\b/i.test(text)
     ? 'india'
     : ['oman', 'om'].includes(region) || /\b(oman|muscat|seeb|ghubrah|mawaleh)\b/i.test(text)
       || /hypermax\.com\.om|oman\.sharafdg\.com|\/en-om(?:\/|$)/.test(urls) ? 'oman' : null;
   if (!market) return null;
   const retailer = sources.retailers.find(row => row.market === market
-    && row.cities.some(value => locations.some(location => normalize(value) === normalize(location)))
+    && servesPlaces(row.cities, locations)
     && (row.aliases.some(alias => hasWord(text, alias))
       || row.domains.some(domain => sourceHost === domain || sourceHost.endsWith(`.${domain}`))));
   if (!retailer) return null;
-  if (city && !retailer.cities.some(value => normalize(value) === city)) return null;
+  if (city && !servesPlaces(retailer.cities, [city])) return null;
   const explicitChannel = normalize(item?.offerChannel);
   const onlineOnly = /\b(online.only|online exclusive|app.only|website.only)\b/i.test(text);
   const offlineOnly = /\b(in.store.only|instore.only|stores.only)\b/i.test(text);
@@ -92,7 +94,7 @@ export function classifyRetailOffer(item, locations = ['Chennai', 'Muscat']) {
     || market === 'oman' && /\b(across oman|all oman stores|all stores in oman)\b/i.test(text);
   const online = retailer.channels.includes('online') && !offlineOnly && explicitChannel !== 'offline'
     && (explicitChannel === 'online' || explicitChannel === 'both'
-      || retailer.id === 'amazon-in' || retailer.id === 'flipkart-in'
+      || retailer.id === 'amazon-in' || retailer.id === 'flipkart-in' || retailer.onlyIndia
       || /\b(online|website|app|delivery)\b/i.test(text));
   const offline = retailer.channels.includes('offline') && !onlineOnly && locallyApplicable
     && explicitChannel !== 'online';

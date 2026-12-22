@@ -64,6 +64,11 @@ export function matchesUpAheadLocation(item, locations = [], { allowUnknown = tr
   return region ? touches(region, chosen) : allowUnknown;
 }
 
+/** Whether a shop serving `cities` (a city, or a whole country) serves any chosen place. */
+export function servesPlaces(cities, locations) {
+  return cities.some(city => matchesUpAheadLocation({ city }, locations));
+}
+
 /** Films open nationwide. A place in the headline is a title or a publisher. */
 export function isReleaseNearby(item, locations) {
   const country = findPlace(item?.region)?.country || null;

@@ -4,12 +4,12 @@ import { buildSuggestedItems, getVisibleUpAheadProjection } from './upAheadProje
 
 describe('Chennai and Muscat sources and scope', () => {
   it('keeps the requested online markets and store directory separate', () => {
-    expect(getLocalSourceDirectory(['Chennai'], 'online').retailers.map(row => row.id)).toEqual(['amazon-in', 'flipkart-in']);
+    expect(getLocalSourceDirectory(['Chennai'], 'online').retailers.map(row => row.id)).toEqual(['amazon-in', 'flipkart-in', 'croma', 'reliance-digital', 'vijay-sales', 'myntra']);
     expect(getLocalSourceDirectory(['Muscat'], 'online').retailers.map(row => row.id)).toEqual(['lulu-oman', 'hypermax-oman']);
     expect(getLocalSourceDirectory(['Muscat'], 'offline').retailers.map(row => row.id)).toEqual([
       'lulu-oman', 'hypermax-oman', 'sharaf-oman', 'extra-oman',
     ]);
-    expect(getLocalSourceDirectory(['Chennai'], 'offline').retailers.map(row => row.id)).toEqual(['lulu-chennai']);
+    expect(getLocalSourceDirectory(['Chennai'], 'offline').retailers.map(row => row.id)).toEqual(['croma', 'reliance-digital', 'vijay-sales', 'lulu-chennai']);
   });
 
   it('requires evidence of an affected city rather than a country search', () => {

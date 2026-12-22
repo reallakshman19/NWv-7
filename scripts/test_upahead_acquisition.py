@@ -35,6 +35,11 @@ class AcquisitionRecovery(unittest.TestCase):
         self.assertTrue(collector.has_category_intent('alerts', 'Chennai power shutdown tomorrow'))
         self.assertTrue(collector.has_category_intent('weather_alerts', 'Heavy rain warning for Chennai'))
         self.assertTrue(collector.has_category_intent('airlines', 'Oman Air launches fare sale'))
+        for headline in ('IndiGo Launches Independence Day Sale', 'Akasa Air fares starting at Rs 1,499', 'SalamAir announces 20% off all flights'):
+            self.assertTrue(collector.has_category_intent('airlines', headline), headline)
+        for headline in ('Air India files FIR against 15 staff over unauthorised sale its aircraft parts', 'IndiGo cancels 250 flights, offers refunds',
+                         'He now wants to buy SpiceJet after govt sale of Air India', 'Indigo Disruption Sends Fares Soaring', 'Indigo Girls tickets on sale in Atlanta', 'Second hand Tata Indigo for sale at Rs. 1,90,000', 'SpiceJet shares rally 5% as govt offers more time'):
+            self.assertFalse(collector.has_category_intent('airlines', headline), headline)
         self.assertFalse(collector.has_category_intent('shopping', 'Every day is a sale day as India picks up shopping occasions'))
         self.assertFalse(collector.has_category_intent('shopping', 'Amazon adapter vanished after going on sale'))
 

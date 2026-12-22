@@ -4,6 +4,7 @@ import { beginOperation, recordObservation } from '../data/diagnosticsStore.js';
 import { setScopeLabel } from '../data/observability/scopeLabels.js';
 import { retailEvidence } from '../data/observability/retailEvidence.js';
 import { publicationUrls } from '../utils/publicationUrls.js';
+import { servesPlaces } from './upAheadLocation.js';
 import policy from '../config/retailOfferSources.json';
 import { validateRetailOffer, retailProductKey, validateRetailFlyer, retailFlyerKey } from '../utils/retailOfferContract.js';
 
@@ -42,7 +43,7 @@ export function validateRetailSnapshot(raw,now=Date.now()){
 export function selectRetailOffers(snapshot,{locations=['Chennai','Muscat'],channel='online',retailerId='all',now=Date.now()}={}){
   const data=validateRetailSnapshot(snapshot,now);
   return [...data.items,...data.flyers].filter(row=>row.channel===channel&&(retailerId==='all'||row.retailerId===retailerId)
-    &&row.cities.some(city=>locations.some(value=>String(value).toLowerCase()===city.toLowerCase())))
+    &&servesPlaces(row.cities,locations))
     .sort((a,b)=>b.checkedAt-a.checkedAt||a.id.localeCompare(b.id));
 }
 
