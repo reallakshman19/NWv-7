@@ -66,7 +66,7 @@ async function runViewport(width, height) {
   page.on('pageerror', error => report.errors.push({width,message:error.message}));
 
   try {
-    await page.goto(base + '/#/markets', { waitUntil:'domcontentloaded',timeout:20000 });
+    await page.goto(base + '/#/market-classic', { waitUntil:'domcontentloaded',timeout:20000 });
     await page.getByRole('heading',{name:'Markets',exact:true}).waitFor();
     // The shell can be interactive before asynchronous Market boot. Explicitly
     // exercise the actual failed publication request rather than assuming a
@@ -160,7 +160,7 @@ async function runFreeOpenIpoScenario() {
     await route.abort();
   });
   try {
-    await page.goto(base+'/#/markets',{waitUntil:'domcontentloaded'});
+    await page.goto(base+'/#/market-classic',{waitUntil:'domcontentloaded'});
     await page.getByRole('heading',{name:'Markets',exact:true}).waitFor();
     await page.getByRole('button',{name:'Equity',exact:true}).click();
     await page.getByRole('button',{name:'IPO / FPO'}).click();

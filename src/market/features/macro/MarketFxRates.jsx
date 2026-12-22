@@ -18,7 +18,7 @@ const DAILY_REFERENCE_PAIRS = [
 ];
 
 /** Displays each provider reference date and the separate last successful check in IST. */
-export function MarketFxRates({ showHistoryLink = false, usdHistoryHref = '#/markets?view=currency-macro&pair=USD%2FINR' }) {
+export function MarketFxRates({ showHistoryLink = false, usdHistoryHref = '#/market-classic?view=currency-macro&pair=USD%2FINR' }) {
   const { state, actions } = useMacroStore();
   const observations = selectFxReferences(state.ratesByPair, DAILY_REFERENCE_PAIRS.map(({ base }) => base));
   return (

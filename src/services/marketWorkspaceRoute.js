@@ -19,9 +19,10 @@ export function withMarketWorkspaceHash(hash = '#/markets', view = R21_DEFAULT_W
 /** Accept old Market Today bookmarks without preserving a retired UI toggle. */
 export function withoutMarketPreviewHash(hash) {
   const queryIndex = hash.indexOf('?');
-  if (queryIndex < 0 || hash.slice(0, queryIndex) !== '#/markets') return hash;
+  const route = hash.slice(0, Math.max(0, queryIndex));
+  if (!['#/markets', '#/market-classic'].includes(route)) return hash;
   const params = new URLSearchParams(hash.slice(queryIndex + 1));
   if (params.get('preview') !== 'today') return hash;
   params.delete('preview');
-  return params.size ? '#/markets?' + params.toString() : '#/markets';
+  return params.size ? route + '?' + params.toString() : route;
 }

@@ -55,7 +55,7 @@ try {
     await page.clock.install({ time: new Date('2026-12-05T08:00:00Z') });
     const errors = [];
     page.on('pageerror', error => errors.push(String(error)));
-    await page.goto(base + '#/markets?view=portfolio', { waitUntil: 'domcontentloaded' });
+    await page.goto(base + '#/market-classic?view=portfolio', { waitUntil: 'domcontentloaded' });
     const readLedger = () => page.evaluate(key => localStorage.getItem(key), ledgerKey);
     const panel = page.locator('.portfolio-dated-view');
     await panel.locator('summary').click();

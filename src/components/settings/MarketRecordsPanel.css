@@ -1,0 +1,13 @@
+.market-records { display: grid; gap: 10px; max-width: 720px; font-size: 14px; line-height: 1.5; }
+.market-records :is(h2, h3, p) { margin: 0; }
+.market-records h2 { font-size: 18px; }
+.market-records h3 { margin-top: 10px; font-size: 14px; }
+.market-records-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.market-records :is(button, summary, a) { min-height: 44px; }
+.market-records a { display: inline-flex; align-items: center; }
+.market-records-preview { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border-color, #8886); border-radius: 8px; }
+.market-records details { display: grid; gap: 8px; }
+.market-records details label { display: flex; gap: 8px; align-items: center; min-height: 44px; flex-wrap: wrap; }
+.market-records button { padding: 0 14px; border: 1px solid var(--border-default, #8886); border-radius: 8px; background: var(--bg-secondary, #1b222c); color: var(--text-primary, #fff); font: inherit; cursor: pointer; }
+.market-records button.btn--primary { border-color: var(--accent-primary, #00d4aa); }
+.market-records button:disabled { opacity: .5; cursor: default; }

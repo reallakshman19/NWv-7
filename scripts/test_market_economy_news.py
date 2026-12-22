@@ -70,6 +70,25 @@ class OfficialReleaseFeedTest(unittest.TestCase):
                 build_feed(markup, prior, NOW)
         self.assertEqual(prior["items"][0]["id"], "2331234")
 
+    def test_seizures_leave_the_feed_and_do_not_use_up_its_places(self):
+        cases = ("DRI seizes 21.5 kg heroin; two persons arrested", "Smuggled gold worth Rs. 2 crore recovered",
+                 "Central Bureau of Narcotics busts hydroponic weed operation")
+        prior = {"items": build_feed(FINANCE + release("2331200", "20 Nov 2026"), {}, NOW)["items"]}
+        prior["items"].append({**prior["items"][0], "id": "2331199", "headline": cases[0]})
+        fresh = FINANCE + "".join(release(str(2331300 + i), "24 Nov 2026") for i in range(19))
+        fresh += "".join(release(str(2331400 + i), "24 Nov 2026", title) for i, title in enumerate(cases))
+        output = build_feed(fresh, prior, NOW)
+        self.assertEqual(len(output["items"]), 20)
+        self.assertEqual(output["items"][-1]["id"], "2331200")
+        self.assertFalse([row for row in output["items"] if row["headline"] in cases])
+        with self.assertRaisesRegex(ValueError, "no market-related"):
+            build_feed(FINANCE + release("2331401", "24 Nov 2026", cases[0]), {}, NOW)
+
+    def test_ordinary_finance_words_are_kept(self):
+        for title in ("Customs duty on gold revised", "Bank recovery drug pricing notification", "Exports seen rising"):
+            with self.subTest(title=title):
+                self.assertEqual(len(build_feed(FINANCE + release("2331400", "24 Nov 2026", title), {}, NOW)["items"]), 1)
+
     def test_primary_feed_wins_without_rss_requests(self):
         def read_source(url, _types):
             self.assertEqual(url, SOURCE_URL)

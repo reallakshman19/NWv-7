@@ -54,7 +54,7 @@ async function checkStaticMarketRefresh(browser){
     const marketActivity=page.frameLocator('.market-activity-frame');
     const refresh=page.getByRole('button',{name:'Reload widgets',exact:true});
     const refreshNse=page.getByRole('button',{name:'Refresh NSE',exact:true});
-    await page.goto(origin+prefix+'#/market-new?view=overview',{waitUntil:'domcontentloaded'});
+    await page.goto(origin+prefix+'#/market-old?view=overview',{waitUntil:'domcontentloaded'});
     await benchmark.getByText('BSE fixture 1',{exact:true}).waitFor();
     await marketActivity.getByText('Heatmap fixture 1',{exact:true}).waitFor();
     requireProof(await refreshNse.count()===0,'PUBLIC_REFRESH_EXPOSED_COMPANION_BY_DEFAULT');
@@ -174,7 +174,7 @@ async function checkWarmUsdCache(browser) {
       });
       const page = await context.newPage();
       await page.clock.setFixedTime(now);
-      await page.goto(base + '#/markets?view=currency-macro', { waitUntil: 'domcontentloaded' });
+      await page.goto(base + '#/market-classic?view=currency-macro', { waitUntil: 'domcontentloaded' });
       const row = page.getByRole('list', { name: 'Dated currency references' })
         .getByRole('listitem').filter({ has: page.getByText('USD / INR', { exact: true }) });
       await row.getByText('ECB-derived cross via Frankfurter', { exact: true }).waitFor();
@@ -238,7 +238,7 @@ async function checkUsdRecovery(browser) {
       });
       const page = await context.newPage();
       await page.clock.setFixedTime(new Date('2026-11-30T17:00:00Z'));
-      await page.goto(base + '#/markets?view=currency-macro', { waitUntil: 'domcontentloaded' });
+      await page.goto(base + '#/market-classic?view=currency-macro', { waitUntil: 'domcontentloaded' });
       const row = page.getByRole('list', { name: 'Dated currency references' })
         .getByRole('listitem').filter({ has: page.getByText('USD / INR', { exact: true }) });
       if (success) {
@@ -301,7 +301,7 @@ async function checkProviderRecovery(browser) {
         return route.abort();
       });
       const page = await context.newPage();
-      await page.goto(base + '#/markets?view=indices', { waitUntil: 'domcontentloaded' });
+      await page.goto(base + '#/market-classic?view=indices', { waitUntil: 'domcontentloaded' });
       const board = page.locator('.market-provider-board');
       await page.locator('#market-indices-content').waitFor({ state: 'visible' });
       await board.waitFor({ state: 'visible' });
@@ -374,7 +374,7 @@ try{
         return url.hostname==='127.0.0.1' ? route.continue() : route.abort();
       });
       const page=await context.newPage();
-      await page.goto(base+'#/markets',{waitUntil:'domcontentloaded'});
+      await page.goto(base+'#/market-classic',{waitUntil:'domcontentloaded'});
       await page.locator('#market-overview-content').waitFor();
       // Phones (< 768px) use the 5-control compact nav; tablets/desktop (>= 768px) use the 9-tab rail.
       const mobile=width<768;

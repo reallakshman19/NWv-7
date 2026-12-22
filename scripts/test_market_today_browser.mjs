@@ -16,8 +16,8 @@ async function waitForServerReady(url, maxWaitMs = 5000) {
     await new Promise((r) => setTimeout(r, 150));
   }
 }
-const marketUrl = new URL('#/markets', base).href;
-const previewUrl = new URL('#/markets?view=overview&preview=today', base).href;
+const marketUrl = new URL('#/market-classic', base).href;
+const previewUrl = new URL('#/market-classic?view=overview&preview=today', base).href;
 const now = new Date('2026-12-04T10:00:00Z');
 const dated = (date, rate, currency = 'USD') => ({ date, rate, base: currency, quote: 'INR' });
 const browser = await chromium.launch({
@@ -255,9 +255,9 @@ try {
       assert.equal(await page.locator('iframe').count(), 0);
       await page.goto(previewUrl, { waitUntil: 'domcontentloaded' });
       await page.getByRole('heading', { name: 'Market Today', exact: true }).waitFor();
-      await page.waitForURL(/#\/markets\?view=overview$/);
+      await page.waitForURL(/#\/market-classic\?view=overview$/);
       assert.equal(await page.getByRole('button', { name: /Classic Market|Try Market Today/ }).count(), 0);
-      await page.goto(new URL('#/markets?view=funds', base).href, { waitUntil: 'domcontentloaded' });
+      await page.goto(new URL('#/market-classic?view=funds', base).href, { waitUntil: 'domcontentloaded' });
       await page.getByText('Quick NAV lookup', { exact: true }).click();
       const lookup = page.locator('.md3-fund-search');
       await lookup.getByRole('textbox', { name: 'Scheme name or code' }).fill('125497');

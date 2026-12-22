@@ -29,6 +29,7 @@ const MyPlannerPage = React.lazy(() => loadLazyRoute(() => import('./pages/MyPla
 const WeatherPage = React.lazy(() => loadLazyRoute(() => import('./pages/WeatherPage')));
 const MarketPage = React.lazy(() => loadLazyRoute(() => import('./pages/MarketPage')));
 const MarketNewPage = React.lazy(() => loadLazyRoute(() => import('./pages/MarketNewPage')));
+const MarketSPage = React.lazy(() => loadLazyRoute(() => import('./pages/MarketSPage')));
 const TechSocialPage = React.lazy(() => loadLazyRoute(() => import('./pages/TechSocialPage')));
 const NewspaperPage = React.lazy(() => loadLazyRoute(() => import('./pages/NewspaperPage')));
 const SettingsPage = React.lazy(() => loadLazyRoute(() => import('./pages/SettingsPage')));
@@ -194,6 +195,34 @@ function App() {
                           element={
                             <ErrorBoundary label="Market_NEW">
                               <MarketNewPage />
+                            </ErrorBoundary>
+                          }
+                        />
+
+                        {/* The old pages keep their own address until Market_B replaces their report tools. */}
+                        <Route
+                          path="/market-old"
+                          element={
+                            <ErrorBoundary label="Market_NEW">
+                              <MarketNewPage />
+                            </ErrorBoundary>
+                          }
+                        />
+
+                        <Route
+                          path="/market-classic"
+                          element={
+                            <ErrorBoundary label="Market classic">
+                              <MarketPage />
+                            </ErrorBoundary>
+                          }
+                        />
+
+                        <Route
+                          path="/market-s"
+                          element={
+                            <ErrorBoundary label="Market_S">
+                              <MarketSPage />
                             </ErrorBoundary>
                           }
                         />

@@ -2,6 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 
 export const EMBED_TIMEOUT_MS = 12000;
 
+/** Plenitude posts {source:'plenitude-embed', type:'resize', height} once it has drawn. */
+export function readPlenitudeHeight(event, expectedOrigin) {
+  const { origin, data } = event;
+  if (!expectedOrigin || origin !== expectedOrigin || !data || typeof data !== 'object') return null;
+  if (data.source !== 'plenitude-embed' || data.type !== 'resize') return null;
+  const height = Math.round(Number(data.height));
+  return height >= 60 && height <= 4000 ? height : null;
+}
+
 /**
  * Manages cross-origin embed load, failure, timeout, and handshake state.
  *
@@ -9,17 +18,22 @@ export const EMBED_TIMEOUT_MS = 12000;
  * unreachable subframe to `chrome-error://chromewebdata/`. Keeping `frameLoaded`
  * (UI overlay dismissal) separate from `frameVerified` (origin-matched message
  * handshake) prevents blocked cross-origin frames from masquerading as LIVE.
+ *
+ * With `requireProof`, a load event is not enough: the frame fails unless the
+ * provider's own message arrives in time. Plenitude sends one with its height.
  */
 export function useEmbedFrameLifecycle({
   active = false,
   embedSrc = null,
   frameInstanceKey = 'none',
   timeoutMs = EMBED_TIMEOUT_MS,
+  requireProof = false,
 } = {}) {
   const frameRef = useRef(null);
   const [loadedFrameKey, setLoadedFrameKey] = useState(null);
   const [verifiedFrameKey, setVerifiedFrameKey] = useState(null);
   const [failedFrameKey, setFailedFrameKey] = useState(null);
+  const [frameHeight, setFrameHeight] = useState(null);
   const [isOffline, setIsOffline] = useState(
     () => typeof navigator !== 'undefined' && navigator.onLine === false
   );
@@ -67,20 +81,26 @@ export function useEmbedFrameLifecycle({
       ) {
         setVerifiedFrameKey(frameInstanceKey);
       }
+      const height = readPlenitudeHeight(event, expectedOrigin);
+      if (height) {
+        setFrameHeight(height);
+        setVerifiedFrameKey(frameInstanceKey);
+      }
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [frameInstanceKey, expectedOrigin]);
 
+  const settled = requireProof ? frameVerified : frameLoaded;
   useEffect(() => {
-    if (!active || !embedSrc || isOffline || frameLoaded || frameFailed) {
+    if (!active || !embedSrc || isOffline || settled || frameFailed) {
       return undefined;
     }
     const timer = setTimeout(() => {
       setFailedFrameKey(frameInstanceKey);
     }, timeoutMs);
     return () => clearTimeout(timer);
-  }, [active, embedSrc, isOffline, frameLoaded, frameFailed, frameInstanceKey, timeoutMs]);
+  }, [active, embedSrc, isOffline, settled, frameFailed, frameInstanceKey, timeoutMs]);
 
   return {
     frameRef,
@@ -89,6 +109,7 @@ export function useEmbedFrameLifecycle({
     frameFailed,
     effectiveFailed,
     isOffline,
+    frameHeight,
     onFrameLoad: () => setLoadedFrameKey(frameInstanceKey),
     onFrameError: () => setFailedFrameKey(frameInstanceKey),
   };

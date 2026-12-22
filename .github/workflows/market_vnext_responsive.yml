@@ -5,9 +5,12 @@ on:
     branches: [main]
     paths:
       - 'src/market/**'
+      - 'src/market-s/**'
+      - 'src/pages/MarketSPage.jsx'
       - 'src/pages/MarketPage.jsx'
       - 'src/pages/MarketPage.workspaces.css'
       - 'scripts/market_vnext_responsive.mjs'
+      - 'scripts/test_market_s_browser.mjs'
       - 'scripts/test_market_native_references_browser.mjs'
       - '.github/workflows/market_vnext_responsive.yml'
   workflow_dispatch:
@@ -34,6 +37,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      - run: node scripts/test_market_s_browser.mjs
       - run: node scripts/market_vnext_responsive.mjs
       - run: node scripts/test_market_native_references_browser.mjs
       - name: Upload synthetic responsive evidence

@@ -49,7 +49,7 @@ try {
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.clock.setFixedTime(new Date(recordedAt));
-      await page.goto(new URL('#/markets?view=portfolio', base).href, { waitUntil: 'domcontentloaded' });
+      await page.goto(new URL('#/market-classic?view=portfolio', base).href, { waitUntil: 'domcontentloaded' });
       const card = page.locator('.portfolio-metric-card').filter({ hasText: 'Current Portfolio Value' });
       const holding = page.getByRole('row').filter({ hasText: 'NSE:INFY' });
       await card.getByText('Unavailable', { exact: true }).waitFor();
