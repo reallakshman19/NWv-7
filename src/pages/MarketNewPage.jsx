@@ -144,6 +144,9 @@ export default function MarketNewPage(){
     hostedOptions:publicDashboard?{preferredProvider,onProviderChange:rememberProvider,reloadKey:hosted.reloadKey,showReload:false}:undefined,
     onRefresh:MARKET_FREE_OPEN_ONLY?undefined:refresh,
   };
+  const activity=<HostedMarketActivity active={showHostedMarket} showReload={!publicDashboard}
+    preferHeatmap={publicDashboard} autoActive={hosted.autoActive}
+    hostedRefreshKey={`${hosted.refreshKey}-${hosted.reloadKey}`}/>;
   const benchmarks=<MarketQuoteDashboard {...indexBoard}/>;
   function navigate(nextView,options){
     if(VIEWS.has(nextView))setParams(marketParams(nextView,options));
@@ -197,6 +200,7 @@ export default function MarketNewPage(){
         </header>
         <div className="market-overview-grid">
           <div className="market-overview-main">
+            {publicDashboard&&activity}
             {publicDashboard&&!closingReport&&benchmarks}
             {publicDashboard&&nseActions}
             {showNsePanel&&<NseDashboardFeed {...nseFeedProps}/>}
@@ -207,11 +211,10 @@ export default function MarketNewPage(){
             <MarketNewDesk onNavigate={navigate} stockQuotes={nseFeed.stocks}/>
             <MarketReferenceDesk onNavigate={navigate}/>
           </aside>
-          <div className="market-overview-widgets">
-            {!publicDashboard&&benchmarks}
-            <HostedMarketActivity active={showHostedMarket} showReload={!publicDashboard}
-              hostedRefreshKey={`${hosted.refreshKey}-${hosted.reloadKey}`}/>
-          </div>
+          {!publicDashboard&&<div className="market-overview-widgets">
+            {benchmarks}
+            {activity}
+          </div>}
         </div>
       </>}
       {view==='indices'&&!isWorkbench&&<>

@@ -4,6 +4,7 @@ import {useWatchlist} from '../equity/watchlistStore.js';
 import {useFundStore} from '../funds/fundStore.js';
 import {isDemoSamplePortfolio} from '../portfolio/demoSamplePortfolio.js';
 import {usePortfolioStore} from '../portfolio/portfolioStore.js';
+import {PortfolioPulse} from './PortfolioPulse.jsx';
 import {NseSourceTime} from './NseDashboardFeed.jsx';
 
 const SHORTCUT_LIMIT=4;
@@ -36,6 +37,7 @@ export function MarketNewDesk({onNavigate,stockQuotes=[]}){
         </header>
         <strong>{active?.name||'No portfolio selected'}</strong>
         <small>{transactionCount} {transactionCount===1?'transaction':'transactions'}{isDemoSamplePortfolio(active)?' · Sample account':''}</small>
+        {transactionCount>0&&<PortfolioPulse account={active}/>}
         {portfolio.storageWarning&&<small role="status">Portfolio storage needs review</small>}
       </section>
       <section className="market-new-desk-card" aria-label="Saved stocks">
