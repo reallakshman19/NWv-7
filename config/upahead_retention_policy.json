@@ -31,7 +31,7 @@
   },
   "categoryDefaultRetentionHours": {
     "alerts": 36,
-    "weather_alerts": 36,
+    "weather_alerts": 24,
     "civic": 36,
     "shopping": 48,
     "airlines": 48,
@@ -39,6 +39,31 @@
     "festivals": 36,
     "sports": 36,
     "movies": 48
+  },
+  "maximumActiveWindowHoursByCategory": {
+    "movies": 360
+  },
+  "displayAfterStartDays": {
+    "movies": 14
+  },
+  "displayWindowDays": {
+    "movies": { "now": 30, "later": 90 },
+    "events": { "now": 14, "later": 90 },
+    "sports": { "now": 14, "later": 90 },
+    "festivals": { "now": 30, "later": 366 },
+    "shopping": { "now": 7, "later": 90 },
+    "airlines": { "now": 7, "later": 90 },
+    "alerts": { "now": 7, "later": 7 },
+    "weather_alerts": { "now": 7, "later": 7 },
+    "civic": { "now": 7, "later": 7 }
+  },
+  "venueUtcOffsetMinutes": {
+    "chennai": 330, "trichy": 330, "delhi": 330, "new delhi": 330, "mumbai": 330,
+    "bengaluru": 330, "bangalore": 330, "hyderabad": 330, "kolkata": 330, "pune": 330,
+    "kochi": 330, "punjab": 330, "kerala": 330, "muscat": 240
+  },
+  "regionUtcOffsetMinutes": {
+    "in": 330, "india": 330, "tn": 330, "tamil nadu": 330, "om": 240, "oman": 240
   },
   "scheduledNoticeHeadlineRules": [
     {

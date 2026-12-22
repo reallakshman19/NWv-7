@@ -1,12 +1,15 @@
 import { isActualWeatherAlertText, isActualOfferText, isUpAheadDataFresh } from './upAheadService.js';
 import { isUpAheadItemActive, upAheadDateKey, upAheadEventBounds, upAheadEventDayKey } from './upAheadLifecycle.js';
-import { toLocalDateKey } from '../utils/dateKey.js';
+import { addCalendarDays, toLocalDateKey } from '../utils/dateKey.js';
 import { upAheadOccurrenceKey, sameUpAheadDisplayOccurrence } from './upAheadLifecycle.js';
 import { getUpAheadEvidence } from './upAheadEvidence.js';
 import { getUpAheadBriefing } from './upAheadBriefing.js';
 import { matchesUpAheadLocation } from './upAheadLocation.js';
 import { classifyRetailOffer, matchesLocalAlert, getAlertProvenance, isLocalHoliday, isActionableCivicNotice, isActionableLocalAlert } from './upAheadLocalPolicy.js';
 import { groupReviewOnlyEventListings } from './upAheadReviewGrouping.js';
+import { groupUpAheadListings } from './upAheadGrouping.js';
+import { splitByHorizon } from './upAheadHorizon.js';
+import { announcesRelease } from './upAheadContentRules.js';
 
 const DEFAULT_UPAHEAD_SETTINGS = {
   categories: {
@@ -189,16 +192,20 @@ function getSuggestedSortMs(item) {
 // recent), dedupe, and cap.
 function buildSuggestedItems({ movieCards, festivalCards, eventItems, onlineOffers, offlineOffers, civicAlerts, generalAlerts, weatherAlerts } = {}) {
   const now = Date.now();
-  // The full bundled holiday calendar belongs in Holidays. Suggested is this week.
+  // Each tab looks further ahead; Suggested is this week.
+  const thisWeek = item => {
+    const day = upAheadDateKey(item);
+    return !day || day <= addCalendarDays(upAheadEventDayKey(now, item), 7);
+  };
   const nearHolidays = asArray(festivalCards).filter(item => {
     const start = getEventDateMs(item.date || item.eventStartAt || item.releaseDate);
     const end = getEventDateMs(item.eventEndAt || item.expiryAt);
-    return start > 0 && start <= now + 7 * 86_400_000 && (start >= now || end > now);
+    return thisWeek(item) && start > 0 && (start >= now || end > now);
   });
   const tagged = [
-    ...asArray(movieCards).map(item => ({ ...item, _suggestKind: 'release' })),
+    ...asArray(movieCards).filter(thisWeek).map(item => ({ ...item, _suggestKind: 'release' })),
     ...nearHolidays.map(item => ({ ...item, _suggestKind: 'festival' })),
-    ...asArray(eventItems).map(item => ({ ...item, _suggestKind: 'event' })),
+    ...asArray(eventItems).filter(thisWeek).map(item => ({ ...item, _suggestKind: 'event' })),
     ...asArray(onlineOffers).map(item => ({ ...item, _suggestKind: 'offer', isOffer: true })),
     ...asArray(offlineOffers).map(item => ({ ...item, _suggestKind: 'offer', isOffer: true })),
     ...asArray(civicAlerts).map(item => ({ ...item, _suggestKind: 'civic' })),
@@ -231,12 +238,21 @@ function buildSuggestedItems({ movieCards, festivalCards, eventItems, onlineOffe
 function getVisibleUpAheadProjection({ data, settings }) {
   const upAheadSettings = settings?.upAhead || DEFAULT_UPAHEAD_SETTINGS;
   const now = Date.now();
-  const sections = Object.fromEntries(Object.entries(asSections(data)).map(([key, items]) => [
-    key,
-    upAheadSettings.categories?.[key] === false
-      ? []
-      : asArray(items).filter(item => isUpAheadItemActive({ category: key, ...item }, now)),
-  ]));
+  // Stored future items join the week's items; each tab then splits them into
+  // Now and Later by its own look-ahead.
+  const stored = {};
+  for (const [key, items] of Object.entries(asSections(data))) stored[key] = [...asArray(items)];
+  for (const item of asArray(data?.pendingItems)) (stored[item.category] ||= []).push(item);
+  const later = {};
+  const beyond = {};
+  const sections = Object.fromEntries(Object.entries(stored).map(([key, items]) => {
+    if (upAheadSettings.categories?.[key] === false) return [key, []];
+    const split = splitByHorizon(items.map(item => (item.category ? item : { ...item, category: key }))
+      .filter(item => isUpAheadItemActive(item, now)), now);
+    later[key] = split.later;
+    beyond[key] = split.beyond;
+    return [key, split.now];
+  }));
   const weatherAlerts = asArray(sections.weather_alerts).filter(item =>
     isActualWeatherAlertText(`${item?.title || ''} ${item?.description || ''}`, upAheadSettings)
   );
@@ -254,44 +270,66 @@ function getVisibleUpAheadProjection({ data, settings }) {
     .sort((a, b) => publishedMs(b) - publishedMs(a))
     .slice(0, CIVIC_MAX_ITEMS);
   const civicAlerts = civicItems;
-  const combinedAlerts = [...new Map([...localWeatherAlerts, ...generalAlerts, ...civicItems]
-    .map(item => [item.id || item.link || item.url || item.title, item])).values()];
+  const combinedAlerts = groupUpAheadListings([...new Map([...localWeatherAlerts, ...generalAlerts, ...civicItems]
+    .map(item => [item.id || item.link || item.url || item.title, item])).values()]);
 
-  const retailOffers = asArray(sections.shopping)
-    .filter(item => isActualOfferText(`${item?.title || ''} ${item?.description || ''}`, upAheadSettings))
-    .map(item => ({ item, scope: classifyRetailOffer(item, locations) }))
-    .filter(row => row.scope);
-  const onlineOfferCandidates = [
-    ...retailOffers.filter(row => row.scope.online).map(({ item, scope }) => ({
-      ...item, retailerId: scope.retailer.id, offerMarket: scope.market,
-    })),
-    ...asArray(sections.airlines).filter(item =>
-      isActualOfferText(`${item?.title || ''} ${item?.description || ''}`, upAheadSettings)),
-  ];
+  const offersFrom = (shopping, airlines) => {
+    const retailOffers = asArray(shopping)
+      .filter(item => isActualOfferText(`${item?.title || ''} ${item?.description || ''}`, upAheadSettings))
+      .map(item => ({ item, scope: classifyRetailOffer(item, locations) }))
+      .filter(row => row.scope);
+    const onlineOfferCandidates = [
+      ...retailOffers.filter(row => row.scope.online).map(({ item, scope }) => ({
+        ...item, retailerId: scope.retailer.id, offerMarket: scope.market,
+      })),
+      ...asArray(airlines).filter(item =>
+        isActualOfferText(`${item?.title || ''} ${item?.description || ''}`, upAheadSettings)),
+    ];
 
-  // Group near-duplicate online offers (e.g. the many "Amazon Prime Day 2026"
-  // write-ups from different outlets) into a single representative carrying a
-  // sourceCount, so the Offers tab shows one card per deal instead of a dozen.
-  const onlineOffers = groupOnlineOffers(onlineOfferCandidates)
-    .sort((a, b) => publishedMs(b) - publishedMs(a));
+    // Group near-duplicate online offers (e.g. the many "Amazon Prime Day 2026"
+    // write-ups from different outlets) into a single representative carrying a
+    // sourceCount, so the Offers tab shows one card per deal instead of a dozen.
+    const onlineOffers = groupOnlineOffers(onlineOfferCandidates)
+      .sort((a, b) => publishedMs(b) - publishedMs(a));
 
-  // The local shopping feeds are already filtered for offer intent.
-  // Google News RSS items carry no explicit location metadata, so fall back to
-  // text scanning when city/locationCanonical/region fields are all absent.
-  const offlineOffers = retailOffers.filter(row => row.scope.offline)
-    .map(({ item, scope }) => ({ ...item, retailerId: scope.retailer.id, offerMarket: scope.market }))
-    .sort((a, b) => publishedMs(b) - publishedMs(a))
-    .slice(0, CIVIC_MAX_ITEMS);
+    // The local shopping feeds are already filtered for offer intent.
+    // Google News RSS items carry no explicit location metadata, so fall back to
+    // text scanning when city/locationCanonical/region fields are all absent.
+    const offlineOffers = retailOffers.filter(row => row.scope.offline)
+      .map(({ item, scope }) => ({ ...item, retailerId: scope.retailer.id, offerMarket: scope.market }))
+      .sort((a, b) => publishedMs(b) - publishedMs(a))
+      .slice(0, CIVIC_MAX_ITEMS);
+    return { onlineOffers, offlineOffers };
+  };
+  const { onlineOffers, offlineOffers } = offersFrom(sections.shopping, sections.airlines);
 
   const offerItems = [...onlineOffers, ...offlineOffers]; // combined, for backward-compat
 
-  const movieCards = asArray(sections.movies).filter(local).map(buildCardArticle);
-  const festivalCards = asArray(sections.festivals).filter(local)
-    .filter(item => isLocalHoliday(item, locations)).map(buildCardArticle);
-  const eventItems = groupReviewOnlyEventListings([
-    ...asArray(sections.events),
-    ...asArray(sections.sports),
-  ].filter(local));
+  // A film article belongs to its country, not to a city its publisher names.
+  const releasesFrom = rows => groupUpAheadListings(asArray(rows)
+    .filter(item => item.sourceGroup === 'tmdb' || announcesRelease(item.title))
+    .filter(item => local({ ...item, city: null, locationCanonical: item.region || null }))).map(buildCardArticle);
+  const holidaysFrom = rows => asArray(rows).filter(local)
+    .filter(item => isLocalHoliday(item)).map(buildCardArticle);
+  const eventsFrom = source => groupUpAheadListings(groupReviewOnlyEventListings([
+    ...asArray(source.events),
+    ...asArray(source.sports),
+  ].filter(local)));
+  const movieCards = releasesFrom(sections.movies);
+  const festivalCards = holidaysFrom(sections.festivals);
+  const eventItems = eventsFrom(sections);
+  const laterItems = {
+    movies: releasesFrom(later.movies),
+    festivals: holidaysFrom(later.festivals),
+    events: eventsFrom(later),
+    ...offersFrom(later.shopping, later.airlines),
+  };
+  // Stored, but too far ahead to list yet.
+  const beyondCounts = {
+    movies: releasesFrom(beyond.movies).length,
+    festivals: holidaysFrom(beyond.festivals).length,
+    events: eventsFrom(beyond).length,
+  };
 
   const suggestedItems = buildSuggestedItems({
     movieCards,
@@ -318,6 +356,8 @@ function getVisibleUpAheadProjection({ data, settings }) {
     festivalCards,
     eventItems,
     suggestedItems,
+    laterItems,
+    beyondCounts,
   };
   visible.projectedSections = {
     movies: movieCards, festivals: festivalCards,
@@ -330,7 +370,7 @@ function getVisibleUpAheadProjection({ data, settings }) {
 
   return {
     ...visible,
-    hasVisibleContent: [movieCards, festivalCards, eventItems, onlineOffers, offlineOffers, combinedAlerts]
+    hasVisibleContent: [movieCards, festivalCards, eventItems, onlineOffers, offlineOffers, combinedAlerts, ...Object.values(laterItems)]
       .some(items => items.length > 0),
     upAheadEvidence: getUpAheadEvidence({
       data,

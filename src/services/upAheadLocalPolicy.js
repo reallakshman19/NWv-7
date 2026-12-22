@@ -59,12 +59,10 @@ export function isActionableCivicNotice(item) {
   return utility.test(text) || /\b(power (cut|shutdown)|shutdown|water interruption|traffic (diversion|restriction|ban)|truck (traffic|movement).{0,40}(restrict\w*|suspend\w*|ban)|road (closure|closed)|service disruption|(property|municipal|water) tax|(public|civic|municipal) (notice|advisory)|(apply|application|registration|payment).{0,35}deadline|deadline.{0,35}(apply|application|registration|payment))\b/i.test(text);
 }
 
-export function isLocalHoliday(item, locations = ['Chennai', 'Muscat']) {
-  if (item?.calendarDataset) return true;
-  // News discovery also returns elections and generic state closure roundups.
-  // A festival search tag is not evidence of a holiday in either destination.
-  return /\b(holidays?|festivals?|diwali|deepavali|pongal|eid|christmas|national day|republic day|independence day)\b/i.test(itemText(item))
-    && matchesLocalAlert(item, locations);
+// News about exams, travel, gadgets or history is not a holiday. Only the
+// app's own official calendar is.
+export function isLocalHoliday(item) {
+  return Boolean(item?.calendarDataset);
 }
 
 export function classifyRetailOffer(item, locations = ['Chennai', 'Muscat']) {

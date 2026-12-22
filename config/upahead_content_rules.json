@@ -1,0 +1,5 @@
+{
+  "description": "Shared by the collector (Python) and the app (JavaScript). A film article is a release only when its headline says so. Phrases about trailers, songs and posters are removed first.",
+  "releaseHeadline": "\\b(?:re-?)?releas(?:e|es|ed|ing)\\b(?!\\s+day\\b)|\\bpremier(?:e|es|ed|ing)\\b|\\bstream(?:s|ing)\\b|\\b(?:ott|theatrical|digital)\\s+(?:release|debut|premiere)\\b|\\b(?:heading|coming|comes|arriv(?:es|ing))\\s+(?:to|on)\\s+(?:ott|theat(?:re|er)s|cinemas|screens)\\b|\\bott\\s+this\\s+week\\b|\\breturns?\\s+to\\s+(?:theat(?:re|er)s|cinemas)\\b|\\bhit(?:s|ting)?\\s+(?:the\\s+)?(?:theat(?:re|er)s|cinemas|screens|big\\s+screen)\\b",
+  "promotionalMaterial": "\\b(?:trailer|teaser|songs?|single|poster|first\\s+look|glimpse|promo|album|soundtrack)\\b(?:\\s+(?:to|will|is|be|gets?|out|now|set|for|a|its))*\\s+(?:releas(?:e|es|ed|ing)|premier(?:e|es|ed|ing)|readies|drops?|launch(?:es|ed)?)\\b(?:\\s+(?:date|on|for|in))*"
+}

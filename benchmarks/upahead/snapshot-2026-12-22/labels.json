@@ -183,7 +183,6 @@
  "filmNewsNotRelease": {
   "reason": "The article is about a film or actor and its headline announces no release",
   "ids": [
-   "5282187cf50b4224",
    "68fac438180335bd",
    "0847fca1f3fa8b4f",
    "0dfffc029178c7a7",
@@ -213,7 +212,8 @@
    "ccf5734614288d06",
    "483b8c6609b46645",
    "cdf2a12229833fec",
-   "749e142bc4c5bfbf"
+   "749e142bc4c5bfbf",
+   "5282187cf50b4224"
   ]
  },
  "notHoliday": {
@@ -247,6 +247,12 @@
   {
    "id": "9567f54eb3571b41",
    "eventDateKey": "2026-12-23"
+  }
+ ],
+ "corrections": [
+  {
+   "id": "5282187cf50b4224",
+   "reason": "First labelled as film news. Its headline ends 'film to release on December 24', which meets the filmRelease definition above."
   }
  ]
 }

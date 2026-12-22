@@ -3,10 +3,15 @@
 Wire timestamps carry calendar days in UTC. Known venues determine the calendar
 for relative dates. Unknown event dates never become the fetch timestamp.
 """
+import json
 import re
 from datetime import datetime, timezone, timedelta
 from html import unescape
-from zoneinfo import ZoneInfo
+from pathlib import Path
+
+_CONFIG = Path(__file__).resolve().parents[1] / 'config'
+_POLICY = json.loads((_CONFIG / 'upahead_retention_policy.json').read_text(encoding='utf-8'))
+_CONTENT_RULES = json.loads((_CONFIG / 'upahead_content_rules.json').read_text(encoding='utf-8'))
 
 MONTHS = ('january', 'february', 'march', 'april', 'may', 'june',
           'july', 'august', 'september', 'october', 'november', 'december')
@@ -19,10 +24,14 @@ SEP = r'\s*(?:to|through|until|[–—-])\s*'
 MDY = rf'{MONTH}[-\s]+{DAY}(?:[,\s-]+\d{{4}})?'
 DMY = rf'{DAY}[-\s]+{MONTH}(?:[,\s-]+\d{{4}})?'
 ISO = r'\d{4}-\d{1,2}-\d{1,2}'
-NUM = r'\d{1,2}(?:/\d{1,2}(?:/(?:\d{4}|\d{2}))?|-\d{1,2}-(?:\d{4}|\d{2}))'
+# A dotted date needs its full year: "10.30" is a time and "2.0" a version.
+NUM = r'\d{1,2}(?:/\d{1,2}(?:/(?:\d{4}|\d{2}))?|-\d{1,2}-(?:\d{4}|\d{2})|\.\d{1,2}\.20\d{2})'
 TOKEN = rf'(?:{ISO}|{MDY}|{DMY}|{NUM})'
 WEEKDAYS = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
-EVENT_ZONES = {'chennai': 'Asia/Kolkata', 'trichy': 'Asia/Kolkata', 'muscat': 'Asia/Muscat'}
+# Fixed offsets: neither India nor Oman changes its clocks.
+_OFFSET_MINUTES = {**_POLICY['regionUtcOffsetMinutes'], **_POLICY['venueUtcOffsetMinutes']}
+_RELEASE_HEADLINE = re.compile(_CONTENT_RULES['releaseHeadline'], re.IGNORECASE)
+_PROMOTIONAL = re.compile(_CONTENT_RULES['promotionalMaterial'], re.IGNORECASE)
 PUBLISHER_DATE_LABEL = re.compile(
     r'(^|\s-\s+|[–—|•]\s*)(?:india|business|tamil nadu|oman)\s+today(?=\s*(?:$|\s-\s+|[–—|•]))',
     re.IGNORECASE,
@@ -30,8 +39,9 @@ PUBLISHER_DATE_LABEL = re.compile(
 
 
 def event_zone(location):
-    name = EVENT_ZONES.get(str(location or '').strip().lower())
-    return ZoneInfo(name) if name else None
+    """Clock of a city, or of the country when no city is known."""
+    minutes = _OFFSET_MINUTES.get(str(location or '').strip().lower())
+    return None if minutes is None else timezone(timedelta(minutes=minutes))
 
 
 def event_day_boundary(day_ms, location):
@@ -57,7 +67,8 @@ def _calendar_date(year, month, day, ref):
 
 
 def _parse_date(token, ref):
-    token = re.sub(r'(\d)(?:st|nd|rd|th)\b', r'\1', token.lower()).replace('.', '')
+    token = re.sub(r'(\d)(?:st|nd|rd|th)\b', r'\1', token.lower())
+    token = re.sub(r'(?<=\d)\.(?=\d)', '/', token).replace('.', '')
     if re.fullmatch(ISO, token):
         return datetime.strptime(token, '%Y-%m-%d').replace(tzinfo=timezone.utc), True
     numeric = re.fullmatch(r'(\d{1,2})([/-])(\d{1,2})(?:\2(\d{4}|\d{2}))?', token)
@@ -137,3 +148,29 @@ def extract_event_date(text, ref_ts):
     """Compatibility for callers needing only the start date."""
     start, _end, confidence = extract_event_dates(text, ref_ts)
     return start, confidence
+
+
+def announces_release(title):
+    """Whether a headline is about a release, not a trailer, song or actor."""
+    return bool(_RELEASE_HEADLINE.search(_PROMOTIONAL.sub(' ', unescape(title or ''))))
+
+
+def extract_release_dates(title, summary, ref_ts, location=None):
+    """Date a film only from its release wording.
+
+    The headline must announce a release. Its own date wins; otherwise the date
+    must be in a summary sentence that also speaks of the release.
+    """
+    if not announces_release(title):
+        return None, None, 'unknown'
+    # Drop the date that belongs to a trailer or song together with its phrase.
+    headline = re.sub(rf'(?:{_PROMOTIONAL.pattern})\s*{TOKEN}', ' ', title, flags=re.IGNORECASE)
+    found = extract_event_dates(headline, ref_ts, location)
+    if found[0]:
+        return found
+    for sentence in re.split(r'(?<=[a-z0-9)][.!?])\s+(?=[A-Z])', summary or ''):
+        if announces_release(sentence):
+            found = extract_event_dates(sentence, ref_ts, location)
+            if found[0]:
+                return found
+    return None, None, 'unknown'

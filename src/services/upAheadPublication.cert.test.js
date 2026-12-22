@@ -54,11 +54,12 @@ describe('Up Ahead publication and dated nine-category replay', () => {
     const initial = { ...fixture, items: fixture.items.map((item, index) => index === 1 ? { ...item, occurrenceId: 'workshop-occurrence' } : item) };
     let retained = saveToCache(initial);
     let projected = getVisibleUpAheadProjection({ data: retained, settings });
-    expect(projected.upAheadEvidence.coveredCategories).toHaveLength(9);
-    expect(projected.suggestedItems).toHaveLength(9);
+    // Eight news categories: the ninth, a festival news row, is not a holiday.
+    expect(projected.upAheadEvidence.coveredCategories).toHaveLength(8);
+    expect(projected.suggestedItems).toHaveLength(8);
     expect(projected.onlineOffers).toHaveLength(1);
     expect(projected.offlineOffers).toHaveLength(1);
-    expect(getUpAheadPlannerSuggestions(retained, {}, new Set(), settings.upAhead, NOW)).toHaveLength(9);
+    expect(getUpAheadPlannerSuggestions(retained, {}, new Set(), settings.upAhead, NOW)).toHaveLength(8);
     const revised = { ...initial.items[1], title: 'Chennai workshop revised', revisionOf:'workshop-occurrence', eventStartAt: NOW + 2 * DAY };
     const added = { ...revised, id: 'new-workshop', occurrenceId: 'new-workshop-occurrence', revisionOf:null, url: 'https://example.org/new', title: 'Chennai new workshop' };
     const expired = { ...fixture.items.find(item => item.category === 'shopping'), expiryAt: NOW };

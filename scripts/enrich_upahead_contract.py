@@ -36,7 +36,12 @@ DAY_MS = 86_400_000
 UPAHEAD_LOOKAHEAD_DAYS = 7
 UPAHEAD_EVENT_PAST_GRACE_HOURS = 24
 PLANNER_PAST_GRACE_HOURS = 6
-ALERT_FALLBACK_HOURS = int(RETENTION_POLICY["categoryDefaultRetentionHours"]["alerts"])
+DEFAULT_HOURS = RETENTION_POLICY["categoryDefaultRetentionHours"]
+ALERT_FALLBACK_HOURS = int(DEFAULT_HOURS["alerts"])
+WINDOW_HOURS_BY_CATEGORY = RETENTION_POLICY["maximumActiveWindowHoursByCategory"]
+DISPLAY_AFTER_START_DAYS = RETENTION_POLICY["displayAfterStartDays"]
+VENUE_OFFSETS = RETENTION_POLICY["venueUtcOffsetMinutes"]
+REGION_OFFSETS = RETENTION_POLICY["regionUtcOffsetMinutes"]
 OFFER_FALLBACK_HOURS = int(RETENTION_POLICY["categoryDefaultRetentionHours"]["shopping"])
 # The public snapshot carries a separate future pool. Limits apply to admission,
 # never to the independent holiday calendar or user-saved Planner reminders.
@@ -95,7 +100,12 @@ def _venue_day_offset_ms(item: dict[str, Any]) -> int:
         key = str(candidate or "").strip().lower()
         key = aliases.get(key, key)
         if key and key not in regions:
-            return {"chennai": 330, "trichy": 330, "muscat": 240}.get(key, 0) * 60_000
+            return VENUE_OFFSETS.get(key, 0) * 60_000
+    # No city: national items keep their country's calendar day.
+    for candidate in (item.get("region"), item.get("locationCanonical")):
+        key = str(candidate or "").strip().lower()
+        if key in REGION_OFFSETS:
+            return REGION_OFFSETS[key] * 60_000
     return 0
 
 
@@ -200,7 +210,8 @@ def _display_until_for_item(item: dict[str, Any], now_ms: int) -> tuple[int, str
     elif category in OFFER_CATEGORIES:
         deadline, reason = published + OFFER_FALLBACK_HOURS * H_MS, "offer_48h_fallback"
     elif category in ALERT_CATEGORIES:
-        deadline, reason = published + ALERT_FALLBACK_HOURS * H_MS, "alert_36h_fallback"
+        hours = int(DEFAULT_HOURS[category])
+        deadline, reason = published + hours * H_MS, f"alert_{hours}h_fallback"
     else:
         return now_ms - 1, "missing_event_time"
 
@@ -221,9 +232,10 @@ def _display_until_for_item(item: dict[str, Any], now_ms: int) -> tuple[int, str
     # A future item has no active-display clock yet. Once first displayed, the
     # recorded clock (not a sliding evaluation date) starts its seven-day cap.
     evidence_anchor = max(verified or 0, first_visible or (event_start or 0))
-    evidence_deadline = evidence_anchor + MAX_ACTIVE_WINDOW_HOURS * H_MS
+    window_hours = int(WINDOW_HOURS_BY_CATEGORY.get(category, MAX_ACTIVE_WINDOW_HOURS))
+    evidence_deadline = evidence_anchor + window_hours * H_MS
     if deadline > evidence_deadline:
-        return evidence_deadline, "max_7d_without_verified_refresh"
+        return evidence_deadline, f"max_{window_hours // 24}d_without_verified_refresh"
     return deadline, reason
 
 
@@ -258,9 +270,12 @@ def _within_event_horizon(item: dict[str, Any], now_ms: int) -> bool:
         return display_until >= now_ms
     end = _effective_event_end_ms(item)
     still_running = bool(end is not None and event_start <= now_ms < end)
+    # A film that has opened stays listed until its own display period ends.
+    after_ms = DISPLAY_AFTER_START_DAYS.get(str(item.get("category") or ""), 0) * DAY_MS
+    past_grace = after_ms + UPAHEAD_EVENT_PAST_GRACE_HOURS * H_MS
     return (
         event_start <= now_ms + UPAHEAD_LOOKAHEAD_DAYS * DAY_MS
-        and (still_running or event_start >= now_ms - UPAHEAD_EVENT_PAST_GRACE_HOURS * H_MS)
+        and (still_running or event_start >= now_ms - past_grace)
     )
 
 

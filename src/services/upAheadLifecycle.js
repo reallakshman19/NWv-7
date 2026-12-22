@@ -1,12 +1,12 @@
 import noticePolicy from '../../config/upahead_retention_policy.json' with { type: 'json' };
 import { addCalendarDays, isCalendarDateKey, parsePublicationDate, toLocalDateKey, toUtcCalendarDateKey } from '../utils/dateKey.js';
 import { upAheadCityLocation } from './upAheadLocation.js';
-import { ALERT_FALLBACK_HOURS, OFFER_FALLBACK_HOURS, UPAHEAD_MAX_ACTIVE_HOURS } from '../config/horizonPolicy.js';
+import { OFFER_FALLBACK_HOURS, UPAHEAD_MAX_ACTIVE_HOURS } from '../config/horizonPolicy.js';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
-// These supported venue cities use fixed offsets for current and upcoming events.
-const EVENT_OFFSETS_MS = { chennai: 5.5 * HOUR_MS, trichy: 5.5 * HOUR_MS, muscat: 4 * HOUR_MS };
+// India and Oman keep fixed offsets all year. The collector reads the same table.
+const { venueUtcOffsetMinutes: VENUE_OFFSETS, regionUtcOffsetMinutes: REGION_OFFSETS } = noticePolicy;
 export const UP_AHEAD_SOURCE_LOOKBACK_MS = 7 * 24 * HOUR_MS;
 
 export function upAheadTimeMs(value) {
@@ -48,7 +48,11 @@ export function upAheadDateKey(item) {
 
 function eventOffset(item) {
   const city = upAheadCityLocation(item);
-  if (Object.hasOwn(EVENT_OFFSETS_MS, city)) return EVENT_OFFSETS_MS[city];
+  if (Object.hasOwn(VENUE_OFFSETS, city)) return VENUE_OFFSETS[city] * 60_000;
+  // No city: national items keep their country's calendar day.
+  const region = !city && [item?.region, item?.locationCanonical]
+    .map(value => String(value || '').toLowerCase().trim()).find(value => Object.hasOwn(REGION_OFFSETS, value));
+  if (region) return REGION_OFFSETS[region] * 60_000;
   // The collector's calendar keys share a UTC clock when a venue is unknown.
   // Legacy timed rows without a recognized venue retain their local date keys.
   return !item?.eventStartAt || item.datePrecision === 'day' ? 0 : null;
@@ -194,21 +198,24 @@ export function upAheadExpiryMs(item) {
   // Future occurrences can wait in the pending pool until their verified event.
   const firstVisibleAt = upAheadTimeMs(item.firstVisibleAt);
   const anchor = Math.max(verifiedAt, firstVisibleAt || eventStart);
-  const sevenDayCap = anchor ? anchor + UPAHEAD_MAX_ACTIVE_HOURS * HOUR_MS : 0;
-  if (!sevenDayCap) return 0;
-  if (deadlines.length) return Math.min(sevenDayCap, noticeCutoff, ...deadlines);
-  if (end) return Math.min(end, sevenDayCap, noticeCutoff);
+  const maxHours = noticePolicy.maximumActiveWindowHoursByCategory[item.category] || UPAHEAD_MAX_ACTIVE_HOURS;
+  const activeCap = anchor ? anchor + maxHours * HOUR_MS : 0;
+  if (!activeCap) return 0;
+  if (deadlines.length) return Math.min(activeCap, noticeCutoff, ...deadlines);
+  if (end) return Math.min(end, activeCap, noticeCutoff);
 
   // Legacy undated rows use a bounded fallback, never a rolling fetch-time TTL.
   if (!timestamp) return 0;
   const category = String(item.category || '').toLowerCase();
   if (['offer', 'shopping', 'airline_offer', 'airlines'].includes(category)) {
-    return Math.min(sevenDayCap, timestamp + OFFER_FALLBACK_HOURS * HOUR_MS);
+    return Math.min(activeCap, timestamp + OFFER_FALLBACK_HOURS * HOUR_MS);
   }
   if (['alert', 'alerts', 'weather_alert', 'weather_alerts', 'civic'].includes(category)) {
-    return Math.min(sevenDayCap, noticeCutoff, timestamp + ALERT_FALLBACK_HOURS * HOUR_MS);
+    const hours = noticePolicy.categoryDefaultRetentionHours[category === 'weather_alert' ? 'weather_alerts' : category]
+      || noticePolicy.categoryDefaultRetentionHours.alerts;
+    return Math.min(activeCap, noticeCutoff, timestamp + hours * HOUR_MS);
   }
-  return Math.min(sevenDayCap, timestamp + UP_AHEAD_SOURCE_LOOKBACK_MS);
+  return Math.min(activeCap, timestamp + UP_AHEAD_SOURCE_LOOKBACK_MS);
 }
 
 export function isUpAheadItemActive(item, now = Date.now()) {

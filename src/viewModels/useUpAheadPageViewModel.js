@@ -22,6 +22,7 @@ import { toLocalDateKey } from '../utils/dateKey';
 import { upAheadOccurrenceKey } from '../services/upAheadLifecycle.js';
 import { buildExplicitPlannerSave } from '../utils/plannerIntelligenceBridge.js';
 import { plannerDayInText } from '../services/plannerWeek.js';
+import { groupMembers } from '../services/upAheadGrouping.js';
 
 function normalizePlanDate(dateStr) {
   // Local-calendar keys, consistent with dateAware/plannerStorage; UTC
@@ -361,14 +362,15 @@ export function useUpAheadPageViewModel() {
     };
   }, [refreshPlanState]);
 
+  // Saving any listing of an event marks its card as saved.
   const isPlanned = useCallback(item => (
-    planState.saved.has(buildExplicitPlannerSave(item)?.occurrenceKey)
+    groupMembers(item).some(member => planState.saved.has(buildExplicitPlannerSave(member)?.occurrenceKey))
   ), [planState]);
 
   const handleRemoveFromPlan = useCallback((item) => {
-    const id = item && upAheadOccurrenceKey(item);
+    const id = groupMembers(item).map(upAheadOccurrenceKey).filter(Boolean);
 
-    if (!id) return;
+    if (!id.length) return;
 
     if (plannerStorage.addToBlacklist) {
       const result = plannerStorage.addToBlacklist(id);
@@ -459,7 +461,9 @@ export function useUpAheadPageViewModel() {
   ), [data, settings]);
 
   const suggestedItems = useMemo(() => (
-    visibleProjection.suggestedItems.filter(item => !planState.dismissed.has(upAheadOccurrenceKey(item)))
+    visibleProjection.suggestedItems.filter(item => (
+      !groupMembers(item).some(member => planState.dismissed.has(upAheadOccurrenceKey(member)))
+    ))
   ), [visibleProjection.suggestedItems, planState]);
 
   const sourceModeState = useMemo(() => (
@@ -480,7 +484,8 @@ export function useUpAheadPageViewModel() {
     movies: getCategoryEmptyMessage(effectiveAcquisition, ['movies'], 'Releases', freshCoverage),
     events: getCategoryEmptyMessage(effectiveAcquisition, ['events', 'sports'], 'Events', freshCoverage),
     alerts: getCategoryEmptyMessage(effectiveAcquisition, ['alerts', 'weather_alerts', 'civic'], 'Alerts', freshCoverage),
-    festivals: getCategoryEmptyMessage(effectiveAcquisition, ['festivals'], 'Festivals', freshCoverage),
+    // Holidays come from the bundled calendar, never from the news feed.
+    festivals: `No holidays in this period for ${locationLabel}.`,
     civic: getCategoryEmptyMessage(effectiveAcquisition, ['civic'], 'Civic notices', freshCoverage),
   };
   const onlineCategoriesEnabled = Boolean(

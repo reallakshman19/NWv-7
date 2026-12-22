@@ -168,7 +168,7 @@ DESTINATION_REGISTRY: list[dict] = [
         "destinationType": "actionable",
         "migrationStatus": "MIGRATED",
         "expectedStaticJson": ["public/data/up_ahead.json"],
-        "producers": ["scripts/fetch_upahead_events.py", "scripts/fetch_festivals.py"],
+        "producers": ["scripts/fetch_upahead_events.py"],
         "workflows": ["upahead_refresh.yml"],
         "validators": [],
         "consumers": ["src/services/upAheadService.js"],

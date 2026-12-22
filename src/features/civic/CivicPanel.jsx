@@ -3,6 +3,7 @@ import {civicPlannerItem} from './civicService.js';
 import {civicStatus} from './civicProjection.js';
 import PlanButton from '../../components/planner/PlanButton.jsx';
 import PlannableCard,{PlanMenuButton} from '../../components/planner/PlannableCard.jsx';
+import UpAheadRelatedListings from '../../components/up-ahead/UpAheadRelatedListings.jsx';
 import './CivicPanel.css';
 const LABELS={road:'Traffic',power:'Electricity',water:'Water',transport:'Transport',weather:'Weather',education:'Education',health:'Public health',safety:'Public safety',municipal:'Public services'};
 function formatWindow(w,timezone){
@@ -41,6 +42,7 @@ function NoticeCard({row,now,onAddToPlan}){
   {native&&row.scheduleSource?.source&&<p className="ua-source-context">Schedule: {row.scheduleSource.source}</p>}
   {native&&!windows.length&&row.relatedEventStartAt&&<p className="ua-source-context">Related event: {new Intl.DateTimeFormat('en-GB',{timeZone:timezone,day:'numeric',month:'short'}).format(row.relatedEventStartAt)}. Restriction timing not stated.</p>}
   {!native&&(row.eventDateKey||row.date)&&<p className="ua-source-context">{row.eventDateKey||row.date}</p>}
+  {row.groupedListings&&<UpAheadRelatedListings item={row}/>}
   <div className="civic-v2-footer"><span className="ua-source-context">{row.source||'Public notice'}</span>{native&&row.sources?.length>1&&<details className="ua-source-context"><summary>{row.sources.length} reports</summary>{row.sources.map((source,i)=>{let url;try{const u=new URL(source.url);if(['https:','http:'].includes(u.protocol)&&!u.username&&!u.password)url=u.href;}catch{/* Ignore malformed optional links. */}return url&&<div key={i}><a href={url} target="_blank" rel="noopener noreferrer">{source.source||'Report'}</a></div>;})}</details>}{href&&<a href={href} target="_blank" rel="noopener noreferrer" className="ua-source-link">Details ↗</a>}{planItem&&<><PlanButton item={planItem} onAddToPlan={onAddToPlan}/><PlanMenuButton item={planItem}/></>}</div>
  </article></PlannableCard>;
 }

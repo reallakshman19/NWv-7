@@ -71,9 +71,11 @@ export function buildPlannerMergePayload(item) {
   if (!item) return null;
   const eventDateKey = Object.hasOwn(item,'eventDateKey') ? item.eventDateKey : upAheadDateKey(item);
   if (!eventDateKey && !item.planDate) return null;
+  // A plan holds the one listing shown on the card, not the copies behind it.
+  const { groupedListings: _copies, listingCount: _count, listingSourceCount: _sources, ...listing } = item;
 
   return {
-    ...item,
+    ...listing,
     occurrenceKey: upAheadOccurrenceKey(item),
     hiddenKey: item.hiddenKey || item.canonicalId || item.id,
     canonicalId: item.canonicalId || item.hiddenKey || item.id,
