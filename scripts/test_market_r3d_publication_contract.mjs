@@ -54,6 +54,23 @@ test('R3D-S02 a legacy Yahoo FX file is rejected at the publication boundary', (
   }
 });
 
+test('the city Navi Mumbai is not a fund price, and fund price files are still refused', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'newsapp-market-guard-'));
+  try {
+    fs.mkdirSync(path.join(root, 'data', 'up_ahead'), { recursive: true });
+    for (const file of QUOTE_FREE_ASSETS) fs.copyFileSync(path.join('public/data', file), path.join(root, 'data', file));
+    fs.writeFileSync(path.join(root, 'data', 'up_ahead', 'navi-mumbai.json'), '{}');
+    assert.deepEqual(auditMarketPublicationRoot(root).errors, []);
+    for (const name of ['nav_snapshot.json', 'navall.json', 'up_ahead/navi-mumbai-nav.json', 'navi.json']) {
+      fs.writeFileSync(path.join(root, 'data', name), '{}');
+      assert.deepEqual(auditMarketPublicationRoot(root).errors, ['UNREVIEWED_FINANCIAL_PUBLIC_ASSET:' + name]);
+      fs.rmSync(path.join(root, 'data', name));
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('publication guard CLI checks a missing data root from a path containing spaces', () => {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'news-app market guard '));
   const script = path.join(scratch, 'scripts', 'check_market_publication_assets.mjs');
