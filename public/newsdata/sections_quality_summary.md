@@ -2,7 +2,7 @@
 
 - Status: **PASS**
 - Schema: `2`
-- Content hash: `b48e7d38dc0a`
+- Content hash: `bae824aadffe`
 - Sections: `10`
 - Stories: `299`
 - Source groups: `14`
@@ -12,13 +12,13 @@
 
 | Section | Stories | Sources | Thin |
 |---|---:|---:|---|
-| topStories | 30 | 4 | False |
+| topStories | 30 | 3 | False |
 | india | 30 | 3 | False |
 | tn | 30 | 3 | False |
 | trichy | 30 | 3 | False |
 | muscat | 30 | 2 | False |
 | world | 29 | 3 | False |
-| business | 30 | 5 | False |
+| business | 30 | 4 | False |
 | technology | 30 | 3 | False |
 | sports | 30 | 4 | False |
 | entertainment | 30 | 2 | False |
