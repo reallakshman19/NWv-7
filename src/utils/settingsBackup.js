@@ -1,4 +1,6 @@
 import { DEFAULT_SETTINGS } from './storage.js';
+import offerDirectory from '../config/offerDirectory.json';
+import { OFFER_CATEGORIES, OFFER_TYPES } from './offerCategories.js';
 import { UP_AHEAD_TABS } from '../services/upAheadTabPlaces.js';
 import { MARKET_VISIBILITY_CONTROLS } from '../config/settings_market.js';
 
@@ -82,6 +84,9 @@ const rules = [
   ...group('newspaper', ['headlinesCount', 'leadsCount', 'briefsCount'], between(1, 100)),
   ['upAhead.locations', textList],
   ...group('upAhead.tabs', Object.keys(UP_AHEAD_TABS), textList),
+  ['upAhead.offers.type', oneOf('all', ...Object.keys(OFFER_TYPES))],
+  ['upAhead.offers.store', oneOf('all', ...offerDirectory.links.map(link => link.id))],
+  ['upAhead.offers.category', oneOf('all', ...Object.keys(OFFER_CATEGORIES))],
   ...group('upAhead.categories', Object.keys(DEFAULT_SETTINGS.upAhead.categories)),
   ...group('upAhead.keywords', Object.keys(DEFAULT_SETTINGS.upAhead.keywords), textList)
 ];

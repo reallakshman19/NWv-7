@@ -57,8 +57,8 @@ describe('places for each tab', () => {
   });
 
   it('says honestly what each tab has for a city', () => {
-    expect([placeCoverage('events', 'Mumbai'), placeCoverage('events', 'Jaipur'), placeCoverage('holidays', 'Coimbatore'), placeCoverage('holidays', 'Mumbai'), placeCoverage('offers', 'Mumbai'), placeCoverage('offers', 'Chennai')])
-      .toEqual(['Full', 'Basic', 'Full', 'No calendar yet', 'No local source yet', 'Online only']);
+    expect([placeCoverage('events', 'Mumbai'), placeCoverage('events', 'Jaipur'), placeCoverage('holidays', 'Coimbatore'), placeCoverage('holidays', 'Mumbai'), placeCoverage('offers', 'Mumbai'), placeCoverage('offers', 'Muscat')])
+      .toEqual(['Full', 'Basic', 'Full', 'No calendar yet', 'Online only', 'No local source yet']);
   });
 
   it('gives Tamil Nadu cities the Tamil Nadu calendar and others none', () => {

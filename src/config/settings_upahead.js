@@ -45,6 +45,8 @@ export const DEFAULT_UPAHEAD_SETTINGS = {
     locations: ['Chennai', 'Muscat'],
     // Cities of a single tab, e.g. { events: ['Mumbai'] }. A tab without a list follows `locations`.
     tabs: {},
+    // Saved choices on the Offers tab.
+    offers: { type: 'all', store: 'all', category: 'all' },
     customLocation: '',
     signals: ['upcoming','scheduled','starting','launches','opens','begins','commences','from today','this weekend','next week','releasing','premieres','debuts','kicks off','set to','slated for','expected on','effective from','valid till','last date','deadline','registrations open','bookings open','doors open','book now','tickets available','grab your','register','rsvp','sign up','enroll','apply before','limited seats','early bird','pre-order','advance booking','buy tickets','entry free','venue','stadium','auditorium','convention centre','exhibition hall','multiplex','arena','grounds','schedule','timetable','lineup','itinerary','match day','race day','show timings','showtimes','time slot','batch'],
     keywords: {

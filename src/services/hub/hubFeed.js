@@ -2,7 +2,7 @@
 // classify → drop exact copies → group reports of one story → rank.
 import { HUB_THIN_COUNT, hubCategory, normalizeHubSettings } from '../../config/hubCategories.js';
 import { distinctBuzzArticles } from '../buzzArticleDedupe.js';
-import { groupStoryReports } from '../storyGrouping.js';
+import { groupStoryReports, storyWords } from '../storyGrouping.js';
 import { classifyHubStory, countHubTerms, entertainmentTerms, hasHubTerm } from './hubClassifier.js';
 
 const HOUR = 3_600_000;
@@ -21,6 +21,34 @@ const timeOf = story => {
   return Date.parse(raw) || 0;
 };
 
+// Showbiz wording that says nothing about which film or person is meant.
+const SHOWBIZ = new Set(storyWords(`film films movie movies cinema box office crore rs collection release releases released trailer teaser poster first look song songs album music
+  actor actors actress star stars superstar director producer singer rapper celebrity review reaction reacts internet fans fan wedding birthday anniversary marriage dating rumours pics pictures photo photos
+  video interview exclusive silence breaks reveals shares recalls opens calls says role cast scene sequel part season series show shows episode award awards festival screening theatre theatres weekend
+  gen indian india mumbai delhi bollywood hollywood family wife husband son daughter father mother brother sister old new date budget advance booking bookings success failure`));
+
+/**
+ * "Gunmaaster G9" is on no list, but other stories about it name its actors.
+ * A story nobody could sort joins the others when they all agree.
+ */
+function sortByCompany(placed) {
+  const namesOf = story => {
+    const words = storyWords(story.title);
+    return words.slice(1).flatMap((word, index) => (SHOWBIZ.has(word) || SHOWBIZ.has(words[index]) ? [] : [`${words[index]} ${word}`]));
+  };
+  const homes = new Map();
+  const entertainment = placed.filter(story => story.hubCategory === 'entertainment');
+  for (const story of entertainment) {
+    if (story.hubSub === 'other') continue;
+    for (const name of namesOf(story)) homes.set(name, (homes.get(name) || new Set()).add(story.hubSub));
+  }
+  return placed.map(story => {
+    if (story.hubCategory !== 'entertainment' || story.hubSub !== 'other') return story;
+    const found = new Set(namesOf(story).flatMap(name => [...(homes.get(name) || [])]));
+    return found.size === 1 ? { ...story, hubSub: [...found][0] } : story;
+  });
+}
+
 /** Every admitted story with its one home. Unplaceable stories are left out. */
 export function placeHubStories(lanes, { settings = null, legacyTerms = null } = {}) {
   const terms = entertainmentTerms(settings, legacyTerms);
@@ -28,7 +56,7 @@ export function placeHubStories(lanes, { settings = null, legacyTerms = null } =
     const home = classifyHubStory(story, lane, terms);
     return home ? [{ ...story, hubCategory: home.category, hubSub: home.sub }] : [];
   }));
-  return distinctBuzzArticles(placed);
+  return sortByCompany(distinctBuzzArticles(placed));
 }
 
 /** -1…1 from the reader's boost and mute words for this category. */

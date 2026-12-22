@@ -58,7 +58,7 @@ export function placeCoverage(tab, name) {
   const place = findPlace(name);
   if (!place) return COVERAGE.none;
   if (tab === 'holidays') return place.state === 'Tamil Nadu' || place.country === 'Oman' ? COVERAGE.full : 'No calendar yet';
-  if (tab === 'offers') return place.name === 'Chennai' ? 'Online only' : COVERAGE.none;
+  if (tab === 'offers') return place.country === 'India' ? 'Online only' : COVERAGE.none;
   if (tab === 'releases') return place.country === 'India' ? 'All India releases' : COVERAGE.none;
   return COVERAGE[place.coverage] || COVERAGE.none;
 }

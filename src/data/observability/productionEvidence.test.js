@@ -15,10 +15,10 @@ describe('production evidence and recovery',()=>{
    'extra-oman':{channels:{offline:{status:'empty',offers:0,checkedAt:now,limitedListing:true}}}
   }};
   const e=retailEvidence(snapshot,policy,now);
-  expect(e.channels).toHaveLength(10);expect(e.channels.find(x=>x.scopeId==='amazon-in:online')).toMatchObject({outcome:'success',coverage:'full'});
+  expect(e.channels).toHaveLength(12);expect(e.channels.find(x=>x.scopeId==='amazon-in:online')).toMatchObject({outcome:'success',coverage:'full'});
   expect(e.channels.find(x=>x.scopeId==='hypermax-oman:online')).toMatchObject({outcome:'failed',metrics:{httpStatus:403}});
   expect(e.channels.find(x=>x.scopeId==='extra-oman:offline')).toMatchObject({outcome:'unknown',coverage:'unknown'});
-  expect(e.aggregate).toMatchObject({outcome:'partial',usable:true,metrics:{expectedCount:10,successfulCount:1}});
+  expect(e.aggregate).toMatchObject({outcome:'partial',usable:true,metrics:{expectedCount:12,successfulCount:1}});
  });
  it('never attributes client fallback to producer success or equates limited feed coverage with healthy empty',()=>{
   const base={scanStatus:'failed',scan:{attemptedAt:now,expectedFeeds:13,successfulFeeds:0},producerAgeState:'current',items:[],producerTimestamp:now};

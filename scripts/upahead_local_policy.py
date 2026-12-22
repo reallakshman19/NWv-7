@@ -4,9 +4,15 @@ import re
 from pathlib import Path
 from urllib.parse import urlparse
 
-from upahead_places import CITIES, places_named_in
+from upahead_places import CITIES, find_place, places_named_in
 
 SOURCES = json.loads((Path(__file__).resolve().parents[1] / 'src/config/upAheadLocalSources.json').read_text(encoding='utf-8'))
+
+
+def _serves(cities, city):
+    """A shop serves a listed city, or every city of a listed country."""
+    place = find_place(city)
+    return city in cities or bool(place) and place['country'] in cities
 
 
 def has_word(text, value):
@@ -24,7 +30,9 @@ def classify_retail_offer(text, source_url='', acquisition_location=''):
     if re.search(r'\b(usa|united states|united kingdom|uae|dubai|abu dhabi|saudi arabia|riyadh|qatar|doha|bahrain|kuwait)\b', text, re.I):
         return None
     hostname = (urlparse(source_url).hostname or '').removeprefix('www.')
-    india = bool(re.search(r'\b(india|indian|chennai|madras|flipkart)\b', text, re.I)
+    # Shops that trade only in India need no other evidence of the country.
+    indian_shop = any(row.get('onlyIndia') and has_word(text, alias) for row in SOURCES['retailers'] for alias in row['aliases'])
+    india = bool(indian_shop or re.search(r'\b(india|indian|chennai|madras|flipkart)\b', text, re.I)
                  or re.search(r'amazon\.in|aboutamazon\.in|luluhypermarket\.in', source_url))
     oman = bool(re.search(r'\b(oman|muscat|seeb|ghubrah|mawaleh)\b', text, re.I)
                 or re.search(r'hypermax\.com\.om|oman\.sharafdg\.com|/en-om(?:/|$)', source_url))
@@ -36,12 +44,12 @@ def classify_retail_offer(text, source_url='', acquisition_location=''):
     if not retailer:
         return None
     city = explicit_city(text)
-    if city and city not in retailer['cities']:
+    if city and not _serves(retailer['cities'], city):
         return None
     online_only = bool(re.search(r'\b(online.only|online exclusive|app.only|website.only)\b', text, re.I))
     offline_only = bool(re.search(r'\b(in.store.only|instore.only|stores.only)\b', text, re.I))
     online = 'online' in retailer['channels'] and not offline_only and (
-        retailer['id'] in ('amazon-in', 'flipkart-in') or re.search(r'\b(online|website|app|delivery)\b', text, re.I))
+        retailer['id'] in ('amazon-in', 'flipkart-in') or retailer.get('onlyIndia') or re.search(r'\b(online|website|app|delivery)\b', text, re.I))
     nationwide = market == 'oman' and bool(re.search(r'\b(across oman|all oman stores|all stores in oman)\b', text, re.I))
     offline = 'offline' in retailer['channels'] and not online_only and (city in retailer['cities'] or nationwide)
     # A channel-specific search does not move an in-store promotion into online.
@@ -54,6 +62,19 @@ def classify_retail_offer(text, source_url='', acquisition_location=''):
     return dict(retailerId=retailer['id'], offerMarket=market,
                 offerChannel='both' if online and offline else 'online' if online else 'offline',
                 city=city, affectedScope='countrywide' if nationwide else None)
+
+
+# "IndiGo offers refunds" and "SpiceJet stake sale" are company news, not fares.
+FARE_SALE = re.compile(r'\b(?:sale|special fares?|discounted (?:fares?|tickets?)|discounts? on (?:\w+ ){0,3}(?:fares?|flights?|tickets?|bookings?))\b'
+                       r'|\bfares? (?:from|starting|start|at)\b.{0,20}(?:₹|\brs\b|\binr\b|\bomr\b)|\d+%\s*(?:off|discount)', re.I)
+COMPANY_NEWS = re.compile(r'\b(?:shares?|stake|stock|acqui\w+|bid(?:der)?s?|aircraft (?:parts|sale)|govt|government|disinvestment|cancel\w*|refunds?|'
+                          r'outage|disruptions?|soar\w*|fir|staff|revive|lease|sale of|for sale|unauthori[sz]ed)\b', re.I)
+# The airline writes "IndiGo"; "Indigo" is also a car, a colour and a band.
+AIRLINES = re.compile(r'\b(?:IndiGo|(?i:air india|akasa|spicejet|oman air|salamair))\b')
+
+
+def announces_fare_sale(text):
+    return bool(AIRLINES.search(text) and FARE_SALE.search(text) and not COMPANY_NEWS.search(text))
 
 
 def source_authority(source_url):

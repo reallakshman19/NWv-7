@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { validateRetailOffer, retailProductKey, retailSnapshotContent } from '../../src/utils/retailOfferContract.js';
+import { offerCategory } from '../../src/utils/offerCategories.js';
 import { mergeRetailFlyers } from './collectRetailFlyers.mjs';
 
 const HOUR=3600000;
@@ -126,6 +127,19 @@ export function parseRetailOffers(html,source,observedAt) {
         price:money(priceNode.textContent),previousPrice:money(priceText(card.querySelector('[class*="line-through"]'))),
         currency,discountPercent:Number(domText(card).match(/(\d{1,2})\s*%\s*OFF/i)?.[1]),imageUrl:itemImage(card,source.url)});
     }
+  }else if(source.adapter==='pothys'){
+    for(const card of d.querySelectorAll('product-card')){
+      const a=[...card.querySelectorAll('a[href*="/products/"]')].find(node=>domText(node).length>4&&!/view similar/i.test(domText(node)));
+      raw.push({title:a?domText(a):card.querySelector('img[alt]')?.alt,url:(a||card.querySelector('a[href*="/products/"]'))?.href,
+        price:money(priceText(card.querySelector('sale-price'))),previousPrice:money(priceText(card.querySelector('compare-at-price'))),
+        currency:'INR',discountPercent:Number(domText(card).match(/\((\d{1,2})% OFF\)/i)?.[1]),imageUrl:itemImage(card,source.url)});
+    }
+  }else if(source.adapter==='lotus'){
+    for(const card of d.querySelectorAll('.tp-product-item-1')){
+      raw.push({title:card.querySelector('h4[title]')?.getAttribute('title'),url:card.querySelector('a[href*="/product/"]')?.href,
+        price:money(priceText(card.querySelector('.new-price'))),previousPrice:money(priceText(card.querySelector('.old-price'))),
+        currency:'INR',discountPercent:Number(domText(card.querySelector('.discount-ribbon')).match(/(\d{1,2})%/)?.[1]),imageUrl:itemImage(card,source.url)});
+    }
   }else if(source.adapter==='sharaf'){
     for(const a of d.querySelectorAll('a.product-link')){
       raw.push({title:a.querySelector('[itemprop="name"]')?.textContent||a.title,url:a.href,
@@ -140,6 +154,27 @@ export function parseRetailOffers(html,source,observedAt) {
   dom.window.close();return [...new Map(items.map(row=>[row.id,row])).values()];
 }
 
+// Similar products of one shop, so that one kind cannot fill its whole list.
+function offerGroup(row,source){
+  if(source.adapter==='lotus')return new URL(row.url).pathname.split('/')[2]||'';
+  if(source.adapter==='pothys')return row.title.toLowerCase().split(' ').slice(-3).join(' ');
+  return offerCategory(row,source);
+}
+export function capOffers(rows,source,limit){
+  const groups=new Map();
+  return rows.filter(row=>{
+    const group=offerGroup(row,source),count=groups.get(group)||0;
+    groups.set(group,count+1);return !source.maxPerGroup||count<source.maxPerGroup;
+  }).slice(0,limit);
+}
+
+// The owner's rule for these shops: when one returns an error, show its
+// official page and none of its earlier prices.
+export function withoutFailedSources(previous,failedIds,policy){
+  const dropped=new Set(policy.sources.filter(source=>source.onError==='link'&&failedIds.includes(source.id)).map(source=>source.id));
+  return {...previous,items:(previous?.items||[]).filter(row=>!dropped.has(row?.retailerId))};
+}
+
 export function mergeRetailOffers(previous,incoming,now,successfulRetailers=[],policy,incomingFlyers=[]) {
   const map=new Map();
   // No fetch-time timestamp is substituted into retained records.
@@ -150,12 +185,10 @@ export function mergeRetailOffers(previous,incoming,now,successfulRetailers=[],p
     const key=retailProductKey(row);
     const old=map.get(key);if(!old||row.checkedAt>=old.checkedAt)map.set(key,row);
   }
-  const counts=new Map();
-  const items=[...map.values()].sort((a,b)=>b.checkedAt-a.checkedAt||a.id.localeCompare(b.id)).filter(row=>{
-    const count=counts.get(row.retailerId)||0;
-    if(count>=policy.maxOffersPerRetailer)return false;
-    counts.set(row.retailerId,count+1);return true;
-  }).slice(0,140);
+  const newest=(a,b)=>b.checkedAt-a.checkedAt||a.id.localeCompare(b.id);
+  const rows=[...map.values()].sort(newest);
+  const items=policy.sources.flatMap(source=>capOffers(rows.filter(row=>row.retailerId===source.id),source,policy.maxOffersPerRetailer))
+    .sort(newest).slice(0,140);
   const flyers=mergeRetailFlyers(previous?.flyers,incomingFlyers,now,policy);
   return {schemaVersion:1,fetchedAt:now,items,flyers,successfulRetailers,
     contentHash:createHash('sha256').update(retailSnapshotContent({items,flyers})).digest('hex')};

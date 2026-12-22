@@ -1,6 +1,6 @@
 import {
   AI_TERMS, BUSINESS_PATHS, BUSINESS_TERMS, ENTERTAINMENT_INDUSTRY_WORDS, ENTERTAINMENT_PATHS, ENTERTAINMENT_TERMS,
-  GADGET_TERMS, GAME_TERMS, RETIRED_ENTERTAINMENT_TERMS, SOCIAL_REGION_TERMS, SPACE_TERMS, SPORT_PATHS, SPORT_TERMS, STRONG_TREND_TERMS, TECH_PATHS, TREND_TERMS,
+  HINDI_TITLE_WORDS, HOLLYWOOD_TRADES, GADGET_TERMS, GAME_TERMS, RETIRED_ENTERTAINMENT_TERMS, SOCIAL_REGION_TERMS, SPACE_TERMS, SPORT_PATHS, SPORT_TERMS, STRONG_TREND_TERMS, TECH_PATHS, TREND_TERMS, TV_PEOPLE,
   hubCategory,
 } from '../../config/hubCategories.js';
 
@@ -30,6 +30,16 @@ export function countHubTerms(text, terms) {
   const regex = matcher(terms);
   if (!regex) return 0;
   return new Set((String(text || '').match(regex) || []).map(hit => hit.toLowerCase())).size;
+}
+
+/** Longest name wins: "Vikram Bhatt" is not also the actor "Vikram". */
+function countByGroup(text, groups) {
+  const found = groups.map(([id, terms]) => {
+    const regex = matcher(terms);
+    return [id, new Set((regex && String(text || '').match(regex) || []).map(hit => hit.toLowerCase()))];
+  });
+  const inside = (hit, own) => found.some(([id, hits]) => id !== own && [...hits].some(other => other.length > hit.length && ` ${other} `.includes(` ${hit} `)));
+  return Object.fromEntries(found.map(([id, hits]) => [id, [...hits].filter(hit => !inside(hit, id)).length]));
 }
 
 const titleOf = story => String(story?.title || story?.headline || '');
@@ -70,6 +80,10 @@ export function entertainmentTerms(settings, legacyDefaults = null) {
   }));
 }
 
+const isHollywoodTrade = story => {
+  const host = hostOf(story);
+  return HOLLYWOOD_TRADES.some(site => host === site || host.endsWith(`.${site}`));
+};
 const LANGUAGES = ['tamil', 'hindi', 'south', 'hollywood'];
 
 export function classifyEntertainment(story, terms = ENTERTAINMENT_TERMS) {
@@ -79,14 +93,18 @@ export function classifyEntertainment(story, terms = ENTERTAINMENT_TERMS) {
   const text = [summaryOf(story), story?.source].filter(Boolean).join(' ');
   if (hasHubTerm(title, terms.tv)) return 'tv';
   if (hasHubTerm(title, terms.ott)) return 'ott';
+  const groups = LANGUAGES.map(id => [id, terms[id]]);
+  const inTitle = countByGroup(title, groups);
+  const inText = countByGroup(text, groups);
   const scores = LANGUAGES.map(id => [id,
-    6 * Math.min(1, countHubTerms(title, ENTERTAINMENT_INDUSTRY_WORDS[id])) + 3 * countHubTerms(title, terms[id])
-    + 2 * Math.min(1, countHubTerms(text, ENTERTAINMENT_INDUSTRY_WORDS[id])) + countHubTerms(text, terms[id])]);
+    6 * Math.min(1, countHubTerms(title, ENTERTAINMENT_INDUSTRY_WORDS[id])) + 3 * inTitle[id]
+    + 2 * Math.min(1, countHubTerms(text, ENTERTAINMENT_INDUSTRY_WORDS[id])) + inText[id]]);
   const best = scores.reduce((top, row) => (row[1] > top[1] ? row : top), ['', 0]);
   if (best[1]) return best[0];
   if (hasHubTerm(text, terms.tv)) return 'tv';
   if (hasHubTerm(text, terms.ott)) return 'ott';
-  return null;
+  if (hasHubTerm(`${title} ${text}`, TV_PEOPLE)) return 'tv';
+  return hasHubTerm(title, HINDI_TITLE_WORDS) ? 'hindi' : null;
 }
 
 export function classifySport(story) {
@@ -152,8 +170,9 @@ function classifyTechnology(story, terms) {
 export function classifyHubStory(story, lane, terms = ENTERTAINMENT_TERMS) {
   switch (lane) {
     case 'entertainment': {
-      const sub = classifyEntertainment(story, terms);
-      if (!sub && hasHubTerm(titleOf(story), GAME_TERMS)) return place('gaming', 'games');
+      const named = classifyEntertainment(story, terms);
+      if (!named && hasHubTerm(titleOf(story), GAME_TERMS)) return place('gaming', 'games');
+      const sub = named || (isHollywoodTrade(story) ? 'hollywood' : null);
       // Dated, publisher-filed rows may sit in "More"; unverified ones may not.
       return sub ? place('entertainment', sub) : story?._buzzRetained ? place('entertainment', 'other') : null;
     }

@@ -32,6 +32,8 @@ export function storyWords(value) {
   return String(value ?? '').normalize('NFKC').toLowerCase()
     .replace(/[\u2018\u2019\u02bc]/g, "'").replace(/'s\b/g, '')
     .replace(/(\d)[,](\d)/g, '$1$2')
+    // "A350-1000" is one name, not two facts.
+    .replace(/\b([a-z]+\d+)-(\d+)\b/g, '$1$2')
     .split(/[^\p{L}\p{M}\p{N}.]+/u).map(word => word.replace(/^\.+|\.+$/g, ''))
     .filter(word => word && !STOP.has(word) && (word.length > 1 || /\p{N}/u.test(word))).map(stem);
 }
@@ -39,7 +41,10 @@ export function storyWords(value) {
 // Everyday headline words: weak evidence on their own.
 const GENERIC = new Set(['play', 'player', 'team', 'seri', 'series', 'match', 'plan', 'record', 'minister', 'india', 'indian', 'deal', 'stop', 'sign', 'open', 'company',
   'people', 'world', 'top', 'best', 'full', 'final', 'start', 'launch', 'show', 'post', 'live', 'model', 'time', 'use', 'back', 'next', 'high', 'low', 'miss', 'call', 'film',
-  'movie', 'price', 'share', 'state', 'govt', 'government', 'court', 'police', 'man', 'woman', 'fan', 'off', 'near', 'co', 'help'].map(stem));
+  'movie', 'price', 'share', 'state', 'govt', 'government', 'court', 'police', 'man', 'woman', 'fan', 'off', 'near', 'co', 'help',
+  // When something happens is not what happens.
+  'january', 'february', 'march', 'april', 'june', 'july', 'august', 'september', 'october', 'november', 'december', 'month', 'coming', 'upcoming', 'expect', 'debut',
+  ...Array.from({ length: 12 }, (_, index) => String(2020 + index))].map(stem));
 
 const OPPOSITES = [
   [/\b(?:reject|den(?:y|ies|ied)|dismiss|block|refus|quash|strikes? down|turns? down|defeat(?:s|ed)? (?:bill|motion))/i, /\b(?:accept|grant|approv|clear(?:s|ed)\b|pass(?:es|ed)\b|uphold|upheld|allow)/i],
@@ -63,14 +68,58 @@ function appointee(text) {
 }
 const NOT_A_PERSON = new Set(['captain', 'coach', 'skipper', 'squad', 'manager', 'boss', 'successor', 'replacement', 'former', 'ex']);
 
+/** Headline shorthand for names that are long to print. */
+const SHORT_NAMES = [[/\bman(?:chester)? (?:utd|united)\b/gi, 'Manchester United'], [/\bman city\b/gi, 'Manchester City'], [/\bspurs\b/gi, 'Tottenham']];
+const longNames = title => SHORT_NAMES.reduce((text, [short, long]) => text.replace(short, long), String(title || ''));
+
+const plainLetters = text => text.normalize('NFD').replace(/\p{M}/gu, '');
+const TEAM = "[A-Z][\\w']*(?:\\s+(?:(?:de|la|del|a)\\s+)?[A-Z][\\w']*){0,2}";
+const MATCH = new RegExp(`(${TEAM}),?\\s+(?:vs?\\.?|VS|versus|\\d{1,3}\\s?-\\s?\\d{1,3})\\s+(${TEAM})`, 'g');
+const DASHED = new RegExp(`(${TEAM})\\s?-\\s?(${TEAM})`, 'g');
+// Parts of many clubs' names, and headline words that sit beside a team.
+const NOT_A_TEAM = new Set(`real united city club fc cf rc sc ac de la del the hotspur women ladies sri new south west confirmed preview report highlights watch live reaction immediate lineups lineup
+  predicted player players ratings top team news how starting analysis tactical match video game key stats liga league cup copa`.split(/\s+/));
+const teamWords = (name, topic) => {
+  const words = name.toLowerCase().split(/\s+/);
+  if (topic.size && [...topic].every(word => words.includes(word))) return ['@'];
+  const own = words.filter(word => !NOT_A_TEAM.has(word));
+  return own.length ? own : words;
+};
+
+/** The two sides of a match, however it is written: "Arsenal v Man Utd", "Man United vs. Arsenal". '@' is the followed team. */
+function matchSides(text, topic) {
+  const plain = text
+    // "Arsenal 3 Manchester United 2" and "Arsenal - Chelsea 0-3" are scores too.
+    .replace(/\b([A-Z][\w-]*)\s+(\d{1,2})\s+([A-Z][\w-]*(?:\s+[A-Z][\w-]*)?)\s+(\d{1,2})\b/g, '$1 $2-$4 $3')
+    // "Man United player ratings vs Arsenal": the coverage words are not a team.
+    .replace(/\s+(?:(?:predicted|confirmed|possible|probable|starting|players?)\s+)*(?:ratings?|line[- ]?ups?|xi|team news|preview|prediction|highlights)\s+(?=(?:vs?\.?|versus)\s)/gi, ' ');
+  const read = regex => [...plain.matchAll(regex)].map(([, left, right]) => [teamWords(left, topic), teamWords(right, topic)]);
+  const found = read(MATCH);
+  if (found.length || !topic.size) return found;
+  // A bare dash is only a match when the followed team is on one side of it.
+  return read(DASHED).filter(([left, right]) => (left[0] === '@') !== (right[0] === '@'));
+}
+// "IND" is India and "SL" is Sri Lanka: a short form only has to start the same way.
+const sameWord = (a, b) => a === b || (a !== '@' && b !== '@' && Math.min(a.length, b.length) <= 4 && Math.min(a.length, b.length) >= 2 && a[0] === b[0]);
+const sameSide = (a, b) => a.some(one => b.some(two => sameWord(one, two)));
+const sameMatch = ([a, b], [c, d]) => (sameSide(a, c) && sameSide(b, d)) || (sameSide(a, d) && sameSide(b, c));
+
+const SCORE = /\b\d{1,2}\s?-\s?\d{1,2}\b(?!-)/;
+const BEFORE_MATCH = /\b(?:preview|prediction|line[- ]?ups?|team news|(?:how|where) to watch|playing xi|possible xi|starting xi|live stream(?:ing)?|probable|squad|to face|prepares?|expected to|aim(?:s|ing)|looks? to)\b/i;
+const AFTER_MATCH = /\b(?:ratings?|rated|highlights|match report|^report|takeaways|reaction|player stats|game analysis|beat|beats|thrash(?:es)?|cruise|victory|win over|winning|down|deadlock|draws?|held|defeat(?:ed|s)?|scores?|brace|double)\b/i;
+const phaseOf = text => (SCORE.test(text) ? 'after' : BEFORE_MATCH.test(text) ? 'before' : AFTER_MATCH.test(text) ? 'after' : '');
+const squadOf = text => (/\b(?:women|wsl|ladies)\b/i.test(text) ? 'women' : /\b(?:youth|u-?\d\ds?)\b/i.test(text) ? 'youth' : '');
+
 /** Facts that make two similar headlines different stories. */
-function facts(title) {
-  const text = title.replace(/[\u2010-\u2015]/g, '-');
+function facts(title, topic = new Set()) {
+  const text = plainLetters(longNames(title.replace(/[\u2010-\u2015]/g, '-')));
   return {
     text,
     // Scorelines and matches: "2-1", "IND vs ZIM", "3rd ODI", "Day 4".
     scores: matchAll(text, /\b\d{1,3}-\d{1,3}\b(?!-)/g),
-    fixtures: matchAll(text, /\b[A-Z][\w-]*\s+(?:vs?\.?|versus)\s+[A-Z][\w-]*/gi),
+    matches: matchSides(text, topic),
+    phase: phaseOf(text),
+    squad: squadOf(text),
     ordinals: matchAll(text, /\b\d+(?:st|nd|rd|th)\s+(?:odi|t20i?|test|match|phase|round|edition|quarter)\b|\b(?:first|second|third|fourth|fifth)\s+(?:odi|t20i?|test|phase|round)\b|\bday\s+\d+\b|\bq[1-4]\b/gi),
     sides: OPPOSITES.map(([left, right]) => [left.test(text), right.test(text)]),
     negated: NEGATED.test(text),
@@ -78,8 +127,16 @@ function facts(title) {
   };
 }
 
+const otherMatch = (a, b) => a.matches.length > 0 && b.matches.length > 0 && !a.matches.some(one => b.matches.some(two => sameMatch(one, two)));
+const sameCoverage = (a, b) => a.phase && a.phase === b.phase && a.squad === b.squad && a.ordinals.size === b.ordinals.size
+  && a.matches.length > 0 && b.matches.length > 0 && !otherMatch(a, b);
+
 function conflicts(a, b) {
-  if (disjoint(a.scores, b.scores) || disjoint(a.fixtures, b.fixtures) || disjoint(a.ordinals, b.ordinals)) return true;
+  if (disjoint(a.scores, b.scores) || otherMatch(a, b) || disjoint(a.ordinals, b.ordinals)) return true;
+  // The women's match is not the men's.
+  if (a.squad !== b.squad && a.phase && b.phase && a.matches.length && b.matches.length) return true;
+  // Line-ups and results of one match are read at different times.
+  if (a.phase && b.phase && a.phase !== b.phase && a.matches.length && b.matches.length) return true;
   // The same job title at two teams, given to two people.
   if (disjoint(a.appointee, b.appointee)) return true;
   return a.sides.some(([left, right], index) => {
@@ -87,6 +144,20 @@ function conflicts(a, b) {
     // A headline naming both sides ("rejected, then approved") conflicts with neither.
     return (left && !right && otherRight && !otherLeft) || (right && !left && otherLeft && !otherRight);
   });
+}
+
+/**
+ * Following a team: once "Deportivo vs Real Madrid" is seen, "Mbappe double in
+ * win over Deportivo" is about that match too.
+ */
+function nameOpponents(all) {
+  const opponents = new Set(all.flatMap(fact => fact.matches).filter(sides => sides.some(side => side[0] === '@')).flat().flat().filter(word => word !== '@' && word.length > 3));
+  for (const fact of all) {
+    if (fact.matches.length || !fact.phase) continue;
+    const named = [...new Set(fact.text.toLowerCase().match(/[a-z']+/g) || [])].filter(word => opponents.has(word));
+    if (named.length) fact.matches = [[['@'], named]];
+  }
+  return all;
 }
 
 /**
@@ -111,8 +182,40 @@ function subjects(docs) {
   return owner;
 }
 
+/**
+ * Names these reports write two ways: "RIL" beside "Reliance Industries",
+ * "Venezuelan" beside "Venezuela". Learned from the batch, so no list to keep.
+ */
+function spellings(titles) {
+  const initials = new Map();
+  const known = new Set();
+  for (const title of titles) {
+    const words = title.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    words.forEach(word => known.add(word.toLowerCase()));
+    words.forEach((word, at) => {
+      const next = words[at + 1];
+      if (!next || !/^\p{Lu}/u.test(word) || !/^\p{Lu}/u.test(next)) return;
+      const names = storyWords(`${word} ${next}`);
+      const key = (word[0] + next[0]).toLowerCase();
+      if (names.length === 2) initials.set(key, (initials.get(key) || new Map()).set(names.join(' '), (initials.get(key)?.get(names.join(' ')) || 0) + 1));
+    });
+  }
+  const usual = key => {
+    const [first, second] = [...(initials.get(key) || [])].sort((a, b) => b[1] - a[1]);
+    return first && first[1] >= 4 && first[1] >= 4 * (second?.[1] || 0) ? first[0].split(' ') : null;
+  };
+  return word => {
+    // Companies: the letters of the name, then L for Limited.
+    if (/^[a-z]{2}l$/.test(word)) return usual(word.slice(0, 2)) || [word];
+    if (word.length > 6 && word.endsWith('n') && known.has(word.slice(0, -1))) return storyWords(word.slice(0, -1));
+    return [word];
+  };
+}
+
 function vectorise(reports, ignored) {
-  const titles = reports.map(report => storyWords(report.title).filter(word => !ignored.has(word)));
+  const full = reports.map(report => longNames(report.title));
+  const spell = spellings(full);
+  const titles = full.map(title => storyWords(title).flatMap(spell).filter(word => !ignored.has(word)));
   const owner = subjects(titles);
   const docs = reports.map((report, at) => {
     const terms = new Map();
@@ -121,6 +224,7 @@ function vectorise(reports, ignored) {
       terms.set(word, GENERIC.has(word) ? 0.45 : 1);
       if (index) terms.set(`${words[index - 1]}+${word}`, OPTIONS.pairWeight);
     });
+    terms.titleTerms = new Set(words);
     // Aggregator feeds repeat the headline as the summary; only use real ones.
     const summary = report.summary && !String(report.summary).startsWith(String(report.title).slice(0, 40)) ? storyWords(String(report.summary).slice(0, 240)) : [];
     for (const raw of summary) {
@@ -139,13 +243,20 @@ function vectorise(reports, ignored) {
       const rarity = Math.min(OPTIONS.rarityCap, Math.log((total + 2) / (seen.get(term) + 0.5)));
       if (rarity > 0) out.set(term, weight * rarity);
     }
+    out.titleTerms = terms.titleTerms;
     return out;
   });
 }
 
-const OPTIONS = { rarityCap: 2.4, threshold: 0.3, sameSource: 0.5, gapHours: 240, minShared: 2, pairWeight: 0.25 };
+const OPTIONS = { rarityCap: 2.4, threshold: 0.29, mixedThreshold: 0.3, sameSource: 0.5, gapHours: 240, minShared: 2, pairWeight: 0.25,
+  coreSize: 3,
+  // One topic's search results share a subject; a mixed page needs stronger proof.
+  coreTopic: { share: 0.15, match: 0.3 }, coreMixed: { share: 0.25, match: 0.6 }, coreHits: 3, coreHours: 96, matchHours: 36,
+  sequelSide: 3, sequelGap: 8, oldShare: 0.6, newShare: 0.4, leak: 0.12 };
 
 const norm = vector => Math.sqrt([...vector.values()].reduce((sum, value) => sum + value * value, 0)) || 1;
+
+const hoursApart = (a, b) => Math.max(0, Math.max(a.from, b.from) - Math.min(a.to, b.to)) / HOUR;
 
 function similarity(a, b) {
   const [small, large] = a.vector.size <= b.vector.size ? [a, b] : [b, a];
@@ -156,7 +267,7 @@ function similarity(a, b) {
     if (other) { dot += value * other; if (!term.includes('+') && !GENERIC.has(term)) shared += 1; }
   }
   if (shared < OPTIONS.minShared) return 0;
-  const gap = Math.max(0, Math.max(a.from, b.from) - Math.min(a.to, b.to)) / HOUR;
+  const gap = hoursApart(a, b);
   // One site repeating a headline shape ("Dream11 prediction…") is a series, not a story.
   const sameSource = a.sources.size === 1 && b.sources.size === 1 && [...a.sources][0] === [...b.sources][0];
   return (dot / (a.norm * b.norm)) * Math.max(0.4, 1 - gap / OPTIONS.gapHours) * (sameSource ? OPTIONS.sameSource : 1);
@@ -166,7 +277,84 @@ function merge(a, b) {
   const vector = new Map(a.vector);
   for (const [term, value] of b.vector) vector.set(term, (vector.get(term) || 0) + value);
   return { members: [...a.members, ...b.members], vector, norm: norm(vector), from: Math.min(a.from, b.from), to: Math.max(a.to, b.to),
-    sources: new Set([...a.sources, ...b.sources]), facts: [...a.facts, ...b.facts] };
+    sources: new Set([...a.sources, ...b.sources]), facts: [...a.facts, ...b.facts], titles: [...a.titles, ...b.titles] };
+}
+
+/**
+ * Second look at reports left on their own. A short or oddly worded headline
+ * scores low on overall similarity, yet clearly belongs to a story when most of
+ * its words are the ones that story's headlines keep using.
+ */
+function gather(found, allowed, core) {
+  // Previews of one match are one story, and so are its scores and ratings.
+  const clusters = [];
+  for (const cluster of found) {
+    const at = clusters.findIndex(other => hoursApart(cluster, other) <= OPTIONS.matchHours && allowed(cluster, other)
+      && cluster.facts.some(a => other.facts.some(b => sameCoverage(a, b))));
+    if (at < 0) clusters.push(cluster);
+    else clusters[at] = merge(clusters[at], cluster);
+  }
+  const titleTerms = cluster => cluster.titles.flatMap(terms => [...terms]);
+  const spread = new Map();
+  clusters.forEach(cluster => cluster.titles.forEach(terms => terms.forEach(term => spread.set(term, (spread.get(term) || 0) + 1))));
+  const weigh = term => (GENERIC.has(term) ? 0.45 : 1) * Math.min(OPTIONS.rarityCap, Math.log((spread.total + 2) / (spread.get(term) + 0.5)));
+  spread.total = clusters.reduce((sum, cluster) => sum + cluster.members.length, 0);
+  const cores = new Map();
+  const coreOf = cluster => {
+    if (!cores.has(cluster)) {
+      const count = new Map();
+      titleTerms(cluster).forEach(term => count.set(term, (count.get(term) || 0) + 1));
+      cores.set(cluster, new Set([...count].filter(([, n]) => n >= Math.max(2, core.share * cluster.members.length)).map(([term]) => term)));
+    }
+    return cores.get(cluster);
+  };
+  const big = clusters.filter(cluster => cluster.members.length >= OPTIONS.coreSize);
+  let rest = clusters.filter(cluster => cluster.members.length < OPTIONS.coreSize);
+  const added = new Map(big.map(cluster => [cluster, []]));
+  rest = rest.filter(cluster => {
+    let top = null;
+    for (const story of big) {
+      if (hoursApart(cluster, story) > OPTIONS.coreHours || !allowed(cluster, story)) continue;
+      const fits = cluster.titles.map(terms => {
+        const own = [...terms];
+        const hit = own.filter(term => coreOf(story).has(term));
+        const part = hit.reduce((sum, term) => sum + weigh(term), 0) / (own.reduce((sum, term) => sum + weigh(term), 0) || 1);
+        return hit.filter(term => !GENERIC.has(term)).length >= OPTIONS.coreHits ? part : 0;
+      });
+      const fit = Math.min(...fits);
+      if (fit >= core.match && fit > (top?.fit || 0)) top = { fit, story };
+    }
+    if (top) added.get(top.story).push(cluster);
+    return !top;
+  });
+  const out = big.map(story => added.get(story).reduce(merge, story));
+  return [...out, ...rest];
+}
+
+/**
+ * Two events on one subject share most of their words: a parachute test, then a
+ * capsule test for the same spacecraft. Split a story where, after a quiet spell,
+ * the word its earlier headlines kept using gives way to a new one. Both signs are
+ * needed: a follow-up keeps the old word, and a second angle arrives alongside.
+ */
+function splitSequels(cluster, list) {
+  const rows = cluster.members.map((member, index) => ({ member, at: Number(list[member].publishedAt) || 0, terms: cluster.titles[index] })).sort((a, b) => a.at - b.at);
+  const { sequelSide, sequelGap, oldShare, newShare, leak } = OPTIONS;
+  const shareOf = (part, term) => part.filter(row => row.terms.has(term)).length / part.length;
+  const words = [...new Set(rows.flatMap(row => [...row.terms]))].filter(term => !GENERIC.has(term));
+  let best = null;
+  for (let cut = sequelSide; cut <= rows.length - sequelSide; cut += 1) {
+    if ((rows[cut].at - rows[cut - 1].at) / HOUR < sequelGap) continue;
+    const [before, after] = [rows.slice(0, cut), rows.slice(cut)];
+    const gone = words.filter(term => shareOf(before, term) >= oldShare && shareOf(after, term) <= leak).sort((a, b) => shareOf(before, b) - shareOf(before, a))[0];
+    const fresh = words.filter(term => shareOf(after, term) >= newShare && shareOf(before, term) <= leak).sort((a, b) => shareOf(after, b) - shareOf(after, a))[0];
+    if (!gone || !fresh) continue;
+    const strength = shareOf(before, gone) + shareOf(after, fresh);
+    if (strength > (best?.strength || 0)) best = { strength, cut, gone, fresh };
+  }
+  if (!best) return [cluster.members];
+  const late = rows.filter((row, index) => (row.terms.has(best.gone) ? false : row.terms.has(best.fresh) || index >= best.cut)).map(row => row.member);
+  return [cluster.members.filter(member => !late.includes(member)), late];
 }
 
 /**
@@ -174,13 +362,15 @@ function merge(a, b) {
  * Agglomerative on cluster centroids: the shared vocabulary of a growing story
  * dominates, so a stray word in one headline cannot chain two stories together.
  */
-export function groupStoryReports(reports, { ignoreWords = [], threshold = OPTIONS.threshold } = {}) {
+export function groupStoryReports(reports, { ignoreWords = [], threshold = ignoreWords.some(Boolean) ? OPTIONS.threshold : OPTIONS.mixedThreshold } = {}) {
   const list = (Array.isArray(reports) ? reports : []).filter(report => report && String(report.title || '').trim());
   if (list.length < 2) return list.map(report => [report]);
-  const ignored = new Set(ignoreWords.flatMap(storyWords));
+  const ignored = new Set(ignoreWords.map(longNames).flatMap(storyWords));
+  const topic = new Set(ignoreWords.length === 1 ? plainLetters(longNames(ignoreWords[0])).toLowerCase().split(/\s+/).filter(word => word && word !== 'fc') : []);
+  const known = nameOpponents(list.map(report => facts(String(report.title), topic)));
   let clusters = vectorise(list, ignored).map((vector, index) => {
     const at = Number(list[index].publishedAt) || 0;
-    return { members: [index], vector, norm: norm(vector), from: at, to: at, sources: new Set([String(list[index].source || '').toLowerCase()]), facts: [facts(String(list[index].title))] };
+    return { members: [index], vector, norm: norm(vector), from: at, to: at, sources: new Set([String(list[index].source || '').toLowerCase()]), facts: [known[index]], titles: [vector.titleTerms] };
   });
   const allowed = (a, b) => !a.facts.some(left => b.facts.some(right => conflicts(left, right)));
   const scoreOf = (a, b) => { const score = similarity(a, b); return score >= threshold && allowed(a, b) ? score : 0; };
@@ -212,8 +402,8 @@ export function groupStoryReports(reports, { ignoreWords = [], threshold = OPTIO
       }
     }
   }
-  clusters = clusters.filter(Boolean);
-  return clusters.map(cluster => cluster.members.sort((a, b) => a - b).map(index => list[index]));
+  clusters = gather(clusters.filter(Boolean), allowed, ignored.size ? OPTIONS.coreTopic : OPTIONS.coreMixed);
+  return clusters.flatMap(cluster => splitSequels(cluster, list)).map(members => members.sort((a, b) => a - b).map(index => list[index]));
 }
 
 export const __storyGroupingInternalsForTest = { OPTIONS, conflicts, facts, storyWords };

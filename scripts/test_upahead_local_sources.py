@@ -20,6 +20,9 @@ class LocalSources(unittest.TestCase):
         self.assertIsNone(classify_retail_offer('LuLu India sale in Kochi', acquisition_location='Chennai'))
         self.assertIsNone(classify_retail_offer('Hypermax Oman stores discount in Muscat', acquisition_location='online-oman'))
         self.assertEqual(classify_retail_offer('Hypermax Oman app-only offer in Seeb')['offerChannel'], 'online')
+        croma = classify_retail_offer('Croma Black Friday sale: Check offers on iPhones', acquisition_location='online-india')
+        self.assertEqual((croma['retailerId'], croma['offerChannel']), ('croma', 'online'))
+        self.assertEqual(classify_retail_offer('Amazon India sale in Mumbai', acquisition_location='online-india')['city'], 'Mumbai')
         self.assertEqual(classify_retail_offer('eXtra Oman sale across Oman')['offerChannel'], 'offline')
 
     def test_collector_preserves_actual_publisher_and_rejects_other_city(self):
