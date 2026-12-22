@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": 1797907352076,
-  "contentHash": "6c2ad308d996",
+  "fetchedAt": 1797923170595,
+  "contentHash": "bb7ab7f0a94d",
   "items": [
     {
       "title": "Chennai Power Cut On Dec 22: Several Areas To Face 5-Hour Electricity Outage On Tuesday; Check Affected Places",
@@ -29,7 +29,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.7,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797849843763,
       "contentClass": "upahead_alert",
       "lifecycle": {
@@ -70,7 +70,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.7,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797907352076,
       "contentClass": "upahead_alert",
       "lifecycle": {
@@ -111,7 +111,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.7,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797849843763,
       "contentClass": "upahead_alert",
       "lifecycle": {
@@ -152,7 +152,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.7,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797849843763,
       "contentClass": "upahead_alert",
       "lifecycle": {
@@ -193,13 +193,99 @@
       "suppressionReason": null,
       "actionabilityScore": 0.7,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797907352076,
       "contentClass": "upahead_alert",
       "lifecycle": {
         "contentClass": "upahead_alert",
         "displayUntil": 1797964200000,
         "archiveUntil": 1798569000000,
+        "retentionReason": "expiryAt",
+        "isVisible": true,
+        "isActionValid": true,
+        "withinSevenDayHorizon": true,
+        "plannerPastGraceHours": 6,
+        "plannerEligibleByLifecycle": true
+      }
+    },
+    {
+      "title": "Chennai Sewage Shutdown on December 22 and 23, 2026: Affected Areas",
+      "summary": "Chennai Sewage Shutdown on December 22 and 23, 2026: Affected Areas    LiveChennai",
+      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE04dUJMYjBSTWtsaXhkX1hLeXk2VnlRQUpjNmlsZHVoZnUtMVV5bFI1WHRPUkxPcDJYYl9fdmNuTTNkQTRwT09QV2VRaVliNG9KV2M2a0JSNV82WDFPYlpsb3Jsc1ZuZw?oc=5",
+      "source": "LiveChennai",
+      "sourceUrl": "https://www.livechennai.com",
+      "sourceAuthority": "news_report",
+      "sourceGroup": "google_news",
+      "category": "civic",
+      "publishedAt": 1797913507000,
+      "eventStartAt": 1797897600000,
+      "eventEndAt": null,
+      "expiryAt": 1797964200000,
+      "dateConfidence": "inferred",
+      "dateSource": "title_or_summary",
+      "datePrecision": "day",
+      "eventDateKey": "2026-12-22",
+      "acquisitionLocation": "Chennai",
+      "city": "Chennai",
+      "region": "tn",
+      "localityScore": 1.0,
+      "language": "en",
+      "id": "f1cf357410f0a4e7",
+      "suppressionReason": null,
+      "actionabilityScore": 0.7,
+      "plannerEligible": true,
+      "observedAt": 1797923170595,
+      "firstVisibleAt": 1797923170595,
+      "contentClass": "upahead_alert",
+      "lifecycle": {
+        "contentClass": "upahead_alert",
+        "displayUntil": 1797964200000,
+        "archiveUntil": 1798569000000,
+        "retentionReason": "expiryAt",
+        "isVisible": true,
+        "isActionValid": true,
+        "withinSevenDayHorizon": true,
+        "plannerPastGraceHours": 6,
+        "plannerEligibleByLifecycle": true
+      }
+    },
+    {
+      "id": "ca26a50baca79d9e5f6e10c9",
+      "title": "Muscat weather warning: Alert for Sea State",
+      "url": "https://met.caa.gov.om/en/home/",
+      "source": "Oman CAA Meteorology",
+      "sourceUrl": "https://met.caa.gov.om/en/home/",
+      "sourceGroup": "oman-warnings",
+      "sourceAuthority": "official",
+      "city": "Muscat",
+      "region": "oman",
+      "localityScore": 1,
+      "affectedLocations": [
+        "Muscat"
+      ],
+      "category": "weather_alerts",
+      "publishedAt": 1797918060000,
+      "observedAt": 1797923170595,
+      "dateSource": "structured_source",
+      "dateConfidence": "exact",
+      "suppressionReason": null,
+      "displayEligible": true,
+      "actionabilityScore": 0.8,
+      "language": "en-US",
+      "occurrenceId": "oman-warnings:590a7613-ab68-4f19-85dd-6fa678f70e73",
+      "eventStartAt": 1797912000000,
+      "eventEndAt": 1798084800000,
+      "expiryAt": 1798084800000,
+      "datePrecision": "time",
+      "plannerEligible": true,
+      "summary": "What should I expect? • Moderate sea conditions with wave heights between 1.5 to 2.25 meters. • Some disruption to marine activities, particularly for small craft. • Possible minor flooding in coastal areas during high tide, but limited damage. • Present high wind speed may worsen the scenario. • Increased difficulty for fishing operations, especially for boats with low freeboards. • Avoid sailing in small boats; stay within safe harbor areas if necessary. • Fishermen should exercise caution and consider operating closer to the shore. • Postpone water-based leisure activities if you’re unsure of your abilities. • Monitor the weather conditions regularly as wave heights can increase quickly in poor weather.",
+      "venue": "ALJAZIR-SADAH nearshore-north,ALJAZIR-SADAH nearshore-south,BAYAH-MUSCAT nearshore-north,BAYAH-MUSCAT nearshore-south,BAYAH-MUSCAT offshore-north,BAYAH-MUSCAT offshore-south,MADRAKAH-ALJAZIR nearshore-north,MADRAKAH-ALJAZIR nearshore-south,MADRAKAH-ALJAZIR offshore-north,MASIRAH-MADRAKAH nearshore-north,MASIRAH-MADRAKAH nearshore-south,MASIRAH-MADRAKAH offshore-north,MASIRAH-MADRAKAH offshore-south,MUSANDAM EAST nearshore-north,MUSANDAM EAST nearshore-south,MUSANDAM EAST offshore-north,MUSANDAM EAST offshore-south,MUSANDAM WEST,MUSCAT-SUR nearshore-north,MUSCAT-SUR nearshore-south,MUSCAT-SUR offshore-north,MUSCAT-SUR offshore-south,MUSCAT VICINITY nearshore-north,MUSCAT VICINITY nearshore-south,MUSCAT VICINITY offshore-north,MUSCAT VICINITY offshore-south,SADAH-DHALKUT nearshore-north,SADAH-DHALKUT nearshore-south,SUR-MASIRAH nearshore-north,SUR-MASIRAH nearshore-south,SUR-MASIRAH offshore-north,SUR-MASIRAH offshore-south",
+      "firstVisibleAt": 1797923170595,
+      "contentClass": "upahead_alert",
+      "lifecycle": {
+        "contentClass": "upahead_alert",
+        "displayUntil": 1798084800000,
+        "archiveUntil": 1798689600000,
         "retentionReason": "expiryAt",
         "isVisible": true,
         "isActionValid": true,
@@ -234,7 +320,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.7,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797839833299,
       "contentClass": "upahead_alert",
       "lifecycle": {
@@ -275,13 +361,218 @@
       "suppressionReason": null,
       "actionabilityScore": 0.7,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797839833299,
       "contentClass": "upahead_alert",
       "lifecycle": {
         "contentClass": "upahead_alert",
         "displayUntil": 1797954215000,
         "archiveUntil": 1798559015000,
+        "retentionReason": "expiryAt",
+        "isVisible": true,
+        "isActionValid": true,
+        "withinSevenDayHorizon": true,
+        "plannerPastGraceHours": 6,
+        "plannerEligibleByLifecycle": false
+      }
+    },
+    {
+      "title": "Heavy rain forecast in 15 Tamil Nadu districts, Chennai may receive evening showers",
+      "summary": "Heavy rain forecast in 15 Tamil Nadu districts, Chennai may receive evening showers    DD News",
+      "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNR0xmN0xIdWVyamhtZU1kQVFISUZKWUllcG9nZkdHOUhIU2JrV095bmJMdmpXM1ViaU96OGZnb1dYRlhBNkNBQ0xoTFdVOFNtazdyRTBIZjZ5c3BsSHZ6RXI2TTgxb0hCcTloNUdSM2I3b3NMN3RLS3FuazNZTG16TVNCbFJwd2ZzbUlncHR3UnNrXzl1Y1FIbC1fT1VWUTRYY1ZiY0JYd0xYUG50?oc=5",
+      "source": "DD News",
+      "sourceUrl": "https://ddnews.gov.in",
+      "sourceAuthority": "news_report",
+      "sourceGroup": "google_news",
+      "category": "weather_alerts",
+      "publishedAt": 1797880386000,
+      "eventStartAt": null,
+      "eventEndAt": null,
+      "expiryAt": 1798009986000,
+      "dateConfidence": "unknown",
+      "dateSource": "none",
+      "datePrecision": null,
+      "eventDateKey": null,
+      "acquisitionLocation": "Chennai",
+      "city": "Chennai",
+      "region": "tn",
+      "localityScore": 1.0,
+      "language": "en",
+      "id": "1140d4e7c72ca3da",
+      "suppressionReason": null,
+      "actionabilityScore": 0.7,
+      "plannerEligible": true,
+      "observedAt": 1797923170595,
+      "firstVisibleAt": 1797923170595,
+      "contentClass": "upahead_alert",
+      "lifecycle": {
+        "contentClass": "upahead_alert",
+        "displayUntil": 1798009986000,
+        "archiveUntil": 1798614786000,
+        "retentionReason": "expiryAt",
+        "isVisible": true,
+        "isActionValid": true,
+        "withinSevenDayHorizon": true,
+        "plannerPastGraceHours": 6,
+        "plannerEligibleByLifecycle": false
+      }
+    },
+    {
+      "title": "Chennai Weather LATEST Update: Rain Alert For Southern Districts, Chennai To Remain Dry",
+      "summary": "Chennai Weather LATEST Update: Rain Alert For Southern Districts, Chennai To Remain Dry    Asianet Newsable",
+      "url": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxPODdJeUNzSUNwbnptQVdORC1vN09tLXp6YThHUHFqUW1jbUlhY09xVHo3aGlWcFJIV2pXcDg2ZE9YQ2JUcTVVZVFfWkZmWEgyNUdOdmVNUTRVN0NZNjg5dG85SFgyRjJGSzBOUS1mdUJhcFEwb3BKUmgyc2t6RXZxWFVIWWFuOGpLOVoxUFUzX0paRUVZOF9qY3AzazFIb05NZG9saHhvVUxuV0NiNGN5LTZiQ2JzTzFHQTBuTzB6bGFEOFVuM09wbDJRV1NsdHV0UV9zcmpqMnJOODNj0gHiAUFVX3lxTE1Ccy1Nbl9RalJob3pFbENuMmoydDhOTWVIWnpyLTBSNjFYSk1RaGwyZkVSMHBKVkpaYTEtTXVQODVlbE5aYTQ3ZzA3ai1sZHlfVERiSlNlazVhbnRlbkN4SnFpSE9uaXpuNllqdEVWdW4xRDhuSXh5SGpyM1hwQXBublkzYnZPTmlJM0VCQjVMY1JIX2RadUFwN2Qyc2QwODE4Sk1RZzBCTk44SkhJWUs0QXFDSG1wV2JoX2N3di11Z2JScElGdEltVWFURVFsam5xVmxTVFYwOXdzNEZ6Y3ppX1E?oc=5",
+      "source": "Asianet Newsable",
+      "sourceUrl": "https://newsable.asianetnews.com",
+      "sourceAuthority": "news_report",
+      "sourceGroup": "google_news",
+      "category": "weather_alerts",
+      "publishedAt": 1797910544000,
+      "eventStartAt": null,
+      "eventEndAt": null,
+      "expiryAt": 1798040144000,
+      "dateConfidence": "unknown",
+      "dateSource": "none",
+      "datePrecision": null,
+      "eventDateKey": null,
+      "acquisitionLocation": "Chennai",
+      "city": "Chennai",
+      "region": "tn",
+      "localityScore": 1.0,
+      "language": "en",
+      "id": "2ee92e26b991c7da",
+      "suppressionReason": null,
+      "actionabilityScore": 0.7,
+      "plannerEligible": true,
+      "observedAt": 1797923170595,
+      "firstVisibleAt": 1797923170595,
+      "contentClass": "upahead_alert",
+      "lifecycle": {
+        "contentClass": "upahead_alert",
+        "displayUntil": 1798040144000,
+        "archiveUntil": 1798644944000,
+        "retentionReason": "expiryAt",
+        "isVisible": true,
+        "isActionValid": true,
+        "withinSevenDayHorizon": true,
+        "plannerPastGraceHours": 6,
+        "plannerEligibleByLifecycle": false
+      }
+    },
+    {
+      "title": "Power Shutdown Areas in Chennai - Wednesday (23.12.2026)",
+      "summary": "Power Shutdown Areas in Chennai - Wednesday (23.12.2026)    LiveChennai",
+      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFB2dzlSVFM2bDRCNVQzVTZLdFhTVTZrTzNJdGYyaGZ2OEVkbUllVXdJOFFlREZYbHhIdUZZalRVMWhFSjhoR3FaTjdfWTBQYkFlZjdqNTJrTTVHZFNlRW5PR2xRamNtNkNZeW5xblV3Zw?oc=5",
+      "source": "LiveChennai",
+      "sourceUrl": "https://www.livechennai.com",
+      "sourceAuthority": "news_report",
+      "sourceGroup": "google_news",
+      "category": "alerts",
+      "publishedAt": 1797911223000,
+      "eventStartAt": null,
+      "eventEndAt": null,
+      "expiryAt": 1798040823000,
+      "dateConfidence": "unknown",
+      "dateSource": "none",
+      "datePrecision": null,
+      "eventDateKey": null,
+      "acquisitionLocation": "Chennai",
+      "city": "Chennai",
+      "region": "tn",
+      "localityScore": 1.0,
+      "language": "en",
+      "id": "9567f54eb3571b41",
+      "suppressionReason": null,
+      "actionabilityScore": 0.7,
+      "plannerEligible": true,
+      "observedAt": 1797923170595,
+      "firstVisibleAt": 1797923170595,
+      "contentClass": "upahead_alert",
+      "lifecycle": {
+        "contentClass": "upahead_alert",
+        "displayUntil": 1798040823000,
+        "archiveUntil": 1798645623000,
+        "retentionReason": "expiryAt",
+        "isVisible": true,
+        "isActionValid": true,
+        "withinSevenDayHorizon": true,
+        "plannerPastGraceHours": 6,
+        "plannerEligibleByLifecycle": false
+      }
+    },
+    {
+      "title": "Power Shutdown Areas in Chennai - Wednesday (23.12.2026)",
+      "summary": "Power Shutdown Areas in Chennai - Wednesday (23.12.2026)    LiveChennai",
+      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFB2dzlSVFM2bDRCNVQzVTZLdFhTVTZrTzNJdGYyaGZ2OEVkbUllVXdJOFFlREZYbHhIdUZZalRVMWhFSjhoR3FaTjdfWTBQYkFlZjdqNTJrTTVHZFNlRW5PR2xRamNtNkNZeW5xblV3Zw?oc=5",
+      "source": "LiveChennai",
+      "sourceUrl": "https://www.livechennai.com",
+      "sourceAuthority": "news_report",
+      "sourceGroup": "google_news",
+      "category": "civic",
+      "publishedAt": 1797911223000,
+      "eventStartAt": null,
+      "eventEndAt": null,
+      "expiryAt": 1798040823000,
+      "dateConfidence": "unknown",
+      "dateSource": "none",
+      "datePrecision": null,
+      "eventDateKey": null,
+      "acquisitionLocation": "Chennai",
+      "city": "Chennai",
+      "region": "tn",
+      "localityScore": 1.0,
+      "language": "en",
+      "id": "9567f54eb3571b41",
+      "suppressionReason": null,
+      "actionabilityScore": 0.7,
+      "plannerEligible": true,
+      "observedAt": 1797923170595,
+      "firstVisibleAt": 1797923170595,
+      "contentClass": "upahead_alert",
+      "lifecycle": {
+        "contentClass": "upahead_alert",
+        "displayUntil": 1798040823000,
+        "archiveUntil": 1798645623000,
+        "retentionReason": "expiryAt",
+        "isVisible": true,
+        "isActionValid": true,
+        "withinSevenDayHorizon": true,
+        "plannerPastGraceHours": 6,
+        "plannerEligibleByLifecycle": false
+      }
+    },
+    {
+      "title": "Chennai Sewage Shutdown: Seven Pumping Stations in Teynampet and Adyar Halted for 24 Hours",
+      "summary": "Chennai Sewage Shutdown: Seven Pumping Stations in Teynampet and Adyar Halted for 24 Hours    theopenpress.in",
+      "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxQM0hkUGNscHJncDJlcE9xREl1Z3ROSElqUkpoQkJKVjJqc0VNSk9uM2RlLXB1STNhSjB1VzBERWFVOUI5d1Y3RmdabmFWR1pWRGNpMTZSWDFmbHdheWFQUUtoYnNKRU5tNXRJNGNtUGZxLXFsaUl4MDI1Tl94UUZBaWhWM1BUQ1Fjb3A2ejRxTU1jTHZuWnFmY0NHbHRueGRDYUNQSThJLXhXd1d1VXV5UTVPenF6MkRHcFUxdXBB?oc=5",
+      "source": "theopenpress.in",
+      "sourceUrl": "https://theopenpress.in",
+      "sourceAuthority": "news_report",
+      "sourceGroup": "google_news",
+      "category": "civic",
+      "publishedAt": 1797922552000,
+      "eventStartAt": null,
+      "eventEndAt": null,
+      "expiryAt": 1798052152000,
+      "dateConfidence": "unknown",
+      "dateSource": "none",
+      "datePrecision": null,
+      "eventDateKey": null,
+      "acquisitionLocation": "Chennai",
+      "city": "Chennai",
+      "region": "tn",
+      "localityScore": 1.0,
+      "language": "en",
+      "id": "c74cfc7bf00cf3d9",
+      "suppressionReason": null,
+      "actionabilityScore": 0.7,
+      "plannerEligible": true,
+      "observedAt": 1797923170595,
+      "firstVisibleAt": 1797923170595,
+      "contentClass": "upahead_alert",
+      "lifecycle": {
+        "contentClass": "upahead_alert",
+        "displayUntil": 1798052152000,
+        "archiveUntil": 1798656952000,
         "retentionReason": "expiryAt",
         "isVisible": true,
         "isActionValid": true,
@@ -316,7 +607,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.7,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797839833299,
       "contentClass": "upahead_alert",
       "lifecycle": {
@@ -357,7 +648,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797441597735,
       "contentClass": "upahead_event",
       "lifecycle": {
@@ -447,7 +738,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797839833299,
       "contentClass": "upahead_event",
       "lifecycle": {
@@ -488,7 +779,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797839833299,
       "contentClass": "upahead_event",
       "lifecycle": {
@@ -1092,6 +1383,47 @@
       }
     },
     {
+      "title": "South Indian OTT Releases This Week (Dec 21-27, 2026): 12 New Movies And Shows On ZEE5, Netflix, And More",
+      "summary": "South Indian OTT Releases This Week (Dec 21-27, 2026): 12 New Movies And Shows On ZEE5, Netflix, And More    Esquire India",
+      "url": "https://news.google.com/rss/articles/CBMi8AFBVV95cUxOVEpZQmdsTkRBak8xWlZJUV9oUlRQYkppNVJYSEVHYW9QWTk4dVljVDNrYjRoVVFfejBadXJfM0VKSmlpR0ZIeGZRZHJXQ3dleUFMUzdHdFJTM2s5VGRoUUMtUHQtZXhhTnE3U2p5bWVyVjM5RWFUMTl2OHdqdHVFYmcxRmJ3bkxfRmVpbDQtd3NmY3BiMGFQTGlPNzMxRmFkTXBncURsbzBldGJaTzFWRHl3aGY3MWdJQ2FyWmtCdnFCeGRxZjMyc3h1c0FrcWZ1TTB5Wjk5SnlpbXBDUU5zN29Xdm1jTW9wenEtb0JoY3XSAf4BQVVfeXFMTUNFeE5hOXpHOFlpb2xEaXI0VG1WeVJLWWR1S0M1YWNqeVZWY0ZyTi1wbTYwS2poNmh5UmJzZm9JVU10V2RJeHI4WjNGdGhFNVBGSTBaNWhNS1BxbWQ5WmhVQzBqRzN0UTU1N1RzX0p1UVNMODFTaGpTVlh0N1NnVnpfVk5oQTczekMzVFhSLUh6dkl3akJlaGNSZmV2cHdmX09ia3REN1ItV0JjbWphVVptRjBkT2ZGbktKQjVhZ3MzemhoMUNiendhNk9IdjFJQWlrZEY5bVRRVVBaOVE4aXhUeVhfcENzaHNId2c2RmJyS0xuVmFVTVk0bVZ6d1E?oc=5",
+      "source": "Esquire India",
+      "sourceUrl": "https://www.esquireindia.co.in",
+      "sourceAuthority": "retailer_or_news",
+      "sourceGroup": "google_news",
+      "category": "movies",
+      "publishedAt": 1797916178000,
+      "eventStartAt": 1797811200000,
+      "eventEndAt": 1798416000000,
+      "expiryAt": 1798416000000,
+      "dateConfidence": "range",
+      "dateSource": "title_or_summary",
+      "datePrecision": "day",
+      "eventDateKey": "2026-12-21",
+      "acquisitionLocation": "India",
+      "city": null,
+      "region": "india",
+      "localityScore": 0.5,
+      "language": "en",
+      "id": "1e04a479b240ddab",
+      "suppressionReason": null,
+      "actionabilityScore": 0.5,
+      "plannerEligible": true,
+      "observedAt": 1797923170595,
+      "firstVisibleAt": 1797923170595,
+      "contentClass": "upahead_event",
+      "lifecycle": {
+        "contentClass": "upahead_event",
+        "displayUntil": 1798416000000,
+        "archiveUntil": 1799020800000,
+        "retentionReason": "expiryAt",
+        "isVisible": true,
+        "isActionValid": true,
+        "withinSevenDayHorizon": true,
+        "plannerPastGraceHours": 6,
+        "plannerEligibleByLifecycle": true
+      }
+    },
+    {
       "title": "Hindi OTT This Week: New Movies to Watch From December 21 to 27",
       "summary": "Hindi OTT This Week: New Movies to Watch From December 21 to 27    Pratidin Time",
       "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxOcTNoMFBMV1JJRUI3TXJhbndxcy1CQWJCV1g1VGFRZzRyeVhyQmN1aDA3T2tuLXQwSU5SNkxLRTNSeUZsWUFPeTJPT0pjZ3hmR0NfRjdlWXFkMUJKcTd3M3RtMUJ6dTd5SkJleWZQOEw0eFI1MVc4ZEFEbVFWWGtCUmRvOW5QSnB3Y1JYZ21XRVBFQ2YzMUkyZ2g2dWtHUThkdGZvcDVnTlA2dGNDd0hTT3BPSGLSAbQBQVVfeXFMTnEzaDBQTFdSSUVCN01yYW53cXMtQkFiQldYNVRhUWc0cnlYckJjdWgwN09rbi10MElOUjZMS0UzUnlGbFlBT3kyT09KY2d4ZkdDX0Y3ZVlxZDFCSnE3dzN0bTFCenU3eUpCZXlmUDhMNHhSNTFXOGRBRG1RVlhrQlJkbzluUEpwd2NSWGdtV0VQRUNmMzFJMmdoNnVrR1E4ZHRmb3A1Z05QNnRjQ3dIU09wT0hi?oc=5",
@@ -1117,7 +1449,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797875838666,
       "contentClass": "upahead_event",
       "lifecycle": {
@@ -1158,7 +1490,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797769655855,
       "contentClass": "upahead_event",
       "lifecycle": {
@@ -1199,7 +1531,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797682850790,
       "contentClass": "upahead_event",
       "lifecycle": {
@@ -1387,7 +1719,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.6,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797875838666,
       "contentClass": "upahead_event",
       "lifecycle": {
@@ -1435,7 +1767,7 @@
         "isActionValid": true,
         "withinSevenDayHorizon": true,
         "plannerPastGraceHours": 6,
-        "plannerEligibleByLifecycle": true
+        "plannerEligibleByLifecycle": false
       }
     },
     {
@@ -1464,7 +1796,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797678173418,
       "contentClass": "upahead_event",
       "lifecycle": {
@@ -1500,13 +1832,13 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797812862835,
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1798512152076,
-        "archiveUntil": 1799116952076,
+        "displayUntil": 1798527970595,
+        "archiveUntil": 1799132770595,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -3067,7 +3399,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797657545721,
       "contentClass": "upahead_event",
       "lifecycle": {
@@ -3149,7 +3481,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797839833299,
       "contentClass": "upahead_event",
       "lifecycle": {
@@ -4237,7 +4569,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797657545721,
       "contentClass": "upahead_event",
       "lifecycle": {
@@ -4278,7 +4610,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797792829653,
       "contentClass": "upahead_event",
       "lifecycle": {
@@ -4319,7 +4651,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": true,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "firstVisibleAt": 1797554468544,
       "contentClass": "upahead_event",
       "lifecycle": {
@@ -4373,7 +4705,7 @@
   ],
   "quarantinedItems": [],
   "contractVersion": "upahead-lifecycle-v1",
-  "generatedAt": 1797907352076,
+  "generatedAt": 1797923170595,
   "horizon": {
     "lookaheadDays": 7,
     "eventPastGraceHours": 24,
@@ -4382,6 +4714,46 @@
     "offerFallbackHours": 48
   },
   "pendingItems": [
+    {
+      "title": "Rajinikanth-starrer Kabali returns to theatres on December 31, 10 years after its release; film gets a shorter cut",
+      "summary": "Producer Kalaippuli S Thanu has announced that Pa Ranjith’s gangster drama will be re-released worldwide on December 31, 10 years after it first hit screens.",
+      "url": "https://www.hindustantimes.com/entertainment/tamil-cinema/rajinikanthstarrer-kabali-returns-to-theatres-on-december-31-10-years-after-its-release-film-gets-a-shorter-cut-pa-ranjith-101797907146290.html",
+      "source": "Hindustan Times Tamil",
+      "sourceUrl": "https://www.hindustantimes.com/entertainment/tamil-cinema/rajinikanthstarrer-kabali-returns-to-theatres-on-december-31-10-years-after-its-release-film-gets-a-shorter-cut-pa-ranjith-101797907146290.html",
+      "sourceAuthority": "retailer_or_news",
+      "sourceGroup": "hindustan_times",
+      "category": "movies",
+      "publishedAt": 1797908566000,
+      "eventStartAt": 1798675200000,
+      "eventEndAt": null,
+      "expiryAt": 1798761600000,
+      "dateConfidence": "inferred",
+      "dateSource": "title_or_summary",
+      "datePrecision": "day",
+      "eventDateKey": "2026-12-31",
+      "acquisitionLocation": "India",
+      "city": null,
+      "region": "india",
+      "localityScore": 0.5,
+      "language": "en",
+      "id": "3a6180f8a87e758e",
+      "suppressionReason": null,
+      "actionabilityScore": 0.5,
+      "plannerEligible": false,
+      "observedAt": 1797923170595,
+      "contentClass": "upahead_event",
+      "lifecycle": {
+        "contentClass": "upahead_event",
+        "displayUntil": 1798761600000,
+        "archiveUntil": 1799366400000,
+        "retentionReason": "expiryAt",
+        "isVisible": false,
+        "isActionValid": true,
+        "withinSevenDayHorizon": false,
+        "plannerPastGraceHours": 6,
+        "plannerEligibleByLifecycle": false
+      }
+    },
     {
       "title": "Samay Raina Is Kevin Hart’s Hindi Voice in Jumanji: Open World, India Release on 31 December",
       "summary": "Samay Raina Is Kevin Hart’s Hindi Voice in Jumanji: Open World, India Release on 31 December    EkSukoon",
@@ -4483,7 +4855,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": false,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
@@ -4638,7 +5010,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": false,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
@@ -4748,7 +5120,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": false,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
@@ -5258,7 +5630,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.9,
       "plannerEligible": false,
-      "observedAt": 1797907352076,
+      "observedAt": 1797923170595,
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
@@ -6036,7 +6408,7 @@
       "sourceAuthority": "retailer_or_news",
       "sourceGroup": "google_news",
       "category": "movies",
-      "publishedAt": 1797344963000,
+      "publishedAt": 1797349965000,
       "eventStartAt": 1807660800000,
       "eventEndAt": null,
       "expiryAt": 1807747200000,
@@ -6053,7 +6425,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": false,
-      "observedAt": 1797536800851,
+      "observedAt": 1797923170595,
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
@@ -6193,14 +6565,14 @@
     "futureAdmissionDays": 180,
     "maxPendingItems": 500,
     "maxPendingBytes": 1000000,
-    "pendingItemCount": 47,
-    "pendingBytes": 69680,
+    "pendingItemCount": 48,
+    "pendingBytes": 71321,
     "rejectedFutureCount": 0,
     "historyDays": 7,
     "maxActiveItems": 400,
     "maxActiveBytes": 3000000,
-    "activeItemCount": 96,
-    "activeBytes": 175253,
+    "activeItemCount": 104,
+    "activeBytes": 190932,
     "rejectedActiveCount": 0,
     "rejectedActiveByCategory": {},
     "rejectedSafetyAlertCount": 0,
@@ -6209,73 +6581,73 @@
     "maxActiveWindowHours": 168
   },
   "lifecycleSummary": {
-    "itemCount": 96,
-    "visibleItemCount": 96,
-    "plannerEligibleByLifecycleCount": 90,
+    "itemCount": 104,
+    "visibleItemCount": 104,
+    "plannerEligibleByLifecycleCount": 92,
     "categoryCounts": {
-      "alerts": 4,
-      "civic": 3,
+      "alerts": 5,
+      "civic": 6,
       "events": 58,
       "festivals": 5,
-      "movies": 25,
-      "weather_alerts": 1
+      "movies": 26,
+      "weather_alerts": 4
     },
     "contentClassCounts": {
-      "upahead_alert": 8,
-      "upahead_event": 88
+      "upahead_alert": 15,
+      "upahead_event": 89
     },
     "horizonViolationCount": 0,
     "horizonViolationSample": []
   },
-  "lifecyclePrunedCount": 242,
+  "lifecyclePrunedCount": 239,
   "retiredRevisions": [
     {
       "identity": [
         "weather_alerts",
         "fdb77b9db8bc81e1"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
     },
     {
       "identity": [
         "weather_alerts",
         "2d03f51c700c7c4f"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
     },
     {
       "identity": [
         "movies",
         "72a68fddd096b2df"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
     },
     {
       "identity": [
         "movies",
         "2984fe33d5f320d5"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
     },
     {
       "identity": [
         "movies",
         "9758e9df26a79bfe"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
     },
     {
       "identity": [
         "events",
         "38a61fb22436e331"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
       "sourceObservationId": "38a61fb22436e331",
       "sourceListingUrl": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNcU8tWkJQX0JxLXRLaWJjSEJBYWUwQVRLTVhHZ3JSVnVzWndhOGtSVi1PMS1EWHVjdjJPWFd6MlhmcGR2V0hmdldRd3pPU19tX29yV3ZsSGpId0pJR1dETWhteUxyVTNpN1JjNks4Zl9lV0RMcG55bU5mdllGczRIc2toQWJtSzB4T1JxV1I5eVNwRkZLNzRkUw?oc=5"
     },
@@ -6284,32 +6656,32 @@
         "movies",
         "75469f6b1efa4b27"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
     },
     {
       "identity": [
         "movies",
         "d4661b605ba0775e"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
     },
     {
       "identity": [
         "movies",
         "7d6bc0d2b278715d"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
     },
     {
       "identity": [
         "events",
         "4ba79ee7e27cfed4"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
       "sourceObservationId": "4ba79ee7e27cfed4",
       "sourceListingUrl": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPNExrREdiRTJSWjlzVDFZcHgyQ2FuOEd6SmlYM0c5QWJNZUhKeVl6MjBzSEpMMUE0V1lZSlpIMGI5bUZkZW1NeE1rMFpzQzhRb3d5eHNoVVlyT0NXWEtvSml6WW9HV0pNdzVkc0NMdXJUcFdrSk1EenB3V1d0b0ZlR2c4bDV2NWhDQV82cXFDWklRZzZIcEhLLTZuVHd6ek5iS0c5aHNKcGlxUUl0NkE3UmxYVdIBwAFBVV95cUxQUU80QW1vUE1MYmxKZW5lbElRb0plUWN6eGttekJZZmZnWG5vYlRFVEROMGV5dTNLNjRqazdYWmFNd19hdFoxenRVT0lJMXhDeUN0VTNUNDJoVXJ4WmM5RHFDcUVvWjlCTVI1MVExdzY2aWxEdHFuZ2dZeVNCV1NZV1E2SU53N0V4VHV6cEh3eXlweEtvOE9sQ1Z1YVhkckZpRVYyYUNCUUVuSFFocDhWek5nR0dmeTBEekVOcDRpOGs?oc=5"
     },
@@ -6318,127 +6690,1921 @@
         "alerts",
         "637d4f121c5afbf4"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
     },
     {
       "identity": [
         "civic",
         "637d4f121c5afbf4"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
     },
     {
       "identity": [
         "civic",
         "10765314429d7bbf"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
     },
     {
       "identity": [
         "movies",
         "5a955c37f943a8ed"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "980c0f5b1b12b018"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "980c0f5b1b12b018"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
     },
     {
       "identity": [
         "movies",
         "d97da7719f6c470d"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
     },
     {
       "identity": [
         "movies",
         "8e4c7f26663f57a3"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
     },
     {
       "identity": [
         "movies",
         "1a5f99087be6bc1c"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
     },
     {
       "identity": [
         "movies",
         "f369c8dfd2fa6211"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
     },
     {
       "identity": [
         "events",
         "e180d7e99bdf5f3f"
       ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
       "sourceObservationId": "e180d7e99bdf5f3f",
       "sourceListingUrl": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOZ21PQzc4b0tJalFZaW9tRS1VOUxraVVwUWw0eU9YZUhrN1ozV29ramJta0VTTkg3QWlqQmJrRGJRTVV1T3JkYUNmUENISmZteFUxNTV0WDhZWDQwMDdmcjQ2ay1pVnFacWUtS0ViUzhCa3RqSTRLZWl5WGFpS2UtUnU5N3JTT2xuT0VoZ1lPV1B3NnBjYjcwYndBRGhrVThsTG5kS0JEY0tXb2xwZ1JpRg?oc=5"
     },
     {
       "identity": [
         "alerts",
+        "ffaa2a2d0a2f2877"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "88578c04e4ff87db"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "ffaa2a2d0a2f2877"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "88578c04e4ff87db"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "3e5f150fcc71dc57"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "d7bd6711d7986dde"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "d4510e617e079c2a"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "817e7fcb54175282"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "817e7fcb54175282",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTE1qRzFrWTFkNXhodXhaQ2FNNmxkZFY5NWxUS3JLUE1tdVFjUURTMWNuaXkybHo4M3hkWGNHM1N4ZmFpUmJaZ21mOE8zT2N2MndmYlN3eGtiQ0JoNXJFSUtoQ3lnWkQ4V2NBOHdjR3d5UEc3dw?oc=5"
+    },
+    {
+      "identity": [
+        "alerts",
+        "beb6667774eced75"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "8af1a5997a676b27"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "71d8fc3390112851"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "71d8fc3390112851",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMivgFBVV95cUxPdk5EWVhzWjQ2V1pVbzJSWGY5TUdxVXhyb0JMVUp5djV4S0lxdFE1MXBsaFJOSURnc0hKeV9xU1M2ckJHQThTdEpYVktYcWRzVFJDUlowVnA0bXFBc05nMjZzaldmN3QyckpLbzBKWkxIcTk5TVNjV2I1LXYyc2pOdWI1OTctcWd1RFJMV1g0bHg4eVVHeHItRlB6eUhJVnlaWDRwc1NaR1o4eXJjVXI4SEt1bi1YWlVXNWtfOTZn0gHLAUFVX3lxTE5TZlFYcmpmT1RDbEFZMlNtXzVTOGNkQUhmZGplUXBvVE83X2xYZUlSaGFPVWVxUlpwYTlIMWNERFJ1Z25mdzNzYk5SdTVWZTlfRGREUjdkaGxjYS1jWW9LMXRYWUUwOHFfckdnVG1mQjJDVXd3eV9ZUHFiMVhMYS04cDM4MVVOVnZkcm5JU0U3WnhZN25NRmEwaDlza2tYa3NQM1h3WEJnSGJDdXU2QWpBYXBFa18za0NnbEdSWUlnaTlGcnJNR3huV2xr?oc=5"
+    },
+    {
+      "identity": [
+        "movies",
+        "6db05cca0a33470a"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "80acd7042b2638f4"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "22e3f0ffd0187126"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "5b7f3eac2710ba0a"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "beb6667774eced75"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "80acd7042b2638f4"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "22e3f0ffd0187126"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "d1af9f1f75383c9f"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "30261b74b95fb25a"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "147c8372fa865404"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "a32c0a3eb3cc7c09"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "1545f90ddf5b7715"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "5ff835fa69f4aa6f"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "a0b0ebb554bb4fda"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "1edc6fc0a9bfa897"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "5b7f3eac2710ba0a"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "b9e79f43cbabbbb2"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "541b0496bf93e3cb"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "d3297f08b441a7bf"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "c7183e24757fbf67"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "20ed16a18f44cad3"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "96d5dbcb36bd9dd6"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "91ee2776cfb15b6f"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "aac0ee3697e78f04"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "929026f4f94abf7a"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "caca12101841db46"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "999ee9593e111125"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "f8bc57ace1ba2648"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "ab4665a3c7c8d3cd"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "ab4665a3c7c8d3cd",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTFBqdTZDWlJaVHNrNENlSG1waUVKNnZ4b0p2QWNtWklZeWlQZUxXMjNwTHJ1ZHVRdnUxVXJCeHFoWHdzM0JRajBBMGdnWUdtX2JETnpJd2pjVV9SbTJYOUJlWFVPNk4ySmMyVVNIT0ZfM3YyQQ?oc=5"
+    },
+    {
+      "identity": [
+        "sports",
+        "42bcd57c2c79c62d"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "91ee2776cfb15b6f"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "1edc6fc0a9bfa897"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "ac009f69dc8181b9"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "b4d3154e1c32117a"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "ac009f69dc8181b9"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "2e4c3ecae824ca75"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "3763bceed2e82c3c"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "5e882575f4791076"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "b949c8dc389b9301"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "2a2451d50d4756c7"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "18e1f5a471609490"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "d6616b2462cfaf0a"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "631a98de1e7a5ac6"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "631a98de1e7a5ac6",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiygFBVV95cUxORzhHRjMyMVd4V211WWJjMzZ5cDZUSVRVNS04V05NVjM3blgzc3FXZWJLbTNMN05uR1lSOWFvMVR4dk9FbWhnckh2bGxZVjVQa2ZlSU9rS0cwaGcxNDdXNGxtWHA1U1FzN1k3THZtQnhBMmFXU0YycVg0V1NmZlZtSF9ZbWhfQUxCQXlkaENZVUJxZVBUNFRqZWZIekxpNHF6UnY1MnA4WXltTmNWYWp3cDB5RWd4MUkyOFpWbXVtRjAweDdteXQzTkZB0gHXAUFVX3lxTE12QkJFcTFhYWlaRVZKeDBCcnJBUnowX0NVWnRJeUFLX0g0ek1nTzhUaEhiS2lqNjc2RlRBM3BwNjlEMjk0dVFyb3JXQXJMQU9MWUo3ZlV4YXdDckl1aGs3SEFzdzlaWXk1QTdYbkU2UjRLNG8tYURDel9ORC14YVVyUW1abXI5WXlKYUZYeE5NSmdOczN0ZW85STFUZkVsTGR2eGd6LUNtMHNWMFYyQnlFeDlpZzF1cWpDUG1HMGVFMy1EZWVSTTBxdFpHQVpWMTJBbVpVYVZR?oc=5"
+    },
+    {
+      "identity": [
+        "movies",
+        "18c3eed8ce5798f1"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "591d4b0ea2fdd097"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "591d4b0ea2fdd097",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxOZ2tvLS1nb2pEYTRhN24zdGVyQ1hvQmQ1RVFRS3M0cjd6al9jN19mTG5jY0Rydzh1Z0FlWnF2elB6LWsxNE9rM1ppcWw5VndiMkVWUFQ3TXAxMnRnUWRfYWNJemNTdEhUajRfdS1BYW0xVjduNlRTX0lVMWpheTNnUGE5N2prR0k2eV9qcUk1d09DRE5ETXlEaDJXNlVvUjNlSHZHcmo1TVBVcXBkWFZETW9JY29qcmhIT3lFNmY5ZTROSjNRMGNoaWhsbUhJRHdpMlVDdmNVaXZ2Nmctd3FnT9IB5gFBVV95cUxPMXdmNlNBUGEzRjFMSDZqMkZ1dHFOLTk2WnhqamVIUGExSzhmekdJZC1CZGpEZURYaWhWckZ4cDFTN2dHc1VuNjB2QnRNQ2VNQ3U3aXRaT0dmR0t1MVlGMUNOUHBCclhFd0VmbW5GNjI2ZjUzbGFSUllXb0VrckJIazF0UHdBYmFsOUlYbWdWVmtkM0pELVFobDlmM3JRcVJNeFZneS1zakEySU5vcXBwazIxUUpXTGlUaG9zQnhHb2dNd2ZuRFNQbzlhNnFkcW8tbWNZZV9EV2dUYk9iU2lnMEhSekFlUQ?oc=5"
+    },
+    {
+      "identity": [
+        "sports",
+        "1514e902311ecadb"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "e557ba9530f12ef3"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "e557ba9530f12ef3"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "8214a8f32fff4ccc"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "8214a8f32fff4ccc",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTE12S2ZlU1JLN1lacFZaU1dEbklMX1VTYUVCcFhmaGxDLWlTcGhfN1U1MUg4RUNHbHZ6RkdGejJFQ1Bja1ItUGxSeEtPQzFjUWY4OEs3NkFpUm1jbDhuRGM5dGM4TTNTZmlPYmk2T2FvSU5xdw?oc=5"
+    },
+    {
+      "identity": [
+        "alerts",
+        "06b78f048cc16cef"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "820b793a4b95a35f"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "d31bcf33dec056b6"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "d31bcf33dec056b6",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPRXZuOHAwZkJkOTJqVGhfMm1DMXRIc1loUUd5WkRJTjdqTWt2WC1uSGYyUU1HaWEyTUF2M2tSMWhiYzl5QWpBY29wc0YzVHNtMXl5R1hPd1J4eTZKOHpQcnBKbjk2aVItOFZiZTFTeFRGX2dCRmZXWVVQbENmTTF4VXFBQzNhOXVpeDhGYlNpa1JIb0pPNnh5ZkladlBKYWExQnVwOTh0QzBNTUNVOGfSAbsBQVVfeXFMTndXVG84a3h5OGNlYkZrcGY3SmtraHFzRHNXbFYzOHZ6NGU3MmhkWmJQek05VUNRcjhreFVrRWItVHVSMmZRT3JNQVF4WGNYb2EyM3ViUG5IM1JHdTJNbjZTOHJwY0JiUkUwT3AydFA3aWFQUXJyejkxUXZwWjFHY011bTkwcno1azFQMDFBSC1WZ2htTzlPaVRZbWZUcUtpdkl5UUplSExtUFJ6V29KcEpBLUZiY2ZSNnBkTQ?oc=5"
+    },
+    {
+      "identity": [
+        "movies",
+        "efe8102100b559df"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "fc3a304b4cad8196"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "0f0790643b27d48c"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "b62be998201ef974"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "b62be998201ef974",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9vT0NUQjFXd0lVWjFURVh2NEF4YUtuXzN3WlRwLVppRXU3eWtXRVp3UmwwN2NrVV9xNFlYU2JkYXBYRkk2OUJ3MGZpRG5nOEw1cEh4VnFvdmNmbXVSbElrbnNTTlA?oc=5"
+    },
+    {
+      "identity": [
+        "festivals",
+        "dfbbf78288edbb3e"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "22dc5280c8f5cb5a"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "46f2d8ae700440aa"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "7d32303030b19146"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "9217d8edc548addd"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "fd902c00741b7117"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "airlines",
+        "fb345ab998d1f75a"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "sports",
+        "8384493792e01daf"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "4ec723fe0b2e0337"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "d92aa96be0ccab2d"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "1038f8eb03175f40"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "5daa3d7be53cf431"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "sports",
+        "045e471fd92cadbc"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "403d1fbe4de11db9"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "4231ca235db7997c"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "airlines",
+        "1cf55a9b47eac568"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "5c3a0b53ad2debd4"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "5c3a0b53ad2debd4",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxQcjN1djVhdHY5S1E0QWhoeW9nX3psLUZlX2hJTW9RUHlOaVEwNFVpUHoyU3dXT0cyR096djVpR1JHam5xc3Jid3VsNFZYX3NnMGpJVzh3WEFneFY2MjlYOUJJWWc4V2t5b20zZWs1Ty13QnFtQzRlUkJaTEhFU1l1RS1HM0xnbU1JVnVTbzRFR011VXFZSXNJcGdBTTBqd1lEXzNLVVU4TzZWdw?oc=5"
+    },
+    {
+      "identity": [
+        "sports",
+        "c2d8fc679862a350"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "d100b5ef8a376a8a"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "5f9b39fa43241973"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "5f9b39fa43241973",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTE9la1VzNUo3NzFxRkh6X2ItR1hCcDZ4VjlZbzIyUzVCcHJ1REllaHFWNS1jNHZDS2RZLXY4dkpVbnI4ZDJwanZFbDh4MUFjZDhfVTFKTnFRS2ZHWFo0R1JsU1g4clpKZHdrM1hGOWZUcDhyZw?oc=5"
+    },
+    {
+      "identity": [
+        "movies",
+        "7f00cfc8413050f1"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "c3461af448e7925a"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "5303b5eb5f71fb7d"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "5303b5eb5f71fb7d"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "209f7bf8ed44a472"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "209f7bf8ed44a472"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "bfe3fcaca4938eb1"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "7dfe8531554d0de7"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "7dfe8531554d0de7",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTE90UTNhUk1XZTZzUDd0UkdsZVpSLVF6TUpRV1RaaHZwRUF1TWFHWWhXSGlpSElwbjVxZExRdHVXRkEzMmF5eGNjbGRyMm90Qkl6YmNEZzVtWDFKc1N6SlhWUGw4eHJrM0cxc1FKNUs2TlZwQQ?oc=5"
+    },
+    {
+      "identity": [
+        "movies",
+        "c0e8e95c069a0108"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "437968d03d23675e"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "de3e222b30410ec9"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "de3e222b30410ec9",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxNRTRkQTE2c0tUbUQxVXo1UlVZOUx2VHpndmwzTm0xMFFDTXFEemNfZUMzdjlyd0ljeDE4VjFzNy11U2ZzeW5vQkwyWm9ZRUNnWk1DclVVRWV0eTJ2dk52QlBwcU5XamMyRHlXR2JLUjRWeE9uT1JGYlJrck52b2h1el9NWlhXUGJ6elpZTklJaDJVUFFjMV9SbnFZcUt2TjFtX1dCbTVZUTI2OElENUJHRmFHMUlkdjhsRkI3RjVGY1ZVc09GWEE4VUNUVEhsay1aamfSAdgBQVVfeXFMTWt2NDFKWGlZc2VpQkItUmRXdkFTY2F3a0NTLW9venZDd1VnYVRsOTRCNGZSUHpwbWhIQ3RMeDJyNFd5RHg4QS1jaVpGWnJMby04WW5nNzNuRjFNak9BNHRkblhvTkd4S3lTMWlmdXIzODlTYl9xTFNpTDJqTVh1Smh6NEVVcE10YTBpQWxlOGltYmdnMmFTTTFHUDB1RFAxbTlYM0hxbjktOWRlWlpycjhxeFRYM0k2a212MXNzYW9vNkxJcjR3dzJ5MTNDNlBPMnk2YzJJRjQt?oc=5"
+    },
+    {
+      "identity": [
+        "events",
+        "4605ca2ad7b4aff9"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "4605ca2ad7b4aff9",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQWHJfZDJId0tOTnR3SE9HMl85Zi1Nc0gzcG5XNk1Ia0tWSkU4SGNjNC14YVNxNWFrSHBlUkRlWVlfVll4ZkpDZDZ6NUlTelVfUHRrbGFrUnhOU19Zc0xOQndxWUxUdGZucHh4TWxPbVF3NzNiYy1FZDhveFhiOG9uQ2RGUGRUTTFUSEY5UEE0MUQ1NEpha1lGTF9zUThrYzJuUmtONy1kUG45T296?oc=5"
+    },
+    {
+      "identity": [
+        "sports",
+        "83ef0ec3042e37a0"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "ef2ac53e10d80314"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "c6cf887de841555f"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "c6cf887de841555f",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTE94Q3VaQ0ZQU2FPVHpYb2thR0NVTW8zeDB4STJxTzlhaG1mT25yU3E4ZlVidGdkVGZpbGdWLVkyWS1tLWtHMGxsMmVLT080ck9jUHRvTnZySXR1ZnRpWWpuaTNSNVR1ZnBvdTl3TUU4VTE4UQ?oc=5"
+    },
+    {
+      "identity": [
+        "movies",
+        "52324834f9833de1"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "830bf38d4a71462b"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "f87e89f8edaa1d99"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "c14b37083e80bf2e"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "91aabee5cce4225f"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "7aa8987058f4b97e"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "e6e2cd9195ddf7d5"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "e6e2cd9195ddf7d5",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxQZWRMamRXLUFueklGb0c1WVBNQWlSRkx3cXUxb3ZMZjd3Qmh2SmVRdUxWb1BIQmg0MkNsMzJwN05uNjlLZnVFd0tGWFJTM1dCSTBBWEdTdTQ4Mm13c2tQWVpHTHBQdXdEbmlkVzZXOE1TQzIyUnAzYmEyeVBYV3NPVEpvd1c4ODVTWnpjby00QW1VQlV6N3p1b2pPQVRybmVlQkZYd1lfM2JTYWZwdEtTRk8tQ1ZiSFNjRldWSkJIeDI4dlU2dTFSZ041dENJVkZTeFJjM2I0ZFlsY3F6ekE?oc=5"
+    },
+    {
+      "identity": [
+        "alerts",
+        "7c55315f6aa449d3"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "17e332bc4ab659c4"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "a9715345805dc373"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "6aba6a0b157a6d98"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "6aba6a0b157a6d98",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTE1OZTQ3Mzd6UjMxZ2diZk4zdUZmNXJHM1NYM0lCSkR0N2M3Y21vMmlocUkxSEYxRHg3akdLd0p4UHRqc3pnMXFsQU5tbnBIRzI2Vy1PaVBlYjI4ampPd090WFpfLVVZTkVxa0pqVzNnbFFSUQ?oc=5"
+    },
+    {
+      "identity": [
+        "events",
+        "6bdd61c6d8fb1489"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "6bdd61c6d8fb1489",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMic0FVX3lxTFBOR2MyT3N5RzhrWUt4dHNPc2I3T1BTcXdaZmxaRGVPMTVaTllvRWRPVVFvck9DQy1yNFhoYXgwNDU3SHdQNGcyb0JjcGFPMVh4Q05RQkUyZlpoQWdnUjFhbkNOZkpUekVTaDU1XzZUZ1JfZk0?oc=5"
+    },
+    {
+      "identity": [
+        "events",
+        "869348024a304817"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "869348024a304817",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBSM3Jlb2FZY1dpRnFrUUtPb2RtS29HQk9MWFBpbDB3X3d4U3JrdHA5T0NQbHdCNXUtREo0RkFab3VfNEdYcnZyVDFmYVI4ZnFMUkEyQmJwTXhSc3dySXY2c1lxY1pCNnl0VG0tandmZTI?oc=5"
+    },
+    {
+      "identity": [
+        "movies",
+        "a45dddeed1dcb036"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "5d28339705b6b6d5"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "9279e6dded7a4ac7"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "f18d0f3220a921c6"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "2504b2dceee76156"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "2504b2dceee76156",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiygFBVV95cUxQM3FPWUdoVXFhMWtsUGdpQi1hMXowbEhiSjFNMWQtSmEzUlRqUWpTcjYzNUZUN0ZEakFxQnk1UGNpc09OcDloTWZHN3VXX3FBRDdpZkJRR1Z5SEduUWVtcFNKYmFIZDdoNjdHcUM5cFM1TmtreGltSjBOYWRZeWlQRE1FdzMzR1o0SEt5SFBoMVJnZ0JjNGNTSWg3eURGd3dsT2ZqMlJrTXZTOERNRml1NkNZYktkbldycmxNVkJkMmxHM01aRTFaVmZR0gHPAUFVX3lxTE1FMGFjWEZqdkhyV3IzelRKRVRiSGxrRFlxb1R1R1JneG1CbnVwcXZocjlKa1I3bHhmQzZKYmxKRW1xazNkbzNnUzVYTXJJbVdHcWJ4TklKLWxXWUREUnAzTkNMOWloZUhIYmZpdGpQSVJzQlRBSzlGdEl2aTFDVURFSHQyaFFscGhjRkNrcURZd25fWWpVX1R0YXl3UlV4RU5tNEZQNjEtVU9oVDRuLWpaY29OOHJENE5pZXg4M1lkSnFzSk1EZkxNUmlTS3NESQ?oc=5"
+    },
+    {
+      "identity": [
+        "events",
+        "4446b89e915f5b92"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "4446b89e915f5b92",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBYVVdNaEIyMERTNzkwWmdhZlRUVUN6cWFCMlhJUVVoM05VR2xsNFlzdDdTZ1VJQ1RKdThILXhYTnZlZi1FOFZrVmo5NmRwNjFaOU1yNWZwU1VvSk5TN1NuTUF3?oc=5"
+    },
+    {
+      "identity": [
+        "festivals",
+        "d92a73f11253f34c"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "79c0b9a7c1244451"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "79c0b9a7c1244451",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBMR3A5Wmo2RWlvQ1pJcGd4eXRjWTFmX2lhUUNWOEctZDFWT2J1cU05STVmX1d6UTd4YVNqblJNV21ROFowWGNHeUF3WEtTSUZMbkpQT2lLN04zd1dlZ2tOZlNCNmdDZw?oc=5"
+    },
+    {
+      "identity": [
+        "movies",
+        "1b5f4dc9094c7676"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "5d30027d48813d2e"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "f8a915b07c8f6c68"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "4204aa01f900dd41"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "fe968c6f6cffc529"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "festivals",
+        "b09e5c7b7d477730"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "3bc2a0c501fc397d"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "225b3f8fe9215aae"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "6e4b56380b00e15a"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "0a839657f53c9d59"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "4d1b8d9215dc8913"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "a6b25c86cc287445"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "a6b25c86cc287445",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTE40dm9ZbXpVeW1kaFR1bFVEa1FsZ1hvMmoxVmViMTZOYS1uWkVrZmRjazNKY0RtRFlkdWJvX0s3QTRINHlfUGtrSTBqVnd1b0JIVlJuazNMZjhpWTNlRlA0S2xJQjA2MkFJanM5blJwRWtqUQ?oc=5"
+    },
+    {
+      "identity": [
+        "sports",
+        "fefecf08559e0f46"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "dfb4c00aa27e9135"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "29dd2d5cffcbd34d"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "29dd2d5cffcbd34d",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1qYnVBT1RoZHFkOEJZZXlzeEN5emZ2NzhxdHZMLUltYllDbExXcFJNYXBtN1RyQnhESmFLWXkyVUU3MkhhRUZHbTZQQ29OejRvdnVmWXdyVzdIMWRUa2FYeExFRHh2SDRvUS1yMUp4VEhYR00?oc=5"
+    },
+    {
+      "identity": [
+        "alerts",
+        "d57786d80863c5b3"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "08c7e9f8ffde9ba1"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "08c7e9f8ffde9ba1"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "8f6ae479c61a27e6"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "1716c8bdc0006271"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "ef44a8931f2db144"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "defdf2e6619923f4"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "defdf2e6619923f4",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxQUmZpbW5XLUVxMVNENmlIMHJNR3p1N3V0SFBwUGFJdk9XZGhMRlRobmc2Nkt6ZVlnRy1pTHN6WU1UYjh4V1BGdFIyRG1SN0pYeWMyUW1vbnBIZWFDMEhzUFcwNXU0OXBUUGNEYzkzdFpsRDltQkdNX0hUTjBFOC1oRUFqNHgwSkJoVjBsVUwtQjNEcnlDNng2aVZmNm4wLXhpUUtqRHJqNzRoQkE?oc=5"
+    },
+    {
+      "identity": [
+        "sports",
+        "340cdc7a2b9c96c7"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "sports",
+        "84761479906923d4"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "31961f52be1e68a6"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "c5507ca419869a3d"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "0dbfe6d043944f5a"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "64a34058c3a744e4"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "32be3d078f739ad2"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "21096d69fcb40691"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "e7a5811c6236616f"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "1c87ae5c2aff30d6"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "acfc23bceaf36538"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "35e62f967723316e"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "9de81344c04f7015"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "festivals",
+        "b078564e92b07692"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "c589fe8280819b35"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "5e6f88ac5157dd77"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "6232a80fd4cbef55"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "93596e9f93ed2dde"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "festivals",
+        "585b81fb301bb636"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "2971568ef0557565"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "0641c9ecaa1f232a"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "a3804055e15f6b27"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "2293e95f221688ec"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "147d4a661fec869b"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "c9db0968c949649a"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "6ece62cc5a290ad2"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "dde56ef91fca16ea"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "dde56ef91fca16ea",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxPYkE2ckQ0SXlycUNraTZBbjJUVjhmWW93STllNzV6Zi1UVllrREVfVUpOU013ODM2SmlaR2xieFdoOTh1OS1xNF8zVTh6aUVQekJmcFd3ZTVKb29DNXQ5NVBjTk53djN2ME43Z2NlbjB6V25mMjMzdURtRWNzM2EzVV9ieXNIN29KcXR3TEZWVTg3dG1XRXpKRG1WUEhQWG9oaWFOOUEzRUtMTTdLZ1Z1MGR2cDUtQWhXaElVeFNjLXlJVVMyR1pwZ2tENFZ0VnVJb0ZfUklmT21yYlJpM1FLa04xNHhhQnZoU1HSAfABQVVfeXFMT2pDLXdfMlFCS0lSR25ZSWY0OEJQY3I5UkRpWnNaeFcyQ3YxeVoyQ2w1S3FialJOdDVoaUZBby1zYno4emhOZXFtQnV0dEt4NUdCakI1R2hnX3hnSlRCMUxFVVlVVnZsQ3R0aEJ2WUZvVEZYTHBnVEpMTnI1YlZPNzc4ZHpJUVpJUEV5cll2WjZmZGJtTUZFd2x2QUxFOGhRWjQ5REl3Z2o0UmxPODBtWmlacnUxb0liN3I5TzFoZjhpWGRQZmRPUnNDWDVjeUpMM1YtYWdUcFIzQ3ZvMEJDaExDOGV4YmYxamVSeXMzd29C?oc=5"
+    },
+    {
+      "identity": [
+        "events",
+        "c2a030ba11f45057"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "c2a030ba11f45057",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiowFBVV95cUxNbW1iSmlwZ0UtOXAtVkoySTF5Z3pEaUFzaXpNZkxqeGNUYUhqRDZYVU9VbERNTGxPVkNobHBzRzFqQ0FRU3JJdmdrQmxyX0JRRWVLeFBxWWtaeXlNTEFEektPcEFLX3F4R2d2QnUtT0ZCS1dlcGNJS0p3ZG9UTEFleUtTVkZMcVB1cmZVNk5SQURhLTZPVWNJc0NZOUx2WGFHbHRZ?oc=5"
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "03d195eec6a92e57"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "47fd891c0cdb28d8"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "c589fe8280819b35"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "45145462a2cd157c"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "festivals",
+        "2a33ca8a57420e37"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "cc2ec235283bff48"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "festivals",
+        "04d8ce7ee4428107"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "15b34e86e68114d8"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "6a0f174f2256fd2d"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "6a0f174f2256fd2d",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiugFBVV95cUxPYk9aVGxKVnlDZFhZSUpSSVVOQTFYWW0wQ1o5YlowNXhta0lMOW12SGxXWUxfUUNFQnpYbDRaU1BrQjZvODRQSXlEdzFFd296RU95Rmw4cmFMcTJ1N3Ntd1VvUzJPdDEzT0dBWHpMVEplVTE2UVBpcnBrcC1ubmNWZlkteFhkRlc3bVRMTUg4dFFTX3E2OVlob2tGeHdaczl6X2RSc1dRcXV0Zk1xVHpwMVV6ZENMOERXYVHSAVpBVV95cUxOSmZWR2oyeExsWFZZX0o0dHJFWmRQU3pZUXo5dW15S2tOdTJBZk1zcmdnM3hXM1JhZFhSY3JjMEZocEh6cXlCb2JEX0NSOHZFa3NwZExRc2k3WkE?oc=5"
+    },
+    {
+      "identity": [
+        "movies",
+        "dda5cc01c74c2215"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "sports",
+        "ef7d12f3ddcd2200"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "festivals",
+        "20698f19f9971a39"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "sports",
+        "8d9302a1a4cc490a"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "4185f747af1ee259"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "4185f747af1ee259",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxNS2RVOFE2TG5rSnJvRUpuaEJYelBwS2RuVlRtaEpBOXlCY0x0aVRVeDJvNk1lV0JkMnZhQWZMTEpteXNXOThQRENfbHVwLXVhblUySkdUMl9vaGZSYnlDVFhzcHM3cUYtTkwyRWQxTFV5cXZVZXhySkk0RDZqR200VWMtNFNaT3JJVzJqMV95NkpHQ19TVXRIenl1dzRFWGNaSjlkcUZLSHN1YV9EbDFIbGZBNVdocEYwUUFTNklWLVhVdw?oc=5"
+    },
+    {
+      "identity": [
+        "alerts",
+        "552ceca9347f86f8"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "b928c26944ede5ec"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "17e332bc4ab659c4"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "d92aa96be0ccab2d"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "55eca90dbce14e7f"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "festivals",
+        "09d08becc5770fc1"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "festivals",
+        "c60ff0c7225338e5"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "4fd80adafede9dfd"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "4ddc5911144f5e1a"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "c3b8a9b9a2e2989c"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "c3b8a9b9a2e2989c",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMipgJBVV95cUxOVERhMjRjNEhEeF91d0lLa2JoSFNzVUxJQmJtNEhJRjZFQk8tYnE3MWlyQk9ZWGpyaV9VQWpPNTNLTnNSdkpJaVE2ZmhXc2xIMzYtaUp4VHc4X0NzWkVWaGdYeFRjRFJvSW5tMjNlV1I2aUdJOUFvcG1LQWQtQ3ZmMzJmNXJZRlIwem51TGJYZkVKVGNsRHBvbUhvS3FkbDM2OWJBS2dCTXZvSVdMYVJPR0RyM0YwTVhWWHhvTWFkQkRGeEZyY1RRRWJKOUxPMWFBVWlEVUZ4RkRIOVBsREZBQkgxX0pVUHh1eXNpMVBWR2tRNHR5NHVwOFB5WXA0eEpTQzgyMFRmUWxTMFRHQzFGc0QwdUR3UHhxYXRCWnphRVZFSS1Ra2fSAbMCQVVfeXFMTjhueGFSdTRuQlNfalMzV0tucGM2QktSdWF1elo1X0ZSNHpQdzV0Y1Q1Ml9zNEFDRFhMYUhMa01fYW9FV3Z6SnNKVHl0T0hiRmpTRy1jaExBelltUTFSanFBQi1lRkg5NTh2eExaRkdiMDNfdndQLXZKSjVjVXhQczdlaEtqMk9yV3BIdEV2UHpQR1djLTRXQnk1T1NfWlJ6ZzRVbUlFOTFEWWdUbnItRjMzNFBLMnNTZGlKampVNUwwMjd0b1ZOWDBwdV9FUUQ0bTNDajJkUk9EaWRZM3kyR016SzhvQUVFNHBmZXRwVng1bUZWSS13YWZHOThnY0QwLXZMWFJ3RklZXzNkSU1QSF9SSG9LTkRCY255U09lOXhmOEpBOHVMVmdIcDg0b0VFMHdVYw?oc=5"
+    },
+    {
+      "identity": [
+        "events",
+        "ee2dd5248422ce49"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "ee2dd5248422ce49",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPNW94OEhzSy1ITUtLY000R3M4d0tlbHBKcDhtSGktQ3lGaklDZmlYUlhzVTFpMWlzY2N0LXFlb1BMOHl0Vzl2dVdXUTZtM2xrYmxrc0NwazZPeVdXczRvRVFmWUM5LWNRNkhLWEpETVJJTEM4Qk9CR1gxSWxkLVplQ2VWdzUxTUVVOWFZaWlDanUxR1FpbmFIY1FvR25PWWtpRlE?oc=5"
+    },
+    {
+      "identity": [
+        "events",
+        "dc8884616b81c723"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "dc8884616b81c723",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTE5JMWNuQUFLa1U2MTVmcDZNQnVYbmdVZHozbVpXbm1UNEYwQnlwLVI5S2I0eUotVUV3MmJVMGdzekk0NzY5UlJjYVBRSHZuck1NbmJQVHEyY3JWOXV2aXBRdzJ3NGNESlZuNDJtbEpvYm5XQQ?oc=5"
+    },
+    {
+      "identity": [
+        "sports",
+        "b127f5a7573e7fd9"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "ee244e54e14c2b7f"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "festivals",
+        "09b18fb003fc939d"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "06b78f048cc16cef"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "0ef62a4297587111"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "c1b4e8bad7d1d807"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "c1b4e8bad7d1d807",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1PLWhuenNoSVlfYW16UldaYlF0NTF0UHA3WFNwOE53SU41UVJkd05od2pfYjduT1FpRzI4S005cTRwU1R1SEwwTDJhVHBZSWFPT25jU2NTR3lrel9zOXQ3NXFjUm82N3NWenVyQXpzVUFPa2I1UFRkcHZYSQ?oc=5"
+    },
+    {
+      "identity": [
+        "sports",
+        "26c7e2bcd4b63209"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "f013d878543aee02"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "f013d878543aee02"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "sports",
+        "81c71a8be2ac2f9d"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "3780c3d510e84053"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "3780c3d510e84053"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "7bd4d05dfb7de361"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "movies",
+        "416c2e669e79885e"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "events",
+        "fe6b98d1008dbcfb"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595,
+      "sourceObservationId": "fe6b98d1008dbcfb",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMicEFVX3lxTE11SW51M0pKU1FMaXVuRkZwSlRRVDZyT2xSSjQ4OXRpS2M0Q2hjeGVWdXZSTVlNeWV2RHUzRXdBNFF4dTlEZTJSZzdmN1dGbU1WdHUwV0dtcWszdWZJV2llVmJCSW5meTRYQnRTcmc2Vms?oc=5"
+    },
+    {
+      "identity": [
+        "alerts",
+        "aac0ee3697e78f04"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "0a39eabdc81b108f"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "8111dd79d55cc8f5"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "civic",
+        "0629d461f6cb05e4"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "festivals",
+        "6e01824ac1725b20"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "festivals",
+        "b2850de69860912c"
+      ],
+      "revisionAt": 1797923170595,
+      "retiredAt": 1797923170595
+    },
+    {
+      "identity": [
+        "alerts",
+        "980c0f5b1b12b018"
+      ],
+      "revisionAt": 1797907352076,
+      "retiredAt": 1797907352076
+    },
+    {
+      "identity": [
+        "civic",
+        "980c0f5b1b12b018"
+      ],
+      "revisionAt": 1797907352076,
+      "retiredAt": 1797907352076
+    },
+    {
+      "identity": [
+        "alerts",
         "10765314429d7bbf"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "ffaa2a2d0a2f2877"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "88578c04e4ff87db"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "ffaa2a2d0a2f2877"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "88578c04e4ff87db"
       ],
       "revisionAt": 1797907352076,
       "retiredAt": 1797907352076
@@ -6453,56 +8619,6 @@
     },
     {
       "identity": [
-        "movies",
-        "3e5f150fcc71dc57"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "d7bd6711d7986dde"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "d4510e617e079c2a"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "817e7fcb54175282"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "817e7fcb54175282",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTE1qRzFrWTFkNXhodXhaQ2FNNmxkZFY5NWxUS3JLUE1tdVFjUURTMWNuaXkybHo4M3hkWGNHM1N4ZmFpUmJaZ21mOE8zT2N2MndmYlN3eGtiQ0JoNXJFSUtoQ3lnWkQ4V2NBOHdjR3d5UEc3dw?oc=5"
-    },
-    {
-      "identity": [
-        "alerts",
-        "beb6667774eced75"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "8af1a5997a676b27"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
         "weather_alerts",
         "d7013ed7b181a7b8"
       ],
@@ -6511,426 +8627,8 @@
     },
     {
       "identity": [
-        "events",
-        "71d8fc3390112851"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "71d8fc3390112851",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMivgFBVV95cUxPdk5EWVhzWjQ2V1pVbzJSWGY5TUdxVXhyb0JMVUp5djV4S0lxdFE1MXBsaFJOSURnc0hKeV9xU1M2ckJHQThTdEpYVktYcWRzVFJDUlowVnA0bXFBc05nMjZzaldmN3QyckpLbzBKWkxIcTk5TVNjV2I1LXYyc2pOdWI1OTctcWd1RFJMV1g0bHg4eVVHeHItRlB6eUhJVnlaWDRwc1NaR1o4eXJjVXI4SEt1bi1YWlVXNWtfOTZn0gHLAUFVX3lxTE5TZlFYcmpmT1RDbEFZMlNtXzVTOGNkQUhmZGplUXBvVE83X2xYZUlSaGFPVWVxUlpwYTlIMWNERFJ1Z25mdzNzYk5SdTVWZTlfRGREUjdkaGxjYS1jWW9LMXRYWUUwOHFfckdnVG1mQjJDVXd3eV9ZUHFiMVhMYS04cDM4MVVOVnZkcm5JU0U3WnhZN25NRmEwaDlza2tYa3NQM1h3WEJnSGJDdXU2QWpBYXBFa18za0NnbEdSWUlnaTlGcnJNR3huV2xr?oc=5"
-    },
-    {
-      "identity": [
-        "movies",
-        "6db05cca0a33470a"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "80acd7042b2638f4"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "22e3f0ffd0187126"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "5b7f3eac2710ba0a"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "beb6667774eced75"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "80acd7042b2638f4"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "22e3f0ffd0187126"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "d1af9f1f75383c9f"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "30261b74b95fb25a"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "147c8372fa865404"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "a32c0a3eb3cc7c09"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "1545f90ddf5b7715"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "5ff835fa69f4aa6f"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "a0b0ebb554bb4fda"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "1edc6fc0a9bfa897"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "5b7f3eac2710ba0a"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
         "alerts",
         "b9e79f43cbabbbb2"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "b9e79f43cbabbbb2"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "541b0496bf93e3cb"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "d3297f08b441a7bf"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "c7183e24757fbf67"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "20ed16a18f44cad3"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "96d5dbcb36bd9dd6"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "91ee2776cfb15b6f"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "aac0ee3697e78f04"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "929026f4f94abf7a"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "caca12101841db46"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "999ee9593e111125"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "f8bc57ace1ba2648"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "ab4665a3c7c8d3cd"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "ab4665a3c7c8d3cd",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTFBqdTZDWlJaVHNrNENlSG1waUVKNnZ4b0p2QWNtWklZeWlQZUxXMjNwTHJ1ZHVRdnUxVXJCeHFoWHdzM0JRajBBMGdnWUdtX2JETnpJd2pjVV9SbTJYOUJlWFVPNk4ySmMyVVNIT0ZfM3YyQQ?oc=5"
-    },
-    {
-      "identity": [
-        "sports",
-        "42bcd57c2c79c62d"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "91ee2776cfb15b6f"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "1edc6fc0a9bfa897"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "ac009f69dc8181b9"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "b4d3154e1c32117a"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "ac009f69dc8181b9"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "2e4c3ecae824ca75"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "3763bceed2e82c3c"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "5e882575f4791076"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "b949c8dc389b9301"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "2a2451d50d4756c7"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "18e1f5a471609490"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "d6616b2462cfaf0a"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "631a98de1e7a5ac6"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "631a98de1e7a5ac6",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiygFBVV95cUxORzhHRjMyMVd4V211WWJjMzZ5cDZUSVRVNS04V05NVjM3blgzc3FXZWJLbTNMN05uR1lSOWFvMVR4dk9FbWhnckh2bGxZVjVQa2ZlSU9rS0cwaGcxNDdXNGxtWHA1U1FzN1k3THZtQnhBMmFXU0YycVg0V1NmZlZtSF9ZbWhfQUxCQXlkaENZVUJxZVBUNFRqZWZIekxpNHF6UnY1MnA4WXltTmNWYWp3cDB5RWd4MUkyOFpWbXVtRjAweDdteXQzTkZB0gHXAUFVX3lxTE12QkJFcTFhYWlaRVZKeDBCcnJBUnowX0NVWnRJeUFLX0g0ek1nTzhUaEhiS2lqNjc2RlRBM3BwNjlEMjk0dVFyb3JXQXJMQU9MWUo3ZlV4YXdDckl1aGs3SEFzdzlaWXk1QTdYbkU2UjRLNG8tYURDel9ORC14YVVyUW1abXI5WXlKYUZYeE5NSmdOczN0ZW85STFUZkVsTGR2eGd6LUNtMHNWMFYyQnlFeDlpZzF1cWpDUG1HMGVFMy1EZWVSTTBxdFpHQVpWMTJBbVpVYVZR?oc=5"
-    },
-    {
-      "identity": [
-        "movies",
-        "18c3eed8ce5798f1"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "591d4b0ea2fdd097"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "591d4b0ea2fdd097",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxOZ2tvLS1nb2pEYTRhN24zdGVyQ1hvQmQ1RVFRS3M0cjd6al9jN19mTG5jY0Rydzh1Z0FlWnF2elB6LWsxNE9rM1ppcWw5VndiMkVWUFQ3TXAxMnRnUWRfYWNJemNTdEhUajRfdS1BYW0xVjduNlRTX0lVMWpheTNnUGE5N2prR0k2eV9qcUk1d09DRE5ETXlEaDJXNlVvUjNlSHZHcmo1TVBVcXBkWFZETW9JY29qcmhIT3lFNmY5ZTROSjNRMGNoaWhsbUhJRHdpMlVDdmNVaXZ2Nmctd3FnT9IB5gFBVV95cUxPMXdmNlNBUGEzRjFMSDZqMkZ1dHFOLTk2WnhqamVIUGExSzhmekdJZC1CZGpEZURYaWhWckZ4cDFTN2dHc1VuNjB2QnRNQ2VNQ3U3aXRaT0dmR0t1MVlGMUNOUHBCclhFd0VmbW5GNjI2ZjUzbGFSUllXb0VrckJIazF0UHdBYmFsOUlYbWdWVmtkM0pELVFobDlmM3JRcVJNeFZneS1zakEySU5vcXBwazIxUUpXTGlUaG9zQnhHb2dNd2ZuRFNQbzlhNnFkcW8tbWNZZV9EV2dUYk9iU2lnMEhSekFlUQ?oc=5"
-    },
-    {
-      "identity": [
-        "sports",
-        "1514e902311ecadb"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "e557ba9530f12ef3"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "e557ba9530f12ef3"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "8214a8f32fff4ccc"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "8214a8f32fff4ccc",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTE12S2ZlU1JLN1lacFZaU1dEbklMX1VTYUVCcFhmaGxDLWlTcGhfN1U1MUg4RUNHbHZ6RkdGejJFQ1Bja1ItUGxSeEtPQzFjUWY4OEs3NkFpUm1jbDhuRGM5dGM4TTNTZmlPYmk2T2FvSU5xdw?oc=5"
-    },
-    {
-      "identity": [
-        "alerts",
-        "06b78f048cc16cef"
       ],
       "revisionAt": 1797907352076,
       "retiredAt": 1797907352076
@@ -6939,374 +8637,6 @@
       "identity": [
         "civic",
         "0ef62a4297587111"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "820b793a4b95a35f"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "d31bcf33dec056b6"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "d31bcf33dec056b6",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPRXZuOHAwZkJkOTJqVGhfMm1DMXRIc1loUUd5WkRJTjdqTWt2WC1uSGYyUU1HaWEyTUF2M2tSMWhiYzl5QWpBY29wc0YzVHNtMXl5R1hPd1J4eTZKOHpQcnBKbjk2aVItOFZiZTFTeFRGX2dCRmZXWVVQbENmTTF4VXFBQzNhOXVpeDhGYlNpa1JIb0pPNnh5ZkladlBKYWExQnVwOTh0QzBNTUNVOGfSAbsBQVVfeXFMTndXVG84a3h5OGNlYkZrcGY3SmtraHFzRHNXbFYzOHZ6NGU3MmhkWmJQek05VUNRcjhreFVrRWItVHVSMmZRT3JNQVF4WGNYb2EyM3ViUG5IM1JHdTJNbjZTOHJwY0JiUkUwT3AydFA3aWFQUXJyejkxUXZwWjFHY011bTkwcno1azFQMDFBSC1WZ2htTzlPaVRZbWZUcUtpdkl5UUplSExtUFJ6V29KcEpBLUZiY2ZSNnBkTQ?oc=5"
-    },
-    {
-      "identity": [
-        "movies",
-        "efe8102100b559df"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "fc3a304b4cad8196"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "0f0790643b27d48c"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "b62be998201ef974"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "b62be998201ef974",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9vT0NUQjFXd0lVWjFURVh2NEF4YUtuXzN3WlRwLVppRXU3eWtXRVp3UmwwN2NrVV9xNFlYU2JkYXBYRkk2OUJ3MGZpRG5nOEw1cEh4VnFvdmNmbXVSbElrbnNTTlA?oc=5"
-    },
-    {
-      "identity": [
-        "festivals",
-        "dfbbf78288edbb3e"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "22dc5280c8f5cb5a"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "46f2d8ae700440aa"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "7d32303030b19146"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "9217d8edc548addd"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "fd902c00741b7117"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "airlines",
-        "fb345ab998d1f75a"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "sports",
-        "8384493792e01daf"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "4ec723fe0b2e0337"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "d92aa96be0ccab2d"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "1038f8eb03175f40"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "5daa3d7be53cf431"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "sports",
-        "045e471fd92cadbc"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "403d1fbe4de11db9"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "4231ca235db7997c"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "airlines",
-        "1cf55a9b47eac568"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "5c3a0b53ad2debd4"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "5c3a0b53ad2debd4",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxQcjN1djVhdHY5S1E0QWhoeW9nX3psLUZlX2hJTW9RUHlOaVEwNFVpUHoyU3dXT0cyR096djVpR1JHam5xc3Jid3VsNFZYX3NnMGpJVzh3WEFneFY2MjlYOUJJWWc4V2t5b20zZWs1Ty13QnFtQzRlUkJaTEhFU1l1RS1HM0xnbU1JVnVTbzRFR011VXFZSXNJcGdBTTBqd1lEXzNLVVU4TzZWdw?oc=5"
-    },
-    {
-      "identity": [
-        "sports",
-        "c2d8fc679862a350"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "d100b5ef8a376a8a"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "5f9b39fa43241973"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "5f9b39fa43241973",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTE9la1VzNUo3NzFxRkh6X2ItR1hCcDZ4VjlZbzIyUzVCcHJ1REllaHFWNS1jNHZDS2RZLXY4dkpVbnI4ZDJwanZFbDh4MUFjZDhfVTFKTnFRS2ZHWFo0R1JsU1g4clpKZHdrM1hGOWZUcDhyZw?oc=5"
-    },
-    {
-      "identity": [
-        "movies",
-        "7f00cfc8413050f1"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "c3461af448e7925a"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "5303b5eb5f71fb7d"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "5303b5eb5f71fb7d"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "209f7bf8ed44a472"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "209f7bf8ed44a472"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "bfe3fcaca4938eb1"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "7dfe8531554d0de7"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "7dfe8531554d0de7",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTE90UTNhUk1XZTZzUDd0UkdsZVpSLVF6TUpRV1RaaHZwRUF1TWFHWWhXSGlpSElwbjVxZExRdHVXRkEzMmF5eGNjbGRyMm90Qkl6YmNEZzVtWDFKc1N6SlhWUGw4eHJrM0cxc1FKNUs2TlZwQQ?oc=5"
-    },
-    {
-      "identity": [
-        "movies",
-        "c0e8e95c069a0108"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "437968d03d23675e"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "de3e222b30410ec9"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "de3e222b30410ec9",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxNRTRkQTE2c0tUbUQxVXo1UlVZOUx2VHpndmwzTm0xMFFDTXFEemNfZUMzdjlyd0ljeDE4VjFzNy11U2ZzeW5vQkwyWm9ZRUNnWk1DclVVRWV0eTJ2dk52QlBwcU5XamMyRHlXR2JLUjRWeE9uT1JGYlJrck52b2h1el9NWlhXUGJ6elpZTklJaDJVUFFjMV9SbnFZcUt2TjFtX1dCbTVZUTI2OElENUJHRmFHMUlkdjhsRkI3RjVGY1ZVc09GWEE4VUNUVEhsay1aamfSAdgBQVVfeXFMTWt2NDFKWGlZc2VpQkItUmRXdkFTY2F3a0NTLW9venZDd1VnYVRsOTRCNGZSUHpwbWhIQ3RMeDJyNFd5RHg4QS1jaVpGWnJMby04WW5nNzNuRjFNak9BNHRkblhvTkd4S3lTMWlmdXIzODlTYl9xTFNpTDJqTVh1Smh6NEVVcE10YTBpQWxlOGltYmdnMmFTTTFHUDB1RFAxbTlYM0hxbjktOWRlWlpycjhxeFRYM0k2a212MXNzYW9vNkxJcjR3dzJ5MTNDNlBPMnk2YzJJRjQt?oc=5"
-    },
-    {
-      "identity": [
-        "events",
-        "4605ca2ad7b4aff9"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "4605ca2ad7b4aff9",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQWHJfZDJId0tOTnR3SE9HMl85Zi1Nc0gzcG5XNk1Ia0tWSkU4SGNjNC14YVNxNWFrSHBlUkRlWVlfVll4ZkpDZDZ6NUlTelVfUHRrbGFrUnhOU19Zc0xOQndxWUxUdGZucHh4TWxPbVF3NzNiYy1FZDhveFhiOG9uQ2RGUGRUTTFUSEY5UEE0MUQ1NEpha1lGTF9zUThrYzJuUmtONy1kUG45T296?oc=5"
-    },
-    {
-      "identity": [
-        "sports",
-        "83ef0ec3042e37a0"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "ef2ac53e10d80314"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "c6cf887de841555f"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "c6cf887de841555f",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTE94Q3VaQ0ZQU2FPVHpYb2thR0NVTW8zeDB4STJxTzlhaG1mT25yU3E4ZlVidGdkVGZpbGdWLVkyWS1tLWtHMGxsMmVLT080ck9jUHRvTnZySXR1ZnRpWWpuaTNSNVR1ZnBvdTl3TUU4VTE4UQ?oc=5"
-    },
-    {
-      "identity": [
-        "movies",
-        "52324834f9833de1"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "830bf38d4a71462b"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "f87e89f8edaa1d99"
       ],
       "revisionAt": 1797907352076,
       "retiredAt": 1797907352076
@@ -7330,221 +8660,7 @@
     {
       "identity": [
         "movies",
-        "c14b37083e80bf2e"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "91aabee5cce4225f"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "7aa8987058f4b97e"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "e6e2cd9195ddf7d5"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "e6e2cd9195ddf7d5",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMi3gFBVV95cUxQZWRMamRXLUFueklGb0c1WVBNQWlSRkx3cXUxb3ZMZjd3Qmh2SmVRdUxWb1BIQmg0MkNsMzJwN05uNjlLZnVFd0tGWFJTM1dCSTBBWEdTdTQ4Mm13c2tQWVpHTHBQdXdEbmlkVzZXOE1TQzIyUnAzYmEyeVBYV3NPVEpvd1c4ODVTWnpjby00QW1VQlV6N3p1b2pPQVRybmVlQkZYd1lfM2JTYWZwdEtTRk8tQ1ZiSFNjRldWSkJIeDI4dlU2dTFSZ041dENJVkZTeFJjM2I0ZFlsY3F6ekE?oc=5"
-    },
-    {
-      "identity": [
-        "alerts",
-        "7c55315f6aa449d3"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "17e332bc4ab659c4"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "a9715345805dc373"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "6aba6a0b157a6d98"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "6aba6a0b157a6d98",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTE1OZTQ3Mzd6UjMxZ2diZk4zdUZmNXJHM1NYM0lCSkR0N2M3Y21vMmlocUkxSEYxRHg3akdLd0p4UHRqc3pnMXFsQU5tbnBIRzI2Vy1PaVBlYjI4ampPd090WFpfLVVZTkVxa0pqVzNnbFFSUQ?oc=5"
-    },
-    {
-      "identity": [
-        "events",
-        "6bdd61c6d8fb1489"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "6bdd61c6d8fb1489",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMic0FVX3lxTFBOR2MyT3N5RzhrWUt4dHNPc2I3T1BTcXdaZmxaRGVPMTVaTllvRWRPVVFvck9DQy1yNFhoYXgwNDU3SHdQNGcyb0JjcGFPMVh4Q05RQkUyZlpoQWdnUjFhbkNOZkpUekVTaDU1XzZUZ1JfZk0?oc=5"
-    },
-    {
-      "identity": [
-        "events",
-        "869348024a304817"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "869348024a304817",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBSM3Jlb2FZY1dpRnFrUUtPb2RtS29HQk9MWFBpbDB3X3d4U3JrdHA5T0NQbHdCNXUtREo0RkFab3VfNEdYcnZyVDFmYVI4ZnFMUkEyQmJwTXhSc3dySXY2c1lxY1pCNnl0VG0tandmZTI?oc=5"
-    },
-    {
-      "identity": [
-        "movies",
-        "a45dddeed1dcb036"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "5d28339705b6b6d5"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "9279e6dded7a4ac7"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "f18d0f3220a921c6"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "2504b2dceee76156"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "2504b2dceee76156",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiygFBVV95cUxQM3FPWUdoVXFhMWtsUGdpQi1hMXowbEhiSjFNMWQtSmEzUlRqUWpTcjYzNUZUN0ZEakFxQnk1UGNpc09OcDloTWZHN3VXX3FBRDdpZkJRR1Z5SEduUWVtcFNKYmFIZDdoNjdHcUM5cFM1TmtreGltSjBOYWRZeWlQRE1FdzMzR1o0SEt5SFBoMVJnZ0JjNGNTSWg3eURGd3dsT2ZqMlJrTXZTOERNRml1NkNZYktkbldycmxNVkJkMmxHM01aRTFaVmZR0gHPAUFVX3lxTE1FMGFjWEZqdkhyV3IzelRKRVRiSGxrRFlxb1R1R1JneG1CbnVwcXZocjlKa1I3bHhmQzZKYmxKRW1xazNkbzNnUzVYTXJJbVdHcWJ4TklKLWxXWUREUnAzTkNMOWloZUhIYmZpdGpQSVJzQlRBSzlGdEl2aTFDVURFSHQyaFFscGhjRkNrcURZd25fWWpVX1R0YXl3UlV4RU5tNEZQNjEtVU9oVDRuLWpaY29OOHJENE5pZXg4M1lkSnFzSk1EZkxNUmlTS3NESQ?oc=5"
-    },
-    {
-      "identity": [
-        "events",
-        "4446b89e915f5b92"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "4446b89e915f5b92",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBYVVdNaEIyMERTNzkwWmdhZlRUVUN6cWFCMlhJUVVoM05VR2xsNFlzdDdTZ1VJQ1RKdThILXhYTnZlZi1FOFZrVmo5NmRwNjFaOU1yNWZwU1VvSk5TN1NuTUF3?oc=5"
-    },
-    {
-      "identity": [
-        "festivals",
-        "d92a73f11253f34c"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "79c0b9a7c1244451"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "79c0b9a7c1244451",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBMR3A5Wmo2RWlvQ1pJcGd4eXRjWTFmX2lhUUNWOEctZDFWT2J1cU05STVmX1d6UTd4YVNqblJNV21ROFowWGNHeUF3WEtTSUZMbkpQT2lLN04zd1dlZ2tOZlNCNmdDZw?oc=5"
-    },
-    {
-      "identity": [
-        "movies",
-        "1b5f4dc9094c7676"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "5d30027d48813d2e"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
         "6f32da7d1a85105b"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "f8a915b07c8f6c68"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "4204aa01f900dd41"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "fe968c6f6cffc529"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "festivals",
-        "b09e5c7b7d477730"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "3bc2a0c501fc397d"
       ],
       "revisionAt": 1797907352076,
       "retiredAt": 1797907352076
@@ -7559,48 +8675,6 @@
     },
     {
       "identity": [
-        "movies",
-        "225b3f8fe9215aae"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "6e4b56380b00e15a"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "0a839657f53c9d59"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "4d1b8d9215dc8913"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "a6b25c86cc287445"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "a6b25c86cc287445",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTE40dm9ZbXpVeW1kaFR1bFVEa1FsZ1hvMmoxVmViMTZOYS1uWkVrZmRjazNKY0RtRFlkdWJvX0s3QTRINHlfUGtrSTBqVnd1b0JIVlJuazNMZjhpWTNlRlA0S2xJQjA2MkFJanM5blJwRWtqUQ?oc=5"
-    },
-    {
-      "identity": [
         "events",
         "5e52a92f05d1fb78"
       ],
@@ -7608,392 +8682,6 @@
       "retiredAt": 1797907352076,
       "sourceObservationId": "5e52a92f05d1fb78",
       "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTE5VbGtTRkc1bUhkRUhjWTZ4dm90SnU1ZFNXd0NQLXhtdDFXV1plRmhndU52Q3NaNUh2eTR5Um1jX0xwX1lPSHJ3QlZaQXptS2F0Ym4tRG44SGJNZVB6ek9iR21oQXgzSkh0WTNybGpqaDJqUQ?oc=5"
-    },
-    {
-      "identity": [
-        "sports",
-        "fefecf08559e0f46"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "dfb4c00aa27e9135"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "29dd2d5cffcbd34d"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "29dd2d5cffcbd34d",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMic0FVX3lxTE1qYnVBT1RoZHFkOEJZZXlzeEN5emZ2NzhxdHZMLUltYllDbExXcFJNYXBtN1RyQnhESmFLWXkyVUU3MkhhRUZHbTZQQ29OejRvdnVmWXdyVzdIMWRUa2FYeExFRHh2SDRvUS1yMUp4VEhYR00?oc=5"
-    },
-    {
-      "identity": [
-        "alerts",
-        "d57786d80863c5b3"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "08c7e9f8ffde9ba1"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "08c7e9f8ffde9ba1"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "8f6ae479c61a27e6"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "1716c8bdc0006271"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "ef44a8931f2db144"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "defdf2e6619923f4"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "defdf2e6619923f4",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxQUmZpbW5XLUVxMVNENmlIMHJNR3p1N3V0SFBwUGFJdk9XZGhMRlRobmc2Nkt6ZVlnRy1pTHN6WU1UYjh4V1BGdFIyRG1SN0pYeWMyUW1vbnBIZWFDMEhzUFcwNXU0OXBUUGNEYzkzdFpsRDltQkdNX0hUTjBFOC1oRUFqNHgwSkJoVjBsVUwtQjNEcnlDNng2aVZmNm4wLXhpUUtqRHJqNzRoQkE?oc=5"
-    },
-    {
-      "identity": [
-        "sports",
-        "340cdc7a2b9c96c7"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "sports",
-        "84761479906923d4"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "31961f52be1e68a6"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "c5507ca419869a3d"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "0dbfe6d043944f5a"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "64a34058c3a744e4"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "32be3d078f739ad2"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "21096d69fcb40691"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "e7a5811c6236616f"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "1c87ae5c2aff30d6"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "acfc23bceaf36538"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "35e62f967723316e"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "9de81344c04f7015"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "festivals",
-        "b078564e92b07692"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "c589fe8280819b35"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "5e6f88ac5157dd77"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "6232a80fd4cbef55"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "93596e9f93ed2dde"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "festivals",
-        "585b81fb301bb636"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "2971568ef0557565"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "0641c9ecaa1f232a"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "a3804055e15f6b27"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "2293e95f221688ec"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "147d4a661fec869b"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "c9db0968c949649a"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "6ece62cc5a290ad2"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "dde56ef91fca16ea"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "dde56ef91fca16ea",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxPYkE2ckQ0SXlycUNraTZBbjJUVjhmWW93STllNzV6Zi1UVllrREVfVUpOU013ODM2SmlaR2xieFdoOTh1OS1xNF8zVTh6aUVQekJmcFd3ZTVKb29DNXQ5NVBjTk53djN2ME43Z2NlbjB6V25mMjMzdURtRWNzM2EzVV9ieXNIN29KcXR3TEZWVTg3dG1XRXpKRG1WUEhQWG9oaWFOOUEzRUtMTTdLZ1Z1MGR2cDUtQWhXaElVeFNjLXlJVVMyR1pwZ2tENFZ0VnVJb0ZfUklmT21yYlJpM1FLa04xNHhhQnZoU1HSAfABQVVfeXFMT2pDLXdfMlFCS0lSR25ZSWY0OEJQY3I5UkRpWnNaeFcyQ3YxeVoyQ2w1S3FialJOdDVoaUZBby1zYno4emhOZXFtQnV0dEt4NUdCakI1R2hnX3hnSlRCMUxFVVlVVnZsQ3R0aEJ2WUZvVEZYTHBnVEpMTnI1YlZPNzc4ZHpJUVpJUEV5cll2WjZmZGJtTUZFd2x2QUxFOGhRWjQ5REl3Z2o0UmxPODBtWmlacnUxb0liN3I5TzFoZjhpWGRQZmRPUnNDWDVjeUpMM1YtYWdUcFIzQ3ZvMEJDaExDOGV4YmYxamVSeXMzd29C?oc=5"
-    },
-    {
-      "identity": [
-        "events",
-        "c2a030ba11f45057"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "c2a030ba11f45057",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiowFBVV95cUxNbW1iSmlwZ0UtOXAtVkoySTF5Z3pEaUFzaXpNZkxqeGNUYUhqRDZYVU9VbERNTGxPVkNobHBzRzFqQ0FRU3JJdmdrQmxyX0JRRWVLeFBxWWtaeXlNTEFEektPcEFLX3F4R2d2QnUtT0ZCS1dlcGNJS0p3ZG9UTEFleUtTVkZMcVB1cmZVNk5SQURhLTZPVWNJc0NZOUx2WGFHbHRZ?oc=5"
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "03d195eec6a92e57"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "47fd891c0cdb28d8"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "c589fe8280819b35"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "45145462a2cd157c"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "festivals",
-        "2a33ca8a57420e37"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "cc2ec235283bff48"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "festivals",
-        "04d8ce7ee4428107"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "15b34e86e68114d8"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "6a0f174f2256fd2d"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "6a0f174f2256fd2d",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiugFBVV95cUxPYk9aVGxKVnlDZFhZSUpSSVVOQTFYWW0wQ1o5YlowNXhta0lMOW12SGxXWUxfUUNFQnpYbDRaU1BrQjZvODRQSXlEdzFFd296RU95Rmw4cmFMcTJ1N3Ntd1VvUzJPdDEzT0dBWHpMVEplVTE2UVBpcnBrcC1ubmNWZlkteFhkRlc3bVRMTUg4dFFTX3E2OVlob2tGeHdaczl6X2RSc1dRcXV0Zk1xVHpwMVV6ZENMOERXYVHSAVpBVV95cUxOSmZWR2oyeExsWFZZX0o0dHJFWmRQU3pZUXo5dW15S2tOdTJBZk1zcmdnM3hXM1JhZFhSY3JjMEZocEh6cXlCb2JEX0NSOHZFa3NwZExRc2k3WkE?oc=5"
     },
     {
       "identity": [
@@ -8021,90 +8709,8 @@
     },
     {
       "identity": [
-        "movies",
-        "dda5cc01c74c2215"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "sports",
-        "ef7d12f3ddcd2200"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "festivals",
-        "20698f19f9971a39"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "sports",
-        "8d9302a1a4cc490a"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "4185f747af1ee259"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "4185f747af1ee259",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxNS2RVOFE2TG5rSnJvRUpuaEJYelBwS2RuVlRtaEpBOXlCY0x0aVRVeDJvNk1lV0JkMnZhQWZMTEpteXNXOThQRENfbHVwLXVhblUySkdUMl9vaGZSYnlDVFhzcHM3cUYtTkwyRWQxTFV5cXZVZXhySkk0RDZqR200VWMtNFNaT3JJVzJqMV95NkpHQ19TVXRIenl1dzRFWGNaSjlkcUZLSHN1YV9EbDFIbGZBNVdocEYwUUFTNklWLVhVdw?oc=5"
-    },
-    {
-      "identity": [
-        "alerts",
-        "552ceca9347f86f8"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "b928c26944ede5ec"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "17e332bc4ab659c4"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "alerts",
-        "d92aa96be0ccab2d"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
         "civic",
         "c51520014ec6d4d5"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "55eca90dbce14e7f"
       ],
       "revisionAt": 1797907352076,
       "retiredAt": 1797907352076
@@ -8130,14 +8736,6 @@
     {
       "identity": [
         "festivals",
-        "09d08becc5770fc1"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "festivals",
         "7d56b337654fa7ba"
       ],
       "revisionAt": 1797887258992,
@@ -8153,86 +8751,8 @@
     },
     {
       "identity": [
-        "festivals",
-        "c60ff0c7225338e5"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "4fd80adafede9dfd"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "movies",
-        "4ddc5911144f5e1a"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "events",
-        "c3b8a9b9a2e2989c"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "c3b8a9b9a2e2989c",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMipgJBVV95cUxOVERhMjRjNEhEeF91d0lLa2JoSFNzVUxJQmJtNEhJRjZFQk8tYnE3MWlyQk9ZWGpyaV9VQWpPNTNLTnNSdkpJaVE2ZmhXc2xIMzYtaUp4VHc4X0NzWkVWaGdYeFRjRFJvSW5tMjNlV1I2aUdJOUFvcG1LQWQtQ3ZmMzJmNXJZRlIwem51TGJYZkVKVGNsRHBvbUhvS3FkbDM2OWJBS2dCTXZvSVdMYVJPR0RyM0YwTVhWWHhvTWFkQkRGeEZyY1RRRWJKOUxPMWFBVWlEVUZ4RkRIOVBsREZBQkgxX0pVUHh1eXNpMVBWR2tRNHR5NHVwOFB5WXA0eEpTQzgyMFRmUWxTMFRHQzFGc0QwdUR3UHhxYXRCWnphRVZFSS1Ra2fSAbMCQVVfeXFMTjhueGFSdTRuQlNfalMzV0tucGM2QktSdWF1elo1X0ZSNHpQdzV0Y1Q1Ml9zNEFDRFhMYUhMa01fYW9FV3Z6SnNKVHl0T0hiRmpTRy1jaExBelltUTFSanFBQi1lRkg5NTh2eExaRkdiMDNfdndQLXZKSjVjVXhQczdlaEtqMk9yV3BIdEV2UHpQR1djLTRXQnk1T1NfWlJ6ZzRVbUlFOTFEWWdUbnItRjMzNFBLMnNTZGlKampVNUwwMjd0b1ZOWDBwdV9FUUQ0bTNDajJkUk9EaWRZM3kyR016SzhvQUVFNHBmZXRwVng1bUZWSS13YWZHOThnY0QwLXZMWFJ3RklZXzNkSU1QSF9SSG9LTkRCY255U09lOXhmOEpBOHVMVmdIcDg0b0VFMHdVYw?oc=5"
-    },
-    {
-      "identity": [
-        "events",
-        "ee2dd5248422ce49"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "ee2dd5248422ce49",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPNW94OEhzSy1ITUtLY000R3M4d0tlbHBKcDhtSGktQ3lGaklDZmlYUlhzVTFpMWlzY2N0LXFlb1BMOHl0Vzl2dVdXUTZtM2xrYmxrc0NwazZPeVdXczRvRVFmWUM5LWNRNkhLWEpETVJJTEM4Qk9CR1gxSWxkLVplQ2VWdzUxTUVVOWFZaWlDanUxR1FpbmFIY1FvR25PWWtpRlE?oc=5"
-    },
-    {
-      "identity": [
-        "events",
-        "dc8884616b81c723"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076,
-      "sourceObservationId": "dc8884616b81c723",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMickFVX3lxTE5JMWNuQUFLa1U2MTVmcDZNQnVYbmdVZHozbVpXbm1UNEYwQnlwLVI5S2I0eUotVUV3MmJVMGdzekk0NzY5UlJjYVBRSHZuck1NbmJQVHEyY3JWOXV2aXBRdzJ3NGNESlZuNDJtbEpvYm5XQQ?oc=5"
-    },
-    {
-      "identity": [
         "alerts",
         "0629d461f6cb05e4"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "sports",
-        "b127f5a7573e7fd9"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "civic",
-        "ee244e54e14c2b7f"
-      ],
-      "revisionAt": 1797907352076,
-      "retiredAt": 1797907352076
-    },
-    {
-      "identity": [
-        "festivals",
-        "09b18fb003fc939d"
       ],
       "revisionAt": 1797907352076,
       "retiredAt": 1797907352076
@@ -8271,22 +8791,6 @@
       "identity": [
         "movies",
         "46772cf91ace5966"
-      ],
-      "revisionAt": 1797887258992,
-      "retiredAt": 1797887258992
-    },
-    {
-      "identity": [
-        "civic",
-        "06b78f048cc16cef"
-      ],
-      "revisionAt": 1797887258992,
-      "retiredAt": 1797887258992
-    },
-    {
-      "identity": [
-        "alerts",
-        "0ef62a4297587111"
       ],
       "revisionAt": 1797887258992,
       "retiredAt": 1797887258992
@@ -8432,16 +8936,6 @@
     {
       "identity": [
         "events",
-        "c1b4e8bad7d1d807"
-      ],
-      "revisionAt": 1797887258992,
-      "retiredAt": 1797887258992,
-      "sourceObservationId": "c1b4e8bad7d1d807",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1PLWhuenNoSVlfYW16UldaYlF0NTF0UHA3WFNwOE53SU41UVJkd05od2pfYjduT1FpRzI4S005cTRwU1R1SEwwTDJhVHBZSWFPT25jU2NTR3lrel9zOXQ3NXFjUm82N3NWenVyQXpzVUFPa2I1UFRkcHZYSQ?oc=5"
-    },
-    {
-      "identity": [
-        "events",
         "abad21abd743d35f"
       ],
       "revisionAt": 1797887258992,
@@ -8464,14 +8958,6 @@
       ],
       "revisionAt": 1797887258992,
       "retiredAt": 1797887258992
-    },
-    {
-      "identity": [
-        "sports",
-        "26c7e2bcd4b63209"
-      ],
-      "revisionAt": 1797875838666,
-      "retiredAt": 1797875838666
     },
     {
       "identity": [
@@ -8593,22 +9079,6 @@
       "identity": [
         "weather_alerts",
         "d08c02f492b79762"
-      ],
-      "revisionAt": 1797849843763,
-      "retiredAt": 1797849843763
-    },
-    {
-      "identity": [
-        "alerts",
-        "f013d878543aee02"
-      ],
-      "revisionAt": 1797849843763,
-      "retiredAt": 1797849843763
-    },
-    {
-      "identity": [
-        "civic",
-        "f013d878543aee02"
       ],
       "revisionAt": 1797849843763,
       "retiredAt": 1797849843763
@@ -9697,14 +10167,6 @@
     },
     {
       "identity": [
-        "sports",
-        "81c71a8be2ac2f9d"
-      ],
-      "revisionAt": 1797769655855,
-      "retiredAt": 1797769655855
-    },
-    {
-      "identity": [
         "civic",
         "77c7a703dd19bafc"
       ],
@@ -9939,22 +10401,6 @@
       "identity": [
         "movies",
         "f612dd867b6a51e2"
-      ],
-      "revisionAt": 1797743713923,
-      "retiredAt": 1797743713923
-    },
-    {
-      "identity": [
-        "alerts",
-        "3780c3d510e84053"
-      ],
-      "revisionAt": 1797743713923,
-      "retiredAt": 1797743713923
-    },
-    {
-      "identity": [
-        "civic",
-        "3780c3d510e84053"
       ],
       "revisionAt": 1797743713923,
       "retiredAt": 1797743713923
@@ -13958,54 +14404,54 @@
   ],
   "acquisitionSummary": {
     "attemptedSources": 38,
-    "successfulSources": 35,
-    "failedSources": 3,
-    "returnedItems": 329,
+    "successfulSources": 34,
+    "failedSources": 4,
+    "returnedItems": 305,
     "byCategory": {
       "movies": {
         "attemptedSources": 4,
         "successfulSources": 4,
         "failedSources": 0,
-        "returnedItems": 148,
-        "checkedAt": 1797907352076,
+        "returnedItems": 147,
+        "checkedAt": 1797923170595,
         "byLocation": {
           "India": {
             "attemptedSources": 4,
             "successfulSources": 4,
             "failedSources": 0,
-            "returnedItems": 148,
-            "checkedAt": 1797907352076
+            "returnedItems": 147,
+            "checkedAt": 1797923170595
           }
         },
-        "activeItems": 25
+        "activeItems": 26
       },
       "events": {
         "attemptedSources": 5,
-        "successfulSources": 4,
-        "failedSources": 1,
-        "returnedItems": 69,
-        "checkedAt": 1797907352076,
+        "successfulSources": 3,
+        "failedSources": 2,
+        "returnedItems": 38,
+        "checkedAt": 1797923170595,
         "byLocation": {
           "Chennai": {
             "attemptedSources": 2,
-            "successfulSources": 2,
-            "failedSources": 0,
-            "returnedItems": 60,
-            "checkedAt": 1797907352076
+            "successfulSources": 1,
+            "failedSources": 1,
+            "returnedItems": 28,
+            "checkedAt": 1797923170595
           },
           "Muscat": {
             "attemptedSources": 2,
             "successfulSources": 1,
             "failedSources": 1,
-            "returnedItems": 7,
-            "checkedAt": 1797907352076
+            "returnedItems": 8,
+            "checkedAt": 1797923170595
           },
           "Trichy": {
             "attemptedSources": 1,
             "successfulSources": 1,
             "failedSources": 0,
             "returnedItems": 2,
-            "checkedAt": 1797907352076
+            "checkedAt": 1797923170595
           }
         },
         "activeItems": 58
@@ -14014,98 +14460,98 @@
         "attemptedSources": 5,
         "successfulSources": 5,
         "failedSources": 0,
-        "returnedItems": 35,
-        "checkedAt": 1797907352076,
+        "returnedItems": 34,
+        "checkedAt": 1797923170595,
         "byLocation": {
           "Chennai": {
             "attemptedSources": 2,
             "successfulSources": 2,
             "failedSources": 0,
-            "returnedItems": 35,
-            "checkedAt": 1797907352076
+            "returnedItems": 34,
+            "checkedAt": 1797923170595
           },
           "Muscat": {
             "attemptedSources": 2,
             "successfulSources": 2,
             "failedSources": 0,
             "returnedItems": 0,
-            "checkedAt": 1797907352076
+            "checkedAt": 1797923170595
           },
           "Trichy": {
             "attemptedSources": 1,
             "successfulSources": 1,
             "failedSources": 0,
             "returnedItems": 0,
-            "checkedAt": 1797907352076
+            "checkedAt": 1797923170595
           }
         },
-        "activeItems": 4
+        "activeItems": 5
       },
       "weather_alerts": {
         "attemptedSources": 7,
         "successfulSources": 6,
         "failedSources": 1,
-        "returnedItems": 15,
-        "checkedAt": 1797907352076,
+        "returnedItems": 18,
+        "checkedAt": 1797923170595,
         "byLocation": {
           "Chennai": {
             "attemptedSources": 3,
             "successfulSources": 2,
             "failedSources": 1,
-            "returnedItems": 15,
-            "checkedAt": 1797907352076
+            "returnedItems": 17,
+            "checkedAt": 1797923170595
           },
           "Muscat": {
             "attemptedSources": 3,
             "successfulSources": 3,
             "failedSources": 0,
-            "returnedItems": 0,
-            "checkedAt": 1797907352076
+            "returnedItems": 1,
+            "checkedAt": 1797923170595
           },
           "Trichy": {
             "attemptedSources": 1,
             "successfulSources": 1,
             "failedSources": 0,
             "returnedItems": 0,
-            "checkedAt": 1797907352076
+            "checkedAt": 1797923170595
           }
         },
-        "activeItems": 1
+        "activeItems": 4
       },
       "shopping": {
         "attemptedSources": 4,
         "successfulSources": 4,
         "failedSources": 0,
         "returnedItems": 0,
-        "checkedAt": 1797907352076,
+        "checkedAt": 1797923170595,
         "byLocation": {
           "online-india": {
             "attemptedSources": 1,
             "successfulSources": 1,
             "failedSources": 0,
             "returnedItems": 0,
-            "checkedAt": 1797907352076
+            "checkedAt": 1797923170595
           },
           "online-oman": {
             "attemptedSources": 1,
             "successfulSources": 1,
             "failedSources": 0,
             "returnedItems": 0,
-            "checkedAt": 1797907352076
+            "checkedAt": 1797923170595
           },
           "Chennai": {
             "attemptedSources": 1,
             "successfulSources": 1,
             "failedSources": 0,
             "returnedItems": 0,
-            "checkedAt": 1797907352076
+            "checkedAt": 1797923170595
           },
           "Muscat": {
             "attemptedSources": 1,
             "successfulSources": 1,
             "failedSources": 0,
             "returnedItems": 0,
-            "checkedAt": 1797907352076
+            "checkedAt": 1797923170595
           }
         },
         "activeItems": 0
@@ -14115,14 +14561,14 @@
         "successfulSources": 1,
         "failedSources": 0,
         "returnedItems": 2,
-        "checkedAt": 1797907352076,
+        "checkedAt": 1797923170595,
         "byLocation": {
           "global": {
             "attemptedSources": 1,
             "successfulSources": 1,
             "failedSources": 0,
             "returnedItems": 2,
-            "checkedAt": 1797907352076
+            "checkedAt": 1797923170595
           }
         },
         "activeItems": 0
@@ -14131,22 +14577,22 @@
         "attemptedSources": 2,
         "successfulSources": 2,
         "failedSources": 0,
-        "returnedItems": 13,
-        "checkedAt": 1797907352076,
+        "returnedItems": 14,
+        "checkedAt": 1797923170595,
         "byLocation": {
           "Chennai": {
             "attemptedSources": 1,
             "successfulSources": 1,
             "failedSources": 0,
-            "returnedItems": 12,
-            "checkedAt": 1797907352076
+            "returnedItems": 13,
+            "checkedAt": 1797923170595
           },
           "Muscat": {
             "attemptedSources": 1,
             "successfulSources": 1,
             "failedSources": 0,
             "returnedItems": 1,
-            "checkedAt": 1797907352076
+            "checkedAt": 1797923170595
           }
         },
         "activeItems": 0
@@ -14155,43 +14601,43 @@
         "attemptedSources": 7,
         "successfulSources": 6,
         "failedSources": 1,
-        "returnedItems": 33,
-        "checkedAt": 1797907352076,
+        "returnedItems": 36,
+        "checkedAt": 1797923170595,
         "byLocation": {
           "Chennai": {
             "attemptedSources": 3,
             "successfulSources": 2,
             "failedSources": 1,
-            "returnedItems": 33,
-            "checkedAt": 1797907352076
+            "returnedItems": 36,
+            "checkedAt": 1797923170595
           },
           "Muscat": {
             "attemptedSources": 3,
             "successfulSources": 3,
             "failedSources": 0,
             "returnedItems": 0,
-            "checkedAt": 1797907352076
+            "checkedAt": 1797923170595
           },
           "Trichy": {
             "attemptedSources": 1,
             "successfulSources": 1,
             "failedSources": 0,
             "returnedItems": 0,
-            "checkedAt": 1797907352076
+            "checkedAt": 1797923170595
           }
         },
-        "activeItems": 3
+        "activeItems": 6
       },
       "festivals": {
         "attemptedSources": 3,
         "successfulSources": 3,
         "failedSources": 0,
-        "returnedItems": 14,
-        "checkedAt": 1797907352076,
+        "returnedItems": 16,
+        "checkedAt": 1797923170595,
         "activeItems": 5
       }
     },
-    "checkedAt": 1797907352076,
+    "checkedAt": 1797923170595,
     "status": "partial"
   },
   "sourceStatuses": {
@@ -14200,23 +14646,22 @@
       "city": "Chennai",
       "source": "chennai2go",
       "url": "https://chennai2go.in/this-week",
-      "checkedAt": 1797907352076,
-      "ok": true,
-      "items": 32,
-      "bodySha256": "30e07543de248a86b8bc6a3d2114eb75e50f3fe93330791758db94f0bf3ff02b",
-      "lastSuccess": 1797907352076,
-      "status": "active",
-      "message": "32 current dated event listing(s)."
+      "checkedAt": 1797923170595,
+      "ok": false,
+      "items": 0,
+      "status": "unavailable",
+      "error": "<urlopen error timed out>",
+      "message": "Source could not be verified at this check."
     },
     "oman-calendar": {
       "category": "events",
       "city": "Muscat",
       "source": "Experience Oman",
       "url": "https://experienceoman.om/events?governorate=1519&startDate=2026-12-22&endDate=2026-12-29",
-      "checkedAt": 1797907352076,
+      "checkedAt": 1797923170595,
       "ok": false,
       "items": 0,
-      "bodySha256": "5d6b1a6768fc6f23c7a6351498d5347dec785a34b9339a3364b13e19ab04e37d",
+      "bodySha256": "22a2ced04ec32e66a7cae7f2056f7fea9a6b05294ce5608c6c823795481f8314",
       "status": "unavailable",
       "error": "Oman event listing structure unavailable",
       "message": "Source could not be verified at this check."
@@ -14226,7 +14671,7 @@
       "city": "Chennai",
       "source": "IMD Chennai",
       "url": "https://mausam.imd.gov.in/chennai/mcdata/nowcast.pdf",
-      "checkedAt": 1797907352076,
+      "checkedAt": 1797923170595,
       "ok": false,
       "items": 0,
       "bodySha256": "292c5d3d26185cf1ef3a64d2aea3666c80ecd0e03c6192988418b49bf4c94bf5",
@@ -14239,7 +14684,7 @@
       "city": "Chennai",
       "source": "TNEB",
       "url": "https://tneb.tnebnet.org/cpro/today.html",
-      "checkedAt": 1797907352076,
+      "checkedAt": 1797923170595,
       "ok": false,
       "items": 0,
       "status": "unavailable",
@@ -14251,13 +14696,13 @@
       "city": "Muscat",
       "source": "Oman CAA Meteorology",
       "url": "https://met.caa.gov.om/en/home/",
-      "checkedAt": 1797907352076,
+      "checkedAt": 1797923170595,
       "ok": true,
-      "items": 0,
-      "bodySha256": "a9fc59a3246d3b9de62ddb4275f3af556ccd0dd424be8615b97dcf804e9bac0e",
-      "status": "checked_empty",
-      "message": "0 current dated Muscat warning(s) in the CAA public feed.",
-      "lastSuccess": 1797907352076
+      "items": 1,
+      "bodySha256": "ac7fe8480a3c434620b4aff4e864676fca9411eec5908ea9e5cf7591a48c6692",
+      "status": "active",
+      "message": "1 current dated Muscat warning(s) in the CAA public feed.",
+      "lastSuccess": 1797923170595
     }
   }
 }
