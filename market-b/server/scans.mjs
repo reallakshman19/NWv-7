@@ -3,12 +3,12 @@ import { compile } from './calc/formula.mjs';
 import { FIELDS, readerOf } from './calc/fields.mjs';
 
 export const READY_SCANS = Object.freeze([
-  { id: 'volume-burst', name: 'Volume burst', rule: 'VOLUME_X > 2 and PRICE > VWAP and CHANGE > 1', sort: 'VOLUME_X', columns: ['PRICE', 'CHANGE', 'VOLUME_X', 'FROM_VWAP', 'RSI', 'SECTOR'] },
-  { id: 'opening-range', name: 'Opening range up', rule: 'PRICE > OR_HIGH and VOLUME_PACE > 1.2 and CHANGE > 0', sort: 'VOLUME_PACE', columns: ['PRICE', 'CHANGE', 'OR_HIGH', 'VOLUME_PACE', 'FROM_VWAP', 'SECTOR'] },
-  { id: 'gap-up', name: 'Gap up, holding', rule: 'GAP > 1.5 and PRICE >= OPEN and VALUE > 5', sort: 'GAP', columns: ['PRICE', 'CHANGE', 'GAP', 'VOLUME_X', 'FROM_VWAP', 'SECTOR'] },
-  { id: 'near-high', name: 'Near day high', rule: 'FROM_HIGH > -0.3 and CHANGE > 1 and VALUE > 10', sort: 'CHANGE', columns: ['PRICE', 'CHANGE', 'FROM_HIGH', 'VOLUME_X', 'RSI', 'SECTOR'] },
-  { id: 'year-high', name: '52-week high', rule: 'HIGH >= HIGH52 and VALUE > 5', sort: 'VALUE', columns: ['PRICE', 'CHANGE', 'HIGH52', 'VALUE', 'YEAR', 'SECTOR'] },
-  { id: 'oversold', name: 'Oversold bounce', rule: 'RSI < 32 and CHANGE > 0.5 and PRICE > OPEN and VALUE > 5', sort: 'CHANGE', columns: ['PRICE', 'CHANGE', 'RSI', 'FROM_52L', 'VOLUME_X', 'SECTOR'] },
+  { id: 'volume-burst', name: 'Volume burst', rule: 'VOLUME_X > 2 and PRICE > VWAP and CHANGE > 1', sort: 'VOLUME_X', columns: ['PRICE', 'CHANGE', 'VOLUME_X', 'FROM_VWAP', 'RSI'] },
+  { id: 'opening-range', name: 'Opening range up', rule: 'PRICE > OR_HIGH and VOLUME_PACE > 1.2 and CHANGE > 0', sort: 'VOLUME_PACE', columns: ['PRICE', 'CHANGE', 'OR_HIGH', 'VOLUME_PACE', 'FROM_VWAP'] },
+  { id: 'gap-up', name: 'Gap up, holding', rule: 'GAP > 1.5 and PRICE >= OPEN and VALUE > 5', sort: 'GAP', columns: ['PRICE', 'CHANGE', 'GAP', 'VOLUME_X', 'FROM_VWAP'] },
+  { id: 'near-high', name: 'Near day high', rule: 'FROM_HIGH > -0.3 and CHANGE > 1 and VALUE > 10', sort: 'CHANGE', columns: ['PRICE', 'CHANGE', 'FROM_HIGH', 'VOLUME_X', 'RSI'] },
+  { id: 'year-high', name: '52-week high', rule: 'HIGH >= HIGH52 and VALUE > 5', sort: 'VALUE', columns: ['PRICE', 'CHANGE', 'HIGH52', 'VALUE', 'YEAR'] },
+  { id: 'oversold', name: 'Oversold bounce', rule: 'RSI < 32 and CHANGE > 0.5 and PRICE > OPEN and VALUE > 5', sort: 'CHANGE', columns: ['PRICE', 'CHANGE', 'RSI', 'FROM_52L', 'VOLUME_X'] },
 ].map(scan => ({ ...scan, ready: true, universe: 'all' })));
 const MAX_ROWS = 500;
 
@@ -45,16 +45,6 @@ export function createScans({ store, clock, live, symbols, board, history, ratio
     if (order) rows.sort((a, b) => (a.order === null) - (b.order === null) || (down ? -1 : 1) * (a.order < b.order ? -1 : a.order > b.order ? 1 : 0));
     return { looked: shares.length, found: rows.length, rows: rows.slice(0, Math.min(limit, MAX_ROWS)), at: board.info().at, source: board.info().source, ms: Math.round(performance.now() - started) };
   }
-  /** The same columns for a fixed set of keys: price lists and holdings. */
-  function columnsFor(keys, columns) {
-    const shown = columns.map(column => ruleOf(column).run), elapsed = board.elapsed();
-    return keys.map(key => {
-      const share = symbols.get(key) ?? { key, symbol: key, name: key };
-      const read = readerOf(itemOf(share, elapsed));
-      return { key, values: shown.map(item => item(read)) };
-    });
-  }
-
   // ---- saved scans, run after every board ----
   const seen = new Map();
   const list = () => [...READY_SCANS, ...store.docs('scan')];
@@ -77,7 +67,7 @@ export function createScans({ store, clock, live, symbols, board, history, ratio
   }
   const counts = () => list().map(scan => ({ id: scan.id, found: seen.get(scan.id)?.found ?? null, error: seen.get(scan.id)?.error ?? null }));
   return {
-    run, columnsFor, runSaved, counts, list,
+    run, runSaved, counts, list,
     since: (id, key) => seen.get(id)?.since.get(key) ?? null,
     check: text => ({ fields: ruleOf(text).fields }),
     valueFor(rule, key) { const share = symbols.get(key) ?? { key, symbol: key }; return ruleOf(rule).run(readerOf(itemOf(share, board.elapsed()))); },

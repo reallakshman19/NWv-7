@@ -1,0 +1,147 @@
+/** Talks to the Market_B program on this PC: plain requests, and one live line that carries prices and events. */
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
+
+const API = '/api/mb/v1';
+export class ApiError extends Error {
+  constructor(message, { status = 0, code, at } = {}) { super(message); this.name = 'ApiError'; this.status = status; this.code = code; this.at = at; }
+}
+export async function call(method, path, body) {
+  let reply;
+  try {
+    reply = await fetch(API + path, { method, credentials: 'same-origin', headers: { 'X-Market-B': '1', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch { throw new ApiError('Market_B is not running'); }
+  const value = await reply.json().catch(() => null);
+  if (!reply.ok) throw new ApiError(value?.error ?? 'Market_B did not answer', { status: reply.status, code: value?.code, at: value?.at });
+  return value;
+}
+export const send = (path, body = {}) => call('POST', path, body);
+
+// ---- the live line ----
+const client = (globalThis.crypto?.randomUUID?.() ?? String(Math.random()).slice(2) + Date.now()).slice(0, 36);
+const quotes = new Map(), versions = new Map(), byKey = new Map(), wants = new Map(), hearers = new Map();
+let line = { state: 'connecting', status: null }, source = null, followTimer = null;
+const lineListeners = new Set();
+const setLine = patch => { line = { ...line, ...patch }; for (const listener of lineListeners) listener(); };
+
+/** hear('alert', fn) runs fn for every event of that kind. */
+export function hear(type, listener) {
+  if (!hearers.has(type)) hearers.set(type, new Set());
+  hearers.get(type).add(listener);
+  return () => hearers.get(type).delete(listener);
+}
+const shout = (type, body) => { for (const listener of [...(hearers.get(type) ?? [])]) listener(body); };
+
+function take(rows) {
+  const touched = new Set();
+  for (const quote of rows) {
+    quotes.set(quote.key, quote);
+    versions.set(quote.key, (versions.get(quote.key) ?? 0) + 1);
+    for (const listener of byKey.get(quote.key) ?? []) touched.add(listener);
+  }
+  for (const listener of touched) listener();
+}
+async function follow() {
+  followTimer = null;
+  const keys = [...new Set([...wants.values()].flat())];
+  try { take(await send('/follow', { screen: client, keys })); }
+  // The line may not be open yet. Opening it follows again.
+  catch (error) { if (error.status !== 409 && error.status !== 0) shout('trouble', error.message); }
+}
+const followSoon = () => { if (followTimer === null && line.state === 'open') followTimer = setTimeout(follow, 30); };
+
+export function connect() {
+  if (source || typeof EventSource === 'undefined') return;
+  source = new EventSource(`${API}/stream?client=${client}`);
+  source.onopen = () => { const back = line.state === 'lost'; setLine({ state: 'open' }); follow(); if (back) shout('restored', {}); };
+  source.onerror = async () => {
+    if (source.readyState !== 2) { setLine({ state: 'lost' }); return; }
+    // Refused for good: no cookie. Ask once more so the reason is certain.
+    source = null;
+    try { await call('GET', '/state'); setLine({ state: 'lost' }); setTimeout(connect, 3_000); }
+    catch (error) { setLine({ state: error.status === 401 ? 'signed-out' : 'lost' }); if (error.status !== 401) setTimeout(connect, 3_000); }
+  };
+  source.addEventListener('prices', event => take(JSON.parse(event.data)));
+  source.addEventListener('status', event => setLine({ status: JSON.parse(event.data) }));
+  for (const type of ['alert', 'scans', 'board', 'world', 'doc', 'job', 'restored']) source.addEventListener(type, event => shout(type, JSON.parse(event.data)));
+}
+export const useLine = () => useSyncExternalStore(listener => { lineListeners.add(listener); return () => lineListeners.delete(listener); }, () => line, () => line);
+
+/** The latest quote of each key, kept fresh while the component is on screen. Returns a function. */
+export function useQuotes(keys) {
+  const name = keys.join('\n');
+  const list = useMemo(() => (name ? name.split('\n') : []), [name]);
+  useEffect(() => {
+    const id = {};
+    wants.set(id, list); followSoon();
+    return () => { wants.delete(id); followSoon(); };
+  }, [list]);
+  const subscribe = useCallback(listener => {
+    for (const key of list) { if (!byKey.has(key)) byKey.set(key, new Set()); byKey.get(key).add(listener); }
+    return () => { for (const key of list) byKey.get(key)?.delete(listener); };
+  }, [list]);
+  const version = useSyncExternalStore(subscribe, () => list.reduce((sum, key) => sum + (versions.get(key) ?? 0), 0), () => 0);
+  return useMemo(() => Object.assign(key => quotes.get(key) ?? null, { version }), [version]);
+}
+export const useQuote = key => { const keys = useMemo(() => (key ? [key] : []), [key]); return useQuotes(keys)(key); };
+
+// ---- requests that several places share ----
+const cache = new Map();
+const slotOf = path => {
+  if (!cache.has(path)) cache.set(path, { state: { data: null, error: null, at: 0, busy: false }, listeners: new Set(), flight: null });
+  return cache.get(path);
+};
+const update = (slot, patch) => { slot.state = { ...slot.state, ...patch }; for (const listener of slot.listeners) listener(); };
+export function reload(path) {
+  const slot = slotOf(path);
+  if (slot.flight) return slot.flight;
+  update(slot, { busy: true });
+  slot.flight = (path.startsWith('{') ? sendQuery(path) : call('GET', path))
+    .then(data => update(slot, { data, error: null, at: Date.now(), busy: false }), error => update(slot, { error, busy: false }))
+    .finally(() => { slot.flight = null; });
+  return slot.flight;
+}
+/** A POST that only asks. It is named by its own text, so equal questions share an answer. */
+export const query = (path, body) => JSON.stringify({ path, body });
+const sendQuery = text => { const { path, body } = JSON.parse(text); return send(path, body); };
+export const reloadAll = prefix => { for (const [path, slot] of cache) if (slot.listeners.size && path.includes(prefix)) reload(path); };
+
+/** `every`: ask again after so many ms while visible. `on`: ask again after these events. */
+export function useData(path, { every = 0, on = '' } = {}) {
+  const subscribe = useCallback(listener => {
+    if (!path) return () => {};
+    const slot = slotOf(path);
+    slot.listeners.add(listener);
+    return () => slot.listeners.delete(listener);
+  }, [path]);
+  const state = useSyncExternalStore(subscribe, () => (path ? slotOf(path).state : NOTHING), () => NOTHING);
+  useEffect(() => {
+    if (!path) return undefined;
+    if (Date.now() - slotOf(path).state.at > 2_000) reload(path);
+    const again = () => { if (document.visibilityState !== 'hidden') reload(path); };
+    const timer = every ? setInterval(again, every) : null;
+    const leave = [...on.split(' ').filter(Boolean), 'restored'].map(type => hear(type, again));
+    return () => { clearInterval(timer); for (const stop of leave) stop(); };
+  }, [path, every, on]);
+  return state;
+}
+const NOTHING = Object.freeze({ data: null, error: null, at: 0, busy: false });
+
+// ---- things you keep: lists, layouts, table views, notes ----
+const docPath = (kind, id) => `/docs/${kind}/${id}`;
+hear('doc', ({ kind, id }) => { reloadAll(docPath(kind, id)); reloadAll(`/docs/${kind}`); });
+export const saveDoc = (kind, id, value) => {
+  const slot = slotOf(docPath(kind, id));
+  update(slot, { data: { ...value, id }, at: Date.now() });
+  return call('PUT', docPath(kind, id), value).then(data => { update(slot, { data }); return data; }, error => { shout('trouble', error.message); reload(docPath(kind, id)); throw error; });
+};
+export const dropDoc = (kind, id) => call('DELETE', docPath(kind, id)).then(result => { update(slotOf(docPath(kind, id)), { data: null }); return result; });
+/** [value, save, ready]. `start` is used until something was kept. */
+export function useDoc(kind, id, start) {
+  const { data, at } = useData(id ? docPath(kind, id) : null);
+  const save = useCallback(value => saveDoc(kind, id, value).catch(() => {}), [kind, id]);
+  return [data ?? start, save, at > 0];
+}
+export const useDocs = kind => useData(`/docs/${kind}`).data ?? EMPTY;
+const EMPTY = Object.freeze([]);
+export const safeId = text => String(text).replace(/[^\w-]+/g, '-').slice(0, 60);
+export const freshId = prefix => `${prefix}-${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;

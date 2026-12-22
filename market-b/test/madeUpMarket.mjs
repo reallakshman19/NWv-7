@@ -1,0 +1,177 @@
+/**
+ * A whole made-up trading day: 600 invented shares, indices, futures, option chains, news, and a stream
+ * that moves the prices. For looking at the page and testing it in a browser. No figure here is real.
+ */
+import zlib from 'node:zlib';
+import { testMessage } from '../server/live.mjs';
+
+const DAY = 86_400_000, IST = 330 * 60_000, OPEN = 555;
+export const NIFTY = 'NSE_INDEX|Nifty 50';
+export const START = Date.parse('2026-12-22T06:30:00Z'); // Tuesday 12:00 in India, NSE open
+const EXPIRIES = ['2026-12-29', '2027-01-05', '2027-01-28'].map(date => Date.parse(date + 'T18:29:59Z'));
+const NAMES = [['RELIANCE', 'Reliance Industries', 1200, 'INE002A01018'], ['INFY', 'Infosys', 1700, 'INE009A01021'], ['HDFCBANK', 'HDFC Bank', 1000, 'INE040A01034'], ['SBIN', 'State Bank of India', 800, 'INE062A01020'], ['TCS', 'Tata Consultancy Services', 3300, 'INE467B01029']];
+
+/** The same symbol always gives the same numbers. */
+const seedOf = text => { let hash = 2166136261; for (const letter of String(text)) hash = Math.imul(hash ^ letter.charCodeAt(0), 16777619); return hash >>> 0; };
+const noise = (seed, step) => { let value = Math.imul(seed ^ step, 2654435761); value ^= value >>> 15; value = Math.imul(value, 2246822519); return ((value ^ (value >>> 13)) >>> 0) / 2 ** 32; };
+const round = value => Math.round(value * 20) / 20;
+const dateOf = at => new Date(at + IST).toISOString().slice(0, 10);
+
+const letters = number => String.fromCharCode(65 + number % 26, 65 + Math.floor(number / 26) % 26, 65 + (number * 7) % 26);
+const shares = [...NAMES.map(([symbol, name, price, isin]) => ({ symbol, name, price, isin })), ...Array.from({ length: 595 }, (_, index) => ({ symbol: 'ZZ' + letters(index) + index, name: `Sample Company ${index}`, price: 20 + noise(seedOf('p' + index), 1) * 3000, isin: 'INE' + String(index).padStart(3, '0') + 'Z01010' }))]
+  .map(row => ({ ...row, key: 'NSE_EQ|' + row.isin }));
+const indices = [['Nifty 50', 'NIFTY', 24000], ['Nifty Bank', 'BANKNIFTY', 60000], ['India VIX', 'INDIA VIX', 13], ['Nifty IT', 'NIFTY IT', 32000], ['Nifty Next 50', 'NIFTY NEXT 50', 70000]].map(([name, symbol, price]) => ({ key: 'NSE_INDEX|' + name, name, symbol, price }));
+const futures = [{ key: 'NSE_FO|1', of: indices[0], lot: 65 }, { key: 'NSE_FO|2', of: indices[1], lot: 30 }, ...shares.slice(0, 40).map((of, index) => ({ key: 'NSE_FO|' + (10 + index), of, lot: 500 }))];
+const metals = [['GOLD', 107000, 'MCX_FO|1'], ['SILVER', 122500, 'MCX_FO|2'], ['CRUDEOIL', 7500, 'MCX_FO|3']];
+const strikes = Array.from({ length: 41 }, (_, index) => 23000 + index * 50);
+const listing = [
+  ...shares.map(row => ({ segment: 'NSE_EQ', exchange: 'NSE', instrument_type: 'EQ', instrument_key: row.key, trading_symbol: row.symbol, name: row.name, isin: row.isin, lot_size: 1 })),
+  ...indices.map(row => ({ segment: 'NSE_INDEX', exchange: 'NSE', instrument_type: 'INDEX', instrument_key: row.key, trading_symbol: row.symbol, name: row.name })),
+  ...futures.map(row => ({ segment: 'NSE_FO', name: row.of.symbol, instrument_type: 'FUT', underlying_type: row.of.isin ? 'EQUITY' : 'INDEX', underlying_key: row.of.key, instrument_key: row.key, expiry: EXPIRIES[0], lot_size: row.lot, trading_symbol: `${row.of.symbol} FUT 29 DEC 26` })),
+  ...EXPIRIES.flatMap((expiry, round_) => strikes.flatMap(strike => ['CE', 'PE'].map(type => ({ segment: 'NSE_FO', name: 'NIFTY', instrument_type: type, underlying_type: 'INDEX', underlying_key: NIFTY, instrument_key: `NSE_FO|${type}${round_}${strike}`, expiry, strike_price: strike, lot_size: 65, trading_symbol: `NIFTY ${strike} ${type}` })))),
+  // The program only trusts a symbol list of a sensible size.
+  ...Array.from({ length: 4_500 }, (_, index) => ({ segment: 'NSE_FO', name: 'OLD', instrument_type: 'CE', instrument_key: 'NSE_FO|old' + index, underlying_key: 'x', expiry: 1, strike_price: 1, lot_size: 1, trading_symbol: 'OLD' + index })),
+];
+const mcx = metals.map(([name, , key]) => ({ segment: 'MCX_FO', name, instrument_type: 'FUT', underlying_type: 'COM', underlying_key: 'MCX_COM|' + name, instrument_key: key, expiry: EXPIRIES[2], lot_size: 100, trading_symbol: `${name} FUT 28 JAN 27` }));
+const priceBase = new Map([...shares, ...indices].map(row => [row.key, row.price]).concat(futures.map(row => [row.key, row.of.price * 1.002]), metals.map(([, price, key]) => [key, price])));
+
+export function madeUpMarket({ token, now }) {
+  const closes = new Map();
+  /** Daily closes that end at the base price yesterday. */
+  function days(key) {
+    if (closes.has(key)) return closes.get(key);
+    const seed = seedOf(key), base = priceBase.get(key) ?? 100, rows = [];
+    let price = base;
+    for (let at = Date.parse('2026-12-21T00:00:00Z'), count = 0; count < 700; at -= DAY) {
+      if ([0, 6].includes(new Date(at).getUTCDay())) continue;
+      const move = (noise(seed, count) - 0.49) * 0.03, open = price / (1 + move);
+      rows.push([new Date(at).toISOString().slice(0, 10) + 'T00:00:00+05:30', round(open), round(Math.max(open, price) * (1 + noise(seed, count + 9e5) * 0.008)), round(Math.min(open, price) * (1 - noise(seed, count + 8e5) * 0.008)), round(price), key.includes('INDEX') ? 0 : Math.round(2e5 + noise(seed, count + 7e5) * 8e5), 0]);
+      price = open; count += 1;
+    }
+    closes.set(key, rows);
+    return rows;
+  }
+  /** The price at a minute of today: a slow drift with some noise, from yesterday's close. */
+  function priceAt(key, minute) {
+    const seed = seedOf(key), base = priceBase.get(key) ?? 100, strength = (noise(seed, 5) - 0.52) * (noise(seed, 6) > 0.95 ? 0.2 : 0.05), share = (minute - OPEN) / 375;
+    return round(base * (1 + strength * Math.sqrt(Math.max(0, share)) + Math.sin(minute / 9 + seed % 7) * 0.0015 + (noise(seed, minute) - 0.5) * 0.0012));
+  }
+  const minuteNow = () => Math.floor((now() + IST) % DAY / 60_000);
+  const minuteBars = (key, date, until, size = 1) => {
+    const bars = [], seed = seedOf(key + date), midnight = Date.parse(date + 'T00:00:00+05:30');
+    for (let start = OPEN; start <= until; start += size) {
+      const inside = Array.from({ length: Math.min(size, until - start + 1) }, (_, index) => priceAt(key, start + index));
+      const at = new Date(midnight + start * 60_000 + IST).toISOString().slice(0, 19) + '+05:30';
+      bars.push([at, inside[0], round(Math.max(...inside) * 1.0006), round(Math.min(...inside) * 0.9994), inside.at(-1), key.includes('INDEX') ? 0 : Math.round((1000 + noise(seed, start) * 4000) * size), 0]);
+    }
+    return bars.reverse();
+  };
+  function today(key) {
+    const until = Math.min(930, minuteNow()), inside = [];
+    for (let minute = OPEN; minute <= until; minute += 3) inside.push(priceAt(key, minute));
+    const last = priceAt(key, until), busy = noise(seedOf(key), 6) > 0.95 ? 6 : 0.5;
+    return { o: inside[0], h: Math.max(last, ...inside), l: Math.min(last, ...inside), ltp: last, prev: days(key)[0][4], v: key.includes('INDEX') ? 0 : Math.round(5e5 * busy * (0.5 + noise(seedOf(key), 7))), atp: key.includes('INDEX') ? 0 : round(inside.reduce((a, b) => a + b, 0) / inside.length) };
+  }
+  const depthOf = (key, ltp) => ({ buy: [1, 2, 3, 4, 5].map(step => ({ price: round(ltp - step * 0.05), quantity: 100 + Math.floor(noise(seedOf(key), step) * 900) })), sell: [1, 2, 3, 4, 5].map(step => ({ price: round(ltp + step * 0.05), quantity: 100 + Math.floor(noise(seedOf(key), step + 50) * 900) })) });
+  function quote(key) {
+    const day = today(key), isFuture = key.includes('_FO'), index = key.includes('INDEX'), none = Array(5).fill({ price: 0, quantity: 0 }), nothing = { buy: none, sell: none };
+    return { instrument_token: key, last_price: day.ltp, prev_close_price: day.prev, ohlc: { open: day.o, high: day.h, low: day.l }, volume: day.v, average_price: day.atp, last_trade_time: String(now()), total_buy_quantity: index ? 0 : 120_000, total_sell_quantity: index ? 0 : 90_000, depth: index ? nothing : depthOf(key, day.ltp), lower_circuit_limit: index ? 0 : round(day.prev * 0.9), upper_circuit_limit: index ? 0 : round(day.prev * 1.1), ...(isFuture ? { oi: 2e6 + seedOf(key) % 1e7, previous_oi: 2e6 + seedOf(key) % 9e6 } : {}) };
+  }
+  function chain(expiry) {
+    const spot = today(NIFTY).ltp, left = Math.max(0.5, (Date.parse(expiry) - now()) / DAY), spread = spot * 0.12 * Math.sqrt(left / 365);
+    const option = (strike, type) => {
+      const inside = Math.max(0, type === 'CE' ? spot - strike : strike - spot), away = Math.abs(spot - strike) / spread, ltp = round(inside + spread * 0.4 * Math.exp(-away * away / 2)), seed = seedOf(type + strike + expiry);
+      const delta = 1 / (1 + Math.exp((strike - spot) / spread * 1.7));
+      return { instrument_key: `NSE_FO|${type}0${strike}`, market_data: { ltp, close_price: round(ltp * (0.8 + noise(seed, 1) * 0.5)), volume: Math.round(noise(seed, 2) * 1e7), oi: Math.round((0.3 + noise(seed, 3)) * 1.5e7 * Math.exp(-away * away / 9)), prev_oi: Math.round((0.3 + noise(seed, 4)) * 1.2e7 * Math.exp(-away * away / 9)), bid_price: round(ltp * 0.995), ask_price: round(ltp * 1.005) },
+        option_greeks: { iv: 11 + away * 0.8, delta: type === 'CE' ? delta : delta - 1, theta: -8 * Math.exp(-away * away / 2), gamma: 0.0009 * Math.exp(-away * away / 2), vega: 12 * Math.exp(-away * away / 2), pop: 40 } };
+    };
+    return strikes.map(strike => ({ strike_price: strike, underlying_spot_price: spot, call_options: option(strike, 'CE'), put_options: option(strike, 'PE') }));
+  }
+  const story = (key, index) => ({ heading: `Sample story ${index + 1} about ${shares.find(row => row.key === key)?.name ?? 'the market'}`, article_link: `https://news.example/${encodeURIComponent(key)}/${index}`, published_time: now() - (index * 50 + 5) * 60_000, summary: '', thumbnail: '' });
+
+  const asked = [], fault = { reply: null };
+  const json = (value, status = 200, headers = {}) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json', ...headers } });
+  const good = data => json({ status: 'success', data });
+  async function fetchImpl(address, options = {}) {
+    const url = new URL(address), { hostname, pathname, searchParams } = url;
+    asked.push(hostname + pathname);
+    const broken = fault.reply?.(url); if (broken) return broken;
+    if (hostname === 'assets.upstox.com') return new Response(zlib.gzipSync(JSON.stringify(pathname.endsWith('/NSE.json.gz') ? listing : pathname.endsWith('/MCX.json.gz') ? mcx : [])));
+    if (hostname === 'api.upstox.com') {
+      const history = /^\/v3\/historical-candle\/(?!intraday)([^/]+)\/(days|minutes)\/(\d+)\/([\d-]+)\/([\d-]+)$/.exec(pathname);
+      if (history) {
+        const [, name, unit, size, to, from] = history, key = decodeURIComponent(name), rows = days(key).filter(row => row[0].slice(0, 10) >= from && row[0].slice(0, 10) <= to);
+        return good({ candles: unit === 'days' ? rows : rows.flatMap(row => minuteBars(key, row[0].slice(0, 10), 929, Number(size))) });
+      }
+      const intraday = /^\/v3\/historical-candle\/intraday\/([^/]+)\/(days|minutes)\/(\d+)$/.exec(pathname);
+      if (intraday) {
+        const key = decodeURIComponent(intraday[1]), day = today(key), date = dateOf(now());
+        return good({ candles: intraday[2] === 'days' ? [[date + 'T00:00:00+05:30', day.o, day.h, day.l, day.ltp, day.v, 0]] : minuteBars(key, date, Math.min(929, minuteNow()), Number(intraday[3])) });
+      }
+      if (options.headers?.Authorization !== 'Bearer ' + token) return json({ status: 'error', errors: [{ message: 'Invalid token used to access API' }] }, 401);
+      if (pathname === '/v3/market-quote/quotes') return good(Object.fromEntries(searchParams.get('instrument_key').split(',').filter(key => priceBase.has(key)).map(key => [key, quote(key)])));
+      if (pathname === '/v2/option/chain') return good(searchParams.get('instrument_key') === NIFTY ? chain(searchParams.get('expiry_date')) : []);
+      if (pathname === '/v2/market/pcr') return good({ insights: Array.from({ length: 14 }, (_, index) => ({ time: `${String(9 + Math.floor((15 + index * 15) / 60)).padStart(2, '0')}:${String((15 + index * 15) % 60).padStart(2, '0')}`, pcr: 0.8 + Math.sin(index / 3 + (searchParams.get('date').endsWith('21') ? 1 : 0)) / 8, spot_price: 24000 })) });
+      if (/^\/v2\/market\/(fii|dii)$/.test(pathname)) return good({ [searchParams.get('data_type')]: Array.from({ length: 20 }, (_, index) => ({ time_stamp: START - (index + 1) * DAY, buy_amount: 12000 + index * 10, sell_amount: pathname.endsWith('fii') ? 14100 : 9600 })) });
+      if (pathname === '/v2/market/holidays') return good([{ date: '2026-12-25', description: 'Christmas', holiday_type: 'TRADING_HOLIDAY', closed_exchanges: ['NSE', 'BSE', 'NFO'] }]);
+      if (pathname === '/v2/ipos') return json({ status: 'success', data: searchParams.get('status') === 'open' ? [{ id: 'sample-a', name: 'Sample Issue A', bidding_start_date: '2026-12-21', bidding_end_date: '2026-12-23' }] : [], meta_data: { page: { total_pages: 1 } } });
+      if (pathname === '/v2/news') return good(Object.fromEntries(searchParams.get('instrument_keys').split(',').map(key => [key, [0, 1, 2].map(index => story(key, index))])));
+      if (pathname === '/v3/feed/market-data-feed/authorize') return good({ authorized_redirect_uri: 'wss://stream.upstox.com/made-up' });
+      return good({ exchange: 'NSE', status: 'NORMAL_OPEN' });
+    }
+    if (hostname === 'api.mfapi.in') return json(Array.from({ length: 5_200 }, (_, index) => ({ schemeCode: index + 1, schemeName: `Sample Fund ${index + 1}`, fundHouse: 'Sample Mutual Fund', schemeCategory: 'Equity Scheme - Flexi Cap Fund', nav: '50', date: '21-12-2026' })));
+    if (hostname === 'mcp.nseindia.in') {
+      const message = JSON.parse(options.body);
+      if (message.method === 'initialize') return json({ jsonrpc: '2.0', id: 1, result: {} }, 200, { 'Mcp-Session-Id': 'made-up' });
+      if (message.method !== 'tools/call') return new Response('', { status: 202 });
+      const { name, arguments: input } = message.params, time = new Date(now() + IST).toISOString().slice(0, 19).replace('T', ' ');
+      const reply = {
+        cm_get_equity_stocks: () => ({ stocks: shares.filter(row => row.symbol.startsWith(input.symbolFilter)).slice(0, 500).map(row => { const day = today(row.key); return { symbol: row.symbol, lastTradedPrice: day.ltp, preClosePrice: day.prev, openPrice: day.o, highPrice: day.h, lowPrice: day.l, volume: day.v, value: day.v * day.atp / 1e7, latestTimestamp: time }; }) }),
+        cm_get_live_indices: () => ({ indices: { broad: indices.map(row => { const day = today(row.key); return { indexName: row.name.toUpperCase(), last: day.ltp, previousClose: day.prev, open: day.o, high: day.h, low: day.l, timeVal: `22-Dec-2026 ${time.slice(11, 16)}` }; }) } }),
+        get_index_snapshot: () => ({ date: input.date, indices: [{ indexName: 'Nifty 50', date: input.date, close: 24000, pe: 21, pb: 3.2, divYield: 1.3 }] }),
+        get_market_breadth: () => ({ date: input.date, advances: 250, declines: 340, unchanged: 10 }),
+      }[name]?.() ?? { error: 'nothing here' };
+      return json({ jsonrpc: '2.0', id: 2, result: { content: [{ type: 'text', text: JSON.stringify(reply) }] } });
+    }
+    throw new Error('The page tried to reach ' + hostname);
+  }
+
+  /** The live stream: every half second, new prices for whatever is being followed. */
+  const sockets = new Set();
+  class Socket {
+    constructor() {
+      this.readyState = 0; this.keys = new Set(); sockets.add(this);
+      setTimeout(() => { this.readyState = 1; this.onopen?.(); this.push([...this.keys]); }, 20);
+      this.timer = setInterval(() => this.push([...this.keys].filter(() => Math.random() < 0.4)), 500);
+    }
+    send(bytes) { const { method, data } = JSON.parse(bytes.toString()); for (const key of data.instrumentKeys) { if (method === 'unsub') this.keys.delete(key); else this.keys.add(key); } this.push(data.instrumentKeys); }
+    push(keys) {
+      if (this.readyState !== 1 || !keys.length) return;
+      const at = now(), feeds = {};
+      for (const key of keys) {
+        if (!priceBase.has(key)) continue;
+        const day = today(key), ltp = round(day.ltp * (1 + (Math.random() - 0.5) * 0.0004)), book = depthOf(key, ltp);
+        const ltpc = { ltp, ltt: Math.round(at), ltq: 1, cp: day.prev }, marketOHLC = { ohlc: [{ interval: '1d', open: day.o, high: Math.max(day.h, ltp), low: Math.min(day.l, ltp), close: ltp, vol: day.v, ts: START }] };
+        feeds[key] = { fullFeed: key.includes('INDEX') ? { indexFF: { ltpc, marketOHLC } } : { marketFF: { ltpc, marketOHLC, atp: day.atp, vtt: day.v, tbq: 120_000, tsq: 90_000, marketLevel: { bidAskQuote: book.buy.map((row, index) => ({ bidQ: row.quantity, bidP: row.price, askQ: book.sell[index].quantity, askP: book.sell[index].price })) } } } };
+      }
+      this.onmessage?.({ data: testMessage({ type: 1, feeds, currentTs: Math.round(at) }) });
+    }
+    close() { this.readyState = 3; clearInterval(this.timer); sockets.delete(this); this.onclose?.(); }
+  }
+  const dropStream = () => { for (const socket of [...sockets]) socket.close(); };
+
+  /** Currency, metals and coins, in the shape the real module gives them. */
+  const makeWorld = ({ store, onChange }) => {
+    const dates = Array.from({ length: 30 }, (_, index) => new Date(Date.parse('2026-12-22T00:00:00Z') - (29 - index) * DAY).toISOString().slice(0, 10)).filter(date => ![0, 6].includes(new Date(date).getUTCDay()));
+    const series = (rate, wave) => dates.map((_, index) => rate * (1 + Math.sin(index / 4) * wave));
+    const values = { rates: { base: 'USD', dates, rates: { USD: series(1, 0), INR: series(92.5, 0.004), OMR: series(0.3845, 0), EUR: series(0.9, 0.005), AED: series(3.6725, 0) } }, 'metal:XAU': { symbol: 'XAU', usd: 3600, at: START }, 'metal:XAG': { symbol: 'XAG', usd: 41.2, at: START }, daystart: { date: '2026-12-22', usd: { XAU: 3630, XAG: 41.8 } }, crypto: { at: START, coins: { BTC: { usd: 45000, change: 0.001 } } } };
+    return {
+      start() {
+        for (let index = 0; index < 12; index += 1) store.run('INSERT INTO news VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING', 'sample-' + index, START - index * 35 * 60_000, `Sample market headline number ${index + 1}, long enough to need a second line in a narrow panel`, 'https://news.example/' + index, 'Sample News', 'markets', '');
+        for (const id of ['rates', 'daystart', 'metal:XAU', 'metal:XAG', 'crypto']) onChange(id);
+      },
+      stop() {}, read: () => null, value: id => values[id] ?? null, refresh() {}, loadLongHistory: async () => '0 days',
+    };
+  };
+  return { fetchImpl, WebSocketImpl: Socket, makeWorld, dropStream, asked, fault, shares, quote };
+}

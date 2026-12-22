@@ -83,7 +83,7 @@ test('the page can search, scan, keep things and read them back', async t => {
   assert.equal((await ask('PUT', '/docs/scan/s1', { name: 'S', rule: 'process.exit()' })).status, 400);
   assert.equal((await ask('PUT', '/docs/trades/s1', {})).status, 404); assert.equal((await ask('PUT', '/docs/list/..%2Fx', { keys: [] })).status, 400);
   assert.equal((await ask('GET', '/docs/list')).body.length, 2);
-  const table = await ask('POST', '/table', { keys: [AAA], columns: ['VALUE', 'GAP'] }); assert.equal(table.body.columns[0].values[1], 0);
+  const about = await ask('POST', '/about', { keys: [AAA, 'FX|OMR/INR'] }); assert.deepEqual(about.body.rows.map(row => row.i.symbol), ['AAA', 'OMR/INR']); assert.equal(about.body.rows[0].q.ltp, 150);
   assert.equal((await ask('PUT', '/alerts/a1', { scope: 'symbol', target: AAA, rule: 'PRICE > 200', repeat: 'once' })).body.on, true);
   assert.equal((await ask('POST', '/alerts/a1/turn', { on: false })).body.on, false);
   assert.equal((await ask('GET', '/alerts')).body.rules.length, 1); assert.equal((await ask('DELETE', '/alerts/a1')).body.gone, true);

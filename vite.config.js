@@ -30,6 +30,8 @@ export default defineConfig(({mode,command}) => {
   const env={...loadEnv(mode,process.cwd(),'VITE_'),...process.env};
   // Both hosts sanitize operator roots before any browser bundle is compiled.
   const define=command==='build'?Object.fromEntries(['VITE_INSIGHT_PUBLICATION_BASE_URL','VITE_SHARED_PUBLICATION_BASE_URL'].map(key=>['import.meta.env.'+key,JSON.stringify(effectiveSharedRoot(env[key]))])):{};
+  // Only `npm run market:b:build` puts Market_B into a build. The public site never has it.
+  if(command==='build')define['import.meta.env.VITE_MARKET_B']=JSON.stringify(mode==='marketb'?'1':'0');
   return {
   define,
   plugins: [react(), removeDevScripts(), appBuildMarker(), localNseDashboardPlugin()],

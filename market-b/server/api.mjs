@@ -35,7 +35,11 @@ export function createApi(app) {
     }),
     'GET /search': ({ query }) => symbols.search(String(query.get('q') ?? '').slice(0, 60), number(query.get('limit'), 1, 40, 12)),
     'POST /follow': ({ body }) => live.follow(String(body.screen), keysOf(body.keys)) ?? fail('This page is not connected yet', 409),
-    'POST /table': ({ body }) => ({ quotes: keysOf(body.keys).map(key => live.get(key)).filter(Boolean), about: keysOf(body.keys).map(key => { const row = symbols.get(key); return { key, symbol: row?.symbol ?? key.split('|')[1], name: row?.name ?? '' }; }), columns: body.columns?.length ? scans.columnsFor(keysOf(body.keys), body.columns.slice(0, 40).map(String)) : [] }),
+    /** What a table needs besides live prices. The page works out its columns itself, with the same rule language. */
+    'POST /about': ({ body }) => ({
+      elapsed: board.elapsed(),
+      rows: keysOf(body.keys).slice(0, 1_000).map(key => { const row = symbols.get(key); return { key, i: { symbol: row?.symbol ?? key.split('|')[1], name: row?.name ?? '', isin: row?.isin ?? null, lot: row?.lot ?? null, expiry: row?.expiry ?? null }, q: live.get(key), s: isListed(key) ? history.statsOf(key) : null, or: board.range(key), f: null }; }),
+    }),
     'GET /bars': async ({ query }) => {
       const key = query.get('key'); if (!isKey(key)) fail('Choose a symbol');
       const size = number(query.get('size'), 0, 240, 0);
@@ -89,6 +93,7 @@ export function createApi(app) {
     },
     'GET /futures': ({ query }) => options.futures({ segment: query.get('segment') === 'MCX_FO' ? 'MCX_FO' : 'NSE_FO', expiry: number(query.get('expiry'), 0, 21_000_101, 0) }),
 
+    'GET /coming': () => app.coming(),
     'GET /flows': () => store.all('SELECT kind,day,buy,sell FROM flows ORDER BY day DESC LIMIT 2000'),
     'GET /news': ({ query }) => {
       const words = String(query.get('q') ?? '').slice(0, 80).replace(/[%_]/g, ' ').trim(), key = query.get('key'), limit = number(query.get('limit'), 1, 300, 100);

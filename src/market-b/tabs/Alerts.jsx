@@ -1,0 +1,78 @@
+import React, { useState } from 'react';
+import { call, freshId, reload, send, useData, useDocs } from '../client.js';
+import { useMarketB } from '../context.js';
+import { formatWhen } from '../format.js';
+import { inWords, read } from '../rules.js';
+import { chime, popup, popupState } from '../sound.js';
+import { ExportButtons } from '../ui/ExportButtons.jsx';
+import { Dialog, Loaded, Problem, Quiet, Toggle } from '../ui/Parts.jsx';
+import { RuleEditor } from '../ui/RuleEditor.jsx';
+import { Search } from '../ui/Search.jsx';
+import { Table } from '../ui/Table.jsx';
+
+const REPEATS = { once: 'Once', daily: 'Once a day', every: 'Every time' };
+const nameOf = key => key?.split('|')[1] ?? '';
+
+function AlertForm({ start, onClose }) {
+  const lists = useDocs('list'), scans = useData('/scans').data?.scans ?? [];
+  const [draft, setDraft] = useState(start), [problem, setProblem] = useState(null);
+  const set = patch => { setDraft({ ...draft, ...patch }); setProblem(null); };
+  const scope = next => set({ scope: next, target: next === 'list' ? lists[0]?.id : next === 'scan' ? scans[0]?.id : null, symbol: null });
+  const broken = draft.scope !== 'scan' && Boolean(read(draft.rule).error);
+  const keep = event => {
+    event.preventDefault();
+    call('PUT', '/alerts/' + (draft.id ?? freshId('alert')), draft).then(() => { reload('/alerts'); onClose(); }, error => setProblem(error));
+  };
+  return <Dialog title={draft.id ? 'Change the alert' : 'New alert'} onClose={onClose} wide><form className="mb-form" onSubmit={keep}>
+    <label>Watch <select value={draft.scope} onChange={event => scope(event.target.value)}><option value="symbol">One symbol</option><option value="list">Everything on a list</option><option value="scan">New hits in a scan</option></select></label>
+    {draft.scope === 'symbol' && <div><span>Symbol</span> {draft.target ? <><strong>{draft.symbol ?? nameOf(draft.target)}</strong> <button type="button" onClick={() => set({ target: null, symbol: null })}>Choose another</button></> : <Search autoFocus onPick={item => set({ target: item.key, symbol: item.symbol })} />}</div>}
+    {draft.scope === 'list' && <label>List <select value={draft.target ?? ''} onChange={event => set({ target: event.target.value })}>{lists.map(list => <option key={list.id} value={list.id}>{list.name}</option>)}</select></label>}
+    {draft.scope === 'scan' && <label>Scan <select value={draft.target ?? ''} onChange={event => set({ target: event.target.value })}>{scans.map(scan => <option key={scan.id} value={scan.id}>{scan.name}</option>)}</select></label>}
+    {draft.scope !== 'scan' && <RuleEditor label="Alert rule" value={draft.rule} onChange={rule => set({ rule })} />}
+    <label>Fire <select value={draft.repeat} onChange={event => set({ repeat: event.target.value })}>{Object.entries(REPEATS).map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select></label>
+    <label>Name <input type="text" value={draft.name ?? ''} maxLength={120} placeholder="Optional" onChange={event => set({ name: event.target.value })} /></label>
+    <label className="ms-switch"><input type="checkbox" checked={draft.sound !== false} onChange={event => set({ sound: event.target.checked })} />Play a sound</label>
+    <p className="ms-note">An alert fires when its rule becomes true. If the rule is true already, it waits until the rule has been false once.</p>
+    {problem && <Problem error={problem} />}
+    <button type="submit" disabled={!draft.target || broken}>{draft.id ? 'Keep changes' : 'Add the alert'}</button>
+  </form></Dialog>;
+}
+
+function Rules({ item }) {
+  const { groups, now } = useMarketB(), state = useData('/alerts', { on: 'alert doc' }), lists = useDocs('list'), scans = useData('/scans').data?.scans ?? [];
+  const fresh = { scope: 'symbol', target: groups.A, rule: 'PRICE > 100', repeat: 'once', name: '', sound: true };
+  // "Alert me on new hits" in Scanners opens this page with its scan already chosen.
+  const [editing, setEditing] = useState(item?.startsWith('scan:') ? { ...fresh, scope: 'scan', target: item.slice(5), repeat: 'every' } : null);
+  const about = rule => (rule.scope === 'scan' ? `New hit in "${scans.find(scan => scan.id === rule.target)?.name ?? 'a deleted scan'}"` : `${rule.scope === 'list' ? `Any of "${lists.find(list => list.id === rule.target)?.name ?? 'a deleted list'}"` : nameOf(rule.target)}: ${inWords(rule.rule).replace(/^./, first => first.toLowerCase())}`);
+  const columns = [
+    { id: 'on', label: 'On', plain: true, get: rule => rule.on, render: rule => <Toggle on={rule.on} label={`${about(rule)}: on or off`} onChange={on => send(`/alerts/${rule.id}/turn`, { on }).then(() => reload('/alerts'), () => {})} /> },
+    { id: 'rule', label: 'Rule', kind: 'text', get: rule => rule.name || about(rule), render: rule => (rule.name ? <span title={about(rule)}>{rule.name}</span> : about(rule)) },
+    { id: 'repeat', label: 'Repeat', kind: 'text', get: rule => REPEATS[rule.repeat] }, { id: 'count', label: 'Fired', kind: 'count', get: rule => rule.count ?? 0 },
+    { id: 'fired', label: 'Last fired', kind: 'time', get: rule => rule.fired, render: rule => (rule.fired ? formatWhen(rule.fired, now) : '–') },
+    { id: 'tools', label: '', plain: true, get: () => null, render: rule => <span className="mb-tools"><button type="button" onClick={() => setEditing(rule)}>Change</button><button type="button" onClick={() => call('DELETE', '/alerts/' + rule.id).then(() => reload('/alerts'), () => {})}>Delete</button></span> },
+  ];
+  return <section className="ms-box"><div className="mb-tools"><button type="button" onClick={() => setEditing(fresh)}>+ New alert</button></div>
+    <Loaded state={state} what="alerts">{({ rules }) => <Table label="Alerts" columns={columns} rows={rules.map(rule => ({ ...rule, key: rule.id }))} empty="No alerts yet. Add one for a price, a list or a scan." />}</Loaded>
+    {editing && <AlertForm start={editing} onClose={() => setEditing(null)} />}
+  </section>;
+}
+function History() {
+  const { now } = useMarketB(), state = useData('/alerts', { on: 'alert' });
+  const columns = [{ id: 't', label: 'Time', kind: 'time', get: row => row.t, render: row => formatWhen(row.t, now) }, { id: 'title', label: 'Alert', kind: 'text', get: row => row.title }, { id: 'detail', label: 'Price then', kind: 'text', get: row => row.detail }];
+  return <section className="ms-box"><Loaded state={state} what="the history">{({ log }) => <>
+    <Table label="Alert history" columns={columns} rows={log.map(row => ({ ...row, key: row.id }))} empty="Nothing has fired yet." />
+    <div className="mb-tools"><ExportButtons name="Alert history" columns={columns.map(column => (column.id === 't' ? { ...column, get: row => new Date(row.t).toISOString() } : column))} rows={log} />{log.length > 0 && <button type="button" onClick={() => call('DELETE', '/alert-log').then(() => reload('/alerts'), () => {})}>Clear the history</button>}</div>
+  </>}</Loaded></section>;
+}
+function Channels() {
+  const [state, setState] = useState(popupState), [heard, setHeard] = useState(null);
+  return <section className="ms-box"><h2>On this PC</h2>
+    <dl className="mb-facts"><div><dt>Pop-ups</dt><dd>{{ granted: 'On', denied: 'Blocked in this browser. Allow notifications for 127.0.0.1 in its site settings', default: 'Off', unsupported: 'This browser has none' }[state]}</dd></div><div><dt>Sound</dt><dd>{heard === false ? 'The browser blocked it. Click anywhere on the page, then test again' : 'On for each alert that asks for it'}</dd></div></dl>
+    <div className="mb-tools">{state === 'default' && <button type="button" onClick={() => Notification.requestPermission().then(setState)}>Turn on pop-ups</button>}
+      <button type="button" onClick={() => { popup({ id: 'test', title: 'Market_B test', detail: 'Alerts will look like this' }); chime().then(setHeard); }}>Test both</button></div>
+    <p className="ms-note">Alerts run as long as the Market_B program runs. Pop-ups and sound also need one Market_B page open in the browser. It can be in the background.</p>
+    {state === 'unsupported' && <Quiet>Alerts still show inside the page.</Quiet>}
+  </section>;
+}
+const VIEWS = { rules: Rules, history: History, channels: Channels };
+export default function Alerts({ sub, item }) { const View = VIEWS[sub]; return <View key={item ?? ''} item={item} />; }

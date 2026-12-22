@@ -1,0 +1,84 @@
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import ErrorBoundary from '../components/ErrorBoundary';
+import { useAppThemeMode } from '../market/services/liveFeedsPreference.js';
+import { connect, hear, useData, useDoc, useLine } from './client.js';
+import { MarketBContext } from './context.js';
+import { formatClock } from './format.js';
+import { addressOf, MARKET_B_TABS, parseAddress } from './registry.js';
+import { chime, leadWindow, popup } from './sound.js';
+import { Dialog } from './ui/Parts.jsx';
+import { Search } from './ui/Search.jsx';
+import '../market-s/market-s.css';
+import './market-b.css';
+
+const VIEWS = { desk: lazy(() => import('./tabs/Desk.jsx')), day: lazy(() => import('./tabs/Day.jsx')), alerts: lazy(() => import('./tabs/Alerts.jsx')), data: lazy(() => import('./tabs/Data.jsx')) };
+const FIRST = { A: 'NSE_INDEX|Nifty 50', B: 'NSE_INDEX|Nifty Bank', C: 'NSE_EQ|INE002A01018' };
+const KEYS = [['/', 'Find a symbol, page or command'], ['1 to 9', 'Open a tab'], ['?', 'Show these keys'], ['Esc', 'Close what is open']];
+
+function useNow() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1_000); return () => clearInterval(timer); }, []);
+  return now;
+}
+const typing = element => element?.closest?.('input, textarea, select, [contenteditable]');
+
+function Line({ line, now }) {
+  const stream = line.status?.stream;
+  const [state, text] = line.state === 'lost' ? ['bad', 'Market_B stopped. Trying again'] : line.state === 'connecting' ? ['wait', 'Connecting'] : stream?.state === 'live' ? ['live', 'LIVE'] : stream?.state === 'reconnecting' || stream?.state === 'connecting' ? ['wait', 'Reconnecting to Upstox'] : line.status?.token !== 'ready' ? ['wait', 'No live prices: add your Upstox token'] : ['rest', line.status?.session.text ?? ''];
+  return <p className="mb-state" data-state={state} role="status"><i aria-hidden="true" />{text} <time>{formatClock(now)}:{String(new Date(now).getUTCSeconds()).padStart(2, '0')} IST</time></p>;
+}
+
+export default function MarketB() {
+  const [params] = useSearchParams(), navigate = useNavigate(), theme = useAppThemeMode(), now = useNow(), line = useLine();
+  const { tab, sub, item, panel } = useMemo(() => parseAddress(params), [params]);
+  const [groups, saveGroups] = useDoc('settings', 'groups', FIRST);
+  const [toasts, setToasts] = useState([]), [help, setHelp] = useState(false);
+  const search = useRef(null), lead = useRef(false);
+  const fired = useData('/state', { on: 'alert', every: 60_000 }).data?.alerts;
+  const go = useCallback(address => navigate(addressOf(address)), [navigate]);
+  const notify = useCallback(text => {
+    const id = Math.random();
+    setToasts(list => [...list.slice(-3), { id, ...(typeof text === 'string' ? { title: text } : text) }]);
+    setTimeout(() => setToasts(list => list.filter(toast => toast.id !== id)), typeof text === 'string' ? 5_000 : 15_000);
+  }, []);
+  const pick = useCallback((group, key) => saveGroups({ ...FIRST, ...groups, [group]: key }), [groups, saveGroups]);
+
+  useEffect(() => { connect(); return leadWindow(value => { lead.current = value; }); }, []);
+  useEffect(() => {
+    const leave = [
+      hear('alert', event => { notify(event); if (lead.current) { popup(event, () => go({ tab: 'alerts', sub: 'history' })); if (event.sound) chime(); } }),
+      hear('trouble', text => notify(text)), hear('restored', () => notify('Market_B is back')),
+    ];
+    return () => { for (const stop of leave) stop(); };
+  }, [notify, go]);
+  useEffect(() => {
+    const press = event => {
+      if (event.ctrlKey || event.metaKey || event.altKey || typing(event.target) || document.querySelector('dialog[open]')) return;
+      if (event.key === '/') { event.preventDefault(); search.current?.focus(); }
+      else if (event.key === '?') setHelp(true);
+      else if (/^[1-9]$/.test(event.key) && MARKET_B_TABS[event.key - 1]) go({ tab: MARKET_B_TABS[event.key - 1].id });
+    };
+    window.addEventListener('keydown', press);
+    return () => window.removeEventListener('keydown', press);
+  }, [go]);
+
+  const commands = useMemo(() => MARKET_B_TABS.flatMap(entry => [{ label: entry.label, name: 'Open this tab', run: () => go({ tab: entry.id }) }, ...entry.subs.map(child => ({ label: `${entry.label}: ${child.label}`, name: 'Open this page', run: () => go({ tab: entry.id, sub: child.id }) }))]), [go]);
+  const shown = { ...FIRST, ...groups };
+  const context = { theme, now, session: line.status?.session ?? null, groups: shown, pick, go, notify };
+  const current = MARKET_B_TABS.find(entry => entry.id === tab), View = VIEWS[tab];
+
+  if (line.state === 'signed-out') return <div className="ms mb"><h1>Market_B</h1><p className="ms-quiet">This window is not signed in. Start Market_B with run_market_b.bat. It opens the page for you.</p></div>;
+  const body = <ErrorBoundary key={`${tab}|${sub}`} label={current.label}><Suspense fallback={<p className="ms-quiet">Opening {current.label}</p>}><View sub={sub} item={item} panel={panel} /></Suspense></ErrorBoundary>;
+  return <MarketBContext.Provider value={context}><div className="ms mb" data-market-b={tab}>
+    {!panel && <><header className="mb-head"><h1>Market_B</h1>
+      <Search inputRef={search} placeholder="/  Find a symbol, page or command" label="Find a symbol, page or command" commands={commands} onPick={found => { pick('A', found.key); if (tab !== 'desk') go({ tab: 'day', sub: 'live' }); }} />
+      <Line line={line} now={now} /><Link className="ms-button" to={addressOf({ tab: 'alerts', sub: 'history' })}>Alerts today {fired ?? 0}</Link><button type="button" onClick={() => setHelp(true)}>Keys</button></header>
+    <nav className="ms-tabs" aria-label="Market_B sections">{MARKET_B_TABS.map((entry, index) => <Link key={entry.id} to={addressOf({ tab: entry.id })} title={`Key ${index + 1}`} aria-current={entry.id === tab ? 'page' : undefined}>{entry.label}</Link>)}</nav>
+    {current.subs.length > 0 && <nav className="ms-subs" aria-label={current.label + ' views'}>{current.subs.map(entry => <Link key={entry.id} to={addressOf({ tab, sub: entry.id })} aria-current={entry.id === sub ? 'page' : undefined}>{entry.label}</Link>)}</nav>}</>}
+    <p className="mb-narrow">Market_B is made for a desktop screen at least 1280 px wide.</p>
+    <main className="ms-body ms-stack">{body}</main>
+    <div className="mb-toasts" role="status" aria-live="polite">{toasts.map(toast => <p key={toast.id}><strong>{toast.title}</strong>{toast.detail && <span>{toast.detail}</span>}<button type="button" aria-label="Close this message" onClick={() => setToasts(list => list.filter(other => other.id !== toast.id))}>×</button></p>)}</div>
+    {help && <Dialog title="Keys" onClose={() => setHelp(false)}><dl className="mb-facts">{KEYS.map(([key, what]) => <div key={key}><dt><kbd>{key}</kbd></dt><dd>{what}</dd></div>)}</dl></Dialog>}
+  </div></MarketBContext.Provider>;
+}

@@ -1,0 +1,21 @@
+/** Tabs, sub-tabs and addresses, for example #/market-b?tab=day&sub=options&key=NSE_INDEX|Nifty 50 */
+const freeze = list => Object.freeze(list.map(Object.freeze));
+export const MARKET_B_TABS = freeze([
+  { id: 'desk', label: 'Desk', subs: [] },
+  { id: 'day', label: 'Day trade', subs: freeze([{ id: 'live', label: 'Live' }, { id: 'options', label: 'Options' }, { id: 'scanners', label: 'Scanners' }, { id: 'futures', label: 'Futures' }]) },
+  { id: 'alerts', label: 'Alerts', subs: freeze([{ id: 'rules', label: 'Rules' }, { id: 'history', label: 'History' }, { id: 'channels', label: 'Channels' }]) },
+  { id: 'data', label: 'Data', subs: freeze([{ id: 'sources', label: 'Sources' }, { id: 'jobs', label: 'Jobs' }, { id: 'gaps', label: 'Gaps' }, { id: 'backup', label: 'Backup' }, { id: 'settings', label: 'Settings' }]) },
+]);
+
+export function parseAddress(params) {
+  const tab = MARKET_B_TABS.find(item => item.id === params.get('tab')) ?? MARKET_B_TABS[0];
+  const sub = tab.subs.find(item => item.id === params.get('sub')) ?? tab.subs[0];
+  return { tab: tab.id, sub: sub?.id ?? null, item: params.get('item'), panel: params.get('panel') };
+}
+export function addressOf({ tab = 'desk', sub, item, panel } = {}) {
+  const params = new URLSearchParams({ tab });
+  if (sub) params.set('sub', sub);
+  if (item) params.set('item', item);
+  if (panel) params.set('panel', panel);
+  return '/market-b?' + params;
+}

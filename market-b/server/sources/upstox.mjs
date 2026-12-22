@@ -16,6 +16,7 @@ export const dayRows = candles => candles.map(([time, o, h, l, c, v, oi]) => [da
 export const minuteRows = candles => candles.map(([time, o, h, l, c, v, oi]) => [Math.floor(Date.parse(time) / 60_000), o, h, l, c, v ?? 0, oi ?? 0])
   .filter(row => row[4] > 0).sort((a, b) => a[0] - b[0]);
 
+const orders = rows => (rows ?? []).filter(row => row.price > 0).map(row => [row.price, row.quantity]);
 export function quoteOf(raw) {
   const ltp = finite(raw.last_price);
   if (!(ltp > 0)) return null;
@@ -23,11 +24,12 @@ export function quoteOf(raw) {
   const previous = finite(raw.prev_close_price) || (change !== null ? ltp - change : null);
   return {
     key: raw.instrument_token, ltp, prev: previous || null, o: finite(raw.ohlc?.open), h: finite(raw.ohlc?.high), l: finite(raw.ohlc?.low),
-    v: finite(raw.volume), atp: finite(raw.average_price), oi: finite(raw.oi), oiPrev: finite(raw.previous_oi),
-    low: finite(raw.lower_circuit_limit), high: finite(raw.upper_circuit_limit), yh: finite(raw.year_high), yl: finite(raw.year_low),
+    // An index has no trades of its own. Upstox sends zeros for those figures.
+    v: finite(raw.volume), atp: finite(raw.average_price) || null, oi: finite(raw.oi), oiPrev: finite(raw.previous_oi),
+    low: finite(raw.lower_circuit_limit) || null, high: finite(raw.upper_circuit_limit) || null, yh: finite(raw.year_high), yl: finite(raw.year_low),
     tbq: finite(raw.total_buy_quantity), tsq: finite(raw.total_sell_quantity),
     t: Number(raw.last_trade_time) || Date.parse(raw.timestamp) || null,
-    depth: raw.depth ? { buy: raw.depth.buy.map(row => [row.price, row.quantity]), sell: raw.depth.sell.map(row => [row.price, row.quantity]) } : null,
+    depth: raw.depth ? { buy: orders(raw.depth.buy), sell: orders(raw.depth.sell) } : null,
   };
 }
 

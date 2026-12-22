@@ -5,7 +5,7 @@ import { pairView } from '../../src/market-s/data/rates.js';
 import { METALS, metalChange, metalIn } from '../../src/market-s/data/metals.js';
 import { createAlerts } from './alerts.mjs';
 import { createBoard } from './board.mjs';
-import { addDays, createClock, dayNumber, dayText, istDate } from './clock.mjs';
+import { addDays, createClock, dayNumber, dayText, istDate, weekday } from './clock.mjs';
 import { pivots } from './calc/indicators.mjs';
 import { createHealth } from './health.mjs';
 import { createHistory, MINUTE_DAYS } from './history.mjs';
@@ -226,9 +226,20 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
     async levels(key) {
       const quote = live.get(key), stats = isListed(key) ? (await history.days(key, { count: 300 }), history.statsOf(key)) : null;
       return {
-        key, quote, range: board.range(key), pivots: stats?.ph ? pivots({ h: stats.ph, l: stats.pl, c: stats.pc }) : null,
+        key, quote, about: symbols.get(key), range: board.range(key), pivots: stats?.ph ? pivots({ h: stats.ph, l: stats.pl, c: stats.pc }) : null,
         previous: stats ? { high: stats.ph, low: stats.pl, close: stats.pc, day: stats.day } : null, atr: stats?.atr ?? null, usualVolume: stats?.vol20 ?? null, high52: stats?.high52 ?? null, low52: stats?.low52 ?? null,
       };
+    },
+    /** Dates that matter in the next weeks. */
+    coming() {
+      const today = clock.today(), last = addDays(today, 35), rows = [];
+      for (let day = addDays(today, 1); day <= last; day = addDays(day, 1)) {
+        if (weekday(day) !== 0 && weekday(day) !== 6 && !clock.isTradingDay(day)) rows.push({ day, text: `NSE closed${holidays.get(day) ? ': ' + holidays.get(day) : ''}` });
+      }
+      for (const [key, name] of [[NIFTY, 'NIFTY'], ['NSE_INDEX|Nifty Bank', 'Bank NIFTY']]) for (const expiry of symbols.expiries(key).slice(0, 2)) if (dayText(expiry) <= last) rows.push({ day: dayText(expiry), text: `${name} options expire` });
+      for (const row of store.all("SELECT json FROM ipos WHERE status='open'")) { const issue = JSON.parse(row.json); const day = String(issue.bidding_end_date ?? '').slice(0, 10); if (day >= today && day <= last) rows.push({ day, text: `${issue.name ?? issue.symbol} IPO closes` }); }
+      if (!clock.calendarKnown()) rows.unshift({ day: today, text: `The ${today.slice(0, 4)} holiday list is missing. Add your Upstox token to load it` });
+      return rows.sort((a, b) => a.day.localeCompare(b.day)).slice(0, 14);
     },
     backups: () => (fs.existsSync(paths.backups) ? fs.readdirSync(paths.backups).filter(name => /^market-b-[\w-]+\.sqlite$/.test(name)).map(name => ({ name, bytes: fs.statSync(path.join(paths.backups, name)).size, t: fs.statSync(path.join(paths.backups, name)).mtimeMs })).sort((a, b) => b.t - a.t) : []),
     restore(name) {
