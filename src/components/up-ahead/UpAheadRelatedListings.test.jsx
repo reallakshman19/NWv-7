@@ -28,6 +28,14 @@ describe('Related event listings display',()=>{
   fireEvent.click(screen.getAllByText('+ Plan this listing')[1]);
   expect(add).toHaveBeenCalledExactlyOnceWith(other,other.eventDateKey);
  });
+ it('names each source once per listing behind a grouped card and keeps every link',()=>{
+  const news=n=>({...calendar,id:`n${n}`,source:`Paper ${n}`,link:`https://paper${n}.example/fair`,publishedAt:Date.parse('2026-12-20T06:00:00Z')});
+  const copies=[news(1),{...news(2),title:'Photography workshop returns'}];
+  render(<UpAheadRelatedListings item={{...copies[0],groupedListings:copies,listingCount:2,listingSourceCount:2}}/>);
+  expect(screen.getByText('2 listings from 2 sources')).not.toBeNull();
+  expect(screen.getAllByRole('link',{hidden:true}).map(link=>link.getAttribute('href'))).toEqual(copies.map(row=>row.link));
+  expect(screen.getByText(/Photography workshop returns · Library room 2 · reported 20 Dec/)).not.toBeNull();
+ });
  it('has no empty control with neither matches nor reviewed listings',()=>{
   const ui=render(<UpAheadRelatedListings item={{}}/>);
   expect(ui.container.innerHTML).toBe('');

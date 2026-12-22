@@ -23,6 +23,7 @@ import PlanChoiceSheet from '../components/planner/PlanChoiceSheet.jsx';
 import ActionToast from '../components/planner/ActionToast.jsx';
 import { PlanActionsContext } from '../components/planner/planActions.js';
 import LocationChips from '../components/up-ahead/LocationChips.jsx';
+import HorizonSection from '../components/up-ahead/HorizonSection.jsx';
 import './UpAhead.css';
 import {useCivicNotices} from '../features/civic/useCivicNotices.js';
 import {civicViews} from '../features/civic/civicProjection.js';
@@ -251,6 +252,7 @@ function EntertainmentStyleGrid({
             badge={shortenSourceLabel(item.source || item.platform || 'Up Ahead')}
             size="medium"
           />
+          {item.groupedListings && <UpAheadRelatedListings item={item} />}
         </PlannableCard>
       ))}
     </div>
@@ -291,6 +293,8 @@ function UpAheadPage() {
     suggestedItems,
     upAheadEvidence,
     upAheadBriefing,
+    laterItems,
+    beyondCounts,
 
     setView,
     setShowDiagnostics,
@@ -474,7 +478,10 @@ function UpAheadPage() {
           </div>
         )}
 
-        {view === 'movies' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} /><EntertainmentStyleGrid items={movieCards} emptyMessage={emptyMessages.movies} onAddToPlan={handleAddToPlan} /></div>}
+        {view === 'movies' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />
+          <HorizonSection category="movies" items={movieCards} later={laterItems?.movies} beyond={beyondCounts?.movies}>
+            {items => <EntertainmentStyleGrid items={items} emptyMessage={emptyMessages.movies} onAddToPlan={handleAddToPlan} />}
+          </HorizonSection></div>}
         {view === 'offers' && (
           <div className="ua-tab-view">
             <ProgressBar active={loading || isRefreshing} />
@@ -499,11 +506,17 @@ function UpAheadPage() {
               <h3>Reported sale events</h3>
               <GridSection items={offerMode === 'online' ? onlineOffers : offlineOffers} colorClass="type-shopping" isOffer={true} onAddToPlan={handleAddToPlan} />
             </>}
+            {laterItems?.[`${offerMode}Offers`]?.length > 0 && <>
+              <h3>Announced for later</h3>
+              <GridSection items={laterItems[`${offerMode}Offers`]} colorClass="type-shopping" isOffer={true} onAddToPlan={handleAddToPlan} />
+            </>}
           </div>
         )}
         {view === 'events' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />
           <LocalCoverage data={data} settings={upAheadSettings} locations={upAheadSettings?.locations} categories={['events', 'sports']} />
-          <GridSection items={eventItems} showRelated colorClass="type-event" emptyMessage={emptyMessages.events} onAddToPlan={handleAddToPlan} /></div>}
+          <HorizonSection category="events" items={eventItems} later={laterItems?.events} beyond={beyondCounts?.events}>
+            {items => <GridSection items={items} showRelated colorClass="type-event" emptyMessage={emptyMessages.events} onAddToPlan={handleAddToPlan} />}
+          </HorizonSection></div>}
         {view === 'alerts' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />
           <CivicPanel items={civicView.alerts} state={civicState} channel="alerts" emptyMessage={emptyMessages.alerts} onAddToPlan={handleAddToPlan} />
           <UpAheadSourceDirectory data={data} settings={upAheadSettings} locations={upAheadSettings?.locations} channel="alerts" /></div>}
@@ -515,7 +528,9 @@ function UpAheadPage() {
             <LocationChips label="Holidays for" locations={upAheadSettings?.locations || ['Chennai', 'Muscat']} onRemove={removeUpAheadLocation} onAdd={addUpAheadLocation}>
               <button type="button" className="nw-btn" onClick={() => loadData({ forceRefresh: true })}>Refresh holidays</button>
             </LocationChips>
-            <EntertainmentStyleGrid items={festivalCards} emptyMessage={emptyMessages.festivals} onAddToPlan={handleAddToPlan} />
+            <HorizonSection category="festivals" items={festivalCards} later={laterItems?.festivals} beyond={beyondCounts?.festivals}>
+              {items => <EntertainmentStyleGrid items={items} emptyMessage={emptyMessages.festivals} onAddToPlan={handleAddToPlan} />}
+            </HorizonSection>
           </div>
         )}
 

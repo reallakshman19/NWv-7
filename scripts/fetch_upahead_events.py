@@ -2,7 +2,8 @@
 fetch_upahead_events.py — UpAhead events / offers / alerts pre-fetch.
 
 Runs at most 8× per day (three-hour UTC cadence) via upahead_refresh.yml.
-Festivals / holidays are collected in the same bounded publication run.
+Holidays are not collected here: the app has its own official calendar, and
+news about exams, travel or history is not a holiday.
 
 Every item in the output MUST have:
   publishedAt, eventStartAt, eventEndAt, expiryAt,
@@ -34,7 +35,7 @@ import requests
 from html import unescape
 from urllib.parse import urlencode
 from fetch_tmdb_releases import fetch_tmdb_releases
-from enrich_upahead_contract import merge_upahead_snapshot
+from enrich_upahead_contract import RETENTION_POLICY, merge_upahead_snapshot
 from upahead_local_policy import classify_retail_offer, explicit_city, source_authority
 from upahead_local_collectors import SOURCES as LOCAL_SOURCES, collect_local_source
 from prefetch_common import (
@@ -133,20 +134,21 @@ LOCATION_LOCALITY = {
 
 
 # ── Date extraction ───────────────────────────────────────────────────────────
-from upahead_dates import event_day_boundary, extract_event_date, extract_event_dates
+from upahead_dates import (announces_release, event_day_boundary, extract_event_date,
+                           extract_event_dates, extract_release_dates)
 
 
 # ── Expiry derivation ─────────────────────────────────────────────────────────
 def derive_expiry(event_start_ms, event_end_ms, published_ms, category, location=None):
     """Return the expiry instant after the final advertised day."""
     if event_start_ms:
-        return event_day_boundary(event_end_ms or event_start_ms + DAY_MS, location)
+        # A film stays listed for a while after it opens; other days just end.
+        after = RETENTION_POLICY['displayAfterStartDays'].get(category, 0) if not event_end_ms else 0
+        return event_day_boundary(event_end_ms or event_start_ms + (1 + after) * DAY_MS, location)
     if event_end_ms:
         return event_day_boundary(event_end_ms, location)
-    if category in ('shopping', 'airlines'):
-        return published_ms + 48 * H_MS
-    if category in ('alerts', 'weather_alerts', 'civic'):
-        return published_ms + 36 * H_MS
+    if category in ('shopping', 'airlines', 'alerts', 'weather_alerts', 'civic'):
+        return published_ms + RETENTION_POLICY['categoryDefaultRetentionHours'][category] * H_MS
     return None
 
 
@@ -219,13 +221,15 @@ INTENT = {
     'civic': r'\b(notice|advisory|deadline|apply|registration|power cut|shutdown|water supply|interruption|traffic diversion|road closure|road work|closed|closure|service disruption)\b',
     'shopping': r'\b(sale|discount|coupon|offer|deal|off)\b',
     'airlines': r'\b(fare sale|sale|discount|offer|coupon|deal|special fare)\b',
-    'movies': r'\b(release|releases|releasing|premiere|premieres|streaming|ott|debut)\b',
     'events': r'\b(event|concert|workshop|exhibition|expo|festival|conference|marathon|performance|fair|show|meet|opening)\b',
     'sports': r'\b(match|fixture|tournament|championship|race|kick.off|schedule)\b',
 }
 
 
 def has_category_intent(category, text):
+    if category == 'movies':
+        # Judge the headline alone: articles about actors often mention a date.
+        return announces_release(text)
     if category == 'alerts':
         # Search query/category labels are NOT an actionable public alert.
         # Demand concrete community impact or a water-safety instruction,
@@ -331,7 +335,8 @@ def fetch_category_items(category: str, location: str, feeds: list, ts: int) -> 
                 link    = entry.get('link', '').strip()
 
                 raw_text = f"{title} {summary}"
-                if not title or not link.startswith(('https://', 'http://')) or not has_category_intent(category, raw_text):
+                if not title or not link.startswith(('https://', 'http://')) or not has_category_intent(
+                        category, title if category == 'movies' else raw_text):
                     continue
                 entry_source = entry.get('source') or {}
                 publisher_name = entry_source.get('title') or source
@@ -349,9 +354,14 @@ def fetch_category_items(category: str, location: str, feeds: list, ts: int) -> 
                     locality_meta.update(city=retail_scope['city'], region=retail_scope['offerMarket'])
                 elif category in ('alerts', 'weather_alerts', 'civic'):
                     locality_meta['city'] = explicit_city(raw_text, location)
-                venue = locality_meta.get('city')
+                if category == 'movies':
+                    locality_meta['city'] = None  # Releases are national; "Kerala TV" is a publisher.
+                # Without a city, use the country's clock rather than UTC.
+                venue = locality_meta.get('city') or locality_meta.get('region')
                 date_text = ' • '.join(filter(None, (title, summary)))
-                event_start_ms, event_end_ms, date_conf = extract_event_dates(date_text, pub_ms, venue)
+                event_start_ms, event_end_ms, date_conf = (
+                    extract_release_dates(title, summary, pub_ms, venue) if category == 'movies'
+                    else extract_event_dates(date_text, pub_ms, venue))
                 expiry_ms = derive_expiry(event_start_ms, event_end_ms, pub_ms, category, venue)
                 event_day = event_start_ms
                 precision = 'day' if event_start_ms else None
@@ -411,16 +421,27 @@ def fetch_category_items(category: str, location: str, feeds: list, ts: int) -> 
     return results, source_health
 
 
+def still_admitted(item):
+    """Reapply current admission rules to records published by an earlier run.
+
+    This never touches the user's independently saved Planner reminders.
+    """
+    category = item.get('category')
+    if category == 'festivals':
+        return False
+    if category == 'movies':
+        return item.get('sourceGroup') == 'tmdb' or announces_release(item.get('title', ''))
+    if category in ('alerts', 'civic'):
+        return has_category_intent(category, f"{item.get('title', '')} {item.get('summary', '')}")
+    return True
+
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 def main():
-    from fetch_festivals import fetch_festival_items
     ts = now_ms()
     existing = read_json(UP_AHEAD_PATH, {'schemaVersion': 1, 'fetchedAt': 0, 'contentHash': '', 'items': []})
-    # Reapply corrected public-service intent to retained publisher records too.
-    # This never touches the user's independently saved Planner reminders.
     for pool in ('items', 'pendingItems'):
-        existing[pool] = [item for item in existing.get(pool, []) if item.get('category') not in ('alerts', 'civic')
-                          or has_category_intent(item['category'], f"{item.get('title', '')} {item.get('summary', '')}")]
+        existing[pool] = [item for item in existing.get(pool, []) if still_admitted(item)]
     all_health = {}
     new_items = []
 
@@ -442,10 +463,6 @@ def main():
         new_items.extend(tmdb_items)
         print(f'  [tmdb] added {len(tmdb_items)} releases to movies section')
         all_health['tmdb'] = {'category': 'movies', 'ok': True, 'items': len(tmdb_items), 'lastSuccess': ts}
-
-    festivals, festival_health = fetch_festival_items(ts)
-    new_items.extend(festivals)
-    all_health.update(festival_health)
 
     snapshot = merge_upahead_snapshot(existing, new_items, ts, fetched=any(row['ok'] for row in all_health.values()))
     snapshot['acquisitionSummary'] = acquisition_summary(all_health, ts)

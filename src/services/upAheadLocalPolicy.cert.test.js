@@ -63,7 +63,7 @@ describe('Chennai and Muscat sources and scope', () => {
     });
     expect(rows.map(row => row.id)).toEqual(['soon', 'alert']);
   });
-  it('keeps election reports and unscoped school-closure roundups out of Holidays', () => {
+  it('shows only the official calendar in Holidays, never news about holidays', () => {
     const now = Date.now();
     const row = (title, extra = {}) => ({ title, id: title, publishedAt: now, expiryAt: now + 86400_000, ...extra });
     const result = getVisibleUpAheadProjection({ settings: { upAhead: { locations: ['Chennai', 'Muscat'] } }, data: { sections: {
@@ -71,6 +71,6 @@ describe('Chennai and Muscat sources and scope', () => {
         row('School Holiday Today: Check State-Wise List', { region: 'in' }),
         row('Muscat cultural festival tomorrow'), row('Christmas 2026', { city: 'Chennai', calendarDataset: 'curated-calendar' })],
     } } });
-    expect(result.festivalCards.map(item => item.title)).toEqual(['Muscat cultural festival tomorrow', 'Christmas 2026']);
+    expect(result.festivalCards.map(item => item.title)).toEqual(['Christmas 2026']);
   });
 });
