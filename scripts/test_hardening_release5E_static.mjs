@@ -24,7 +24,7 @@ const read = path => fs.readFileSync(path, 'utf8');
 });
 
 [
-  'src/viewModels/useBuzzTabViewModel.js',
+  'src/viewModels/useTechSocialPageViewModel.js',
   'src/viewModels/useUpAheadTabViewModel.js',
   'src/pages/UpAheadPage.jsx',
   'src/viewModels/useUpAheadTabViewModel.cert.test.js',
@@ -39,7 +39,7 @@ const techSocialPage = read('src/pages/TechSocialPage.jsx');
 const vm = read('src/viewModels/useUpAheadTabViewModel.js');
 const page = read('src/pages/UpAheadPage.jsx');
 
-pass(techSocialPage.includes('useBuzzTabViewModel'), 'Release 5D prerequisite missing: TechSocialPage not migrated');
+pass(techSocialPage.includes('useTechSocialPageViewModel'), 'Release 5D prerequisite missing: TechSocialPage not migrated');
 pass(techSocialPage.includes('DataStateBoundary'), 'Release 5D prerequisite missing: TechSocialPage missing DataStateBoundary');
 
 pass(registry.includes('upAhead'), 'DATASET_LOADERS must register upAhead');

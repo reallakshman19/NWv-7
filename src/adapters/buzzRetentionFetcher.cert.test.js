@@ -119,3 +119,18 @@ describe('Buzz rolling JSON browser fail-closed admission', () => {
   });
 
 });
+
+describe('Hub categories share the retention contract under their own policy', () => {
+  const hubFile = more => snapshot([article({ buzzSection: 'sports', sourceSection: 'sports', hubGroup: 'cricket' })],
+    { kind: 'hub_rolling_retention', policyVersion: 'hub-retention-v1', ...more });
+  const read = async (value, load) => load({ now: NOW, url: 'https://example.com/hub',
+    fetcher: async () => ({ ok: true, headers: new Headers(), text: async () => JSON.stringify(value) }) });
+  it('admits sports only from the Hub file', async () => {
+    const { loadHubRetainedSnapshot } = await import('./buzzRetentionFetcher.js');
+    const hub = await read(hubFile(), loadHubRetainedSnapshot);
+    expect(hub.ok).toBe(true);
+    expect(hub.sections.sports[0]).toMatchObject({ hubGroup: 'cricket', _buzzRetained: true, _buzzRetentionSource: 'github_rss_hub' });
+    expect((await read(hubFile(), loadBuzzRetainedSnapshot)).ok).toBe(false);
+    expect((await read(snapshot(), loadHubRetainedSnapshot)).ok).toBe(false);
+  });
+});

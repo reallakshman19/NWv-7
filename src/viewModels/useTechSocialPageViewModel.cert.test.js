@@ -93,14 +93,14 @@ describe('TechSocial page Buzz dataset fallback', () => {
     expect(result.entertainment.map(item => item.id)).toEqual(['legacy-ent']);
   });
 
-  it('renders adapter AI-heavy technology in both Tech and AI projections', () => {
+  it('gives an AI story one home instead of listing it under Tech as well', () => {
     const displayData = {
       technology: [
         { id: '1', title: 'OpenAI releases startup tools', publishedAt: Date.now() },
       ],
     };
 
-    expect(projectTechnologyStories(displayData, 72)).toHaveLength(1);
+    expect(projectTechnologyStories(displayData, 72)).toHaveLength(0);
     expect(projectAiInnovationStories(displayData, 72)).toHaveLength(1);
   });
 
@@ -258,7 +258,8 @@ describe('Buzz exact article identity', () => {
       article('two', 'https://news.example/story?utm_source=feed'),
       article('distinct', 'https://news.example/story?v=2'),
     ];
-    expect(projectTechnologyStories({ technology:rows }).map(r => r.id)).toEqual(['one','distinct']);
+    const plain = rows.map(row => ({ ...row, title: 'Chipmaker opens new factory' }));
+    expect(projectTechnologyStories({ technology:plain }).map(r => r.id)).toEqual(['one','distinct']);
     expect(projectAiInnovationStories({ technology:rows }).map(r => r.id)).toEqual(['one','distinct']);
     expect(projectEntertainmentStories({ entertainment:rows }).map(r => r.id)).toEqual(['one','distinct']);
   });

@@ -5,7 +5,7 @@ describe('TechSocialPage Release 5D migration', () => {
   const src = fs.readFileSync('src/pages/TechSocialPage.jsx', 'utf8');
 
   it('uses Buzz ViewModel and DataStateBoundary', () => {
-    expect(src).toContain('useBuzzTabViewModel');
+    expect(src).toContain('useTechSocialPageViewModel');
     expect(src).toContain('DataStateBoundary');
   });
 
@@ -28,10 +28,8 @@ describe('TechSocialPage Release 5D migration', () => {
   });
 
   it('keeps Buzz Hub UI sections', () => {
-    expect(src).toContain('id="entertainment"');
-    expect(src).toContain('id="social-trends"');
-    expect(src).toContain('id="tech-news"');
-    expect(src).toContain('id="ai-innovation"');
+    expect(src).toContain('feed.visible.map');
+    expect(src).toContain('id={`hub-${row.id}`}');
     expect(src).toContain('SectionNavigator');
   });
 
@@ -39,7 +37,7 @@ describe('TechSocialPage Release 5D migration', () => {
     expect(src).toContain('handleRefresh');
     const vm = fs.readFileSync('src/viewModels/useTechSocialPageViewModel.js', 'utf8');
     expect(vm).toContain('reloadBuzzDataset?.(true)');
-    expect(src).toContain('onClick={handleRefresh}');
+    expect(src).toContain('onRetry={handleRefresh}');
     expect(src).toContain('onRefresh={handleRefresh}');
   });
 

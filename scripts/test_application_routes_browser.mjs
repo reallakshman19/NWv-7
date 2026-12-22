@@ -22,7 +22,7 @@ const routes=[
  ['/my-planner','main.main-content','My Planner'],
  ['/settings','.settings-content','Settings'],
  ['/refresh','.refresh-page','Refresh Content'],
- ['/tech-social','main.main-content','Buzz Hub'],
+ ['/tech-social','main.main-content','Hub'],
  ['/more','.dashboard-grid','More'],
  ['/data-health','.obs-inspector','Data Health — Operations Console'],
 ];

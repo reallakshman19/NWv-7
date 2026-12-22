@@ -47,7 +47,7 @@ test('G2: cancelled caller cannot accept publication; duplicate URL fetched only
  assert.equal(calls,1);
 });
 test('all 15 real committed public assets and receipt coverage use exactly the same allowlist',async t=>{
- assert.equal(SHARED_PUBLICATION_PATHS.length,15);
+ assert.equal(SHARED_PUBLICATION_PATHS.length,16);
  assert.deepEqual(SNAPSHOTS,SHARED_PUBLICATION_PATHS);
  const files=new Map(await Promise.all(SHARED_PUBLICATION_PATHS.map(async path=>[path,await readFile(new URL('../public/'+path,import.meta.url))])));
  const base=await transport(t,(req,res)=>{const bytes=files.get(req.url.slice(1));if(!bytes){res.statusCode=404;res.end();return;}res.setHeader('Content-Type','application/json');res.end(bytes);});

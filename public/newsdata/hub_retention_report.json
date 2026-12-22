@@ -1,0 +1,40 @@
+{
+  "activeWithdrawalTombstones": 0,
+  "explicitWithdrawals": 0,
+  "generatedAt": 1797937103757,
+  "metrics": {
+    "accepted": 400,
+    "byCategory": {
+      "business": 30,
+      "entertainment": 59,
+      "gaming": 51,
+      "health": 50,
+      "science": 50,
+      "sports": 130,
+      "technology": 30
+    },
+    "eligibleBeforeCap": 477,
+    "rejectedByBytes": 0,
+    "rejectedByCapacity": 77,
+    "rejectedByCategory": {
+      "entertainment": 26,
+      "health": 11,
+      "science": 10,
+      "sports": 30
+    },
+    "snapshotBytes": 506671
+  },
+  "policyVersion": "hub-retention-v1",
+  "retainedAcrossSourceGap": 3,
+  "schemaVersion": 1,
+  "snapshotSha256": "d177ae8f1b0bd6bf341c575231ebc7498e8d3b145bf3cf7964622b90d218c6c6",
+  "source": {
+    "contentHash": "bbc72e20a515",
+    "eligible": true,
+    "fetchedAt": 1797937102382,
+    "qualifiedInputRows": 474,
+    "reason": "publisher_snapshot"
+  },
+  "sourceReverifiedRows": 474,
+  "status": "WARN"
+}
